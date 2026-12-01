@@ -28,6 +28,22 @@ def hashes(root):
             for p in sorted(root.rglob('*')) if p.is_file()}
 
 
+def run_game_build(command, evidence):
+    try:
+        return subprocess.run(command, capture_output=True, text=True, timeout=90)
+    except subprocess.TimeoutExpired as error:
+        # subprocess.run already killed its direct child. The outer process scope owns
+        # detached compiler cleanup; keep the original timeout and preserve partial bytes.
+        for name, data in [('stdout', error.stdout), ('stderr', error.stderr)]:
+            if data is not None:
+                try:
+                    (evidence / ('build.' + name + '.log')).write_bytes(
+                        data.encode('utf-8') if isinstance(data, str) else data)
+                except OSError as publication_error:
+                    print('CLI timeout output:', publication_error, file=sys.stderr)
+        raise
+
+
 def oracle(path, baseline):
     width, height, sample = pixels(path)
     require((width, height) == (960, 640), 'native Player extent changed')
@@ -89,7 +105,7 @@ def main():
                    '--script-project=Scripts/project.json', '--cmake=' + args.cmake,
                    '--ninja=' + args.ninja, '--zig=' + args.zig]
         proof['commands'].append(command)
-        built = subprocess.run(command, capture_output=True, text=True, timeout=90)
+        built = run_game_build(command, evidence)
         (evidence / 'build.stdout.log').write_text(built.stdout)
         (evidence / 'build.stderr.log').write_text(built.stderr)
         require(built.returncode == 0, 'main Build failed: ' + built.stderr)

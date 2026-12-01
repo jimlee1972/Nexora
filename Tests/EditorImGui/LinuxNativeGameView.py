@@ -12,6 +12,7 @@ import time
 from LinuxDisplayAcceptance import request_window_close, start_xvfb, wait_for_window
 from LinuxNativeScenePreview import scene_region_pixels
 from NativeSceneInput import NativeSceneInput
+from NativeFailureEvidence import retain_startup_failure
 
 
 def main():
@@ -142,7 +143,8 @@ def main():
                                       minimum_wait=0, phase_wait=.08)
             captured = driver.stderr
             if windowed:
-                window = int(wait_for_window(args.xdotool, env))
+                window = int(wait_for_window(args.xdotool, env,
+                    on_failure=lambda: retain_startup_failure(editor, env, state)))
                 driver.window = str(window)
 
         def send(*arguments):

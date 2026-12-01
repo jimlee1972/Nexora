@@ -15,7 +15,7 @@ sys.path[:0] = [str(ROOT / 'Tests/EditorImGui'), str(ROOT / 'Tests/TwoD')]
 from LinuxDisplayAcceptance import start_xvfb, request_window_close
 from HD2DAcceptance import NativeWindow
 from SpriteSourcePlayerAcceptance import pixels
-from LinuxGameSpriteBuild import hashes
+from LinuxGameSpriteBuild import hashes, run_game_build
 
 
 def require(value, message):
@@ -94,7 +94,7 @@ def main():
                    '--build-records=' + str(evidence / 'records'), '--script-project=Scripts/project.json',
                    '--cmake=' + args.cmake, '--ninja=' + args.ninja, '--zig=' + args.zig]
         proof['commands'].append(command)
-        built = subprocess.run(command, capture_output=True, text=True, timeout=90)
+        built = run_game_build(command, evidence)
         (evidence / 'build.stdout.log').write_text(built.stdout)
         (evidence / 'build.stderr.log').write_text(built.stderr)
         require(built.returncode == 0, 'canonical main Game Build failed: ' + built.stderr)

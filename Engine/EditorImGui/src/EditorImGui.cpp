@@ -2579,6 +2579,11 @@ void DrawSceneViewOptions(StateT &state, bool native, bool settings_allowed) {
       ImGui::TextUnformatted("X: local/global | Z: pivot/center | Escape: cancel drag");
       ImGui::TextUnformatted("Ctrl: move snap | Shift: 15-degree / 0.25 scale snap");
       ImGui::TextUnformatted("Ctrl/Shift+click: toggle selection");
+#if defined(NEXORA_HAS_2D)
+      ImGui::Separator();
+      ImGui::TextUnformatted("Sprite source preview");
+      ImGui::TextUnformatted("Sprite sources use cutout alpha.");
+#endif
     } else {
       ImGui::TextUnformatted("Top-down X/Z | Middle: pan | Wheel: zoom");
       ImGui::TextUnformatted("Drag marker: free move | Red X / blue Z: axis move");

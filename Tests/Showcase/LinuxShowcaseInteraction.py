@@ -14,6 +14,8 @@ import time
 import zlib
 from LinuxVirtualDisplaySmoke import start_xvfb, unavailable
 
+_comparison_process = None
+
 
 @contextlib.contextmanager
 def interaction_workspace():
@@ -138,13 +140,64 @@ def settled_screenshot(window, width, height, output, reference=None, ui_referen
         time.sleep(0.15)
 
 
+def retain_comparison_failure(window, width, height, output, reference, captured, observed):
+    """Publish existing samples after the original failure, without replacing its error."""
+    if _comparison_process is None:
+        return
+    try:
+        import hashlib
+        import importlib.util
+        helper = Path(__file__).resolve().parents[1] / 'EditorImGui/NativeFailureEvidence.py'
+        spec = importlib.util.spec_from_file_location('_native_failure_evidence', helper)
+        evidence = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(evidence)
+        report = dict(observed, window=window, image=output.name, width=width, height=height,
+                      process=evidence.process_snapshot(_comparison_process))
+        stride = width * 3 + 1
+        if not (0 < width * height * 3 <= 64 * 1024 * 1024):
+            raise ValueError('Native comparison evidence exceeds its pixel bound')
+        for label, data in [('reference', reference), ('last', captured)]:
+            if len(data) != stride * height:
+                raise ValueError('Native comparison sample extent changed')
+            pixels = b''.join(data[y * stride + 1:(y + 1) * stride] for y in range(height))
+            path = output.parent / f'comparison-failure-{label}.rgb'
+            path.write_bytes(pixels)
+            report[label] = dict(file=path.name, bytes=len(pixels), pixel_format='RGB8',
+                                 row_stride=width * 3, sha256=hashlib.sha256(pixels).hexdigest(),
+                                 original_sample_sha256=hashlib.sha256(data).hexdigest())
+        temporary = output.parent / 'comparison-failure.json.tmp'
+        temporary.write_text(json.dumps(report, indent=2) + '\n')
+        temporary.replace(output.parent / 'comparison-failure.json')
+    except Exception as error:
+        try:
+            print('Native comparison evidence:', error, file=sys.stderr)
+        except Exception:
+            pass
+
+
 def compared_screenshot(window, width, height, output, reference, equal):
     deadline = time.monotonic() + 5
+    observed = (dict(started=deadline - 5, deadline=deadline, samples=0, max_capture_seconds=0,
+                     expected_equal=equal) if _comparison_process is not None else None)
     while True:
+        capture_started = time.monotonic() if observed is not None else None
         captured = screenshot(window,width,height,output)
-        if (captured == reference) == equal:
+        if observed is not None:
+            finished = time.monotonic()
+            observed.setdefault('first_capture_started', capture_started)
+            observed.update(samples=observed['samples'] + 1, last_capture_started=capture_started,
+                            last_capture_finished=finished,
+                            max_capture_seconds=max(observed['max_capture_seconds'],
+                                                    finished - capture_started))
+        actual_equal = captured == reference
+        if actual_equal == equal:
             return captured
         if time.monotonic() >= deadline:
+            if observed is not None:
+                observed.update(actual_equal=actual_equal, failed_at=time.monotonic(),
+                                observed_after_original_failure=True,
+                                capture_scope='Existing X11 read/decode/PNG encode/write span')
+                retain_comparison_failure(window, width, height, output, reference, captured, observed)
             raise AssertionError(f'Native image did not settle within five seconds: {output.name}')
         time.sleep(0.1)
 
@@ -267,6 +320,7 @@ def resized_screenshot(window, width, height, output, samples):
 
 
 def main():
+    global _comparison_process
     if len(sys.argv) not in (2, 3) or (len(sys.argv) == 3 and sys.argv[2] != "--allow-unavailable-plugin"):
         raise SystemExit('usage: LinuxShowcaseInteraction.py NEXORA_SHOWCASE')
     xvfb, xdotool = shutil.which('Xvfb'), shutil.which('xdotool')
@@ -276,6 +330,11 @@ def main():
     with interaction_workspace() as temporary, contextlib.ExitStack() as streams:
         output = Path(os.environ.get('NEXORA_SHOWCASE_EVIDENCE_DIR', temporary))
         output.mkdir(parents=True, exist_ok=True)
+        for name in ('comparison-failure.json', 'comparison-failure.json.tmp',
+                     'comparison-failure-reference.rgb', 'comparison-failure-last.rgb'):
+            path = output / name
+            if path.is_file() or path.is_symlink():
+                path.unlink()
         server, display = start_xvfb(xvfb, '1280x720x24')
         app = None
         try:
@@ -291,6 +350,7 @@ def main():
                 '--gameplay-module=static', '--no-reload', f'--report={report}',
                 f'--markdown={markdown}'], env=environment, stdout=stdout,
                 stderr=stderr, text=True, cwd=temporary)
+            _comparison_process = app
             def tool(*args):
                 command = [xdotool, *map(str,args)]
                 event = {'command':command, 'started_monotonic':time.monotonic(), 'exit_code':None}
@@ -531,6 +591,7 @@ def main():
                 app.terminate()
                 try: app.wait(timeout=3)
                 except subprocess.TimeoutExpired: app.kill();app.wait(timeout=3)
+            _comparison_process = None
             if server.poll() is None:
                 server.terminate()
             try:

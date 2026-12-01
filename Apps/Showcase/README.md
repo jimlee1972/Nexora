@@ -908,6 +908,18 @@ The evidence-policy tests do not prove that native rendering, the four-frame con
 passes. Current Editor integration gate failures and pending native revalidation are recorded
 in [ED-WF-05](../../Tools/Build/evidence/EditorWorkflow/ED-WF-05.md).
 
+After an original five-second picture comparison fails, the native fixture retains the exact
+reference and last existing samples as `comparison-failure-reference.rgb` / `comparison-failure-last.rgb`
+and an atomic `comparison-failure.json`. The report records dimensions, RGB8 strides/hashes,
+expected/actual equality, the original absolute deadline, probe count and capture spans (including
+X11 read/decode/PNG encode/write), plus the owning process/thread/descendant snapshot before cleanup.
+Each RGB image is bounded to 64 MiB; no additional native readback or input is added. Publication
+errors stay secondary to the original assertion and exit 1. Launch clears prior comparison report
+files; successful scratch cleanup and the original five-second / 15-second / 180-second limits
+remain. This private observability slice passes complete Linux qualification,571/571 (6863.80s); the
+[Editor integration record](../../Tools/Build/evidence/EditorWorkflow/Scene-Sprite-Guidance-Linux.md)
+retains failed cohorts and nonqualifying diagnostics without claiming a timing repair.
+
 The native interaction fixture acknowledges a changed animated frame before sending Pause,
 then requires repeated stable changed frames and exact reset/replay. This prevents two queued
 Space toggles from being consumed before slow software rendering presents motion. Capture

@@ -119,7 +119,7 @@ def start_xvfb(xvfb: str, screen: str, timeout: float = 10.0):
     return server, f":{int(data)}"
 
 
-def wait_for_window(xdotool: str, environment: dict[str, str]) -> str:
+def wait_for_window(xdotool: str, environment: dict[str, str], *, on_failure=None) -> str:
     deadline = time.monotonic() + 15
     while time.monotonic() < deadline:
         found = subprocess.run(
@@ -132,6 +132,12 @@ def wait_for_window(xdotool: str, environment: dict[str, str]) -> str:
         if found.returncode == 0 and found.stdout.strip():
             return found.stdout.splitlines()[0]
         time.sleep(0.1)
+    # The original deadline has failed. Observation cannot admit a late window or mask it.
+    if on_failure is not None:
+        try:
+            on_failure()
+        except Exception:
+            pass
     raise RuntimeError("Nexora Editor window did not appear")
 
 
