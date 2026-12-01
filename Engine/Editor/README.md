@@ -2159,6 +2159,14 @@ fabricated exit code; native nonzero exits, signals, incomplete output, cancella
 owner scope cannot publish success. Exited means only actual code zero; independently verified
 artifacts, target manifest, checksums and reproducible build publication remain host obligations.
 The API changes no stable C/Gameplay ABI or module graph; public C++ consumers must rebuild.
+
+The native published-game host additionally consumes these existing owning snapshots through a
+private `GameRunConsoleIngress`. Captured current-project generation and actual process scope/
+operation label escaped session-only output. Per-poll work, final/shutdown retained-tail drains,
+raw-byte loss and Console record rejection are bounded independently. The adapter changes no
+`BuildProcess`/`GameRunCoordinator` scheduling, termination, publication, permissions or public ABI.
+See the [owning consumer contract](../../Apps/Editor/README.md#published-game-run-output).
+
 ## Bounded Git status observations
 
 `GitStatusProvider` uses the existing managed `BuildProcess` and Core JobSystem to query a

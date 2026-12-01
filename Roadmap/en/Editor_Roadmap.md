@@ -1378,6 +1378,11 @@ creates property widgets; unknown components retain raw data instead of being si
     including terminal-only completion and deduplicated final snapshots. The private bounded
     projection is shared with Play; existing Play labels, terminal output and publication outcomes
     remain intact. [Scoped evidence](../../Tools/Build/evidence/EditorWorkflow/Game-Build-Console-Linux.md).
+  - ✅ Published Game Run output projection passes the complete Linux gate, **571/571 (6757.17s)**. Existing owning raw
+    process snapshots use current-project and actual process scope/operation labels, bounded
+    escaped output, separate raw-byte/Console-record loss and final/shutdown tail drains.
+    Original process/Build/Run/Stop and publication outcomes remain intact.
+    [Scoped evidence](../../Tools/Build/evidence/EditorWorkflow/Game-Run-Console-Linux.md).
   - ✅ Native source reimport acknowledges actual search text; combined Linux gate **569/569 (6375.85s)** passes. The fixture
     observes exact processed search text before consuming rendered row coordinates, preserving
     single actions, original deadlines and strict pixel/publication/authoring assertions.

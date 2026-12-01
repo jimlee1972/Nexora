@@ -710,6 +710,43 @@ records only. [Linux qualification](../../Tools/Build/evidence/EditorWorkflow/Ga
 passes the complete Linux gate, 569/569 (6375.85s), zero skips and no per-case retries in this final cohort. Broader routing/privacy/platform
 and workflow acceptance remain separate.
 
+### Published Game Run output
+
+The graphical owner forwards the directly launched published game's existing owning process
+snapshots to `GameRunOutput` Info records. Provenance contains the captured project generation
+and the producer's actual process scope/operation, independently of Build and Play identities.
+The existing project UUID/root check and current browser generation filter every observation;
+the retained final snapshot remains admissible after the coordinator drains its future.
+Original `Game Run` terminal statuses and all Build/Run/Stop, cancellation, process-group,
+publication and permission decisions remain unchanged. Output never confers artifact authority.
+
+The private serialized consumer retains only numeric context/cursors/counters. A poll attempts
+at most 16 KiB raw bytes in four 4096-byte chunks; each owning ASCII-escaped message fits Console's
+16 KiB limit. Control/non-ASCII, quote and backslash bytes use exact hex escapes. Raw output stays
+Info, with no inferred stderr severity or stdout/stderr ordering beyond the producer's merged
+stream. Receipt timestamps are wall-clock observations, not child execution times.
+
+Repeated snapshots cannot replay consumed bytes. A new real run resets its cursor only after
+validation; regressed observed totals (including a still-partial backlog), dropped-byte cursors,
+process identities, oversized output and arithmetic overflow reject before changing history.
+Foreign/detached/stale observations are ignored. `GameRunStatus` reports exact missed raw-byte
+counts separately from Console record drops; rejection consumes a chunk once, while allocation
+failure leaves its uncommitted chunk retryable. At terminal completion and after runner shutdown,
+bounded passes drain at most the producer's 256 KiB retained tail before Console teardown.
+The owner first drains a pre-shutdown snapshot. A separate closing drain then requires both the
+captured closing owner and the still-current project/run identity; it admits a matching retained
+tail even when Shutdown alone marked that completed process Stale. Ordinary Stale snapshots and
+foreign/detached/mismatched closing observations remain ignored; no process phase is rewritten.
+
+Only output is copied; command, environment and unused snapshot metadata are not projected.
+Child-produced private data remains session-only, as with the existing local Build Console.
+This adds no persistence/transmission, worker callback, authoring write or public ABI.
+The private `NEXORA_GAME_RUN_CONSOLE_EVIDENCE` observer reads actual process admissions,
+visible Console counts, retained records and byte/record counters; it changes no outcome.
+[Linux qualification](../../Tools/Build/evidence/EditorWorkflow/Game-Run-Console-Linux.md)
+passes the complete Linux gate, 571/571 (6757.17s), zero skips and no per-case retries.
+Broader producer/privacy/platform and physical acceptance remain separate.
+
 ### Bounded 2D Game View
 
 With an attached 2D gameplay bridge, the Game panel offers explicit 3D/2D view selection.

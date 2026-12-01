@@ -42,6 +42,13 @@ after draining the worker, with scope filtering and bounded deduplication before
 This consumer creates no worker callbacks or artifact authority and changes no coordinator/compiler,
 publication, cancellation or Run outcome. See the [standalone contract](../../Apps/Editor/README.md#standalone-game-build-diagnostics).
 
+After successful publication and an authorized Build & Run, the native host also projects the
+directly launched game's owning raw process output into the local Console. Its project generation
+and real process scope/operation are independent of build-operation and Play/source identities.
+Bounded ordinary/final/shutdown consumption supplements unchanged `Game Run` statuses; it adds
+no publication authority, process callback or compiler/coordinator behavior. See the
+[published-game output contract](../../Apps/Editor/README.md#published-game-run-output).
+
 `ObserveGameScriptSources` is an owning read-only worker API using the same canonical subtree
 selector as compilation. It detects same-size/time edits, additions, removals and renames by sorted
 relative paths, size and FNV content fingerprints. It also observes the project descriptor and saved

@@ -14,6 +14,7 @@
 #include "GameViewPreview.h"
 #if NEXORA_ASSET_PIPELINE_ENABLED
 #include "GameBuildConsoleIngress.h"
+#include "GameRunConsoleIngress.h"
 #include "LiveGameScript.h"
 #include "PackagedPlayContext.h"
 #include "ScriptBuildConsoleIngress.h"
@@ -903,6 +904,7 @@ int RunGraphical(std::optional<ProjectState> project,
   std::string scene_merge_test_geometry, build_console_test_geometry;
   std::optional<std::size_t> script_console_visible_evidence;
   std::optional<std::size_t> game_build_console_visible_evidence;
+  std::optional<std::size_t> game_run_console_visible_evidence;
   std::optional<std::array<int, 3>> native_scene_presented_test_state;
   std::uint64_t scene_merge_test_review{};
   std::optional<std::size_t> scene_merge_test_name;
@@ -1047,6 +1049,7 @@ int RunGraphical(std::optional<ProjectState> project,
 #if NEXORA_ASSET_PIPELINE_ENABLED
   nexora::editor::preview::ScriptBuildConsoleIngress script_build_console_ingress{console};
   nexora::editor::preview::GameBuildConsoleIngress game_build_console_ingress{console};
+  nexora::editor::preview::GameRunConsoleIngress game_run_console_ingress{console};
 #endif
   nexora::editor::ProfileSession profile{240};
   std::optional<Nexora::Presentation::SceneViewport> native_scene_viewport_reported;
@@ -1223,6 +1226,16 @@ int RunGraphical(std::optional<ProjectState> project,
     return project && project->workspace.Project().id == game_build_project &&
                    project->workspace.Root() == game_build_root
                ? Context{content.Browser().ProjectGeneration(), game_build_operation}
+               : Context{};
+  };
+  nexora::editor::preview::GameRunConsoleIngress::Context game_run_console_scope;
+  const auto current_game_run_console_scope = [&] {
+    using Context = nexora::editor::preview::GameRunConsoleIngress::Context;
+    return project &&
+                   game_runner.Current(project->workspace.Project().id,
+                                       project->workspace.Root()) &&
+                   content.Browser().ProjectGeneration() == game_run_console_scope.project
+               ? game_run_console_scope
                : Context{};
   };
   const auto build_owner_current = [&] {
@@ -1707,7 +1720,12 @@ int RunGraphical(std::optional<ProjectState> project,
     if (game_runner.Busy() && (!project || !game_runner.Current(project->workspace.Project().id,
                                                                 project->workspace.Root())))
       game_runner.Stop();
+    if (game_runner.Busy())
+      static_cast<void>(game_run_console_ingress.Poll(
+          game_runner.Snapshot(), game_run_console_scope, current_game_run_console_scope()));
     if (auto finished = game_runner.Poll()) {
+      static_cast<void>(game_run_console_ingress.Drain(*finished, game_run_console_scope,
+                                                       current_game_run_console_scope()));
       if (std::getenv("NEXORA_PROJECT_GAME_BUILD_EVIDENCE")) {
         std::cerr << "game run output begin\n" << finished->output << "\ngame run output end\n";
         std::cerr << "game run result: exit="
@@ -2692,6 +2710,17 @@ int RunGraphical(std::optional<ProjectState> project,
         if (published && game_build_run_after) {
           const bool running =
               game_runner.Start(game_build_project, game_build_root, game_build_output, &error);
+          if (running) {
+            const auto started_run = game_runner.Snapshot();
+            game_run_console_scope = {game_build_generation, started_run.scope,
+                                      started_run.operation};
+#if defined(NEXORA_EDITOR_EXTENSION_UI_TEST_ACCESS)
+            if (std::getenv("NEXORA_GAME_RUN_CONSOLE_EVIDENCE"))
+              std::cerr << "gamerun console admitted project=" << game_run_console_scope.project
+                        << " scope=" << started_run.scope << " operation=" << started_run.operation
+                        << '\n';
+#endif
+          }
           ui.SetGameRunStatus(running, running ? "Running the published game."
                                                : "Game built; launch failed: " + error);
         }
@@ -3942,6 +3971,13 @@ int RunGraphical(std::optional<ProjectState> project,
                         project ? project->workspace.Root() : std::filesystem::path{},
                         build_allowed);
 #if defined(NEXORA_EDITOR_EXTENSION_UI_TEST_ACCESS)
+    if (std::getenv("NEXORA_GAME_RUN_CONSOLE_EVIDENCE")) {
+      const auto visible = nexora::editor::imgui::EditorImGuiTestAccess::ConsoleVisibleCount(ui);
+      if (game_run_console_visible_evidence != visible) {
+        game_run_console_visible_evidence = visible;
+        std::cerr << "gamerun console ui visible=" << visible << '\n';
+      }
+    }
     if (std::getenv("NEXORA_GAME_BUILD_DIAGNOSTIC_TEST_EVIDENCE")) {
       const auto visible = nexora::editor::imgui::EditorImGuiTestAccess::ConsoleVisibleCount(ui);
       if (game_build_console_visible_evidence != visible) {
@@ -5113,12 +5149,20 @@ int RunGraphical(std::optional<ProjectState> project,
   scene_merge_candidate.Shutdown();
 #if NEXORA_ASSET_PIPELINE_ENABLED
   game_builder.Shutdown();
+  const auto closing_game_run_scope = current_game_run_console_scope();
+  const auto closing_game_run = game_runner.Snapshot();
+  static_cast<void>(game_run_console_ingress.Drain(closing_game_run, game_run_console_scope,
+                                                   closing_game_run_scope));
   game_runner.Shutdown();
+  static_cast<void>(game_run_console_ingress.DrainShutdown(closing_game_run, game_runner.Snapshot(),
+                                                           closing_game_run_scope,
+                                                           current_game_run_console_scope()));
 #endif
   static_export.Shutdown();
   build_process.Shutdown();
   const auto final_build = build_process.Snapshot();
-  for (std::size_t i = 0; i < nexora::editor::BuildProcess::kMaximumOutputBytes / (16 * 1024); ++i) {
+  for (std::size_t i = 0; i < nexora::editor::BuildProcess::kMaximumOutputBytes / (16 * 1024);
+       ++i) {
     static_cast<void>(build_console_ingress.Poll(final_build, project ? build_scope : 0));
     static_cast<void>(build_diagnostic_ingress.Poll(final_build, project ? build_scope : 0));
   }
@@ -5142,7 +5186,9 @@ int RunGraphical(std::optional<ProjectState> project,
   const bool build_record_evidence = std::getenv("NEXORA_BUILD_DIAGNOSTIC_TEST_EVIDENCE");
   const bool script_record_evidence = std::getenv("NEXORA_SCRIPT_DIAGNOSTIC_TEST_EVIDENCE");
   const bool game_build_record_evidence = std::getenv("NEXORA_GAME_BUILD_DIAGNOSTIC_TEST_EVIDENCE");
-  if (build_record_evidence || script_record_evidence || game_build_record_evidence) {
+  const bool game_run_record_evidence = std::getenv("NEXORA_GAME_RUN_CONSOLE_EVIDENCE");
+  if (build_record_evidence || script_record_evidence || game_build_record_evidence ||
+      game_run_record_evidence) {
     const auto hex = [](std::string_view bytes) {
       constexpr char digits[] = "0123456789abcdef";
       for (const unsigned char byte : bytes)
@@ -5159,11 +5205,16 @@ int RunGraphical(std::optional<ProjectState> project,
           game_build_record_evidence &&
           (record.category == "GameBuildDiagnostic" || record.category == "GameBuildStatus" ||
            record.category == "Game Build");
-      if (!build_record && !script_record && !game_build_record)
+      const bool game_run_record =
+          game_run_record_evidence &&
+          (record.category == "GameRunOutput" || record.category == "GameRunStatus" ||
+           record.category == "Game Run");
+      if (!build_record && !script_record && !game_build_record && !game_run_record)
         continue;
-      std::cerr << (game_build_record ? "gamebuild"
-                    : script_record   ? "script"
-                                      : "build")
+      std::cerr << (game_run_record     ? "gamerun"
+                    : game_build_record ? "gamebuild"
+                    : script_record     ? "script"
+                                        : "build")
                 << " console record category=" << record.category
                 << " severity=" << static_cast<unsigned>(record.severity) << " source_hex=";
       hex(record.source);
@@ -5172,6 +5223,14 @@ int RunGraphical(std::optional<ProjectState> project,
       std::cerr << '\n';
     }
   }
+#if NEXORA_ASSET_PIPELINE_ENABLED
+  if (game_run_record_evidence)
+    std::cerr << "gamerun console evidence: records=" << game_run_console_ingress.ForwardedRecords()
+              << " consumed_raw_bytes=" << game_run_console_ingress.ConsumedRawBytes()
+              << " missing_raw_bytes=" << game_run_console_ingress.MissingRawBytes()
+              << " retained=" << console_records.size() << " dropped=" << console.DroppedCount()
+              << '\n';
+#endif
 #endif
   std::cerr << "console build evidence: records=" << build_console_ingress.ForwardedRecords()
             << " consumed_raw_bytes=" << build_console_ingress.ConsumedRawBytes()
