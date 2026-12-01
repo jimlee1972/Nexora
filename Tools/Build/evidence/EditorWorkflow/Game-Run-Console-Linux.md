@@ -13,24 +13,24 @@ numeric context/cursors/counters only and projects no command, environment or un
 Exact missed raw bytes are distinct from Console record drops; partial/cumulative/repeated/stale/
 foreign/unsafe snapshots and operation replacement have independent unit coverage.
 
-The new unit and three unchanged Console compatibility cases pass **4/4 in 0.10s**. This is
-preliminary coverage, not a replacement for actual native Build & Run or the full gate.
+The new unit and three unchanged Console compatibility cases pass **4/4 in 0.13s** after the
+shutdown review fix. Its actual Linux child regression covers a process already AwaitingOwner and
+a process that exits after a Running pre-close snapshot. The real `BuildProcess::Shutdown()` marks
+both completions Stale. The owner drains before shutdown, then admits only the same captured/current
+project/run tail without rewriting this outcome. Ordinary Stale, detached, cross-project, mismatched
+and already-stale pre-close observations remain ignored; the exact tail is consumed once with zero
+raw-byte/Console-record loss. This regression also passes in the complete gate (**0.10s**).
 
-The corrected native CTest passes **101.85s**, and a separate actual Console capture passes
-**121.60s**. Both send two real Build & Run gestures from saved SDK settings. The first game closes
-through its real window (exit 0 / Exited); the second stops through the rendered Stop Game control
-(Cancelled). Positive actual scopes/operations are 1/1 and 2/2. Decoded Console records exactly equal
-each actual retained child byte stream, including the normal-close final report/Stop/Destroy tail.
-All 23 authored hashes stay unchanged, Play stays stopped, the Editor closes normally and no Vulkan
-validation error is observed. Native normal-close reports confirm presented frames, scene/sprite
-draws, loaded gameplay with updates, two visible sprites and a drained host.
+A fresh real Console capture on the shutdown fix passes **114.13s**: two actual saved ScriptProject
+Build & Run gestures, actual scopes/operations 1/1 and 2/2, first normal window close (exit 0 /
+Exited), second rendered Stop Game (Cancelled), exact retained child/Console byte equality,
+23 unchanged authored hashes, Editor exit zero, no Vulkan validation errors and no scope leftovers.
+The inspected 1280×720 Editor shows `GameRunOutput` with **8 visible / 14 retained / 0 dropped**;
+**2687 raw bytes** are consumed with zero missing raw bytes. No authored state, records or outcomes
+are injected. [Machine-readable evidence](Game-Run-Console-Linux.json) retains current and historical
+source hashes, real receipts and the review-fix regression contract.
 
-The inspected 1280×720 Editor capture shows the ordinary Console filtered to `GameRunOutput`, with
-**9 visible / 15 retained / 0 dropped** records and actual project/run provenance. Its consumer
-accounts for **2685 raw bytes**, zero missing raw bytes and zero Console record drops. This is a real
-rendered Editor; no records, authored state or process outcomes are injected.
-
-![Actual published-game output in the Editor Console](Game-Run-Console-Output-Linux.png)
+![Actual published-game output after the shutdown fix](Game-Run-Console-Output-Linux.png)
 
 Three failed new-fixture readiness cohorts remain failed and checksum-retained:
 
@@ -48,17 +48,22 @@ process coordinator, outcome, or rendered assertion is changed. Source freezing 
 producer and compatibility inputs. [Machine-readable evidence](Game-Run-Console-Linux.json)
 retains the native receipts, failure summaries and exact source/image hashes.
 
-The complete Linux configure/build/unfiltered CTest gate passes **571/571 in 6609.81s**,
+The prior source at reviewed head `cab0ba50` passed all 571 tests in 6609.81s. Review then found a
+valid P2 shutdown-tail race: Shutdown can resolve an AwaitingOwner completion with `Poll(0)` and
+mark it Stale before ordinary ingestion. That prior 1,232-file checksum cohort remains immutable
+history and does not qualify this changed implementation. This consumer/owner fix preserves the
+producer/coordinator, outcomes and existing native stability fixtures. Qualification uses 33 newly
+frozen source inputs. The complete Linux configure/build/unfiltered CTest gate passes **571/571 in 6757.17s**,
 zero failures/skips and no per-case retries. The fresh full-gate native case repeats the actual two
 saved SDK builds, normal close/Stop, exact Console byte comparison and 23 unchanged authored hashes.
 Earlier failed readiness cohorts remain separate.
 
-The fresh Game Run Console case passes **162.08s**. Unchanged native regressions also pass:
-33 SDK replacements / 7 rejections / 34 live observations (**1790.18s**), 70 reimport publications
-with half-frame clock and corrupt/missing last-good preservation (**369.27s**), and interleaved
-5 replacements / 13 publications (**331.55s**). Actual search acknowledgements include 73/16
-queries and one real clear per applicable case. All four native source process scopes preserve
-exit zero with no leftover descendants or cleanup survivors.
+The fresh full-gate Game Run Console case passes **102.37s**. Unchanged native regressions also
+pass: 33 SDK replacements / 7 rejections / 34 live observations (**1974.09s**), 70 reimport
+publications with half-frame clock and corrupt/missing last-good preservation (**355.83s**),
+and interleaved 5 replacements / 13 publications (**354.19s**). Actual search acknowledgements
+include 73/16 queries and one real clear per applicable case. All four native source process
+scopes preserve exit zero with no leftover descendants or cleanup survivors.
 
 ```bash
 cmake --preset linux-development

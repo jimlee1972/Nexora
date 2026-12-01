@@ -1,8 +1,12 @@
 #include "BuildConsoleIngress.h"
 #include "GameRunConsoleIngress.h"
+#include <chrono>
+#include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <limits>
 #include <stdexcept>
+#include <thread>
 
 namespace {
 using namespace nexora;
@@ -139,12 +143,111 @@ void BudgetAndReplacement() {
               console.Snapshot().back().source == "GameRun project=4 scope=1 operation=1",
           "new project scope inherited another project's cursor");
 }
+
+int ShutdownChild(const std::filesystem::path &release) {
+  std::cout << "BEFORE_CLOSE\n" << std::flush;
+  const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+  while (!std::filesystem::exists(release)) {
+    if (std::chrono::steady_clock::now() >= deadline)
+      return 9;
+    std::this_thread::sleep_for(std::chrono::milliseconds(1));
+  }
+  std::cout << "LATE_CLOSE_TAIL\n" << std::flush;
+  return 0;
+}
+
+#if defined(__linux__) && !defined(__ANDROID__)
+void ActualShutdownTail(const std::filesystem::path &executable) {
+  struct Temporary final {
+    std::filesystem::path path;
+    ~Temporary() {
+      std::error_code error;
+      std::filesystem::remove_all(path, error);
+    }
+  } temporary{std::filesystem::temp_directory_path() /
+              ("nexora-game-run-shutdown-" +
+               std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()))};
+  std::filesystem::create_directory(temporary.path);
+  core::JobSystem jobs{1};
+  jobs.Start();
+  for (const bool exits_after_capture : {false, true}) {
+    editor::BuildProcess process{jobs};
+    runtime::RuntimeConsole console{16};
+    GameRunConsoleIngress ingress{console};
+    const auto release = temporary.path / (exits_after_capture ? "late" : "completed");
+    editor::BuildProcessRequest request;
+    request.scope = scope.scope;
+    request.executable = executable;
+    request.working_directory = temporary.path;
+    request.arguments = {"--shutdown-tail-child", release.string()};
+    Require(process.Start(request), "actual shutdown child did not start");
+    const auto wait = [&](const auto &predicate) {
+      const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+      while (!predicate(process.Snapshot())) {
+        Require(std::chrono::steady_clock::now() < deadline, "actual shutdown child timed out");
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+      }
+    };
+    wait([](const auto &value) {
+      return value.phase == BuildProcessPhase::Running && value.output == "BEFORE_CLOSE\n";
+    });
+    if (!exits_after_capture) {
+      std::ofstream{release} << "finish";
+      wait([](const auto &value) { return value.phase == BuildProcessPhase::AwaitingOwner; });
+    }
+    const auto before = process.Snapshot();
+    const Context observed{scope.project, before.scope, before.operation};
+    Require(ingress.Drain(before, observed, observed), "pre-shutdown output rejected");
+    if (exits_after_capture) {
+      std::ofstream{release} << "finish";
+      wait([](const auto &value) { return value.phase == BuildProcessPhase::AwaitingOwner; });
+    }
+    process.Shutdown();
+    const auto after = process.Snapshot();
+    Require(after.phase == BuildProcessPhase::Stale && after.exit_code == 0u,
+            "real owner shutdown did not retain its actual stale completion");
+    const auto count = console.Snapshot().size();
+    auto foreign = before;
+    ++foreign.scope;
+    auto stale = before;
+    stale.phase = BuildProcessPhase::Stale;
+    Require(ingress.Drain(after, observed, observed) &&
+                ingress.DrainShutdown(before, after, {}, observed) &&
+                ingress.DrainShutdown(before, after, observed,
+                                      {4, observed.scope, observed.operation}) &&
+                ingress.DrainShutdown(foreign, after, observed, observed) &&
+                ingress.DrainShutdown(stale, after, observed, observed) &&
+                console.Snapshot().size() == count,
+            "ordinary stale, detached, cross-project or mismatched closure reached Console");
+    Require(ingress.DrainShutdown(before, after, observed, observed),
+            "same-owner shutdown tail rejected");
+    std::string actual;
+    for (const auto &row : console.Snapshot())
+      actual += row.message;
+    Require(actual == "BEFORE_CLOSE\\x0aLATE_CLOSE_TAIL\\x0a" &&
+                ingress.ConsumedRawBytes() == after.output.size() &&
+                ingress.MissingRawBytes() == 0 && console.DroppedCount() == 0,
+            "real shutdown tail lost, duplicated or changed byte/loss units");
+    const auto final_count = console.Snapshot().size();
+    Require(ingress.DrainShutdown(before, after, observed, observed) &&
+                console.Snapshot().size() == final_count &&
+                process.Snapshot().phase == BuildProcessPhase::Stale,
+            "shutdown tail replayed or producer outcome changed");
+  }
+  jobs.Stop();
+}
+#endif
 } // namespace
-int main() {
+int main(int argc, char **argv) {
+  if (argc == 3 && std::string_view(argv[1]) == "--shutdown-tail-child")
+    return ShutdownChild(argv[2]);
   try {
     RawBytesAndIdentity();
     LossAndValidation();
     BudgetAndReplacement();
+#if defined(__linux__) && !defined(__ANDROID__)
+    ActualShutdownTail(std::filesystem::absolute(argv[0]));
+#endif
     std::cout << "Published Game Run provenance, raw-byte budgets/loss and final drains verified\n";
     return 0;
   } catch (const std::exception &error) {

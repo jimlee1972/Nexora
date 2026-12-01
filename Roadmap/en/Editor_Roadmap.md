@@ -1378,7 +1378,7 @@ creates property widgets; unknown components retain raw data instead of being si
     including terminal-only completion and deduplicated final snapshots. The private bounded
     projection is shared with Play; existing Play labels, terminal output and publication outcomes
     remain intact. [Scoped evidence](../../Tools/Build/evidence/EditorWorkflow/Game-Build-Console-Linux.md).
-  - ✅ Published Game Run output projection passes the complete Linux gate, **571/571 (6609.81s)**. Existing owning raw
+  - ✅ Published Game Run output projection passes the complete Linux gate, **571/571 (6757.17s)**. Existing owning raw
     process snapshots use current-project and actual process scope/operation labels, bounded
     escaped output, separate raw-byte/Console-record loss and final/shutdown tail drains.
     Original process/Build/Run/Stop and publication outcomes remain intact.

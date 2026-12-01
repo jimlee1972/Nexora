@@ -1274,7 +1274,7 @@ Game View、play/pause/step、fixed tick、input focus、Editor/Play World 隔�
   真實 project-generation／build-operation 的嚴重度與位置標籤，涵蓋僅觀察到結束的建置，
   並對最後快照去重。私有有界投影與 Play 共用；既有 Play 標籤、結束輸出與發布結果保留。
   [限定證據](../../Tools/Build/evidence/EditorWorkflow/Game-Build-Console-Linux.md)。
-- ✅ 已發布 Game Run 輸出投影通過完整 Linux gate，**571/571（6609.81秒）**。既有 owning raw process 快照使用目前專案及
+- ✅ 已發布 Game Run 輸出投影通過完整 Linux gate，**571/571（6757.17秒）**。既有 owning raw process 快照使用目前專案及
   真實 process scope／operation 標籤、有界逸出輸出，分開計算 raw-byte／Console-record 遺失，
   並在結束／shutdown 排空尾端；既有程序、Build／Run／Stop 與發布結果保留。
   [限定證據](../../Tools/Build/evidence/EditorWorkflow/Game-Run-Console-Linux.md)。

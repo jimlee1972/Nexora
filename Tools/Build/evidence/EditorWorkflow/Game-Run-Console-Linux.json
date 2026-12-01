@@ -7,13 +7,13 @@
     "Apps/Editor/BuildDiagnosticIngress.h": "de4053c61b387e2f7c53457232d899a83d43ca39e42bcd3560e1dea257a83c26",
     "Apps/Editor/GameBuildConsoleIngress.h": "3f7ab602c72e0386f04edcf41bd29fe1a0cdcad7d1cfce06293286c19492ac28",
     "Apps/Editor/GameBuildCoordinator.h": "4e14700fc3147cdb019ae9ef577f132217ee05c77c94f1f1fb79b8414c4f8a74",
-    "Apps/Editor/GameRunConsoleIngress.h": "0e55a43fe4f4a3d99e0bc463eb00a35ac4da205993496694795c01c475c01817",
+    "Apps/Editor/GameRunConsoleIngress.h": "1325f93de9ef466a2bb1828de64102cb60760e57a32d24c095f94c30036213fc",
     "Apps/Editor/GameRunCoordinator.h": "babb47baebd947bc011e72a73a07778568269501695eaeb4b82b25b0649cba3b",
     "Apps/Editor/GameScriptCompiler.h": "09b9ba44a6d821cf4f64f4e83f19eec89797e9913ba24b7b9ff6417a676d684a",
     "Apps/Editor/LiveGameScript.h": "961e5acf3a06dfd4fc40d5a2575b07a698995a43c50702684e254d0cff4aa34d",
     "Apps/Editor/ScriptBuildConsoleIngress.h": "df35a53cad9412b65e17b7c3884a1c2fa59935ff2a3822c94d13863a5d68f87e",
     "Apps/Editor/StructuredBuildConsoleIngress.h": "68254a410eb469c020d961d145b88ea1568ef6b6dc3a673b2930403c192d8a9f",
-    "Apps/Editor/main.cpp": "8d4cb1ea8e5f9af04ff8e1ed812a02e51d8b05201a45d3d6823ad938cf9eab95",
+    "Apps/Editor/main.cpp": "ae32f313c309b5f208049b9116d0c46a7ff642dbd1809b9380cb7dfdde4927c7",
     "Apps/ProjectPlayer/NativeGamePlayer.h": "27d5a56d8047613cad15b67fc666f2681247c7f42917941db93962c7b52cf359",
     "Engine/Editor/include/Nexora/Editor/BuildProcess.h": "4efedb171d8c20d4ec27ac167392e90827e272d040e1df7d2d3a46f53e38420f",
     "Engine/Editor/include/Nexora/Editor/GameBuildProgress.h": "ce43a979cc9497814563688bd33d476111e99d71627c241b63cc750a03e8d2e9",
@@ -25,7 +25,7 @@
     "Tests/Editor/GameSpriteBuild.zig": "88dde01883d8cf216377ad04dc8488d29938a9be5ed9251586510d89c66689ea",
     "Tests/EditorImGui/CMakeLists.txt": "ba2d9b6ee84927bd93e6e93942d02bc0ecb9fff5fca657d1a108d720eb575bb9",
     "Tests/EditorImGui/GameBuildConsoleIngressTests.cpp": "da810bfea1f15137dc260b9b1ffe0f348032f54027500d54c5728aad8cfa7be8",
-    "Tests/EditorImGui/GameRunConsoleIngressTests.cpp": "87e732cbe5255fe442977990e400959fd2e974400da5c739234e8df3ee2692e3",
+    "Tests/EditorImGui/GameRunConsoleIngressTests.cpp": "60aaa4035dc8a6cfc6a2d6b26da0dc765ca42004e2e48b6b3b626f403b65783a",
     "Tests/EditorImGui/LinuxBuildDiagnostics.py": "fb2fa6b95d8773765c192d0d16e8d37115a6d91b6084daaa373bd1328ce9f282",
     "Tests/EditorImGui/LinuxBuildProcessConsole.py": "753a8c47cf5df1ebefb9513ea4547eb2999c90c1b84cd6a21bc63ff8e9916b15",
     "Tests/EditorImGui/LinuxGameBuildConsoleDiagnostics.py": "d7234a233108181e130d7e247dec8285041be369237396cc1e5c15b195857fd4",
@@ -42,385 +42,8 @@
     "passed": 4,
     "failed": 0,
     "skipped": 0,
-    "seconds": 0.1
-  },
-  "preliminary_native": {
-    "passed": true,
-    "seconds": 101.851,
-    "receipt": {
-      "passed": true,
-      "scope": "actual saved SDK Build & Run process-to-Console route",
-      "authored_sha256": {
-        "project.build.json": "dad6c7422ede2766b0619ce0f2e212b74c74c0ea1eec54df2ffdde97219041d8",
-        "Level.scene": "2084bbff51d5f3c986d7e991ab3129f3f1c28255640a2c3fb7c3a837e6235263",
-        "Title.scene": "2084bbff51d5f3c986d7e991ab3129f3f1c28255640a2c3fb7c3a837e6235263",
-        "project.nexora": "2c8b683ea9dc750eb4dbeff7fc57566aec2e5288519e7f58c1f691af214646b1",
-        "Scripts/project.json": "ffc6399c4a830ecbbadf4a5050812cf9f0603960583dd9e056c3c7a1efdb9f86",
-        "Scripts/game.zig": "88dde01883d8cf216377ad04dc8488d29938a9be5ed9251586510d89c66689ea",
-        "Content/Unselected.nx2clip.meta": "929168372549ed5d2dc87c5121970599cfc0afdd18cdadc9d664d3179b64cf5b",
-        "Content/Triangle.obj.meta": "af18e903de89c794cc8c2770701f1922027e1dbd20efa1a127548f9b752b560b",
-        "Content/Source.nx2sprite.meta": "34fcf3225d3fbf86a1bfabd5929db3dc9f5c7b061dc56e2f7c66627ef742a163",
-        "Content/Other.nx2sprite.meta": "45d06a5481b84ef822574926268c6420be972f38beeb3027917deb4cbf27aa74",
-        "Content/Other.nx2atlas.meta": "c9c82bca55db2ff1a86b3be32202faa710f870977423244b6c580755d665eac5",
-        "Content/Legacy.nx2clip.meta": "26b9f3aa5993020bf4d7608d5a92b4fd6ce7818be02474aafe782ca87d66a924",
-        "Content/Color.nx2atlas.meta": "cec5e22d41a1fb87a52c7cd3c108bfecf0da558d4976362109dc58fe8c6831b1",
-        "Content/Animation.nx2clip.meta": "0f1b6a3ec081215e5d1d2262e9adebe2aa15832798fd0fa90515648d68c9f8e6",
-        "Content/Triangle.obj": "1f4f01899e25a85c903038f27ee0bdc05be15737690fdf33d3b80d0fd1dc9302",
-        "Content/Unselected.nx2clip": "446ff2ea4a058ddb598d7e90d58d70cf10a8a548c4eb26ae6e3ce0bf246a00bc",
-        "Content/Legacy.nx2clip": "820f15f34b277bf11365fa21459c338918b0631011fd34768a8a3447c467bb0c",
-        "Content/Animation.nx2clip": "c48a4c2975611ee0096d03681b01406f6e05cecf01e874213bdefba5136cfff1",
-        "Content/Other.nx2sprite": "fe1fe3ee8f955a194027d9a0103c7d03c9f6ceafc53b4d6a6a1245446339ef57",
-        "Content/Other.nx2atlas": "9501bb538ff642e05d501c292395ac48945bd4a6862a8d685d1523bd70b07c45",
-        "Content/Source.nx2sprite": "16b9c57fa36162107fbb568fa7a781f23d2baee3d1e59f9debb41e3dde2650a4",
-        "Content/Color.nx2atlas": "6e0cab5487fc3ccba91db7bdefe4ed5b17b33cba3540cfc028c583620a897482",
-        ".nexora/scenes/Main.scene": "2084bbff51d5f3c986d7e991ab3129f3f1c28255640a2c3fb7c3a837e6235263"
-      },
-      "project": "/tmp/nexora-game-run-console-pukak2j0/project \u4f86\u6e90",
-      "command": [
-        "/workspace/Nexora/build/linux-development/Apps/Editor/NexoraEditor",
-        "--graphical",
-        "--native-scene-preview",
-        "--frames=100000",
-        "--project=/tmp/nexora-game-run-console-pukak2j0/project \u4f86\u6e90",
-        "--recent-projects=/tmp/nexora-game-run-console-pukak2j0/recent"
-      ],
-      "normal_close_report": {
-        "status": "RENDERED_GAME_PACKAGE",
-        "native_rendering": true,
-        "start_scene": "00000000-0000-0001-0000-000000000001",
-        "active_scene": "00000000-0000-0001-0000-000000000001",
-        "camera": "0",
-        "gameplay_loaded": true,
-        "gameplay_updates": 688,
-        "scene_commits": 1,
-        "rejected_requests": 0,
-        "scene_records": 1,
-        "instances": 1,
-        "stored_entities": 3,
-        "presented_frames": 689,
-        "scene_draw_calls": 689,
-        "sprite_draw_calls": 689,
-        "visible_sprites": 2,
-        "geometry_residency_available": true,
-        "geometry_uploads": 1,
-        "geometry_hits": 688,
-        "geometry_native_bytes": 4096,
-        "geometry_cpu_bytes": 150,
-        "scene_texture_uploads": 3,
-        "software_rasterizer": true,
-        "drained": true
-      },
-      "editor_exit": 0,
-      "admissions": [
-        [
-          1,
-          1,
-          1
-        ],
-        [
-          1,
-          2,
-          2
-        ]
-      ],
-      "records": [
-        {
-          "category": "GameRunOutput",
-          "severity": 1,
-          "source": "GameRun project=1 scope=1 operation=1",
-          "message": "Nexora logs: /workspace/Nexora/build/linux-development/artifacts/editor-game-run-console/game-run-console-1796090583677048225/state/Nexora/Logs/run-1796090624774312125-209040-0\\x0aALSA lib confmisc.c:855:(parse_card) cannot find card '0'\\x0aALSA lib conf.c:5205:(_snd_config_evaluate) function snd_func_card_inum returned error: No such file or directory\\x0aALSA lib confmisc.c:422:(snd_func_concat) error evaluating strings\\x0aALSA lib conf.c:5205:(_snd_config_evaluate) function snd_func_concat returned error: No such file or directory\\x0aALSA lib confmisc.c:1342:(snd_func_refer) error evaluating name\\x0aALSA lib conf.c:5205:(_snd_config_evaluate) function snd_func_refer returned error: No such file or directory\\x0aALSA lib conf.c:5728:(snd_config_expand) Evaluate error: No such file or directory\\x0aALSA lib pcm.c:2722:(snd_pcm_open_noupdate) Unknown PCM default\\x0aProjectPlayer audio output unavailable: ALSA default output unavailable\\x0a"
-        },
-        {
-          "category": "GameRunOutput",
-          "severity": 1,
-          "source": "GameRun project=1 scope=1 operation=1",
-          "message": "game scene committed: 00000000-0000-0001-0000-000000000001 1 0\\x0a"
-        },
-        {
-          "category": "GameRunOutput",
-          "severity": 1,
-          "source": "GameRun project=1 scope=1 operation=1",
-          "message": "SPRITE BUILD START\\x0aSPRITE BUILD UPDATE\\x0a"
-        },
-        {
-          "category": "GameRunOutput",
-          "severity": 1,
-          "source": "GameRun project=1 scope=1 operation=1",
-          "message": "SPRITE BUILD STOP ticks=688\\x0aSPRITE BUILD DESTROY ticks=688\\x0a"
-        },
-        {
-          "category": "GameRunOutput",
-          "severity": 1,
-          "source": "GameRun project=1 scope=1 operation=1",
-          "message": "{\\x22status\\x22:\\x22RENDERED_GAME_PACKAGE\\x22,\\x22native_rendering\\x22:true,\\x22start_scene\\x22:\\x2200000000-0000-0001-0000-000000000001\\x22,\\x22active_scene\\x22:\\x2200000000-0000-0001-0000-000000000001\\x22,\\x22camera\\x22:\\x220\\x22,\\x22gameplay_loaded\\x22:true,\\x22gameplay_updates\\x22:688,\\x22scene_commits\\x22:1,\\x22rejected_requests\\x22:0,\\x22scene_records\\x22:1,\\x22instances\\x22:1,\\x22stored_entities\\x22:3,\\x22presented_frames\\x22:689,\\x22scene_draw_calls\\x22:689,\\x22sprite_draw_calls\\x22:689,\\x22visible_sprites\\x22:2,\\x22geometry_residency_available\\x22:true,\\x22geometry_uploads\\x22:1,\\x22geometry_hits\\x22:688,\\x22geometry_native_bytes\\x22:4096,\\x22geometry_cpu_bytes\\x22:150,\\x22scene_texture_uploads\\x22:3,\\x22software_rasterizer\\x22:true,\\x22drained\\x22:true}\\x0a"
-        },
-        {
-          "category": "Game Run",
-          "severity": 1,
-          "source": "NexoraEditor",
-          "message": "Game closed normally."
-        },
-        {
-          "category": "GameRunOutput",
-          "severity": 1,
-          "source": "GameRun project=1 scope=2 operation=2",
-          "message": "Nexora logs: /workspace/Nexora/build/linux-development/artifacts/editor-game-run-console/game-run-console-1796090583677048225/state/Nexora/Logs/run-1796090674458802138-209150-0\\x0aALSA lib confmisc.c:855:(parse_card) cannot find card '0'\\x0aALSA lib conf.c:5205:(_snd_config_evaluate) function snd_func_card_inum returned error: No such file or directory\\x0aALSA lib confmisc.c:422:(snd_func_concat) error evaluating strings\\x0aALSA lib conf.c:5205:(_snd_config_evaluate) function snd_func_concat returned error: No such file or directory\\x0aALSA lib confmisc.c:1342:(snd_func_refer) error evaluating name\\x0aALSA lib conf.c:5205:(_snd_config_evaluate) function snd_func_refer returned error: No such file or directory\\x0aALSA lib conf.c:5728:(snd_config_expand) Evaluate error: No such file or directory\\x0aALSA lib pcm.c:2722:(snd_pcm_open_noupdate) Unknown PCM default\\x0aProjectPlayer audio output unavailable: ALSA default output unavailable\\x0a"
-        },
-        {
-          "category": "GameRunOutput",
-          "severity": 1,
-          "source": "GameRun project=1 scope=2 operation=2",
-          "message": "game scene committed: 00000000-0000-0001-0000-000000000001 1 0\\x0a"
-        },
-        {
-          "category": "GameRunOutput",
-          "severity": 1,
-          "source": "GameRun project=1 scope=2 operation=2",
-          "message": "SPRITE BUILD START\\x0a"
-        },
-        {
-          "category": "GameRunOutput",
-          "severity": 1,
-          "source": "GameRun project=1 scope=2 operation=2",
-          "message": "SPRITE BUILD UPDATE\\x0a"
-        },
-        {
-          "category": "Game Run",
-          "severity": 1,
-          "source": "NexoraEditor",
-          "message": "Game stopped."
-        }
-      ],
-      "retained_output_sha256": [
-        "c9e05d6da89f86e9aba39ce781462f240af651cbb3151f7e8b44d06052e8ed2e",
-        "e1a88f3639b0fce9ed6ac25bc35a01f5d6b55fc1f3fc62c46286bc02131fc106"
-      ],
-      "retained_output_bytes": [
-        1687,
-        1022
-      ],
-      "outcomes": [
-        {
-          "exit": "0",
-          "phase": 4
-        },
-        {
-          "exit": "none",
-          "phase": 6
-        }
-      ],
-      "counters": {
-        "forwarded": 9,
-        "consumed_raw_bytes": 2709,
-        "missing_raw_bytes": 0,
-        "retained": 15,
-        "dropped_records": 0
-      }
-    }
-  },
-  "console_capture": {
-    "command": [
-      "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3.12",
-      "/workspace/Nexora/Tests/EditorImGui/NativeProcessScope.py",
-      "--name",
-      "game-run-console",
-      "--receipt-dir",
-      "/workspace/work/editor-game-run-console-20261201/native-capture-process-scope",
-      "--",
-      "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3.12",
-      "/workspace/Nexora/Tests/EditorImGui/LinuxGameRunConsole.py",
-      "--editor",
-      "/workspace/Nexora/build/linux-development/Apps/Editor/NexoraEditor",
-      "--fixture",
-      "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
-      "--player",
-      "/workspace/Nexora/build/linux-development/Apps/ProjectPlayer/NexoraProjectPlayer",
-      "--script-source",
-      "/workspace/Nexora/Tests/Editor/GameSpriteBuild.zig",
-      "--xvfb",
-      "/workspace/work/editor-resume-20261130/toolchain/usr/bin/Xvfb",
-      "--xdotool",
-      "/workspace/work/editor-resume-20261130/toolchain/usr/bin/xdotool",
-      "--evidence-dir",
-      "/workspace/work/editor-game-run-console-20261201/native-capture",
-      "--capture"
-    ],
-    "exit_code": 0,
-    "seconds": 121.60044050099532,
-    "receipt": {
-      "passed": true,
-      "scope": "actual saved SDK Build & Run process-to-Console route",
-      "authored_sha256": {
-        "project.build.json": "dad6c7422ede2766b0619ce0f2e212b74c74c0ea1eec54df2ffdde97219041d8",
-        "Level.scene": "2084bbff51d5f3c986d7e991ab3129f3f1c28255640a2c3fb7c3a837e6235263",
-        "Title.scene": "2084bbff51d5f3c986d7e991ab3129f3f1c28255640a2c3fb7c3a837e6235263",
-        "project.nexora": "bca1cfe41fc54f8e642bec2d4ecac1b8e9ddb536a8a1a4e2e3bacbbeb8c5bb47",
-        "Scripts/project.json": "ffc6399c4a830ecbbadf4a5050812cf9f0603960583dd9e056c3c7a1efdb9f86",
-        "Scripts/game.zig": "88dde01883d8cf216377ad04dc8488d29938a9be5ed9251586510d89c66689ea",
-        "Content/Unselected.nx2clip.meta": "929168372549ed5d2dc87c5121970599cfc0afdd18cdadc9d664d3179b64cf5b",
-        "Content/Triangle.obj.meta": "af18e903de89c794cc8c2770701f1922027e1dbd20efa1a127548f9b752b560b",
-        "Content/Source.nx2sprite.meta": "34fcf3225d3fbf86a1bfabd5929db3dc9f5c7b061dc56e2f7c66627ef742a163",
-        "Content/Other.nx2sprite.meta": "45d06a5481b84ef822574926268c6420be972f38beeb3027917deb4cbf27aa74",
-        "Content/Other.nx2atlas.meta": "c9c82bca55db2ff1a86b3be32202faa710f870977423244b6c580755d665eac5",
-        "Content/Legacy.nx2clip.meta": "26b9f3aa5993020bf4d7608d5a92b4fd6ce7818be02474aafe782ca87d66a924",
-        "Content/Color.nx2atlas.meta": "cec5e22d41a1fb87a52c7cd3c108bfecf0da558d4976362109dc58fe8c6831b1",
-        "Content/Animation.nx2clip.meta": "0f1b6a3ec081215e5d1d2262e9adebe2aa15832798fd0fa90515648d68c9f8e6",
-        "Content/Triangle.obj": "1f4f01899e25a85c903038f27ee0bdc05be15737690fdf33d3b80d0fd1dc9302",
-        "Content/Unselected.nx2clip": "446ff2ea4a058ddb598d7e90d58d70cf10a8a548c4eb26ae6e3ce0bf246a00bc",
-        "Content/Legacy.nx2clip": "820f15f34b277bf11365fa21459c338918b0631011fd34768a8a3447c467bb0c",
-        "Content/Animation.nx2clip": "c48a4c2975611ee0096d03681b01406f6e05cecf01e874213bdefba5136cfff1",
-        "Content/Other.nx2sprite": "fe1fe3ee8f955a194027d9a0103c7d03c9f6ceafc53b4d6a6a1245446339ef57",
-        "Content/Other.nx2atlas": "9501bb538ff642e05d501c292395ac48945bd4a6862a8d685d1523bd70b07c45",
-        "Content/Source.nx2sprite": "16b9c57fa36162107fbb568fa7a781f23d2baee3d1e59f9debb41e3dde2650a4",
-        "Content/Color.nx2atlas": "6e0cab5487fc3ccba91db7bdefe4ed5b17b33cba3540cfc028c583620a897482",
-        ".nexora/scenes/Main.scene": "2084bbff51d5f3c986d7e991ab3129f3f1c28255640a2c3fb7c3a837e6235263"
-      },
-      "project": "/tmp/nexora-game-run-console-tq4tay4o/project \u4f86\u6e90",
-      "command": [
-        "/workspace/Nexora/build/linux-development/Apps/Editor/NexoraEditor",
-        "--graphical",
-        "--native-scene-preview",
-        "--frames=100000",
-        "--project=/tmp/nexora-game-run-console-tq4tay4o/project \u4f86\u6e90",
-        "--recent-projects=/tmp/nexora-game-run-console-tq4tay4o/recent"
-      ],
-      "normal_close_report": {
-        "status": "RENDERED_GAME_PACKAGE",
-        "native_rendering": true,
-        "start_scene": "00000000-0000-0001-0000-000000000001",
-        "active_scene": "00000000-0000-0001-0000-000000000001",
-        "camera": "0",
-        "gameplay_loaded": true,
-        "gameplay_updates": 720,
-        "scene_commits": 1,
-        "rejected_requests": 0,
-        "scene_records": 1,
-        "instances": 1,
-        "stored_entities": 3,
-        "presented_frames": 721,
-        "scene_draw_calls": 721,
-        "sprite_draw_calls": 721,
-        "visible_sprites": 2,
-        "geometry_residency_available": true,
-        "geometry_uploads": 1,
-        "geometry_hits": 720,
-        "geometry_native_bytes": 4096,
-        "geometry_cpu_bytes": 150,
-        "scene_texture_uploads": 3,
-        "software_rasterizer": true,
-        "drained": true
-      },
-      "editor_exit": 0,
-      "admissions": [
-        [
-          1,
-          1,
-          1
-        ],
-        [
-          1,
-          2,
-          2
-        ]
-      ],
-      "records": [
-        {
-          "category": "GameRunOutput",
-          "severity": 1,
-          "source": "GameRun project=1 scope=1 operation=1",
-          "message": "Nexora logs: /workspace/work/editor-game-run-console-20261201/native-capture/game-run-console-1796090763239635958/state/Nexora/Logs/run-1796090811673529686-210430-0\\x0aALSA lib confmisc.c:855:(parse_card) cannot find card '0'\\x0aALSA lib conf.c:5205:(_snd_config_evaluate) function snd_func_card_inum returned error: No such file or directory\\x0aALSA lib confmisc.c:422:(snd_func_concat) error evaluating strings\\x0aALSA lib conf.c:5205:(_snd_config_evaluate) function snd_func_concat returned error: No such file or directory\\x0aALSA lib confmisc.c:1342:(snd_func_refer) error evaluating name\\x0aALSA lib conf.c:5205:(_snd_config_evaluate) function snd_func_refer returned error: No such file or directory\\x0aALSA lib conf.c:5728:(snd_config_expand) Evaluate error: No such file or directory\\x0aALSA lib pcm.c:2722:(snd_pcm_open_noupdate) Unknown PCM default\\x0aProjectPlayer audio output unavailable: ALSA default output unavailable\\x0a"
-        },
-        {
-          "category": "GameRunOutput",
-          "severity": 1,
-          "source": "GameRun project=1 scope=1 operation=1",
-          "message": "game scene committed: 00000000-0000-0001-0000-000000000001 1 0\\x0a"
-        },
-        {
-          "category": "GameRunOutput",
-          "severity": 1,
-          "source": "GameRun project=1 scope=1 operation=1",
-          "message": "SPRITE BUILD START\\x0a"
-        },
-        {
-          "category": "GameRunOutput",
-          "severity": 1,
-          "source": "GameRun project=1 scope=1 operation=1",
-          "message": "SPRITE BUILD UPDATE\\x0a"
-        },
-        {
-          "category": "GameRunOutput",
-          "severity": 1,
-          "source": "GameRun project=1 scope=1 operation=1",
-          "message": "SPRITE BUILD STOP ticks=720\\x0aSPRITE BUILD DESTROY ticks=720\\x0a"
-        },
-        {
-          "category": "GameRunOutput",
-          "severity": 1,
-          "source": "GameRun project=1 scope=1 operation=1",
-          "message": "{\\x22status\\x22:\\x22RENDERED_GAME_PACKAGE\\x22,\\x22native_rendering\\x22:true,\\x22start_scene\\x22:\\x2200000000-0000-0001-0000-000000000001\\x22,\\x22active_scene\\x22:\\x2200000000-0000-0001-0000-000000000001\\x22,\\x22camera\\x22:\\x220\\x22,\\x22gameplay_loaded\\x22:true,\\x22gameplay_updates\\x22:720,\\x22scene_commits\\x22:1,\\x22rejected_requests\\x22:0,\\x22scene_records\\x22:1,\\x22instances\\x22:1,\\x22stored_entities\\x22:3,\\x22presented_frames\\x22:721,\\x22scene_draw_calls\\x22:721,\\x22sprite_draw_calls\\x22:721,\\x22visible_sprites\\x22:2,\\x22geometry_residency_available\\x22:true,\\x22geometry_uploads\\x22:1,\\x22geometry_hits\\x22:720,\\x22geometry_native_bytes\\x22:4096,\\x22geometry_cpu_bytes\\x22:150,\\x22scene_texture_uploads\\x22:3,\\x22software_rasterizer\\x22:true,\\x22drained\\x22:true}\\x0a"
-        },
-        {
-          "category": "Game Run",
-          "severity": 1,
-          "source": "NexoraEditor",
-          "message": "Game closed normally."
-        },
-        {
-          "category": "GameRunOutput",
-          "severity": 1,
-          "source": "GameRun project=1 scope=2 operation=2",
-          "message": "Nexora logs: /workspace/work/editor-game-run-console-20261201/native-capture/game-run-console-1796090763239635958/state/Nexora/Logs/run-1796090865649779281-210583-0\\x0aALSA lib confmisc.c:855:(parse_card) cannot find card '0'\\x0aALSA lib conf.c:5205:(_snd_config_evaluate) function snd_func_card_inum returned error: No such file or directory\\x0aALSA lib confmisc.c:422:(snd_func_concat) error evaluating strings\\x0aALSA lib conf.c:5205:(_snd_config_evaluate) function snd_func_concat returned error: No such file or directory\\x0aALSA lib confmisc.c:1342:(snd_func_refer) error evaluating name\\x0aALSA lib conf.c:5205:(_snd_config_evaluate) function snd_func_refer returned error: No such file or directory\\x0aALSA lib conf.c:5728:(snd_config_expand) Evaluate error: No such file or directory\\x0aALSA lib pcm.c:2722:(snd_pcm_open_noupdate) Unknown PCM default\\x0aProjectPlayer audio output unavailable: ALSA default output unavailable\\x0a"
-        },
-        {
-          "category": "GameRunOutput",
-          "severity": 1,
-          "source": "GameRun project=1 scope=2 operation=2",
-          "message": "game scene committed: 00000000-0000-0001-0000-000000000001 1 0\\x0a"
-        },
-        {
-          "category": "GameRunOutput",
-          "severity": 1,
-          "source": "GameRun project=1 scope=2 operation=2",
-          "message": "SPRITE BUILD START\\x0aSPRITE BUILD UPDATE\\x0a"
-        },
-        {
-          "category": "Game Run",
-          "severity": 1,
-          "source": "NexoraEditor",
-          "message": "Game stopped."
-        }
-      ],
-      "retained_output_sha256": [
-        "3289b7dbacac1c52c5863bdec289678b3a4e24b7cf326aec62209fe3d1a0ac1b",
-        "d1cc291834a997b7985fdd6ef788fe6ea783fb6bb68561d318ea1073bb6e1105"
-      ],
-      "retained_output_bytes": [
-        1675,
-        1010
-      ],
-      "outcomes": [
-        {
-          "exit": "0",
-          "phase": 4
-        },
-        {
-          "exit": "none",
-          "phase": 6
-        }
-      ],
-      "counters": {
-        "forwarded": 9,
-        "consumed_raw_bytes": 2685,
-        "missing_raw_bytes": 0,
-        "retained": 15,
-        "dropped_records": 0
-      }
-    },
-    "image": "Game-Run-Console-Output-Linux.png",
-    "image_sha256": "cdce9510e4f7e0578dae910c01b471be4432ad7528fa51bf945320391b9de9ac",
-    "visually_inspected": true,
-    "observed_visible_records": 9
+    "seconds": 0.13,
+    "real_linux_child_shutdown_schedules": 2
   },
   "retained_failed_readiness": [
     {
@@ -463,10 +86,113 @@
     "failed": 0,
     "skipped": 0,
     "retries": 0,
-    "seconds": 6609.81,
+    "seconds": 6757.17,
     "exit_code": 0
   },
-  "full_native": {
+  "prior_reviewed_cohort": {
+    "head": "cab0ba50b0ab1152208f05c15d04748222ca4b0b",
+    "full_gate": {
+      "registered": 571,
+      "passed": 571,
+      "failed": 0,
+      "skipped": 0,
+      "retries": 0,
+      "seconds": 6609.81,
+      "exit_code": 0
+    },
+    "source_sha256": {
+      "Apps/Editor/BuildConsoleIngress.h": "7ca1c31fa3d682b9c0520fe42099e689e32d54bfacc97a7155863112722190ad",
+      "Apps/Editor/BuildDiagnosticIngress.h": "de4053c61b387e2f7c53457232d899a83d43ca39e42bcd3560e1dea257a83c26",
+      "Apps/Editor/GameBuildConsoleIngress.h": "3f7ab602c72e0386f04edcf41bd29fe1a0cdcad7d1cfce06293286c19492ac28",
+      "Apps/Editor/GameBuildCoordinator.h": "4e14700fc3147cdb019ae9ef577f132217ee05c77c94f1f1fb79b8414c4f8a74",
+      "Apps/Editor/GameRunConsoleIngress.h": "0e55a43fe4f4a3d99e0bc463eb00a35ac4da205993496694795c01c475c01817",
+      "Apps/Editor/GameRunCoordinator.h": "babb47baebd947bc011e72a73a07778568269501695eaeb4b82b25b0649cba3b",
+      "Apps/Editor/GameScriptCompiler.h": "09b9ba44a6d821cf4f64f4e83f19eec89797e9913ba24b7b9ff6417a676d684a",
+      "Apps/Editor/LiveGameScript.h": "961e5acf3a06dfd4fc40d5a2575b07a698995a43c50702684e254d0cff4aa34d",
+      "Apps/Editor/ScriptBuildConsoleIngress.h": "df35a53cad9412b65e17b7c3884a1c2fa59935ff2a3822c94d13863a5d68f87e",
+      "Apps/Editor/StructuredBuildConsoleIngress.h": "68254a410eb469c020d961d145b88ea1568ef6b6dc3a673b2930403c192d8a9f",
+      "Apps/Editor/main.cpp": "8d4cb1ea8e5f9af04ff8e1ed812a02e51d8b05201a45d3d6823ad938cf9eab95",
+      "Apps/ProjectPlayer/NativeGamePlayer.h": "27d5a56d8047613cad15b67fc666f2681247c7f42917941db93962c7b52cf359",
+      "Engine/Editor/include/Nexora/Editor/BuildProcess.h": "4efedb171d8c20d4ec27ac167392e90827e272d040e1df7d2d3a46f53e38420f",
+      "Engine/Editor/include/Nexora/Editor/GameBuildProgress.h": "ce43a979cc9497814563688bd33d476111e99d71627c241b63cc750a03e8d2e9",
+      "Engine/Editor/src/BuildProcess.cpp": "6071d9dc0176b19393f878f74ce7a84d2e48b2bbd204a1fa8eb725519b877aaf",
+      "Engine/Editor/src/GameBuild.cpp": "cf1eb19391ff2911968c6d00626860f31d7d33e67395345e35c5abdd9c152b14",
+      "Engine/Editor/src/GameBuildProgress.cpp": "02f69c28e03e30ab09600fc6d72ece28ee8a58e7ec3bfed5c44da99663c2bad1",
+      "Engine/EditorImGui/src/EditorImGui.cpp": "179a3f5885958736c6f81d1940bfaf3281be05612bb97559493831d783a048ed",
+      "Engine/EditorImGui/src/EditorImGuiTestAccess.h": "3768fc930300cfd818d089a4b5b662ed69bceff9e74b753c6bfb2f1f47e1104a",
+      "Tests/Editor/GameSpriteBuild.zig": "88dde01883d8cf216377ad04dc8488d29938a9be5ed9251586510d89c66689ea",
+      "Tests/EditorImGui/CMakeLists.txt": "ba2d9b6ee84927bd93e6e93942d02bc0ecb9fff5fca657d1a108d720eb575bb9",
+      "Tests/EditorImGui/GameBuildConsoleIngressTests.cpp": "da810bfea1f15137dc260b9b1ffe0f348032f54027500d54c5728aad8cfa7be8",
+      "Tests/EditorImGui/GameRunConsoleIngressTests.cpp": "87e732cbe5255fe442977990e400959fd2e974400da5c739234e8df3ee2692e3",
+      "Tests/EditorImGui/LinuxBuildDiagnostics.py": "fb2fa6b95d8773765c192d0d16e8d37115a6d91b6084daaa373bd1328ce9f282",
+      "Tests/EditorImGui/LinuxBuildProcessConsole.py": "753a8c47cf5df1ebefb9513ea4547eb2999c90c1b84cd6a21bc63ff8e9916b15",
+      "Tests/EditorImGui/LinuxGameBuildConsoleDiagnostics.py": "d7234a233108181e130d7e247dec8285041be369237396cc1e5c15b195857fd4",
+      "Tests/EditorImGui/LinuxGameRunConsole.py": "a956e671fab815f3b11208b79c42cbe37563a39e87a7d1524e6adc847a8400b7",
+      "Tests/EditorImGui/LinuxNativeSceneCenter.py": "9c40438becf188239cacabcbc9cea5981bd527ad4f7e92478bbb8f6f3740a537",
+      "Tests/EditorImGui/LinuxPackagedSourceServices.py": "f7f0e82cc68f553e9fe9c21b6c9c1079b1ee077085d51031299b116c21693d9c",
+      "Tests/EditorImGui/LinuxScriptConsoleDiagnostics.py": "a854559dfa3adcee2c7ec91010ce8ae8ac8c03814d501fe5d35c4c806463c8b5",
+      "Tests/EditorImGui/NativeProcessScope.py": "c4fb6c2e351a73bb440d19f5510ec5fb9370d0ffb0f710452348039c9a41b19d",
+      "Tests/EditorImGui/NativeProcessScopeTests.py": "b03d3cf7024603d56c5b1835c02e42edc822f0574e8a0d87bfbcffc0a653bd52",
+      "Tests/EditorImGui/ScriptBuildConsoleIngressTests.cpp": "dcde705ce64b5e7cecf1a955d5009916b5f1bbe7570455b123f881ce1ea508af"
+    },
+    "archive": "/workspace/work/editor-game-run-console-20261201/complete-gate",
+    "archive_manifest_sha256": "4db0e5c54bfd0d5dce046add5d8856dccdefd19c3706377697dc5ceca560b954",
+    "review_finding": "PRRT_kwDOUh0mo8693QDl",
+    "review_result": "validated P2 shutdown-tail race; prior passing cohort does not qualify the changed implementation"
+  },
+  "prior_console_capture": {
+    "exit_code": 0,
+    "seconds": 121.60044050099532,
+    "image_sha256": "cdce9510e4f7e0578dae910c01b471be4432ad7528fa51bf945320391b9de9ac",
+    "visually_inspected": true,
+    "observed_visible_records": 9,
+    "qualification": "prior source only; see immutable reviewed cohort archive",
+    "image_archive": "prior-reviewed-cohort/Game-Run-Console-Output-Linux.png"
+  },
+  "prior_native_readiness": {
+    "passed": true,
+    "seconds": 101.851,
+    "qualification": "prior source only; see immutable reviewed cohort archive"
+  },
+  "shutdown_review_fix": {
+    "status": "passed actual child regression, fresh native capture and complete Linux qualification",
+    "producer_changed": false,
+    "outcomes_rewritten": false,
+    "actual_child_schedules": [
+      "already AwaitingOwner before closing snapshot",
+      "Running closing snapshot then actual exit before Shutdown"
+    ],
+    "ordinary_stale_and_foreign_rejected": true
+  },
+  "console_capture": {
+    "command": [
+      "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3.12",
+      "/workspace/Nexora/Tests/EditorImGui/NativeProcessScope.py",
+      "--name",
+      "game-run-console",
+      "--receipt-dir",
+      "/workspace/work/editor-game-run-shutdown-20261201/native-capture-process-scope",
+      "--",
+      "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3.12",
+      "/workspace/Nexora/Tests/EditorImGui/LinuxGameRunConsole.py",
+      "--editor",
+      "/workspace/Nexora/build/linux-development/Apps/Editor/NexoraEditor",
+      "--fixture",
+      "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+      "--player",
+      "/workspace/Nexora/build/linux-development/Apps/ProjectPlayer/NexoraProjectPlayer",
+      "--script-source",
+      "/workspace/Nexora/Tests/Editor/GameSpriteBuild.zig",
+      "--xvfb",
+      "/workspace/work/editor-resume-20261130/toolchain/usr/bin/Xvfb",
+      "--xdotool",
+      "/workspace/work/editor-resume-20261130/toolchain/usr/bin/xdotool",
+      "--evidence-dir",
+      "/workspace/work/editor-game-run-shutdown-20261201/native-capture",
+      "--capture"
+    ],
+    "exit_code": 0,
+    "seconds": 114.13015799400455,
     "receipt": {
       "passed": true,
       "scope": "actual saved SDK Build & Run process-to-Console route",
@@ -474,7 +200,7 @@
         "project.build.json": "dad6c7422ede2766b0619ce0f2e212b74c74c0ea1eec54df2ffdde97219041d8",
         "Level.scene": "2084bbff51d5f3c986d7e991ab3129f3f1c28255640a2c3fb7c3a837e6235263",
         "Title.scene": "2084bbff51d5f3c986d7e991ab3129f3f1c28255640a2c3fb7c3a837e6235263",
-        "project.nexora": "9db5066cb09a5257e03ee92f3b9becb78674b360c32a4a70dd4d81b24e44fa3e",
+        "project.nexora": "f725570af1579cc28b59ce3d85fa82ff2698de242c4d539ed80170eae32f9d4b",
         "Scripts/project.json": "ffc6399c4a830ecbbadf4a5050812cf9f0603960583dd9e056c3c7a1efdb9f86",
         "Scripts/game.zig": "88dde01883d8cf216377ad04dc8488d29938a9be5ed9251586510d89c66689ea",
         "Content/Unselected.nx2clip.meta": "929168372549ed5d2dc87c5121970599cfc0afdd18cdadc9d664d3179b64cf5b",
@@ -495,14 +221,14 @@
         "Content/Color.nx2atlas": "6e0cab5487fc3ccba91db7bdefe4ed5b17b33cba3540cfc028c583620a897482",
         ".nexora/scenes/Main.scene": "2084bbff51d5f3c986d7e991ab3129f3f1c28255640a2c3fb7c3a837e6235263"
       },
-      "project": "/tmp/nexora-game-run-console-zlx74m1t/project \u4f86\u6e90",
+      "project": "/tmp/nexora-game-run-console-dc7sczba/project \u4f86\u6e90",
       "command": [
         "/workspace/Nexora/build/linux-development/Apps/Editor/NexoraEditor",
         "--graphical",
         "--native-scene-preview",
         "--frames=100000",
-        "--project=/tmp/nexora-game-run-console-zlx74m1t/project \u4f86\u6e90",
-        "--recent-projects=/tmp/nexora-game-run-console-zlx74m1t/recent"
+        "--project=/tmp/nexora-game-run-console-dc7sczba/project \u4f86\u6e90",
+        "--recent-projects=/tmp/nexora-game-run-console-dc7sczba/recent"
       ],
       "normal_close_report": {
         "status": "RENDERED_GAME_PACKAGE",
@@ -511,19 +237,19 @@
         "active_scene": "00000000-0000-0001-0000-000000000001",
         "camera": "0",
         "gameplay_loaded": true,
-        "gameplay_updates": 724,
+        "gameplay_updates": 676,
         "scene_commits": 1,
         "rejected_requests": 0,
         "scene_records": 1,
         "instances": 1,
         "stored_entities": 3,
-        "presented_frames": 725,
-        "scene_draw_calls": 725,
-        "sprite_draw_calls": 725,
+        "presented_frames": 677,
+        "scene_draw_calls": 677,
+        "sprite_draw_calls": 677,
         "visible_sprites": 2,
         "geometry_residency_available": true,
         "geometry_uploads": 1,
-        "geometry_hits": 724,
+        "geometry_hits": 676,
         "geometry_native_bytes": 4096,
         "geometry_cpu_bytes": 150,
         "scene_texture_uploads": 3,
@@ -548,7 +274,7 @@
           "category": "GameRunOutput",
           "severity": 1,
           "source": "GameRun project=1 scope=1 operation=1",
-          "message": "Nexora logs: /workspace/Nexora/build/linux-development/artifacts/editor-game-run-console/game-run-console-1796093448627107176/state/Nexora/Logs/run-1796093499183330577-228576-0\\x0aALSA lib confmisc.c:855:(parse_card) cannot find card '0'\\x0aALSA lib conf.c:5205:(_snd_config_evaluate) function snd_func_card_inum returned error: No such file or directory\\x0aALSA lib confmisc.c:422:(snd_func_concat) error evaluating strings\\x0aALSA lib conf.c:5205:(_snd_config_evaluate) function snd_func_concat returned error: No such file or directory\\x0aALSA lib confmisc.c:1342:(snd_func_refer) error evaluating name\\x0aALSA lib conf.c:5205:(_snd_config_evaluate) function snd_func_refer returned error: No such file or directory\\x0aALSA lib conf.c:5728:(snd_config_expand) Evaluate error: No such file or directory\\x0aALSA lib pcm.c:2722:(snd_pcm_open_noupdate) Unknown PCM default\\x0aProjectPlayer audio output unavailable: ALSA default output unavailable\\x0a"
+          "message": "Nexora logs: /workspace/work/editor-game-run-shutdown-20261201/native-capture/game-run-console-1796098159351347895/state/Nexora/Logs/run-1796098208723183599-248221-0\\x0aALSA lib confmisc.c:855:(parse_card) cannot find card '0'\\x0aALSA lib conf.c:5205:(_snd_config_evaluate) function snd_func_card_inum returned error: No such file or directory\\x0aALSA lib confmisc.c:422:(snd_func_concat) error evaluating strings\\x0aALSA lib conf.c:5205:(_snd_config_evaluate) function snd_func_concat returned error: No such file or directory\\x0aALSA lib confmisc.c:1342:(snd_func_refer) error evaluating name\\x0aALSA lib conf.c:5205:(_snd_config_evaluate) function snd_func_refer returned error: No such file or directory\\x0aALSA lib conf.c:5728:(snd_config_expand) Evaluate error: No such file or directory\\x0aALSA lib pcm.c:2722:(snd_pcm_open_noupdate) Unknown PCM default\\x0aProjectPlayer audio output unavailable: ALSA default output unavailable\\x0a"
         },
         {
           "category": "GameRunOutput",
@@ -566,7 +292,13 @@
           "category": "GameRunOutput",
           "severity": 1,
           "source": "GameRun project=1 scope=1 operation=1",
-          "message": "SPRITE BUILD STOP ticks=724\\x0aSPRITE BUILD DESTROY ticks=724\\x0a{\\x22status\\x22:\\x22RENDERED_GAME_PACKAGE\\x22,\\x22native_rendering\\x22:true,\\x22start_scene\\x22:\\x2200000000-0000-0001-0000-000000000001\\x22,\\x22active_scene\\x22:\\x2200000000-0000-0001-0000-000000000001\\x22,\\x22camera\\x22:\\x220\\x22,\\x22gameplay_loaded\\x22:true,\\x22gameplay_updates\\x22:724,\\x22scene_commits\\x22:1,\\x22rejected_requests\\x22:0,\\x22scene_records\\x22:1,\\x22instances\\x22:1,\\x22stored_entities\\x22:3,\\x22presented_frames\\x22:725,\\x22scene_draw_calls\\x22:725,\\x22sprite_draw_calls\\x22:725,\\x22visible_sprites\\x22:2,\\x22geometry_residency_available\\x22:true,\\x22geometry_uploads\\x22:1,\\x22geometry_hits\\x22:724,\\x22geometry_native_bytes\\x22:4096,\\x22geometry_cpu_bytes\\x22:150,\\x22scene_texture_uploads\\x22:3,\\x22software_rasterizer\\x22:true,\\x22drained\\x22:true}\\x0a"
+          "message": "SPRITE BUILD STOP ticks=676\\x0aSPRITE BUILD DESTROY ticks=676\\x0a"
+        },
+        {
+          "category": "GameRunOutput",
+          "severity": 1,
+          "source": "GameRun project=1 scope=1 operation=1",
+          "message": "{\\x22status\\x22:\\x22RENDERED_GAME_PACKAGE\\x22,\\x22native_rendering\\x22:true,\\x22start_scene\\x22:\\x2200000000-0000-0001-0000-000000000001\\x22,\\x22active_scene\\x22:\\x2200000000-0000-0001-0000-000000000001\\x22,\\x22camera\\x22:\\x220\\x22,\\x22gameplay_loaded\\x22:true,\\x22gameplay_updates\\x22:676,\\x22scene_commits\\x22:1,\\x22rejected_requests\\x22:0,\\x22scene_records\\x22:1,\\x22instances\\x22:1,\\x22stored_entities\\x22:3,\\x22presented_frames\\x22:677,\\x22scene_draw_calls\\x22:677,\\x22sprite_draw_calls\\x22:677,\\x22visible_sprites\\x22:2,\\x22geometry_residency_available\\x22:true,\\x22geometry_uploads\\x22:1,\\x22geometry_hits\\x22:676,\\x22geometry_native_bytes\\x22:4096,\\x22geometry_cpu_bytes\\x22:150,\\x22scene_texture_uploads\\x22:3,\\x22software_rasterizer\\x22:true,\\x22drained\\x22:true}\\x0a"
         },
         {
           "category": "Game Run",
@@ -578,7 +310,7 @@
           "category": "GameRunOutput",
           "severity": 1,
           "source": "GameRun project=1 scope=2 operation=2",
-          "message": "Nexora logs: /workspace/Nexora/build/linux-development/artifacts/editor-game-run-console/game-run-console-1796093448627107176/state/Nexora/Logs/run-1796093599442651643-228725-0\\x0aALSA lib confmisc.c:855:(parse_card) cannot find card '0'\\x0aALSA lib conf.c:5205:(_snd_config_evaluate) function snd_func_card_inum returned error: No such file or directory\\x0aALSA lib confmisc.c:422:(snd_func_concat) error evaluating strings\\x0aALSA lib conf.c:5205:(_snd_config_evaluate) function snd_func_concat returned error: No such file or directory\\x0aALSA lib confmisc.c:1342:(snd_func_refer) error evaluating name\\x0aALSA lib conf.c:5205:(_snd_config_evaluate) function snd_func_refer returned error: No such file or directory\\x0aALSA lib conf.c:5728:(snd_config_expand) Evaluate error: No such file or directory\\x0aALSA lib pcm.c:2722:(snd_pcm_open_noupdate) Unknown PCM default\\x0aProjectPlayer audio output unavailable: ALSA default output unavailable\\x0a"
+          "message": "Nexora logs: /workspace/work/editor-game-run-shutdown-20261201/native-capture/game-run-console-1796098159351347895/state/Nexora/Logs/run-1796098254827618988-248340-0\\x0aALSA lib confmisc.c:855:(parse_card) cannot find card '0'\\x0aALSA lib conf.c:5205:(_snd_config_evaluate) function snd_func_card_inum returned error: No such file or directory\\x0aALSA lib confmisc.c:422:(snd_func_concat) error evaluating strings\\x0aALSA lib conf.c:5205:(_snd_config_evaluate) function snd_func_concat returned error: No such file or directory\\x0aALSA lib confmisc.c:1342:(snd_func_refer) error evaluating name\\x0aALSA lib conf.c:5205:(_snd_config_evaluate) function snd_func_refer returned error: No such file or directory\\x0aALSA lib conf.c:5728:(snd_config_expand) Evaluate error: No such file or directory\\x0aALSA lib pcm.c:2722:(snd_pcm_open_noupdate) Unknown PCM default\\x0aProjectPlayer audio output unavailable: ALSA default output unavailable\\x0a"
         },
         {
           "category": "GameRunOutput",
@@ -600,8 +332,190 @@
         }
       ],
       "retained_output_sha256": [
-        "dea8126646bcb59c4570b90ef1384b5c8d6664ad2271b21fa52a357ddf233595",
-        "6761a5127b7b646ebe04f6f183c415798ce8f1cccaf4b301133e44d66f040681"
+        "cd9cc359d4458a45b1550eddeb26b31958f6d0d806a958f8c5b0cd29f3c25471",
+        "c64b7d68cc288a2ae943f06403efb3f4551e5786f23cf335030f1c4b96d936c3"
+      ],
+      "retained_output_bytes": [
+        1676,
+        1011
+      ],
+      "outcomes": [
+        {
+          "exit": "0",
+          "phase": 4
+        },
+        {
+          "exit": "none",
+          "phase": 6
+        }
+      ],
+      "counters": {
+        "forwarded": 8,
+        "consumed_raw_bytes": 2687,
+        "missing_raw_bytes": 0,
+        "retained": 14,
+        "dropped_records": 0
+      }
+    },
+    "image": "Game-Run-Console-Output-Linux.png",
+    "image_sha256": "a7be5438f398c2b48a0cc7a69be9b87a9390cd91555b94f144591033f4bc714c",
+    "visually_inspected": true,
+    "observed_visible_records": 8
+  },
+  "full_native": {
+    "receipt": {
+      "passed": true,
+      "scope": "actual saved SDK Build & Run process-to-Console route",
+      "authored_sha256": {
+        "project.build.json": "dad6c7422ede2766b0619ce0f2e212b74c74c0ea1eec54df2ffdde97219041d8",
+        "Level.scene": "2084bbff51d5f3c986d7e991ab3129f3f1c28255640a2c3fb7c3a837e6235263",
+        "Title.scene": "2084bbff51d5f3c986d7e991ab3129f3f1c28255640a2c3fb7c3a837e6235263",
+        "project.nexora": "0b2ab5b0b23aad7fe0f3cd641a54a43063d4ee0857a15d26bb06b866804a0704",
+        "Scripts/project.json": "ffc6399c4a830ecbbadf4a5050812cf9f0603960583dd9e056c3c7a1efdb9f86",
+        "Scripts/game.zig": "88dde01883d8cf216377ad04dc8488d29938a9be5ed9251586510d89c66689ea",
+        "Content/Unselected.nx2clip.meta": "929168372549ed5d2dc87c5121970599cfc0afdd18cdadc9d664d3179b64cf5b",
+        "Content/Triangle.obj.meta": "af18e903de89c794cc8c2770701f1922027e1dbd20efa1a127548f9b752b560b",
+        "Content/Source.nx2sprite.meta": "34fcf3225d3fbf86a1bfabd5929db3dc9f5c7b061dc56e2f7c66627ef742a163",
+        "Content/Other.nx2sprite.meta": "45d06a5481b84ef822574926268c6420be972f38beeb3027917deb4cbf27aa74",
+        "Content/Other.nx2atlas.meta": "c9c82bca55db2ff1a86b3be32202faa710f870977423244b6c580755d665eac5",
+        "Content/Legacy.nx2clip.meta": "26b9f3aa5993020bf4d7608d5a92b4fd6ce7818be02474aafe782ca87d66a924",
+        "Content/Color.nx2atlas.meta": "cec5e22d41a1fb87a52c7cd3c108bfecf0da558d4976362109dc58fe8c6831b1",
+        "Content/Animation.nx2clip.meta": "0f1b6a3ec081215e5d1d2262e9adebe2aa15832798fd0fa90515648d68c9f8e6",
+        "Content/Triangle.obj": "1f4f01899e25a85c903038f27ee0bdc05be15737690fdf33d3b80d0fd1dc9302",
+        "Content/Unselected.nx2clip": "446ff2ea4a058ddb598d7e90d58d70cf10a8a548c4eb26ae6e3ce0bf246a00bc",
+        "Content/Legacy.nx2clip": "820f15f34b277bf11365fa21459c338918b0631011fd34768a8a3447c467bb0c",
+        "Content/Animation.nx2clip": "c48a4c2975611ee0096d03681b01406f6e05cecf01e874213bdefba5136cfff1",
+        "Content/Other.nx2sprite": "fe1fe3ee8f955a194027d9a0103c7d03c9f6ceafc53b4d6a6a1245446339ef57",
+        "Content/Other.nx2atlas": "9501bb538ff642e05d501c292395ac48945bd4a6862a8d685d1523bd70b07c45",
+        "Content/Source.nx2sprite": "16b9c57fa36162107fbb568fa7a781f23d2baee3d1e59f9debb41e3dde2650a4",
+        "Content/Color.nx2atlas": "6e0cab5487fc3ccba91db7bdefe4ed5b17b33cba3540cfc028c583620a897482",
+        ".nexora/scenes/Main.scene": "2084bbff51d5f3c986d7e991ab3129f3f1c28255640a2c3fb7c3a837e6235263"
+      },
+      "project": "/tmp/nexora-game-run-console-0ld5nmec/project \u4f86\u6e90",
+      "command": [
+        "/workspace/Nexora/build/linux-development/Apps/Editor/NexoraEditor",
+        "--graphical",
+        "--native-scene-preview",
+        "--frames=100000",
+        "--project=/tmp/nexora-game-run-console-0ld5nmec/project \u4f86\u6e90",
+        "--recent-projects=/tmp/nexora-game-run-console-0ld5nmec/recent"
+      ],
+      "normal_close_report": {
+        "status": "RENDERED_GAME_PACKAGE",
+        "native_rendering": true,
+        "start_scene": "00000000-0000-0001-0000-000000000001",
+        "active_scene": "00000000-0000-0001-0000-000000000001",
+        "camera": "0",
+        "gameplay_loaded": true,
+        "gameplay_updates": 713,
+        "scene_commits": 1,
+        "rejected_requests": 0,
+        "scene_records": 1,
+        "instances": 1,
+        "stored_entities": 3,
+        "presented_frames": 714,
+        "scene_draw_calls": 714,
+        "sprite_draw_calls": 714,
+        "visible_sprites": 2,
+        "geometry_residency_available": true,
+        "geometry_uploads": 1,
+        "geometry_hits": 713,
+        "geometry_native_bytes": 4096,
+        "geometry_cpu_bytes": 150,
+        "scene_texture_uploads": 3,
+        "software_rasterizer": true,
+        "drained": true
+      },
+      "editor_exit": 0,
+      "admissions": [
+        [
+          1,
+          1,
+          1
+        ],
+        [
+          1,
+          2,
+          2
+        ]
+      ],
+      "records": [
+        {
+          "category": "GameRunOutput",
+          "severity": 1,
+          "source": "GameRun project=1 scope=1 operation=1",
+          "message": "Nexora logs: /workspace/Nexora/build/linux-development/artifacts/editor-game-run-console/game-run-console-1796100893574907367/state/Nexora/Logs/run-1796100930366193365-264264-0\\x0aALSA lib confmisc.c:855:(parse_card) cannot find card '0'\\x0aALSA lib conf.c:5205:(_snd_config_evaluate) function snd_func_card_inum returned error: No such file or directory\\x0aALSA lib confmisc.c:422:(snd_func_concat) error evaluating strings\\x0aALSA lib conf.c:5205:(_snd_config_evaluate) function snd_func_concat returned error: No such file or directory\\x0aALSA lib confmisc.c:1342:(snd_func_refer) error evaluating name\\x0aALSA lib conf.c:5205:(_snd_config_evaluate) function snd_func_refer returned error: No such file or directory\\x0aALSA lib conf.c:5728:(snd_config_expand) Evaluate error: No such file or directory\\x0aALSA lib pcm.c:2722:(snd_pcm_open_noupdate) Unknown PCM default\\x0aProjectPlayer audio output unavailable: ALSA default output unavailable\\x0a"
+        },
+        {
+          "category": "GameRunOutput",
+          "severity": 1,
+          "source": "GameRun project=1 scope=1 operation=1",
+          "message": "game scene committed: 00000000-0000-0001-0000-000000000001 1 0\\x0a"
+        },
+        {
+          "category": "GameRunOutput",
+          "severity": 1,
+          "source": "GameRun project=1 scope=1 operation=1",
+          "message": "SPRITE BUILD START\\x0a"
+        },
+        {
+          "category": "GameRunOutput",
+          "severity": 1,
+          "source": "GameRun project=1 scope=1 operation=1",
+          "message": "SPRITE BUILD UPDATE\\x0a"
+        },
+        {
+          "category": "GameRunOutput",
+          "severity": 1,
+          "source": "GameRun project=1 scope=1 operation=1",
+          "message": "SPRITE BUILD STOP ticks=713\\x0aSPRITE BUILD DESTROY ticks=713\\x0a"
+        },
+        {
+          "category": "GameRunOutput",
+          "severity": 1,
+          "source": "GameRun project=1 scope=1 operation=1",
+          "message": "{\\x22status\\x22:\\x22RENDERED_GAME_PACKAGE\\x22,\\x22native_rendering\\x22:true,\\x22start_scene\\x22:\\x2200000000-0000-0001-0000-000000000001\\x22,\\x22active_scene\\x22:\\x2200000000-0000-0001-0000-000000000001\\x22,\\x22camera\\x22:\\x220\\x22,\\x22gameplay_loaded\\x22:true,\\x22gameplay_updates\\x22:713,\\x22scene_commits\\x22:1,\\x22rejected_requests\\x22:0,\\x22scene_records\\x22:1,\\x22instances\\x22:1,\\x22stored_entities\\x22:3,\\x22presented_frames\\x22:714,\\x22scene_draw_calls\\x22:714,\\x22sprite_draw_calls\\x22:714,\\x22visible_sprites\\x22:2,\\x22geometry_residency_available\\x22:true,\\x22geometry_uploads\\x22:1,\\x22geometry_hits\\x22:713,\\x22geometry_native_bytes\\x22:4096,\\x22geometry_cpu_bytes\\x22:150,\\x22scene_texture_uploads\\x22:3,\\x22software_rasterizer\\x22:true,\\x22drained\\x22:true}\\x0a"
+        },
+        {
+          "category": "Game Run",
+          "severity": 1,
+          "source": "NexoraEditor",
+          "message": "Game closed normally."
+        },
+        {
+          "category": "GameRunOutput",
+          "severity": 1,
+          "source": "GameRun project=1 scope=2 operation=2",
+          "message": "Nexora logs: /workspace/Nexora/build/linux-development/artifacts/editor-game-run-console/game-run-console-1796100893574907367/state/Nexora/Logs/run-1796100982643753284-264386-0\\x0aALSA lib confmisc.c:855:(parse_card) cannot find card '0'\\x0aALSA lib conf.c:5205:(_snd_config_evaluate) function snd_func_card_inum returned error: No such file or directory\\x0aALSA lib confmisc.c:422:(snd_func_concat) error evaluating strings\\x0aALSA lib conf.c:5205:(_snd_config_evaluate) function snd_func_concat returned error: No such file or directory\\x0aALSA lib confmisc.c:1342:(snd_func_refer) error evaluating name\\x0aALSA lib conf.c:5205:(_snd_config_evaluate) function snd_func_refer returned error: No such file or directory\\x0aALSA lib conf.c:5728:(snd_config_expand) Evaluate error: No such file or directory\\x0aALSA lib pcm.c:2722:(snd_pcm_open_noupdate) Unknown PCM default\\x0aProjectPlayer audio output unavailable: ALSA default output unavailable\\x0a"
+        },
+        {
+          "category": "GameRunOutput",
+          "severity": 1,
+          "source": "GameRun project=1 scope=2 operation=2",
+          "message": "game scene committed: 00000000-0000-0001-0000-000000000001 1 0\\x0a"
+        },
+        {
+          "category": "GameRunOutput",
+          "severity": 1,
+          "source": "GameRun project=1 scope=2 operation=2",
+          "message": "SPRITE BUILD START\\x0a"
+        },
+        {
+          "category": "GameRunOutput",
+          "severity": 1,
+          "source": "GameRun project=1 scope=2 operation=2",
+          "message": "SPRITE BUILD UPDATE\\x0a"
+        },
+        {
+          "category": "Game Run",
+          "severity": 1,
+          "source": "NexoraEditor",
+          "message": "Game stopped."
+        }
+      ],
+      "retained_output_sha256": [
+        "babb6b1f68033740569f91ef04f6d97eba2b4c7e9f7c7005ca7ae651b852a7ff",
+        "1db975bec53650c1723b31d4e96c98ac380b62fbb7a7bfc31d24afb4aae68dbc"
       ],
       "retained_output_bytes": [
         1687,
@@ -618,14 +532,14 @@
         }
       ],
       "counters": {
-        "forwarded": 7,
+        "forwarded": 10,
         "consumed_raw_bytes": 2709,
         "missing_raw_bytes": 0,
-        "retained": 13,
+        "retained": 16,
         "dropped_records": 0
       }
     },
-    "receipt_sha256": "bd3c5c9bd5eef0cfddaff0b27c9d08a87a012f848fd686ff2975f791764fdd58",
+    "receipt_sha256": "d49ddc46a439a25b4897a733a29246251e05f8d8cd3d68e3c6f76c6fb1a31ada",
     "process_scope": {
       "name": "game-run-console",
       "original_exit": 0,
@@ -851,7 +765,7 @@
   "existing_native_regressions": {
     "reload": {
       "passed": true,
-      "receipt_sha256": "7d0b431a6622fbe953c6861e0006ce59d148321914f2369da0cbe8bdbc4c8c94",
+      "receipt_sha256": "9d4f035b807b10111664818ba4fd740494d87357e5d38affc7207e638fdb1ccd",
       "phases": 5,
       "successful_replacements": 33,
       "live_observations": 34,
@@ -859,7 +773,7 @@
     },
     "reimport": {
       "passed": true,
-      "receipt_sha256": "4d47c278da044d6d400092035aa8c806137d90d9db12161a7d34d4bcd03472ab",
+      "receipt_sha256": "1c81f94f2c99261e4a000e1d8133d5ca2cacc2083a33ea1d86f65caa1d0e152e",
       "phases": 5,
       "publications": 70,
       "half_frame_clock_preserved": true,
@@ -869,7 +783,7 @@
     },
     "interleaved": {
       "passed": true,
-      "receipt_sha256": "b4eba2cf74b1d987ce18b678cb9b35c4ffc02c2e0dcf9a03a90902d27ee3997c",
+      "receipt_sha256": "58408d1f6b337e3a8003964abcdf1e1f6c4561c78cc34e8f05373fb3cf77b2a2",
       "phases": 5,
       "successful_replacements": 5,
       "publications": 13,
@@ -904,25 +818,25 @@
     }
   },
   "full_gate_cases": {
-    "editor.build_console_ingress": 0.0141436,
-    "editor.script_build_console_ingress": 0.0109641,
-    "editor.game_build_console_ingress": 0.0124293,
-    "editor.game_run_console_ingress": 0.0623907,
-    "editor.linux_build_process_console": 14.0661,
-    "editor.linux_build_diagnostics": 8.92932,
-    "editor.linux_script_console_diagnostics": 11.5241,
-    "editor.linux_game_build_console_diagnostics": 20.1686,
-    "editor.linux_game_run_console": 162.084,
-    "editor.linux_native_scene_center": 37.6914,
-    "editor.linux_native_scene_meshes": 35.4908,
-    "editor.linux_native_concurrent_game_views": 10.9569,
-    "editor.linux_packaged_source_reload": 1790.18,
-    "editor.linux_packaged_source_reimport": 369.268,
-    "editor.linux_packaged_source_interleaved": 331.549
+    "editor.build_console_ingress": 0.0167784,
+    "editor.script_build_console_ingress": 0.015217,
+    "editor.game_build_console_ingress": 0.00916519,
+    "editor.game_run_console_ingress": 0.101619,
+    "editor.linux_build_process_console": 12.3385,
+    "editor.linux_build_diagnostics": 8.27553,
+    "editor.linux_script_console_diagnostics": 8.93158,
+    "editor.linux_game_build_console_diagnostics": 15.9812,
+    "editor.linux_game_run_console": 102.368,
+    "editor.linux_native_scene_center": 37.2013,
+    "editor.linux_native_scene_meshes": 37.143,
+    "editor.linux_native_concurrent_game_views": 11.2559,
+    "editor.linux_packaged_source_reload": 1974.09,
+    "editor.linux_packaged_source_reimport": 355.834,
+    "editor.linux_packaged_source_interleaved": 354.193
   },
   "logs_sha256": {
-    "full-configure.log": "d230ebc530b9ac69381ad7044c80274e6fe798f90c449f34114d168884764551",
-    "full-junit.xml": "70a5ca5b21a2f2e9bc6062409358b49c5ebd4f3f6282fca73225fd691c728892",
+    "full-configure.log": "3aa5a2dfaf1bc8109d0a20a13cec694ffb617442b692281161dd46fa244bdd3c",
+    "full-junit.xml": "c45e805fa2b2fd2c99ca3dc99f76fe1b408278a49e390572cbc2b764f31b5143",
     "full-configuration.json": "af2a408bf43337e0b3d63b28795ccb305db0831db9c2543dfbddc176b024d284",
     "full-inventory.json": "7cbbc920dd722fbbae88099666385e463c4fa6abf964abe289ca34dbacbc20c8",
     "full-input-after.log": "5b3aa06f43fcbafa0ae88551c3319a100cd75a49e4332f74e706c5fdccb582cf",
@@ -930,9 +844,9 @@
     "full-phase.txt": "770b1fadc4019d4de6b2fd32561beaa2c8cffa7837f43c85cbeff1e211c60702",
     "full-cache.txt": "4478a084672e0fca0d08fad3c3dcfaff3f0972c232f89f376080004d5cd849c6",
     "full-configuration.log": "3a9d05b61ea87507e93f339e33e1d20b3f6a6ba629ab2099c953e84c429e6623",
-    "full-LastTest.log": "c504ebc4d3785b3f70c9779702d20af103b53456270f1c79ab760ee8157e4d35",
+    "full-LastTest.log": "b6438715a39a91ecb5f096dd9bce3749d58937eacac1317890a3f18e1444db70",
     "full-gate-exit.code": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
-    "full-ctest.log": "e51095129277c0f387f82a43ac994e0747e06eef926eab6471b953253044d9b2",
-    "full-build.log": "dea65f147278db5950619d3cb69a08c1cdaa6281655b02dd329a7e27d9d40c2c"
+    "full-ctest.log": "cb08bc80a04dd30e3e3e967f201b10911e677bc515ad350473b7bf945e54a3e1",
+    "full-build.log": "8fc2ed35f7dd70cda6e3263e6b2e5522a20fb7551369bfdbefa3a45b0c215c53"
   }
 }

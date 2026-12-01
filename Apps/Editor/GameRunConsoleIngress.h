@@ -27,14 +27,52 @@ public:
   GameRunConsoleIngress &operator=(const GameRunConsoleIngress &) = delete;
 
   bool Poll(const BuildProcessSnapshot &snapshot, Context observed, Context current) {
-    if (!current.Valid() || observed != current || snapshot.scope != observed.scope ||
-        snapshot.operation != observed.operation || snapshot.phase == BuildProcessPhase::Stale)
+    return Consume(snapshot, observed, current, false);
+  }
+
+  // The owner captures before and its current context immediately before serialized Shutdown.
+  // Shutdown may invalidate this same completed process with Poll(0). Only this closing path
+  // admits that retained tail; no producer phase or process/publication outcome is rewritten.
+  bool DrainShutdown(const BuildProcessSnapshot &before, const BuildProcessSnapshot &after,
+                     Context observed, Context current) {
+    if (!current.Valid() || observed != current || before.scope != observed.scope ||
+        before.operation != observed.operation || before.phase == BuildProcessPhase::Stale)
       return true;
-    if (snapshot.output.size() > BuildProcess::kMaximumOutputBytes ||
-        snapshot.dropped_output_bytes >
-            std::numeric_limits<std::uint64_t>::max() - snapshot.output.size() ||
-        static_cast<unsigned>(snapshot.phase) >
-            static_cast<unsigned>(BuildProcessPhase::Unsupported) ||
+    if (!ValidShape(before) || before.phase == BuildProcessPhase::Idle)
+      return false;
+    return DrainRetained(after, observed, current, true);
+  }
+
+  // At most 256 KiB retained raw bytes are drained; no process, UI action or outcome changes.
+  bool Drain(const BuildProcessSnapshot &snapshot, Context observed, Context current) {
+    return DrainRetained(snapshot, observed, current, false);
+  }
+  [[nodiscard]] std::uint64_t ForwardedRecords() const noexcept { return forwarded_; }
+  [[nodiscard]] std::uint64_t ConsumedRawBytes() const noexcept { return consumed_bytes_; }
+  [[nodiscard]] std::uint64_t MissingRawBytes() const noexcept { return missing_bytes_; }
+
+private:
+  static bool ValidShape(const BuildProcessSnapshot &snapshot) noexcept {
+    return snapshot.output.size() <= BuildProcess::kMaximumOutputBytes &&
+           snapshot.dropped_output_bytes <=
+               std::numeric_limits<std::uint64_t>::max() - snapshot.output.size() &&
+           static_cast<unsigned>(snapshot.phase) <=
+               static_cast<unsigned>(BuildProcessPhase::Unsupported);
+  }
+  bool DrainRetained(const BuildProcessSnapshot &snapshot, Context observed, Context current,
+                     bool closing) {
+    for (std::size_t i = 0; i < BuildProcess::kMaximumOutputBytes / kMaximumRawPerPoll; ++i)
+      if (!Consume(snapshot, observed, current, closing))
+        return false;
+    return true;
+  }
+  bool Consume(const BuildProcessSnapshot &snapshot, Context observed, Context current,
+               bool closing) {
+    if (!current.Valid() || observed != current || snapshot.scope != observed.scope ||
+        snapshot.operation != observed.operation ||
+        (snapshot.phase == BuildProcessPhase::Stale && !closing))
+      return true;
+    if (!ValidShape(snapshot) ||
         (context_.project == observed.project &&
          (observed.scope < context_.scope || observed.operation < context_.operation)))
       return false;
@@ -68,19 +106,6 @@ public:
     return true;
   }
 
-  // The owner calls this for a retained terminal snapshot or after runner shutdown. At most
-  // 256 KiB retained raw bytes are drained; no process, UI action or outcome is changed.
-  bool Drain(const BuildProcessSnapshot &snapshot, Context observed, Context current) {
-    for (std::size_t i = 0; i < BuildProcess::kMaximumOutputBytes / kMaximumRawPerPoll; ++i)
-      if (!Poll(snapshot, observed, current))
-        return false;
-    return true;
-  }
-  [[nodiscard]] std::uint64_t ForwardedRecords() const noexcept { return forwarded_; }
-  [[nodiscard]] std::uint64_t ConsumedRawBytes() const noexcept { return consumed_bytes_; }
-  [[nodiscard]] std::uint64_t MissingRawBytes() const noexcept { return missing_bytes_; }
-
-private:
   static void Add(std::uint64_t &value, std::uint64_t count) noexcept {
     value += std::min(count, std::numeric_limits<std::uint64_t>::max() - value);
   }

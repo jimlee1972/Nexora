@@ -733,6 +733,10 @@ Foreign/detached/stale observations are ignored. `GameRunStatus` reports exact m
 counts separately from Console record drops; rejection consumes a chunk once, while allocation
 failure leaves its uncommitted chunk retryable. At terminal completion and after runner shutdown,
 bounded passes drain at most the producer's 256 KiB retained tail before Console teardown.
+The owner first drains a pre-shutdown snapshot. A separate closing drain then requires both the
+captured closing owner and the still-current project/run identity; it admits a matching retained
+tail even when Shutdown alone marked that completed process Stale. Ordinary Stale snapshots and
+foreign/detached/mismatched closing observations remain ignored; no process phase is rewritten.
 
 Only output is copied; command, environment and unused snapshot metadata are not projected.
 Child-produced private data remains session-only, as with the existing local Build Console.
@@ -740,7 +744,7 @@ This adds no persistence/transmission, worker callback, authoring write or publi
 The private `NEXORA_GAME_RUN_CONSOLE_EVIDENCE` observer reads actual process admissions,
 visible Console counts, retained records and byte/record counters; it changes no outcome.
 [Linux qualification](../../Tools/Build/evidence/EditorWorkflow/Game-Run-Console-Linux.md)
-passes the complete Linux gate, 571/571 (6609.81s), zero skips and no per-case retries.
+passes the complete Linux gate, 571/571 (6757.17s), zero skips and no per-case retries.
 Broader producer/privacy/platform and physical acceptance remain separate.
 
 ### Bounded 2D Game View

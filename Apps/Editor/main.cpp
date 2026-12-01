@@ -5149,14 +5149,20 @@ int RunGraphical(std::optional<ProjectState> project,
   scene_merge_candidate.Shutdown();
 #if NEXORA_ASSET_PIPELINE_ENABLED
   game_builder.Shutdown();
+  const auto closing_game_run_scope = current_game_run_console_scope();
+  const auto closing_game_run = game_runner.Snapshot();
+  static_cast<void>(game_run_console_ingress.Drain(closing_game_run, game_run_console_scope,
+                                                   closing_game_run_scope));
   game_runner.Shutdown();
-  static_cast<void>(game_run_console_ingress.Drain(game_runner.Snapshot(), game_run_console_scope,
-                                                   current_game_run_console_scope()));
+  static_cast<void>(game_run_console_ingress.DrainShutdown(closing_game_run, game_runner.Snapshot(),
+                                                           closing_game_run_scope,
+                                                           current_game_run_console_scope()));
 #endif
   static_export.Shutdown();
   build_process.Shutdown();
   const auto final_build = build_process.Snapshot();
-  for (std::size_t i = 0; i < nexora::editor::BuildProcess::kMaximumOutputBytes / (16 * 1024); ++i) {
+  for (std::size_t i = 0; i < nexora::editor::BuildProcess::kMaximumOutputBytes / (16 * 1024);
+       ++i) {
     static_cast<void>(build_console_ingress.Poll(final_build, project ? build_scope : 0));
     static_cast<void>(build_diagnostic_ingress.Poll(final_build, project ? build_scope : 0));
   }
