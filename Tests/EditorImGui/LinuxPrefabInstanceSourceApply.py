@@ -12,6 +12,7 @@ import time
 from LinuxDisplayAcceptance import launch, request_window_close, start_xvfb, wait_for_window
 from LinuxReflectedInspector import wait_native_pixels
 from NativeSceneInput import NativeSceneInput
+from NativeFailureEvidence import retain_startup_failure
 
 
 def require(value, message):
@@ -113,7 +114,8 @@ def main():
             process = launch(args.editor, root, scratch / 'recent', env, read_only=read_only, binary=True)
             driver = NativeSceneInput(process, args.xdotool, env, '', scratch, int(read_only) + 1)
             event_offset = 0
-            window = wait_for_window(args.xdotool, env)
+            window = wait_for_window(args.xdotool, env,
+                on_failure=lambda: retain_startup_failure(process, env, scratch))
             driver.window = str(window)
             send('windowfocus', '--sync', window)
             click('scene_select_all')

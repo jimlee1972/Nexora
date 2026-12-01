@@ -82,7 +82,9 @@ if(NEXORA_ENABLE_ASSET_PIPELINE)
       find_program(NEXORA_SPRITE_BUILD_XDOTOOL xdotool)
       if(NEXORA_SPRITE_BUILD_XVFB AND NEXORA_SPRITE_BUILD_XDOTOOL)
         add_test(NAME editor.linux_game_sprite_build
-          COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/LinuxGameSpriteBuild.py"
+          COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/Tests/EditorImGui/NativeProcessScope.py"
+            --name cli-game-sprite-build --receipt-dir "${CMAKE_BINARY_DIR}/artifacts/editor-cli-game-process-scope"
+            -- "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/LinuxGameSpriteBuild.py"
             --editor "$<TARGET_FILE:NexoraEditor>" --player "$<TARGET_FILE:NexoraProjectPlayer>"
             --fixture "$<TARGET_FILE:NexoraGameSpriteBuildTests>"
             --xvfb "${NEXORA_SPRITE_BUILD_XVFB}" --xdotool "${NEXORA_SPRITE_BUILD_XDOTOOL}"
@@ -91,7 +93,9 @@ if(NEXORA_ENABLE_ASSET_PIPELINE)
         set_tests_properties(editor.linux_game_sprite_build PROPERTIES TIMEOUT 150
           WORKING_DIRECTORY "${PROJECT_BINARY_DIR}" RUN_SERIAL TRUE)
         add_test(NAME editor.linux_game_animation_build
-          COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/LinuxGameSpriteBuild.py"
+          COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/Tests/EditorImGui/NativeProcessScope.py"
+            --name cli-game-animation-build --receipt-dir "${CMAKE_BINARY_DIR}/artifacts/editor-cli-game-process-scope"
+            -- "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/LinuxGameSpriteBuild.py"
             --animation-roots
             --editor "$<TARGET_FILE:NexoraEditor>" --player "$<TARGET_FILE:NexoraProjectPlayer>"
             --fixture "$<TARGET_FILE:NexoraGameSpriteBuildTests>"
@@ -101,7 +105,9 @@ if(NEXORA_ENABLE_ASSET_PIPELINE)
         set_tests_properties(editor.linux_game_animation_build PROPERTIES TIMEOUT 150
           WORKING_DIRECTORY "${PROJECT_BINARY_DIR}" RUN_SERIAL TRUE)
         add_test(NAME editor.linux_game_source_services
-          COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/LinuxGameSourceServices.py"
+          COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/Tests/EditorImGui/NativeProcessScope.py"
+            --name cli-game-source-services --receipt-dir "${CMAKE_BINARY_DIR}/artifacts/editor-cli-game-process-scope"
+            -- "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/LinuxGameSourceServices.py"
             --editor "$<TARGET_FILE:NexoraEditor>" --player "$<TARGET_FILE:NexoraProjectPlayer>"
             --fixture "$<TARGET_FILE:NexoraGameSpriteBuildTests>"
             --xvfb "${NEXORA_SPRITE_BUILD_XVFB}" --xdotool "${NEXORA_SPRITE_BUILD_XDOTOOL}"

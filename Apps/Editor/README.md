@@ -1748,8 +1748,34 @@ Sprite/UI pixels and viewport clipping, and retires textures across those sessio
 host integration evidence; Windows physical Game View/DPI/audio/controller acceptance remains
 in the [target-host list](../../Tools/TwoD/WindowsAcceptance.md).
 
+On a native pixel/clip timeout, the fixture retains at most one actual unmatched XImage and
+publishes `scene.failure.json` and `scene.failure.ppm` after failure unwinding. The report records
+the cycle, sample count, last inside/outside RGB, elapsed time and maximum acquire/UI/render/
+present/readback phase times. Publication failure keeps the original failing exit and error.
+The wrapper clears these two files before each launch so a later healthy run cannot inherit old
+failure evidence. The original 32 sessions, 5s frame observation, 30s child / 45s case limits,
+pixel predicates and success capture remain required. This instrumentation passes full Linux qualification,571/571 (6863.80s); [the scoped record](../../Tools/Build/evidence/EditorWorkflow/Scene-Sprite-Guidance-Linux.md)
+retains the prior unclassified failure and controlled artifact checks without claiming a stability fix.
+
 
 ## Native project and asset workflow acceptance
+
+The three Linux CLI Sprite/Animation/source-services build cases use the existing descendant
+supervisor, preserving original argv, 90s CLI child limits, serial execution and 150/150/240s case
+limits. Timeouts retain partial raw stdout/stderr before re-raising the original error; only owned
+descendants are reclaimed. Native SDK source-workflow failures also retain scratch inputs and
+record the owning error and Editor process/thread/descendant state before cleanup; successful cleanup is unchanged.
+Native Play soak retains the actual Game baseline and last motion probe separately from the authoring
+Scene samples, together with acquisition/provider/probe times under the original shared 3s deadline.
+It adds no readbacks or input actions. Prefab isolation, source Apply and native mesh Game callers
+collect process context and a read-only X11 window tree only after their original 15s startup
+search fails; late windows never convert the original failure to success. The private collector
+checks owning PID/start time/UID, bounds descendants/threads/commands and queries X11 in a child
+with a 1s cap. It sends no signals and drains no pipes. Evidence publication errors stay secondary
+to the original error. Original 32-cycle, pixel, source, lifecycle and whole-case limits remain.
+These acceptance improvements pass full Linux qualification,571/571 (6863.80s). See the
+[scoped record](../../Tools/Build/evidence/EditorWorkflow/Scene-Sprite-Guidance-Linux.md) for failed
+cohorts, controlled negatives and remaining unclassified investigations; no stability fix is implied.
 
 `editor.linux_sprite_source_inspector` uses the test-only scene GUI observation stream to locate
 actual Sprite source combo/choice/Clear controls, including disabled ones. These copied centers
@@ -2305,6 +2331,11 @@ and transform handles. Selection intersects the real plane and its linearly filt
 transparent texels do not intercept picks. Missing/unsupported/oversized sources show unavailable
 status and Console diagnostics; the source-free direct Scene path remains available.
 
+Healthy Sprite previews add no permanent Scene status row. With TwoD enabled, the existing Scene
+information icon explains cutout alpha in its navigation/help popup. Missing-source and native
+preview failures remain visible above the canvas with Console guidance; their warning accounting,
+rendering and picking behavior are unchanged.
+
 This uses the existing unlit PBR emission/linear sampler with alpha cutoff0.5 and native output
 transfer. Partial alpha blending, nearest-filtered pixel-perfect2D authoring and a new XY camera
 remain separate. Existing 3D ground/depth occlusion applies. Preview and camera navigation never
@@ -2368,6 +2399,7 @@ view, framing and transform actions use an icon toolbar that wraps in narrow pan
 for action names and shortcuts. The gear opens Local/Global axes, Pivot/Center and movement snap
 settings; the information icon opens navigation/gesture help. The cube toggles the existing
 native 3D view and top-down X/Z overview. This does not add a new XY 2D camera.
+Sprite preview capability guidance also lives in that information popup when TwoD is enabled.
 
 An asterisk beside the scene name and a highlighted Save icon indicate unsaved changes, including
 when a narrow panel truncates the filename. The Save tooltip shows current state first and labels

@@ -12,6 +12,7 @@ import subprocess
 import tempfile
 import time
 from LinuxDisplayAcceptance import collect_output, launch, request_window_close, start_xvfb, wait_for_window
+from NativeFailureEvidence import retain_startup_failure
 
 
 def require(value, message):
@@ -236,7 +237,8 @@ def main():
             launch_number += 1
             process = launch(args.editor, root, scratch / 'recent', env,
                              read_only=read_only, binary=True)
-            window = wait_for_window(args.xdotool, env)
+            window = wait_for_window(args.xdotool, env,
+                on_failure=lambda: retain_startup_failure(process, env, scratch))
             send('windowsize', '--sync', window, '1600', '1200')
             send('windowfocus', '--sync', window)
             wait_ui(lambda value: value['focused'] == '1', 'GUI did not acknowledge focus')

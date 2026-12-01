@@ -8,8 +8,10 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
+from NativeFailureEvidence import process_snapshot
 
 from LinuxDisplayAcceptance import (physical_key_arguments, request_window_close,
                                     start_xvfb, wait_for_window)
@@ -557,6 +559,13 @@ def main():
                      sdk_compiled_from_saved_settings=True, authoring_unchanged=True)
         print('Configured Editor SDK source animation/pool and five native scene phases passed')
     finally:
+        if not proof['passed']:
+            failure = sys.exc_info()[1]
+            proof['failure'] = dict(type=type(failure).__name__, message=str(failure),
+                                    editor_pid=editor.pid if editor else None,
+                                    editor_exit_before_cleanup=editor.poll() if editor else None)
+            proof['failure']['process'] = process_snapshot(editor)
+            proof['retained_fixture_root'] = str(root)
         if editor and editor.poll() is None:
             if window is not None:
                 try:
@@ -571,7 +580,10 @@ def main():
         proof['captures'] = [dict(file=p.name, sha256=hashlib.sha256(p.read_bytes()).hexdigest())
                              for p in sorted(evidence.glob('*.png'))]
         (evidence / 'receipt.json').write_text(json.dumps(proof, indent=2) + '\n')
-        shutil.rmtree(root)
+        if proof['passed']:
+            shutil.rmtree(root)
+        else:
+            print(f'Native source services fixtures retained: {root}', flush=True)
 
 
 if __name__ == '__main__':

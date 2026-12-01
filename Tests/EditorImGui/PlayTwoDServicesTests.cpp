@@ -1,5 +1,7 @@
 #include "Nexora/Editor/TwoDAssetImport.h"
 #include "PlayGameplayModule.h"
+#include <algorithm>
+#include <array>
 #include <chrono>
 #include <fstream>
 #include <iostream>
@@ -161,38 +163,119 @@ unsigned Channel(unsigned long pixel, unsigned long mask) {
   }
   return mask ? static_cast<unsigned>((pixel & mask) * 255 / mask) : 0;
 }
+struct NativePixelEvidence final {
+  struct Frame final {
+    unsigned attempts{}, samples{};
+    std::array<unsigned, 3> inside{}, outside{};
+    long long elapsed{}, first_sample{}, acquire{}, ui{}, render{}, present{}, readback{};
+  } frame;
+  unsigned calls{};
+  XImage *last_image{};
+  bool failed{};
+  ~NativePixelEvidence() {
+    if (last_image)
+      XDestroyImage(last_image);
+  }
+  void Begin() {
+    ++calls;
+    frame = {};
+    if (last_image)
+      XDestroyImage(last_image);
+    last_image = nullptr;
+    failed = false;
+  }
+  void Write(std::filesystem::path capture) const {
+    if (!failed || capture.empty())
+      return;
+    capture.replace_extension(".failure.json");
+    std::ofstream report(capture);
+    report << "{\"cycle\":" << calls - 1 << ",\"attempts\":" << frame.attempts
+           << ",\"samples\":" << frame.samples << ",\"elapsed_us\":" << frame.elapsed
+           << ",\"first_sample_us\":" << frame.first_sample << ",\"inside\":[" << frame.inside[0]
+           << ',' << frame.inside[1] << ',' << frame.inside[2] << "],\"outside\":["
+           << frame.outside[0] << ',' << frame.outside[1] << ',' << frame.outside[2]
+           << "],\"max_phase_us\":{\"acquire\":" << frame.acquire << ",\"ui\":" << frame.ui
+           << ",\"render\":" << frame.render << ",\"present\":" << frame.present
+           << ",\"readback\":" << frame.readback << "}}\n";
+    report.close();
+    Check(bool(report), "native failure report publication");
+    if (!last_image)
+      return;
+    capture.replace_extension(".ppm");
+    std::ofstream pixels(capture, std::ios::binary);
+    pixels << "P6\n" << last_image->width << ' ' << last_image->height << "\n255\n";
+    for (int y = 0; y < last_image->height; ++y)
+      for (int x = 0; x < last_image->width; ++x) {
+        const auto value = XGetPixel(last_image, x, y);
+        const char rgb[]{static_cast<char>(Channel(value, last_image->red_mask)),
+                         static_cast<char>(Channel(value, last_image->green_mask)),
+                         static_cast<char>(Channel(value, last_image->blue_mask))};
+        pixels.write(rgb, 3);
+      }
+    pixels.close();
+    Check(bool(pixels), "native failure screenshot publication");
+  }
+} native_pixel_evidence;
+long long NativeMicroseconds(std::chrono::steady_clock::time_point start) {
+  return std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() -
+                                                               start)
+      .count();
+}
 void NativeFrame(editor::imgui::EditorImGuiHost &uiHost, editor::ProductShell &shell,
                  Nexora::Presentation::RenderSurface &surface,
                  const editor::preview::PlayTwoDFrame &frame, Display *display,
                  const std::filesystem::path &capture) {
   using Nexora::Presentation::SurfaceStatus;
   const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+  native_pixel_evidence.Begin();
+  auto &observed = native_pixel_evidence.frame;
+  const auto started = deadline - std::chrono::seconds(5);
+  const auto record = [](long long &maximum, auto phase) {
+    maximum = std::max(maximum, NativeMicroseconds(phase));
+  };
   do {
+    ++observed.attempts;
+    auto phase = std::chrono::steady_clock::now();
     const auto acquired = surface.BeginFrame();
+    record(observed.acquire, phase);
     if (acquired != SurfaceStatus::Ready) {
       std::this_thread::sleep_for(std::chrono::milliseconds(2));
       continue;
     }
+    phase = std::chrono::steady_clock::now();
     uiHost.SetDisplay(640, 480, 1);
     uiHost.ProcessEvents(surface.Events());
     uiHost.BeginFrame();
     uiHost.DrawProductShell(shell);
     static_cast<void>(uiHost.EndFrame());
+    record(observed.ui, phase);
+    phase = std::chrono::steady_clock::now();
     Check(uiHost.Render(surface, 640, 480, frame.DrawData()) == SurfaceStatus::Ready,
           "Editor 2D composed draw");
+    record(observed.render, phase);
+    phase = std::chrono::steady_clock::now();
     Check(surface.EndFrame() == SurfaceStatus::Ready, "Editor 2D native present");
+    record(observed.present, phase);
+    phase = std::chrono::steady_clock::now();
     XSync(display, False);
     const auto window = FindNativeWindow(display, DefaultRootWindow(display));
     if (!window)
       continue;
     auto *image = XGetImage(display, window, 0, 0, 640, 480, AllPlanes, ZPixmap);
     Check(image != nullptr, "Editor native capture");
+    record(observed.readback, phase);
     const auto pixel = XGetPixel(image, 200, 150);
     const auto outside = XGetPixel(image, 10, 150);
     const bool red = Channel(pixel, image->red_mask) > 250 &&
                      Channel(pixel, image->green_mask) < 3 && Channel(pixel, image->blue_mask) < 3;
     const bool bounded =
         !(Channel(outside, image->red_mask) > 250 && Channel(outside, image->green_mask) < 3);
+    observed.inside = {Channel(pixel, image->red_mask), Channel(pixel, image->green_mask),
+                       Channel(pixel, image->blue_mask)};
+    observed.outside = {Channel(outside, image->red_mask), Channel(outside, image->green_mask),
+                        Channel(outside, image->blue_mask)};
+    if (observed.samples++ == 0)
+      observed.first_sample = NativeMicroseconds(started);
     if (red && bounded && !capture.empty()) {
       std::ofstream file(capture, std::ios::binary);
       file << "P6\n640 480\n255\n";
@@ -206,11 +289,17 @@ void NativeFrame(editor::imgui::EditorImGuiHost &uiHost, editor::ProductShell &s
         }
       Check(bool(file), "native screenshot publication");
     }
-    XDestroyImage(image);
+    // Keep one actual unmatched readback; publish only after the original failure unwinds.
+    if (!(red && bounded))
+      std::swap(image, native_pixel_evidence.last_image);
+    if (image)
+      XDestroyImage(image);
     if (red && bounded)
       return;
     std::this_thread::sleep_for(std::chrono::milliseconds(2));
   } while (std::chrono::steady_clock::now() < deadline);
+  observed.elapsed = NativeMicroseconds(started);
+  native_pixel_evidence.failed = true;
   throw std::runtime_error("Editor 2D Sprite/UI pixels or viewport clip mismatch");
 }
 #endif
@@ -719,6 +808,13 @@ int main(int argc, char **argv) {
   } catch (const std::exception &error) {
     std::filesystem::remove_all(root);
     std::cerr << error.what() << '\n';
+#if defined(NEXORA_PLAY_2D_NATIVE)
+    try {
+      native_pixel_evidence.Write(argc > 1 ? argv[1] : std::filesystem::path{});
+    } catch (const std::exception &publication_error) {
+      std::cerr << "Native failure evidence: " << publication_error.what() << '\n';
+    }
+#endif
     return 1;
   }
 }

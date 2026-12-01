@@ -1,0 +1,3791 @@
+{
+  "task": "nexora-nqn.34",
+  "base": "d1bbc282e1d1352b5b0caed2cf9bfc479413cd95",
+  "qualification": "complete local Linux qualification passed; final-head publication guards recorded separately",
+  "source_sha256": {
+    "Apps/Editor/main.cpp": "09b2e368c3644c7e1e9f7cb95ae0c5fdf0a1ecfa43f657cd5167b75eb9a01822",
+    "Engine/EditorImGui/src/EditorImGui.cpp": "28b9cad1b1792854083cb5a410d04d93a4368ad7ef3e1a4fb884507cc2ad7e15",
+    "Tests/EditorImGui/NativeSceneToolTests.cpp": "d315fcd7f408d73d66828676d85c432a7cd022fb610bf886905904b5a26af492",
+    "Tests/EditorImGui/SceneSpritePreviewTests.cpp": "207bd6c636b375546921e51fde6468844d98940babbd847dc0306705650afd1e",
+    "Tests/EditorImGui/LinuxSceneSprites.py": "e8b3f4acbd1b024cafc2a478d6e24c29d287a69cbf35ab9c7ea2574fca0fac35",
+    "Tests/EditorImGui/NativeSceneInput.py": "c21f9a1f242b159701230cddfc26f14cc934611c0fec9d7cb9eea7a587acec62",
+    "Tests/EditorImGui/NativeProcessScope.py": "c4fb6c2e351a73bb440d19f5510ec5fb9370d0ffb0f710452348039c9a41b19d",
+    "Apps/Editor/SceneSpriteTextures.h": "975f8ee63e55082928a3565a012933b9fea1aa070a77b5b3e3238a9f16840166",
+    "Apps/Editor/SceneMeshPreview.h": "d363d7dd81b819227c3e3bb893973423ac89392de62cfed7b7699224e5158cea",
+    "Engine/EditorImGui/src/EditorImGuiTestAccess.h": "3768fc930300cfd818d089a4b5b662ed69bceff9e74b753c6bfb2f1f47e1104a",
+    "Tests/EditorImGui/CMakeLists.txt": "ba2d9b6ee84927bd93e6e93942d02bc0ecb9fff5fca657d1a108d720eb575bb9",
+    "Config/Modules/modules.json": "59c410122cebe5d7d9a29956c62a9e78e2924c716993ca935e83d1bc23b91f26",
+    "Engine/EditorImGui/include/Nexora/EditorImGui/EditorImGui.h": "f7fc4d5e55ee7b86057ff64473d2235920a7bf14bf3f0bf18f7b969aa8fd9dc7",
+    "Tests/EditorImGui/PlayTwoDServicesTests.cpp": "1fad765c01676993223570172c38076bda3b2b5f525a973521cf5030bdc0179e",
+    "Tests/Showcase/LinuxVulkanSceneAcceptance.py": "dd9f84293507826c765bf563559cdb6c425c4bcea396c9630a101cc39d660f03",
+    "Tests/Editor/CMakeLists.txt": "29fa5de11205d5a4cf731a06babeca5064a2faeebea88adceb1aee6efee28828",
+    "Tests/Editor/LinuxGameSpriteBuild.py": "012eacd3bf9c673d644a7be7ce4e56cc98fe8308b89bfacdf813de968b859787",
+    "Tests/Editor/LinuxGameSourceServices.py": "cf7ac107bed037709f1285eacfa14f8ee1b68b5da503d5dcdcdee82d30e9d61f",
+    "Tests/EditorImGui/LinuxPackagedSourceServices.py": "8a71d2980aa59386e6d2d0b18675001b2b545a392bd45134e07d84c6a1aafe40",
+    "Tests/EditorImGui/NativeFailureEvidence.py": "0028aeb51d61e121b9dd094340491e543d335549701ec9305a555d58aa19baf5",
+    "Tests/EditorImGui/LinuxDisplayAcceptance.py": "25e63eacea17bd283f8a58d023ba025d44b245a8804372a027e69e4e675e51b6",
+    "Tests/EditorImGui/LinuxNativeGameView.py": "ee9412b686d10483cfdfa40bbac34c9216c10700cd37b7d0bb4ad1327bcdde90",
+    "Tests/EditorImGui/LinuxNativePlaySoak.py": "aa694f5cf52af01310c376fc0ced30ae69752a200791233c5f3ef3be36f11d6a",
+    "Tests/EditorImGui/LinuxPrefabIsolation.py": "1c2180dc9a14dbdf09041127595f5ea83b798d16d388861a13c1a24931c1e3af",
+    "Tests/EditorImGui/LinuxPrefabInstanceSourceApply.py": "633fbf157b37fca8b1b6d49ca0fc2f8a33c0b8add22301125eaaabe67a148fe7",
+    "Tests/Showcase/LinuxShowcaseInteraction.py": "76637525e6d56954bc43a92d8c28f986efeca971c26c5cf21ec0d91185ff9d21"
+  },
+  "registered_tests": 571,
+  "scope": "Routine cutout-alpha guidance moves to existing native Scene information popup; actionable warnings stay visible. Independently owned native failure-artifact retention preserves all existing oracles and limits; it does not repair the unclassified original failure.",
+  "preliminary_unit": {
+    "passed": 2,
+    "failed": 0,
+    "skipped": 0,
+    "seconds": 1.75,
+    "existing_1x_2x_imgui_interactions": true,
+    "narrow_logical_width": 240
+  },
+  "native_capture": {
+    "command": [
+      "timeout",
+      "--signal=TERM",
+      "--kill-after=5",
+      "180",
+      "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3.12",
+      "/workspace/Nexora/Tests/EditorImGui/NativeProcessScope.py",
+      "--name",
+      "scene-guidance",
+      "--receipt-dir",
+      "/workspace/work/editor-remaining-20261201/native-scope",
+      "--",
+      "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3.12",
+      "/workspace/work/editor-remaining-20261201/capture-scene-guidance.py"
+    ],
+    "exit_code": 0,
+    "seconds": 58.344590161003,
+    "receipt": {
+      "passed": true,
+      "scope": "real healthy/narrow Scene guidance and missing-source warning",
+      "cases": [
+        {
+          "label": "healthy",
+          "width": 620,
+          "command": [
+            "/workspace/Nexora/build/linux-development/Apps/Editor/NexoraEditor",
+            "--graphical",
+            "--native-scene-preview",
+            "--frames=100000",
+            "--read-only",
+            "--project=/workspace/work/editor-remaining-20261201/native-capture/scene-guidance-1796106511078341972/healthy/project",
+            "--recent-projects=/workspace/work/editor-remaining-20261201/native-capture/scene-guidance-1796106511078341972/healthy/recent"
+          ],
+          "observed": {
+            "state": "0",
+            "sources": "2",
+            "atlases": "1",
+            "composed": "1",
+            "focused": "1",
+            "admitted": "1",
+            "camera": "0,0,0.588,0.585,17.55,0",
+            "selected": "",
+            "keys": "000000000000",
+            "pointer": "750,690",
+            "down": "0",
+            "right": "0",
+            "history": "0",
+            "dirty": "0",
+            "viewport": "8,123,604,549",
+            "texture": "1",
+            "revision": "1",
+            "search_hex": "",
+            "scene_help": "326.875,108.375"
+          },
+          "authored_sha256": {
+            ".nexora/editor-layout.ini": "4920bc5ad1a42b363788a3ff5026d12047cf2ef5b189ac2efb546fd87420c09e",
+            ".nexora/editor.lock": "366f5a504937714a5f8b2f1b8b49e9beaba87e97d3eeacd7400eed8e464d60df",
+            ".nexora/scenes/Main.scene": "7aa9dcebaef929e25143ccbb7b03d6ff171647a261e814981f6aa056be3deab3",
+            ".nexora/workspace": "103b92e45253890820db806383c5f4c25ae009d8cbada5f175afac93ddd445d1",
+            "Content/Atlas.nx2atlas": "0c68064c64d9f4a0a796332239ccaa4aa3e735bd2da5d64e2d5ec3e13405d06c",
+            "Content/Atlas.nx2atlas.meta": "5e02ce280ba85d4455effa1096c95c7493c6d6e67bfd20ea141c2efe7d36e90e",
+            "Content/Source.nx2sprite": "dabd2a2f6d7f770caaf6f08a2ac5464eb6e428581e904d4d40ee75180d9513d3",
+            "Content/Source.nx2sprite.meta": "0426616edb3b31e1f0a9aa5f23acd3a7cb73d1b34e65c8155ea32ce4e464c32c",
+            "Content/Triangle.obj": "70e6ddfd888efaa9c8d13f28093e9f2209872983730345e48d1ba933d0497ddd",
+            "Content/Triangle.obj.meta": "a9460061fd642b519baf974f4cba94395cee0d0f8a73ea99a4eebd82678cef61",
+            "Title.scene": "7aa9dcebaef929e25143ccbb7b03d6ff171647a261e814981f6aa056be3deab3",
+            "project.build.json": "090f86312ca7dd9232891fe4407a7d0bb3da5057cb0e9013f75f3cac3a6a0323",
+            "project.nexora": "67c29c10f200a46635fe9ae9ddc94da2ec06321e9d556f2634d2a1cbf536961b"
+          },
+          "canvas_sha256": "bcf5d3fb48c8bb4a10b278dc31f5cea88138f17a4018398ff919ded299545bc0",
+          "hovered_close_differs": true,
+          "help_control": [
+            326.875,
+            108.375
+          ],
+          "canvas_restored_exactly": true,
+          "editor_exit": 0
+        },
+        {
+          "label": "narrow",
+          "width": 240,
+          "command": [
+            "/workspace/Nexora/build/linux-development/Apps/Editor/NexoraEditor",
+            "--graphical",
+            "--native-scene-preview",
+            "--frames=100000",
+            "--read-only",
+            "--project=/workspace/work/editor-remaining-20261201/native-capture/scene-guidance-1796106511078341972/narrow/project",
+            "--recent-projects=/workspace/work/editor-remaining-20261201/native-capture/scene-guidance-1796106511078341972/narrow/recent"
+          ],
+          "observed": {
+            "state": "0",
+            "sources": "2",
+            "atlases": "1",
+            "composed": "1",
+            "focused": "1",
+            "admitted": "1",
+            "camera": "0,0,0.588,0.585,17.55,0",
+            "selected": "",
+            "keys": "000000000000",
+            "pointer": "750,690",
+            "down": "0",
+            "right": "0",
+            "history": "0",
+            "dirty": "0",
+            "viewport": "8,149,224,523",
+            "texture": "1",
+            "revision": "1",
+            "search_hex": "",
+            "scene_help": "111.625,134.375"
+          },
+          "authored_sha256": {
+            ".nexora/editor-layout.ini": "39b7f76300f7117e569b6d927d7e02b6b4a6f52b3ea299ebfbae9a271e12e446",
+            ".nexora/editor.lock": "580737bcd7092cfd2cb133914b2c281672a55e0e3584da1a622c24cf66b9d8d9",
+            ".nexora/scenes/Main.scene": "7aa9dcebaef929e25143ccbb7b03d6ff171647a261e814981f6aa056be3deab3",
+            ".nexora/workspace": "103b92e45253890820db806383c5f4c25ae009d8cbada5f175afac93ddd445d1",
+            "Content/Atlas.nx2atlas": "0c68064c64d9f4a0a796332239ccaa4aa3e735bd2da5d64e2d5ec3e13405d06c",
+            "Content/Atlas.nx2atlas.meta": "5e02ce280ba85d4455effa1096c95c7493c6d6e67bfd20ea141c2efe7d36e90e",
+            "Content/Source.nx2sprite": "dabd2a2f6d7f770caaf6f08a2ac5464eb6e428581e904d4d40ee75180d9513d3",
+            "Content/Source.nx2sprite.meta": "0426616edb3b31e1f0a9aa5f23acd3a7cb73d1b34e65c8155ea32ce4e464c32c",
+            "Content/Triangle.obj": "70e6ddfd888efaa9c8d13f28093e9f2209872983730345e48d1ba933d0497ddd",
+            "Content/Triangle.obj.meta": "a9460061fd642b519baf974f4cba94395cee0d0f8a73ea99a4eebd82678cef61",
+            "Title.scene": "7aa9dcebaef929e25143ccbb7b03d6ff171647a261e814981f6aa056be3deab3",
+            "project.build.json": "090f86312ca7dd9232891fe4407a7d0bb3da5057cb0e9013f75f3cac3a6a0323",
+            "project.nexora": "7d2ab4fb090cb405faa0890e6524072b1f5e10633ee53aee0e360250b192ab96"
+          },
+          "canvas_sha256": "4c217a5c646400bc820c4ce8307a7a6c878b24fdd96e35f0453ded19733d5890",
+          "hovered_close_differs": true,
+          "help_control": [
+            111.625,
+            134.375
+          ],
+          "canvas_restored_exactly": true,
+          "editor_exit": 0
+        },
+        {
+          "label": "missing",
+          "width": 620,
+          "command": [
+            "/workspace/Nexora/build/linux-development/Apps/Editor/NexoraEditor",
+            "--graphical",
+            "--native-scene-preview",
+            "--frames=100000",
+            "--read-only",
+            "--project=/workspace/work/editor-remaining-20261201/native-capture/scene-guidance-1796106511078341972/missing/project",
+            "--recent-projects=/workspace/work/editor-remaining-20261201/native-capture/scene-guidance-1796106511078341972/missing/recent"
+          ],
+          "observed": {
+            "state": "0",
+            "sources": "0",
+            "atlases": "0",
+            "composed": "0",
+            "focused": "1",
+            "admitted": "1",
+            "camera": "0,0,0.588,0.585,17.55,0",
+            "selected": "",
+            "keys": "000000000000",
+            "pointer": "750,690",
+            "down": "0",
+            "right": "0",
+            "history": "0",
+            "dirty": "0",
+            "viewport": "8,140,604,532",
+            "revision": "1",
+            "search_hex": "",
+            "scene_help": "326.875,108.375"
+          },
+          "authored_sha256": {
+            ".nexora/editor-layout.ini": "4920bc5ad1a42b363788a3ff5026d12047cf2ef5b189ac2efb546fd87420c09e",
+            ".nexora/editor.lock": "5b5ee4953811caadb335dd42909c45822c0ced273186d2117d42f9f7843c56a2",
+            ".nexora/scenes/Main.scene": "7aa9dcebaef929e25143ccbb7b03d6ff171647a261e814981f6aa056be3deab3",
+            ".nexora/workspace": "103b92e45253890820db806383c5f4c25ae009d8cbada5f175afac93ddd445d1",
+            "Content/Atlas.nx2atlas.meta": "5e02ce280ba85d4455effa1096c95c7493c6d6e67bfd20ea141c2efe7d36e90e",
+            "Content/Source.nx2sprite": "dabd2a2f6d7f770caaf6f08a2ac5464eb6e428581e904d4d40ee75180d9513d3",
+            "Content/Source.nx2sprite.meta": "0426616edb3b31e1f0a9aa5f23acd3a7cb73d1b34e65c8155ea32ce4e464c32c",
+            "Content/Triangle.obj": "70e6ddfd888efaa9c8d13f28093e9f2209872983730345e48d1ba933d0497ddd",
+            "Content/Triangle.obj.meta": "a9460061fd642b519baf974f4cba94395cee0d0f8a73ea99a4eebd82678cef61",
+            "Title.scene": "7aa9dcebaef929e25143ccbb7b03d6ff171647a261e814981f6aa056be3deab3",
+            "project.build.json": "090f86312ca7dd9232891fe4407a7d0bb3da5057cb0e9013f75f3cac3a6a0323",
+            "project.nexora": "bcfccc1f690d936b42d25d0f3d7f6496607b979ec77e829c86fd420ef51705f3"
+          },
+          "canvas_sha256": "4399a12979c4b3734cd3e6a10baa2335282f120c593c0de0e4ed669b0a11de77",
+          "actual_missing_warning_logged": true,
+          "editor_exit": 0
+        }
+      ],
+      "images_sha256": {
+        "narrow/restored.png": "7ff4899d5bbb33c9841ce11b85a34f50570e0bfbca11ea08837d9a4b3e363068",
+        "narrow/help.png": "4335e498f37f201642151a0ded930cf32e01e18e150aeb1935934ac051e25b3a",
+        "narrow/scene.png": "7e161adc3a26bd066dd8f9b4b60a80225b7724d86da425a74dc63c59f9a6bcfd",
+        "narrow/hover-after-close.png": "305f84e3b0fcf5f1bba6bb5562041d6472055351a7e7419c16db702bcc0eeac1",
+        "healthy/restored.png": "b8b6cbe8087925a0e128381ca2f9629e454323380a1e21e492a3b89d6afed1b9",
+        "healthy/help.png": "249f8ade502330bff6eafef21214345434a56e7fba0662589c4322bf3e382e4e",
+        "healthy/scene.png": "536f26703f09aaec3f03b85d3442e6cd156697fdf5c62a8943793d86db8538a1",
+        "healthy/hover-after-close.png": "469b6689da219581299d5ed8c85f477e6b2447441f321d8dd21c162f5f2fbf48",
+        "missing/scene.png": "7cc3c6efae23678126888c9ffbe81bca35b6ec2c0d3bf28f4192fd7538f641aa"
+      }
+    },
+    "actual_x11_dpi_scale": 1,
+    "images_visually_inspected": true,
+    "images_sha256": {
+      "Scene-Sprite-Guidance/healthy.png": "b8b6cbe8087925a0e128381ca2f9629e454323380a1e21e492a3b89d6afed1b9",
+      "Scene-Sprite-Guidance/help.png": "249f8ade502330bff6eafef21214345434a56e7fba0662589c4322bf3e382e4e",
+      "Scene-Sprite-Guidance/narrow-help.png": "4335e498f37f201642151a0ded930cf32e01e18e150aeb1935934ac051e25b3a",
+      "Scene-Sprite-Guidance/missing-warning.png": "7cc3c6efae23678126888c9ffbe81bca35b6ec2c0d3bf28f4192fd7538f641aa"
+    },
+    "process_scope": {
+      "name": "scene-guidance",
+      "original_exit": 0,
+      "exit_code": 0,
+      "interrupted": null,
+      "error": null,
+      "leftover_descendants": [],
+      "cleanup_survivors": [],
+      "ownership": "Linux subreaper descendants; PID/starttime/UID checked per signal"
+    },
+    "process_scope_sha256": "93f7bd888d7d2db35539b63a8e3206ee6563146d7dc48a3bb5d72110cfd64315"
+  },
+  "first_capture": {
+    "passed": false,
+    "seconds": 11.288011517004634,
+    "retained_files": 28,
+    "manifest_sha256": "705c04f81983e2d84dffcd0b4c57519d045eb86b5270374b48a319033cdf0631",
+    "reason": "Post-help pixel comparison kept the pointer over the information icon. The same-source follow-up captures its hover tooltip and restores exact neutral-pointer canvas pixels in both widths; the original failed attempt has no post-close image.",
+    "original_post_close_image_retained": false,
+    "followup_hover_image_retained": true
+  },
+  "full_gate": {
+    "registered": 571,
+    "passed": 571,
+    "failed": 0,
+    "skipped": 0,
+    "retries": 0,
+    "seconds": 6863.8,
+    "exit_code": 0
+  },
+  "observed_full_failure": {
+    "test": "editor.play_twod_native",
+    "seconds": 7.0,
+    "error": "Editor 2D Sprite/UI pixels or viewport clip mismatch",
+    "diagnostic_task": "nexora-gu7.38.14",
+    "original_failure_image_available": false,
+    "root_cause": "unclassified; subsequent external diagnostic did not reproduce",
+    "diagnostic_executed": true,
+    "original_source_unchanged_in_failed_cohort": true
+  },
+  "tasks": [
+    "nexora-nqn.34",
+    "nexora-gu7.38.14.1",
+    "nexora-gu7.38.15.1",
+    "nexora-gu7.38.17.1",
+    "nexora-gu7.38.19.1",
+    "nexora-gu7.38.16.1",
+    "nexora-gu7.38.18.1"
+  ],
+  "previous_failed_cohort": {
+    "qualification": false,
+    "registered": 571,
+    "passed": 570,
+    "failed": 1,
+    "skipped": 0,
+    "retries": 0,
+    "seconds": 6739.54,
+    "exit_code": 8,
+    "archive_files": 1270,
+    "archive_index_sha256": "5ea2f1b51bb017d544726093626de50c20f7bfa034ff88025ef3893151181c61",
+    "source_sha256": {
+      "Apps/Editor/main.cpp": "09b2e368c3644c7e1e9f7cb95ae0c5fdf0a1ecfa43f657cd5167b75eb9a01822",
+      "Engine/EditorImGui/src/EditorImGui.cpp": "28b9cad1b1792854083cb5a410d04d93a4368ad7ef3e1a4fb884507cc2ad7e15",
+      "Tests/EditorImGui/NativeSceneToolTests.cpp": "d315fcd7f408d73d66828676d85c432a7cd022fb610bf886905904b5a26af492",
+      "Tests/EditorImGui/SceneSpritePreviewTests.cpp": "207bd6c636b375546921e51fde6468844d98940babbd847dc0306705650afd1e",
+      "Tests/EditorImGui/LinuxSceneSprites.py": "e8b3f4acbd1b024cafc2a478d6e24c29d287a69cbf35ab9c7ea2574fca0fac35",
+      "Tests/EditorImGui/NativeSceneInput.py": "c21f9a1f242b159701230cddfc26f14cc934611c0fec9d7cb9eea7a587acec62",
+      "Tests/EditorImGui/NativeProcessScope.py": "c4fb6c2e351a73bb440d19f5510ec5fb9370d0ffb0f710452348039c9a41b19d",
+      "Apps/Editor/SceneSpriteTextures.h": "975f8ee63e55082928a3565a012933b9fea1aa070a77b5b3e3238a9f16840166",
+      "Apps/Editor/SceneMeshPreview.h": "d363d7dd81b819227c3e3bb893973423ac89392de62cfed7b7699224e5158cea",
+      "Engine/EditorImGui/src/EditorImGuiTestAccess.h": "3768fc930300cfd818d089a4b5b662ed69bceff9e74b753c6bfb2f1f47e1104a",
+      "Tests/EditorImGui/CMakeLists.txt": "ba2d9b6ee84927bd93e6e93942d02bc0ecb9fff5fca657d1a108d720eb575bb9",
+      "Config/Modules/modules.json": "59c410122cebe5d7d9a29956c62a9e78e2924c716993ca935e83d1bc23b91f26",
+      "Engine/EditorImGui/include/Nexora/EditorImGui/EditorImGui.h": "f7fc4d5e55ee7b86057ff64473d2235920a7bf14bf3f0bf18f7b969aa8fd9dc7"
+    }
+  },
+  "external_diagnostics": [
+    {
+      "qualification": false,
+      "exit_code": 1,
+      "seconds": 11.47603653,
+      "original_test_sha256": "ed03c589ada8d4083fd184856673fe313837b5107d22275e642a8dd2416e842b",
+      "observer_sha256": "9eaa29e04a49aac15f0c43cf8ef70b5f3c0a9f69ef5d7db6fbede4f02128d810",
+      "binary_sha256": "9c28922c7e85c0c779d5fae3aceb06782043ae4c7b8ab89a6aa378f420f2efc8",
+      "reason": "Loader failed127 before native test due extracted RPATH quoting; preserved independently",
+      "native_pixel_test_entered": false
+    },
+    {
+      "qualification": false,
+      "exit_code": 0,
+      "seconds": 13.019807175,
+      "original_test_sha256": "ed03c589ada8d4083fd184856673fe313837b5107d22275e642a8dd2416e842b",
+      "observer_sha256": "9eaa29e04a49aac15f0c43cf8ef70b5f3c0a9f69ef5d7db6fbede4f02128d810",
+      "binary_sha256": "da9e5baa680b4115a152f03e34507f722d57a0bfd65208ad0b8c37f4b3df04ce",
+      "reason": "Source-equivalent external observation; no passing result constitutes a root-cause fix or full qualification",
+      "observation": {
+        "qualification": false,
+        "original_frame_deadline_seconds": 5,
+        "inside_point": [
+          200,
+          150
+        ],
+        "outside_point": [
+          10,
+          150
+        ],
+        "calls": 32,
+        "last_unmatched_call": 1,
+        "timing_unit": "microseconds",
+        "records": [
+          {
+            "call": 1,
+            "passed": true,
+            "attempts": 2,
+            "ready": 2,
+            "samples": 2,
+            "commands": 2,
+            "uploads": 2,
+            "sprites": 3,
+            "texture": 576460752303423489,
+            "first_us": 1001649,
+            "elapsed_us": 1014073,
+            "acquire_us": 338,
+            "ui_us": 420,
+            "render_us": 236,
+            "render_max_us": 11173,
+            "present_us": 5955,
+            "sync_us": 80,
+            "sample_us": 3283,
+            "first_inside": [
+              0,
+              0,
+              0
+            ],
+            "inside": [
+              255,
+              0,
+              0
+            ],
+            "outside": [
+              56,
+              79,
+              112
+            ]
+          },
+          {
+            "call": 2,
+            "passed": true,
+            "attempts": 1,
+            "ready": 1,
+            "samples": 1,
+            "commands": 2,
+            "uploads": 2,
+            "sprites": 3,
+            "texture": 576460752303423491,
+            "first_us": 9910,
+            "elapsed_us": 9911,
+            "acquire_us": 675,
+            "ui_us": 337,
+            "render_us": 346,
+            "render_max_us": 346,
+            "present_us": 6507,
+            "sync_us": 72,
+            "sample_us": 1967,
+            "first_inside": [
+              255,
+              0,
+              0
+            ],
+            "inside": [
+              255,
+              0,
+              0
+            ],
+            "outside": [
+              56,
+              56,
+              56
+            ]
+          },
+          {
+            "call": 3,
+            "passed": true,
+            "attempts": 1,
+            "ready": 1,
+            "samples": 1,
+            "commands": 2,
+            "uploads": 2,
+            "sprites": 3,
+            "texture": 576460752303423493,
+            "first_us": 7860,
+            "elapsed_us": 7861,
+            "acquire_us": 397,
+            "ui_us": 261,
+            "render_us": 481,
+            "render_max_us": 481,
+            "present_us": 5490,
+            "sync_us": 66,
+            "sample_us": 1160,
+            "first_inside": [
+              255,
+              0,
+              0
+            ],
+            "inside": [
+              255,
+              0,
+              0
+            ],
+            "outside": [
+              56,
+              56,
+              56
+            ]
+          },
+          {
+            "call": 4,
+            "passed": true,
+            "attempts": 1,
+            "ready": 1,
+            "samples": 1,
+            "commands": 2,
+            "uploads": 2,
+            "sprites": 3,
+            "texture": 576460752303423495,
+            "first_us": 8543,
+            "elapsed_us": 8544,
+            "acquire_us": 646,
+            "ui_us": 249,
+            "render_us": 357,
+            "render_max_us": 357,
+            "present_us": 5579,
+            "sync_us": 56,
+            "sample_us": 1651,
+            "first_inside": [
+              255,
+              0,
+              0
+            ],
+            "inside": [
+              255,
+              0,
+              0
+            ],
+            "outside": [
+              56,
+              56,
+              56
+            ]
+          },
+          {
+            "call": 5,
+            "passed": true,
+            "attempts": 1,
+            "ready": 1,
+            "samples": 1,
+            "commands": 2,
+            "uploads": 2,
+            "sprites": 3,
+            "texture": 576460752303423497,
+            "first_us": 8259,
+            "elapsed_us": 8260,
+            "acquire_us": 436,
+            "ui_us": 245,
+            "render_us": 291,
+            "render_max_us": 291,
+            "present_us": 5541,
+            "sync_us": 57,
+            "sample_us": 1682,
+            "first_inside": [
+              255,
+              0,
+              0
+            ],
+            "inside": [
+              255,
+              0,
+              0
+            ],
+            "outside": [
+              56,
+              56,
+              56
+            ]
+          },
+          {
+            "call": 6,
+            "passed": true,
+            "attempts": 1,
+            "ready": 1,
+            "samples": 1,
+            "commands": 2,
+            "uploads": 2,
+            "sprites": 3,
+            "texture": 576460752303423499,
+            "first_us": 7950,
+            "elapsed_us": 7950,
+            "acquire_us": 248,
+            "ui_us": 243,
+            "render_us": 340,
+            "render_max_us": 340,
+            "present_us": 4937,
+            "sync_us": 54,
+            "sample_us": 2121,
+            "first_inside": [
+              255,
+              0,
+              0
+            ],
+            "inside": [
+              255,
+              0,
+              0
+            ],
+            "outside": [
+              56,
+              56,
+              56
+            ]
+          },
+          {
+            "call": 7,
+            "passed": true,
+            "attempts": 1,
+            "ready": 1,
+            "samples": 1,
+            "commands": 2,
+            "uploads": 2,
+            "sprites": 3,
+            "texture": 576460752303423501,
+            "first_us": 8180,
+            "elapsed_us": 8181,
+            "acquire_us": 445,
+            "ui_us": 241,
+            "render_us": 299,
+            "render_max_us": 299,
+            "present_us": 5127,
+            "sync_us": 56,
+            "sample_us": 2007,
+            "first_inside": [
+              255,
+              0,
+              0
+            ],
+            "inside": [
+              255,
+              0,
+              0
+            ],
+            "outside": [
+              56,
+              56,
+              56
+            ]
+          },
+          {
+            "call": 8,
+            "passed": true,
+            "attempts": 1,
+            "ready": 1,
+            "samples": 1,
+            "commands": 2,
+            "uploads": 2,
+            "sprites": 3,
+            "texture": 576460752303423503,
+            "first_us": 8868,
+            "elapsed_us": 8869,
+            "acquire_us": 676,
+            "ui_us": 241,
+            "render_us": 289,
+            "render_max_us": 289,
+            "present_us": 5504,
+            "sync_us": 69,
+            "sample_us": 2083,
+            "first_inside": [
+              255,
+              0,
+              0
+            ],
+            "inside": [
+              255,
+              0,
+              0
+            ],
+            "outside": [
+              56,
+              56,
+              56
+            ]
+          },
+          {
+            "call": 9,
+            "passed": true,
+            "attempts": 1,
+            "ready": 1,
+            "samples": 1,
+            "commands": 2,
+            "uploads": 2,
+            "sprites": 3,
+            "texture": 576460752303423505,
+            "first_us": 9026,
+            "elapsed_us": 9027,
+            "acquire_us": 401,
+            "ui_us": 373,
+            "render_us": 313,
+            "render_max_us": 313,
+            "present_us": 5627,
+            "sync_us": 70,
+            "sample_us": 2237,
+            "first_inside": [
+              255,
+              0,
+              0
+            ],
+            "inside": [
+              255,
+              0,
+              0
+            ],
+            "outside": [
+              56,
+              56,
+              56
+            ]
+          },
+          {
+            "call": 10,
+            "passed": true,
+            "attempts": 1,
+            "ready": 1,
+            "samples": 1,
+            "commands": 2,
+            "uploads": 2,
+            "sprites": 3,
+            "texture": 576460752303423507,
+            "first_us": 9409,
+            "elapsed_us": 9410,
+            "acquire_us": 399,
+            "ui_us": 243,
+            "render_us": 377,
+            "render_max_us": 377,
+            "present_us": 6459,
+            "sync_us": 122,
+            "sample_us": 1803,
+            "first_inside": [
+              255,
+              0,
+              0
+            ],
+            "inside": [
+              255,
+              0,
+              0
+            ],
+            "outside": [
+              56,
+              56,
+              56
+            ]
+          },
+          {
+            "call": 11,
+            "passed": true,
+            "attempts": 1,
+            "ready": 1,
+            "samples": 1,
+            "commands": 2,
+            "uploads": 2,
+            "sprites": 3,
+            "texture": 576460752303423509,
+            "first_us": 8948,
+            "elapsed_us": 8951,
+            "acquire_us": 289,
+            "ui_us": 240,
+            "render_us": 289,
+            "render_max_us": 289,
+            "present_us": 6635,
+            "sync_us": 209,
+            "sample_us": 1279,
+            "first_inside": [
+              255,
+              0,
+              0
+            ],
+            "inside": [
+              255,
+              0,
+              0
+            ],
+            "outside": [
+              56,
+              56,
+              56
+            ]
+          },
+          {
+            "call": 12,
+            "passed": true,
+            "attempts": 1,
+            "ready": 1,
+            "samples": 1,
+            "commands": 2,
+            "uploads": 2,
+            "sprites": 3,
+            "texture": 576460752303423511,
+            "first_us": 28629,
+            "elapsed_us": 28654,
+            "acquire_us": 988,
+            "ui_us": 620,
+            "render_us": 889,
+            "render_max_us": 889,
+            "present_us": 15134,
+            "sync_us": 5054,
+            "sample_us": 5818,
+            "first_inside": [
+              255,
+              0,
+              0
+            ],
+            "inside": [
+              255,
+              0,
+              0
+            ],
+            "outside": [
+              56,
+              56,
+              56
+            ]
+          },
+          {
+            "call": 13,
+            "passed": true,
+            "attempts": 1,
+            "ready": 1,
+            "samples": 1,
+            "commands": 2,
+            "uploads": 2,
+            "sprites": 3,
+            "texture": 576460752303423513,
+            "first_us": 14226,
+            "elapsed_us": 14227,
+            "acquire_us": 922,
+            "ui_us": 1619,
+            "render_us": 943,
+            "render_max_us": 943,
+            "present_us": 9864,
+            "sync_us": 121,
+            "sample_us": 751,
+            "first_inside": [
+              255,
+              0,
+              0
+            ],
+            "inside": [
+              255,
+              0,
+              0
+            ],
+            "outside": [
+              56,
+              56,
+              56
+            ]
+          },
+          {
+            "call": 14,
+            "passed": true,
+            "attempts": 1,
+            "ready": 1,
+            "samples": 1,
+            "commands": 2,
+            "uploads": 2,
+            "sprites": 3,
+            "texture": 576460752303423515,
+            "first_us": 8874,
+            "elapsed_us": 8875,
+            "acquire_us": 371,
+            "ui_us": 248,
+            "render_us": 476,
+            "render_max_us": 476,
+            "present_us": 7057,
+            "sync_us": 66,
+            "sample_us": 650,
+            "first_inside": [
+              255,
+              0,
+              0
+            ],
+            "inside": [
+              255,
+              0,
+              0
+            ],
+            "outside": [
+              56,
+              56,
+              56
+            ]
+          },
+          {
+            "call": 15,
+            "passed": true,
+            "attempts": 1,
+            "ready": 1,
+            "samples": 1,
+            "commands": 2,
+            "uploads": 2,
+            "sprites": 3,
+            "texture": 576460752303423517,
+            "first_us": 7857,
+            "elapsed_us": 7858,
+            "acquire_us": 316,
+            "ui_us": 242,
+            "render_us": 286,
+            "render_max_us": 286,
+            "present_us": 5561,
+            "sync_us": 57,
+            "sample_us": 1389,
+            "first_inside": [
+              255,
+              0,
+              0
+            ],
+            "inside": [
+              255,
+              0,
+              0
+            ],
+            "outside": [
+              56,
+              56,
+              56
+            ]
+          },
+          {
+            "call": 16,
+            "passed": true,
+            "attempts": 1,
+            "ready": 1,
+            "samples": 1,
+            "commands": 2,
+            "uploads": 2,
+            "sprites": 3,
+            "texture": 576460752303423519,
+            "first_us": 7263,
+            "elapsed_us": 7264,
+            "acquire_us": 423,
+            "ui_us": 243,
+            "render_us": 290,
+            "render_max_us": 290,
+            "present_us": 5403,
+            "sync_us": 183,
+            "sample_us": 715,
+            "first_inside": [
+              255,
+              0,
+              0
+            ],
+            "inside": [
+              255,
+              0,
+              0
+            ],
+            "outside": [
+              56,
+              56,
+              56
+            ]
+          },
+          {
+            "call": 17,
+            "passed": true,
+            "attempts": 1,
+            "ready": 1,
+            "samples": 1,
+            "commands": 2,
+            "uploads": 2,
+            "sprites": 3,
+            "texture": 576460752303423521,
+            "first_us": 6626,
+            "elapsed_us": 6627,
+            "acquire_us": 280,
+            "ui_us": 247,
+            "render_us": 328,
+            "render_max_us": 328,
+            "present_us": 5115,
+            "sync_us": 122,
+            "sample_us": 528,
+            "first_inside": [
+              255,
+              0,
+              0
+            ],
+            "inside": [
+              255,
+              0,
+              0
+            ],
+            "outside": [
+              56,
+              56,
+              56
+            ]
+          },
+          {
+            "call": 18,
+            "passed": true,
+            "attempts": 1,
+            "ready": 1,
+            "samples": 1,
+            "commands": 2,
+            "uploads": 2,
+            "sprites": 3,
+            "texture": 576460752303423523,
+            "first_us": 7204,
+            "elapsed_us": 7205,
+            "acquire_us": 291,
+            "ui_us": 267,
+            "render_us": 291,
+            "render_max_us": 291,
+            "present_us": 5382,
+            "sync_us": 84,
+            "sample_us": 884,
+            "first_inside": [
+              255,
+              0,
+              0
+            ],
+            "inside": [
+              255,
+              0,
+              0
+            ],
+            "outside": [
+              56,
+              56,
+              56
+            ]
+          },
+          {
+            "call": 19,
+            "passed": true,
+            "attempts": 1,
+            "ready": 1,
+            "samples": 1,
+            "commands": 2,
+            "uploads": 2,
+            "sprites": 3,
+            "texture": 576460752303423525,
+            "first_us": 7243,
+            "elapsed_us": 7244,
+            "acquire_us": 404,
+            "ui_us": 238,
+            "render_us": 324,
+            "render_max_us": 324,
+            "present_us": 5637,
+            "sync_us": 114,
+            "sample_us": 520,
+            "first_inside": [
+              255,
+              0,
+              0
+            ],
+            "inside": [
+              255,
+              0,
+              0
+            ],
+            "outside": [
+              56,
+              56,
+              56
+            ]
+          },
+          {
+            "call": 20,
+            "passed": true,
+            "attempts": 1,
+            "ready": 1,
+            "samples": 1,
+            "commands": 2,
+            "uploads": 2,
+            "sprites": 3,
+            "texture": 576460752303423527,
+            "first_us": 6865,
+            "elapsed_us": 6866,
+            "acquire_us": 581,
+            "ui_us": 329,
+            "render_us": 328,
+            "render_max_us": 328,
+            "present_us": 5097,
+            "sync_us": 82,
+            "sample_us": 444,
+            "first_inside": [
+              255,
+              0,
+              0
+            ],
+            "inside": [
+              255,
+              0,
+              0
+            ],
+            "outside": [
+              56,
+              56,
+              56
+            ]
+          },
+          {
+            "call": 21,
+            "passed": true,
+            "attempts": 1,
+            "ready": 1,
+            "samples": 1,
+            "commands": 2,
+            "uploads": 2,
+            "sprites": 3,
+            "texture": 576460752303423529,
+            "first_us": 6820,
+            "elapsed_us": 6821,
+            "acquire_us": 364,
+            "ui_us": 238,
+            "render_us": 289,
+            "render_max_us": 289,
+            "present_us": 5359,
+            "sync_us": 58,
+            "sample_us": 506,
+            "first_inside": [
+              255,
+              0,
+              0
+            ],
+            "inside": [
+              255,
+              0,
+              0
+            ],
+            "outside": [
+              56,
+              56,
+              56
+            ]
+          },
+          {
+            "call": 22,
+            "passed": true,
+            "attempts": 1,
+            "ready": 1,
+            "samples": 1,
+            "commands": 2,
+            "uploads": 2,
+            "sprites": 3,
+            "texture": 576460752303423531,
+            "first_us": 6485,
+            "elapsed_us": 6486,
+            "acquire_us": 242,
+            "ui_us": 402,
+            "render_us": 294,
+            "render_max_us": 294,
+            "present_us": 5042,
+            "sync_us": 65,
+            "sample_us": 435,
+            "first_inside": [
+              255,
+              0,
+              0
+            ],
+            "inside": [
+              255,
+              0,
+              0
+            ],
+            "outside": [
+              56,
+              56,
+              56
+            ]
+          },
+          {
+            "call": 23,
+            "passed": true,
+            "attempts": 1,
+            "ready": 1,
+            "samples": 1,
+            "commands": 2,
+            "uploads": 2,
+            "sprites": 3,
+            "texture": 576460752303423533,
+            "first_us": 7014,
+            "elapsed_us": 7015,
+            "acquire_us": 271,
+            "ui_us": 240,
+            "render_us": 324,
+            "render_max_us": 324,
+            "present_us": 5520,
+            "sync_us": 96,
+            "sample_us": 559,
+            "first_inside": [
+              255,
+              0,
+              0
+            ],
+            "inside": [
+              255,
+              0,
+              0
+            ],
+            "outside": [
+              56,
+              56,
+              56
+            ]
+          },
+          {
+            "call": 24,
+            "passed": true,
+            "attempts": 1,
+            "ready": 1,
+            "samples": 1,
+            "commands": 2,
+            "uploads": 2,
+            "sprites": 3,
+            "texture": 576460752303423535,
+            "first_us": 7197,
+            "elapsed_us": 7198,
+            "acquire_us": 260,
+            "ui_us": 273,
+            "render_us": 284,
+            "render_max_us": 284,
+            "present_us": 5645,
+            "sync_us": 56,
+            "sample_us": 674,
+            "first_inside": [
+              255,
+              0,
+              0
+            ],
+            "inside": [
+              255,
+              0,
+              0
+            ],
+            "outside": [
+              56,
+              56,
+              56
+            ]
+          },
+          {
+            "call": 25,
+            "passed": true,
+            "attempts": 1,
+            "ready": 1,
+            "samples": 1,
+            "commands": 2,
+            "uploads": 2,
+            "sprites": 3,
+            "texture": 576460752303423537,
+            "first_us": 7229,
+            "elapsed_us": 7230,
+            "acquire_us": 273,
+            "ui_us": 239,
+            "render_us": 300,
+            "render_max_us": 300,
+            "present_us": 5745,
+            "sync_us": 68,
+            "sample_us": 599,
+            "first_inside": [
+              255,
+              0,
+              0
+            ],
+            "inside": [
+              255,
+              0,
+              0
+            ],
+            "outside": [
+              56,
+              56,
+              56
+            ]
+          },
+          {
+            "call": 26,
+            "passed": true,
+            "attempts": 1,
+            "ready": 1,
+            "samples": 1,
+            "commands": 2,
+            "uploads": 2,
+            "sprites": 3,
+            "texture": 576460752303423539,
+            "first_us": 7125,
+            "elapsed_us": 7126,
+            "acquire_us": 361,
+            "ui_us": 439,
+            "render_us": 302,
+            "render_max_us": 302,
+            "present_us": 5432,
+            "sync_us": 117,
+            "sample_us": 468,
+            "first_inside": [
+              255,
+              0,
+              0
+            ],
+            "inside": [
+              255,
+              0,
+              0
+            ],
+            "outside": [
+              56,
+              56,
+              56
+            ]
+          },
+          {
+            "call": 27,
+            "passed": true,
+            "attempts": 1,
+            "ready": 1,
+            "samples": 1,
+            "commands": 2,
+            "uploads": 2,
+            "sprites": 3,
+            "texture": 576460752303423541,
+            "first_us": 6499,
+            "elapsed_us": 6499,
+            "acquire_us": 374,
+            "ui_us": 244,
+            "render_us": 283,
+            "render_max_us": 283,
+            "present_us": 4999,
+            "sync_us": 56,
+            "sample_us": 537,
+            "first_inside": [
+              255,
+              0,
+              0
+            ],
+            "inside": [
+              255,
+              0,
+              0
+            ],
+            "outside": [
+              56,
+              56,
+              56
+            ]
+          },
+          {
+            "call": 28,
+            "passed": true,
+            "attempts": 1,
+            "ready": 1,
+            "samples": 1,
+            "commands": 2,
+            "uploads": 2,
+            "sprites": 3,
+            "texture": 576460752303423543,
+            "first_us": 7132,
+            "elapsed_us": 7132,
+            "acquire_us": 360,
+            "ui_us": 243,
+            "render_us": 325,
+            "render_max_us": 325,
+            "present_us": 5594,
+            "sync_us": 59,
+            "sample_us": 545,
+            "first_inside": [
+              255,
+              0,
+              0
+            ],
+            "inside": [
+              255,
+              0,
+              0
+            ],
+            "outside": [
+              56,
+              56,
+              56
+            ]
+          },
+          {
+            "call": 29,
+            "passed": true,
+            "attempts": 1,
+            "ready": 1,
+            "samples": 1,
+            "commands": 2,
+            "uploads": 2,
+            "sprites": 3,
+            "texture": 576460752303423545,
+            "first_us": 7604,
+            "elapsed_us": 7605,
+            "acquire_us": 275,
+            "ui_us": 502,
+            "render_us": 329,
+            "render_max_us": 329,
+            "present_us": 5731,
+            "sync_us": 59,
+            "sample_us": 702,
+            "first_inside": [
+              255,
+              0,
+              0
+            ],
+            "inside": [
+              255,
+              0,
+              0
+            ],
+            "outside": [
+              56,
+              56,
+              56
+            ]
+          },
+          {
+            "call": 30,
+            "passed": true,
+            "attempts": 1,
+            "ready": 1,
+            "samples": 1,
+            "commands": 2,
+            "uploads": 2,
+            "sprites": 3,
+            "texture": 576460752303423547,
+            "first_us": 7259,
+            "elapsed_us": 7260,
+            "acquire_us": 244,
+            "ui_us": 269,
+            "render_us": 472,
+            "render_max_us": 472,
+            "present_us": 5669,
+            "sync_us": 170,
+            "sample_us": 429,
+            "first_inside": [
+              255,
+              0,
+              0
+            ],
+            "inside": [
+              255,
+              0,
+              0
+            ],
+            "outside": [
+              56,
+              56,
+              56
+            ]
+          },
+          {
+            "call": 31,
+            "passed": true,
+            "attempts": 1,
+            "ready": 1,
+            "samples": 1,
+            "commands": 2,
+            "uploads": 2,
+            "sprites": 3,
+            "texture": 576460752303423549,
+            "first_us": 7472,
+            "elapsed_us": 7472,
+            "acquire_us": 713,
+            "ui_us": 241,
+            "render_us": 288,
+            "render_max_us": 288,
+            "present_us": 5580,
+            "sync_us": 89,
+            "sample_us": 554,
+            "first_inside": [
+              255,
+              0,
+              0
+            ],
+            "inside": [
+              255,
+              0,
+              0
+            ],
+            "outside": [
+              56,
+              56,
+              56
+            ]
+          },
+          {
+            "call": 32,
+            "passed": true,
+            "attempts": 1,
+            "ready": 1,
+            "samples": 1,
+            "commands": 2,
+            "uploads": 2,
+            "sprites": 3,
+            "texture": 576460752303423551,
+            "first_us": 7057,
+            "elapsed_us": 21971,
+            "acquire_us": 246,
+            "ui_us": 280,
+            "render_us": 280,
+            "render_max_us": 280,
+            "present_us": 5104,
+            "sync_us": 165,
+            "sample_us": 977,
+            "first_inside": [
+              255,
+              0,
+              0
+            ],
+            "inside": [
+              255,
+              0,
+              0
+            ],
+            "outside": [
+              56,
+              56,
+              56
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "failure_evidence": {
+    "task": "nexora-gu7.38.14.1",
+    "qualification": "fresh26-input complete Linux configure/build/unfiltered571 passed; historical causes remain unclassified; final-head reviewed delivery required",
+    "normal_cases": {
+      "passed": 2,
+      "failed": 0,
+      "seconds": 2.03
+    },
+    "controlled_negative": {
+      "qualification": false,
+      "controlled_negative": true,
+      "expected_failure_observed": true,
+      "original_exit": 1,
+      "frame": {
+        "cycle": 0,
+        "attempts": 1,
+        "samples": 1,
+        "elapsed_us": 7215886,
+        "first_sample_us": 7213779,
+        "inside": [
+          0,
+          0,
+          0
+        ],
+        "outside": [
+          0,
+          0,
+          0
+        ],
+        "max_phase_us": {
+          "acquire": 1075,
+          "ui": 7084576,
+          "render": 39524,
+          "present": 67171,
+          "readback": 21417
+        }
+      },
+      "actual_image_rgb_matches_report": true,
+      "retained_sha256": {
+        "stderr.log": "e4b5a4f5a4ce96ad06eafd87175c8d5717794d9344ed32790e3eb750e85ef596",
+        "command.json": "d5dd2b25336ade3e91d9b2ff5fb0602839153693cc13232a110a5fbc3feb506d",
+        "result.json": "3dd9532d51886849f27cbdaf817dc96c2366dfdc38d3a90165cefbd17da38d21",
+        "scene.failure.png": "441da7236f6ffdd8fb4cdfa2d9ce7b8d8df8cf2f7a8e82c530714d92266ce613",
+        "occlusion.json": "8054d7fe9af156fee6042064c0425865dce1893829451ccccc0964fa15b721b1",
+        "run.log": "a21e01cf05dd956e2ce1ba4f662d53b43973623baca5391b9523392626b09ac0",
+        "scene.failure.ppm": "a6087ec5178c7619d8136de2aa159dde7161d56f9e4c3b899b7165935d0353d8",
+        "launch.json": "6937afd1d2b897471c9f3b5d2964a3ed45feda89e16f90b51ead8eebba29db56",
+        "scene.failure.json": "73332c8ebdbd354a96f426195996a09c1c3e12df378e56b601f014124a196e03",
+        "stdout.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "scope/play-twod-occlusion-negative-1796113894188809519-324348.json": "07a4a934791eb5b1065547e997256f65ac8ff0621e1669658bb2d6dbdac0161f"
+      }
+    },
+    "controlled_negative_image_inspected": true,
+    "stale_cleanup": {
+      "qualification": false,
+      "purpose": "Actual healthy native run proves old failure artifacts cleared before launch",
+      "exit_code": 0,
+      "seconds": 2.807128692002152,
+      "stale_failure_artifacts_absent": true,
+      "scope": {
+        "name": "play-twod-stale-cleanup",
+        "original_exit": 0,
+        "exit_code": 0,
+        "interrupted": null,
+        "error": null,
+        "leftover_descendants": [],
+        "cleanup_survivors": [],
+        "ownership": "Linux subreaper descendants; PID/starttime/UID checked per signal"
+      },
+      "argv": [
+        "timeout",
+        "--signal=TERM",
+        "--kill-after=5",
+        "45",
+        "python3",
+        "/workspace/Nexora/Tests/EditorImGui/NativeProcessScope.py",
+        "--receipt-dir",
+        "/workspace/work/editor-remaining-20261201/pixel-stale-cleanup-scope",
+        "--name",
+        "play-twod-stale-cleanup",
+        "--",
+        "python3",
+        "/workspace/Nexora/Tests/Showcase/LinuxVulkanSceneAcceptance.py",
+        "--native-test",
+        "/workspace/Nexora/build/linux-development/Tests/EditorImGui/NexoraPlayTwoDServicesNativeTests",
+        "--evidence-dir",
+        "/workspace/work/editor-remaining-20261201/pixel-negative-occlusion"
+      ]
+    },
+    "original_regression_fixed": false
+  },
+  "second_cohort_observed_failures": {
+    "qualification": false,
+    "planned_containment_child": "nexora-gu7.38.15.1",
+    "cases": [
+      {
+        "name": "editor.linux_game_animation_build",
+        "seconds": 90.54,
+        "error": "original90s CLI child timeout"
+      },
+      {
+        "name": "editor.linux_game_source_services",
+        "seconds": 91.62,
+        "error": "original90s CLI child timeout"
+      },
+      {
+        "name": "editor.linux_prefab_instance_source_apply",
+        "seconds": 16.9,
+        "error": "original15s window search did not observe visible Editor",
+        "diagnostic_task": "nexora-gu7.38.16",
+        "source_apply_oracles_reached": false
+      },
+      {
+        "name": "editor.linux_packaged_source_reimport",
+        "seconds": 196.48,
+        "error": "actual xdotool keyupControl_L exceeded original3s",
+        "diagnostic_task": "nexora-gu7.38.17"
+      },
+      {
+        "name": "editor.linux_packaged_source_interleaved",
+        "seconds": 117.0,
+        "error": "original90s SDKphase0 wait ended withmodule0 andpendingcompile",
+        "diagnostic_task": "nexora-gu7.38.15"
+      }
+    ],
+    "native_acceptance_reached": false,
+    "immediate_archives": [
+      {
+        "name": "first-animation-build-failure",
+        "archive_index_sha256": "39b423964f35170eb1bc301beccbf29dd4bb6f15f07297161bdfe8dedfba1e42"
+      },
+      {
+        "name": "first-source-services-failure",
+        "archive_index_sha256": "6351c1ffe06dd26d34a68da35fc0522e2d98688f8dfffbe760d33cc6c02fd595"
+      },
+      {
+        "name": "cli-timeout-late-artifact-evidence",
+        "archive_index_sha256": "85e3543b5e903d59407e7f10ce8195dd022031fc0c21bd9a8d7744b339d6d114"
+      },
+      {
+        "name": "first-prefab-source-window-failure",
+        "archive_index_sha256": "e79fa6e90354ac6c953b3ef2813f181ac1cec387acf542471eccf29851c65210"
+      },
+      {
+        "name": "first-source-reimport-failure",
+        "archive_index_sha256": "7f94a89f5572fa03b0f262fafdc3ade1b85eecfd7cf10694767d799e55dbad22"
+      },
+      {
+        "name": "first-source-interleaved-failure",
+        "archive_index_sha256": "bc402c02dffa406ed2693fe1a531596a03e065d4bb9ebb8d34c1dff93b302fa8"
+      }
+    ],
+    "cli_diagnostic_task": "nexora-gu7.38.15",
+    "prefab_startup_diagnostic_task": "nexora-gu7.38.16",
+    "root_causes": "unclassified; no common-cause claim"
+  },
+  "second_failed_cohort": {
+    "qualification": false,
+    "registered": 571,
+    "passed": 566,
+    "failed": 5,
+    "skipped": 0,
+    "retries": 0,
+    "seconds": 6568.89,
+    "exit_code": 8,
+    "archive_files": 1482,
+    "archive_index_sha256": "57a458e5e3d0861a5bd607199d889605c1b3901476d771ba1d88fba8e834e97c",
+    "source_sha256": {
+      "Apps/Editor/main.cpp": "09b2e368c3644c7e1e9f7cb95ae0c5fdf0a1ecfa43f657cd5167b75eb9a01822",
+      "Engine/EditorImGui/src/EditorImGui.cpp": "28b9cad1b1792854083cb5a410d04d93a4368ad7ef3e1a4fb884507cc2ad7e15",
+      "Tests/EditorImGui/NativeSceneToolTests.cpp": "d315fcd7f408d73d66828676d85c432a7cd022fb610bf886905904b5a26af492",
+      "Tests/EditorImGui/SceneSpritePreviewTests.cpp": "207bd6c636b375546921e51fde6468844d98940babbd847dc0306705650afd1e",
+      "Tests/EditorImGui/LinuxSceneSprites.py": "e8b3f4acbd1b024cafc2a478d6e24c29d287a69cbf35ab9c7ea2574fca0fac35",
+      "Tests/EditorImGui/NativeSceneInput.py": "c21f9a1f242b159701230cddfc26f14cc934611c0fec9d7cb9eea7a587acec62",
+      "Tests/EditorImGui/NativeProcessScope.py": "c4fb6c2e351a73bb440d19f5510ec5fb9370d0ffb0f710452348039c9a41b19d",
+      "Apps/Editor/SceneSpriteTextures.h": "975f8ee63e55082928a3565a012933b9fea1aa070a77b5b3e3238a9f16840166",
+      "Apps/Editor/SceneMeshPreview.h": "d363d7dd81b819227c3e3bb893973423ac89392de62cfed7b7699224e5158cea",
+      "Engine/EditorImGui/src/EditorImGuiTestAccess.h": "3768fc930300cfd818d089a4b5b662ed69bceff9e74b753c6bfb2f1f47e1104a",
+      "Tests/EditorImGui/CMakeLists.txt": "ba2d9b6ee84927bd93e6e93942d02bc0ecb9fff5fca657d1a108d720eb575bb9",
+      "Config/Modules/modules.json": "59c410122cebe5d7d9a29956c62a9e78e2924c716993ca935e83d1bc23b91f26",
+      "Engine/EditorImGui/include/Nexora/EditorImGui/EditorImGui.h": "f7fc4d5e55ee7b86057ff64473d2235920a7bf14bf3f0bf18f7b969aa8fd9dc7",
+      "Tests/EditorImGui/PlayTwoDServicesTests.cpp": "1fad765c01676993223570172c38076bda3b2b5f525a973521cf5030bdc0179e",
+      "Tests/Showcase/LinuxVulkanSceneAcceptance.py": "dd9f84293507826c765bf563559cdb6c425c4bcea396c9630a101cc39d660f03"
+    },
+    "failures": [
+      "editor.linux_game_animation_build",
+      "editor.linux_game_source_services",
+      "editor.linux_prefab_instance_source_apply",
+      "editor.linux_packaged_source_reimport",
+      "editor.linux_packaged_source_interleaved"
+    ]
+  },
+  "post_cohort_diagnostics": {
+    "cli-timeout-diagnostic": {
+      "result": {
+        "qualification": false,
+        "exit_code": 0,
+        "seconds": 40.8761817439954,
+        "original_child_seconds": 90,
+        "original_case_seconds": 150,
+        "root_cause_fixed": false,
+        "reason": "External observation and descendant containment; no result accepts the preceding failed full cohort or proves initial90s cause"
+      },
+      "scope_sha256": "b77b693e23651355e4726aecc9ba675d245297e40f02c4f295ed811fbd659d6a"
+    },
+    "prefab-startup-diagnostic": {
+      "result": {
+        "qualification": false,
+        "exit_code": 0,
+        "seconds": 10.377155508002033,
+        "original_window_search_seconds": 15,
+        "original_whole_case_seconds": 120,
+        "root_cause_fixed": false,
+        "reason": "Only observes after original failed wait; passing isolated diagnostic cannot accept previous failed full cohort"
+      },
+      "scope_sha256": "d022279e3dbe408c8a5755617d08539e8cafc9025a9146c466c6e20e73275337"
+    },
+    "source-input-diagnostic": {
+      "result": {
+        "qualification": false,
+        "exit_code": 0,
+        "seconds": 421.27494360599667,
+        "original_control_timeout_seconds": 3,
+        "original_sdk_wait_seconds": 90,
+        "original_case_timeout_seconds": 600,
+        "root_cause_fixed": false,
+        "reason": "External observations only; no result accepts the preceding failed cohort or proves remediation"
+      },
+      "scope_sha256": "b02b36d5dca9a2c539c1d100b868d58ad92270b8755cf22ecb3c23643551c5ff"
+    },
+    "source-interleaved-diagnostic": {
+      "result": {
+        "qualification": false,
+        "exit_code": 0,
+        "seconds": 349.62593631599157,
+        "original_control_timeout_seconds": 3,
+        "original_sdk_wait_seconds": 90,
+        "original_case_timeout_seconds": 900,
+        "root_cause_fixed": false,
+        "reason": "External observations only; no result accepts the preceding failed cohort or proves remediation"
+      },
+      "scope_sha256": "aed02e214e24f942979910c054eb298885090c746755b2eb5ff115f4b72ac10d"
+    }
+  },
+  "cli_containment": {
+    "task": "nexora-gu7.38.15.1",
+    "qualification": "fresh26-input complete Linux configure/build/unfiltered571 passed; historical causes remain unclassified; final-head reviewed delivery required",
+    "wiring": {
+      "registered": 571,
+      "scope_wrapped": [
+        "editor.linux_game_sprite_build",
+        "editor.linux_game_animation_build",
+        "editor.linux_game_source_services"
+      ],
+      "inner_argv_unchanged": true,
+      "case_limits_unchanged": [
+        150,
+        150,
+        240
+      ],
+      "serial_and_working_directory_unchanged": true,
+      "other_commands_unchanged": true
+    },
+    "process_scope_test": {
+      "passed": 1,
+      "seconds": 3.92
+    },
+    "actual_cli_cases": {
+      "passed": 3,
+      "seconds": 157.08
+    },
+    "initial_timeout_cause_fixed": false,
+    "full_gate_scopes": [
+      {
+        "receipt": {
+          "name": "cli-game-animation-build",
+          "original_exit": 0,
+          "exit_code": 0,
+          "interrupted": null,
+          "error": null,
+          "leftover_descendants": [],
+          "cleanup_survivors": [],
+          "ownership": "Linux subreaper descendants; PID/starttime/UID checked per signal"
+        },
+        "sha256": "28bc415afe31daf532eab4e3ea43d2f58e45c388c5ec0d977c2ed03bffaa0307"
+      },
+      {
+        "receipt": {
+          "name": "cli-game-source-services",
+          "original_exit": 0,
+          "exit_code": 0,
+          "interrupted": null,
+          "error": null,
+          "leftover_descendants": [],
+          "cleanup_survivors": [],
+          "ownership": "Linux subreaper descendants; PID/starttime/UID checked per signal"
+        },
+        "sha256": "27b3db694784107aa1dcad3c1bf91a3b288eccd41e98b5b374c8b05d32748482"
+      },
+      {
+        "receipt": {
+          "name": "cli-game-sprite-build",
+          "original_exit": 0,
+          "exit_code": 0,
+          "interrupted": null,
+          "error": null,
+          "leftover_descendants": [],
+          "cleanup_survivors": [],
+          "ownership": "Linux subreaper descendants; PID/starttime/UID checked per signal"
+        },
+        "sha256": "7643deb72b99a2a3a5e9c556153020126d55c21df34709c17616d6f2721ccd0e"
+      }
+    ]
+  },
+  "source_failure_retention": {
+    "task": "nexora-gu7.38.17.1",
+    "qualification": "fresh26-input complete Linux configure/build/unfiltered571 passed; historical causes remain unclassified; final-head reviewed delivery required",
+    "controlled_negative": {
+      "qualification": false,
+      "controlled_negative": true,
+      "expected_failure_observed": true,
+      "actual_editor_help_exit": 0,
+      "fixture_exit": 1,
+      "input_files_retained": true,
+      "original_window_wait_seconds": 15,
+      "retained_sha256": {
+        "command.json": "7772c06adf72240ac9bef3535122bcfd1006691cbde5220733ab7281abec0117",
+        "result.json": "991bf3c2a14c99d7ba4e45e046b948917a4c261668d3a2f138b53fdff767ea22",
+        "run.log": "627acb014ba146d71c15708af47899deba7cd148e70fb09eedb67cf01297f926",
+        "editor-help-mode.py": "2b41945c66c6954d68da1600bae1dd3ad67d27df82d7a8889c6987b2b1f19fe0",
+        "scope/source-retention-help-negative-1796123475956978828-367637.json": "cabe7f2c5fb8f1b9d33d2f41ce1e4e22f235774da2cc155c6955cbeb5cdd8f9c",
+        "retained-inputs/project \u4f86\u6e90/project.build.json": "dad6c7422ede2766b0619ce0f2e212b74c74c0ea1eec54df2ffdde97219041d8",
+        "retained-inputs/project \u4f86\u6e90/Title.scene": "2084bbff51d5f3c986d7e991ab3129f3f1c28255640a2c3fb7c3a837e6235263",
+        "retained-inputs/project \u4f86\u6e90/project.nexora": "add97d4257590aa091e3c8423071047d44c5c7fcc725ff629c210c2853dbf720",
+        "retained-inputs/project \u4f86\u6e90/Level.scene": "2084bbff51d5f3c986d7e991ab3129f3f1c28255640a2c3fb7c3a837e6235263",
+        "retained-inputs/legacy/project.build.json": "4c859d564b64e1c3199de41fc30ae79b6ddbb5519baa269197c0d29d5fc03934",
+        "retained-inputs/legacy/Title.scene": "406e110e2cbdeeb7e37754147d34bd110a8bbb2d3d7c289b80471859340f2d2d",
+        "retained-inputs/legacy/project.nexora": "add97d4257590aa091e3c8423071047d44c5c7fcc725ff629c210c2853dbf720",
+        "retained-inputs/legacy/Level.scene": "406e110e2cbdeeb7e37754147d34bd110a8bbb2d3d7c289b80471859340f2d2d",
+        "retained-inputs/project \u4f86\u6e90/Scripts/project.json": "a8e85ca2ed3344be6ca8fe41c8916dc58d7ebdbd8f98d325627dd6c5094f66a2",
+        "retained-inputs/project \u4f86\u6e90/Scripts/game.zig": "1231423c75a665c0ac00bd7d1d355d0187f75c843547da4eddf036e37b2b8339",
+        "retained-inputs/project \u4f86\u6e90/.nexora/editor-layout.ini": "68cef9354077ebba83f3d9e8baa9db875f293262a4769f048952e15d9546b143",
+        "retained-inputs/project \u4f86\u6e90/.nexora/editor.lock": "b9c57da3c0029b97c479881234c0a8efb5cb41c790a006bf1800c64897580dce",
+        "retained-inputs/project \u4f86\u6e90/.nexora/workspace": "103b92e45253890820db806383c5f4c25ae009d8cbada5f175afac93ddd445d1",
+        "retained-inputs/project \u4f86\u6e90/Content/Color.nx2atlas": "6e0cab5487fc3ccba91db7bdefe4ed5b17b33cba3540cfc028c583620a897482",
+        "retained-inputs/project \u4f86\u6e90/Content/Triangle.obj": "1f4f01899e25a85c903038f27ee0bdc05be15737690fdf33d3b80d0fd1dc9302",
+        "retained-inputs/project \u4f86\u6e90/Content/Animation.nx2clip": "c48a4c2975611ee0096d03681b01406f6e05cecf01e874213bdefba5136cfff1",
+        "retained-inputs/project \u4f86\u6e90/Content/Other.nx2atlas": "9501bb538ff642e05d501c292395ac48945bd4a6862a8d685d1523bd70b07c45",
+        "retained-inputs/project \u4f86\u6e90/Content/Triangle.obj.meta": "af18e903de89c794cc8c2770701f1922027e1dbd20efa1a127548f9b752b560b",
+        "retained-inputs/project \u4f86\u6e90/Content/Unselected.nx2clip": "446ff2ea4a058ddb598d7e90d58d70cf10a8a548c4eb26ae6e3ce0bf246a00bc",
+        "retained-inputs/project \u4f86\u6e90/Content/Source.nx2sprite": "16b9c57fa36162107fbb568fa7a781f23d2baee3d1e59f9debb41e3dde2650a4",
+        "retained-inputs/project \u4f86\u6e90/Content/Source.nx2sprite.meta": "34fcf3225d3fbf86a1bfabd5929db3dc9f5c7b061dc56e2f7c66627ef742a163",
+        "retained-inputs/project \u4f86\u6e90/Content/Unselected.nx2clip.meta": "929168372549ed5d2dc87c5121970599cfc0afdd18cdadc9d664d3179b64cf5b",
+        "retained-inputs/project \u4f86\u6e90/Content/Color.nx2atlas.meta": "cec5e22d41a1fb87a52c7cd3c108bfecf0da558d4976362109dc58fe8c6831b1",
+        "retained-inputs/project \u4f86\u6e90/Content/Legacy.nx2clip": "820f15f34b277bf11365fa21459c338918b0631011fd34768a8a3447c467bb0c",
+        "retained-inputs/project \u4f86\u6e90/Content/Animation.nx2clip.meta": "0f1b6a3ec081215e5d1d2262e9adebe2aa15832798fd0fa90515648d68c9f8e6",
+        "retained-inputs/project \u4f86\u6e90/Content/Other.nx2sprite": "fe1fe3ee8f955a194027d9a0103c7d03c9f6ceafc53b4d6a6a1245446339ef57",
+        "retained-inputs/project \u4f86\u6e90/Content/Other.nx2sprite.meta": "45d06a5481b84ef822574926268c6420be972f38beeb3027917deb4cbf27aa74",
+        "retained-inputs/project \u4f86\u6e90/Content/Legacy.nx2clip.meta": "26b9f3aa5993020bf4d7608d5a92b4fd6ce7818be02474aafe782ca87d66a924",
+        "retained-inputs/project \u4f86\u6e90/Content/Other.nx2atlas.meta": "c9c82bca55db2ff1a86b3be32202faa710f870977423244b6c580755d665eac5",
+        "retained-inputs/project \u4f86\u6e90/.nexora/scenes/Main.scene": "2084bbff51d5f3c986d7e991ab3129f3f1c28255640a2c3fb7c3a837e6235263",
+        "retained-inputs/legacy/Scripts/project.json": "a8e85ca2ed3344be6ca8fe41c8916dc58d7ebdbd8f98d325627dd6c5094f66a2",
+        "retained-inputs/legacy/Scripts/game.zig": "1231423c75a665c0ac00bd7d1d355d0187f75c843547da4eddf036e37b2b8339",
+        "retained-inputs/legacy/.nexora/editor-layout.ini": "68cef9354077ebba83f3d9e8baa9db875f293262a4769f048952e15d9546b143",
+        "retained-inputs/legacy/.nexora/editor.lock": "b9c57da3c0029b97c479881234c0a8efb5cb41c790a006bf1800c64897580dce",
+        "retained-inputs/legacy/.nexora/workspace": "103b92e45253890820db806383c5f4c25ae009d8cbada5f175afac93ddd445d1",
+        "retained-inputs/legacy/Content/Color.nx2atlas": "6e0cab5487fc3ccba91db7bdefe4ed5b17b33cba3540cfc028c583620a897482",
+        "retained-inputs/legacy/Content/Triangle.obj": "1f4f01899e25a85c903038f27ee0bdc05be15737690fdf33d3b80d0fd1dc9302",
+        "retained-inputs/legacy/Content/Animation.nx2clip": "c48a4c2975611ee0096d03681b01406f6e05cecf01e874213bdefba5136cfff1",
+        "retained-inputs/legacy/Content/Other.nx2atlas": "9501bb538ff642e05d501c292395ac48945bd4a6862a8d685d1523bd70b07c45",
+        "retained-inputs/legacy/Content/Triangle.obj.meta": "af18e903de89c794cc8c2770701f1922027e1dbd20efa1a127548f9b752b560b",
+        "retained-inputs/legacy/Content/Unselected.nx2clip": "446ff2ea4a058ddb598d7e90d58d70cf10a8a548c4eb26ae6e3ce0bf246a00bc",
+        "retained-inputs/legacy/Content/Source.nx2sprite": "16b9c57fa36162107fbb568fa7a781f23d2baee3d1e59f9debb41e3dde2650a4",
+        "retained-inputs/legacy/Content/Source.nx2sprite.meta": "34fcf3225d3fbf86a1bfabd5929db3dc9f5c7b061dc56e2f7c66627ef742a163",
+        "retained-inputs/legacy/Content/Unselected.nx2clip.meta": "929168372549ed5d2dc87c5121970599cfc0afdd18cdadc9d664d3179b64cf5b",
+        "retained-inputs/legacy/Content/Color.nx2atlas.meta": "cec5e22d41a1fb87a52c7cd3c108bfecf0da558d4976362109dc58fe8c6831b1",
+        "retained-inputs/legacy/Content/Legacy.nx2clip": "820f15f34b277bf11365fa21459c338918b0631011fd34768a8a3447c467bb0c",
+        "retained-inputs/legacy/Content/Animation.nx2clip.meta": "0f1b6a3ec081215e5d1d2262e9adebe2aa15832798fd0fa90515648d68c9f8e6",
+        "retained-inputs/legacy/Content/Other.nx2sprite": "fe1fe3ee8f955a194027d9a0103c7d03c9f6ceafc53b4d6a6a1245446339ef57",
+        "retained-inputs/legacy/Content/Other.nx2sprite.meta": "45d06a5481b84ef822574926268c6420be972f38beeb3027917deb4cbf27aa74",
+        "retained-inputs/legacy/Content/Legacy.nx2clip.meta": "26b9f3aa5993020bf4d7608d5a92b4fd6ce7818be02474aafe782ca87d66a924",
+        "retained-inputs/legacy/Content/Other.nx2atlas.meta": "c9c82bca55db2ff1a86b3be32202faa710f870977423244b6c580755d665eac5",
+        "retained-inputs/legacy/.nexora/scenes/Main.scene": "406e110e2cbdeeb7e37754147d34bd110a8bbb2d3d7c289b80471859340f2d2d",
+        "artifacts/source-services-1796123476035117170/legacy.stdout.log": "57e2dd13aeb93a2cdef72a77ed929cdaef751fffd603ddef046887b03437f916",
+        "artifacts/source-services-1796123476035117170/legacy.log": "581c564dafce3a2ac74cdff011d65e53dab73b3faeacdbc0af0bfacaa3086f74",
+        "artifacts/source-services-1796123476035117170/receipt.json": "42378a4986695b529a3244fbcccf056e568a9d270e1a4b180ca93042946953ad",
+        "artifacts/source-services-1796123476035117170/legacy-core/run-1796123476264173602-367643-0/crash.log": "6bda27621cee556d9540b008c2f7529e7e15b9a078e1a5f4a94f4689819fc6bc",
+        "artifacts/source-services-1796123476035117170/legacy-core/run-1796123476264173602-367643-0/modules.txt": "0cea1006e642be942fdadc569e315144189d19eb3fdfe70b5d31eefc3776eeb8",
+        "artifacts/source-services-1796123476035117170/legacy-core/run-1796123476264173602-367643-0/game.log": "bf648c555c9ed24710af1c25e065eb553eeeb46fc7d3d73024221300d71db7b4"
+      }
+    },
+    "normal": {
+      "passed": true,
+      "seconds": 68.8,
+      "successful_scratch_cleanup": true,
+      "failure_fields_absent_on_success": true,
+      "receipt_sha256": "da9e3527caacf48d2b0786cccc5914b1c6e3f196781da6f8f78ebc0a1f0a8732",
+      "process_scope": {
+        "name": "source-services",
+        "original_exit": 0,
+        "exit_code": 0,
+        "interrupted": null,
+        "error": null,
+        "leftover_descendants": [],
+        "cleanup_survivors": [],
+        "ownership": "Linux subreaper descendants; PID/starttime/UID checked per signal"
+      },
+      "source_sha256": "df1889706a1520e19b11916c91b52d9d1a619e4e6069a1f1601fbaef8a15f2df"
+    },
+    "original_x11_cause_fixed": false,
+    "full_gate_success_cleanup": {
+      "passed": true,
+      "receipt_sha256": "fa50aca2688ddde870a0bdc431cdef7476bf396b923fe1e2a2008bd8787998fd",
+      "failure_fields_absent": true,
+      "scratch_removed": true
+    }
+  },
+  "third_cohort_observed_failure": {
+    "qualification": false,
+    "cohort_state": "terminal failed; all571 complete",
+    "source_inputs": 19,
+    "task": "nexora-gu7.38.18",
+    "test": "showcase.linux_vulkan_interaction",
+    "case_seconds": 76.93,
+    "motion_deadline_seconds": 5,
+    "pixel_dimensions": [
+      1280,
+      720
+    ],
+    "activated_paused_running_pixels_identical": true,
+    "root_cause": "unclassified",
+    "original_fixture_archive_files": 66,
+    "original_fixture_archive_manifest_sha256": "907c18df0f8f51002d2422ee1e04858676a71396bcebd7d58926423db68c5c3d",
+    "core_logs_manifest_sha256": "b9937751567978486e54e04295d52f286d42e3abd42808270ec00938193472c2",
+    "x11_command_exit_does_not_prove_application_consumption": true
+  },
+  "third_failed_cohort": {
+    "qualification": false,
+    "completed": 571,
+    "unique": 571,
+    "passed": 570,
+    "failed": [
+      "showcase.linux_vulkan_interaction"
+    ],
+    "skipped": [],
+    "seconds": 6949.84,
+    "exit_code": 8,
+    "per_case_retries": 0,
+    "archive_files": 1340,
+    "archive_manifest_sha256": "05da8227c26826be3068bf0857629db1c687a033a11a912ed61ac2a701c75d5f"
+  },
+  "showcase_motion_diagnostic": {
+    "qualification": false,
+    "case_seconds": 87.828662,
+    "original_exit": 0,
+    "unchanged_original_fixture": true,
+    "failure_reproduced": false,
+    "root_cause": "unclassified; isolated success is not a repair",
+    "original_motion_deadline_seconds": 5,
+    "original_whole_case_seconds": 180,
+    "process_scope": {
+      "name": "showcase-motion-observer",
+      "original_exit": 0,
+      "exit_code": 0,
+      "interrupted": null,
+      "error": null,
+      "leftover_descendants": [],
+      "cleanup_survivors": [],
+      "ownership": "Linux subreaper descendants; PID/starttime/UID checked per signal"
+    },
+    "archive_files": 80,
+    "archive_manifest_sha256": "78b6bdabff837f95df7d1e65bcd93f71945d3a04667f075519e2fd9499d6507e"
+  },
+  "fourth_cohort_observed_failures": {
+    "qualification": false,
+    "cohort_state": "terminal failed; all571 complete",
+    "source_inputs": 19,
+    "showcase_seconds": 85.02,
+    "failures": [
+      {
+        "test": "editor.linux_native_play_soak",
+        "seconds": 20.77,
+        "cycle": 6,
+        "deadline_seconds": 3,
+        "task": "nexora-gu7.38.19",
+        "actual_module_motion_logged": true,
+        "original_game_pixels_retained": false,
+        "retained_authoring_scene_pixels_different": 0
+      },
+      {
+        "test": "editor.linux_prefab_isolation",
+        "seconds": 17.77,
+        "deadline_seconds": 15,
+        "phase": "startup window search before Prefab actions",
+        "task": "nexora-gu7.38.16",
+        "original_process_or_window_tree_observed": false
+      },
+      {
+        "test": "editor.linux_native_play_mesh_assets",
+        "seconds": 23.37,
+        "deadline_seconds": 15,
+        "whole_case_seconds": 45,
+        "phase": "second read-only process startup window search after writable phase",
+        "task": "nexora-gu7.38.16",
+        "original_process_or_window_tree_observed": false
+      },
+      {
+        "test": "editor.linux_packaged_source_reload",
+        "seconds": 1606.55,
+        "task": "nexora-gu7.38.15",
+        "root_cause": "unclassified; original deadline not accepted from late logs"
+      },
+      {
+        "test": "editor.linux_packaged_source_reimport",
+        "seconds": 149.17,
+        "task": "nexora-gu7.38.15",
+        "root_cause": "unclassified; original deadline not accepted from late logs"
+      },
+      {
+        "test": "editor.linux_packaged_source_interleaved",
+        "seconds": 165.85,
+        "task": "nexora-gu7.38.15",
+        "root_cause": "unclassified; original deadline not accepted from late logs"
+      }
+    ],
+    "root_causes": "unclassified; no common-cause inference",
+    "first_failure_archive_files": 141,
+    "first_failure_manifest_sha256": "edb2f897dcc8aa312b3921344d961b0263f211186a6be93e56caeedc20078995",
+    "native_binding_sources_unchanged_from_base": 6,
+    "native_binding_archive_files": 7,
+    "native_binding_manifest_sha256": "a660dc49e6610053afaad3375c535f724abdbb04feda979404a8f189fdecaaf8",
+    "readonly_game_startup_archive_files": 31,
+    "readonly_game_startup_manifest_sha256": "d791926b148081c5ca03b2036f09c4596caff316f664d617c8166ba765f497bd"
+  },
+  "fourth_failed_cohort": {
+    "qualification": false,
+    "registered": 571,
+    "completed": 571,
+    "passed": 565,
+    "failed": [
+      "editor.linux_native_play_soak",
+      "editor.linux_prefab_isolation",
+      "editor.linux_native_play_mesh_assets",
+      "editor.linux_packaged_source_reload",
+      "editor.linux_packaged_source_reimport",
+      "editor.linux_packaged_source_interleaved"
+    ],
+    "skipped": [],
+    "retries": 0,
+    "seconds": 6112.33,
+    "exit_code": 8,
+    "archive_files": 5550,
+    "archive_manifest_sha256": "7d0e2063cab2e595444527816d90f4272db11fb01a888e0ca4e36549a24267c2",
+    "source_sha256": {
+      "Apps/Editor/main.cpp": "09b2e368c3644c7e1e9f7cb95ae0c5fdf0a1ecfa43f657cd5167b75eb9a01822",
+      "Engine/EditorImGui/src/EditorImGui.cpp": "28b9cad1b1792854083cb5a410d04d93a4368ad7ef3e1a4fb884507cc2ad7e15",
+      "Tests/EditorImGui/NativeSceneToolTests.cpp": "d315fcd7f408d73d66828676d85c432a7cd022fb610bf886905904b5a26af492",
+      "Tests/EditorImGui/SceneSpritePreviewTests.cpp": "207bd6c636b375546921e51fde6468844d98940babbd847dc0306705650afd1e",
+      "Tests/EditorImGui/LinuxSceneSprites.py": "e8b3f4acbd1b024cafc2a478d6e24c29d287a69cbf35ab9c7ea2574fca0fac35",
+      "Tests/EditorImGui/NativeSceneInput.py": "c21f9a1f242b159701230cddfc26f14cc934611c0fec9d7cb9eea7a587acec62",
+      "Tests/EditorImGui/NativeProcessScope.py": "c4fb6c2e351a73bb440d19f5510ec5fb9370d0ffb0f710452348039c9a41b19d",
+      "Apps/Editor/SceneSpriteTextures.h": "975f8ee63e55082928a3565a012933b9fea1aa070a77b5b3e3238a9f16840166",
+      "Apps/Editor/SceneMeshPreview.h": "d363d7dd81b819227c3e3bb893973423ac89392de62cfed7b7699224e5158cea",
+      "Engine/EditorImGui/src/EditorImGuiTestAccess.h": "3768fc930300cfd818d089a4b5b662ed69bceff9e74b753c6bfb2f1f47e1104a",
+      "Tests/EditorImGui/CMakeLists.txt": "ba2d9b6ee84927bd93e6e93942d02bc0ecb9fff5fca657d1a108d720eb575bb9",
+      "Config/Modules/modules.json": "59c410122cebe5d7d9a29956c62a9e78e2924c716993ca935e83d1bc23b91f26",
+      "Engine/EditorImGui/include/Nexora/EditorImGui/EditorImGui.h": "f7fc4d5e55ee7b86057ff64473d2235920a7bf14bf3f0bf18f7b969aa8fd9dc7",
+      "Tests/EditorImGui/PlayTwoDServicesTests.cpp": "1fad765c01676993223570172c38076bda3b2b5f525a973521cf5030bdc0179e",
+      "Tests/Showcase/LinuxVulkanSceneAcceptance.py": "dd9f84293507826c765bf563559cdb6c425c4bcea396c9630a101cc39d660f03",
+      "Tests/Editor/CMakeLists.txt": "29fa5de11205d5a4cf731a06babeca5064a2faeebea88adceb1aee6efee28828",
+      "Tests/Editor/LinuxGameSpriteBuild.py": "012eacd3bf9c673d644a7be7ce4e56cc98fe8308b89bfacdf813de968b859787",
+      "Tests/Editor/LinuxGameSourceServices.py": "cf7ac107bed037709f1285eacfa14f8ee1b68b5da503d5dcdcdee82d30e9d61f",
+      "Tests/EditorImGui/LinuxPackagedSourceServices.py": "df1889706a1520e19b11916c91b52d9d1a619e4e6069a1f1601fbaef8a15f2df"
+    }
+  },
+  "fourth_post_cohort_diagnostics": {
+    "soak-motion-diagnostic": {
+      "qualification": false,
+      "result": {
+        "qualification": false,
+        "exit_code": 0,
+        "seconds": 88.86841143100173
+      },
+      "archive_manifest_sha256": "a5fcd39430c602678838f8d37955a80152a594fd111284c080bebc1f797333b6",
+      "root_cause_fixed": false
+    },
+    "prefab-isolation-diagnostic": {
+      "qualification": false,
+      "result": {
+        "qualification": false,
+        "exit_code": 0,
+        "seconds": 49.33902096700331
+      },
+      "archive_manifest_sha256": "2b92a26ef26d5dc32eba07a2b95dbac24935df42934881f93846d14a44aa61d6",
+      "root_cause_fixed": false
+    }
+  },
+  "game_motion_evidence": {
+    "task": "nexora-gu7.38.19.1",
+    "qualification": "fresh26-input complete Linux configure/build/unfiltered571 passed; historical causes remain unclassified; final-head reviewed delivery required",
+    "controlled_negative": {
+      "qualification": false,
+      "controlled_negative": true,
+      "fixture_exit": 1,
+      "seconds": 7.305828743992606,
+      "triggered": true,
+      "original_failure": "Captured motion did not change native Game pixels",
+      "motion": {
+        "cycle": 1,
+        "started": 92301.0023689,
+        "deadline": 92304.0023689,
+        "pixel_calls": 56,
+        "max_readback_seconds": 0.11766648599586915,
+        "acquired": 92301.146183579,
+        "pointer_target_viewport": [
+          648,
+          114,
+          604,
+          180
+        ],
+        "before_finished": 92301.215466718,
+        "applied_observed": 92301.266516322,
+        "first_probe_started": 92301.286661901,
+        "first_probe_finished": 92301.310790791,
+        "last_probe_started": 92304.003700552,
+        "last_probe_finished": 92304.020654859,
+        "last_probe_changed": false,
+        "game-before.rgb": {
+          "bytes": 10800,
+          "pixel_format": "RGB center samples, stride3"
+        },
+        "game-last-probe.rgb": {
+          "bytes": 10800,
+          "pixel_format": "RGB center samples, stride3"
+        }
+      },
+      "source_sample_differences": 0,
+      "actual_game_samples_match": true,
+      "original_failure_and_exit_preserved": true,
+      "original_source_samples_unchanged": true,
+      "game_rgb_bytes": 10800,
+      "process_scope": {
+        "name": "motion-occlusion-negative",
+        "original_exit": 1,
+        "exit_code": 1,
+        "interrupted": null,
+        "error": null,
+        "leftover_descendants": [],
+        "cleanup_survivors": [],
+        "ownership": "Linux subreaper descendants; PID/starttime/UID checked per signal"
+      }
+    },
+    "prior_controls": [
+      {
+        "directory": "game-occlusion-negative",
+        "fault_applied": false,
+        "fixture_exit": 0,
+        "controller_exit": 1,
+        "reason": "proc task children unavailable; original32 fixture passed"
+      },
+      {
+        "directory": "game-occlusion-negative-ppid",
+        "result": {
+          "qualification": false,
+          "controlled_negative": true,
+          "fixture_exit": 1,
+          "seconds": 7.194964117996278,
+          "triggered": true,
+          "original_failure": "A separate post-acquisition seed frame was not observed",
+          "motion": {
+            "cycle": 1,
+            "started": 92275.042521209,
+            "deadline": 92278.042521209,
+            "pixel_calls": 0,
+            "max_readback_seconds": 0
+          },
+          "source_sample_differences": 0
+        },
+        "reason": "Opaque control intercepted original pointer acquisition; not intended pixel failure"
+      }
+    ]
+  },
+  "startup_failure_context": {
+    "task": "nexora-gu7.38.16.1",
+    "qualification": "fresh26-input complete Linux configure/build/unfiltered571 passed; historical causes remain unclassified; final-head reviewed delivery required",
+    "controlled_negatives": {
+      "qualification": false,
+      "original_window_deadline_seconds": 15,
+      "negative_cases": [
+        {
+          "kind": "capture",
+          "original_error": "Nexora Editor window did not appear",
+          "actual_editor_exit": 0,
+          "seconds": 15.198661271002493
+        },
+        {
+          "kind": "publication-error",
+          "original_error": "Nexora Editor window did not appear",
+          "actual_editor_exit": 0,
+          "seconds": 15.005232911993517
+        }
+      ],
+      "source_sha256": {
+        "NativeFailureEvidence.py": "0028aeb51d61e121b9dd094340491e543d335549701ec9305a555d58aa19baf5",
+        "LinuxDisplayAcceptance.py": "25e63eacea17bd283f8a58d023ba025d44b245a8804372a027e69e4e675e51b6"
+      }
+    },
+    "owning_process_proof": {
+      "qualification": false,
+      "actual_worker_thread_detached_child_observed": true,
+      "unrelated_sibling_excluded": true,
+      "source_sha256": "0028aeb51d61e121b9dd094340491e543d335549701ec9305a555d58aa19baf5",
+      "snapshot": {
+        "pid": 438870,
+        "monotonic": 91791.684998082,
+        "exit_before_cleanup": null,
+        "state": "S",
+        "parent": 438869,
+        "user_ticks": 2,
+        "system_ticks": 0,
+        "start_ticks": 9179165,
+        "uid": 1000,
+        "descendants": [
+          {
+            "pid": 438873,
+            "uid": 1000,
+            "state": "S",
+            "parent": 438870,
+            "user_ticks": 1,
+            "system_ticks": 1,
+            "start_ticks": 9179168,
+            "command": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3 -c import time; time.sleep(30) ",
+            "command_truncated": false
+          }
+        ],
+        "threads": [
+          {
+            "tid": 438870,
+            "state": "S",
+            "parent": 438869,
+            "user_ticks": 2,
+            "system_ticks": 0,
+            "start_ticks": 9179165,
+            "wchan": "anon_pipe_read"
+          },
+          {
+            "tid": 438872,
+            "state": "S",
+            "parent": 438869,
+            "user_ticks": 0,
+            "system_ticks": 0,
+            "start_ticks": 9179168,
+            "wchan": "__futex_wait"
+          }
+        ],
+        "pipe_bytes": {
+          "stdout": 0,
+          "stderr": 0
+        },
+        "command": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3 -c import json, subprocess, sys, threading\nstop=threading.Event()\ndef worker():\n child=subprocess.Popen([sys.executable,'-c','import time; time.sleep(30)'],start_new_session=True)\n print(json.dumps({'child':child.pid}),flush=True)\n stop.wait(30);child.terminate();child.wait(timeout=5)\nthread=threading.Thread(target=worker);thread.start()\nsys.stdin.buffer.read(1);stop.set();thread.join(timeout=10)\n ",
+        "command_truncated": false,
+        "process_scan_truncated": false,
+        "identity_still_matches": true
+      }
+    }
+  },
+  "preliminary_native_context": {
+    "passed": 5,
+    "failed": 0,
+    "skipped": 0,
+    "seconds": 228.11,
+    "cases": {
+      "editor.linux_native_play_soak": 87.7514,
+      "editor.linux_prefab_isolation": 48.6815,
+      "editor.linux_native_play_mesh_assets": 11.2143,
+      "editor.linux_prefab_instance_source_apply": 11.0478,
+      "editor.linux_packaged_source_services": 69.3853
+    }
+  },
+  "native_context_preliminary_archive": {
+    "qualification": false,
+    "files": 94,
+    "archive_manifest_sha256": "a192744db2a2e43344cf3bf5062c3d93c6435b0b7ba22d7848b5d26789cac02d"
+  },
+  "fifth_cohort_observed_failure": {
+    "qualification": false,
+    "cohort_state": "terminal full failed; all571 complete and1361-file archive verified",
+    "source_inputs": 25,
+    "test": "showcase.linux_vulkan_interaction",
+    "seconds": 61.87,
+    "original_deadline_seconds": 5,
+    "image": "courtyard-refraction-restored.png",
+    "task": "nexora-gu7.38.18",
+    "original_fixture_unchanged": true,
+    "first_failure_archive_files": 51,
+    "archive_manifest_sha256": "b8532f65b5a44322132afb7cb202e6440e97ece7cadfa31ef587710557f50b95",
+    "pixel_observation": {
+      "qualification": false,
+      "width": 1280,
+      "height": 720,
+      "restored_equals_off": true,
+      "restored_equals_reference": false,
+      "different_pixels_reference": 8168,
+      "images_sha256": {
+        "courtyard-wide.png": "2d044f3e112d768bc721e5678f1317b93dfecf5b2f5264d33756f168faaf18af",
+        "courtyard-refraction-off.png": "553f02c2234751ef50bbd8693278d906b5a95cd85ccd87b270900dcc46a35e53",
+        "courtyard-refraction-restored.png": "553f02c2234751ef50bbd8693278d906b5a95cd85ccd87b270900dcc46a35e53"
+      },
+      "reason": "Final retained readbacks only. Original5s failure; command exits do not prove consumer transitions or presentation. No live original process snapshot retained."
+    },
+    "core_log_archive_sha256": "3cf1d5ee14f80d105554e3626478006277ec1b674290fce2bb3a6a26521fdcde",
+    "diagnostic_observer_prepared": true,
+    "diagnostic_observer_compiled": true,
+    "diagnostic_observer_executed": true,
+    "root_cause": "unclassified; no common cause with prior motion failure proven",
+    "original_failure_reproduced": false
+  },
+  "fifth_failed_cohort": {
+    "qualification": false,
+    "registered": 571,
+    "completed": 571,
+    "passed": 570,
+    "failed": [
+      "showcase.linux_vulkan_interaction"
+    ],
+    "skipped": [],
+    "retries": 0,
+    "seconds": 6681.97,
+    "exit_code": 8,
+    "source_sha256": {
+      "Apps/Editor/main.cpp": "09b2e368c3644c7e1e9f7cb95ae0c5fdf0a1ecfa43f657cd5167b75eb9a01822",
+      "Engine/EditorImGui/src/EditorImGui.cpp": "28b9cad1b1792854083cb5a410d04d93a4368ad7ef3e1a4fb884507cc2ad7e15",
+      "Tests/EditorImGui/NativeSceneToolTests.cpp": "d315fcd7f408d73d66828676d85c432a7cd022fb610bf886905904b5a26af492",
+      "Tests/EditorImGui/SceneSpritePreviewTests.cpp": "207bd6c636b375546921e51fde6468844d98940babbd847dc0306705650afd1e",
+      "Tests/EditorImGui/LinuxSceneSprites.py": "e8b3f4acbd1b024cafc2a478d6e24c29d287a69cbf35ab9c7ea2574fca0fac35",
+      "Tests/EditorImGui/NativeSceneInput.py": "c21f9a1f242b159701230cddfc26f14cc934611c0fec9d7cb9eea7a587acec62",
+      "Tests/EditorImGui/NativeProcessScope.py": "c4fb6c2e351a73bb440d19f5510ec5fb9370d0ffb0f710452348039c9a41b19d",
+      "Apps/Editor/SceneSpriteTextures.h": "975f8ee63e55082928a3565a012933b9fea1aa070a77b5b3e3238a9f16840166",
+      "Apps/Editor/SceneMeshPreview.h": "d363d7dd81b819227c3e3bb893973423ac89392de62cfed7b7699224e5158cea",
+      "Engine/EditorImGui/src/EditorImGuiTestAccess.h": "3768fc930300cfd818d089a4b5b662ed69bceff9e74b753c6bfb2f1f47e1104a",
+      "Tests/EditorImGui/CMakeLists.txt": "ba2d9b6ee84927bd93e6e93942d02bc0ecb9fff5fca657d1a108d720eb575bb9",
+      "Config/Modules/modules.json": "59c410122cebe5d7d9a29956c62a9e78e2924c716993ca935e83d1bc23b91f26",
+      "Engine/EditorImGui/include/Nexora/EditorImGui/EditorImGui.h": "f7fc4d5e55ee7b86057ff64473d2235920a7bf14bf3f0bf18f7b969aa8fd9dc7",
+      "Tests/EditorImGui/PlayTwoDServicesTests.cpp": "1fad765c01676993223570172c38076bda3b2b5f525a973521cf5030bdc0179e",
+      "Tests/Showcase/LinuxVulkanSceneAcceptance.py": "dd9f84293507826c765bf563559cdb6c425c4bcea396c9630a101cc39d660f03",
+      "Tests/Editor/CMakeLists.txt": "29fa5de11205d5a4cf731a06babeca5064a2faeebea88adceb1aee6efee28828",
+      "Tests/Editor/LinuxGameSpriteBuild.py": "012eacd3bf9c673d644a7be7ce4e56cc98fe8308b89bfacdf813de968b859787",
+      "Tests/Editor/LinuxGameSourceServices.py": "cf7ac107bed037709f1285eacfa14f8ee1b68b5da503d5dcdcdee82d30e9d61f",
+      "Tests/EditorImGui/LinuxPackagedSourceServices.py": "8a71d2980aa59386e6d2d0b18675001b2b545a392bd45134e07d84c6a1aafe40",
+      "Tests/EditorImGui/NativeFailureEvidence.py": "0028aeb51d61e121b9dd094340491e543d335549701ec9305a555d58aa19baf5",
+      "Tests/EditorImGui/LinuxDisplayAcceptance.py": "25e63eacea17bd283f8a58d023ba025d44b245a8804372a027e69e4e675e51b6",
+      "Tests/EditorImGui/LinuxNativeGameView.py": "ee9412b686d10483cfdfa40bbac34c9216c10700cd37b7d0bb4ad1327bcdde90",
+      "Tests/EditorImGui/LinuxNativePlaySoak.py": "aa694f5cf52af01310c376fc0ced30ae69752a200791233c5f3ef3be36f11d6a",
+      "Tests/EditorImGui/LinuxPrefabIsolation.py": "1c2180dc9a14dbdf09041127595f5ea83b798d16d388861a13c1a24931c1e3af",
+      "Tests/EditorImGui/LinuxPrefabInstanceSourceApply.py": "633fbf157b37fca8b1b6d49ca0fc2f8a33c0b8add22301125eaaabe67a148fe7"
+    },
+    "archive_files": 1361,
+    "archive_manifest_sha256": "7816868deee05d6524b1349a94474fa67f2feac2deefb5a710dbb0520355683d"
+  },
+  "fifth_verified_native_context": {
+    "qualification": false,
+    "whole_cohort_known_failed": true,
+    "cases": {
+      "editor.native_process_scope": 4.3,
+      "editor.native_scene_tools": 1.69,
+      "editor.linux_native_play_soak": 90.23,
+      "editor.linux_prefab_isolation": 46.41,
+      "editor.linux_game_run_console": 115.23,
+      "editor.linux_scene_files": 65.69,
+      "editor.linux_scene_comparison": 15.28,
+      "editor.linux_native_scene_preview": 30.81,
+      "editor.linux_native_scene_center": 37.26,
+      "editor.linux_native_scene_meshes": 37.46,
+      "editor.linux_native_play_mesh_assets": 10.24,
+      "editor.linux_prefab_instance_source_apply": 9.65,
+      "editor.linux_twod_asset_editing": 39.43,
+      "editor.linux_sprite_source_workflow": 208.57,
+      "editor.play_twod_services": 0.16,
+      "editor.play_twod_native": 1.94,
+      "editor.sprite_source_native": 1.75,
+      "editor.linux_sprite_source_editing": 97.11,
+      "editor.linux_native_game_twod": 70.65,
+      "editor.linux_authored_preview": 63.91,
+      "editor.linux_packaged_sprites": 55.69,
+      "editor.linux_packaged_source_services": 68.55,
+      "editor.linux_packaged_source_reload": 1777.73,
+      "editor.linux_packaged_source_reimport": 380.6,
+      "editor.linux_packaged_source_interleaved": 340.41
+    },
+    "original_soak_cycles": 32,
+    "root_causes_fixed": false,
+    "frozen_inputs_sha256": "6defa842fedc313e749ab511963f123ccf33af3d32c49f18001eec2975ea41c7",
+    "all_three_startup_callback_callers_normal_passed": true,
+    "play_twod_normal_artifacts": {
+      "actual_capture_present": true,
+      "stale_failure_files_absent": true,
+      "files_sha256": {
+        "stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "scene.ppm": "17bebc64d3a11e4bc6b848775f28cd8f5875fcea885b1b05fbb55c54836e265b",
+        "launch.json": "b960cb15c064beff74a0eddd571ab85fdde72d0af233ad304b415920dc682d6b",
+        "stdout.log": "f070977ef10ef62d94a82524aed81da14626f83e14a839ba32499a6c8674f077"
+      },
+      "stdout": "Editor Play 2D: 32 real clone lifetimes, project freeze, descendant cleanup and 3D isolation passed\n"
+    },
+    "source_failure_retention_normal_full_order": {
+      "passed": true,
+      "receipt_sha256": "b3081bb8a15f2787ef05f9f94036f9a937b37166473d50ab12f4cbf399128ee1",
+      "failure_fields_absent": true,
+      "scratch_removed": true,
+      "phases": 5
+    },
+    "sdk_reload_verified": {
+      "qualification": false,
+      "whole_cohort_known_failed": true,
+      "test": "editor.linux_packaged_source_reload",
+      "seconds": 1777.73,
+      "successful_replacements": 33,
+      "live_observations": 34,
+      "rejected_cases": 7,
+      "phases": 5,
+      "retired_valid_finalizers_once": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32
+      ],
+      "total_finalizer_records": 38,
+      "identity_preserved": true,
+      "ticks_advanced": true,
+      "obsolete_result_discarded": true,
+      "stop_cancelled_compilation": true,
+      "success_scratch_removed": true,
+      "failure_fields_absent": true,
+      "receipt_sha256": "551114b2e9f4afc920ce38d2945a1dddc02110d6c16fdc0a16b4940687f2e18f",
+      "process_scope": {
+        "name": "source-reload",
+        "original_exit": 0,
+        "exit_code": 0,
+        "interrupted": null,
+        "error": null,
+        "leftover_descendants": [],
+        "cleanup_survivors": [],
+        "ownership": "Linux subreaper descendants; PID/starttime/UID checked per signal"
+      },
+      "process_scope_sha256": "2009964ecb7e2106264a5d66874d76df5b2fa0f094f582c9482515ad17d8a0e5",
+      "original_latency_cause_fixed": false
+    },
+    "reimport_verified": {
+      "qualification": false,
+      "whole_cohort_known_failed": true,
+      "test": "editor.linux_packaged_source_reimport",
+      "phases": 5,
+      "receipt_sha256": "c39703df9c9dc4d876c3d02ff19176e4e7e2da6468a72f6a465178046af17624",
+      "original_failure_cause_fixed": false,
+      "publications": 70,
+      "half_frame_clock_preserved": true,
+      "corrupt_and_missing_retained": true,
+      "seconds": 380.6,
+      "success_scratch_removed": true,
+      "failure_fields_absent": true,
+      "process_scope": {
+        "name": "source-reimport",
+        "original_exit": 0,
+        "exit_code": 0,
+        "interrupted": null,
+        "error": null,
+        "leftover_descendants": [],
+        "cleanup_survivors": [],
+        "ownership": "Linux subreaper descendants; PID/starttime/UID checked per signal"
+      },
+      "process_scope_sha256": "427ee458a1c884331b4c9ff21de5e699e4ff8893bb1f86e291793811d80edb62"
+    },
+    "interleaved_verified": {
+      "qualification": false,
+      "whole_cohort_known_failed": true,
+      "test": "editor.linux_packaged_source_interleaved",
+      "phases": 5,
+      "receipt_sha256": "4f1f8c037203d3b6e5bb383305c02c0e3635f574ab5c1500f713733f9c2e3ba2",
+      "original_failure_cause_fixed": false,
+      "successful_replacements": 5,
+      "publications": 13,
+      "original_interleaved_proof": {
+        "cycles": [
+          {
+            "code": 1,
+            "source_publications": 2,
+            "old_ticks_before": 64,
+            "old_ticks_after": 240,
+            "mask_sha256": "af360c7212e6dcd520ffe101a9bf5f8dba96f11d8d0245d1ad056d7e48bdcdfc"
+          },
+          {
+            "code": 2,
+            "source_publications": 4,
+            "old_ticks_before": 1408,
+            "old_ticks_after": 1568,
+            "mask_sha256": "3dd9262bb3f088720e2ba57ed1d54b0529e5ae4b93ede6af81b59f476b2c4db7"
+          },
+          {
+            "code": 3,
+            "source_publications": 6,
+            "old_ticks_before": 2416,
+            "old_ticks_after": 2576,
+            "mask_sha256": "af360c7212e6dcd520ffe101a9bf5f8dba96f11d8d0245d1ad056d7e48bdcdfc"
+          },
+          {
+            "code": 4,
+            "source_publications": 8,
+            "old_ticks_before": 3424,
+            "old_ticks_after": 3616,
+            "mask_sha256": "3dd9262bb3f088720e2ba57ed1d54b0529e5ae4b93ede6af81b59f476b2c4db7"
+          }
+        ],
+        "failed_imports": [
+          "corrupt Atlas",
+          "missing Sprite source"
+        ],
+        "successful_replacements": 5,
+        "reimport_publications": 13,
+        "retired_library_finalizers": [
+          [
+            "0",
+            "0",
+            "-2",
+            "0"
+          ],
+          [
+            "1",
+            "0",
+            "-2",
+            "0"
+          ],
+          [
+            "2",
+            "0",
+            "-2",
+            "0"
+          ],
+          [
+            "3",
+            "0",
+            "-2",
+            "0"
+          ],
+          [
+            "5",
+            "0",
+            "0",
+            "0"
+          ],
+          [
+            "4",
+            "0",
+            "-2",
+            "0"
+          ]
+        ],
+        "identities_unchanged": true,
+        "independent_source_pool_and_3d_pixels": true,
+        "old_module_continued": true
+      },
+      "seconds": 340.41,
+      "success_scratch_removed": true,
+      "failure_fields_absent": true,
+      "process_scope": {
+        "name": "source-interleaved",
+        "original_exit": 0,
+        "exit_code": 0,
+        "interrupted": null,
+        "error": null,
+        "leftover_descendants": [],
+        "cleanup_survivors": [],
+        "ownership": "Linux subreaper descendants; PID/starttime/UID checked per signal"
+      },
+      "process_scope_sha256": "4e29e722fc543c13cd8e2db5ec4c07a610a51e967cde19548d306508926acdb7"
+    }
+  },
+  "fifth_native_source_regressions": {
+    "sdk-reload": {
+      "qualification": false,
+      "whole_cohort_known_failed": true,
+      "test": "editor.linux_packaged_source_reload",
+      "seconds": 1777.73,
+      "successful_replacements": 33,
+      "live_observations": 34,
+      "rejected_cases": 7,
+      "phases": 5,
+      "retired_valid_finalizers_once": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32
+      ],
+      "total_finalizer_records": 38,
+      "identity_preserved": true,
+      "ticks_advanced": true,
+      "obsolete_result_discarded": true,
+      "stop_cancelled_compilation": true,
+      "success_scratch_removed": true,
+      "failure_fields_absent": true,
+      "receipt_sha256": "551114b2e9f4afc920ce38d2945a1dddc02110d6c16fdc0a16b4940687f2e18f",
+      "process_scope": {
+        "name": "source-reload",
+        "original_exit": 0,
+        "exit_code": 0,
+        "interrupted": null,
+        "error": null,
+        "leftover_descendants": [],
+        "cleanup_survivors": [],
+        "ownership": "Linux subreaper descendants; PID/starttime/UID checked per signal"
+      },
+      "process_scope_sha256": "2009964ecb7e2106264a5d66874d76df5b2fa0f094f582c9482515ad17d8a0e5",
+      "original_latency_cause_fixed": false
+    },
+    "reimport": {
+      "qualification": false,
+      "whole_cohort_known_failed": true,
+      "test": "editor.linux_packaged_source_reimport",
+      "phases": 5,
+      "receipt_sha256": "c39703df9c9dc4d876c3d02ff19176e4e7e2da6468a72f6a465178046af17624",
+      "original_failure_cause_fixed": false,
+      "publications": 70,
+      "half_frame_clock_preserved": true,
+      "corrupt_and_missing_retained": true,
+      "seconds": 380.6,
+      "success_scratch_removed": true,
+      "failure_fields_absent": true,
+      "process_scope": {
+        "name": "source-reimport",
+        "original_exit": 0,
+        "exit_code": 0,
+        "interrupted": null,
+        "error": null,
+        "leftover_descendants": [],
+        "cleanup_survivors": [],
+        "ownership": "Linux subreaper descendants; PID/starttime/UID checked per signal"
+      },
+      "process_scope_sha256": "427ee458a1c884331b4c9ff21de5e699e4ff8893bb1f86e291793811d80edb62"
+    },
+    "interleaved": {
+      "qualification": false,
+      "whole_cohort_known_failed": true,
+      "test": "editor.linux_packaged_source_interleaved",
+      "phases": 5,
+      "receipt_sha256": "4f1f8c037203d3b6e5bb383305c02c0e3635f574ab5c1500f713733f9c2e3ba2",
+      "original_failure_cause_fixed": false,
+      "successful_replacements": 5,
+      "publications": 13,
+      "original_interleaved_proof": {
+        "cycles": [
+          {
+            "code": 1,
+            "source_publications": 2,
+            "old_ticks_before": 64,
+            "old_ticks_after": 240,
+            "mask_sha256": "af360c7212e6dcd520ffe101a9bf5f8dba96f11d8d0245d1ad056d7e48bdcdfc"
+          },
+          {
+            "code": 2,
+            "source_publications": 4,
+            "old_ticks_before": 1408,
+            "old_ticks_after": 1568,
+            "mask_sha256": "3dd9262bb3f088720e2ba57ed1d54b0529e5ae4b93ede6af81b59f476b2c4db7"
+          },
+          {
+            "code": 3,
+            "source_publications": 6,
+            "old_ticks_before": 2416,
+            "old_ticks_after": 2576,
+            "mask_sha256": "af360c7212e6dcd520ffe101a9bf5f8dba96f11d8d0245d1ad056d7e48bdcdfc"
+          },
+          {
+            "code": 4,
+            "source_publications": 8,
+            "old_ticks_before": 3424,
+            "old_ticks_after": 3616,
+            "mask_sha256": "3dd9262bb3f088720e2ba57ed1d54b0529e5ae4b93ede6af81b59f476b2c4db7"
+          }
+        ],
+        "failed_imports": [
+          "corrupt Atlas",
+          "missing Sprite source"
+        ],
+        "successful_replacements": 5,
+        "reimport_publications": 13,
+        "retired_library_finalizers": [
+          [
+            "0",
+            "0",
+            "-2",
+            "0"
+          ],
+          [
+            "1",
+            "0",
+            "-2",
+            "0"
+          ],
+          [
+            "2",
+            "0",
+            "-2",
+            "0"
+          ],
+          [
+            "3",
+            "0",
+            "-2",
+            "0"
+          ],
+          [
+            "5",
+            "0",
+            "0",
+            "0"
+          ],
+          [
+            "4",
+            "0",
+            "-2",
+            "0"
+          ]
+        ],
+        "identities_unchanged": true,
+        "independent_source_pool_and_3d_pixels": true,
+        "old_module_continued": true
+      },
+      "seconds": 340.41,
+      "success_scratch_removed": true,
+      "failure_fields_absent": true,
+      "process_scope": {
+        "name": "source-interleaved",
+        "original_exit": 0,
+        "exit_code": 0,
+        "interrupted": null,
+        "error": null,
+        "leftover_descendants": [],
+        "cleanup_survivors": [],
+        "ownership": "Linux subreaper descendants; PID/starttime/UID checked per signal"
+      },
+      "process_scope_sha256": "4e29e722fc543c13cd8e2db5ec4c07a610a51e967cde19548d306508926acdb7"
+    }
+  },
+  "fifth_showcase_diagnostics": {
+    "qualification": false,
+    "first_harness_failure": {
+      "qualification": false,
+      "controller_exit": 1,
+      "native_case_exit": 1,
+      "original_refraction_failure_reproduced": false,
+      "actual_refraction_restoration_matches_original_reference": true,
+      "failure": "Later plugin probe could not open external diagnostic binary sibling libNexoraExamplePlugin.so",
+      "missing_asset": "/workspace/work/editor-native-failure-context-20261201/showcase-observer-run/libNexoraExamplePlugin.so",
+      "asset_exists": false,
+      "root_cause_fixed": false,
+      "correction": "Deploy byte-identical original post-build sibling payloads beside the external diagnostic binary; preserve this attempt"
+    },
+    "first_archive_files": 86,
+    "first_archive_sha256": "ecd1e44bf63573ab2f2627a10d2884504c8710dfb0a2e5d14afe8cdcf87faf4e",
+    "same_binary_corrected_deployment": {
+      "qualification": false,
+      "correction": "Exact original post-build sibling deployment only",
+      "same_observer_binary_sha256": "3909e1bed1013c9ebf254e2b1d26ea82d1da05083f8999b83d89ccba19c6b8ac",
+      "same_observer_source_sha256": {
+        "main.cpp": "922393d2a665c96455d6bf62fe8e6540f7778ad8d0ff60af076b52e7a5e188bd",
+        "LinuxShowcaseInteraction.py": "58591778b88a176725f1cd72c44e394d11e039b6b4502465291bfea31db96464"
+      },
+      "original_post_build_payloads": {
+        "libNexoraZigGameplay.so": {
+          "original": "/workspace/Nexora/build/linux-development/Apps/Showcase/libNexoraZigGameplay.so",
+          "sha256": "00577239ae39916c70bdb69386f71ccaa2e3cbdae5c6ef607b73298b32fd43a6"
+        },
+        "libNexoraExamplePlugin.so": {
+          "original": "/workspace/Nexora/build/linux-development/Apps/Showcase/libNexoraExamplePlugin.so",
+          "sha256": "f79ef47949b1f6e34b635db0cea58347bc9dad30163becbe332ae9ff26c3774f"
+        }
+      },
+      "prior_harness_archive_sha256": "ecd1e44bf63573ab2f2627a10d2884504c8710dfb0a2e5d14afe8cdcf87faf4e"
+    },
+    "corrected_result": {
+      "qualification": false,
+      "exit_code": 0,
+      "native_seconds": 82.86639062600443,
+      "root_cause_fixed": false,
+      "purpose": "Original native inputs/pixels/deadlines with same observation copy and original sibling deployment. Diagnostic only; isolated success cannot accept or repair failed full qualification."
+    },
+    "corrected_observation": {
+      "qualification": false,
+      "original_refraction_failure_reproduced": false,
+      "original_motion_failure_reproduced": false,
+      "complete_original_native_case_passed": true,
+      "native_seconds": 82.86639062600443,
+      "original_refraction_pixels_restored": true,
+      "comparison_failure_callback_triggered": false,
+      "phase_observations": {
+        "acquire": {
+          "completed": 1071,
+          "max_seconds": 0.2600880719983252
+        },
+        "scene": {
+          "completed": 1070,
+          "max_seconds": 0.20098264300031587
+        },
+        "graph": {
+          "completed": 1070,
+          "max_seconds": 1.2874863159959204
+        }
+      },
+      "actual_key_state_observations": [
+        {
+          "frame": 368,
+          "native_key": {
+            "frame": 368,
+            "key": 13,
+            "down": 1
+          },
+          "refraction_enabled": true,
+          "animation_paused": true
+        },
+        {
+          "frame": 425,
+          "native_key": {
+            "frame": 425,
+            "key": 101,
+            "down": 1
+          },
+          "refraction_enabled": false,
+          "animation_paused": true
+        },
+        {
+          "frame": 427,
+          "native_key": {
+            "frame": 427,
+            "key": 101,
+            "down": 1
+          },
+          "refraction_enabled": true,
+          "animation_paused": true
+        },
+        {
+          "frame": 463,
+          "native_key": {
+            "frame": 463,
+            "key": 13,
+            "down": 1
+          },
+          "refraction_enabled": true,
+          "animation_paused": false
+        },
+        {
+          "frame": 465,
+          "native_key": {
+            "frame": 465,
+            "key": 13,
+            "down": 1
+          },
+          "refraction_enabled": true,
+          "animation_paused": true
+        },
+        {
+          "frame": 473,
+          "native_key": {
+            "frame": 473,
+            "key": 13,
+            "down": 1
+          },
+          "refraction_enabled": true,
+          "animation_paused": true
+        }
+      ],
+      "root_cause": "unclassified; passing observed execution is not original failure or remediation",
+      "original_failure_process_and_sample_times_still_unavailable": true
+    },
+    "corrected_archive_files": 92,
+    "corrected_archive_sha256": "383273556784ab97c9fb2baecd5d07d3a53ca612972d1fde2d1ef5e34014f5d9"
+  },
+  "showcase_comparison_failure_evidence": {
+    "task": "nexora-gu7.38.18.1",
+    "qualification": "fresh26-input complete Linux configure/build/unfiltered571 passed; historical causes remain unclassified; final-head reviewed delivery required",
+    "normal_cases": {
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 80.33
+    },
+    "controlled_negatives": {
+      "capture": {
+        "qualification": false,
+        "controlled_negative": true,
+        "kind": "capture",
+        "fixture_exit": 1,
+        "seconds": 48.09129875699,
+        "triggered": true,
+        "expected_primary_error": "Native image did not settle within five seconds: courtyard-refraction-restored.png",
+        "primary_error_present": true,
+        "owning_app": {
+          "pid": 486015,
+          "start_ticks": 10059087,
+          "parent": 486011,
+          "uid": 1000
+        },
+        "original_error_and_exit_preserved": true,
+        "actual_reference_and_last_pixels_match": true,
+        "original_deadline_seconds": 5,
+        "process_before_cleanup_matches": true,
+        "publication_error_secondary": false,
+        "process_scope": {
+          "name": "showcase-comparison-negative-capture",
+          "original_exit": 1,
+          "exit_code": 1,
+          "interrupted": null,
+          "error": null,
+          "leftover_descendants": [],
+          "cleanup_survivors": [],
+          "ownership": "Linux subreaper descendants; PID/starttime/UID checked per signal"
+        },
+        "comparison_report": {
+          "started": 100632.222803225,
+          "deadline": 100637.222803225,
+          "samples": 20,
+          "max_capture_seconds": 0.34757737499603536,
+          "expected_equal": true,
+          "first_capture_started": 100632.222806771,
+          "last_capture_started": 100637.120308651,
+          "last_capture_finished": 100637.467886026,
+          "actual_equal": false,
+          "failed_at": 100637.468053418,
+          "observed_after_original_failure": true,
+          "capture_scope": "Existing X11 read/decode/PNG encode/write span",
+          "window": 2097153,
+          "image": "courtyard-refraction-restored.png",
+          "width": 1280,
+          "height": 720,
+          "process": {
+            "pid": 486015,
+            "monotonic": 100637.488069291,
+            "exit_before_cleanup": null,
+            "state": "R",
+            "parent": 486011,
+            "user_ticks": 13874,
+            "system_ticks": 353,
+            "start_ticks": 10059087,
+            "uid": 1000,
+            "descendants": [],
+            "threads": [
+              {
+                "tid": 486015,
+                "state": "R",
+                "parent": 486011,
+                "user_ticks": 513,
+                "system_ticks": 50,
+                "start_ticks": 10059087,
+                "wchan": "0"
+              },
+              {
+                "tid": 486017,
+                "state": "S",
+                "parent": 486011,
+                "user_ticks": 0,
+                "system_ticks": 0,
+                "start_ticks": 10059089,
+                "wchan": "__futex_wait"
+              },
+              {
+                "tid": 486018,
+                "state": "S",
+                "parent": 486011,
+                "user_ticks": 0,
+                "system_ticks": 0,
+                "start_ticks": 10059089,
+                "wchan": "__futex_wait"
+              },
+              {
+                "tid": 486019,
+                "state": "S",
+                "parent": 486011,
+                "user_ticks": 0,
+                "system_ticks": 0,
+                "start_ticks": 10059089,
+                "wchan": "__futex_wait"
+              },
+              {
+                "tid": 486020,
+                "state": "S",
+                "parent": 486011,
+                "user_ticks": 0,
+                "system_ticks": 0,
+                "start_ticks": 10059089,
+                "wchan": "__futex_wait"
+              },
+              {
+                "tid": 486021,
+                "state": "S",
+                "parent": 486011,
+                "user_ticks": 0,
+                "system_ticks": 0,
+                "start_ticks": 10059089,
+                "wchan": "__futex_wait"
+              },
+              {
+                "tid": 486022,
+                "state": "S",
+                "parent": 486011,
+                "user_ticks": 0,
+                "system_ticks": 0,
+                "start_ticks": 10059089,
+                "wchan": "__futex_wait"
+              },
+              {
+                "tid": 486026,
+                "state": "S",
+                "parent": 486011,
+                "user_ticks": 400,
+                "system_ticks": 63,
+                "start_ticks": 10059098,
+                "wchan": "__futex_wait"
+              },
+              {
+                "tid": 486027,
+                "state": "S",
+                "parent": 486011,
+                "user_ticks": 3233,
+                "system_ticks": 50,
+                "start_ticks": 10059098,
+                "wchan": "__futex_wait"
+              },
+              {
+                "tid": 486028,
+                "state": "S",
+                "parent": 486011,
+                "user_ticks": 3264,
+                "system_ticks": 42,
+                "start_ticks": 10059098,
+                "wchan": "__futex_wait"
+              },
+              {
+                "tid": 486029,
+                "state": "S",
+                "parent": 486011,
+                "user_ticks": 3237,
+                "system_ticks": 35,
+                "start_ticks": 10059098,
+                "wchan": "__futex_wait"
+              },
+              {
+                "tid": 486030,
+                "state": "S",
+                "parent": 486011,
+                "user_ticks": 3229,
+                "system_ticks": 45,
+                "start_ticks": 10059098,
+                "wchan": "__futex_wait"
+              },
+              {
+                "tid": 486031,
+                "state": "S",
+                "parent": 486011,
+                "user_ticks": 0,
+                "system_ticks": 0,
+                "start_ticks": 10059098,
+                "wchan": "__futex_wait"
+              },
+              {
+                "tid": 486032,
+                "state": "S",
+                "parent": 486011,
+                "user_ticks": 0,
+                "system_ticks": 0,
+                "start_ticks": 10059098,
+                "wchan": "__futex_wait"
+              },
+              {
+                "tid": 486033,
+                "state": "S",
+                "parent": 486011,
+                "user_ticks": 0,
+                "system_ticks": 0,
+                "start_ticks": 10059098,
+                "wchan": "__futex_wait"
+              },
+              {
+                "tid": 486034,
+                "state": "S",
+                "parent": 486011,
+                "user_ticks": 0,
+                "system_ticks": 0,
+                "start_ticks": 10059098,
+                "wchan": "__futex_wait"
+              },
+              {
+                "tid": 486035,
+                "state": "S",
+                "parent": 486011,
+                "user_ticks": 0,
+                "system_ticks": 0,
+                "start_ticks": 10059098,
+                "wchan": "__futex_wait"
+              },
+              {
+                "tid": 486036,
+                "state": "S",
+                "parent": 486011,
+                "user_ticks": 0,
+                "system_ticks": 63,
+                "start_ticks": 10059104,
+                "wchan": "__futex_wait"
+              },
+              {
+                "tid": 486037,
+                "state": "S",
+                "parent": 486011,
+                "user_ticks": 0,
+                "system_ticks": 0,
+                "start_ticks": 10059104,
+                "wchan": "__futex_wait"
+              }
+            ],
+            "pipe_bytes": {},
+            "command": "/workspace/Nexora/build/linux-development/Apps/Showcase/NexoraShowcase --mode=interactive --scene=hub --backend=vulkan --gameplay-module=static --no-reload --report=/workspace/work/editor-showcase-comparison-evidence-20261201/negative-capture/native/interactive.json --markdown=/workspace/work/editor-showcase-comparison-evidence-20261201/negative-capture/native/interactive.md ",
+            "command_truncated": false,
+            "process_scan_truncated": false,
+            "identity_still_matches": true
+          },
+          "reference": {
+            "file": "comparison-failure-reference.rgb",
+            "bytes": 2764800,
+            "pixel_format": "RGB8",
+            "row_stride": 3840,
+            "sha256": "55e1e86fb5a24f6804994b7ee3d73e386c87381d8379428130459115b082382e",
+            "original_sample_sha256": "f4848295e8d9d8ec64607ac99e65152276fdd1077beac4eeed867d1b46bcaacb"
+          },
+          "last": {
+            "file": "comparison-failure-last.rgb",
+            "bytes": 2764800,
+            "pixel_format": "RGB8",
+            "row_stride": 3840,
+            "sha256": "604da210d352bdd184e4898851b48af7109232ddaf79a1aa87aa50b728204b55",
+            "original_sample_sha256": "b7a1043ec2e51a58e90b3e772311800e23ffd31a43867f80b89c6a0fc56d76eb"
+          }
+        }
+      },
+      "publication-error": {
+        "qualification": false,
+        "controlled_negative": true,
+        "kind": "publication-error",
+        "fixture_exit": 1,
+        "seconds": 49.51158077000582,
+        "triggered": true,
+        "expected_primary_error": "Native image did not settle within five seconds: courtyard-refraction-restored.png",
+        "primary_error_present": true,
+        "owning_app": {
+          "pid": 486116,
+          "start_ticks": 10069969,
+          "parent": 486112,
+          "uid": 1000
+        },
+        "original_error_and_exit_preserved": true,
+        "actual_reference_and_last_pixels_match": true,
+        "original_deadline_seconds": 5,
+        "process_before_cleanup_matches": true,
+        "publication_error_secondary": true,
+        "process_scope": {
+          "name": "showcase-comparison-negative-publication-error",
+          "original_exit": 1,
+          "exit_code": 1,
+          "interrupted": null,
+          "error": null,
+          "leftover_descendants": [],
+          "cleanup_survivors": [],
+          "ownership": "Linux subreaper descendants; PID/starttime/UID checked per signal"
+        },
+        "comparison_report": {
+          "started": 100742.367349931,
+          "deadline": 100747.367349931,
+          "samples": 21,
+          "max_capture_seconds": 0.2099506310041761,
+          "expected_equal": true,
+          "first_capture_started": 100742.367353197,
+          "last_capture_started": 100747.44641371,
+          "last_capture_finished": 100747.592690877,
+          "actual_equal": false,
+          "failed_at": 100747.592837544,
+          "observed_after_original_failure": true,
+          "capture_scope": "Existing X11 read/decode/PNG encode/write span",
+          "window": 2097153,
+          "image": "courtyard-refraction-restored.png",
+          "width": 1280,
+          "height": 720,
+          "process": {
+            "pid": 486116,
+            "monotonic": 100747.599157806,
+            "exit_before_cleanup": null,
+            "state": "S",
+            "parent": 486112,
+            "user_ticks": 14246,
+            "system_ticks": 398,
+            "start_ticks": 10069969,
+            "uid": 1000,
+            "descendants": [],
+            "threads": [
+              {
+                "tid": 486116,
+                "state": "S",
+                "parent": 486112,
+                "user_ticks": 521,
+                "system_ticks": 61,
+                "start_ticks": 10069969,
+                "wchan": "__futex_wait"
+              },
+              {
+                "tid": 486118,
+                "state": "S",
+                "parent": 486112,
+                "user_ticks": 0,
+                "system_ticks": 0,
+                "start_ticks": 10069971,
+                "wchan": "__futex_wait"
+              },
+              {
+                "tid": 486119,
+                "state": "S",
+                "parent": 486112,
+                "user_ticks": 0,
+                "system_ticks": 0,
+                "start_ticks": 10069971,
+                "wchan": "__futex_wait"
+              },
+              {
+                "tid": 486120,
+                "state": "S",
+                "parent": 486112,
+                "user_ticks": 0,
+                "system_ticks": 0,
+                "start_ticks": 10069971,
+                "wchan": "__futex_wait"
+              },
+              {
+                "tid": 486121,
+                "state": "S",
+                "parent": 486112,
+                "user_ticks": 0,
+                "system_ticks": 0,
+                "start_ticks": 10069971,
+                "wchan": "__futex_wait"
+              },
+              {
+                "tid": 486122,
+                "state": "S",
+                "parent": 486112,
+                "user_ticks": 0,
+                "system_ticks": 0,
+                "start_ticks": 10069971,
+                "wchan": "__futex_wait"
+              },
+              {
+                "tid": 486123,
+                "state": "S",
+                "parent": 486112,
+                "user_ticks": 0,
+                "system_ticks": 0,
+                "start_ticks": 10069971,
+                "wchan": "__futex_wait"
+              },
+              {
+                "tid": 486127,
+                "state": "S",
+                "parent": 486112,
+                "user_ticks": 361,
+                "system_ticks": 90,
+                "start_ticks": 10069979,
+                "wchan": "__futex_wait"
+              },
+              {
+                "tid": 486128,
+                "state": "R",
+                "parent": 486112,
+                "user_ticks": 3329,
+                "system_ticks": 49,
+                "start_ticks": 10069979,
+                "wchan": "0"
+              },
+              {
+                "tid": 486129,
+                "state": "R",
+                "parent": 486112,
+                "user_ticks": 3347,
+                "system_ticks": 40,
+                "start_ticks": 10069979,
+                "wchan": "0"
+              },
+              {
+                "tid": 486130,
+                "state": "R",
+                "parent": 486112,
+                "user_ticks": 3368,
+                "system_ticks": 41,
+                "start_ticks": 10069979,
+                "wchan": "0"
+              },
+              {
+                "tid": 486131,
+                "state": "R",
+                "parent": 486112,
+                "user_ticks": 3353,
+                "system_ticks": 53,
+                "start_ticks": 10069979,
+                "wchan": "0"
+              },
+              {
+                "tid": 486132,
+                "state": "S",
+                "parent": 486112,
+                "user_ticks": 0,
+                "system_ticks": 0,
+                "start_ticks": 10069979,
+                "wchan": "__futex_wait"
+              },
+              {
+                "tid": 486133,
+                "state": "S",
+                "parent": 486112,
+                "user_ticks": 0,
+                "system_ticks": 0,
+                "start_ticks": 10069979,
+                "wchan": "__futex_wait"
+              },
+              {
+                "tid": 486134,
+                "state": "S",
+                "parent": 486112,
+                "user_ticks": 0,
+                "system_ticks": 0,
+                "start_ticks": 10069979,
+                "wchan": "__futex_wait"
+              },
+              {
+                "tid": 486135,
+                "state": "S",
+                "parent": 486112,
+                "user_ticks": 0,
+                "system_ticks": 0,
+                "start_ticks": 10069979,
+                "wchan": "__futex_wait"
+              },
+              {
+                "tid": 486136,
+                "state": "S",
+                "parent": 486112,
+                "user_ticks": 0,
+                "system_ticks": 0,
+                "start_ticks": 10069980,
+                "wchan": "__futex_wait"
+              },
+              {
+                "tid": 486138,
+                "state": "S",
+                "parent": 486112,
+                "user_ticks": 0,
+                "system_ticks": 56,
+                "start_ticks": 10069986,
+                "wchan": "__futex_wait"
+              },
+              {
+                "tid": 486139,
+                "state": "S",
+                "parent": 486112,
+                "user_ticks": 0,
+                "system_ticks": 0,
+                "start_ticks": 10069986,
+                "wchan": "__futex_wait"
+              }
+            ],
+            "pipe_bytes": {},
+            "command": "/workspace/Nexora/build/linux-development/Apps/Showcase/NexoraShowcase --mode=interactive --scene=hub --backend=vulkan --gameplay-module=static --no-reload --report=/workspace/work/editor-showcase-comparison-evidence-20261201/negative-publication-error/native/interactive.json --markdown=/workspace/work/editor-showcase-comparison-evidence-20261201/negative-publication-error/native/interactive.md ",
+            "command_truncated": false,
+            "process_scan_truncated": false,
+            "identity_still_matches": true
+          },
+          "reference": {
+            "file": "comparison-failure-reference.rgb",
+            "bytes": 2764800,
+            "pixel_format": "RGB8",
+            "row_stride": 3840,
+            "sha256": "55e1e86fb5a24f6804994b7ee3d73e386c87381d8379428130459115b082382e",
+            "original_sample_sha256": "f4848295e8d9d8ec64607ac99e65152276fdd1077beac4eeed867d1b46bcaacb"
+          },
+          "last": {
+            "file": "comparison-failure-last.rgb",
+            "bytes": 2764800,
+            "pixel_format": "RGB8",
+            "row_stride": 3840,
+            "sha256": "604da210d352bdd184e4898851b48af7109232ddaf79a1aa87aa50b728204b55",
+            "original_sample_sha256": "b7a1043ec2e51a58e90b3e772311800e23ffd31a43867f80b89c6a0fc56d76eb"
+          }
+        }
+      }
+    },
+    "stale_cleanup_normal": {
+      "qualification": false,
+      "original_native_case_passed": true,
+      "seconds": 84.91517101599311,
+      "original_input_pixel_clocks_preserved": true,
+      "all_four_stale_failure_files_removed": true,
+      "seed_sha256": {
+        "comparison-failure.json": "90e427f881b0c7aed7c2b9b0037c0b26a679b002850c601d2f7e31c0066eda4b",
+        "comparison-failure-reference.rgb": "55e1e86fb5a24f6804994b7ee3d73e386c87381d8379428130459115b082382e",
+        "comparison-failure-last.rgb": "604da210d352bdd184e4898851b48af7109232ddaf79a1aa87aa50b728204b55",
+        "comparison-failure.json.tmp": "90e427f881b0c7aed7c2b9b0037c0b26a679b002850c601d2f7e31c0066eda4b"
+      },
+      "process_scope": {
+        "name": "showcase-comparison-stale-positive",
+        "original_exit": 0,
+        "exit_code": 0,
+        "interrupted": null,
+        "error": null,
+        "leftover_descendants": [],
+        "cleanup_survivors": [],
+        "ownership": "Linux subreaper descendants; PID/starttime/UID checked per signal"
+      },
+      "acceptance_sha256": "9feb5282be29e78186bdd95ddc21844ec15a13ea47d47c8db96ec377e3e22c65"
+    },
+    "optimized_handshake_regressions": {
+      "passed": 4,
+      "failed": 0,
+      "log_sha256": "feabb4add9e2ca3374e538560634d1ec97dc4f4ce89aab12f3d726e36ea9b2f6"
+    }
+  },
+  "configuration": {
+    "platform": "Linux-6.18.57-x86_64-with-glibc2.41",
+    "software_renderer_threads": "4",
+    "tools": {
+      "cxx": {
+        "executable": "/usr/bin/c++",
+        "version": "c++ (Debian 14.2.0-19) 14.2.0"
+      },
+      "cmake": {
+        "executable": "/workspace/work/editor-resume-20261130/toolchain/python/cmake/data/bin/cmake",
+        "version": "cmake version 3.31.6"
+      },
+      "ninja": {
+        "executable": "/workspace/work/editor-resume-20261130/toolchain/python/bin/ninja",
+        "version": "1.11.1.git.kitware.jobserver-1"
+      },
+      "zig": {
+        "executable": "/workspace/work/editor-resume-20261130/toolchain/python/ziglang/zig",
+        "version": "0.14.0"
+      },
+      "slang": {
+        "executable": "/workspace/work/editor-resume-20261130/toolchain/slang/bin/slangc",
+        "version": "2026.18"
+      },
+      "reflection_clang": {
+        "executable": "/workspace/work/editor-resume-20261130/toolchain/usr/bin/clang++",
+        "version": "Debian clang version 19.1.7 (3+b1)"
+      }
+    },
+    "features": {
+      "NEXORA_BUILD_PROJECT_PLAYER": "ON",
+      "NEXORA_BUILD_SHOWCASE": "ON",
+      "NEXORA_BUILD_VULKAN_SANITIZER_CONTROL": "OFF",
+      "NEXORA_CRYPTOGRAPHY_BACKEND": "OPENSSL",
+      "NEXORA_ENABLE_2D": "ON",
+      "NEXORA_ENABLE_AI_RUNTIME_BRIDGE": "ON",
+      "NEXORA_ENABLE_ANIMATION_V2": "ON",
+      "NEXORA_ENABLE_ASSET_PIPELINE": "ON",
+      "NEXORA_ENABLE_CAPTURE_ENCODER": "OFF",
+      "NEXORA_ENABLE_CRYPTOGRAPHY": "ON",
+      "NEXORA_ENABLE_D3D12_OPACITY_MICROMAPS": "OFF",
+      "NEXORA_ENABLE_D3D12_PREVIEW": "OFF",
+      "NEXORA_ENABLE_D3D12_SER": "OFF",
+      "NEXORA_ENABLE_D3D12_WORK_GRAPHS": "OFF",
+      "NEXORA_ENABLE_DEDICATED_SERVER": "ON",
+      "NEXORA_ENABLE_EDITOR": "ON",
+      "NEXORA_ENABLE_EDITOR_GRAPHICAL_SHELL": "ON",
+      "NEXORA_ENABLE_EDITOR_SDK": "ON",
+      "NEXORA_ENABLE_GAMEPLAY_SIMULATION": "ON",
+      "NEXORA_ENABLE_LARGE_WORLD": "ON",
+      "NEXORA_ENABLE_MEDIA_DRM": "OFF",
+      "NEXORA_ENABLE_MIMALLOC": "OFF",
+      "NEXORA_ENABLE_NATIVE_BACKENDS": "ON",
+      "NEXORA_ENABLE_NETWORK": "ON",
+      "NEXORA_ENABLE_PLATFORM": "ON",
+      "NEXORA_ENABLE_POSE_SEARCH": "ON",
+      "NEXORA_ENABLE_PRESENTATION": "ON",
+      "NEXORA_ENABLE_PROJECT_PLAYER_NATIVE": "ON",
+      "NEXORA_ENABLE_SCENE_RENDERING": "ON",
+      "NEXORA_ENABLE_SHIPPING": "ON",
+      "NEXORA_ENABLE_SLANG": "ON",
+      "NEXORA_ENABLE_VULKAN_BACKEND": "ON",
+      "NEXORA_ENABLE_WINDOW_PRESENTATION": "ON",
+      "NEXORA_ENABLE_ZIG_GAMEPLAY": "ON",
+      "NEXORA_FEATURE_API_SAMPLES": "ON",
+      "NEXORA_FEATURE_EDITOR_API_SAMPLES": "ON",
+      "NEXORA_FEATURE_EXAMPLE_PLUGIN": "ON",
+      "NEXORA_FEATURE_SCALAR_MATERIAL_TOOL": "ON",
+      "NEXORA_HEADLESS": "OFF",
+      "NEXORA_LINK_MODE": "Modular",
+      "NEXORA_CRYPTOGRAPHY_OPENSSL_AVAILABLE": "ON"
+    },
+    "tools_environment_sha256": "e60944531aab352899c5ffcc75e340bb1c9c520b4b422479b44983278dbab3e9",
+    "vulkan_layer_readiness": {
+      "layers": [
+        "VK_LAYER_INTEL_nullhw",
+        "VK_LAYER_KHRONOS_validation",
+        "VK_LAYER_MESA_overlay"
+      ],
+      "user_manifest_directory": "/workspace/work/editor-resume-20261130/data/vulkan/explicit_layer.d",
+      "mode": "real Vulkan loader enumeration, no environment variables changed in the running gate"
+    },
+    "debian_packages": {
+      "clang-19": {
+        "version": "1:19.1.7-3+b1",
+        "sha256": "bbb74458d782b7792b61b0eed92746df5e6d033778c045cf8c2b3835b7c4efc4",
+        "depends": "libc6 (>= 2.34), libclang-cpp19 (>= 1:19.1.7), libgcc-s1 (>= 3.0), libllvm19 (= 1:19.1.7-3+b1), libstdc++6 (>= 11), libstdc++-14-dev, libgcc-14-dev, libobjc-14-dev, libclang-common-19-dev (= 1:19.1.7-3+b1), llvm-19-linker-tools (= 1:19.1.7-3+b1), libclang1-19 (= 1:19.1.7-3+b1), libc6-dev, binutils"
+      },
+      "glslang-tools": {
+        "version": "15.1.0+1.4.309.0-1",
+        "sha256": "c3025c4af63244296bc9d466746763c809d3f3f126408fc2c7b07070886a7759",
+        "depends": "libc6 (>= 2.38), libstdc++6 (>= 13.1), spirv-tools (>= 2025.1~rc1)"
+      },
+      "libclang-common-19-dev": {
+        "version": "1:19.1.7-3+b1",
+        "sha256": "4018e40e2d4144fe38c45822e68cca63c1bf6c7872c3073ebb262ad4b2f9b8bc",
+        "depends": ""
+      },
+      "libclang-cpp19": {
+        "version": "1:19.1.7-3+b1",
+        "sha256": "a7d2b6df51050834f6ea5c0d5e34869c2298b0bcdaa91eff17ba3db2cd545c47",
+        "depends": "libc6 (>= 2.38), libgcc-s1 (>= 3.0), libllvm19 (= 1:19.1.7-3+b1), libstdc++6 (>= 12)"
+      },
+      "libclang1-19": {
+        "version": "1:19.1.7-3+b1",
+        "sha256": "4e7e2a5fe236e280d32fb529350b3c1cfd9410a964629a57ea079a314c45d7a3",
+        "depends": "libc6 (>= 2.38), libgcc-s1 (>= 3.0), libllvm19 (>= 1:19.1.0), libstdc++6 (>= 11)"
+      },
+      "libgc1": {
+        "version": "1:8.2.8-1",
+        "sha256": "0279fc16692a3a4a6d5f84051f5e55fc721f3cbb0e2bbc052d8980888f18c698",
+        "depends": "libc6 (>= 2.38), libstdc++6 (>= 4.1.1)"
+      },
+      "libobjc4": {
+        "version": "14.2.0-19",
+        "sha256": "d48411ec79114d5941256dddb1720fc65cbe4733285b29d5ecc87eb452ab30d9",
+        "depends": "gcc-14-base (= 14.2.0-19), libc6 (>= 2.38), libgc1 (>= 1:7.2d), libgcc-s1 (>= 3.0)"
+      },
+      "libvulkan-dev": {
+        "version": "1.4.309.0-1",
+        "sha256": "8d329d465e16168afff58b1bd0dd6db46aac2cc3f56054a481b25a04e90b345a",
+        "depends": "libvulkan1 (= 1.4.309.0-1), python3:any"
+      },
+      "libvulkan1": {
+        "version": "1.4.309.0-1",
+        "sha256": "f47da79cd140264fe21cceb08bc87a71bc7fec05819e4a421f3f518d21101a37",
+        "depends": "libc6 (>= 2.38)"
+      },
+      "libx11-6": {
+        "version": "2:1.8.12-1",
+        "sha256": "b5a3fd3bf8c8fd0364bfb9bea00dcba7fc301229bd02dded084632d31f5b0fb3",
+        "depends": "libc6 (>= 2.38), libxcb1 (>= 1.11.1), libx11-data"
+      },
+      "libx11-dev": {
+        "version": "2:1.8.12-1",
+        "sha256": "530de60c9c6dadd997ae7d74eca2a41b25e849373a5ad5dcdb619aa05713d6e0",
+        "depends": "libx11-6 (= 2:1.8.12-1), libxau-dev, libxdmcp-dev, x11proto-dev (>= 2019.2-1), xtrans-dev, libxcb1-dev"
+      },
+      "libxcb1-dev": {
+        "version": "1.17.0-2+b1",
+        "sha256": "669949f8d5dff76616630d839b9047b76af553c62c376458094bd759f8fdb903",
+        "depends": "libxcb1 (= 1.17.0-2+b1), libxau-dev, libxdmcp-dev"
+      },
+      "libxdo3": {
+        "version": "1:3.20160805.1-5.1",
+        "sha256": "d634e25d2b50af140ee9f44bab507fcfb665f3556fd483faefdb56e85598cc12",
+        "depends": "libc6 (>= 2.4), libx11-6, libxinerama1 (>= 2:1.1.4), libxkbcommon0 (>= 0.5.0), libxtst6 (>= 2:1.2.5)"
+      },
+      "llvm-19-linker-tools": {
+        "version": "1:19.1.7-3+b1",
+        "sha256": "874a0a5cde797cda3e94e9310a0a9958608f526f177637414a8ce9620c804818",
+        "depends": "libc6 (>= 2.38), libgcc-s1 (>= 3.0), libllvm19 (>= 1:19.1.0), libstdc++6 (>= 11)"
+      },
+      "mesa-vulkan-drivers": {
+        "version": "25.0.7-2+deb13u1",
+        "sha256": "caf2f7d296b7522efe74e40a74bce762a3ce84c33b53b5e54e1248ac2e0a13a5",
+        "depends": "libvulkan1, libc6 (>= 2.39), libdrm-amdgpu1 (>= 2.4.121), libdrm2 (>= 2.4.121), libelf1t64 (>= 0.142), libexpat1 (>= 2.0.1), libgcc-s1 (>= 4.2), libllvm19 (>= 1:19.1.0), libstdc++6 (>= 11), libwayland-client0 (>= 1.23.0), libx11-xcb1, libxcb-dri3-0 (>= 1.17.0), libxcb-present0 (>= 1.17.0), libxcb-randr0 (>= 1.13), libxcb-shm0, libxcb-sync1, libxcb-xfixes0, libxcb1 (>= 1.9.2), libxshmfence1, libzstd1 (>= 1.5.5), zlib1g (>= 1:1.1.4)"
+      },
+      "spirv-tools": {
+        "version": "2025.1~rc1-1",
+        "sha256": "2cc272ef1340cf0b47de6c5fcccaf91574d7a8f4061abb718d6c639463e85aab",
+        "depends": "libc6 (>= 2.38), libstdc++6 (>= 13.1)"
+      },
+      "vulkan-validationlayers": {
+        "version": "1.4.309.0-1",
+        "sha256": "ff7e18ef011ff448ac799daf16134a676ccf9c5987e1a9f4b779611ed5fc3b0d",
+        "depends": "libc6 (>= 2.38), libgcc-s1 (>= 3.4), libstdc++6 (>= 14)"
+      },
+      "x11-xkb-utils": {
+        "version": "7.7+9",
+        "sha256": "745e29c79bb435d057cdbf8bb59a35fa33e818e566cb754674f44d381ccd4317",
+        "depends": "libc6 (>= 2.38), libx11-6, libxaw7 (>= 2:1.0.14), libxkbfile1 (>= 1:1.1.0), libxrandr2 (>= 2:1.2.99.2), libxt6t64"
+      },
+      "x11proto-dev": {
+        "version": "2024.1-1",
+        "sha256": "6a6764500eb8171d3cd6d793c09902974f8ea87bd20c68d9eac5f1eeaf3fc407",
+        "depends": "xorg-sgml-doctools (>= 1:1.5)"
+      },
+      "xdotool": {
+        "version": "1:3.20160805.1-5.1",
+        "sha256": "98ac8681533b01020c7288fb2e9de403d586747dab48cfd58e04cb00d0c44fb1",
+        "depends": "libc6 (>= 2.38), libx11-6, libxdo3 (>= 1:3.20150503.1)"
+      },
+      "xkb-data": {
+        "version": "2.42-1",
+        "sha256": "196ff18533382f64e057ea49df2bb486bd4275a4cc0917361edb560b8756dada",
+        "depends": ""
+      },
+      "xorg-sgml-doctools": {
+        "version": "1:1.11-1.1",
+        "sha256": "168345058319094e475a87ace66f5fb6ae802109650ea8434d672117982b5d0a",
+        "depends": ""
+      },
+      "xserver-common": {
+        "version": "2:21.1.16-1.3+deb13u4",
+        "sha256": "94bc0dcceeefabd4f706af19b3424de7f827758d0ebad5c18c52e73365d7f3ab",
+        "depends": "x11-common, xkb-data, x11-xkb-utils"
+      },
+      "xtrans-dev": {
+        "version": "1.4.0-1",
+        "sha256": "9ce1af9464faee0c679348dd11cdf63934c12e734a64e0903692b0cb5af38e06",
+        "depends": ""
+      },
+      "xvfb": {
+        "version": "2:21.1.16-1.3+deb13u4",
+        "sha256": "893d87bf159b6de077a929fc796a73c39f837d45310b2076e3eeebebb80552b6",
+        "depends": "xserver-common (>= 2:21.1.16-1.3+deb13u4), libaudit1 (>= 1:2.2.1), libc6 (>= 2.38), libgl1, libnettle8t64, libpixman-1-0 (>= 0.30.0), libselinux1 (>= 3.1~), libsystemd0, libunwind8, libxau6 (>= 1:1.0.11), libxdmcp6, libxfont2 (>= 1:2.0.1)"
+      }
+    }
+  },
+  "full_gate_cases": {
+    "showcase.linux_vulkan_interaction": 78.833,
+    "showcase.linux_animation_handshake": 0.200475,
+    "editor.linux_game_sprite_build": 39.6629,
+    "editor.linux_game_animation_build": 43.9774,
+    "editor.linux_game_source_services": 55.8779,
+    "editor.native_scene_tools": 1.48905,
+    "editor.linux_native_play_soak": 83.0656,
+    "editor.linux_prefab_isolation": 52.0249,
+    "editor.linux_game_run_console": 109.393,
+    "editor.linux_native_scene_center": 35.8611,
+    "editor.linux_native_scene_meshes": 36.1892,
+    "editor.linux_native_play_mesh_assets": 9.56352,
+    "editor.linux_prefab_instance_source_apply": 9.7408,
+    "editor.linux_twod_asset_editing": 42.7408,
+    "editor.linux_sprite_source_workflow": 190.85,
+    "editor.play_twod_services": 0.155006,
+    "editor.play_twod_native": 2.04007,
+    "editor.linux_authored_preview": 56.7322,
+    "editor.linux_packaged_source_services": 68.5382,
+    "editor.linux_packaged_source_reload": 1866.94,
+    "editor.linux_packaged_source_reimport": 413.269,
+    "editor.linux_packaged_source_interleaved": 362.006,
+    "editor.scene_sprite_preview": 0.0140113,
+    "editor.linux_scene_sprites": 85.6864
+  },
+  "logs_sha256": {
+    "full-configure.log": "a7eb4ad41d704f01e842303ac6a34a27c5e7e05f9ffda1c97a947ade1cb25947",
+    "full-junit.xml": "24ce215001c07e3e3ce76b21e7255e3d77392415a2f9de36b6f917cc7aa8060c",
+    "full-configuration.json": "af2a408bf43337e0b3d63b28795ccb305db0831db9c2543dfbddc176b024d284",
+    "full-inventory.json": "4d9d13d289d8107bbdcda6765dab8349275d18360b9d467dfce7b55433e0844a",
+    "full-input-after.log": "dcabdd72731aeb9164f6e1063c06663a39fa011adb833f2fef774d9cfbd05660",
+    "full-input-before.log": "dcabdd72731aeb9164f6e1063c06663a39fa011adb833f2fef774d9cfbd05660",
+    "full-phase.txt": "770b1fadc4019d4de6b2fd32561beaa2c8cffa7837f43c85cbeff1e211c60702",
+    "full-cache.txt": "4478a084672e0fca0d08fad3c3dcfaff3f0972c232f89f376080004d5cd849c6",
+    "full-configuration.log": "3a9d05b61ea87507e93f339e33e1d20b3f6a6ba629ab2099c953e84c429e6623",
+    "full-LastTest.log": "f4046f35fa4d19ee652c852df8c53b03e327498eafbdd55cc43f5add5a0ea5ca",
+    "full-gate-exit.code": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "full-ctest.log": "eb67d15b04d62d3ee56fe9314228fc5b2c20725d6e3dc4e30186819f979ee848",
+    "full-build.log": "11266ea91ef00f5939cfe9271ff5d4b27ea0147428ac86800fabcb95231fe44b"
+  },
+  "native_source_regressions": {
+    "reload": {
+      "passed": true,
+      "receipt_sha256": "ac0c7cea202459dcc9b8f97595dc97ab79f358af31983380e48aba5b1bacc2cb",
+      "phases": 5,
+      "successful_replacements": 33,
+      "live_observations": 34,
+      "rejected_cases": 7
+    },
+    "reimport": {
+      "passed": true,
+      "receipt_sha256": "d833e311e1b482ee21233931cd3cc7f53980bc1796cfcbe4961596e6524203cc",
+      "phases": 5,
+      "publications": 70,
+      "half_frame_clock_preserved": true,
+      "corrupt_and_missing_retained": true
+    },
+    "interleaved": {
+      "passed": true,
+      "receipt_sha256": "d5d98e7e4bfdb9f6e068d42756cb0a7ba485dfb251059d796589f840d96afede",
+      "phases": 5,
+      "successful_replacements": 5,
+      "publications": 13
+    }
+  },
+  "native_source_full_scopes": {
+    "reload": {
+      "receipt": {
+        "name": "source-reload",
+        "original_exit": 0,
+        "exit_code": 0,
+        "interrupted": null,
+        "error": null,
+        "leftover_descendants": [],
+        "cleanup_survivors": [],
+        "ownership": "Linux subreaper descendants; PID/starttime/UID checked per signal"
+      },
+      "sha256": "2009964ecb7e2106264a5d66874d76df5b2fa0f094f582c9482515ad17d8a0e5"
+    },
+    "reimport": {
+      "receipt": {
+        "name": "source-reimport",
+        "original_exit": 0,
+        "exit_code": 0,
+        "interrupted": null,
+        "error": null,
+        "leftover_descendants": [],
+        "cleanup_survivors": [],
+        "ownership": "Linux subreaper descendants; PID/starttime/UID checked per signal"
+      },
+      "sha256": "427ee458a1c884331b4c9ff21de5e699e4ff8893bb1f86e291793811d80edb62"
+    },
+    "interleaved": {
+      "receipt": {
+        "name": "source-interleaved",
+        "original_exit": 0,
+        "exit_code": 0,
+        "interrupted": null,
+        "error": null,
+        "leftover_descendants": [],
+        "cleanup_survivors": [],
+        "ownership": "Linux subreaper descendants; PID/starttime/UID checked per signal"
+      },
+      "sha256": "4e29e722fc543c13cd8e2db5ec4c07a610a51e967cde19548d306508926acdb7"
+    }
+  },
+  "documentation": {
+    "markdown_files": 674,
+    "errors": 0,
+    "helper_tests": 16,
+    "optimized_handshake_regressions": 4
+  }
+}

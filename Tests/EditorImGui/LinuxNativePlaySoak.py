@@ -13,6 +13,7 @@ import time
 from LinuxDisplayAcceptance import (physical_key_arguments, request_window_close,
                                     start_xvfb, wait_for_window)
 from LinuxNativeScenePreview import scene_region_pixels
+from NativeFailureEvidence import MotionEvidence, process_snapshot
 
 CYCLES = 32
 WARMUP = 4
@@ -66,6 +67,7 @@ def main():
     source_viewport = None
     last_source_pixels = None
     failure = None
+    motion_evidence = MotionEvidence()
     stdout = tempfile.TemporaryFile()
     try:
         if display is None:
@@ -252,8 +254,11 @@ def main():
             send('click', 4)
             unchanged(fresh_pixels, 'Uncaptured input changed Game pixels')
             motion_deadline = time.monotonic() + 3
+            motion_evidence.begin(cycle, motion_deadline)
             capture_request = acquire(cx, cy, motion_deadline)
+            motion_evidence.mark('acquired')
             before = pixels()
+            motion_evidence.baseline(before, (x, y, width, height))
             applied = captured.count(b'soak applied ')
             send('mousemove', '--window', window, cx + 41, cy - 19, deadline=motion_deadline)
             wait(lambda: pointer_at(gui(), cx + 41, cy - 19)
@@ -262,8 +267,10 @@ def main():
                  'Captured motion did not reach the actual focused Game canvas', deadline=motion_deadline)
             wait(lambda: captured.count(b'soak applied ') > applied,
                  'Captured motion was not copied', deadline=motion_deadline)
-            wait(lambda: pixels() != before, 'Captured motion did not change native Game pixels',
+            motion_evidence.mark('applied_observed')
+            wait(lambda: motion_evidence.changed(pixels, before), 'Captured motion did not change native Game pixels',
                  deadline=motion_deadline)
+            motion_evidence.mark('pixels_accepted')
             moved = pixels()
             unchanged(moved, 'An empty input batch replayed displacement')
             if source_pixels() != source_baseline:
@@ -342,6 +349,8 @@ def main():
         failure = str(error)
         raise RuntimeError(f'Native Play soak cycle {cycle}: {error}; tail={bytes(captured[-4096:])!r}') from error
     finally:
+        failed_process = process_snapshot(editor) if not passed else None
+        failed_motion = motion_evidence.retain(state, cycle) if not passed else None
         if editor is not None and not collected:
             if editor.poll() is None:
                 editor.kill()
@@ -361,6 +370,7 @@ def main():
             shutil.rmtree(state, ignore_errors=True)
         else:
             evidence = dict(cycle=cycle, failure=failure, elapsed=time.monotonic() - started,
+                            process=failed_process, motion=failed_motion,
                             source_viewport=source_viewport, rss_after_stop=rss,
                             gui_observation=(re.findall(rb'^scene merge ui ([^\n]*)\n',
                                 captured, re.M)[-1:] or [b''])[0].decode(errors='replace'),

@@ -741,8 +741,12 @@ privacy, not an extension signature verifier or a telemetry transport implementa
   successful save or reload. The Save tooltip separates current state from last-action feedback. Routine
   Save/Undo/Redo feedback is available in the Save tooltip; save failures remain visible and wrapped.
   A lock icon explains read-only access. Scene view settings groups Local/Global, Pivot/Center and
-  movement snapping, while navigation help keeps shortcut guidance out of the canvas. Settings and
-  view-mode changes are blocked during active gestures or external interaction blocks; read-only
+  movement snapping, while navigation help keeps shortcut guidance out of the canvas. With TwoD
+  enabled, native Sprite preview guidance shares that popup; healthy previews add no permanent
+  text row. Unavailable-source/native-render warnings remain visible with Console guidance.
+  Rendering and warning ownership stay in the application; no public API, event admission or
+  source/picking semantics change. Settings and view-mode changes are blocked during active
+  gestures or external interaction blocks; read-only
   projects retain navigation. Tooltips preserve action names and shortcuts.
 - `ProjectContentSession` is also borrowed for each `DrawProductShell` call. The Content panel reads
   virtualized ranges from its UUID-keyed model, emits generation-tagged POD drag payloads, and routes

@@ -1106,13 +1106,8 @@ int RunGraphical(std::optional<ProjectState> project,
       prepared.sprites.reset();
     }
     std::string message;
-    if (!prepared.sprite_ranges.empty())
-      message = "Sprite sources use cutout alpha.";
-    if (unavailable) {
-      if (!message.empty())
-        message += " ";
-      message += std::to_string(unavailable) + " source previews unavailable; see Console.";
-    }
+    if (unavailable)
+      message = std::to_string(unavailable) + " source previews unavailable; see Console.";
     ui.SetSceneSpriteStatus(message);
     const auto observation = std::pair{project_generation, message};
     if (scene_sprite_reported != observation && unavailable)
@@ -5026,6 +5021,7 @@ int RunGraphical(std::optional<ProjectState> project,
         if (value)
           observation << ' ' << name << '=' << (*value)[0] * dpi << ',' << (*value)[1] * dpi;
       };
+      point("scene_help", Access::SceneToolbarPosition(ui, 2));
       point("reimport", Access::ContentWorkflowPosition(ui, true));
       point("search", Access::ContentSearchPosition(ui));
       for (const auto &item : content.Browser().Items())

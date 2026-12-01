@@ -75,6 +75,71 @@ See [scoped evidence](../../Tools/Build/evidence/EditorWorkflow/Game-Error-Linux
 
 Scene document/view actions now use wrapping icon toolbars. Axes/pivot/snap settings and navigation help open on demand; routine status leaves the canvas clear, while dirty/read-only indicators and save failures remain available. Actual 1x/2x settings/view interactions and narrow-panel tool bounds pass with existing navigation/history guards. See the [scoped Linux evidence](../../Tools/Build/evidence/EditorWorkflow/Scene-Toolbar-Linux.md). The shared [Editor interface standard](../../Apps/Editor/README.md#editor-interface-standard) and [AGENTS.md conventions](../../AGENTS.md#editor-interface-conventions) preserve this approach for future Editor work. This supporting UI change does not change the 5/9 workflow or 0/8 Editor milestone counts.
 
+✅ Sprite preview guidance placement passes full Linux qualification, **571/571 (6863.80s)**. Routine cutout-alpha details move
+to the existing Scene information popup; unavailable-source/native-render warnings stay visible.
+Existing 1x/2x interactions and actual healthy/narrow/missing-source captures pass preliminary checks.
+[Scoped evidence](../../Tools/Build/evidence/EditorWorkflow/Scene-Sprite-Guidance-Linux.md).
+
+✅ Native Play 2D failure-evidence retention passes full Linux qualification, **571/571 (6863.80s)**: a bounded actual failed
+readback, RGB/cycle and phase times preserve the original exit, predicates and 32-cycle/time limits.
+Normal and controlled-occlusion artifact checks pass; the earlier spontaneous pixel failure remains
+unclassified under `nexora-gu7.38.14`. This does not complete native stability acceptance.
+
+✅ CLI acceptance containment and source-workflow failure-input retention pass full Linux qualification, **571/571 (6863.80s)**.
+Original commands, source/pixel/lifecycle assertions and deadlines remain unchanged. Three real CLI
+cases and controlled input-retention checks pass; complete qualification is recorded, with final-head review
+and publication guards still required. Historical pixel, compile/admission, startup and Control-release causes stay unclassified.
+
+The third nineteen-input full Linux cohort completes 570/571 in 6949.84s, with no skips or per-case
+retries; its sole failure is Showcase motion acknowledgement within the original five-second bound.
+Original native images, input logs and the full cohort are retained. An unchanged independent
+87.83s diagnostic passes without reproducing the failure. `nexora-gu7.38.18` remains unclassified;
+current26-input qualification passes571/571 (6863.80s); final-head review and publication remain required.
+
+The fourth unchanged nineteen-input cohort completes 565/571 in 6112.33s, with native Play captured-motion
+and Prefab-isolation startup failures. Original inputs/logs are retained; `nexora-gu7.38.19` tracks
+the Game pixel/deadline evidence gap, and `.38.16` records the distinct startup observation.
+Qualification remains incomplete; unchanged Showcase success does not repair its earlier failure.
+
+The same cohort additionally records a second-process read-only startup failure in native Play
+mesh assets, after its writable phase. Its 31-file original archive is retained under `.38.16`;
+no shared startup cause or completed mesh acceptance is inferred.
+
+The same cohort also fails native SDK replacement, initial reimport and first interleaved
+replacement; actual failed inputs and pre-cleanup context are retained. Complete source/stability
+acceptance remains open. Separate soak32/Prefab diagnostics pass without reproduction and do not
+repair the six failures; preserve the full failed cohort and original deadlines.
+
+
+✅ Game motion evidence and post-deadline native startup context pass full Linux qualification, **571/571 (6863.80s)**.
+Independent leaves `.38.19.1` / `.38.16.1` preserve actual Game before/last pixels, original phase
+clocks and bounded owning process/X11 state, without changing input, outcomes or deadlines.
+Five related native cases pass 5/5 in 228.11s; actual Editor-help negatives retain the original
+15s startup failure even when evidence writing fails. A visual-only X11 occlusion retains the
+original 3s Game pixel failure and both actual samples. These checks do not repair diagnostic
+parents. Current complete26-input qualification passes; final-head review and publication remain required.
+
+
+The fifth twenty-five-input full cohort finishes **570/571 in 6681.97s**, exit8, with no skips or
+per-case retries. Unchanged Showcase refraction restoration fails its original five-second
+exact-pixel wait at61.87s, so this cohort cannot qualify delivery.
+The final restored image equals refraction-off and differs from reference in8,168 pixels;
+51 first-failure files and four Core logs are retained. `.38.18` remains unclassified; no common
+cause with earlier motion failure is assumed. The verified1361-file whole archive is complete;
+the prepared external diagnostic remains unexecuted at archival. Actual33 SDK replacements,
+70 reimports and interleaved5 replacements/13 publications pass with clean scopes; these passes
+do not override the failed full gate or close any of the six supporting leaves.
+
+
+✅ Native Showcase comparison failure evidence passes full Linux qualification, **571/571 (6863.80s)** (`nexora-gu7.38.18.1`).
+The original failing reference/last pixels, five-second capture/probe timing and owning process
+context are saved before cleanup; publication errors preserve the primary failure. Original native
+and animation-handshake cases pass2/2, and real X11 visual-fault/publication-error controls preserve
+exit1 with matching RGB and process evidence. A corrected external diagnostic passes82.87s but
+reproduces neither historical failure; the prior missing-sibling-plugin attempt remains separate.
+All seven supporting leaves pass fresh complete26-input qualification; reviewed delivery remains required; parent18
+and physical acceptance remain unfinished.
+
 ### ✅ Saved dock selection and test-free graphical builds (2026-11-12)
 
 When restoring a layout, shell panels no longer take focus merely by appearing, preserving Hierarchy/

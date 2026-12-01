@@ -23,7 +23,8 @@ def main() -> int:
     args = parser.parse_args()
     output = args.evidence_dir.resolve()
     output.mkdir(parents=True, exist_ok=True)
-    for name in ("launch.json", "stdout.log", "stderr.log", "scene.json", "scene.ppm"):
+    for name in ("launch.json", "stdout.log", "stderr.log", "scene.json", "scene.ppm",
+                 "scene.failure.json", "scene.failure.ppm"):
         (output / name).unlink(missing_ok=True)
     xvfb = shutil.which("Xvfb")
     if not xvfb:
