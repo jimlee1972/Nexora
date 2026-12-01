@@ -316,6 +316,18 @@ nexora_apply_defaults(NexoraScriptBuildConsoleIngressTests)
 add_test(NAME editor.script_build_console_ingress COMMAND NexoraScriptBuildConsoleIngressTests)
 set_tests_properties(editor.script_build_console_ingress PROPERTIES TIMEOUT 30)
 
+add_executable(NexoraGameBuildConsoleIngressTests GameBuildConsoleIngressTests.cpp)
+target_include_directories(NexoraGameBuildConsoleIngressTests PRIVATE "${PROJECT_SOURCE_DIR}/Apps/Editor")
+target_link_libraries(NexoraGameBuildConsoleIngressTests PRIVATE Nexora::EditorImGui)
+nexora_apply_defaults(NexoraGameBuildConsoleIngressTests)
+add_test(NAME editor.game_build_console_ingress COMMAND NexoraGameBuildConsoleIngressTests)
+set_tests_properties(editor.game_build_console_ingress PROPERTIES TIMEOUT 30)
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND Python3_EXECUTABLE)
+  add_test(NAME editor.native_process_scope
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/NativeProcessScopeTests.py")
+  set_tests_properties(editor.native_process_scope PROPERTIES TIMEOUT 30)
+endif()
+
 add_executable(NexoraCoreConsoleIngressTests CoreConsoleIngressTests.cpp)
 target_include_directories(NexoraCoreConsoleIngressTests PRIVATE "${PROJECT_SOURCE_DIR}/Apps/Editor")
 target_link_libraries(NexoraCoreConsoleIngressTests PRIVATE Nexora::EditorImGui)
@@ -532,6 +544,15 @@ if(NEXORA_XVFB_EXECUTABLE AND NEXORA_XDOTOOL_EXECUTABLE)
         --xvfb "${NEXORA_XVFB_EXECUTABLE}" --xdotool "${NEXORA_XDOTOOL_EXECUTABLE}"
         --evidence-dir "${CMAKE_BINARY_DIR}/artifacts/editor-script-console-diagnostics")
     set_tests_properties(editor.linux_script_console_diagnostics PROPERTIES TIMEOUT 120)
+    if(TARGET NexoraProjectPlayer AND NEXORA_ENABLE_PROJECT_PLAYER_NATIVE)
+      add_test(NAME editor.linux_game_build_console_diagnostics
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/LinuxGameBuildConsoleDiagnostics.py"
+          --editor "$<TARGET_FILE:NexoraEditor>" --fixture "$<TARGET_FILE:NexoraGameSpriteBuildTests>"
+          --player "$<TARGET_FILE:NexoraProjectPlayer>"
+          --xvfb "${NEXORA_XVFB_EXECUTABLE}" --xdotool "${NEXORA_XDOTOOL_EXECUTABLE}"
+          --evidence-dir "${CMAKE_BINARY_DIR}/artifacts/editor-game-build-console-diagnostics")
+      set_tests_properties(editor.linux_game_build_console_diagnostics PROPERTIES TIMEOUT 180)
+    endif()
   endif()
 
   add_test(NAME editor.linux_single_scene
@@ -1097,28 +1118,36 @@ if(NEXORA_ENABLE_2D AND NEXORA_XVFB_EXECUTABLE AND NEXORA_XDOTOOL_EXECUTABLE)
     if(TARGET NexoraProjectPlayer AND NEXORA_ENABLE_PROJECT_PLAYER_NATIVE
        AND NEXORA_EDITOR_GAME_NINJA_EXECUTABLE)
       add_test(NAME editor.linux_packaged_source_services
-        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/LinuxPackagedSourceServices.py"
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/NativeProcessScope.py"
+          --name source-services --receipt-dir "${CMAKE_BINARY_DIR}/artifacts/editor-native-source-process-scope"
+          -- "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/LinuxPackagedSourceServices.py"
           --editor "$<TARGET_FILE:NexoraEditor>" --fixture "$<TARGET_FILE:NexoraGameSpriteBuildTests>"
           --xvfb "${NEXORA_XVFB_EXECUTABLE}" --xdotool "${NEXORA_XDOTOOL_EXECUTABLE}"
           --evidence-dir "${CMAKE_BINARY_DIR}/artifacts/editor-packaged-source-services")
       set_tests_properties(editor.linux_packaged_source_services PROPERTIES
         TIMEOUT 240 RUN_SERIAL TRUE LABELS "editor;twod;source;vulkan;virtual-display")
       add_test(NAME editor.linux_packaged_source_reload
-        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/LinuxPackagedSourceServices.py"
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/NativeProcessScope.py"
+          --name source-reload --receipt-dir "${CMAKE_BINARY_DIR}/artifacts/editor-native-source-process-scope"
+          -- "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/LinuxPackagedSourceServices.py"
           --reload --editor "$<TARGET_FILE:NexoraEditor>" --fixture "$<TARGET_FILE:NexoraGameSpriteBuildTests>"
           --xvfb "${NEXORA_XVFB_EXECUTABLE}" --xdotool "${NEXORA_XDOTOOL_EXECUTABLE}"
           --evidence-dir "${CMAKE_BINARY_DIR}/artifacts/editor-packaged-source-reload")
       set_tests_properties(editor.linux_packaged_source_reload PROPERTIES
         TIMEOUT 2400 RUN_SERIAL TRUE LABELS "editor;twod;source;reload;vulkan;virtual-display")
       add_test(NAME editor.linux_packaged_source_reimport
-        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/LinuxPackagedSourceServices.py"
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/NativeProcessScope.py"
+          --name source-reimport --receipt-dir "${CMAKE_BINARY_DIR}/artifacts/editor-native-source-process-scope"
+          -- "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/LinuxPackagedSourceServices.py"
           --reimport --editor "$<TARGET_FILE:NexoraEditor>" --fixture "$<TARGET_FILE:NexoraGameSpriteBuildTests>"
           --xvfb "${NEXORA_XVFB_EXECUTABLE}" --xdotool "${NEXORA_XDOTOOL_EXECUTABLE}"
           --evidence-dir "${CMAKE_BINARY_DIR}/artifacts/editor-packaged-source-reimport")
       set_tests_properties(editor.linux_packaged_source_reimport PROPERTIES
         TIMEOUT 600 RUN_SERIAL TRUE LABELS "editor;twod;source;reimport;vulkan;virtual-display")
       add_test(NAME editor.linux_packaged_source_interleaved
-        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/LinuxPackagedSourceServices.py"
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/NativeProcessScope.py"
+          --name source-interleaved --receipt-dir "${CMAKE_BINARY_DIR}/artifacts/editor-native-source-process-scope"
+          -- "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/LinuxPackagedSourceServices.py"
           --interleaved --editor "$<TARGET_FILE:NexoraEditor>" --fixture "$<TARGET_FILE:NexoraGameSpriteBuildTests>"
           --xvfb "${NEXORA_XVFB_EXECUTABLE}" --xdotool "${NEXORA_XDOTOOL_EXECUTABLE}"
           --evidence-dir "${CMAKE_BINARY_DIR}/artifacts/editor-packaged-source-interleaved")

@@ -1373,6 +1373,22 @@ creates property widgets; unknown components retain raw data instead of being si
     admission and artifact authority are unchanged. Full producer/privacy/platform acceptance remains open.
     Complete Linux configure/build and **566/566 CTest (6098.03s)** pass, zero skips/retries.
     [Linux evidence](../../Tools/Build/evidence/EditorWorkflow/Script-Console-Linux.md).
+  - ✅ Standalone Game Build Console projection passes the full Linux gate, **569/569 (6375.85s)**. Existing structured
+    coordinator diagnostics gain real project-generation/build-operation severity/location labels,
+    including terminal-only completion and deduplicated final snapshots. The private bounded
+    projection is shared with Play; existing Play labels, terminal output and publication outcomes
+    remain intact. [Scoped evidence](../../Tools/Build/evidence/EditorWorkflow/Game-Build-Console-Linux.md).
+  - ✅ Native source reimport acknowledges actual search text; combined Linux gate **569/569 (6375.85s)** passes. The fixture
+    observes exact processed search text before consuming rendered row coordinates, preserving
+    single actions, original deadlines and strict pixel/publication/authoring assertions.
+    [Scoped evidence](../../Tools/Build/evidence/EditorWorkflow/Game-Build-Console-Linux.md).
+  - ✅ Native SDK source fixture process ownership passes the combined Linux gate, **569/569 (6375.85s)**. A local subreaper
+    preserves actual fixture outcomes and existing deadlines, rejects leaked-success and drains
+    only owned descendants after failures. [Scoped evidence](../../Tools/Build/evidence/EditorWorkflow/Game-Build-Console-Linux.md).
+  - ✅ Native Scene presented-basis acknowledgement passes the combined Linux gate, **569/569 (6375.85s)**. Read-only draw
+    inputs are observed after queue admission; the original single W/X gestures and strict
+    plane pixels/constraints/bytes/one-Undo and 45-second bounds remain intact.
+    [Scoped evidence](../../Tools/Build/evidence/EditorWorkflow/Game-Build-Console-Linux.md).
   - ✅ Clicking the playing Game canvas now routes user-zero held WASD/arrow movement and
     Space/mouse/Shift/Ctrl buttons through copied gameplay input snapshots. Escape, pointer exit,
     hidden Game, Pause/Stop, prompts, and native blur clear capture and held state. Captured keys

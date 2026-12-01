@@ -11026,6 +11026,9 @@ std::optional<std::array<float, 2>>
 EditorImGuiTestAccess::ContentSearchPosition(const EditorImGuiHost &host) noexcept {
   return host.state_->content_search_position;
 }
+std::string_view EditorImGuiTestAccess::ContentSearchText(const EditorImGuiHost &host) noexcept {
+  return host.state_->content_query.data();
+}
 std::string_view
 EditorImGuiTestAccess::ContentAssetDiagnostic(const EditorImGuiHost &host) noexcept {
   return host.state_->content_asset_diagnostic;

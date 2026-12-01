@@ -13,6 +13,7 @@
 #include "GameRunCoordinator.h"
 #include "GameViewPreview.h"
 #if NEXORA_ASSET_PIPELINE_ENABLED
+#include "GameBuildConsoleIngress.h"
 #include "LiveGameScript.h"
 #include "PackagedPlayContext.h"
 #include "ScriptBuildConsoleIngress.h"
@@ -901,6 +902,8 @@ int RunGraphical(std::optional<ProjectState> project,
   std::string play_memory_test_geometry, play_memory_test_text;
   std::string scene_merge_test_geometry, build_console_test_geometry;
   std::optional<std::size_t> script_console_visible_evidence;
+  std::optional<std::size_t> game_build_console_visible_evidence;
+  std::optional<std::array<int, 3>> native_scene_presented_test_state;
   std::uint64_t scene_merge_test_review{};
   std::optional<std::size_t> scene_merge_test_name;
 #endif
@@ -1043,6 +1046,7 @@ int RunGraphical(std::optional<ProjectState> project,
   nexora::editor::preview::BuildDiagnosticIngress build_diagnostic_ingress{console};
 #if NEXORA_ASSET_PIPELINE_ENABLED
   nexora::editor::preview::ScriptBuildConsoleIngress script_build_console_ingress{console};
+  nexora::editor::preview::GameBuildConsoleIngress game_build_console_ingress{console};
 #endif
   nexora::editor::ProfileSession profile{240};
   std::optional<Nexora::Presentation::SceneViewport> native_scene_viewport_reported;
@@ -1212,8 +1216,15 @@ int RunGraphical(std::optional<ProjectState> project,
   nexora::foundation::Uuid decision_project, game_build_project;
   std::filesystem::path decision_root, game_build_root, game_build_output;
   std::optional<nexora::editor::SceneDocument::PreparedSave> decision_document, game_build_document;
-  std::uint64_t game_build_generation{}, game_build_revision{};
+  std::uint64_t game_build_generation{}, game_build_revision{}, game_build_operation{};
   bool game_build_script{}, game_build_run_after{};
+  const auto game_build_console_context = [&] {
+    using Context = nexora::editor::preview::GameBuildConsoleIngress::Context;
+    return project && project->workspace.Project().id == game_build_project &&
+                   project->workspace.Root() == game_build_root
+               ? Context{content.Browser().ProjectGeneration(), game_build_operation}
+               : Context{};
+  };
   const auto build_owner_current = [&] {
     return project && project->workspace.Project().id == game_build_project &&
            project->workspace.Root() == game_build_root && project->workspace.Writable() &&
@@ -1687,8 +1698,12 @@ int RunGraphical(std::optional<ProjectState> project,
     if (auto observation = game_builder.PollProgress();
         observation && game_builder.Busy() && project &&
         project->workspace.Project().id == game_build_project &&
-        project->workspace.Root() == game_build_root)
+        project->workspace.Root() == game_build_root) {
+      static_cast<void>(game_build_console_ingress.Poll(
+          *observation, {game_build_generation, game_build_operation},
+          game_build_console_context()));
       ui.SetGameBuildProgress(std::move(*observation));
+    }
     if (game_runner.Busy() && (!project || !game_runner.Current(project->workspace.Project().id,
                                                                 project->workspace.Root())))
       game_runner.Stop();
@@ -2651,6 +2666,10 @@ int RunGraphical(std::optional<ProjectState> project,
       if (auto finished = game_builder.Poll()) {
         std::string error = std::move(finished->error);
         auto progress = game_builder.Progress();
+        // A worker may finish between frames without another ordinary progress observation.
+        // Consume its final owning snapshot before UI moves it or publication changes the stage.
+        static_cast<void>(game_build_console_ingress.Poll(
+            progress, {game_build_generation, game_build_operation}, game_build_console_context()));
         progress.stage = nexora::editor::GameBuildStage::Publishing;
         const bool published = finished->prepared &&
                                finished->prepared->Publish(game_build_output, game_builder.Token(),
@@ -2772,9 +2791,11 @@ int RunGraphical(std::optional<ProjectState> project,
                   std::filesystem::path(std::u8string(request->path.begin(), request->path.end()));
               const bool started =
                   !output_error && game_build_document && game_builder.Start(std::move(operation));
-              if (started)
+              if (started) {
+                ++game_build_operation;
                 ui.SetGameBuildProgress(nexora::editor::ObserveGameBuildProgress(
                     nexora::editor::GameBuildStage::Cooking));
+              }
               ui.SetGameBuildStatus(started, started
                                                  ? "Building saved project scenes in background..."
                                                  : "Could not start game build.");
@@ -3921,6 +3942,13 @@ int RunGraphical(std::optional<ProjectState> project,
                         project ? project->workspace.Root() : std::filesystem::path{},
                         build_allowed);
 #if defined(NEXORA_EDITOR_EXTENSION_UI_TEST_ACCESS)
+    if (std::getenv("NEXORA_GAME_BUILD_DIAGNOSTIC_TEST_EVIDENCE")) {
+      const auto visible = nexora::editor::imgui::EditorImGuiTestAccess::ConsoleVisibleCount(ui);
+      if (game_build_console_visible_evidence != visible) {
+        game_build_console_visible_evidence = visible;
+        std::cerr << "gamebuild console ui visible=" << visible << '\n';
+      }
+    }
     if (std::getenv("NEXORA_SCRIPT_DIAGNOSTIC_TEST_EVIDENCE")) {
       const auto visible = nexora::editor::imgui::EditorImGuiTestAccess::ConsoleVisibleCount(ui);
       if (script_console_visible_evidence != visible) {
@@ -4078,6 +4106,9 @@ int RunGraphical(std::optional<ProjectState> project,
       return true;
     };
 #endif
+#if defined(NEXORA_EDITOR_EXTENSION_UI_TEST_ACCESS)
+    std::optional<std::array<int, 3>> native_scene_drawn_test_state;
+#endif
     const auto draw_authoring = [&](bool sampled
 #if defined(NEXORA_HAS_2D)
                                     ,
@@ -4118,16 +4149,25 @@ int RunGraphical(std::optional<ProjectState> project,
           }
         }
       }
-      return DrawNativeScenePreview(
+      const auto local_axes = ui.NativeSceneLocalAxes();
+      const auto center_pivot = ui.NativeSceneCenterPivot();
+      const auto tool = ui.GetNativeSceneTool();
+      const auto draw_status = DrawNativeScenePreview(
           *created.surface, active_scene(), *viewport, ui.GetSceneOverviewCamera(),
-          ui.GetNativeSceneOrbit(), ui.NativeSceneLocalAxes(), ui.NativeSceneCenterPivot(),
-          ui.GetNativeSceneTool(), drag_preview, rotation_preview, scale_preview,
-          *native_scene_meshes, materials, project_generation, sampled
+          ui.GetNativeSceneOrbit(), local_axes, center_pivot, tool, drag_preview, rotation_preview,
+          scale_preview, *native_scene_meshes, materials, project_generation, sampled
 #if defined(NEXORA_HAS_2D)
           ,
           textures
 #endif
       );
+#if defined(NEXORA_EDITOR_EXTENSION_UI_TEST_ACCESS)
+      if (draw_status == Nexora::Presentation::SurfaceStatus::Ready &&
+          std::getenv("NEXORA_SCENE_MERGE_UI_TEST_GEOMETRY"))
+        native_scene_drawn_test_state =
+            std::array{static_cast<int>(tool), local_axes ? 1 : 0, center_pivot ? 1 : 0};
+#endif
+      return draw_status;
     };
     const auto finish_authoring = [&](Nexora::Presentation::SurfaceStatus scene_status,
                                       Nexora::Presentation::SceneViewport viewport) {
@@ -4890,6 +4930,16 @@ int RunGraphical(std::optional<ProjectState> project,
 #endif
     }
 #if defined(NEXORA_EDITOR_EXTENSION_UI_TEST_ACCESS)
+    if (end_status == Nexora::Presentation::SurfaceStatus::Ready && native_scene_drawn_test_state &&
+        native_scene_presented_test_state != native_scene_drawn_test_state) {
+      native_scene_presented_test_state = native_scene_drawn_test_state;
+      const auto &state = *native_scene_drawn_test_state;
+      // These are the successful authoring draw's inputs, before late EndFrame shortcuts.
+      // Surface EndFrame admitted presentation; independent native pixels still prove visibility.
+      std::cerr << "native scene presented tool=" << state[0] << " local=" << state[1]
+                << " center=" << state[2] << " frame=" << static_cast<std::uint64_t>(frames) + 1
+                << '\n';
+    }
     if (game_draw_admitted_test_x) {
       // EndFrame admitted this draw to the presentation queue; this does not prove scanout.
       std::ostringstream observation;
@@ -4932,6 +4982,10 @@ int RunGraphical(std::optional<ProjectState> project,
       for (const auto &upload : scene_sprite_textures.Uploads())
         observation << " texture=" << upload.textureId;
       observation << " revision=" << content.Browser().Revision();
+      observation << " search_hex=";
+      constexpr char search_hex[] = "0123456789abcdef";
+      for (const unsigned char byte : Access::ContentSearchText(ui))
+        observation << search_hex[byte >> 4] << search_hex[byte & 15];
       const auto point = [&](const char *name, std::optional<std::array<float, 2>> value) {
         if (value)
           observation << ' ' << name << '=' << (*value)[0] * dpi << ',' << (*value)[1] * dpi;
@@ -5087,7 +5141,8 @@ int RunGraphical(std::optional<ProjectState> project,
 #if defined(NEXORA_EDITOR_EXTENSION_UI_TEST_ACCESS)
   const bool build_record_evidence = std::getenv("NEXORA_BUILD_DIAGNOSTIC_TEST_EVIDENCE");
   const bool script_record_evidence = std::getenv("NEXORA_SCRIPT_DIAGNOSTIC_TEST_EVIDENCE");
-  if (build_record_evidence || script_record_evidence) {
+  const bool game_build_record_evidence = std::getenv("NEXORA_GAME_BUILD_DIAGNOSTIC_TEST_EVIDENCE");
+  if (build_record_evidence || script_record_evidence || game_build_record_evidence) {
     const auto hex = [](std::string_view bytes) {
       constexpr char digits[] = "0123456789abcdef";
       for (const unsigned char byte : bytes)
@@ -5100,9 +5155,15 @@ int RunGraphical(std::optional<ProjectState> project,
           script_record_evidence &&
           (record.category == "ScriptDiagnostic" || record.category == "ScriptBuildStatus" ||
            record.category == "Script Build");
-      if (!build_record && !script_record)
+      const bool game_build_record =
+          game_build_record_evidence &&
+          (record.category == "GameBuildDiagnostic" || record.category == "GameBuildStatus" ||
+           record.category == "Game Build");
+      if (!build_record && !script_record && !game_build_record)
         continue;
-      std::cerr << (script_record ? "script" : "build")
+      std::cerr << (game_build_record ? "gamebuild"
+                    : script_record   ? "script"
+                                      : "build")
                 << " console record category=" << record.category
                 << " severity=" << static_cast<unsigned>(record.severity) << " source_hex=";
       hex(record.source);

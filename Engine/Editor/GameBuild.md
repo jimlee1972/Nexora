@@ -34,6 +34,14 @@ Info output is retained; upstream truncation is surfaced without inventing missi
 counts. The adapter's lifetime, deduplication, validation and retry contracts are documented in
 [Apps/Editor](../../Apps/Editor/README.md#scoped-scriptproject-compiler-diagnostics).
 
+Standalone graphical Game Build also consumes owning coordinator diagnostics through the same private
+projection. Its independent context consists of project generation and native build operation;
+`GameBuildDiagnostic` severity/location records and `GameBuildStatus` feedback supplement the existing
+terminal `Game Build` output. The host consumes both ordinary progress and the retained final snapshot
+after draining the worker, with scope filtering and bounded deduplication before publication/UI moves.
+This consumer creates no worker callbacks or artifact authority and changes no coordinator/compiler,
+publication, cancellation or Run outcome. See the [standalone contract](../../Apps/Editor/README.md#standalone-game-build-diagnostics).
+
 `ObserveGameScriptSources` is an owning read-only worker API using the same canonical subtree
 selector as compilation. It detects same-size/time edits, additions, removals and renames by sorted
 relative paths, size and FNV content fingerprints. It also observes the project descriptor and saved

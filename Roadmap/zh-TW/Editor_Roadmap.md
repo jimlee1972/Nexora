@@ -1270,6 +1270,19 @@ Game View、play/pause/step、fixed tick、input focus、Editor/Play World 隔�
   admission 與 artifact 權限不變；完整 producer／privacy／platform 驗收仍待完成。
   完整 Linux configure／build 與 **566/566 CTest（6098.03秒）**通過，零略過／重跑。
   [Linux 證據](../../Tools/Build/evidence/EditorWorkflow/Script-Console-Linux.md)。
+- ✅ 獨立 Game Build Console 投影通過完整 Linux gate，**569/569（6375.85秒）**。既有 coordinator 結構化診斷補上
+  真實 project-generation／build-operation 的嚴重度與位置標籤，涵蓋僅觀察到結束的建置，
+  並對最後快照去重。私有有界投影與 Play 共用；既有 Play 標籤、結束輸出與發布結果保留。
+  [限定證據](../../Tools/Build/evidence/EditorWorkflow/Game-Build-Console-Linux.md)。
+- ✅ 原生來源重匯入先確認實際搜尋文字；完整 Linux gate **569/569（6375.85秒）**通過。fixture 先確認實際處理完成的完整
+  搜尋文字，再使用當次繪製的列座標；單次操作、既有時限及嚴格像素／發布／作者資料判定保留。
+  [限定證據](../../Tools/Build/evidence/EditorWorkflow/Game-Build-Console-Linux.md)。
+- ✅ 原生 SDK 來源 fixture 程序歸屬通過完整 Linux gate，**569/569（6375.85秒）**。區域 subreaper 保留實際結果與
+  既有時限、拒絕帶有殘留程序的成功結果，失敗後只清理已確認歸屬的子孫程序。
+  [限定證據](../../Tools/Build/evidence/EditorWorkflow/Game-Build-Console-Linux.md)。
+- ✅ 原生 Scene 工具／基底提交確認通過完整 Linux gate，**569/569（6375.85秒）**。唯讀觀察實際 draw 輸入與佇列提交，
+  保留單次 W／X、既有平面像素／約束／位元組／單次 Undo 及 45 秒界限。
+  [限定證據](../../Tools/Build/evidence/EditorWorkflow/Game-Build-Console-Linux.md)。
 - ✅ 點擊 playing Game canvas 現可透過複製的 gameplay input snapshot 路由 user-zero
   WASD／方向鍵位移與 Space／滑鼠／Shift／Ctrl 按鈕。Escape、pointer 離開、隱藏 Game、
   Pause／Stop、提示視窗與 native 失焦會清除擷取及 held state。擷取中的按鍵不會觸發 authoring

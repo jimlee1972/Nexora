@@ -151,6 +151,25 @@ def main():
             undo_and_save(args.xdotool, environment, scene_file, previous,
                           "center gesture did not undo in one step", shortcut=driver.chord)
 
+        def move_plane_point(normal, local):
+            deadline = time.monotonic() + 3
+
+            def presented(_):
+                rows = re.findall(rb'^native scene presented (.*)\n', captured, re.M)
+                state = dict(part.split('=', 1) for part in rows[-1].decode().split()) if rows else {}
+                return (state.get('tool') == '0' and state.get('local') == str(int(local)) and
+                        state.get('center') == '1')
+
+            driver.wait(presented, 'Move basis was not admitted to native presentation', deadline)
+            previous = None
+            while time.monotonic() < deadline:
+                point = plane_handle_pixels(display, window, viewport)[normal]
+                if point is not None and point == previous and time.monotonic() < deadline:
+                    return point
+                previous = point
+                driver.drain(min(.05, max(0, deadline - time.monotonic())))
+            raise RuntimeError(f"Move plane {normal} is not visible (Local={local})")
+
         if args.authored_meshes and b"native mesh geometry: meshes=2 vertices=31 indices=45" not in captured:
             raise RuntimeError(f"distinct OBJ geometry was not submitted: {captured!r}")
         send("windowfocus", window)
@@ -289,9 +308,7 @@ def main():
             normals = ((math.cos(0.3), 0, -math.sin(0.3)), (0, 1, 0),
                        (math.sin(0.3), 0, math.cos(0.3))) if local else ((1, 0, 0), (0, 1, 0), (0, 0, 1))
             for normal, direction in enumerate(normals):
-                point = plane_handle_pixels(display, window, viewport)[normal]
-                if point is None:
-                    raise RuntimeError(f"Move plane {normal} is not visible (Local={local})")
+                point = move_plane_point(normal, local)
                 move(point)
                 if normal == 0:
                     send("keydown", "Shift_L") # Explicit planes override Shift's free-drag Y axis.
