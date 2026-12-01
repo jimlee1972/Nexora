@@ -396,8 +396,18 @@ def main():
                             wait(lambda _, index=index, down=down:
                                  observe('scene sprite ui').get('keys', '')[index:index + 1] ==
                                  ('1' if down else '0'), 'processed Content search chord', timeout=8)
-                        send('type', '--clearmodifiers', '--delay', '5', text)
-                        time.sleep(.15)
+                        if text:
+                            send('type', '--clearmodifiers', '--delay', '5', text)
+                        else:
+                            # Typing an empty string does not delete the selected old query.
+                            send('key', 'BackSpace')
+                        # A stable old row is not an acknowledgement of queued search text.
+                        # Read the actual UI field before consuming coordinates from its list.
+                        expected = text.encode('utf-8').hex()
+                        wait(lambda _: observe('scene sprite ui').get('search_hex') == expected,
+                             'processed Content search text', timeout=8)
+                        proof.setdefault('processed_content_searches', []).append(
+                            dict(query=text, actual_hex=observe('scene sprite ui')['search_hex']))
 
                     def reimport(kind, accepted, failed=False):
                         search('Color' if kind == 'atlas' else 'Source.nx2sprite')

@@ -683,6 +683,33 @@ The test-enabled owner exposes only real visible-row counts/retained records wit
 separate; this supporting route passes the complete Linux gate, 566/566 (6098.03s).
 [Linux qualification](../../Tools/Build/evidence/EditorWorkflow/Script-Console-Linux.md).
 
+### Standalone Game Build diagnostics
+
+The graphical Build / Build & Run owner projects existing `GameBuildCoordinator` structured
+diagnostics into `GameBuildDiagnostic` Console records, labeled with the captured project generation
+and a native build-operation sequence. It consumes progress while the worker is active and the final
+retained snapshot before publication/UI ownership transfer, including completion between frames.
+Repeated cumulative/final diagnostics publish once per operation; another build may report the same
+error again. Foreign/detached project observations are ignored and regressed operation sequences are
+rejected before changing retained history. The final observation remains admissible after the future
+has been drained. These labels are provenance, not publication or artifact authority.
+
+Play and standalone consumers use the same private serialized owning projection with distinct context
+policies. Play keeps its existing `ScriptDiagnostic` / `ScriptBuildStatus` categories and exact
+project/Play/source labels. Standalone uses `GameBuildStatus` for bounded feedback and has no Play or
+source identity. Each consumer retains at most 32 current unique diagnostics (64 committed identities
+during a same-observation retry), with 1024-byte file/message fields and Console's 1024-byte labeled
+source limit. Unknown upstream byte/record loss is explicit; known source-budget suppression and
+Console rejection use actual record units. No output bytes are parsed or retained by this projection.
+Allocation/retry ownership and receipt timestamps follow the script-projection contract above.
+
+The existing terminal `Game Build` Console output, Build Settings progress and publication/run
+outcomes remain intact. No compiler/coordinator/watcher work or authoring write is added. The private
+`NEXORA_GAME_BUILD_DIAGNOSTIC_TEST_EVIDENCE` observer reads real visible counts/retained Console
+records only. [Linux qualification](../../Tools/Build/evidence/EditorWorkflow/Game-Build-Console-Linux.md)
+passes the complete Linux gate, 569/569 (6375.85s), zero skips and no per-case retries in this final cohort. Broader routing/privacy/platform
+and workflow acceptance remain separate.
+
 ### Bounded 2D Game View
 
 With an attached 2D gameplay bridge, the Game panel offers explicit 3D/2D view selection.

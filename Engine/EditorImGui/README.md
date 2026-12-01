@@ -111,6 +111,34 @@ disabled-control observations for permission checks. See [the scoped Linux valid
 
 ### Private native icon-control observations
 
+`EditorImGuiTestAccess::ContentSearchText` borrows the current 128-byte UI search buffer only for
+synchronous observation on the serialized UI thread. The native source observer copies its bytes
+as bounded `search_hex` evidence; it neither changes the field nor invokes a browser action.
+The source-reimport fixture acknowledges the exact processed query before reading the existing
+rendered asset coordinates. Empty queries use one real Backspace after acknowledged Ctrl+A;
+typing an empty string does not clear selected text. A stable old row alone cannot acknowledge queued typing. It adds an
+eight-second text acknowledgement while preserving existing key/button/coordinate/popup/SDK and
+whole-case deadlines, single Reimport gestures, native pixels, exact publication counts and saved
+authored bytes. No production UI, input routing, compiler, watcher or publication behavior changes.
+Linux SDK source fixtures also run under `NativeProcessScope.py`, a local child subreaper. The
+actual fixture inherits its arguments, environment, directory, process group and output streams;
+existing deadlines and assertions remain intact. After exit or handled SIGINT/SIGTERM, the
+supervisor reaps and terminates only its own descendant PID/starttime/UID identities, including
+detached compiler groups. Original nonzero exits remain failures; a nominal zero exit leaving a
+live descendant also fails. Cleanup does not retry or manufacture an accepted outcome. Four actual
+kernel integration tests cover abrupt exit, nested detached descendants, signals, zombie reaping
+and an unrelated same-name sibling. This contains failures without claiming to fix their causes.
+The Scene observer also copies the exact tool/local/center values used by a successful native
+authoring draw, then emits their changed signature after successful surface `EndFrame`. Late UI
+shortcuts can update a newer state than the already drawn gizmo, so this observes the draw's inputs
+instead of inferring presentation from current UI mode. This proves queue admission, not scanout.
+The center/mesh fixtures keep their single W/X inputs and await the requested presented Move basis
+plus two stable readings from the unchanged plane-pixel predicate within a three-second observation
+bound. Existing 45-second whole-case limits, geometry/preview/release/bytes/one-Undo/Escape checks
+remain intact; no tool setter, rendering policy or authoring action is added.
+[Scoped Linux qualification](../../Tools/Build/evidence/EditorWorkflow/Game-Build-Console-Linux.md)
+passes the complete combined Linux gate, 569/569 (6375.85s).
+
 Prefab isolation conflict-option centers are published only for visible popup items outside
 hidden sizing frames, with their center inside the popup clip rectangle. Fast acknowledged
 native input must not target provisional auto-fit geometry. Widget choices and rebase/consent/
