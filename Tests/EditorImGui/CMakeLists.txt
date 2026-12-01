@@ -322,6 +322,13 @@ target_link_libraries(NexoraGameBuildConsoleIngressTests PRIVATE Nexora::EditorI
 nexora_apply_defaults(NexoraGameBuildConsoleIngressTests)
 add_test(NAME editor.game_build_console_ingress COMMAND NexoraGameBuildConsoleIngressTests)
 set_tests_properties(editor.game_build_console_ingress PROPERTIES TIMEOUT 30)
+
+add_executable(NexoraGameRunConsoleIngressTests GameRunConsoleIngressTests.cpp)
+target_include_directories(NexoraGameRunConsoleIngressTests PRIVATE "${PROJECT_SOURCE_DIR}/Apps/Editor")
+target_link_libraries(NexoraGameRunConsoleIngressTests PRIVATE Nexora::EditorImGui)
+nexora_apply_defaults(NexoraGameRunConsoleIngressTests)
+add_test(NAME editor.game_run_console_ingress COMMAND NexoraGameRunConsoleIngressTests)
+set_tests_properties(editor.game_run_console_ingress PROPERTIES TIMEOUT 30)
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND Python3_EXECUTABLE)
   add_test(NAME editor.native_process_scope
     COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/NativeProcessScopeTests.py")
@@ -552,6 +559,19 @@ if(NEXORA_XVFB_EXECUTABLE AND NEXORA_XDOTOOL_EXECUTABLE)
           --xvfb "${NEXORA_XVFB_EXECUTABLE}" --xdotool "${NEXORA_XDOTOOL_EXECUTABLE}"
           --evidence-dir "${CMAKE_BINARY_DIR}/artifacts/editor-game-build-console-diagnostics")
       set_tests_properties(editor.linux_game_build_console_diagnostics PROPERTIES TIMEOUT 180)
+      if(NEXORA_EDITOR_GAME_NINJA_EXECUTABLE)
+        add_test(NAME editor.linux_game_run_console
+          COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/NativeProcessScope.py"
+            --name game-run-console --receipt-dir "${CMAKE_BINARY_DIR}/artifacts/editor-game-run-console-process-scope"
+            -- "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/LinuxGameRunConsole.py"
+              --editor "$<TARGET_FILE:NexoraEditor>" --fixture "$<TARGET_FILE:NexoraGameSpriteBuildTests>"
+              --player "$<TARGET_FILE:NexoraProjectPlayer>"
+              --script-source "${PROJECT_SOURCE_DIR}/Tests/Editor/GameSpriteBuild.zig"
+              --xvfb "${NEXORA_XVFB_EXECUTABLE}" --xdotool "${NEXORA_XDOTOOL_EXECUTABLE}"
+              --evidence-dir "${CMAKE_BINARY_DIR}/artifacts/editor-game-run-console")
+        set_tests_properties(editor.linux_game_run_console PROPERTIES
+          TIMEOUT 360 RUN_SERIAL TRUE LABELS "editor;console;vulkan;virtual-display")
+      endif()
     endif()
   endif()
 
