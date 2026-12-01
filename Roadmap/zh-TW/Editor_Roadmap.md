@@ -1320,6 +1320,10 @@ Game View、play/pause/step、fixed tick、input focus、Editor/Play World 隔�
   admission 與 artifact 權限不變；完整 producer／privacy／platform 驗收仍待完成。
   完整 Linux configure／build 與 **566/566 CTest（6098.03秒）**通過，零略過／重跑。
   [Linux 證據](../../Tools/Build/evidence/EditorWorkflow/Script-Console-Linux.md)。
+- ✅ SDK 編譯器未變更輸出去重通過完整 Linux 驗收，**571/571（6273.44秒）**。同一 project／Play／source 的快照不因後續
+  階段重送至既有 Core／Console Info 路由；變更輸出與新代次仍可見。結構化診斷與上游遺失
+  回饋維持獨立，不改變 watcher／compiler／reload 權限。
+  [限定證據](../../Tools/Build/evidence/EditorWorkflow/Script-Output-Snapshots-Linux.md)。
 - ✅ 獨立 Game Build Console 投影通過完整 Linux gate，**569/569（6375.85秒）**。既有 coordinator 結構化診斷補上
   真實 project-generation／build-operation 的嚴重度與位置標籤，涵蓋僅觀察到結束的建置，
   並對最後快照去重。私有有界投影與 Play 共用；既有 Play 標籤、結束輸出與發布結果保留。

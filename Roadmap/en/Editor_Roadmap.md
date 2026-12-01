@@ -1438,6 +1438,11 @@ creates property widgets; unknown components retain raw data instead of being si
     admission and artifact authority are unchanged. Full producer/privacy/platform acceptance remains open.
     Complete Linux configure/build and **566/566 CTest (6098.03s)** pass, zero skips/retries.
     [Linux evidence](../../Tools/Build/evidence/EditorWorkflow/Script-Console-Linux.md).
+  - ✅ SDK compiler unchanged-output suppression passes full Linux qualification, **571/571 (6273.44s)**. The same
+    project/Play/source snapshot reaches the existing Core/Console Info route once across later
+    phases; changed output and new contexts remain visible. Structured diagnostics and upstream
+    loss feedback remain independent. No watcher/compiler/reload authority changes.
+    [Scoped evidence](../../Tools/Build/evidence/EditorWorkflow/Script-Output-Snapshots-Linux.md).
   - ✅ Standalone Game Build Console projection passes the full Linux gate, **569/569 (6375.85s)**. Existing structured
     coordinator diagnostics gain real project-generation/build-operation severity/location labels,
     including terminal-only completion and deduplicated final snapshots. The private bounded

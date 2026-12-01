@@ -1,0 +1,631 @@
+{
+  "qualification": "complete local Linux qualification passed; exact-head reviewed delivery required",
+  "task": "nexora-gu7.14.5",
+  "base": "bb9cfaa2bd1d1e051e0ca018329aa34794061def",
+  "source_sha256": {
+    "Apps/Editor/CoreConsoleIngress.h": "3536162681cd73efc2a7461d39be89c80c9a3bfebd87cbedfeb2ffe32323b75a",
+    "Apps/Editor/GameScriptCompiler.h": "09b9ba44a6d821cf4f64f4e83f19eec89797e9913ba24b7b9ff6417a676d684a",
+    "Apps/Editor/LiveGameScript.h": "961e5acf3a06dfd4fc40d5a2575b07a698995a43c50702684e254d0cff4aa34d",
+    "Apps/Editor/SceneMeshPreview.h": "d363d7dd81b819227c3e3bb893973423ac89392de62cfed7b7699224e5158cea",
+    "Apps/Editor/SceneSpriteTextures.h": "975f8ee63e55082928a3565a012933b9fea1aa070a77b5b3e3238a9f16840166",
+    "Apps/Editor/ScriptBuildConsoleIngress.h": "df35a53cad9412b65e17b7c3884a1c2fa59935ff2a3822c94d13863a5d68f87e",
+    "Apps/Editor/ScriptBuildOutputIngress.h": "1bcbc4c4b14bb60ad4da4312ec690cd27f99ae7e0236fc9e28297d0f89476a72",
+    "Apps/Editor/StructuredBuildConsoleIngress.h": "68254a410eb469c020d961d145b88ea1568ef6b6dc3a673b2930403c192d8a9f",
+    "Apps/Editor/main.cpp": "aec8b5cc0db04b173eb56cefd9852b684b08473923e62e233b0d0d944d7568a0",
+    "Config/Modules/modules.json": "59c410122cebe5d7d9a29956c62a9e78e2924c716993ca935e83d1bc23b91f26",
+    "Engine/Core/include/Nexora/Core/Log.h": "9975b1f7ac6047bdd65092698ddf0c5b8073efd1aac15ab12660f569f48586c3",
+    "Engine/Core/src/Log.cpp": "46a829656894e2d01ec6da0460810c4886e0b0afdb8e8d911590ece56b5df229",
+    "Engine/Core/src/LogAdmission.h": "26e96d0aae1e9fc377958f75979245815f782c98650d559effb2cb15b10fe477",
+    "Engine/Editor/include/Nexora/Editor/GameBuildProgress.h": "ce43a979cc9497814563688bd33d476111e99d71627c241b63cc750a03e8d2e9",
+    "Engine/Editor/src/GameBuildProgress.cpp": "02f69c28e03e30ab09600fc6d72ece28ee8a58e7ec3bfed5c44da99663c2bad1",
+    "Engine/EditorImGui/include/Nexora/EditorImGui/EditorImGui.h": "f7fc4d5e55ee7b86057ff64473d2235920a7bf14bf3f0bf18f7b969aa8fd9dc7",
+    "Engine/EditorImGui/src/EditorImGui.cpp": "28b9cad1b1792854083cb5a410d04d93a4368ad7ef3e1a4fb884507cc2ad7e15",
+    "Engine/EditorImGui/src/EditorImGuiTestAccess.h": "3768fc930300cfd818d089a4b5b662ed69bceff9e74b753c6bfb2f1f47e1104a",
+    "Tests/Editor/CMakeLists.txt": "29fa5de11205d5a4cf731a06babeca5064a2faeebea88adceb1aee6efee28828",
+    "Tests/Editor/LinuxGameSourceServices.py": "cf7ac107bed037709f1285eacfa14f8ee1b68b5da503d5dcdcdee82d30e9d61f",
+    "Tests/Editor/LinuxGameSpriteBuild.py": "012eacd3bf9c673d644a7be7ce4e56cc98fe8308b89bfacdf813de968b859787",
+    "Tests/EditorImGui/CMakeLists.txt": "ba2d9b6ee84927bd93e6e93942d02bc0ecb9fff5fca657d1a108d720eb575bb9",
+    "Tests/EditorImGui/LinuxDisplayAcceptance.py": "25e63eacea17bd283f8a58d023ba025d44b245a8804372a027e69e4e675e51b6",
+    "Tests/EditorImGui/LinuxNativeGameView.py": "ee9412b686d10483cfdfa40bbac34c9216c10700cd37b7d0bb4ad1327bcdde90",
+    "Tests/EditorImGui/LinuxNativePlaySoak.py": "aa694f5cf52af01310c376fc0ced30ae69752a200791233c5f3ef3be36f11d6a",
+    "Tests/EditorImGui/LinuxPackagedSourceServices.py": "8a71d2980aa59386e6d2d0b18675001b2b545a392bd45134e07d84c6a1aafe40",
+    "Tests/EditorImGui/LinuxPrefabInstanceSourceApply.py": "633fbf157b37fca8b1b6d49ca0fc2f8a33c0b8add22301125eaaabe67a148fe7",
+    "Tests/EditorImGui/LinuxPrefabIsolation.py": "1c2180dc9a14dbdf09041127595f5ea83b798d16d388861a13c1a24931c1e3af",
+    "Tests/EditorImGui/LinuxSceneSprites.py": "e8b3f4acbd1b024cafc2a478d6e24c29d287a69cbf35ab9c7ea2574fca0fac35",
+    "Tests/EditorImGui/LinuxScriptConsoleDiagnostics.py": "a854559dfa3adcee2c7ec91010ce8ae8ac8c03814d501fe5d35c4c806463c8b5",
+    "Tests/EditorImGui/NativeFailureEvidence.py": "0028aeb51d61e121b9dd094340491e543d335549701ec9305a555d58aa19baf5",
+    "Tests/EditorImGui/NativeProcessScope.py": "c4fb6c2e351a73bb440d19f5510ec5fb9370d0ffb0f710452348039c9a41b19d",
+    "Tests/EditorImGui/NativeSceneInput.py": "c21f9a1f242b159701230cddfc26f14cc934611c0fec9d7cb9eea7a587acec62",
+    "Tests/EditorImGui/NativeSceneToolTests.cpp": "d315fcd7f408d73d66828676d85c432a7cd022fb610bf886905904b5a26af492",
+    "Tests/EditorImGui/PlayTwoDServicesTests.cpp": "1fad765c01676993223570172c38076bda3b2b5f525a973521cf5030bdc0179e",
+    "Tests/EditorImGui/SceneSpritePreviewTests.cpp": "207bd6c636b375546921e51fde6468844d98940babbd847dc0306705650afd1e",
+    "Tests/EditorImGui/ScriptBuildConsoleIngressTests.cpp": "8b5634c460d9146b5f3deba310159ac5b4b1e0d3cf723775ab3e55dae41f7862",
+    "Tests/Showcase/LinuxShowcaseInteraction.py": "76637525e6d56954bc43a92d8c28f986efeca971c26c5cf21ec0d91185ff9d21",
+    "Tests/Showcase/LinuxVulkanSceneAcceptance.py": "dd9f84293507826c765bf563559cdb6c425c4bcea396c9630a101cc39d660f03"
+  },
+  "baseline": {
+    "base": "bb9cfaa2bd1d1e051e0ca018329aa34794061def",
+    "original_full_gate": "PR816571/5716863.80s0",
+    "native_log_sha256": "3b9fbcd4585ee7ae4a24bd3a14a431da61a4897c81c688e1744af5d579ac929e",
+    "script_build_records": 145,
+    "consecutive_equal_pairs": [
+      {
+        "first_line": 8,
+        "repeated_line": 9,
+        "escaped_message_sha256": "b200f2b434e4c7bb1cdc6e6298500a1cba0a4061cb0196a28b53454ca5134f41"
+      },
+      {
+        "first_line": 23,
+        "repeated_line": 24,
+        "escaped_message_sha256": "ce27ac8101a01f5440ad14502cf622925c33638fa0615ed1ad29930459a4ea70"
+      },
+      {
+        "first_line": 33,
+        "repeated_line": 34,
+        "escaped_message_sha256": "9843a24513f2854c289c170a3c91c34604cb023cb49c66df4687d5bd54d917b2"
+      },
+      {
+        "first_line": 56,
+        "repeated_line": 57,
+        "escaped_message_sha256": "dcaf1aa84e8f6c20198cf8aeef3069665329649b45de417d95a2f4581368dc27"
+      },
+      {
+        "first_line": 82,
+        "repeated_line": 83,
+        "escaped_message_sha256": "ba0c9d71150ae3728a5995ad98af27f5bd391999c2fb8d2b6a9b23a36deaa68f"
+      },
+      {
+        "first_line": 125,
+        "repeated_line": 126,
+        "escaped_message_sha256": "b52494c7d21c6ea90e19fc94ef0fc7a6f8332487d20ae055b38079ef39e7b20a"
+      },
+      {
+        "first_line": 168,
+        "repeated_line": 169,
+        "escaped_message_sha256": "c96e754b7bc00f66fffe099d1e1262b9952cc3d8fc04ae28b8ddb789a8624055"
+      },
+      {
+        "first_line": 197,
+        "repeated_line": 198,
+        "escaped_message_sha256": "e77dbe09a63540bbb68688bc2a4c144d5e7be3fca4ffbf808f92a486a4cd017b"
+      },
+      {
+        "first_line": 212,
+        "repeated_line": 213,
+        "escaped_message_sha256": "1960e3c969928251726b28350b4088f4690381066e432cb521b85d6cac18c4d1"
+      },
+      {
+        "first_line": 241,
+        "repeated_line": 242,
+        "escaped_message_sha256": "4c86df3c0185d5cd296e6d4d4e44c0754ea7bad9b1cd16a9e673f07060780ef4"
+      },
+      {
+        "first_line": 256,
+        "repeated_line": 257,
+        "escaped_message_sha256": "58c228f8df6a9070338d9915496342ea25e926e83f4f830744d9cc189310211d"
+      },
+      {
+        "first_line": 271,
+        "repeated_line": 272,
+        "escaped_message_sha256": "37871590f5f10c4eee51a40d0920ab09b1a8ad70d99077b4a3495843e465ea2e"
+      },
+      {
+        "first_line": 300,
+        "repeated_line": 301,
+        "escaped_message_sha256": "ae1c24a969b52fedce4505eebc56aacd2969b3f64c37668d57515e50356c7fc9"
+      },
+      {
+        "first_line": 329,
+        "repeated_line": 330,
+        "escaped_message_sha256": "48eead2664c26d0b510be5428bfb3083aa798aac3b2469fb2829bc24b833a65f"
+      },
+      {
+        "first_line": 358,
+        "repeated_line": 359,
+        "escaped_message_sha256": "7a6107068743a1c3adb6be2ba8f52328d676d09ae081ef18d5d2d196d77b84da"
+      },
+      {
+        "first_line": 387,
+        "repeated_line": 388,
+        "escaped_message_sha256": "296b47432b1b7cc97861f17dffed69f92b0e0a373b98a85aae559c9ed2a8fe70"
+      },
+      {
+        "first_line": 430,
+        "repeated_line": 431,
+        "escaped_message_sha256": "36aeaad375350a623cd422f3747084a45235f821eabd10936a92a9d1ee119176"
+      },
+      {
+        "first_line": 445,
+        "repeated_line": 446,
+        "escaped_message_sha256": "262e4f5f1172e15a00bcc2dbe7aa415d8898bbae74bc6f6aed1cb71c2ce9ed36"
+      },
+      {
+        "first_line": 460,
+        "repeated_line": 461,
+        "escaped_message_sha256": "1ddc390883626e547cdfea705ad45dde64e6144cd9c64a026a1c103de68890e2"
+      },
+      {
+        "first_line": 475,
+        "repeated_line": 476,
+        "escaped_message_sha256": "03899e0a23e7298e1d719a7321ddc3e40b5966c5fe0eb8ecebfb3986f1b0cc31"
+      },
+      {
+        "first_line": 518,
+        "repeated_line": 519,
+        "escaped_message_sha256": "398a399e364ea71d0e14faa64330d445497d3ec0e816401ca9971c7dbbfe4f20"
+      },
+      {
+        "first_line": 547,
+        "repeated_line": 548,
+        "escaped_message_sha256": "a91abbf5fba5ed28adb36e34c3451ab4405ef9931d1eb8017c47432f11bba09e"
+      }
+    ],
+    "source_sha256": {
+      "Apps/Editor/main.cpp": "09b2e368c3644c7e1e9f7cb95ae0c5fdf0a1ecfa43f657cd5167b75eb9a01822",
+      "Apps/Editor/GameScriptCompiler.h": "09b9ba44a6d821cf4f64f4e83f19eec89797e9913ba24b7b9ff6417a676d684a",
+      "Apps/Editor/LiveGameScript.h": "961e5acf3a06dfd4fc40d5a2575b07a698995a43c50702684e254d0cff4aa34d",
+      "Apps/Editor/ScriptBuildConsoleIngress.h": "df35a53cad9412b65e17b7c3884a1c2fa59935ff2a3822c94d13863a5d68f87e"
+    }
+  },
+  "focused_cases": {
+    "editor.game_script_compiler": 3.67489,
+    "editor.script_build_console_ingress": 0.0402405,
+    "editor.core_console_ingress": 0.0926172
+  },
+  "native_case": {
+    "name": "editor.linux_script_console_diagnostics",
+    "seconds": 9.00091,
+    "receipt_sha256": "8246228b0b73e5f884d08723d3cdc8804e1beaa6bc125dfcbc1367db9d7c85c1",
+    "proof": {
+      "passed": true,
+      "scope": "actual ScriptProject compiler-to-Console route",
+      "command": [
+        "/workspace/Nexora/build/linux-development/Apps/Editor/NexoraEditor",
+        "--graphical",
+        "--native-scene-preview",
+        "--frames=100000",
+        "--project=/tmp/nexora-script-console-6jrnduvw/project \u4f86\u6e90",
+        "--read-only",
+        "--recent-projects=/tmp/nexora-script-console-6jrnduvw/recent"
+      ],
+      "editor_exit": 0,
+      "records": [
+        {
+          "category": "Script Build",
+          "severity": 1,
+          "source": "NexoraEditor",
+          "message": "-- Configuring done (0.0s)\n-- Generating done (0.0s)\n-- Build files have been written to: /tmp/nexora-script-109131867176471-0/compile\n"
+        },
+        {
+          "category": "ScriptDiagnostic",
+          "severity": 3,
+          "source": "ScriptBuild project=1 play=1 source=2 | Scripts/game.zig:1:20",
+          "message": "expected expression, found ';'"
+        },
+        {
+          "category": "ScriptDiagnostic",
+          "severity": 3,
+          "source": "ScriptBuild project=1 play=1 source=2",
+          "message": "CMake Error at nexora-game-cb59bedd528d0ca918a509e853076daa9c8a4216e33c4c6de50c2665bf915187.cmake:33 (message):"
+        },
+        {
+          "category": "Script Build",
+          "severity": 1,
+          "source": "NexoraEditor",
+          "message": "[1/1] cd /tmp/nexora-script-109131867176471-0/compile && /workspace/work/editor-resume-20261130/toolchain/python/cmake/data/bin/cmake -P /tmp/nexora-script-109131867176471-0/compile/nexora-game-cb59bedd528d0ca918a509e853076daa9c8a4216e33c4c6de50c2665bf915187.cmake\nFAILED: CMakeFiles/GameModule /tmp/nexora-script-109131867176471-0/compile/CMakeFiles/GameModule \ncd /tmp/nexora-script-109131867176471-0/compile && /workspace/work/editor-resume-20261130/toolchain/python/cmake/data/bin/cmake -P /tmp/nexora-script-109131867176471-0/compile/nexora-game-cb59bedd528d0ca918a509e853076daa9c8a4216e33c4c6de50c2665bf915187.cmake\n/tmp/nexora-script-109131867176471-0/source/Scripts/game.zig:1:20: error: expected expression, found ';'\nconst unexpected = ;\n                   ^\nCMake Error at nexora-game-cb59bedd528d0ca918a509e853076daa9c8a4216e33c4c6de50c2665bf915187.cmake:33 (message):\n  Zig SDK command failed: 1\n\n\nninja: build stopped: subcommand failed.\n"
+        }
+      ],
+      "authored_sha256": {
+        "project.build.json": "dad6c7422ede2766b0619ce0f2e212b74c74c0ea1eec54df2ffdde97219041d8",
+        "Level.scene": "2084bbff51d5f3c986d7e991ab3129f3f1c28255640a2c3fb7c3a837e6235263",
+        "Title.scene": "2084bbff51d5f3c986d7e991ab3129f3f1c28255640a2c3fb7c3a837e6235263",
+        "project.nexora": "b3093db40cccdeeea32aa408d2fbd9c0124fa0c83988664e5d554ccd7416ea51",
+        "Scripts/project.json": "bdc60cc2fb85812a5733f8bf5d67043b369e65dcca4c7e54061fb9380f3b7e33",
+        "Scripts/game.zig": "0f3164d10d4e34dfb1245658d5711bff2e4d01234a79973ca4e0bf59995909f0",
+        "Content/Unselected.nx2clip.meta": "929168372549ed5d2dc87c5121970599cfc0afdd18cdadc9d664d3179b64cf5b",
+        "Content/Triangle.obj.meta": "af18e903de89c794cc8c2770701f1922027e1dbd20efa1a127548f9b752b560b",
+        "Content/Source.nx2sprite.meta": "34fcf3225d3fbf86a1bfabd5929db3dc9f5c7b061dc56e2f7c66627ef742a163",
+        "Content/Other.nx2sprite.meta": "45d06a5481b84ef822574926268c6420be972f38beeb3027917deb4cbf27aa74",
+        "Content/Other.nx2atlas.meta": "c9c82bca55db2ff1a86b3be32202faa710f870977423244b6c580755d665eac5",
+        "Content/Legacy.nx2clip.meta": "26b9f3aa5993020bf4d7608d5a92b4fd6ce7818be02474aafe782ca87d66a924",
+        "Content/Color.nx2atlas.meta": "cec5e22d41a1fb87a52c7cd3c108bfecf0da558d4976362109dc58fe8c6831b1",
+        "Content/Animation.nx2clip.meta": "0f1b6a3ec081215e5d1d2262e9adebe2aa15832798fd0fa90515648d68c9f8e6",
+        "Content/Triangle.obj": "1f4f01899e25a85c903038f27ee0bdc05be15737690fdf33d3b80d0fd1dc9302",
+        "Content/Unselected.nx2clip": "446ff2ea4a058ddb598d7e90d58d70cf10a8a548c4eb26ae6e3ce0bf246a00bc",
+        "Content/Legacy.nx2clip": "820f15f34b277bf11365fa21459c338918b0631011fd34768a8a3447c467bb0c",
+        "Content/Animation.nx2clip": "c48a4c2975611ee0096d03681b01406f6e05cecf01e874213bdefba5136cfff1",
+        "Content/Other.nx2sprite": "fe1fe3ee8f955a194027d9a0103c7d03c9f6ceafc53b4d6a6a1245446339ef57",
+        "Content/Other.nx2atlas": "9501bb538ff642e05d501c292395ac48945bd4a6862a8d685d1523bd70b07c45",
+        "Content/Source.nx2sprite": "16b9c57fa36162107fbb568fa7a781f23d2baee3d1e59f9debb41e3dde2650a4",
+        "Content/Color.nx2atlas": "6e0cab5487fc3ccba91db7bdefe4ed5b17b33cba3540cfc028c583620a897482",
+        ".nexora/scenes/Main.scene": "2084bbff51d5f3c986d7e991ab3129f3f1c28255640a2c3fb7c3a837e6235263"
+      },
+      "located_errors": 1,
+      "project": "/tmp/nexora-script-console-6jrnduvw/project \u4f86\u6e90"
+    }
+  },
+  "documentation": {
+    "markdown_files": 675,
+    "errors": 0
+  },
+  "full_gate": {
+    "registered": 571,
+    "passed": 571,
+    "failed": 0,
+    "skipped": 0,
+    "retries": 0,
+    "seconds": 6273.44,
+    "exit_code": 0
+  },
+  "full_native_diagnostics": {
+    "receipt_sha256": "02a0bbfebd277924eca7f463637a6e1055956ef9f5bdce31eb24cf202b80ec04",
+    "proof": {
+      "passed": true,
+      "scope": "actual ScriptProject compiler-to-Console route",
+      "command": [
+        "/workspace/Nexora/build/linux-development/Apps/Editor/NexoraEditor",
+        "--graphical",
+        "--native-scene-preview",
+        "--frames=100000",
+        "--project=/tmp/nexora-script-console-ocbtfz35/project \u4f86\u6e90",
+        "--read-only",
+        "--recent-projects=/tmp/nexora-script-console-ocbtfz35/recent"
+      ],
+      "editor_exit": 0,
+      "records": [
+        {
+          "category": "Script Build",
+          "severity": 1,
+          "source": "NexoraEditor",
+          "message": "-- Configuring done (0.0s)\n-- Generating done (0.0s)\n-- Build files have been written to: /tmp/nexora-script-111755452302826-0/compile\n"
+        },
+        {
+          "category": "ScriptDiagnostic",
+          "severity": 3,
+          "source": "ScriptBuild project=1 play=1 source=2 | Scripts/game.zig:1:20",
+          "message": "expected expression, found ';'"
+        },
+        {
+          "category": "ScriptDiagnostic",
+          "severity": 3,
+          "source": "ScriptBuild project=1 play=1 source=2",
+          "message": "CMake Error at nexora-game-cb59bedd528d0ca918a509e853076daa9c8a4216e33c4c6de50c2665bf915187.cmake:33 (message):"
+        },
+        {
+          "category": "Script Build",
+          "severity": 1,
+          "source": "NexoraEditor",
+          "message": "[1/1] cd /tmp/nexora-script-111755452302826-0/compile && /workspace/work/editor-resume-20261130/toolchain/python/cmake/data/bin/cmake -P /tmp/nexora-script-111755452302826-0/compile/nexora-game-cb59bedd528d0ca918a509e853076daa9c8a4216e33c4c6de50c2665bf915187.cmake\nFAILED: CMakeFiles/GameModule /tmp/nexora-script-111755452302826-0/compile/CMakeFiles/GameModule \ncd /tmp/nexora-script-111755452302826-0/compile && /workspace/work/editor-resume-20261130/toolchain/python/cmake/data/bin/cmake -P /tmp/nexora-script-111755452302826-0/compile/nexora-game-cb59bedd528d0ca918a509e853076daa9c8a4216e33c4c6de50c2665bf915187.cmake\n/tmp/nexora-script-111755452302826-0/source/Scripts/game.zig:1:20: error: expected expression, found ';'\nconst unexpected = ;\n                   ^\nCMake Error at nexora-game-cb59bedd528d0ca918a509e853076daa9c8a4216e33c4c6de50c2665bf915187.cmake:33 (message):\n  Zig SDK command failed: 1\n\n\nninja: build stopped: subcommand failed.\n"
+        }
+      ],
+      "authored_sha256": {
+        "project.build.json": "dad6c7422ede2766b0619ce0f2e212b74c74c0ea1eec54df2ffdde97219041d8",
+        "Level.scene": "2084bbff51d5f3c986d7e991ab3129f3f1c28255640a2c3fb7c3a837e6235263",
+        "Title.scene": "2084bbff51d5f3c986d7e991ab3129f3f1c28255640a2c3fb7c3a837e6235263",
+        "project.nexora": "e129543951535dfb4fc671db239295ba519883ed67f9e22a48356e570a6a4996",
+        "Scripts/project.json": "bdc60cc2fb85812a5733f8bf5d67043b369e65dcca4c7e54061fb9380f3b7e33",
+        "Scripts/game.zig": "0f3164d10d4e34dfb1245658d5711bff2e4d01234a79973ca4e0bf59995909f0",
+        "Content/Unselected.nx2clip.meta": "929168372549ed5d2dc87c5121970599cfc0afdd18cdadc9d664d3179b64cf5b",
+        "Content/Triangle.obj.meta": "af18e903de89c794cc8c2770701f1922027e1dbd20efa1a127548f9b752b560b",
+        "Content/Source.nx2sprite.meta": "34fcf3225d3fbf86a1bfabd5929db3dc9f5c7b061dc56e2f7c66627ef742a163",
+        "Content/Other.nx2sprite.meta": "45d06a5481b84ef822574926268c6420be972f38beeb3027917deb4cbf27aa74",
+        "Content/Other.nx2atlas.meta": "c9c82bca55db2ff1a86b3be32202faa710f870977423244b6c580755d665eac5",
+        "Content/Legacy.nx2clip.meta": "26b9f3aa5993020bf4d7608d5a92b4fd6ce7818be02474aafe782ca87d66a924",
+        "Content/Color.nx2atlas.meta": "cec5e22d41a1fb87a52c7cd3c108bfecf0da558d4976362109dc58fe8c6831b1",
+        "Content/Animation.nx2clip.meta": "0f1b6a3ec081215e5d1d2262e9adebe2aa15832798fd0fa90515648d68c9f8e6",
+        "Content/Triangle.obj": "1f4f01899e25a85c903038f27ee0bdc05be15737690fdf33d3b80d0fd1dc9302",
+        "Content/Unselected.nx2clip": "446ff2ea4a058ddb598d7e90d58d70cf10a8a548c4eb26ae6e3ce0bf246a00bc",
+        "Content/Legacy.nx2clip": "820f15f34b277bf11365fa21459c338918b0631011fd34768a8a3447c467bb0c",
+        "Content/Animation.nx2clip": "c48a4c2975611ee0096d03681b01406f6e05cecf01e874213bdefba5136cfff1",
+        "Content/Other.nx2sprite": "fe1fe3ee8f955a194027d9a0103c7d03c9f6ceafc53b4d6a6a1245446339ef57",
+        "Content/Other.nx2atlas": "9501bb538ff642e05d501c292395ac48945bd4a6862a8d685d1523bd70b07c45",
+        "Content/Source.nx2sprite": "16b9c57fa36162107fbb568fa7a781f23d2baee3d1e59f9debb41e3dde2650a4",
+        "Content/Color.nx2atlas": "6e0cab5487fc3ccba91db7bdefe4ed5b17b33cba3540cfc028c583620a897482",
+        ".nexora/scenes/Main.scene": "2084bbff51d5f3c986d7e991ab3129f3f1c28255640a2c3fb7c3a837e6235263"
+      },
+      "located_errors": 1,
+      "project": "/tmp/nexora-script-console-ocbtfz35/project \u4f86\u6e90"
+    }
+  },
+  "full_native_compiler_output_observation": {
+    "passed": true,
+    "successful_replacements": 33,
+    "live_observations": 34,
+    "rejected_cases": 7,
+    "phases": 5,
+    "obsolete_result_discarded": true,
+    "stop_cancelled_compilation": true,
+    "scratch_removed": true,
+    "receipt_sha256": "450804bc23b171439096d4fe77e427e9e48127db70f77c1357635c5f9ee19dec",
+    "console_logs": [
+      {
+        "original_log": "/workspace/Nexora/build/linux-development/artifacts/editor-packaged-source-reload/source-services-1796161149990349422/sdk-core/run-1796161154350777367-550831-0/game.log",
+        "snapshot": "sdk-console-original-terminal-0.log",
+        "sha256": "4b253ba77702b510c13181a0a70e6f9b18051c6dbbb85940e16ab5fe6c6c289f",
+        "script_build_records": 123,
+        "equal_adjacent_message_pairs": 0
+      }
+    ],
+    "console_observation_scope": "Complete owning Core logs; equal-message adjacency has no source-context binding and is supplementary to compiler/ingress regression and original native acceptance"
+  },
+  "full_native_source_regressions": {
+    "reload": {
+      "passed": true,
+      "phases": 5,
+      "receipt_sha256": "450804bc23b171439096d4fe77e427e9e48127db70f77c1357635c5f9ee19dec",
+      "scratch_removed": true,
+      "successful_replacements": 33,
+      "live_observations": 34,
+      "rejected_cases": 7,
+      "scope": {
+        "name": "source-reload",
+        "original_exit": 0,
+        "exit_code": 0,
+        "interrupted": null,
+        "error": null,
+        "leftover_descendants": [],
+        "cleanup_survivors": [],
+        "ownership": "Linux subreaper descendants; PID/starttime/UID checked per signal"
+      },
+      "scope_sha256": "2009964ecb7e2106264a5d66874d76df5b2fa0f094f582c9482515ad17d8a0e5"
+    },
+    "reimport": {
+      "passed": true,
+      "phases": 5,
+      "receipt_sha256": "c2585b27d92f5ff06c8fae6fd3cb4d3271ef933df012b79fe6626e45c3181b59",
+      "scratch_removed": true,
+      "publications": 70,
+      "half_frame_clock_preserved": true,
+      "corrupt_and_missing_retained": true,
+      "scope": {
+        "name": "source-reimport",
+        "original_exit": 0,
+        "exit_code": 0,
+        "interrupted": null,
+        "error": null,
+        "leftover_descendants": [],
+        "cleanup_survivors": [],
+        "ownership": "Linux subreaper descendants; PID/starttime/UID checked per signal"
+      },
+      "scope_sha256": "427ee458a1c884331b4c9ff21de5e699e4ff8893bb1f86e291793811d80edb62"
+    },
+    "interleaved": {
+      "passed": true,
+      "phases": 5,
+      "receipt_sha256": "7c96ce509c27bdd12c931a67fbd8a87fccbe54fbd65dee44c0c43acef33420db",
+      "scratch_removed": true,
+      "successful_replacements": 5,
+      "publications": 13,
+      "scope": {
+        "name": "source-interleaved",
+        "original_exit": 0,
+        "exit_code": 0,
+        "interrupted": null,
+        "error": null,
+        "leftover_descendants": [],
+        "cleanup_survivors": [],
+        "ownership": "Linux subreaper descendants; PID/starttime/UID checked per signal"
+      },
+      "scope_sha256": "4e29e722fc543c13cd8e2db5ec4c07a610a51e967cde19548d306508926acdb7"
+    }
+  },
+  "configuration": {
+    "platform": "Linux-6.18.57-x86_64-with-glibc2.41",
+    "software_renderer_threads": "4",
+    "tools": {
+      "cxx": {
+        "executable": "/usr/bin/c++",
+        "version": "c++ (Debian 14.2.0-19) 14.2.0"
+      },
+      "cmake": {
+        "executable": "/workspace/work/editor-resume-20261130/toolchain/python/cmake/data/bin/cmake",
+        "version": "cmake version 3.31.6"
+      },
+      "ninja": {
+        "executable": "/workspace/work/editor-resume-20261130/toolchain/python/bin/ninja",
+        "version": "1.11.1.git.kitware.jobserver-1"
+      },
+      "zig": {
+        "executable": "/workspace/work/editor-resume-20261130/toolchain/python/ziglang/zig",
+        "version": "0.14.0"
+      },
+      "slang": {
+        "executable": "/workspace/work/editor-resume-20261130/toolchain/slang/bin/slangc",
+        "version": "2026.18"
+      },
+      "reflection_clang": {
+        "executable": "/workspace/work/editor-resume-20261130/toolchain/usr/bin/clang++",
+        "version": "Debian clang version 19.1.7 (3+b1)"
+      }
+    },
+    "features": {
+      "NEXORA_BUILD_PROJECT_PLAYER": "ON",
+      "NEXORA_BUILD_SHOWCASE": "ON",
+      "NEXORA_BUILD_VULKAN_SANITIZER_CONTROL": "OFF",
+      "NEXORA_CRYPTOGRAPHY_BACKEND": "OPENSSL",
+      "NEXORA_ENABLE_2D": "ON",
+      "NEXORA_ENABLE_AI_RUNTIME_BRIDGE": "ON",
+      "NEXORA_ENABLE_ANIMATION_V2": "ON",
+      "NEXORA_ENABLE_ASSET_PIPELINE": "ON",
+      "NEXORA_ENABLE_CAPTURE_ENCODER": "OFF",
+      "NEXORA_ENABLE_CRYPTOGRAPHY": "ON",
+      "NEXORA_ENABLE_D3D12_OPACITY_MICROMAPS": "OFF",
+      "NEXORA_ENABLE_D3D12_PREVIEW": "OFF",
+      "NEXORA_ENABLE_D3D12_SER": "OFF",
+      "NEXORA_ENABLE_D3D12_WORK_GRAPHS": "OFF",
+      "NEXORA_ENABLE_DEDICATED_SERVER": "ON",
+      "NEXORA_ENABLE_EDITOR": "ON",
+      "NEXORA_ENABLE_EDITOR_GRAPHICAL_SHELL": "ON",
+      "NEXORA_ENABLE_EDITOR_SDK": "ON",
+      "NEXORA_ENABLE_GAMEPLAY_SIMULATION": "ON",
+      "NEXORA_ENABLE_LARGE_WORLD": "ON",
+      "NEXORA_ENABLE_MEDIA_DRM": "OFF",
+      "NEXORA_ENABLE_MIMALLOC": "OFF",
+      "NEXORA_ENABLE_NATIVE_BACKENDS": "ON",
+      "NEXORA_ENABLE_NETWORK": "ON",
+      "NEXORA_ENABLE_PLATFORM": "ON",
+      "NEXORA_ENABLE_POSE_SEARCH": "ON",
+      "NEXORA_ENABLE_PRESENTATION": "ON",
+      "NEXORA_ENABLE_PROJECT_PLAYER_NATIVE": "ON",
+      "NEXORA_ENABLE_SCENE_RENDERING": "ON",
+      "NEXORA_ENABLE_SHIPPING": "ON",
+      "NEXORA_ENABLE_SLANG": "ON",
+      "NEXORA_ENABLE_VULKAN_BACKEND": "ON",
+      "NEXORA_ENABLE_WINDOW_PRESENTATION": "ON",
+      "NEXORA_ENABLE_ZIG_GAMEPLAY": "ON",
+      "NEXORA_FEATURE_API_SAMPLES": "ON",
+      "NEXORA_FEATURE_EDITOR_API_SAMPLES": "ON",
+      "NEXORA_FEATURE_EXAMPLE_PLUGIN": "ON",
+      "NEXORA_FEATURE_SCALAR_MATERIAL_TOOL": "ON",
+      "NEXORA_HEADLESS": "OFF",
+      "NEXORA_LINK_MODE": "Modular",
+      "NEXORA_CRYPTOGRAPHY_OPENSSL_AVAILABLE": "ON"
+    },
+    "tools_environment_sha256": "e60944531aab352899c5ffcc75e340bb1c9c520b4b422479b44983278dbab3e9",
+    "vulkan_layer_readiness": {
+      "layers": [
+        "VK_LAYER_INTEL_nullhw",
+        "VK_LAYER_KHRONOS_validation",
+        "VK_LAYER_MESA_overlay"
+      ],
+      "user_manifest_directory": "/workspace/work/editor-resume-20261130/data/vulkan/explicit_layer.d",
+      "mode": "real Vulkan loader enumeration, no environment variables changed in the running gate"
+    },
+    "debian_packages": {
+      "clang-19": {
+        "version": "1:19.1.7-3+b1",
+        "sha256": "bbb74458d782b7792b61b0eed92746df5e6d033778c045cf8c2b3835b7c4efc4",
+        "depends": "libc6 (>= 2.34), libclang-cpp19 (>= 1:19.1.7), libgcc-s1 (>= 3.0), libllvm19 (= 1:19.1.7-3+b1), libstdc++6 (>= 11), libstdc++-14-dev, libgcc-14-dev, libobjc-14-dev, libclang-common-19-dev (= 1:19.1.7-3+b1), llvm-19-linker-tools (= 1:19.1.7-3+b1), libclang1-19 (= 1:19.1.7-3+b1), libc6-dev, binutils"
+      },
+      "glslang-tools": {
+        "version": "15.1.0+1.4.309.0-1",
+        "sha256": "c3025c4af63244296bc9d466746763c809d3f3f126408fc2c7b07070886a7759",
+        "depends": "libc6 (>= 2.38), libstdc++6 (>= 13.1), spirv-tools (>= 2025.1~rc1)"
+      },
+      "libclang-common-19-dev": {
+        "version": "1:19.1.7-3+b1",
+        "sha256": "4018e40e2d4144fe38c45822e68cca63c1bf6c7872c3073ebb262ad4b2f9b8bc",
+        "depends": ""
+      },
+      "libclang-cpp19": {
+        "version": "1:19.1.7-3+b1",
+        "sha256": "a7d2b6df51050834f6ea5c0d5e34869c2298b0bcdaa91eff17ba3db2cd545c47",
+        "depends": "libc6 (>= 2.38), libgcc-s1 (>= 3.0), libllvm19 (= 1:19.1.7-3+b1), libstdc++6 (>= 12)"
+      },
+      "libclang1-19": {
+        "version": "1:19.1.7-3+b1",
+        "sha256": "4e7e2a5fe236e280d32fb529350b3c1cfd9410a964629a57ea079a314c45d7a3",
+        "depends": "libc6 (>= 2.38), libgcc-s1 (>= 3.0), libllvm19 (>= 1:19.1.0), libstdc++6 (>= 11)"
+      },
+      "libgc1": {
+        "version": "1:8.2.8-1",
+        "sha256": "0279fc16692a3a4a6d5f84051f5e55fc721f3cbb0e2bbc052d8980888f18c698",
+        "depends": "libc6 (>= 2.38), libstdc++6 (>= 4.1.1)"
+      },
+      "libobjc4": {
+        "version": "14.2.0-19",
+        "sha256": "d48411ec79114d5941256dddb1720fc65cbe4733285b29d5ecc87eb452ab30d9",
+        "depends": "gcc-14-base (= 14.2.0-19), libc6 (>= 2.38), libgc1 (>= 1:7.2d), libgcc-s1 (>= 3.0)"
+      },
+      "libvulkan-dev": {
+        "version": "1.4.309.0-1",
+        "sha256": "8d329d465e16168afff58b1bd0dd6db46aac2cc3f56054a481b25a04e90b345a",
+        "depends": "libvulkan1 (= 1.4.309.0-1), python3:any"
+      },
+      "libvulkan1": {
+        "version": "1.4.309.0-1",
+        "sha256": "f47da79cd140264fe21cceb08bc87a71bc7fec05819e4a421f3f518d21101a37",
+        "depends": "libc6 (>= 2.38)"
+      },
+      "libx11-6": {
+        "version": "2:1.8.12-1",
+        "sha256": "b5a3fd3bf8c8fd0364bfb9bea00dcba7fc301229bd02dded084632d31f5b0fb3",
+        "depends": "libc6 (>= 2.38), libxcb1 (>= 1.11.1), libx11-data"
+      },
+      "libx11-dev": {
+        "version": "2:1.8.12-1",
+        "sha256": "530de60c9c6dadd997ae7d74eca2a41b25e849373a5ad5dcdb619aa05713d6e0",
+        "depends": "libx11-6 (= 2:1.8.12-1), libxau-dev, libxdmcp-dev, x11proto-dev (>= 2019.2-1), xtrans-dev, libxcb1-dev"
+      },
+      "libxcb1-dev": {
+        "version": "1.17.0-2+b1",
+        "sha256": "669949f8d5dff76616630d839b9047b76af553c62c376458094bd759f8fdb903",
+        "depends": "libxcb1 (= 1.17.0-2+b1), libxau-dev, libxdmcp-dev"
+      },
+      "libxdo3": {
+        "version": "1:3.20160805.1-5.1",
+        "sha256": "d634e25d2b50af140ee9f44bab507fcfb665f3556fd483faefdb56e85598cc12",
+        "depends": "libc6 (>= 2.4), libx11-6, libxinerama1 (>= 2:1.1.4), libxkbcommon0 (>= 0.5.0), libxtst6 (>= 2:1.2.5)"
+      },
+      "llvm-19-linker-tools": {
+        "version": "1:19.1.7-3+b1",
+        "sha256": "874a0a5cde797cda3e94e9310a0a9958608f526f177637414a8ce9620c804818",
+        "depends": "libc6 (>= 2.38), libgcc-s1 (>= 3.0), libllvm19 (>= 1:19.1.0), libstdc++6 (>= 11)"
+      },
+      "mesa-vulkan-drivers": {
+        "version": "25.0.7-2+deb13u1",
+        "sha256": "caf2f7d296b7522efe74e40a74bce762a3ce84c33b53b5e54e1248ac2e0a13a5",
+        "depends": "libvulkan1, libc6 (>= 2.39), libdrm-amdgpu1 (>= 2.4.121), libdrm2 (>= 2.4.121), libelf1t64 (>= 0.142), libexpat1 (>= 2.0.1), libgcc-s1 (>= 4.2), libllvm19 (>= 1:19.1.0), libstdc++6 (>= 11), libwayland-client0 (>= 1.23.0), libx11-xcb1, libxcb-dri3-0 (>= 1.17.0), libxcb-present0 (>= 1.17.0), libxcb-randr0 (>= 1.13), libxcb-shm0, libxcb-sync1, libxcb-xfixes0, libxcb1 (>= 1.9.2), libxshmfence1, libzstd1 (>= 1.5.5), zlib1g (>= 1:1.1.4)"
+      },
+      "spirv-tools": {
+        "version": "2025.1~rc1-1",
+        "sha256": "2cc272ef1340cf0b47de6c5fcccaf91574d7a8f4061abb718d6c639463e85aab",
+        "depends": "libc6 (>= 2.38), libstdc++6 (>= 13.1)"
+      },
+      "vulkan-validationlayers": {
+        "version": "1.4.309.0-1",
+        "sha256": "ff7e18ef011ff448ac799daf16134a676ccf9c5987e1a9f4b779611ed5fc3b0d",
+        "depends": "libc6 (>= 2.38), libgcc-s1 (>= 3.4), libstdc++6 (>= 14)"
+      },
+      "x11-xkb-utils": {
+        "version": "7.7+9",
+        "sha256": "745e29c79bb435d057cdbf8bb59a35fa33e818e566cb754674f44d381ccd4317",
+        "depends": "libc6 (>= 2.38), libx11-6, libxaw7 (>= 2:1.0.14), libxkbfile1 (>= 1:1.1.0), libxrandr2 (>= 2:1.2.99.2), libxt6t64"
+      },
+      "x11proto-dev": {
+        "version": "2024.1-1",
+        "sha256": "6a6764500eb8171d3cd6d793c09902974f8ea87bd20c68d9eac5f1eeaf3fc407",
+        "depends": "xorg-sgml-doctools (>= 1:1.5)"
+      },
+      "xdotool": {
+        "version": "1:3.20160805.1-5.1",
+        "sha256": "98ac8681533b01020c7288fb2e9de403d586747dab48cfd58e04cb00d0c44fb1",
+        "depends": "libc6 (>= 2.38), libx11-6, libxdo3 (>= 1:3.20150503.1)"
+      },
+      "xkb-data": {
+        "version": "2.42-1",
+        "sha256": "196ff18533382f64e057ea49df2bb486bd4275a4cc0917361edb560b8756dada",
+        "depends": ""
+      },
+      "xorg-sgml-doctools": {
+        "version": "1:1.11-1.1",
+        "sha256": "168345058319094e475a87ace66f5fb6ae802109650ea8434d672117982b5d0a",
+        "depends": ""
+      },
+      "xserver-common": {
+        "version": "2:21.1.16-1.3+deb13u4",
+        "sha256": "94bc0dcceeefabd4f706af19b3424de7f827758d0ebad5c18c52e73365d7f3ab",
+        "depends": "x11-common, xkb-data, x11-xkb-utils"
+      },
+      "xtrans-dev": {
+        "version": "1.4.0-1",
+        "sha256": "9ce1af9464faee0c679348dd11cdf63934c12e734a64e0903692b0cb5af38e06",
+        "depends": ""
+      },
+      "xvfb": {
+        "version": "2:21.1.16-1.3+deb13u4",
+        "sha256": "893d87bf159b6de077a929fc796a73c39f837d45310b2076e3eeebebb80552b6",
+        "depends": "xserver-common (>= 2:21.1.16-1.3+deb13u4), libaudit1 (>= 1:2.2.1), libc6 (>= 2.38), libgl1, libnettle8t64, libpixman-1-0 (>= 0.30.0), libselinux1 (>= 3.1~), libsystemd0, libunwind8, libxau6 (>= 1:1.0.11), libxdmcp6, libxfont2 (>= 1:2.0.1)"
+      }
+    }
+  },
+  "full_gate_cases": {
+    "editor.game_script_compiler": 2.53909,
+    "editor.script_build_console_ingress": 0.0124072,
+    "editor.core_console_ingress": 0.0109434,
+    "editor.linux_script_console_diagnostics": 9.48935,
+    "editor.linux_packaged_source_reload": 1625.38,
+    "editor.linux_packaged_source_reimport": 362.469,
+    "editor.linux_packaged_source_interleaved": 320.14
+  }
+}
