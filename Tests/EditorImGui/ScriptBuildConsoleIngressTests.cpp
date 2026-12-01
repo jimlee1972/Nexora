@@ -1,5 +1,9 @@
+#include "CoreConsoleIngress.h"
+#include "GameScriptCompiler.h"
 #include "ScriptBuildConsoleIngress.h"
+#include "ScriptBuildOutputIngress.h"
 #include <iostream>
+#include <semaphore>
 #include <stdexcept>
 
 namespace {
@@ -207,6 +211,114 @@ void ExactSourceBudget() {
               console.DroppedCount() == 1 && console.Snapshot().size() == 2,
           "one-byte source overflow was not a single known suppressed record");
 }
+void RealCompilerOutputSnapshots() {
+  core::AsyncLogService logs{16};
+  logs.Start();
+  runtime::RuntimeConsole console{16};
+  editor::preview::CoreConsoleIngress core_ingress{logs, console, "NexoraEditor"};
+  editor::preview::ScriptBuildOutputIngress output{logs};
+  ScriptBuildConsoleIngress diagnostics{console};
+  std::binary_semaphore published{0}, resume{0};
+  editor::preview::GameScriptCompiler compiler([&](auto request, const auto &, std::string *error)
+                                                   -> std::optional<editor::PreparedGameScript> {
+    for (auto stage : {editor::GameBuildStage::CompileAndTest, editor::GameBuildStage::Verify,
+                       editor::GameBuildStage::ReadyToPublish}) {
+      request.progress(
+          editor::ObserveGameBuildProgress(stage, stage == editor::GameBuildStage::CompileAndTest
+                                                      ? "src/game.zig:12:7: error: actual error\n"
+                                                      : ""));
+      published.release();
+      if (!resume.try_acquire_for(std::chrono::seconds(5)))
+        throw std::runtime_error("output observation did not release the worker");
+    }
+    *error = "fixture compiler error";
+    return {};
+  });
+  const editor::preview::GameScriptCompiler::Key key{scope.project, scope.play, scope.source};
+  Require(compiler.Request(key, {}), "real compiler request failed");
+  for (unsigned phase = 0; phase < 3; ++phase) {
+    Require(published.try_acquire_for(std::chrono::seconds(5)), "compiler progress not published");
+    auto progress = compiler.PollProgress(key);
+    Require(progress && progress->output == "src/game.zig:12:7: error: actual error\n" &&
+                progress->diagnostics.size() == 1,
+            "real compiler no longer carries its previous output/diagnostic snapshot");
+    Require(output.Poll(*progress, scope, scope) && diagnostics.Poll(*progress, scope, scope),
+            "current compiler projection rejected");
+    logs.Flush();
+    core_ingress.Poll();
+    resume.release();
+  }
+  compiler.Shutdown();
+  const auto rows = console.Snapshot();
+  Require(logs.CrashRingSnapshot().size() == 1 && rows.size() == 2 &&
+              rows[0].category == "ScriptDiagnostic" &&
+              rows[0].severity == runtime::RuntimeLogSeverity::Error &&
+              rows[1].category == "Script Build" &&
+              rows[1].severity == runtime::RuntimeLogSeverity::Info &&
+              rows[1].message == "src/game.zig:12:7: error: actual error\n" &&
+              console.DroppedCount() == 0,
+          "inherited phases replayed output, lost diagnostics or invented record loss");
+}
+void OutputContextOwnershipAndAdmission() {
+  core::AsyncLogService logs{32};
+  logs.Start();
+  editor::preview::ScriptBuildOutputIngress output{logs};
+  auto progress = editor::ObserveGameBuildProgress(editor::GameBuildStage::CompileAndTest, "one");
+  progress.output.reserve(1024 * 1024);
+  Require(output.Poll(progress, scope, scope) && output.RememberedOutputBytes() == 3,
+          "output bytes or ownership bound changed");
+  auto foreign = scope;
+  ++foreign.source;
+  Require(output.Poll(progress, scope, foreign) && output.Poll(progress, {}, {}),
+          "foreign/detached observation handling changed");
+  progress.output = "two";
+  Require(output.Poll(progress, scope, scope), "changed same-context output suppressed");
+  progress.output = "one";
+  Require(output.Poll(progress, scope, scope), "changed-back output suppressed");
+  Require(output.Poll(progress, foreign, foreign) && !output.Poll(progress, scope, scope),
+          "new source suppressed or regressed source admitted");
+  auto restarted = scope;
+  ++restarted.play;
+  restarted.source = 1;
+  Require(output.Poll(progress, restarted, restarted), "new Play lost identical output");
+  auto project = scope;
+  ++project.project;
+  Require(output.Poll(progress, project, project), "new project lost identical output");
+  auto invalid = progress;
+  invalid.output.assign(GameBuildProgress::kMaximumOutputBytes + 1, 'x');
+  Require(!output.Poll(invalid, project, project), "oversized output admitted");
+  invalid.output.assign(1, static_cast<char>(0xff));
+  Require(!output.Poll(invalid, project, project), "malformed UTF-8 output admitted");
+  invalid.output.assign("bad\0text", 8);
+  Require(!output.Poll(invalid, project, project), "NUL output admitted");
+  invalid = progress;
+  invalid.stage = static_cast<editor::GameBuildStage>(255);
+  Require(!output.Poll(invalid, project, project) && output.Poll(progress, project, project),
+          "invalid observation corrupted output identity");
+  progress.output.clear();
+  Require(output.Poll(progress, project, project), "empty phase rejected");
+  progress.output = "one";
+  Require(output.Poll(progress, project, project), "empty phase corrupted previous output");
+  progress.output.assign(GameBuildProgress::kMaximumOutputBytes - 3, 'x');
+  progress.output += "\xe4\xbe\x86";
+  Require(output.Poll(progress, project, project) &&
+              output.RememberedOutputBytes() == GameBuildProgress::kMaximumOutputBytes,
+          "inclusive UTF-8 output byte budget rejected");
+  logs.Flush();
+  const auto rows = logs.CrashRingSnapshot();
+  Require(rows.size() == 7 && rows[0].message == "one" && rows[1].message == "two" &&
+              rows[2].message == "one" && rows.back().message == progress.output,
+          "scope identity, changed snapshots, owning bytes or exact limits changed");
+
+  core::AsyncLogService disabled{4, 0};
+  disabled.Start();
+  editor::preview::ScriptBuildOutputIngress rejected{disabled};
+  Require(rejected.Poll(progress, scope, scope) && rejected.Poll(progress, scope, scope) &&
+              disabled.SnapshotSince(0).rejected_records == 1 &&
+              rejected.Poll(progress, foreign, foreign) &&
+              disabled.SnapshotSince(0).rejected_records == 2,
+          "Core rejection retried the same output or lost a new context attempt");
+}
 } // namespace
 int main() {
   try {
@@ -216,6 +328,8 @@ int main() {
     MalformedAndByteLimits();
     OptionalLocationsAndIndependentFlags();
     ExactSourceBudget();
+    RealCompilerOutputSnapshots();
+    OutputContextOwnershipAndAdmission();
     std::cout << "Scoped structured script diagnostics, rolling identities and explicit loss units "
                  "verified\n";
     return 0;

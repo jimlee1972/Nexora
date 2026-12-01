@@ -660,8 +660,21 @@ The native owner also projects the existing `GameBuildProgress` diagnostics into
 project/Play/source filtering and labels the same post-observation context. Note, Warning and
 Error map to Info, Warning and Error. Reported file/line/column are optional text provenance;
 unlocated tool errors retain the context alone. No path resolution/navigation, worker callback,
-authoring write, artifact verification or gameplay admission is added. The existing sanitized
-`Script Build` Info route and all watcher/compiler/reload decisions remain unchanged.
+authoring write, artifact verification or gameplay admission is added. The sanitized
+`Script Build` Info route still uses the existing Core async producer and Core-to-Runtime
+Console ingress; watcher/compiler/reload decisions remain unchanged.
+
+The private owner-thread output adapter retains one owning snapshot of at most 16 KiB, keyed by
+the current project/Play/source context. Later phases carrying identical unchanged output do not
+publish it again. Changed output, including a return to an earlier value, and identical bytes in
+a new source/Play/project context still publish. Empty, foreign or detached observations do not
+clear the remembered output; regressed source epochs and malformed/over-budget snapshots reject
+before changing it. Ownership allocation precedes Core publication and identity commit cannot
+throw afterwards. Core rejection consumes that attempt once; its existing record-loss accounting
+is unchanged. Suppressing a duplicate snapshot is not reported as lost output bytes or records.
+Structured diagnostics and truncation flags continue through their independent projection.
+This follow-up passes full Linux qualification, **571/571 (6273.44s)**; see the
+[scoped record](../../Tools/Build/evidence/EditorWorkflow/Script-Output-Snapshots-Linux.md).
 
 Each observation admits at most 32 input diagnostics with respective 1024-byte file/message
 limits. Fields use Runtime Console's NUL-free valid UTF-8 policy. The projection does not parse

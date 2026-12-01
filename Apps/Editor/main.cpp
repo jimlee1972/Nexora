@@ -18,6 +18,7 @@
 #include "LiveGameScript.h"
 #include "PackagedPlayContext.h"
 #include "ScriptBuildConsoleIngress.h"
+#include "ScriptBuildOutputIngress.h"
 #if defined(NEXORA_HAS_2D)
 #include "PackagedSpriteReimport.h"
 #include "PackagedSpriteTextures.h"
@@ -1048,6 +1049,7 @@ int RunGraphical(std::optional<ProjectState> project,
   nexora::editor::preview::BuildDiagnosticIngress build_diagnostic_ingress{console};
 #if NEXORA_ASSET_PIPELINE_ENABLED
   nexora::editor::preview::ScriptBuildConsoleIngress script_build_console_ingress{console};
+  nexora::editor::preview::ScriptBuildOutputIngress script_build_output_ingress{core_logs};
   nexora::editor::preview::GameBuildConsoleIngress game_build_console_ingress{console};
   nexora::editor::preview::GameRunConsoleIngress game_run_console_ingress{console};
 #endif
@@ -3281,11 +3283,11 @@ int RunGraphical(std::optional<ProjectState> project,
                         << " source=" << live_script.Current().source << '\n';
             ui.SetGameplayStatus(std::string(nexora::editor::GameBuildStageLabel(progress->stage)) +
                                  " in background.");
-            if (!progress->output.empty())
-              log(nexora::runtime::RuntimeLogSeverity::Info, "Script Build", progress->output);
             const auto script_key = live_script.Current();
             const nexora::editor::preview::ScriptBuildConsoleIngress::Context script_context{
                 script_key.project, script_key.play, script_key.source};
+            static_cast<void>(
+                script_build_output_ingress.Poll(*progress, script_context, script_context));
             static_cast<void>(
                 script_build_console_ingress.Poll(*progress, script_context, script_context));
           }
