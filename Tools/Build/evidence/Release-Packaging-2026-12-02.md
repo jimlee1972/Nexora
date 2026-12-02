@@ -27,7 +27,7 @@ in task-owned temporary directories. Clang 19.1.7 was added to PATH for reflecti
 | --- | --- |
 | `cmake --preset linux-development` | PASS |
 | `cmake --build --preset linux-development` | PASS |
-| `ctest --preset linux-development` | PASS: 269 passed, 18 skipped, 0 failed; 242.53 seconds |
+| `ctest --preset linux-development` | PASS: 269 passed, 18 skipped, 0 failed; final rerun 176.62 seconds |
 | `python3 -m unittest discover -s Tools/Editor/tests -v` | PASS: 9 tests |
 | `python3 Tools/Build/TestDocumentationCI.py` | PASS: 16 tests |
 | `actionlint -shellcheck= .github/workflows/release.yml .github/workflows/editor-release.yml .github/workflows/editor-windows-package.yml` | PASS with actionlint 1.7.11; optional ShellCheck disabled |
@@ -41,6 +41,15 @@ The first full CTest attempt failed 11 tests because Clang was missing and the d
 directory was read-only. After correcting the environment, the full gate above passed without
 changing test assertions or deadlines. The 18 skips retain existing display/Vulkan/font admission;
 they are not native rendering/font passes. No Shipping linkage boundary changed.
+
+The original `3b90ab84c197` GitHub Build found two existing Windows test compilation failures in
+both desktop and mimalloc configurations: MSVC C4389 from comparing `optional<uint32_t>` against
+signed literals, and C4267 from passing a four-element array's `size_t` count into a `uint32_t` API.
+The tests now use unsigned literals and an explicit count cast, matching surrounding code. No
+assertions or `/WX` settings changed. Both touched C++ files were formatted with clang-format
+19.1.7. Configure, the full Development build and all 287 registered tests were rerun after the
+type corrections; the final result is recorded above. The earlier successful full run took
+242.53 seconds. Windows CI must validate the corrected test sources before merging.
 
 The historical successful `v0.0.0-rc.4` tag Build was read through the actual GitHub API to confirm
 that the new tag-name/head-SHA selection identifies the tag run instead of a branch run at the
