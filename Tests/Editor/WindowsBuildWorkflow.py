@@ -196,16 +196,15 @@ class Native:
         self.user.GetClientRect(hwnd, C.byref(rect))
         require(0 <= x < rect.right and 0 <= y < rect.bottom, "Control outside Editor client")
         self.record("click_begin", x=x, y=y, window=self.observe(hwnd))
-        foreground = bool(self.user.SetForegroundWindow(hwnd))
-        self.record("set_foreground", hwnd=int(hwnd), accepted=foreground)
-        if not foreground and self.user.GetForegroundWindow() != hwnd:
+        foreground_window = self.user.GetForegroundWindow()
+        if foreground_window != hwnd:
             # The launched game can own Windows' foreground lock. Attach native input
             # queues only for the activation request; never forge a focus observation.
             message = W.MSG()
             self.user.PeekMessageW(C.byref(message), None, 0, 0, 0)
             current = self.kernel.GetCurrentThreadId()
             target = self.user.GetWindowThreadProcessId(hwnd, None)
-            active = self.user.GetWindowThreadProcessId(self.user.GetForegroundWindow(), None)
+            active = self.user.GetWindowThreadProcessId(foreground_window, None)
             attached = []
             try:
                 for thread in dict.fromkeys((active, target)):
@@ -222,6 +221,9 @@ class Native:
                     detached = bool(self.user.AttachThreadInput(current, thread, False))
                     self.record("detach_input", source=current, target=thread, accepted=detached)
                     require(detached, "Cannot detach the native activation input queue")
+        else:
+            accepted = bool(self.user.SetForegroundWindow(hwnd))
+            self.record("set_foreground", hwnd=int(hwnd), accepted=accepted)
         # A successful activation request can precede the Editor's focus event/frame.
         # Observe delivery before the single click, then acknowledge each mouse phase.
         observed(lambda state: self.user.GetForegroundWindow() == hwnd and
