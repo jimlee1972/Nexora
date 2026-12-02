@@ -399,7 +399,18 @@ def main():
                                  observe('scene sprite ui').get('keys', '')[index:index + 1] ==
                                  ('1' if down else '0'), 'processed Content search chord', timeout=8)
                         if text:
-                            send('type', '--clearmodifiers', '--delay', '5', text)
+                            # Keep native typing paced by processed UI text. ImGui trickles
+                            # queued key/modifier transitions across frames; a bulk synthetic
+                            # burst can outrun it on software Vulkan. The entire string shares
+                            # the original eight-second acknowledgement budget.
+                            deadline = time.monotonic() + 8
+                            for count, character in enumerate(text, 1):
+                                send('type', '--delay', '5', character)
+                                prefix = text[:count].encode('utf-8').hex()
+                                wait(lambda _, prefix=prefix:
+                                     observe('scene sprite ui').get('search_hex') == prefix,
+                                     'processed Content search prefix',
+                                     timeout=max(0, deadline - time.monotonic()))
                         else:
                             # Typing an empty string does not delete the selected old query.
                             send('key', 'BackSpace')

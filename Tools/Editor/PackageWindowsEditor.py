@@ -423,6 +423,7 @@ def main():
         licenses.mkdir()
         shutil.copy2(Path(__file__).resolve().parents[2] / 'LICENSE', licenses / 'Nexora-MIT.txt')
         shutil.copy2(args.imgui_license, licenses / 'DearImGui-MIT.txt')
+        shutil.copy2(Path(__file__).resolve().parents[2] / 'Engine/Physics2D/Box2D-MIT.txt', licenses / 'Box2D-MIT.txt')
         if args.openssl_root:
             openssl_license = next((args.openssl_root / name for name in ('LICENSE.txt', 'LICENSE', 'LICENSE.md')
                                     if (args.openssl_root / name).is_file()), None)

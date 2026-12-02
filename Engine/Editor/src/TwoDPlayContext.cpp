@@ -63,6 +63,7 @@ std::optional<twod::SpriteFrame> TwoDPlayContext::ExtractFrame(std::uint32_t wid
     std::sort(poses->begin(), poses->end(),
               [](const auto &a, const auto &b) { return a.id < b.id; });
     std::vector<twod::SpriteInstance> instances;
+    std::vector<twod::SpriteIdentity> identities;
     bool overflow{};
     const auto append = [&](twod::Sprite sprite, const runtime::TransformMatrix &matrix) {
       if (instances.size() == kMaximumFrameInstances) {
@@ -73,14 +74,21 @@ std::optional<twod::SpriteFrame> TwoDPlayContext::ExtractFrame(std::uint32_t wid
       instances.push_back({instances.size() + 1, std::move(sprite), matrix});
     };
     for (const auto &pose : *poses)
-      if (const auto *sprite = scene_->Find(pose.id))
+      if (const auto *sprite = scene_->Find(pose.id)) {
+        identities.push_back({pose.id, instances.size() + 1});
         append(*sprite, pose.matrix);
+      }
     pool_.ForEach(
         [&](auto &instance) { append(instance.sprite, runtime::ToMatrix(instance.transform)); });
     for (const auto &instance : tiles->instances)
       append(instance.sprite, instance.matrix);
     if (overflow)
       return std::nullopt;
+    const twod::SpriteScene *metadata[]{&*scene_};
+    const auto sorting = twod::CollectFrameSorting(metadata, world_, identities);
+    const auto masks = twod::CollectFrameMasks(metadata, world_, identities, instances);
+    if (!sorting || !masks)
+      return {};
     return twod::ExtractSprites(
         instances, camera,
         [atlas = atlas_, texture](twod::AssetId id) -> std::optional<twod::AtlasBinding> {
@@ -97,7 +105,8 @@ std::optional<twod::SpriteFrame> TwoDPlayContext::ExtractFrame(std::uint32_t wid
           return found == sources->end() || found->id != id
                      ? nullptr
                      : std::shared_ptr<const twod::SpriteAsset>(sources, &*found);
-        });
+        },
+        {sorting->groups, sorting->members}, {}, masks->View());
   } catch (...) {
     return std::nullopt;
   }

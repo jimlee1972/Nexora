@@ -206,7 +206,7 @@ Editor／C／Zig 存取仍不支援，沒有擴張 wire／schema 或功能範圍
 
 - Renderer 擷取 Sprite 資料並管理批次／排序；RHI 保留後端中立資源／命令，不另建私有 UI／VFX 場景渲染分支。
 - Runtime 管理 Component 狀態、固定步進及識別；Atlas／Clip 沿用既有匯入／Cook、穩定引用、世代與退役釋放規則。
-- 查詢回傳通用重疊／命中資料，由應用解釋；完整 2D 剛體延後，本計畫不選定新物理相依。
+- 查詢回傳通用重疊／命中資料，由應用解釋；完整 2D 剛體已由可選 Box2D 模組實作；目前驗收見[進階整合交付](Advanced_Sprite_Plan.md)。
 - Editor 管理製作 Metadata／Transaction；Shipping 不得依賴其 UI 或工具。
 - 後續公共 C++／C ABI、序列化與 Optional Module 變更須審查 Contract；模組相依登錄
   `Config/Modules/modules.json` 並提供 Feature Option。TwoD 以 Feature 控制，依賴 Runtime／Presentation；
@@ -272,7 +272,7 @@ Linux 可驗證 Portable Contract 與 Vulkan 正確性；Windows 實體 PC／乾
 完成規劃不改 V1 基礎、Editor 或聚焦 AI 規劃百分比。細部驗收保留在模組／工具文件或證據目錄；
 Beads 仍是持久任務追蹤來源。
 
-延後：完整 2D 剛體、多人網路、額外平台，以及超出所列 P1 流程的進階製作功能。
+延後：多人網路、額外平台，以及超出所列 P1 流程的進階製作功能。
 
 ## 7. 雲端交付與保留證據
 
@@ -1275,3 +1275,12 @@ Workflow **5/9**、圖形化 Editor **0/8**、TwoD **9/11**、ED-WF-07／08 及�
 
 PR review followup 補強最大 Clip 閉包成本、無關損壞來源下的可用選項，以及 ID 排序／歷史後的
 切片選取；詳見[review 紀錄](../../Tools/Build/evidence/EditorWorkflow/ED-WF-AtlasClip-Review-Linux-2026-11-16.md)。
+
+
+## 2D 進階整合（2026-12-02）
+
+[六項功能交付](Advanced_Sprite_Plan.md) 取代較早的 Sprite／遮罩／動畫、主 Tilemap 與剛體
+延後範圍。場景持久化、Inspector 與 C／Zig 實體／pool 服務已實作；聚焦 Linux 契約、軟體
+Vulkan 原生像素及 Shipping 建置通過。✅ 六項實作已有 Linux 驗收，包含完整 gate 失敗項目
+的成功重跑及 32 次原生 source 替換；依更新的手動建置規則，同步版本手動 CI 仍待執行。既有 ED-WF
+所有權、TwoD 9/11、Editor 0/8 與實體 M6／M7／HD2D 驗收不變。

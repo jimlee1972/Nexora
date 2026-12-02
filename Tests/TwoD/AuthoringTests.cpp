@@ -47,6 +47,21 @@ void Run() {
   auto id = d.AddSprite(sprite, {2, 3, 0});
   Check(bool(id), "add sprite");
   Check(d.SetCollider(*id, {}), "set collider");
+#if defined(NEXORA_HAS_PHYSICS_2D)
+  const auto withoutBody = d.Save();
+  Check(d.SetBody(*id, physics2d::BodyDef{}) && d.Scene().FindBody(*id), "authored Body2D");
+  const auto withBody = d.Save();
+  editor::TwoDDocument bodyReopen;
+  Check(bodyReopen.Reopen(withBody) && bodyReopen.Save() == withBody &&
+            bodyReopen.Scene().Bodies().size() == 1,
+        "Body2D document persistence");
+  Check(d.Undo() && d.Save() == withoutBody && d.Redo() && d.Save() == withBody,
+        "Body2D document Undo/Redo");
+  d.SetReadOnly(true);
+  Check(!d.SetBody(*id, std::nullopt) && d.Save() == withBody, "readonly Body2D mutation");
+  d.SetReadOnly(false);
+#endif
+
   auto shapes = d.Scene().CollisionShapes();
   Check(shapes && shapes->size() == 1 && (*shapes)[0].center.x == 2 && (*shapes)[0].center.y == 3,
         "collider world position");

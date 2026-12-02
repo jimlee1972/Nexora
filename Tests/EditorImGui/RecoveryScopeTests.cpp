@@ -108,11 +108,10 @@ struct Fixture {
   void HoverDiscard(ProjectWorkspace &workspace) {
     auto *window = Modal();
     Require(window != nullptr, "recovery modal is absent");
-    // CursorPosPrevLine is the actual last submitted button's end/top, retained in this
-    // window's layout state. Do not assume popup placement, a fixed label width or screen DPI.
-    const auto button_width = nexora::editor::imgui::detail::IconButtonExtent();
-    const auto x = window->DC.CursorPosPrevLine.x - button_width * 0.5F;
-    const auto y = window->DC.CursorPosPrevLine.y + button_width * 0.5F;
+    // Use the submitted item's geometry, not private end-of-line layout bookkeeping.
+    const auto point = EditorImGuiTestAccess::RecoveryDiscardPosition(host);
+    Require(point.has_value(), "actual Discard button has no visible rectangle");
+    const auto [x, y] = *point;
     Send(WindowEventType::Pointer, static_cast<int>(x * dpi), static_cast<int>(y * dpi));
     Frame(&workspace);
   }

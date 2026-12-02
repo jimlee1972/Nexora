@@ -13,7 +13,7 @@ Windows CI 只能提供自動化證據；下列項目必須在 Windows 目標機
 ## Visual Studio 2022 generator 的建置路徑
 
 下列是已在本機執行的 x64 MSVC／DX12 Shipping 組合。先進入 Visual Studio x64 developer
-shell，確認 `dumpbin` 在 PATH，並使用專案指定的 Zig 0.14.0。不要在同一個 build 目錄混用
+shell，確認 `dumpbin` 在 PATH，並使用專案指定的 Zig 0.17.1。不要在同一個 build 目錄混用
 Ninja 與 Visual Studio generator；既有目錄若使用其他 generator，請改用新的 `-B` 目錄。
 
 ```powershell
@@ -21,7 +21,7 @@ cmake --preset windows-showcase-shipping -G "Visual Studio 17 2022" -A x64 `
   -DCMAKE_CONFIGURATION_TYPES=Shipping -DNEXORA_BUILD_SHOWCASE=OFF `
   -DNEXORA_ENABLE_2D=ON -DNEXORA_ENABLE_EDITOR_GRAPHICAL_SHELL=OFF `
   -DNEXORA_ENABLE_VULKAN_BACKEND=OFF `
-  -DNEXORA_ZIG_EXECUTABLE="$PWD/.tools/zig-win-x86_64-0.14.0/zig.exe"
+  -DNEXORA_ZIG_EXECUTABLE="$PWD/.tools/zig-win-x86_64-0.17.1/zig.exe"
 cmake --build --preset windows-showcase-shipping --target NexoraTwoDPlayer `
   NexoraTwoDAssetCompiler NexoraTwoDAudioProbe NexoraZigTwoDSharedBuild --parallel 2
 ```

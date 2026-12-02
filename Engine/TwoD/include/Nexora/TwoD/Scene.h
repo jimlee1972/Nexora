@@ -2,13 +2,34 @@
 #include "Nexora/Math/Math.h"
 #include "Nexora/Presentation/RenderSurface.h"
 #include "Nexora/Runtime/Runtime.h"
+#include "Nexora/TwoD/AnimationStateMachine.h"
 #include "Nexora/TwoD/Assets.h"
 #include "Nexora/TwoD/Queries.h"
+#include "Nexora/TwoD/SpriteMasks.h"
+#if defined(NEXORA_HAS_PHYSICS_2D)
+#include "Nexora/Physics2D/Codec.h"
+#endif
 #include <functional>
 #include <map>
 #include <memory>
 
 namespace nexora::twod {
+enum class SpriteDrawMode : std::uint8_t { Simple = 0, Sliced = 1, Tiled = 2 };
+struct SpriteRenderSettings final {
+  SpriteDrawMode mode{SpriteDrawMode::Simple};
+  math::Vector2 size{1, 1};
+  // A live group anchor; zero inherits the scene hierarchy (ungrouped for pooled values).
+  runtime::Id sortingGroup{};
+  friend bool operator==(const SpriteRenderSettings &a, const SpriteRenderSettings &b) {
+    return a.mode == b.mode && a.size.x == b.size.x && a.size.y == b.size.y &&
+           a.sortingGroup == b.sortingGroup;
+  }
+};
+struct SortingGroupSettings final {
+  std::int32_t layer{}, order{};
+  bool sortY{};
+  friend bool operator==(const SortingGroupSettings &, const SortingGroupSettings &) = default;
+};
 struct Sprite final {
   AssetId atlas;
   std::uint32_t region{};
@@ -19,6 +40,8 @@ struct Sprite final {
   // Stable optional source identity. Source geometry overrides Atlas/region/size/pivot
   // during source-aware extraction; styles and the World/Y-sort anchor remain authored.
   std::optional<AssetId> source{};
+  SpriteRenderSettings render{};
+  SpriteMaskReceiver mask{};
 };
 [[nodiscard]] NEXORA_2D_API bool ValidateSprite(const Sprite &sprite) noexcept;
 struct Camera final {
@@ -67,7 +90,6 @@ struct Collider final {
 struct SpriteLocalQuad final {
   math::Vector2 minimum{}, maximum{};
 };
-enum class SpriteDrawMode : std::uint8_t { Sliced = 1, Tiled = 2 };
 // Optional frame-local override; source canvas Pivot and Border/PPU remain authoritative.
 struct SpriteDraw final {
   std::uint64_t instance{};
@@ -78,6 +100,7 @@ struct SpritePatch final {
   SpriteLocalQuad quad;
   // Normalized within the original source region, in top-left texture coordinates.
   math::Vector2 uvMinimum{}, uvMaximum{1, 1};
+  math::Vector2 sampleMinimum{}, sampleMaximum{1, 1};
 };
 [[nodiscard]] NEXORA_2D_API bool ValidateSpriteDraw(const SpriteDraw &) noexcept;
 // Requires an untrimmed source. Border widths shrink proportionally if necessary.
@@ -117,6 +140,14 @@ struct SpriteSorting final {
   std::span<const SortingGroup> groups;
   std::span<const SortingGroupMember> members;
 };
+struct SceneSorting final {
+  std::vector<SortingGroup> groups;
+  std::vector<SortingGroupMember> members;
+};
+struct SpriteIdentity final {
+  runtime::Id entity{};
+  std::uint64_t instance{};
+};
 // Copies a styled instance, replaces Atlas/region/size and supplies source-derived geometry.
 // Flip mirrors source geometry around the original Pivot and also uses existing UV flips.
 // No input is retained or changed. Missing/mismatched Atlas regions reject; resolve again
@@ -136,11 +167,15 @@ ExtractSprites(std::span<const SpriteInstance>, const Camera &, const AtlasResol
 [[nodiscard]] NEXORA_2D_API std::optional<SpriteFrame>
 ExtractSprites(std::span<const SpriteInstance>, const Camera &, const AtlasResolver &,
                const SpriteAssetResolver &, const SpriteSorting &);
-// Draw overrides require source-bound inputs. Tiled extraction requires nearest sampling.
+// Draw overrides require source-bound inputs. Filtered patches clamp samples within each slice.
 // All prepared geometry, including culled parts, shares a 100,000-quad frame budget.
 [[nodiscard]] NEXORA_2D_API std::optional<SpriteFrame>
 ExtractSprites(std::span<const SpriteInstance>, const Camera &, const AtlasResolver &,
                const SpriteAssetResolver &, const SpriteSorting &, std::span<const SpriteDraw>);
+[[nodiscard]] NEXORA_2D_API std::optional<SpriteFrame>
+ExtractSprites(std::span<const SpriteInstance>, const Camera &, const AtlasResolver &,
+               const SpriteAssetResolver &, const SpriteSorting &, std::span<const SpriteDraw>,
+               const SpriteMasks &);
 // Sprite state augments an existing World/scene. The World must outlive this owner; methods
 // serialize with World mutations. No duplicate transforms or native backend objects are stored.
 class NEXORA_2D_API SpriteScene final {
@@ -148,6 +183,35 @@ public:
   SpriteScene(runtime::World &world, runtime::Id scene);
   bool Set(runtime::Id entity, Sprite sprite);
   bool Remove(runtime::Id entity);
+  void ForgetEntity(runtime::Id entity);
+  bool SetSortingGroup(runtime::Id entity, SortingGroupSettings);
+  bool RemoveSortingGroup(runtime::Id entity);
+  [[nodiscard]] const SortingGroupSettings *FindSortingGroup(runtime::Id entity) const noexcept;
+  [[nodiscard]] const std::map<runtime::Id, SortingGroupSettings> &SortingGroups() const noexcept {
+    return groups_;
+  }
+  // Read the exact live/candidate World without retaining it. Groups inherit hierarchy anchors.
+  [[nodiscard]] std::optional<SceneSorting> CollectSorting(const runtime::World &) const;
+#if defined(NEXORA_HAS_PHYSICS_2D)
+  bool SetBody(runtime::Id, physics2d::BodyDef);
+  bool RemoveBody(runtime::Id);
+  [[nodiscard]] const physics2d::BodyDef *FindBody(runtime::Id) const noexcept;
+  [[nodiscard]] const std::map<runtime::Id, physics2d::BodyDef> &Bodies() const noexcept {
+    return bodies_;
+  }
+#endif
+  bool SetMask(runtime::Id, SpriteMaskSettings,
+               std::span<const SpriteMaskReceiver> externalReceivers = {});
+  bool RemoveMask(runtime::Id);
+  [[nodiscard]] const std::map<runtime::Id, SpriteMaskSettings> &Masks() const noexcept {
+    return masks_;
+  }
+  bool SetAnimator(runtime::Id, const AnimationGraph &);
+  bool RemoveAnimator(runtime::Id);
+  [[nodiscard]] const std::map<runtime::Id, std::shared_ptr<const AnimationGraph>> &
+  Animators() const noexcept {
+    return animators_;
+  }
   bool SetCollider(runtime::Id entity, Collider collider);
   bool RemoveCollider(runtime::Id entity);
   [[nodiscard]] const Collider *FindCollider(runtime::Id entity) const noexcept;
@@ -184,6 +248,7 @@ private:
   friend class SceneSession;
   friend class GameplayGeneration;
   friend class GameSpriteSession;
+  friend class PhysicsSession;
   [[nodiscard]] bool CanRebindForReload(const runtime::World &) const noexcept;
   // Unpublished metadata is bound to the final World object, without inspecting/mutating its
   // current contents. GameSpriteSession validates against a separate read-only candidate view.
@@ -194,5 +259,19 @@ private:
   runtime::Id scene_;
   std::map<runtime::Id, Sprite> sprites_;
   std::map<runtime::Id, Collider> colliders_;
+  std::map<runtime::Id, SortingGroupSettings> groups_;
+  std::map<runtime::Id, SpriteMaskSettings> masks_;
+  std::map<runtime::Id, std::shared_ptr<const AnimationGraph>> animators_;
+#if defined(NEXORA_HAS_PHYSICS_2D)
+  std::map<runtime::Id, physics2d::BodyDef> bodies_;
+#endif
 };
+// Translate scene entity memberships into the caller's combined scene/pool/tile draw namespace.
+[[nodiscard]] NEXORA_2D_API std::optional<SceneSorting>
+CollectFrameSorting(std::span<const SpriteScene *const>, const runtime::World &,
+                    std::span<const SpriteIdentity>);
+[[nodiscard]] NEXORA_2D_API std::optional<SceneSpriteMasks>
+CollectFrameMasks(std::span<const SpriteScene *const>, const runtime::World &,
+                  std::span<const SpriteIdentity>, std::span<const SpriteInstance>);
+
 } // namespace nexora::twod

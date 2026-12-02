@@ -30,8 +30,10 @@ struct PlayerContext final {
     if (output->struct_size < NEXORA_2D_API_V1_BASE_SIZE)
       return NEXORA_GAMEPLAY_ERROR_UNSUPPORTED;
     auto negotiated = twod_api;
-    const auto bytes =
-        output->struct_size >= sizeof(negotiated) ? sizeof(negotiated) : NEXORA_2D_API_V1_BASE_SIZE;
+    const auto bytes = output->struct_size >= sizeof(negotiated) ? sizeof(negotiated)
+                       : output->struct_size >= NEXORA_2D_API_V1_SOURCE_SIZE
+                           ? NEXORA_2D_API_V1_SOURCE_SIZE
+                           : NEXORA_2D_API_V1_BASE_SIZE;
     negotiated.struct_size = static_cast<std::uint32_t>(bytes);
     std::memcpy(output, &negotiated, bytes);
     return NEXORA_GAMEPLAY_OK;
@@ -199,13 +201,23 @@ private:
     GenerationServices services;
     ServiceGate<NexoraTwoDApiV1> twod_gate;
     ServiceGate<NexoraTwoDSourceApiV1> source_gate;
+    ServiceGate<NexoraTwoDRenderApiV1> render_gate;
+    ServiceGate<NexoraTwoDAnimatorApiV1> animator_gate;
+    ServiceGate<NexoraTwoDMaskApiV1> mask_gate;
+    ServiceGate<NexoraPhysics2DApiV1> physics_gate;
     NexoraTwoDApiV1 twod_api{};
     NexoraTwoDSourceApiV1 sources{};
+    NexoraTwoDRenderApiV1 render{};
+    NexoraTwoDAnimatorApiV1 animator{};
+    NexoraTwoDMaskApiV1 masks{};
+    NexoraPhysics2DApiV1 physics{};
     PlayerContext context;
     Generation(GenerationHost &owner, std::unique_ptr<twod::GameplayGeneration> state,
                GenerationPhase phase)
         : values(std::move(state)), admission{phase, owner.stats_}, services(admission),
           twod_gate(admission, true, this), source_gate(admission, true),
+          render_gate(admission, true), animator_gate(admission, true), mask_gate(admission, true),
+          physics_gate(admission, true),
           context{values->World(),
                   values->Bridge(),
                   values->Sprites() ? values->Sprites()->SceneId() : 0,
@@ -218,6 +230,12 @@ private:
                   twod_api,
                   admission} {}
     bool Bind(const runtime::GameplayServices &source) noexcept {
+      try {
+        if (!values->Bridge().PrepareAnimations())
+          return false;
+      } catch (...) {
+        return false;
+      }
       services.Bind(source,
                     values->Scenes() ? values->Scenes()->Api() : NexoraGameplaySceneApiV1{});
       NexoraTwoDApiV1 raw{};
@@ -228,6 +246,29 @@ private:
         return false;
       twod_api = GuardService(twod_gate, raw);
       sources = GuardService(source_gate, source_api);
+      NexoraTwoDRenderApiV1 render_api{};
+      if (values->Bridge().GetExtensionApi(NEXORA_2D_EXTENSION_RENDER, 1, &render_api,
+                                           sizeof(render_api)) != 0)
+        return false;
+      render = GuardService(render_gate, render_api);
+      NexoraTwoDAnimatorApiV1 animator_api{};
+      if (values->Bridge().GetExtensionApi(NEXORA_2D_EXTENSION_ANIMATOR, 1, &animator_api,
+                                           sizeof(animator_api)) != 0)
+        return false;
+      animator = GuardService(animator_gate, animator_api);
+      NexoraTwoDMaskApiV1 mask_api{};
+      if (values->Bridge().GetExtensionApi(NEXORA_2D_EXTENSION_MASK, 1, &mask_api,
+                                           sizeof(mask_api)) != 0)
+        return false;
+      masks = GuardService(mask_gate, mask_api);
+#if defined(NEXORA_HAS_PHYSICS_2D)
+      NexoraPhysics2DApiV1 physics_api{};
+      if (values->Bridge().GetExtensionApi(NEXORA_2D_EXTENSION_PHYSICS, 1, &physics_api,
+                                           sizeof(physics_api)) != 0)
+        return false;
+      physics = GuardService(physics_gate, physics_api);
+#endif
+
       twod_api.get_source_api = [](void *p, NexoraTwoDSourceApiV1 *output) -> std::int32_t {
         if (!p || !output)
           return NEXORA_GAMEPLAY_ERROR_INVALID_ARGUMENT;
@@ -238,6 +279,51 @@ private:
         if (output->struct_size < sizeof(owner->sources))
           return NEXORA_GAMEPLAY_ERROR_UNSUPPORTED;
         *output = owner->sources;
+        return NEXORA_GAMEPLAY_OK;
+      };
+      twod_api.get_extension_api = [](void *p, uint64_t kind, uint32_t version, void *output,
+                                      uint32_t capacity) -> std::int32_t {
+        if (!p)
+          return NEXORA_GAMEPLAY_ERROR_INVALID_ARGUMENT;
+        auto *owner =
+            static_cast<Generation *>(static_cast<ServiceGate<NexoraTwoDApiV1> *>(p)->Owner());
+        if (std::this_thread::get_id() != owner->admission.thread)
+          return NEXORA_GAMEPLAY_ERROR_LIFECYCLE;
+        if (version != 1)
+          return NEXORA_GAMEPLAY_ERROR_UNSUPPORTED;
+        if (kind == NEXORA_2D_EXTENSION_MASK) {
+          if (!output)
+            return NEXORA_GAMEPLAY_ERROR_INVALID_ARGUMENT;
+          if (capacity < sizeof(owner->masks))
+            return NEXORA_GAMEPLAY_ERROR_UNSUPPORTED;
+          std::memcpy(output, &owner->masks, sizeof(owner->masks));
+          return NEXORA_GAMEPLAY_OK;
+        }
+        if (kind == NEXORA_2D_EXTENSION_ANIMATOR) {
+          if (!output)
+            return NEXORA_GAMEPLAY_ERROR_INVALID_ARGUMENT;
+          if (capacity < sizeof(owner->animator))
+            return NEXORA_GAMEPLAY_ERROR_UNSUPPORTED;
+          std::memcpy(output, &owner->animator, sizeof(owner->animator));
+          return NEXORA_GAMEPLAY_OK;
+        }
+#if defined(NEXORA_HAS_PHYSICS_2D)
+        if (kind == NEXORA_2D_EXTENSION_PHYSICS) {
+          if (!output)
+            return NEXORA_GAMEPLAY_ERROR_INVALID_ARGUMENT;
+          if (capacity < sizeof(owner->physics))
+            return NEXORA_GAMEPLAY_ERROR_UNSUPPORTED;
+          std::memcpy(output, &owner->physics, sizeof(owner->physics));
+          return NEXORA_GAMEPLAY_OK;
+        }
+#endif
+        if (kind != NEXORA_2D_EXTENSION_RENDER)
+          return NEXORA_GAMEPLAY_ERROR_UNSUPPORTED;
+        if (!output)
+          return NEXORA_GAMEPLAY_ERROR_INVALID_ARGUMENT;
+        if (capacity < sizeof(owner->render))
+          return NEXORA_GAMEPLAY_ERROR_UNSUPPORTED;
+        std::memcpy(output, &owner->render, sizeof(owner->render));
         return NEXORA_GAMEPLAY_OK;
       };
       return true;

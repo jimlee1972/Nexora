@@ -139,7 +139,12 @@ void Rejections(const std::filesystem::path &root) {
   reject(roots, 0, 71, true);
   reject(roots, projectGeneration + 1, 71, true);
   reject(roots, projectGeneration, 0, true);
-  reject({}, projectGeneration, 71, true);
+  const auto empty = editor::ProjectTwoDPlayAssets::Capture(fixture.workspace, fixture.content,
+                                                            projectGeneration, 71, {}, true);
+  Check(empty && empty->Assets() && empty->Assets()->Generation() == 71 &&
+            empty->Assets()->PayloadBytes() == 0 &&
+            empty->Matches(fixture.workspace, fixture.content, true),
+        "body-only owning catalog lost generation or project authority");
   const std::array duplicate{clipId, clipId};
   const std::array missing{otherId};
   const std::array zero{runtime::AssetUuid{}};

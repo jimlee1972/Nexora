@@ -1,0 +1,20 @@
+Test project /workspace/Nexora/build/linux-development
+    Start 402: editor.linux_reflected_inspector
+1/4 Test #402: editor.linux_reflected_inspector ...   Passed    8.67 sec
+    Start 478: editor.reflected_array_ui
+2/4 Test #478: editor.reflected_array_ui ..........   Passed    3.09 sec
+    Start 479: editor.reflected_inspector_ui
+3/4 Test #479: editor.reflected_inspector_ui ......   Passed    3.10 sec
+    Start 500: editor.linux_authored_preview
+4/4 Test #500: editor.linux_authored_preview ......   Passed   65.83 sec
+
+100% tests passed out of 4
+
+Label Time Summary:
+editor             =  65.83 sec*proc (1 test)
+source             =  65.83 sec*proc (1 test)
+twod               =  65.83 sec*proc (1 test)
+virtual-display    =  74.50 sec*proc (2 tests)
+vulkan             =  74.50 sec*proc (2 tests)
+
+Total Test time (real) =  80.71 sec

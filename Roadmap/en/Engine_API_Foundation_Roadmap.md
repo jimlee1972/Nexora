@@ -269,3 +269,13 @@ Fresh post-foreground movement is retained; UI confirmation still waits for neut
 HD2D-06 preparation adds independently negotiated diagnostics/debug-view suffixes (40/48/56/64-byte complete prefixes), C/Zig layout and compatibility guards, and completed native GPU observations; 137 metadata exports. Native acceptance follows the HD2D plan.
 
 ✅ HD2D-06 diagnostics/debug suffixes and137-export metadata were accepted in PR #739 / `67db45d2`, all41 final-head checks and actual three-backend Zig/CPU pixels passed. Complete40/48/56/64-byte negotiation remains compatible; unavailable GPU timing is explicit. [Evidence](../../Engine/TwoD/evidence/HD2D-06-Linux-2026-10-31.md).
+
+## Optional advanced TwoD extensions (2026-12-02)
+
+The [integrated 2D services](../../Engine/TwoD/AdvancedIntegration.md) append one independent
+extension getter after the existing source-table prefix. Kind 1 provides draw/SortingGroup,
+kind 2 graph animation, kind 3 Sprite masks and kind 4 optional rigid-body physics. Separate
+version-1 baselines pin all new layouts; original ABI-3/service/source baselines stay unchanged.
+API-M6 metadata validates 187 documented exports. C/Zig negotiation retains both older prefix
+sizes, short-output refusal and owning-generation/thread/phase guards. This supporting addition
+does not promote physical 2D M6/M7 or the independently owned Editor workflow gates.

@@ -1319,6 +1319,384 @@
       "threading": "Serialized bridge construction thread only; reentry rejects; no IO, worker or module callback.",
       "errors": "0 success; -1 invalid entity, descriptor, handle or batch; -2 missing pool; -3 wrong thread, reentry, allocation or execution failure. Rejection preserves state and outputs.",
       "determinism": "Fixed independent source wires preserve old descriptor strides. Zero source UUID means absent. Nonzero source overrides geometry while retaining authored style and transform. The entire batch stages before publication or output. Existing owner/index/generation handles and legacy destruction are reused; duplicate writes and stale/foreign handles reject."
+    },
+    {
+      "name": "NexoraTwoDApiV1.get_extension_api",
+      "since": "ABI 3 optional 2D render V1",
+      "ownership": "Host-owned context borrowed through generation retirement. Inputs borrowed during call; outputs copied.",
+      "nullability": "Context nonnull. Null component setter resets/removes. Zero-count pool calls accept null buffers. Extension output nonnull with sufficient capacity.",
+      "threading": "Serialized host owner thread; no reentry. Generation guards apply to every cached callback.",
+      "errors": "0 success; negative result rejects with state and outputs preserved. Unknown extension kind/version or short capacity rejects without writes.",
+      "determinism": "Independent fixed-stride wires preserve legacy Sprite/pool and source prefixes. Pool writes stage the entire batch; stale, duplicate or foreign handles reject. Render settings require valid source and group membership."
+    },
+    {
+      "name": "NexoraTwoDRenderApiV1.set_sprite",
+      "since": "ABI 3 optional 2D render V1",
+      "ownership": "Host-owned context borrowed through generation retirement. Inputs borrowed during call; outputs copied.",
+      "nullability": "Context nonnull. Null component setter resets/removes. Zero-count pool calls accept null buffers. Extension output nonnull with sufficient capacity.",
+      "threading": "Serialized host owner thread; no reentry. Generation guards apply to every cached callback.",
+      "errors": "0 success; negative result rejects with state and outputs preserved. Unknown extension kind/version or short capacity rejects without writes.",
+      "determinism": "Independent fixed-stride wires preserve legacy Sprite/pool and source prefixes. Pool writes stage the entire batch; stale, duplicate or foreign handles reject. Render settings require valid source and group membership."
+    },
+    {
+      "name": "NexoraTwoDRenderApiV1.get_sprite",
+      "since": "ABI 3 optional 2D render V1",
+      "ownership": "Host-owned context borrowed through generation retirement. Inputs borrowed during call; outputs copied.",
+      "nullability": "Context nonnull. Null component setter resets/removes. Zero-count pool calls accept null buffers. Extension output nonnull with sufficient capacity.",
+      "threading": "Serialized host owner thread; no reentry. Generation guards apply to every cached callback.",
+      "errors": "0 success; negative result rejects with state and outputs preserved. Unknown extension kind/version or short capacity rejects without writes.",
+      "determinism": "Independent fixed-stride wires preserve legacy Sprite/pool and source prefixes. Pool writes stage the entire batch; stale, duplicate or foreign handles reject. Render settings require valid source and group membership."
+    },
+    {
+      "name": "NexoraTwoDRenderApiV1.set_group",
+      "since": "ABI 3 optional 2D render V1",
+      "ownership": "Host-owned context borrowed through generation retirement. Inputs borrowed during call; outputs copied.",
+      "nullability": "Context nonnull. Null component setter resets/removes. Zero-count pool calls accept null buffers. Extension output nonnull with sufficient capacity.",
+      "threading": "Serialized host owner thread; no reentry. Generation guards apply to every cached callback.",
+      "errors": "0 success; negative result rejects with state and outputs preserved. Unknown extension kind/version or short capacity rejects without writes.",
+      "determinism": "Independent fixed-stride wires preserve legacy Sprite/pool and source prefixes. Pool writes stage the entire batch; stale, duplicate or foreign handles reject. Render settings require valid source and group membership."
+    },
+    {
+      "name": "NexoraTwoDRenderApiV1.get_group",
+      "since": "ABI 3 optional 2D render V1",
+      "ownership": "Host-owned context borrowed through generation retirement. Inputs borrowed during call; outputs copied.",
+      "nullability": "Context nonnull. Null component setter resets/removes. Zero-count pool calls accept null buffers. Extension output nonnull with sufficient capacity.",
+      "threading": "Serialized host owner thread; no reentry. Generation guards apply to every cached callback.",
+      "errors": "0 success; negative result rejects with state and outputs preserved. Unknown extension kind/version or short capacity rejects without writes.",
+      "determinism": "Independent fixed-stride wires preserve legacy Sprite/pool and source prefixes. Pool writes stage the entire batch; stale, duplicate or foreign handles reject. Render settings require valid source and group membership."
+    },
+    {
+      "name": "NexoraTwoDRenderApiV1.read_instances",
+      "since": "ABI 3 optional 2D render V1",
+      "ownership": "Host-owned context borrowed through generation retirement. Inputs borrowed during call; outputs copied.",
+      "nullability": "Context nonnull. Null component setter resets/removes. Zero-count pool calls accept null buffers. Extension output nonnull with sufficient capacity.",
+      "threading": "Serialized host owner thread; no reentry. Generation guards apply to every cached callback.",
+      "errors": "0 success; negative result rejects with state and outputs preserved. Unknown extension kind/version or short capacity rejects without writes.",
+      "determinism": "Independent fixed-stride wires preserve legacy Sprite/pool and source prefixes. Pool writes stage the entire batch; stale, duplicate or foreign handles reject. Render settings require valid source and group membership."
+    },
+    {
+      "name": "NexoraTwoDRenderApiV1.write_instances",
+      "since": "ABI 3 optional 2D render V1",
+      "ownership": "Host-owned context borrowed through generation retirement. Inputs borrowed during call; outputs copied.",
+      "nullability": "Context nonnull. Null component setter resets/removes. Zero-count pool calls accept null buffers. Extension output nonnull with sufficient capacity.",
+      "threading": "Serialized host owner thread; no reentry. Generation guards apply to every cached callback.",
+      "errors": "0 success; negative result rejects with state and outputs preserved. Unknown extension kind/version or short capacity rejects without writes.",
+      "determinism": "Independent fixed-stride wires preserve legacy Sprite/pool and source prefixes. Pool writes stage the entire batch; stale, duplicate or foreign handles reject. Render settings require valid source and group membership."
+    },
+    {
+      "name": "NexoraPhysics2DApiV1.set_entity_body",
+      "since": "ABI 3 optional Physics2D V1",
+      "ownership": "Generation-owned host context; descriptors borrowed only during call and copied into host storage; outputs caller-owned. Body and joint handles carry solver owner/index/generation.",
+      "nullability": "Context and scalar outputs nonnull. Null body configuration removes the component. Zero fixture count accepts a null fixture array. Query/event capacity zero accepts null output and probes count.",
+      "threading": "Serialized idle host owner thread; no reentry, IO or module callback from the solver. Generation proxies guard each cached callback; host fixed updates own advancement.",
+      "errors": "0 success; -1 invalid entity/handle/descriptor/budget, -2 unsupported capability/version, -3 wrong thread, generation phase, reentry or execution failure. Rejected commands preserve outputs and live metadata. Short query/event buffers publish count only.",
+      "determinism": "Pinned Box2D backend; finite bounded descriptors, stable generational handles, sorted query hits and copied contact/sensor events. Scene/pool lifetime owns bodies; removing a body retires connected joints. Reload branches share no mutable backend state."
+    },
+    {
+      "name": "NexoraPhysics2DApiV1.get_entity_body",
+      "since": "ABI 3 optional Physics2D V1",
+      "ownership": "Generation-owned host context; descriptors borrowed only during call and copied into host storage; outputs caller-owned. Body and joint handles carry solver owner/index/generation.",
+      "nullability": "Context and scalar outputs nonnull. Null body configuration removes the component. Zero fixture count accepts a null fixture array. Query/event capacity zero accepts null output and probes count.",
+      "threading": "Serialized idle host owner thread; no reentry, IO or module callback from the solver. Generation proxies guard each cached callback; host fixed updates own advancement.",
+      "errors": "0 success; -1 invalid entity/handle/descriptor/budget, -2 unsupported capability/version, -3 wrong thread, generation phase, reentry or execution failure. Rejected commands preserve outputs and live metadata. Short query/event buffers publish count only.",
+      "determinism": "Pinned Box2D backend; finite bounded descriptors, stable generational handles, sorted query hits and copied contact/sensor events. Scene/pool lifetime owns bodies; removing a body retires connected joints. Reload branches share no mutable backend state."
+    },
+    {
+      "name": "NexoraPhysics2DApiV1.set_instance_body",
+      "since": "ABI 3 optional Physics2D V1",
+      "ownership": "Generation-owned host context; descriptors borrowed only during call and copied into host storage; outputs caller-owned. Body and joint handles carry solver owner/index/generation.",
+      "nullability": "Context and scalar outputs nonnull. Null body configuration removes the component. Zero fixture count accepts a null fixture array. Query/event capacity zero accepts null output and probes count.",
+      "threading": "Serialized idle host owner thread; no reentry, IO or module callback from the solver. Generation proxies guard each cached callback; host fixed updates own advancement.",
+      "errors": "0 success; -1 invalid entity/handle/descriptor/budget, -2 unsupported capability/version, -3 wrong thread, generation phase, reentry or execution failure. Rejected commands preserve outputs and live metadata. Short query/event buffers publish count only.",
+      "determinism": "Pinned Box2D backend; finite bounded descriptors, stable generational handles, sorted query hits and copied contact/sensor events. Scene/pool lifetime owns bodies; removing a body retires connected joints. Reload branches share no mutable backend state."
+    },
+    {
+      "name": "NexoraPhysics2DApiV1.get_instance_body",
+      "since": "ABI 3 optional Physics2D V1",
+      "ownership": "Generation-owned host context; descriptors borrowed only during call and copied into host storage; outputs caller-owned. Body and joint handles carry solver owner/index/generation.",
+      "nullability": "Context and scalar outputs nonnull. Null body configuration removes the component. Zero fixture count accepts a null fixture array. Query/event capacity zero accepts null output and probes count.",
+      "threading": "Serialized idle host owner thread; no reentry, IO or module callback from the solver. Generation proxies guard each cached callback; host fixed updates own advancement.",
+      "errors": "0 success; -1 invalid entity/handle/descriptor/budget, -2 unsupported capability/version, -3 wrong thread, generation phase, reentry or execution failure. Rejected commands preserve outputs and live metadata. Short query/event buffers publish count only.",
+      "determinism": "Pinned Box2D backend; finite bounded descriptors, stable generational handles, sorted query hits and copied contact/sensor events. Scene/pool lifetime owns bodies; removing a body retires connected joints. Reload branches share no mutable backend state."
+    },
+    {
+      "name": "NexoraPhysics2DApiV1.read_body",
+      "since": "ABI 3 optional Physics2D V1",
+      "ownership": "Generation-owned host context; descriptors borrowed only during call and copied into host storage; outputs caller-owned. Body and joint handles carry solver owner/index/generation.",
+      "nullability": "Context and scalar outputs nonnull. Null body configuration removes the component. Zero fixture count accepts a null fixture array. Query/event capacity zero accepts null output and probes count.",
+      "threading": "Serialized idle host owner thread; no reentry, IO or module callback from the solver. Generation proxies guard each cached callback; host fixed updates own advancement.",
+      "errors": "0 success; -1 invalid entity/handle/descriptor/budget, -2 unsupported capability/version, -3 wrong thread, generation phase, reentry or execution failure. Rejected commands preserve outputs and live metadata. Short query/event buffers publish count only.",
+      "determinism": "Pinned Box2D backend; finite bounded descriptors, stable generational handles, sorted query hits and copied contact/sensor events. Scene/pool lifetime owns bodies; removing a body retires connected joints. Reload branches share no mutable backend state."
+    },
+    {
+      "name": "NexoraPhysics2DApiV1.write_body",
+      "since": "ABI 3 optional Physics2D V1",
+      "ownership": "Generation-owned host context; descriptors borrowed only during call and copied into host storage; outputs caller-owned. Body and joint handles carry solver owner/index/generation.",
+      "nullability": "Context and scalar outputs nonnull. Null body configuration removes the component. Zero fixture count accepts a null fixture array. Query/event capacity zero accepts null output and probes count.",
+      "threading": "Serialized idle host owner thread; no reentry, IO or module callback from the solver. Generation proxies guard each cached callback; host fixed updates own advancement.",
+      "errors": "0 success; -1 invalid entity/handle/descriptor/budget, -2 unsupported capability/version, -3 wrong thread, generation phase, reentry or execution failure. Rejected commands preserve outputs and live metadata. Short query/event buffers publish count only.",
+      "determinism": "Pinned Box2D backend; finite bounded descriptors, stable generational handles, sorted query hits and copied contact/sensor events. Scene/pool lifetime owns bodies; removing a body retires connected joints. Reload branches share no mutable backend state."
+    },
+    {
+      "name": "NexoraPhysics2DApiV1.set_mass",
+      "since": "ABI 3 optional Physics2D V1",
+      "ownership": "Generation-owned host context; descriptors borrowed only during call and copied into host storage; outputs caller-owned. Body and joint handles carry solver owner/index/generation.",
+      "nullability": "Context and scalar outputs nonnull. Null body configuration removes the component. Zero fixture count accepts a null fixture array. Query/event capacity zero accepts null output and probes count.",
+      "threading": "Serialized idle host owner thread; no reentry, IO or module callback from the solver. Generation proxies guard each cached callback; host fixed updates own advancement.",
+      "errors": "0 success; -1 invalid entity/handle/descriptor/budget, -2 unsupported capability/version, -3 wrong thread, generation phase, reentry or execution failure. Rejected commands preserve outputs and live metadata. Short query/event buffers publish count only.",
+      "determinism": "Pinned Box2D backend; finite bounded descriptors, stable generational handles, sorted query hits and copied contact/sensor events. Scene/pool lifetime owns bodies; removing a body retires connected joints. Reload branches share no mutable backend state."
+    },
+    {
+      "name": "NexoraPhysics2DApiV1.apply_force",
+      "since": "ABI 3 optional Physics2D V1",
+      "ownership": "Generation-owned host context; descriptors borrowed only during call and copied into host storage; outputs caller-owned. Body and joint handles carry solver owner/index/generation.",
+      "nullability": "Context and scalar outputs nonnull. Null body configuration removes the component. Zero fixture count accepts a null fixture array. Query/event capacity zero accepts null output and probes count.",
+      "threading": "Serialized idle host owner thread; no reentry, IO or module callback from the solver. Generation proxies guard each cached callback; host fixed updates own advancement.",
+      "errors": "0 success; -1 invalid entity/handle/descriptor/budget, -2 unsupported capability/version, -3 wrong thread, generation phase, reentry or execution failure. Rejected commands preserve outputs and live metadata. Short query/event buffers publish count only.",
+      "determinism": "Pinned Box2D backend; finite bounded descriptors, stable generational handles, sorted query hits and copied contact/sensor events. Scene/pool lifetime owns bodies; removing a body retires connected joints. Reload branches share no mutable backend state."
+    },
+    {
+      "name": "NexoraPhysics2DApiV1.apply_torque",
+      "since": "ABI 3 optional Physics2D V1",
+      "ownership": "Generation-owned host context; descriptors borrowed only during call and copied into host storage; outputs caller-owned. Body and joint handles carry solver owner/index/generation.",
+      "nullability": "Context and scalar outputs nonnull. Null body configuration removes the component. Zero fixture count accepts a null fixture array. Query/event capacity zero accepts null output and probes count.",
+      "threading": "Serialized idle host owner thread; no reentry, IO or module callback from the solver. Generation proxies guard each cached callback; host fixed updates own advancement.",
+      "errors": "0 success; -1 invalid entity/handle/descriptor/budget, -2 unsupported capability/version, -3 wrong thread, generation phase, reentry or execution failure. Rejected commands preserve outputs and live metadata. Short query/event buffers publish count only.",
+      "determinism": "Pinned Box2D backend; finite bounded descriptors, stable generational handles, sorted query hits and copied contact/sensor events. Scene/pool lifetime owns bodies; removing a body retires connected joints. Reload branches share no mutable backend state."
+    },
+    {
+      "name": "NexoraPhysics2DApiV1.create_joint",
+      "since": "ABI 3 optional Physics2D V1",
+      "ownership": "Generation-owned host context; descriptors borrowed only during call and copied into host storage; outputs caller-owned. Body and joint handles carry solver owner/index/generation.",
+      "nullability": "Context and scalar outputs nonnull. Null body configuration removes the component. Zero fixture count accepts a null fixture array. Query/event capacity zero accepts null output and probes count.",
+      "threading": "Serialized idle host owner thread; no reentry, IO or module callback from the solver. Generation proxies guard each cached callback; host fixed updates own advancement.",
+      "errors": "0 success; -1 invalid entity/handle/descriptor/budget, -2 unsupported capability/version, -3 wrong thread, generation phase, reentry or execution failure. Rejected commands preserve outputs and live metadata. Short query/event buffers publish count only.",
+      "determinism": "Pinned Box2D backend; finite bounded descriptors, stable generational handles, sorted query hits and copied contact/sensor events. Scene/pool lifetime owns bodies; removing a body retires connected joints. Reload branches share no mutable backend state."
+    },
+    {
+      "name": "NexoraPhysics2DApiV1.destroy_joint",
+      "since": "ABI 3 optional Physics2D V1",
+      "ownership": "Generation-owned host context; descriptors borrowed only during call and copied into host storage; outputs caller-owned. Body and joint handles carry solver owner/index/generation.",
+      "nullability": "Context and scalar outputs nonnull. Null body configuration removes the component. Zero fixture count accepts a null fixture array. Query/event capacity zero accepts null output and probes count.",
+      "threading": "Serialized idle host owner thread; no reentry, IO or module callback from the solver. Generation proxies guard each cached callback; host fixed updates own advancement.",
+      "errors": "0 success; -1 invalid entity/handle/descriptor/budget, -2 unsupported capability/version, -3 wrong thread, generation phase, reentry or execution failure. Rejected commands preserve outputs and live metadata. Short query/event buffers publish count only.",
+      "determinism": "Pinned Box2D backend; finite bounded descriptors, stable generational handles, sorted query hits and copied contact/sensor events. Scene/pool lifetime owns bodies; removing a body retires connected joints. Reload branches share no mutable backend state."
+    },
+    {
+      "name": "NexoraPhysics2DApiV1.read_joint",
+      "since": "ABI 3 optional Physics2D V1",
+      "ownership": "Generation-owned host context; descriptors borrowed only during call and copied into host storage; outputs caller-owned. Body and joint handles carry solver owner/index/generation.",
+      "nullability": "Context and scalar outputs nonnull. Null body configuration removes the component. Zero fixture count accepts a null fixture array. Query/event capacity zero accepts null output and probes count.",
+      "threading": "Serialized idle host owner thread; no reentry, IO or module callback from the solver. Generation proxies guard each cached callback; host fixed updates own advancement.",
+      "errors": "0 success; -1 invalid entity/handle/descriptor/budget, -2 unsupported capability/version, -3 wrong thread, generation phase, reentry or execution failure. Rejected commands preserve outputs and live metadata. Short query/event buffers publish count only.",
+      "determinism": "Pinned Box2D backend; finite bounded descriptors, stable generational handles, sorted query hits and copied contact/sensor events. Scene/pool lifetime owns bodies; removing a body retires connected joints. Reload branches share no mutable backend state."
+    },
+    {
+      "name": "NexoraPhysics2DApiV1.get_settings",
+      "since": "ABI 3 optional Physics2D V1",
+      "ownership": "Generation-owned host context; descriptors borrowed only during call and copied into host storage; outputs caller-owned. Body and joint handles carry solver owner/index/generation.",
+      "nullability": "Context and scalar outputs nonnull. Null body configuration removes the component. Zero fixture count accepts a null fixture array. Query/event capacity zero accepts null output and probes count.",
+      "threading": "Serialized idle host owner thread; no reentry, IO or module callback from the solver. Generation proxies guard each cached callback; host fixed updates own advancement.",
+      "errors": "0 success; -1 invalid entity/handle/descriptor/budget, -2 unsupported capability/version, -3 wrong thread, generation phase, reentry or execution failure. Rejected commands preserve outputs and live metadata. Short query/event buffers publish count only.",
+      "determinism": "Pinned Box2D backend; finite bounded descriptors, stable generational handles, sorted query hits and copied contact/sensor events. Scene/pool lifetime owns bodies; removing a body retires connected joints. Reload branches share no mutable backend state."
+    },
+    {
+      "name": "NexoraPhysics2DApiV1.set_settings",
+      "since": "ABI 3 optional Physics2D V1",
+      "ownership": "Generation-owned host context; descriptors borrowed only during call and copied into host storage; outputs caller-owned. Body and joint handles carry solver owner/index/generation.",
+      "nullability": "Context and scalar outputs nonnull. Null body configuration removes the component. Zero fixture count accepts a null fixture array. Query/event capacity zero accepts null output and probes count.",
+      "threading": "Serialized idle host owner thread; no reentry, IO or module callback from the solver. Generation proxies guard each cached callback; host fixed updates own advancement.",
+      "errors": "0 success; -1 invalid entity/handle/descriptor/budget, -2 unsupported capability/version, -3 wrong thread, generation phase, reentry or execution failure. Rejected commands preserve outputs and live metadata. Short query/event buffers publish count only.",
+      "determinism": "Pinned Box2D backend; finite bounded descriptors, stable generational handles, sorted query hits and copied contact/sensor events. Scene/pool lifetime owns bodies; removing a body retires connected joints. Reload branches share no mutable backend state."
+    },
+    {
+      "name": "NexoraPhysics2DApiV1.raycast",
+      "since": "ABI 3 optional Physics2D V1",
+      "ownership": "Generation-owned host context; descriptors borrowed only during call and copied into host storage; outputs caller-owned. Body and joint handles carry solver owner/index/generation.",
+      "nullability": "Context and scalar outputs nonnull. Null body configuration removes the component. Zero fixture count accepts a null fixture array. Query/event capacity zero accepts null output and probes count.",
+      "threading": "Serialized idle host owner thread; no reentry, IO or module callback from the solver. Generation proxies guard each cached callback; host fixed updates own advancement.",
+      "errors": "0 success; -1 invalid entity/handle/descriptor/budget, -2 unsupported capability/version, -3 wrong thread, generation phase, reentry or execution failure. Rejected commands preserve outputs and live metadata. Short query/event buffers publish count only.",
+      "determinism": "Pinned Box2D backend; finite bounded descriptors, stable generational handles, sorted query hits and copied contact/sensor events. Scene/pool lifetime owns bodies; removing a body retires connected joints. Reload branches share no mutable backend state."
+    },
+    {
+      "name": "NexoraPhysics2DApiV1.overlap",
+      "since": "ABI 3 optional Physics2D V1",
+      "ownership": "Generation-owned host context; descriptors borrowed only during call and copied into host storage; outputs caller-owned. Body and joint handles carry solver owner/index/generation.",
+      "nullability": "Context and scalar outputs nonnull. Null body configuration removes the component. Zero fixture count accepts a null fixture array. Query/event capacity zero accepts null output and probes count.",
+      "threading": "Serialized idle host owner thread; no reentry, IO or module callback from the solver. Generation proxies guard each cached callback; host fixed updates own advancement.",
+      "errors": "0 success; -1 invalid entity/handle/descriptor/budget, -2 unsupported capability/version, -3 wrong thread, generation phase, reentry or execution failure. Rejected commands preserve outputs and live metadata. Short query/event buffers publish count only.",
+      "determinism": "Pinned Box2D backend; finite bounded descriptors, stable generational handles, sorted query hits and copied contact/sensor events. Scene/pool lifetime owns bodies; removing a body retires connected joints. Reload branches share no mutable backend state."
+    },
+    {
+      "name": "NexoraPhysics2DApiV1.sweep",
+      "since": "ABI 3 optional Physics2D V1",
+      "ownership": "Generation-owned host context; descriptors borrowed only during call and copied into host storage; outputs caller-owned. Body and joint handles carry solver owner/index/generation.",
+      "nullability": "Context and scalar outputs nonnull. Null body configuration removes the component. Zero fixture count accepts a null fixture array. Query/event capacity zero accepts null output and probes count.",
+      "threading": "Serialized idle host owner thread; no reentry, IO or module callback from the solver. Generation proxies guard each cached callback; host fixed updates own advancement.",
+      "errors": "0 success; -1 invalid entity/handle/descriptor/budget, -2 unsupported capability/version, -3 wrong thread, generation phase, reentry or execution failure. Rejected commands preserve outputs and live metadata. Short query/event buffers publish count only.",
+      "determinism": "Pinned Box2D backend; finite bounded descriptors, stable generational handles, sorted query hits and copied contact/sensor events. Scene/pool lifetime owns bodies; removing a body retires connected joints. Reload branches share no mutable backend state."
+    },
+    {
+      "name": "NexoraPhysics2DApiV1.read_events",
+      "since": "ABI 3 optional Physics2D V1",
+      "ownership": "Generation-owned host context; descriptors borrowed only during call and copied into host storage; outputs caller-owned. Body and joint handles carry solver owner/index/generation.",
+      "nullability": "Context and scalar outputs nonnull. Null body configuration removes the component. Zero fixture count accepts a null fixture array. Query/event capacity zero accepts null output and probes count.",
+      "threading": "Serialized idle host owner thread; no reentry, IO or module callback from the solver. Generation proxies guard each cached callback; host fixed updates own advancement.",
+      "errors": "0 success; -1 invalid entity/handle/descriptor/budget, -2 unsupported capability/version, -3 wrong thread, generation phase, reentry or execution failure. Rejected commands preserve outputs and live metadata. Short query/event buffers publish count only.",
+      "determinism": "Pinned Box2D backend; finite bounded descriptors, stable generational handles, sorted query hits and copied contact/sensor events. Scene/pool lifetime owns bodies; removing a body retires connected joints. Reload branches share no mutable backend state."
+    },
+    {
+      "name": "NexoraPhysics2DApiV1.describe_body",
+      "since": "ABI 3 optional Physics2D V1",
+      "ownership": "Generation-owned host context; descriptors borrowed only during call and copied into host storage; outputs caller-owned. Body and joint handles carry solver owner/index/generation.",
+      "nullability": "Context and scalar outputs nonnull. Null body configuration removes the component. Zero fixture count accepts a null fixture array. Query/event capacity zero accepts null output and probes count.",
+      "threading": "Serialized idle host owner thread; no reentry, IO or module callback from the solver. Generation proxies guard each cached callback; host fixed updates own advancement.",
+      "errors": "0 success; -1 invalid entity/handle/descriptor/budget, -2 unsupported capability/version, -3 wrong thread, generation phase, reentry or execution failure. Rejected commands preserve outputs and live metadata. Short query/event buffers publish count only.",
+      "determinism": "Pinned Box2D backend; finite bounded descriptors, stable generational handles, sorted query hits and copied contact/sensor events. Scene/pool lifetime owns bodies; removing a body retires connected joints. Reload branches share no mutable backend state."
+    },
+    {
+      "name": "NexoraTwoDAnimatorApiV1.bind",
+      "since": "ABI 3 optional Animator2D V1",
+      "ownership": "Generation-owned service; graph and snapshot bytes are borrowed only for the call and copied. Caller owns output buffers. Entity/pool lifetime owns animation bindings.",
+      "nullability": "Nonnull target and scalar outputs. Null graph with zero bytes removes binding. Save/event probes accept null output with zero capacity.",
+      "threading": "Serialized host owner thread, no callback reentry. Cached tables retain generation guards. Automatic clocks advance on host fixed ticks; manual advance is explicit.",
+      "errors": "0 success; -1 invalid target, graph, typed parameter, clock, snapshot or budget; -2 unsupported version/capacity; -3 wrong thread, generation phase, reentry or execution failure. Short buffers change required count only.",
+      "determinism": "Finite typed values; priority descending then transition ID ascending; trigger consumption only for chosen edges. Exit thresholds split deltas; 64 state transitions and 65536 frame boundaries per advance. Failed advances preserve Sprite, clocks, trigger state, events and outputs."
+    },
+    {
+      "name": "NexoraTwoDAnimatorApiV1.set_parameter",
+      "since": "ABI 3 optional Animator2D V1",
+      "ownership": "Generation-owned service; graph and snapshot bytes are borrowed only for the call and copied. Caller owns output buffers. Entity/pool lifetime owns animation bindings.",
+      "nullability": "Nonnull target and scalar outputs. Null graph with zero bytes removes binding. Save/event probes accept null output with zero capacity.",
+      "threading": "Serialized host owner thread, no callback reentry. Cached tables retain generation guards. Automatic clocks advance on host fixed ticks; manual advance is explicit.",
+      "errors": "0 success; -1 invalid target, graph, typed parameter, clock, snapshot or budget; -2 unsupported version/capacity; -3 wrong thread, generation phase, reentry or execution failure. Short buffers change required count only.",
+      "determinism": "Finite typed values; priority descending then transition ID ascending; trigger consumption only for chosen edges. Exit thresholds split deltas; 64 state transitions and 65536 frame boundaries per advance. Failed advances preserve Sprite, clocks, trigger state, events and outputs."
+    },
+    {
+      "name": "NexoraTwoDAnimatorApiV1.get_parameter",
+      "since": "ABI 3 optional Animator2D V1",
+      "ownership": "Generation-owned service; graph and snapshot bytes are borrowed only for the call and copied. Caller owns output buffers. Entity/pool lifetime owns animation bindings.",
+      "nullability": "Nonnull target and scalar outputs. Null graph with zero bytes removes binding. Save/event probes accept null output with zero capacity.",
+      "threading": "Serialized host owner thread, no callback reentry. Cached tables retain generation guards. Automatic clocks advance on host fixed ticks; manual advance is explicit.",
+      "errors": "0 success; -1 invalid target, graph, typed parameter, clock, snapshot or budget; -2 unsupported version/capacity; -3 wrong thread, generation phase, reentry or execution failure. Short buffers change required count only.",
+      "determinism": "Finite typed values; priority descending then transition ID ascending; trigger consumption only for chosen edges. Exit thresholds split deltas; 64 state transitions and 65536 frame boundaries per advance. Failed advances preserve Sprite, clocks, trigger state, events and outputs."
+    },
+    {
+      "name": "NexoraTwoDAnimatorApiV1.set_playback",
+      "since": "ABI 3 optional Animator2D V1",
+      "ownership": "Generation-owned service; graph and snapshot bytes are borrowed only for the call and copied. Caller owns output buffers. Entity/pool lifetime owns animation bindings.",
+      "nullability": "Nonnull target and scalar outputs. Null graph with zero bytes removes binding. Save/event probes accept null output with zero capacity.",
+      "threading": "Serialized host owner thread, no callback reentry. Cached tables retain generation guards. Automatic clocks advance on host fixed ticks; manual advance is explicit.",
+      "errors": "0 success; -1 invalid target, graph, typed parameter, clock, snapshot or budget; -2 unsupported version/capacity; -3 wrong thread, generation phase, reentry or execution failure. Short buffers change required count only.",
+      "determinism": "Finite typed values; priority descending then transition ID ascending; trigger consumption only for chosen edges. Exit thresholds split deltas; 64 state transitions and 65536 frame boundaries per advance. Failed advances preserve Sprite, clocks, trigger state, events and outputs."
+    },
+    {
+      "name": "NexoraTwoDAnimatorApiV1.get_playback",
+      "since": "ABI 3 optional Animator2D V1",
+      "ownership": "Generation-owned service; graph and snapshot bytes are borrowed only for the call and copied. Caller owns output buffers. Entity/pool lifetime owns animation bindings.",
+      "nullability": "Nonnull target and scalar outputs. Null graph with zero bytes removes binding. Save/event probes accept null output with zero capacity.",
+      "threading": "Serialized host owner thread, no callback reentry. Cached tables retain generation guards. Automatic clocks advance on host fixed ticks; manual advance is explicit.",
+      "errors": "0 success; -1 invalid target, graph, typed parameter, clock, snapshot or budget; -2 unsupported version/capacity; -3 wrong thread, generation phase, reentry or execution failure. Short buffers change required count only.",
+      "determinism": "Finite typed values; priority descending then transition ID ascending; trigger consumption only for chosen edges. Exit thresholds split deltas; 64 state transitions and 65536 frame boundaries per advance. Failed advances preserve Sprite, clocks, trigger state, events and outputs."
+    },
+    {
+      "name": "NexoraTwoDAnimatorApiV1.advance",
+      "since": "ABI 3 optional Animator2D V1",
+      "ownership": "Generation-owned service; graph and snapshot bytes are borrowed only for the call and copied. Caller owns output buffers. Entity/pool lifetime owns animation bindings.",
+      "nullability": "Nonnull target and scalar outputs. Null graph with zero bytes removes binding. Save/event probes accept null output with zero capacity.",
+      "threading": "Serialized host owner thread, no callback reentry. Cached tables retain generation guards. Automatic clocks advance on host fixed ticks; manual advance is explicit.",
+      "errors": "0 success; -1 invalid target, graph, typed parameter, clock, snapshot or budget; -2 unsupported version/capacity; -3 wrong thread, generation phase, reentry or execution failure. Short buffers change required count only.",
+      "determinism": "Finite typed values; priority descending then transition ID ascending; trigger consumption only for chosen edges. Exit thresholds split deltas; 64 state transitions and 65536 frame boundaries per advance. Failed advances preserve Sprite, clocks, trigger state, events and outputs."
+    },
+    {
+      "name": "NexoraTwoDAnimatorApiV1.read_state",
+      "since": "ABI 3 optional Animator2D V1",
+      "ownership": "Generation-owned service; graph and snapshot bytes are borrowed only for the call and copied. Caller owns output buffers. Entity/pool lifetime owns animation bindings.",
+      "nullability": "Nonnull target and scalar outputs. Null graph with zero bytes removes binding. Save/event probes accept null output with zero capacity.",
+      "threading": "Serialized host owner thread, no callback reentry. Cached tables retain generation guards. Automatic clocks advance on host fixed ticks; manual advance is explicit.",
+      "errors": "0 success; -1 invalid target, graph, typed parameter, clock, snapshot or budget; -2 unsupported version/capacity; -3 wrong thread, generation phase, reentry or execution failure. Short buffers change required count only.",
+      "determinism": "Finite typed values; priority descending then transition ID ascending; trigger consumption only for chosen edges. Exit thresholds split deltas; 64 state transitions and 65536 frame boundaries per advance. Failed advances preserve Sprite, clocks, trigger state, events and outputs."
+    },
+    {
+      "name": "NexoraTwoDAnimatorApiV1.save",
+      "since": "ABI 3 optional Animator2D V1",
+      "ownership": "Generation-owned service; graph and snapshot bytes are borrowed only for the call and copied. Caller owns output buffers. Entity/pool lifetime owns animation bindings.",
+      "nullability": "Nonnull target and scalar outputs. Null graph with zero bytes removes binding. Save/event probes accept null output with zero capacity.",
+      "threading": "Serialized host owner thread, no callback reentry. Cached tables retain generation guards. Automatic clocks advance on host fixed ticks; manual advance is explicit.",
+      "errors": "0 success; -1 invalid target, graph, typed parameter, clock, snapshot or budget; -2 unsupported version/capacity; -3 wrong thread, generation phase, reentry or execution failure. Short buffers change required count only.",
+      "determinism": "Finite typed values; priority descending then transition ID ascending; trigger consumption only for chosen edges. Exit thresholds split deltas; 64 state transitions and 65536 frame boundaries per advance. Failed advances preserve Sprite, clocks, trigger state, events and outputs."
+    },
+    {
+      "name": "NexoraTwoDAnimatorApiV1.restore",
+      "since": "ABI 3 optional Animator2D V1",
+      "ownership": "Generation-owned service; graph and snapshot bytes are borrowed only for the call and copied. Caller owns output buffers. Entity/pool lifetime owns animation bindings.",
+      "nullability": "Nonnull target and scalar outputs. Null graph with zero bytes removes binding. Save/event probes accept null output with zero capacity.",
+      "threading": "Serialized host owner thread, no callback reentry. Cached tables retain generation guards. Automatic clocks advance on host fixed ticks; manual advance is explicit.",
+      "errors": "0 success; -1 invalid target, graph, typed parameter, clock, snapshot or budget; -2 unsupported version/capacity; -3 wrong thread, generation phase, reentry or execution failure. Short buffers change required count only.",
+      "determinism": "Finite typed values; priority descending then transition ID ascending; trigger consumption only for chosen edges. Exit thresholds split deltas; 64 state transitions and 65536 frame boundaries per advance. Failed advances preserve Sprite, clocks, trigger state, events and outputs."
+    },
+    {
+      "name": "NexoraTwoDAnimatorApiV1.read_events",
+      "since": "ABI 3 optional Animator2D V1",
+      "ownership": "Generation-owned service; graph and snapshot bytes are borrowed only for the call and copied. Caller owns output buffers. Entity/pool lifetime owns animation bindings.",
+      "nullability": "Nonnull target and scalar outputs. Null graph with zero bytes removes binding. Save/event probes accept null output with zero capacity.",
+      "threading": "Serialized host owner thread, no callback reentry. Cached tables retain generation guards. Automatic clocks advance on host fixed ticks; manual advance is explicit.",
+      "errors": "0 success; -1 invalid target, graph, typed parameter, clock, snapshot or budget; -2 unsupported version/capacity; -3 wrong thread, generation phase, reentry or execution failure. Short buffers change required count only.",
+      "determinism": "Finite typed values; priority descending then transition ID ascending; trigger consumption only for chosen edges. Exit thresholds split deltas; 64 state transitions and 65536 frame boundaries per advance. Failed advances preserve Sprite, clocks, trigger state, events and outputs."
+    },
+    {
+      "name": "NexoraTwoDMaskApiV1.set_mask",
+      "since": "ABI 3 optional Sprite Mask V1",
+      "ownership": "Generation-owned context; descriptors and arrays borrowed during call, copied into host scene/pool metadata. Caller owns outputs. Immutable Sprite sources and Atlases are retained by frames.",
+      "nullability": "Context and nonempty array/output pointers nonnull. Null mask removes a component; null receiver resets interaction. Empty arrays accept null pointers.",
+      "threading": "Serialized host owner thread, no reentry. Generation proxies guard every cached callback. No asset IO or module callback occurs during metadata changes.",
+      "errors": "0 success; -1 invalid entity/handle, descriptor, scope or budget; -2 unsupported capability/version; -3 lifecycle, wrong thread, generation phase or reentry. Rejected arrays preserve all receivers and outputs.",
+      "determinism": "Independent source alpha; hierarchy-nested intersections/exclusions and explicit roots; eight active layers, 4096 masks/stacks, stable Sprite ordering. Straight-alpha and HDR emission share one coverage value. Mask writers emit no color. Missing mask assets reject extraction rather than removing clipping."
+    },
+    {
+      "name": "NexoraTwoDMaskApiV1.get_mask",
+      "since": "ABI 3 optional Sprite Mask V1",
+      "ownership": "Generation-owned context; descriptors and arrays borrowed during call, copied into host scene/pool metadata. Caller owns outputs. Immutable Sprite sources and Atlases are retained by frames.",
+      "nullability": "Context and nonempty array/output pointers nonnull. Null mask removes a component; null receiver resets interaction. Empty arrays accept null pointers.",
+      "threading": "Serialized host owner thread, no reentry. Generation proxies guard every cached callback. No asset IO or module callback occurs during metadata changes.",
+      "errors": "0 success; -1 invalid entity/handle, descriptor, scope or budget; -2 unsupported capability/version; -3 lifecycle, wrong thread, generation phase or reentry. Rejected arrays preserve all receivers and outputs.",
+      "determinism": "Independent source alpha; hierarchy-nested intersections/exclusions and explicit roots; eight active layers, 4096 masks/stacks, stable Sprite ordering. Straight-alpha and HDR emission share one coverage value. Mask writers emit no color. Missing mask assets reject extraction rather than removing clipping."
+    },
+    {
+      "name": "NexoraTwoDMaskApiV1.set_receiver",
+      "since": "ABI 3 optional Sprite Mask V1",
+      "ownership": "Generation-owned context; descriptors and arrays borrowed during call, copied into host scene/pool metadata. Caller owns outputs. Immutable Sprite sources and Atlases are retained by frames.",
+      "nullability": "Context and nonempty array/output pointers nonnull. Null mask removes a component; null receiver resets interaction. Empty arrays accept null pointers.",
+      "threading": "Serialized host owner thread, no reentry. Generation proxies guard every cached callback. No asset IO or module callback occurs during metadata changes.",
+      "errors": "0 success; -1 invalid entity/handle, descriptor, scope or budget; -2 unsupported capability/version; -3 lifecycle, wrong thread, generation phase or reentry. Rejected arrays preserve all receivers and outputs.",
+      "determinism": "Independent source alpha; hierarchy-nested intersections/exclusions and explicit roots; eight active layers, 4096 masks/stacks, stable Sprite ordering. Straight-alpha and HDR emission share one coverage value. Mask writers emit no color. Missing mask assets reject extraction rather than removing clipping."
+    },
+    {
+      "name": "NexoraTwoDMaskApiV1.get_receiver",
+      "since": "ABI 3 optional Sprite Mask V1",
+      "ownership": "Generation-owned context; descriptors and arrays borrowed during call, copied into host scene/pool metadata. Caller owns outputs. Immutable Sprite sources and Atlases are retained by frames.",
+      "nullability": "Context and nonempty array/output pointers nonnull. Null mask removes a component; null receiver resets interaction. Empty arrays accept null pointers.",
+      "threading": "Serialized host owner thread, no reentry. Generation proxies guard every cached callback. No asset IO or module callback occurs during metadata changes.",
+      "errors": "0 success; -1 invalid entity/handle, descriptor, scope or budget; -2 unsupported capability/version; -3 lifecycle, wrong thread, generation phase or reentry. Rejected arrays preserve all receivers and outputs.",
+      "determinism": "Independent source alpha; hierarchy-nested intersections/exclusions and explicit roots; eight active layers, 4096 masks/stacks, stable Sprite ordering. Straight-alpha and HDR emission share one coverage value. Mask writers emit no color. Missing mask assets reject extraction rather than removing clipping."
+    },
+    {
+      "name": "NexoraTwoDMaskApiV1.read_instances",
+      "since": "ABI 3 optional Sprite Mask V1",
+      "ownership": "Generation-owned context; descriptors and arrays borrowed during call, copied into host scene/pool metadata. Caller owns outputs. Immutable Sprite sources and Atlases are retained by frames.",
+      "nullability": "Context and nonempty array/output pointers nonnull. Null mask removes a component; null receiver resets interaction. Empty arrays accept null pointers.",
+      "threading": "Serialized host owner thread, no reentry. Generation proxies guard every cached callback. No asset IO or module callback occurs during metadata changes.",
+      "errors": "0 success; -1 invalid entity/handle, descriptor, scope or budget; -2 unsupported capability/version; -3 lifecycle, wrong thread, generation phase or reentry. Rejected arrays preserve all receivers and outputs.",
+      "determinism": "Independent source alpha; hierarchy-nested intersections/exclusions and explicit roots; eight active layers, 4096 masks/stacks, stable Sprite ordering. Straight-alpha and HDR emission share one coverage value. Mask writers emit no color. Missing mask assets reject extraction rather than removing clipping."
+    },
+    {
+      "name": "NexoraTwoDMaskApiV1.write_instances",
+      "since": "ABI 3 optional Sprite Mask V1",
+      "ownership": "Generation-owned context; descriptors and arrays borrowed during call, copied into host scene/pool metadata. Caller owns outputs. Immutable Sprite sources and Atlases are retained by frames.",
+      "nullability": "Context and nonempty array/output pointers nonnull. Null mask removes a component; null receiver resets interaction. Empty arrays accept null pointers.",
+      "threading": "Serialized host owner thread, no reentry. Generation proxies guard every cached callback. No asset IO or module callback occurs during metadata changes.",
+      "errors": "0 success; -1 invalid entity/handle, descriptor, scope or budget; -2 unsupported capability/version; -3 lifecycle, wrong thread, generation phase or reentry. Rejected arrays preserve all receivers and outputs.",
+      "determinism": "Independent source alpha; hierarchy-nested intersections/exclusions and explicit roots; eight active layers, 4096 masks/stacks, stable Sprite ordering. Straight-alpha and HDR emission share one coverage value. Mask writers emit no color. Missing mask assets reject extraction rather than removing clipping."
     }
   ]
 }

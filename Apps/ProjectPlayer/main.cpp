@@ -42,7 +42,7 @@ int VerifyGame(const std::filesystem::path &path) {
     std::cerr << "Game package verification failed: " << error << '\n';
     return 1;
   }
-  if (!project->SpriteAssets().empty()) {
+  if (project->RequiresTwoD()) {
 #if defined(NEXORA_PROJECT_PLAYER_2D)
     if (!nexora::twod::GameSpriteAssets::Load(project->SpriteAssets(), &error)) {
       std::cerr << "Game Sprite admission failed: " << error << '\n';
@@ -76,7 +76,7 @@ int VerifyNativeGame(const std::filesystem::path &path) {
     return 1;
   }
 #else
-  if (!project->SpriteAssets().empty()) {
+  if (project->RequiresTwoD()) {
     std::cerr << "Native game Sprite admission requires TwoD support\n";
     return 1;
   }

@@ -19,6 +19,12 @@
 `BUILD_TESTING=OFF` 圖形版 Editor。[證據](../../Tools/Build/evidence/EditorLayoutBuild-Linux-2026-11-12.md)。
 此修復不完成 WP4 實體停靠／輸入 gate 或 ED-M0 驗收。
 
+✅ 相依維護（2026-12-02）：Dear ImGui `v1.93.1-docking` 保留預建字型圖集、有界 DPI 重建及
+引擎負責的貼圖回收。字型、復原、Content 字面文字、Apply 與原生顯示的針對性測試均通過。
+上游雜湊變更可能讓舊版不透明分頁 ID 的選取狀態在首次升級時回到預設；目前版本的保存／重開
+仍有驗證。[驗證證據](../../Tools/Build/evidence/Toolchain-Upgrade-2026-12-02.md)記錄完整 gate 狀態。
+整合前 Linux 驗證通過，接上更新主線後仍待手動 CI。實體顯示器及 Windows DPI／IME 驗收仍未完成。
+
 ## 1. 目標、驗收邊界與目前事實
 
 ADR-0001 已選定支援 docking 的 Dear ImGui。本文件是 AI agent 完成 ED-M0 時必須遵守的施工規格，
@@ -46,7 +52,7 @@ Metal native draw recording。這些仍只是 foundation，因 real-display Linu
   UTF-8 metadata replay 與持久化保留 supplementary scalar value；default font 涵蓋與
   target-host DPI／IME 驗收仍待完成。
 - ✅ Graphical shell 是 optional 且隔離於 `NexoraEditorImGui`；Editor Core 不相依 Dear ImGui。
-- ✅ Dear ImGui 固定為 `v1.91.9b-docking`、已啟用 docking，並停用 unmanaged `imgui.ini`
+- ✅ Dear ImGui 固定為 `v1.93.1-docking`、已啟用 docking，並停用 unmanaged `imgui.ini`
   persistence。
 - ✅ `NexoraEditor --graphical` 建立一個 public `RenderSurface`，並消費其 `WindowEvent` stream
   與即時 `FrameInfo` extent／DPI state。
@@ -116,7 +122,7 @@ CRLF 及最後一行無 LF 仍相容。實體顯示器／Windows recovery 驗收
 
 | 主題 | 決策 | 理由／後果 |
 | --- | --- | --- |
-| UI framework | Dear ImGui docking，固定 `v1.91.9b-docking`。 | Immediate-mode UI 適合 custom RHI；不可追 moving branch。記錄確切 tag 與 MIT license。 |
+| UI framework | Dear ImGui docking，固定 `v1.93.1-docking`。 | Immediate-mode UI 適合 custom RHI；不可追 moving branch。記錄確切 tag 與 MIT license。 |
 | 取得方式 | CMake `FetchContent`，只有 `NEXORA_ENABLE_EDITOR_GRAPHICAL_SHELL=ON` 才可觸及。 | Dependency 保持 optional；configure-off 在無網路/cache 時仍須成功。本 milestone 不加 submodule 或 system package requirement。 |
 | Module 邊界 | `NexoraEditorImGui` 只依賴 public `Editor`、`Presentation`、`Window`、`RHI`；Editor Core 不依賴 ImGui。 | UI ownership 留在 portable document/transaction model 外；`Config/Modules/modules.json` 是權威來源。 |
 | Window/presentation | Application 擁有唯一 `RenderSurface`；UI host 只在 frame 內借用。 | 禁止 GLFW/SDL、第二個 swapchain、private native handle 或 backend-specific window creation。 |

@@ -682,10 +682,25 @@ write failure leaves original scene files and dirty baselines unchanged.
 - `AssetWorkspace` owns index entries. Pointers returned by `Find` and `Search` are borrowed until
   the next successful `ImportTree` call or destruction. The Editor executable uses
   `PersistentReadWrite`: every source asset has a sibling `<asset>.meta` with schema, UUID, and
-  importer type. Existing sidecars are validated before publishing a replacement index; malformed,
+  importer type. New ordinary assets and newly indexed saved scenes receive random 128-bit UUIDs,
+  independent of their filename, relative path, project root and source bytes. Allocation rejects
+  zero/occupied IDs, retries at most eight times, and reports failure if randomness is unavailable
+  or no free ID is found; it never falls back to a path hash. Self-identifying 2D sources keep their
+  embedded UUID. Existing sidecars, including legacy path-derived IDs, remain authoritative and are
+  never regenerated or bulk-migrated. Existing sidecars are validated before publishing a replacement index; malformed,
   oversized, symlinked, or duplicate-UUID metadata fails without replacing the last good index.
   `PersistentReadOnly` never creates missing sidecars and rejects incomplete identity state.
-  `DerivedFromPath` remains an explicitly non-persistent compatibility mode.
+  `DerivedFromPath` remains the non-persistent compatibility mode (and legacy `ImportTree` default);
+  the actual Editor selects a persistent mode. It is not used to allocate new persistent UUIDs.
+  Source/sidecar pairs must travel together and both belong in version control. Removing a generic
+  asset's sidecar creates a new identity on the next writable import, even at the same path with
+  identical bytes; old references are not repaired by filename matching. Restore the original
+  sidecar from version control to recover its identity. Copying only ordinary source bytes creates a
+  distinct asset; self-identifying 2D copies retain their embedded ID. Copying an existing sidecar
+  into the same index produces a duplicate-ID error, not silent
+  reassignment. Artifact/content hashes remain separate from asset identity.
+  The regression matrix and pending manual validation are recorded in
+  [asset identity coverage](../../Tests/Editor/asset-identity-contract.md).
   One index admits at most `kMaximumIndexedAssets` (262,144) files and `kMaximumIndexedPathBytes`
   (1024) UTF-8 bytes per project-relative path (`AssetIndexLimits` overrides both). The bounds are
   checked while enumerating, before any sidecar is written; exceeding one fails with an actionable
@@ -3048,3 +3063,19 @@ identity and workspace budget checks remain mandatory. The Clip dialog uses that
 Atlas draft history retains the selection alongside region metadata. Sorting an edited Region ID
 tracks its original entry, including temporary duplicate IDs, so later digits/geometry and
 Undo/Redo continue to address the selected slice.
+
+
+## Advanced 2D authored components
+
+`SpriteSourceCatalog` authoring operations validate current project/content authority and stage
+known mask scopes against a private Runtime hierarchy before one opaque-component/Undo write.
+Independent mask writers need no color Sprite; receivers require an authored Sprite source.
+Explicit writer removal rejects while referenced. Known roots remap through clone/import;
+delete clears surviving references, with original opaque bytes retained by Undo. Unsupported
+versions are preserved. Typed graph/body/Tilemap edits use the same authority/last-good rules.
+
+`TwoDDocument` persists draw/group/mask/animator/body metadata through shared NX2S codecs and
+whole-document transactions. Play clones own their clocks, mutable maps, pools and solver state.
+Body-only project captures retain an empty immutable asset catalog under the same project and
+generation guard, without weakening Runtime Bundle admission. See
+[the integrated contract](../TwoD/AdvancedIntegration.md) for formats and limits.
