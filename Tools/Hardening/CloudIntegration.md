@@ -1,8 +1,10 @@
 # Cloud priorities integration candidate
 
-This candidate combines the six agent-owned draft implementations into one reviewable source based
-on main `0c1e2a7f0abb51578a5cbae5cf382dacc5985fe9`. It does not merge main, close the original tasks or
-establish native acceptance. No configure/build/CTest/Action has been run for this candidate.
+This candidate combines six pinned implementations originally based on main
+`0c1e2a7f0abb51578a5cbae5cf382dacc5985fe9`. PR839 was merged externally into main as
+`ada72d230c0ea396cbc5377adb2d982b9bb0dde7`; merging does not establish native acceptance.
+The explicitly requested manual Build [46892197675](https://github.com/jimlee1972/Nexora/actions/runs/46892197675)
+at `2dab7dd2fefd8552fd417afe89b1f6fd75243239` failed before configure/build/CTest.
 The [manual-build policy](../../AGENTS.md#manual-build-policy-2026-12-02) remains authoritative.
 
 | Component | Pinned source | Contract / status |
@@ -21,12 +23,11 @@ This is a source consistency check, not a substitute for configure, native execu
 platform acceptance. Additional integration files belong to the final candidate commit itself.
 
 Shared CMake declarations keep both optional modules, their guards and feature stripping. The
-module graph has 30 acyclic modules; Runtime still has no reverse dependency on either new adapter.
+original graph had 30 acyclic modules; the merged graph adds the separate Physics2D module, and Runtime still has no reverse dependency on either new adapter.
 Adjacent English/Traditional Chinese roadmap additions are retained with pending gates unmarked.
 The standalone text Action's JUnit location becomes absolute; long-run prerequisites include new
 NavMesh and linked diagnostics cases. Persistent evidence roots now explicitly reject workspace/
-temporary cleanup locations. Original source PRs remain open, not merged or superseded by
-mere candidate assembly. Squash merging may discard replay ancestry; content snapshots remain
+temporary cleanup locations. The status of the original source PRs is independent of this source snapshot. Squash merging may discard replay ancestry; content snapshots remain
 mandatory even when the old replay object is unavailable. Follow-up updates to those branches do not silently alter this snapshot.
 
 ## New linked native case
@@ -66,14 +67,22 @@ headless-soak Action is the only prepared 24h entry; it still needs explicit aut
 confirmed persistent `nexora-soak` runner. Runner-list API access previously returned HTTP403; no
 runner/paid resource has been provisioned. No automatic Action dispatch is authorized by this file.
 
-Next review step: explicitly request the manual combined Action at the candidate's current SHA;
-inspect all four job results and applicable regression/platform checks before considering merge.
-Before this new workflow exists on main, explicitly request the already-registered **Build** Action
-on `feat/cloud-priorities-integration`. Its candidate-only manual bridge calls this reusable workflow
-at the same immutable commit; existing Build regression jobs remain in place. No bootstrap merge or
-automatic trigger is needed. After registration on main the direct manual entry is available too.
-This follows GitHub's [dispatch registration rule](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_dispatch)
-and [same-commit reusable workflow semantics](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_iduses).
+The Build Action now includes the combined gate for every full-build route, after successful
+`changes` routing and before the required CI-result aggregate. Build remains `workflow_dispatch`
+only; the reusable callee also rejects nonmanual events. This retains the existing routing contract
+and prevents cloud failures from escaping the final CI result. A direct manual combined entry is
+also registered on main. The [dispatch registration rule](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_dispatch)
+and [same-commit reusable workflow semantics](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_iduses)
+still apply. A corrected source needs a new explicitly requested manual run before native acceptance.
+
+The first run exposed three stale shared-file snapshots after main was merged into PR839:
+root CMake gained the optional Physics2D wiring and the newer ImGui pin; the module catalog gained
+Physics2D and its TwoD dependency; Runtime documentation gained the updated Zig pin and advanced
+2D envelope contract. These existing changes are preserved, reviewed and explicitly recorded in the
+manifest. Four affected roadmap snapshots are also refreshed for the factual failed-run status.
+The checker still requires exact content hashes for every recorded component file; it has no
+path exemptions or automatic hash refresh. No component implementation changed in this repair.
+
 Source consistency, compilation, runtime, long-run and production acceptance remain separate facts.
 Paragraph bidi/fallback/layout, live/DRM/native media codecs, Recast/partition/dynamic obstacles,
 production discovery/fleet hosting, complete reference projects and device thermal/GPU gates remain

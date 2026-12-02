@@ -4290,9 +4290,11 @@ Build Size / Feature report foundation
 > are assembled on one candidate with both optional native modules, preserved gates and a linked
 > actual-file NavMesh → query/stale → authenticated diagnostics test. A manual-only four-job
 > client/headless × Modular/Monolithic recipe requires exact test registration/no skips and client
-> feature stripping, but **has not built or run**. See
-> [candidate status](../../Tests/Hardening/cloud-integration-validation.md). Main, complete reference
-> projects, 24h evidence and target-device/production acceptance are unchanged.
+> feature stripping. PR839 was merged externally; explicitly requested Build 46892197675 failed
+> before compilation on stale provenance and missing CI routing. Those entry-point repairs are
+> prepared for a fresh manual run; **native tests remain unexecuted**. See
+> [candidate status](../../Tests/Hardening/cloud-integration-validation.md). Complete reference
+> projects, 24h evidence and target-device/production acceptance remain open.
 
 > **Continuous headless harness prepared, pending manual acceptance (2026-12-02):** A Linux
 > AI/Core/Network workload now combines actual job snapshots/region reload, DTLS echo/reconnect,

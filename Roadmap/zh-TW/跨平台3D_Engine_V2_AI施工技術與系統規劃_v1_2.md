@@ -2412,9 +2412,10 @@ M12 已備妥 Linux Headless AI／DTLS 連續工作負載、真實程序量測�
 裝置／跨功能驗收仍未完成。
 
 固定來源的雲端候選版本現已整合 PR831–836，加入真實檔案 NavMesh 到驗證身分診斷的串接，
-並備妥同一手動 client／headless、Modular／Monolithic 驗收矩陣。尚未編譯或執行；詳見
-[候選狀態](../../Tests/Hardening/cloud-integration-validation.md)。來源整合不代表 main 合併，
-亦未滿足原生／24h／正式 gate。
+並備妥同一手動 client／headless、Modular／Monolithic 驗收矩陣。PR839 已由外部操作合併，
+但明確要求的 Build 46892197675 因來源快照與 CI 路由問題，在編譯前失敗。入口修正待重新
+手動執行；詳見[候選狀態](../../Tests/Hardening/cloud-integration-validation.md)。原生測試仍未
+執行；合併不代表滿足原生／24h／正式 gate。
 
 ---
 

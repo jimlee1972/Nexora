@@ -1,12 +1,25 @@
 # Combined cloud candidate: validation status
 
-Assembled source and static checks only. No configure/build/CTest, native cross-component fixture,
-combined Action, smoke or 24h run has been executed. Explicit manual execution remains required by
-AGENTS.md; all component/production gates remain open.
+PR839 was merged externally as `ada72d23`. The user-requested manual Build
+[46892197675](https://github.com/jimlee1972/Nexora/actions/runs/46892197675) at `2dab7dd2` failed
+before compilation: all four cloud jobs rejected changed root CMake snapshots, and documentation
+routing rejected the missing changes dependency/guard on the cloud caller. No configure/build/CTest,
+native cross-component fixture, smoke or 24h test executed. All native/production gates remain open.
+
+This repair preserves the reviewed merged-main changes in three shared files, records exact blobs
+and updates the four roadmap snapshots below. Build now gates cloud acceptance through `changes`
+and includes it in `ci-result` on every full-build route. Existing routing tests and strict provenance
+checks remain required. No automatic retry is dispatched; corrected-source native validation needs
+an explicit manual run under AGENTS.md.
+
+Repair verification: all 16 existing documentation-routing tests passed without changing their
+assertions, the 60-file provenance check passed, and the merged 31-module graph is acyclic.
+Changed Markdown/local targets, paired roadmaps, YAML/manual-only dispatch, aggregate dependencies
+and whitespace checks passed. These are static/script checks, not compiled acceptance.
 
 The [candidate contract](../../Tools/Hardening/CloudIntegration.md) records the pinned PR831–836
 sources, integration adjustments, new linked NavMesh/DTLS-diagnostics test and the manual acceptance
-recipe. Existing source PRs are neither merged nor closed merely because this candidate exists.
+recipe. Candidate assembly and external merging do not close the underlying acceptance tasks.
 
 Static validation performed:
 
@@ -24,8 +37,8 @@ actual DTLS RemoteSession delivery and bounded remote plugin attribution. It has
 link and skips only on an unconfigured DTLS backend; manual acceptance explicitly requires OPENSSL
 and rejects any skip.
 
-A candidate-only bridge from the existing manual Build Action calls the same-commit reusable
-acceptance before the new workflow is registered on main. The callee rejects nonmanual events;
+The existing manual Build Action calls the same-commit reusable
+acceptance after successful change routing and aggregates its result. The callee rejects nonmanual events;
 existing Build regression jobs remain. The prepared combined gate selects 26 client / 16 headless tests
 in both Modular and Monolithic modes. Registry/backend/source guards and exact no-skip JUnit results
 are required, with real Slang/font/HTTP/FFmpeg/crypto dependencies. It also builds client Runtime
