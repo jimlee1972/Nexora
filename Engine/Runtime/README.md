@@ -627,7 +627,7 @@ are directly runnable with `linux-sanitizers` (AddressSanitizer plus UndefinedBe
 and `linux-thread-sanitizer`; TSan is separate because it cannot be combined with ASan.
 
 Configure with `-DNEXORA_ENABLE_ZIG_GAMEPLAY=ON` to compile the minimal Zig GameModule and run the
-`gameplay.zig_abi_smoke` test. Zig 0.14.0 is the pinned CI toolchain. This is the first executable
+`gameplay.zig_abi_smoke` test. Zig 0.17.1 is the pinned CI toolchain. This is the first executable
 toolchain gate. The Runtime dynamic-generation suite uses real native libraries and covers
 discovery, repeated reload, failed restore rollback, job quiescence, and shutdown during a barrier.
 The Zig Showcase executable is wired to a Development shared-library artifact; mobile

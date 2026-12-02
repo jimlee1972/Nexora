@@ -21,6 +21,7 @@ void Run() {
   unsigned char *pixels = nullptr;
   int w{}, h{};
   io.Fonts->GetTexDataAsRGBA32(&pixels, &w, &h);
+  io.Fonts->SetTexID(ImTextureID(2)); // Reserve 1 for the fixture Sprite texture.
   editor::TwoDDocument doc;
   twod::Image image{1, 1, 1, twod::Bytes(4, std::byte{255})};
   auto atlas = twod::PackAtlas({10, 11}, std::span(&image, 1), 8);

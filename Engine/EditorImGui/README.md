@@ -1,5 +1,15 @@
 # Editor Dear ImGui host contract
 
+The source pins Dear ImGui `v1.93.1-docking`. The renderer retains the supported prebuilt-atlas
+path and does not advertise `RendererHasTextures`: DPI buckets, bounded atlas admission and
+completion-based texture retirement remain engine-owned. Glyph coverage reads the baked font
+at the configured pixel size; DPI scale uses `ImGuiStyle::FontScaleMain`. The bitmap default
+font retains explicit single-sample rasterization and pixel-aligned advances, keeping coverage
+planning, toolbar wrapping and rendered fallback consistent across buckets. The checked-checkbox
+background uses the existing neutral frame palette. Glyph raster
+inspection reads the renderer's RGBA format before borrowing baked glyph pointers, since changing
+atlas format can rebuild pixels, glyphs and UV coordinates.
+
 ## Game compiler error presentation
 
 `SetGameplayStatus` still owns the complete native status. Draw recognizes the existing

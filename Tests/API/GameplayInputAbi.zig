@@ -1,8 +1,6 @@
 const std = @import("std");
 const input = @import("input");
-const c = @cImport({
-    @cInclude("nexora/gameplay_input.h");
-});
+const c = @import("c");
 test "input wire matches C on the current target" {
     inline for (.{
         .{ input.Binding, c.NexoraGameplayInputBindingV1 },
@@ -13,8 +11,8 @@ test "input wire matches C on the current target" {
     }) |pair| {
         try std.testing.expectEqual(@sizeOf(pair[1]), @sizeOf(pair[0]));
         try std.testing.expectEqual(@alignOf(pair[1]), @alignOf(pair[0]));
-        inline for (@typeInfo(pair[0]).@"struct".fields) |field|
-            try std.testing.expectEqual(@offsetOf(pair[1], field.name), @offsetOf(pair[0], field.name));
+        inline for (@typeInfo(pair[0]).@"struct".field_names) |field|
+            try std.testing.expectEqual(@offsetOf(pair[1], field), @offsetOf(pair[0], field));
     }
     try std.testing.expectEqual(c.NEXORA_INPUT_KEY_A, input.Key.a);
     try std.testing.expectEqual(c.NEXORA_INPUT_KEY_W, input.Key.w);

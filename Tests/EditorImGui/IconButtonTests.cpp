@@ -21,7 +21,7 @@ int main(int argc, char **argv) {
     io.DisplaySize = ImVec2(800 * scale, 600 * scale);
     io.DeltaTime = 1.0F / 60.0F;
     io.ConfigInputTrickleEventQueue = false;
-    io.FontGlobalScale = scale;
+    ImGui::GetStyle().FontScaleMain = scale;
     ImGui::GetStyle().ScaleAllSizes(scale);
     unsigned char *pixels{};
     int width{}, height{};

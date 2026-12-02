@@ -219,6 +219,7 @@ struct EditorImGuiHost::State final {
   std::optional<SceneFileToken> scene_comparison_request;
   bool scene_comparison_busy{}, scene_comparison_open{}, scene_comparison_in_overwrite{};
 #if defined(NEXORA_EDITOR_IMGUI_TEST_ACCESS)
+  std::optional<std::array<float, 2>> recovery_discard_position;
   bool scene_comparison_shortcut_allowed{}, scene_history_shortcut_allowed{};
   std::uint64_t scene_undo_attempts{}, scene_undo_applied{};
   bool play_shortcut_allowed{};
@@ -5708,11 +5709,12 @@ EditorImGuiHost::EditorImGuiHost() : state_(std::make_unique<State>()) {
   Activate(state_->context);
   auto &io = ImGui::GetIO();
   io.ConfigFlags |= ImGuiConfigFlags_DockingEnable | ImGuiConfigFlags_NavEnableKeyboard;
+  // Keep the supported prebuilt-atlas path: the engine owns bounded DPI rebuilds and
+  // completion-based texture retirement, so do not advertise RendererHasTextures.
   io.BackendFlags |= ImGuiBackendFlags_RendererHasVtxOffset;
   io.IniFilename = nullptr;
   io.BackendPlatformUserData = state_.get();
   io.UserData = &state_->theme_output;
-  io.Fonts->SetTexID(static_cast<ImTextureID>(TextureId(0, 1)));
   ImGui::GetPlatformIO().Platform_SetImeDataFn = &State::SetImeData;
   constexpr std::string_view default_project_name = "New Project";
   std::ranges::copy(default_project_name, state_->selector_name.begin());
@@ -5763,9 +5765,12 @@ void EditorImGuiHost::SetDisplay(float width, float height, float dpi_scale) {
     state_->dpi_bucket = bucket;
     auto &fonts = *ImGui::GetIO().Fonts;
     fonts.Clear();
+    fonts.TexMinWidth = 4096;
     ImFontConfig config;
     config.SizePixels = 13.0F * bucket;
-    fonts.AddFontDefault(&config);
+    config.OversampleH = config.OversampleV = 1;
+    config.PixelSnapH = true;
+    fonts.AddFontDefaultBitmap(&config);
     if (!state_->font_plan) {
       Nexora::EditorImGuiDetail::FontDiagnosticCheckpoint("profile-begin");
       const auto *simplified = fonts.GetGlyphRangesChineseSimplifiedCommon();
@@ -5785,7 +5790,6 @@ void EditorImGuiHost::SetDisplay(float width, float height, float dpi_scale) {
     }
     const auto started = std::chrono::steady_clock::now();
     state_->font_atlas_fallback = state_->font_plan->faces.empty();
-    fonts.TexDesiredWidth = 4096;
     for (const auto &face : state_->font_plan->faces) {
       ImFontConfig merged;
       merged.FontDataOwnedByAtlas = false;
@@ -5804,15 +5808,15 @@ void EditorImGuiHost::SetDisplay(float width, float height, float dpi_scale) {
     Nexora::EditorImGuiDetail::FontDiagnosticCheckpoint("atlas-build-begin");
     const bool built = !state_->font_atlas_fallback && fonts.Build();
     Nexora::EditorImGuiDetail::FontDiagnosticCheckpoint("atlas-build-end");
-    if (!built || fonts.TexWidth <= 0 || fonts.TexHeight <= 0 || fonts.TexWidth > 4096 ||
-        fonts.TexHeight > 4096 ||
-        std::uint64_t(fonts.TexWidth) * fonts.TexHeight * 4 >
+    if (!built || fonts.TexData->Width <= 0 || fonts.TexData->Height <= 0 ||
+        fonts.TexData->Width > 4096 || fonts.TexData->Height > 4096 ||
+        std::uint64_t(fonts.TexData->Width) * fonts.TexData->Height * 4 >
             Nexora::EditorImGuiDetail::FontAtlasMaximumBytes) {
       // Admission and post-build checks are separate. Never send an oversized atlas to RenderUi.
       // Clear the borrowed configs before replacing them with the bounded Latin-only fallback.
       fonts.Clear();
-      fonts.TexDesiredWidth = 0;
-      fonts.AddFontDefault(&config);
+      fonts.TexMinWidth = 512;
+      fonts.AddFontDefaultBitmap(&config);
       Nexora::EditorImGuiDetail::FontDiagnosticCheckpoint("fallback-atlas-begin");
       if (!fonts.Build())
         throw std::runtime_error("Default Editor font atlas could not be built");
@@ -5821,26 +5825,27 @@ void EditorImGuiHost::SetDisplay(float width, float height, float dpi_scale) {
     }
     state_->missing_font_scalars.clear();
     for (const auto scalar : state_->font_profile)
-      if (!fonts.Fonts[0]->FindGlyphNoFallback(scalar))
+      if (!fonts.Fonts[0]->GetFontBaked(config.SizePixels)->FindGlyphNoFallback(scalar))
         state_->missing_font_scalars.push_back(scalar);
     state_->font_build_microseconds =
         static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::microseconds>(
                                        std::chrono::steady_clock::now() - started)
                                        .count());
     if (Nexora::EditorImGuiDetail::FontDiagnosticsEnabled())
-      std::fprintf(stderr,
-                   "editor font coverage: profile=%zu missing=%zu fallback=%d sources=%zu "
-                   "source_bytes=%zu atlas=%dx%d sample_1f600=%d sample_1f642=%d "
-                   "probe_us=%llu build_us=%llu\n",
-                   state_->font_profile.size(), state_->missing_font_scalars.size(),
-                   state_->font_atlas_fallback, state_->font_plan->faces.size(),
-                   state_->font_plan->bytes, fonts.TexWidth, fonts.TexHeight,
-                   fonts.Fonts[0]->FindGlyphNoFallback(0x1F600) != nullptr,
-                   fonts.Fonts[0]->FindGlyphNoFallback(0x1F642) != nullptr,
-                   static_cast<unsigned long long>(state_->font_plan->probe_microseconds),
-                   static_cast<unsigned long long>(state_->font_build_microseconds));
+      std::fprintf(
+          stderr,
+          "editor font coverage: profile=%zu missing=%zu fallback=%d sources=%zu "
+          "source_bytes=%zu atlas=%dx%d sample_1f600=%d sample_1f642=%d "
+          "probe_us=%llu build_us=%llu\n",
+          state_->font_profile.size(), state_->missing_font_scalars.size(),
+          state_->font_atlas_fallback, state_->font_plan->faces.size(), state_->font_plan->bytes,
+          fonts.TexData->Width, fonts.TexData->Height,
+          fonts.Fonts[0]->GetFontBaked(config.SizePixels)->FindGlyphNoFallback(0x1F600) != nullptr,
+          fonts.Fonts[0]->GetFontBaked(config.SizePixels)->FindGlyphNoFallback(0x1F642) != nullptr,
+          static_cast<unsigned long long>(state_->font_plan->probe_microseconds),
+          static_cast<unsigned long long>(state_->font_build_microseconds));
     fonts.SetTexID(static_cast<ImTextureID>(TextureId(0, 1)));
-    ImGui::GetIO().FontGlobalScale = 1.0F / bucket;
+    ImGui::GetStyle().FontScaleMain = 1.0F / bucket;
     ++state_->font_generation;
     Nexora::EditorImGuiDetail::FontDiagnosticCheckpoint("display-fonts-end");
   }
@@ -6351,6 +6356,7 @@ void EditorImGuiHost::DrawProductShell(ProductShell &shell, SceneDocument *scene
 #endif
 #if defined(NEXORA_EDITOR_IMGUI_TEST_ACCESS)
   state_->game_canvas_hovered = state_->game_canvas_clicked = state_->game_capture_allowed = false;
+  state_->recovery_discard_position.reset();
 #endif
   const bool game_running = play && play->State() != runtime::PlayState::Stopped;
   const auto play_snapshot = play ? play->Inspect() : runtime::RuntimeInspectionSnapshot{};
@@ -7028,8 +7034,8 @@ void EditorImGuiHost::DrawProductShell(ProductShell &shell, SceneDocument *scene
       const auto pos = ImGui::GetCursorScreenPos();
       const auto end = ImVec2(pos.x + std::max(1.0F, ImGui::GetContentRegionAvail().x),
                               pos.y + ImGui::GetTextLineHeight());
-      ImGui::RenderTextEllipsis(ImGui::GetWindowDrawList(), pos, end, end.x, end.x, label.c_str(),
-                                nullptr, nullptr);
+      ImGui::RenderTextEllipsis(ImGui::GetWindowDrawList(), pos, end, end.x, label.c_str(), nullptr,
+                                nullptr);
       ImGui::Dummy({std::max(1.0F, end.x - pos.x), ImGui::GetTextLineHeight()});
       if (ImGui::IsItemHovered())
         ImGui::SetTooltip("%s", label.c_str());
@@ -8541,6 +8547,13 @@ void EditorImGuiHost::DrawProductShell(ProductShell &shell, SceneDocument *scene
       if (ApplyRecoveryChoice(*workspace, RecoveryChoice::Discard))
         ImGui::CloseCurrentPopup();
     }
+#if defined(NEXORA_EDITOR_IMGUI_TEST_ACCESS)
+    if (ImGui::IsItemVisible()) {
+      const auto low = ImGui::GetItemRectMin(), high = ImGui::GetItemRectMax();
+      state_->recovery_discard_position =
+          std::array{(low.x + high.x) * 0.5F, (low.y + high.y) * 0.5F};
+    }
+#endif
     ImGui::EndPopup();
   }
   if (state_->recovery_activation_quarantined && !RecoveryActivationPending())
@@ -10566,8 +10579,9 @@ EditorFontTestState EditorImGuiTestAccess::FontState(const EditorImGuiHost &host
   result.profile = state.font_profile;
   result.missing = state.missing_font_scalars;
   result.generation = state.font_generation;
-  result.width = ImGui::GetIO().Fonts->TexWidth;
-  result.height = ImGui::GetIO().Fonts->TexHeight;
+  const auto *texture = ImGui::GetIO().Fonts->TexData;
+  result.width = texture ? texture->Width : 0;
+  result.height = texture ? texture->Height : 0;
   result.fallback = state.font_atlas_fallback;
   result.build_microseconds = state.font_build_microseconds;
   if (state.font_plan) {
@@ -10595,14 +10609,17 @@ EditorFontGlyphTestState EditorImGuiTestAccess::FontGlyph(const EditorImGuiHost 
   auto &atlas = *ImGui::GetIO().Fonts;
   if (!atlas.IsBuilt() || atlas.Fonts.empty())
     return result;
-  const auto *glyph = atlas.Fonts[0]->FindGlyphNoFallback(scalar);
+  // Fetch the renderer's RGBA format before borrowing glyphs: a format change
+  // rebuilds the atlas and invalidates baked glyph pointers and UV coordinates.
+  unsigned char *pixels = nullptr;
+  int width{}, height{};
+  atlas.GetTexDataAsRGBA32(&pixels, &width, &height);
+  const auto *glyph =
+      atlas.Fonts[0]->GetFontBaked(atlas.Fonts[0]->LegacySize)->FindGlyphNoFallback(scalar);
   if (!glyph)
     return result;
   result.present = true;
   result.uv = {glyph->U0, glyph->V0, glyph->U1, glyph->V1};
-  unsigned char *pixels = nullptr;
-  int width{}, height{};
-  atlas.GetTexDataAsAlpha8(&pixels, &width, &height);
   const auto x0 = static_cast<int>(std::lround(glyph->U0 * width));
   const auto y0 = static_cast<int>(std::lround(glyph->V0 * height));
   const auto x1 = static_cast<int>(std::lround(glyph->U1 * width));
@@ -10612,7 +10629,7 @@ EditorFontGlyphTestState EditorImGuiTestAccess::FontGlyph(const EditorImGuiHost 
     for (int x = x0; x < x1; ++x) {
       if (x < 0 || x >= width || y < 0 || y >= height)
         continue;
-      const auto value = pixels[static_cast<std::size_t>(y) * width + x];
+      const auto value = pixels[(static_cast<std::size_t>(y) * width + x) * 4 + 3];
       result.ink_pixels += value != 0;
       result.raster_hash = (result.raster_hash ^ value) * 1099511628211ULL;
     }
@@ -10631,7 +10648,7 @@ EditorImGuiTestState EditorImGuiTestAccess::Inspect(const EditorImGuiHost &host)
           io.DisplaySize.x,
           io.DisplaySize.y,
           io.DisplayFramebufferScale.x,
-          io.FontGlobalScale,
+          ImGui::GetStyle().FontScaleMain,
           host.state_->hierarchy_visible_rows,
           host.state_->hierarchy_rendered_rows,
           host.state_->hierarchy_selection,
@@ -10870,6 +10887,11 @@ EditorImGuiTestAccess::ReflectedChoicePosition(const EditorImGuiHost &host, std:
     if (name == key)
       return point;
   return {};
+}
+
+std::optional<std::array<float, 2>>
+EditorImGuiTestAccess::RecoveryDiscardPosition(const EditorImGuiHost &host) noexcept {
+  return host.state_->recovery_discard_position;
 }
 
 std::optional<std::array<float, 2>>
@@ -11810,7 +11832,7 @@ std::uint32_t EditorImGuiTestAccess::OverrideDrawTexture(EditorImGuiHost &host,
     for (auto &command : draw->CmdLists[list]->CmdBuffer) {
       if (command.UserCallback != nullptr || command.ElemCount == 0)
         continue;
-      command.TextureId = static_cast<ImTextureID>(texture_id);
+      command.TexRef = ImTextureRef(static_cast<ImTextureID>(texture_id));
       ++overridden;
     }
   }

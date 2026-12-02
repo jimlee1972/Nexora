@@ -1,8 +1,6 @@
 const std = @import("std");
 const content = @import("content");
-const c = @cImport({
-    @cInclude("nexora/gameplay_content.h");
-});
+const c = @import("c");
 test "gameplay cooked content C/Zig layout" {
     try std.testing.expectEqual(@sizeOf(c.NexoraContentAsset), @sizeOf(content.Asset));
     try std.testing.expectEqual(@alignOf(c.NexoraContentAsset), @alignOf(content.Asset));

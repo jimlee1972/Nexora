@@ -19,7 +19,7 @@ fn self(p: ?*anyopaque) *Owner {
     return @ptrCast(@alignCast(p.?));
 }
 fn snapshot(o: *Owner) bool {
-    var bytes: [16]u8 = .{0} ** 16;
+    var bytes: [16]u8 = @splat(0);
     std.mem.writeInt(u64, bytes[0..8], o.battle_ticks, .little);
     std.mem.writeInt(u32, bytes[8..12], o.pending_choice, .little);
     const success = o.storage.saveSlot("sp06", 1, &bytes) == 0;

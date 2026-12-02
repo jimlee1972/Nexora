@@ -1,6 +1,6 @@
 # Zig gameplay and 2D engine control
 
-Zig 0.14.0 is the pinned compiler. C++ owns main, Engine, World, input, asset residency,
+Zig 0.17.1 is the pinned compiler. C++ owns main, Engine, World, input, asset residency,
 fixed/update scheduling, native rendering and shutdown. Zig consumes
 [`Bindings/Zig/nexora.zig`](../../Bindings/Zig/nexora.zig), the mirror of the canonical
 [`nexora/nexora.h`](../../Engine/API/include/nexora/nexora.h). No C++ ECS storage, GPU/window
@@ -31,6 +31,10 @@ build/linux-shipping/Gameplay/Zig/NexoraZigTwoD --frames 60
 ```
 
 Shipping links the Zig object statically and does not require the Development module library.
+On Linux, standalone Zig objects use the host C++ driver's libc and compiler builtins rather
+than bundling compiler-rt symbols into the executable. This keeps Zig memory primitives from
+interposing on native driver calls. Stack checking is disabled for these objects; Zig-linked
+dynamic modules retain their private runtime. Windows and Apple object-linking paths are retained.
 The same V3 create/start/fixed/update/stop/destroy contract applies. Keep the bridge and its
 borrowed owners alive until module unload. The procedural two-region Atlas/clip in the shared `Apps/TwoDPlayer/TwoDPlayer.cpp` sample path
 are bounded validation fixtures; production content still uses the existing cook/generation
@@ -39,7 +43,7 @@ pipeline and an embedding-owned Atlas/Clip resolver.
 The raw 2D sample advertises reload-lifecycle support: create binds only its new host/state,
 restore copies bounded value state, and restored start reuses existing scene/entity/pool handles.
 Dynamic images use independent host-owned copies; the raw macOS entry matches the canonical SDK's
-TLS-free message-and-trap panic handler so dyld can unload it without suppressing safety checks.
+TLS-free stderr-and-trap panic handler so dyld can unload it without suppressing safety checks.
 Both raw HD2D entry points use that handler for strict initial Load/Unload as well. They remain
 non-migrating diagnostics; the panic override does not advertise reload-lifecycle support.
 The shared Player now stages independent generations and guards save-state/retired host effects.

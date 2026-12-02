@@ -1,8 +1,6 @@
 const std = @import("std");
 const ui = @import("ui");
-const c = @cImport({
-    @cInclude("nexora/gameplay_ui.h");
-});
+const c = @import("c");
 test "gameplay UI C/Zig layout" {
     try std.testing.expectEqual(@sizeOf(c.NexoraUiRect), @sizeOf(ui.Rect));
     try std.testing.expectEqual(@alignOf(c.NexoraUiRect), @alignOf(ui.Rect));

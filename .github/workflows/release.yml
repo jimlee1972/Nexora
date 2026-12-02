@@ -71,7 +71,7 @@ jobs:
       - uses: lukka/get-cmake@latest
       - uses: mlugg/setup-zig@v2
         with:
-          version: 0.14.0
+          version: 0.17.1
       - uses: ilammy/msvc-dev-cmd@v1
       - run: cmake --preset windows-showcase-shipping
       - run: cmake --build --preset windows-showcase-shipping --target NexoraShowcasePackageShippingEvidence --parallel 4
@@ -159,7 +159,7 @@ jobs:
       - uses: lukka/get-cmake@latest
       - uses: mlugg/setup-zig@v2
         with:
-          version: 0.14.0
+          version: 0.17.1
       - name: Install Linux native prerequisites
         if: runner.os == 'Linux'
         run: |

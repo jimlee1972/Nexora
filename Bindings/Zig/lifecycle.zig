@@ -8,7 +8,7 @@ pub const State = extern struct {
     suspend_sequence: u64 = 0,
     resume_sequence: u64 = 0,
     close_token: u64 = 0,
-    disconnect_sequence: [4]u64 = .{0} ** 4,
+    disconnect_sequence: [4]u64 = @splat(0),
     connected_mask: u32 = 0,
     rumble_mask: u32 = 0,
 };

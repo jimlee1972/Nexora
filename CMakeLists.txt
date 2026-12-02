@@ -171,7 +171,7 @@ if(NEXORA_ENABLE_EDITOR_GRAPHICAL_SHELL)
   FetchContent_Declare(
     nexora_imgui
     GIT_REPOSITORY https://github.com/ocornut/imgui.git
-    GIT_TAG v1.91.9b-docking
+    GIT_TAG v1.93.1-docking
     GIT_SHALLOW TRUE)
   FetchContent_MakeAvailable(nexora_imgui)
 endif()

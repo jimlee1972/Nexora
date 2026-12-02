@@ -237,7 +237,7 @@ reopen and honest failure; it does not accept Windows playback or physical speak
 
 ## Integrated cooked service validation
 
-Build the optional real Zig consumer with `NEXORA_ENABLE_ZIG_GAMEPLAY=ON` and Zig 0.14. Then stage
+Build the optional real Zig consumer with `NEXORA_ENABLE_ZIG_GAMEPLAY=ON` and Zig 0.17.1. Then stage
 an Editor-free Monolithic Shipping host and reproducible fixture assets:
 
 ```bash

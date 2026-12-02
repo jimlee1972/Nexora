@@ -21,6 +21,14 @@ definitions now compile out consistently, and the desktop matrix rebuilds graphi
 `BUILD_TESTING=OFF`. [Evidence](../../Tools/Build/evidence/EditorLayoutBuild-Linux-2026-11-12.md).
 This does not complete WP4's physical docking/input gate or ED-M0 acceptance.
 
+✅ Dependency maintenance (2026-12-02): Dear ImGui `v1.93.1-docking` retains the prebuilt atlas,
+bounded DPI rebuilds and engine-owned texture retirement. Focused font, recovery, literal Content,
+Apply and native display checks pass. Legacy opaque selected-tab hashes may fall back once after
+the upstream hash change; current-version save/reopen remains checked.
+[Qualification evidence](../../Tools/Build/evidence/Toolchain-Upgrade-2026-12-02.md) records the full
+gate status. Pre-integration Linux qualification passes; newer-main integration remains pending
+manually initiated CI. Physical-display and Windows DPI/IME acceptance remain open.
+
 ## 1. Goal, acceptance boundary, and current truth
 
 ADR-0001 selected Dear ImGui with docking. This plan is the execution specification an AI agent
@@ -53,7 +61,7 @@ DPI/IME evidence are still absent. Therefore ED-M0 remains open.
   and target-host DPI/IME acceptance remain open.
 - ✅ The graphical shell is optional and isolated in `NexoraEditorImGui`; Editor Core has no
   Dear ImGui dependency.
-- ✅ Dear ImGui is pinned to `v1.91.9b-docking`, docking is enabled, and unmanaged `imgui.ini`
+- ✅ Dear ImGui is pinned to `v1.93.1-docking`, docking is enabled, and unmanaged `imgui.ini`
   persistence is disabled.
 - ✅ `NexoraEditor --graphical` creates one public `RenderSurface` and consumes its `WindowEvent`
   stream and live `FrameInfo` extent/DPI state.
@@ -134,7 +142,7 @@ README before code is merged.
 
 | Topic | Decision | Reason / consequence |
 | --- | --- | --- |
-| UI framework | Dear ImGui docking, pinned to `v1.91.9b-docking`. | Immediate-mode UI fits a custom RHI; do not track a moving branch. Record the exact tag and MIT license. |
+| UI framework | Dear ImGui docking, pinned to `v1.93.1-docking`. | Immediate-mode UI fits a custom RHI; do not track a moving branch. Record the exact tag and MIT license. |
 | Acquisition | CMake `FetchContent`, reachable only when `NEXORA_ENABLE_EDITOR_GRAPHICAL_SHELL=ON`. | Keeps the dependency optional. Configure-off must work without network/cache. Do not add a submodule or system-package requirement in this milestone. |
 | Module boundary | `NexoraEditorImGui` depends on public `Editor`, `Presentation`, `Window`, and `RHI`; Editor Core never depends on ImGui. | UI ownership stays outside the portable document/transaction model. Keep `Config/Modules/modules.json` authoritative. |
 | Window/presentation | The application owns one `RenderSurface`; the UI host borrows it during a frame. | No GLFW/SDL, second swapchain, private native handles, or backend-specific window creation. |
