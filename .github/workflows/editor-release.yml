@@ -48,11 +48,11 @@ jobs:
           gh api "repos/$GH_REPO/git/ref/tags/$RELEASE_TAG" --silent
           source=$(gh api "repos/$GH_REPO/commits/refs/tags/$RELEASE_TAG" --jq '.sha')
           [[ "$source" == "$GITHUB_SHA" ]] || { echo 'Select the source tag in Run workflow; its commit must match this run.' >&2; exit 1; }
-          build=$(gh api "repos/$GH_REPO/actions/workflows/build.yml/runs?head_sha=$GITHUB_SHA&event=push" \
-            --jq ".workflow_runs | map(select(.head_branch == \"$RELEASE_TAG\")) | sort_by(.created_at) | last | [.id, .status, (.conclusion // \"\")] | @tsv")
+          build=$(gh api "repos/$GH_REPO/actions/workflows/build.yml/runs?head_sha=$GITHUB_SHA&event=workflow_dispatch" \
+            --jq '.workflow_runs | sort_by(.created_at) | last | [.id, .status, (.conclusion // "")] | @tsv')
           echo "Full Build: $build"
           [[ $(cut -f2 <<<"$build") == completed && $(cut -f3 <<<"$build") == success ]] || {
-            echo 'The latest tag-push Build must succeed before release packaging. Retry after Build passes.' >&2; exit 1;
+            echo 'Manually run Build at this commit and require its latest run to succeed before release packaging.' >&2; exit 1;
           }
 
   package:

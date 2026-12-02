@@ -78,9 +78,9 @@ remain separate automation. No target-host acceptance is inferred from cloud exe
 
 Run **Actions > Editor Release > Run workflow** and choose `windows-x64`. Leave `release_tag`
 empty to build a downloadable Actions artifact. To prepare a versioned GitHub Release, first
-create an `editor-vMAJOR.MINOR.PATCH[-suffix]` tag and wait for its full **Build** workflow to
-succeed. Select that tag in the workflow's branch/tag selector and enter the same `release_tag`.
-The workflow requires the tag to identify the run's exact commit and the latest tag-push Build
+create an `editor-vMAJOR.MINOR.PATCH[-suffix]` tag, manually run **Build** at its SHA, and wait
+for it to succeed. Creating a tag does not start a build. Select that tag in the workflow's branch/tag selector and enter the same `release_tag`.
+The workflow requires the tag to identify the run's exact commit and the latest manually initiated Build
 at that commit to have succeeded. Existing releases are never overwritten.
 
 The workflow calls the existing Windows packaging workflow, including its 32-cycle extracted
@@ -212,7 +212,7 @@ the intermittent settings-save cause (`nexora-gu7.38.11`) or accept physical/cle
 workflow after existing real-ZIP extraction/relocation admission. It requires the complete private
 SDK/toolchain. The Windows Editor package workflow enables this gate automatically on the active
 `build/editor-logo-splash` implementation branch and for explicit workflow_dispatch runs (90-minute
-job limit). Other push packaging retains its existing35-minute job limit and passes0 cycles. The full gate must be run and pass before accepting the script-reload delivery.
+job limit). Other explicitly invoked packaging retains its existing35-minute job limit and passes0 cycles. The full gate must be run and pass before accepting the script-reload delivery.
 
 The native harness uses the real Ctrl+P command, preserves source timestamps while changing Zig
 bytes and requires32 consecutive accepted replacements in the same Play session. Counter and

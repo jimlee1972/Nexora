@@ -310,12 +310,16 @@ ED-M0 remains open pending the target-host and workflow gates.
 
 The manual **Editor Release** workflow now reuses that package pipeline for Windows x64.
 An empty version field uploads an artifact; an existing `editor-v*` source tag with a successful
-full Build permits a draft GitHub Release containing the tested ZIP, checksum and extracted
+manually initiated full Build permits a draft GitHub Release containing the tested ZIP, checksum and extracted
 verification logs. See [release usage](../../Tools/Editor/README.md#editor-release-download).
 The configuration remains Development/Modular; Linux/macOS Editor distribution and independent
 clean-host acceptance remain open. Workflow syntax/portable checks do not establish a native
 release pass; each downloadable version must pass the called Windows packaging workflow.
 See the [local verification snapshot](../../Tools/Build/evidence/Release-Packaging-2026-12-02.md).
+
+All repository build/package/publish entry points are manual-only; creating tags or pushing
+branches does not start builds. Compiled verification of this trigger-policy revision is pending
+a user-initiated Actions run.
 
 ✅ A dedicated Windows Editor package workflow and portable admission regressions implement an
 Editor-only Development/DX12 ZIP build, including the selected OpenSSL runtime and licenses. The workflow

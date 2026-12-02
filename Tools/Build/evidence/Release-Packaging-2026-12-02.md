@@ -5,10 +5,10 @@ Date: 2026-12-02 (Asia/Taipei). Source base: `536cdbb7265b9c8f15251c7ff215d605c7
 ## Implemented scope
 
 - Manual Showcase Release selects all desktops, Windows x64, Linux x64 or macOS arm64.
-  Version-tag runs retain all desktop packages and the existing full Build gate.
+  An optional existing version tag requests a draft for selected platforms after a manual full Build.
 - Manual Editor Release reuses the Windows x64 DX12 packaging workflow. Artifact-only runs
   require no version. Draft releases require an existing `editor-v*` tag at the run commit and
-  the latest full Build triggered by that tag to have succeeded. Failed/pending/missing Build results
+  the latest manually initiated full Build at that SHA to have succeeded. Failed/pending/missing Build results
   cannot authorize a draft. The tag is rechecked before creation; existing releases are not replaced.
 - The caller downloads the original ZIP/checksum and extracted verification results. Publication
   requires startup, game build, extracted Editor Play and no-argument game acceptance, and keeps
@@ -16,6 +16,36 @@ Date: 2026-12-02 (Asia/Taipei). Source base: `536cdbb7265b9c8f15251c7ff215d605c7
 - Editor configuration remains Development/Modular with testing enabled. Shipping disables Editor
   targets. Linux/macOS Editor packaging, physical-device and independent clean-host acceptance
   remain outside this change. Release drafts require separate publication.
+
+## Manual-only policy revision
+
+The user's later instruction supersedes automatic release-tag and recovery-branch triggers.
+All six workflow entry points now use `workflow_dispatch`; the Editor helper additionally
+accepts `workflow_call` but admits only a manual caller event. Build, Showcase Release and SDK
+publication have no push/tag triggers. Release gates query the latest manual run at the exact
+source SHA and reject absent, pending, failed or cancelled results. Publishers never dispatch
+builds. SDK recovery accepts an existing immutable tag through a manual input and separately
+checks the publisher SHA when different. Showcase drafts include only selected platform assets.
+
+VS Code no longer configures on open/edit or builds before debugging; tasks explicitly dispatch
+manual Actions and debugging uses prebuilt executable paths. Cloud setup only installs/reports
+tools. AGENTS.md, CLAUDE.md and shared project memory record that agents must not automatically
+build or dispatch Actions. Underlying CLI/scripts and explicit Editor project Build/Play remain.
+
+Static verification for this revision:
+
+- `actionlint -shellcheck=`: PASS, all workflows (optional ShellCheck disabled).
+- `bash -n cloud-setup.sh` and `git diff --check`: PASS.
+- Parsed all six trigger sets and VS Code JSON; verified no startup configure/prelaunch build: PASS.
+- Actual JavaScript platform/tag selection with stubbed GitHub: seven scenarios PASS.
+- Temporary fixtures executing actual embedded Bash: 20 scenarios PASS across Editor and SDK
+  preflight, full-Build evidence gate, and selected-platform Showcase draft assembly. All GitHub
+  calls were stubbed; no build, dispatch or release was performed.
+- Changed Markdown/local links and bilingual pairs: PASS.
+
+The earlier autonomous full Build run `46851178739` was cancelled after this instruction.
+Compiled/native verification of the revised head remains pending a user-initiated Actions run.
+The results below describe earlier revisions and do not establish a current-head CI pass.
 
 ## Local results
 

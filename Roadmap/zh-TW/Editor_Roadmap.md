@@ -275,13 +275,16 @@ shader feature（[證據](../../Tools/Build/evidence/EditorEDM0-VulkanValidation
 ### 可重複建置的 Windows Editor 套件
 
 手動 **Editor Release** 工作流程現可重用 Windows x64 套件管線。
-版本欄位留空時上傳 artifact；提供既有 `editor-v*` 來源 tag 且完整 Build 通過時，
+版本欄位留空時上傳 artifact；提供既有 `editor-v*` 來源 tag 且手動啟動的完整 Build 通過時，
 可建立包含受測 ZIP、checksum 與解壓驗證日誌的 GitHub Release 草稿。
 參閱[發佈操作](../../Tools/Editor/README.md#editor-release-download)。
 組態仍為 Development／Modular；Linux／macOS Editor 發行與獨立乾淨主機驗收維持未完成。
 工作流程語法與可攜式檢查不代表原生 Release 已通過；每個可下載版本仍須通過被呼叫的
 Windows 封裝工作流程。
 參閱[本機驗證快照](../../Tools/Build/evidence/Release-Packaging-2026-12-02.md)。
+
+所有建置／封裝／發佈入口均改為手動；建立 tag 或推送分支不會啟動建置。
+此次觸發政策修改的編譯驗證須待使用者手動執行 Actions。
 
 ✅ 獨立 Windows Editor package 工作流程與可攜式回歸測試已實作僅含 Editor 的
 Development／DX12 ZIP 建置，包含選用的 OpenSSL 執行檔與授權。工作流程

@@ -1,18 +1,12 @@
 name: Release
 
-# Builds desktop Shipping/Full Showcase packages for a version tag, runs the packaged
-# isolated-copy verifier, requires the repository's Build workflow to pass for the same commit,
-# and prepares a DRAFT GitHub Release. Nothing is published automatically; a person publishes the
-# draft after reviewing it. workflow_dispatch is a dry run: it builds and uploads the bundle as a
-# workflow artifact but never creates a release.
+# Manual packages; an optional existing version tag requests a draft release.
+# Publication requires a successful manually initiated full Build at the same commit.
 on:
-  push:
-    tags:
-      - "v*"
   workflow_dispatch:
     inputs:
       platform:
-        description: Showcase package platform (manual runs upload artifacts only)
+        description: Showcase package platform
         type: choice
         default: all
         options:
@@ -20,6 +14,11 @@ on:
           - windows-x64
           - linux-x64
           - macos-arm64
+
+      release_tag:
+        description: Existing vMAJOR.MINOR.PATCH tag at this commit; empty uploads artifacts only
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -40,7 +39,14 @@ jobs:
         id: select
         with:
           script: |
-            const platform = context.eventName === 'push' ? 'all' : context.payload.inputs.platform;
+            const platform = context.payload.inputs.platform;
+            const tag = context.payload.inputs.release_tag || '';
+            if (tag) {
+              if (!/^v[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.-]+)?$/.test(tag)) throw new Error('Invalid version tag');
+              await github.rest.git.getRef({...context.repo, ref: `tags/${tag}`});
+              const {data} = await github.rest.repos.getCommit({...context.repo, ref: `refs/tags/${tag}`});
+              if (data.sha !== context.sha) throw new Error('Select the existing source tag for this run');
+            }
             if (!['all', 'windows-x64', 'linux-x64', 'macos-arm64'].includes(platform)) {
               throw new Error('Unsupported release platform');
             }
@@ -197,34 +203,25 @@ jobs:
           path: release-bundle/
 
   require-passing-build:
-    # The Build workflow runs on the same tag push; wait for it and require success.
+    if: inputs.release_tag != ''
+    needs: platforms
     runs-on: ubuntu-latest
-    timeout-minutes: 120
     permissions:
       actions: read
       contents: read
     steps:
-      - name: Wait for the Build workflow on this commit
-        if: github.event_name == 'push'
+      - name: Require the latest manually initiated Build at this commit
         env:
           GH_TOKEN: ${{ github.token }}
+        shell: bash
         run: |
           set -euo pipefail
-          deadline=$((SECONDS + 6600))
-          while true; do
-            run="$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/build.yml/runs?head_sha=${GITHUB_SHA}&event=push" \
-              --jq '.workflow_runs | sort_by(.created_at) | last | [.id, .status, (.conclusion // "")] | @tsv')"
-            echo "Build workflow: ${run:-not found yet}"
-            build_run_id="$(cut -f1 <<<"${run}")"
-            status="$(cut -f2 <<<"${run}")"
-            conclusion="$(cut -f3 <<<"${run}")"
-            if [[ "${status}" == "completed" ]]; then
-              [[ "${conclusion}" == "success" ]] || { echo "Build did not succeed (${conclusion})" >&2; exit 1; }
-              break
-            fi
-            (( SECONDS < deadline )) || { echo "Timed out waiting for the Build workflow" >&2; exit 1; }
-            sleep 60
-          done
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/build.yml/runs?head_sha=$GITHUB_SHA&event=workflow_dispatch" \
+            --jq '.workflow_runs | sort_by(.created_at) | last | [.id, .status, (.conclusion // "")] | @tsv')
+          build_run_id=$(cut -f1 <<<"$run")
+          [[ $(cut -f2 <<<"$run") == completed && $(cut -f3 <<<"$run") == success ]] || {
+            echo 'Manually run Build at this commit and require its latest run to succeed.' >&2; exit 1;
+          }
           gh run download "${build_run_id}" --repo "${GITHUB_REPOSITORY}" \
             --pattern 'showcase-*-package-evidence' --dir build-contract-evidence
           mkdir release-bundle
@@ -240,17 +237,16 @@ jobs:
                   archive.add(log, arcname=log.relative_to(root).as_posix())
           PYLOGS
       - uses: actions/upload-artifact@v4
-        if: github.event_name == 'push'
         with:
           name: release-bundle-contracts
           path: release-bundle/
-      - name: Dry run
-        if: github.event_name != 'push'
-        run: echo "workflow_dispatch dry run - Build gate skipped and no release will be created."
-
   draft-release:
-    if: github.event_name == 'push'
-    needs: [windows-package, posix-package, require-passing-build]
+    if: >-
+      ${{ !cancelled() && inputs.release_tag != '' &&
+          needs.platforms.result == 'success' && needs.require-passing-build.result == 'success' &&
+          (needs.windows-package.result == 'success' || needs.windows-package.result == 'skipped') &&
+          (needs.posix-package.result == 'success' || needs.posix-package.result == 'skipped') }}
+    needs: [platforms, windows-package, posix-package, require-passing-build]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -263,28 +259,21 @@ jobs:
       - name: Create DRAFT release (a person publishes it)
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        shell: bash
         run: |
           set -euo pipefail
-          tar -C release-bundle -czf release-bundle/windows-acceptance.tar.gz windows-acceptance
-          tar -C release-bundle -czf release-bundle/windows-vulkan-acceptance.tar.gz windows-vulkan-acceptance
-          sha256sum release-bundle/*.zip release-bundle/*.tar.gz release-bundle/*info*.json | sed 's#release-bundle/##' > release-bundle/RELEASE-SHA256SUMS
-          gh release create "${GITHUB_REF_NAME}" \
-            --repo "${GITHUB_REPOSITORY}" --draft --verify-tag --generate-notes \
-            --title "${GITHUB_REF_NAME}" \
-            release-bundle/NexoraShowcase-Shipping.zip \
-            release-bundle/NexoraShowcase-Shipping.zip.sha256 \
-            release-bundle/NexoraShowcase-Shipping-Vulkan.zip \
-            release-bundle/NexoraShowcase-Shipping-Vulkan.zip.sha256 \
-            release-bundle/windows-acceptance.tar.gz \
-            release-bundle/windows-vulkan-acceptance.tar.gz \
-            release-bundle/release-info.json \
-            release-bundle/RELEASE-SHA256SUMS \
-            release-bundle/build-contract-evidence.tar.gz \
-            release-bundle/NexoraShowcase-Shipping-linux-x64.zip \
-            release-bundle/NexoraShowcase-Shipping-linux-x64.zip.sha256 \
-            release-bundle/NexoraShowcase-Shipping-macos-arm64.zip \
-            release-bundle/NexoraShowcase-Shipping-macos-arm64.zip.sha256 \
-            release-bundle/linux-x64-acceptance.tar.gz \
-            release-bundle/macos-arm64-acceptance.tar.gz \
-            release-bundle/release-info-linux-x64.json \
-            release-bundle/release-info-macos-arm64.json
+          source=$(gh api "repos/$GITHUB_REPOSITORY/commits/refs/tags/$RELEASE_TAG" --jq '.sha')
+          [[ "$source" == "$GITHUB_SHA" ]] || { echo 'Source tag changed during packaging' >&2; exit 1; }
+          cd release-bundle
+          for directory in windows-acceptance windows-vulkan-acceptance; do
+            if [[ -d "$directory" ]]; then tar -czf "$directory.tar.gz" "$directory"; fi
+          done
+          shopt -s nullglob
+          archives=(*.zip)
+          [[ ${#archives[@]} -gt 0 ]]
+          assets=(*.zip *.zip.sha256 *.tar.gz *info*.json)
+          sha256sum "${assets[@]}" > RELEASE-SHA256SUMS
+          gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+            --draft --verify-tag --generate-notes --title "$RELEASE_TAG" \
+            "${assets[@]}" RELEASE-SHA256SUMS
