@@ -4151,6 +4151,13 @@ Motion Matching optional
 > [驗證狀態](../../Tests/RuntimeText/runtime-text-validation.md)。段落 bidi／itemization／fallback、
 > 樣式／換行排版及原生 GPU／手機文字仍未完成，V2-M9 維持未驗收。
 
+> **VOD 傳輸實作，待手動驗收（2026-12-02）：** 選配 `MediaStreaming` 已加入真實有界
+> libcurl 傳輸、HLS fMP4／靜態 DASH SegmentList、實測吞吐量／緩衝導向 ABR、Core Job，以及
+> 回到既有 VideoPlayer 的有界 seek 世代解碼交接。獨立 HTTP／FFmpeg／ffprobe 測試與僅手動
+> 啟動的啟用／剝除 Action 已撰寫，但**尚未執行**；詳見
+> [驗證狀態](../../Tests/MediaStreaming/media-streaming-validation.md)。原生 codec／音訊／裝置
+> 貼圖、live／DRM／一般格式及完整 V2-M9 驗收仍未完成。
+
 > **Portable foundation 進行中（2026-09-27）：** `PresentationV2` 已提供可 deterministic
 > scrub／seek 的 Timeline data model、priority Camera Rig、Flex／Grid layout、沿用既有
 > `LocalizationTable` 的 RichText、StyleSheet／Theme resolution、accessibility semantics、
