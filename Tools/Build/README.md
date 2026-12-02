@@ -298,3 +298,12 @@ register/link tests after CTest later enables it. Explicit `-DBUILD_TESTING=OFF`
 private test seams stay excluded and no tests are registered. Preset/cached ON is not a substitute
 for testing this clean default configuration. This changes initialization order, not assertions,
 timeouts, build feature dependencies or Shipping acceptance requirements.
+
+
+## Integrated cloud acceptance entry
+
+After the cloud-priorities candidate merged into main, its branch-only wrapper was removed from
+`build.yml`. All Build jobs retain the common documentation route and aggregate gate. Cloud
+integration acceptance remains available through the separate manual `cloud-integration.yml`
+entry; it is not silently skipped behind a retired feature-branch condition. This repairs the
+routing failure observed in manual Build run 46892041992 without changing its strict tests.
