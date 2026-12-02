@@ -2382,6 +2382,11 @@ These foundations are not acceptance substitutes for production media backends, 
 build infrastructure, Android/iOS/Desktop/Server remote-tool hosts, complete reference projects,
 24h+ soaks, or real mobile thermal evidence. V2-M9, M10, M11, and M12 therefore remain unmarked.
 
+M11 additionally has mandatory-DTLS reference transport, authenticated endpoint observations,
+bounded reassembly/retention and a Linux process sampler. Its authored tests include independent
+producer/collector processes; no compiled/runtime check has run pending an explicit manual Action.
+See [validation status](../../Tests/Network/remote-diagnostics-validation.md); this gate remains open.
+
 ---
 
 # Milestone Index
