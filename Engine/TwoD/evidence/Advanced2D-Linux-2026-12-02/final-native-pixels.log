@@ -1,0 +1,17 @@
+Test project /workspace/Nexora/build/linux-development
+    Start  55: window_presentation.twod_linear_native
+1/3 Test  #55: window_presentation.twod_linear_native ...   Passed   27.25 sec
+    Start 178: twod.native_pixels
+2/3 Test #178: twod.native_pixels .......................   Passed    2.64 sec
+    Start 497: editor.sprite_mask_native
+3/3 Test #497: editor.sprite_mask_native ................   Passed    4.00 sec
+
+100% tests passed out of 3
+
+Label Time Summary:
+editor             =   4.00 sec*proc (1 test)
+twod               =  33.90 sec*proc (3 tests)
+virtual-display    =  33.90 sec*proc (3 tests)
+vulkan             =  33.90 sec*proc (3 tests)
+
+Total Test time (real) =  33.92 sec

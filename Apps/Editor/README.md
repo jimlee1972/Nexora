@@ -2518,3 +2518,12 @@ cancellation and actionable warnings/errors stay in the Content panel. Existing 
 mesh placement, Rename/Delete, Content Undo, drag/drop and reimport permissions continue to apply.
 Actual widgets and native interaction pass; the complete Linux gate passes 562/562 (6046.70 s).
 See the [Content acceptance evidence](../../Tools/Build/evidence/EditorWorkflow/Content-Controls-Linux.md).
+
+Advanced 2D authored Play also captures independent Sprite-mask sources, every animation-state
+Clip dependency, Tilemap Atlases and optional rigid bodies. Body-only scenes use an empty owning
+asset catalog with the same project/generation authority; they do not fabricate a Runtime Bundle
+or require a Sprite/module. Automatic animation/physics ticks follow the existing Play fixed
+clock. The main Inspector and 2D Studio controls are documented in
+[EditorImGui](../../Engine/EditorImGui/README.md#advanced-2d-inspector-and-studio-controls).
+The trusted runtime profile may include the explicit `Box2D-MIT.txt` distribution license beside
+its libraries. Other non-library filenames remain rejected by game publication.

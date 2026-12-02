@@ -2928,3 +2928,14 @@ and the [source/acceptance receipt](../../Tools/Build/evidence/EditorWorkflow/ED
 
 PR review followup covers maximum Clip closure cost, usable choices despite unrelated broken
 sources and slice selection across ID sorting/history; see the [review record](../../Tools/Build/evidence/EditorWorkflow/ED-WF-AtlasClip-Review-Linux-2026-11-16.md).
+
+
+## Advanced 2D integration (2026-12-02)
+
+The [six-feature delivery](Advanced_Sprite_Plan.md) supersedes earlier Sprite/mask/animation,
+main Tilemap and rigid-body deferrals. Scene persistence, Inspector and C/Zig entity/pool
+services are implemented; focused Linux contracts/native software Vulkan pixels and Shipping
+build pass. ✅ All six implementations have Linux acceptance, including complete-gate recoveries
+and 32 native source replacements. Synchronized-head manual CI remains pending under the updated
+manual-build policy. Existing ED-WF ownership,
+TwoD 9/11, Editor 0/8 and physical M6/M7/HD2D acceptance remain unchanged.

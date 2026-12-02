@@ -12,7 +12,7 @@ void Require(bool value, const char *message) {
   if (!value)
     throw std::runtime_error(message);
 }
-void Run(float scale) {
+void Run(float scale, float width = 1600) {
   const auto root = std::filesystem::temp_directory_path() /
                     ("nexora-reflected-ui-" +
                      std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
@@ -41,7 +41,7 @@ void Run(float scale) {
   editor::ProductShell shell;
   editor::imgui::EditorImGuiHost ui;
   Require(ui.SetReflectedInspector(metadata), "graphical metadata rejected");
-  ui.SetDisplay(1600, 1200, scale);
+  ui.SetDisplay(width, width < 1600 ? 720 : 1200, scale);
   Access::ConfigureSyntheticInput(ui);
   Nexora::Window::WindowEvent focus;
   focus.type = Nexora::Window::WindowEventType::FocusChanged;
@@ -305,6 +305,8 @@ int main() {
   try {
     Run(1);
     Run(2);
+    Run(1, 1280);
+    Run(2, 1280);
     std::cout << "Actual reflected Inspector controls passed at 1x/2x\n";
     return 0;
   } catch (const std::exception &e) {

@@ -1,0 +1,33 @@
+{
+  "major": 3,
+  "extension_version": 1,
+  "twod_api_suffix": [
+    "get_extension_api"
+  ],
+  "structures": {
+    "NexoraTwoDRenderSettingsV1": [
+      "draw_mode",
+      "reserved",
+      "target_size",
+      "sorting_group"
+    ],
+    "NexoraTwoDSortingGroupV1": [
+      "layer",
+      "order",
+      "flags",
+      "reserved"
+    ],
+    "NexoraTwoDRenderApiV1": [
+      "struct_size",
+      "abi_version",
+      "context",
+      "set_sprite",
+      "get_sprite",
+      "set_group",
+      "get_group",
+      "read_instances",
+      "write_instances"
+    ]
+  },
+  "zig_names": {}
+}

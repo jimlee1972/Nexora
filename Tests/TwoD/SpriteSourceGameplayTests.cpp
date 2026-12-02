@@ -34,15 +34,18 @@ void Tables(twod::GameplayBridge &bridge) {
       assert(result == -2 && bytes == before);
       continue;
     }
-    const auto count = requested < sizeof(*api) ? NEXORA_2D_API_V1_BASE_SIZE : sizeof(*api);
+    const auto count = requested >= sizeof(*api)                   ? sizeof(*api)
+                       : requested >= NEXORA_2D_API_V1_SOURCE_SIZE ? NEXORA_2D_API_V1_SOURCE_SIZE
+                                                                   : NEXORA_2D_API_V1_BASE_SIZE;
     assert(result == 0 && api->struct_size == count && api->abi_version == 1);
     for (size_t i = count; i < bytes.size(); ++i)
       assert(bytes[i] == 0xa5);
     NexoraTwoDSourceApiV1 sources{};
     sources.struct_size = sizeof(sources);
     const auto original = sources;
-    assert(NexoraGetTwoDSourcesV1(api, &sources) == (count < sizeof(*api) ? -2 : 0));
-    if (count < sizeof(*api))
+    assert(NexoraGetTwoDSourcesV1(api, &sources) ==
+           (count < NEXORA_2D_API_V1_SOURCE_SIZE ? -2 : 0));
+    if (count < NEXORA_2D_API_V1_SOURCE_SIZE)
       assert(std::memcmp(&sources, &original, sizeof(sources)) == 0);
     else
       assert(sources.get_sprite && sources.write_instances && sources.context == api->context);

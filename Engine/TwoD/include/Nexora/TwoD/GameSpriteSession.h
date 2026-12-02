@@ -4,6 +4,8 @@
 #include <thread>
 
 namespace nexora::twod {
+class PhysicsSession;
+struct PhysicsSceneView;
 // Optional main-game metadata on the embedding's existing Play World. No World, file watcher,
 // module or native resource is owned here. Drain callbacks/preparations before destruction.
 class NEXORA_2D_API GameSpriteSession final {
@@ -26,6 +28,8 @@ public:
     GameSpriteSession &owner_;
     std::unique_ptr<State> state_;
     std::uintptr_t world_token_{}; // Comparison only; never dereferenced or exposed to gameplay.
+    std::vector<Instance *> detached_;
+    std::vector<Instance *> detachedMasks_;
     bool committed_{};
   };
 
@@ -81,6 +85,15 @@ public:
   [[nodiscard]] std::unique_ptr<PreparedSources>
   PrepareSources(std::span<const runtime::RuntimeBlob>, std::string *error = nullptr);
   [[nodiscard]] runtime::Id Primary() const noexcept;
+  [[nodiscard]] std::size_t SortingGroupCount() const noexcept;
+  [[nodiscard]] std::vector<const SpriteScene *> SpriteScenes() const;
+#if defined(NEXORA_HAS_PHYSICS_2D)
+  [[nodiscard]] PhysicsSession *Physics() noexcept;
+  [[nodiscard]] std::vector<PhysicsSceneView> PhysicsScenes() const;
+  [[nodiscard]] bool AdvancePhysics(double, std::string *error = nullptr);
+#endif
+  [[nodiscard]] Tilemap *PrimaryTiles() noexcept;
+  [[nodiscard]] std::optional<std::vector<Shape>> TileCollisionShapes() const;
   // Serialized host/bridge borrows; expire at preparation publication or entity destruction.
   [[nodiscard]] SpriteScene *FindEntity(runtime::Id) noexcept;
   void ForgetEntity(runtime::Id);
@@ -97,11 +110,12 @@ private:
   GameSpriteSession(const GameSpriteSession &, runtime::World &, ReloadCopy);
   [[nodiscard]] bool Owner() const noexcept;
   [[nodiscard]] const char *
-  BindingError(const GameSpriteAssets &,
-               const std::unordered_map<runtime::Id, Sprite> * = nullptr) const noexcept;
+  BindingError(const GameSpriteAssets &, const std::unordered_map<runtime::Id, Sprite> * = nullptr,
+               const GameplayBridge::AssetUpdate * = nullptr) const noexcept;
   [[nodiscard]] std::optional<SpriteFrame>
   ExtractState(const State &, const runtime::World &, Camera, const GameSpriteAssets &,
-               const std::unordered_map<runtime::Id, Sprite> * = nullptr);
+               const std::unordered_map<runtime::Id, Sprite> * = nullptr,
+               const GameplayBridge::AssetUpdate * = nullptr);
   runtime::World *world_;
   std::shared_ptr<const GameSpriteAssets> assets_;
   InstancePool pool_;

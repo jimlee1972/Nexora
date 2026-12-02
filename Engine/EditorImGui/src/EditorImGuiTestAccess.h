@@ -554,6 +554,9 @@ public:
   static void QueueProjectImportCancellation(EditorImGuiHost &host) noexcept;
   static void QueueContentConflictChoice(EditorImGuiHost &host, runtime::AssetUuid asset,
                                          DirtyConflictChoice choice) noexcept;
+  [[nodiscard]] static bool DrawGameSpriteProbe(EditorImGuiHost &,
+                                                const Nexora::Presentation::UiDrawData &,
+                                                Nexora::Presentation::SceneViewport);
   [[nodiscard]] static std::uint32_t OverrideDrawTexture(EditorImGuiHost &host,
                                                          std::uint64_t texture_id) noexcept;
 };

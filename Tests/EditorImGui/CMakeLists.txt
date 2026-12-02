@@ -1095,6 +1095,18 @@ if(TARGET NexoraPlayTwoDServicesTests AND CMAKE_SYSTEM_NAME STREQUAL "Linux" AND
     --evidence-dir "${CMAKE_BINARY_DIR}/artifacts/editor-sprite-sources")
   set_tests_properties(editor.sprite_source_native PROPERTIES TIMEOUT 45 SKIP_RETURN_CODE 77
     LABELS "twod;editor;source;vulkan;virtual-display")
+  add_executable(NexoraEditorSpriteMaskNativeTests SpriteMaskNativeTests.cpp)
+  target_include_directories(NexoraEditorSpriteMaskNativeTests PRIVATE
+    "${PROJECT_SOURCE_DIR}/Engine/EditorImGui/src")
+  target_link_libraries(NexoraEditorSpriteMaskNativeTests PRIVATE
+    Nexora::EditorImGui NexoraDearImGui X11::X11)
+  nexora_apply_defaults(NexoraEditorSpriteMaskNativeTests)
+  add_test(NAME editor.sprite_mask_native COMMAND "${Python3_EXECUTABLE}"
+    "${PROJECT_SOURCE_DIR}/Tests/Showcase/LinuxVulkanSceneAcceptance.py"
+    --native-test "$<TARGET_FILE:NexoraEditorSpriteMaskNativeTests>"
+    --evidence-dir "${CMAKE_BINARY_DIR}/artifacts/editor-sprite-masks")
+  set_tests_properties(editor.sprite_mask_native PROPERTIES TIMEOUT 45 SKIP_RETURN_CODE 77
+    LABELS "twod;editor;vulkan;virtual-display")
 endif()
 
 if(NEXORA_ENABLE_2D)

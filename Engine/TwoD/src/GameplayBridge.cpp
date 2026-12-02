@@ -1,11 +1,16 @@
 #include "Nexora/TwoD/GameplayBridge.h"
+#include "MaskPlan.h"
+#include "Nexora/TwoD/AnimationStateMachine.h"
 #include "Nexora/TwoD/GameSpriteSession.h"
+#include "Nexora/TwoD/PhysicsSession.h"
 #include "Nexora/TwoD/SceneSession.h"
+#include "Wire.h"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
 #include <set>
 #include <thread>
+#include <tuple>
 
 namespace nexora::twod {
 namespace {
@@ -102,9 +107,35 @@ struct GameplayBridge::State {
   runtime::Id primary{};
   ClipResolver clips;
   Tilemap *tiles;
+  runtime::Id tileAnchor{};
+  bool tileRetired{};
   InstancePool *pool;
   std::thread::id thread{std::this_thread::get_id()};
   bool entered{};
+#if defined(NEXORA_HAS_PHYSICS_2D)
+  std::unique_ptr<PhysicsSession> physics;
+  PhysicsSession *Physics() {
+    if (game)
+      return game->Physics();
+    if (world->Kind() != runtime::WorldKind::Play)
+      return nullptr;
+    if (!physics)
+      physics = std::make_unique<PhysicsSession>(*world, pool);
+    return physics.get();
+  }
+  std::vector<PhysicsSceneView> PhysicsScenes() const {
+    if (game)
+      return game->PhysicsScenes();
+    std::vector<PhysicsSceneView> views;
+    if (session) {
+      views.reserve(session->Instances().size());
+      for (const auto &instance : session->Instances())
+        views.push_back({&instance.sprites, &instance.tiles, 0});
+    } else
+      views.push_back({scene, Tiles(), tileAnchor});
+    return views;
+  }
+#endif
   NexoraTwoDCamera camera{{0, 0}, 20, 0};
   struct Playback {
     Animator animator;
@@ -112,6 +143,8 @@ struct GameplayBridge::State {
     std::shared_ptr<const Clip> owner;
   };
   std::map<runtime::Id, Playback> animations;
+  std::set<runtime::Id> knownGroups, knownMasks;
+  bool rootsInitialized{};
   std::array<SpatialIndex, 2> indices;
   std::array<bool, 2> ready{};
 
@@ -130,7 +163,28 @@ struct GameplayBridge::State {
   SpriteScene *Scene(runtime::Id entity) const {
     return game ? game->FindEntity(entity) : session ? session->FindEntity(entity) : scene;
   }
-  Tilemap *Tiles() const { return session ? session->PrimaryTiles() : tiles; }
+  Tilemap *Tiles() const {
+    return game          ? game->PrimaryTiles()
+           : session     ? session->PrimaryTiles()
+           : tileRetired ? nullptr
+                         : tiles;
+  }
+  std::optional<std::vector<Shape>> TileShapes() const {
+    if (game)
+      return game->TileCollisionShapes();
+    const auto *map = Tiles();
+    if (!map)
+      return {};
+    if (!tileAnchor)
+      return map->CollisionShapes();
+    const auto poses = world->SceneWorldPoses(scene->SceneId());
+    if (!poses)
+      return {};
+    for (const auto &pose : *poses)
+      if (pose.id == tileAnchor)
+        return map->CollisionShapes(pose.matrix);
+    return {};
+  }
   bool Live(runtime::Id entity) const {
     const auto *metadata = Scene(entity);
     const auto *s = metadata ? world->FindScene(metadata->SceneId()) : nullptr;
@@ -139,8 +193,45 @@ struct GameplayBridge::State {
            std::any_of(s->entities.begin(), s->entities.end(),
                        [entity](const auto &e) { return e.id == entity; });
   }
-  void Synchronize() {
-    if ((!session && !game) || revision == (game ? game->Revision() : session->Revision()))
+  void Synchronize(bool refreshRoots = false) {
+    const auto nextRevision = game ? game->Revision() : session ? session->Revision() : 0;
+    if (rootsInitialized && revision == nextRevision && !refreshRoots)
+      return;
+    std::vector<const SpriteScene *> scenes;
+    if (game)
+      scenes = game->SpriteScenes();
+    else if (session)
+      for (const auto &instance : session->Instances())
+        scenes.push_back(&instance.sprites);
+    else if (scene)
+      scenes.push_back(scene);
+    std::set<runtime::Id> groups, masks;
+    for (const auto *metadata : scenes) {
+      for (const auto &[id, settings] : metadata->SortingGroups()) {
+        static_cast<void>(settings);
+        groups.insert(id);
+      }
+      for (const auto &[id, settings] : metadata->Masks()) {
+        static_cast<void>(settings);
+        masks.insert(id);
+      }
+    }
+    const bool retiredGroups =
+        std::ranges::any_of(knownGroups, [&](auto id) { return !groups.contains(id); });
+    const bool retiredMasks =
+        std::ranges::any_of(knownMasks, [&](auto id) { return !masks.contains(id); });
+    if (pool && (retiredGroups || retiredMasks))
+      pool->ForEach([&](Instance &instance) {
+        const auto group = instance.sprite.render.sortingGroup, mask = instance.sprite.mask.root;
+        if (group && knownGroups.contains(group) && !groups.contains(group))
+          instance.sprite.render.sortingGroup = 0;
+        if (mask && knownMasks.contains(mask) && !masks.contains(mask))
+          instance.sprite.mask.root = 0;
+      });
+    knownGroups.swap(groups);
+    knownMasks.swap(masks);
+    rootsInitialized = true;
+    if (revision == nextRevision)
       return;
     ready = {};
     std::erase_if(animations, [&](const auto &entry) { return !Live(entry.first); });
@@ -148,7 +239,7 @@ struct GameplayBridge::State {
     if (primary != current)
       camera = {{0, 0}, 20, 0};
     primary = current;
-    revision = game ? game->Revision() : session->Revision();
+    revision = nextRevision;
   }
   template <class F> static int32_t Call(void *opaque, F &&f) noexcept {
     if (!opaque)
@@ -175,15 +266,22 @@ struct GameplayBridge::State {
       return Unsupported;
     return Ok;
   }
-  int32_t SetSprite(runtime::Id id, const Sprite *value) {
+  int32_t SetSprite(runtime::Id id, const Sprite *value, bool preserveRender = true) {
     if (!Live(id))
       return Invalid;
     if (!value) {
       Scene(id)->Remove(id);
       animations.erase(id);
+      machines.erase(AnimatorKey{0, id, 0, 0});
       return Ok;
     }
-    if (!Scene(id)->Set(id, *value))
+    auto candidate = *value;
+    if (preserveRender)
+      if (const auto *current = Scene(id)->Find(id)) {
+        candidate.render = current->render;
+        candidate.mask = current->mask;
+      }
+    if (!Scene(id)->Set(id, candidate))
       return Invalid;
     const auto it = animations.find(id);
     if (it != animations.end()) {
@@ -193,6 +291,12 @@ struct GameplayBridge::State {
     }
     return Ok;
   }
+#include "AnimatorApi.inl"
+#include "MaskApi.inl"
+#include "RenderApi.inl"
+#if defined(NEXORA_HAS_PHYSICS_2D)
+#include "PhysicsApi.inl"
+#endif
   NexoraTwoDSourceApiV1 SourceApi() {
     NexoraTwoDSourceApiV1 api{};
     api.struct_size = sizeof(api);
@@ -277,8 +381,12 @@ struct GameplayBridge::State {
         std::set<std::uint32_t> seen;
         for (uint32_t i = 0; i < count; ++i) {
           auto *target = s.pool->Find(Decode(v[i]));
-          const auto value = Decode(values[i]);
+          auto value = Decode(values[i]);
           if (!target || !value || !seen.insert(v[i].index).second)
+            return Invalid;
+          value->sprite.render = target->sprite.render;
+          value->sprite.mask = target->sprite.mask;
+          if (!ValidateSprite(value->sprite))
             return Invalid;
           updates.emplace_back(target, *value);
         }
@@ -399,6 +507,8 @@ struct GameplayBridge::State {
         else
           sprite.region = *playback.animator.RegionId();
         s.animations.insert_or_assign(id, std::move(playback));
+        s.machines.erase(AnimatorKey{0, id, 0, 0});
+        s.Scene(id)->RemoveAnimator(id);
         s.Scene(id)->Set(id, sprite);
         return Ok;
       });
@@ -455,7 +565,7 @@ struct GameplayBridge::State {
         const auto status = s.Source(source);
         if (status != Ok)
           return status;
-        auto shapes = source      ? s.Tiles()->CollisionShapes()
+        auto shapes = source      ? s.TileShapes()
                       : s.game    ? s.game->CollisionShapes()
                       : s.session ? s.session->CollisionShapes()
                                   : s.scene->CollisionShapes();
@@ -529,6 +639,11 @@ struct GameplayBridge::State {
         for (uint32_t i = 0; i < count; ++i) {
           if (v[i].collision > 1)
             return Invalid;
+          if (s.game && v[i].region) {
+            const auto atlas = s.game->Assets().ResolveAtlas(s.Tiles()->atlas);
+            if (!atlas || !atlas->Find(v[i].region))
+              return Invalid;
+          }
           tiles.push_back({v[i].x, v[i].y, v[i].layer, v[i].region, v[i].collision != 0});
         }
         if (!s.Tiles()->Paint(tiles))
@@ -637,6 +752,10 @@ struct GameplayBridge::State {
           auto value = Decode(values[i]);
           if (!target || !value || !seen.insert(v[i].index).second)
             return Invalid;
+          value->sprite.render = target->sprite.render;
+          value->sprite.mask = target->sprite.mask;
+          if (!ValidateSprite(value->sprite))
+            return Invalid;
           updates.emplace_back(target, *value);
         }
         for (const auto &[target, value] : updates)
@@ -645,6 +764,7 @@ struct GameplayBridge::State {
       });
     };
     api.get_source_api = GetSources;
+    api.get_extension_api = GetExtension;
     return api;
   }
 };
@@ -662,9 +782,21 @@ GameplayBridge::GameplayBridge(runtime::World &world, SceneSession &session, Cli
     throw std::invalid_argument("2D scene session must belong to the supplied World");
 }
 GameplayBridge::~GameplayBridge() = default;
+bool GameplayBridge::SetTilemapAnchor(runtime::Id anchor) noexcept {
+  if (!CanStage() || state_->game || state_->session || !state_->tiles ||
+      (anchor && !state_->Live(anchor)))
+    return false;
+  state_->tileAnchor = anchor;
+  state_->tileRetired = false;
+  state_->ready[1] = false;
+  return true;
+}
+
 struct GameplayBridge::AssetUpdate final {
   ClipResolver clips;
   std::map<runtime::Id, State::Playback> animations;
+  std::map<State::AnimatorKey, State::MachineBinding> machines;
+  std::map<const Sprite *, Sprite> pooled;
 };
 std::shared_ptr<GameplayBridge::AssetUpdate>
 GameplayBridge::StageAssets(const GameSpriteAssets &assets,
@@ -672,6 +804,7 @@ GameplayBridge::StageAssets(const GameSpriteAssets &assets,
   auto update = std::make_shared<AssetUpdate>();
   update->clips = assets.ClipLookup();
   update->animations = state_->animations;
+  update->machines = state_->machines;
   std::erase_if(update->animations,
                 [&](const auto &entry) { return !sprites.contains(entry.first); });
   for (auto &[id, playback] : update->animations) {
@@ -692,14 +825,104 @@ GameplayBridge::StageAssets(const GameSpriteAssets &assets,
     playback.owner = clip;
     playback.atlas = clip->atlas;
   }
+  std::erase_if(update->machines,
+                [&](const auto &entry) { return !state_->AnimatorSprite(entry.first); });
+  for (auto &[key, binding] : update->machines) {
+    auto graph = binding.machine.Graph();
+    for (auto &entry : graph.states) {
+      const auto next = assets.ResolveClip(entry.clip.id);
+      const auto previous = state_->clips ? state_->clips(entry.clip.id) : nullptr;
+      if (!next && previous) {
+        if (error)
+          *error = "Reimport would remove an animation state-machine Clip.";
+        return {};
+      }
+      if (next)
+        entry.clip = *next;
+      for (const auto &frame : entry.clip.frames) {
+        if (frame.source) {
+          if (!assets.Source(*frame.source)) {
+            if (error)
+              *error = "Reimport would remove an animation state-machine Sprite source.";
+            return {};
+          }
+        } else {
+          const auto atlas = assets.ResolveAtlas(entry.clip.atlas);
+          if (!atlas || !atlas->Find(frame.region)) {
+            if (error)
+              *error = "Reimport would invalidate an animation state-machine Atlas region.";
+            return {};
+          }
+        }
+      }
+    }
+    if (!binding.machine.Rebind(graph)) {
+      if (error)
+        *error = "Reimport would invalidate an animation state-machine clock.";
+      return {};
+    }
+    binding.graphBytes = EncodeAnimationGraph(graph).size();
+    const auto sampled = state_->AnimatorSample(key, binding.machine);
+    if (!sampled)
+      return {};
+    if (std::get<0>(key) == 0) {
+      const auto target = sprites.find(std::get<1>(key));
+      if (target == sprites.end())
+        return {};
+      target->second = *sampled;
+    } else
+      update->pooled.emplace(state_->AnimatorSprite(key), *sampled);
+  }
+  std::size_t graphBytes{};
+  for (const auto &[key, binding] : update->machines) {
+    static_cast<void>(key);
+    if (binding.graphBytes > 64 * 1024 * 1024 - graphBytes) {
+      if (error)
+        *error = "Reimport exceeds the animation graph retention budget.";
+      return {};
+    }
+    graphBytes += binding.graphBytes;
+  }
   return update;
+}
+const Sprite *GameplayBridge::StagedPoolSprite(const AssetUpdate &update,
+                                               const Sprite *current) const noexcept {
+  const auto found = update.pooled.find(current);
+  return found == update.pooled.end() ? current : &found->second;
+}
+std::vector<AssetId> GameplayBridge::PlaybackRoots() const {
+  std::set<std::pair<std::uint64_t, std::uint64_t>> unique;
+  for (const auto &[id, playback] : state_->animations) {
+    static_cast<void>(id);
+    if (playback.owner)
+      unique.emplace(playback.owner->id.high, playback.owner->id.low);
+  }
+  for (const auto &[key, binding] : state_->machines) {
+    if (!state_->AnimatorSprite(key))
+      continue;
+    for (const auto &entry : binding.machine.Graph().states) {
+      if (state_->clips && state_->clips(entry.clip.id))
+        unique.emplace(entry.clip.id.high, entry.clip.id.low);
+      else
+        for (auto id : ClipDependencies(entry.clip))
+          unique.emplace(id.high, id.low);
+    }
+  }
+  std::vector<AssetId> result;
+  for (const auto &[high, low] : unique)
+    result.push_back({high, low});
+  return result;
 }
 void GameplayBridge::CommitAssets(AssetUpdate &update) noexcept {
   state_->clips.swap(update.clips);
   state_->animations.swap(update.animations);
+  state_->machines.swap(update.machines);
+  for (const auto &[destination, sprite] : update.pooled)
+    *const_cast<Sprite *>(destination) = sprite;
 }
 bool GameplayBridge::HasPlayback(runtime::Id id) const noexcept {
-  return state_->animations.contains(id);
+  return state_->animations.contains(id) ||
+         state_->machines.contains(State::AnimatorKey{0, id, 0, 0});
 }
 GameplayBridge::GameplayBridge(runtime::World &world, GameSpriteSession &session,
                                ClipResolver clips, InstancePool *pool)
@@ -715,8 +938,21 @@ void GameplayBridge::CopyStagedState(GameplayBridge &destination) const {
   target.clips = state_->clips;
   target.revision = state_->revision;
   target.primary = state_->primary;
+#if defined(NEXORA_HAS_PHYSICS_2D)
+  if (state_->physics) {
+    target.physics = state_->physics->Fork(*target.world, target.pool);
+    if (!target.physics)
+      throw std::runtime_error("Physics2D reload branch is unavailable");
+  }
+#endif
   target.camera = state_->camera;
+  target.tileAnchor = state_->tileAnchor;
+  target.tileRetired = state_->tileRetired;
+  target.knownGroups = state_->knownGroups;
+  target.knownMasks = state_->knownMasks;
+  target.rootsInitialized = state_->rootsInitialized;
   target.animations = state_->animations;
+  target.machines = state_->machines;
   target.indices = state_->indices;
   target.ready = state_->ready;
 }
@@ -741,8 +977,21 @@ std::unique_ptr<GameplayBridge> GameplayBridge::ForkForReload(runtime::World &wo
       record->state == runtime::SceneState::Unloading)
     return {};
   auto branch = std::make_unique<GameplayBridge>(world, scene, state_->clips, tiles, pool);
+#if defined(NEXORA_HAS_PHYSICS_2D)
+  if (state_->physics) {
+    branch->state_->physics = state_->physics->Fork(world, pool);
+    if (!branch->state_->physics)
+      return {};
+  }
+#endif
+  branch->state_->tileAnchor = state_->tileAnchor;
+  branch->state_->tileRetired = state_->tileRetired;
   branch->state_->camera = state_->camera;
+  branch->state_->knownGroups = state_->knownGroups;
+  branch->state_->knownMasks = state_->knownMasks;
+  branch->state_->rootsInitialized = state_->rootsInitialized;
   branch->state_->animations = state_->animations;
+  branch->state_->machines = state_->machines;
   branch->state_->indices = state_->indices;
   branch->state_->ready = state_->ready;
   return branch;
@@ -760,6 +1009,10 @@ bool GameplayBridge::RebindForReload(runtime::World &world, SpriteScene &scene, 
       !record || record->state == runtime::SceneState::Unloaded ||
       record->state == runtime::SceneState::Unloading)
     return false;
+#if defined(NEXORA_HAS_PHYSICS_2D)
+  if (state_->physics && !state_->physics->Rebind(world, pool))
+    return false;
+#endif
   state_->world = &world;
   state_->scene = &scene;
   state_->tiles = tiles;
@@ -773,8 +1026,10 @@ int32_t GameplayBridge::GetApi(NexoraTwoDApiV1 *output) noexcept {
     if (output->struct_size < NEXORA_2D_API_V1_BASE_SIZE)
       return Unsupported;
     auto api = s.Api();
-    const auto bytes =
-        output->struct_size >= sizeof(api) ? sizeof(api) : NEXORA_2D_API_V1_BASE_SIZE;
+    const auto bytes = output->struct_size >= sizeof(api) ? sizeof(api)
+                       : output->struct_size >= NEXORA_2D_API_V1_SOURCE_SIZE
+                           ? NEXORA_2D_API_V1_SOURCE_SIZE
+                           : NEXORA_2D_API_V1_BASE_SIZE;
     api.struct_size = static_cast<uint32_t>(bytes);
     std::memcpy(output, &api, bytes);
     return Ok;
@@ -782,6 +1037,10 @@ int32_t GameplayBridge::GetApi(NexoraTwoDApiV1 *output) noexcept {
 }
 int32_t GameplayBridge::GetSourceApi(NexoraTwoDSourceApiV1 *output) noexcept {
   return State::GetSources(state_.get(), output);
+}
+int32_t GameplayBridge::GetExtensionApi(std::uint64_t kind, std::uint32_t version, void *output,
+                                        std::uint32_t capacity) noexcept {
+  return State::GetExtension(state_.get(), kind, version, output, capacity);
 }
 Camera GameplayBridge::RenderCamera(std::uint32_t width, std::uint32_t height) const {
   if (state_->thread != std::this_thread::get_id())
@@ -793,15 +1052,61 @@ Camera GameplayBridge::RenderCamera(std::uint32_t width, std::uint32_t height) c
 void GameplayBridge::ForgetEntity(runtime::Id entity) {
   if (state_->thread != std::this_thread::get_id() || state_->entered)
     throw std::logic_error("2D gameplay teardown requires serialized owner thread");
+  const auto *owner = state_->Scene(entity);
+  const bool group = owner && owner->FindSortingGroup(entity);
+  const bool mask = owner && owner->Masks().contains(entity);
   if (state_->game)
     state_->game->ForgetEntity(entity);
   else if (state_->session)
     state_->session->ForgetEntity(entity);
   else {
-    state_->scene->Remove(entity);
-    state_->scene->RemoveCollider(entity);
+    state_->scene->ForgetEntity(entity);
   }
+  if ((group || mask) && !state_->game && state_->pool)
+    state_->pool->ForEach([&](Instance &value) {
+      if (group && value.sprite.render.sortingGroup == entity)
+        value.sprite.render.sortingGroup = 0;
+      if (mask && value.sprite.mask.root == entity)
+        value.sprite.mask.root = 0;
+    });
+#if defined(NEXORA_HAS_PHYSICS_2D)
+  if (state_->physics)
+    state_->physics->ForgetEntity(entity);
+#endif
   state_->animations.erase(entity);
+  state_->machines.erase(State::AnimatorKey{0, entity, 0, 0});
+  if (entity == state_->tileAnchor) {
+    state_->tileRetired = true;
+    state_->ready[1] = false;
+  }
   state_->ready[0] = false;
 }
+
+bool GameplayBridge::PrepareAnimations() { return CanStage() && state_->AdvanceMachines(0, true); }
+bool GameplayBridge::AdvanceSimulation(double seconds, std::string *error) {
+  if (!CanStage())
+    return false;
+  state_->Synchronize(true);
+  if (!state_->AdvanceMachines(seconds)) {
+    if (error)
+      *error = "Animation state-machine tick rejected; clocks and Sprites were preserved.";
+    return false;
+  }
+#if defined(NEXORA_HAS_PHYSICS_2D)
+  return AdvancePhysics(seconds, error);
+#else
+  return true;
+#endif
+}
+
+#if defined(NEXORA_HAS_PHYSICS_2D)
+bool GameplayBridge::AdvancePhysics(double seconds, std::string *error) {
+  if (!CanStage())
+    return false;
+  if (state_->game)
+    return state_->game->AdvancePhysics(seconds, error);
+  auto *physics = state_->Physics();
+  return physics && physics->Advance(seconds, state_->PhysicsScenes(), error);
+}
+#endif
 } // namespace nexora::twod

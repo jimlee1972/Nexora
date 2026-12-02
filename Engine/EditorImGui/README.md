@@ -2379,3 +2379,31 @@ failures, dependency cycles and dirty conflicts retain their direct feedback/dec
 Actual 1x/2x widgets, narrow docks and native interaction pass; full Linux qualification passes
 562/562 (6046.70 s), with no failures/skips/retries.
 See the [Content evidence](../../Tools/Build/evidence/EditorWorkflow/Content-Controls-Linux.md).
+
+## Advanced 2D Inspector and Studio controls
+
+The main Inspector exposes Sprite Renderer Simple/Sliced/Tiled target size and explicit
+SortingGroup attachment, an independent Sorting Group component, Tilemap Atlas/geometry/cell
+painting/chunk controls, Animator 2D, Sprite Mask writers/receivers and Rigidbody 2D when enabled.
+Each mutation uses current project/content authority and a document Undo transaction. Unsupported
+opaque versions remain visible/preserved. Mixed draw/group selections cannot overwrite differing
+values; graph, mask, Tilemap and body controls require a single selection. Removing a Sprite
+source rejects while a dependent renderer/animator/receiver still requires it.
+
+Animator states select imported Clips and speed. Parameter controls support Boolean/Integer/Float/
+Trigger defaults; transition controls expose source/target, priority, normalized exit time,
+non-loop completion and typed conditions. Removing a state or parameter retires its known
+transition references in the same edit. Mask controls select an independent source, alpha cutoff,
+opacity, soft/exclude/enabled/flips, and None/Inside/Outside with hierarchy or explicit scope.
+Rigidbody controls expose body type, motion/material/fixture settings and CCD. Tilemap edits
+validate Atlas regions before publication. Read-only projects preserve all values and history.
+
+2D Studio uses the same animation graph field editor and scene transactions for advanced draw,
+sorting, mask and rigid-body controls. Saved NX2S metadata restores through the shared authoring
+codec. Native Game/Studio packets preserve per-slice sampling bounds and independent mask texture
+capabilities through private owning metadata; flattening does not execute arbitrary callbacks.
+See [the integrated contract](../TwoD/AdvancedIntegration.md) for limits and lifecycle.
+
+Reflected properties reserve a bounded label column and fit the input into the remaining dock
+width. Inputs stay clickable when component sections introduce a vertical scrollbar, including
+narrow 1280×720 layouts at 1x/2x DPI. Existing label and checkbox placement is preserved.

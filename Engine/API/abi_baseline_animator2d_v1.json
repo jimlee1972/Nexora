@@ -1,0 +1,55 @@
+{
+  "major": 3,
+  "extension_version": 1,
+  "extension_kind": 2,
+  "structures": {
+    "NexoraTwoDAnimatorTargetV1": [
+      "kind",
+      "reserved",
+      "identity",
+      "index",
+      "generation"
+    ],
+    "NexoraTwoDAnimatorValueV1": [
+      "type",
+      "reserved",
+      "integer",
+      "floating"
+    ],
+    "NexoraTwoDAnimatorPlaybackV1": [
+      "speed",
+      "flags",
+      "reserved"
+    ],
+    "NexoraTwoDAnimatorStateV1": [
+      "state",
+      "region",
+      "source_high",
+      "source_low",
+      "finished",
+      "reserved"
+    ],
+    "NexoraTwoDAnimatorApiV1": [
+      "struct_size",
+      "abi_version",
+      "context",
+      "bind",
+      "set_parameter",
+      "get_parameter",
+      "set_playback",
+      "get_playback",
+      "advance",
+      "read_state",
+      "save",
+      "restore",
+      "read_events"
+    ]
+  },
+  "zig_names": {
+    "NexoraTwoDAnimatorTargetV1": "animator2d.Target",
+    "NexoraTwoDAnimatorValueV1": "animator2d.Value",
+    "NexoraTwoDAnimatorPlaybackV1": "animator2d.Playback",
+    "NexoraTwoDAnimatorStateV1": "animator2d.State",
+    "NexoraTwoDAnimatorApiV1": "animator2d.Api"
+  }
+}

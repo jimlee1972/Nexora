@@ -916,9 +916,12 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
       lastTime = now;
       auto ticks = step.Advance(delta);
       Check(bool(ticks), "fixed step");
-      if (module.SupportsFixedUpdate())
-        for (uint64_t i = 0; i < ticks->steps; ++i)
+      for (uint64_t i = 0; i < ticks->steps; ++i) {
+        if (module.SupportsFixedUpdate())
           Check(module.FixedUpdate(step.StepSeconds()), "gameplay fixed update");
+        world().EndFrame();
+        Check(bridge().AdvanceSimulation(step.StepSeconds()), "2D simulation fixed update");
+      }
       Check(module.Update(delta), "Zig variable update");
       if (!project && frames && frame == frames / 2) {
         const bool replaced = library.empty()
@@ -1029,11 +1032,20 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
                                     {s.emission_color[0], s.emission_color[1], s.emission_color[2]},
                                     s.emission_intensity};
       };
+      std::vector<twod::SpriteIdentity> identities;
+      std::vector<const twod::SpriteScene *> metadata;
+      if (scenes()) {
+        for (const auto &instance : scenes()->Instances())
+          metadata.push_back(&instance.sprites);
+      } else
+        metadata.push_back(&scene());
       uint64_t identity{};
       for (const auto &pose : *poses)
-        if (const auto *v = findSprite(pose.id))
+        if (const auto *v = findSprite(pose.id)) {
+          identities.push_back({pose.id, identity + 1});
           instances.push_back(
               {++identity, *v, pose.matrix, {}, lightingStyle(v), emissionStyle(v)});
+        }
       pool().ForEach([&](auto &v) {
         instances.push_back({++identity,
                              v.sprite,
@@ -1058,7 +1070,12 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
       } else if (hasTiles) {
         appendTiles(tiles());
       }
-      auto extracted = twod::ExtractSprites(instances, camera, resolver, sourceResolver);
+      const auto sorting = twod::CollectFrameSorting(metadata, world(), identities);
+      const auto masks = twod::CollectFrameMasks(metadata, world(), identities, instances);
+      Check(bool(masks), "combined Sprite-mask hierarchy");
+      Check(bool(sorting), "combined SortingGroup hierarchy");
+      auto extracted = twod::ExtractSprites(instances, camera, resolver, sourceResolver,
+                                            {sorting->groups, sorting->members}, {}, masks->View());
       Check(bool(extracted), "2D extraction");
       Check(!project || extracted->statistics.unavailable == 0,
             "project sprite asset is unavailable");

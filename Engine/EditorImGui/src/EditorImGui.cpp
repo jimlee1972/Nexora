@@ -7,6 +7,8 @@
 #include "Nexora/Editor/PrefabAssets.h"
 #include "Nexora/Editor/ViewportMath.h"
 #include "Nexora/Runtime/RenderSync.h"
+#include "SpriteMaskMetadata.h"
+#include "SpriteSampleBounds.h"
 #if defined(NEXORA_HAS_2D)
 #include "Nexora/Editor/SpriteSourceCatalog.h"
 #include "Nexora/TwoD/Scene.h"
@@ -567,6 +569,11 @@ struct EditorImGuiHost::State final {
   std::optional<SpriteSourcePopup> inspector_sprite_popup;
   std::string inspector_sprite_label;
   std::string inspector_sprite_details;
+  std::array<int, 2> inspector_tile_cell{}, inspector_tile_chunk{};
+  int inspector_tile_layer{};
+  std::uint32_t inspector_tile_region{1};
+  bool inspector_tile_collision{true};
+  std::size_t inspector_body_shape{};
   std::array<std::optional<std::array<float, 2>>, 4> inspector_sprite_positions{};
   std::vector<std::pair<runtime::AssetUuid, std::array<float, 2>>> inspector_sprite_choices;
   struct SpriteSourceCreator final {
@@ -3710,7 +3717,13 @@ void AcceptInspectorMeshDrop(StateT &state, ProjectContentSession *content,
 #include "PrefabPlacementSourcePanel.inl"
 #include "ReflectedInspectorPanel.inl"
 #if defined(NEXORA_HAS_2D)
+#include "AnimationGraphFields.inl"
+#include "Animator2DInspectorPanel.inl"
+#include "Body2DInspectorPanel.inl"
+#include "SpriteMaskInspectorPanel.inl"
+#include "SpriteRenderInspectorPanel.inl"
 #include "SpriteSourceInspectorPanel.inl"
+#include "TilemapInspectorPanel.inl"
 #endif
 
 template <typename StateT>
@@ -3809,10 +3822,32 @@ void DrawInspector(StateT &state, SceneDocument *scene, ProjectContentSession *c
 #if defined(NEXORA_HAS_2D)
   DrawSpriteSourceInspector(state, *scene, content, keys, state.inspector_opaque_info,
                             source_editable);
+  DrawSpriteRenderInspector(state, *scene, content, keys, state.inspector_opaque_info,
+                            source_editable);
+  DrawTilemapInspector(state, *scene, content, keys, state.inspector_opaque_info, source_editable);
+  DrawAnimator2DInspector(state, *scene, content, keys, state.inspector_opaque_info,
+                          source_editable);
+  DrawSpriteMaskInspector(state, *scene, content, keys, state.inspector_opaque_info,
+                          source_editable);
+#if defined(NEXORA_HAS_PHYSICS_2D)
+  DrawBody2DInspector(state, *scene, content, keys, state.inspector_opaque_info, source_editable);
+#endif
 #endif
   std::erase_if(state.inspector_opaque_info, [&](const auto &info) {
 #if defined(NEXORA_HAS_2D)
-    if (ReadSpriteSourceReference(info))
+#if defined(NEXORA_HAS_PHYSICS_2D)
+    if (info.type == runtime::kGameBody2DType && info.type_name == runtime::kGameBody2DName)
+      return true;
+#endif
+    if ((info.type == runtime::kGameSpriteMaskType &&
+         info.type_name == runtime::kGameSpriteMaskName) ||
+        (info.type == runtime::kGameMaskReceiverType &&
+         info.type_name == runtime::kGameMaskReceiverName))
+      return true;
+    if (info.type == runtime::kGameAnimator2DType && info.type_name == runtime::kGameAnimator2DName)
+      return true;
+    if (ReadSpriteSourceReference(info) || ReadSpriteRender(info) || ReadSortingGroup(info) ||
+        (info.type == runtime::kGameTilemapType && info.type_name == runtime::kGameTilemapName))
       return true;
 #endif
     return ReadMaterialAssetReference(info).has_value() ||
@@ -5693,11 +5728,13 @@ ImGuiKey ToImGuiKey(Nexora::Window::Key key) {
 }
 // Arbitrary callbacks have no backend-neutral encoder contract. Reject the complete packet
 // before allocating/uploading or recording anything; inspect callback-only draw lists as well.
-bool HasUnsupportedDrawCallbacks(const ImDrawData &draw) {
+bool HasUnsupportedDrawCallbacks(const ImDrawData &draw, bool sampleBounds = false) {
   for (const auto *list : draw.CmdLists)
     for (const auto &command : list->CmdBuffer)
       if (command.UserCallback != nullptr &&
-          command.UserCallback != ImDrawCallback_ResetRenderState)
+          command.UserCallback != ImDrawCallback_ResetRenderState &&
+          !(sampleBounds &&
+            (detail::ReadSpriteSampleBounds(command) || detail::ReadSpriteMask(command))))
         return true;
   return false;
 }
@@ -9995,7 +10032,8 @@ bool EditorImGuiHost::DrawGameSprites(const Nexora::Presentation::UiDrawData &pa
                  !state_->game_two_d_selected)) ||
       (scene != Nexora::Presentation::SceneTextureReference{} && (!scene.surface || !scene.frame)))
     return false;
-  if (!packet.indices32Bit || !packet.textureUploads.empty() || !packet.spriteInstances.empty() ||
+  if (!Nexora::Presentation::ValidateSpriteInstances(packet) || !packet.indices32Bit ||
+      !packet.textureUploads.empty() || !packet.spriteInstances.empty() ||
       packet.vertices.size() > 4096 * 4 ||
       packet.indices.size() > 4096 * 6 * sizeof(std::uint32_t) ||
       packet.indices.size() % sizeof(std::uint32_t) || packet.commands.size() > 4096)
@@ -10035,6 +10073,15 @@ bool EditorImGuiHost::DrawGameSprites(const Nexora::Presentation::UiDrawData &pa
     if (!slot || slot >= state_->native_textures.size() || !generation ||
         state_->native_textures[slot].generation != generation)
       return false;
+    if (command.spriteMask)
+      for (unsigned i = 0; i < command.spriteMask->count; ++i) {
+        const auto texture = command.spriteMask->textures[i];
+        const auto maskSlot = static_cast<std::uint32_t>(texture);
+        const auto maskGeneration = static_cast<std::uint32_t>(texture >> 32U);
+        if (!maskSlot || maskSlot >= state_->native_textures.size() || !maskGeneration ||
+            state_->native_textures[maskSlot].generation != maskGeneration)
+          return false;
+      }
     const auto end = std::size_t(command.indexOffset) + command.elementCount;
     for (std::size_t i = command.indexOffset; i < end; i += 6) {
       for (unsigned corner = 0; corner < 6; ++corner) {
@@ -10077,6 +10124,24 @@ bool EditorImGuiHost::DrawGameSprites(const Nexora::Presentation::UiDrawData &pa
                          static_cast<float>(command.clipHeight)) /
                             scale.y},
                        true);
+    const bool sliced = command.sampleBounds != std::array<float, 4>{0, 0, 1, 1};
+    if (sliced) {
+      auto bounds = command.sampleBounds;
+      list->AddCallback(detail::SpriteSampleBoundsCallback, bounds.data(), sizeof(bounds));
+    }
+    if (command.spriteMask) {
+      auto mask = *command.spriteMask;
+      for (unsigned i = 0; i < mask.count; ++i) {
+        auto &layer = mask.layers[i];
+        layer.u[2] -= layer.u[0] * viewport.x + layer.u[1] * viewport.y;
+        layer.v[2] -= layer.v[0] * viewport.x + layer.v[1] * viewport.y;
+        layer.u[0] *= scale.x;
+        layer.u[1] *= scale.y;
+        layer.v[0] *= scale.x;
+        layer.v[1] *= scale.y;
+      }
+      list->AddCallback(detail::SpriteMaskCallback, &mask, sizeof(mask));
+    }
     const auto end = std::size_t(command.indexOffset) + command.elementCount;
     for (std::size_t i = command.indexOffset; i < end; i += 6) {
       const auto &a = packet.vertices[std::size_t(std::int64_t(index(i)) + command.vertexOffset)];
@@ -10093,6 +10158,14 @@ bool EditorImGuiHost::DrawGameSprites(const Nexora::Presentation::UiDrawData &pa
       list->AddImageQuad(ImTextureID(command.textureId), point(a), point(b), point(c), point(d),
                          {a.uv[0], a.uv[1]}, {b.uv[0], b.uv[1]}, {c.uv[0], c.uv[1]},
                          {d.uv[0], d.uv[1]}, a.color);
+    }
+    if (command.spriteMask) {
+      Nexora::Presentation::SpriteMaskStack none;
+      list->AddCallback(detail::SpriteMaskCallback, &none, sizeof(none));
+    }
+    if (sliced) {
+      std::array<float, 4> bounds{0, 0, 1, 1};
+      list->AddCallback(detail::SpriteSampleBoundsCallback, bounds.data(), sizeof(bounds));
     }
     list->PopClipRect();
   }
@@ -10269,7 +10342,7 @@ EditorImGuiHost::Render(Nexora::Presentation::RenderSurface &surface, std::uint3
   const auto *draw = ImGui::GetDrawData();
   const auto domain = surface.UiResourceDomain();
   if (draw == nullptr || width == 0 || height == 0 || domain == 0 ||
-      HasUnsupportedDrawCallbacks(*draw))
+      HasUnsupportedDrawCallbacks(*draw, true))
     return Nexora::Presentation::SurfaceStatus::InvalidDescriptor;
   if (state_->surface_font_domain != domain) {
     state_->surface_font_domain = domain;
@@ -10296,7 +10369,42 @@ EditorImGuiHost::Render(Nexora::Presentation::RenderSurface &surface, std::uint3
     const auto index_bytes = std::as_bytes(
         std::span{list.IdxBuffer.Data, static_cast<std::size_t>(list.IdxBuffer.Size)});
     indices.insert(indices.end(), index_bytes.begin(), index_bytes.end());
+    std::array<float, 4> sampleBounds{0, 0, 1, 1};
+    std::shared_ptr<const Nexora::Presentation::SpriteMaskStack> spriteMask;
     for (const auto &command : list.CmdBuffer) {
+      if (command.UserCallback == detail::SpriteSampleBoundsCallback) {
+        sampleBounds = *detail::ReadSpriteSampleBounds(command);
+        continue;
+      }
+      if (command.UserCallback == detail::SpriteMaskCallback) {
+        auto mask = *detail::ReadSpriteMask(command);
+        if (mask.interaction == 0) {
+          spriteMask.reset();
+          continue;
+        }
+        for (unsigned i = 0; i < mask.count; ++i) {
+          const auto id = mask.textures[i];
+          const auto slot = static_cast<std::uint32_t>(id);
+          const auto generation = static_cast<std::uint32_t>(id >> 32U);
+          if (!slot || slot >= state_->native_textures.size() || !generation ||
+              state_->native_textures[slot].generation != generation)
+            return Nexora::Presentation::SurfaceStatus::InvalidDescriptor;
+          mask.textures[i] = TextureId(slot, 1);
+          auto &layer = mask.layers[i];
+          layer.u[2] += layer.u[0] * draw->DisplayPos.x + layer.u[1] * draw->DisplayPos.y;
+          layer.v[2] += layer.v[0] * draw->DisplayPos.x + layer.v[1] * draw->DisplayPos.y;
+          layer.u[0] /= draw->FramebufferScale.x;
+          layer.u[1] /= draw->FramebufferScale.y;
+          layer.v[0] /= draw->FramebufferScale.x;
+          layer.v[1] /= draw->FramebufferScale.y;
+        }
+        spriteMask = std::make_shared<const Nexora::Presentation::SpriteMaskStack>(std::move(mask));
+        continue;
+      }
+      if (command.UserCallback == ImDrawCallback_ResetRenderState) {
+        sampleBounds = {0, 0, 1, 1};
+        spriteMask.reset();
+      }
       // Reset is a no-op in the flattened packet: no external callback executes, and
       // RenderUi owns/restores all encoder state before recording these commands.
       if (command.UserCallback == ImDrawCallback_ResetRenderState || command.ElemCount == 0)
@@ -10357,6 +10465,8 @@ EditorImGuiHost::Render(Nexora::Presentation::RenderSurface &surface, std::uint3
             count,
             index_base + offset,
             static_cast<std::int32_t>(vertex_base + command.VtxOffset)};
+        output.sampleBounds = sampleBounds;
+        output.spriteMask = spriteMask;
         if (sampled)
           output.sceneTexture = sampled->reference;
         commands.push_back(output);
@@ -11797,6 +11907,23 @@ EditorImGuiTestAccess::StaticExportPosition(const EditorImGuiHost &host, std::si
 }
 StaticExportSnapshot EditorImGuiTestAccess::StaticExportStatus(const EditorImGuiHost &host) {
   return host.state_->static_export;
+}
+
+bool EditorImGuiTestAccess::DrawGameSpriteProbe(EditorImGuiHost &host,
+                                                const Nexora::Presentation::UiDrawData &packet,
+                                                Nexora::Presentation::SceneViewport viewport) {
+  Activate(host.state_->context);
+  host.state_->game_two_d_frame_open = true;
+  host.state_->game_two_d_viewport = viewport;
+  const auto scale = ImGui::GetIO().DisplayFramebufferScale;
+  host.state_->game_two_d_clip_min = {float(viewport.x) / scale.x, float(viewport.y) / scale.y};
+  host.state_->game_two_d_clip_max = {float(viewport.x + viewport.width) / scale.x,
+                                      float(viewport.y + viewport.height) / scale.y};
+  host.state_->game_two_d_draw_list = ImGui::GetForegroundDrawList();
+  host.state_->game_two_d_available = true;
+  host.state_->game_two_d_selected = true;
+  host.state_->game_two_d_drawn = false;
+  return host.DrawGameTwoDSprites(packet);
 }
 
 std::uint32_t EditorImGuiTestAccess::OverrideDrawTexture(EditorImGuiHost &host,

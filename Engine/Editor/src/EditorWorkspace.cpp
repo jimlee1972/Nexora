@@ -1,6 +1,8 @@
 #include "Nexora/Editor/EditorWorkspace.h"
 #include "AtomicFile.h"
 #include "Nexora/Editor/ViewportMath.h"
+#include "Nexora/Runtime/GameMaskComponents.h"
+#include "Nexora/Runtime/GameRenderComponents.h"
 #include "PrefabPlacementInternal.h"
 #include "ReflectedArrayTestAccess.h"
 #include "ReimportSource.h"
@@ -1475,6 +1477,10 @@ bool SceneDocument::Paste() {
                             root && !clipboard_cut_pending_ ? source.name + " Copy" : source.name,
                             next_generation++, source.euler_hint, source.opaque});
   }
+  std::unordered_map<runtime::Id, std::size_t> source_indices;
+  source_indices.reserve(clipboard_.size());
+  for (std::size_t i = 0; i < clipboard_.size(); ++i)
+    source_indices.emplace(clipboard_[i].entity.id, i);
   // Allocate document history/metadata before Runtime publishes its atomic clone transaction.
   if (undo_.size() == undo_.capacity())
     undo_.reserve(std::max(undo_.size() + 1, undo_.capacity() + undo_.capacity() / 2));
@@ -1484,6 +1490,27 @@ bool SceneDocument::Paste() {
   for (std::size_t index = 0; index < created.size(); ++index) {
     const auto &source = clipboard_[index];
     staged_nodes[nodes_.size() + index].id = created[index];
+    for (auto &component : staged_nodes[nodes_.size() + index].opaque) {
+      const auto render = runtime::ReadGameSpriteRender(component.type, component.type_name,
+                                                        std::as_bytes(std::span(component.data)));
+      if (render && render->group) {
+        const auto group = source_indices.find(render->group);
+        if (group != source_indices.end()) {
+          const auto mapped = created[group->second];
+          for (unsigned byte = 0; byte < 8; ++byte)
+            component.data[13 + byte] = static_cast<std::uint8_t>(mapped >> (8 * byte));
+        }
+      }
+      const auto receiver = runtime::ReadGameMaskReceiver(component.type, component.type_name,
+                                                          std::as_bytes(std::span(component.data)));
+      if (receiver && receiver->root) {
+        const auto root = source_indices.find(receiver->root);
+        if (root != source_indices.end())
+          for (unsigned byte = 0; byte < 8; ++byte)
+            component.data[1 + byte] =
+                static_cast<std::uint8_t>(created[root->second] >> (8 * byte));
+      }
+    }
     if (source.entity.parent == 0)
       pasted_roots.push_back(created[index]);
   }
@@ -1525,6 +1552,18 @@ SceneDocument::ImportForestBytes(const PreparedSave &expected, std::string_view 
       return {};
     const auto &node = *found->second;
     incoming.push_back({node.name, entity, node.euler_hint, node.opaque});
+    for (auto &component : incoming.back().opaque) {
+      const auto render = runtime::ReadGameSpriteRender(component.type, component.type_name,
+                                                        std::as_bytes(std::span(component.data)));
+      if (render && render->group && !metadata.contains(render->group))
+        for (unsigned byte = 0; byte < 8; ++byte)
+          component.data[13 + byte] = 0;
+      const auto receiver = runtime::ReadGameMaskReceiver(component.type, component.type_name,
+                                                          std::as_bytes(std::span(component.data)));
+      if (receiver && receiver->root && !metadata.contains(receiver->root))
+        for (unsigned byte = 0; byte < 8; ++byte)
+          component.data[1 + byte] = 0;
+    }
     result.push_back({entity.id, {}});
   }
   struct RestoreClipboard final {
@@ -1597,10 +1636,39 @@ bool SceneDocument::DeleteSelection() {
   for (const auto &node : nodes_)
     if (subtree_ids.contains(node.id))
       entry.deleted_nodes.push_back(node);
+  auto staged_nodes = nodes_;
+  std::erase_if(staged_nodes, [&](const Node &node) { return subtree_ids.contains(node.id); });
+  for (auto &node : staged_nodes) {
+    bool captured{};
+    for (auto &component : node.opaque) {
+      const auto render = runtime::ReadGameSpriteRender(component.type, component.type_name,
+                                                        std::as_bytes(std::span(component.data)));
+      if (render && render->group && subtree_ids.contains(render->group)) {
+        if (!captured) {
+          entry.previous_opaque_batch.push_back({*Key(node.id), node.opaque});
+          captured = true;
+        }
+        for (unsigned byte = 0; byte < 8; ++byte)
+          component.data[13 + byte] = 0;
+      }
+      const auto receiver = runtime::ReadGameMaskReceiver(component.type, component.type_name,
+                                                          std::as_bytes(std::span(component.data)));
+      if (receiver && receiver->root && subtree_ids.contains(receiver->root)) {
+        if (!captured) {
+          entry.previous_opaque_batch.push_back({*Key(node.id), node.opaque});
+          captured = true;
+        }
+        for (unsigned byte = 0; byte < 8; ++byte)
+          component.data[1 + byte] = 0;
+      }
+    }
+  }
+  if (undo_.size() == undo_.capacity())
+    undo_.reserve(std::max(undo_.size() + 1, undo_.capacity() + undo_.capacity() / 2));
   if (!editor_.DestroyEntities(scene_, selection_))
     return false;
   PushUndo(std::move(entry));
-  std::erase_if(nodes_, [&](const Node &node) { return subtree_ids.contains(node.id); });
+  nodes_.swap(staged_nodes);
   prefab_placements_ = std::move(remaining_placements);
   selection_.clear();
   return true;
@@ -1632,6 +1700,12 @@ bool SceneDocument::Undo() {
       for (const auto &node : entry.deleted_nodes)
         if (world_.FindEntity(node.id) != nullptr)
           nodes_.push_back(node);
+    }
+    for (const auto &[key, components] : entry.previous_opaque_batch) {
+      const auto node = std::ranges::find(nodes_, key.id, &Node::id);
+      if (node != nodes_.end() && key.document_generation == document_generation_ &&
+          node->generation == key.entity_generation)
+        node->opaque = components;
     }
     if (entry.restore_selection || !entry.deleted_nodes.empty()) {
       selection_ = entry.previous_selection;

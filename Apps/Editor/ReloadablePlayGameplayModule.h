@@ -155,7 +155,9 @@ public:
     return active_ && active_->IsBoundTo(world);
   }
   bool FixedUpdate(double seconds) {
-    return !IsLoaded() || !module_->SupportsFixedUpdate() || module_->FixedUpdate(seconds);
+    if (IsLoaded() && module_->SupportsFixedUpdate() && !module_->FixedUpdate(seconds))
+      return false;
+    return !active_ || active_->AdvanceAuthoredPhysics(seconds);
   }
   bool Update(double seconds) {
     if (!IsLoaded())

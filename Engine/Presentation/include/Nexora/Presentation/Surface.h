@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Nexora/Presentation/Api.h"
+#include "Nexora/Presentation/SpriteMask.h"
 #include "Nexora/Presentation/TwoDLighting.h"
 #include "Nexora/Window/Window.h"
 
@@ -169,6 +170,9 @@ struct UiDrawCommand final {
   // All-zero preserves the ordinary textureId path. Scene references require textureId == 0
   // and indexed geometry. Existing C/Gameplay/Zig command layouts are unchanged.
   SceneTextureReference sceneTexture{};
+  // Atlas sample rectangle (min U/V, max U/V), including half-texel inset when slicing.
+  std::array<float, 4> sampleBounds{0, 0, 1, 1};
+  std::shared_ptr<const SpriteMaskStack> spriteMask{};
 };
 
 struct UiTextureUpload final {
@@ -547,6 +551,13 @@ struct TwoDLinearDrawData final {
         return false;
   }
   for (const auto &c : data.commands) {
+    if (c.spriteMask && !ValidateSpriteMask(*c.spriteMask))
+      return false;
+    for (float bound : c.sampleBounds)
+      if (!std::isfinite(bound) || bound < 0 || bound > 1)
+        return false;
+    if (c.sampleBounds[0] > c.sampleBounds[2] || c.sampleBounds[1] > c.sampleBounds[3])
+      return false;
     if (c.instanceCount) {
       if (c.elementCount != 6 || c.indexOffset || c.vertexOffset ||
           c.firstInstance > data.spriteInstances.size() ||

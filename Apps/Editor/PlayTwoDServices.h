@@ -10,6 +10,10 @@
 #include "Nexora/Runtime/GameplayServices.h"
 #include "Nexora/Runtime/GameplayStorage.h"
 #include "Nexora/TwoD/GameplayBridge.h"
+#if defined(NEXORA_HAS_PHYSICS_2D)
+#include "Nexora/Physics2D/Codec.h"
+#include "Nexora/Runtime/GamePhysics2DComponent.h"
+#endif
 #include "Nexora/TwoD/GameplayUi.h"
 #include "Nexora/Window/Window.h"
 #include "PlayApiProxy.h"
@@ -98,7 +102,24 @@ inline bool MatchesPlayTwoD(const PlayTwoDBinding &binding, const SceneDocument 
   error.clear();
   if (!binding.authoring) {
     const auto references = CapturePlaySourceReferences(document, error);
-    if (references && references->empty())
+    const auto tiles =
+        document.InspectOpaqueComponents(runtime::kGameTilemapType, runtime::kGameTilemapName);
+    bool hasBodies{};
+#if defined(NEXORA_HAS_PHYSICS_2D)
+    const auto bodies =
+        document.InspectOpaqueComponents(runtime::kGameBody2DType, runtime::kGameBody2DName);
+    if (!bodies)
+      return false;
+    hasBodies = !bodies->empty();
+#endif
+    const auto masks = document.InspectOpaqueComponents(runtime::kGameSpriteMaskType,
+                                                        runtime::kGameSpriteMaskName);
+    const auto receivers = document.InspectOpaqueComponents(runtime::kGameMaskReceiverType,
+                                                            runtime::kGameMaskReceiverName);
+    const auto animators = document.InspectOpaqueComponents(runtime::kGameAnimator2DType,
+                                                            runtime::kGameAnimator2DName);
+    if (references && references->empty() && tiles && tiles->empty() && !hasBodies && masks &&
+        masks->empty() && receivers && receivers->empty() && animators && animators->empty())
       return true;
   } else if (const auto current = document.CaptureRuntimeScene();
              current && *current == *binding.authoring)
@@ -137,7 +158,73 @@ CapturePlayTwoD(const ProjectWorkspace &workspace, const ProjectContentSession &
       roots.push_back(item.id);
     }
   }
-  if (roots.empty() && references->empty())
+  const auto tileComponents =
+      document.InspectOpaqueComponents(runtime::kGameTilemapType, runtime::kGameTilemapName);
+  if (!tileComponents || tileComponents->size() > 1) {
+    error = "Play requires at most one supported Tilemap per scene.";
+    return {};
+  }
+  for (const auto &component : *tileComponents) {
+    const auto key = document.Key(component.entity);
+    const auto tiles = key ? ReadSceneTilemap(document, *key) : std::nullopt;
+    if (!tiles) {
+      error = "Play Tilemap component is invalid.";
+      return {};
+    }
+    if (std::ranges::find(roots, tiles->atlas) == roots.end())
+      roots.push_back(tiles->atlas);
+  }
+  const auto masks =
+      document.InspectOpaqueComponents(runtime::kGameSpriteMaskType, runtime::kGameSpriteMaskName);
+  if (!masks || masks->size() > 4096) {
+    error = "Play Sprite mask budget exceeded.";
+    return {};
+  }
+  for (const auto &record : *masks) {
+    const auto key = document.Key(record.entity);
+    const auto mask = key ? ReadSceneSpriteMask(document, *key) : std::nullopt;
+    if (!mask) {
+      error = "Play Sprite mask component is invalid.";
+      return {};
+    }
+    if (std::ranges::find(roots, mask->source) == roots.end())
+      roots.push_back(mask->source);
+  }
+  bool hasBodies{};
+#if defined(NEXORA_HAS_PHYSICS_2D)
+  const auto bodies =
+      document.InspectOpaqueComponents(runtime::kGameBody2DType, runtime::kGameBody2DName);
+  if (!bodies || bodies->size() > 4096) {
+    error = "Play Body2D component budget exceeded.";
+    return {};
+  }
+  hasBodies = !bodies->empty();
+  for (const auto &body : *bodies) {
+    const auto key = document.Key(body.entity);
+    if (!key || !ReadSceneBody2D(document, *key)) {
+      error = "Play Body2D component is invalid.";
+      return {};
+    }
+  }
+#endif
+  const auto animators =
+      document.InspectOpaqueComponents(runtime::kGameAnimator2DType, runtime::kGameAnimator2DName);
+  if (!animators || animators->size() > 4096) {
+    error = "Play Animator2D component budget exceeded.";
+    return {};
+  }
+  for (const auto &record : *animators) {
+    const auto key = document.Key(record.entity);
+    const auto graph = key ? ReadSceneAnimator2D(document, *key) : std::nullopt;
+    if (!graph) {
+      error = "Play Animator2D component is invalid.";
+      return {};
+    }
+    for (const auto clip : twod::AnimationGraphClips(*graph))
+      if (std::ranges::find(roots, clip) == roots.end())
+        roots.push_back(clip);
+  }
+  if (roots.empty() && references->empty() && !hasBodies)
     return PlayTwoDBinding{};
   auto source = document.CaptureRuntimeScene();
   if (!source) {
@@ -233,7 +320,7 @@ public:
   [[nodiscard]] bool RebindForReload(runtime::World &world) noexcept {
     if (!gate_.OwnerThread() || !scene_->RebindForReload(world))
       return false;
-    return bridge_->RebindForReload(world, *scene_, nullptr, pool_.get());
+    return bridge_->RebindForReload(world, *scene_, tiles_.get(), pool_.get());
   }
   // After candidate validation and World rebind, transfer the existing native output owner.
   // Both cached audio proxies are rerouted BEFORE old stop/destroy/finalizers can execute.
@@ -276,6 +363,7 @@ public:
     if (gate_.Check(true, false))
       bridge_->ForgetEntity(entity);
   }
+  bool AdvanceSimulation(double seconds) { return bridge_->AdvanceSimulation(seconds); }
   [[nodiscard]] const twod::SpriteScene &Scene() const noexcept { return *scene_; }
   void RetireTextures(std::vector<std::uint64_t> &output) const {
     if (!gate_.OwnerThread() || !owns_textures_)
@@ -498,14 +586,42 @@ public:
     std::sort(poses->begin(), poses->end(),
               [](const auto &a, const auto &b) { return a.id < b.id; });
     std::vector<twod::SpriteInstance> instances;
+    std::vector<twod::SpriteIdentity> identities;
     instances.reserve(scene_->Sprites().size() + pool_->Size());
     for (const auto &pose : *poses)
-      if (const auto *sprite = scene_->Find(pose.id))
+      if (const auto *sprite = scene_->Find(pose.id)) {
+        identities.push_back({pose.id, instances.size() + 1});
         instances.push_back({instances.size() + 1, *sprite, pose.matrix});
+      }
     pool_->ForEach([&](auto &instance) {
       instances.push_back(
           {instances.size() + 1, instance.sprite, runtime::ToMatrix(instance.transform)});
     });
+    if (tiles_ && world.FindEntity(tile_anchor_)) {
+      const auto anchor = std::ranges::find(*poses, tile_anchor_, &runtime::SceneWorldPose::id);
+      if (anchor == poses->end())
+        return {};
+      const auto tiles = tiles_->Collect(camera, anchor->matrix);
+      if (!tiles || tiles->instances.size() > 100000 - instances.size())
+        return {};
+      auto group = tile_anchor_;
+      while (group && !scene_->FindSortingGroup(group)) {
+        const auto *entity = world.FindEntity(group);
+        if (!entity)
+          return {};
+        group = entity->parent;
+      }
+      for (auto tile : tiles->instances) {
+        tile.id = instances.size() + 1;
+        tile.sprite.render.sortingGroup = group;
+        instances.push_back(std::move(tile));
+      }
+    }
+    const twod::SpriteScene *metadata[]{scene_.get()};
+    const auto sorting = twod::CollectFrameSorting(metadata, world, identities);
+    const auto masks = twod::CollectFrameMasks(metadata, world, identities, instances);
+    if (!sorting || !masks)
+      return {};
     return twod::ExtractSprites(
         instances, camera,
         [assets = assets_, &textures](twod::AssetId id) -> std::optional<twod::AtlasBinding> {
@@ -515,7 +631,8 @@ public:
           const auto texture = textures(*atlas);
           return texture ? std::optional{twod::AtlasBinding{atlas, texture}} : std::nullopt;
         },
-        [assets = assets_](auto id) { return assets->SpriteSource(id); });
+        [assets = assets_](auto id) { return assets->SpriteSource(id); },
+        {sorting->groups, sorting->members}, {}, masks->View());
   } catch (...) {
     return {};
   }
@@ -538,9 +655,14 @@ private:
     if (!scene || !pool_ || !input_ || !audio_ || !ui_)
       throw std::runtime_error("Play resource snapshot unavailable");
     scene_ = std::make_unique<twod::SpriteScene>(std::move(*scene));
-    bridge_ = source.bridge_->ForkForReload(world, *scene_, nullptr, pool_.get());
+    if (source.tiles_)
+      tiles_ = std::make_unique<twod::Tilemap>(*source.tiles_);
+    tile_anchor_ = source.tile_anchor_;
+    bridge_ = source.bridge_->ForkForReload(world, *scene_, tiles_.get(), pool_.get());
     if (!bridge_)
       throw std::runtime_error("Play bridge snapshot unavailable");
+    if (!bridge_->PrepareAnimations())
+      throw std::runtime_error("Authored Play Animator2D bindings cannot be prepared");
     services_.input = input_->Api();
     services_.audio = audio_->Api();
     services_.ui.struct_size = sizeof(services_.ui);
@@ -606,11 +728,7 @@ private:
                    PlayServiceGate *gate)
       : gate_(gate ? *gate : local_gate_), assets_(binding.assets->Assets()),
         scene_(std::make_unique<twod::SpriteScene>(world, binding.scene)),
-        pool_(std::make_unique<twod::InstancePool>(4096)),
-        bridge_(std::make_unique<twod::GameplayBridge>(
-            world, *scene_, [assets = assets_](auto id) { return assets->Clip(id); }, nullptr,
-            pool_.get())),
-        native_(native) {
+        pool_(std::make_unique<twod::InstancePool>(4096)), native_(native) {
     // Publish only into this private owner, before input/audio/storage or module callbacks.
     // Immutable capture validated the Atlas closure once; Set validates the live scene member.
     for (const auto &reference : references) {
@@ -619,6 +737,106 @@ private:
       if (!scene_->Set(reference.entity, sprite))
         throw std::runtime_error("Authored Play Sprite entity is unavailable");
     }
+    if (binding.authoring) {
+      for (const auto &node : binding.authoring->nodes)
+        for (const auto &component : node.opaque)
+          if (component.type == runtime::kGameSpriteMaskType ||
+              component.type_name == runtime::kGameSpriteMaskName) {
+            const auto mask = twod::DecodeMaskComponent(component.type, component.type_name,
+                                                        std::as_bytes(std::span(component.data)));
+            if (!mask || !assets_->SpriteSource(mask->source) ||
+                !scene_->SetMask(node.key.id, *mask))
+              throw std::runtime_error("Authored Play Sprite mask is invalid or unresolved");
+          }
+      for (const auto &node : binding.authoring->nodes)
+        for (const auto &component : node.opaque)
+          if (component.type == runtime::kGameMaskReceiverType ||
+              component.type_name == runtime::kGameMaskReceiverName) {
+            const auto receiver = twod::DecodeMaskReceiverComponent(
+                component.type, component.type_name, std::as_bytes(std::span(component.data)));
+            const auto *current = scene_->Find(node.key.id);
+            if (!receiver || !current)
+              throw std::runtime_error("Authored Play mask receiver is invalid");
+            auto sprite = *current;
+            sprite.mask = *receiver;
+            if (!scene_->Set(node.key.id, sprite))
+              throw std::runtime_error("Authored Play mask receiver scope is invalid");
+          }
+      for (const auto &node : binding.authoring->nodes)
+        for (const auto &component : node.opaque)
+          if (component.type == runtime::kGameSortingGroupType ||
+              component.type_name == runtime::kGameSortingGroupName) {
+            const auto group = runtime::ReadGameSortingGroup(
+                component.type, component.type_name, std::as_bytes(std::span(component.data)));
+            if (!group ||
+                !scene_->SetSortingGroup(node.key.id, {group->layer, group->order, group->sort_y}))
+              throw std::runtime_error("Authored Play SortingGroup component is invalid");
+          }
+      for (const auto &node : binding.authoring->nodes)
+        for (const auto &component : node.opaque)
+          if (component.type == runtime::kGameSpriteRenderType ||
+              component.type_name == runtime::kGameSpriteRenderName) {
+            const auto render = runtime::ReadGameSpriteRender(
+                component.type, component.type_name, std::as_bytes(std::span(component.data)));
+            const auto *current = scene_->Find(node.key.id);
+            if (!render || !current)
+              throw std::runtime_error("Authored Play Sprite render component is invalid");
+            auto sprite = *current;
+            sprite.render = {static_cast<twod::SpriteDrawMode>(render->mode),
+                             {render->width, render->height},
+                             render->group};
+            if (!scene_->Set(node.key.id, sprite))
+              throw std::runtime_error("Authored Play Sprite render component cannot be applied");
+          }
+#if defined(NEXORA_HAS_PHYSICS_2D)
+      for (const auto &node : binding.authoring->nodes)
+        for (const auto &component : node.opaque)
+          if (component.type == runtime::kGameBody2DType ||
+              component.type_name == runtime::kGameBody2DName) {
+            const auto bytes = std::as_bytes(std::span(component.data));
+            const auto body = physics2d::DecodeBody(bytes);
+            if (!runtime::IsGameBody2DComponent(component.type, component.type_name, bytes) ||
+                !body || !scene_->SetBody(node.key.id, *body))
+              throw std::runtime_error("Authored Play Body2D component is invalid");
+          }
+#endif
+      for (const auto &node : binding.authoring->nodes)
+        for (const auto &component : node.opaque)
+          if (component.type == runtime::kGameAnimator2DType ||
+              component.type_name == runtime::kGameAnimator2DName) {
+            const auto graph = twod::DecodeAnimatorComponent(
+                component.type, component.type_name, std::as_bytes(std::span(component.data)),
+                [assets = assets_](auto id) { return assets->Clip(id); });
+            if (!graph || !scene_->SetAnimator(node.key.id, *graph))
+              throw std::runtime_error("Authored Play Animator2D component is invalid");
+          }
+      if (!scene_->CollectSorting(world))
+        throw std::runtime_error("Authored Play SortingGroup hierarchy is invalid");
+      for (const auto &node : binding.authoring->nodes)
+        for (const auto &component : node.opaque)
+          if (component.type == runtime::kGameTilemapType ||
+              component.type_name == runtime::kGameTilemapName) {
+            const auto bytes = std::as_bytes(std::span(component.data));
+            const auto reference =
+                runtime::ReadGameTilemapReference(component.type, component.type_name, bytes);
+            auto map = twod::Tilemap::Decode(bytes);
+            const auto atlas = reference ? assets_->Atlas(*reference) : nullptr;
+            if (tiles_ || !map || !atlas || !world.FindEntity(node.key.id))
+              throw std::runtime_error("Authored Play Tilemap component is invalid");
+            for (const auto &[coordinate, tile] : map->Tiles()) {
+              static_cast<void>(coordinate);
+              if (!atlas->Find(tile.region))
+                throw std::runtime_error("Authored Play Tilemap region is unavailable");
+            }
+            tiles_ = std::make_unique<twod::Tilemap>(std::move(*map));
+            tile_anchor_ = node.key.id;
+          }
+    }
+    bridge_ = std::make_unique<twod::GameplayBridge>(
+        world, *scene_, [assets = assets_](auto id) { return assets->Clip(id); }, tiles_.get(),
+        pool_.get());
+    if (tiles_ && !bridge_->SetTilemapAnchor(tile_anchor_))
+      throw std::runtime_error("Authored Play Tilemap owner is unavailable");
     services_.input = input_->Api();
     services_.audio = audio_->Api();
     services_.ui.struct_size = sizeof(services_.ui);
@@ -658,6 +876,8 @@ private:
   std::shared_ptr<const TwoDPlayAssets> assets_;
   std::unique_ptr<twod::SpriteScene> scene_;
   std::unique_ptr<twod::InstancePool> pool_;
+  std::unique_ptr<twod::Tilemap> tiles_;
+  runtime::Id tile_anchor_{};
   std::unique_ptr<twod::GameplayBridge> bridge_;
   std::unique_ptr<runtime::GameplayInput> input_{std::make_unique<runtime::GameplayInput>()};
   PlayShortcutFilter play_keys_;

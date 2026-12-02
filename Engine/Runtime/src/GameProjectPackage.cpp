@@ -1,4 +1,9 @@
 #include "Nexora/Runtime/GameProjectPackage.h"
+#include "Nexora/Runtime/GameAnimatorComponent.h"
+#include "Nexora/Runtime/GameMaskComponents.h"
+#include "Nexora/Runtime/GamePhysics2DComponent.h"
+#include "Nexora/Runtime/GameRenderComponents.h"
+#include "Nexora/Runtime/GameTilemapComponent.h"
 #include "ProjectPackageIO.h"
 
 #include <bit>
@@ -152,10 +157,15 @@ public:
         if (dependency == blobs.end() || dependency->second->type == kCookedSceneType)
           return Fail<LoadedGameProject>(
               error, "Missing dependency or unsupported cross-scene reference.");
-        if (dependency->second->type == "sprite_source") {
+        if (dependency->second->type == "sprite_source" ||
+            dependency->second->type == "sprite_atlas" ||
+            dependency->second->type == "sprite_clip") {
           if (!sprite_roots.insert(id).second)
             return Fail<LoadedGameProject>(error, "Duplicate scene Sprite dependency.");
-          used.insert(dependency->second->dependencies.front());
+          if (dependency->second->type == "sprite_source")
+            used.insert(dependency->second->dependencies.front());
+          else
+            used.insert(id);
         } else {
           single.assets.front().dependencies.push_back(id);
           single.assets.push_back(*dependency->second);
@@ -165,17 +175,94 @@ public:
       if (!loaded)
         return std::nullopt;
       std::unordered_set<AssetUuid, AssetUuidHash> referenced;
-      std::size_t sprite_count{};
+      std::size_t sprite_count{}, render_count{};
+      std::unordered_set<Id> spriteEntities, groupEntities, animatorEntities, maskEntities;
+      std::vector<std::pair<Id, GameSpriteRender>> renderSettings;
+      std::vector<std::pair<Id, GameMaskReceiver>> maskReceivers;
+      bool hasTilemap{};
       for (const auto &opaque : loaded->SceneData().opaque)
         if (opaque.type == kGameSpriteSourceReferenceType ||
             opaque.type_name == kGameSpriteSourceReferenceName) {
           const auto source =
               ReadGameSpriteSourceReference(opaque.type, opaque.type_name, opaque.data);
-          if (!source || !sprite_roots.contains(*source) || ++sprite_count > 4096)
+          if (!source || !sprite_roots.contains(*source) ||
+              blobs.at(*source)->type != "sprite_source" || ++sprite_count > 4096)
             return Fail<LoadedGameProject>(error, "Invalid or unresolved scene Sprite reference.");
           referenced.insert(*source);
+          spriteEntities.insert(opaque.entity);
+        } else if (opaque.type == kGameSpriteMaskType || opaque.type_name == kGameSpriteMaskName) {
+          const auto mask = ReadGameSpriteMask(opaque.type, opaque.type_name, opaque.data);
+          if (!mask || !sprite_roots.contains(mask->source) ||
+              blobs.at(mask->source)->type != "sprite_source" ||
+              !maskEntities.insert(opaque.entity).second || maskEntities.size() > 4096)
+            return Fail<LoadedGameProject>(error, "Invalid or unresolved Sprite mask component.");
+          referenced.insert(mask->source);
+          result.requires_twod_ = true;
+          ++render_count;
+        } else if (opaque.type == kGameMaskReceiverType ||
+                   opaque.type_name == kGameMaskReceiverName) {
+          const auto receiver = ReadGameMaskReceiver(opaque.type, opaque.type_name, opaque.data);
+          if (!receiver)
+            return Fail<LoadedGameProject>(error, "Invalid Sprite mask receiver component.");
+          maskReceivers.emplace_back(opaque.entity, *receiver);
+          result.requires_twod_ = true;
+          ++render_count;
+        } else if (opaque.type == kGameAnimator2DType || opaque.type_name == kGameAnimator2DName) {
+          const auto animator = ReadGameAnimator2D(opaque.type, opaque.type_name, opaque.data);
+          if (!animator || !animatorEntities.insert(opaque.entity).second ||
+              animatorEntities.size() > 4096)
+            return Fail<LoadedGameProject>(error, "Invalid Animator2D component envelope.");
+          for (const auto clip : animator->clips) {
+            if (!clip_roots.contains(clip) || !sprite_roots.contains(clip))
+              return Fail<LoadedGameProject>(error, "Unresolved Animator2D Clip dependency.");
+            referenced.insert(clip);
+          }
+          result.requires_twod_ = true;
+          ++render_count;
+        } else if (opaque.type == kGameBody2DType || opaque.type_name == kGameBody2DName) {
+          if (!IsGameBody2DComponent(opaque.type, opaque.type_name, opaque.data))
+            return Fail<LoadedGameProject>(error, "Invalid Body2D component envelope.");
+          result.requires_twod_ = true;
+          ++render_count;
+        } else if (opaque.type == kGameTilemapType || opaque.type_name == kGameTilemapName) {
+          const auto atlas = ReadGameTilemapReference(opaque.type, opaque.type_name, opaque.data);
+          if (hasTilemap || !atlas || !sprite_roots.contains(*atlas) ||
+              blobs.at(*atlas)->type != "sprite_atlas")
+            return Fail<LoadedGameProject>(error, "Invalid or unresolved scene Tilemap component.");
+          hasTilemap = true;
+          referenced.insert(*atlas);
+          result.requires_twod_ = true;
+          ++render_count;
+        } else if (opaque.type == kGameSortingGroupType ||
+                   opaque.type_name == kGameSortingGroupName) {
+          if (!ReadGameSortingGroup(opaque.type, opaque.type_name, opaque.data) ||
+              !groupEntities.insert(opaque.entity).second || groupEntities.size() > 4096)
+            return Fail<LoadedGameProject>(error, "Invalid scene SortingGroup component.");
+          result.requires_twod_ = true;
+          ++render_count;
+        } else if (opaque.type == kGameSpriteRenderType ||
+                   opaque.type_name == kGameSpriteRenderName) {
+          const auto render = ReadGameSpriteRender(opaque.type, opaque.type_name, opaque.data);
+          if (!render)
+            return Fail<LoadedGameProject>(error, "Invalid scene Sprite draw component.");
+          renderSettings.emplace_back(opaque.entity, *render);
+          result.requires_twod_ = true;
+          ++render_count;
         }
-      if (referenced != sprite_roots || loaded->InactiveComponentCount() != sprite_count)
+      for (const auto &[entity, render] : renderSettings)
+        if (!spriteEntities.contains(entity) ||
+            (render.group && !groupEntities.contains(render.group)))
+          return Fail<LoadedGameProject>(error,
+                                         "Unresolved Sprite draw component owner or SortingGroup.");
+      for (const auto &[entity, receiver] : maskReceivers)
+        if (!spriteEntities.contains(entity) ||
+            (receiver.root && !maskEntities.contains(receiver.root)))
+          return Fail<LoadedGameProject>(error, "Unresolved Sprite mask receiver owner or root.");
+      for (const auto entity : animatorEntities)
+        if (!spriteEntities.contains(entity))
+          return Fail<LoadedGameProject>(error, "Animator2D requires a Sprite component.");
+      if (referenced != sprite_roots ||
+          loaded->InactiveComponentCount() != sprite_count + render_count)
         return Fail<LoadedGameProject>(
             error, "Required opaque component behavior is unsupported in a game package.");
       loaded->inactive_components_ = 0;

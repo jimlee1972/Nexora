@@ -24,3 +24,16 @@ target_sources(NexoraTwoD PRIVATE src/GameplayGeneration.cpp)
 target_sources(NexoraTwoD PRIVATE src/GameSpriteSession.cpp)
 target_sources(NexoraTwoD PRIVATE src/Sorting.cpp)
 target_sources(NexoraTwoD PRIVATE src/SpritePatches.cpp)
+target_sources(NexoraTwoD PRIVATE src/RenderState.cpp)
+
+if(NEXORA_ENABLE_PHYSICS_2D)
+  target_sources(NexoraTwoD PRIVATE src/PhysicsSession.cpp)
+  target_link_libraries(NexoraTwoD PUBLIC Nexora::Physics2D)
+  target_compile_definitions(NexoraTwoD PUBLIC NEXORA_HAS_PHYSICS_2D=1)
+endif()
+
+target_sources(NexoraTwoD PRIVATE src/AnimationStateMachine.cpp)
+
+target_sources(NexoraTwoD PRIVATE src/AnimatorComponent.cpp)
+
+target_sources(NexoraTwoD PRIVATE src/SpriteMasks.cpp)

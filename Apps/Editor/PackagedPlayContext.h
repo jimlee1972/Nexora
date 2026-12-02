@@ -33,12 +33,12 @@ public:
     sprite_assets_ = twod::GameSpriteAssets::Load(project_->SpriteAssets(), &error);
     if (!sprite_assets_)
       throw std::runtime_error(error);
-    if (!project_->SpriteAssets().empty()) {
+    if (project_->RequiresTwoD()) {
       sprites_ = std::make_unique<twod::GameSpriteSession>(world_.InternalWorld(), *sprite_assets_);
       sprite_assets_.reset();
     }
 #else
-    if (!project_->SpriteAssets().empty())
+    if (project_->RequiresTwoD())
       throw std::runtime_error("Configured Sprite Play requires TwoD support.");
 #endif
     std::uint64_t request{};
@@ -91,7 +91,7 @@ public:
     return hooks;
   }
 
-  [[nodiscard]] bool HasSprites() const noexcept { return !project_->SpriteAssets().empty(); }
+  [[nodiscard]] bool HasSprites() const noexcept { return project_->RequiresTwoD(); }
 #if defined(NEXORA_HAS_2D)
   [[nodiscard]] const twod::GameSpriteAssets &SpriteAssets() const noexcept {
     return sprites_ ? sprites_->Assets() : *sprite_assets_;

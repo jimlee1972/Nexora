@@ -1,13 +1,12 @@
 # Nexora 2D contracts
 
-The optional [frame-local SortingGroup extraction contract](SortingGroups.md) defines nested
-atomic ordering and group Y anchors without changing Sprite payloads or gameplay layouts.
-Gameplay/authoring integration and Sprite sliced/tiled, masking and animation state-machine
-delivery are tracked separately in the [advanced Sprite plan](../../Roadmap/en/Advanced_Sprite_Plan.md).
-
-Optional [source Sprite draw overrides](SpriteDrawing.md) add real sliced and nearest-sampled
-tiled geometry to the same compact extraction path. They are explicit frame settings; C/Zig,
-persisted authoring and filtered tiling remain separate work.
+[Integrated 2D scene services](AdvancedIntegration.md) cover SortingGroup, Sprite Sliced/Tiled
+(including linear filtering), independent alpha masks, animation graphs, main-project Tilemaps
+and optional [Box2D rigid bodies](../Physics2D/README.md). Scene persistence, Inspector controls,
+negotiated C/Zig extensions and entity/pool ownership use the canonical Editor/Player services.
+The geometry and ordering details remain in [SortingGroups.md](SortingGroups.md) and
+[SpriteDrawing.md](SpriteDrawing.md); acceptance is tracked in the
+[advanced Sprite plan](../../Roadmap/en/Advanced_Sprite_Plan.md).
 
 The additive [Sprite source asset contract](SpriteAssets.md) defines separately versioned
 canvas/trim/pixel-Pivot/PPU metadata, stable Atlas-region references, persistent C++ scene/pool
@@ -31,7 +30,8 @@ The main Editor now binds an optional canonical bridge to its existing Play clon
 project assets and fresh Sprite/pool state; see the [host contract](../../Apps/Editor/README.md#optional-2d-services-in-project-play).
 The bounded main Game View now draws frozen multi-Atlas Sprite/pool frames through the existing
 GUI compositor; [contract and native acceptance](../../Apps/Editor/README.md#bounded-2d-game-view).
-Tilemap configuration, authored Sprite persistence, seamless reload and physical gates remain open.
+Main-project Tilemap configuration and authored advanced Sprite persistence use these services.
+Complete module-reload workflow and physical-host gates retain their independent acceptance.
 
 `Nexora::TwoD` is the optional `NEXORA_ENABLE_2D` module. It depends on Runtime and
 Presentation, requires Asset Pipeline and Window Presentation, and is removed from headless
