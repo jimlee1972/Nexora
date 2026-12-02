@@ -4001,6 +4001,14 @@ Replay
 
 ## V2-M7 — Navigation / Crowd / AI V2
 
+> **Cooked mesh streaming implementation, pending manual acceptance (2026-12-02):** AI now
+> includes versioned bounded triangle tiles, an actual directory source with Core read/decode jobs,
+> common-edge portals, atomic resident topology replacement/unload and generation-checked surface
+> corridor resolution through the existing query scheduler. Authored tests cover file/cancellation/
+> worker lifetimes, quotas, seam gaps and same-size replacement staleness, but have **not been built
+> or executed**. See [validation status](../../Tests/AI/navmesh-streaming-validation.md). Recast cooking,
+> automatic partition demand/pins, dynamic obstacles and production V2-M7 acceptance remain open.
+
 > **Implementation status: In progress.** The first portable vertical slice adds a renderer-free
 > `NexoraAI` module with hierarchical region/node routing, a hard-budget navigation query scheduler,
 > generic influence/cost fields, intent-only local crowd avoidance, deterministic Utility AI,
