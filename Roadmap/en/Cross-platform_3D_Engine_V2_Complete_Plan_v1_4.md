@@ -4225,6 +4225,14 @@ Remote Content Verification
 
 ## V2-M11 — Remote Tools / Device Profiling / Production Diagnostics
 
+> **Cloud implementation, acceptance pending (2026-12-02):** Network now has a mandatory-DTLS
+> fixed-peer diagnostics adapter, authenticated registration/expiring endpoint directory, bounded
+> fragmented records/collector retention and actual Linux process CPU/RSS/IO sampling. The new
+> three-case matrix includes independent producer/collector processes, but has **not been built
+> or executed** pending an explicit user-requested manual Action. See
+> [validation status](../../Tests/Network/remote-diagnostics-validation.md). Production discovery,
+> host instrumentation, other OS/device backends and V2-M11 acceptance remain open.
+
 > **Portable foundation in progress (2026-09-27):** Core now owns a versioned remote-diagnostics
 > wire schema and headless `TraceAggregator` for unified Trace IDs, streaming/network/memory/GPU/IO
 > correlation, resource-consistent IO → cook artifact → GPU upload chains, and PluginID cost

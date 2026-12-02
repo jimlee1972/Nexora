@@ -36,3 +36,14 @@ foreach(backend portable udp dtls)
   add_test(NAME network.session_epoch_${backend} COMMAND NexoraSessionEpochTests ${backend})
   set_tests_properties(network.session_epoch_${backend} PROPERTIES TIMEOUT 45 SKIP_RETURN_CODE 77)
 endforeach()
+
+add_executable(NexoraRemoteDiagnosticsTests RemoteDiagnosticsTests.cpp)
+target_link_libraries(NexoraRemoteDiagnosticsTests PRIVATE Nexora::Network)
+nexora_apply_defaults(NexoraRemoteDiagnosticsTests)
+add_test(NAME network.remote_diagnostics_collector COMMAND NexoraRemoteDiagnosticsTests)
+add_test(NAME network.remote_diagnostics_dtls COMMAND NexoraRemoteDiagnosticsTests --native)
+add_test(NAME network.remote_diagnostics_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/NativeProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraRemoteDiagnosticsTests>" --secure)
+set_tests_properties(network.remote_diagnostics_dtls network.remote_diagnostics_process
+  PROPERTIES TIMEOUT 45 SKIP_RETURN_CODE 77)
