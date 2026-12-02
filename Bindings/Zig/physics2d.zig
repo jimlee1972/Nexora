@@ -22,7 +22,7 @@ pub const Fixture = extern struct {
     mask: u64 = std.math.maxInt(u64),
     group: i32 = 0,
     vertex_count: u32 = 0,
-    vertices: [64]Vec2 = @splat(.{}),
+    vertices: [64]Vec2 = [_]Vec2{.{}} ** 64,
 };
 pub const Body = extern struct {
     type: u32 = 2,
