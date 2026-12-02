@@ -1,5 +1,16 @@
 # Nexora Graphical Editor Roadmap
 
+### ED-WF-05 → ED-WF-08 → ED-WF-09 Cloud verification (2026-12-02)
+
+The [ordered verification](../../Tools/Build/evidence/EditorWorkflow/ED-WF-05-08-09-Cloud-2026-12-02.md)
+marks only actually passing native/Build/relocation scope with ✅ and records exact source and
+Shipping scope. The complete original Development gate fails: **570/571 pass**,
+with the unchanged 150s Sprite-source-editing case timing out at 150.66s. Original failure evidence
+is retained; actual close/project-switch during real compilation and additional GUI fault/work
+scenarios remain unestablished; fresh TwoD-OFF/Full native Shipping profiles are not run. Windows ZIP,
+macOS and physical/clean-host checks are not run in Linux Cloud. **05/08/09 remain unaccepted**;
+workflow **6/9**, graphical Editor **0/8**, TwoD **9/11** remain unchanged.
+
 ### ✅ Compact Content controls
 
 The Content panel uses a dock-width search, wrapping controls and on-demand asset,

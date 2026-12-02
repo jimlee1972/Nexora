@@ -1,5 +1,15 @@
 # Nexora 圖形化 Editor Roadmap
 
+### ED-WF-05 → ED-WF-08 → ED-WF-09 雲端驗證（2026-12-02）
+
+[依序驗證紀錄](../../Tools/Build/evidence/EditorWorkflow/ED-WF-05-08-09-Cloud-2026-12-02.md)
+僅對實際通過的原生／Build／搬移限定範圍標註 ✅，並記錄精確來源及 Shipping 範圍。
+本輪原始完整 Development gate 失敗：**570/571 通過**；Sprite 來源編輯案例在
+不變的150秒期限下於150.66秒逾時。原始失敗證據保留；真實編譯中關閉 Editor／切換專案及
+其他 GUI 故障／工作案例仍未證實；本輪未跑新的 TwoD-OFF／Full 原生 Shipping 組態。
+Windows ZIP、macOS及實體／乾淨主機驗收未在 Linux Cloud 執行。**05／08／09維持未驗收**；
+workflow **6/9**、圖形化 Editor **0/8**、TwoD **9/11** 不變。
+
 ### ✅ 精簡 Content 控制
 
 Content 面板依面板寬度顯示搜尋、可換行控制，以及按需開啟的資產／依賴／說明／
