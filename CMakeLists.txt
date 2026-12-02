@@ -37,6 +37,7 @@ option(NEXORA_ENABLE_AI_RUNTIME_BRIDGE
        "Build the optional V2-M7 AI CharacterIntent to Runtime adapter" ON)
 option(NEXORA_ENABLE_PRESENTATION
        "Build the V1-M9 animation, audio, VFX, and media foundation" ON)
+option(NEXORA_ENABLE_RUNTIME_TEXT "Build optional HarfBuzz/FreeType Runtime text rendering" OFF)
 option(NEXORA_ENABLE_ANIMATION_V2 "Build optional V2 compressed poses and retargeting" ON)
 option(NEXORA_ENABLE_POSE_SEARCH
        "Build the optional V2-M8 deterministic pose database and search" ON)
@@ -194,6 +195,10 @@ if(NEXORA_ENABLE_NATIVE_BACKENDS AND NEXORA_ENABLE_VULKAN_BACKEND AND
       CACHE INTERNAL "Vulkan header include directory")
 endif()
 
+if(NEXORA_ENABLE_RUNTIME_TEXT AND (NEXORA_HEADLESS OR NOT NEXORA_ENABLE_WINDOW_PRESENTATION))
+  message(FATAL_ERROR "NEXORA_ENABLE_RUNTIME_TEXT requires client Runtime and Window Presentation")
+endif()
+
 # Resolve CTest's default BUILD_TESTING before modules compile test-only interfaces.
 include(CTest)
 
@@ -225,6 +230,9 @@ if(NOT NEXORA_HEADLESS)
   endif()
   add_subdirectory(Engine/Renderer)
   add_subdirectory(Engine/Runtime)
+  if(NEXORA_ENABLE_RUNTIME_TEXT)
+    add_subdirectory(Engine/RuntimeText)
+  endif()
   if(NEXORA_ENABLE_2D)
     add_subdirectory(Engine/TwoD)
     add_subdirectory(Tools/TwoD)
@@ -287,6 +295,9 @@ if(BUILD_TESTING)
     add_subdirectory(Tests/API)
     add_subdirectory(Tests/Renderer)
     add_subdirectory(Tests/Runtime)
+    if(NEXORA_ENABLE_RUNTIME_TEXT)
+      add_subdirectory(Tests/RuntimeText)
+    endif()
     if(NEXORA_ENABLE_2D)
       add_subdirectory(Tests/TwoD)
     endif()

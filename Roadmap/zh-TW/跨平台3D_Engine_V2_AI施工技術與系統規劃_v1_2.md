@@ -2388,9 +2388,10 @@ Action；詳見[驗證狀態](../../Tools/Production/signed-liveops-validation.m
 Android／iOS／Desktop／Server remote-tool host、完整 reference project、24h+ soak 或真實
 mobile thermal evidence 的驗收。因此 V2-M9、M10、M11、M12 仍維持未標記。
 
-M7 另已加入有界預烘焙三角面串流實作：真實目錄讀取／解碼 Job、共邊 Portal、交易式
-拓樸世代與排程後的表面路徑。檔案／生命週期／接縫／上限／過期測試已撰寫，尚待明確要求
-手動 Build 執行；詳見[驗證狀態](../../Tests/AI/navmesh-streaming-validation.md)，正式 gate 仍未驗收。
+M9 另已加入選配 HarfBuzz／FreeType 單一 run shaping、有界自有字集貼圖，以及本地化 Runtime
+Label → Presentation 封包整合。真實字型／CPU 消費及剝除測試已有僅手動啟動的 Action，但尚未
+執行；詳見[驗證狀態](../../Tests/RuntimeText/runtime-text-validation.md)。完整段落／排版與目標
+GPU／裝置驗收仍未完成。
 
 ---
 
