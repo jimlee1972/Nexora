@@ -602,6 +602,13 @@ coverage remain open; ED-M0 through ED-M7 remain unchecked.
 
 ### ED-M1 — Project and asset workspace
 
+- Persistent asset UUID/path separation is implemented for new ordinary imports and newly indexed
+  saved scenes. Existing sidecars and embedded 2D IDs are preserved; path-derived allocation remains
+  limited to compatibility mode. Regression coverage includes identical paths in independent roots,
+  source/project relocation, metadata loss, legacy IDs, duplicates and incremental scene saves.
+  Compiled/native acceptance is pending user-initiated manual CI; this does not complete ED-M1 or
+  change milestone counts. See [contract and validation status](../../Tests/Editor/asset-identity-contract.md).
+
 - ✅ Bounded owning filename/type keys now amortize changing filters in large indexed Content
   folders, with complete legacy fallback and source/folder/locale invalidation. Independent
   result/order, copy, transaction, drag and allocation/budget checks pass; full Linux passes318
