@@ -38,7 +38,7 @@ bool ValidateSpriteAsset(const SpriteAsset &a) noexcept {
   if (std::uint64_t(a.border[0]) + a.border[1] > a.sourceWidth ||
       std::uint64_t(a.border[2]) + a.border[3] > a.sourceHeight)
     return false;
-  // Sliced source metadata must retain the whole canvas. Sliced rendering is a later gate.
+  // Bordered source metadata retains the whole canvas for explicit sliced/tiled drawing.
   const bool bordered =
       std::any_of(a.border.begin(), a.border.end(), [](auto v) { return v != 0; });
   return !bordered ||

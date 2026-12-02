@@ -36,8 +36,9 @@ and contained in the canvas; checked subtraction/widened sums reject integer ove
 positive and finite. Pivots may be outside the source canvas, but all computed float32 local
 corners must be finite, nondegenerate and within +/-1,000,000, and each Sprite size must be at most
 1,000,000 world units. Border sums cannot exceed source dimensions; any nonzero border requires
-an untrimmed source. Borders are stored for future sliced rendering, not rendered as nine-slice
-by this slice. Invalid metadata encodes to an empty buffer; malformed/versioned/trailing data
+an untrimmed source. [Explicit frame draw overrides](SpriteDrawing.md) can consume Borders for
+Sprite sliced/tiled geometry; ordinary extraction does not infer resizing from stored Borders.
+Invalid metadata encodes to an empty buffer; malformed/versioned/trailing data
 decodes to `nullopt` with no published asset.
 
 `RegisterImporters` atomically adds `.nx2sprite` together with its previous two importers. The

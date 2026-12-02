@@ -1,5 +1,14 @@
 # Nexora 2D contracts
 
+The optional [frame-local SortingGroup extraction contract](SortingGroups.md) defines nested
+atomic ordering and group Y anchors without changing Sprite payloads or gameplay layouts.
+Gameplay/authoring integration and Sprite sliced/tiled, masking and animation state-machine
+delivery are tracked separately in the [advanced Sprite plan](../../Roadmap/en/Advanced_Sprite_Plan.md).
+
+Optional [source Sprite draw overrides](SpriteDrawing.md) add real sliced and nearest-sampled
+tiled geometry to the same compact extraction path. They are explicit frame settings; C/Zig,
+persisted authoring and filtered tiling remain separate work.
+
 The additive [Sprite source asset contract](SpriteAssets.md) defines separately versioned
 canvas/trim/pixel-Pivot/PPU metadata, stable Atlas-region references, persistent C++ scene/pool
 source UUIDs and source-aware extraction. Source scenes use additive NX2S schema 3 with a schema-2

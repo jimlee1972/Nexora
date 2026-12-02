@@ -1,4 +1,5 @@
 #include "Nexora/TwoD/Scene.h"
+#include "Sorting.h"
 #include "SpriteGeometry.h"
 #include "Wire.h"
 #include <algorithm>
@@ -260,6 +261,17 @@ std::optional<SpriteFrame> SpriteScene::Extract(const Camera &camera,
 }
 std::optional<SpriteFrame> SpriteScene::Extract(const Camera &camera, const AtlasResolver &resolve,
                                                 const SpriteAssetResolver &sources) const {
+  return Extract(camera, resolve, sources, {});
+}
+std::optional<SpriteFrame> SpriteScene::Extract(const Camera &camera, const AtlasResolver &resolve,
+                                                const SpriteAssetResolver &sources,
+                                                const SpriteSorting &sorting) const {
+  return Extract(camera, resolve, sources, sorting, {});
+}
+std::optional<SpriteFrame> SpriteScene::Extract(const Camera &camera, const AtlasResolver &resolve,
+                                                const SpriteAssetResolver &sources,
+                                                const SpriteSorting &sorting,
+                                                std::span<const SpriteDraw> draws) const {
   if (!CameraValid(camera) || !resolve)
     return std::nullopt;
   auto poses = world_->SceneWorldPoses(scene_);
@@ -272,7 +284,7 @@ std::optional<SpriteFrame> SpriteScene::Extract(const Camera &camera, const Atla
     if (sprite)
       instances.push_back({pose.id, *sprite, pose.matrix});
   }
-  auto frame = ExtractSprites(instances, camera, resolve, sources);
+  auto frame = ExtractSprites(instances, camera, resolve, sources, sorting, draws);
   if (frame)
     frame->statistics.input = sprites_.size();
   return frame;
@@ -289,8 +301,33 @@ std::optional<SpriteFrame> ExtractSprites(std::span<const SpriteInstance> instan
 std::optional<SpriteFrame> ExtractSprites(std::span<const SpriteInstance> instances,
                                           const Camera &camera, const AtlasResolver &resolve,
                                           const SpriteAssetResolver &sources) {
-  if (!CameraValid(camera) || !resolve || instances.size() > 100000)
+  return ExtractSprites(instances, camera, resolve, sources, {});
+}
+std::optional<SpriteFrame> ExtractSprites(std::span<const SpriteInstance> instances,
+                                          const Camera &camera, const AtlasResolver &resolve,
+                                          const SpriteAssetResolver &sources,
+                                          const SpriteSorting &sorting) {
+  return ExtractSprites(instances, camera, resolve, sources, sorting, {});
+}
+std::optional<SpriteFrame> ExtractSprites(std::span<const SpriteInstance> instances,
+                                          const Camera &camera, const AtlasResolver &resolve,
+                                          const SpriteAssetResolver &sources,
+                                          const SpriteSorting &sorting,
+                                          std::span<const SpriteDraw> draws) {
+  if (!CameraValid(camera) || !resolve || instances.size() > 100000 ||
+      draws.size() > instances.size())
     return std::nullopt;
+  struct DrawState {
+    SpriteDraw settings;
+    std::vector<SpritePatch> patches;
+  };
+  std::unordered_map<std::uint64_t, DrawState> drawSettings;
+  drawSettings.reserve(draws.size());
+  for (const auto &draw : draws)
+    if (!ValidateSpriteDraw(draw) ||
+        !drawSettings.emplace(draw.instance, DrawState{draw, {}}).second)
+      return std::nullopt;
+  std::size_t matchedDraws{};
   struct Item {
     std::uint64_t id;
     Sprite sprite;
@@ -299,6 +336,8 @@ std::optional<SpriteFrame> ExtractSprites(std::span<const SpriteInstance> instan
     std::optional<SpriteLocalQuad> localQuad;
     Nexora::Presentation::TwoDLightingStyle lighting;
     std::optional<EmissionSource> emission;
+    std::size_t rank;
+    DrawState *draw;
   };
   std::vector<Item> items;
   items.reserve(instances.size());
@@ -335,15 +374,32 @@ std::optional<SpriteFrame> ExtractSprites(std::span<const SpriteInstance> instan
         return std::nullopt;
     }
     const auto &sprite = instance.sprite;
+    DrawState *draw = nullptr;
+    if (const auto setting = drawSettings.find(instance.id); setting != drawSettings.end()) {
+      if (!sprite.source)
+        return std::nullopt;
+      draw = &setting->second;
+      ++matchedDraws;
+    }
     if (sprite.visible && sprite.color[3] > 0)
       items.push_back({instance.id, sprite, instance.matrix,
                        sprite.sortY ? -instance.matrix[13] : 0, instance.localQuad,
-                       instance.lighting, instance.emission});
+                       instance.lighting, instance.emission, ids.size() - 1, draw});
   }
+  if (matchedDraws != draws.size())
+    return std::nullopt;
   if (!std::is_sorted(ids.begin(), ids.end()))
     std::sort(ids.begin(), ids.end());
   if (std::adjacent_find(ids.begin(), ids.end()) != ids.end())
     return std::nullopt;
+  const bool grouped = !sorting.groups.empty() || !sorting.members.empty();
+  if (grouped) {
+    const auto ranks = detail::SpriteSortRanks(instances, sorting);
+    if (!ranks)
+      return std::nullopt;
+    for (auto &item : items)
+      item.rank = (*ranks)[item.rank];
+  }
   SpriteFrame frame;
   frame.statistics.input = instances.size();
   std::unordered_map<AssetId, std::size_t, runtime::AssetUuidHash> assets;
@@ -373,6 +429,7 @@ std::optional<SpriteFrame> ExtractSprites(std::span<const SpriteInstance> instan
   std::unordered_map<AssetId, std::shared_ptr<const SpriteAsset>, runtime::AssetUuidHash>
       sourceCache;
   std::size_t preparedCount = 0;
+  std::size_t preparedQuads = 0;
   for (auto &item : items) {
     if (item.sprite.source) {
       const auto id = *item.sprite.source;
@@ -403,7 +460,29 @@ std::optional<SpriteFrame> ExtractSprites(std::span<const SpriteInstance> instan
         return std::nullopt;
       item.sprite = resolved->sprite;
       item.localQuad = resolved->localQuad;
+      if (item.draw) {
+        if (item.draw->settings.mode == SpriteDrawMode::Tiled && !binding->atlas->nearest)
+          return std::nullopt;
+        auto patches =
+            BuildSpritePatches(*source, item.draw->settings, item.sprite.flipX, item.sprite.flipY,
+                               std::min<std::size_t>(4096, 100000 - preparedQuads));
+        if (!patches)
+          return std::nullopt;
+        item.draw->patches = std::move(*patches);
+        auto bounds = item.draw->patches.front().quad;
+        for (const auto &patch : item.draw->patches) {
+          bounds.minimum.x = std::min(bounds.minimum.x, patch.quad.minimum.x);
+          bounds.minimum.y = std::min(bounds.minimum.y, patch.quad.minimum.y);
+          bounds.maximum.x = std::max(bounds.maximum.x, patch.quad.maximum.x);
+          bounds.maximum.y = std::max(bounds.maximum.y, patch.quad.maximum.y);
+        }
+        item.localQuad = bounds;
+      }
     }
+    const auto count = item.draw ? item.draw->patches.size() : 1;
+    if (count > 100000 - preparedQuads)
+      return std::nullopt;
+    preparedQuads += count;
     if (&items[preparedCount] != &item)
       items[preparedCount] = std::move(item);
     ++preparedCount;
@@ -414,45 +493,58 @@ std::optional<SpriteFrame> ExtractSprites(std::span<const SpriteInstance> instan
   ordered.reserve(items.size());
   for (const auto &item : items)
     ordered.push_back(&item);
-  const auto byOrder = [](const Item *a, const Item *b) {
+  const auto byOrder = [grouped](const Item *a, const Item *b) {
+    if (grouped)
+      return a->rank < b->rank;
     return std::tie(a->sprite.layer, a->sprite.order, a->y, a->id) <
            std::tie(b->sprite.layer, b->sprite.order, b->y, b->id);
   };
   if (!std::is_sorted(ordered.begin(), ordered.end(), byOrder))
     std::sort(ordered.begin(), ordered.end(), byOrder);
-  frame.vertices.reserve(items.size() * 4);
-  frame.indices.reserve(items.size() * 6);
+  frame.vertices.reserve(preparedQuads * 4);
+  frame.indices.reserve(preparedQuads * 6);
   const double scale = double(camera.height) / camera.verticalSize,
                cosine = std::cos(camera.rotationRadians), sine = std::sin(camera.rotationRadians);
   for (const auto *item : ordered) {
     const auto &s = item->sprite;
     const auto &matrix = item->matrix;
-    std::array<Nexora::Presentation::UiVertex, 4> vertices{};
-    double minimumX = INFINITY, minimumY = INFINITY, maximumX = -INFINITY, maximumY = -INFINITY;
-    for (std::size_t i = 0; i < 4; ++i) {
-      const bool right = i == 1 || i == 2, top = i >= 2;
-      const double x = item->localQuad
-                           ? (right ? item->localQuad->maximum.x : item->localQuad->minimum.x)
-                           : (right ? 1 : 0) * double(s.size.x) - double(s.pivot.x) * s.size.x;
-      const double y = item->localQuad
-                           ? (top ? item->localQuad->maximum.y : item->localQuad->minimum.y)
-                           : (top ? 1 : 0) * double(s.size.y) - double(s.pivot.y) * s.size.y;
-      const double wx = matrix[0] * x + matrix[4] * y + matrix[12] - camera.center.x;
-      const double wy = matrix[1] * x + matrix[5] * y + matrix[13] - camera.center.y;
-      const double px = (cosine * wx + sine * wy) * scale + double(camera.width) / 2;
-      const double py = -(-sine * wx + cosine * wy) * scale + double(camera.height) / 2;
-      if (!std::isfinite(px) || !std::isfinite(py) ||
-          std::abs(px) > std::numeric_limits<float>::max() ||
-          std::abs(py) > std::numeric_limits<float>::max())
-        return std::nullopt;
-      vertices[i].position[0] = static_cast<float>(px);
-      vertices[i].position[1] = static_cast<float>(py);
-      minimumX = std::min(minimumX, px);
-      maximumX = std::max(maximumX, px);
-      minimumY = std::min(minimumY, py);
-      maximumY = std::max(maximumY, py);
-    }
-    if (maximumX < 0 || maximumY < 0 || minimumX >= camera.width || minimumY >= camera.height) {
+    struct Projected {
+      std::array<Nexora::Presentation::UiVertex, 4> vertices{};
+      double minimumX = INFINITY, minimumY = INFINITY, maximumX = -INFINITY, maximumY = -INFINITY;
+    };
+    const auto project = [&](std::optional<SpriteLocalQuad> local) -> std::optional<Projected> {
+      Projected result;
+      for (std::size_t i = 0; i < 4; ++i) {
+        const bool right = i == 1 || i == 2, top = i >= 2;
+        const double x = local ? (right ? local->maximum.x : local->minimum.x)
+                               : (right ? 1 : 0) * double(s.size.x) - double(s.pivot.x) * s.size.x;
+        const double y = local ? (top ? local->maximum.y : local->minimum.y)
+                               : (top ? 1 : 0) * double(s.size.y) - double(s.pivot.y) * s.size.y;
+        const double wx = matrix[0] * x + matrix[4] * y + matrix[12] - camera.center.x;
+        const double wy = matrix[1] * x + matrix[5] * y + matrix[13] - camera.center.y;
+        const double px = (cosine * wx + sine * wy) * scale + double(camera.width) / 2;
+        const double py = -(-sine * wx + cosine * wy) * scale + double(camera.height) / 2;
+        if (!std::isfinite(px) || !std::isfinite(py) ||
+            std::abs(px) > std::numeric_limits<float>::max() ||
+            std::abs(py) > std::numeric_limits<float>::max())
+          return {};
+        result.vertices[i].position[0] = static_cast<float>(px);
+        result.vertices[i].position[1] = static_cast<float>(py);
+        result.minimumX = std::min(result.minimumX, px);
+        result.maximumX = std::max(result.maximumX, px);
+        result.minimumY = std::min(result.minimumY, py);
+        result.maximumY = std::max(result.maximumY, py);
+      }
+      return result;
+    };
+    const auto outside = [&](const Projected &p) {
+      return p.maximumX < 0 || p.maximumY < 0 || p.minimumX >= camera.width ||
+             p.minimumY >= camera.height;
+    };
+    auto coarse = project(item->localQuad);
+    if (!coarse)
+      return {};
+    if (outside(*coarse)) {
       ++frame.statistics.culled;
       continue;
     }
@@ -496,34 +588,59 @@ std::optional<SpriteFrame> ExtractSprites(std::span<const SpriteInstance> instan
     std::uint32_t color = 0;
     for (unsigned i = 0; i < 4; ++i)
       color |= static_cast<std::uint32_t>(std::lround(s.color[i] * 255)) << (8 * i);
-    for (std::size_t i = 0; i < 4; ++i) {
-      bool right = i == 1 || i == 2, top = i >= 2;
-      if (s.flipX)
-        right = !right;
-      if (s.flipY)
-        top = !top;
-      vertices[i].uv[0] = float(region->x + (right ? region->width : 0)) / float(atlas.width);
-      vertices[i].uv[1] = float(region->y + (top ? 0 : region->height)) / float(atlas.height);
-      vertices[i].color = color;
+    const auto emit = [&](Projected p, const SpritePatch &patch) {
+      for (std::size_t i = 0; i < 4; ++i) {
+        bool right = i == 1 || i == 2, top = i >= 2;
+        if (s.flipX)
+          right = !right;
+        if (s.flipY)
+          top = !top;
+        const double u = right ? patch.uvMaximum.x : patch.uvMinimum.x;
+        const double v = top ? patch.uvMinimum.y : patch.uvMaximum.y;
+        p.vertices[i].uv[0] = float(region->x + u * region->width) / float(atlas.width);
+        p.vertices[i].uv[1] = float(region->y + v * region->height) / float(atlas.height);
+        p.vertices[i].color = color;
+      }
+      const auto base = static_cast<std::uint32_t>(frame.vertices.size());
+      const auto offset = static_cast<std::uint32_t>(frame.indices.size());
+      frame.vertices.insert(frame.vertices.end(), p.vertices.begin(), p.vertices.end());
+      for (const auto index : {0U, 1U, 2U, 0U, 2U, 3U})
+        frame.indices.push_back(base + index);
+      if (!frame.batches.empty() && frame.batches.back().textureId == textureId &&
+          frame.lightingStyles.back() == lighting)
+        frame.batches.back().elementCount += 6;
+      else {
+        if (frame.batches.size() >= 65536)
+          return false;
+        frame.batches.push_back({0, 0, camera.width, camera.height, textureId, 6, offset, 0});
+        frame.lightingStyles.push_back(lighting);
+      }
+      frame.statistics.coveredPixels +=
+          (std::min(p.maximumX, double(camera.width)) - std::max(p.minimumX, 0.0)) *
+          (std::min(p.maximumY, double(camera.height)) - std::max(p.minimumY, 0.0));
+      return true;
+    };
+    bool visible = false;
+    if (!item->draw) {
+      if (!emit(*coarse, {}))
+        return {};
+      visible = true;
+    } else {
+      for (const auto &patch : item->draw->patches) {
+        auto projected = project(patch.quad);
+        if (!projected)
+          return {};
+        if (!outside(*projected)) {
+          if (!emit(*projected, patch))
+            return {};
+          visible = true;
+        }
+      }
     }
-    const auto base = static_cast<std::uint32_t>(frame.vertices.size());
-    const auto offset = static_cast<std::uint32_t>(frame.indices.size());
-    frame.vertices.insert(frame.vertices.end(), vertices.begin(), vertices.end());
-    for (const auto index : {0U, 1U, 2U, 0U, 2U, 3U})
-      frame.indices.push_back(base + index);
-    if (!frame.batches.empty() && frame.batches.back().textureId == textureId &&
-        frame.lightingStyles.back() == lighting)
-      frame.batches.back().elementCount += 6;
-    else {
-      if (frame.batches.size() >= 65536)
-        return std::nullopt;
-      frame.batches.push_back({0, 0, camera.width, camera.height, textureId, 6, offset, 0});
-      frame.lightingStyles.push_back(lighting);
-    }
-    ++frame.statistics.visible;
-    frame.statistics.coveredPixels +=
-        (std::min(maximumX, double(camera.width)) - std::max(minimumX, 0.0)) *
-        (std::min(maximumY, double(camera.height)) - std::max(minimumY, 0.0));
+    if (visible)
+      ++frame.statistics.visible;
+    else
+      ++frame.statistics.culled;
   }
   frame.statistics.batches = frame.batches.size();
   frame.statistics.vertices = frame.vertices.size();

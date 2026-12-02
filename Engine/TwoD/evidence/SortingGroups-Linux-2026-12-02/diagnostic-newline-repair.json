@@ -1,0 +1,50 @@
+{
+  "parent_head": "5792e7a6c59e39f66b31aa5b9a9bf38ddce12e19",
+  "failed_windows_run": 46798308232,
+  "failed_windows_job": 143178177211,
+  "windows_result": "487/488 passed; editor.game_view_preview full-output assertion failed",
+  "cause": "Pinned ImGui LogRenderedText replaces LF with IM_NEWLINE (CRLF on Windows)",
+  "source": "Tests/EditorImGui/GameViewPreviewTests.cpp",
+  "before_sha256": "cdbe2dd60bdbc85a48ceca34cd1e14e99a2c1290e115181df46d32de56a0df95",
+  "after_sha256": "9cdd8795cc64e7ccf57c0b91e72eed5b5623b6455ae0c900f3cbafb4b887aed8",
+  "simulation": {
+    "platform": "Linux; only ImGui log newline macro forced to CRLF",
+    "unchanged_test_exit": 1,
+    "repaired_test_exit": 0,
+    "dpi": [
+      1,
+      2
+    ],
+    "native_windows_validation": false
+  },
+  "targeted_graphical_test": {
+    "passed": 1,
+    "failed": 0,
+    "seconds": 4.1
+  },
+  "full_core_suite": {
+    "passed": 296,
+    "failed": 0,
+    "skipped": 0,
+    "seconds": 258.6,
+    "graphical_editor": false,
+    "zig": false
+  },
+  "interrupted_graphical_full_build": "Stopped after graphical libraries built; targeted test then built/passed. No full graphical-suite claim.",
+  "runtime_change": false,
+  "windows_retry": "PENDING",
+  "artifacts": {
+    "diagnostic-configure.log.gz": "42f0af1f402e709a6656c79cad13d51c619b6502c94b94b913a6be604b276982",
+    "diagnostic-build.log.gz": "f36b3c7ae9a5ba2f8f134601d2aeb8f5642ace9cb88619135d67cb39a118fc4c",
+    "diagnostic-target-build.log.gz": "fa97552a0f293fcd081cca9f4710b55760f88d6263448f95ea659602dfe7eaa6",
+    "diagnostic-target-ctest.log.gz": "5a7aece4d32c697d7fe9d43fab8761ada14e923282526cdc8f53bbe409cb5081",
+    "diagnostic-core-cache.log.gz": "409b34edc9134992ec1aecc4d73fb41fb0afe64977d2542d89eb72fadb0f3613",
+    "diagnostic-core-configure.log.gz": "031a78b2917397f27a60c827dd3259c824af33cd2745c6d62dccb218088aeb3c",
+    "diagnostic-core-build.log.gz": "69b08b3fcdc1ec56097fab0ef6befc6cd7478c2dfec8441c1c28fe5f950e9481",
+    "diagnostic-core-ctest.log.gz": "eb1778dc22e2a6f7ed141641a469df6c120a9c35445feb9309f836c9781692ae",
+    "diagnostic-newline-probe.py.gz": "fe3532c854b7217fd181297bded6e80f5bb54cd7d408e89d1e4f9f55ac9dada1",
+    "diagnostic-newline-probe.log.gz": "959b2a7039f0c72b5b94e597ad61a7dc1e3c20b066dfe014a3e1775b192e7e0b",
+    "diagnostic-newline-probe-receipt.json.gz": "fc2e9b0cf974690aff1451e1e17aa85daa2419357d88bc891a163ee5f9a841f7",
+    "windows-ci-diagnostics.log.gz": "c85c5a00a9c50562783fcd6c2c74b9492bb3000f3f9753fd1597dd114a6c0366"
+  }
+}

@@ -1,0 +1,69 @@
+{
+  "baseline": "3b49ad19901ef201b3036eb51abce94258c69375",
+  "source_sha256": {
+    "Engine/TwoD/include/Nexora/TwoD/Scene.h": "a9d3938c03a7eb5290fffb5ff7a0ffb31714b4e2ad8a7bb5f837389bc56c3c59",
+    "Engine/TwoD/src/Scene.cpp": "f30c6a57738163993911422ddae4a32f13fcac4d3512f4af8d53333e589e46bf",
+    "Engine/TwoD/src/SpriteAsset.cpp": "d93ab020f1e72854300ec33c28e6c4b514cb6479e25d8773340c13b610aca6ef",
+    "Engine/TwoD/src/SpritePatches.cpp": "88ba5cd0454d4284fee2baa609cda9092fd4b28bce5dbb24b55fba71f866c191",
+    "Engine/TwoD/CMakeLists.txt": "c043d89e1d55094c419c592662e79c10e0f5f3838121378bd051c621fee18593",
+    "Tests/TwoD/CMakeLists.txt": "281d3690899c97fe504d51d40be92e47a145da2a1b510e9ca902bd1b66837f02",
+    "Tests/TwoD/NativeTests.cpp": "c8fe28d3362c4a7711f1cf3ecbfdb8857ab58ce9f173a125c8b5c42c60019570",
+    "Tests/TwoD/SpritePatchTests.cpp": "e9dded982a8f5156885a6bb296654e602e4a0de5c81eb9931196eb103c28ce3c"
+  },
+  "scope": "C++ frame-local Sprite sliced/tiled extraction; nearest-only Tiled",
+  "development": {
+    "configure": 0,
+    "build": 0,
+    "ctest": 0,
+    "passed": 297,
+    "failed": 0,
+    "skipped": 0,
+    "seconds": 266.28,
+    "slang": true,
+    "native_vulkan": true,
+    "graphical_editor": false,
+    "zig_gameplay": false
+  },
+  "shipping": {
+    "configure": 0,
+    "build": 0,
+    "link_mode": "Monolithic",
+    "preset": "linux-shipping",
+    "cpu_consumer": 0,
+    "native_consumer": 0,
+    "optimization": "O3/LTO/Werror"
+  },
+  "native": {
+    "backend": "Vulkan",
+    "device": "llvmpipe (LLVM 19.1.7, 256 bits)",
+    "physical_gpu": false,
+    "physical_display": false,
+    "patterned_cases": 8
+  },
+  "incomplete": [
+    "filtered Tiled",
+    "C/Zig integration",
+    "persistent components",
+    "Inspector",
+    "Sprite masks",
+    "advanced animation state machine",
+    "DX12/Metal acceptance"
+  ],
+  "artifacts": {
+    "sliced-configure.log.gz": "e28dc9f1c89d61f917a87d6e98dc6fc22005be7346f168aad70fd2475d51a682",
+    "sliced-build.log.gz": "3c285d267c8b4844df69d79794103d870457863a6a05091f2b752b018a6c4595",
+    "sliced-ctest.log.gz": "c76f17c220203cc5613419a0718166519664605d51e2eadb894399c42b9f6b76",
+    "sliced-shipping-configure.log.gz": "40bb9a2818fd7fab195ec2bb75f3554701dbcb7f4c2454fb2f841ac849f1ea4f",
+    "sliced-shipping-build.log.gz": "b6d8eb86ef44dd444534dc9669b51f4c7d7a711d7c8cef2fbc028547d77e99c0",
+    "sliced-shipping-consumer.log.gz": "02f5ff06210c09518ca8fb029a05e4dd1522e39172c12a744565fd34aedb62ae",
+    "sliced-shipping-native.log.gz": "5d838b0df15b60cdea7385c8265854b111ad2cfeb55d7b2812eb791c73cd2bad",
+    "sliced-shipping-consumer-compilation.json.gz": "41575f2cb5e5ac676e5db02aa4a0673cb74fcea1921326aa44fbc5696ccaedd5",
+    "sliced-shipping-consumers.py.gz": "a197a97e151397da5cc08ca68422f8dc42005489d35b726cc5947f34f71c230c",
+    "SpritePatchNativeShipping.cpp.gz": "48edda8afb3fb5cbe7f70d01aabdeba2006a47ca561bcf1891fb4e2842207ff8",
+    "sliced-shipping-compile.log.gz": "f61f27bd17de546264aa58f40f3aafaac7021e0ef69c17f6b1b4cd7664a037ec",
+    "sliced-native-shipping-compile.log.gz": "f61f27bd17de546264aa58f40f3aafaac7021e0ef69c17f6b1b4cd7664a037ec",
+    "sliced-build-first.log.gz": "598e560c185e4f30aee3492cc54bbebffbda37c2fb91a36c5d9e8058d4c93de3",
+    "sliced-shipping-native-launch.json.gz": "a0a672d21e1dfd7ef1b7be6c486c85cd03a7003ea9ed73531ea77b57668318dd",
+    "vulkan-device.json.gz": "b03f623a959604a5e3c05afd1b5e9e6b4188190e19e5304d9791760765479bf2"
+  }
+}

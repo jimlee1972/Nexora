@@ -1,0 +1,145 @@
+{
+  "baseline": "14554746aa7604cfc1e095b707a586d6a3c91ed0",
+  "scope": "Explicit C++ SortingGroup extraction only; gameplay/authoring integration remains open",
+  "source_sha256": {
+    "Engine/TwoD/include/Nexora/TwoD/Scene.h": "e6b75ccb1938c2d5c2b167d30fea63efb92041d4d426a74257fec39b4808db77",
+    "Engine/TwoD/src/Scene.cpp": "364aca6b807678e5bc73903596824c9e6466f53f902a8b39581457c831bd1043",
+    "Engine/TwoD/src/Sorting.cpp": "4d6ba511f89162bfeda0e491dc5f40ef11399b3cc573692ee1972762eb70894f",
+    "Engine/TwoD/src/Sorting.h": "18fbe94c88c9edc66704eac7aff2391acbd02a5a781fc9f50c5dd11cb08e7ca8",
+    "Engine/TwoD/CMakeLists.txt": "ae2af15e0730816ed9a613e01cc588fad209d867426ce6cf7d1dabf4bb86aaa7",
+    "Tests/TwoD/CMakeLists.txt": "5641f13ebf8d625a6b914b950fceec51974dea4eb56407a39f4622650d121292",
+    "Tests/TwoD/SortingGroupTests.cpp": "bd72f073b8c89424efc518b9b7ce9c5188a9ba75cdb695999710e3fed0f1f8a8",
+    "Tests/TwoD/NativeTests.cpp": "a1afa039fa1ef99e085fefb53bebe2d6b30ff5b957b632a98c79b2036827264a"
+  },
+  "configuration": {
+    "development": "Modular, Slang ON, native Vulkan ON, graphical Editor OFF, Zig gameplay OFF",
+    "shipping": "Monolithic Minimal, Slang ON, TwoD ON, BUILD_TESTING OFF"
+  },
+  "validation": {
+    "development_configure": 0,
+    "development_build": 0,
+    "development_ctest": {
+      "exit_code": 0,
+      "registered": 296,
+      "passed": 296,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 295.47
+    },
+    "shipping_configure": 0,
+    "shipping_build": 0,
+    "shipping_sorting_consumer": 0,
+    "shipping_sorting_native_consumer": 0
+  },
+  "device": {
+    "icd": "/tmp/nexora-system-packages/sysroot/usr/share/vulkan/icd.d/lvp_icd.json",
+    "devices": [
+      {
+        "name": "llvmpipe (LLVM 19.1.7, 256 bits)",
+        "vendor": 65541,
+        "device": 0,
+        "type": 4,
+        "api_version": 4210993,
+        "driver_version": 1
+      }
+    ]
+  },
+  "physical_display_verified": false,
+  "other_platforms_executed": false,
+  "history": {
+    "first_development_ctest": {
+      "exit_code": 8,
+      "passed": 282,
+      "failed": 14,
+      "seconds": 262.11,
+      "causes": [
+        "clang++ absent",
+        "default log directory outside writable sandbox"
+      ]
+    },
+    "first_native_compile": "ISurface fixture used the RenderSurface wrapper; corrected to existing PrepareSpriteDraws/RenderUi path",
+    "extra_full_shipping_native_fixture": "GCC14 O3/LTO maybe-uninitialized diagnostic on pre-existing optional held at NativeTests.cpp:420; retained, no suppression. Exact new SortingGroup case extracted to independent native consumer and compiled with original Shipping flags."
+  },
+  "artifacts": {
+    "development-configure.log.gz": {
+      "sha256": "e28dc9f1c89d61f917a87d6e98dc6fc22005be7346f168aad70fd2475d51a682",
+      "uncompressed_sha256": "a3e58dc695b15d7de1c5ca22dc23af1c0be79c51d3182601eafb8c71d7e10def"
+    },
+    "development-build-final.log.gz": {
+      "sha256": "1d721cd5f3ec3d941267b3023a396025861bc67e7babd844c2c80bd4d7b4572e",
+      "uncompressed_sha256": "2474ca0ef31108c1df534edfb9bbedf2fc55792617c3cb60f08ae42f2250e103"
+    },
+    "development-ctest.log.gz": {
+      "sha256": "6e81e32d1d7b6a2c446e15a0e3bf11c0ed9c244c5d810db9929487f906c95c0f",
+      "uncompressed_sha256": "fff813a229dcdb49db4d97806c17aa5273309b735d2e1bfd3169dd78bb5cde71"
+    },
+    "development-ctest-first.log.gz": {
+      "sha256": "2039887574ae4497b3061ae81cb7d78101d7856243eb940434cab746eddd42d3",
+      "uncompressed_sha256": "8e5938ac3b26f767be454d2784db25f7ea119e8caf07909cb45f4d1282873460"
+    },
+    "development-build-first.log.gz": {
+      "sha256": "ba3f70fa77fbbb66d6ae859f35469eb67219dbcfdbcf09e9a637c187e8b95858",
+      "uncompressed_sha256": "3b264f94cde7a92a5f38b9adf9e2cd7d8c1f37d4d02cad50e738ae63710e7055"
+    },
+    "environment-recovery.log.gz": {
+      "sha256": "2856b3196d613e6258e5bdf1ac1ed66be0b007b0466e3a6d9c37a3cf06de9379",
+      "uncompressed_sha256": "34010bc8257926711195b482239035c3998ee839cb940f5e9b8fe81a8a937bf0"
+    },
+    "sorting-targeted.log.gz": {
+      "sha256": "e276c7c89db5f74459ee18a302a448c221d2d93be8197c762c7cde31501d0f21",
+      "uncompressed_sha256": "efa7169aac9b233521fa77e61d92641a7d88a5fca00922cc283036cff9e3a6f8"
+    },
+    "shipping-configure.log.gz": {
+      "sha256": "6aa52624f57922442a78b61ed4bdb631832a3587f9ead27156bed1664526a638",
+      "uncompressed_sha256": "8866daab4b575959ddc944f7a7a37ec874076dc2ca8310b74b39b836e099a05a"
+    },
+    "shipping-build.log.gz": {
+      "sha256": "f86f4389a10cf1619bdc1a4ea390e10d24421a965a56aee1e998738662dfab98",
+      "uncompressed_sha256": "fdc587c1aa1147b4dfbc0d1979fffe2c4238241418abcb1c39c92dcd1b92656b"
+    },
+    "sorting-shipping.log.gz": {
+      "sha256": "51233c819cafec8863de1b12592580e1c30b16bb89001c0b44f8816d7a8b64dd",
+      "uncompressed_sha256": "84e481037a6d670288d98becf0f24fbe070c7a87685e1512de205ee422a6e22f"
+    },
+    "shipping-native.log.gz": {
+      "sha256": "cf06cd747dc9c7a2683d764b5a75366bd7974dddb7c99e5ec72a3b7bc168d2ff",
+      "uncompressed_sha256": "27375d0a4d3c2cc3f470eaf9c161e21e6a4e6829744497ce218aa83e253b2416"
+    },
+    "sorting-native-shipping-compile-first.log.gz": {
+      "sha256": "c03cf8b8542c8f9a68354811e624e912c4246c581fe613803b6f85bf15f1151a",
+      "uncompressed_sha256": "14ceb5ddafb3781f93589fc076fb7acc48e25cddf6f0b09c7e20fe2adcb39e58"
+    },
+    "shipping-consumer-compilation-first.json.gz": {
+      "sha256": "ebbf303f46c7fc88893d27d9113d3e78b958fe62ad2d26a9300849b36d85369f",
+      "uncompressed_sha256": "ce0659416580043901010a727e25f5d9ceac59c903acbce590926601a0f55a8f"
+    },
+    "shipping-consumer-compilation.json.gz": {
+      "sha256": "b77311b7408d1e08b8c02cb12b49055bb4325011806f2ad5d34f43644fd51b1f",
+      "uncompressed_sha256": "dfcdaf59dde1f86cc34ea4d177158bc2836b238c94ccc2c5de2a42d95abbccf5"
+    },
+    "shipping-consumers.py.gz": {
+      "sha256": "2323376a16bb6b72012324486f138019421e7287a4ec9c86cc6c9702e197a8a7",
+      "uncompressed_sha256": "d5b9ccd043cf4d0308751c911d17d4c5989eb17bce923d0a14f68977777762c6"
+    },
+    "SortingNativeShipping.cpp.gz": {
+      "sha256": "1baaafe92b2fe6087cd1f0850fa570a6ed910bfcd01655c40a0123232ddfa006",
+      "uncompressed_sha256": "136b160dc5908a5533649fef7185589b8d8bb6b6dbc8515e8ea126812a0cdec1"
+    },
+    "vulkan-device.json.gz": {
+      "sha256": "b03f623a959604a5e3c05afd1b5e9e6b4188190e19e5304d9791760765479bf2",
+      "uncompressed_sha256": "61494680c77aba83079f755a75e8c6d98cfc93bdb567e92ca5374c75bd000a8b"
+    },
+    "development-native-stdout.log.gz": {
+      "sha256": "a6d4ade43dd84d5019cb01fa9cd5e78f68f0997ccfed9a1011a1e6e0ce81f3f0",
+      "uncompressed_sha256": "40984b83b4160b248e72ca6b033d2179648e485ea78257eb1b91d7d3691ef8cf"
+    },
+    "development-native-stderr.log.gz": {
+      "sha256": "f61f27bd17de546264aa58f40f3aafaac7021e0ef69c17f6b1b4cd7664a037ec",
+      "uncompressed_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "development-native-launch.json.gz": {
+      "sha256": "bd1f974f41105472cdb86edcdd9c5a1c8ec2d538e37c5402c87dafdba678ee58",
+      "uncompressed_sha256": "015de7897ec23399c767b38300ab5cd5340c91baa6ad36aca02fae5986e2816b"
+    }
+  }
+}
