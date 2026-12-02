@@ -194,6 +194,15 @@ events or character movement. An explicit consumer may use the Foundation-only
 acquire an implicit Animation dependency. Synchronize/Play/Update remain caller-serialized. This
 is a visual clock operation, not a motor/controller movement request.
 
+An explicit CPU character consumer can link the optional Foundation-only
+[`CharacterPoseRuntime`](../Animation/README.md) with Runtime. It consumes complete synchronized
+TRS poses, owns visible inertial history/interruption policy, evaluates CPU hierarchy/inverse-bind
+matrices, and returns in-place joints plus a palette for `SkinningPalette::Upload`. Runtime does not
+link Animation implicitly. Authored world displacement remains separate from visual correction.
+`animation.v2_m8_character_motor_integration` exercises compressed Idle/Walk/Run, interruptions,
+teleport/reactivation reset and repeatable motor/palette consumption; GPU upload, clip-root-curve
+extraction and production state/event integration remain separate gates.
+
 `AudioEngine` enforces a hard voice limit, routes events through named buses, and acquires a
 reference in `ResidencyTracker` for every active voice. Stopping one of several voices cannot
 unload their shared clip. The `streaming` event bit is preserved for a MiniAudio/platform adapter;
@@ -226,6 +235,16 @@ rigid-body stepping or a Jolt/backend acceptance claim; see
 [Play collider contract](../../Apps/Editor/README.md#play-cpu-collider-queries).
 
 `GameplaySimulation.h` is the public, backend-neutral boundary for Physics → Character → Navigation → AI. `PhysicsWorld` provides authoritative immediate and batch queries without exposing Jolt types. The standard motor owns desired locomotion, gravity, root motion, and external velocity; `CharacterController` owns collision resolution, ground snap, stepping, crouch clearance, and teleport semantics. Every result reports requested and actual motion separately. The portable motor position is a feet origin; ground snap sweeps downward from above the previous/candidate feet to the contact plane, avoiding the zero-distance inside-AABB ray that previously let gravity penetrate the floor. Centered rendering capsules add half their current height to this origin. Objects are synchronous and caller-owned; none are thread-safe.
+
+`CharacterRootMotionDriven` explicitly selects authored displacement authority for a motor tick.
+The requested motion is `root_motion + external_velocity * seconds`, in world axes. This mode
+ignores planar/jump commands and gravity, and does not feed last tick's resolved velocity back into
+movement. The controller still resolves collisions and ground/step behavior; reported velocity is
+actual resolved displacement divided by the tick. Finite validation is transactional. Gameplay must
+provide vertical motion when needed and select this mode explicitly; the default locomotion mode
+retains its existing behavior. Clearing/changing motion authority and momentum on a mode switch is
+caller policy. A zero authored displacement with zero external velocity produces no inertial drift
+in an empty world; ground snap can still resolve contact.
 
 `Move()`/`Teleport()` also take a caller-supplied `ground_ready`/`destination_ready` readiness flag and report `CharacterGroundState::StreamingPending` when it is false: locomotion, gravity accrual, and ground snap/step evaluation are all suspended and the character holds its current position instead of free-falling through geometry that has not streamed in, per the V1-M10 large-world streaming contract. This header stays independent of `LargeWorld.h` by design (either can be stripped without the other), so the readiness flag is the full extent of the contract here; a caller that wants the M10 `StreamingManager` to drive it is expected to pin the character's cells with `SetOccupied()` and query `Status(cell)->residency == Residency::Full` itself — declaring the character a high-priority streaming source and any automatic bridging between the two systems is gameplay/application-layer wiring this foundation does not provide.
 

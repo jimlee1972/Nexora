@@ -127,7 +127,43 @@ poses. `Active()` reports the transition clock; completion passes through the cu
 without residual correction. After Begin, joint count remains fixed until `Reset()`, which also
 enables validated passthrough before another Begin. Updates allocate O(joints) output and stage
 elapsed time until all joints succeed. No events, root motion, transforms, jobs, or callbacks are
-produced. This does not add Runtime history/graph policy adapters or production inertialization gates.
+produced. This primitive alone provides no history or gameplay policy; the explicit CPU consumer
+below supplies history/interruption policy without adding a Runtime dependency.
+
+`CharacterPoseRuntime` is an explicit CPU character consumer of local TRS poses, including
+`SynchronizedPoseGraph` output. `Bind` copies one nonzero skeleton identity, 1–512 topologically
+ordered parents with exactly one root at index zero, finite affine inverse-bind matrices, and a
+reference root translation. Skeleton identity and authored inverse-bind correctness remain caller
+assertions. It returns owned in-place joints and row-major `global_pose * inverse_bind` matrices,
+compatible with Runtime's `SkinningPalette::Upload` through an explicit consumer that links both
+modules. No implicit Runtime dependency, GPU upload, hierarchy mutation, or new C ABI is introduced.
+
+`BeginTransition` always starts at the last visible corrected pose, including during an active
+transition. Two positive-time visible samples enable finite-difference residual velocity in
+translation, principal relative rotation-vector, and log scale. The caller supplies the new target
+at those same two sample times; empty previous-target input explicitly selects zero residual
+velocity. A principal rotation-vector difference exceeding pi resets that joint's rotational
+velocity to zero, preserving its translation/scale history rather than inventing a full-turn spike.
+Velocities are float values; invalid or overflowing estimates reject the transition without
+replacing a live blend. The target's previous sample is never inferred from an unrelated state.
+
+`Update` stages blend time, history and complete CPU matrix evaluation before publishing. Invalid
+TRS, skeleton mismatch, matrix overflow or invalid tick/root displacement leaves state unchanged.
+An unchanged zero-time sample preserves history; a changed zero-time pose invalidates its velocity
+history. `ResetHistory` drops correction and samples for teleports, seeks and reactivation. Bind also
+resets; the first subsequent sample suppresses movement, so callers normally bootstrap with a
+zero-time sample before advancing. Root translation is locked to its bound reference in both
+history and output. Explicit caller-authored world root displacement is forwarded once after the
+initial sample; nonzero displacement at zero time is rejected. This consumer does not extract clip
+root curves, unwrap loop displacement, rotate it into world axes, select states, or issue events.
+Those decisions belong to the authoritative gameplay/clip-clock owner.
+
+`animation.v2_m8_character_pose_runtime` checks residual history, moving target velocities,
+interruption, pi policy, matrix pivots, identity, overflow and reset rejection. The explicit
+`animation.v2_m8_character_motor_integration` reference drives compressed marker-synchronized
+Idle/Walk/Run poses into CPU skinning palettes and `StandardCharacterMotor`, with root-motion
+authority, teleport/reactivation resets and repeatable fixed-input replay. See
+[CPU character acceptance](../../Tests/Animation/character-runtime-acceptance.md).
 
 Objects are caller-owned, synchronous, externally synchronized, and have no threads, callbacks,
 filesystem I/O, gameplay events, root-motion authority, or transform mutation. Allocations use
@@ -149,11 +185,11 @@ preservation, aggregate sample budgets, finite extremes, and retarget consumptio
 references, short-arc and antipodal rotations, moving target and compressed-graph consumption,
 pause/partition/deadline behavior, transactional rejection, numeric extremes and joint budgets.
 See [inertial blend acceptance](../../Tests/Animation/inertial-blend-acceptance.md).
-`build.animation_profiles` inspects all four implementation sources
+`build.animation_profiles` inspects all five implementation sources
 and actual target/source graphs in six profiles. Acceptance is limited to compressed storage,
 explicit local retargeting, portable marker synchronization, and synchronized compressed TRS
 blending. See [TRS graph acceptance](../../Tests/Animation/pose-graph-acceptance.md).
 GPU skinning/sampling, motion
-warping, Runtime inertial history/policy adapters, marker authoring/editor/cook integration,
+warping, production state-machine/event adapters, clip root-motion extraction, marker authoring/editor/cook integration,
 and Motion Matching remain open;
 V2-M8 and overall V2 completion are not claimed. See [marker synchronization acceptance](../../Tests/Animation/sync-group-acceptance.md).

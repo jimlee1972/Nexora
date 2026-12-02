@@ -2292,6 +2292,14 @@ orchestration remain open.
 
 # V2-M8 Portable Pose Search Status
 
+> **CPU character pose consumer (2026-12-02):** ✅ `CharacterPoseRuntime` joins complete TRS
+> sampling to visible-pose history, residual velocity, interruption/reset policy and CPU
+> hierarchy/inverse-bind palettes. An explicit Runtime reference drives compressed synchronized
+> Idle/Walk/Run into a skinning palette and an authored-root-motion motor, including fixed-input
+> replay and teleport/reactivation. See [acceptance evidence](../../Tests/Animation/character-runtime-acceptance.md).
+> Clip-root-curve extraction, production state/event/cook integration, motion warping and GPU gates
+> remain open. V2-M8 and overall V2 progress are unchanged.
+
 > **Portable inertial TRS blend slice (2026-10-08):** ✅ `InertialPoseBlend` owns local
 > translation, principal rotation-vector, and log-scale offsets with caller-provided residual
 > velocities. Quintic correction preserves initial residual position/velocity and reaches zero
@@ -2299,7 +2307,7 @@ orchestration remain open.
 > can consume synchronized compressed TRS graph poses. `animation.v2_m8_inertial_pose_blend` verifies
 > initial velocity, dense independent polynomial references, rotations, moving targets, graph use,
 > deadlines, overflow rejection and capacity. See [acceptance evidence](../../Tests/Animation/inertial-blend-acceptance.md).
-> Runtime history estimation/interruption policy, motion warping, GPU and authoring gates remain
+> Production state/event integration, clip root-motion extraction, motion warping, GPU and authoring gates remain
 > open. V2-M8 stays open; overall V2 progress remains 46%.
 
 > **Portable synchronized TRS graph slice (2026-10-08):** ✅ `SynchronizedPoseGraph`
@@ -2309,7 +2317,7 @@ orchestration remain open.
 > preservation are validated. `animation.v2_m8_synchronized_trs_graph` covers marker-driven sampling,
 > ownership/order, leadership, rotation, pause, numeric extremes, budget limits, and retarget use.
 > See [acceptance evidence](../../Tests/Animation/pose-graph-acceptance.md). This is a portable visual
-> blend graph; Runtime transform/event/root-motion adapters, marker authoring, Runtime inertial history adapters,
+> blend graph; Production event/clip-root-motion adapters, marker authoring,
 > motion warping, and GPU gates remain open. V2-M8 stays open; overall V2 progress remains 46%.
 
 > **Portable marker synchronization slice (2026-10-08):** ✅ `SyncGroup` in `NexoraAnimation`
@@ -2319,7 +2327,7 @@ orchestration remain open.
 > leadership, marker wrap, fallback, capacity, and numeric extremes; `build.animation_profiles`
 > verifies all Animation sources are omitted when disabled. `AnimationGraph::Synchronize` provides a visual
 > seek without publishing seek displacement as root motion, covered by `runtime.v1_m9_presentation`.
-> Marker authoring, Runtime TRS application, inertial history adapters, motion warping, and GPU gates remain
+> Marker authoring, production state/event integration, clip root-motion extraction, motion warping, and GPU gates remain
 > open. V2-M8 remains in progress and overall V2 progress remains 46%.
 
 > **Portable compressed pose / local retarget slice (2026-10-07):** ✅ `NexoraAnimation`

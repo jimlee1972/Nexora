@@ -63,7 +63,9 @@ enum class CharacterGroundState {
 enum CharacterIntentFlags : std::uint32_t {
   CharacterJump = 1U << 0U,
   CharacterCrouch = 1U << 1U,
-  CharacterSprint = 1U << 2U
+  CharacterSprint = 1U << 2U,
+  // Authored world displacement owns all axes; no gravity, jump or planar velocity feedback.
+  CharacterRootMotionDriven = 1U << 3U
 };
 struct CharacterControllerConfig final {
   double radius{0.4}, standing_height{1.8}, crouching_height{1.0};
