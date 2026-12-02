@@ -17,6 +17,9 @@ GitHub Actions 手動執行。不得因修改程式、commit、push、tag、PR �
 
 所有入口只保留 `workflow_dispatch`；可重用工作流程只能由手動入口呼叫。
 commit／push／PR 的既有授權仍有效，但合併須等待當前版本適用的手動 CI 成功。
+自己的 PR 在當前來源適用的 CI 與必要審查通過後，自動 squash merge，不再詢問合併確認。
+僅在已確認必要檢查保護可阻止提早合併時啟用 GitHub auto-merge；否則等待檢查通過、
+重新核對 head SHA 後自動合併。缺少手動建置授權時只詢問建置，不重複詢問合併授權。
 詳細規則見 [AGENTS.md](AGENTS.md#manual-build-policy-2026-12-02)。
 `CMakeUserPresets.json` 是機器本地 SDK override，不要提交或依賴它存在。
 
