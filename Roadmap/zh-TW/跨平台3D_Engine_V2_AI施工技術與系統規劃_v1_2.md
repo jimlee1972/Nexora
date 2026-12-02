@@ -2388,6 +2388,10 @@ Action；詳見[驗證狀態](../../Tools/Production/signed-liveops-validation.m
 Android／iOS／Desktop／Server remote-tool host、完整 reference project、24h+ soak 或真實
 mobile thermal evidence 的驗收。因此 V2-M9、M10、M11、M12 仍維持未標記。
 
+M7 另已加入有界預烘焙三角面串流實作：真實目錄讀取／解碼 Job、共邊 Portal、交易式
+拓樸世代與排程後的表面路徑。檔案／生命週期／接縫／上限／過期測試已撰寫，尚待明確要求
+手動 Build 執行；詳見[驗證狀態](../../Tests/AI/navmesh-streaming-validation.md)，正式 gate 仍未驗收。
+
 M11 另已加入強制 DTLS 參考傳輸、已驗證端點觀測、有界重組／保留及 Linux process sampler。
 已撰寫獨立 producer／collector 程序測試；依手動 Action 規則，目前尚未編譯／執行。
 詳見[驗證狀態](../../Tests/Network/remote-diagnostics-validation.md)，此 gate 仍未驗收。
