@@ -178,11 +178,21 @@ void CheckCompactGame(float dpi) {
   Require(ui.GameInputFocused(), "compiler summary prevented ordinary Game input capture");
   control(0);
   draw(true);
-  Require(!ui.GameInputFocused() && Access::GameDiagnosticsRect(ui) &&
-              frame_text.find("/private/compiler/operation.cmake") != std::string::npos &&
+  Require(!ui.GameInputFocused() && Access::GameDiagnosticsRect(ui),
+          "Play diagnostics failed to release Game input or open its popup");
+  // Dear ImGui's rendered-text log emits IM_NEWLINE for each source newline.
+  // Preserve the full-output comparison on both LF and Windows CRLF hosts.
+  std::string logged_compiler_output;
+  for (const char character : compiler_output) {
+    if (character == '\n')
+      logged_compiler_output += IM_NEWLINE;
+    else
+      logged_compiler_output += character;
+  }
+  Require(frame_text.find("/private/compiler/operation.cmake") != std::string::npos &&
               frame_text.find("Scripts/game.zig:1:20") != std::string::npos &&
-              frame_text.find(compiler_output) != std::string::npos,
-          "Play diagnostics lost full compiler output or failed to release Game input");
+              frame_text.find(logged_compiler_output) != std::string::npos,
+          "Play diagnostics lost full compiler output");
   escape();
   Access::FocusGame(ui);
   draw(true);

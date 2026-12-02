@@ -583,6 +583,61 @@ int main(int argc, char **argv) {
     }
     std::cout
         << "Persistent Sprite source snapshot, trim/Pivot/flips and negative-scale pixels passed\n";
+    // Independent center-pixel oracle: the two parts must remain contiguous across Atlases.
+    // A group before the external opaque blue ends blue; after it, red plus half-green
+    // ends linear (127/255,128/255,0), encoded exactly once to sRGB.
+    std::array<twod::SpriteInstance, 3> grouped;
+    for (unsigned i = 0; i < grouped.size(); ++i) {
+      grouped[i].id = i + 1;
+      grouped[i].matrix = runtime::ToMatrix({});
+      grouped[i].sprite.atlas = i == 0 ? red->id : i == 1 ? green->id : blue->id;
+      grouped[i].sprite.region = 1;
+      grouped[i].sprite.size = {4, 4};
+      grouped[i].sprite.sortY = true;
+      grouped[i].sprite.order = i == 0 ? -10 : i == 1 ? 10 : 0;
+    }
+    std::array<twod::SortingGroup, 2> sortingGroups{{{10, 0, 0, 0, 1, true}, {11, 10}}};
+    const std::array<twod::SortingGroupMember, 2> sortingMembers{{{1, 11}, {2, 10}}};
+    for (unsigned variant = 0; variant < 2; ++variant) {
+      sortingGroups[0].worldY = variant ? -1 : 1;
+      const auto groupedFrame =
+          twod::ExtractSprites(grouped, camera,
+                               [&](auto id) -> std::optional<twod::AtlasBinding> {
+                                 if (id == red->id)
+                                   return twod::AtlasBinding{red, 8801};
+                                 if (id == green->id)
+                                   return twod::AtlasBinding{green, 8802};
+                                 return twod::AtlasBinding{blue, 8803};
+                               },
+                               {}, {sortingGroups, sortingMembers});
+      Check(groupedFrame && groupedFrame->statistics.visible == 3,
+            "native SortingGroup extraction");
+      const auto groupedUploads = groupedFrame->Uploads();
+      const auto groupedPacket = PrepareSpriteDraws(
+          {groupedFrame->vertices, std::as_bytes(std::span(groupedFrame->indices)),
+           groupedFrame->batches, groupedUploads, true},
+          {}, 320, 240, true, 0xFF000000);
+      Check(bool(groupedPacket), "native SortingGroup packet");
+      for (unsigned repeat = 0; repeat < 3; ++repeat) {
+        static_cast<void>(windows->PumpEvents());
+        Check(surface->Acquire() == SurfaceStatus::Ready &&
+                  surface->RenderUi(groupedPacket->View()) == SurfaceStatus::Ready &&
+                  surface->Present() == SurfaceStatus::Ready,
+              "native SortingGroup instanced draw");
+      }
+      WaitPixels(
+          display, native,
+          [&](XImage *image) {
+            const auto pixel = XGetPixel(image, 160, 120);
+            const int r = int(Channel(pixel, image->red_mask));
+            const int g = int(Channel(pixel, image->green_mask));
+            const int b = int(Channel(pixel, image->blue_mask));
+            return variant ? std::abs(r - 187) <= 2 && std::abs(g - 188) <= 2 && b < 3
+                           : r < 3 && g < 3 && b > 250;
+          },
+          "SortingGroup cross-Atlas/Y-crossing native blend");
+    }
+    std::cout << "SortingGroup nested cross-Atlas Y crossing native pixels passed\n";
     Check(surface->DrainAndDestroy() == SurfaceStatus::Ready, "shutdown");
     Check(windows->Destroy(created.handle) == Nexora::Window::WindowError::None, "window shutdown");
     XCloseDisplay(display);

@@ -1,4 +1,5 @@
 #include "Nexora/TwoD/Scene.h"
+#include "Sorting.h"
 #include "SpriteGeometry.h"
 #include "Wire.h"
 #include <algorithm>
@@ -260,6 +261,11 @@ std::optional<SpriteFrame> SpriteScene::Extract(const Camera &camera,
 }
 std::optional<SpriteFrame> SpriteScene::Extract(const Camera &camera, const AtlasResolver &resolve,
                                                 const SpriteAssetResolver &sources) const {
+  return Extract(camera, resolve, sources, {});
+}
+std::optional<SpriteFrame> SpriteScene::Extract(const Camera &camera, const AtlasResolver &resolve,
+                                                const SpriteAssetResolver &sources,
+                                                const SpriteSorting &sorting) const {
   if (!CameraValid(camera) || !resolve)
     return std::nullopt;
   auto poses = world_->SceneWorldPoses(scene_);
@@ -272,7 +278,7 @@ std::optional<SpriteFrame> SpriteScene::Extract(const Camera &camera, const Atla
     if (sprite)
       instances.push_back({pose.id, *sprite, pose.matrix});
   }
-  auto frame = ExtractSprites(instances, camera, resolve, sources);
+  auto frame = ExtractSprites(instances, camera, resolve, sources, sorting);
   if (frame)
     frame->statistics.input = sprites_.size();
   return frame;
@@ -289,6 +295,12 @@ std::optional<SpriteFrame> ExtractSprites(std::span<const SpriteInstance> instan
 std::optional<SpriteFrame> ExtractSprites(std::span<const SpriteInstance> instances,
                                           const Camera &camera, const AtlasResolver &resolve,
                                           const SpriteAssetResolver &sources) {
+  return ExtractSprites(instances, camera, resolve, sources, {});
+}
+std::optional<SpriteFrame> ExtractSprites(std::span<const SpriteInstance> instances,
+                                          const Camera &camera, const AtlasResolver &resolve,
+                                          const SpriteAssetResolver &sources,
+                                          const SpriteSorting &sorting) {
   if (!CameraValid(camera) || !resolve || instances.size() > 100000)
     return std::nullopt;
   struct Item {
@@ -299,6 +311,7 @@ std::optional<SpriteFrame> ExtractSprites(std::span<const SpriteInstance> instan
     std::optional<SpriteLocalQuad> localQuad;
     Nexora::Presentation::TwoDLightingStyle lighting;
     std::optional<EmissionSource> emission;
+    std::size_t rank;
   };
   std::vector<Item> items;
   items.reserve(instances.size());
@@ -338,12 +351,20 @@ std::optional<SpriteFrame> ExtractSprites(std::span<const SpriteInstance> instan
     if (sprite.visible && sprite.color[3] > 0)
       items.push_back({instance.id, sprite, instance.matrix,
                        sprite.sortY ? -instance.matrix[13] : 0, instance.localQuad,
-                       instance.lighting, instance.emission});
+                       instance.lighting, instance.emission, ids.size() - 1});
   }
   if (!std::is_sorted(ids.begin(), ids.end()))
     std::sort(ids.begin(), ids.end());
   if (std::adjacent_find(ids.begin(), ids.end()) != ids.end())
     return std::nullopt;
+  const bool grouped = !sorting.groups.empty() || !sorting.members.empty();
+  if (grouped) {
+    const auto ranks = detail::SpriteSortRanks(instances, sorting);
+    if (!ranks)
+      return std::nullopt;
+    for (auto &item : items)
+      item.rank = (*ranks)[item.rank];
+  }
   SpriteFrame frame;
   frame.statistics.input = instances.size();
   std::unordered_map<AssetId, std::size_t, runtime::AssetUuidHash> assets;
@@ -414,7 +435,9 @@ std::optional<SpriteFrame> ExtractSprites(std::span<const SpriteInstance> instan
   ordered.reserve(items.size());
   for (const auto &item : items)
     ordered.push_back(&item);
-  const auto byOrder = [](const Item *a, const Item *b) {
+  const auto byOrder = [grouped](const Item *a, const Item *b) {
+    if (grouped)
+      return a->rank < b->rank;
     return std::tie(a->sprite.layer, a->sprite.order, a->y, a->id) <
            std::tie(b->sprite.layer, b->sprite.order, b->y, b->id);
   };
