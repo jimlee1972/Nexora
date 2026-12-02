@@ -107,6 +107,27 @@
       ]
     },
     {
+      "name": "MediaStreaming",
+      "feature": "NEXORA_ENABLE_MEDIA_STREAMING",
+      "dependencies": [
+        "Runtime"
+      ],
+      "external_dependencies": [
+        {
+          "package": "CURL",
+          "target": "CURL::libcurl",
+          "minimum_version": "7.85",
+          "provider": "CURL_XML"
+        },
+        {
+          "package": "LibXml2",
+          "target": "LibXml2::LibXml2",
+          "minimum_version": "2.9",
+          "provider": "CURL_XML"
+        }
+      ]
+    },
+    {
       "name": "AIIntegration",
       "feature": "NEXORA_ENABLE_AI_RUNTIME_BRIDGE",
       "dependencies": [

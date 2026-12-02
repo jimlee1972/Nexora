@@ -4131,6 +4131,13 @@ Motion Matching optional
 
 ## V2-M9 — Timeline / UI V2 / Audio / Media V2
 
+> **VOD transport implementation, pending manual acceptance (2026-12-02):** Optional
+> `MediaStreaming` adds actual bounded libcurl transfer, HLS fMP4/static DASH SegmentList catalogs,
+> measured-throughput/buffer-aware ABR, Core jobs and bounded seek-epoch decoder handoff through
+> existing VideoPlayer. Independent HTTP/FFmpeg/ffprobe tests and a manual-only enabled/stripped
+> Action are authored but **not executed**; see [validation status](../../Tests/MediaStreaming/media-streaming-validation.md).
+> Native codecs/audio/device textures, live/DRM/general profiles and full V2-M9 acceptance remain open.
+
 > **Portable foundation in progress (2026-09-27):** `PresentationV2` now provides a deterministic
 > Timeline data model with scrub/seek, priority Camera Rig, Flex/Grid layout, RichText routed through
 > the existing `LocalizationTable`, StyleSheet/Theme resolution, accessibility semantics,

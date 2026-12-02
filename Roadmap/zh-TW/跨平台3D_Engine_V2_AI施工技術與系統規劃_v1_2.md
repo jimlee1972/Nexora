@@ -2384,6 +2384,11 @@ fleet 部署仍待完成。
 Android／iOS／Desktop／Server remote-tool host、完整 reference project、24h+ soak 或真實
 mobile thermal evidence 的驗收。因此 V2-M9、M10、M11、M12 仍維持未標記。
 
+M9 另已加入選配真實 VOD HTTP 傳輸、限定 HLS／DASH catalog、實測 ABR 與有界 seek 世代
+解碼交接。獨立 HTTP／FFmpeg 資料檢查及手動啟用／剝除 profile 已撰寫，但尚未執行；詳見
+[驗證狀態](../../Tests/MediaStreaming/media-streaming-validation.md)。Codec／音訊／裝置、
+live／DRM／一般格式與正式驗收仍未完成。
+
 ---
 
 # Milestone Index

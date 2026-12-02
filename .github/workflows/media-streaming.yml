@@ -1,0 +1,70 @@
+name: Media Streaming Acceptance
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  linux-media:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        link: [Modular, Monolithic]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: lukka/get-cmake@latest
+      - name: Install actual transfer, XML and encoded-media fixture dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes ninja-build libx11-dev libcurl4-openssl-dev libxml2-dev ffmpeg
+      - name: Configure enabled transport
+        run: >-
+          cmake -S . -B build/media-streaming -G Ninja
+          -DCMAKE_BUILD_TYPE=Development -DNEXORA_LINK_MODE=${{ matrix.link }}
+          -DNEXORA_ENABLE_MEDIA_STREAMING=ON -DNEXORA_ENABLE_PRESENTATION=ON
+          -DNEXORA_ENABLE_NATIVE_BACKENDS=OFF -DNEXORA_ENABLE_VULKAN_BACKEND=OFF
+          -DNEXORA_ENABLE_EDITOR=OFF -DNEXORA_ENABLE_EDITOR_SDK=OFF
+          -DNEXORA_ENABLE_ASSET_PIPELINE=OFF -DNEXORA_ENABLE_2D=OFF
+          -DNEXORA_FEATURE_API_SAMPLES=OFF -DNEXORA_FEATURE_EDITOR_API_SAMPLES=OFF
+      - name: Build actual transport tests
+        run: cmake --build build/media-streaming --target NexoraMediaStreamingTests --parallel 2
+      - name: Run policy and independent HTTP media tests
+        run: >-
+          ctest --test-dir build/media-streaming --output-on-failure --no-tests=error
+          -R '^media_streaming\.' --output-junit "$GITHUB_WORKSPACE/build/media-streaming/media-streaming.xml"
+      - name: Require both tests without skipped codecs or fixtures
+        shell: python
+        run: |
+          import xml.etree.ElementTree as ET
+          root = ET.parse('build/media-streaming/media-streaming.xml').getroot()
+          assert {case.get('name') for case in root.iter('testcase')} == {
+              'media_streaming.policy', 'media_streaming.http_process'}
+          assert not any(list(root.iter(tag)) for tag in ('skipped', 'failure', 'error'))
+      - name: Configure feature disabled
+        run: >-
+          cmake -S . -B build/media-streaming-off -G Ninja
+          -DCMAKE_BUILD_TYPE=Development -DNEXORA_LINK_MODE=${{ matrix.link }}
+          -DNEXORA_ENABLE_MEDIA_STREAMING=OFF -DNEXORA_ENABLE_NATIVE_BACKENDS=OFF
+          -DNEXORA_ENABLE_VULKAN_BACKEND=OFF -DNEXORA_ENABLE_EDITOR=OFF
+          -DNEXORA_ENABLE_EDITOR_SDK=OFF -DNEXORA_ENABLE_ASSET_PIPELINE=OFF
+          -DNEXORA_ENABLE_2D=OFF -DNEXORA_FEATURE_API_SAMPLES=OFF
+          -DNEXORA_FEATURE_EDITOR_API_SAMPLES=OFF
+      - name: Build and inspect stripped Runtime
+        run: |
+          cmake --build build/media-streaming-off --target NexoraRuntime --parallel 2
+          ninja -C build/media-streaming-off -t targets all > build/media-streaming-off/targets.txt
+      - name: Require transport target stripping
+        shell: python
+        run: |
+          from pathlib import Path
+          targets = Path('build/media-streaming-off/targets.txt').read_text()
+          assert 'NexoraMediaStreaming' not in targets and 'Engine/MediaStreaming' not in targets
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: media-streaming-${{ matrix.link }}
+          path: |
+            build/media-streaming/media-streaming.xml
+            build/media-streaming/Testing/Temporary/LastTest.log
+            build/media-streaming-off/targets.txt
