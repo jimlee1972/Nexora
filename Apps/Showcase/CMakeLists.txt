@@ -23,7 +23,7 @@ target_link_libraries(NexoraShowcase PRIVATE
 if(WIN32)
   # The Zig object may reference the NT syscall import directly. CMake's
   # link.exe invocation does not inherit the Zig driver's implicit ntdll link.
-  target_link_libraries(NexoraShowcase PRIVATE ntdll)
+  target_link_libraries(NexoraShowcase PRIVATE NexoraZigWindowsImports)
 endif()
 nexora_apply_defaults(NexoraShowcase)
 if(NEXORA_LINK_MODE STREQUAL "Modular")

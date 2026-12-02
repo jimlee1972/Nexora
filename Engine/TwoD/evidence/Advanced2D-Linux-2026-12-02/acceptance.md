@@ -80,10 +80,22 @@ The existing 3D Scene source proxy is separate from advanced 2D Studio/main Game
 
 ## Delivery and updated validation policy
 
-The latest main introduced a manual-build policy while this work was running. Its
-[AGENTS.md](../../../../AGENTS.md#manual-build-policy-2026-12-02) prohibits starting local
-CMake/CTest or Actions automatically and requires a user-requested manual Action. Runs above
-were started before that policy was read. No new compiled/native run is authorized by the
-subsequent source synchronization; its result remains pending until explicitly requested.
-Commit/push/PR remain authorized after static checks. Merge waits for successful applicable
-manual CI at the final source. No cross-platform native result is inferred from this Linux machine.
+The latest main introduced a [manual-build policy](../../../../AGENTS.md#manual-build-policy-2026-12-02)
+while the original work was running; the local runs above preceded reading that policy.
+PR #837 was subsequently merged by another operation as `33e38bf4`. The user's explicit
+continuation authorized manually initiated Actions for the integrated source.
+
+[Run 46892041992](https://github.com/jimlee1972/Nexora/actions/runs/46892041992) on integrated main
+`ada72d23` failed the strict documentation routing contract before compilation. The retired
+branch-only cloud candidate wrapper is removed in [PR #841](https://github.com/jimlee1972/Nexora/pull/841),
+while its independent manual workflow remains. The next run exposed the DX12 HDR path's missing
+mask-pass creation, Zig 0.17.1's removed array-repeat syntax and MSVC local/member shadow warnings.
+The followup creates the frame-fenced mask pass, adopts `@splat` and gives locals distinct names;
+no ABI bytes, warning settings, assertions or deadlines change. Windows Shipping also exposed
+Zig 0.17's additional `LdrRegisterDllNotification` dependency. The host librarian generates an
+explicit `ntdll.dll` import thunk for object consumers; the SDK NT import library remains linked,
+and no OS function is replaced. The macOS Shipping job already passed before these followups.
+
+Current manual CI results and exact source are tracked on **PR #841**. Its applicable successful
+checks and source/base/review guards govern merge; no Linux result implies physical GPU, DX12
+or Metal execution. No additional local compiled validation is claimed after main synchronization.
