@@ -179,17 +179,43 @@ class Native:
                     posted=posted, error=error)
         require(posted, "Native input post failed")
 
-    def click(self, hwnd, x, y):
+    def click(self, hwnd, x, y, acknowledge=None, deadline=None):
+        deadline = time.monotonic() + 10 if deadline is None else deadline
+        def observed(predicate, message):
+            if acknowledge is None:
+                return
+            while time.monotonic() < deadline:
+                if predicate(acknowledge()):
+                    return
+                time.sleep(.01)
+            raise RuntimeError(message)
         rect = W.RECT()
         self.user.GetClientRect(hwnd, C.byref(rect))
         require(0 <= x < rect.right and 0 <= y < rect.bottom, "Control outside Editor client")
         self.record("click_begin", x=x, y=y, window=self.observe(hwnd))
         foreground = bool(self.user.SetForegroundWindow(hwnd))
         self.record("set_foreground", hwnd=int(hwnd), accepted=foreground)
+        # A successful activation request can precede the Editor's focus event/frame.
+        # Observe delivery before the single click, then acknowledge each mouse phase.
+        observed(lambda state: self.user.GetForegroundWindow() == hwnd and
+                 state.get("focused") == "1" and state.get("down") == "0",
+                 "Editor did not observe native focus before click")
         self.post(hwnd, 0x200, 0, (y << 16) | x)
+        observed(lambda state: len(state.get("pointer", "").split(",")) == 2 and
+                 all(abs(float(value) - expected) < 1 for value, expected in
+                     zip(state["pointer"].split(","), (x, y))),
+                 "Editor did not observe the native pointer position")
         self.post(hwnd, 0x201, 1, (y << 16) | x)
-        time.sleep(.08)
-        self.post(hwnd, 0x202, 0, (y << 16) | x)
+        try:
+            if acknowledge is None:
+                time.sleep(.08)
+            else:
+                observed(lambda state: state.get("down") == "1",
+                         "Editor did not observe the single native mouse press")
+        finally:
+            self.post(hwnd, 0x202, 0, (y << 16) | x)
+        observed(lambda state: state.get("down") == "0",
+                 "Editor did not observe native mouse release")
         self.last_click = (hwnd, x, y)
         self.record("click_end", x=x, y=y, window=self.observe(hwnd))
 
@@ -257,15 +283,17 @@ class Editor:
         raise RuntimeError(message + "\n" + self.log()[-6000:])
 
     def click(self, control):
+        deadline = time.monotonic() + 10
         key = "p" + str(control)
-        self.wait(lambda: key in self.state(), 10, "Build control missing: " + key)
+        self.wait(lambda: key in self.state(), max(0, deadline - time.monotonic()),
+                  "Build control missing: " + key)
         point = self.state()[key]
         time.sleep(.15)
         require(self.state().get(key) == point, "Build control geometry was not stable")
         x, y = [round(float(v)) for v in point.split(",")]
         self.inputs.append({"control": control, "point": [x, y], "time": time.monotonic(),
                             "ui": self.state(), "window": self.native.observe(self.hwnd)})
-        self.native.click(self.hwnd, x, y)
+        self.native.click(self.hwnd, x, y, acknowledge=self.state, deadline=deadline)
         time.sleep(.2)
 
     def open_settings(self):

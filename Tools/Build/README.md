@@ -322,5 +322,7 @@ Before a newly added workflow is registered on main, the existing manual Cloud P
 can call it with `native_2d_diagnostics=true`; the default cloud profile matrix is unchanged.
 The Windows diagnostics job compiles the actual pinned-Zig native wait fixture, then exercises
 GUI source invalidation/cancellation and state-export writer ownership with their original bounds.
+Each GUI click observes actual Editor focus, pointer, press and release before testing its result;
+the complete gesture shares the original ten-second input bound without retrying the click.
 Focused diagnostics supplement the full Build workflow; merge still requires applicable full CI
 at the current source. This entry is dispatched only on an explicit user request.

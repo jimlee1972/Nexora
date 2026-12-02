@@ -4794,9 +4794,12 @@ int RunGraphical(std::optional<ProjectState> project,
       using Access = nexora::editor::imgui::EditorImGuiTestAccess;
       static std::string previous_build_observation;
       std::ostringstream observation;
+      const auto input = Access::SceneShortcutInput(ui);
       observation << "game build ui busy=" << Access::ProjectGameBuildBusy(ui)
                   << " running=" << Access::ProjectGameRunBusy(ui)
-                  << " diagnostics=" << Access::ProjectGameBuildDiagnosticCount(ui);
+                  << " diagnostics=" << Access::ProjectGameBuildDiagnosticCount(ui)
+                  << " focused=" << input.focused << " down=" << input.down
+                  << " pointer=" << input.pointer[0] * dpi << ',' << input.pointer[1] * dpi;
 #if NEXORA_ASSET_PIPELINE_ENABLED
       const auto run_output = game_runner.Busy() ? game_runner.Snapshot().output : std::string{};
       observation << " player_ready="
