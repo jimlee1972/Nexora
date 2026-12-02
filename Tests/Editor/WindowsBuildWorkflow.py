@@ -52,6 +52,9 @@ class Native:
         self.user.GetClientRect.argtypes = [W.HWND, C.POINTER(W.RECT)]
         self.user.ClientToScreen.argtypes = [W.HWND, C.POINTER(W.POINT)]
         self.user.SetForegroundWindow.argtypes = [W.HWND]
+        self.user.AttachThreadInput.argtypes = [W.DWORD, W.DWORD, W.BOOL]
+        self.user.AttachThreadInput.restype = W.BOOL
+        self.user.PeekMessageW.argtypes = [C.POINTER(W.MSG), W.HWND, W.UINT, W.UINT, W.UINT]
         self.user.GetForegroundWindow.restype = W.HWND
         self.user.GetDpiForWindow.argtypes = [W.HWND]
         self.user.GetDpiForWindow.restype = W.UINT
@@ -195,6 +198,30 @@ class Native:
         self.record("click_begin", x=x, y=y, window=self.observe(hwnd))
         foreground = bool(self.user.SetForegroundWindow(hwnd))
         self.record("set_foreground", hwnd=int(hwnd), accepted=foreground)
+        if not foreground and self.user.GetForegroundWindow() != hwnd:
+            # The launched game can own Windows' foreground lock. Attach native input
+            # queues only for the activation request; never forge a focus observation.
+            message = W.MSG()
+            self.user.PeekMessageW(C.byref(message), None, 0, 0, 0)
+            current = self.kernel.GetCurrentThreadId()
+            target = self.user.GetWindowThreadProcessId(hwnd, None)
+            active = self.user.GetWindowThreadProcessId(self.user.GetForegroundWindow(), None)
+            attached = []
+            try:
+                for thread in dict.fromkeys((active, target)):
+                    if thread and thread != current:
+                        accepted = bool(self.user.AttachThreadInput(current, thread, True))
+                        self.record("attach_input", source=current, target=thread, accepted=accepted)
+                        require(accepted, "Cannot attach the native activation input queue")
+                        attached.append(thread)
+                accepted = bool(self.user.SetForegroundWindow(hwnd))
+                self.user.SetFocus(hwnd)
+                self.record("attached_foreground", hwnd=int(hwnd), accepted=accepted)
+            finally:
+                for thread in reversed(attached):
+                    detached = bool(self.user.AttachThreadInput(current, thread, False))
+                    self.record("detach_input", source=current, target=thread, accepted=detached)
+                    require(detached, "Cannot detach the native activation input queue")
         # A successful activation request can precede the Editor's focus event/frame.
         # Observe delivery before the single click, then acknowledge each mouse phase.
         observed(lambda state: self.user.GetForegroundWindow() == hwnd and
@@ -450,8 +477,9 @@ def run(args):
         before = editor.build(run=True)
         editor.result(before, True)
         editor.wait(lambda: editor.state().get("running") == "1" and
+                    editor.state().get("player_ready") == "1" and
                     any(p["name"] == "Game.exe" for p in native.descendants(editor.process.pid)),
-                    15, "Repeated Build & Run did not launch")
+                    15, "Repeated Build & Run did not present its launched game")
         stopped_game = native.descendants(editor.process.pid)
         editor.click(14)
         editor.wait(lambda: editor.state().get("running") == "0", 15, "Stop Game did not drain")

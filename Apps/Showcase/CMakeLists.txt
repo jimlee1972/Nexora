@@ -189,9 +189,22 @@ if(BUILD_TESTING)
   find_package(Python3 REQUIRED COMPONENTS Interpreter)
   if(WIN32)
     find_program(NEXORA_SHOWCASE_POWERSHELL NAMES pwsh powershell REQUIRED)
+    # Compile the managed writer as a fixture, rather than timing Roslyn cold startup
+    # inside the native publication test's unchanged twenty-second bound.
+    set(showcase_state_writer "${CMAKE_CURRENT_BINARY_DIR}/NexoraShowcaseStateExportFixture.dll")
+    add_custom_command(OUTPUT "${showcase_state_writer}"
+      COMMAND "${NEXORA_SHOWCASE_POWERSHELL}" -NoProfile -ExecutionPolicy Bypass
+        -File "${CMAKE_SOURCE_DIR}/Tests/Showcase/WindowsStateExportTests.ps1"
+        -CompileWriter -WriterAssembly "${showcase_state_writer}"
+      DEPENDS "${CMAKE_SOURCE_DIR}/Tests/Showcase/WindowsStateExportTests.ps1"
+        "${CMAKE_SOURCE_DIR}/Tests/Showcase/DelayedShowcaseExport.cs"
+      COMMENT "Compiling the native state-export test writer"
+      VERBATIM)
+    add_custom_target(NexoraShowcaseStateExportFixture ALL DEPENDS "${showcase_state_writer}")
     add_test(NAME showcase.windows_state_export
       COMMAND "${NEXORA_SHOWCASE_POWERSHELL}" -NoProfile -ExecutionPolicy Bypass
-        -File "${CMAKE_SOURCE_DIR}/Tests/Showcase/WindowsStateExportTests.ps1")
+        -File "${CMAKE_SOURCE_DIR}/Tests/Showcase/WindowsStateExportTests.ps1"
+        -WriterAssembly "${showcase_state_writer}")
     set_tests_properties(showcase.windows_state_export PROPERTIES TIMEOUT 20)
   endif()
   find_program(NEXORA_SHOWCASE_GLSLANG NAMES glslangValidator)

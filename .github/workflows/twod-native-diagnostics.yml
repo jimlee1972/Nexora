@@ -122,7 +122,7 @@ jobs:
       - name: Configure the integrated native Windows host
         run: cmake --preset windows-development -DNEXORA_ENABLE_2D=ON -DNEXORA_ENABLE_PHYSICS_2D=ON -DNEXORA_ENABLE_ZIG_GAMEPLAY=ON -DNEXORA_ENABLE_SLANG=ON -DNEXORA_ENABLE_VULKAN_BACKEND=OFF -DNEXORA_ENABLE_EDITOR_GRAPHICAL_SHELL=ON -DNEXORA_BUILD_PROJECT_PLAYER=ON -DNEXORA_ENABLE_PROJECT_PLAYER_NATIVE=ON
       - name: Build the real Editor and Player
-        run: cmake --build --preset windows-development --target NexoraEditor NexoraProjectPlayer --parallel 4
+        run: cmake --build --preset windows-development --target NexoraEditor NexoraProjectPlayer NexoraShowcaseStateExportFixture --parallel 4
       - name: Require and run both strict Windows regression cases
         shell: pwsh
         run: |
