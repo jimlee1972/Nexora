@@ -42,14 +42,6 @@ and reports versions without configuring the project.
 
 The Build workflow's change-detection and documentation validator remain available; manual runs
 select full validation. `CI result` fails if any selected job fails or is cancelled.
-The separately reported `cloud-priorities-candidate` reusable workflow runs only for manual
-dispatch on `feat/cloud-priorities-integration`; it is outside the default route and aggregate.
-Static gate checks pin that exception to its exact manual event, branch and reusable workflow,
-while every ordinary Build job remains required by the default aggregate.
-
-獨立回報的 `cloud-priorities-candidate` 僅在 `feat/cloud-priorities-integration` 分支手動執行，
-不屬於預設路由及彙總。靜態檢查核對此例外的手動事件、指定分支及可重用工作流程；
-一般 Build 工作仍全部受預設彙總檢查約束。
 
 ## Reproducible Linux Vulkan sanitizer environment
 
