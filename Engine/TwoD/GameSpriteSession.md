@@ -125,25 +125,34 @@ Configured reload additionally prepares the complete candidate Scene/Sprite fram
 owning native GUI submission before retirement; see [the embedding contract](../../Apps/Editor/README.md).
 The separate `editor.linux_packaged_source_reload` test uses real saved SDK generations, scalar
 migration and image-finalizer callbacks, rather than treating CPU loader replacements as native
-library reloads. Complete joint Editor/Player acceptance remains parent work. Source-only
+library reloads. Complete joint Editor/Player acceptance remains parent work. Source/Atlas/Clip
 publication is described below. Milestone totals remain unchanged.
 
 ## Source and Atlas reimport
 
-`PrepareSources` admits a replacement catalog with exactly the same source/Atlas/Clip identities
-and types. All Clip bytes must remain equal; existing Clip owners, playback state and callbacks
-are retained. This operation does not implement Clip migration, add new package assets or change
-the Runtime scene catalog. Such edits require restarting Play. Unchanged decoded Atlas/source
-owners and texture identities are reused. The bridge retains only immutable Clips, allowing
+`PrepareSources` admits a complete replacement source/Atlas/Clip closure, including changed Clip
+contents and added/removed dependencies. Common identities cannot change type. Missing playing
+Clips or unresolved live bindings reject before publication. This does not change the frozen
+Runtime scene catalog or Build Settings roots. Unchanged decoded Atlas/source/Clip owners and
+texture identities are reused. The bridge retains only immutable Clips, allowing
 superseded decoded source/Atlas generations to retire after their final frame/candidate borrow.
 
-The typed 4096-asset/64 MiB closure is validated before checking every current entity and pool
+Staged entity Sprite snapshots are bounded at 100000 values; combined scene/pool extraction
+retains its existing 100000-input bound. The typed 4096-asset/64 MiB closure is validated before
+checking every current entity and pool
 Sprite, including hidden values and legacy region bindings. Unresolved bindings reject. One
 owning `PreparedSources` freezes bridge calls, reload and scene preparations on the owner thread.
-It extracts new geometry against the same World, metadata and pool storage without changing any
-of them. Destruction discards preparation; `Commit` exchanges only the immutable catalog and
-revision without allocation or callbacks. Pool addresses/handles/values, affine anchors, tint,
-flips, camera, colliders and animation clocks remain intact. Query snapshots invalidate lazily
+It owns a candidate Sprite-value snapshot and staged animation/resolver state, extracting the
+new frame against the same World and pool without publishing any change. Destruction discards
+preparation. After exact native admission, `Commit` exchanges the catalog/resolver/playbacks,
+writes validated Sprite bindings in place and advances revision without allocation or callbacks.
+Pool addresses/handles/values, affine anchors, tint, flips, camera and colliders remain intact.
+Unchanged Clips retain exact clocks. Changed Clips preserve speed/pause and normalized progress
+within the current cycle, mapping that fraction onto the replacement's total duration. Migration
+emits no skipped events; later explicit Advance emits only newly crossed replacement boundaries.
+Completed nonloops remain complete at the new last frame; changing one to a loop resumes at its
+start without replay. Source and legacy region Clips can change their frame count, durations,
+events or dependencies, including binding mode. Query snapshots invalidate lazily
 through the existing revision boundary. C++ borrows of asset data expire at successful publication.
 
 The embedding keeps the session alive until preparation is destroyed and admits the exact native
@@ -154,3 +163,14 @@ Atlas owners share registrations; changed Atlases need spare capacity within the
 permits ordinary old-frame rendering. A submitted native backend failure follows existing surface
 recovery/Stop behavior; that GUI frame cannot be replayed. CPU catalog limits describe each owning
 generation, not total process RSS or a combined Content/capture/GPU memory budget.
+
+`LiveAssetRoots` snapshots nonanimated entity and all live pool source/Atlas identities, including
+hidden values, on the idle owner thread. The configured host adds them to immutable scene-source
+and selected Clip roots when recapturing current Content dependencies. Animated entities are
+rooted through their Clips so obsolete animation frames do not prevent a valid rebind. Assets
+still used by gameplay remain admitted even when no longer referenced by a Clip; unused assets
+can retire on the next relevant Content reimport. Direct `PrepareSources` callers must supply
+their complete live closure; omitting a still-used pool binding rejects the update. A missing,
+corrupt or unsafe required source still retains the complete last-good generation.
+
+✅ [Linux live Clip/dependency acceptance](evidence/LiveClip-Linux-2026-12-02/acceptance.md) records core 302/302, final graphical targets 5/5, Shipping and native pixel scope. Hosted CI/PR delivery remains separate.

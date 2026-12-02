@@ -77,6 +77,9 @@ class NEXORA_2D_API Animator final {
 public:
   // Owns a validated copy. Switching resets the clock; failed switches leave it unchanged.
   bool Play(const Clip &clip, double speed = 1);
+  // Same identity, new content: preserve normalized cycle progress, speed and pause.
+  // No events are replayed. Completed nonloops stay complete unless changed to a loop.
+  bool RebindClip(const Clip &clip);
   void Pause(bool paused) noexcept { paused_ = paused; }
   [[nodiscard]] std::optional<AnimationUpdate> Advance(double seconds);
   [[nodiscard]] std::optional<std::uint32_t> RegionId() const noexcept;

@@ -30,7 +30,9 @@ bool GameSpriteSession::Owner() const noexcept { return thread_ == std::this_thr
 bool GameSpriteSession::Available() const noexcept {
   return Owner() && !preparing_ && !pool_.updating_;
 }
-const char *GameSpriteSession::BindingError(const GameSpriteAssets &assets) const noexcept {
+const char *GameSpriteSession::BindingError(
+    const GameSpriteAssets &assets,
+    const std::unordered_map<runtime::Id, Sprite> *sprites) const noexcept {
   const auto resolved = [&](const Sprite &sprite) {
     if (!ValidateSprite(sprite))
       return false;
@@ -43,7 +45,9 @@ const char *GameSpriteSession::BindingError(const GameSpriteAssets &assets) cons
     static_cast<void>(id);
     for (const auto &[entity, sprite] : entry.metadata.sprites_) {
       static_cast<void>(entity);
-      if (!resolved(sprite))
+      const auto staged = sprites ? sprites->find(entity)
+                                  : std::unordered_map<runtime::Id, Sprite>::const_iterator{};
+      if (!resolved(sprites && staged != sprites->end() ? staged->second : sprite))
         return "Reimport would leave an unresolved live Sprite binding.";
     }
   }
@@ -54,6 +58,25 @@ const char *GameSpriteSession::BindingError(const GameSpriteAssets &assets) cons
 }
 bool GameSpriteSession::ValidateBindings() const noexcept {
   return Available() && bridge_->CanStage() && !BindingError(*assets_);
+}
+std::optional<std::vector<AssetId>> GameSpriteSession::LiveAssetRoots() const {
+  if (!Available() || !bridge_->CanStage())
+    return {};
+  std::unordered_set<AssetId, runtime::AssetUuidHash> seen;
+  const auto add = [&](const Sprite &sprite) { seen.insert(sprite.source.value_or(sprite.atlas)); };
+  for (const auto &[id, entry] : state_->scenes) {
+    static_cast<void>(id);
+    for (const auto &[entity, sprite] : entry.metadata.sprites_)
+      if (!bridge_->HasPlayback(entity))
+        add(sprite);
+  }
+  for (const auto &slot : pool_.slots_)
+    if (slot.live)
+      add(slot.value.sprite);
+  std::vector<AssetId> result(seen.begin(), seen.end());
+  std::ranges::sort(
+      result, [](auto a, auto b) { return a.high != b.high ? a.high < b.high : a.low < b.low; });
+  return result;
 }
 runtime::Id GameSpriteSession::Primary() const noexcept { return state_->primary; }
 
@@ -219,16 +242,39 @@ GameSpriteSession::PrepareSources(std::span<const runtime::RuntimeBlob> blobs, s
   auto next = assets_->ReimportSources(blobs, error);
   if (!next)
     return {};
-  if (const auto *message = BindingError(*next))
+  std::unordered_map<runtime::Id, Sprite> sprites;
+  for (const auto &[id, entry] : state_->scenes) {
+    static_cast<void>(id);
+    for (const auto &[entity, sprite] : entry.metadata.sprites_) {
+      if (sprites.size() == 100000)
+        return reject("Sprite reimport exceeds the 100000 live Sprite budget.");
+      sprites.emplace(entity, sprite);
+    }
+  }
+  auto playback = bridge_->StageAssets(*next, sprites, error);
+  if (!playback)
+    return {};
+  if (const auto *message = BindingError(*next, &sprites))
     return reject(message);
   auto result = std::unique_ptr<PreparedSources>(
-      new PreparedSources(*this, std::make_shared<const GameSpriteAssets>(std::move(*next))));
+      new PreparedSources(*this, std::make_shared<const GameSpriteAssets>(std::move(*next)),
+                          std::move(sprites), std::move(playback)));
   preparing_ = true;
   return result;
 }
-GameSpriteSession::PreparedSources::PreparedSources(GameSpriteSession &owner,
-                                                    std::shared_ptr<const GameSpriteAssets> assets)
-    : owner_(owner), assets_(std::move(assets)) {}
+GameSpriteSession::PreparedSources::PreparedSources(
+    GameSpriteSession &owner, std::shared_ptr<const GameSpriteAssets> assets,
+    std::unordered_map<runtime::Id, Sprite> sprites,
+    std::shared_ptr<GameplayBridge::AssetUpdate> playback)
+    : owner_(owner), assets_(std::move(assets)), sprites_(std::move(sprites)),
+      playback_(std::move(playback)) {
+  writes_.reserve(sprites_.size());
+  for (auto &[id, entry] : owner_.state_->scenes) {
+    static_cast<void>(id);
+    for (auto &[entity, sprite] : entry.metadata.sprites_)
+      writes_.emplace_back(&sprite, &sprites_.at(entity));
+  }
+}
 GameSpriteSession::PreparedSources::~PreparedSources() {
   if (!committed_ && owner_.Owner())
     owner_.preparing_ = false;
@@ -238,12 +284,15 @@ std::optional<SpriteFrame> GameSpriteSession::PreparedSources::Extract(std::uint
   if (committed_ || !owner_.Owner() || !width || !height)
     return {};
   return owner_.ExtractState(*owner_.state_, *owner_.world_,
-                             owner_.bridge_->RenderCamera(width, height), *assets_);
+                             owner_.bridge_->RenderCamera(width, height), *assets_, &sprites_);
 }
 void GameSpriteSession::PreparedSources::Commit() noexcept {
   if (committed_ || !owner_.Owner())
     return;
   owner_.assets_.swap(assets_);
+  for (const auto &[destination, source] : writes_)
+    *destination = *source;
+  owner_.bridge_->CommitAssets(*playback_);
   ++owner_.revision_;
   owner_.preparing_ = false;
   committed_ = true;
@@ -304,10 +353,10 @@ std::optional<std::vector<Shape>> GameSpriteSession::CollisionShapes() const {
   }
   return result;
 }
-std::optional<SpriteFrame> GameSpriteSession::ExtractState(const State &state,
-                                                           const runtime::World &world,
-                                                           Camera camera,
-                                                           const GameSpriteAssets &assets) {
+std::optional<SpriteFrame>
+GameSpriteSession::ExtractState(const State &state, const runtime::World &world, Camera camera,
+                                const GameSpriteAssets &assets,
+                                const std::unordered_map<runtime::Id, Sprite> *sprites) {
   std::vector<SpriteInstance> instances;
   for (const auto &[id, entry] : state.scenes) {
     const auto poses = world.SceneWorldPoses(id);
@@ -317,7 +366,10 @@ std::optional<SpriteFrame> GameSpriteSession::ExtractState(const State &state,
       if (const auto *sprite = entry.metadata.Find(pose.id)) {
         if (instances.size() == 100000)
           return {};
-        instances.push_back({pose.id, *sprite, pose.matrix});
+        const auto staged = sprites ? sprites->find(pose.id)
+                                    : std::unordered_map<runtime::Id, Sprite>::const_iterator{};
+        instances.push_back(
+            {pose.id, sprites && staged != sprites->end() ? staged->second : *sprite, pose.matrix});
       }
   }
   std::ranges::sort(instances, {}, &SpriteInstance::id);

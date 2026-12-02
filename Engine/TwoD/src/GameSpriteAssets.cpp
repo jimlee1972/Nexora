@@ -105,28 +105,29 @@ GameSpriteAssets::ReimportSources(std::span<const runtime::RuntimeBlob> blobs,
   auto next = Load(blobs, error);
   if (!next)
     return {};
-  const auto same_ids = [](const auto &before, const auto &after) {
-    return before.size() == after.size() && std::ranges::all_of(before, [&](const auto &entry) {
-             return after.contains(entry.first);
-           });
+  const auto overlaps = [](const auto &before, const auto &after) {
+    return std::ranges::any_of(before,
+                               [&](const auto &entry) { return after.contains(entry.first); });
   };
-  if (!same_ids(sources_, next->sources_) || !same_ids(atlases_, next->atlases_) ||
-      !same_ids(clips_, next->clips_) || std::ranges::any_of(clips_, [&](const auto &entry) {
-        return EncodeClip(*entry.second) != EncodeClip(*next->clips_.at(entry.first));
-      })) {
+  if (overlaps(sources_, next->atlases_) || overlaps(sources_, next->clips_) ||
+      overlaps(atlases_, next->sources_) || overlaps(atlases_, next->clips_) ||
+      overlaps(clips_, next->sources_) || overlaps(clips_, next->atlases_)) {
     if (error)
-      *error = "Sprite reimport changed asset identities/types or Clip data; restart Play.";
+      *error = "Sprite reimport changed an existing asset's type.";
     return {};
   }
   for (const auto &[id, atlas] : atlases_)
-    if (EncodeAtlas(*atlas) == EncodeAtlas(*next->atlases_.at(id))) {
+    if (next->atlases_.contains(id) && EncodeAtlas(*atlas) == EncodeAtlas(*next->atlases_.at(id))) {
       next->atlases_.at(id) = atlas;
       next->textures_.at(id) = textures_.at(id);
     }
   for (const auto &[id, source] : sources_)
-    if (EncodeSpriteAsset(*source) == EncodeSpriteAsset(*next->sources_.at(id)))
+    if (next->sources_.contains(id) &&
+        EncodeSpriteAsset(*source) == EncodeSpriteAsset(*next->sources_.at(id)))
       next->sources_.at(id) = source;
-  next->clips_ = clips_;
+  for (const auto &[id, clip] : clips_)
+    if (next->clips_.contains(id) && EncodeClip(*clip) == EncodeClip(*next->clips_.at(id)))
+      next->clips_.at(id) = clip;
   return next;
 }
 std::function<std::shared_ptr<const Clip>(AssetId)> GameSpriteAssets::ClipLookup() const {

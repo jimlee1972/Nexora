@@ -7,6 +7,7 @@
 namespace nexora::twod {
 class SceneSession;
 class GameSpriteSession;
+class GameSpriteAssets;
 using ClipResolver = std::function<std::shared_ptr<const Clip>(AssetId)>;
 // Borrowed scene/World/Tilemap must outlive this owner and every module using its API.
 // API callbacks serialize on the construction thread and never expose C++ storage.
@@ -46,6 +47,11 @@ public:
 private:
   friend class GameplayGeneration;
   friend class GameSpriteSession;
+  struct AssetUpdate;
+  [[nodiscard]] std::shared_ptr<AssetUpdate>
+  StageAssets(const GameSpriteAssets &, std::unordered_map<runtime::Id, Sprite> &, std::string *);
+  void CommitAssets(AssetUpdate &) noexcept;
+  [[nodiscard]] bool HasPlayback(runtime::Id) const noexcept;
   [[nodiscard]] bool CanStage() const noexcept;
   void CopyStagedState(GameplayBridge &) const;
   void RebindGameWorld(runtime::World &) noexcept;

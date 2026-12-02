@@ -117,6 +117,14 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NEXORA_ENABLE_SLANG AND NEXORA_ENABLE_
     --native-test "$<TARGET_FILE:NexoraTwoDNativeTests>"
     --evidence-dir "${CMAKE_BINARY_DIR}/artifacts/twod-native")
   set_tests_properties(twod.native_pixels PROPERTIES LABELS "twod;vulkan;virtual-display" SKIP_RETURN_CODE 77 TIMEOUT 45)
+  add_executable(NexoraLiveClipNativeTests LiveClipNativeTests.cpp)
+  target_link_libraries(NexoraLiveClipNativeTests PRIVATE Nexora::TwoD X11::X11)
+  nexora_apply_defaults(NexoraLiveClipNativeTests)
+  add_test(NAME twod.live_clip_native COMMAND "${Python3_EXECUTABLE}"
+    "${CMAKE_SOURCE_DIR}/Tests/Showcase/LinuxVulkanSceneAcceptance.py"
+    --native-test "$<TARGET_FILE:NexoraLiveClipNativeTests>"
+    --evidence-dir "${CMAKE_BINARY_DIR}/artifacts/live-clip-native")
+  set_tests_properties(twod.live_clip_native PROPERTIES LABELS "twod;vulkan;virtual-display" SKIP_RETURN_CODE 77 TIMEOUT 45)
   if(TARGET NexoraZigTwoD)
     add_test(NAME gameplay.zig_twod_native COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/ZigNativeAcceptance.py" --app "$<TARGET_FILE:NexoraZigTwoD>"

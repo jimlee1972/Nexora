@@ -233,11 +233,57 @@ void Playback() {
             content.Remove(atlasId) == 0,
         "released playback left dependency ownership stuck");
 }
+void RebindClock() {
+  auto original = Clip(); // 0.25 + 0.5 seconds.
+  twod::Animator animator;
+  Check(animator.Play(original, 2) && animator.Advance(.1875).has_value(), "migration clock");
+  auto changed = original;
+  changed.frames = {{0, .5, "new-first", firstId}, {0, 1.5, "new-second", secondId}};
+  animator.Pause(true);
+  Check(animator.RebindClip(changed) && animator.SourceId() == secondId,
+        "half-cycle did not map into replacement's second frame");
+  auto result = animator.Advance(10);
+  Check(result && result->events.empty() && result->source == secondId,
+        "migration replayed events or lost pause");
+  animator.Pause(false);
+  result = animator.Advance(.5); // Half a second at speed 2 completes the new cycle.
+  Check(result && result->source == firstId &&
+            result->events == std::vector<std::string>{"new-first"},
+        "migration lost normalized clock/speed or replayed skipped events");
+  auto invalid = changed;
+  invalid.id = atlasId;
+  Check(!animator.RebindClip(invalid) && animator.SourceId() == firstId,
+        "foreign Clip identity mutated playback");
+  invalid = changed;
+  invalid.frames.clear();
+  Check(!animator.RebindClip(invalid), "invalid replacement mutated playback");
+  original.loop = false;
+  changed.loop = false;
+  Check(animator.Play(original) && animator.Advance(2)->finished && animator.RebindClip(changed),
+        "completed nonloop migration");
+  result = animator.Advance(0);
+  Check(result && result->finished && result->source == secondId && result->events.empty(),
+        "completed nonloop restarted during replacement");
+  changed.loop = true;
+  Check(animator.RebindClip(changed), "completed nonloop to loop migration");
+  result = animator.Advance(0);
+  Check(result && !result->finished && result->source == firstId && result->events.empty(),
+        "new loop did not resume at its start without replay");
+  changed.atlas = atlasId;
+  changed.frames = {{1, .25, "a"}, {2, .75, "b"}};
+  Check(animator.RebindClip(changed) && animator.RegionId() == 1 && !animator.SourceId(),
+        "legacy binding migration");
+  changed.frames = {{7, .5, "c"}, {9, 1.5, "d"}};
+  Check(animator.Advance(.125) && animator.RebindClip(changed) && animator.RegionId() == 7 &&
+            animator.Advance(.25)->region == 9,
+        "legacy regions did not preserve normalized progress");
+}
 } // namespace
 int main() {
   try {
     Wire();
     Playback();
+    RebindClock();
     std::cout << "PASS source Clip wire, closure, transactional clocks and retired ownership\n";
   } catch (const std::exception &error) {
     std::cerr << error.what() << '\n';

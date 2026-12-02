@@ -42,9 +42,14 @@ public:
 
   private:
     friend class GameSpriteSession;
-    PreparedSources(GameSpriteSession &, std::shared_ptr<const GameSpriteAssets>);
+    PreparedSources(GameSpriteSession &, std::shared_ptr<const GameSpriteAssets>,
+                    std::unordered_map<runtime::Id, Sprite>,
+                    std::shared_ptr<GameplayBridge::AssetUpdate>);
     GameSpriteSession &owner_;
     std::shared_ptr<const GameSpriteAssets> assets_;
+    std::unordered_map<runtime::Id, Sprite> sprites_;
+    std::vector<std::pair<Sprite *, const Sprite *>> writes_;
+    std::shared_ptr<GameplayBridge::AssetUpdate> playback_;
     bool committed_{};
   };
 
@@ -66,10 +71,13 @@ public:
   // Idle owner only. Resolve every entity/pool binding, including hidden and legacy Sprites,
   // without allocation, callbacks, publication or World/native-resource mutation.
   [[nodiscard]] bool ValidateBindings() const noexcept;
+  // Nonanimated entity and pool bindings remain roots during dependency recapture.
+  // Animated entities are rooted by their Clips. Requires the idle owner thread.
+  [[nodiscard]] std::optional<std::vector<AssetId>> LiveAssetRoots() const;
   [[nodiscard]] std::uint64_t Revision() const noexcept { return revision_; }
   [[nodiscard]] const GameSpriteAssets &Assets() const noexcept { return *assets_; }
-  // Freeze API writes while preparing a source/Atlas-only generation over unchanged live state.
-  // Missing live bindings, inventory/Clip changes or any outstanding preparation reject.
+  // Freeze API writes while staging assets and migrated playback over the same World/pool.
+  // Missing live bindings/playing Clips, type changes or outstanding preparations reject.
   [[nodiscard]] std::unique_ptr<PreparedSources>
   PrepareSources(std::span<const runtime::RuntimeBlob>, std::string *error = nullptr);
   [[nodiscard]] runtime::Id Primary() const noexcept;
@@ -88,9 +96,12 @@ private:
   struct ReloadCopy final {};
   GameSpriteSession(const GameSpriteSession &, runtime::World &, ReloadCopy);
   [[nodiscard]] bool Owner() const noexcept;
-  [[nodiscard]] const char *BindingError(const GameSpriteAssets &) const noexcept;
-  [[nodiscard]] std::optional<SpriteFrame> ExtractState(const State &, const runtime::World &,
-                                                        Camera, const GameSpriteAssets &);
+  [[nodiscard]] const char *
+  BindingError(const GameSpriteAssets &,
+               const std::unordered_map<runtime::Id, Sprite> * = nullptr) const noexcept;
+  [[nodiscard]] std::optional<SpriteFrame>
+  ExtractState(const State &, const runtime::World &, Camera, const GameSpriteAssets &,
+               const std::unordered_map<runtime::Id, Sprite> * = nullptr);
   runtime::World *world_;
   std::shared_ptr<const GameSpriteAssets> assets_;
   InstancePool pool_;

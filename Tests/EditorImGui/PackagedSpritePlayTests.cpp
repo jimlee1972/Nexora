@@ -178,6 +178,7 @@ int main() {
     source_reload::NativeAdmission();
     source_reload::Run();
     source_reimport::Run();
+    source_reimport::ClipClosure();
     std::cout
         << "Packaged Sprite complete admission, deferred World publication, retained rollback, "
            "Additive/Replace and 32 owner retirements passed\n";

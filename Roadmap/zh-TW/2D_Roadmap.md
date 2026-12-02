@@ -1,5 +1,15 @@
 # Nexora 2D 引擎 Roadmap
 
+### ✅ Clip 與相依資產即時更新 — Linux（2026-12-02）
+
+設定式 Play 現可暫存 Clip 內容變更及型別資產相依集合的擴張／縮減，保留目前循環的播放
+比例、暫停／速度與 World／API／pool 身分；不重播跳過的事件。原生提交、過期、缺檔或容量
+失敗均保留上一代。存活的 gameplay 綁定仍作為相依根。場景 catalog／Build Settings 根及
+Editor／TwoD／實體驗收判定不變。Linux 核心 **302/302**、最終圖形主機檢查 **5/5**、
+Monolithic Shipping 與實際最佳化 Shipping consumers 通過；精確來源 CI／PR 交付仍待完成。
+詳見[驗收與範圍](../../Engine/TwoD/evidence/LiveClip-Linux-2026-12-02/acceptance.md)及
+[所有權契約](../../Engine/TwoD/GameSpriteSession.md#source-and-atlas-reimport)。
+
 ### ED-WF-05 → ED-WF-08 → ED-WF-09 雲端驗證（2026-12-02）
 
 [依序驗證紀錄](../../Tools/Build/evidence/EditorWorkflow/ED-WF-05-08-09-Cloud-2026-12-02.md)
@@ -1193,7 +1203,7 @@ Editor **0/8**、TwoD **9/11** 與實體機／乾淨主機驗收維持不變。
 支援子項 `nexora-whr.8.3.7` 在完整 GUI 畫面成功後，一起發布 Content 來源／Atlas 與相符的原生
 貼圖登記；保留同一個 Play World、場景／實體身分、動畫時鐘、樣式與物件池控制代碼／值。
 未改變的 Atlas 共用登記；過期、缺失、損壞、容量不足或原生接納失敗均保留既有持有者。
-Clip 位元組及資產身分／型別集合保持固定；變更閉包範圍或 Clip 時須重啟 Play。既有無來源／
+該初版固定 Clip 位元組及資產身分／型別集合；目前的 Clip／相依資產即時更新已擴充此範圍，詳見上方新交付紀錄。既有無來源／
 自訂路徑及 C／Zig、格式、模組圖維持相容，C++ 消費端須重新建置。
 
 修正測試後的完整 Linux **551/551**、零失敗／略過、**2717.30 秒**通過。未變更的實作
