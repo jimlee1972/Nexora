@@ -51,6 +51,8 @@ class Native:
         self.user.SendMessageTimeoutW.restype = C.c_ssize_t
         self.user.GetClientRect.argtypes = [W.HWND, C.POINTER(W.RECT)]
         self.user.ClientToScreen.argtypes = [W.HWND, C.POINTER(W.POINT)]
+        self.user.SetCursorPos.argtypes = [C.c_int, C.c_int]
+        self.user.GetCursorPos.argtypes = [C.POINTER(W.POINT)]
         self.user.SetForegroundWindow.argtypes = [W.HWND]
         self.user.AttachThreadInput.argtypes = [W.DWORD, W.DWORD, W.BOOL]
         self.user.AttachThreadInput.restype = W.BOOL
@@ -167,6 +169,9 @@ class Native:
             if self.user.ClientToScreen(hwnd, C.byref(origin)):
                 result["screen_origin"] = [origin.x, origin.y]
             result["dpi"] = int(self.user.GetDpiForWindow(hwnd))
+            cursor = W.POINT()
+            if self.user.GetCursorPos(C.byref(cursor)):
+                result["cursor_screen"] = [cursor.x, cursor.y]
             thread = self.user.GetWindowThreadProcessId(hwnd, C.byref(owner))
             gui = self.GuiInfo()
             gui.size = C.sizeof(gui)
@@ -229,6 +234,14 @@ class Native:
         observed(lambda state: self.user.GetForegroundWindow() == hwnd and
                  state.get("focused") == "1" and state.get("down") == "0",
                  "Editor did not observe native focus before click")
+        # Native backends also poll the OS cursor after activation. Keep that position
+        # consistent with the owned HWND message instead of racing a stale screen point.
+        screen = W.POINT(x, y)
+        require(self.user.ClientToScreen(hwnd, C.byref(screen)), "Cannot locate native pointer target")
+        moved = bool(self.user.SetCursorPos(screen.x, screen.y))
+        self.record("set_cursor", hwnd=int(hwnd), client=[x, y], screen=[screen.x, screen.y],
+                    accepted=moved, window=self.observe(hwnd))
+        require(moved, "Cannot move the native OS cursor")
         self.post(hwnd, 0x200, 0, (y << 16) | x)
         observed(lambda state: len(state.get("pointer", "").split(",")) == 2 and
                  all(abs(float(value) - expected) < 1 for value, expected in

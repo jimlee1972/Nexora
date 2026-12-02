@@ -325,7 +325,9 @@ GUI source invalidation/cancellation and state-export writer ownership with thei
 Each GUI click observes actual Editor focus, pointer, press and release before testing its result;
 the complete gesture shares the original ten-second input bound without retrying the click.
 When the launched game owns the Windows foreground lock, native input queues attach only for
-activation and always detach before the observed gesture. The state-export C# writer is compiled
+activation and always detach before the observed gesture. The gesture moves and records the
+actual OS cursor before acknowledging pointer delivery, keeping native polling and owned-HWND
+messages consistent. The state-export C# writer is compiled
 as `NexoraShowcaseStateExportFixture` during test-host build; the functional test loads its DLL,
 retaining its twenty-second outer bound and five-second incomplete-publication check without
 including cold Roslyn compilation in that budget.
