@@ -203,6 +203,8 @@ public:
   InspectorOpaqueInfo(const EditorImGuiHost &host);
   [[nodiscard]] static std::optional<std::array<float, 2>>
   ReflectedPropertyPosition(const EditorImGuiHost &host, std::string_view path);
+  [[nodiscard]] static std::optional<std::array<float, 4>>
+  ReflectedPropertyBounds(const EditorImGuiHost &host, std::string_view path);
   [[nodiscard]] static std::optional<std::array<float, 2>>
   ReflectedArrayControlPosition(const EditorImGuiHost &, runtime::TypeId, std::string_view path,
                                 std::string_view action,

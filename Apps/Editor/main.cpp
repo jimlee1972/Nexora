@@ -4714,6 +4714,10 @@ int RunGraphical(std::optional<ProjectState> project,
         const auto name = "array_value_" + std::to_string(index);
         const auto path = "samples[" + std::to_string(index) + ']';
         record(name.c_str(), Access::ReflectedPropertyPosition(ui, path));
+        if (const auto bounds = Access::ReflectedPropertyBounds(ui, path)) {
+          record((name + "_min").c_str(), std::array{(*bounds)[0], (*bounds)[1]});
+          record((name + "_max").c_str(), std::array{(*bounds)[2], (*bounds)[3]});
+        }
       }
       geometry << " rebase_keys=";
       for (const bool key : Access::PrefabRebaseKeys(ui))

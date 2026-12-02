@@ -8,7 +8,7 @@ the unchanged full Editor suite.
 
 ## Manual build and release control
 
-All six workflow entry points are manual-only. Pushes, tags, PRs, merges and environment startup
+All build workflow entry points are manual-only. Pushes, tags, PRs, merges and environment startup
 never launch a repository build. Agents must not invoke local builds or dispatch Actions without
 an explicit request to run them. Existing build/packaging scripts remain the implementation used
 by Actions; Editor project Build/Play remains an explicit user action.
@@ -307,3 +307,14 @@ After the cloud-priorities candidate merged into main, its branch-only wrapper w
 integration acceptance remains available through the separate manual `cloud-integration.yml`
 entry; it is not silently skipped behind a retired feature-branch condition. This repairs the
 routing failure observed in manual Build run 46892041992 without changing its strict tests.
+
+
+## Focused native 2D regression diagnostics
+
+The manual **2D Native Regression Diagnostics** workflow builds the actual graphical Editor and
+runs reflected numeric/array controls, the real compiler diagnostic route and Sprite-mask GPU
+pixels. It retains native screenshots/streams and reports the pinned Zig compiler's invalid-build
+exit code after the native gesture test, so the probe does not warm its measured startup path.
+The existing native gesture deadlines, Save/Undo/Redo/readonly checks and pixel assertions remain.
+Focused diagnostics supplement the full Build workflow; merge still requires applicable full CI
+at the current source. This entry is dispatched only on an explicit user request.

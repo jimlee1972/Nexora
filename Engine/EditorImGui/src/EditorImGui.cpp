@@ -636,6 +636,7 @@ struct EditorImGuiHost::State final {
   ReflectedInspector reflected_inspector;
   bool reflected_metadata_reload{};
   std::vector<std::pair<std::string, std::array<float, 2>>> reflected_positions;
+  std::vector<std::pair<std::string, std::array<float, 4>>> reflected_bounds;
   std::vector<std::pair<std::string, std::array<float, 2>>> reflected_choice_positions;
   std::vector<std::pair<std::string, bool>> reflected_mixed;
   struct ReflectedArrayControl final {
@@ -3751,6 +3752,7 @@ void DrawInspector(StateT &state, SceneDocument *scene, ProjectContentSession *c
   state.inspector_opaque_info.clear();
   state.reflected_choice_positions.clear();
   state.reflected_positions.clear();
+  state.reflected_bounds.clear();
   state.reflected_mixed.clear();
   state.reflected_array_controls.clear();
   state.reflected_rendered_types.clear();
@@ -6255,6 +6257,7 @@ std::string_view EditorImGuiHost::ProjectSelectorError() const noexcept {
 bool EditorImGuiHost::SetReflectedInspector(const ReflectedInspector &catalog) {
   Activate(state_->context);
   state_->reflected_positions.clear();
+  state_->reflected_bounds.clear();
   state_->reflected_mixed.clear();
   return state_->reflected_inspector.SetComponents(catalog.Components());
 }
@@ -10965,6 +10968,13 @@ EditorImGuiTestAccess::ReflectedPropertyPosition(const EditorImGuiHost &host,
   for (const auto &[name, point] : host.state_->reflected_positions)
     if (name == path)
       return point;
+  return {};
+}
+std::optional<std::array<float, 4>>
+EditorImGuiTestAccess::ReflectedPropertyBounds(const EditorImGuiHost &host, std::string_view path) {
+  for (const auto &[name, bounds] : host.state_->reflected_bounds)
+    if (name == path)
+      return bounds;
   return {};
 }
 std::optional<std::array<float, 2>> EditorImGuiTestAccess::ReflectedArrayControlPosition(

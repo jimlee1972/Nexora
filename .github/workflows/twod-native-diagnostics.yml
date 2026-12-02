@@ -1,0 +1,79 @@
+name: 2D Native Regression Diagnostics
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: twod-native-diagnostics-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      SLANG_VERSION: 2026.18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: lukka/get-cmake@latest
+      - uses: mlugg/setup-zig@v2
+        with:
+          version: 0.17.1
+      - name: Install native test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes libvulkan1 libvulkan-dev mesa-vulkan-drivers vulkan-validationlayers libx11-dev xvfb xdotool glslang-tools libssl-dev python3-pil
+          python3 -c 'from PIL import Image'
+      - name: Install pinned Slang
+        run: |
+          set -euo pipefail
+          nexora_slang_archive="$RUNNER_TEMP/slang-linux.tar.gz"
+          nexora_slang_root="$RUNNER_TEMP/nexora-slang"
+          curl --fail --location --retry 3 --output "$nexora_slang_archive" "https://github.com/shader-slang/slang/releases/download/v${SLANG_VERSION}/slang-${SLANG_VERSION}-linux-x86_64.tar.gz"
+          mkdir -p "$nexora_slang_root"
+          tar -xzf "$nexora_slang_archive" -C "$nexora_slang_root"
+          nexora_slang_candidates="$(rg --files --hidden --no-ignore "$nexora_slang_root" | rg '/slangc$')"
+          nexora_slang_compiler="${nexora_slang_candidates%%$'\n'*}"
+          test -n "$nexora_slang_compiler"
+          dirname "$nexora_slang_compiler" >> "$GITHUB_PATH"
+          "$nexora_slang_compiler" -v
+      - name: Configure the graphical integrated 2D host
+        run: cmake --preset linux-development -DNEXORA_ENABLE_2D=ON -DNEXORA_ENABLE_PHYSICS_2D=ON -DNEXORA_ENABLE_ZIG_GAMEPLAY=ON -DNEXORA_ENABLE_SLANG=ON -DNEXORA_ENABLE_VULKAN_BACKEND=ON -DNEXORA_ENABLE_EDITOR_GRAPHICAL_SHELL=ON -DNEXORA_BUILD_PROJECT_PLAYER=ON -DNEXORA_ENABLE_PROJECT_PLAYER_NATIVE=ON -DNEXORA_CRYPTOGRAPHY_BACKEND=OPENSSL
+      - name: Build focused native and Inspector targets
+        run: cmake --build --preset linux-development --target NexoraEditor NexoraReflectedInspectorTests NexoraReflectedArrayUiTests NexoraReflectedInspectorUiTests NexoraEditorSpriteMaskNativeTests --parallel 4
+      - name: Require and run the five strict regression cases
+        run: |
+          ctest --preset linux-development -N -R '^editor\.(linux_reflected_arrays|linux_build_diagnostics|reflected_array_ui|reflected_inspector_ui|sprite_mask_native)$' | grep -q 'Total Tests: 5'
+          ctest --preset linux-development -V -R '^editor\.(linux_reflected_arrays|linux_build_diagnostics|reflected_array_ui|reflected_inspector_ui|sprite_mask_native)$' --output-log build/linux-development/focused-native-tests.log
+      - name: Observe pinned compiler failure semantics after the native test
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, subprocess, tempfile, time
+          with tempfile.TemporaryDirectory(prefix='nexora-zig-error-probe-') as temporary:
+              pathlib.Path(temporary, 'build.zig').write_text('const unexpected = ;\n')
+              start = time.monotonic()
+              result = subprocess.run(['zig', 'build'], cwd=temporary, capture_output=True, text=True, timeout=60)
+              print(json.dumps({'exit': result.returncode, 'seconds': time.monotonic() - start,
+                                'stdout': result.stdout, 'stderr': result.stderr}))
+              assert result.returncode != 0
+          PY
+      - name: Retain native failure streams
+        if: always()
+        run: |
+          mkdir -p build/linux-development/artifacts/native-build-diagnostics
+          for nexora_diag_root in /tmp/nexora-native-build-diagnostics-*; do
+            if [ -d "$nexora_diag_root/state" ]; then
+              cp -R "$nexora_diag_root/state" "build/linux-development/artifacts/native-build-diagnostics/$(basename "$nexora_diag_root")"
+            fi
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: twod-native-regression-diagnostics
+          path: |
+            build/linux-development/focused-native-tests.log
+            build/linux-development/Testing/Temporary/LastTest.log
+            build/linux-development/artifacts/editor-reflected-arrays/
+            build/linux-development/artifacts/editor-sprite-masks/
+            build/linux-development/artifacts/native-build-diagnostics/
+          if-no-files-found: warn

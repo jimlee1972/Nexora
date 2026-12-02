@@ -12,6 +12,7 @@ import time
 from LinuxDisplayAcceptance import launch, request_window_close, start_xvfb, wait_for_window
 from LinuxReflectedInspector import rendered_pixels, native_point, wait_native_pixels
 from NativeSceneInput import NativeSceneInput
+from LinuxAuthoredPreview import screenshot
 
 
 def require(value, message):
@@ -39,9 +40,12 @@ def main():
     parser = argparse.ArgumentParser()
     for name in ('editor', 'fixture', 'xvfb', 'xdotool'):
         parser.add_argument('--' + name, required=True)
+    parser.add_argument('--evidence-dir', type=Path)
     args = parser.parse_args()
-    scratch = Path(tempfile.mkdtemp(prefix='nexora-native-arrays-'))
-    process = xvfb = driver = None
+    scratch = (args.evidence_dir / f'attempt-{time.time_ns()}' if args.evidence_dir else
+               Path(tempfile.mkdtemp(prefix='nexora-native-arrays-')))
+    scratch.mkdir(parents=True, exist_ok=True)
+    process = xvfb = driver = window = None
     launch_number = 0
     try:
         root = scratch / 'project'
@@ -109,10 +113,12 @@ def main():
                        for pixel in observed) >= 10
 
         def caret(observed):
-            # Four columns immediately after the initial single digit; an active caret has
-            # a tall white stroke, unlike the digit's trailing antialiased pixels.
-            return any(sum(min(observed[row * 4 + column]) >= 200 for row in range(17)) >= 9
-                       for column in range(4))
+            # A newly presented tall white stroke proves caret focus. Compare the actual
+            # widget rectangle with its inactive pixels, independent of field/font width.
+            return any(sum(min(observed[row * input_width + column]) >= 200 and
+                           min(unfocused_pixels[row * input_width + column]) < 200
+                           for row in range(input_height)) >= 9
+                       for column in range(input_width))
 
         def click(window, x, y, enabled=True):
             patch = (x - 8, y - 6, 16, 12)
@@ -208,22 +214,32 @@ def main():
         # This ImGui InputText version keeps a fixed frame color. Observe its caret rather
         # than treating a hover/background change as evidence of text-input focus.
         x, y = native_point(driver, 'array_value_0')
-        # The reflected InputText is 180 logical pixels wide. Its right side can lie
-        # beneath the child's scrollbar, so click the visible first third of the field.
-        value_left = x - 90
-        send('mousemove', '--window', window, str(value_left + 60), str(y))
+        left, top = native_point(driver, 'array_value_0_min')
+        right, bottom = native_point(driver, 'array_value_0_max')
+        input_width, input_height = right - left, bottom - top
+        require(input_width > 0 and input_height >= 9, 'Native numeric bounds are empty')
+        input_rectangle = (left, top, input_width, input_height)
+        unfocused_pixels = pixels(window, input_rectangle)
+        send('mousemove', '--window', window, str(x), str(y))
         send('mousedown', '1')
         try:
-            wait_pixels(window, (value_left + 8, y - 8, 4, 17), caret, 'numeric input caret focus')
+            focused_pixels = wait_pixels(window, input_rectangle, caret, 'numeric input caret focus')
+            if args.evidence_dir:
+                screenshot(display, int(window), scratch / 'numeric-focused.png')
         finally:
             send('mouseup', '1')
         key('ctrl+a')
         send('type', '--clearmodifiers', '--delay', '20', '--', '3.5')
         # The last digit lies beyond the old single digit/caret. Observe actual draft text
         # before Return; no edit is repeated if input/focus delivery fails on a slow frame.
-        wait_pixels(window, (value_left + 17, y - 7, 7, 14),
-                    lambda p: sum(min(pixel) >= 200 for pixel in p) >= 8,
+        focused_right = max(index % input_width for index, pixel in enumerate(focused_pixels)
+                            if min(pixel) >= 200)
+        wait_pixels(window, input_rectangle,
+                    lambda p: sum(min(pixel) >= 200 and index % input_width > focused_right + 2
+                                  for index, pixel in enumerate(p)) >= 8,
                     'typed numeric draft')
+        if args.evidence_dir:
+            screenshot(display, int(window), scratch / 'numeric-draft.png')
         key('Return')
         save([3.5, 2.])
         close_host(window)
@@ -245,6 +261,11 @@ def main():
     finally:
         if process is not None:
             if process.poll() is None:
+                if args.evidence_dir and window is not None:
+                    try:
+                        screenshot(display, int(window), scratch / 'failure.png')
+                    except Exception as error:
+                        print(f'Failure screenshot unavailable: {error}', flush=True)
                 process.kill()
             _, diagnostics = process.communicate(timeout=10)
             print(diagnostics[-8192:], flush=True)
@@ -252,7 +273,8 @@ def main():
             if xvfb.poll() is None:
                 xvfb.terminate()
             xvfb.communicate(timeout=10)
-        shutil.rmtree(scratch)
+        if not args.evidence_dir:
+            shutil.rmtree(scratch)
 
 
 if __name__ == '__main__':

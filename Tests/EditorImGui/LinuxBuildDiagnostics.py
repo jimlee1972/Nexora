@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import sys
 import tempfile
 import time
 from LinuxDisplayAcceptance import launch, request_window_close, start_xvfb, wait_for_window
@@ -212,6 +213,9 @@ def main():
     finally:
         if driver is not None:
             driver.abort()
+            if not passed:
+                print(captured[-65536:].decode("utf-8", errors="replace"),
+                      file=sys.stderr, flush=True)
         elif process is not None:
             if process.poll() is None:
                 process.kill()
