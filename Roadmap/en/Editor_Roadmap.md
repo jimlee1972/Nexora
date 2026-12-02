@@ -1,5 +1,15 @@
 # Nexora Graphical Editor Roadmap
 
+### Display startup failure context — manual CI pending
+
+The explicit-project display-acceptance wait now invokes the existing bounded process/X11
+observer after its original 15s deadline fails and before cleanup. It retains context without
+accepting a late window or changing the failed outcome, inputs, pixels or permissions. This
+diagnostic hook is implemented from newer main; compiled/native and negative-path validation
+remain pending a user-requested manual Action. It does not deliver the preserved failed UI
+overlay or classify its startup cause. See [scope and evidence](../../Tools/Build/evidence/EditorWorkflow/Display-Startup-Context-Linux.md).
+ED-WF-05/08/09 and milestone counts remain unchanged.
+
 ### ED-WF-05 → ED-WF-08 → ED-WF-09: later source55 Cloud result (2026-12-02)
 
 The [latest recorded cohort](../../Tools/Build/evidence/EditorWorkflow/ED-WF-05-08-09-Cloud-ReloadFailure-2026-12-02.md) is **not accepted**:
