@@ -29,7 +29,7 @@ int BioRead(BIO *bio, char *data, int size) {
   }
   if (!data || size <= 0)
     return 0;
-  const auto count = std::min(static_cast<std::size_t>(size), io.incoming.front().size());
+  const auto count = (std::min)(static_cast<std::size_t>(size), io.incoming.front().size());
   std::memcpy(data, io.incoming.front().data(), count);
   io.incoming.pop_front(); // Datagram reads consume exactly one record, including on truncation.
   return static_cast<int>(count);
@@ -184,7 +184,7 @@ public:
       started_ = true;
       start_ = now;
     }
-    now_ = std::max(now_, now);
+    now_ = (std::max)(now_, now);
     if (!ready_ && now_ - start_ >= options_.handshake_timeout_milliseconds) {
       Close();
       return;

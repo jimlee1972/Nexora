@@ -51,6 +51,7 @@ Validation on 2026-12-02:
 | NONE headless target and native test commands below | PASS: 5 passed, 3 DTLS cases explicitly skipped |
 | `ldd build/network-no-dtls/Engine/Network/libNexoraNetwork.so` | No SSL/Crypto dependency |
 | Touched C++ clang-format, Python byte compilation, changed Markdown links and `git diff --check` | PASS |
+| GCC syntax check of the actual DTLS source with injected Windows-style `min/max` macros | PASS after parenthesizing the two standard algorithm calls; hosted MSVC revalidation remains required |
 
 ```bash
 cmake -S . -B build/network-no-dtls -G Ninja -DCMAKE_BUILD_TYPE=Development -DNEXORA_HEADLESS=ON -DNEXORA_NETWORK_DTLS_BACKEND=NONE
