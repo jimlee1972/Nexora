@@ -2284,13 +2284,26 @@ The `ai.v2_m7_navigation_crowd_policy` contract queues 5,000 navigation requests
 `NexoraAIIntegration` module now projects valid AI `CharacterIntent` locomotion into Runtime's
 horizontal motor input without changing either module's dependency direction. A portable
 multi-world self-play coordinator adds deterministic world seeds, a per-tick service budget,
-round-robin fairness, per-world deferred-policy cache isolation, and failure containment. Production
-NavMesh streaming, job-system adapters, policy backends, and large-scale/distributed training
-orchestration remain open.
+round-robin fairness, per-world deferred-policy cache isolation, and failure containment.
+
+✅ The Core JobSystem adapter provides explicit bounded async dispatch, owned topology snapshots,
+queued/running cancellation, per-agent coalescing, nonblocking result publication, stale-generation
+rejection and worker-failure isolation. `ai.navigation_jobs` checks concurrency/lifetime contracts
+and 5,000 requests on four workers with a 32-query budget. See
+[acceptance evidence](../../Tests/AI/navigation-jobs-acceptance.md) for validation status. Production
+NavMesh streaming, policy backends, and large-scale/distributed training orchestration remain open.
 
 ---
 
 # V2-M8 Portable Pose Search Status
+
+> **CPU character pose consumer (2026-12-02):** ✅ `CharacterPoseRuntime` joins complete TRS
+> sampling to visible-pose history, residual velocity, interruption/reset policy and CPU
+> hierarchy/inverse-bind palettes. An explicit Runtime reference drives compressed synchronized
+> Idle/Walk/Run into a skinning palette and an authored-root-motion motor, including fixed-input
+> replay and teleport/reactivation. See [acceptance evidence](../../Tests/Animation/character-runtime-acceptance.md).
+> Clip-root-curve extraction, production state/event/cook integration, motion warping and GPU gates
+> remain open. V2-M8 and overall V2 progress are unchanged.
 
 > **Portable inertial TRS blend slice (2026-10-08):** ✅ `InertialPoseBlend` owns local
 > translation, principal rotation-vector, and log-scale offsets with caller-provided residual
@@ -2299,7 +2312,7 @@ orchestration remain open.
 > can consume synchronized compressed TRS graph poses. `animation.v2_m8_inertial_pose_blend` verifies
 > initial velocity, dense independent polynomial references, rotations, moving targets, graph use,
 > deadlines, overflow rejection and capacity. See [acceptance evidence](../../Tests/Animation/inertial-blend-acceptance.md).
-> Runtime history estimation/interruption policy, motion warping, GPU and authoring gates remain
+> Production state/event integration, clip root-motion extraction, motion warping, GPU and authoring gates remain
 > open. V2-M8 stays open; overall V2 progress remains 46%.
 
 > **Portable synchronized TRS graph slice (2026-10-08):** ✅ `SynchronizedPoseGraph`
@@ -2309,7 +2322,7 @@ orchestration remain open.
 > preservation are validated. `animation.v2_m8_synchronized_trs_graph` covers marker-driven sampling,
 > ownership/order, leadership, rotation, pause, numeric extremes, budget limits, and retarget use.
 > See [acceptance evidence](../../Tests/Animation/pose-graph-acceptance.md). This is a portable visual
-> blend graph; Runtime transform/event/root-motion adapters, marker authoring, Runtime inertial history adapters,
+> blend graph; Production event/clip-root-motion adapters, marker authoring,
 > motion warping, and GPU gates remain open. V2-M8 stays open; overall V2 progress remains 46%.
 
 > **Portable marker synchronization slice (2026-10-08):** ✅ `SyncGroup` in `NexoraAnimation`
@@ -2319,7 +2332,7 @@ orchestration remain open.
 > leadership, marker wrap, fallback, capacity, and numeric extremes; `build.animation_profiles`
 > verifies all Animation sources are omitted when disabled. `AnimationGraph::Synchronize` provides a visual
 > seek without publishing seek displacement as root motion, covered by `runtime.v1_m9_presentation`.
-> Marker authoring, Runtime TRS application, inertial history adapters, motion warping, and GPU gates remain
+> Marker authoring, production state/event integration, clip root-motion extraction, motion warping, and GPU gates remain
 > open. V2-M8 remains in progress and overall V2 progress remains 46%.
 
 > **Portable compressed pose / local retarget slice (2026-10-07):** ✅ `NexoraAnimation`
@@ -2356,6 +2369,14 @@ diagnostics wire schema plus headless Trace ID aggregation and PluginID cost att
 the five reference-project capability definitions and fast hardening probes for growth,
 disconnect/reconnect drain, rollback, corruption, thermal-policy evidence, and disabled-feature
 footprint.
+
+✅ M10 now also has an authenticated persistent Shared DDC reference service and leased raw-cook
+worker processes. Transactional completion, restart/expiry, stale-result rejection, bounded retries
+and cancellation races have [cloud evidence](../../Tools/Production/distributed-cook-acceptance.md).
+✅ Fixed CPU merged-mesh and optional Slang compute SPIR-V executors additionally have
+[actual independent-worker evidence](../../Tools/Production/production-executors-acceptance.md),
+with SDK/platform fingerprints and capability-filtered leases. Full asset/shader profiles,
+production hosting and fleet deployment remain open.
 
 These foundations are not acceptance substitutes for production media backends, hosted/distributed
 build infrastructure, Android/iOS/Desktop/Server remote-tool hosts, complete reference projects,

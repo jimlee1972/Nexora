@@ -80,6 +80,8 @@ class DerivedDataCache:
         return sha256(canonical_bytes(descriptor))
 
     def path(self, key: str) -> Path:
+        if not re.fullmatch(r"[0-9a-f]{64}", key):
+            raise ValueError("invalid DDC derivation key")
         return self.root / key[:2] / key[2:]
 
     def load(self, key: str) -> bytes | None:
@@ -88,10 +90,18 @@ class DerivedDataCache:
 
     def store(self, key: str, artifact: bytes) -> Path:
         path = self.path(key)
-        if path.exists() and path.read_bytes() != artifact:
-            raise RuntimeError(f"DDC collision for {key}")
-        if not path.exists():
-            write_atomic(path, artifact)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        temporary = path.with_name(f".{path.name}.{os.getpid()}.{secrets.token_hex(8)}.tmp")
+        try:
+            temporary.write_bytes(artifact)
+            try:
+                # Publish without replacement: competing writers cannot overwrite an immutable key.
+                os.link(temporary, path)
+            except FileExistsError:
+                if path.read_bytes() != artifact:
+                    raise RuntimeError(f"DDC collision for {key}") from None
+        finally:
+            temporary.unlink(missing_ok=True)
         return path
 
 
@@ -120,7 +130,8 @@ def derivation_key(kind: str, tool: str, tool_version: str,
                    input_addresses: list[str], settings: dict[str, Any]) -> str:
     if not kind or not tool or not tool_version:
         raise ValueError("artifact derivation identity must be non-empty")
-    if any(not address.startswith("sha256:") or len(address) != 71 for address in input_addresses):
+    if any(not isinstance(address, str) or not re.fullmatch(r"sha256:[0-9a-f]{64}", address)
+           for address in input_addresses):
         raise ValueError("artifact inputs must use sha256 content addresses")
     descriptor = {
         "protocol_version": ARTIFACT_PROTOCOL_VERSION,
@@ -140,6 +151,8 @@ def distributed_work_unit(kind: str, tool: str, tool_version: str,
     return {
         "schema_version": ARTIFACT_PROTOCOL_VERSION,
         "kind": kind,
+        "tool": tool,
+        "tool_version": tool_version,
         "work_id": derivation_key(kind, tool, tool_version, input_addresses, settings),
         "inputs": sorted(input_addresses),
         "settings": settings,
@@ -153,6 +166,11 @@ class SharedDerivedDataCache:
         self.local = local
         self.remote_get = remote_get
         self.remote_put = remote_put
+
+    key = staticmethod(DerivedDataCache.key)
+
+    def path(self, key: str) -> Path:
+        return self.local.path(key)
 
     def load(self, key: str) -> bytes | None:
         local = self.local.load(key)
@@ -305,7 +323,8 @@ def worker_request(request: dict[str, Any]) -> dict[str, Any]:
     return {"artifact_hex": artifact.hex()}
 
 
-def isolated_import(source: Path, ddc: DerivedDataCache, settings: dict[str, Any]) -> dict[str, Any]:
+def isolated_import(source: Path, ddc: DerivedDataCache | SharedDerivedDataCache,
+                    settings: dict[str, Any]) -> dict[str, Any]:
     # Read the source exactly once and hand the worker those same bytes
     # (rather than a path it re-reads independently), so the artifact's
     # embedded source_sha256 and the DDC cache key it is stored under always
@@ -316,6 +335,11 @@ def isolated_import(source: Path, ddc: DerivedDataCache, settings: dict[str, Any
         source_bytes = source.read_bytes()
     except OSError as error:
         return {"ok": False, "error": str(error)}
+    key = ddc.key(source_bytes, "raw", "1", settings)
+    cached = ddc.load(key)
+    if cached is not None:
+        return {"ok": True, "key": key, "artifact": str(ddc.path(key)),
+                "artifact_sha256": sha256(cached)}
     request = {"source_hex": source_bytes.hex(), "settings": settings}
     process = subprocess.run(
         [sys.executable, str(Path(__file__).resolve()), "_worker"],
@@ -325,7 +349,6 @@ def isolated_import(source: Path, ddc: DerivedDataCache, settings: dict[str, Any
         return {"ok": False, "error": f"import worker exited with code {process.returncode}"}
     response = json.loads(process.stdout)
     artifact = bytes.fromhex(response["artifact_hex"])
-    key = ddc.key(source_bytes, "raw", "1", settings)
     path = ddc.store(key, artifact)
     return {"ok": True, "key": key, "artifact": str(path), "artifact_sha256": sha256(artifact)}
 
@@ -421,6 +444,9 @@ def parser() -> argparse.ArgumentParser:
         command.add_argument("inputs", nargs="+", type=Path)
         command.add_argument("--ddc", type=Path, required=True)
         command.add_argument("--output", type=Path)
+        if name != "validate":
+            command.add_argument("--shared-ddc-url")
+            command.add_argument("--shared-ddc-token-file", type=Path)
     diff = commands.add_parser("diff")
     diff.add_argument("before", type=Path)
     diff.add_argument("after", type=Path)
@@ -435,6 +461,11 @@ def parser() -> argparse.ArgumentParser:
     partition.add_argument("--split-threshold", type=int, default=8)
     partition.add_argument("--previous", type=Path)
     partition.add_argument("--changed-region", action="append")
+    hlod = commands.add_parser("hlod")
+    hlod.add_argument("source", type=Path)
+    hlod.add_argument("--output", type=Path, required=True)
+    hlod.add_argument("--max-vertices", type=int, default=4096)
+    hlod.add_argument("--max-indices", type=int, default=24576)
     commands.add_parser("_worker")
     return root
 
@@ -462,9 +493,28 @@ def main() -> int:
                                            args.split_threshold, previous, changed)
             write_atomic(args.output, canonical_bytes(result))
             return 0
+        if args.command == "hlod":
+            from ProductionExecutors import MAX_RESULT, MAX_SOURCE, build_hlod, decode_json
+            with args.source.open("rb") as stream:
+                source = stream.read(MAX_SOURCE + 1)
+            if len(source) > MAX_SOURCE:
+                raise ValueError("HLOD source budget exceeded")
+            result = canonical_bytes(build_hlod(decode_json(source), {
+                "max_vertices": args.max_vertices, "max_indices": args.max_indices}))
+            if len(result) > MAX_RESULT:
+                raise ValueError("HLOD artifact budget exceeded")
+            write_atomic(args.output, result)
+            return 0
         failures = []
         results = []
         cache = DerivedDataCache(args.ddc)
+        if args.command != "validate":
+            if bool(args.shared_ddc_url) != bool(args.shared_ddc_token_file):
+                raise ValueError("shared DDC requires both URL and token file")
+            if args.shared_ddc_url:
+                from SharedDdc import HttpSharedDdc
+                remote = HttpSharedDdc(args.shared_ddc_url, args.shared_ddc_token_file)
+                cache = SharedDerivedDataCache(cache, remote.get, remote.put)
         for source in sorted(args.inputs, key=lambda path: path.as_posix()):
             if not source.is_file():
                 failures.append({"source": str(source), "error": "not a file"})

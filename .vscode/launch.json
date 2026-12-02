@@ -5,9 +5,8 @@
       "name": "Nexora Host (Windows)",
       "type": "cppvsdbg",
       "request": "launch",
-      "program": "${command:cmake.launchTargetPath}",
-      "cwd": "${workspaceFolder}",
-      "preLaunchTask": "CMake: build",
+      "program": "${input:executable}",
+      "cwd": "${input:workingDirectory}",
       "stopAtEntry": false,
       "console": "integratedTerminal"
     },
@@ -15,10 +14,13 @@
       "name": "Nexora Zig Showcase (Windows)",
       "type": "cppvsdbg",
       "request": "launch",
-      "program": "${command:cmake.launchTargetPath}",
-      "cwd": "${workspaceFolder}",
-      "preLaunchTask": "CMake: build Zig Showcase",
-      "args": ["--headless", "--validate-v1", "--frames=4"],
+      "program": "${input:executable}",
+      "cwd": "${input:workingDirectory}",
+      "args": [
+        "--headless",
+        "--validate-v1",
+        "--frames=4"
+      ],
       "stopAtEntry": false,
       "console": "integratedTerminal"
     },
@@ -26,10 +28,21 @@
       "name": "Nexora Host (macOS/Linux)",
       "type": "lldb",
       "request": "launch",
-      "program": "${command:cmake.launchTargetPath}",
-      "cwd": "${workspaceFolder}",
-      "preLaunchTask": "CMake: build",
+      "program": "${input:executable}",
+      "cwd": "${input:workingDirectory}",
       "args": []
+    }
+  ],
+  "inputs": [
+    {
+      "id": "executable",
+      "type": "promptString",
+      "description": "Absolute path to an extracted/prebuilt Nexora executable"
+    },
+    {
+      "id": "workingDirectory",
+      "type": "promptString",
+      "description": "Directory containing the extracted/prebuilt executable"
     }
   ]
 }

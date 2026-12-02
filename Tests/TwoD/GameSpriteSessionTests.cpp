@@ -709,7 +709,8 @@ void ClipDependencyReimport() {
   std::array<NexoraTwoDEvent, 4> events{};
   NexoraTwoDAnimationResult result{};
   const auto advance = [&](double delta) {
-    return api.advance_animation(api.context, entity, delta, events.data(), events.size(), &result);
+    return api.advance_animation(api.context, entity, delta, events.data(),
+                                 static_cast<std::uint32_t>(events.size()), &result);
   };
   const auto start = [&] {
     Check(api.play_animation(api.context, entity, clip_id.high, clip_id.low, 2) == 0 &&

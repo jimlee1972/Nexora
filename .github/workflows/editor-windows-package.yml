@@ -1,14 +1,16 @@
 name: Windows Editor package
 on:
   workflow_dispatch:
+  workflow_call:
 permissions:
   contents: read
 jobs:
   package:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: windows-latest
-    timeout-minutes: ${{ (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/build/editor-logo-splash') && 90 || 35 }}
+    timeout-minutes: 90
     env:
-      NEXORA_EDITOR_RELOAD_CYCLES: ${{ (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/build/editor-logo-splash') && '32' || '0' }}
+      NEXORA_EDITOR_RELOAD_CYCLES: '32'
     permissions:
       contents: read
       actions: write

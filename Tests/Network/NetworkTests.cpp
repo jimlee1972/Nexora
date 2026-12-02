@@ -45,7 +45,8 @@ std::span<const std::byte> Bytes(std::string_view text) {
 
 void Connect(Connection &client, Connection &server, std::uint64_t time = 0) {
   Require(client.Connect(), "client could not start connection");
-  Advance(client, server, time);
+  for (int phase = 0; phase < 3; ++phase)
+    Advance(client, server, time);
   Require(client.State() == ConnectionState::Connected, "client did not connect");
   Require(server.State() == ConnectionState::Connected, "server did not connect");
 }
@@ -303,7 +304,7 @@ void TestServerRuntimeByteBudgetDefersOversizedPacket() {
   ServerRuntime runtime(config, simulation);
   Require(runtime.Admit(1, server) == AdmissionResult::Accepted, "client was not admitted");
 
-  // Connection::Tick() strips the internal channel-type prefix byte before a received packet is
+  // Connection::Tick() strips the internal session header before a received packet is
   // queued, so its payload size here is the raw text length, not the wire size Send() transmits.
   Require(client.Send(1, ChannelSemantics::ReliableOrdered, Bytes("abc")),
           "first packet send failed"); // received payload: 3 bytes

@@ -329,4 +329,20 @@ if(BUILD_TESTING)
     NAME build.v2_production_toolchain
     COMMAND "${Python3_EXECUTABLE}"
             "${CMAKE_CURRENT_SOURCE_DIR}/Tools/Production/TestNexoraTool.py")
+  add_test(
+    NAME build.shared_ddc_service
+    COMMAND "${Python3_EXECUTABLE}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/Tools/Production/TestSharedDdc.py")
+  set_tests_properties(build.shared_ddc_service PROPERTIES TIMEOUT 60)
+  add_test(
+    NAME build.distributed_cook_workers
+    COMMAND "${Python3_EXECUTABLE}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/Tools/Production/TestDistributedBuild.py")
+  set_tests_properties(build.distributed_cook_workers PROPERTIES TIMEOUT 60)
+  add_test(NAME build.hlod_mesh_workers COMMAND "${Python3_EXECUTABLE}"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Tools/Production/TestProductionExecutors.py" hlod)
+  add_test(NAME build.shader_compile_workers COMMAND "${Python3_EXECUTABLE}"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Tools/Production/TestProductionExecutors.py" shader)
+  set_tests_properties(build.hlod_mesh_workers build.shader_compile_workers PROPERTIES TIMEOUT 60)
+  set_tests_properties(build.shader_compile_workers PROPERTIES SKIP_RETURN_CODE 77)
 endif()

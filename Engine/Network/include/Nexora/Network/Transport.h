@@ -2,10 +2,13 @@
 
 #include "Nexora/Network/Api.h"
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <deque>
+#include <functional>
 #include <memory>
+#include <optional>
 #include <span>
 #include <string>
 #include <vector>
@@ -71,11 +74,26 @@ enum class RejectReason : std::uint8_t {
   ProtocolMismatch,
   BuildMismatch,
   MalformedHandshake,
+  WireVersionMismatch,
+  SessionUnavailable,
+  HandshakeTimeout,
+};
+
+inline constexpr std::uint8_t ConnectionWireVersion = 2;
+inline constexpr std::size_t ConnectionWireHeaderSize = 34;
+struct ConnectionOptions final {
+  std::uint64_t handshake_retry_milliseconds{100};
+  std::uint64_t handshake_timeout_milliseconds{10000};
+  // Optional synchronous eight-byte public nonce salt source. Return false on unavailable entropy.
+  // The library adds a library-wide non-wrapping counter; nonces are freshness tags, not
+  // credentials.
+  std::function<bool(std::span<std::byte>)> entropy_source;
 };
 
 class NEXORA_NETWORK_API Connection final {
 public:
-  Connection(INetTransport &transport, ProtocolIdentity identity, bool server);
+  Connection(INetTransport &transport, ProtocolIdentity identity, bool server,
+             ConnectionOptions options = {});
 
   [[nodiscard]] bool Connect();
   void Disconnect();
@@ -92,14 +110,27 @@ public:
   [[nodiscard]] RejectReason Rejection() const noexcept { return rejection_; }
 
 private:
+  using Nonce = std::array<std::byte, 16>;
+  struct Proposal final {
+    Nonce client{}, server{};
+    std::uint64_t started{};
+  };
+  [[nodiscard]] std::optional<Nonce> NewNonce() const;
+  void ResetDelivery();
   INetTransport &transport_;
   ProtocolIdentity identity_;
   bool server_{};
+  ConnectionOptions options_;
   ConnectionState state_{ConnectionState::Disconnected};
   RejectReason rejection_{RejectReason::None};
   std::uint64_t next_sequence_{};
   std::uint64_t last_sequenced_received_{};
   std::deque<Packet> received_;
+  std::optional<Packet> control_packet_, hello_packet_;
+  Nonce client_nonce_{}, server_nonce_{};
+  std::optional<Proposal> proposal_;
+  std::uint64_t now_{}, handshake_start_{}, last_hello_{};
+  bool handshake_clock_started_{};
 };
 
 } // namespace nexora::network

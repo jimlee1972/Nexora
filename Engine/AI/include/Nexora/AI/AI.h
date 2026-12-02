@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Nexora/AI/Api.h"
+#include "Nexora/Core/JobSystem.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -99,7 +100,8 @@ enum class NavigationResultStatus : std::uint8_t {
   Completed,
   Unreachable,
   Cancelled,
-  Stale
+  Stale,
+  Failed
 };
 
 struct NavigationRequest final {
@@ -125,18 +127,28 @@ struct NavigationSchedulerStats final {
   std::uint64_t cancelled{};
   std::uint64_t stale{};
   std::uint64_t deferred{};
+  std::uint64_t failed{};
   std::size_t max_processed_per_tick{};
 };
 
 class NEXORA_AI_API NavigationQueryScheduler final {
 public:
   explicit NavigationQueryScheduler(std::size_t budget_per_tick);
+  NavigationQueryScheduler(const NavigationQueryScheduler &) = delete;
+  NavigationQueryScheduler &operator=(const NavigationQueryScheduler &) = delete;
   [[nodiscard]] NavigationRequestId Submit(AgentId agent, NavNodeId start, NavNodeId goal,
                                            std::int32_t priority, std::uint64_t tick,
                                            std::uint64_t navigation_generation);
   bool Cancel(NavigationRequestId id);
   std::size_t Process(const HierarchicalNavigationWorld &world, std::uint64_t tick,
                       const INavigationCostProvider *cost = nullptr);
+  // Caller-thread only. Copies the world once per batch; cost must be immutable/thread-safe.
+  // At most budget_per_tick jobs may be outstanding. Repeated dispatch in a tick shares its budget.
+  std::size_t Dispatch(core::JobSystem &jobs, const HierarchicalNavigationWorld &world,
+                       std::uint64_t tick,
+                       std::shared_ptr<const INavigationCostProvider> cost = {});
+  // Nonblocking publication; call before DrainResults and pass the current world's generation.
+  std::size_t Collect(std::uint64_t navigation_generation);
   [[nodiscard]] std::vector<NavigationResult> DrainResults();
   [[nodiscard]] std::size_t PendingCount() const noexcept;
   [[nodiscard]] const NavigationSchedulerStats &Stats() const noexcept { return stats_; }
@@ -146,10 +158,22 @@ private:
     NavigationRequest request;
     bool cancelled{};
   };
+  struct InFlight final {
+    NavigationRequest request;
+    std::shared_ptr<NavigationResult> result;
+    core::JobHandle job;
+    core::CancellationSource cancellation;
+    bool cancelled{};
+  };
+
+  void SortPending(std::uint64_t tick);
 
   std::size_t budget_per_tick_{};
   NavigationRequestId next_id_{1};
   std::vector<Pending> pending_;
+  std::vector<InFlight> in_flight_;
+  std::optional<std::uint64_t> dispatch_tick_;
+  std::size_t dispatched_this_tick_{};
   std::vector<NavigationResult> results_;
   std::unordered_map<AgentId, NavigationRequestId> latest_by_agent_;
   NavigationSchedulerStats stats_{};
@@ -196,9 +220,10 @@ struct UtilityDecision final {
 
 class NEXORA_AI_API UtilityAI final {
 public:
-  [[nodiscard]] std::optional<UtilityDecision>
-  Select(std::span<const UtilityAction> actions, std::uint64_t tick = 0,
-         std::uint32_t current_action_id = 0, double hysteresis = 0.0) const;
+  [[nodiscard]] std::optional<UtilityDecision> Select(std::span<const UtilityAction> actions,
+                                                      std::uint64_t tick = 0,
+                                                      std::uint32_t current_action_id = 0,
+                                                      double hysteresis = 0.0) const;
 };
 
 enum class PerceptionLOD : std::uint8_t { Full, Reduced, Far, Dormant };
@@ -264,12 +289,7 @@ struct PolicyObservation final {
   std::vector<float> values;
 };
 
-enum class PolicyEvaluationStatus : std::uint8_t {
-  Ready,
-  Deferred,
-  Unavailable,
-  Invalid
-};
+enum class PolicyEvaluationStatus : std::uint8_t { Ready, Deferred, Unavailable, Invalid };
 
 class NEXORA_AI_API IPolicyRuntime {
 public:

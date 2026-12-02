@@ -271,10 +271,10 @@ void RebindClock() {
         "new loop did not resume at its start without replay");
   changed.atlas = atlasId;
   changed.frames = {{1, .25, "a"}, {2, .75, "b"}};
-  Check(animator.RebindClip(changed) && animator.RegionId() == 1 && !animator.SourceId(),
+  Check(animator.RebindClip(changed) && animator.RegionId() == 1U && !animator.SourceId(),
         "legacy binding migration");
   changed.frames = {{7, .5, "c"}, {9, 1.5, "d"}};
-  Check(animator.Advance(.125) && animator.RebindClip(changed) && animator.RegionId() == 7 &&
+  Check(animator.Advance(.125) && animator.RebindClip(changed) && animator.RegionId() == 7U &&
             animator.Advance(.25)->region == 9,
         "legacy regions did not preserve normalized progress");
 }

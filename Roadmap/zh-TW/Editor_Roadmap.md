@@ -1,5 +1,14 @@
 # Nexora 圖形化 Editor Roadmap
 
+### ED-WF-05 → ED-WF-08 → ED-WF-09：後續 source55 雲端結果（2026-12-02）
+
+[最新一輪紀錄](../../Tools/Build/evidence/EditorWorkflow/ED-WF-05-08-09-Cloud-ReloadFailure-2026-12-02.md)維持**未驗收**：Development
+configure／build 成功，完整 CTest 為 **570/571、退出碼8、6623.28秒**。原生 SDK 在27次有效替換／
+初期六項預期拒絕後，第28次候選超過不變的90秒期限。完整通過的五階段、70次發布、交錯5／13及
+GUI Build／搬移範圍，僅在對應來源紀錄標註 ✅。未發布覆蓋與原始失敗／編譯輸入均保留；本次
+純文件更新不代表較新乾淨 main 驗收，也不交付該實作。歷史原因及 ED-WF-05／08／09仍未完成；
+**6/9**、**0/8**、**9/11**及其他認領不變。組態／平台／實體缺口與 PR821 的獨立證據維持各自範圍。
+
 ### ✅ Clip 與相依資產即時更新 — Linux（2026-12-02）
 
 設定式 Play 現可暫存 Clip 內容變更及型別資產相依集合的擴張／縮減，保留目前循環的播放
@@ -273,6 +282,18 @@ workspace/document core。**待辦：** 其餘 graphical view、authoring workfl
 shader feature（[證據](../../Tools/Build/evidence/EditorEDM0-VulkanValidation-2026-10-06.md)）。ED-M0 仍待 target-host 與 workflow gate。
 
 ### 可重複建置的 Windows Editor 套件
+
+手動 **Editor Release** 工作流程現可重用 Windows x64 套件管線。
+版本欄位留空時上傳 artifact；提供既有 `editor-v*` 來源 tag 且手動啟動的完整 Build 通過時，
+可建立包含受測 ZIP、checksum 與解壓驗證日誌的 GitHub Release 草稿。
+參閱[發佈操作](../../Tools/Editor/README.md#editor-release-download)。
+組態仍為 Development／Modular；Linux／macOS Editor 發行與獨立乾淨主機驗收維持未完成。
+工作流程語法與可攜式檢查不代表原生 Release 已通過；每個可下載版本仍須通過被呼叫的
+Windows 封裝工作流程。
+參閱[本機驗證快照](../../Tools/Build/evidence/Release-Packaging-2026-12-02.md)。
+
+所有建置／封裝／發佈入口均改為手動；建立 tag 或推送分支不會啟動建置。
+此次觸發政策修改的編譯驗證須待使用者手動執行 Actions。
 
 ✅ 獨立 Windows Editor package 工作流程與可攜式回歸測試已實作僅含 Editor 的
 Development／DX12 ZIP 建置，包含選用的 OpenSSL 執行檔與授權。工作流程

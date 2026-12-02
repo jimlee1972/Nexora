@@ -3936,7 +3936,7 @@ Portable implementation 現已交付 deterministic adaptive hierarchy、CellGrou
 
 ## ✅ V2-M5 — Dedicated Server / Transport Foundation
 
-Portable implementation 現已提供僅設定 renderer-free server closure 的 `linux-headless` preset、caller-owned loopback 與 simulated `INetTransport` pair、portable socket-provider boundary、UDP-oriented datagram、protocol／build handshake rejection、明確 channel semantics，以及 deterministic seeded loss／latency／jitter simulation。Server 擁有 fixed-step scheduling、bounded graceful drain、admission、per-client packet／byte budget、ordered replay capture 與 canonical state hash。Headless acceptance 涵蓋 4,096 筆 malformed corpus、精確 simulation timing、deterministic trace、10,000 次 reconnect／disconnect cycle，以及宣告與 configured-target dependency closure。Native UDP／DTLS 與 production encryption adapter 仍為 backend gate；portable simulated coverage 不代表 production networking 已完成。
+Portable implementation 現已提供僅設定 renderer-free server closure 的 `linux-headless` preset、caller-owned loopback 與 simulated `INetTransport` pair、portable socket-provider boundary、UDP-oriented datagram、protocol／build handshake rejection、明確 channel semantics，以及 deterministic seeded loss／latency／jitter simulation。Server 擁有 fixed-step scheduling、bounded graceful drain、admission、per-client packet／byte budget、ordered replay capture 與 canonical state hash。Headless acceptance 涵蓋 4,096 筆 malformed corpus、精確 simulation timing、deterministic trace、10,000 次 reconnect／disconnect cycle，以及宣告與 configured-target dependency closure。✅ Linux 原生參考 transport 現已提供非阻塞 IPv4／IPv6 UDP、有上限的可靠 ACK／重送／排序、heartbeat 存活檢查，以及可選 OpenSSL DTLS 1.2 PSK／AES-GCM。獨立程序測試涵蓋真實握手、加密的最大尺寸應用封包與斷線；原生測試另涵蓋遺失／重排、backpressure／重連、身分拒絕、竄改／重播及不可用後端拒絕。詳見[原生驗收證據](../../Tests/Network/native-transport-acceptance.md)。✅ Connection wire v2 新增 nonce pair session 隔離、四階段 challenge admission、冪等重複控制、有上限的重試／期限，以及 entropy 不可用時拒絕連線。Portable、UDP 與 DTLS 測試會拒絕延遲舊 unreliable 封包與控制重播，保留目前 inbox／sequence，並涵蓋重建 Connection 物件。兩端必須同步升級；公開 freshness tag 不取代 DTLS 認證。其他目標平台驗收、host／listener／key provisioning 及物理 prediction 整合仍待完成；此範圍不代表 production deployment 已驗收。
 
 先做：
 
@@ -3973,7 +3973,7 @@ Packet Simulation
 
 ## ✅ V2-M6 — Replication / Interest / Prediction / Replay
 
-✅ V2-M6 已完成 portable reference scope：server-authoritative generational identity、含 cross-build hash 的 versioned schema、deterministic snapshot、baseline delta compression、connection-scoped interest、具 per-connection acknowledgement 與 re-entry baseline invalidation 的 dirty-generation dormancy、具序號的 client prediction、會 replay pending input 的 authoritative reconciliation，以及 versioned network replay log。Headless tests 已為 malformed／truncated rejection、baseline expiry、non-global interest、dormant wake-up、connection isolation、測試 latency 下的 deterministic simulation 與 replay reproduction 提供驗收證據。Native transport 與 physics-specific prediction 仍屬獨立 backend／integration gate。
+✅ V2-M6 已完成 portable reference scope：server-authoritative generational identity、含 cross-build hash 的 versioned schema、deterministic snapshot、baseline delta compression、connection-scoped interest、具 per-connection acknowledgement 與 re-entry baseline invalidation 的 dirty-generation dormancy、具序號的 client prediction、會 replay pending input 的 authoritative reconciliation，以及 versioned network replay log。Headless tests 已為 malformed／truncated rejection、baseline expiry、non-global interest、dormant wake-up、connection isolation、測試 latency 下的 deterministic simulation 與 replay reproduction 提供驗收證據。其他原生目標平台驗收、production transport hosting／session 整合與 physics-specific prediction 仍屬獨立 backend／integration gate。
 
 順序：
 
@@ -4020,7 +4020,11 @@ Replay
 > 5,000 個 navigation request 並限制每 tick 最多 32 個 query，也會驗證 5,000 個 far
 > agent 的 phase staggering。新增的 optional `NexoraAIIntegration` module 可將有效 AI
 > `CharacterIntent` locomotion 投影到 Runtime 的水平 motor input，並維持兩模組的依賴邊界。
-> Production NavMesh streaming、job-system adapter 與 policy backend 仍待完成。Portable
+> ✅ Core JobSystem adapter 已提供有預算上限的非同步導航派送、持有的拓撲快照、
+> 排隊／執行中取消，以及呼叫端執行緒的過期／失敗結果發布。`ai.navigation_jobs` 驗證
+> 併發／生命週期契約及四個 worker 上的 5,000 筆查詢；驗證狀態見
+> [驗收證據](../../Tests/AI/navigation-jobs-acceptance.md)。Production NavMesh streaming
+> 與 policy backend 仍待完成。Portable
 > multi-world self-play coordinator 現可依 world ID 推導 deterministic seed、限制每 tick 服務
 > 數量、輪轉公平排程、隔離各 world 的 deferred-policy cache，並限制環境失敗影響範圍。Production
 > training 與 distributed orchestration 仍待完成，
@@ -4053,13 +4057,21 @@ Budgeted Multi-world Self-play Orchestrator
 
 ## V2-M8 — Animation V2
 
+> **CPU 角色姿態 consumer（2026-12-02）：** ✅ `CharacterPoseRuntime` 將完整 TRS
+> 取樣接到可見姿態歷史、殘差速度、中斷／重設政策與 CPU hierarchy／inverse-bind palette。
+> 明確連結 Runtime 的參考流程將壓縮同步 Idle／Walk／Run 姿態接到 skinning palette 與
+> authored-root-motion motor，包含固定輸入重播與瞬移／重新啟用測試。
+> 詳見[驗收證據](../../Tests/Animation/character-runtime-acceptance.md)。Clip root curve 擷取、
+> production state／event／cook 整合、motion warping 與 GPU gate 仍待完成。
+> V2-M8 與 V2 整體進度維持不變。
+
 > **Portable 慣性 TRS blend 切片（2026-10-08）：** ✅ `InertialPoseBlend` 持有 local
 > translation、principal rotation-vector 與 log-scale offset，接受 caller 提供的殘差速度。
 > Quintic correction 保留初始殘差位置／速度，並在有限期限歸零位置／速度／加速度。
 > 更新失敗保留時間；可直接消費 synchronized compressed TRS graph 輸出。
 > `animation.v2_m8_inertial_pose_blend` 驗證初始速度、密集獨立多項式參考、rotation、移動 target、
 > graph 串接、期限、溢位拒絕及容量。詳見[驗收證據](../../Tests/Animation/inertial-blend-acceptance.md)。
-> Runtime 歷史估速／中斷政策、motion warping、GPU 及 authoring gate 仍待完成。
+> Production state／event 整合、clip root-motion 擷取、motion warping、GPU 及 authoring gate 仍待完成。
 > V2-M8 保持未完成；V2 整體進度維持 46%。
 
 > **Portable 同步 TRS graph 切片（2026-10-08）：** ✅ `SynchronizedPoseGraph`
@@ -4068,8 +4080,8 @@ Budgeted Multi-world Self-play Orchestrator
 > 驗證 skeleton identity、joint count、總 sample 預算與失敗時狀態保留。
 > `animation.v2_m8_synchronized_trs_graph` 覆蓋 marker 驅動取樣、ownership/order、leader、rotation、
 > pause、數值極端、容量及 retarget 串接。詳見[驗收證據](../../Tests/Animation/pose-graph-acceptance.md)。
-> 此切片為 portable visual blend graph；Runtime transform/event/root-motion adapter、marker authoring、
-> Runtime inertial history adapter、motion warping 與 GPU gate 仍待完成。V2-M8 保持未完成；V2 整體進度維持 46%。
+> 此切片為 portable visual blend graph；Production event／clip-root-motion adapter、marker authoring、
+> motion warping 與 GPU gate 仍待完成。V2-M8 保持未完成；V2 整體進度維持 46%。
 
 > **Portable marker synchronization 切片（2026-10-08）：** ✅ `NexoraAnimation` 的 `SyncGroup`
 > 提供有上限的 looping clock、deterministic weight leader、相容具名 cyclic marker 對齊，
@@ -4077,7 +4089,7 @@ Budgeted Multi-world Self-play Orchestrator
 > `animation.v2_m8_marker_sync` 驗證領導權、marker wrap、fallback、容量與數值極端；
 > `build.animation_profiles` 驗證停用時剝除所有 Animation source。`AnimationGraph::Synchronize` 提供
 > visual seek，不將 seek 位移發布為 root motion，由 `runtime.v1_m9_presentation` 驗證。
-> Marker authoring、Runtime TRS application、Runtime inertial history adapter、motion warping 與 GPU gate 仍待完成。
+> Marker authoring、production state／event 整合、clip root-motion 擷取、motion warping 與 GPU gate 仍待完成。
 > V2-M8 仍進行中；V2 整體進度維持 46%。
 
 > **Portable 壓縮姿態／local retarget 切片（2026-10-07）：** ✅ `NexoraAnimation`
@@ -4106,7 +4118,7 @@ GPU Pose Sampling
 ✅ Compressed Pose (portable QuantizedTRS storage)
 Runtime Retarget V2 (✅ portable local bind-space mapping; production integration open)
 Motion Warping
-Inertialization (✅ portable velocity-aware TRS correction; Runtime history adapters open)
+Inertialization (✅ portable TRS correction and CPU character history; production graph integration open)
 Sync Group (✅ portable marker clocks and compressed TRS blend graph; authoring/Runtime adapters open)
 Pose Search
 Motion Matching optional
@@ -4168,8 +4180,19 @@ Capture / Encoder optional
 > content-addressed artifact、shader／HLOD／cook deterministic derivation／work ID、
 > local-first Shared DDC fallback、transactional patch verification、generation pin／drain、
 > data-only overlay／localization pack，以及依副檔名與 binary magic 拒絕 native executable。
-> `build.v2_production_toolchain` 涵蓋這些 headless contract。Hosted DDC、distributed worker
-> 部署、簽章與 production rollout 仍待完成，因此 V2-M10 尚未驗收。
+> `build.v2_production_toolchain` 涵蓋這些 headless contract。✅ Shared DDC 參考服務現已新增
+> bearer 認證 HTTP、具 quota 的交易式持久化不可變儲存、驗證後 remote fill，以及實際 import／cook
+> 命令整合。`build.shared_ddc_service` 涵蓋獨立程序、並行衝突／去重、重啟與離線 fallback；詳見
+> [驗收證據](../../Tools/Production/shared-ddc-acceptance.md)。Numeric loopback 以外的遠端 client
+> 必須使用 HTTPS。✅ Raw cook coordinator 現可接收 deterministic job，將有上限的租約 attempt
+> 交給獨立 worker，拒絕過期／已取消結果，並在同一筆持久化交易中發布產物與完成狀態。
+> `build.distributed_cook_workers` 涵蓋重啟／崩潰、逾時、並行接單與取消競態；詳見
+> [Worker 證據](../../Tools/Production/distributed-cook-acceptance.md)。✅ 固定 executor 現可透過
+> 獨立 worker 產生實際 CPU merged-mesh 幾何與可選 Slang compute SPIR-V，並使用 source／SDK／
+> platform 指紋與 capability 篩選租約。幾何會保留 inverse-transpose 法線、鏡像繞序與材質群組；
+> 詳見[Executor 證據](../../Tools/Production/production-executors-acceptance.md)。完整 asset／shader
+> profile、engine ingestion、worker fleet／hosted availability、保留紀錄管理、簽章與 production rollout
+> 仍待完成，因此 V2-M10 尚未驗收。
 
 施工：
 

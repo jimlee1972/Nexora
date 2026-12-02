@@ -47,13 +47,20 @@ system. Artifacts use an explicit `sha256:<digest>` content address, while `deri
 hashes a canonical descriptor containing protocol version, work kind, tool identity/version,
 sorted input content addresses, and canonical settings. `distributed_work_unit()` applies that
 identity to shader, HLOD, and cook jobs, so independently scheduled workers receive the same
-deterministic work ID for identical inputs.
+deterministic work ID for identical inputs. Work descriptors now retain `tool` and `tool_version`
+alongside the identity; derivation hashes are unchanged. Input addresses require lowercase SHA-256
+hex digits.
 
 `SharedDerivedDataCache` is local-first. A local hit never depends on the shared service; a remote
 outage or failed publish cannot stop local development. Remote fills are accepted only when the
 returned content address matches the bytes and are then copied into the immutable local cache.
-This contract intentionally does not define a transport, authentication mechanism, or hosted DDC
-service.
+`SharedDdc.py` now supplies an authenticated HTTP reference service and `HttpSharedDdc` callbacks.
+The import/cook commands accept `--shared-ddc-url` and `--shared-ddc-token-file` together. They check
+local then shared data before spawning the existing isolated importer, preserve deterministic keys
+and reports, and publish new artifacts locally before attempting remote upload. Cache publication
+uses a hard link without replacement: simultaneous writers either share identical bytes or report a
+collision, including across local commandlets. Local cache filesystems must support hard links.
+Keys are exactly 64 lowercase hexadecimal characters, never paths.
 
 LiveOps patch activation is transactional. `PatchVerificationTransaction` validates every manifest
 entry, relative path, allowed remote-content kind, exact byte size, SHA-256 digest, and native-code
@@ -64,6 +71,195 @@ packs, assets, and media remain data-only.
 
 `build.v2_production_toolchain` covers deterministic hash vectors, input-order independence,
 shared-cache fill and outage fallback, corrupt remote rejection, verify-before-activate,
-generation pin/drain, traversal rejection, and native executable rejection. Distributed worker
+generation pin/drain, traversal rejection, and native executable rejection. Distributed scheduler/worker
 deployment, remote service availability/SLOs, signing/key management, and production rollout
 orchestration remain infrastructure gates.
+
+
+## Shared DDC service operation
+
+The reference service owns a SQLite database beneath a trusted, caller-selected root. Each operation
+opens and closes its own connection; one transaction atomically checks the immutable key, payload,
+entry count and byte quota before insertion. Concurrent identical PUTs are idempotent, different
+bytes at the same key return HTTP 409, and quota exhaustion returns 507. There is no implicit eviction
+or remote deletion. The operator owns backups, disk access, database recovery and service lifetime.
+
+Defaults are 8 MiB per artifact, 256 MiB total payload, 4,096 entries, 16 active request handlers and
+a 10 s socket inactivity timeout. Excess connections are closed without creating more handlers.
+Each response closes its connection. Framing rejects chunked bodies, duplicate credentials/lengths,
+wrong digests, malformed keys and declared oversized bodies before allocation. GET verifies the
+stored digest again before publication. Client requests default to a 5 s socket timeout, cap response
+size, disable ambient proxies and redirects, and use the platform's normal HTTPS certificate checks.
+These are socket inactivity timeouts, not whole-operation wall-clock deadlines.
+
+The CLI binds only to numeric IPv4 loopback. For remote workers, put a separately managed HTTPS
+reverse proxy in front of it, preserve the Authorization header and apply proxy request limits.
+Clients permit plaintext HTTP only to numeric loopback addresses. They reject URL credentials,
+queries, fragments and path prefixes. A 32-byte random bearer credential, encoded as 64 hex digits,
+is read from a file once at process creation; protect that file and the database using OS permissions.
+The token never appears in process arguments or request logs. Rotate it by restarting the service
+and clients with a new file. All token holders share one trusted build namespace and may publish
+artifacts; per-project authorization, HA, rate policy and externally hosted availability are open.
+
+Example in a private writable working directory (keep the generated token out of version control):
+
+```bash
+umask 077
+python3 -c 'import secrets; print(secrets.token_hex(32))' > ddc.token
+python3 Tools/Production/SharedDdc.py --root ./shared-ddc --token-file ./ddc.token --port 8787
+```
+
+In another shell, run independent import/cook commandlets with their own local cache:
+
+```bash
+python3 Tools/Production/NexoraTool.py cook asset.json --ddc ./local-ddc \
+  --shared-ddc-url http://127.0.0.1:8787 --shared-ddc-token-file ./ddc.token
+```
+
+Use `--max-bytes` and `--max-entries` to configure storage admission. The startup JSON reports the
+bound port when `--port 0` is used. Stop the service with the process supervisor or Ctrl-C. Failed
+remote GET/PUT operations preserve local-first fallback; a returned digest mismatch never fills the
+local cache. This reference is a build-artifact cache, not a remotely executable job endpoint.
+
+`build.shared_ddc_service` exercises actual service and commandlet processes, concurrent publishers,
+restart persistence, digest/framing rejection, quotas, redirect refusal and offline development.
+See [acceptance evidence](shared-ddc-acceptance.md). The leased executors below extend this service;
+production HTTPS proxy/service deployment remains a separate gate.
+
+
+## Leased raw-cook workers
+
+`DistributedBuild.py serve` combines the same Shared DDC artifact endpoints with an authenticated
+work coordinator. The first registered executor is `(kind=cook, tool=raw, tool_version=1)`, using the
+existing `NexoraTool.py _worker` importer in an owned child process. The fixed registry additionally
+supports fingerprinted CPU merged meshes and optional Slang SPIR-V, described below. Unsupported
+tool versions/profiles reject explicitly. Jobs never contain shell commands, executable paths or plugins.
+They carry the complete `distributed_work_unit()` descriptor: protocol version, deterministic ID,
+kind, tool/version, input addresses and canonical settings. Raw cook currently accepts one immutable
+input snapshot of at most 1 MiB and at most 16 KiB of JSON settings. Upload it to the artifact endpoint
+under its SHA-256 digest before submitting the descriptor. JSON rejects duplicate fields and
+non-finite numbers. Identical descriptors share one job; differing descriptors cannot replace it.
+
+The coordinator owns the database and an exclusive OS lock for its lifetime. Only one coordinator
+may use a root; it must be a local filesystem supporting SQLite transactions, file locks and hard
+links. Never remove its lock file while it runs. Each HTTP handler opens its own short SQLite
+transaction. All workers, input downloads and importer processes run outside database locks. A
+lease contains a random attempt token, attempt number and worker identity, while deadlines use only
+the coordinator's monotonic clock. Requests expire old leases before selecting work or admitting
+results. Restart expires outstanding leases, preserves terminal states and committed artifacts, and
+prevents workers from the previous lifetime completing into the new one.
+
+Completion checks the live lease, input-derived work identity, result bounds and SHA-256 digest.
+It then inserts the immutable artifact under the work ID and marks the job complete in the **same
+SQLite transaction**. There is no separate artifact-publication window or external outbox. A stale
+result, cancellation, storage collision or quota rejection cannot partially publish a new artifact.
+An identical successful completion can be retried after a lost response. A completed job cannot be
+cancelled. Cancellation invalidates admission immediately; an already executing child can still run
+until its bounded exit, but its result is rejected. Authenticated workers are trusted producers in
+the shared build namespace; hashes do not certify the semantic correctness of a worker's output.
+
+Defaults bound the registry to 128 jobs, 3 lease attempts and a 5 s lease. CLI bounds are 1–4,096
+jobs, 1–16 attempts and 100–60,000 ms leases. Terminal records count toward capacity and are retained;
+there is no automatic eviction or re-admission of cancelled/failed IDs. Worker death, reported
+execution failure and expired leases retry within the attempt budget, then become terminal failures.
+Workers use 1 s socket inactivity timeouts and execute one owned child at a time. Raw/HLOD children
+have a 2 s timeout; Slang has 10 s. A Slang-configured server defaults to a 15 s lease, while the
+other default remains 5 s. Choose leases allowing download, execution and completion. Results are
+capped at 1 MiB; ordinary JSON requests/responses remain 128 KiB, while the hex-encoded completion
+request allows at most 2 MiB + 4 KiB. Outages can make completion uncertain; inspect status
+or retry the same completion, never assume success from a failed request. The original local
+import/cook path remains available independently of distributed coordination.
+
+```bash
+python3 Tools/Production/DistributedBuild.py serve --root ./shared-ddc --token-file ./ddc.token --port 8787
+python3 Tools/Production/DistributedBuild.py worker --url http://127.0.0.1:8787 \
+  --token-file ./ddc.token --worker-id worker-a
+```
+
+Run the service in one shell and workers under separate supervisors. The service reports its bound
+port as JSON. Workers poll until interrupted; `--once` performs one lease/execution attempt and exits
+successfully for a completed job or an idle queue. Artifact and work routes share the same token,
+HTTPS/loopback policy, request limits and no-redirect client. Clients may use `JobsClient.call()`:
+
+| Route | Method/body | Result |
+| --- | --- | --- |
+| `/v1/jobs` | POST full work descriptor | Deduplicated work status |
+| `/v1/lease` | POST `{"worker":"worker-a"}` | One lease with descriptor, or JSON null |
+| `/v1/jobs/<work-id>` | GET | State, attempt count, result address and fixed error code |
+| `/v1/jobs/<work-id>/complete` | POST worker, lease, attempt, address, payload_hex | Atomic artifact publication and terminal state |
+| `/v1/jobs/<work-id>/fail` | POST worker, lease, attempt, error | Bounded retry or terminal failure |
+| `/v1/jobs/<work-id>/cancel` | POST `{}` | Cancel queued/running work |
+
+A worker reports only `execution_failed`, `input_unavailable` or `output_invalid`; raw subprocess
+stderr and source bytes do not enter service status. Queue-full/storage-full responses use 507,
+stale attempts/terminal conflicts use 409, and invalid/unsupported descriptors use 400.
+`build.distributed_cook_workers` covers actual independent workers, worker and coordinator restart,
+concurrent deduplication/lease admission, cancellation-completion races, exhausted attempts, strict
+expiry, integrity and transactional quota rejection. See [worker acceptance](distributed-cook-acceptance.md).
+Full asset/compiler profiles, fleet deployment, retention administration and externally hosted
+HTTPS/SLO acceptance remain open; this does not close V2-M10.
+
+
+## CPU merged meshes and Slang workers
+
+`ProductionExecutors.py` owns a fixed executor registry. `hlod/mesh-merge` is always available;
+`shader/slang` requires the operator to pass `--slangc /absolute/sdk/bin/slangc` to the coordinator
+and each participating worker. Use the same immutable SDK layout and platform for matching shader
+work. The HLOD identity hashes the executor/tool source, Python ABI tag, OS and architecture. The
+Slang identity additionally hashes its reported version and compiler/runtime/module resources
+matching `*slang*` under the SDK bin/lib directories. A supported adjacent SDK runtime layout is
+required. Keep the SDK and executor deployment immutable while processes run; restart on upgrades.
+SDK file size/mtime changes detected before compilation reject execution. These identities retain
+the existing raw importer `(cook, raw, 1)` compatibility contract.
+
+Workers advertise at most eight `{kind, tool, tool_version}` capabilities when requesting a lease.
+Only queued jobs with a matching identity are selected, so a missing/different SDK never consumes
+an incompatible job's attempt budget. Legacy lease requests without capabilities select raw cook
+only. Existing persistent queues migrate their executor index transactionally at startup.
+
+The HLOD input is one immutable JSON snapshot:
+
+```json
+{"schema_version":1,"meshes":[{"id":"triangle","material":"stone","positions":[[0,0,0],[1,0,0],[0,1,0]],"normals":[[0,0,1],[0,0,1],[0,0,1]],"indices":[0,1,2]}]}
+```
+
+Each mesh accepts only `id`, `material`, `positions`, `normals`, `indices` and an optional affine
+row-major 4x4 `transform` (identity by default). Identifiers are unique ASCII tokens; normals match
+vertex count; indices form nondegenerate triangles. Positions/normals must be finite with absolute
+components at most 1e9, transform components at most 1e6. Singular transforms and invalid topology
+reject. Limits are 128 meshes, 4,096 total vertices and 24,576 total indices; optional integer
+`max_vertices`/`max_indices` settings can reduce these budgets. The builder sorts by material/id,
+transforms positions, applies inverse-transpose normalized normals, reverses winding under negative
+determinants, and emits stable vertex/index arrays, material submeshes, source IDs and world bounds.
+It merges geometry and draw groups; simplification, texture/UV baking, skinning, impostors and full
+Runtime asset ingestion remain separate profiles. Unknown attributes reject instead of losing data.
+
+The same builder is available locally without the service:
+
+```bash
+python3 Tools/Production/NexoraTool.py hlod meshes.json --output merged-mesh.json
+```
+
+The Slang profile accepts one UTF-8 self-contained compute source and exactly four settings:
+`{"entry":"main","target":"spirv","stage":"compute","profile":"sm_6_0"}` (entry may be another
+ASCII identifier). User preprocessor directives/imports/includes and timestamp/file macros reject;
+include/module graphs, reflection, other stages/targets and engine shader-library integration remain
+open. Compilation uses fixed arguments, a temporary directory, relative source filename, no debug
+information, direct SPIR-V output and a bounded stdout pipe. SPIR-V header size, alignment and magic must be valid.
+This is a trusted build profile, not a sandbox for hostile compiler inputs or an OS memory quota.
+
+Child stdout is capped at the artifact/protocol budget and stderr at 16 KiB. Reader threads drain
+both pipes while the owner enforces the deadline, then kills/reaps overflowed/timed-out children.
+On Linux, a fresh single-threaded launcher uses the kernel parent-death signal before exec so a
+killed worker also terminates its actual compiler/importer. Other platforms require their host
+supervisor for termination after abrupt worker death. Cancellation still prevents publication.
+
+Use `ExecutorRegistry(slangc_path).capabilities()` to obtain the exact tool version before constructing
+`distributed_work_unit()`. SDK configuration is a host option, never a field accepted from jobs.
+`build.hlod_mesh_workers` checks real geometry, transforms, material batching, local commandlet,
+legacy migration and actual independent workers. `build.shader_compile_workers` explicitly skips
+without Slang; with an SDK it compiles real independent SPIR-V outputs, checks instruction framing,
+compute entry and deterministic bytes, rejects mismatched workers and invalid source/flags, and
+runs `spirv-val` when that external validator is available. See
+[executor evidence](production-executors-acceptance.md). GPU execution, heterogeneous SDK/platform
+parity and full distributed production-build acceptance remain open.

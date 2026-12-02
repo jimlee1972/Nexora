@@ -4,6 +4,7 @@
 #include "Nexora/Network/Transport.h"
 
 #include <memory>
+#include <optional>
 #include <span>
 #include <string>
 #include <vector>
@@ -31,6 +32,9 @@ public:
   [[nodiscard]] virtual bool Poll(SocketDatagram &datagram) = 0;
   virtual void Close() = 0;
   [[nodiscard]] virtual bool IsOpen() const noexcept = 0;
+  [[nodiscard]] virtual std::optional<SocketEndpoint> LocalEndpoint() const { return {}; }
+  virtual void Advance(std::uint64_t) {}
+  [[nodiscard]] virtual bool IsReady() const noexcept { return IsOpen(); }
 };
 
 // Providers own platform initialization. Sockets returned from CreateDatagramSocket remain owned by
@@ -40,5 +44,8 @@ public:
   virtual ~ISocketProvider();
   [[nodiscard]] virtual std::unique_ptr<IDatagramSocket> CreateDatagramSocket() = 0;
 };
+
+// Numeric IPv4/IPv6 endpoints only. Bind opens the socket; port zero selects an ephemeral port.
+[[nodiscard]] NEXORA_NETWORK_API std::unique_ptr<ISocketProvider> CreateNativeSocketProvider();
 
 } // namespace nexora::network

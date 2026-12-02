@@ -2294,12 +2294,25 @@ generic influence/cost field、只輸出 `CharacterIntent` 的 crowd、determini
 `NexoraAIIntegration` module 可將有效 AI `CharacterIntent` locomotion 投影到 Runtime 的水平
 motor input，不改變任一模組的依賴方向。Portable multi-world self-play coordinator 新增
 deterministic world seed、每 tick 服務預算、round-robin 公平輪轉、world 間 deferred-policy
-cache 隔離與失敗 containment。Production NavMesh streaming、job-system adapter、policy backend
-與大型／distributed training orchestration 仍待完成。
+cache 隔離與失敗 containment。
+
+✅ Core JobSystem adapter 已提供明確且有預算上限的非同步派送、持有的拓撲快照、
+排隊／執行中取消、同 agent 請求合併、非阻塞結果發布、過期世代拒絕與 worker 失敗隔離。
+`ai.navigation_jobs` 驗證併發／生命週期契約及四個 worker、32 筆查詢預算下的 5,000 筆請求；
+驗證狀態見[驗收證據](../../Tests/AI/navigation-jobs-acceptance.md)。Production NavMesh streaming、
+policy backend 與大型／distributed training orchestration 仍待完成。
 
 ---
 
 # V2-M8 Portable Pose Search 狀態
+
+> **CPU 角色姿態 consumer（2026-12-02）：** ✅ `CharacterPoseRuntime` 將完整 TRS
+> 取樣接到可見姿態歷史、殘差速度、中斷／重設政策與 CPU hierarchy／inverse-bind palette。
+> 明確連結 Runtime 的參考流程將壓縮同步 Idle／Walk／Run 姿態接到 skinning palette 與
+> authored-root-motion motor，包含固定輸入重播與瞬移／重新啟用測試。
+> 詳見[驗收證據](../../Tests/Animation/character-runtime-acceptance.md)。Clip root curve 擷取、
+> production state／event／cook 整合、motion warping 與 GPU gate 仍待完成。
+> V2-M8 與 V2 整體進度維持不變。
 
 > **Portable 慣性 TRS blend 切片（2026-10-08）：** ✅ `InertialPoseBlend` 持有 local
 > translation、principal rotation-vector 與 log-scale offset，接受 caller 提供的殘差速度。
@@ -2307,7 +2320,7 @@ cache 隔離與失敗 containment。Production NavMesh streaming、job-system ad
 > 更新失敗保留時間；可直接消費 synchronized compressed TRS graph 輸出。
 > `animation.v2_m8_inertial_pose_blend` 驗證初始速度、密集獨立多項式參考、rotation、移動 target、
 > graph 串接、期限、溢位拒絕及容量。詳見[驗收證據](../../Tests/Animation/inertial-blend-acceptance.md)。
-> Runtime 歷史估速／中斷政策、motion warping、GPU 及 authoring gate 仍待完成。
+> Production state／event 整合、clip root-motion 擷取、motion warping、GPU 及 authoring gate 仍待完成。
 > V2-M8 保持未完成；V2 整體進度維持 46%。
 
 > **Portable 同步 TRS graph 切片（2026-10-08）：** ✅ `SynchronizedPoseGraph`
@@ -2316,8 +2329,8 @@ cache 隔離與失敗 containment。Production NavMesh streaming、job-system ad
 > 驗證 skeleton identity、joint count、總 sample 預算與失敗時狀態保留。
 > `animation.v2_m8_synchronized_trs_graph` 覆蓋 marker 驅動取樣、ownership/order、leader、rotation、
 > pause、數值極端、容量及 retarget 串接。詳見[驗收證據](../../Tests/Animation/pose-graph-acceptance.md)。
-> 此切片為 portable visual blend graph；Runtime transform/event/root-motion adapter、marker authoring、
-> Runtime inertial history adapter、motion warping 與 GPU gate 仍待完成。V2-M8 保持未完成；V2 整體進度維持 46%。
+> 此切片為 portable visual blend graph；Production event／clip-root-motion adapter、marker authoring、
+> motion warping 與 GPU gate 仍待完成。V2-M8 保持未完成；V2 整體進度維持 46%。
 
 > **Portable marker synchronization 切片（2026-10-08）：** ✅ `NexoraAnimation` 的 `SyncGroup`
 > 提供有上限的 looping clock、deterministic weight leader、相容具名 cyclic marker 對齊，
@@ -2325,7 +2338,7 @@ cache 隔離與失敗 containment。Production NavMesh streaming、job-system ad
 > `animation.v2_m8_marker_sync` 驗證領導權、marker wrap、fallback、容量與數值極端；
 > `build.animation_profiles` 驗證停用時剝除所有 Animation source。`AnimationGraph::Synchronize` 提供
 > visual seek，不將 seek 位移發布為 root motion，由 `runtime.v1_m9_presentation` 驗證。
-> Marker authoring、Runtime TRS application、Runtime inertial history adapter、motion warping 與 GPU gate 仍待完成。
+> Marker authoring、production state／event 整合、clip root-motion 擷取、motion warping 與 GPU gate 仍待完成。
 > V2-M8 仍進行中；V2 整體進度維持 46%。
 
 > **Portable 壓縮姿態／local retarget 切片（2026-10-07）：** ✅ `NexoraAnimation`
@@ -2359,6 +2372,13 @@ patch verification、generation pin／drain 與 data-only remote-content policy�
 diagnostics wire schema、headless Trace ID aggregation 與 PluginID cost attribution。M12 加入
 五個 reference project capability 定義，以及 growth、disconnect／reconnect drain、rollback、
 corruption、thermal-policy evidence 與 disabled-feature footprint 的快速 hardening probe。
+
+✅ M10 現另有具認證的持久化 Shared DDC 參考服務與租約式 raw cook worker 程序。
+交易式完成、重啟／逾時、過期結果拒絕、有上限重試與取消競態已有
+[雲端證據](../../Tools/Production/distributed-cook-acceptance.md)。✅ 固定 CPU merged-mesh 與可選 Slang
+compute SPIR-V executor 另有[實際獨立 Worker 證據](../../Tools/Production/production-executors-acceptance.md)，
+並使用 SDK／platform 指紋與 capability 篩選租約。完整 asset／shader profile、production hosting 與
+fleet 部署仍待完成。
 
 這些 foundation 不會取代 production media backend、hosted／distributed build infrastructure、
 Android／iOS／Desktop／Server remote-tool host、完整 reference project、24h+ soak 或真實
