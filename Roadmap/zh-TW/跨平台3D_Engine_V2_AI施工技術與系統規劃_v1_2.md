@@ -2388,6 +2388,10 @@ Action；詳見[驗證狀態](../../Tools/Production/signed-liveops-validation.m
 Android／iOS／Desktop／Server remote-tool host、完整 reference project、24h+ soak 或真實
 mobile thermal evidence 的驗收。因此 V2-M9、M10、M11、M12 仍維持未標記。
 
+M11 另已加入強制 DTLS 參考傳輸、已驗證端點觀測、有界重組／保留及 Linux process sampler。
+已撰寫獨立 producer／collector 程序測試；依手動 Action 規則，目前尚未編譯／執行。
+詳見[驗證狀態](../../Tests/Network/remote-diagnostics-validation.md)，此 gate 仍未驗收。
+
 ---
 
 # Milestone Index

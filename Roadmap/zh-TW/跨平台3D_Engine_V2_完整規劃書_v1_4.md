@@ -4227,6 +4227,13 @@ Remote Content Verification
 
 ## V2-M11 — Remote Tools / Device Profiling / Production Diagnostics
 
+> **雲端實作，待驗收（2026-12-02）：** Network 已加入強制 DTLS 的固定端點診斷傳輸、
+> 驗證身分的註冊／到期端點目錄、有界分段記錄／收集器，以及讀取實際 Linux process
+> CPU／RSS／IO 的介面。新增三項測試含獨立 producer／collector 程序，但依手動建置規則，
+> **尚未編譯或執行**，須等待使用者明確要求手動 Action。詳見
+> [驗證狀態](../../Tests/Network/remote-diagnostics-validation.md)。正式探索、Host instrumentation、
+> 其他作業系統／裝置後端及 V2-M11 驗收仍未完成。
+
 > **Portable foundation 進行中（2026-09-27）：** Core 現已擁有版本化 remote diagnostics
 > wire schema 與 headless `TraceAggregator`，支援 unified Trace ID、streaming／network／
 > memory／GPU／IO correlation、resource 一致的 IO → cook artifact → GPU upload chain，
