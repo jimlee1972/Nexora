@@ -57,6 +57,20 @@
       "feature": "NEXORA_ENABLE_NETWORK",
       "dependencies": [
         "Core"
+      ],
+      "external_dependencies": [
+        {
+          "package": "OpenSSL",
+          "target": "OpenSSL::SSL",
+          "minimum_version": "3.0",
+          "provider": "OPENSSL"
+        },
+        {
+          "package": "OpenSSL",
+          "target": "OpenSSL::Crypto",
+          "minimum_version": "3.0",
+          "provider": "OPENSSL"
+        }
       ]
     },
     {
