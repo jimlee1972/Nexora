@@ -540,6 +540,11 @@ SurfaceStatus DrawTwoDLinear(const TwoDLinearDrawData &data) override {
     for (const auto &c : packet->commands)
       if (!uiTextures_.contains(c.textureId))
         return SurfaceStatus::InvalidDescriptor;
+  if (!SpriteMaskTexturesAvailable(data.world.commands))
+    return SurfaceStatus::InvalidDescriptor;
+  auto *spriteMaskPass = CreateSpriteMaskPass(data.world.commands);
+  if (!spriteMaskPass)
+    return SurfaceStatus::DeviceLost;
   const auto vertices = std::as_bytes(data.world.vertices),
              instances = std::as_bytes(data.world.spriteInstances);
   const auto instanceOffset = (vertices.size() + data.world.indices.size() + 3U) & ~std::size_t(3);
