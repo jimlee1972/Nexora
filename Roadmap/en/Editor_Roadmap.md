@@ -1,5 +1,16 @@
 # Nexora Graphical Editor Roadmap
 
+### ED-WF-05 → ED-WF-08 → ED-WF-09: later source55 Cloud result (2026-12-02)
+
+The [latest recorded cohort](../../Tools/Build/evidence/EditorWorkflow/ED-WF-05-08-09-Cloud-ReloadFailure-2026-12-02.md) is **not accepted**:
+Development configure/build pass, but full CTest is **570/571, exit 8,6623.28s**. Native SDK replacement 28
+misses the unchanged 90s wait after 27 valid replacements/six initial rejects. Complete passing
+five-phase,70-publication, interleaved5/13 and GUI Build/relocation scopes are marked ✅ only in
+their source-specific record. The unpublished overlay and original failure/compiler inputs remain
+retained; this docs-only update does not certify later clean main or deliver that implementation.
+Old causes and ED-WF-05/08/09 stay open; **6/9**, **0/8**, **9/11** and other owners are unchanged.
+Profile/platform/physical gaps and separate PR821 evidence retain their own stated scope.
+
 ### ✅ Live Clip and dependency reimport — Linux (2026-12-02)
 
 Configured Play now stages changed Clip content and expanded/shrunken typed asset closures,

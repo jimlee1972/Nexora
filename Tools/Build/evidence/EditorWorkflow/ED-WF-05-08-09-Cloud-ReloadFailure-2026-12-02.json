@@ -1,0 +1,4041 @@
+{
+  "schema": 1,
+  "task": "nexora-whr.12",
+  "repository": "jimlee1972/Nexora",
+  "overall_accepted": false,
+  "failed_implementation_published": false,
+  "documentation_base": "536cdbb7265b9c8f15251c7ff215d605c7ba175a",
+  "validation_source": {
+    "base": "b6521e519e1eef29ccf499baf0ea7db5060f0df4",
+    "branch": "feat/editor-atlas-diagnostics",
+    "unpublished_overlay": true,
+    "source_sha256": {
+      "Apps/Editor/CoreConsoleIngress.h": "3536162681cd73efc2a7461d39be89c80c9a3bfebd87cbedfeb2ffe32323b75a",
+      "Apps/Editor/GameScriptCompiler.h": "09b9ba44a6d821cf4f64f4e83f19eec89797e9913ba24b7b9ff6417a676d684a",
+      "Apps/Editor/LiveGameScript.h": "961e5acf3a06dfd4fc40d5a2575b07a698995a43c50702684e254d0cff4aa34d",
+      "Apps/Editor/SceneMeshPreview.h": "d363d7dd81b819227c3e3bb893973423ac89392de62cfed7b7699224e5158cea",
+      "Apps/Editor/SceneSpriteTextures.h": "975f8ee63e55082928a3565a012933b9fea1aa070a77b5b3e3238a9f16840166",
+      "Apps/Editor/ScriptBuildConsoleIngress.h": "df35a53cad9412b65e17b7c3884a1c2fa59935ff2a3822c94d13863a5d68f87e",
+      "Apps/Editor/ScriptBuildOutputIngress.h": "1bcbc4c4b14bb60ad4da4312ec690cd27f99ae7e0236fc9e28297d0f89476a72",
+      "Apps/Editor/StructuredBuildConsoleIngress.h": "68254a410eb469c020d961d145b88ea1568ef6b6dc3a673b2930403c192d8a9f",
+      "Apps/Editor/main.cpp": "a0159bea9e8c720823075071938baeb7d202ebfc7fcf700fd38d2f9770b28ff9",
+      "Config/Modules/modules.json": "59c410122cebe5d7d9a29956c62a9e78e2924c716993ca935e83d1bc23b91f26",
+      "Engine/Core/include/Nexora/Core/Log.h": "9975b1f7ac6047bdd65092698ddf0c5b8073efd1aac15ab12660f569f48586c3",
+      "Engine/Core/src/Log.cpp": "46a829656894e2d01ec6da0460810c4886e0b0afdb8e8d911590ece56b5df229",
+      "Engine/Core/src/LogAdmission.h": "26e96d0aae1e9fc377958f75979245815f782c98650d559effb2cb15b10fe477",
+      "Engine/Editor/include/Nexora/Editor/GameBuildProgress.h": "ce43a979cc9497814563688bd33d476111e99d71627c241b63cc750a03e8d2e9",
+      "Engine/Editor/include/Nexora/Editor/SpriteSourceEditing.h": "fce2958dd9aba88ada8de58782d4edea091890d57b6975cc5d949faeadd2ad15",
+      "Engine/Editor/include/Nexora/Editor/TwoDAssetEditing.h": "b8e20be930ee47727ea59ddcee340ef87e327cb8d242b3e07e5dd990f35c49f5",
+      "Engine/Editor/include/Nexora/Editor/TwoDAssetImport.h": "ee897ac82e538eff3d03325bb57b24238090c1819e73a077861175b4d2a9a951",
+      "Engine/Editor/src/GameBuildProgress.cpp": "02f69c28e03e30ab09600fc6d72ece28ee8a58e7ec3bfed5c44da99663c2bad1",
+      "Engine/Editor/src/SpriteSourceEditing.cpp": "e64460aca8b8160005c9582b6b3298b5594de95ad8d58bb6fac5863492422d0f",
+      "Engine/Editor/src/TwoDAssetEditing.cpp": "13caa7bb843816efacb5d0935eac7747eb9470a7cb14008babb353d96222af09",
+      "Engine/Editor/src/TwoDAssetImport.cpp": "dd17e2ae8884fc4d6777ad0c600c3fcfe7cb75a5b4e5e2602f6c97465a7bb923",
+      "Engine/EditorImGui/include/Nexora/EditorImGui/EditorImGui.h": "f7fc4d5e55ee7b86057ff64473d2235920a7bf14bf3f0bf18f7b969aa8fd9dc7",
+      "Engine/EditorImGui/src/EditorIcons.h": "078f653d0180100b47aa970f753005e0ec950f2446b6a529504b09fdfc54f005",
+      "Engine/EditorImGui/src/EditorImGui.cpp": "1f04541375823250c090ca6269053582d32d1cc036060ba03e31d327e39acc27",
+      "Engine/EditorImGui/src/EditorImGuiTestAccess.h": "3768fc930300cfd818d089a4b5b662ed69bceff9e74b753c6bfb2f1f47e1104a",
+      "Engine/EditorImGui/src/TwoDAssetEditorPanel.inl": "580936faa7399fadc04cc97232d1cb8a2f9fbdb734395e6ba65d41252ab31dfb",
+      "Engine/TwoD/src/Assets.cpp": "76811f9428838fa1a1923ae519890f5013861e9aa08b3ac5ec975a6e06f9b0b5",
+      "Tests/Editor/CMakeLists.txt": "29fa5de11205d5a4cf731a06babeca5064a2faeebea88adceb1aee6efee28828",
+      "Tests/Editor/LinuxGameSourceServices.py": "cf7ac107bed037709f1285eacfa14f8ee1b68b5da503d5dcdcdee82d30e9d61f",
+      "Tests/Editor/LinuxGameSpriteBuild.py": "012eacd3bf9c673d644a7be7ce4e56cc98fe8308b89bfacdf813de968b859787",
+      "Tests/EditorImGui/CMakeLists.txt": "ba2d9b6ee84927bd93e6e93942d02bc0ecb9fff5fca657d1a108d720eb575bb9",
+      "Tests/EditorImGui/LinuxDisplayAcceptance.py": "25e63eacea17bd283f8a58d023ba025d44b245a8804372a027e69e4e675e51b6",
+      "Tests/EditorImGui/LinuxNativeGameView.py": "ee9412b686d10483cfdfa40bbac34c9216c10700cd37b7d0bb4ad1327bcdde90",
+      "Tests/EditorImGui/LinuxNativePlaySoak.py": "aa694f5cf52af01310c376fc0ced30ae69752a200791233c5f3ef3be36f11d6a",
+      "Tests/EditorImGui/LinuxNativeScenePreview.py": "ec65165980e2eb451fa6ef9398244a88a6f6feaab80b8e1397abd3b25b3ec4b3",
+      "Tests/EditorImGui/LinuxPackagedSourceServices.py": "8a71d2980aa59386e6d2d0b18675001b2b545a392bd45134e07d84c6a1aafe40",
+      "Tests/EditorImGui/LinuxPackagedSprites.py": "58305a59ba7a9ca38de798bf0c7342db85d02992fd6f2004dec65e62cf152734",
+      "Tests/EditorImGui/LinuxPrefabInstanceSourceApply.py": "633fbf157b37fca8b1b6d49ca0fc2f8a33c0b8add22301125eaaabe67a148fe7",
+      "Tests/EditorImGui/LinuxPrefabIsolation.py": "1c2180dc9a14dbdf09041127595f5ea83b798d16d388861a13c1a24931c1e3af",
+      "Tests/EditorImGui/LinuxReflectedInspector.py": "061d2544e8d1fc643e197b8a29cea02769540189ba89b91a53a50449f90a4e8a",
+      "Tests/EditorImGui/LinuxSceneSprites.py": "e8b3f4acbd1b024cafc2a478d6e24c29d287a69cbf35ab9c7ea2574fca0fac35",
+      "Tests/EditorImGui/LinuxScriptConsoleDiagnostics.py": "a854559dfa3adcee2c7ec91010ce8ae8ac8c03814d501fe5d35c4c806463c8b5",
+      "Tests/EditorImGui/LinuxSpriteSourceEditing.py": "49075a3f0de4e93ec33759a941cd26a736285eacb95c44c41daede66e216f897",
+      "Tests/EditorImGui/LinuxTwoDAssetEditing.py": "d67f47d079e967b87c877174f27da5efdb8655cd1b8d217ae91bc09c8d6b39d5",
+      "Tests/EditorImGui/NativeFailureEvidence.py": "0028aeb51d61e121b9dd094340491e543d335549701ec9305a555d58aa19baf5",
+      "Tests/EditorImGui/NativeProcessScope.py": "b6121379f3776218bbf9081ee17a13191e57132c005e130340ca3eca2af432c6",
+      "Tests/EditorImGui/NativeSceneInput.py": "c21f9a1f242b159701230cddfc26f14cc934611c0fec9d7cb9eea7a587acec62",
+      "Tests/EditorImGui/NativeSceneToolTests.cpp": "d315fcd7f408d73d66828676d85c432a7cd022fb610bf886905904b5a26af492",
+      "Tests/EditorImGui/PlayTwoDServicesTests.cpp": "1fad765c01676993223570172c38076bda3b2b5f525a973521cf5030bdc0179e",
+      "Tests/EditorImGui/SceneSpritePreviewTests.cpp": "207bd6c636b375546921e51fde6468844d98940babbd847dc0306705650afd1e",
+      "Tests/EditorImGui/ScriptBuildConsoleIngressTests.cpp": "8b5634c460d9146b5f3deba310159ac5b4b1e0d3cf723775ab3e55dae41f7862",
+      "Tests/EditorImGui/TwoDAssetEditingUiTests.cpp": "7734df8654f735f0465cc897649eac82ccb075d09cf1c2ee1ab6714dcad71103",
+      "Tests/Showcase/LinuxShowcaseInteraction.py": "76637525e6d56954bc43a92d8c28f986efeca971c26c5cf21ec0d91185ff9d21",
+      "Tests/Showcase/LinuxVulkanSceneAcceptance.py": "dd9f84293507826c765bf563559cdb6c425c4bcea396c9630a101cc39d660f03",
+      "Tests/EditorImGui/NativeProcessScopeTests.py": "022b4efe5a7dcf296c9b2ddf84526100a91a73a5d53ab91b868b4c8f01602038"
+    },
+    "source_overlay_sha256": "2d70113ccfc63baeb6a4ba33ab6fb5078e34a879969581a5a6d17954e134b24a"
+  },
+  "full_gate": {
+    "configure_exit": 0,
+    "build_exit": 0,
+    "ctest_exit": 8,
+    "registered": 571,
+    "passed": 570,
+    "failed": 1,
+    "skipped": 0,
+    "per_case_retries": 0,
+    "seconds": 6623.28,
+    "failed_cases": [
+      "editor.linux_packaged_source_reload"
+    ],
+    "commands": [
+      [
+        "cmake",
+        "--preset",
+        "linux-development"
+      ],
+      [
+        "cmake",
+        "--build",
+        "--preset",
+        "linux-development"
+      ],
+      [
+        "ctest",
+        "--preset",
+        "linux-development",
+        "--output-junit",
+        "/workspace/work/editor-atlas-diagnostics-20261202/full-junit.xml"
+      ]
+    ],
+    "report_sha256": {
+      "full-configure.log": "c7265992327a5fad05bb9bcb2c86abf3eefeef8d3b9fd79e64c552692028e5e9",
+      "full-build.log": "fae995f2a642842212c22afdca7750efffddf0e6952b69d574fc947409235af3",
+      "full-ctest.log": "196398046c01181aee7dd06dbf6ebda49d81034486de15a4a1b84fc61f6bb987",
+      "full-inventory.json": "4d9d13d289d8107bbdcda6765dab8349275d18360b9d467dfce7b55433e0844a",
+      "full-junit.xml": "043312111a889d4297d3980a972d2914f63ea37c8a47966d3a88712ce590733d"
+    }
+  },
+  "configuration": {
+    "platform": "Linux-6.18.57-x86_64-with-glibc2.41",
+    "software_renderer_threads": "4",
+    "tools": {
+      "cxx": {
+        "executable": "/usr/bin/c++",
+        "version": "c++ (Debian 14.2.0-19) 14.2.0"
+      },
+      "cmake": {
+        "executable": "/workspace/work/editor-resume-20261130/toolchain/python/cmake/data/bin/cmake",
+        "version": "cmake version 3.31.6"
+      },
+      "ninja": {
+        "executable": "/workspace/work/editor-resume-20261130/toolchain/python/bin/ninja",
+        "version": "1.11.1.git.kitware.jobserver-1"
+      },
+      "zig": {
+        "executable": "/workspace/work/editor-resume-20261130/toolchain/python/ziglang/zig",
+        "version": "0.14.0"
+      },
+      "slang": {
+        "executable": "/workspace/work/editor-resume-20261130/toolchain/slang/bin/slangc",
+        "version": "2026.18"
+      },
+      "reflection_clang": {
+        "executable": "/workspace/work/editor-resume-20261130/toolchain/usr/bin/clang++",
+        "version": "Debian clang version 19.1.7 (3+b1)"
+      }
+    },
+    "features": {
+      "NEXORA_BUILD_PROJECT_PLAYER": "ON",
+      "NEXORA_BUILD_SHOWCASE": "ON",
+      "NEXORA_BUILD_VULKAN_SANITIZER_CONTROL": "OFF",
+      "NEXORA_CRYPTOGRAPHY_BACKEND": "OPENSSL",
+      "NEXORA_ENABLE_2D": "ON",
+      "NEXORA_ENABLE_AI_RUNTIME_BRIDGE": "ON",
+      "NEXORA_ENABLE_ANIMATION_V2": "ON",
+      "NEXORA_ENABLE_ASSET_PIPELINE": "ON",
+      "NEXORA_ENABLE_CAPTURE_ENCODER": "OFF",
+      "NEXORA_ENABLE_CRYPTOGRAPHY": "ON",
+      "NEXORA_ENABLE_D3D12_OPACITY_MICROMAPS": "OFF",
+      "NEXORA_ENABLE_D3D12_PREVIEW": "OFF",
+      "NEXORA_ENABLE_D3D12_SER": "OFF",
+      "NEXORA_ENABLE_D3D12_WORK_GRAPHS": "OFF",
+      "NEXORA_ENABLE_DEDICATED_SERVER": "ON",
+      "NEXORA_ENABLE_EDITOR": "ON",
+      "NEXORA_ENABLE_EDITOR_GRAPHICAL_SHELL": "ON",
+      "NEXORA_ENABLE_EDITOR_SDK": "ON",
+      "NEXORA_ENABLE_GAMEPLAY_SIMULATION": "ON",
+      "NEXORA_ENABLE_LARGE_WORLD": "ON",
+      "NEXORA_ENABLE_MEDIA_DRM": "OFF",
+      "NEXORA_ENABLE_MIMALLOC": "OFF",
+      "NEXORA_ENABLE_NATIVE_BACKENDS": "ON",
+      "NEXORA_ENABLE_NETWORK": "ON",
+      "NEXORA_ENABLE_PLATFORM": "ON",
+      "NEXORA_ENABLE_POSE_SEARCH": "ON",
+      "NEXORA_ENABLE_PRESENTATION": "ON",
+      "NEXORA_ENABLE_PROJECT_PLAYER_NATIVE": "ON",
+      "NEXORA_ENABLE_SCENE_RENDERING": "ON",
+      "NEXORA_ENABLE_SHIPPING": "ON",
+      "NEXORA_ENABLE_SLANG": "ON",
+      "NEXORA_ENABLE_VULKAN_BACKEND": "ON",
+      "NEXORA_ENABLE_WINDOW_PRESENTATION": "ON",
+      "NEXORA_ENABLE_ZIG_GAMEPLAY": "ON",
+      "NEXORA_FEATURE_API_SAMPLES": "ON",
+      "NEXORA_FEATURE_EDITOR_API_SAMPLES": "ON",
+      "NEXORA_FEATURE_EXAMPLE_PLUGIN": "ON",
+      "NEXORA_FEATURE_SCALAR_MATERIAL_TOOL": "ON",
+      "NEXORA_HEADLESS": "OFF",
+      "NEXORA_LINK_MODE": "Modular",
+      "NEXORA_CRYPTOGRAPHY_OPENSSL_AVAILABLE": "ON"
+    },
+    "tools_environment_sha256": "e60944531aab352899c5ffcc75e340bb1c9c520b4b422479b44983278dbab3e9",
+    "vulkan_layer_readiness": {
+      "layers": [
+        "VK_LAYER_INTEL_nullhw",
+        "VK_LAYER_KHRONOS_validation",
+        "VK_LAYER_MESA_overlay"
+      ],
+      "user_manifest_directory": "/workspace/work/editor-resume-20261130/data/vulkan/explicit_layer.d",
+      "mode": "real Vulkan loader enumeration, no environment variables changed in the running gate"
+    },
+    "debian_packages": {
+      "clang-19": {
+        "version": "1:19.1.7-3+b1",
+        "sha256": "bbb74458d782b7792b61b0eed92746df5e6d033778c045cf8c2b3835b7c4efc4",
+        "depends": "libc6 (>= 2.34), libclang-cpp19 (>= 1:19.1.7), libgcc-s1 (>= 3.0), libllvm19 (= 1:19.1.7-3+b1), libstdc++6 (>= 11), libstdc++-14-dev, libgcc-14-dev, libobjc-14-dev, libclang-common-19-dev (= 1:19.1.7-3+b1), llvm-19-linker-tools (= 1:19.1.7-3+b1), libclang1-19 (= 1:19.1.7-3+b1), libc6-dev, binutils"
+      },
+      "glslang-tools": {
+        "version": "15.1.0+1.4.309.0-1",
+        "sha256": "c3025c4af63244296bc9d466746763c809d3f3f126408fc2c7b07070886a7759",
+        "depends": "libc6 (>= 2.38), libstdc++6 (>= 13.1), spirv-tools (>= 2025.1~rc1)"
+      },
+      "libclang-common-19-dev": {
+        "version": "1:19.1.7-3+b1",
+        "sha256": "4018e40e2d4144fe38c45822e68cca63c1bf6c7872c3073ebb262ad4b2f9b8bc",
+        "depends": ""
+      },
+      "libclang-cpp19": {
+        "version": "1:19.1.7-3+b1",
+        "sha256": "a7d2b6df51050834f6ea5c0d5e34869c2298b0bcdaa91eff17ba3db2cd545c47",
+        "depends": "libc6 (>= 2.38), libgcc-s1 (>= 3.0), libllvm19 (= 1:19.1.7-3+b1), libstdc++6 (>= 12)"
+      },
+      "libclang1-19": {
+        "version": "1:19.1.7-3+b1",
+        "sha256": "4e7e2a5fe236e280d32fb529350b3c1cfd9410a964629a57ea079a314c45d7a3",
+        "depends": "libc6 (>= 2.38), libgcc-s1 (>= 3.0), libllvm19 (>= 1:19.1.0), libstdc++6 (>= 11)"
+      },
+      "libgc1": {
+        "version": "1:8.2.8-1",
+        "sha256": "0279fc16692a3a4a6d5f84051f5e55fc721f3cbb0e2bbc052d8980888f18c698",
+        "depends": "libc6 (>= 2.38), libstdc++6 (>= 4.1.1)"
+      },
+      "libobjc4": {
+        "version": "14.2.0-19",
+        "sha256": "d48411ec79114d5941256dddb1720fc65cbe4733285b29d5ecc87eb452ab30d9",
+        "depends": "gcc-14-base (= 14.2.0-19), libc6 (>= 2.38), libgc1 (>= 1:7.2d), libgcc-s1 (>= 3.0)"
+      },
+      "libvulkan-dev": {
+        "version": "1.4.309.0-1",
+        "sha256": "8d329d465e16168afff58b1bd0dd6db46aac2cc3f56054a481b25a04e90b345a",
+        "depends": "libvulkan1 (= 1.4.309.0-1), python3:any"
+      },
+      "libvulkan1": {
+        "version": "1.4.309.0-1",
+        "sha256": "f47da79cd140264fe21cceb08bc87a71bc7fec05819e4a421f3f518d21101a37",
+        "depends": "libc6 (>= 2.38)"
+      },
+      "libx11-6": {
+        "version": "2:1.8.12-1",
+        "sha256": "b5a3fd3bf8c8fd0364bfb9bea00dcba7fc301229bd02dded084632d31f5b0fb3",
+        "depends": "libc6 (>= 2.38), libxcb1 (>= 1.11.1), libx11-data"
+      },
+      "libx11-dev": {
+        "version": "2:1.8.12-1",
+        "sha256": "530de60c9c6dadd997ae7d74eca2a41b25e849373a5ad5dcdb619aa05713d6e0",
+        "depends": "libx11-6 (= 2:1.8.12-1), libxau-dev, libxdmcp-dev, x11proto-dev (>= 2019.2-1), xtrans-dev, libxcb1-dev"
+      },
+      "libxcb1-dev": {
+        "version": "1.17.0-2+b1",
+        "sha256": "669949f8d5dff76616630d839b9047b76af553c62c376458094bd759f8fdb903",
+        "depends": "libxcb1 (= 1.17.0-2+b1), libxau-dev, libxdmcp-dev"
+      },
+      "libxdo3": {
+        "version": "1:3.20160805.1-5.1",
+        "sha256": "d634e25d2b50af140ee9f44bab507fcfb665f3556fd483faefdb56e85598cc12",
+        "depends": "libc6 (>= 2.4), libx11-6, libxinerama1 (>= 2:1.1.4), libxkbcommon0 (>= 0.5.0), libxtst6 (>= 2:1.2.5)"
+      },
+      "llvm-19-linker-tools": {
+        "version": "1:19.1.7-3+b1",
+        "sha256": "874a0a5cde797cda3e94e9310a0a9958608f526f177637414a8ce9620c804818",
+        "depends": "libc6 (>= 2.38), libgcc-s1 (>= 3.0), libllvm19 (>= 1:19.1.0), libstdc++6 (>= 11)"
+      },
+      "mesa-vulkan-drivers": {
+        "version": "25.0.7-2+deb13u1",
+        "sha256": "caf2f7d296b7522efe74e40a74bce762a3ce84c33b53b5e54e1248ac2e0a13a5",
+        "depends": "libvulkan1, libc6 (>= 2.39), libdrm-amdgpu1 (>= 2.4.121), libdrm2 (>= 2.4.121), libelf1t64 (>= 0.142), libexpat1 (>= 2.0.1), libgcc-s1 (>= 4.2), libllvm19 (>= 1:19.1.0), libstdc++6 (>= 11), libwayland-client0 (>= 1.23.0), libx11-xcb1, libxcb-dri3-0 (>= 1.17.0), libxcb-present0 (>= 1.17.0), libxcb-randr0 (>= 1.13), libxcb-shm0, libxcb-sync1, libxcb-xfixes0, libxcb1 (>= 1.9.2), libxshmfence1, libzstd1 (>= 1.5.5), zlib1g (>= 1:1.1.4)"
+      },
+      "spirv-tools": {
+        "version": "2025.1~rc1-1",
+        "sha256": "2cc272ef1340cf0b47de6c5fcccaf91574d7a8f4061abb718d6c639463e85aab",
+        "depends": "libc6 (>= 2.38), libstdc++6 (>= 13.1)"
+      },
+      "vulkan-validationlayers": {
+        "version": "1.4.309.0-1",
+        "sha256": "ff7e18ef011ff448ac799daf16134a676ccf9c5987e1a9f4b779611ed5fc3b0d",
+        "depends": "libc6 (>= 2.38), libgcc-s1 (>= 3.4), libstdc++6 (>= 14)"
+      },
+      "x11-xkb-utils": {
+        "version": "7.7+9",
+        "sha256": "745e29c79bb435d057cdbf8bb59a35fa33e818e566cb754674f44d381ccd4317",
+        "depends": "libc6 (>= 2.38), libx11-6, libxaw7 (>= 2:1.0.14), libxkbfile1 (>= 1:1.1.0), libxrandr2 (>= 2:1.2.99.2), libxt6t64"
+      },
+      "x11proto-dev": {
+        "version": "2024.1-1",
+        "sha256": "6a6764500eb8171d3cd6d793c09902974f8ea87bd20c68d9eac5f1eeaf3fc407",
+        "depends": "xorg-sgml-doctools (>= 1:1.5)"
+      },
+      "xdotool": {
+        "version": "1:3.20160805.1-5.1",
+        "sha256": "98ac8681533b01020c7288fb2e9de403d586747dab48cfd58e04cb00d0c44fb1",
+        "depends": "libc6 (>= 2.38), libx11-6, libxdo3 (>= 1:3.20150503.1)"
+      },
+      "xkb-data": {
+        "version": "2.42-1",
+        "sha256": "196ff18533382f64e057ea49df2bb486bd4275a4cc0917361edb560b8756dada",
+        "depends": ""
+      },
+      "xorg-sgml-doctools": {
+        "version": "1:1.11-1.1",
+        "sha256": "168345058319094e475a87ace66f5fb6ae802109650ea8434d672117982b5d0a",
+        "depends": ""
+      },
+      "xserver-common": {
+        "version": "2:21.1.16-1.3+deb13u4",
+        "sha256": "94bc0dcceeefabd4f706af19b3424de7f827758d0ebad5c18c52e73365d7f3ab",
+        "depends": "x11-common, xkb-data, x11-xkb-utils"
+      },
+      "xtrans-dev": {
+        "version": "1.4.0-1",
+        "sha256": "9ce1af9464faee0c679348dd11cdf63934c12e734a64e0903692b0cb5af38e06",
+        "depends": ""
+      },
+      "xvfb": {
+        "version": "2:21.1.16-1.3+deb13u4",
+        "sha256": "893d87bf159b6de077a929fc796a73c39f837d45310b2076e3eeebebb80552b6",
+        "depends": "xserver-common (>= 2:21.1.16-1.3+deb13u4), libaudit1 (>= 1:2.2.1), libc6 (>= 2.38), libgl1, libnettle8t64, libpixman-1-0 (>= 0.30.0), libselinux1 (>= 3.1~), libsystemd0, libunwind8, libxau6 (>= 1:1.0.11), libxdmcp6, libxfont2 (>= 1:2.0.1)"
+      }
+    }
+  },
+  "native_reload_failure": {
+    "receipt_path": "/workspace/Nexora/build/linux-development/artifacts/editor-packaged-source-reload/source-services-1796190896300647028/receipt.json",
+    "receipt_sha256": "67e1098be2407c1f667e0b4079745107a19b7a2fc3b475cb7701d1fa24d5a8e9",
+    "case_seconds": 1892.34,
+    "original_publication_wait_seconds": 90,
+    "attempted_replacement": 28,
+    "valid_replacements_completed": 27,
+    "accepted_prefix": [
+      {
+        "code": 0,
+        "accepted": 0,
+        "ticks": 1,
+        "scene": "1",
+        "ids": "2,3",
+        "pool": "1:0:1",
+        "runtime_generation": 1
+      },
+      {
+        "code": 1,
+        "accepted": 1,
+        "ticks": 7415,
+        "scene": "1",
+        "ids": "2,3",
+        "pool": "1:0:1",
+        "runtime_generation": 2
+      },
+      {
+        "code": 2,
+        "accepted": 2,
+        "ticks": 8697,
+        "scene": "1",
+        "ids": "2,3",
+        "pool": "1:0:1",
+        "runtime_generation": 3
+      },
+      {
+        "code": 3,
+        "accepted": 3,
+        "ticks": 9770,
+        "scene": "1",
+        "ids": "2,3",
+        "pool": "1:0:1",
+        "runtime_generation": 4
+      },
+      {
+        "code": 4,
+        "accepted": 4,
+        "ticks": 10656,
+        "scene": "1",
+        "ids": "2,3",
+        "pool": "1:0:1",
+        "runtime_generation": 5
+      },
+      {
+        "code": 5,
+        "accepted": 5,
+        "ticks": 11928,
+        "scene": "1",
+        "ids": "2,3",
+        "pool": "1:0:1",
+        "runtime_generation": 6
+      },
+      {
+        "code": 6,
+        "accepted": 6,
+        "ticks": 13132,
+        "scene": "1",
+        "ids": "2,3",
+        "pool": "1:0:1",
+        "runtime_generation": 7
+      },
+      {
+        "code": 7,
+        "accepted": 7,
+        "ticks": 14362,
+        "scene": "1",
+        "ids": "2,3",
+        "pool": "1:0:1",
+        "runtime_generation": 8
+      },
+      {
+        "code": 8,
+        "accepted": 8,
+        "ticks": 15370,
+        "scene": "1",
+        "ids": "2,3",
+        "pool": "1:0:1",
+        "runtime_generation": 9
+      },
+      {
+        "code": 9,
+        "accepted": 9,
+        "ticks": 16787,
+        "scene": "1",
+        "ids": "2,3",
+        "pool": "1:0:1",
+        "runtime_generation": 10
+      },
+      {
+        "code": 10,
+        "accepted": 10,
+        "ticks": 17807,
+        "scene": "1",
+        "ids": "2,3",
+        "pool": "1:0:1",
+        "runtime_generation": 11
+      },
+      {
+        "code": 11,
+        "accepted": 11,
+        "ticks": 19147,
+        "scene": "1",
+        "ids": "2,3",
+        "pool": "1:0:1",
+        "runtime_generation": 12
+      },
+      {
+        "code": 12,
+        "accepted": 12,
+        "ticks": 20134,
+        "scene": "1",
+        "ids": "2,3",
+        "pool": "1:0:1",
+        "runtime_generation": 13
+      },
+      {
+        "code": 13,
+        "accepted": 13,
+        "ticks": 21527,
+        "scene": "1",
+        "ids": "2,3",
+        "pool": "1:0:1",
+        "runtime_generation": 14
+      },
+      {
+        "code": 14,
+        "accepted": 14,
+        "ticks": 22677,
+        "scene": "1",
+        "ids": "2,3",
+        "pool": "1:0:1",
+        "runtime_generation": 15
+      },
+      {
+        "code": 15,
+        "accepted": 15,
+        "ticks": 24031,
+        "scene": "1",
+        "ids": "2,3",
+        "pool": "1:0:1",
+        "runtime_generation": 16
+      },
+      {
+        "code": 16,
+        "accepted": 16,
+        "ticks": 25113,
+        "scene": "1",
+        "ids": "2,3",
+        "pool": "1:0:1",
+        "runtime_generation": 17
+      },
+      {
+        "code": 17,
+        "accepted": 17,
+        "ticks": 26473,
+        "scene": "1",
+        "ids": "2,3",
+        "pool": "1:0:1",
+        "runtime_generation": 18
+      },
+      {
+        "code": 18,
+        "accepted": 18,
+        "ticks": 27521,
+        "scene": "1",
+        "ids": "2,3",
+        "pool": "1:0:1",
+        "runtime_generation": 19
+      },
+      {
+        "code": 19,
+        "accepted": 19,
+        "ticks": 28711,
+        "scene": "1",
+        "ids": "2,3",
+        "pool": "1:0:1",
+        "runtime_generation": 20
+      },
+      {
+        "code": 20,
+        "accepted": 20,
+        "ticks": 29775,
+        "scene": "1",
+        "ids": "2,3",
+        "pool": "1:0:1",
+        "runtime_generation": 21
+      },
+      {
+        "code": 21,
+        "accepted": 21,
+        "ticks": 31039,
+        "scene": "1",
+        "ids": "2,3",
+        "pool": "1:0:1",
+        "runtime_generation": 22
+      },
+      {
+        "code": 22,
+        "accepted": 22,
+        "ticks": 32150,
+        "scene": "1",
+        "ids": "2,3",
+        "pool": "1:0:1",
+        "runtime_generation": 23
+      },
+      {
+        "code": 23,
+        "accepted": 23,
+        "ticks": 33338,
+        "scene": "1",
+        "ids": "2,3",
+        "pool": "1:0:1",
+        "runtime_generation": 24
+      },
+      {
+        "code": 24,
+        "accepted": 24,
+        "ticks": 34220,
+        "scene": "1",
+        "ids": "2,3",
+        "pool": "1:0:1",
+        "runtime_generation": 25
+      },
+      {
+        "code": 25,
+        "accepted": 25,
+        "ticks": 35336,
+        "scene": "1",
+        "ids": "2,3",
+        "pool": "1:0:1",
+        "runtime_generation": 26
+      },
+      {
+        "code": 26,
+        "accepted": 26,
+        "ticks": 36564,
+        "scene": "1",
+        "ids": "2,3",
+        "pool": "1:0:1",
+        "runtime_generation": 27
+      },
+      {
+        "code": 27,
+        "accepted": 27,
+        "ticks": 37846,
+        "scene": "1",
+        "ids": "2,3",
+        "pool": "1:0:1",
+        "runtime_generation": 28
+      }
+    ],
+    "initial_rejections_completed": [
+      {
+        "code": 101,
+        "fault": 0,
+        "compile": true
+      },
+      {
+        "code": 102,
+        "fault": 1,
+        "compile": false
+      },
+      {
+        "code": 103,
+        "fault": 2,
+        "compile": false
+      },
+      {
+        "code": 104,
+        "fault": 3,
+        "compile": false
+      },
+      {
+        "code": 106,
+        "fault": 6,
+        "compile": false
+      },
+      {
+        "code": 107,
+        "fault": 7,
+        "compile": false
+      }
+    ],
+    "planned_rejections_total": 7,
+    "final_rejection_reached": false,
+    "obsolete_result_discarded": true,
+    "stop_cancellation_reached": false,
+    "complete_finalizer_acceptance": false,
+    "complete_authoring_acceptance": false,
+    "original_error_first_line": "actual SDK generation28 not published/dispatched: ameplay: MAIN SOURCE LIVE code=25 reloads=25 ticks=35336 scene=1 ids=2,3 pool=1:0:1 phase=0",
+    "precleanup_context": {
+      "pid": 729481,
+      "monotonic": 144756.180907147,
+      "exit_before_cleanup": null,
+      "state": "S",
+      "parent": 729441,
+      "user_ticks": 520939,
+      "system_ticks": 20538,
+      "start_ticks": 14287298,
+      "uid": 1000,
+      "descendants": [
+        {
+          "pid": 736590,
+          "uid": 1000,
+          "state": "S",
+          "parent": 729481,
+          "user_ticks": 0,
+          "system_ticks": 0,
+          "start_ticks": 14466694,
+          "command": "/workspace/work/editor-resume-20261130/toolchain/python/cmake/data/bin/cmake --build /tmp/nexora-script-144666876767689-0/compile --target GameModule ",
+          "command_truncated": false
+        },
+        {
+          "pid": 736591,
+          "uid": 1000,
+          "state": "S",
+          "parent": 736590,
+          "user_ticks": 0,
+          "system_ticks": 0,
+          "start_ticks": 14466696,
+          "command": "/workspace/work/editor-resume-20261130/toolchain/python/bin/ninja -j 3 GameModule ",
+          "command_truncated": false
+        },
+        {
+          "pid": 736592,
+          "uid": 1000,
+          "state": "S",
+          "parent": 736591,
+          "user_ticks": 0,
+          "system_ticks": 0,
+          "start_ticks": 14466696,
+          "command": "/bin/sh -c cd /tmp/nexora-script-144666876767689-0/compile && /workspace/work/editor-resume-20261130/toolchain/python/cmake/data/bin/cmake -P /tmp/nexora-script-144666876767689-0/compile/nexora-game-cb59bedd528d0ca918a509e853076daa9c8a4216e33c4c6de50c2665bf915187.cmake ",
+          "command_truncated": false
+        },
+        {
+          "pid": 736593,
+          "uid": 1000,
+          "state": "S",
+          "parent": 736592,
+          "user_ticks": 0,
+          "system_ticks": 0,
+          "start_ticks": 14466696,
+          "command": "/workspace/work/editor-resume-20261130/toolchain/python/cmake/data/bin/cmake -P /tmp/nexora-script-144666876767689-0/compile/nexora-game-cb59bedd528d0ca918a509e853076daa9c8a4216e33c4c6de50c2665bf915187.cmake ",
+          "command_truncated": false
+        },
+        {
+          "pid": 736891,
+          "uid": 1000,
+          "state": "S",
+          "parent": 736593,
+          "user_ticks": 1,
+          "system_ticks": 0,
+          "start_ticks": 14474864,
+          "command": "/workspace/work/editor-resume-20261130/toolchain/python/cmake/data/bin/cmake -E env ZIG_GLOBAL_CACHE_DIR=/tmp/nexora-script-144666876767689-0/compile/zig-global-cache ZIG_LOCAL_CACHE_DIR=/tmp/nexora-script-144666876767689-0/compile/zig-local-cache /workspace/work/editor-resume-20261130/toolchain/python/ziglang/zig test -femit-bin=/tmp/nexora-script-144666876767689-0/compile/nexora-game-tests/GameModule/script --dep nexora -ODebug -Mroot=/tmp/nexora-script-144666876767689-0/source/Scripts/game.zig -ODebug -Mnexora=/tmp/nexora-script-144666876767689-0/sdk/Bindings/Zig/nexora.zig ",
+          "command_truncated": false
+        },
+        {
+          "pid": 736892,
+          "uid": 1000,
+          "state": "R",
+          "parent": 736891,
+          "user_ticks": 685,
+          "system_ticks": 95,
+          "start_ticks": 14474865,
+          "command": "/workspace/work/editor-resume-20261130/toolchain/python/ziglang/zig test -femit-bin=/tmp/nexora-script-144666876767689-0/compile/nexora-game-tests/GameModule/script --dep nexora -ODebug -Mroot=/tmp/nexora-script-144666876767689-0/source/Scripts/game.zig -ODebug -Mnexora=/tmp/nexora-script-144666876767689-0/sdk/Bindings/Zig/nexora.zig ",
+          "command_truncated": false
+        }
+      ],
+      "threads": [
+        {
+          "tid": 729481,
+          "state": "S",
+          "parent": 729441,
+          "user_ticks": 10700,
+          "system_ticks": 1822,
+          "start_ticks": 14287298,
+          "wchan": "__futex_wait"
+        },
+        {
+          "tid": 729483,
+          "state": "S",
+          "parent": 729441,
+          "user_ticks": 7278,
+          "system_ticks": 1910,
+          "start_ticks": 14287307,
+          "wchan": "__futex_wait"
+        },
+        {
+          "tid": 729484,
+          "state": "R",
+          "parent": 729441,
+          "user_ticks": 125098,
+          "system_ticks": 2564,
+          "start_ticks": 14287307,
+          "wchan": "0"
+        },
+        {
+          "tid": 729485,
+          "state": "R",
+          "parent": 729441,
+          "user_ticks": 125366,
+          "system_ticks": 2485,
+          "start_ticks": 14287307,
+          "wchan": "0"
+        },
+        {
+          "tid": 729486,
+          "state": "R",
+          "parent": 729441,
+          "user_ticks": 125345,
+          "system_ticks": 2552,
+          "start_ticks": 14287307,
+          "wchan": "0"
+        },
+        {
+          "tid": 729487,
+          "state": "R",
+          "parent": 729441,
+          "user_ticks": 125628,
+          "system_ticks": 2703,
+          "start_ticks": 14287307,
+          "wchan": "0"
+        },
+        {
+          "tid": 729488,
+          "state": "S",
+          "parent": 729441,
+          "user_ticks": 0,
+          "system_ticks": 0,
+          "start_ticks": 14287307,
+          "wchan": "__futex_wait"
+        },
+        {
+          "tid": 729489,
+          "state": "S",
+          "parent": 729441,
+          "user_ticks": 0,
+          "system_ticks": 0,
+          "start_ticks": 14287307,
+          "wchan": "__futex_wait"
+        },
+        {
+          "tid": 729490,
+          "state": "S",
+          "parent": 729441,
+          "user_ticks": 0,
+          "system_ticks": 0,
+          "start_ticks": 14287307,
+          "wchan": "__futex_wait"
+        },
+        {
+          "tid": 729491,
+          "state": "S",
+          "parent": 729441,
+          "user_ticks": 0,
+          "system_ticks": 0,
+          "start_ticks": 14287307,
+          "wchan": "__futex_wait"
+        },
+        {
+          "tid": 729492,
+          "state": "S",
+          "parent": 729441,
+          "user_ticks": 0,
+          "system_ticks": 0,
+          "start_ticks": 14287307,
+          "wchan": "__futex_wait"
+        },
+        {
+          "tid": 729494,
+          "state": "S",
+          "parent": 729441,
+          "user_ticks": 109,
+          "system_ticks": 5589,
+          "start_ticks": 14287309,
+          "wchan": "__futex_wait"
+        },
+        {
+          "tid": 729495,
+          "state": "S",
+          "parent": 729441,
+          "user_ticks": 24,
+          "system_ticks": 35,
+          "start_ticks": 14287309,
+          "wchan": "__futex_wait"
+        },
+        {
+          "tid": 729497,
+          "state": "S",
+          "parent": 729441,
+          "user_ticks": 0,
+          "system_ticks": 0,
+          "start_ticks": 14287321,
+          "wchan": "__futex_wait"
+        },
+        {
+          "tid": 729498,
+          "state": "S",
+          "parent": 729441,
+          "user_ticks": 0,
+          "system_ticks": 1,
+          "start_ticks": 14287321,
+          "wchan": "__futex_wait"
+        },
+        {
+          "tid": 729499,
+          "state": "S",
+          "parent": 729441,
+          "user_ticks": 0,
+          "system_ticks": 0,
+          "start_ticks": 14287321,
+          "wchan": "__futex_wait"
+        },
+        {
+          "tid": 736583,
+          "state": "S",
+          "parent": 729441,
+          "user_ticks": 34,
+          "system_ticks": 34,
+          "start_ticks": 14466687,
+          "wchan": "hrtimer_nanosleep"
+        },
+        {
+          "tid": 736584,
+          "state": "S",
+          "parent": 729441,
+          "user_ticks": 12,
+          "system_ticks": 30,
+          "start_ticks": 14466688,
+          "wchan": "hrtimer_nanosleep"
+        }
+      ],
+      "pipe_bytes": {},
+      "command": "/workspace/Nexora/build/linux-development/Apps/Editor/NexoraEditor --graphical --native-scene-preview --frames=100000 --play --project=/tmp/nexora-editor-source-services-ni0ah9j8/project \u4f86\u6e90 --recent-projects=/tmp/nexora-editor-source-services-ni0ah9j8/sdk-recent --read-only ",
+      "command_truncated": false,
+      "process_scan_truncated": false,
+      "identity_still_matches": true
+    },
+    "immediate_stage": "SDK compile/test pipeline still pending at the original failed observation",
+    "cause": "unclassified; no deadlock, resource-limit or common-root inference"
+  },
+  "native_complete_scopes": {
+    "services": {
+      "path": "/workspace/Nexora/build/linux-development/artifacts/editor-packaged-source-services/source-services-1796190837522864678/receipt.json",
+      "sha256": "37ee2408695083e82e8768a6d78ecf2961892598aa2d3a737bef3c46996f8874",
+      "proof": {
+        "passed": true,
+        "scope": "configured Editor SDK source/animation/pool adoption",
+        "readonly": true,
+        "phases": [
+          {
+            "phase": 0,
+            "commits": 1,
+            "visible": 3,
+            "viewport": [
+              648,
+              114,
+              604,
+              180
+            ],
+            "colors": [
+              243,
+              243,
+              243,
+              243
+            ],
+            "mask_sha256": "3dd9262bb3f088720e2ba57ed1d54b0529e5ae4b93ede6af81b59f476b2c4db7",
+            "independent_3d_pixels": 36
+          },
+          {
+            "phase": 1,
+            "commits": 1,
+            "visible": 3,
+            "viewport": [
+              648,
+              114,
+              604,
+              180
+            ],
+            "colors": [
+              243,
+              243,
+              243,
+              243
+            ],
+            "mask_sha256": "830844e8e88423c157e6e05c5d2d7a63d520570eb7cf9fd53b32c962842a1528",
+            "independent_3d_pixels": 36
+          },
+          {
+            "phase": 2,
+            "commits": 2,
+            "visible": 5,
+            "viewport": [
+              648,
+              114,
+              604,
+              180
+            ],
+            "colors": [
+              405,
+              243,
+              405,
+              243
+            ],
+            "mask_sha256": "083c67236ac5d87ea4b75d032a7e3043262a132e33bd2fbe21781df94fc58c1b",
+            "independent_3d_pixels": 36
+          },
+          {
+            "phase": 3,
+            "commits": 3,
+            "visible": 3,
+            "viewport": [
+              648,
+              114,
+              604,
+              180
+            ],
+            "colors": [
+              243,
+              243,
+              243,
+              243
+            ],
+            "mask_sha256": "830844e8e88423c157e6e05c5d2d7a63d520570eb7cf9fd53b32c962842a1528",
+            "independent_3d_pixels": 36
+          },
+          {
+            "phase": 4,
+            "commits": 4,
+            "visible": 3,
+            "viewport": [
+              648,
+              114,
+              604,
+              180
+            ],
+            "colors": [
+              243,
+              243,
+              243,
+              243
+            ],
+            "mask_sha256": "0baf2548941ee75e12ac19666661c24a9997fcd844363e2feb92cdd5f009499f",
+            "independent_3d_pixels": 36
+          }
+        ],
+        "captures": [
+          {
+            "file": "legacy.png",
+            "sha256": "5b10c1600ebf11dcb594fc5268d99ec2933eff2e686246cebe098ab470efc3e8"
+          },
+          {
+            "file": "phase-0.png",
+            "sha256": "e6aa131a2cbc021de831c059e85e2db9c948789f34672d091df4d625d191a2de"
+          },
+          {
+            "file": "phase-1.png",
+            "sha256": "48cc4a9c72fe1d873d8acd7ec5adae542d15226583ed178fe024c0ec333b4112"
+          },
+          {
+            "file": "phase-2.png",
+            "sha256": "cf5b5728f39dc20981f82c3d1ac8c6b121b075f172237596f4c2cacd58146485"
+          },
+          {
+            "file": "phase-3.png",
+            "sha256": "48cc4a9c72fe1d873d8acd7ec5adae542d15226583ed178fe024c0ec333b4112"
+          },
+          {
+            "file": "phase-4.png",
+            "sha256": "9283cc8f652b3db6e07e5ed24307cac0386b04f48e64ed2962e1fcde5b9c2a6d"
+          }
+        ],
+        "commands": [
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--write-animation-fixture",
+            "/tmp/nexora-editor-source-services-7n50bt47/project \u4f86\u6e90"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Apps/Editor/NexoraEditor",
+            "--graphical",
+            "--native-scene-preview",
+            "--frames=100000",
+            "--play",
+            "--project=/tmp/nexora-editor-source-services-7n50bt47/legacy",
+            "--recent-projects=/tmp/nexora-editor-source-services-7n50bt47/legacy-recent",
+            "--read-only"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Apps/Editor/NexoraEditor",
+            "--graphical",
+            "--native-scene-preview",
+            "--frames=100000",
+            "--play",
+            "--project=/tmp/nexora-editor-source-services-7n50bt47/project \u4f86\u6e90",
+            "--recent-projects=/tmp/nexora-editor-source-services-7n50bt47/sdk-recent",
+            "--read-only"
+          ]
+        ],
+        "reimports": [],
+        "reloads": [],
+        "rejected_reloads": [],
+        "source_hashes": {
+          ".nexora/editor-layout.ini": "68cef9354077ebba83f3d9e8baa9db875f293262a4769f048952e15d9546b143",
+          ".nexora/editor.lock": "5bdeae18c252690bedcf59c11fb10252a912f6993fb0baab79468fe6bb805ee9",
+          ".nexora/scenes/Main.scene": "2084bbff51d5f3c986d7e991ab3129f3f1c28255640a2c3fb7c3a837e6235263",
+          ".nexora/workspace": "103b92e45253890820db806383c5f4c25ae009d8cbada5f175afac93ddd445d1",
+          "Content/Animation.nx2clip": "c48a4c2975611ee0096d03681b01406f6e05cecf01e874213bdefba5136cfff1",
+          "Content/Animation.nx2clip.meta": "0f1b6a3ec081215e5d1d2262e9adebe2aa15832798fd0fa90515648d68c9f8e6",
+          "Content/Color.nx2atlas": "6e0cab5487fc3ccba91db7bdefe4ed5b17b33cba3540cfc028c583620a897482",
+          "Content/Color.nx2atlas.meta": "cec5e22d41a1fb87a52c7cd3c108bfecf0da558d4976362109dc58fe8c6831b1",
+          "Content/Legacy.nx2clip": "820f15f34b277bf11365fa21459c338918b0631011fd34768a8a3447c467bb0c",
+          "Content/Legacy.nx2clip.meta": "26b9f3aa5993020bf4d7608d5a92b4fd6ce7818be02474aafe782ca87d66a924",
+          "Content/Other.nx2atlas": "9501bb538ff642e05d501c292395ac48945bd4a6862a8d685d1523bd70b07c45",
+          "Content/Other.nx2atlas.meta": "c9c82bca55db2ff1a86b3be32202faa710f870977423244b6c580755d665eac5",
+          "Content/Other.nx2sprite": "fe1fe3ee8f955a194027d9a0103c7d03c9f6ceafc53b4d6a6a1245446339ef57",
+          "Content/Other.nx2sprite.meta": "45d06a5481b84ef822574926268c6420be972f38beeb3027917deb4cbf27aa74",
+          "Content/Source.nx2sprite": "16b9c57fa36162107fbb568fa7a781f23d2baee3d1e59f9debb41e3dde2650a4",
+          "Content/Source.nx2sprite.meta": "34fcf3225d3fbf86a1bfabd5929db3dc9f5c7b061dc56e2f7c66627ef742a163",
+          "Content/Triangle.obj": "1f4f01899e25a85c903038f27ee0bdc05be15737690fdf33d3b80d0fd1dc9302",
+          "Content/Triangle.obj.meta": "af18e903de89c794cc8c2770701f1922027e1dbd20efa1a127548f9b752b560b",
+          "Content/Unselected.nx2clip": "446ff2ea4a058ddb598d7e90d58d70cf10a8a548c4eb26ae6e3ce0bf246a00bc",
+          "Content/Unselected.nx2clip.meta": "929168372549ed5d2dc87c5121970599cfc0afdd18cdadc9d664d3179b64cf5b",
+          "Level.scene": "2084bbff51d5f3c986d7e991ab3129f3f1c28255640a2c3fb7c3a837e6235263",
+          "Scripts/game.zig": "1231423c75a665c0ac00bd7d1d355d0187f75c843547da4eddf036e37b2b8339",
+          "Scripts/project.json": "a8e85ca2ed3344be6ca8fe41c8916dc58d7ebdbd8f98d325627dd6c5094f66a2",
+          "Title.scene": "2084bbff51d5f3c986d7e991ab3129f3f1c28255640a2c3fb7c3a837e6235263",
+          "project.build.json": "dad6c7422ede2766b0619ce0f2e212b74c74c0ea1eec54df2ffdde97219041d8",
+          "project.nexora": "9f1bc5a8756f603695c9f4efdbbfabab2388bb25459844ed85d4b91f6defa9a5"
+        },
+        "pool_handle": "1:0:1",
+        "sdk_compiled_from_saved_settings": true,
+        "authoring_unchanged": true
+      }
+    },
+    "reimport": {
+      "path": "/workspace/Nexora/build/linux-development/artifacts/editor-packaged-source-reimport/source-services-1796192788780690959/receipt.json",
+      "sha256": "747d31be4f82b285dd680c80924188c296f7cde5c7b4a4f4df6a388ad8dc95d7",
+      "proof": {
+        "passed": true,
+        "scope": "configured Editor SDK source/animation/pool adoption",
+        "readonly": false,
+        "phases": [
+          {
+            "phase": 0,
+            "commits": 1,
+            "visible": 3,
+            "viewport": [
+              648,
+              114,
+              604,
+              180
+            ],
+            "colors": [
+              243,
+              243,
+              243,
+              243
+            ],
+            "mask_sha256": "3dd9262bb3f088720e2ba57ed1d54b0529e5ae4b93ede6af81b59f476b2c4db7",
+            "independent_3d_pixels": 36
+          },
+          {
+            "phase": 1,
+            "commits": 1,
+            "visible": 3,
+            "viewport": [
+              648,
+              114,
+              604,
+              180
+            ],
+            "colors": [
+              243,
+              243,
+              243,
+              243
+            ],
+            "mask_sha256": "830844e8e88423c157e6e05c5d2d7a63d520570eb7cf9fd53b32c962842a1528",
+            "independent_3d_pixels": 36
+          },
+          {
+            "phase": 2,
+            "commits": 2,
+            "visible": 5,
+            "viewport": [
+              648,
+              114,
+              604,
+              180
+            ],
+            "colors": [
+              405,
+              243,
+              405,
+              243
+            ],
+            "mask_sha256": "083c67236ac5d87ea4b75d032a7e3043262a132e33bd2fbe21781df94fc58c1b",
+            "independent_3d_pixels": 36
+          },
+          {
+            "phase": 3,
+            "commits": 3,
+            "visible": 3,
+            "viewport": [
+              648,
+              114,
+              604,
+              180
+            ],
+            "colors": [
+              243,
+              243,
+              243,
+              243
+            ],
+            "mask_sha256": "830844e8e88423c157e6e05c5d2d7a63d520570eb7cf9fd53b32c962842a1528",
+            "independent_3d_pixels": 36
+          },
+          {
+            "phase": 4,
+            "commits": 4,
+            "visible": 3,
+            "viewport": [
+              648,
+              114,
+              604,
+              180
+            ],
+            "colors": [
+              243,
+              243,
+              243,
+              243
+            ],
+            "mask_sha256": "0baf2548941ee75e12ac19666661c24a9997fcd844363e2feb92cdd5f009499f",
+            "independent_3d_pixels": 36
+          }
+        ],
+        "captures": [
+          {
+            "file": "legacy.png",
+            "sha256": "8c6968270981f7b45cd2006709d8079a80e032307d3e9434a23ccc47d860e6ef"
+          },
+          {
+            "file": "phase-0.png",
+            "sha256": "80ae2bae3b456ff5faa5aa573222386f98c842b584acda54162d8290aa082ffb"
+          },
+          {
+            "file": "phase-1.png",
+            "sha256": "ce8c9803c1ea754955fcebd8235ff4823d54c6e163d105b2c98b4d5adbadbbcf"
+          },
+          {
+            "file": "phase-2.png",
+            "sha256": "88f590f0baefdb65b3da3b624cd3d5e2ae6f809516914f03812c8cbfee8d70d3"
+          },
+          {
+            "file": "phase-3.png",
+            "sha256": "ce8c9803c1ea754955fcebd8235ff4823d54c6e163d105b2c98b4d5adbadbbcf"
+          },
+          {
+            "file": "phase-4.png",
+            "sha256": "1247c157c40d997f50e6b51fcfdec0eaff4a0b735614ce51c718d81c6f1943c2"
+          },
+          {
+            "file": "reimport-1.png",
+            "sha256": "5ea12ad70f097cf222a270d57168d917d151913746e8ed5aa0ee272ca1e9aa17"
+          },
+          {
+            "file": "reimport-32.png",
+            "sha256": "56236d662d6a225fbf20e38df6d84e8faebb8406e57cbded67ca8371b74f5009"
+          }
+        ],
+        "commands": [
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--write-animation-fixture",
+            "/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Apps/Editor/NexoraEditor",
+            "--graphical",
+            "--native-scene-preview",
+            "--frames=100000",
+            "--play",
+            "--project=/tmp/nexora-editor-source-services-lev9m3_w/legacy",
+            "--recent-projects=/tmp/nexora-editor-source-services-lev9m3_w/legacy-recent",
+            "--read-only"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Apps/Editor/NexoraEditor",
+            "--graphical",
+            "--native-scene-preview",
+            "--frames=100000",
+            "--play",
+            "--project=/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "--recent-projects=/tmp/nexora-editor-source-services-lev9m3_w/sdk-recent"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-atlas",
+            "/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "1"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-source",
+            "/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "1"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-atlas",
+            "/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "0"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-source",
+            "/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "0"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-atlas",
+            "/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "1"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-source",
+            "/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "1"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-atlas",
+            "/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "0"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-source",
+            "/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "0"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-atlas",
+            "/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "1"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-source",
+            "/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "1"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-atlas",
+            "/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "0"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-source",
+            "/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "0"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-atlas",
+            "/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "1"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-source",
+            "/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "1"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-atlas",
+            "/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "0"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-source",
+            "/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "0"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-atlas",
+            "/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "1"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-source",
+            "/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "1"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-atlas",
+            "/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "0"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-source",
+            "/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "0"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-atlas",
+            "/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "1"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-source",
+            "/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "1"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-atlas",
+            "/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "0"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-source",
+            "/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "0"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-atlas",
+            "/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "1"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-source",
+            "/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "1"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-atlas",
+            "/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "0"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-source",
+            "/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "0"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-atlas",
+            "/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "1"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-source",
+            "/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "1"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-atlas",
+            "/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "0"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-source",
+            "/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "0"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-atlas",
+            "/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "1"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-source",
+            "/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "1"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-atlas",
+            "/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "0"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-source",
+            "/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "0"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-atlas",
+            "/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "1"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-source",
+            "/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "1"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-atlas",
+            "/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "0"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-source",
+            "/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "0"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-atlas",
+            "/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "1"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-source",
+            "/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "1"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-atlas",
+            "/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "0"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-source",
+            "/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "0"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-atlas",
+            "/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "1"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-source",
+            "/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "1"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-atlas",
+            "/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "0"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-source",
+            "/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "0"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-atlas",
+            "/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "1"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-source",
+            "/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "1"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-atlas",
+            "/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "0"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-source",
+            "/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "0"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-atlas",
+            "/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "1"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-source",
+            "/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "1"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-atlas",
+            "/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "0"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-source",
+            "/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "0"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-atlas",
+            "/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "1"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-source",
+            "/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "1"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-atlas",
+            "/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "0"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-source",
+            "/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "0"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-atlas",
+            "/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "1"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-source",
+            "/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "1"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-atlas",
+            "/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "0"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-source",
+            "/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "0"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Apps/Editor/NexoraEditor",
+            "--build-game=/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "--output=/tmp/nexora-editor-source-services-lev9m3_w/reimported Build \u4f86\u6e90",
+            "--script-project=Scripts/project.json",
+            "--build-records=/workspace/Nexora/build/linux-development/artifacts/editor-packaged-source-reimport/source-services-1796192788780690959/reimport-build-records"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--verify-reimported-package",
+            "/tmp/nexora-editor-source-services-lev9m3_w/reimported Build \u4f86\u6e90/Game.nxgame"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Apps/Editor/NexoraEditor",
+            "--graphical",
+            "--native-scene-preview",
+            "--frames=100000",
+            "--play",
+            "--project=/tmp/nexora-editor-source-services-lev9m3_w/project \u4f86\u6e90",
+            "--recent-projects=/tmp/nexora-editor-source-services-lev9m3_w/reopened-recent",
+            "--read-only"
+          ]
+        ],
+        "reimports": [
+          {
+            "cycle": 1,
+            "publications": 2,
+            "pivot": 3,
+            "alternate": true,
+            "mask_sha256": "af360c7212e6dcd520ffe101a9bf5f8dba96f11d8d0245d1ad056d7e48bdcdfc",
+            "independent_3d_pixels": 36
+          },
+          {
+            "cycle": 2,
+            "publications": 4,
+            "pivot": 2,
+            "alternate": false,
+            "mask_sha256": "3dd9262bb3f088720e2ba57ed1d54b0529e5ae4b93ede6af81b59f476b2c4db7",
+            "independent_3d_pixels": 36
+          },
+          {
+            "cycle": 3,
+            "publications": 6,
+            "pivot": 3,
+            "alternate": true,
+            "mask_sha256": "af360c7212e6dcd520ffe101a9bf5f8dba96f11d8d0245d1ad056d7e48bdcdfc",
+            "independent_3d_pixels": 36
+          },
+          {
+            "cycle": 4,
+            "publications": 8,
+            "pivot": 2,
+            "alternate": false,
+            "mask_sha256": "3dd9262bb3f088720e2ba57ed1d54b0529e5ae4b93ede6af81b59f476b2c4db7",
+            "independent_3d_pixels": 36
+          },
+          {
+            "cycle": 5,
+            "publications": 10,
+            "pivot": 3,
+            "alternate": true,
+            "mask_sha256": "af360c7212e6dcd520ffe101a9bf5f8dba96f11d8d0245d1ad056d7e48bdcdfc",
+            "independent_3d_pixels": 36
+          },
+          {
+            "cycle": 6,
+            "publications": 12,
+            "pivot": 2,
+            "alternate": false,
+            "mask_sha256": "3dd9262bb3f088720e2ba57ed1d54b0529e5ae4b93ede6af81b59f476b2c4db7",
+            "independent_3d_pixels": 36
+          },
+          {
+            "cycle": 7,
+            "publications": 14,
+            "pivot": 3,
+            "alternate": true,
+            "mask_sha256": "af360c7212e6dcd520ffe101a9bf5f8dba96f11d8d0245d1ad056d7e48bdcdfc",
+            "independent_3d_pixels": 36
+          },
+          {
+            "cycle": 8,
+            "publications": 16,
+            "pivot": 2,
+            "alternate": false,
+            "mask_sha256": "3dd9262bb3f088720e2ba57ed1d54b0529e5ae4b93ede6af81b59f476b2c4db7",
+            "independent_3d_pixels": 36
+          },
+          {
+            "cycle": 9,
+            "publications": 18,
+            "pivot": 3,
+            "alternate": true,
+            "mask_sha256": "af360c7212e6dcd520ffe101a9bf5f8dba96f11d8d0245d1ad056d7e48bdcdfc",
+            "independent_3d_pixels": 36
+          },
+          {
+            "cycle": 10,
+            "publications": 20,
+            "pivot": 2,
+            "alternate": false,
+            "mask_sha256": "3dd9262bb3f088720e2ba57ed1d54b0529e5ae4b93ede6af81b59f476b2c4db7",
+            "independent_3d_pixels": 36
+          },
+          {
+            "cycle": 11,
+            "publications": 22,
+            "pivot": 3,
+            "alternate": true,
+            "mask_sha256": "af360c7212e6dcd520ffe101a9bf5f8dba96f11d8d0245d1ad056d7e48bdcdfc",
+            "independent_3d_pixels": 36
+          },
+          {
+            "cycle": 12,
+            "publications": 24,
+            "pivot": 2,
+            "alternate": false,
+            "mask_sha256": "3dd9262bb3f088720e2ba57ed1d54b0529e5ae4b93ede6af81b59f476b2c4db7",
+            "independent_3d_pixels": 36
+          },
+          {
+            "cycle": 13,
+            "publications": 26,
+            "pivot": 3,
+            "alternate": true,
+            "mask_sha256": "af360c7212e6dcd520ffe101a9bf5f8dba96f11d8d0245d1ad056d7e48bdcdfc",
+            "independent_3d_pixels": 36
+          },
+          {
+            "cycle": 14,
+            "publications": 28,
+            "pivot": 2,
+            "alternate": false,
+            "mask_sha256": "3dd9262bb3f088720e2ba57ed1d54b0529e5ae4b93ede6af81b59f476b2c4db7",
+            "independent_3d_pixels": 36
+          },
+          {
+            "cycle": 15,
+            "publications": 30,
+            "pivot": 3,
+            "alternate": true,
+            "mask_sha256": "af360c7212e6dcd520ffe101a9bf5f8dba96f11d8d0245d1ad056d7e48bdcdfc",
+            "independent_3d_pixels": 36
+          },
+          {
+            "cycle": 16,
+            "publications": 32,
+            "pivot": 2,
+            "alternate": false,
+            "mask_sha256": "3dd9262bb3f088720e2ba57ed1d54b0529e5ae4b93ede6af81b59f476b2c4db7",
+            "independent_3d_pixels": 36
+          },
+          {
+            "cycle": 17,
+            "publications": 34,
+            "pivot": 3,
+            "alternate": true,
+            "mask_sha256": "af360c7212e6dcd520ffe101a9bf5f8dba96f11d8d0245d1ad056d7e48bdcdfc",
+            "independent_3d_pixels": 36
+          },
+          {
+            "cycle": 18,
+            "publications": 36,
+            "pivot": 2,
+            "alternate": false,
+            "mask_sha256": "3dd9262bb3f088720e2ba57ed1d54b0529e5ae4b93ede6af81b59f476b2c4db7",
+            "independent_3d_pixels": 36
+          },
+          {
+            "cycle": 19,
+            "publications": 38,
+            "pivot": 3,
+            "alternate": true,
+            "mask_sha256": "af360c7212e6dcd520ffe101a9bf5f8dba96f11d8d0245d1ad056d7e48bdcdfc",
+            "independent_3d_pixels": 36
+          },
+          {
+            "cycle": 20,
+            "publications": 40,
+            "pivot": 2,
+            "alternate": false,
+            "mask_sha256": "3dd9262bb3f088720e2ba57ed1d54b0529e5ae4b93ede6af81b59f476b2c4db7",
+            "independent_3d_pixels": 36
+          },
+          {
+            "cycle": 21,
+            "publications": 42,
+            "pivot": 3,
+            "alternate": true,
+            "mask_sha256": "af360c7212e6dcd520ffe101a9bf5f8dba96f11d8d0245d1ad056d7e48bdcdfc",
+            "independent_3d_pixels": 36
+          },
+          {
+            "cycle": 22,
+            "publications": 44,
+            "pivot": 2,
+            "alternate": false,
+            "mask_sha256": "3dd9262bb3f088720e2ba57ed1d54b0529e5ae4b93ede6af81b59f476b2c4db7",
+            "independent_3d_pixels": 36
+          },
+          {
+            "cycle": 23,
+            "publications": 46,
+            "pivot": 3,
+            "alternate": true,
+            "mask_sha256": "af360c7212e6dcd520ffe101a9bf5f8dba96f11d8d0245d1ad056d7e48bdcdfc",
+            "independent_3d_pixels": 36
+          },
+          {
+            "cycle": 24,
+            "publications": 48,
+            "pivot": 2,
+            "alternate": false,
+            "mask_sha256": "3dd9262bb3f088720e2ba57ed1d54b0529e5ae4b93ede6af81b59f476b2c4db7",
+            "independent_3d_pixels": 36
+          },
+          {
+            "cycle": 25,
+            "publications": 50,
+            "pivot": 3,
+            "alternate": true,
+            "mask_sha256": "af360c7212e6dcd520ffe101a9bf5f8dba96f11d8d0245d1ad056d7e48bdcdfc",
+            "independent_3d_pixels": 36
+          },
+          {
+            "cycle": 26,
+            "publications": 52,
+            "pivot": 2,
+            "alternate": false,
+            "mask_sha256": "3dd9262bb3f088720e2ba57ed1d54b0529e5ae4b93ede6af81b59f476b2c4db7",
+            "independent_3d_pixels": 36
+          },
+          {
+            "cycle": 27,
+            "publications": 54,
+            "pivot": 3,
+            "alternate": true,
+            "mask_sha256": "af360c7212e6dcd520ffe101a9bf5f8dba96f11d8d0245d1ad056d7e48bdcdfc",
+            "independent_3d_pixels": 36
+          },
+          {
+            "cycle": 28,
+            "publications": 56,
+            "pivot": 2,
+            "alternate": false,
+            "mask_sha256": "3dd9262bb3f088720e2ba57ed1d54b0529e5ae4b93ede6af81b59f476b2c4db7",
+            "independent_3d_pixels": 36
+          },
+          {
+            "cycle": 29,
+            "publications": 58,
+            "pivot": 3,
+            "alternate": true,
+            "mask_sha256": "af360c7212e6dcd520ffe101a9bf5f8dba96f11d8d0245d1ad056d7e48bdcdfc",
+            "independent_3d_pixels": 36
+          },
+          {
+            "cycle": 30,
+            "publications": 60,
+            "pivot": 2,
+            "alternate": false,
+            "mask_sha256": "3dd9262bb3f088720e2ba57ed1d54b0529e5ae4b93ede6af81b59f476b2c4db7",
+            "independent_3d_pixels": 36
+          },
+          {
+            "cycle": 31,
+            "publications": 62,
+            "pivot": 3,
+            "alternate": true,
+            "mask_sha256": "af360c7212e6dcd520ffe101a9bf5f8dba96f11d8d0245d1ad056d7e48bdcdfc",
+            "independent_3d_pixels": 36
+          },
+          {
+            "cycle": 32,
+            "publications": 64,
+            "pivot": 2,
+            "alternate": false,
+            "mask_sha256": "3dd9262bb3f088720e2ba57ed1d54b0529e5ae4b93ede6af81b59f476b2c4db7",
+            "independent_3d_pixels": 36
+          }
+        ],
+        "reloads": [],
+        "rejected_reloads": [],
+        "processed_content_searches": [
+          {
+            "query": "Color",
+            "actual_hex": "436f6c6f72"
+          },
+          {
+            "query": "Source.nx2sprite",
+            "actual_hex": "536f757263652e6e7832737072697465"
+          },
+          {
+            "query": "Color",
+            "actual_hex": "436f6c6f72"
+          },
+          {
+            "query": "Source.nx2sprite",
+            "actual_hex": "536f757263652e6e7832737072697465"
+          },
+          {
+            "query": "Color",
+            "actual_hex": "436f6c6f72"
+          },
+          {
+            "query": "Source.nx2sprite",
+            "actual_hex": "536f757263652e6e7832737072697465"
+          },
+          {
+            "query": "Color",
+            "actual_hex": "436f6c6f72"
+          },
+          {
+            "query": "Source.nx2sprite",
+            "actual_hex": "536f757263652e6e7832737072697465"
+          },
+          {
+            "query": "Color",
+            "actual_hex": "436f6c6f72"
+          },
+          {
+            "query": "Source.nx2sprite",
+            "actual_hex": "536f757263652e6e7832737072697465"
+          },
+          {
+            "query": "Color",
+            "actual_hex": "436f6c6f72"
+          },
+          {
+            "query": "Source.nx2sprite",
+            "actual_hex": "536f757263652e6e7832737072697465"
+          },
+          {
+            "query": "Color",
+            "actual_hex": "436f6c6f72"
+          },
+          {
+            "query": "Source.nx2sprite",
+            "actual_hex": "536f757263652e6e7832737072697465"
+          },
+          {
+            "query": "Color",
+            "actual_hex": "436f6c6f72"
+          },
+          {
+            "query": "Source.nx2sprite",
+            "actual_hex": "536f757263652e6e7832737072697465"
+          },
+          {
+            "query": "Color",
+            "actual_hex": "436f6c6f72"
+          },
+          {
+            "query": "Source.nx2sprite",
+            "actual_hex": "536f757263652e6e7832737072697465"
+          },
+          {
+            "query": "Color",
+            "actual_hex": "436f6c6f72"
+          },
+          {
+            "query": "Source.nx2sprite",
+            "actual_hex": "536f757263652e6e7832737072697465"
+          },
+          {
+            "query": "Color",
+            "actual_hex": "436f6c6f72"
+          },
+          {
+            "query": "Source.nx2sprite",
+            "actual_hex": "536f757263652e6e7832737072697465"
+          },
+          {
+            "query": "Color",
+            "actual_hex": "436f6c6f72"
+          },
+          {
+            "query": "Source.nx2sprite",
+            "actual_hex": "536f757263652e6e7832737072697465"
+          },
+          {
+            "query": "Color",
+            "actual_hex": "436f6c6f72"
+          },
+          {
+            "query": "Source.nx2sprite",
+            "actual_hex": "536f757263652e6e7832737072697465"
+          },
+          {
+            "query": "Color",
+            "actual_hex": "436f6c6f72"
+          },
+          {
+            "query": "Source.nx2sprite",
+            "actual_hex": "536f757263652e6e7832737072697465"
+          },
+          {
+            "query": "Color",
+            "actual_hex": "436f6c6f72"
+          },
+          {
+            "query": "Source.nx2sprite",
+            "actual_hex": "536f757263652e6e7832737072697465"
+          },
+          {
+            "query": "Color",
+            "actual_hex": "436f6c6f72"
+          },
+          {
+            "query": "Source.nx2sprite",
+            "actual_hex": "536f757263652e6e7832737072697465"
+          },
+          {
+            "query": "Color",
+            "actual_hex": "436f6c6f72"
+          },
+          {
+            "query": "Source.nx2sprite",
+            "actual_hex": "536f757263652e6e7832737072697465"
+          },
+          {
+            "query": "Color",
+            "actual_hex": "436f6c6f72"
+          },
+          {
+            "query": "Source.nx2sprite",
+            "actual_hex": "536f757263652e6e7832737072697465"
+          },
+          {
+            "query": "Color",
+            "actual_hex": "436f6c6f72"
+          },
+          {
+            "query": "Source.nx2sprite",
+            "actual_hex": "536f757263652e6e7832737072697465"
+          },
+          {
+            "query": "Color",
+            "actual_hex": "436f6c6f72"
+          },
+          {
+            "query": "Source.nx2sprite",
+            "actual_hex": "536f757263652e6e7832737072697465"
+          },
+          {
+            "query": "Color",
+            "actual_hex": "436f6c6f72"
+          },
+          {
+            "query": "Source.nx2sprite",
+            "actual_hex": "536f757263652e6e7832737072697465"
+          },
+          {
+            "query": "Color",
+            "actual_hex": "436f6c6f72"
+          },
+          {
+            "query": "Source.nx2sprite",
+            "actual_hex": "536f757263652e6e7832737072697465"
+          },
+          {
+            "query": "Color",
+            "actual_hex": "436f6c6f72"
+          },
+          {
+            "query": "Source.nx2sprite",
+            "actual_hex": "536f757263652e6e7832737072697465"
+          },
+          {
+            "query": "Color",
+            "actual_hex": "436f6c6f72"
+          },
+          {
+            "query": "Source.nx2sprite",
+            "actual_hex": "536f757263652e6e7832737072697465"
+          },
+          {
+            "query": "Color",
+            "actual_hex": "436f6c6f72"
+          },
+          {
+            "query": "Source.nx2sprite",
+            "actual_hex": "536f757263652e6e7832737072697465"
+          },
+          {
+            "query": "Color",
+            "actual_hex": "436f6c6f72"
+          },
+          {
+            "query": "Source.nx2sprite",
+            "actual_hex": "536f757263652e6e7832737072697465"
+          },
+          {
+            "query": "Color",
+            "actual_hex": "436f6c6f72"
+          },
+          {
+            "query": "Source.nx2sprite",
+            "actual_hex": "536f757263652e6e7832737072697465"
+          },
+          {
+            "query": "Color",
+            "actual_hex": "436f6c6f72"
+          },
+          {
+            "query": "Source.nx2sprite",
+            "actual_hex": "536f757263652e6e7832737072697465"
+          },
+          {
+            "query": "Color",
+            "actual_hex": "436f6c6f72"
+          },
+          {
+            "query": "Source.nx2sprite",
+            "actual_hex": "536f757263652e6e7832737072697465"
+          },
+          {
+            "query": "Color",
+            "actual_hex": "436f6c6f72"
+          },
+          {
+            "query": "Source.nx2sprite",
+            "actual_hex": "536f757263652e6e7832737072697465"
+          },
+          {
+            "query": "Color",
+            "actual_hex": "436f6c6f72"
+          },
+          {
+            "query": "Source.nx2sprite",
+            "actual_hex": "536f757263652e6e7832737072697465"
+          },
+          {
+            "query": "Color",
+            "actual_hex": "436f6c6f72"
+          },
+          {
+            "query": "Source.nx2sprite",
+            "actual_hex": "536f757263652e6e7832737072697465"
+          },
+          {
+            "query": "Color",
+            "actual_hex": "436f6c6f72"
+          },
+          {
+            "query": "Source.nx2sprite",
+            "actual_hex": "536f757263652e6e7832737072697465"
+          },
+          {
+            "query": "Color",
+            "actual_hex": "436f6c6f72"
+          },
+          {
+            "query": "Source.nx2sprite",
+            "actual_hex": "536f757263652e6e7832737072697465"
+          },
+          {
+            "query": "Color",
+            "actual_hex": "436f6c6f72"
+          },
+          {
+            "query": "Color",
+            "actual_hex": "436f6c6f72"
+          },
+          {
+            "query": "Color",
+            "actual_hex": "436f6c6f72"
+          },
+          {
+            "query": "Color",
+            "actual_hex": "436f6c6f72"
+          },
+          {
+            "query": "",
+            "actual_hex": ""
+          }
+        ],
+        "reimported_sdk_build_verified": true,
+        "reimport_publications": 70,
+        "corrupt_and_missing_retained": true,
+        "half_frame_clock_preserved": true,
+        "saved_reopen_verified": true,
+        "source_hashes": {
+          ".nexora/scenes/Main.scene": "2084bbff51d5f3c986d7e991ab3129f3f1c28255640a2c3fb7c3a837e6235263",
+          "Content/Animation.nx2clip": "c48a4c2975611ee0096d03681b01406f6e05cecf01e874213bdefba5136cfff1",
+          "Content/Animation.nx2clip.meta": "0f1b6a3ec081215e5d1d2262e9adebe2aa15832798fd0fa90515648d68c9f8e6",
+          "Content/Color.nx2atlas": "6e0cab5487fc3ccba91db7bdefe4ed5b17b33cba3540cfc028c583620a897482",
+          "Content/Color.nx2atlas.meta": "cec5e22d41a1fb87a52c7cd3c108bfecf0da558d4976362109dc58fe8c6831b1",
+          "Content/Legacy.nx2clip": "820f15f34b277bf11365fa21459c338918b0631011fd34768a8a3447c467bb0c",
+          "Content/Legacy.nx2clip.meta": "26b9f3aa5993020bf4d7608d5a92b4fd6ce7818be02474aafe782ca87d66a924",
+          "Content/Other.nx2atlas": "9501bb538ff642e05d501c292395ac48945bd4a6862a8d685d1523bd70b07c45",
+          "Content/Other.nx2atlas.meta": "c9c82bca55db2ff1a86b3be32202faa710f870977423244b6c580755d665eac5",
+          "Content/Other.nx2sprite": "fe1fe3ee8f955a194027d9a0103c7d03c9f6ceafc53b4d6a6a1245446339ef57",
+          "Content/Other.nx2sprite.meta": "45d06a5481b84ef822574926268c6420be972f38beeb3027917deb4cbf27aa74",
+          "Content/Source.nx2sprite": "16b9c57fa36162107fbb568fa7a781f23d2baee3d1e59f9debb41e3dde2650a4",
+          "Content/Source.nx2sprite.meta": "34fcf3225d3fbf86a1bfabd5929db3dc9f5c7b061dc56e2f7c66627ef742a163",
+          "Content/Triangle.obj": "1f4f01899e25a85c903038f27ee0bdc05be15737690fdf33d3b80d0fd1dc9302",
+          "Content/Triangle.obj.meta": "af18e903de89c794cc8c2770701f1922027e1dbd20efa1a127548f9b752b560b",
+          "Content/Unselected.nx2clip": "446ff2ea4a058ddb598d7e90d58d70cf10a8a548c4eb26ae6e3ce0bf246a00bc",
+          "Content/Unselected.nx2clip.meta": "929168372549ed5d2dc87c5121970599cfc0afdd18cdadc9d664d3179b64cf5b",
+          "Level.scene": "2084bbff51d5f3c986d7e991ab3129f3f1c28255640a2c3fb7c3a837e6235263",
+          "Scripts/game.zig": "1231423c75a665c0ac00bd7d1d355d0187f75c843547da4eddf036e37b2b8339",
+          "Scripts/project.json": "a8e85ca2ed3344be6ca8fe41c8916dc58d7ebdbd8f98d325627dd6c5094f66a2",
+          "Title.scene": "2084bbff51d5f3c986d7e991ab3129f3f1c28255640a2c3fb7c3a837e6235263",
+          "project.build.json": "dad6c7422ede2766b0619ce0f2e212b74c74c0ea1eec54df2ffdde97219041d8",
+          "project.nexora": "48777fb9a9d7691ed0ed2143b3f165f73499b1254a26a871ddde688a944d1308"
+        },
+        "pool_handle": "1:0:1",
+        "sdk_compiled_from_saved_settings": true,
+        "authoring_unchanged": true
+      }
+    },
+    "interleaved": {
+      "path": "/workspace/Nexora/build/linux-development/artifacts/editor-packaged-source-interleaved/source-services-1796193163957322051/receipt.json",
+      "sha256": "e34bf28c7814865be55f4936824305383ed035bc73699438209474bd801cb6ee",
+      "proof": {
+        "passed": true,
+        "scope": "configured Editor SDK source/animation/pool adoption",
+        "readonly": false,
+        "phases": [
+          {
+            "phase": 0,
+            "commits": 1,
+            "visible": 3,
+            "viewport": [
+              648,
+              114,
+              604,
+              180
+            ],
+            "colors": [
+              243,
+              243,
+              243,
+              243
+            ],
+            "mask_sha256": "3dd9262bb3f088720e2ba57ed1d54b0529e5ae4b93ede6af81b59f476b2c4db7",
+            "independent_3d_pixels": 36
+          },
+          {
+            "phase": 1,
+            "commits": 1,
+            "visible": 3,
+            "viewport": [
+              648,
+              114,
+              604,
+              180
+            ],
+            "colors": [
+              243,
+              243,
+              243,
+              243
+            ],
+            "mask_sha256": "830844e8e88423c157e6e05c5d2d7a63d520570eb7cf9fd53b32c962842a1528",
+            "independent_3d_pixels": 36
+          },
+          {
+            "phase": 2,
+            "commits": 2,
+            "visible": 5,
+            "viewport": [
+              648,
+              114,
+              604,
+              180
+            ],
+            "colors": [
+              405,
+              243,
+              405,
+              243
+            ],
+            "mask_sha256": "083c67236ac5d87ea4b75d032a7e3043262a132e33bd2fbe21781df94fc58c1b",
+            "independent_3d_pixels": 36
+          },
+          {
+            "phase": 3,
+            "commits": 3,
+            "visible": 3,
+            "viewport": [
+              648,
+              114,
+              604,
+              180
+            ],
+            "colors": [
+              243,
+              243,
+              243,
+              243
+            ],
+            "mask_sha256": "830844e8e88423c157e6e05c5d2d7a63d520570eb7cf9fd53b32c962842a1528",
+            "independent_3d_pixels": 36
+          },
+          {
+            "phase": 4,
+            "commits": 4,
+            "visible": 3,
+            "viewport": [
+              648,
+              114,
+              604,
+              180
+            ],
+            "colors": [
+              243,
+              243,
+              243,
+              243
+            ],
+            "mask_sha256": "0baf2548941ee75e12ac19666661c24a9997fcd844363e2feb92cdd5f009499f",
+            "independent_3d_pixels": 36
+          }
+        ],
+        "captures": [
+          {
+            "file": "interleaved-1.png",
+            "sha256": "bef9f7299dbf99494470307b5447fe1d387f4b3b47197e4a4689ff106a869c11"
+          },
+          {
+            "file": "interleaved-2.png",
+            "sha256": "4294f22b406738e63e6b4e3e970a573780ddbe3ff1ef7882541e9f1a90e49808"
+          },
+          {
+            "file": "interleaved-3.png",
+            "sha256": "bef9f7299dbf99494470307b5447fe1d387f4b3b47197e4a4689ff106a869c11"
+          },
+          {
+            "file": "interleaved-4.png",
+            "sha256": "4294f22b406738e63e6b4e3e970a573780ddbe3ff1ef7882541e9f1a90e49808"
+          },
+          {
+            "file": "interleaved-recovered.png",
+            "sha256": "4294f22b406738e63e6b4e3e970a573780ddbe3ff1ef7882541e9f1a90e49808"
+          },
+          {
+            "file": "legacy.png",
+            "sha256": "8c6968270981f7b45cd2006709d8079a80e032307d3e9434a23ccc47d860e6ef"
+          },
+          {
+            "file": "phase-0.png",
+            "sha256": "80ae2bae3b456ff5faa5aa573222386f98c842b584acda54162d8290aa082ffb"
+          },
+          {
+            "file": "phase-1.png",
+            "sha256": "034970a622e4ce866bca3342cc2a3c430ae9eea88b96a99c90fbeee92ba1b894"
+          },
+          {
+            "file": "phase-2.png",
+            "sha256": "3ac061366ada7c27dc7c35eb83bf8f9b5aa7295770df52253e49fc9b626584e4"
+          },
+          {
+            "file": "phase-3.png",
+            "sha256": "034970a622e4ce866bca3342cc2a3c430ae9eea88b96a99c90fbeee92ba1b894"
+          },
+          {
+            "file": "phase-4.png",
+            "sha256": "7a606a122d49d82cb24e79a16a40017e1313692a43cbc2a876e556d5dd43b8da"
+          }
+        ],
+        "commands": [
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--write-animation-fixture",
+            "/tmp/nexora-editor-source-services-vbvghc1m/project \u4f86\u6e90"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Apps/Editor/NexoraEditor",
+            "--graphical",
+            "--native-scene-preview",
+            "--frames=100000",
+            "--play",
+            "--project=/tmp/nexora-editor-source-services-vbvghc1m/legacy",
+            "--recent-projects=/tmp/nexora-editor-source-services-vbvghc1m/legacy-recent",
+            "--read-only"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Apps/Editor/NexoraEditor",
+            "--graphical",
+            "--native-scene-preview",
+            "--frames=100000",
+            "--play",
+            "--project=/tmp/nexora-editor-source-services-vbvghc1m/project \u4f86\u6e90",
+            "--recent-projects=/tmp/nexora-editor-source-services-vbvghc1m/sdk-recent"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-atlas",
+            "/tmp/nexora-editor-source-services-vbvghc1m/project \u4f86\u6e90",
+            "1"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-source",
+            "/tmp/nexora-editor-source-services-vbvghc1m/project \u4f86\u6e90",
+            "1"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-atlas",
+            "/tmp/nexora-editor-source-services-vbvghc1m/project \u4f86\u6e90",
+            "0"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-source",
+            "/tmp/nexora-editor-source-services-vbvghc1m/project \u4f86\u6e90",
+            "0"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-atlas",
+            "/tmp/nexora-editor-source-services-vbvghc1m/project \u4f86\u6e90",
+            "1"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-source",
+            "/tmp/nexora-editor-source-services-vbvghc1m/project \u4f86\u6e90",
+            "1"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-atlas",
+            "/tmp/nexora-editor-source-services-vbvghc1m/project \u4f86\u6e90",
+            "0"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-source",
+            "/tmp/nexora-editor-source-services-vbvghc1m/project \u4f86\u6e90",
+            "0"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-atlas",
+            "/tmp/nexora-editor-source-services-vbvghc1m/project \u4f86\u6e90",
+            "1"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-source",
+            "/tmp/nexora-editor-source-services-vbvghc1m/project \u4f86\u6e90",
+            "1"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-atlas",
+            "/tmp/nexora-editor-source-services-vbvghc1m/project \u4f86\u6e90",
+            "0"
+          ],
+          [
+            "/workspace/Nexora/build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests",
+            "--reimport-source",
+            "/tmp/nexora-editor-source-services-vbvghc1m/project \u4f86\u6e90",
+            "0"
+          ]
+        ],
+        "reimports": [],
+        "reloads": [
+          {
+            "code": 0,
+            "accepted": 0,
+            "ticks": 1,
+            "scene": "1",
+            "ids": "2,3",
+            "pool": "1:0:1",
+            "runtime_generation": 1,
+            "minimum_previous_ticks": 0
+          },
+          {
+            "code": 1,
+            "accepted": 1,
+            "ticks": 1117,
+            "scene": "1",
+            "ids": "2,3",
+            "pool": "1:0:1",
+            "runtime_generation": 2,
+            "minimum_previous_ticks": 272
+          },
+          {
+            "code": 2,
+            "accepted": 2,
+            "ticks": 2512,
+            "scene": "1",
+            "ids": "2,3",
+            "pool": "1:0:1",
+            "runtime_generation": 3,
+            "minimum_previous_ticks": 1376
+          },
+          {
+            "code": 3,
+            "accepted": 3,
+            "ticks": 3714,
+            "scene": "1",
+            "ids": "2,3",
+            "pool": "1:0:1",
+            "runtime_generation": 4,
+            "minimum_previous_ticks": 2784
+          },
+          {
+            "code": 4,
+            "accepted": 4,
+            "ticks": 4841,
+            "scene": "1",
+            "ids": "2,3",
+            "pool": "1:0:1",
+            "runtime_generation": 5,
+            "minimum_previous_ticks": 3904
+          },
+          {
+            "code": 6,
+            "accepted": 5,
+            "ticks": 7211,
+            "scene": "1",
+            "ids": "2,3",
+            "pool": "1:0:1",
+            "runtime_generation": 6,
+            "minimum_previous_ticks": 6368
+          }
+        ],
+        "rejected_reloads": [
+          {
+            "code": 5,
+            "fault": "hidden pool during source reimport"
+          }
+        ],
+        "interleaved": {
+          "cycles": [
+            {
+              "code": 1,
+              "source_publications": 2,
+              "old_ticks_before": 112,
+              "old_ticks_after": 272,
+              "mask_sha256": "af360c7212e6dcd520ffe101a9bf5f8dba96f11d8d0245d1ad056d7e48bdcdfc"
+            },
+            {
+              "code": 2,
+              "source_publications": 4,
+              "old_ticks_before": 1200,
+              "old_ticks_after": 1376,
+              "mask_sha256": "3dd9262bb3f088720e2ba57ed1d54b0529e5ae4b93ede6af81b59f476b2c4db7"
+            },
+            {
+              "code": 3,
+              "source_publications": 6,
+              "old_ticks_before": 2608,
+              "old_ticks_after": 2784,
+              "mask_sha256": "af360c7212e6dcd520ffe101a9bf5f8dba96f11d8d0245d1ad056d7e48bdcdfc"
+            },
+            {
+              "code": 4,
+              "source_publications": 8,
+              "old_ticks_before": 3760,
+              "old_ticks_after": 3904,
+              "mask_sha256": "3dd9262bb3f088720e2ba57ed1d54b0529e5ae4b93ede6af81b59f476b2c4db7"
+            }
+          ],
+          "failed_imports": [
+            "corrupt Atlas",
+            "missing Sprite source"
+          ],
+          "successful_replacements": 5,
+          "reimport_publications": 13,
+          "retired_library_finalizers": [
+            [
+              "0",
+              "0",
+              "-2",
+              "0"
+            ],
+            [
+              "1",
+              "0",
+              "-2",
+              "0"
+            ],
+            [
+              "2",
+              "0",
+              "-2",
+              "0"
+            ],
+            [
+              "3",
+              "0",
+              "-2",
+              "0"
+            ],
+            [
+              "5",
+              "0",
+              "0",
+              "0"
+            ],
+            [
+              "4",
+              "0",
+              "-2",
+              "0"
+            ]
+          ],
+          "identities_unchanged": true,
+          "independent_source_pool_and_3d_pixels": true,
+          "old_module_continued": true
+        },
+        "processed_content_searches": [
+          {
+            "query": "Color",
+            "actual_hex": "436f6c6f72"
+          },
+          {
+            "query": "Source.nx2sprite",
+            "actual_hex": "536f757263652e6e7832737072697465"
+          },
+          {
+            "query": "Color",
+            "actual_hex": "436f6c6f72"
+          },
+          {
+            "query": "Source.nx2sprite",
+            "actual_hex": "536f757263652e6e7832737072697465"
+          },
+          {
+            "query": "Color",
+            "actual_hex": "436f6c6f72"
+          },
+          {
+            "query": "Source.nx2sprite",
+            "actual_hex": "536f757263652e6e7832737072697465"
+          },
+          {
+            "query": "Color",
+            "actual_hex": "436f6c6f72"
+          },
+          {
+            "query": "Source.nx2sprite",
+            "actual_hex": "536f757263652e6e7832737072697465"
+          },
+          {
+            "query": "Color",
+            "actual_hex": "436f6c6f72"
+          },
+          {
+            "query": "Color",
+            "actual_hex": "436f6c6f72"
+          },
+          {
+            "query": "Source.nx2sprite",
+            "actual_hex": "536f757263652e6e7832737072697465"
+          },
+          {
+            "query": "Color",
+            "actual_hex": "436f6c6f72"
+          },
+          {
+            "query": "Source.nx2sprite",
+            "actual_hex": "536f757263652e6e7832737072697465"
+          },
+          {
+            "query": "Color",
+            "actual_hex": "436f6c6f72"
+          },
+          {
+            "query": "Source.nx2sprite",
+            "actual_hex": "536f757263652e6e7832737072697465"
+          },
+          {
+            "query": "",
+            "actual_hex": ""
+          }
+        ],
+        "reimport_publications": 13,
+        "corrupt_and_missing_retained": true,
+        "half_frame_clock_preserved": true,
+        "source_hashes": {
+          ".nexora/scenes/Main.scene": "2084bbff51d5f3c986d7e991ab3129f3f1c28255640a2c3fb7c3a837e6235263",
+          "Content/Animation.nx2clip": "c48a4c2975611ee0096d03681b01406f6e05cecf01e874213bdefba5136cfff1",
+          "Content/Animation.nx2clip.meta": "0f1b6a3ec081215e5d1d2262e9adebe2aa15832798fd0fa90515648d68c9f8e6",
+          "Content/Color.nx2atlas": "6e0cab5487fc3ccba91db7bdefe4ed5b17b33cba3540cfc028c583620a897482",
+          "Content/Color.nx2atlas.meta": "cec5e22d41a1fb87a52c7cd3c108bfecf0da558d4976362109dc58fe8c6831b1",
+          "Content/Legacy.nx2clip": "820f15f34b277bf11365fa21459c338918b0631011fd34768a8a3447c467bb0c",
+          "Content/Legacy.nx2clip.meta": "26b9f3aa5993020bf4d7608d5a92b4fd6ce7818be02474aafe782ca87d66a924",
+          "Content/Other.nx2atlas": "9501bb538ff642e05d501c292395ac48945bd4a6862a8d685d1523bd70b07c45",
+          "Content/Other.nx2atlas.meta": "c9c82bca55db2ff1a86b3be32202faa710f870977423244b6c580755d665eac5",
+          "Content/Other.nx2sprite": "fe1fe3ee8f955a194027d9a0103c7d03c9f6ceafc53b4d6a6a1245446339ef57",
+          "Content/Other.nx2sprite.meta": "45d06a5481b84ef822574926268c6420be972f38beeb3027917deb4cbf27aa74",
+          "Content/Source.nx2sprite.meta": "34fcf3225d3fbf86a1bfabd5929db3dc9f5c7b061dc56e2f7c66627ef742a163",
+          "Content/Triangle.obj": "1f4f01899e25a85c903038f27ee0bdc05be15737690fdf33d3b80d0fd1dc9302",
+          "Content/Triangle.obj.meta": "af18e903de89c794cc8c2770701f1922027e1dbd20efa1a127548f9b752b560b",
+          "Content/Unselected.nx2clip": "446ff2ea4a058ddb598d7e90d58d70cf10a8a548c4eb26ae6e3ce0bf246a00bc",
+          "Content/Unselected.nx2clip.meta": "929168372549ed5d2dc87c5121970599cfc0afdd18cdadc9d664d3179b64cf5b",
+          "Level.scene": "2084bbff51d5f3c986d7e991ab3129f3f1c28255640a2c3fb7c3a837e6235263",
+          "Scripts/game.zig": "3ec12b370cf7f3589582c6da4dc7a8f98319664830385aee4cced19a42624e90",
+          "Scripts/project.json": "a8e85ca2ed3344be6ca8fe41c8916dc58d7ebdbd8f98d325627dd6c5094f66a2",
+          "Title.scene": "2084bbff51d5f3c986d7e991ab3129f3f1c28255640a2c3fb7c3a837e6235263",
+          "project.build.json": "dad6c7422ede2766b0619ce0f2e212b74c74c0ea1eec54df2ffdde97219041d8",
+          "project.nexora": "c5eb9bbe413b5619b3e832ddaeea5b59c487719508bf7fced31faf3009a8c1ea",
+          "Content/Source.nx2sprite": "16b9c57fa36162107fbb568fa7a781f23d2baee3d1e59f9debb41e3dde2650a4"
+        },
+        "pool_handle": "1:0:1",
+        "sdk_compiled_from_saved_settings": true,
+        "authoring_unchanged": true
+      }
+    },
+    "editor-atlas-clip": {
+      "path": "/workspace/Nexora/build/linux-development/artifacts/editor-atlas-clip/1796190169331808835/result.json",
+      "sha256": "56d5f59bcadac6c31a1ad16441930695db9be09141bf906a9deabeb2d1fb3afa",
+      "proof": {
+        "passed": true,
+        "native_input": true,
+        "captures": [
+          {
+            "file": "atlas-slice-draft.ppm",
+            "sha256": "48bc5fc463e5b3317906b7202dc45cc1a417de8ebaa95aed95792144ea4ffbb7"
+          },
+          {
+            "file": "edited-atlas-scene.ppm",
+            "sha256": "9b0748d00e67e26eac346266f018b7a83fbbef55da54ef230c2fa8cb36f6290c"
+          }
+        ],
+        "edited_assets_built": true,
+        "exact_edited_clip_packaged": true,
+        "source_deleted": true,
+        "unicode_relocated": true,
+        "native_player_pixel": [
+          79,
+          248,
+          79
+        ],
+        "player_report": {
+          "status": "RENDERED_GAME_PACKAGE",
+          "native_rendering": true,
+          "start_scene": "4b611676-e901-96d8-3287-8a16595a5a44",
+          "active_scene": "4b611676-e901-96d8-3287-8a16595a5a44",
+          "camera": "0",
+          "gameplay_loaded": false,
+          "gameplay_updates": 0,
+          "scene_commits": 1,
+          "rejected_requests": 0,
+          "scene_records": 1,
+          "instances": 1,
+          "stored_entities": 2,
+          "presented_frames": 33,
+          "scene_draw_calls": 0,
+          "sprite_draw_calls": 33,
+          "visible_sprites": 1,
+          "geometry_residency_available": false,
+          "geometry_uploads": 0,
+          "geometry_hits": 0,
+          "geometry_native_bytes": 0,
+          "geometry_cpu_bytes": 0,
+          "scene_texture_uploads": 0,
+          "software_rasterizer": true,
+          "drained": true
+        },
+        "runtime_hashes": {
+          "libNexoraWindow.so": "7d4658dae3cee65d9c3a5f6081d4c99e2dfc980cdb6bd52abea5b30408d40262",
+          "libNexoraTwoD.so": "4d74123f7de3efcff33164155c1285563e8de957f9b261f26411cc3b475b9b6b",
+          "Game.nxgame": "aef80eee60dd044e34d70e412e5227606603adef37c9a2700fa65b6832d55967",
+          "Game.launch": "bb6c1233aab469fbda2c1ff0570aecf643a0f20468f353e9101aa06d66c4cbd6",
+          "libNexoraRenderer.so": "3f84d60d1468bee60e4d75678765e0e36c42f6892489236a5f98b3d9a3cb481f",
+          "libNexoraPresentation.so": "955b475832b32a6343c0f8bcea347c5e7b3001b2580ed8bd70f8d4247e7de822",
+          "Game": "655652c65ee5b7a2bab873d88cc7ad9be190b6c10048c7925198952e38cf2af2",
+          "libNexoraRuntime.so": "7e93427492d3bc81492e2292f47e70eca9ac3183f29b39f27d1ee0dc7b6f88a0",
+          "LICENSE": "1efea8712186f4d30e3a444bb709213b33a8706e371ddd2a9c6be38ce83f40e1",
+          "libNexoraCore.so": "40c9c34fcf6d88e995d3e6c7552eb65054df782153a7b82664afe77889555efe",
+          "libNexoraFoundation.so": "635ecfc232a90f085a0804b413c94ec52ed3eca9e350f66f8885b3121327a3ba",
+          "libNexoraRHI.so": "52298b97bff1523d6d07ef062a5c1a1607e98d3a88b6c57cc1cf2956b334f5aa"
+        },
+        "before_pixel": [
+          228,
+          8,
+          8
+        ],
+        "edited_pixel": [
+          8,
+          228,
+          8
+        ],
+        "reopened_pixel": [
+          8,
+          228,
+          8
+        ],
+        "clip_frames": [
+          [
+            8,
+            0.2,
+            "last"
+          ],
+          [
+            7,
+            0.375,
+            "impact"
+          ]
+        ],
+        "atlas_sha256": "8c90833fe2791f7959a7d23ccc9e00c2e767cb07e680a941207bdb5116d8f0c2",
+        "clip_sha256": "638625b8c12e2e043aa251dd5e4fa30bc5e53ec3f1aa03e8e53e8730876c7301",
+        "scene_unchanged": true,
+        "sidecars_unchanged": true,
+        "readonly_project_bytes_unchanged": true
+      }
+    },
+    "editor-sprite-workflow": {
+      "path": "/workspace/Nexora/build/linux-development/artifacts/editor-sprite-workflow/1796190222540566521/result.json",
+      "sha256": "b4ad57275ab15093b26b99468bae3ae9a016685db77b703ed2c3f7454957a904",
+      "proof": {
+        "passed": true,
+        "native_input": true,
+        "captures": [
+          {
+            "file": "workflow-assigned.png",
+            "sha256": "a073077c947ebee4e3c2ccbc8d6d06bd2e8510545b1ae6a58588fea961004ae6"
+          },
+          {
+            "file": "workflow-reopened.png",
+            "sha256": "7c4969e893e7040ca080be76dc7c129e6ef9b5194f9a5def95e3f1f4966a1dd9"
+          },
+          {
+            "file": "workflow-play-1.png",
+            "sha256": "cde3f8d82120f1961ccc816bdd17feee9b83ad65e37a483403c5692794ac0601"
+          },
+          {
+            "file": "atlas-slice-draft.png",
+            "sha256": "bbae82acb9985f4164c18d4f1fa3345f464995e2e18551e052888c2a881a2f14"
+          },
+          {
+            "file": "edited-atlas-scene.png",
+            "sha256": "203a10ebca46fb8d62e59b3ca1b4579725094599679e841ec192c7e4e8cfbc32"
+          },
+          {
+            "file": "workflow-play-2.png",
+            "sha256": "ae6762382a5563a8eddd5828a45aee24a5cb1cea95ae339097697312371e6e08"
+          },
+          {
+            "file": "workflow-play-3.png",
+            "sha256": "38c76083d1b085a49e0a1a12cba7b41e1fb641ea66339c71e386218dc7b4f09a"
+          },
+          {
+            "file": "workflow-play-4.png",
+            "sha256": "10c9c563b7bc57dd3881eb481a31fc6b8f3330dba10fa873f7ffd3e5414df0d4"
+          },
+          {
+            "file": "workflow-rejected-corrupt.png",
+            "sha256": "a1a75dd9fd7e8ff7c04909ab0c9330067f13ff4dc276e6700529a7d0ec4ae191"
+          },
+          {
+            "file": "workflow-rejected-missing.png",
+            "sha256": "acb2c278367bf44b9cf3393bcd97540e66a7322979a6655bd0ecc17e26859dcc"
+          },
+          {
+            "file": "workflow-reimported.png",
+            "sha256": "429cf3f273e05cfc6ec22ceb02cb9d101b49ad810ccb9e198c0f3f28f532b7f1"
+          },
+          {
+            "file": "workflow-relocated-player.png",
+            "sha256": "5cd5b83af6b03413c04c2450456fe6574903df94ace4bcb6169c8e59d5de0c65"
+          }
+        ],
+        "same_project_workflow": {
+          "scene": "Authored.scene",
+          "play": [
+            {
+              "viewport": [
+                291,
+                93,
+                700,
+                180
+              ],
+              "expected_linear_rgb": [
+                240,
+                20,
+                20
+              ],
+              "expected_rgb": [
+                248,
+                79,
+                79
+              ],
+              "samples": [
+                {
+                  "world": [
+                    -1,
+                    2
+                  ],
+                  "rgb": [
+                    248,
+                    79,
+                    79
+                  ]
+                },
+                {
+                  "world": [
+                    -1,
+                    4
+                  ],
+                  "rgb": [
+                    248,
+                    79,
+                    79
+                  ]
+                },
+                {
+                  "world": [
+                    0,
+                    3
+                  ],
+                  "rgb": [
+                    248,
+                    79,
+                    79
+                  ]
+                },
+                {
+                  "world": [
+                    1,
+                    2
+                  ],
+                  "rgb": [
+                    248,
+                    79,
+                    79
+                  ]
+                },
+                {
+                  "world": [
+                    1,
+                    4
+                  ],
+                  "rgb": [
+                    248,
+                    79,
+                    79
+                  ]
+                }
+              ],
+              "provider": "configured-scene-only",
+              "module": false,
+              "step_exact": true
+            },
+            {
+              "viewport": [
+                291,
+                93,
+                700,
+                180
+              ],
+              "expected_linear_rgb": [
+                20,
+                240,
+                20
+              ],
+              "expected_rgb": [
+                79,
+                248,
+                79
+              ],
+              "samples": [
+                {
+                  "world": [
+                    -1,
+                    2
+                  ],
+                  "rgb": [
+                    79,
+                    248,
+                    79
+                  ]
+                },
+                {
+                  "world": [
+                    -1,
+                    4
+                  ],
+                  "rgb": [
+                    79,
+                    248,
+                    79
+                  ]
+                },
+                {
+                  "world": [
+                    0,
+                    3
+                  ],
+                  "rgb": [
+                    79,
+                    248,
+                    79
+                  ]
+                },
+                {
+                  "world": [
+                    1,
+                    2
+                  ],
+                  "rgb": [
+                    79,
+                    248,
+                    79
+                  ]
+                },
+                {
+                  "world": [
+                    1,
+                    4
+                  ],
+                  "rgb": [
+                    79,
+                    248,
+                    79
+                  ]
+                }
+              ],
+              "provider": "configured-scene-only",
+              "module": false,
+              "step_exact": true
+            },
+            {
+              "viewport": [
+                291,
+                93,
+                700,
+                180
+              ],
+              "expected_linear_rgb": [
+                240,
+                20,
+                20
+              ],
+              "expected_rgb": [
+                248,
+                79,
+                79
+              ],
+              "samples": [
+                {
+                  "world": [
+                    -1,
+                    2
+                  ],
+                  "rgb": [
+                    248,
+                    79,
+                    79
+                  ]
+                },
+                {
+                  "world": [
+                    -1,
+                    4
+                  ],
+                  "rgb": [
+                    248,
+                    79,
+                    79
+                  ]
+                },
+                {
+                  "world": [
+                    0,
+                    3
+                  ],
+                  "rgb": [
+                    248,
+                    79,
+                    79
+                  ]
+                },
+                {
+                  "world": [
+                    1,
+                    2
+                  ],
+                  "rgb": [
+                    248,
+                    79,
+                    79
+                  ]
+                },
+                {
+                  "world": [
+                    1,
+                    4
+                  ],
+                  "rgb": [
+                    248,
+                    79,
+                    79
+                  ]
+                }
+              ],
+              "provider": "configured-scene-only",
+              "module": false,
+              "step_exact": true
+            },
+            {
+              "viewport": [
+                291,
+                93,
+                700,
+                180
+              ],
+              "expected_linear_rgb": [
+                20,
+                240,
+                20
+              ],
+              "expected_rgb": [
+                79,
+                248,
+                79
+              ],
+              "samples": [
+                {
+                  "world": [
+                    -1,
+                    2
+                  ],
+                  "rgb": [
+                    79,
+                    248,
+                    79
+                  ]
+                },
+                {
+                  "world": [
+                    -1,
+                    4
+                  ],
+                  "rgb": [
+                    79,
+                    248,
+                    79
+                  ]
+                },
+                {
+                  "world": [
+                    0,
+                    3
+                  ],
+                  "rgb": [
+                    79,
+                    248,
+                    79
+                  ]
+                },
+                {
+                  "world": [
+                    1,
+                    2
+                  ],
+                  "rgb": [
+                    79,
+                    248,
+                    79
+                  ]
+                },
+                {
+                  "world": [
+                    1,
+                    4
+                  ],
+                  "rgb": [
+                    79,
+                    248,
+                    79
+                  ]
+                }
+              ],
+              "provider": "configured-scene-only",
+              "module": false,
+              "step_exact": true
+            }
+          ],
+          "reimports": [
+            {
+              "failure": null,
+              "scene_sha256": "403dd8fea34161f23a2eabcea3e912de7ffcd0341ac4d1fa7307c4978d0264eb",
+              "dominant_channel": 0,
+              "revision_before": "3",
+              "revision_after": "4",
+              "project_generation": "1",
+              "selection": "2,",
+              "error_hex": ""
+            },
+            {
+              "failure": null,
+              "scene_sha256": "403dd8fea34161f23a2eabcea3e912de7ffcd0341ac4d1fa7307c4978d0264eb",
+              "dominant_channel": 1,
+              "revision_before": "4",
+              "revision_after": "5",
+              "project_generation": "1",
+              "selection": "2,",
+              "error_hex": ""
+            },
+            {
+              "failure": "corrupt",
+              "scene_sha256": "403dd8fea34161f23a2eabcea3e912de7ffcd0341ac4d1fa7307c4978d0264eb",
+              "dominant_channel": 1,
+              "revision_before": "5",
+              "revision_after": "5",
+              "project_generation": "1",
+              "selection": "2,",
+              "error_hex": "496e76616c69642032442041746c617320736f757263652e"
+            },
+            {
+              "failure": null,
+              "scene_sha256": "403dd8fea34161f23a2eabcea3e912de7ffcd0341ac4d1fa7307c4978d0264eb",
+              "dominant_channel": 1,
+              "revision_before": "5",
+              "revision_after": "6",
+              "project_generation": "1",
+              "selection": "2,",
+              "error_hex": ""
+            },
+            {
+              "failure": "missing",
+              "scene_sha256": "403dd8fea34161f23a2eabcea3e912de7ffcd0341ac4d1fa7307c4978d0264eb",
+              "dominant_channel": 1,
+              "revision_before": "6",
+              "revision_after": "6",
+              "project_generation": "1",
+              "selection": "2,",
+              "error_hex": "617373657420736f7572636520697320756e617661696c61626c65206f7220697320612073796d6c696e6b"
+            },
+            {
+              "failure": null,
+              "scene_sha256": "403dd8fea34161f23a2eabcea3e912de7ffcd0341ac4d1fa7307c4978d0264eb",
+              "dominant_channel": 1,
+              "revision_before": "6",
+              "revision_after": "7",
+              "project_generation": "1",
+              "selection": "2,",
+              "error_hex": ""
+            }
+          ],
+          "assignment_exact": true,
+          "undo_exact": true,
+          "redo_exact": true,
+          "assigned_scene_sha256": "403dd8fea34161f23a2eabcea3e912de7ffcd0341ac4d1fa7307c4978d0264eb",
+          "reference_hex": "01ca000000000000000200000000000000",
+          "same_scene_reopened": true,
+          "last_play_probe": {
+            "viewport": [
+              291,
+              93,
+              700,
+              180
+            ],
+            "expected_rgb": [
+              79,
+              248,
+              79
+            ],
+            "samples": [
+              {
+                "world": [
+                  -1,
+                  2
+                ],
+                "rgb": [
+                  79,
+                  248,
+                  79
+                ]
+              },
+              {
+                "world": [
+                  -1,
+                  4
+                ],
+                "rgb": [
+                  79,
+                  248,
+                  79
+                ]
+              },
+              {
+                "world": [
+                  0,
+                  3
+                ],
+                "rgb": [
+                  79,
+                  248,
+                  79
+                ]
+              },
+              {
+                "world": [
+                  1,
+                  2
+                ],
+                "rgb": [
+                  79,
+                  248,
+                  79
+                ]
+              },
+              {
+                "world": [
+                  1,
+                  4
+                ],
+                "rgb": [
+                  79,
+                  248,
+                  79
+                ]
+              }
+            ]
+          },
+          "build_scene_sha256": "403dd8fea34161f23a2eabcea3e912de7ffcd0341ac4d1fa7307c4978d0264eb",
+          "matching_relocated_player_pixels": true
+        },
+        "edited_assets_built": true,
+        "exact_edited_clip_packaged": true,
+        "source_deleted": true,
+        "unicode_relocated": true,
+        "native_player_pixel": [
+          79,
+          248,
+          79
+        ],
+        "player_report": {
+          "status": "RENDERED_GAME_PACKAGE",
+          "native_rendering": true,
+          "start_scene": "019e3e03-a8ef-c0ec-5371-7d7d907fdc18",
+          "active_scene": "019e3e03-a8ef-c0ec-5371-7d7d907fdc18",
+          "camera": "0",
+          "gameplay_loaded": false,
+          "gameplay_updates": 0,
+          "scene_commits": 1,
+          "rejected_requests": 0,
+          "scene_records": 1,
+          "instances": 1,
+          "stored_entities": 2,
+          "presented_frames": 935,
+          "scene_draw_calls": 0,
+          "sprite_draw_calls": 935,
+          "visible_sprites": 1,
+          "geometry_residency_available": false,
+          "geometry_uploads": 0,
+          "geometry_hits": 0,
+          "geometry_native_bytes": 0,
+          "geometry_cpu_bytes": 0,
+          "scene_texture_uploads": 0,
+          "software_rasterizer": true,
+          "drained": true
+        },
+        "runtime_hashes": {
+          "libNexoraWindow.so": "7d4658dae3cee65d9c3a5f6081d4c99e2dfc980cdb6bd52abea5b30408d40262",
+          "libNexoraTwoD.so": "4d74123f7de3efcff33164155c1285563e8de957f9b261f26411cc3b475b9b6b",
+          "Game.nxgame": "a3d14d672eb6076c84546a1d4712d463eaca8c9955e37ee541b5d4ef001ceb2c",
+          "Game.launch": "bb6c1233aab469fbda2c1ff0570aecf643a0f20468f353e9101aa06d66c4cbd6",
+          "libNexoraRenderer.so": "3f84d60d1468bee60e4d75678765e0e36c42f6892489236a5f98b3d9a3cb481f",
+          "libNexoraPresentation.so": "955b475832b32a6343c0f8bcea347c5e7b3001b2580ed8bd70f8d4247e7de822",
+          "Game": "655652c65ee5b7a2bab873d88cc7ad9be190b6c10048c7925198952e38cf2af2",
+          "libNexoraRuntime.so": "7e93427492d3bc81492e2292f47e70eca9ac3183f29b39f27d1ee0dc7b6f88a0",
+          "LICENSE": "1efea8712186f4d30e3a444bb709213b33a8706e371ddd2a9c6be38ce83f40e1",
+          "libNexoraCore.so": "40c9c34fcf6d88e995d3e6c7552eb65054df782153a7b82664afe77889555efe",
+          "libNexoraFoundation.so": "635ecfc232a90f085a0804b413c94ec52ed3eca9e350f66f8885b3121327a3ba",
+          "libNexoraRHI.so": "52298b97bff1523d6d07ef062a5c1a1607e98d3a88b6c57cc1cf2956b334f5aa"
+        },
+        "before_pixel": [
+          228,
+          8,
+          8
+        ],
+        "edited_pixel": [
+          8,
+          228,
+          8
+        ],
+        "reopened_pixel": [
+          8,
+          228,
+          8
+        ],
+        "clip_frames": [
+          [
+            8,
+            0.2,
+            "last"
+          ],
+          [
+            7,
+            0.375,
+            "impact"
+          ]
+        ],
+        "atlas_sha256": "8c90833fe2791f7959a7d23ccc9e00c2e767cb07e680a941207bdb5116d8f0c2",
+        "clip_sha256": "638625b8c12e2e043aa251dd5e4fa30bc5e53ec3f1aa03e8e53e8730876c7301",
+        "scene_unchanged": true,
+        "sidecars_unchanged": true,
+        "readonly_project_bytes_unchanged": true
+      }
+    },
+    "source_editing": {
+      "path": "/workspace/Nexora/build/linux-development/artifacts/editor-sprite-sources/editing-1796190568801781072/proof.json",
+      "sha256": "3c9d3fe380009856aa071bf09a4417ba7c91b333e2cae3199e9813147988a47a",
+      "proof": {
+        "scope": "main Editor existing Sprite source editing; ED-WF07/08 remain open",
+        "native_input": true,
+        "passed": true,
+        "captures": [
+          {
+            "file": "original-assigned-scene.ppm",
+            "sha256": "1ee8154c082751b633050b5bd30519a0ad73d31d6ef49f6db12bab8d4adce1bc"
+          },
+          {
+            "file": "existing-source-edit-draft.ppm",
+            "sha256": "b0bb4f1d0903e67b452fd3fccf86bac9896ec2c9db7c7aac31eaf69e24013827"
+          },
+          {
+            "file": "edited-source-assigned-details.ppm",
+            "sha256": "4c752f76fa2a8cde6068bf43db5c76becfd7dd401a6fd913e28079b24b95f5a9"
+          },
+          {
+            "file": "edited-source-readonly-reopened.ppm",
+            "sha256": "d6b6ffd6e95071392d459ea791094aea9d7b6ffeb22def1171c5d0278b52a807"
+          }
+        ],
+        "viewport": [
+          291,
+          102,
+          700,
+          428
+        ],
+        "camera": [
+          0.0,
+          0.0,
+          0.588,
+          0.585,
+          17.55,
+          0.0
+        ],
+        "old_probe": [
+          694,
+          256
+        ],
+        "shared_probe": [
+          641,
+          242
+        ],
+        "original_probe_pixel": [
+          232,
+          232,
+          232
+        ],
+        "shared_probe_pixel": [
+          232,
+          232,
+          232
+        ],
+        "background_probe_pixel": [
+          76,
+          82,
+          87
+        ],
+        "asset_uuid": "2bcaf9986eb92a7725b9611991ea6918",
+        "source_bytes": 96,
+        "before_source_sha256": "d85d73567e68e2c256ad75a82cccc1af92a317c4001faa3d8e4d0ed0566bf116",
+        "edited_source_sha256": "e5d3025920262bce72981691e1499d67117b9d343ab2abfd905c27e83b31a965",
+        "same_uuid_and_sidecar_after_edit": true,
+        "edited_metadata_published": true,
+        "scene_bytes_unchanged_by_edit": true,
+        "invalid_trim_border_rejected": true,
+        "actual_scene_quad_pixel_transition": true,
+        "old_only_probe": [
+          694,
+          256
+        ],
+        "before_pixel": [
+          232,
+          232,
+          232
+        ],
+        "after_pixel": [
+          76,
+          82,
+          87
+        ],
+        "cancelled_edit_preserved_source": true,
+        "read_only_all_file_hashes": {
+          "project.nexora": "95e363b82bef106fa9c64c3ad87b6d83beb787032c021fd2bfeab8a69af8c747",
+          ".nexora/editor-layout.ini": "31f7f24ca95b02f645fabd31ccc90f1cf815372ec90c204b92ab9b8f4bd9fb5f",
+          ".nexora/editor.lock": "f3408eaa25d47f9be208351dd2a512cf143b2c94233700e41c3a036b85ffd66a",
+          ".nexora/scene-session.ini": "9f4a28977a798450b97fde2f43707160ddbd7375aa0f0caed9c6216ea717b38b",
+          ".nexora/gameplay-library.ini": "266fa54c491d32e6f88ca2a94fc8d9dfa050d64399753db4a1f0df5486e5389b",
+          ".nexora/workspace": "103b92e45253890820db806383c5f4c25ae009d8cbada5f175afac93ddd445d1",
+          "Content/Atlas.nx2atlas.meta": "cec5e22d41a1fb87a52c7cd3c108bfecf0da558d4976362109dc58fe8c6831b1",
+          "Content/Atlas.nx2atlas": "c3d6d2987a942dcef59225e550378b3ef99ab7a400b9c4692dedfd37256c44e5",
+          "Content/Existing.nx2sprite.meta": "d2824d246ef1090f53e9000a2232a7646891afb1e12bc0121a683477b71c5fb1",
+          "Content/Existing.nx2sprite": "e5d3025920262bce72981691e1499d67117b9d343ab2abfd905c27e83b31a965",
+          ".nexora/scenes/Main.preview.camera": "d94d72bb140664bb4cbb656cee24f957136766b06601a491461181c596f1c423",
+          ".nexora/scenes/Main.overview.camera": "d909b42fad7a72cc9840762a034ee1a8ada5bf7fe41ea43645a5c31be795ffe3",
+          ".nexora/scenes/Main.scene": "b19317cba099c8b6f2f5662af8ed58482aa78a2966560c8f8f537ec7fa1293a8"
+        }
+      },
+      "original_timeout": 150
+    },
+    "gui_build": {
+      "passed": true,
+      "scope": "Current D graphical Clip/Save/reopen/SceneOnly+SDK Build/source-deleted relocated native Player; whole gate still pending",
+      "receipt_path": "/workspace/Nexora/build/linux-development/artifacts/editor-sprite-sources/clip-picker-1796188088636598880/receipt.json",
+      "receipt_sha256": "e662bc36e4d6805469659cd918aa53c3d79fd1309605833958ccbca6f8875417",
+      "images_sha256": {
+        "scene-only-stable.png": "df6d6d47baf4be941fb5936c8bf18246df560d706024df84f278f82c9d2625b5",
+        "selected-unsaved.png": "f04580394e19e26d3b4c0d48d40900904bc3a1605c38c73357531f0f89a95ba6",
+        "scene-only.png": "df6d6d47baf4be941fb5936c8bf18246df560d706024df84f278f82c9d2625b5",
+        "script-built.png": "64ca82b125a78bcd1062040a4eec8add0c80bde59a952a49e2f36be74a22bce0",
+        "legacy.png": "ac66de306c7f7f0ca9d883b68c62ebd34b52d8896ab36116c79c2465f871bc7b",
+        "script-stable.png": "df6d6d47baf4be941fb5936c8bf18246df560d706024df84f278f82c9d2625b5",
+        "legacy-stable.png": "ac66de306c7f7f0ca9d883b68c62ebd34b52d8896ab36116c79c2465f871bc7b",
+        "readonly-reopened.png": "c2d62a7d9ef2b8d6c9580598d76553322caeba7537064e54290536fcee2f0131",
+        "script.png": "df6d6d47baf4be941fb5936c8bf18246df560d706024df84f278f82c9d2625b5"
+      },
+      "source_sha256": {
+        "Apps/Editor/CoreConsoleIngress.h": "3536162681cd73efc2a7461d39be89c80c9a3bfebd87cbedfeb2ffe32323b75a",
+        "Apps/Editor/GameScriptCompiler.h": "09b9ba44a6d821cf4f64f4e83f19eec89797e9913ba24b7b9ff6417a676d684a",
+        "Apps/Editor/LiveGameScript.h": "961e5acf3a06dfd4fc40d5a2575b07a698995a43c50702684e254d0cff4aa34d",
+        "Apps/Editor/SceneMeshPreview.h": "d363d7dd81b819227c3e3bb893973423ac89392de62cfed7b7699224e5158cea",
+        "Apps/Editor/SceneSpriteTextures.h": "975f8ee63e55082928a3565a012933b9fea1aa070a77b5b3e3238a9f16840166",
+        "Apps/Editor/ScriptBuildConsoleIngress.h": "df35a53cad9412b65e17b7c3884a1c2fa59935ff2a3822c94d13863a5d68f87e",
+        "Apps/Editor/ScriptBuildOutputIngress.h": "1bcbc4c4b14bb60ad4da4312ec690cd27f99ae7e0236fc9e28297d0f89476a72",
+        "Apps/Editor/StructuredBuildConsoleIngress.h": "68254a410eb469c020d961d145b88ea1568ef6b6dc3a673b2930403c192d8a9f",
+        "Apps/Editor/main.cpp": "a0159bea9e8c720823075071938baeb7d202ebfc7fcf700fd38d2f9770b28ff9",
+        "Config/Modules/modules.json": "59c410122cebe5d7d9a29956c62a9e78e2924c716993ca935e83d1bc23b91f26",
+        "Engine/Core/include/Nexora/Core/Log.h": "9975b1f7ac6047bdd65092698ddf0c5b8073efd1aac15ab12660f569f48586c3",
+        "Engine/Core/src/Log.cpp": "46a829656894e2d01ec6da0460810c4886e0b0afdb8e8d911590ece56b5df229",
+        "Engine/Core/src/LogAdmission.h": "26e96d0aae1e9fc377958f75979245815f782c98650d559effb2cb15b10fe477",
+        "Engine/Editor/include/Nexora/Editor/GameBuildProgress.h": "ce43a979cc9497814563688bd33d476111e99d71627c241b63cc750a03e8d2e9",
+        "Engine/Editor/include/Nexora/Editor/SpriteSourceEditing.h": "fce2958dd9aba88ada8de58782d4edea091890d57b6975cc5d949faeadd2ad15",
+        "Engine/Editor/include/Nexora/Editor/TwoDAssetEditing.h": "b8e20be930ee47727ea59ddcee340ef87e327cb8d242b3e07e5dd990f35c49f5",
+        "Engine/Editor/include/Nexora/Editor/TwoDAssetImport.h": "ee897ac82e538eff3d03325bb57b24238090c1819e73a077861175b4d2a9a951",
+        "Engine/Editor/src/GameBuildProgress.cpp": "02f69c28e03e30ab09600fc6d72ece28ee8a58e7ec3bfed5c44da99663c2bad1",
+        "Engine/Editor/src/SpriteSourceEditing.cpp": "e64460aca8b8160005c9582b6b3298b5594de95ad8d58bb6fac5863492422d0f",
+        "Engine/Editor/src/TwoDAssetEditing.cpp": "13caa7bb843816efacb5d0935eac7747eb9470a7cb14008babb353d96222af09",
+        "Engine/Editor/src/TwoDAssetImport.cpp": "dd17e2ae8884fc4d6777ad0c600c3fcfe7cb75a5b4e5e2602f6c97465a7bb923",
+        "Engine/EditorImGui/include/Nexora/EditorImGui/EditorImGui.h": "f7fc4d5e55ee7b86057ff64473d2235920a7bf14bf3f0bf18f7b969aa8fd9dc7",
+        "Engine/EditorImGui/src/EditorIcons.h": "078f653d0180100b47aa970f753005e0ec950f2446b6a529504b09fdfc54f005",
+        "Engine/EditorImGui/src/EditorImGui.cpp": "1f04541375823250c090ca6269053582d32d1cc036060ba03e31d327e39acc27",
+        "Engine/EditorImGui/src/EditorImGuiTestAccess.h": "3768fc930300cfd818d089a4b5b662ed69bceff9e74b753c6bfb2f1f47e1104a",
+        "Engine/EditorImGui/src/TwoDAssetEditorPanel.inl": "580936faa7399fadc04cc97232d1cb8a2f9fbdb734395e6ba65d41252ab31dfb",
+        "Engine/TwoD/src/Assets.cpp": "76811f9428838fa1a1923ae519890f5013861e9aa08b3ac5ec975a6e06f9b0b5",
+        "Tests/Editor/CMakeLists.txt": "29fa5de11205d5a4cf731a06babeca5064a2faeebea88adceb1aee6efee28828",
+        "Tests/Editor/LinuxGameSourceServices.py": "cf7ac107bed037709f1285eacfa14f8ee1b68b5da503d5dcdcdee82d30e9d61f",
+        "Tests/Editor/LinuxGameSpriteBuild.py": "012eacd3bf9c673d644a7be7ce4e56cc98fe8308b89bfacdf813de968b859787",
+        "Tests/EditorImGui/CMakeLists.txt": "ba2d9b6ee84927bd93e6e93942d02bc0ecb9fff5fca657d1a108d720eb575bb9",
+        "Tests/EditorImGui/LinuxDisplayAcceptance.py": "25e63eacea17bd283f8a58d023ba025d44b245a8804372a027e69e4e675e51b6",
+        "Tests/EditorImGui/LinuxNativeGameView.py": "ee9412b686d10483cfdfa40bbac34c9216c10700cd37b7d0bb4ad1327bcdde90",
+        "Tests/EditorImGui/LinuxNativePlaySoak.py": "aa694f5cf52af01310c376fc0ced30ae69752a200791233c5f3ef3be36f11d6a",
+        "Tests/EditorImGui/LinuxNativeScenePreview.py": "ec65165980e2eb451fa6ef9398244a88a6f6feaab80b8e1397abd3b25b3ec4b3",
+        "Tests/EditorImGui/LinuxPackagedSourceServices.py": "8a71d2980aa59386e6d2d0b18675001b2b545a392bd45134e07d84c6a1aafe40",
+        "Tests/EditorImGui/LinuxPackagedSprites.py": "58305a59ba7a9ca38de798bf0c7342db85d02992fd6f2004dec65e62cf152734",
+        "Tests/EditorImGui/LinuxPrefabInstanceSourceApply.py": "633fbf157b37fca8b1b6d49ca0fc2f8a33c0b8add22301125eaaabe67a148fe7",
+        "Tests/EditorImGui/LinuxPrefabIsolation.py": "1c2180dc9a14dbdf09041127595f5ea83b798d16d388861a13c1a24931c1e3af",
+        "Tests/EditorImGui/LinuxReflectedInspector.py": "061d2544e8d1fc643e197b8a29cea02769540189ba89b91a53a50449f90a4e8a",
+        "Tests/EditorImGui/LinuxSceneSprites.py": "e8b3f4acbd1b024cafc2a478d6e24c29d287a69cbf35ab9c7ea2574fca0fac35",
+        "Tests/EditorImGui/LinuxScriptConsoleDiagnostics.py": "a854559dfa3adcee2c7ec91010ce8ae8ac8c03814d501fe5d35c4c806463c8b5",
+        "Tests/EditorImGui/LinuxSpriteSourceEditing.py": "49075a3f0de4e93ec33759a941cd26a736285eacb95c44c41daede66e216f897",
+        "Tests/EditorImGui/LinuxTwoDAssetEditing.py": "d67f47d079e967b87c877174f27da5efdb8655cd1b8d217ae91bc09c8d6b39d5",
+        "Tests/EditorImGui/NativeFailureEvidence.py": "0028aeb51d61e121b9dd094340491e543d335549701ec9305a555d58aa19baf5",
+        "Tests/EditorImGui/NativeProcessScope.py": "b6121379f3776218bbf9081ee17a13191e57132c005e130340ca3eca2af432c6",
+        "Tests/EditorImGui/NativeSceneInput.py": "c21f9a1f242b159701230cddfc26f14cc934611c0fec9d7cb9eea7a587acec62",
+        "Tests/EditorImGui/NativeSceneToolTests.cpp": "d315fcd7f408d73d66828676d85c432a7cd022fb610bf886905904b5a26af492",
+        "Tests/EditorImGui/PlayTwoDServicesTests.cpp": "1fad765c01676993223570172c38076bda3b2b5f525a973521cf5030bdc0179e",
+        "Tests/EditorImGui/SceneSpritePreviewTests.cpp": "207bd6c636b375546921e51fde6468844d98940babbd847dc0306705650afd1e",
+        "Tests/EditorImGui/ScriptBuildConsoleIngressTests.cpp": "8b5634c460d9146b5f3deba310159ac5b4b1e0d3cf723775ab3e55dae41f7862",
+        "Tests/EditorImGui/TwoDAssetEditingUiTests.cpp": "7734df8654f735f0465cc897649eac82ccb075d09cf1c2ee1ab6714dcad71103",
+        "Tests/Showcase/LinuxShowcaseInteraction.py": "76637525e6d56954bc43a92d8c28f986efeca971c26c5cf21ec0d91185ff9d21",
+        "Tests/Showcase/LinuxVulkanSceneAcceptance.py": "dd9f84293507826c765bf563559cdb6c425c4bcea396c9630a101cc39d660f03",
+        "Tests/EditorImGui/NativeProcessScopeTests.py": "022b4efe5a7dcf296c9b2ddf84526100a91a73a5d53ab91b868b4c8f01602038"
+      },
+      "controller_sha256": "79bbe49be10ca5458ad50ac4c1960f74768863915fbf488194d30ce0a577fcfd",
+      "binary_sha256": {
+        "build/linux-development/Apps/Editor/NexoraEditor": "db2c3672376972140ba8ebd8c3230dc5eaeb11f757bac9269ea8fa43cf460d9d",
+        "build/linux-development/Apps/ProjectPlayer/NexoraProjectPlayer": "655652c65ee5b7a2bab873d88cc7ad9be190b6c10048c7925198952e38cf2af2",
+        "build/linux-development/Tests/Editor/NexoraGameSpriteBuildTests": "a1dc2c16edf55b3fd897ed0e4986c4a5ee30bf3eb5fd0d44a69a18ac5fd634d8"
+      },
+      "proof": {
+        "passed": true,
+        "scope": "graphical main animation root selection and asset Build; no playback services",
+        "native_input": true,
+        "commands": [
+          [
+            "/workspace/Nexora/build/linux-development/Apps/Editor/NexoraEditor",
+            "--build-game=/workspace/Nexora/build/linux-development/artifacts/editor-sprite-sources/clip-picker-1796188088636598880/legacy project",
+            "--output=/workspace/Nexora/build/linux-development/artifacts/editor-sprite-sources/clip-picker-1796188088636598880/legacy game",
+            "--runtime-profile=/workspace/Nexora/build/linux-development/Apps/ProjectPlayer/GameRuntime.profile",
+            "--build-records=/workspace/Nexora/build/linux-development/artifacts/editor-sprite-sources/clip-picker-1796188088636598880/legacy records",
+            "--scene-only"
+          ]
+        ],
+        "captures": [
+          {
+            "width": 1280,
+            "height": 720,
+            "sha256": "f04580394e19e26d3b4c0d48d40900904bc3a1605c38c73357531f0f89a95ba6",
+            "grayscale_fraction": 0.9064534505208334,
+            "warm_pixels": 181,
+            "blue_pixels": 55,
+            "dynamic_range": 213,
+            "phase": "selected-unsaved"
+          },
+          {
+            "width": 1280,
+            "height": 720,
+            "sha256": "64ca82b125a78bcd1062040a4eec8add0c80bde59a952a49e2f36be74a22bce0",
+            "grayscale_fraction": 0.8907796223958333,
+            "warm_pixels": 200,
+            "blue_pixels": 115,
+            "dynamic_range": 213,
+            "phase": "script-built"
+          },
+          {
+            "width": 1280,
+            "height": 720,
+            "sha256": "c2d62a7d9ef2b8d6c9580598d76553322caeba7537064e54290536fcee2f0131",
+            "grayscale_fraction": 0.9063606770833333,
+            "warm_pixels": 181,
+            "blue_pixels": 112,
+            "dynamic_range": 213,
+            "phase": "readonly-reopened"
+          },
+          {
+            "width": 960,
+            "height": 640,
+            "sha256": "ac66de306c7f7f0ca9d883b68c62ebd34b52d8896ab36116c79c2465f871bc7b",
+            "grayscale_fraction": 0.0,
+            "warm_pixels": 0,
+            "blue_pixels": 400942,
+            "dynamic_range": 21,
+            "phase": "legacy"
+          },
+          {
+            "width": 960,
+            "height": 640,
+            "sha256": "ac66de306c7f7f0ca9d883b68c62ebd34b52d8896ab36116c79c2465f871bc7b",
+            "grayscale_fraction": 0.0,
+            "warm_pixels": 0,
+            "blue_pixels": 400942,
+            "dynamic_range": 21,
+            "phase": "legacy"
+          },
+          {
+            "width": 960,
+            "height": 640,
+            "sha256": "df6d6d47baf4be941fb5936c8bf18246df560d706024df84f278f82c9d2625b5",
+            "grayscale_fraction": 0.0,
+            "warm_pixels": 2048,
+            "blue_pixels": 394798,
+            "dynamic_range": 255,
+            "phase": "scene-only"
+          },
+          {
+            "width": 960,
+            "height": 640,
+            "sha256": "df6d6d47baf4be941fb5936c8bf18246df560d706024df84f278f82c9d2625b5",
+            "grayscale_fraction": 0.0,
+            "warm_pixels": 2048,
+            "blue_pixels": 394798,
+            "dynamic_range": 255,
+            "phase": "scene-only"
+          },
+          {
+            "width": 960,
+            "height": 640,
+            "sha256": "df6d6d47baf4be941fb5936c8bf18246df560d706024df84f278f82c9d2625b5",
+            "grayscale_fraction": 0.0,
+            "warm_pixels": 2048,
+            "blue_pixels": 394798,
+            "dynamic_range": 255,
+            "phase": "script"
+          },
+          {
+            "width": 960,
+            "height": 640,
+            "sha256": "df6d6d47baf4be941fb5936c8bf18246df560d706024df84f278f82c9d2625b5",
+            "grayscale_fraction": 0.0,
+            "warm_pixels": 2048,
+            "blue_pixels": 394798,
+            "dynamic_range": 255,
+            "phase": "script"
+          }
+        ],
+        "reports": {
+          "scene-only_verify": {
+            "status": "VERIFIED_GAME_PACKAGE",
+            "schema_version": 1,
+            "capability": 4,
+            "start_scene": "6f2097f1-1504-3467-42ef-52dad0b4a53f",
+            "scene_count": 2,
+            "asset_count": 9,
+            "native_rendering": false,
+            "gameplay_loaded": false
+          },
+          "script_verify": {
+            "status": "VERIFIED_GAME_PACKAGE",
+            "schema_version": 1,
+            "capability": 4,
+            "start_scene": "6f2097f1-1504-3467-42ef-52dad0b4a53f",
+            "scene_count": 2,
+            "asset_count": 9,
+            "native_rendering": false,
+            "gameplay_loaded": false
+          },
+          "legacy": {
+            "status": "RENDERED_GAME_PACKAGE",
+            "native_rendering": true,
+            "start_scene": "6f2097f1-1504-3467-42ef-52dad0b4a53f",
+            "active_scene": "6f2097f1-1504-3467-42ef-52dad0b4a53f",
+            "camera": "0",
+            "gameplay_loaded": false,
+            "gameplay_updates": 0,
+            "scene_commits": 1,
+            "rejected_requests": 0,
+            "scene_records": 1,
+            "instances": 1,
+            "stored_entities": 3,
+            "presented_frames": 516,
+            "scene_draw_calls": 516,
+            "sprite_draw_calls": 0,
+            "visible_sprites": 0,
+            "geometry_residency_available": true,
+            "geometry_uploads": 1,
+            "geometry_hits": 515,
+            "geometry_native_bytes": 4096,
+            "geometry_cpu_bytes": 150,
+            "scene_texture_uploads": 3,
+            "software_rasterizer": true,
+            "drained": true
+          },
+          "scene-only": {
+            "status": "RENDERED_GAME_PACKAGE",
+            "native_rendering": true,
+            "start_scene": "6f2097f1-1504-3467-42ef-52dad0b4a53f",
+            "active_scene": "6f2097f1-1504-3467-42ef-52dad0b4a53f",
+            "camera": "0",
+            "gameplay_loaded": false,
+            "gameplay_updates": 0,
+            "scene_commits": 1,
+            "rejected_requests": 0,
+            "scene_records": 1,
+            "instances": 1,
+            "stored_entities": 3,
+            "presented_frames": 2338,
+            "scene_draw_calls": 2338,
+            "sprite_draw_calls": 2338,
+            "visible_sprites": 2,
+            "geometry_residency_available": true,
+            "geometry_uploads": 1,
+            "geometry_hits": 2337,
+            "geometry_native_bytes": 4096,
+            "geometry_cpu_bytes": 150,
+            "scene_texture_uploads": 3,
+            "software_rasterizer": true,
+            "drained": true
+          },
+          "script": {
+            "status": "RENDERED_GAME_PACKAGE",
+            "native_rendering": true,
+            "start_scene": "6f2097f1-1504-3467-42ef-52dad0b4a53f",
+            "active_scene": "6f2097f1-1504-3467-42ef-52dad0b4a53f",
+            "camera": "0",
+            "gameplay_loaded": true,
+            "gameplay_updates": 2574,
+            "scene_commits": 1,
+            "rejected_requests": 0,
+            "scene_records": 1,
+            "instances": 1,
+            "stored_entities": 3,
+            "presented_frames": 2575,
+            "scene_draw_calls": 2575,
+            "sprite_draw_calls": 2575,
+            "visible_sprites": 2,
+            "geometry_residency_available": true,
+            "geometry_uploads": 1,
+            "geometry_hits": 2574,
+            "geometry_native_bytes": 4096,
+            "geometry_cpu_bytes": 150,
+            "scene_texture_uploads": 3,
+            "software_rasterizer": true,
+            "drained": true
+          }
+        },
+        "selected_roots": [
+          "00000000-0000-006a-0000-000000000001",
+          "00000000-0000-0069-0000-000000000001"
+        ],
+        "scene_only_settings": "{\n  \"schema\": 3,\n  \"start_scene\": \"6f2097f1-1504-3467-42ef-52dad0b4a53f\",\n  \"scenes\": [\n    {\"id\": \"6f2097f1-1504-3467-42ef-52dad0b4a53f\", \"path\": \"Title.scene\", \"enabled\": true},\n    {\"id\": \"da0e8bf6-07b3-cab3-23a8-5701ad2d705f\", \"path\": \"Level.scene\", \"enabled\": true}\n  ],\n  \"build\": {\"mode\": \"scene-only\", \"script_manifest\": \"Scripts/project.json\", \"output\": \"Build/SelectedGame\"},\n  \"animation_clips\": [\"00000000-0000-006a-0000-000000000001\", \"00000000-0000-0069-0000-000000000001\"]\n}\n",
+        "final_settings": "{\n  \"schema\": 3,\n  \"start_scene\": \"6f2097f1-1504-3467-42ef-52dad0b4a53f\",\n  \"scenes\": [\n    {\"id\": \"6f2097f1-1504-3467-42ef-52dad0b4a53f\", \"path\": \"Title.scene\", \"enabled\": true},\n    {\"id\": \"da0e8bf6-07b3-cab3-23a8-5701ad2d705f\", \"path\": \"Level.scene\", \"enabled\": true}\n  ],\n  \"build\": {\"mode\": \"script-project\", \"script_manifest\": \"Scripts/project.json\", \"output\": \"Build/SelectedGame\"},\n  \"animation_clips\": [\"00000000-0000-006a-0000-000000000001\", \"00000000-0000-0069-0000-000000000001\"]\n}\n",
+        "readonly_project_unchanged": true,
+        "authored_source_hashes": {
+          "Content/Animation.nx2clip": "c48a4c2975611ee0096d03681b01406f6e05cecf01e874213bdefba5136cfff1",
+          "Content/Animation.nx2clip.meta": "0f1b6a3ec081215e5d1d2262e9adebe2aa15832798fd0fa90515648d68c9f8e6",
+          "Content/Color.nx2atlas": "6e0cab5487fc3ccba91db7bdefe4ed5b17b33cba3540cfc028c583620a897482",
+          "Content/Color.nx2atlas.meta": "cec5e22d41a1fb87a52c7cd3c108bfecf0da558d4976362109dc58fe8c6831b1",
+          "Content/Legacy.nx2clip": "820f15f34b277bf11365fa21459c338918b0631011fd34768a8a3447c467bb0c",
+          "Content/Legacy.nx2clip.meta": "26b9f3aa5993020bf4d7608d5a92b4fd6ce7818be02474aafe782ca87d66a924",
+          "Content/Other.nx2atlas": "9501bb538ff642e05d501c292395ac48945bd4a6862a8d685d1523bd70b07c45",
+          "Content/Other.nx2atlas.meta": "c9c82bca55db2ff1a86b3be32202faa710f870977423244b6c580755d665eac5",
+          "Content/Other.nx2sprite": "fe1fe3ee8f955a194027d9a0103c7d03c9f6ceafc53b4d6a6a1245446339ef57",
+          "Content/Other.nx2sprite.meta": "45d06a5481b84ef822574926268c6420be972f38beeb3027917deb4cbf27aa74",
+          "Content/Source.nx2sprite": "16b9c57fa36162107fbb568fa7a781f23d2baee3d1e59f9debb41e3dde2650a4",
+          "Content/Source.nx2sprite.meta": "34fcf3225d3fbf86a1bfabd5929db3dc9f5c7b061dc56e2f7c66627ef742a163",
+          "Content/Triangle.obj": "1f4f01899e25a85c903038f27ee0bdc05be15737690fdf33d3b80d0fd1dc9302",
+          "Content/Triangle.obj.meta": "af18e903de89c794cc8c2770701f1922027e1dbd20efa1a127548f9b752b560b",
+          "Content/Unselected.nx2clip": "446ff2ea4a058ddb598d7e90d58d70cf10a8a548c4eb26ae6e3ce0bf246a00bc",
+          "Content/Unselected.nx2clip.meta": "929168372549ed5d2dc87c5121970599cfc0afdd18cdadc9d664d3179b64cf5b",
+          "Level.scene": "2084bbff51d5f3c986d7e991ab3129f3f1c28255640a2c3fb7c3a837e6235263",
+          "Scripts/game.zig": "88dde01883d8cf216377ad04dc8488d29938a9be5ed9251586510d89c66689ea",
+          "Scripts/project.json": "385158803a6f91bdf598d21075e8cf477daf283987503f2e028060c9c87976d4",
+          "Title.scene": "2084bbff51d5f3c986d7e991ab3129f3f1c28255640a2c3fb7c3a837e6235263"
+        },
+        "source_deleted": true
+      }
+    }
+  },
+  "native_source_process_scopes": [
+    {
+      "path": "/workspace/Nexora/build/linux-development/artifacts/editor-native-source-process-scope/source-reimport-1796192788707898679-736929.json",
+      "sha256": "427ee458a1c884331b4c9ff21de5e699e4ff8893bb1f86e291793811d80edb62",
+      "proof": {
+        "name": "source-reimport",
+        "original_exit": 0,
+        "exit_code": 0,
+        "interrupted": null,
+        "error": null,
+        "leftover_descendants": [],
+        "cleanup_survivors": [],
+        "ownership": "Linux subreaper descendants; PID/starttime/UID checked per signal"
+      }
+    },
+    {
+      "path": "/workspace/Nexora/build/linux-development/artifacts/editor-native-source-process-scope/source-services-1796190837461678243-727970.json",
+      "sha256": "66fc7d51d1015d8477ac76749bb7aadcf85e00ee40ddfaef6a20d95b1986aa22",
+      "proof": {
+        "name": "source-services",
+        "original_exit": 0,
+        "exit_code": 0,
+        "interrupted": null,
+        "error": null,
+        "leftover_descendants": [],
+        "cleanup_survivors": [],
+        "ownership": "Linux subreaper descendants; PID/starttime/UID checked per signal"
+      }
+    },
+    {
+      "path": "/workspace/Nexora/build/linux-development/artifacts/editor-native-source-process-scope/source-interleaved-1796193163900292314-739552.json",
+      "sha256": "4e29e722fc543c13cd8e2db5ec4c07a610a51e967cde19548d306508926acdb7",
+      "proof": {
+        "name": "source-interleaved",
+        "original_exit": 0,
+        "exit_code": 0,
+        "interrupted": null,
+        "error": null,
+        "leftover_descendants": [],
+        "cleanup_survivors": [],
+        "ownership": "Linux subreaper descendants; PID/starttime/UID checked per signal"
+      }
+    },
+    {
+      "path": "/workspace/Nexora/build/linux-development/artifacts/editor-native-source-process-scope/source-reload-1796190896246017548-729440.json",
+      "sha256": "8c2434e53703cb4a4bf60a9a383da18a38dc24222e9c37528c5bf8e9814700f1",
+      "proof": {
+        "name": "source-reload",
+        "original_exit": 1,
+        "exit_code": 1,
+        "interrupted": null,
+        "error": null,
+        "leftover_descendants": [],
+        "cleanup_survivors": [],
+        "ownership": "Linux subreaper descendants; PID/starttime/UID checked per signal"
+      }
+    }
+  ],
+  "supplemental_controls": {
+    "base": "b6521e519e1eef29ccf499baf0ea7db5060f0df4",
+    "source_sha256": {
+      "Apps/Editor/CoreConsoleIngress.h": "3536162681cd73efc2a7461d39be89c80c9a3bfebd87cbedfeb2ffe32323b75a",
+      "Apps/Editor/GameScriptCompiler.h": "09b9ba44a6d821cf4f64f4e83f19eec89797e9913ba24b7b9ff6417a676d684a",
+      "Apps/Editor/LiveGameScript.h": "961e5acf3a06dfd4fc40d5a2575b07a698995a43c50702684e254d0cff4aa34d",
+      "Apps/Editor/SceneMeshPreview.h": "d363d7dd81b819227c3e3bb893973423ac89392de62cfed7b7699224e5158cea",
+      "Apps/Editor/SceneSpriteTextures.h": "975f8ee63e55082928a3565a012933b9fea1aa070a77b5b3e3238a9f16840166",
+      "Apps/Editor/ScriptBuildConsoleIngress.h": "df35a53cad9412b65e17b7c3884a1c2fa59935ff2a3822c94d13863a5d68f87e",
+      "Apps/Editor/ScriptBuildOutputIngress.h": "1bcbc4c4b14bb60ad4da4312ec690cd27f99ae7e0236fc9e28297d0f89476a72",
+      "Apps/Editor/StructuredBuildConsoleIngress.h": "68254a410eb469c020d961d145b88ea1568ef6b6dc3a673b2930403c192d8a9f",
+      "Apps/Editor/main.cpp": "a0159bea9e8c720823075071938baeb7d202ebfc7fcf700fd38d2f9770b28ff9",
+      "Config/Modules/modules.json": "59c410122cebe5d7d9a29956c62a9e78e2924c716993ca935e83d1bc23b91f26",
+      "Engine/Core/include/Nexora/Core/Log.h": "9975b1f7ac6047bdd65092698ddf0c5b8073efd1aac15ab12660f569f48586c3",
+      "Engine/Core/src/Log.cpp": "46a829656894e2d01ec6da0460810c4886e0b0afdb8e8d911590ece56b5df229",
+      "Engine/Core/src/LogAdmission.h": "26e96d0aae1e9fc377958f75979245815f782c98650d559effb2cb15b10fe477",
+      "Engine/Editor/include/Nexora/Editor/GameBuildProgress.h": "ce43a979cc9497814563688bd33d476111e99d71627c241b63cc750a03e8d2e9",
+      "Engine/Editor/include/Nexora/Editor/SpriteSourceEditing.h": "fce2958dd9aba88ada8de58782d4edea091890d57b6975cc5d949faeadd2ad15",
+      "Engine/Editor/include/Nexora/Editor/TwoDAssetEditing.h": "b8e20be930ee47727ea59ddcee340ef87e327cb8d242b3e07e5dd990f35c49f5",
+      "Engine/Editor/include/Nexora/Editor/TwoDAssetImport.h": "ee897ac82e538eff3d03325bb57b24238090c1819e73a077861175b4d2a9a951",
+      "Engine/Editor/src/GameBuildProgress.cpp": "02f69c28e03e30ab09600fc6d72ece28ee8a58e7ec3bfed5c44da99663c2bad1",
+      "Engine/Editor/src/SpriteSourceEditing.cpp": "e64460aca8b8160005c9582b6b3298b5594de95ad8d58bb6fac5863492422d0f",
+      "Engine/Editor/src/TwoDAssetEditing.cpp": "13caa7bb843816efacb5d0935eac7747eb9470a7cb14008babb353d96222af09",
+      "Engine/Editor/src/TwoDAssetImport.cpp": "dd17e2ae8884fc4d6777ad0c600c3fcfe7cb75a5b4e5e2602f6c97465a7bb923",
+      "Engine/EditorImGui/include/Nexora/EditorImGui/EditorImGui.h": "f7fc4d5e55ee7b86057ff64473d2235920a7bf14bf3f0bf18f7b969aa8fd9dc7",
+      "Engine/EditorImGui/src/EditorIcons.h": "078f653d0180100b47aa970f753005e0ec950f2446b6a529504b09fdfc54f005",
+      "Engine/EditorImGui/src/EditorImGui.cpp": "1f04541375823250c090ca6269053582d32d1cc036060ba03e31d327e39acc27",
+      "Engine/EditorImGui/src/EditorImGuiTestAccess.h": "3768fc930300cfd818d089a4b5b662ed69bceff9e74b753c6bfb2f1f47e1104a",
+      "Engine/EditorImGui/src/TwoDAssetEditorPanel.inl": "580936faa7399fadc04cc97232d1cb8a2f9fbdb734395e6ba65d41252ab31dfb",
+      "Engine/TwoD/src/Assets.cpp": "76811f9428838fa1a1923ae519890f5013861e9aa08b3ac5ec975a6e06f9b0b5",
+      "Tests/Editor/CMakeLists.txt": "29fa5de11205d5a4cf731a06babeca5064a2faeebea88adceb1aee6efee28828",
+      "Tests/Editor/LinuxGameSourceServices.py": "cf7ac107bed037709f1285eacfa14f8ee1b68b5da503d5dcdcdee82d30e9d61f",
+      "Tests/Editor/LinuxGameSpriteBuild.py": "012eacd3bf9c673d644a7be7ce4e56cc98fe8308b89bfacdf813de968b859787",
+      "Tests/EditorImGui/CMakeLists.txt": "ba2d9b6ee84927bd93e6e93942d02bc0ecb9fff5fca657d1a108d720eb575bb9",
+      "Tests/EditorImGui/LinuxDisplayAcceptance.py": "25e63eacea17bd283f8a58d023ba025d44b245a8804372a027e69e4e675e51b6",
+      "Tests/EditorImGui/LinuxNativeGameView.py": "ee9412b686d10483cfdfa40bbac34c9216c10700cd37b7d0bb4ad1327bcdde90",
+      "Tests/EditorImGui/LinuxNativePlaySoak.py": "aa694f5cf52af01310c376fc0ced30ae69752a200791233c5f3ef3be36f11d6a",
+      "Tests/EditorImGui/LinuxNativeScenePreview.py": "ec65165980e2eb451fa6ef9398244a88a6f6feaab80b8e1397abd3b25b3ec4b3",
+      "Tests/EditorImGui/LinuxPackagedSourceServices.py": "8a71d2980aa59386e6d2d0b18675001b2b545a392bd45134e07d84c6a1aafe40",
+      "Tests/EditorImGui/LinuxPackagedSprites.py": "58305a59ba7a9ca38de798bf0c7342db85d02992fd6f2004dec65e62cf152734",
+      "Tests/EditorImGui/LinuxPrefabInstanceSourceApply.py": "633fbf157b37fca8b1b6d49ca0fc2f8a33c0b8add22301125eaaabe67a148fe7",
+      "Tests/EditorImGui/LinuxPrefabIsolation.py": "1c2180dc9a14dbdf09041127595f5ea83b798d16d388861a13c1a24931c1e3af",
+      "Tests/EditorImGui/LinuxReflectedInspector.py": "061d2544e8d1fc643e197b8a29cea02769540189ba89b91a53a50449f90a4e8a",
+      "Tests/EditorImGui/LinuxSceneSprites.py": "e8b3f4acbd1b024cafc2a478d6e24c29d287a69cbf35ab9c7ea2574fca0fac35",
+      "Tests/EditorImGui/LinuxScriptConsoleDiagnostics.py": "a854559dfa3adcee2c7ec91010ce8ae8ac8c03814d501fe5d35c4c806463c8b5",
+      "Tests/EditorImGui/LinuxSpriteSourceEditing.py": "49075a3f0de4e93ec33759a941cd26a736285eacb95c44c41daede66e216f897",
+      "Tests/EditorImGui/LinuxTwoDAssetEditing.py": "d67f47d079e967b87c877174f27da5efdb8655cd1b8d217ae91bc09c8d6b39d5",
+      "Tests/EditorImGui/NativeFailureEvidence.py": "0028aeb51d61e121b9dd094340491e543d335549701ec9305a555d58aa19baf5",
+      "Tests/EditorImGui/NativeProcessScope.py": "b6121379f3776218bbf9081ee17a13191e57132c005e130340ca3eca2af432c6",
+      "Tests/EditorImGui/NativeSceneInput.py": "c21f9a1f242b159701230cddfc26f14cc934611c0fec9d7cb9eea7a587acec62",
+      "Tests/EditorImGui/NativeSceneToolTests.cpp": "d315fcd7f408d73d66828676d85c432a7cd022fb610bf886905904b5a26af492",
+      "Tests/EditorImGui/PlayTwoDServicesTests.cpp": "1fad765c01676993223570172c38076bda3b2b5f525a973521cf5030bdc0179e",
+      "Tests/EditorImGui/SceneSpritePreviewTests.cpp": "207bd6c636b375546921e51fde6468844d98940babbd847dc0306705650afd1e",
+      "Tests/EditorImGui/ScriptBuildConsoleIngressTests.cpp": "8b5634c460d9146b5f3deba310159ac5b4b1e0d3cf723775ab3e55dae41f7862",
+      "Tests/EditorImGui/TwoDAssetEditingUiTests.cpp": "7734df8654f735f0465cc897649eac82ccb075d09cf1c2ee1ab6714dcad71103",
+      "Tests/Showcase/LinuxShowcaseInteraction.py": "76637525e6d56954bc43a92d8c28f986efeca971c26c5cf21ec0d91185ff9d21",
+      "Tests/Showcase/LinuxVulkanSceneAcceptance.py": "dd9f84293507826c765bf563559cdb6c425c4bcea396c9630a101cc39d660f03",
+      "Tests/EditorImGui/NativeProcessScopeTests.py": "022b4efe5a7dcf296c9b2ddf84526100a91a73a5d53ab91b868b4c8f01602038"
+    },
+    "probe_path": "/workspace/work/editor-remaining-after-pr817-20261201/native-controls.py",
+    "probe_sha256": "abead04bedb386837fc523b09e95d977341d25dfd50fa3acef6b81271a56c79a",
+    "attempt_start_ns": 1796187128150464057,
+    "binary_sha256": {
+      "build/linux-development/Apps/Editor/NexoraEditor": "db2c3672376972140ba8ebd8c3230dc5eaeb11f757bac9269ea8fa43cf460d9d",
+      "build/linux-development/Engine/EditorImGui/libNexoraEditorImGui.so": "171b9836b2b2db7290028acfa74616faef1a793703149aaf4aedb5ac28f191c1",
+      "build/linux-development/Tests/EditorImGui/NexoraTwoDAssetEditingUiTests": "b7f9169a5cba7ddce7b2eb353431faa50b8dfd62e93dd19cc67e5028325745cd"
+    },
+    "native_directory": "/workspace/work/editor-remaining-after-pr817-20261201/native-controls-1796187128385220083",
+    "receipt_sha256": "9092848b4a7e854a25e9e2086b67d8ec2ab2df6f14c907cd92c1c811688a7b76",
+    "scope_sha256": "d8a3208c9f69cc87bd676c803228a7d40ca58db2812dc8b3ff5a8be7168c6670",
+    "scope": {
+      "name": "atlas-clip-compact-controls",
+      "original_exit": 0,
+      "exit_code": 0,
+      "interrupted": null,
+      "error": null,
+      "leftover_descendants": [],
+      "cleanup_survivors": [],
+      "ownership": "Linux subreaper descendants; PID/starttime/UID checked per signal"
+    },
+    "passed": true,
+    "qualification": "Supplemental native scope only; complete unchanged final-source cohort still required"
+  },
+  "selected_case_seconds": {
+    "editor.linux_build_animation_picker": 91.8245,
+    "editor.native_process_scope": 3.51746,
+    "editor.linux_reflected_inspector": 8.45687,
+    "editor.twod_asset_editing_ui": 2.28989,
+    "editor.linux_twod_asset_editing": 53.2092,
+    "editor.linux_sprite_source_workflow": 199.951,
+    "editor.linux_sprite_source_editing": 77.9266,
+    "editor.linux_packaged_source_services": 58.7879,
+    "editor.linux_packaged_source_reload": 1892.34,
+    "editor.linux_packaged_source_reimport": 375.284,
+    "editor.linux_packaged_source_interleaved": 413.476
+  },
+  "complete_archive": {
+    "path": "/workspace/work/editor-atlas-diagnostics-20261202/original-cohort",
+    "files": 2653,
+    "manifest_sha256": "72f9cd793f48b4e75f750ac1edae12ac70c57756d58fda77a16927e23e6361bb",
+    "original_exit": 8,
+    "qualification": false
+  },
+  "first_reload_failure_archive": {
+    "path": "/workspace/work/editor-atlas-diagnostics-20261202/first-source-reload-failure",
+    "files": 1163,
+    "symlinks": 0,
+    "manifest_sha256": "6c53ec25e87c5e31a0e0686c2595ef2bfcd56e053674dee75991834a846ed5d2",
+    "qualification": false
+  },
+  "archive_recovery": {
+    "original_collector_exit": 1,
+    "original_error": "Missing C-only targeted-source-editing-evidence directory in D collector template",
+    "partial_archive_preserved": "/workspace/work/editor-atlas-diagnostics-20261202/original-cohort-partial-from-observer",
+    "original_error_log_sha256": "a3291b8acc7efc099c781597c18fd7f5a151b09e11d3eb1cf65e7292e65f0504",
+    "actual_current_focused_evidence": [
+      "negative-retention",
+      "negative-retention-snapshot"
+    ],
+    "historical_targeted_source_evidence": "/workspace/work/editor-atlas-capture-20261202/targeted-source-editing-evidence",
+    "test_commands_repeated": false,
+    "repository_source_changed": false,
+    "artifacts_symlinks_not_followed": {}
+  },
+  "earlier_source54_failed_archive": {
+    "path": "/workspace/work/editor-atlas-capture-20261202/original-cohort",
+    "files": 1550,
+    "manifest_sha256": "977e4a7ac48fa04328979779a45955f9dcd448696edb59dd129f652ca250d880",
+    "original_exit": 8
+  },
+  "earlier_source50_record": "ED-WF-05-08-09-Cloud-2026-12-02.json",
+  "unestablished_or_not_run_in_this_source55_cohort": [
+    "Complete native33 replacement/seven-rejection/finalizer/Stop-cancellation result",
+    "Actual GUI close/project switch during pending real compilation",
+    "Additional GUI ABI/missing-migration/init/registered-work scenarios beyond the actual recorded rejection scope",
+    "Fresh TwoD-OFF and Full native Shipping profiles",
+    "Windows ZIP extraction/native Windows, macOS, physical GPU and independent clean host"
+  ],
+  "other_evidence_scope": "Earlier Minimal Shipping and PR821 profile results retain their own source/profile identities; neither certifies this unpublished overlay",
+  "workflow_accepted": "6/9",
+  "graphical_editor_accepted": "0/8",
+  "twod_accepted": "9/11",
+  "parents_closed": false,
+  "other_owners_preserved": true,
+  "routine_ci": "manual-only; no Actions dispatch"
+}
