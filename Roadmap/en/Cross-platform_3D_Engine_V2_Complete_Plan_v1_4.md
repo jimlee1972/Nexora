@@ -4167,8 +4167,13 @@ Capture / Encoder optional
 > remote fill, and actual import/cook commandlet integration. `build.shared_ddc_service` covers
 > independent processes, concurrent collision/deduplication, restart and outage fallback; see
 > [acceptance evidence](../../Tools/Production/shared-ddc-acceptance.md). Remote clients require HTTPS
-> outside numeric loopback. Hosted availability, distributed scheduler/worker deployment, signing,
-> and production rollout remain open, so V2-M10 is not yet accepted.
+> outside numeric loopback. ✅ The raw-cook coordinator now admits deterministic jobs, leases bounded
+> attempts to independent workers, rejects stale/cancelled results and atomically publishes artifacts
+> with terminal state in the same persistent transaction. Restart/crash, expiry, concurrent admission
+> and cancellation races are covered by `build.distributed_cook_workers`; see
+> [worker evidence](../../Tools/Production/distributed-cook-acceptance.md). Shader/HLOD executors,
+> worker fleet/hosted availability, retention administration, signing and production rollout remain
+> open, so V2-M10 is not yet accepted.
 
 Construction:
 

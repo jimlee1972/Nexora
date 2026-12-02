@@ -25,9 +25,9 @@ DIRECTORY = Path(__file__).resolve().parent
 
 
 @contextmanager
-def service(root, token_file, *extra):
+def service(root, token_file, *extra, program="SharedDdc.py", prefix=()):
     process = subprocess.Popen(
-        [sys.executable, str(DIRECTORY / "SharedDdc.py"), "--root", str(root),
+        [sys.executable, str(DIRECTORY / program), *prefix, "--root", str(root),
          "--token-file", str(token_file), *extra],
         stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     ready = queue.Queue()

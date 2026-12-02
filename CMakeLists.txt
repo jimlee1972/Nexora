@@ -327,4 +327,9 @@ if(BUILD_TESTING)
     COMMAND "${Python3_EXECUTABLE}"
             "${CMAKE_CURRENT_SOURCE_DIR}/Tools/Production/TestSharedDdc.py")
   set_tests_properties(build.shared_ddc_service PROPERTIES TIMEOUT 60)
+  add_test(
+    NAME build.distributed_cook_workers
+    COMMAND "${Python3_EXECUTABLE}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/Tools/Production/TestDistributedBuild.py")
+  set_tests_properties(build.distributed_cook_workers PROPERTIES TIMEOUT 60)
 endif()

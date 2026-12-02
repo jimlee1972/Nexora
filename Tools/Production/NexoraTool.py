@@ -130,7 +130,8 @@ def derivation_key(kind: str, tool: str, tool_version: str,
                    input_addresses: list[str], settings: dict[str, Any]) -> str:
     if not kind or not tool or not tool_version:
         raise ValueError("artifact derivation identity must be non-empty")
-    if any(not address.startswith("sha256:") or len(address) != 71 for address in input_addresses):
+    if any(not isinstance(address, str) or not re.fullmatch(r"sha256:[0-9a-f]{64}", address)
+           for address in input_addresses):
         raise ValueError("artifact inputs must use sha256 content addresses")
     descriptor = {
         "protocol_version": ARTIFACT_PROTOCOL_VERSION,
@@ -150,6 +151,8 @@ def distributed_work_unit(kind: str, tool: str, tool_version: str,
     return {
         "schema_version": ARTIFACT_PROTOCOL_VERSION,
         "kind": kind,
+        "tool": tool,
+        "tool_version": tool_version,
         "work_id": derivation_key(kind, tool, tool_version, input_addresses, settings),
         "inputs": sorted(input_addresses),
         "settings": settings,

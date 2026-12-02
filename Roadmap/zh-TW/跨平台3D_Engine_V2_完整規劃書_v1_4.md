@@ -4172,8 +4172,11 @@ Capture / Encoder optional
 > bearer 認證 HTTP、具 quota 的交易式持久化不可變儲存、驗證後 remote fill，以及實際 import／cook
 > 命令整合。`build.shared_ddc_service` 涵蓋獨立程序、並行衝突／去重、重啟與離線 fallback；詳見
 > [驗收證據](../../Tools/Production/shared-ddc-acceptance.md)。Numeric loopback 以外的遠端 client
-> 必須使用 HTTPS。Hosted availability、distributed scheduler／worker 部署、簽章與 production rollout
-> 仍待完成，因此 V2-M10 尚未驗收。
+> 必須使用 HTTPS。✅ Raw cook coordinator 現可接收 deterministic job，將有上限的租約 attempt
+> 交給獨立 worker，拒絕過期／已取消結果，並在同一筆持久化交易中發布產物與完成狀態。
+> `build.distributed_cook_workers` 涵蓋重啟／崩潰、逾時、並行接單與取消競態；詳見
+> [Worker 證據](../../Tools/Production/distributed-cook-acceptance.md)。Shader／HLOD executor、worker
+> fleet／hosted availability、保留紀錄管理、簽章與 production rollout 仍待完成，因此 V2-M10 尚未驗收。
 
 施工：
 

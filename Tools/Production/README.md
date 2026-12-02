@@ -47,7 +47,9 @@ system. Artifacts use an explicit `sha256:<digest>` content address, while `deri
 hashes a canonical descriptor containing protocol version, work kind, tool identity/version,
 sorted input content addresses, and canonical settings. `distributed_work_unit()` applies that
 identity to shader, HLOD, and cook jobs, so independently scheduled workers receive the same
-deterministic work ID for identical inputs.
+deterministic work ID for identical inputs. Work descriptors now retain `tool` and `tool_version`
+alongside the identity; derivation hashes are unchanged. Input addresses require lowercase SHA-256
+hex digits.
 
 `SharedDerivedDataCache` is local-first. A local hit never depends on the shared service; a remote
 outage or failed publish cannot stop local development. Remote fills are accepted only when the
@@ -123,3 +125,73 @@ local cache. This reference is a build-artifact cache, not a remotely executable
 restart persistence, digest/framing rejection, quotas, redirect refusal and offline development.
 See [acceptance evidence](shared-ddc-acceptance.md). Distributed shader/HLOD/cook scheduling and
 production HTTPS proxy/service deployment remain separate gates.
+
+
+## Leased raw-cook workers
+
+`DistributedBuild.py serve` combines the same Shared DDC artifact endpoints with an authenticated
+work coordinator. The first registered executor is `(kind=cook, tool=raw, tool_version=1)`, using the
+existing `NexoraTool.py _worker` importer in an owned child process. Other executors, including
+shader/HLOD, reject explicitly. Jobs never contain shell commands, executable paths or plugins.
+They carry the complete `distributed_work_unit()` descriptor: protocol version, deterministic ID,
+kind, tool/version, input addresses and canonical settings. Raw cook currently accepts one immutable
+input snapshot of at most 1 MiB and at most 16 KiB of JSON settings. Upload it to the artifact endpoint
+under its SHA-256 digest before submitting the descriptor. JSON rejects duplicate fields and
+non-finite numbers. Identical descriptors share one job; differing descriptors cannot replace it.
+
+The coordinator owns the database and an exclusive OS lock for its lifetime. Only one coordinator
+may use a root; it must be a local filesystem supporting SQLite transactions, file locks and hard
+links. Never remove its lock file while it runs. Each HTTP handler opens its own short SQLite
+transaction. All workers, input downloads and importer processes run outside database locks. A
+lease contains a random attempt token, attempt number and worker identity, while deadlines use only
+the coordinator's monotonic clock. Requests expire old leases before selecting work or admitting
+results. Restart expires outstanding leases, preserves terminal states and committed artifacts, and
+prevents workers from the previous lifetime completing into the new one.
+
+Completion checks the live lease, input-derived work identity, result bounds and SHA-256 digest.
+It then inserts the immutable artifact under the work ID and marks the job complete in the **same
+SQLite transaction**. There is no separate artifact-publication window or external outbox. A stale
+result, cancellation, storage collision or quota rejection cannot partially publish a new artifact.
+An identical successful completion can be retried after a lost response. A completed job cannot be
+cancelled. Cancellation invalidates admission immediately; an already executing child can still run
+until its bounded exit, but its result is rejected. Authenticated workers are trusted producers in
+the shared build namespace; hashes do not certify the semantic correctness of a worker's output.
+
+Defaults bound the registry to 128 jobs, 3 lease attempts and a 5 s lease. CLI bounds are 1–4,096
+jobs, 1–16 attempts and 100–60,000 ms leases. Terminal records count toward capacity and are retained;
+there is no automatic eviction or re-admission of cancelled/failed IDs. Worker death, reported
+execution failure and expired leases retry within the attempt budget, then become terminal failures.
+The worker uses 1 s socket inactivity timeouts, one importer at a time and a 2 s child timeout;
+choose leases allowing input download, execution and completion. Result payloads are capped at
+32 KiB and JSON requests/responses at 128 KiB. Outages can make completion uncertain; inspect status
+or retry the same completion, never assume success from a failed request. The original local
+import/cook path remains available independently of distributed coordination.
+
+```bash
+python3 Tools/Production/DistributedBuild.py serve --root ./shared-ddc --token-file ./ddc.token --port 8787
+python3 Tools/Production/DistributedBuild.py worker --url http://127.0.0.1:8787 \
+  --token-file ./ddc.token --worker-id worker-a
+```
+
+Run the service in one shell and workers under separate supervisors. The service reports its bound
+port as JSON. Workers poll until interrupted; `--once` performs one lease/execution attempt and exits
+successfully for a completed job or an idle queue. Artifact and work routes share the same token,
+HTTPS/loopback policy, request limits and no-redirect client. Clients may use `JobsClient.call()`:
+
+| Route | Method/body | Result |
+| --- | --- | --- |
+| `/v1/jobs` | POST full work descriptor | Deduplicated work status |
+| `/v1/lease` | POST `{"worker":"worker-a"}` | One lease with descriptor, or JSON null |
+| `/v1/jobs/<work-id>` | GET | State, attempt count, result address and fixed error code |
+| `/v1/jobs/<work-id>/complete` | POST worker, lease, attempt, address, payload_hex | Atomic artifact publication and terminal state |
+| `/v1/jobs/<work-id>/fail` | POST worker, lease, attempt, error | Bounded retry or terminal failure |
+| `/v1/jobs/<work-id>/cancel` | POST `{}` | Cancel queued/running work |
+
+A worker reports only `execution_failed`, `input_unavailable` or `output_invalid`; raw subprocess
+stderr and source bytes do not enter service status. Queue-full/storage-full responses use 507,
+stale attempts/terminal conflicts use 409, and invalid/unsupported descriptors use 400.
+`build.distributed_cook_workers` covers actual independent workers, worker and coordinator restart,
+concurrent deduplication/lease admission, cancellation-completion races, exhausted attempts, strict
+expiry, integrity and transactional quota rejection. See [worker acceptance](distributed-cook-acceptance.md).
+Real shader/HLOD executor adapters, fleet deployment, retention administration and externally hosted
+HTTPS/SLO acceptance remain open; this does not close V2-M10.

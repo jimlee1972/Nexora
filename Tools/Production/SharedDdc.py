@@ -135,26 +135,30 @@ class ArtifactStore:
     def put(self, key: str, address: str, payload: bytes) -> int:
         with self._open() as db:
             db.execute("BEGIN IMMEDIATE")
-            current = db.execute("SELECT address,payload FROM artifacts WHERE key=?", (key,)).fetchone()
-            if current is not None:
-                return 200 if current == (address, payload) else 409
-            count, size = db.execute("SELECT count(*),coalesce(sum(length(payload)),0) FROM artifacts").fetchone()
-            if count >= self.max_entries or size + len(payload) > self.max_bytes:
-                return 507
-            db.execute("INSERT INTO artifacts VALUES (?,?,?)", (key, address, payload))
-            return 201
+            return self.put_transaction(db, key, address, payload)
+
+    def put_transaction(self, db, key: str, address: str, payload: bytes) -> int:
+        """Caller must hold a write transaction on this store's database."""
+        current = db.execute("SELECT address,payload FROM artifacts WHERE key=?", (key,)).fetchone()
+        if current is not None:
+            return 200 if tuple(current) == (address, payload) else 409
+        count, size = db.execute("SELECT count(*),coalesce(sum(length(payload)),0) FROM artifacts").fetchone()
+        if count >= self.max_entries or size + len(payload) > self.max_bytes:
+            return 507
+        db.execute("INSERT INTO artifacts VALUES (?,?,?)", (key, address, payload))
+        return 201
 
 
 class DdcServer(ThreadingHTTPServer):
     daemon_threads = True
 
     def __init__(self, address, store: ArtifactStore, token: str, *, max_clients: int = 16,
-                 max_artifact_bytes: int = MAX_ARTIFACT_BYTES):
+                 max_artifact_bytes: int = MAX_ARTIFACT_BYTES, handler=None):
         if not 1 <= max_clients <= 128 or not 0 < max_artifact_bytes <= MAX_ARTIFACT_BYTES:
             raise ValueError("invalid DDC service bounds")
         self.store, self.token, self.max_bytes = store, token, max_artifact_bytes
         self.slots = threading.BoundedSemaphore(max_clients)
-        super().__init__(address, Handler)
+        super().__init__(address, handler or Handler)
 
     def get_request(self):
         connection, address = super().get_request()
@@ -199,11 +203,16 @@ class Handler(BaseHTTPRequestHandler):
         self.close_connection = True
         self.wfile.write(payload)
 
-    def _handle(self, write: bool):
+    def _authenticated(self):
         credentials = self.headers.get_all("Authorization", [])
         if len(credentials) != 1 or not hmac.compare_digest(
                 credentials[0].encode("utf-8"), ("Bearer " + self.server.token).encode("ascii")):
             self._reply(401)
+            return False
+        return True
+
+    def _handle(self, write: bool):
+        if not self._authenticated():
             return
         match = re.fullmatch(r"/v1/artifacts/([0-9a-f]{64})", self.path)
         lengths = self.headers.get_all("Content-Length", [])
