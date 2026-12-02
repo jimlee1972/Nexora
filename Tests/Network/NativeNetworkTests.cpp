@@ -282,6 +282,9 @@ void IdleLiveness() {
     client->Advance(tick);
     server->Advance(tick);
     Require(client->IsOpen() && server->IsOpen(), "idle peers exchange bounded heartbeat traffic");
+    // Native UDP delivery is asynchronous. Give the kernel a scheduling turn before
+    // advancing another simulated millisecond; keep the original heartbeat deadlines.
+    std::this_thread::sleep_for(std::chrono::milliseconds{1});
   }
   auto silent_socket = Bound();
   auto isolated = CreateDatagramTransport(Bound(), *silent_socket->LocalEndpoint(), options);
