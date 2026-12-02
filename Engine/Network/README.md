@@ -62,8 +62,8 @@ The included loopback pair delivers in-process datagrams immediately. The determ
 pair models a UDP-oriented unreliable datagram boundary and supports seeded loss, latency, and
 jitter. Both perform no socket or background-thread work. Disconnect and a newly accepted handshake
 reset per-session sequencing and queued application packets so the same `Connection` objects can be
-reused safely. Native UDP/DTLS/console adapters remain backend gates and must preserve this ownership
-and polling contract.
+reused for the portable reference. The native transport described below preserves explicit ownership
+and polling; console adapters and production hosting remain separate gates.
 
 `ServerRuntime` is the single-threaded owner of authoritative fixed-step scheduling. It borrows
 already-connected `Connection` objects, closes admission at a configured capacity or once draining
@@ -83,9 +83,10 @@ depart, then disconnects remaining clients and becomes `Stopped`; no callbacks r
 
 `ISocketProvider` and `IDatagramSocket` define the portable datagram creation, bind, send, poll, and
 close boundary before any native adapter is selected. Providers own platform initialization; returned
-sockets are caller-owned and cannot outlive their provider. This interface and the loopback/simulated
-transports are not evidence of production networking: native UDP/DTLS adapters, encryption, and their
-target-platform acceptance remain backend gates.
+sockets are caller-owned and generally cannot outlive their provider. The native provider retains
+shared platform initialization in its sockets, so its factory may be destroyed first. Loopback and
+simulated transport tests alone do not certify native networking; separate native tests are listed
+below.
 
 The `linux-headless` configure, build, and test presets set `NEXORA_HEADLESS=ON`. This profile builds
 the Foundation → Core → Network → DedicatedServer closure and its contract tests without
@@ -98,3 +99,79 @@ coverage additionally gates dirty-generation wake-up,
 connection-local acknowledgements, baseline invalidation on interest re-entry, authoritative
 correction with pending-input replay, deterministic latency simulation, and replay-log round trips.
 Its dependency check validates both the declared module closure and the targets exposed by an actual `NEXORA_HEADLESS` configuration.
+
+## Native datagram transport
+
+`CreateNativeSocketProvider` provides nonblocking UDP sockets on the supported native OS branches.
+`Bind` opens a socket, accepts numeric IPv4/IPv6 addresses and port zero, and publishes its canonical
+bound address through `LocalEndpoint`. No DNS lookup, background thread or implicit bind occurs.
+IPv6 sockets are IPv6-only; zone-scoped addresses are not supported. Bind failure leaves a reusable
+closed object. Native sends support empty datagrams and at most 65,507 bytes; oversized/truncated
+receives are discarded. `Close` is idempotent, closes the OS handle and clears endpoint discovery.
+Handles are non-inheritable; Windows binds select exclusive ownership. API objects are synchronous
+and caller-serialized. Public C++ consumers must rebuild for the socket vtable/Connection layout
+changes; no stable C ABI is added.
+
+`CreateDatagramTransport` takes ownership of a bound socket and one numeric peer, normalized before
+source matching. Ownership transfers even on factory rejection. Packets use a versioned 28-byte
+little-endian envelope, with at most 996 payload bytes (995 user bytes through Connection's one-byte
+message prefix). Invalid magic/version/kind/semantics/reserved bytes, length mismatches, truncation,
+trailing bytes and wrong peers never publish packets. Unreliable traffic can be dropped under
+receive pressure. ReliableOrdered uses one ordered stream across channels, distinct wire IDs,
+ACKs, duplicate suppression, bounded reordering and retry. ACKs cover only retained/previously
+accepted packets. A receive slot is reserved for a missing in-order packet to avoid a full-window
+gap deadlock. `Send` rejects queue pressure rather than accepting an unbounded backlog.
+
+`Advance` uses a monotonically clamped caller millisecond clock and bounded receive/transmit work;
+`Poll` transfers ready packets. Defaults bound outgoing/receive windows and each advance to 64
+packets. Accepted sends retry every 100 ms up to 20 send attempts; retry exhaustion closes the
+channel. Idle peers exchange heartbeat/pong control frames at 1 s and expire after 10 s without
+valid peer traffic. Options bound counts to 4,096, heartbeat to 60 s and peer timeout to one hour;
+callers must pump within their configured deadlines. Close notices are best effort. Local socket
+closure, DTLS failure, retry exhaustion and peer timeout reset Connection to Disconnected.
+
+Connection admission and application sequences commit only when a packet is accepted. One bounded
+pending control packet preserves accept/reject/disconnect messages under backpressure; application
+sends cannot overtake a pending control. `Disconnect` resets local state immediately and tries to
+admit its notice; continue Tick to retry a blocked notice. Connect rejects a still-pending control
+notice and remains retryable. A socket/transport close is the explicit final teardown boundary.
+Local reset does not remove delayed unreliable datagrams already in the OS/network. Applications
+must use a fresh transport/security channel for distinct sessions or stamp and validate application
+session epochs; native tests cover reliable reconnect, not delayed prior-session unreliable traffic.
+
+## Optional DTLS backend
+
+`NEXORA_NETWORK_DTLS_BACKEND` selects AUTO, OPENSSL or NONE. OPENSSL requires installed OpenSSL >=3.0
+SSL/Crypto libraries; AUTO uses available native libraries and never selects host OpenSSL while
+cross compiling. NONE compiles an unavailable implementation even if another module found OpenSSL.
+OpenSSL types stay private, and its targets are declared as external module dependencies. The engine
+closure remains Foundation/Core/Network with no rendering dependency. Backend capability reports
+compile-time selection; cipher/provider initialization can still reject factory creation.
+
+`CreateDtlsDatagramSocket` wraps an owned bound socket and one canonical peer. It uses OpenSSL's
+DTLS 1.2 `PSK-AES128-GCM-SHA256` implementation for mutual PSK authentication, authenticated
+encryption and record replay protection. Each peer pair supplies a high-entropy 32-byte PSK and a
+nonempty opaque identity of at most 127 bytes. Empty/all-zero keys and embedded-NUL identities are
+rejected. Keys are neither generated nor persisted by the SDK. The adapter owns one PSK copy,
+erased on destruction; callers own the lifetime of their original options/key storage. This cipher
+does not provide forward secrecy. PKI/certificates, key provisioning/rotation, listeners with cookie
+admission, endpoint migration, discovery and multi-client multiplexing remain host/backend work.
+
+There is no plaintext fallback on absent backend, initialization failure, wrong identity/key,
+handshake failure or timeout. `IsOpen` reports local channel lifetime; `IsReady` remains false until
+mutual handshake completion. Advance drives handshake, OpenSSL's real-time DTLS retransmission,
+fixed 1,200-byte datagram BIO queues and pending writes. Handshake deadlines use the caller clock;
+OpenSSL retransmission timers also require actual elapsed time. Queues are bounded to 64 datagrams
+and plaintext writes, with at most 1,024 application bytes per record. Retry buffers remain stable
+across OpenSSL WANT_READ/WANT_WRITE. Unauthenticated, oversized, tampered and replayed records never
+publish application traffic. Poll/Send are nonblocking, and no internal workers are created.
+Close sends a best-effort TLS close notification, drops queued data and closes the owned socket;
+destroy objects before unloading Network code. The wrapper cannot be rebound.
+
+`network.native_udp`, `network.native_ipv6`, `network.native_dtls` and the two `*_process` tests
+exercise real sockets, canonical peers, bounds, loss/reordering, reply/close backpressure, idle
+liveness, protocol/build rejection, reliable reconnect, mutual authentication, dropped initial
+handshake retransmission, ciphertext tampering/replay, encrypted maximum-size records and two
+independent processes. Test PSKs are generated at runtime and sent to children only over stdin.
+IPv6/DTLS cases explicitly skip when unavailable. See
+[native acceptance](../../Tests/Network/native-transport-acceptance.md) for exact validation scope.

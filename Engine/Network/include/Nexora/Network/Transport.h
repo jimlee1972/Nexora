@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <deque>
 #include <memory>
+#include <optional>
 #include <span>
 #include <string>
 #include <vector>
@@ -100,6 +101,7 @@ private:
   std::uint64_t next_sequence_{};
   std::uint64_t last_sequenced_received_{};
   std::deque<Packet> received_;
+  std::optional<Packet> control_packet_;
 };
 
 } // namespace nexora::network

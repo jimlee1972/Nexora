@@ -124,7 +124,8 @@ Connection::Connection(INetTransport &transport, ProtocolIdentity identity, bool
     : transport_(transport), identity_(std::move(identity)), server_(server) {}
 
 bool Connection::Connect() {
-  if (server_ || state_ != ConnectionState::Disconnected || identity_.build_id.size() > 255) {
+  if (server_ || state_ != ConnectionState::Disconnected || control_packet_ ||
+      identity_.build_id.size() > 255) {
     return false;
   }
   std::vector<std::byte> body;
@@ -133,17 +134,26 @@ bool Connection::Connect() {
   body.insert(
       body.end(), reinterpret_cast<const std::byte *>(identity_.build_id.data()),
       reinterpret_cast<const std::byte *>(identity_.build_id.data() + identity_.build_id.size()));
+  if (!transport_.Send(ControlPacket(kHandshake, body)))
+    return false;
   rejection_ = RejectReason::None;
   next_sequence_ = 0;
   last_sequenced_received_ = 0;
   received_.clear();
+  control_packet_.reset();
   state_ = ConnectionState::Connecting;
-  return transport_.Send(ControlPacket(kHandshake, body));
+  return true;
 }
 
 void Connection::Disconnect() {
-  if (state_ == ConnectionState::Connected) {
-    (void)transport_.Send(ControlPacket(kDisconnect));
+  if (transport_.IsOpen() && state_ != ConnectionState::Disconnected) {
+    auto notice = ControlPacket(kDisconnect);
+    if (transport_.Send(notice))
+      control_packet_.reset();
+    else
+      control_packet_ = std::move(notice);
+  } else if (!transport_.IsOpen()) {
+    control_packet_.reset();
   }
   state_ = ConnectionState::Disconnected;
   rejection_ = RejectReason::None;
@@ -154,6 +164,10 @@ void Connection::Disconnect() {
 
 void Connection::Tick(std::uint64_t now_milliseconds) {
   transport_.Advance(now_milliseconds);
+  if (!transport_.IsOpen()) {
+    Disconnect();
+    return;
+  }
   Packet packet;
   while (transport_.Poll(packet)) {
     if (packet.payload.empty()) {
@@ -179,13 +193,13 @@ void Connection::Tick(std::uint64_t now_milliseconds) {
           next_sequence_ = 0;
           last_sequenced_received_ = 0;
           received_.clear();
-          (void)transport_.Send(ControlPacket(kAccept));
+          control_packet_ = ControlPacket(kAccept);
           continue;
         }
       }
       state_ = ConnectionState::Rejected;
       const std::array body{static_cast<std::byte>(rejection_)};
-      (void)transport_.Send(ControlPacket(kReject, body));
+      control_packet_ = ControlPacket(kReject, body);
     } else if (kind == kAccept && !server_ && state_ == ConnectionState::Connecting) {
       state_ = ConnectionState::Connected;
     } else if (kind == kReject && !server_ && packet.payload.size() == 2) {
@@ -197,6 +211,7 @@ void Connection::Tick(std::uint64_t now_milliseconds) {
       next_sequence_ = 0;
       last_sequenced_received_ = 0;
       received_.clear();
+      control_packet_.reset();
     } else if (kind == kUser && state_ == ConnectionState::Connected) {
       packet.payload.erase(packet.payload.begin());
       if (packet.semantics == ChannelSemantics::UnreliableSequenced &&
@@ -209,16 +224,25 @@ void Connection::Tick(std::uint64_t now_milliseconds) {
       received_.push_back(std::move(packet));
     }
   }
+  if (!transport_.IsOpen()) {
+    Disconnect();
+  } else if (control_packet_ && transport_.Send(*control_packet_)) {
+    control_packet_.reset();
+  }
 }
 
 bool Connection::Send(std::uint8_t channel, ChannelSemantics semantics,
                       std::span<const std::byte> payload) {
-  if (state_ != ConnectionState::Connected) {
+  if (state_ != ConnectionState::Connected || control_packet_ ||
+      next_sequence_ == std::numeric_limits<std::uint64_t>::max()) {
     return false;
   }
-  Packet packet{channel, semantics, ++next_sequence_, {std::byte{kUser}}};
+  Packet packet{channel, semantics, next_sequence_ + 1, {std::byte{kUser}}};
   packet.payload.insert(packet.payload.end(), payload.begin(), payload.end());
-  return transport_.Send(std::move(packet));
+  if (!transport_.Send(std::move(packet)))
+    return false;
+  ++next_sequence_;
+  return true;
 }
 
 bool Connection::Poll(Packet &packet) {

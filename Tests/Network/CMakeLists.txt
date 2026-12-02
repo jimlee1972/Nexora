@@ -13,3 +13,18 @@ add_test(NAME network.v2_m5_headless_dependency
   COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/VerifyHeadlessDependency.py"
           "${PROJECT_SOURCE_DIR}/Config/Modules/modules.json" "${CMAKE_BINARY_DIR}"
           "$<BOOL:${NEXORA_HEADLESS}>")
+
+add_executable(NexoraNativeNetworkTests NativeNetworkTests.cpp)
+target_link_libraries(NexoraNativeNetworkTests PRIVATE Nexora::Network)
+nexora_apply_defaults(NexoraNativeNetworkTests)
+add_test(NAME network.native_udp COMMAND NexoraNativeNetworkTests --udp-unit)
+add_test(NAME network.native_ipv6 COMMAND NexoraNativeNetworkTests --ipv6-unit)
+add_test(NAME network.native_dtls COMMAND NexoraNativeNetworkTests --dtls-unit)
+add_test(NAME network.native_udp_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/NativeProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraNativeNetworkTests>")
+add_test(NAME network.native_dtls_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/NativeProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraNativeNetworkTests>" --secure)
+set_tests_properties(network.native_udp network.native_ipv6 network.native_dtls network.native_udp_process
+  network.native_dtls_process PROPERTIES TIMEOUT 45 SKIP_RETURN_CODE 77)
