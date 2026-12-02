@@ -1,5 +1,17 @@
 # ED-WF-08 Source animation and live pool continuity
 
+## Later source55 Cloud result (2026-12-02)
+
+The [latest source-specific record](ED-WF-05-08-09-Cloud-ReloadFailure-2026-12-02.md) and [receipt](ED-WF-05-08-09-Cloud-ReloadFailure-2026-12-02.json) retain original full
+Development failure: **570/571, exit 8,6623.28s**, SDK replacement 28 missing the unchanged 90s wait
+after 27 valid replacements/six initial rejects. Individually complete native source/reimport/
+interleaved/GUI Build scopes pass; the full 33 replacement/final rejection/Stop-cancellation sequence
+does not complete. The failed overlay remains unpublished, with complete 2653/first-failure1163
+payload archives verified. The earlier source50 record below retains its own historical results.
+ED-WF-08 remains **not accepted**; old causes, other owners and **6/9**, **0/8**, **9/11** stay
+unchanged. Missing GUI fault/work and source55 profile/platform/physical gates remain explicit;
+separate PR821 profile results do not certify this overlay.
+
 Work order: [#749](https://github.com/jimlee1972/Nexora/issues/749).
 Status: **not accepted; scoped Cloud verification recorded**.
 
