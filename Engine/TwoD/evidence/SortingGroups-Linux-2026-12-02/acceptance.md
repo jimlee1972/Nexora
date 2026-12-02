@@ -98,3 +98,28 @@ passes a fresh complete Linux configure/build/CTest: **296/296**, zero failures/
 [The follow-up receipt](ci-repair.json) retains hashes, commands, failures and full logs.
 A new exact-head Windows CI run is still required; the Linux syntax result is not MSVC runtime
 or graphical workflow acceptance.
+
+## Windows diagnostic-test portability follow-up
+
+Retry Build [46798308232](https://github.com/jimlee1972/Nexora/actions/runs/46798308232),
+head `3b49ad19`, passed Windows compilation and **487/488** tests, including
+`twod.sorting_groups`. The remaining `editor.game_view_preview` failure compared the full
+LF compiler input with Dear ImGui's rendered-text log, which replaces source newlines with
+platform `IM_NEWLINE` (`CRLF` on Windows). The test now builds the exact expected logged
+string using that macro and checks popup/input focus separately. It still requires the
+complete compiler output, including its 8,192-character line and trailing error.
+
+An isolated Linux reproduction compiles the pinned ImGui implementation with only its log
+newline macro changed to CRLF. The original complete Editor fixture fails with the same
+diagnostics assertion; the repaired fixture passes at both 1x and 2x DPI. The normal Linux
+graphical fixture also passes through CTest (**1/1**, 4.10 seconds). No product behavior,
+warning policy, timeout or output-length assertion changes. This newline simulation is not
+native Windows acceptance; a new exact-head Windows run remains required before merging.
+The standard Linux Development configure/build/full CTest also passes **296/296**, zero
+failures/skips, in **258.60 seconds**, with the graphical shell and Zig gameplay disabled.
+
+The separate [newline repair receipt](diagnostic-newline-repair.json) retains exact source
+hashes, before/after reproduction commands, targeted graphical checks, complete standard
+Linux preset results and the failed Windows job excerpt. The exploratory full graphical
+build was deliberately stopped after its libraries built, then the relevant fixture was
+built and run explicitly; no full graphical-suite acceptance is claimed.

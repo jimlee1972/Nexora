@@ -21,7 +21,7 @@
       "seconds": 251.01
     }
   },
-  "windows_retry": "PENDING",
+  "windows_retry": "Build46798308232: MSVC compilation passed; 487/488 tests passed. Diagnostic newline assertion addressed separately.",
   "artifacts": {
     "ci-repair-configure.log.gz": "62dd08cbf9b613a5a61d3d0b2e6c4674356c4254eb252a5304415468647d2bee",
     "ci-repair-build.log.gz": "7401f61d05411f6e9d553f8f50c0b1986a006fb831f88875f18920a0d146898e",
