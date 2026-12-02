@@ -12,8 +12,8 @@ public:
   [[nodiscard]] std::shared_ptr<const SpriteAsset> Source(AssetId) const;
   [[nodiscard]] std::shared_ptr<const Atlas> ResolveAtlas(AssetId) const;
   [[nodiscard]] std::shared_ptr<const Clip> ResolveClip(AssetId) const;
-  // Admit the same identity/type inventory with unchanged Clip bytes. Reuse unchanged immutable
-  // owners and texture identities; source/Atlas changes never migrate or restart playback.
+  // Admit changed Clips and added/removed dependencies; common identities cannot change type.
+  // Reuse unchanged owners/texture identities. The session validates live bindings/playback.
   [[nodiscard]] std::optional<GameSpriteAssets>
   ReimportSources(std::span<const runtime::RuntimeBlob>, std::string *error = nullptr) const;
   // Own only immutable Clips, so a bridge does not retain superseded source/Atlas generations.

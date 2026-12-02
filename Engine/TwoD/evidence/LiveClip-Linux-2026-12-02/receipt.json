@@ -1,0 +1,156 @@
+{
+  "baseline": "b6521e519e1eef29ccf499baf0ea7db5060f0df4",
+  "task": "nexora-d7c",
+  "source_sha256": {
+    "Apps/Editor/PackagedSpriteReimport.h": "a062b72028b7a7c991a85b96c9a654b84bd3402149a7b715e7cc1b42ff87095e",
+    "Engine/EditorImGui/src/EditorImGui.cpp": "5fccc912cc2dcb93ab307f111e5dda1ab7ef6990ce87436bbff8e5c9a4045dd3",
+    "Engine/TwoD/include/Nexora/TwoD/Assets.h": "b677947e55b8c6a4b655bebf5c9b712a2d71ceece2045806be31c835823e88d6",
+    "Engine/TwoD/include/Nexora/TwoD/GameSpriteAssets.h": "cd7c89294c6764b5d8032a032ee9f2329bcc810e64cc463cbd466f43a3db2ae7",
+    "Engine/TwoD/include/Nexora/TwoD/GameSpriteSession.h": "1053c61a7e71507bafc850ee05e69f3457da7f588db731c5b1656f71dc7bf24a",
+    "Engine/TwoD/include/Nexora/TwoD/GameplayBridge.h": "13c5ddd739b7b242dd207a5b9cc9a65cbc7d4082c6f639b6f4be464d8e74eae1",
+    "Engine/TwoD/src/Assets.cpp": "05862644301f0d81c174df9af29378e28bc6bfc987a4d998c161650e8fc0371a",
+    "Engine/TwoD/src/GameSpriteAssets.cpp": "fea6e4eeba63e8ec97b090f3b4fa599ced9ecef2d40094fa3185049a8c642918",
+    "Engine/TwoD/src/GameSpriteSession.cpp": "2eca9fbd7a72c4eb0776da9d5d9f0cfdd9e3253dc6ee5ce4259ad4e29e5839bf",
+    "Engine/TwoD/src/GameplayBridge.cpp": "7955a55b4293de0cc37a46026b79aa3fcd6da7c4aa489635b22f32bc6d066a1d",
+    "Tests/EditorImGui/GameViewPreviewTests.cpp": "9cdd8795cc64e7ccf57c0b91e72eed5b5623b6455ae0c900f3cbafb4b887aed8",
+    "Tests/EditorImGui/PackagedSpritePlayTests.cpp": "a15b93e0201822f9f9c3a759c5b1ab751a4b6b307933e20d6c0dc73342c9fad0",
+    "Tests/EditorImGui/PackagedSpriteReimportTests.inl": "4ff8657e81c58367bf019169e6daf29d37812f8657c630bb78288472744b5a5b",
+    "Tests/TwoD/CMakeLists.txt": "204c390f33e396f7d82338bd61910fff1ee4f13ca33c9440d1b3eb1a10fc493d",
+    "Tests/TwoD/GameSpriteSessionTests.cpp": "d9a056237c38545aa43ae80bfa0e6b90efba4657ceba0083607a3d97c070c5cc",
+    "Tests/TwoD/SourceAnimationTests.cpp": "9d3199e36bb080894bf83af5b1c3869bdec133422f7676d0fbb0039d6ec16492",
+    "Tests/TwoD/LiveClipNativeTests.cpp": "37ccd0620dfec7fdb861ac5b9d69790af330ae8882f206c3cf13ae4c51c1fd45"
+  },
+  "core_cohort_sha256": {
+    "Engine/TwoD/include/Nexora/TwoD/Assets.h": "b677947e55b8c6a4b655bebf5c9b712a2d71ceece2045806be31c835823e88d6",
+    "Engine/TwoD/include/Nexora/TwoD/GameSpriteAssets.h": "cd7c89294c6764b5d8032a032ee9f2329bcc810e64cc463cbd466f43a3db2ae7",
+    "Engine/TwoD/include/Nexora/TwoD/GameSpriteSession.h": "1053c61a7e71507bafc850ee05e69f3457da7f588db731c5b1656f71dc7bf24a",
+    "Engine/TwoD/include/Nexora/TwoD/GameplayBridge.h": "13c5ddd739b7b242dd207a5b9cc9a65cbc7d4082c6f639b6f4be464d8e74eae1",
+    "Engine/TwoD/src/Assets.cpp": "05862644301f0d81c174df9af29378e28bc6bfc987a4d998c161650e8fc0371a",
+    "Engine/TwoD/src/GameSpriteAssets.cpp": "fea6e4eeba63e8ec97b090f3b4fa599ced9ecef2d40094fa3185049a8c642918",
+    "Engine/TwoD/src/GameSpriteSession.cpp": "2eca9fbd7a72c4eb0776da9d5d9f0cfdd9e3253dc6ee5ce4259ad4e29e5839bf",
+    "Engine/TwoD/src/GameplayBridge.cpp": "7955a55b4293de0cc37a46026b79aa3fcd6da7c4aa489635b22f32bc6d066a1d",
+    "Tests/TwoD/CMakeLists.txt": "204c390f33e396f7d82338bd61910fff1ee4f13ca33c9440d1b3eb1a10fc493d",
+    "Tests/TwoD/GameSpriteSessionTests.cpp": "d9a056237c38545aa43ae80bfa0e6b90efba4657ceba0083607a3d97c070c5cc",
+    "Tests/TwoD/SourceAnimationTests.cpp": "9d3199e36bb080894bf83af5b1c3869bdec133422f7676d0fbb0039d6ec16492",
+    "Tests/TwoD/LiveClipNativeTests.cpp": "37ccd0620dfec7fdb861ac5b9d69790af330ae8882f206c3cf13ae4c51c1fd45"
+  },
+  "development": {
+    "configure": 0,
+    "build": 0,
+    "ctest": 0,
+    "passed": 302,
+    "failed": 0,
+    "skipped": 0,
+    "seconds": 509.17,
+    "graphical_editor": false,
+    "zig_gameplay_option": false,
+    "discovered_zig_compiler": "0.14.0",
+    "zig_tests": 6,
+    "slang": true,
+    "native_vulkan": true
+  },
+  "final_graphical_targets": {
+    "passed": 5,
+    "failed": 0,
+    "skipped": 0,
+    "seconds": 3.27,
+    "tests": [
+      "twod.source_animation",
+      "twod.game_sprite_session",
+      "twod.live_clip_native",
+      "editor.game_view_preview",
+      "editor.packaged_sprite_play"
+    ],
+    "boundary": "Final host reconciliation regression and Windows portability repairs follow the core cohort; all 12 compiled core/test/build inputs remain identical."
+  },
+  "reconciliation_regression": {
+    "before_ctest_exit": 8,
+    "after_ctest_exit": 0,
+    "cause": "Destroyed transient entity metadata was collected as a false live dependency root"
+  },
+  "shipping": {
+    "configure": 0,
+    "build": 0,
+    "profile": "Minimal",
+    "link_mode": "Monolithic",
+    "consumers": 0,
+    "original_flags": "O2/LTO/Werror",
+    "cpu_fixture": "SourceAnimationTests.cpp",
+    "native_fixture": "LiveClipNativeTests.cpp"
+  },
+  "native": {
+    "device": {
+      "icd": "/workspace/.nexora-tools/system/usr/share/vulkan/icd.d/lvp_icd.json",
+      "devices": [
+        {
+          "name": "llvmpipe (LLVM 19.1.7, 256 bits)",
+          "vendor": 65541,
+          "device": 0,
+          "type": 4,
+          "api_version": 4210993,
+          "driver_version": 1
+        }
+      ]
+    },
+    "stages": 5,
+    "independent_rgb_samples": 2880,
+    "compact_gpu_instances": 20,
+    "physical_display": false
+  },
+  "invariants": [
+    "stable Play World/API context/pool identities",
+    "exact clocks for unchanged Clips",
+    "normalized changed-Clip phase with preserved speed/pause",
+    "no skipped event replay",
+    "live hidden pool dependencies remain roots",
+    "rejected/stale/native-failed candidates retain live assets"
+  ],
+  "unchanged": [
+    "C/Zig tables",
+    "asset codecs",
+    "module graph",
+    "Runtime scene catalog",
+    "Build Settings root selection",
+    "routine CI trigger policy",
+    "milestone scores"
+  ],
+  "limitations": [
+    "No full graphical suite in the 302-case cohort",
+    "No real GPU/display acceptance",
+    "No Windows/DX12 or macOS/Metal execution in this Linux environment"
+  ],
+  "artifacts": {
+    "full-configure.log.gz": "e28dc9f1c89d61f917a87d6e98dc6fc22005be7346f168aad70fd2475d51a682",
+    "full-build.log.gz": "a99128a39c6c62f9881b23b69a99dc297e46cbd3a1c86b407c5e2863d5e9797b",
+    "full-ctest.log.gz": "e0047248691930820e8ae9d0e3c1c42cbdbd9aae2cc0dbee549408b42d7fdb16",
+    "core-cache.log.gz": "7bdf9d55b8fba7e0ced6dc74f21b30beb1ad368508049a954ee35ad49e98e28e",
+    "shipping-configure.log.gz": "c0698f2cbef313ff2f1d74bd3929e8bdb722af76357bd2dc95bbdb9e8bacc8cb",
+    "shipping-build.log.gz": "f149ad1865a37e0ff9a228fea0aa52c3390e089c11a8466c0b3c38d34b67176c",
+    "shipping-consumers-build-final.log.gz": "a6a9e6c85e1c30dfda86bbf7346fba9534913251428f94d300d4849735c0183a",
+    "shipping-consumers.py.gz": "1c73fcb1646763d61bb19f5bfdef1174c31b3145ea93cfb4daa615572fb262fe",
+    "shipping-consumer-commands.json.gz": "62081f52a42892c84954eb27ed6c5fdd19f7ebb2132dacdc62e9ee2e5df37d01",
+    "animation-shipping.log.gz": "6da8aa312a5e517ae3a26c90e8fc045e9c67d74d1292cc7fc091be43a6554758",
+    "animation-shipping-compile.log.gz": "f61f27bd17de546264aa58f40f3aafaac7021e0ef69c17f6b1b4cd7664a037ec",
+    "live-clip-native-shipping-compile.log.gz": "f61f27bd17de546264aa58f40f3aafaac7021e0ef69c17f6b1b4cd7664a037ec",
+    "shipping-native.log.gz": "e75f4345625994239ae205d7ce8c51bf2027adb98511c7c7d26539d4f100a92d",
+    "shipping-native-launch.json.gz": "e7c287e221f4356685a3021bf69265a9c335cc58bf831412d68090c6bba45e05",
+    "shipping-native-scene.ppm.gz": "c43ede2596bed29247d94f3853b484bed3ed05b6a58e38ac93d8954c6ae8957e",
+    "device.json.gz": "de402ae5c32ccc57911c831517425a74dd93244a43f932eaa3062a1647c16b7d",
+    "gui-final-configure.log.gz": "534dc44bb3d83bcff2ebf3349a5d3ac81a5a5bf7d5ce950f768fe8c1d4cdc88a",
+    "gui-final-build.log.gz": "0a6cc3c22df39b58c69dbee5bea92194a8e96090b3569e419d0f2ef0296b5fb1",
+    "gui-final-ctest.log.gz": "28cb5426467b3bd0d9ce9e95e4c77a3fad96e5661be1bb514e7c01bcf79b3225",
+    "reconcile-before-build.log.gz": "c23e0a62c2685847e6df8812fb18068d931105acc3b614fddfb579f490adb813",
+    "reconcile-before-test.log.gz": "3962154231f8383e0449f01e9202c732479ae6e2d34f59dc270b7aea4f055a51",
+    "target-build.log.gz": "dd14d684a506637a0bee5f7f1f1757e610db20c5c6e00e10c813a0a9bd5536d1",
+    "target-build-3.log.gz": "edbd5040fa6c1ba619a15704ab208d92c400b9efaaee4e386f21bc03cf6dba5b",
+    "target-ctest-3.log.gz": "7aa338ff9d104b23793f35312964baaa258d27380e0feecae0360591b46a94a5",
+    "shipping-consumers-build.log.gz": "fef5829d32995905216bbe724bd4e1b97d766cd4ce57304a07adc178300fbbb1",
+    "windows-shadow.patch.gz": "99d41dc947b56776afc5f2d645a3a4d0b2286eafb76ccf9e61c9c9bf15f8c682",
+    "windows-log-newline.patch.gz": "11465741c66304bd3bb7762914b88d62733f2a302cdcb48bf61e977c62145930",
+    "development-native-launch.json.gz": "1fa2675329d6842472bbd38f6a52dd751e1857acb0109a58e8be90e2a16fd271",
+    "development-native-stdout.log.gz": "8f8a3a52718ca577f57fae5401ca431a9d23455a5e688f9fb958f49f466c12d5",
+    "development-native-stderr.log.gz": "f61f27bd17de546264aa58f40f3aafaac7021e0ef69c17f6b1b4cd7664a037ec",
+    "development-native-scene.ppm.gz": "c43ede2596bed29247d94f3853b484bed3ed05b6a58e38ac93d8954c6ae8957e",
+    "final-gui-compile-commands.json.gz": "d9b0c91a6e44ee1b23b740eef7604f863e87f4f06e1ce2e83611aacd3084042b"
+  }
+}

@@ -2257,22 +2257,27 @@ commands are in the [execution record](../../Tools/Build/evidence/EditorWorkflow
 The existing Content Reimport command can update the current configured main Play session,
 including while paused. `PackagedSpriteReimport` observes published Content revisions after
 gameplay dispatch; it does not read every source each frame or import raw external edits itself.
-Only changed owning payloads in the initial package scope trigger capture. The existing
+Changed owning payloads in the last admitted dependency closure trigger capture. The existing
 `ProjectTwoDPlayAssets` producer captures exact source/sidecar/artifact/dependency provenance,
 bounded to 4096 assets/64 MiB, on the owner thread. Saved descriptor, Build Settings, scene,
 mesh/material baselines remain frozen. No Content, document or workspace borrow survives a call.
 
-The complete captured source/Atlas/Clip inventory must retain its original identities/types and
-Clip bytes; changed roots, dependency scope or Clip data require restarting Play. No implicit
-Clip migration or mutable game-side asset registration is introduced. `GameSpriteSession`
-prepares source geometry over unchanged live World/metadata/pool storage and rejects unresolved
-hidden bindings too. The host shares exact unchanged Atlas registrations, stages only changed
+The configured scene-source and selected Clip roots remain fixed, while their dependency closure
+can grow or shrink. Nonanimated entity and live pool bindings, including hidden values, are added
+as roots so Clip edits cannot orphan gameplay-owned values. Destroyed metadata is reconciled
+before collecting these roots. Existing identities cannot change
+type. `GameSpriteSession` stages changed Clip playback and Sprite bindings with the candidate
+catalog, preserving normalized cycle progress, pause and speed without replaying skipped events.
+Unchanged Clips keep exact clocks. Completed nonloops stay complete unless changed to a loop,
+which resumes at its start. Source and legacy region Clips can change frame counts, durations,
+events, Atlas/source dependencies or binding mode. Missing playing Clips/bindings reject. There
+is no mutable game-side registration API or Runtime scene/Build Settings mutation. The host shares exact unchanged Atlas registrations, stages only changed
 native textures and rechecks current project/Content/source/sidecar bytes immediately before
 native recording. The exact new Scene/Sprite/GUI submission succeeds before catalog/registration
 exchange; no module callback or allocating operation separates those final exchanges.
 
 Source/Atlas edits preserve scene/entity identities, source UUIDs, styling, affine anchors,
-camera, collider state, pool values/handles and animation progress. Metadata-only reimport can
+camera, collider state, pool values/handles and animation progress under the migration policy above. Metadata-only reimport can
 succeed with all 64 GUI registrations occupied. Changed Atlas pixels require spare space within
 the existing 64-registration/16 MiB combined GUI budget. Capture, missing/corrupt/stale closure,
 capacity or CPU/native admission failure retains the previous catalog/texture owners. Before a
@@ -2387,8 +2392,9 @@ that invalidate existing Sprite trim sizes or Clip region references reject befo
 source dependencies must resolve. Only a focused, idle project writer with stopped Play can save.
 External edits or changed Content invalidate the baseline; reopen the editor to acquire a current
 one. Saved/rejected/uncertain feedback distinguishes publication outcomes. Read-only reopen reads
-the saved assets without granting editing authority. Clip data changes require restarting Play
-under the existing frozen Clip policy.
+the saved assets without granting editing authority. During configured Play, externally saved
+Clip changes can be published through Content Reimport under the live catalog transaction above;
+the shared authoring modal still requires stopped Play to save.
 
 ## Editor interface standard
 

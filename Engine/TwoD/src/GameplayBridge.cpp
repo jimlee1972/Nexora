@@ -388,7 +388,7 @@ struct GameplayBridge::State {
           return Unsupported;
         Playback playback;
         playback.atlas = clip->atlas;
-        if (sources)
+        if (sources || s.game)
           playback.owner = clip;
         if (clip->id != AssetId{hi, lo} || (!sources && clip->atlas != current->atlas) ||
             !playback.animator.Play(*clip, speed))
@@ -662,6 +662,45 @@ GameplayBridge::GameplayBridge(runtime::World &world, SceneSession &session, Cli
     throw std::invalid_argument("2D scene session must belong to the supplied World");
 }
 GameplayBridge::~GameplayBridge() = default;
+struct GameplayBridge::AssetUpdate final {
+  ClipResolver clips;
+  std::map<runtime::Id, State::Playback> animations;
+};
+std::shared_ptr<GameplayBridge::AssetUpdate>
+GameplayBridge::StageAssets(const GameSpriteAssets &assets,
+                            std::unordered_map<runtime::Id, Sprite> &sprites, std::string *error) {
+  auto update = std::make_shared<AssetUpdate>();
+  update->clips = assets.ClipLookup();
+  update->animations = state_->animations;
+  std::erase_if(update->animations,
+                [&](const auto &entry) { return !sprites.contains(entry.first); });
+  for (auto &[id, playback] : update->animations) {
+    const auto clip = playback.owner ? assets.ResolveClip(playback.owner->id) : nullptr;
+    if (!clip || (clip != playback.owner && !playback.animator.RebindClip(*clip))) {
+      if (error)
+        *error = "Reimport would remove or invalidate a playing Clip.";
+      return {};
+    }
+    if (clip == playback.owner)
+      continue;
+    auto &sprite = sprites.at(id);
+    sprite.source = playback.animator.SourceId();
+    if (!sprite.source) {
+      sprite.atlas = clip->atlas;
+      sprite.region = *playback.animator.RegionId();
+    }
+    playback.owner = clip;
+    playback.atlas = clip->atlas;
+  }
+  return update;
+}
+void GameplayBridge::CommitAssets(AssetUpdate &update) noexcept {
+  state_->clips.swap(update.clips);
+  state_->animations.swap(update.animations);
+}
+bool GameplayBridge::HasPlayback(runtime::Id id) const noexcept {
+  return state_->animations.contains(id);
+}
 GameplayBridge::GameplayBridge(runtime::World &world, GameSpriteSession &session,
                                ClipResolver clips, InstancePool *pool)
     : state_(std::make_unique<State>(world, session, std::move(clips), pool)) {

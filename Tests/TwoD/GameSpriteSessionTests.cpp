@@ -511,8 +511,10 @@ void SourceReimport() {
   changed_clip.frames[0].seconds = .5;
   *clip = testscene::Cook(clip_id, "sprite_clip", twod::EncodeClip(changed_clip),
                           twod::ClipDependencies(changed_clip));
-  Check(!sprites.PrepareSources(bad, &error) && error.find("restart Play") != std::string::npos,
-        "Clip migration was silently admitted as a source reimport");
+  {
+    auto update = sprites.PrepareSources(bad, &error);
+    Check(bool(update), "valid Clip content edit still requires restarting Play");
+  }
   const auto saved = *pooled;
   pooled->sprite.source.reset();
   pooled->sprite.atlas = atlas_id;
@@ -533,6 +535,147 @@ void SourceReimport() {
   Check(candidate && candidate->Assets().ResolveAtlas(atlas_id) == atlas,
         "unchanged Atlas did not reuse its immutable owner");
 }
+void ClipDependencyReimport() {
+  const auto project = Project();
+  game::GameWorld game{runtime::WorldKind::Play};
+  runtime::GameSceneSession scenes(game, project);
+  twod::GameSpriteSession sprites(game.InternalWorld(),
+                                  *twod::GameSpriteAssets::Load(project->SpriteAssets()), 4);
+  std::uint64_t request{};
+  Check(scenes.RequestLoad(project->StartupScene(), runtime::GameSceneLoadMode::Replace, false,
+                           request) == runtime::GameSceneError::None &&
+            scenes.Process([&](const auto &view, std::string &error) {
+              return sprites.Prepare(view, &error);
+            }),
+        "Clip reimport startup");
+  const auto entity = SpriteEntity(scenes.View().instances.front());
+  NexoraTwoDApiV1 api{};
+  api.struct_size = sizeof(api);
+  NexoraTwoDSourceApiV1 source_api{};
+  source_api.struct_size = sizeof(source_api);
+  Check(sprites.Bridge().GetApi(&api) == 0 && api.get_source_api(api.context, &source_api) == 0,
+        "Clip reimport services");
+  const auto world = game.InternalWorld().SaveScene(scenes.View().primary);
+  constexpr runtime::AssetUuid new_source{106, 1}, new_atlas{107, 1};
+  auto blobs = std::vector(project->SpriteAssets().begin(), project->SpriteAssets().end());
+  auto source = *sprites.Assets().Source(first_id);
+  source.id = new_source;
+  source.atlas = new_atlas;
+  auto atlas = *sprites.Assets().ResolveAtlas(atlas_id);
+  atlas.id = new_atlas;
+  atlas.rgba[0] = std::byte{0};
+  blobs.push_back(testscene::Cook(new_atlas, "sprite_atlas", twod::EncodeAtlas(atlas)));
+  blobs.push_back(
+      testscene::Cook(new_source, "sprite_source", twod::EncodeSpriteAsset(source), {new_atlas}));
+  twod::Clip changed{
+      clip_id, {}, true, {{0, .5, "new-first", new_source}, {0, .5, "new-second", second_id}}};
+  const auto replace = [&] {
+    *std::ranges::find(blobs, clip_id, &runtime::RuntimeBlob::id) = testscene::Cook(
+        clip_id, "sprite_clip", twod::EncodeClip(changed), twod::ClipDependencies(changed));
+  };
+  replace();
+  std::array<NexoraTwoDEvent, 4> events{};
+  NexoraTwoDAnimationResult result{};
+  const auto advance = [&](double delta) {
+    return api.advance_animation(api.context, entity, delta, events.data(), events.size(), &result);
+  };
+  const auto start = [&] {
+    Check(api.play_animation(api.context, entity, clip_id.high, clip_id.low, 2) == 0 &&
+              advance(.0625) == 0,
+          "start quarter-cycle at double speed");
+  };
+  start();
+  const auto revision = sprites.Revision();
+  const auto original = sprites.Assets().ResolveClip(clip_id);
+  std::string error;
+  auto candidate = sprites.PrepareSources(blobs, &error);
+  Check(bool(candidate), error.c_str());
+  const auto frame = candidate->Extract(640, 480);
+  Check(frame && frame->retainedAtlases.size() == 1 &&
+            frame->retainedAtlases[0].atlas->id == new_atlas &&
+            sprites.Assets().ResolveClip(clip_id) == original,
+        "candidate extraction did not migrate bindings privately");
+  candidate.reset();
+  Check(sprites.Revision() == revision && Read(source_api, entity).source_high == first_id.high &&
+            advance(.0625) == 0 && Read(source_api, entity).source_high == second_id.high,
+        "discarded Clip update consumed the original clock or binding");
+  start();
+  Check(api.pause_animation(api.context, entity, 1) == 0, "pause migration");
+  candidate = sprites.PrepareSources(blobs, &error);
+  Check(bool(candidate), error.c_str());
+  candidate->Commit();
+  candidate.reset();
+  Check(sprites.Revision() == revision + 1 &&
+            Read(source_api, entity).source_high == new_source.high && advance(1) == 0 &&
+            result.event_count == 0 && Read(source_api, entity).source_high == new_source.high,
+        "Clip publication lost normalized phase/pause or replayed events");
+  Check(api.pause_animation(api.context, entity, 0) == 0 && advance(.124) == 0 &&
+            Read(source_api, entity).source_high == new_source.high && advance(.001) == 0 &&
+            Read(source_api, entity).source_high == second_id.high && result.event_count == 1 &&
+            std::string(events[0].name, events[0].length) == "new-second",
+        "migrated speed/clock/event boundary is wrong");
+  Check(api.play_animation(api.context, entity, clip_id.high, clip_id.low, 1) == 0 &&
+            Read(source_api, entity).source_high == new_source.high,
+        "cached API still resolved the retired Clip");
+  auto missing = blobs;
+  missing.erase(std::ranges::find(missing, clip_id, &runtime::RuntimeBlob::id));
+  Check(!sprites.PrepareSources(missing, &error) && error.find("playing Clip") != std::string::npos,
+        "removed active Clip admitted");
+  changed.frames = {{0, 1, "only-new", new_source}};
+  replace();
+  blobs.erase(std::ranges::find(blobs, second_id, &runtime::RuntimeBlob::id));
+  NexoraTwoDSourceInstanceV1 pooled{};
+  pooled.transform.rotation.w = 1;
+  pooled.transform.scale = {1, 1, 1};
+  pooled.sprite.sprite.size = {1, 1};
+  for (auto &channel : pooled.sprite.sprite.color)
+    channel = 1;
+  pooled.sprite.source_high = second_id.high;
+  pooled.sprite.source_low = second_id.low;
+  NexoraTwoDInstanceHandle handle{};
+  Check(source_api.create_instances(source_api.context, &pooled, 1, &handle) == 0 &&
+            !sprites.PrepareSources(blobs, &error) && error.find("pooled") != std::string::npos,
+        "shrinking Clip closure orphaned a hidden live pool binding");
+  Check(api.destroy_instances(api.context, &handle, 1) == 0, "release protected pool dependency");
+  candidate = sprites.PrepareSources(blobs, &error);
+  Check(bool(candidate), error.c_str());
+  candidate->Commit();
+  candidate.reset();
+  Check(!sprites.Assets().Source(second_id) && sprites.Assets().Source(new_source) &&
+            game.InternalWorld().SaveScene(scenes.View().primary) == world,
+        "unused dependency did not retire or Play World changed");
+  auto branch_world = game.InternalWorld();
+  auto branch = sprites.ForkForReload(branch_world);
+  Check(bool(branch), "Clip update broke module reload branch");
+  NexoraTwoDApiV1 branch_api{};
+  branch_api.struct_size = sizeof(branch_api);
+  Check(branch->Bridge().GetApi(&branch_api) == 0 &&
+            branch_api.play_animation(branch_api.context, entity, clip_id.high, clip_id.low, 1) ==
+                0,
+        "reload branch lost current Clip resolver");
+  // The same transaction also migrates region Clips and their Atlas dependencies.
+  changed.atlas = new_atlas;
+  changed.frames = {{1, .25, "legacy"}};
+  replace();
+  candidate = sprites.PrepareSources(blobs, &error);
+  Check(bool(candidate), error.c_str());
+  candidate->Commit();
+  candidate.reset();
+  Check(!sprites.FindEntity(entity)->Find(entity)->source &&
+            sprites.FindEntity(entity)->Find(entity)->atlas == new_atlas &&
+            api.play_animation(api.context, entity, clip_id.high, clip_id.low, 1) == 0,
+        "source-to-legacy Clip rebind failed");
+  changed.atlas = atlas_id;
+  changed.frames[0].seconds = .5;
+  replace();
+  candidate = sprites.PrepareSources(blobs, &error);
+  Check(bool(candidate), error.c_str());
+  candidate->Commit();
+  candidate.reset();
+  Check(sprites.FindEntity(entity)->Find(entity)->atlas == atlas_id && advance(.5) == 0 &&
+            result.event_count == 1,
+        "legacy Clip retained a retired Atlas/clock");
+}
 } // namespace
 int main() {
   try {
@@ -540,6 +683,7 @@ int main() {
     ReloadBranches();
     MissingAssets();
     SourceReimport();
+    ClipDependencyReimport();
     std::cout << "Main game mutable source/animation/pool, scene preparation and rollback passed\n";
     return 0;
   } catch (const std::exception &error) {

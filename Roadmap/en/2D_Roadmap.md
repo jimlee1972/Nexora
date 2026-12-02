@@ -1,9 +1,15 @@
 # Nexora 2D Engine Roadmap
 
-Advanced Sprite work is tracked in the [delivery plan](Advanced_Sprite_Plan.md), Beads
-`nexora-06x`: SortingGroup extraction passed its Linux gate; full gameplay/authoring integration,
-Sprite sliced/tiled rendering, masks and advanced animation state machines remain open.
-This independent work does not change ED-WF-05/08/09 or existing milestone verdicts.
+### ✅ Live Clip and dependency reimport — Linux (2026-12-02)
+
+Configured Play now stages changed Clip content and expanded/shrunken typed asset closures,
+preserving normalized cycle progress, pause/speed and stable World/API/pool identities. Skipped
+events are not replayed; native/stale/missing/capacity failures retain the live generation.
+Current gameplay bindings remain dependency roots. Scene catalog/Build Settings roots and
+Editor/TwoD/physical milestone verdicts remain unchanged. Linux core **302/302**, final graphical
+checks **5/5**, Monolithic Shipping and actual optimized Shipping consumers pass; exact-head CI
+and PR delivery remain pending. See [acceptance and scope](../../Engine/TwoD/evidence/LiveClip-Linux-2026-12-02/acceptance.md)
+and [the ownership contract](../../Engine/TwoD/GameSpriteSession.md#source-and-atlas-reimport).
 
 ### ED-WF-05 → ED-WF-08 → ED-WF-09 Cloud verification (2026-12-02)
 
@@ -1352,8 +1358,8 @@ The final premerge review found metadata-only host despawn retaining animation/q
 Supporting `nexora-whr.8.3.7` publishes captured Content source/Atlas changes with matching native
 registrations after one complete GUI frame, retaining the same Play World, scene/entity IDs,
 animation clocks, styling and pool handles/values. Unchanged Atlas registrations are shared;
-stale/missing/corrupt/capacity/native failures retain live owners. Clip bytes and asset identity/type
-inventory stay fixed; changed scope/Clips require restarting Play. Existing source-free/custom paths
+stale/missing/corrupt/capacity/native failures retain live owners. That initial delivery fixed Clip bytes and asset identity/type inventory.
+Current Clip/dependency hot reimport extends that scope; see the live Clip update entry above. Existing source-free/custom paths
 and C/Zig/codecs/module graph stay compatible; C++ consumers rebuild.
 
 Corrected-test full Linux passes **551/551**, zero failures/skips, **2717.30 s**. The unchanged

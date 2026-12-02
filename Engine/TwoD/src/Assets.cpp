@@ -274,6 +274,32 @@ bool Animator::Play(const Clip &clip, double speed) {
 std::optional<std::uint32_t> Animator::RegionId() const noexcept {
   return ready_ ? std::optional(clip_.frames[frame_].region) : std::nullopt;
 }
+bool Animator::RebindClip(const Clip &clip) {
+  if (!ready_ || clip.id != clip_.id || !ValidateClip(clip))
+    return false;
+  double before{}, after{}, position = elapsed_;
+  for (std::size_t i = 0; i < clip_.frames.size(); ++i) {
+    before += clip_.frames[i].seconds;
+    if (i < frame_)
+      position += clip_.frames[i].seconds;
+  }
+  for (const auto &frame : clip.frames)
+    after += frame.seconds;
+  auto copy = clip; // All allocation precedes mutation.
+  const bool finished = finished_ && !copy.loop;
+  double elapsed = finished_ ? 0 : std::min(position / before * after, std::nextafter(after, 0.0));
+  std::size_t frame = finished ? copy.frames.size() - 1 : 0;
+  while (!finished && frame + 1 < copy.frames.size() &&
+         elapsed + copy.frames[frame].seconds * 1e-12 >= copy.frames[frame].seconds) {
+    elapsed = std::max(0.0, elapsed - copy.frames[frame].seconds);
+    ++frame;
+  }
+  clip_ = std::move(copy);
+  frame_ = frame;
+  elapsed_ = elapsed;
+  finished_ = finished;
+  return true;
+}
 std::optional<AssetId> Animator::SourceId() const noexcept {
   return ready_ ? clip_.frames[frame_].source : std::nullopt;
 }
