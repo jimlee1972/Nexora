@@ -237,8 +237,8 @@ artifact. Clean physical Windows remains **NOT RUN**; M7 and
   commands. Do not fork a private UI/VFX scene renderer.
 - Runtime owns component state, fixed-step update and identities. Atlas/clip assets reuse existing
   import/cook, stable references, generation and retirement rules.
-- Queries return generic overlaps/hits; applications interpret them. Full 2D rigid-body simulation
-  is deferred; this plan selects no new physics dependency.
+- Queries return generic overlaps/hits; applications interpret them. Full 2D rigid-body simulation is now implemented by the optional Box2D module;
+  see the [advanced integration delivery](Advanced_Sprite_Plan.md) for current acceptance.
 - Editor owns authoring metadata/transactions. Shipping must not depend on its UI or tools.
 - Future public C++/C ABI, serialization and optional-module changes need contract review; module
   dependencies belong in `Config/Modules/modules.json` with feature options. TwoD is feature-gated with Runtime/Presentation dependencies; Editor
@@ -315,7 +315,7 @@ Deferred Tilemap stays in the denominator until a reviewed scope revision change
 completion does not change V1 foundation, Editor or focused AI-plan percentages. Retain detailed
 acceptance beside the module/tool or in evidence directories; Beads remains the durable task tracker.
 
-Deferred: full 2D rigid-body physics, multiplayer, additional platforms and advanced authoring
+Deferred: multiplayer, additional platforms and advanced authoring
 beyond the listed P1 workflows.
 
 ## 7. Cloud delivery and retained acceptance
@@ -1439,3 +1439,14 @@ and the [source/acceptance receipt](../../Tools/Build/evidence/EditorWorkflow/ED
 
 PR review followup covers maximum Clip closure cost, usable choices despite unrelated broken
 sources and slice selection across ID sorting/history; see the [review record](../../Tools/Build/evidence/EditorWorkflow/ED-WF-AtlasClip-Review-Linux-2026-11-16.md).
+
+
+## Advanced 2D integration (2026-12-02)
+
+The [six-feature delivery](Advanced_Sprite_Plan.md) supersedes earlier Sprite/mask/animation,
+main Tilemap and rigid-body deferrals. Scene persistence, Inspector and C/Zig entity/pool
+services are implemented; focused Linux contracts/native software Vulkan pixels and Shipping
+build pass. ✅ All six implementations have Linux acceptance, including complete-gate recoveries
+and 32 native source replacements. Synchronized-head manual CI remains pending under the updated
+manual-build policy. Existing ED-WF ownership,
+TwoD 9/11, Editor 0/8 and physical M6/M7/HD2D acceptance remain unchanged.

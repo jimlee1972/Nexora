@@ -196,7 +196,8 @@ void DrawReflectedInspector(StateT &state, SceneDocument &scene,
         auto value = property.value;
         bool changed = false;
         std::optional<std::pair<std::uint64_t, bool>> flag_edit;
-        ImGui::SetNextItemWidth(180);
+        // Fit within the dock even when sibling sections introduce a vertical scrollbar.
+        ImGui::SetNextItemWidth(-1);
         ImGui::BeginDisabled(!editable);
         constexpr auto commit = ImGuiInputTextFlags_EnterReturnsTrue;
         switch (property.kind) {

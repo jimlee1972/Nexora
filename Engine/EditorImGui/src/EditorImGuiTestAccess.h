@@ -216,6 +216,8 @@ public:
   [[nodiscard]] static std::optional<std::array<float, 2>>
   PlayApplyPosition(const EditorImGuiHost &host, bool confirm) noexcept;
   [[nodiscard]] static bool PlayApplyOpen(const EditorImGuiHost &host) noexcept;
+  [[nodiscard]] static std::optional<std::array<float, 2>>
+  RecoveryDiscardPosition(const EditorImGuiHost &host) noexcept;
   // Visible enabled close-modal actions: Save and Exit / Discard and Exit / Cancel.
   [[nodiscard]] static std::optional<std::array<float, 2>>
   CloseControlPosition(const EditorImGuiHost &host, std::size_t control) noexcept;
@@ -554,6 +556,9 @@ public:
   static void QueueProjectImportCancellation(EditorImGuiHost &host) noexcept;
   static void QueueContentConflictChoice(EditorImGuiHost &host, runtime::AssetUuid asset,
                                          DirtyConflictChoice choice) noexcept;
+  [[nodiscard]] static bool DrawGameSpriteProbe(EditorImGuiHost &,
+                                                const Nexora::Presentation::UiDrawData &,
+                                                Nexora::Presentation::SceneViewport);
   [[nodiscard]] static std::uint32_t OverrideDrawTexture(EditorImGuiHost &host,
                                                          std::uint64_t texture_id) noexcept;
 };

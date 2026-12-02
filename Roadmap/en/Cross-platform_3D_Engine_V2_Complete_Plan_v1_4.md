@@ -4001,6 +4001,14 @@ Replay
 
 ## V2-M7 — Navigation / Crowd / AI V2
 
+> **Cooked mesh streaming implementation, pending manual acceptance (2026-12-02):** AI now
+> includes versioned bounded triangle tiles, an actual directory source with Core read/decode jobs,
+> common-edge portals, atomic resident topology replacement/unload and generation-checked surface
+> corridor resolution through the existing query scheduler. Authored tests cover file/cancellation/
+> worker lifetimes, quotas, seam gaps and same-size replacement staleness, but have **not been built
+> or executed**. See [validation status](../../Tests/AI/navmesh-streaming-validation.md). Recast cooking,
+> automatic partition demand/pins, dynamic obstacles and production V2-M7 acceptance remain open.
+
 > **Implementation status: In progress.** The first portable vertical slice adds a renderer-free
 > `NexoraAI` module with hierarchical region/node routing, a hard-budget navigation query scheduler,
 > generic influence/cost fields, intent-only local crowd avoidance, deterministic Utility AI,
@@ -4131,6 +4139,13 @@ Motion Matching optional
 
 ## V2-M9 — Timeline / UI V2 / Audio / Media V2
 
+> **VOD transport implementation, pending manual acceptance (2026-12-02):** Optional
+> `MediaStreaming` adds actual bounded libcurl transfer, HLS fMP4/static DASH SegmentList catalogs,
+> measured-throughput/buffer-aware ABR, Core jobs and bounded seek-epoch decoder handoff through
+> existing VideoPlayer. Independent HTTP/FFmpeg/ffprobe tests and a manual-only enabled/stripped
+> Action are authored but **not executed**; see [validation status](../../Tests/MediaStreaming/media-streaming-validation.md).
+> Native codecs/audio/device textures, live/DRM/general profiles and full V2-M9 acceptance remain open.
+
 > **Portable foundation in progress (2026-09-27):** `PresentationV2` now provides a deterministic
 > Timeline data model with scrub/seek, priority Camera Rig, Flex/Grid layout, RichText routed through
 > the existing `LocalizationTable`, StyleSheet/Theme resolution, accessibility semantics,
@@ -4190,6 +4205,13 @@ Capture / Encoder optional
 > [executor evidence](../../Tools/Production/production-executors-acceptance.md). Full asset/shader
 > profiles, engine ingestion, worker fleet/hosted availability, retention administration, signing
 > and production rollout remain open, so V2-M10 is not yet accepted.
+>
+> Signed LiveOps implementation is now present but pending user-requested manual acceptance:
+> domain/context-bound Ed25519 manifests, immutable trusted-key actions, transactional durable
+> generation activation, explicit health-gated forward rollback, persistent pins/drain and bounded
+> payload/snapshot admission. The test matrix is authored, not executed; see
+> [validation status](../../Tools/Production/signed-liveops-validation.md). Signing/rollout gates
+> remain unmarked until runtime evidence exists.
 
 Construction:
 
@@ -4217,6 +4239,14 @@ Remote Content Verification
 ---
 
 ## V2-M11 — Remote Tools / Device Profiling / Production Diagnostics
+
+> **Cloud implementation, acceptance pending (2026-12-02):** Network now has a mandatory-DTLS
+> fixed-peer diagnostics adapter, authenticated registration/expiring endpoint directory, bounded
+> fragmented records/collector retention and actual Linux process CPU/RSS/IO sampling. The new
+> three-case matrix includes independent producer/collector processes, but has **not been built
+> or executed** pending an explicit user-requested manual Action. See
+> [validation status](../../Tests/Network/remote-diagnostics-validation.md). Production discovery,
+> host instrumentation, other OS/device backends and V2-M11 acceptance remain open.
 
 > **Portable foundation in progress (2026-09-27):** Core now owns a versioned remote-diagnostics
 > wire schema and headless `TraceAggregator` for unified Trace IDs, streaming/network/memory/GPU/IO

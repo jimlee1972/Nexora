@@ -85,6 +85,11 @@ public:
   bool AddRegion(NavRegion region);
   bool AddNode(NavNode node);
   bool RemoveRegion(NavRegionId region);
+  // Atomic owning replacement; increments this world's generation once, even for equal counts.
+  // Complete region search keeps all reachable resident regions for fine routing (including
+  // islands).
+  bool ReplaceTopology(std::vector<NavRegion> regions, std::vector<NavNode> nodes,
+                       bool complete_region_search = true);
   [[nodiscard]] std::optional<NavigationPath>
   FindPath(NavNodeId start, NavNodeId goal, const INavigationCostProvider *cost = nullptr) const;
   [[nodiscard]] std::uint64_t Generation() const noexcept { return generation_; }
@@ -94,6 +99,7 @@ private:
   std::unordered_map<NavRegionId, NavRegion> regions_;
   std::unordered_map<NavNodeId, NavNode> nodes_;
   std::uint64_t generation_{1};
+  bool complete_region_search_{};
 };
 
 enum class NavigationResultStatus : std::uint8_t {

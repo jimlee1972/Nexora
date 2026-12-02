@@ -107,9 +107,32 @@ void Large(bool deep, bool reverse) {
             "100k bulk result changed exact order or accumulated origins");
   }
 }
+
+void AtomicWrites() {
+  World world;
+  const auto scene = world.LoadScene("Atomic poses");
+  const auto a = world.CreateEntity(scene).id, b = world.CreateEntity(scene).id;
+  TransformWrite writes[2]{{a, {1, 2, 3}}, {b, {4, 5, 6}}};
+  Require(world.SetTransforms(writes), "atomic pose publication");
+  const auto before = world.SaveScene(scene);
+  writes[0].value.x = 9;
+  writes[1].entity = a;
+  Require(!world.SetTransforms(writes) && world.SaveScene(scene) == before,
+          "duplicate pose write partially committed");
+  writes[1].entity = b;
+  writes[1].value.sx = 0;
+  Require(!world.SetTransforms(writes) && world.SaveScene(scene) == before,
+          "invalid pose write partially committed");
+  writes[1].value.sx = 1;
+  writes[1].entity = UINT64_MAX;
+  Require(!world.SetTransforms(writes) && world.SaveScene(scene) == before,
+          "missing pose write partially committed");
+  Require(world.SetTransforms({}), "empty pose publication");
+}
 } // namespace
 int main() {
   try {
+    AtomicWrites();
     ExactAndOwning();
     Invalid();
     Large(true, false);

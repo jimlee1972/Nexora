@@ -161,12 +161,33 @@ bool SceneSession::Process(const Prepare &prepare) {
         return fail(-1);
       added = imported->scene;
       SpriteScene sprites(candidate, added);
-      for (const auto &[id, sprite] : source.scene->sprites_)
-        if (!sprites.Set(imported->entities.at(id), sprite))
+#if defined(NEXORA_HAS_PHYSICS_2D)
+      for (const auto &[id, body] : source.scene->bodies_)
+        if (!sprites.SetBody(imported->entities.at(id), body))
           return fail(-1);
+#endif
+      for (const auto &[id, settings] : source.scene->groups_)
+        sprites.groups_.emplace(imported->entities.at(id), settings);
+
+      for (const auto &[id, settings] : source.scene->masks_)
+        sprites.masks_.emplace(imported->entities.at(id), settings);
+      for (const auto &[id, sprite] : source.scene->sprites_) {
+        auto value = sprite;
+        if (value.render.sortingGroup)
+          value.render.sortingGroup = imported->entities.at(value.render.sortingGroup);
+        if (value.mask.root)
+          value.mask.root = imported->entities.at(value.mask.root);
+        if (!sprites.Set(imported->entities.at(id), value))
+          return fail(-1);
+      }
       for (const auto &[id, collider] : source.scene->colliders_)
         if (!sprites.SetCollider(imported->entities.at(id), collider))
           return fail(-1);
+      for (const auto &[id, graph] : source.scene->animators_)
+        if (!sprites.SetAnimator(imported->entities.at(id), *graph))
+          return fail(-1);
+      if (!sprites.CollectSorting(candidate))
+        return fail(-1);
       if (!candidate.Activate(added))
         return fail(-3);
       instances.push_back({entry.id, std::move(sprites), source.tiles, imported->entities});
@@ -200,8 +221,7 @@ void SceneSession::ForgetEntity(runtime::Id entity) {
   if (!Owner() || processing_)
     throw std::logic_error("2D scene teardown requires serialized owner thread");
   for (auto &instance : instances_) {
-    instance.sprites.Remove(entity);
-    instance.sprites.RemoveCollider(entity);
+    instance.sprites.ForgetEntity(entity);
   }
 }
 SpriteScene *SceneSession::FindEntity(runtime::Id entity) noexcept {

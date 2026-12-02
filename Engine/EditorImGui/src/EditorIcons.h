@@ -108,7 +108,7 @@ inline void DrawEditorIcon(ImDrawList &draw, EditorIcon icon, ImVec2 origin, flo
     draw.AddLine(point(x, y), point(xx, yy), color, stroke);
   };
   const auto rect = [&](float x, float y, float xx, float yy) {
-    draw.AddRect(point(x, y), point(xx, yy), color, unit, 0, stroke);
+    draw.AddRect(point(x, y), point(xx, yy), color, unit, stroke, 0);
   };
   const auto circle = [&](float x, float y, float r) {
     draw.AddCircle(point(x, y), r * unit, color, 20, stroke);
@@ -145,7 +145,7 @@ inline void DrawEditorIcon(ImDrawList &draw, EditorIcon icon, ImVec2 origin, flo
   };
   const auto refresh = [&] {
     draw.PathArcTo(point(12, 12), 7 * unit, 0.55F, 5.6F, 22);
-    draw.PathStroke(color, 0, stroke);
+    draw.PathStroke(color, stroke, 0);
     triangle(18, 4, 21, 10, 14, 9);
   };
   const auto folder = [&] {
@@ -441,7 +441,7 @@ inline void DrawEditorIcon(ImDrawList &draw, EditorIcon icon, ImVec2 origin, flo
     rect(5, 11, 19, 21);
     draw.PathArcTo(point(icon == EditorIcon::Lock ? 12.0F : 16.0F, 10), 5 * unit, 3.14159265F,
                    6.2831853F, 12);
-    draw.PathStroke(color, 0, stroke);
+    draw.PathStroke(color, stroke, 0);
     dot(12, 16, 1);
     break;
   case EditorIcon::Info:

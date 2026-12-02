@@ -39,7 +39,7 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
     return 1;
   }
 #else
-  if (!project->SpriteAssets().empty()) {
+  if (project->RequiresTwoD()) {
     std::cerr << "Game Sprite rendering requires TwoD support\n";
     return 1;
   }
@@ -53,7 +53,7 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
   gameplay.services.scene = session.Api();
 #if defined(NEXORA_PROJECT_PLAYER_2D)
   std::unique_ptr<twod::GameSpriteSession> sprite_session;
-  if (!project->SpriteAssets().empty()) {
+  if (project->RequiresTwoD()) {
     sprite_session =
         std::make_unique<twod::GameSpriteSession>(gameplay.world.InternalWorld(), *sprite_assets);
     gameplay.get_twod = [&](NexoraTwoDApiV1 *api) { return sprite_session->Bridge().GetApi(api); };
@@ -110,22 +110,33 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
       failed = true;
       break;
     }
-    if (module_loaded) {
-      const auto now = std::chrono::steady_clock::now();
-      const auto delta = std::min(std::chrono::duration<double>(now - previous_tick).count(), 0.25);
-      previous_tick = now;
-      accumulator += delta;
-      while (accumulator >= fixed_delta) {
-        if (module.SupportsFixedUpdate()) {
-          if (!module.FixedUpdate(fixed_delta)) {
-            failed = true;
-            break;
-          }
-          ++gameplay.fixed_updates;
+    const auto now = std::chrono::steady_clock::now();
+    const auto delta = std::min(std::chrono::duration<double>(now - previous_tick).count(), 0.25);
+    previous_tick = now;
+    accumulator += delta;
+    while (accumulator >= fixed_delta) {
+      if (module_loaded && module.SupportsFixedUpdate()) {
+        if (!module.FixedUpdate(fixed_delta)) {
+          failed = true;
+          break;
         }
-        accumulator -= fixed_delta;
+        ++gameplay.fixed_updates;
       }
-      if (failed || !module.Update(delta)) {
+#if defined(NEXORA_PROJECT_PLAYER_2D)
+      gameplay.world.EndFrame();
+      if (sprite_session &&
+          !sprite_session->Bridge().AdvanceSimulation(fixed_delta, &sprite_error)) {
+        std::cerr << "Game physics step failed: " << sprite_error << '\n';
+        failed = true;
+        break;
+      }
+#endif
+      accumulator -= fixed_delta;
+    }
+    if (failed)
+      break;
+    if (module_loaded) {
+      if (!module.Update(delta)) {
         std::cerr << "Game module callback failed\n";
         failed = true;
         break;
@@ -283,6 +294,13 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
 #endif
       deadline = std::chrono::steady_clock::now() + std::chrono::seconds(30);
       if (!started) {
+#if defined(NEXORA_PROJECT_PLAYER_2D)
+        if (sprite_session && !sprite_session->Bridge().PrepareAnimations()) {
+          std::cerr << "Game Animator2D preparation failed\n";
+          failed = true;
+          break;
+        }
+#endif
         started = true;
         if (!options.gameplay_module.empty()) {
           if (!module.Load(options.gameplay_module)) {

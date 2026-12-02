@@ -163,12 +163,23 @@ def main():
             return scene_region_pixels(display, window, tuple(map(int, views[-1])))
 
         wait(lambda: b'native scene viewport:' in captured, 'Native authoring Scene missing', 15)
-        pump(.25)
+        send('windowfocus', window)
+        # Viewport geometry is announced before submission; cold native shader compilation can
+        # still be in progress and project preview authority needs focus. Establish the baseline
+        # from presented source pixels after focus, rather than an earlier fixed-delay clear.
+        def authoring_sources_ready():
+            # The 3D Scene uses HDR tonemapping, unlike the unlit 2D Game canvas oracle.
+            pixels = scene_pixels()
+            colors = list(zip(pixels[::3], pixels[1::3], pixels[2::3]))
+            return (sum(r > 200 and g < 3 and b < 3 for r, g, b in colors) > 200 and
+                    sum(b > 200 and r < 3 and g < 3 for r, g, b in colors) > 200)
+        wait(authoring_sources_ready,
+             'Native authoring source pixels did not reach presentation', 15)
         baseline = {p: p.read_bytes() for p in (root / 'Content').rglob('*') if p.is_file()}
         scene_path = root / '.nexora/scenes/Main.scene'
         baseline[scene_path] = scene_path.read_bytes()
         original_scene = scene_pixels()
-        send('windowfocus', window)
+        screenshot(display, window, evidence / 'authoring-baseline.png')
         masks = []
         for cycle in range(1, CYCLES + 1):
             play_key('F5', lambda: value('state') == (1,) and value('module') == (0,) and

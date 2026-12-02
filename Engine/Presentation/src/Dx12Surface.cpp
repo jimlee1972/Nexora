@@ -15,6 +15,7 @@
 #include "SceneToneHlslShaders.h"
 #include "SceneUiComposition.h"
 #include "SceneViewAdmission.h"
+#include "SpriteMaskNativeShaders.h"
 #include "StagedUploadAllocation.h"
 #include "ToneParametersUpload.h"
 #include "ToneVertexUpload.h"
@@ -29,10 +30,13 @@
 #include <d3d12.h>
 #include <d3dcompiler.h>
 #include <dxgi1_6.h>
+#include <map>
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 #include <windows.h>
 #include <wrl/client.h>
@@ -174,6 +178,8 @@ public:
     twoDLinearRecorded_ = false;
     meshResidency_.BeginFrame();
     retired_[frame_].clear();
+    spriteMasks_[frame_].clear();
+    spriteMaskDescriptorUse_[frame_] = 0;
     freeUiDescriptors_.insert(freeUiDescriptors_.end(), retiredUiDescriptors_[frame_].begin(),
                               retiredUiDescriptors_[frame_].end());
     retiredUiDescriptors_[frame_].clear();
@@ -343,6 +349,11 @@ public:
     for (const auto &upload : drawData.textureUploads)
       if (!UploadUiTexture(upload))
         return SurfaceStatus::DeviceLost;
+    if (!SpriteMaskTexturesAvailable(drawData.commands))
+      return SurfaceStatus::InvalidDescriptor;
+    auto *maskPass = CreateSpriteMaskPass(drawData.commands);
+    if (!maskPass)
+      return SurfaceStatus::DeviceLost;
     const auto vertices = std::as_bytes(drawData.vertices);
     const auto instances = std::as_bytes(drawData.spriteInstances);
     const auto instanceOffset = (vertices.size() + drawData.indices.size() + 3U) & ~std::size_t(3);
@@ -403,7 +414,9 @@ public:
       commands_->SetPipelineState(
           command.instanceCount ? (nearest ? spriteNearestPipeline_.Get() : spritePipeline_.Get())
                                 : (nearest ? uiNearestPipeline_.Get() : uiPipeline_.Get()));
+      BindSpriteMask(*maskPass, command.spriteMask.get(), 2, 3);
       commands_->SetGraphicsRoot32BitConstants(0, 4, transform, 0);
+      commands_->SetGraphicsRoot32BitConstants(0, 4, command.sampleBounds.data(), 4);
       auto descriptor = uiDescriptors_->GetGPUDescriptorHandleForHeapStart();
       const auto sceneDescriptor = command.sceneTexture.view ? 4 * kMaximumFrames + frame_ : frame_;
       descriptor.ptr +=
@@ -1107,6 +1120,8 @@ public:
         upload.geometry.Clear(diagnostics_.sceneGeometryUploadCache);
         upload.capacity = 0;
       }
+    for (auto &passes : spriteMasks_)
+      passes.clear();
     uiTextures_.clear();
     sceneTextures_.clear();
     linearSceneTextures_.clear();
@@ -1263,11 +1278,12 @@ private:
     std::uint32_t width{}, height{};
     bool nearest{}, immutable{};
   };
+#include "SpriteMaskDx12.inl"
   bool OnThread() const { return std::this_thread::get_id() == renderThread_; }
   bool CreateUiResources() {
     D3D12_DESCRIPTOR_HEAP_DESC descriptors{};
     descriptors.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
-    descriptors.NumDescriptors = 4096;
+    descriptors.NumDescriptors = kUiDescriptorHeapSize;
     descriptors.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;
     if (FAILED(device_->CreateDescriptorHeap(&descriptors, IID_PPV_ARGS(&uiDescriptors_))))
       return false;
@@ -1278,15 +1294,24 @@ private:
     range.NumDescriptors = 1;
     range.BaseShaderRegister = 0;
     range.OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
-    D3D12_ROOT_PARAMETER parameters[2]{};
+    D3D12_ROOT_PARAMETER parameters[4]{};
     parameters[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS;
     parameters[0].Constants.ShaderRegister = 0;
-    parameters[0].Constants.Num32BitValues = 4;
-    parameters[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
+    parameters[0].Constants.Num32BitValues = 8;
+    parameters[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
     parameters[1].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
     parameters[1].DescriptorTable.NumDescriptorRanges = 1;
     parameters[1].DescriptorTable.pDescriptorRanges = &range;
     parameters[1].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+    parameters[2].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
+    parameters[2].Descriptor.ShaderRegister = 2;
+    parameters[2].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+    D3D12_DESCRIPTOR_RANGE spriteMaskRange = range;
+    spriteMaskRange.BaseShaderRegister = 8;
+    spriteMaskRange.NumDescriptors = kMaximumSpriteMaskLayers;
+    parameters[3].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
+    parameters[3].DescriptorTable = {1, &spriteMaskRange};
+    parameters[3].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
     D3D12_STATIC_SAMPLER_DESC sampler{};
     sampler.Filter = D3D12_FILTER_MIN_MAG_MIP_LINEAR;
     sampler.AddressU = sampler.AddressV = sampler.AddressW = D3D12_TEXTURE_ADDRESS_MODE_CLAMP;
@@ -1294,10 +1319,14 @@ private:
     sampler.ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
     sampler.MaxLOD = D3D12_FLOAT32_MAX;
     D3D12_ROOT_SIGNATURE_DESC root{};
-    root.NumParameters = 2;
+    root.NumParameters = 4;
     root.pParameters = parameters;
-    root.NumStaticSamplers = 1;
-    root.pStaticSamplers = &sampler;
+    D3D12_STATIC_SAMPLER_DESC samplers[3]{sampler, sampler, sampler};
+    samplers[1].ShaderRegister = 4;
+    samplers[2].ShaderRegister = 5;
+    samplers[2].Filter = D3D12_FILTER_MIN_MAG_MIP_POINT;
+    root.NumStaticSamplers = 3;
+    root.pStaticSamplers = samplers;
     root.Flags = D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT;
     ComPtr<ID3DBlob> signature, errors;
     if (FAILED(D3D12SerializeRootSignature(&root, D3D_ROOT_SIGNATURE_VERSION_1, &signature,
@@ -1314,8 +1343,8 @@ private:
                                             signature->GetBufferSize(),
                                             IID_PPV_ARGS(&uiNearestRootSignature_))))
       return false;
-    constexpr char shader[] = R"(
-      cbuffer Transform : register(b0) { float2 scale; float2 translate; };
+    const std::string shader = std::string(sprite_mask_hlsl) + R"(
+      cbuffer Transform : register(b0) { float2 scale; float2 translate; float4 sampleBounds; };
       struct VSInput { float2 position : POSITION; float2 uv : TEXCOORD0; float4 color : COLOR0; };
       struct PSInput { float4 position : SV_Position; float2 uv : TEXCOORD0; float4 color : COLOR0; };
       PSInput VSMain(VSInput input) { PSInput output; output.position = float4(input.position * scale + translate, 0, 1); output.uv = input.uv; output.color = input.color; return output; }
@@ -1327,13 +1356,13 @@ private:
         output.uv = lerp(input.uv.xy, input.uv.zw, corner); output.color = input.color; return output;
       }
       Texture2D texture0 : register(t0); SamplerState sampler0 : register(s0);
-      float4 PSMain(PSInput input) : SV_Target { return input.color * texture0.Sample(sampler0, input.uv); }
+      float4 PSMain(PSInput input) : SV_Target { float4 color = input.color * texture0.Sample(sampler0, clamp(input.uv, sampleBounds.xy, sampleBounds.zw)); color.a *= spriteMaskCoverage(input.position.xy); return color; }
     )";
     ComPtr<ID3DBlob> vertex, pixel;
-    if (FAILED(D3DCompile(shader, sizeof(shader), "NexoraEditorUi", nullptr, nullptr, "VSMain",
-                          "vs_5_0", 0, 0, &vertex, &errors)) ||
-        FAILED(D3DCompile(shader, sizeof(shader), "NexoraEditorUi", nullptr, nullptr, "PSMain",
-                          "ps_5_0", 0, 0, &pixel, &errors)))
+    if (FAILED(D3DCompile(shader.data(), shader.size(), "NexoraEditorUi", nullptr, nullptr,
+                          "VSMain", "vs_5_0", 0, 0, &vertex, &errors)) ||
+        FAILED(D3DCompile(shader.data(), shader.size(), "NexoraEditorUi", nullptr, nullptr,
+                          "PSMain", "ps_5_0", 0, 0, &pixel, &errors)))
       return false;
     const D3D12_INPUT_ELEMENT_DESC inputs[] = {
         {"POSITION", 0, DXGI_FORMAT_R32G32_FLOAT, 0, offsetof(UiVertex, position),
@@ -1370,8 +1399,8 @@ private:
     if (FAILED(device_->CreateGraphicsPipelineState(&pipeline, IID_PPV_ARGS(&uiNearestPipeline_))))
       return false;
     vertex.Reset();
-    if (FAILED(D3DCompile(shader, sizeof(shader), "NexoraSprite", nullptr, nullptr, "SpriteMain",
-                          "vs_5_0", 0, 0, &vertex, &errors)))
+    if (FAILED(D3DCompile(shader.data(), shader.size(), "NexoraSprite", nullptr, nullptr,
+                          "SpriteMain", "vs_5_0", 0, 0, &vertex, &errors)))
       return false;
     const D3D12_INPUT_ELEMENT_DESC instanceInputs[] = {
         {"POSITION", 0, DXGI_FORMAT_R32G32_FLOAT, 0, offsetof(SpriteGpuInstance, origin),

@@ -248,6 +248,10 @@ in an empty world; ground snap can still resolve contact.
 
 `Move()`/`Teleport()` also take a caller-supplied `ground_ready`/`destination_ready` readiness flag and report `CharacterGroundState::StreamingPending` when it is false: locomotion, gravity accrual, and ground snap/step evaluation are all suspended and the character holds its current position instead of free-falling through geometry that has not streamed in, per the V1-M10 large-world streaming contract. This header stays independent of `LargeWorld.h` by design (either can be stripped without the other), so the readiness flag is the full extent of the contract here; a caller that wants the M10 `StreamingManager` to drive it is expected to pin the character's cells with `SetOccupied()` and query `Status(cell)->residency == Residency::Full` itself — declaring the character a high-priority streaming source and any automatic bridging between the two systems is gameplay/application-layer wiring this foundation does not provide.
 
+The separate AI/Core-only [cooked triangle streamer](../AI/README.md#cooked-triangle-navmesh-streaming-reference-manual-acceptance-pending)
+adds a polygon-surface reference with pending manual acceptance; it does not implicitly replace or
+connect the point-graph API below to World Partition demand.
+
 `NavigationWorld` owns streamed tiles and invalidates paths by generation when a tile unloads. It only returns a desired velocity and never receives a `World` or writable `Transform`. The AI foundation uses fixed typed blackboard slots, a compact shared behavior program with per-tick deterministic traces, and a stimulus query with an explicit work/result budget. Configure with `-DNEXORA_ENABLE_GAMEPLAY_SIMULATION=OFF -DNEXORA_ENABLE_AI_RUNTIME_BRIDGE=OFF` to strip this implementation and run the feature-strip gate. The enabled test validates batched physics queries, ground/wall resolution, teleport, streaming-pending hold/resume, cross-tile navigation and stale-path invalidation, blackboard typing, behavior execution, and perception budgets.
 
 V2-M7's optional `NexoraAIIntegration::IntentAdapter` is a higher-level module that maps AI desired
@@ -284,6 +288,11 @@ and duplicate-sequence rejection, capture/target/bubble dispatch and pointer cap
 list virtualization at scale, locale switching and fallback-locale resolution, disabled-document
 localization refresh, logical-resolution independence, UTF-8 IME composition/undo and invalid-UTF-8
 rejection, and a 10,000-event input routing performance baseline.
+
+The optional [RuntimeText adapter](../RuntimeText/README.md) now provides actual HarfBuzz/FreeType
+single-run shaping and owning Presentation packets for already-localized document Labels/Buttons.
+Its enabled backend and target rendering await manual acceptance. It is OFF by default and keeps
+Runtime free of a reverse dependency; paragraph bidi/fallback/style-layout gates remain open.
 
 ## V1-M4 scene vertical slice
 
@@ -627,7 +636,7 @@ are directly runnable with `linux-sanitizers` (AddressSanitizer plus UndefinedBe
 and `linux-thread-sanitizer`; TSan is separate because it cannot be combined with ASan.
 
 Configure with `-DNEXORA_ENABLE_ZIG_GAMEPLAY=ON` to compile the minimal Zig GameModule and run the
-`gameplay.zig_abi_smoke` test. Zig 0.14.0 is the pinned CI toolchain. This is the first executable
+`gameplay.zig_abi_smoke` test. Zig 0.17.1 is the pinned CI toolchain. This is the first executable
 toolchain gate. The Runtime dynamic-generation suite uses real native libraries and covers
 discovery, repeated reload, failed restore rollback, job quiescence, and shutdown during a barrier.
 The Zig Showcase executable is wired to a Development shared-library artifact; mobile
@@ -1034,6 +1043,11 @@ fully strippable. The portable gate is `runtime.v2_m9_timeline_ui_audio_media`. 
 shaping/rendering, audio device/spatialization backends, HLS/DASH transport/ABR, DRM systems, and
 capture codecs remain backend gates.
 
+The optional [MediaStreaming adapter](../MediaStreaming/README.md) now implements bounded real curl
+VOD transport, restricted HLS/DASH catalogs, measured-throughput ABR and seek-epoch encoded handoff
+back to this existing VideoPlayer contract. It is OFF by default; real-media/manual Action tests
+are authored but unexecuted. It supplies neither native decoder/audio nor real device textures.
+
 ## V2-M12 hardening and reference-project portable foundation
 
 `HardeningV2.h` defines the five V2 reference-project identities—Massive Outdoor, Indoor Portal
@@ -1320,3 +1334,21 @@ A missing registration returns `UNSUPPORTED` without changing the caller's outpu
 embedding owns the registered table/context until module teardown; Runtime only copies and
 negotiates it, with no TwoD implementation dependency or asset IO. Owner-thread checks apply to
 acquisition. See [the registry contract](../TwoD/GameplayContent.md#optional-sprite-source-registry-table).
+
+## Advanced 2D runtime component envelopes
+
+The main-project package recognizes versioned Sprite draw/SortingGroup, Tilemap, Animator 2D,
+Sprite-mask writer/receiver and Rigidbody 2D opaque records. Runtime validates envelope identities,
+owners and required typed asset roots without depending on TwoD or Box2D. The optional TwoD
+consumer performs full geometry/graph/body admission against its frozen catalog before a scene
+presentation commits. Independent mask writers root their source assets; graph records root all
+state Clips; Tilemaps root their Atlas. Missing or malformed closure data rejects preparation.
+Body-only packages request TwoD services even with an empty Sprite-asset list. Runtime Bundle
+admission retains its nonempty-payload contract; the Editor's body-only capture owns an explicit
+empty catalog instead of manufacturing an empty Bundle.
+
+The existing World scene schema and old gameplay C prefixes are unchanged. Optional TwoD table
+extensions negotiate render/groups, animation graphs, Sprite masks and physics independently.
+See [the TwoD ownership/format contract](../TwoD/AdvancedIntegration.md) and the versioned ABI
+baselines in `Engine/API/` for wire layouts. New optional types do not grant generic execution
+of unknown opaque component data.

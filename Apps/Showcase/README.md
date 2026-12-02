@@ -274,9 +274,9 @@ NexoraShowcase --headless --scene=tour --frames=4 --report=showcase-gallery.json
 
 ## Windows build
 
-The repository pins Zig 0.14.0 for the gameplay object. If it is not already
+The repository pins Zig 0.17.1 for the gameplay object. If it is not already
 on `PATH`, use the ignored local tool installed at
-`.tools/zig-win-x86_64-0.14.0/zig.exe`:
+`.tools/zig-win-x86_64-0.17.1/zig.exe`:
 
 ```powershell
 cmake --preset windows-showcase-development

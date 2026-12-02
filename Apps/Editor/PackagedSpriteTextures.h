@@ -58,7 +58,24 @@ public:
         return {};
     }
     auto result = source;
+    std::unordered_map<const Nexora::Presentation::SpriteMaskStack *,
+                       std::shared_ptr<const Nexora::Presentation::SpriteMaskStack>>
+        masks;
     for (auto &command : result.batches) {
+      if (command.spriteMask) {
+        auto found = masks.find(command.spriteMask.get());
+        if (found == masks.end()) {
+          auto mask = std::make_shared<Nexora::Presentation::SpriteMaskStack>(*command.spriteMask);
+          for (unsigned i = 0; i < mask->count; ++i) {
+            const auto texture = bindings.find(mask->textures[i]);
+            if (texture == bindings.end())
+              return {};
+            mask->textures[i] = texture->second;
+          }
+          found = masks.emplace(command.spriteMask.get(), std::move(mask)).first;
+        }
+        command.spriteMask = found->second;
+      }
       const auto found = bindings.find(command.textureId);
       if (found == bindings.end())
         return {};

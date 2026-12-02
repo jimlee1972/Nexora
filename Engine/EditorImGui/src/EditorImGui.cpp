@@ -7,6 +7,8 @@
 #include "Nexora/Editor/PrefabAssets.h"
 #include "Nexora/Editor/ViewportMath.h"
 #include "Nexora/Runtime/RenderSync.h"
+#include "SpriteMaskMetadata.h"
+#include "SpriteSampleBounds.h"
 #if defined(NEXORA_HAS_2D)
 #include "Nexora/Editor/SpriteSourceCatalog.h"
 #include "Nexora/TwoD/Scene.h"
@@ -219,6 +221,7 @@ struct EditorImGuiHost::State final {
   std::optional<SceneFileToken> scene_comparison_request;
   bool scene_comparison_busy{}, scene_comparison_open{}, scene_comparison_in_overwrite{};
 #if defined(NEXORA_EDITOR_IMGUI_TEST_ACCESS)
+  std::optional<std::array<float, 2>> recovery_discard_position;
   bool scene_comparison_shortcut_allowed{}, scene_history_shortcut_allowed{};
   std::uint64_t scene_undo_attempts{}, scene_undo_applied{};
   bool play_shortcut_allowed{};
@@ -567,6 +570,11 @@ struct EditorImGuiHost::State final {
   std::optional<SpriteSourcePopup> inspector_sprite_popup;
   std::string inspector_sprite_label;
   std::string inspector_sprite_details;
+  std::array<int, 2> inspector_tile_cell{}, inspector_tile_chunk{};
+  int inspector_tile_layer{};
+  std::uint32_t inspector_tile_region{1};
+  bool inspector_tile_collision{true};
+  std::size_t inspector_body_shape{};
   std::array<std::optional<std::array<float, 2>>, 4> inspector_sprite_positions{};
   std::vector<std::pair<runtime::AssetUuid, std::array<float, 2>>> inspector_sprite_choices;
   struct SpriteSourceCreator final {
@@ -3710,7 +3718,13 @@ void AcceptInspectorMeshDrop(StateT &state, ProjectContentSession *content,
 #include "PrefabPlacementSourcePanel.inl"
 #include "ReflectedInspectorPanel.inl"
 #if defined(NEXORA_HAS_2D)
+#include "AnimationGraphFields.inl"
+#include "Animator2DInspectorPanel.inl"
+#include "Body2DInspectorPanel.inl"
+#include "SpriteMaskInspectorPanel.inl"
+#include "SpriteRenderInspectorPanel.inl"
 #include "SpriteSourceInspectorPanel.inl"
+#include "TilemapInspectorPanel.inl"
 #endif
 
 template <typename StateT>
@@ -3809,10 +3823,32 @@ void DrawInspector(StateT &state, SceneDocument *scene, ProjectContentSession *c
 #if defined(NEXORA_HAS_2D)
   DrawSpriteSourceInspector(state, *scene, content, keys, state.inspector_opaque_info,
                             source_editable);
+  DrawSpriteRenderInspector(state, *scene, content, keys, state.inspector_opaque_info,
+                            source_editable);
+  DrawTilemapInspector(state, *scene, content, keys, state.inspector_opaque_info, source_editable);
+  DrawAnimator2DInspector(state, *scene, content, keys, state.inspector_opaque_info,
+                          source_editable);
+  DrawSpriteMaskInspector(state, *scene, content, keys, state.inspector_opaque_info,
+                          source_editable);
+#if defined(NEXORA_HAS_PHYSICS_2D)
+  DrawBody2DInspector(state, *scene, content, keys, state.inspector_opaque_info, source_editable);
+#endif
 #endif
   std::erase_if(state.inspector_opaque_info, [&](const auto &info) {
 #if defined(NEXORA_HAS_2D)
-    if (ReadSpriteSourceReference(info))
+#if defined(NEXORA_HAS_PHYSICS_2D)
+    if (info.type == runtime::kGameBody2DType && info.type_name == runtime::kGameBody2DName)
+      return true;
+#endif
+    if ((info.type == runtime::kGameSpriteMaskType &&
+         info.type_name == runtime::kGameSpriteMaskName) ||
+        (info.type == runtime::kGameMaskReceiverType &&
+         info.type_name == runtime::kGameMaskReceiverName))
+      return true;
+    if (info.type == runtime::kGameAnimator2DType && info.type_name == runtime::kGameAnimator2DName)
+      return true;
+    if (ReadSpriteSourceReference(info) || ReadSpriteRender(info) || ReadSortingGroup(info) ||
+        (info.type == runtime::kGameTilemapType && info.type_name == runtime::kGameTilemapName))
       return true;
 #endif
     return ReadMaterialAssetReference(info).has_value() ||
@@ -5693,11 +5729,13 @@ ImGuiKey ToImGuiKey(Nexora::Window::Key key) {
 }
 // Arbitrary callbacks have no backend-neutral encoder contract. Reject the complete packet
 // before allocating/uploading or recording anything; inspect callback-only draw lists as well.
-bool HasUnsupportedDrawCallbacks(const ImDrawData &draw) {
+bool HasUnsupportedDrawCallbacks(const ImDrawData &draw, bool sampleBounds = false) {
   for (const auto *list : draw.CmdLists)
     for (const auto &command : list->CmdBuffer)
       if (command.UserCallback != nullptr &&
-          command.UserCallback != ImDrawCallback_ResetRenderState)
+          command.UserCallback != ImDrawCallback_ResetRenderState &&
+          !(sampleBounds &&
+            (detail::ReadSpriteSampleBounds(command) || detail::ReadSpriteMask(command))))
         return true;
   return false;
 }
@@ -5708,11 +5746,12 @@ EditorImGuiHost::EditorImGuiHost() : state_(std::make_unique<State>()) {
   Activate(state_->context);
   auto &io = ImGui::GetIO();
   io.ConfigFlags |= ImGuiConfigFlags_DockingEnable | ImGuiConfigFlags_NavEnableKeyboard;
+  // Keep the supported prebuilt-atlas path: the engine owns bounded DPI rebuilds and
+  // completion-based texture retirement, so do not advertise RendererHasTextures.
   io.BackendFlags |= ImGuiBackendFlags_RendererHasVtxOffset;
   io.IniFilename = nullptr;
   io.BackendPlatformUserData = state_.get();
   io.UserData = &state_->theme_output;
-  io.Fonts->SetTexID(static_cast<ImTextureID>(TextureId(0, 1)));
   ImGui::GetPlatformIO().Platform_SetImeDataFn = &State::SetImeData;
   constexpr std::string_view default_project_name = "New Project";
   std::ranges::copy(default_project_name, state_->selector_name.begin());
@@ -5763,9 +5802,12 @@ void EditorImGuiHost::SetDisplay(float width, float height, float dpi_scale) {
     state_->dpi_bucket = bucket;
     auto &fonts = *ImGui::GetIO().Fonts;
     fonts.Clear();
+    fonts.TexMinWidth = 4096;
     ImFontConfig config;
     config.SizePixels = 13.0F * bucket;
-    fonts.AddFontDefault(&config);
+    config.OversampleH = config.OversampleV = 1;
+    config.PixelSnapH = true;
+    fonts.AddFontDefaultBitmap(&config);
     if (!state_->font_plan) {
       Nexora::EditorImGuiDetail::FontDiagnosticCheckpoint("profile-begin");
       const auto *simplified = fonts.GetGlyphRangesChineseSimplifiedCommon();
@@ -5785,7 +5827,6 @@ void EditorImGuiHost::SetDisplay(float width, float height, float dpi_scale) {
     }
     const auto started = std::chrono::steady_clock::now();
     state_->font_atlas_fallback = state_->font_plan->faces.empty();
-    fonts.TexDesiredWidth = 4096;
     for (const auto &face : state_->font_plan->faces) {
       ImFontConfig merged;
       merged.FontDataOwnedByAtlas = false;
@@ -5804,15 +5845,15 @@ void EditorImGuiHost::SetDisplay(float width, float height, float dpi_scale) {
     Nexora::EditorImGuiDetail::FontDiagnosticCheckpoint("atlas-build-begin");
     const bool built = !state_->font_atlas_fallback && fonts.Build();
     Nexora::EditorImGuiDetail::FontDiagnosticCheckpoint("atlas-build-end");
-    if (!built || fonts.TexWidth <= 0 || fonts.TexHeight <= 0 || fonts.TexWidth > 4096 ||
-        fonts.TexHeight > 4096 ||
-        std::uint64_t(fonts.TexWidth) * fonts.TexHeight * 4 >
+    if (!built || fonts.TexData->Width <= 0 || fonts.TexData->Height <= 0 ||
+        fonts.TexData->Width > 4096 || fonts.TexData->Height > 4096 ||
+        std::uint64_t(fonts.TexData->Width) * fonts.TexData->Height * 4 >
             Nexora::EditorImGuiDetail::FontAtlasMaximumBytes) {
       // Admission and post-build checks are separate. Never send an oversized atlas to RenderUi.
       // Clear the borrowed configs before replacing them with the bounded Latin-only fallback.
       fonts.Clear();
-      fonts.TexDesiredWidth = 0;
-      fonts.AddFontDefault(&config);
+      fonts.TexMinWidth = 512;
+      fonts.AddFontDefaultBitmap(&config);
       Nexora::EditorImGuiDetail::FontDiagnosticCheckpoint("fallback-atlas-begin");
       if (!fonts.Build())
         throw std::runtime_error("Default Editor font atlas could not be built");
@@ -5821,26 +5862,27 @@ void EditorImGuiHost::SetDisplay(float width, float height, float dpi_scale) {
     }
     state_->missing_font_scalars.clear();
     for (const auto scalar : state_->font_profile)
-      if (!fonts.Fonts[0]->FindGlyphNoFallback(scalar))
+      if (!fonts.Fonts[0]->GetFontBaked(config.SizePixels)->FindGlyphNoFallback(scalar))
         state_->missing_font_scalars.push_back(scalar);
     state_->font_build_microseconds =
         static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::microseconds>(
                                        std::chrono::steady_clock::now() - started)
                                        .count());
     if (Nexora::EditorImGuiDetail::FontDiagnosticsEnabled())
-      std::fprintf(stderr,
-                   "editor font coverage: profile=%zu missing=%zu fallback=%d sources=%zu "
-                   "source_bytes=%zu atlas=%dx%d sample_1f600=%d sample_1f642=%d "
-                   "probe_us=%llu build_us=%llu\n",
-                   state_->font_profile.size(), state_->missing_font_scalars.size(),
-                   state_->font_atlas_fallback, state_->font_plan->faces.size(),
-                   state_->font_plan->bytes, fonts.TexWidth, fonts.TexHeight,
-                   fonts.Fonts[0]->FindGlyphNoFallback(0x1F600) != nullptr,
-                   fonts.Fonts[0]->FindGlyphNoFallback(0x1F642) != nullptr,
-                   static_cast<unsigned long long>(state_->font_plan->probe_microseconds),
-                   static_cast<unsigned long long>(state_->font_build_microseconds));
+      std::fprintf(
+          stderr,
+          "editor font coverage: profile=%zu missing=%zu fallback=%d sources=%zu "
+          "source_bytes=%zu atlas=%dx%d sample_1f600=%d sample_1f642=%d "
+          "probe_us=%llu build_us=%llu\n",
+          state_->font_profile.size(), state_->missing_font_scalars.size(),
+          state_->font_atlas_fallback, state_->font_plan->faces.size(), state_->font_plan->bytes,
+          fonts.TexData->Width, fonts.TexData->Height,
+          fonts.Fonts[0]->GetFontBaked(config.SizePixels)->FindGlyphNoFallback(0x1F600) != nullptr,
+          fonts.Fonts[0]->GetFontBaked(config.SizePixels)->FindGlyphNoFallback(0x1F642) != nullptr,
+          static_cast<unsigned long long>(state_->font_plan->probe_microseconds),
+          static_cast<unsigned long long>(state_->font_build_microseconds));
     fonts.SetTexID(static_cast<ImTextureID>(TextureId(0, 1)));
-    ImGui::GetIO().FontGlobalScale = 1.0F / bucket;
+    ImGui::GetStyle().FontScaleMain = 1.0F / bucket;
     ++state_->font_generation;
     Nexora::EditorImGuiDetail::FontDiagnosticCheckpoint("display-fonts-end");
   }
@@ -6351,6 +6393,7 @@ void EditorImGuiHost::DrawProductShell(ProductShell &shell, SceneDocument *scene
 #endif
 #if defined(NEXORA_EDITOR_IMGUI_TEST_ACCESS)
   state_->game_canvas_hovered = state_->game_canvas_clicked = state_->game_capture_allowed = false;
+  state_->recovery_discard_position.reset();
 #endif
   const bool game_running = play && play->State() != runtime::PlayState::Stopped;
   const auto play_snapshot = play ? play->Inspect() : runtime::RuntimeInspectionSnapshot{};
@@ -7028,8 +7071,8 @@ void EditorImGuiHost::DrawProductShell(ProductShell &shell, SceneDocument *scene
       const auto pos = ImGui::GetCursorScreenPos();
       const auto end = ImVec2(pos.x + std::max(1.0F, ImGui::GetContentRegionAvail().x),
                               pos.y + ImGui::GetTextLineHeight());
-      ImGui::RenderTextEllipsis(ImGui::GetWindowDrawList(), pos, end, end.x, end.x, label.c_str(),
-                                nullptr, nullptr);
+      ImGui::RenderTextEllipsis(ImGui::GetWindowDrawList(), pos, end, end.x, label.c_str(), nullptr,
+                                nullptr);
       ImGui::Dummy({std::max(1.0F, end.x - pos.x), ImGui::GetTextLineHeight()});
       if (ImGui::IsItemHovered())
         ImGui::SetTooltip("%s", label.c_str());
@@ -8541,6 +8584,13 @@ void EditorImGuiHost::DrawProductShell(ProductShell &shell, SceneDocument *scene
       if (ApplyRecoveryChoice(*workspace, RecoveryChoice::Discard))
         ImGui::CloseCurrentPopup();
     }
+#if defined(NEXORA_EDITOR_IMGUI_TEST_ACCESS)
+    if (ImGui::IsItemVisible()) {
+      const auto low = ImGui::GetItemRectMin(), high = ImGui::GetItemRectMax();
+      state_->recovery_discard_position =
+          std::array{(low.x + high.x) * 0.5F, (low.y + high.y) * 0.5F};
+    }
+#endif
     ImGui::EndPopup();
   }
   if (state_->recovery_activation_quarantined && !RecoveryActivationPending())
@@ -9995,7 +10045,8 @@ bool EditorImGuiHost::DrawGameSprites(const Nexora::Presentation::UiDrawData &pa
                  !state_->game_two_d_selected)) ||
       (scene != Nexora::Presentation::SceneTextureReference{} && (!scene.surface || !scene.frame)))
     return false;
-  if (!packet.indices32Bit || !packet.textureUploads.empty() || !packet.spriteInstances.empty() ||
+  if (!Nexora::Presentation::ValidateSpriteInstances(packet) || !packet.indices32Bit ||
+      !packet.textureUploads.empty() || !packet.spriteInstances.empty() ||
       packet.vertices.size() > 4096 * 4 ||
       packet.indices.size() > 4096 * 6 * sizeof(std::uint32_t) ||
       packet.indices.size() % sizeof(std::uint32_t) || packet.commands.size() > 4096)
@@ -10035,6 +10086,15 @@ bool EditorImGuiHost::DrawGameSprites(const Nexora::Presentation::UiDrawData &pa
     if (!slot || slot >= state_->native_textures.size() || !generation ||
         state_->native_textures[slot].generation != generation)
       return false;
+    if (command.spriteMask)
+      for (unsigned i = 0; i < command.spriteMask->count; ++i) {
+        const auto texture = command.spriteMask->textures[i];
+        const auto maskSlot = static_cast<std::uint32_t>(texture);
+        const auto maskGeneration = static_cast<std::uint32_t>(texture >> 32U);
+        if (!maskSlot || maskSlot >= state_->native_textures.size() || !maskGeneration ||
+            state_->native_textures[maskSlot].generation != maskGeneration)
+          return false;
+      }
     const auto end = std::size_t(command.indexOffset) + command.elementCount;
     for (std::size_t i = command.indexOffset; i < end; i += 6) {
       for (unsigned corner = 0; corner < 6; ++corner) {
@@ -10077,6 +10137,24 @@ bool EditorImGuiHost::DrawGameSprites(const Nexora::Presentation::UiDrawData &pa
                          static_cast<float>(command.clipHeight)) /
                             scale.y},
                        true);
+    const bool sliced = command.sampleBounds != std::array<float, 4>{0, 0, 1, 1};
+    if (sliced) {
+      auto bounds = command.sampleBounds;
+      list->AddCallback(detail::SpriteSampleBoundsCallback, bounds.data(), sizeof(bounds));
+    }
+    if (command.spriteMask) {
+      auto mask = *command.spriteMask;
+      for (unsigned i = 0; i < mask.count; ++i) {
+        auto &layer = mask.layers[i];
+        layer.u[2] -= layer.u[0] * viewport.x + layer.u[1] * viewport.y;
+        layer.v[2] -= layer.v[0] * viewport.x + layer.v[1] * viewport.y;
+        layer.u[0] *= scale.x;
+        layer.u[1] *= scale.y;
+        layer.v[0] *= scale.x;
+        layer.v[1] *= scale.y;
+      }
+      list->AddCallback(detail::SpriteMaskCallback, &mask, sizeof(mask));
+    }
     const auto end = std::size_t(command.indexOffset) + command.elementCount;
     for (std::size_t i = command.indexOffset; i < end; i += 6) {
       const auto &a = packet.vertices[std::size_t(std::int64_t(index(i)) + command.vertexOffset)];
@@ -10093,6 +10171,14 @@ bool EditorImGuiHost::DrawGameSprites(const Nexora::Presentation::UiDrawData &pa
       list->AddImageQuad(ImTextureID(command.textureId), point(a), point(b), point(c), point(d),
                          {a.uv[0], a.uv[1]}, {b.uv[0], b.uv[1]}, {c.uv[0], c.uv[1]},
                          {d.uv[0], d.uv[1]}, a.color);
+    }
+    if (command.spriteMask) {
+      Nexora::Presentation::SpriteMaskStack none;
+      list->AddCallback(detail::SpriteMaskCallback, &none, sizeof(none));
+    }
+    if (sliced) {
+      std::array<float, 4> bounds{0, 0, 1, 1};
+      list->AddCallback(detail::SpriteSampleBoundsCallback, bounds.data(), sizeof(bounds));
     }
     list->PopClipRect();
   }
@@ -10269,7 +10355,7 @@ EditorImGuiHost::Render(Nexora::Presentation::RenderSurface &surface, std::uint3
   const auto *draw = ImGui::GetDrawData();
   const auto domain = surface.UiResourceDomain();
   if (draw == nullptr || width == 0 || height == 0 || domain == 0 ||
-      HasUnsupportedDrawCallbacks(*draw))
+      HasUnsupportedDrawCallbacks(*draw, true))
     return Nexora::Presentation::SurfaceStatus::InvalidDescriptor;
   if (state_->surface_font_domain != domain) {
     state_->surface_font_domain = domain;
@@ -10296,7 +10382,42 @@ EditorImGuiHost::Render(Nexora::Presentation::RenderSurface &surface, std::uint3
     const auto index_bytes = std::as_bytes(
         std::span{list.IdxBuffer.Data, static_cast<std::size_t>(list.IdxBuffer.Size)});
     indices.insert(indices.end(), index_bytes.begin(), index_bytes.end());
+    std::array<float, 4> sampleBounds{0, 0, 1, 1};
+    std::shared_ptr<const Nexora::Presentation::SpriteMaskStack> spriteMask;
     for (const auto &command : list.CmdBuffer) {
+      if (command.UserCallback == detail::SpriteSampleBoundsCallback) {
+        sampleBounds = *detail::ReadSpriteSampleBounds(command);
+        continue;
+      }
+      if (command.UserCallback == detail::SpriteMaskCallback) {
+        auto mask = *detail::ReadSpriteMask(command);
+        if (mask.interaction == 0) {
+          spriteMask.reset();
+          continue;
+        }
+        for (unsigned i = 0; i < mask.count; ++i) {
+          const auto id = mask.textures[i];
+          const auto slot = static_cast<std::uint32_t>(id);
+          const auto generation = static_cast<std::uint32_t>(id >> 32U);
+          if (!slot || slot >= state_->native_textures.size() || !generation ||
+              state_->native_textures[slot].generation != generation)
+            return Nexora::Presentation::SurfaceStatus::InvalidDescriptor;
+          mask.textures[i] = TextureId(slot, 1);
+          auto &layer = mask.layers[i];
+          layer.u[2] += layer.u[0] * draw->DisplayPos.x + layer.u[1] * draw->DisplayPos.y;
+          layer.v[2] += layer.v[0] * draw->DisplayPos.x + layer.v[1] * draw->DisplayPos.y;
+          layer.u[0] /= draw->FramebufferScale.x;
+          layer.u[1] /= draw->FramebufferScale.y;
+          layer.v[0] /= draw->FramebufferScale.x;
+          layer.v[1] /= draw->FramebufferScale.y;
+        }
+        spriteMask = std::make_shared<const Nexora::Presentation::SpriteMaskStack>(std::move(mask));
+        continue;
+      }
+      if (command.UserCallback == ImDrawCallback_ResetRenderState) {
+        sampleBounds = {0, 0, 1, 1};
+        spriteMask.reset();
+      }
       // Reset is a no-op in the flattened packet: no external callback executes, and
       // RenderUi owns/restores all encoder state before recording these commands.
       if (command.UserCallback == ImDrawCallback_ResetRenderState || command.ElemCount == 0)
@@ -10357,6 +10478,8 @@ EditorImGuiHost::Render(Nexora::Presentation::RenderSurface &surface, std::uint3
             count,
             index_base + offset,
             static_cast<std::int32_t>(vertex_base + command.VtxOffset)};
+        output.sampleBounds = sampleBounds;
+        output.spriteMask = spriteMask;
         if (sampled)
           output.sceneTexture = sampled->reference;
         commands.push_back(output);
@@ -10566,8 +10689,9 @@ EditorFontTestState EditorImGuiTestAccess::FontState(const EditorImGuiHost &host
   result.profile = state.font_profile;
   result.missing = state.missing_font_scalars;
   result.generation = state.font_generation;
-  result.width = ImGui::GetIO().Fonts->TexWidth;
-  result.height = ImGui::GetIO().Fonts->TexHeight;
+  const auto *texture = ImGui::GetIO().Fonts->TexData;
+  result.width = texture ? texture->Width : 0;
+  result.height = texture ? texture->Height : 0;
   result.fallback = state.font_atlas_fallback;
   result.build_microseconds = state.font_build_microseconds;
   if (state.font_plan) {
@@ -10595,14 +10719,17 @@ EditorFontGlyphTestState EditorImGuiTestAccess::FontGlyph(const EditorImGuiHost 
   auto &atlas = *ImGui::GetIO().Fonts;
   if (!atlas.IsBuilt() || atlas.Fonts.empty())
     return result;
-  const auto *glyph = atlas.Fonts[0]->FindGlyphNoFallback(scalar);
+  // Fetch the renderer's RGBA format before borrowing glyphs: a format change
+  // rebuilds the atlas and invalidates baked glyph pointers and UV coordinates.
+  unsigned char *pixels = nullptr;
+  int width{}, height{};
+  atlas.GetTexDataAsRGBA32(&pixels, &width, &height);
+  const auto *glyph =
+      atlas.Fonts[0]->GetFontBaked(atlas.Fonts[0]->LegacySize)->FindGlyphNoFallback(scalar);
   if (!glyph)
     return result;
   result.present = true;
   result.uv = {glyph->U0, glyph->V0, glyph->U1, glyph->V1};
-  unsigned char *pixels = nullptr;
-  int width{}, height{};
-  atlas.GetTexDataAsAlpha8(&pixels, &width, &height);
   const auto x0 = static_cast<int>(std::lround(glyph->U0 * width));
   const auto y0 = static_cast<int>(std::lround(glyph->V0 * height));
   const auto x1 = static_cast<int>(std::lround(glyph->U1 * width));
@@ -10612,7 +10739,7 @@ EditorFontGlyphTestState EditorImGuiTestAccess::FontGlyph(const EditorImGuiHost 
     for (int x = x0; x < x1; ++x) {
       if (x < 0 || x >= width || y < 0 || y >= height)
         continue;
-      const auto value = pixels[static_cast<std::size_t>(y) * width + x];
+      const auto value = pixels[(static_cast<std::size_t>(y) * width + x) * 4 + 3];
       result.ink_pixels += value != 0;
       result.raster_hash = (result.raster_hash ^ value) * 1099511628211ULL;
     }
@@ -10631,7 +10758,7 @@ EditorImGuiTestState EditorImGuiTestAccess::Inspect(const EditorImGuiHost &host)
           io.DisplaySize.x,
           io.DisplaySize.y,
           io.DisplayFramebufferScale.x,
-          io.FontGlobalScale,
+          ImGui::GetStyle().FontScaleMain,
           host.state_->hierarchy_visible_rows,
           host.state_->hierarchy_rendered_rows,
           host.state_->hierarchy_selection,
@@ -10870,6 +10997,11 @@ EditorImGuiTestAccess::ReflectedChoicePosition(const EditorImGuiHost &host, std:
     if (name == key)
       return point;
   return {};
+}
+
+std::optional<std::array<float, 2>>
+EditorImGuiTestAccess::RecoveryDiscardPosition(const EditorImGuiHost &host) noexcept {
+  return host.state_->recovery_discard_position;
 }
 
 std::optional<std::array<float, 2>>
@@ -11799,6 +11931,23 @@ StaticExportSnapshot EditorImGuiTestAccess::StaticExportStatus(const EditorImGui
   return host.state_->static_export;
 }
 
+bool EditorImGuiTestAccess::DrawGameSpriteProbe(EditorImGuiHost &host,
+                                                const Nexora::Presentation::UiDrawData &packet,
+                                                Nexora::Presentation::SceneViewport viewport) {
+  Activate(host.state_->context);
+  host.state_->game_two_d_frame_open = true;
+  host.state_->game_two_d_viewport = viewport;
+  const auto scale = ImGui::GetIO().DisplayFramebufferScale;
+  host.state_->game_two_d_clip_min = {float(viewport.x) / scale.x, float(viewport.y) / scale.y};
+  host.state_->game_two_d_clip_max = {float(viewport.x + viewport.width) / scale.x,
+                                      float(viewport.y + viewport.height) / scale.y};
+  host.state_->game_two_d_draw_list = ImGui::GetForegroundDrawList();
+  host.state_->game_two_d_available = true;
+  host.state_->game_two_d_selected = true;
+  host.state_->game_two_d_drawn = false;
+  return host.DrawGameTwoDSprites(packet);
+}
+
 std::uint32_t EditorImGuiTestAccess::OverrideDrawTexture(EditorImGuiHost &host,
                                                          std::uint64_t texture_id) noexcept {
   Activate(host.state_->context);
@@ -11810,7 +11959,7 @@ std::uint32_t EditorImGuiTestAccess::OverrideDrawTexture(EditorImGuiHost &host,
     for (auto &command : draw->CmdLists[list]->CmdBuffer) {
       if (command.UserCallback != nullptr || command.ElemCount == 0)
         continue;
-      command.TextureId = static_cast<ImTextureID>(texture_id);
+      command.TexRef = ImTextureRef(static_cast<ImTextureID>(texture_id));
       ++overridden;
     }
   }

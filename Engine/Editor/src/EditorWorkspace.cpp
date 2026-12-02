@@ -1,6 +1,8 @@
 #include "Nexora/Editor/EditorWorkspace.h"
 #include "AtomicFile.h"
 #include "Nexora/Editor/ViewportMath.h"
+#include "Nexora/Runtime/GameMaskComponents.h"
+#include "Nexora/Runtime/GameRenderComponents.h"
 #include "PrefabPlacementInternal.h"
 #include "ReflectedArrayTestAccess.h"
 #include "ReimportSource.h"
@@ -14,11 +16,13 @@
 #include <cctype>
 #include <charconv>
 #include <cmath>
+#include <exception>
 #include <fstream>
 #include <iomanip>
 #include <limits>
 #include <locale>
 #include <new>
+#include <random>
 #include <ranges>
 #include <set>
 #include <sstream>
@@ -95,11 +99,28 @@ void StripCarriageReturn(std::string &line) {
     line.pop_back();
 }
 
-runtime::AssetUuid DerivedAssetIdentity(std::string_view relative, std::uint64_t salt = 0) {
-  std::string key(relative);
-  if (salt != 0)
-    key += "#" + std::to_string(salt);
-  return {Hash(key, 1469598103934665603ULL), Hash(key, 1099511628211ULL)};
+runtime::AssetUuid DerivedAssetIdentity(std::string_view relative) {
+  return {Hash(relative, 1469598103934665603ULL), Hash(relative, 1099511628211ULL)};
+}
+
+template <typename InUse>
+std::optional<runtime::AssetUuid> NewAssetIdentity(InUse in_use, std::string *error) {
+  try {
+    std::random_device random;
+    std::uniform_int_distribution<std::uint64_t> word;
+    for (unsigned attempt = 0; attempt < 8; ++attempt) {
+      const runtime::AssetUuid id{word(random), word(random)};
+      if (id != runtime::AssetUuid{} && !in_use(id))
+        return id;
+    }
+    if (error)
+      *error = "Could not allocate a unique asset UUID.";
+  } catch (const std::exception &) {
+    if (error)
+      *error = "Asset UUID randomness is unavailable.";
+  }
+  // A path-derived fallback could silently revive references to a deleted asset.
+  return std::nullopt;
 }
 
 bool ReadAssetIdentity(const std::filesystem::path &path, runtime::AssetUuid &id, std::string &type,
@@ -297,15 +318,6 @@ bool AssetWorkspace::ImportTree(const std::filesystem::path &content_root, Cance
                      PathUtf8(IdentitySidecar(files[index]));
           return false;
         }
-        std::uint64_t salt = 0;
-        while (id == runtime::AssetUuid{} || used_ids.contains(id)) {
-          if (salt == std::numeric_limits<std::uint64_t>::max()) {
-            if (error)
-              *error = "asset identity space is exhausted";
-            return false;
-          }
-          id = DerivedAssetIdentity(relative, ++salt);
-        }
         if (cancelled && cancelled()) {
           // Do not create identity sidecars for a cancelled import; the result is discarded.
           entries.push_back({id, relative, std::move(type), {}, ImportState::Cancelled, {}});
@@ -322,6 +334,12 @@ bool AssetWorkspace::ImportTree(const std::filesystem::path &content_root, Cance
               progress(index + 1, files.size());
             continue;
           }
+        } else {
+          const auto generated = NewAssetIdentity(
+              [&](runtime::AssetUuid candidate) { return used_ids.contains(candidate); }, error);
+          if (!generated)
+            return false;
+          id = *generated;
         }
         std::string identity_error;
         if (!WriteAssetIdentity(IdentitySidecar(files[index]), id, type, identity_error)) {
@@ -440,7 +458,7 @@ bool AssetWorkspace::ImportSavedScene(const std::filesystem::path &relative, std
   const std::string key(encoded.begin(), encoded.end());
   if (key.size() >= 1024 || !foundation::IsValidUtf8(key))
     return fail("Saved scene path is too long or invalid UTF-8.");
-  auto id = DerivedAssetIdentity(key);
+  runtime::AssetUuid id{};
   std::string type = ".scene";
   const auto sidecar = IdentitySidecar(path);
   const auto status = std::filesystem::symlink_status(sidecar, ec);
@@ -470,13 +488,15 @@ bool AssetWorkspace::ImportSavedScene(const std::filesystem::path &relative, std
           return fail("Saved scene identity duplicates another indexed asset.");
       }
   } else {
-    std::uint64_t salt{};
-    while (id == runtime::AssetUuid{} ||
-           std::ranges::any_of(entries_, [&](const AssetEntry &entry) { return entry.id == id; })) {
-      if (salt == std::numeric_limits<std::uint64_t>::max())
-        return fail("Asset identity space is exhausted.");
-      id = DerivedAssetIdentity(key, ++salt);
-    }
+    const auto generated = NewAssetIdentity(
+        [&](runtime::AssetUuid candidate) {
+          return std::ranges::any_of(
+              entries_, [&](const AssetEntry &entry) { return entry.id == candidate; });
+        },
+        error);
+    if (!generated)
+      return false;
+    id = *generated;
   }
   std::ifstream input(path, std::ios::binary);
   if (!input)
@@ -1475,6 +1495,10 @@ bool SceneDocument::Paste() {
                             root && !clipboard_cut_pending_ ? source.name + " Copy" : source.name,
                             next_generation++, source.euler_hint, source.opaque});
   }
+  std::unordered_map<runtime::Id, std::size_t> source_indices;
+  source_indices.reserve(clipboard_.size());
+  for (std::size_t i = 0; i < clipboard_.size(); ++i)
+    source_indices.emplace(clipboard_[i].entity.id, i);
   // Allocate document history/metadata before Runtime publishes its atomic clone transaction.
   if (undo_.size() == undo_.capacity())
     undo_.reserve(std::max(undo_.size() + 1, undo_.capacity() + undo_.capacity() / 2));
@@ -1484,6 +1508,27 @@ bool SceneDocument::Paste() {
   for (std::size_t index = 0; index < created.size(); ++index) {
     const auto &source = clipboard_[index];
     staged_nodes[nodes_.size() + index].id = created[index];
+    for (auto &component : staged_nodes[nodes_.size() + index].opaque) {
+      const auto render = runtime::ReadGameSpriteRender(component.type, component.type_name,
+                                                        std::as_bytes(std::span(component.data)));
+      if (render && render->group) {
+        const auto group = source_indices.find(render->group);
+        if (group != source_indices.end()) {
+          const auto mapped = created[group->second];
+          for (unsigned byte = 0; byte < 8; ++byte)
+            component.data[13 + byte] = static_cast<std::uint8_t>(mapped >> (8 * byte));
+        }
+      }
+      const auto receiver = runtime::ReadGameMaskReceiver(component.type, component.type_name,
+                                                          std::as_bytes(std::span(component.data)));
+      if (receiver && receiver->root) {
+        const auto root = source_indices.find(receiver->root);
+        if (root != source_indices.end())
+          for (unsigned byte = 0; byte < 8; ++byte)
+            component.data[1 + byte] =
+                static_cast<std::uint8_t>(created[root->second] >> (8 * byte));
+      }
+    }
     if (source.entity.parent == 0)
       pasted_roots.push_back(created[index]);
   }
@@ -1525,6 +1570,18 @@ SceneDocument::ImportForestBytes(const PreparedSave &expected, std::string_view 
       return {};
     const auto &node = *found->second;
     incoming.push_back({node.name, entity, node.euler_hint, node.opaque});
+    for (auto &component : incoming.back().opaque) {
+      const auto render = runtime::ReadGameSpriteRender(component.type, component.type_name,
+                                                        std::as_bytes(std::span(component.data)));
+      if (render && render->group && !metadata.contains(render->group))
+        for (unsigned byte = 0; byte < 8; ++byte)
+          component.data[13 + byte] = 0;
+      const auto receiver = runtime::ReadGameMaskReceiver(component.type, component.type_name,
+                                                          std::as_bytes(std::span(component.data)));
+      if (receiver && receiver->root && !metadata.contains(receiver->root))
+        for (unsigned byte = 0; byte < 8; ++byte)
+          component.data[1 + byte] = 0;
+    }
     result.push_back({entity.id, {}});
   }
   struct RestoreClipboard final {
@@ -1597,10 +1654,39 @@ bool SceneDocument::DeleteSelection() {
   for (const auto &node : nodes_)
     if (subtree_ids.contains(node.id))
       entry.deleted_nodes.push_back(node);
+  auto staged_nodes = nodes_;
+  std::erase_if(staged_nodes, [&](const Node &node) { return subtree_ids.contains(node.id); });
+  for (auto &node : staged_nodes) {
+    bool captured{};
+    for (auto &component : node.opaque) {
+      const auto render = runtime::ReadGameSpriteRender(component.type, component.type_name,
+                                                        std::as_bytes(std::span(component.data)));
+      if (render && render->group && subtree_ids.contains(render->group)) {
+        if (!captured) {
+          entry.previous_opaque_batch.push_back({*Key(node.id), node.opaque});
+          captured = true;
+        }
+        for (unsigned byte = 0; byte < 8; ++byte)
+          component.data[13 + byte] = 0;
+      }
+      const auto receiver = runtime::ReadGameMaskReceiver(component.type, component.type_name,
+                                                          std::as_bytes(std::span(component.data)));
+      if (receiver && receiver->root && subtree_ids.contains(receiver->root)) {
+        if (!captured) {
+          entry.previous_opaque_batch.push_back({*Key(node.id), node.opaque});
+          captured = true;
+        }
+        for (unsigned byte = 0; byte < 8; ++byte)
+          component.data[1 + byte] = 0;
+      }
+    }
+  }
+  if (undo_.size() == undo_.capacity())
+    undo_.reserve(std::max(undo_.size() + 1, undo_.capacity() + undo_.capacity() / 2));
   if (!editor_.DestroyEntities(scene_, selection_))
     return false;
   PushUndo(std::move(entry));
-  std::erase_if(nodes_, [&](const Node &node) { return subtree_ids.contains(node.id); });
+  nodes_.swap(staged_nodes);
   prefab_placements_ = std::move(remaining_placements);
   selection_.clear();
   return true;
@@ -1632,6 +1718,12 @@ bool SceneDocument::Undo() {
       for (const auto &node : entry.deleted_nodes)
         if (world_.FindEntity(node.id) != nullptr)
           nodes_.push_back(node);
+    }
+    for (const auto &[key, components] : entry.previous_opaque_batch) {
+      const auto node = std::ranges::find(nodes_, key.id, &Node::id);
+      if (node != nodes_.end() && key.document_generation == document_generation_ &&
+          node->generation == key.entity_generation)
+        node->opaque = components;
     }
     if (entry.restore_selection || !entry.deleted_nodes.empty()) {
       selection_ = entry.previous_selection;

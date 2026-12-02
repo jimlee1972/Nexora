@@ -23,11 +23,20 @@ public:
   GameplayBridge(runtime::World &, GameSpriteSession &, ClipResolver = {},
                  InstancePool * = nullptr);
   ~GameplayBridge();
+  // Single-scene embedding: bind the optional Tilemap's local grid to a live entity.
+  [[nodiscard]] bool SetTilemapAnchor(runtime::Id) noexcept;
+  [[nodiscard]] bool PrepareAnimations();
+  [[nodiscard]] bool AdvanceSimulation(double, std::string *error = nullptr);
+#if defined(NEXORA_HAS_PHYSICS_2D)
+  [[nodiscard]] bool AdvancePhysics(double, std::string *error = nullptr);
+#endif
   GameplayBridge(const GameplayBridge &) = delete;
   GameplayBridge &operator=(const GameplayBridge &) = delete;
   // Caller sets output->struct_size. Failure leaves output unchanged.
   [[nodiscard]] int32_t GetApi(NexoraTwoDApiV1 *output) noexcept;
   [[nodiscard]] int32_t GetSourceApi(NexoraTwoDSourceApiV1 *output) noexcept;
+  [[nodiscard]] int32_t GetExtensionApi(std::uint64_t kind, std::uint32_t version, void *output,
+                                        std::uint32_t capacity) noexcept;
   // Rendering remains host-owned. Width/height are supplied by the current surface.
   [[nodiscard]] Camera RenderCamera(std::uint32_t width, std::uint32_t height) const;
   // Call for each WorldCommandBuffer::LastDestroyed(), including descendants, before teardown.
@@ -52,6 +61,8 @@ private:
   StageAssets(const GameSpriteAssets &, std::unordered_map<runtime::Id, Sprite> &, std::string *);
   void CommitAssets(AssetUpdate &) noexcept;
   [[nodiscard]] bool HasPlayback(runtime::Id) const noexcept;
+  [[nodiscard]] std::vector<AssetId> PlaybackRoots() const;
+  [[nodiscard]] const Sprite *StagedPoolSprite(const AssetUpdate &, const Sprite *) const noexcept;
   [[nodiscard]] bool CanStage() const noexcept;
   void CopyStagedState(GameplayBridge &) const;
   void RebindGameWorld(runtime::World &) noexcept;

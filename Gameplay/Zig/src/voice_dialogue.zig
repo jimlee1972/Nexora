@@ -41,7 +41,7 @@ fn update(p: ?*anyopaque, _: f64) callconv(.c) i32 {
     o.line.tick();
     if (o.manual or o.done) return 0;
     if (o.line.phase == .loading) {
-        std.Thread.sleep(1_000_000);
+        nx.diagnostic.sleep(1_000_000);
         return 0;
     }
     switch (o.step) {

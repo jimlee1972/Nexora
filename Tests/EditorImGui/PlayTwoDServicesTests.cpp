@@ -501,6 +501,30 @@ void Run(const std::filesystem::path &root, const std::filesystem::path &capture
     Check(index.ImportTree(root / "Content") && content.Open(workspace, index, 13), "empty index");
     const auto empty = editor::preview::CapturePlayTwoD(workspace, content, document, false, error);
     Check(empty && !empty->assets && !empty->scene && error.empty(), "empty 3D project path");
+#if defined(NEXORA_HAS_PHYSICS_2D)
+    const auto bodyKey = *document.Key(parent);
+    const editor::SpriteSourceContentVersion bodyVersion{content.Browser().ProjectGeneration(),
+                                                         content.Browser().Revision()};
+    Check(document.Select(std::span(&bodyKey, 1)) &&
+              editor::AssignSceneBodies2D(document, std::span(&bodyKey, 1), physics2d::BodyDef{},
+                                          bodyVersion, content, true),
+          "body-only authored component");
+    auto bodyBinding =
+        editor::preview::CapturePlayTwoD(workspace, content, document, true, error,
+                                         editor::preview::PlayTwoDCapture::AuthoredSources);
+    Check(bodyBinding && bodyBinding->assets && bodyBinding->authoring,
+          "body-only capture lost empty asset closure");
+    auto bodyWorld = authoring.CloneForPlay();
+    auto bodyServices = editor::preview::PlayTwoDServices::Bind(bodyWorld, *bodyBinding);
+    Check(bool(bodyServices), "body-only Play binding");
+    for (unsigned tick = 0; tick < 60; ++tick)
+      Check(bodyServices->AdvanceSimulation(1.0 / 60), "body-only automatic simulation");
+    Check(bodyWorld.FindEntity(parent)->transform.y < -4 &&
+              authoring.FindEntity(parent)->transform.y == 0 && document.Undo() &&
+              document.CaptureRuntimeScene() == baseline,
+          "body-only Play failed to simulate or mutated authoring");
+#endif
+
     const twod::Image image{1, 1, 1, {std::byte{255}, std::byte{0}, std::byte{0}, std::byte{255}}};
     const auto atlas = twod::PackAtlas(atlasId, std::span(&image, 1), 4);
     Check(bool(atlas), "atlas fixture");

@@ -1,0 +1,170 @@
+{
+  "major": 3,
+  "extension_version": 1,
+  "extension_kind": 4,
+  "structures": {
+    "NexoraPhysics2DVec2": [
+      "x",
+      "y"
+    ],
+    "NexoraPhysics2DHandle": [
+      "owner",
+      "index",
+      "generation"
+    ],
+    "NexoraPhysics2DFixtureV1": [
+      "kind",
+      "flags",
+      "center",
+      "half_extent",
+      "radius",
+      "angle",
+      "density",
+      "friction",
+      "restitution",
+      "rolling_resistance",
+      "tangent_speed",
+      "category",
+      "mask",
+      "group",
+      "vertex_count",
+      "vertices"
+    ],
+    "NexoraPhysics2DBodyV1": [
+      "type",
+      "flags",
+      "velocity",
+      "angular_velocity",
+      "linear_damping",
+      "angular_damping",
+      "gravity_scale",
+      "sleep_threshold",
+      "fixture_count",
+      "fixtures"
+    ],
+    "NexoraPhysics2DBodyStateV1": [
+      "position",
+      "velocity",
+      "local_center",
+      "angle",
+      "angular_velocity",
+      "mass",
+      "inertia",
+      "flags",
+      "reserved"
+    ],
+    "NexoraPhysics2DJointV1": [
+      "kind",
+      "flags",
+      "a",
+      "b",
+      "anchor_a",
+      "anchor_b",
+      "axis",
+      "target",
+      "reference_angle",
+      "length",
+      "minimum",
+      "maximum",
+      "hertz",
+      "damping_ratio",
+      "motor_speed",
+      "max_motor_force",
+      "max_motor_torque",
+      "max_force",
+      "max_torque",
+      "correction_factor"
+    ],
+    "NexoraPhysics2DJointStateV1": [
+      "force",
+      "torque",
+      "reserved"
+    ],
+    "NexoraPhysics2DWorldV1": [
+      "gravity",
+      "step",
+      "substeps",
+      "max_steps"
+    ],
+    "NexoraPhysics2DQueryV1": [
+      "geometry",
+      "from",
+      "to",
+      "angle",
+      "flags",
+      "category",
+      "mask",
+      "group",
+      "reserved",
+      "exclude"
+    ],
+    "NexoraPhysics2DHitV1": [
+      "body",
+      "fixture",
+      "reserved",
+      "point",
+      "normal",
+      "fraction",
+      "reserved2"
+    ],
+    "NexoraPhysics2DEventV1": [
+      "kind",
+      "fixture_a",
+      "fixture_b",
+      "reserved",
+      "a",
+      "b",
+      "point",
+      "normal",
+      "speed",
+      "reserved2"
+    ],
+    "NexoraPhysics2DOwnerV1": [
+      "kind",
+      "reserved",
+      "entity",
+      "instance_owner",
+      "instance_index",
+      "instance_generation"
+    ],
+    "NexoraPhysics2DApiV1": [
+      "struct_size",
+      "abi_version",
+      "context",
+      "set_entity_body",
+      "get_entity_body",
+      "set_instance_body",
+      "get_instance_body",
+      "read_body",
+      "write_body",
+      "set_mass",
+      "apply_force",
+      "apply_torque",
+      "create_joint",
+      "destroy_joint",
+      "read_joint",
+      "get_settings",
+      "set_settings",
+      "raycast",
+      "overlap",
+      "sweep",
+      "read_events",
+      "describe_body"
+    ]
+  },
+  "zig_names": {
+    "NexoraPhysics2DVec2": "physics2d.Vec2",
+    "NexoraPhysics2DHandle": "physics2d.Handle",
+    "NexoraPhysics2DFixtureV1": "physics2d.Fixture",
+    "NexoraPhysics2DBodyV1": "physics2d.Body",
+    "NexoraPhysics2DBodyStateV1": "physics2d.BodyState",
+    "NexoraPhysics2DJointV1": "physics2d.Joint",
+    "NexoraPhysics2DJointStateV1": "physics2d.JointState",
+    "NexoraPhysics2DWorldV1": "physics2d.World",
+    "NexoraPhysics2DQueryV1": "physics2d.Query",
+    "NexoraPhysics2DHitV1": "physics2d.Hit",
+    "NexoraPhysics2DEventV1": "physics2d.Event",
+    "NexoraPhysics2DOwnerV1": "physics2d.Owner",
+    "NexoraPhysics2DApiV1": "physics2d.Api"
+  }
+}

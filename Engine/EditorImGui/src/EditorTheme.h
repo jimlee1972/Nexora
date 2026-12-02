@@ -69,6 +69,7 @@ inline void ApplyTheme(EditorColorTheme theme) {
   pair(ImGuiCol_FrameBg, .16F, .91F);
   pair(ImGuiCol_FrameBgHovered, .28F, .97F);
   pair(ImGuiCol_FrameBgActive, .12F, 1);
+  c[ImGuiCol_CheckboxSelectedBg] = c[ImGuiCol_FrameBg];
   pair(ImGuiCol_TitleBg, .16F, .67F);
   pair(ImGuiCol_TitleBgActive, .18F, .72F);
   pair(ImGuiCol_TitleBgCollapsed, .16F, .67F);
