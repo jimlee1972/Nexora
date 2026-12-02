@@ -352,12 +352,16 @@ def run(args):
         native.replace_text(editor.hwnd, "Build/預覽 Game")
         editor.click(5)
         def saved():
-            value = json.loads((project / "project.build.json").read_text(encoding="utf-8"))
+            # Poll while the owning UI save is in progress, including Windows sharing locks.
+            try:
+                value = json.loads((project / "project.build.json").read_text(encoding="utf-8"))
+            except (FileNotFoundError, PermissionError, json.JSONDecodeError):
+                return False
             return value.get("build") == {"mode": "script-project", "script_manifest": manifest,
                                           "output": "Build/預覽 Game"}
         editor.wait(saved, 10, "GUI did not persist script mode and Unicode paths")
-        saved_settings = (project / "project.build.json").read_bytes()
         editor.close()
+        saved_settings = (project / "project.build.json").read_bytes()
         saved_diagnostics = json.loads((evidence / "save-settings.stderr.diagnostics.json").read_text(encoding="utf-8"))
         expected_draft = {"mode": 1, "script_manifest": manifest, "output": "Build/預覽 Game"}
         observed = saved_diagnostics["observations"]
