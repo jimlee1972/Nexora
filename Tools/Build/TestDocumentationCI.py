@@ -201,10 +201,17 @@ class DocumentationCITests(unittest.TestCase):
             run = subprocess.run(["python3", "-c", script], env=env, capture_output=True)
             self.assertEqual(run.returncode == 0, passed, (result, full, build_result))
 
-    def test_every_build_job_is_gated_and_aggregated(self):
+    def test_default_build_jobs_are_gated_and_aggregated(self):
         workflow = (Path(ci.__file__).parents[2] / ".github/workflows/build.yml").read_text()
         blocks = re.split(r"^  ([a-z][a-z0-9-]+):\n", workflow.split("\njobs:\n", 1)[1], flags=re.M)
         jobs = dict(zip(blocks[1::2], blocks[2::2]))
+        # This separately reported candidate is outside the default route/aggregate.
+        # Require its exact manual-only branch contract before excluding it.
+        candidate = jobs.pop("cloud-priorities-candidate")
+        self.assertIn("    if: github.event_name == 'workflow_dispatch' && "
+                      "github.ref_name == 'feat/cloud-priorities-integration'\n", candidate)
+        self.assertIn("    uses: ./.github/workflows/cloud-integration.yml\n", candidate)
+        self.assertNotIn("    steps:", candidate)
         for name, block in jobs.items():
             if name not in {"changes", "ci-result"}:
                 self.assertIn("    needs: changes\n", block, name)
