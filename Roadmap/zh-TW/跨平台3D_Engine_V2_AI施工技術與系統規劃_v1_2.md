@@ -2406,6 +2406,11 @@ M9 另已加入選配真實 VOD HTTP 傳輸、限定 HLS／DASH catalog、實測
 [驗證狀態](../../Tests/MediaStreaming/media-streaming-validation.md)。Codec／音訊／裝置、
 live／DRM／一般格式與正式驗收仍未完成。
 
+M12 已備妥 Linux Headless AI／DTLS 連續工作負載、真實程序量測與 source／程序／時鐘／
+成長證據驗證。手動短測／24h／收集入口已撰寫，尚未執行；詳見
+[驗證狀態](../../Tests/Hardening/headless-soak-validation.md)。Runner 可用性及完整參考專案／
+裝置／跨功能驗收仍未完成。
+
 ---
 
 # Milestone Index

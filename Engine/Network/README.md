@@ -278,3 +278,8 @@ network measurements are not provided or inferred. To attribute RSS through Core
 publishes a MetricSample with the same measured RSS and context; zero GPU is an unobserved value,
 not hardware acceptance. This adapter does not automatically instrument Engine scopes or attach to
 another process. Desktop/mobile hosts, global discovery and device thermal/GPU evidence remain open.
+
+The Linux [continuous headless harness](../../Tools/Hardening/README.md) additionally prepares one
+long-lived AI/DTLS/mapping/process-metric workload and strict uninterrupted evidence collection.
+It is unbuilt/unexecuted pending explicit manual acceptance and does not replace cross-device/fleet
+gates or claim actual 24h success.

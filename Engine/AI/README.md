@@ -175,3 +175,7 @@ unloading AI code. There are no internal threads, blocking joins, production wor
 file reads on the caller. The older Runtime `NavigationWorld` remains an independent point-graph
 foundation; automatic World Partition/StreamingManager demand/pins, Recast cook/import, dynamic
 obstacles, off-mesh links, funnel optimization and cross-host acceptance remain follow-up work.
+
+The Linux [continuous headless harness](../../Tools/Hardening/README.md) additionally combines actual
+query snapshots/cancellation with region unload/reload, native DTLS and process metrics. Its code
+and manual smoke/24h entry points have static checks only; no long-run acceptance is claimed.

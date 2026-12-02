@@ -1,0 +1,121 @@
+name: Headless Integration and Continuous Soak
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: Short integration smoke, one continuous 24h cloud process, or collect existing evidence
+        type: choice
+        options: [smoke, soak24h, collect]
+        default: smoke
+      link:
+        description: Native library link mode
+        type: choice
+        options: [Modular, Monolithic]
+        default: Modular
+      evidence_id:
+        description: Collect only - original run ID followed by a and run attempt
+        type: string
+        default: ''
+      source_sha:
+        description: Collect only - immutable 40-character source SHA of original run
+        type: string
+        default: ''
+permissions:
+  contents: read
+jobs:
+  execute:
+    if: inputs.profile != 'collect'
+    runs-on: ${{ inputs.profile == 'soak24h' && fromJSON('["self-hosted","linux","x64","nexora-soak"]') || fromJSON('["ubuntu-latest"]') }}
+    timeout-minutes: ${{ inputs.profile == 'soak24h' && 1560 || 30 }}
+    env:
+      NEXORA_EVIDENCE_ID: ${{ github.run_id }}a${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: paths
+        name: Require protected evidence storage before configuring
+        env:
+          SOAK_PROFILE: ${{ inputs.profile }}
+        run: python3 Tools/Hardening/RunnerEvidencePath.py "$SOAK_PROFILE" "$NEXORA_EVIDENCE_ID"
+      - uses: lukka/get-cmake@latest
+      - name: Install hosted smoke dependencies
+        if: inputs.profile == 'smoke'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes ninja-build libssl-dev
+      - name: Configure explicit OPENSSL headless profile
+        run: >-
+          cmake -S . -B build/continuous-soak -G Ninja -DCMAKE_BUILD_TYPE=Development
+          -DNEXORA_LINK_MODE=${{ inputs.link }} -DNEXORA_HEADLESS=ON
+          -DNEXORA_NETWORK_DTLS_BACKEND=OPENSSL
+      - name: Build integration and prerequisite tests
+        run: >-
+          cmake --build build/continuous-soak --parallel 2 --target NexoraHeadlessSoak
+          NexoraNavigationJobsTests NexoraNativeNetworkTests NexoraSessionEpochTests
+      - name: Run prerequisite contract and actual cross-process transport tests
+        run: >-
+          ctest --test-dir build/continuous-soak --output-on-failure --no-tests=error
+          -R '^(ai\.navigation_jobs|network\.native_dtls_process|network\.v2_m5_headless_dependency|network\.session_epoch_(portable|udp|dtls)|hardening\.soak_evidence_contract)$'
+          --output-junit "$GITHUB_WORKSPACE/build/continuous-soak/prerequisites.xml"
+      - name: Reject missing or skipped prerequisites
+        shell: python
+        run: |
+          import xml.etree.ElementTree as ET
+          root = ET.parse('build/continuous-soak/prerequisites.xml').getroot()
+          assert len(list(root.iter('testcase'))) == 7
+          assert not any(list(root.iter(tag)) for tag in ('skipped', 'failure', 'error'))
+      - name: Execute one continuously monitored native process
+        env:
+          SOAK_PROFILE: ${{ inputs.profile }}
+          SOAK_SECONDS: ${{ inputs.profile == 'soak24h' && '86400' || '60' }}
+          EVIDENCE_PARENT: ${{ steps.paths.outputs.parent }}
+        run: >-
+          python3 Tools/Hardening/RunHeadlessSoak.py --exe build/continuous-soak/Tests/Hardening/NexoraHeadlessSoak
+          --profile "$SOAK_PROFILE" --seconds "$SOAK_SECONDS" --source-sha "$GITHUB_SHA"
+          --output "$EVIDENCE_PARENT" --run-name "$NEXORA_EVIDENCE_ID"
+      - name: Revalidate local evidence without network credentials
+        env:
+          EVIDENCE_DIRECTORY: ${{ steps.paths.outputs.directory }}
+        run: python3 Tools/Hardening/ValidateHeadlessSoak.py "$EVIDENCE_DIRECTORY" --source-sha "$GITHUB_SHA"
+      - name: Preserve evidence location
+        if: always()
+        env:
+          EVIDENCE_DIRECTORY: ${{ steps.paths.outputs.directory }}
+        run: |
+          printf 'Evidence ID: %s\nDirectory: %s\n' "$NEXORA_EVIDENCE_ID" "$EVIDENCE_DIRECTORY" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always() && inputs.profile == 'smoke'
+        with:
+          name: headless-smoke-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ steps.paths.outputs.directory }}/metadata.json
+            ${{ steps.paths.outputs.directory }}/trace.jsonl
+            ${{ steps.paths.outputs.directory }}/summary.json
+            ${{ steps.paths.outputs.directory }}/stderr.log
+  collect:
+    if: inputs.profile == 'collect'
+    runs-on: [self-hosted, linux, x64, nexora-soak]
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ inputs.source_sha }}
+      - id: paths
+        env:
+          EVIDENCE_ID: ${{ inputs.evidence_id }}
+        run: python3 Tools/Hardening/RunnerEvidencePath.py collect "$EVIDENCE_ID"
+      - name: Revalidate original measured run with fresh job credentials
+        env:
+          EVIDENCE_DIRECTORY: ${{ steps.paths.outputs.directory }}
+          EXPECTED_SOURCE: ${{ inputs.source_sha }}
+        run: python3 Tools/Hardening/ValidateHeadlessSoak.py "$EVIDENCE_DIRECTORY" --source-sha "$EXPECTED_SOURCE"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: headless-continuous-${{ inputs.evidence_id }}
+          path: |
+            ${{ steps.paths.outputs.directory }}/metadata.json
+            ${{ steps.paths.outputs.directory }}/trace.jsonl
+            ${{ steps.paths.outputs.directory }}/summary.json
+            ${{ steps.paths.outputs.directory }}/stderr.log

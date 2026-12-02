@@ -4285,6 +4285,13 @@ Build Size / Feature report foundation
 
 ## V2-M12 — V2 Hardening / Reference Projects / Shipping
 
+> **連續 Headless 工具已備妥，待手動驗收（2026-12-02）：** Linux AI／Core／Network
+> 工作負載已整合真實 Job 快照／Region 重載、DTLS echo／重連、mapping 回收與程序 RSS／CPU／
+> FD／執行緒量測，並以單一程序／雙時鐘驗證證據。Hosted 短測及持久自管 runner 的 24h／
+> 收集手動 Action 已撰寫，但**尚未執行原生或 24 小時測試**。詳見
+> [驗證狀態](../../Tests/Hardening/headless-soak-validation.md)。Runner 清單 API 回傳 403，可用性
+> 尚未確認；完整參考專案、待合併功能整合、裝置／熱測與正式驗收仍未完成。
+
 > **Portable foundation 進行中（2026-09-27）：** 五個 reference project 現已有
 > machine-readable capability catalog；快速 hardening gate 涵蓋 bounded streaming-style
 > sample、disconnect／reconnect mapping drain、known-good rollback、save corruption rejection、

@@ -2409,6 +2409,12 @@ stripped profiles are authored but not executed; see
 [validation status](../../Tests/MediaStreaming/media-streaming-validation.md). Codec/audio/device,
 live/DRM/general profiles and production acceptance remain open.
 
+M12 now has a prepared Linux headless AI/DTLS continuous-workload harness, actual process metric
+sampling and strict source/process/clock/growth evidence validation. Manual smoke/24h/collection
+entry points are authored but unexecuted; see
+[validation status](../../Tests/Hardening/headless-soak-validation.md). Runner availability and full
+reference-project/device/combined-feature acceptance remain open.
+
 ---
 
 # Milestone Index
