@@ -4666,12 +4666,20 @@ int RunGraphical(std::optional<ProjectState> project,
       record("sprite_edit_menu", Access::SpriteSourceEditingMenu(ui));
       record("atlas_edit_menu", Access::TwoDAssetEditingMenu(ui, true));
       record("clip_edit_menu", Access::TwoDAssetEditingMenu(ui, false));
-      for (std::size_t index = 0; index < 16; ++index)
+      for (std::size_t index = 0; index < 21; ++index)
         if (const auto rect = Access::TwoDAssetEditingRect(ui, index)) {
           const auto name = "asset_edit_" + std::to_string(index);
           record(name.c_str(),
                  std::array{((*rect)[0] + (*rect)[2]) * .5F, ((*rect)[1] + (*rect)[3]) * .5F});
         }
+      if (const auto rect = Access::TwoDAssetEditingRect(ui, 19)) {
+        record("asset_preview_min", std::array{(*rect)[0], (*rect)[1]});
+        record("asset_preview_max", std::array{(*rect)[2], (*rect)[3]});
+      }
+      if (const auto rect = Access::TwoDAssetEditingRect(ui, 20)) {
+        record("asset_editor_min", std::array{(*rect)[0], (*rect)[1]});
+        record("asset_editor_max", std::array{(*rect)[2], (*rect)[3]});
+      }
 #if defined(NEXORA_HAS_2D)
       if (project)
         for (const auto &item : content.Browser().Items())

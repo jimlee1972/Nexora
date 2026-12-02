@@ -2386,6 +2386,11 @@ See [native ownership](../../Engine/Presentation/SceneUiComposition.md).
 
 ## Atlas slicing and Clip editing
 
+Undo, Redo, Save, Cancel and Clip preview actions use named icon buttons; hover for each action's
+name. Rows wrap in a narrow editor. **Asset editing information** opens the shared-save,
+Scene Undo, Cancel and Atlas-gutter guidance. **Shared asset \*** indicates a modified draft.
+Clip sources show readable asset paths, with their IDs available in tooltips.
+
 In Content, right-click an imported `.nx2atlas` and choose **Edit Atlas slices...**. Set a cell
 size, first pixel and gap, then **Slice grid**, or add/remove/edit individual rectangle IDs and
 coordinates. The pixel preview outlines the selected region. Coordinates use top-left pixels;

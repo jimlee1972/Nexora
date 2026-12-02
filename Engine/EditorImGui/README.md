@@ -219,6 +219,21 @@ editing and creation; native acceptance independently inspects saved codec bytes
 Inspector metadata and read-only reopening. See the
 [file contract](../Editor/README.md#existing-main-project-sprite-source-edits).
 
+## Main Atlas and Clip authoring controls
+
+The Atlas/Clip modal uses compact named icon actions and wrapping rows. Shared-save scope,
+Scene Undo limits, Cancel and gutter guidance live in an information popup; errors stay visible.
+A compact changed marker compares the encoded proposal with its baseline. Clip source captions
+use owning draft labels and expose IDs on hover. Draft/history, permission, request publication
+and independent preview semantics retain their existing contract.
+
+The information popup restores its owning item and leaves the editing modal active on dismissal.
+A reserved scrollbar width stabilizes aspect-ratio previews. Original control indices 0..15 are
+unchanged; copied private observations 16..20 cover information, preview actions and rectangles.
+They add no mutation capability. The existing 1x/2x UI test gains narrow, help-dismissal,
+preview-stability and byte-conservation checks; current-source compiled/native validation remains
+pending. See [scope and historical evidence](../../Tools/Build/evidence/EditorWorkflow/Compact-Atlas-Clip-Controls-Linux.md).
+
 ## Main Sprite source Inspector
 
 With `NEXORA_HAS_2D`, the main Inspector selects imported Sprite source UUIDs and clears supported

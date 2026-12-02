@@ -1,12 +1,14 @@
 # Nexora Graphical Editor Roadmap
 
-### Narrow Sprite access feedback — current-source CI pending
+### Compact Atlas/Clip and Sprite feedback — current-source CI pending
 
-The disabled Sprite-source access hint wraps at the Inspector content edge, preserving its
-wording, color and permission gates. This latest-main presentation patch has only static
-validation; previous focused geometry/native results belong to a separately preserved failed
-cohort. Current-source layout/native/full validation and delivery remain pending. See
-[source-specific scope](../../Tools/Build/evidence/EditorWorkflow/Narrow-Sprite-Feedback-Linux.md).
+Atlas/Clip common actions use named icons, wrapping rows and on-demand shared-asset guidance;
+source captions use readable labels. The existing 1x/2x UI checks gain narrow/help/preview and
+file-conservation cases. The Sprite access hint also wraps at the Inspector edge. Original
+authority, history and preview contracts remain. This source has only static validation; earlier
+focused passes belong to separately preserved failed cohorts. Current layout/native/full CI and
+delivery remain pending. See [Atlas/Clip scope](../../Tools/Build/evidence/EditorWorkflow/Compact-Atlas-Clip-Controls-Linux.md)
+and [Sprite feedback scope](../../Tools/Build/evidence/EditorWorkflow/Narrow-Sprite-Feedback-Linux.md).
 ED-WF-05/08/09 and milestone counts are unchanged.
 
 ### Display startup failure context — manual CI pending

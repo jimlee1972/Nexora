@@ -10,8 +10,9 @@ The existing disabled hint `Source editing requires a writable project and stopp
 previously occupied one unwrapped line and could hide its final condition in a narrow Inspector.
 A balanced text-wrap scope now uses the current content edge. The exact wording, disabled color,
 branch priority, permissions, selection/modal/focus, source metadata, Undo/Redo, Save and Scene/
-file behavior remain unchanged. Only the presentation block in
-`SpriteSourceInspectorPanel.inl` changes; no authoring setter or public API is added.
+file behavior remain unchanged. This feedback slice changes only the presentation block in
+`SpriteSourceInspectorPanel.inl`; no authoring setter or public API is added. The same UI PR's
+[Atlas/Clip controls](Compact-Atlas-Clip-Controls-Linux.md) have a separate scope and record.
 
 ## Current-source checks
 

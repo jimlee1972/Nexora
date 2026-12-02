@@ -616,7 +616,7 @@ struct EditorImGuiHost::State final {
   std::optional<TwoDAssetEditingUiRequest> asset_editor_request;
   std::uint64_t asset_editor_next{1};
   std::string asset_editor_status;
-  std::array<std::optional<std::array<float, 4>>, 16> asset_editor_controls{};
+  std::array<std::optional<std::array<float, 4>>, 21> asset_editor_controls{};
   std::optional<std::array<float, 2>> atlas_editor_menu, clip_editor_menu;
   std::optional<SpriteSourceCreator> sprite_creator;
   std::optional<runtime::AssetUuid> sprite_creator_open;
