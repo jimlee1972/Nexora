@@ -4137,6 +4137,13 @@ Motion Matching optional
 
 ## V2-M9 — Timeline / UI V2 / Audio / Media V2
 
+> **原生文字後端實作，待手動驗收（2026-12-02）：** 選配 `RuntimeText` 已加入真正
+> HarfBuzz／FreeType 的明確單一 run shaping、有界自有 RGBA 字集貼圖，以及既有本地化 Runtime
+> Label 到 UiDrawData 的輸出。已宣告 feature／相依，並撰寫僅手動啟動的啟用／剝除、Modular／
+> Monolithic Action 與真實字型／CPU 消費測試，但**尚未編譯或執行**。詳見
+> [驗證狀態](../../Tests/RuntimeText/runtime-text-validation.md)。段落 bidi／itemization／fallback、
+> 樣式／換行排版及原生 GPU／手機文字仍未完成，V2-M9 維持未驗收。
+
 > **Portable foundation 進行中（2026-09-27）：** `PresentationV2` 已提供可 deterministic
 > scrub／seek 的 Timeline data model、priority Camera Rig、Flex／Grid layout、沿用既有
 > `LocalizationTable` 的 RichText、StyleSheet／Theme resolution、accessibility semantics、

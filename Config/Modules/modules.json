@@ -107,6 +107,28 @@
       ]
     },
     {
+      "name": "RuntimeText",
+      "feature": "NEXORA_ENABLE_RUNTIME_TEXT",
+      "dependencies": [
+        "Runtime",
+        "Presentation"
+      ],
+      "external_dependencies": [
+        {
+          "package": "Freetype",
+          "target": "Freetype::Freetype",
+          "minimum_version": "2.10",
+          "provider": "FREETYPE_HARFBUZZ"
+        },
+        {
+          "package": "harfbuzz",
+          "target": "harfbuzz::harfbuzz",
+          "minimum_version": "3.0",
+          "provider": "FREETYPE_HARFBUZZ"
+        }
+      ]
+    },
+    {
       "name": "AIIntegration",
       "feature": "NEXORA_ENABLE_AI_RUNTIME_BRIDGE",
       "dependencies": [

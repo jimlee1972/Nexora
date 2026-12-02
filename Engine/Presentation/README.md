@@ -1227,3 +1227,12 @@ after destruction. Callers keep IDs immutable and avoid recycling them within a 
 owners may be released after the synchronous call returns. No C/Gameplay wire or shader changes.
 The native retirement fixture submits80 replacement generations/160frames, exceeding cache
 capacity while preserving another Scene owner and an independent same-integer UI texture.
+
+## Optional Runtime text packet producer
+
+[RuntimeText](../RuntimeText/README.md) is an optional client producer of ordinary indexed UiDrawData
+and immutable grayscale-coverage RGBA atlases. It adds no shader, native handle, pass, renderer
+fallback or ownership change. Existing one-UI-pass admission, texture generations and between-frame
+retirement remain authoritative. New CPU producer tests are authored but unexecuted; native text
+submission/GPU/display acceptance is not claimed. RuntimeText depends on Runtime and Presentation,
+with neither gaining a reverse dependency.

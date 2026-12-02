@@ -285,6 +285,11 @@ list virtualization at scale, locale switching and fallback-locale resolution, d
 localization refresh, logical-resolution independence, UTF-8 IME composition/undo and invalid-UTF-8
 rejection, and a 10,000-event input routing performance baseline.
 
+The optional [RuntimeText adapter](../RuntimeText/README.md) now provides actual HarfBuzz/FreeType
+single-run shaping and owning Presentation packets for already-localized document Labels/Buttons.
+Its enabled backend and target rendering await manual acceptance. It is OFF by default and keeps
+Runtime free of a reverse dependency; paragraph bidi/fallback/style-layout gates remain open.
+
 ## V1-M4 scene vertical slice
 
 `World` owns scenes and their entities. Entity identifiers remain stable across scene

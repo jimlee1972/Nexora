@@ -4131,6 +4131,14 @@ Motion Matching optional
 
 ## V2-M9 — Timeline / UI V2 / Audio / Media V2
 
+> **Native text backend implementation, pending manual acceptance (2026-12-02):** Optional
+> `RuntimeText` adds actual HarfBuzz/FreeType explicit single-run shaping, bounded owning RGBA atlases
+> and existing UiDrawData output from localized Runtime labels. Feature/dependencies are declared;
+> a manual-only enabled/stripped Modular/Monolithic Action and real-font/CPU-consumer tests are
+> authored but **not built or run**. See [validation status](../../Tests/RuntimeText/runtime-text-validation.md).
+> Paragraph bidi/itemization/fallback, style/line layout and native GPU/mobile text remain open.
+> V2-M9 is unchanged and unaccepted.
+
 > **Portable foundation in progress (2026-09-27):** `PresentationV2` now provides a deterministic
 > Timeline data model with scrub/seek, priority Camera Rig, Flex/Grid layout, RichText routed through
 > the existing `LocalizationTable`, StyleSheet/Theme resolution, accessibility semantics,

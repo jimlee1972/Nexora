@@ -2382,6 +2382,12 @@ These foundations are not acceptance substitutes for production media backends, 
 build infrastructure, Android/iOS/Desktop/Server remote-tool hosts, complete reference projects,
 24h+ soaks, or real mobile thermal evidence. V2-M9, M10, M11, and M12 therefore remain unmarked.
 
+M9 additionally has optional HarfBuzz/FreeType single-run text shaping, bounded owning atlases and
+localized Runtime label → Presentation packet integration. Real-font/CPU-consumer and feature-strip
+checks have a manual-only Action but have not run; see
+[validation status](../../Tests/RuntimeText/runtime-text-validation.md). General paragraph/layout and
+target-GPU/device acceptance remain open.
+
 ---
 
 # Milestone Index
