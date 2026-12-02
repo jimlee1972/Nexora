@@ -263,3 +263,107 @@ compute entry and deterministic bytes, rejects mismatched workers and invalid so
 runs `spirv-val` when that external validator is available. See
 [executor evidence](production-executors-acceptance.md). GPU execution, heterogeneous SDK/platform
 parity and full distributed production-build acceptance remain open.
+
+
+## Signed LiveOps generations (manual acceptance pending)
+
+`SignedLiveOps.py` adds an Ed25519 envelope and a durable SQLite content registry around the
+existing `PatchVerificationTransaction` data-only checks. The implementation and test cases are
+present; runtime/native acceptance is pending an explicitly requested manual Action. This does
+not certify production key provisioning, fleet rollout or Runtime host integration. Commands below
+are host operations for an explicitly initiated workflow; never run them automatically on changes.
+
+The signature message is the exact byte concatenation:
+
+```text
+UTF-8("Nexora.LiveOps.Manifest.v1") + 0x00 + canonical_bytes({"key_id":key_id,"manifest":manifest})
+```
+
+`canonical_bytes` is the existing sorted-key/minified UTF-8 JSON encoding with a trailing newline.
+The manifest's application, channel, positive signed-64-bit generation, action, rollback target and
+sorted entries are all protected. Key IDs are lowercase SHA-256 of raw 32-byte Ed25519 public keys;
+signatures are raw 64-byte pure Ed25519, not Ed25519ph. A native host can verify the same message
+with `nexora::cryptography::VerifyEd25519`; the commandlet explicitly selects an OpenSSL >=3 executable.
+This does not change the native module's optional/NONE/cross-compiling behavior. Missing providers,
+wrong keys/actions/context, malformed envelopes and signature failures reject without activation.
+
+Envelopes contain exactly schema_version=1, key_id, manifest and signature (128 lowercase hex
+digits). Manifests contain exactly schema_version=1, application, channel, generation, action,
+rollback_of and entries. Deploy uses rollback_of=null; rollback uses an older target generation.
+Entries contain path, kind, size and sha256. Limits are 128 KiB per JSON document, 128 entries,
+8 MiB per file and 64 MiB per bundle. Paths have at most eight ASCII components/240 characters;
+absolute/dot/parent/drive/device paths, symlinks in payload directories, trailing dots and
+case-insensitive aliases reject. Kinds and native-code extension/magic rejection use the existing
+production policy. Signature validity never substitutes for payload verification.
+
+The host owns a separate trusted-policy JSON file. This template requires real provisioned public
+keys and their corresponding IDs, supplied independently of received envelopes:
+
+```json
+{"schema_version":1,"application":"reference-app","channel":"stable","keys":[{"id":"<sha256-of-raw-public-key>","public_key":"<64-lowercase-hex-digits>","actions":["deploy"]}]}
+```
+
+At most sixteen public keys are accepted. Actions are explicit deploy/rollback permissions. Policy
+objects own immutable keys and context. Key rotation/revocation takes effect for future activation
+when the host opens the new policy; it does not erase already accepted content. Private keys never
+belong in envelopes, policies, the content ledger, arguments as values, logs or Beads. The signer
+reads a regular caller-owned PEM file, snapshots at most 8 KiB, and on POSIX requires owner-only
+permissions. It uses a protected temporary key copy and checks the Ed25519 public-key DER shape
+before signing. Temporary copies are removed on normal return; host cleanup owns abrupt-process
+remnants. Python does not guarantee in-memory key zeroization. Encrypted/HSM-backed keys and formal
+key lifecycle management remain separate adapters. Windows ACL protection remains host policy.
+
+`LiveOpsRegistry` owns a local caller-selected root and one application/channel namespace. POSIX
+roots must be caller-owned without group/other write permissions; the database path cannot be a
+symlink or hard-link alias; the database also requires caller ownership and protected write
+permissions on POSIX. The root and its parents must be trusted storage. Every call opens/closes its own SQLite
+connection; foreign keys, explicit transactions and synchronous=FULL preserve the ledger's commit
+boundary. Signature checks and deploy-directory reads happen before the write transaction. The
+transaction checks the persistent high-water generation, verifies/reuses immutable payload bytes,
+inserts the complete generation and updates the active pointer together. Failure rolls back all of
+these writes. No file tree or remote app is independently activated outside this ledger.
+
+Readers explicitly pin a generation and receive owning bytes through `read(token,path)`; existing
+pins continue reading the old content across activation/restart. A read currently validates the
+whole bounded bundle before returning one payload; native streaming/cache adapters remain separate.
+Release is idempotent. Pins are
+persistent references, not time leases: supervisors must release owned tokens after crashed
+consumers. There are at most 128 pins. Draining requires a retired, unpinned, non-known-good
+generation and removes only unreferenced payloads. Caller-owned exported bytes remain theirs.
+
+Activation alone does not mark content healthy. The host must inspect/use the current generation,
+then explicitly call mark_good. Only the two latest acknowledged healthy generations are retained
+as protected rollback targets. A rollback requires a rollback-authorized key, matching target
+entries and a retained known-good target. It creates a **new higher generation** containing those
+verified bytes, preserving anti-replay state. Current/old signed generations cannot be reapplied;
+a caller uncertain after a failed response inspects status before retrying with a new generation.
+The high-water mark survives drain and restart; backup restoration must preserve it.
+
+The default payload quota is 256 MiB of unique bytes, configurable by the registry host up to
+8 GiB. There are 31 normal deployment slots plus one reserved rollback slot. Terminal snapshots
+and persistent pins count toward resource admission. Rollback reuses existing verified blobs;
+additional rollback admission still needs a free metadata slot. Root ownership, backups, disk
+capacity, reader cleanup, health decisions and process supervision belong to the host.
+
+`manifest_for_payloads()` constructs a deploy manifest from portable paths mapped to (kind,bytes).
+`rollback_manifest(new_generation,target)` constructs the unsigned known-good rollback descriptor.
+The operator signs those manifests using the chosen private-key file, then the recipient applies
+them using only trusted public-key policy and verified payloads:
+
+```text
+SignedLiveOps.py [--openssl /trusted/bin/openssl] sign manifest.json --private-key release.pem --output signed.json
+SignedLiveOps.py apply signed.json --root state --policy trusted.json --payload-directory payloads
+SignedLiveOps.py status --root state --policy trusted.json
+SignedLiveOps.py mark-good --root state --policy trusted.json --generation 1
+SignedLiveOps.py rollback-manifest --root state --policy trusted.json --generation 3 --target 1 --output rollback.json
+SignedLiveOps.py sign rollback.json --private-key rollback.pem --output rollback-signed.json
+SignedLiveOps.py apply rollback-signed.json --root state --policy trusted.json
+```
+
+The `pin`, `read`, `release` and `drain` commands expose reader lifecycle operations. `read` writes
+one owning payload to an explicitly chosen output file. All CLI errors use fixed categories without
+private key/input dumps. `build.signed_liveops` is registered for manual-Action acceptance with
+runtime-generated private keys, an RFC8032 public verification vector, tamper/context/action/native
+policy rejection, real subprocess readers/activators, health-gated rollback, persistent pins,
+transaction-failure recovery, quota rejection and the rollback reserve. See
+[validation status](signed-liveops-validation.md); none of those runtime cases is claimed passed yet.
