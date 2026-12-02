@@ -1,0 +1,34 @@
+{
+  "base_head": "905153caf7f0e706cf8b970defc027c8630d5606",
+  "first_run": 46795669711,
+  "failed_job": 143169406367,
+  "diagnostic": "MSVC C4456 /WX: inner capture at EditorImGui.cpp5364 shadows capture at4919",
+  "before_sha256": "28b9cad1b1792854083cb5a410d04d93a4368ad7ef3e1a4fb884507cc2ad7e15",
+  "after_sha256": "5fccc912cc2dcb93ab307f111e5dda1ab7ef6990ce87436bbff8e5c9a4045dd3",
+  "change": "Rename only the local lambda and its three calls to capture_rename_control",
+  "imgui_revision": "4806a1924ff6181180bf5e4b8b79ab4394118875",
+  "validation": {
+    "original_shadow_syntax_exit": 1,
+    "fixed_shadow_syntax_exit": 0,
+    "full_development_configure": 0,
+    "full_development_build": 0,
+    "full_development_ctest": {
+      "exit_code": 0,
+      "registered": 296,
+      "passed": 296,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 251.01
+    }
+  },
+  "windows_retry": "PENDING",
+  "artifacts": {
+    "ci-repair-configure.log.gz": "62dd08cbf9b613a5a61d3d0b2e6c4674356c4254eb252a5304415468647d2bee",
+    "ci-repair-build.log.gz": "7401f61d05411f6e9d553f8f50c0b1986a006fb831f88875f18920a0d146898e",
+    "ci-repair-ctest.log.gz": "627ae5528043033620f19561c08ccf941651c7a01a1517685a5b70f095ae7de3",
+    "ci-repair-ui-syntax.log.gz": "f61f27bd17de546264aa58f40f3aafaac7021e0ef69c17f6b1b4cd7664a037ec",
+    "ci-repair-ui-syntax-before.log.gz": "68adc63c6f27164b274d2dfffce0540611da83edafb4b6b06b56e404ae9cd61f",
+    "ci-repair-ui-syntax-command.json.gz": "e4a70f8827a2c44f6eb06835d9222c006864d25e098d6d8fbef3df72b89c4fb4",
+    "windows-ci-first.log.gz": "c3640bce3a39cee8c66868564ab3c25763be7fc1962035ad322c0caef7b97cb7"
+  }
+}

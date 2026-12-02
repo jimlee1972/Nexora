@@ -80,3 +80,21 @@ No Windows/DX12, macOS/Metal, physical-host, minimum-hardware or graphical Edito
 acceptance ran here. C/Zig tables, persistent SortingGroup components, hierarchy attachment,
 Inspector controls, Sprite sliced/tiled rendering, masks and animation state machines remain
 open in [the plan](../../../../Roadmap/en/Advanced_Sprite_Plan.md).
+
+## Windows CI compile follow-up
+
+Manual Build [46795669711](https://github.com/jimlee1972/Nexora/actions/runs/46795669711),
+head `905153ca`, failed in Windows job `143169406367` before tests: the existing rename-dialog
+`capture` lambda at EditorImGui.cpp:5364 shadows the outer `capture` at line 4919, rejected by
+MSVC C4456 with warnings as errors. SortingGroup source compiled before that failure.
+The four-line identifier-only repair names the inner helper and its three calls
+`capture_rename_control`; runtime behavior and ED-WF ownership are unchanged.
+
+The original UI source fails a separate GCC14 `-Wshadow=local -Werror -fsyntax-only` check;
+the repaired exact source passes with TwoD/test access enabled and pinned ImGui
+`4806a1924ff6181180bf5e4b8b79ab4394118875`. No warning is disabled. The repaired source also
+passes a fresh complete Linux configure/build/CTest: **296/296**, zero failures/skips,
+**251.01 seconds**. Existing Shipping/TwoD code hashes are unchanged by this identifier repair.
+[The follow-up receipt](ci-repair.json) retains hashes, commands, failures and full logs.
+A new exact-head Windows CI run is still required; the Linux syntax result is not MSVC runtime
+or graphical workflow acceptance.

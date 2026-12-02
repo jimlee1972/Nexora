@@ -5361,7 +5361,7 @@ void DrawContentBrowser(StateT &state, ProjectContentSession &content, AssetImpo
                        state.content_rename_generation == browser.ProjectGeneration() &&
                        state.content_rename_root == content.Root() &&
                        state.content_rename_path == item->path;
-    const auto capture = [&](std::size_t control) {
+    const auto capture_rename_control = [&](std::size_t control) {
       if (valid && !ImGui::GetCurrentWindow()->Hidden && ImGui::IsItemVisible() &&
           !(ImGui::GetItemFlags() & ImGuiItemFlags_Disabled)) {
         const auto minimum = ImGui::GetItemRectMin(), maximum = ImGui::GetItemRectMax();
@@ -5374,9 +5374,9 @@ void DrawContentBrowser(StateT &state, ProjectContentSession &content, AssetImpo
     const bool submit =
         ImGui::InputText("Filename", state.content_rename.data(), state.content_rename.size(),
                          ImGuiInputTextFlags_AutoSelectAll | ImGuiInputTextFlags_EnterReturnsTrue);
-    capture(0);
+    capture_rename_control(0);
     const bool apply = detail::IconButton("Apply", detail::EditorIcon::Apply);
-    capture(1);
+    capture_rename_control(1);
     if (valid && (apply || submit)) {
       if (content.Rename(*state.content_rename_target, state.content_rename.data())) {
         state.content_rename_target.reset();
@@ -5388,7 +5388,7 @@ void DrawContentBrowser(StateT &state, ProjectContentSession &content, AssetImpo
     }
     ImGui::SameLine();
     const bool cancel = detail::IconButton("Cancel", detail::EditorIcon::Cancel);
-    capture(2);
+    capture_rename_control(2);
     if (!valid || cancel || ImGui::IsKeyPressed(ImGuiKey_Escape)) {
       state.content_rename_target.reset();
       ImGui::ClearActiveID();
