@@ -4162,8 +4162,13 @@ Capture / Encoder optional
 > content-addressed artifacts, deterministic derivation/work IDs for shader/HLOD/cook jobs, a
 > local-first Shared DDC fallback, transactional patch verification, generation pin/drain, data-only
 > overlays/localization packs, and native executable rejection by extension and binary magic.
-> `build.v2_production_toolchain` covers the headless contract. Hosted DDC, distributed worker
-> deployment, signing, and production rollout remain open, so V2-M10 is not yet accepted.
+> `build.v2_production_toolchain` covers the headless contract. ✅ The Shared DDC reference service
+> now adds bearer-authenticated HTTP, transactional persistent immutable storage with quotas, verified
+> remote fill, and actual import/cook commandlet integration. `build.shared_ddc_service` covers
+> independent processes, concurrent collision/deduplication, restart and outage fallback; see
+> [acceptance evidence](../../Tools/Production/shared-ddc-acceptance.md). Remote clients require HTTPS
+> outside numeric loopback. Hosted availability, distributed scheduler/worker deployment, signing,
+> and production rollout remain open, so V2-M10 is not yet accepted.
 
 Construction:
 

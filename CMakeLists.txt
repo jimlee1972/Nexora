@@ -322,4 +322,9 @@ if(BUILD_TESTING)
     NAME build.v2_production_toolchain
     COMMAND "${Python3_EXECUTABLE}"
             "${CMAKE_CURRENT_SOURCE_DIR}/Tools/Production/TestNexoraTool.py")
+  add_test(
+    NAME build.shared_ddc_service
+    COMMAND "${Python3_EXECUTABLE}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/Tools/Production/TestSharedDdc.py")
+  set_tests_properties(build.shared_ddc_service PROPERTIES TIMEOUT 60)
 endif()

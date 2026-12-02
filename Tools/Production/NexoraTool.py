@@ -80,6 +80,8 @@ class DerivedDataCache:
         return sha256(canonical_bytes(descriptor))
 
     def path(self, key: str) -> Path:
+        if not re.fullmatch(r"[0-9a-f]{64}", key):
+            raise ValueError("invalid DDC derivation key")
         return self.root / key[:2] / key[2:]
 
     def load(self, key: str) -> bytes | None:
@@ -88,10 +90,18 @@ class DerivedDataCache:
 
     def store(self, key: str, artifact: bytes) -> Path:
         path = self.path(key)
-        if path.exists() and path.read_bytes() != artifact:
-            raise RuntimeError(f"DDC collision for {key}")
-        if not path.exists():
-            write_atomic(path, artifact)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        temporary = path.with_name(f".{path.name}.{os.getpid()}.{secrets.token_hex(8)}.tmp")
+        try:
+            temporary.write_bytes(artifact)
+            try:
+                # Publish without replacement: competing writers cannot overwrite an immutable key.
+                os.link(temporary, path)
+            except FileExistsError:
+                if path.read_bytes() != artifact:
+                    raise RuntimeError(f"DDC collision for {key}") from None
+        finally:
+            temporary.unlink(missing_ok=True)
         return path
 
 
@@ -153,6 +163,11 @@ class SharedDerivedDataCache:
         self.local = local
         self.remote_get = remote_get
         self.remote_put = remote_put
+
+    key = staticmethod(DerivedDataCache.key)
+
+    def path(self, key: str) -> Path:
+        return self.local.path(key)
 
     def load(self, key: str) -> bytes | None:
         local = self.local.load(key)
@@ -305,7 +320,8 @@ def worker_request(request: dict[str, Any]) -> dict[str, Any]:
     return {"artifact_hex": artifact.hex()}
 
 
-def isolated_import(source: Path, ddc: DerivedDataCache, settings: dict[str, Any]) -> dict[str, Any]:
+def isolated_import(source: Path, ddc: DerivedDataCache | SharedDerivedDataCache,
+                    settings: dict[str, Any]) -> dict[str, Any]:
     # Read the source exactly once and hand the worker those same bytes
     # (rather than a path it re-reads independently), so the artifact's
     # embedded source_sha256 and the DDC cache key it is stored under always
@@ -316,6 +332,11 @@ def isolated_import(source: Path, ddc: DerivedDataCache, settings: dict[str, Any
         source_bytes = source.read_bytes()
     except OSError as error:
         return {"ok": False, "error": str(error)}
+    key = ddc.key(source_bytes, "raw", "1", settings)
+    cached = ddc.load(key)
+    if cached is not None:
+        return {"ok": True, "key": key, "artifact": str(ddc.path(key)),
+                "artifact_sha256": sha256(cached)}
     request = {"source_hex": source_bytes.hex(), "settings": settings}
     process = subprocess.run(
         [sys.executable, str(Path(__file__).resolve()), "_worker"],
@@ -325,7 +346,6 @@ def isolated_import(source: Path, ddc: DerivedDataCache, settings: dict[str, Any
         return {"ok": False, "error": f"import worker exited with code {process.returncode}"}
     response = json.loads(process.stdout)
     artifact = bytes.fromhex(response["artifact_hex"])
-    key = ddc.key(source_bytes, "raw", "1", settings)
     path = ddc.store(key, artifact)
     return {"ok": True, "key": key, "artifact": str(path), "artifact_sha256": sha256(artifact)}
 
@@ -421,6 +441,9 @@ def parser() -> argparse.ArgumentParser:
         command.add_argument("inputs", nargs="+", type=Path)
         command.add_argument("--ddc", type=Path, required=True)
         command.add_argument("--output", type=Path)
+        if name != "validate":
+            command.add_argument("--shared-ddc-url")
+            command.add_argument("--shared-ddc-token-file", type=Path)
     diff = commands.add_parser("diff")
     diff.add_argument("before", type=Path)
     diff.add_argument("after", type=Path)
@@ -465,6 +488,13 @@ def main() -> int:
         failures = []
         results = []
         cache = DerivedDataCache(args.ddc)
+        if args.command != "validate":
+            if bool(args.shared_ddc_url) != bool(args.shared_ddc_token_file):
+                raise ValueError("shared DDC requires both URL and token file")
+            if args.shared_ddc_url:
+                from SharedDdc import HttpSharedDdc
+                remote = HttpSharedDdc(args.shared_ddc_url, args.shared_ddc_token_file)
+                cache = SharedDerivedDataCache(cache, remote.get, remote.put)
         for source in sorted(args.inputs, key=lambda path: path.as_posix()):
             if not source.is_file():
                 failures.append({"source": str(source), "error": "not a file"})
