@@ -4193,6 +4193,12 @@ Capture / Encoder optional
 > 詳見[Executor 證據](../../Tools/Production/production-executors-acceptance.md)。完整 asset／shader
 > profile、engine ingestion、worker fleet／hosted availability、保留紀錄管理、簽章與 production rollout
 > 仍待完成，因此 V2-M10 尚未驗收。
+>
+> Signed LiveOps 程式碼現已加入，但待使用者明確要求的手動驗收：domain／context 綁定 Ed25519
+> manifest、不可變 trusted-key action、交易式持久化世代啟用、明確健康確認後的向前回滾、持久化
+> pin／drain 與有上限的內容／snapshot 接單。測試矩陣已撰寫、尚未執行；詳見
+> [驗證狀態](../../Tools/Production/signed-liveops-validation.md)。簽章／rollout gate 在取得執行證據前
+> 維持未標記。
 
 施工：
 

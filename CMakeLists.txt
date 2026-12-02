@@ -338,4 +338,7 @@ if(BUILD_TESTING)
     "${CMAKE_CURRENT_SOURCE_DIR}/Tools/Production/TestProductionExecutors.py" shader)
   set_tests_properties(build.hlod_mesh_workers build.shader_compile_workers PROPERTIES TIMEOUT 60)
   set_tests_properties(build.shader_compile_workers PROPERTIES SKIP_RETURN_CODE 77)
+  add_test(NAME build.signed_liveops COMMAND "${Python3_EXECUTABLE}"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Tools/Production/TestSignedLiveOps.py")
+  set_tests_properties(build.signed_liveops PROPERTIES TIMEOUT 120 SKIP_RETURN_CODE 77)
 endif()

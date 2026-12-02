@@ -4190,6 +4190,13 @@ Capture / Encoder optional
 > [executor evidence](../../Tools/Production/production-executors-acceptance.md). Full asset/shader
 > profiles, engine ingestion, worker fleet/hosted availability, retention administration, signing
 > and production rollout remain open, so V2-M10 is not yet accepted.
+>
+> Signed LiveOps implementation is now present but pending user-requested manual acceptance:
+> domain/context-bound Ed25519 manifests, immutable trusted-key actions, transactional durable
+> generation activation, explicit health-gated forward rollback, persistent pins/drain and bounded
+> payload/snapshot admission. The test matrix is authored, not executed; see
+> [validation status](../../Tools/Production/signed-liveops-validation.md). Signing/rollout gates
+> remain unmarked until runtime evidence exists.
 
 Construction:
 
