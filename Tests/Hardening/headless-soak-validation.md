@@ -19,8 +19,8 @@ Authored, **not executed**:
   duplicate/reordered checkpoints, booleans, wrong work counters, clock/gap tampering, missing end,
   mapping/trace/RSS/FD/thread growth and RSS trends. A short synthetic smoke never becomes 24h.
 - Manual prerequisite gate: existing AI navigation jobs, independent-process native DTLS, all three
-  session-epoch backends, synthetic evidence contract and headless dependency closure; exact seven
-  tests with no skips.
+  session-epoch backends, synthetic evidence contract, headless dependency closure, cooked NavMesh
+  and its linked diagnostics case; exact nine tests with no skips.
 - Manual actual 60s or 86,400s continuous supervisor process; local terminal evidence revalidation;
   explicit later collector revalidation/upload for a real 24h run. No staged short-job summation.
 
@@ -36,7 +36,8 @@ so no eligible runner availability was established. No remote runner, infrastruc
 setting or build was modified. Pending actual manual tests and a confirmed persistent cloud runner
 must remain explicit blockers; one short result or a native unavailable skip cannot close this task.
 
-This harness uses merged navigation/transport foundations. It is not the five complete reference
+This harness uses navigation/transport foundations in the combined candidate; the new cooked
+NavMesh/diagnostics integration is a separate prerequisite. It is not the five complete reference
 projects, new cooked NavMesh/remote diagnostics integration, signed LiveOps/DDC/text/media long soak,
 GPU streaming or real mobile thermal acceptance. Those gates require their own current-source
 integration and evidence. Keep the goal/task open until their applicable acceptance is satisfied.

@@ -4144,6 +4144,13 @@ Motion Matching optional
 
 ## V2-M9 — Timeline / UI V2 / Audio / Media V2
 
+> **原生文字後端實作，待手動驗收（2026-12-02）：** 選配 `RuntimeText` 已加入真正
+> HarfBuzz／FreeType 的明確單一 run shaping、有界自有 RGBA 字集貼圖，以及既有本地化 Runtime
+> Label 到 UiDrawData 的輸出。已宣告 feature／相依，並撰寫僅手動啟動的啟用／剝除、Modular／
+> Monolithic Action 與真實字型／CPU 消費測試，但**尚未編譯或執行**。詳見
+> [驗證狀態](../../Tests/RuntimeText/runtime-text-validation.md)。段落 bidi／itemization／fallback、
+> 樣式／換行排版及原生 GPU／手機文字仍未完成，V2-M9 維持未驗收。
+
 > **VOD 傳輸實作，待手動驗收（2026-12-02）：** 選配 `MediaStreaming` 已加入真實有界
 > libcurl 傳輸、HLS fMP4／靜態 DASH SegmentList、實測吞吐量／緩衝導向 ABR、Core Job，以及
 > 回到既有 VideoPlayer 的有界 seek 世代解碼交接。獨立 HTTP／FFmpeg／ffprobe 測試與僅手動
@@ -4277,6 +4284,13 @@ Build Size / Feature report foundation
 ---
 
 ## V2-M12 — V2 Hardening / Reference Projects / Shipping
+
+> **雲端整合候選版本，執行仍待驗收（2026-12-02）：** 已將 PR831–836 的固定來源整合至
+> 同一候選分支，保留兩個選配原生模組與各 gate，並加入真實檔案 NavMesh → 查詢／過期 →
+> 驗證身分診斷的串接案例。僅手動啟動的四工作 client／headless × Modular／Monolithic
+> 矩陣要求測試註冊／無 skip 與 client feature 剝除，但**尚未編譯或執行**。詳見
+> [候選狀態](../../Tests/Hardening/cloud-integration-validation.md)。Main、完整參考專案、24h 證據與
+> 目標裝置／正式驗收均未變更。
 
 > **連續 Headless 工具已備妥，待手動驗收（2026-12-02）：** Linux AI／Core／Network
 > 工作負載已整合真實 Job 快照／Region 重載、DTLS echo／重連、mapping 回收與程序 RSS／CPU／

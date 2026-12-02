@@ -33,7 +33,7 @@ jobs:
       - name: Test actual shaping and CPU draw packet consumption
         run: >-
           ctest --test-dir build/runtime-text --output-on-failure --no-tests=error
-          -R '^runtime_text\.native_shaping_packets$' --output-junit runtime-text.xml
+          -R '^runtime_text\.native_shaping_packets$' --output-junit "$GITHUB_WORKSPACE/build/runtime-text/runtime-text.xml"
       - name: Require real-font execution without skips
         shell: python
         run: |

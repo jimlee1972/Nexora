@@ -4139,6 +4139,14 @@ Motion Matching optional
 
 ## V2-M9 — Timeline / UI V2 / Audio / Media V2
 
+> **Native text backend implementation, pending manual acceptance (2026-12-02):** Optional
+> `RuntimeText` adds actual HarfBuzz/FreeType explicit single-run shaping, bounded owning RGBA atlases
+> and existing UiDrawData output from localized Runtime labels. Feature/dependencies are declared;
+> a manual-only enabled/stripped Modular/Monolithic Action and real-font/CPU-consumer tests are
+> authored but **not built or run**. See [validation status](../../Tests/RuntimeText/runtime-text-validation.md).
+> Paragraph bidi/itemization/fallback, style/line layout and native GPU/mobile text remain open.
+> V2-M9 is unchanged and unaccepted.
+
 > **VOD transport implementation, pending manual acceptance (2026-12-02):** Optional
 > `MediaStreaming` adds actual bounded libcurl transfer, HLS fMP4/static DASH SegmentList catalogs,
 > measured-throughput/buffer-aware ABR, Core jobs and bounded seek-epoch decoder handoff through
@@ -4277,6 +4285,14 @@ Build Size / Feature report foundation
 ---
 
 ## V2-M12 — V2 Hardening / Reference Projects / Shipping
+
+> **Combined cloud candidate, runtime still pending (2026-12-02):** Pinned PR831–836 sources
+> are assembled on one candidate with both optional native modules, preserved gates and a linked
+> actual-file NavMesh → query/stale → authenticated diagnostics test. A manual-only four-job
+> client/headless × Modular/Monolithic recipe requires exact test registration/no skips and client
+> feature stripping, but **has not built or run**. See
+> [candidate status](../../Tests/Hardening/cloud-integration-validation.md). Main, complete reference
+> projects, 24h evidence and target-device/production acceptance are unchanged.
 
 > **Continuous headless harness prepared, pending manual acceptance (2026-12-02):** A Linux
 > AI/Core/Network workload now combines actual job snapshots/region reload, DTLS echo/reconnect,

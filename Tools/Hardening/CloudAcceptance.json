@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "profiles": {
+    "client": {
+      "cache": {
+        "NEXORA_HEADLESS": "OFF",
+        "NEXORA_ENABLE_RUNTIME_TEXT": "ON",
+        "NEXORA_ENABLE_MEDIA_STREAMING": "ON",
+        "NEXORA_NETWORK_DTLS_BACKEND": "OPENSSL",
+        "NEXORA_CRYPTOGRAPHY_BACKEND": "OPENSSL"
+      },
+      "tests": [
+        "ai.navigation_jobs",
+        "ai.navmesh_streaming",
+        "hardening.navmesh_remote_diagnostics",
+        "hardening.headless_integration_smoke",
+        "hardening.soak_evidence_contract",
+        "network.native_udp",
+        "network.native_dtls",
+        "network.native_udp_process",
+        "network.native_dtls_process",
+        "network.session_epoch_portable",
+        "network.session_epoch_udp",
+        "network.session_epoch_dtls",
+        "network.remote_diagnostics_collector",
+        "network.remote_diagnostics_dtls",
+        "network.remote_diagnostics_process",
+        "build.shared_ddc_service",
+        "build.distributed_cook_workers",
+        "build.hlod_mesh_workers",
+        "build.shader_compile_workers",
+        "build.signed_liveops",
+        "cryptography.ed25519_sha256",
+        "animation.v2_m8_character_pose_runtime",
+        "animation.v2_m8_character_motor_integration",
+        "runtime_text.native_shaping_packets",
+        "media_streaming.policy",
+        "media_streaming.http_process"
+      ]
+    },
+    "headless": {
+      "cache": {
+        "NEXORA_HEADLESS": "ON",
+        "NEXORA_ENABLE_RUNTIME_TEXT": "OFF",
+        "NEXORA_ENABLE_MEDIA_STREAMING": "OFF",
+        "NEXORA_NETWORK_DTLS_BACKEND": "OPENSSL"
+      },
+      "tests": [
+        "ai.navigation_jobs",
+        "ai.navmesh_streaming",
+        "hardening.navmesh_remote_diagnostics",
+        "hardening.headless_integration_smoke",
+        "hardening.soak_evidence_contract",
+        "network.native_udp",
+        "network.native_dtls",
+        "network.native_udp_process",
+        "network.native_dtls_process",
+        "network.session_epoch_portable",
+        "network.session_epoch_udp",
+        "network.session_epoch_dtls",
+        "network.remote_diagnostics_collector",
+        "network.remote_diagnostics_dtls",
+        "network.remote_diagnostics_process",
+        "network.v2_m5_headless_dependency"
+      ]
+    }
+  }
+}

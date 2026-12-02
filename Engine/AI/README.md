@@ -90,6 +90,92 @@ deterministic Utility AI, learned-policy action compatibility, influence cost sa
 self-play lifecycle, bounded/fair multi-world service, deterministic world seeds, per-world deferred
 policy isolation, and failure isolation. Production NavMesh streaming, policy backends, and large-scale/distributed multi-world training remain later V2-M7 work packages.
 
+## Cooked triangle NavMesh streaming reference (manual acceptance pending)
+
+`NavMeshStreaming.h` adds a bounded cooked-surface profile rather than treating the earlier node
+or Runtime gameplay `NavPoint` graph as a polygon mesh. It stays in AI → Core; no Renderer,
+Runtime, resource-manager dependency or new module/feature gate is introduced. Code and authored
+`ai.navmesh_streaming` tests currently have static checks only. See
+[validation status](../../Tests/AI/navmesh-streaming-validation.md); production V2-M7 remains open.
+
+`NavMeshTile` owns 1–1,024 finite vertices and 1–512 XZ-counterclockwise triangles. Coordinates are
+absolute doubles bounded to ±1,000,000; XZ double-area must exceed 1e-8 and the surface gradient
+must not exceed the explicit 45-degree walkability profile. Vertical/degenerate/wrong-winding faces,
+duplicate index triples and invalid vertex indices are rejected. A trusted cooker must supply a
+nonoverlapping manifold triangulation and already account for agent radius, steps and clearance;
+this loader does not infer collision clearance or detect arbitrary overlapping triangle interiors.
+No Recast/Detour ABI, raw pointers, runtime triangulation or dynamics backend is embedded.
+
+The `NXNM` wire profile is strict little-endian: four-byte magic, uint16 version 1, uint16 zero
+reserved flags, uint32 tile ID, uint64 revision, uint32 vertex count and uint32 triangle count
+(28-byte header), then three IEEE754 float64 coordinates per vertex and three uint16 indices per
+triangle. No trailing bytes or unchecked count allocations are accepted. Tiles are at most 32 KiB;
+positive IDs are at most 2^22−1 and revisions are nonzero. Triangle slots 1..512 reserve ten low
+node-ID bits: `(tile_id << 10) | slot`, retaining stable IDs across unload/reload. Revisions are
+strictly increasing while a tile is resident. After explicit unload a requested older revision is
+permitted by caller policy; this is not a signed anti-rollback ledger or remote-content format.
+
+`StreamedNavMesh` owns at most 32 resident tiles (at most 32,768 vertices / 16,384 faces). Publication
+copies and validates the bounded resident set, constructs a complete replacement graph/portal map
+on the caller, then atomically swaps it in; failed geometry/seam/quota/revision checks preserve the
+old mesh and generation. There is no automatic eviction or pinning policy. Equal 3D edge endpoints,
+with opposite edge orientation, join adjacent triangles, including across tiles. Missing or even
+slightly different endpoint coordinates leave closed boundaries. More than two incident faces or
+same-facing coincident edges reject publication. Cookers must quantize seams consistently; the
+loader does not heal cracks or add unvalidated off-mesh links. Resident limits bound rebuilding,
+not its wall time; callers must budget copying, validation and graph construction separately.
+
+`HierarchicalNavigationWorld::ReplaceTopology` owns and validates a complete graph, rejects dangling,
+duplicate or self edges, and increments the *existing* world's generation once, even when topology
+counts match. Its optional complete-region policy keeps all reachable resident regions for fine
+search, allowing a same-tile island path to leave and re-enter that tile. The triangle streamer uses
+this policy, so a coarse corridor cannot falsely rule out a valid local route. Existing incrementally
+constructed worlds retain their original single-corridor mode. All mutators refuse generation wrap.
+The bounded resident search is not a continental graph or shortest funnel path; cost providers use
+triangle-centre graph costs and retain the scheduler's immutable concurrent-read requirements.
+Public C++ consumers must rebuild for the changed World layout; no stable C ABI is added.
+
+`Locate` projects to an owning triangle ID with at most 0.5 vertical snap and deterministic
+nearest-height/ascending-ID ties. `NavigationQueryScheduler` remains the budgeted path-search owner:
+locate endpoints, submit/dispatch with `Mesh().World().Generation()`, collect against the current
+generation, then pass a Completed `NavigationPath` to `Resolve`. Resolution performs no path search;
+it rejects stale generations, missing nodes, mismatched endpoints or nonexistent portals and emits
+projected start → face centre → shared-edge midpoint → next centre → projected goal. Convex face
+segments stay on the supplied surface. New publication or unload invalidates prior graph/corridor
+results; a copied `NavMeshSurfacePath` has a generation for caller checks before movement.
+`Resolve`/`Locate` and synchronous topology preparation need their own caller budget. One scheduler
+and streamer must retain one world lifetime; replacing the streamer also requires a new scheduler.
+Gameplay alone applies intent/transforms and determines when an absent path should hold movement.
+
+`INavMeshTileSource` is shared immutable/thread-safe source ownership. The directory factory
+canonicalizes a trusted existing root and reads only numeric `<id>_<revision>.nxnav` files, rejects
+symlinks/nonregular files, checks size before allocation, reads in cancellable 4-KiB chunks and
+checks EOF. Files must identify the requested key. Missing/invalid files and source exceptions yield
+Failed without publishing. Root/ancestors are trusted host storage; concurrent adversarial filesystem
+mutation, signed content delivery and key provisioning are outside this source. Custom sources must
+honor the read-size/threading contract; returning an oversized buffer cannot undo their own allocation.
+
+`NavMeshStreamer` owns admission, source lifetime, mesh and results; all public methods are caller-thread
+only and non-reentrant. At most eight queued/running/uncollected loads exist, including cancelled jobs
+until terminal collection, and accepted loads reserve space in a 64-result bound. Full admission
+returns ID zero without cancelling old work. A successful request coalesces earlier loads for the same
+tile by cancellation; Unload removes its resident tile and cancels all its queued/in-flight loads.
+Workers own only key, source, cancellation token and decoded result, never the live mesh/streamer.
+A cancelled or superseded late completion therefore cannot resurrect a tile. Cancellation also wins
+between completed decode and publication. Loaded means caller publication; Rejected means resident
+revision/quota/topology refusal; Failed means read/decode/worker failure. Neither failure replaces a
+known resident revision. Load IDs do not wrap and are local to one streamer lifetime.
+
+`Dispatch` admits at most two new Core jobs per monotonically increasing tick across repeated calls.
+A stopped/rejecting pool preserves requests for retry. `Collect` is nonblocking, retires at most two
+terminal loads per call and performs any synchronous topology rebuild there; call it before draining
+owning result values. Drain preserves the internal reserved result capacity. Destruction requests
+cancellation but never waits; source/read jobs may still finish, so the host must retire pool work before
+unloading AI code. There are no internal threads, blocking joins, production worker services or hidden
+file reads on the caller. The older Runtime `NavigationWorld` remains an independent point-graph
+foundation; automatic World Partition/StreamingManager demand/pins, Recast cook/import, dynamic
+obstacles, off-mesh links, funnel optimization and cross-host acceptance remain follow-up work.
+
 The Linux [continuous headless harness](../../Tools/Hardening/README.md) additionally combines actual
 query snapshots/cancellation with region unload/reload, native DTLS and process metrics. Its code
 and manual smoke/24h entry points have static checks only; no long-run acceptance is claimed.

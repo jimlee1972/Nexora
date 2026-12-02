@@ -2387,11 +2387,39 @@ These foundations are not acceptance substitutes for production media backends, 
 build infrastructure, Android/iOS/Desktop/Server remote-tool hosts, complete reference projects,
 24h+ soaks, or real mobile thermal evidence. V2-M9, M10, M11, and M12 therefore remain unmarked.
 
+M7 has an additional bounded pre-cooked triangle streaming implementation with real directory
+read/decode jobs, shared-edge portals, transactional topology generations and scheduled surface
+corridors. Its authored file/lifetime/seam/quota/stale tests await explicit manual Build execution;
+see [validation status](../../Tests/AI/navmesh-streaming-validation.md). This production gate remains open.
+
+M11 additionally has mandatory-DTLS reference transport, authenticated endpoint observations,
+bounded reassembly/retention and a Linux process sampler. Its authored tests include independent
+producer/collector processes; no compiled/runtime check has run pending an explicit manual Action.
+See [validation status](../../Tests/Network/remote-diagnostics-validation.md); this gate remains open.
+
+M9 additionally has optional HarfBuzz/FreeType single-run text shaping, bounded owning atlases and
+localized Runtime label → Presentation packet integration. Real-font/CPU-consumer and feature-strip
+checks have a manual-only Action but have not run; see
+[validation status](../../Tests/RuntimeText/runtime-text-validation.md). General paragraph/layout and
+target-GPU/device acceptance remain open.
+
+M9 additionally has optional real VOD HTTP transport, restricted HLS/DASH catalogs, measured ABR
+and bounded seek-epoch decoder handoff. Independent HTTP/FFmpeg payload checks and manual enabled/
+stripped profiles are authored but not executed; see
+[validation status](../../Tests/MediaStreaming/media-streaming-validation.md). Codec/audio/device,
+live/DRM/general profiles and production acceptance remain open.
+
 M12 now has a prepared Linux headless AI/DTLS continuous-workload harness, actual process metric
 sampling and strict source/process/clock/growth evidence validation. Manual smoke/24h/collection
 entry points are authored but unexecuted; see
 [validation status](../../Tests/Hardening/headless-soak-validation.md). Runner availability and full
 reference-project/device/combined-feature acceptance remain open.
+
+The pinned cloud candidate now composes PR831–836, adds actual-file NavMesh-to-authenticated-
+diagnostics integration and prepares one manual client/headless Modular/Monolithic acceptance
+recipe. It remains unbuilt/unexecuted; see
+[candidate status](../../Tests/Hardening/cloud-integration-validation.md). Source assembly does not
+merge main or satisfy any native/24h/production gate.
 
 ---
 

@@ -2388,10 +2388,33 @@ Action；詳見[驗證狀態](../../Tools/Production/signed-liveops-validation.m
 Android／iOS／Desktop／Server remote-tool host、完整 reference project、24h+ soak 或真實
 mobile thermal evidence 的驗收。因此 V2-M9、M10、M11、M12 仍維持未標記。
 
+M7 另已加入有界預烘焙三角面串流實作：真實目錄讀取／解碼 Job、共邊 Portal、交易式
+拓樸世代與排程後的表面路徑。檔案／生命週期／接縫／上限／過期測試已撰寫，尚待明確要求
+手動 Build 執行；詳見[驗證狀態](../../Tests/AI/navmesh-streaming-validation.md)，正式 gate 仍未驗收。
+
+M11 另已加入強制 DTLS 參考傳輸、已驗證端點觀測、有界重組／保留及 Linux process sampler。
+已撰寫獨立 producer／collector 程序測試；依手動 Action 規則，目前尚未編譯／執行。
+詳見[驗證狀態](../../Tests/Network/remote-diagnostics-validation.md)，此 gate 仍未驗收。
+
+M9 另已加入選配 HarfBuzz／FreeType 單一 run shaping、有界自有字集貼圖，以及本地化 Runtime
+Label → Presentation 封包整合。真實字型／CPU 消費及剝除測試已有僅手動啟動的 Action，但尚未
+執行；詳見[驗證狀態](../../Tests/RuntimeText/runtime-text-validation.md)。完整段落／排版與目標
+GPU／裝置驗收仍未完成。
+
+M9 另已加入選配真實 VOD HTTP 傳輸、限定 HLS／DASH catalog、實測 ABR 與有界 seek 世代
+解碼交接。獨立 HTTP／FFmpeg 資料檢查及手動啟用／剝除 profile 已撰寫，但尚未執行；詳見
+[驗證狀態](../../Tests/MediaStreaming/media-streaming-validation.md)。Codec／音訊／裝置、
+live／DRM／一般格式與正式驗收仍未完成。
+
 M12 已備妥 Linux Headless AI／DTLS 連續工作負載、真實程序量測與 source／程序／時鐘／
 成長證據驗證。手動短測／24h／收集入口已撰寫，尚未執行；詳見
 [驗證狀態](../../Tests/Hardening/headless-soak-validation.md)。Runner 可用性及完整參考專案／
 裝置／跨功能驗收仍未完成。
+
+固定來源的雲端候選版本現已整合 PR831–836，加入真實檔案 NavMesh 到驗證身分診斷的串接，
+並備妥同一手動 client／headless、Modular／Monolithic 驗收矩陣。尚未編譯或執行；詳見
+[候選狀態](../../Tests/Hardening/cloud-integration-validation.md)。來源整合不代表 main 合併，
+亦未滿足原生／24h／正式 gate。
 
 ---
 
