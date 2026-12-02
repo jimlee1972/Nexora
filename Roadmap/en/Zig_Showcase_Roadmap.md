@@ -23,6 +23,14 @@ retained with original unload assertions. See [accepted evidence](../../Tools/Bu
 This extends the historical module-state contract; Editor background coordination, animation/pools
 and final workflow delivery remain separate pending work. Historical ZS milestone progress is unchanged.
 
+✅ **Supporting toolchain maintenance (2026-12-02):** the current source uses Zig 0.17.1,
+including explicit C-header translation for ABI tests and TLS-free diagnostic holds/panics.
+Linux standalone objects use host libc/compiler builtins; Shipping builds and headless/native
+Zig 2D smoke pass. [Qualification evidence](../../Tools/Build/evidence/Toolchain-Upgrade-2026-12-02.md)
+records the complete gate status and platform limits. This does not advance platform-native
+acceptance or historical ZS milestones. Pre-integration Linux qualification passes; the source
+integrated with newer main remains pending manually initiated CI under its updated build policy.
+
 **Local implementation status (2026-09-23):** Deterministic headless/static and
 Development-dynamic ZS-M1 verification is now available as `NexoraShowcase.exe`. C++ owns `main`, engine lifecycle, a small
 `GameWorld`, fixed/update scheduling, offscreen scene rendering, reload, and shutdown; the Zig

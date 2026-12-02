@@ -135,7 +135,7 @@ pub const Game = struct {
     // Fixture-only bounded probing observes actual live IDs, rather than assuming authored IDs
     // survived Runtime remapping. Production code must use its own live entity handles.
     fn collect(self: *Game, expected: usize) ![4]u64 {
-        var result = [_]u64{0} ** 4;
+        var result = @as([4]u64, @splat(0));
         var count: usize = 0;
         for (1..129) |id| {
             var value = nx.TwoDSourceSpriteV1{};

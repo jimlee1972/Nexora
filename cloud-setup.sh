@@ -61,10 +61,10 @@ fi
 # ---------------------------------------------------------------------------
 # 2. Zig（gameplay ABI smoke build 與 CI 使用的版本）
 # ---------------------------------------------------------------------------
-ZIG_VERSION="0.14.0"
+ZIG_VERSION="0.17.1"
 if ! command -v zig >/dev/null 2>&1 || [ "$(zig version)" != "$ZIG_VERSION" ]; then
   curl -fsSL -o /tmp/zig.tar.xz \
-    "https://ziglang.org/download/${ZIG_VERSION}/zig-linux-$(uname -m)-${ZIG_VERSION}.tar.xz"
+    "https://ziglang.org/download/${ZIG_VERSION}/zig-$(uname -m)-linux-${ZIG_VERSION}.tar.xz"
   $SUDO mkdir -p /opt/zig
   $SUDO tar -xJf /tmp/zig.tar.xz -C /opt/zig --strip-components=1
   $SUDO ln -sf /opt/zig/zig /usr/local/bin/zig

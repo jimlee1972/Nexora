@@ -47,7 +47,7 @@ fn waiting(o: *Owner) !bool {
     var state = nx.assets.LoadState{};
     if (o.assets.readState(o.ticket, &state) != 0 or state.phase == nx.assets.failed) return error.Load;
     if (state.phase != nx.assets.ready) {
-        std.Thread.sleep(1_000_000); // diagnostic headless host must allow its IO worker to run
+        nx.diagnostic.sleep(1_000_000); // diagnostic headless host must allow its IO worker to run
         return true;
     }
     if (state.catalog_index < 10) {

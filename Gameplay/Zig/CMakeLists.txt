@@ -50,13 +50,14 @@ if(WIN32)
   # since link.exe doesn't provide it the way it would for MSVC-compiled
   # code. See https://github.com/ziglang/zig/issues/15107.
   list(APPEND NEXORA_ZIG_BUILD_OBJ_ARGS -fcompiler-rt)
+elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  # The host C++ driver supplies libc and compiler builtins. Bundling Zig 0.17's
+  # compiler-rt into an ELF object exports weak libc primitives from the executable,
+  # interposing on driver/library calls (including zero-length memset with null).
+  # Stack checking is already disabled above, so no __zig_probe_stack is required.
+  list(APPEND NEXORA_ZIG_BUILD_OBJ_ARGS -fPIE -fno-compiler-rt)
 else()
-  # Without this, zig build-obj emits non-PIE code on Linux/macOS, which
-  # cannot be linked into NexoraZigGameplayTests, a normal PIE executable:
-  # on modern toolchains: "relocation R_X86_64_32S against `.rodata.cst16'
-  # can not be used when making a PIE object; recompile with -fPIE".
-  # Standalone objects also need compiler-rt because build-obj does not bundle
-  # __zig_probe_stack with the object by default.
+  # Standalone Apple objects retain their existing host-linker/runtime path.
   list(APPEND NEXORA_ZIG_BUILD_OBJ_ARGS -fPIE -fcompiler-rt)
 endif()
 list(APPEND NEXORA_ZIG_BUILD_OBJ_ARGS

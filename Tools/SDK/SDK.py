@@ -35,8 +35,9 @@ def files(root):
 def verify(root):
     manifest = json.loads((root / 'sdk.json').read_text(encoding='utf-8'), object_pairs_hook=EXPORT.unique_object)
     expected = dict(schema=1, target='x86_64-windows-msvc', backend='dx12',
-                    configuration='Shipping', link_mode='Monolithic', abi=3, zig='0.14.0', ninja='1.13.2')
-    if any(manifest.get(k) != v for k, v in expected.items()):
+                    configuration='Shipping', link_mode='Monolithic', abi=3, ninja='1.13.2')
+    if (any(manifest.get(k) != v for k, v in expected.items())
+            or manifest.get('zig') not in ('0.14.0', '0.17.1')):
         raise ValueError('incompatible SDK contract')
     if (not re.fullmatch(r'[0-9a-f]{40}', manifest.get('source_commit', ''))
             or not re.fullmatch(r'\d+\.\d+\.\d+', manifest.get('version', ''))):
@@ -47,6 +48,8 @@ def verify(root):
     required = ('bin/NexoraGameHost.exe', 'bin/NexoraTwoDAssetCompiler.exe',
                 'Tools/Ninja/ninja.exe', 'Tools/Zig/build.zig', 'Tools/Zig/game_entry.zig',
                 'Bindings/Zig/nexora.zig', 'CMake/Modules/NexoraGameProject.cmake')
+    if manifest['zig'] == '0.17.1':
+        required += ('Bindings/Zig/diagnostic.zig',)
     if tuple(map(int, manifest['version'].split('.'))) >= (0, 2, 0):
         required += ('Bindings/Zig/hd2d_diagnostic.zig', 'Bindings/Zig/twod_effects.zig',
                      'Bindings/Zig/diagnostic/base.nx2atlas', 'Bindings/Zig/diagnostic/mask.nx2atlas',
@@ -102,7 +105,7 @@ def package(args):
         'The Universal CRT and DX12 are Windows components; a supported Windows installation and driver are required.\n', encoding='utf-8')
     manifest = dict(schema=1, version=args.version, source_commit=args.commit,
                     target='x86_64-windows-msvc', backend='dx12', configuration='Shipping',
-                    link_mode='Monolithic', abi=3, zig='0.14.0', ninja='1.13.2', files=files(root))
+                    link_mode='Monolithic', abi=3, zig='0.17.1', ninja='1.13.2', files=files(root))
     (root / 'sdk.json').write_text(json.dumps(manifest, indent=2)+'\n', encoding='utf-8')
     verify(root)
     archive = args.output / f'Nexora-2D-SDK-Windows-x64-{args.version}.zip'

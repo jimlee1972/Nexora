@@ -1,13 +1,11 @@
 const std = @import("std");
 const life = @import("lifecycle");
-const c = @cImport({
-    @cInclude("nexora/gameplay_lifecycle.h");
-});
+const c = @import("c");
 test "lifecycle C/Zig wire and unsupported preservation" {
     inline for (.{ .{ life.State, c.NexoraLifecycleStateV1 }, .{ life.Api, c.NexoraGameplayLifecycleApiV1 } }) |pair| {
         try std.testing.expectEqual(@sizeOf(pair[1]), @sizeOf(pair[0]));
         try std.testing.expectEqual(@alignOf(pair[1]), @alignOf(pair[0]));
-        inline for (@typeInfo(pair[0]).@"struct".fields) |f| try std.testing.expectEqual(@offsetOf(pair[1], f.name), @offsetOf(pair[0], f.name));
+        inline for (@typeInfo(pair[0]).@"struct".field_names) |f| try std.testing.expectEqual(@offsetOf(pair[1], f), @offsetOf(pair[0], f));
     }
     const api = life.Api{};
     var state = life.State{ .sequence = 123 };

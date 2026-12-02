@@ -5,7 +5,7 @@ const builtin = @import("builtin");
 // Match the canonical SDK's unloadable macOS entry: retain safety traps without the default
 // panic recursion counter's implicit TLS, which would pin this raw sample image in dyld.
 pub const panic = if (builtin.os.tag == .macos and !builtin.is_test)
-    std.debug.simple_panic
+    std.debug.FullPanic(nx.diagnostic.panic)
 else
     std.debug.FullPanic(std.debug.defaultPanic);
 const State = extern struct {
@@ -168,8 +168,8 @@ export fn NexoraTwoDLayout(index: u32) u64 {
     inline for (types) |T| {
         if (index == slot) return @sizeOf(T);
         slot += 1;
-        inline for (@typeInfo(T).@"struct".fields) |field| {
-            if (index == slot) return @offsetOf(T, field.name);
+        inline for (@typeInfo(T).@"struct".field_names) |field| {
+            if (index == slot) return @offsetOf(T, field);
             slot += 1;
         }
     }

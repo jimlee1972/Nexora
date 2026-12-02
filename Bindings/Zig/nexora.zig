@@ -8,6 +8,7 @@ pub const dialogue = @import("dialogue.zig");
 pub const lifecycle = @import("lifecycle.zig");
 pub const scene = @import("scene.zig");
 pub const twod_effects = @import("twod_effects.zig");
+pub const diagnostic = @import("diagnostic.zig");
 pub const hd2d_diagnostic = @import("hd2d_diagnostic.zig");
 pub const audio_state = @import("audio_state.zig");
 pub const audio = @import("audio.zig");
@@ -385,8 +386,8 @@ pub fn getTwoD(host: *const GameplayHostV3) ?TwoDApiV1 {
     var api = TwoDApiV1{};
     if (get(host.context, &api) != 0 or api.abi_version != 1 or
         api.struct_size < twod_v1_base_size) return null;
-    inline for (@typeInfo(TwoDApiV1).@"struct".fields[3..]) |field| {
-        if (@offsetOf(TwoDApiV1, field.name) < twod_v1_base_size and @field(api, field.name) == null) return null;
+    inline for (@typeInfo(TwoDApiV1).@"struct".field_names[3..]) |field| {
+        if (@offsetOf(TwoDApiV1, field) < twod_v1_base_size and @field(api, field) == null) return null;
     }
     return api;
 }

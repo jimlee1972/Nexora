@@ -529,8 +529,8 @@ def main() -> int:
             return selections
 
         saved_selections = dock_selections()
-        # Pinned ImGui v1.91.9b: the ###nexora.hierarchy window's seeded #TAB identity.
-        if not any(int(value, 16) == 0xB334A44B for value in saved_selections.values()):
+        # Pinned ImGui v1.93.1: the ###nexora.hierarchy window's seeded #TAB identity.
+        if not any(int(value, 16) == 0xAB9B59D7 for value in saved_selections.values()):
             raise RuntimeError(f"native Hierarchy focus was not saved: {saved_selections}")
         editor = launch(args.editor, root, recent_projects, environment, frames=8)
         _, stderr = collect_output(editor, 30)

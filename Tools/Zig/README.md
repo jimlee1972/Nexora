@@ -42,9 +42,9 @@ both hooks keep those slots null and do not advertise migration.
 
 ## Typed reload state
 
-The engine-owned macOS library entry uses Zig's standard message-and-trap panic handler instead
-of the default handler's thread-local recursion state. Runtime safety checks remain enabled and
-panic remains fatal; ordinary returned errors retain their existing lifecycle handling. Test
+The engine-owned macOS library entry writes panic messages directly to stderr and traps,
+avoiding both the default recursion counter and Zig 0.17's standard panic IO/TLS state.
+Runtime safety checks remain enabled and panic remains fatal; ordinary returned errors retain their existing lifecycle handling. Test
 executables and other platforms keep the full default panic handler. This permits genuine library
 unloading without introducing authored entry/ABI glue. Strict Runtime transactions reject macOS
 images with their own TLS/Objective-C metadata with restart required; no migration or World reset
@@ -150,7 +150,7 @@ the project root must not be symlinks. The game source tree is read-only to the 
 
 Advanced callers can invoke the engine build file directly with absolute script/cache/prefix
 paths: `zig build --build-file <SDK>/Tools/Zig/build.zig -Dscript=<script> -Dname=<module>`;
-add `test` to run both test runners and `-Dtarget=...` for an explicit target. Use Zig 0.14.0.
+add `test` to run both test runners and `-Dtarget=...` for an explicit target. Use Zig 0.17.1.
 The SDK path is an installation implementation detail, not an authored project file.
 
 Regression coverage: `gameplay.zig_game_script_adapter` validates lifecycle and failure ownership;

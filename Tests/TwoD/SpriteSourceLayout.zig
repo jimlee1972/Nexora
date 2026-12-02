@@ -1,8 +1,6 @@
 const std = @import("std");
 const nx = @import("nx");
-const c = @cImport({
-    @cInclude("nexora/nexora.h");
-});
+const c = @import("c");
 test "source wires and both optional suffixes match C without changing legacy strides" {
     inline for (.{
         .{ nx.TwoDSprite, c.NexoraTwoDSprite },
@@ -40,8 +38,8 @@ test "source wires and both optional suffixes match C without changing legacy st
     }) |pair| {
         try std.testing.expectEqual(@sizeOf(pair[1]), @sizeOf(pair[0]));
         try std.testing.expectEqual(@alignOf(pair[1]), @alignOf(pair[0]));
-        inline for (@typeInfo(pair[0]).@"struct".fields) |field|
-            try std.testing.expectEqual(@offsetOf(pair[1], field.name), @offsetOf(pair[0], field.name));
+        inline for (@typeInfo(pair[0]).@"struct".field_names) |field|
+            try std.testing.expectEqual(@offsetOf(pair[1], field), @offsetOf(pair[0], field));
     }
     try std.testing.expectEqual(@as(usize, 64), @sizeOf(nx.TwoDSprite));
     try std.testing.expectEqual(@as(usize, 144), @sizeOf(nx.TwoDInstance));

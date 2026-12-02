@@ -31,6 +31,16 @@ class ManifestTests(unittest.TestCase):
             for name in old:
                 p = root/name; p.parent.mkdir(parents=True, exist_ok=True); p.write_bytes(b'explicit test payload')
             refresh(); self.assertEqual(SDK.verify(root)['version'], '0.1.0')
+            # New candidates require the shared diagnostic/panic implementation. Published
+            # archives retain their original compiler pin and remain verifiable.
+            manifest['zig'] = '0.17.1'; refresh()
+            with self.assertRaisesRegex(ValueError, 'incomplete SDK'): SDK.verify(root)
+            diagnostic = root/'Bindings/Zig/diagnostic.zig'
+            diagnostic.write_bytes(b'explicit diagnostic fixture')
+            refresh(); self.assertEqual(SDK.verify(root)['zig'], '0.17.1')
+            manifest['zig'] = '0.18.0'; refresh()
+            with self.assertRaisesRegex(ValueError, 'incompatible SDK'): SDK.verify(root)
+            manifest['zig'] = '0.17.1'
             manifest['version'] = '0.2.0'; refresh()
             with self.assertRaisesRegex(ValueError, 'incomplete SDK'): SDK.verify(root)
             for name in new:

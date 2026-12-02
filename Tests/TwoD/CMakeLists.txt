@@ -52,6 +52,7 @@ nexora_apply_defaults(NexoraGameplayGenerationTests)
 add_test(NAME twod.gameplay_generation COMMAND NexoraGameplayGenerationTests)
 if(NEXORA_ZIG_EXECUTABLE)
   nexora_add_zig_test(gameplay.zig_sprite_source_wire_layout
+    C_HEADER "${PROJECT_SOURCE_DIR}/Engine/API/include/nexora/nexora.h"
     --cache-dir "${CMAKE_CURRENT_BINARY_DIR}/zig-source-cache"
     --global-cache-dir "${CMAKE_CURRENT_BINARY_DIR}/zig-source-global-cache"
     "-I${PROJECT_SOURCE_DIR}/Engine/API/include" --dep nx
@@ -182,6 +183,7 @@ nexora_apply_defaults(NexoraGameplayUiTests)
 add_test(NAME twod.gameplay_ui COMMAND NexoraGameplayUiTests)
 if(NEXORA_ZIG_EXECUTABLE)
   nexora_add_zig_test(gameplay.zig_ui_wire_layout
+    C_HEADER "${PROJECT_SOURCE_DIR}/Engine/API/include/nexora/gameplay_ui.h"
     --cache-dir "${CMAKE_CURRENT_BINARY_DIR}/zig-ui-cache"
     --global-cache-dir "${CMAKE_CURRENT_BINARY_DIR}/zig-ui-global-cache"
     "-I${PROJECT_SOURCE_DIR}/Engine/API/include" --dep ui
@@ -194,6 +196,7 @@ nexora_apply_defaults(NexoraGameplayContentTests)
 add_test(NAME twod.gameplay_content COMMAND NexoraGameplayContentTests)
 if(NEXORA_ZIG_EXECUTABLE)
   nexora_add_zig_test(gameplay.zig_content_wire_layout
+    C_HEADER "${PROJECT_SOURCE_DIR}/Engine/API/include/nexora/gameplay_content.h"
     --cache-dir "${CMAKE_CURRENT_BINARY_DIR}/zig-content-cache"
     --global-cache-dir "${CMAKE_CURRENT_BINARY_DIR}/zig-content-global-cache"
     "-I${PROJECT_SOURCE_DIR}/Engine/API/include" --dep content
@@ -300,6 +303,7 @@ nexora_apply_defaults(NexoraGameplayDisplayTests)
 add_test(NAME twod.gameplay_display COMMAND NexoraGameplayDisplayTests)
 if(NEXORA_ZIG_EXECUTABLE)
   nexora_add_zig_test(gameplay.zig_display_wire_layout
+    C_HEADER "${PROJECT_SOURCE_DIR}/Engine/API/include/nexora/gameplay_services.h"
     --cache-dir "${CMAKE_CURRENT_BINARY_DIR}/zig-display-cache"
     --global-cache-dir "${CMAKE_CURRENT_BINARY_DIR}/zig-display-global-cache"
     "-I${PROJECT_SOURCE_DIR}/Engine/API/include" --dep nx
@@ -313,6 +317,7 @@ nexora_apply_defaults(NexoraGameplayUiDrawTests)
 add_test(NAME twod.gameplay_ui_draw COMMAND NexoraGameplayUiDrawTests)
 if(NEXORA_ENABLE_ZIG_GAMEPLAY)
   nexora_add_zig_test(gameplay.zig_ui_draw_wire_layout
+    C_HEADER "${PROJECT_SOURCE_DIR}/Engine/API/include/nexora/gameplay_services.h"
     --cache-dir "${CMAKE_CURRENT_BINARY_DIR}/zig-ui-draw-cache"
     --global-cache-dir "${CMAKE_CURRENT_BINARY_DIR}/zig-ui-draw-global-cache"
     "-I${PROJECT_SOURCE_DIR}/Engine/API/include" --dep nx
@@ -334,6 +339,7 @@ add_test(NAME twod.asset_residency_stress COMMAND NexoraGameplayAssetsTests --st
 set_tests_properties(twod.asset_residency_stress PROPERTIES TIMEOUT 240 LABELS "twod;assets;stress")
 if(NEXORA_ENABLE_ZIG_GAMEPLAY)
   nexora_add_zig_test(gameplay.zig_assets_wire_layout
+    C_HEADER "${PROJECT_SOURCE_DIR}/Engine/API/include/nexora/gameplay_services.h"
     --cache-dir "${CMAKE_CURRENT_BINARY_DIR}/zig-assets-cache"
     --global-cache-dir "${CMAKE_CURRENT_BINARY_DIR}/zig-assets-global-cache"
     "-I${PROJECT_SOURCE_DIR}/Engine/API/include" --dep nx
@@ -366,6 +372,7 @@ nexora_apply_defaults(NexoraGameplayEffectsTests)
 add_test(NAME twod.gameplay_effects COMMAND NexoraGameplayEffectsTests)
 if(NEXORA_ZIG_EXECUTABLE)
   nexora_add_zig_test(gameplay.zig_effects_wire_layout
+    C_HEADER "${PROJECT_SOURCE_DIR}/Engine/API/include/nexora/gameplay_services.h"
     --cache-dir "${CMAKE_CURRENT_BINARY_DIR}/zig-effects-cache"
     --global-cache-dir "${CMAKE_CURRENT_BINARY_DIR}/zig-effects-global-cache"
     "-I${PROJECT_SOURCE_DIR}/Engine/API/include" --dep nx
