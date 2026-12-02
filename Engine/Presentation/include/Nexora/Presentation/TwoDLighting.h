@@ -48,6 +48,7 @@ struct TwoDShaderConstants final {
   std::array<float, 4> clip{};
   std::array<std::uint32_t, 4> style{UINT32_MAX, 0, 0, 0};
   std::array<float, 4> emission{}, emissionUv{1, 1, 0, 0};
+  std::array<float, 4> sampleBounds{0, 0, 1, 1};
   void SetCompositeViewport(uint32_t width, uint32_t height,
                             std::array<uint32_t, 4> viewport) noexcept {
     if (viewport == std::array<uint32_t, 4>{})
@@ -64,7 +65,7 @@ struct TwoDShaderConstants final {
   }
 };
 static_assert(sizeof(TwoDPointLight) == 64 && sizeof(TwoDLightingUniform) == 2176);
-static_assert(sizeof(TwoDShaderConstants) == 64);
+static_assert(sizeof(TwoDShaderConstants) == 80);
 [[nodiscard]] inline bool ValidateTwoDLighting(const TwoDLighting *lighting, std::size_t commands) {
   if (!lighting)
     return true;

@@ -129,7 +129,7 @@ std::shared_ptr<const ProjectTwoDPlayAssets> ProjectTwoDPlayAssets::Capture(
   };
   if (!Allowed(workspace, content, authorized) || !expected_project_generation ||
       content.Browser().ProjectGeneration() != expected_project_generation || !cooked_generation ||
-      roots.empty() || !limits.assets || limits.assets > 4096 || !limits.payload_bytes ||
+      !limits.assets || limits.assets > 4096 || !limits.payload_bytes ||
       limits.payload_bytes > 64 * 1024 * 1024 || roots.size() > limits.assets)
     return reject(
         "2D project capture requires current writer scope, authorization and bounded roots.");
@@ -182,6 +182,14 @@ std::shared_ptr<const ProjectTwoDPlayAssets> ProjectTwoDPlayAssets::Capture(
     source_bytes += bytes->size();
     result->sources_.push_back({item->id, item->path, item->type, item->artifact_hash,
                                 std::move(*bytes), std::move(*metadata), std::move(dependencies)});
+  }
+  if (blobs.empty()) {
+    // A body-only scene has no asset generation to pin or bundle to fabricate. Retain the
+    // same frozen project/version scope with an explicitly empty owning catalog instead.
+    auto empty = std::shared_ptr<TwoDPlayAssets>(new TwoDPlayAssets);
+    empty->generation_ = cooked_generation;
+    result->assets_ = std::move(empty);
+    return result->Matches(workspace, content, authorized, error) ? result : nullptr;
   }
   auto bundle = runtime::BundleBuilder::Build("project-2d-play", cooked_generation, {}, blobs);
   runtime::AssetGenerationStore store;

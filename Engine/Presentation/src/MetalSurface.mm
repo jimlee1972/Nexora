@@ -13,6 +13,7 @@
 #include "SceneToneMetalShaders.h"
 #include "SceneUiComposition.h"
 #include "SceneViewAdmission.h"
+#include "SpriteMaskNativeShaders.h"
 #include "ToneParametersUpload.h"
 #include "ToneVertexUpload.h"
 #include "TwoDEffectsProfiling.h"
@@ -26,7 +27,9 @@
 #include <cmath>
 #include <cstring>
 #include <mutex>
+#include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 namespace Nexora::Presentation {
@@ -207,6 +210,10 @@ public:
       for (const auto &upload : drawData.textureUploads)
         if (!UploadUiTexture(upload))
           return SurfaceStatus::DeviceLost;
+      if (!SpriteMaskTexturesAvailable(drawData.commands))
+        return SurfaceStatus::InvalidDescriptor;
+      if (!EnsureSpriteMaskFallback())
+        return SurfaceStatus::DeviceLost;
       const auto vertices = std::as_bytes(drawData.vertices);
       const auto instances = std::as_bytes(drawData.spriteInstances);
       const auto instanceOffset =
@@ -246,6 +253,10 @@ public:
       [encoder setVertexBytes:transform length:sizeof(transform) atIndex:1];
       [encoder setFragmentSamplerState:uiSampler_ atIndex:0];
       for (const auto &command : drawData.commands) {
+        BindSpriteMask(encoder, command.spriteMask.get());
+        [encoder setFragmentBytes:command.sampleBounds.data()
+                           length:sizeof(command.sampleBounds)
+                          atIndex:3];
         const auto texture = uiTextures_.find(command.textureId);
         const bool sceneTexture = command.sceneTexture != SceneTextureReference{};
         if (!sceneTexture && texture == uiTextures_.end()) {
@@ -1331,7 +1342,7 @@ private:
     return sceneHdrPipeline_ != nil && sceneHdrBlendPipeline_ != nil && tonePipeline_ != nil;
   }
   bool CreateUiResources() {
-    constexpr const char *source = R"(
+    std::string source = R"(
       #include <metal_stdlib>
       using namespace metal;
       struct Input { float2 position [[attribute(0)]]; float2 uv [[attribute(1)]]; float4 color [[attribute(2)]]; };
@@ -1346,12 +1357,16 @@ private:
         output.position = float4((input.origin + input.axisX * corner.x + input.axisY * corner.y) * transform.xy + transform.zw, 0, 1);
         output.uv = mix(input.uv.xy,input.uv.zw,corner); output.color = input.color; return output;
       }
-      fragment float4 uiFragment(Output input [[stage_in]], texture2d<float> image [[texture(0)]], sampler imageSampler [[sampler(0)]]) { return input.color * image.sample(imageSampler, input.uv); }
+      fragment float4 uiFragment(Output input [[stage_in]], texture2d<float> image [[texture(0)]], sampler imageSampler [[sampler(0)]], constant float4 &sampleBounds [[buffer(3)]], constant SpriteMaskUniform &maskData [[buffer(2)]], array<texture2d<float>, 8> spriteMaskTextures [[texture(8)]], sampler spriteMaskLinear [[sampler(4)]], sampler spriteMaskNearest [[sampler(5)]]) { float4 color = input.color * image.sample(imageSampler, clamp(input.uv, sampleBounds.xy, sampleBounds.zw)); color.a *= spriteMaskCoverage(input.position.xy, maskData, spriteMaskTextures, spriteMaskLinear, spriteMaskNearest); return color; }
     )";
+    const auto maskInsertion =
+        source.find("using namespace metal;") + std::strlen("using namespace metal;");
+    source.insert(maskInsertion, std::string("\n") + sprite_mask_metal);
     NSError *error = nil;
-    id<MTLLibrary> library = [device_ newLibraryWithSource:[NSString stringWithUTF8String:source]
-                                                   options:nil
-                                                     error:&error];
+    id<MTLLibrary> library =
+        [device_ newLibraryWithSource:[NSString stringWithUTF8String:source.c_str()]
+                              options:nil
+                                error:&error];
     if (!library)
       return false;
     MTLRenderPipelineDescriptor *pipeline = [MTLRenderPipelineDescriptor new];
@@ -1421,6 +1436,7 @@ private:
     return uiPipeline_ != nil && uiNearestSampler_ != nil && uiSampler_ != nil &&
            environmentSampler_ != nil && shadowSampler_ != nil;
   }
+#include "SpriteMaskMetal.inl"
   bool UploadUiTexture(const UiTextureUpload &upload) {
     if (upload.textureId == 0 || upload.width == 0 || upload.height == 0 ||
         upload.rowPitch != upload.width * 4U ||

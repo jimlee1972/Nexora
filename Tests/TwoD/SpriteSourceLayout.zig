@@ -11,6 +11,31 @@ test "source wires and both optional suffixes match C without changing legacy st
         .{ nx.TwoDSourceInstanceV1, c.NexoraTwoDSourceInstanceV1 },
         .{ nx.TwoDSourceApiV1, c.NexoraTwoDSourceApiV1 },
         .{ nx.TwoDApiV1, c.NexoraTwoDApiV1 },
+        .{ nx.TwoDRenderSettingsV1, c.NexoraTwoDRenderSettingsV1 },
+        .{ nx.TwoDSortingGroupV1, c.NexoraTwoDSortingGroupV1 },
+        .{ nx.TwoDRenderApiV1, c.NexoraTwoDRenderApiV1 },
+        .{ nx.mask2d.Mask, c.NexoraTwoDMaskV1 },
+        .{ nx.mask2d.Receiver, c.NexoraTwoDMaskReceiverV1 },
+        .{ nx.mask2d.Api, c.NexoraTwoDMaskApiV1 },
+        .{ nx.animator2d.Target, c.NexoraTwoDAnimatorTargetV1 },
+        .{ nx.animator2d.Value, c.NexoraTwoDAnimatorValueV1 },
+        .{ nx.animator2d.Playback, c.NexoraTwoDAnimatorPlaybackV1 },
+        .{ nx.animator2d.State, c.NexoraTwoDAnimatorStateV1 },
+        .{ nx.animator2d.Api, c.NexoraTwoDAnimatorApiV1 },
+        .{ nx.physics2d.Vec2, c.NexoraPhysics2DVec2 },
+        .{ nx.physics2d.Handle, c.NexoraPhysics2DHandle },
+        .{ nx.physics2d.Fixture, c.NexoraPhysics2DFixtureV1 },
+        .{ nx.physics2d.Body, c.NexoraPhysics2DBodyV1 },
+        .{ nx.physics2d.BodyState, c.NexoraPhysics2DBodyStateV1 },
+        .{ nx.physics2d.Joint, c.NexoraPhysics2DJointV1 },
+        .{ nx.physics2d.JointState, c.NexoraPhysics2DJointStateV1 },
+        .{ nx.physics2d.World, c.NexoraPhysics2DWorldV1 },
+        .{ nx.physics2d.Query, c.NexoraPhysics2DQueryV1 },
+        .{ nx.physics2d.Hit, c.NexoraPhysics2DHitV1 },
+        .{ nx.physics2d.Event, c.NexoraPhysics2DEventV1 },
+        .{ nx.physics2d.Owner, c.NexoraPhysics2DOwnerV1 },
+        .{ nx.physics2d.Api, c.NexoraPhysics2DApiV1 },
+
         .{ nx.GameplayServicesApiV1, c.NexoraGameplayServicesApiV1 },
     }) |pair| {
         try std.testing.expectEqual(@sizeOf(pair[1]), @sizeOf(pair[0]));
@@ -70,4 +95,18 @@ test "old prefixes never read optional getters and missing capabilities stay abs
     services.abi_version = 2;
     try std.testing.expect(nx.getSpriteContent(services) == null);
     try std.testing.expect(nx.getSpriteContent(.{}) == null);
+}
+
+fn forbiddenExtension(_: ?*anyopaque, _: u64, _: u32, _: ?*anyopaque, _: u32) callconv(.c) i32 {
+    @panic("old prefix read appended callback");
+}
+test "render helper guards both older prefixes before reading optional registry" {
+    inline for (.{ nx.twod_v1_base_size, nx.twod_v1_source_size }) |prefix| {
+        const legacy = nx.TwoDApiV1{ .struct_size = prefix, .get_extension_api = forbiddenExtension };
+        try std.testing.expect(nx.getTwoDRender(legacy) == null);
+        try std.testing.expect(nx.getPhysics2D(legacy) == null);
+    }
+    try std.testing.expect(nx.getTwoDRender(.{}) == null);
+    try std.testing.expectEqual(@as(usize, 24), @sizeOf(nx.TwoDRenderSettingsV1));
+    try std.testing.expectEqual(@as(usize, 16), @sizeOf(nx.TwoDSortingGroupV1));
 }

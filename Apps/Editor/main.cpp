@@ -3135,7 +3135,16 @@ int RunGraphical(std::optional<ProjectState> project,
           }
           if (play.StartExternal(context->World().InternalWorld(), 1.0 / 60.0,
                                  [&](nexora::runtime::World &, double seconds) {
-                                   return gameplay.FixedUpdate(seconds);
+                                   if (!gameplay.FixedUpdate(seconds))
+                                     return false;
+#if defined(NEXORA_HAS_2D)
+                                   if (packaged_play && packaged_play->Sprites()) {
+                                     packaged_play->World().InternalWorld().EndFrame();
+                                     return packaged_play->Sprites()->Bridge().AdvanceSimulation(
+                                         seconds);
+                                   }
+#endif
+                                   return true;
                                  })) {
             packaged_play = std::move(context);
 #if defined(NEXORA_HAS_2D)

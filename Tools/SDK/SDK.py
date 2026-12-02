@@ -92,6 +92,7 @@ def package(args):
         raise ValueError('Ninja must be 1.13.2')
     (root / 'licenses').mkdir()
     shutil.copy2(ROOT / 'LICENSE', root / 'licenses/Nexora-MIT.txt')
+    shutil.copy2(ROOT / 'Engine/Physics2D/Box2D-MIT.txt', root / 'licenses/Box2D-MIT.txt')
     shutil.copy2(args.ninja_license, root / 'licenses/Ninja-Apache-2.0.txt')
     for original, name in [('OFL.txt', 'Noto-CJK-OFL.txt'), ('NOTICE.md', 'Noto-CJK-NOTICE.md')]:
         shutil.copy2(ROOT / 'Bindings/Zig/diagnostic' / original, root / 'licenses' / name)

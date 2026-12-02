@@ -36,7 +36,7 @@ bool CreateTwoDLinearRoots() {
   range.RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
   range.NumDescriptors = 1;
   range.OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
-  D3D12_ROOT_PARAMETER parameters[7]{};
+  D3D12_ROOT_PARAMETER parameters[9]{};
   parameters[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS;
   parameters[0].Constants.Num32BitValues = sizeof(TwoDShaderConstants) / 4;
   parameters[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
@@ -60,17 +60,30 @@ bool CreateTwoDLinearRoots() {
   parameters[6].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
   parameters[6].DescriptorTable = {1, &maskRange};
   parameters[6].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+  parameters[7].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
+  parameters[7].Descriptor.ShaderRegister = 2;
+  parameters[7].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+  D3D12_DESCRIPTOR_RANGE spriteMaskRange = range;
+  spriteMaskRange.BaseShaderRegister = 8;
+  spriteMaskRange.NumDescriptors = kMaximumSpriteMaskLayers;
+  parameters[8].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
+  parameters[8].DescriptorTable = {1, &spriteMaskRange};
+  parameters[8].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
   D3D12_STATIC_SAMPLER_DESC sampler{};
   sampler.AddressU = sampler.AddressV = sampler.AddressW = D3D12_TEXTURE_ADDRESS_MODE_CLAMP;
   sampler.ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
   sampler.MaxLOD = D3D12_FLOAT32_MAX;
   D3D12_ROOT_SIGNATURE_DESC root{};
-  root.NumParameters = 7;
+  root.NumParameters = 9;
   root.pParameters = parameters;
-  D3D12_STATIC_SAMPLER_DESC samplers[2]{sampler, sampler};
+  D3D12_STATIC_SAMPLER_DESC samplers[4]{sampler, sampler, sampler, sampler};
   samplers[1].ShaderRegister = 1;
   samplers[1].Filter = D3D12_FILTER_MIN_MAG_MIP_LINEAR;
-  root.NumStaticSamplers = 2;
+  samplers[2].ShaderRegister = 4;
+  samplers[2].Filter = D3D12_FILTER_MIN_MAG_MIP_LINEAR;
+  samplers[3].ShaderRegister = 5;
+  samplers[3].Filter = D3D12_FILTER_MIN_MAG_MIP_POINT;
+  root.NumStaticSamplers = 4;
   root.pStaticSamplers = samplers;
   root.Flags = D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT;
   for (unsigned i = 0; i < 2; ++i) {
@@ -624,6 +637,7 @@ SurfaceStatus DrawTwoDLinear(const TwoDLinearDrawData &data) override {
   for (const auto &c : data.world.commands) {
     transform.SetStyle(data.lighting ? data.lighting->styles[commandIndex]
                                      : TwoDLightingStyle{UINT32_MAX, 0, 0, 0});
+    transform.sampleBounds = c.sampleBounds;
     ++commandIndex;
     const auto clipped = TwoDLinearClip(c, data.viewport, width_, height_);
     if (!clipped[2] || !clipped[3])
@@ -632,6 +646,7 @@ SurfaceStatus DrawTwoDLinear(const TwoDLinearDrawData &data) override {
     commands_->SetGraphicsRootSignature(twoDLinearRoots_[texture.nearest ? 1 : 0].Get());
     commands_->SetPipelineState(
         twoDLinearPipelines_[(c.instanceCount ? 2 : 0) + (texture.nearest ? 1 : 0)].Get());
+    BindSpriteMask(*spriteMaskPass, c.spriteMask.get(), 7, 8);
     commands_->SetGraphicsRoot32BitConstants(0, sizeof(transform) / 4, &transform, 0);
     commands_->SetGraphicsRootConstantBufferView(2,
                                                  f.upload->GetGPUVirtualAddress() + uniformOffset);

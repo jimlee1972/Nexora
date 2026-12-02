@@ -223,6 +223,10 @@ void Run(const std::filesystem::path &root, int argc, char **argv) {
   Write(root / "Title.scene", original);
   Require(prepared->Publish(output, {}, [] { return true; }, &error), error.c_str());
   Require(prepared->Receipt().has_value(), "independent build receipt missing");
+  for (const auto &runtimeFile : request.tools.runtime_files)
+    if (runtimeFile.filename() == "Box2D-MIT.txt")
+      Require(Read(output / runtimeFile.filename()) == Read(runtimeFile),
+              "physics distribution license omitted or changed");
   const auto records = prepared->Receipt()->directory;
   Require(prepared->Receipt()->file == records / "Publication.receipt" &&
               exists(prepared->Receipt()->file) && !exists(output / "Game.inventory") &&

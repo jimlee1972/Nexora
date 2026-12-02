@@ -48,8 +48,9 @@ public:
   [[nodiscard]] std::span<const RuntimeBlob> SpriteAssets() const noexcept { return sprites_; }
   // Canonical explicit Clip roots; the immutable catalog does not start animation implicitly.
   [[nodiscard]] std::span<const AssetUuid> AnimationClips() const noexcept { return clips_; }
+  [[nodiscard]] bool RequiresTwoD() const noexcept { return Capability() >= 3; }
   [[nodiscard]] unsigned Capability() const noexcept {
-    return !clips_.empty() ? 4U : sprites_.empty() ? 2U : 3U;
+    return !clips_.empty() ? 4U : sprites_.empty() && !requires_twod_ ? 2U : 3U;
   }
   [[nodiscard]] std::shared_ptr<const LoadedStaticProject> ResolveScene(AssetUuid) const;
   [[nodiscard]] std::shared_ptr<const LoadedStaticProject> ResolveScene(std::string_view) const;
@@ -62,6 +63,7 @@ private:
   std::size_t asset_count_{};
   std::vector<RuntimeBlob> sprites_;
   std::vector<AssetUuid> clips_;
+  bool requires_twod_{};
 };
 
 [[nodiscard]] NEXORA_RUNTIME_API std::optional<LoadedGameProject>

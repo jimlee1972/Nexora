@@ -9,7 +9,10 @@
  * every function-pointer export. Append fields to versioned structures; do
  * not reorder, remove, or change the meaning of existing fields.
  */
+#include "gameplay_animator2d.h"
+#include "gameplay_physics2d.h"
 #include "gameplay_services.h"
+#include "gameplay_sprite_mask.h"
 #include <stddef.h>
 #include <stdint.h>
 
@@ -270,6 +273,31 @@ typedef struct NexoraTwoDSourceApiV1 {
   int32_t (*write_instances)(void *context, const NexoraTwoDInstanceHandle *handles, uint32_t count,
                              const NexoraTwoDSourceInstanceV1 *instances);
 } NexoraTwoDSourceApiV1;
+/* Independently negotiated render state. Existing Sprite and pool descriptor strides stay fixed. */
+#define NEXORA_2D_EXTENSION_RENDER UINT64_C(1)
+typedef struct NexoraTwoDRenderSettingsV1 {
+  uint32_t draw_mode; /* Simple=0, Sliced=1, Tiled=2; source binding required for 1/2. */
+  uint32_t reserved;
+  NexoraVec2 target_size;
+  uint64_t sorting_group; /* live anchor, zero inherits hierarchy (pool: root) */
+} NexoraTwoDRenderSettingsV1;
+typedef struct NexoraTwoDSortingGroupV1 {
+  int32_t layer, order;
+  uint32_t flags; /* bit0: sort by the anchor's World Y */
+  uint32_t reserved;
+} NexoraTwoDSortingGroupV1;
+typedef struct NexoraTwoDRenderApiV1 {
+  uint32_t struct_size, abi_version;
+  void *context;
+  int32_t (*set_sprite)(void *context, uint64_t entity, const NexoraTwoDRenderSettingsV1 *settings);
+  int32_t (*get_sprite)(void *context, uint64_t entity, NexoraTwoDRenderSettingsV1 *settings);
+  int32_t (*set_group)(void *context, uint64_t entity, const NexoraTwoDSortingGroupV1 *group);
+  int32_t (*get_group)(void *context, uint64_t entity, NexoraTwoDSortingGroupV1 *group);
+  int32_t (*read_instances)(void *context, const NexoraTwoDInstanceHandle *handles, uint32_t count,
+                            NexoraTwoDRenderSettingsV1 *settings);
+  int32_t (*write_instances)(void *context, const NexoraTwoDInstanceHandle *handles, uint32_t count,
+                             const NexoraTwoDRenderSettingsV1 *settings);
+} NexoraTwoDRenderApiV1;
 typedef struct NexoraTwoDApiV1 {
   uint32_t struct_size, abi_version;
   void *context;
@@ -307,10 +335,56 @@ typedef struct NexoraTwoDApiV1 {
                              const NexoraTwoDInstance *instances);
   /* Optional suffix; the original table and descriptor strides remain supported. */
   int32_t (*get_source_api)(void *context, NexoraTwoDSourceApiV1 *api);
+  /* Optional typed extension registry; capacity is caller-owned writable table bytes.
+     Unsupported kinds/versions and short buffers leave the complete output unchanged. */
+  int32_t (*get_extension_api)(void *context, uint64_t kind, uint32_t version, void *api,
+                               uint32_t capacity);
 } NexoraTwoDApiV1;
 #define NEXORA_2D_API_V1_BASE_SIZE offsetof(NexoraTwoDApiV1, get_source_api)
 #define NEXORA_2D_API_V1_SOURCE_SIZE                                                               \
   (offsetof(NexoraTwoDApiV1, get_source_api) + sizeof(((NexoraTwoDApiV1 *)0)->get_source_api))
+#define NEXORA_2D_API_V1_EXTENSION_SIZE                                                            \
+  (offsetof(NexoraTwoDApiV1, get_extension_api) + sizeof(((NexoraTwoDApiV1 *)0)->get_extension_api))
+
+static inline int32_t NexoraGetTwoDRenderV1(const NexoraTwoDApiV1 *api,
+                                            NexoraTwoDRenderApiV1 *render) {
+  if (!api || !render || api->struct_size < NEXORA_2D_API_V1_EXTENSION_SIZE ||
+      api->abi_version != NEXORA_2D_API_VERSION || !api->get_extension_api)
+    return NEXORA_GAMEPLAY_ERROR_UNSUPPORTED;
+  return api->get_extension_api(api->context, NEXORA_2D_EXTENSION_RENDER, 1, render,
+                                render->struct_size);
+}
+
+static inline int32_t NexoraGetTwoDMaskV1(const NexoraTwoDApiV1 *parent,
+                                          NexoraTwoDMaskApiV1 *output) {
+  if (!parent || !output)
+    return NEXORA_GAMEPLAY_ERROR_INVALID_ARGUMENT;
+  if (parent->struct_size < NEXORA_2D_API_V1_EXTENSION_SIZE ||
+      parent->abi_version != NEXORA_2D_API_VERSION || !parent->get_extension_api)
+    return NEXORA_GAMEPLAY_ERROR_UNSUPPORTED;
+  return parent->get_extension_api(parent->context, NEXORA_2D_EXTENSION_MASK, 1, output,
+                                   sizeof(*output));
+}
+
+static inline int32_t NexoraGetTwoDAnimatorV1(const NexoraTwoDApiV1 *parent,
+                                              NexoraTwoDAnimatorApiV1 *output) {
+  if (!parent || !output)
+    return NEXORA_GAMEPLAY_ERROR_INVALID_ARGUMENT;
+  if (parent->struct_size < NEXORA_2D_API_V1_EXTENSION_SIZE ||
+      parent->abi_version != NEXORA_2D_API_VERSION || !parent->get_extension_api)
+    return NEXORA_GAMEPLAY_ERROR_UNSUPPORTED;
+  return parent->get_extension_api(parent->context, NEXORA_2D_EXTENSION_ANIMATOR, 1, output,
+                                   sizeof(*output));
+}
+
+static inline int32_t NexoraGetPhysics2DV1(const NexoraTwoDApiV1 *api,
+                                           NexoraPhysics2DApiV1 *physics) {
+  if (!api || !physics || api->struct_size < NEXORA_2D_API_V1_EXTENSION_SIZE ||
+      api->abi_version != NEXORA_2D_API_VERSION || !api->get_extension_api)
+    return NEXORA_GAMEPLAY_ERROR_UNSUPPORTED;
+  return api->get_extension_api(api->context, NEXORA_2D_EXTENSION_PHYSICS, 1, physics,
+                                physics->struct_size);
+}
 
 static inline int32_t NexoraGetTwoDSourcesV1(const NexoraTwoDApiV1 *api,
                                              NexoraTwoDSourceApiV1 *sources) {

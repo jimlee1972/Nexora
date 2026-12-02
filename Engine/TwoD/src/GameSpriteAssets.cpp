@@ -178,6 +178,17 @@ std::optional<SpriteFrame> GameSpriteAssets::Extract(const runtime::GameSceneVie
 }
 std::optional<SpriteFrame> GameSpriteAssets::Extract(std::span<const SpriteInstance> sprites,
                                                      const Camera &camera) const {
+  return Extract(sprites, camera, {});
+}
+std::optional<SpriteFrame> GameSpriteAssets::Extract(std::span<const SpriteInstance> sprites,
+                                                     const Camera &camera,
+                                                     const SpriteSorting &sorting) const {
+  return Extract(sprites, camera, sorting, {});
+}
+std::optional<SpriteFrame> GameSpriteAssets::Extract(std::span<const SpriteInstance> sprites,
+                                                     const Camera &camera,
+                                                     const SpriteSorting &sorting,
+                                                     const SpriteMasks &masks) const {
   return ExtractSprites(
       sprites, camera,
       [&](AssetId id) -> std::optional<AtlasBinding> {
@@ -187,6 +198,6 @@ std::optional<SpriteFrame> GameSpriteAssets::Extract(std::span<const SpriteInsta
                    ? std::optional{AtlasBinding{atlas, texture->second}}
                    : std::nullopt;
       },
-      [&](AssetId id) { return Source(id); });
+      [&](AssetId id) { return Source(id); }, sorting, {}, masks);
 }
 } // namespace nexora::twod

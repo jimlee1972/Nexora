@@ -1,6 +1,7 @@
 // Flat 2D linear scene/emission composition; deliberately independent from the 3D scene path.
 import Nexora.Common;
-struct TwoDTransform { float4 clip; uint4 style; float4 emission; float4 emissionUv; };
+#include "sprite_mask.slang"
+struct TwoDTransform { float4 clip; uint4 style; float4 emission; float4 emissionUv; float4 sampleBounds; };
 struct TwoDPointLight {
     float4 positionRadiusIntensity;
     float4 color;
@@ -126,7 +127,9 @@ struct TwoDFragment {
 };
 [shader("fragment")]
 TwoDFragment twoDFragmentMain(TwoDVertex input) {
-    float4 color = colorTexture.Sample(input.uv) * input.color;
+    float2 sampleUv = clamp(input.uv, transform.sampleBounds.xy, transform.sampleBounds.zw);
+    float4 color = colorTexture.Sample(sampleUv) * input.color;
+    color.a *= spriteMaskCoverage(input.position.xy);
     TwoDFragment output;
     float3 illumination = float3(1);
     if (transform.style.y != 0) {
@@ -153,7 +156,7 @@ TwoDFragment twoDFragmentMain(TwoDVertex input) {
     }
     float3 emission = float3(0);
     if (transform.emission.w > 0) {
-        float mask = auxiliaryTexture.Sample(input.uv * transform.emissionUv.xy + transform.emissionUv.zw).r;
+        float mask = auxiliaryTexture.Sample(sampleUv * transform.emissionUv.xy + transform.emissionUv.zw).r;
         emission = min(transform.emission.rgb * (transform.emission.w * saturate(mask)), float3(65504));
     }
     output.scene = float4(clamp(color.rgb * illumination + emission * lighting.ambientStrength.w, float3(0), float3(65504)), saturate(color.a));

@@ -1,5 +1,11 @@
 #include "../../Apps/ProjectPlayer/GameplayPlayer.h"
 #include "../Runtime/GameSceneFixture.h"
+#include "Nexora/Runtime/GameAnimatorComponent.h"
+#include "Nexora/Runtime/GameMaskComponents.h"
+#include "Nexora/Runtime/GamePhysics2DComponent.h"
+#include "Nexora/Runtime/GameRenderComponents.h"
+#include "Nexora/Runtime/GameTilemapComponent.h"
+#include "Nexora/TwoD/AnimatorComponent.h"
 #include "Nexora/TwoD/GameSpriteSession.h"
 #include <algorithm>
 #include <iostream>
@@ -13,7 +19,8 @@ void Check(bool value, const char *message) {
   if (!value)
     throw std::runtime_error(message);
 }
-std::shared_ptr<const runtime::LoadedGameProject> Project() {
+std::shared_ptr<const runtime::LoadedGameProject>
+Project(bool withTiles = false, bool withAnimator = false, bool withMasks = false) {
   auto package = testscene::Package();
   const twod::Image image{1, 2, 2, twod::Bytes(16, std::byte{255})};
   const auto atlas = twod::PackAtlas(atlas_id, std::span(&image, 1), 8);
@@ -44,9 +51,48 @@ std::shared_ptr<const runtime::LoadedGameProject> Project() {
     scene.Value().opaque.push_back(
         {scene.Value().bindings[0].entity, runtime::kGameSpriteSourceReferenceType,
          std::string(runtime::kGameSpriteSourceReferenceName), reference});
-    package.assets[i] = testscene::Cook(package.assets[i].id, runtime::kCookedSceneType,
-                                        runtime::EncodeCookedScene(scene.Value()).Value(),
-                                        {testscene::kMesh, testscene::kMaterial, first_id});
+    const auto authored = scene.Value().bindings[0].entity;
+    scene.Value().opaque.push_back({authored, runtime::kGameSortingGroupType,
+                                    std::string(runtime::kGameSortingGroupName),
+                                    runtime::EncodeGameSortingGroup({2, 7, true})});
+    scene.Value().opaque.push_back({authored, runtime::kGameSpriteRenderType,
+                                    std::string(runtime::kGameSpriteRenderName),
+                                    runtime::EncodeGameSpriteRender({0, 8, 7, authored})});
+    std::vector<runtime::AssetUuid> dependencies{testscene::kMesh, testscene::kMaterial, first_id};
+    if (withMasks) {
+      runtime::World authoredWorld;
+      Check(bool(authoredWorld.LoadSceneSnapshot(scene.Value().world_snapshot)), "mask hierarchy");
+      const auto root = authoredWorld.FindEntity(authored)->parent;
+      scene.Value().opaque.push_back({root, runtime::kGameSpriteMaskType,
+                                      std::string(runtime::kGameSpriteMaskName),
+                                      twod::EncodeMaskComponent({first_id})});
+      scene.Value().opaque.push_back(
+          {authored, runtime::kGameMaskReceiverType, std::string(runtime::kGameMaskReceiverName),
+           twod::EncodeMaskReceiverComponent({twod::SpriteMaskInteraction::Inside, root})});
+    }
+    if (withAnimator) {
+      twod::AnimationGraph graph;
+      graph.id = {109, 1};
+      graph.entry = 1;
+      graph.states = {{1, clip, 1}};
+      graph.parameters = {{1, twod::AnimationParameterType::Trigger, false}};
+      scene.Value().opaque.push_back({authored, runtime::kGameAnimator2DType,
+                                      std::string(runtime::kGameAnimator2DName),
+                                      twod::EncodeAnimatorComponent(graph)});
+      dependencies.push_back(clip_id);
+    }
+    if (withTiles) {
+      twod::Tilemap tiles;
+      tiles.atlas = atlas_id;
+      const twod::Tile tile{0, 0, 0, 1, true};
+      Check(tiles.Paint(std::span(&tile, 1)), "Tilemap fixture");
+      scene.Value().opaque.push_back({authored, runtime::kGameTilemapType,
+                                      std::string(runtime::kGameTilemapName), tiles.Encode()});
+      dependencies.push_back(atlas_id);
+    }
+    package.assets[i] =
+        testscene::Cook(package.assets[i].id, runtime::kCookedSceneType,
+                        runtime::EncodeCookedScene(scene.Value()).Value(), std::move(dependencies));
   }
   package.assets.push_back(testscene::Cook(atlas_id, "sprite_atlas", twod::EncodeAtlas(*atlas)));
   package.assets.push_back(testscene::Cook(first_id, "sprite_source", first, {atlas_id}));
@@ -132,6 +178,16 @@ void Run() {
   transition(testscene::kLevel, runtime::GameSceneLoadMode::Replace, true);
   const auto level_scene = scenes.View().primary;
   const auto entity = SpriteEntity(scenes.View().instances.front());
+  NexoraTwoDRenderApiV1 render{};
+  render.struct_size = sizeof(render);
+  Check(NexoraGetTwoDRenderV1(&api, &render) == 0, "main render extension");
+  NexoraTwoDRenderSettingsV1 renderValue{};
+  NexoraTwoDSortingGroupV1 groupValue{};
+  Check(render.get_sprite(render.context, entity, &renderValue) == 0 &&
+            renderValue.sorting_group == entity && renderValue.target_size.x == 8 &&
+            render.get_group(render.context, entity, &groupValue) == 0 && groupValue.order == 7,
+        "main package render component remapping");
+
   Check(sprites.Primary() == level_scene && sprites.FindEntity(entity) &&
             &sprites.FindEntity(entity)->WorldOwner() == &world,
         "main metadata is not bound to the same remapped World");
@@ -535,6 +591,82 @@ void SourceReimport() {
   Check(candidate && candidate->Assets().ResolveAtlas(atlas_id) == atlas,
         "unchanged Atlas did not reuse its immutable owner");
 }
+void AnimatorDependencyReimport() {
+  const auto project = Project(false, true);
+  game::GameWorld game{runtime::WorldKind::Play};
+  runtime::GameSceneSession scenes(game, project);
+  twod::GameSpriteSession sprites(game.InternalWorld(),
+                                  *twod::GameSpriteAssets::Load(project->SpriteAssets()), 4);
+  std::uint64_t request{};
+  Check(scenes.RequestLoad(project->StartupScene(), runtime::GameSceneLoadMode::Replace, false,
+                           request) == runtime::GameSceneError::None &&
+            scenes.Process([&](const auto &view, std::string &error) {
+              return sprites.Prepare(view, &error);
+            }) &&
+            sprites.Bridge().PrepareAnimations(),
+        "authored Animator startup");
+  const auto entity = SpriteEntity(scenes.View().instances.front());
+  NexoraTwoDAnimatorApiV1 api{};
+  Check(sprites.Bridge().GetExtensionApi(NEXORA_2D_EXTENSION_ANIMATOR, 1, &api, sizeof(api)) == 0,
+        "main Animator API");
+  const NexoraTwoDAnimatorTargetV1 target{0, 0, entity, 0, 0};
+  auto graph = *sprites.FindEntity(entity)->Animators().at(entity);
+  twod::Instance instance;
+  instance.sprite = *sprites.FindEntity(entity)->Find(entity);
+  const auto handles = sprites.Pool().Create(std::span(&instance, 1));
+  Check(bool(handles), "animated pool fixture");
+  const auto handle = handles->front();
+  const NexoraTwoDAnimatorTargetV1 pooled{1, 0, handle.owner, handle.index, handle.generation};
+  const auto wire = twod::EncodeAnimationGraph(graph);
+  Check(api.bind(api.context, &pooled, wire.data(), static_cast<uint32_t>(wire.size())) == 0,
+        "pool Animator binding");
+  const NexoraTwoDAnimatorValueV1 trigger{3, 0, 1, 0};
+  NexoraTwoDAnimatorStateV1 state{};
+  Check(api.set_parameter(api.context, &target, 1, &trigger) == 0 &&
+            api.advance(api.context, &target, .125, &state) == 0 &&
+            api.advance(api.context, &pooled, .125, &state) == 0,
+        "Animator phase setup");
+  auto blobs = std::vector(project->SpriteAssets().begin(), project->SpriteAssets().end());
+  constexpr runtime::AssetUuid newSource{110, 1};
+  auto source = *sprites.Assets().Source(first_id);
+  source.id = newSource;
+  blobs.push_back(
+      testscene::Cook(newSource, "sprite_source", twod::EncodeSpriteAsset(source), {atlas_id}));
+  auto changed = *sprites.Assets().ResolveClip(clip_id);
+  changed.frames[0].source = newSource;
+  changed.frames[0].seconds = changed.frames[1].seconds = .5;
+  *std::ranges::find(blobs, clip_id, &runtime::RuntimeBlob::id) = testscene::Cook(
+      clip_id, "sprite_clip", twod::EncodeClip(changed), twod::ClipDependencies(changed));
+  const auto roots = sprites.LiveAssetRoots();
+  Check(roots && std::ranges::find(*roots, clip_id) != roots->end(),
+        "future state Clip is not a live root");
+  std::string error;
+  auto candidate = sprites.PrepareSources(blobs, &error);
+  Check(bool(candidate), error.c_str());
+  const auto frame = candidate->Extract(320, 240);
+  Check(frame && frame->statistics.unavailable == 0 &&
+            sprites.FindEntity(entity)->Find(entity)->source == first_id &&
+            sprites.Pool().Find(handle)->sprite.source == first_id,
+        "candidate Animator migration escaped private metadata");
+  candidate.reset();
+  Check(api.read_state(api.context, &target, &state) == 0 && state.source_high == first_id.high,
+        "discarded Animator migration changed clock");
+  candidate = sprites.PrepareSources(blobs, &error);
+  Check(bool(candidate), error.c_str());
+  candidate->Commit();
+  candidate.reset();
+  Check(sprites.FindEntity(entity)->Find(entity)->source == newSource &&
+            sprites.Pool().Find(handle)->sprite.source == newSource,
+        "Clip reimport did not publish entity and pool Animator frames");
+  NexoraTwoDAnimatorValueV1 value{};
+  Check(api.get_parameter(api.context, &target, 1, &value) == 0 && value.integer == 1 &&
+            api.advance(api.context, &target, .25, &state) == 0 &&
+            state.source_high == second_id.high &&
+            api.advance(api.context, &pooled, .25, &state) == 0 &&
+            state.source_high == second_id.high,
+        "Clip migration lost normalized progress or trigger state");
+}
+
 void ClipDependencyReimport() {
   const auto project = Project();
   game::GameWorld game{runtime::WorldKind::Play};
@@ -676,14 +808,150 @@ void ClipDependencyReimport() {
             result.event_count == 1,
         "legacy Clip retained a retired Atlas/clock");
 }
+
+void MainTilemap() {
+  const auto project = Project(true);
+  auto assets = twod::GameSpriteAssets::Load(project->SpriteAssets());
+  Check(bool(assets), "Tilemap assets");
+  player::PlayerGameplay gameplay;
+  auto &world = gameplay.world.InternalWorld();
+  runtime::GameSceneSession scenes(gameplay.world, project);
+  twod::GameSpriteSession sprites(world, std::move(*assets), 4);
+  std::uint64_t request{};
+  Check(scenes.RequestLoad(testscene::kLevel, runtime::GameSceneLoadMode::Replace, true, request) ==
+            runtime::GameSceneError::None,
+        "Tilemap main scene request");
+  Check(scenes.Process([&](const runtime::GameSceneView &view,
+                           std::string &error) -> std::unique_ptr<runtime::GameScenePresentation> {
+    auto prepared = sprites.Prepare(view, &error);
+    Check(bool(prepared), error.c_str());
+    auto frame = prepared->Extract(view.world, 320, 240);
+    Check(frame && frame->statistics.input == 2, "main Tilemap missing from prepared frame");
+    return prepared;
+  }),
+        "Tilemap main scene load");
+  NexoraTwoDApiV1 api{};
+  api.struct_size = sizeof(api);
+  Check(sprites.Bridge().GetApi(&api) == 0, "Tilemap main API");
+  NexoraTwoDTile cell{};
+  Check(api.get_tile(api.context, 0, 0, 0, &cell) == 0 && cell.region == 1 && cell.collision == 1,
+        "main Tilemap read");
+  const NexoraTwoDTile painted{2, 0, 0, 1, 1};
+  Check(api.paint_tiles(api.context, &painted, 1) == 0 && api.rebuild_queries(api.context, 1) == 0,
+        "main Tilemap paint/query routing");
+  const auto anchor = SpriteEntity(scenes.View().instances.front());
+  const auto shapes = sprites.TileCollisionShapes();
+  Check(shapes && shapes->size() == 2, "main Tilemap collision cells");
+  const auto roots = sprites.LiveAssetRoots();
+  Check(roots && std::ranges::find(*roots, atlas_id) != roots->end(), "Tilemap reimport roots");
+  auto candidateWorld = world;
+  auto candidate = sprites.ForkForReload(candidateWorld);
+  Check(candidate && candidate->PrimaryTiles() && candidate->PrimaryTiles()->Tiles().size() == 2,
+        "main Tilemap reload state");
+  Check(api.set_chunk_loaded(api.context, 0, 0, 0) == 0 && sprites.TileCollisionShapes()->empty(),
+        "main Tilemap chunk/query visibility");
+  Check(candidate->PrimaryTiles()->CollisionShapes()->size() == 2,
+        "candidate Tilemap shares mutable chunks");
+  sprites.Bridge().ForgetEntity(anchor);
+  Check(!sprites.PrimaryTiles() && api.get_tile(api.context, 0, 0, 0, &cell) != 0,
+        "destroyed Tilemap anchor retained service");
+}
+void MainMasks() {
+  const auto project = Project(false, false, true);
+  game::GameWorld game{runtime::WorldKind::Play};
+  runtime::GameSceneSession scenes(game, project);
+  twod::GameSpriteSession sprites(game.InternalWorld(),
+                                  *twod::GameSpriteAssets::Load(project->SpriteAssets()), 4);
+  std::uint64_t request{};
+  Check(scenes.RequestLoad(project->StartupScene(), runtime::GameSceneLoadMode::Replace, false,
+                           request) == runtime::GameSceneError::None &&
+            scenes.Process([&](const auto &view, std::string &error) {
+              auto prepared = sprites.Prepare(view, &error);
+              Check(bool(prepared), error.c_str());
+              const auto frame = prepared->Extract(view.world, 320, 240);
+              Check(frame && frame->batches.size() == 1 && frame->batches[0].spriteMask &&
+                        frame->batches[0].spriteMask->count == 1,
+                    "packaged mask omitted from prepared frame");
+              return prepared;
+            }),
+        "main masks load");
+  const auto entity = SpriteEntity(scenes.View().instances.front());
+  const auto root = sprites.FindEntity(entity)->Find(entity)->mask.root;
+  Check(root && game.InternalWorld().FindEntity(entity)->parent == root &&
+            !sprites.FindEntity(root)->Find(root) &&
+            sprites.FindEntity(root)->Masks().contains(root),
+        "independent writer or entity remapping lost");
+  twod::Instance instance;
+  instance.sprite = *sprites.FindEntity(entity)->Find(entity);
+  const auto handles = sprites.Pool().Create(std::span(&instance, 1));
+  Check(bool(handles), "masked pool");
+  const auto frame = sprites.Extract(320, 240);
+  Check(frame && frame->statistics.input == 2 &&
+            std::ranges::all_of(
+                frame->batches,
+                [](const auto &batch) { return batch.spriteMask && batch.spriteMask->count == 1; }),
+        "main pool scope mapping");
+  auto candidateWorld = game.InternalWorld();
+  auto candidate = sprites.ForkForReload(candidateWorld);
+  Check(candidate && candidate->Extract(320, 240), "main mask reload branch");
+  const auto roots = sprites.LiveAssetRoots();
+  Check(roots && std::ranges::find(*roots, first_id) != roots->end(), "mask dependency root");
+}
+#if defined(NEXORA_HAS_PHYSICS_2D)
+void MainBodyOnly() {
+  auto package = testscene::Package();
+  for (unsigned i = 0; i < 2; ++i) {
+    auto scene = runtime::DecodeCookedScene(package.assets[i].payload);
+    Check(bool(scene), "body-only scene");
+    scene.Value().opaque.push_back({scene.Value().bindings.front().entity, runtime::kGameBody2DType,
+                                    std::string(runtime::kGameBody2DName),
+                                    physics2d::EncodeBody({})});
+    package.assets[i] = testscene::Cook(package.assets[i].id, runtime::kCookedSceneType,
+                                        runtime::EncodeCookedScene(scene.Value()).Value(),
+                                        {testscene::kMaterial, testscene::kMesh});
+  }
+  const auto loaded = runtime::LoadGameProjectPackage(package);
+  Check(loaded && loaded->RequiresTwoD() && loaded->SpriteAssets().empty(),
+        "body-only package did not request TwoD services");
+  const auto project = std::make_shared<const runtime::LoadedGameProject>(*loaded);
+  game::GameWorld game{runtime::WorldKind::Play};
+  runtime::GameSceneSession scenes(game, project);
+  auto assets = twod::GameSpriteAssets::Load(project->SpriteAssets());
+  Check(bool(assets), "body-only empty asset catalog");
+  twod::GameSpriteSession sprites(game.InternalWorld(), std::move(*assets), 4);
+  std::uint64_t request{};
+  Check(scenes.RequestLoad(project->StartupScene(), runtime::GameSceneLoadMode::Replace, false,
+                           request) == runtime::GameSceneError::None &&
+            scenes.Process([&](const auto &view, std::string &error) {
+              return sprites.Prepare(view, &error);
+            }),
+        "body-only main scene load");
+  const auto metadata = sprites.SpriteScenes();
+  Check(metadata.size() == 1 && metadata.front()->Bodies().size() == 1,
+        "body-only metadata omitted");
+  const auto entity = metadata.front()->Bodies().begin()->first;
+  const auto before = game.InternalWorld().WorldTransform(entity)->y;
+  for (unsigned i = 0; i < 60; ++i)
+    Check(sprites.Bridge().AdvanceSimulation(1.0 / 60), "body-only main fixed step");
+  Check(game.InternalWorld().WorldTransform(entity)->y < before - 4 &&
+            sprites.Extract(320, 240)->statistics.input == 0,
+        "body-only main Player bridge did not simulate without Sprites");
+}
+#endif
 } // namespace
 int main() {
   try {
     Run();
+    MainTilemap();
+    MainMasks();
+#if defined(NEXORA_HAS_PHYSICS_2D)
+    MainBodyOnly();
+#endif
     ReloadBranches();
     MissingAssets();
     SourceReimport();
     ClipDependencyReimport();
+    AnimatorDependencyReimport();
     std::cout << "Main game mutable source/animation/pool, scene preparation and rollback passed\n";
     return 0;
   } catch (const std::exception &error) {

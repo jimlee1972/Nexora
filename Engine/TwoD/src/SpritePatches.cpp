@@ -5,7 +5,7 @@
 namespace nexora::twod {
 namespace {
 struct Segment {
-  double minimum, maximum, uvMinimum, uvMaximum;
+  double minimum, maximum, uvMinimum, uvMaximum, sampleMinimum, sampleMaximum;
 };
 std::optional<std::vector<Segment>> Axis(double pixels, double low, double high, double target,
                                          double ppu, bool tiled, std::size_t limit) {
@@ -17,7 +17,7 @@ std::optional<std::vector<Segment>> Axis(double pixels, double low, double high,
   const auto append = [&](double a, double b, double u, double v) {
     // Quantization can collapse a subpixel remainder; it has no drawable float32 area.
     if (float(a) < float(b) && u < v)
-      segments.push_back({a, b, u / pixels, v / pixels});
+      segments.push_back({a, b, u / pixels, v / pixels, u / pixels, v / pixels});
   };
   append(0, near, 0, low);
   if (near < far) {
@@ -33,7 +33,12 @@ std::optional<std::vector<Segment>> Axis(double pixels, double low, double high,
       for (std::size_t i = 0; i < std::size_t(count); ++i) {
         const double begin = near + double(i) * step;
         const double end = std::min(far, near + double(i + 1) * step);
+        const auto before = segments.size();
         append(begin, end, low, std::min(pixels - high, low + (end - begin) * ppu));
+        if (segments.size() != before) {
+          segments.back().sampleMinimum = low / pixels;
+          segments.back().sampleMaximum = (pixels - high) / pixels;
+        }
       }
     }
   }
@@ -83,6 +88,8 @@ std::optional<std::vector<SpritePatch>> BuildSpritePatches(const SpriteAsset &so
         continue;
       patch.uvMinimum = {float(horizontal.uvMinimum), float(1 - vertical.uvMaximum)};
       patch.uvMaximum = {float(horizontal.uvMaximum), float(1 - vertical.uvMinimum)};
+      patch.sampleMinimum = {float(horizontal.sampleMinimum), float(1 - vertical.sampleMaximum)};
+      patch.sampleMaximum = {float(horizontal.sampleMaximum), float(1 - vertical.sampleMinimum)};
       patches.push_back(patch);
     }
   return patches.empty() ? std::nullopt : std::optional(std::move(patches));

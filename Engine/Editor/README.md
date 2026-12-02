@@ -3048,3 +3048,19 @@ identity and workspace budget checks remain mandatory. The Clip dialog uses that
 Atlas draft history retains the selection alongside region metadata. Sorting an edited Region ID
 tracks its original entry, including temporary duplicate IDs, so later digits/geometry and
 Undo/Redo continue to address the selected slice.
+
+
+## Advanced 2D authored components
+
+`SpriteSourceCatalog` authoring operations validate current project/content authority and stage
+known mask scopes against a private Runtime hierarchy before one opaque-component/Undo write.
+Independent mask writers need no color Sprite; receivers require an authored Sprite source.
+Explicit writer removal rejects while referenced. Known roots remap through clone/import;
+delete clears surviving references, with original opaque bytes retained by Undo. Unsupported
+versions are preserved. Typed graph/body/Tilemap edits use the same authority/last-good rules.
+
+`TwoDDocument` persists draw/group/mask/animator/body metadata through shared NX2S codecs and
+whole-document transactions. Play clones own their clocks, mutable maps, pools and solver state.
+Body-only project captures retain an empty immutable asset catalog under the same project and
+generation guard, without weakening Runtime Bundle admission. See
+[the integrated contract](../TwoD/AdvancedIntegration.md) for formats and limits.

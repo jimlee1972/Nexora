@@ -9,7 +9,7 @@ inline constexpr char twod_linear_metal_vert[] = R"NEXORA_TWOD(
 #include <metal_texture>
 using namespace metal;
 
-#line 89 "Engine/Presentation/shaders/twod_linear.slang"
+#line 90 "Engine/Presentation/shaders/twod_linear.slang"
 struct twoDVertexMain_Result_0
 {
     float4 position_0 [[position]];
@@ -18,7 +18,7 @@ struct twoDVertexMain_Result_0
 };
 
 
-#line 89
+#line 90
 struct vertexInput_0
 {
     float2 position_1 [[attribute(0)]];
@@ -27,17 +27,18 @@ struct vertexInput_0
 };
 
 
-#line 3
+#line 4
 struct TwoDTransform_0
 {
     float4 clip_0;
     uint4 style_0;
     float4 emission_0;
     float4 emissionUv_0;
+    float4 sampleBounds_0;
 };
 
 
-#line 83
+#line 84
 struct TwoDVertex_0
 {
     float4 position_2;
@@ -46,29 +47,29 @@ struct TwoDVertex_0
 };
 
 
-#line 83
+#line 84
 [[vertex]] twoDVertexMain_Result_0 twoDVertexMain(vertexInput_0 _S1 [[stage_in]], TwoDTransform_0 constant* transform_0 [[buffer(0)]])
 {
 
-#line 93
+#line 94
     thread TwoDVertex_0 output_0;
     (&output_0)->position_2 = float4(_S1.position_1 * transform_0->clip_0.xy + transform_0->clip_0.zw, 0.0f, 1.0f);
     (&output_0)->uv_2 = _S1.uv_1;
     (&output_0)->color_2 = _S1.color_1;
 
-#line 96
+#line 97
     thread twoDVertexMain_Result_0 _S2;
 
-#line 96
+#line 97
     (&_S2)->position_0 = output_0.position_2;
 
-#line 96
+#line 97
     (&_S2)->uv_0 = output_0.uv_2;
 
-#line 96
+#line 97
     (&_S2)->color_0 = output_0.color_2;
 
-#line 96
+#line 97
     return _S2;
 }
 
@@ -79,10 +80,10 @@ inline constexpr char twod_linear_metal_instance[] = R"NEXORA_TWOD(
 #include <metal_texture>
 using namespace metal;
 
-#line 111 "Engine/Presentation/shaders/twod_linear.slang"
+#line 112 "Engine/Presentation/shaders/twod_linear.slang"
 constant array<float2, int(6)> corners_0 = { { float2(0.0f, 0.0f), float2(1.0f, 0.0f), float2(1.0f, 1.0f), float2(0.0f, 0.0f), float2(1.0f, 1.0f), float2(0.0f, 1.0f) } };
 
-#line 100
+#line 101
 struct twoDInstanceMain_Result_0
 {
     float4 position_0 [[position]];
@@ -91,7 +92,7 @@ struct twoDInstanceMain_Result_0
 };
 
 
-#line 100
+#line 101
 struct vertexInput_0
 {
     float2 origin_0 [[attribute(0)]];
@@ -102,17 +103,18 @@ struct vertexInput_0
 };
 
 
-#line 3
+#line 4
 struct TwoDTransform_0
 {
     float4 clip_0;
     uint4 style_0;
     float4 emission_0;
     float4 emissionUv_0;
+    float4 sampleBounds_0;
 };
 
 
-#line 83
+#line 84
 struct TwoDVertex_0
 {
     float4 position_1;
@@ -121,29 +123,29 @@ struct TwoDVertex_0
 };
 
 
-#line 83
+#line 84
 [[vertex]] twoDInstanceMain_Result_0 twoDInstanceMain(vertexInput_0 _S1 [[stage_in]], uint vertexID_0 [[vertex_id]], TwoDTransform_0 constant* transform_0 [[buffer(0)]])
 {
 
-#line 117
+#line 118
     thread TwoDVertex_0 output_0;
     (&output_0)->position_1 = float4((_S1.origin_0 + _S1.axisX_0 * float2(corners_0[vertexID_0].x)  + _S1.axisY_0 * float2(corners_0[vertexID_0].y) ) * transform_0->clip_0.xy + transform_0->clip_0.zw, 0.0f, 1.0f);
     (&output_0)->uv_2 = mix(_S1.uv_1.xy, _S1.uv_1.zw, corners_0[vertexID_0]);
     (&output_0)->color_2 = _S1.color_1;
 
-#line 120
+#line 121
     thread twoDInstanceMain_Result_0 _S2;
 
-#line 120
+#line 121
     (&_S2)->position_0 = output_0.position_1;
 
-#line 120
+#line 121
     (&_S2)->uv_0 = output_0.uv_2;
 
-#line 120
+#line 121
     (&_S2)->color_0 = output_0.color_2;
 
-#line 120
+#line 121
     return _S2;
 }
 
@@ -154,7 +156,116 @@ inline constexpr char twod_linear_metal_frag[] = R"NEXORA_TWOD(
 #include <metal_texture>
 using namespace metal;
 
+#line 2 "Engine/Presentation/shaders/sprite_mask.slang"
+struct SpriteMaskLayer_0
+{
+    float4 u_0;
+    float4 v_0;
+    float4 rectangle_0;
+    float4 parameters_0;
+};
+
+
+#line 19
+float spriteMaskLayerCoverage_0(const SpriteMaskLayer_0 constant* layer_0, float2 uv_0, float alpha_0)
+{
+
+#line 19
+    float4 _S1 = layer_0->parameters_0;
+    uint flags_0 = uint(layer_0->parameters_0.z);
+
+#line 20
+    float4 _S2 = layer_0->rectangle_0;
+
+#line 20
+    bool _S3;
+    if(all(uv_0 >= (layer_0->rectangle_0.xy)))
+    {
+
+#line 21
+        _S3 = all(uv_0 <= (_S2.zw));
+
+#line 21
+    }
+    else
+    {
+
+#line 21
+        _S3 = false;
+
+#line 21
+    }
+
+#line 21
+    float coverage_0;
+    if(_S3)
+    {
+
+#line 22
+        if((flags_0 & 2U) != 0U)
+        {
+
+#line 22
+            coverage_0 = clamp(alpha_0, 0.0f, 1.0f);
+
+#line 22
+        }
+        else
+        {
+
+#line 22
+            coverage_0 = step(_S1.x, alpha_0);
+
+#line 22
+        }
+
+#line 22
+        coverage_0 = coverage_0 * _S1.y;
+
+#line 22
+    }
+    else
+    {
+
+#line 22
+        coverage_0 = 0.0f;
+
+#line 22
+    }
+    if((flags_0 & 1U) != 0U)
+    {
+
+#line 23
+        coverage_0 = 1.0f - coverage_0;
+
+#line 23
+    }
+
+#line 23
+    return coverage_0;
+}
+
+
 #line 4 "Engine/Presentation/shaders/twod_linear.slang"
+struct TwoDTransform_0
+{
+    float4 clip_0;
+    uint4 style_0;
+    float4 emission_0;
+    float4 emissionUv_0;
+    float4 sampleBounds_0;
+};
+
+
+#line 3 "Engine/Presentation/shaders/sprite_mask.slang"
+struct SpriteMaskUniform_0
+{
+    uint4 meta_0;
+    array<SpriteMaskLayer_0, int(8)> layers_0;
+};
+
+
+#line 5 "Engine/Presentation/shaders/twod_linear.slang"
 struct TwoDPointLight_0
 {
     float4 positionRadiusIntensity_0;
@@ -164,15 +275,7 @@ struct TwoDPointLight_0
 };
 
 
-#line 3
-struct TwoDTransform_0
-{
-    float4 clip_0;
-    uint4 style_0;
-    float4 emission_0;
-    float4 emissionUv_0;
-};
-
+#line 12
 struct TwoDLightingUniform_0
 {
     float4 worldX_0;
@@ -186,12 +289,23 @@ struct TwoDLightingUniform_0
 };
 
 
-#line 75
+#line 76
 struct KernelContext_0
 {
+    TwoDTransform_0 constant* transform_0;
     texture2d<float, access::sample> colorTexture_texture_0;
     sampler colorTexture_sampler_0;
-    TwoDTransform_0 constant* transform_0;
+    SpriteMaskUniform_0 constant* maskData_0;
+    texture2d<float, access::sample> spriteMaskTexture0_0;
+    sampler spriteMaskNearest_0;
+    sampler spriteMaskLinear_0;
+    texture2d<float, access::sample> spriteMaskTexture1_0;
+    texture2d<float, access::sample> spriteMaskTexture2_0;
+    texture2d<float, access::sample> spriteMaskTexture3_0;
+    texture2d<float, access::sample> spriteMaskTexture4_0;
+    texture2d<float, access::sample> spriteMaskTexture5_0;
+    texture2d<float, access::sample> spriteMaskTexture6_0;
+    texture2d<float, access::sample> spriteMaskTexture7_0;
     TwoDLightingUniform_0 constant* lighting_0;
     float device* shadowDistances_0;
     texture2d<float, access::sample> auxiliaryTexture_texture_0;
@@ -199,175 +313,558 @@ struct KernelContext_0
 };
 
 
-#line 59
-float twoDVisibility_0(const TwoDPointLight_0 constant* light_0, float2 relative_0, float distance_0, KernelContext_0 thread* kernelContext_0)
+#line 25 "Engine/Presentation/shaders/sprite_mask.slang"
+float spriteMaskCoverage_0(float2 screen_0, KernelContext_0 thread* kernelContext_0)
 {
 
-#line 60
-    uint _S1 = light_0->masks_0.y;
-
-#line 60
-    bool _S2;
-
-#line 60
-    if(_S1 == 0U)
+#line 26
+    if((kernelContext_0->maskData_0->meta_0.y) == 0U)
     {
 
-#line 60
-        _S2 = true;
-
-#line 60
-    }
-    else
-    {
-
-#line 60
-        _S2 = (kernelContext_0->transform_0->style_0.z) == 0U;
-
-#line 60
-    }
-
-#line 60
-    if(_S2)
-    {
-
-#line 60
-        _S2 = true;
-
-#line 60
-    }
-    else
-    {
-
-#line 60
-        _S2 = distance_0 == 0.0f;
-
-#line 60
-    }
-
-#line 60
-    if(_S2)
-    {
-
-#line 60
+#line 26
         return 1.0f;
     }
 
+#line 26
+    float coverage_1;
+    if((kernelContext_0->maskData_0->meta_0.x) == 0U)
+    {
+
+#line 27
+        if((kernelContext_0->maskData_0->meta_0.y) == 2U)
+        {
+
+#line 27
+            coverage_1 = 1.0f;
+
+#line 27
+        }
+        else
+        {
+
+#line 27
+            coverage_1 = 0.0f;
+
+#line 27
+        }
+
+#line 27
+        return coverage_1;
+    }
+    if((kernelContext_0->maskData_0->meta_0.x) > 0U)
+    {
+        float2 uv_1 = float2(dot(kernelContext_0->maskData_0->layers_0[int(0)].u_0.xy, screen_0) + kernelContext_0->maskData_0->layers_0[int(0)].u_0.z, dot(kernelContext_0->maskData_0->layers_0[int(0)].v_0.xy, screen_0) + kernelContext_0->maskData_0->layers_0[int(0)].v_0.z);
+        float2 _S4 = kernelContext_0->maskData_0->layers_0[int(0)].rectangle_0.zw;
+
+#line 32
+        float2 _S5 = kernelContext_0->maskData_0->layers_0[int(0)].rectangle_0.xy;
+
+#line 32
+        float2 inset_0 = min(float2(kernelContext_0->maskData_0->layers_0[int(0)].u_0.w, kernelContext_0->maskData_0->layers_0[int(0)].v_0.w), (_S4 - _S5) * float2(0.5f) );
+        float2 sampledUv_0 = clamp(uv_1, _S5 + inset_0, _S4 - inset_0);
+
+#line 38
+        if((uint(kernelContext_0->maskData_0->layers_0[int(0)].parameters_0.z) & 4U) != 0U)
+        {
+
+#line 38
+            coverage_1 = ((kernelContext_0->spriteMaskTexture0_0).sample((kernelContext_0->spriteMaskNearest_0), (sampledUv_0), level((0.0f)))).w;
+
+#line 38
+        }
+        else
+        {
+
+#line 38
+            coverage_1 = ((kernelContext_0->spriteMaskTexture0_0).sample((kernelContext_0->spriteMaskLinear_0), (sampledUv_0), level((0.0f)))).w;
+
+#line 38
+        }
+
+#line 38
+        float _S6 = spriteMaskLayerCoverage_0(&kernelContext_0->maskData_0->layers_0[int(0)], uv_1, coverage_1);
+
+#line 38
+        coverage_1 = _S6;
+
+#line 29
+    }
+    else
+    {
+
+#line 29
+        coverage_1 = 1.0f;
+
+#line 29
+    }
+
+#line 29
+    float alpha_1;
+
+#line 43
+    if((kernelContext_0->maskData_0->meta_0.x) > 1U)
+    {
+        float2 uv_2 = float2(dot(kernelContext_0->maskData_0->layers_0[int(1)].u_0.xy, screen_0) + kernelContext_0->maskData_0->layers_0[int(1)].u_0.z, dot(kernelContext_0->maskData_0->layers_0[int(1)].v_0.xy, screen_0) + kernelContext_0->maskData_0->layers_0[int(1)].v_0.z);
+        float2 _S7 = kernelContext_0->maskData_0->layers_0[int(1)].rectangle_0.zw;
+
+#line 46
+        float2 _S8 = kernelContext_0->maskData_0->layers_0[int(1)].rectangle_0.xy;
+
+#line 46
+        float2 inset_1 = min(float2(kernelContext_0->maskData_0->layers_0[int(1)].u_0.w, kernelContext_0->maskData_0->layers_0[int(1)].v_0.w), (_S7 - _S8) * float2(0.5f) );
+        float2 sampledUv_1 = clamp(uv_2, _S8 + inset_1, _S7 - inset_1);
+
+#line 52
+        if((uint(kernelContext_0->maskData_0->layers_0[int(1)].parameters_0.z) & 4U) != 0U)
+        {
+
+#line 52
+            alpha_1 = ((kernelContext_0->spriteMaskTexture1_0).sample((kernelContext_0->spriteMaskNearest_0), (sampledUv_1), level((0.0f)))).w;
+
+#line 52
+        }
+        else
+        {
+
+#line 52
+            alpha_1 = ((kernelContext_0->spriteMaskTexture1_0).sample((kernelContext_0->spriteMaskLinear_0), (sampledUv_1), level((0.0f)))).w;
+
+#line 52
+        }
+
+#line 52
+        float _S9 = spriteMaskLayerCoverage_0(&kernelContext_0->maskData_0->layers_0[int(1)], uv_2, alpha_1);
+
+#line 52
+        coverage_1 = coverage_1 * _S9;
+
+#line 43
+    }
+
+#line 57
+    if((kernelContext_0->maskData_0->meta_0.x) > 2U)
+    {
+        float2 uv_3 = float2(dot(kernelContext_0->maskData_0->layers_0[int(2)].u_0.xy, screen_0) + kernelContext_0->maskData_0->layers_0[int(2)].u_0.z, dot(kernelContext_0->maskData_0->layers_0[int(2)].v_0.xy, screen_0) + kernelContext_0->maskData_0->layers_0[int(2)].v_0.z);
+        float2 _S10 = kernelContext_0->maskData_0->layers_0[int(2)].rectangle_0.zw;
+
+#line 60
+        float2 _S11 = kernelContext_0->maskData_0->layers_0[int(2)].rectangle_0.xy;
+
+#line 60
+        float2 inset_2 = min(float2(kernelContext_0->maskData_0->layers_0[int(2)].u_0.w, kernelContext_0->maskData_0->layers_0[int(2)].v_0.w), (_S10 - _S11) * float2(0.5f) );
+        float2 sampledUv_2 = clamp(uv_3, _S11 + inset_2, _S10 - inset_2);
+
+#line 66
+        if((uint(kernelContext_0->maskData_0->layers_0[int(2)].parameters_0.z) & 4U) != 0U)
+        {
+
+#line 66
+            alpha_1 = ((kernelContext_0->spriteMaskTexture2_0).sample((kernelContext_0->spriteMaskNearest_0), (sampledUv_2), level((0.0f)))).w;
+
+#line 66
+        }
+        else
+        {
+
+#line 66
+            alpha_1 = ((kernelContext_0->spriteMaskTexture2_0).sample((kernelContext_0->spriteMaskLinear_0), (sampledUv_2), level((0.0f)))).w;
+
+#line 66
+        }
+
+#line 66
+        float _S12 = spriteMaskLayerCoverage_0(&kernelContext_0->maskData_0->layers_0[int(2)], uv_3, alpha_1);
+
+#line 66
+        coverage_1 = coverage_1 * _S12;
+
+#line 57
+    }
+
+#line 71
+    if((kernelContext_0->maskData_0->meta_0.x) > 3U)
+    {
+        float2 uv_4 = float2(dot(kernelContext_0->maskData_0->layers_0[int(3)].u_0.xy, screen_0) + kernelContext_0->maskData_0->layers_0[int(3)].u_0.z, dot(kernelContext_0->maskData_0->layers_0[int(3)].v_0.xy, screen_0) + kernelContext_0->maskData_0->layers_0[int(3)].v_0.z);
+        float2 _S13 = kernelContext_0->maskData_0->layers_0[int(3)].rectangle_0.zw;
+
+#line 74
+        float2 _S14 = kernelContext_0->maskData_0->layers_0[int(3)].rectangle_0.xy;
+
+#line 74
+        float2 inset_3 = min(float2(kernelContext_0->maskData_0->layers_0[int(3)].u_0.w, kernelContext_0->maskData_0->layers_0[int(3)].v_0.w), (_S13 - _S14) * float2(0.5f) );
+        float2 sampledUv_3 = clamp(uv_4, _S14 + inset_3, _S13 - inset_3);
+
+#line 80
+        if((uint(kernelContext_0->maskData_0->layers_0[int(3)].parameters_0.z) & 4U) != 0U)
+        {
+
+#line 80
+            alpha_1 = ((kernelContext_0->spriteMaskTexture3_0).sample((kernelContext_0->spriteMaskNearest_0), (sampledUv_3), level((0.0f)))).w;
+
+#line 80
+        }
+        else
+        {
+
+#line 80
+            alpha_1 = ((kernelContext_0->spriteMaskTexture3_0).sample((kernelContext_0->spriteMaskLinear_0), (sampledUv_3), level((0.0f)))).w;
+
+#line 80
+        }
+
+#line 80
+        float _S15 = spriteMaskLayerCoverage_0(&kernelContext_0->maskData_0->layers_0[int(3)], uv_4, alpha_1);
+
+#line 80
+        coverage_1 = coverage_1 * _S15;
+
+#line 71
+    }
+
+#line 85
+    if((kernelContext_0->maskData_0->meta_0.x) > 4U)
+    {
+        float2 uv_5 = float2(dot(kernelContext_0->maskData_0->layers_0[int(4)].u_0.xy, screen_0) + kernelContext_0->maskData_0->layers_0[int(4)].u_0.z, dot(kernelContext_0->maskData_0->layers_0[int(4)].v_0.xy, screen_0) + kernelContext_0->maskData_0->layers_0[int(4)].v_0.z);
+        float2 _S16 = kernelContext_0->maskData_0->layers_0[int(4)].rectangle_0.zw;
+
+#line 88
+        float2 _S17 = kernelContext_0->maskData_0->layers_0[int(4)].rectangle_0.xy;
+
+#line 88
+        float2 inset_4 = min(float2(kernelContext_0->maskData_0->layers_0[int(4)].u_0.w, kernelContext_0->maskData_0->layers_0[int(4)].v_0.w), (_S16 - _S17) * float2(0.5f) );
+        float2 sampledUv_4 = clamp(uv_5, _S17 + inset_4, _S16 - inset_4);
+
+#line 94
+        if((uint(kernelContext_0->maskData_0->layers_0[int(4)].parameters_0.z) & 4U) != 0U)
+        {
+
+#line 94
+            alpha_1 = ((kernelContext_0->spriteMaskTexture4_0).sample((kernelContext_0->spriteMaskNearest_0), (sampledUv_4), level((0.0f)))).w;
+
+#line 94
+        }
+        else
+        {
+
+#line 94
+            alpha_1 = ((kernelContext_0->spriteMaskTexture4_0).sample((kernelContext_0->spriteMaskLinear_0), (sampledUv_4), level((0.0f)))).w;
+
+#line 94
+        }
+
+#line 94
+        float _S18 = spriteMaskLayerCoverage_0(&kernelContext_0->maskData_0->layers_0[int(4)], uv_5, alpha_1);
+
+#line 94
+        coverage_1 = coverage_1 * _S18;
+
+#line 85
+    }
+
+#line 99
+    if((kernelContext_0->maskData_0->meta_0.x) > 5U)
+    {
+        float2 uv_6 = float2(dot(kernelContext_0->maskData_0->layers_0[int(5)].u_0.xy, screen_0) + kernelContext_0->maskData_0->layers_0[int(5)].u_0.z, dot(kernelContext_0->maskData_0->layers_0[int(5)].v_0.xy, screen_0) + kernelContext_0->maskData_0->layers_0[int(5)].v_0.z);
+        float2 _S19 = kernelContext_0->maskData_0->layers_0[int(5)].rectangle_0.zw;
+
+#line 102
+        float2 _S20 = kernelContext_0->maskData_0->layers_0[int(5)].rectangle_0.xy;
+
+#line 102
+        float2 inset_5 = min(float2(kernelContext_0->maskData_0->layers_0[int(5)].u_0.w, kernelContext_0->maskData_0->layers_0[int(5)].v_0.w), (_S19 - _S20) * float2(0.5f) );
+        float2 sampledUv_5 = clamp(uv_6, _S20 + inset_5, _S19 - inset_5);
+
+#line 108
+        if((uint(kernelContext_0->maskData_0->layers_0[int(5)].parameters_0.z) & 4U) != 0U)
+        {
+
+#line 108
+            alpha_1 = ((kernelContext_0->spriteMaskTexture5_0).sample((kernelContext_0->spriteMaskNearest_0), (sampledUv_5), level((0.0f)))).w;
+
+#line 108
+        }
+        else
+        {
+
+#line 108
+            alpha_1 = ((kernelContext_0->spriteMaskTexture5_0).sample((kernelContext_0->spriteMaskLinear_0), (sampledUv_5), level((0.0f)))).w;
+
+#line 108
+        }
+
+#line 108
+        float _S21 = spriteMaskLayerCoverage_0(&kernelContext_0->maskData_0->layers_0[int(5)], uv_6, alpha_1);
+
+#line 108
+        coverage_1 = coverage_1 * _S21;
+
+#line 99
+    }
+
+#line 113
+    if((kernelContext_0->maskData_0->meta_0.x) > 6U)
+    {
+        float2 uv_7 = float2(dot(kernelContext_0->maskData_0->layers_0[int(6)].u_0.xy, screen_0) + kernelContext_0->maskData_0->layers_0[int(6)].u_0.z, dot(kernelContext_0->maskData_0->layers_0[int(6)].v_0.xy, screen_0) + kernelContext_0->maskData_0->layers_0[int(6)].v_0.z);
+        float2 _S22 = kernelContext_0->maskData_0->layers_0[int(6)].rectangle_0.zw;
+
+#line 116
+        float2 _S23 = kernelContext_0->maskData_0->layers_0[int(6)].rectangle_0.xy;
+
+#line 116
+        float2 inset_6 = min(float2(kernelContext_0->maskData_0->layers_0[int(6)].u_0.w, kernelContext_0->maskData_0->layers_0[int(6)].v_0.w), (_S22 - _S23) * float2(0.5f) );
+        float2 sampledUv_6 = clamp(uv_7, _S23 + inset_6, _S22 - inset_6);
+
+#line 122
+        if((uint(kernelContext_0->maskData_0->layers_0[int(6)].parameters_0.z) & 4U) != 0U)
+        {
+
+#line 122
+            alpha_1 = ((kernelContext_0->spriteMaskTexture6_0).sample((kernelContext_0->spriteMaskNearest_0), (sampledUv_6), level((0.0f)))).w;
+
+#line 122
+        }
+        else
+        {
+
+#line 122
+            alpha_1 = ((kernelContext_0->spriteMaskTexture6_0).sample((kernelContext_0->spriteMaskLinear_0), (sampledUv_6), level((0.0f)))).w;
+
+#line 122
+        }
+
+#line 122
+        float _S24 = spriteMaskLayerCoverage_0(&kernelContext_0->maskData_0->layers_0[int(6)], uv_7, alpha_1);
+
+#line 122
+        coverage_1 = coverage_1 * _S24;
+
+#line 113
+    }
+
+#line 127
+    if((kernelContext_0->maskData_0->meta_0.x) > 7U)
+    {
+        float2 uv_8 = float2(dot(kernelContext_0->maskData_0->layers_0[int(7)].u_0.xy, screen_0) + kernelContext_0->maskData_0->layers_0[int(7)].u_0.z, dot(kernelContext_0->maskData_0->layers_0[int(7)].v_0.xy, screen_0) + kernelContext_0->maskData_0->layers_0[int(7)].v_0.z);
+        float2 _S25 = kernelContext_0->maskData_0->layers_0[int(7)].rectangle_0.zw;
+
+#line 130
+        float2 _S26 = kernelContext_0->maskData_0->layers_0[int(7)].rectangle_0.xy;
+
+#line 130
+        float2 inset_7 = min(float2(kernelContext_0->maskData_0->layers_0[int(7)].u_0.w, kernelContext_0->maskData_0->layers_0[int(7)].v_0.w), (_S25 - _S26) * float2(0.5f) );
+        float2 sampledUv_7 = clamp(uv_8, _S26 + inset_7, _S25 - inset_7);
+
+#line 136
+        if((uint(kernelContext_0->maskData_0->layers_0[int(7)].parameters_0.z) & 4U) != 0U)
+        {
+
+#line 136
+            alpha_1 = ((kernelContext_0->spriteMaskTexture7_0).sample((kernelContext_0->spriteMaskNearest_0), (sampledUv_7), level((0.0f)))).w;
+
+#line 136
+        }
+        else
+        {
+
+#line 136
+            alpha_1 = ((kernelContext_0->spriteMaskTexture7_0).sample((kernelContext_0->spriteMaskLinear_0), (sampledUv_7), level((0.0f)))).w;
+
+#line 136
+        }
+
+#line 136
+        float _S27 = spriteMaskLayerCoverage_0(&kernelContext_0->maskData_0->layers_0[int(7)], uv_8, alpha_1);
+
+#line 136
+        coverage_1 = coverage_1 * _S27;
+
+#line 127
+    }
+
+#line 141
+    if((kernelContext_0->maskData_0->meta_0.y) == 2U)
+    {
+
+#line 141
+        coverage_1 = 1.0f - coverage_1;
+
+#line 141
+    }
+
+#line 141
+    return coverage_1;
+}
+
+
+#line 60 "Engine/Presentation/shaders/twod_linear.slang"
+float twoDVisibility_0(const TwoDPointLight_0 constant* light_0, float2 relative_0, float distance_0, KernelContext_0 thread* kernelContext_1)
+{
+
 #line 61
+    uint _S28 = light_0->masks_0.y;
+
+#line 61
+    bool _S29;
+
+#line 61
+    if(_S28 == 0U)
+    {
+
+#line 61
+        _S29 = true;
+
+#line 61
+    }
+    else
+    {
+
+#line 61
+        _S29 = (kernelContext_1->transform_0->style_0.z) == 0U;
+
+#line 61
+    }
+
+#line 61
+    if(_S29)
+    {
+
+#line 61
+        _S29 = true;
+
+#line 61
+    }
+    else
+    {
+
+#line 61
+        _S29 = distance_0 == 0.0f;
+
+#line 61
+    }
+
+#line 61
+    if(_S29)
+    {
+
+#line 61
+        return 1.0f;
+    }
+
+#line 62
     float phase_0 = atan2(relative_0.y, relative_0.x) / 6.28318548202514648f;
 
     float position_0 = (phase_0 - floor(phase_0)) * 1024.0f - 0.5f;
-    float _S3 = floor(position_0);
-
-#line 64
-    int _S4 = int(_S3);
-    float _S5 = position_0 - _S3;
+    float _S30 = floor(position_0);
 
 #line 65
-    float4 _S6 = light_0->shadow_0;
-    float _S7 = 1.0f + 4.0f * light_0->shadow_0.x;
+    int _S31 = int(_S30);
+    float _S32 = position_0 - _S30;
 
 #line 66
+    float4 _S33 = light_0->shadow_0;
+    float _S34 = 1.0f + 4.0f * light_0->shadow_0.x;
+
+#line 67
     int tap_0 = int(-4);
 
-#line 66
+#line 67
     float visible_0 = 0.0f;
 
-#line 66
+#line 67
     float total_0 = 0.0f;
 
 
     for(;;)
     {
 
-#line 69
+#line 70
         if(tap_0 <= int(4))
         {
         }
         else
         {
 
-#line 69
+#line 70
             break;
         }
 
-#line 70
-        float _S8 = max(0.0f, 1.0f - abs(float(tap_0)) / _S7);
-        if(_S8 == 0.0f)
+#line 71
+        float _S35 = max(0.0f, 1.0f - abs(float(tap_0)) / _S34);
+        if(_S35 == 0.0f)
         {
 
-#line 71
+#line 72
             tap_0 = tap_0 + int(1);
 
-#line 69
+#line 70
             continue;
         }
 
-        uint sample_0 = uint(_S4 + tap_0 + int(2048)) & 1023U;
+        uint sample_0 = uint(_S31 + tap_0 + int(2048)) & 1023U;
         uint next_0 = (sample_0 + 1U) & 1023U;
-        uint base_0 = (_S1 - 1U) * 1024U;
-        float _S9 = _S6.y;
+        uint base_0 = (_S28 - 1U) * 1024U;
+        float _S36 = _S33.y;
 
-#line 75
+#line 76
         float first_0;
 
-#line 75
-        if(distance_0 <= (kernelContext_0->shadowDistances_0[base_0 + sample_0] + _S9))
+#line 76
+        if(distance_0 <= (kernelContext_1->shadowDistances_0[base_0 + sample_0] + _S36))
         {
 
-#line 75
+#line 76
             first_0 = 1.0f;
 
-#line 75
+#line 76
         }
         else
         {
 
-#line 75
+#line 76
             first_0 = 0.0f;
 
-#line 75
+#line 76
         }
 
-#line 75
+#line 76
         float second_0;
-        if(distance_0 <= (kernelContext_0->shadowDistances_0[base_0 + next_0] + _S9))
+        if(distance_0 <= (kernelContext_1->shadowDistances_0[base_0 + next_0] + _S36))
         {
 
-#line 76
+#line 77
             second_0 = 1.0f;
 
-#line 76
+#line 77
         }
         else
         {
 
-#line 76
+#line 77
             second_0 = 0.0f;
 
-#line 76
+#line 77
         }
 
-        float total_1 = total_0 + _S8;
+        float total_1 = total_0 + _S35;
 
-#line 78
-        visible_0 = visible_0 + _S8 * mix(first_0, second_0, _S5);
+#line 79
+        visible_0 = visible_0 + _S35 * mix(first_0, second_0, _S32);
 
-#line 78
+#line 79
         total_0 = total_1;
 
-#line 69
+#line 70
         tap_0 = tap_0 + int(1);
 
-#line 69
+#line 70
     }
 
-#line 80
+#line 81
     return visible_0 / total_0;
 }
 
 
-#line 123
+#line 124
 struct TwoDFragment_0
 {
     float4 scene_0 [[color(0)]];
@@ -375,218 +872,253 @@ struct TwoDFragment_0
 };
 
 
-#line 123
+#line 124
 struct pixelInput_0
 {
-    float2 uv_0 [[user(TEXCOORD)]];
+    float2 uv_9 [[user(TEXCOORD)]];
     float4 color_1 [[user(COLOR)]];
 };
 
 
-#line 128
-[[fragment]] TwoDFragment_0 twoDFragmentMain(pixelInput_0 _S10 [[stage_in]], float4 position_1 [[position]], texture2d<float, access::sample> colorTexture_texture_1 [[texture(0)]], sampler colorTexture_sampler_1 [[sampler(0)]], TwoDTransform_0 constant* transform_1 [[buffer(0)]], TwoDLightingUniform_0 constant* lighting_1 [[buffer(1)]], float device* shadowDistances_1 [[buffer(6)]], texture2d<float, access::sample> auxiliaryTexture_texture_1 [[texture(1)]], sampler auxiliaryTexture_sampler_1 [[sampler(1)]])
+#line 129
+[[fragment]] TwoDFragment_0 twoDFragmentMain(pixelInput_0 _S37 [[stage_in]], float4 position_1 [[position]], TwoDTransform_0 constant* transform_1 [[buffer(0)]], texture2d<float, access::sample> colorTexture_texture_1 [[texture(0)]], sampler colorTexture_sampler_1 [[sampler(0)]], SpriteMaskUniform_0 constant* maskData_1 [[buffer(2)]], texture2d<float, access::sample> spriteMaskTexture0_1 [[texture(8)]], sampler spriteMaskNearest_1 [[sampler(5)]], sampler spriteMaskLinear_1 [[sampler(4)]], texture2d<float, access::sample> spriteMaskTexture1_1 [[texture(9)]], texture2d<float, access::sample> spriteMaskTexture2_1 [[texture(10)]], texture2d<float, access::sample> spriteMaskTexture3_1 [[texture(11)]], texture2d<float, access::sample> spriteMaskTexture4_1 [[texture(12)]], texture2d<float, access::sample> spriteMaskTexture5_1 [[texture(13)]], texture2d<float, access::sample> spriteMaskTexture6_1 [[texture(14)]], texture2d<float, access::sample> spriteMaskTexture7_1 [[texture(15)]], TwoDLightingUniform_0 constant* lighting_1 [[buffer(1)]], float device* shadowDistances_1 [[buffer(6)]], texture2d<float, access::sample> auxiliaryTexture_texture_1 [[texture(1)]], sampler auxiliaryTexture_sampler_1 [[sampler(1)]])
 {
 
-#line 128
-    thread KernelContext_0 kernelContext_1;
-
-#line 128
-    (&kernelContext_1)->colorTexture_texture_0 = colorTexture_texture_1;
-
-#line 128
-    (&kernelContext_1)->colorTexture_sampler_0 = colorTexture_sampler_1;
-
-#line 128
-    (&kernelContext_1)->transform_0 = transform_1;
-
-#line 128
-    (&kernelContext_1)->lighting_0 = lighting_1;
-
-#line 128
-    (&kernelContext_1)->shadowDistances_0 = shadowDistances_1;
-
-#line 128
-    (&kernelContext_1)->auxiliaryTexture_texture_0 = auxiliaryTexture_texture_1;
-
-#line 128
-    (&kernelContext_1)->auxiliaryTexture_sampler_0 = auxiliaryTexture_sampler_1;
-    ;
+#line 129
+    thread KernelContext_0 kernelContext_2;
 
 #line 129
-    float4 color_2 = (((&kernelContext_1)->colorTexture_texture_0).sample(((&kernelContext_1)->colorTexture_sampler_0), (_S10.uv_0))) * _S10.color_1;
-    thread TwoDFragment_0 output_0;
-    float3 _S11 = float3(int3(int(1)) );
+    (&kernelContext_2)->transform_0 = transform_1;
+
+#line 129
+    (&kernelContext_2)->colorTexture_texture_0 = colorTexture_texture_1;
+
+#line 129
+    (&kernelContext_2)->colorTexture_sampler_0 = colorTexture_sampler_1;
+
+#line 129
+    (&kernelContext_2)->maskData_0 = maskData_1;
+
+#line 129
+    (&kernelContext_2)->spriteMaskTexture0_0 = spriteMaskTexture0_1;
+
+#line 129
+    (&kernelContext_2)->spriteMaskNearest_0 = spriteMaskNearest_1;
+
+#line 129
+    (&kernelContext_2)->spriteMaskLinear_0 = spriteMaskLinear_1;
+
+#line 129
+    (&kernelContext_2)->spriteMaskTexture1_0 = spriteMaskTexture1_1;
+
+#line 129
+    (&kernelContext_2)->spriteMaskTexture2_0 = spriteMaskTexture2_1;
+
+#line 129
+    (&kernelContext_2)->spriteMaskTexture3_0 = spriteMaskTexture3_1;
+
+#line 129
+    (&kernelContext_2)->spriteMaskTexture4_0 = spriteMaskTexture4_1;
+
+#line 129
+    (&kernelContext_2)->spriteMaskTexture5_0 = spriteMaskTexture5_1;
+
+#line 129
+    (&kernelContext_2)->spriteMaskTexture6_0 = spriteMaskTexture6_1;
+
+#line 129
+    (&kernelContext_2)->spriteMaskTexture7_0 = spriteMaskTexture7_1;
+
+#line 129
+    (&kernelContext_2)->lighting_0 = lighting_1;
+
+#line 129
+    (&kernelContext_2)->shadowDistances_0 = shadowDistances_1;
+
+#line 129
+    (&kernelContext_2)->auxiliaryTexture_texture_0 = auxiliaryTexture_texture_1;
+
+#line 129
+    (&kernelContext_2)->auxiliaryTexture_sampler_0 = auxiliaryTexture_sampler_1;
+    float2 sampleUv_0 = clamp(_S37.uv_9, transform_1->sampleBounds_0.xy, transform_1->sampleBounds_0.zw);
+    ;
 
 #line 131
+    thread float4 color_2 = (((&kernelContext_2)->colorTexture_texture_0).sample(((&kernelContext_2)->colorTexture_sampler_0), (sampleUv_0))) * _S37.color_1;
+    float2 _S38 = position_1.xy;
+
+#line 132
+    float _S39 = spriteMaskCoverage_0(_S38, &kernelContext_2);
+
+#line 132
+    color_2.w = color_2.w * _S39;
+    thread TwoDFragment_0 output_0;
+    float3 _S40 = float3(int3(int(1)) );
+
+#line 134
     float3 illumination_0;
-    if(((&kernelContext_1)->transform_0->style_0.y) != 0U)
+    if(((&kernelContext_2)->transform_0->style_0.y) != 0U)
     {
 
-#line 133
-        float2 _S12 = position_1.xy;
+#line 136
+        float2 _S41 = float2(dot(_S38, (&kernelContext_2)->lighting_0->worldX_0.xy) + (&kernelContext_2)->lighting_0->worldX_0.z, dot(_S38, (&kernelContext_2)->lighting_0->worldY_0.xy) + (&kernelContext_2)->lighting_0->worldY_0.z);
 
-#line 133
-        float2 _S13 = float2(dot(_S12, (&kernelContext_1)->lighting_0->worldX_0.xy) + (&kernelContext_1)->lighting_0->worldX_0.z, dot(_S12, (&kernelContext_1)->lighting_0->worldY_0.xy) + (&kernelContext_1)->lighting_0->worldY_0.z);
+        float3 _S42 = (&kernelContext_2)->lighting_0->ambientStrength_0.xyz;
 
-        float3 _S14 = (&kernelContext_1)->lighting_0->ambientStrength_0.xyz;
-
-#line 135
+#line 138
         uint i_0 = 0U;
 
-#line 135
-        illumination_0 = _S14;
+#line 138
+        illumination_0 = _S42;
         for(;;)
         {
 
-#line 136
-            if(i_0 < ((&kernelContext_1)->lighting_0->counts_0.x))
+#line 139
+            if(i_0 < ((&kernelContext_2)->lighting_0->counts_0.x))
             {
             }
             else
             {
 
-#line 136
+#line 139
                 break;
             }
 
-#line 137
-            TwoDPointLight_0 light_1 = (&kernelContext_1)->lighting_0->lights_0[i_0];
-            if((((&kernelContext_1)->lighting_0->lights_0[i_0].masks_0.x) & ((&kernelContext_1)->transform_0->style_0.x)) == 0U)
+#line 140
+            TwoDPointLight_0 light_1 = (&kernelContext_2)->lighting_0->lights_0[i_0];
+            if((((&kernelContext_2)->lighting_0->lights_0[i_0].masks_0.x) & ((&kernelContext_2)->transform_0->style_0.x)) == 0U)
             {
 
-#line 138
+#line 141
                 i_0 = i_0 + 1U;
 
-#line 136
+#line 139
                 continue;
             }
 
-            float2 _S15 = _S13 - light_1.positionRadiusIntensity_0.xy;
+            float2 _S43 = _S41 - light_1.positionRadiusIntensity_0.xy;
 
-#line 139
-            float distanceToLight_0 = length(_S15);
+#line 142
+            float distanceToLight_0 = length(_S43);
             float radius_0 = light_1.positionRadiusIntensity_0.z;
 
-#line 140
+#line 143
             float attenuation_0;
 
 
             if(distanceToLight_0 == 0.0f)
             {
 
-#line 143
+#line 146
                 attenuation_0 = 1.0f;
 
-#line 143
+#line 146
             }
             else
             {
 
-#line 144
+#line 147
                 if(distanceToLight_0 < radius_0)
                 {
 
-#line 145
+#line 148
                     float q_0 = distanceToLight_0 / radius_0;
                     float smooth_0 = 1.0f - q_0 * q_0;
 
-#line 146
+#line 149
                     attenuation_0 = smooth_0 * smooth_0;
 
-#line 144
+#line 147
                 }
                 else
                 {
 
-#line 144
+#line 147
                     attenuation_0 = 0.0f;
 
-#line 144
+#line 147
                 }
 
-#line 143
+#line 146
             }
 
-#line 143
+#line 146
             float attenuation_1;
 
-#line 149
+#line 152
             if(attenuation_0 > 0.0f)
             {
 
-#line 149
-                float _S16 = twoDVisibility_0(&(&kernelContext_1)->lighting_0->lights_0[i_0], _S15, distanceToLight_0, &kernelContext_1);
+#line 152
+                float _S44 = twoDVisibility_0(&(&kernelContext_2)->lighting_0->lights_0[i_0], _S43, distanceToLight_0, &kernelContext_2);
 
-#line 149
-                attenuation_1 = attenuation_0 * _S16;
+#line 152
+                attenuation_1 = attenuation_0 * _S44;
 
-#line 149
+#line 152
             }
             else
             {
 
-#line 149
+#line 152
                 attenuation_1 = attenuation_0;
 
-#line 149
+#line 152
             }
 
-#line 149
-            illumination_0 = illumination_0 + light_1.color_0.xyz * float3((light_1.positionRadiusIntensity_0.w * attenuation_1 * (&kernelContext_1)->lighting_0->ambientStrength_0.w)) ;
+#line 152
+            illumination_0 = illumination_0 + light_1.color_0.xyz * float3((light_1.positionRadiusIntensity_0.w * attenuation_1 * (&kernelContext_2)->lighting_0->ambientStrength_0.w)) ;
 
-#line 136
+#line 139
             i_0 = i_0 + 1U;
 
-#line 136
+#line 139
         }
 
-#line 132
+#line 135
     }
     else
     {
 
-#line 132
-        illumination_0 = _S11;
+#line 135
+        illumination_0 = _S40;
 
-#line 132
+#line 135
     }
 
-#line 154
-    float3 _S17 = float3(int3(int(0)) );
+#line 157
+    float3 _S45 = float3(int3(int(0)) );
 
-#line 154
+#line 157
     float3 emission_2;
-    if(((&kernelContext_1)->transform_0->emission_0.w) > 0.0f)
+    if(((&kernelContext_2)->transform_0->emission_0.w) > 0.0f)
     {
-
-#line 156
-        float2 _S18 = _S10.uv_0 * (&kernelContext_1)->transform_0->emissionUv_0.xy + (&kernelContext_1)->transform_0->emissionUv_0.zw;
-
-#line 156
-        ;
-
-#line 156
-        emission_2 = min((&kernelContext_1)->transform_0->emission_0.xyz * float3(((&kernelContext_1)->transform_0->emission_0.w * saturate((((&kernelContext_1)->auxiliaryTexture_texture_0).sample(((&kernelContext_1)->auxiliaryTexture_sampler_0), (_S18))).x))) , float3(int3(int(65504)) ));
-
-#line 155
-    }
-    else
-    {
-
-#line 155
-        emission_2 = _S17;
-
-#line 155
-    }
-
-
-
-    float _S19 = saturate(color_2.w);
 
 #line 159
-    (&output_0)->scene_0 = float4(clamp(color_2.xyz * illumination_0 + emission_2 * float3((&kernelContext_1)->lighting_0->ambientStrength_0.w) , _S17, float3(int3(int(65504)) )), _S19);
+        float2 _S46 = sampleUv_0 * (&kernelContext_2)->transform_0->emissionUv_0.xy + (&kernelContext_2)->transform_0->emissionUv_0.zw;
 
-    (&output_0)->emission_1 = float4(emission_2, _S19);
+#line 159
+        ;
+
+#line 159
+        emission_2 = min((&kernelContext_2)->transform_0->emission_0.xyz * float3(((&kernelContext_2)->transform_0->emission_0.w * saturate((((&kernelContext_2)->auxiliaryTexture_texture_0).sample(((&kernelContext_2)->auxiliaryTexture_sampler_0), (_S46))).x))) , float3(int3(int(65504)) ));
+
+#line 158
+    }
+    else
+    {
+
+#line 158
+        emission_2 = _S45;
+
+#line 158
+    }
+
+
+
+    (&output_0)->scene_0 = float4(clamp(color_2.xyz * illumination_0 + emission_2 * float3((&kernelContext_2)->lighting_0->ambientStrength_0.w) , _S45, float3(int3(int(65504)) )), saturate(color_2.w));
+
+    (&output_0)->emission_1 = float4(emission_2, saturate(color_2.w));
     return output_0;
 }
 
@@ -620,7 +1152,7 @@ struct pixelInput_0
 };
 
 
-#line 4 "Engine/Presentation/shaders/twod_linear.slang"
+#line 5 "Engine/Presentation/shaders/twod_linear.slang"
 struct TwoDPointLight_0
 {
     float4 positionRadiusIntensity_0;
@@ -630,7 +1162,7 @@ struct TwoDPointLight_0
 };
 
 
-#line 11
+#line 12
 struct TwoDLightingUniform_0
 {
     float4 worldX_0;
@@ -644,17 +1176,18 @@ struct TwoDLightingUniform_0
 };
 
 
-#line 3
+#line 4
 struct TwoDTransform_0
 {
     float4 clip_0;
     uint4 style_0;
     float4 emission_0;
     float4 emissionUv_0;
+    float4 sampleBounds_0;
 };
 
 
-#line 30
+#line 31
 struct KernelContext_0
 {
     TwoDLightingUniform_0 constant* lighting_0;
@@ -667,145 +1200,145 @@ struct KernelContext_0
 };
 
 
-#line 165
+#line 168
 [[fragment]] pixelOutput_0 twoDCompositeMain(pixelInput_0 _S1 [[stage_in]], float4 position_0 [[position]], TwoDLightingUniform_0 constant* lighting_1 [[buffer(1)]], TwoDTransform_0 constant* transform_1 [[buffer(0)]], float device* shadowDistances_1 [[buffer(6)]], texture2d<float, access::sample> colorTexture_texture_1 [[texture(0)]], sampler colorTexture_sampler_1 [[sampler(0)]], texture2d<float, access::sample> auxiliaryTexture_texture_1 [[texture(1)]], sampler auxiliaryTexture_sampler_1 [[sampler(1)]])
 {
 
-#line 165
+#line 168
     thread KernelContext_0 kernelContext_0;
 
-#line 165
+#line 168
     (&kernelContext_0)->lighting_0 = lighting_1;
 
-#line 165
+#line 168
     (&kernelContext_0)->transform_0 = transform_1;
 
-#line 165
+#line 168
     (&kernelContext_0)->shadowDistances_0 = shadowDistances_1;
 
-#line 165
+#line 168
     (&kernelContext_0)->colorTexture_texture_0 = colorTexture_texture_1;
 
-#line 165
+#line 168
     (&kernelContext_0)->colorTexture_sampler_0 = colorTexture_sampler_1;
 
-#line 165
+#line 168
     (&kernelContext_0)->auxiliaryTexture_texture_0 = auxiliaryTexture_texture_1;
 
-#line 165
+#line 168
     (&kernelContext_0)->auxiliaryTexture_sampler_0 = auxiliaryTexture_sampler_1;
     if((lighting_1->debug_0.x) == 1U)
     {
 
-#line 167
+#line 170
         uint slot_0 = lighting_1->debug_0.y;
         if(slot_0 >= ((&kernelContext_0)->lighting_0->counts_0.y))
         {
 
-#line 168
+#line 171
             pixelOutput_0 _S2 = { float4(1.0f, 0.0f, 1.0f, 1.0f) };
 
-#line 168
+#line 171
             return _S2;
         }
         float radius_0 = (&(&kernelContext_0)->lighting_0->lights_0[(&kernelContext_0)->lighting_0->shadowLights_0[slot_0 / 4U][slot_0 % 4U]])->positionRadiusIntensity_0.z;
 
         float distance_0 = (&kernelContext_0)->shadowDistances_0[slot_0 * 1024U + min(uint(saturate(_S1.uv_0.x * (&kernelContext_0)->transform_0->emissionUv_0.x + (&kernelContext_0)->transform_0->emissionUv_0.z) * 1024.0f), 1023U)];
 
-#line 172
+#line 175
         float normalized_0;
         if(radius_0 > 0.0f)
         {
 
-#line 173
+#line 176
             normalized_0 = saturate(distance_0 / radius_0);
 
-#line 173
+#line 176
         }
         else
         {
 
-#line 173
+#line 176
             normalized_0 = 0.0f;
 
-#line 173
+#line 176
         }
 
-#line 173
+#line 176
         pixelOutput_0 _S3 = { float4(float3(normalized_0) , 1.0f) };
 
         return _S3;
     }
     ;
 
-#line 177
+#line 180
     float3 _S4 = float3(int3(int(65504)) );
 
-#line 177
+#line 180
     float3 radiance_0 = clamp((((&kernelContext_0)->colorTexture_texture_0).sample(((&kernelContext_0)->colorTexture_sampler_0), (_S1.uv_0))).xyz, float3(int3(int(0)) ), _S4);
 
-#line 177
+#line 180
     bool _S5;
     if(((&kernelContext_0)->lighting_0->counts_0.w) > 0U)
     {
 
-#line 178
+#line 181
         _S5 = ((&kernelContext_0)->lighting_0->bloom_0.x) > 0.0f;
 
-#line 178
+#line 181
     }
     else
     {
 
-#line 178
+#line 181
         _S5 = false;
 
-#line 178
+#line 181
     }
 
-#line 178
+#line 181
     if(_S5)
     {
 
-#line 178
+#line 181
         _S5 = ((&kernelContext_0)->lighting_0->ambientStrength_0.w) > 0.0f;
 
-#line 178
+#line 181
     }
     else
     {
 
-#line 178
+#line 181
         _S5 = false;
 
-#line 178
+#line 181
     }
 
-#line 178
+#line 181
     float3 radiance_1;
 
-#line 178
+#line 181
     if(_S5)
     {
 
-#line 179
+#line 182
         ;
 
-#line 179
+#line 182
         radiance_1 = min(radiance_0 + (((&kernelContext_0)->auxiliaryTexture_texture_0).sample(((&kernelContext_0)->auxiliaryTexture_sampler_0), (_S1.uv_0))).xyz * float3(((&kernelContext_0)->lighting_0->bloom_0.x * (&kernelContext_0)->lighting_0->ambientStrength_0.w)) , _S4);
 
-#line 178
+#line 181
     }
     else
     {
 
-#line 178
+#line 181
         radiance_1 = radiance_0;
 
-#line 178
+#line 181
     }
 
-#line 178
+#line 181
     pixelOutput_0 _S6 = { float4(NexoraAcesApproximate_0(radiance_1), 1.0f) };
 
 
@@ -820,16 +1353,16 @@ inline constexpr char twod_linear_metal_shadow[] = R"NEXORA_TWOD(
 #include <metal_texture>
 using namespace metal;
 
-#line 33 "Engine/Presentation/shaders/twod_linear.slang"
+#line 34 "Engine/Presentation/shaders/twod_linear.slang"
 float twoDCross_0(float2 a_0, float2 b_0)
 {
 
-#line 33
+#line 34
     return a_0.x * b_0.y - a_0.y * b_0.x;
 }
 
 
-#line 4
+#line 5
 struct TwoDPointLight_0
 {
     float4 positionRadiusIntensity_0;
@@ -839,7 +1372,7 @@ struct TwoDPointLight_0
 };
 
 
-#line 11
+#line 12
 struct TwoDLightingUniform_0
 {
     float4 worldX_0;
@@ -853,7 +1386,7 @@ struct TwoDLightingUniform_0
 };
 
 
-#line 11
+#line 12
 struct TwoDShadowEdge_natural_0
 {
     packed_float4 points_0;
@@ -861,7 +1394,7 @@ struct TwoDShadowEdge_natural_0
 };
 
 
-#line 31
+#line 32
 struct KernelContext_0
 {
     TwoDLightingUniform_0 constant* lighting_0;
@@ -870,53 +1403,53 @@ struct KernelContext_0
 };
 
 
-#line 36
+#line 37
 [[kernel]] void twoDShadowMain(uint3 id_0 [[thread_position_in_grid]], TwoDLightingUniform_0 constant* lighting_1 [[buffer(1)]], TwoDShadowEdge_natural_0 device* shadowEdges_1 [[buffer(5)]], float device* shadowOutput_1 [[buffer(7)]])
 {
 
-#line 36
+#line 37
     thread KernelContext_0 kernelContext_0;
 
-#line 36
+#line 37
     (&kernelContext_0)->lighting_0 = lighting_1;
 
-#line 36
+#line 37
     (&kernelContext_0)->shadowEdges_0 = shadowEdges_1;
 
-#line 36
+#line 37
     (&kernelContext_0)->shadowOutput_0 = shadowOutput_1;
     uint _S1 = id_0.x;
 
-#line 37
+#line 38
     bool _S2;
 
-#line 37
+#line 38
     if(_S1 >= 1024U)
     {
 
-#line 37
+#line 38
         _S2 = true;
 
-#line 37
+#line 38
     }
     else
     {
 
-#line 37
+#line 38
         _S2 = (id_0.y) >= ((&kernelContext_0)->lighting_0->counts_0.y);
 
-#line 37
-    }
-
-#line 37
-    if(_S2)
-    {
-
-#line 37
-        return;
+#line 38
     }
 
 #line 38
+    if(_S2)
+    {
+
+#line 38
+        return;
+    }
+
+#line 39
     uint _S3 = id_0.y;
     TwoDPointLight_0 light_0 = (&kernelContext_0)->lighting_0->lights_0[(&kernelContext_0)->lighting_0->shadowLights_0[_S3 / 4U][_S3 % 4U]];
     float angle_0 = (float(_S1) + 0.5f) * 0.00613592332229018f;
@@ -924,150 +1457,150 @@ struct KernelContext_0
 
     float _S5 = (&kernelContext_0)->lighting_0->lights_0[(&kernelContext_0)->lighting_0->shadowLights_0[_S3 / 4U][_S3 % 4U]].shadow_0.y;
 
-#line 43
+#line 44
     float closest_0 = (&kernelContext_0)->lighting_0->lights_0[(&kernelContext_0)->lighting_0->shadowLights_0[_S3 / 4U][_S3 % 4U]].positionRadiusIntensity_0.z;
 
-#line 43
+#line 44
     uint i_0 = 0U;
     for(;;)
     {
 
-#line 44
+#line 45
         if(i_0 < ((&kernelContext_0)->lighting_0->counts_0.z))
         {
         }
         else
         {
 
-#line 44
+#line 45
             break;
         }
 
-#line 45
+#line 46
         TwoDShadowEdge_natural_0 edge_0 = (&kernelContext_0)->shadowEdges_0[i_0];
         if((((uint4(edge_0.masks_1) ).x) & (light_0.masks_0.x)) == 0U)
         {
 
-#line 46
+#line 47
             i_0 = i_0 + 1U;
 
-#line 44
+#line 45
             continue;
         }
 
-#line 44
+#line 45
         float4 _S6 = float4(edge_0.points_0) ;
 
 
         float2 _S7 = _S6.xy;
 
-#line 47
+#line 48
         float2 a_1 = _S7 - light_0.positionRadiusIntensity_0.xy;
         float2 e_0 = _S6.zw - _S7;
         float denominator_0 = twoDCross_0(_S4, e_0);
         if((abs(denominator_0)) <= (1.00000001168609742e-07f * length(e_0)))
         {
 
-#line 50
+#line 51
             i_0 = i_0 + 1U;
 
-#line 44
+#line 45
             continue;
         }
 
-#line 51
+#line 52
         float distance_0 = twoDCross_0(a_1, e_0) / denominator_0;
         float segment_0 = twoDCross_0(a_1, _S4) / denominator_0;
         if(distance_0 > _S5)
         {
 
-#line 53
+#line 54
             _S2 = distance_0 < closest_0;
 
-#line 53
+#line 54
         }
         else
         {
 
-#line 53
+#line 54
             _S2 = false;
 
-#line 53
+#line 54
         }
 
-#line 53
+#line 54
         bool _S8;
 
-#line 53
+#line 54
         if(_S2)
         {
 
-#line 53
+#line 54
             _S8 = segment_0 >= 0.0f;
 
-#line 53
+#line 54
         }
         else
         {
 
-#line 53
+#line 54
             _S8 = false;
 
-#line 53
+#line 54
         }
 
-#line 53
+#line 54
         bool _S9;
 
-#line 53
+#line 54
         if(_S8)
         {
 
-#line 53
+#line 54
             _S9 = segment_0 <= 1.0f;
 
-#line 53
+#line 54
         }
         else
         {
 
-#line 53
+#line 54
             _S9 = false;
 
-#line 53
+#line 54
         }
 
-#line 53
+#line 54
         float closest_1;
 
-#line 53
+#line 54
         if(_S9)
         {
 
-#line 53
+#line 54
             closest_1 = distance_0;
 
-#line 53
+#line 54
         }
         else
         {
 
-#line 53
+#line 54
             closest_1 = closest_0;
 
-#line 53
+#line 54
         }
 
-#line 53
+#line 54
         closest_0 = closest_1;
 
-#line 44
+#line 45
         i_0 = i_0 + 1U;
 
-#line 44
+#line 45
     }
 
-#line 56
+#line 57
     *((&kernelContext_0)->shadowOutput_0+(_S3 * 1024U + _S1)) = closest_0;
     return;
 }
@@ -1094,17 +1627,18 @@ struct pixelInput_0
 };
 
 
-#line 3 "Engine/Presentation/shaders/twod_linear.slang"
+#line 4 "Engine/Presentation/shaders/twod_linear.slang"
 struct TwoDTransform_0
 {
     float4 clip_0;
     uint4 style_0;
     float4 emission_0;
     float4 emissionUv_0;
+    float4 sampleBounds_0;
 };
 
 
-#line 25
+#line 26
 struct KernelContext_0
 {
     TwoDTransform_0 constant* transform_0;
@@ -1115,187 +1649,187 @@ struct KernelContext_0
 };
 
 
-#line 186
+#line 189
 [[fragment]] pixelOutput_0 twoDBloomMain(pixelInput_0 _S1 [[stage_in]], float4 position_0 [[position]], TwoDTransform_0 constant* transform_1 [[buffer(0)]], texture2d<float, access::sample> colorTexture_texture_1 [[texture(0)]], sampler colorTexture_sampler_1 [[sampler(0)]], texture2d<float, access::sample> auxiliaryTexture_texture_1 [[texture(1)]], sampler auxiliaryTexture_sampler_1 [[sampler(1)]])
 {
 
-#line 186
+#line 189
     thread KernelContext_0 kernelContext_0;
 
-#line 186
+#line 189
     (&kernelContext_0)->transform_0 = transform_1;
 
-#line 186
+#line 189
     (&kernelContext_0)->colorTexture_texture_0 = colorTexture_texture_1;
 
-#line 186
+#line 189
     (&kernelContext_0)->colorTexture_sampler_0 = colorTexture_sampler_1;
 
-#line 186
+#line 189
     (&kernelContext_0)->auxiliaryTexture_texture_0 = auxiliaryTexture_texture_1;
 
-#line 186
+#line 189
     (&kernelContext_0)->auxiliaryTexture_sampler_0 = auxiliaryTexture_sampler_1;
     float2 step_0 = transform_1->emission_0.xy;
     float3 _S2 = float3(int3(int(0)) );
 
-#line 188
+#line 191
     float3 result_0;
     if((transform_1->style_0.w) == 0U)
     {
 
-#line 190
+#line 193
         float2 _S3 = _S1.uv_0 + step_0 * float2(-0.5f, -0.5f);
 
-#line 190
+#line 193
         ;
 
-#line 190
+#line 193
         float3 _S4 = (((&kernelContext_0)->colorTexture_texture_0).sample(((&kernelContext_0)->colorTexture_sampler_0), (_S3))).xyz;
         float2 _S5 = _S1.uv_0 + step_0 * float2(0.5f, -0.5f);
 
-#line 191
+#line 194
         ;
 
-#line 190
+#line 193
         float3 _S6 = _S4 + (((&kernelContext_0)->colorTexture_texture_0).sample(((&kernelContext_0)->colorTexture_sampler_0), (_S5))).xyz;
 
         float2 _S7 = _S1.uv_0 + step_0 * float2(-0.5f, 0.5f);
 
-#line 192
+#line 195
         ;
 
-#line 191
+#line 194
         float3 _S8 = _S6 + (((&kernelContext_0)->colorTexture_texture_0).sample(((&kernelContext_0)->colorTexture_sampler_0), (_S7))).xyz;
 
         float2 _S9 = _S1.uv_0 + step_0 * float2(0.5f, 0.5f);
 
-#line 193
+#line 196
         ;
 
-#line 193
+#line 196
         result_0 = (_S8 + (((&kernelContext_0)->colorTexture_texture_0).sample(((&kernelContext_0)->colorTexture_sampler_0), (_S9))).xyz) * float3(0.25f) ;
 
-#line 189
+#line 192
     }
     else
     {
 
-#line 189
+#line 192
         int y_0 = int(-1);
 
-#line 189
+#line 192
         result_0 = _S2;
 
-#line 195
+#line 198
         for(;;)
         {
 
-#line 195
+#line 198
             if(y_0 <= int(1))
             {
             }
             else
             {
 
-#line 195
+#line 198
                 break;
             }
 
-#line 195
+#line 198
             int x_0 = int(-1);
             for(;;)
             {
 
-#line 196
+#line 199
                 if(x_0 <= int(1))
                 {
                 }
                 else
                 {
 
-#line 196
+#line 199
                     break;
                 }
 
-#line 196
+#line 199
                 int _S10;
                 if(x_0 == int(0))
                 {
 
-#line 197
+#line 200
                     _S10 = int(2);
 
-#line 197
+#line 200
                 }
                 else
                 {
 
-#line 197
+#line 200
                     _S10 = int(1);
 
-#line 197
+#line 200
                 }
 
-#line 197
+#line 200
                 int _S11;
 
-#line 197
+#line 200
                 if(y_0 == int(0))
                 {
 
-#line 197
+#line 200
                     _S11 = int(2);
 
-#line 197
+#line 200
                 }
                 else
                 {
 
-#line 197
+#line 200
                     _S11 = int(1);
 
-#line 197
+#line 200
                 }
 
-#line 197
+#line 200
                 float weight_0 = float(_S10 * _S11) / 16.0f;
                 float2 _S12 = _S1.uv_0 + step_0 * float2(float(x_0), float(y_0));
 
-#line 198
+#line 201
                 ;
 
-#line 198
+#line 201
                 float3 result_1 = result_0 + (((&kernelContext_0)->colorTexture_texture_0).sample(((&kernelContext_0)->colorTexture_sampler_0), (_S12))).xyz * float3(weight_0) ;
 
-#line 196
+#line 199
                 x_0 = x_0 + int(1);
 
-#line 196
+#line 199
                 result_0 = result_1;
 
-#line 196
+#line 199
             }
 
-#line 195
+#line 198
             y_0 = y_0 + int(1);
 
-#line 195
+#line 198
         }
 
-#line 200
+#line 203
         ;
 
-#line 200
+#line 203
         result_0 = (result_0 + (((&kernelContext_0)->auxiliaryTexture_texture_0).sample(((&kernelContext_0)->auxiliaryTexture_sampler_0), (_S1.uv_0))).xyz) * float3(0.5f) ;
 
-#line 189
+#line 192
     }
 
-#line 189
+#line 192
     pixelOutput_0 _S13 = { float4(clamp(result_0, _S2, float3(int3(int(65504)) )), 1.0f) };
 
-#line 202
+#line 205
     return _S13;
 }
 

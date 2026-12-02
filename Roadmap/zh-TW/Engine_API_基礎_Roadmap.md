@@ -263,3 +263,12 @@ DirectInput／DS4／Linux 震動仍明確不支援。
 HD2D-06 施工加入獨立協商的診斷／陰影圖檢視尾端（40／48／56／64-byte 完整前綴）、C／Zig 佈局與相容性防護，以及已完成原生 GPU 觀測；metadata 共 137 exports。原生驗收依 HD2D 工單追蹤。
 
 ✅ HD2D-06 診斷／檢視尾端及137-export metadata 已由 PR #739／`67db45d2` 驗收，最終41 項檢查與實際三後端 Zig／CPU 像素通過。完整40／48／56／64-byte 前綴協商仍相容；GPU 計時不可用明確回報。[證據](../../Engine/TwoD/evidence/HD2D-06-Linux-2026-10-31.md)。
+
+## 可選進階 TwoD 擴充（2026-12-02）
+
+[2D 整合服務](../../Engine/TwoD/AdvancedIntegration.md) 在既有來源表前綴之後追加獨立擴充
+getter。種類 1 提供繪製／SortingGroup、種類 2 動畫圖、種類 3 Sprite 遮罩、種類 4 可選
+剛體物理。各自版本 1 baseline 固定新布局；原 ABI-3／服務／來源 baseline 不變。
+API-M6 metadata 驗證 187 個已記錄 exports；C／Zig 協商保留兩種舊前綴尺寸、短輸出拒絕，
+以及持有世代／執行緒／階段防護。此配套新增不提高實體 2D M6／M7 或獨立負責的 Editor
+工作流程 gate 判定。

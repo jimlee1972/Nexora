@@ -79,6 +79,19 @@ structures.update(sprite_sources["structures"])
 structures["NexoraTwoDApiV1"] += sprite_sources["twod_api_suffix"]
 structures["NexoraGameplayServicesApiV1"] += sprite_sources["services_suffix"]
 services["zig_names"].update(sprite_sources["zig_names"])
+render = json.loads((root / "Engine/API/abi_baseline_twod_render_v1.json").read_text(encoding="utf-8"))
+structures.update(render["structures"])
+structures["NexoraTwoDApiV1"] += render["twod_api_suffix"]
+services["zig_names"].update(render["zig_names"])
+physics2d = json.loads((root / "Engine/API/abi_baseline_physics2d_v1.json").read_text(encoding="utf-8"))
+structures.update(physics2d["structures"])
+services["zig_names"].update(physics2d["zig_names"])
+animator2d = json.loads((root / "Engine/API/abi_baseline_animator2d_v1.json").read_text(encoding="utf-8"))
+structures.update(animator2d["structures"])
+services["zig_names"].update(animator2d["zig_names"])
+sprite_masks = json.loads((root / "Engine/API/abi_baseline_sprite_mask_v1.json").read_text(encoding="utf-8"))
+structures.update(sprite_masks["structures"])
+services["zig_names"].update(sprite_masks["zig_names"])
 for structure, expected_fields in structures.items():
     match = re.search(rf"typedef struct {structure} \{{(.*?)\}} {structure};", header, re.DOTALL)
     if match is None:

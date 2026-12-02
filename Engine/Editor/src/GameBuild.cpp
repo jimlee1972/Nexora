@@ -747,7 +747,7 @@ std::optional<PreparedGameBuild> PrepareGameBuild(GameBuildRequest request,
   for (const auto &file : request.tools.runtime_files) {
     const auto name = detail::PathUtf8(file.filename());
     if (!(name.ends_with(".dll") || name.ends_with(".so") || name.find(".so.") != name.npos ||
-          name.ends_with(".dylib")) ||
+          name.ends_with(".dylib") || name == "Box2D-MIT.txt") ||
         !copy(file, file.filename())) {
       Fail(error, "Game runtime inventory contains an invalid or unavailable library.");
       return {};

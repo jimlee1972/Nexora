@@ -433,6 +433,55 @@ int main(int argc, char **argv) {
         Encode(alpha + (1 - alpha) * base), Encode((1 - alpha) * base), Encode((1 - alpha) * base)};
     (void)read(finalWidth, finalHeight, restoredExpected, Encode(base), false, true);
     ++frames;
+    const std::array<std::byte, 4> maskPixel{std::byte{0}, std::byte{0}, std::byte{0},
+                                             std::byte{128}};
+    for (unsigned variant = 0; variant < 6; ++variant) {
+      Packet masked(finalWidth, finalHeight, variant % 2 != 0);
+      masked.prepared.textureUploads.push_back({610, 1, 1, 4, maskPixel, true, true});
+      auto stack = std::make_shared<SpriteMaskStack>();
+      stack->count = variant >= 4 ? 0 : variant ? 2 : 1;
+      stack->interaction = variant == 2 || variant == 5 ? 2 : 1;
+      for (unsigned i = 0; i < stack->count; ++i) {
+        stack->textures[i] = 610;
+        stack->layers[i].u = {0, 0, .5F, .5F};
+        stack->layers[i].v = {0, 0, .5F, .5F};
+        stack->layers[i].parameters = {.5F, 1, variant == 3 && i ? 7.F : 6.F, 0};
+      }
+      Require(ValidateSpriteMask(*stack), "HDR mask descriptor");
+      masked.prepared.commands[2].spriteMask = stack;
+      std::array<TwoDLightingStyle, 3> styles;
+      for (auto &style : styles) {
+        style.receiveLight = 0;
+        style.receiveShadow = 0;
+      }
+      styles[2].emissionTexture = 102;
+      styles[2].emission = {.25F, .5F, .75F, 2};
+      TwoDLighting lighting;
+      lighting.styles = styles;
+      const double maskAlpha = 128.0 / 255;
+      double coverage = stack->count == 0 ? 0
+                        : stack->count == 1
+                            ? maskAlpha
+                            : maskAlpha * (variant == 3 ? 1 - maskAlpha : maskAlpha);
+      if (stack->interaction == 2)
+        coverage = 1 - coverage;
+      const double covered = alpha * coverage;
+      std::array<unsigned, 3> expected{};
+      for (unsigned c = 0; c < 3; ++c)
+        expected[c] = Encode(covered * ((c == 0 ? 1 : 0) + styles[2].emission[c] * 2 * maskAlpha) +
+                             (1 - covered) * base);
+      Require(surface->Acquire() == SurfaceStatus::Ready, "HDR mask acquire");
+      Require(surface->DrawTwoDLinear({masked.prepared.View(), masked.overlay, {}, &lighting}) ==
+                  SurfaceStatus::Ready,
+              "HDR mask world/emission/overlay draw");
+      const auto pixels = read(finalWidth, finalHeight, expected, Encode(base), false, true);
+      const auto center = 4 * (std::size_t(finalHeight / 2) * finalWidth + finalWidth / 2);
+      for (unsigned c = 0; c < 3; ++c)
+        Require(std::abs(int(std::to_integer<unsigned>(pixels[center + c])) - int(expected[c])) <=
+                    2,
+                "HDR nested Sprite-mask coverage and emission are not composed once");
+      ++frames;
+    }
     Require(surface->Acquire() == SurfaceStatus::Ready, "world-only acquire");
     Require(surface->DrawTwoDLinear({restored.prepared.View(), {}, {}}) == SurfaceStatus::Ready,
             "world without HUD");
@@ -441,7 +490,7 @@ int main(int argc, char **argv) {
     Require(litFrames == 40 && maximumLights == 32, "moving/grouped/32-light native matrix");
     const auto state = surface->Diagnostics();
     Require(state.twoDLinearFrames == frames && state.twoDLinearTargetBytes > 0 &&
-                state.twoDBloomPasses == 135 && state.twoDEmissionDraws == 10,
+                state.twoDBloomPasses == 135 && state.twoDEmissionDraws == 16,
             "native frame/resource accounting");
     Require(state.twoDLinearTargetAllocations <= 18, "bounded completed-slot target reuse");
     Require(state.spriteGpuInstances > 0, "native instanced path exercised");
