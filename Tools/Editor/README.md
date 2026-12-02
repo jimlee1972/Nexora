@@ -74,6 +74,32 @@ Re-record target-host acceptance with the Python recorder. Historical records mu
 it proves neither actual Windows IME/DPI behavior nor physical Linux rendering. Linux Xvfb tests
 remain separate automation. No target-host acceptance is inferred from cloud execution.
 
+## Editor Release download
+
+Run **Actions > Editor Release > Run workflow** and choose `windows-x64`. Leave `release_tag`
+empty to build a downloadable Actions artifact. To prepare a versioned GitHub Release, first
+create an `editor-vMAJOR.MINOR.PATCH[-suffix]` tag and wait for its full **Build** workflow to
+succeed. Select that tag in the workflow's branch/tag selector and enter the same `release_tag`.
+The workflow requires the tag to identify the run's exact commit and the latest tag-push Build
+at that commit to have succeeded. Existing releases are never overwritten.
+
+The workflow calls the existing Windows packaging workflow, including its 32-cycle extracted
+Editor script-reload gate. A passing release run creates a **draft** with the exact verified ZIP,
+SHA-256 sidecar and extracted-package verification logs. Publish the reviewed draft to make it
+available from GitHub Releases. Artifact-only runs never create a release.
+
+Download the `NexoraEditor-Windows-x64-<source SHA prefix>.zip`, extract the **entire** folder,
+and double-click `NexoraEditor.exe`; no command arguments or engine checkout are required.
+Keep its DLLs, `Runtime/`, `Tools/` and licenses together. The installed private Player and
+CMake/Ninja/Zig resources support Build/Play without a separate compiler installation.
+
+This is a versioned **Development/Modular** Editor distribution, with testing enabled;
+Nexora's game `Shipping` configuration intentionally disables Editor targets. Release is the
+GitHub distribution mechanism, not a claim of completed Editor milestones. Only Windows x64
+DX12 currently has this complete package/extracted-startup gate. Linux/macOS Editor releases
+need their own dependency closure, launcher and relocated native acceptance before being offered.
+Hosted verification does not establish independent clean-host, physical GPU, DPI or IME acceptance.
+
 ## Windows Editor-only download
 
 The packager requires a Windows GUI PE subsystem and rejects old console-subsystem Editors.

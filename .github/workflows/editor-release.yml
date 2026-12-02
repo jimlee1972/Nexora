@@ -1,0 +1,118 @@
+name: Editor Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Editor package platform (additional platforms need native packaging acceptance)
+        type: choice
+        default: windows-x64
+        options:
+          - windows-x64
+      release_tag:
+        description: Existing tag at this run's commit; leave empty for artifact-only packaging
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: editor-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Validate platform, immutable source tag and full Build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_PLATFORM: ${{ inputs.platform }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_PLATFORM" == windows-x64 ]] || { echo 'Unsupported Editor platform' >&2; exit 1; }
+          if [[ -z "$RELEASE_TAG" ]]; then
+            echo 'Artifact-only package: no GitHub Release will be created.'
+            exit 0
+          fi
+          [[ "$RELEASE_TAG" =~ ^editor-v[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.-]+)?$ ]] || {
+            echo 'Use an existing editor-vMAJOR.MINOR.PATCH[-suffix] tag.' >&2; exit 1;
+          }
+          gh api "repos/$GH_REPO/git/ref/tags/$RELEASE_TAG" --silent
+          source=$(gh api "repos/$GH_REPO/commits/$RELEASE_TAG" --jq '.sha')
+          [[ "$source" == "$GITHUB_SHA" ]] || { echo 'Select the source tag in Run workflow; its commit must match this run.' >&2; exit 1; }
+          build=$(gh api "repos/$GH_REPO/actions/workflows/build.yml/runs?head_sha=$GITHUB_SHA&event=push" \
+            --jq ".workflow_runs | map(select(.head_branch == \"$RELEASE_TAG\")) | sort_by(.created_at) | last | [.id, .status, (.conclusion // \"\")] | @tsv")
+          echo "Full Build: $build"
+          [[ $(cut -f2 <<<"$build") == completed && $(cut -f3 <<<"$build") == success ]] || {
+            echo 'The latest tag-push Build must succeed before release packaging. Retry after Build passes.' >&2; exit 1;
+          }
+
+  package:
+    needs: validate
+    permissions:
+      contents: read
+      actions: write
+    uses: ./.github/workflows/editor-windows-package.yml
+
+  draft-release:
+    if: inputs.release_tag != ''
+    needs: [validate, package]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: NexoraEditor-Windows-x64-${{ github.sha }}
+          path: editor-artifact
+      - name: Verify checksums and create draft with tested bytes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Recheck the tag immediately before creating the draft.
+          source=$(gh api "repos/$GH_REPO/commits/$RELEASE_TAG" --jq '.sha')
+          [[ "$source" == "$GITHUB_SHA" ]] || { echo 'Source tag changed during packaging' >&2; exit 1; }
+          # The producer uploads both editor-delivery/ and editor-package/ under build/.
+          cd editor-artifact/editor-delivery
+          shopt -s nullglob
+          archives=(NexoraEditor-Windows-x64-*.zip)
+          [[ ${#archives[@]} == 1 && -f "${archives[0]}.sha256" ]]
+          sha256sum --check "${archives[0]}.sha256"
+          test -f verification/extracted/result.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          result = json.loads(Path('verification/extracted/result.json').read_text())
+          required = ('no_argument_startup', 'game_build', 'extracted_editor_play', 'no_argument_game')
+          if result.get('status') != 'PASS' or any(result.get(key) is not True for key in required):
+              raise SystemExit('Extracted Editor startup and game-build verification must pass')
+          PY
+          tar -czf Editor-Windows-x64-verification.tar.gz verification
+          cat > release-notes.md <<EOF
+          Windows x64 Editor (DX12), source commit: $GITHUB_SHA.
+
+          Download the NexoraEditor ZIP, extract the entire folder, and double-click NexoraEditor.exe.
+          Keep Runtime/, Tools/, DLLs and licenses together. No engine checkout or separate compiler installation is required.
+          The package includes the private Player and build tools; it does not include a user game.
+
+          Configuration: Development/Modular with testing enabled. Nexora Shipping intentionally disables the Editor.
+          The exact ZIP passed extracted, relocated startup and Build/Play verification on hosted Windows.
+          Physical GPU/DPI/IME and independent clean-host acceptance remain separate.
+          Workflow evidence: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID
+          EOF
+          gh release create "$RELEASE_TAG" --repo "$GH_REPO" --draft --verify-tag \
+            --title "Nexora Editor $RELEASE_TAG (Windows x64)" --notes-file release-notes.md \
+            "${archives[0]}" "${archives[0]}.sha256" Editor-Windows-x64-verification.tar.gz

@@ -1,5 +1,21 @@
 # Build CI routing
 
+## Selectable Release packages
+
+**Actions > Release > Run workflow** accepts `platform`: `all` (default), `windows-x64`,
+`linux-x64` or `macos-arm64`. Manual runs build only the selected Shipping/Full Showcase
+packages and upload their existing `release-bundle-*` artifacts. They do not create a GitHub
+Release. Pushing a `v*` tag still builds all desktop platforms, requires the full Build gate,
+and prepares the existing draft release.
+
+For a downloadable standalone Editor, use **Editor Release**. It currently offers Windows x64
+DX12 and reuses **Windows Editor package**, including actual extracted ZIP startup and Build/Play
+verification. An empty `release_tag` produces only an artifact. An existing
+`editor-vMAJOR.MINOR.PATCH[-suffix]` tag at the selected commit and a successful latest tag-push
+Build are required to create a draft Editor Release. See the
+[Editor download instructions](../Editor/README.md#editor-release-download) for extraction and
+configuration/platform limits.
+
 The `Build` workflow always starts for pushes and pull requests. Its `Documentation and change
 detection` job uses the complete Git diff, validates changed Markdown, and selects either a
 documentation-only run or all existing build, test, and package jobs. `CI result` always reports a
