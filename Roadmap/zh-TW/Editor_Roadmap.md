@@ -8,6 +8,10 @@
 它不交付已保留的失敗 UI 覆蓋，也不判定啟動失敗根因。詳見[範圍與證據](../../Tools/Build/evidence/EditorWorkflow/Display-Startup-Context-Linux.md)。
 ED-WF-05／08／09 與里程碑計數維持不變。
 
+另一項[失敗 artifact 修正](../../Tools/Build/evidence/EditorWorkflow/Display-Failure-Artifacts-Linux.md)
+在清理後封存顯示驗收的專案／狀態，供兩個可跑 Linux 的 CI 工作上傳。靜態檔案系統檢查通過；
+目前來源的原生／上傳驗證及交付仍待完成，不關閉啟動根因、ED-WF 驗收或任何里程碑。
+
 ### ED-WF-05 → ED-WF-08 → ED-WF-09：後續 source55 雲端結果（2026-12-02）
 
 [最新一輪紀錄](../../Tools/Build/evidence/EditorWorkflow/ED-WF-05-08-09-Cloud-ReloadFailure-2026-12-02.md)維持**未驗收**：Development

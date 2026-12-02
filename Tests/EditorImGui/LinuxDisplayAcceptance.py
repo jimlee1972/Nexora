@@ -20,6 +20,53 @@ import traceback
 from NativeFailureEvidence import retain_startup_failure
 
 
+def retain_failure_artifacts(project, user_state, evidence_dir):
+    """Stage only this fixture's regular files after teardown; never mask its failure."""
+    if evidence_dir is None:
+        return None
+    try:
+        import tarfile
+
+        sources = {"project": Path(project), "user-state": Path(user_state)}
+        destination = Path(evidence_dir).resolve()
+        for source in sources.values():
+            if source.is_symlink() or not source.is_dir():
+                raise ValueError("Failure evidence requires an owned fixture directory")
+            if destination.is_relative_to(source.resolve()):
+                raise ValueError("Evidence directory must be outside the retained fixture")
+        destination.mkdir(parents=True, exist_ok=True)
+        output = Path(tempfile.mkdtemp(prefix="display-failure-", dir=destination))
+        record = {"archive_complete": False, "sources": {k: str(v) for k, v in sources.items()},
+                  "omitted_entries": []}
+        manifest = output / "retention.json"
+        manifest.write_text(json.dumps(record, indent=2) + "\n")
+
+        def regular_files_only(info):
+            if info.isfile() or info.isdir():
+                return info
+            record["omitted_entries"].append(info.name)
+            return None
+
+        # An archive keeps .nexora and other hidden fixture files inside a visible artifact.
+        # Never follow links into files outside these two owning temporary directories.
+        temporary = output / "display-failure.tar.gz.part"
+        with tarfile.open(temporary, "w:gz", dereference=False, compresslevel=1) as archive:
+            for label, source in sources.items():
+                archive.add(source, arcname=label, filter=regular_files_only)
+        temporary.replace(output / "display-failure.tar.gz")
+        record["archive_complete"] = True
+        manifest.write_text(json.dumps(record, indent=2) + "\n")
+        print(f"Failed native display artifact retained: {output}", flush=True)
+        return output
+    except Exception as error:
+        try:
+            print(f"Could not stage native display failure evidence: {error}",
+                  file=sys.stderr, flush=True)
+        except Exception:
+            pass
+        return None
+
+
 @functools.lru_cache(maxsize=32)
 def _physical_function_key(name, display_name):
     """Resolve an unmodified physical F-key, not xdotool's keysym modifier recipe."""
@@ -372,6 +419,7 @@ def main() -> int:
     parser.add_argument("--editor", required=True)
     parser.add_argument("--xvfb", required=True)
     parser.add_argument("--xdotool", required=True)
+    parser.add_argument("--evidence-dir", type=Path)
     args = parser.parse_args()
     root = Path(tempfile.mkdtemp(prefix="nexora-display-acceptance-"))
     user_state = Path(tempfile.mkdtemp(prefix="nexora-editor-user-state-"))
@@ -663,6 +711,8 @@ def main() -> int:
         if passed:
             shutil.rmtree(root, ignore_errors=True)
             shutil.rmtree(user_state, ignore_errors=True)
+        else:
+            retain_failure_artifacts(root, user_state, args.evidence_dir)
 
 
 if __name__ == "__main__":

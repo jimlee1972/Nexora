@@ -5,13 +5,84 @@ import contextlib
 import io
 import json
 import os
+from pathlib import Path
 import subprocess
 import sys
+import tarfile
+import tempfile
 import time
 import unittest
+from unittest.mock import patch
 
-from LinuxDisplayAcceptance import collect_output
+from LinuxDisplayAcceptance import collect_output, retain_failure_artifacts
 from LinuxPrefabIsolation import send_input
+
+
+class FailureArtifactTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        self.project = self.root / "project"
+        self.state = self.root / "state"
+        self.evidence = self.root / "artifacts"
+        (self.project / ".nexora").mkdir(parents=True)
+        self.state.mkdir()
+        (self.project / ".nexora/workspace").write_bytes(b"schema=1\n")
+        (self.state / "startup-failure.json").write_bytes(b'{"pid":123}\n')
+        (self.state / "failed-editor.stdout.log").write_bytes(b"raw\x00stdout\n")
+
+    def test_regular_and_hidden_files_survive_without_overwriting_prior_run(self):
+        first = retain_failure_artifacts(self.project, self.state, self.evidence)
+        second = retain_failure_artifacts(self.project, self.state, self.evidence)
+        self.assertNotEqual(first, second)
+        for output in (first, second):
+            record = json.loads((output / "retention.json").read_text())
+            self.assertTrue(record["archive_complete"])
+            with tarfile.open(output / "display-failure.tar.gz") as archive:
+                self.assertEqual(archive.extractfile("project/.nexora/workspace").read(), b"schema=1\n")
+                self.assertEqual(archive.extractfile("user-state/startup-failure.json").read(),
+                                 b'{"pid":123}\n')
+                self.assertEqual(archive.extractfile("user-state/failed-editor.stdout.log").read(),
+                                 b"raw\x00stdout\n")
+
+    def test_links_and_special_files_do_not_enter_uploaded_archive(self):
+        outside = self.root / "outside"
+        outside.mkdir()
+        (outside / "private.txt").write_text("outside fixture")
+        (self.project / "linked-directory").symlink_to(outside, target_is_directory=True)
+        (self.state / "linked-file").symlink_to(outside / "private.txt")
+        os.mkfifo(self.state / "fifo")
+        output = retain_failure_artifacts(self.project, self.state, self.evidence)
+        record = json.loads((output / "retention.json").read_text())
+        self.assertEqual(set(record["omitted_entries"]),
+                         {"project/linked-directory", "user-state/linked-file", "user-state/fifo"})
+        with tarfile.open(output / "display-failure.tar.gz") as archive:
+            self.assertTrue(all(row.isfile() or row.isdir() for row in archive.getmembers()))
+            self.assertFalse(any("private.txt" in row.name for row in archive.getmembers()))
+
+    def test_unrequested_staging_creates_nothing(self):
+        self.assertIsNone(retain_failure_artifacts(self.project, self.state, None))
+        self.assertFalse(self.evidence.exists())
+
+    def test_archive_and_diagnostic_errors_do_not_replace_primary_failure(self):
+        with patch("tarfile.open", side_effect=OSError("archive unavailable")), \
+                patch("builtins.print", side_effect=OSError("diagnostic unavailable")):
+            with self.assertRaisesRegex(RuntimeError, "original window failure"):
+                try:
+                    raise RuntimeError("original window failure")
+                finally:
+                    retain_failure_artifacts(self.project, self.state, self.evidence)
+        records = list(self.evidence.glob("*/retention.json"))
+        self.assertEqual(len(records), 1)
+        self.assertFalse(json.loads(records[0].read_text())["archive_complete"])
+        self.assertFalse(list(self.evidence.glob("*/display-failure.tar.gz")))
+
+    def test_evidence_inside_fixture_is_rejected_before_archive_creation(self):
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertIsNone(retain_failure_artifacts(
+                self.project, self.state, self.project / "evidence"))
+        self.assertFalse((self.project / "evidence").exists())
 
 
 class PrefabInputTransportTests(unittest.TestCase):

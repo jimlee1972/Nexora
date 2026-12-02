@@ -145,6 +145,13 @@ context in the retained user-state directory. The callback cannot accept a late 
 the original error; existing stream retention and cleanup remain unchanged. This is diagnostic
 retention, not a startup-cause fix. Current-source native validation requires a user-requested
 manual GitHub Action under the [manual build policy](../../AGENTS.md#manual-build-policy-2026-12-02).
+The CMake display fixture supplies `--evidence-dir` for failure-only artifact staging after
+existing teardown completes. A unique gzip tar archive retains regular project/user-state files,
+including hidden authoring state and drained streams. Archive link entries and special files are omitted and
+listed in `retention.json`; incomplete archives never receive a completed manifest. Staging and
+diagnostic errors cannot replace the fixture failure. Both existing Linux-capable CI upload
+inventories collect this directory. Actual current-source native/upload verification remains
+pending; see [the retention scope](../../Tools/Build/evidence/EditorWorkflow/Display-Failure-Artifacts-Linux.md).
 The Scene observer also copies the exact tool/local/center values used by a successful native
 authoring draw, then emits their changed signature after successful surface `EndFrame`. Late UI
 shortcuts can update a newer state than the already drawn gizmo, so this observes the draw's inputs

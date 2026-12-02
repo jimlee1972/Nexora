@@ -155,6 +155,7 @@ jobs:
             build/${{ matrix.preset }}/artifacts/source-player/
             build/${{ matrix.preset }}/artifacts/editor-sprite-sources/
             build/${{ matrix.preset }}/artifacts/editor-atlas-clip/
+            build/${{ matrix.preset }}/artifacts/editor-display-acceptance/
             build/${{ matrix.preset }}/artifacts/editor-packaged-source-services/
             build/${{ matrix.preset }}/artifacts/editor-packaged-source-reload/
             build/${{ matrix.preset }}/artifacts/editor-packaged-source-reimport/
@@ -325,6 +326,7 @@ jobs:
             build/linux-development/artifacts/editor-packaged-play/
             build/linux-development/artifacts/editor-sprite-sources/
             build/linux-development/artifacts/editor-atlas-clip/
+            build/linux-development/artifacts/editor-display-acceptance/
             build/linux-development/artifacts/editor-packaged-source-services/
             build/linux-development/artifacts/editor-packaged-source-reload/
             build/linux-development/artifacts/editor-packaged-source-reimport/
