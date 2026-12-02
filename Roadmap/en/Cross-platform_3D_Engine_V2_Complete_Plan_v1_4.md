@@ -4174,8 +4174,22 @@ Capture / Encoder optional
 > content-addressed artifacts, deterministic derivation/work IDs for shader/HLOD/cook jobs, a
 > local-first Shared DDC fallback, transactional patch verification, generation pin/drain, data-only
 > overlays/localization packs, and native executable rejection by extension and binary magic.
-> `build.v2_production_toolchain` covers the headless contract. Hosted DDC, distributed worker
-> deployment, signing, and production rollout remain open, so V2-M10 is not yet accepted.
+> `build.v2_production_toolchain` covers the headless contract. ✅ The Shared DDC reference service
+> now adds bearer-authenticated HTTP, transactional persistent immutable storage with quotas, verified
+> remote fill, and actual import/cook commandlet integration. `build.shared_ddc_service` covers
+> independent processes, concurrent collision/deduplication, restart and outage fallback; see
+> [acceptance evidence](../../Tools/Production/shared-ddc-acceptance.md). Remote clients require HTTPS
+> outside numeric loopback. ✅ The raw-cook coordinator now admits deterministic jobs, leases bounded
+> attempts to independent workers, rejects stale/cancelled results and atomically publishes artifacts
+> with terminal state in the same persistent transaction. Restart/crash, expiry, concurrent admission
+> and cancellation races are covered by `build.distributed_cook_workers`; see
+> [worker evidence](../../Tools/Production/distributed-cook-acceptance.md). ✅ Fixed executors now
+> produce actual CPU merged-mesh geometry and optional Slang compute SPIR-V through independent
+> workers, with source/SDK/platform fingerprints and capability-filtered leases. Geometry preserves
+> inverse-transpose normals, reflected winding and material groups; see
+> [executor evidence](../../Tools/Production/production-executors-acceptance.md). Full asset/shader
+> profiles, engine ingestion, worker fleet/hosted availability, retention administration, signing
+> and production rollout remain open, so V2-M10 is not yet accepted.
 
 Construction:
 

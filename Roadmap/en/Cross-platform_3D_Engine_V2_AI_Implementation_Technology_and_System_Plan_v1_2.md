@@ -2370,6 +2370,14 @@ the five reference-project capability definitions and fast hardening probes for 
 disconnect/reconnect drain, rollback, corruption, thermal-policy evidence, and disabled-feature
 footprint.
 
+✅ M10 now also has an authenticated persistent Shared DDC reference service and leased raw-cook
+worker processes. Transactional completion, restart/expiry, stale-result rejection, bounded retries
+and cancellation races have [cloud evidence](../../Tools/Production/distributed-cook-acceptance.md).
+✅ Fixed CPU merged-mesh and optional Slang compute SPIR-V executors additionally have
+[actual independent-worker evidence](../../Tools/Production/production-executors-acceptance.md),
+with SDK/platform fingerprints and capability-filtered leases. Full asset/shader profiles,
+production hosting and fleet deployment remain open.
+
 These foundations are not acceptance substitutes for production media backends, hosted/distributed
 build infrastructure, Android/iOS/Desktop/Server remote-tool hosts, complete reference projects,
 24h+ soaks, or real mobile thermal evidence. V2-M9, M10, M11, and M12 therefore remain unmarked.
