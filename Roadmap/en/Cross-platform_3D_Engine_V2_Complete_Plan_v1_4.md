@@ -4009,8 +4009,12 @@ Replay
 > bridge. The `ai.v2_m7_navigation_crowd_policy` contract test queues 5,000 navigation requests
 > against a 32-query-per-tick budget and checks 5,000 far-agent phase staggering. The optional
 > `NexoraAIIntegration` module projects valid AI `CharacterIntent` locomotion into Runtime's
-> horizontal motor input while preserving both modules' dependency boundaries. Production NavMesh
-> streaming, job-system adapters, and policy backends remain open. A portable multi-world self-play
+> horizontal motor input while preserving both modules' dependency boundaries.
+> ✅ The Core JobSystem adapter now provides bounded async navigation dispatch, owned topology
+> snapshots, queued/running cancellation and caller-thread stale/failure publication.
+> `ai.navigation_jobs` checks concurrency/lifetime contracts and 5,000 queries on four workers; see
+> [acceptance evidence](../../Tests/AI/navigation-jobs-acceptance.md) for validation status. Production
+> NavMesh streaming and policy backends remain open. A portable multi-world self-play
 > coordinator now derives deterministic world seeds, bounds worlds serviced per tick, rotates service
 > fairly, isolates per-world deferred-policy caches, and contains environment failures. Production
 > training and distributed orchestration remain open, so V2-M7 is not yet accepted.

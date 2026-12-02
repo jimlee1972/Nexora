@@ -250,6 +250,14 @@ NavigationRequestId NavigationQueryScheduler::Submit(AgentId agent, NavNodeId st
 }
 
 bool NavigationQueryScheduler::Cancel(NavigationRequestId id) {
+  for (auto &work : in_flight_) {
+    if (work.request.id == id && !work.cancelled) {
+      work.cancelled = true;
+      work.cancellation.Cancel();
+      ++stats_.cancelled;
+      return true;
+    }
+  }
   for (auto &pending : pending_) {
     if (pending.request.id != id || pending.cancelled)
       continue;
@@ -260,9 +268,7 @@ bool NavigationQueryScheduler::Cancel(NavigationRequestId id) {
   return false;
 }
 
-std::size_t NavigationQueryScheduler::Process(const HierarchicalNavigationWorld &world,
-                                              std::uint64_t tick,
-                                              const INavigationCostProvider *cost) {
+void NavigationQueryScheduler::SortPending(std::uint64_t tick) {
   std::ranges::stable_sort(pending_, [tick](const Pending &a, const Pending &b) {
     if (a.cancelled != b.cancelled)
       return !a.cancelled;
@@ -274,6 +280,14 @@ std::size_t NavigationQueryScheduler::Process(const HierarchicalNavigationWorld 
       return age_a > age_b;
     return a.request.id < b.request.id;
   });
+}
+
+std::size_t NavigationQueryScheduler::Process(const HierarchicalNavigationWorld &world,
+                                              std::uint64_t tick,
+                                              const INavigationCostProvider *cost) {
+  if (!in_flight_.empty())
+    throw std::logic_error("collect asynchronous navigation before synchronous processing");
+  SortPending(tick);
 
   std::size_t processed = 0;
   std::vector<Pending> deferred;
@@ -293,13 +307,13 @@ std::size_t NavigationQueryScheduler::Process(const HierarchicalNavigationWorld 
     }
     ++processed;
     if (pending.request.navigation_generation != world.Generation()) {
-      results_.push_back({pending.request.id, pending.request.agent, NavigationResultStatus::Stale,
-                          std::nullopt});
+      results_.push_back(
+          {pending.request.id, pending.request.agent, NavigationResultStatus::Stale, std::nullopt});
       ++stats_.stale;
     } else {
       auto path = world.FindPath(pending.request.start, pending.request.goal, cost);
-      const auto status = path ? NavigationResultStatus::Completed
-                               : NavigationResultStatus::Unreachable;
+      const auto status =
+          path ? NavigationResultStatus::Completed : NavigationResultStatus::Unreachable;
       results_.push_back({pending.request.id, pending.request.agent, status, std::move(path)});
       ++stats_.completed;
     }
@@ -313,6 +327,102 @@ std::size_t NavigationQueryScheduler::Process(const HierarchicalNavigationWorld 
   return processed;
 }
 
+std::size_t
+NavigationQueryScheduler::Dispatch(core::JobSystem &jobs, const HierarchicalNavigationWorld &world,
+                                   std::uint64_t tick,
+                                   std::shared_ptr<const INavigationCostProvider> cost) {
+  if (dispatch_tick_ && tick < *dispatch_tick_)
+    throw std::invalid_argument("navigation dispatch ticks must be monotonic");
+  if (!dispatch_tick_ || tick != *dispatch_tick_) {
+    dispatch_tick_ = tick;
+    dispatched_this_tick_ = 0;
+  }
+  SortPending(tick);
+  std::shared_ptr<const HierarchicalNavigationWorld> snapshot;
+  std::size_t dispatched = 0;
+  while (!pending_.empty()) {
+    const auto pending = pending_.front();
+    const auto &request = pending.request;
+    if (pending.cancelled || request.navigation_generation != world.Generation()) {
+      results_.push_back(
+          {request.id, request.agent,
+           pending.cancelled ? NavigationResultStatus::Cancelled : NavigationResultStatus::Stale,
+           std::nullopt});
+      if (!pending.cancelled)
+        ++stats_.stale;
+      const auto latest = latest_by_agent_.find(request.agent);
+      if (latest != latest_by_agent_.end() && latest->second == request.id)
+        latest_by_agent_.erase(latest);
+      pending_.erase(pending_.begin());
+      continue;
+    }
+    if (dispatched_this_tick_ >= budget_per_tick_ || in_flight_.size() >= budget_per_tick_)
+      break;
+    if (!snapshot)
+      snapshot = std::make_shared<const HierarchicalNavigationWorld>(world);
+    InFlight work{request,
+                  std::make_shared<NavigationResult>(NavigationResult{
+                      request.id, request.agent, NavigationResultStatus::Failed, {}}),
+                  {},
+                  {},
+                  false};
+    // Allocate the tracking slot before submitting: a successful job must never become untracked.
+    in_flight_.reserve(in_flight_.size() + 1);
+    core::JobDescriptor descriptor;
+    descriptor.cancellation = work.cancellation.Token();
+    descriptor.debug_name = "Navigation.FindPath";
+    descriptor.function = [snapshot, cost, request, result = work.result](const auto &token) {
+      if (token.IsCancellationRequested())
+        return;
+      auto path = snapshot->FindPath(request.start, request.goal, cost.get());
+      result->status =
+          path ? NavigationResultStatus::Completed : NavigationResultStatus::Unreachable;
+      result->path = std::move(path);
+    };
+    work.job = jobs.Submit(std::move(descriptor));
+    in_flight_.push_back(std::move(work));
+    pending_.erase(pending_.begin());
+    ++dispatched;
+    ++dispatched_this_tick_;
+    stats_.max_processed_per_tick = std::max(stats_.max_processed_per_tick, dispatched_this_tick_);
+  }
+  stats_.deferred += pending_.size();
+  return dispatched;
+}
+
+std::size_t NavigationQueryScheduler::Collect(std::uint64_t navigation_generation) {
+  std::size_t collected = 0;
+  for (auto at = in_flight_.begin(); at != in_flight_.end();) {
+    const auto status = at->job.Status();
+    if (status == core::JobStatus::Queued || status == core::JobStatus::Running) {
+      ++at;
+      continue;
+    }
+    // Status synchronizes with worker completion before accessing its result storage.
+    auto result = *at->result;
+    if (at->cancelled || status == core::JobStatus::Cancelled) {
+      result.status = NavigationResultStatus::Cancelled;
+    } else if (at->request.navigation_generation != navigation_generation) {
+      result.status = NavigationResultStatus::Stale;
+      ++stats_.stale;
+    } else if (status == core::JobStatus::Failed) {
+      result.status = NavigationResultStatus::Failed;
+      ++stats_.failed;
+    } else {
+      ++stats_.completed;
+    }
+    if (result.status != NavigationResultStatus::Completed)
+      result.path.reset();
+    results_.push_back(std::move(result));
+    const auto latest = latest_by_agent_.find(at->request.agent);
+    if (latest != latest_by_agent_.end() && latest->second == at->request.id)
+      latest_by_agent_.erase(latest);
+    at = in_flight_.erase(at);
+    ++collected;
+  }
+  return collected;
+}
+
 std::vector<NavigationResult> NavigationQueryScheduler::DrainResults() {
   auto out = std::move(results_);
   results_.clear();
@@ -320,8 +430,9 @@ std::vector<NavigationResult> NavigationQueryScheduler::DrainResults() {
 }
 
 std::size_t NavigationQueryScheduler::PendingCount() const noexcept {
-  return static_cast<std::size_t>(std::ranges::count_if(
-      pending_, [](const Pending &pending) { return !pending.cancelled; }));
+  return static_cast<std::size_t>(
+      std::ranges::count_if(pending_, [](const Pending &pending) { return !pending.cancelled; }) +
+      std::ranges::count_if(in_flight_, [](const InFlight &work) { return !work.cancelled; }));
 }
 
 std::vector<CrowdResult> CrowdSystem::Solve(std::span<const CrowdAgentInput> agents) const {
@@ -378,15 +489,15 @@ std::vector<CrowdResult> CrowdSystem::Solve(std::span<const CrowdAgentInput> age
     const auto speed_limit = std::isfinite(agent.max_speed) ? std::max(0.0, agent.max_speed) : 0.0;
     const auto speed = std::min(Length(velocity), speed_limit);
     const auto direction = Normalize(velocity);
-    out.push_back(
-        {agent.agent, {direction, speed, direction, CharacterMovementMode::Grounded, 0}});
+    out.push_back({agent.agent, {direction, speed, direction, CharacterMovementMode::Grounded, 0}});
   }
   return out;
 }
 
-std::optional<UtilityDecision>
-UtilityAI::Select(std::span<const UtilityAction> actions, std::uint64_t tick,
-                  std::uint32_t current_action_id, double hysteresis) const {
+std::optional<UtilityDecision> UtilityAI::Select(std::span<const UtilityAction> actions,
+                                                 std::uint64_t tick,
+                                                 std::uint32_t current_action_id,
+                                                 double hysteresis) const {
   std::optional<UtilityDecision> best;
   std::optional<UtilityDecision> current;
   const auto switch_margin = std::isfinite(hysteresis) ? std::max(0.0, hysteresis) : 0.0;
@@ -442,8 +553,8 @@ bool SimulationLODPolicy::ShouldRun(AgentId agent, std::uint64_t tick,
   return tick % interval_ticks == agent % interval_ticks;
 }
 
-std::vector<AIWorkItem> AISimulationScheduler::Build(
-    std::span<const AIAgentScheduleInput> agents, std::uint64_t tick) {
+std::vector<AIWorkItem> AISimulationScheduler::Build(std::span<const AIAgentScheduleInput> agents,
+                                                     std::uint64_t tick) {
   stats_ = {};
   stats_.total_agents = agents.size();
 
@@ -472,8 +583,8 @@ std::vector<AIWorkItem> AISimulationScheduler::Build(
   return work;
 }
 
-PolicyBatchResult PolicyRuntimeDriver::Evaluate(
-    std::span<const PolicyObservation> observations, std::uint64_t tick) {
+PolicyBatchResult PolicyRuntimeDriver::Evaluate(std::span<const PolicyObservation> observations,
+                                                std::uint64_t tick) {
   std::vector<AIAction> actions;
   auto status = runtime_.Evaluate(observations, actions);
 
@@ -486,9 +597,8 @@ PolicyBatchResult PolicyRuntimeDriver::Evaluate(
   if (status == PolicyEvaluationStatus::Ready)
     status = PolicyEvaluationStatus::Invalid;
 
-  const auto cache_age_valid =
-      has_cache_ && cached_actions_.size() == observations.size() && tick >= cached_tick_ &&
-      tick - cached_tick_ <= max_stale_ticks_;
+  const auto cache_age_valid = has_cache_ && cached_actions_.size() == observations.size() &&
+                               tick >= cached_tick_ && tick - cached_tick_ <= max_stale_ticks_;
   if (status == PolicyEvaluationStatus::Deferred && cache_age_valid)
     return {status, cached_actions_, false, true};
 
@@ -508,8 +618,7 @@ std::optional<SelfPlayFrame> SelfPlayBridge::Reset(std::uint64_t seed) {
 }
 
 std::optional<SelfPlayFrame> SelfPlayBridge::Step(std::span<const AIAction> actions) {
-  if (environment_.Done() || !environment_.ApplyActions(actions) ||
-      !environment_.StepSimulation())
+  if (environment_.Done() || !environment_.ApplyActions(actions) || !environment_.StepSimulation())
     return std::nullopt;
   ++step_;
   return Capture();
@@ -573,9 +682,8 @@ SelfPlayBatchOrchestrator::AddWorld(ISelfPlayEnvironment &environment) {
 
 bool SelfPlayBatchOrchestrator::Retire(SelfPlayWorldId world) {
   const auto found = std::ranges::find_if(slots_, [world](const auto &slot) {
-    return slot->snapshot.id == world &&
-           (slot->snapshot.state == SelfPlayWorldState::Completed ||
-            slot->snapshot.state == SelfPlayWorldState::Failed);
+    return slot->snapshot.id == world && (slot->snapshot.state == SelfPlayWorldState::Completed ||
+                                          slot->snapshot.state == SelfPlayWorldState::Failed);
   });
   if (found == slots_.end())
     return false;
@@ -620,8 +728,8 @@ SelfPlayOrchestratorTick SelfPlayBatchOrchestrator::Tick(std::uint64_t tick) {
           continue;
         }
         snapshot.frame = std::move(*initial);
-        snapshot.state = snapshot.frame->done ? SelfPlayWorldState::Completed
-                                              : SelfPlayWorldState::Active;
+        snapshot.state =
+            snapshot.frame->done ? SelfPlayWorldState::Completed : SelfPlayWorldState::Active;
       }
 
       if (snapshot.state == SelfPlayWorldState::Active) {
@@ -650,8 +758,7 @@ SelfPlayOrchestratorTick SelfPlayBatchOrchestrator::Tick(std::uint64_t tick) {
   }
 
   RefreshStats();
-  stats_.max_processed_per_tick =
-      std::max(stats_.max_processed_per_tick, result.processed_worlds);
+  stats_.max_processed_per_tick = std::max(stats_.max_processed_per_tick, result.processed_worlds);
   result.deferred_worlds = eligible_worlds - result.processed_worlds;
   return result;
 }

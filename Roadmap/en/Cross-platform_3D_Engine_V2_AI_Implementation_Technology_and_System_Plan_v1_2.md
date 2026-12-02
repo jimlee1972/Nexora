@@ -2284,9 +2284,14 @@ The `ai.v2_m7_navigation_crowd_policy` contract queues 5,000 navigation requests
 `NexoraAIIntegration` module now projects valid AI `CharacterIntent` locomotion into Runtime's
 horizontal motor input without changing either module's dependency direction. A portable
 multi-world self-play coordinator adds deterministic world seeds, a per-tick service budget,
-round-robin fairness, per-world deferred-policy cache isolation, and failure containment. Production
-NavMesh streaming, job-system adapters, policy backends, and large-scale/distributed training
-orchestration remain open.
+round-robin fairness, per-world deferred-policy cache isolation, and failure containment.
+
+✅ The Core JobSystem adapter provides explicit bounded async dispatch, owned topology snapshots,
+queued/running cancellation, per-agent coalescing, nonblocking result publication, stale-generation
+rejection and worker-failure isolation. `ai.navigation_jobs` checks concurrency/lifetime contracts
+and 5,000 requests on four workers with a 32-query budget. See
+[acceptance evidence](../../Tests/AI/navigation-jobs-acceptance.md) for validation status. Production
+NavMesh streaming, policy backends, and large-scale/distributed training orchestration remain open.
 
 ---
 
