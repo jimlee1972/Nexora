@@ -19,12 +19,12 @@ import urllib.error
 import urllib.request
 
 from NexoraTool import canonical_bytes, distributed_work_unit
+from ProductionExecutors import ExecutorRegistry, MAX_RESULT, decode_json
 from SharedDdc import (KEY, ArtifactStore, DdcServer, Handler, HttpSharedDdc,
                        content_address, read_token)
 
 
 MAX_INPUT = 1024 * 1024
-MAX_RESULT = 32 * 1024
 MAX_JSON = 128 * 1024
 WORKER_ID = re.compile(r"[A-Za-z0-9_.-]{1,64}")
 LEASE_ID = re.compile(r"[0-9a-f]{32}")
@@ -36,28 +36,19 @@ class Fault(RuntimeError):
         self.status = status
 
 
-def decode_json(data):
-    def unique(pairs):
-        result = {}
-        for name, value in pairs:
-            if name in result:
-                raise ValueError("duplicate JSON field")
-            result[name] = value
-        return result
-
-    def invalid_constant(_):
-        raise ValueError("non-finite JSON number")
-    return json.loads(data, object_pairs_hook=unique, parse_constant=invalid_constant)
+def executor_key(job):
+    return canonical_bytes([job[name] for name in ("kind", "tool", "tool_version")]).decode()
 
 
 class WorkQueue:
     """Single-coordinator ownership, independent request transactions, no execution under DB locks."""
 
-    def __init__(self, store, *, lease_ms=5000, max_attempts=3, max_jobs=128, clock=time.monotonic):
+    def __init__(self, store, *, lease_ms=5000, max_attempts=3, max_jobs=128, clock=time.monotonic, executors=None):
         if not 100 <= lease_ms <= 60000 or not 1 <= max_attempts <= 16 or not 1 <= max_jobs <= 4096:
             raise ValueError("invalid work queue bounds")
         self.store, self.lease_ms = store, lease_ms
         self.max_attempts, self.max_jobs, self.clock = max_attempts, max_jobs, clock
+        self.executors = executors or ExecutorRegistry()
         self.lock = open(store.path.with_suffix(".coordinator.lock"), "a+b")
         try:
             if self.lock.seek(0, 2) == 0:
@@ -75,7 +66,13 @@ class WorkQueue:
                 db.execute("CREATE TABLE IF NOT EXISTS jobs (id TEXT PRIMARY KEY, request BLOB NOT NULL, "
                            "state TEXT NOT NULL, attempt INTEGER NOT NULL DEFAULT 0, lease TEXT NOT NULL DEFAULT '', "
                            "worker TEXT NOT NULL DEFAULT '', deadline INTEGER NOT NULL DEFAULT 0, "
-                           "address TEXT NOT NULL DEFAULT '', error TEXT NOT NULL DEFAULT '')")
+                           "address TEXT NOT NULL DEFAULT '', error TEXT NOT NULL DEFAULT '', "
+                           "executor TEXT NOT NULL DEFAULT '')")
+                if "executor" not in {row[1] for row in db.execute("PRAGMA table_info(jobs)")}:
+                    db.execute("ALTER TABLE jobs ADD COLUMN executor TEXT NOT NULL DEFAULT ''")
+                    for identity, request in db.execute("SELECT id,request FROM jobs").fetchall():
+                        db.execute("UPDATE jobs SET executor=? WHERE id=?", (executor_key(decode_json(request)), identity))
+                db.execute("CREATE INDEX IF NOT EXISTS jobs_ready ON jobs(state,executor,id)")
                 # Monotonic deadlines belong to one coordinator lifetime. No old worker survives restart admission.
                 db.execute("UPDATE jobs SET state=CASE WHEN attempt>=? THEN 'failed' ELSE 'queued' END, "
                            "lease='',worker='',deadline=0,error='coordinator_restarted' WHERE state='running'",
@@ -118,13 +115,14 @@ class WorkQueue:
                 job["schema_version"] != 1 or not isinstance(job["settings"], dict) or
                 not isinstance(job["inputs"], list) or len(job["inputs"]) != 1):
             raise Fault(400, "invalid work descriptor")
-        if (job["kind"], job["tool"], job["tool_version"]) != ("cook", "raw", "1"):
+        if not self.executors.accepts(job):
             raise Fault(400, "unsupported executor")
         try:
             if len(json.dumps(job["settings"], allow_nan=False).encode()) > 16384:
                 raise ValueError("settings limit")
             if decode_json(canonical_bytes(job["settings"])) != job["settings"]:
                 raise ValueError("settings must preserve JSON identity")
+            self.executors.validate_settings(job)
             expected = distributed_work_unit(job["kind"], job["tool"], job["tool_version"],
                                              job["inputs"], job["settings"])
         except (TypeError, ValueError, RecursionError):
@@ -146,7 +144,7 @@ class WorkQueue:
             if (source is None or source["address"] != address or len(source["payload"]) > MAX_INPUT or
                     content_address(source["payload"]) != address):
                 raise Fault(400, "missing or invalid input snapshot")
-            db.execute("INSERT INTO jobs(id,request,state) VALUES (?,?,'queued')", (identity, encoded))
+            db.execute("INSERT INTO jobs(id,request,state,executor) VALUES (?,?,'queued',?)", (identity, encoded, executor_key(job)))
             return self._view(self._row(db, identity))
 
     def status(self, identity):
@@ -154,11 +152,18 @@ class WorkQueue:
             return self._view(self._row(db, identity))
 
     def lease(self, request):
-        if (not isinstance(request, dict) or set(request) != {"worker"} or
+        if (not isinstance(request, dict) or not {"worker"} <= set(request) or set(request) - {"worker", "executors"} or
                 not isinstance(request["worker"], str) or not WORKER_ID.fullmatch(request["worker"])):
             raise Fault(400, "invalid worker identity")
+        capabilities = request.get("executors", [{"kind": "cook", "tool": "raw", "tool_version": "1"}])
+        if (not isinstance(capabilities, list) or not 1 <= len(capabilities) <= 8 or
+                any(not isinstance(value, dict) or set(value) != {"kind", "tool", "tool_version"} or
+                    any(not isinstance(v, str) or not 1 <= len(v) <= 128 for v in value.values()) for value in capabilities)):
+            raise Fault(400, "invalid worker capabilities")
+        keys = sorted({executor_key(value) for value in capabilities})
         with self._transaction() as (db, now):
-            row = db.execute("SELECT * FROM jobs WHERE state='queued' ORDER BY id LIMIT 1").fetchone()
+            placeholders = ",".join("?" for _ in keys)
+            row = db.execute("SELECT * FROM jobs WHERE state='queued' AND executor IN (" + placeholders + ") ORDER BY id LIMIT 1", keys).fetchone()
             if row is None:
                 return None
             lease = secrets.token_hex(16)
@@ -226,7 +231,8 @@ class WorkHandler(Handler):
                 not re.fullmatch(r"[0-9]{1,10}", lengths[0])):
             raise Fault(400, "invalid request framing")
         size = int(lengths[0])
-        if size > MAX_JSON:
+        limit = 2*MAX_RESULT + 4096 if re.fullmatch(r"/v1/jobs/[0-9a-f]{64}/complete", self.path) else MAX_JSON
+        if size > limit:
             raise Fault(413, "request too large")
         data = self.rfile.read(size)
         if len(data) != size:
@@ -294,8 +300,9 @@ class JobsClient:
             raise Fault(502, "invalid coordinator response") from None
 
 
-def execute_once(client, worker):
-    leased = client.call("/v1/lease", {"worker": worker})
+def execute_once(client, worker, executors=None):
+    executors = executors or ExecutorRegistry()
+    leased = client.call("/v1/lease", {"worker": worker, "executors": executors.capabilities()})
     if leased is None:
         return {"state": "idle"}
     job = leased["job"]
@@ -308,19 +315,9 @@ def execute_once(client, worker):
     except RuntimeError:
         return client.call(route + "/fail", {**reply, "error": "input_unavailable"})
     try:
-        # The fixed trusted adapter is the existing importer, never a command supplied by a job.
-        process = subprocess.run([sys.executable, str(Path(__file__).with_name("NexoraTool.py")), "_worker"],
-            input=canonical_bytes({"source_hex": source[1].hex(), "settings": job["settings"]}),
-            capture_output=True, timeout=2, check=False)
-        if process.returncode:
-            raise RuntimeError("worker failed")
+        payload = executors.execute(job, source[1])
     except (OSError, subprocess.TimeoutExpired, RuntimeError):
         return client.call(route + "/fail", {**reply, "error": "execution_failed"})
-    try:
-        output = decode_json(process.stdout)
-        payload = bytes.fromhex(output["artifact_hex"])
-        if len(payload) > MAX_RESULT:
-            raise ValueError("output too large")
     except (ValueError, KeyError, TypeError, RecursionError):
         return client.call(route + "/fail", {**reply, "error": "output_invalid"})
     return client.call(route + "/complete", {**reply, "address": content_address(payload),
@@ -334,7 +331,7 @@ def main():
     server.add_argument("--root", type=Path, required=True)
     server.add_argument("--token-file", type=Path, required=True)
     server.add_argument("--port", type=int, default=0)
-    server.add_argument("--lease-ms", type=int, default=5000)
+    server.add_argument("--lease-ms", type=int)
     server.add_argument("--max-attempts", type=int, default=3)
     server.add_argument("--max-jobs", type=int, default=128)
     worker = commands.add_parser("worker")
@@ -342,12 +339,16 @@ def main():
     worker.add_argument("--token-file", type=Path, required=True)
     worker.add_argument("--worker-id", required=True)
     worker.add_argument("--once", action="store_true")
+    server.add_argument("--slangc", type=Path)
+    worker.add_argument("--slangc", type=Path)
     args = parser.parse_args()
     try:
+        executors = ExecutorRegistry(args.slangc)
         if args.command == "serve":
             store = ArtifactStore(args.root)
-            with closing(WorkQueue(store, lease_ms=args.lease_ms, max_attempts=args.max_attempts,
-                                   max_jobs=args.max_jobs)) as work:
+            lease_ms = args.lease_ms if args.lease_ms is not None else (15000 if args.slangc else 5000)
+            with closing(WorkQueue(store, lease_ms=lease_ms, max_attempts=args.max_attempts,
+                                   max_jobs=args.max_jobs, executors=executors)) as work:
                 with DdcServer(("127.0.0.1", args.port), store, read_token(args.token_file), handler=WorkHandler) as http:
                     http.queue = work
                     print(json.dumps({"schema_version": 1, "port": http.server_port}), flush=True)
@@ -358,7 +359,7 @@ def main():
             client = JobsClient(args.url, args.token_file)
             while True:
                 try:
-                    result = execute_once(client, args.worker_id)
+                    result = execute_once(client, args.worker_id, executors)
                 except Fault as error:
                     result = {"state": "unavailable", "status": error.status}
                 print(json.dumps(result, sort_keys=True), flush=True)
@@ -367,7 +368,7 @@ def main():
                 time.sleep(0.1)
     except KeyboardInterrupt:
         return 0
-    except (OSError, ValueError):
+    except (OSError, ValueError, RuntimeError):
         print("distributed build startup failed", file=sys.stderr)
         return 2
 

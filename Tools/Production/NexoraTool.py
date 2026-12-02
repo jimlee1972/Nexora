@@ -461,6 +461,11 @@ def parser() -> argparse.ArgumentParser:
     partition.add_argument("--split-threshold", type=int, default=8)
     partition.add_argument("--previous", type=Path)
     partition.add_argument("--changed-region", action="append")
+    hlod = commands.add_parser("hlod")
+    hlod.add_argument("source", type=Path)
+    hlod.add_argument("--output", type=Path, required=True)
+    hlod.add_argument("--max-vertices", type=int, default=4096)
+    hlod.add_argument("--max-indices", type=int, default=24576)
     commands.add_parser("_worker")
     return root
 
@@ -487,6 +492,18 @@ def main() -> int:
             result = build_world_partition(json.loads(args.world.read_text()), args.leaf_size,
                                            args.split_threshold, previous, changed)
             write_atomic(args.output, canonical_bytes(result))
+            return 0
+        if args.command == "hlod":
+            from ProductionExecutors import MAX_RESULT, MAX_SOURCE, build_hlod, decode_json
+            with args.source.open("rb") as stream:
+                source = stream.read(MAX_SOURCE + 1)
+            if len(source) > MAX_SOURCE:
+                raise ValueError("HLOD source budget exceeded")
+            result = canonical_bytes(build_hlod(decode_json(source), {
+                "max_vertices": args.max_vertices, "max_indices": args.max_indices}))
+            if len(result) > MAX_RESULT:
+                raise ValueError("HLOD artifact budget exceeded")
+            write_atomic(args.output, result)
             return 0
         failures = []
         results = []

@@ -1,5 +1,8 @@
 # Leased raw-cook worker reference acceptance
 
+This document records the initial raw-cook slice at commit3b13386f. Later CPU HLOD and Slang
+extensions have [separate evidence](production-executors-acceptance.md).
+
 Cloud Linux, 2026-12-02. This scope connects the existing raw importer to real independent worker
 processes through the authenticated Shared DDC service. It does not certify shader/HLOD executors,
 fleet deployment, external HTTPS hosting/SLOs, multi-tenant authorization or complete V2-M10.

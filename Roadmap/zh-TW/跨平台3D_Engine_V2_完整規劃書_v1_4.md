@@ -4175,8 +4175,12 @@ Capture / Encoder optional
 > 必須使用 HTTPS。✅ Raw cook coordinator 現可接收 deterministic job，將有上限的租約 attempt
 > 交給獨立 worker，拒絕過期／已取消結果，並在同一筆持久化交易中發布產物與完成狀態。
 > `build.distributed_cook_workers` 涵蓋重啟／崩潰、逾時、並行接單與取消競態；詳見
-> [Worker 證據](../../Tools/Production/distributed-cook-acceptance.md)。Shader／HLOD executor、worker
-> fleet／hosted availability、保留紀錄管理、簽章與 production rollout 仍待完成，因此 V2-M10 尚未驗收。
+> [Worker 證據](../../Tools/Production/distributed-cook-acceptance.md)。✅ 固定 executor 現可透過
+> 獨立 worker 產生實際 CPU merged-mesh 幾何與可選 Slang compute SPIR-V，並使用 source／SDK／
+> platform 指紋與 capability 篩選租約。幾何會保留 inverse-transpose 法線、鏡像繞序與材質群組；
+> 詳見[Executor 證據](../../Tools/Production/production-executors-acceptance.md)。完整 asset／shader
+> profile、engine ingestion、worker fleet／hosted availability、保留紀錄管理、簽章與 production rollout
+> 仍待完成，因此 V2-M10 尚未驗收。
 
 施工：
 

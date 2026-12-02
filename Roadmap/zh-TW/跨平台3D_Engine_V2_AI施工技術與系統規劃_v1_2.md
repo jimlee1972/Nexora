@@ -2362,8 +2362,10 @@ corruption、thermal-policy evidence 與 disabled-feature footprint 的快速 ha
 
 ✅ M10 現另有具認證的持久化 Shared DDC 參考服務與租約式 raw cook worker 程序。
 交易式完成、重啟／逾時、過期結果拒絕、有上限重試與取消競態已有
-[雲端證據](../../Tools/Production/distributed-cook-acceptance.md)。Shader／HLOD executor、production
-hosting 與 fleet 部署仍待完成。
+[雲端證據](../../Tools/Production/distributed-cook-acceptance.md)。✅ 固定 CPU merged-mesh 與可選 Slang
+compute SPIR-V executor 另有[實際獨立 Worker 證據](../../Tools/Production/production-executors-acceptance.md)，
+並使用 SDK／platform 指紋與 capability 篩選租約。完整 asset／shader profile、production hosting 與
+fleet 部署仍待完成。
 
 這些 foundation 不會取代 production media backend、hosted／distributed build infrastructure、
 Android／iOS／Desktop／Server remote-tool host、完整 reference project、24h+ soak 或真實

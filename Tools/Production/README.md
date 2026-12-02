@@ -123,16 +123,17 @@ local cache. This reference is a build-artifact cache, not a remotely executable
 
 `build.shared_ddc_service` exercises actual service and commandlet processes, concurrent publishers,
 restart persistence, digest/framing rejection, quotas, redirect refusal and offline development.
-See [acceptance evidence](shared-ddc-acceptance.md). Distributed shader/HLOD/cook scheduling and
-production HTTPS proxy/service deployment remain separate gates.
+See [acceptance evidence](shared-ddc-acceptance.md). The leased executors below extend this service;
+production HTTPS proxy/service deployment remains a separate gate.
 
 
 ## Leased raw-cook workers
 
 `DistributedBuild.py serve` combines the same Shared DDC artifact endpoints with an authenticated
 work coordinator. The first registered executor is `(kind=cook, tool=raw, tool_version=1)`, using the
-existing `NexoraTool.py _worker` importer in an owned child process. Other executors, including
-shader/HLOD, reject explicitly. Jobs never contain shell commands, executable paths or plugins.
+existing `NexoraTool.py _worker` importer in an owned child process. The fixed registry additionally
+supports fingerprinted CPU merged meshes and optional Slang SPIR-V, described below. Unsupported
+tool versions/profiles reject explicitly. Jobs never contain shell commands, executable paths or plugins.
 They carry the complete `distributed_work_unit()` descriptor: protocol version, deterministic ID,
 kind, tool/version, input addresses and canonical settings. Raw cook currently accepts one immutable
 input snapshot of at most 1 MiB and at most 16 KiB of JSON settings. Upload it to the artifact endpoint
@@ -161,9 +162,11 @@ Defaults bound the registry to 128 jobs, 3 lease attempts and a 5 s lease. CLI b
 jobs, 1–16 attempts and 100–60,000 ms leases. Terminal records count toward capacity and are retained;
 there is no automatic eviction or re-admission of cancelled/failed IDs. Worker death, reported
 execution failure and expired leases retry within the attempt budget, then become terminal failures.
-The worker uses 1 s socket inactivity timeouts, one importer at a time and a 2 s child timeout;
-choose leases allowing input download, execution and completion. Result payloads are capped at
-32 KiB and JSON requests/responses at 128 KiB. Outages can make completion uncertain; inspect status
+Workers use 1 s socket inactivity timeouts and execute one owned child at a time. Raw/HLOD children
+have a 2 s timeout; Slang has 10 s. A Slang-configured server defaults to a 15 s lease, while the
+other default remains 5 s. Choose leases allowing download, execution and completion. Results are
+capped at 1 MiB; ordinary JSON requests/responses remain 128 KiB, while the hex-encoded completion
+request allows at most 2 MiB + 4 KiB. Outages can make completion uncertain; inspect status
 or retry the same completion, never assume success from a failed request. The original local
 import/cook path remains available independently of distributed coordination.
 
@@ -193,5 +196,70 @@ stale attempts/terminal conflicts use 409, and invalid/unsupported descriptors u
 `build.distributed_cook_workers` covers actual independent workers, worker and coordinator restart,
 concurrent deduplication/lease admission, cancellation-completion races, exhausted attempts, strict
 expiry, integrity and transactional quota rejection. See [worker acceptance](distributed-cook-acceptance.md).
-Real shader/HLOD executor adapters, fleet deployment, retention administration and externally hosted
+Full asset/compiler profiles, fleet deployment, retention administration and externally hosted
 HTTPS/SLO acceptance remain open; this does not close V2-M10.
+
+
+## CPU merged meshes and Slang workers
+
+`ProductionExecutors.py` owns a fixed executor registry. `hlod/mesh-merge` is always available;
+`shader/slang` requires the operator to pass `--slangc /absolute/sdk/bin/slangc` to the coordinator
+and each participating worker. Use the same immutable SDK layout and platform for matching shader
+work. The HLOD identity hashes the executor/tool source, Python ABI tag, OS and architecture. The
+Slang identity additionally hashes its reported version and compiler/runtime/module resources
+matching `*slang*` under the SDK bin/lib directories. A supported adjacent SDK runtime layout is
+required. Keep the SDK and executor deployment immutable while processes run; restart on upgrades.
+SDK file size/mtime changes detected before compilation reject execution. These identities retain
+the existing raw importer `(cook, raw, 1)` compatibility contract.
+
+Workers advertise at most eight `{kind, tool, tool_version}` capabilities when requesting a lease.
+Only queued jobs with a matching identity are selected, so a missing/different SDK never consumes
+an incompatible job's attempt budget. Legacy lease requests without capabilities select raw cook
+only. Existing persistent queues migrate their executor index transactionally at startup.
+
+The HLOD input is one immutable JSON snapshot:
+
+```json
+{"schema_version":1,"meshes":[{"id":"triangle","material":"stone","positions":[[0,0,0],[1,0,0],[0,1,0]],"normals":[[0,0,1],[0,0,1],[0,0,1]],"indices":[0,1,2]}]}
+```
+
+Each mesh accepts only `id`, `material`, `positions`, `normals`, `indices` and an optional affine
+row-major 4x4 `transform` (identity by default). Identifiers are unique ASCII tokens; normals match
+vertex count; indices form nondegenerate triangles. Positions/normals must be finite with absolute
+components at most 1e9, transform components at most 1e6. Singular transforms and invalid topology
+reject. Limits are 128 meshes, 4,096 total vertices and 24,576 total indices; optional integer
+`max_vertices`/`max_indices` settings can reduce these budgets. The builder sorts by material/id,
+transforms positions, applies inverse-transpose normalized normals, reverses winding under negative
+determinants, and emits stable vertex/index arrays, material submeshes, source IDs and world bounds.
+It merges geometry and draw groups; simplification, texture/UV baking, skinning, impostors and full
+Runtime asset ingestion remain separate profiles. Unknown attributes reject instead of losing data.
+
+The same builder is available locally without the service:
+
+```bash
+python3 Tools/Production/NexoraTool.py hlod meshes.json --output merged-mesh.json
+```
+
+The Slang profile accepts one UTF-8 self-contained compute source and exactly four settings:
+`{"entry":"main","target":"spirv","stage":"compute","profile":"sm_6_0"}` (entry may be another
+ASCII identifier). User preprocessor directives/imports/includes and timestamp/file macros reject;
+include/module graphs, reflection, other stages/targets and engine shader-library integration remain
+open. Compilation uses fixed arguments, a temporary directory, relative source filename, no debug
+information, direct SPIR-V output and a bounded stdout pipe. SPIR-V header size, alignment and magic must be valid.
+This is a trusted build profile, not a sandbox for hostile compiler inputs or an OS memory quota.
+
+Child stdout is capped at the artifact/protocol budget and stderr at 16 KiB. Reader threads drain
+both pipes while the owner enforces the deadline, then kills/reaps overflowed/timed-out children.
+On Linux, a fresh single-threaded launcher uses the kernel parent-death signal before exec so a
+killed worker also terminates its actual compiler/importer. Other platforms require their host
+supervisor for termination after abrupt worker death. Cancellation still prevents publication.
+
+Use `ExecutorRegistry(slangc_path).capabilities()` to obtain the exact tool version before constructing
+`distributed_work_unit()`. SDK configuration is a host option, never a field accepted from jobs.
+`build.hlod_mesh_workers` checks real geometry, transforms, material batching, local commandlet,
+legacy migration and actual independent workers. `build.shader_compile_workers` explicitly skips
+without Slang; with an SDK it compiles real independent SPIR-V outputs, checks instruction framing,
+compute entry and deterministic bytes, rejects mismatched workers and invalid source/flags, and
+runs `spirv-val` when that external validator is available. See
+[executor evidence](production-executors-acceptance.md). GPU execution, heterogeneous SDK/platform
+parity and full distributed production-build acceptance remain open.

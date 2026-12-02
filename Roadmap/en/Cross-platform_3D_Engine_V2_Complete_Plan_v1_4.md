@@ -4171,9 +4171,13 @@ Capture / Encoder optional
 > attempts to independent workers, rejects stale/cancelled results and atomically publishes artifacts
 > with terminal state in the same persistent transaction. Restart/crash, expiry, concurrent admission
 > and cancellation races are covered by `build.distributed_cook_workers`; see
-> [worker evidence](../../Tools/Production/distributed-cook-acceptance.md). Shader/HLOD executors,
-> worker fleet/hosted availability, retention administration, signing and production rollout remain
-> open, so V2-M10 is not yet accepted.
+> [worker evidence](../../Tools/Production/distributed-cook-acceptance.md). ✅ Fixed executors now
+> produce actual CPU merged-mesh geometry and optional Slang compute SPIR-V through independent
+> workers, with source/SDK/platform fingerprints and capability-filtered leases. Geometry preserves
+> inverse-transpose normals, reflected winding and material groups; see
+> [executor evidence](../../Tools/Production/production-executors-acceptance.md). Full asset/shader
+> profiles, engine ingestion, worker fleet/hosted availability, retention administration, signing
+> and production rollout remain open, so V2-M10 is not yet accepted.
 
 Construction:
 
