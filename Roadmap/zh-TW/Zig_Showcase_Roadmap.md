@@ -22,6 +22,13 @@ Shipping、Windows／macOS 原生及 42 項 CI 均通過，合併 tree 與驗證
 這擴充歷史 module-state contract；Editor 背景協調、動畫／pool 與最後交付仍為其他待完成工單。
 既有 ZS 里程碑完成度維持不變。
 
+✅ **工具鏈維護（2026-12-02）：** 目前原始碼使用 Zig 0.17.1，包含 ABI 測試的明確 C 標頭
+轉譯，以及不依賴 TLS 的診斷等待／panic。Linux 獨立物件沿用 host libc／compiler builtins；
+Shipping 建置及 headless／原生 Zig 2D smoke 均通過。
+[驗證證據](../../Tools/Build/evidence/Toolchain-Upgrade-2026-12-02.md)記錄完整 gate 狀態與平台限制。
+本次維護不推進平台原生驗收或既有 ZS 里程碑。整合前 Linux 驗證通過；接上更新主線後的原始碼
+依新建置政策仍待手動 CI 驗證。
+
 **本機施工狀態（2026-09-23）：** 已提供 deterministic headless/static 與 Development-dynamic
 的 ZS-M1 驗證 slice，
 輸出 `NexoraShowcase.exe`。C++ 擁有 `main`、Engine lifecycle、小型 `GameWorld`、

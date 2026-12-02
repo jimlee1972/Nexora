@@ -1,8 +1,6 @@
 const std = @import("std");
 const nx = @import("nx");
-const c = @cImport({
-    @cInclude("nexora/gameplay_services.h");
-});
+const c = @import("c");
 test "all effects C and Zig field offsets agree" {
     inline for (.{
         .{ c.NexoraGameplayTwoDEffectsApiV1, nx.twod_effects.Api },
@@ -19,8 +17,8 @@ test "all effects C and Zig field offsets agree" {
     }) |pair| {
         try std.testing.expectEqual(@sizeOf(pair[0]), @sizeOf(pair[1]));
         try std.testing.expectEqual(@alignOf(pair[0]), @alignOf(pair[1]));
-        inline for (@typeInfo(pair[1]).@"struct".fields) |field|
-            try std.testing.expectEqual(@offsetOf(pair[0], field.name), @offsetOf(pair[1], field.name));
+        inline for (@typeInfo(pair[1]).@"struct".field_names) |field|
+            try std.testing.expectEqual(@offsetOf(pair[0], field), @offsetOf(pair[1], field));
     }
     try std.testing.expectError(error.Unsupported, (nx.twod_effects.Api{}).poolIdentity(nx.TwoDInstanceHandle{ .owner = 1, .index = 0, .generation = 1 }));
     try std.testing.expectEqual(@offsetOf(c.NexoraGameplayTwoDEffectsApiV1, "submit_frame"), @offsetOf(nx.twod_effects.Api, "submit_frame"));
@@ -74,7 +72,7 @@ test "new Zig bindings retain old effects hosts and preserve complete pool handl
 }
 
 test "companion emission codec validates borrowed links without altering the Sprite ABI" {
-    var bytes = [_]u8{0} ** 68;
+    var bytes = @as([68]u8, @splat(0));
     std.mem.writeInt(u32, bytes[0..4], 0x4532444e, .little);
     std.mem.writeInt(u32, bytes[4..8], 1, .little);
     std.mem.writeInt(u64, bytes[8..16], 5, .little);
@@ -96,7 +94,7 @@ test "companion emission codec validates borrowed links without altering the Spr
     try std.testing.expectError(error.InvalidArgument, asset.apply(.{}, 1, .{ 1, 1, 1 }, 1));
     for (0..bytes.len) |length|
         try std.testing.expectError(error.InvalidArgument, nx.twod_effects.EmissionAsset.parse(bytes[0..length]));
-    var trailing = [_]u8{0} ** 69;
+    var trailing = @as([69]u8, @splat(0));
     @memcpy(trailing[0..68], &bytes);
     try std.testing.expectError(error.InvalidArgument, nx.twod_effects.EmissionAsset.parse(&trailing));
     bytes[60] = 0;

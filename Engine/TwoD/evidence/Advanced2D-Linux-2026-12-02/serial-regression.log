@@ -1,0 +1,87 @@
+Test project /workspace/Nexora/build/linux-development
+      Start  11: physics2d.rigid_body_contracts
+ 1/22 Test  #11: physics2d.rigid_body_contracts ..............   Passed    0.01 sec
+      Start 163: twod.sprite_source_gameplay
+ 2/22 Test #163: twod.sprite_source_gameplay .................   Passed    0.01 sec
+      Start 165: twod.game_sprite_session
+ 3/22 Test #165: twod.game_sprite_session ....................   Passed    0.04 sec
+      Start 168: twod.project_play_assets
+ 4/22 Test #168: twod.project_play_assets ....................   Passed    0.02 sec
+      Start 221: twod.physics_gameplay
+ 5/22 Test #221: twod.physics_gameplay .......................   Passed    0.01 sec
+      Start 222: twod.physics_session
+ 6/22 Test #222: twod.physics_session ........................   Passed    0.04 sec
+      Start 223: twod.animation_state_machine
+ 7/22 Test #223: twod.animation_state_machine ................   Passed    0.01 sec
+      Start 224: twod.animator_gameplay
+ 8/22 Test #224: twod.animator_gameplay ......................   Passed    0.01 sec
+      Start 225: twod.sprite_masks
+ 9/22 Test #225: twod.sprite_masks ...........................   Passed    0.01 sec
+      Start 226: twod.mask_gameplay
+10/22 Test #226: twod.mask_gameplay ..........................   Passed    0.01 sec
+      Start 241: editor.game_build
+11/22 Test #241: editor.game_build ...........................   Passed  108.77 sec
+      Start 317: editor.sprite_source_catalog
+12/22 Test #317: editor.sprite_source_catalog ................   Passed    0.14 sec
+      Start 402: editor.linux_reflected_inspector
+13/22 Test #402: editor.linux_reflected_inspector ............***Failed    8.25 sec
+Traceback (most recent call last):
+  File "/workspace/Nexora/Tests/EditorImGui/LinuxReflectedInspector.py", line 268, in <module>
+    main()
+  File "/workspace/Nexora/Tests/EditorImGui/LinuxReflectedInspector.py", line 226, in main
+    save_until(expected)
+  File "/workspace/Nexora/Tests/EditorImGui/LinuxReflectedInspector.py", line 177, in save_until
+    raise RuntimeError('Actual reflected source did not save expected bytes: '
+RuntimeError: Actual reflected source did not save expected bytes: expected=01000000000000000000000000001b4000000000000000ff actual=0100000000000000000000000000000000000000000000ff
+
+      Start 413: editor.linux_display_acceptance
+14/22 Test #413: editor.linux_display_acceptance .............   Passed   40.94 sec
+      Start 421: editor.linux_native_scene_preview
+15/22 Test #421: editor.linux_native_scene_preview ...........   Passed   31.16 sec
+      Start 422: editor.linux_native_scene_center
+16/22 Test #422: editor.linux_native_scene_center ............   Passed   36.93 sec
+      Start 423: editor.linux_native_scene_meshes
+17/22 Test #423: editor.linux_native_scene_meshes ............   Passed   36.00 sec
+      Start 432: editor.linux_native_play_physics_services
+18/22 Test #432: editor.linux_native_play_physics_services ...   Passed    9.81 sec
+      Start 434: editor.linux_native_play_pointer_buttons
+19/22 Test #434: editor.linux_native_play_pointer_buttons ....   Passed    7.15 sec
+      Start 484: editor.sprite_source_inspector
+20/22 Test #484: editor.sprite_source_inspector ..............   Passed    3.53 sec
+      Start 497: editor.sprite_mask_native
+21/22 Test #497: editor.sprite_mask_native ...................   Passed    2.21 sec
+      Start 500: editor.linux_authored_preview
+22/22 Test #500: editor.linux_authored_preview ...............***Failed   20.95 sec
+Traceback (most recent call last):
+  File "/workspace/Nexora/Tests/EditorImGui/LinuxAuthoredPreview.py", line 169, in main
+    wait(lambda: source_mask(scene_pixels()).count(1) > 200 and
+  File "/workspace/Nexora/Tests/EditorImGui/LinuxAuthoredPreview.py", line 135, in wait
+    raise RuntimeError(message)
+RuntimeError: Native authoring source pixels did not reach presentation
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/workspace/Nexora/Tests/EditorImGui/LinuxAuthoredPreview.py", line 265, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/workspace/Nexora/Tests/EditorImGui/LinuxAuthoredPreview.py", line 241, in main
+    raise RuntimeError(f'Authored preview cycle {cycle}: {error}; evidence={evidence}; '
+RuntimeError: Authored preview cycle 0: Native authoring source pixels did not reach presentation; evidence=/workspace/Nexora/build/linux-development/artifacts/editor-authored-preview/attempt-34466001126527; tail=b'Nexora logs: /tmp/nexora-authored-preview-state-95lops30/Nexora/Logs/run-1796210940849577936-147166-0\ndiagnostic privacy: enabled=0 retained=0 storage=none transport=none\nbuild console ui executable_hex= cwd_hex=2f746d702f6e65786f72612d617574686f7265642d707265766965772d74357a6b675f7538 argv0_hex= argv_count=0\nscene merge ui review=0 context_ready=1 focused=0 selector=0 comparison_admitted=0 history_admitted=1 text_input=0 keys=000000000 play_keys=000 play_admitted=0 play_requests=0 play_command=0 play_state=0 scene_key=0 file_keys=0 file_open_admitted=0 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=-3.40282e+38,-3.40282e+38 down=0 undo=0,0 buttons=000 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=0 game_clicked=0 game_capture_admitted=0 game_focused=0 game_capture_requests=0 scene_select_tool=173.125,108.375 scene_hand_tool=142.375,108.375 game_diagnostics=875.375,78.375 appearance_settings=193,9.5 scene_select_all=111.625,108.375 sprite_create_atlas=50,883.5 sprite_create_source=50,900.5 rebase_keys=00 source_selected=0 source_selection_count=0 publication_preview=0 validated=0 frame=1\ngame 2d ui state=0 steps=0 textures=0 module=0 bound=0\nnative mesh geometry: meshes=1 vertices=35 indices=51\nnative scene viewport: 8 123 604 549\nscene merge ui review=0 context_ready=1 focused=0 selector=0 comparison_admitted=0 history_admitted=1 text_input=0 keys=000000000 play_keys=000 play_admitted=0 play_requests=0 play_command=0 play_state=0 scene_key=0 file_keys=0 file_open_admitted=0 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=-3.40282e+38,-3.40282e+38 down=0 undo=0,0 buttons=000 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=0 game_clicked=0 game_capture_admitted=0 game_focused=0 game_capture_requests=0 scene_select_tool=173.125,108.375 scene_hand_tool=142.375,108.375 game_diagnostics=875.375,78.375 appearance_settings=193,9.5 scene_select_all=111.625,108.375 rebase_keys=00 source_selected=0 source_selection_count=0 publication_preview=0 validated=0 frame=2\nnative scene presented tool=0 local=0 center=0 frame=2\n'
+
+
+91% tests passed, 2 tests failed out of 22
+
+Label Time Summary:
+editor             =  23.16 sec*proc (2 tests)
+source             =  20.95 sec*proc (1 test)
+twod               =  23.16 sec*proc (2 tests)
+virtual-display    =  31.41 sec*proc (3 tests)
+vulkan             =  31.41 sec*proc (3 tests)
+
+Total Test time (real) = 306.03 sec
+
+The following tests FAILED:
+	402 - editor.linux_reflected_inspector (Failed)         virtual-display vulkan
+	500 - editor.linux_authored_preview (Failed)            editor source twod virtual-display vulkan
+Errors while running CTest

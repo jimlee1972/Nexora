@@ -1,5 +1,7 @@
 #include "Nexora/EditorImGui/TwoDPanel.h"
 #include "EditorIcons.h"
+#include "SpriteMaskMetadata.h"
+#include "SpriteSampleBounds.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -9,8 +11,22 @@ namespace {
 void Result(TwoDPanelState &s, bool result) {
   s.status = result ? "Edit applied." : "Edit rejected; check references and document access.";
 }
+#include "AnimationGraphFields.inl"
 void Frame(ImDrawList &list, const twod::SpriteFrame &frame, ImVec2 origin) {
-  for (const auto &batch : frame.batches)
+  for (const auto &batch : frame.batches) {
+    const bool sliced = batch.sampleBounds != std::array<float, 4>{0, 0, 1, 1};
+    if (sliced) {
+      auto bounds = batch.sampleBounds;
+      list.AddCallback(detail::SpriteSampleBoundsCallback, bounds.data(), sizeof(bounds));
+    }
+    if (batch.spriteMask) {
+      auto mask = *batch.spriteMask;
+      for (unsigned i = 0; i < mask.count; ++i) {
+        mask.layers[i].u[2] -= mask.layers[i].u[0] * origin.x + mask.layers[i].u[1] * origin.y;
+        mask.layers[i].v[2] -= mask.layers[i].v[0] * origin.x + mask.layers[i].v[1] * origin.y;
+      }
+      list.AddCallback(detail::SpriteMaskCallback, &mask, sizeof(mask));
+    }
     for (std::size_t i = batch.indexOffset; i < batch.indexOffset + batch.elementCount; i += 6) {
       const auto *a = &frame.vertices[frame.indices[i]], *b = &frame.vertices[frame.indices[i + 1]],
                  *c = &frame.vertices[frame.indices[i + 2]],
@@ -21,6 +37,15 @@ void Frame(ImDrawList &list, const twod::SpriteFrame &frame, ImVec2 origin) {
       list.AddImageQuad(ImTextureID(batch.textureId), p(a), p(b), p(c), p(d), {a->uv[0], a->uv[1]},
                         {b->uv[0], b->uv[1]}, {c->uv[0], c->uv[1]}, {d->uv[0], d->uv[1]}, a->color);
     }
+    if (batch.spriteMask) {
+      Nexora::Presentation::SpriteMaskStack none;
+      list.AddCallback(detail::SpriteMaskCallback, &none, sizeof(none));
+    }
+    if (sliced) {
+      std::array<float, 4> bounds{0, 0, 1, 1};
+      list.AddCallback(detail::SpriteSampleBoundsCallback, bounds.data(), sizeof(bounds));
+    }
+  }
 }
 } // namespace
 void DrawTwoDPanel(TwoDDocument &doc, TwoDPanelState &state, bool allowed, std::uint64_t texture,
@@ -121,6 +146,7 @@ void DrawTwoDPanel(TwoDDocument &doc, TwoDPanelState &state, bool allowed, std::
         if (ImGui::BeginCombo("Sprite source", label.c_str())) {
           if (ImGui::Selectable("None", !sprite.source)) {
             sprite.source.reset();
+            sprite.render.mode = twod::SpriteDrawMode::Simple;
             changed = true;
           }
           for (const auto &source : doc.SpriteSources())
@@ -139,6 +165,24 @@ void DrawTwoDPanel(TwoDDocument &doc, TwoDPanelState &state, bool allowed, std::
           ImGui::Text("Source canvas: %u x %u; pixels/unit: %.3f", source->sourceWidth,
                       source->sourceHeight, source->pixelsPerUnit);
         }
+        if (sprite.source) {
+          int mode = static_cast<int>(sprite.render.mode);
+          changed |= ImGui::Combo("Draw mode", &mode, "Simple\0Sliced\0Tiled\0");
+          sprite.render.mode = static_cast<twod::SpriteDrawMode>(mode);
+          if (mode)
+            changed |=
+                ImGui::DragFloat2("Target size", &sprite.render.size.x, .02F, .001F, 1000000);
+        }
+        changed |=
+            ImGui::InputScalar("Sorting group", ImGuiDataType_U64, &sprite.render.sortingGroup);
+        int maskMode = static_cast<int>(sprite.mask.interaction);
+        changed |= ImGui::Combo("Mask interaction", &maskMode, "None\0Inside\0Outside\0");
+        sprite.mask.interaction = static_cast<twod::SpriteMaskInteraction>(maskMode);
+        if (maskMode)
+          changed |=
+              ImGui::InputScalar("Mask root (0 inherits)", ImGuiDataType_U64, &sprite.mask.root);
+        else
+          sprite.mask.root = 0;
         changed |= ImGui::ColorEdit4("Tint", sprite.color.data());
         changed |= ImGui::Checkbox("Flip X", &sprite.flipX);
         ImGui::SameLine();
@@ -153,6 +197,98 @@ void DrawTwoDPanel(TwoDDocument &doc, TwoDPanelState &state, bool allowed, std::
           pose.sy = scale[1];
           Result(state, doc.EditSprite(state.selected, sprite, pose));
         }
+        const auto *storedGroup = doc.Scene().FindSortingGroup(state.selected);
+        bool groupEnabled = storedGroup != nullptr;
+        auto group = storedGroup ? *storedGroup : twod::SortingGroupSettings{};
+        if (ImGui::Checkbox("Sorting Group", &groupEnabled))
+          Result(state, doc.SetSortingGroup(state.selected,
+                                            groupEnabled ? std::optional{group} : std::nullopt));
+        if (groupEnabled) {
+          bool edited = ImGui::InputInt("Group layer", &group.layer);
+          edited |= ImGui::InputInt("Group order", &group.order);
+          edited |= ImGui::Checkbox("Group Y sort", &group.sortY);
+          if (edited)
+            Result(state, doc.SetSortingGroup(state.selected, group));
+        }
+        if (ImGui::TreeNode("Sprite Mask")) {
+          const auto found = doc.Scene().Masks().find(state.selected);
+          const bool present = found != doc.Scene().Masks().end();
+          auto mask = present ? found->second : twod::SpriteMaskSettings{};
+          bool edited{};
+          if (ImGui::BeginCombo("Mask source", mask.source.ToString().c_str())) {
+            for (const auto &source : doc.SpriteSources())
+              if (ImGui::Selectable(source.id.ToString().c_str(), mask.source == source.id)) {
+                mask.source = source.id;
+                edited = true;
+              }
+            ImGui::EndCombo();
+          }
+          if (present) {
+            edited |= ImGui::Checkbox("Enabled", &mask.enabled);
+            edited |= ImGui::Checkbox("Soft alpha", &mask.soft);
+            edited |= ImGui::SliderFloat("Cutoff", &mask.cutoff, 0, 1);
+            edited |= ImGui::SliderFloat("Opacity", &mask.opacity, 0, 1);
+            edited |= ImGui::Checkbox("Exclude", &mask.exclude);
+            edited |= ImGui::Checkbox("Mask flip X", &mask.flipX);
+            edited |= ImGui::Checkbox("Mask flip Y", &mask.flipY);
+          }
+          if (edited)
+            Result(state, doc.SetMask(state.selected, mask));
+          if (present && ImGui::Button("Remove Sprite Mask"))
+            Result(state, doc.SetMask(state.selected, std::nullopt));
+          ImGui::TreePop();
+        }
+        if (ImGui::TreeNode("Animator 2D")) {
+          const auto currentGraph = doc.Scene().Animators().find(state.selected);
+          if (currentGraph != doc.Scene().Animators().end()) {
+            auto graph = *currentGraph->second;
+            const auto clipPicker = [&](const char *label, twod::Clip &clip) {
+              bool edited{};
+              if (ImGui::BeginCombo(label, clip.id.ToString().c_str())) {
+                if (ImGui::Selectable(doc.Clip().id.ToString().c_str(), clip.id == doc.Clip().id)) {
+                  clip = doc.Clip();
+                  edited = true;
+                }
+                ImGui::EndCombo();
+              }
+              return edited;
+            };
+            if (DrawAnimationGraphFields(graph, &doc.Clip(), clipPicker))
+              Result(state, doc.SetAnimator(state.selected, std::move(graph)));
+            if (ImGui::Button("Remove Animator 2D"))
+              Result(state, doc.SetAnimator(state.selected, std::nullopt));
+          } else {
+            ImGui::BeginDisabled(!twod::ValidateClip(doc.Clip()));
+            if (ImGui::Button("Add Animator 2D")) {
+              twod::AnimationGraph graph;
+              graph.id = {0x414e494d41544f52ULL, state.selected};
+              graph.entry = 1;
+              graph.states.push_back({1, doc.Clip(), 1});
+              Result(state, doc.SetAnimator(state.selected, std::move(graph)));
+            }
+            ImGui::EndDisabled();
+          }
+          ImGui::TreePop();
+        }
+#if defined(NEXORA_HAS_PHYSICS_2D)
+        const auto *storedBody = doc.Scene().FindBody(state.selected);
+        bool bodyEnabled = storedBody != nullptr;
+        auto body = storedBody ? *storedBody : physics2d::BodyDef{};
+        if (ImGui::Checkbox("Rigidbody 2D", &bodyEnabled))
+          Result(state,
+                 doc.SetBody(state.selected, bodyEnabled ? std::optional{body} : std::nullopt));
+        if (bodyEnabled) {
+          int bodyType = static_cast<int>(body.type);
+          bool edited = ImGui::Combo("Body type", &bodyType, "Static\0Kinematic\0Dynamic\0");
+          body.type = static_cast<physics2d::BodyType>(bodyType);
+          edited |= ImGui::InputFloat2("Initial velocity", &body.velocity.x);
+          edited |= ImGui::InputFloat("Gravity scale", &body.gravityScale);
+          edited |= ImGui::Checkbox("Continuous collision", &body.bullet);
+          edited |= ImGui::Checkbox("Fixed rotation", &body.fixedRotation);
+          if (edited)
+            Result(state, doc.SetBody(state.selected, body));
+        }
+#endif
         auto collider = doc.Scene().FindCollider(state.selected)
                             ? *doc.Scene().FindCollider(state.selected)
                             : twod::Collider{};

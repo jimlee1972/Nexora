@@ -1,0 +1,36 @@
+{
+  "major": 3,
+  "extension_version": 1,
+  "extension_kind": 3,
+  "structures": {
+    "NexoraTwoDMaskV1": [
+      "source_high",
+      "source_low",
+      "cutoff",
+      "opacity",
+      "flags",
+      "reserved"
+    ],
+    "NexoraTwoDMaskReceiverV1": [
+      "root",
+      "interaction",
+      "reserved"
+    ],
+    "NexoraTwoDMaskApiV1": [
+      "struct_size",
+      "abi_version",
+      "context",
+      "set_mask",
+      "get_mask",
+      "set_receiver",
+      "get_receiver",
+      "read_instances",
+      "write_instances"
+    ]
+  },
+  "zig_names": {
+    "NexoraTwoDMaskV1": "mask2d.Mask",
+    "NexoraTwoDMaskReceiverV1": "mask2d.Receiver",
+    "NexoraTwoDMaskApiV1": "mask2d.Api"
+  }
+}

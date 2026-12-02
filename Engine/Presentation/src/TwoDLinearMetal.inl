@@ -328,8 +328,8 @@ bool CreateTwoDLinearTargets(TwoDLinearFrame &f) {
     f.allocationBytes += bytes;
     diagnostics_.twoDLinearTargetBytes += bytes;
   }
-  f.shadowBuffer = [device_ newBufferWithLength:8 * 1024 * sizeof(float)
-                                        options:MTLResourceStorageModePrivate];
+  f.shadowBuffer =
+      [device_ newBufferWithLength:8 * 1024 * sizeof(float) options:MTLResourceStorageModePrivate];
   if (!f.shadowBuffer)
     return false;
   f.shadowBytes = static_cast<std::uint64_t>(f.shadowBuffer.allocatedSize);
@@ -407,6 +407,10 @@ SurfaceStatus DrawTwoDLinear(const TwoDLinearDrawData &data) override {
     f.pending = {};
     f.pending.effectsRevision = data.lighting ? data.lighting->effectsRevision : 0;
     f.effectsSubmittedAt = std::chrono::steady_clock::now();
+    if (!SpriteMaskTexturesAvailable(data.world.commands))
+      return SurfaceStatus::InvalidDescriptor;
+    if (!EnsureSpriteMaskFallback())
+      return SurfaceStatus::DeviceLost;
     const auto vertices = std::as_bytes(data.world.vertices);
     const auto instances = std::as_bytes(data.world.spriteInstances);
     const auto instanceOffset =
@@ -496,8 +500,10 @@ SurfaceStatus DrawTwoDLinear(const TwoDLinearDrawData &data) override {
     [encoder setFragmentBuffer:f.shadowBuffer offset:0 atIndex:6];
     std::size_t commandIndex{};
     for (const auto &c : data.world.commands) {
+      BindSpriteMask(encoder, c.spriteMask.get());
       transform.SetStyle(data.lighting ? data.lighting->styles[commandIndex]
                                        : TwoDLightingStyle{UINT32_MAX, 0, 0, 0});
+      transform.sampleBounds = c.sampleBounds;
       ++commandIndex;
       [encoder setFragmentBytes:&transform length:sizeof(transform) atIndex:0];
       const auto clipped = TwoDLinearClip(c, data.viewport, width_, height_);

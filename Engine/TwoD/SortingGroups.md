@@ -1,10 +1,9 @@
 # Frame-local Sprite sorting groups
 
 `SortingGroup`, `SortingGroupMember` and the `SpriteSorting` extraction overload group
-multi-part Sprites without changing their transforms, geometry or material state. This is
-an explicit C++ extraction capability. Gameplay C/Zig tables, persisted components, automatic
-hierarchy membership and Inspector controls remain separate delivery work in
-[the advanced Sprite plan](../../Roadmap/en/Advanced_Sprite_Plan.md).
+multi-part Sprites without changing their transforms, geometry or material state. The explicit C++
+extraction API also underlies [scene/pool persistence, inherited hierarchy membership, Inspector
+and C/Zig integration](AdvancedIntegration.md).
 
 ## Ordering
 
@@ -56,10 +55,10 @@ graphs invoke no asset resolver and publish no frame. Existing asset/geometry va
 missing-source behavior remain unchanged. Allocation exceptions follow existing extraction
 behavior; this API introduces no exception swallowing or partial publication.
 
-Groups are supplied per frame and are not written into NX2S, authored source/Clip payloads,
-pool slots or gameplay descriptors. Source-free and source-bearing scene bytes are unchanged.
-Existing C/Zig layouts and native instance formats are unchanged; C++ consumers rebuild to use
-the additional exported overloads.
+Explicit frame-local group arrays do not mutate authoring. The integrated SpriteScene owns
+independent group components, inherited membership and explicit pool roots, persists them in
+additive NX2S schemas and exposes a negotiated C/Zig extension. Source/Clip payloads and legacy
+C/Zig prefixes remain unchanged; C++ consumers rebuild for the added state and overloads.
 
 `twod.sorting_groups` checks nested contiguity, Y crossing, mixed Atlases, compact GPU packet
 ordering, stable permutations, graph/budget failures, hidden/missing/culling cases, scene bytes

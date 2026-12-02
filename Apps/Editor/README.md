@@ -394,6 +394,17 @@ keeps project information in its view-options menu: stable UUID, schema and upgr
 mode, canonical root, and bounded recent-project list. Schema-1 projects upgrade atomically to schema 2 only while holding the writer
 lease; a read-only legacy open reports that an upgrade is required.
 
+New ordinary assets and newly indexed saved scenes receive random UUIDs rather than IDs computed
+from their paths. Existing `.meta` UUIDs, including older path-derived ones, and embedded 2D source
+UUIDs are preserved without migration. Keep each source and its `.meta` together when moving them
+outside the Editor, and commit both to version control. Copying an ordinary source without its metadata
+creates a new asset identity; copying metadata too can produce a duplicate UUID and is rejected
+within the same Content index. Deleting ordinary source metadata also creates a new identity on writable reimport;
+the old identity cannot be recovered from the filename or identical source bytes. Restore the
+original `.meta` to recover references. Self-identifying 2D sources retain their embedded UUID even
+without a sidecar; deleting their metadata does not make a copied UUID distinct. Read-only opening
+never creates replacement metadata.
+
 Dirty external changes now block automatic reload and open a Content-panel decision dialog. Compare
 shows the retained editor/disk hashes and keeps the conflict open; Reload or Keep records the
 terminal authoring-thread choice without direct UI filesystem access. Dependency cycles are also
@@ -2518,3 +2529,12 @@ cancellation and actionable warnings/errors stay in the Content panel. Existing 
 mesh placement, Rename/Delete, Content Undo, drag/drop and reimport permissions continue to apply.
 Actual widgets and native interaction pass; the complete Linux gate passes 562/562 (6046.70 s).
 See the [Content acceptance evidence](../../Tools/Build/evidence/EditorWorkflow/Content-Controls-Linux.md).
+
+Advanced 2D authored Play also captures independent Sprite-mask sources, every animation-state
+Clip dependency, Tilemap Atlases and optional rigid bodies. Body-only scenes use an empty owning
+asset catalog with the same project/generation authority; they do not fabricate a Runtime Bundle
+or require a Sprite/module. Automatic animation/physics ticks follow the existing Play fixed
+clock. The main Inspector and 2D Studio controls are documented in
+[EditorImGui](../../Engine/EditorImGui/README.md#advanced-2d-inspector-and-studio-controls).
+The trusted runtime profile may include the explicit `Box2D-MIT.txt` distribution license beside
+its libraries. Other non-library filenames remain rejected by game publication.

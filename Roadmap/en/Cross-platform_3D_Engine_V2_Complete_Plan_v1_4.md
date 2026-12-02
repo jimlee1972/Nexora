@@ -4001,6 +4001,14 @@ Replay
 
 ## V2-M7 — Navigation / Crowd / AI V2
 
+> **Cooked mesh streaming implementation, pending manual acceptance (2026-12-02):** AI now
+> includes versioned bounded triangle tiles, an actual directory source with Core read/decode jobs,
+> common-edge portals, atomic resident topology replacement/unload and generation-checked surface
+> corridor resolution through the existing query scheduler. Authored tests cover file/cancellation/
+> worker lifetimes, quotas, seam gaps and same-size replacement staleness, but have **not been built
+> or executed**. See [validation status](../../Tests/AI/navmesh-streaming-validation.md). Recast cooking,
+> automatic partition demand/pins, dynamic obstacles and production V2-M7 acceptance remain open.
+
 > **Implementation status: In progress.** The first portable vertical slice adds a renderer-free
 > `NexoraAI` module with hierarchical region/node routing, a hard-budget navigation query scheduler,
 > generic influence/cost fields, intent-only local crowd avoidance, deterministic Utility AI,
@@ -4197,6 +4205,13 @@ Capture / Encoder optional
 > [executor evidence](../../Tools/Production/production-executors-acceptance.md). Full asset/shader
 > profiles, engine ingestion, worker fleet/hosted availability, retention administration, signing
 > and production rollout remain open, so V2-M10 is not yet accepted.
+>
+> Signed LiveOps implementation is now present but pending user-requested manual acceptance:
+> domain/context-bound Ed25519 manifests, immutable trusted-key actions, transactional durable
+> generation activation, explicit health-gated forward rollback, persistent pins/drain and bounded
+> payload/snapshot admission. The test matrix is authored, not executed; see
+> [validation status](../../Tools/Production/signed-liveops-validation.md). Signing/rollout gates
+> remain unmarked until runtime evidence exists.
 
 Construction:
 
@@ -4224,6 +4239,14 @@ Remote Content Verification
 ---
 
 ## V2-M11 — Remote Tools / Device Profiling / Production Diagnostics
+
+> **Cloud implementation, acceptance pending (2026-12-02):** Network now has a mandatory-DTLS
+> fixed-peer diagnostics adapter, authenticated registration/expiring endpoint directory, bounded
+> fragmented records/collector retention and actual Linux process CPU/RSS/IO sampling. The new
+> three-case matrix includes independent producer/collector processes, but has **not been built
+> or executed** pending an explicit user-requested manual Action. See
+> [validation status](../../Tests/Network/remote-diagnostics-validation.md). Production discovery,
+> host instrumentation, other OS/device backends and V2-M11 acceptance remain open.
 
 > **Portable foundation in progress (2026-09-27):** Core now owns a versioned remote-diagnostics
 > wire schema and headless `TraceAggregator` for unified Trace IDs, streaming/network/memory/GPU/IO

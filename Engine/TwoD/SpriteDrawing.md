@@ -2,9 +2,8 @@
 
 `SpriteDraw` supplies optional frame-local source Sprite draw settings to the common
 `SpriteScene::Extract`/`ExtractSprites` path. It uses Sprite geometry and compact GPU
-instancing, independently of image UI nine-slice and Tilemap. This C++ core does not publish
-gameplay C/Zig controls, persisted draw components or Inspector controls; those remain in
-[the advanced Sprite plan](../../Roadmap/en/Advanced_Sprite_Plan.md).
+instancing, independently of image UI nine-slice and Tilemap. The frame-local API also underlies
+[persisted scene, Inspector and negotiated C/Zig controls](AdvancedIntegration.md).
 
 ```cpp
 const std::array draws{SpriteDraw{entityId, SpriteDrawMode::Sliced, {8, 7}}};
@@ -32,16 +31,16 @@ partial tile and keeps corner regions fixed. Zero Border tiles the entire image.
 share exactly computed float32 positions. UVs remain within the original packed Atlas region;
 repacking updates their Atlas coordinates without changing source identity or target shape.
 
-**Tiled extraction currently requires a nearest-sampled Atlas.** Filtered Atlases are rejected,
-not silently changed or drawn with cross-slice filtering artifacts. Filtered tiling is a
-separate native sampling gate. Sliced supports the existing nearest/linear Atlas contract;
-outer Atlas gutters and straight-alpha/linear-color behavior are unchanged.
+Tiled and Sliced support nearest and linear Atlases. Every patch carries the full source slice
+sampling bounds, including cropped partial tiles. Native shaders clamp by half a texel within
+those bounds, preventing cross-slice filtering. Atlas gutters and straight-alpha/linear-color
+behavior are unchanged.
 
 Authored flips mirror local geometry about the source Pivot and flip texture sampling;
 negative World scale composes normally. `BuildSpritePatches` is the owning, IO-free geometry
 helper. Its flip arguments mirror geometry; returned UV rectangles remain canonical source
 bounds, so direct consumers apply the authored UV flips as extraction does. It does not
-inspect an Atlas sampler or advertise filtered Tiled support.
+choose a sampler; extraction and native sampling apply the immutable Atlas filter mode.
 
 Lighting and emission styles remain associated with the original Sprite. Every patch uses
 the same ordered style and emission Atlas transform; tiled UV repetition also repeats the
@@ -60,7 +59,7 @@ The geometry helper accepts a caller budget of 1..4,096 quads. Extraction caps e
 4,096 and the complete prepared frame at 100,000 quads, including geometry later culled.
 Axis counts/product and remaining frame budget are checked before expanding output. Invalid
 or unrepresentable local geometry, empty source centers needed by the target, trimmed sources
-and unsupported filtered tiling reject without publishing a partial frame. Caller-owned
+and invalid sampling bounds reject without publishing a partial frame. Caller-owned
 last-good frames remain valid. Allocation/exception behavior follows existing extraction.
 
 Input settings are copied and validated before external callbacks, alongside existing matrix,
@@ -73,12 +72,15 @@ owners as ordinary extraction; previous frames keep prior generations after repa
 and compact GPU instance totals reflect expanded quads. `coveredPixels` sums clipped patch
 AABBs and remains an approximate overlap diagnostic, not measured GPU overdraw.
 
-Omitting draw overrides preserves ordinary source geometry and all existing Sprite/Atlas/Clip,
-NX2S and C/Zig layouts. These overloads do not persist settings or infer them from stored Border.
+An explicit frame override takes precedence over the Sprite render component. Without an
+override, extraction uses persisted Simple/Sliced/Tiled settings; default Simple retains ordinary
+source geometry. Atlas/Clip and old C/Zig prefixes remain compatible. The scene owns additive
+NX2S metadata; a raw frame override alone does not mutate or persist authoring state.
 `twod.sprite_patches` checks independent bounds/UVs, fractional/shrunken borders, tiled partial
 cells, exact shared edges, budget/refusal cases, group ordering, emission alignment, repack,
 callback snapshots and culling. The native fixture adds eight patterned-image pixel cases for
 both modes, flips, Pivot and negative scale. Execution evidence is required separately from
 test registration; this is not Windows/Metal or physical performance acceptance.
 
-✅ [Linux core acceptance](evidence/SpriteDrawing-Linux-2026-12-02/acceptance.md): 297/297, Shipping and eight native patterned cases. Gameplay/authoring and filtered Tiled remain open.
+✅ [Linux core acceptance](evidence/SpriteDrawing-Linux-2026-12-02/acceptance.md): 297/297, Shipping and eight native patterned cases. This historical core receipt covers nearest sampling only. Current gameplay/authoring and
+linear Tiled integration are tracked in the [integrated contract](AdvancedIntegration.md).

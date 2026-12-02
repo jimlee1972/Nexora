@@ -5,6 +5,7 @@
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
 #undef None
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <fstream>
@@ -84,6 +85,180 @@ void Pixels(Display *display, ::Window window, const char *path) {
   }
   throw std::runtime_error("native sprite alpha/order/HUD pixel mismatch");
 }
+void MaskPixels(ISurface &surface, Display *display, ::Window native) {
+  auto colorAtlas = Solid({601, 1}, {0, 255, 0, 255}, true);
+  const twod::Camera camera{{}, 10, 0, 320, 240};
+  for (const bool nearest : {true, false}) {
+    twod::Image image{1, 4, 4, {}};
+    for (unsigned y = 0; y < 4; ++y)
+      for (unsigned x = 0; x < 4; ++x) {
+        const unsigned alpha = ((x + y * 3) % 4) * 85;
+        for (auto value : {0U, 0U, 255U, alpha})
+          image.rgba.push_back(std::byte(value));
+      }
+    auto maskAtlas = std::make_shared<const twod::Atlas>(
+        *twod::PackAtlas({602, nearest ? 1U : 2U}, std::span(&image, 1), 8, 8, nearest));
+    auto source = std::make_shared<twod::SpriteAsset>();
+    source->id = {603, 1};
+    source->atlas = maskAtlas->id;
+    source->region = 1;
+    source->sourceWidth = source->sourceHeight = 8;
+    source->trimX = 2;
+    source->trimY = 1;
+    source->trimWidth = source->trimHeight = 4;
+    source->pivotX = 3;
+    source->pivotY = 2;
+    source->pixelsPerUnit = 1;
+    for (unsigned variant = 0; variant < 8; ++variant) {
+      twod::SpriteInstance receiver;
+      receiver.id = 1;
+      receiver.sprite.atlas = colorAtlas->id;
+      receiver.sprite.region = 1;
+      receiver.sprite.size = {6, 6};
+      receiver.sprite.color[3] = .5F;
+      receiver.matrix = runtime::ToMatrix({});
+      std::array<twod::SpriteMaskInstance, 2> masks;
+      for (unsigned i = 0; i < 2; ++i) {
+        auto &mask = masks[i];
+        mask.id = 10 + i;
+        mask.parent = i ? 10 : 0;
+        mask.settings.source = source->id;
+        mask.settings.opacity = i ? .6F : .8F;
+        mask.settings.soft = variant != 0;
+        mask.settings.exclude = variant == 4 && i;
+        mask.settings.enabled = variant != 7;
+        mask.settings.flipX = (variant & 1) && !i;
+        mask.settings.flipY = (variant & 2) && i;
+        runtime::Transform pose;
+        pose.sx = i ? .65 : (variant & 1) ? -.9 : 1;
+        pose.sy = i ? .75 : 1.1;
+        pose.qz = std::sin(i ? -.14 : .11);
+        pose.qw = std::cos(i ? -.14 : .11);
+        mask.matrix = runtime::ToMatrix(pose);
+        const double cx = mask.settings.flipX ? -1 : 1, cy = mask.settings.flipY ? -3 : 3;
+        mask.matrix[12] = (i ? .4 : -.2) - mask.matrix[0] * cx - mask.matrix[4] * cy;
+        mask.matrix[13] = (i ? .2 : -.1) - mask.matrix[1] * cx - mask.matrix[5] * cy;
+      }
+      const bool outside = variant == 2 || variant == 6;
+      const bool nested = variant == 3 || variant == 4;
+      const twod::SpriteMaskMember member{1,
+                                          variant == 5 || variant == 6 ? 0U
+                                          : nested                     ? 11U
+                                                                       : 10U,
+                                          outside ? twod::SpriteMaskInteraction::Outside
+                                                  : twod::SpriteMaskInteraction::Inside};
+      const auto frame = twod::ExtractSprites(
+          std::span(&receiver, 1), camera,
+          [&](auto id) -> std::optional<twod::AtlasBinding> {
+            return id == colorAtlas->id ? twod::AtlasBinding{colorAtlas, 6001}
+                                        : twod::AtlasBinding{maskAtlas, nearest ? 6002U : 6003U};
+          },
+          [&](auto) { return source; }, {}, {}, {masks, std::span(&member, 1)});
+      Check(frame && frame->batches.size() == 1 && frame->batches[0].spriteMask,
+            "mask extraction/partition");
+      auto uploads = frame->Uploads();
+      const auto packet =
+          PrepareSpriteDraws({frame->vertices, std::as_bytes(std::span(frame->indices)),
+                              frame->batches, uploads, true},
+                             {}, 320, 240, true, 0xFF0000FF);
+      Check(bool(packet), "masked instancing packet");
+      for (unsigned repeat = 0; repeat < 3; ++repeat)
+        Check(surface.Acquire() == SurfaceStatus::Ready &&
+                  surface.RenderUi(packet->View()) == SurfaceStatus::Ready &&
+                  surface.Present() == SurfaceStatus::Ready,
+              "mask native draw");
+      const auto alphaAt = [&](const twod::SpriteMaskInstance &mask, double wx,
+                               double wy) -> std::optional<double> {
+        const auto &m = mask.matrix;
+        const double det = m[0] * m[5] - m[1] * m[4];
+        double x = (m[5] * (wx - m[12]) - m[4] * (wy - m[13])) / det;
+        double y = (-m[1] * (wx - m[12]) + m[0] * (wy - m[13])) / det;
+        if (mask.settings.flipX)
+          x = -x;
+        if (mask.settings.flipY)
+          y = -y;
+        for (const auto edge : {std::abs(x + 1), std::abs(x - 3), std::abs(y - 1), std::abs(y - 5)})
+          if (edge < .025)
+            return {};
+        double coverage{};
+        if (x >= -1 && x <= 3 && y >= 1 && y <= 5) {
+          const double u = x + .5, v = 4.5 - y;
+          const auto sample = [&](int px, int py) {
+            px = std::clamp(px, 0, 3);
+            py = std::clamp(py, 0, 3);
+            return double(((px + py * 3) % 4) * 85) / 255;
+          };
+          double alpha{};
+          if (nearest)
+            alpha = sample(int(std::floor(u + .5)), int(std::floor(v + .5)));
+          else {
+            const auto ix = int(std::floor(u)), iy = int(std::floor(v));
+            const double fx = u - ix, fy = v - iy;
+            alpha = (sample(ix, iy) * (1 - fx) + sample(ix + 1, iy) * fx) * (1 - fy) +
+                    (sample(ix, iy + 1) * (1 - fx) + sample(ix + 1, iy + 1) * fx) * fy;
+          }
+          if (!mask.settings.soft && std::abs(alpha - .5) < .02)
+            return {};
+          coverage = (mask.settings.soft ? alpha : alpha >= .5 ? 1.0 : 0.0) * mask.settings.opacity;
+        }
+        return mask.settings.exclude ? 1 - coverage : coverage;
+      };
+      bool reported{};
+      WaitPixels(
+          display, native,
+          [&](XImage *pixels) {
+            std::size_t checked{};
+            for (unsigned py = 61; py < 180; py += 5)
+              for (unsigned px = 101; px < 220; px += 5) {
+                double coverage{};
+                if (variant != 5 && variant != 6 && variant != 7) {
+                  const auto first =
+                      alphaAt(masks[0], (px + .5 - 160) / 24, (120.0 - py - .5) / 24);
+                  if (!first)
+                    continue;
+                  coverage = *first;
+                  if (nested) {
+                    const auto second =
+                        alphaAt(masks[1], (px + .5 - 160) / 24, (120.0 - py - .5) / 24);
+                    if (!second)
+                      continue;
+                    coverage *= *second;
+                  }
+                }
+                if (outside)
+                  coverage = 1 - coverage;
+                const double alpha = coverage * (128.0 / 255);
+                const auto encode = [](double value) {
+                  return int(
+                      std::lround((value <= .0031308 ? 12.92 * value
+                                                     : 1.055 * std::pow(value, 1 / 2.4) - .055) *
+                                  255));
+                };
+                const auto pixel = XGetPixel(pixels, px, py);
+                if (std::abs(int(Channel(pixel, pixels->red_mask)) - encode(1 - alpha)) > 3 ||
+                    std::abs(int(Channel(pixel, pixels->green_mask)) - encode(alpha)) > 3 ||
+                    Channel(pixel, pixels->blue_mask) > 2) {
+                  if (!reported) {
+                    std::cerr << "mask case nearest=" << nearest << " variant=" << variant
+                              << " x=" << px << " y=" << py
+                              << " actual=" << Channel(pixel, pixels->red_mask) << ','
+                              << Channel(pixel, pixels->green_mask)
+                              << " expected=" << encode(1 - alpha) << ',' << encode(alpha)
+                              << " coverage=" << coverage << '\n';
+                    reported = true;
+                  }
+                  return false;
+                }
+                ++checked;
+              }
+            return checked > 300;
+          },
+          "independent nested Sprite-mask alpha/inside/outside/flip pixels");
+    }
+  }
+  std::cout << "Sprite masks sixteen nearest/linear native nested/soft/transparent cases passed\n";
+}
+
 } // namespace
 int main(int argc, char **argv) {
   try {
@@ -653,84 +828,112 @@ int main(int argc, char **argv) {
           panelImage.rgba.push_back(std::byte(channel));
         panelImage.rgba.push_back(std::byte{255});
       }
-    const auto panelAtlas = std::make_shared<const twod::Atlas>(
-        *twod::PackAtlas({88, 10}, std::span(&panelImage, 1), 16, 16, true));
-    const auto panelSource = std::make_shared<const twod::SpriteAsset>(
-        twod::SpriteAsset{{88, 11}, panelAtlas->id, 7, 8, 8, 0, 0, 8, 8, 2, 3, 2, {2, 2, 2, 2}});
-    for (unsigned mode = 0; mode < 2; ++mode)
-      for (unsigned variant = 0; variant < 4; ++variant) {
-        twod::SpriteInstance panel{37, {}, runtime::ToMatrix({})};
-        panel.sprite.source = panelSource->id;
-        panel.sprite.flipX = (variant & 1) != 0;
-        panel.sprite.flipY = (variant & 2) != 0;
-        panel.matrix[0] = variant == 3 ? -1 : 1;
-        panel.matrix[12] = 0.5;
-        panel.matrix[13] = -0.25;
-        const twod::SpriteDraw draw{
-            37, mode ? twod::SpriteDrawMode::Tiled : twod::SpriteDrawMode::Sliced, {8, 7}};
-        const auto panelFrame = twod::ExtractSprites(
-            std::span(&panel, 1), camera,
-            [&](auto) -> std::optional<twod::AtlasBinding> {
-              return twod::AtlasBinding{panelAtlas, 9902};
-            },
-            [&](auto) { return panelSource; }, {}, std::span(&draw, 1));
-        Check(panelFrame && panelFrame->statistics.visible == 1 &&
-                  panelFrame->vertices.size() == (mode ? 100 : 36),
-              "native panel expansion");
-        const auto panelUploads = panelFrame->Uploads();
-        const auto panelPacket =
-            PrepareSpriteDraws({panelFrame->vertices, std::as_bytes(std::span(panelFrame->indices)),
-                                panelFrame->batches, panelUploads, true},
-                               {}, 320, 240, true, 0xFF000000);
-        Check(bool(panelPacket), "native panel instancing");
-        for (unsigned repeat = 0; repeat < 3; ++repeat) {
-          static_cast<void>(windows->PumpEvents());
-          Check(surface->Acquire() == SurfaceStatus::Ready &&
-                    surface->RenderUi(panelPacket->View()) == SurfaceStatus::Ready &&
-                    surface->Present() == SurfaceStatus::Ready,
-                "native panel draw");
+    for (unsigned filtered = 0; filtered < 2; ++filtered) {
+      const auto panelAtlas = std::make_shared<const twod::Atlas>(
+          *twod::PackAtlas({88, 10}, std::span(&panelImage, 1), 16, 16, filtered == 0));
+      const auto panelSource = std::make_shared<const twod::SpriteAsset>(
+          twod::SpriteAsset{{88, 11}, panelAtlas->id, 7, 8, 8, 0, 0, 8, 8, 2, 3, 2, {2, 2, 2, 2}});
+      for (unsigned mode = 0; mode < 2; ++mode)
+        for (unsigned variant = 0; variant < 4; ++variant) {
+          twod::SpriteInstance panel{37, {}, runtime::ToMatrix({})};
+          panel.sprite.source = panelSource->id;
+          panel.sprite.flipX = (variant & 1) != 0;
+          panel.sprite.flipY = (variant & 2) != 0;
+          panel.matrix[0] = variant == 3 ? -1 : 1;
+          panel.matrix[12] = 0.5;
+          panel.matrix[13] = -0.25;
+          const twod::SpriteDraw draw{
+              37, mode ? twod::SpriteDrawMode::Tiled : twod::SpriteDrawMode::Sliced, {8, 7}};
+          const auto panelFrame = twod::ExtractSprites(
+              std::span(&panel, 1), camera,
+              [&](auto) -> std::optional<twod::AtlasBinding> {
+                return twod::AtlasBinding{panelAtlas, 9902 + filtered};
+              },
+              [&](auto) { return panelSource; }, {}, std::span(&draw, 1));
+          Check(panelFrame && panelFrame->statistics.visible == 1 &&
+                    panelFrame->vertices.size() == (mode ? 100 : 36),
+                "native panel expansion");
+          const auto panelUploads = panelFrame->Uploads();
+          const auto panelPacket = PrepareSpriteDraws(
+              {panelFrame->vertices, std::as_bytes(std::span(panelFrame->indices)),
+               panelFrame->batches, panelUploads, true},
+              {}, 320, 240, true, 0xFF000000);
+          Check(bool(panelPacket), "native panel instancing");
+          for (unsigned repeat = 0; repeat < 3; ++repeat) {
+            static_cast<void>(windows->PumpEvents());
+            Check(surface->Acquire() == SurfaceStatus::Ready &&
+                      surface->RenderUi(panelPacket->View()) == SurfaceStatus::Ready &&
+                      surface->Present() == SurfaceStatus::Ready,
+                  "native panel draw");
+          }
+          const auto axis = [mode](double point, double target) {
+            if (point < 1)
+              return point * 2;
+            if (point >= target - 1)
+              return 8 - (target - point) * 2;
+            return 2 + (mode ? std::fmod((point - 1) * 2, 4.0) : (point - 1) / (target - 2) * 4);
+          };
+          WaitPixels(
+              display, native,
+              [&](XImage *image) {
+                unsigned checked{};
+                for (unsigned y = 8; y < 232; y += 8)
+                  for (unsigned x = 8; x < 312; x += 8) {
+                    double localX = ((double(x) + .5 - 160) / 24 - .5) / panel.matrix[0];
+                    double localY = -(double(y) + .5 - 120) / 24 + .25;
+                    if (panel.sprite.flipX)
+                      localX = -localX;
+                    if (panel.sprite.flipY)
+                      localY = -localY;
+                    const double px = localX + 2, py = localY + 2.625;
+                    if (px <= 0 || px >= 8 || py <= 0 || py >= 7)
+                      continue;
+                    const double u = axis(px, 8), v = axis(py, 7);
+                    if (std::abs(u - std::round(u)) < 1e-4 || std::abs(v - std::round(v)) < 1e-4)
+                      continue;
+                    auto expected =
+                        panelColor(unsigned(std::floor(u)), 7 - unsigned(std::floor(v)));
+                    if (filtered) {
+                      const auto coordinate = [](double sample, double point, double target) {
+                        const double low = point < 1 ? 0 : point >= target - 1 ? 6 : 2;
+                        const double high = point < 1 ? 2 : point >= target - 1 ? 8 : 6;
+                        return std::clamp(sample, low + .5, high - .5);
+                      };
+                      const double sampleX = coordinate(u, px, 8) - .5;
+                      const double sampleY = 8 - coordinate(v, py, 7) - .5;
+                      const auto x0 = unsigned(std::floor(sampleX)),
+                                 y0 = unsigned(std::floor(sampleY));
+                      const double fx = sampleX - x0, fy = sampleY - y0;
+                      const auto c00 = panelColor(x0, y0),
+                                 c10 = panelColor(std::min(7U, x0 + 1), y0);
+                      const auto c01 = panelColor(x0, std::min(7U, y0 + 1)),
+                                 c11 = panelColor(std::min(7U, x0 + 1), std::min(7U, y0 + 1));
+                      for (unsigned c = 0; c < 3; ++c) {
+                        double value = ((1 - fx) * (1 - fy) * c00[c] + fx * (1 - fy) * c10[c] +
+                                        (1 - fx) * fy * c01[c] + fx * fy * c11[c]) /
+                                       255;
+                        if (surface->Diagnostics().uiTargetEncodesSrgb)
+                          value = value <= .0031308 ? value * 12.92
+                                                    : 1.055 * std::pow(value, 1 / 2.4) - .055;
+                        expected[c] = unsigned(std::lround(value * 255));
+                      }
+                    }
+                    const auto pixel = XGetPixel(image, x, y);
+                    const std::array<unsigned, 3> actual{Channel(pixel, image->red_mask),
+                                                         Channel(pixel, image->green_mask),
+                                                         Channel(pixel, image->blue_mask)};
+                    for (unsigned c = 0; c < 3; ++c)
+                      if (std::abs(int(actual[c]) - int(expected[c])) > 2)
+                        return false;
+                    ++checked;
+                  }
+                return checked > 300;
+              },
+              "Sprite sliced/tiled independent pixels, Pivot, flips and negative scale");
         }
-        const auto axis = [mode](double point, double target) {
-          if (point < 1)
-            return point * 2;
-          if (point >= target - 1)
-            return 8 - (target - point) * 2;
-          return 2 + (mode ? std::fmod((point - 1) * 2, 4.0) : (point - 1) / (target - 2) * 4);
-        };
-        WaitPixels(
-            display, native,
-            [&](XImage *image) {
-              unsigned checked{};
-              for (unsigned y = 8; y < 232; y += 8)
-                for (unsigned x = 8; x < 312; x += 8) {
-                  double localX = ((double(x) + .5 - 160) / 24 - .5) / panel.matrix[0];
-                  double localY = -(double(y) + .5 - 120) / 24 + .25;
-                  if (panel.sprite.flipX)
-                    localX = -localX;
-                  if (panel.sprite.flipY)
-                    localY = -localY;
-                  const double px = localX + 2, py = localY + 2.625;
-                  if (px <= 0 || px >= 8 || py <= 0 || py >= 7)
-                    continue;
-                  const double u = axis(px, 8), v = axis(py, 7);
-                  if (std::abs(u - std::round(u)) < 1e-4 || std::abs(v - std::round(v)) < 1e-4)
-                    continue;
-                  const auto expected =
-                      panelColor(unsigned(std::floor(u)), 7 - unsigned(std::floor(v)));
-                  const auto pixel = XGetPixel(image, x, y);
-                  const std::array<unsigned, 3> actual{Channel(pixel, image->red_mask),
-                                                       Channel(pixel, image->green_mask),
-                                                       Channel(pixel, image->blue_mask)};
-                  for (unsigned c = 0; c < 3; ++c)
-                    if (std::abs(int(actual[c]) - int(expected[c])) > 2)
-                      return false;
-                  ++checked;
-                }
-              return checked > 300;
-            },
-            "Sprite sliced/tiled independent pixels, Pivot, flips and negative scale");
-      }
-    std::cout << "Sprite sliced/tiled eight native pattern cases passed\n";
+    }
+    std::cout << "Sprite sliced/tiled sixteen nearest/linear native pattern cases passed\n";
+    MaskPixels(*surface, display, native);
     Check(surface->DrainAndDestroy() == SurfaceStatus::Ready, "shutdown");
     Check(windows->Destroy(created.handle) == Nexora::Window::WindowError::None, "window shutdown");
     XCloseDisplay(display);

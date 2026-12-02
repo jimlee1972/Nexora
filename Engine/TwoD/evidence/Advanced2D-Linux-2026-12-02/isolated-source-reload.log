@@ -1,0 +1,15 @@
+Test project /workspace/Nexora/build/linux-development
+    Start 503: editor.linux_packaged_source_reload
+1/1 Test #503: editor.linux_packaged_source_reload ...   Passed  1364.85 sec
+
+100% tests passed out of 1
+
+Label Time Summary:
+editor             = 1364.85 sec*proc (1 test)
+reload             = 1364.85 sec*proc (1 test)
+source             = 1364.85 sec*proc (1 test)
+twod               = 1364.85 sec*proc (1 test)
+virtual-display    = 1364.85 sec*proc (1 test)
+vulkan             = 1364.85 sec*proc (1 test)
+
+Total Test time (real) = 1364.91 sec

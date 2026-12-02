@@ -2378,6 +2378,11 @@ and cancellation races have [cloud evidence](../../Tools/Production/distributed-
 with SDK/platform fingerprints and capability-filtered leases. Full asset/shader profiles,
 production hosting and fleet deployment remain open.
 
+Signed LiveOps code and a manual-Action test matrix now cover Ed25519 context/action policy,
+transactional durable activation, health-gated forward rollback and persistent pins/drain.
+Runtime acceptance is pending an explicit user-requested Action; see
+[validation status](../../Tools/Production/signed-liveops-validation.md). This gate remains unmarked.
+
 These foundations are not acceptance substitutes for production media backends, hosted/distributed
 build infrastructure, Android/iOS/Desktop/Server remote-tool hosts, complete reference projects,
 24h+ soaks, or real mobile thermal evidence. V2-M9, M10, M11, and M12 therefore remain unmarked.

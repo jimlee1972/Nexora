@@ -15,23 +15,24 @@ inline constexpr char twod_linear_hlsl_vert[] = R"NEXORA_TWOD(
 #endif
 
 
-#line 3 "Engine/Presentation/shaders/twod_linear.slang"
+#line 4 "Engine/Presentation/shaders/twod_linear.slang"
 struct TwoDTransform_0
 {
     float4 clip_0;
     uint4 style_0;
     float4 emission_0;
     float4 emissionUv_0;
+    float4 sampleBounds_0;
 };
 
 
-#line 25
+#line 26
 cbuffer transform_0 : register(b0)
 {
     TwoDTransform_0 transform_0;
 }
 
-#line 83
+#line 84
 struct TwoDVertex_0
 {
     float4 position_0 : SV_Position;
@@ -40,7 +41,7 @@ struct TwoDVertex_0
 };
 
 
-#line 89
+#line 90
 TwoDVertex_0 twoDVertexMain(float2 position_1 : POSITION, float2 uv_1 : TEXCOORD0, float4 color_1 : COLOR0)
 {
 
@@ -65,26 +66,27 @@ inline constexpr char twod_linear_hlsl_instance[] = R"NEXORA_TWOD(
 #endif
 
 
-#line 3 "Engine/Presentation/shaders/twod_linear.slang"
+#line 4 "Engine/Presentation/shaders/twod_linear.slang"
 struct TwoDTransform_0
 {
     float4 clip_0;
     uint4 style_0;
     float4 emission_0;
     float4 emissionUv_0;
+    float4 sampleBounds_0;
 };
 
 
-#line 25
+#line 26
 cbuffer transform_0 : register(b0)
 {
     TwoDTransform_0 transform_0;
 }
 
-#line 111
+#line 112
 static const float2  corners_0[int(6)] = { float2(0.0f, 0.0f), float2(1.0f, 0.0f), float2(1.0f, 1.0f), float2(0.0f, 0.0f), float2(1.0f, 1.0f), float2(0.0f, 1.0f) };
 
-#line 83
+#line 84
 struct TwoDVertex_0
 {
     float4 position_0 : SV_Position;
@@ -93,11 +95,11 @@ struct TwoDVertex_0
 };
 
 
-#line 100
+#line 101
 TwoDVertex_0 twoDInstanceMain(float2 origin_0 : POSITION, float2 axisX_0 : TEXCOORD0, float2 axisY_0 : TEXCOORD1, float4 uv_1 : TEXCOORD2, float4 color_1 : COLOR0, uint vertexID_0 : SV_VertexID)
 {
 
-#line 117
+#line 118
     TwoDVertex_0 output_0;
     output_0.position_0 = float4((origin_0 + axisX_0 * corners_0[vertexID_0].x + axisY_0 * corners_0[vertexID_0].y) * transform_0.clip_0.xy + transform_0.clip_0.zw, 0.0f, 1.0f);
     output_0.uv_0 = lerp(uv_1.xy, uv_1.zw, corners_0[vertexID_0]);
@@ -118,31 +120,94 @@ inline constexpr char twod_linear_hlsl_frag[] = R"NEXORA_TWOD(
 #endif
 
 
-#line 93 "core"
-Texture2D<float4 > colorTexture_texture_0 : register(t0);
-
-
-#line 1188 "hlsl.meta.slang"
-SamplerState colorTexture_sampler_0 : register(s0);
-
-
-#line 3 "Engine/Presentation/shaders/twod_linear.slang"
+#line 4 "Engine/Presentation/shaders/twod_linear.slang"
 struct TwoDTransform_0
 {
     float4 clip_0;
     uint4 style_0;
     float4 emission_0;
     float4 emissionUv_0;
+    float4 sampleBounds_0;
 };
 
 
-#line 25
+#line 26
 cbuffer transform_0 : register(b0)
 {
     TwoDTransform_0 transform_0;
 }
 
+#line 6035 "core.meta.slang"
+Texture2D<float4 > colorTexture_texture_0 : register(t0);
+
+
+#line 38 "Engine/Presentation/shaders/sprite_mask.slang"
+SamplerState colorTexture_sampler_0 : register(s0);
+
+
+#line 2
+struct SpriteMaskLayer_0
+{
+    float4 u_0;
+    float4 v_0;
+    float4 rectangle_0;
+    float4 parameters_0;
+};
+
+
+#line 3
+struct SpriteMaskUniform_0
+{
+    uint4 meta_0;
+    SpriteMaskLayer_0  layers_0[int(8)];
+};
+
+
 #line 4
+cbuffer maskData_0 : register(b2)
+{
+    SpriteMaskUniform_0 maskData_0;
+}
+Texture2D<float4 > spriteMaskTexture0_0 : register(t8);
+
+
+#line 17
+SamplerState spriteMaskNearest_0 : register(s5);
+
+
+#line 16
+SamplerState spriteMaskLinear_0 : register(s4);
+
+
+#line 9
+Texture2D<float4 > spriteMaskTexture1_0 : register(t9);
+
+
+#line 10
+Texture2D<float4 > spriteMaskTexture2_0 : register(t10);
+
+
+#line 11
+Texture2D<float4 > spriteMaskTexture3_0 : register(t11);
+
+
+#line 12
+Texture2D<float4 > spriteMaskTexture4_0 : register(t12);
+
+
+#line 13
+Texture2D<float4 > spriteMaskTexture5_0 : register(t13);
+
+
+#line 14
+Texture2D<float4 > spriteMaskTexture6_0 : register(t14);
+
+
+#line 15
+Texture2D<float4 > spriteMaskTexture7_0 : register(t15);
+
+
+#line 5 "Engine/Presentation/shaders/twod_linear.slang"
 struct TwoDPointLight_0
 {
     float4 positionRadiusIntensity_0;
@@ -152,7 +217,7 @@ struct TwoDPointLight_0
 };
 
 
-#line 11
+#line 12
 struct TwoDLightingUniform_0
 {
     float4 worldX_0;
@@ -166,190 +231,649 @@ struct TwoDLightingUniform_0
 };
 
 
-#line 21
+#line 22
 cbuffer lighting_0 : register(b1)
 {
     TwoDLightingUniform_0 lighting_0;
 }
 
-#line 30
+#line 31
 StructuredBuffer<float > shadowDistances_0 : register(t6);
 
 
-#line 30
+#line 31
 Texture2D<float4 > auxiliaryTexture_texture_0 : register(t1);
 
 
-#line 30
+#line 31
 SamplerState auxiliaryTexture_sampler_0 : register(s1);
 
 
-#line 59
-float twoDVisibility_0(TwoDPointLight_0 light_0, float2 relative_0, float distance_0)
+#line 19 "Engine/Presentation/shaders/sprite_mask.slang"
+float spriteMaskLayerCoverage_0(SpriteMaskLayer_0 layer_0, float2 uv_0, float alpha_0)
 {
 
-#line 60
-    uint _S1 = light_0.masks_0.y;
+#line 20
+    uint flags_0 = uint(layer_0.parameters_0.z);
 
-#line 60
-    bool _S2;
-
-#line 60
-    if(_S1 == 0U)
+#line 20
+    bool _S1;
+    if(all(uv_0 >= (layer_0.rectangle_0.xy)))
     {
 
-#line 60
-        _S2 = true;
+#line 21
+        _S1 = all(uv_0 <= (layer_0.rectangle_0.zw));
 
-#line 60
+#line 21
     }
     else
     {
 
-#line 60
-        _S2 = (transform_0.style_0.z) == 0U;
+#line 21
+        _S1 = false;
 
-#line 60
+#line 21
     }
 
-#line 60
-    if(_S2)
+#line 21
+    float coverage_0;
+    if(_S1)
     {
 
-#line 60
-        _S2 = true;
+#line 22
+        if((flags_0 & 2U) != 0U)
+        {
 
-#line 60
+#line 22
+            coverage_0 = clamp(alpha_0, 0.0f, 1.0f);
+
+#line 22
+        }
+        else
+        {
+
+#line 22
+            coverage_0 = step(layer_0.parameters_0.x, alpha_0);
+
+#line 22
+        }
+
+#line 22
+        coverage_0 = coverage_0 * layer_0.parameters_0.y;
+
+#line 22
     }
     else
     {
 
-#line 60
-        _S2 = distance_0 == 0.0f;
+#line 22
+        coverage_0 = 0.0f;
 
-#line 60
+#line 22
     }
-
-#line 60
-    if(_S2)
+    if((flags_0 & 1U) != 0U)
     {
 
-#line 60
+#line 23
+        coverage_0 = 1.0f - coverage_0;
+
+#line 23
+    }
+
+#line 23
+    return coverage_0;
+}
+
+
+#line 25
+float spriteMaskCoverage_0(float2 screen_0)
+{
+
+#line 26
+    if((maskData_0.meta_0.y) == 0U)
+    {
+
+#line 26
         return 1.0f;
     }
 
+#line 26
+    float coverage_1;
+    if((maskData_0.meta_0.x) == 0U)
+    {
+
+#line 27
+        if((maskData_0.meta_0.y) == 2U)
+        {
+
+#line 27
+            coverage_1 = 1.0f;
+
+#line 27
+        }
+        else
+        {
+
+#line 27
+            coverage_1 = 0.0f;
+
+#line 27
+        }
+
+#line 27
+        return coverage_1;
+    }
+    if((maskData_0.meta_0.x) > 0U)
+    {
+
+#line 30
+        SpriteMaskLayer_0 layer_1 = maskData_0.layers_0[int(0)];
+        float2 uv_1 = float2(dot(maskData_0.layers_0[int(0)].u_0.xy, screen_0) + maskData_0.layers_0[int(0)].u_0.z, dot(maskData_0.layers_0[int(0)].v_0.xy, screen_0) + maskData_0.layers_0[int(0)].v_0.z);
+        float2 _S2 = maskData_0.layers_0[int(0)].rectangle_0.zw;
+
+#line 32
+        float2 _S3 = maskData_0.layers_0[int(0)].rectangle_0.xy;
+
+#line 32
+        float2 inset_0 = min(float2(maskData_0.layers_0[int(0)].u_0.w, maskData_0.layers_0[int(0)].v_0.w), (_S2 - _S3) * 0.5f);
+        float2 sampledUv_0 = clamp(uv_1, _S3 + inset_0, _S2 - inset_0);
+
+#line 38
+        if((uint(maskData_0.layers_0[int(0)].parameters_0.z) & 4U) != 0U)
+        {
+
+#line 38
+            coverage_1 = spriteMaskTexture0_0.SampleLevel(spriteMaskNearest_0, sampledUv_0, 0.0f).w;
+
+#line 38
+        }
+        else
+        {
+
+#line 38
+            coverage_1 = spriteMaskTexture0_0.SampleLevel(spriteMaskLinear_0, sampledUv_0, 0.0f).w;
+
+#line 38
+        }
+
+#line 38
+        coverage_1 = spriteMaskLayerCoverage_0(layer_1, uv_1, coverage_1);
+
+#line 29
+    }
+    else
+    {
+
+#line 29
+        coverage_1 = 1.0f;
+
+#line 29
+    }
+
+#line 29
+    float alpha_1;
+
+#line 43
+    if((maskData_0.meta_0.x) > 1U)
+    {
+
+#line 44
+        SpriteMaskLayer_0 layer_2 = maskData_0.layers_0[int(1)];
+        float2 uv_2 = float2(dot(maskData_0.layers_0[int(1)].u_0.xy, screen_0) + maskData_0.layers_0[int(1)].u_0.z, dot(maskData_0.layers_0[int(1)].v_0.xy, screen_0) + maskData_0.layers_0[int(1)].v_0.z);
+        float2 _S4 = maskData_0.layers_0[int(1)].rectangle_0.zw;
+
+#line 46
+        float2 _S5 = maskData_0.layers_0[int(1)].rectangle_0.xy;
+
+#line 46
+        float2 inset_1 = min(float2(maskData_0.layers_0[int(1)].u_0.w, maskData_0.layers_0[int(1)].v_0.w), (_S4 - _S5) * 0.5f);
+        float2 sampledUv_1 = clamp(uv_2, _S5 + inset_1, _S4 - inset_1);
+
+#line 52
+        if((uint(maskData_0.layers_0[int(1)].parameters_0.z) & 4U) != 0U)
+        {
+
+#line 52
+            alpha_1 = spriteMaskTexture1_0.SampleLevel(spriteMaskNearest_0, sampledUv_1, 0.0f).w;
+
+#line 52
+        }
+        else
+        {
+
+#line 52
+            alpha_1 = spriteMaskTexture1_0.SampleLevel(spriteMaskLinear_0, sampledUv_1, 0.0f).w;
+
+#line 52
+        }
+
+#line 52
+        coverage_1 = coverage_1 * spriteMaskLayerCoverage_0(layer_2, uv_2, alpha_1);
+
+#line 43
+    }
+
+#line 57
+    if((maskData_0.meta_0.x) > 2U)
+    {
+
+#line 58
+        SpriteMaskLayer_0 layer_3 = maskData_0.layers_0[int(2)];
+        float2 uv_3 = float2(dot(maskData_0.layers_0[int(2)].u_0.xy, screen_0) + maskData_0.layers_0[int(2)].u_0.z, dot(maskData_0.layers_0[int(2)].v_0.xy, screen_0) + maskData_0.layers_0[int(2)].v_0.z);
+        float2 _S6 = maskData_0.layers_0[int(2)].rectangle_0.zw;
+
+#line 60
+        float2 _S7 = maskData_0.layers_0[int(2)].rectangle_0.xy;
+
+#line 60
+        float2 inset_2 = min(float2(maskData_0.layers_0[int(2)].u_0.w, maskData_0.layers_0[int(2)].v_0.w), (_S6 - _S7) * 0.5f);
+        float2 sampledUv_2 = clamp(uv_3, _S7 + inset_2, _S6 - inset_2);
+
+#line 66
+        if((uint(maskData_0.layers_0[int(2)].parameters_0.z) & 4U) != 0U)
+        {
+
+#line 66
+            alpha_1 = spriteMaskTexture2_0.SampleLevel(spriteMaskNearest_0, sampledUv_2, 0.0f).w;
+
+#line 66
+        }
+        else
+        {
+
+#line 66
+            alpha_1 = spriteMaskTexture2_0.SampleLevel(spriteMaskLinear_0, sampledUv_2, 0.0f).w;
+
+#line 66
+        }
+
+#line 66
+        coverage_1 = coverage_1 * spriteMaskLayerCoverage_0(layer_3, uv_3, alpha_1);
+
+#line 57
+    }
+
+#line 71
+    if((maskData_0.meta_0.x) > 3U)
+    {
+
+#line 72
+        SpriteMaskLayer_0 layer_4 = maskData_0.layers_0[int(3)];
+        float2 uv_4 = float2(dot(maskData_0.layers_0[int(3)].u_0.xy, screen_0) + maskData_0.layers_0[int(3)].u_0.z, dot(maskData_0.layers_0[int(3)].v_0.xy, screen_0) + maskData_0.layers_0[int(3)].v_0.z);
+        float2 _S8 = maskData_0.layers_0[int(3)].rectangle_0.zw;
+
+#line 74
+        float2 _S9 = maskData_0.layers_0[int(3)].rectangle_0.xy;
+
+#line 74
+        float2 inset_3 = min(float2(maskData_0.layers_0[int(3)].u_0.w, maskData_0.layers_0[int(3)].v_0.w), (_S8 - _S9) * 0.5f);
+        float2 sampledUv_3 = clamp(uv_4, _S9 + inset_3, _S8 - inset_3);
+
+#line 80
+        if((uint(maskData_0.layers_0[int(3)].parameters_0.z) & 4U) != 0U)
+        {
+
+#line 80
+            alpha_1 = spriteMaskTexture3_0.SampleLevel(spriteMaskNearest_0, sampledUv_3, 0.0f).w;
+
+#line 80
+        }
+        else
+        {
+
+#line 80
+            alpha_1 = spriteMaskTexture3_0.SampleLevel(spriteMaskLinear_0, sampledUv_3, 0.0f).w;
+
+#line 80
+        }
+
+#line 80
+        coverage_1 = coverage_1 * spriteMaskLayerCoverage_0(layer_4, uv_4, alpha_1);
+
+#line 71
+    }
+
+#line 85
+    if((maskData_0.meta_0.x) > 4U)
+    {
+
+#line 86
+        SpriteMaskLayer_0 layer_5 = maskData_0.layers_0[int(4)];
+        float2 uv_5 = float2(dot(maskData_0.layers_0[int(4)].u_0.xy, screen_0) + maskData_0.layers_0[int(4)].u_0.z, dot(maskData_0.layers_0[int(4)].v_0.xy, screen_0) + maskData_0.layers_0[int(4)].v_0.z);
+        float2 _S10 = maskData_0.layers_0[int(4)].rectangle_0.zw;
+
+#line 88
+        float2 _S11 = maskData_0.layers_0[int(4)].rectangle_0.xy;
+
+#line 88
+        float2 inset_4 = min(float2(maskData_0.layers_0[int(4)].u_0.w, maskData_0.layers_0[int(4)].v_0.w), (_S10 - _S11) * 0.5f);
+        float2 sampledUv_4 = clamp(uv_5, _S11 + inset_4, _S10 - inset_4);
+
+#line 94
+        if((uint(maskData_0.layers_0[int(4)].parameters_0.z) & 4U) != 0U)
+        {
+
+#line 94
+            alpha_1 = spriteMaskTexture4_0.SampleLevel(spriteMaskNearest_0, sampledUv_4, 0.0f).w;
+
+#line 94
+        }
+        else
+        {
+
+#line 94
+            alpha_1 = spriteMaskTexture4_0.SampleLevel(spriteMaskLinear_0, sampledUv_4, 0.0f).w;
+
+#line 94
+        }
+
+#line 94
+        coverage_1 = coverage_1 * spriteMaskLayerCoverage_0(layer_5, uv_5, alpha_1);
+
+#line 85
+    }
+
+#line 99
+    if((maskData_0.meta_0.x) > 5U)
+    {
+
+#line 100
+        SpriteMaskLayer_0 layer_6 = maskData_0.layers_0[int(5)];
+        float2 uv_6 = float2(dot(maskData_0.layers_0[int(5)].u_0.xy, screen_0) + maskData_0.layers_0[int(5)].u_0.z, dot(maskData_0.layers_0[int(5)].v_0.xy, screen_0) + maskData_0.layers_0[int(5)].v_0.z);
+        float2 _S12 = maskData_0.layers_0[int(5)].rectangle_0.zw;
+
+#line 102
+        float2 _S13 = maskData_0.layers_0[int(5)].rectangle_0.xy;
+
+#line 102
+        float2 inset_5 = min(float2(maskData_0.layers_0[int(5)].u_0.w, maskData_0.layers_0[int(5)].v_0.w), (_S12 - _S13) * 0.5f);
+        float2 sampledUv_5 = clamp(uv_6, _S13 + inset_5, _S12 - inset_5);
+
+#line 108
+        if((uint(maskData_0.layers_0[int(5)].parameters_0.z) & 4U) != 0U)
+        {
+
+#line 108
+            alpha_1 = spriteMaskTexture5_0.SampleLevel(spriteMaskNearest_0, sampledUv_5, 0.0f).w;
+
+#line 108
+        }
+        else
+        {
+
+#line 108
+            alpha_1 = spriteMaskTexture5_0.SampleLevel(spriteMaskLinear_0, sampledUv_5, 0.0f).w;
+
+#line 108
+        }
+
+#line 108
+        coverage_1 = coverage_1 * spriteMaskLayerCoverage_0(layer_6, uv_6, alpha_1);
+
+#line 99
+    }
+
+#line 113
+    if((maskData_0.meta_0.x) > 6U)
+    {
+
+#line 114
+        SpriteMaskLayer_0 layer_7 = maskData_0.layers_0[int(6)];
+        float2 uv_7 = float2(dot(maskData_0.layers_0[int(6)].u_0.xy, screen_0) + maskData_0.layers_0[int(6)].u_0.z, dot(maskData_0.layers_0[int(6)].v_0.xy, screen_0) + maskData_0.layers_0[int(6)].v_0.z);
+        float2 _S14 = maskData_0.layers_0[int(6)].rectangle_0.zw;
+
+#line 116
+        float2 _S15 = maskData_0.layers_0[int(6)].rectangle_0.xy;
+
+#line 116
+        float2 inset_6 = min(float2(maskData_0.layers_0[int(6)].u_0.w, maskData_0.layers_0[int(6)].v_0.w), (_S14 - _S15) * 0.5f);
+        float2 sampledUv_6 = clamp(uv_7, _S15 + inset_6, _S14 - inset_6);
+
+#line 122
+        if((uint(maskData_0.layers_0[int(6)].parameters_0.z) & 4U) != 0U)
+        {
+
+#line 122
+            alpha_1 = spriteMaskTexture6_0.SampleLevel(spriteMaskNearest_0, sampledUv_6, 0.0f).w;
+
+#line 122
+        }
+        else
+        {
+
+#line 122
+            alpha_1 = spriteMaskTexture6_0.SampleLevel(spriteMaskLinear_0, sampledUv_6, 0.0f).w;
+
+#line 122
+        }
+
+#line 122
+        coverage_1 = coverage_1 * spriteMaskLayerCoverage_0(layer_7, uv_7, alpha_1);
+
+#line 113
+    }
+
+#line 127
+    if((maskData_0.meta_0.x) > 7U)
+    {
+
+#line 128
+        SpriteMaskLayer_0 layer_8 = maskData_0.layers_0[int(7)];
+        float2 uv_8 = float2(dot(maskData_0.layers_0[int(7)].u_0.xy, screen_0) + maskData_0.layers_0[int(7)].u_0.z, dot(maskData_0.layers_0[int(7)].v_0.xy, screen_0) + maskData_0.layers_0[int(7)].v_0.z);
+        float2 _S16 = maskData_0.layers_0[int(7)].rectangle_0.zw;
+
+#line 130
+        float2 _S17 = maskData_0.layers_0[int(7)].rectangle_0.xy;
+
+#line 130
+        float2 inset_7 = min(float2(maskData_0.layers_0[int(7)].u_0.w, maskData_0.layers_0[int(7)].v_0.w), (_S16 - _S17) * 0.5f);
+        float2 sampledUv_7 = clamp(uv_8, _S17 + inset_7, _S16 - inset_7);
+
+#line 136
+        if((uint(maskData_0.layers_0[int(7)].parameters_0.z) & 4U) != 0U)
+        {
+
+#line 136
+            alpha_1 = spriteMaskTexture7_0.SampleLevel(spriteMaskNearest_0, sampledUv_7, 0.0f).w;
+
+#line 136
+        }
+        else
+        {
+
+#line 136
+            alpha_1 = spriteMaskTexture7_0.SampleLevel(spriteMaskLinear_0, sampledUv_7, 0.0f).w;
+
+#line 136
+        }
+
+#line 136
+        coverage_1 = coverage_1 * spriteMaskLayerCoverage_0(layer_8, uv_8, alpha_1);
+
+#line 127
+    }
+
+#line 141
+    if((maskData_0.meta_0.y) == 2U)
+    {
+
+#line 141
+        coverage_1 = 1.0f - coverage_1;
+
+#line 141
+    }
+
+#line 141
+    return coverage_1;
+}
+
+
+#line 60 "Engine/Presentation/shaders/twod_linear.slang"
+float twoDVisibility_0(TwoDPointLight_0 light_0, float2 relative_0, float distance_0)
+{
+
 #line 61
+    uint _S18 = light_0.masks_0.y;
+
+#line 61
+    bool _S19;
+
+#line 61
+    if(_S18 == 0U)
+    {
+
+#line 61
+        _S19 = true;
+
+#line 61
+    }
+    else
+    {
+
+#line 61
+        _S19 = (transform_0.style_0.z) == 0U;
+
+#line 61
+    }
+
+#line 61
+    if(_S19)
+    {
+
+#line 61
+        _S19 = true;
+
+#line 61
+    }
+    else
+    {
+
+#line 61
+        _S19 = distance_0 == 0.0f;
+
+#line 61
+    }
+
+#line 61
+    if(_S19)
+    {
+
+#line 61
+        return 1.0f;
+    }
+
+#line 62
     float phase_0 = atan2(relative_0.y, relative_0.x) / 6.28318548202514648f;
 
     float position_0 = (phase_0 - floor(phase_0)) * 1024.0f - 0.5f;
-    float _S3 = floor(position_0);
+    float _S20 = floor(position_0);
 
-#line 64
-    int _S4 = int(_S3);
-    float _S5 = position_0 - _S3;
-    float _S6 = 1.0f + 4.0f * light_0.shadow_0.x;
+#line 65
+    int _S21 = int(_S20);
+    float _S22 = position_0 - _S20;
+    float _S23 = 1.0f + 4.0f * light_0.shadow_0.x;
 
-#line 66
+#line 67
     int tap_0 = int(-4);
 
-#line 66
+#line 67
     float visible_0 = 0.0f;
 
-#line 66
+#line 67
     float total_0 = 0.0f;
 
 
     for(;;)
     {
 
-#line 69
+#line 70
         if(tap_0 <= int(4))
         {
         }
         else
         {
 
-#line 69
+#line 70
             break;
         }
 
-#line 70
-        float _S7 = max(0.0f, 1.0f - abs(float(tap_0)) / _S6);
-        if(_S7 == 0.0f)
+#line 71
+        float _S24 = max(0.0f, 1.0f - abs(float(tap_0)) / _S23);
+        if(_S24 == 0.0f)
         {
 
-#line 71
+#line 72
             tap_0 = tap_0 + int(1);
 
-#line 69
+#line 70
             continue;
         }
 
-        uint sample_0 = uint(_S4 + tap_0 + int(2048)) & 1023U;
+        uint sample_0 = uint(_S21 + tap_0 + int(2048)) & 1023U;
         uint next_0 = (sample_0 + 1U) & 1023U;
-        uint base_0 = (_S1 - 1U) * 1024U;
-        float _S8 = light_0.shadow_0.y;
+        uint base_0 = (_S18 - 1U) * 1024U;
+        float _S25 = light_0.shadow_0.y;
 
-#line 75
+#line 76
         float first_0;
 
-#line 75
-        if(distance_0 <= (shadowDistances_0.Load(base_0 + sample_0) + _S8))
+#line 76
+        if(distance_0 <= (shadowDistances_0.Load(base_0 + sample_0) + _S25))
         {
 
-#line 75
+#line 76
             first_0 = 1.0f;
 
-#line 75
+#line 76
         }
         else
         {
 
-#line 75
+#line 76
             first_0 = 0.0f;
 
-#line 75
+#line 76
         }
 
-#line 75
+#line 76
         float second_0;
-        if(distance_0 <= (shadowDistances_0.Load(base_0 + next_0) + _S8))
+        if(distance_0 <= (shadowDistances_0.Load(base_0 + next_0) + _S25))
         {
 
-#line 76
+#line 77
             second_0 = 1.0f;
 
-#line 76
+#line 77
         }
         else
         {
 
-#line 76
+#line 77
             second_0 = 0.0f;
 
-#line 76
+#line 77
         }
 
-        float total_1 = total_0 + _S7;
+        float total_1 = total_0 + _S24;
 
-#line 78
-        visible_0 = visible_0 + _S7 * lerp(first_0, second_0, _S5);
+#line 79
+        visible_0 = visible_0 + _S24 * lerp(first_0, second_0, _S22);
 
-#line 78
+#line 79
         total_0 = total_1;
 
-#line 69
+#line 70
         tap_0 = tap_0 + int(1);
 
-#line 69
+#line 70
     }
 
-#line 80
+#line 81
     return visible_0 / total_0;
 }
 
 
-#line 123
+#line 124
 struct TwoDFragment_0
 {
     float4 scene_0 : SV_Target0;
@@ -357,192 +881,190 @@ struct TwoDFragment_0
 };
 
 
-#line 83
+#line 84
 struct TwoDVertex_0
 {
     float4 position_1 : SV_Position;
-    float2 uv_0 : TEXCOORD0;
+    float2 uv_9 : TEXCOORD0;
     float4 color_1 : COLOR0;
 };
 
 
-#line 128
+#line 129
 TwoDFragment_0 twoDFragmentMain(TwoDVertex_0 input_0)
 {
 
-#line 128
-    float2 _S9 = input_0.uv_0;
+#line 130
+    float2 sampleUv_0 = clamp(input_0.uv_9, transform_0.sampleBounds_0.xy, transform_0.sampleBounds_0.zw);
     ;
 
-#line 129
-    float4 color_2 = colorTexture_texture_0.Sample(colorTexture_sampler_0, _S9) * input_0.color_1;
-    TwoDFragment_0 output_0;
-    float3 _S10 = float3((int3)int(1));
-
 #line 131
+    float4 color_2 = colorTexture_texture_0.Sample(colorTexture_sampler_0, sampleUv_0) * input_0.color_1;
+    color_2[int(3)] = color_2[int(3)] * spriteMaskCoverage_0(input_0.position_1.xy);
+    TwoDFragment_0 output_0;
+    float3 _S26 = float3((int3)int(1));
+
+#line 134
     float3 illumination_0;
     if((transform_0.style_0.y) != 0U)
     {
 
-#line 133
-        float2 _S11 = float2(dot(input_0.position_1.xy, lighting_0.worldX_0.xy) + lighting_0.worldX_0.z, dot(input_0.position_1.xy, lighting_0.worldY_0.xy) + lighting_0.worldY_0.z);
+#line 136
+        float2 _S27 = float2(dot(input_0.position_1.xy, lighting_0.worldX_0.xy) + lighting_0.worldX_0.z, dot(input_0.position_1.xy, lighting_0.worldY_0.xy) + lighting_0.worldY_0.z);
 
-        float3 _S12 = lighting_0.ambientStrength_0.xyz;
+        float3 _S28 = lighting_0.ambientStrength_0.xyz;
 
-#line 135
+#line 138
         uint i_0 = 0U;
 
-#line 135
-        illumination_0 = _S12;
+#line 138
+        illumination_0 = _S28;
         for(;;)
         {
 
-#line 136
+#line 139
             if(i_0 < (lighting_0.counts_0.x))
             {
             }
             else
             {
 
-#line 136
+#line 139
                 break;
             }
 
-#line 137
+#line 140
             TwoDPointLight_0 light_1 = lighting_0.lights_0[i_0];
             if(((lighting_0.lights_0[i_0].masks_0.x) & (transform_0.style_0.x)) == 0U)
             {
 
-#line 138
+#line 141
                 i_0 = i_0 + 1U;
 
-#line 136
+#line 139
                 continue;
             }
 
-            float2 _S13 = _S11 - light_1.positionRadiusIntensity_0.xy;
+            float2 _S29 = _S27 - light_1.positionRadiusIntensity_0.xy;
 
-#line 139
-            float distanceToLight_0 = length(_S13);
+#line 142
+            float distanceToLight_0 = length(_S29);
             float radius_0 = light_1.positionRadiusIntensity_0.z;
 
-#line 140
+#line 143
             float attenuation_0;
 
 
             if(distanceToLight_0 == 0.0f)
             {
 
-#line 143
+#line 146
                 attenuation_0 = 1.0f;
 
-#line 143
+#line 146
             }
             else
             {
 
-#line 144
+#line 147
                 if(distanceToLight_0 < radius_0)
                 {
 
-#line 145
+#line 148
                     float q_0 = distanceToLight_0 / radius_0;
                     float smooth_0 = 1.0f - q_0 * q_0;
 
-#line 146
+#line 149
                     attenuation_0 = smooth_0 * smooth_0;
 
-#line 144
+#line 147
                 }
                 else
                 {
 
-#line 144
+#line 147
                     attenuation_0 = 0.0f;
 
-#line 144
+#line 147
                 }
 
-#line 143
+#line 146
             }
 
-#line 143
+#line 146
             float attenuation_1;
 
-#line 149
+#line 152
             if(attenuation_0 > 0.0f)
             {
 
-#line 149
-                attenuation_1 = attenuation_0 * twoDVisibility_0(light_1, _S13, distanceToLight_0);
+#line 152
+                attenuation_1 = attenuation_0 * twoDVisibility_0(light_1, _S29, distanceToLight_0);
 
-#line 149
+#line 152
             }
             else
             {
 
-#line 149
+#line 152
                 attenuation_1 = attenuation_0;
 
-#line 149
+#line 152
             }
 
-#line 149
+#line 152
             illumination_0 = illumination_0 + light_1.color_0.xyz * (light_1.positionRadiusIntensity_0.w * attenuation_1 * lighting_0.ambientStrength_0.w);
 
-#line 136
+#line 139
             i_0 = i_0 + 1U;
 
-#line 136
+#line 139
         }
 
-#line 132
+#line 135
     }
     else
     {
 
-#line 132
-        illumination_0 = _S10;
+#line 135
+        illumination_0 = _S26;
 
-#line 132
+#line 135
     }
 
-#line 154
-    float3 _S14 = float3((int3)int(0));
+#line 157
+    float3 _S30 = float3((int3)int(0));
 
-#line 154
+#line 157
     float3 emission_2;
     if((transform_0.emission_0.w) > 0.0f)
     {
 
-#line 156
-        float2 _S15 = input_0.uv_0 * transform_0.emissionUv_0.xy + transform_0.emissionUv_0.zw;
+#line 159
+        float2 _S31 = sampleUv_0 * transform_0.emissionUv_0.xy + transform_0.emissionUv_0.zw;
 
-#line 156
+#line 159
         ;
 
-#line 156
-        emission_2 = min(transform_0.emission_0.xyz * (transform_0.emission_0.w * saturate(auxiliaryTexture_texture_0.Sample(auxiliaryTexture_sampler_0, _S15).x)), float3((int3)int(65504)));
+#line 159
+        emission_2 = min(transform_0.emission_0.xyz * (transform_0.emission_0.w * saturate(auxiliaryTexture_texture_0.Sample(auxiliaryTexture_sampler_0, _S31).x)), float3((int3)int(65504)));
 
-#line 155
+#line 158
     }
     else
     {
 
-#line 155
-        emission_2 = _S14;
+#line 158
+        emission_2 = _S30;
 
-#line 155
+#line 158
     }
 
 
 
-    float _S16 = saturate(color_2.w);
+    output_0.scene_0 = float4(clamp(color_2.xyz * illumination_0 + emission_2 * lighting_0.ambientStrength_0.w, _S30, float3((int3)int(65504))), saturate(color_2.w));
 
-#line 159
-    output_0.scene_0 = float4(clamp(color_2.xyz * illumination_0 + emission_2 * lighting_0.ambientStrength_0.w, _S14, float3((int3)int(65504))), _S16);
-
-    output_0.emission_1 = float4(emission_2, _S16);
+    output_0.emission_1 = float4(emission_2, saturate(color_2.w));
     return output_0;
 }
 
@@ -559,7 +1081,7 @@ inline constexpr char twod_linear_hlsl_composite[] = R"NEXORA_TWOD(
 #endif
 
 
-#line 4 "Engine/Presentation/shaders/twod_linear.slang"
+#line 5 "Engine/Presentation/shaders/twod_linear.slang"
 struct TwoDPointLight_0
 {
     float4 positionRadiusIntensity_0;
@@ -569,7 +1091,7 @@ struct TwoDPointLight_0
 };
 
 
-#line 11
+#line 12
 struct TwoDLightingUniform_0
 {
     float4 worldX_0;
@@ -583,23 +1105,24 @@ struct TwoDLightingUniform_0
 };
 
 
-#line 21
+#line 22
 cbuffer lighting_0 : register(b1)
 {
     TwoDLightingUniform_0 lighting_0;
 }
 
-#line 3
+#line 4
 struct TwoDTransform_0
 {
     float4 clip_0;
     uint4 style_0;
     float4 emission_0;
     float4 emissionUv_0;
+    float4 sampleBounds_0;
 };
 
 
-#line 25
+#line 26
 cbuffer transform_0 : register(b0)
 {
     TwoDTransform_0 transform_0;
@@ -612,15 +1135,15 @@ StructuredBuffer<float > shadowDistances_0 : register(t6);
 Texture2D<float4 > colorTexture_texture_0 : register(t0);
 
 
-#line 1188 "hlsl.meta.slang"
+#line 16 "Engine/Presentation/shaders/sprite_mask.slang"
 SamplerState colorTexture_sampler_0 : register(s0);
 
 
-#line 1188
+#line 16
 Texture2D<float4 > auxiliaryTexture_texture_0 : register(t1);
 
 
-#line 1188
+#line 16
 SamplerState auxiliaryTexture_sampler_0 : register(s1);
 
 
@@ -632,7 +1155,7 @@ float3 NexoraAcesApproximate_0(float3 hdrColor_0)
 }
 
 
-#line 83 "Engine/Presentation/shaders/twod_linear.slang"
+#line 84 "Engine/Presentation/shaders/twod_linear.slang"
 struct TwoDVertex_0
 {
     float4 position_0 : SV_Position;
@@ -641,119 +1164,119 @@ struct TwoDVertex_0
 };
 
 
-#line 165
+#line 168
 float4 twoDCompositeMain(TwoDVertex_0 input_0) : SV_TARGET
 {
 
-#line 166
+#line 169
     if((lighting_0.debug_0.x) == 1U)
     {
 
-#line 167
+#line 170
         uint slot_0 = lighting_0.debug_0.y;
         if(slot_0 >= (lighting_0.counts_0.y))
         {
 
-#line 168
+#line 171
             return float4(1.0f, 0.0f, 1.0f, 1.0f);
         }
         float radius_0 = lighting_0.lights_0[lighting_0.shadowLights_0[slot_0 / 4U][slot_0 % 4U]].positionRadiusIntensity_0.z;
 
         float distance_0 = shadowDistances_0.Load(slot_0 * 1024U + min(uint(saturate(input_0.uv_0.x * transform_0.emissionUv_0.x + transform_0.emissionUv_0.z) * 1024.0f), 1023U));
 
-#line 172
+#line 175
         float normalized_0;
         if(radius_0 > 0.0f)
         {
 
-#line 173
+#line 176
             normalized_0 = saturate(distance_0 / radius_0);
 
-#line 173
+#line 176
         }
         else
         {
 
-#line 173
+#line 176
             normalized_0 = 0.0f;
 
-#line 173
+#line 176
         }
 
         return float4((float3)normalized_0, 1.0f);
     }
 
-#line 175
+#line 178
     float2 _S1 = input_0.uv_0;
 
     ;
 
-#line 177
+#line 180
     float3 _S2 = float3((int3)int(65504));
 
-#line 177
+#line 180
     float3 radiance_0 = clamp(colorTexture_texture_0.Sample(colorTexture_sampler_0, _S1).xyz, float3((int3)int(0)), _S2);
 
-#line 177
+#line 180
     bool _S3;
     if((lighting_0.counts_0.w) > 0U)
     {
 
-#line 178
+#line 181
         _S3 = (lighting_0.bloom_0.x) > 0.0f;
 
-#line 178
+#line 181
     }
     else
     {
 
-#line 178
+#line 181
         _S3 = false;
 
-#line 178
+#line 181
     }
 
-#line 178
+#line 181
     if(_S3)
     {
 
-#line 178
+#line 181
         _S3 = (lighting_0.ambientStrength_0.w) > 0.0f;
 
-#line 178
+#line 181
     }
     else
     {
 
-#line 178
+#line 181
         _S3 = false;
 
-#line 178
+#line 181
     }
 
-#line 178
+#line 181
     float3 radiance_1;
 
-#line 178
+#line 181
     if(_S3)
     {
 
-#line 178
+#line 181
         float2 _S4 = input_0.uv_0;
         ;
 
-#line 179
+#line 182
         radiance_1 = min(radiance_0 + auxiliaryTexture_texture_0.Sample(auxiliaryTexture_sampler_0, _S4).xyz * (lighting_0.bloom_0.x * lighting_0.ambientStrength_0.w), _S2);
 
-#line 178
+#line 181
     }
     else
     {
 
-#line 178
+#line 181
         radiance_1 = radiance_0;
 
-#line 178
+#line 181
     }
 
 
@@ -774,7 +1297,7 @@ inline constexpr char twod_linear_hlsl_shadow[] = R"NEXORA_TWOD(
 #endif
 
 
-#line 4 "Engine/Presentation/shaders/twod_linear.slang"
+#line 5 "Engine/Presentation/shaders/twod_linear.slang"
 struct TwoDPointLight_0
 {
     float4 positionRadiusIntensity_0;
@@ -784,7 +1307,7 @@ struct TwoDPointLight_0
 };
 
 
-#line 11
+#line 12
 struct TwoDLightingUniform_0
 {
     float4 worldX_0;
@@ -798,13 +1321,13 @@ struct TwoDLightingUniform_0
 };
 
 
-#line 21
+#line 22
 cbuffer lighting_0 : register(b1)
 {
     TwoDLightingUniform_0 lighting_0;
 }
 
-#line 10
+#line 11
 struct TwoDShadowEdge_0
 {
     float4 points_0;
@@ -812,7 +1335,7 @@ struct TwoDShadowEdge_0
 };
 
 
-#line 29
+#line 30
 StructuredBuffer<TwoDShadowEdge_0 > shadowEdges_0 : register(t5);
 
 RWStructuredBuffer<float > shadowOutput_0 : register(u7);
@@ -820,7 +1343,7 @@ RWStructuredBuffer<float > shadowOutput_0 : register(u7);
 float twoDCross_0(float2 a_0, float2 b_0)
 {
 
-#line 33
+#line 34
     return a_0.x * b_0.y - a_0.y * b_0.x;
 }
 
@@ -828,30 +1351,30 @@ float twoDCross_0(float2 a_0, float2 b_0)
 void twoDShadowMain(uint3 id_0 : SV_DispatchThreadID)
 {
 
-#line 36
+#line 37
     bool _S1;
     if((id_0.x) >= 1024U)
     {
 
-#line 37
+#line 38
         _S1 = true;
 
-#line 37
+#line 38
     }
     else
     {
 
-#line 37
+#line 38
         _S1 = (id_0.y) >= (lighting_0.counts_0.y);
 
-#line 37
+#line 38
     }
 
-#line 37
+#line 38
     if(_S1)
     {
 
-#line 37
+#line 38
         return;
     }
     TwoDPointLight_0 light_0 = lighting_0.lights_0[lighting_0.shadowLights_0[id_0.y / 4U][id_0.y % 4U]];
@@ -860,146 +1383,146 @@ void twoDShadowMain(uint3 id_0 : SV_DispatchThreadID)
 
     float _S3 = lighting_0.lights_0[lighting_0.shadowLights_0[id_0.y / 4U][id_0.y % 4U]].shadow_0.y;
 
-#line 43
+#line 44
     float closest_0 = lighting_0.lights_0[lighting_0.shadowLights_0[id_0.y / 4U][id_0.y % 4U]].positionRadiusIntensity_0.z;
 
-#line 43
+#line 44
     uint i_0 = 0U;
     for(;;)
     {
 
-#line 44
+#line 45
         if(i_0 < (lighting_0.counts_0.z))
         {
         }
         else
         {
 
-#line 44
+#line 45
             break;
         }
 
-#line 45
+#line 46
         TwoDShadowEdge_0 edge_0 = shadowEdges_0.Load(i_0);
         if(((edge_0.masks_1.x) & (light_0.masks_0.x)) == 0U)
         {
 
-#line 46
+#line 47
             i_0 = i_0 + 1U;
 
-#line 44
+#line 45
             continue;
         }
 
         float2 _S4 = edge_0.points_0.xy;
 
-#line 47
+#line 48
         float2 a_1 = _S4 - light_0.positionRadiusIntensity_0.xy;
         float2 e_0 = edge_0.points_0.zw - _S4;
         float denominator_0 = twoDCross_0(_S2, e_0);
         if((abs(denominator_0)) <= (1.00000001168609742e-07f * length(e_0)))
         {
 
-#line 50
+#line 51
             i_0 = i_0 + 1U;
 
-#line 44
+#line 45
             continue;
         }
 
-#line 51
+#line 52
         float distance_0 = twoDCross_0(a_1, e_0) / denominator_0;
         float segment_0 = twoDCross_0(a_1, _S2) / denominator_0;
         if(distance_0 > _S3)
         {
 
-#line 53
+#line 54
             _S1 = distance_0 < closest_0;
 
-#line 53
+#line 54
         }
         else
         {
 
-#line 53
+#line 54
             _S1 = false;
 
-#line 53
+#line 54
         }
 
-#line 53
+#line 54
         bool _S5;
 
-#line 53
+#line 54
         if(_S1)
         {
 
-#line 53
+#line 54
             _S5 = segment_0 >= 0.0f;
 
-#line 53
+#line 54
         }
         else
         {
 
-#line 53
+#line 54
             _S5 = false;
 
-#line 53
+#line 54
         }
 
-#line 53
+#line 54
         bool _S6;
 
-#line 53
+#line 54
         if(_S5)
         {
 
-#line 53
+#line 54
             _S6 = segment_0 <= 1.0f;
 
-#line 53
+#line 54
         }
         else
         {
 
-#line 53
+#line 54
             _S6 = false;
 
-#line 53
+#line 54
         }
 
-#line 53
+#line 54
         float closest_1;
 
-#line 53
+#line 54
         if(_S6)
         {
 
-#line 53
+#line 54
             closest_1 = distance_0;
 
-#line 53
+#line 54
         }
         else
         {
 
-#line 53
+#line 54
             closest_1 = closest_0;
 
-#line 53
+#line 54
         }
 
-#line 53
+#line 54
         closest_0 = closest_1;
 
-#line 44
+#line 45
         i_0 = i_0 + 1U;
 
-#line 44
+#line 45
     }
 
-#line 56
+#line 57
     shadowOutput_0[id_0.y * 1024U + id_0.x] = closest_0;
     return;
 }
@@ -1017,17 +1540,18 @@ inline constexpr char twod_linear_hlsl_bloom[] = R"NEXORA_TWOD(
 #endif
 
 
-#line 3 "Engine/Presentation/shaders/twod_linear.slang"
+#line 4 "Engine/Presentation/shaders/twod_linear.slang"
 struct TwoDTransform_0
 {
     float4 clip_0;
     uint4 style_0;
     float4 emission_0;
     float4 emissionUv_0;
+    float4 sampleBounds_0;
 };
 
 
-#line 25
+#line 26
 cbuffer transform_0 : register(b0)
 {
     TwoDTransform_0 transform_0;
@@ -1037,19 +1561,19 @@ cbuffer transform_0 : register(b0)
 Texture2D<float4 > colorTexture_texture_0 : register(t0);
 
 
-#line 1188 "hlsl.meta.slang"
+#line 16 "Engine/Presentation/shaders/sprite_mask.slang"
 SamplerState colorTexture_sampler_0 : register(s0);
 
 
-#line 1188
+#line 16
 Texture2D<float4 > auxiliaryTexture_texture_0 : register(t1);
 
 
-#line 1188
+#line 16
 SamplerState auxiliaryTexture_sampler_0 : register(s1);
 
 
-#line 83 "Engine/Presentation/shaders/twod_linear.slang"
+#line 84 "Engine/Presentation/shaders/twod_linear.slang"
 struct TwoDVertex_0
 {
     float4 position_0 : SV_Position;
@@ -1058,171 +1582,171 @@ struct TwoDVertex_0
 };
 
 
-#line 186
+#line 189
 float4 twoDBloomMain(TwoDVertex_0 input_0) : SV_TARGET
 {
 
-#line 187
+#line 190
     float2 step_0 = transform_0.emission_0.xy;
     float3 _S1 = float3((int3)int(0));
 
-#line 188
+#line 191
     float3 result_0;
     if((transform_0.style_0.w) == 0U)
     {
 
-#line 190
+#line 193
         float2 _S2 = input_0.uv_0 + step_0 * float2(-0.5f, -0.5f);
 
-#line 190
+#line 193
         ;
 
-#line 190
+#line 193
         float3 _S3 = colorTexture_texture_0.Sample(colorTexture_sampler_0, _S2).xyz;
         float2 _S4 = input_0.uv_0 + step_0 * float2(0.5f, -0.5f);
 
-#line 191
+#line 194
         ;
 
-#line 190
+#line 193
         float3 _S5 = _S3 + colorTexture_texture_0.Sample(colorTexture_sampler_0, _S4).xyz;
 
         float2 _S6 = input_0.uv_0 + step_0 * float2(-0.5f, 0.5f);
 
-#line 192
+#line 195
         ;
 
-#line 191
+#line 194
         float3 _S7 = _S5 + colorTexture_texture_0.Sample(colorTexture_sampler_0, _S6).xyz;
 
         float2 _S8 = input_0.uv_0 + step_0 * float2(0.5f, 0.5f);
 
-#line 193
+#line 196
         ;
 
-#line 193
+#line 196
         result_0 = (_S7 + colorTexture_texture_0.Sample(colorTexture_sampler_0, _S8).xyz) * 0.25f;
 
-#line 189
+#line 192
     }
     else
     {
 
-#line 189
+#line 192
         int y_0 = int(-1);
 
-#line 189
+#line 192
         result_0 = _S1;
 
-#line 195
+#line 198
         for(;;)
         {
 
-#line 195
+#line 198
             if(y_0 <= int(1))
             {
             }
             else
             {
 
-#line 195
+#line 198
                 break;
             }
 
-#line 195
+#line 198
             int x_0 = int(-1);
             for(;;)
             {
 
-#line 196
+#line 199
                 if(x_0 <= int(1))
                 {
                 }
                 else
                 {
 
-#line 196
+#line 199
                     break;
                 }
 
-#line 196
+#line 199
                 int _S9;
                 if(x_0 == int(0))
                 {
 
-#line 197
+#line 200
                     _S9 = int(2);
 
-#line 197
+#line 200
                 }
                 else
                 {
 
-#line 197
+#line 200
                     _S9 = int(1);
 
-#line 197
+#line 200
                 }
 
-#line 197
+#line 200
                 int _S10;
 
-#line 197
+#line 200
                 if(y_0 == int(0))
                 {
 
-#line 197
+#line 200
                     _S10 = int(2);
 
-#line 197
+#line 200
                 }
                 else
                 {
 
-#line 197
+#line 200
                     _S10 = int(1);
 
-#line 197
+#line 200
                 }
 
-#line 197
+#line 200
                 float weight_0 = float(_S9 * _S10) / 16.0f;
                 float2 _S11 = input_0.uv_0 + step_0 * float2(float(x_0), float(y_0));
 
-#line 198
+#line 201
                 ;
 
-#line 198
+#line 201
                 float3 result_1 = result_0 + colorTexture_texture_0.Sample(colorTexture_sampler_0, _S11).xyz * weight_0;
 
-#line 196
+#line 199
                 x_0 = x_0 + int(1);
 
-#line 196
+#line 199
                 result_0 = result_1;
 
-#line 196
+#line 199
             }
 
-#line 195
+#line 198
             y_0 = y_0 + int(1);
 
-#line 195
+#line 198
         }
 
-#line 195
+#line 198
         float2 _S12 = input_0.uv_0;
 
-#line 200
+#line 203
         ;
 
-#line 200
+#line 203
         result_0 = (result_0 + auxiliaryTexture_texture_0.Sample(auxiliaryTexture_sampler_0, _S12).xyz) * 0.5f;
 
-#line 189
+#line 192
     }
 
-#line 202
+#line 205
     return float4(clamp(result_0, _S1, float3((int3)int(65504))), 1.0f);
 }
 

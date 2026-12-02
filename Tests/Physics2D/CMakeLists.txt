@@ -1,0 +1,4 @@
+add_executable(NexoraPhysics2DTests WorldTests.cpp)
+target_link_libraries(NexoraPhysics2DTests PRIVATE Nexora::Physics2D)
+nexora_apply_defaults(NexoraPhysics2DTests)
+add_test(NAME physics2d.rigid_body_contracts COMMAND NexoraPhysics2DTests)

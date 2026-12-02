@@ -1,0 +1,15 @@
+include(NexoraTarget)
+add_executable(NexoraRuntimeTextTests RuntimeTextTests.cpp)
+target_link_libraries(NexoraRuntimeTextTests PRIVATE Nexora::RuntimeText)
+nexora_apply_defaults(NexoraRuntimeTextTests)
+set(NEXORA_RUNTIME_TEXT_TEST_FONT "" CACHE FILEPATH "DejaVuSans.ttf fixture for real text backend tests")
+if(NOT NEXORA_RUNTIME_TEXT_TEST_FONT)
+  find_file(NEXORA_RUNTIME_TEXT_DISCOVERED_TEST_FONT DejaVuSans.ttf
+    PATHS /usr/share/fonts/truetype/dejavu /usr/share/fonts/dejavu NO_DEFAULT_PATH)
+  if(NEXORA_RUNTIME_TEXT_DISCOVERED_TEST_FONT)
+    set(NEXORA_RUNTIME_TEXT_TEST_FONT "${NEXORA_RUNTIME_TEXT_DISCOVERED_TEST_FONT}")
+  endif()
+endif()
+add_test(NAME runtime_text.native_shaping_packets
+  COMMAND NexoraRuntimeTextTests "${NEXORA_RUNTIME_TEXT_TEST_FONT}")
+set_tests_properties(runtime_text.native_shaping_packets PROPERTIES TIMEOUT 45 SKIP_RETURN_CODE 77)

@@ -186,8 +186,16 @@ void Extraction() {
         "tiled extraction");
   texture = Texture(false);
   ++textureGeneration;
-  Check(!ExtractSprites(instances, camera, atlas, sources, {}, draws),
-        "filtered tile bleed refusal");
+  const auto filtered = ExtractSprites(instances, camera, atlas, sources, {}, draws);
+  Check(filtered && filtered->vertices.size() == 100 && filtered->batches.size() > 1,
+        "filtered tiled extraction");
+  for (const auto &command : filtered->batches) {
+    const auto &bounds = command.sampleBounds;
+    Check(bounds[0] <= bounds[2] && bounds[1] <= bounds[3], "filtered sample bounds");
+  }
+  const auto cropped = BuildSpritePatches(*source, {1, SpriteDrawMode::Tiled, {8, 7}});
+  Check(cropped && cropped->at(16).sampleMinimum.y < cropped->at(16).uvMinimum.y,
+        "partial tile clamp cropped the source sample rectangle");
   draws[0].mode = SpriteDrawMode::Sliced;
   Check(bool(ExtractSprites(instances, camera, atlas, sources, {}, draws)),
         "linear sliced sampling");

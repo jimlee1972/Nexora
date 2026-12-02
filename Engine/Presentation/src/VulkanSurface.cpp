@@ -42,8 +42,10 @@
 #include <cstdio>
 #include <cstring>
 #include <limits>
+#include <map>
 #include <optional>
 #include <unordered_map>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -1067,6 +1069,11 @@ public:
     for (const auto &upload : drawData.textureUploads)
       if (!UploadUiTexture(frame, upload))
         return SurfaceStatus::DeviceLost;
+    if (!SpriteMaskTexturesAvailable(drawData.commands))
+      return SurfaceStatus::InvalidDescriptor;
+    auto *maskPass = CreateSpriteMaskPass(frame, drawData.commands);
+    if (!maskPass)
+      return SurfaceStatus::DeviceLost;
     const auto vertexBytes = std::as_bytes(drawData.vertices);
     const auto instanceBytes = std::as_bytes(drawData.spriteInstances);
     const auto instanceOffset =
@@ -1139,9 +1146,15 @@ public:
                          drawData.indices32Bit ? VK_INDEX_TYPE_UINT32 : VK_INDEX_TYPE_UINT16);
     const float transform[4] = {2.0F / static_cast<float>(width_),
                                 2.0F / static_cast<float>(height_), -1.0F, -1.0F};
-    vkCmdPushConstants(frame.commands, uiPipelineLayout_, VK_SHADER_STAGE_VERTEX_BIT, 0,
+    vkCmdPushConstants(frame.commands, uiPipelineLayout_,
+                       VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0,
                        sizeof(transform), transform);
     for (const auto &command : drawData.commands) {
+      BindSpriteMask(frame.commands, uiPipelineLayout_, *maskPass, command.spriteMask.get());
+      vkCmdPushConstants(frame.commands, uiPipelineLayout_,
+                         VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,
+                         sizeof(float) * 4, sizeof(command.sampleBounds),
+                         command.sampleBounds.data());
       const auto texture = uiTextures_.find(command.textureId);
       const bool sceneTexture = command.sceneTexture != SceneTextureReference{};
       if (!sceneTexture && texture == uiTextures_.end()) {
@@ -1379,7 +1392,14 @@ private:
     VkDeviceMemory sceneColorMemory{};
     VkImageView sceneColorView{};
   };
+  struct SpriteMaskPass {
+    VkBuffer buffer{};
+    VkDeviceMemory memory{};
+    VkDescriptorPool pool{};
+    std::map<const SpriteMaskStack *, VkDescriptorSet> descriptors;
+  };
   struct Frame {
+    std::vector<SpriteMaskPass> spriteMasks;
     VkCommandBuffer commands{};
     VkSemaphore available{};
     VkFence fence{};
@@ -1411,6 +1431,7 @@ private:
     std::uint32_t width{}, height{};
     bool nearest{}, immutable{};
   };
+#include "SpriteMaskVulkan.inl"
   static constexpr std::size_t kMaxFrames = 3;
   bool OnThread() const noexcept { return thread_ == std::this_thread::get_id(); }
   std::uint32_t FindMemoryType(std::uint32_t bits, VkMemoryPropertyFlags required) const {
@@ -1646,6 +1667,9 @@ private:
     return resident ? 0 : batch.firstIndex;
   }
   void DestroyFrameRetirements(Frame &frame) {
+    for (auto &mask : frame.spriteMasks)
+      DestroySpriteMaskPass(mask);
+    frame.spriteMasks.clear();
     if (frame.uiFramebuffer)
       vkDestroyFramebuffer(device_, frame.uiFramebuffer, nullptr);
     frame.uiFramebuffer = VK_NULL_HANDLE;
@@ -1944,12 +1968,17 @@ private:
       vkDestroySampler(device_, uiSampler_, nullptr);
     if (uiDescriptorLayout_)
       vkDestroyDescriptorSetLayout(device_, uiDescriptorLayout_, nullptr);
+    if (spriteMaskLayout_)
+      vkDestroyDescriptorSetLayout(device_, spriteMaskLayout_, nullptr);
+    spriteMaskLayout_ = VK_NULL_HANDLE;
     uiDescriptorPool_ = VK_NULL_HANDLE;
     uiSampler_ = VK_NULL_HANDLE;
     uiDescriptorLayout_ = VK_NULL_HANDLE;
   }
 #if defined(NEXORA_HAS_NATIVE_UI_SHADERS)
   bool CreateUiResources() {
+    if (!CreateSpriteMaskLayout())
+      return false;
     if (uiDescriptorLayout_ == VK_NULL_HANDLE) {
       VkDescriptorSetLayoutBinding binding{};
       binding.binding = 0;
@@ -2002,12 +2031,14 @@ private:
         return false;
     }
     VkPushConstantRange push{};
-    push.stageFlags = VK_SHADER_STAGE_VERTEX_BIT;
-    push.size = sizeof(float) * 4U;
+    push.stageFlags = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;
+    push.size = sizeof(float) * 8U;
     VkPipelineLayoutCreateInfo layout{};
     layout.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
-    layout.setLayoutCount = 1;
-    layout.pSetLayouts = &uiDescriptorLayout_;
+    const VkDescriptorSetLayout uiLayouts[]{uiDescriptorLayout_, uiDescriptorLayout_,
+                                            uiDescriptorLayout_, spriteMaskLayout_};
+    layout.setLayoutCount = 4;
+    layout.pSetLayouts = uiLayouts;
     layout.pushConstantRangeCount = 1;
     layout.pPushConstantRanges = &push;
     if (vkCreatePipelineLayout(device_, &layout, nullptr, &uiPipelineLayout_) != VK_SUCCESS)

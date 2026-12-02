@@ -1,5 +1,15 @@
 # Editor Dear ImGui host contract
 
+The source pins Dear ImGui `v1.93.1-docking`. The renderer retains the supported prebuilt-atlas
+path and does not advertise `RendererHasTextures`: DPI buckets, bounded atlas admission and
+completion-based texture retirement remain engine-owned. Glyph coverage reads the baked font
+at the configured pixel size; DPI scale uses `ImGuiStyle::FontScaleMain`. The bitmap default
+font retains explicit single-sample rasterization and pixel-aligned advances, keeping coverage
+planning, toolbar wrapping and rendered fallback consistent across buckets. The checked-checkbox
+background uses the existing neutral frame palette. Glyph raster
+inspection reads the renderer's RGBA format before borrowing baked glyph pointers, since changing
+atlas format can rebuild pixels, glyphs and UV coordinates.
+
 ## Game compiler error presentation
 
 `SetGameplayStatus` still owns the complete native status. Draw recognizes the existing
@@ -128,6 +138,13 @@ detached compiler groups. Original nonzero exits remain failures; a nominal zero
 live descendant also fails. Cleanup does not retry or manufacture an accepted outcome. Four actual
 kernel integration tests cover abrupt exit, nested detached descendants, signals, zombie reaping
 and an unrelated same-name sibling. This contains failures without claiming to fix their causes.
+The native display-acceptance fixture also observes its explicit-project startup only after the
+original 15-second visible-window wait fails. Before teardown, the existing private evidence helper
+records the owning process identity/state, pipe byte counts and bounded X11 mapped/unmapped window
+context in the retained user-state directory. The callback cannot accept a late window or replace
+the original error; existing stream retention and cleanup remain unchanged. This is diagnostic
+retention, not a startup-cause fix. Current-source native validation requires a user-requested
+manual GitHub Action under the [manual build policy](../../AGENTS.md#manual-build-policy-2026-12-02).
 The Scene observer also copies the exact tool/local/center values used by a successful native
 authoring draw, then emits their changed signature after successful surface `EndFrame`. Late UI
 shortcuts can update a newer state than the already drawn gizmo, so this observes the draw's inputs
@@ -2379,3 +2396,31 @@ failures, dependency cycles and dirty conflicts retain their direct feedback/dec
 Actual 1x/2x widgets, narrow docks and native interaction pass; full Linux qualification passes
 562/562 (6046.70 s), with no failures/skips/retries.
 See the [Content evidence](../../Tools/Build/evidence/EditorWorkflow/Content-Controls-Linux.md).
+
+## Advanced 2D Inspector and Studio controls
+
+The main Inspector exposes Sprite Renderer Simple/Sliced/Tiled target size and explicit
+SortingGroup attachment, an independent Sorting Group component, Tilemap Atlas/geometry/cell
+painting/chunk controls, Animator 2D, Sprite Mask writers/receivers and Rigidbody 2D when enabled.
+Each mutation uses current project/content authority and a document Undo transaction. Unsupported
+opaque versions remain visible/preserved. Mixed draw/group selections cannot overwrite differing
+values; graph, mask, Tilemap and body controls require a single selection. Removing a Sprite
+source rejects while a dependent renderer/animator/receiver still requires it.
+
+Animator states select imported Clips and speed. Parameter controls support Boolean/Integer/Float/
+Trigger defaults; transition controls expose source/target, priority, normalized exit time,
+non-loop completion and typed conditions. Removing a state or parameter retires its known
+transition references in the same edit. Mask controls select an independent source, alpha cutoff,
+opacity, soft/exclude/enabled/flips, and None/Inside/Outside with hierarchy or explicit scope.
+Rigidbody controls expose body type, motion/material/fixture settings and CCD. Tilemap edits
+validate Atlas regions before publication. Read-only projects preserve all values and history.
+
+2D Studio uses the same animation graph field editor and scene transactions for advanced draw,
+sorting, mask and rigid-body controls. Saved NX2S metadata restores through the shared authoring
+codec. Native Game/Studio packets preserve per-slice sampling bounds and independent mask texture
+capabilities through private owning metadata; flattening does not execute arbitrary callbacks.
+See [the integrated contract](../TwoD/AdvancedIntegration.md) for limits and lifecycle.
+
+Reflected properties reserve a bounded label column and fit the input into the remaining dock
+width. Inputs stay clickable when component sections introduce a vertical scrollbar, including
+narrow 1280×720 layouts at 1x/2x DPI. Existing label and checkbox placement is preserved.

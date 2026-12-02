@@ -1,0 +1,71 @@
+name: Runtime Text Acceptance
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  linux-text:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        link: [Modular, Monolithic]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: lukka/get-cmake@latest
+      - name: Install native text dependencies and real font fixture
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes ninja-build libx11-dev libfreetype6-dev libharfbuzz-dev fonts-dejavu-core
+      - name: Configure selected text backend
+        run: >-
+          cmake -S . -B build/runtime-text -G Ninja
+          -DCMAKE_BUILD_TYPE=Development -DNEXORA_LINK_MODE=${{ matrix.link }}
+          -DNEXORA_ENABLE_RUNTIME_TEXT=ON -DNEXORA_ENABLE_WINDOW_PRESENTATION=ON
+          -DNEXORA_ENABLE_NATIVE_BACKENDS=OFF -DNEXORA_ENABLE_VULKAN_BACKEND=OFF
+          -DNEXORA_ENABLE_EDITOR=OFF -DNEXORA_ENABLE_EDITOR_SDK=OFF
+          -DNEXORA_ENABLE_ASSET_PIPELINE=OFF -DNEXORA_ENABLE_2D=OFF
+          -DNEXORA_FEATURE_API_SAMPLES=OFF -DNEXORA_FEATURE_EDITOR_API_SAMPLES=OFF
+          -DNEXORA_RUNTIME_TEXT_TEST_FONT=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+      - name: Build real text backend and consumer
+        run: cmake --build build/runtime-text --target NexoraRuntimeTextTests --parallel 2
+      - name: Test actual shaping and CPU draw packet consumption
+        run: >-
+          ctest --test-dir build/runtime-text --output-on-failure --no-tests=error
+          -R '^runtime_text\.native_shaping_packets$' --output-junit runtime-text.xml
+      - name: Require real-font execution without skips
+        shell: python
+        run: |
+          import xml.etree.ElementTree as ET
+          root = ET.parse('build/runtime-text/runtime-text.xml').getroot()
+          cases = list(root.iter('testcase'))
+          assert len(cases) == 1 and cases[0].get('name') == 'runtime_text.native_shaping_packets'
+          assert not any(list(root.iter(tag)) for tag in ('skipped', 'failure', 'error'))
+      - name: Configure module disabled
+        run: >-
+          cmake -S . -B build/runtime-text-off -G Ninja
+          -DCMAKE_BUILD_TYPE=Development -DNEXORA_LINK_MODE=${{ matrix.link }}
+          -DNEXORA_ENABLE_RUNTIME_TEXT=OFF -DNEXORA_ENABLE_NATIVE_BACKENDS=OFF
+          -DNEXORA_ENABLE_VULKAN_BACKEND=OFF -DNEXORA_ENABLE_EDITOR=OFF
+          -DNEXORA_ENABLE_EDITOR_SDK=OFF -DNEXORA_ENABLE_ASSET_PIPELINE=OFF
+          -DNEXORA_ENABLE_2D=OFF -DNEXORA_FEATURE_API_SAMPLES=OFF
+          -DNEXORA_FEATURE_EDITOR_API_SAMPLES=OFF
+      - name: Build stripped Runtime and inspect available targets
+        run: |
+          cmake --build build/runtime-text-off --target NexoraRuntime --parallel 2
+          ninja -C build/runtime-text-off -t targets all > build/runtime-text-off/targets.txt
+      - name: Require text target stripping
+        shell: python
+        run: |
+          from pathlib import Path
+          targets = Path('build/runtime-text-off/targets.txt').read_text()
+          assert 'NexoraRuntimeText' not in targets and 'Engine/RuntimeText' not in targets
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: runtime-text-${{ matrix.link }}
+          path: |
+            build/runtime-text/runtime-text.xml
+            build/runtime-text/Testing/Temporary/LastTest.log
+            build/runtime-text-off/targets.txt

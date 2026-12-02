@@ -147,7 +147,7 @@ def main():
         initial_cwd = controls().get('cwd_hex')
         require(initial_cwd is not None, 'Actual Build working directory unavailable')
         replace_field(6, 'argv0_hex', 'build')
-        run('build', r"build process phase=5 operation=1 exit=2 artifact_verified=0")
+        run('build', r"build process phase=5 operation=1 exit=1 artifact_verified=0")
         # Preserve the actual rendered failing command and Console rows for manual inspection.
         if args.evidence:
             driver.drain(.3)
@@ -206,7 +206,7 @@ def main():
             (scratch / 'acceptance.json').write_text(json.dumps(dict(
                 records=records, authored_sha256=baseline,
                 scene_sha256=hashlib.sha256(scene_before).hexdigest(),
-                editor_exit=process.returncode, compiler_exit=2, artifact_verified=False), indent=2) + '\n')
+                editor_exit=process.returncode, compiler_exit=1, artifact_verified=False), indent=2) + '\n')
         print("Real Zig compiler Error/location, original raw Info, failed process and authored bytes verified")
         passed = True
     finally:

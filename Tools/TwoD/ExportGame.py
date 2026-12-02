@@ -356,6 +356,12 @@ def export(descriptor, runtime, output, compiler=None, allow_development=False, 
         else:
             dependencies(runtime, staging, allow_development, redist, vulkan_loader)
             dependencies(module, staging, allow_development, redist, vulkan_loader)
+        repository = Path(__file__).resolve().parents[2]
+        box2d_license = next((path for path in (repository / 'Engine/Physics2D/Box2D-MIT.txt',
+                                              repository / 'licenses/Box2D-MIT.txt') if path.is_file()), None)
+        if box2d_license is not None:
+            (staging / 'licenses').mkdir()
+            shutil.copy2(box2d_license, staging / 'licenses/Box2D-MIT.txt')
         (staging / 'assets').mkdir()
         quote = lambda value: '"' + value.replace('\\', '\\\\').replace('"', '\\"') + '"'
         lines = ['NEXORA_2D_GAME 1']
