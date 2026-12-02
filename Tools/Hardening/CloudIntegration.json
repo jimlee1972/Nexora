@@ -1,0 +1,199 @@
+{
+  "schema_version": 1,
+  "base_commit": "0c1e2a7f0abb51578a5cbae5cf382dacc5985fe9",
+  "components": [
+    {
+      "pr": "https://github.com/jimlee1972/Nexora/pull/831",
+      "source_commit": "42c3417d59dde4b2faba5e1beb473254d712a718",
+      "replayed_commit": "e36ae314c6a75387cdf3a70d87f56acc3f6d6f42",
+      "source_files": {
+        "CMakeLists.txt": "b47fd41e30be1d0aed8508bec6e36ac53341e37e",
+        "Engine/Cryptography/README.md": "06aec9a47606f7a848a0abf8a9332a7b1a3a7fe6",
+        "Roadmap/en/Cross-platform_3D_Engine_V2_AI_Implementation_Technology_and_System_Plan_v1_2.md": "c40e981469d003b7c66331a898113aef39e18dc0",
+        "Roadmap/en/Cross-platform_3D_Engine_V2_Complete_Plan_v1_4.md": "f767c8b95c7552a478e34d135a171cd44a7a0b01",
+        "Roadmap/zh-TW/\u8de8\u5e73\u53f03D_Engine_V2_AI\u65bd\u5de5\u6280\u8853\u8207\u7cfb\u7d71\u898f\u5283_v1_2.md": "c454ae5c34eedaa6ca0a6cf063b7acdd39f8e805",
+        "Roadmap/zh-TW/\u8de8\u5e73\u53f03D_Engine_V2_\u5b8c\u6574\u898f\u5283\u66f8_v1_4.md": "4e3d30530fbe75635fd8ff2ac3a9974d3277c7b1",
+        "Tools/Production/README.md": "380b7da5c7318bf24c102d5d8433b258f1e9ba8d",
+        "Tools/Production/SignedLiveOps.py": "3abc0253131d00400a1888f23ca6e2c14b7aa778",
+        "Tools/Production/TestSignedLiveOps.py": "e4e600bc1f08efa5b3fb11310665a7a110d036fc",
+        "Tools/Production/signed-liveops-validation.md": "3d6ad9e5a0a006343966048cab96ff0d2fff4708"
+      }
+    },
+    {
+      "pr": "https://github.com/jimlee1972/Nexora/pull/832",
+      "source_commit": "91454c17bb7a20317bb016d2e0fc4619cf77adc9",
+      "replayed_commit": "fd47f4a2352fe8a4db9f7fed00e8488472cb22b2",
+      "source_files": {
+        "Engine/Core/README.md": "2f45870143251bf57181ea1e885ee103af2296bd",
+        "Engine/Network/CMakeLists.txt": "efe84d1b5a7bf30c7d9102721356a5c5875c9604",
+        "Engine/Network/README.md": "60e24ab1863cee729f0f0ed7668a830436b98496",
+        "Engine/Network/include/Nexora/Network/RemoteDiagnostics.h": "ade18127ef41a2c2b030665c89529101344809b0",
+        "Engine/Network/src/RemoteDiagnostics.cpp": "25e17afa766e2d9e89a4fba4ca623e1777ac3494",
+        "Roadmap/en/Cross-platform_3D_Engine_V2_AI_Implementation_Technology_and_System_Plan_v1_2.md": "3b60d9feff997326f6eba82b285289d305d3ab47",
+        "Roadmap/en/Cross-platform_3D_Engine_V2_Complete_Plan_v1_4.md": "038b4f522bc6b8bcc67e8a21d0a4d226d47f38a1",
+        "Roadmap/zh-TW/\u8de8\u5e73\u53f03D_Engine_V2_AI\u65bd\u5de5\u6280\u8853\u8207\u7cfb\u7d71\u898f\u5283_v1_2.md": "1d321c76758b732545b3f545c82f223829de4ed2",
+        "Roadmap/zh-TW/\u8de8\u5e73\u53f03D_Engine_V2_\u5b8c\u6574\u898f\u5283\u66f8_v1_4.md": "e740ecd8081f337b34a97803da074b225b43ee3d",
+        "Tests/Network/CMakeLists.txt": "7b8a34f75d3ea5a62d540f11aa8af2a6bfb1a8c1",
+        "Tests/Network/RemoteDiagnosticsTests.cpp": "3508c517525467fc8f44a7c4e272a7682079b1d8",
+        "Tests/Network/remote-diagnostics-validation.md": "4bb0e1ec94cface4f1a149f4d029aec253ba5f6c"
+      }
+    },
+    {
+      "pr": "https://github.com/jimlee1972/Nexora/pull/833",
+      "source_commit": "66c7629b603da32aa89d6591785fee0e87dd163f",
+      "replayed_commit": "b2dbf2ed6452f1f043df275d4afcb11c37e2aeab",
+      "source_files": {
+        "Engine/AI/CMakeLists.txt": "4fe42b375f5e58dadb2e807dcecdbe40f539c1d5",
+        "Engine/AI/README.md": "d06c58d398eaebde8f649cf2f65cea9b2cabb7b8",
+        "Engine/AI/include/Nexora/AI/AI.h": "83d1a97708d3a67009a7ddfd25978b520eae1add",
+        "Engine/AI/include/Nexora/AI/NavMeshStreaming.h": "c0599f1469d00d2c14eeacc9603060b23d3f4619",
+        "Engine/AI/src/AI.cpp": "d31e8b196d74c1655fa7a2f0988e7d8dd3dd8795",
+        "Engine/AI/src/NavMeshStreaming.cpp": "3025ff2b03cefc9e2983509dc6bdbe02c0a6b91d",
+        "Engine/Runtime/README.md": "c8ed75b7af24b7d43617ac9b31e53f46c3a389ff",
+        "Roadmap/en/Cross-platform_3D_Engine_V2_AI_Implementation_Technology_and_System_Plan_v1_2.md": "09a7a3e78b9c0dfd72f73c7350adcec198bdd9e7",
+        "Roadmap/en/Cross-platform_3D_Engine_V2_Complete_Plan_v1_4.md": "ca813eb27e50059236ac696154724ff4308ee212",
+        "Roadmap/zh-TW/\u8de8\u5e73\u53f03D_Engine_V2_AI\u65bd\u5de5\u6280\u8853\u8207\u7cfb\u7d71\u898f\u5283_v1_2.md": "7a74c58acd0883db7088e538979a89e6508d144e",
+        "Roadmap/zh-TW/\u8de8\u5e73\u53f03D_Engine_V2_\u5b8c\u6574\u898f\u5283\u66f8_v1_4.md": "c5f2dfce798708fe52ae0d3e903706739453d072",
+        "Tests/AI/CMakeLists.txt": "ccbc59f11a87343eff51531fc686d50d6d02b0ec",
+        "Tests/AI/NavMeshStreamingTests.cpp": "2262f1af7b72d21a4b5e670f8c9f16df15ff1df8",
+        "Tests/AI/navmesh-streaming-validation.md": "f86c2f625e1944f86a400b3b1f91946914cfe563"
+      }
+    },
+    {
+      "pr": "https://github.com/jimlee1972/Nexora/pull/834",
+      "source_commit": "4c0c0c59a46f01620e507f47cb31ebc2649a0dcd",
+      "replayed_commit": "81a7423ac16bb2d12d9d079f09ee9661788818a8",
+      "source_files": {
+        ".github/workflows/runtime-text.yml": "d25bdf0fcd670952b9f487346920959dfe61dbd2",
+        "CMakeLists.txt": "eef5b92914f9d693669198a629ebabc226460a94",
+        "Config/Modules/modules.json": "4bbd2e49f0bc451183a277a47a36af51651f9cc8",
+        "Engine/Presentation/README.md": "3c9790baa0450cb4d2200f27bbb07ec79f5f2442",
+        "Engine/Runtime/README.md": "e8b6d74aab6e104c2580827b45f853482edb5bcd",
+        "Engine/Runtime/include/Nexora/Runtime/InputUi.h": "f2f3cade5c5784aac09c35c989902bd5acc5de03",
+        "Engine/RuntimeText/CMakeLists.txt": "9f51181e8f9ce0bb9cdd38523f062d2bbcb9887d",
+        "Engine/RuntimeText/README.md": "ffb163f66b8538a026bbffefa146958230966868",
+        "Engine/RuntimeText/include/Nexora/RuntimeText/Text.h": "c4d01f51661f64b1fc66dc2755d4d5e151619b8c",
+        "Engine/RuntimeText/src/Text.cpp": "886c2518b6555535d7d47cb5dc1d5da11748e2b9",
+        "Roadmap/en/Cross-platform_3D_Engine_V2_AI_Implementation_Technology_and_System_Plan_v1_2.md": "a2abcd0ceca3bd8d078a941123dcad7112c2085e",
+        "Roadmap/en/Cross-platform_3D_Engine_V2_Complete_Plan_v1_4.md": "62a937085441f0b1a095bb0b4ec321aeeface546",
+        "Roadmap/zh-TW/\u8de8\u5e73\u53f03D_Engine_V2_AI\u65bd\u5de5\u6280\u8853\u8207\u7cfb\u7d71\u898f\u5283_v1_2.md": "027840eda690f98de1add07a217b190942297a07",
+        "Roadmap/zh-TW/\u8de8\u5e73\u53f03D_Engine_V2_\u5b8c\u6574\u898f\u5283\u66f8_v1_4.md": "d45c1245aca8fb16839f236fca39a1915024f206",
+        "Tests/RuntimeText/CMakeLists.txt": "d29801dc4ded79595a8524fa431b2d992a7ed0be",
+        "Tests/RuntimeText/RuntimeTextTests.cpp": "becef83605bce21b4394fffcf91102fd4fdc8a32",
+        "Tests/RuntimeText/runtime-text-validation.md": "d281c4ed3529134b36942cf6fee515d0831b808c"
+      }
+    },
+    {
+      "pr": "https://github.com/jimlee1972/Nexora/pull/835",
+      "source_commit": "8bc80528c5fd1e8a8a51bb4e70f9692be76cb9bd",
+      "replayed_commit": "5c672dc6164e0de768df9da9cb6ec4ea668e31cc",
+      "source_files": {
+        ".github/workflows/media-streaming.yml": "3e4138dfc5ca0161b2c8246ba59fbcf5cd0e8062",
+        "CMakeLists.txt": "81cb06fde98023ebac691f9f851fa045ee08ea2d",
+        "Config/Modules/modules.json": "47de1c93490128531273e1ba712b491a907b8ba3",
+        "Engine/MediaStreaming/CMakeLists.txt": "f5691bcf06f65d8c0b9ab8b53bf97c80e2d06d66",
+        "Engine/MediaStreaming/README.md": "b7e5d15128b0be5620ec0e0fb155396ae1e46948",
+        "Engine/MediaStreaming/include/Nexora/MediaStreaming/Streaming.h": "71d254de00717dda58e461680c7f1ec6236cf20f",
+        "Engine/MediaStreaming/src/Http.cpp": "19897d2364ca747e7cb29b31982c5ef59f03166f",
+        "Engine/MediaStreaming/src/Manifest.cpp": "457513c0dbeba75cc08946f3d7a080e4f9d2a500",
+        "Engine/MediaStreaming/src/Streaming.cpp": "5f6527152a9d060aba27179925f0aa16da90799e",
+        "Engine/Runtime/README.md": "5a539cd360ea77923257adad4aa17f0d3940ba61",
+        "Roadmap/en/Cross-platform_3D_Engine_V2_AI_Implementation_Technology_and_System_Plan_v1_2.md": "f5e7172f691dc6cd1b88f1650923dc1779e6db52",
+        "Roadmap/en/Cross-platform_3D_Engine_V2_Complete_Plan_v1_4.md": "cb88d98c91d7f0cfb902c9024276df5fcc709adc",
+        "Roadmap/zh-TW/\u8de8\u5e73\u53f03D_Engine_V2_AI\u65bd\u5de5\u6280\u8853\u8207\u7cfb\u7d71\u898f\u5283_v1_2.md": "7eb91632e8efd10ed1c035e4394c6dbc4f414c4f",
+        "Roadmap/zh-TW/\u8de8\u5e73\u53f03D_Engine_V2_\u5b8c\u6574\u898f\u5283\u66f8_v1_4.md": "086887c23cc9306ec149d57f6d137b48181ae1b5",
+        "Tests/MediaStreaming/CMakeLists.txt": "01a433048cd90a6aa77b48b8a05f78d6ab361d13",
+        "Tests/MediaStreaming/HttpProcessTests.py": "8263535f5b126d1d81eee8b77b94efa80e55ce31",
+        "Tests/MediaStreaming/MediaStreamingTests.cpp": "cd729b64b2ec5e24215198c725819ffddabc6b11",
+        "Tests/MediaStreaming/media-streaming-validation.md": "1fb6f544140f046ca9f8b0fca21ae1fa361c6cf2"
+      }
+    },
+    {
+      "pr": "https://github.com/jimlee1972/Nexora/pull/836",
+      "source_commit": "31c609c9e1caf4cdfd8c9a1e9a7bd21f37e62540",
+      "replayed_commit": "fea0afca8b51180016f4042f34cda1e5bd8165e1",
+      "source_files": {
+        ".github/workflows/headless-soak.yml": "208133aa110bbf79a860e869d1cacb841bf9d783",
+        "CMakeLists.txt": "f2c35b597f1fbbdf6881b7e1efbad2e7cd6d4294",
+        "Engine/AI/README.md": "eefad5ab987d9ab96bfc300b55a8a01030fe27ed",
+        "Engine/Network/README.md": "179865f83fc9a0742fcba36ba81237759d4a78ba",
+        "Roadmap/en/Cross-platform_3D_Engine_V2_AI_Implementation_Technology_and_System_Plan_v1_2.md": "c46989b16284cac7bfd32f5683fc9302bf268904",
+        "Roadmap/en/Cross-platform_3D_Engine_V2_Complete_Plan_v1_4.md": "8bd627cc6a5145832d564fbf7c2681d21b13a046",
+        "Roadmap/zh-TW/\u8de8\u5e73\u53f03D_Engine_V2_AI\u65bd\u5de5\u6280\u8853\u8207\u7cfb\u7d71\u898f\u5283_v1_2.md": "2b41104b79a4477ebdf61f8def1d4c441db3cf74",
+        "Roadmap/zh-TW/\u8de8\u5e73\u53f03D_Engine_V2_\u5b8c\u6574\u898f\u5283\u66f8_v1_4.md": "04b59f744c906b9ece282c092a6090a98ed15b94",
+        "Tests/Hardening/CMakeLists.txt": "da033a33504ae02537fe0462d2000beb32be9a04",
+        "Tests/Hardening/EvidenceTests.py": "114125101df8af45f0ec6797c26a94e1bbaba14b",
+        "Tests/Hardening/HeadlessSoak.cpp": "8d33fd355c0af52eda43bbcc1ddb18f7a37f6364",
+        "Tests/Hardening/headless-soak-validation.md": "340fe773432aac40193bc5787f56b61447bf8a22",
+        "Tools/Hardening/README.md": "c60abdb33854ca70da0e4bc3a02fa5afe42dc664",
+        "Tools/Hardening/RunHeadlessSoak.py": "31ac8162fedabd9a51c9b936a27e5d622d33e396",
+        "Tools/Hardening/RunnerEvidencePath.py": "c3bb2f53175b3b15d93995b0ba145a7369839fc8",
+        "Tools/Hardening/SoakEvidence.py": "b5d6bfad213ebf422273a7c8b3e7a56c3239838a",
+        "Tools/Hardening/ValidateHeadlessSoak.py": "e044ea3f09093052826b12dd3102e441b07d5136"
+      }
+    }
+  ],
+  "validation_status": "pending_explicit_manual_action",
+  "integration_adjustments": {
+    "CMakeLists.txt": {
+      "reason": "Compose independent backend guards and targets plus the Linux headless test entry.",
+      "integrated_blob": "881dc7e66f3cf9cbf7298c30278a84552efcf60f"
+    },
+    "Roadmap/en/Cross-platform_3D_Engine_V2_AI_Implementation_Technology_and_System_Plan_v1_2.md": {
+      "reason": "Preserve all additive documentation and explicitly pending acceptance from the pinned components.",
+      "integrated_blob": "8f90f5c2220220ff8c6b194a2bb0d25d3c14cf68"
+    },
+    "Roadmap/en/Cross-platform_3D_Engine_V2_Complete_Plan_v1_4.md": {
+      "reason": "Preserve all additive documentation and explicitly pending acceptance from the pinned components.",
+      "integrated_blob": "2833235b80398cf097f953e02519688cc603ddae"
+    },
+    "Roadmap/zh-TW/\u8de8\u5e73\u53f03D_Engine_V2_AI\u65bd\u5de5\u6280\u8853\u8207\u7cfb\u7d71\u898f\u5283_v1_2.md": {
+      "reason": "Preserve all additive documentation and explicitly pending acceptance from the pinned components.",
+      "integrated_blob": "a14c35ee666d37e518752700035e9175fcc3eee0"
+    },
+    "Roadmap/zh-TW/\u8de8\u5e73\u53f03D_Engine_V2_\u5b8c\u6574\u898f\u5283\u66f8_v1_4.md": {
+      "reason": "Preserve all additive documentation and explicitly pending acceptance from the pinned components.",
+      "integrated_blob": "c9531a6b3bda3e6aa06fcd70a86061fd1d9705da"
+    },
+    "Engine/Network/README.md": {
+      "reason": "Preserve all additive documentation and explicitly pending acceptance from the pinned components.",
+      "integrated_blob": "1e6921e5d2df42d4e8b945fd75b9d8d33e7e560b"
+    },
+    "Engine/AI/README.md": {
+      "reason": "Preserve all additive documentation and explicitly pending acceptance from the pinned components.",
+      "integrated_blob": "174219a748a6b787f4500044e211c33f4b3c6665"
+    },
+    "Engine/Runtime/README.md": {
+      "reason": "Preserve all additive documentation and explicitly pending acceptance from the pinned components.",
+      "integrated_blob": "4717a043d8cd1b296bd5760b18e180ac0df9587d"
+    },
+    ".github/workflows/runtime-text.yml": {
+      "reason": "Use an absolute workspace JUnit output location.",
+      "integrated_blob": "ea876ce3989c0842590e0917c5d912b00c58e435"
+    },
+    "Config/Modules/modules.json": {
+      "reason": "Declare both optional native modules without dropping either dependency set.",
+      "integrated_blob": "dd48dccec3fdbce43079a10a2e235b8f859100c3"
+    },
+    ".github/workflows/headless-soak.yml": {
+      "reason": "Include new NavMesh and linked diagnostics prerequisites at this combined source.",
+      "integrated_blob": "4289f84d9c1325e03c5d937919a15e78688362d3"
+    },
+    "Tests/Hardening/CMakeLists.txt": {
+      "reason": "Register the new actual NavMesh-to-DTLS-diagnostics cross-component test.",
+      "integrated_blob": "b8286604380f7b9611e2f2cbf7cfab3d98b4fc01"
+    },
+    "Tests/Hardening/headless-soak-validation.md": {
+      "reason": "Describe integrated source while keeping native/24h/production gates pending.",
+      "integrated_blob": "83a1dcec4c2e8c52a8adbb3b460015dd6a62420b"
+    },
+    "Tools/Hardening/README.md": {
+      "reason": "Describe integrated source while keeping native/24h/production gates pending.",
+      "integrated_blob": "74a6d2c8c3d4ac7baa8793316b1861a0df542dd9"
+    },
+    "Tools/Hardening/RunnerEvidencePath.py": {
+      "reason": "Reject persistent evidence storage within workspace/temporary cleanup roots.",
+      "integrated_blob": "a6dcb1af62b6a428a6d63276e1e62260af9deaec"
+    }
+  }
+}

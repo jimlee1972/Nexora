@@ -1,0 +1,109 @@
+name: Cloud Priorities Integration Acceptance
+on:
+  workflow_dispatch:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  acceptance:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [client, headless]
+        link: [Modular, Monolithic]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check pinned source composition without executing native tests
+        run: python3 Tools/Hardening/VerifyCloudIntegration.py
+      - uses: lukka/get-cmake@latest
+      - name: Install explicit native acceptance dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes ninja-build pkg-config libssl-dev openssl libx11-dev libfreetype6-dev libharfbuzz-dev libcurl4-openssl-dev libxml2-dev fonts-dejavu-core ffmpeg spirv-tools ripgrep
+      - name: Install the pinned actual Slang worker SDK
+        if: matrix.profile == 'client'
+        env:
+          SLANG_VERSION: 2026.18
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/slang-linux.tar.gz"
+          sdk="$RUNNER_TEMP/slang-cloud-integration"
+          curl --fail --location --retry 3 --output "$archive" "https://github.com/shader-slang/slang/releases/download/v${SLANG_VERSION}/slang-${SLANG_VERSION}-linux-x86_64.tar.gz"
+          mkdir -p "$sdk"
+          tar -xzf "$archive" -C "$sdk"
+          slang_candidates="$(rg --files --hidden --no-ignore "$sdk" | rg '/slangc$')"
+          compiler="${slang_candidates%%$'\n'*}"
+          test -n "$compiler"
+          dirname "$compiler" >> "$GITHUB_PATH"
+          "$compiler" -v
+      - name: Configure all client backends in the same source
+        if: matrix.profile == 'client'
+        run: >-
+          cmake -S . -B build/cloud-client -G Ninja -DCMAKE_BUILD_TYPE=Development
+          -DNEXORA_LINK_MODE=${{ matrix.link }} -DNEXORA_HEADLESS=OFF
+          -DNEXORA_ENABLE_RUNTIME_TEXT=ON -DNEXORA_ENABLE_MEDIA_STREAMING=ON
+          -DNEXORA_NETWORK_DTLS_BACKEND=OPENSSL -DNEXORA_ENABLE_CRYPTOGRAPHY=ON
+          -DNEXORA_CRYPTOGRAPHY_BACKEND=OPENSSL -DNEXORA_ENABLE_NATIVE_BACKENDS=OFF
+          -DNEXORA_ENABLE_VULKAN_BACKEND=OFF -DNEXORA_ENABLE_2D=OFF -DNEXORA_ENABLE_EDITOR=OFF
+          -DNEXORA_ENABLE_EDITOR_SDK=OFF -DNEXORA_FEATURE_API_SAMPLES=OFF
+          -DNEXORA_FEATURE_EDITOR_API_SAMPLES=OFF -DNEXORA_FEATURE_EXAMPLE_PLUGIN=OFF
+          -DNEXORA_RUNTIME_TEXT_TEST_FONT=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+      - name: Configure renderer-free integration from the same source
+        if: matrix.profile == 'headless'
+        run: >-
+          cmake -S . -B build/cloud-headless -G Ninja -DCMAKE_BUILD_TYPE=Development
+          -DNEXORA_LINK_MODE=${{ matrix.link }} -DNEXORA_HEADLESS=ON
+          -DNEXORA_ENABLE_RUNTIME_TEXT=OFF -DNEXORA_ENABLE_MEDIA_STREAMING=OFF
+          -DNEXORA_NETWORK_DTLS_BACKEND=OPENSSL
+      - name: Build the selected configured source
+        env:
+          CLOUD_PROFILE: ${{ matrix.profile }}
+        run: cmake --build "build/cloud-$CLOUD_PROFILE" --parallel 2
+      - name: Require exact registry, execute required tests and reject all skips
+        env:
+          CLOUD_PROFILE: ${{ matrix.profile }}
+        run: >-
+          python3 Tools/Hardening/RunCloudAcceptance.py --profile "$CLOUD_PROFILE"
+          --build "build/cloud-$CLOUD_PROFILE" --link-mode "${{ matrix.link }}" --source-sha "$GITHUB_SHA"
+      - name: Configure client Runtime with both optional native modules stripped
+        if: matrix.profile == 'client'
+        run: >-
+          cmake -S . -B build/cloud-client-off -G Ninja -DCMAKE_BUILD_TYPE=Development
+          -DNEXORA_LINK_MODE=${{ matrix.link }} -DNEXORA_ENABLE_RUNTIME_TEXT=OFF
+          -DNEXORA_ENABLE_MEDIA_STREAMING=OFF -DNEXORA_ENABLE_NATIVE_BACKENDS=OFF
+          -DNEXORA_ENABLE_VULKAN_BACKEND=OFF -DNEXORA_ENABLE_EDITOR=OFF
+          -DNEXORA_ENABLE_EDITOR_SDK=OFF -DNEXORA_ENABLE_ASSET_PIPELINE=OFF
+          -DNEXORA_ENABLE_2D=OFF -DNEXORA_FEATURE_API_SAMPLES=OFF
+          -DNEXORA_FEATURE_EDITOR_API_SAMPLES=OFF -DNEXORA_FEATURE_EXAMPLE_PLUGIN=OFF
+      - name: Build stripped Runtime and inspect target closure
+        if: matrix.profile == 'client'
+        run: |
+          cmake --build build/cloud-client-off --target NexoraRuntime --parallel 2
+          ninja -C build/cloud-client-off -t targets all > build/cloud-client-off/targets.txt
+      - name: Require stripping while client Runtime still exists
+        if: matrix.profile == 'client'
+        shell: python
+        run: |
+          import json, os
+          from pathlib import Path
+          targets = Path('build/cloud-client-off/targets.txt').read_text()
+          assert 'NexoraRuntime' in targets
+          assert not any(name in targets for name in ('NexoraRuntimeText', 'NexoraMediaStreaming'))
+          Path('build/cloud-client-off/stripping.json').write_text(json.dumps({
+              'source_sha': os.environ['GITHUB_SHA'], 'runtime_present': True,
+              'runtime_text_present': False, 'media_streaming_present': False}) + '\n')
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cloud-integration-${{ matrix.profile }}-${{ matrix.link }}
+          path: |
+            build/cloud-${{ matrix.profile }}/cloud-acceptance/
+            build/cloud-${{ matrix.profile }}/Testing/Temporary/LastTest.log
+            build/cloud-client-off/stripping.json
+            build/cloud-client-off/targets.txt

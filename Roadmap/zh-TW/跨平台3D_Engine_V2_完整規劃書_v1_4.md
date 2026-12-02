@@ -4285,6 +4285,13 @@ Build Size / Feature report foundation
 
 ## V2-M12 — V2 Hardening / Reference Projects / Shipping
 
+> **雲端整合候選版本，執行仍待驗收（2026-12-02）：** 已將 PR831–836 的固定來源整合至
+> 同一候選分支，保留兩個選配原生模組與各 gate，並加入真實檔案 NavMesh → 查詢／過期 →
+> 驗證身分診斷的串接案例。僅手動啟動的四工作 client／headless × Modular／Monolithic
+> 矩陣要求測試註冊／無 skip 與 client feature 剝除，但**尚未編譯或執行**。詳見
+> [候選狀態](../../Tests/Hardening/cloud-integration-validation.md)。Main、完整參考專案、24h 證據與
+> 目標裝置／正式驗收均未變更。
+
 > **連續 Headless 工具已備妥，待手動驗收（2026-12-02）：** Linux AI／Core／Network
 > 工作負載已整合真實 Job 快照／Region 重載、DTLS echo／重連、mapping 回收與程序 RSS／CPU／
 > FD／執行緒量測，並以單一程序／雙時鐘驗證證據。Hosted 短測及持久自管 runner 的 24h／

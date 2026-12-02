@@ -4286,6 +4286,14 @@ Build Size / Feature report foundation
 
 ## V2-M12 — V2 Hardening / Reference Projects / Shipping
 
+> **Combined cloud candidate, runtime still pending (2026-12-02):** Pinned PR831–836 sources
+> are assembled on one candidate with both optional native modules, preserved gates and a linked
+> actual-file NavMesh → query/stale → authenticated diagnostics test. A manual-only four-job
+> client/headless × Modular/Monolithic recipe requires exact test registration/no skips and client
+> feature stripping, but **has not built or run**. See
+> [candidate status](../../Tests/Hardening/cloud-integration-validation.md). Main, complete reference
+> projects, 24h evidence and target-device/production acceptance are unchanged.
+
 > **Continuous headless harness prepared, pending manual acceptance (2026-12-02):** A Linux
 > AI/Core/Network workload now combines actual job snapshots/region reload, DTLS echo/reconnect,
 > mapping drain and process RSS/CPU/FD/thread measurements with one-process/two-clock evidence

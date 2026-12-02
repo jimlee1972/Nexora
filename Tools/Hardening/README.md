@@ -70,7 +70,7 @@ be trusted. An incomplete evidence directory cannot be collected as passed.
 The [Headless Integration and Continuous Soak Action](../../.github/workflows/headless-soak.yml)
 has only `workflow_dispatch`; do not start it without an explicit user request under AGENTS.md.
 The workflow prepares paths before configuring, requires OPENSSL, builds headless-only targets,
-and runs seven no-skip prerequisite tests before launching the continuous process. Modular or
+and runs nine no-skip prerequisite tests before launching the continuous process. Modular or
 Monolithic can be selected. `smoke` runs 60 actual seconds on a hosted Linux runner and uploads its
 four bounded files. CTest's `hardening.headless_integration_smoke` requests three seconds (plus the
 two-second observation margin), with a separate synthetic `hardening.soak_evidence_contract` gate.
@@ -97,7 +97,10 @@ Runner availability is **not verified**: the read-only repository runner-list AP
 A repository administrator must provide/confirm the labeled persistent runner before a 24h request
 can execute. Existing authorization for commits/PRs does not authorize starting builds or the soak.
 
-Pending PR831–835 implementations are not silently folded into this main-based harness. Their
-native manual acceptance and a later combined integration source remain separate. Complete Runtime
-reference projects, DDC/LiveOps/text/media soak, GPU streaming, mobile heat and deployment gates
-remain open even if this headless AI/DTLS profile eventually passes for 24 hours.
+This [combined candidate](CloudIntegration.md) contains pinned PR831–836 sources. The continuous
+harness still exercises the AI/Core/Network workload above, while a separate actual NavMesh-to-DTLS-
+diagnostics test joins the new source/collector APIs. Its long-run prerequisite Action now requires
+nine no-skip tests including that cross-component case. Combined native acceptance and DDC/LiveOps/
+text/media long-run profiles remain separate. Complete Runtime reference projects, GPU streaming,
+mobile heat and deployment gates stay open even if the headless AI/DTLS profile eventually passes
+for 24 hours.

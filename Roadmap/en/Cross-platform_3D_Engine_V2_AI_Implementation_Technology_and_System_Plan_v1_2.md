@@ -2415,6 +2415,12 @@ entry points are authored but unexecuted; see
 [validation status](../../Tests/Hardening/headless-soak-validation.md). Runner availability and full
 reference-project/device/combined-feature acceptance remain open.
 
+The pinned cloud candidate now composes PR831–836, adds actual-file NavMesh-to-authenticated-
+diagnostics integration and prepares one manual client/headless Modular/Monolithic acceptance
+recipe. It remains unbuilt/unexecuted; see
+[candidate status](../../Tests/Hardening/cloud-integration-validation.md). Source assembly does not
+merge main or satisfy any native/24h/production gate.
+
 ---
 
 # Milestone Index

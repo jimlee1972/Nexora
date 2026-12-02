@@ -19,6 +19,11 @@ def paths(profile, identifier):
     require(stat.S_ISDIR(info.st_mode) and info.st_uid == os.getuid(), 'evidence root must belong to runner account')
     if profile != 'smoke':
         require(info.st_mode & 0o077 == 0, 'persistent root requires owner-only permissions')
+        for variable in ('GITHUB_WORKSPACE', 'RUNNER_TEMP'):
+            cleanup = os.environ.get(variable)
+            if cleanup:
+                require(not root.is_relative_to(Path(cleanup).resolve()),
+                        'persistent evidence root is inside a runner cleanup directory')
     parent = root / 'nexora-headless-soak'
     if profile != 'collect':
         parent.mkdir(mode=0o700, exist_ok=True)

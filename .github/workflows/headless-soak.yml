@@ -53,17 +53,18 @@ jobs:
         run: >-
           cmake --build build/continuous-soak --parallel 2 --target NexoraHeadlessSoak
           NexoraNavigationJobsTests NexoraNativeNetworkTests NexoraSessionEpochTests
+          NexoraNavMeshStreamingTests NexoraNavMeshDiagnosticsTests
       - name: Run prerequisite contract and actual cross-process transport tests
         run: >-
           ctest --test-dir build/continuous-soak --output-on-failure --no-tests=error
-          -R '^(ai\.navigation_jobs|network\.native_dtls_process|network\.v2_m5_headless_dependency|network\.session_epoch_(portable|udp|dtls)|hardening\.soak_evidence_contract)$'
+          -R '^(ai\.navigation_jobs|ai\.navmesh_streaming|hardening\.navmesh_remote_diagnostics|network\.native_dtls_process|network\.v2_m5_headless_dependency|network\.session_epoch_(portable|udp|dtls)|hardening\.soak_evidence_contract)$'
           --output-junit "$GITHUB_WORKSPACE/build/continuous-soak/prerequisites.xml"
       - name: Reject missing or skipped prerequisites
         shell: python
         run: |
           import xml.etree.ElementTree as ET
           root = ET.parse('build/continuous-soak/prerequisites.xml').getroot()
-          assert len(list(root.iter('testcase'))) == 7
+          assert len(list(root.iter('testcase'))) == 9
           assert not any(list(root.iter(tag)) for tag in ('skipped', 'failure', 'error'))
       - name: Execute one continuously monitored native process
         env:
