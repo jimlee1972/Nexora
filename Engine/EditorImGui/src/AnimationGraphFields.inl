@@ -154,12 +154,12 @@ bool DrawAnimationGraphFields(twod::AnimationGraph &graph, const twod::Clip *def
                       ? "Equal\0Not equal\0"
                       : "Equal\0Not equal\0Less\0Less or equal\0Greater\0Greater or equal\0");
               condition.comparison = static_cast<twod::AnimationComparison>(comparison);
-              if (auto *value = std::get_if<bool>(&condition.value))
-                changed |= ImGui::Checkbox("Value", value);
-              else if (auto *value = std::get_if<std::int64_t>(&condition.value))
-                changed |= ImGui::InputScalar("Value", ImGuiDataType_S64, value);
-              else if (auto *value = std::get_if<double>(&condition.value))
-                changed |= ImGui::InputDouble("Value", value);
+              if (auto *booleanValue = std::get_if<bool>(&condition.value))
+                changed |= ImGui::Checkbox("Value", booleanValue);
+              else if (auto *integerValue = std::get_if<std::int64_t>(&condition.value))
+                changed |= ImGui::InputScalar("Value", ImGuiDataType_S64, integerValue);
+              else if (auto *floatValue = std::get_if<double>(&condition.value))
+                changed |= ImGui::InputDouble("Value", floatValue);
             }
           }
           if (ImGui::Button("Remove condition"))
