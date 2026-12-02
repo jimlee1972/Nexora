@@ -67,6 +67,24 @@ struct Collider final {
 struct SpriteLocalQuad final {
   math::Vector2 minimum{}, maximum{};
 };
+enum class SpriteDrawMode : std::uint8_t { Sliced = 1, Tiled = 2 };
+// Optional frame-local override; source canvas Pivot and Border/PPU remain authoritative.
+struct SpriteDraw final {
+  std::uint64_t instance{};
+  SpriteDrawMode mode{SpriteDrawMode::Sliced};
+  math::Vector2 size{1, 1};
+};
+struct SpritePatch final {
+  SpriteLocalQuad quad;
+  // Normalized within the original source region, in top-left texture coordinates.
+  math::Vector2 uvMinimum{}, uvMaximum{1, 1};
+};
+[[nodiscard]] NEXORA_2D_API bool ValidateSpriteDraw(const SpriteDraw &) noexcept;
+// Requires an untrimmed source. Border widths shrink proportionally if necessary.
+// Tiled centers/edges repeat at source PPU and crop partial final tiles. No asset IO.
+[[nodiscard]] NEXORA_2D_API std::optional<std::vector<SpritePatch>>
+BuildSpritePatches(const SpriteAsset &, const SpriteDraw &, bool flipX = false, bool flipY = false,
+                   std::size_t maximumQuads = 4096);
 struct EmissionSource final {
   AssetId atlas;
   std::uint32_t region{};
@@ -118,6 +136,11 @@ ExtractSprites(std::span<const SpriteInstance>, const Camera &, const AtlasResol
 [[nodiscard]] NEXORA_2D_API std::optional<SpriteFrame>
 ExtractSprites(std::span<const SpriteInstance>, const Camera &, const AtlasResolver &,
                const SpriteAssetResolver &, const SpriteSorting &);
+// Draw overrides require source-bound inputs. Tiled extraction requires nearest sampling.
+// All prepared geometry, including culled parts, shares a 100,000-quad frame budget.
+[[nodiscard]] NEXORA_2D_API std::optional<SpriteFrame>
+ExtractSprites(std::span<const SpriteInstance>, const Camera &, const AtlasResolver &,
+               const SpriteAssetResolver &, const SpriteSorting &, std::span<const SpriteDraw>);
 // Sprite state augments an existing World/scene. The World must outlive this owner; methods
 // serialize with World mutations. No duplicate transforms or native backend objects are stored.
 class NEXORA_2D_API SpriteScene final {
@@ -140,6 +163,9 @@ public:
                                                    const AtlasResolver &resolve,
                                                    const SpriteAssetResolver &sources,
                                                    const SpriteSorting &sorting) const;
+  [[nodiscard]] std::optional<SpriteFrame>
+  Extract(const Camera &camera, const AtlasResolver &resolve, const SpriteAssetResolver &sources,
+          const SpriteSorting &sorting, std::span<const SpriteDraw> draws) const;
   [[nodiscard]] std::optional<Bytes> Snapshot() const;
   // Editor-only atomic replacement; parse/validate in a staging World before publishing.
   bool Restore(std::span<const std::byte> snapshot);
