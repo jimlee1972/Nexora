@@ -14,11 +14,13 @@
 #include <cctype>
 #include <charconv>
 #include <cmath>
+#include <exception>
 #include <fstream>
 #include <iomanip>
 #include <limits>
 #include <locale>
 #include <new>
+#include <random>
 #include <ranges>
 #include <set>
 #include <sstream>
@@ -95,11 +97,28 @@ void StripCarriageReturn(std::string &line) {
     line.pop_back();
 }
 
-runtime::AssetUuid DerivedAssetIdentity(std::string_view relative, std::uint64_t salt = 0) {
-  std::string key(relative);
-  if (salt != 0)
-    key += "#" + std::to_string(salt);
-  return {Hash(key, 1469598103934665603ULL), Hash(key, 1099511628211ULL)};
+runtime::AssetUuid DerivedAssetIdentity(std::string_view relative) {
+  return {Hash(relative, 1469598103934665603ULL), Hash(relative, 1099511628211ULL)};
+}
+
+template <typename InUse>
+std::optional<runtime::AssetUuid> NewAssetIdentity(InUse in_use, std::string *error) {
+  try {
+    std::random_device random;
+    std::uniform_int_distribution<std::uint64_t> word;
+    for (unsigned attempt = 0; attempt < 8; ++attempt) {
+      const runtime::AssetUuid id{word(random), word(random)};
+      if (id != runtime::AssetUuid{} && !in_use(id))
+        return id;
+    }
+    if (error)
+      *error = "Could not allocate a unique asset UUID.";
+  } catch (const std::exception &) {
+    if (error)
+      *error = "Asset UUID randomness is unavailable.";
+  }
+  // A path-derived fallback could silently revive references to a deleted asset.
+  return std::nullopt;
 }
 
 bool ReadAssetIdentity(const std::filesystem::path &path, runtime::AssetUuid &id, std::string &type,
@@ -297,15 +316,6 @@ bool AssetWorkspace::ImportTree(const std::filesystem::path &content_root, Cance
                      PathUtf8(IdentitySidecar(files[index]));
           return false;
         }
-        std::uint64_t salt = 0;
-        while (id == runtime::AssetUuid{} || used_ids.contains(id)) {
-          if (salt == std::numeric_limits<std::uint64_t>::max()) {
-            if (error)
-              *error = "asset identity space is exhausted";
-            return false;
-          }
-          id = DerivedAssetIdentity(relative, ++salt);
-        }
         if (cancelled && cancelled()) {
           // Do not create identity sidecars for a cancelled import; the result is discarded.
           entries.push_back({id, relative, std::move(type), {}, ImportState::Cancelled, {}});
@@ -322,6 +332,12 @@ bool AssetWorkspace::ImportTree(const std::filesystem::path &content_root, Cance
               progress(index + 1, files.size());
             continue;
           }
+        } else {
+          const auto generated = NewAssetIdentity(
+              [&](runtime::AssetUuid candidate) { return used_ids.contains(candidate); }, error);
+          if (!generated)
+            return false;
+          id = *generated;
         }
         std::string identity_error;
         if (!WriteAssetIdentity(IdentitySidecar(files[index]), id, type, identity_error)) {
@@ -440,7 +456,7 @@ bool AssetWorkspace::ImportSavedScene(const std::filesystem::path &relative, std
   const std::string key(encoded.begin(), encoded.end());
   if (key.size() >= 1024 || !foundation::IsValidUtf8(key))
     return fail("Saved scene path is too long or invalid UTF-8.");
-  auto id = DerivedAssetIdentity(key);
+  runtime::AssetUuid id{};
   std::string type = ".scene";
   const auto sidecar = IdentitySidecar(path);
   const auto status = std::filesystem::symlink_status(sidecar, ec);
@@ -470,13 +486,15 @@ bool AssetWorkspace::ImportSavedScene(const std::filesystem::path &relative, std
           return fail("Saved scene identity duplicates another indexed asset.");
       }
   } else {
-    std::uint64_t salt{};
-    while (id == runtime::AssetUuid{} ||
-           std::ranges::any_of(entries_, [&](const AssetEntry &entry) { return entry.id == id; })) {
-      if (salt == std::numeric_limits<std::uint64_t>::max())
-        return fail("Asset identity space is exhausted.");
-      id = DerivedAssetIdentity(key, ++salt);
-    }
+    const auto generated = NewAssetIdentity(
+        [&](runtime::AssetUuid candidate) {
+          return std::ranges::any_of(
+              entries_, [&](const AssetEntry &entry) { return entry.id == candidate; });
+        },
+        error);
+    if (!generated)
+      return false;
+    id = *generated;
   }
   std::ifstream input(path, std::ios::binary);
   if (!input)

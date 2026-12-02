@@ -541,6 +541,12 @@ Wireframe 或孤立的 widget demo 不構成本 milestone 完成。
 
 ### ED-M1 — Project 與 Asset workspace
 
+- 新的一般素材匯入與新儲存場景索引已實作持久 UUID／路徑分離，保留既有 sidecar 及
+  2D 內嵌 ID；路徑衍生配置僅留在相容模式。回歸案例涵蓋不同根目錄的相同路徑、素材／
+  專案搬移、metadata 遺失、舊 ID、重複 ID 及增量場景儲存。編譯／原生驗收仍待使用者
+  手動啟動 CI；不代表 ED-M1 完成，也不變更里程碑計數。
+  詳見[契約與驗證狀態](../../Tests/Editor/asset-identity-contract.md)。
+
 - ✅ 大型 indexed Content 資料夾以有界 owning 檔名／類型 key 攤提搜尋條件切換成本，
   保留完整 legacy fallback，並於來源／資料夾／locale 變更時失效。獨立結果／排序、
   copy、交易、拖放與配置／預算檢查通過；完整 Linux318 項登錄、311 項實際通過、
