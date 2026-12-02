@@ -1,5 +1,14 @@
 # Nexora Graphical Editor Roadmap
 
+### Narrow Sprite access feedback — current-source CI pending
+
+The disabled Sprite-source access hint wraps at the Inspector content edge, preserving its
+wording, color and permission gates. This latest-main presentation patch has only static
+validation; previous focused geometry/native results belong to a separately preserved failed
+cohort. Current-source layout/native/full validation and delivery remain pending. See
+[source-specific scope](../../Tools/Build/evidence/EditorWorkflow/Narrow-Sprite-Feedback-Linux.md).
+ED-WF-05/08/09 and milestone counts are unchanged.
+
 ### Display startup failure context — manual CI pending
 
 The explicit-project display-acceptance wait now invokes the existing bounded process/X11

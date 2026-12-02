@@ -1,5 +1,13 @@
 # Nexora 圖形化 Editor Roadmap
 
+### 窄面板 Sprite 權限提示：待目前來源 CI
+
+Sprite 來源的停用提示依 Inspector 內容邊界換行，保留原文字、顏色與權限判斷。
+這項從最新 main 準備的顯示修正目前僅有靜態檢查；先前聚焦的幾何／原生結果屬於
+另一份已保留的失敗完整驗收。此來源的版面／原生／完整驗證與交付仍待完成，詳見
+[來源與範圍](../../Tools/Build/evidence/EditorWorkflow/Narrow-Sprite-Feedback-Linux.md)。
+ED-WF-05／08／09 與里程碑計數不變。
+
 ### 顯示啟動失敗資訊：待手動 CI
 
 指定專案的顯示驗收在原有 15 秒等待失敗後、清理前，呼叫既有且有界限的程序／X11

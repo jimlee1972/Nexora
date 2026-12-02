@@ -1801,6 +1801,9 @@ These acceptance improvements pass full Linux qualification,571/571 (6863.80s). 
 [scoped record](../../Tools/Build/evidence/EditorWorkflow/Scene-Sprite-Guidance-Linux.md) for failed
 cohorts, controlled negatives and remaining unclassified investigations; no stability fix is implied.
 
+The Sprite source Inspector wraps its disabled writable-project/stopped-Play guidance to the
+dock width, keeping both conditions readable in a narrow panel.
+
 `editor.linux_sprite_source_inspector` uses the test-only scene GUI observation stream to locate
 actual Sprite source combo/choice/Clear controls, including disabled ones. These copied centers
 carry no mutation capability. Real X11 events select two entities, assign an imported source,

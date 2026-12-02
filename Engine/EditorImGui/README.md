@@ -240,6 +240,10 @@ this section's reference parsing/indexing. Controls require the current project 
 Content, stopped Play, focus and ordinary scene/recovery/modal permission. Source editing does not
 change Runtime components, transforms, C/Zig tables or any scene/asset wire. Existing material,
 mesh and reflected Inspector contracts remain independent; Scene View/Build consumers are separate.
+The existing disabled writable-project/stopped-Play hint wraps at the current content edge, so a
+narrow dock can show both conditions. Wording, color, permission gates and input behavior remain
+the same. Current-source native/layout validation is pending; see
+[the scoped feedback record](../../Tools/Build/evidence/EditorWorkflow/Narrow-Sprite-Feedback-Linux.md).
 
 For a complete selection sharing one available source, the initially collapsed **Source details**
 shows source/Atlas UUIDs, original pixel dimensions, top-left trim and Atlas region coordinates,
