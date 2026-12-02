@@ -1,5 +1,16 @@
 # Editor script workflow and Sprite integration delivery
 
+### ED-WF-05 → ED-WF-08 → ED-WF-09 Cloud verification (2026-12-02)
+
+The [ordered verification](../../Tools/Build/evidence/EditorWorkflow/ED-WF-05-08-09-Cloud-2026-12-02.md)
+marks only actually passing native/Build/relocation scope with ✅ and records exact source and
+Shipping scope. The complete original Development gate fails: **570/571 pass**,
+with the unchanged 150s Sprite-source-editing case timing out at 150.66s. Original failure evidence
+is retained; actual close/project-switch during real compilation and additional GUI fault/work
+scenarios remain unestablished; fresh TwoD-OFF/Full native Shipping profiles are not run. Windows ZIP,
+macOS and physical/clean-host checks are not run in Linux Cloud. **05/08/09 remain unaccepted**;
+workflow **6/9**, graphical Editor **0/8**, TwoD **9/11** remain unchanged.
+
 ### ✅ Modifier-preserving Editor input
 
 Keyboard presses retain their press-time modifiers when later modifier transitions share a native
@@ -66,11 +77,11 @@ SortingGroup, nine-slice/Tiled rendering, masks and advanced animation state mac
 | ED-WF-02 | [#743](https://github.com/jimlee1972/Nexora/issues/743) | 01 | Persistent script Build settings, real GUI Build/Build & Run, cancellation/progress/diagnostics | ✅ PR #754 |
 | ED-WF-03 | [#744](https://github.com/jimlee1972/Nexora/issues/744) | 01 | Source-free runtime output; development receipts and publication inventory kept outside it | ✅ PR #756 |
 | ED-WF-04 | [#745](https://github.com/jimlee1972/Nexora/issues/745) | 01 | Transactional Runtime/Zig migration; failed replacement retains the old module and World | ✅ PR #758 |
-| ED-WF-05 | [#746](https://github.com/jimlee1972/Nexora/issues/746) | 02, 04 | Background source compilation and stateful Play reload without Stop/Play | In progress; integration unaccepted |
+| ED-WF-05 | [#746](https://github.com/jimlee1972/Nexora/issues/746) | 02, 04 | Background source compilation and stateful Play reload without Stop/Play | In progress; unaccepted; [Cloud record](../../Tools/Build/evidence/EditorWorkflow/ED-WF-05.md) |
 | ED-WF-06 | [#747](https://github.com/jimlee1972/Nexora/issues/747) | 01 | Compatible C/Zig source APIs and cooked Player dependency closure | ✅ PRs #767, #769, #770, #772; [acceptance](../../Tools/Build/evidence/EditorWorkflow/ED-WF-06.md) |
 | ED-WF-07 | [#748](https://github.com/jimlee1972/Nexora/issues/748) | 06 | Source indexing/Inspector/Undo/save/reopen/Play/Build/reimport in the real Editor | ✅ [Integrated acceptance](../../Tools/Build/evidence/EditorWorkflow/ED-WF-07.md) |
-| ED-WF-08 | [#749](https://github.com/jimlee1972/Nexora/issues/749) | 04, 06, 07 | Source animation anchors, live pool instances and valid handles survive replacement | Pending |
-| ED-WF-09 | [#750](https://github.com/jimlee1972/Nexora/issues/750) | 02, 03, 05, 07, 08 | Integrated native acceptance and a verified, extracted Windows Editor ZIP | Pending |
+| ED-WF-08 | [#749](https://github.com/jimlee1972/Nexora/issues/749) | 04, 06, 07 | Source animation anchors, live pool instances and valid handles survive replacement | Unaccepted; [Cloud record](../../Tools/Build/evidence/EditorWorkflow/ED-WF-08.md) |
+| ED-WF-09 | [#750](https://github.com/jimlee1972/Nexora/issues/750) | 02, 03, 05, 07, 08 | Integrated native acceptance and a verified, extracted Windows Editor ZIP | Unaccepted; [Cloud record](../../Tools/Build/evidence/EditorWorkflow/ED-WF-09.md) |
 
 ✅ The independent ED-WF-06 registry slice (`nexora-whr.6.1`) adds a separately versioned C/Zig
 Sprite source registration table and immutable C++ resolver with Atlas dependency validation and

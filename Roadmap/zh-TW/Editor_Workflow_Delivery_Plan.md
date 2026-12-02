@@ -1,5 +1,15 @@
 # Editor 腳本工作流程與 Sprite 整合交付計畫
 
+### ED-WF-05 → ED-WF-08 → ED-WF-09 雲端驗證（2026-12-02）
+
+[依序驗證紀錄](../../Tools/Build/evidence/EditorWorkflow/ED-WF-05-08-09-Cloud-2026-12-02.md)
+僅對實際通過的原生／Build／搬移限定範圍標註 ✅，並記錄精確來源及 Shipping 範圍。
+本輪原始完整 Development gate 失敗：**570/571 通過**；Sprite 來源編輯案例在
+不變的150秒期限下於150.66秒逾時。原始失敗證據保留；真實編譯中關閉 Editor／切換專案及
+其他 GUI 故障／工作案例仍未證實；本輪未跑新的 TwoD-OFF／Full 原生 Shipping 組態。
+Windows ZIP、macOS及實體／乾淨主機驗收未在 Linux Cloud 執行。**05／08／09維持未驗收**；
+workflow **6/9**、圖形化 Editor **0/8**、TwoD **9/11** 不變。
+
 ### ✅ Editor 按鍵修飾狀態保留
 
 同批原生輸入中較晚的修飾鍵轉換，不再改變新按鍵按下時的修飾狀態。原版 Plugin Manager
@@ -61,11 +71,11 @@ SortingGroup、九宮格／Tiled、遮罩及進階動畫狀態機不在本批範
 | ED-WF-02 | [#743](https://github.com/jimlee1972/Nexora/issues/743) | 01 | 保存腳本 Build 設定，真實 GUI Build／Build & Run、取消、進度與診斷 | ✅ PR #754 |
 | ED-WF-03 | [#744](https://github.com/jimlee1972/Nexora/issues/744) | 01 | 無原始碼的 Runtime 成品；開發紀錄與發布 inventory 留在成品外 | ✅ PR #756 |
 | ED-WF-04 | [#745](https://github.com/jimlee1972/Nexora/issues/745) | 01 | Runtime／Zig 交易式遷移；替換失敗保留舊模組及 World | ✅ PR #758 |
-| ED-WF-05 | [#746](https://github.com/jimlee1972/Nexora/issues/746) | 02、04 | 背景編譯來源並保留狀態熱重載，不需 Stop／Play | 施工中；整合未驗收 |
+| ED-WF-05 | [#746](https://github.com/jimlee1972/Nexora/issues/746) | 02、04 | 背景編譯來源並保留狀態熱重載，不需 Stop／Play | 施工中；未驗收；[雲端紀錄](../../Tools/Build/evidence/EditorWorkflow/ED-WF-05.md) |
 | ED-WF-06 | [#747](https://github.com/jimlee1972/Nexora/issues/747) | 01 | 相容的 C／Zig 來源 API 與 cooked Player 相依閉包 | ✅ PR #767、#769、#770、#772；[驗收](../../Tools/Build/evidence/EditorWorkflow/ED-WF-06.md) |
 | ED-WF-07 | [#748](https://github.com/jimlee1972/Nexora/issues/748) | 06 | 真實 Editor 來源索引／Inspector／Undo／儲存重開／Play／Build／重匯入 | ✅ [整合驗收](../../Tools/Build/evidence/EditorWorkflow/ED-WF-07.md) |
-| ED-WF-08 | [#749](https://github.com/jimlee1972/Nexora/issues/749) | 04、06、07 | 替換後保留來源動畫錨點、存活 pool 實例與有效 handle | 待辦 |
-| ED-WF-09 | [#750](https://github.com/jimlee1972/Nexora/issues/750) | 02、03、05、07、08 | 整合原生驗收及實際解壓驗證的 Windows Editor ZIP | 待辦 |
+| ED-WF-08 | [#749](https://github.com/jimlee1972/Nexora/issues/749) | 04、06、07 | 替換後保留來源動畫錨點、存活 pool 實例與有效 handle | 未驗收；[雲端紀錄](../../Tools/Build/evidence/EditorWorkflow/ED-WF-08.md) |
+| ED-WF-09 | [#750](https://github.com/jimlee1972/Nexora/issues/750) | 02、03、05、07、08 | 整合原生驗收及實際解壓驗證的 Windows Editor ZIP | 未驗收；[雲端紀錄](../../Tools/Build/evidence/EditorWorkflow/ED-WF-09.md) |
 
 ✅ 獨立的 ED-WF-06 註冊表切片（`nexora-whr.6.1`）新增獨立版本的 C／Zig Sprite source
 註冊表，以及具備 Atlas 相依驗證與有界退休機制的不可變 C++ resolver。

@@ -1,5 +1,15 @@
 # ED-WF-05 Editor background compilation and stateful reload
 
+## Current Cloud verification (2026-12-02)
+
+The requested **05 → 08 → 09** verification is recorded in the [ordered Cloud evidence](ED-WF-05-08-09-Cloud-2026-12-02.md).
+Only individually passing scope is marked ✅ there. The complete original Development cohort fails;
+its source-editing timeout and unchanged deadline/input/pixel evidence remain retained. Actual GUI
+close/project-switch during real compilation and the other GUI fault/work scenarios listed in the
+receipt are not established by helper cancellation or CPU/Runtime tests.
+ED-WF-05 remains **in progress, not accepted**; historical foundation records below retain their
+original scope and source identities.
+
 Work order: [#746](https://github.com/jimlee1972/Nexora/issues/746), Beads `nexora-whr.5`.
 Status: **in progress; integration and acceptance pending**. This document records source
 observations and acceptance obligations, not completed functionality. ED-WF-02 and ED-WF-04
