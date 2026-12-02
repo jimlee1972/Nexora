@@ -3,6 +3,11 @@ add_test(NAME build.animation_profiles
   COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/Tools/Build/VerifyAnimationProfiles.py"
     --root "${PROJECT_SOURCE_DIR}" --cmake "${CMAKE_COMMAND}")
 if(NEXORA_ENABLE_ANIMATION_V2)
+  add_executable(NexoraCharacterPoseRuntimeTests CharacterPoseRuntimeTests.cpp)
+  target_link_libraries(NexoraCharacterPoseRuntimeTests PRIVATE Nexora::Animation)
+  nexora_apply_defaults(NexoraCharacterPoseRuntimeTests)
+  add_test(NAME animation.v2_m8_character_pose_runtime COMMAND NexoraCharacterPoseRuntimeTests)
+
   add_executable(NexoraInertialBlendTests InertialBlendTests.cpp)
   target_link_libraries(NexoraInertialBlendTests PRIVATE Nexora::Animation)
   nexora_apply_defaults(NexoraInertialBlendTests)

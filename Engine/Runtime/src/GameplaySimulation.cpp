@@ -196,6 +196,22 @@ CharacterMoveResult StandardCharacterMotor::Tick(CharacterState &state, const Ch
     external_velocity_ = {};
     return controller.Move(state, {}, physics, false);
   }
+  if ((input.flags & CharacterRootMotionDriven) != 0) {
+    const auto desired = Add(input.root_motion, Mul(input.external_velocity, seconds));
+    if (!Finite(desired))
+      return {};
+    auto candidate = state;
+    auto result = controller.Move(candidate, desired, physics);
+    result.desired_velocity = {desired.x / seconds, desired.y / seconds, desired.z / seconds};
+    result.resolved_velocity = {result.actual_motion.x / seconds, result.actual_motion.y / seconds,
+                                result.actual_motion.z / seconds};
+    if (!Finite(result.desired_velocity) || !Finite(result.resolved_velocity))
+      return {};
+    candidate.velocity = result.resolved_velocity;
+    state = candidate;
+    external_velocity_ = input.external_velocity;
+    return result;
+  }
   auto planar = SimulationVector{input.move_x, 0, input.move_z};
   const auto max_speed = (input.flags & CharacterSprint) != 0 ? 8.0 : 5.0;
   if (Length(planar) > 1)

@@ -2306,13 +2306,21 @@ policy backend 與大型／distributed training orchestration 仍待完成。
 
 # V2-M8 Portable Pose Search 狀態
 
+> **CPU 角色姿態 consumer（2026-12-02）：** ✅ `CharacterPoseRuntime` 將完整 TRS
+> 取樣接到可見姿態歷史、殘差速度、中斷／重設政策與 CPU hierarchy／inverse-bind palette。
+> 明確連結 Runtime 的參考流程將壓縮同步 Idle／Walk／Run 姿態接到 skinning palette 與
+> authored-root-motion motor，包含固定輸入重播與瞬移／重新啟用測試。
+> 詳見[驗收證據](../../Tests/Animation/character-runtime-acceptance.md)。Clip root curve 擷取、
+> production state／event／cook 整合、motion warping 與 GPU gate 仍待完成。
+> V2-M8 與 V2 整體進度維持不變。
+
 > **Portable 慣性 TRS blend 切片（2026-10-08）：** ✅ `InertialPoseBlend` 持有 local
 > translation、principal rotation-vector 與 log-scale offset，接受 caller 提供的殘差速度。
 > Quintic correction 保留初始殘差位置／速度，並在有限期限歸零位置／速度／加速度。
 > 更新失敗保留時間；可直接消費 synchronized compressed TRS graph 輸出。
 > `animation.v2_m8_inertial_pose_blend` 驗證初始速度、密集獨立多項式參考、rotation、移動 target、
 > graph 串接、期限、溢位拒絕及容量。詳見[驗收證據](../../Tests/Animation/inertial-blend-acceptance.md)。
-> Runtime 歷史估速／中斷政策、motion warping、GPU 及 authoring gate 仍待完成。
+> Production state／event 整合、clip root-motion 擷取、motion warping、GPU 及 authoring gate 仍待完成。
 > V2-M8 保持未完成；V2 整體進度維持 46%。
 
 > **Portable 同步 TRS graph 切片（2026-10-08）：** ✅ `SynchronizedPoseGraph`
@@ -2321,8 +2329,8 @@ policy backend 與大型／distributed training orchestration 仍待完成。
 > 驗證 skeleton identity、joint count、總 sample 預算與失敗時狀態保留。
 > `animation.v2_m8_synchronized_trs_graph` 覆蓋 marker 驅動取樣、ownership/order、leader、rotation、
 > pause、數值極端、容量及 retarget 串接。詳見[驗收證據](../../Tests/Animation/pose-graph-acceptance.md)。
-> 此切片為 portable visual blend graph；Runtime transform/event/root-motion adapter、marker authoring、
-> Runtime inertial history adapter、motion warping 與 GPU gate 仍待完成。V2-M8 保持未完成；V2 整體進度維持 46%。
+> 此切片為 portable visual blend graph；Production event／clip-root-motion adapter、marker authoring、
+> motion warping 與 GPU gate 仍待完成。V2-M8 保持未完成；V2 整體進度維持 46%。
 
 > **Portable marker synchronization 切片（2026-10-08）：** ✅ `NexoraAnimation` 的 `SyncGroup`
 > 提供有上限的 looping clock、deterministic weight leader、相容具名 cyclic marker 對齊，
@@ -2330,7 +2338,7 @@ policy backend 與大型／distributed training orchestration 仍待完成。
 > `animation.v2_m8_marker_sync` 驗證領導權、marker wrap、fallback、容量與數值極端；
 > `build.animation_profiles` 驗證停用時剝除所有 Animation source。`AnimationGraph::Synchronize` 提供
 > visual seek，不將 seek 位移發布為 root motion，由 `runtime.v1_m9_presentation` 驗證。
-> Marker authoring、Runtime TRS application、Runtime inertial history adapter、motion warping 與 GPU gate 仍待完成。
+> Marker authoring、production state／event 整合、clip root-motion 擷取、motion warping 與 GPU gate 仍待完成。
 > V2-M8 仍進行中；V2 整體進度維持 46%。
 
 > **Portable 壓縮姿態／local retarget 切片（2026-10-07）：** ✅ `NexoraAnimation`
