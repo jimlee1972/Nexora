@@ -209,6 +209,9 @@ struct AssetIndexLimits final {
 };
 
 enum class ImportState { Pending, Imported, Cancelled, Failed };
+// Persistent modes use saved UUIDs independent of paths. New generic sources/scenes receive
+// random UUIDs; self-identifying 2D sources retain their embedded UUID. DerivedFromPath is an
+// explicitly non-persistent compatibility mode, not an allocator for new persistent identities.
 enum class AssetIdentityMode { DerivedFromPath, PersistentReadOnly, PersistentReadWrite };
 
 struct AssetEntry final {

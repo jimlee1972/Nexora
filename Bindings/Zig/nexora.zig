@@ -8,6 +8,7 @@ pub const dialogue = @import("dialogue.zig");
 pub const lifecycle = @import("lifecycle.zig");
 pub const scene = @import("scene.zig");
 pub const twod_effects = @import("twod_effects.zig");
+pub const diagnostic = @import("diagnostic.zig");
 pub const hd2d_diagnostic = @import("hd2d_diagnostic.zig");
 pub const audio_state = @import("audio_state.zig");
 pub const audio = @import("audio.zig");
@@ -293,6 +294,7 @@ pub const TwoDApiV1 = extern struct {
     read_instances: ?*const fn (?*anyopaque, ?[*]const TwoDInstanceHandle, u32, ?[*]TwoDInstance) callconv(.c) i32 = null,
     write_instances: ?*const fn (?*anyopaque, ?[*]const TwoDInstanceHandle, u32, ?[*]const TwoDInstance) callconv(.c) i32 = null,
     get_source_api: ?*const fn (?*anyopaque, *TwoDSourceApiV1) callconv(.c) i32 = null,
+    get_extension_api: ?*const fn (?*anyopaque, u64, u32, ?*anyopaque, u32) callconv(.c) i32 = null,
 };
 
 pub const TwoDInstanceHandle = extern struct {
@@ -328,6 +330,44 @@ pub const TwoDSourceApiV1 = extern struct {
             self.read_instances != null and self.write_instances != null;
     }
 };
+pub const twod_extension_render: u64 = 1;
+pub const TwoDRenderSettingsV1 = extern struct {
+    draw_mode: u32 = 0,
+    reserved: u32 = 0,
+    target_size: Vec2 = .{ .x = 1, .y = 1 },
+    sorting_group: u64 = 0,
+};
+pub const TwoDSortingGroupV1 = extern struct {
+    layer: i32 = 0,
+    order: i32 = 0,
+    flags: u32 = 0,
+    reserved: u32 = 0,
+};
+pub const TwoDRenderApiV1 = extern struct {
+    struct_size: u32 = @sizeOf(TwoDRenderApiV1),
+    abi_version: u32 = 1,
+    context: ?*anyopaque = null,
+    set_sprite: ?*const fn (?*anyopaque, u64, ?*const TwoDRenderSettingsV1) callconv(.c) i32 = null,
+    get_sprite: ?*const fn (?*anyopaque, u64, *TwoDRenderSettingsV1) callconv(.c) i32 = null,
+    set_group: ?*const fn (?*anyopaque, u64, ?*const TwoDSortingGroupV1) callconv(.c) i32 = null,
+    get_group: ?*const fn (?*anyopaque, u64, *TwoDSortingGroupV1) callconv(.c) i32 = null,
+    read_instances: ?*const fn (?*anyopaque, ?[*]const TwoDInstanceHandle, u32, ?[*]TwoDRenderSettingsV1) callconv(.c) i32 = null,
+    write_instances: ?*const fn (?*anyopaque, ?[*]const TwoDInstanceHandle, u32, ?[*]const TwoDRenderSettingsV1) callconv(.c) i32 = null,
+    pub fn valid(self: *const TwoDRenderApiV1) bool {
+        return self.struct_size >= @sizeOf(TwoDRenderApiV1) and self.abi_version == 1 and
+            self.set_sprite != null and self.get_sprite != null and self.set_group != null and
+            self.get_group != null and self.read_instances != null and self.write_instances != null;
+    }
+};
+pub const twod_v1_extension_size: u32 = @offsetOf(TwoDApiV1, "get_extension_api") + @sizeOf(@FieldType(TwoDApiV1, "get_extension_api"));
+pub fn getTwoDRender(twod: TwoDApiV1) ?TwoDRenderApiV1 {
+    if (twod.struct_size < twod_v1_extension_size or twod.abi_version != 1) return null;
+    const get = twod.get_extension_api orelse return null;
+    var api = TwoDRenderApiV1{};
+    if (get(twod.context, twod_extension_render, 1, &api, @sizeOf(TwoDRenderApiV1)) != 0 or !api.valid()) return null;
+    return api;
+}
+
 pub const twod_v1_base_size: u32 = @offsetOf(TwoDApiV1, "get_source_api");
 pub const twod_v1_source_size: u32 = @offsetOf(TwoDApiV1, "get_source_api") + @sizeOf(@FieldType(TwoDApiV1, "get_source_api"));
 pub fn getTwoDSources(twod: TwoDApiV1) ?TwoDSourceApiV1 {
@@ -346,8 +386,8 @@ pub fn getTwoD(host: *const GameplayHostV3) ?TwoDApiV1 {
     var api = TwoDApiV1{};
     if (get(host.context, &api) != 0 or api.abi_version != 1 or
         api.struct_size < twod_v1_base_size) return null;
-    inline for (@typeInfo(TwoDApiV1).@"struct".fields[3..]) |field| {
-        if (@offsetOf(TwoDApiV1, field.name) < twod_v1_base_size and @field(api, field.name) == null) return null;
+    inline for (@typeInfo(TwoDApiV1).@"struct".field_names[3..]) |field| {
+        if (@offsetOf(TwoDApiV1, field) < twod_v1_base_size and @field(api, field) == null) return null;
     }
     return api;
 }
@@ -379,3 +419,30 @@ pub const GameModuleV3 = extern struct {
 pub const GameModuleLoadV3 = *const fn (u32, ?*GameModuleV3) callconv(.c) i32;
 
 pub const scene_diagnostic = @import("scene_diagnostic.zig");
+
+pub const physics2d = @import("physics2d.zig");
+pub fn getPhysics2D(twod: TwoDApiV1) ?physics2d.Api {
+    if (twod.struct_size < twod_v1_extension_size or twod.abi_version != 1) return null;
+    const get = twod.get_extension_api orelse return null;
+    var api = physics2d.Api{};
+    if (get(twod.context, physics2d.extension_kind, 1, &api, @sizeOf(physics2d.Api)) != 0 or !api.valid()) return null;
+    return api;
+}
+
+pub const animator2d = @import("animator2d.zig");
+pub fn getAnimator2D(twod: TwoDApiV1) ?animator2d.Api {
+    if (twod.struct_size < twod_v1_extension_size or twod.abi_version != 1) return null;
+    const get = twod.get_extension_api orelse return null;
+    var api = animator2d.Api{};
+    if (get(twod.context, animator2d.extension_kind, 1, &api, @sizeOf(animator2d.Api)) != 0 or !api.valid()) return null;
+    return api;
+}
+
+pub const mask2d = @import("mask2d.zig");
+pub fn getMask2D(twod: TwoDApiV1) ?mask2d.Api {
+    if (twod.struct_size < twod_v1_extension_size or twod.abi_version != 1) return null;
+    const get = twod.get_extension_api orelse return null;
+    var api = mask2d.Api{};
+    if (get(twod.context, mask2d.extension_kind, 1, &api, @sizeOf(mask2d.Api)) != 0 or !api.valid()) return null;
+    return api;
+}

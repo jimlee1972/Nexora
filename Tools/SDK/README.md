@@ -2,8 +2,10 @@
 
 SDK 0.2.0 is published in the immutable [`sdk-2d-windows-x64-v0.2.0` release](https://github.com/jimlee1972/Nexora/releases/tag/sdk-2d-windows-x64-v0.2.0) and provides a Monolithic Shipping DX12 generic
 host, asset compiler, Zig bindings/build entry, export tools, Ninja 1.13.2 and redistributable CRT.
-Game developers install Zig 0.14.0, CMake 3.25+ and Python 3.10+; MSVC, Windows SDK and engine
-source are not consumer requirements. The SDK is for development, not the complete game.
+Current source and newly built SDK candidates require Zig 0.17.1, CMake 3.25+ and Python 3.10+;
+MSVC, Windows SDK and engine source are not consumer requirements. Published SDK 0.2.0 retains
+its Zig 0.14.0 requirement; always follow the compiler version in the selected archive's manifest.
+The SDK is for development, not the complete game.
 
 Verify the archive SHA-256 against a reviewed game lock before extraction. Then run
 `python Tools/SDK/SDK.py verify <sdk-root>`; `sdk.json` records version, source, target, ABI,

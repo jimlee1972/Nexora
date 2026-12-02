@@ -27,6 +27,12 @@ public:
                                                      runtime::Transform pose = {});
   bool EditSprite(runtime::Id id, twod::Sprite sprite, runtime::Transform pose);
   bool SetCollider(runtime::Id id, twod::Collider collider);
+  bool SetAnimator(runtime::Id id, std::optional<twod::AnimationGraph>);
+  bool SetMask(runtime::Id id, std::optional<twod::SpriteMaskSettings>);
+  bool SetSortingGroup(runtime::Id id, std::optional<twod::SortingGroupSettings>);
+#if defined(NEXORA_HAS_PHYSICS_2D)
+  bool SetBody(runtime::Id id, std::optional<physics2d::BodyDef>);
+#endif
   bool Paint(std::span<const twod::Tile> tiles);
   bool SetChunkLoaded(twod::ChunkKey chunk, bool loaded);
   bool Undo();

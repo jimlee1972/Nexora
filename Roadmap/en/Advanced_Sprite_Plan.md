@@ -1,34 +1,29 @@
-# Advanced Sprite delivery
+# Advanced Sprite and 2D integration delivery
 
-Requested 2026-12-02. Beads epic `nexora-06x` is the durable task source. This work is
-independent of the concurrently validated ED-WF-05/08/09 workflow. Existing TwoD 9/11,
-Editor 0/8, M6/M7 and physical-host verdicts do not change.
+Requested 2026-12-02. Beads epic `nexora-06x` covers all six requested areas, including full
+rigid-body physics (the earlier deferral is superseded). This work is independent of concurrent
+ED-WF-05/08/09 verification. TwoD 9/11, Editor 0/8 and physical M6/M7 verdicts retain their scope.
 
-| Task | Delivery and acceptance | Status |
+| Task | Implemented scope | Acceptance |
 | --- | --- | --- |
-| `nexora-06x.1` | Explicit nested SortingGroup extraction, bounded graph validation before callbacks, stable cross-Atlas transparency and group Y anchors; CPU, GPU packet and native pixel evidence | Linux extraction gates passed; delivery PR pending |
-| `nexora-06x.5` | SortingGroup scene/pool attachment, persisted authoring and independently negotiated C/Zig capabilities in the actual Editor/Player | Open; extraction alone does not complete this feature |
-| `nexora-06x.2` | Actual Sprite nine-slice and tiled rendering from source Border/PPU, target dimensions, partial tiles and bounded expansion; Pivot/flip/negative-scale/repack/emission and native pixels | C++ core Linux gates passed; filtered tiling/gameplay/authoring open |
-| `nexora-06x.3` | Sprite masks/receivers with explicit ranges, nested/overlapping transparent composition and consistent three-backend/HUD/HD2D state | Open |
-| `nexora-06x.4` | Bounded deterministic animation parameters/triggers, prioritized transitions, exit conditions, event semantics and versioned state; real source Clip/pool/gameplay integration | Open |
+| `nexora-06x.1` / `.5` | Nested SortingGroup ordering, independent scene component, persistence, Inspector, C/Zig entity/pool controls, clone/reload/unload | ✅ Implemented; Linux acceptance passed; synchronized-head manual CI pending |
+| `nexora-06x.2` | Source Sliced/Tiled geometry, nearest/linear per-slice sampling, partial tiles, persistence, Inspector, C/Zig | ✅ Implemented; Linux acceptance passed; synchronized-head manual CI pending |
+| `nexora-06x.3` | Independent mask writers/receivers, hierarchy scopes, exclusions, soft/hard alpha and transparent/HDR composition, persistence, Inspector, C/Zig pools | ✅ Implemented; Linux acceptance passed; synchronized-head manual CI pending |
+| `nexora-06x.4` | Typed parameters/triggers, prioritized transitions/exit conditions, events, state snapshots, automatic fixed ticks and live Clip dependencies for entities/pools | ✅ Implemented; Linux acceptance passed; synchronized-head manual CI pending |
+| `nexora-06x.6` | Main-project configured Play/Player Tilemap ownership, cook dependencies, Inspector, mutable C/Zig services, transforms/chunks/collision | ✅ Implemented; Linux acceptance passed; synchronized-head manual CI pending |
+| `nexora-06x.7` | Box2D rigid bodies, shapes/material/filter/sensor/CCD/sleep, forces, eight joint kinds, casts/events, scene/pool/Tilemap integration and guarded C/Zig | ✅ Implemented; Linux acceptance passed; synchronized-head manual CI pending |
 
-Each slice requires the Linux Development configure/build/full CTest gate. Public/linkage
-changes additionally validate Shipping. Native evidence must name its actual backend and device;
-Linux software Vulkan does not establish Windows/DX12/Metal or physical performance acceptance.
-Record failures and prerequisite skips, preserve legacy API/wire compatibility and last-good
-states, and update English/Traditional Chinese documents together. Routine CI remains manual.
+[Ownership, formats, limits and controls](../../Engine/TwoD/AdvancedIntegration.md) describe the
+integrated contract. The [Physics2D contract](../../Engine/Physics2D/README.md) records backend
+ownership and numerical reload limits. Each slice requires full Linux Development configure,
+build and CTest, plus Shipping for linkage changes. Native acceptance names its actual device;
+software Vulkan does not establish physical GPU performance, DX12 or Metal execution.
 
-The initial [SortingGroup contract](../../Engine/TwoD/SortingGroups.md) adds frame-local C++
-extraction without touching ED-WF ownership, gameplay tables or persisted schemas. Its success
-does not accept the full SortingGroup integration or the remaining advanced Sprite features.
-UI 9-slice and Tilemap are existing separate capabilities and do not accept Sprite sliced/tiled
-rendering. A rectangular scissor is not alpha Sprite masking. Animation state transitions must
-not be described as skeletal blending.
+Historical accepted core evidence remains available for [SortingGroup extraction](../../Engine/TwoD/evidence/SortingGroups-Linux-2026-12-02/acceptance.md)
+and [nearest Sprite drawing](../../Engine/TwoD/evidence/SpriteDrawing-Linux-2026-12-02/acceptance.md).
+Those earlier scopes are superseded by this integration, and do not alone close the six features.
+UI nine-slice is separate from Sprite Sliced/Tiled. Scissor rectangles are separate from alpha
+masks. Sprite state transitions do not imply skeletal blending. Delivery PR/CI remains pending
+until actual applicable checks pass; no unrelated milestone is promoted.
 
-Linux acceptance: [296/296, Shipping and native evidence](../../Engine/TwoD/evidence/SortingGroups-Linux-2026-12-02/acceptance.md).
-
-The independently scoped `nexora-06x.2.1` implements [frame-local source drawing](../../Engine/TwoD/SpriteDrawing.md).
-Nearest Tiled is explicit; filtered tiling is rejected pending its native sampling work.
-Core validation does not close parent `.2` or accept C/Zig/Editor/persistence adoption.
-
-✅ C++ core subtask `nexora-06x.2.1`: [297/297, Shipping and native pixel evidence](../../Engine/TwoD/evidence/SpriteDrawing-Linux-2026-12-02/acceptance.md). The parent sliced/tiled feature remains open; delivery PR/CI is pending.
+[Linux acceptance and recovery receipts](../../Engine/TwoD/evidence/Advanced2D-Linux-2026-12-02/acceptance.md) cover all six implementations. The latest main requires explicitly requested manual Actions; synchronized-head compiled/native CI remains pending and no merge is permitted before it passes.

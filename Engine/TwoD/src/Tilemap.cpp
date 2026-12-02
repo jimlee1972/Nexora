@@ -38,15 +38,24 @@ bool Tilemap::Paint(std::span<const Tile> input) {
   }
   if (candidate.size() > 100000)
     return false;
+  if (candidate == tiles_)
+    return true;
+  if (revision_ == UINT64_MAX)
+    return false;
   std::map<ChunkKey, std::vector<TileKey>> chunks;
   for (const auto &[key, tile] : candidate)
     chunks[Chunk(tile.x, tile.y)].push_back(key);
   tiles_.swap(candidate);
   chunks_.swap(chunks);
+  ++revision_;
   return true;
 }
 bool Tilemap::SetChunkLoaded(ChunkKey chunk, bool loaded) {
   if (std::abs(std::int64_t(chunk.first)) > 6251 || std::abs(std::int64_t(chunk.second)) > 6251)
+    return false;
+  if (ChunkLoaded(chunk) == loaded)
+    return true;
+  if (revision_ == UINT64_MAX)
     return false;
   if (loaded)
     unloaded_.erase(chunk);
@@ -55,6 +64,7 @@ bool Tilemap::SetChunkLoaded(ChunkKey chunk, bool loaded) {
       return false;
     unloaded_.insert(chunk);
   }
+  ++revision_;
   return true;
 }
 std::optional<TilemapInstances> Tilemap::Collect(const Camera &camera) const {
@@ -99,6 +109,64 @@ std::optional<TilemapInstances> Tilemap::Collect(const Camera &camera) const {
     }
   }
   return TilemapInstances{std::move(instances), loaded, chunkCulled};
+}
+
+std::optional<TilemapInstances> Tilemap::Collect(const Camera &camera,
+                                                 const runtime::TransformMatrix &matrix) const {
+  if (!camera.width || !camera.height)
+    return {};
+  for (const auto v : matrix)
+    if (!std::isfinite(v) || std::abs(v) > 1e12)
+      return {};
+  if (matrix[3] || matrix[7] || matrix[11] || matrix[15] != 1)
+    return {};
+  const double determinant = matrix[0] * matrix[5] - matrix[1] * matrix[4];
+  if (!std::isfinite(determinant) || std::abs(determinant) < 1e-12)
+    return {};
+  const double x = camera.center.x - matrix[12], y = camera.center.y - matrix[13];
+  const double halfY = camera.verticalSize / 2.0;
+  const double halfX = halfY * camera.width / camera.height;
+  const double cosine = std::cos(camera.rotationRadians), sine = std::sin(camera.rotationRadians);
+  const double xx = (matrix[5] * cosine - matrix[4] * sine) / determinant;
+  const double xy = (-matrix[1] * cosine + matrix[0] * sine) / determinant;
+  const double yx = (-matrix[5] * sine - matrix[4] * cosine) / determinant;
+  const double yy = (matrix[1] * sine + matrix[0] * cosine) / determinant;
+  Camera local = camera;
+  local.center = {float((matrix[5] * x - matrix[4] * y) / determinant),
+                  float((-matrix[1] * x + matrix[0] * y) / determinant)};
+  local.rotationRadians = 0;
+  const double extentX = std::abs(xx) * halfX + std::abs(yx) * halfY;
+  const double extentY = std::abs(xy) * halfX + std::abs(yy) * halfY;
+  local.verticalSize = float(2 * std::max(extentY, extentX * camera.height / camera.width));
+  auto inputs = Collect(local);
+  if (!inputs)
+    return {};
+  for (auto &instance : inputs->instances)
+    instance.matrix = runtime::MultiplyMatrices(matrix, instance.matrix);
+  return inputs;
+}
+std::optional<std::vector<Shape>>
+Tilemap::CollisionShapes(const runtime::TransformMatrix &matrix) const {
+  for (const auto v : matrix)
+    if (!std::isfinite(v) || std::abs(v) > 1e12)
+      return {};
+  if (matrix[3] || matrix[7] || matrix[11] || matrix[15] != 1)
+    return {};
+  auto shapes = CollisionShapes();
+  if (!shapes)
+    return {};
+  for (auto &shape : *shapes) {
+    const auto x = shape.center.x, y = shape.center.y;
+    const auto ex = shape.halfExtent.x, ey = shape.halfExtent.y;
+    shape.center = {float(matrix[0] * x + matrix[4] * y + matrix[12]),
+                    float(matrix[1] * x + matrix[5] * y + matrix[13])};
+    // The lightweight query contract remains axis-aligned; rigid-body fixtures use polygons.
+    shape.halfExtent = {float(std::abs(matrix[0]) * ex + std::abs(matrix[4]) * ey),
+                        float(std::abs(matrix[1]) * ex + std::abs(matrix[5]) * ey)};
+    if (!ValidateShape(shape))
+      return {};
+  }
+  return shapes;
 }
 std::optional<SpriteFrame> Tilemap::Extract(const Camera &camera,
                                             const AtlasResolver &resolve) const {

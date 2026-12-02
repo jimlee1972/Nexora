@@ -31878,3 +31878,12 @@ Modularity
 ```
 
 只有當上述 Gate 都通過，才進入 V2。
+
+
+## 2D 進階整合（2026-12-02）
+
+[六項功能交付](Advanced_Sprite_Plan.md) 取代較早的 Sprite／遮罩／動畫、主 Tilemap 與剛體
+延後範圍。場景持久化、Inspector 與 C／Zig 實體／pool 服務已實作；聚焦 Linux 契約、軟體
+Vulkan 原生像素及 Shipping 建置通過。✅ 六項實作已有 Linux 驗收，包含完整 gate 失敗項目
+的成功重跑及 32 次原生 source 替換；依更新的手動建置規則，同步版本手動 CI 仍待執行。既有 ED-WF
+所有權、TwoD 9/11、Editor 0/8 與實體 M6／M7／HD2D 驗收不變。

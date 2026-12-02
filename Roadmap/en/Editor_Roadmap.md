@@ -1,5 +1,15 @@
 # Nexora Graphical Editor Roadmap
 
+### Display startup failure context — manual CI pending
+
+The explicit-project display-acceptance wait now invokes the existing bounded process/X11
+observer after its original 15s deadline fails and before cleanup. It retains context without
+accepting a late window or changing the failed outcome, inputs, pixels or permissions. This
+diagnostic hook is implemented from newer main; compiled/native and negative-path validation
+remain pending a user-requested manual Action. It does not deliver the preserved failed UI
+overlay or classify its startup cause. See [scope and evidence](../../Tools/Build/evidence/EditorWorkflow/Display-Startup-Context-Linux.md).
+ED-WF-05/08/09 and milestone counts remain unchanged.
+
 ### ED-WF-05 → ED-WF-08 → ED-WF-09: later source55 Cloud result (2026-12-02)
 
 The [latest recorded cohort](../../Tools/Build/evidence/EditorWorkflow/ED-WF-05-08-09-Cloud-ReloadFailure-2026-12-02.md) is **not accepted**:
@@ -591,6 +601,13 @@ coverage remain open; ED-M0 through ED-M7 remain unchecked.
   Supporting compiler repair does not accept physical-host or graphical milestones.
 
 ### ED-M1 — Project and asset workspace
+
+- Persistent asset UUID/path separation is implemented for new ordinary imports and newly indexed
+  saved scenes. Existing sidecars and embedded 2D IDs are preserved; path-derived allocation remains
+  limited to compatibility mode. Regression coverage includes identical paths in independent roots,
+  source/project relocation, metadata loss, legacy IDs, duplicates and incremental scene saves.
+  Compiled/native acceptance is pending user-initiated manual CI; this does not complete ED-M1 or
+  change milestone counts. See [contract and validation status](../../Tests/Editor/asset-identity-contract.md).
 
 - ✅ Bounded owning filename/type keys now amortize changing filters in large indexed Content
   folders, with complete legacy fallback and source/folder/locale invalidation. Independent
@@ -2928,3 +2945,14 @@ and the [source/acceptance receipt](../../Tools/Build/evidence/EditorWorkflow/ED
 
 PR review followup covers maximum Clip closure cost, usable choices despite unrelated broken
 sources and slice selection across ID sorting/history; see the [review record](../../Tools/Build/evidence/EditorWorkflow/ED-WF-AtlasClip-Review-Linux-2026-11-16.md).
+
+
+## Advanced 2D integration (2026-12-02)
+
+The [six-feature delivery](Advanced_Sprite_Plan.md) supersedes earlier Sprite/mask/animation,
+main Tilemap and rigid-body deferrals. Scene persistence, Inspector and C/Zig entity/pool
+services are implemented; focused Linux contracts/native software Vulkan pixels and Shipping
+build pass. ✅ All six implementations have Linux acceptance, including complete-gate recoveries
+and 32 native source replacements. Synchronized-head manual CI remains pending under the updated
+manual-build policy. Existing ED-WF ownership,
+TwoD 9/11, Editor 0/8 and physical M6/M7/HD2D acceptance remain unchanged.

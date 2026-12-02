@@ -300,13 +300,21 @@ void FolderClipping(float dpi) {
 // Verify the emitted glyph mesh, rather than a copy of the label supplied to a widget.
 // Normalizing positions permits searching the full literal sequence in the actual draw list.
 void RequireLiteral(std::string_view text) {
+  const auto *window = ImGui::FindWindowByName("Content###nexora.content");
+  Require(window != nullptr, "Content window absent for literal glyph comparison");
   ImDrawList expected(ImGui::GetDrawListSharedData());
   expected._ResetForNewFrame();
   expected.PushClipRectFullScreen();
-  expected.PushTextureID(ImGui::GetFont()->ContainerAtlas->TexID);
+  expected.PushTexture(ImGui::GetFont()->OwnerAtlas->TexRef);
+  // Render restores the context font size. Reuse its existing bake/UVs, then compare
+  // geometry at the Content window's logical size without creating another atlas bake.
+  const auto scale = window->FontRefSize / ImGui::GetFontSize();
   expected.AddText(ImVec2(0, 0), IM_COL32_WHITE, text.data(), text.data() + text.size());
+  for (auto &vertex : expected.VtxBuffer) {
+    vertex.pos.x *= scale;
+    vertex.pos.y *= scale;
+  }
   Require(!expected.VtxBuffer.empty(), "literal expectation has no glyphs");
-  const auto *window = ImGui::FindWindowByName("Content###nexora.content");
   const auto &actual = window->DrawList->VtxBuffer;
   for (int start = 0; start + expected.VtxBuffer.Size <= actual.Size; ++start) {
     bool match = true;

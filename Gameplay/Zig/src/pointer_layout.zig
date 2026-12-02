@@ -5,8 +5,8 @@ export fn NexoraPointerLayout(index: u32) u64 {
     if (index == 0) return @sizeOf(T);
     if (index == 1) return @alignOf(T);
     comptime var slot = 2;
-    inline for (@typeInfo(T).@"struct".fields) |field| {
-        if (index == slot) return @offsetOf(T, field.name);
+    inline for (@typeInfo(T).@"struct".field_names) |field| {
+        if (index == slot) return @offsetOf(T, field);
         slot += 1;
     }
     if (index == slot) return @sizeOf(nx.GameplayHostV3);

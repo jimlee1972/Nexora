@@ -83,12 +83,14 @@ std::span<const std::uint32_t> DefaultFontCoverage() {
     ImFontAtlas atlas;
     ImFontConfig config;
     config.SizePixels = 13.0F;
-    auto *font = atlas.AddFontDefault(&config);
+    config.OversampleH = config.OversampleV = 1;
+    config.PixelSnapH = true;
+    auto *font = atlas.AddFontDefaultBitmap(&config);
     if (!font || !atlas.Build())
       throw std::runtime_error("Default Editor font coverage could not be built");
     std::vector<std::uint32_t> result;
-    for (const auto &glyph : font->Glyphs)
-      if (font->FindGlyphNoFallback(glyph.Codepoint))
+    for (const auto &glyph : font->GetFontBaked(config.SizePixels)->Glyphs)
+      if (font->GetFontBaked(config.SizePixels)->FindGlyphNoFallback(glyph.Codepoint))
         result.push_back(glyph.Codepoint);
     std::sort(result.begin(), result.end());
     result.erase(std::unique(result.begin(), result.end()), result.end());

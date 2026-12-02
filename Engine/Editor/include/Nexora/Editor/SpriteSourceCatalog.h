@@ -3,6 +3,13 @@
 #include "Nexora/Editor/ContentBrowser.h"
 #include "Nexora/Editor/EditorWorkspace.h"
 #include "Nexora/Editor/TwoDAssetImport.h"
+#include "Nexora/Runtime/GameAnimatorComponent.h"
+#include "Nexora/Runtime/GameMaskComponents.h"
+#include "Nexora/Runtime/GamePhysics2DComponent.h"
+#include "Nexora/Runtime/GameRenderComponents.h"
+#include "Nexora/Runtime/GameTilemapComponent.h"
+#include "Nexora/TwoD/AnimatorComponent.h"
+#include "Nexora/TwoD/Tilemap.h"
 
 namespace nexora::editor {
 class ProjectContentSession;
@@ -58,4 +65,50 @@ NEXORA_EDITOR_API bool AssignSpriteSources(SceneDocument &, std::span<const Scen
 NEXORA_EDITOR_API bool ClearSpriteSources(SceneDocument &, std::span<const SceneDocument::NodeKey>,
                                           SpriteSourceContentVersion, const ProjectContentSession &,
                                           bool editable);
+[[nodiscard]] NEXORA_EDITOR_API std::optional<runtime::GameSpriteRender>
+ReadSpriteRender(const OpaqueComponentInfo &);
+[[nodiscard]] NEXORA_EDITOR_API std::optional<runtime::GameSortingGroup>
+ReadSortingGroup(const OpaqueComponentInfo &);
+NEXORA_EDITOR_API bool AssignSpriteRender(SceneDocument &, std::span<const SceneDocument::NodeKey>,
+                                          std::optional<runtime::GameSpriteRender>,
+                                          SpriteSourceContentVersion, const ProjectContentSession &,
+                                          bool editable);
+NEXORA_EDITOR_API bool AssignSortingGroup(SceneDocument &, std::span<const SceneDocument::NodeKey>,
+                                          std::optional<runtime::GameSortingGroup>,
+                                          SpriteSourceContentVersion, const ProjectContentSession &,
+                                          bool editable);
+[[nodiscard]] NEXORA_EDITOR_API std::optional<twod::Tilemap>
+ReadSceneTilemap(const SceneDocument &, SceneDocument::NodeKey);
+NEXORA_EDITOR_API bool AssignSceneTilemap(SceneDocument &, SceneDocument::NodeKey,
+                                          std::optional<twod::Tilemap>, SpriteSourceContentVersion,
+                                          const ProjectContentSession &, bool editable);
+
+[[nodiscard]] NEXORA_EDITOR_API std::optional<twod::AnimationGraph>
+ReadSceneAnimator2D(const SceneDocument &, SceneDocument::NodeKey);
+[[nodiscard]] NEXORA_EDITOR_API std::optional<twod::SpriteMaskSettings>
+ReadSceneSpriteMask(const SceneDocument &, SceneDocument::NodeKey);
+[[nodiscard]] NEXORA_EDITOR_API std::optional<twod::SpriteMaskReceiver>
+ReadSceneMaskReceiver(const SceneDocument &, SceneDocument::NodeKey);
+NEXORA_EDITOR_API bool AssignSceneSpriteMask(SceneDocument &, SceneDocument::NodeKey,
+                                             std::optional<twod::SpriteMaskSettings>,
+                                             SpriteSourceContentVersion,
+                                             const ProjectContentSession &, bool editable);
+NEXORA_EDITOR_API bool AssignSceneMaskReceiver(SceneDocument &, SceneDocument::NodeKey,
+                                               std::optional<twod::SpriteMaskReceiver>,
+                                               SpriteSourceContentVersion,
+                                               const ProjectContentSession &, bool editable);
+
+NEXORA_EDITOR_API bool AssignSceneAnimator2D(SceneDocument &, SceneDocument::NodeKey,
+                                             std::optional<twod::AnimationGraph>,
+                                             SpriteSourceContentVersion,
+                                             const ProjectContentSession &, bool editable);
+
+#if defined(NEXORA_HAS_PHYSICS_2D)
+[[nodiscard]] NEXORA_EDITOR_API std::optional<physics2d::BodyDef>
+ReadSceneBody2D(const SceneDocument &, SceneDocument::NodeKey);
+NEXORA_EDITOR_API bool AssignSceneBodies2D(SceneDocument &, std::span<const SceneDocument::NodeKey>,
+                                           std::optional<physics2d::BodyDef>,
+                                           SpriteSourceContentVersion,
+                                           const ProjectContentSession &, bool editable);
+#endif
 } // namespace nexora::editor

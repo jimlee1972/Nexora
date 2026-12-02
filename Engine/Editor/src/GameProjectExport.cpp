@@ -1,9 +1,16 @@
 #include "Nexora/Editor/GameProjectExport.h"
 #include "Nexora/Editor/MaterialAssetCatalog.h"
 #include "Nexora/Editor/MeshAssetCatalog.h"
+#include "Nexora/Runtime/GameAnimatorComponent.h"
+#include "Nexora/Runtime/GameMaskComponents.h"
+#include "Nexora/Runtime/GamePhysics2DComponent.h"
+#include "Nexora/Runtime/GameRenderComponents.h"
+#include "Nexora/Runtime/GameTilemapComponent.h"
 #if defined(NEXORA_HAS_2D)
 #include "Nexora/Editor/TwoDAssetImport.h"
+#include "Nexora/TwoD/AnimatorComponent.h"
 #include "Nexora/TwoD/GameSpriteAssets.h"
+#include "Nexora/TwoD/Tilemap.h"
 #endif
 
 #include <algorithm>
@@ -44,12 +51,48 @@ std::optional<runtime::ByteBuffer> CookGameProject(const GameProjectExportInput 
     admission.scenes.push_back({scene.entry.id, scene.entry.path, true});
     package_bytes += 20 + scene.entry.path.size();
     for (const auto &node : scene.capture.nodes)
-      for (const auto &opaque : node.opaque)
+      for (const auto &opaque : node.opaque) {
+        if (opaque.type == runtime::kGameAnimator2DType ||
+            opaque.type_name == runtime::kGameAnimator2DName) {
+#if defined(NEXORA_HAS_2D)
+          if (!twod::DecodeAnimatorComponent(opaque.type, opaque.type_name,
+                                             std::as_bytes(std::span(opaque.data))))
+            return Reject<runtime::ByteBuffer>(error, "Invalid required Animator2D component.");
+#else
+          return Reject<runtime::ByteBuffer>(error, "Required Animator2D components need TwoD.");
+#endif
+        }
+        if (opaque.type == runtime::kGameBody2DType ||
+            opaque.type_name == runtime::kGameBody2DName) {
+#if defined(NEXORA_HAS_PHYSICS_2D)
+          if (!runtime::IsGameBody2DComponent(opaque.type, opaque.type_name,
+                                              std::as_bytes(std::span(opaque.data))) ||
+              !physics2d::DecodeBody(std::as_bytes(std::span(opaque.data))))
+            return Reject<runtime::ByteBuffer>(error, "Invalid required Body2D component.");
+#else
+          return Reject<runtime::ByteBuffer>(error, "Required Body2D components need Physics2D.");
+#endif
+        }
         if (opaque.type != kMaterialAssetReferenceType &&
             opaque.type_name != kMaterialAssetReferenceName &&
+            !runtime::ReadGameSpriteMask(opaque.type, opaque.type_name,
+                                         std::as_bytes(std::span(opaque.data))) &&
+            !runtime::ReadGameMaskReceiver(opaque.type, opaque.type_name,
+                                           std::as_bytes(std::span(opaque.data))) &&
+            !runtime::ReadGameAnimator2D(opaque.type, opaque.type_name,
+                                         std::as_bytes(std::span(opaque.data))) &&
+            !runtime::IsGameBody2DComponent(opaque.type, opaque.type_name,
+                                            std::as_bytes(std::span(opaque.data))) &&
+            !runtime::ReadGameTilemapReference(opaque.type, opaque.type_name,
+                                               std::as_bytes(std::span(opaque.data))) &&
+            !runtime::ReadGameSpriteRender(opaque.type, opaque.type_name,
+                                           std::as_bytes(std::span(opaque.data))) &&
+            !runtime::ReadGameSortingGroup(opaque.type, opaque.type_name,
+                                           std::as_bytes(std::span(opaque.data))) &&
             !runtime::ReadGameSpriteSourceReference(opaque.type, opaque.type_name,
                                                     std::as_bytes(std::span(opaque.data))))
           return Reject<runtime::ByteBuffer>(error, "Unsupported required opaque game component.");
+      }
   }
   if (!ValidateProjectBuildSettings(admission, error))
     return std::nullopt;
@@ -77,6 +120,20 @@ std::optional<runtime::ByteBuffer> CookGameProject(const GameProjectExportInput 
             if (const auto source = runtime::ReadGameSpriteSourceReference(
                     opaque.type, opaque.type_name, std::as_bytes(std::span(opaque.data))))
               roots.insert(*source);
+            else if (const auto atlas = runtime::ReadGameTilemapReference(
+                         opaque.type, opaque.type_name, std::as_bytes(std::span(opaque.data))))
+              roots.insert(*atlas);
+            else if (const auto mask = runtime::ReadGameSpriteMask(
+                         opaque.type, opaque.type_name, std::as_bytes(std::span(opaque.data))))
+              roots.insert(mask->source);
+            else if (const auto animator = runtime::ReadGameAnimator2D(
+                         opaque.type, opaque.type_name, std::as_bytes(std::span(opaque.data))))
+              for (const auto clip : animator->clips) {
+                roots.insert(clip);
+                if (std::ranges::find(package.animation_clips, clip) ==
+                    package.animation_clips.end())
+                  package.animation_clips.push_back(clip);
+              }
         blob.dependencies.insert(blob.dependencies.end(), roots.begin(), roots.end());
       }
     package.scenes.push_back(scene.entry);
@@ -135,7 +192,8 @@ CaptureGameProject(const ProjectWorkspace &workspace, ProjectBuildSettings setti
 #endif
   std::unordered_set<runtime::AssetUuid, runtime::AssetUuidHash> used_meshes, used_materials;
 #if defined(NEXORA_HAS_2D)
-  std::unordered_set<runtime::AssetUuid, runtime::AssetUuidHash> used_sprites;
+  std::unordered_set<runtime::AssetUuid, runtime::AssetUuidHash> used_sprites, required_sources,
+      tile_roots;
 #endif
   std::size_t text_bytes = 0, geometry_bytes = 0, entity_count = 0;
   for (const auto &entry : settings.scenes) {
@@ -188,9 +246,97 @@ CaptureGameProject(const ProjectWorkspace &workspace, ProjectBuildSettings setti
           if (!source || ++sprite_references > 4096)
             return Reject<GameProjectExportInput>(error, "Unsupported saved Sprite reference.");
           used_sprites.insert(*source);
+          required_sources.insert(*source);
           continue;
 #else
           return Reject<GameProjectExportInput>(error, "Saved Sprite references require TwoD.");
+#endif
+        }
+        if (opaque.type == runtime::kGameBody2DType ||
+            opaque.type_name == runtime::kGameBody2DName) {
+#if defined(NEXORA_HAS_PHYSICS_2D)
+          const auto bytes = std::as_bytes(std::span(opaque.data));
+          if (!runtime::IsGameBody2DComponent(opaque.type, opaque.type_name, bytes) ||
+              !physics2d::DecodeBody(bytes))
+            return Reject<GameProjectExportInput>(error, "Unsupported saved Body2D component.");
+          continue;
+#else
+          return Reject<GameProjectExportInput>(error,
+                                                "Saved Body2D components require Physics2D.");
+#endif
+        }
+        if (opaque.type == runtime::kGameSpriteMaskType ||
+            opaque.type_name == runtime::kGameSpriteMaskName) {
+#if defined(NEXORA_HAS_2D)
+          const auto mask = twod::DecodeMaskComponent(opaque.type, opaque.type_name,
+                                                      std::as_bytes(std::span(opaque.data)));
+          if (!mask)
+            return Reject<GameProjectExportInput>(error,
+                                                  "Unsupported saved Sprite mask component.");
+          used_sprites.insert(mask->source);
+          required_sources.insert(mask->source);
+          continue;
+#else
+          return Reject<GameProjectExportInput>(error, "Saved Sprite masks require TwoD.");
+#endif
+        }
+        if (opaque.type == runtime::kGameMaskReceiverType ||
+            opaque.type_name == runtime::kGameMaskReceiverName) {
+#if defined(NEXORA_HAS_2D)
+          if (!twod::DecodeMaskReceiverComponent(opaque.type, opaque.type_name,
+                                                 std::as_bytes(std::span(opaque.data))))
+            return Reject<GameProjectExportInput>(error, "Unsupported saved Sprite mask receiver.");
+          continue;
+#else
+          return Reject<GameProjectExportInput>(error, "Saved Sprite mask receivers require TwoD.");
+#endif
+        }
+        if (opaque.type == runtime::kGameAnimator2DType ||
+            opaque.type_name == runtime::kGameAnimator2DName) {
+#if defined(NEXORA_HAS_2D)
+          const auto graph = twod::DecodeAnimatorComponent(opaque.type, opaque.type_name,
+                                                           std::as_bytes(std::span(opaque.data)));
+          if (!graph)
+            return Reject<GameProjectExportInput>(error, "Unsupported saved Animator2D component.");
+          for (const auto clip : twod::AnimationGraphClips(*graph)) {
+            used_sprites.insert(clip);
+            if (std::ranges::find(input.animation_clips, clip) == input.animation_clips.end())
+              input.animation_clips.push_back(clip);
+          }
+          continue;
+#else
+          return Reject<GameProjectExportInput>(error, "Saved Animator2D requires TwoD.");
+#endif
+        }
+        if (opaque.type == runtime::kGameTilemapType ||
+            opaque.type_name == runtime::kGameTilemapName) {
+#if defined(NEXORA_HAS_2D)
+          const auto bytes = std::as_bytes(std::span(opaque.data));
+          const auto atlas =
+              runtime::ReadGameTilemapReference(opaque.type, opaque.type_name, bytes);
+          if (!atlas || !twod::Tilemap::Decode(bytes))
+            return Reject<GameProjectExportInput>(error, "Unsupported saved Tilemap component.");
+          used_sprites.insert(*atlas);
+          tile_roots.insert(*atlas);
+          continue;
+#else
+          return Reject<GameProjectExportInput>(error, "Saved Tilemap requires TwoD.");
+#endif
+        }
+        if (opaque.type == runtime::kGameSpriteRenderType ||
+            opaque.type_name == runtime::kGameSpriteRenderName ||
+            opaque.type == runtime::kGameSortingGroupType ||
+            opaque.type_name == runtime::kGameSortingGroupName) {
+#if defined(NEXORA_HAS_2D)
+          const auto bytes = std::as_bytes(std::span(opaque.data));
+          if (!runtime::ReadGameSpriteRender(opaque.type, opaque.type_name, bytes) &&
+              !runtime::ReadGameSortingGroup(opaque.type, opaque.type_name, bytes))
+            return Reject<GameProjectExportInput>(error,
+                                                  "Unsupported saved Sprite render component.");
+          continue;
+#else
+          return Reject<GameProjectExportInput>(error,
+                                                "Saved Sprite render components require TwoD.");
 #endif
         }
         if (opaque.type != kMaterialAssetReferenceType &&
@@ -213,7 +359,7 @@ CaptureGameProject(const ProjectWorkspace &workspace, ProjectBuildSettings setti
 #if defined(NEXORA_HAS_2D)
   if (used_sprites.size() > runtime::kMaximumProjectPackageAssets)
     return Reject<GameProjectExportInput>(error, "Saved Sprite roots exceed 4096 assets.");
-  const auto source_roots = used_sprites;
+  const auto source_roots = required_sources;
   for (const auto id : input.animation_clips)
     used_sprites.insert(id);
   if (used_sprites.size() > runtime::kMaximumProjectPackageAssets)
@@ -268,6 +414,10 @@ CaptureGameProject(const ProjectWorkspace &workspace, ProjectBuildSettings setti
     if (!typed->Source(root))
       return Reject<GameProjectExportInput>(error,
                                             "Saved Sprite reference does not name a source.");
+  for (const auto root : tile_roots)
+    if (!typed->ResolveAtlas(root))
+      return Reject<GameProjectExportInput>(error,
+                                            "Saved Tilemap reference does not name an Atlas.");
   for (const auto root : input.animation_clips)
     if (!typed->ResolveClip(root))
       return Reject<GameProjectExportInput>(error, "Animation root does not name a Clip.");

@@ -1,5 +1,13 @@
 # Nexora 圖形化 Editor Roadmap
 
+### 顯示啟動失敗資訊：待手動 CI
+
+指定專案的顯示驗收在原有 15 秒等待失敗後、清理前，呼叫既有且有界限的程序／X11
+觀察器。它保留狀態，不接受遲到視窗，也不改變失敗結果、輸入、像素或權限。
+此診斷接點從較新的 main 實作；編譯／原生與失敗路徑驗證仍待使用者要求的手動 Action。
+它不交付已保留的失敗 UI 覆蓋，也不判定啟動失敗根因。詳見[範圍與證據](../../Tools/Build/evidence/EditorWorkflow/Display-Startup-Context-Linux.md)。
+ED-WF-05／08／09 與里程碑計數維持不變。
+
 ### ED-WF-05 → ED-WF-08 → ED-WF-09：後續 source55 雲端結果（2026-12-02）
 
 [最新一輪紀錄](../../Tools/Build/evidence/EditorWorkflow/ED-WF-05-08-09-Cloud-ReloadFailure-2026-12-02.md)維持**未驗收**：Development
@@ -540,6 +548,12 @@ Wireframe 或孤立的 widget demo 不構成本 milestone 完成。
   此支援性編譯修復不接受實體主機或圖形化 milestone。
 
 ### ED-M1 — Project 與 Asset workspace
+
+- 新的一般素材匯入與新儲存場景索引已實作持久 UUID／路徑分離，保留既有 sidecar 及
+  2D 內嵌 ID；路徑衍生配置僅留在相容模式。回歸案例涵蓋不同根目錄的相同路徑、素材／
+  專案搬移、metadata 遺失、舊 ID、重複 ID 及增量場景儲存。編譯／原生驗收仍待使用者
+  手動啟動 CI；不代表 ED-M1 完成，也不變更里程碑計數。
+  詳見[契約與驗證狀態](../../Tests/Editor/asset-identity-contract.md)。
 
 - ✅ 大型 indexed Content 資料夾以有界 owning 檔名／類型 key 攤提搜尋條件切換成本，
   保留完整 legacy fallback，並於來源／資料夾／locale 變更時失效。獨立結果／排序、
@@ -2771,3 +2785,12 @@ Workflow **5/9**、圖形化 Editor **0/8**、TwoD **9/11**、ED-WF-07／08 及�
 
 PR review followup 補強最大 Clip 閉包成本、無關損壞來源下的可用選項，以及 ID 排序／歷史後的
 切片選取；詳見[review 紀錄](../../Tools/Build/evidence/EditorWorkflow/ED-WF-AtlasClip-Review-Linux-2026-11-16.md)。
+
+
+## 2D 進階整合（2026-12-02）
+
+[六項功能交付](Advanced_Sprite_Plan.md) 取代較早的 Sprite／遮罩／動畫、主 Tilemap 與剛體
+延後範圍。場景持久化、Inspector 與 C／Zig 實體／pool 服務已實作；聚焦 Linux 契約、軟體
+Vulkan 原生像素及 Shipping 建置通過。✅ 六項實作已有 Linux 驗收，包含完整 gate 失敗項目
+的成功重跑及 32 次原生 source 替換；依更新的手動建置規則，同步版本手動 CI 仍待執行。既有 ED-WF
+所有權、TwoD 9/11、Editor 0/8 與實體 M6／M7／HD2D 驗收不變。

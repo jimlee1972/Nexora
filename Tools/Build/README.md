@@ -103,8 +103,15 @@ Linux sanitizer 原始 CTest 失敗狀態持續保留；僅失敗後收集公開
 
 ## Native Zig test linking
 
+Zig 0.17.1 no longer provides `@cImport`. ABI tests declare `C_HEADER` through
+`nexora_add_zig_test`; `RunZigAbiTest.py` translates that canonical header with the selected Zig
+compiler on every test invocation, then imports the generated `c` module. Included C headers
+therefore cannot leave stale ABI evidence. Translation and test failures propagate normally,
+and generated files stay in the binary tree. Translation caches are shared within that test
+directory while each test owns its generated module and local cache.
+
 `nexora_add_zig_test` runs ordinary `zig test` on Linux and Windows. On macOS,
-`RunZigTestWithHostLinker.py` asks Zig 0.14 to emit assembly for its standard test runner, then
+`RunZigTestWithHostLinker.py` asks Zig to emit assembly for its standard test runner, then
 builds Zig's bundled compiler-rt object, then uses the configured C++ compiler and optional SDK
 sysroot to assemble/link and execute it. The compiler-rt object supplies quad-precision conversions
 used by Zig's UBSan diagnostics that Apple Clang's runtime does not provide.

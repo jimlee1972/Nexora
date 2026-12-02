@@ -22,6 +22,11 @@ bool ValidateSceneReferences(const SpriteScene &scene, const Atlas &atlas, const
         !detail::ResolveSpriteAssetWithValidatedAtlas(source, atlas, std::move(witness)))
       return false;
   }
+  for (const auto &[id, mask] : scene.Masks()) {
+    static_cast<void>(id);
+    if (!catalog.contains(mask.source))
+      return false;
+  }
   for (const auto &[id, sprite] : scene.Sprites()) {
     (void)id;
     if (sprite.source ? !catalog.contains(*sprite.source)
@@ -34,6 +39,17 @@ bool ValidateSceneReferences(const SpriteScene &scene, const Atlas &atlas, const
     for (const auto &frame : clip.frames)
       if (frame.source ? !catalog.contains(*frame.source) : !atlas.Find(frame.region))
         return false;
+  }
+  for (const auto &[entity, graph] : scene.Animators()) {
+    if (!scene.Find(entity) || !graph || !ValidateAnimationGraph(*graph))
+      return false;
+    for (const auto &state : graph->states) {
+      if (!ClipUsesSources(state.clip) && state.clip.atlas != atlas.id)
+        return false;
+      for (const auto &frame : state.clip.frames)
+        if (frame.source ? !catalog.contains(*frame.source) : !atlas.Find(frame.region))
+          return false;
+    }
   }
   if (!tiles.Tiles().empty()) {
     if (tiles.atlas != atlas.id)

@@ -7,8 +7,8 @@ export fn NexoraServicesLayout(kind: u32, field: u32) u64 {
         if (kind == i) {
             if (field == 0) return @sizeOf(T);
             if (field == 1) return @alignOf(T);
-            inline for (@typeInfo(T).@"struct".fields, 2..) |f, j| {
-                if (field == j) return @offsetOf(T, f.name);
+            inline for (@typeInfo(T).@"struct".field_names, 2..) |f, j| {
+                if (field == j) return @offsetOf(T, f);
             }
         }
     }

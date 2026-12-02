@@ -104,6 +104,11 @@ Remote inspector/profiler transports, authentication, device discovery, and Andr
 Server host adapters remain target-host gates; this Linux portable layer does not claim remote
 observation on those devices.
 
+Network now provides a separate mandatory-DTLS reference adapter, bounded collector and Linux
+process sampler over this unchanged schema. Its compiled/native acceptance is pending an explicit
+manual Action; see the [Network contract](../Network/README.md#remote-diagnostics-reference-transport-manual-acceptance-pending).
+Core keeps no dependency on Network and its standalone aggregator remains caller-bounded.
+
 ## Persistent process diagnostics
 
 `Diagnostics.h` owns a reference-counted process diagnostic session. Applications use

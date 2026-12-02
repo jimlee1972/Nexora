@@ -26,3 +26,11 @@ provider, over-budget input or provider failure. It does not hash files implicit
 log input or read network/environment configuration. OpenSSL's platform/library setup remains
 host configuration. Installed library availability does not guarantee algorithm availability
 under every provider/FIPS policy; such operational failures reject verification.
+
+
+The production `SignedLiveOps.py` commandlet defines a separate domain-bound manifest policy and
+uses an explicitly selected OpenSSL >=3 executable. Its raw Ed25519 key/signature/message format
+can be consumed by VerifyEd25519; the native provider selection and disabled behavior above remain
+unchanged. Trusted-key actions/context, persistent generation state, health acknowledgement and
+staging remain host responsibilities. This tool implementation is pending user-requested manual
+acceptance; see [the production contract](../../Tools/Production/README.md).

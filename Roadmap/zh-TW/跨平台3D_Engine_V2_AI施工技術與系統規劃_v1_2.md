@@ -2380,6 +2380,10 @@ compute SPIR-V executor 另有[實際獨立 Worker 證據](../../Tools/Productio
 並使用 SDK／platform 指紋與 capability 篩選租約。完整 asset／shader profile、production hosting 與
 fleet 部署仍待完成。
 
+Signed LiveOps 程式碼與手動 Action 測試矩陣現已加入 Ed25519 context／action policy、
+交易式持久化啟用、健康確認後的向前回滾與持久化 pin／drain。執行驗收待使用者明確要求的
+Action；詳見[驗證狀態](../../Tools/Production/signed-liveops-validation.md)。此 gate 維持未標記。
+
 這些 foundation 不會取代 production media backend、hosted／distributed build infrastructure、
 Android／iOS／Desktop／Server remote-tool host、完整 reference project、24h+ soak 或真實
 mobile thermal evidence 的驗收。因此 V2-M9、M10、M11、M12 仍維持未標記。

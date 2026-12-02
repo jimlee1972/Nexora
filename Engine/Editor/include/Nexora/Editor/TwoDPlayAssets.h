@@ -31,6 +31,7 @@ public:
   [[nodiscard]] std::shared_ptr<const twod::SpriteAsset> SpriteSource(runtime::AssetUuid) const;
 
 private:
+  friend class ProjectTwoDPlayAssets;
   TwoDPlayAssets() = default;
   std::uint64_t generation_{};
   std::size_t payload_bytes_{};

@@ -442,11 +442,12 @@ bool CreateTwoDLinearPipelines() {
     DestroyTwoDLinear();
     return false;
   }
-  const VkDescriptorSetLayout allLayouts[]{layouts[0], twoDLightingLayout_, layouts[0]};
+  const VkDescriptorSetLayout allLayouts[]{layouts[0], twoDLightingLayout_, layouts[0],
+                                           spriteMaskLayout_};
   const VkPushConstantRange push{VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0,
                                  sizeof(TwoDShaderConstants)};
   const VkPipelineLayoutCreateInfo layoutCreate{
-      VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO, nullptr, 0, 3, allLayouts, 1, &push};
+      VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO, nullptr, 0, 4, allLayouts, 1, &push};
   if (vkCreatePipelineLayout(device_, &layoutCreate, nullptr, &twoDLinearLayout_) != VK_SUCCESS) {
     DestroyTwoDLinear();
     return false;
@@ -704,6 +705,11 @@ SurfaceStatus DrawTwoDLinear(const TwoDLinearDrawData &data) override {
   for (const auto &c : data.world.commands)
     if (!uiTextures_.contains(c.textureId))
       return SurfaceStatus::InvalidDescriptor;
+  if (!SpriteMaskTexturesAvailable(data.world.commands))
+    return SurfaceStatus::InvalidDescriptor;
+  auto *maskPass = CreateSpriteMaskPass(frame, data.world.commands);
+  if (!maskPass)
+    return SurfaceStatus::DeviceLost;
   const auto vertices = std::as_bytes(data.world.vertices);
   const auto instances = std::as_bytes(data.world.spriteInstances);
   const auto instanceOffset = (vertices.size() + data.world.indices.size() + 3U) & ~std::size_t(3);
@@ -830,8 +836,10 @@ SurfaceStatus DrawTwoDLinear(const TwoDLinearDrawData &data) override {
                        data.world.indices32Bit ? VK_INDEX_TYPE_UINT32 : VK_INDEX_TYPE_UINT16);
   std::size_t commandIndex{};
   for (const auto &c : data.world.commands) {
+    BindSpriteMask(frame.commands, twoDLinearLayout_, *maskPass, c.spriteMask.get());
     transform.SetStyle(data.lighting ? data.lighting->styles[commandIndex]
                                      : TwoDLightingStyle{UINT32_MAX, 0, 0, 0});
+    transform.sampleBounds = c.sampleBounds;
     ++commandIndex;
     vkCmdPushConstants(frame.commands, twoDLinearLayout_,
                        VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0,

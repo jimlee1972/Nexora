@@ -4011,6 +4011,13 @@ Replay
 
 ## V2-M7 — Navigation / Crowd / AI V2
 
+> **烘焙網格串流實作，待手動驗收（2026-12-02）：** AI 已加入有界版本化三角面 Tile、
+> 真實目錄來源與 Core 讀取／解碼 Job、共邊 Portal、原子常駐拓樸替換／卸載，以及經既有
+> 查詢排程器產生、驗證世代的表面路徑。已撰寫檔案／取消／Worker 生命週期、上限、接縫
+> 缺口與同大小替換過期測試，但**尚未編譯或執行**。詳見
+> [驗證狀態](../../Tests/AI/navmesh-streaming-validation.md)。Recast 烘焙、自動分區需求／Pin、
+> 動態障礙與正式 V2-M7 驗收仍未完成。
+
 > **施工狀態：進行中。** 第一個 portable vertical slice 新增 renderer-free 的 `NexoraAI`
 > module，包含 hierarchical region/node routing、hard-budget navigation query scheduler、
 > generic influence/cost field、只輸出 `CharacterIntent` 的 local crowd avoidance、
@@ -4200,6 +4207,12 @@ Capture / Encoder optional
 > 詳見[Executor 證據](../../Tools/Production/production-executors-acceptance.md)。完整 asset／shader
 > profile、engine ingestion、worker fleet／hosted availability、保留紀錄管理、簽章與 production rollout
 > 仍待完成，因此 V2-M10 尚未驗收。
+>
+> Signed LiveOps 程式碼現已加入，但待使用者明確要求的手動驗收：domain／context 綁定 Ed25519
+> manifest、不可變 trusted-key action、交易式持久化世代啟用、明確健康確認後的向前回滾、持久化
+> pin／drain 與有上限的內容／snapshot 接單。測試矩陣已撰寫、尚未執行；詳見
+> [驗證狀態](../../Tools/Production/signed-liveops-validation.md)。簽章／rollout gate 在取得執行證據前
+> 維持未標記。
 
 施工：
 
@@ -4227,6 +4240,13 @@ Remote Content Verification
 ---
 
 ## V2-M11 — Remote Tools / Device Profiling / Production Diagnostics
+
+> **雲端實作，待驗收（2026-12-02）：** Network 已加入強制 DTLS 的固定端點診斷傳輸、
+> 驗證身分的註冊／到期端點目錄、有界分段記錄／收集器，以及讀取實際 Linux process
+> CPU／RSS／IO 的介面。新增三項測試含獨立 producer／collector 程序，但依手動建置規則，
+> **尚未編譯或執行**，須等待使用者明確要求手動 Action。詳見
+> [驗證狀態](../../Tests/Network/remote-diagnostics-validation.md)。正式探索、Host instrumentation、
+> 其他作業系統／裝置後端及 V2-M11 驗收仍未完成。
 
 > **Portable foundation 進行中（2026-09-27）：** Core 現已擁有版本化 remote diagnostics
 > wire schema 與 headless `TraceAggregator`，支援 unified Trace ID、streaming／network／

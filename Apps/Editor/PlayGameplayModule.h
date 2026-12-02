@@ -222,7 +222,20 @@ public:
     return world && world_ == world;
   }
   bool FixedUpdate(double seconds) {
-    return !IsLoaded() || !module_->SupportsFixedUpdate() || module_->FixedUpdate(seconds);
+    if (IsLoaded() && module_->SupportsFixedUpdate() && !module_->FixedUpdate(seconds))
+      return false;
+    return AdvanceAuthoredPhysics(seconds);
+  }
+  bool AdvanceAuthoredPhysics(double seconds) {
+#if defined(NEXORA_HAS_2D)
+    if (two_d_) {
+      world_->EndFrame();
+      return two_d_->AdvanceSimulation(seconds);
+    }
+#else
+    static_cast<void>(seconds);
+#endif
+    return true;
   }
   bool Update(double seconds) {
     if (!IsLoaded())
@@ -361,7 +374,8 @@ private:
 #if defined(NEXORA_HAS_2D)
   // Internal candidate preparation also calls this over its already forked owner.
   bool BindGameSprites(runtime::World &world, twod::GameSpriteSession *sprites) {
-    if (!sprites || &sprites->WorldOwner() != &world || !sprites->Available())
+    if (!sprites || &sprites->WorldOwner() != &world || !sprites->Available() ||
+        !sprites->Bridge().PrepareAnimations())
       return false;
     game_two_d_.emplace(gate_, sprites->Bridge());
     game_sprites_ = sprites;

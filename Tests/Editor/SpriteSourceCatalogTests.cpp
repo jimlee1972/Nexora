@@ -146,6 +146,9 @@ void Transactions(const std::filesystem::path &root) {
   Write(root / "Content/Atlas.nx2atlas", Atlas());
   Write(root / "Content/Source.nx2sprite", twod::EncodeSpriteAsset(Source()));
   Write(root / "Content/Second.nx2sprite", twod::EncodeSpriteAsset(Source(secondId, 3)));
+  const twod::Clip animatorClip{
+      {79, 83}, {}, true, {{0, .25, "", sourceId}, {0, .25, "frame", secondId}}};
+  Write(root / "Content/Animator.nx2clip", twod::EncodeClip(animatorClip));
   editor::AssetWorkspace assets;
   Check(assets.ImportTree(root / "Content", {}, {}, editor::AssetIdentityMode::PersistentReadWrite),
         "persistent typed index");
@@ -171,6 +174,107 @@ void Transactions(const std::filesystem::path &root) {
             world.SaveScene(id) == runtimeBefore && scene.Undo() &&
             scene.PrepareSave()->Bytes() == initial && scene.Redo(),
         "batch assignment was not one metadata-only Undo/Redo");
+  const auto renderBefore = scene.PrepareSave()->Bytes();
+  Check(editor::AssignSortingGroup(scene, keys, runtime::GameSortingGroup{2, 7, true}, version,
+                                   content, true),
+        "authoring SortingGroup assignment");
+  runtime::GameSpriteRender render{0, 8, 7, first};
+  Check(!editor::AssignSpriteRender(scene, keys, runtime::GameSpriteRender{1, 8, 7, first}, version,
+                                    content, true),
+        "trimmed source admitted sliced drawing");
+  Check(editor::AssignSpriteRender(scene, keys, render, version, content, true) &&
+            !editor::AssignSortingGroup(scene, keys, std::nullopt, version, content, true) &&
+            !editor::ClearSpriteSources(scene, keys, version, content, true),
+        "authored references became orphaned");
+  Check(!editor::AssignSpriteRender(scene, keys, render, version, content, false) && scene.Undo() &&
+            scene.Undo() && scene.PrepareSave()->Bytes() == renderBefore && scene.Redo() &&
+            scene.Redo(),
+        "render component authority or Undo/Redo");
+  Check(scene.Select(std::span(keys).first(1)) && scene.DuplicateSelection(),
+        "grouped Sprite duplicate");
+  const auto copied = scene.Selection().front();
+  const auto copiedInfo = scene.InspectOpaqueComponents(*scene.Key(copied));
+  bool remapped{};
+  for (const auto &component : *copiedInfo)
+    if (const auto value = editor::ReadSpriteRender(component))
+      remapped |= value->group == copied;
+  Check(remapped && scene.Undo() && scene.Select(std::span(keys).first(1)) &&
+            scene.DeleteSelection(),
+        "copied SortingGroup references were not remapped");
+  const auto surviving = scene.InspectOpaqueComponents(keys[1]);
+  bool detached{};
+  for (const auto &component : *surviving)
+    if (const auto value = editor::ReadSpriteRender(component))
+      detached |= value->group == 0;
+  Check(detached && scene.Undo() && scene.Select(keys), "deleted SortingGroup references or Undo");
+  const auto renderSaved = root / "RenderReferences.scene";
+  Check(scene.Save(renderSaved), "render component scene save");
+  Check(scene.Undo() && scene.Undo(), "restore reference-only test fixture");
+  Check(scene.Select(std::span(keys).first(1)), "Tilemap selection");
+  twod::Tilemap tiles;
+  tiles.atlas = atlasId;
+  const twod::Tile tile{2, 3, 4, 1, true};
+  Check(tiles.Paint(std::span(&tile, 1)) &&
+            editor::AssignSceneTilemap(scene, keys[0], tiles, version, content, true) &&
+            editor::ReadSceneTilemap(scene, keys[0])->Tiles().size() == 1,
+        "authored Tilemap assignment");
+  const auto tileBytes = scene.PrepareSave()->Bytes();
+  auto invalidTiles = tiles;
+  const twod::Tile invalidCell{2, 3, 4, 99, true};
+  Check(invalidTiles.Paint(std::span(&invalidCell, 1)) &&
+            !editor::AssignSceneTilemap(scene, keys[0], invalidTiles, version, content, true) &&
+            !editor::AssignSceneTilemap(scene, keys[0], tiles, version, content, false) &&
+            scene.PrepareSave()->Bytes() == tileBytes && scene.Undo() &&
+            !editor::ReadSceneTilemap(scene, keys[0]) && scene.Redo() &&
+            editor::ReadSceneTilemap(scene, keys[0])->Encode() == tiles.Encode() && scene.Undo() &&
+            scene.Select(keys),
+        "Tilemap authority, validation or Undo/Redo");
+  Check(scene.Select(std::span(keys).first(1)), "Mask selection");
+  const auto withoutMask = scene.PrepareSave()->Bytes();
+  const twod::SpriteMaskSettings mask{sourceId};
+  Check(editor::AssignSceneSpriteMask(scene, keys[0], mask, version, content, true) &&
+            editor::ReadSceneSpriteMask(scene, keys[0]) &&
+            editor::AssignSceneMaskReceiver(
+                scene, keys[0],
+                twod::SpriteMaskReceiver{twod::SpriteMaskInteraction::Inside, keys[0].id}, version,
+                content, true),
+        "mask writer and receiver assignment");
+  const auto withMask = scene.PrepareSave()->Bytes();
+  Check(
+      !editor::AssignSceneSpriteMask(scene, keys[0], std::nullopt, version, content, true) &&
+          !editor::AssignSceneMaskReceiver(scene, keys[0], std::nullopt, version, content, false) &&
+          !editor::ClearSpriteSources(scene, std::span(keys).first(1), version, content, true) &&
+          scene.PrepareSave()->Bytes() == withMask && scene.Undo() && scene.Undo() &&
+          scene.PrepareSave()->Bytes() == withoutMask && scene.Redo() && scene.Redo() &&
+          scene.PrepareSave()->Bytes() == withMask && scene.Undo() && scene.Undo() &&
+          scene.Select(keys),
+      "mask lifetime, authority and Undo/Redo");
+  Check(scene.Select(std::span(keys).first(1)), "Animator selection");
+  twod::AnimationGraph graph;
+  graph.id = {89, 97};
+  graph.entry = 1;
+  graph.states = {{1, animatorClip, 1}};
+  const auto withoutAnimator = scene.PrepareSave()->Bytes();
+  Check(editor::AssignSceneAnimator2D(scene, keys[0], graph, version, content, true) &&
+            editor::ReadSceneAnimator2D(scene, keys[0]),
+        "Animator assignment");
+  const auto withAnimator = scene.PrepareSave()->Bytes();
+  Check(!editor::AssignSceneAnimator2D(scene, keys[0], graph, version, content, false) &&
+            !editor::ClearSpriteSources(scene, std::span(keys).first(1), version, content, true) &&
+            scene.PrepareSave()->Bytes() == withAnimator && scene.Undo() &&
+            scene.PrepareSave()->Bytes() == withoutAnimator && scene.Redo() &&
+            scene.PrepareSave()->Bytes() == withAnimator && scene.Undo() && scene.Select(keys),
+        "Animator authority, dependency lifetime or Undo/Redo");
+#if defined(NEXORA_HAS_PHYSICS_2D)
+  Check(scene.Select(std::span(keys).first(1)), "Body2D selection");
+  Check(editor::AssignSceneBodies2D(scene, std::span(keys).first(1), physics2d::BodyDef{}, version,
+                                    content, true) &&
+            editor::ReadSceneBody2D(scene, keys[0]) &&
+            !editor::AssignSceneBodies2D(scene, std::span(keys).first(1), physics2d::BodyDef{},
+                                         version, content, false) &&
+            scene.Undo() && !editor::ReadSceneBody2D(scene, keys[0]) && scene.Select(keys),
+        "Body2D authority/Undo");
+#endif
   const auto saved = root / "References.scene";
   Check(scene.Save(saved) && !scene.Dirty(), "wrapped scene save");
   Check(editor::AssignSpriteSources(scene, keys, secondId, version, content, catalog, true) &&

@@ -10,6 +10,14 @@ add_executable(NexoraSpritePatchTests SpritePatchTests.cpp)
 target_link_libraries(NexoraSpritePatchTests PRIVATE Nexora::TwoD)
 nexora_apply_defaults(NexoraSpritePatchTests)
 add_test(NAME twod.sprite_patches COMMAND NexoraSpritePatchTests)
+add_executable(NexoraRenderApiTests RenderApiTests.cpp)
+target_link_libraries(NexoraRenderApiTests PRIVATE Nexora::TwoD)
+nexora_apply_defaults(NexoraRenderApiTests)
+add_test(NAME twod.render_api COMMAND NexoraRenderApiTests)
+add_executable(NexoraRenderStateTests RenderStateTests.cpp)
+target_link_libraries(NexoraRenderStateTests PRIVATE Nexora::TwoD)
+nexora_apply_defaults(NexoraRenderStateTests)
+add_test(NAME twod.render_state COMMAND NexoraRenderStateTests)
 add_executable(NexoraSpriteAssetTests SpriteAssetTests.cpp)
 target_link_libraries(NexoraSpriteAssetTests PRIVATE Nexora::TwoD)
 nexora_apply_defaults(NexoraSpriteAssetTests)
@@ -44,6 +52,7 @@ nexora_apply_defaults(NexoraGameplayGenerationTests)
 add_test(NAME twod.gameplay_generation COMMAND NexoraGameplayGenerationTests)
 if(NEXORA_ZIG_EXECUTABLE)
   nexora_add_zig_test(gameplay.zig_sprite_source_wire_layout
+    C_HEADER "${PROJECT_SOURCE_DIR}/Engine/API/include/nexora/nexora.h"
     --cache-dir "${CMAKE_CURRENT_BINARY_DIR}/zig-source-cache"
     --global-cache-dir "${CMAKE_CURRENT_BINARY_DIR}/zig-source-global-cache"
     "-I${PROJECT_SOURCE_DIR}/Engine/API/include" --dep nx
@@ -174,6 +183,7 @@ nexora_apply_defaults(NexoraGameplayUiTests)
 add_test(NAME twod.gameplay_ui COMMAND NexoraGameplayUiTests)
 if(NEXORA_ZIG_EXECUTABLE)
   nexora_add_zig_test(gameplay.zig_ui_wire_layout
+    C_HEADER "${PROJECT_SOURCE_DIR}/Engine/API/include/nexora/gameplay_ui.h"
     --cache-dir "${CMAKE_CURRENT_BINARY_DIR}/zig-ui-cache"
     --global-cache-dir "${CMAKE_CURRENT_BINARY_DIR}/zig-ui-global-cache"
     "-I${PROJECT_SOURCE_DIR}/Engine/API/include" --dep ui
@@ -186,6 +196,7 @@ nexora_apply_defaults(NexoraGameplayContentTests)
 add_test(NAME twod.gameplay_content COMMAND NexoraGameplayContentTests)
 if(NEXORA_ZIG_EXECUTABLE)
   nexora_add_zig_test(gameplay.zig_content_wire_layout
+    C_HEADER "${PROJECT_SOURCE_DIR}/Engine/API/include/nexora/gameplay_content.h"
     --cache-dir "${CMAKE_CURRENT_BINARY_DIR}/zig-content-cache"
     --global-cache-dir "${CMAKE_CURRENT_BINARY_DIR}/zig-content-global-cache"
     "-I${PROJECT_SOURCE_DIR}/Engine/API/include" --dep content
@@ -292,6 +303,7 @@ nexora_apply_defaults(NexoraGameplayDisplayTests)
 add_test(NAME twod.gameplay_display COMMAND NexoraGameplayDisplayTests)
 if(NEXORA_ZIG_EXECUTABLE)
   nexora_add_zig_test(gameplay.zig_display_wire_layout
+    C_HEADER "${PROJECT_SOURCE_DIR}/Engine/API/include/nexora/gameplay_services.h"
     --cache-dir "${CMAKE_CURRENT_BINARY_DIR}/zig-display-cache"
     --global-cache-dir "${CMAKE_CURRENT_BINARY_DIR}/zig-display-global-cache"
     "-I${PROJECT_SOURCE_DIR}/Engine/API/include" --dep nx
@@ -305,6 +317,7 @@ nexora_apply_defaults(NexoraGameplayUiDrawTests)
 add_test(NAME twod.gameplay_ui_draw COMMAND NexoraGameplayUiDrawTests)
 if(NEXORA_ENABLE_ZIG_GAMEPLAY)
   nexora_add_zig_test(gameplay.zig_ui_draw_wire_layout
+    C_HEADER "${PROJECT_SOURCE_DIR}/Engine/API/include/nexora/gameplay_services.h"
     --cache-dir "${CMAKE_CURRENT_BINARY_DIR}/zig-ui-draw-cache"
     --global-cache-dir "${CMAKE_CURRENT_BINARY_DIR}/zig-ui-draw-global-cache"
     "-I${PROJECT_SOURCE_DIR}/Engine/API/include" --dep nx
@@ -326,6 +339,7 @@ add_test(NAME twod.asset_residency_stress COMMAND NexoraGameplayAssetsTests --st
 set_tests_properties(twod.asset_residency_stress PROPERTIES TIMEOUT 240 LABELS "twod;assets;stress")
 if(NEXORA_ENABLE_ZIG_GAMEPLAY)
   nexora_add_zig_test(gameplay.zig_assets_wire_layout
+    C_HEADER "${PROJECT_SOURCE_DIR}/Engine/API/include/nexora/gameplay_services.h"
     --cache-dir "${CMAKE_CURRENT_BINARY_DIR}/zig-assets-cache"
     --global-cache-dir "${CMAKE_CURRENT_BINARY_DIR}/zig-assets-global-cache"
     "-I${PROJECT_SOURCE_DIR}/Engine/API/include" --dep nx
@@ -358,6 +372,7 @@ nexora_apply_defaults(NexoraGameplayEffectsTests)
 add_test(NAME twod.gameplay_effects COMMAND NexoraGameplayEffectsTests)
 if(NEXORA_ZIG_EXECUTABLE)
   nexora_add_zig_test(gameplay.zig_effects_wire_layout
+    C_HEADER "${PROJECT_SOURCE_DIR}/Engine/API/include/nexora/gameplay_services.h"
     --cache-dir "${CMAKE_CURRENT_BINARY_DIR}/zig-effects-cache"
     --global-cache-dir "${CMAKE_CURRENT_BINARY_DIR}/zig-effects-global-cache"
     "-I${PROJECT_SOURCE_DIR}/Engine/API/include" --dep nx
@@ -482,3 +497,34 @@ if(NEXORA_ENABLE_ZIG_GAMEPLAY)
     endif()
   endif()
 endif()
+
+if(NEXORA_ENABLE_PHYSICS_2D)
+  add_executable(NexoraPhysicsGameplayTests PhysicsGameplayTests.cpp)
+  target_link_libraries(NexoraPhysicsGameplayTests PRIVATE Nexora::TwoD)
+  nexora_apply_defaults(NexoraPhysicsGameplayTests)
+  add_test(NAME twod.physics_gameplay COMMAND NexoraPhysicsGameplayTests)
+  add_executable(NexoraPhysicsSessionTests PhysicsSessionTests.cpp)
+  target_link_libraries(NexoraPhysicsSessionTests PRIVATE Nexora::TwoD)
+  nexora_apply_defaults(NexoraPhysicsSessionTests)
+  add_test(NAME twod.physics_session COMMAND NexoraPhysicsSessionTests)
+endif()
+
+add_executable(NexoraAnimationStateMachineTests AnimationStateMachineTests.cpp)
+target_link_libraries(NexoraAnimationStateMachineTests PRIVATE Nexora::TwoD)
+nexora_apply_defaults(NexoraAnimationStateMachineTests)
+add_test(NAME twod.animation_state_machine COMMAND NexoraAnimationStateMachineTests)
+
+add_executable(NexoraAnimatorGameplayTests AnimatorGameplayTests.cpp)
+target_link_libraries(NexoraAnimatorGameplayTests PRIVATE Nexora::TwoD)
+nexora_apply_defaults(NexoraAnimatorGameplayTests)
+add_test(NAME twod.animator_gameplay COMMAND NexoraAnimatorGameplayTests)
+
+add_executable(NexoraSpriteMaskTests SpriteMaskTests.cpp)
+target_link_libraries(NexoraSpriteMaskTests PRIVATE Nexora::TwoD)
+nexora_apply_defaults(NexoraSpriteMaskTests)
+add_test(NAME twod.sprite_masks COMMAND NexoraSpriteMaskTests)
+
+add_executable(NexoraMaskGameplayTests MaskGameplayTests.cpp)
+target_link_libraries(NexoraMaskGameplayTests PRIVATE Nexora::TwoD)
+nexora_apply_defaults(NexoraMaskGameplayTests)
+add_test(NAME twod.mask_gameplay COMMAND NexoraMaskGameplayTests)

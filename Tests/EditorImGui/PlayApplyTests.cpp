@@ -124,7 +124,8 @@ int main() {
     };
     const auto click = [&](bool confirm) {
       const auto point = imgui::EditorImGuiTestAccess::PlayApplyPosition(host, confirm);
-      Require(point.has_value(), "Apply button absent");
+      Require(point.has_value(),
+              confirm ? "Apply confirmation button absent" : "Apply toolbar button absent");
       Nexora::Window::WindowEvent pointer;
       pointer.type = Nexora::Window::WindowEventType::Pointer;
       const auto scale = imgui::EditorImGuiTestAccess::Inspect(host).framebuffer_scale;
@@ -217,9 +218,12 @@ int main() {
     Nexora::Window::WindowEvent wheel;
     wheel.type = Nexora::Window::WindowEventType::Wheel;
     wheel.value1 = -120;
-    host.ProcessEvents(std::array{wheel});
-    draw();
-    draw();
+    // A current ImGui layout may already expose Apply; do not scroll it out of view.
+    if (!imgui::EditorImGuiTestAccess::PlayApplyPosition(host, false)) {
+      host.ProcessEvents(std::array{wheel});
+      draw();
+      draw();
+    }
     click(false);
     Require(host.TakePlayCommand() == imgui::PlayCommand::Pause && play.Pause(),
             "DPI pause failed");

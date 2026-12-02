@@ -1,6 +1,7 @@
 #pragma once
 #include "Nexora/Editor/GameBuildCapture.h"
 #include "Nexora/Editor/ProjectTwoDPlayAssets.h"
+#include "Nexora/Runtime/GameTilemapComponent.h"
 #include "PackagedPlayContext.h"
 #include "PackagedSpriteTextures.h"
 #include <algorithm>
@@ -34,6 +35,9 @@ public:
             runtime::ReadGameSpriteSourceReference(record.type, record.type_name, record.data);
         if (id)
           roots.insert(*id);
+        if (const auto atlas =
+                runtime::ReadGameTilemapReference(record.type, record.type_name, record.data))
+          roots.insert(*atlas);
       }
     }
     roots_.assign(roots.begin(), roots.end());
