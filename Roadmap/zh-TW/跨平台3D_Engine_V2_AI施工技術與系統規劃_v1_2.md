@@ -2384,6 +2384,11 @@ fleet 部署仍待完成。
 Android／iOS／Desktop／Server remote-tool host、完整 reference project、24h+ soak 或真實
 mobile thermal evidence 的驗收。因此 V2-M9、M10、M11、M12 仍維持未標記。
 
+M12 已備妥 Linux Headless AI／DTLS 連續工作負載、真實程序量測與 source／程序／時鐘／
+成長證據驗證。手動短測／24h／收集入口已撰寫，尚未執行；詳見
+[驗證狀態](../../Tests/Hardening/headless-soak-validation.md)。Runner 可用性及完整參考專案／
+裝置／跨功能驗收仍未完成。
+
 ---
 
 # Milestone Index

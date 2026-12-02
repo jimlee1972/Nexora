@@ -2382,6 +2382,12 @@ These foundations are not acceptance substitutes for production media backends, 
 build infrastructure, Android/iOS/Desktop/Server remote-tool hosts, complete reference projects,
 24h+ soaks, or real mobile thermal evidence. V2-M9, M10, M11, and M12 therefore remain unmarked.
 
+M12 now has a prepared Linux headless AI/DTLS continuous-workload harness, actual process metric
+sampling and strict source/process/clock/growth evidence validation. Manual smoke/24h/collection
+entry points are authored but unexecuted; see
+[validation status](../../Tests/Hardening/headless-soak-validation.md). Runner availability and full
+reference-project/device/combined-feature acceptance remain open.
+
 ---
 
 # Milestone Index

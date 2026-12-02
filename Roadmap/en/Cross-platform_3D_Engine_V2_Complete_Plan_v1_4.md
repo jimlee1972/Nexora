@@ -4248,6 +4248,14 @@ Build Size / Feature report foundation
 
 ## V2-M12 — V2 Hardening / Reference Projects / Shipping
 
+> **Continuous headless harness prepared, pending manual acceptance (2026-12-02):** A Linux
+> AI/Core/Network workload now combines actual job snapshots/region reload, DTLS echo/reconnect,
+> mapping drain and process RSS/CPU/FD/thread measurements with one-process/two-clock evidence
+> validation. Hosted smoke and persistent self-hosted 24h/collection manual Actions are prepared,
+> but **no native or 24h run has executed**. See [validation status](../../Tests/Hardening/headless-soak-validation.md).
+> Runner discovery returned HTTP 403; persistent runner availability is unverified. Complete
+> reference projects, combined pending features and device/thermal/production gates remain open.
+
 > **Portable foundation in progress (2026-09-27):** the five reference projects now have a
 > machine-readable capability catalog, while the fast hardening gate covers bounded streaming-style
 > samples, disconnect/reconnect mapping drain, known-good rollback, save corruption rejection,

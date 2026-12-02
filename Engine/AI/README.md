@@ -89,3 +89,7 @@ budget, 5,000 far-agent phase staggering, stale-query rejection, crowd intent-on
 deterministic Utility AI, learned-policy action compatibility, influence cost sampling, single-world
 self-play lifecycle, bounded/fair multi-world service, deterministic world seeds, per-world deferred
 policy isolation, and failure isolation. Production NavMesh streaming, policy backends, and large-scale/distributed multi-world training remain later V2-M7 work packages.
+
+The Linux [continuous headless harness](../../Tools/Hardening/README.md) additionally combines actual
+query snapshots/cancellation with region unload/reload, native DTLS and process metrics. Its code
+and manual smoke/24h entry points have static checks only; no long-run acceptance is claimed.

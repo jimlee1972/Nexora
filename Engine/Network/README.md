@@ -199,3 +199,8 @@ unreliable traffic and control replay over portable, UDP and DTLS channels; port
 cover lost admission stages, entropy failure, incompatible wire version and strict deadlines. Test PSKs are generated at runtime and sent to children only over stdin.
 IPv6/DTLS cases explicitly skip when unavailable. See
 [native acceptance](../../Tests/Network/native-transport-acceptance.md) for exact validation scope.
+
+The Linux [continuous headless harness](../../Tools/Hardening/README.md) additionally prepares one
+long-lived AI/DTLS/mapping/process-metric workload and strict uninterrupted evidence collection.
+It is unbuilt/unexecuted pending explicit manual acceptance and does not replace cross-device/fleet
+gates or claim actual 24h success.
