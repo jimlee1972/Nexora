@@ -86,6 +86,10 @@ original effects table and Sprite layouts do not change. [Contract](../../Engine
 
 ## DEV ONLY HD2D scene and GPU observations
 
+`nx.diagnostic.sleep` is a blocking OS hold for capture/IO test fixtures only; it creates no
+Zig IO owner, worker or module TLS. Gameplay scheduling still belongs to the host. The macOS
+engine-owned entry uses `diagnostic.panic` to write stderr and trap without retaining TLS.
+
 `nx.hd2d_diagnostic.State` is a reusable Zig-controlled scene. See
 [diagnostic controls, assets and limitations](diagnostic/README.md). Use `.start(host, .{})`,
 `.update(delta_seconds)`, `.stop()` from your module lifecycle. Stop before restoring another

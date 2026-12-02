@@ -1,0 +1,21 @@
+Test project /workspace/Nexora/build/linux-development
+    Start 493: editor.play_twod_services
+    Start 222: twod.physics_session
+1/8 Test #222: twod.physics_session .............   Passed    0.07 sec
+    Start 158: twod.render_api
+2/8 Test #158: twod.render_api ..................   Passed    0.01 sec
+    Start 159: twod.render_state
+3/8 Test #159: twod.render_state ................   Passed    0.01 sec
+    Start 226: twod.mask_gameplay
+4/8 Test #226: twod.mask_gameplay ...............   Passed    0.01 sec
+    Start 221: twod.physics_gameplay
+5/8 Test #221: twod.physics_gameplay ............   Passed    0.02 sec
+    Start 224: twod.animator_gameplay
+6/8 Test #224: twod.animator_gameplay ...........   Passed    0.01 sec
+    Start 223: twod.animation_state_machine
+7/8 Test #223: twod.animation_state_machine .....   Passed    0.01 sec
+8/8 Test #493: editor.play_twod_services ........   Passed    0.24 sec
+
+100% tests passed out of 8
+
+Total Test time (real) =   0.26 sec

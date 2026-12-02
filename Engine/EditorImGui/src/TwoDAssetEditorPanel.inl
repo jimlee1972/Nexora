@@ -28,8 +28,8 @@ void DrawAtlasSlicePreview(const twod::Atlas &atlas, std::optional<twod::Region>
     draw->AddRect({origin.x + float(region.x) * scale, origin.y + float(region.y) * scale},
                   {origin.x + float(region.x + region.width) * scale,
                    origin.y + float(region.y + region.height) * scale},
-                  active ? IM_COL32(255, 215, 0, 255) : IM_COL32(0, 220, 255, 255), 0, 0,
-                  active ? 2.0F : 1.0F);
+                  active ? IM_COL32(255, 215, 0, 255) : IM_COL32(0, 220, 255, 255), 0,
+                  active ? 2.0F : 1.0F, 0);
   }
   ImGui::Dummy({float(atlas.width) * scale, float(atlas.height) * scale});
 }

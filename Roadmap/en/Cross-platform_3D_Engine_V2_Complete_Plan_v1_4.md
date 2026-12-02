@@ -4198,6 +4198,13 @@ Capture / Encoder optional
 > [executor evidence](../../Tools/Production/production-executors-acceptance.md). Full asset/shader
 > profiles, engine ingestion, worker fleet/hosted availability, retention administration, signing
 > and production rollout remain open, so V2-M10 is not yet accepted.
+>
+> Signed LiveOps implementation is now present but pending user-requested manual acceptance:
+> domain/context-bound Ed25519 manifests, immutable trusted-key actions, transactional durable
+> generation activation, explicit health-gated forward rollback, persistent pins/drain and bounded
+> payload/snapshot admission. The test matrix is authored, not executed; see
+> [validation status](../../Tools/Production/signed-liveops-validation.md). Signing/rollout gates
+> remain unmarked until runtime evidence exists.
 
 Construction:
 
@@ -4225,6 +4232,14 @@ Remote Content Verification
 ---
 
 ## V2-M11 — Remote Tools / Device Profiling / Production Diagnostics
+
+> **Cloud implementation, acceptance pending (2026-12-02):** Network now has a mandatory-DTLS
+> fixed-peer diagnostics adapter, authenticated registration/expiring endpoint directory, bounded
+> fragmented records/collector retention and actual Linux process CPU/RSS/IO sampling. The new
+> three-case matrix includes independent producer/collector processes, but has **not been built
+> or executed** pending an explicit user-requested manual Action. See
+> [validation status](../../Tests/Network/remote-diagnostics-validation.md). Production discovery,
+> host instrumentation, other OS/device backends and V2-M11 acceptance remain open.
 
 > **Portable foundation in progress (2026-09-27):** Core now owns a versioned remote-diagnostics
 > wire schema and headless `TraceAggregator` for unified Trace IDs, streaming/network/memory/GPU/IO

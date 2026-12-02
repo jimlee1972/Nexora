@@ -1,0 +1,1421 @@
+Test project /workspace/Nexora/build/linux-development
+        Start 218: twod.source_animation_player
+  1/522 Test #218: twod.source_animation_player .............................   Passed   67.21 sec
+        Start 217: twod.sprite_source_repack_player
+  2/522 Test #217: twod.sprite_source_repack_player .........................   Passed   48.99 sec
+        Start 216: twod.sprite_source_catalog_player
+        Start 215: twod.sprite_source_player
+        Start 219: twod.scene_project_zig
+        Start 220: twod.scene_project_native
+  3/522 Test #219: twod.scene_project_zig ...................................   Passed   30.32 sec
+        Start 248: editor.content_directory_index
+  4/522 Test #220: twod.scene_project_native ................................   Passed   38.41 sec
+        Start 251: editor.content_path_sort
+  5/522 Test #216: twod.sprite_source_catalog_player ........................   Passed   42.44 sec
+        Start 286: editor.scene_save_batch
+  6/522 Test #215: twod.sprite_source_player ................................   Passed   43.90 sec
+        Start 204: twod.asset_residency_stress
+  7/522 Test #204: twod.asset_residency_stress ..............................   Passed    9.18 sec
+        Start  55: window_presentation.twod_linear_native
+  8/522 Test #248: editor.content_directory_index ...........................   Passed   29.15 sec
+        Start 284: editor.semantic_scene_comparison
+  9/522 Test #286: editor.scene_save_batch ..................................   Passed   20.47 sec
+        Start 279: editor.additive_scene_composition
+ 10/522 Test  #55: window_presentation.twod_linear_native ...................   Passed   16.58 sec
+        Start 308: editor.static_project_export
+ 11/522 Test #251: editor.content_path_sort .................................   Passed   33.37 sec
+        Start 267: editor.prefab_nested_materialization
+ 12/522 Test #284: editor.semantic_scene_comparison .........................   Passed   13.17 sec
+        Start  54: window_presentation.twod_linear_shader_artifacts
+ 13/522 Test #279: editor.additive_scene_composition ........................   Passed   11.58 sec
+        Start 375: editor.game_view_preview
+ 14/522 Test #375: editor.game_view_preview .................................   Passed    2.86 sec
+        Start 183: twod.integrated_stress
+ 15/522 Test #308: editor.static_project_export .............................   Passed   11.05 sec
+        Start  42: window_presentation.vulkan_pbr
+ 16/522 Test  #54: window_presentation.twod_linear_shader_artifacts .........   Passed   10.83 sec
+        Start  46: window_presentation.pbr_shader_generation
+ 17/522 Test #267: editor.prefab_nested_materialization .....................   Passed   12.18 sec
+        Start 175: twod.authored_source_native
+ 18/522 Test  #42: window_presentation.vulkan_pbr ...........................   Passed    6.79 sec
+        Start 184: twod.cloud_native
+ 19/522 Test #183: twod.integrated_stress ...................................   Passed   10.58 sec
+        Start 307: editor.scene_runtime_capture
+ 20/522 Test  #46: window_presentation.pbr_shader_generation ................   Passed    7.32 sec
+        Start  18: build.pose_search_profiles
+ 21/522 Test  #18: build.pose_search_profiles ...............................   Passed    4.90 sec
+        Start  20: build.animation_profiles
+ 22/522 Test #175: twod.authored_source_native ..............................   Passed   12.16 sec
+        Start 299: editor.parser_robustness
+ 23/522 Test #307: editor.scene_runtime_capture .............................   Passed    8.38 sec
+        Start  47: window_presentation.tone_shader_generation
+ 24/522 Test #184: twod.cloud_native ........................................   Passed   10.22 sec
+        Start  43: window_presentation.vulkan_scene_upload_reuse
+ 25/522 Test  #47: window_presentation.tone_shader_generation ...............   Passed    3.80 sec
+        Start 174: twod.authored_source_export
+ 26/522 Test  #20: build.animation_profiles .................................   Passed    5.21 sec
+        Start  44: window_presentation.vulkan_swapchain
+ 27/522 Test #299: editor.parser_robustness .................................   Passed    5.69 sec
+        Start 493: editor.play_twod_services
+ 28/522 Test #493: editor.play_twod_services ................................   Passed    0.17 sec
+        Start 229: editor.game_script_compiler
+ 29/522 Test  #43: window_presentation.vulkan_scene_upload_reuse ............   Passed    4.62 sec
+        Start 321: editor.play_authored_sprites
+ 30/522 Test #174: twod.authored_source_export ..............................   Passed    2.74 sec
+        Start 227: editor.brand_assets
+ 31/522 Test  #44: window_presentation.vulkan_swapchain .....................   Passed    3.29 sec
+        Start 177: twod.play_context_native
+ 32/522 Test #229: editor.game_script_compiler ..............................   Passed    2.55 sec
+        Start 152: runtime.gameplay_audio_residency
+ 33/522 Test #321: editor.play_authored_sprites .............................   Passed    2.32 sec
+        Start 182: twod.benchmark_trace
+ 34/522 Test #227: editor.brand_assets ......................................   Passed    3.30 sec
+        Start 108: runtime.scene_world_pose_snapshot
+ 35/522 Test #177: twod.play_context_native .................................   Passed    2.27 sec
+        Start 271: editor.prefab_asset_graph
+ 36/522 Test #152: runtime.gameplay_audio_residency .........................   Passed    2.17 sec
+        Start 170: twod.content_import
+ 37/522 Test #182: twod.benchmark_trace .....................................   Passed    2.30 sec
+        Start 213: twod.emission_asset_tool
+ 38/522 Test #213: twod.emission_asset_tool .................................   Passed    0.36 sec
+        Start 282: editor.semantic_scene_merge_candidate
+ 39/522 Test #108: runtime.scene_world_pose_snapshot ........................   Passed    1.65 sec
+        Start 176: twod.play_context
+ 40/522 Test #170: twod.content_import ......................................   Passed    1.50 sec
+        Start 193: twod.sprite_catalog_export
+ 41/522 Test #271: editor.prefab_asset_graph ................................   Passed    1.82 sec
+        Start 292: editor.workspace_budget
+ 42/522 Test #176: twod.play_context ........................................   Passed    1.52 sec
+        Start  39: window_presentation.vulkan_dual_scene_ui
+ 43/522 Test #282: editor.semantic_scene_merge_candidate ....................   Passed    2.26 sec
+        Start 342: editor.content_search_keys
+ 44/522 Test #193: twod.sprite_catalog_export ...............................   Passed    1.41 sec
+        Start  41: window_presentation.vulkan_scene
+ 45/522 Test #292: editor.workspace_budget ..................................   Passed    1.85 sec
+        Start 181: twod.cpu_stress
+ 46/522 Test  #39: window_presentation.vulkan_dual_scene_ui .................   Passed    1.14 sec
+        Start 212: twod.macos_development_export
+ 47/522 Test #342: editor.content_search_keys ...............................   Passed    1.04 sec
+        Start 194: twod.backend_options
+ 48/522 Test #212: twod.macos_development_export ............................   Passed    0.20 sec
+        Start  70: api.twod_effects_baseline_guard
+ 49/522 Test  #41: window_presentation.vulkan_scene .........................   Passed    1.30 sec
+        Start 198: twod.project_export_native
+ 50/522 Test #181: twod.cpu_stress ..........................................   Passed    1.42 sec
+        Start  40: window_presentation.vulkan_scene_ui
+ 51/522 Test #194: twod.backend_options .....................................   Passed    1.15 sec
+        Start  63: api.audio_state_baseline_guard
+ 52/522 Test #198: twod.project_export_native ...............................   Passed    0.86 sec
+        Start  57: api.sprite_source_baseline_guard
+ 53/522 Test  #70: api.twod_effects_baseline_guard ..........................   Passed    1.21 sec
+        Start   8: build.v2_production_toolchain
+ 54/522 Test  #63: api.audio_state_baseline_guard ...........................   Passed    0.88 sec
+        Start  58: api.scene_baseline_guard
+ 55/522 Test  #40: window_presentation.vulkan_scene_ui ......................   Passed    1.09 sec
+        Start 141: runtime.static_project_package
+ 56/522 Test   #8: build.v2_production_toolchain ............................   Passed    0.97 sec
+        Start 154: runtime.crash_diagnostics
+ 57/522 Test  #57: api.sprite_source_baseline_guard .........................   Passed    1.19 sec
+        Start 179: twod.live_clip_native
+ 58/522 Test #179: twod.live_clip_native ....................................   Passed    0.38 sec
+        Start  84: renderer.v2_gpu_driven
+ 59/522 Test  #84: renderer.v2_gpu_driven ...................................   Passed    0.15 sec
+        Start 107: runtime.entity_parenting
+ 60/522 Test #154: runtime.crash_diagnostics ................................   Passed    0.67 sec
+        Start 109: runtime.render_sync
+ 61/522 Test #141: runtime.static_project_package ...........................   Passed    0.96 sec
+        Start  68: api.lifecycle_baseline_guard
+ 62/522 Test  #58: api.scene_baseline_guard .................................   Passed    1.05 sec
+        Start   2: build.editor_target_evidence
+ 63/522 Test #107: runtime.entity_parenting .................................   Passed    0.63 sec
+        Start   6: build.showcase_package_launch_safety
+ 64/522 Test #109: runtime.render_sync ......................................   Passed    0.81 sec
+        Start 340: editor.git_diff_provider
+ 65/522 Test   #2: build.editor_target_evidence .............................   Passed    0.88 sec
+        Start  86: renderer.vulkan_graphics_resource_reuse
+ 66/522 Test  #68: api.lifecycle_baseline_guard .............................   Passed    0.98 sec
+        Start 178: twod.native_pixels
+ 67/522 Test #340: editor.git_diff_provider .................................   Passed    0.62 sec
+        Start 277: editor.bounded_build_process
+ 68/522 Test   #6: build.showcase_package_launch_safety .....................   Passed    0.88 sec
+        Start 311: editor.static_project_export_cli_diagnostics_optimized
+ 69/522 Test  #86: renderer.vulkan_graphics_resource_reuse ..................   Passed    0.45 sec
+        Start 114: runtime.bounded_scene_save
+ 70/522 Test #311: editor.static_project_export_cli_diagnostics_optimized ...   Passed    0.43 sec
+        Start 161: twod.windows_vm_transport
+ 71/522 Test #277: editor.bounded_build_process .............................   Passed    0.54 sec
+        Start  12: cryptography.ed25519_sha256
+ 72/522 Test #114: runtime.bounded_scene_save ...............................   Passed    0.63 sec
+        Start 249: editor.scene_golden_migrations
+ 73/522 Test #178: twod.native_pixels .......................................   Passed    1.18 sec
+        Start 208: twod.sdk_portable_pe
+ 74/522 Test #161: twod.windows_vm_transport ................................   Passed    0.54 sec
+        Start 127: runtime.dynamic_gameplay_module
+ 75/522 Test  #12: cryptography.ed25519_sha256 ..............................   Passed    0.61 sec
+        Start 339: editor.git_status_provider
+ 76/522 Test #208: twod.sdk_portable_pe .....................................   Passed    0.34 sec
+        Start 276: editor.project_cli
+ 77/522 Test #249: editor.scene_golden_migrations ...........................   Passed    0.57 sec
+        Start 192: twod.project_export
+ 78/522 Test #127: runtime.dynamic_gameplay_module ..........................   Passed    0.44 sec
+        Start 140: runtime.cooked_scene_assets
+ 79/522 Test #276: editor.project_cli .......................................   Passed    0.38 sec
+        Start 233: editor.game_build_sdk_commands
+ 80/522 Test #339: editor.git_status_provider ...............................   Passed    0.43 sec
+        Start 252: editor.chrome_cpu_trace
+ 81/522 Test #192: twod.project_export ......................................   Passed    0.39 sec
+        Start 295: editor.asset_source
+ 82/522 Test #140: runtime.cooked_scene_assets ..............................   Passed    0.56 sec
+        Start 314: editor.material_import
+ 83/522 Test #252: editor.chrome_cpu_trace ..................................   Passed    0.45 sec
+        Start 324: editor.process_memory_json_schema_optimized
+ 84/522 Test #233: editor.game_build_sdk_commands ...........................   Passed    0.56 sec
+        Start 191: twod.host_fixture
+ 85/522 Test #295: editor.asset_source ......................................   Passed    0.53 sec
+        Start 331: editor.gpu_timing_json_optimized
+ 86/522 Test #324: editor.process_memory_json_schema_optimized ..............   Passed    0.32 sec
+        Start 327: editor.mesh_memory_json_schema_optimized
+ 87/522 Test #314: editor.material_import ...................................   Passed    0.38 sec
+        Start 148: runtime.gameplay_alsa_lifetime
+ 88/522 Test #191: twod.host_fixture ........................................   Passed    0.35 sec
+        Start 231: editor.windows_package_admission
+ 89/522 Test #331: editor.gpu_timing_json_optimized .........................   Passed    0.37 sec
+        Start 317: editor.sprite_source_catalog
+ 90/522 Test #317: editor.sprite_source_catalog .............................   Passed    0.11 sec
+        Start  99: renderer.ray_tracing
+ 91/522 Test #231: editor.windows_package_admission .........................   Passed    0.22 sec
+        Start 291: editor.autosave_journal
+ 92/522 Test #148: runtime.gameplay_alsa_lifetime ...........................   Passed    0.28 sec
+        Start  90: renderer.vulkan_recording_benchmark
+ 93/522 Test #327: editor.mesh_memory_json_schema_optimized .................   Passed    0.42 sec
+        Start  91: renderer.vulkan_recording_benchmark_reuse
+ 94/522 Test  #99: renderer.ray_tracing .....................................   Passed    0.19 sec
+        Start  88: renderer.vulkan_recording_gpu_timing
+ 95/522 Test  #90: renderer.vulkan_recording_benchmark ......................   Passed    0.41 sec
+        Start   5: build.showcase_package
+ 96/522 Test #291: editor.autosave_journal ..................................   Passed    0.42 sec
+        Start  72: renderer.submission_gpu_timing
+ 97/522 Test  #88: renderer.vulkan_recording_gpu_timing .....................   Passed    0.24 sec
+        Start 180: twod.asset_tool
+ 98/522 Test  #91: renderer.vulkan_recording_benchmark_reuse ................   Passed    0.40 sec
+        Start  53: window_presentation.sprite_mask_shader_sources
+ 99/522 Test  #72: renderer.submission_gpu_timing ...........................   Passed    0.10 sec
+        Start  19: animation.v2_m8_pose_search
+100/522 Test  #53: window_presentation.sprite_mask_shader_sources ...........   Passed    0.05 sec
+        Start  85: renderer.vulkan_texture_recording
+101/522 Test #180: twod.asset_tool ..........................................   Passed    0.26 sec
+        Start 232: editor.windows_build_evidence
+102/522 Test  #85: renderer.vulkan_texture_recording ........................   Passed    0.18 sec
+        Start 196: twod.game_entry_acceptance
+103/522 Test   #5: build.showcase_package ...................................   Passed    0.35 sec
+        Start 310: editor.static_project_export_cli_diagnostics
+104/522 Test  #19: animation.v2_m8_pose_search ..............................   Passed    0.25 sec
+        Start 250: editor.prefab_instance_source_apply
+105/522 Test #232: editor.windows_build_evidence ............................   Passed    0.25 sec
+106/522 Test #196: twod.game_entry_acceptance ...............................   Passed    0.21 sec
+        Start  14: core.async_log_stream
+        Start 102: renderer.modern_compute_fallback
+107/522 Test #310: editor.static_project_export_cli_diagnostics .............   Passed    0.21 sec
+        Start  89: renderer.vulkan_recording_resource_reuse
+108/522 Test #250: editor.prefab_instance_source_apply ......................   Passed    0.24 sec
+        Start 480: editor.packaged_sprite_play
+109/522 Test #102: renderer.modern_compute_fallback .........................   Passed    0.11 sec
+        Start 155: twod.runtime_contracts
+110/522 Test  #14: core.async_log_stream ....................................   Passed    0.28 sec
+        Start  87: renderer.vulkan_descriptor_isolation
+111/522 Test #155: twod.runtime_contracts ...................................   Passed    0.28 sec
+        Start  95: renderer.tessellation
+112/522 Test  #89: renderer.vulkan_recording_resource_reuse .................   Passed    0.39 sec
+        Start 100: renderer.sampler_feedback
+113/522 Test #480: editor.packaged_sprite_play ..............................   Passed    0.43 sec
+        Start 323: editor.process_memory_json_schema
+114/522 Test #100: renderer.sampler_feedback ................................   Passed    0.08 sec
+        Start 330: editor.gpu_timing_json
+115/522 Test  #95: renderer.tessellation ....................................   Passed    0.14 sec
+        Start 326: editor.mesh_memory_json_schema
+116/522 Test  #87: renderer.vulkan_descriptor_isolation .....................   Passed    0.30 sec
+        Start 171: twod.play_assets
+117/522 Test #323: editor.process_memory_json_schema ........................   Passed    0.18 sec
+        Start 222: twod.physics_session
+118/522 Test #330: editor.gpu_timing_json ...................................   Passed    0.21 sec
+        Start 257: editor.build_artifact_verification
+119/522 Test #222: twod.physics_session .....................................   Passed    0.08 sec
+        Start 202: twod.portable_font_bake
+120/522 Test #326: editor.mesh_memory_json_schema ...........................   Passed    0.31 sec
+        Start 332: editor.reflected_dynamic_arrays
+121/522 Test #171: twod.play_assets .........................................   Passed    0.27 sec
+        Start 133: runtime.console_record_admission
+122/522 Test #257: editor.build_artifact_verification .......................   Passed    0.20 sec
+        Start 325: editor.mesh_memory_capture
+123/522 Test #133: runtime.console_record_admission .........................   Passed    0.09 sec
+        Start  97: renderer.mesh_shader
+124/522 Test #202: twod.portable_font_bake ..................................   Passed    0.22 sec
+        Start 254: editor.signed_extension_admission
+125/522 Test #332: editor.reflected_dynamic_arrays ..........................   Passed    0.17 sec
+        Start 221: twod.physics_gameplay
+126/522 Test #221: twod.physics_gameplay ....................................   Passed    0.01 sec
+        Start  45: window_presentation.hlsl_embedding
+127/522 Test #325: editor.mesh_memory_capture ...............................   Passed    0.12 sec
+        Start 318: editor.sprite_source_creation
+128/522 Test  #97: renderer.mesh_shader .....................................   Passed    0.15 sec
+        Start  11: physics2d.rigid_body_contracts
+129/522 Test  #11: physics2d.rigid_body_contracts ...........................   Passed    0.01 sec
+        Start 259: editor.prefab_placement_revision_snapshot
+130/522 Test  #45: window_presentation.hlsl_embedding .......................   Passed    0.11 sec
+        Start 101: renderer.shading_rate_image
+131/522 Test #254: editor.signed_extension_admission ........................   Passed    0.16 sec
+        Start 226: twod.mask_gameplay
+132/522 Test #226: twod.mask_gameplay .......................................   Passed    0.01 sec
+        Start 131: runtime.v1_m5_asset_pipeline
+133/522 Test #318: editor.sprite_source_creation ............................   Passed    0.12 sec
+        Start 309: editor.static_project_export_job
+134/522 Test #259: editor.prefab_placement_revision_snapshot ................   Passed    0.10 sec
+        Start 112: runtime.v1_m12_shipping
+135/522 Test #131: runtime.v1_m5_asset_pipeline .............................   Passed    0.07 sec
+        Start  96: renderer.shading_rate
+136/522 Test #309: editor.static_project_export_job .........................   Passed    0.06 sec
+        Start 305: editor.external_scene_save_contract
+137/522 Test #101: renderer.shading_rate_image ..............................   Passed    0.12 sec
+        Start  30: network.server_runtime_contract
+138/522 Test #305: editor.external_scene_save_contract ......................   Passed    0.06 sec
+        Start  27: network.v2_m6_replication_interest
+139/522 Test #112: runtime.v1_m12_shipping ..................................   Passed    0.09 sec
+        Start  98: renderer.work_graph
+140/522 Test  #96: renderer.shading_rate ....................................   Passed    0.10 sec
+        Start 294: editor.mesh_import
+141/522 Test  #27: network.v2_m6_replication_interest .......................   Passed    0.07 sec
+        Start 297: editor.mesh_thumbnails
+142/522 Test  #30: network.server_runtime_contract ..........................   Passed    0.11 sec
+        Start  76: renderer.contracts
+143/522 Test  #98: renderer.work_graph ......................................   Passed    0.09 sec
+        Start  25: network.v2_m5_transport
+144/522 Test #294: editor.mesh_import .......................................   Passed    0.09 sec
+        Start 137: runtime.plugin_service_ownership
+145/522 Test #297: editor.mesh_thumbnails ...................................   Passed    0.07 sec
+        Start  28: network.v2_m6_dormancy
+146/522 Test #137: runtime.plugin_service_ownership .........................   Passed    0.01 sec
+        Start  29: network.v2_m6_prediction_replay
+147/522 Test  #76: renderer.contracts .......................................   Passed    0.12 sec
+        Start 260: editor.prefab_placement_source_rebase
+148/522 Test  #25: network.v2_m5_transport ..................................   Passed    0.13 sec
+        Start 335: editor.material_tool_source_session
+149/522 Test  #29: network.v2_m6_prediction_replay ..........................   Passed    0.10 sec
+        Start  26: network.v2_m6_entity_mapping
+150/522 Test  #28: network.v2_m6_dormancy ...................................   Passed    0.13 sec
+        Start 165: twod.game_sprite_session
+151/522 Test #260: editor.prefab_placement_source_rebase ....................   Passed    0.09 sec
+        Start  22: animation.v2_m8_synchronized_trs_graph
+152/522 Test #165: twod.game_sprite_session .................................   Passed    0.05 sec
+        Start  93: renderer.vulkan_golden_triangle
+153/522 Test #335: editor.material_tool_source_session ......................   Passed    0.09 sec
+        Start 322: editor.process_memory_capture
+154/522 Test  #22: animation.v2_m8_synchronized_trs_graph ...................   Passed    0.07 sec
+        Start  62: api.m6_manifest_compatibility
+155/522 Test  #26: network.v2_m6_entity_mapping .............................   Passed    0.12 sec
+        Start 329: editor.gpu_timing_capture
+156/522 Test  #93: renderer.vulkan_golden_triangle ..........................   Passed    0.09 sec
+        Start 124: runtime.v1_m4_vertical_slice
+157/522 Test #322: editor.process_memory_capture ............................   Passed    0.08 sec
+        Start 285: editor.semantic_scene_comparison_job
+158/522 Test #329: editor.gpu_timing_capture ................................   Passed    0.09 sec
+        Start 190: twod.audio_device_lifecycle
+159/522 Test  #62: api.m6_manifest_compatibility ............................   Passed    0.10 sec
+        Start  60: api.core_services_handle_and_vfs_contract
+160/522 Test #285: editor.semantic_scene_comparison_job .....................   Passed    0.06 sec
+        Start 223: twod.animation_state_machine
+161/522 Test #223: twod.animation_state_machine .............................   Passed    0.01 sec
+        Start 272: editor.atomic_forest_import
+162/522 Test #124: runtime.v1_m4_vertical_slice .............................   Passed    0.10 sec
+        Start  59: api.foundation_math_types
+163/522 Test #190: twod.audio_device_lifecycle ..............................   Passed    0.06 sec
+        Start 319: editor.twod_asset_editing
+164/522 Test  #60: api.core_services_handle_and_vfs_contract ................   Passed    0.07 sec
+        Start 173: twod.authored_sources
+165/522 Test #272: editor.atomic_forest_import ..............................   Passed    0.07 sec
+        Start 336: editor.managed_tool_invocation
+166/522 Test  #59: api.foundation_math_types ................................   Passed    0.07 sec
+        Start 205: twod.voice_inventory
+167/522 Test #319: editor.twod_asset_editing ................................   Passed    0.07 sec
+        Start 203: twod.gameplay_assets
+168/522 Test #173: twod.authored_sources ....................................   Passed    0.07 sec
+        Start 263: editor.property_snapshot_hint_preservation
+169/522 Test #336: editor.managed_tool_invocation ...........................   Passed    0.05 sec
+        Start 236: editor.game_sprite_build
+170/522 Test #205: twod.voice_inventory .....................................   Passed    0.05 sec
+        Start 113: runtime.v2_m12_hardening_reference_projects
+171/522 Test #203: twod.gameplay_assets .....................................   Passed    0.05 sec
+        Start 225: twod.sprite_masks
+172/522 Test #225: twod.sprite_masks ........................................   Passed    0.01 sec
+        Start 156: twod.sorting_groups
+173/522 Test #263: editor.property_snapshot_hint_preservation ...............   Passed    0.06 sec
+        Start 275: editor.preview_contract
+174/522 Test #236: editor.game_sprite_build .................................   Passed    0.05 sec
+        Start 224: twod.animator_gameplay
+175/522 Test #224: twod.animator_gameplay ...................................   Passed    0.01 sec
+        Start 341: editor.semantic_scene_merge_publication
+176/522 Test #113: runtime.v2_m12_hardening_reference_projects ..............   Passed    0.07 sec
+        Start 283: editor.semantic_scene_merge_candidate_job
+177/522 Test #275: editor.preview_contract ..................................   Passed    0.04 sec
+        Start  31: network.v2_m5_headless_dependency
+178/522 Test #341: editor.semantic_scene_merge_publication ..................   Passed    0.04 sec
+        Start   7: build.v2_migration_scanner
+179/522 Test #156: twod.sorting_groups ......................................   Passed    0.08 sec
+        Start 290: editor.inspector_atomic_batch
+180/522 Test #283: editor.semantic_scene_merge_candidate_job ................   Passed    0.04 sec
+        Start 268: editor.project_prefab_placement
+181/522 Test  #31: network.v2_m5_headless_dependency ........................   Passed    0.04 sec
+        Start 135: runtime.plugin_lifecycle
+182/522 Test #290: editor.inspector_atomic_batch ............................   Passed    0.04 sec
+        Start   1: build.module_graph
+183/522 Test #268: editor.project_prefab_placement ..........................   Passed    0.04 sec
+        Start  24: animation.v2_m8_pose_storage_retarget
+184/522 Test   #7: build.v2_migration_scanner ...............................   Passed    0.07 sec
+        Start  73: renderer.metal_source_contract
+185/522 Test #135: runtime.plugin_lifecycle .................................   Passed    0.04 sec
+        Start 266: editor.prefab_stable_comparison
+186/522 Test   #1: build.module_graph .......................................   Passed    0.03 sec
+        Start 301: editor.component_reset_contract
+187/522 Test  #24: animation.v2_m8_pose_storage_retarget ....................   Passed    0.05 sec
+        Start 269: editor.prefab_revision_history
+188/522 Test  #73: renderer.metal_source_contract ...........................   Passed    0.04 sec
+        Start 338: editor.git_porcelain_parser
+189/522 Test #266: editor.prefab_stable_comparison ..........................   Passed    0.04 sec
+        Start 280: editor.additive_scene_session
+190/522 Test #301: editor.component_reset_contract ..........................   Passed    0.03 sec
+        Start 316: editor.material_catalog
+191/522 Test #338: editor.git_porcelain_parser ..............................   Passed    0.02 sec
+        Start  74: renderer.indirect_range_source_contract
+192/522 Test #269: editor.prefab_revision_history ...........................   Passed    0.04 sec
+        Start 172: twod.authoring_contracts
+193/522 Test #280: editor.additive_scene_session ............................   Passed    0.03 sec
+        Start 334: editor.material_tool_document
+194/522 Test #316: editor.material_catalog ..................................   Passed    0.03 sec
+        Start 278: editor.tool_capability_metadata
+195/522 Test  #74: renderer.indirect_range_source_contract ..................   Passed    0.04 sec
+        Start 209: twod.gameplay_effects
+196/522 Test #172: twod.authoring_contracts .................................   Passed    0.03 sec
+        Start 304: editor.scene_file_contract
+197/522 Test #209: twod.gameplay_effects ....................................   Passed    0.01 sec
+        Start 258: editor.plugin_manager
+198/522 Test #334: editor.material_tool_document ............................   Passed    0.04 sec
+        Start 298: editor.mesh_reimport
+199/522 Test #278: editor.tool_capability_metadata ..........................   Passed    0.04 sec
+        Start 303: editor.builtin_creation_contract
+200/522 Test #304: editor.scene_file_contract ...............................   Passed    0.02 sec
+        Start 270: editor.prefab_property_revert_plan
+201/522 Test #298: editor.mesh_reimport .....................................   Passed    0.03 sec
+        Start 293: editor.viewport_math
+202/522 Test #258: editor.plugin_manager ....................................   Passed    0.03 sec
+        Start 235: editor.game_build_capture
+203/522 Test #303: editor.builtin_creation_contract .........................   Passed    0.03 sec
+        Start 273: editor.shader_authoring_contracts
+204/522 Test #293: editor.viewport_math .....................................   Passed    0.01 sec
+        Start 168: twod.project_play_assets
+205/522 Test #270: editor.prefab_property_revert_plan .......................   Passed    0.03 sec
+        Start 157: twod.sprite_patches
+206/522 Test #168: twod.project_play_assets .................................***Failed    0.01 sec
+invalid candidate admitted or missing diagnostic
+
+        Start  78: renderer.parallel_graph_recording
+207/522 Test #235: editor.game_build_capture ................................   Passed    0.02 sec
+        Start  13: core.runtime
+208/522 Test #273: editor.shader_authoring_contracts ........................   Passed    0.03 sec
+        Start  17: ai.v2_m7_navigation_crowd_policy
+209/522 Test #157: twod.sprite_patches ......................................   Passed    0.02 sec
+        Start 300: editor.affine_gizmo_contract
+210/522 Test  #78: renderer.parallel_graph_recording ........................   Passed    0.02 sec
+        Start 211: twod.lighting_rendering
+211/522 Test  #13: core.runtime .............................................   Passed    0.02 sec
+        Start 320: editor.sprite_source_editing
+212/522 Test #211: twod.lighting_rendering ..................................   Passed    0.01 sec
+        Start  65: samples.editor_reflected_arrays
+213/522 Test #300: editor.affine_gizmo_contract .............................   Passed    0.01 sec
+        Start 302: editor.transform_value_contract
+214/522 Test  #17: ai.v2_m7_navigation_crowd_policy .........................   Passed    0.02 sec
+        Start 116: runtime.v1_m7_input_ui_localization
+215/522 Test  #65: samples.editor_reflected_arrays ..........................   Passed    0.01 sec
+        Start 265: editor.prefab_document_isolation
+216/522 Test #320: editor.sprite_source_editing .............................   Passed    0.02 sec
+        Start 246: editor.project_build_settings
+217/522 Test #302: editor.transform_value_contract ..........................   Passed    0.01 sec
+        Start 234: editor.game_build_sdk_bytes
+218/522 Test #246: editor.project_build_settings ............................   Passed    0.02 sec
+        Start 264: editor.atomic_property_snapshot
+219/522 Test #116: runtime.v1_m7_input_ui_localization ......................   Passed    0.02 sec
+        Start 160: twod.sprite_source
+220/522 Test #265: editor.prefab_document_isolation .........................   Passed    0.02 sec
+        Start 169: twod.editor_sprite_sources
+221/522 Test #234: editor.game_build_sdk_bytes ..............................   Passed    0.01 sec
+        Start 261: editor.signed_tool_invocation
+222/522 Test #264: editor.atomic_property_snapshot ..........................   Passed    0.01 sec
+        Start 228: editor.game_build_progress
+223/522 Test #261: editor.signed_tool_invocation ............................   Passed    0.01 sec
+        Start 333: editor.reflected_inspector
+224/522 Test #169: twod.editor_sprite_sources ...............................   Passed    0.02 sec
+        Start 159: twod.render_state
+225/522 Test #228: editor.game_build_progress ...............................   Passed    0.01 sec
+        Start 119: runtime.v1_m10_large_world
+226/522 Test #160: twod.sprite_source .......................................   Passed    0.02 sec
+        Start 253: editor.extension_signature_trust
+227/522 Test #333: editor.reflected_inspector ...............................   Passed    0.01 sec
+        Start   3: build.shader_contract
+228/522 Test #159: twod.render_state ........................................   Passed    0.01 sec
+        Start  15: core.process_memory
+229/522 Test #119: runtime.v1_m10_large_world ...............................   Passed    0.01 sec
+        Start 136: runtime.plugin_lifecycle_c_abi
+230/522 Test #253: editor.extension_signature_trust .........................   Passed    0.01 sec
+        Start 230: editor.play_api_proxy
+231/522 Test #136: runtime.plugin_lifecycle_c_abi ...........................   Passed    0.00 sec
+        Start 186: twod.gameplay_ui
+232/522 Test   #3: build.shader_contract ....................................   Passed    0.01 sec
+        Start 245: editor.game_project_export
+233/522 Test  #15: core.process_memory ......................................   Passed    0.01 sec
+        Start 138: runtime.game_project_package
+234/522 Test #230: editor.play_api_proxy ....................................   Passed    0.01 sec
+        Start 274: editor.project_upgrade_evidence
+235/522 Test #186: twod.gameplay_ui .........................................   Passed    0.01 sec
+        Start  92: build.shader_crosscompile
+236/522 Test #245: editor.game_project_export ...............................   Passed    0.01 sec
+        Start 129: runtime.game_scene_session
+237/522 Test #138: runtime.game_project_package .............................   Passed    0.01 sec
+        Start 256: editor.native_tool_callbacks
+238/522 Test #274: editor.project_upgrade_evidence ..........................   Passed    0.01 sec
+        Start 214: twod.scene_session
+239/522 Test #129: runtime.game_scene_session ...............................   Passed    0.01 sec
+        Start 306: editor.play_input_settings
+240/522 Test  #92: build.shader_crosscompile ................................   Passed    0.01 sec
+        Start 262: editor.scalar_material_native_tool
+241/522 Test #256: editor.native_tool_callbacks .............................   Passed    0.01 sec
+        Start 188: twod.gameplay_content
+242/522 Test #214: twod.scene_session .......................................   Passed    0.02 sec
+        Start 158: twod.render_api
+243/522 Test #262: editor.scalar_material_native_tool .......................   Passed    0.01 sec
+        Start 288: editor.process_memory_profile
+244/522 Test #306: editor.play_input_settings ...............................   Passed    0.02 sec
+        Start 281: editor.prepared_scene_save
+245/522 Test #158: twod.render_api ..........................................   Passed    0.01 sec
+        Start 328: editor.gpu_profile
+246/522 Test #188: twod.gameplay_content ....................................   Passed    0.02 sec
+        Start 162: twod.gameplay_bridge
+247/522 Test #288: editor.process_memory_profile ............................   Passed    0.01 sec
+        Start 150: runtime.gameplay_gamepad_routing
+248/522 Test #328: editor.gpu_profile .......................................   Passed    0.02 sec
+        Start 287: editor.additive_scene_contract
+249/522 Test #281: editor.prepared_scene_save ...............................   Passed    0.03 sec
+250/522 Test #150: runtime.gameplay_gamepad_routing .........................   Passed    0.03 sec
+        Start 337: editor.hierarchy_snapshot_index
+        Start  36: window_presentation.scene_instance_contract
+251/522 Test #162: twod.gameplay_bridge .....................................   Passed    0.04 sec
+        Start 146: runtime.gameplay_action_input
+252/522 Test #287: editor.additive_scene_contract ...........................   Passed    0.02 sec
+        Start 128: runtime.game_launch_descriptor
+253/522 Test #337: editor.hierarchy_snapshot_index ..........................   Passed    0.02 sec
+254/522 Test #146: runtime.gameplay_action_input ............................   Passed    0.01 sec
+        Start 296: editor.mesh_asset_catalog
+        Start 247: editor.content_diagnostics
+255/522 Test  #36: window_presentation.scene_instance_contract ..............   Passed    0.02 sec
+        Start 147: runtime.gameplay_audio
+256/522 Test #128: runtime.game_launch_descriptor ...........................   Passed    0.01 sec
+        Start 289: editor.mesh_memory_profile
+257/522 Test #296: editor.mesh_asset_catalog ................................   Passed    0.01 sec
+        Start  23: animation.v2_m8_marker_sync
+258/522 Test #247: editor.content_diagnostics ...............................   Passed    0.01 sec
+        Start 117: runtime.v1_m8_gameplay_simulation
+259/522 Test #147: runtime.gameplay_audio ...................................   Passed    0.01 sec
+        Start 199: twod.gameplay_display
+260/522 Test #289: editor.mesh_memory_profile ...............................   Passed    0.01 sec
+        Start 201: twod.gameplay_ui_draw
+261/522 Test  #23: animation.v2_m8_marker_sync ..............................   Passed    0.01 sec
+        Start 149: runtime.gameplay_persistent_storage
+262/522 Test #199: twod.gameplay_display ....................................   Passed    0.01 sec
+        Start 164: twod.source_animation
+263/522 Test #117: runtime.v1_m8_gameplay_simulation ........................   Passed    0.01 sec
+264/522 Test #149: runtime.gameplay_persistent_storage ......................   Passed    0.01 sec
+        Start  83: renderer.v2_gpu_scene
+        Start 166: twod.gameplay_generation
+265/522 Test #201: twod.gameplay_ui_draw ....................................   Passed    0.01 sec
+        Start  16: core.v2_m11_remote_diagnostics
+266/522 Test #164: twod.source_animation ....................................   Passed    0.01 sec
+        Start   4: build.plugin_manifests
+267/522 Test  #16: core.v2_m11_remote_diagnostics ...........................   Passed    0.01 sec
+        Start 197: twod.project_manifest
+268/522 Test  #83: renderer.v2_gpu_scene ....................................   Passed    0.01 sec
+        Start 153: runtime.gameplay_lifecycle
+269/522 Test #166: twod.gameplay_generation .................................   Passed    0.01 sec
+        Start  21: animation.v2_m8_inertial_pose_blend
+270/522 Test #197: twod.project_manifest ....................................   Passed    0.01 sec
+271/522 Test #153: runtime.gameplay_lifecycle ...............................   Passed    0.01 sec
+        Start 122: runtime.v1_m9_presentation
+        Start 103: runtime.shader_artifact_contracts
+272/522 Test   #4: build.plugin_manifests ...................................   Passed    0.01 sec
+273/522 Test  #21: animation.v2_m8_inertial_pose_blend ......................   Passed    0.01 sec
+        Start 134: runtime.v1_m6_editor_sdk
+        Start 110: api.gameplay_host_bridge
+274/522 Test #103: runtime.shader_artifact_contracts ........................   Passed    0.01 sec
+275/522 Test #122: runtime.v1_m9_presentation ...............................   Passed    0.01 sec
+        Start 163: twod.sprite_source_gameplay
+        Start 104: runtime.v1_m4_m11_contracts
+276/522 Test #134: runtime.v1_m6_editor_sdk .................................   Passed    0.01 sec
+        Start  32: window_presentation.contracts
+277/522 Test #110: api.gameplay_host_bridge .................................   Passed    0.01 sec
+        Start 126: runtime.gameplay_reload_transaction
+278/522 Test #163: twod.sprite_source_gameplay ..............................Subprocess aborted***Exception:   0.01 sec
+NexoraSpriteSourceGameplayTests: /workspace/Nexora/Tests/TwoD/SpriteSourceGameplayTests.cpp:38: void {anonymous}::Tables(nexora::twod::GameplayBridge&): Assertion `result == 0 && api->struct_size == count && api->abi_version == 1' failed.
+
+        Start  94: renderer.enhanced_barrier_projection
+279/522 Test #104: runtime.v1_m4_m11_contracts ..............................   Passed    0.01 sec
+        Start 115: runtime.world_identity_exhaustion
+280/522 Test  #32: window_presentation.contracts ............................   Passed    0.01 sec
+        Start 132: api.bundle_mount
+281/522 Test  #94: renderer.enhanced_barrier_projection .....................   Passed    0.00 sec
+        Start  64: samples.api_foundation
+282/522 Test #126: runtime.gameplay_reload_transaction ......................   Passed    0.01 sec
+        Start  79: renderer.graphics_capabilities
+283/522 Test #115: runtime.world_identity_exhaustion ........................   Passed    0.01 sec
+284/522 Test #132: api.bundle_mount .........................................   Passed    0.01 sec
+        Start  35: window_presentation.scene_geometry_residency
+        Start  77: renderer.graph_buffer_dependencies
+285/522 Test  #64: samples.api_foundation ...................................   Passed    0.01 sec
+        Start  81: renderer.material_contracts
+286/522 Test  #79: renderer.graphics_capabilities ...........................   Passed    0.01 sec
+        Start 111: runtime.external_play_session
+287/522 Test  #35: window_presentation.scene_geometry_residency .............   Passed    0.01 sec
+        Start 120: runtime.v1_m11_platform
+288/522 Test  #77: renderer.graph_buffer_dependencies .......................   Passed    0.01 sec
+        Start 121: animation.v2_m8_sync_group_graph
+289/522 Test  #81: renderer.material_contracts ..............................   Passed    0.00 sec
+        Start 105: api.game_world_facade
+290/522 Test #120: runtime.v1_m11_platform ..................................   Passed    0.01 sec
+291/522 Test #121: animation.v2_m8_sync_group_graph .........................   Passed    0.01 sec
+292/522 Test #105: api.game_world_facade ....................................   Passed    0.00 sec
+        Start 151: runtime.gameplay_audio_queue
+        Start  48: window_presentation.gpu_timing
+        Start 106: runtime.transform_rotation_scale
+293/522 Test #111: runtime.external_play_session ............................   Passed    0.01 sec
+294/522 Test #151: runtime.gameplay_audio_queue .............................   Passed    0.00 sec
+        Start  38: window_presentation.scene_ui_composition
+        Start  75: renderer.dxil_artifact_readiness
+295/522 Test  #48: window_presentation.gpu_timing ...........................   Passed    0.01 sec
+        Start  71: renderer.d3d12_adapter_policy
+296/522 Test #106: runtime.transform_rotation_scale .........................   Passed    0.01 sec
+        Start 118: runtime.v2_m7_ai_character_intent_bridge
+297/522 Test  #38: window_presentation.scene_ui_composition .................   Passed    0.01 sec
+        Start   9: foundation.build_info
+298/522 Test  #75: renderer.dxil_artifact_readiness .........................   Passed    0.01 sec
+        Start  80: renderer.scene_frame_contracts
+299/522 Test  #71: renderer.d3d12_adapter_policy ............................   Passed    0.01 sec
+        Start 123: runtime.v2_m9_timeline_ui_audio_media
+300/522 Test   #9: foundation.build_info ....................................   Passed    0.00 sec
+        Start 195: twod.game_entry
+301/522 Test #118: runtime.v2_m7_ai_character_intent_bridge .................   Passed    0.01 sec
+        Start 125: runtime.gameplay_module_host
+302/522 Test  #80: renderer.scene_frame_contracts ...........................   Passed    0.00 sec
+        Start  33: window_presentation.staged_upload_allocation
+303/522 Test #123: runtime.v2_m9_timeline_ui_audio_media ....................   Passed    0.01 sec
+        Start  82: renderer.golden_image_acceptance
+304/522 Test #195: twod.game_entry ..........................................   Passed    0.01 sec
+305/522 Test #125: runtime.gameplay_module_host .............................   Passed    0.00 sec
+        Start  34: window_presentation.scene_geometry_upload_key
+        Start  52: window_presentation.twod_linear_packet
+306/522 Test  #33: window_presentation.staged_upload_allocation .............   Passed    0.01 sec
+307/522 Test  #82: renderer.golden_image_acceptance .........................   Passed    0.00 sec
+        Start  61: api.m6_c_consumer
+        Start  37: window_presentation.scene_view_admission
+308/522 Test  #52: window_presentation.twod_linear_packet ...................   Passed    0.00 sec
+309/522 Test  #61: api.m6_c_consumer ........................................   Passed    0.00 sec
+        Start 255: editor.native_tool_c_abi
+        Start  49: window.x11_key_repeat_matcher
+310/522 Test  #34: window_presentation.scene_geometry_upload_key ............   Passed    0.01 sec
+311/522 Test  #37: window_presentation.scene_view_admission .................   Passed    0.00 sec
+312/522 Test #255: editor.native_tool_c_abi .................................   Passed    0.00 sec
+        Start  10: foundation.gameplay_abi
+        Start  66: api.gameplay_scene_zig_abi
+        Start  67: api.gameplay_input_zig_abi
+313/522 Test  #10: foundation.gameplay_abi ..................................   Passed    0.00 sec
+        Start  69: api.gameplay_lifecycle_zig_abi
+314/522 Test  #49: window.x11_key_repeat_matcher ............................   Passed    0.01 sec
+        Start 130: runtime.game_scene_zig_module
+315/522 Test #130: runtime.game_scene_zig_module ............................   Passed    0.01 sec
+        Start 139: runtime.game_project_player_cli
+316/522 Test #139: runtime.game_project_player_cli ..........................   Passed    0.22 sec
+        Start 142: runtime.static_project_player_cli
+317/522 Test #142: runtime.static_project_player_cli ........................   Passed    0.40 sec
+        Start 143: runtime.native_static_view
+318/522 Test #143: runtime.native_static_view ...............................   Passed    2.89 sec
+        Start 144: runtime.linux_native_static_player
+319/522 Test #144: runtime.linux_native_static_player .......................   Passed    1.54 sec
+        Start 145: runtime.linux_native_game_player
+320/522 Test  #66: api.gameplay_scene_zig_abi ...............................   Passed    9.33 sec
+        Start 167: gameplay.zig_sprite_source_wire_layout
+321/522 Test  #69: api.gameplay_lifecycle_zig_abi ...........................   Passed   10.81 sec
+        Start 185: twod.graphical_controls
+322/522 Test #185: twod.graphical_controls ..................................   Passed    0.05 sec
+        Start 187: gameplay.zig_ui_wire_layout
+323/522 Test  #67: api.gameplay_input_zig_abi ...............................   Passed   11.05 sec
+        Start 189: gameplay.zig_content_wire_layout
+324/522 Test #145: runtime.linux_native_game_player .........................   Passed    9.42 sec
+        Start 200: gameplay.zig_display_wire_layout
+325/522 Test #167: gameplay.zig_sprite_source_wire_layout ...................   Passed   10.15 sec
+        Start 206: gameplay.zig_game_script_adapter
+326/522 Test #187: gameplay.zig_ui_wire_layout ..............................   Passed   11.63 sec
+        Start 207: gameplay.zig_script_project
+327/522 Test #189: gameplay.zig_content_wire_layout .........................   Passed   11.62 sec
+        Start 210: gameplay.zig_effects_wire_layout
+328/522 Test #200: gameplay.zig_display_wire_layout .........................   Passed   11.00 sec
+        Start 241: editor.game_build
+329/522 Test #241: editor.game_build ........................................***Failed    0.14 sec
+Game runtime inventory contains an invalid or unavailable library.
+Fixture retained at "/tmp/nexora-shared-game-build-29312782723221"
+
+        Start 242: editor.game_script_build
+330/522 Test #206: gameplay.zig_game_script_adapter .........................   Passed    8.91 sec
+        Start 243: editor.game_script_authored_tests
+331/522 Test #210: gameplay.zig_effects_wire_layout .........................   Passed   11.66 sec
+        Start 244: editor.game_script_unicode_temporary
+332/522 Test #244: editor.game_script_unicode_temporary .....................   Passed   38.72 sec
+        Start 312: editor.static_project_export_cli
+333/522 Test #207: gameplay.zig_script_project ..............................   Passed   57.81 sec
+        Start 313: editor.static_project_export_cli_optimized
+334/522 Test #312: editor.static_project_export_cli .........................   Passed   30.41 sec
+        Start 315: editor.material_scene_native
+335/522 Test #315: editor.material_scene_native .............................   Passed    0.80 sec
+        Start 343: editor.plugin_manager_ui
+336/522 Test #343: editor.plugin_manager_ui .................................   Passed    2.67 sec
+        Start 344: editor.git_status_ui_1x
+337/522 Test #242: editor.game_script_build .................................   Passed   83.29 sec
+        Start 345: editor.git_diff_ui_1x
+338/522 Test #344: editor.git_status_ui_1x ..................................   Passed    2.26 sec
+        Start 346: editor.git_status_ui_2x
+339/522 Test #345: editor.git_diff_ui_1x ....................................   Passed    1.89 sec
+        Start 347: editor.git_diff_ui_2x
+340/522 Test #346: editor.git_status_ui_2x ..................................   Passed    2.12 sec
+        Start 348: editor.diagnostic_privacy
+341/522 Test #243: editor.game_script_authored_tests ........................   Passed   83.54 sec
+        Start 349: editor.project_picker_ui
+342/522 Test #347: editor.git_diff_ui_2x ....................................   Passed    2.01 sec
+        Start 350: editor.project_upgrade_ui
+343/522 Test #348: editor.diagnostic_privacy ................................   Passed    2.12 sec
+        Start 351: editor.build_process_console
+344/522 Test #349: editor.project_picker_ui .................................   Passed    1.97 sec
+        Start 352: editor.imgui_contract
+345/522 Test #350: editor.project_upgrade_ui ................................   Passed    2.00 sec
+        Start 353: editor.recovery_scope
+346/522 Test #313: editor.static_project_export_cli_optimized ...............   Passed   34.57 sec
+        Start 354: editor.semantic_scene_comparison_ui
+347/522 Test #351: editor.build_process_console .............................   Passed    2.68 sec
+        Start 355: editor.deep_hierarchy
+348/522 Test #354: editor.semantic_scene_comparison_ui ......................   Passed    6.00 sec
+        Start 357: editor.overview_pose_snapshot
+349/522 Test #353: editor.recovery_scope ....................................   Passed    7.24 sec
+        Start 358: editor.scene_tabs
+350/522 Test #358: editor.scene_tabs ........................................   Passed    3.67 sec
+        Start 359: editor.content_diagnostic_display
+351/522 Test #359: editor.content_diagnostic_display ........................   Passed    1.91 sec
+        Start 360: editor.console_display
+352/522 Test #352: editor.imgui_contract ....................................   Passed   15.15 sec
+        Start 361: editor.process_memory_display
+353/522 Test #360: editor.console_display ...................................   Passed    2.01 sec
+        Start 362: editor.mesh_memory_display
+354/522 Test #361: editor.process_memory_display ............................   Passed    1.92 sec
+        Start 363: editor.imgui_context_lifetime
+355/522 Test #362: editor.mesh_memory_display ...............................   Passed    1.96 sec
+        Start 364: editor.layout_restart
+356/522 Test #363: editor.imgui_context_lifetime ............................   Passed    2.61 sec
+        Start 365: editor.scene_mesh_frame_selection
+357/522 Test #365: editor.scene_mesh_frame_selection ........................   Passed    7.92 sec
+        Start 366: editor.native_scene_tools
+358/522 Test #366: editor.native_scene_tools ................................   Passed    1.48 sec
+        Start 367: editor.scene_select_all
+359/522 Test #367: editor.scene_select_all ..................................   Passed    9.67 sec
+        Start 368: editor.scene_move_planes
+360/522 Test #368: editor.scene_move_planes .................................   Passed    0.01 sec
+        Start 369: editor.inspector_component_reset
+361/522 Test #369: editor.inspector_component_reset .........................   Passed    8.62 sec
+        Start 370: editor.inspector_component_values
+362/522 Test #364: editor.layout_restart ....................................   Passed   34.88 sec
+        Start 371: editor.builtin_creation_input
+363/522 Test #357: editor.overview_pose_snapshot ............................   Passed   54.46 sec
+        Start 372: editor.mesh_inspector
+364/522 Test #372: editor.mesh_inspector ....................................   Passed    1.69 sec
+        Start 373: editor.scene_mesh_preview_geometry
+365/522 Test #373: editor.scene_mesh_preview_geometry .......................   Passed    0.03 sec
+        Start 374: editor.scene_mesh_allocation_failure
+366/522 Test #374: editor.scene_mesh_allocation_failure .....................   Passed    0.01 sec
+        Start 376: editor.game_material_preview
+367/522 Test #376: editor.game_material_preview .............................   Passed    0.05 sec
+        Start 377: editor.play_gameplay_module
+368/522 Test #377: editor.play_gameplay_module ..............................   Passed    0.01 sec
+        Start 378: editor.reloadable_play
+369/522 Test #370: editor.inspector_component_values ........................   Passed   16.04 sec
+        Start 379: editor.packaged_play_services
+370/522 Test #379: editor.packaged_play_services ............................   Passed    0.05 sec
+        Start 380: editor.play_diagnostics
+371/522 Test #380: editor.play_diagnostics ..................................   Passed    0.01 sec
+        Start 381: editor.play_host_allocations
+372/522 Test #381: editor.play_host_allocations .............................   Passed    0.01 sec
+        Start 382: editor.play_host_memory_ui
+373/522 Test #378: editor.reloadable_play ...................................   Passed    0.42 sec
+        Start 383: editor.play_debug_lines
+374/522 Test #383: editor.play_debug_lines ..................................   Passed    0.08 sec
+        Start 384: editor.concurrent_game_view
+375/522 Test #382: editor.play_host_memory_ui ...............................   Passed    2.89 sec
+        Start 385: editor.build_console_ingress
+376/522 Test #385: editor.build_console_ingress .............................   Passed    0.02 sec
+        Start 386: editor.build_diagnostic_ingress
+377/522 Test #386: editor.build_diagnostic_ingress ..........................   Passed    0.05 sec
+        Start 387: editor.script_build_console_ingress
+378/522 Test #387: editor.script_build_console_ingress ......................   Passed    0.02 sec
+        Start 388: editor.game_build_console_ingress
+379/522 Test #388: editor.game_build_console_ingress ........................   Passed    0.01 sec
+        Start 389: editor.game_run_console_ingress
+380/522 Test #389: editor.game_run_console_ingress ..........................   Passed    0.12 sec
+        Start 390: editor.native_process_scope
+381/522 Test #384: editor.concurrent_game_view ..............................   Passed    3.12 sec
+        Start 391: editor.core_console_ingress
+382/522 Test #391: editor.core_console_ingress ..............................   Passed    0.01 sec
+        Start 392: editor.play_scene_services
+383/522 Test #392: editor.play_scene_services ...............................   Passed    0.05 sec
+        Start 393: editor.play_physics_services
+384/522 Test #393: editor.play_physics_services .............................   Passed    0.08 sec
+        Start 394: editor.play_mesh_assets
+385/522 Test #394: editor.play_mesh_assets ..................................   Passed    0.02 sec
+        Start 395: editor.play_input_state
+386/522 Test #395: editor.play_input_state ..................................   Passed    2.61 sec
+        Start 396: editor.play_pointer_input
+387/522 Test #396: editor.play_pointer_input ................................   Passed    0.01 sec
+        Start 397: editor.linux_validation_output
+388/522 Test #390: editor.native_process_scope ..............................   Passed    3.15 sec
+        Start 398: editor.linux_project_cli
+389/522 Test #397: editor.linux_validation_output ...........................   Passed    1.09 sec
+        Start 399: editor.linux_project_asset_workflow
+390/522 Test #371: editor.builtin_creation_input ............................   Passed   20.74 sec
+        Start 401: editor.linux_prefab_isolation
+391/522 Test #398: editor.linux_project_cli .................................   Passed    4.16 sec
+        Start 402: editor.linux_reflected_inspector
+392/522 Test #355: editor.deep_hierarchy ....................................   Passed   80.26 sec
+        Start 403: editor.linux_reflected_arrays
+393/522 Test #402: editor.linux_reflected_inspector .........................***Failed   10.69 sec
+Traceback (most recent call last):
+  File "/workspace/Nexora/Tests/EditorImGui/LinuxReflectedInspector.py", line 268, in <module>
+    main()
+  File "/workspace/Nexora/Tests/EditorImGui/LinuxReflectedInspector.py", line 226, in main
+    save_until(expected)
+  File "/workspace/Nexora/Tests/EditorImGui/LinuxReflectedInspector.py", line 177, in save_until
+    raise RuntimeError('Actual reflected source did not save expected bytes: '
+RuntimeError: Actual reflected source did not save expected bytes: expected=01000000000000000000000000001b4000000000000000ff actual=0100000000000000000000000000000000000000000000ff
+
+        Start 404: editor.linux_plugin_manager
+394/522 Test #399: editor.linux_project_asset_workflow ......................   Passed   31.58 sec
+        Start 405: editor.linux_diagnostic_privacy
+395/522 Test #403: editor.linux_reflected_arrays ............................   Passed   24.31 sec
+        Start 406: editor.linux_project_upgrade
+396/522 Test #405: editor.linux_diagnostic_privacy ..........................   Passed   16.20 sec
+        Start 407: editor.linux_xvfb_lifetime
+397/522 Test #407: editor.linux_xvfb_lifetime ...............................   Passed    1.22 sec
+        Start 408: editor.linux_scene_files
+398/522 Test #404: editor.linux_plugin_manager ..............................   Passed   47.84 sec
+        Start 409: editor.linux_scene_comparison
+399/522 Test #406: editor.linux_project_upgrade .............................   Passed   32.46 sec
+        Start 410: editor.linux_scene_merge_candidate
+400/522 Test #409: editor.linux_scene_comparison ............................   Passed   19.32 sec
+        Start 411: editor.linux_scene_merge_publication
+401/522 Test #410: editor.linux_scene_merge_candidate .......................   Passed   24.47 sec
+        Start 412: editor.linux_static_project_export
+402/522 Test #412: editor.linux_static_project_export .......................   Passed   10.51 sec
+        Start 413: editor.linux_display_acceptance
+403/522 Test #401: editor.linux_prefab_isolation ............................   Passed  111.95 sec
+        Start 414: editor.linux_process_memory
+404/522 Test #411: editor.linux_scene_merge_publication .....................   Passed   34.03 sec
+        Start 415: editor.linux_build_process_console
+405/522 Test #414: editor.linux_process_memory ..............................   Passed    2.29 sec
+        Start 416: editor.linux_build_diagnostics
+406/522 Test #415: editor.linux_build_process_console .......................   Passed   19.79 sec
+        Start 417: editor.linux_script_console_diagnostics
+407/522 Test #416: editor.linux_build_diagnostics ...........................   Passed   19.06 sec
+        Start 418: editor.linux_game_build_console_diagnostics
+408/522 Test #408: editor.linux_scene_files .................................   Passed   87.13 sec
+        Start 420: editor.linux_single_scene
+409/522 Test #420: editor.linux_single_scene ................................   Passed   11.90 sec
+        Start 421: editor.linux_native_scene_preview
+410/522 Test #417: editor.linux_script_console_diagnostics ..................   Passed   18.02 sec
+        Start 422: editor.linux_native_scene_center
+411/522 Test #418: editor.linux_game_build_console_diagnostics ..............   Passed   28.36 sec
+        Start 423: editor.linux_native_scene_meshes
+412/522 Test #413: editor.linux_display_acceptance ..........................***Failed   65.51 sec
+GPU timing evidence: scope=native_command_buffer_interval unit=milliseconds source=1 software=1 completed=139 retained=139 dropped=0 latest=23.7574
+Nexora logs: /workspace/.nexora-tools/state/Nexora/Logs/run-1796206049618063771-113377-0
+diagnostic privacy: enabled=0 retained=0 storage=none transport=none
+native scene viewport: 291 102 686 428
+diagnostic privacy close: enabled=0 retained=0
+console build evidence: records=0 consumed_raw_bytes=0 missing_raw_bytes=0 retained=0
+console producer evidence: source=core_async_log forwarded=2 retained=2 dropped=0 gameplay_retained=0
+process memory evidence: scope=current_process_resident_set unit=bytes attempts=15 successful=15 latest=154669056 observed_peak=154669056
+graphical evidence: acquired=141 presented=141 ui_draws=288 ui_uploads=1 ui_rejected=0 scene_draws=1 recovery=none selector=created access=read-write schema=2 upgrade=current recents=1 scene_nodes=1 scene_selected=0 scene_documents=1 scene_references=0 pie_ticks=0 pie_steps=0
+GPU timing evidence: scope=native_command_buffer_interval unit=milliseconds source=1 software=1 completed=93 retained=93 dropped=0 latest=13.8927
+Nexora logs: /workspace/.nexora-tools/state/Nexora/Logs/run-1796206056274329646-113563-0
+diagnostic privacy: enabled=0 retained=0 storage=none transport=none
+native scene viewport: 291 102 700 428
+diagnostic privacy close: enabled=0 retained=0
+console build evidence: records=0 consumed_raw_bytes=0 missing_raw_bytes=0 retained=0
+console producer evidence: source=core_async_log forwarded=2 retained=2 dropped=0 gameplay_retained=0
+process memory evidence: scope=current_process_resident_set unit=bytes attempts=9 successful=9 latest=154525696 observed_peak=154525696
+graphical evidence: acquired=95 presented=95 ui_draws=195 ui_uploads=1 ui_rejected=0 scene_draws=1 recovery=none selector=opened access=read-only schema=2 upgrade=current recents=1 scene_nodes=1 scene_selected=0 scene_documents=1 scene_references=0 pie_ticks=0 pie_steps=0
+Nexora logs: /workspace/.nexora-tools/state/Nexora/Logs/run-1796206062846773465-113799-0
+content indexing or project open failed: project is already open for writing by process 113712
+GPU timing evidence: scope=native_command_buffer_interval unit=milliseconds source=1 software=1 completed=6 retained=6 dropped=0 latest=53.734
+Nexora logs: /workspace/.nexora-tools/state/Nexora/Logs/run-1796206062867857160-113802-0
+diagnostic privacy: enabled=0 retained=0 storage=none transport=none
+diagnostic privacy close: enabled=0 retained=0
+console build evidence: records=0 consumed_raw_bytes=0 missing_raw_bytes=0 retained=0
+console producer evidence: source=core_async_log forwarded=2 retained=2 dropped=0 gameplay_retained=0
+process memory evidence: scope=current_process_resident_set unit=bytes attempts=2 successful=2 latest=156782592 observed_peak=156782592
+graphical evidence: acquired=8 presented=8 ui_draws=65 ui_uploads=1 ui_rejected=0 scene_draws=0 recovery=none selector=bypassed access=read-only schema=2 upgrade=current recents=2 scene_nodes=1 scene_selected=0 scene_documents=1 scene_references=0 pie_ticks=0 pie_steps=0
+native function key: name=F5 keycode=71 unmodified=1
+native function key: name=F6 keycode=72 unmodified=1
+native function key: name=F10 keycode=76 unmodified=1
+GPU timing evidence: scope=native_command_buffer_interval unit=milliseconds source=1 software=1 completed=157 retained=156 dropped=0 latest=21.7332
+Nexora logs: /workspace/.nexora-tools/state/Nexora/Logs/run-1796206061051232193-113712-0
+diagnostic privacy: enabled=0 retained=0 storage=none transport=none
+build console ui executable_hex= cwd_hex=2f746d702f6e65786f72612d646973706c61792d616363657074616e63652d6633733734653276 argv0_hex= argv_count=0
+scene merge ui review=0 context_ready=1 focused=0 selector=0 comparison_admitted=0 history_admitted=1 text_input=0 keys=000000000 play_keys=000 play_admitted=0 play_requests=0 play_command=0 play_state=0 scene_key=0 file_keys=0 file_open_admitted=0 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=-3.40282e+38,-3.40282e+38 down=0 undo=0,0 buttons=000 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=0 game_clicked=0 game_capture_admitted=0 game_focused=0 game_capture_requests=0 game_diagnostics=19.375,165.375 appearance_settings=193,9.5 scene_select_all=19.375,273.375 rebase_keys=00 source_selected=0 source_selection_count=0 publication_preview=0 validated=0 frame=1
+scene merge ui review=0 context_ready=1 focused=0 selector=0 comparison_admitted=0 history_admitted=1 text_input=0 keys=000000000 play_keys=000 play_admitted=0 play_requests=0 play_command=0 play_state=0 scene_key=0 file_keys=0 file_open_admitted=0 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=-3.40282e+38,-3.40282e+38 down=0 undo=0,0 buttons=000 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=0 game_clicked=0 game_capture_admitted=0 game_focused=0 game_capture_requests=0 appearance_settings=193,9.5 scene_select_all=394.625,87.375 rebase_keys=00 source_node=634,316 source_selected=0 source_selection_count=0 publication_preview=0 validated=0 frame=2
+scene merge ui review=0 context_ready=1 focused=0 selector=0 comparison_admitted=0 history_admitted=1 text_input=0 keys=000000000 play_keys=000 play_admitted=0 play_requests=0 play_command=0 play_state=0 scene_key=0 file_keys=0 file_open_admitted=0 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=-3.40282e+38,-3.40282e+38 down=0 undo=0,0 buttons=000 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=0 game_clicked=0 game_capture_admitted=0 game_focused=0 game_capture_requests=0 appearance_settings=193,9.5 scene_select_all=394.625,87.375 rebase_keys=00 source_node=641,316 source_selected=0 source_selection_count=0 publication_preview=0 validated=0 frame=3
+scene merge ui review=0 context_ready=1 focused=1 selector=0 comparison_admitted=1 history_admitted=1 text_input=0 keys=000000000 play_keys=000 play_admitted=1 play_requests=0 play_command=0 play_state=0 scene_key=0 file_keys=0 file_open_admitted=1 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=200,160 down=1 undo=0,0 buttons=100 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=0 game_clicked=0 game_capture_admitted=0 game_focused=0 game_capture_requests=0 appearance_settings=193,9.5 scene_select_all=394.625,87.375 rebase_keys=00 source_node=513,276 source_selected=0 source_selection_count=0 publication_preview=0 validated=0 frame=70
+scene merge ui review=0 context_ready=1 focused=1 selector=0 comparison_admitted=1 history_admitted=1 text_input=0 keys=000000000 play_keys=000 play_admitted=1 play_requests=0 play_command=0 play_state=0 scene_key=0 file_keys=0 file_open_admitted=1 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=200,160 down=0 undo=0,0 buttons=000 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=0 game_clicked=0 game_capture_admitted=0 game_focused=0 game_capture_requests=0 appearance_settings=193,9.5 scene_select_all=394.625,87.375 rebase_keys=00 source_node=513,276 source_selected=0 source_selection_count=0 publication_preview=0 validated=0 frame=71
+scene merge ui review=0 context_ready=1 focused=1 selector=0 comparison_admitted=1 history_admitted=1 text_input=0 keys=000000000 play_keys=000 play_admitted=1 play_requests=0 play_command=0 play_state=0 scene_key=0 file_keys=0 file_open_admitted=1 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=640,300 down=0 undo=0,0 buttons=000 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=0 game_clicked=0 game_capture_admitted=0 game_focused=0 game_capture_requests=0 appearance_settings=193,9.5 scene_select_all=394.625,87.375 rebase_keys=00 source_node=513,276 source_selected=0 source_selection_count=0 publication_preview=0 validated=0 frame=72
+scene merge ui review=0 context_ready=1 focused=1 selector=0 comparison_admitted=1 history_admitted=1 text_input=0 keys=000000000 play_keys=000 play_admitted=1 play_requests=0 play_command=0 play_state=0 scene_key=0 file_keys=0 file_open_admitted=1 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=640,300 down=0 undo=0,0 buttons=000 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=0 game_clicked=0 game_capture_admitted=0 game_focused=0 game_capture_requests=0 appearance_settings=193,9.5 scene_select_all=394.625,87.375 rebase_keys=00 source_node=493.95,272.4 source_selected=0 source_selection_count=0 publication_preview=0 validated=0 frame=73
+scene merge ui review=0 context_ready=1 focused=1 selector=0 comparison_admitted=1 history_admitted=1 text_input=0 keys=000000000 play_keys=000 play_admitted=1 play_requests=0 play_command=0 play_state=0 scene_key=0 file_keys=0 file_open_admitted=1 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=640,300 down=1 undo=0,0 buttons=100 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=0 game_clicked=0 game_capture_admitted=0 game_focused=0 game_capture_requests=0 appearance_settings=193,9.5 scene_select_all=394.625,87.375 rebase_keys=00 source_node=493.95,272.4 source_selected=0 source_selection_count=0 publication_preview=0 validated=0 frame=74
+scene merge ui review=0 context_ready=1 focused=1 selector=0 comparison_admitted=1 history_admitted=1 text_input=0 keys=000000000 play_keys=000 play_admitted=1 play_requests=0 play_command=0 play_state=0 scene_key=0 file_keys=0 file_open_admitted=1 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=640,300 down=0 undo=0,0 buttons=000 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=0 game_clicked=0 game_capture_admitted=0 game_focused=0 game_capture_requests=0 appearance_settings=193,9.5 scene_select_all=394.625,87.375 rebase_keys=00 source_node=493.95,272.4 source_selected=0 source_selection_count=0 publication_preview=0 validated=0 frame=75
+scene merge ui review=0 context_ready=1 focused=1 selector=0 comparison_admitted=1 history_admitted=1 text_input=0 keys=100000000 play_keys=000 play_admitted=1 play_requests=0 play_command=0 play_state=0 scene_key=0 file_keys=0 file_open_admitted=1 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=640,300 down=0 undo=0,0 buttons=000 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=0 game_clicked=0 game_capture_admitted=0 game_focused=0 game_capture_requests=0 appearance_settings=193,9.5 scene_select_all=394.625,87.375 rebase_keys=00 source_node=493.95,272.4 source_selected=0 source_selection_count=0 publication_preview=0 validated=0 frame=84
+scene merge ui review=0 context_ready=1 focused=1 selector=0 comparison_admitted=1 history_admitted=1 text_input=0 keys=101000000 play_keys=000 play_admitted=1 play_requests=0 play_command=0 play_state=0 scene_key=0 file_keys=0 file_open_admitted=1 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=640,300 down=0 undo=0,0 buttons=000 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=0 game_clicked=0 game_capture_admitted=0 game_focused=0 game_capture_requests=0 appearance_settings=193,9.5 scene_select_all=394.625,87.375 rebase_keys=00 source_node=493.95,272.4 source_selected=0 source_selection_count=0 publication_preview=0 validated=0 frame=87
+scene merge ui review=0 context_ready=1 focused=1 selector=0 comparison_admitted=1 history_admitted=1 text_input=0 keys=101100000 play_keys=000 play_admitted=1 play_requests=0 play_command=0 play_state=0 scene_key=0 file_keys=0 file_open_admitted=1 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=640,300 down=0 undo=0,0 buttons=000 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=0 game_clicked=0 game_capture_admitted=0 game_focused=0 game_capture_requests=0 appearance_settings=193,9.5 scene_select_all=394.625,87.375 sprite_source_combo=869,121.5 sprite_source_clear=1004.38,123.375 rebase_keys=00 source_node=493.95,272.4 source_selected=0 source_selection_count=1 publication_preview=0 validated=0 frame=88
+scene merge ui review=0 context_ready=1 focused=1 selector=0 comparison_admitted=1 history_admitted=1 text_input=0 keys=000100000 play_keys=000 play_admitted=1 play_requests=0 play_command=0 play_state=0 scene_key=0 file_keys=0 file_open_admitted=1 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=640,300 down=0 undo=0,0 buttons=000 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=0 game_clicked=0 game_capture_admitted=0 game_focused=0 game_capture_requests=0 appearance_settings=193,9.5 scene_select_all=394.625,87.375 sprite_source_combo=869,121.5 sprite_source_clear=1004.38,123.375 rebase_keys=00 source_node=493.95,272.4 source_selected=0 source_selection_count=1 publication_preview=0 validated=0 frame=90
+scene merge ui review=0 context_ready=1 focused=1 selector=0 comparison_admitted=1 history_admitted=1 text_input=0 keys=000000000 play_keys=000 play_admitted=1 play_requests=0 play_command=0 play_state=0 scene_key=0 file_keys=0 file_open_admitted=1 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=640,300 down=0 undo=0,0 buttons=000 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=0 game_clicked=0 game_capture_admitted=0 game_focused=0 game_capture_requests=0 appearance_settings=193,9.5 scene_select_all=394.625,87.375 sprite_source_combo=869,121.5 sprite_source_clear=1004.38,123.375 rebase_keys=00 source_node=493.95,272.4 source_selected=0 source_selection_count=1 publication_preview=0 validated=0 frame=93
+scene merge ui review=0 context_ready=1 focused=1 selector=0 comparison_admitted=1 history_admitted=1 text_input=0 keys=000000000 play_keys=100 play_admitted=1 play_requests=1 play_command=1 play_state=1 scene_key=0 file_keys=0 file_open_admitted=1 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=640,300 down=0 undo=0,0 buttons=000 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=0 game_clicked=0 game_capture_admitted=0 game_focused=0 game_capture_requests=0 appearance_settings=193,9.5 scene_select_all=394.625,87.375 sprite_source_combo=869,121.5 sprite_source_clear=1004.38,123.375 rebase_keys=00 source_node=493.95,272.4 source_selected=0 source_selection_count=1 publication_preview=0 validated=0 frame=99
+scene merge ui review=0 context_ready=1 focused=1 selector=0 comparison_admitted=0 history_admitted=1 text_input=0 keys=000000000 play_keys=000 play_admitted=1 play_requests=1 play_command=1 play_state=1 scene_key=0 file_keys=0 file_open_admitted=0 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=640,300 down=0 undo=0,0 buttons=000 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=0 game_clicked=0 game_capture_admitted=1 game_focused=0 game_capture_requests=0 game_diagnostics=579.875,57.375 appearance_settings=193,9.5 scene_select_all=394.625,87.375 sprite_source_combo=869,144.5 sprite_source_clear=1004.38,146.375 rebase_keys=00 source_node=493.95,272.4 source_selected=0 source_selection_count=1 publication_preview=0 validated=0 frame=100
+scene merge ui review=0 context_ready=1 focused=1 selector=0 comparison_admitted=0 history_admitted=1 text_input=0 keys=000000000 play_keys=000 play_admitted=1 play_requests=1 play_command=1 play_state=1 scene_key=0 file_keys=0 file_open_admitted=0 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=640,300 down=0 undo=0,0 buttons=000 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=0 game_clicked=0 game_capture_admitted=1 game_focused=0 game_capture_requests=0 game_diagnostics=579.875,57.375 appearance_settings=193,9.5 sprite_source_combo=869,144.5 sprite_source_clear=1004.38,146.375 rebase_keys=00 source_selected=0 source_selection_count=1 publication_preview=0 validated=0 frame=101
+scene merge ui review=0 context_ready=1 focused=1 selector=0 comparison_admitted=0 history_admitted=1 text_input=0 keys=000000000 play_keys=000 play_admitted=1 play_requests=1 play_command=1 play_state=1 scene_key=0 file_keys=0 file_open_admitted=0 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=640,300 down=0 undo=0,0 buttons=000 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=1 game_clicked=0 game_capture_admitted=1 game_focused=0 game_capture_requests=0 game_diagnostics=579.875,57.375 appearance_settings=193,9.5 sprite_source_combo=869,144.5 sprite_source_clear=1004.38,146.375 rebase_keys=00 source_selected=0 source_selection_count=1 publication_preview=0 validated=0 frame=102
+scene merge ui review=0 context_ready=1 focused=1 selector=0 comparison_admitted=0 history_admitted=1 text_input=0 keys=000000000 play_keys=010 play_admitted=1 play_requests=2 play_command=2 play_state=2 scene_key=0 file_keys=0 file_open_admitted=0 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=640,300 down=0 undo=0,0 buttons=000 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=1 game_clicked=0 game_capture_admitted=1 game_focused=0 game_capture_requests=0 game_diagnostics=579.875,57.375 appearance_settings=193,9.5 sprite_source_combo=869,144.5 sprite_source_clear=1004.38,146.375 rebase_keys=00 source_selected=0 source_selection_count=1 publication_preview=0 validated=0 frame=109
+scene merge ui review=0 context_ready=1 focused=1 selector=0 comparison_admitted=0 history_admitted=1 text_input=0 keys=000000000 play_keys=010 play_admitted=1 play_requests=2 play_command=2 play_state=2 scene_key=0 file_keys=0 file_open_admitted=0 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=640,300 down=0 undo=0,0 buttons=000 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=1 game_clicked=0 game_capture_admitted=0 game_focused=0 game_capture_requests=0 game_diagnostics=610.625,57.375 appearance_settings=193,9.5 sprite_source_combo=869,144.5 sprite_source_clear=1004.38,146.375 rebase_keys=00 source_selected=0 source_selection_count=1 publication_preview=0 validated=0 frame=110
+scene merge ui review=0 context_ready=1 focused=1 selector=0 comparison_admitted=0 history_admitted=1 text_input=0 keys=000000000 play_keys=000 play_admitted=1 play_requests=2 play_command=2 play_state=2 scene_key=0 file_keys=0 file_open_admitted=0 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=640,300 down=0 undo=0,0 buttons=000 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=1 game_clicked=0 game_capture_admitted=0 game_focused=0 game_capture_requests=0 game_diagnostics=610.625,57.375 appearance_settings=193,9.5 sprite_source_combo=869,144.5 sprite_source_clear=1004.38,146.375 rebase_keys=00 source_selected=0 source_selection_count=1 publication_preview=0 validated=0 frame=111
+scene merge ui review=0 context_ready=1 focused=1 selector=0 comparison_admitted=0 history_admitted=1 text_input=0 keys=000000000 play_keys=001 play_admitted=1 play_requests=3 play_command=4 play_state=2 scene_key=0 file_keys=0 file_open_admitted=0 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=640,300 down=0 undo=0,0 buttons=000 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=1 game_clicked=0 game_capture_admitted=0 game_focused=0 game_capture_requests=0 game_diagnostics=610.625,57.375 appearance_settings=193,9.5 sprite_source_combo=869,144.5 sprite_source_clear=1004.38,146.375 rebase_keys=00 source_selected=0 source_selection_count=1 publication_preview=0 validated=0 frame=118
+scene merge ui review=0 context_ready=1 focused=1 selector=0 comparison_admitted=0 history_admitted=1 text_input=0 keys=000000000 play_keys=000 play_admitted=1 play_requests=3 play_command=4 play_state=2 scene_key=0 file_keys=0 file_open_admitted=0 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=640,300 down=0 undo=0,0 buttons=000 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=1 game_clicked=0 game_capture_admitted=0 game_focused=0 game_capture_requests=0 game_diagnostics=610.625,57.375 appearance_settings=193,9.5 sprite_source_combo=869,144.5 sprite_source_clear=1004.38,146.375 rebase_keys=00 source_selected=0 source_selection_count=1 publication_preview=0 validated=0 frame=119
+scene merge ui review=0 context_ready=1 focused=1 selector=0 comparison_admitted=0 history_admitted=1 text_input=0 keys=000000000 play_keys=100 play_admitted=1 play_requests=4 play_command=5 play_state=0 scene_key=0 file_keys=0 file_open_admitted=0 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=640,300 down=0 undo=0,0 buttons=000 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=1 game_clicked=0 game_capture_admitted=0 game_focused=0 game_capture_requests=0 game_diagnostics=610.625,57.375 appearance_settings=193,9.5 sprite_source_combo=869,144.5 sprite_source_clear=1004.38,146.375 rebase_keys=00 source_selected=0 source_selection_count=1 publication_preview=0 validated=0 frame=125
+scene merge ui review=0 context_ready=1 focused=1 selector=0 comparison_admitted=1 history_admitted=1 text_input=0 keys=000000000 play_keys=000 play_admitted=1 play_requests=4 play_command=5 play_state=0 scene_key=0 file_keys=0 file_open_admitted=1 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=640,300 down=0 undo=0,0 buttons=000 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=1 game_clicked=0 game_capture_admitted=0 game_focused=0 game_capture_requests=0 game_diagnostics=518.375,57.375 appearance_settings=193,9.5 sprite_source_combo=869,121.5 sprite_source_clear=1004.38,123.375 rebase_keys=00 source_selected=0 source_selection_count=1 publication_preview=0 validated=0 frame=126
+scene merge ui review=0 context_ready=1 focused=1 selector=0 comparison_admitted=0 history_admitted=0 text_input=0 keys=000000000 play_keys=000 play_admitted=0 play_requests=4 play_command=5 play_state=0 scene_key=0 file_keys=0 file_open_admitted=0 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=640,300 down=0 undo=0,0 buttons=000 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=1 game_clicked=0 game_capture_admitted=0 game_focused=0 game_capture_requests=0 game_diagnostics=518.375,57.375 appearance_settings=193,9.5 sprite_source_combo=869,121.5 sprite_source_clear=1004.38,123.375 rebase_keys=00 source_selected=0 source_selection_count=1 publication_preview=0 validated=0 frame=133
+scene merge ui review=0 context_ready=1 focused=1 selector=0 comparison_admitted=0 history_admitted=0 text_input=0 keys=000000000 play_keys=000 play_admitted=0 play_requests=4 play_command=5 play_state=0 scene_key=0 file_keys=0 file_open_admitted=0 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=640,300 down=0 undo=0,0 buttons=000 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=0 game_clicked=0 game_capture_admitted=0 game_focused=0 game_capture_requests=0 game_diagnostics=518.375,57.375 appearance_settings=193,9.5 close_save=404.375,338.375 close_discard=435.125,338.375 close_cancel=465.875,338.375 sprite_source_combo=869,121.5 sprite_source_clear=1004.38,123.375 rebase_keys=00 source_selected=0 source_selection_count=1 publication_preview=0 validated=0 frame=134
+scene merge ui review=0 context_ready=1 focused=1 selector=0 comparison_admitted=0 history_admitted=0 text_input=0 keys=000000000 play_keys=000 play_admitted=0 play_requests=4 play_command=5 play_state=0 scene_key=0 file_keys=0 file_open_admitted=0 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=640,300 down=0 undo=0,0 buttons=000 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=0 game_clicked=0 game_capture_admitted=0 game_focused=0 game_capture_requests=0 game_diagnostics=518.375,57.375 appearance_settings=193,9.5 close_save=404.375,338.375 close_discard=435.125,338.375 close_cancel=465.875,338.375 sprite_source_combo=869,121.5 sprite_source_clear=1004.38,123.375 rebase_keys=10 source_selected=0 source_selection_count=1 publication_preview=0 validated=0 frame=142
+scene merge ui review=0 context_ready=1 focused=1 selector=0 comparison_admitted=1 history_admitted=1 text_input=0 keys=000000000 play_keys=000 play_admitted=1 play_requests=4 play_command=5 play_state=0 scene_key=0 file_keys=0 file_open_admitted=1 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=640,300 down=0 undo=0,0 buttons=000 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=1 game_clicked=0 game_capture_admitted=0 game_focused=0 game_capture_requests=0 game_diagnostics=518.375,57.375 appearance_settings=193,9.5 sprite_source_combo=869,121.5 sprite_source_clear=1004.38,123.375 rebase_keys=00 source_selected=0 source_selection_count=1 publication_preview=0 validated=0 frame=143
+scene merge ui review=0 context_ready=1 focused=1 selector=0 comparison_admitted=1 history_admitted=1 text_input=0 keys=100000000 play_keys=000 play_admitted=1 play_requests=4 play_command=5 play_state=0 scene_key=0 file_keys=0 file_open_admitted=1 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=640,300 down=0 undo=0,0 buttons=000 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=1 game_clicked=0 game_capture_admitted=0 game_focused=0 game_capture_requests=0 game_diagnostics=518.375,57.375 appearance_settings=193,9.5 sprite_source_combo=869,121.5 sprite_source_clear=1004.38,123.375 rebase_keys=00 source_selected=0 source_selection_count=1 publication_preview=0 validated=0 frame=145
+scene merge ui review=0 context_ready=1 focused=1 selector=0 comparison_admitted=1 history_admitted=1 text_input=0 keys=100010000 play_keys=000 play_admitted=1 play_requests=4 play_command=5 play_state=0 scene_key=0 file_keys=0 file_open_admitted=1 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=640,300 down=0 undo=0,0 buttons=000 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=1 game_clicked=0 game_capture_admitted=0 game_focused=0 game_capture_requests=0 game_diagnostics=518.375,57.375 appearance_settings=193,9.5 sprite_source_combo=869,121.5 sprite_source_clear=1004.38,123.375 rebase_keys=00 source_selected=0 source_selection_count=1 publication_preview=0 validated=0 frame=147
+scene merge ui review=0 context_ready=1 focused=1 selector=0 comparison_admitted=1 history_admitted=1 text_input=0 keys=100000000 play_keys=000 play_admitted=1 play_requests=4 play_command=5 play_state=0 scene_key=0 file_keys=0 file_open_admitted=1 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=640,300 down=0 undo=0,0 buttons=000 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=1 game_clicked=0 game_capture_admitted=0 game_focused=0 game_capture_requests=0 game_diagnostics=518.375,57.375 appearance_settings=193,9.5 sprite_source_combo=869,121.5 sprite_source_clear=1004.38,123.375 rebase_keys=00 source_selected=0 source_selection_count=1 publication_preview=0 validated=0 frame=149
+scene merge ui review=0 context_ready=1 focused=1 selector=0 comparison_admitted=1 history_admitted=1 text_input=0 keys=000000000 play_keys=000 play_admitted=1 play_requests=4 play_command=5 play_state=0 scene_key=0 file_keys=0 file_open_admitted=1 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=640,300 down=0 undo=0,0 buttons=000 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=1 game_clicked=0 game_capture_admitted=0 game_focused=0 game_capture_requests=0 game_diagnostics=518.375,57.375 appearance_settings=193,9.5 sprite_source_combo=869,121.5 sprite_source_clear=1004.38,123.375 rebase_keys=00 source_selected=0 source_selection_count=1 publication_preview=0 validated=0 frame=151
+scene merge ui review=0 context_ready=1 focused=1 selector=0 comparison_admitted=1 history_admitted=1 text_input=0 keys=100000000 play_keys=000 play_admitted=1 play_requests=4 play_command=5 play_state=0 scene_key=0 file_keys=0 file_open_admitted=1 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=640,300 down=0 undo=0,0 buttons=000 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=1 game_clicked=0 game_capture_admitted=0 game_focused=0 game_capture_requests=0 game_diagnostics=518.375,57.375 appearance_settings=193,9.5 sprite_source_combo=869,121.5 sprite_source_clear=1004.38,123.375 rebase_keys=00 source_selected=0 source_selection_count=1 publication_preview=0 validated=0 frame=152
+scene merge ui review=0 context_ready=1 focused=1 selector=0 comparison_admitted=1 history_admitted=1 text_input=0 keys=000000000 play_keys=000 play_admitted=1 play_requests=4 play_command=5 play_state=0 scene_key=0 file_keys=0 file_open_admitted=1 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=640,300 down=0 undo=0,0 buttons=000 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=1 game_clicked=0 game_capture_admitted=0 game_focused=0 game_capture_requests=0 game_diagnostics=518.375,57.375 appearance_settings=193,9.5 sprite_source_combo=869,121.5 sprite_source_clear=1004.38,123.375 rebase_keys=00 source_selected=0 source_selection_count=1 publication_preview=0 validated=0 frame=154
+diagnostic privacy close: enabled=0 retained=0
+console build evidence: records=0 consumed_raw_bytes=0 missing_raw_bytes=0 retained=0
+console producer evidence: source=core_async_log forwarded=5 retained=5 dropped=0 gameplay_retained=0
+process memory evidence: scope=current_process_resident_set unit=bytes attempts=28 successful=28 latest=161386496 observed_peak=161386496
+graphical evidence: acquired=159 presented=159 ui_draws=1453 ui_uploads=1 ui_rejected=0 scene_draws=0 recovery=none selector=bypassed access=read-write schema=2 upgrade=applied recents=2 scene_nodes=2 scene_selected=1 scene_documents=1 scene_references=0 pie_ticks=23 pie_steps=1
+GPU timing evidence: scope=native_command_buffer_interval unit=milliseconds source=1 software=1 completed=6 retained=6 dropped=0 latest=39.8246
+Nexora logs: /workspace/.nexora-tools/state/Nexora/Logs/run-1796206070836724277-113988-0
+diagnostic privacy: enabled=0 retained=0 storage=none transport=none
+diagnostic privacy close: enabled=0 retained=0
+console build evidence: records=0 consumed_raw_bytes=0 missing_raw_bytes=0 retained=0
+console producer evidence: source=core_async_log forwarded=2 retained=2 dropped=0 gameplay_retained=0
+process memory evidence: scope=current_process_resident_set unit=bytes attempts=2 successful=2 latest=156729344 observed_peak=156729344
+graphical evidence: acquired=8 presented=8 ui_draws=65 ui_uploads=1 ui_rejected=0 scene_draws=0 recovery=none selector=bypassed access=read-write schema=2 upgrade=current recents=2 scene_nodes=2 scene_selected=0 scene_documents=1 scene_references=0 pie_ticks=0 pie_steps=0
+native dock selections survived process restart: {'0x00000001': '0xB334A44B', '0x00000005': '0x41700FC4', '0x00000006': '0x29C3704C', '0x00000004': '0x3F559CBE'}
+GPU timing evidence: scope=native_command_buffer_interval unit=milliseconds source=1 software=1 completed=6 retained=6 dropped=0 latest=43.6001
+Nexora logs: /workspace/.nexora-tools/state/Nexora/Logs/run-1796206074425609777-114060-0
+diagnostic privacy: enabled=0 retained=0 storage=none transport=none
+invalid or unsupported editor layout
+diagnostic privacy close: enabled=0 retained=0
+console build evidence: records=0 consumed_raw_bytes=0 missing_raw_bytes=0 retained=0
+console producer evidence: source=core_async_log forwarded=2 retained=2 dropped=0 gameplay_retained=0
+process memory evidence: scope=current_process_resident_set unit=bytes attempts=2 successful=2 latest=157122560 observed_peak=157122560
+graphical evidence: acquired=8 presented=8 ui_draws=65 ui_uploads=1 ui_rejected=0 scene_draws=0 recovery=none selector=bypassed access=read-write schema=2 upgrade=current recents=2 scene_nodes=2 scene_selected=0 scene_documents=1 scene_references=0 pie_ticks=0 pie_steps=0
+GPU timing evidence: scope=native_command_buffer_interval unit=milliseconds source=1 software=1 completed=6 retained=6 dropped=0 latest=57.3243
+Nexora logs: /workspace/.nexora-tools/state/Nexora/Logs/run-1796206077384229264-114147-0
+diagnostic privacy: enabled=0 retained=0 storage=none transport=none
+diagnostic privacy close: enabled=0 retained=0
+console build evidence: records=0 consumed_raw_bytes=0 missing_raw_bytes=0 retained=0
+console producer evidence: source=core_async_log forwarded=2 retained=2 dropped=0 gameplay_retained=0
+process memory evidence: scope=current_process_resident_set unit=bytes attempts=3 successful=3 latest=157085696 observed_peak=157085696
+graphical evidence: acquired=8 presented=8 ui_draws=65 ui_uploads=1 ui_rejected=0 scene_draws=0 recovery=none selector=bypassed access=read-write schema=2 upgrade=current recents=2 scene_nodes=2 scene_selected=0 scene_documents=1 scene_references=0 pie_ticks=0 pie_steps=0
+Nexora logs: /workspace/.nexora-tools/state/Nexora/Logs/run-1796206080437410657-114225-0
+diagnostic privacy: enabled=0 retained=0 storage=none transport=none
+ignored input settings: Play input settings require an open project with resolved recovery
+Failed native display project retained: /tmp/nexora-display-acceptance-f3s74e2v
+Failed native display input/output/state retained: /tmp/nexora-editor-user-state-bhiv6g8w
+Traceback (most recent call last):
+  File "/workspace/Nexora/Tests/EditorImGui/LinuxDisplayAcceptance.py", line 665, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/workspace/Nexora/Tests/EditorImGui/LinuxDisplayAcceptance.py", line 597, in main
+    finish_recovery_choice(
+  File "/workspace/Nexora/Tests/EditorImGui/LinuxDisplayAcceptance.py", line 351, in finish_recovery_choice
+    _, stderr = collect_output(editor, 30)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/Nexora/Tests/EditorImGui/LinuxDisplayAcceptance.py", line 67, in collect_output
+    stdout, stderr = editor.communicate(timeout=timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 1209, in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 2116, in _communicate
+    self._check_timeout(endtime, orig_timeout, stdout, stderr)
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 1253, in _check_timeout
+    raise TimeoutExpired(
+subprocess.TimeoutExpired: Command '['/workspace/Nexora/build/linux-development/Apps/Editor/NexoraEditor', '--recent-projects=/tmp/nexora-editor-user-state-bhiv6g8w/recent-projects', '--graphical', '--project=/tmp/nexora-display-acceptance-f3s74e2v', '--frames=600']' timed out after 30 seconds
+
+        Start 424: editor.linux_native_game_view
+413/522 Test #424: editor.linux_native_game_view ............................   Passed    6.19 sec
+        Start 425: editor.linux_native_game_materials
+414/522 Test #425: editor.linux_native_game_materials .......................   Passed   12.45 sec
+        Start 426: editor.linux_native_gameplay_module
+415/522 Test #421: editor.linux_native_scene_preview ........................***Timeout  45.09 sec
+
+        Start 428: editor.linux_native_concurrent_game_views
+416/522 Test #422: editor.linux_native_scene_center .........................***Timeout  45.08 sec
+
+        Start 429: editor.linux_native_play_mesh_assets
+417/522 Test #426: editor.linux_native_gameplay_module ......................   Passed   20.15 sec
+        Start 430: editor.linux_native_play_debug_lines
+418/522 Test #423: editor.linux_native_scene_meshes .........................***Timeout  45.02 sec
+
+        Start 431: editor.linux_native_play_scene_services
+419/522 Test #428: editor.linux_native_concurrent_game_views ................   Passed   20.68 sec
+        Start 432: editor.linux_native_play_physics_services
+420/522 Test #429: editor.linux_native_play_mesh_assets .....................   Passed   20.41 sec
+        Start 433: editor.linux_native_game_input
+421/522 Test #432: editor.linux_native_play_physics_services ................***Failed   12.63 sec
+native function key: name=F5 keycode=71 unmodified=1
+native function key: name=F6 keycode=72 unmodified=1
+native function key: name=F10 keycode=76 unmodified=1
+GPU timing evidence: scope=native_command_buffer_interval unit=milliseconds source=1 software=1 completed=63 retained=63 dropped=0 latest=23.3824
+Nexora logs: /tmp/nexora-game-state-8tvo1_vg/Nexora/Logs/run-1796206159760339567-116108-0
+diagnostic privacy: enabled=0 retained=0 storage=none transport=none
+build console ui executable_hex= cwd_hex=2f746d702f6e65786f72612d67616d652d766965772d3230796b3265695f argv0_hex= argv_count=0
+scene merge ui review=0 context_ready=1 focused=0 selector=0 comparison_admitted=0 history_admitted=1 text_input=0 keys=000000000 play_keys=000 play_admitted=0 play_requests=0 play_command=0 play_state=0 scene_key=0 file_keys=0 file_open_admitted=0 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=-3.40282e+38,-3.40282e+38 down=0 undo=0,0 buttons=000 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=0 game_clicked=0 game_capture_admitted=0 game_focused=0 game_capture_requests=0 scene_select_tool=19.375,325.375 scene_hand_tool=19.375,299.375 game_diagnostics=19.375,165.375 appearance_settings=193,9.5 scene_select_all=19.375,273.375 rebase_keys=00 source_selected=0 source_selection_count=0 publication_preview=0 validated=0 frame=1
+native mesh geometry: meshes=1 vertices=27 indices=39
+scene merge ui review=0 context_ready=1 focused=0 selector=0 comparison_admitted=0 history_admitted=1 text_input=0 keys=000000000 play_keys=000 play_admitted=0 play_requests=0 play_command=0 play_state=0 scene_key=0 file_keys=0 file_open_admitted=0 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=-3.40282e+38,-3.40282e+38 down=0 undo=0,0 buttons=000 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=0 game_clicked=0 game_capture_admitted=0 game_focused=0 game_capture_requests=0 scene_select_tool=456.125,87.375 scene_hand_tool=425.375,87.375 appearance_settings=193,9.5 scene_select_all=394.625,87.375 rebase_keys=00 source_selected=0 source_selection_count=0 publication_preview=0 validated=0 frame=2
+native scene viewport: 291 102 686 428
+native scene presented tool=0 local=0 center=0 frame=2
+scene merge ui review=0 context_ready=1 focused=1 selector=0 comparison_admitted=1 history_admitted=1 text_input=0 keys=000000000 play_keys=000 play_admitted=1 play_requests=0 play_command=0 play_state=0 scene_key=0 file_keys=0 file_open_admitted=1 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=-3.40282e+38,-3.40282e+38 down=0 undo=0,0 buttons=000 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=0 game_clicked=0 game_capture_admitted=0 game_focused=0 game_capture_requests=0 scene_select_tool=456.125,87.375 scene_hand_tool=425.375,87.375 appearance_settings=193,9.5 scene_select_all=394.625,87.375 rebase_keys=00 source_selected=0 source_selection_count=0 publication_preview=0 validated=0 frame=3
+native scene viewport: 291 102 700 428
+play physics fixture evidence: distance=2 point_z=4 entity=22 despawn_miss=1
+play scene fixture evidence: loaded=1 activated=1 spawned=1 despawned=1
+play diagnostics fixture evidence: frame=1 entities=2 errors=1
+scene merge ui review=0 context_ready=1 focused=1 selector=0 comparison_admitted=1 history_admitted=1 text_input=0 keys=000000000 play_keys=100 play_admitted=1 play_requests=1 play_command=1 play_state=1 scene_key=0 file_keys=0 file_open_admitted=1 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=-3.40282e+38,-3.40282e+38 down=0 undo=0,0 buttons=000 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=0 game_clicked=0 game_capture_admitted=0 game_focused=0 game_capture_requests=0 scene_select_tool=456.125,87.375 scene_hand_tool=425.375,87.375 appearance_settings=193,9.5 scene_select_all=394.625,87.375 rebase_keys=00 source_selected=0 source_selection_count=0 publication_preview=0 validated=0 frame=4
+scene merge ui review=0 context_ready=1 focused=1 selector=0 comparison_admitted=0 history_admitted=1 text_input=0 keys=000000000 play_keys=100 play_admitted=1 play_requests=1 play_command=1 play_state=1 scene_key=0 file_keys=0 file_open_admitted=0 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=-3.40282e+38,-3.40282e+38 down=0 undo=0,0 buttons=000 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=0 game_clicked=0 game_capture_admitted=1 game_focused=0 game_capture_requests=0 scene_select_tool=456.125,87.375 scene_hand_tool=425.375,87.375 game_diagnostics=579.875,57.375 appearance_settings=193,9.5 scene_select_all=394.625,87.375 rebase_keys=00 source_selected=0 source_selection_count=0 publication_preview=0 validated=0 frame=5
+native game viewport: 291 93 700 180
+scene merge ui review=0 context_ready=1 focused=1 selector=0 comparison_admitted=0 history_admitted=1 text_input=0 keys=000000000 play_keys=000 play_admitted=1 play_requests=1 play_command=1 play_state=1 scene_key=0 file_keys=0 file_open_admitted=0 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=-3.40282e+38,-3.40282e+38 down=0 undo=0,0 buttons=000 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=0 game_clicked=0 game_capture_admitted=1 game_focused=0 game_capture_requests=0 game_diagnostics=579.875,57.375 appearance_settings=193,9.5 rebase_keys=00 source_selected=0 source_selection_count=0 publication_preview=0 validated=0 frame=6
+scene merge ui review=0 context_ready=1 focused=1 selector=0 comparison_admitted=0 history_admitted=1 text_input=0 keys=000000000 play_keys=010 play_admitted=1 play_requests=2 play_command=2 play_state=2 scene_key=0 file_keys=0 file_open_admitted=0 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=-3.40282e+38,-3.40282e+38 down=0 undo=0,0 buttons=000 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=0 game_clicked=0 game_capture_admitted=1 game_focused=0 game_capture_requests=0 game_diagnostics=579.875,57.375 appearance_settings=193,9.5 rebase_keys=00 source_selected=0 source_selection_count=0 publication_preview=0 validated=0 frame=32
+scene merge ui review=0 context_ready=1 focused=1 selector=0 comparison_admitted=0 history_admitted=1 text_input=0 keys=000000000 play_keys=000 play_admitted=1 play_requests=2 play_command=2 play_state=2 scene_key=0 file_keys=0 file_open_admitted=0 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=-3.40282e+38,-3.40282e+38 down=0 undo=0,0 buttons=000 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=0 game_clicked=0 game_capture_admitted=0 game_focused=0 game_capture_requests=0 game_diagnostics=610.625,57.375 appearance_settings=193,9.5 rebase_keys=00 source_selected=0 source_selection_count=0 publication_preview=0 validated=0 frame=33
+scene merge ui review=0 context_ready=1 focused=1 selector=0 comparison_admitted=0 history_admitted=1 text_input=0 keys=000000000 play_keys=001 play_admitted=1 play_requests=3 play_command=4 play_state=2 scene_key=0 file_keys=0 file_open_admitted=0 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=-3.40282e+38,-3.40282e+38 down=0 undo=0,0 buttons=000 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=0 game_clicked=0 game_capture_admitted=0 game_focused=0 game_capture_requests=0 game_diagnostics=610.625,57.375 appearance_settings=193,9.5 rebase_keys=00 source_selected=0 source_selection_count=0 publication_preview=0 validated=0 frame=46
+scene merge ui review=0 context_ready=1 focused=1 selector=0 comparison_admitted=0 history_admitted=1 text_input=0 keys=000000000 play_keys=000 play_admitted=1 play_requests=3 play_command=4 play_state=2 scene_key=0 file_keys=0 file_open_admitted=0 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=-3.40282e+38,-3.40282e+38 down=0 undo=0,0 buttons=000 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=0 game_clicked=0 game_capture_admitted=0 game_focused=0 game_capture_requests=0 game_diagnostics=610.625,57.375 appearance_settings=193,9.5 rebase_keys=00 source_selected=0 source_selection_count=0 publication_preview=0 validated=0 frame=48
+scene merge ui review=0 context_ready=1 focused=1 selector=0 comparison_admitted=0 history_admitted=1 text_input=0 keys=000000000 play_keys=100 play_admitted=1 play_requests=4 play_command=5 play_state=0 scene_key=0 file_keys=0 file_open_admitted=0 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=-3.40282e+38,-3.40282e+38 down=0 undo=0,0 buttons=000 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=0 game_clicked=0 game_capture_admitted=0 game_focused=0 game_capture_requests=0 game_diagnostics=610.625,57.375 appearance_settings=193,9.5 rebase_keys=00 source_selected=0 source_selection_count=0 publication_preview=0 validated=0 frame=57
+scene merge ui review=0 context_ready=1 focused=1 selector=0 comparison_admitted=1 history_admitted=1 text_input=0 keys=000000000 play_keys=100 play_admitted=1 play_requests=4 play_command=5 play_state=0 scene_key=0 file_keys=0 file_open_admitted=1 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=-3.40282e+38,-3.40282e+38 down=0 undo=0,0 buttons=000 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=0 game_clicked=0 game_capture_admitted=0 game_focused=0 game_capture_requests=0 game_diagnostics=518.375,57.375 appearance_settings=193,9.5 rebase_keys=00 source_selected=0 source_selection_count=0 publication_preview=0 validated=0 frame=58
+scene merge ui review=0 context_ready=1 focused=1 selector=0 comparison_admitted=1 history_admitted=1 text_input=0 keys=000000000 play_keys=000 play_admitted=1 play_requests=4 play_command=5 play_state=0 scene_key=0 file_keys=0 file_open_admitted=1 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=-3.40282e+38,-3.40282e+38 down=0 undo=0,0 buttons=000 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=0 game_clicked=0 game_capture_admitted=0 game_focused=0 game_capture_requests=0 game_diagnostics=518.375,57.375 appearance_settings=193,9.5 rebase_keys=00 source_selected=0 source_selection_count=0 publication_preview=0 validated=0 frame=60
+diagnostic privacy close: enabled=0 retained=0
+console build evidence: records=0 consumed_raw_bytes=0 missing_raw_bytes=0 retained=0
+console producer evidence: source=core_async_log forwarded=5 retained=5 dropped=0 gameplay_retained=1
+process memory evidence: scope=current_process_resident_set unit=bytes attempts=14 successful=14 latest=172716032 observed_peak=172736512
+graphical evidence: acquired=65 presented=65 ui_draws=581 ui_uploads=1 ui_rejected=0 scene_draws=54 recovery=none selector=bypassed access=read-write schema=2 upgrade=applied recents=1 scene_nodes=2 scene_selected=0 scene_documents=1 scene_references=0 pie_ticks=83 pie_steps=1
+GPU timing evidence: scope=native_command_buffer_interval unit=milliseconds source=1 software=1 completed=36 retained=36 dropped=0 latest=27.1746
+Nexora logs: /tmp/nexora-game-state-8tvo1_vg/Nexora/Logs/run-1796206165830917582-116343-0
+diagnostic privacy: enabled=0 retained=0 storage=none transport=none
+build console ui executable_hex= cwd_hex=2f746d702f6e65786f72612d67616d652d766965772d3230796b3265695f argv0_hex= argv_count=0
+scene merge ui review=0 context_ready=1 focused=0 selector=0 comparison_admitted=0 history_admitted=1 text_input=0 keys=000000000 play_keys=000 play_admitted=0 play_requests=0 play_command=0 play_state=0 scene_key=0 file_keys=0 file_open_admitted=0 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=-3.40282e+38,-3.40282e+38 down=0 undo=0,0 buttons=000 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=0 game_clicked=0 game_capture_admitted=0 game_focused=0 game_capture_requests=0 appearance_settings=193,9.5 rebase_keys=00 source_selected=0 source_selection_count=0 publication_preview=0 validated=0 frame=1
+scene merge ui review=0 context_ready=1 focused=0 selector=0 comparison_admitted=0 history_admitted=1 text_input=0 keys=000000000 play_keys=000 play_admitted=0 play_requests=0 play_command=0 play_state=0 scene_key=0 file_keys=0 file_open_admitted=0 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=-3.40282e+38,-3.40282e+38 down=0 undo=0,0 buttons=000 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=0 game_clicked=0 game_capture_admitted=0 game_focused=0 game_capture_requests=0 game_diagnostics=518.375,57.375 appearance_settings=193,9.5 rebase_keys=00 source_selected=0 source_selection_count=0 publication_preview=0 validated=0 frame=2
+scene merge ui review=0 context_ready=1 focused=1 selector=0 comparison_admitted=1 history_admitted=1 text_input=0 keys=000000000 play_keys=000 play_admitted=1 play_requests=0 play_command=0 play_state=0 scene_key=0 file_keys=0 file_open_admitted=1 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=-3.40282e+38,-3.40282e+38 down=0 undo=0,0 buttons=000 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=0 game_clicked=0 game_capture_admitted=0 game_focused=0 game_capture_requests=0 game_diagnostics=518.375,57.375 appearance_settings=193,9.5 rebase_keys=00 source_selected=0 source_selection_count=0 publication_preview=0 validated=0 frame=6
+play physics fixture evidence: distance=2 point_z=4 entity=22 despawn_miss=1
+play scene fixture evidence: loaded=1 activated=1 spawned=1 despawned=1
+play diagnostics fixture evidence: frame=1 entities=2 errors=1
+scene merge ui review=0 context_ready=1 focused=1 selector=0 comparison_admitted=1 history_admitted=1 text_input=0 keys=000000000 play_keys=100 play_admitted=1 play_requests=1 play_command=1 play_state=1 scene_key=0 file_keys=0 file_open_admitted=1 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=-3.40282e+38,-3.40282e+38 down=0 undo=0,0 buttons=000 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=0 game_clicked=0 game_capture_admitted=0 game_focused=0 game_capture_requests=0 game_diagnostics=518.375,57.375 appearance_settings=193,9.5 rebase_keys=00 source_selected=0 source_selection_count=0 publication_preview=0 validated=0 frame=7
+native game viewport: 291 93 700 180
+scene merge ui review=0 context_ready=1 focused=1 selector=0 comparison_admitted=0 history_admitted=1 text_input=0 keys=000000000 play_keys=100 play_admitted=1 play_requests=1 play_command=1 play_state=1 scene_key=0 file_keys=0 file_open_admitted=0 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=-3.40282e+38,-3.40282e+38 down=0 undo=0,0 buttons=000 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=0 game_clicked=0 game_capture_admitted=1 game_focused=0 game_capture_requests=0 game_diagnostics=579.875,57.375 appearance_settings=193,9.5 rebase_keys=00 source_selected=0 source_selection_count=0 publication_preview=0 validated=0 frame=8
+scene merge ui review=0 context_ready=1 focused=1 selector=0 comparison_admitted=0 history_admitted=1 text_input=0 keys=000000000 play_keys=000 play_admitted=1 play_requests=1 play_command=1 play_state=1 scene_key=0 file_keys=0 file_open_admitted=0 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=-3.40282e+38,-3.40282e+38 down=0 undo=0,0 buttons=000 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=0 game_clicked=0 game_capture_admitted=1 game_focused=0 game_capture_requests=0 game_diagnostics=579.875,57.375 appearance_settings=193,9.5 rebase_keys=00 source_selected=0 source_selection_count=0 publication_preview=0 validated=0 frame=9
+scene merge ui review=0 context_ready=1 focused=1 selector=0 comparison_admitted=0 history_admitted=1 text_input=0 keys=000000000 play_keys=100 play_admitted=1 play_requests=2 play_command=5 play_state=0 scene_key=0 file_keys=0 file_open_admitted=0 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=-3.40282e+38,-3.40282e+38 down=0 undo=0,0 buttons=000 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=0 game_clicked=0 game_capture_admitted=1 game_focused=0 game_capture_requests=0 game_diagnostics=579.875,57.375 appearance_settings=193,9.5 rebase_keys=00 source_selected=0 source_selection_count=0 publication_preview=0 validated=0 frame=28
+scene merge ui review=0 context_ready=1 focused=1 selector=0 comparison_admitted=1 history_admitted=1 text_input=0 keys=000000000 play_keys=100 play_admitted=1 play_requests=2 play_command=5 play_state=0 scene_key=0 file_keys=0 file_open_admitted=1 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=-3.40282e+38,-3.40282e+38 down=0 undo=0,0 buttons=000 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=0 game_clicked=0 game_capture_admitted=0 game_focused=0 game_capture_requests=0 game_diagnostics=518.375,57.375 appearance_settings=193,9.5 rebase_keys=00 source_selected=0 source_selection_count=0 publication_preview=0 validated=0 frame=29
+scene merge ui review=0 context_ready=1 focused=1 selector=0 comparison_admitted=1 history_admitted=1 text_input=0 keys=000000000 play_keys=000 play_admitted=1 play_requests=2 play_command=5 play_state=0 scene_key=0 file_keys=0 file_open_admitted=1 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=-3.40282e+38,-3.40282e+38 down=0 undo=0,0 buttons=000 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=0 game_clicked=0 game_capture_admitted=0 game_focused=0 game_capture_requests=0 game_diagnostics=518.375,57.375 appearance_settings=193,9.5 rebase_keys=00 source_selected=0 source_selection_count=0 publication_preview=0 validated=0 frame=31
+diagnostic privacy close: enabled=0 retained=0
+console build evidence: records=0 consumed_raw_bytes=0 missing_raw_bytes=0 retained=0
+console producer evidence: source=core_async_log forwarded=5 retained=5 dropped=0 gameplay_retained=1
+process memory evidence: scope=current_process_resident_set unit=bytes attempts=8 successful=8 latest=172969984 observed_peak=172969984
+graphical evidence: acquired=38 presented=38 ui_draws=350 ui_uploads=1 ui_rejected=0 scene_draws=20 recovery=none selector=bypassed access=read-write schema=2 upgrade=current recents=1 scene_nodes=2 scene_selected=0 scene_documents=1 scene_references=0 pie_ticks=68 pie_steps=0
+/workspace/Nexora/build/linux-development/Apps/Editor/NexoraEditor: error while loading shared libraries: /workspace/Nexora/build/linux-development/Apps/Editor/../../Engine/EditorImGui/libNexoraEditorImGui.so: file too short
+Native Game View fixtures retained: /tmp/nexora-game-view-20yk2ei_ /tmp/nexora-game-state-8tvo1_vg
+Traceback (most recent call last):
+  File "/workspace/Nexora/Tests/EditorImGui/LinuxNativeGameView.py", line 645, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/workspace/Nexora/Tests/EditorImGui/LinuxNativeGameView.py", line 615, in main
+    raise RuntimeError('Opening corrupt settings overwrote the saved file')
+RuntimeError: Opening corrupt settings overwrote the saved file
+
+        Start 434: editor.linux_native_play_pointer_buttons
+422/522 Test #431: editor.linux_native_play_scene_services ..................   Passed   17.85 sec
+        Start 435: editor.linux_native_play_pointer_motion
+423/522 Test #433: editor.linux_native_game_input ...........................   Passed    9.64 sec
+        Start 436: editor.linux_native_project_input
+424/522 Test #430: editor.linux_native_play_debug_lines .....................   Passed   21.33 sec
+        Start 437: editor.profiler_export
+425/522 Test #434: editor.linux_native_play_pointer_buttons .................***Failed    6.05 sec
+native function key: name=F5 keycode=71 unmodified=1
+Native Game View fixtures retained: /tmp/nexora-game-view-ks_ugsta /tmp/nexora-game-state-_3cn3r8h
+Traceback (most recent call last):
+  File "/workspace/Nexora/Tests/EditorImGui/LinuxNativeGameView.py", line 645, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/workspace/Nexora/Tests/EditorImGui/LinuxNativeGameView.py", line 364, in main
+    raise RuntimeError(f'Pointer button {button} release/pose was not admitted '
+RuntimeError: Pointer button 8 release/pose was not admitted inside the original 0.15 second baseline interval: b'native game draw admitted frame=46 x=0.5\nnative game draw admitted frame=47 x=0.566666663\nnative game draw admitted frame=48 x=0.633333325\npointer input buttons=0\nnative game draw admitted frame=49 x=0.633333325\n'
+
+        Start 438: editor.profiler_json_schema
+426/522 Test #437: editor.profiler_export ...................................   Passed    4.59 sec
+        Start 439: editor.profiler_json_schema_optimized
+427/522 Test #438: editor.profiler_json_schema ..............................   Passed    2.62 sec
+        Start 440: editor.play_apply_changes
+428/522 Test #439: editor.profiler_json_schema_optimized ....................   Passed    3.08 sec
+        Start 441: editor.pointer_dpi
+429/522 Test #440: editor.play_apply_changes ................................   Passed    2.71 sec
+        Start 442: editor.unknown_component_inspector
+430/522 Test #435: editor.linux_native_play_pointer_motion ..................   Passed   11.95 sec
+        Start 443: editor.component_multi_edit
+431/522 Test #442: editor.unknown_component_inspector .......................   Passed    2.70 sec
+        Start 444: editor.transform_input
+432/522 Test #443: editor.component_multi_edit ..............................   Passed    1.71 sec
+        Start 445: editor.component_draft_lifecycle
+433/522 Test #444: editor.transform_input ...................................   Passed    1.27 sec
+        Start 446: editor.scene_authoring_access
+434/522 Test #436: editor.linux_native_project_input ........................   Passed   14.09 sec
+        Start 447: editor.game_camera_selection
+435/522 Test #447: editor.game_camera_selection .............................   Passed    1.61 sec
+        Start 448: editor.camera_scene_view_alignment
+436/522 Test #446: editor.scene_authoring_access ............................   Passed    5.33 sec
+        Start 449: editor.mesh_scene_instantiation
+437/522 Test #441: editor.pointer_dpi .......................................   Passed   11.40 sec
+        Start 450: editor.mesh_scene_drop
+438/522 Test #448: editor.camera_scene_view_alignment .......................   Passed    5.93 sec
+        Start 451: editor.selection_delete_transaction
+439/522 Test #451: editor.selection_delete_transaction ......................   Passed    1.87 sec
+        Start 452: editor.clipboard_initialized_forest
+440/522 Test #452: editor.clipboard_initialized_forest ......................   Passed    1.91 sec
+        Start 453: editor.cut_clipboard_lifecycle
+441/522 Test #445: editor.component_draft_lifecycle .........................   Passed   15.30 sec
+        Start 454: editor.inspector_mesh_drop
+442/522 Test #449: editor.mesh_scene_instantiation ..........................   Passed    9.18 sec
+        Start 455: editor.hierarchy_select_all
+443/522 Test #453: editor.cut_clipboard_lifecycle ...........................   Passed    7.79 sec
+        Start 456: editor.keyboard_rename_lifecycle
+444/522 Test #455: editor.hierarchy_select_all ..............................   Passed    5.37 sec
+        Start 457: editor.scene_file_input
+445/522 Test #450: editor.mesh_scene_drop ...................................   Passed   15.31 sec
+        Start 458: editor.modifier_chord_frames
+446/522 Test #454: editor.inspector_mesh_drop ...............................   Passed   13.10 sec
+        Start 459: editor.native_surface_lifetime
+447/522 Test #456: editor.keyboard_rename_lifecycle .........................   Passed   11.54 sec
+        Start 460: editor.content_keyboard_shortcuts
+448/522 Test #457: editor.scene_file_input ..................................   Passed   22.82 sec
+        Start 461: editor.game_input_bindings
+449/522 Test #459: editor.native_surface_lifetime ...........................   Passed   17.32 sec
+        Start 462: editor.hierarchy_keyboard_navigation
+450/522 Test #461: editor.game_input_bindings ...............................   Passed    3.15 sec
+        Start 463: editor.hierarchy_hidden_requests
+451/522 Test #460: editor.content_keyboard_shortcuts ........................   Passed   14.87 sec
+        Start 464: editor.material_inspector
+452/522 Test #463: editor.hierarchy_hidden_requests .........................   Passed    2.15 sec
+        Start 465: editor.gpu_profile_display
+453/522 Test #464: editor.material_inspector ................................   Passed    3.68 sec
+        Start 466: editor.gpu_capture_display
+454/522 Test #465: editor.gpu_profile_display ...............................   Passed    2.02 sec
+        Start 467: editor.static_project_export_ui
+455/522 Test #466: editor.gpu_capture_display ...............................   Passed    1.86 sec
+        Start 468: editor.prefab_placement_source_ui
+456/522 Test #467: editor.static_project_export_ui ..........................   Passed    1.62 sec
+        Start 469: editor.prefab_placement_rebase_ui
+457/522 Test #468: editor.prefab_placement_source_ui ........................   Passed    2.09 sec
+        Start 470: editor.prefab_placement_override_ui
+458/522 Test #469: editor.prefab_placement_rebase_ui ........................   Passed    2.25 sec
+        Start 471: editor.prefab_instance_source_apply_ui_1x
+459/522 Test #471: editor.prefab_instance_source_apply_ui_1x ................   Passed    1.30 sec
+        Start 472: editor.prefab_instance_source_apply_ui_2x
+460/522 Test #470: editor.prefab_placement_override_ui ......................   Passed    2.29 sec
+        Start 473: editor.linux_prefab_placement_source_rebase
+461/522 Test #472: editor.prefab_instance_source_apply_ui_2x ................   Passed    1.61 sec
+        Start 474: editor.linux_prefab_placement_source
+462/522 Test #462: editor.hierarchy_keyboard_navigation .....................   Passed   26.13 sec
+        Start 475: editor.linux_prefab_placement_overrides
+463/522 Test #474: editor.linux_prefab_placement_source .....................   Passed   16.11 sec
+        Start 476: editor.linux_prefab_placement_selected_revert
+464/522 Test #473: editor.linux_prefab_placement_source_rebase ..............   Passed   20.35 sec
+        Start 477: editor.linux_prefab_instance_source_apply
+465/522 Test #477: editor.linux_prefab_instance_source_apply ................   Passed   12.91 sec
+        Start 478: editor.reflected_array_ui
+466/522 Test #475: editor.linux_prefab_placement_overrides ..................   Passed   18.71 sec
+        Start 479: editor.reflected_inspector_ui
+467/522 Test #479: editor.reflected_inspector_ui ............................   Passed    3.50 sec
+        Start 481: editor.twod_asset_editing_ui
+468/522 Test #478: editor.reflected_array_ui ................................   Passed    5.48 sec
+        Start 482: editor.sprite_source_creation_ui
+469/522 Test #481: editor.twod_asset_editing_ui .............................   Passed    3.69 sec
+        Start 483: editor.build_animation_picker
+470/522 Test #482: editor.sprite_source_creation_ui .........................   Passed    3.93 sec
+        Start 484: editor.sprite_source_inspector
+471/522 Test #483: editor.build_animation_picker ............................   Passed    3.26 sec
+        Start 485: editor.linux_twod_asset_editing
+472/522 Test #476: editor.linux_prefab_placement_selected_revert ............   Passed   31.30 sec
+        Start 487: editor.linux_sprite_source_inspector
+473/522 Test #484: editor.sprite_source_inspector ...........................   Passed    5.75 sec
+        Start 488: editor.linux_sprite_source_creation
+474/522 Test #458: editor.modifier_chord_frames .............................   Passed   84.95 sec
+        Start 489: editor.linux_sprite_source_editing
+475/522 Test #485: editor.linux_twod_asset_editing ..........................   Passed   74.25 sec
+        Start 490: editor.prefab_isolation_ui
+476/522 Test #490: editor.prefab_isolation_ui ...............................   Passed   10.60 sec
+        Start 491: editor.chrome_trace_display
+477/522 Test #491: editor.chrome_trace_display ..............................   Passed    2.31 sec
+        Start 492: editor.mesh_memory_capture_display
+478/522 Test #487: editor.linux_sprite_source_inspector .....................   Passed   86.58 sec
+        Start 494: editor.sprite_source_play
+479/522 Test #494: editor.sprite_source_play ................................   Passed    0.17 sec
+        Start 495: editor.play_twod_native
+480/522 Test #492: editor.mesh_memory_capture_display .......................   Passed    4.05 sec
+        Start 496: editor.sprite_source_native
+481/522 Test #495: editor.play_twod_native ..................................   Passed    4.95 sec
+        Start 497: editor.game_twod_preview
+482/522 Test #496: editor.sprite_source_native ..............................   Passed    5.14 sec
+        Start 505: editor.content_dependency_reveal
+483/522 Test #497: editor.game_twod_preview .................................   Passed    3.36 sec
+        Start 506: editor.authoring_reopen_ui_1x
+484/522 Test #506: editor.authoring_reopen_ui_1x ............................   Passed    3.88 sec
+        Start 508: editor.authoring_reopen_ui_2x
+485/522 Test #508: editor.authoring_reopen_ui_2x ............................   Passed    6.37 sec
+        Start 510: editor.project_build_settings_ui
+486/522 Test #505: editor.content_dependency_reveal .........................   Passed   17.60 sec
+        Start 511: editor.font_glyphs
+487/522 Test #511: editor.font_glyphs .......................................   Passed    0.26 sec
+        Start 513: editor.icon_buttons_1x
+488/522 Test #513: editor.icon_buttons_1x ...................................   Passed    0.03 sec
+        Start 514: editor.transform_layout_1x
+489/522 Test #510: editor.project_build_settings_ui .........................   Passed    5.81 sec
+        Start 515: editor.icon_buttons_2x
+490/522 Test #515: editor.icon_buttons_2x ...................................   Passed    0.04 sec
+        Start 516: editor.transform_layout_2x
+491/522 Test #514: editor.transform_layout_1x ...............................   Passed    1.62 sec
+        Start 517: editor.appearance_1x
+492/522 Test #517: editor.appearance_1x .....................................   Passed    1.81 sec
+        Start 518: editor.appearance_2x
+493/522 Test #516: editor.transform_layout_2x ...............................   Passed    2.33 sec
+        Start 519: editor.linux_appearance
+494/522 Test #518: editor.appearance_2x .....................................   Passed    1.54 sec
+        Start 520: editor.scene_sprite_preview
+495/522 Test #520: editor.scene_sprite_preview ..............................   Passed    0.01 sec
+        Start 522: editor.hierarchy_context_actions
+496/522 Test #522: editor.hierarchy_context_actions .........................   Passed    6.11 sec
+497/522 Test #519: editor.linux_appearance ..................................   Passed   13.43 sec
+498/522 Test #489: editor.linux_sprite_source_editing .......................   Passed  128.05 sec
+499/522 Test #488: editor.linux_sprite_source_creation ......................   Passed  132.56 sec
+        Start  50: window.x11_held_key_native
+500/522 Test  #50: window.x11_held_key_native ...............................   Passed    2.18 sec
+        Start  56: window_presentation.scene_texture_retirement
+501/522 Test  #56: window_presentation.scene_texture_retirement .............   Passed    1.21 sec
+        Start  51: window.x11_display_metrics_native
+502/522 Test  #51: window.x11_display_metrics_native ........................   Passed    0.20 sec
+        Start 237: editor.linux_game_sprite_build
+503/522 Test #237: editor.linux_game_sprite_build ...........................   Passed   61.38 sec
+        Start 238: editor.linux_game_animation_build
+504/522 Test #238: editor.linux_game_animation_build ........................   Passed   49.27 sec
+        Start 239: editor.linux_game_source_services
+505/522 Test #239: editor.linux_game_source_services ........................   Passed   70.39 sec
+        Start 240: editor.linux_build_animation_picker
+506/522 Test #240: editor.linux_build_animation_picker ......................   Passed   86.54 sec
+        Start 356: editor.hierarchy_scale_lifecycle
+507/522 Test #356: editor.hierarchy_scale_lifecycle .........................   Passed  237.04 sec
+        Start 400: editor.linux_native_play_soak
+508/522 Test #400: editor.linux_native_play_soak ............................   Passed  112.48 sec
+        Start 419: editor.linux_game_run_console
+509/522 Test #419: editor.linux_game_run_console ............................   Passed  160.27 sec
+        Start 427: editor.linux_play_host_memory
+510/522 Test #427: editor.linux_play_host_memory ............................   Passed    3.18 sec
+        Start 486: editor.linux_sprite_source_workflow
+511/522 Test #486: editor.linux_sprite_source_workflow ......................   Passed  241.74 sec
+        Start 498: editor.linux_native_game_twod
+512/522 Test #498: editor.linux_native_game_twod ............................   Passed  102.30 sec
+        Start 499: editor.linux_authored_preview
+513/522 Test #499: editor.linux_authored_preview ............................***Failed   69.48 sec
+native function key: name=F5 keycode=71 unmodified=1
+native function key: name=F6 keycode=72 unmodified=1
+native function key: name=F10 keycode=76 unmodified=1
+Traceback (most recent call last):
+  File "/workspace/Nexora/Tests/EditorImGui/LinuxAuthoredPreview.py", line 203, in main
+    raise RuntimeError('Preview changed concurrent authoring Scene pixels')
+RuntimeError: Preview changed concurrent authoring Scene pixels
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/workspace/Nexora/Tests/EditorImGui/LinuxAuthoredPreview.py", line 259, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/workspace/Nexora/Tests/EditorImGui/LinuxAuthoredPreview.py", line 235, in main
+    raise RuntimeError(f'Authored preview cycle {cycle}: {error}; evidence={evidence}; '
+RuntimeError: Authored preview cycle 1: Preview changed concurrent authoring Scene pixels; evidence=/workspace/Nexora/build/linux-development/artifacts/editor-authored-preview/attempt-31078834887512; tail=b'sed=0 game_capture_requests=0 scene_select_tool=173.125,108.375 scene_hand_tool=142.375,108.375 game_diagnostics=936.875,78.375 appearance_settings=193,9.5 scene_select_all=111.625,108.375 rebase_keys=00 source_selected=0 source_selection_count=0 publication_preview=0 validated=0 frame=8\ngame 2d ui state=1 steps=0 textures=0 module=0 bound=1 combo=1066,76\ngame 2d ui state=1 steps=0 textures=0 module=0 bound=1 combo=1039,86 three=1039,100.5 two=1039,117.5\nscene merge ui review=0 context_ready=1 focused=1 selector=0 comparison_admitted=0 history_admitted=1 text_input=0 keys=000000000 play_keys=000 play_admitted=1 play_requests=1 play_command=1 play_state=1 scene_key=0 file_keys=0 file_open_admitted=0 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=1039,117 down=0 undo=0,0 buttons=000 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=0 game_clicked=0 game_capture_admitted=1 game_focused=0 game_capture_requests=0 scene_select_tool=173.125,108.375 scene_hand_tool=142.375,108.375 game_diagnostics=936.875,78.375 appearance_settings=193,9.5 scene_select_all=111.625,108.375 rebase_keys=00 source_selected=0 source_selection_count=0 publication_preview=0 validated=0 frame=10\nscene merge ui review=0 context_ready=1 focused=1 selector=0 comparison_admitted=0 history_admitted=1 text_input=0 keys=000000000 play_keys=000 play_admitted=1 play_requests=1 play_command=1 play_state=1 scene_key=0 file_keys=0 file_open_admitted=0 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=1039,117 down=1 undo=0,0 buttons=100 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=0 game_clicked=0 game_capture_admitted=1 game_focused=0 game_capture_requests=0 scene_select_tool=173.125,108.375 scene_hand_tool=142.375,108.375 game_diagnostics=936.875,78.375 appearance_settings=193,9.5 scene_select_all=111.625,108.375 rebase_keys=00 source_selected=0 source_selection_count=0 publication_preview=0 validated=0 frame=11\nscene merge ui review=0 context_ready=1 focused=1 selector=0 comparison_admitted=0 history_admitted=1 text_input=0 keys=000000000 play_keys=000 play_admitted=1 play_requests=1 play_command=1 play_state=1 scene_key=0 file_keys=0 file_open_admitted=0 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=1039,117 down=0 undo=0,0 buttons=000 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=0 game_clicked=0 game_capture_admitted=1 game_focused=0 game_capture_requests=0 scene_select_tool=173.125,108.375 scene_hand_tool=142.375,108.375 game_diagnostics=936.875,78.375 appearance_settings=193,9.5 scene_select_all=111.625,108.375 rebase_keys=00 source_selected=0 source_selection_count=0 publication_preview=0 validated=0 frame=12\ngame 2d ui state=1 steps=0 textures=2 module=0 bound=1 combo=1039,86 three=1039,100.5 two=1039,117.5 viewport=648,114,604,180\nscene merge ui review=0 context_ready=1 focused=1 selector=0 comparison_admitted=0 history_admitted=1 text_input=0 keys=000000000 play_keys=010 play_admitted=1 play_requests=2 play_command=2 play_state=2 scene_key=0 file_keys=0 file_open_admitted=0 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=1039,117 down=0 undo=0,0 buttons=000 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=1 game_clicked=0 game_capture_admitted=1 game_focused=0 game_capture_requests=0 scene_select_tool=173.125,108.375 scene_hand_tool=142.375,108.375 game_diagnostics=936.875,78.375 appearance_settings=193,9.5 scene_select_all=111.625,108.375 rebase_keys=00 source_selected=0 source_selection_count=0 publication_preview=0 validated=0 frame=13\ngame 2d ui state=2 steps=0 textures=2 module=0 bound=1 combo=1039.25,76.5 viewport=648,114,604,180\nscene merge ui review=0 context_ready=1 focused=1 selector=0 comparison_admitted=0 history_admitted=1 text_input=0 keys=000000000 play_keys=000 play_admitted=1 play_requests=2 play_command=2 play_state=2 scene_key=0 file_keys=0 file_open_admitted=0 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=1039,117 down=0 undo=0,0 buttons=000 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=1 game_clicked=0 game_capture_admitted=0 game_focused=0 game_capture_requests=0 scene_select_tool=173.125,108.375 scene_hand_tool=142.375,108.375 game_diagnostics=967.625,78.375 appearance_settings=193,9.5 scene_select_all=111.625,108.375 rebase_keys=00 source_selected=0 source_selection_count=0 publication_preview=0 validated=0 frame=14\ngame 2d ui state=2 steps=0 textures=2 module=0 bound=1 combo=1063,76.5 viewport=648,114,604,180\nscene merge ui review=0 context_ready=1 focused=1 selector=0 comparison_admitted=0 history_admitted=1 text_input=0 keys=000000000 play_keys=001 play_admitted=1 play_requests=3 play_command=4 play_state=2 scene_key=0 file_keys=0 file_open_admitted=0 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=1039,117 down=0 undo=0,0 buttons=000 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=1 game_clicked=0 game_capture_admitted=0 game_focused=0 game_capture_requests=0 scene_select_tool=173.125,108.375 scene_hand_tool=142.375,108.375 game_diagnostics=967.625,78.375 appearance_settings=193,9.5 scene_select_all=111.625,108.375 rebase_keys=00 source_selected=0 source_selection_count=0 publication_preview=0 validated=0 frame=53\ngame 2d ui state=2 steps=1 textures=2 module=0 bound=1 combo=1063,76.5 viewport=648,114,604,180\nscene merge ui review=0 context_ready=1 focused=1 selector=0 comparison_admitted=0 history_admitted=1 text_input=0 keys=000000000 play_keys=000 play_admitted=1 play_requests=3 play_command=4 play_state=2 scene_key=0 file_keys=0 file_open_admitted=0 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=1039,117 down=0 undo=0,0 buttons=000 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=1 game_clicked=0 game_capture_admitted=0 game_focused=0 game_capture_requests=0 scene_select_tool=173.125,108.375 scene_hand_tool=142.375,108.375 game_diagnostics=967.625,78.375 appearance_settings=193,9.5 scene_select_all=111.625,108.375 rebase_keys=00 source_selected=0 source_selection_count=0 publication_preview=0 validated=0 frame=54\nscene merge ui review=0 context_ready=1 focused=1 selector=0 comparison_admitted=0 history_admitted=1 text_input=0 keys=000000000 play_keys=010 play_admitted=1 play_requests=4 play_command=3 play_state=1 scene_key=0 file_keys=0 file_open_admitted=0 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=1039,117 down=0 undo=0,0 buttons=000 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=1 game_clicked=0 game_capture_admitted=0 game_focused=0 game_capture_requests=0 scene_select_tool=173.125,108.375 scene_hand_tool=142.375,108.375 game_diagnostics=967.625,78.375 appearance_settings=193,9.5 scene_select_all=111.625,108.375 rebase_keys=00 source_selected=0 source_selection_count=0 publication_preview=0 validated=0 frame=103\ngame 2d ui state=1 steps=1 textures=2 module=0 bound=1 combo=1063,76.5 viewport=648,114,604,180\nscene merge ui review=0 context_ready=1 focused=1 selector=0 comparison_admitted=0 history_admitted=1 text_input=0 keys=000000000 play_keys=000 play_admitted=1 play_requests=4 play_command=3 play_state=1 scene_key=0 file_keys=0 file_open_admitted=0 file_open_requests=0 file_dialog=0 file_path_ready=0 file_path_active=0 file_path_hex= pointer=1039,117 down=0 undo=0,0 buttons=000 native_tool=0 native_scale_axis=-1 native_drag_preview=0 game_hovered=1 game_clicked=0 game_capture_admitted=1 game_focused=0 game_capture_requests=0 scene_select_tool=173.125,108.375 scene_hand_tool=142.375,108.375 game_diagnostics=936.875,78.375 appearance_settings=193,9.5 scene_select_all=111.625,108.375 rebase_keys=00 source_selected=0 source_selection_count=0 publication_preview=0 validated=0 frame=104\ngame 2d ui state=1 steps=1 textures=2 module=0 bound=1 combo=1039.25,76.5 viewport=648,114,604,180\n'
+
+        Start 500: editor.linux_packaged_sprites
+514/522 Test #500: editor.linux_packaged_sprites ............................   Passed   84.03 sec
+        Start 501: editor.linux_packaged_source_services
+515/522 Test #501: editor.linux_packaged_source_services ....................   Passed   74.42 sec
+        Start 502: editor.linux_packaged_source_reload
+516/522 Test #502: editor.linux_packaged_source_reload ......................***Failed  1671.60 sec
+native function key: name=F6 keycode=72 unmodified=1
+Native source services fixtures retained: /tmp/nexora-editor-source-services-g8voqa0x
+Traceback (most recent call last):
+  File "/workspace/Nexora/Tests/EditorImGui/LinuxPackagedSourceServices.py", line 590, in <module>
+    main()
+  File "/workspace/Nexora/Tests/EditorImGui/LinuxPackagedSourceServices.py", line 330, in main
+    live(code, code)
+  File "/workspace/Nexora/Tests/EditorImGui/LinuxPackagedSourceServices.py", line 287, in live
+    wait(lambda _: pattern.search(core_text()) is not None and
+  File "/workspace/Nexora/Tests/EditorImGui/LinuxPackagedSourceServices.py", line 172, in wait
+    raise RuntimeError(reason + ': ' + log.read_text()[-2048:] + core_text()[-4096:])
+RuntimeError: actual SDK generation27 not published/dispatched: phase=0
+script reload progress: stage=3 source=34
+script reload progress: stage=4 source=34
+script reload progress: stage=4 source=34
+script reload progress: stage=5 source=34
+script reload progress: stage=5 source=34
+script reload gameplay: MAIN SOURCE CANDIDATE code=25 reloads=25 ticks=35830
+script reload gameplay: MAIN SOURCE CALLBACK code=24 stage=stop entity=0 pool=0 world=0
+script reload gameplay: MAIN SOURCE STOP ticks=35830 phase=0 pool_destroy=0
+script reload gameplay: MAIN SOURCE CALLBACK code=24 stage=destroy entity=0 pool=-2 world=0
+script reload gameplay: MAIN SOURCE DESTROY ticks=35830 phase=0
+script reload gameplay: MAIN SOURCE CALLBACK code=24 stage=finalizer entity=0 pool=-2 world=0
+script reload admission: project=1 play=1 source=34 applied=1 generation=26 message=Gameplay scripts reloaded; state preserved.
+packaged play scene committed: 1 camera=0
+script reload gameplay: MAIN SOURCE LIVE code=25 reloads=25 ticks=35831 scene=1 ids=2,3 pool=1:0:1 phase=0
+script reload progress: stage=3 source=35
+script reload progress: stage=4 source=35
+script reload progress: stage=4 source=35
+script reload progress: stage=5 source=35
+script reload progress: stage=5 source=35
+script reload gameplay: MAIN SOURCE CANDIDATE code=26 reloads=26 ticks=37148
+script reload gameplay: MAIN SOURCE CALLBACK code=25 stage=stop entity=0 pool=0 world=0
+script reload gameplay: MAIN SOURCE STOP ticks=37148 phase=0 pool_destroy=0
+script reload gameplay: MAIN SOURCE CALLBACK code=25 stage=destroy entity=0 pool=-2 world=0
+script reload gameplay: MAIN SOURCE DESTROY ticks=37148 phase=0
+script reload gameplay: MAIN SOURCE CALLBACK code=25 stage=finalizer entity=0 pool=-2 world=0
+script reload admission: project=1 play=1 source=35 applied=1 generation=27 message=Gameplay scripts reloaded; state preserved.
+packaged play scene committed: 1 camera=0
+script reload gameplay: MAIN SOURCE LIVE code=26 reloads=26 ticks=37149 scene=1 ids=2,3 pool=1:0:1 phase=0
+script reload progress: stage=3 source=36
+script reload progress: stage=4 source=36
+7368110078482 [Script] Compiling scripts in background; the current gameplay generation continues.
+1796209310354082 Info thread=7089657368110078482 [Script Build] -- Configuring done (0.1s)\x0a-- Generating done (0.0s)\x0a-- Build files have been written to: /tmp/nexora-script-32836525147938-0/compile\x0a
+1796209357108780 Info thread=7089657368110078482 [Script Build] [1/1] cd /tmp/nexora-script-32836525147938-0/compile && /workspace/.nexora-tools/python/cmake/data/bin/cmake -P /tmp/nexora-script-32836525147938-0/compile/nexora-game-cb59bedd528d0ca918a509e853076daa9c8a4216e33c4c6de50c2665bf915187.cmake\x0a1/1 game_entry.test.SDK entry negotiates ABI and advertises only implemented fixed updates...OK\x0aAll 1 tests passed.\x0aAll 0 tests passed.\x0aNEXORA_SCRIPT_TESTS_PASSED\x0a
+1796209357201513 Info thread=7089657368110078482 [Script Build] Nexora logs: /workspace/Nexora/build/linux-development/artifacts/editor-packaged-source-reload/source-services-1796207780505239761/sdk-core/run-1796209357161344793-137953-0\x0a{"status":"VERIFIED_GAME_MODULE_ABI","gameplay_started":false}\x0a
+1796209357307209 Info thread=7089657368110078482 [Gameplay.module] /tmp/nexora-script-32836525147938-0/nexora-script-32836525147938-0.so
+1796209357309317 Debug thread=7089657368110078482 [Gameplay] MAIN SOURCE CANDIDATE code=26 reloads=26 ticks=37148
+1796209357363297 Debug thread=7089657368110078482 [Gameplay] MAIN SOURCE CALLBACK code=25 stage=stop entity=0 pool=0 world=0
+1796209357363342 Debug thread=7089657368110078482 [Gameplay] MAIN SOURCE STOP ticks=37148 phase=0 pool_destroy=0
+1796209357363366 Debug thread=7089657368110078482 [Gameplay] MAIN SOURCE CALLBACK code=25 stage=destroy entity=0 pool=-2 world=0
+1796209357363382 Debug thread=7089657368110078482 [Gameplay] MAIN SOURCE DESTROY ticks=37148 phase=0
+1796209357363419 Debug thread=7089657368110078482 [Gameplay] MAIN SOURCE CALLBACK code=25 stage=finalizer entity=0 pool=-2 world=0
+1796209357374373 Info thread=7089657368110078482 [Script] Gameplay scripts reloaded; state preserved.
+1796209357401852 Debug thread=7089657368110078482 [Gameplay] MAIN SOURCE LIVE code=26 reloads=26 ticks=37149 scene=1 ids=2,3 pool=1:0:1 phase=0
+1796209357978289 Info thread=7089657368110078482 [Script] Script source changed; waiting for edits to settle.
+1796209358251702 Info thread=7089657368110078482 [Script] Compiling scripts in background; the current gameplay generation continues.
+1796209358314633 Info thread=7089657368110078482 [Script Build] -- Configuring done (0.0s)\x0a-- Generating done (0.0s)\x0a-- Build files have been written to: /tmp/nexora-script-32884619390662-0/compile\x0a
+
+Nexora diagnostics version=1 application=NexoraProjectPlayer build=536cdbb7265b platform=Linux pid=134162 started_ns=1796208697784195886
+1796208697787275 Info thread=3866281029377370281 [Gameplay.module] /tmp/nexora-script-32177776847359-0/nexora-script-32177776847359-0.so
+session=closed
+
+Nexora diagnostics version=1 application=NexoraProjectPlayer build=536cdbb7265b platform=Linux pid=131997 started_ns=1796208164280456495
+1796208164286675 Info thread=18237625275009594668 [Gameplay.module] /tmp/nexora-script-31640498220722-0/nexora-script-31640498220722-0.so
+session=closed
+
+Nexora diagnostics version=1 application=NexoraProjectPlayer build=536cdbb7265b platform=Linux pid=132938 started_ns=1796208395466107943
+1796208395468844 Info thread=9658499686640642701 [Gameplay.module] /tmp/nexora-script-31876680660578-0/nexora-script-31876680660578-0.so
+session=closed
+
+Nexora diagnostics version=1 application=NexoraProjectPlayer build=536cdbb7265b platform=Linux pid=133275 started_ns=1796208488063290859
+1796208488065781 Info thread=16465224798870952152 [Gameplay.module] /tmp/nexora-script-31969398541950-0/nexora-script-31969398541950-0.so
+session=closed
+
+Nexora diagnostics version=1 application=NexoraProjectPlayer build=536cdbb7265b platform=Linux pid=132367 started_ns=1796208255154728698
+1796208255160369 Info thread=9679014832404920288 [Gameplay.module] /tmp/nexora-script-31735704669491-0/nexora-script-31735704669491-0.so
+session=closed
+
+Native process scope: source-reload original=1 leftovers=0 survivors=0 exit=1
+
+        Start 503: editor.linux_packaged_source_reimport
+517/522 Test #503: editor.linux_packaged_source_reimport ....................   Passed  415.14 sec
+        Start 504: editor.linux_packaged_source_interleaved
+518/522 Test #504: editor.linux_packaged_source_interleaved .................   Passed  334.82 sec
+        Start 507: editor.authoring_mixed_replay_1000_1x
+519/522 Test #507: editor.authoring_mixed_replay_1000_1x ....................   Passed    9.07 sec
+        Start 509: editor.authoring_mixed_replay_1000_2x
+520/522 Test #509: editor.authoring_mixed_replay_1000_2x ....................   Passed    9.57 sec
+        Start 512: editor.linux_packaged_play
+521/522 Test #512: editor.linux_packaged_play ...............................   Passed   50.71 sec
+        Start 521: editor.linux_scene_sprites
+522/522 Test #521: editor.linux_scene_sprites ...............................   Passed   96.86 sec
+
+98% tests passed, 12 tests failed out of 522
+
+Label Time Summary:
+animation            =  67.21 sec*proc (1 test)
+assets               = 201.17 sec*proc (7 tests)
+audio                =   2.51 sec*proc (3 tests)
+cli                  =   1.15 sec*proc (1 test)
+console              = 160.27 sec*proc (1 test)
+display              =   0.20 sec*proc (1 test)
+editor               = 4123.62 sec*proc (23 tests)
+effects              =   0.20 sec*proc (1 test)
+export               = 289.25 sec*proc (13 tests)
+font                 =   0.22 sec*proc (1 test)
+host                 =   0.35 sec*proc (1 test)
+lifecycle            =   1.21 sec*proc (1 test)
+native-acceptance    =   3.58 sec*proc (8 tests)
+native-input         =   2.18 sec*proc (1 test)
+presentation         =   1.15 sec*proc (1 test)
+project              =   3.08 sec*proc (5 tests)
+reimport             = 749.96 sec*proc (2 tests)
+reload               = 2006.42 sec*proc (2 tests)
+runtime              =   0.28 sec*proc (1 test)
+scale                = 237.04 sec*proc (1 test)
+scene                =  83.64 sec*proc (4 tests)
+showcase             =   8.08 sec*proc (2 tests)
+soak                 = 112.48 sec*proc (1 test)
+source               = 3210.68 sec*proc (15 tests)
+storage              =   0.35 sec*proc (1 test)
+stress               =  11.34 sec*proc (2 tests)
+tools                =  14.00 sec*proc (5 tests)
+twod                 = 3519.36 sec*proc (39 tests)
+ui                   =   2.57 sec*proc (3 tests)
+virtual-display      = 4444.52 sec*proc (57 tests)
+vm                   =   0.54 sec*proc (1 test)
+vulkan               = 4443.28 sec*proc (61 tests)
+workflow             = 241.74 sec*proc (1 test)
+x11                  =   2.39 sec*proc (2 tests)
+zig                  = 271.27 sec*proc (6 tests)
+
+Total Test time (real) = 4844.59 sec
+
+The following tests FAILED:
+	163 - twod.sprite_source_gameplay (Subprocess aborted)
+	168 - twod.project_play_assets (Failed)
+	241 - editor.game_build (Failed)
+	402 - editor.linux_reflected_inspector (Failed)         virtual-display vulkan
+	413 - editor.linux_display_acceptance (Failed)
+	421 - editor.linux_native_scene_preview (Timeout)
+	422 - editor.linux_native_scene_center (Timeout)
+	423 - editor.linux_native_scene_meshes (Timeout)
+	432 - editor.linux_native_play_physics_services (Failed)
+	434 - editor.linux_native_play_pointer_buttons (Failed)
+	499 - editor.linux_authored_preview (Failed)            editor source twod virtual-display vulkan
+	502 - editor.linux_packaged_source_reload (Failed)      editor reload source twod virtual-display vulkan
+Errors while running CTest

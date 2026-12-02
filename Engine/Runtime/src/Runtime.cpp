@@ -447,6 +447,37 @@ const Entity *World::FindEntity(Id id) const {
   return nullptr;
 }
 
+bool World::SetTransforms(std::span<const TransformWrite> writes) {
+  if (writes.empty())
+    return true;
+  if (writes.size() > 100000)
+    return false;
+  std::unordered_map<Id, std::size_t> requested;
+  requested.reserve(writes.size());
+  std::vector<std::pair<Entity *, Transform>> staged;
+  staged.reserve(writes.size());
+  for (const auto &write : writes) {
+    const auto value = NormalizedTransform(write.value);
+    if (!write.entity || !value || !requested.emplace(write.entity, staged.size()).second)
+      return false;
+    staged.emplace_back(nullptr, *value);
+  }
+  std::size_t matched{};
+  for (auto &scene : scenes_) {
+    if (scene.state == SceneState::Unloaded || scene.state == SceneState::Unloading)
+      continue;
+    for (auto &entity : scene.entities)
+      if (const auto found = requested.find(entity.id); found != requested.end()) {
+        staged[found->second].first = &entity;
+        ++matched;
+      }
+  }
+  if (matched != staged.size())
+    return false;
+  for (const auto &[entity, value] : staged)
+    entity->transform = value;
+  return true;
+}
 std::optional<Id> World::Parent(Id entity) const {
   const auto *found = FindEntity(entity);
   return found == nullptr ? std::nullopt : std::optional<Id>(found->parent);

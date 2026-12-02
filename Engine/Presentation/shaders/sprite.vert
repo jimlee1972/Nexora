@@ -6,7 +6,7 @@ layout(location=3) in vec4 uv;
 layout(location=4) in vec4 color;
 layout(location=0) out vec2 textureUV;
 layout(location=1) out vec4 tint;
-layout(push_constant) uniform Transform { vec2 scale; vec2 translate; } transform;
+layout(push_constant) uniform Transform { vec2 scale; vec2 translate; vec4 sampleBounds; } transform;
 void main() {
   const vec2 corners[6] = vec2[](vec2(0,0),vec2(1,0),vec2(1,1),vec2(0,0),vec2(1,1),vec2(0,1));
   vec2 corner = corners[gl_VertexIndex];

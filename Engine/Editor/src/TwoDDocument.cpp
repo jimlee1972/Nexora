@@ -156,8 +156,26 @@ bool TwoDDocument::EditSprite(runtime::Id id, twod::Sprite sprite, runtime::Tran
     return c.Apply(world_);
   });
 }
+bool TwoDDocument::SetMask(runtime::Id id, std::optional<twod::SpriteMaskSettings> settings) {
+  return Transaction(
+      [&] { return settings ? scene_.SetMask(id, *settings) : scene_.RemoveMask(id); });
+}
+bool TwoDDocument::SetAnimator(runtime::Id id, std::optional<twod::AnimationGraph> graph) {
+  return Transaction(
+      [&] { return graph ? scene_.SetAnimator(id, *graph) : scene_.RemoveAnimator(id); });
+}
 bool TwoDDocument::SetCollider(runtime::Id id, twod::Collider c) {
   return Transaction([&] { return scene_.SetCollider(id, c); });
+}
+#if defined(NEXORA_HAS_PHYSICS_2D)
+bool TwoDDocument::SetBody(runtime::Id id, std::optional<physics2d::BodyDef> value) {
+  return Transaction([&] { return value ? scene_.SetBody(id, *value) : scene_.RemoveBody(id); });
+}
+#endif
+bool TwoDDocument::SetSortingGroup(runtime::Id id,
+                                   std::optional<twod::SortingGroupSettings> value) {
+  return Transaction(
+      [&] { return value ? scene_.SetSortingGroup(id, *value) : scene_.RemoveSortingGroup(id); });
 }
 bool TwoDDocument::Paint(std::span<const twod::Tile> tiles) {
   return Transaction([&] { return tiles_.Paint(tiles); });

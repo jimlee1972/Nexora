@@ -257,6 +257,9 @@ add_executable(NexoraTwoDLinearPacketTests TwoDLinearPacketTests.cpp)
 target_link_libraries(NexoraTwoDLinearPacketTests PRIVATE Nexora::Presentation)
 nexora_apply_defaults(NexoraTwoDLinearPacketTests)
 add_test(NAME window_presentation.twod_linear_packet COMMAND NexoraTwoDLinearPacketTests)
+add_test(NAME window_presentation.sprite_mask_shader_sources
+  COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/Engine/Presentation/shaders/GenerateSpriteMaskShaders.py" --check)
+
 if(NEXORA_ENABLE_SLANG)
   add_test(NAME window_presentation.twod_linear_shader_artifacts
     COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/Engine/Presentation/shaders/GenerateTwoDShaders.py"

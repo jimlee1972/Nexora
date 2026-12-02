@@ -81,7 +81,7 @@ pub const Game = struct {
         if (self.frames == 5 or self.frames == 15) {
             ctx.log("SOURCE PLAYER CAPTURE {s}", .{if (self.frames == 5) "red" else "blue"});
             // Acceptance fixture only: retain the previously submitted native frame for readback.
-            std.Thread.sleep(2 * std.time.ns_per_s);
+            nx.diagnostic.sleep(2 * std.time.ns_per_s);
         }
     }
     pub fn stop(self: *Game, ctx: *const nx.game.Context) void {

@@ -39,12 +39,14 @@ endif()
 
 if(NEXORA_ZIG_EXECUTABLE)
   nexora_add_zig_test(api.gameplay_scene_zig_abi
+    C_HEADER "${PROJECT_SOURCE_DIR}/Engine/API/include/nexora/gameplay_scene.h"
     --global-cache-dir "${CMAKE_CURRENT_BINARY_DIR}/zig-global-cache"
     --cache-dir "${CMAKE_CURRENT_BINARY_DIR}/zig-local-cache"
     -I "${PROJECT_SOURCE_DIR}/Engine/API/include"
     --dep scene "-Mroot=${CMAKE_CURRENT_SOURCE_DIR}/GameplaySceneAbi.zig"
     "-Mscene=${PROJECT_SOURCE_DIR}/Bindings/Zig/scene.zig" -lc)
   nexora_add_zig_test(api.gameplay_input_zig_abi
+    C_HEADER "${PROJECT_SOURCE_DIR}/Engine/API/include/nexora/gameplay_input.h"
       --global-cache-dir "${CMAKE_CURRENT_BINARY_DIR}/zig-global-cache"
       --cache-dir "${CMAKE_CURRENT_BINARY_DIR}/zig-local-cache"
       -I "${PROJECT_SOURCE_DIR}/Engine/API/include"
@@ -56,6 +58,7 @@ add_test(NAME api.lifecycle_baseline_guard
   COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/Tools/Build/tests/test_api_lifecycle_contract.py")
 if(NEXORA_ZIG_EXECUTABLE)
   nexora_add_zig_test(api.gameplay_lifecycle_zig_abi
+    C_HEADER "${PROJECT_SOURCE_DIR}/Engine/API/include/nexora/gameplay_lifecycle.h"
     --global-cache-dir "${CMAKE_CURRENT_BINARY_DIR}/zig-global-cache"
     --cache-dir "${CMAKE_CURRENT_BINARY_DIR}/zig-local-cache"
     -I "${PROJECT_SOURCE_DIR}/Engine/API/include"

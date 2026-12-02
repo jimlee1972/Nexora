@@ -631,7 +631,7 @@ are directly runnable with `linux-sanitizers` (AddressSanitizer plus UndefinedBe
 and `linux-thread-sanitizer`; TSan is separate because it cannot be combined with ASan.
 
 Configure with `-DNEXORA_ENABLE_ZIG_GAMEPLAY=ON` to compile the minimal Zig GameModule and run the
-`gameplay.zig_abi_smoke` test. Zig 0.14.0 is the pinned CI toolchain. This is the first executable
+`gameplay.zig_abi_smoke` test. Zig 0.17.1 is the pinned CI toolchain. This is the first executable
 toolchain gate. The Runtime dynamic-generation suite uses real native libraries and covers
 discovery, repeated reload, failed restore rollback, job quiescence, and shutdown during a barrier.
 The Zig Showcase executable is wired to a Development shared-library artifact; mobile
@@ -1324,3 +1324,21 @@ A missing registration returns `UNSUPPORTED` without changing the caller's outpu
 embedding owns the registered table/context until module teardown; Runtime only copies and
 negotiates it, with no TwoD implementation dependency or asset IO. Owner-thread checks apply to
 acquisition. See [the registry contract](../TwoD/GameplayContent.md#optional-sprite-source-registry-table).
+
+## Advanced 2D runtime component envelopes
+
+The main-project package recognizes versioned Sprite draw/SortingGroup, Tilemap, Animator 2D,
+Sprite-mask writer/receiver and Rigidbody 2D opaque records. Runtime validates envelope identities,
+owners and required typed asset roots without depending on TwoD or Box2D. The optional TwoD
+consumer performs full geometry/graph/body admission against its frozen catalog before a scene
+presentation commits. Independent mask writers root their source assets; graph records root all
+state Clips; Tilemaps root their Atlas. Missing or malformed closure data rejects preparation.
+Body-only packages request TwoD services even with an empty Sprite-asset list. Runtime Bundle
+admission retains its nonempty-payload contract; the Editor's body-only capture owns an explicit
+empty catalog instead of manufacturing an empty Bundle.
+
+The existing World scene schema and old gameplay C prefixes are unchanged. Optional TwoD table
+extensions negotiate render/groups, animation graphs, Sprite masks and physics independently.
+See [the TwoD ownership/format contract](../TwoD/AdvancedIntegration.md) and the versioned ABI
+baselines in `Engine/API/` for wire layouts. New optional types do not grant generic execution
+of unknown opaque component data.

@@ -1,30 +1,27 @@
-# Sprite 進階功能交付
+# Sprite 進階功能與 2D 整合交付
 
-2026-12-02 使用者要求。Beads Epic `nexora-06x` 為持久任務來源。本工作獨立於另一個對話
-正在驗證的 ED-WF-05／08／09。既有 TwoD 9/11、Editor 0/8、M6／M7 及實體主機判定不變。
+2026-12-02 使用者要求。Beads Epic `nexora-06x` 涵蓋六項完整接入，並包含完整剛體物理，
+取代先前延後決定。本工作獨立於另一個對話的 ED-WF-05／08／09 驗證；TwoD 9/11、Editor
+0/8 及實體 M6／M7 判定維持其原有範圍。
 
-| 工單 | 交付與驗收 | 狀態 |
+| 工單 | 已實作範圍 | 驗收 |
 | --- | --- | --- |
-| `nexora-06x.1` | 明確巢狀 SortingGroup 擷取、回呼前有界圖驗證、穩定跨 Atlas 透明排序及群組 Y 錨點；CPU、GPU packet 與原生像素證據 | Linux 擷取 gate 通過；交付 PR 待完成 |
-| `nexora-06x.5` | SortingGroup 場景／pool 掛接、製作持久化及獨立協商的 C／Zig 能力，接入實際 Editor／Player | 待辦；擷取本身不代表完整功能完成 |
-| `nexora-06x.2` | 依來源 Border／PPU 實作真正 Sprite 九宮格及 Tiled，含目標尺寸、邊緣部分 tile 與有界展開；驗證 Pivot／翻轉／負縮放／重打包／emission 與原生像素 | C++ 核心 Linux gate 通過；過濾取樣／gameplay／製作整合待辦 |
-| `nexora-06x.3` | 具明確範圍的 Sprite 遮罩／接收者、巢狀／重疊透明合成，以及三後端／HUD／HD2D 狀態一致性 | 待辦 |
-| `nexora-06x.4` | 有界且確定性的動畫參數／trigger、優先轉換、退出條件、事件語意及版本化狀態；接入實際來源 Clip／pool／gameplay | 待辦 |
+| `nexora-06x.1`／`.5` | 巢狀 SortingGroup 排序、獨立場景元件、持久化、Inspector、C／Zig 實體／pool 操作、複製／重載／卸載 | ✅ 已實作；Linux 驗收通過；同步版本手動 CI 待執行 |
+| `nexora-06x.2` | Sprite Sliced／Tiled 幾何、nearest／linear 分片取樣、部分 tile、持久化、Inspector、C／Zig | 獨立軟體 Vulkan 原生像素通過；整體 gate 執行中 |
+| `nexora-06x.3` | 獨立遮罩／接收者、階層範圍、排除、柔邊／硬邊透明及 HDR 合成、持久化、Inspector、C／Zig pool | 核心／gameplay／主封裝及 Vulkan 原生像素通過；整體 gate 執行中 |
+| `nexora-06x.4` | 型別化參數／trigger、優先轉換／退出條件、事件、狀態快照、自動固定步進及實體／pool 的 Clip 即時相依更新 | 核心／gameplay／重匯入／編輯器契約通過；整體 gate 執行中 |
+| `nexora-06x.6` | 主專案設定式 Play／Player Tilemap 所有權、cook 相依、Inspector、可變 C／Zig 服務、變換／區塊／碰撞 | 主 Session 及物理整合通過；整體 gate 執行中 |
+| `nexora-06x.7` | Box2D 剛體、形狀／材質／過濾／sensor／CCD／休眠、施力、八種關節、查詢／事件、場景／pool／Tilemap 整合及 C／Zig 防護 | 求解器及主機整合通過；整體 gate 執行中 |
 
-每批執行完整 Linux Development configure／build／CTest；公開或連結變更另驗 Shipping。
-原生證據必須指明真正後端與裝置；Linux 軟體 Vulkan 不代表 Windows／DX12／Metal 或實體
-效能驗收。保留失敗與前提不足的略過，維持舊 API／格式相容及上一代有效狀態，並同步英繁
-文件。例行 CI 維持手動執行。
+[所有權、格式、限制與控制](../../Engine/TwoD/AdvancedIntegration.md) 說明整合契約；
+[Physics2D 契約](../../Engine/Physics2D/README.md) 記錄後端所有權及數值重載限制。
+每批必須通過完整 Linux Development configure／build／CTest，連結變更另驗 Shipping。
+原生驗收必須指明實際裝置；軟體 Vulkan 不代表實體 GPU 效能、DX12 或 Metal 執行。
 
-第一批 [SortingGroup 契約](../../Engine/TwoD/SortingGroups.md) 提供逐幀 C++ 擷取，不修改
-ED-WF 所有權、gameplay table 或持久化 schema。通過不代表完整 SortingGroup 整合或其餘
-Sprite 進階功能完成。既有 UI 九宮格與 Tilemap 為獨立能力，不能代替 Sprite 九宮格／Tiled
-驗收；矩形裁切不等於 alpha Sprite 遮罩；動畫狀態轉換不宣稱骨架混合。
+保留先前已驗收的 [SortingGroup 擷取證據](../../Engine/TwoD/evidence/SortingGroups-Linux-2026-12-02/acceptance.md)
+及 [nearest Sprite 繪製證據](../../Engine/TwoD/evidence/SpriteDrawing-Linux-2026-12-02/acceptance.md)。
+本整合取代其較早範圍，不能只靠核心證據關閉六項功能。UI 九宮格不等於 Sprite Sliced／Tiled；
+矩形裁切不等於 alpha 遮罩；Sprite 狀態轉換不宣稱骨架混合。交付 PR／CI 必須等實際適用
+檢查通過；不因此提高無關里程碑完成度。
 
-Linux 驗證：[296/296、Shipping 與原生證據](../../Engine/TwoD/evidence/SortingGroups-Linux-2026-12-02/acceptance.md)。
-
-獨立子工單 `nexora-06x.2.1` 實作[逐幀來源繪製](../../Engine/TwoD/SpriteDrawing.md)。
-Tiled 明確使用 nearest；過濾取樣會先拒絕，待原生取樣工作完成。核心通過不關閉父工單 `.2`，
-也不驗收 C／Zig／Editor／持久化接入。
-
-✅ C++ 核心子工單 `nexora-06x.2.1`：[297/297、Shipping 與原生像素證據](../../Engine/TwoD/evidence/SpriteDrawing-Linux-2026-12-02/acceptance.md)。九宮格／Tiled 父功能仍未完成；交付 PR／CI 待完成。
+[Linux 驗收及重跑紀錄](../../Engine/TwoD/evidence/Advanced2D-Linux-2026-12-02/acceptance.md) 涵蓋六項實作。最新 main 要求明確指定手動 Actions；同步版本的編譯／原生 CI 仍待執行，通過前不得合併。

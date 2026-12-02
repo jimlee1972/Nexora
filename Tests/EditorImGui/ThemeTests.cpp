@@ -92,7 +92,7 @@ int main(int argc, char **argv) {
     draw();
     draw();
     draw();
-    const float font_scale = ImGui::GetIO().FontGlobalScale;
+    const float font_scale = ImGui::GetStyle().FontScaleMain;
     const ImVec2 padding = ImGui::GetStyle().FramePadding;
     for (const auto theme : {EditorColorTheme::Light, EditorColorTheme::Dark}) {
       ui.SetColorTheme(theme);
@@ -107,7 +107,7 @@ int main(int argc, char **argv) {
                                detail::AxisColor(0), detail::AxisColor(1), detail::AxisColor(2)})
         Require(Contrast(color, c[ImGuiCol_WindowBg]) >= 3.0F, "semantic color is unreadable");
       Require(ImGui::GetStyle().FramePadding.x == padding.x &&
-                  ImGui::GetIO().FontGlobalScale == font_scale,
+                  ImGui::GetStyle().FontScaleMain == font_scale,
               "theme switching changed DPI geometry");
     }
     for (const bool srgb_target : {true, false}) {
@@ -130,7 +130,7 @@ int main(int argc, char **argv) {
                         4.5F,
                 "normal/secondary text contrast below 4.5:1");
         Require(ImGui::GetStyle().FramePadding.x == padding.x &&
-                    ImGui::GetIO().FontGlobalScale == font_scale,
+                    ImGui::GetStyle().FontScaleMain == font_scale,
                 "output encoding changed DPI geometry");
       }
     }

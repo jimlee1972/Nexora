@@ -152,7 +152,7 @@
         "NEXORA_LINK_MODE": "Modular"
       },
       "environment": {
-        "PATH": "${sourceDir}/.tools/zig-win-x86_64-0.14.0;$penv{PATH}"
+        "PATH": "${sourceDir}/.tools/zig-win-x86_64-0.17.1;$penv{PATH}"
       },
       "condition": {
         "type": "equals",
@@ -172,7 +172,7 @@
         "NEXORA_SHIPPING_PROFILE": "Minimal"
       },
       "environment": {
-        "PATH": "${sourceDir}/.tools/zig-win-x86_64-0.14.0;$penv{PATH}"
+        "PATH": "${sourceDir}/.tools/zig-win-x86_64-0.17.1;$penv{PATH}"
       },
       "condition": {
         "type": "equals",

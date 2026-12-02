@@ -17,6 +17,8 @@ import tempfile
 import time
 import traceback
 
+from NativeFailureEvidence import retain_startup_failure
+
 
 @functools.lru_cache(maxsize=32)
 def _physical_function_key(name, display_name):
@@ -429,7 +431,9 @@ def main() -> int:
         (root / ".nexora/workspace").write_text("schema=1\n")
         editor = launch(args.editor, root, recent_projects,
                         dict(environment, NEXORA_SCENE_MERGE_UI_TEST_GEOMETRY="1"), binary=True)
-        window = wait_for_window(args.xdotool, environment)
+        window = wait_for_window(args.xdotool, environment,
+                                 on_failure=lambda: retain_startup_failure(
+                                     editor, environment, user_state))
         driver = NativeSceneInput(editor, args.xdotool, environment, window, user_state, 1,
                                   minimum_wait=0, phase_wait=.05)
 
@@ -529,8 +533,8 @@ def main() -> int:
             return selections
 
         saved_selections = dock_selections()
-        # Pinned ImGui v1.91.9b: the ###nexora.hierarchy window's seeded #TAB identity.
-        if not any(int(value, 16) == 0xB334A44B for value in saved_selections.values()):
+        # Pinned ImGui v1.93.1: the ###nexora.hierarchy window's seeded #TAB identity.
+        if not any(int(value, 16) == 0xAB9B59D7 for value in saved_selections.values()):
             raise RuntimeError(f"native Hierarchy focus was not saved: {saved_selections}")
         editor = launch(args.editor, root, recent_projects, environment, frames=8)
         _, stderr = collect_output(editor, 30)

@@ -1,8 +1,6 @@
 const std = @import("std");
 const nx = @import("nx");
-const c = @cImport({
-    @cInclude("nexora/gameplay_services.h");
-});
+const c = @import("c");
 test "asset IO and every services prefix C/Zig layout" {
     try std.testing.expectEqual(c.NEXORA_ASSET_CATALOG_ATLAS, nx.assets.catalog_atlas);
     try std.testing.expectEqual(c.NEXORA_ASSET_CATALOG_CLIP, nx.assets.catalog_clip);
@@ -21,8 +19,8 @@ test "asset IO and every services prefix C/Zig layout" {
     }) |pair| {
         try std.testing.expectEqual(@sizeOf(pair[0]), @sizeOf(pair[1]));
         try std.testing.expectEqual(@alignOf(pair[0]), @alignOf(pair[1]));
-        inline for (@typeInfo(pair[1]).@"struct".fields) |field| {
-            try std.testing.expectEqual(@offsetOf(pair[0], field.name), @offsetOf(pair[1], field.name));
+        inline for (@typeInfo(pair[1]).@"struct".field_names) |field| {
+            try std.testing.expectEqual(@offsetOf(pair[0], field), @offsetOf(pair[1], field));
         }
     }
     const sp03 = nx.GameplayServicesApiV1{ .struct_size = @offsetOf(nx.GameplayServicesApiV1, "get_audio_state_api") };

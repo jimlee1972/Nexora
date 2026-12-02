@@ -260,7 +260,7 @@ pub const State = struct {
             self.log(if (self.frame == 31) "HD2D CAPTURE scene" else "HD2D CAPTURE map");
             // Test-only capture window: completed prior GPU work continues while the
             // automation harness reads the actual native window. Never a FPS workload.
-            std.Thread.sleep(1500 * std.time.ns_per_ms);
+            nx.diagnostic.sleep(1500 * std.time.ns_per_ms);
         }
         try self.drawUi(display);
         if (self.automated and self.capture_holds and self.frame >= 18) {

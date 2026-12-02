@@ -34,6 +34,10 @@ struct Transform final {
   double sx{1.0}, sy{1.0}, sz{1.0};
   friend bool operator==(const Transform &, const Transform &) = default;
 };
+struct TransformWrite final {
+  Id entity{};
+  Transform value{};
+};
 
 // True when every component is finite, no scale component is zero, and the quaternion has a usable
 // (finite, non-zero) length. A quaternion that is valid but not unit length is accepted here and
@@ -146,6 +150,9 @@ public:
   Entity &CreateEntity(Id scene);
   [[nodiscard]] const Scene *FindScene(Id scene) const;
   [[nodiscard]] const Entity *FindEntity(Id entity) const;
+  // Atomic transform-only publication, O(scene entities + writes). Duplicate/missing IDs,
+  // unloading scenes and invalid transforms reject without writing. No hierarchy changes.
+  bool SetTransforms(std::span<const TransformWrite>);
   // The entity's parent (0 for a root), or nullopt when the entity does not exist.
   [[nodiscard]] std::optional<Id> Parent(Id entity) const;
   // Direct children in scene storage order.

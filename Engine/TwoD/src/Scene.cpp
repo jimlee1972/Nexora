@@ -1,4 +1,6 @@
 #include "Nexora/TwoD/Scene.h"
+#include "MaskPlan.h"
+#include "RenderState.h"
 #include "Sorting.h"
 #include "SpriteGeometry.h"
 #include "Wire.h"
@@ -25,7 +27,7 @@ void WriteSprite(detail::Writer &w, const Sprite &s) {
   w.U32(std::bit_cast<std::uint32_t>(s.order));
   w.U32((s.flipX ? 1U : 0U) | (s.flipY ? 2U : 0U) | (s.sortY ? 4U : 0U) | (s.visible ? 8U : 0U));
 }
-std::optional<Sprite> ReadSprite(detail::Reader &r, bool sources) {
+std::optional<Sprite> ReadSprite(detail::Reader &r, bool sources, bool advanced, bool masked) {
   Sprite s;
   s.atlas = r.Id();
   s.region = r.U32();
@@ -48,6 +50,18 @@ std::optional<Sprite> ReadSprite(detail::Reader &r, bool sources) {
       return std::nullopt;
     if (present)
       s.source = r.Id();
+  }
+  if (advanced) {
+    const auto mode = r.U32();
+    if (mode > 2)
+      return {};
+    s.render.mode = static_cast<SpriteDrawMode>(mode);
+    s.render.size = {r.Float(), r.Float()};
+    s.render.sortingGroup = r.U64();
+  }
+  if (masked) {
+    s.mask.interaction = static_cast<SpriteMaskInteraction>(r.U32());
+    s.mask.root = r.U64();
   }
   return r.Valid() && ValidateSprite(s) ? std::optional(s) : std::nullopt;
 }
@@ -78,13 +92,19 @@ struct DecodedScene {
   std::string world;
   std::map<runtime::Id, Sprite> sprites;
   std::map<runtime::Id, Collider> colliders;
+  std::map<runtime::Id, SortingGroupSettings> groups;
+  std::map<runtime::Id, SpriteMaskSettings> masks;
+  std::map<runtime::Id, std::shared_ptr<const AnimationGraph>> animators;
+#if defined(NEXORA_HAS_PHYSICS_2D)
+  std::map<runtime::Id, physics2d::BodyDef> bodies;
+#endif
 };
 std::optional<DecodedScene> DecodeScene(std::span<const std::byte> data) {
   detail::Reader r(data);
   if (r.U32() != 0x5332444e)
     return std::nullopt;
   const auto version = r.U32();
-  if (version != 2 && version != 3)
+  if (version != 2 && version != 3 && version != 4 && version != 5 && version != 6 && version != 7)
     return std::nullopt;
   DecodedScene scene;
   scene.world = r.Text(16 * 1024 * 1024);
@@ -93,7 +113,7 @@ std::optional<DecodedScene> DecodeScene(std::span<const std::byte> data) {
     return std::nullopt;
   for (std::uint32_t i = 0; i < count; ++i) {
     const auto id = r.U64();
-    auto sprite = ReadSprite(r, version == 3);
+    auto sprite = ReadSprite(r, version >= 3, version >= 4, version >= 7);
     if (!id || !sprite || !scene.sprites.emplace(id, *sprite).second)
       return std::nullopt;
   }
@@ -105,6 +125,72 @@ std::optional<DecodedScene> DecodeScene(std::span<const std::byte> data) {
     auto collider = ReadCollider(r);
     if (!id || !collider || !scene.colliders.emplace(id, *collider).second)
       return std::nullopt;
+  }
+  if (version >= 4) {
+    const auto groupCount = r.U32();
+    if (!r.Valid() || groupCount > 4096)
+      return {};
+    for (std::uint32_t i = 0; i < groupCount; ++i) {
+      const auto entity = r.U64();
+      SortingGroupSettings group;
+      group.layer = std::bit_cast<std::int32_t>(r.U32());
+      group.order = std::bit_cast<std::int32_t>(r.U32());
+      const auto flags = r.U32();
+      group.sortY = flags != 0;
+      if (!entity || flags > 1 || !scene.groups.emplace(entity, group).second)
+        return {};
+    }
+  }
+  if (version >= 5) {
+    const auto countBodies = r.U32();
+    if (!r.Valid() || countBodies > 4096)
+      return {};
+#if defined(NEXORA_HAS_PHYSICS_2D)
+    for (std::uint32_t i = 0; i < countBodies; ++i) {
+      const auto entity = r.U64();
+      auto body = physics2d::DecodeBody(r.Data(65536));
+      if (!entity || !body || !scene.bodies.emplace(entity, std::move(*body)).second)
+        return {};
+    }
+#else
+    if (countBodies)
+      return {};
+#endif
+  }
+  if (version >= 6) {
+    const auto countAnimators = r.U32();
+    if (!r.Valid() || countAnimators > 4096)
+      return {};
+    for (std::uint32_t i = 0; i < countAnimators; ++i) {
+      const auto entity = r.U64();
+      auto graph = DecodeAnimationGraph(r.Data(8 * 1024 * 1024));
+      if (!entity || !scene.sprites.contains(entity) || !graph ||
+          !scene.animators
+               .emplace(entity, std::make_shared<const AnimationGraph>(std::move(*graph)))
+               .second)
+        return {};
+    }
+  }
+  if (version >= 7) {
+    const auto countMasks = r.U32();
+    if (!r.Valid() || countMasks > 4096)
+      return {};
+    for (std::uint32_t i = 0; i < countMasks; ++i) {
+      const auto entity = r.U64();
+      SpriteMaskSettings settings;
+      settings.source = r.Id();
+      settings.cutoff = r.Float();
+      settings.opacity = r.Float();
+      const auto flags = r.U32();
+      settings.soft = (flags & 1) != 0;
+      settings.exclude = (flags & 2) != 0;
+      settings.enabled = (flags & 4) != 0;
+      settings.flipX = (flags & 8) != 0;
+      settings.flipY = (flags & 16) != 0;
+      if (!entity || flags > 31 || !ValidateSpriteMaskSettings(settings) ||
+          !scene.masks.emplace(entity, settings).second)
+        return {};
+    }
   }
   if (!r.Done())
     return std::nullopt;
@@ -126,6 +212,17 @@ std::optional<DecodedScene> DecodeScene(std::span<const std::byte> data) {
     if (!members.contains(entity))
       return std::nullopt;
   }
+#if defined(NEXORA_HAS_PHYSICS_2D)
+  for (const auto &[entity, body] : scene.bodies) {
+    static_cast<void>(body);
+    if (!members.contains(entity))
+      return {};
+  }
+#endif
+  if (!detail::CollectSceneMasks(staging, *id, scene.sprites, scene.masks))
+    return {};
+  if (!detail::CollectSceneSorting(staging, *id, scene.sprites, scene.groups))
+    return {};
   return scene;
 }
 bool CameraValid(const Camera &c) {
@@ -136,6 +233,14 @@ bool CameraValid(const Camera &c) {
 }
 } // namespace
 bool ValidateSprite(const Sprite &s) noexcept {
+  if (std::uint32_t(s.mask.interaction) > 2 ||
+      (s.mask.interaction == SpriteMaskInteraction::None && s.mask.root))
+    return false;
+  if (static_cast<std::uint32_t>(s.render.mode) > 2 || !std::isfinite(s.render.size.x) ||
+      !std::isfinite(s.render.size.y) || s.render.size.x <= 0 || s.render.size.y <= 0 ||
+      s.render.size.x > 1000000 || s.render.size.y > 1000000 ||
+      (s.render.mode != SpriteDrawMode::Simple && !s.source))
+    return false;
   if ((s.source ? !detail::ValidId(*s.source) : (!detail::ValidId(s.atlas) || !s.region)) ||
       !std::isfinite(s.size.x) || !std::isfinite(s.size.y) || s.size.x <= 0 || s.size.y <= 0 ||
       s.size.x > 1000000 || s.size.y > 1000000 || !std::isfinite(s.pivot.x) ||
@@ -222,12 +327,26 @@ bool SpriteScene::CanRebindForReload(const runtime::World &world) const noexcept
   if (!record || record->state == runtime::SceneState::Unloading ||
       record->state == runtime::SceneState::Unloaded)
     return false;
-  std::size_t sprites{}, colliders{};
+  std::size_t sprites{}, colliders{}, groups{}, animators{}, masks{};
+#if defined(NEXORA_HAS_PHYSICS_2D)
+  std::size_t bodies{};
+#endif
   for (const auto &entity : record->entities) {
     sprites += sprites_.contains(entity.id);
     colliders += colliders_.contains(entity.id);
+    groups += groups_.contains(entity.id);
+    masks += masks_.contains(entity.id);
+    animators += animators_.contains(entity.id);
+#if defined(NEXORA_HAS_PHYSICS_2D)
+    bodies += bodies_.contains(entity.id);
+#endif
   }
-  if (sprites != sprites_.size() || colliders != colliders_.size())
+#if defined(NEXORA_HAS_PHYSICS_2D)
+  if (bodies != bodies_.size())
+    return false;
+#endif
+  if (sprites != sprites_.size() || colliders != colliders_.size() || groups != groups_.size() ||
+      animators != animators_.size() || masks != masks_.size())
     return false;
   return true;
 }
@@ -247,10 +366,22 @@ bool SpriteScene::Set(runtime::Id entity, Sprite sprite) {
     return false;
   if (!sprites_.contains(entity) && sprites_.size() >= 100000)
     return false;
+  if (sprite.render.sortingGroup && !groups_.contains(sprite.render.sortingGroup))
+    return false;
+  if (sprite.mask.root && !masks_.contains(sprite.mask.root))
+    return false;
+  if (sprite.mask.interaction != SpriteMaskInteraction::None) {
+    const std::map<runtime::Id, Sprite> receiver{{entity, sprite}};
+    if (!detail::CollectSceneMasks(*world_, scene_, receiver, masks_))
+      return false;
+  }
   sprites_.insert_or_assign(entity, sprite);
   return true;
 }
-bool SpriteScene::Remove(runtime::Id entity) { return sprites_.erase(entity) != 0; }
+bool SpriteScene::Remove(runtime::Id entity) {
+  animators_.erase(entity);
+  return sprites_.erase(entity) != 0;
+}
 const Sprite *SpriteScene::Find(runtime::Id id) const noexcept {
   auto it = sprites_.find(id);
   return it == sprites_.end() ? nullptr : &it->second;
@@ -284,7 +415,23 @@ std::optional<SpriteFrame> SpriteScene::Extract(const Camera &camera, const Atla
     if (sprite)
       instances.push_back({pose.id, *sprite, pose.matrix});
   }
-  auto frame = ExtractSprites(instances, camera, resolve, sources, sorting, draws);
+  std::optional<SceneSorting> stored;
+  SpriteSorting actual = sorting;
+  if (sorting.groups.empty() && sorting.members.empty() && !groups_.empty()) {
+    stored = CollectSorting(*world_);
+    if (!stored)
+      return {};
+    actual = {stored->groups, stored->members};
+  }
+  std::vector<SpriteIdentity> identities;
+  if (!masks_.empty())
+    for (const auto &instance : instances)
+      identities.push_back({instance.id, instance.id});
+  const SpriteScene *metadata[]{this};
+  const auto masks = CollectFrameMasks(metadata, *world_, identities, instances);
+  if (!masks)
+    return {};
+  auto frame = ExtractSprites(instances, camera, resolve, sources, actual, draws, masks->View());
   if (frame)
     frame->statistics.input = sprites_.size();
   return frame;
@@ -314,6 +461,17 @@ std::optional<SpriteFrame> ExtractSprites(std::span<const SpriteInstance> instan
                                           const SpriteAssetResolver &sources,
                                           const SpriteSorting &sorting,
                                           std::span<const SpriteDraw> draws) {
+  return ExtractSprites(instances, camera, resolve, sources, sorting, draws, {});
+}
+std::optional<SpriteFrame> ExtractSprites(std::span<const SpriteInstance> instances,
+                                          const Camera &camera, const AtlasResolver &resolve,
+                                          const SpriteAssetResolver &sources,
+                                          const SpriteSorting &sorting,
+                                          std::span<const SpriteDraw> draws,
+                                          const SpriteMasks &masks) {
+  const auto maskPlan = detail::PrepareSpriteMasks(masks, instances);
+  if (!maskPlan)
+    return {};
   if (!CameraValid(camera) || !resolve || instances.size() > 100000 ||
       draws.size() > instances.size())
     return std::nullopt;
@@ -328,6 +486,7 @@ std::optional<SpriteFrame> ExtractSprites(std::span<const SpriteInstance> instan
         !drawSettings.emplace(draw.instance, DrawState{draw, {}}).second)
       return std::nullopt;
   std::size_t matchedDraws{};
+  bool storedGroups{};
   struct Item {
     std::uint64_t id;
     Sprite sprite;
@@ -344,6 +503,7 @@ std::optional<SpriteFrame> ExtractSprites(std::span<const SpriteInstance> instan
   std::vector<std::uint64_t> ids;
   ids.reserve(instances.size());
   for (const auto &instance : instances) {
+    storedGroups |= instance.sprite.render.sortingGroup != 0;
     if (!instance.id || !ValidateSprite(instance.sprite) || instance.lighting.receiveLight > 1 ||
         instance.lighting.receiveShadow > 1 || instance.lighting.reserved)
       return std::nullopt;
@@ -374,6 +534,9 @@ std::optional<SpriteFrame> ExtractSprites(std::span<const SpriteInstance> instan
         return std::nullopt;
     }
     const auto &sprite = instance.sprite;
+    if (sprite.render.mode != SpriteDrawMode::Simple && !drawSettings.contains(instance.id))
+      drawSettings.emplace(instance.id,
+                           DrawState{{instance.id, sprite.render.mode, sprite.render.size}, {}});
     DrawState *draw = nullptr;
     if (const auto setting = drawSettings.find(instance.id); setting != drawSettings.end()) {
       if (!sprite.source)
@@ -386,15 +549,25 @@ std::optional<SpriteFrame> ExtractSprites(std::span<const SpriteInstance> instan
                        sprite.sortY ? -instance.matrix[13] : 0, instance.localQuad,
                        instance.lighting, instance.emission, ids.size() - 1, draw});
   }
-  if (matchedDraws != draws.size())
+  if (matchedDraws != drawSettings.size())
     return std::nullopt;
   if (!std::is_sorted(ids.begin(), ids.end()))
     std::sort(ids.begin(), ids.end());
   if (std::adjacent_find(ids.begin(), ids.end()) != ids.end())
     return std::nullopt;
-  const bool grouped = !sorting.groups.empty() || !sorting.members.empty();
+  auto members = std::vector<SortingGroupMember>(sorting.members.begin(), sorting.members.end());
+  if (storedGroups) {
+    std::unordered_set<std::uint64_t> assigned;
+    for (const auto &member : members)
+      assigned.insert(member.instance);
+    for (const auto &instance : instances)
+      if (instance.sprite.render.sortingGroup && assigned.insert(instance.id).second)
+        members.push_back({instance.id, instance.sprite.render.sortingGroup});
+  }
+  const SpriteSorting actualSorting{sorting.groups, members};
+  const bool grouped = !actualSorting.groups.empty() || !actualSorting.members.empty();
   if (grouped) {
-    const auto ranks = detail::SpriteSortRanks(instances, sorting);
+    const auto ranks = detail::SpriteSortRanks(instances, actualSorting);
     if (!ranks)
       return std::nullopt;
     for (auto &item : items)
@@ -428,6 +601,16 @@ std::optional<SpriteFrame> ExtractSprites(std::span<const SpriteInstance> instan
   };
   std::unordered_map<AssetId, std::shared_ptr<const SpriteAsset>, runtime::AssetUuidHash>
       sourceCache;
+  const auto maskStacks = detail::ResolveSpriteMasks(*maskPlan, camera, bind, [&](AssetId id) {
+    const auto found = sourceCache.find(id);
+    if (found != sourceCache.end())
+      return found->second;
+    auto source = sources ? sources(id) : nullptr;
+    sourceCache.emplace(id, source);
+    return source;
+  });
+  if (!maskStacks || invalidBinding)
+    return {};
   std::size_t preparedCount = 0;
   std::size_t preparedQuads = 0;
   for (auto &item : items) {
@@ -461,8 +644,6 @@ std::optional<SpriteFrame> ExtractSprites(std::span<const SpriteInstance> instan
       item.sprite = resolved->sprite;
       item.localQuad = resolved->localQuad;
       if (item.draw) {
-        if (item.draw->settings.mode == SpriteDrawMode::Tiled && !binding->atlas->nearest)
-          return std::nullopt;
         auto patches =
             BuildSpritePatches(*source, item.draw->settings, item.sprite.flipX, item.sprite.flipY,
                                std::min<std::size_t>(4096, 100000 - preparedQuads));
@@ -507,6 +688,10 @@ std::optional<SpriteFrame> ExtractSprites(std::span<const SpriteInstance> instan
                cosine = std::cos(camera.rotationRadians), sine = std::sin(camera.rotationRadians);
   for (const auto *item : ordered) {
     const auto &s = item->sprite;
+    const auto mask = maskPlan->members.find(item->id);
+    const auto spriteMask = mask != maskPlan->members.end() && mask->second != SIZE_MAX
+                                ? (*maskStacks)[mask->second]
+                                : std::shared_ptr<const Nexora::Presentation::SpriteMaskStack>{};
     const auto &matrix = item->matrix;
     struct Projected {
       std::array<Nexora::Presentation::UiVertex, 4> vertices{};
@@ -589,6 +774,16 @@ std::optional<SpriteFrame> ExtractSprites(std::span<const SpriteInstance> instan
     for (unsigned i = 0; i < 4; ++i)
       color |= static_cast<std::uint32_t>(std::lround(s.color[i] * 255)) << (8 * i);
     const auto emit = [&](Projected p, const SpritePatch &patch) {
+      std::array<float, 4> sampleBounds{0, 0, 1, 1};
+      if (item->draw && !atlas.nearest) {
+        const float minX = region->x + patch.sampleMinimum.x * region->width;
+        const float minY = region->y + patch.sampleMinimum.y * region->height;
+        const float maxX = region->x + patch.sampleMaximum.x * region->width;
+        const float maxY = region->y + patch.sampleMaximum.y * region->height;
+        sampleBounds = {(minX + .5F) / atlas.width, (minY + .5F) / atlas.height,
+                        (maxX - .5F) / atlas.width, (maxY - .5F) / atlas.height};
+      }
+
       for (std::size_t i = 0; i < 4; ++i) {
         bool right = i == 1 || i == 2, top = i >= 2;
         if (s.flipX)
@@ -607,12 +802,16 @@ std::optional<SpriteFrame> ExtractSprites(std::span<const SpriteInstance> instan
       for (const auto index : {0U, 1U, 2U, 0U, 2U, 3U})
         frame.indices.push_back(base + index);
       if (!frame.batches.empty() && frame.batches.back().textureId == textureId &&
-          frame.lightingStyles.back() == lighting)
+          frame.lightingStyles.back() == lighting &&
+          frame.batches.back().sampleBounds == sampleBounds &&
+          frame.batches.back().spriteMask == spriteMask)
         frame.batches.back().elementCount += 6;
       else {
         if (frame.batches.size() >= 65536)
           return false;
         frame.batches.push_back({0, 0, camera.width, camera.height, textureId, 6, offset, 0});
+        frame.batches.back().sampleBounds = sampleBounds;
+        frame.batches.back().spriteMask = spriteMask;
         frame.lightingStyles.push_back(lighting);
       }
       frame.statistics.coveredPixels +=
@@ -652,7 +851,23 @@ void SpriteFrame::OffsetViewport(std::uint32_t x, std::uint32_t y) {
     v.position[0] += float(x);
     v.position[1] += float(y);
   }
+  std::map<const Nexora::Presentation::SpriteMaskStack *,
+           std::shared_ptr<const Nexora::Presentation::SpriteMaskStack>>
+      movedMasks;
   for (auto &v : batches) {
+    if (v.spriteMask) {
+      auto found = movedMasks.find(v.spriteMask.get());
+      if (found == movedMasks.end()) {
+        auto mask = std::make_shared<Nexora::Presentation::SpriteMaskStack>(*v.spriteMask);
+        for (unsigned i = 0; i < mask->count; ++i) {
+          auto &layer = mask->layers[i];
+          layer.u[2] -= layer.u[0] * x + layer.u[1] * y;
+          layer.v[2] -= layer.v[0] * x + layer.v[1] * y;
+        }
+        found = movedMasks.emplace(v.spriteMask.get(), std::move(mask)).first;
+      }
+      v.spriteMask = found->second;
+    }
     v.clipX += int32_t(x);
     v.clipY += int32_t(y);
   }
@@ -706,7 +921,20 @@ std::optional<Bytes> SpriteScene::Snapshot() const {
   const bool sources = std::any_of(sprites_.begin(), sprites_.end(), [](const auto &entry) {
     return entry.second.source.has_value();
   });
-  w.U32(sources ? 3 : 2);
+  bool physical{};
+#if defined(NEXORA_HAS_PHYSICS_2D)
+  physical = !bodies_.empty();
+#endif
+  const bool masked = !masks_.empty() || std::ranges::any_of(sprites_, [](const auto &entry) {
+    return entry.second.mask != SpriteMaskReceiver{};
+  });
+  const bool advanced = physical || masked || !animators_.empty() || !groups_.empty() ||
+                        std::ranges::any_of(sprites_, [](const auto &entry) {
+                          return entry.second.render != SpriteRenderSettings{};
+                        });
+  if (!CollectSorting(*world_))
+    return {};
+  w.U32(masked ? 7 : !animators_.empty() ? 6 : physical ? 5 : advanced ? 4 : sources ? 3 : 2);
   w.Text(*world);
   w.U32(static_cast<std::uint32_t>(sprites_.size()));
   for (const auto &[id, sprite] : sprites_) {
@@ -714,10 +942,20 @@ std::optional<Bytes> SpriteScene::Snapshot() const {
       return std::nullopt;
     w.U64(id);
     WriteSprite(w, sprite);
-    if (sources) {
+    if (sources || advanced) {
       w.U32(sprite.source ? 1 : 0);
       if (sprite.source)
         w.Id(*sprite.source);
+    }
+    if (advanced) {
+      w.U32(static_cast<std::uint32_t>(sprite.render.mode));
+      w.Float(sprite.render.size.x);
+      w.Float(sprite.render.size.y);
+      w.U64(sprite.render.sortingGroup);
+    }
+    if (masked) {
+      w.U32(std::uint32_t(sprite.mask.interaction));
+      w.U64(sprite.mask.root);
     }
   }
   w.U32(static_cast<std::uint32_t>(colliders_.size()));
@@ -727,6 +965,58 @@ std::optional<Bytes> SpriteScene::Snapshot() const {
     w.U64(id);
     WriteCollider(w, collider);
   }
+  if (advanced) {
+    w.U32(static_cast<std::uint32_t>(groups_.size()));
+    for (const auto &[id, group] : groups_) {
+      w.U64(id);
+      w.U32(std::bit_cast<std::uint32_t>(group.layer));
+      w.U32(std::bit_cast<std::uint32_t>(group.order));
+      w.U32(group.sortY ? 1 : 0);
+    }
+  }
+#if defined(NEXORA_HAS_PHYSICS_2D)
+  if (physical || masked || !animators_.empty()) {
+    w.U32(static_cast<std::uint32_t>(bodies_.size()));
+    for (const auto &[id, body] : bodies_) {
+      if (!members.contains(id))
+        return {};
+      auto bytes = physics2d::EncodeBody(body);
+      if (bytes.empty())
+        return {};
+      w.U64(id);
+      w.Data(bytes);
+    }
+  }
+#else
+  if (masked || !animators_.empty())
+    w.U32(0);
+#endif
+  if (masked || !animators_.empty()) {
+    w.U32(static_cast<std::uint32_t>(animators_.size()));
+    for (const auto &[entity, graph] : animators_) {
+      if (!members.contains(entity) || !sprites_.contains(entity) || !graph)
+        return {};
+      const auto bytes = EncodeAnimationGraph(*graph);
+      if (bytes.empty())
+        return {};
+      w.U64(entity);
+      w.Data(bytes);
+    }
+  }
+  if (masked) {
+    if (!detail::CollectSceneMasks(*world_, scene_, sprites_, masks_))
+      return {};
+    w.U32(static_cast<std::uint32_t>(masks_.size()));
+    for (const auto &[entity, settings] : masks_) {
+      w.U64(entity);
+      w.Id(settings.source);
+      w.Float(settings.cutoff);
+      w.Float(settings.opacity);
+      w.U32(unsigned(settings.soft) | (unsigned(settings.exclude) << 1) |
+            (unsigned(settings.enabled) << 2) | (unsigned(settings.flipX) << 3) |
+            (unsigned(settings.flipY) << 4));
+    }
+  }
   return std::move(w.bytes);
 }
 bool SpriteScene::Restore(std::span<const std::byte> bytes) {
@@ -735,6 +1025,12 @@ bool SpriteScene::Restore(std::span<const std::byte> bytes) {
     return false;
   sprites_.swap(candidate->sprites);
   colliders_.swap(candidate->colliders);
+  groups_.swap(candidate->groups);
+  masks_.swap(candidate->masks);
+  animators_.swap(candidate->animators);
+#if defined(NEXORA_HAS_PHYSICS_2D)
+  bodies_.swap(candidate->bodies);
+#endif
   return true;
 }
 std::optional<SpriteScene> SpriteScene::Load(runtime::World &world,
@@ -748,6 +1044,56 @@ std::optional<SpriteScene> SpriteScene::Load(runtime::World &world,
   SpriteScene result(world, *id);
   result.sprites_ = std::move(candidate->sprites);
   result.colliders_ = std::move(candidate->colliders);
+  result.groups_ = std::move(candidate->groups);
+  result.masks_ = std::move(candidate->masks);
+  result.animators_ = std::move(candidate->animators);
+#if defined(NEXORA_HAS_PHYSICS_2D)
+  result.bodies_ = std::move(candidate->bodies);
+#endif
   return result;
 }
+
+bool SpriteScene::SetAnimator(runtime::Id entity, const AnimationGraph &graph) {
+  if (!Find(entity) || !ValidateAnimationGraph(graph) ||
+      (!animators_.contains(entity) && animators_.size() >= 4096))
+    return false;
+  const auto bytes = EncodeAnimationGraph(graph);
+  std::size_t total = bytes.size();
+  for (const auto &[other, value] : animators_)
+    if (other != entity)
+      total += EncodeAnimationGraph(*value).size();
+  if (total > 32 * 1024 * 1024)
+    return false;
+  auto sprite = *Find(entity);
+  const auto state = std::ranges::find(graph.states, graph.entry, &AnimationState::id);
+  sprite.source = state->clip.frames.front().source;
+  if (!sprite.source) {
+    sprite.atlas = state->clip.atlas;
+    sprite.region = state->clip.frames.front().region;
+  }
+  if (!ValidateSprite(sprite))
+    return false;
+  animators_.insert_or_assign(entity, std::make_shared<const AnimationGraph>(graph));
+  sprites_.at(entity) = sprite;
+  return true;
+}
+bool SpriteScene::RemoveAnimator(runtime::Id entity) { return animators_.erase(entity) != 0; }
+
+#if defined(NEXORA_HAS_PHYSICS_2D)
+bool SpriteScene::SetBody(runtime::Id entity, physics2d::BodyDef body) {
+  const auto *scene = world_->FindScene(scene_);
+  if (!scene || scene->state == runtime::SceneState::Unloading ||
+      scene->state == runtime::SceneState::Unloaded || !physics2d::ValidateBody(body) ||
+      (!bodies_.contains(entity) && bodies_.size() >= 4096) ||
+      std::ranges::none_of(scene->entities, [&](const auto &e) { return e.id == entity; }))
+    return false;
+  bodies_.insert_or_assign(entity, std::move(body));
+  return true;
+}
+bool SpriteScene::RemoveBody(runtime::Id entity) { return bodies_.erase(entity) != 0; }
+const physics2d::BodyDef *SpriteScene::FindBody(runtime::Id entity) const noexcept {
+  const auto found = bodies_.find(entity);
+  return found == bodies_.end() ? nullptr : &found->second;
+}
+#endif
 } // namespace nexora::twod

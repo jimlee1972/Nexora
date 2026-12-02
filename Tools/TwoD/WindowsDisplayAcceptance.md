@@ -7,7 +7,7 @@ build, display resolution/scaling, report JSON, console output, screenshots and 
 
 ## Build and package
 
-Use an x64 Visual Studio developer PowerShell, Python and Zig 0.14.0. Supply your local Zig path:
+Use an x64 Visual Studio developer PowerShell, Python and Zig 0.17.1. Supply your local Zig path:
 
 ```powershell
 cmake --preset windows-development -DNEXORA_ENABLE_ZIG_GAMEPLAY=ON `

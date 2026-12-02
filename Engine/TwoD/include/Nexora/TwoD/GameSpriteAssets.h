@@ -25,6 +25,11 @@ public:
   // Owning live gameplay metadata uses the same immutable asset/texture admission and extractor.
   [[nodiscard]] std::optional<SpriteFrame> Extract(std::span<const SpriteInstance>,
                                                    const Camera &) const;
+  [[nodiscard]] std::optional<SpriteFrame> Extract(std::span<const SpriteInstance>, const Camera &,
+                                                   const SpriteSorting &) const;
+  [[nodiscard]] std::optional<SpriteFrame> Extract(std::span<const SpriteInstance>, const Camera &,
+                                                   const SpriteSorting &,
+                                                   const SpriteMasks &) const;
 
 private:
   std::unordered_map<AssetId, std::shared_ptr<const SpriteAsset>, runtime::AssetUuidHash> sources_;

@@ -112,6 +112,9 @@ std::optional<SpriteInstance> detail::SpriteGeometry(const SpriteAsset &a,
     return std::nullopt;
   auto &sprite = instance.sprite;
   sprite.source.reset();
+  // The resolved geometry is an ordinary quad; extraction retains the authored
+  // sliced/tiled settings separately while preparing its patches.
+  sprite.render.mode = SpriteDrawMode::Simple;
   sprite.atlas = a.atlas;
   sprite.region = a.region;
   sprite.size = {float(double(a.trimWidth) / a.pixelsPerUnit),

@@ -12,10 +12,9 @@ The embedding's World outlives this owner, every metadata preparation and every 
 The owner retains shared immutable, fully admitted `GameSpriteAssets`, immutable scene-template owners,
 per-instance Sprite/collider values, one stable `GameplayBridge` and one `InstancePool`.
 The default pool capacity is 4096; explicit capacities use the existing 1..100000 pool bounds.
-Source-free main games and StaticView hosts leave the optional adapter unset and retain their
+Main games without any 2D components and StaticView hosts leave the optional adapter unset and retain their
 original capability table. Main games with auxiliary typed assets expose the existing optional
-2D API, including source Sprite, animation, collider/query, camera and pool operations. Tilemap
-operations remain unsupported. No mutable content-registration API is added.
+2D API, including source Sprite, animation, collider/query, camera and pool operations. Authored main-project Tilemaps now route mutable map/chunk/query operations through this owner. No mutable content-registration API is added.
 
 All operations serialize on the construction thread with World mutation and native preparation.
 C API entries reject foreign-thread, reentrant or outstanding-preparation calls with Lifecycle
@@ -174,3 +173,14 @@ their complete live closure; omitting a still-used pool binding rejects the upda
 corrupt or unsafe required source still retains the complete last-good generation.
 
 ✅ [Linux live Clip/dependency acceptance](evidence/LiveClip-Linux-2026-12-02/acceptance.md) records core 302/302, final graphical targets 5/5, Shipping and native pixel scope. Hosted CI/PR delivery remains separate.
+
+
+## Advanced authored metadata
+
+[Integrated scene services](AdvancedIntegration.md) add persisted draw/groups, independent
+mask writers/receivers, graph animators and optional rigid bodies. Preparation remaps every known
+entity root, retains independent writer assets and future graph Clip dependencies, and validates
+combined scene/pool extraction before publication. A failed/discarded catalog candidate preserves
+active entity/pool metadata and animation phase. Main Tilemaps retain transformed anchor state,
+loaded chunks and mutable cells across reload forks; collider batches follow loaded visibility.
+Body-only main projects activate TwoD ownership without manufacturing Sprite assets.

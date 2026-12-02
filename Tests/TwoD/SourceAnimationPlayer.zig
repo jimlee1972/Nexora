@@ -75,7 +75,7 @@ pub const Game = struct {
                 else => "repacked",
             };
             ctx.log("SOURCE PLAYER CAPTURE {s}", .{phase});
-            std.Thread.sleep(2 * std.time.ns_per_s);
+            nx.diagnostic.sleep(2 * std.time.ns_per_s);
         }
     }
     pub fn stop(self: *Game, ctx: *const nx.game.Context) void {
