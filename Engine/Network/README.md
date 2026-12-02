@@ -114,8 +114,8 @@ changes; no stable C ABI is added.
 
 `CreateDatagramTransport` takes ownership of a bound socket and one numeric peer, normalized before
 source matching. Ownership transfers even on factory rejection. Packets use a versioned 28-byte
-little-endian envelope, with at most 996 payload bytes (995 user bytes through Connection's one-byte
-message prefix). Invalid magic/version/kind/semantics/reserved bytes, length mismatches, truncation,
+little-endian envelope, with at most 996 payload bytes (962 user bytes through Connection's
+34-byte versioned session header). Invalid magic/version/kind/semantics/reserved bytes, length mismatches, truncation,
 trailing bytes and wrong peers never publish packets. Unreliable traffic can be dropped under
 receive pressure. ReliableOrdered uses one ordered stream across channels, distinct wire IDs,
 ACKs, duplicate suppression, bounded reordering and retry. ACKs cover only retained/previously
@@ -135,9 +135,31 @@ pending control packet preserves accept/reject/disconnect messages under backpre
 sends cannot overtake a pending control. `Disconnect` resets local state immediately and tries to
 admit its notice; continue Tick to retry a blocked notice. Connect rejects a still-pending control
 notice and remains retryable. A socket/transport close is the explicit final teardown boundary.
-Local reset does not remove delayed unreliable datagrams already in the OS/network. Applications
-must use a fresh transport/security channel for distinct sessions or stamp and validate application
-session epochs; native tests cover reliable reconnect, not delayed prior-session unreliable traffic.
+Connection wire version 2 uses Hello → Challenge → Confirm → Accept admission. Both peers contribute
+16-byte public freshness nonces; every control and user packet carries their pair. The server stages
+one candidate and replaces its active session only after the matching confirmation. Duplicate active
+Hello/Confirm packets resend Accept without clearing inboxes or sequence counters. Old session data,
+accept/reject/disconnect controls, malformed headers and incompatible user wire versions cannot
+mutate current delivery state. A replayed old Hello requires a fresh server challenge, so its old
+Confirm cannot resurrect the session. A candidate may expire while the active connection continues.
+This is a wire-breaking change: both peers must upgrade. Legacy short packets never admit a session;
+a structurally versioned incompatible Hello receives WireVersionMismatch.
+
+ConnectionOptions defaults to a 100 ms Hello retry and 10 s handshake deadline. Retry must be
+1–30,000 ms and timeout must be at least twice retry and at most 60,000 ms; invalid options throw
+invalid_argument. Tick clamps caller time monotonically, starts the client clock on its first Tick,
+and expires attempts/candidates before polling queued confirmations or accepts. Lost stages recover
+through repeated Hello and idempotent replies. Retained handshake state is bounded to one Hello,
+one pending control and one candidate. Client entropy failure makes Connect return false without
+admission; server failure returns SessionUnavailable, and expiry reports HandshakeTimeout.
+
+The default nonce source uses synchronous std::random_device for eight salt bytes plus a library-wide
+non-wrapping 64-bit counter. It may access OS entropy. The optional entropy_source callback receives a
+borrowed eight-byte writable span only during the call; it must not retain it or reenter Connection.
+False/throwing sources fail closed without a deterministic fallback. The counter also spans recreated
+Connection objects in the same loaded library. Hosts supplying a source must provide fresh salts
+across process restarts or separately loaded library copies. These public tags isolate sessions;
+they are not credentials or authentication. Use DTLS for authenticated peer traffic.
 
 ## Optional DTLS backend
 
@@ -172,6 +194,8 @@ destroy objects before unloading Network code. The wrapper cannot be rebound.
 exercise real sockets, canonical peers, bounds, loss/reordering, reply/close backpressure, idle
 liveness, protocol/build rejection, reliable reconnect, mutual authentication, dropped initial
 handshake retransmission, ciphertext tampering/replay, encrypted maximum-size records and two
-independent processes. Test PSKs are generated at runtime and sent to children only over stdin.
+independent processes. The three `network.session_epoch_*` cases cover delayed prior-session
+unreliable traffic and control replay over portable, UDP and DTLS channels; portable tests additionally
+cover lost admission stages, entropy failure, incompatible wire version and strict deadlines. Test PSKs are generated at runtime and sent to children only over stdin.
 IPv6/DTLS cases explicitly skip when unavailable. See
 [native acceptance](../../Tests/Network/native-transport-acceptance.md) for exact validation scope.

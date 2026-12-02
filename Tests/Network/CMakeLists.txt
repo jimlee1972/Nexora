@@ -28,3 +28,11 @@ add_test(NAME network.native_dtls_process
     --exe "$<TARGET_FILE:NexoraNativeNetworkTests>" --secure)
 set_tests_properties(network.native_udp network.native_ipv6 network.native_dtls network.native_udp_process
   network.native_dtls_process PROPERTIES TIMEOUT 45 SKIP_RETURN_CODE 77)
+
+add_executable(NexoraSessionEpochTests SessionEpochTests.cpp)
+target_link_libraries(NexoraSessionEpochTests PRIVATE Nexora::Network)
+nexora_apply_defaults(NexoraSessionEpochTests)
+foreach(backend portable udp dtls)
+  add_test(NAME network.session_epoch_${backend} COMMAND NexoraSessionEpochTests ${backend})
+  set_tests_properties(network.session_epoch_${backend} PROPERTIES TIMEOUT 45 SKIP_RETURN_CODE 77)
+endforeach()

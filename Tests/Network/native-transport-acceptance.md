@@ -2,7 +2,7 @@
 
 This scope provides a caller-driven, owned-socket Linux reference backend. It does not certify
 non-Linux devices, multi-client listeners, key provisioning, PKI, NAT/discovery/migration,
-production deployment, application session epochs or physics prediction.
+production deployment or physics prediction.
 
 - `network.native_udp`: nonblocking IPv4 sockets, ephemeral address discovery, provider lifetime,
   no implicit DNS, empty datagrams, bind/size bounds, close/rebind, reliable loss/reordering,
@@ -26,28 +26,36 @@ one high-entropy key per peer and owns its original key copy. The adapter erases
 destruction. Fixed-peer BIO queues, pending application writes, transport windows and per-advance
 work are bounded. There is no DNS, worker thread, external service or plaintext downgrade.
 
-Local Connection reset does not invalidate an unseen delayed unreliable datagram from a previous
-logical session on the same physical channel. Distinct sessions require a fresh transport/DTLS
-channel or application epoch tagging; the native reconnect test covers reliable traffic. Session
-stamping remains a follow-up gate, rather than claiming full production networking acceptance.
+- `network.session_epoch_portable`, `network.session_epoch_udp` and `network.session_epoch_dtls`:
+  hold old unreliable/unreliable-sequenced packets across reconnect; replay old admission and teardown
+  controls; preserve populated active inboxes and sequence counters; reject malformed/wrong-version
+  user packets; prevent old Hello/Confirm resurrection even after recreating Connection objects.
+  Portable coverage also drops each admission stage, rejects missing/throwing entropy, reports wire
+  incompatibility, and expires queued late Confirm/Accept before processing them.
+
+Connection wire version 2 adds a 34-byte nonce-pair header and four-stage challenge admission;
+maximum native application payload is now 962 bytes. Both peers must upgrade. Public nonce salts
+and the library-wide non-wrapping counter provide freshness, not peer authentication. Host-provided
+sources must preserve freshness across process/library lifetimes. DTLS remains the authentication
+boundary. Full host/listener/key lifecycle, platform and physics gates remain open.
 
 Validation on 2026-12-02:
 
 | Commands | Result |
 | --- | --- |
 | `cmake --preset linux-development` / `cmake --build --preset linux-development` | PASS |
-| `ctest --preset linux-development` with `CTEST_PARALLEL_LEVEL=4` | PASS: 292 registered, 274 passed, 18 skipped, 0 failed |
+| `ctest --preset linux-development` with `CTEST_PARALLEL_LEVEL=4` | PASS: 295 registered, 277 passed, 18 skipped, 0 failed |
 | `cmake --preset linux-shipping` / `cmake --build --preset linux-shipping` | PASS |
 | `cmake --preset linux-headless -DNEXORA_NETWORK_DTLS_BACKEND=OPENSSL` / `cmake --build --preset linux-headless` | PASS |
-| `ctest --preset linux-headless` with `CTEST_PARALLEL_LEVEL=2` | PASS: 30/30, no skips |
-| NONE headless target and native test commands below | PASS: 3 passed, 2 DTLS cases explicitly skipped |
+| `ctest --preset linux-headless` with `CTEST_PARALLEL_LEVEL=2` | PASS: 33/33, no skips |
+| NONE headless target and native test commands below | PASS: 5 passed, 3 DTLS cases explicitly skipped |
 | `ldd build/network-no-dtls/Engine/Network/libNexoraNetwork.so` | No SSL/Crypto dependency |
 | Touched C++ clang-format, Python byte compilation, changed Markdown links and `git diff --check` | PASS |
 
 ```bash
 cmake -S . -B build/network-no-dtls -G Ninja -DCMAKE_BUILD_TYPE=Development -DNEXORA_HEADLESS=ON -DNEXORA_NETWORK_DTLS_BACKEND=NONE
-cmake --build build/network-no-dtls --target NexoraNativeNetworkTests
-ctest --test-dir build/network-no-dtls -R '^network.native_' --output-on-failure
+cmake --build build/network-no-dtls --target NexoraNativeNetworkTests NexoraSessionEpochTests
+ctest --test-dir build/network-no-dtls -R '^network\.(native_|session_)' --output-on-failure
 ```
 
 The 18 Development skips cover unavailable native display/Vulkan checks and the optional font-bake

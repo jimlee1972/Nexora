@@ -211,9 +211,10 @@ void ConnectionBackpressure() {
         c.Tick(Now());
         s.Tick(Now());
       },
-      [&] { return s.State() == ConnectionState::Connected; },
+      [&] { return s.State() == ConnectionState::Connecting; },
       "server receives handshake while backpressured");
-  Require(c.State() == ConnectionState::Connecting, "accept reply remains pending");
+  Require(c.State() == ConnectionState::Connecting,
+          "challenge remains pending before confirmation");
   wire->block_writes = false;
   Until(
       [&] {
@@ -421,16 +422,18 @@ int Peer(bool server_role, bool secure) {
         connection.Tick(Now());
         connected = connected || connection.State() == ConnectionState::Connected;
         if (!server_role && !sent && connection.State() == ConnectionState::Connected) {
-          Require(connection.Send(
-                      3, ChannelSemantics::ReliableOrdered,
-                      std::vector<std::byte>(MaximumDatagramPacketPayload - 1, std::byte{17})),
+          Require(connection.Send(3, ChannelSemantics::ReliableOrdered,
+                                  std::vector<std::byte>(MaximumDatagramPacketPayload -
+                                                             ConnectionWireHeaderSize,
+                                                         std::byte{17})),
                   "send ping");
           sent = true;
         }
         Packet packet;
         while (connection.Poll(packet)) {
-          Require(packet.payload ==
-                          std::vector<std::byte>(MaximumDatagramPacketPayload - 1, std::byte{17}) &&
+          Require(packet.payload == std::vector<std::byte>(MaximumDatagramPacketPayload -
+                                                               ConnectionWireHeaderSize,
+                                                           std::byte{17}) &&
                       packet.channel == 3,
                   "cross-process payload");
           if (server_role) {
