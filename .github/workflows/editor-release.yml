@@ -46,7 +46,7 @@ jobs:
             echo 'Use an existing editor-vMAJOR.MINOR.PATCH[-suffix] tag.' >&2; exit 1;
           }
           gh api "repos/$GH_REPO/git/ref/tags/$RELEASE_TAG" --silent
-          source=$(gh api "repos/$GH_REPO/commits/$RELEASE_TAG" --jq '.sha')
+          source=$(gh api "repos/$GH_REPO/commits/refs/tags/$RELEASE_TAG" --jq '.sha')
           [[ "$source" == "$GITHUB_SHA" ]] || { echo 'Select the source tag in Run workflow; its commit must match this run.' >&2; exit 1; }
           build=$(gh api "repos/$GH_REPO/actions/workflows/build.yml/runs?head_sha=$GITHUB_SHA&event=push" \
             --jq ".workflow_runs | map(select(.head_branch == \"$RELEASE_TAG\")) | sort_by(.created_at) | last | [.id, .status, (.conclusion // \"\")] | @tsv")
@@ -83,7 +83,7 @@ jobs:
         run: |
           set -euo pipefail
           # Recheck the tag immediately before creating the draft.
-          source=$(gh api "repos/$GH_REPO/commits/$RELEASE_TAG" --jq '.sha')
+          source=$(gh api "repos/$GH_REPO/commits/refs/tags/$RELEASE_TAG" --jq '.sha')
           [[ "$source" == "$GITHUB_SHA" ]] || { echo 'Source tag changed during packaging' >&2; exit 1; }
           # The producer uploads both editor-delivery/ and editor-package/ under build/.
           cd editor-artifact/editor-delivery

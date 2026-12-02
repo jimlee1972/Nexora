@@ -27,13 +27,13 @@ in task-owned temporary directories. Clang 19.1.7 was added to PATH for reflecti
 | --- | --- |
 | `cmake --preset linux-development` | PASS |
 | `cmake --build --preset linux-development` | PASS |
-| `ctest --preset linux-development` | PASS: 269 passed, 18 skipped, 0 failed; final rerun 176.62 seconds |
+| `ctest --preset linux-development` | PASS: 269 passed, 18 skipped, 0 failed; final rerun 246.37 seconds |
 | `python3 -m unittest discover -s Tools/Editor/tests -v` | PASS: 9 tests |
 | `python3 Tools/Build/TestDocumentationCI.py` | PASS: 16 tests |
 | `actionlint -shellcheck= .github/workflows/release.yml .github/workflows/editor-release.yml .github/workflows/editor-windows-package.yml` | PASS with actionlint 1.7.11; optional ShellCheck disabled |
 | Changed Markdown/local links and bilingual roadmap pairs | PASS |
 | Temporary harness executing the actual platform-selection script | PASS: tag/all/each desktop and invalid input, 6 cases |
-| Temporary harness executing actual Editor preflight with stubbed GitHub responses | PASS: artifact/success, unsupported platform, invalid/missing/mismatched tag, failed/running/missing Build, 9 cases |
+| Temporary harness executing actual Editor preflight with stubbed GitHub responses | PASS: artifact/success, unsupported platform, invalid/missing/mismatched tag, failed/running/missing Build, same-name branch/tag, 10 cases |
 | Temporary harness executing actual publication script with fixture artifacts and stubbed GitHub | PASS: success, checksum mismatch, missing receipt, failed startup/Play, moved tag, 6 cases |
 | Windows CRLF checksum sidecar checked by Linux `sha256sum --check` | PASS |
 
@@ -49,7 +49,21 @@ The tests now use unsigned literals and an explicit count cast, matching surroun
 assertions or `/WX` settings changed. Both touched C++ files were formatted with clang-format
 19.1.7. Configure, the full Development build and all 287 registered tests were rerun after the
 type corrections; the final result is recorded above. The earlier successful full run took
-242.53 seconds. Windows CI must validate the corrected test sources before merging.
+242.53 seconds; the first type-correction rerun took 176.62 seconds. Windows CI must validate the
+corrected test sources before merging.
+
+The subsequent `256a5ddc8aaf` desktop Build found the same C4267 count conversion at two calls in
+`PackagedSpriteReimportTests.inl`. Both calls now use the same explicit fixed-array count cast.
+Only touched ranges were formatted. The complete `PackagedSpritePlayTests.cpp` translation unit
+passed a Clang 19.1.7 syntax check using the configured core target's flags plus its Editor public
+include paths and `NEXORA_HAS_2D=1`. This is a syntax check, not MSVC or graphical runtime acceptance.
+The complete ordinary Linux gate was rerun after this correction; its final result is above.
+
+Both release source checks resolve `refs/tags/<version>` explicitly. A fixture with a same-name
+branch/tag mismatch is rejected by this lookup; the original ambiguous short-ref lookup accepts
+the wrong source in the negative control. The real historical tag was also resolved through the
+fully qualified GitHub commit endpoint. The publication harness was rerun with CRLF sidecars and
+the fully qualified moved-tag check; all six cases passed without GitHub writes.
 
 The historical successful `v0.0.0-rc.4` tag Build was read through the actual GitHub API to confirm
 that the new tag-name/head-SHA selection identifies the tag run instead of a branch run at the
