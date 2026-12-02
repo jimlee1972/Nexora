@@ -6,6 +6,7 @@
 #include <X11/Xutil.h>
 #undef None
 #include <chrono>
+#include <cmath>
 #include <fstream>
 #include <functional>
 #include <iostream>
@@ -638,6 +639,98 @@ int main(int argc, char **argv) {
           "SortingGroup cross-Atlas/Y-crossing native blend");
     }
     std::cout << "SortingGroup nested cross-Atlas Y crossing native pixels passed\n";
+    // Source pixels carry an asymmetric pattern. The oracle independently maps each
+    // sampled screen point back through World/flip/Pivot and the requested draw mode.
+    twod::Image panelImage{7, 8, 8, {}};
+    const auto panelColor = [](unsigned x, unsigned y) {
+      return std::array<unsigned, 3>{(x == 3 || y == 5) ? 255U : 0U,
+                                     (x == 0 || x == 7 || x == 4) ? 255U : 0U,
+                                     (y == 1 || y == 4 || x == 5) ? 255U : 0U};
+    };
+    for (unsigned y = 0; y < 8; ++y)
+      for (unsigned x = 0; x < 8; ++x) {
+        for (auto channel : panelColor(x, y))
+          panelImage.rgba.push_back(std::byte(channel));
+        panelImage.rgba.push_back(std::byte{255});
+      }
+    const auto panelAtlas = std::make_shared<const twod::Atlas>(
+        *twod::PackAtlas({88, 10}, std::span(&panelImage, 1), 16, 16, true));
+    const auto panelSource = std::make_shared<const twod::SpriteAsset>(
+        twod::SpriteAsset{{88, 11}, panelAtlas->id, 7, 8, 8, 0, 0, 8, 8, 2, 3, 2, {2, 2, 2, 2}});
+    for (unsigned mode = 0; mode < 2; ++mode)
+      for (unsigned variant = 0; variant < 4; ++variant) {
+        twod::SpriteInstance panel{37, {}, runtime::ToMatrix({})};
+        panel.sprite.source = panelSource->id;
+        panel.sprite.flipX = (variant & 1) != 0;
+        panel.sprite.flipY = (variant & 2) != 0;
+        panel.matrix[0] = variant == 3 ? -1 : 1;
+        panel.matrix[12] = 0.5;
+        panel.matrix[13] = -0.25;
+        const twod::SpriteDraw draw{
+            37, mode ? twod::SpriteDrawMode::Tiled : twod::SpriteDrawMode::Sliced, {8, 7}};
+        const auto panelFrame = twod::ExtractSprites(
+            std::span(&panel, 1), camera,
+            [&](auto) -> std::optional<twod::AtlasBinding> {
+              return twod::AtlasBinding{panelAtlas, 9902};
+            },
+            [&](auto) { return panelSource; }, {}, std::span(&draw, 1));
+        Check(panelFrame && panelFrame->statistics.visible == 1 &&
+                  panelFrame->vertices.size() == (mode ? 100 : 36),
+              "native panel expansion");
+        const auto panelUploads = panelFrame->Uploads();
+        const auto panelPacket =
+            PrepareSpriteDraws({panelFrame->vertices, std::as_bytes(std::span(panelFrame->indices)),
+                                panelFrame->batches, panelUploads, true},
+                               {}, 320, 240, true, 0xFF000000);
+        Check(bool(panelPacket), "native panel instancing");
+        for (unsigned repeat = 0; repeat < 3; ++repeat) {
+          static_cast<void>(windows->PumpEvents());
+          Check(surface->Acquire() == SurfaceStatus::Ready &&
+                    surface->RenderUi(panelPacket->View()) == SurfaceStatus::Ready &&
+                    surface->Present() == SurfaceStatus::Ready,
+                "native panel draw");
+        }
+        const auto axis = [mode](double point, double target) {
+          if (point < 1)
+            return point * 2;
+          if (point >= target - 1)
+            return 8 - (target - point) * 2;
+          return 2 + (mode ? std::fmod((point - 1) * 2, 4.0) : (point - 1) / (target - 2) * 4);
+        };
+        WaitPixels(
+            display, native,
+            [&](XImage *image) {
+              unsigned checked{};
+              for (unsigned y = 8; y < 232; y += 8)
+                for (unsigned x = 8; x < 312; x += 8) {
+                  double localX = ((double(x) + .5 - 160) / 24 - .5) / panel.matrix[0];
+                  double localY = -(double(y) + .5 - 120) / 24 + .25;
+                  if (panel.sprite.flipX)
+                    localX = -localX;
+                  if (panel.sprite.flipY)
+                    localY = -localY;
+                  const double px = localX + 2, py = localY + 2.625;
+                  if (px <= 0 || px >= 8 || py <= 0 || py >= 7)
+                    continue;
+                  const double u = axis(px, 8), v = axis(py, 7);
+                  if (std::abs(u - std::round(u)) < 1e-4 || std::abs(v - std::round(v)) < 1e-4)
+                    continue;
+                  const auto expected =
+                      panelColor(unsigned(std::floor(u)), 7 - unsigned(std::floor(v)));
+                  const auto pixel = XGetPixel(image, x, y);
+                  const std::array<unsigned, 3> actual{Channel(pixel, image->red_mask),
+                                                       Channel(pixel, image->green_mask),
+                                                       Channel(pixel, image->blue_mask)};
+                  for (unsigned c = 0; c < 3; ++c)
+                    if (std::abs(int(actual[c]) - int(expected[c])) > 2)
+                      return false;
+                  ++checked;
+                }
+              return checked > 300;
+            },
+            "Sprite sliced/tiled independent pixels, Pivot, flips and negative scale");
+      }
+    std::cout << "Sprite sliced/tiled eight native pattern cases passed\n";
     Check(surface->DrainAndDestroy() == SurfaceStatus::Ready, "shutdown");
     Check(windows->Destroy(created.handle) == Nexora::Window::WindowError::None, "window shutdown");
     XCloseDisplay(display);
