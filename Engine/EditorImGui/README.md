@@ -128,6 +128,13 @@ detached compiler groups. Original nonzero exits remain failures; a nominal zero
 live descendant also fails. Cleanup does not retry or manufacture an accepted outcome. Four actual
 kernel integration tests cover abrupt exit, nested detached descendants, signals, zombie reaping
 and an unrelated same-name sibling. This contains failures without claiming to fix their causes.
+The native display-acceptance fixture also observes its explicit-project startup only after the
+original 15-second visible-window wait fails. Before teardown, the existing private evidence helper
+records the owning process identity/state, pipe byte counts and bounded X11 mapped/unmapped window
+context in the retained user-state directory. The callback cannot accept a late window or replace
+the original error; existing stream retention and cleanup remain unchanged. This is diagnostic
+retention, not a startup-cause fix. Current-source native validation requires a user-requested
+manual GitHub Action under the [manual build policy](../../AGENTS.md#manual-build-policy-2026-12-02).
 The Scene observer also copies the exact tool/local/center values used by a successful native
 authoring draw, then emits their changed signature after successful surface `EndFrame`. Late UI
 shortcuts can update a newer state than the already drawn gizmo, so this observes the draw's inputs

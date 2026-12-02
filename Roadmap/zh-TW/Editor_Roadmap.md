@@ -1,5 +1,13 @@
 # Nexora 圖形化 Editor Roadmap
 
+### 顯示啟動失敗資訊：待手動 CI
+
+指定專案的顯示驗收在原有 15 秒等待失敗後、清理前，呼叫既有且有界限的程序／X11
+觀察器。它保留狀態，不接受遲到視窗，也不改變失敗結果、輸入、像素或權限。
+此診斷接點從較新的 main 實作；編譯／原生與失敗路徑驗證仍待使用者要求的手動 Action。
+它不交付已保留的失敗 UI 覆蓋，也不判定啟動失敗根因。詳見[範圍與證據](../../Tools/Build/evidence/EditorWorkflow/Display-Startup-Context-Linux.md)。
+ED-WF-05／08／09 與里程碑計數維持不變。
+
 ### ED-WF-05 → ED-WF-08 → ED-WF-09：後續 source55 雲端結果（2026-12-02）
 
 [最新一輪紀錄](../../Tools/Build/evidence/EditorWorkflow/ED-WF-05-08-09-Cloud-ReloadFailure-2026-12-02.md)維持**未驗收**：Development
