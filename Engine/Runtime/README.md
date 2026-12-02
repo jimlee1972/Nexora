@@ -1043,6 +1043,11 @@ fully strippable. The portable gate is `runtime.v2_m9_timeline_ui_audio_media`. 
 shaping/rendering, audio device/spatialization backends, HLS/DASH transport/ABR, DRM systems, and
 capture codecs remain backend gates.
 
+The optional [MediaStreaming adapter](../MediaStreaming/README.md) now implements bounded real curl
+VOD transport, restricted HLS/DASH catalogs, measured-throughput ABR and seek-epoch encoded handoff
+back to this existing VideoPlayer contract. It is OFF by default; real-media/manual Action tests
+are authored but unexecuted. It supplies neither native decoder/audio nor real device textures.
+
 ## V2-M12 hardening and reference-project portable foundation
 
 `HardeningV2.h` defines the five V2 reference-project identities—Massive Outdoor, Indoor Portal

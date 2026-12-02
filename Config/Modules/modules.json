@@ -122,24 +122,23 @@
       ]
     },
     {
-      "name": "RuntimeText",
-      "feature": "NEXORA_ENABLE_RUNTIME_TEXT",
+      "name": "MediaStreaming",
+      "feature": "NEXORA_ENABLE_MEDIA_STREAMING",
       "dependencies": [
-        "Runtime",
-        "Presentation"
+        "Runtime"
       ],
       "external_dependencies": [
         {
-          "package": "Freetype",
-          "target": "Freetype::Freetype",
-          "minimum_version": "2.10",
-          "provider": "FREETYPE_HARFBUZZ"
+          "package": "CURL",
+          "target": "CURL::libcurl",
+          "minimum_version": "7.85",
+          "provider": "CURL_XML"
         },
         {
-          "package": "harfbuzz",
-          "target": "harfbuzz::harfbuzz",
-          "minimum_version": "3.0",
-          "provider": "FREETYPE_HARFBUZZ"
+          "package": "LibXml2",
+          "target": "LibXml2::LibXml2",
+          "minimum_version": "2.9",
+          "provider": "CURL_XML"
         }
       ]
     },
