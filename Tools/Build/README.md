@@ -1,9 +1,47 @@
 # Build CI routing
 
-The `Build` workflow always starts for pushes and pull requests. Its `Documentation and change
-detection` job uses the complete Git diff, validates changed Markdown, and selects either a
-documentation-only run or all existing build, test, and package jobs. `CI result` always reports a
-final result and fails if change detection or any selected job fails or is cancelled.
+Graphical Linux jobs install `python3-pil` for native screenshot inspection in
+`Tests/EditorImGui/LinuxGameRunConsole.py`. Setup checks the Pillow import before configuring
+the engine so a missing image reader fails immediately. The Linux display job also requires
+the Console case to be registered and runs it with the existing packaged-Play preflight before
+the unchanged full Editor suite.
+
+## Manual build and release control
+
+All six workflow entry points are manual-only. Pushes, tags, PRs, merges and environment startup
+never launch a repository build. Agents must not invoke local builds or dispatch Actions without
+an explicit request to run them. Existing build/packaging scripts remain the implementation used
+by Actions; Editor project Build/Play remains an explicit user action.
+
+Use **Actions > Build > Run workflow** for full cross-platform validation at the selected ref.
+**Windows 2D SDK** builds and verifies a candidate; **Publish tested Windows 2D SDK** takes an
+existing `sdk-2d-windows-x64-vMAJOR.MINOR.PATCH` tag and promotes its tested bytes. Publication
+requires the latest manual candidate and full Build at the tagged SHA to have completed
+successfully. A different publisher SHA also requires its own successful latest manual Build.
+Creating a tag or recovery branch does not start anything.
+
+**Actions > Release > Run workflow** accepts `platform`: `all` (default), `windows-x64`,
+`linux-x64` or `macos-arm64`. Only selected Shipping/Full Showcase packages are built.
+An empty `release_tag` uploads artifacts only. An existing `vMAJOR.MINOR.PATCH[-suffix]` tag
+at the run's exact SHA requests a draft containing only selected platform assets. Run **Build**
+manually at that SHA first; its latest run must succeed before draft creation. Drafts require
+separate publication by a person.
+
+For a downloadable standalone Editor, use **Editor Release**, currently Windows x64 DX12.
+An empty `release_tag` produces an artifact. For a draft, first create an
+`editor-vMAJOR.MINOR.PATCH[-suffix]` tag, manually run **Build** at its SHA and require the latest
+run to succeed. Select that tag and supply it as `release_tag`. The workflow calls
+**Windows Editor package** under the same manual event, including extracted ZIP startup and
+Build/Play verification. See [Editor download instructions](../Editor/README.md#editor-release-download).
+The package workflow can also be launched directly by hand.
+
+VS Code disables automatic configure/build and debugger pre-launch tasks. Debugging prompts for
+an existing executable and working directory. Its tasks explicitly dispatch manual GitHub
+Actions using an authenticated `gh` CLI and a prompted Git ref. `cloud-setup.sh` installs tools
+and reports versions without configuring the project.
+
+The Build workflow's change-detection and documentation validator remain available; manual runs
+select full validation. `CI result` fails if any selected job fails or is cancelled.
 
 ## Reproducible Linux Vulkan sanitizer environment
 
@@ -82,7 +120,7 @@ Debug assertions, UBSan diagnostics and stack-probe instrumentation retain Zig's
 - PRs compare the merge base with their head; ordinary pushes compare before/after commits. A new
   topic branch compares against the default branch. A new default branch uses full CI.
 - Git rename detection is disabled, so renaming code to Markdown cannot hide the old code path.
-- The tag-triggered Release workflow remains unchanged; tag pushes still run the full Build gate.
+- Routing supports historical event fixtures, but no push/tag/PR event starts a workflow.
 
 The documentation validator checks UTF-8, nonempty content, final newlines, closed fenced blocks,
 and the existence of local Markdown links/images in changed files, using a pinned CommonMark parser

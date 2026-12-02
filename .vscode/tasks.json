@@ -2,33 +2,57 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "type": "cmake",
-      "label": "CMake: build",
-      "command": "build",
-      "targets": ["all"],
-      "group": { "kind": "build", "isDefault": true },
-      "problemMatcher": ["$gcc", "$msCompile"]
-    },
-    {
-      "type": "cmake",
-      "label": "CMake: test",
-      "command": "ctest",
-      "group": "test",
+      "label": "GitHub Actions: Build",
+      "type": "process",
+      "command": "gh",
+      "args": [
+        "workflow",
+        "run",
+        "build.yml",
+        "--repo",
+        "jimlee1972/Nexora",
+        "--ref",
+        "${input:workflowRef}"
+      ],
       "problemMatcher": []
     },
     {
-      "type": "cmake",
-      "label": "CMake: build Zig Showcase",
-      "command": "build",
-      "targets": ["NexoraShowcase"],
-      "problemMatcher": ["$gcc", "$msCompile"]
+      "label": "GitHub Actions: Windows Editor package",
+      "type": "process",
+      "command": "gh",
+      "args": [
+        "workflow",
+        "run",
+        "editor-windows-package.yml",
+        "--repo",
+        "jimlee1972/Nexora",
+        "--ref",
+        "${input:workflowRef}"
+      ],
+      "problemMatcher": []
     },
     {
-      "type": "cmake",
-      "label": "CMake: test Zig Showcase",
-      "command": "ctest",
-      "group": "test",
+      "label": "GitHub Actions: Windows 2D SDK candidate",
+      "type": "process",
+      "command": "gh",
+      "args": [
+        "workflow",
+        "run",
+        "windows-2d-sdk.yml",
+        "--repo",
+        "jimlee1972/Nexora",
+        "--ref",
+        "${input:workflowRef}"
+      ],
       "problemMatcher": []
+    }
+  ],
+  "inputs": [
+    {
+      "id": "workflowRef",
+      "type": "promptString",
+      "description": "GitHub branch or tag to build manually",
+      "default": "main"
     }
   ]
 }

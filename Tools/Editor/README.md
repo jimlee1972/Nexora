@@ -74,6 +74,32 @@ Re-record target-host acceptance with the Python recorder. Historical records mu
 it proves neither actual Windows IME/DPI behavior nor physical Linux rendering. Linux Xvfb tests
 remain separate automation. No target-host acceptance is inferred from cloud execution.
 
+## Editor Release download
+
+Run **Actions > Editor Release > Run workflow** and choose `windows-x64`. Leave `release_tag`
+empty to build a downloadable Actions artifact. To prepare a versioned GitHub Release, first
+create an `editor-vMAJOR.MINOR.PATCH[-suffix]` tag, manually run **Build** at its SHA, and wait
+for it to succeed. Creating a tag does not start a build. Select that tag in the workflow's branch/tag selector and enter the same `release_tag`.
+The workflow requires the tag to identify the run's exact commit and the latest manually initiated Build
+at that commit to have succeeded. Existing releases are never overwritten.
+
+The workflow calls the existing Windows packaging workflow, including its 32-cycle extracted
+Editor script-reload gate. A passing release run creates a **draft** with the exact verified ZIP,
+SHA-256 sidecar and extracted-package verification logs. Publish the reviewed draft to make it
+available from GitHub Releases. Artifact-only runs never create a release.
+
+Download the `NexoraEditor-Windows-x64-<source SHA prefix>.zip`, extract the **entire** folder,
+and double-click `NexoraEditor.exe`; no command arguments or engine checkout are required.
+Keep its DLLs, `Runtime/`, `Tools/` and licenses together. The installed private Player and
+CMake/Ninja/Zig resources support Build/Play without a separate compiler installation.
+
+This is a versioned **Development/Modular** Editor distribution, with testing enabled;
+Nexora's game `Shipping` configuration intentionally disables Editor targets. Release is the
+GitHub distribution mechanism, not a claim of completed Editor milestones. Only Windows x64
+DX12 currently has this complete package/extracted-startup gate. Linux/macOS Editor releases
+need their own dependency closure, launcher and relocated native acceptance before being offered.
+Hosted verification does not establish independent clean-host, physical GPU, DPI or IME acceptance.
+
 ## Windows Editor-only download
 
 The packager requires a Windows GUI PE subsystem and rejects old console-subsystem Editors.
@@ -186,7 +212,7 @@ the intermittent settings-save cause (`nexora-gu7.38.11`) or accept physical/cle
 workflow after existing real-ZIP extraction/relocation admission. It requires the complete private
 SDK/toolchain. The Windows Editor package workflow enables this gate automatically on the active
 `build/editor-logo-splash` implementation branch and for explicit workflow_dispatch runs (90-minute
-job limit). Other push packaging retains its existing35-minute job limit and passes0 cycles. The full gate must be run and pass before accepting the script-reload delivery.
+job limit). Other explicitly invoked packaging retains its existing35-minute job limit and passes0 cycles. The full gate must be run and pass before accepting the script-reload delivery.
 
 The native harness uses the real Ctrl+P command, preserves source timestamps while changing Zig
 bytes and requires32 consecutive accepted replacements in the same Play session. Counter and

@@ -1,9 +1,11 @@
 name: Publish tested Windows 2D SDK
 on:
-  push:
-    tags: ['sdk-2d-windows-x64-v*']
-    # Recover publication without moving an existing immutable source tag.
-    branches: ['release/windows-2d-sdk-v*']
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing sdk-2d-windows-x64-vMAJOR.MINOR.PATCH tag to publish
+        required: true
+        type: string
 permissions:
   contents: read
 jobs:
@@ -18,26 +20,31 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
         shell: bash
         run: |
           set -euo pipefail
-          source="$GITHUB_SHA"
-          release_tag="$GITHUB_REF_NAME"
-          if [[ "$GITHUB_REF_TYPE" == branch ]]; then
-            [[ "$GITHUB_REF_NAME" =~ ^release/windows-2d-sdk-v([0-9]+\.[0-9]+\.[0-9]+)$ ]]
-            release_tag="sdk-2d-windows-x64-v${BASH_REMATCH[1]}"
-            # The corrected publisher itself must have passed the full push Build.
-            publisher=$(gh api "repos/$GH_REPO/actions/workflows/build.yml/runs?head_sha=$GITHUB_SHA&status=success&event=push" --jq '.workflow_runs[0].id')
-            test -n "$publisher" && test "$publisher" != null
-            source=$(gh api "repos/$GH_REPO/commits/$release_tag" --jq '.sha')
+          release_tag="$RELEASE_TAG"
+          [[ "$release_tag" =~ ^sdk-2d-windows-x64-v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          gh api "repos/$GH_REPO/git/ref/tags/$release_tag" --silent
+          source=$(gh api "repos/$GH_REPO/commits/refs/tags/$release_tag" --jq '.sha')
+          latest_success() {
+            local workflow="$1" commit="$2" run
+            run=$(gh api "repos/$GH_REPO/actions/workflows/$workflow/runs?head_sha=$commit&event=workflow_dispatch" \
+              --jq '.workflow_runs | sort_by(.created_at) | last | [.id, .status, (.conclusion // "")] | @tsv')
+            [[ $(cut -f2 <<<"$run") == completed && $(cut -f3 <<<"$run") == success ]] || {
+              echo "Manually run $workflow at $commit and require its latest run to succeed." >&2; return 1;
+            }
+            cut -f1 <<<"$run"
+          }
+          if [[ "$source" != "$GITHUB_SHA" ]]; then
+            publisher=$(latest_success build.yml "$GITHUB_SHA")
           fi
           [[ "$source" =~ ^[0-9a-f]{40}$ ]]
           echo "SDK_SOURCE=$source" >> "$GITHUB_ENV"
           echo "SDK_TAG=$release_tag" >> "$GITHUB_ENV"
-          candidate=$(gh api "repos/$GH_REPO/actions/workflows/windows-2d-sdk.yml/runs?head_sha=$source&status=success&event=workflow_dispatch" --jq '.workflow_runs[0].id')
-          full=$(gh api "repos/$GH_REPO/actions/workflows/build.yml/runs?head_sha=$source&status=success&event=push" --jq '.workflow_runs[0].id')
-          test -n "$candidate" && test "$candidate" != null
-          test -n "$full" && test "$full" != null
+          candidate=$(latest_success windows-2d-sdk.yml "$source")
+          full=$(latest_success build.yml "$source")
           gh run download "$candidate" --repo "$GH_REPO" --name Windows-2D-SDK-candidate --dir release
           gh run download "$candidate" --repo "$GH_REPO" --name SDK-consumer-evidence --dir evidence
           echo "Source: $source; tag: $release_tag; publisher: $GITHUB_SHA; candidate run: $candidate; full Build run: $full" > release/validation.txt
@@ -48,6 +55,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          current=$(gh api "repos/$GH_REPO/commits/refs/tags/$SDK_TAG" --jq '.sha')
+          [[ "$current" == "$SDK_SOURCE" ]]
           python3 Tools/SDK/VerifyPromotion.py --release release --evidence evidence --source "$SDK_SOURCE" --tag "$SDK_TAG"
           cd release
           sha256sum --check *.sha256

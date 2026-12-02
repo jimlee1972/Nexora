@@ -9,21 +9,16 @@ Node + Component 編輯流程搭配 data-oriented runtime 儲存。Zig 是 gamep
 
 ## Build 與驗證
 
-雲端 session 一律用 Linux preset。任何實作變更在回報完成前必須跑完整 gate：
+依使用者 2026-12-02 指示，Editor／SDK／CLI 與相關建置、封裝、發佈全部改為
+GitHub Actions 手動執行。不得因修改程式、commit、push、tag、PR 或環境啟動而自行執行
+本機 CMake configure/build、CTest、封裝或 `gh workflow run`。修改需求不代表啟動建置授權。
+可執行相關靜態檢查；編譯與原生驗收須標示待手動執行，不得虛報通過。
+保留 Actions 與 Editor 專案 Build/Play 所需的底層腳本及 CLI。
 
-```bash
-cmake --preset linux-development
-cmake --build --preset linux-development
-ctest --preset linux-development
-```
-
-設定組合為 `Debug` / `Development` / `Shipping`；`NEXORA_LINK_MODE` 選 `Modular` 或 `Monolithic`。
-`linux-shipping` 是 Monolithic 且關閉 testing，改動連結邊界時要順手驗一次。
-
-`CMakeUserPresets.json` 刻意被 ignore，是機器本地 SDK override 用的，不要提交、不要依賴它存在。
-
-Windows / macOS / Android / iOS 的 preset 在雲端跑不了（缺 MSVC、Xcode、NDK）。
-需要那些平台驗證時，說明清楚哪些部分未驗證，交回本機處理，不要假裝跑過。
+所有入口只保留 `workflow_dispatch`；可重用工作流程只能由手動入口呼叫。
+commit／push／PR 的既有授權仍有效，但合併須等待當前版本適用的手動 CI 成功。
+詳細規則見 [AGENTS.md](AGENTS.md#manual-build-policy-2026-12-02)。
+`CMakeUserPresets.json` 是機器本地 SDK override，不要提交或依賴它存在。
 
 ## 架構約束
 

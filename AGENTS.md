@@ -7,16 +7,13 @@
 
 ## Required validation
 
-Use the Linux preset in Codex Cloud. Before completing an implementation change, run the full gate:
-
-```bash
-cmake --preset linux-development
-cmake --build --preset linux-development
-ctest --preset linux-development
-```
-
-Run `linux-shipping` as well when a change affects linkage boundaries. Do not claim that Windows,
-macOS, Android, or iOS validation ran in the Linux cloud environment.
+Builds, compiled tests and Editor/SDK/CLI packaging run only through manually initiated GitHub
+Actions. Do not automatically run local CMake configure/build, CTest or packaging commands, or
+`gh workflow run`, after code changes, commits, pushes, tags, PR updates or environment startup.
+A request to change code/workflows is not a request to start a build. Run relevant static checks;
+report compiled/native validation as pending until the user explicitly requests a manual run.
+Keep underlying build scripts and CLI entry points needed by Actions and Editor game-building.
+Do not claim platform validation without actual evidence.
 
 ## Repository conventions
 
@@ -128,7 +125,7 @@ For every development task in this repository:
 1. Follow all existing AGENTS.md and CLAUDE.md instructions.
 2. Start from the latest remote main branch.
 3. Implement the requested changes.
-4. Run all relevant builds, tests, and validation.
+4. Run applicable static validation; compiled builds/tests require a user-requested manual Action.
 5. Update related documentation when necessary.
 6. Commit changes to a feature branch.
 7. Push the branch and create a PR targeting main.
@@ -145,11 +142,12 @@ Do not require the user to repeat these instructions.
 Only create or merge PRs for tasks that actually change
 repository files. Do not merge if validation fails.
 
-## CI trigger policy (2026-11-17)
+## Manual build policy (2026-12-02)
 
-- Per user instruction, PR creation and updates must not run CI. Routine branch builds run on main only; preserve release tag and release recovery gates and manual execution. This supersedes earlier PR CI timing guidance. Keep local validation relevant to the change, and never bypass branch protection.
-
-
-## Manual CI policy (2026-11-17 update)
-
-- The user requested manual-only routine CI across their repositories. PR creation/updates and ordinary branch pushes, including merges into main, must not trigger CI. Preserve workflow_dispatch and explicit release tag/recovery pipelines. This supersedes the earlier main-push CI policy.
+The user superseded the earlier release-tag/recovery exceptions: all Editor, SDK, CLI and related
+build/package/publish workflows must be manual-only (`workflow_dispatch`). Reusable workflows
+may run only under a manually initiated caller. No push, tag, PR, schedule, workflow_run or
+repository_dispatch build triggers. Do not add startup/configure or debugger pre-launch builds.
+This narrows the standing PR automation authorization: commit/push/PR remain authorized after
+applicable static checks, but never launch builds automatically or merge without the applicable
+successful manually initiated CI at the current source. Do not bypass checks or branch protection.

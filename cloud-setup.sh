@@ -3,7 +3,7 @@
 #
 # 將內容設為 Codex Cloud environment 的 setup script。
 # 這支 script 在 VM 建立時跑一次，結果會被快取，之後每個 session 直接用。
-# 目標：讓 `cmake --preset linux-development` 到 `ctest` 全程可跑。
+# Only install tools; never configure or build the project during startup.
 
 set -euo pipefail
 
@@ -72,17 +72,7 @@ if ! command -v zig >/dev/null 2>&1 || [ "$(zig version)" != "$ZIG_VERSION" ]; t
 fi
 
 # ---------------------------------------------------------------------------
-# 3. 預熱一次 configure，讓第一個 session 不用從零開始
-#    build/ 已在 .gitignore 內，不會污染 diff。
-# ---------------------------------------------------------------------------
-if [ -f CMakePresets.json ]; then
-  cmake --preset linux-development -DNEXORA_ENABLE_ZIG_GAMEPLAY=ON || {
-    echo "預熱 configure 失敗 — 不擋 setup，session 內再處理"
-  }
-fi
-
-# ---------------------------------------------------------------------------
-# 4. 版本回報，方便之後看 setup log 排查
+# 3. Only report installed tools. Builds/configuration run manually in GitHub Actions.
 # ---------------------------------------------------------------------------
 echo "=== toolchain ==="
 cmake --version | head -n1

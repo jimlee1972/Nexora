@@ -1,6 +1,8 @@
 {
   "cmake.useCMakePresets": "always",
-  "cmake.configureOnOpen": true,
+  "cmake.configureOnOpen": false,
   "C_Cpp.default.configurationProvider": "ms-vscode.cmake-tools",
-  "editor.formatOnSave": true
+  "editor.formatOnSave": true,
+  "cmake.configureOnEdit": false,
+  "cmake.buildBeforeRun": false
 }

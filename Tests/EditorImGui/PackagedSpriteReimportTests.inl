@@ -265,8 +265,8 @@ void ClipClosure() {
         "Clip API");
   std::array<NexoraTwoDEvent, 4> events{};
   NexoraTwoDAnimationResult result{};
-  Check(api.advance_animation(api.context, entity, .0625, events.data(), events.size(), &result) ==
-            0,
+  Check(api.advance_animation(api.context, entity, .0625, events.data(),
+                              static_cast<std::uint32_t>(events.size()), &result) == 0,
         "Clip phase");
   const auto original = play.SpriteAssets().ResolveClip(clip_id);
   const auto publish = [&] {
@@ -321,8 +321,8 @@ void ClipClosure() {
         "Clip closure growth failed");
   candidate.reset();
   Check(reimport.Accepted() == 1 && play.SpriteAssets().Source(added_source) &&
-            api.advance_animation(api.context, entity, .125, events.data(), events.size(),
-                                  &result) == 0 &&
+            api.advance_animation(api.context, entity, .125, events.data(),
+                                  static_cast<std::uint32_t>(events.size()), &result) == 0 &&
             result.event_count == 1 && std::string(events[0].name, events[0].length) == "new-b",
         "Clip migration lost phase/speed/new event semantics");
   clip.frames = {{0, 1, "only-original", sourceId}};
