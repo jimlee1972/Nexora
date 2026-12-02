@@ -320,5 +320,7 @@ The compiler fixture uses the separately observed argv `build-obj build.zig` to 
 error/location transport without timing Zig 0.17's unrelated cold build-runner bootstrap.
 Before a newly added workflow is registered on main, the existing manual Cloud Priorities entry
 can call it with `native_2d_diagnostics=true`; the default cloud profile matrix is unchanged.
+The Windows diagnostics job compiles the actual pinned-Zig native wait fixture, then exercises
+GUI source invalidation/cancellation and state-export writer ownership with their original bounds.
 Focused diagnostics supplement the full Build workflow; merge still requires applicable full CI
 at the current source. This entry is dispatched only on an explicit user request.

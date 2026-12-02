@@ -1,5 +1,6 @@
 param([string]$AcceptanceScript = '')
 $ErrorActionPreference = 'Stop'
+Write-Output 'state-export: start'
 if ([string]::IsNullOrWhiteSpace($AcceptanceScript)) {
     $AcceptanceScript = Join-Path $PSScriptRoot '../../Tools/Package/AcceptShowcaseWindows.ps1'
 }
@@ -14,6 +15,7 @@ foreach ($name in @('Read-ShowcaseStateSnapshot', 'Clear-StateOutput', 'Export-S
     if ($null -eq $function) { throw "Missing production function: $name" }
     . ([scriptblock]::Create($function.Extent.Text))
 }
+Write-Output 'state-export: compile writer'
 Add-Type @'
 using System;
 using System.IO;
@@ -67,6 +69,7 @@ public static class DelayedShowcaseExport {
     }
 }
 '@
+Write-Output 'state-export: writer compiled'
 function Require($condition, [string]$message) { if (-not $condition) { throw $message } }
 function Join-ExportWriter {
     Require ($script:writer.Join(3000)) 'Export writer did not drain.'
@@ -80,6 +83,7 @@ $staged = Join-Path $root 'staged'
 $evidence = Join-Path $root 'evidence'
 New-Item -ItemType Directory -Path $staged, $evidence | Out-Null
 try {
+    Write-Output 'state-export: producer failure'
     # An actual producer I/O failure must reach the owner, rather than terminate PowerShell.
     $script:writer = [DelayedShowcaseExport]::Start((Join-Path $root 'missing'), $true)
     $producerRejected = $false
@@ -87,6 +91,7 @@ try {
     Require $producerRejected 'Background writer failure was not reported to the owner.'
     $script:writer = $null
     if ([Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT) {
+        Write-Output 'state-export: retained writer handles'
         # Fully flushed valid bytes are not publication while the real writer still owns handles.
         $script:writer = [DelayedShowcaseExport]::Start($staged, $true, $true)
         Require ([DelayedShowcaseExport]::Ready.Wait(3000)) 'Export writer was not ready.'
@@ -112,6 +117,7 @@ try {
     } else {
         Write-Output 'Windows handle-sharing assertion requires Windows; portable export checks follow.'
     }
+    Write-Output 'state-export: fresh complete publication'
     $script:complete = $true
     # Stale exports must be deleted before a new X export is requested.
     [IO.File]::WriteAllText((Join-Path $staged 'showcase-lab.json'), '{"tour":{"step":0}}')
@@ -122,6 +128,7 @@ try {
     $recorded = Get-Content -Raw (Join-Path $evidence 'complete.json') | ConvertFrom-Json
     Require ($recorded.tour.step -eq 6) 'Evidence differs from the accepted snapshot.'
     Require ((Get-Content -Raw (Join-Path $evidence 'complete.md')) -eq "# Runtime`n") 'Markdown evidence is incomplete.'
+    Write-Output 'state-export: bounded incomplete rejection'
     $script:complete = $false
     $rejected = $false
     $clock = [Diagnostics.Stopwatch]::StartNew()

@@ -434,7 +434,9 @@ def run(args):
         compiler_error = editor.result(before, False)
         require(int(editor.state().get("diagnostics", "0")) > 0 and hashes(output) == stable,
                 "Compiler failure lost diagnostics or replaced the previous game")
-        source.write_bytes(original + b'\ntest "stale build" { @import("std").Thread.sleep(@import("std").time.ns_per_s); }\n')
+        # Use the actual Windows wait API; std.Thread.sleep was removed in Zig 0.17.
+        wait_api = b'\nextern "kernel32" fn Sleep(milliseconds: u32) callconv(.winapi) void;\n'
+        source.write_bytes(original + wait_api + b'test "stale build" { Sleep(1000); }\n')
         before = editor.build()
         editor.wait(lambda: editor.state().get("phase") == "4" and
                     any(p["name"].lower() in ("zig.exe", "ninja.exe")
@@ -443,7 +445,7 @@ def run(args):
         stale = editor.result(before, False)
         require(("changed" in stale.lower() or "stale" in stale.lower()) and hashes(output) == stable,
                 "Obsolete source snapshot replaced the successful game")
-        source.write_bytes(original + b'\ntest "cancel build" { @import("std").Thread.sleep(30 * @import("std").time.ns_per_s); }\n')
+        source.write_bytes(original + wait_api + b'test "cancel build" { Sleep(30000); }\n')
         before = editor.build()
         editor.wait(lambda: editor.state().get("phase") == "4" and
                     any(p["name"].lower() in ("zig.exe", "ninja.exe")

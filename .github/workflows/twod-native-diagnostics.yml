@@ -78,3 +78,64 @@ jobs:
             build/linux-development/artifacts/editor-sprite-masks/
             build/linux-development/artifacts/native-build-diagnostics/
           if-no-files-found: warn
+
+  windows-native:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      SLANG_VERSION: 2026.18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: lukka/get-cmake@latest
+      - uses: mlugg/setup-zig@v2
+        with:
+          version: 0.17.1
+      - uses: ilammy/msvc-dev-cmd@v1
+      - name: Verify the actual pinned-compiler Windows wait fixture
+        shell: pwsh
+        run: |
+          @'
+          import ast, os
+          from pathlib import Path
+          tree = ast.parse(Path('Tests/Editor/WindowsBuildWorkflow.py').read_text(encoding='utf-8'))
+          wait_api, = [node.value.value for node in ast.walk(tree)
+                       if isinstance(node, ast.Assign) and any(isinstance(target, ast.Name) and
+                          target.id == 'wait_api' for target in node.targets)]
+          Path(os.environ['RUNNER_TEMP'], 'nexora-windows-wait.zig').write_bytes(
+              wait_api + b'test "native Windows wait" { Sleep(1); }\n')
+          '@ | python -
+          zig test "$env:RUNNER_TEMP/nexora-windows-wait.zig"
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned compiler rejected the actual Windows wait fixture.' }
+      - name: Install pinned Slang
+        shell: pwsh
+        run: |
+          $package = "slang-$env:SLANG_VERSION-windows-x86_64.zip"
+          $archive = Join-Path $env:RUNNER_TEMP $package
+          $installRoot = Join-Path $env:RUNNER_TEMP 'slang'
+          curl.exe --fail --location --retry 3 --output $archive "https://github.com/shader-slang/slang/releases/download/v$env:SLANG_VERSION/$package"
+          if ($LASTEXITCODE -ne 0) { throw 'Slang download failed.' }
+          Expand-Archive -LiteralPath $archive -DestinationPath $installRoot -Force
+          $slangc = Get-ChildItem -LiteralPath $installRoot -Filter slangc.exe -File -Recurse | Select-Object -First 1
+          if ($null -eq $slangc) { throw 'slangc.exe was not found.' }
+          Add-Content -Path $env:GITHUB_PATH -Value $slangc.DirectoryName
+          & $slangc.FullName -v
+      - name: Configure the integrated native Windows host
+        run: cmake --preset windows-development -DNEXORA_ENABLE_2D=ON -DNEXORA_ENABLE_PHYSICS_2D=ON -DNEXORA_ENABLE_ZIG_GAMEPLAY=ON -DNEXORA_ENABLE_SLANG=ON -DNEXORA_ENABLE_VULKAN_BACKEND=OFF -DNEXORA_ENABLE_EDITOR_GRAPHICAL_SHELL=ON -DNEXORA_BUILD_PROJECT_PLAYER=ON -DNEXORA_ENABLE_PROJECT_PLAYER_NATIVE=ON
+      - name: Build the real Editor and Player
+        run: cmake --build --preset windows-development --target NexoraEditor NexoraProjectPlayer --parallel 4
+      - name: Require and run both strict Windows regression cases
+        shell: pwsh
+        run: |
+          $registered = ctest --preset windows-development -N -R '^(editor.windows_build_workflow|showcase.windows_state_export)$' | Out-String
+          if ($LASTEXITCODE -ne 0 -or $registered -notmatch 'Total Tests: 2') { throw 'Windows native regression registration is incomplete.' }
+          ctest --preset windows-development -V -R '^(editor.windows_build_workflow|showcase.windows_state_export)$' --output-log build/windows-development/focused-native-tests.log
+          if ($LASTEXITCODE -ne 0) { throw 'Windows native regression failed.' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: twod-windows-native-regression-diagnostics
+          path: |
+            build/windows-development/focused-native-tests.log
+            build/windows-development/Testing/Temporary/LastTest.log
+            build/windows-development/Tests/Editor/windows-build-workflow/
+          if-no-files-found: warn
