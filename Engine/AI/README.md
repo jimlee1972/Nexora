@@ -8,8 +8,29 @@ contracts that keep expensive multi-agent work budgeted and keeps gameplay mutat
 fine node search. `NavigationQueryScheduler` is the only public budgeted query path in this module:
 requests are caller-owned data, one queued request per agent is coalesced by cancellation, work is
 priority/age ordered, stale world generations are rejected, and `Process()` never executes more than
-the configured per-tick budget. It is synchronous and caller-driven; callers may run it from their
-job system, but the scheduler itself creates no threads and performs no hidden background work.
+the configured per-tick budget. `Process()` remains synchronous. `Dispatch()` explicitly submits
+bounded work to Core's `JobSystem`; `Collect(current_generation)` nonblockingly publishes terminal results on the caller
+thread, and `DrainResults()` transfers those published results to gameplay. All scheduler methods
+are caller-thread-only. Use one scheduler per world lifetime; replacing a world requires a new
+scheduler, since generation numbers alone are not global world identities.
+
+Each dispatched batch owns a copy of the navigation topology. Snapshot construction is synchronous
+and proportional to topology size; callers must budget that allocation/copy separately. Workers never
+access the source world or scheduler, so the source may change or be destroyed while jobs run. An optional shared cost
+provider stays alive through execution and must support immutable concurrent reads. The job pool
+must be running at dispatch; submission exceptions preserve the request for retry. Query exceptions
+produce `Failed` without failing other queries. The owner must retire all jobs through its pool
+before unloading the AI module. Scheduler destruction does not wait or stop the borrowed pool.
+
+The configured budget bounds both outstanding jobs (including cancelled jobs until collection) and
+new jobs per monotonically increasing dispatch tick, even across repeated dispatch/collect calls.
+Queue priority/age determines dispatch order; worker completion order is unspecified. Cancellation
+and per-agent coalescing cover queued and in-flight work. A running search may finish, but its result
+is suppressed as `Cancelled`; cancellation is checked before search and before publication, not
+inside the pathfinding algorithm. A changed generation becomes `Stale` at collection, with no path.
+Cancellation takes precedence over staleness, then worker failure. `PendingCount()` includes active
+uncancelled jobs. `Process()` rejects mixing with uncollected jobs; choose synchronous or async mode
+for a simulation tick. The scheduler is noncopyable because job/result ownership must stay unique.
 
 `GridCostField` is a generic non-negative spatial cost provider. Navigation can consume any
 `INavigationCostProvider`, so danger, congestion, terrain preference, tactical influence, or other
@@ -57,10 +78,14 @@ data, and completed or failed worlds may be explicitly retired to release a slot
 synchronous, caller-thread-only, non-reentrant, and not thread-safe; it does not create workers,
 batch inference across worlds, or provide a trainer/distributed service.
 
+`ai.navigation_jobs` covers explicit job dispatch, queued/running cancellation and coalescing,
+owned world snapshots, stopped-pool retries, nonblocking/stale/failure publication, budget and tick
+invariants, independent world lifetimes, and 5,000 queries on four workers. See
+[navigation jobs acceptance](../../Tests/AI/navigation-jobs-acceptance.md) for validation status.
+
 AI objects and environments are caller-owned and not thread-safe. Returned vectors own their
 storage. The portable contract test includes 5,000 navigation requests with a hard 32-query tick
 budget, 5,000 far-agent phase staggering, stale-query rejection, crowd intent-only output,
 deterministic Utility AI, learned-policy action compatibility, influence cost sampling, single-world
 self-play lifecycle, bounded/fair multi-world service, deterministic world seeds, per-world deferred
-policy isolation, and failure isolation. Production NavMesh streaming, job-system adapters, policy
-backends, and large-scale/distributed multi-world training remain later V2-M7 work packages.
+policy isolation, and failure isolation. Production NavMesh streaming, policy backends, and large-scale/distributed multi-world training remain later V2-M7 work packages.

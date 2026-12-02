@@ -2294,8 +2294,13 @@ generic influence/cost field、只輸出 `CharacterIntent` 的 crowd、determini
 `NexoraAIIntegration` module 可將有效 AI `CharacterIntent` locomotion 投影到 Runtime 的水平
 motor input，不改變任一模組的依賴方向。Portable multi-world self-play coordinator 新增
 deterministic world seed、每 tick 服務預算、round-robin 公平輪轉、world 間 deferred-policy
-cache 隔離與失敗 containment。Production NavMesh streaming、job-system adapter、policy backend
-與大型／distributed training orchestration 仍待完成。
+cache 隔離與失敗 containment。
+
+✅ Core JobSystem adapter 已提供明確且有預算上限的非同步派送、持有的拓撲快照、
+排隊／執行中取消、同 agent 請求合併、非阻塞結果發布、過期世代拒絕與 worker 失敗隔離。
+`ai.navigation_jobs` 驗證併發／生命週期契約及四個 worker、32 筆查詢預算下的 5,000 筆請求；
+驗證狀態見[驗收證據](../../Tests/AI/navigation-jobs-acceptance.md)。Production NavMesh streaming、
+policy backend 與大型／distributed training orchestration 仍待完成。
 
 ---
 
