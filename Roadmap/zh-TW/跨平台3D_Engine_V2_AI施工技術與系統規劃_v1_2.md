@@ -2396,6 +2396,11 @@ M11 另已加入強制 DTLS 參考傳輸、已驗證端點觀測、有界重組�
 已撰寫獨立 producer／collector 程序測試；依手動 Action 規則，目前尚未編譯／執行。
 詳見[驗證狀態](../../Tests/Network/remote-diagnostics-validation.md)，此 gate 仍未驗收。
 
+M9 另已加入選配 HarfBuzz／FreeType 單一 run shaping、有界自有字集貼圖，以及本地化 Runtime
+Label → Presentation 封包整合。真實字型／CPU 消費及剝除測試已有僅手動啟動的 Action，但尚未
+執行；詳見[驗證狀態](../../Tests/RuntimeText/runtime-text-validation.md)。完整段落／排版與目標
+GPU／裝置驗收仍未完成。
+
 ---
 
 # Milestone Index

@@ -2397,6 +2397,12 @@ bounded reassembly/retention and a Linux process sampler. Its authored tests inc
 producer/collector processes; no compiled/runtime check has run pending an explicit manual Action.
 See [validation status](../../Tests/Network/remote-diagnostics-validation.md); this gate remains open.
 
+M9 additionally has optional HarfBuzz/FreeType single-run text shaping, bounded owning atlases and
+localized Runtime label → Presentation packet integration. Real-font/CPU-consumer and feature-strip
+checks have a manual-only Action but have not run; see
+[validation status](../../Tests/RuntimeText/runtime-text-validation.md). General paragraph/layout and
+target-GPU/device acceptance remain open.
+
 ---
 
 # Milestone Index

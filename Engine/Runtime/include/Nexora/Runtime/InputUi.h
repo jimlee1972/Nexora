@@ -127,6 +127,7 @@ public:
   void ReleasePointer(PointerId pointer, UIElementId owner);
   void SetLogicalResolution(float width, float height);
   [[nodiscard]] Rect LogicalViewport() const noexcept { return viewport_; }
+  [[nodiscard]] bool Enabled() const noexcept { return enabled_; }
   [[nodiscard]] std::size_t ElementCount() const noexcept { return elements_.size(); }
   [[nodiscard]] std::uint64_t AppliedLocalizationGeneration() const noexcept {
     return localization_generation_;
