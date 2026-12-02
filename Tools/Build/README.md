@@ -1,5 +1,11 @@
 # Build CI routing
 
+Graphical Linux jobs install `python3-pil` for native screenshot inspection in
+`Tests/EditorImGui/LinuxGameRunConsole.py`. Setup checks the Pillow import before configuring
+the engine so a missing image reader fails immediately. The Linux display job also requires
+the Console case to be registered and runs it with the existing packaged-Play preflight before
+the unchanged full Editor suite.
+
 ## Selectable Release packages
 
 **Actions > Release > Run workflow** accepts `platform`: `all` (default), `windows-x64`,

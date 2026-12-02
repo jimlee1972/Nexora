@@ -27,10 +27,10 @@ in task-owned temporary directories. Clang 19.1.7 was added to PATH for reflecti
 | --- | --- |
 | `cmake --preset linux-development` | PASS |
 | `cmake --build --preset linux-development` | PASS |
-| `ctest --preset linux-development` | PASS: 269 passed, 18 skipped, 0 failed; final rerun 246.37 seconds |
+| `ctest --preset linux-development` | PASS: 269 passed, 18 skipped, 0 failed; final rerun 217.73 seconds |
 | `python3 -m unittest discover -s Tools/Editor/tests -v` | PASS: 9 tests |
 | `python3 Tools/Build/TestDocumentationCI.py` | PASS: 16 tests |
-| `actionlint -shellcheck= .github/workflows/release.yml .github/workflows/editor-release.yml .github/workflows/editor-windows-package.yml` | PASS with actionlint 1.7.11; optional ShellCheck disabled |
+| `actionlint -shellcheck= .github/workflows/build.yml .github/workflows/release.yml .github/workflows/editor-release.yml .github/workflows/editor-windows-package.yml` | PASS with actionlint 1.7.11; optional ShellCheck disabled |
 | Changed Markdown/local links and bilingual roadmap pairs | PASS |
 | Temporary harness executing the actual platform-selection script | PASS: tag/all/each desktop and invalid input, 6 cases |
 | Temporary harness executing actual Editor preflight with stubbed GitHub responses | PASS: artifact/success, unsupported platform, invalid/missing/mismatched tag, failed/running/missing Build, same-name branch/tag, 10 cases |
@@ -64,6 +64,17 @@ branch/tag mismatch is rejected by this lookup; the original ambiguous short-ref
 the wrong source in the negative control. The real historical tag was also resolved through the
 fully qualified GitHub commit endpoint. The publication harness was rerun with CRLF sidecars and
 the fully qualified moved-tag check; all six cases passed without GitHub writes.
+
+The `5aab2513b8fd` native Windows package and actual Linux-only Release workflow both passed.
+The full Build's Linux Editor suite passed 295/296 cases; its sole failure was the missing
+`PIL` import in `editor.linux_game_run_console`, before that case could exercise the Editor.
+Both graphical Linux setup paths now install `python3-pil` and check its import before configure.
+The Linux display job requires that Console case and includes it in the existing early
+packaged-Play preflight; the complete Editor suite and all original deadlines remain intact.
+Locally, Pillow 12.3.0 and the real Console test module's imports passed, followed by the full
+ordinary configure/build/CTest gate above. Earlier successful full runs took 242.53, 176.62 and
+246.37 seconds. This setup correction does not change the packaged Editor or its producer;
+Windows package acceptance remains tied to its recorded source, not asserted for a newer SHA.
 
 The historical successful `v0.0.0-rc.4` tag Build was read through the actual GitHub API to confirm
 that the new tag-name/head-SHA selection identifies the tag run instead of a branch run at the
