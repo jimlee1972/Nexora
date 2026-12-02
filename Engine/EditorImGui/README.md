@@ -152,6 +152,11 @@ listed in `retention.json`; incomplete archives never receive a completed manife
 diagnostic errors cannot replace the fixture failure. Both existing Linux-capable CI upload
 inventories collect this directory. Actual current-source native/upload verification remains
 pending; see [the retention scope](../../Tools/Build/evidence/EditorWorkflow/Display-Failure-Artifacts-Linux.md).
+The separate `editor.linux_display_failure_artifacts` native case denies only the third launch's
+window searches after both real selector flows. It requires the original exit/error, a live owning
+PID, an after-failure mapped X11 window, hidden/raw archive data and process-scope cleanup. Its
+90s child bound preserves the original fixture limit; the new 120s case also covers verification
+and containment. This case is registered, not yet validated by current-source manual CI.
 The Scene observer also copies the exact tool/local/center values used by a successful native
 authoring draw, then emits their changed signature after successful surface `EndFrame`. Late UI
 shortcuts can update a newer state than the already drawn gizmo, so this observes the draw's inputs

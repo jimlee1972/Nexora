@@ -33,12 +33,26 @@ the 90s CTest limit and manual-only workflow triggers remain unchanged.
 
 ## Validation and limits
 
-`python3 Tests/EditorImGui/LinuxDisplayAcceptanceTests.py`: **15/15 pass**, including five new
+`python3 Tests/EditorImGui/LinuxDisplayAcceptanceTests.py`: **19/19 pass**, including five new
 filesystem checks for hidden/binary files and unique runs, omitted links/FIFOs, optional staging,
 archive/diagnostic failure preserving the primary exception, and rejection of recursive output.
+Four further cases verify byte/error-preserving tool delegation and reject original success,
+unrelated failures, unowned identity and unmapped window records. Synthetic unit records only
+exercise rejection rules; they never establish native acceptance.
 These checks use temporary files and Python subprocesses; they do not run an Editor, Xvfb,
 compiled tests, CMake or packaging. AST/diff, both upload paths, documentation and whitespace
 checks are recorded with the PR.
+
+The new `editor.linux_display_failure_artifacts` case is **registered but not run**. Under the
+existing Linux subreaper, it runs the original real-Editor fixture: both graphical selector
+flows remain actual input, then a wrapper intentionally denies the third launch's window
+search. It requires the original exit1/error, exactly two successful selector searches,
+pre-cleanup owning PID/start/UID, an actual mapped X11 Editor window observed after failure,
+complete hidden/raw archive data and clean validation output. The original fixture remains
+failed even though its separate negative-verification case can pass. Archive/snapshot/stream
+hashes and the process-scope receipt are retained for hosted retrieval. The original fixture's
+90s bound remains; this new case allows 120s for verification and containment, without changing
+the independent normal acceptance case or its deadlines.
 
 Actual positive native acceptance, native failure capture and hosted artifact retrieval on this
 new source remain pending [user-requested manual CI](../../../../AGENTS.md#manual-build-policy-2026-12-02).
