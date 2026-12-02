@@ -316,6 +316,8 @@ runs reflected numeric/array controls, the real compiler diagnostic route and Sp
 pixels. It retains native screenshots/streams and reports the pinned Zig compiler's invalid-build
 exit code after the native gesture test, so the probe does not warm its measured startup path.
 The existing native gesture deadlines, Save/Undo/Redo/readonly checks and pixel assertions remain.
+The compiler fixture uses the separately observed argv `build-obj build.zig` to verify syntax
+error/location transport without timing Zig 0.17's unrelated cold build-runner bootstrap.
 Before a newly added workflow is registered on main, the existing manual Cloud Priorities entry
 can call it with `native_2d_diagnostics=true`; the default cloud profile matrix is unchanged.
 Focused diagnostics supplement the full Build workflow; merge still requires applicable full CI

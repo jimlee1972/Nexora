@@ -310,7 +310,7 @@ struct EditorImGuiHost::State final {
   std::vector<std::array<char, 2048>> build_arguments;
   BuildProcessSnapshot build_console_status;
   std::string build_console_error, build_console_output;
-  std::array<std::optional<std::array<float, 2>>, 7> build_console_positions{};
+  std::array<std::optional<std::array<float, 2>>, 8> build_console_positions{};
   bool profile_json_export_requested = false;
   bool profile_csv_import_requested = false;
   bool profile_json_import_requested = false;

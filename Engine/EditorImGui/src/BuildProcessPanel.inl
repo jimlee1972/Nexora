@@ -127,8 +127,8 @@ void EditorImGuiHost::DrawBuildProcess(BuildProcess &process, std::uint64_t scop
       ImGui::PushID(row);
       ImGui::InputText("Argument", state.build_arguments[index].data(),
                        state.build_arguments[index].size());
-      if (index == 0)
-        position(6);
+      if (index < 2)
+        position(6 + index);
       ImGui::PopID();
     }
   }
@@ -225,8 +225,8 @@ std::string_view EditorImGuiTestAccess::BuildCommandText(const EditorImGuiHost &
     return host.state_->build_executable.data();
   if (field == 1)
     return host.state_->build_cwd.data();
-  if (field == 2 && !host.state_->build_arguments.empty())
-    return host.state_->build_arguments.front().data();
+  if (field >= 2 && field - 2 < host.state_->build_arguments.size())
+    return host.state_->build_arguments[field - 2].data();
   return {};
 }
 std::size_t EditorImGuiTestAccess::BuildArgumentCount(const EditorImGuiHost &host) noexcept {

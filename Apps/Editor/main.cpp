@@ -4012,13 +4012,13 @@ int RunGraphical(std::optional<ProjectState> project,
         for (const unsigned char byte : bytes)
           geometry << digits[byte >> 4] << digits[byte & 15];
       };
-      constexpr std::array names{"executable_hex", "cwd_hex", "argv0_hex"};
+      constexpr std::array names{"executable_hex", "cwd_hex", "argv0_hex", "argv1_hex"};
       for (std::size_t field = 0; field < names.size(); ++field) {
         geometry << ' ' << names[field] << '=';
         hex(Access::BuildCommandText(ui, field));
       }
       geometry << " argv_count=" << Access::BuildArgumentCount(ui);
-      for (std::size_t control = 0; control < 7; ++control)
+      for (std::size_t control = 0; control < 8; ++control)
         if (const auto point = Access::BuildControlPosition(ui, control))
           geometry << " control" << control << '=' << (*point)[0] * dpi << ',' << (*point)[1] * dpi;
       auto value = geometry.str();
