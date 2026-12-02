@@ -105,7 +105,8 @@ double GridCostField::Cost(Vec3 position) const {
 }
 
 bool HierarchicalNavigationWorld::AddRegion(NavRegion region) {
-  if (region.id == 0 || regions_.contains(region.id))
+  if (generation_ == std::numeric_limits<std::uint64_t>::max() || region.id == 0 ||
+      regions_.contains(region.id))
     return false;
   for (const auto neighbour : region.neighbours)
     if (neighbour == 0 || neighbour == region.id)
@@ -116,8 +117,9 @@ bool HierarchicalNavigationWorld::AddRegion(NavRegion region) {
 }
 
 bool HierarchicalNavigationWorld::AddNode(NavNode node) {
-  if (node.id == 0 || node.region == 0 || !regions_.contains(node.region) ||
-      nodes_.contains(node.id) || !Finite(node.position))
+  if (generation_ == std::numeric_limits<std::uint64_t>::max() || node.id == 0 ||
+      node.region == 0 || !regions_.contains(node.region) || nodes_.contains(node.id) ||
+      !Finite(node.position))
     return false;
   for (const auto neighbour : node.neighbours)
     if (neighbour == 0 || neighbour == node.id)
@@ -128,7 +130,7 @@ bool HierarchicalNavigationWorld::AddNode(NavNode node) {
 }
 
 bool HierarchicalNavigationWorld::RemoveRegion(NavRegionId region) {
-  if (!regions_.erase(region))
+  if (generation_ == std::numeric_limits<std::uint64_t>::max() || !regions_.erase(region))
     return false;
   for (auto it = nodes_.begin(); it != nodes_.end();) {
     if (it->second.region == region)
@@ -136,6 +138,43 @@ bool HierarchicalNavigationWorld::RemoveRegion(NavRegionId region) {
     else
       ++it;
   }
+  ++generation_;
+  return true;
+}
+
+bool HierarchicalNavigationWorld::ReplaceTopology(std::vector<NavRegion> regions,
+                                                  std::vector<NavNode> nodes,
+                                                  bool complete_region_search) {
+  if (generation_ == std::numeric_limits<std::uint64_t>::max())
+    return false;
+  std::unordered_map<NavRegionId, NavRegion> replacement_regions;
+  std::unordered_map<NavNodeId, NavNode> replacement_nodes;
+  for (auto &region : regions) {
+    const auto id = region.id;
+    if (id == 0 || !replacement_regions.emplace(id, std::move(region)).second)
+      return false;
+  }
+  for (auto &node : nodes) {
+    const auto id = node.id;
+    if (id == 0 || !Finite(node.position) || !replacement_regions.contains(node.region) ||
+        !replacement_nodes.emplace(id, std::move(node)).second)
+      return false;
+  }
+  for (const auto &[id, region] : replacement_regions) {
+    std::unordered_set<NavRegionId> seen;
+    for (const auto next : region.neighbours)
+      if (next == id || !replacement_regions.contains(next) || !seen.insert(next).second)
+        return false;
+  }
+  for (const auto &[id, node] : replacement_nodes) {
+    std::unordered_set<NavNodeId> seen;
+    for (const auto next : node.neighbours)
+      if (next == id || !replacement_nodes.contains(next) || !seen.insert(next).second)
+        return false;
+  }
+  regions_.swap(replacement_regions);
+  nodes_.swap(replacement_nodes);
+  complete_region_search_ = complete_region_search;
   ++generation_;
   return true;
 }
@@ -154,14 +193,15 @@ HierarchicalNavigationWorld::FindPath(NavNodeId start, NavNodeId goal,
     return std::nullopt;
 
   std::unordered_set<NavRegionId> allowed_regions;
-  if (start_it->second.region == goal_it->second.region) {
+  if (start_it->second.region == goal_it->second.region && !complete_region_search_) {
     allowed_regions.insert(start_it->second.region);
   } else {
     std::queue<NavRegionId> open_regions;
     std::unordered_map<NavRegionId, NavRegionId> parent_regions;
     open_regions.push(start_it->second.region);
     parent_regions[start_it->second.region] = 0;
-    while (!open_regions.empty() && !parent_regions.contains(goal_it->second.region)) {
+    while (!open_regions.empty() &&
+           (complete_region_search_ || !parent_regions.contains(goal_it->second.region))) {
       const auto current = open_regions.front();
       open_regions.pop();
       const auto region = regions_.find(current);
@@ -176,8 +216,15 @@ HierarchicalNavigationWorld::FindPath(NavNodeId start, NavNodeId goal,
     }
     if (!parent_regions.contains(goal_it->second.region))
       return std::nullopt;
-    for (auto at = goal_it->second.region; at != 0; at = parent_regions.at(at))
-      allowed_regions.insert(at);
+    if (complete_region_search_) {
+      for (const auto &[id, parent_region] : parent_regions) {
+        (void)parent_region;
+        allowed_regions.insert(id);
+      }
+    } else {
+      for (auto at = goal_it->second.region; at != 0; at = parent_regions.at(at))
+        allowed_regions.insert(at);
+    }
   }
 
   struct Candidate final {
