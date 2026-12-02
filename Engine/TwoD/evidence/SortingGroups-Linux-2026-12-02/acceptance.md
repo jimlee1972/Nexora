@@ -1,0 +1,82 @@
+# SortingGroup C++ extraction — Linux acceptance
+
+✅ The explicit frame-local C++ extraction slice passed Linux Development and Monolithic
+Shipping validation on 2026-12-02. Baseline: `14554746aa7604cfc1e095b707a586d6a3c91ed0`
+plus the working patch identified by the eight source hashes in [receipt.json](receipt.json).
+This accepts the extraction slice, not gameplay/authoring integration or the complete advanced
+Sprite feature set. Delivery PR/CI remains a separate step; TwoD 9/11 and M6/M7 are unchanged.
+
+## Behavior and checks
+
+Groups stay contiguous across Atlas boundaries, compare externally by their own layer/order/Y
+anchor and sort nested children locally. Root/group ties are deterministic, independent of
+input order. The complete graph, including hidden inputs and empty groups, validates before
+any asset callback. Duplicate/unknown memberships, missing parents, cycles, depth/capacity and
+nonfinite anchors reject without a frame. Existing source handling, per-member culling,
+missing-asset accounting and retained Atlas ownership remain intact. Empty sorting retains
+legacy ordering and scene bytes are unchanged.
+
+`twod.sorting_groups` passes nested contiguity, Y crossing, 128 input/group/member permutations,
+compact GPU packet order, namespace ties, graph limits/failures, source callback mutation,
+retained frames and SpriteScene extraction. `twod.native_pixels` executes the real compact
+Vulkan instancing path: a nested cross-Atlas group crosses an external opaque blue Sprite.
+The independent center-pixel oracle expects blue in front, or red plus half-green encoded
+once to sRGB `(187,188,0)` when the group moves in front. Both cases pass.
+
+## Commands and results
+
+Tools: GCC 14.2, CMake 4.5.1, Ninja 1.13.2, Slang 2026.18, Clang 19.1.7. Native execution uses
+X11/Xvfb and the explicitly selected Mesa lavapipe ICD. A Vulkan API probe reports the only
+available device as `llvmpipe (LLVM 19.1.7, 256 bits)`, type 4 (CPU). This is software native
+Vulkan correctness evidence, not physical GPU performance or a real monitor.
+
+The task environment supplies writable XDG state/data/config/cache paths and the installed
+tools/library/include paths. No repository preset, system sandbox setting or product logging
+policy was changed. Slang was initially enabled with `-DNEXORA_ENABLE_SLANG=ON`; the final
+exact preset commands reuse that cache:
+
+```sh
+cmake --preset linux-development
+cmake --build --preset linux-development
+ctest --preset linux-development
+cmake --preset linux-shipping -DNEXORA_ENABLE_SLANG=ON
+cmake --build --preset linux-shipping -j 2
+```
+
+All commands exit 0. The final full registered Development suite passes **296/296**, zero
+failures/skips, **295.47 seconds**. This configuration does not enable the graphical Editor or
+Zig gameplay; it must not be represented as the full graphical/Zig CI matrix.
+
+Shipping is Monolithic Minimal, TwoD enabled and testing disabled. Two external consumers link
+against the actual Shipping static archives with the original `-O3`, LTO and warning-as-error
+flags. The unchanged `SortingGroupTests.cpp` consumer and the isolated new native SortingGroup
+case both compile and execute with exit 0. The native consumer's Xvfb launch receipt reports
+acceptance passed and retains a capture. The exact compiler/link commands and harness are in
+[the compilation receipt](shipping-consumer-compilation.json.gz),
+[the consumer script](shipping-consumers.py.gz) and
+[the isolated native harness](SortingNativeShipping.cpp.gz).
+
+## Retained failures and limits
+
+The first Development build found an incorrect fixture call from `ISurface` to the
+`RenderSurface` wrapper. The fixture now uses the existing `PrepareSpriteDraws`/`RenderUi`
+path; no renderer behavior or assertion was weakened.
+
+The first complete suite passed 282/296 and failed 14 tests in 262.11 seconds: `clang++` was
+absent and existing diagnostic startup tried to write outside the writable sandbox. Clang was
+installed and XDG paths moved to task-owned storage. Four focused recovery checks passed,
+then the final configure/build/full suite above passed. The original full log is retained.
+The tools were subsequently installed under `/workspace/.nexora-tools`, with launchers in the
+user's default executable path; a direct C++20 Clang compile/run smoke also passed.
+
+An additional attempt to compile the entire pre-existing native fixture with Shipping O3/LTO
+was rejected by GCC14's `maybe-uninitialized` diagnostic on the earlier `held` optional reset.
+That failure is retained; no warning was suppressed and no unrelated fixture was rewritten.
+The exact new SortingGroup native case was isolated and compiled/run with the original
+Shipping flags. This does not establish acceptance of the entire existing native fixture
+under that extra configuration.
+
+No Windows/DX12, macOS/Metal, physical-host, minimum-hardware or graphical Editor workflow
+acceptance ran here. C/Zig tables, persistent SortingGroup components, hierarchy attachment,
+Inspector controls, Sprite sliced/tiled rendering, masks and animation state machines remain
+open in [the plan](../../../../Roadmap/en/Advanced_Sprite_Plan.md).

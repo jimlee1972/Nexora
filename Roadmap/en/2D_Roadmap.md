@@ -1,5 +1,10 @@
 # Nexora 2D Engine Roadmap
 
+Advanced Sprite work is tracked in the [delivery plan](Advanced_Sprite_Plan.md), Beads
+`nexora-06x`: SortingGroup extraction passed its Linux gate; full gameplay/authoring integration,
+Sprite sliced/tiled rendering, masks and advanced animation state machines remain open.
+This independent work does not change ED-WF-05/08/09 or existing milestone verdicts.
+
 ### ✅ Modifier-preserving Editor input
 
 Keyboard presses retain their press-time modifiers when later modifier transitions share a native

@@ -1,5 +1,9 @@
 # Nexora 2D 引擎 Roadmap
 
+Sprite 進階工作見[交付計畫](Advanced_Sprite_Plan.md)，Beads `nexora-06x`：SortingGroup 擷取
+已通過 Linux gate；完整 gameplay／製作整合、Sprite 九宮格／Tiled、遮罩及進階動畫狀態機仍待完成。
+本獨立工作不改變 ED-WF-05／08／09 或既有里程碑判定。
+
 ### ✅ Editor 按鍵修飾狀態保留
 
 同批原生輸入中較晚的修飾鍵轉換，不再改變新按鍵按下時的修飾狀態。原版 Plugin Manager
