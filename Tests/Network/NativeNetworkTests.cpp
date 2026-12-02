@@ -172,6 +172,9 @@ void ReliableLossAndBounds() {
   Require(!client->Send({0, ChannelSemantics::Unreliable, 0,
                          std::vector<std::byte>(MaximumDatagramPacketPayload + 1)}),
           "packet payload bound");
+  // Loss/reordering is verified above. Close is best effort, so its positive-delivery check
+  // must not depend on the timing-sensitive modulo of the preceding retransmissions.
+  wire->drop_every = 0;
   client->Close();
   Until([&] { server->Advance(Now()); }, [&] { return !server->IsOpen(); }, "close notice");
   auto c = Bound();
@@ -285,6 +288,21 @@ void IdleLiveness() {
   for (std::uint64_t tick = 0; tick < 30; ++tick)
     isolated->Advance(tick);
   Require(!isolated->IsOpen(), "silent peer expires without application traffic");
+  auto closing_socket = Bound(), receiving_socket = Bound();
+  const auto closing_peer = *closing_socket->LocalEndpoint();
+  const auto receiving_peer = *receiving_socket->LocalEndpoint();
+  auto lost_close = std::make_unique<FaultSocket>(std::move(closing_socket));
+  auto *close_wire = lost_close.get();
+  close_wire->drop_all = true;
+  auto closing = CreateDatagramTransport(std::move(lost_close), receiving_peer, options);
+  auto receiving = CreateDatagramTransport(std::move(receiving_socket), closing_peer, options);
+  receiving->Advance(0);
+  closing->Close();
+  Require(close_wire->calls == 1, "close notice loss explicitly injected");
+  receiving->Advance(24);
+  Require(receiving->IsOpen(), "lost best-effort close preserves peer until timeout");
+  receiving->Advance(25);
+  Require(!receiving->IsOpen(), "lost best-effort close is reclaimed at peer timeout");
 }
 void MalformedAndPeerIsolation() {
   auto a = Bound(), b = Bound(), attacker = Bound();

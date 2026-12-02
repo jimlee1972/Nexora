@@ -8,6 +8,8 @@ production deployment or physics prediction.
   no implicit DNS, empty datagrams, bind/size bounds, close/rebind, reliable loss/reordering,
   receive-gap reservation, queue backpressure, deferred handshake/disconnect control, protocol/build
   rejection, reliable reconnect, heartbeat liveness, peer timeout, wrong-peer and malformed framing.
+  Positive close delivery disables the preceding periodic drop injector; a separately forced lost
+  best-effort close preserves the peer before, then reclaims it exactly at the configured timeout.
 - `network.native_ipv6`: IPv6-only sockets and reliable transport with expanded/compressed numeric
   peer normalization. Explicit skip if loopback IPv6 is unavailable.
 - `network.native_dtls`: mutual OpenSSL DTLS 1.2 PSK authentication; deliberately dropped first
@@ -51,6 +53,7 @@ Validation on 2026-12-02:
 | NONE headless target and native test commands below | PASS: 5 passed, 3 DTLS cases explicitly skipped |
 | `ldd build/network-no-dtls/Engine/Network/libNexoraNetwork.so` | No SSL/Crypto dependency |
 | Touched C++ clang-format, Python byte compilation, changed Markdown links and `git diff --check` | PASS |
+| `ctest --test-dir build/linux-development -R '^network.native_udp$' --repeat until-fail:20 --output-on-failure` | PASS: delivered-close and deliberately lost-close recovery |
 | GCC syntax check of the actual DTLS source with injected Windows-style `min/max` macros | PASS after parenthesizing the two standard algorithm calls; hosted MSVC revalidation remains required |
 
 ```bash
