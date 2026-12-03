@@ -1,6 +1,23 @@
 name: 2D Native Regression Diagnostics
 on:
   workflow_dispatch:
+    inputs:
+      audit_only:
+        description: Read original Actions logs only; does not execute native tests
+        type: boolean
+        default: false
+      evidence_run_id:
+        description: Original same-repository run ID for audit-only mode
+        type: string
+        default: ''
+      evidence_source_sha:
+        description: Exact original source SHA for audit-only mode
+        type: string
+        default: ''
+      evidence_job_ids:
+        description: Comma-separated completed job IDs for audit-only mode
+        type: string
+        default: ''
   workflow_call:
 permissions:
   contents: read
@@ -8,7 +25,33 @@ concurrency:
   group: twod-native-diagnostics-${{ github.ref }}
   cancel-in-progress: false
 jobs:
+  evidence-audit:
+    if: github.event_name == 'workflow_dispatch' && inputs.audit_only
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check read-only evidence parsing
+        run: python3 Tools/Build/TestAuditEditorEvidence.py
+      - name: Audit original logs without rerunning tests
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AUDIT_RUN_ID: ${{ inputs.evidence_run_id }}
+          AUDIT_SOURCE_SHA: ${{ inputs.evidence_source_sha }}
+          AUDIT_JOB_IDS: ${{ inputs.evidence_job_ids }}
+        run: python3 Tools/Build/AuditEditorEvidence.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: editor-evidence-audit
+          path: artifacts/editor-evidence-audit/
+          if-no-files-found: warn
+
   native:
+    if: ${{ !inputs.audit_only }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -40,11 +83,11 @@ jobs:
       - name: Configure the graphical integrated 2D host
         run: cmake --preset linux-development -DNEXORA_ENABLE_2D=ON -DNEXORA_ENABLE_PHYSICS_2D=ON -DNEXORA_ENABLE_ZIG_GAMEPLAY=ON -DNEXORA_ENABLE_SLANG=ON -DNEXORA_ENABLE_VULKAN_BACKEND=ON -DNEXORA_ENABLE_EDITOR_GRAPHICAL_SHELL=ON -DNEXORA_BUILD_PROJECT_PLAYER=ON -DNEXORA_ENABLE_PROJECT_PLAYER_NATIVE=ON -DNEXORA_CRYPTOGRAPHY_BACKEND=OPENSSL
       - name: Build focused native and Inspector targets
-        run: cmake --build --preset linux-development --target NexoraEditor NexoraReflectedInspectorTests NexoraReflectedArrayUiTests NexoraReflectedInspectorUiTests NexoraEditorSpriteMaskNativeTests --parallel 4
-      - name: Require and run the five strict regression cases
+        run: cmake --build --preset linux-development --target NexoraEditor NexoraReflectedInspectorTests NexoraReflectedArrayUiTests NexoraReflectedInspectorUiTests NexoraEditorSpriteMaskNativeTests NexoraTwoDAssetEditingUiTests --parallel 4
+      - name: Require and run the six strict regression cases
         run: |
-          ctest --preset linux-development -N -R '^editor\.(linux_reflected_arrays|linux_build_diagnostics|reflected_array_ui|reflected_inspector_ui|sprite_mask_native)$' | grep -q 'Total Tests: 5'
-          ctest --preset linux-development -V -R '^editor\.(linux_reflected_arrays|linux_build_diagnostics|reflected_array_ui|reflected_inspector_ui|sprite_mask_native)$' --output-log build/linux-development/focused-native-tests.log
+          ctest --preset linux-development -N -R '^editor\.(linux_reflected_arrays|linux_build_diagnostics|reflected_array_ui|reflected_inspector_ui|sprite_mask_native|linux_twod_asset_controls)$' | grep -q 'Total Tests: 6'
+          ctest --preset linux-development -V -R '^editor\.(linux_reflected_arrays|linux_build_diagnostics|reflected_array_ui|reflected_inspector_ui|sprite_mask_native|linux_twod_asset_controls)$' --output-log build/linux-development/focused-native-tests.log
       - name: Observe pinned compiler failure semantics after the native test
         if: always()
         run: |
@@ -76,10 +119,12 @@ jobs:
             build/linux-development/Testing/Temporary/LastTest.log
             build/linux-development/artifacts/editor-reflected-arrays/
             build/linux-development/artifacts/editor-sprite-masks/
+            build/linux-development/artifacts/editor-atlas-clip/
             build/linux-development/artifacts/native-build-diagnostics/
           if-no-files-found: warn
 
   windows-native:
+    if: ${{ !inputs.audit_only }}
     runs-on: windows-latest
     timeout-minutes: 45
     env:

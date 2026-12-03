@@ -1,5 +1,20 @@
 # Editor script workflow and Sprite integration delivery
 
+### ED-WF-05 → ED-WF-08 → ED-WF-09: hosted sourcee1 review (2026-12-03)
+
+✅ Original native SDK33/seven rejects/Stop cancellation, services five phases, reimport70,
+interleaved5/13 and GUI save/read-only reopen/Build/source-free relocated Player pass at
+`e1aeace8`. Dedicated Editor299/299 passes; full Linux610 still fails with608 passed, one font
+skip and one cooked-product resize/movement assertion failure. [Ordered evidence and receipt](../../Tools/Build/evidence/EditorWorkflow/ED-WF-05-08-09-Hosted-2026-12-03.md)
+preserve both original job conclusions and the separate read-only collector. Earlier cohorts below
+retain their own sources and failures. Full ED-WF-05/08/09, platform/physical and current-head
+CI/delivery gates remain open; **6/9**, **0/8**, **9/11** and other owners are unchanged.
+
+✅ The same receipt now separately records original published main48c: Editor299/299 and
+Linux609 passed/one font skip/610, zero failures, including the native workflow scopes above.
+Its whole Build still fails four cloud provenance guards. Read-only audit47033314639 reruns no
+native tests and does not diagnose the later e1 failure or qualify this later PR head.
+
 ### ED-WF-05 → ED-WF-08 → ED-WF-09: later source55 Cloud result (2026-12-02)
 
 The [latest recorded cohort](../../Tools/Build/evidence/EditorWorkflow/ED-WF-05-08-09-Cloud-ReloadFailure-2026-12-02.md) is **not accepted**:

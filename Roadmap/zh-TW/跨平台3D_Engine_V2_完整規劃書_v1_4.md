@@ -4306,6 +4306,12 @@ Build Size / Feature report foundation
 > [候選狀態](../../Tests/Hardening/cloud-integration-validation.md)。完整參考專案、24h 證據與
 > 目標裝置／正式驗收仍未完成。
 
+> **合併後檢視（2026-12-03）：** PR844 已合併，但另有兩個 production 檔案快照須補入
+> 已檢視的數值位址綁定說明／SQLite 測試連線關閉調整。近期 `6ebdeaa5` 的綠燈 Action
+> 屬獨立回歸／2D 診斷，未提供四工作雲端矩陣證據。
+> [來源修正與證據](../../Tests/Hardening/cloud-integration-validation.md#post-merge-source-inspection-2026-12-03)
+> 仍待修正版本的明確手動驗收要求，未結案任何 M12 gate。
+
 > **連續 Headless 工具已備妥，待手動驗收（2026-12-02）：** Linux AI／Core／Network
 > 工作負載已整合真實 Job 快照／Region 重載、DTLS echo／重連、mapping 回收與程序 RSS／CPU／
 > FD／執行緒量測，並以單一程序／雙時鐘驗證證據。Hosted 短測及持久自管 runner 的 24h／

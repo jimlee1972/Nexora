@@ -1,5 +1,21 @@
 # ED-WF-09 Integrated native acceptance and Windows Editor ZIP
 
+## Hosted sourcee1 review (2026-12-03)
+
+✅ The [newer ordered review](ED-WF-05-08-09-Hosted-2026-12-03.md) and
+[receipt](ED-WF-05-08-09-Hosted-2026-12-03.json) establish SDK33/seven rejects/Stop cancellation,
+five phases, reimport70, interleaved5/13 and original Linux GUI save/read-only/Build/relocated
+Player scopes at exact sourcee1. Editor299/299 passes, but complete Linux610 has608 passed,
+one font skip and one cooked-product assertion failure. Collector958 only analyzes those logs;
+it reruns no native tests. Earlier source55 and other failures below retain their original scope.
+ED-WF-09 remains **not accepted**; parent/platform/physical and later-head CI/delivery gates,
+other ownership and milestone counts remain unchanged.
+
+✅ The same ordered receipt separately records original published main48c: Editor299/299 and
+Linux609 passed/one font skip/610, zero failures, with the same native scopes. Its whole Build
+still fails four cloud provenance checks. Read-only audit47033314639 executes no native tests;
+this earlier result does not classify the later e1 failure or qualify this later PR head.
+
 ## Later source55 Cloud result (2026-12-02)
 
 The [latest source-specific record](ED-WF-05-08-09-Cloud-ReloadFailure-2026-12-02.md) and [receipt](ED-WF-05-08-09-Cloud-ReloadFailure-2026-12-02.json) retain original full

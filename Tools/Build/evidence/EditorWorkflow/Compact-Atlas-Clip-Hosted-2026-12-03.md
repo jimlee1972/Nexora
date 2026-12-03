@@ -1,0 +1,57 @@
+# Hosted Atlas and Clip controls (2026-12-03)
+
+✅ **Scoped Linux native controls pass** at source
+`291a7101e6c21fd97e6d608116dcbb56f9e1184e` in
+[manual diagnostics 47019460241](https://github.com/jimlee1972/Nexora/actions/runs/47019460241),
+Linux job `143957214170`. The focused Action also passes its two Windows regressions at the
+same source; full applicable Build remains separate. PR846 delivery and ED-WF-05/08/09 acceptance
+are not established here.
+
+| Scope at this exact source | Result |
+| --- | --- |
+| Actual Atlas/Clip/source Help, narrow controls, preview Resume/Pause/Restart and Cancel | ✅ Native 1x case passes, 78.02s |
+| Captures and authoring | ✅ Ten screenshots written; ten authored file hashes conserved |
+| Process scope | ✅ Original0, leftovers0, survivors0, exit0 |
+| Selected Linux regressions | ✅ All six pass, 98.73s; original five retained |
+| Selected Windows regressions | ✅ Build workflow and state export pass, 179.56s; not Windows Atlas/Clip interaction |
+| Hosted upload | ✅ Artifact15677923706, 524472 bytes; job and API digest agree |
+| ZIP contents and visual inspection | Pending; upload is not retrieval/inspection |
+| Standalone 1x/2x widget test | ✅ Source48c macOS job passes, 1.11s; separate source, byte-identical UI code |
+| Read-only reopen and original author/save/Build/Player workflows | ✅ Separate sourcee1 original cases pass; see ordered review below |
+| Full applicable current-head CI | Pending; original sourcee1 full Build fails |
+| Native 2x and physical/clean-host coverage | Not established |
+
+The case builds and runs the actual Editor and fixture producer. It sends native events,
+compares presented preview pixels, and checks authored-file hashes after Help/Cancel/close.
+No production code or original native fixture was changed. The new case's own 120s bound,
+existing waits and checks remain intact. Its images, streams and receipt are retained under
+the Atlas/Clip artifact root, alongside the process-scope receipts. The fixture-producing C++
+target was compiled; its standalone widget test was not among these six selected cases.
+
+Separately, main source `48c7e4fdd0fc23b7d5fcd97bb06e2c3f8afaa257` in
+[Build47016844646](https://github.com/jimlee1972/Nexora/actions/runs/47016844646), macOS job
+`143948575985`, records **490 passes, one font-test skip, zero failures among 491** in 1495.95s.
+Its `editor.twod_asset_editing_ui` case passes
+1.11s and reports actual 1x/2x widgets. The widget test, UI implementation, Atlas/Clip panel and
+icon helper have byte-identical source hashes in that source and `291a7101`; the JSON records
+both scopes and the comparison. This is widget coverage, not native 2x. The overall main Build
+retains its four original cloud provenance failures and is not accepted as a complete gate.
+
+The skipped macOS case is `twod.portable_font_bake`, which reports missing
+`Tools/TwoD/font-requirements.txt` dependencies. Its skip remains explicit; the successful job
+conclusion and the widget pass do not certify portable font-bake acceptance.
+
+The uploaded ZIP SHA-256 is
+`422ba12bcf2a64699c51a1ae1583deedeb6bf6b63a770b044797ea77f5d06360`.
+The [machine-readable receipt](Compact-Atlas-Clip-Hosted-2026-12-03.json) binds source-file
+hashes and the original decoded job-log hash, distinguishes uploaded from inspected, and keeps
+the remaining gates explicit. No local configure/build/CTest/native run was used.
+
+Main Build47016844646 at `48c7e4fd` and repair Build47017651752 at `e1aeace8` do not include
+this new case. The latter's four CPU/cloud profiles pass 84 required tests; that result does
+not certify Editor/native workflow acceptance. Neither earlier run is full validation of this later source.
+The completed sourcee1 Linux results now establish the original author/save/read-only/Build/Player
+and SDK33/reimport70/interleaved5/13 scopes separately; [the ordered review](ED-WF-05-08-09-Hosted-2026-12-03.md)
+retains Editor299/299 and the full desktop's608 passed/one skipped/one failed among610.
+The original failed cohorts and their unclassified causes remain preserved. Milestones and
+other owners are unchanged; this scoped pass does not close ED-WF-05/08/09.

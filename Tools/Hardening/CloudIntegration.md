@@ -85,6 +85,13 @@ manifest. Four affected roadmap snapshots are also refreshed for the factual fai
 The checker still requires exact content hashes for every recorded component file; it has no
 path exemptions or automatic hash refresh. No component implementation changed in this repair.
 
+After external PR844 merge `48c7e4fd`, two more reviewed production snapshots are recorded:
+numeric-service/no-reverse-DNS documentation and explicit SQLite fixture connection closure.
+See [post-merge evidence](../../Tests/Hardening/cloud-integration-validation.md#post-merge-source-inspection-2026-12-03).
+A successful Action title alone is insufficient evidence: the direct Cloud Action can select
+`native_2d_diagnostics=true`, which skips the cloud matrix. Combined acceptance requires all four
+matrix jobs at the intended immutable source; use `native_2d_diagnostics=false` for direct dispatch.
+
 Source consistency, compilation, runtime, long-run and production acceptance remain separate facts.
 Paragraph bidi/fallback/layout, live/DRM/native media codecs, Recast/partition/dynamic obstacles,
 production discovery/fleet hosting, complete reference projects and device thermal/GPU gates remain

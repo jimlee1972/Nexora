@@ -1,30 +1,75 @@
 # Nexora Graphical Editor Roadmap
 
+### ED-WF-05 → ED-WF-08 → ED-WF-09: source-bound hosted results (2026-12-03)
+
+✅ At source `e1aeace8`, original native SDK reload completes33 replacements/seven rejects and
+Stop cancellation; services five phases, reimport70, interleaved5/13 and GUI save/read-only
+reopen/Build/source-free relocated Player all pass. Dedicated Linux Editor: **299/299**, zero skips.
+Full Linux desktop still fails: **608 passed + one font skip + one cooked-product native failure
+among610**. The failing resize/movement assertion prints no values; its cause remains unknown.
+Mac/Windows widgets pass with explicit font skips. See [the ordered review and receipt](../../Tools/Build/evidence/EditorWorkflow/ED-WF-05-08-09-Hosted-2026-12-03.md).
+Other-owner PR845 remains undelivered; PR846 needs its own current-head CI/reviews before automatic
+merge. Full ED-WF-05/08/09, target-host gates and milestone counts remain unchanged.
+
+✅ Separate original published-main `48c7e4fd` evidence now confirms Editor299/299 and full Linux
+609 passed/one font skip/610 with zero failures, including SDK33, reimport70, interleaved5/13 and
+GUI Build/relocation. The same ordered receipt binds these original logs separately via audit47033314639
+(no native rerun). Whole main Build still fails four cloud provenance checks; sourcee1's later
+cooked-product failure remains retained. Neither run qualifies this later PR head.
+
+### ✅ Read-only hosted evidence audit — scoped execution verified
+
+The existing manual diagnostics entry gains an explicit audit-only mode to summarize completed
+same-repository logs when the large-log reader is unavailable. Source/run/job identity, original
+conclusions, skipped/failed cases and raw hashes remain explicit; no native tests are rerun.
+Manual audit47030724600 at collector `958c3145` succeeds, retaining the original e1 Linux failure
+and Editor299 passes. It executes no native tests; its success is evidence analysis, not an
+alternate merge gate. [The contract](../../Tools/Build/README.md) keeps statuses separate.
+
+### Hosted workflow evidence inventory — validation pending
+
+Both Linux-capable Build uploads now include the existing interleaved SDK/source-publication
+captures and native process-scope receipts. This only retains outputs; no test or merge gate
+changes. Current-main manual [Build 47016844646](https://github.com/jimlee1972/Nexora/actions/runs/47016844646)
+validates source `48c7e4fd` before this inventory change. Static preparation does not establish
+native success, artifact retrieval or ED-WF-05/08/09 completion. See
+[upload scope](../../Tools/Build/README.md). Milestone counts and other owners remain unchanged.
+
+✅ The separate actual-X11 Atlas/Clip controls case passes at source `291a7101`: 78.02s,
+ten screenshots, ten conserved authored hashes and no surviving processes. All six selected
+Linux cases pass; upload succeeds. Both selected Windows regressions pass at the same source.
+[Exact-source evidence](../../Tools/Build/evidence/EditorWorkflow/Compact-Atlas-Clip-Hosted-2026-12-03.md)
+also records ✅ the standalone 1x/2x widget pass at main `48c7e4fd`, with byte-identical UI code.
+That macOS job has 490 passes and one font-test skip among 491 cases. Artifact inspection,
+full current-head CI and native 2x/physical
+acceptance remain pending. Original native authoring/Build cases and deadlines remain unchanged.
+
 ### Compact Atlas/Clip and Sprite feedback — current-source CI pending
 
 Atlas/Clip common actions use named icons, wrapping rows and on-demand shared-asset guidance;
 source captions use readable labels. The existing 1x/2x UI checks gain narrow/help/preview and
 file-conservation cases. The Sprite access hint also wraps at the Inspector edge. Original
-authority, history and preview contracts remain. This source has only static validation; earlier
-focused passes belong to separately preserved failed cohorts. Current layout/native/full CI and
-delivery remain pending. See [Atlas/Clip scope](../../Tools/Build/evidence/EditorWorkflow/Compact-Atlas-Clip-Controls-Linux.md)
+authority, history and preview contracts remain. UI implementation is merged; native Atlas/Clip
+1x controls and standalone 1x/2x widgets pass only at their recorded sources above. Sprite
+feedback, artifact inspection and full current-head CI remain separate pending gates. Earlier failed cohorts remain
+preserved and unclassified. See [Atlas/Clip scope](../../Tools/Build/evidence/EditorWorkflow/Compact-Atlas-Clip-Controls-Linux.md)
 and [Sprite feedback scope](../../Tools/Build/evidence/EditorWorkflow/Narrow-Sprite-Feedback-Linux.md).
 ED-WF-05/08/09 and milestone counts are unchanged.
 
-### Display startup failure context — manual CI pending
+### ✅ Display startup failure context — controlled native verification
 
 The explicit-project display-acceptance wait now invokes the existing bounded process/X11
 observer after its original 15s deadline fails and before cleanup. It retains context without
 accepting a late window or changing the failed outcome, inputs, pixels or permissions. This
-diagnostic hook is implemented from newer main; compiled/native and negative-path validation
-remain pending a user-requested manual Action. It does not deliver the preserved failed UI
+diagnostic hook is merged; sourcee1 controlled native negative verification passes in both Linux
+jobs, preserving the original fixture's exit1. It does not deliver the preserved failed UI
 overlay or classify its startup cause. See [scope and evidence](../../Tools/Build/evidence/EditorWorkflow/Display-Startup-Context-Linux.md).
 ED-WF-05/08/09 and milestone counts remain unchanged.
 
 A separate [failure-artifact patch](../../Tools/Build/evidence/EditorWorkflow/Display-Failure-Artifacts-Linux.md)
 stages the retained display project/state after teardown for both Linux-capable CI uploads.
-Static filesystem checks pass; current-source native/upload validation and delivery remain
-pending. It does not close the startup cause, ED-WF acceptance or any milestone.
+Static filesystem checks and sourcee1 hosted negative verification pass. Executor archive inspection
+and full later-head CI remain pending. It does not close the startup cause, ED-WF acceptance or any milestone.
 
 ### ED-WF-05 → ED-WF-08 → ED-WF-09: later source55 Cloud result (2026-12-02)
 
