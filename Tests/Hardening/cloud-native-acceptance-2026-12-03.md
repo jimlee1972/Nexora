@@ -21,6 +21,10 @@ prove Runtime remains present when RuntimeText and MediaStreaming are stripped. 
 source identity and digest are recorded in the [machine-readable receipt](cloud-native-acceptance-2026-12-03.json).
 The receipt summarizes actual Actions artifacts; it is not a cryptographic runner attestation.
 
+This receipt remains bound to source `6401bd55`. A later Runtime-cell navigation bridge adds
+one required client case; that addition needs its own [native evidence](../Runtime/navmesh-cell-streaming-validation.md)
+and is not accepted by the historical 86 executions above.
+
 The selected recipe covers Core navigation jobs and cooked NavMesh, actual UDP/DTLS/process and
 remote diagnostics, signed LiveOps/Ed25519, authenticated DDC/build workers/Slang, CPU character
 pose/motor and authored root-translation/window warping, native text shaping and VOD HTTP/ABR

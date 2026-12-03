@@ -4011,6 +4011,13 @@ Replay
 
 ## V2-M7 — Navigation / Crowd / AI V2
 
+> **Runtime cell 導航需求接線，待驗收（2026-12-04）：** 選配 AIIntegration owner 將
+> 實際 StreamingManager 核准 residency／occupied pin 接到 cooked tile 的 Core 工作，具備
+> occupied／鄰近優先配額、有界卸載、過期路徑拒絕與明確失敗重試。Runtime 與核心 AI
+> 未新增反向依賴。Client recipe 新增原生案例，現為 client28／headless16；詳見
+> [契約與驗證狀態](../../Tests/Runtime/navmesh-cell-streaming-validation.md)。
+> Recast／匯入、動態 revision／障礙與 production V2-M7 gate 仍未結案。
+
 > **烘焙網格串流實作，待手動驗收（2026-12-02）：** AI 已加入有界版本化三角面 Tile、
 > 真實目錄來源與 Core 讀取／解碼 Job、共邊 Portal、原子常駐拓樸替換／卸載，以及經既有
 > 查詢排程器產生、驗證世代的表面路徑。已撰寫檔案／取消／Worker 生命週期、上限、接縫
