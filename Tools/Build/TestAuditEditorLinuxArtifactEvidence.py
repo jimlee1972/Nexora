@@ -23,7 +23,8 @@ def fixture():
     value = dict(passed=True, readonly=False, scope='configured Editor SDK source/animation/pool adoption',
                  rejected_reloads=[dict(code=5, fault='hidden pool during source reimport')],
                  sdk_compiled_from_saved_settings=True, authoring_unchanged=True,
-                 saved_reopen_verified=True, interleaved=dict(successful_replacements=5,
+                 half_frame_clock_preserved=True, corrupt_and_missing_retained=True,
+                 reimport_publications=13, interleaved=dict(successful_replacements=5,
                  reimport_publications=13, identities_unchanged=True,
                  independent_source_pool_and_3d_pixels=True, old_module_continued=True,
                  failed_imports=['corrupt Atlas', 'missing Sprite source'],
@@ -118,7 +119,9 @@ class LinuxArtifactTests(unittest.TestCase):
             with self.subTest(mutation=mutation),self.assertRaises(ValueError):self.inspect(r)
 
     def test_interleaved_rejection_recovery_counter_and_identity_guards(self):
-        changes=[lambda r:r.update(passed=False),lambda r:r.update(saved_reopen_verified=False),
+        changes=[lambda r:r.update(passed=False),lambda r:r.update(half_frame_clock_preserved=False),
+                 lambda r:r.update(corrupt_and_missing_retained=False),
+                 lambda r:r.update(reimport_publications=12),
                  lambda r:r.update(readonly=True),lambda r:r.update(rejected_reloads=[]),
                  lambda r:r['interleaved'].update(retired_library_finalizers=[]),
                  lambda r:r['interleaved'].update(successful_replacements=4),
@@ -134,6 +137,13 @@ class LinuxArtifactTests(unittest.TestCase):
         for index,change in enumerate(changes):
             value,_=fixture();change(value)
             with self.subTest(index=index),self.assertRaises(ValueError):reader.verify_interleaved(value)
+
+    def test_interleaved_does_not_claim_reimport_only_reopen(self):
+        value,_=fixture()
+        self.assertNotIn('saved_reopen_verified',value)
+        reader.verify_interleaved(value)
+        # The original producer sets saved_reopen_verified only under --reimport.
+        self.assertTrue(self.inspect(fixture()[1])['interleaved_receipt']['passed'])
 
     def test_capture_missing_corrupt_duplicate_traversal_and_bounds(self):
         receipt=reader.INTERLEAVED_ROOT+'source-services-123/receipt.json'

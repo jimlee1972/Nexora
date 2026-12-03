@@ -470,3 +470,9 @@ or printed. Owned temporary archives are removed, and only bounded text evidence
 These four selected directory receipts do not replace the separate whole-job10/11 process-log
 observations. Synthetic guards alone establish no hosted/native/visual/physical acceptance;
 source-bound actual artifact inspection and final-head delivery qualification remain required.
+
+The initial collector47108076331 atc1f2a5d8 failed after checking the archive because it incorrectly
+required the reimport-only `saved_reopen_verified` field in an interleaved receipt. The original
+successful source7e producer remains unchanged. The corrected contract checks the actual shared
+publication count, preserved half-frame clock and failed-import retention; it does not claim a
+reopen observation for this scenario. Keep the failed collector separately from native acceptance.

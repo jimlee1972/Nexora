@@ -60,13 +60,16 @@ def verify_interleaved(value):
     require(value.get('scope') == 'configured Editor SDK source/animation/pool adoption' and
             value.get('readonly') is False, 'unexpected original interleaved source scope')
     require(all(value.get(k) is True for k in ('passed', 'sdk_compiled_from_saved_settings',
-            'authoring_unchanged', 'saved_reopen_verified')), 'incomplete original interleaved receipt')
+            'authoring_unchanged', 'half_frame_clock_preserved', 'corrupt_and_missing_retained')),
+            'incomplete original interleaved receipt')
     record = value.get('interleaved', {})
     require(isinstance(record, dict), 'original interleaved object required')
     require(type(record.get('successful_replacements')) is int and
             record['successful_replacements'] == 5 and
             type(record.get('reimport_publications')) is int and record['reimport_publications'] == 13,
             'incomplete original replacement/publication sequence')
+    require(type(value.get('reimport_publications')) is int and value['reimport_publications'] == 13,
+            'inconsistent original shared publication count')
     require(all(record.get(k) is True for k in ('identities_unchanged',
             'independent_source_pool_and_3d_pixels', 'old_module_continued')),
             'missing original continuity observations')
