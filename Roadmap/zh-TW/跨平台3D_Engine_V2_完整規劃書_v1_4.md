@@ -4064,6 +4064,13 @@ Budgeted Multi-world Self-play Orchestrator
 
 ## V2-M8 — Animation V2
 
+> **CPU authored root 平移曲線，待原生驗收（2026-12-03）：** `RootTranslationTrack`
+> 持有有界平移關鍵影格，從單調、未折返的 clip 時鐘擷取跨循環接縫位移，具備失敗保留
+> 舊資料與溢位拒絕。已撰寫串接既有 CPU 角色 consumer 的原生案例，client 手動矩陣
+> 現要求 27 項測試。詳見[驗證狀態](../../Tests/Animation/root-translation-validation.md)。
+> 未宣稱原生執行或 M8 完成；旋轉、motion warping、壓縮 clip-root 擷取與 production
+> state／event／cook 整合仍未完成。
+
 > **CPU 角色姿態 consumer（2026-12-02）：** ✅ `CharacterPoseRuntime` 將完整 TRS
 > 取樣接到可見姿態歷史、殘差速度、中斷／重設政策與 CPU hierarchy／inverse-bind palette。
 > 明確連結 Runtime 的參考流程將壓縮同步 Idle／Walk／Run 姿態接到 skinning palette 與

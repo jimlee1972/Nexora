@@ -144,16 +144,16 @@
       "integrated_blob": "7f659e7f38bd0d6b372ef302830e8c1855bef7d2"
     },
     "Roadmap/en/Cross-platform_3D_Engine_V2_Complete_Plan_v1_4.md": {
-      "reason": "Record external PR839 merge and actual manual Build46892197675 precompile failure; native and full V2 gates remain pending.",
-      "integrated_blob": "2716b332a9e125829e7dab6d904cc4ae032fa37b"
+      "reason": "Record authored CPU root translation curve and required client regression; native and full M8 acceptance remain pending.",
+      "integrated_blob": "d77d82c829c0bc69caa5c1e845ee4bb27d8db788"
     },
     "Roadmap/zh-TW/\u8de8\u5e73\u53f03D_Engine_V2_AI\u65bd\u5de5\u6280\u8853\u8207\u7cfb\u7d71\u898f\u5283_v1_2.md": {
       "reason": "Record external PR839 merge and actual manual Build46892197675 precompile failure; native and full V2 gates remain pending.",
       "integrated_blob": "a033a7c679f59eea79150a53876d95ffd8567576"
     },
     "Roadmap/zh-TW/\u8de8\u5e73\u53f03D_Engine_V2_\u5b8c\u6574\u898f\u5283\u66f8_v1_4.md": {
-      "reason": "Record external PR839 merge and actual manual Build46892197675 precompile failure; native and full V2 gates remain pending.",
-      "integrated_blob": "9a61b1be16c2d2c619a5d4fbc1e7ff6c7381a4e4"
+      "reason": "Record authored CPU root translation curve and required client regression; native and full M8 acceptance remain pending.",
+      "integrated_blob": "b4d9e90d6ed0d048d152bcdf81e8475359ac0d50"
     },
     "Engine/Network/README.md": {
       "reason": "Preserve all additive documentation and explicitly pending acceptance from the pinned components.",
@@ -194,6 +194,14 @@
     "Tools/Hardening/RunnerEvidencePath.py": {
       "reason": "Reject persistent evidence storage within workspace/temporary cleanup roots.",
       "integrated_blob": "a6dcb1af62b6a428a6d63276e1e62260af9deaec"
+    },
+    "Tools/Production/README.md": {
+      "reason": "Preserve reviewed main48c7e4fd numeric Shared DDC/distributed-worker binding documentation: no reverse DNS; readiness and authentication contracts unchanged.",
+      "integrated_blob": "793967b03c23a5ba8a3c54aa3cc91187732a5c23"
+    },
+    "Tools/Production/TestSignedLiveOps.py": {
+      "reason": "Preserve reviewed main48c7e4fd contextlib.closing on four SQLite acceptance connections, with transaction context and rollback/deduplication assertions unchanged.",
+      "integrated_blob": "b2d34add02c4f7a054c6ad96eb1ce72abc4c8a62"
     }
   }
 }

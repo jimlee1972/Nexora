@@ -35,7 +35,8 @@
         "animation.v2_m8_character_motor_integration",
         "runtime_text.native_shaping_packets",
         "media_streaming.policy",
-        "media_streaming.http_process"
+        "media_streaming.http_process",
+        "animation.v2_m8_root_translation_track"
       ]
     },
     "headless": {

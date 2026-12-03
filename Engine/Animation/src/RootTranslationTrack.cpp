@@ -1,0 +1,74 @@
+#include "Nexora/Animation/RootTranslationTrack.h"
+
+#include <algorithm>
+#include <cmath>
+#include <limits>
+#include <utility>
+
+namespace nexora::animation {
+namespace {
+bool Finite(math::Vector3 v) {
+  return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z);
+}
+std::array<long double, 3> Channels(math::Vector3 v) { return {v.x, v.y, v.z}; }
+} // namespace
+
+bool RootTranslationTrack::Build(double duration, std::span<const RootTranslationKey> keys) {
+  if (!std::isfinite(duration) || duration < 1e-6 || duration > 86400 || keys.size() < 2 ||
+      keys.size() > MaximumKeys || keys.front().seconds != 0 || keys.back().seconds != duration)
+    return false;
+  for (std::size_t i = 0; i < keys.size(); ++i) {
+    if (!std::isfinite(keys[i].seconds) || !Finite(keys[i].translation) ||
+        (i > 0 && keys[i].seconds <= keys[i - 1].seconds))
+      return false;
+  }
+  std::vector<RootTranslationKey> owned(keys.begin(), keys.end());
+  keys_ = std::move(owned);
+  duration_ = duration;
+  return true;
+}
+
+std::array<long double, 3> RootTranslationTrack::At(long double seconds) const {
+  if (seconds <= 0)
+    return Channels(keys_.front().translation);
+  if (seconds >= duration_)
+    return Channels(keys_.back().translation);
+  const auto right = std::upper_bound(
+      keys_.begin(), keys_.end(), seconds,
+      [](long double value, const RootTranslationKey &key) { return value < key.seconds; });
+  const auto &left = *(right - 1);
+  const auto a = Channels(left.translation), b = Channels(right->translation);
+  const long double fraction = (seconds - left.seconds) / (right->seconds - left.seconds);
+  std::array<long double, 3> result{};
+  for (std::size_t i = 0; i < result.size(); ++i)
+    result[i] = a[i] + (b[i] - a[i]) * fraction;
+  return result;
+}
+
+std::optional<math::Vector3> RootTranslationTrack::Displacement(double begin, double end,
+                                                                bool looping) const {
+  if (keys_.size() < 2 || !std::isfinite(begin) || !std::isfinite(end) || begin < 0 || end < begin)
+    return std::nullopt;
+  const long double duration = duration_;
+  const long double limit = looping ? duration * MaximumCycles : duration;
+  if (static_cast<long double>(end) > limit)
+    return std::nullopt;
+  const long double first_cycle =
+      looping ? std::floor(static_cast<long double>(begin) / duration) : 0;
+  const long double last_cycle = looping ? std::floor(static_cast<long double>(end) / duration) : 0;
+  const auto first = At(static_cast<long double>(begin) - first_cycle * duration);
+  const auto last = At(static_cast<long double>(end) - last_cycle * duration);
+  const auto start = Channels(keys_.front().translation),
+             finish = Channels(keys_.back().translation);
+  std::array<float, 3> result{};
+  for (std::size_t i = 0; i < result.size(); ++i) {
+    // Subtract the cycle indices first; never construct two large accumulated positions.
+    const long double delta =
+        (last_cycle - first_cycle) * (finish[i] - start[i]) + last[i] - first[i];
+    if (!std::isfinite(delta) || std::abs(delta) > std::numeric_limits<float>::max())
+      return std::nullopt;
+    result[i] = static_cast<float>(delta);
+  }
+  return math::Vector3{result[0], result[1], result[2]};
+}
+} // namespace nexora::animation

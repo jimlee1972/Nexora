@@ -158,6 +158,26 @@ initial sample; nonzero displacement at zero time is rejected. This consumer doe
 root curves, unwrap loop displacement, rotate it into world axes, select states, or issue events.
 Those decisions belong to the authoritative gameplay/clip-clock owner.
 
+`RootTranslationTrack` is a separate owned authored translation curve, independent of corrected
+visual pose history. `Build` copies 2–4096 finite clip-space keys, strictly increasing from exactly
+zero to the declared 1e-6–86400-second duration. Failed admission preserves the previous track;
+allocation failures use standard C++ exceptions. `Displacement(begin,end,looping)` linearly samples
+the keys and returns an owned finite float vector. Times are nonnegative, finite, monotonic,
+unwrapped doubles; nonlooping intervals must lie within the clip, while looping permits at most
+1,000,000 cycles from clip start. The end-minus-start curve value supplies each complete cycle,
+so a nonzero authored origin is never added again at a seam. Zero-length intervals return zero;
+invalid times, an unbound/moved-from track or overflowing displacement return nullopt. Absolute
+cycle positions are not accumulated; work is two binary searches, independent of crossed loops.
+
+The caller owns the authoritative clock, seeks/reverse-play policy, and conversion from clip axes
+to world axes. First bootstrap `CharacterPoseRuntime` with zero time, then supply each extracted
+world displacement once to its `Update` and the character motor. Seek/teleport/reactivation starts
+a new interval and resets visible history; the curve has no mutable sampling cursor. It neither
+extracts translation from compressed pose roots nor implements root rotation, motion warping,
+collision feedback, clip events, serialization/cooking or GPU work. Objects are caller-owned and
+externally synchronized. The authored `animation.v2_m8_root_translation_track` test is pending
+manual native execution; see [validation status](../../Tests/Animation/root-translation-validation.md).
+
 `animation.v2_m8_character_pose_runtime` checks residual history, moving target velocities,
 interruption, pi policy, matrix pivots, identity, overflow and reset rejection. The explicit
 `animation.v2_m8_character_motor_integration` reference drives compressed marker-synchronized
