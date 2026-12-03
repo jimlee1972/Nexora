@@ -63,7 +63,9 @@ and rejects any skip.
 The existing manual Build Action calls the same-commit reusable
 acceptance after successful change routing and aggregates its result. The callee rejects nonmanual events;
 existing Build regression jobs remain. The prepared combined gate selects 26 client / 16 headless tests
-in both Modular and Monolithic modes. Registry/backend/source guards and exact no-skip JUnit results
+in both Modular and Monolithic modes. A later authored CPU root translation case extends the
+client set to 27, with no native execution claimed; see
+[its validation status](../Animation/root-translation-validation.md). Registry/backend/source guards and exact no-skip JUnit results
 are required, with real Slang/font/HTTP/FFmpeg/crypto dependencies. It also builds client Runtime
 with both optional native modules OFF and checks their absence. Short smoke is not 24h and selected
 Linux profiles do not replace applicable platform/regression checks or complete V2 acceptance.

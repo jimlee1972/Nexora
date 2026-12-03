@@ -4054,6 +4054,20 @@ Budgeted Multi-world Self-play Orchestrator
 
 ## V2-M8 — Animation V2
 
+> **Authored CPU root translation, native validation pending (2026-12-03):**
+> `RootTranslationTrack` owns bounded translation keys and extracts monotonic unwrapped-clock
+> displacement across loop seams, with transactional admission and overflow rejection. The authored
+> native case feeds its output into the existing CPU character consumer; the client manual recipe
+> now requires 27 tests. See [validation status](../../Tests/Animation/root-translation-validation.md).
+> No native run or M8 completion is claimed; rotation, motion warping, compressed clip-root
+> extraction and production state/event/cook integration remain open.
+
+> **Translation-window extension, validation pending (2026-12-03):** `RootTranslationWarp`
+> freezes a curve, fixed world yaw and target window, then distributes endpoint error with smoothstep
+> differences before passing world delta to the existing character consumer. Authored cases cover
+> window edges, cross-loop sampling, partition consistency and rejection/overflow; none has run.
+> This does not close rotation-track/adaptive warping, collision feedback or complete Motion Warping.
+
 > **CPU character pose consumer (2026-12-02):** ✅ `CharacterPoseRuntime` joins complete TRS
 > sampling to visible-pose history, residual velocity, interruption/reset policy and CPU
 > hierarchy/inverse-bind palettes. An explicit Runtime reference drives compressed synchronized
