@@ -1,5 +1,41 @@
 # Editor 腳本工作流程與 Sprite 整合交付計畫
 
+### ✅ 對應來源 Editor 與診斷範圍已完成（2026-12-03）
+
+原始 sourceb17 的 Build47066131504 最終仍為**失敗**，保留 Linux desktop 的 product
+斷言3.67秒及彙總失敗。獨立 Editor 工作144113815809 為 **301/301**，零跳過／失敗：
+SDK重載1623.10秒、重新匯入386.39秒、交錯322.15秒、GUI來源流程207.55秒、原生
+Atlas／Clip42.44秒、控制93.22秒及提示1.49秒；11個程序範圍收據皆為0/0/0/0。
+這不取代原始整輪失敗結論。
+
+✅ Source7e85dbcc 的 diagnostics47079432532 成功：Linux七個Editor案例與原始product
+案例4.20秒，以及Windows2/2。提示18組實際幾何觀察0.84秒、控制71.27秒。Product
+實際印出resize generation1、entity_x0.7且符合SAVE、900個呈現frame、最終800×600與
+一次SAVE／OPEN。Build47079959707 的選定cloud profiles通過86項必要測試、零跳過，
+continuous24h／fullV2仍為false。同一7e的唯讀audit47083043732通過十項測試，綁定已完成
+b17紀錄與雜湊，未重跑原生測試。✅ 完整source7e Build47079959707成功：23個工作、一個預期可選跳過。
+原生2x、畫面檢視、實體主機、完整ED-WF父項及里程碑計數仍未驗收。
+詳見[依序對應來源證據](../../Tools/Build/evidence/EditorWorkflow/ED-WF-05-08-09-Hosted-2026-12-03.md)。
+
+### 自身 PR851 sourceb17：完整 Linux 驗證失敗（2026-12-03）
+
+手動 Build47066131504 的 Linux desktop 完成613項：611通過、一項字型跳過，
+一項 `twod.cooked_product_native` 在3.67秒失敗。resize／movement 合取斷言未印出數值，
+成因仍不明。✅ SDK重載975.56秒、重新匯入270.56秒、交錯203.92秒、GUI來源流程154.08秒、
+原生Atlas／Clip34.69秒及提示UI0.78秒分開通過。唯讀 audit47078254013 保留精確來源／
+工作／雜湊，未重跑原生測試。PR851維持草稿，失敗後不可合併。已補入實際報告診斷與
+product產物保留，待對應來源手動驗證；斷言、900 frames、等待及90秒限制維持不變。
+完整ED-WF／平台／畫面關卡與里程碑計數仍未完成。
+詳見[對應來源紀錄](../../Tools/Build/evidence/EditorWorkflow/ED-WF-05-08-09-Hosted-2026-12-03.md)。
+
+✅ 分開完成的範圍：source18857030 手動 diagnostics47059113015 通過 Linux7/7、Windows2/2，
+包含18組窄版 Sprite 提示幾何觀察。整合 main6401 的 Build47047103906 現已成功，包含
+Linux611／一項字型跳過／612、Editor300/300、macOS491／一項字型跳過／492及
+Windows520／一項字型跳過／521。兩個 Linux 工作皆通過 SDK33次／七次拒絕／Stop、
+重新匯入70次、交錯5／13與 GUI 儲存／唯讀／Build／刪除來源後搬移 Player；修正後唯讀
+audit47064388741 記錄精確來源／時間／雜湊。對應結果與剩餘最終自身提交完整／畫面／
+原生2x關卡記錄於下列收據；ED-WF 父項驗收與里程碑計數不變。
+
 ### ED-WF-05 → ED-WF-08 → ED-WF-09：雲端 sourcee1 核對（2026-12-03）
 
 ✅ `e1aeace8` 的原始原生 SDK33次／七次拒絕／Stop取消、五階段服務、重新匯入70次、
@@ -567,3 +603,13 @@ Vulkan 原生像素及 Shipping 建置通過。✅ 六項實作已有 Linux 驗�
 的成功重跑及 32 次原生 source 替換；依更新的手動建置規則，手動 CI 於
 [PR #841](https://github.com/jimlee1972/Nexora/pull/841) 追蹤。既有 ED-WF
 所有權、TwoD 9/11、Editor 0/8 與實體 M6／M7／HD2D 驗收不變。
+
+✅ Source7e Windows Editor ZIP47086192366成功。唯讀961 audit47091479909核對實際ZIP／
+側檔與27550個inventory雜湊；原始JSON確認32次替換、四類拒絕、有效恢復40、穩定handle／
+遞增counter與0個受控剩餘程序。範圍為configured3D Play；畫面／原生2x／實體及完整父項仍分開維持。
+
+✅ 精確7e的獨立Editor144161396604完成301/301，零跳過／失敗：SDK1269.98秒、重新匯入323.21秒、交錯250.38秒、GUI174.71秒及原生Atlas／Clip37.81秒。11個程序收據皆為0/0/0/0；同來源唯讀audit47094896932通過十項測試並保留原始日誌雜湊，分開的完整Linux desktop／彙總關卡仍依對應來源核對。
+
+✅ Source7e未篩選Linux desktop144161396487為612通過、一項字型跳過／613，零失敗／未執行；cooked-product通過4.35秒。同來源audit47096730595保留完整清單與原始雜湊，10個desktop程序收據皆為0/0/0/0；原始e1／b17成因仍未判定。
+
+✅ 自身[PR851](https://github.com/jimlee1972/Nexora/pull/851)已squash合併為`e747081f81983e6ed290d415627f61fa0026dfc1`，交付tree與已驗證7e完全一致；原生執行紀錄保留原始7e來源。自動合併前30個當前提交檢查及最新審查／base／head關卡通過，未重複詢問確認。

@@ -40,11 +40,17 @@ jobs:
       - name: Configure the graphical integrated 2D host
         run: cmake --preset linux-development -DNEXORA_ENABLE_2D=ON -DNEXORA_ENABLE_PHYSICS_2D=ON -DNEXORA_ENABLE_ZIG_GAMEPLAY=ON -DNEXORA_ENABLE_SLANG=ON -DNEXORA_ENABLE_VULKAN_BACKEND=ON -DNEXORA_ENABLE_EDITOR_GRAPHICAL_SHELL=ON -DNEXORA_BUILD_PROJECT_PLAYER=ON -DNEXORA_ENABLE_PROJECT_PLAYER_NATIVE=ON -DNEXORA_CRYPTOGRAPHY_BACKEND=OPENSSL
       - name: Build focused native and Inspector targets
-        run: cmake --build --preset linux-development --target NexoraEditor NexoraReflectedInspectorTests NexoraReflectedArrayUiTests NexoraReflectedInspectorUiTests NexoraEditorSpriteMaskNativeTests NexoraTwoDAssetEditingUiTests --parallel 4
-      - name: Require and run the six strict regression cases
+        run: cmake --build --preset linux-development --target NexoraEditor NexoraReflectedInspectorTests NexoraReflectedArrayUiTests NexoraReflectedInspectorUiTests NexoraEditorSpriteMaskNativeTests NexoraTwoDAssetEditingUiTests NexoraSpriteSourceInspectorTests --parallel 4
+      - name: Require and run the seven strict regression cases
         run: |
-          ctest --preset linux-development -N -R '^editor\.(linux_reflected_arrays|linux_build_diagnostics|reflected_array_ui|reflected_inspector_ui|sprite_mask_native|linux_twod_asset_controls)$' | grep -q 'Total Tests: 6'
-          ctest --preset linux-development -V -R '^editor\.(linux_reflected_arrays|linux_build_diagnostics|reflected_array_ui|reflected_inspector_ui|sprite_mask_native|linux_twod_asset_controls)$' --output-log build/linux-development/focused-native-tests.log
+          ctest --preset linux-development -N -R '^editor\.(linux_reflected_arrays|linux_build_diagnostics|reflected_array_ui|reflected_inspector_ui|sprite_mask_native|linux_twod_asset_controls|sprite_source_feedback_ui)$' | grep -q 'Total Tests: 7'
+          ctest --preset linux-development -V -R '^editor\.(linux_reflected_arrays|linux_build_diagnostics|reflected_array_ui|reflected_inspector_ui|sprite_mask_native|linux_twod_asset_controls|sprite_source_feedback_ui)$' --output-log build/linux-development/focused-native-tests.log
+      - name: Build the cooked-product observation targets
+        run: cmake --build --preset linux-development --target NexoraZigTwoD NexoraTwoDAssetCompiler --parallel 4
+      - name: Require and run the original cooked-product native case
+        run: |
+          ctest --preset linux-development -N -R '^twod\.cooked_product_native$' | grep -q 'Total Tests: 1'
+          ctest --preset linux-development -V -R '^twod\.cooked_product_native$' --output-log build/linux-development/cooked-product-native-tests.log
       - name: Observe pinned compiler failure semantics after the native test
         if: always()
         run: |
@@ -73,11 +79,13 @@ jobs:
           name: twod-native-regression-diagnostics
           path: |
             build/linux-development/focused-native-tests.log
+            build/linux-development/cooked-product-native-tests.log
             build/linux-development/Testing/Temporary/LastTest.log
             build/linux-development/artifacts/editor-reflected-arrays/
             build/linux-development/artifacts/editor-sprite-masks/
             build/linux-development/artifacts/editor-atlas-clip/
             build/linux-development/artifacts/native-build-diagnostics/
+            build/linux-development/artifacts/twod-product-native/
           if-no-files-found: warn
 
   windows-native:

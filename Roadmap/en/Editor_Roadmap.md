@@ -1,17 +1,82 @@
 # Nexora Graphical Editor Roadmap
 
-### Reusable native workflow audit permissions — manual CI pending
+### ✅ Completed source-bound Editor and diagnostic scopes (2026-12-03)
+
+Original sourceb17 Build47066131504 now finishes **FAILURE**; its Linux desktop product
+assertion3.67s and failed aggregate remain preserved. The separate Editor job144113815809
+passes **301/301**, zero skips/failures: SDK reload1623.10s, reimport386.39s, interleaved322.15s,
+GUI source workflow207.55s, native Atlas/Clip42.44s, controls93.22s and feedback1.49s.
+All11 process-scope receipts are0/0/0/0. This does not replace the original failed whole Build.
+
+✅ Source7e85dbcc diagnostics47079432532 succeeds: seven Linux Editor cases plus the original
+product case4.20s, and Windows2/2. Feedback has18 actual geometry rows0.84s; controls71.27s.
+The product emits actual resize generation1, entity_x0.7 matching SAVE,900 presented frames,
+final800×600 and one SAVE/OPEN. Selected cloud profiles in Build47079959707 pass86 required
+tests with zero skips; continuous24h/fullV2 remain false. Read-only audit47083043732 at7e passes
+ten tests and binds the completed b17 records/hashes without rerunning native tests.
+✅ Full source7e Build47079959707 succeeds:23 jobs, one expected optional skip. Native2x, rendered-image
+inspection, physical hosts, full ED-WF parents and milestone counts remain unaccepted.
+See [the ordered source-bound evidence](../../Tools/Build/evidence/EditorWorkflow/ED-WF-05-08-09-Hosted-2026-12-03.md).
+
+### Own PR851 sourceb17: full Linux validation failed (2026-12-03)
+
+Manual Build47066131504 Linux desktop completes613 cases:611 passed, one portable-font skip,
+one `twod.cooked_product_native` failure in3.67s. The resize/movement conjunction prints neither
+value, so its cause remains unknown. ✅ SDK reload975.56s, reimport270.56s, interleaved203.92s,
+GUI source workflow154.08s, native Atlas/Clip34.69s and feedback UI0.78s pass separately.
+Read-only audit47078254013 retains exact source/job/hash evidence without rerunning native tests.
+PR851 remains draft and cannot merge after this failure. Actual report diagnostics and product
+artifact retention are added pending current-source manual validation; predicates,900 frames,
+waits and90s stay unchanged. Full ED-WF/platform/image gates and milestone counts stay open.
+See [the source-bound record](../../Tools/Build/evidence/EditorWorkflow/ED-WF-05-08-09-Hosted-2026-12-03.md).
+
+### ✅ Narrow Sprite feedback — 18 Linux geometry observations verified
+
+A separate90s Inspector fixture mode ports the historical18 observations into a registered
+case: writer/read-only/Play,150/280/1000 logical widths and1x/2x. Actual control spacing must
+reserve the independently measured blocked guidance; Scene/World/project bytes and restored
+positions remain checked. The prior six Linux diagnostics gain this seventh case/fixture target;
+Windows cases, original default fixture/native producer and runtime UI stay unchanged.
+Manual diagnostics47059113015 at source18857030 passes the feedback case1.21s with all18 unique
+rows and all seven Linux cases, zero skips/failures. Native asset controls pass78.31s with10
+conserved authored files and process scope0/0/0/0. The measurement uses the actual Inspector's
+active font/frame; both earlier failed measurement versions remain recorded. Final current-head
+full CI, native2x and image/physical gates remain separate.
+See [the scope](../../Tools/Build/evidence/EditorWorkflow/Narrow-Sprite-Feedback-Linux.md).
+
+### ✅ Reusable native workflow audit permissions — standalone manual entry verified
 
 PR845/846 have since merged externally. Fresh integrated main `9e893c71` manual Build47044020940
 fails at startup with zero jobs: the nested evidence-audit requests `actions: read` while its
 caller allows none. The repair moves audit into its own manual-only, non-reusable entry, restores
 the native workflow byte-for-byte to native-tested291 and adds a local permission-chain regression.
 Seven regression tests, the rejected original graph and the repaired12-entry graph pass static
-verification. Full current-source CI/delivery remain pending; older direct audit successes never
-qualified the nested graph. [Failure and scope](../../Tools/Build/evidence/EditorWorkflow/Audit-Permissions-2026-12-03.md)
+verification. PR848/849 subsequently merged externally. At integrated main6401, standalone
+audit47047162372 actually passes with eight parser tests and unchanged original e1 conclusions,
+executing no native tests. Full manual Build47047103906 has since succeeded; later own-PR
+CI/reviews remain required. Older direct audit successes never qualified the nested graph.
+The same main6401 Build now passes all four selected cloud profiles (86 required tests, zero
+skips), Linux611/one font skip/612 and dedicated Editor300/300, with successful Mac/Windows jobs.
+Candidate summaries explicitly report native controls92.10s/93.06s and cooked-product4.99s.
+✅ Hosted read-only audit47061395060 at collectorcca59661 verifies the updated helper against
+original source18857030's feedback1.21s/controls78.31s passes and unchanged7/7+2/2 registries.
+It executes no native tests. ✅ Corrected collectore4efa40d audit47064388741 passes ten tests and
+verifies the original main6401 Linux records, actually exercising both raw-log CLI opt-in retries.
+Failed collector47062827095 stays failed; final own PR-head CI and physical/image gates stay separate.
+[Failure and scope](../../Tools/Build/evidence/EditorWorkflow/Audit-Permissions-2026-12-03.md)
 retain original errors and separate ED-WF/physical/milestone gates.
 
 ### ED-WF-05 → ED-WF-08 → ED-WF-09: source-bound hosted results (2026-12-03)
+
+✅ Integrated main `6401bd55` Build47047103906 separately completes macOS desktop with
+491 passed/one font skip/492 and Windows desktop with520 passed/one font skip/521, zero failures.
+Both explicitly pass Atlas/Clip and default Sprite Inspector widgets at1x/2x. The whole Build
+now succeeds:23 successful jobs and one expected optional diagnostics skip. Linux desktop passes
+611/one font skip/612 and dedicated Editor300/300; SDK33/seven rejects/Stop cancellation,
+reimport70, interleaved5/13 and GUI save/read-only/Build/source-free relocation pass in both.
+Corrected audit47064388741 records actual timings and original hashes. The candidate feedback
+mode, final own PR-head CI, native2x and image/physical gates remain separate. Exact records are
+in the ordered receipt below; the older source1ff full success is separately bound there.
 
 ✅ At source `e1aeace8`, original native SDK reload completes33 replacements/seven rejects and
 Stop cancellation; services five phases, reimport70, interleaved5/13 and GUI save/read-only
@@ -3028,3 +3093,14 @@ build pass. ✅ All six implementations have Linux acceptance, including complet
 and 32 native source replacements. Manual CI under the updated build policy is tracked in
 [PR #841](https://github.com/jimlee1972/Nexora/pull/841). Existing ED-WF ownership,
 TwoD 9/11, Editor 0/8 and physical M6/M7/HD2D acceptance remain unchanged.
+
+✅ Source7e Windows Editor ZIP47086192366 succeeds. Read-only961 audit47091479909 verifies
+the actual ZIP/sidecar and27550 inventory hashes; original JSON records32 replacements,
+four rejection classes, valid recovery40, stable handles/counters and0 remaining owned processes.
+Scope is configured3D Play; image/native2x/physical/full parent gates remain separate.
+
+✅ At exact7e, dedicated Editor144161396604 completes301/301, zero skips/failures: SDK1269.98s, reimport323.21s, interleaved250.38s, GUI174.71s and native Atlas/Clip37.81s. All11 process receipts are0/0/0/0. Same-source read-only audit47094896932 passes ten tests and retains the original log hash; the separate full Linux desktop/aggregate gate remains source-specific.
+
+✅ Source7e unfiltered Linux desktop144161396487 passes612 tests plus one portable-font skip/613, zero failures/not-run; cooked-product passes4.35s. Current-source audit47096730595 preserves the complete registry and original hash; all10 desktop process receipts are0/0/0/0. Original e1/b17 causes remain unknown.
+
+✅ Own [PR851](https://github.com/jimlee1972/Nexora/pull/851) is squash-merged as `e747081f81983e6ed290d415627f61fa0026dfc1`. The delivered tree exactly matches qualified7e; native execution records retain their original7e source identity. All30 current-head checks and fresh review/base/head guards passed before automatic merge, without another confirmation.

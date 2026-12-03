@@ -273,9 +273,35 @@ owned temporary storage and removed; the audit uploads text receipts/hashes rath
 or image data. Console JSON is capped at512KiB. Original and collector source SHAs stay distinct.
 This is artifact-byte/evidence inspection, not new native execution, rendered-image review,
 physical/clean-host/native2x acceptance or a substitute for applicable current-head full CI.
-Actual hosted validation and source-bound delivery remain pending for this addition.
+✅ Hosted byte/receipt inspection passes at collector96154740 in audit47091479909; original producer7e85dbcc and collector sources remain distinct.
 
 The first hosted reader47090836317 at818102c9 failed sidecar framing after its synthetic guards
 passed; original7e85dbcc package47086192366 remains successful. The parser now accepts exact LF
 or CRLF framing while preserving sidecar bytes, digest and filename checks; extra lines/carriage
 returns still fail. This collector failure is retained separately from the original native result.
+
+## ✅ Source7e Windows Editor ZIP and native reload (2026-12-03)
+
+Manual [Windows Editor package47086192366](https://github.com/jimlee1972/Nexora/actions/runs/47086192366),
+job144182784552, succeeds at exact source `7e85dbcc7969e86b4b976c519400821525130fc3`.
+The actual archive is extracted/relocated before native Editor/installed-tool Build/game checks.
+Branding/startup registry5/5 passes, zero skips. The [delivery artifact15708584821](https://github.com/jimlee1972/Nexora/actions/runs/47086192366/artifacts/15708584821)
+contains the Editor ZIP, sidecar and original verification records; no Release was published.
+
+✅ Read-only collector `961547401a2e26b9cc6e895f98e91b6d9f86e2fd`,
+[audit47091479909](https://github.com/jimlee1972/Nexora/actions/runs/47091479909)/job144201309605,
+passes8 original parser plus13 package guards and reads the original artifact bytes. Outer
+129255309bytes match SHA256 `62223feeacab0c2d09c06f4bda48c71b09891863a2b34e863fde5962ec44faed`.
+Actual `NexoraEditor-Windows-x64-7e85dbcc7969.zip` is135852764bytes, SHA256
+`9b1977bc5eafd6e0b13f4313e5b8ab9115c50109c14901c2c313482ddf9f3886`.
+All27550 inventory hashes match; packaged source/build identity and the original CRLF sidecar
+are preserved. The initial818102c9 collector47090836317 remains failed for LF-only framing;
+accepting exact LF/CRLF fixes the reader without changing the original successful producer.
+
+Actual original JSON contains33 observations0..32 and32 accepted replacements, real Ctrl+P,
+preserved source mtime, stable Scene/entity handles and strictly increasing counters. All four
+compile/restore/initialize/start failures reject while old dispatch continues; valid recovery40
+commits. Stop cancels observed owned compilation and leaves0 owned processes. Original scope is
+**Windows native Editor configured3D Play; Sprite/device acceptance remains separate**. The
+collector executes no binaries or native tests. Rendered-image/native2x/physical/clean-host/full
+parent gates remain unaccepted; source7e full Build47079959707 succeeds:23 jobs/one expected optional skip.
