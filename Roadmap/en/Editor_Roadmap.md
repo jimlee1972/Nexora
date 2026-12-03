@@ -10,6 +10,11 @@ remain pending a user-requested manual Action. It does not deliver the preserved
 overlay or classify its startup cause. See [scope and evidence](../../Tools/Build/evidence/EditorWorkflow/Display-Startup-Context-Linux.md).
 ED-WF-05/08/09 and milestone counts remain unchanged.
 
+A separate [failure-artifact patch](../../Tools/Build/evidence/EditorWorkflow/Display-Failure-Artifacts-Linux.md)
+stages the retained display project/state after teardown for both Linux-capable CI uploads.
+Static filesystem checks pass; current-source native/upload validation and delivery remain
+pending. It does not close the startup cause, ED-WF acceptance or any milestone.
+
 ### ED-WF-05 → ED-WF-08 → ED-WF-09: later source55 Cloud result (2026-12-02)
 
 The [latest recorded cohort](../../Tools/Build/evidence/EditorWorkflow/ED-WF-05-08-09-Cloud-ReloadFailure-2026-12-02.md) is **not accepted**:
