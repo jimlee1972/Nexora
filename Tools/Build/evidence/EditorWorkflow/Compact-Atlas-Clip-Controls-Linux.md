@@ -1,0 +1,48 @@
+# Compact Atlas and Clip controls
+
+Status: prepared; **current-source compiled/UI/native/full validation and delivery pending**.
+Task: `nexora-nqn.35`. Base: `ada72d230c0ea396cbc5377adb2d982b9bb0dde7`.
+This shares a UI PR with [Sprite feedback](Narrow-Sprite-Feedback-Linux.md).
+No ED-WF-05/08/09, historical cause or milestone is accepted here.
+
+## Presentation and ownership
+
+Undo draft, Redo draft, Save asset, Cancel and Clip preview actions use named icon buttons.
+Rows wrap in narrow editors. Shared-save scope, Scene Undo limits, Cancel and Atlas gutter
+guidance move into an information popup. Actionable errors remain visible. A compact changed
+marker compares the proposal with its baseline. Clip source captions use readable owning draft
+labels; full IDs are available on hover. Existing action labels and IDs remain stable.
+
+The popup restores its owning item and dismisses without closing the editing modal. A reserved
+scrollbar width stabilizes aspect-ratio previews. Existing private control indices 0..15 remain;
+copied observations 16..20 cover information, preview actions and rectangles. The private array
+and its copy loop both hold 21 entries. These observations cannot mutate authoring state.
+
+Permission, draft history, Save/Cancel, request publication and independent preview retain their
+existing contracts. No schema, Runtime, renderer, public API, Studio or Tilemap change is included.
+Only three production UI/observation files and the existing C++ UI test are forwarded from the
+preserved experiment. Its Python performance, reflected-retention and process-scope overlays
+are excluded.
+
+## Current-source checks
+
+The existing 1x/2x UI test gains 300/320-unit modal widths, eight-frame preview stability,
+visible toolbar checks, actual help/F5/Escape interactions, Clip pause/restart and file-byte
+conservation. Original assertions, native controllers, clocks and predicates remain intact.
+These added C++ checks have **not been compiled or run here**. Static preservation, formatting,
+documentation and whitespace checks are recorded with the PR.
+
+Fresh real native captures, read-only byte conservation, current-source 1x/2x interaction and
+the full applicable CI gate remain pending the already requested
+[manual Action](../../../../AGENTS.md#manual-build-policy-2026-12-02). Earlier-source results
+cannot substitute for these checks.
+
+## Historical evidence — different source
+
+The preserved source55 experiment had focused UI/native passes, ten actual captures and ten
+unchanged authored file hashes. Its original full result was **570/571, exit 8, 6623.28s**:
+SDK replacement 28 exceeded the original 90s authored wait. That cause remains unclassified;
+the old implementation was not delivered. See the
+[source-specific failed cohort](ED-WF-05-08-09-Cloud-ReloadFailure-2026-12-02.md).
+Passing focused scopes do not validate this new source. Workflow6/9, graphical Editor0/8,
+TwoD9/11 and all other owners retain their existing status.

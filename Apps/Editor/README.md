@@ -1801,6 +1801,9 @@ These acceptance improvements pass full Linux qualification,571/571 (6863.80s). 
 [scoped record](../../Tools/Build/evidence/EditorWorkflow/Scene-Sprite-Guidance-Linux.md) for failed
 cohorts, controlled negatives and remaining unclassified investigations; no stability fix is implied.
 
+The Sprite source Inspector wraps its disabled writable-project/stopped-Play guidance to the
+dock width, keeping both conditions readable in a narrow panel.
+
 `editor.linux_sprite_source_inspector` uses the test-only scene GUI observation stream to locate
 actual Sprite source combo/choice/Clear controls, including disabled ones. These copied centers
 carry no mutation capability. Real X11 events select two entities, assign an imported source,
@@ -2382,6 +2385,11 @@ owning GUI packet; configured Play still publishes its candidate only after comp
 See [native ownership](../../Engine/Presentation/SceneUiComposition.md).
 
 ## Atlas slicing and Clip editing
+
+Undo, Redo, Save, Cancel and Clip preview actions use named icon buttons; hover for each action's
+name. Rows wrap in a narrow editor. **Asset editing information** opens the shared-save,
+Scene Undo, Cancel and Atlas-gutter guidance. **Shared asset \*** indicates a modified draft.
+Clip sources show readable asset paths, with their IDs available in tooltips.
 
 In Content, right-click an imported `.nx2atlas` and choose **Edit Atlas slices...**. Set a cell
 size, first pixel and gap, then **Slice grid**, or add/remove/edit individual rectangle IDs and

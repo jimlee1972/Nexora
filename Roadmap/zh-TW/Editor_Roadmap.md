@@ -1,5 +1,15 @@
 # Nexora 圖形化 Editor Roadmap
 
+### 精簡 Atlas／Clip 與 Sprite 提示：待目前來源 CI
+
+Atlas／Clip 常用動作採具名稱提示的圖示、窄列換行與按需展開的共用資產說明，來源改用
+可讀標籤。既有 1x／2x UI 檢查增加窄面板、說明／預覽及檔案不變案例；Sprite 權限提示
+也依 Inspector 邊界換行。原權限、歷史與預覽契約不變。目前僅有靜態檢查，先前聚焦通過
+屬於另外保留的失敗完整驗收。此來源的版面／原生／完整 CI 與交付仍待完成，詳見
+[Atlas／Clip 範圍](../../Tools/Build/evidence/EditorWorkflow/Compact-Atlas-Clip-Controls-Linux.md)及
+[Sprite 提示範圍](../../Tools/Build/evidence/EditorWorkflow/Narrow-Sprite-Feedback-Linux.md)。
+ED-WF-05／08／09 與里程碑計數不變。
+
 ### 顯示啟動失敗資訊：待手動 CI
 
 指定專案的顯示驗收在原有 15 秒等待失敗後、清理前，呼叫既有且有界限的程序／X11

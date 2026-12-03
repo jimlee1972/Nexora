@@ -94,7 +94,11 @@ void DrawTwoDAssetEditor(StateT &state, ProjectWorkspace *workspace,
   ImGui::SetNextWindowSize({std::min(660.0F, std::max(1.0F, work.x - 16.0F)),
                             std::min(740.0F, std::max(1.0F, work.y - 16.0F))},
                            ImGuiCond_Appearing);
-  if (!ImGui::BeginPopupModal(popup, nullptr, ImGuiWindowFlags_NoSavedSettings)) {
+  // Reserve scrollbar width so an aspect-ratio preview cannot alternate between fitting
+  // and overflowing as its own available width changes at the vertical scroll threshold.
+  if (!ImGui::BeginPopupModal(popup, nullptr,
+                              ImGuiWindowFlags_NoSavedSettings |
+                                  ImGuiWindowFlags_AlwaysVerticalScrollbar)) {
     state.asset_editor.reset();
     state.asset_editor_request.reset();
     return;
@@ -112,19 +116,77 @@ void DrawTwoDAssetEditor(StateT &state, ProjectWorkspace *workspace,
       state.asset_editor_controls[index] = std::array{lo.x, lo.y, hi.x, hi.y};
     }
   };
+  if (!ImGui::GetCurrentWindow()->Hidden) {
+    const auto position = ImGui::GetWindowPos(), size = ImGui::GetWindowSize();
+    state.asset_editor_controls[20] =
+        std::array{position.x, position.y, position.x + size.x, position.y + size.y};
+  }
+  const auto capture_preview = [&] {
+    if (!ImGui::GetCurrentWindow()->Hidden && ImGui::IsItemVisible()) {
+      const auto lo = ImGui::GetItemRectMin(), hi = ImGui::GetItemRectMax();
+      const auto clip_lo = ImGui::GetWindowDrawList()->GetClipRectMin();
+      const auto clip_hi = ImGui::GetWindowDrawList()->GetClipRectMax();
+      state.asset_editor_controls[19] =
+          std::array{std::max(lo.x, clip_lo.x), std::max(lo.y, clip_lo.y),
+                     std::min(hi.x, clip_hi.x), std::min(hi.y, clip_hi.y)};
+    }
+  };
   const bool atlas = draft.baseline.type == ".nx2atlas";
   ImGui::TextWrapped("%s", PathLabel(draft.baseline.path).c_str());
-  ImGui::TextWrapped(
-      "Shared asset: Save preserves UUID and updates references. Scene Undo does not "
-      "revert saved asset files. Cancel discards this draft.");
+  constexpr auto information = "Asset editing information###editor.content.twod-asset-info";
+  if (detail::IconButton("Asset editing information", detail::EditorIcon::Info))
+    ImGui::OpenPopup(information);
+  capture(16);
+  const auto information_item = GImGui->LastItemData;
+  const auto information_width = std::min(340.0F, std::max(1.0F, work.x - 32.0F));
+  ImGui::SetNextWindowSize({information_width + ImGui::GetStyle().WindowPadding.x * 2, 0},
+                           ImGuiCond_Appearing);
+  ImGui::SetNextWindowSizeConstraints({1, 1},
+                                      {std::max(1.0F, work.x - 16), std::max(1.0F, work.y - 16)});
+  if (ImGui::BeginPopup(information, ImGuiWindowFlags_AlwaysAutoResize)) {
+    ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + information_width);
+    ImGui::TextUnformatted("Shared asset");
+    ImGui::TextUnformatted("Saving updates this asset wherever it is used. Scene Undo does not "
+                           "revert saved asset files.");
+    ImGui::Separator();
+    ImGui::TextUnformatted("Undo and Redo change this draft. Cancel discards unsaved changes.");
+    ImGui::TextUnformatted("Atlas slices use top-left pixels, with one pixel of gutter on every "
+                           "side and a gap of at least two pixels.");
+    ImGui::PopTextWrapPos();
+    ImGui::EndPopup();
+  }
+  GImGui->LastItemData = information_item;
+  ContinueViewportToolbar(ImGui::CalcTextSize("Shared asset *").x);
+  bool modified = !draft.dirty && draft.baseline.proposed != draft.baseline.baseline;
+  ImGui::TextDisabled("Shared asset%s", modified ? " *" : "");
+  const auto source_label = [&](runtime::AssetUuid id) -> std::string_view {
+    const auto found =
+        std::ranges::find_if(draft.sources, [&](const auto &row) { return row.first == id; });
+    return found == draft.sources.end() ? std::string_view("Unavailable source")
+                                        : std::string_view(found->second);
+  };
+  const auto source_tooltip = [&](runtime::AssetUuid id) {
+    if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
+      const auto item = GImGui->LastItemData;
+      ImGui::SetTooltip("%s\nAsset ID: %s", source_label(id).data(), id.ToString().c_str());
+      GImGui->LastItemData = item;
+    }
+  };
+  const auto text_button_width = [](const char *label) {
+    return ImGui::CalcTextSize(label).x + ImGui::GetStyle().FramePadding.x * 2;
+  };
   const auto oldRegions = draft.atlas.regions;
   const auto oldSelected = draft.selected;
   const auto oldClip = draft.clip;
   bool changed{}, history{};
+  ImGui::PushItemWidth(std::max(1.0F, ImGui::GetContentRegionAvail().x -
+                                          ImGui::CalcTextSize("Append source frame").x -
+                                          ImGui::GetStyle().ItemInnerSpacing.x));
   ImGui::BeginDisabled(!authorized || draft.submitted);
   const auto undo = [&]<class T>(T &value, std::vector<T> &past, std::vector<T> &future) {
+    ContinueViewportToolbar();
     ImGui::BeginDisabled(past.empty());
-    if (ImGui::Button("Undo draft")) {
+    if (detail::IconButton("Undo draft", detail::EditorIcon::Undo)) {
       future.push_back(value);
       value = std::move(past.back());
       past.pop_back();
@@ -132,9 +194,9 @@ void DrawTwoDAssetEditor(StateT &state, ProjectWorkspace *workspace,
     }
     capture(0);
     ImGui::EndDisabled();
-    ImGui::SameLine();
+    ContinueViewportToolbar();
     ImGui::BeginDisabled(future.empty());
-    if (ImGui::Button("Redo draft")) {
+    if (detail::IconButton("Redo draft", detail::EditorIcon::Redo)) {
       past.push_back(value);
       value = std::move(future.back());
       future.pop_back();
@@ -148,8 +210,7 @@ void DrawTwoDAssetEditor(StateT &state, ProjectWorkspace *workspace,
     undo(regions, draft.atlasUndo, draft.atlasRedo);
     draft.atlas.regions = std::move(regions.first);
     draft.selected = regions.second;
-    ImGui::Text("%u x %u pixels; one-pixel extruded gutters required", draft.atlas.width,
-                draft.atlas.height);
+    ImGui::Text("%u x %u pixels", draft.atlas.width, draft.atlas.height);
     ImGui::InputInt2("Cell width / height", draft.cell.data());
     capture(2);
     ImGui::InputInt2("First X / Y", draft.offset.data());
@@ -181,7 +242,7 @@ void DrawTwoDAssetEditor(StateT &state, ProjectWorkspace *workspace,
     }
     capture(5);
     ImGui::EndDisabled();
-    ImGui::SameLine();
+    ContinueViewportToolbar(text_button_width("Add slice"));
     ImGui::BeginDisabled(draft.atlas.regions.size() >= 1024);
     if (ImGui::Button("Add slice")) {
       std::uint32_t next = draft.atlas.regions.empty() ? 1 : draft.atlas.regions.back().id + 1;
@@ -302,7 +363,7 @@ void DrawTwoDAssetEditor(StateT &state, ProjectWorkspace *workspace,
       }
       capture(9);
       if (frame.source) {
-        if (ImGui::BeginCombo("Source", frame.source->ToString().c_str())) {
+        if (ImGui::BeginCombo("Source", source_label(*frame.source).data())) {
           for (const auto &[id, label] : draft.sources) {
             ImGui::PushID(id.ToString().c_str());
             if (ImGui::Selectable(label.c_str(), *frame.source == id)) {
@@ -317,6 +378,7 @@ void DrawTwoDAssetEditor(StateT &state, ProjectWorkspace *workspace,
           }
           ImGui::EndCombo();
         }
+        source_tooltip(*frame.source);
       } else
         changed |= ImGui::InputScalar("Region ID", ImGuiDataType_U32, &frame.region);
       capture(10);
@@ -328,7 +390,7 @@ void DrawTwoDAssetEditor(StateT &state, ProjectWorkspace *workspace,
       }
       capture(11);
       ImGui::EndDisabled();
-      ImGui::SameLine();
+      ContinueViewportToolbar(text_button_width("Move later"));
       ImGui::BeginDisabled(draft.selected + 1 == draft.clip.frames.size());
       if (ImGui::Button("Move later")) {
         std::swap(draft.clip.frames[draft.selected], draft.clip.frames[draft.selected + 1]);
@@ -337,7 +399,7 @@ void DrawTwoDAssetEditor(StateT &state, ProjectWorkspace *workspace,
       }
       capture(12);
       ImGui::EndDisabled();
-      ImGui::SameLine();
+      ContinueViewportToolbar(text_button_width("Remove frame"));
       if (ImGui::Button("Remove frame")) {
         draft.clip.frames.erase(draft.clip.frames.begin() + std::ptrdiff_t(draft.selected));
         changed = true;
@@ -363,12 +425,17 @@ void DrawTwoDAssetEditor(StateT &state, ProjectWorkspace *workspace,
     static_cast<void>(draft.preview.Play(draft.clip));
   }
   ImGui::EndDisabled();
+  ImGui::PopItemWidth();
   if (!atlas) {
-    ImGui::Checkbox("Pause preview", &draft.paused);
-    if (ImGui::Button("Restart preview")) {
+    if (detail::IconButton("Pause preview", detail::EditorIcon::Pause, draft.paused))
+      draft.paused = !draft.paused;
+    capture(17);
+    ContinueViewportToolbar();
+    if (detail::IconButton("Restart preview", detail::EditorIcon::Refresh)) {
       draft.frame.reset();
       static_cast<void>(draft.preview.Play(draft.clip));
     }
+    capture(18);
     draft.preview.Pause(draft.paused);
     if (twod::ValidateClip(draft.clip)) {
       if (auto frame =
@@ -378,10 +445,14 @@ void DrawTwoDAssetEditor(StateT &state, ProjectWorkspace *workspace,
       draft.frame.reset();
     }
     if (draft.frame) {
-      ImGui::Text("Preview region: %u%s", draft.frame->region,
-                  draft.frame->finished ? " (finished)" : "");
-      if (draft.frame->source)
-        ImGui::Text("Source: %s", draft.frame->source->ToString().c_str());
+      if (draft.frame->source) {
+        const auto label = source_label(*draft.frame->source);
+        ImGui::TextWrapped("Source: %.*s%s", int(label.size()), label.data(),
+                           draft.frame->finished ? " (finished)" : "");
+        source_tooltip(*draft.frame->source);
+      } else
+        ImGui::Text("Preview region: %u%s", draft.frame->region,
+                    draft.frame->finished ? " (finished)" : "");
       for (const auto &event : draft.frame->events)
         ImGui::Text("Event: %s", event.c_str());
     }
@@ -392,30 +463,31 @@ void DrawTwoDAssetEditor(StateT &state, ProjectWorkspace *workspace,
         draft.valid ? (atlas ? twod::EncodeAtlas(draft.atlas) : twod::EncodeClip(draft.clip))
                     : twod::Bytes{};
     draft.dirty = false;
+    modified = draft.baseline.proposed != draft.baseline.baseline;
   }
   const bool valid = draft.valid;
-  const auto &proposed = draft.baseline.proposed;
   const auto message = !current      ? TwoDAssetEditingMessage(TwoDAssetEditingError::Stale)
                        : !authorized ? TwoDAssetEditingMessage(TwoDAssetEditingError::Denied)
                        : !valid      ? TwoDAssetEditingMessage(TwoDAssetEditingError::Data)
                                      : std::string_view(draft.status);
   ImGui::TextWrapped("%.*s", int(message.size()), message.data());
-  ImGui::BeginDisabled(!authorized || !valid || proposed == draft.baseline.baseline ||
-                       draft.submitted || state.asset_editor_request ||
+  ImGui::BeginDisabled(!authorized || !valid || !modified || draft.submitted ||
+                       state.asset_editor_request ||
                        state.asset_editor_next == std::numeric_limits<std::uint64_t>::max());
-  if (ImGui::Button("Save asset")) {
+  if (detail::IconButton("Save asset", detail::EditorIcon::Save)) {
     auto request = draft.baseline;
     draft.submitted = state.asset_editor_next++;
     state.asset_editor_request = TwoDAssetEditingUiRequest{draft.submitted, std::move(request)};
   }
   capture(13);
   ImGui::EndDisabled();
-  ImGui::SameLine();
-  const bool cancel = ImGui::Button("Cancel");
+  ContinueViewportToolbar();
+  const bool cancel = detail::IconButton("Cancel", detail::EditorIcon::Cancel);
   capture(14);
   if (valid && atlas) {
     const auto index = std::min(draft.selected, draft.atlas.regions.size() - 1);
     DrawAtlasSlicePreview(draft.atlas, draft.atlas.regions[index]);
+    capture_preview();
   }
   if (!atlas && draft.frame) {
     if (draft.frame->source) {
@@ -423,12 +495,16 @@ void DrawTwoDAssetEditor(StateT &state, ProjectWorkspace *workspace,
       if (found != draft.snapshots.end()) {
         const auto &snapshot = found->second;
         DrawAtlasSlicePreview(*snapshot.atlas, *snapshot.atlas->Find(snapshot.source->region));
-        ImGui::Text("Trim: %u x %u; Pivot: %.3f, %.3f; PPU: %.3f", snapshot.source->trimWidth,
-                    snapshot.source->trimHeight, double(snapshot.source->pivotX),
-                    double(snapshot.source->pivotY), double(snapshot.source->pixelsPerUnit));
+        capture_preview();
+        ImGui::TextWrapped("Trim: %u x %u; Pivot: %.3f, %.3f; PPU: %.3f",
+                           snapshot.source->trimWidth, snapshot.source->trimHeight,
+                           double(snapshot.source->pivotX), double(snapshot.source->pivotY),
+                           double(snapshot.source->pixelsPerUnit));
       }
-    } else if (const auto *region = draft.atlas.Find(draft.frame->region))
+    } else if (const auto *region = draft.atlas.Find(draft.frame->region)) {
       DrawAtlasSlicePreview(draft.atlas, *region);
+      capture_preview();
+    }
   }
   if (cancel) {
     ImGui::CloseCurrentPopup();

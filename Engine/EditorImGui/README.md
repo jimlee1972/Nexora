@@ -231,6 +231,21 @@ editing and creation; native acceptance independently inspects saved codec bytes
 Inspector metadata and read-only reopening. See the
 [file contract](../Editor/README.md#existing-main-project-sprite-source-edits).
 
+## Main Atlas and Clip authoring controls
+
+The Atlas/Clip modal uses compact named icon actions and wrapping rows. Shared-save scope,
+Scene Undo limits, Cancel and gutter guidance live in an information popup; errors stay visible.
+A compact changed marker compares the encoded proposal with its baseline. Clip source captions
+use owning draft labels and expose IDs on hover. Draft/history, permission, request publication
+and independent preview semantics retain their existing contract.
+
+The information popup restores its owning item and leaves the editing modal active on dismissal.
+A reserved scrollbar width stabilizes aspect-ratio previews. Original control indices 0..15 are
+unchanged; copied private observations 16..20 cover information, preview actions and rectangles.
+They add no mutation capability. The existing 1x/2x UI test gains narrow, help-dismissal,
+preview-stability and byte-conservation checks; current-source compiled/native validation remains
+pending. See [scope and historical evidence](../../Tools/Build/evidence/EditorWorkflow/Compact-Atlas-Clip-Controls-Linux.md).
+
 ## Main Sprite source Inspector
 
 With `NEXORA_HAS_2D`, the main Inspector selects imported Sprite source UUIDs and clears supported
@@ -252,6 +267,10 @@ this section's reference parsing/indexing. Controls require the current project 
 Content, stopped Play, focus and ordinary scene/recovery/modal permission. Source editing does not
 change Runtime components, transforms, C/Zig tables or any scene/asset wire. Existing material,
 mesh and reflected Inspector contracts remain independent; Scene View/Build consumers are separate.
+The existing disabled writable-project/stopped-Play hint wraps at the current content edge, so a
+narrow dock can show both conditions. Wording, color, permission gates and input behavior remain
+the same. Current-source native/layout validation is pending; see
+[the scoped feedback record](../../Tools/Build/evidence/EditorWorkflow/Narrow-Sprite-Feedback-Linux.md).
 
 For a complete selection sharing one available source, the initially collapsed **Source details**
 shows source/Atlas UUIDs, original pixel dimensions, top-left trim and Atlas region coordinates,

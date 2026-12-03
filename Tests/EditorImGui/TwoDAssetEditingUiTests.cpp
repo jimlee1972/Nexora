@@ -219,6 +219,65 @@ void Run(float dpi) {
     Check(bool(menu), "asset editing menu");
     click(*menu);
   };
+  const auto compact_controls = [&](bool clip) {
+    auto *window = ImGui::FindWindowByName("Atlas / Clip editor###editor.content.twod-asset-edit");
+    Check(window, "compact asset modal");
+    const auto original_size = window->Size;
+    const auto files = Files(root);
+    for (const auto size : {ImVec2{300, 680}, ImVec2{320, 685}}) {
+      ImGui::SetWindowSize(window, size);
+      settle();
+      const auto preview = Access::TwoDAssetEditingRect(ui, 19);
+      Check(preview.has_value(), "narrow asset preview missing");
+      for (unsigned frame = 0; frame < 8; ++frame) {
+        draw();
+        Check(Access::TwoDAssetEditingRect(ui, 19) == preview,
+              "immutable narrow preview geometry oscillated across frames");
+      }
+      for (const auto index : {0U, 1U, 13U, 14U, 16U}) {
+        const auto rect = Access::TwoDAssetEditingRect(ui, index);
+        Check(rect && (*rect)[0] >= window->InnerClipRect.Min.x &&
+                  (*rect)[1] >= window->InnerClipRect.Min.y &&
+                  (*rect)[2] <= window->InnerClipRect.Max.x &&
+                  (*rect)[3] <= window->InnerClipRect.Max.y,
+              "narrow asset toolbar clipped a control");
+      }
+    }
+    const auto help_open = [&] {
+      const auto identity =
+          window->GetID("Asset editing information###editor.content.twod-asset-info");
+      for (const auto &popup : GImGui->OpenPopupStack)
+        if (popup.PopupId == identity)
+          return true;
+      return false;
+    };
+    click(point(16));
+    Check(help_open(), "asset information action did not open its popup");
+    key(Key::F5);
+    Check(ui.TakePlayCommand() == editor::imgui::PlayCommand::None &&
+              !ui.TakeTwoDAssetEditingRequest() && Files(root) == files,
+          "asset information admitted Play, Save or IO");
+    key(Key::Escape);
+    settle();
+    Check(!help_open() && window->Active && Access::TwoDAssetEditingRect(ui, 13),
+          "information dismissal lost the editing modal");
+    if (clip) {
+      for (const auto index : {17U, 18U}) {
+        const auto rect = Access::TwoDAssetEditingRect(ui, index);
+        Check(rect && (*rect)[0] >= window->InnerClipRect.Min.x &&
+                  (*rect)[2] <= window->InnerClipRect.Max.x,
+              "narrow preview action clipped");
+      }
+      click(point(17));
+      click(point(18));
+      click(point(17));
+      Check(!ui.TakeTwoDAssetEditingRequest() && Files(root) == files,
+            "independent preview icons changed authoring or queued Save");
+    }
+    ImGui::SetWindowSize(window, original_size);
+    settle();
+    Check(Files(root) == files, "compact controls changed authored files");
+  };
   const auto before = Files(root);
   open(atlasId, true);
   const auto *modal =
@@ -227,6 +286,7 @@ void Run(float dpi) {
             modal->Pos.x + modal->Size.x <= ImGui::GetIO().DisplaySize.x &&
             modal->Pos.y + modal->Size.y <= ImGui::GetIO().DisplaySize.y,
         "asset editor modal exceeds visible display");
+  compact_controls(false);
   text(10, "3");
   key(Key::F5);
   Check(ui.TakePlayCommand() == editor::imgui::PlayCommand::None,
@@ -356,6 +416,7 @@ void Run(float dpi) {
   stage = "existing Clip controls with unrelated broken sources";
   const auto savedAtlasFiles = Files(root);
   open({303, 3}, false);
+  compact_controls(true);
   text(8, "0.375");
   text(9, "changed");
   click(point(12));
