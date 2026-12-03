@@ -1,0 +1,41 @@
+{
+  "run": 47047092059,
+  "source_sha": "6401bd554ea569140d8901dd1fe90d2825c70d4f",
+  "recipe_sha256": "7587ae148bc332fa030db76443b7f08359dfdc69a793b0b9ea12ab52d6b26a8d",
+  "verified_native_profiles": [
+    {
+      "profile": "headless",
+      "link_mode": "Modular",
+      "passed": 16,
+      "skipped": 0,
+      "artifact_id": "15691526506"
+    },
+    {
+      "profile": "client",
+      "link_mode": "Monolithic",
+      "passed": 27,
+      "skipped": 0,
+      "artifact_id": "15691412202"
+    },
+    {
+      "profile": "headless",
+      "link_mode": "Monolithic",
+      "passed": 16,
+      "skipped": 0,
+      "artifact_id": "15691615335"
+    },
+    {
+      "profile": "client",
+      "link_mode": "Modular",
+      "passed": 27,
+      "skipped": 0,
+      "artifact_id": "15692135303"
+    }
+  ],
+  "total_passed": 86,
+  "full_v2_accepted": false,
+  "continuous_24h": false,
+  "run_url": "https://github.com/jimlee1972/Nexora/actions/runs/47047092059",
+  "fix_pr": "https://github.com/jimlee1972/Nexora/pull/849",
+  "verification_scope": "downloaded_actions_summaries_junit_exact_recipe_and_client_stripping"
+}

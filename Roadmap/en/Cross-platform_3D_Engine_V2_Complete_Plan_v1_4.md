@@ -4054,19 +4054,13 @@ Budgeted Multi-world Self-play Orchestrator
 
 ## V2-M8 — Animation V2
 
-> **Authored CPU root translation, native validation pending (2026-12-03):**
-> `RootTranslationTrack` owns bounded translation keys and extracts monotonic unwrapped-clock
-> displacement across loop seams, with transactional admission and overflow rejection. The authored
-> native case feeds its output into the existing CPU character consumer; the client manual recipe
-> now requires 27 tests. See [validation status](../../Tests/Animation/root-translation-validation.md).
-> No native run or M8 completion is claimed; rotation, motion warping, compressed clip-root
-> extraction and production state/event/cook integration remain open.
-
-> **Translation-window extension, validation pending (2026-12-03):** `RootTranslationWarp`
-> freezes a curve, fixed world yaw and target window, then distributes endpoint error with smoothstep
-> differences before passing world delta to the existing character consumer. Authored cases cover
-> window edges, cross-loop sampling, partition consistency and rejection/overflow; none has run.
-> This does not close rotation-track/adaptive warping, collision feedback or complete Motion Warping.
+> **Selected Linux CPU root translation/window acceptance (2026-12-03):** ✅
+> `RootTranslationTrack` and `RootTranslationWarp` passed the actual character-consumer native
+> case in both Modular/Monolithic client profiles on main `6401bd55`. The four-profile matrix
+> passed 86 selected case executions with no skips/failures; see
+> [acceptance scope](../../Tests/Animation/root-translation-validation.md).
+> Rotation-track/adaptive warping, collision feedback, compressed clip-root extraction, production
+> graph/event/cook, GPU and complete V2-M8 remain open.
 
 > **CPU character pose consumer (2026-12-02):** ✅ `CharacterPoseRuntime` joins complete TRS
 > sampling to visible-pose history, residual velocity, interruption/reset policy and CPU
@@ -4299,6 +4293,12 @@ Build Size / Feature report foundation
 ---
 
 ## V2-M12 — V2 Hardening / Reference Projects / Shipping
+
+> **Selected Linux cloud matrix accepted (2026-12-03):** ✅ Merged main `6401bd55` passed
+> client27/headless16 in both Modular/Monolithic modes: 86 selected executions, no skips/failures,
+> with independently verified source/recipe/JUnit and client feature stripping. See
+> [actual evidence](../../Tests/Hardening/cloud-native-acceptance-2026-12-03.md).
+> This short integration profile does not close full M12/reference-project/24h/device/production gates.
 
 > **Combined cloud candidate, runtime still pending (2026-12-02):** Pinned PR831–836 sources
 > are assembled on one candidate with both optional native modules, preserved gates and a linked

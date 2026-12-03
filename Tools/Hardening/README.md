@@ -2,9 +2,10 @@
 
 This Linux-only reference exercises the already-merged AI/Core/Network closure with no Runtime,
 Renderer, RHI, Window, Editor, 2D or Showcase target. It adds no new module or dependency. It is
-implementation and static checks only: **no configure/build, CTest, native smoke or long soak has
-run**. See [validation status](../../Tests/Hardening/headless-soak-validation.md). V2-M12 and the
-five complete reference projects remain unaccepted.
+now covered by a passing short native integration smoke in the four selected Linux profiles on
+main `6401bd55`; see [actual evidence](../../Tests/Hardening/cloud-native-acceptance-2026-12-03.md).
+The standalone 60-second and 24h profiles have not run. The [original harness notes](../../Tests/Hardening/headless-soak-validation.md)
+record the earlier preparation state. V2-M12 and the five complete reference projects remain unaccepted.
 
 ## Actual workload
 
