@@ -162,7 +162,7 @@ def inspect_archive(path):
                 capture_sha256=inspected, capture_bytes_hashed=True, rendered_images_inspected=False)
 
 
-def audit(source, run_id, job_id, artifact_id, output):
+def audit(source, run_id, job_id, artifact_id, output, full_source_workflows=False):
     require(os.environ.get('GITHUB_REPOSITORY') == REPOSITORY and
             re.fullmatch('[0-9a-f]{40}', source), 'authorized repository/exact source required')
     require(all(type(i) is int and i > 0 for i in (run_id, job_id, artifact_id)),
@@ -182,6 +182,9 @@ def audit(source, run_id, job_id, artifact_id, output):
         require(archive.stat().st_size == artifact['size_in_bytes'] and
                 file_digest(archive) == artifact['digest'][7:], 'original artifact size/digest mismatch')
         report = inspect_archive(archive)
+        if full_source_workflows:
+            from AuditEditorSourceWorkflowEvidence import inspect_source_workflows
+            report.update(inspect_source_workflows(archive))
     summary = dict(audit_only=True, native_tests_executed=False,
                    archive_bytes_inspected_in_collector=True,
                    collector_source_sha=os.environ.get('GITHUB_SHA'),
@@ -202,11 +205,14 @@ def main():
     parser.add_argument('--run-id', type=int, default=os.environ.get('AUDIT_RUN_ID'))
     parser.add_argument('--job-id', default=os.environ.get('AUDIT_JOB_IDS', ''))
     parser.add_argument('--artifact-id', type=int, default=os.environ.get('AUDIT_ARTIFACT_ID'))
+    parser.add_argument('--full-source-workflows', action='store_true',
+                        default=os.environ.get('AUDIT_FULL_SOURCE_WORKFLOWS') == '1')
     parser.add_argument('--output', type=Path, default=Path('artifacts/editor-evidence-audit/linux-workflow'))
     args = parser.parse_args()
     try:
         require(re.fullmatch('[0-9]+', args.job_id), 'one original Linux job required')
-        audit(args.source, args.run_id, int(args.job_id), args.artifact_id, args.output)
+        audit(args.source, args.run_id, int(args.job_id), args.artifact_id, args.output,
+              full_source_workflows=args.full_source_workflows)
     except Exception as error:
         args.output.mkdir(parents=True, exist_ok=True)
         text = json.dumps(dict(audit_only=True, native_tests_executed=False,

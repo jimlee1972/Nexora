@@ -318,3 +318,8 @@ archives with four clean source-process receipts, interleaved5/13 and11 capture 
 This adds original artifact retrieval evidence alongside the separate Windows configured3D ZIP
 receipts. The initial c1 collector failures remain recorded; no image/native2x/physical/full-parent
 acceptance follows. See [exact source-bound observations](../Build/evidence/EditorWorkflow/Linux-Artifact-Receipts-2026-12-03.md).
+
+Optional `evidence_artifact_kind=linux-source-workflows` extends the read-only Linux contract to
+the original SDK33/services/reimport70 receipts. It preserves the existing package/log/interleaved
+routes and requires the scenario's own fields; reopen belongs only to reimport. Actual hosted
+verification of this additional mode remains pending; native/image/device acceptance is unchanged.

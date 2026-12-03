@@ -27,6 +27,7 @@ on:
         options:
           - windows-package
           - linux-workflow
+          - linux-source-workflows
 permissions:
   contents: read
 concurrency:
@@ -46,6 +47,7 @@ jobs:
           python3 Tools/Build/TestAuditEditorEvidence.py
           python3 Tools/Build/TestAuditEditorPackageEvidence.py
           python3 Tools/Build/TestAuditEditorLinuxArtifactEvidence.py
+          python3 Tools/Build/TestAuditEditorSourceWorkflowEvidence.py
       - name: Audit original logs without rerunning tests
         if: inputs.evidence_artifact_id == ''
         env:
@@ -55,7 +57,7 @@ jobs:
           AUDIT_JOB_IDS: ${{ inputs.evidence_job_ids }}
         run: python3 Tools/Build/AuditEditorEvidence.py
       - name: Inspect original package bytes and JSON without executing binaries
-        if: inputs.evidence_artifact_id != '' && inputs.evidence_artifact_kind != 'linux-workflow'
+        if: inputs.evidence_artifact_id != '' && inputs.evidence_artifact_kind != 'linux-workflow' && inputs.evidence_artifact_kind != 'linux-source-workflows'
         env:
           GH_TOKEN: ${{ github.token }}
           AUDIT_RUN_ID: ${{ inputs.evidence_run_id }}
@@ -64,13 +66,14 @@ jobs:
           AUDIT_ARTIFACT_ID: ${{ inputs.evidence_artifact_id }}
         run: python3 Tools/Build/AuditEditorPackageEvidence.py
       - name: Inspect original Linux workflow receipt bytes without executing binaries
-        if: inputs.evidence_artifact_id != '' && inputs.evidence_artifact_kind == 'linux-workflow'
+        if: inputs.evidence_artifact_id != '' && (inputs.evidence_artifact_kind == 'linux-workflow' || inputs.evidence_artifact_kind == 'linux-source-workflows')
         env:
           GH_TOKEN: ${{ github.token }}
           AUDIT_RUN_ID: ${{ inputs.evidence_run_id }}
           AUDIT_SOURCE_SHA: ${{ inputs.evidence_source_sha }}
           AUDIT_JOB_IDS: ${{ inputs.evidence_job_ids }}
           AUDIT_ARTIFACT_ID: ${{ inputs.evidence_artifact_id }}
+          AUDIT_FULL_SOURCE_WORKFLOWS: ${{ inputs.evidence_artifact_kind == 'linux-source-workflows' && '1' || '0' }}
         run: python3 Tools/Build/AuditEditorLinuxArtifactEvidence.py
       - uses: actions/upload-artifact@v4
         if: always()

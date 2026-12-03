@@ -1,5 +1,9 @@
 # Editor script workflow and Sprite integration delivery
 
+Optional full source-receipt inspection (`nexora-6t0.3.1`) is pending actual hosted verification:
+original SDK33/seven rejects/Stop and reimport70/five-phase JSON can be inspected from the same
+immutable7e archives. It adds no native execution, image review, ownership or parent acceptance.
+
 ✅ Original source7e Linux artifact byte/receipt inspection passes at reader8d in audits
 47108621065 and47108804080. Each archive verifies four clean source-process receipts,
 interleaved5 replacements/13 publications, stable counters/handles and11 capture byte hashes.

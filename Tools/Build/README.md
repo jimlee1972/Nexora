@@ -482,3 +482,11 @@ and47108804080: four clean source-process receipts, five receipt hashes, interle
 capture byte hashes per archive. Original size/digest and collector text-artifact API/upload hashes
 agree. See [the immutable receipt evidence](evidence/EditorWorkflow/Linux-Artifact-Receipts-2026-12-03.md).
 Rendered-image/native2x/physical and full-parent gates remain unaccepted.
+
+The optional `linux-source-workflows` artifact kind additionally reads the original services,
+SDK reload and reimport receipts from the same two archive contracts. It requires five phases,
+33 replacements/34 live observations, seven rejects, obsolete-result discard, Stop cancellation,
+codec80, retired finalizers0..32 and stable native handles/counters. Reimport requires32 cycle
+rows,70 publications, Build verification and its own reopen flag. Additional capture bytes are
+hashed; unknown JSON fields and command logs are excluded from the bounded text report.
+This additional mode's actual hosted inspection remains pending under `nexora-6t0.3.1`.
