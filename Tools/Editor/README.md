@@ -321,5 +321,6 @@ acceptance follows. See [exact source-bound observations](../Build/evidence/Edit
 
 Optional `evidence_artifact_kind=linux-source-workflows` extends the read-only Linux contract to
 the original SDK33/services/reimport70 receipts. It preserves the existing package/log/interleaved
-routes and requires the scenario's own fields; reopen belongs only to reimport. Actual hosted
-verification of this additional mode remains pending; native/image/device acceptance is unchanged.
+routes and requires the scenario's own fields; reopen belongs only to reimport. ✅ Actual hosted
+verification passes in reader4fac audits47123039273/47123616509 at original7e, covering SDK33/
+seven rejects/Stop and reimport70/Build/reopen. See [source identities and exact observations](../Build/evidence/EditorWorkflow/SDK33-Reimport70-Artifact-Receipts-2026-12-03.md). Native/image/device/parent acceptance remains separate.

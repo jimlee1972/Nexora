@@ -1,5 +1,11 @@
 # Nexora Graphical Editor Roadmap
 
+✅ Original7e full source receipts are verified by reader4fac audits47123039273/47123616509:
+SDK33 replacements/34 live observations/seven rejects/obsolete discard/Stop, reimport32 cycles/
+70 publications/Build/reopen and five source phases. Each archive retains eight unique JSON
+hashes and35 capture byte hashes; image/native2x/physical/full-parent gates remain separate.
+See [full source observations](../../Tools/Build/evidence/EditorWorkflow/SDK33-Reimport70-Artifact-Receipts-2026-12-03.md).
+
 ✅ Original source7e Linux artifact byte/receipt inspection passes at reader8d in audits
 47108621065 and47108804080. Each archive verifies four clean source-process receipts,
 interleaved5 replacements/13 publications, stable counters/handles and11 capture byte hashes.

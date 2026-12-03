@@ -4305,5 +4305,102 @@
     "rendered_images_inspected": false,
     "native_tests_executed_by_collectors": false,
     "full_parent_acceptance": false
+  },
+  "source7e_full_source_receipts_4fac": {
+    "evidence_file": "SDK33-Reimport70-Artifact-Receipts-2026-12-03.json",
+    "proof": {
+      "collector_source": "4fac8ee9af946ef887e8403aa0a1adf62ce0ed1c",
+      "original_source": "7e85dbcc7969e86b4b976c519400821525130fc3",
+      "original_run": 47079959707,
+      "native_tests_executed_by_collectors": false,
+      "rendered_images_inspected": false,
+      "guards_each": 38,
+      "local_static_tests": 61,
+      "collectors": [
+        {
+          "role": "editor",
+          "run": 47123039273,
+          "job": 144311852556,
+          "original_job": 144161396604,
+          "original_artifact": 15712932873,
+          "original_artifact_bytes": 50265663,
+          "original_artifact_sha256": "c79f3600591ce79b0c076449011fc904a20d52c0e812d6e650496fdb381690d4",
+          "SDK_replacements": 33,
+          "SDK_live_rows": 34,
+          "SDK_rejects": 7,
+          "SDK_reported_codec_bytes": 80,
+          "SDK_obsolete_discarded": true,
+          "SDK_Stop_cancelled": true,
+          "source_publications": 70,
+          "source_cycles": 32,
+          "reimport_reopen": true,
+          "phases_each": {
+            "reimport": 5,
+            "reload": 5,
+            "services": 5
+          },
+          "capture_hashes": 35,
+          "unique_JSON_receipt_hashes": 8,
+          "text_artifact": {
+            "id": 15731467503,
+            "bytes": 6759,
+            "sha256": "c88d3d9ea7d4c1a0481c2d1940d997385e3c173430e4aa950007e63a6eb83914"
+          }
+        },
+        {
+          "role": "desktop",
+          "run": 47123616509,
+          "job": 144313929607,
+          "original_job": 144161396487,
+          "original_artifact": 15713287509,
+          "original_artifact_bytes": 249367245,
+          "original_artifact_sha256": "1bb37568fbdd4adf85d14a45c6c2006288b13191bf67e515b2392b289bb0cd5c",
+          "SDK_replacements": 33,
+          "SDK_live_rows": 34,
+          "SDK_rejects": 7,
+          "SDK_reported_codec_bytes": 80,
+          "SDK_obsolete_discarded": true,
+          "SDK_Stop_cancelled": true,
+          "source_publications": 70,
+          "source_cycles": 32,
+          "reimport_reopen": true,
+          "phases_each": {
+            "reimport": 5,
+            "reload": 5,
+            "services": 5
+          },
+          "capture_hashes": 35,
+          "unique_JSON_receipt_hashes": 8,
+          "text_artifact": {
+            "id": 15730559941,
+            "bytes": 6745,
+            "sha256": "fffe9229f027f4d93a98946697661f8ca5396ad0a58e90e62776bebd30faf5e9"
+          }
+        }
+      ]
+    },
+    "own852_delivery": {
+      "pr": 852,
+      "url": "https://github.com/jimlee1972/Nexora/pull/852",
+      "qualified_source": "2579b5913886052c57154565392d5aa0f679ca84",
+      "expected_base": "e747081f81983e6ed290d415627f61fa0026dfc1",
+      "merge": {
+        "sha": "f91c161e6b9c6c2d00d1a7f9df2316e7a455856b",
+        "merged": true,
+        "message": "Pull Request successfully merged"
+      },
+      "full_build": 47101011942,
+      "package_audit": 47101018190,
+      "desktop_audit": 47117490079,
+      "editor_audit": 47119556142,
+      "current_head_checks": 27,
+      "expected_optional_skip": 1,
+      "required_reviews": [],
+      "review_threads": [],
+      "early_auto_merge_used": false,
+      "delivered_tree_equals_qualified_tree": true,
+      "tree_sha": "43ee7e3d5e5f84335e0676948baf6a97d63b81ae",
+      "merged_at": "2026-12-03T13:53:16Z"
+    }
   }
 }

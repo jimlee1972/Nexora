@@ -1,5 +1,10 @@
 # Nexora 圖形化 Editor Roadmap
 
+✅ 原始7e完整來源收據已由reader4fac的47123039273／47123616509核對：SDK33次替換／
+34筆即時觀察／七種拒絕／過期結果丟棄／Stop，以及重新匯入32輪／70次發布／Build／
+重新開啟與五階段來源狀態。每份附件核對八份唯一JSON及35張截圖位元組雜湊；畫面／
+原生2x／實體及完整父項仍分開維持。詳見[完整來源觀察](../../Tools/Build/evidence/EditorWorkflow/SDK33-Reimport70-Artifact-Receipts-2026-12-03.md)。
+
 ✅ 原始source7e Linux附件的位元組／收據檢視已由reader8d在47108621065及47108804080通過。
 每份附件核對四份乾淨的來源程序收據、交錯5次替換／13次發布、穩定counter／handle及11張
 截圖的位元組雜湊。初始c1收集器維持失敗；畫面／原生2x／實體及完整父項仍分開維持。

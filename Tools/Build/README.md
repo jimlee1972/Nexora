@@ -489,4 +489,5 @@ SDK reload and reimport receipts from the same two archive contracts. It require
 codec80, retired finalizers0..32 and stable native handles/counters. Reimport requires32 cycle
 rows,70 publications, Build verification and its own reopen flag. Additional capture bytes are
 hashed; unknown JSON fields and command logs are excluded from the bounded text report.
-This additional mode's actual hosted inspection remains pending under `nexora-6t0.3.1`.
+✅ Actual reader4fac audits47123039273/47123616509 verify both original7e archives: SDK33, seven rejects, Stop, reimport70, five phases, eight JSON hashes and35 PNG byte hashes each.
+See [the full source record](evidence/EditorWorkflow/SDK33-Reimport70-Artifact-Receipts-2026-12-03.md); later-head CI and unaccepted image/device/parent gates remain separate.
