@@ -1,8 +1,31 @@
 # Narrow Sprite source feedback
 
-Status: prepared from latest main; **current-source compiled/layout/native validation pending**.
+Status: presentation implementation externally merged; **fresh layout/native/image/full validation pending**.
 Task: `nexora-nqn.36`. Base: `ada72d230c0ea396cbc5377adb2d982b9bb0dde7`.
-No implementation delivery, historical cause, ED-WF-05/08/09 or milestone is accepted here.
+Its PR843 delivery is separate from acceptance. No historical cause, ED-WF-05/08/09 or milestone is accepted here.
+
+## Current-source geometry port
+
+Candidate task `nexora-nqn.36.1` starts from integrated main6401. The exact historical
+`observe-feedback.cpp` is recovered with SHA256
+`29105148fb751a0504c8e896fe264af02f130bbe903c7f4a5f6df2c600313f25`; it differs from the current
+Inspector fixture only by layout/measurement additions. The candidate adds a separate
+`--feedback-layout` mode and `editor.sprite_source_feedback_ui` CTest with its own90s limit.
+Default old fixture statements, native-producer branch and assertions remain preserved;
+the test target explicitly links the existing ImGui library for layout/font observation.
+
+The mode observes writer, read-only and actual Play state at150/280/1000 logical widths and1x/2x.
+It compares visible Combo/details spacing with the writer baseline and the complete known
+guidance's font-measured wrapped height plus item spacing. Scene/World/project file bytes must
+remain identical and original control positions must be restored. No new authoring setter,
+native event shortcut, runtime UI change or relaxed original oracle is introduced.
+
+The existing manual diagnostics entry builds this fixture and requires seven Linux cases,
+retaining its previous six and both Windows cases. Source restoration, original fixture token
+comparison, touched C++ formatting and workflow/CMake checks pass. The new compiled mode is
+**registered, NOT RUN**; user-authorized manual focused/full Actions remain required.
+This is real UI geometry, not native2x or rendered-image inspection. The older18/native1x result
+below remains bound to its failed source56 cohort and does not qualify this candidate.
 
 ## Presentation change
 
@@ -17,8 +40,9 @@ file behavior remain unchanged. This feedback slice changes only the presentatio
 ## Current-source checks
 
 Exact one-block comparison, touched-file formatting, changed-document/bilingual links and
-whitespace checks are recorded with the PR. No new tests or local compiled/native runs are
-introduced for this presentation change. Fresh representative 150/280/wide layouts at 1x/2x,
+whitespace checks are recorded with the PR. The original presentation PR added no tests; the
+separate candidate above now ports geometry observation. No local compiled/native run occurs.
+Fresh representative 150/280/wide layouts at 1x/2x,
 actual native Inspector inspection and the full applicable Linux gate remain pending a
 [user-requested manual Action](../../../../AGENTS.md#manual-build-policy-2026-12-02).
 Current baseline CI/compiler repairs remain separately owned; their previous runs cannot

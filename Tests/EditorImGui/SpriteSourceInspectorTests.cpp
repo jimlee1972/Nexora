@@ -3,8 +3,12 @@
 #include "TemporaryDirectoryCleanup.h"
 
 #include <chrono>
+#include <cmath>
 #include <fstream>
+#include <imgui.h>
+#include <imgui_internal.h>
 #include <iostream>
+#include <map>
 #include <stdexcept>
 
 using namespace nexora;
@@ -80,9 +84,20 @@ void NativeFixture(const std::filesystem::path &root) {
   std::filesystem::create_directories(root / ".nexora/scenes");
   Check(scene.Save(root / ".nexora/scenes/Main.scene"), "native scene save");
 }
-void Run(float dpi) {
+auto ProjectFiles(const std::filesystem::path &root) {
+  std::map<std::filesystem::path, std::string> result;
+  for (const auto &entry : std::filesystem::recursive_directory_iterator(root))
+    if (entry.is_regular_file()) {
+      std::ifstream input(entry.path(), std::ios::binary);
+      Check(bool(input), "feedback project file read");
+      result.emplace(entry.path().lexically_relative(root),
+                     std::string(std::istreambuf_iterator<char>(input), {}));
+    }
+  return result;
+}
+void Run(float dpi, bool feedbackLayout = false) {
   const auto root = std::filesystem::temp_directory_path() /
-                    ("nexora-sprite-inspector-" +
+                    ((feedbackLayout ? "nexora-sprite-feedback-" : "nexora-sprite-inspector-") +
                      std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
   editor::test::TemporaryDirectoryCleanup cleanup(root);
   editor::ProjectWorkspace writer, reader;
@@ -106,7 +121,10 @@ void Run(float dpi) {
   const auto initial = scene.PrepareSave()->Bytes();
   editor::ProductShell shell;
   editor::imgui::EditorImGuiHost ui;
-  ui.SetDisplay(1600, 1200, dpi);
+  if (feedbackLayout)
+    ui.SetDisplay(1600 * dpi, 1200 * dpi, dpi);
+  else
+    ui.SetDisplay(1600, 1200, dpi);
   Access::ConfigureSyntheticInput(ui);
   auto *workspace = &writer;
   auto *current = &content;
@@ -118,8 +136,16 @@ void Run(float dpi) {
     e.value1 = value1;
     ui.ProcessEvents(std::array{e});
   };
+  float observationWidth = 0;
   const auto draw = [&] {
     ui.BeginFrame();
+    if (observationWidth > 0) {
+      if (auto *window = ImGui::FindWindowByName("###nexora.inspector")) {
+        ImGui::SetWindowDock(window, 0, ImGuiCond_Always);
+        ImGui::SetWindowPos(window, {100, 40}, ImGuiCond_Always);
+        ImGui::SetWindowSize(window, {observationWidth, 1000}, ImGuiCond_Always);
+      }
+    }
     ui.DrawProductShell(shell, &scene, workspace, current, nullptr, nullptr, nullptr, &play);
     static_cast<void>(ui.EndFrame());
   };
@@ -229,10 +255,75 @@ void Run(float dpi) {
   settle();
   const auto stable = scene.PrepareSave()->Bytes();
   const auto clear = point(2);
+  std::array<float, 3> writerSpacing{};
+  const auto observeFeedback = [&](const char *access, bool blocked) {
+    if (!feedbackLayout)
+      return;
+    auto *window = ImGui::FindWindowByName("###nexora.inspector");
+    Check(window != nullptr, "actual feedback Inspector missing");
+    const auto originalSize = window->Size;
+    const auto originalPos = window->Pos;
+    const auto originalDock = window->DockId;
+    const auto positions = std::array{point(0), point(2), point(3)};
+    const auto sceneBefore = scene.PrepareSave()->Bytes();
+    const auto worldBefore = world.SaveScene(id);
+    const auto filesBefore = ProjectFiles(root);
+    constexpr std::array widths{150.0F, 280.0F, 1000.0F};
+    for (std::size_t index = 0; index < widths.size(); ++index) {
+      observationWidth = widths[index];
+      settle();
+      Check(std::abs(window->Size.x - observationWidth) < .75F,
+            "actual Inspector did not reach requested logical width");
+      const auto combo = point(0), details = point(3);
+      const auto available = window->WorkRect.GetWidth();
+      Check(available > 0, "feedback content width is empty");
+      const auto expected =
+          ImGui::CalcTextSize("Source editing requires a writable project and stopped Play.",
+                              nullptr, false, available);
+      const auto spacing = details[1] - combo[1];
+      if (!blocked)
+        writerSpacing[index] = spacing;
+      std::cout << "FEEDBACK access=" << access << " dpi=" << dpi << " width=" << observationWidth
+                << " actual_width=" << window->Size.x << " available=" << available
+                << " expected_text_height=" << expected.y << " line_height=" << ImGui::GetFontSize()
+                << " writer_spacing=" << writerSpacing[index]
+                << " item_spacing=" << ImGui::GetStyle().ItemSpacing.y
+                << " details_combo_delta=" << spacing << '\n';
+      Check(spacing > 0, "actual source controls are not vertically ordered");
+      if (blocked)
+        Check(std::abs(spacing - writerSpacing[index] - expected.y -
+                       ImGui::GetStyle().ItemSpacing.y) < .75F,
+              "blocked guidance does not reserve its complete wrapped text height");
+      Check(scene.PrepareSave()->Bytes() == sceneBefore && world.SaveScene(id) == worldBefore &&
+                ProjectFiles(root) == filesBefore,
+            "feedback inspection changed Scene, Runtime or project files");
+    }
+    observationWidth = 0;
+    ImGui::SetWindowDock(window, originalDock, ImGuiCond_Always);
+    ImGui::SetWindowPos(window, originalPos, ImGuiCond_Always);
+    ImGui::SetWindowSize(window, originalSize, ImGuiCond_Always);
+    settle();
+    const auto restored = std::array{point(0), point(2), point(3)};
+    for (std::size_t index = 0; index < positions.size(); ++index)
+      for (std::size_t axis = 0; axis < 2; ++axis) {
+        if (std::abs(positions[index][axis] - restored[index][axis]) >= .75F)
+          std::cerr << "FEEDBACK restore access=" << access << " dpi=" << dpi
+                    << " control=" << index << " axis=" << axis
+                    << " before=" << positions[index][axis] << " after=" << restored[index][axis]
+                    << '\n';
+        Check(std::abs(positions[index][axis] - restored[index][axis]) < .75F,
+              "feedback observation did not restore original control positions");
+      }
+    Check(scene.PrepareSave()->Bytes() == sceneBefore && world.SaveScene(id) == worldBefore &&
+              ProjectFiles(root) == filesBefore,
+          "feedback restoration changed authoring or Runtime");
+  };
+  observeFeedback("writer", false);
   workspace = &reader;
   current = &readonly;
   settle();
   detail("Pivot (bottom-left): 2, 2 px");
+  observeFeedback("readonly", true);
   click(point(2));
   click(point(0));
   Check(scene.PrepareSave()->Bytes() == stable, "read-only UI mutated document");
@@ -242,6 +333,7 @@ void Run(float dpi) {
   Check(play.Start(.1, [](runtime::World &, double) { return true; }), "Play fixture start");
   settle();
   detail("Original: 4 x 4 px");
+  observeFeedback("playing", true);
   click(clear);
   Check(scene.PrepareSave()->Bytes() == stable, "Play source edit admitted");
   play.Stop();
@@ -383,6 +475,11 @@ int main(int argc, char **argv) {
     if (argc == 3 && std::string_view(argv[1]) == "--write-native-fixture") {
       NativeFixture(std::filesystem::path(
           std::u8string(argv[2], argv[2] + std::char_traits<char>::length(argv[2]))));
+      return 0;
+    }
+    if (argc == 2 && std::string_view(argv[1]) == "--feedback-layout") {
+      Run(1, true);
+      Run(2, true);
       return 0;
     }
     Run(1);

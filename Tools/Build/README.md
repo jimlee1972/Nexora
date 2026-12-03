@@ -22,9 +22,17 @@ that separate source is recorded explicitly. Artifact inspection, full current-h
 2x and physical-host acceptance remain pending. Earlier-source probe passes do not validate this port.
 
 The existing manual **2D Native Regression Diagnostics** entry also builds the controls fixture,
-requires all six Linux cases (the original five plus the controls case), and uploads Atlas/Clip
+requires all seven Linux cases (the prior six plus Sprite feedback layout), and uploads Atlas/Clip
 outputs. Its Windows cases are unchanged. This focused run supplies only its selected scope;
 the applicable full Build still gates merging.
+
+`editor.sprite_source_feedback_ui` reuses the actual Inspector fixture in its separate
+`--feedback-layout` mode: writable/read-only/Play at150/280/1000 logical widths and1x/2x.
+Blocked feedback must reserve the font-measured wrapped height plus item spacing relative to
+the writer baseline. Scene, World and project files remain byte-identical; original control
+positions are restored. Its90s case and direct test-only ImGui dependency preserve the default
+fixture/native producer and original assertions. Candidate compiled validation remains pending.
+These are UI geometry checks; native2x and rendered-image inspection remain separate.
 
 The separate manual **Editor Evidence Audit** entry reads retained same-repository logs.
 Supply the original run ID, exact source SHA and completed job IDs. The hosted collector uses
@@ -34,13 +42,22 @@ original failed conclusion. Its own source and the audited source are separate f
 diagnostics still run their original jobs; audit success never satisfies a native merge gate.
 This performs evidence analysis where the logs reside; executor network settings are unchanged.
 
-The audit entry is deliberately not reusable. Native callers grant only `contents: read`; an
-audit job requesting `actions: read` inside their reusable workflow invalidates the call graph
+The concise case selection includes the registered native Atlas/Clip controls and cooked-product
+Player cases. This exposes their original status and timing alongside the ordered workflow
+cases; it does not rerun tests or infer the cause of an earlier failure from a later pass.
+
+The audit entry is deliberately not reusable. The original contents-only native call chain rejects
+an audit job requesting `actions: read` inside its reusable workflow and invalidates the call graph
 even when that job is skipped. Original integrated-main Build47044020940 fails before any job
 starts for exactly this reason. The independent audit entry keeps its own job-scoped read
-permission without increasing Build/cloud/native grants. Earlier successful direct audits below
+permission independently of native caller grants. Earlier successful direct audits below
 used the historical combined entry and did not validate its reusable call chain.
 See [the original failure and repair scope](evidence/EditorWorkflow/Audit-Permissions-2026-12-03.md).
+
+✅ Standalone manual audit47047162372 succeeds at integrated main6401, including eight parser
+tests and unchanged original e1 failure/pass/skip records. It runs no native tests. Fresh full
+Build47047103906 at the same source runs separately; neither audit success nor earlier86-test
+cloud-profile evidence at source1ff30a27 certifies that full current-main gate.
 
 Static checks use pinned PyYAML6.0.3 from `documentation-requirements.txt`:
 

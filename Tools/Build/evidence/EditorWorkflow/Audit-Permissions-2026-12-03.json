@@ -25,7 +25,7 @@
   "documentation_routing_tests_passed": 16,
   "native_workflow_identical_to": "291a7101e6c21fd97e6d608116dcbb56f9e1184e",
   "audit_job_identical_after_removing_old_selection_condition": true,
-  "full_repaired_source_ci": "pending user-authorized manual execution",
+  "full_repaired_source_ci": "Original candidate1edaa Build47045249451 has4cloudprovenancefailures; integratedmain6401 fullBuild47047103906 in progress at preparation; no full acceptance",
   "local_native_execution": false,
   "other_owner_claims_preserved": true,
   "old_product_failure": "e1 Build47017651752 cooked_product_native3.61s remains unclassified/original failed",
@@ -40,5 +40,235 @@
     ".github/workflows/editor-evidence-audit.yml": "e17b622cacefa0cac208676c8a6b59ccbe28b33327798d22d9bba32f48039ccf",
     "Tools/Build/TestWorkflowPermissions.py": "aa04816cdf9a9a4bc56ceaeed0617c5152dff7b610c9b79b26426ac54c371997",
     "Tools/Build/WorkflowPermissions.py": "dbe88f7d7f3c90add89accd98195cf0c0446fa9c3f2b78e26a84d216ad90b288"
+  },
+  "repair_candidate_source": "1edaa836e0c3f575e79ba330552a7ca0f8d71f42",
+  "integrated_verification": {
+    "source": "6401bd554ea569140d8901dd1fe90d2825c70d4f",
+    "external_merges": {
+      "848": "92ef64403933d265b9359a60ad45574487042fe8",
+      "849": "6401bd554ea569140d8901dd1fe90d2825c70d4f"
+    },
+    "performed_by_this_agent": false,
+    "manual_graph_entries": 12,
+    "static_provenance_component_files": 60,
+    "static_provenance_adjusted_files": 17,
+    "static_provenance": "passed read-only inspection; native_validation=not_run",
+    "standalone_audit": {
+      "source": "6401bd554ea569140d8901dd1fe90d2825c70d4f",
+      "run": 47047162372,
+      "job": 144049690924,
+      "job_conclusion": "success",
+      "workflow": "editor-evidence-audit.yml standalone manual-only",
+      "native_tests_executed": false,
+      "original_run": 47017651752,
+      "original_source": "e1aeace834ac71cc3476dbf851bb2b59f04a1580",
+      "original_results_unchanged_from_prior_audit": true,
+      "raw_audit_log_sha256": "9f6550930281a20ed1cd466fb8a747f8631b720b81db91df9185d7bc59529372",
+      "artifact": {
+        "id": 15690209018,
+        "bytes": 1244381,
+        "sha256": "7ff39850031cc9c94f0919bd823d5c10e908e0a7351a24f48b9dce79be14ceed",
+        "executor_zip_downloaded": false,
+        "visually_inspected": false
+      },
+      "current_full_build": 47047103906,
+      "current_full_build_result": "in_progress; not qualified by this audit"
+    },
+    "original_audited_jobs": [
+      {
+        "id": 143951379867,
+        "original_conclusion": "failure",
+        "counts": {
+          "failed": 1,
+          "not_run": 0,
+          "passed": 608,
+          "skipped": 1
+        },
+        "registry_complete": true,
+        "raw_log_sha256": "17713055b3d58a232b0c4d635d8564233ad89d6af84076d8a107c5e991f0a4f3"
+      },
+      {
+        "id": 143951379696,
+        "original_conclusion": "success",
+        "counts": {
+          "failed": 0,
+          "not_run": 0,
+          "passed": 299,
+          "skipped": 0
+        },
+        "registry_complete": true,
+        "raw_log_sha256": "3e3028ccb0fb9d83be10936e88afee9ba0cee9b91cb64f71ba91469f6e73dd26"
+      }
+    ],
+    "dependency_selected_profiles": {
+      "source": "1ff30a27e56a7b4901597287f3a8bdad49e904d0",
+      "run": 47045982090,
+      "total_required_tests": 86,
+      "full_v2_accepted": false,
+      "continuous_24h": false,
+      "profiles": [
+        {
+          "profile": "headless",
+          "link_mode": "Monolithic",
+          "source_sha": "1ff30a27e56a7b4901597287f3a8bdad49e904d0",
+          "recipe_sha256": "7587ae148bc332fa030db76443b7f08359dfdc69a793b0b9ea12ab52d6b26a8d",
+          "job_id": 144045938881,
+          "raw_job_log_sha256": "d005219b4a6c5ab0c4e27726bcc906c518ce8fb438c05cbb992c827dfc681cd4",
+          "required_test_count": 16
+        },
+        {
+          "profile": "client",
+          "link_mode": "Modular",
+          "source_sha": "1ff30a27e56a7b4901597287f3a8bdad49e904d0",
+          "recipe_sha256": "7587ae148bc332fa030db76443b7f08359dfdc69a793b0b9ea12ab52d6b26a8d",
+          "job_id": 144045938886,
+          "raw_job_log_sha256": "ad3237215f1cb30d9da8b20da5f36f32dd5a4a00057dddf668084cb02ee61da4",
+          "required_test_count": 27
+        },
+        {
+          "profile": "client",
+          "link_mode": "Monolithic",
+          "source_sha": "1ff30a27e56a7b4901597287f3a8bdad49e904d0",
+          "recipe_sha256": "7587ae148bc332fa030db76443b7f08359dfdc69a793b0b9ea12ab52d6b26a8d",
+          "job_id": 144045938942,
+          "raw_job_log_sha256": "f20cf1447a15df064c1236e6c397876a0f19c3263a46867100517f2e91f96c00",
+          "required_test_count": 27
+        },
+        {
+          "profile": "headless",
+          "link_mode": "Modular",
+          "source_sha": "1ff30a27e56a7b4901597287f3a8bdad49e904d0",
+          "recipe_sha256": "7587ae148bc332fa030db76443b7f08359dfdc69a793b0b9ea12ab52d6b26a8d",
+          "job_id": 144045939043,
+          "raw_job_log_sha256": "d087aa494d3f984f2941226c7b9742437856a85e7c0cfc04e4595a025d4b46d6",
+          "required_test_count": 16
+        }
+      ]
+    },
+    "source_file_sha256": {
+      ".github/workflows/build.yml": "ac5dc1b384253da5ffd1a42b9daa70aa85c2694fe5a2a6bab72f5b46ba1b2298",
+      ".github/workflows/cloud-integration.yml": "3482c238d4c23205bb7535c8ce34f8def0884be1c2f17f0f0879b6d5701966c8",
+      ".github/workflows/twod-native-diagnostics.yml": "c92ab76d4e1d111d7ea67b210ad843ba4b29440a687b83a571ce3cba4da95d8b",
+      ".github/workflows/editor-evidence-audit.yml": "e17b622cacefa0cac208676c8a6b59ccbe28b33327798d22d9bba32f48039ccf",
+      "Tools/Build/AuditEditorEvidence.py": "47341ad4ad5cd9ccb37a8069173321436ee6dbdbd86c735d5bba0afeb25d25a5",
+      "Tools/Build/WorkflowPermissions.py": "dbe88f7d7f3c90add89accd98195cf0c0446fa9c3f2b78e26a84d216ad90b288",
+      "Tools/Build/TestWorkflowPermissions.py": "aa04816cdf9a9a4bc56ceaeed0617c5152dff7b610c9b79b26426ac54c371997",
+      "Tools/Build/TestAuditEditorEvidence.py": "420fbeb9e012230f818ade38d86d495a7c7f56ef3ef568a2d2ce6c7272969904",
+      "Tools/Build/documentation-requirements.txt": "5241773ec196416ec02cecfc19d3bd96b17c840742c0930a5fa4af0b5e703cd2",
+      "Tools/Hardening/CloudIntegration.json": "f833535c8bc43a419994069bb31c98ebddb8aa260457a16ce5b4784bf27c3b4d",
+      "Tools/Hardening/CloudAcceptance.json": "7587ae148bc332fa030db76443b7f08359dfdc69a793b0b9ea12ab52d6b26a8d"
+    },
+    "full_build": {
+      "run": 47047103906,
+      "source": "6401bd554ea569140d8901dd1fe90d2825c70d4f",
+      "state": "in_progress at documentation preparation",
+      "accepted": false
+    },
+    "native2x_physical_zip_inspection": "not established",
+    "current_source_selected_profiles": {
+      "source": "6401bd554ea569140d8901dd1fe90d2825c70d4f",
+      "run": 47047103906,
+      "total_required_tests": 86,
+      "full_v2_accepted": false,
+      "continuous_24h": false,
+      "full_build": "in_progress; nativeEditor/platform gates still required",
+      "profiles": [
+        {
+          "profile": "client",
+          "link_mode": "Modular",
+          "source_sha": "6401bd554ea569140d8901dd1fe90d2825c70d4f",
+          "recipe_sha256": "7587ae148bc332fa030db76443b7f08359dfdc69a793b0b9ea12ab52d6b26a8d",
+          "job_id": 144052306791,
+          "raw_job_log_sha256": "3f4d2926edc83393959decdefe0f0263b814ae0e20def8ee811a1de674d9ee5e",
+          "required_test_count": 27
+        },
+        {
+          "profile": "client",
+          "link_mode": "Monolithic",
+          "source_sha": "6401bd554ea569140d8901dd1fe90d2825c70d4f",
+          "recipe_sha256": "7587ae148bc332fa030db76443b7f08359dfdc69a793b0b9ea12ab52d6b26a8d",
+          "job_id": 144052306813,
+          "raw_job_log_sha256": "78e48ceca997c843f3782cd93b9305213a6fd50d0bc91413097f40e44dea302a",
+          "required_test_count": 27
+        },
+        {
+          "profile": "headless",
+          "link_mode": "Modular",
+          "source_sha": "6401bd554ea569140d8901dd1fe90d2825c70d4f",
+          "recipe_sha256": "7587ae148bc332fa030db76443b7f08359dfdc69a793b0b9ea12ab52d6b26a8d",
+          "job_id": 144052306839,
+          "raw_job_log_sha256": "9c378771593e5254b454e9f6e3f043bcaa4b2b8511dee1b91b6eef33517b1974",
+          "required_test_count": 16
+        },
+        {
+          "profile": "headless",
+          "link_mode": "Monolithic",
+          "source_sha": "6401bd554ea569140d8901dd1fe90d2825c70d4f",
+          "recipe_sha256": "7587ae148bc332fa030db76443b7f08359dfdc69a793b0b9ea12ab52d6b26a8d",
+          "job_id": 144052306843,
+          "raw_job_log_sha256": "2cc9634d9b37120ff7e919ad1fc542ed53527029c7aa1649f4c350fbef73f6d9",
+          "required_test_count": 16
+        }
+      ]
+    }
+  },
+  "candidate_summary_selection": {
+    "task": "nexora-6t0.1.2",
+    "added_case_names": [
+      "editor.linux_twod_asset_controls",
+      "twod.cooked_product_native"
+    ],
+    "parser_tests_passed": 8,
+    "actual_original_controls_record": {
+      "source": "291a7101e6c21fd97e6d608116dcbb56f9e1184e",
+      "job": 143957214170,
+      "seconds": 78.02,
+      "status": "passed",
+      "raw_log_sha256": "b36fc2a5b59ceb04d3a6902dffa568c4b1366435eacb202a81512ee87bfc9d7b",
+      "whole_registry": "6passed/6 unchanged"
+    },
+    "current_source_native_results": "pending; no inference from source291",
+    "candidate_helper_sha256": "554ff2ae0d9d21492805f1dd72b571dbc96a401da3ce855e160905662e118600",
+    "native_oracles_or_results_changed": false,
+    "final_candidate_ci_and_delivery": "pending"
+  },
+  "native_workflow_comparison_source": "6401bd554ea569140d8901dd1fe90d2825c70d4f; before separate candidate geometry port",
+  "candidate_feedback_geometry": {
+    "task": "nexora-nqn.36.1",
+    "case": "editor.sprite_source_feedback_ui",
+    "command": "NexoraSpriteSourceInspectorTests --feedback-layout",
+    "timeout_seconds": 90,
+    "logical_widths": [
+      150,
+      280,
+      1000
+    ],
+    "dpi_scales": [
+      1,
+      2
+    ],
+    "access_states": [
+      "writer",
+      "readonly",
+      "playing"
+    ],
+    "expected_observations": 18,
+    "assertions": [
+      "blocked row spacing equals measured full guidance height+itemspacing over writer baseline",
+      "Scene and World serialized bytes unchanged",
+      "all regular project file bytes unchanged",
+      "original control positions restored"
+    ],
+    "original_fixture_and_native_producer": "preserved after removing guarded mode additions; token comparison passes",
+    "original_linux_six_and_windows_two_cases": "byte restored after removing extra fixture target and seventh selection",
+    "production_runtime_or_authoring_api_changed": false,
+    "compiled_result": "NOT RUN; pending user-authorized manual focused/full Actions",
+    "native2x_or_rendered_image_inspection": "not established",
+    "candidate_audit_selection": "editor.sprite_source_feedback_ui also included for actual case status/timing",
+    "sha256": {
+      "Tests/EditorImGui/SpriteSourceInspectorTests.cpp": "688431336a134bbf30530b52a4ce29a27014f8c5f0a82a1f9cad58cc9acd8d22",
+      "Tests/EditorImGui/CMakeLists.txt": "93cee19280c2301c49ff003f7e5f28ecd1b7da7d7ac7057470676e7801110cc2",
+      ".github/workflows/twod-native-diagnostics.yml": "d6bd0371ddddc52c2c333a90e1d1266f49f2f7eb067d650edd7cdbfdc2acc337"
+    }
   }
 }

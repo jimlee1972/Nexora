@@ -1011,10 +1011,12 @@ if(NEXORA_ENABLE_2D)
   add_test(NAME editor.build_animation_picker COMMAND NexoraBuildAnimationPickerTests)
   set_tests_properties(editor.build_animation_picker PROPERTIES TIMEOUT 90)
   target_include_directories(NexoraSpriteSourceInspectorTests PRIVATE "${PROJECT_SOURCE_DIR}/Engine/EditorImGui/src")
-  target_link_libraries(NexoraSpriteSourceInspectorTests PRIVATE Nexora::EditorImGui)
+  target_link_libraries(NexoraSpriteSourceInspectorTests PRIVATE Nexora::EditorImGui NexoraDearImGui)
   nexora_apply_defaults(NexoraSpriteSourceInspectorTests)
   add_test(NAME editor.sprite_source_inspector COMMAND NexoraSpriteSourceInspectorTests)
   set_tests_properties(editor.sprite_source_inspector PROPERTIES TIMEOUT 90)
+  add_test(NAME editor.sprite_source_feedback_ui COMMAND NexoraSpriteSourceInspectorTests --feedback-layout)
+  set_tests_properties(editor.sprite_source_feedback_ui PROPERTIES TIMEOUT 90)
   if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NEXORA_XVFB_EXECUTABLE AND NEXORA_XDOTOOL_EXECUTABLE
       AND NEXORA_ENABLE_VULKAN_BACKEND AND NEXORA_ENABLE_SLANG)
     add_test(NAME editor.linux_twod_asset_controls

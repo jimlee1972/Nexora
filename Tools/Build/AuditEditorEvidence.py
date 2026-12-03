@@ -14,6 +14,8 @@ CASES = {
     'editor.linux_twod_asset_editing', 'editor.linux_sprite_source_workflow',
     'editor.linux_sprite_source_editing', 'editor.linux_sprite_source_inspector',
     'editor.linux_display_failure_artifacts', 'editor.twod_asset_editing_ui',
+    'editor.linux_twod_asset_controls', 'twod.cooked_product_native',
+    'editor.sprite_source_feedback_ui',
 }
 STAMP = re.compile(r'^\d{4}-\d\d-\d\dT[^ ]+\s+')
 ANSI = re.compile(r'\x1b\[[0-?]*[ -/]*[@-~]')

@@ -1,7 +1,42 @@
 # Read-only audit permissions and native reusable workflows (2026-12-03)
 
-Status: repair implemented and statically verified; **full repaired-source manual CI and own-PR
-delivery pending**. Task: `nexora-6t0.1.1`. No native acceptance or milestone is completed here.
+Status: ✅ **standalone manual audit verified at integrated main6401**; complete native/platform
+CI at that source remains running. Task: `nexora-6t0.1.1`. No native acceptance or milestone is completed here.
+
+## Integrated delivery and standalone verification
+
+PR848 and other-owner PR849 were externally merged as `92ef6440` and `6401bd55`; this agent did
+not perform those merges or infer that the earlier PR-head full Builds passed. Original repair
+candidate1edaa Build47045249451 retains its four cloud provenance failures while native jobs continue.
+PR849 fixes the exact two reviewed bilingual V2 roadmap snapshots. At its separate source1ff30a27,
+the selected client27/27 twice and headless16/16 twice pass **86 required tests, zero skips** in
+Build47045982090. Full24h/V2 and current-main full acceptance are separate.
+
+✅ The new standalone **Editor Evidence Audit** entry actually passes
+[run47047162372](https://github.com/jimlee1972/Nexora/actions/runs/47047162372), job144049690924, at
+integrated main `6401bd554ea569140d8901dd1fe90d2825c70d4f`. Its eight parser tests pass and it reads
+original e1 Build47017651752/jobs143951379867/143951379696 with validated identity. The original
+608 passed/one font skip/one failure among610 and Editor299/299 remain unchanged; no native tests
+are executed. This proves the standalone manual entry, not a replacement full CI gate.
+
+The audit artifact15690209018 is1244381bytes, SHA256
+`7ff39850031cc9c94f0919bd823d5c10e908e0a7351a24f48b9dce79be14ceed`, agreeing with GitHub's API.
+Executor ZIP/image inspection remains unestablished. Fresh integrated-main full manual
+[Build47047103906](https://github.com/jimlee1972/Nexora/actions/runs/47047103906) runs separately;
+its actual final native/platform outcomes remain required. At this source the static12-entry
+permission graph and60-file provenance both pass. All earlier failed results remain retained.
+
+✅ The same main6401 full Build's four selected cloud profiles now pass **27+27+16+16=86** required
+tests with zero skips, separately bound to source6401 and recipe7587ae14 in the receipt. Its
+Editor/platform/full gate remains pending; the fullV2/continuous24h flags remain false.
+
+## Additional native case reporting
+
+Candidate task `nexora-6t0.1.2` adds only the registered `editor.linux_twod_asset_controls` and
+`twod.cooked_product_native` names to concise audit selection. Existing full per-case records
+remain unchanged. Eight parser checks pass; the retained real source291 six-case log now explicitly
+selects its original controls pass78.02s without rerunning it or claiming current-source acceptance.
+Actual source6401 records for both names and the candidate's final manual CI/delivery remain pending.
 
 ## Original integrated failure
 
@@ -27,10 +62,15 @@ the combined audit entry, not a native-test failure or evidence of a product reg
 The **Editor Evidence Audit** entry is standalone, manual-only and exposes no `workflow_call`.
 It owns its job-scoped contents-read/Actions-read grant and retains the same audit commands,
 source/run/job validation, original logs, hashes, redaction and artifact upload. It runs no native
-tests and cannot replace original failed conclusions or a full merge gate. The native diagnostics
-workflow is byte-identical to native-tested source291: its six Linux/two Windows cases, compiler
+tests and cannot replace original failed conclusions or a full merge gate. At integrated main6401,
+the native diagnostics workflow is byte-identical to native-tested source291: its six Linux/two Windows cases, compiler
 probe, inputs, deadlines, containment and uploads remain unchanged. Build/cloud/native caller
 grants are not broadened. No runtime, original fixture or test oracle changes.
+
+The subsequent candidate [Sprite feedback geometry port](Narrow-Sprite-Feedback-Linux.md) adds
+one separate fixture mode and seventh Linux selection while preserving the prior six cases
+and both Windows cases. Its new compiled validation is pending; the source6401 byte comparison
+above does not certify the later candidate.
 
 Build's existing static preflight gains a pinned YAML parser and permission-chain regression.
 The checker follows local reusable calls from manual entries even through skipped jobs. It
@@ -48,8 +88,8 @@ The existing audit parser8/8 and documentation routing16/16 pass; the YAML parse
 No local native/configure/build/CTest/packaging command is run.
 
 The [machine receipt](Audit-Permissions-2026-12-03.json) retains the original failure and static
-source bindings. The repaired source still requires user-authorized manual full Build, native
-and cloud outcomes, applicable reviews and own-PR delivery. Previous e1 cooked-product3.61s
+source bindings. Complete integrated-source full Build, native/cloud outcomes and any subsequent
+own-PR CI/review/delivery gates remain pending. Previous e1 cooked-product3.61s
 failure and all older cohorts remain original failures. External merges are delivery evidence
 only; no successful full CI at those earlier PR heads is inferred. Existing artifact-inspection,
 native2x/physical, complete ED-WF-05/08/09 and milestone gates remain open.
