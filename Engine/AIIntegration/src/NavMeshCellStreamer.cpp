@@ -30,7 +30,7 @@ bool NavMeshCellStreamer::BindCells(std::span<const NavMeshCellBinding> bindings
 bool NavMeshCellStreamer::Synchronize(const runtime::large_world::StreamingManager &manager,
                                       core::JobSystem &jobs, std::uint64_t tick) {
   using runtime::large_world::Residency;
-  if (cells_.empty() || (metrics_.tick && tick <= *metrics_.tick))
+  if (cells_.empty() || jobs.WorkerCount() == 0 || (metrics_.tick && tick <= *metrics_.tick))
     return false;
   struct Demand {
     runtime::large_world::Id cell;

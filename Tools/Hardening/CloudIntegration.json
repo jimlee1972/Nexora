@@ -164,8 +164,8 @@
       "integrated_blob": "0e049862fa008bc599d2f7b93022b6a480a13f68"
     },
     "Engine/Runtime/README.md": {
-      "reason": "Preserve reviewed source composition; document the optional Runtime-cell/NavMesh bridge and pending current-source acceptance, retaining source-pinned historical evidence and full V2/production limits.",
-      "integrated_blob": "e3408162a22e5c37bf1f16c9ee60726ba2883076"
+      "reason": "Preserve reviewed source composition and document the optional Runtime-cell/NavMesh bridge, running-pool lifetime and Modular Bounds export; native acceptance pending, with historical receipts source-pinned.",
+      "integrated_blob": "92865cabd76288daa95ee1f79e43016de374c476"
     },
     ".github/workflows/runtime-text.yml": {
       "reason": "Use an absolute workspace JUnit output location.",

@@ -13,7 +13,9 @@ conversion, authenticity, Recast import or dynamic catalog revision is inferred.
 owner requires retiring its source jobs and replacing its query scheduler/world lifetime too.
 
 Call the real `large_world::StreamingManager::Update` first, then `Synchronize(manager,jobs,tick)`
-once per strictly increasing tick. Partial Runtime budget refusal is valid: the adapter uses
+once per strictly increasing tick with a running Core pool. Pool Start/Stop must not overlap
+calls to this owner; a stopped pool refuses the frame before admission or mutation. Partial
+Runtime budget refusal is valid: the adapter uses
 actual granted residency, not rejected raw source demand. Occupied cells rank first, followed by
 Full/Hlod residency, Runtime priority, distance to occupied-cell centres and ascending cell ID.
 With no occupied cells the distance tie is zero. At most 32 tiles are selected; lower-ranked

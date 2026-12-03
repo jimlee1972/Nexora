@@ -112,6 +112,7 @@ void DemandQueriesAndPins() {
               queries.Dispatch(jobs, nav.Mesh().World(), late_tick) == 1,
           "old snapshot result awaits owner collection");
   jobs.Stop();
+  jobs.Start();
 
   Require(manager.RemoveSource(90) && manager.Update(), "remove actual runtime demand");
   Require(nav.Synchronize(manager, jobs, tick++), "bounded retirement frame");
@@ -140,6 +141,7 @@ void DemandQueriesAndPins() {
   Require(nav.Synchronize(manager, jobs, tick++), "retire final tile");
   Require(nav.Mesh().ResidentCount() == 0 && !nav.Resolve(path, start, goal),
           "old path invalidated");
+  jobs.Stop();
 }
 struct GatedSource final : INavMeshTileSource {
   std::shared_ptr<const INavMeshTileSource> files;
@@ -169,9 +171,9 @@ void CancelAndRetry() {
   NavMeshCellStreamer nav(source);
   Require(nav.BindCells(Bindings(1)), "catalog");
   std::uint64_t tick = 1;
-  Require(nav.Synchronize(manager, jobs, tick++) && nav.Metrics().pending == 1 &&
-              source->reads.load() == 0,
-          "stopped pool preserves admission without caller IO");
+  Require(!nav.Synchronize(manager, jobs, tick++) && !nav.Metrics().tick &&
+              nav.Metrics().pending == 0 && source->reads.load() == 0,
+          "stopped pool refuses frame before admission or caller IO");
   jobs.Start();
   Until(nav, manager, jobs, tick, [&] { return source->entered.load(); });
   Require(manager.SetOccupied(1, false) && manager.Update(), "lose demand while read runs");

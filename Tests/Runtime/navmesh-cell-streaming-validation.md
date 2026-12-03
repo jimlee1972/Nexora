@@ -8,7 +8,7 @@ See the [ownership and work-budget contract](../../Engine/AIIntegration/README.m
 
 Cases cover automatic demand load/retire, actual surface queries, unpublished query staleness,
 immediate rejection of a still-physical retiring corridor, strictly increasing ticks, footprint
-retention/release, cancellation of an in-flight read, stopped-pool admission, missing-file failure
+retention/release, cancellation of an in-flight read, transactional stopped-pool refusal, missing-file failure
 latching and explicit retry, immutable/duplicate/wire-key catalog refusal, occupied-first/nearby
 quota ordering, 34-cell pressure against a 32-tile limit, excessive-pin refusal, unknown manager
 cells, and Runtime memory-budget admission changes. A cooperative read gate delays a real file

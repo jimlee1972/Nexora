@@ -268,6 +268,8 @@ adapter and retains Full-resource/collision/motor authority; navigation readines
 Use the adapter's demand-aware Locate/Resolve gates for retired or quota-excluded cells. See
 [the integration contract](../AIIntegration/README.md) and
 [pending native evidence](../../Tests/Runtime/navmesh-cell-streaming-validation.md).
+Large World `Bounds` exports its existing out-of-line operations for optional module callers in
+Modular builds; the layout and calculations remain unchanged.
 
 ## V1-M7 input, UI, and localization runtime
 

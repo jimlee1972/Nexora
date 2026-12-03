@@ -26,6 +26,7 @@ public:
   bool BindCells(std::span<const NavMeshCellBinding> bindings);
   // Call after StreamingManager::Update, once per strictly increasing tick. Validation refusal
   // leaves the previous frame intact. Success can still mean pending/failed/over-quota demand.
+  // A running pool is required; Start/Stop must not overlap any call to this owner.
   // Up to two unloads, two terminal publications, two new requests/dispatches per call.
   bool Synchronize(const runtime::large_world::StreamingManager &manager, core::JobSystem &jobs,
                    std::uint64_t tick);
