@@ -1806,5 +1806,544 @@
     "final_own_pr_current_head_full_ci": "pending, independent from source6401",
     "native2x_physical_zip_or_image_inspection": "not established",
     "original_e1_cooked_failure": "3.61s failed conjunction remains unclassified; later source6401 4.99s pass is a different execution"
+  },
+  "own_b17_linux_failure_scope": {
+    "original_run_id": 47066131504,
+    "original_source_sha": "b17fa27f1c1cb880efec3f2cf62769eeef3aca07",
+    "original_run_conclusion_when_read": null,
+    "original_job": {
+      "download_errors": [
+        {
+          "error": "the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway\n",
+          "exit": 1,
+          "method": "job-log-api"
+        }
+      ],
+      "failed": [
+        {
+          "case_id": 271,
+          "log_line": 7024,
+          "name": "twod.cooked_product_native",
+          "position": 271,
+          "seconds": 3.67,
+          "status": "failed",
+          "total": 613
+        }
+      ],
+      "job_id": 144113815760,
+      "largest_registry": 613,
+      "largest_registry_complete": true,
+      "largest_registry_counts": {
+        "failed": 1,
+        "not_run": 0,
+        "passed": 611,
+        "skipped": 1
+      },
+      "log_sha256": "db3547e203dc2d87d8e6278f7948253496f64e6c742a982ae7c5da6802bb1ce9",
+      "name": "desktop (ubuntu-latest, linux-development)",
+      "original_job_conclusion": "failure",
+      "process_scopes": [
+        "323: Native process scope: cli-game-sprite-build original=0 leftovers=0 survivors=0 exit=0",
+        "324: Native process scope: cli-game-animation-build original=0 leftovers=0 survivors=0 exit=0",
+        "325: Native process scope: cli-game-source-services original=0 leftovers=0 survivors=0 exit=0",
+        "501: Native process scope: display-failure-artifacts original=0 leftovers=0 survivors=0 exit=0",
+        "507: Native process scope: game-run-console original=0 leftovers=0 survivors=0 exit=0",
+        "574: Native process scope: twod-asset-controls original=0 leftovers=0 survivors=0 exit=0",
+        "592: Native process scope: source-services original=0 leftovers=0 survivors=0 exit=0",
+        "593: Native process scope: source-reload original=0 leftovers=0 survivors=0 exit=0",
+        "594: Native process scope: source-reimport original=0 leftovers=0 survivors=0 exit=0",
+        "595: Native process scope: source-interleaved original=0 leftovers=0 survivors=0 exit=0"
+      ],
+      "skipped": [
+        {
+          "case_id": 284,
+          "log_line": 7155,
+          "name": "twod.portable_font_bake",
+          "position": 284,
+          "seconds": 0.02,
+          "status": "skipped",
+          "total": 613
+        }
+      ],
+      "source_sha": "b17fa27f1c1cb880efec3f2cf62769eeef3aca07",
+      "workflow_cases": [
+        {
+          "case_id": 271,
+          "log_line": 7024,
+          "name": "twod.cooked_product_native",
+          "position": 271,
+          "seconds": 3.67,
+          "status": "failed",
+          "total": 613
+        },
+        {
+          "case_id": 501,
+          "log_line": 11988,
+          "name": "editor.linux_display_failure_artifacts",
+          "position": 501,
+          "seconds": 20.25,
+          "status": "passed",
+          "total": 613
+        },
+        {
+          "case_id": 569,
+          "log_line": 17023,
+          "name": "editor.twod_asset_editing_ui",
+          "position": 569,
+          "seconds": 0.48,
+          "status": "passed",
+          "total": 613
+        },
+        {
+          "case_id": 573,
+          "log_line": 17079,
+          "name": "editor.sprite_source_feedback_ui",
+          "position": 573,
+          "seconds": 0.78,
+          "status": "passed",
+          "total": 613
+        },
+        {
+          "case_id": 574,
+          "log_line": 20217,
+          "name": "editor.linux_twod_asset_controls",
+          "position": 574,
+          "seconds": 68.81,
+          "status": "passed",
+          "total": 613
+        },
+        {
+          "case_id": 575,
+          "log_line": 22073,
+          "name": "editor.linux_twod_asset_editing",
+          "position": 575,
+          "seconds": 34.69,
+          "status": "passed",
+          "total": 613
+        },
+        {
+          "case_id": 576,
+          "log_line": 33375,
+          "name": "editor.linux_sprite_source_workflow",
+          "position": 576,
+          "seconds": 154.08,
+          "status": "passed",
+          "total": 613
+        },
+        {
+          "case_id": 577,
+          "log_line": 37822,
+          "name": "editor.linux_sprite_source_inspector",
+          "position": 577,
+          "seconds": 37.01,
+          "status": "passed",
+          "total": 613
+        },
+        {
+          "case_id": 579,
+          "log_line": 53477,
+          "name": "editor.linux_sprite_source_editing",
+          "position": 579,
+          "seconds": 85.25,
+          "status": "passed",
+          "total": 613
+        },
+        {
+          "case_id": 592,
+          "log_line": 54480,
+          "name": "editor.linux_packaged_source_services",
+          "position": 592,
+          "seconds": 39.16,
+          "status": "passed",
+          "total": 613
+        },
+        {
+          "case_id": 593,
+          "log_line": 54491,
+          "name": "editor.linux_packaged_source_reload",
+          "position": 593,
+          "seconds": 975.56,
+          "status": "passed",
+          "total": 613
+        },
+        {
+          "case_id": 594,
+          "log_line": 54502,
+          "name": "editor.linux_packaged_source_reimport",
+          "position": 594,
+          "seconds": 270.56,
+          "status": "passed",
+          "total": 613
+        },
+        {
+          "case_id": 595,
+          "log_line": 54513,
+          "name": "editor.linux_packaged_source_interleaved",
+          "position": 595,
+          "seconds": 203.92,
+          "status": "passed",
+          "total": 613
+        }
+      ]
+    },
+    "audit": {
+      "run_id": 47078254013,
+      "job_id": 144155101390,
+      "collector_source_sha": "b17fa27f1c1cb880efec3f2cf62769eeef3aca07",
+      "conclusion": "success",
+      "parser_tests_passed": 10,
+      "native_tests_executed": false,
+      "artifact": {
+        "digest": "sha256:b6f99d9acfb86f062d9e75a1977a9bd79c4f48e146899315edfc15ff6794f233",
+        "id": 15705396829,
+        "name": "editor-evidence-audit",
+        "size_in_bytes": 653221
+      },
+      "artifact_zip_downloaded_or_inspected": false
+    },
+    "failure": {
+      "file": "Tests/TwoD/ProductAcceptance.py",
+      "line": 214,
+      "predicate": "value['resize_generations'] >= 1 and value['entity_x'] > 0",
+      "actual_values_printed": false,
+      "cause": "UNKNOWN; not a timeout; later passes cannot diagnose historical failures"
+    },
+    "delivery": "Own PR851 remains draft and cannot merge after this failed current-head validation. Product observation diagnostics and artifact retention are pending manual validation.",
+    "historical_failures_preserved": true,
+    "local_native_execution": false,
+    "separate_windows_widget_scope": {
+      "source": "b17fa27f1c1cb880efec3f2cf62769eeef3aca07",
+      "run": 47066131504,
+      "job": 144113815757,
+      "registry": 522,
+      "counts": {
+        "passed": 521,
+        "skipped": 1,
+        "failed": 0
+      },
+      "unique_positions": 522,
+      "unique_cases": 522,
+      "relevant_rows": [
+        "261/522 Test #261: twod.portable_font_bake ..................................***Skipped   0.06 sec",
+        "497/522 Test #497: editor.twod_asset_editing_ui .............................   Passed    3.70 sec",
+        "500/522 Test #500: editor.sprite_source_inspector ...........................   Passed    3.86 sec",
+        "501/522 Test #501: editor.sprite_source_feedback_ui .........................   Passed    3.95 sec"
+      ],
+      "geometry": [
+        "501: FEEDBACK access=writer dpi=1 width=150 actual_width=150 available=120 expected_text_height=52 line_height=13 global_font_size=13 writer_spacing=26 item_spacing=4 details_combo_delta=26",
+        "501: FEEDBACK access=writer dpi=1 width=280 actual_width=280 available=250 expected_text_height=26 line_height=13 global_font_size=13 writer_spacing=26 item_spacing=4 details_combo_delta=26",
+        "501: FEEDBACK access=writer dpi=1 width=1000 actual_width=1000 available=984 expected_text_height=13 line_height=13 global_font_size=13 writer_spacing=26 item_spacing=4 details_combo_delta=26",
+        "501: FEEDBACK access=readonly dpi=1 width=150 actual_width=150 available=120 expected_text_height=52 line_height=13 global_font_size=13 writer_spacing=26 item_spacing=4 details_combo_delta=82",
+        "501: FEEDBACK access=readonly dpi=1 width=280 actual_width=280 available=250 expected_text_height=26 line_height=13 global_font_size=13 writer_spacing=26 item_spacing=4 details_combo_delta=56",
+        "501: FEEDBACK access=readonly dpi=1 width=1000 actual_width=1000 available=984 expected_text_height=13 line_height=13 global_font_size=13 writer_spacing=26 item_spacing=4 details_combo_delta=43",
+        "501: FEEDBACK access=playing dpi=1 width=150 actual_width=150 available=120 expected_text_height=52 line_height=13 global_font_size=13 writer_spacing=26 item_spacing=4 details_combo_delta=82",
+        "501: FEEDBACK access=playing dpi=1 width=280 actual_width=280 available=250 expected_text_height=26 line_height=13 global_font_size=13 writer_spacing=26 item_spacing=4 details_combo_delta=56",
+        "501: FEEDBACK access=playing dpi=1 width=1000 actual_width=1000 available=984 expected_text_height=13 line_height=13 global_font_size=13 writer_spacing=26 item_spacing=4 details_combo_delta=43",
+        "501: FEEDBACK access=writer dpi=2 width=150 actual_width=150 available=120 expected_text_height=52 line_height=13 global_font_size=26 writer_spacing=26 item_spacing=4 details_combo_delta=26",
+        "501: FEEDBACK access=writer dpi=2 width=280 actual_width=280 available=250 expected_text_height=26 line_height=13 global_font_size=26 writer_spacing=26 item_spacing=4 details_combo_delta=26",
+        "501: FEEDBACK access=writer dpi=2 width=1000 actual_width=1000 available=984 expected_text_height=13 line_height=13 global_font_size=26 writer_spacing=26 item_spacing=4 details_combo_delta=26",
+        "501: FEEDBACK access=readonly dpi=2 width=150 actual_width=150 available=120 expected_text_height=52 line_height=13 global_font_size=26 writer_spacing=26 item_spacing=4 details_combo_delta=82",
+        "501: FEEDBACK access=readonly dpi=2 width=280 actual_width=280 available=250 expected_text_height=26 line_height=13 global_font_size=26 writer_spacing=26 item_spacing=4 details_combo_delta=56",
+        "501: FEEDBACK access=readonly dpi=2 width=1000 actual_width=1000 available=984 expected_text_height=13 line_height=13 global_font_size=26 writer_spacing=26 item_spacing=4 details_combo_delta=43",
+        "501: FEEDBACK access=playing dpi=2 width=150 actual_width=150 available=120 expected_text_height=52 line_height=13 global_font_size=26 writer_spacing=26 item_spacing=4 details_combo_delta=82",
+        "501: FEEDBACK access=playing dpi=2 width=280 actual_width=280 available=250 expected_text_height=26 line_height=13 global_font_size=26 writer_spacing=26 item_spacing=4 details_combo_delta=56",
+        "501: FEEDBACK access=playing dpi=2 width=1000 actual_width=1000 available=984 expected_text_height=13 line_height=13 global_font_size=26 writer_spacing=26 item_spacing=4 details_combo_delta=43"
+      ],
+      "native2x_or_images_accepted": false
+    },
+    "separate_macos_widget_scope": {
+      "source": "b17fa27f1c1cb880efec3f2cf62769eeef3aca07",
+      "run": 47066131504,
+      "job": 144113815884,
+      "job_conclusion": "success",
+      "registered": 493,
+      "counts": {
+        "passed": 492,
+        "skipped": 1,
+        "failed": 0,
+        "not_run": 0
+      },
+      "skipped": [
+        {
+          "position": 238,
+          "total": 493,
+          "case_id": 238,
+          "name": "twod.portable_font_bake",
+          "status": "skipped",
+          "seconds": 0.08,
+          "log_line": 5898
+        }
+      ],
+      "ui_cases": [
+        {
+          "position": 468,
+          "total": 493,
+          "case_id": 468,
+          "name": "editor.twod_asset_editing_ui",
+          "status": "passed",
+          "seconds": 1.19,
+          "log_line": 8096
+        },
+        {
+          "position": 471,
+          "total": 493,
+          "case_id": 471,
+          "name": "editor.sprite_source_inspector",
+          "status": "passed",
+          "seconds": 1.43,
+          "log_line": 8123
+        },
+        {
+          "position": 472,
+          "total": 493,
+          "case_id": 472,
+          "name": "editor.sprite_source_feedback_ui",
+          "status": "passed",
+          "seconds": 1.59,
+          "log_line": 8152
+        }
+      ],
+      "feedback_rows": [
+        {
+          "access": "writer",
+          "dpi": 1.0,
+          "width": 150.0,
+          "actual_width": 150.0,
+          "available": 120.0,
+          "expected_text_height": 52.0,
+          "line_height": 13.0,
+          "global_font_size": 13.0,
+          "writer_spacing": 26.0,
+          "item_spacing": 4.0,
+          "details_combo_delta": 26.0
+        },
+        {
+          "access": "writer",
+          "dpi": 1.0,
+          "width": 280.0,
+          "actual_width": 280.0,
+          "available": 250.0,
+          "expected_text_height": 26.0,
+          "line_height": 13.0,
+          "global_font_size": 13.0,
+          "writer_spacing": 26.0,
+          "item_spacing": 4.0,
+          "details_combo_delta": 26.0
+        },
+        {
+          "access": "writer",
+          "dpi": 1.0,
+          "width": 1000.0,
+          "actual_width": 1000.0,
+          "available": 984.0,
+          "expected_text_height": 13.0,
+          "line_height": 13.0,
+          "global_font_size": 13.0,
+          "writer_spacing": 26.0,
+          "item_spacing": 4.0,
+          "details_combo_delta": 26.0
+        },
+        {
+          "access": "readonly",
+          "dpi": 1.0,
+          "width": 150.0,
+          "actual_width": 150.0,
+          "available": 120.0,
+          "expected_text_height": 52.0,
+          "line_height": 13.0,
+          "global_font_size": 13.0,
+          "writer_spacing": 26.0,
+          "item_spacing": 4.0,
+          "details_combo_delta": 82.0
+        },
+        {
+          "access": "readonly",
+          "dpi": 1.0,
+          "width": 280.0,
+          "actual_width": 280.0,
+          "available": 250.0,
+          "expected_text_height": 26.0,
+          "line_height": 13.0,
+          "global_font_size": 13.0,
+          "writer_spacing": 26.0,
+          "item_spacing": 4.0,
+          "details_combo_delta": 56.0
+        },
+        {
+          "access": "readonly",
+          "dpi": 1.0,
+          "width": 1000.0,
+          "actual_width": 1000.0,
+          "available": 984.0,
+          "expected_text_height": 13.0,
+          "line_height": 13.0,
+          "global_font_size": 13.0,
+          "writer_spacing": 26.0,
+          "item_spacing": 4.0,
+          "details_combo_delta": 43.0
+        },
+        {
+          "access": "playing",
+          "dpi": 1.0,
+          "width": 150.0,
+          "actual_width": 150.0,
+          "available": 120.0,
+          "expected_text_height": 52.0,
+          "line_height": 13.0,
+          "global_font_size": 13.0,
+          "writer_spacing": 26.0,
+          "item_spacing": 4.0,
+          "details_combo_delta": 82.0
+        },
+        {
+          "access": "playing",
+          "dpi": 1.0,
+          "width": 280.0,
+          "actual_width": 280.0,
+          "available": 250.0,
+          "expected_text_height": 26.0,
+          "line_height": 13.0,
+          "global_font_size": 13.0,
+          "writer_spacing": 26.0,
+          "item_spacing": 4.0,
+          "details_combo_delta": 56.0
+        },
+        {
+          "access": "playing",
+          "dpi": 1.0,
+          "width": 1000.0,
+          "actual_width": 1000.0,
+          "available": 984.0,
+          "expected_text_height": 13.0,
+          "line_height": 13.0,
+          "global_font_size": 13.0,
+          "writer_spacing": 26.0,
+          "item_spacing": 4.0,
+          "details_combo_delta": 43.0
+        },
+        {
+          "access": "writer",
+          "dpi": 2.0,
+          "width": 150.0,
+          "actual_width": 150.0,
+          "available": 120.0,
+          "expected_text_height": 52.0,
+          "line_height": 13.0,
+          "global_font_size": 26.0,
+          "writer_spacing": 26.0,
+          "item_spacing": 4.0,
+          "details_combo_delta": 26.0
+        },
+        {
+          "access": "writer",
+          "dpi": 2.0,
+          "width": 280.0,
+          "actual_width": 280.0,
+          "available": 250.0,
+          "expected_text_height": 26.0,
+          "line_height": 13.0,
+          "global_font_size": 26.0,
+          "writer_spacing": 26.0,
+          "item_spacing": 4.0,
+          "details_combo_delta": 26.0
+        },
+        {
+          "access": "writer",
+          "dpi": 2.0,
+          "width": 1000.0,
+          "actual_width": 1000.0,
+          "available": 984.0,
+          "expected_text_height": 13.0,
+          "line_height": 13.0,
+          "global_font_size": 26.0,
+          "writer_spacing": 26.0,
+          "item_spacing": 4.0,
+          "details_combo_delta": 26.0
+        },
+        {
+          "access": "readonly",
+          "dpi": 2.0,
+          "width": 150.0,
+          "actual_width": 150.0,
+          "available": 120.0,
+          "expected_text_height": 52.0,
+          "line_height": 13.0,
+          "global_font_size": 26.0,
+          "writer_spacing": 26.0,
+          "item_spacing": 4.0,
+          "details_combo_delta": 82.0
+        },
+        {
+          "access": "readonly",
+          "dpi": 2.0,
+          "width": 280.0,
+          "actual_width": 280.0,
+          "available": 250.0,
+          "expected_text_height": 26.0,
+          "line_height": 13.0,
+          "global_font_size": 26.0,
+          "writer_spacing": 26.0,
+          "item_spacing": 4.0,
+          "details_combo_delta": 56.0
+        },
+        {
+          "access": "readonly",
+          "dpi": 2.0,
+          "width": 1000.0,
+          "actual_width": 1000.0,
+          "available": 984.0,
+          "expected_text_height": 13.0,
+          "line_height": 13.0,
+          "global_font_size": 26.0,
+          "writer_spacing": 26.0,
+          "item_spacing": 4.0,
+          "details_combo_delta": 43.0
+        },
+        {
+          "access": "playing",
+          "dpi": 2.0,
+          "width": 150.0,
+          "actual_width": 150.0,
+          "available": 120.0,
+          "expected_text_height": 52.0,
+          "line_height": 13.0,
+          "global_font_size": 26.0,
+          "writer_spacing": 26.0,
+          "item_spacing": 4.0,
+          "details_combo_delta": 82.0
+        },
+        {
+          "access": "playing",
+          "dpi": 2.0,
+          "width": 280.0,
+          "actual_width": 280.0,
+          "available": 250.0,
+          "expected_text_height": 26.0,
+          "line_height": 13.0,
+          "global_font_size": 26.0,
+          "writer_spacing": 26.0,
+          "item_spacing": 4.0,
+          "details_combo_delta": 56.0
+        },
+        {
+          "access": "playing",
+          "dpi": 2.0,
+          "width": 1000.0,
+          "actual_width": 1000.0,
+          "available": 984.0,
+          "expected_text_height": 13.0,
+          "line_height": 13.0,
+          "global_font_size": 26.0,
+          "writer_spacing": 26.0,
+          "item_spacing": 4.0,
+          "details_combo_delta": 43.0
+        }
+      ],
+      "feedback_observations": 18,
+      "fixture_sha256": "8169f1d41c34334418f11481be64e2bcf0fd5f2086db43e47358698ff61980c7",
+      "connector_decoded_log_sha256": "665db621dbb41a1c2a0e3ab7d1aab2f536e52b24c42f735827087a175f9e95fa",
+      "full_build": "still running; not qualified by macOS job alone",
+      "native2x_physical_or_zip_image_inspection": "not established"
+    }
   }
 }

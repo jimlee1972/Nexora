@@ -26,6 +26,15 @@ requires all seven Linux cases (the prior six plus Sprite feedback layout), and 
 outputs. Its Windows cases are unchanged. This focused run supplies only its selected scope;
 the applicable full Build still gates merging.
 
+The focused Linux job additionally builds the cooked-product host/compiler and requires the
+original `twod.cooked_product_native` case separately after the seven Editor cases. Its report
+and acknowledged SAVE position are emitted before final assertions, and both focused/full desktop
+uploaders retain `artifacts/twod-product-native/` on failure. Native commands,900 frames, waits,
+predicates and90s remain intact. This diagnostic addition awaits manual validation at its source.
+Original sourceb17 full Linux records611 passed/one font skip/one cooked-product failure/613;
+read-only audit47078254013 preserves that failure and its raw hash. Actual conjunction values
+were absent there, as in sourcee1; no cause is inferred from later passes.
+
 `editor.sprite_source_feedback_ui` reuses the actual Inspector fixture in its separate
 `--feedback-layout` mode: writable/read-only/Play at150/280/1000 logical widths and1x/2x.
 Blocked feedback must reserve the font-measured wrapped height plus item spacing relative to

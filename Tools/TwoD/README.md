@@ -279,6 +279,13 @@ The native driver waits for the presented glyph, then uses bounded physical XTES
 and mouse SAVE clicks until a checksum-valid schema-1 slot contains positive X movement. Only
 then does it release the key and click OPEN; final position must match the acknowledged SAVE.
 Missing movement or publication still fails, and host stderr is retained on acknowledgement failure.
+The native driver emits its actual JSON report and acknowledged SAVE position before checking
+final predicates, so a failed conjunction retains the observed values in the CTest log. Manual
+desktop and focused native diagnostics retain `artifacts/twod-product-native/` even on failure.
+The focused workflow runs this original 90-second case separately after its seven Editor cases;
+it does not change the 900-frame, resize, movement or SAVE/OPEN requirements. This diagnostic
+addition awaits its own source-bound manual validation. Original sourcee1 and sourceb17 failures
+printed neither conjunction operand; later passing runs do not establish their causes.
 This replaces the assumption that one key press plus a fixed delay proves a simulation update.
 Software Vulkan, fixture text and null audio do not accept physical Windows devices, DPI/font
 appearance, minimum-PC performance or the full M7 target-host gate.

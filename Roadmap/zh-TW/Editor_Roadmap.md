@@ -1,5 +1,16 @@
 # Nexora 圖形化 Editor Roadmap
 
+### 自身 PR851 sourceb17：完整 Linux 驗證失敗（2026-12-03）
+
+手動 Build47066131504 的 Linux desktop 完成613項：611通過、一項字型跳過，
+一項 `twod.cooked_product_native` 在3.67秒失敗。resize／movement 合取斷言未印出數值，
+成因仍不明。✅ SDK重載975.56秒、重新匯入270.56秒、交錯203.92秒、GUI來源流程154.08秒、
+原生Atlas／Clip34.69秒及提示UI0.78秒分開通過。唯讀 audit47078254013 保留精確來源／
+工作／雜湊，未重跑原生測試。PR851維持草稿，失敗後不可合併。已補入實際報告診斷與
+product產物保留，待對應來源手動驗證；斷言、900 frames、等待及90秒限制維持不變。
+完整ED-WF／平台／畫面關卡與里程碑計數仍未完成。
+詳見[對應來源紀錄](../../Tools/Build/evidence/EditorWorkflow/ED-WF-05-08-09-Hosted-2026-12-03.md)。
+
 ### ✅ 窄版 Sprite 提示：18組 Linux 幾何觀察已驗證
 
 獨立90秒 Inspector fixture 模式將歷史18組觀察納入正式案例：可寫／唯讀／Play、

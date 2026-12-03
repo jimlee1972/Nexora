@@ -1,5 +1,17 @@
 # Nexora Graphical Editor Roadmap
 
+### Own PR851 sourceb17: full Linux validation failed (2026-12-03)
+
+Manual Build47066131504 Linux desktop completes613 cases:611 passed, one portable-font skip,
+one `twod.cooked_product_native` failure in3.67s. The resize/movement conjunction prints neither
+value, so its cause remains unknown. ✅ SDK reload975.56s, reimport270.56s, interleaved203.92s,
+GUI source workflow154.08s, native Atlas/Clip34.69s and feedback UI0.78s pass separately.
+Read-only audit47078254013 retains exact source/job/hash evidence without rerunning native tests.
+PR851 remains draft and cannot merge after this failure. Actual report diagnostics and product
+artifact retention are added pending current-source manual validation; predicates,900 frames,
+waits and90s stay unchanged. Full ED-WF/platform/image gates and milestone counts stay open.
+See [the source-bound record](../../Tools/Build/evidence/EditorWorkflow/ED-WF-05-08-09-Hosted-2026-12-03.md).
+
 ### ✅ Narrow Sprite feedback — 18 Linux geometry observations verified
 
 A separate90s Inspector fixture mode ports the historical18 observations into a registered

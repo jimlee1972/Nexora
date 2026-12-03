@@ -45,6 +45,12 @@ jobs:
         run: |
           ctest --preset linux-development -N -R '^editor\.(linux_reflected_arrays|linux_build_diagnostics|reflected_array_ui|reflected_inspector_ui|sprite_mask_native|linux_twod_asset_controls|sprite_source_feedback_ui)$' | grep -q 'Total Tests: 7'
           ctest --preset linux-development -V -R '^editor\.(linux_reflected_arrays|linux_build_diagnostics|reflected_array_ui|reflected_inspector_ui|sprite_mask_native|linux_twod_asset_controls|sprite_source_feedback_ui)$' --output-log build/linux-development/focused-native-tests.log
+      - name: Build the cooked-product observation targets
+        run: cmake --build --preset linux-development --target NexoraZigTwoD NexoraTwoDAssetCompiler --parallel 4
+      - name: Require and run the original cooked-product native case
+        run: |
+          ctest --preset linux-development -N -R '^twod\.cooked_product_native$' | grep -q 'Total Tests: 1'
+          ctest --preset linux-development -V -R '^twod\.cooked_product_native$' --output-log build/linux-development/cooked-product-native-tests.log
       - name: Observe pinned compiler failure semantics after the native test
         if: always()
         run: |
@@ -73,11 +79,13 @@ jobs:
           name: twod-native-regression-diagnostics
           path: |
             build/linux-development/focused-native-tests.log
+            build/linux-development/cooked-product-native-tests.log
             build/linux-development/Testing/Temporary/LastTest.log
             build/linux-development/artifacts/editor-reflected-arrays/
             build/linux-development/artifacts/editor-sprite-masks/
             build/linux-development/artifacts/editor-atlas-clip/
             build/linux-development/artifacts/native-build-diagnostics/
+            build/linux-development/artifacts/twod-product-native/
           if-no-files-found: warn
 
   windows-native:
