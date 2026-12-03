@@ -1017,6 +1017,16 @@ if(NEXORA_ENABLE_2D)
   set_tests_properties(editor.sprite_source_inspector PROPERTIES TIMEOUT 90)
   if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NEXORA_XVFB_EXECUTABLE AND NEXORA_XDOTOOL_EXECUTABLE
       AND NEXORA_ENABLE_VULKAN_BACKEND AND NEXORA_ENABLE_SLANG)
+    add_test(NAME editor.linux_twod_asset_controls
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/NativeProcessScope.py"
+        --name twod-asset-controls
+        --receipt-dir "${CMAKE_BINARY_DIR}/artifacts/editor-atlas-clip/controls-process-scope"
+        -- "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/LinuxTwoDAssetControls.py"
+        --editor "$<TARGET_FILE:NexoraEditor>" --fixture "$<TARGET_FILE:NexoraTwoDAssetEditingUiTests>"
+        --xvfb "${NEXORA_XVFB_EXECUTABLE}" --xdotool "${NEXORA_XDOTOOL_EXECUTABLE}"
+        --evidence-dir "${CMAKE_BINARY_DIR}/artifacts/editor-atlas-clip/controls")
+    set_tests_properties(editor.linux_twod_asset_controls PROPERTIES TIMEOUT 120 RUN_SERIAL TRUE
+      LABELS "editor;twod;vulkan;virtual-display" WORKING_DIRECTORY "${CMAKE_BINARY_DIR}")
     if(TARGET NexoraProjectPlayer AND NEXORA_ENABLE_PROJECT_PLAYER_NATIVE)
       add_test(NAME editor.linux_twod_asset_editing
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/LinuxTwoDAssetEditing.py"

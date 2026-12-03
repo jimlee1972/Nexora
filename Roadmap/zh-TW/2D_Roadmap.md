@@ -1,5 +1,18 @@
 # Nexora 2D 引擎 Roadmap
 
+### ED-WF-05 → ED-WF-08 → ED-WF-09：雲端 sourcee1 核對（2026-12-03）
+
+✅ `e1aeace8` 的原始原生 SDK33次／七次拒絕／Stop取消、五階段服務、重新匯入70次、
+交錯5／13與 GUI 儲存／唯讀重開／Build／刪除來源後搬移 Player 均通過。獨立 Editor299/299
+通過；完整 Linux610仍失敗：608通過、一項字型跳過、一項 cooked-product resize／movement
+斷言失敗。[依序證據與收據](../../Tools/Build/evidence/EditorWorkflow/ED-WF-05-08-09-Hosted-2026-12-03.md)保留原始工作結論與分開的唯讀 collector；
+下方歷史輪次各自的來源／失敗也保留。完整 ED-WF-05／08／09、平台／實體及當前提交 CI／
+交付仍未完成；**6/9**、**0/8**、**9/11**與其他認領不變。
+
+✅ 同份收據現也分開記錄原始已發布 main48c：Editor299/299，Linux610 中609通過、
+一項字型跳過、零失敗，包含上述原生流程；但整個 Build 仍有四個 cloud provenance 失敗。
+唯讀 audit47033314639 未重跑原生測試，不判定後續 e1 失敗成因，也不驗收較新 PR 提交。
+
 ### ED-WF-05 → ED-WF-08 → ED-WF-09：後續 source55 雲端結果（2026-12-02）
 
 [最新一輪紀錄](../../Tools/Build/evidence/EditorWorkflow/ED-WF-05-08-09-Cloud-ReloadFailure-2026-12-02.md)維持**未驗收**：Development

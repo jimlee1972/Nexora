@@ -1,26 +1,69 @@
 # Nexora 圖形化 Editor Roadmap
 
+### ED-WF-05 → ED-WF-08 → ED-WF-09：對應來源雲端結果（2026-12-03）
+
+✅ `e1aeace8` 的原始原生 SDK 重載完成33次替換／七次拒絕與 Stop 取消；五階段服務、
+重新匯入70次、交錯5／13，以及 GUI 儲存／唯讀重開／Build／刪除來源後搬移 Player 均通過。
+獨立 Linux Editor 為 **299/299**、零跳過；完整 Linux desktop 仍失敗：共610項，
+**608通過、一項字型跳過、一項 cooked-product 原生失敗**。失敗的 resize／movement
+斷言未印出數值，原因未明；Mac／Windows widget 通過且字型跳過明列。
+詳見[依序核對與收據](../../Tools/Build/evidence/EditorWorkflow/ED-WF-05-08-09-Hosted-2026-12-03.md)。
+其他 owner 的 PR845 尚未交付；PR846 須通過自身目前提交的 CI／審查才自動合併。
+完整 ED-WF-05／08／09、目標主機關卡及里程碑計數維持不變。
+
+✅ 已分開取得原始已發布 main `48c7e4fd` 證據：Editor299/299，以及完整 Linux610 中
+609通過、一項字型跳過、零失敗，包含 SDK33、重新匯入70次、交錯5／13與 GUI Build／搬移。
+同一份依序收據透過 audit47033314639 分開綁定原始日誌，未重跑原生測試。整個 main Build
+仍因四個 cloud provenance 檢查失敗；sourcee1 後續 cooked-product 失敗保留，兩輪均不驗收較新 PR 提交。
+
+### ✅ 唯讀雲端證據核對：限定執行已驗證
+
+既有手動診斷入口增加明確的唯讀核對模式，供大型日誌讀取不可用時，摘要同一儲存庫中
+已完成工作的原始日誌。來源／run／job 關聯、原結論、跳過／失敗案例及原始雜湊均保留，
+不重跑原生測試。collector `958c3145` 的手動 audit47030724600 成功，保留 e1 原始 Linux
+失敗與 Editor299 項通過。這是證據分析，不是新的原生驗收或替代合併條件；
+[核對契約](../../Tools/Build/README.md)將各項狀態分開保留。
+
+### 雲端工作流程附件清單：待驗證
+
+兩個可跑 Linux 的 Build 上傳清單已納入既有 SDK／來源交錯發布截圖與原生程序範圍收據。
+這項修正只保留輸出，不改測試或合併條件。目前 main 的手動
+[Build 47016844646](https://github.com/jimlee1972/Nexora/actions/runs/47016844646)
+驗證的是此清單變更前的 `48c7e4fd`。靜態準備不代表原生成功、附件讀取或
+ED-WF-05／08／09 完成，詳見[上傳範圍](../../Tools/Build/README.md)。里程碑計數與其他認領不變。
+
+✅ 獨立的實際 X11 Atlas／Clip 控制案例已在 `291a7101` 通過：78.02 秒、十張截圖、
+十個編輯檔案雜湊不變、程序零存活。六個選定 Linux 案例全通過，附件上傳成功；
+兩個選定 Windows 回歸也在相同來源通過。
+[對應來源證據](../../Tools/Build/evidence/EditorWorkflow/Compact-Atlas-Clip-Hosted-2026-12-03.md)也記錄
+✅ main `48c7e4fd` 的獨立 1x／2x widget 已通過，UI 程式碼位元組相同。
+該 macOS 工作共 491 項，490 通過、一項字型測試跳過。
+附件檢視、當前提交的完整 CI 及原生 2x／實體主機仍待驗證。
+既有原生編輯／Build 案例與期限不變。
+
 ### 精簡 Atlas／Clip 與 Sprite 提示：待目前來源 CI
 
 Atlas／Clip 常用動作採具名稱提示的圖示、窄列換行與按需展開的共用資產說明，來源改用
 可讀標籤。既有 1x／2x UI 檢查增加窄面板、說明／預覽及檔案不變案例；Sprite 權限提示
-也依 Inspector 邊界換行。原權限、歷史與預覽契約不變。目前僅有靜態檢查，先前聚焦通過
-屬於另外保留的失敗完整驗收。此來源的版面／原生／完整 CI 與交付仍待完成，詳見
+也依 Inspector 邊界換行。原權限、歷史與預覽契約不變。UI 實作已合併；Atlas／Clip
+原生 1x 控制與獨立 1x／2x widget 只在上述各自來源通過。Sprite 提示、附件檢視與當前完整 CI
+仍是分開的待驗證項目；先前失敗輪次保留、原因未結案，詳見
 [Atlas／Clip 範圍](../../Tools/Build/evidence/EditorWorkflow/Compact-Atlas-Clip-Controls-Linux.md)及
 [Sprite 提示範圍](../../Tools/Build/evidence/EditorWorkflow/Narrow-Sprite-Feedback-Linux.md)。
 ED-WF-05／08／09 與里程碑計數不變。
 
-### 顯示啟動失敗資訊：待手動 CI
+### ✅ 顯示啟動失敗資訊：受控原生驗證通過
 
 指定專案的顯示驗收在原有 15 秒等待失敗後、清理前，呼叫既有且有界限的程序／X11
 觀察器。它保留狀態，不接受遲到視窗，也不改變失敗結果、輸入、像素或權限。
-此診斷接點從較新的 main 實作；編譯／原生與失敗路徑驗證仍待使用者要求的手動 Action。
+此診斷接點已合併；sourcee1 兩個 Linux 工作的受控原生失敗驗證均通過，保留原始 fixture 退出碼1。
 它不交付已保留的失敗 UI 覆蓋，也不判定啟動失敗根因。詳見[範圍與證據](../../Tools/Build/evidence/EditorWorkflow/Display-Startup-Context-Linux.md)。
 ED-WF-05／08／09 與里程碑計數維持不變。
 
 另一項[失敗 artifact 修正](../../Tools/Build/evidence/EditorWorkflow/Display-Failure-Artifacts-Linux.md)
-在清理後封存顯示驗收的專案／狀態，供兩個可跑 Linux 的 CI 工作上傳。靜態檔案系統檢查通過；
-目前來源的原生／上傳驗證及交付仍待完成，不關閉啟動根因、ED-WF 驗收或任何里程碑。
+在清理後封存顯示驗收的專案／狀態，供兩個可跑 Linux 的 CI 工作上傳。靜態檔案系統及
+sourcee1 雲端受控失敗驗證通過；executor 附件檢視及當前提交完整 CI 仍待完成，
+不關閉啟動根因、ED-WF 驗收或任何里程碑。
 
 ### ED-WF-05 → ED-WF-08 → ED-WF-09：後續 source55 雲端結果（2026-12-02）
 

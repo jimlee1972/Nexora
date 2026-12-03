@@ -233,6 +233,27 @@ Inspector metadata and read-only reopening. See the
 
 ## Main Atlas and Clip authoring controls
 
+✅ Original sourcee1 hosted cases pass native Atlas/Clip authoring, GUI save/read-only reopen,
+Build and a source-free relocated Player. SDK reload33/rejections7, services five phases,
+reimport70 and interleaved5/13 pass separately. Editor299/299 succeeds, while full Linux610 still
+has one cooked-product failure and one font skip. See [the ordered source-bound results](../../Tools/Build/evidence/EditorWorkflow/ED-WF-05-08-09-Hosted-2026-12-03.md);
+full current-head CI, ED-WF parents and platform/physical gates remain open.
+
+✅ Separately recovered published main48c logs confirm the same original native scopes:
+Editor299/299, full Linux609 passed/one font skip/610, zero failures. The linked receipt distinguishes
+this earlier source's cloud provenance failures from the later e1 cooked-product native failure;
+both whole Builds remain failed and neither qualifies this later PR head.
+
+`editor.linux_twod_asset_controls` is a separately contained real-X11 acceptance case for compact
+controls, Help dismissal, narrow toolbars and preview pixels. It records authored-byte
+conservation and screenshots under the existing Atlas/Clip artifact root. Its 120s registration
+does not change the original native authoring/Build cases. ✅ The native 1x case passes at hosted
+source `291a7101`, with ten captures and ten conserved authored hashes. Artifact inspection and
+full applicable CI remain pending; see [the exact-source result](../../Tools/Build/evidence/EditorWorkflow/Compact-Atlas-Clip-Hosted-2026-12-03.md).
+
+The manual 2D diagnostics entry requires this case alongside its existing five Linux regressions
+and retains its Atlas/Clip evidence. Focused results do not substitute for full applicable CI.
+
 The Atlas/Clip modal uses compact named icon actions and wrapping rows. Shared-save scope,
 Scene Undo limits, Cancel and gutter guidance live in an information popup; errors stay visible.
 A compact changed marker compares the encoded proposal with its baseline. Clip source captions
@@ -243,8 +264,10 @@ The information popup restores its owning item and leaves the editing modal acti
 A reserved scrollbar width stabilizes aspect-ratio previews. Original control indices 0..15 are
 unchanged; copied private observations 16..20 cover information, preview actions and rectangles.
 They add no mutation capability. The existing 1x/2x UI test gains narrow, help-dismissal,
-preview-stability and byte-conservation checks; current-source compiled/native validation remains
-pending. See [scope and historical evidence](../../Tools/Build/evidence/EditorWorkflow/Compact-Atlas-Clip-Controls-Linux.md).
+preview-stability and byte-conservation checks; the fixture-producing target compiled in the
+focused job, but its standalone 1x/2x test was not selected. See
+the separately recorded main `48c7e4fd` macOS widget pass (same UI source bytes) and
+[scope and historical evidence](../../Tools/Build/evidence/EditorWorkflow/Compact-Atlas-Clip-Controls-Linux.md).
 
 ## Main Sprite source Inspector
 
