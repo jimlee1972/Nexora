@@ -1,5 +1,13 @@
 # Nexora Graphical Editor Roadmap
 
+### Read-only hosted evidence audit — validation pending
+
+The existing manual diagnostics entry gains an explicit audit-only mode to summarize completed
+same-repository logs when the large-log reader is unavailable. Source/run/job identity, original
+conclusions, skipped/failed cases and raw hashes remain explicit; no native tests are rerun.
+This is evidence analysis, not new acceptance or an alternate merge gate. Cloud execution remains
+pending; [the contract](../../Tools/Build/README.md) keeps Editor/ED-WF/milestone statuses separate.
+
 ### Hosted workflow evidence inventory — validation pending
 
 Both Linux-capable Build uploads now include the existing interleaved SDK/source-publication

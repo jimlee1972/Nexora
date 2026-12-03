@@ -26,6 +26,14 @@ requires all six Linux cases (the original five plus the controls case), and upl
 outputs. Its Windows cases are unchanged. This focused run supplies only its selected scope;
 the applicable full Build still gates merging.
 
+The same manual entry offers an explicit `audit_only` mode for retained same-repository logs.
+Supply the original run ID, exact source SHA and completed job IDs. The hosted collector uses
+read-only Actions permission, validates their linkage, retains original log hashes and prints
+bounded CTest failure/workflow summaries. It executes no native tests and does not replace an
+original failed conclusion. Its own source and the audited source are separate fields. Default
+diagnostics still run the original native jobs; audit success never satisfies a native merge gate.
+This performs evidence analysis where the logs reside; executor network settings are unchanged.
+
 Graphical Linux jobs install `python3-pil` for native screenshot inspection in
 `Tests/EditorImGui/LinuxGameRunConsole.py`. Setup checks the Pillow import before configuring
 the engine so a missing image reader fails immediately. The Linux display job also requires
