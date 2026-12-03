@@ -392,6 +392,72 @@ class Editor:
                 self.stderr.close()
 
 
+def verify_startup_stop(native, editor_path, project, evidence, environment, source, original,
+                        wait_api):
+    signature = b'pub fn start(self: *Self, context: *const nx.game.Context) !void {'
+    require(original.count(signature) == 1, "Startup fixture callback is ambiguous")
+    # Only the temporary published game blocks. SDK unit tests retain their ordinary path.
+    # The entry marker comes from the real child output; no helper sets product run state.
+    held = (signature + b'\n            if (!@import("builtin").is_test) {\n'
+            b'                const library = GetModuleHandleA("user32.dll") orelse return error.NoWindowLibrary;\n'
+            b'                const address = GetProcAddress(library, "SetForegroundWindow") orelse return error.NoForegroundFunction;\n'
+            b'                const foreground: *const fn (?*anyopaque) callconv(.winapi) i32 = @ptrCast(address);\n'
+            b'                if (foreground(@ptrFromInt(startup_editor_window)) == 0) return error.ForegroundRejected;\n'
+            b'                @import("std").debug.print("nexora startup-stop callback entered\\n", .{});\n'
+            b'                Sleep(60000);\n'
+            b'                @import("std").debug.print("nexora startup-stop callback returned\\n", .{});\n'
+            b'            }\n')
+    editor = None
+    try:
+        editor = Editor(native, editor_path, project, evidence, "startup-stop", environment)
+        # Hand actual OS focus back before blocking the child UI thread. This case tests
+        # process cancellation during startup; ready-state Stop separately covers the
+        # foreground-game input-queue path, which must not attach to a sleeping UI thread.
+        window_api = (f'\nconst startup_editor_window: usize = {editor.hwnd};\n'.encode() +
+                      b'extern "kernel32" fn GetModuleHandleA([*:0]const u8) callconv(.winapi) ?*anyopaque;\n'
+                      b'extern "kernel32" fn GetProcAddress(?*anyopaque, [*:0]const u8) callconv(.winapi) ?*const anyopaque;\n')
+        source.write_bytes(original.replace(signature, held, 1) + wait_api + window_api)
+        editor.open_settings()
+        before = editor.build(run=True)
+        editor.result(before, True)
+        editor.wait(lambda: editor.state().get("running") == "1" and
+                    editor.state().get("startup_callback_entered") == "1" and
+                    editor.state().get("player_ready") == "0" and
+                    editor.state().get("focused") == "1" and
+                    native.user.GetForegroundWindow() == editor.hwnd,
+                    15, "Published game did not enter its actual startup callback")
+        observed = editor.state()
+        children = native.descendants(editor.process.pid)
+        require(len(children) == 1 and children[0]["name"] == "Game.exe",
+                "Startup fixture did not launch the direct native Player")
+        published = hashes(project / "Build/預覽 Game")
+        started = time.monotonic()
+        editor.click(14)
+        editor.wait(lambda: editor.state().get("running") == "0" and
+                    re.search(r"^game run result: exit=none phase=6\r?$", editor.log(), re.M),
+                    max(0, 15 - (time.monotonic() - started)),
+                    "Startup Stop did not cancel and drain within the original bound")
+        seconds = time.monotonic() - started
+        diagnostics = editor.log()
+        require(seconds < 15 and not native.descendants(editor.process.pid),
+                "Startup Stop retained its native process tree or exceeded its deadline")
+        require("nexora startup-stop callback entered" in diagnostics and
+                "nexora startup-stop callback returned" not in diagnostics and
+                "player native ready:" not in diagnostics,
+                "Startup Stop was not observed before callback return and presentation")
+        require(hashes(project / "Build/預覽 Game") == published,
+                "Stopping startup changed the published package")
+        editor.close()
+        editor = None
+        return {"ui_before_stop": observed, "children_before_stop": children,
+                "stop_seconds": seconds, "terminal_phase": "Cancelled",
+                "published_hashes": published, "diagnostics": "startup-stop.stderr.diagnostics.json"}
+    finally:
+        source.write_bytes(original)
+        if editor is not None:
+            editor.abort()
+
+
 def run(args):
     editor_path, evidence = Path(args.editor).resolve(), Path(args.evidence_dir).resolve()
     require_gui_subsystem(editor_path)
@@ -447,6 +513,10 @@ def run(args):
                 "Saved configuration or native input diagnostics missing")
         editor = None
         baseline = hashes(project, exclude_editor=True)
+        # Use the actual Windows wait API; std.Thread.sleep was removed in Zig 0.17.
+        wait_api = b'\nextern "kernel32" fn Sleep(milliseconds: u32) callconv(.winapi) void;\n'
+        startup_stop = verify_startup_stop(native, editor_path, project, evidence, environment,
+                                          source, original, wait_api)
         editor = Editor(native, editor_path, project, evidence, "build-workflow", environment)
         editor.open_settings()
         before = editor.build(run=True)
@@ -505,8 +575,6 @@ def run(args):
         compiler_error = editor.result(before, False)
         require(int(editor.state().get("diagnostics", "0")) > 0 and hashes(output) == stable,
                 "Compiler failure lost diagnostics or replaced the previous game")
-        # Use the actual Windows wait API; std.Thread.sleep was removed in Zig 0.17.
-        wait_api = b'\nextern "kernel32" fn Sleep(milliseconds: u32) callconv(.winapi) void;\n'
         source.write_bytes(original + wait_api + b'test "stale build" { Sleep(1000); }\n')
         before = editor.build()
         editor.wait(lambda: editor.state().get("phase") == "4" and
@@ -556,6 +624,7 @@ def run(args):
                    "saved_configuration": json.loads(saved_settings), "direct_game": game_window,
                    "game_pid": game_pid, "game_console_attached": False, "game_normal_exit": 0,
                    "compile_failure": compiler_error, "stale_source": stale, "cancelled": cancelled,
+                   "startup_stop": startup_stop,
                    "stopped_game": stopped_game, "runtime_only": True,
                    "build_receipt": str(records / "Publication.receipt"),
                    "children_at_cancel": cancelling, "rollback_hashes": stable,

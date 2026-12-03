@@ -1,5 +1,16 @@
 # Editor script workflow and Sprite integration delivery
 
+### Windows startup Stop coverage — implementation awaiting manual acceptance (2026-12-04)
+
+The open `nexora-whr.10` followup now adds a separate real SDK-built Player run whose
+`gameplay.start` hands native foreground focus back to its owning Editor, reports entry through
+child stderr and waits before its first presentation. One actual Stop click must reach Cancelled
+and drain the complete process tree within 15 seconds, before callback return or Player-ready;
+published package hashes must remain unchanged. The original ready-state Stop, normal close,
+stale/cancel, Unicode settings and authored-file checks remain. A separate startup receipt and
+native-input diagnostics are retained. This is implementation, not a passing native result:
+manual Windows/full CI remains required. ED-WF parent/platform milestones remain unchanged.
+
 ### ✅ Completed source-bound Editor and diagnostic scopes (2026-12-03)
 
 Original sourceb17 Build47066131504 now finishes **FAILURE**; its Linux desktop product

@@ -1,5 +1,14 @@
 # Editor 腳本工作流程與 Sprite 整合交付計畫
 
+### Windows 啟動中 Stop 覆蓋 — 已實作，待手動驗收（2026-12-04）
+
+未結案的 `nexora-whr.10` 現新增獨立的實際 SDK Player 啟動流程：`gameplay.start`
+先把原生前景焦點交回所屬 Editor，經子程序 stderr 回報進入，再於首次呈現前等待。
+單次實際 Stop 點擊必須在 15 秒內到達 Cancelled 並清空整棵程序樹，早於回呼返回及
+Player-ready；已發布封裝雜湊必須不變。原有就緒後 Stop、正常關閉、過期／取消、
+Unicode 設定與作者檔案檢查保留，另存啟動停止收據與原生輸入診斷。這僅是實作，
+不宣稱原生案例已通過；仍待 Windows／完整手動 CI，ED-WF 父項及平台里程碑不變。
+
 ### ✅ 對應來源 Editor 與診斷範圍已完成（2026-12-03）
 
 原始 sourceb17 的 Build47066131504 最終仍為**失敗**，保留 Linux desktop 的 product
