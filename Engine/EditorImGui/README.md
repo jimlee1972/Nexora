@@ -2500,3 +2500,16 @@ See [the integrated contract](../TwoD/AdvancedIntegration.md) for limits and lif
 Reflected properties reserve a bounded label column and fit the input into the remaining dock
 width. Inputs stay clickable when component sections introduce a vertical scrollbar, including
 narrow 1280×720 layouts at 1x/2x DPI. Existing label and checkbox placement is preserved.
+
+### ✅ Later source-bound diagnostic and Editor evidence
+
+Source7e85dbcc manual diagnostics47079432532 passes Linux7/7 Editor cases plus unchanged
+product1/1 (4.20s), and Windows2/2. Actual feedback18 rows pass0.84s and controls71.27s;
+native process receipt0/0/0/0. Product observations now expose resize1 and entity_x0.7
+matching the acknowledged SAVE with all900 presented frames,800×600 and SAVE/OPEN intact.
+Original b17 dedicated Editor301/301 also passes, including feedback1.49s/controls93.22s;
+its whole Build remains failed due the separate original product3.67s assertion. Source7e
+read-only audit47083043732 passes ten tests and preserves those exact original conclusions.
+✅ Full7e Build47079959707 succeeds:23 jobs/one expected optional skip; native2x/images/physical/full parents
+stay unaccepted. See [the ordered source-bound evidence](../../Tools/Build/evidence/EditorWorkflow/ED-WF-05-08-09-Hosted-2026-12-03.md) and its JSON receipt for identities,
+original hashes and separate scopes.

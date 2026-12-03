@@ -11,9 +11,14 @@ on:
         type: string
         required: true
       evidence_job_ids:
-        description: Comma-separated completed job IDs
+        description: Completed log job IDs, or one package job ID when an artifact is supplied
         type: string
         required: true
+      evidence_artifact_id:
+        description: Optional original Windows Editor package artifact ID for read-only ZIP/receipt inspection
+        type: string
+        required: false
+        default: ''
 permissions:
   contents: read
 concurrency:
@@ -29,14 +34,26 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Check read-only evidence parsing
-        run: python3 Tools/Build/TestAuditEditorEvidence.py
+        run: |
+          python3 Tools/Build/TestAuditEditorEvidence.py
+          python3 Tools/Build/TestAuditEditorPackageEvidence.py
       - name: Audit original logs without rerunning tests
+        if: inputs.evidence_artifact_id == ''
         env:
           GH_TOKEN: ${{ github.token }}
           AUDIT_RUN_ID: ${{ inputs.evidence_run_id }}
           AUDIT_SOURCE_SHA: ${{ inputs.evidence_source_sha }}
           AUDIT_JOB_IDS: ${{ inputs.evidence_job_ids }}
         run: python3 Tools/Build/AuditEditorEvidence.py
+      - name: Inspect original package bytes and JSON without executing binaries
+        if: inputs.evidence_artifact_id != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AUDIT_RUN_ID: ${{ inputs.evidence_run_id }}
+          AUDIT_SOURCE_SHA: ${{ inputs.evidence_source_sha }}
+          AUDIT_JOB_IDS: ${{ inputs.evidence_job_ids }}
+          AUDIT_ARTIFACT_ID: ${{ inputs.evidence_artifact_id }}
+        run: python3 Tools/Build/AuditEditorPackageEvidence.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -2345,5 +2345,1914 @@
       "full_build": "still running; not qualified by macOS job alone",
       "native2x_physical_or_zip_image_inspection": "not established"
     }
+  },
+  "completed_b17_cohort": {
+    "original_run": 47066131504,
+    "original_source": "b17fa27f1c1cb880efec3f2cf62769eeef3aca07",
+    "original_whole_conclusion": "failure",
+    "aggregate_failed_job": 144171433001,
+    "desktop_records_and_raw_hash_identical_to_prior_collection": true,
+    "desktop_original_log_sha256": "db3547e203dc2d87d8e6278f7948253496f64e6c742a982ae7c5da6802bb1ce9",
+    "editor": {
+      "additional_failure_contexts_in_artifact": 0,
+      "download_errors": [
+        {
+          "error": "the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway\n",
+          "exit": 1,
+          "method": "job-log-api"
+        }
+      ],
+      "failed": [],
+      "failure_contexts": [],
+      "job_id": 144113815809,
+      "largest_registry": 301,
+      "largest_registry_complete": true,
+      "largest_registry_counts": {
+        "failed": 0,
+        "not_run": 0,
+        "passed": 301,
+        "skipped": 0
+      },
+      "log_sha256": "e2bb07684eceacd65a6756720df3b9bbb022696eaa081211f88576ab19844884",
+      "name": "Editor Linux display acceptance (Xvfb)",
+      "original_job_conclusion": "success",
+      "process_scopes": [
+        "507: Native process scope: game-run-console original=0 leftovers=0 survivors=0 exit=0",
+        "323: Native process scope: cli-game-sprite-build original=0 leftovers=0 survivors=0 exit=0",
+        "324: Native process scope: cli-game-animation-build original=0 leftovers=0 survivors=0 exit=0",
+        "325: Native process scope: cli-game-source-services original=0 leftovers=0 survivors=0 exit=0",
+        "501: Native process scope: display-failure-artifacts original=0 leftovers=0 survivors=0 exit=0",
+        "507: Native process scope: game-run-console original=0 leftovers=0 survivors=0 exit=0",
+        "574: Native process scope: twod-asset-controls original=0 leftovers=0 survivors=0 exit=0",
+        "592: Native process scope: source-services original=0 leftovers=0 survivors=0 exit=0",
+        "593: Native process scope: source-reload original=0 leftovers=0 survivors=0 exit=0",
+        "594: Native process scope: source-reimport original=0 leftovers=0 survivors=0 exit=0",
+        "595: Native process scope: source-interleaved original=0 leftovers=0 survivors=0 exit=0"
+      ],
+      "skipped": [],
+      "source_sha": "b17fa27f1c1cb880efec3f2cf62769eeef3aca07",
+      "workflow_cases": [
+        {
+          "case_id": 501,
+          "log_line": 7124,
+          "name": "editor.linux_display_failure_artifacts",
+          "position": 189,
+          "seconds": 20.92,
+          "status": "passed",
+          "total": 301
+        },
+        {
+          "case_id": 569,
+          "log_line": 11616,
+          "name": "editor.twod_asset_editing_ui",
+          "position": 257,
+          "seconds": 1,
+          "status": "passed",
+          "total": 301
+        },
+        {
+          "case_id": 573,
+          "log_line": 11672,
+          "name": "editor.sprite_source_feedback_ui",
+          "position": 261,
+          "seconds": 1.49,
+          "status": "passed",
+          "total": 301
+        },
+        {
+          "case_id": 574,
+          "log_line": 13878,
+          "name": "editor.linux_twod_asset_controls",
+          "position": 262,
+          "seconds": 93.22,
+          "status": "passed",
+          "total": 301
+        },
+        {
+          "case_id": 575,
+          "log_line": 15100,
+          "name": "editor.linux_twod_asset_editing",
+          "position": 263,
+          "seconds": 42.44,
+          "status": "passed",
+          "total": 301
+        },
+        {
+          "case_id": 576,
+          "log_line": 23177,
+          "name": "editor.linux_sprite_source_workflow",
+          "position": 264,
+          "seconds": 207.55,
+          "status": "passed",
+          "total": 301
+        },
+        {
+          "case_id": 577,
+          "log_line": 26195,
+          "name": "editor.linux_sprite_source_inspector",
+          "position": 265,
+          "seconds": 50.47,
+          "status": "passed",
+          "total": 301
+        },
+        {
+          "case_id": 579,
+          "log_line": 35858,
+          "name": "editor.linux_sprite_source_editing",
+          "position": 267,
+          "seconds": 97.31,
+          "status": "passed",
+          "total": 301
+        },
+        {
+          "case_id": 592,
+          "log_line": 36843,
+          "name": "editor.linux_packaged_source_services",
+          "position": 280,
+          "seconds": 62.33,
+          "status": "passed",
+          "total": 301
+        },
+        {
+          "case_id": 593,
+          "log_line": 36854,
+          "name": "editor.linux_packaged_source_reload",
+          "position": 281,
+          "seconds": 1623.1,
+          "status": "passed",
+          "total": 301
+        },
+        {
+          "case_id": 594,
+          "log_line": 36865,
+          "name": "editor.linux_packaged_source_reimport",
+          "position": 282,
+          "seconds": 386.39,
+          "status": "passed",
+          "total": 301
+        },
+        {
+          "case_id": 595,
+          "log_line": 36876,
+          "name": "editor.linux_packaged_source_interleaved",
+          "position": 283,
+          "seconds": 322.15,
+          "status": "passed",
+          "total": 301
+        }
+      ]
+    },
+    "collector": {
+      "collector_source": "7e85dbcc7969e86b4b976c519400821525130fc3",
+      "run": 47083043732,
+      "job": 144171706899,
+      "conclusion": "success",
+      "parser_tests_passed": 10,
+      "original_b17_full_conclusion": "failure",
+      "original_linux_records_identical": true,
+      "editor_registry": 301,
+      "editor_counts": {
+        "failed": 0,
+        "not_run": 0,
+        "passed": 301,
+        "skipped": 0
+      },
+      "editor_original_log_sha256": "e2bb07684eceacd65a6756720df3b9bbb022696eaa081211f88576ab19844884",
+      "editor_process_scopes": 11,
+      "decoded_collector_log_snapshot_sha256": "ab9d3f33cccd5bcc41e3e53f4b4278abec2e1f93e7b7aa34dfe2436b6fe1fee6",
+      "artifact": {
+        "digest": "sha256:920493a0bb76348168a27ac876ddbbae413d7d9302f824dcbd5437ca143099d1",
+        "id": 15707241772,
+        "name": "editor-evidence-audit",
+        "size_in_bytes": 1196808
+      },
+      "executor_zip_or_images_inspected": false,
+      "artifact_upload_digest_matches_api": true
+    }
+  },
+  "source7e_scoped_validation": {
+    "source": "7e85dbcc7969e86b4b976c519400821525130fc3",
+    "manual_focused_run": 47079432532,
+    "focused_conclusion": "success",
+    "linux": {
+      "source": "7e85dbcc7969e86b4b976c519400821525130fc3",
+      "run": 47079432532,
+      "job": 144159155848,
+      "job_conclusion": "success",
+      "decoded_log_sha256": "d24b07b242ed3227e9f2770ad4fd830cb43ed7947bdc34358f8dc20049174645",
+      "registry": 7,
+      "registry_complete": true,
+      "counts": {
+        "passed": 7,
+        "skipped": 0,
+        "failed": 0,
+        "not_run": 0
+      },
+      "separate_product_case": [
+        {
+          "position": 1,
+          "total": 1,
+          "case_id": 271,
+          "name": "twod.cooked_product_native",
+          "status": "passed",
+          "seconds": 4.2,
+          "log_line": 4411
+        }
+      ],
+      "product_observation": {
+        "resize_generations": 1,
+        "entity_x": 0.7,
+        "acknowledged_save_position": [
+          0.7000000000000005,
+          0.0
+        ],
+        "native_product_observation": {
+          "status": "PASS",
+          "module_abi": 3,
+          "project_mode": false,
+          "api": 1,
+          "native_frames": 900,
+          "movement_frames": 63,
+          "entity_x": 0.7,
+          "final_width": 800,
+          "final_height": 600,
+          "viewport_x": 0.0,
+          "viewport_y": 0.0,
+          "viewport_width": 800.0,
+          "viewport_height": 600.0,
+          "native_ui_draws": 16200,
+          "effects_completed_frame": 0,
+          "effects_revision": 0,
+          "effects_timing_mask": 0,
+          "effects_timing_source": 0,
+          "effects_timing_status": 0,
+          "effects_shadow_ms": null,
+          "effects_world_ms": null,
+          "effects_bloom_ms": null,
+          "effects_composite_ms": null,
+          "effects_scene_bytes": 0,
+          "effects_shadow_bytes": 0,
+          "effects_bloom_bytes": 0,
+          "effects_upload_capacity_bytes": 0,
+          "effects_peak_bytes": 0,
+          "effects_peak_textures": 4,
+          "native_ui_texture_uploads": 4,
+          "resize_generations": 1,
+          "acquired_frames": 900,
+          "presented_frames": 900,
+          "recoverable_present_frames": 0,
+          "last_platform_result": 0,
+          "surface_backend_requested": "auto",
+          "render_device_ids_available": true,
+          "render_vendor_id": 65541,
+          "render_device_id": 0,
+          "initial_dpi_scale": 1.0,
+          "minimum_dpi_scale": 1.0,
+          "maximum_dpi_scale": 1.0,
+          "focus_lost_events": 1,
+          "focus_gained_events": 1,
+          "key_press_events": 1,
+          "mouse_press_events": 2,
+          "wheel_events": 0,
+          "unfocused_movement_frames": 0,
+          "sprite_instanced_draws": 900,
+          "sprite_gpu_instances": 30600,
+          "sprite_instance_upload_bytes": 1346400,
+          "asset_active_bytes": 448,
+          "asset_retired_bytes": 0,
+          "asset_staging_bytes": 0,
+          "asset_peak_content_bytes": 448,
+          "audio_active_bytes": 19200,
+          "audio_retired_bytes": 0,
+          "audio_peak_live_bytes": 19200,
+          "pool_capacity": 1024,
+          "visible": 34,
+          "reloaded": true,
+          "validation_package": true,
+          "resumed": false,
+          "initial_x": 0.0,
+          "ui_frames": 900,
+          "ui_saves": 1,
+          "ui_opens": 1,
+          "cooked_reloads": 1,
+          "audio_submitted_frames": 720000,
+          "audio_open_attempts": 1,
+          "audio_open_successes": 1,
+          "audio_pump_failures": 0,
+          "save_reopened": true,
+          "audible_acceptance": "NOT VERIFIED",
+          "allocations_balanced": true,
+          "physical_windows": "NOT RUN"
+        }
+      },
+      "all_events": [
+        {
+          "position": 1,
+          "total": 7,
+          "case_id": 490,
+          "name": "editor.linux_reflected_arrays",
+          "status": "passed",
+          "seconds": 10.31,
+          "log_line": 1095
+        },
+        {
+          "position": 2,
+          "total": 7,
+          "case_id": 504,
+          "name": "editor.linux_build_diagnostics",
+          "status": "passed",
+          "seconds": 8.64,
+          "log_line": 1548
+        },
+        {
+          "position": 3,
+          "total": 7,
+          "case_id": 566,
+          "name": "editor.reflected_array_ui",
+          "status": "passed",
+          "seconds": 0.31,
+          "log_line": 1555
+        },
+        {
+          "position": 4,
+          "total": 7,
+          "case_id": 567,
+          "name": "editor.reflected_inspector_ui",
+          "status": "passed",
+          "seconds": 0.48,
+          "log_line": 1563
+        },
+        {
+          "position": 5,
+          "total": 7,
+          "case_id": 573,
+          "name": "editor.sprite_source_feedback_ui",
+          "status": "passed",
+          "seconds": 0.84,
+          "log_line": 1592
+        },
+        {
+          "position": 6,
+          "total": 7,
+          "case_id": 574,
+          "name": "editor.linux_twod_asset_controls",
+          "status": "passed",
+          "seconds": 71.27,
+          "log_line": 4318
+        },
+        {
+          "position": 7,
+          "total": 7,
+          "case_id": 587,
+          "name": "editor.sprite_mask_native",
+          "status": "passed",
+          "seconds": 0.44,
+          "log_line": 4341
+        },
+        {
+          "position": 1,
+          "total": 1,
+          "case_id": 271,
+          "name": "twod.cooked_product_native",
+          "status": "passed",
+          "seconds": 4.2,
+          "log_line": 4411
+        }
+      ],
+      "process_scopes": [
+        "574: Native process scope: twod-asset-controls original=0 leftovers=0 survivors=0 exit=0"
+      ],
+      "zip_or_image_inspection": false,
+      "historical_cause": "UNKNOWN; sourcee1 and b17 failures are unchanged; no inference from this pass",
+      "new_native_execution_locally": false,
+      "artifact": {
+        "id": 15705856480,
+        "bytes": 5873711,
+        "sha256": "7dc3a16564e583ff53b36ee05098a09ed572e14bf553c7936de9d18d040a7caa",
+        "executor_zip_or_images_inspected": false
+      },
+      "artifact_upload_digest_matches_api": true,
+      "native_controls_summary": {
+        "passed": true,
+        "evidence": "/home/runner/work/Nexora/Nexora/build/linux-development/artifacts/editor-atlas-clip/controls/controls-f51gdajy",
+        "images": 10,
+        "authored_files": 10
+      }
+    },
+    "feedback_actual_geometry_rows": 18,
+    "windows": {
+      "source": "7e85dbcc7969e86b4b976c519400821525130fc3",
+      "run": 47079432532,
+      "job": 144159155278,
+      "job_conclusion": "success",
+      "decoded_log_sha256": "5f6e1dd18473ce8c4033695b8c0c87d890378cad365628da0191016fe7be7396",
+      "registry": 2,
+      "registry_complete": true,
+      "counts": {
+        "passed": 2,
+        "skipped": 0,
+        "failed": 0,
+        "not_run": 0
+      },
+      "all_events": [
+        {
+          "position": 1,
+          "total": 2,
+          "case_id": 42,
+          "name": "showcase.windows_state_export",
+          "status": "passed",
+          "seconds": 7.73,
+          "log_line": 936
+        },
+        {
+          "position": 2,
+          "total": 2,
+          "case_id": 295,
+          "name": "editor.windows_build_workflow",
+          "status": "passed",
+          "seconds": 145.5,
+          "log_line": 944
+        }
+      ],
+      "zip_or_image_inspection": false,
+      "new_native_execution_locally": false,
+      "artifact": {
+        "id": 15706111724,
+        "bytes": 35629,
+        "sha256": "a2cc6b77ea3177ab41813f0b0c1d0a7bb88ca75d665c2ab1e3c988bc5eab5e84",
+        "executor_zip_or_images_inspected": false
+      },
+      "artifact_upload_digest_matches_api": true
+    },
+    "cloud": {
+      "run": 47079959707,
+      "source": "7e85dbcc7969e86b4b976c519400821525130fc3",
+      "selected_required": 86,
+      "skips": 0,
+      "jobs": [
+        {
+          "job": 144161396985,
+          "conclusion": "success",
+          "counts": {
+            "passed": 27,
+            "skipped": 0,
+            "failed": 0,
+            "not_run": 0
+          },
+          "registry_complete": true,
+          "decoded_connector_log_snapshot_sha256": "ad4c0cba1d25046ca39179137a5d539c591e630714ac61e3c68759d55760fa83",
+          "receipt": {
+            "configuration": "Development",
+            "continuous_24h": false,
+            "full_v2_accepted": false,
+            "link_mode": "Modular",
+            "profile": "client",
+            "recipe_sha256": "7587ae148bc332fa030db76443b7f08359dfdc69a793b0b9ea12ab52d6b26a8d",
+            "schema_version": 1,
+            "source_sha": "7e85dbcc7969e86b4b976c519400821525130fc3",
+            "status": "passed_selected_current_source_profile",
+            "tests": [
+              "ai.navigation_jobs",
+              "ai.navmesh_streaming",
+              "hardening.navmesh_remote_diagnostics",
+              "hardening.headless_integration_smoke",
+              "hardening.soak_evidence_contract",
+              "network.native_udp",
+              "network.native_dtls",
+              "network.native_udp_process",
+              "network.native_dtls_process",
+              "network.session_epoch_portable",
+              "network.session_epoch_udp",
+              "network.session_epoch_dtls",
+              "network.remote_diagnostics_collector",
+              "network.remote_diagnostics_dtls",
+              "network.remote_diagnostics_process",
+              "build.shared_ddc_service",
+              "build.distributed_cook_workers",
+              "build.hlod_mesh_workers",
+              "build.shader_compile_workers",
+              "build.signed_liveops",
+              "cryptography.ed25519_sha256",
+              "animation.v2_m8_character_pose_runtime",
+              "animation.v2_m8_character_motor_integration",
+              "runtime_text.native_shaping_packets",
+              "media_streaming.policy",
+              "media_streaming.http_process",
+              "animation.v2_m8_root_translation_track"
+            ]
+          }
+        },
+        {
+          "job": 144161397071,
+          "conclusion": "success",
+          "counts": {
+            "passed": 16,
+            "skipped": 0,
+            "failed": 0,
+            "not_run": 0
+          },
+          "registry_complete": true,
+          "decoded_connector_log_snapshot_sha256": "7359cf153f09c454191a681bc77aa99c1714c0796c048ea9eec121f635db2415",
+          "receipt": {
+            "configuration": "Development",
+            "continuous_24h": false,
+            "full_v2_accepted": false,
+            "link_mode": "Monolithic",
+            "profile": "headless",
+            "recipe_sha256": "7587ae148bc332fa030db76443b7f08359dfdc69a793b0b9ea12ab52d6b26a8d",
+            "schema_version": 1,
+            "source_sha": "7e85dbcc7969e86b4b976c519400821525130fc3",
+            "status": "passed_selected_current_source_profile",
+            "tests": [
+              "ai.navigation_jobs",
+              "ai.navmesh_streaming",
+              "hardening.navmesh_remote_diagnostics",
+              "hardening.headless_integration_smoke",
+              "hardening.soak_evidence_contract",
+              "network.native_udp",
+              "network.native_dtls",
+              "network.native_udp_process",
+              "network.native_dtls_process",
+              "network.session_epoch_portable",
+              "network.session_epoch_udp",
+              "network.session_epoch_dtls",
+              "network.remote_diagnostics_collector",
+              "network.remote_diagnostics_dtls",
+              "network.remote_diagnostics_process",
+              "network.v2_m5_headless_dependency"
+            ]
+          }
+        },
+        {
+          "job": 144161397140,
+          "conclusion": "success",
+          "counts": {
+            "passed": 16,
+            "skipped": 0,
+            "failed": 0,
+            "not_run": 0
+          },
+          "registry_complete": true,
+          "decoded_connector_log_snapshot_sha256": "842e9ad3c2bd7fa8d06a6e6a192707fd8d9ecd7c7797f54b897f456d34345d35",
+          "receipt": {
+            "configuration": "Development",
+            "continuous_24h": false,
+            "full_v2_accepted": false,
+            "link_mode": "Modular",
+            "profile": "headless",
+            "recipe_sha256": "7587ae148bc332fa030db76443b7f08359dfdc69a793b0b9ea12ab52d6b26a8d",
+            "schema_version": 1,
+            "source_sha": "7e85dbcc7969e86b4b976c519400821525130fc3",
+            "status": "passed_selected_current_source_profile",
+            "tests": [
+              "ai.navigation_jobs",
+              "ai.navmesh_streaming",
+              "hardening.navmesh_remote_diagnostics",
+              "hardening.headless_integration_smoke",
+              "hardening.soak_evidence_contract",
+              "network.native_udp",
+              "network.native_dtls",
+              "network.native_udp_process",
+              "network.native_dtls_process",
+              "network.session_epoch_portable",
+              "network.session_epoch_udp",
+              "network.session_epoch_dtls",
+              "network.remote_diagnostics_collector",
+              "network.remote_diagnostics_dtls",
+              "network.remote_diagnostics_process",
+              "network.v2_m5_headless_dependency"
+            ]
+          }
+        },
+        {
+          "job": 144161397201,
+          "conclusion": "success",
+          "counts": {
+            "passed": 27,
+            "skipped": 0,
+            "failed": 0,
+            "not_run": 0
+          },
+          "registry_complete": true,
+          "decoded_connector_log_snapshot_sha256": "09c362d0f263610e000353f4374d337c1a5d8dce9ceb26ef9f647b6b79207d63",
+          "receipt": {
+            "configuration": "Development",
+            "continuous_24h": false,
+            "full_v2_accepted": false,
+            "link_mode": "Monolithic",
+            "profile": "client",
+            "recipe_sha256": "7587ae148bc332fa030db76443b7f08359dfdc69a793b0b9ea12ab52d6b26a8d",
+            "schema_version": 1,
+            "source_sha": "7e85dbcc7969e86b4b976c519400821525130fc3",
+            "status": "passed_selected_current_source_profile",
+            "tests": [
+              "ai.navigation_jobs",
+              "ai.navmesh_streaming",
+              "hardening.navmesh_remote_diagnostics",
+              "hardening.headless_integration_smoke",
+              "hardening.soak_evidence_contract",
+              "network.native_udp",
+              "network.native_dtls",
+              "network.native_udp_process",
+              "network.native_dtls_process",
+              "network.session_epoch_portable",
+              "network.session_epoch_udp",
+              "network.session_epoch_dtls",
+              "network.remote_diagnostics_collector",
+              "network.remote_diagnostics_dtls",
+              "network.remote_diagnostics_process",
+              "build.shared_ddc_service",
+              "build.distributed_cook_workers",
+              "build.hlod_mesh_workers",
+              "build.shader_compile_workers",
+              "build.signed_liveops",
+              "cryptography.ed25519_sha256",
+              "animation.v2_m8_character_pose_runtime",
+              "animation.v2_m8_character_motor_integration",
+              "runtime_text.native_shaping_packets",
+              "media_streaming.policy",
+              "media_streaming.http_process",
+              "animation.v2_m8_root_translation_track"
+            ]
+          }
+        }
+      ],
+      "full_build_result": "PENDING",
+      "continuous_24h": false,
+      "full_v2_accepted": false,
+      "local_native_execution": false
+    },
+    "full_build": {
+      "run": 47079959707,
+      "source": "7e85dbcc7969e86b4b976c519400821525130fc3",
+      "status": "COMPLETED SUCCESS",
+      "jobs": [
+        {
+          "databaseId": 144161029395,
+          "name": "Documentation and change detection",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "databaseId": 144161396337,
+          "name": "showcase-windows-shipping-package",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "databaseId": 144161396455,
+          "name": "showcase-windows-vulkan-package",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "databaseId": 144161396480,
+          "name": "showcase-posix-shipping-package (macos-latest, macos-showcase-shipping)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "databaseId": 144161396487,
+          "name": "desktop (ubuntu-latest, linux-development)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "databaseId": 144161396534,
+          "name": "showcase-posix-shipping-package (ubuntu-latest, linux-showcase-shipping)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "databaseId": 144161396540,
+          "name": "Zig object smoke (aarch64-linux-android)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "databaseId": 144161396575,
+          "name": "Zig object smoke (aarch64-ios)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "databaseId": 144161396576,
+          "name": "desktop (windows-latest, windows-development)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "databaseId": 144161396598,
+          "name": "desktop (macos-latest, macos-development)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "databaseId": 144161396604,
+          "name": "Editor Linux display acceptance (Xvfb)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "databaseId": 144161396609,
+          "name": "modern-shaders-preview",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "databaseId": 144161396659,
+          "name": "build-contract",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "databaseId": 144161396739,
+          "name": "CMake configure smoke (android-development)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "databaseId": 144161396755,
+          "name": "mimalloc backend (windows-development)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "databaseId": 144161396757,
+          "name": "CMake configure smoke (ios-development)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "databaseId": 144161396781,
+          "name": "mimalloc backend (macos-development)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "databaseId": 144161396859,
+          "name": "mimalloc backend (linux-development)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "databaseId": 144161396985,
+          "name": "Cloud priorities candidate acceptance / acceptance (client, Modular)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "databaseId": 144161397071,
+          "name": "Cloud priorities candidate acceptance / acceptance (headless, Monolithic)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "databaseId": 144161397140,
+          "name": "Cloud priorities candidate acceptance / acceptance (headless, Modular)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "databaseId": 144161397201,
+          "name": "Cloud priorities candidate acceptance / acceptance (client, Monolithic)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "databaseId": 144161399538,
+          "name": "Cloud priorities candidate acceptance / native-2d-diagnostics",
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "databaseId": 144217351082,
+          "name": "CI result",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    "historical_failure_cause": "UNKNOWN; later passes do not classify e1/b17 failures",
+    "native2x_images_physical_full_parents": "UNACCEPTED",
+    "windows_editor_package": {
+      "producer": {
+        "source": "7e85dbcc7969e86b4b976c519400821525130fc3",
+        "run": 47086192366,
+        "job": 144182784552,
+        "conclusion": "success",
+        "event": "workflow_dispatch",
+        "attempt": 1,
+        "configured_reload_cycles": 32,
+        "observed_successful_step": "Package and verify relocated CLI and DX12 presentation",
+        "workflow_preserves_native_requirements": true,
+        "artifact": {
+          "digest": "sha256:62223feeacab0c2d09c06f4bda48c71b09891863a2b34e863fde5962ec44faed",
+          "expired": false,
+          "id": 15708584821,
+          "name": "NexoraEditor-Windows-x64-7e85dbcc7969e86b4b976c519400821525130fc3",
+          "size_in_bytes": 129255309,
+          "workflow_run": {
+            "head_branch": "test/editor-native-workflow-acceptance",
+            "head_repository_id": 1377642147,
+            "head_sha": "7e85dbcc7969e86b4b976c519400821525130fc3",
+            "id": 47086192366,
+            "repository_id": 1377642147
+          }
+        },
+        "upload_digest_matches_api": true,
+        "detailed_zip_sidecar_inventory_reload_receipts": "PENDING actual read-only archive audit atcollector818102c9",
+        "decoded_producer_log_snapshot_sha256": "0c5df7b77a78634738ff9fef66b58eb6e4dfdea8745eca202d845f4dc3eae7fe",
+        "branding_registry": 5,
+        "branding_counts": {
+          "passed": 5,
+          "skipped": 0,
+          "failed": 0,
+          "not_run": 0
+        },
+        "branding_complete": true,
+        "cases": [
+          {
+            "position": 1,
+            "total": 5,
+            "case_id": 180,
+            "name": "runtime.windows_game_entry",
+            "status": "passed",
+            "seconds": 0.34,
+            "log_line": 948
+          },
+          {
+            "position": 2,
+            "total": 5,
+            "case_id": 261,
+            "name": "editor.brand_assets",
+            "status": "passed",
+            "seconds": 1.38,
+            "log_line": 950
+          },
+          {
+            "position": 3,
+            "total": 5,
+            "case_id": 267,
+            "name": "editor.windows_startup_splash",
+            "status": "passed",
+            "seconds": 0.48,
+            "log_line": 952
+          },
+          {
+            "position": 4,
+            "total": 5,
+            "case_id": 268,
+            "name": "editor.windows_startup_integration",
+            "status": "passed",
+            "seconds": 6.02,
+            "log_line": 954
+          },
+          {
+            "position": 5,
+            "total": 5,
+            "case_id": 270,
+            "name": "editor.windows_gui_entry",
+            "status": "passed",
+            "seconds": 0.22,
+            "log_line": 956
+          }
+        ],
+        "executor_zip_or_images_inspected": false,
+        "local_native_execution": false
+      },
+      "artifact_audit": {
+        "run": 47091479909,
+        "job": 144201309605,
+        "collector_source": "961547401a2e26b9cc6e895f98e91b6d9f86e2fd",
+        "collector_conclusion": "success",
+        "unit_tests": "8original+13package guards PASS",
+        "original_run": 47086192366,
+        "original_job": 144182784552,
+        "original_source": "7e85dbcc7969e86b4b976c519400821525130fc3",
+        "original_conclusion": "success",
+        "artifact_id": 15708584821,
+        "artifact_bytes": 129255309,
+        "artifact_sha256": "62223feeacab0c2d09c06f4bda48c71b09891863a2b34e863fde5962ec44faed",
+        "editor_zip": "NexoraEditor-Windows-x64-7e85dbcc7969.zip",
+        "editor_zip_bytes": 135852764,
+        "editor_zip_sha256": "9b1977bc5eafd6e0b13f4313e5b8ab9115c50109c14901c2c313482ddf9f3886",
+        "sidecar_is_actual_windows_crlf": true,
+        "inventory_files": 27550,
+        "inventory_sha256": "bbd4d99ce8b68ffebd77b89ad4b6c62cee09df9d6fd574cd435269b2acdd7adf",
+        "cycles": 32,
+        "sequence_versions": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32
+        ],
+        "rejected": [
+          "compile",
+          "restore",
+          "initialize",
+          "start"
+        ],
+        "recovery_version": 40,
+        "actual_ctrl_p": true,
+        "preserved_mtime_edits": true,
+        "stop_cancelled_real_compilation": true,
+        "remaining_owned_job_processes": 0,
+        "observed_children_terminated": [
+          {
+            "name": "cmake.exe",
+            "pid": 5936
+          },
+          {
+            "name": "conhost.exe",
+            "pid": 3780
+          },
+          {
+            "name": "ninja.exe",
+            "pid": 7100
+          },
+          {
+            "name": "cmd.exe",
+            "pid": 8936
+          },
+          {
+            "name": "cmake.exe",
+            "pid": 1404
+          },
+          {
+            "name": "cmake.exe",
+            "pid": 1676
+          }
+        ],
+        "scope": "Windows native Editor configured 3D Play; no Sprite/device acceptance",
+        "rendered_images_inspected": false,
+        "physical_host_acceptance": "NOT_RUN",
+        "native_tests_executed_by_collector": false,
+        "initial_failed_collector_preserved": 47090836317,
+        "collector_artifact": {
+          "digest": "sha256:3466185be5933fea46eb7348e862fc93f22ada459193020ee54f64db80df436d",
+          "id": 15710289348,
+          "name": "editor-evidence-audit",
+          "size_in_bytes": 3990
+        },
+        "collector_upload_digest_matches_api": true,
+        "decoded_collector_snapshot_sha256": "2b6d4763d2d4ac55895c73c3256ea0b436422de92c7b5f706dcf50c5002b3571"
+      },
+      "actual_receipts": {
+        "archive_bytes_inspected_in_collector": true,
+        "artifact_bytes": 129255309,
+        "artifact_sha256": "62223feeacab0c2d09c06f4bda48c71b09891863a2b34e863fde5962ec44faed",
+        "audit_only": true,
+        "build_info": {
+          "architecture": "x64",
+          "backend": "DX12",
+          "build_testing": true,
+          "configuration": "Development",
+          "game_build_tools": {
+            "cmake": "Tools/cmake/bin/cmake.exe",
+            "ninja": "Tools/ninja.exe",
+            "resources": "Compiler standard libraries and CMake modules; no Nexora/game source checkout",
+            "runtime_files": 15,
+            "zig": "Tools/zig/zig.exe"
+          },
+          "schema": 1,
+          "source_commit": "7e85dbcc7969e86b4b976c519400821525130fc3"
+        },
+        "collector_source_sha": "961547401a2e26b9cc6e895f98e91b6d9f86e2fd",
+        "download_errors": [],
+        "editor_zip_bytes": 135852764,
+        "editor_zip_name": "NexoraEditor-Windows-x64-7e85dbcc7969.zip",
+        "editor_zip_sha256": "9b1977bc5eafd6e0b13f4313e5b8ab9115c50109c14901c2c313482ddf9f3886",
+        "inventory_files": 27550,
+        "inventory_sha256": "bbd4d99ce8b68ffebd77b89ad4b6c62cee09df9d6fd574cd435269b2acdd7adf",
+        "native_tests_executed": false,
+        "original_artifact_id": 15708584821,
+        "original_attempt": 1,
+        "original_job_conclusion": "success",
+        "original_job_id": 144182784552,
+        "original_run_conclusion": "success",
+        "original_run_id": 47086192366,
+        "original_source_sha": "7e85dbcc7969e86b4b976c519400821525130fc3",
+        "receipt_sha256": {
+          "verification/extracted/game-build.json": "00ece6a2d102c4a5aec879dfc5ee5db467c501ea447a6169d5d6d9844b03d2b2",
+          "verification/extracted/result.json": "9e96e32dd93bd21cf95f472bb467ce1c096034b54e3c6d410910c12c201ed960",
+          "verification/extracted/script-reload/receipt.json": "daa045d4c29fb14e28f60c84af3978c8fdb5c6a511f6bbaacd1a21e25843e52e",
+          "verification/result.json": "9ddeeeb029cfd2f22d2981058240bba545061df8911068076bc8c533845a903f"
+        },
+        "receipts": {
+          "verification/extracted/game-build.json": {
+            "hashes": {
+              "Box2D-MIT.txt": "0085a12e93e9f9fdc25a3fa206042302f9298d3d472ada43844c10ccad700a0b",
+              "Game.dll": "02a489fe63a72c461a9fd4613e8e4df72dc1afb3944764f0be697a7ee2552783",
+              "Game.exe": "622d170335a24a1d87b33457e5722e8997c312fa6c8368f1195b45482b00b88b",
+              "Game.launch": "3f6e15d749a1bd56c4e57910fc4aa8ba14d2f9996ae9921126fd90b80a3a7411",
+              "Game.nxgame": "695a91da387262a4265a2440b8a41b3f9f4cffe42a2261257e2f19d8342f5a18",
+              "LICENSE": "1efea8712186f4d30e3a444bb709213b33a8706e371ddd2a9c6be38ce83f40e1",
+              "NexoraCore.dll": "2e8374fde8422ddb7f63bdfbe41ca13d74eb01fe9ee03a25f9352cbc8b32f122",
+              "NexoraFoundation.dll": "3cbe1f85a177c6971752604895759676f4245cc27cc1ee8bda7cfa7bbfc8d484",
+              "NexoraPhysics2D.dll": "0381ee99f66b48778e3b46c9518b690d68c054d85152f3acb763a4bc98977089",
+              "NexoraPresentation.dll": "5c066e6ddd791931bf7e63a5a5d9e5fb03ee630011a05df3c32334e2427cf5e1",
+              "NexoraRHI.dll": "0a5ca9176e056d3553f36a9a33c96be8a4942f62d8bb4e591c17d25e8bbc2fc3",
+              "NexoraRenderer.dll": "3cf221075f2a1f42b2921b8bf41f72ce112892381232ce23041c9135e5ea5e20",
+              "NexoraRuntime.dll": "34950eb210c478bc2da4f398bde425528e7bf9b18499e4707ef8598b26ca6de6",
+              "NexoraTwoD.dll": "faff9e51b1d5a1e9ba09a82191316fc0b8a46cde0f81c4c576a1e2c2390d8276",
+              "NexoraWindow.dll": "b7135738fca37d358745e48c02ba53d8cf8d38b1406e0a62d0cddecd1127f649",
+              "msvcp140.dll": "59d325227321d52b9a523ea401ce6787a5d59f78229a0ff3a6f124e5d3445685",
+              "msvcp140_2.dll": "56318c983acc3914f8523be61f6b1f1c91e6c1ae4b6c531169882aa59baaec6b",
+              "vcruntime140.dll": "eb1ee979bf02324712346e5bdbfc59c785388bc50d18cc2688aae4b0734915a0",
+              "vcruntime140_1.dll": "a14b4a42a2c6df04d6d53a8340816023d953406f7f3d94996c7cab30c414ff63"
+            },
+            "runtime": {
+              "active_scene": "00000000-0000-0001-0000-000000000002",
+              "camera": "8",
+              "drained": true,
+              "gameplay_loaded": true,
+              "gameplay_updates": 99,
+              "geometry_cpu_bytes": 150,
+              "geometry_hits": 99,
+              "geometry_native_bytes": 65536,
+              "geometry_residency_available": true,
+              "geometry_uploads": 1,
+              "instances": 1,
+              "native_rendering": true,
+              "presented_frames": 100,
+              "rejected_requests": 0,
+              "scene_commits": 3,
+              "scene_draw_calls": 100,
+              "scene_records": 1,
+              "scene_texture_uploads": 3,
+              "software_rasterizer": false,
+              "sprite_draw_calls": 0,
+              "start_scene": "00000000-0000-0001-0000-000000000002",
+              "status": "RENDERED_GAME_PACKAGE",
+              "stored_entities": 2,
+              "visible_sprites": 0
+            },
+            "scope": "Installed tools, script build and bounded native run; no physical pixel claim",
+            "status": "PASS"
+          },
+          "verification/extracted/result.json": {
+            "console_attached": false,
+            "editor_subsystem": "Windows GUI (2)",
+            "extracted_editor_play": true,
+            "game_build": true,
+            "no_argument_game": true,
+            "no_argument_startup": true,
+            "physical_host_acceptance": "NOT_RUN",
+            "platform": "Windows native process",
+            "status": "PASS"
+          },
+          "verification/extracted/script-reload/receipt.json": {
+            "active_generation_before_faults": 33,
+            "actual_ctrl_p": true,
+            "authored_baseline": {
+              "Content\\Paint.nmaterial": "91c57536ce43d3a90a02be96260eb789dd6efc612e51071fe7845c147968ea6f",
+              "Content\\Paint.nmaterial.meta": "d3a36cbe1985ac7619609a39c12dcde4da1310e1230c459f14a1a0f0e658d1e5",
+              "Content\\Triangle.obj": "69244b0e9ea7fe99d8845a10adc8e413b96606635216764bf42953a533f951b9",
+              "Content\\Triangle.obj.meta": "af18e903de89c794cc8c2770701f1922027e1dbd20efa1a127548f9b752b560b",
+              "Excluded.scene": "5c50c63f615684c28268bb0e736ffb4c27388a67e5008a2889c3b53aafc4e061",
+              "Level01.scene": "49ca8de2ef770c25445b5f4357ab6065654054c929bc63a1628e294e3d517211",
+              "Scripts\\project.json": "6601072844cef3d1ef89de304166377b39818cd911972fd655d600c9b8a23222",
+              "Title.scene": "058d6d5d7495816007a7523e29296dbdce03832a2bbbd0e5cdff79f0f7b3e094",
+              "project.build.json": "b4cd497b0b4ae2463c812d93f1a0f81ee51d85d2d36aee0cdce057eab0fd07a4",
+              "project.nexora": "079018cbbb4a61fb266aea7b4e744497cd61ce12b1e69358ecd8d90a702fe83c"
+            },
+            "cycles": 32,
+            "exit": 0,
+            "faults": [
+              {
+                "candidate_version": 33,
+                "counter": 21600,
+                "diagnostic": "Game build tool failed: Build process returned a nonzero exit code.",
+                "entity": 4,
+                "generation": 33,
+                "kind": "compile",
+                "old_dispatch_continued": true,
+                "rejected": true,
+                "scene": 1
+              },
+              {
+                "candidate_version": 34,
+                "counter": 22260,
+                "diagnostic": "Gameplay replacement rejected; the previous module and state remain active.",
+                "entity": 4,
+                "generation": 33,
+                "kind": "restore",
+                "old_dispatch_continued": true,
+                "rejected": true,
+                "scene": 1
+              },
+              {
+                "candidate_version": 35,
+                "counter": 22920,
+                "diagnostic": "Gameplay replacement rejected; the previous module and state remain active.",
+                "entity": 4,
+                "generation": 33,
+                "kind": "initialize",
+                "old_dispatch_continued": true,
+                "rejected": true,
+                "scene": 1
+              },
+              {
+                "candidate_version": 36,
+                "counter": 23580,
+                "diagnostic": "Gameplay replacement rejected; the previous module and state remain active.",
+                "entity": 4,
+                "generation": 33,
+                "kind": "start",
+                "old_dispatch_continued": true,
+                "rejected": true,
+                "scene": 1
+              }
+            ],
+            "full_32_cycle_gate": true,
+            "observed_children_terminated": [
+              {
+                "name": "cmake.exe",
+                "pid": 5936
+              },
+              {
+                "name": "conhost.exe",
+                "pid": 3780
+              },
+              {
+                "name": "ninja.exe",
+                "pid": 7100
+              },
+              {
+                "name": "cmd.exe",
+                "pid": 8936
+              },
+              {
+                "name": "cmake.exe",
+                "pid": 1404
+              },
+              {
+                "name": "cmake.exe",
+                "pid": 1676
+              }
+            ],
+            "preserved_mtime_edits": true,
+            "recovery": {
+              "committed": true,
+              "counter": 24259,
+              "entity": 4,
+              "scene": 1,
+              "version": 40
+            },
+            "remaining_owned_job_processes": 0,
+            "scope": "Windows native Editor configured 3D Play; no Sprite/device acceptance",
+            "sequence": [
+              {
+                "counter": 0,
+                "entity": 4,
+                "scene": 1,
+                "version": 0
+              },
+              {
+                "counter": 672,
+                "entity": 4,
+                "scene": 1,
+                "version": 1
+              },
+              {
+                "counter": 1349,
+                "entity": 4,
+                "scene": 1,
+                "version": 2
+              },
+              {
+                "counter": 2075,
+                "entity": 4,
+                "scene": 1,
+                "version": 3
+              },
+              {
+                "counter": 2723,
+                "entity": 4,
+                "scene": 1,
+                "version": 4
+              },
+              {
+                "counter": 3397,
+                "entity": 4,
+                "scene": 1,
+                "version": 5
+              },
+              {
+                "counter": 4061,
+                "entity": 4,
+                "scene": 1,
+                "version": 6
+              },
+              {
+                "counter": 4716,
+                "entity": 4,
+                "scene": 1,
+                "version": 7
+              },
+              {
+                "counter": 5395,
+                "entity": 4,
+                "scene": 1,
+                "version": 8
+              },
+              {
+                "counter": 6052,
+                "entity": 4,
+                "scene": 1,
+                "version": 9
+              },
+              {
+                "counter": 6681,
+                "entity": 4,
+                "scene": 1,
+                "version": 10
+              },
+              {
+                "counter": 7374,
+                "entity": 4,
+                "scene": 1,
+                "version": 11
+              },
+              {
+                "counter": 8008,
+                "entity": 4,
+                "scene": 1,
+                "version": 12
+              },
+              {
+                "counter": 8726,
+                "entity": 4,
+                "scene": 1,
+                "version": 13
+              },
+              {
+                "counter": 9419,
+                "entity": 4,
+                "scene": 1,
+                "version": 14
+              },
+              {
+                "counter": 10064,
+                "entity": 4,
+                "scene": 1,
+                "version": 15
+              },
+              {
+                "counter": 10729,
+                "entity": 4,
+                "scene": 1,
+                "version": 16
+              },
+              {
+                "counter": 11409,
+                "entity": 4,
+                "scene": 1,
+                "version": 17
+              },
+              {
+                "counter": 12123,
+                "entity": 4,
+                "scene": 1,
+                "version": 18
+              },
+              {
+                "counter": 12837,
+                "entity": 4,
+                "scene": 1,
+                "version": 19
+              },
+              {
+                "counter": 13485,
+                "entity": 4,
+                "scene": 1,
+                "version": 20
+              },
+              {
+                "counter": 14147,
+                "entity": 4,
+                "scene": 1,
+                "version": 21
+              },
+              {
+                "counter": 14806,
+                "entity": 4,
+                "scene": 1,
+                "version": 22
+              },
+              {
+                "counter": 15426,
+                "entity": 4,
+                "scene": 1,
+                "version": 23
+              },
+              {
+                "counter": 16129,
+                "entity": 4,
+                "scene": 1,
+                "version": 24
+              },
+              {
+                "counter": 16794,
+                "entity": 4,
+                "scene": 1,
+                "version": 25
+              },
+              {
+                "counter": 17430,
+                "entity": 4,
+                "scene": 1,
+                "version": 26
+              },
+              {
+                "counter": 18072,
+                "entity": 4,
+                "scene": 1,
+                "version": 27
+              },
+              {
+                "counter": 18764,
+                "entity": 4,
+                "scene": 1,
+                "version": 28
+              },
+              {
+                "counter": 19422,
+                "entity": 4,
+                "scene": 1,
+                "version": 29
+              },
+              {
+                "counter": 20051,
+                "entity": 4,
+                "scene": 1,
+                "version": 30
+              },
+              {
+                "counter": 20754,
+                "entity": 4,
+                "scene": 1,
+                "version": 31
+              },
+              {
+                "counter": 21404,
+                "entity": 4,
+                "scene": 1,
+                "version": 32
+              }
+            ],
+            "status": "PASS",
+            "stop_cancelled_real_compilation": true
+          },
+          "verification/result.json": {
+            "console_attached": false,
+            "editor_subsystem": "Windows GUI (2)",
+            "extracted_editor_play": false,
+            "game_build": true,
+            "no_argument_game": true,
+            "no_argument_startup": true,
+            "physical_host_acceptance": "NOT_RUN",
+            "platform": "Windows native process",
+            "status": "PASS"
+          }
+        },
+        "rendered_images_inspected": false,
+        "sidecar": "9b1977bc5eafd6e0b13f4313e5b8ab9115c50109c14901c2c313482ddf9f3886  NexoraEditor-Windows-x64-7e85dbcc7969.zip\r\n"
+      },
+      "initial_failed_reader_preserved": {
+        "collector_source": "818102c96ca54673816be64654fe687850df3ba9",
+        "run": 47090836317,
+        "job": 144199024719,
+        "conclusion": "failure",
+        "error": "invalid Editor ZIP sidecar",
+        "synthetic_tests": "8old+12new PASS",
+        "original_package_run": 47086192366,
+        "original_source": "7e85dbcc7969e86b4b976c519400821525130fc3",
+        "original_artifact": 15708584821,
+        "original_native_conclusion": "SUCCESS unchanged",
+        "collector_native_execution": false,
+        "decoded_snapshot_sha256": "443a9e7d28fb8645fdeb6c79332c3acab4869ee1c77283b5ad767208765e96e3",
+        "artifact": {
+          "id": 15708929652,
+          "bytes": 550,
+          "sha256": "de6943377c3b6e00ae180d7b968c4b82d195aa042ae6b6de596ccf4ba8c30277"
+        },
+        "next": "Accept exact LF/CRLF sidecar framing without relaxing digest/name; verify actual original CRLF only after corrected same-artifact hosted audit. Preserve this failed collector and original producer."
+      }
+    },
+    "full_macos": {
+      "source": "7e85dbcc7969e86b4b976c519400821525130fc3",
+      "run": 47079959707,
+      "job": 144161396598,
+      "job_conclusion": "success",
+      "registry": 493,
+      "registry_complete": true,
+      "counts": {
+        "passed": 492,
+        "skipped": 1,
+        "failed": 0,
+        "not_run": 0
+      },
+      "selected_ui": [
+        {
+          "position": 468,
+          "total": 493,
+          "case_id": 468,
+          "name": "editor.twod_asset_editing_ui",
+          "status": "passed",
+          "seconds": 1.56,
+          "log_line": 8102
+        },
+        {
+          "position": 471,
+          "total": 493,
+          "case_id": 471,
+          "name": "editor.sprite_source_inspector",
+          "status": "passed",
+          "seconds": 1.72,
+          "log_line": 8129
+        },
+        {
+          "position": 472,
+          "total": 493,
+          "case_id": 472,
+          "name": "editor.sprite_source_feedback_ui",
+          "status": "passed",
+          "seconds": 1.77,
+          "log_line": 8158
+        }
+      ],
+      "geometry": [
+        "2026-12-03T10:46:41.8421850Z 472: FEEDBACK access=writer dpi=1 width=150 actual_width=150 available=120 expected_text_height=52 line_height=13 global_font_size=13 writer_spacing=26 item_spacing=4 details_combo_delta=26",
+        "2026-12-03T10:46:41.8423260Z 472: FEEDBACK access=writer dpi=1 width=280 actual_width=280 available=250 expected_text_height=26 line_height=13 global_font_size=13 writer_spacing=26 item_spacing=4 details_combo_delta=26",
+        "2026-12-03T10:46:41.8425660Z 472: FEEDBACK access=writer dpi=1 width=1000 actual_width=1000 available=984 expected_text_height=13 line_height=13 global_font_size=13 writer_spacing=26 item_spacing=4 details_combo_delta=26",
+        "2026-12-03T10:46:41.8427200Z 472: FEEDBACK access=readonly dpi=1 width=150 actual_width=150 available=120 expected_text_height=52 line_height=13 global_font_size=13 writer_spacing=26 item_spacing=4 details_combo_delta=82",
+        "2026-12-03T10:46:41.8429190Z 472: FEEDBACK access=readonly dpi=1 width=280 actual_width=280 available=250 expected_text_height=26 line_height=13 global_font_size=13 writer_spacing=26 item_spacing=4 details_combo_delta=56",
+        "2026-12-03T10:46:41.8430440Z 472: FEEDBACK access=readonly dpi=1 width=1000 actual_width=1000 available=984 expected_text_height=13 line_height=13 global_font_size=13 writer_spacing=26 item_spacing=4 details_combo_delta=43",
+        "2026-12-03T10:46:41.8431720Z 472: FEEDBACK access=playing dpi=1 width=150 actual_width=150 available=120 expected_text_height=52 line_height=13 global_font_size=13 writer_spacing=26 item_spacing=4 details_combo_delta=82",
+        "2026-12-03T10:46:41.8432890Z 472: FEEDBACK access=playing dpi=1 width=280 actual_width=280 available=250 expected_text_height=26 line_height=13 global_font_size=13 writer_spacing=26 item_spacing=4 details_combo_delta=56",
+        "2026-12-03T10:46:41.8434090Z 472: FEEDBACK access=playing dpi=1 width=1000 actual_width=1000 available=984 expected_text_height=13 line_height=13 global_font_size=13 writer_spacing=26 item_spacing=4 details_combo_delta=43",
+        "2026-12-03T10:46:41.8437010Z 472: FEEDBACK access=writer dpi=2 width=150 actual_width=150 available=120 expected_text_height=52 line_height=13 global_font_size=26 writer_spacing=26 item_spacing=4 details_combo_delta=26",
+        "2026-12-03T10:46:41.8438290Z 472: FEEDBACK access=writer dpi=2 width=280 actual_width=280 available=250 expected_text_height=26 line_height=13 global_font_size=26 writer_spacing=26 item_spacing=4 details_combo_delta=26",
+        "2026-12-03T10:46:41.8440110Z 472: FEEDBACK access=writer dpi=2 width=1000 actual_width=1000 available=984 expected_text_height=13 line_height=13 global_font_size=26 writer_spacing=26 item_spacing=4 details_combo_delta=26",
+        "2026-12-03T10:46:41.8441400Z 472: FEEDBACK access=readonly dpi=2 width=150 actual_width=150 available=120 expected_text_height=52 line_height=13 global_font_size=26 writer_spacing=26 item_spacing=4 details_combo_delta=82",
+        "2026-12-03T10:46:41.8442670Z 472: FEEDBACK access=readonly dpi=2 width=280 actual_width=280 available=250 expected_text_height=26 line_height=13 global_font_size=26 writer_spacing=26 item_spacing=4 details_combo_delta=56",
+        "2026-12-03T10:46:41.8444050Z 472: FEEDBACK access=readonly dpi=2 width=1000 actual_width=1000 available=984 expected_text_height=13 line_height=13 global_font_size=26 writer_spacing=26 item_spacing=4 details_combo_delta=43",
+        "2026-12-03T10:46:41.8445360Z 472: FEEDBACK access=playing dpi=2 width=150 actual_width=150 available=120 expected_text_height=52 line_height=13 global_font_size=26 writer_spacing=26 item_spacing=4 details_combo_delta=82",
+        "2026-12-03T10:46:41.8446650Z 472: FEEDBACK access=playing dpi=2 width=280 actual_width=280 available=250 expected_text_height=26 line_height=13 global_font_size=26 writer_spacing=26 item_spacing=4 details_combo_delta=56",
+        "2026-12-03T10:46:41.8447840Z 472: FEEDBACK access=playing dpi=2 width=1000 actual_width=1000 available=984 expected_text_height=13 line_height=13 global_font_size=26 writer_spacing=26 item_spacing=4 details_combo_delta=43"
+      ],
+      "decoded_log_snapshot_sha256": "3b79f4322e63d9eeea20eec166dfe606b435e846b6fcaced2e31d7145a83805e",
+      "native2x_or_image_inspection": false
+    },
+    "full_windows": {
+      "source": "7e85dbcc7969e86b4b976c519400821525130fc3",
+      "run": 47079959707,
+      "job": 144161396576,
+      "conclusion": "success",
+      "registry": 522,
+      "complete": true,
+      "counts": {
+        "passed": 521,
+        "skipped": 1,
+        "failed": 0,
+        "not_run": 0
+      },
+      "selected_ui": [
+        {
+          "position": 497,
+          "total": 522,
+          "case_id": 497,
+          "name": "editor.twod_asset_editing_ui",
+          "status": "passed",
+          "seconds": 2.91,
+          "log_line": 9008
+        },
+        {
+          "position": 500,
+          "total": 522,
+          "case_id": 500,
+          "name": "editor.sprite_source_inspector",
+          "status": "passed",
+          "seconds": 3.07,
+          "log_line": 9035
+        },
+        {
+          "position": 501,
+          "total": 522,
+          "case_id": 501,
+          "name": "editor.sprite_source_feedback_ui",
+          "status": "passed",
+          "seconds": 3.18,
+          "log_line": 9064
+        }
+      ],
+      "geometry": [
+        "2026-12-03T10:54:47.6483931Z 501: FEEDBACK access=writer dpi=1 width=150 actual_width=150 available=120 expected_text_height=52 line_height=13 global_font_size=13 writer_spacing=26 item_spacing=4 details_combo_delta=26",
+        "2026-12-03T10:54:47.6486334Z 501: FEEDBACK access=writer dpi=1 width=280 actual_width=280 available=250 expected_text_height=26 line_height=13 global_font_size=13 writer_spacing=26 item_spacing=4 details_combo_delta=26",
+        "2026-12-03T10:54:47.6488401Z 501: FEEDBACK access=writer dpi=1 width=1000 actual_width=1000 available=984 expected_text_height=13 line_height=13 global_font_size=13 writer_spacing=26 item_spacing=4 details_combo_delta=26",
+        "2026-12-03T10:54:47.6490373Z 501: FEEDBACK access=readonly dpi=1 width=150 actual_width=150 available=120 expected_text_height=52 line_height=13 global_font_size=13 writer_spacing=26 item_spacing=4 details_combo_delta=82",
+        "2026-12-03T10:54:47.6492381Z 501: FEEDBACK access=readonly dpi=1 width=280 actual_width=280 available=250 expected_text_height=26 line_height=13 global_font_size=13 writer_spacing=26 item_spacing=4 details_combo_delta=56",
+        "2026-12-03T10:54:47.6494303Z 501: FEEDBACK access=readonly dpi=1 width=1000 actual_width=1000 available=984 expected_text_height=13 line_height=13 global_font_size=13 writer_spacing=26 item_spacing=4 details_combo_delta=43",
+        "2026-12-03T10:54:47.6496146Z 501: FEEDBACK access=playing dpi=1 width=150 actual_width=150 available=120 expected_text_height=52 line_height=13 global_font_size=13 writer_spacing=26 item_spacing=4 details_combo_delta=82",
+        "2026-12-03T10:54:47.6497992Z 501: FEEDBACK access=playing dpi=1 width=280 actual_width=280 available=250 expected_text_height=26 line_height=13 global_font_size=13 writer_spacing=26 item_spacing=4 details_combo_delta=56",
+        "2026-12-03T10:54:47.6499842Z 501: FEEDBACK access=playing dpi=1 width=1000 actual_width=1000 available=984 expected_text_height=13 line_height=13 global_font_size=13 writer_spacing=26 item_spacing=4 details_combo_delta=43",
+        "2026-12-03T10:54:47.6504039Z 501: FEEDBACK access=writer dpi=2 width=150 actual_width=150 available=120 expected_text_height=52 line_height=13 global_font_size=26 writer_spacing=26 item_spacing=4 details_combo_delta=26",
+        "2026-12-03T10:54:47.6506244Z 501: FEEDBACK access=writer dpi=2 width=280 actual_width=280 available=250 expected_text_height=26 line_height=13 global_font_size=26 writer_spacing=26 item_spacing=4 details_combo_delta=26",
+        "2026-12-03T10:54:47.6508464Z 501: FEEDBACK access=writer dpi=2 width=1000 actual_width=1000 available=984 expected_text_height=13 line_height=13 global_font_size=26 writer_spacing=26 item_spacing=4 details_combo_delta=26",
+        "2026-12-03T10:54:47.6510212Z 501: FEEDBACK access=readonly dpi=2 width=150 actual_width=150 available=120 expected_text_height=52 line_height=13 global_font_size=26 writer_spacing=26 item_spacing=4 details_combo_delta=82",
+        "2026-12-03T10:54:47.6512092Z 501: FEEDBACK access=readonly dpi=2 width=280 actual_width=280 available=250 expected_text_height=26 line_height=13 global_font_size=26 writer_spacing=26 item_spacing=4 details_combo_delta=56",
+        "2026-12-03T10:54:47.6514196Z 501: FEEDBACK access=readonly dpi=2 width=1000 actual_width=1000 available=984 expected_text_height=13 line_height=13 global_font_size=26 writer_spacing=26 item_spacing=4 details_combo_delta=43",
+        "2026-12-03T10:54:47.6516087Z 501: FEEDBACK access=playing dpi=2 width=150 actual_width=150 available=120 expected_text_height=52 line_height=13 global_font_size=26 writer_spacing=26 item_spacing=4 details_combo_delta=82",
+        "2026-12-03T10:54:47.6517884Z 501: FEEDBACK access=playing dpi=2 width=280 actual_width=280 available=250 expected_text_height=26 line_height=13 global_font_size=26 writer_spacing=26 item_spacing=4 details_combo_delta=56",
+        "2026-12-03T10:54:47.6519585Z 501: FEEDBACK access=playing dpi=2 width=1000 actual_width=1000 available=984 expected_text_height=13 line_height=13 global_font_size=26 writer_spacing=26 item_spacing=4 details_combo_delta=43"
+      ],
+      "decoded_snapshot_sha256": "f929f5823c7e15cd7e1e5635890860e241a60e483149d0f58aac27d068b1c6c5",
+      "native2x_or_images_inspected": false
+    },
+    "dedicated_editor_original_log_audit": {
+      "audit_only": true,
+      "collector_source_sha": "7e85dbcc7969e86b4b976c519400821525130fc3",
+      "jobs": [
+        {
+          "additional_failure_contexts_in_artifact": 0,
+          "download_errors": [
+            {
+              "error": "the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway\n",
+              "exit": 1,
+              "method": "job-log-api"
+            }
+          ],
+          "failed": [],
+          "failure_contexts": [],
+          "job_id": 144161396604,
+          "largest_registry": 301,
+          "largest_registry_complete": true,
+          "largest_registry_counts": {
+            "failed": 0,
+            "not_run": 0,
+            "passed": 301,
+            "skipped": 0
+          },
+          "log_sha256": "1563411c8a2c90eff03513feb42765c684f04c744ae4191421b15d01ad52b6ad",
+          "name": "Editor Linux display acceptance (Xvfb)",
+          "original_job_conclusion": "success",
+          "process_scopes": [
+            "507: Native process scope: game-run-console original=0 leftovers=0 survivors=0 exit=0",
+            "323: Native process scope: cli-game-sprite-build original=0 leftovers=0 survivors=0 exit=0",
+            "324: Native process scope: cli-game-animation-build original=0 leftovers=0 survivors=0 exit=0",
+            "325: Native process scope: cli-game-source-services original=0 leftovers=0 survivors=0 exit=0",
+            "501: Native process scope: display-failure-artifacts original=0 leftovers=0 survivors=0 exit=0",
+            "507: Native process scope: game-run-console original=0 leftovers=0 survivors=0 exit=0",
+            "574: Native process scope: twod-asset-controls original=0 leftovers=0 survivors=0 exit=0",
+            "592: Native process scope: source-services original=0 leftovers=0 survivors=0 exit=0",
+            "593: Native process scope: source-reload original=0 leftovers=0 survivors=0 exit=0",
+            "594: Native process scope: source-reimport original=0 leftovers=0 survivors=0 exit=0",
+            "595: Native process scope: source-interleaved original=0 leftovers=0 survivors=0 exit=0"
+          ],
+          "skipped": [],
+          "source_sha": "7e85dbcc7969e86b4b976c519400821525130fc3",
+          "workflow_cases": [
+            {
+              "case_id": 501,
+              "log_line": 7121,
+              "name": "editor.linux_display_failure_artifacts",
+              "position": 189,
+              "seconds": 20.49,
+              "status": "passed",
+              "total": 301
+            },
+            {
+              "case_id": 569,
+              "log_line": 11781,
+              "name": "editor.twod_asset_editing_ui",
+              "position": 257,
+              "seconds": 0.76,
+              "status": "passed",
+              "total": 301
+            },
+            {
+              "case_id": 573,
+              "log_line": 11837,
+              "name": "editor.sprite_source_feedback_ui",
+              "position": 261,
+              "seconds": 1.24,
+              "status": "passed",
+              "total": 301
+            },
+            {
+              "case_id": 574,
+              "log_line": 14388,
+              "name": "editor.linux_twod_asset_controls",
+              "position": 262,
+              "seconds": 78.57,
+              "status": "passed",
+              "total": 301
+            },
+            {
+              "case_id": 575,
+              "log_line": 15840,
+              "name": "editor.linux_twod_asset_editing",
+              "position": 263,
+              "seconds": 37.81,
+              "status": "passed",
+              "total": 301
+            },
+            {
+              "case_id": 576,
+              "log_line": 24851,
+              "name": "editor.linux_sprite_source_workflow",
+              "position": 264,
+              "seconds": 174.71,
+              "status": "passed",
+              "total": 301
+            },
+            {
+              "case_id": 577,
+              "log_line": 28180,
+              "name": "editor.linux_sprite_source_inspector",
+              "position": 265,
+              "seconds": 41.92,
+              "status": "passed",
+              "total": 301
+            },
+            {
+              "case_id": 579,
+              "log_line": 39805,
+              "name": "editor.linux_sprite_source_editing",
+              "position": 267,
+              "seconds": 89.25,
+              "status": "passed",
+              "total": 301
+            },
+            {
+              "case_id": 592,
+              "log_line": 40800,
+              "name": "editor.linux_packaged_source_services",
+              "position": 280,
+              "seconds": 46.81,
+              "status": "passed",
+              "total": 301
+            },
+            {
+              "case_id": 593,
+              "log_line": 40811,
+              "name": "editor.linux_packaged_source_reload",
+              "position": 281,
+              "seconds": 1269.98,
+              "status": "passed",
+              "total": 301
+            },
+            {
+              "case_id": 594,
+              "log_line": 40822,
+              "name": "editor.linux_packaged_source_reimport",
+              "position": 282,
+              "seconds": 323.21,
+              "status": "passed",
+              "total": 301
+            },
+            {
+              "case_id": 595,
+              "log_line": 40833,
+              "name": "editor.linux_packaged_source_interleaved",
+              "position": 283,
+              "seconds": 250.38,
+              "status": "passed",
+              "total": 301
+            }
+          ]
+        }
+      ],
+      "native_tests_executed": false,
+      "original_run_conclusion": null,
+      "original_run_id": 47079959707,
+      "original_source_sha": "7e85dbcc7969e86b4b976c519400821525130fc3"
+    },
+    "full_desktop_original_log_audit": {
+      "audit_only": true,
+      "collector_source_sha": "7e85dbcc7969e86b4b976c519400821525130fc3",
+      "jobs": [
+        {
+          "additional_failure_contexts_in_artifact": 0,
+          "download_errors": [
+            {
+              "error": "the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway\n",
+              "exit": 1,
+              "method": "job-log-api"
+            }
+          ],
+          "failed": [],
+          "failure_contexts": [],
+          "job_id": 144161396487,
+          "largest_registry": 613,
+          "largest_registry_complete": true,
+          "largest_registry_counts": {
+            "failed": 0,
+            "not_run": 0,
+            "passed": 612,
+            "skipped": 1
+          },
+          "log_sha256": "d2789fa817a8abf4657b2a2f2570a4908b6ad3ecf58764cbbb7def15d8c76921",
+          "name": "desktop (ubuntu-latest, linux-development)",
+          "original_job_conclusion": "success",
+          "process_scopes": [
+            "323: Native process scope: cli-game-sprite-build original=0 leftovers=0 survivors=0 exit=0",
+            "324: Native process scope: cli-game-animation-build original=0 leftovers=0 survivors=0 exit=0",
+            "325: Native process scope: cli-game-source-services original=0 leftovers=0 survivors=0 exit=0",
+            "501: Native process scope: display-failure-artifacts original=0 leftovers=0 survivors=0 exit=0",
+            "507: Native process scope: game-run-console original=0 leftovers=0 survivors=0 exit=0",
+            "574: Native process scope: twod-asset-controls original=0 leftovers=0 survivors=0 exit=0",
+            "592: Native process scope: source-services original=0 leftovers=0 survivors=0 exit=0",
+            "593: Native process scope: source-reload original=0 leftovers=0 survivors=0 exit=0",
+            "594: Native process scope: source-reimport original=0 leftovers=0 survivors=0 exit=0",
+            "595: Native process scope: source-interleaved original=0 leftovers=0 survivors=0 exit=0"
+          ],
+          "skipped": [
+            {
+              "case_id": 284,
+              "log_line": 7135,
+              "name": "twod.portable_font_bake",
+              "position": 284,
+              "seconds": 0.03,
+              "status": "skipped",
+              "total": 613
+            }
+          ],
+          "source_sha": "7e85dbcc7969e86b4b976c519400821525130fc3",
+          "workflow_cases": [
+            {
+              "case_id": 271,
+              "log_line": 7024,
+              "name": "twod.cooked_product_native",
+              "position": 271,
+              "seconds": 4.35,
+              "status": "passed",
+              "total": 613
+            },
+            {
+              "case_id": 501,
+              "log_line": 11957,
+              "name": "editor.linux_display_failure_artifacts",
+              "position": 501,
+              "seconds": 20.66,
+              "status": "passed",
+              "total": 613
+            },
+            {
+              "case_id": 569,
+              "log_line": 16582,
+              "name": "editor.twod_asset_editing_ui",
+              "position": 569,
+              "seconds": 0.78,
+              "status": "passed",
+              "total": 613
+            },
+            {
+              "case_id": 573,
+              "log_line": 16638,
+              "name": "editor.sprite_source_feedback_ui",
+              "position": 573,
+              "seconds": 1.25,
+              "status": "passed",
+              "total": 613
+            },
+            {
+              "case_id": 574,
+              "log_line": 19133,
+              "name": "editor.linux_twod_asset_controls",
+              "position": 574,
+              "seconds": 79.59,
+              "status": "passed",
+              "total": 613
+            },
+            {
+              "case_id": 575,
+              "log_line": 20547,
+              "name": "editor.linux_twod_asset_editing",
+              "position": 575,
+              "seconds": 38.44,
+              "status": "passed",
+              "total": 613
+            },
+            {
+              "case_id": 576,
+              "log_line": 29501,
+              "name": "editor.linux_sprite_source_workflow",
+              "position": 576,
+              "seconds": 179.95,
+              "status": "passed",
+              "total": 613
+            },
+            {
+              "case_id": 577,
+              "log_line": 32824,
+              "name": "editor.linux_sprite_source_inspector",
+              "position": 577,
+              "seconds": 43.67,
+              "status": "passed",
+              "total": 613
+            },
+            {
+              "case_id": 579,
+              "log_line": 44180,
+              "name": "editor.linux_sprite_source_editing",
+              "position": 579,
+              "seconds": 90.33,
+              "status": "passed",
+              "total": 613
+            },
+            {
+              "case_id": 592,
+              "log_line": 45165,
+              "name": "editor.linux_packaged_source_services",
+              "position": 592,
+              "seconds": 50.32,
+              "status": "passed",
+              "total": 613
+            },
+            {
+              "case_id": 593,
+              "log_line": 45176,
+              "name": "editor.linux_packaged_source_reload",
+              "position": 593,
+              "seconds": 1306.02,
+              "status": "passed",
+              "total": 613
+            },
+            {
+              "case_id": 594,
+              "log_line": 45187,
+              "name": "editor.linux_packaged_source_reimport",
+              "position": 594,
+              "seconds": 325.96,
+              "status": "passed",
+              "total": 613
+            },
+            {
+              "case_id": 595,
+              "log_line": 45198,
+              "name": "editor.linux_packaged_source_interleaved",
+              "position": 595,
+              "seconds": 264.62,
+              "status": "passed",
+              "total": 613
+            }
+          ]
+        }
+      ],
+      "native_tests_executed": false,
+      "original_run_conclusion": "success",
+      "original_run_id": 47079959707,
+      "original_source_sha": "7e85dbcc7969e86b4b976c519400821525130fc3"
+    },
+    "delivery": {
+      "pr": 851,
+      "merged": true,
+      "merge_sha": "e747081f81983e6ed290d415627f61fa0026dfc1",
+      "merged_at": "2026-12-03T11:39:19Z",
+      "qualified_head": "7e85dbcc7969e86b4b976c519400821525130fc3",
+      "qualified_tree": "cc9f1901cd10b868b1515b706aecc3b2a81f2cc8",
+      "delivered_tree": "cc9f1901cd10b868b1515b706aecc3b2a81f2cc8",
+      "content_identical": true,
+      "expected_head_squash": true,
+      "main_before": "95dc8db9396973e4b3e8fb42799244d46607902e",
+      "full_run": 47079959707,
+      "package_run": 47086192366,
+      "checks_terminal": 30,
+      "reviews": [],
+      "threads": [],
+      "additional_confirmation_requested": false
+    }
   }
 }
