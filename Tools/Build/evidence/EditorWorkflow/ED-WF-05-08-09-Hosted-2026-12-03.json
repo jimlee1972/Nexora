@@ -1,0 +1,564 @@
+{
+  "schema_version": 1,
+  "review_date": "2026-12-03",
+  "date_timezone": "Asia/Taipei",
+  "original_run_id": 47017651752,
+  "original_source_sha": "e1aeace834ac71cc3476dbf851bb2b59f04a1580",
+  "original_run_conclusion": "failure",
+  "original_event": "workflow_dispatch",
+  "source_delivery": "PR845 open at review; preserve other owner",
+  "linux_jobs": [
+    {
+      "failed": [
+        {
+          "case_id": 270,
+          "log_line": 7010,
+          "name": "twod.cooked_product_native",
+          "position": 270,
+          "seconds": 3.61,
+          "status": "failed",
+          "total": 610
+        }
+      ],
+      "job_id": 143951379867,
+      "largest_registry": 610,
+      "largest_registry_complete": true,
+      "largest_registry_counts": {
+        "failed": 1,
+        "not_run": 0,
+        "passed": 608,
+        "skipped": 1
+      },
+      "log_sha256": "d1a3ceff1e544f775bf81f3f855f089738dba538c2615342eb04b32e8a4dfa55",
+      "name": "desktop (ubuntu-latest, linux-development)",
+      "original_job_conclusion": "failure",
+      "process_scopes": [
+        "322: Native process scope: cli-game-sprite-build original=0 leftovers=0 survivors=0 exit=0",
+        "323: Native process scope: cli-game-animation-build original=0 leftovers=0 survivors=0 exit=0",
+        "324: Native process scope: cli-game-source-services original=0 leftovers=0 survivors=0 exit=0",
+        "500: Native process scope: display-failure-artifacts original=0 leftovers=0 survivors=0 exit=0",
+        "506: Native process scope: game-run-console original=0 leftovers=0 survivors=0 exit=0",
+        "589: Native process scope: source-services original=0 leftovers=0 survivors=0 exit=0",
+        "590: Native process scope: source-reload original=0 leftovers=0 survivors=0 exit=0",
+        "591: Native process scope: source-reimport original=0 leftovers=0 survivors=0 exit=0",
+        "592: Native process scope: source-interleaved original=0 leftovers=0 survivors=0 exit=0"
+      ],
+      "skipped": [
+        {
+          "case_id": 283,
+          "log_line": 7141,
+          "name": "twod.portable_font_bake",
+          "position": 283,
+          "seconds": 0.02,
+          "status": "skipped",
+          "total": 610
+        }
+      ],
+      "source_sha": "e1aeace834ac71cc3476dbf851bb2b59f04a1580",
+      "workflow_cases": [
+        {
+          "case_id": 500,
+          "log_line": 11970,
+          "name": "editor.linux_display_failure_artifacts",
+          "position": 500,
+          "seconds": 20.08,
+          "status": "passed",
+          "total": 610
+        },
+        {
+          "case_id": 568,
+          "log_line": 16974,
+          "name": "editor.twod_asset_editing_ui",
+          "position": 568,
+          "seconds": 0.47,
+          "status": "passed",
+          "total": 610
+        },
+        {
+          "case_id": 572,
+          "log_line": 18908,
+          "name": "editor.linux_twod_asset_editing",
+          "position": 572,
+          "seconds": 34.85,
+          "status": "passed",
+          "total": 610
+        },
+        {
+          "case_id": 573,
+          "log_line": 29923,
+          "name": "editor.linux_sprite_source_workflow",
+          "position": 573,
+          "seconds": 155.46,
+          "status": "passed",
+          "total": 610
+        },
+        {
+          "case_id": 574,
+          "log_line": 34287,
+          "name": "editor.linux_sprite_source_inspector",
+          "position": 574,
+          "seconds": 37.22,
+          "status": "passed",
+          "total": 610
+        },
+        {
+          "case_id": 576,
+          "log_line": 49977,
+          "name": "editor.linux_sprite_source_editing",
+          "position": 576,
+          "seconds": 85.06,
+          "status": "passed",
+          "total": 610
+        },
+        {
+          "case_id": 589,
+          "log_line": 50995,
+          "name": "editor.linux_packaged_source_services",
+          "position": 589,
+          "seconds": 36,
+          "status": "passed",
+          "total": 610
+        },
+        {
+          "case_id": 590,
+          "log_line": 51006,
+          "name": "editor.linux_packaged_source_reload",
+          "position": 590,
+          "seconds": 982.23,
+          "status": "passed",
+          "total": 610
+        },
+        {
+          "case_id": 591,
+          "log_line": 51017,
+          "name": "editor.linux_packaged_source_reimport",
+          "position": 591,
+          "seconds": 269.63,
+          "status": "passed",
+          "total": 610
+        },
+        {
+          "case_id": 592,
+          "log_line": 51028,
+          "name": "editor.linux_packaged_source_interleaved",
+          "position": 592,
+          "seconds": 192.36,
+          "status": "passed",
+          "total": 610
+        }
+      ]
+    },
+    {
+      "failed": [],
+      "job_id": 143951379696,
+      "largest_registry": 299,
+      "largest_registry_complete": true,
+      "largest_registry_counts": {
+        "failed": 0,
+        "not_run": 0,
+        "passed": 299,
+        "skipped": 0
+      },
+      "log_sha256": "929e3cb742573838e4ea8e2dbb9ef9e44a22504f1914498aa365cb4b8a2ad144",
+      "name": "Editor Linux display acceptance (Xvfb)",
+      "original_job_conclusion": "success",
+      "process_scopes": [
+        "506: Native process scope: game-run-console original=0 leftovers=0 survivors=0 exit=0",
+        "322: Native process scope: cli-game-sprite-build original=0 leftovers=0 survivors=0 exit=0",
+        "323: Native process scope: cli-game-animation-build original=0 leftovers=0 survivors=0 exit=0",
+        "324: Native process scope: cli-game-source-services original=0 leftovers=0 survivors=0 exit=0",
+        "500: Native process scope: display-failure-artifacts original=0 leftovers=0 survivors=0 exit=0",
+        "506: Native process scope: game-run-console original=0 leftovers=0 survivors=0 exit=0",
+        "589: Native process scope: source-services original=0 leftovers=0 survivors=0 exit=0",
+        "590: Native process scope: source-reload original=0 leftovers=0 survivors=0 exit=0",
+        "591: Native process scope: source-reimport original=0 leftovers=0 survivors=0 exit=0",
+        "592: Native process scope: source-interleaved original=0 leftovers=0 survivors=0 exit=0"
+      ],
+      "skipped": [],
+      "source_sha": "e1aeace834ac71cc3476dbf851bb2b59f04a1580",
+      "workflow_cases": [
+        {
+          "case_id": 500,
+          "log_line": 7118,
+          "name": "editor.linux_display_failure_artifacts",
+          "position": 189,
+          "seconds": 20.54,
+          "status": "passed",
+          "total": 299
+        },
+        {
+          "case_id": 568,
+          "log_line": 11778,
+          "name": "editor.twod_asset_editing_ui",
+          "position": 257,
+          "seconds": 0.75,
+          "status": "passed",
+          "total": 299
+        },
+        {
+          "case_id": 572,
+          "log_line": 13261,
+          "name": "editor.linux_twod_asset_editing",
+          "position": 261,
+          "seconds": 37.77,
+          "status": "passed",
+          "total": 299
+        },
+        {
+          "case_id": 573,
+          "log_line": 22338,
+          "name": "editor.linux_sprite_source_workflow",
+          "position": 262,
+          "seconds": 175.59,
+          "status": "passed",
+          "total": 299
+        },
+        {
+          "case_id": 574,
+          "log_line": 25662,
+          "name": "editor.linux_sprite_source_inspector",
+          "position": 263,
+          "seconds": 42.17,
+          "status": "passed",
+          "total": 299
+        },
+        {
+          "case_id": 576,
+          "log_line": 37603,
+          "name": "editor.linux_sprite_source_editing",
+          "position": 265,
+          "seconds": 89.23,
+          "status": "passed",
+          "total": 299
+        },
+        {
+          "case_id": 589,
+          "log_line": 38596,
+          "name": "editor.linux_packaged_source_services",
+          "position": 278,
+          "seconds": 47.14,
+          "status": "passed",
+          "total": 299
+        },
+        {
+          "case_id": 590,
+          "log_line": 38607,
+          "name": "editor.linux_packaged_source_reload",
+          "position": 279,
+          "seconds": 1270.38,
+          "status": "passed",
+          "total": 299
+        },
+        {
+          "case_id": 591,
+          "log_line": 38618,
+          "name": "editor.linux_packaged_source_reimport",
+          "position": 280,
+          "seconds": 319.25,
+          "status": "passed",
+          "total": 299
+        },
+        {
+          "case_id": 592,
+          "log_line": 38629,
+          "name": "editor.linux_packaged_source_interleaved",
+          "position": 281,
+          "seconds": 253.69,
+          "status": "passed",
+          "total": 299
+        }
+      ]
+    }
+  ],
+  "desktop_widget_jobs": [
+    {
+      "source": "e1aeace834ac71cc3476dbf851bb2b59f04a1580",
+      "run": 47017651752,
+      "job": 143951379786,
+      "host": "macos-latest",
+      "registered": 491,
+      "passed": 490,
+      "skipped": [
+        "twod.portable_font_bake"
+      ],
+      "failed": 0,
+      "widget_passed": true,
+      "widget_seconds": 1.76,
+      "other_preflight_case_records": 0,
+      "raw_job_log_sha256": "4de2d05ab9d30d2c8cd4706cf7b17b9248afc696b66dc625c8a334d96e4012d2",
+      "ui_source_file_sha256": {
+        "Tests/EditorImGui/TwoDAssetEditingUiTests.cpp": "7734df8654f735f0465cc897649eac82ccb075d09cf1c2ee1ab6714dcad71103",
+        "Engine/EditorImGui/src/EditorImGui.cpp": "304aec260087f00fea109ebe63bcb65090af770568fd8c01331862f4801fc683",
+        "Engine/EditorImGui/src/TwoDAssetEditorPanel.inl": "e593b697ec94a44504dcac517b8478da07d29265d78f77f69d7cf14028d028ba",
+        "Engine/EditorImGui/src/EditorIcons.h": "29a65a224942b4d40c6901c53fe2f9246bcc6d00a12f86ce9d03a0b2fc24db6a"
+      },
+      "ui_code_identical_to": "291a7101e6c21fd97e6d608116dcbb56f9e1184e",
+      "job_conclusion": "success"
+    },
+    {
+      "source": "e1aeace834ac71cc3476dbf851bb2b59f04a1580",
+      "run": 47017651752,
+      "job": 143951379847,
+      "host": "windows-latest",
+      "registered": 520,
+      "passed": 519,
+      "skipped": [
+        "twod.portable_font_bake"
+      ],
+      "failed": 0,
+      "widget_passed": true,
+      "widget_seconds": 2.37,
+      "other_preflight_case_records": 4,
+      "raw_job_log_sha256": "2b60e2e27d43c19500994cb3af7bca617663de64d1f4349c12dcf8babe5acd23",
+      "ui_source_file_sha256": {
+        "Tests/EditorImGui/TwoDAssetEditingUiTests.cpp": "7734df8654f735f0465cc897649eac82ccb075d09cf1c2ee1ab6714dcad71103",
+        "Engine/EditorImGui/src/EditorImGui.cpp": "304aec260087f00fea109ebe63bcb65090af770568fd8c01331862f4801fc683",
+        "Engine/EditorImGui/src/TwoDAssetEditorPanel.inl": "e593b697ec94a44504dcac517b8478da07d29265d78f77f69d7cf14028d028ba",
+        "Engine/EditorImGui/src/EditorIcons.h": "29a65a224942b4d40c6901c53fe2f9246bcc6d00a12f86ce9d03a0b2fc24db6a"
+      },
+      "ui_code_identical_to": "291a7101e6c21fd97e6d608116dcbb56f9e1184e",
+      "job_conclusion": "success"
+    }
+  ],
+  "cloud_profile_results": {
+    "total_required_tests": 84,
+    "profiles": [
+      {
+        "configuration": "Development",
+        "continuous_24h": false,
+        "full_v2_accepted": false,
+        "link_mode": "Monolithic",
+        "profile": "headless",
+        "recipe_sha256": "b3c5bda430ce0b4432ae384e630065cd50135db5c143bd7b35e460d17cf80810",
+        "schema_version": 1,
+        "source_sha": "e1aeace834ac71cc3476dbf851bb2b59f04a1580",
+        "status": "passed_selected_current_source_profile",
+        "tests": [
+          "ai.navigation_jobs",
+          "ai.navmesh_streaming",
+          "hardening.navmesh_remote_diagnostics",
+          "hardening.headless_integration_smoke",
+          "hardening.soak_evidence_contract",
+          "network.native_udp",
+          "network.native_dtls",
+          "network.native_udp_process",
+          "network.native_dtls_process",
+          "network.session_epoch_portable",
+          "network.session_epoch_udp",
+          "network.session_epoch_dtls",
+          "network.remote_diagnostics_collector",
+          "network.remote_diagnostics_dtls",
+          "network.remote_diagnostics_process",
+          "network.v2_m5_headless_dependency"
+        ],
+        "job_id": 143951380184,
+        "job_log_sha256": "cc485fa962d5536361bb53140ffa650fe70b0a6b46c1eae77893848c41a8fb84",
+        "test_count": 16,
+        "junit_oracle": "RunCloudAcceptance requires exact required set and rejects every skipped/failure/error node"
+      },
+      {
+        "configuration": "Development",
+        "continuous_24h": false,
+        "full_v2_accepted": false,
+        "link_mode": "Modular",
+        "profile": "client",
+        "recipe_sha256": "b3c5bda430ce0b4432ae384e630065cd50135db5c143bd7b35e460d17cf80810",
+        "schema_version": 1,
+        "source_sha": "e1aeace834ac71cc3476dbf851bb2b59f04a1580",
+        "status": "passed_selected_current_source_profile",
+        "tests": [
+          "ai.navigation_jobs",
+          "ai.navmesh_streaming",
+          "hardening.navmesh_remote_diagnostics",
+          "hardening.headless_integration_smoke",
+          "hardening.soak_evidence_contract",
+          "network.native_udp",
+          "network.native_dtls",
+          "network.native_udp_process",
+          "network.native_dtls_process",
+          "network.session_epoch_portable",
+          "network.session_epoch_udp",
+          "network.session_epoch_dtls",
+          "network.remote_diagnostics_collector",
+          "network.remote_diagnostics_dtls",
+          "network.remote_diagnostics_process",
+          "build.shared_ddc_service",
+          "build.distributed_cook_workers",
+          "build.hlod_mesh_workers",
+          "build.shader_compile_workers",
+          "build.signed_liveops",
+          "cryptography.ed25519_sha256",
+          "animation.v2_m8_character_pose_runtime",
+          "animation.v2_m8_character_motor_integration",
+          "runtime_text.native_shaping_packets",
+          "media_streaming.policy",
+          "media_streaming.http_process"
+        ],
+        "job_id": 143951380192,
+        "job_log_sha256": "146af76b0a0df2ed5c337542e320bebd8b447edda0350fa7210d6c3bad206d65",
+        "test_count": 26,
+        "junit_oracle": "RunCloudAcceptance requires exact required set and rejects every skipped/failure/error node"
+      },
+      {
+        "configuration": "Development",
+        "continuous_24h": false,
+        "full_v2_accepted": false,
+        "link_mode": "Monolithic",
+        "profile": "client",
+        "recipe_sha256": "b3c5bda430ce0b4432ae384e630065cd50135db5c143bd7b35e460d17cf80810",
+        "schema_version": 1,
+        "source_sha": "e1aeace834ac71cc3476dbf851bb2b59f04a1580",
+        "status": "passed_selected_current_source_profile",
+        "tests": [
+          "ai.navigation_jobs",
+          "ai.navmesh_streaming",
+          "hardening.navmesh_remote_diagnostics",
+          "hardening.headless_integration_smoke",
+          "hardening.soak_evidence_contract",
+          "network.native_udp",
+          "network.native_dtls",
+          "network.native_udp_process",
+          "network.native_dtls_process",
+          "network.session_epoch_portable",
+          "network.session_epoch_udp",
+          "network.session_epoch_dtls",
+          "network.remote_diagnostics_collector",
+          "network.remote_diagnostics_dtls",
+          "network.remote_diagnostics_process",
+          "build.shared_ddc_service",
+          "build.distributed_cook_workers",
+          "build.hlod_mesh_workers",
+          "build.shader_compile_workers",
+          "build.signed_liveops",
+          "cryptography.ed25519_sha256",
+          "animation.v2_m8_character_pose_runtime",
+          "animation.v2_m8_character_motor_integration",
+          "runtime_text.native_shaping_packets",
+          "media_streaming.policy",
+          "media_streaming.http_process"
+        ],
+        "job_id": 143951380259,
+        "job_log_sha256": "ff88aeeaa3bcdac5d04a9b665d8f9c3584604992c3665755267e5251d5ea1c8f",
+        "test_count": 26,
+        "junit_oracle": "RunCloudAcceptance requires exact required set and rejects every skipped/failure/error node"
+      },
+      {
+        "configuration": "Development",
+        "continuous_24h": false,
+        "full_v2_accepted": false,
+        "link_mode": "Modular",
+        "profile": "headless",
+        "recipe_sha256": "b3c5bda430ce0b4432ae384e630065cd50135db5c143bd7b35e460d17cf80810",
+        "schema_version": 1,
+        "source_sha": "e1aeace834ac71cc3476dbf851bb2b59f04a1580",
+        "status": "passed_selected_current_source_profile",
+        "tests": [
+          "ai.navigation_jobs",
+          "ai.navmesh_streaming",
+          "hardening.navmesh_remote_diagnostics",
+          "hardening.headless_integration_smoke",
+          "hardening.soak_evidence_contract",
+          "network.native_udp",
+          "network.native_dtls",
+          "network.native_udp_process",
+          "network.native_dtls_process",
+          "network.session_epoch_portable",
+          "network.session_epoch_udp",
+          "network.session_epoch_dtls",
+          "network.remote_diagnostics_collector",
+          "network.remote_diagnostics_dtls",
+          "network.remote_diagnostics_process",
+          "network.v2_m5_headless_dependency"
+        ],
+        "job_id": 143951380282,
+        "job_log_sha256": "a9267cb13a9456e9a40a9aba4cd07aed0592422d98e0656fc5b359d3d4b090ee",
+        "test_count": 16,
+        "junit_oracle": "RunCloudAcceptance requires exact required set and rejects every skipped/failure/error node"
+      }
+    ],
+    "full_v2_accepted": false,
+    "continuous_24h": false
+  },
+  "unchanged_source_file_sha256": {
+    "Tests/EditorImGui/LinuxPackagedSourceServices.py": "87bdb0c0cc5ac591ef5c721deee35e8549cd24e773072767ffa734e52c82ee59",
+    "Tests/EditorImGui/InterleavedSourceUpdates.py": "5b26d0b0a0739b6b14d43271966bbb3b5a5cc66f2dbe4cd07ea6d57cebeda2fe",
+    "Tests/EditorImGui/LinuxTwoDAssetEditing.py": "d67f47d079e967b87c877174f27da5efdb8655cd1b8d217ae91bc09c8d6b39d5",
+    "Tests/EditorImGui/SpriteSourceWorkflow.py": "5d34018bbaa3f0af56f4d5ea0b4a44c5b49981cd77a47cbe195f20b071200456",
+    "Tests/EditorImGui/LinuxPackagedSprites.py": "58305a59ba7a9ca38de798bf0c7342db85d02992fd6f2004dec65e62cf152734",
+    "Tests/EditorImGui/LinuxDisplayAcceptance.py": "d50be2e68116e29e48c73d431ccb7d92c559b1d3bb6c8c85e4660d7aef693751",
+    "Tests/EditorImGui/LinuxDisplayFailureArtifacts.py": "5393d43c47b4bf2763e93bda78d6a0607ec927cc3dc95aad06ebca6d34755c8d",
+    "Tests/EditorImGui/NativeProcessScope.py": "c4fb6c2e351a73bb440d19f5510ec5fb9370d0ffb0f710452348039c9a41b19d",
+    "Tests/Editor/GameSourceServices.zig": "ec89b298f435224a57fe2afe1e932a2ce667114801840580752cdc177340214b",
+    "Tests/EditorImGui/TwoDAssetEditingUiTests.cpp": "7734df8654f735f0465cc897649eac82ccb075d09cf1c2ee1ab6714dcad71103",
+    "Engine/EditorImGui/src/EditorImGui.cpp": "304aec260087f00fea109ebe63bcb65090af770568fd8c01331862f4801fc683",
+    "Engine/EditorImGui/src/TwoDAssetEditorPanel.inl": "e593b697ec94a44504dcac517b8478da07d29265d78f77f69d7cf14028d028ba",
+    "Engine/EditorImGui/src/EditorIcons.h": "29a65a224942b4d40c6901c53fe2f9246bcc6d00a12f86ce9d03a0b2fc24db6a",
+    "Tests/TwoD/ProductAcceptance.py": "4d4735432f87672405a9c545024c6206ccb764b332f46eaf0a8f34955423422c"
+  },
+  "code_comparison": "Each listed original-source blob equals the later documentation checkout. This is not full later-head CI. CMake and workflow changes are outside this equality claim.",
+  "audit": {
+    "run_id": 47030724600,
+    "job_id": 143994641449,
+    "collector_source_sha": "958c3145df9a49fdf728867cd6aa0df15e989303",
+    "conclusion": "success",
+    "audit_only": true,
+    "native_tests_executed": false,
+    "native_jobs": "skipped by explicit audit-only mode",
+    "raw_decoded_audit_log_sha256": "ba067870fcf58f5c7ddad2db44874ce4f0c6de24f1cc1408f36725eba413af15",
+    "parser_tests_passed": 8,
+    "previous_failed_audit": 47030193245,
+    "previous_failure": "direct job-log API read failed; standard gh run view fallback now reads original logs",
+    "artifact": {
+      "id": 15683104715,
+      "name": "editor-evidence-audit",
+      "size_bytes": 1280398,
+      "sha256": "2402f17411b9990786766de6241ef5c6054fc655e494f93c765cddc3886f075b",
+      "contains": "original full decoded job logs and parsed per-case records",
+      "executor_zip_downloaded": false,
+      "visually_inspected": false
+    }
+  },
+  "full_linux_failure": {
+    "name": "twod.cooked_product_native",
+    "seconds": 3.61,
+    "original_ctest_exit": 8,
+    "path": "Tests/TwoD/ProductAcceptance.py",
+    "line": 214,
+    "assertion": "value['resize_generations'] >= 1 and value['entity_x'] > 0",
+    "actual_values": "not printed by original assertion",
+    "cause": "unclassified; not a timeout",
+    "observation_task": "nexora-c6y",
+    "observation_claimed": false
+  },
+  "accepted_scopes": [
+    "source-e1 native services five phases",
+    "source-e1 native SDK replacements33/rejections7/obsolete discard/finalizers/Stop cancellation",
+    "source-e1 reimport publications70 and negative retention",
+    "source-e1 interleaved replacements5/publications13",
+    "source-e1 original Linux GUI author/save/readonly/Build/source-free relocated Player",
+    "source-e1 controlled display failure artifact verifier",
+    "source-e1 standalone Atlas/Clip widgets1x2x",
+    "collector958 original-log audit only"
+  ],
+  "unaccepted_gates": [
+    "original complete Build failed",
+    "later PR846 full current-head manual CI and reviews/delivery",
+    "ED-WF-05 complete acceptance",
+    "ED-WF-08 complete acceptance",
+    "ED-WF-09 complete acceptance",
+    "actual close/project-switch during compiler activity and broader GUI fault/work scenarios",
+    "independent strict standalone Player reload",
+    "portable_font_bake explicitly skipped",
+    "native2x and physical/clean-host coverage",
+    "fresh Windows ZIP extraction and native platform workflow acceptance",
+    "artifact ZIP/image inspection"
+  ],
+  "milestones": {
+    "workflow": "6/9",
+    "graphical_editor": "0/8",
+    "twod": "9/11"
+  },
+  "historical_failures_preserved": true,
+  "cancelled_network_request_repeated": false,
+  "local_native_execution": false
+}

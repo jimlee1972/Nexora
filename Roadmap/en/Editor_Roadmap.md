@@ -1,12 +1,24 @@
 # Nexora Graphical Editor Roadmap
 
-### Read-only hosted evidence audit — validation pending
+### ED-WF-05 → ED-WF-08 → ED-WF-09: source-bound hosted results (2026-12-03)
+
+✅ At source `e1aeace8`, original native SDK reload completes33 replacements/seven rejects and
+Stop cancellation; services five phases, reimport70, interleaved5/13 and GUI save/read-only
+reopen/Build/source-free relocated Player all pass. Dedicated Linux Editor: **299/299**, zero skips.
+Full Linux desktop still fails: **608 passed + one font skip + one cooked-product native failure
+among610**. The failing resize/movement assertion prints no values; its cause remains unknown.
+Mac/Windows widgets pass with explicit font skips. See [the ordered review and receipt](../../Tools/Build/evidence/EditorWorkflow/ED-WF-05-08-09-Hosted-2026-12-03.md).
+Other-owner PR845 remains undelivered; PR846 needs its own current-head CI/reviews before automatic
+merge. Full ED-WF-05/08/09, target-host gates and milestone counts remain unchanged.
+
+### ✅ Read-only hosted evidence audit — scoped execution verified
 
 The existing manual diagnostics entry gains an explicit audit-only mode to summarize completed
 same-repository logs when the large-log reader is unavailable. Source/run/job identity, original
 conclusions, skipped/failed cases and raw hashes remain explicit; no native tests are rerun.
-This is evidence analysis, not new acceptance or an alternate merge gate. Cloud execution remains
-pending; [the contract](../../Tools/Build/README.md) keeps Editor/ED-WF/milestone statuses separate.
+Manual audit47030724600 at collector `958c3145` succeeds, retaining the original e1 Linux failure
+and Editor299 passes. It executes no native tests; its success is evidence analysis, not an
+alternate merge gate. [The contract](../../Tools/Build/README.md) keeps statuses separate.
 
 ### Hosted workflow evidence inventory — validation pending
 
@@ -38,20 +50,20 @@ preserved and unclassified. See [Atlas/Clip scope](../../Tools/Build/evidence/Ed
 and [Sprite feedback scope](../../Tools/Build/evidence/EditorWorkflow/Narrow-Sprite-Feedback-Linux.md).
 ED-WF-05/08/09 and milestone counts are unchanged.
 
-### Display startup failure context — manual CI pending
+### ✅ Display startup failure context — controlled native verification
 
 The explicit-project display-acceptance wait now invokes the existing bounded process/X11
 observer after its original 15s deadline fails and before cleanup. It retains context without
 accepting a late window or changing the failed outcome, inputs, pixels or permissions. This
-diagnostic hook is implemented from newer main; compiled/native and negative-path validation
-remain pending a user-requested manual Action. It does not deliver the preserved failed UI
+diagnostic hook is merged; sourcee1 controlled native negative verification passes in both Linux
+jobs, preserving the original fixture's exit1. It does not deliver the preserved failed UI
 overlay or classify its startup cause. See [scope and evidence](../../Tools/Build/evidence/EditorWorkflow/Display-Startup-Context-Linux.md).
 ED-WF-05/08/09 and milestone counts remain unchanged.
 
 A separate [failure-artifact patch](../../Tools/Build/evidence/EditorWorkflow/Display-Failure-Artifacts-Linux.md)
 stages the retained display project/state after teardown for both Linux-capable CI uploads.
-Static filesystem checks pass; current-source native/upload validation and delivery remain
-pending. It does not close the startup cause, ED-WF acceptance or any milestone.
+Static filesystem checks and sourcee1 hosted negative verification pass. Executor archive inspection
+and full later-head CI remain pending. It does not close the startup cause, ED-WF acceptance or any milestone.
 
 ### ED-WF-05 → ED-WF-08 → ED-WF-09: later source55 Cloud result (2026-12-02)
 

@@ -17,7 +17,8 @@ are not established here.
 | Hosted upload | ✅ Artifact15677923706, 524472 bytes; job and API digest agree |
 | ZIP contents and visual inspection | Pending; upload is not retrieval/inspection |
 | Standalone 1x/2x widget test | ✅ Source48c macOS job passes, 1.11s; separate source, byte-identical UI code |
-| Read-only reopen, original author/save/Build/Player workflows and full CI | Separate gates pending |
+| Read-only reopen and original author/save/Build/Player workflows | ✅ Separate sourcee1 original cases pass; see ordered review below |
+| Full applicable current-head CI | Pending; original sourcee1 full Build fails |
 | Native 2x and physical/clean-host coverage | Not established |
 
 The case builds and runs the actual Editor and fixture producer. It sends native events,
@@ -49,5 +50,8 @@ the remaining gates explicit. No local configure/build/CTest/native run was used
 Main Build47016844646 at `48c7e4fd` and repair Build47017651752 at `e1aeace8` do not include
 this new case. The latter's four CPU/cloud profiles pass 84 required tests; that result does
 not certify Editor/native workflow acceptance. Neither earlier run is full validation of this later source.
+The completed sourcee1 Linux results now establish the original author/save/read-only/Build/Player
+and SDK33/reimport70/interleaved5/13 scopes separately; [the ordered review](ED-WF-05-08-09-Hosted-2026-12-03.md)
+retains Editor299/299 and the full desktop's608 passed/one skipped/one failed among610.
 The original failed cohorts and their unclassified causes remain preserved. Milestones and
 other owners are unchanged; this scoped pass does not close ED-WF-05/08/09.

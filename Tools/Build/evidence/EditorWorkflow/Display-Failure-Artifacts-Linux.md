@@ -1,6 +1,7 @@
 # Display failure artifacts
 
-Status: implemented and statically checked; **current-source native/upload CI and delivery pending**.
+Status: implementation merged; ✅ **sourcee1 controlled native negative case passes**.
+Hosted ZIP inspection and full later-head CI remain pending.
 Task: `nexora-gu7.38.16.3.1`. Base: `ada72d230c0ea396cbc5377adb2d982b9bb0dde7`.
 No startup cause, parent acceptance, ED-WF-05/08/09 or milestone is closed.
 
@@ -43,7 +44,10 @@ These checks use temporary files and Python subprocesses; they do not run an Edi
 compiled tests, CMake or packaging. AST/diff, both upload paths, documentation and whitespace
 checks are recorded with the PR.
 
-The new `editor.linux_display_failure_artifacts` case is **registered but not run**. Under the
+The `editor.linux_display_failure_artifacts` case now passes at sourcee1 in the original manual
+Build47017651752: 20.08s in the full Linux job and20.54s in the dedicated Editor job. Its process
+receipts both report original0/leftovers0/survivors0/exit0. See [source-bound review and receipt](ED-WF-05-08-09-Hosted-2026-12-03.md).
+Under the
 existing Linux subreaper, it runs the original real-Editor fixture: both graphical selector
 flows remain actual input, then a wrapper intentionally denies the third launch's window
 search. It requires the original exit1/error, exactly two successful selector searches,
@@ -54,8 +58,9 @@ hashes and the process-scope receipt are retained for hosted retrieval. The orig
 90s bound remains; this new case allows 120s for verification and containment, without changing
 the independent normal acceptance case or its deadlines.
 
-Actual positive native acceptance, native failure capture and hosted artifact retrieval on this
-new source remain pending [user-requested manual CI](../../../../AGENTS.md#manual-build-policy-2026-12-02).
-Earlier PR840 runs and older failed cohorts do not validate this patch. Latest-main static gate
-and compiler prerequisites recorded by PR840 remain separate; their failures are not waived.
+The controlled negative case verifies actual failure capture and archive contents on the hosted
+runner, preserving original exit1; it does not classify an organic startup failure. Executor ZIP
+download/visual inspection and full later-head CI remain pending. The original sourcee1 full Build
+fails a separate cooked-product assertion. Earlier PR840 runs and older failed cohorts retain
+their own source and scope; their failures are not waived.
 Workflow6/9, graphical Editor0/8, TwoD9/11 and other owners remain unchanged.

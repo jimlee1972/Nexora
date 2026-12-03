@@ -233,6 +233,12 @@ Inspector metadata and read-only reopening. See the
 
 ## Main Atlas and Clip authoring controls
 
+✅ Original sourcee1 hosted cases pass native Atlas/Clip authoring, GUI save/read-only reopen,
+Build and a source-free relocated Player. SDK reload33/rejections7, services five phases,
+reimport70 and interleaved5/13 pass separately. Editor299/299 succeeds, while full Linux610 still
+has one cooked-product failure and one font skip. See [the ordered source-bound results](../../Tools/Build/evidence/EditorWorkflow/ED-WF-05-08-09-Hosted-2026-12-03.md);
+full current-head CI, ED-WF parents and platform/physical gates remain open.
+
 `editor.linux_twod_asset_controls` is a separately contained real-X11 acceptance case for compact
 controls, Help dismissal, narrow toolbars and preview pixels. It records authored-byte
 conservation and screenshots under the existing Atlas/Clip artifact root. Its 120s registration

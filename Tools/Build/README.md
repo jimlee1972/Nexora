@@ -34,6 +34,12 @@ original failed conclusion. Its own source and the audited source are separate f
 diagnostics still run the original native jobs; audit success never satisfies a native merge gate.
 This performs evidence analysis where the logs reside; executor network settings are unchanged.
 
+✅ Manual audit47030724600 at collector `958c3145` reads original sourcee1 Linux logs without
+rerunning tests. It preserves Editor299/299 and the full desktop's608 passed/one skipped/one
+failed among610, including the unknown resize/movement predicate. Original log digests, source
+hashes and separate collector identity are in [the ordered ED-WF review](evidence/EditorWorkflow/ED-WF-05-08-09-Hosted-2026-12-03.md).
+Audit success and earlier native passes do not qualify the later PR head for merging.
+
 Graphical Linux jobs install `python3-pil` for native screenshot inspection in
 `Tests/EditorImGui/LinuxGameRunConsole.py`. Setup checks the Pillow import before configuring
 the engine so a missing image reader fails immediately. The Linux display job also requires

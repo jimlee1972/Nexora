@@ -1,6 +1,7 @@
 # Display acceptance startup context
 
-Status: implemented; **current-source native/manual CI validation pending**.
+Status: implementation merged; ✅ **sourcee1 controlled native failure-context verification passes**.
+Original startup cause, full later-head CI and archive inspection remain open.
 Task: `nexora-gu7.38.16.3`. Base: `0c1e2a7f0abb51578a5cbae5cf382dacc5985fe9`.
 No milestone, original failure cause or native acceptance is closed by this change.
 
@@ -28,11 +29,12 @@ unchanged. It adds no public API, authoring setter, rendering policy, compiler s
 ## Validation and limits
 
 Static syntax/AST-diff, documentation links/bilingual pair and whitespace checks are recorded
-with the PR. Compiled/native, positive startup and negative failure-context checks on the new
-source remain pending a user-requested manual GitHub Action under
-[the manual build policy](../../../../AGENTS.md#manual-build-policy-2026-12-02). No local CMake,
-CTest, packaging or workflow dispatch is initiated for this change. Merge must wait for applicable
-successful manually initiated CI at the current SHA.
+with the PR. The later manual Build47017651752 at exact sourcee1 runs the controlled real-Editor
+negative verifier successfully in both Linux jobs (20.08s/20.54s), including owning process identity,
+mapped X11 window after the failed wait, raw streams and archive data. The original fixture still
+fails with exit1; its negative verifier passes. See [the ordered source-bound review](ED-WF-05-08-09-Hosted-2026-12-03.md).
+Executor archive inspection and full later-head CI remain pending; the original full sourcee1 Build
+fails a separate cooked-product assertion. No local CMake/CTest/packaging/native run occurred.
 
 The original source56 overlay remains separately preserved and unpublished. Its complete
 Development result was 568/574, six failures, zero skips/retries, 7253.09s, exit8. The self-contained
