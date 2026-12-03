@@ -305,3 +305,10 @@ commits. Stop cancels observed owned compilation and leaves0 owned processes. Or
 **Windows native Editor configured3D Play; Sprite/device acceptance remains separate**. The
 collector executes no binaries or native tests. Rendered-image/native2x/physical/clean-host/full
 parent gates remain unaccepted; source7e full Build47079959707 succeeds:23 jobs/one expected optional skip.
+
+For original Linux Build artifacts, select `evidence_artifact_kind=linux-workflow` and supply one
+matching Linux desktop or dedicated Editor job plus its artifact. This additional read-only mode
+inspects interleaved/source-process JSON and verifies original capture byte hashes; it does not
+render images or extend Windows ZIP/native3D receipts into Sprite/device acceptance. The default
+Windows package and empty-artifact log routes remain available. See the
+[Linux artifact contract](../Build/README.md#read-only-linux-workflow-artifact-receipts).

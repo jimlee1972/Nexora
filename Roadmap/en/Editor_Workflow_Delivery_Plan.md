@@ -1,5 +1,10 @@
 # Editor script workflow and Sprite integration delivery
 
+Linux artifact inspection follow-up `nexora-6t0.3` adds a read-only reader for original interleaved
+and four source-process receipts, preserving the successful source7e producer and frozen PR852
+qualification. Hosted byte/receipt inspection and final-head delivery are pending; synthetic tests
+do not accept images, native2x, physical hosts or ED-WF parents.
+
 ### ✅ Completed source-bound Editor and diagnostic scopes (2026-12-03)
 
 Original sourceb17 Build47066131504 now finishes **FAILURE**; its Linux desktop product

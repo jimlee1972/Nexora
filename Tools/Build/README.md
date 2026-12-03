@@ -451,3 +451,22 @@ read-only audit47083043732 passes ten tests and preserves those exact original c
 ✅ Full7e Build47079959707 succeeds:23 jobs/one expected optional skip; native2x/images/physical/full parents
 stay unaccepted. See [the ordered source-bound evidence](evidence/EditorWorkflow/ED-WF-05-08-09-Hosted-2026-12-03.md) and its JSON receipt for identities,
 original hashes and separate scopes.
+
+### Read-only Linux workflow artifact receipts
+
+The manual **Editor Evidence Audit** entry also accepts `evidence_artifact_kind=linux-workflow`
+with an original artifact ID, exact source/run and one original job ID. The default artifact kind
+remains `windows-package`; leaving the artifact ID empty retains the original log reader.
+Only the completed successful manual Build's Linux desktop or dedicated Editor artifact contracts
+are accepted. The reader checks original repository/source/run/attempt/job/name and outer size/digest,
+then reads the timestamped interleaved receipt and exactly four source-process JSON receipts.
+Five successful replacements,13 source publications, recovery6, original counters/handles,
+rejections/finalizers and zero interrupted/leftover/surviving owned processes must remain complete.
+The original four cycle rows and six live observations are distinct from five replacements.
+
+Archive/path/JSON/resource/download guards are shared with the package reader. Original capture
+bytes are streamed only to verify the receipt's hashes; no images/binaries are executed, rendered
+or printed. Owned temporary archives are removed, and only bounded text evidence is uploaded.
+These four selected directory receipts do not replace the separate whole-job10/11 process-log
+observations. Synthetic guards alone establish no hosted/native/visual/physical acceptance;
+source-bound actual artifact inspection and final-head delivery qualification remain required.
