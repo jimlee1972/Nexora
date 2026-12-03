@@ -248,3 +248,29 @@ behavior and Editor deadlines are unchanged. The workflow runs three native laun
 after the original startup gate and retains their records separately from Editor acceptance.
 See the Windows [foreground contract](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setforegroundwindow)
 and [point ownership contract](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-windowfrompoint).
+
+## Read-only hosted package receipt audit
+
+The manual **Editor Evidence Audit** entry optionally accepts `evidence_artifact_id`. Supply
+the original package run, exact40-character source SHA, one completed package job in
+`evidence_job_ids`, and its matching artifact ID. Without the artifact input, the original log
+audit path stays selected. Both paths use read-only repository/Actions permissions and never
+execute archive contents, rerun native tests or alter the original producer's conclusion.
+
+The package reader requires the successfully completed manual Windows Editor package workflow,
+same repository/source/run/attempt/job/artifact identity, and an unexpired artifact. It checks
+the downloaded outer digest/size, actual inner Editor ZIP/sidecar, packaged source/build identity
+and every inventory hash. Only allowlisted staged/extracted/native-game/reload JSON receipts
+are reported;32 replacements, four rejection classes, valid recovery, preserved counters/handles
+and clean owned-process teardown must remain complete. A failed reader does not reclassify the
+original native result. Initial CLI control-sequence refusal is retained before its explicit raw
+file retry; unrelated failures do not enable that option. Token/signed-URL diagnostics are redacted.
+
+The reader rejects unsafe paths, symlinks, duplicate Windows names, encrypted/unexpected compression,
+duplicate/non-finite JSON, partial receipts and mismatched hashes. Bounds are2GiB per compressed
+archive,6GiB declared expansion,50000 entries and8MiB per JSON member. Archives are read only in
+owned temporary storage and removed; the audit uploads text receipts/hashes rather than binary
+or image data. Console JSON is capped at512KiB. Original and collector source SHAs stay distinct.
+This is artifact-byte/evidence inspection, not new native execution, rendered-image review,
+physical/clean-host/native2x acceptance or a substitute for applicable current-head full CI.
+Actual hosted validation and source-bound delivery remain pending for this addition.
