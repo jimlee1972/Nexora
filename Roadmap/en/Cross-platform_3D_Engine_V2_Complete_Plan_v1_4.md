@@ -4001,6 +4001,14 @@ Replay
 
 ## V2-M7 — Navigation / Crowd / AI V2
 
+> **Runtime-cell navigation admission, validation pending (2026-12-04):** The optional
+> AIIntegration owner connects actual StreamingManager grants/occupied pins to cooked Core-job
+> reads, with occupied/nearby deterministic quota, bounded retirement, stale path gates and
+> explicit failed-load retry. Runtime and core AI acquire no reverse dependency. The client recipe
+> adds one native case (28 client / 16 headless); see
+> [contract and validation](../../Tests/Runtime/navmesh-cell-streaming-validation.md).
+> This does not close Recast/import, dynamic revisions/obstacles or production V2-M7 gates.
+
 > **Cooked mesh streaming implementation, pending manual acceptance (2026-12-02):** AI now
 > includes versioned bounded triangle tiles, an actual directory source with Core read/decode jobs,
 > common-edge portals, atomic resident topology replacement/unload and generation-checked surface

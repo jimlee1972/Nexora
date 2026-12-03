@@ -2419,6 +2419,14 @@ M12 已備妥 Linux Headless AI／DTLS 連續工作負載、真實程序量測�
 
 ---
 
+
+較早固定來源的 Linux 86-case 雲端矩陣與其完整合併前 Build 已通過；詳見
+[來源綁定證據](../../Tests/Hardening/cloud-native-acceptance-2026-12-03.md)。後續選配的
+AIIntegration cell owner 以實際 Runtime 核准 residency／footprint pin 與 Core 工作驅動
+cooked NavMesh，未改變兩個核心模組的依賴方向。需求感知路徑 gate、有界配額／卸載與
+明確重試已撰寫，尚待原生驗收。Client recipe 增至28（headless16）；詳見
+[新增驗證範圍](../../Tests/Runtime/navmesh-cell-streaming-validation.md)。完整 M7 仍未結案。
+
 # Milestone Index
 
 

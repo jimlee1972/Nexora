@@ -90,7 +90,12 @@ deterministic Utility AI, learned-policy action compatibility, influence cost sa
 self-play lifecycle, bounded/fair multi-world service, deterministic world seeds, per-world deferred
 policy isolation, and failure isolation. Production NavMesh streaming, policy backends, and large-scale/distributed multi-world training remain later V2-M7 work packages.
 
-## Cooked triangle NavMesh streaming reference (manual acceptance pending)
+## Cooked triangle NavMesh streaming reference
+
+The original selected Linux profiles passed the [pinned 86-case matrix](../../Tests/Hardening/cloud-native-acceptance-2026-12-03.md).
+The optional higher-level [AIIntegration cell owner](../AIIntegration/README.md) now connects actual
+Runtime residency/occupied pins to these jobs with bounded retirement and demand-aware path
+gates; its new native case awaits manual validation. Core AI still has no Runtime dependency.
 
 `NavMeshStreaming.h` adds a bounded cooked-surface profile rather than treating the earlier node
 or Runtime gameplay `NavPoint` graph as a polygon mesh. It stays in AI → Core; no Renderer,
@@ -173,8 +178,9 @@ owning result values. Drain preserves the internal reserved result capacity. Des
 cancellation but never waits; source/read jobs may still finish, so the host must retire pool work before
 unloading AI code. There are no internal threads, blocking joins, production worker services or hidden
 file reads on the caller. The older Runtime `NavigationWorld` remains an independent point-graph
-foundation; automatic World Partition/StreamingManager demand/pins, Recast cook/import, dynamic
-obstacles, off-mesh links, funnel optimization and cross-host acceptance remain follow-up work.
+foundation. The optional AIIntegration owner supplies bounded StreamingManager demand/pin
+admission; its validation, Recast cook/import, dynamic catalog/obstacle processing, off-mesh links,
+funnel optimization and production/cross-host acceptance remain follow-up work.
 
 The Linux [continuous headless harness](../../Tools/Hardening/README.md) additionally combines actual
 query snapshots/cancellation with region unload/reload, native DTLS and process metrics. Its code

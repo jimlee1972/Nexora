@@ -1,0 +1,268 @@
+#include "Nexora/AIIntegration/NavMeshCellStreamer.h"
+
+#include <atomic>
+#include <chrono>
+#include <fstream>
+#include <future>
+#include <random>
+#include <stdexcept>
+#include <thread>
+
+using namespace nexora;
+using namespace nexora::ai;
+using namespace nexora::ai::integration;
+using namespace nexora::runtime::large_world;
+using namespace std::chrono_literals;
+namespace {
+void Require(bool ok, const char *message) {
+  if (!ok)
+    throw std::runtime_error(message);
+}
+NavMeshTile Square(std::uint32_t id) {
+  const double x = id - 1;
+  return {
+      {id, 1}, {{x, 0, 0}, {x + 1, 0, 0}, {x + 1, 0, 1}, {x, 0, 1}}, {{{0, 1, 2}}, {{0, 2, 3}}}};
+}
+struct Files final {
+  std::filesystem::path root;
+  Files() {
+    std::random_device random;
+    for (unsigned i = 0; i < 16; ++i) {
+      root =
+          std::filesystem::temp_directory_path() / ("nexora-cell-nav-" + std::to_string(random()));
+      if (std::filesystem::create_directory(root))
+        return;
+    }
+    throw std::runtime_error("temporary cooked directory unavailable");
+  }
+  ~Files() {
+    std::error_code error;
+    std::filesystem::remove_all(root, error);
+  }
+  void Write(std::uint32_t id) const {
+    const auto bytes = EncodeNavMeshTile(Square(id));
+    std::ofstream out(root / (std::to_string(id) + "_1.nxnav"), std::ios::binary);
+    out.write(reinterpret_cast<const char *>(bytes.data()),
+              static_cast<std::streamsize>(bytes.size()));
+    Require(static_cast<bool>(out), "real cooked file written");
+  }
+};
+void Add(StreamingManager &manager, std::uint32_t count) {
+  for (std::uint32_t i = 1; i <= count; ++i) {
+    const double x = i - 1;
+    Require(manager.AddCell({i, 1000 + i, 2000 + i, {{x, -1, 0}, {x + 1, 1, 1}}, 100, 0, 10, 0}),
+            "register actual runtime cell");
+  }
+}
+std::vector<NavMeshCellBinding> Bindings(std::uint32_t count) {
+  std::vector<NavMeshCellBinding> values;
+  for (std::uint32_t i = 1; i <= count; ++i)
+    values.push_back({i, {i, 1}});
+  return values;
+}
+template <class Predicate>
+void Until(NavMeshCellStreamer &nav, StreamingManager &manager, core::JobSystem &jobs,
+           std::uint64_t &tick, Predicate predicate) {
+  const auto deadline = std::chrono::steady_clock::now() + 10s;
+  do {
+    Require(nav.Synchronize(manager, jobs, tick++), "valid frame synchronization");
+    const auto &m = nav.Metrics();
+    Require(m.requested <= 2 && m.unloaded <= 2 && m.published <= 2 &&
+                m.pending <= MaximumNavLoads &&
+                nav.Mesh().ResidentCount() <= MaximumResidentNavTiles,
+            "per-frame and resident bounds");
+    if (predicate())
+      return;
+    std::this_thread::sleep_for(1ms);
+  } while (std::chrono::steady_clock::now() < deadline);
+  throw std::runtime_error("native asynchronous streaming deadline");
+}
+void DemandQueriesAndPins() {
+  Files files;
+  for (std::uint32_t i = 1; i <= 4; ++i)
+    files.Write(i);
+  StreamingManager manager({10000, 0}, 0);
+  Add(manager, 4);
+  Require(manager.AddOrUpdateSource({90, {.5, 0, .5}, 10, 10, 1}) && manager.Update(), "demand");
+  NavMeshCellStreamer nav(CreateDirectoryNavMeshSource(files.root));
+  Require(nav.BindCells(Bindings(4)), "bind catalog");
+  Require(!nav.BindCells(Bindings(4)), "catalog cannot change live world identity");
+  core::JobSystem jobs(2);
+  jobs.Start();
+  std::uint64_t tick = 0;
+  Until(nav, manager, jobs, tick, [&] { return nav.Metrics().ready == 4; });
+  const ai::Vec3 start{2.1, 0, .2}, goal{3.9, 0, .8};
+  const auto from = nav.Locate(start), to = nav.Locate(goal);
+  Require(from && to, "ready endpoints");
+  NavigationQueryScheduler queries(1);
+  const auto query_tick = tick++;
+  Require(queries.Submit(1, *from, *to, 0, query_tick, nav.Mesh().World().Generation()) != 0,
+          "query admitted");
+  Require(queries.Dispatch(jobs, nav.Mesh().World(), query_tick) == 1, "actual Core query job");
+  jobs.Stop();
+  Require(queries.Collect(nav.Mesh().World().Generation()) == 1, "query result collected");
+  const auto results = queries.DrainResults();
+  Require(results.size() == 1 && results[0].path && nav.Resolve(*results[0].path, start, goal),
+          "demand-aware surface corridor");
+  const auto path = *results[0].path;
+
+  jobs.Start();
+  const auto late_tick = tick++;
+  Require(queries.Submit(1, *from, *to, 0, late_tick, nav.Mesh().World().Generation()) != 0 &&
+              queries.Dispatch(jobs, nav.Mesh().World(), late_tick) == 1,
+          "old snapshot result awaits owner collection");
+  jobs.Stop();
+
+  Require(manager.RemoveSource(90) && manager.Update(), "remove actual runtime demand");
+  Require(nav.Synchronize(manager, jobs, tick++), "bounded retirement frame");
+  Require(queries.Collect(nav.Mesh().World().Generation()) == 1, "late query collected");
+  const auto stale = queries.DrainResults();
+  Require(stale.size() == 1 && stale[0].status == NavigationResultStatus::Stale && !stale[0].path,
+          "runtime-driven retirement invalidates unpublished query result");
+  Require(nav.Mesh().Resident(3) && nav.Mesh().Resident(4),
+          "two retiring tiles remain physically present");
+  Require(!nav.IsReady(4) && !nav.Locate(goal),
+          "retiring tile immediately unavailable to gameplay");
+  auto current_generation_path = path;
+  current_generation_path.generation = nav.Mesh().World().Generation();
+  Require(nav.Mesh().Resolve(current_generation_path, start, goal).has_value(),
+          "underlying retiring geometry still resolves");
+  Require(!nav.Resolve(current_generation_path, start, goal),
+          "demand gate rejects retiring corridor");
+  Require(!nav.Synchronize(manager, jobs, tick - 1) && !nav.Synchronize(manager, jobs, 0),
+          "same/backward ticks cannot bypass rebuild budget");
+
+  Require(manager.SetOccupiedFootprint(5000, {{3.1, -.1, .1}, {3.9, .1, .9}}) && manager.Update(),
+          "actual character footprint pin without visible source");
+  Require(nav.Synchronize(manager, jobs, tick++), "pin protects resident tile");
+  Require(nav.IsReady(4) && nav.Mesh().Resident(4), "occupied tile retained");
+  Require(manager.ClearOccupiedFootprint(5000) && manager.Update(), "release footprint pin");
+  Require(nav.Synchronize(manager, jobs, tick++), "retire final tile");
+  Require(nav.Mesh().ResidentCount() == 0 && !nav.Resolve(path, start, goal),
+          "old path invalidated");
+}
+struct GatedSource final : INavMeshTileSource {
+  std::shared_ptr<const INavMeshTileSource> files;
+  mutable std::atomic<bool> entered{};
+  mutable std::atomic<bool> release{};
+  mutable std::atomic<unsigned> reads{};
+  explicit GatedSource(std::shared_ptr<const INavMeshTileSource> source)
+      : files(std::move(source)) {}
+  std::vector<std::byte> Read(NavMeshTileKey key,
+                              const core::CancellationToken &token) const override {
+    ++reads;
+    entered = true;
+    // Test-controlled delay is cooperative; destruction/cancellation never strands a worker.
+    while (!release.load() && !token.IsCancellationRequested())
+      std::this_thread::sleep_for(1ms);
+    return token.IsCancellationRequested() ? std::vector<std::byte>{} : files->Read(key, token);
+  }
+};
+void CancelAndRetry() {
+  Files files;
+  files.Write(1);
+  StreamingManager manager({1000, 0}, 0);
+  Add(manager, 1);
+  Require(manager.SetOccupied(1, true) && manager.Update(), "pin source");
+  auto source = std::make_shared<GatedSource>(CreateDirectoryNavMeshSource(files.root));
+  core::JobSystem jobs(1);
+  NavMeshCellStreamer nav(source);
+  Require(nav.BindCells(Bindings(1)), "catalog");
+  std::uint64_t tick = 1;
+  Require(nav.Synchronize(manager, jobs, tick++) && nav.Metrics().pending == 1 &&
+              source->reads.load() == 0,
+          "stopped pool preserves admission without caller IO");
+  jobs.Start();
+  Until(nav, manager, jobs, tick, [&] { return source->entered.load(); });
+  Require(manager.SetOccupied(1, false) && manager.Update(), "lose demand while read runs");
+  Require(nav.Synchronize(manager, jobs, tick++) && nav.Metrics().cancelled == 1,
+          "cancel before collect");
+  source->release = true;
+  Until(nav, manager, jobs, tick, [&] { return nav.Metrics().pending == 0; });
+  Require(nav.Mesh().ResidentCount() == 0, "late worker cannot resurrect removed demand");
+  Require(manager.SetOccupied(1, true) && manager.Update(), "demand returns");
+  Until(nav, manager, jobs, tick, [&] { return nav.IsReady(1); });
+  Require(source->reads.load() >= 2U, "new demand uses fresh asynchronous read");
+  Require(manager.SetOccupied(1, false) && manager.Update(), "retire before missing file");
+  Until(nav, manager, jobs, tick, [&] { return nav.Mesh().ResidentCount() == 0; });
+  std::filesystem::remove(files.root / "1_1.nxnav");
+  Require(manager.SetOccupied(1, true) && manager.Update(), "missing-file demand");
+  Until(nav, manager, jobs, tick, [&] { return nav.IsFailed(1); });
+  const auto reads = source->reads.load();
+  for (unsigned i = 0; i < 5; ++i)
+    Require(nav.Synchronize(manager, jobs, tick++), "failed frame");
+  Require(source->reads.load() == reads && !nav.IsReady(1),
+          "failure is latched, no per-tick IO retry storm");
+  files.Write(1);
+  Require(nav.RetryFailed(1) && !nav.RetryFailed(1), "explicit content-ready retry");
+  Until(nav, manager, jobs, tick, [&] { return nav.IsReady(1); });
+  jobs.Stop();
+}
+void QuotaAndAdmission() {
+  Files files;
+  StreamingManager manager({100000, 0}, 0);
+  Add(manager, 34);
+  Require(manager.AddOrUpdateSource({90, {}, 100, 100, 0}) && manager.SetOccupied(34, true) &&
+              manager.Update(),
+          "over-quota demand with high-ID pin");
+  NavMeshCellStreamer nav(CreateDirectoryNavMeshSource(files.root));
+  Require(!nav.BindCells({}) && !nav.BindCells(std::vector<NavMeshCellBinding>(
+                                    NavMeshCellStreamer::MaximumBindings + 1)),
+          "catalog size bounds");
+  auto invalid = Bindings(2);
+  invalid[1].tile.id = 1;
+  Require(!nav.BindCells(invalid), "duplicate tile binding rejected transactionally");
+  invalid = Bindings(2);
+  invalid[1].cell = 1;
+  Require(!nav.BindCells(invalid), "duplicate cell rejected");
+  invalid = Bindings(1);
+  invalid[0].tile.id = 1U << 22U;
+  Require(!nav.BindCells(invalid), "wire key limit");
+  Require(nav.BindCells(Bindings(34)), "bind after invalid admission");
+  for (std::uint32_t i = 1; i <= 34; ++i)
+    files.Write(i);
+  core::JobSystem jobs(4);
+  jobs.Start();
+  std::uint64_t tick = 1;
+  Until(nav, manager, jobs, tick, [&] { return nav.Metrics().ready == 32; });
+  Require(nav.Metrics().desired == 34 && nav.Metrics().deferred == 2 && nav.IsReady(34) &&
+              nav.IsReady(33) && !nav.IsReady(1) && !nav.IsReady(2),
+          "pin first, nearby cells before low IDs, deterministic quota and deferred cells");
+  const auto generation = nav.Mesh().World().Generation();
+  for (std::uint32_t i = 1; i <= 34; ++i)
+    Require(manager.SetOccupied(i, true), "pin pressure");
+  Require(manager.Update() && !nav.Synchronize(manager, jobs, tick), "too many pins refused");
+  Require(nav.Mesh().World().Generation() == generation && nav.Metrics().tick == tick - 1,
+          "pin overflow preserves previous frame and topology");
+  StreamingManager missing({1000, 0}, 0);
+  Require(!nav.Synchronize(missing, jobs, tick), "unknown cell rejected before state changes");
+  jobs.Stop();
+}
+void RuntimeBudget() {
+  Files files;
+  files.Write(1);
+  files.Write(2);
+  StreamingManager manager({100, 0}, 0);
+  Add(manager, 2);
+  Require(manager.AddOrUpdateSource({90, {.5, 0, .5}, 10, 10, 0}) && !manager.Update(),
+          "actual runtime budget rejects one full cell");
+  NavMeshCellStreamer nav(CreateDirectoryNavMeshSource(files.root));
+  Require(nav.BindCells(Bindings(2)), "budget catalog");
+  core::JobSystem jobs(2);
+  jobs.Start();
+  std::uint64_t tick = 1;
+  Until(nav, manager, jobs, tick, [&] { return nav.IsReady(1); });
+  Require(nav.Metrics().desired == 1 && !nav.IsReady(2) && !nav.IsFailed(2),
+          "AI uses granted residency, not rejected raw demand");
+  Require(manager.SetOccupied(2, true) && !manager.Update(), "occupied cell wins runtime budget");
+  Until(nav, manager, jobs, tick, [&] { return nav.IsReady(2); });
+  Require(!nav.IsReady(1) && nav.Mesh().ResidentCount() == 1, "follow changed runtime grant");
+  jobs.Stop();
+}
+} // namespace
+int main() {
+  DemandQueriesAndPins();
+  CancelAndRetry();
+  QuotaAndAdmission();
+  RuntimeBudget();
+}

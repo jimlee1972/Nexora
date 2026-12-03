@@ -1,5 +1,8 @@
 include(NexoraTarget)
 add_library(NexoraAIIntegration ${NEXORA_MODULE_LIBRARY_TYPE} src/IntentAdapter.cpp)
+if(NEXORA_ENABLE_LARGE_WORLD)
+  target_sources(NexoraAIIntegration PRIVATE src/NavMeshCellStreamer.cpp)
+endif()
 add_library(Nexora::AIIntegration ALIAS NexoraAIIntegration)
 target_include_directories(NexoraAIIntegration PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
 target_link_libraries(NexoraAIIntegration PUBLIC Nexora::AI Nexora::Runtime)

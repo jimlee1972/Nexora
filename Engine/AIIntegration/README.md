@@ -1,0 +1,50 @@
+# Runtime and AI integration
+
+This optional module links AI and Runtime without adding a reverse dependency to either. The
+existing IntentAdapter projects AI intent into the character motor. `NavMeshCellStreamer` also
+requires `NEXORA_ENABLE_LARGE_WORLD`; its source/test are stripped when that feature is disabled.
+
+## Residency-driven cooked navigation
+
+The owner supplies one immutable catalog of 1–256 unique nonzero Runtime cell IDs and cooked
+tile keys. Tile IDs/revisions obey the existing NXNM profile. Cell-to-tile association, geometry
+coordinates and trusted content ownership are caller/cook assertions; no automatic origin
+conversion, authenticity, Recast import or dynamic catalog revision is inferred. Replacing the
+owner requires retiring its source jobs and replacing its query scheduler/world lifetime too.
+
+Call the real `large_world::StreamingManager::Update` first, then `Synchronize(manager,jobs,tick)`
+once per strictly increasing tick. Partial Runtime budget refusal is valid: the adapter uses
+actual granted residency, not rejected raw source demand. Occupied cells rank first, followed by
+Full/Hlod residency, Runtime priority, distance to occupied-cell centres and ascending cell ID.
+With no occupied cells the distance tie is zero. At most 32 tiles are selected; lower-ranked
+demand is reported as deferred. More than 32 occupied mapped cells, missing registered cells,
+an unbound catalog or repeated/backward ticks refuse the frame before mutation. A false return
+retains the previous frame; the caller must hold new navigation until synchronization succeeds.
+
+Successful frames can still be loading or failed. `IsReady` means selected navigation geometry,
+not Full Runtime collision/resource readiness. The character motor retains movement, collision
+and streaming-pending authority. Use the adapter's `Locate` and `Resolve`: both reject unselected
+tiles immediately, including those still physically present during bounded retirement. Resolve
+also checks the generation and at most 32×512 path nodes before delegating surface validation;
+it starts no path search. The query scheduler retains its own snapshot/work budget.
+
+Each accepted frame cancels obsolete loads before collection, unloads at most two tiles, collects
+at most two terminal publications, and admits/dispatches at most two new loads. There can be
+four bounded topology rebuilds (two unloads plus two publications); these are work-count bounds,
+not a measured millisecond guarantee. Physical residents plus selected pending publications fit
+the 32-tile quota. Cancelled jobs continue counting toward the existing eight-work bound until
+collected, so fast demand changes can defer admission without overbooking or resurrecting a tile.
+There is no caller-thread tile read, internal thread, wait/join, callback or transform mutation.
+
+Failed/rejected loads latch per cell; `RetryFailed(cell)` is an explicit content-ready retry.
+Cancelled loads do not latch failure. This avoids per-tick missing-file retry storms. Metrics
+describe the last accepted frame; `pending` includes cancelled/uncollected work, and `deferred`
+counts quota-excluded demand. Validation refusal preserves the frame; standard allocation
+exceptions retain ordinary C++ behavior rather than a whole-frame rollback guarantee.
+
+All methods and borrowed metrics/mesh references are caller-thread and non-reentrant. Workers
+own only the existing streamer's immutable source/key/result state. Destruction cancels without
+waiting; stop/retire pool work before unloading module code. There is no HLOD-to-collision policy,
+hot revision replacement, dynamic obstacle/funnel processing or production graph acceptance.
+
+Native validation is pending; see the [actual Runtime/Core/file cases](../../Tests/Runtime/navmesh-cell-streaming-validation.md).

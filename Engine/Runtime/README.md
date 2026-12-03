@@ -261,6 +261,14 @@ clamping and character ownership; the adapter runs synchronously and owns no sta
 `NEXORA_ENABLE_AI_RUNTIME_BRIDGE` and `NEXORA_ENABLE_GAMEPLAY_SIMULATION`, and is not linked into
 `NexoraRuntime` itself.
 
+With Large World also enabled, optional `AIIntegration::NavMeshCellStreamer` consumes actual
+StreamingManager residency and occupied footprints to request/retire cooked navigation through
+Core jobs. Runtime does not acquire an AI dependency. The host updates its manager before the
+adapter and retains Full-resource/collision/motor authority; navigation readiness is separate.
+Use the adapter's demand-aware Locate/Resolve gates for retired or quota-excluded cells. See
+[the integration contract](../AIIntegration/README.md) and
+[pending native evidence](../../Tests/Runtime/navmesh-cell-streaming-validation.md).
+
 ## V1-M7 input, UI, and localization runtime
 
 `InputUi.h` is the device-neutral input and UI boundary; unlike M8-M12 it has no feature-strip
