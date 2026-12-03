@@ -1,0 +1,45 @@
+name: Editor Evidence Audit
+on:
+  workflow_dispatch:
+    inputs:
+      evidence_run_id:
+        description: Original same-repository run ID
+        type: string
+        required: true
+      evidence_source_sha:
+        description: Exact original source SHA
+        type: string
+        required: true
+      evidence_job_ids:
+        description: Comma-separated completed job IDs
+        type: string
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: editor-evidence-audit-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  evidence-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check read-only evidence parsing
+        run: python3 Tools/Build/TestAuditEditorEvidence.py
+      - name: Audit original logs without rerunning tests
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AUDIT_RUN_ID: ${{ inputs.evidence_run_id }}
+          AUDIT_SOURCE_SHA: ${{ inputs.evidence_source_sha }}
+          AUDIT_JOB_IDS: ${{ inputs.evidence_job_ids }}
+        run: python3 Tools/Build/AuditEditorEvidence.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: editor-evidence-audit
+          path: artifacts/editor-evidence-audit/
+          if-no-files-found: warn

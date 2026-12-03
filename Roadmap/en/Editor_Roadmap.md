@@ -1,5 +1,16 @@
 # Nexora Graphical Editor Roadmap
 
+### Reusable native workflow audit permissions — manual CI pending
+
+PR845/846 have since merged externally. Fresh integrated main `9e893c71` manual Build47044020940
+fails at startup with zero jobs: the nested evidence-audit requests `actions: read` while its
+caller allows none. The repair moves audit into its own manual-only, non-reusable entry, restores
+the native workflow byte-for-byte to native-tested291 and adds a local permission-chain regression.
+Seven regression tests, the rejected original graph and the repaired12-entry graph pass static
+verification. Full current-source CI/delivery remain pending; older direct audit successes never
+qualified the nested graph. [Failure and scope](../../Tools/Build/evidence/EditorWorkflow/Audit-Permissions-2026-12-03.md)
+retain original errors and separate ED-WF/physical/milestone gates.
+
 ### ED-WF-05 → ED-WF-08 → ED-WF-09: source-bound hosted results (2026-12-03)
 
 ✅ At source `e1aeace8`, original native SDK reload completes33 replacements/seven rejects and
@@ -8,8 +19,8 @@ reopen/Build/source-free relocated Player all pass. Dedicated Linux Editor: **29
 Full Linux desktop still fails: **608 passed + one font skip + one cooked-product native failure
 among610**. The failing resize/movement assertion prints no values; its cause remains unknown.
 Mac/Windows widgets pass with explicit font skips. See [the ordered review and receipt](../../Tools/Build/evidence/EditorWorkflow/ED-WF-05-08-09-Hosted-2026-12-03.md).
-Other-owner PR845 remains undelivered; PR846 needs its own current-head CI/reviews before automatic
-merge. Full ED-WF-05/08/09, target-host gates and milestone counts remain unchanged.
+PR845/846 were later merged externally; those earlier results do not qualify integrated main.
+Full ED-WF-05/08/09, target-host gates and milestone counts remain unchanged.
 
 ✅ Separate original published-main `48c7e4fd` evidence now confirms Editor299/299 and full Linux
 609 passed/one font skip/610 with zero failures, including SDK33, reimport70, interleaved5/13 and
@@ -19,7 +30,7 @@ cooked-product failure remains retained. Neither run qualifies this later PR hea
 
 ### ✅ Read-only hosted evidence audit — scoped execution verified
 
-The existing manual diagnostics entry gains an explicit audit-only mode to summarize completed
+The separate manual audit entry summarizes completed
 same-repository logs when the large-log reader is unavailable. Source/run/job identity, original
 conclusions, skipped/failed cases and raw hashes remain explicit; no native tests are rerun.
 Manual audit47030724600 at collector `958c3145` succeeds, retaining the original e1 Linux failure

@@ -254,6 +254,10 @@ full applicable CI remain pending; see [the exact-source result](../../Tools/Bui
 The manual 2D diagnostics entry requires this case alongside its existing five Linux regressions
 and retains its Atlas/Clip evidence. Focused results do not substitute for full applicable CI.
 
+Read-only log analysis uses the separate manual **Editor Evidence Audit** entry. Its `actions: read`
+grant must stay outside reusable native workflows; skipped jobs still participate in GitHub's
+permission validation. See [the integrated startup failure and repair](../../Tools/Build/evidence/EditorWorkflow/Audit-Permissions-2026-12-03.md).
+
 The Atlas/Clip modal uses compact named icon actions and wrapping rows. Shared-save scope,
 Scene Undo limits, Cancel and gutter guidance live in an information popup; errors stay visible.
 A compact changed marker compares the encoded proposal with its baseline. Clip source captions
