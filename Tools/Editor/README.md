@@ -259,7 +259,7 @@ execute archive contents, rerun native tests or alter the original producer's co
 
 The package reader requires the successfully completed manual Windows Editor package workflow,
 same repository/source/run/attempt/job/artifact identity, and an unexpired artifact. It checks
-the downloaded outer digest/size, actual inner Editor ZIP/sidecar, packaged source/build identity
+the downloaded outer digest/size, actual inner Editor ZIP/sidecar (LF or Windows CRLF), packaged source/build identity
 and every inventory hash. Only allowlisted staged/extracted/native-game/reload JSON receipts
 are reported;32 replacements, four rejection classes, valid recovery, preserved counters/handles
 and clean owned-process teardown must remain complete. A failed reader does not reclassify the
@@ -274,3 +274,8 @@ or image data. Console JSON is capped at512KiB. Original and collector source SH
 This is artifact-byte/evidence inspection, not new native execution, rendered-image review,
 physical/clean-host/native2x acceptance or a substitute for applicable current-head full CI.
 Actual hosted validation and source-bound delivery remain pending for this addition.
+
+The first hosted reader47090836317 at818102c9 failed sidecar framing after its synthetic guards
+passed; original7e85dbcc package47086192366 remains successful. The parser now accepts exact LF
+or CRLF framing while preserving sidecar bytes, digest and filename checks; extra lines/carriage
+returns still fail. This collector failure is retained separately from the original native result.

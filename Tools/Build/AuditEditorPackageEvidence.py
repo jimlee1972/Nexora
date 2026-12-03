@@ -169,7 +169,7 @@ def inspect_archive(path, source, temporary):
         name = names[0]
         prefix = name.removesuffix(basename)
         sidecar = read_small(outer, inventory, name + '.sha256', 4096).decode('ascii')
-        require(re.fullmatch('[0-9a-f]{64}  ' + re.escape(basename) + '\n', sidecar),
+        require(re.fullmatch('[0-9a-f]{64}  ' + re.escape(basename) + '\r?\n', sidecar),
                 'invalid Editor ZIP sidecar')
         info = inventory[name]
         require(info.file_size <= MAX_ARCHIVE, 'inner Editor ZIP too large')

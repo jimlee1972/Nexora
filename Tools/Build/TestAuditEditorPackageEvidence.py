@@ -46,7 +46,8 @@ def zipped(files):
     return stream.getvalue()
 
 
-def package(source=SOURCE, corrupt=False, bad_sidecar=False, missing=False, extra=False, native=None):
+def package(source=SOURCE, corrupt=False, bad_sidecar=False, missing=False, extra=False, native=None,
+            line_ending='\n'):
     files = {'NexoraEditor.exe': b'synthetic bytes never executed',
              'Runtime/GameRuntime.profile': b'fixture profile', 'Tools/cmake/bin/cmake.exe': b'cmake',
              'Tools/ninja.exe': b'ninja', 'Tools/zig/zig.exe': b'zig',
@@ -65,7 +66,7 @@ def package(source=SOURCE, corrupt=False, bad_sidecar=False, missing=False, extr
                    no_argument_game=True, extracted_editor_play=True)
     outer = {prefix + name:inner,
              prefix + name + '.sha256':((('0' * 64) if bad_sidecar else
-                 hashlib.sha256(inner).hexdigest()) + '  ' + name + '\n').encode(),
+                 hashlib.sha256(inner).hexdigest()) + '  ' + name + line_ending).encode(),
              prefix + 'verification/result.json':encoded(process),
              prefix + 'verification/extracted/result.json':encoded(process),
              prefix + 'verification/extracted/game-build.json':encoded(dict(status='PASS'))}
@@ -123,6 +124,16 @@ class PackageTests(unittest.TestCase):
             values[2]['workflow_run'][key] = value
             with self.assertRaises(ValueError):
                 reader.verify_identity(*values, reader.REPOSITORY, SOURCE, 3, 7, 11)
+
+    def test_windows_crlf_sidecar_preserves_bytes_and_strict_framing(self):
+        outer, inner = package(line_ending='\r\n')
+        report = self.inspect(outer)
+        self.assertEqual(report['sidecar'], hashlib.sha256(inner).hexdigest() + '  ' +
+                         report['editor_zip_name'] + '\r\n')
+        self.assertEqual(report['editor_zip_sha256'], hashlib.sha256(inner).hexdigest())
+        for ending in ('\r\r\n', '\n\n', '\nextra', ' \r\n'):
+            with self.subTest(ending=ending), self.assertRaises(ValueError):
+                self.inspect(package(line_ending=ending)[0])
 
     def test_partial_reload_reset_handles_faults_and_cleanup(self):
         changes = [lambda r:r.update(cycles=0), lambda r:r.update(full_32_cycle_gate=False),
