@@ -22,6 +22,9 @@ PR845／846 已在外部合併。新整合 main `9e893c71` 的手動 Build470440
 完整手動 Build47047103906 分開執行中；後續自身 PR 的 CI／審查仍須通過。
 同一 main6401 的四個選定 cloud profile 現已通過86項必要測試、零跳過；Editor／平台關卡仍待完成。
 候選核對摘要也納入已註冊的原生控制與 cooked-product 案例，目前來源的實際結果分開驗證。
+✅ collectorcca59661 的雲端唯讀 audit47061395060 實際驗證新版 helper，讀取原始 source18857030
+提示1.21秒／控制78.31秒通過及不變的7/7+2/2完整清單；未執行原生測試。
+source6401 的 cooked-product／原生紀錄及最終 PR 提交 CI 仍待完成。
 先前直接核對成功不驗收巢狀呼叫圖。[失敗與範圍](../../Tools/Build/evidence/EditorWorkflow/Audit-Permissions-2026-12-03.md)
 保留原始錯誤，ED-WF／實體與里程碑關卡分開維持。
 

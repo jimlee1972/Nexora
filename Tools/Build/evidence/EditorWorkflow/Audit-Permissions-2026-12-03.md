@@ -7,10 +7,17 @@ CI at that source remains running. Task: `nexora-6t0.1.1`. No native acceptance 
 
 PR848 and other-owner PR849 were externally merged as `92ef6440` and `6401bd55`; this agent did
 not perform those merges or infer that the earlier PR-head full Builds passed. Original repair
-candidate1edaa Build47045249451 retains its four cloud provenance failures while native jobs continue.
+candidate1edaa Build47045249451 has now completed with its four cloud provenance failures retained.
 PR849 fixes the exact two reviewed bilingual V2 roadmap snapshots. At its separate source1ff30a27,
 the selected client27/27 twice and headless16/16 twice pass **86 required tests, zero skips** in
 Build47045982090. Full24h/V2 and current-main full acceptance are separate.
+
+✅ That exact dependency source1ff Build has now completed successfully: Linux desktop611 passed/
+one font skip/612 and dedicated Editor300/300, verified by read-only audit47062082460.
+It explicitly reports cooked-product4.44s and native controls78.28s/84.38s. The
+[ordered source-bound receipt](ED-WF-05-08-09-Hosted-2026-12-03.md) retains the original records,
+sources and unchanged fixture comparison. These later passes do not classify the original e1
+failure or certify the integrated-main6401/final-candidate full gate.
 
 ✅ The new standalone **Editor Evidence Audit** entry actually passes
 [run47047162372](https://github.com/jimlee1972/Nexora/actions/runs/47047162372), job144049690924, at
@@ -37,6 +44,35 @@ Candidate task `nexora-6t0.1.2` adds only the registered `editor.linux_twod_asse
 remain unchanged. Eight parser checks pass; the retained real source291 six-case log now explicitly
 selects its original controls pass78.02s without rerunning it or claiming current-source acceptance.
 Actual source6401 records for both names and the candidate's final manual CI/delivery remain pending.
+
+✅ The updated helper is now exercised by hosted read-only
+[audit47061395060](https://github.com/jimlee1972/Nexora/actions/runs/47061395060), job144097509931,
+collector `cca59661974749f527c7cf1aeeff80f66edb3176`. Its eight parser checks pass. It reads the
+original source18857030 focused run47059113015 and reports feedback1.21s and native controls78.31s
+as passed, preserving the complete Linux7/7 and Windows2/2 registries and original process receipt.
+It executes no native tests. Source6401 cooked-product/controls records remain pending its original
+Linux jobs. The machine receipt records collector and original sources separately, original
+downloaded-byte log hashes separately from executor connector-decoded log hashes, and artifact
+15696843945 (90223bytes, SHA256 `3cc645a3b387a340c650f526ed834997a5bbfa27d2a1d08622ffed2e4235a891`).
+The upload digest agrees with the API; ZIP/image inspection and full current-head CI remain separate.
+
+## Raw-log CLI compatibility: retained collector failure
+
+Task `nexora-6t0.1.3` records actual failed audit47062827095/job144102290000 at collectorcca59661.
+The original main6401 Editor job144052306492 itself succeeds. The job-log API reader rejects
+terminal control sequences and explicitly requests `--allow-escape-sequences`; the fallback
+reports the original whole run still in progress. Eight parser checks pass, but no source6401
+case results are accepted from this failed collector. Its521-byte diagnostic artifact15697653184
+has SHA256 `225d7f9a203593077406679ec832251234fb856a6075e2636871d2e6fc0ebad2`, matching the API.
+The original collector failure remains failed.
+
+The correction retries only that precise CLI rejection, writing raw bytes with the requested
+flag to its owned file. The initial rejection remains in `download_errors`, even after success.
+Older CLIs use the original path; unrelated API/auth failures still use the original fallback
+and cannot become successful. Identity checks, log hashing, parsing, redaction and original
+native conclusions remain unchanged. Ten static tests pass, including legacy/new CLI behavior,
+byte-exact control-sequence retention, mixed pass/skip/failure records and JSON-only console
+output. Corrected hosted collection and final current-head full CI remain pending at preparation.
 
 ## Original integrated failure
 

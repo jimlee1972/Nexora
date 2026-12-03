@@ -42,6 +42,11 @@ both Windows regressions passing184.95s in job144089857732. Final current-head f
 separate; no native2x or image inspection is inferred. The [machine receipt](Audit-Permissions-2026-12-03.json)
 retains the actual18 rows, case records, exact fixture hash and decoded job-log hash.
 
+✅ Independent hosted read-only audit47061395060, collectorcca59661, also reports the original
+source18857030 feedback1.21s and controls78.31s passes with unchanged7/7 and2/2 registries.
+It executes no native tests; the machine receipt separates original downloaded-byte hashes from
+the executor's connector-decoded log representation. This audit does not replace full current-head CI.
+
 ## Retained measurement failures and correction
 
 The existing manual diagnostics entry retains its previous six Linux and both Windows cases.

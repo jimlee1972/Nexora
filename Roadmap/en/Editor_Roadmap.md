@@ -28,6 +28,9 @@ CI/reviews remain required. Older direct audit successes never qualified the nes
 The same main6401 Build now passes all four selected cloud profiles (86 required tests, zero
 skips); its Editor/platform gates remain pending. Candidate audit summaries also select the
 registered native controls and cooked-product cases; their current-source outcomes remain separate.
+✅ Hosted read-only audit47061395060 at collectorcca59661 verifies the updated helper against
+original source18857030's feedback1.21s/controls78.31s passes and unchanged7/7+2/2 registries.
+It executes no native tests; source6401 cooked-product/native records and final PR-head CI stay pending.
 [Failure and scope](../../Tools/Build/evidence/EditorWorkflow/Audit-Permissions-2026-12-03.md)
 retain original errors and separate ED-WF/physical/milestone gates.
 

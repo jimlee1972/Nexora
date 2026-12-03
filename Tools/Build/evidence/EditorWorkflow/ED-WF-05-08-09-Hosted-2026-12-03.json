@@ -955,5 +955,356 @@
         "native2x_or_image_inspection": "not established"
       }
     ]
+  },
+  "repair_source1ff_native_scope": {
+    "source": "1ff30a27e56a7b4901597287f3a8bdad49e904d0",
+    "run": 47045982090,
+    "full_build_conclusion": "success",
+    "audit": {
+      "run": 47062082460,
+      "job": 144099807224,
+      "conclusion": "success",
+      "collector_decoded_log_sha256": "034e20a409a71fe4e072bfdce33db274a447219cf32302fac8f9acdf84cff21e",
+      "parser_tests_passed": 8,
+      "artifact": {
+        "id": 15697736940,
+        "bytes": 1259286,
+        "sha256": "87598344e16214c10edd1cb8c1ec9dfef11bb19828e616dd11072570ce988624",
+        "executor_downloaded_or_visually_inspected": false
+      },
+      "summary": {
+        "audit_only": true,
+        "collector_source_sha": "cca59661974749f527c7cf1aeeff80f66edb3176",
+        "jobs": [
+          {
+            "additional_failure_contexts_in_artifact": 0,
+            "failed": [],
+            "failure_contexts": [],
+            "job_id": 144045938376,
+            "largest_registry": 612,
+            "largest_registry_complete": true,
+            "largest_registry_counts": {
+              "failed": 0,
+              "not_run": 0,
+              "passed": 611,
+              "skipped": 1
+            },
+            "log_sha256": "4bd60ef2ef7b0f0719db70235f14a7b49c0c6fe90246a5fe2557e1c11932df41",
+            "name": "desktop (ubuntu-latest, linux-development)",
+            "original_job_conclusion": "success",
+            "process_scopes": [
+              "323: Native process scope: cli-game-sprite-build original=0 leftovers=0 survivors=0 exit=0",
+              "324: Native process scope: cli-game-animation-build original=0 leftovers=0 survivors=0 exit=0",
+              "325: Native process scope: cli-game-source-services original=0 leftovers=0 survivors=0 exit=0",
+              "501: Native process scope: display-failure-artifacts original=0 leftovers=0 survivors=0 exit=0",
+              "507: Native process scope: game-run-console original=0 leftovers=0 survivors=0 exit=0",
+              "573: Native process scope: twod-asset-controls original=0 leftovers=0 survivors=0 exit=0",
+              "591: Native process scope: source-services original=0 leftovers=0 survivors=0 exit=0",
+              "592: Native process scope: source-reload original=0 leftovers=0 survivors=0 exit=0",
+              "593: Native process scope: source-reimport original=0 leftovers=0 survivors=0 exit=0",
+              "594: Native process scope: source-interleaved original=0 leftovers=0 survivors=0 exit=0"
+            ],
+            "skipped": [
+              {
+                "case_id": 284,
+                "log_line": 7133,
+                "name": "twod.portable_font_bake",
+                "position": 284,
+                "seconds": 0.03,
+                "status": "skipped",
+                "total": 612
+              }
+            ],
+            "source_sha": "1ff30a27e56a7b4901597287f3a8bdad49e904d0",
+            "workflow_cases": [
+              {
+                "case_id": 271,
+                "log_line": 7022,
+                "name": "twod.cooked_product_native",
+                "position": 271,
+                "seconds": 4.44,
+                "status": "passed",
+                "total": 612
+              },
+              {
+                "case_id": 501,
+                "log_line": 11954,
+                "name": "editor.linux_display_failure_artifacts",
+                "position": 501,
+                "seconds": 20.66,
+                "status": "passed",
+                "total": 612
+              },
+              {
+                "case_id": 569,
+                "log_line": 16610,
+                "name": "editor.twod_asset_editing_ui",
+                "position": 569,
+                "seconds": 0.75,
+                "status": "passed",
+                "total": 612
+              },
+              {
+                "case_id": 573,
+                "log_line": 19169,
+                "name": "editor.linux_twod_asset_controls",
+                "position": 573,
+                "seconds": 78.28,
+                "status": "passed",
+                "total": 612
+              },
+              {
+                "case_id": 574,
+                "log_line": 20603,
+                "name": "editor.linux_twod_asset_editing",
+                "position": 574,
+                "seconds": 37.79,
+                "status": "passed",
+                "total": 612
+              },
+              {
+                "case_id": 575,
+                "log_line": 29571,
+                "name": "editor.linux_sprite_source_workflow",
+                "position": 575,
+                "seconds": 174.8,
+                "status": "passed",
+                "total": 612
+              },
+              {
+                "case_id": 576,
+                "log_line": 32849,
+                "name": "editor.linux_sprite_source_inspector",
+                "position": 576,
+                "seconds": 41.91,
+                "status": "passed",
+                "total": 612
+              },
+              {
+                "case_id": 578,
+                "log_line": 44519,
+                "name": "editor.linux_sprite_source_editing",
+                "position": 578,
+                "seconds": 89.58,
+                "status": "passed",
+                "total": 612
+              },
+              {
+                "case_id": 591,
+                "log_line": 45517,
+                "name": "editor.linux_packaged_source_services",
+                "position": 591,
+                "seconds": 47.35,
+                "status": "passed",
+                "total": 612
+              },
+              {
+                "case_id": 592,
+                "log_line": 45528,
+                "name": "editor.linux_packaged_source_reload",
+                "position": 592,
+                "seconds": 1269.05,
+                "status": "passed",
+                "total": 612
+              },
+              {
+                "case_id": 593,
+                "log_line": 45539,
+                "name": "editor.linux_packaged_source_reimport",
+                "position": 593,
+                "seconds": 320.99,
+                "status": "passed",
+                "total": 612
+              },
+              {
+                "case_id": 594,
+                "log_line": 45550,
+                "name": "editor.linux_packaged_source_interleaved",
+                "position": 594,
+                "seconds": 249.32,
+                "status": "passed",
+                "total": 612
+              }
+            ]
+          },
+          {
+            "additional_failure_contexts_in_artifact": 0,
+            "failed": [],
+            "failure_contexts": [],
+            "job_id": 144045938364,
+            "largest_registry": 300,
+            "largest_registry_complete": true,
+            "largest_registry_counts": {
+              "failed": 0,
+              "not_run": 0,
+              "passed": 300,
+              "skipped": 0
+            },
+            "log_sha256": "c929f8e04348e8444fe4c0eb061355fc196635e3e5d164565d883c0ffe82c645",
+            "name": "Editor Linux display acceptance (Xvfb)",
+            "original_job_conclusion": "success",
+            "process_scopes": [
+              "507: Native process scope: game-run-console original=0 leftovers=0 survivors=0 exit=0",
+              "323: Native process scope: cli-game-sprite-build original=0 leftovers=0 survivors=0 exit=0",
+              "324: Native process scope: cli-game-animation-build original=0 leftovers=0 survivors=0 exit=0",
+              "325: Native process scope: cli-game-source-services original=0 leftovers=0 survivors=0 exit=0",
+              "501: Native process scope: display-failure-artifacts original=0 leftovers=0 survivors=0 exit=0",
+              "507: Native process scope: game-run-console original=0 leftovers=0 survivors=0 exit=0",
+              "573: Native process scope: twod-asset-controls original=0 leftovers=0 survivors=0 exit=0",
+              "591: Native process scope: source-services original=0 leftovers=0 survivors=0 exit=0",
+              "592: Native process scope: source-reload original=0 leftovers=0 survivors=0 exit=0",
+              "593: Native process scope: source-reimport original=0 leftovers=0 survivors=0 exit=0",
+              "594: Native process scope: source-interleaved original=0 leftovers=0 survivors=0 exit=0"
+            ],
+            "skipped": [],
+            "source_sha": "1ff30a27e56a7b4901597287f3a8bdad49e904d0",
+            "workflow_cases": [
+              {
+                "case_id": 501,
+                "log_line": 7118,
+                "name": "editor.linux_display_failure_artifacts",
+                "position": 189,
+                "seconds": 20.7,
+                "status": "passed",
+                "total": 300
+              },
+              {
+                "case_id": 569,
+                "log_line": 11640,
+                "name": "editor.twod_asset_editing_ui",
+                "position": 257,
+                "seconds": 0.73,
+                "status": "passed",
+                "total": 300
+              },
+              {
+                "case_id": 573,
+                "log_line": 13972,
+                "name": "editor.linux_twod_asset_controls",
+                "position": 261,
+                "seconds": 84.38,
+                "status": "passed",
+                "total": 300
+              },
+              {
+                "case_id": 574,
+                "log_line": 15271,
+                "name": "editor.linux_twod_asset_editing",
+                "position": 262,
+                "seconds": 39.68,
+                "status": "passed",
+                "total": 300
+              },
+              {
+                "case_id": 575,
+                "log_line": 23530,
+                "name": "editor.linux_sprite_source_workflow",
+                "position": 263,
+                "seconds": 189.01,
+                "status": "passed",
+                "total": 300
+              },
+              {
+                "case_id": 576,
+                "log_line": 26602,
+                "name": "editor.linux_sprite_source_inspector",
+                "position": 264,
+                "seconds": 45.57,
+                "status": "passed",
+                "total": 300
+              },
+              {
+                "case_id": 578,
+                "log_line": 36864,
+                "name": "editor.linux_sprite_source_editing",
+                "position": 266,
+                "seconds": 92.58,
+                "status": "passed",
+                "total": 300
+              },
+              {
+                "case_id": 591,
+                "log_line": 37844,
+                "name": "editor.linux_packaged_source_services",
+                "position": 279,
+                "seconds": 55.33,
+                "status": "passed",
+                "total": 300
+              },
+              {
+                "case_id": 592,
+                "log_line": 37855,
+                "name": "editor.linux_packaged_source_reload",
+                "position": 280,
+                "seconds": 1490.32,
+                "status": "passed",
+                "total": 300
+              },
+              {
+                "case_id": 593,
+                "log_line": 37866,
+                "name": "editor.linux_packaged_source_reimport",
+                "position": 281,
+                "seconds": 356.42,
+                "status": "passed",
+                "total": 300
+              },
+              {
+                "case_id": 594,
+                "log_line": 37877,
+                "name": "editor.linux_packaged_source_interleaved",
+                "position": 282,
+                "seconds": 294.99,
+                "status": "passed",
+                "total": 300
+              }
+            ]
+          }
+        ],
+        "native_tests_executed": false,
+        "original_run_conclusion": "success",
+        "original_run_id": 47045982090,
+        "original_source_sha": "1ff30a27e56a7b4901597287f3a8bdad49e904d0"
+      }
+    },
+    "original_fixture_ui_source_file_sha256": {
+      "Tests/EditorImGui/LinuxPackagedSourceServices.py": "87bdb0c0cc5ac591ef5c721deee35e8549cd24e773072767ffa734e52c82ee59",
+      "Tests/EditorImGui/InterleavedSourceUpdates.py": "5b26d0b0a0739b6b14d43271966bbb3b5a5cc66f2dbe4cd07ea6d57cebeda2fe",
+      "Tests/EditorImGui/LinuxTwoDAssetEditing.py": "d67f47d079e967b87c877174f27da5efdb8655cd1b8d217ae91bc09c8d6b39d5",
+      "Tests/EditorImGui/SpriteSourceWorkflow.py": "5d34018bbaa3f0af56f4d5ea0b4a44c5b49981cd77a47cbe195f20b071200456",
+      "Tests/EditorImGui/LinuxPackagedSprites.py": "58305a59ba7a9ca38de798bf0c7342db85d02992fd6f2004dec65e62cf152734",
+      "Tests/EditorImGui/LinuxDisplayAcceptance.py": "d50be2e68116e29e48c73d431ccb7d92c559b1d3bb6c8c85e4660d7aef693751",
+      "Tests/EditorImGui/LinuxDisplayFailureArtifacts.py": "5393d43c47b4bf2763e93bda78d6a0607ec927cc3dc95aad06ebca6d34755c8d",
+      "Tests/EditorImGui/NativeProcessScope.py": "c4fb6c2e351a73bb440d19f5510ec5fb9370d0ffb0f710452348039c9a41b19d",
+      "Tests/Editor/GameSourceServices.zig": "ec89b298f435224a57fe2afe1e932a2ce667114801840580752cdc177340214b",
+      "Tests/EditorImGui/TwoDAssetEditingUiTests.cpp": "7734df8654f735f0465cc897649eac82ccb075d09cf1c2ee1ab6714dcad71103",
+      "Engine/EditorImGui/src/EditorImGui.cpp": "304aec260087f00fea109ebe63bcb65090af770568fd8c01331862f4801fc683",
+      "Engine/EditorImGui/src/TwoDAssetEditorPanel.inl": "e593b697ec94a44504dcac517b8478da07d29265d78f77f69d7cf14028d028ba",
+      "Engine/EditorImGui/src/EditorIcons.h": "29a65a224942b4d40c6901c53fe2f9246bcc6d00a12f86ce9d03a0b2fc24db6a",
+      "Tests/TwoD/ProductAcceptance.py": "4d4735432f87672405a9c545024c6206ccb764b332f46eaf0a8f34955423422c"
+    },
+    "comparison_to_integrated_main6401": {
+      "source": "6401bd554ea569140d8901dd1fe90d2825c70d4f",
+      "changed_files": [
+        ".github/workflows/build.yml",
+        ".github/workflows/editor-evidence-audit.yml",
+        ".github/workflows/twod-native-diagnostics.yml",
+        "Engine/EditorImGui/README.md",
+        "Roadmap/en/Editor_Roadmap.md",
+        "Roadmap/zh-TW/Editor_Roadmap.md",
+        "Tools/Build/README.md",
+        "Tools/Build/TestWorkflowPermissions.py",
+        "Tools/Build/WorkflowPermissions.py",
+        "Tools/Build/documentation-requirements.txt",
+        "Tools/Build/evidence/EditorWorkflow/Audit-Permissions-2026-12-03.json",
+        "Tools/Build/evidence/EditorWorkflow/Audit-Permissions-2026-12-03.md",
+        "Tools/Build/evidence/EditorWorkflow/Compact-Atlas-Clip-Hosted-2026-12-03.md",
+        "Tools/Build/evidence/EditorWorkflow/ED-WF-05-08-09-Hosted-2026-12-03.md"
+      ],
+      "production_cmake_and_native_fixture_sources_unchanged": true,
+      "not_a_main6401_execution_or_final_candidate_gate": true
+    },
+    "old_e1_cooked_failure": "Original3.61s failed conjunction unchanged; later4.44s pass does not identify cause",
+    "native2x_physical_zip_or_image_inspection": "not established"
   }
 }

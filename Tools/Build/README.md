@@ -46,6 +46,13 @@ original failed conclusion. Its own source and the audited source are separate f
 diagnostics still run their original jobs; audit success never satisfies a native merge gate.
 This performs evidence analysis where the logs reside; executor network settings are unchanged.
 
+Some GitHub CLI versions reject control sequences in original job logs. Only after that exact
+CLI rejection, the collector retries the raw job-log API with `--allow-escape-sequences`, directing
+bytes to its owned file. Older CLIs retain their normal path. Original bytes and hashes are
+preserved; concise output remains JSON-encoded and parsing/identity/native conclusions stay
+unchanged. Per-job `download_errors` retain the initial rejection even after a successful retry.
+Unrelated API/auth failures follow the existing fallback and remain failures if both readers fail.
+
 The concise case selection includes the registered native Atlas/Clip controls and cooked-product
 Player cases. This exposes their original status and timing alongside the ordered workflow
 cases; it does not rerun tests or infer the cause of an earlier failure from a later pass.
