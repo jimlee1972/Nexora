@@ -1,5 +1,26 @@
 # Combined cloud candidate: validation status
 
+## Current-source acceptance follow-up (2026-12-03)
+
+PR845 and PR847 were merged externally into main `9e893c71`. The user now explicitly requests
+manual cloud acceptance, follow-up PR and merge. Read-only inspection found that the merge retained
+the bilingual M12 post-merge note from PR845 while PR847's source manifest still recorded those
+two documents before that note. The reviewed difference is documentation only; update both exact
+snapshots without exemptions or changes to native code, test requirements or checker strictness.
+
+The earlier [Build 47017651752](https://github.com/jimlee1972/Nexora/actions/runs/47017651752)
+at PR845 source `e1aeace8` passed all four cloud matrix jobs; its overall failure was the Linux
+desktop CTest job (and required result aggregate). That older run does not accept the new root
+translation/warp source. Current-source matrix and applicable regression results remain pending
+until the explicitly requested new manual Build completes; no local native command is run.
+
+The first current-source Build [47045637618](https://github.com/jimlee1972/Nexora/actions/runs/47045637618)
+at `0a3b2fbe` failed GitHub's workflow validation before creating any jobs. The nested diagnostic
+workflow's optional `evidence-audit` job requests `actions: read`, but the Build → Cloud caller
+chain capped it at `actions: none`. Propagate only `actions: read` through that call chain and
+explicitly retain `contents: read` alone on the four cloud native matrix jobs. Preserve the optional
+diagnostic mode, all manual-only triggers, every test and the required CI result aggregate.
+
 PR839 was merged externally as `ada72d23`. The user-requested manual Build
 [46892197675](https://github.com/jimlee1972/Nexora/actions/runs/46892197675) at `2dab7dd2` failed
 before compilation: all four cloud jobs rejected changed root CMake snapshots, and documentation

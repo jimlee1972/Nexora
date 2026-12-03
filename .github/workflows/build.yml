@@ -788,4 +788,5 @@ jobs:
     if: needs.changes.outputs.full_build == 'true'
     permissions:
       contents: read
+      actions: read
     uses: ./.github/workflows/cloud-integration.yml
