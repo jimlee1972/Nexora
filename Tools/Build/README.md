@@ -491,3 +491,10 @@ rows,70 publications, Build verification and its own reopen flag. Additional cap
 hashed; unknown JSON fields and command logs are excluded from the bounded text report.
 ✅ Actual reader4fac audits47123039273/47123616509 verify both original7e archives: SDK33, seven rejects, Stop, reimport70, five phases, eight JSON hashes and35 PNG byte hashes each.
 See [the full source record](evidence/EditorWorkflow/SDK33-Reimport70-Artifact-Receipts-2026-12-03.md); later-head CI and unaccepted image/device/parent gates remain separate.
+
+✅ The later delivered main payloaddc80 (qualified sourcee01) passes full Build47185374084 and
+read-only log audit47205324628: Linux614/Editor301 complete registries and10/11 zero-leftover
+process scopes. Its cloud recipe requires88 selected tests, all passing without skips. This is
+log/native qualification at that source; it does not inspect later reader archives or render images.
+See [the ordered source-bound record](evidence/EditorWorkflow/ED-WF-05-08-09-Hosted-2026-12-03.md).
+PR853 reader integration still requires its own current-source manual CI/artifact audits/reviews.

@@ -69,6 +69,21 @@ requires fresh applicable manual CI/reviews before merge; old-source passes do n
 No post-failure native reproduction, root-cause repair, archived-image inspection or physical
 acceptance is inferred from either successful cohort. Exact job/source/hash data is retained in JSON.
 
+✅ The later integrated sourcee01 passes full manual
+[Build47185374084](https://github.com/jimlee1972/Nexora/actions/runs/47185374084):23 successful jobs,
+one expected optional skip. [Read-only audit47205324628](https://github.com/jimlee1972/Nexora/actions/runs/47205324628)
+verifies Linux614=613 passed/font skip, Editor301/301, Windows525=524 passed/font skip and10/11
+clean Linux scopes. macOS494=493 passed/font skip, all four new cloud profiles88/zero skips,
+ASan/TSan and three mimalloc jobs pass. Original ray cases and both actual input probes pass;
+each probe reports30 matching native rows. Original post-failure native collection remains
+unreproduced and the old mismatch cause remains unclassified.
+
+Own [PR856](https://github.com/jimlee1972/Nexora/pull/856) is squash-merged as
+`dc80d30f770545738bde10791cd0dbf449075033` after25 final-head checks, fresh main/head/rule/review
+and thread guards. Delivered tree96d848b3 equals qualifiede01. Only the finite diagnostic child
+is complete; parent cause, image/native2x/physical and full Editor gates remain open. Later reader
+integration requires its own applicable current-source CI and inspections.
+
 No production Renderer/RHI API, shader, submission, geometry, fence, lifetime, numeric tolerance or
 original deadline changes. Shared-fence inspection remains an unproven candidate and is not patched
 or claimed as this mismatch cause. Native/physical/clean-host/full Editor and ED-WF parent acceptance

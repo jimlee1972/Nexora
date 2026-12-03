@@ -1,5 +1,15 @@
 # Nexora 圖形化 Editor Roadmap
 
+### 最新已交付原生來源與待驗證 reader 整合（2026-12-03）
+
+✅ Sourcee01 的完整 Build47185374084 與唯讀 log audit47205324628 成功；自身 PR856 已以
+相同已驗證樹合併為dc80。完整清單為 Linux614＝613通過／字型跳過、Editor301/301、
+Windows525＝524通過／字型跳過、macOS494＝493通過／字型跳過；十／十一個 Linux
+程序範圍都乾淨。四個 cloud profile 共88項／零跳過、ASan／TSan 與三平台 mimalloc 通過。
+僅驗收這些對應來源範圍；PR853 新 reader 整合仍待自身當前來源 CI／附件核對與交付。
+原始09febe／c1失敗、7e附件觀察、其他認領、原生2x／畫面／實體與完整 ED-WF 父項維持
+各自範圍。詳見[依序證據](../../Tools/Build/evidence/EditorWorkflow/ED-WF-05-08-09-Hosted-2026-12-03.md)。
+
 ### 已驗證的診斷來源與待驗證 main 整合（2026-12-03）
 
 ✅ Source2ab2 的完整 Build47159508141 成功：23個工作通過、一個預期選用跳過。唯讀

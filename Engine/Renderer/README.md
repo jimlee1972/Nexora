@@ -641,8 +641,8 @@ native workloads, including NaN words. Code77 means unavailable, never native ac
 manual diagnostics `native_suite=ray-input` requires all four original ray/feedback cases plus
 positive observations from both readback modes. Focused source4ece7e11 passes six cases and30 actual
 matching native rows per mode. Source2ab2 subsequently passes the full manual Build and native
-log inventory audit at mainf91c; latest mainbd69 integration still needs fresh full CI. The cause
-remains unclassified. The preserved failure and source-bound acceptance are recorded in the
+log inventory audit at mainf91c. Integrated sourcee01 then passes full Build47185374084 and
+read-only47205324628 and is delivered asdc80 with an identical tree. The cause remains unclassified. The preserved failure and source-bound acceptance are recorded in the
 [source-bound evidence](../../Tools/Build/evidence/Renderer-Ray-Input-Readback-2026-12-03.md).
 
 RenderGraph recording and external pass callbacks install a Core `DiagnosticScope` with the pass
