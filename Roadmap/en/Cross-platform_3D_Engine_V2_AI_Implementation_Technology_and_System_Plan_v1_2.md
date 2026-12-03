@@ -2417,9 +2417,10 @@ reference-project/device/combined-feature acceptance remain open.
 
 The pinned cloud candidate now composes PR831–836, adds actual-file NavMesh-to-authenticated-
 diagnostics integration and prepares one manual client/headless Modular/Monolithic acceptance
-recipe. It remains unbuilt/unexecuted; see
-[candidate status](../../Tests/Hardening/cloud-integration-validation.md). Source assembly does not
-merge main or satisfy any native/24h/production gate.
+recipe. PR839 was merged externally, but explicitly requested Build 46892197675 failed before
+compilation on source provenance and CI routing. Entry-point repairs await a fresh manual run; see
+[candidate status](../../Tests/Hardening/cloud-integration-validation.md). Native tests remain
+unexecuted; merging does not satisfy native/24h/production gates.
 
 ---
 

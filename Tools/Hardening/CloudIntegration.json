@@ -136,24 +136,24 @@
   "validation_status": "pending_explicit_manual_action",
   "integration_adjustments": {
     "CMakeLists.txt": {
-      "reason": "Compose independent backend guards and targets plus the Linux headless test entry.",
-      "integrated_blob": "881dc7e66f3cf9cbf7298c30278a84552efcf60f"
+      "reason": "Preserve reviewed main merge 2dab7dd2: optional Physics2D wiring and ImGui v1.93.1 pin; retain both cloud adapters.",
+      "integrated_blob": "4ef045738e41b264a4a8efdc92b66839647c6d7c"
     },
     "Roadmap/en/Cross-platform_3D_Engine_V2_AI_Implementation_Technology_and_System_Plan_v1_2.md": {
-      "reason": "Preserve all additive documentation and explicitly pending acceptance from the pinned components.",
-      "integrated_blob": "8f90f5c2220220ff8c6b194a2bb0d25d3c14cf68"
+      "reason": "Record external PR839 merge and actual manual Build46892197675 precompile failure; native and full V2 gates remain pending.",
+      "integrated_blob": "7f659e7f38bd0d6b372ef302830e8c1855bef7d2"
     },
     "Roadmap/en/Cross-platform_3D_Engine_V2_Complete_Plan_v1_4.md": {
-      "reason": "Preserve all additive documentation and explicitly pending acceptance from the pinned components.",
-      "integrated_blob": "2833235b80398cf097f953e02519688cc603ddae"
+      "reason": "Record external PR839 merge and actual manual Build46892197675 precompile failure; native and full V2 gates remain pending.",
+      "integrated_blob": "2716b332a9e125829e7dab6d904cc4ae032fa37b"
     },
     "Roadmap/zh-TW/\u8de8\u5e73\u53f03D_Engine_V2_AI\u65bd\u5de5\u6280\u8853\u8207\u7cfb\u7d71\u898f\u5283_v1_2.md": {
-      "reason": "Preserve all additive documentation and explicitly pending acceptance from the pinned components.",
-      "integrated_blob": "a14c35ee666d37e518752700035e9175fcc3eee0"
+      "reason": "Record external PR839 merge and actual manual Build46892197675 precompile failure; native and full V2 gates remain pending.",
+      "integrated_blob": "a033a7c679f59eea79150a53876d95ffd8567576"
     },
     "Roadmap/zh-TW/\u8de8\u5e73\u53f03D_Engine_V2_\u5b8c\u6574\u898f\u5283\u66f8_v1_4.md": {
-      "reason": "Preserve all additive documentation and explicitly pending acceptance from the pinned components.",
-      "integrated_blob": "c9531a6b3bda3e6aa06fcd70a86061fd1d9705da"
+      "reason": "Record external PR839 merge and actual manual Build46892197675 precompile failure; native and full V2 gates remain pending.",
+      "integrated_blob": "9a61b1be16c2d2c619a5d4fbc1e7ff6c7381a4e4"
     },
     "Engine/Network/README.md": {
       "reason": "Preserve all additive documentation and explicitly pending acceptance from the pinned components.",
@@ -164,16 +164,16 @@
       "integrated_blob": "174219a748a6b787f4500044e211c33f4b3c6665"
     },
     "Engine/Runtime/README.md": {
-      "reason": "Preserve all additive documentation and explicitly pending acceptance from the pinned components.",
-      "integrated_blob": "4717a043d8cd1b296bd5760b18e180ac0df9587d"
+      "reason": "Preserve reviewed main merge 2dab7dd2: Zig 0.17.1 pin and advanced 2D component envelope documentation.",
+      "integrated_blob": "b433fd01c9ac8f981a7beb2acd06c6d95217257a"
     },
     ".github/workflows/runtime-text.yml": {
       "reason": "Use an absolute workspace JUnit output location.",
       "integrated_blob": "ea876ce3989c0842590e0917c5d912b00c58e435"
     },
     "Config/Modules/modules.json": {
-      "reason": "Declare both optional native modules without dropping either dependency set.",
-      "integrated_blob": "dd48dccec3fdbce43079a10a2e235b8f859100c3"
+      "reason": "Preserve reviewed main merge 2dab7dd2: Physics2D module and TwoD dependency; retain RuntimeText and MediaStreaming dependencies.",
+      "integrated_blob": "d4e3e25b5082d5b723869ede1daf36ef19631761"
     },
     ".github/workflows/headless-soak.yml": {
       "reason": "Include new NavMesh and linked diagnostics prerequisites at this combined source.",

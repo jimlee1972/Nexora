@@ -714,6 +714,7 @@ jobs:
       - mobile-configure-smoke
       - build-contract
       - modern-shaders-preview
+      - cloud-priorities-candidate
     runs-on: ubuntu-latest
     steps:
       - name: Require all jobs selected by the route to succeed
@@ -772,3 +773,11 @@ jobs:
             build/windows-development/modern-shaders-preview.log
             build/windows-development/Shaders/Modern/ModernShaders.manifest.json
             build/windows-development/Shaders/SER/ReorderedRays.manifest.json
+
+  cloud-priorities-candidate:
+    name: Cloud priorities candidate acceptance
+    needs: changes
+    if: needs.changes.outputs.full_build == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/cloud-integration.yml
