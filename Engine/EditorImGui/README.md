@@ -239,6 +239,9 @@ conservation and screenshots under the existing Atlas/Clip artifact root. Its 12
 does not change the original native authoring/Build cases. Current-source execution and artifact
 inspection remain pending; the previously external probe's results do not validate this port.
 
+The manual 2D diagnostics entry requires this case alongside its existing five Linux regressions
+and retains its Atlas/Clip evidence. Focused results do not substitute for full applicable CI.
+
 The Atlas/Clip modal uses compact named icon actions and wrapping rows. Shared-save scope,
 Scene Undo limits, Cancel and gutter guidance live in an information popup; errors stay visible.
 A compact changed marker compares the encoded proposal with its baseline. Clip source captions

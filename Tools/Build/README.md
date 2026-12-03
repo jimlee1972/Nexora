@@ -18,6 +18,11 @@ own 120s bound and does not alter existing native authoring/Build fixtures. This
 registered but **not run**; native 1x evidence is separate from existing 1x/2x widget coverage,
 native 2x and physical-host acceptance. Earlier-source probe passes do not validate this port.
 
+The existing manual **2D Native Regression Diagnostics** entry also builds the controls fixture,
+requires all six Linux cases (the original five plus the controls case), and uploads Atlas/Clip
+outputs. Its Windows cases are unchanged. This focused run supplies only its selected scope;
+the applicable full Build still gates merging.
+
 Graphical Linux jobs install `python3-pil` for native screenshot inspection in
 `Tests/EditorImGui/LinuxGameRunConsole.py`. Setup checks the Pillow import before configuring
 the engine so a missing image reader fails immediately. The Linux display job also requires
