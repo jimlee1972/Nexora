@@ -1,5 +1,13 @@
 # Nexora 圖形化 Editor Roadmap
 
+### 雲端工作流程附件清單：待驗證
+
+兩個可跑 Linux 的 Build 上傳清單已納入既有 SDK／來源交錯發布截圖與原生程序範圍收據。
+這項修正只保留輸出，不改測試或合併條件。目前 main 的手動
+[Build 47016844646](https://github.com/jimlee1972/Nexora/actions/runs/47016844646)
+驗證的是此清單變更前的 `48c7e4fd`。靜態準備不代表原生成功、附件讀取或
+ED-WF-05／08／09 完成，詳見[上傳範圍](../../Tools/Build/README.md)。里程碑計數與其他認領不變。
+
 ### 精簡 Atlas／Clip 與 Sprite 提示：待目前來源 CI
 
 Atlas／Clip 常用動作採具名稱提示的圖示、窄列換行與按需展開的共用資產說明，來源改用

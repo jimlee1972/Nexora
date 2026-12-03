@@ -1,5 +1,14 @@
 # Nexora Graphical Editor Roadmap
 
+### Hosted workflow evidence inventory — validation pending
+
+Both Linux-capable Build uploads now include the existing interleaved SDK/source-publication
+captures and native process-scope receipts. This only retains outputs; no test or merge gate
+changes. Current-main manual [Build 47016844646](https://github.com/jimlee1972/Nexora/actions/runs/47016844646)
+validates source `48c7e4fd` before this inventory change. Static preparation does not establish
+native success, artifact retrieval or ED-WF-05/08/09 completion. See
+[upload scope](../../Tools/Build/README.md). Milestone counts and other owners remain unchanged.
+
 ### Compact Atlas/Clip and Sprite feedback — current-source CI pending
 
 Atlas/Clip common actions use named icons, wrapping rows and on-demand shared-asset guidance;

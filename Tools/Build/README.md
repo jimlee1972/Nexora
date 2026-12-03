@@ -1,5 +1,14 @@
 # Build CI routing
 
+The desktop and Linux-display artifact inventories include
+`artifacts/editor-packaged-source-interleaved/` and
+`artifacts/editor-native-source-process-scope/`. The existing native cases write interleaved
+SDK/source-publication screenshots and receipts to the former; their process scopes write
+original outcome, cleanup and survivor receipts to the latter. Missing uploads previously
+prevented inspection after hosted runners disappeared. This inventory addition changes no
+test input, deadline, predicate, job selection or manual trigger. Static path checks are not
+proof of native success or hosted retrieval; those remain pending at the actual source.
+
 Graphical Linux jobs install `python3-pil` for native screenshot inspection in
 `Tests/EditorImGui/LinuxGameRunConsole.py`. Setup checks the Pillow import before configuring
 the engine so a missing image reader fails immediately. The Linux display job also requires
