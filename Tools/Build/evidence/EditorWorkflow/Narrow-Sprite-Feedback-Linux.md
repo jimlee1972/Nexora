@@ -31,11 +31,21 @@ The latter compared actual82-unit spacing against writer26 plus an incorrectly m
 text height and4-unit item spacing. The complete log is retained with its SHA256 in the
 [machine receipt](Audit-Permissions-2026-12-03.json); this original failed result remains failed.
 
-The correction restores the fixture's original logical viewport dimensions and measures text
-using the Inspector's `FontRefSize`, captured by ImGui at `Begin()`. The old measurement used
-the26px global font after leaving that window, although its controls used13 logical units.
-The exact spacing predicate, tolerance, file/Scene invariants and restoration checks remain
-unchanged. Corrected compiled validation and full current-head CI are **pending**.
+The first correction at `8594ec226eb12bdd72ad1c533f17afe6038faec5` restores the original logical
+viewport and uses the cached Inspector font size. Manual run `47057634142` still fails the new
+case: **subprocess abort1.10s**, ImGui's `TexIsBuilt` assertion at the next frame. The original six
+Linux cases and both Windows cases pass again. Buffered output provides no new feedback rows;
+no completed18-row result is inferred. This second failed result also remains retained.
+
+Source inspection initially used a stale local1.91.9b dependency. The actual pinned
+`v1.93.1-docking` implementation confirms `CalcTextSizeA` calls `GetFontBaked`: measuring outside
+the frame can request a new bake while the legacy atlas is unlocked. Within a frame, that atlas
+is locked and uses the already built size. The latest correction therefore appends no widgets
+while briefly reopening the actual Inspector with balanced `Begin/End`, measures the full known
+text there before `EndFrame`, and verifies the atlas stays built. Font size and wrapping width
+come from that window. The exact spacing predicate, tolerance, file/Scene invariants and
+restoration checks remain unchanged. Latest compiled validation and full current-head CI are
+**pending**.
 This is real UI geometry, not native2x or rendered-image inspection. The older18/native1x result
 below remains bound to its failed source56 cohort and does not qualify this candidate.
 

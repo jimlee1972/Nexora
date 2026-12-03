@@ -134,6 +134,8 @@ void Run(float dpi, bool feedbackLayout = false) {
     ui.ProcessEvents(std::array{e});
   };
   float observationWidth = 0;
+  float observationTextHeight = 0;
+  float observationFontSize = 0;
   const auto draw = [&] {
     ui.BeginFrame();
     if (observationWidth > 0) {
@@ -144,6 +146,22 @@ void Run(float dpi, bool feedbackLayout = false) {
       }
     }
     ui.DrawProductShell(shell, &scene, workspace, current, nullptr, nullptr, nullptr, &play);
+    if (observationWidth > 0) {
+      auto *window = ImGui::FindWindowByName("###nexora.inspector");
+      Check(window != nullptr, "feedback measurement Inspector missing");
+      // Append no widgets: measure within the actual window and locked frame atlas.
+      const bool visible = ImGui::Begin(window->Name);
+      if (visible) {
+        observationFontSize = ImGui::GetFontSize();
+        observationTextHeight =
+            ImGui::CalcTextSize("Source editing requires a writable project and stopped Play.",
+                                nullptr, false, window->WorkRect.GetWidth())
+                .y;
+      }
+      ImGui::End();
+      Check(visible && ImGui::GetIO().Fonts->TexIsBuilt,
+            "feedback measurement must preserve the built Inspector atlas");
+    }
     static_cast<void>(ui.EndFrame());
   };
   const auto settle = [&] {
@@ -274,25 +292,23 @@ void Run(float dpi, bool feedbackLayout = false) {
       const auto combo = point(0), details = point(3);
       const auto available = window->WorkRect.GetWidth();
       Check(available > 0, "feedback content width is empty");
-      // Outside Begin(), the global font size may differ from this window's logical size.
-      const auto fontSize = window->FontRefSize;
-      Check(std::isfinite(fontSize) && fontSize > 0, "Inspector font reference is unavailable");
-      const auto expected = ImGui::GetFont()->CalcTextSizeA(
-          fontSize, FLT_MAX, available,
-          "Source editing requires a writable project and stopped Play.");
+      Check(std::isfinite(observationFontSize) && observationFontSize > 0 &&
+                std::isfinite(observationTextHeight) && observationTextHeight > 0,
+            "Inspector font measurement is unavailable");
       const auto spacing = details[1] - combo[1];
       if (!blocked)
         writerSpacing[index] = spacing;
       std::cout << "FEEDBACK access=" << access << " dpi=" << dpi << " width=" << observationWidth
                 << " actual_width=" << window->Size.x << " available=" << available
-                << " expected_text_height=" << expected.y << " line_height=" << fontSize
+                << " expected_text_height=" << observationTextHeight
+                << " line_height=" << observationFontSize
                 << " global_font_size=" << ImGui::GetFontSize()
                 << " writer_spacing=" << writerSpacing[index]
                 << " item_spacing=" << ImGui::GetStyle().ItemSpacing.y
                 << " details_combo_delta=" << spacing << '\n';
       Check(spacing > 0, "actual source controls are not vertically ordered");
       if (blocked)
-        Check(std::abs(spacing - writerSpacing[index] - expected.y -
+        Check(std::abs(spacing - writerSpacing[index] - observationTextHeight -
                        ImGui::GetStyle().ItemSpacing.y) < .75F,
               "blocked guidance does not reserve its complete wrapped text height");
       Check(scene.PrepareSave()->Bytes() == sceneBefore && world.SaveScene(id) == worldBefore &&

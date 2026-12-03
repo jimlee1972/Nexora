@@ -210,6 +210,34 @@
           "required_test_count": 16
         }
       ]
+    },
+    "completed_platform_summary": {
+      "receipt": "ED-WF-05-08-09-Hosted-2026-12-03.json",
+      "jobs": [
+        {
+          "id": 144052306575,
+          "registered": 492,
+          "counts": {
+            "passed": 491,
+            "skipped": 1,
+            "failed": 0,
+            "not_run": 0
+          },
+          "raw_log_sha256": "d365226a1af18f4e5027c045570cce248e9d06094872f8a5600e7844d6813f3c"
+        },
+        {
+          "id": 144052306657,
+          "registered": 521,
+          "counts": {
+            "passed": 520,
+            "skipped": 1,
+            "failed": 0,
+            "not_run": 0
+          },
+          "raw_log_sha256": "bdce3c2326de430f4f00c963f09faeb2d72cb66da48290db10daeda8e6d14380"
+        }
+      ],
+      "full_build": "Linuxdesktop/Editor jobs still active; no complete gate"
     }
   },
   "candidate_summary_selection": {
@@ -262,11 +290,11 @@
     "original_fixture_and_native_producer": "preserved after removing guarded mode additions; token comparison passes",
     "original_linux_six_and_windows_two_cases": "byte restored after removing extra fixture target and seventh selection",
     "production_runtime_or_authoring_api_changed": false,
-    "compiled_result": "Initial source6a4b focused run47055158086 failed; corrected window-font measurement pending manual Actions",
+    "compiled_result": "Two original focused failures preserved; latest in-window in-frame measurement pending manual Actions",
     "native2x_or_rendered_image_inspection": "not established",
     "candidate_audit_selection": "editor.sprite_source_feedback_ui also included for actual case status/timing",
     "sha256": {
-      "Tests/EditorImGui/SpriteSourceInspectorTests.cpp": "8875b6cd48493e35e79d3f11886114520c91d65acef013aabf3e7dc6c244a6d8",
+      "Tests/EditorImGui/SpriteSourceInspectorTests.cpp": "8169f1d41c34334418f11481be64e2bcf0fd5f2086db43e47358698ff61980c7",
       "Tests/EditorImGui/CMakeLists.txt": "93cee19280c2301c49ff003f7e5f28ecd1b7da7d7ac7057470676e7801110cc2",
       ".github/workflows/twod-native-diagnostics.yml": "d6bd0371ddddc52c2c333a90e1d1266f49f2f7eb067d650edd7cdbfdc2acc337"
     },
@@ -286,6 +314,34 @@
       "failure": "first2x readonly row: actual spacing82, writer26, expected text234, itemspacing4",
       "original_result_preserved": true
     },
-    "measurement_correction": "Use actual Inspector FontRefSize cached at Begin for CalcTextSizeA; retain original logical viewport dimensions, exact spacing predicate/tolerance and immutable file/Scene/layout checks"
+    "measurement_correction": "Measure known full text via CalcTextSize within actual Inspector Begin/End before EndFrame; append no widgets; require atlas remains built. Preserve original logical viewport, exact spacing predicate/tolerance and immutable Scene/World/files/layout checks",
+    "first_correction_focused_run": {
+      "run": 47057634142,
+      "source": "8594ec226eb12bdd72ad1c533f17afe6038faec5",
+      "conclusion": "failure",
+      "linux_job": 144084904696,
+      "counts": {
+        "passed": 6,
+        "skipped": 0,
+        "failed": 1,
+        "not_run": 0
+      },
+      "feedback_seconds": 1.1,
+      "feedback_rows_emitted": 0,
+      "failure": "Subprocess aborted: next-frame ImGui TexIsBuilt assertion after outside-frame measurement could create a new font bake",
+      "windows_job": 144084904320,
+      "windows_conclusion": "success",
+      "raw_linux_log_sha256": "dfdef1cf8d6c99fd41bee720bbafbeff027da054f171db2a1485de0ed70b8d93",
+      "original_result_preserved": true
+    },
+    "dependency_source_inspection": {
+      "pinned_tag": "v1.93.1-docking",
+      "stale_local_version_not_used_as_proof": "1.91.9b",
+      "upstream_blob_ids": {
+        "imgui.h": "6e2bf908995202d5cb51297126c93f6cd2ef84fb",
+        "imgui_draw.cpp": "1b17622c0c8f089832990822819329588eb2aeb6",
+        "imgui.cpp": "e941b4bc6edb59ddc820a9b5ecadd286acc0d891"
+      }
+    }
   }
 }
