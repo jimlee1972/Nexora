@@ -9,6 +9,12 @@ validates source `48c7e4fd` before this inventory change. Static preparation doe
 native success, artifact retrieval or ED-WF-05/08/09 completion. See
 [upload scope](../../Tools/Build/README.md). Milestone counts and other owners remain unchanged.
 
+The formerly external actual-X11 Atlas/Clip controls probe is also prepared as a separate
+contained CI case. It captures Help dismissal, narrow controls and preview pixels while
+conserving authored bytes. Registration/static preparation is not execution: current-source
+native 1x captures and full CI remain pending, with native 2x/physical acceptance separate.
+Original native authoring/Build cases and their deadlines remain unchanged.
+
 ### Compact Atlas/Clip and Sprite feedback — current-source CI pending
 
 Atlas/Clip common actions use named icons, wrapping rows and on-demand shared-asset guidance;

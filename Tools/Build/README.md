@@ -9,6 +9,15 @@ prevented inspection after hosted runners disappeared. This inventory addition c
 test input, deadline, predicate, job selection or manual trigger. Static path checks are not
 proof of native success or hosted retrieval; those remain pending at the actual source.
 
+The separate `editor.linux_twod_asset_controls` case ports the previously external X11 probe
+into hosted acceptance. It uses real input and rendered pixels for Atlas/Clip/source information
+popups, narrow controls and Preview Resume/Pause/Restart; Help/Cancel/close conserve authored
+file hashes. It retains screenshots, streams and a source-bound receipt beneath
+`artifacts/editor-atlas-clip/controls`, with process containment receipts beside it. It has its
+own 120s bound and does not alter existing native authoring/Build fixtures. This new case is
+registered but **not run**; native 1x evidence is separate from existing 1x/2x widget coverage,
+native 2x and physical-host acceptance. Earlier-source probe passes do not validate this port.
+
 Graphical Linux jobs install `python3-pil` for native screenshot inspection in
 `Tests/EditorImGui/LinuxGameRunConsole.py`. Setup checks the Pillow import before configuring
 the engine so a missing image reader fails immediately. The Linux display job also requires

@@ -26,6 +26,14 @@ are excluded.
 
 ## Current-source checks
 
+The compact UI implementation is merged through PR843; that merge alone is not native/full
+acceptance. The formerly external real-X11 controls probe is now prepared as the separate
+`editor.linux_twod_asset_controls` case. CLI paths and a unique artifact directory replace old
+machine-local paths; original input/pixel/file-hash checks and per-action waits remain. It records
+actual Help/Cancel/narrow/preview interactions at native 1x, with process containment and a 120s
+case limit, beneath the existing Atlas/Clip upload root. It is **registered, not run**. Native 2x
+and physical-host coverage remain separate. No original native fixture is changed by this port.
+
 The existing 1x/2x UI test gains 300/320-unit modal widths, eight-frame preview stability,
 visible toolbar checks, actual help/F5/Escape interactions, Clip pause/restart and file-byte
 conservation. Original assertions, native controllers, clocks and predicates remain intact.

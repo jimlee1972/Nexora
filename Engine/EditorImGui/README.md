@@ -233,6 +233,12 @@ Inspector metadata and read-only reopening. See the
 
 ## Main Atlas and Clip authoring controls
 
+`editor.linux_twod_asset_controls` is a separately contained real-X11 acceptance case for compact
+controls, Help dismissal, narrow toolbars and preview pixels. It records authored-byte
+conservation and screenshots under the existing Atlas/Clip artifact root. Its 120s registration
+does not change the original native authoring/Build cases. Current-source execution and artifact
+inspection remain pending; the previously external probe's results do not validate this port.
+
 The Atlas/Clip modal uses compact named icon actions and wrapping rows. Shared-save scope,
 Scene Undo limits, Cancel and gutter guidance live in an information popup; errors stay visible.
 A compact changed marker compares the encoded proposal with its baseline. Clip source captions
