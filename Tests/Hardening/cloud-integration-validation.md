@@ -14,6 +14,13 @@ desktop CTest job (and required result aggregate). That older run does not accep
 translation/warp source. Current-source matrix and applicable regression results remain pending
 until the explicitly requested new manual Build completes; no local native command is run.
 
+The first current-source Build [47045637618](https://github.com/jimlee1972/Nexora/actions/runs/47045637618)
+at `0a3b2fbe` failed GitHub's workflow validation before creating any jobs. The nested diagnostic
+workflow's optional `evidence-audit` job requests `actions: read`, but the Build → Cloud caller
+chain capped it at `actions: none`. Propagate only `actions: read` through that call chain and
+explicitly retain `contents: read` alone on the four cloud native matrix jobs. Preserve the optional
+diagnostic mode, all manual-only triggers, every test and the required CI result aggregate.
+
 PR839 was merged externally as `ada72d23`. The user-requested manual Build
 [46892197675](https://github.com/jimlee1972/Nexora/actions/runs/46892197675) at `2dab7dd2` failed
 before compilation: all four cloud jobs rejected changed root CMake snapshots, and documentation
