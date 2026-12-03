@@ -4062,6 +4062,12 @@ Budgeted Multi-world Self-play Orchestrator
 > No native run or M8 completion is claimed; rotation, motion warping, compressed clip-root
 > extraction and production state/event/cook integration remain open.
 
+> **Translation-window extension, validation pending (2026-12-03):** `RootTranslationWarp`
+> freezes a curve, fixed world yaw and target window, then distributes endpoint error with smoothstep
+> differences before passing world delta to the existing character consumer. Authored cases cover
+> window edges, cross-loop sampling, partition consistency and rejection/overflow; none has run.
+> This does not close rotation-track/adaptive warping, collision feedback or complete Motion Warping.
+
 > **CPU character pose consumer (2026-12-02):** ✅ `CharacterPoseRuntime` joins complete TRS
 > sampling to visible-pose history, residual velocity, interruption/reset policy and CPU
 > hierarchy/inverse-bind palettes. An explicit Runtime reference drives compressed synchronized

@@ -178,6 +178,27 @@ collision feedback, clip events, serialization/cooking or GPU work. Objects are 
 externally synchronized. The authored `animation.v2_m8_root_translation_track` test is pending
 manual native execution; see [validation status](../../Tests/Animation/root-translation-validation.md).
 
+`RootTranslationWarp` optionally consumes a copied track, a positive-length unwrapped-clock
+window, looping policy, two finite world endpoint positions and a fixed yaw around +Y in radians
+(`x'=cos(yaw)*x+sin(yaw)*z`, `z'=-sin(yaw)*x+cos(yaw)*z`). At binding, it freezes the difference
+between desired world endpoint displacement and rotated authored displacement. Sampling returns
+rotated authored delta plus that error multiplied by the difference of clamped smoothstep weights
+`u*u*(3-2*u)`. The correction is zero before the window, complete after it, and has zero added
+velocity at each window edge. Sampling across edges or multiple loops preserves the cumulative
+correction; splitting an interval gives the same displacement within floating-point tolerance.
+Authored key velocity discontinuities are unaffected. Once the window ends, subsequent deltas
+resume the rotated authored curve; there is no repeated target correction or teleport.
+
+`Bind` copies/validates before publication; rejected input preserves the previous binding.
+Allocation failure throws; invalid sampling and nonfinite/overflowing float output return nullopt.
+An unbound or moved-from object cannot sample. Like the track it is caller-owned, externally
+synchronized and has no advancing cursor, transform mutation, callbacks or I/O. Target and yaw
+remain frozen until a successful rebind; the caller owns interruption continuity and resets.
+Feed its world delta through the same bootstrapped character consumer/motor path. The ideal
+uncollided trajectory reaches the target; collision-limited actual movement remains authoritative.
+Rotation-track warping, moving-target tracking, collision adaptation, compressed root extraction,
+production graph/event/cook integration and complete Motion Warping acceptance remain open.
+
 `animation.v2_m8_character_pose_runtime` checks residual history, moving target velocities,
 interruption, pi policy, matrix pivots, identity, overflow and reset rejection. The explicit
 `animation.v2_m8_character_motor_integration` reference drives compressed marker-synchronized

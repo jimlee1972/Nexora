@@ -1,8 +1,10 @@
 #include "Nexora/Animation/CharacterPoseRuntime.h"
 #include "Nexora/Animation/RootTranslationTrack.h"
+#include "Nexora/Animation/RootTranslationWarp.h"
 
 #include <cmath>
 #include <limits>
+#include <numbers>
 #include <stdexcept>
 
 using namespace nexora::animation;
@@ -100,9 +102,60 @@ void CharacterConsumer() {
   Require(reset.has_value(), "reset sample");
   Near(reset->root_motion, {});
 }
+void TargetWindow() {
+  RootTranslationTrack track;
+  Require(track.Build(2, std::vector<RootTranslationKey>{{0, {}}, {2, {2, 0, 0}}}), "curve");
+  RootTranslationWarp warp;
+  Require(!warp.Displacement(0, 1), "unbound warp");
+  Require(warp.Bind(track, .5, 1.5, false, {10, 0, 0}, {13, 0, 0}, 0), "target window");
+  Near(warp.Displacement(.5, 1.5).value(), {3, 0, 0});
+  Near(warp.Displacement(.5, .75).value(), {.5625F, 0, 0});
+  Near(warp.Displacement(0, .5).value(), {.5F, 0, 0});
+  Near(warp.Displacement(1.5, 2).value(), {.5F, 0, 0});
+  Near(warp.Displacement(0, 2).value(), {4, 0, 0});
+  Near(warp.Displacement(1, 1).value(), {});
+  const auto a = warp.Displacement(.5, 1).value(), b = warp.Displacement(1, 1.5).value();
+  Near({a.x + b.x, a.y + b.y, a.z + b.z}, {3, 0, 0});
+  Require(!warp.Bind(track, 1, 1, false, {}, {}, 0), "zero window");
+  Require(!warp.Bind(track, -1, 1, false, {}, {}, 0), "negative window");
+  Require(!warp.Bind(track, 0, 3, false, {}, {}, 0), "outside clip");
+  Require(!warp.Bind(track, 0, 1, false, {}, {}, std::numeric_limits<double>::quiet_NaN()),
+          "finite yaw");
+  Require(!warp.Bind(track, 0, 1, false, {}, {0, std::numeric_limits<float>::infinity(), 0}, 0),
+          "finite target");
+  Require(!warp.Bind(RootTranslationTrack{}, 0, 1, false, {}, {}, 0), "empty curve");
+  Near(warp.Displacement(.5, 1.5).value(), {3, 0, 0});
+  Require(!warp.Displacement(1, 0) && !warp.Displacement(0, 3), "sample admission");
+  // A later source-curve rebind must not change an already frozen target window.
+  Require(track.Build(2, std::vector<RootTranslationKey>{{0, {}}, {2, {}}}), "replace source");
+  Near(warp.Displacement(.5, 1.5).value(), {3, 0, 0});
+  Require(track.Build(1, std::vector<RootTranslationKey>{{0, {}}, {1, {1, 0, 0}}}), "loop curve");
+  Require(warp.Bind(track, .75, 1.25, true, {}, {2, 0, 0}, 0), "looping target window");
+  Near(warp.Displacement(.75, 1.25).value(), {2, 0, 0});
+  Near(warp.Displacement(1.25, 1.5).value(), {.25F, 0, 0});
+  Require(warp.Bind(track, 0, 1, false, {}, {0, 0, -2}, std::numbers::pi / 2), "world yaw");
+  Near(warp.Displacement(0, 1).value(), {0, 0, -2});
+  Require(warp.Bind(track, 0, 1, false, {}, {-1, 0, 0}, 0), "target behind");
+  Near(warp.Displacement(0, 1).value(), {-1, 0, 0});
+  const float maximum = std::numeric_limits<float>::max();
+  Require(warp.Bind(track, 0, 1, false, {-maximum, 0, 0}, {maximum, 0, 0}, 0), "finite positions");
+  Require(!warp.Displacement(0, 1), "warped output overflow");
+
+  Require(warp.Bind(track, 0, 1, false, {}, {2, 0, 0}, 0), "consumer window");
+  CharacterPoseRuntime character;
+  Require(character.Bind(88, std::vector<std::int32_t>{-1}, std::vector<nexora::math::Matrix4>(1)),
+          "bind warped consumer");
+  const std::vector<JointPose> pose(1);
+  Require(character.Update(88, pose, 0).has_value(), "bootstrap warped consumer");
+  const auto frame = character.Update(88, pose, 1, warp.Displacement(0, 1).value());
+  Require(frame.has_value(), "consume target-aligned displacement");
+  Near(frame->root_motion, {2, 0, 0});
+  Near(frame->joints[0].translation, {});
+}
 } // namespace
 int main() {
   CurvesAndSeams();
   AdmissionAndOverflow();
   CharacterConsumer();
+  TargetWindow();
 }
