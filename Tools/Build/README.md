@@ -26,13 +26,32 @@ requires all six Linux cases (the original five plus the controls case), and upl
 outputs. Its Windows cases are unchanged. This focused run supplies only its selected scope;
 the applicable full Build still gates merging.
 
-The same manual entry offers an explicit `audit_only` mode for retained same-repository logs.
+The separate manual **Editor Evidence Audit** entry reads retained same-repository logs.
 Supply the original run ID, exact source SHA and completed job IDs. The hosted collector uses
 read-only Actions permission, validates their linkage, retains original log hashes and prints
 bounded CTest failure/workflow summaries. It executes no native tests and does not replace an
-original failed conclusion. Its own source and the audited source are separate fields. Default
-diagnostics still run the original native jobs; audit success never satisfies a native merge gate.
+original failed conclusion. Its own source and the audited source are separate fields. Native
+diagnostics still run their original jobs; audit success never satisfies a native merge gate.
 This performs evidence analysis where the logs reside; executor network settings are unchanged.
+
+The audit entry is deliberately not reusable. Native callers grant only `contents: read`; an
+audit job requesting `actions: read` inside their reusable workflow invalidates the call graph
+even when that job is skipped. Original integrated-main Build47044020940 fails before any job
+starts for exactly this reason. The independent audit entry keeps its own job-scoped read
+permission without increasing Build/cloud/native grants. Earlier successful direct audits below
+used the historical combined entry and did not validate its reusable call chain.
+See [the original failure and repair scope](evidence/EditorWorkflow/Audit-Permissions-2026-12-03.md).
+
+Static checks use pinned PyYAML6.0.3 from `documentation-requirements.txt`:
+
+```sh
+python3 Tools/Build/TestWorkflowPermissions.py
+python3 Tools/Build/WorkflowPermissions.py
+```
+
+The checker follows local reusable calls from every manual entry, including skipped jobs, and
+rejects permission expansion or a non-reusable callee. External reusable workflows and GitHub's
+repository-default token configuration are outside its scope; hosted CI remains required.
 
 ✅ Manual audit47030724600 at collector `958c3145` reads original sourcee1 Linux logs without
 rerunning tests. It preserves Editor299/299 and the full desktop's608 passed/one skipped/one

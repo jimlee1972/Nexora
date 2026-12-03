@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-03",
+  "timezone": "Asia/Taipei",
+  "task": "nexora-6t0.1.1",
+  "original_source": "9e893c717ea8c24820e87e62aebc6422bd4e6f66",
+  "original_manual_run": 47044020940,
+  "original_conclusion": "startup_failure",
+  "original_jobs": 0,
+  "original_check_runs": 0,
+  "original_error": "The nested job 'evidence-audit' is requesting 'actions: read', but is only allowed 'actions: none'.",
+  "original_error_location": "cloud-integration.yml:116:3",
+  "original_run_page_sha256": "03bb95e276e5f7101a80e4987a55a35c3059f85852202414c4bc5c8fcdb20c05",
+  "original_graph_errors": [
+    ".github/workflows/build.yml -> .github/workflows/cloud-integration.yml -> .github/workflows/twod-native-diagnostics.yml [evidence-audit]: actions permission exceeds caller ceiling",
+    ".github/workflows/cloud-integration.yml -> .github/workflows/twod-native-diagnostics.yml [evidence-audit]: actions permission exceeds caller ceiling"
+  ],
+  "original_manual_entries": 11,
+  "repair": "standalone manual-only non-reusable audit; do not raise native caller permissions",
+  "repaired_graph_errors": [],
+  "repaired_manual_entries": 12,
+  "parser": "PyYAML==6.0.3",
+  "permission_regression_tests_passed": 7,
+  "audit_parser_tests_passed": 8,
+  "documentation_routing_tests_passed": 16,
+  "native_workflow_identical_to": "291a7101e6c21fd97e6d608116dcbb56f9e1184e",
+  "audit_job_identical_after_removing_old_selection_condition": true,
+  "full_repaired_source_ci": "pending user-authorized manual execution",
+  "local_native_execution": false,
+  "other_owner_claims_preserved": true,
+  "old_product_failure": "e1 Build47017651752 cooked_product_native3.61s remains unclassified/original failed",
+  "subsequent_external_delivery": {
+    "845": "7c728fcb17d3a9e6e7c996b49926c2c89fc07025",
+    "846": "f59de0ddd1a5282dae75cf678904c429fd8e4ced"
+  },
+  "source_file_sha256": {
+    ".github/workflows/build.yml": "346f51a6808f5fa1cfdf4145c433a804d181e66648b242f7a9dfa7f677059b6c",
+    ".github/workflows/twod-native-diagnostics.yml": "c92ab76d4e1d111d7ea67b210ad843ba4b29440a687b83a571ce3cba4da95d8b",
+    "Tools/Build/documentation-requirements.txt": "5241773ec196416ec02cecfc19d3bd96b17c840742c0930a5fa4af0b5e703cd2",
+    ".github/workflows/editor-evidence-audit.yml": "e17b622cacefa0cac208676c8a6b59ccbe28b33327798d22d9bba32f48039ccf",
+    "Tools/Build/TestWorkflowPermissions.py": "aa04816cdf9a9a4bc56ceaeed0617c5152dff7b610c9b79b26426ac54c371997",
+    "Tools/Build/WorkflowPermissions.py": "dbe88f7d7f3c90add89accd98195cf0c0446fa9c3f2b78e26a84d216ad90b288"
+  }
+}

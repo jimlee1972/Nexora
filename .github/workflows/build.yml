@@ -27,8 +27,12 @@ jobs:
             await cleanup({github, context, core});
       - name: Test session CI cleanup guards
         run: node Tools/Build/tests/editor-ci-cleanup.test.cjs
-      - name: Install pinned Markdown parser
+      - name: Install pinned Markdown and YAML parsers
         run: python3 -m pip install --requirement Tools/Build/documentation-requirements.txt
+      - name: Check local reusable workflow permissions
+        run: |
+          python3 Tools/Build/TestWorkflowPermissions.py
+          python3 Tools/Build/WorkflowPermissions.py
       - name: Test documentation routing
         run: python3 Tools/Build/TestDocumentationCI.py
       - name: Validate changed documentation and select build scope

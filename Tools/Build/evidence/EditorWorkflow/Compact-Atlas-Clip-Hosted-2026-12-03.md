@@ -4,8 +4,8 @@
 `291a7101e6c21fd97e6d608116dcbb56f9e1184e` in
 [manual diagnostics 47019460241](https://github.com/jimlee1972/Nexora/actions/runs/47019460241),
 Linux job `143957214170`. The focused Action also passes its two Windows regressions at the
-same source; full applicable Build remains separate. PR846 delivery and ED-WF-05/08/09 acceptance
-are not established here.
+same source; full applicable Build remains separate. PR846 subsequently merged externally;
+this focused result does not establish ED-WF-05/08/09 acceptance or integrated-main qualification.
 
 | Scope at this exact source | Result |
 | --- | --- |
