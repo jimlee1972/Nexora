@@ -19,7 +19,7 @@ spec.loader.exec_module(exporter)
 
 
 def digest(root):
-    return {str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest()
+    return {p.relative_to(root).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
             for p in root.rglob('*') if p.is_file()}
 
 
@@ -121,6 +121,8 @@ def acceptance(args):
         before = digest(package)
         inventory = json.loads((package / 'inventory.json').read_text())
         assert inventory['development_test_copy']
+        assert (package / 'licenses/Box2D-MIT.txt').read_bytes() == (
+            ROOT / 'Engine/Physics2D/Box2D-MIT.txt').read_bytes()
         assert all(before[path] == value for path, value in inventory['files'].items())
         app = package / args.app.name
         # Linux development runtime uses the explicitly staged engine libraries.

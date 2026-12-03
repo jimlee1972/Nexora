@@ -367,3 +367,9 @@ runtime-generated private keys, an RFC8032 public verification vector, tamper/co
 policy rejection, real subprocess readers/activators, health-gated rollback, persistent pins,
 transaction-failure recovery, quota rejection and the rollback reserve. See
 [validation status](signed-liveops-validation.md); none of those runtime cases is claimed passed yet.
+
+
+Numeric Shared DDC/distributed-worker service binding does not perform reverse DNS. The bound
+address supplies HTTP server metadata directly, so startup readiness is independent of ambient
+resolver availability. The existing ten-second readiness and authenticated process/lease checks
+remain unchanged; acceptance injects a failing resolver to enforce this property.

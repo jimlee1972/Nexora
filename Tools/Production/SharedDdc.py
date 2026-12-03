@@ -12,6 +12,7 @@ import ipaddress
 import json
 import re
 import sqlite3
+import socketserver
 import threading
 import urllib.error
 import urllib.parse
@@ -159,6 +160,12 @@ class DdcServer(ThreadingHTTPServer):
         self.store, self.token, self.max_bytes = store, token, max_artifact_bytes
         self.slots = threading.BoundedSemaphore(max_clients)
         super().__init__(address, handler or Handler)
+
+    def server_bind(self):
+        # The service binds a numeric endpoint. HTTPServer's default reverse DNS
+        # lookup is unnecessary and can block readiness on offline macOS runners.
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
 
     def get_request(self):
         connection, address = super().get_request()

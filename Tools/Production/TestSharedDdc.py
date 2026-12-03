@@ -2,7 +2,7 @@
 """Real-process Shared DDC integration, persistence and failure acceptance."""
 
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 import hashlib
 import http.client
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -18,10 +18,20 @@ import threading
 from unittest import mock
 
 import NexoraTool as tool
-from SharedDdc import HttpSharedDdc, MAX_ARTIFACT_BYTES, content_address
+from SharedDdc import ArtifactStore, DdcServer, HttpSharedDdc, MAX_ARTIFACT_BYTES, content_address
 
 
 DIRECTORY = Path(__file__).resolve().parent
+
+
+def stop_service(process):
+    if process.poll() is None:
+        process.terminate()
+    try:
+        process.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        process.kill()
+        process.wait(timeout=5)
 
 
 @contextmanager
@@ -33,15 +43,20 @@ def service(root, token_file, *extra, program="SharedDdc.py", prefix=()):
     ready = queue.Queue()
     threading.Thread(target=lambda: ready.put(process.stdout.readline()), daemon=True).start()
     try:
-        info = json.loads(ready.get(timeout=10))
+        try:
+            line = ready.get(timeout=10)
+        except queue.Empty as error:
+            stop_service(process)
+            raise RuntimeError(f"{program} readiness timed out; exit={process.returncode}; "
+                               f"stderr={process.stderr.read(8192)!r}") from error
+        if not line:
+            stop_service(process)
+            raise RuntimeError(f"{program} exited before readiness; exit={process.returncode}; "
+                               f"stderr={process.stderr.read(8192)!r}")
+        info = json.loads(line)
         yield f"http://127.0.0.1:{info['port']}", info["port"]
     finally:
-        process.terminate()
-        try:
-            process.wait(timeout=5)
-        except subprocess.TimeoutExpired:
-            process.kill()
-            process.wait(timeout=5)
+        stop_service(process)
         process.stdout.close()
         process.stderr.close()
 
@@ -113,6 +128,10 @@ def main():
         token = secrets.token_hex(32)
         token_file.write_text(token)
         token_file.chmod(0o600)
+        # Numeric binding must not depend on ambient DNS availability or latency.
+        with mock.patch("socket.getfqdn", side_effect=AssertionError("unexpected reverse DNS")):
+            with DdcServer(("127.0.0.1", 0), ArtifactStore(root / "numeric-bind"), token) as server:
+                assert server.server_name == "127.0.0.1" and server.server_port > 0
         no_redirect(token_file)
         payload, other = b"artifact-source", b"collision"
         identity = key(payload)
@@ -210,7 +229,7 @@ def main():
                        {"X-Artifact-Address": content_address(b"two")})[0] == 507
             assert limited.get(key(b"two")) is None
         # Disk corruption never becomes an authenticated remote fill.
-        with sqlite3.connect(root / "service" / "artifacts.sqlite3") as db:
+        with closing(sqlite3.connect(root / "service" / "artifacts.sqlite3")) as db, db:
             db.execute("UPDATE artifacts SET payload=? WHERE key=?", (b"corrupt", identity))
         with service(root / "service", token_file) as (url, port):
             assert raw(port, token, "GET", "/v1/artifacts/" + identity)[0] == 500

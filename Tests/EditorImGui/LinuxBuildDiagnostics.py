@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import sys
 import tempfile
 import time
 from LinuxDisplayAcceptance import launch, request_window_close, start_xvfb, wait_for_window
@@ -105,8 +106,9 @@ def main():
 
         def run(expected_argument, pattern):
             require(controls().get('executable_hex') == executable.encode().hex() and
-                    controls().get('cwd_hex') == initial_cwd and controls().get('argv_count') == '1' and
-                    controls().get('argv0_hex') == expected_argument.encode().hex(),
+                    controls().get('cwd_hex') == initial_cwd and controls().get('argv_count') == '2' and
+                    controls().get('argv0_hex') == expected_argument.encode().hex() and
+                    controls().get('argv1_hex') == 'build.zig'.encode().hex(),
                     'Actual Build command differs from the exact requested argv')
             # The one real gesture and its lifecycle observation share the original 12 seconds.
             deadline = time.monotonic() + 12
@@ -146,8 +148,15 @@ def main():
                  'Build argument row was not added exactly once', deadline)
         initial_cwd = controls().get('cwd_hex')
         require(initial_cwd is not None, 'Actual Build working directory unavailable')
-        replace_field(6, 'argv0_hex', 'build')
-        run('build', r"build process phase=5 operation=1 exit=1 artifact_verified=0")
+        deadline = time.monotonic() + 12
+        control_click(2, deadline)
+        wait_for(lambda: controls().get('argv_count') == '2' and 'control7' in controls(),
+                 'Second Build argument row was not added exactly once', deadline)
+        # Exercise compiler diagnostics directly; Zig's separate build runner can have
+        # substantial cold bootstrap work unrelated to the Editor's diagnostic route.
+        replace_field(6, 'argv0_hex', 'build-obj')
+        replace_field(7, 'argv1_hex', 'build.zig')
+        run('build-obj', r"build process phase=5 operation=1 exit=1 artifact_verified=0")
         # Preserve the actual rendered failing command and Console rows for manual inspection.
         if args.evidence:
             driver.drain(.3)
@@ -212,6 +221,9 @@ def main():
     finally:
         if driver is not None:
             driver.abort()
+            if not passed:
+                print(captured[-65536:].decode("utf-8", errors="replace"),
+                      file=sys.stderr, flush=True)
         elif process is not None:
             if process.poll() is None:
                 process.kill()

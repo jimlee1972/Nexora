@@ -5,13 +5,159 @@ import contextlib
 import io
 import json
 import os
+from pathlib import Path
 import subprocess
 import sys
+import tarfile
+import tempfile
 import time
 import unittest
+from unittest.mock import patch
 
-from LinuxDisplayAcceptance import collect_output
+from LinuxDisplayAcceptance import collect_output, retain_failure_artifacts
+from LinuxDisplayFailureArtifacts import make_xdotool_wrapper, verify_failure
 from LinuxPrefabIsolation import send_input
+
+
+class FailureArtifactTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        self.project = self.root / "project"
+        self.state = self.root / "state"
+        self.evidence = self.root / "artifacts"
+        (self.project / ".nexora").mkdir(parents=True)
+        self.state.mkdir()
+        (self.project / ".nexora/workspace").write_bytes(b"schema=1\n")
+        (self.state / "startup-failure.json").write_bytes(b'{"pid":123}\n')
+        (self.state / "failed-editor.stdout.log").write_bytes(b"raw\x00stdout\n")
+
+    def test_regular_and_hidden_files_survive_without_overwriting_prior_run(self):
+        first = retain_failure_artifacts(self.project, self.state, self.evidence)
+        second = retain_failure_artifacts(self.project, self.state, self.evidence)
+        self.assertNotEqual(first, second)
+        for output in (first, second):
+            record = json.loads((output / "retention.json").read_text())
+            self.assertTrue(record["archive_complete"])
+            with tarfile.open(output / "display-failure.tar.gz") as archive:
+                self.assertEqual(archive.extractfile("project/.nexora/workspace").read(), b"schema=1\n")
+                self.assertEqual(archive.extractfile("user-state/startup-failure.json").read(),
+                                 b'{"pid":123}\n')
+                self.assertEqual(archive.extractfile("user-state/failed-editor.stdout.log").read(),
+                                 b"raw\x00stdout\n")
+
+    def test_links_and_special_files_do_not_enter_uploaded_archive(self):
+        outside = self.root / "outside"
+        outside.mkdir()
+        (outside / "private.txt").write_text("outside fixture")
+        (self.project / "linked-directory").symlink_to(outside, target_is_directory=True)
+        (self.state / "linked-file").symlink_to(outside / "private.txt")
+        os.mkfifo(self.state / "fifo")
+        output = retain_failure_artifacts(self.project, self.state, self.evidence)
+        record = json.loads((output / "retention.json").read_text())
+        self.assertEqual(set(record["omitted_entries"]),
+                         {"project/linked-directory", "user-state/linked-file", "user-state/fifo"})
+        with tarfile.open(output / "display-failure.tar.gz") as archive:
+            self.assertTrue(all(row.isfile() or row.isdir() for row in archive.getmembers()))
+            self.assertFalse(any("private.txt" in row.name for row in archive.getmembers()))
+
+    def test_unrequested_staging_creates_nothing(self):
+        self.assertIsNone(retain_failure_artifacts(self.project, self.state, None))
+        self.assertFalse(self.evidence.exists())
+
+    def test_archive_and_diagnostic_errors_do_not_replace_primary_failure(self):
+        with patch("tarfile.open", side_effect=OSError("archive unavailable")), \
+                patch("builtins.print", side_effect=OSError("diagnostic unavailable")):
+            with self.assertRaisesRegex(RuntimeError, "original window failure"):
+                try:
+                    raise RuntimeError("original window failure")
+                finally:
+                    retain_failure_artifacts(self.project, self.state, self.evidence)
+        records = list(self.evidence.glob("*/retention.json"))
+        self.assertEqual(len(records), 1)
+        self.assertFalse(json.loads(records[0].read_text())["archive_complete"])
+        self.assertFalse(list(self.evidence.glob("*/display-failure.tar.gz")))
+
+    def test_evidence_inside_fixture_is_rejected_before_archive_creation(self):
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertIsNone(retain_failure_artifacts(
+                self.project, self.state, self.project / "evidence"))
+        self.assertFalse((self.project / "evidence").exists())
+
+
+class ControlledFailureEvidenceTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+
+    def archive(self, *, error="Nexora Editor window did not appear", identity=True, mapped=2):
+        # Deliberately synthetic records exercise rejection rules, never native acceptance.
+        output = self.root / "display-failure-test"
+        output.mkdir(exist_ok=True)
+        (output / "retention.json").write_text('{"archive_complete":true}\n')
+        snapshot = {"observed_after_original_failure": True, "x11_returncode": 0,
+                    "process": {"pid": 123, "uid": os.getuid(), "start_ticks": 1,
+                                "identity_still_matches": identity, "exit_before_cleanup": None},
+                    "x11": {"display_opened": True,
+                            "windows": [{"name": "Nexora Editor", "map_state": mapped}]}}
+        entries = {"user-state/failure.json": json.dumps({"exception": error}).encode(),
+                   "project/.nexora/workspace": b"schema=1\n",
+                   "user-state/failed-editor.stdout.log": b"",
+                   "user-state/failed-editor.stderr.log": b"",
+                   "user-state/startup-failure-test.json": json.dumps(snapshot).encode()}
+        with tarfile.open(output / "display-failure.tar.gz", "w:gz") as archive:
+            for name, data in entries.items():
+                info = tarfile.TarInfo(name)
+                info.size = len(data)
+                archive.addfile(info, io.BytesIO(data))
+
+    def test_original_success_is_not_negative_acceptance(self):
+        with self.assertRaisesRegex(RuntimeError, "original fixture to fail"):
+            verify_failure(0, 2, self.root)
+
+    def test_search_denial_preserves_other_commands_streams_and_errors(self):
+        calls = self.root / "tool-calls.jsonl"
+        tool = self.root / "fake-xdotool"
+        tool.write_text(f'''#!{sys.executable}
+import json
+from pathlib import Path
+import sys
+with Path({str(calls)!r}).open("a") as stream:
+    stream.write(json.dumps(sys.argv[1:]) + "\\n")
+sys.stdout.buffer.write(b"123\\n")
+sys.stderr.buffer.write(b"tool trace\\n")
+raise SystemExit(7 if sys.argv[1:] == ["key", "Return"] else 0)
+''')
+        tool.chmod(0o700)
+        wrapper, counter = make_xdotool_wrapper(self.root, str(tool))
+        search = ["search", "--onlyvisible", "--name", "Nexora Editor"]
+        for _ in range(2):
+            result = subprocess.run([sys.executable, str(wrapper), *search], capture_output=True)
+            self.assertEqual((result.returncode, result.stdout, result.stderr),
+                             (0, b"123\n", b"tool trace\n"))
+        result = subprocess.run([sys.executable, str(wrapper), *search], capture_output=True)
+        self.assertEqual((result.returncode, result.stdout, result.stderr), (1, b"", b""))
+        result = subprocess.run([sys.executable, str(wrapper), "key", "Return"], capture_output=True)
+        self.assertEqual((result.returncode, result.stdout, result.stderr),
+                         (7, b"123\n", b"tool trace\n"))
+        self.assertEqual(counter.read_text(), "2\n")
+        self.assertEqual([json.loads(line) for line in calls.read_text().splitlines()],
+                         [search, search, ["key", "Return"]])
+
+    def test_different_failure_is_not_negative_acceptance(self):
+        self.archive(error="unrelated error")
+        with self.assertRaisesRegex(RuntimeError, "unexpected original fixture failure"):
+            verify_failure(1, 2, self.root)
+
+    def test_unowned_or_unmapped_snapshot_does_not_qualify(self):
+        for identity, mapped, message in [(False, 2, "owning process identity"),
+                                          (True, 0, "real mapped Editor window")]:
+            with self.subTest(identity=identity, mapped=mapped):
+                self.archive(identity=identity, mapped=mapped)
+                with self.assertRaisesRegex(RuntimeError, message):
+                    verify_failure(1, 2, self.root)
 
 
 class PrefabInputTransportTests(unittest.TestCase):

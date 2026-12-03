@@ -41,7 +41,7 @@ void Run(float scale, float width = 1600) {
   editor::ProductShell shell;
   editor::imgui::EditorImGuiHost ui;
   Require(ui.SetReflectedInspector(metadata), "graphical metadata rejected");
-  ui.SetDisplay(width, width < 1600 ? 720 : 1200, scale);
+  ui.SetDisplay(width, width < 1600 ? 720.F : 1200.F, scale);
   Access::ConfigureSyntheticInput(ui);
   Nexora::Window::WindowEvent focus;
   focus.type = Nexora::Window::WindowEventType::FocusChanged;

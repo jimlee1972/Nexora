@@ -120,10 +120,10 @@ jobs:
         run: ctest --preset ${{ matrix.preset }} -V -R '^renderer\.(sampler_feedback|ray_tracing)(_enhanced_barriers)?$'
       - id: desktop_build
         run: cmake --build --preset ${{ matrix.preset }}
-      - name: Collect remaining Linux compiler diagnostics
-        if: failure() && runner.os == 'Linux' && steps.desktop_build.outcome == 'failure'
-        # The original failed step remains failed. Keep -Werror and collect every remaining
-        # translation-unit diagnostic instead of discovering only Ninja's first failure.
+      - name: Collect remaining compiler diagnostics
+        if: failure() && steps.desktop_build.outcome == 'failure'
+        # The original failed step remains failed. Keep strict compiler warnings and collect
+        # remaining translation-unit diagnostics on every Ninja desktop preset.
         run: cmake --build --preset ${{ matrix.preset }} -- -k 0
       - name: Require the graphical Editor contract
         shell: bash
@@ -155,6 +155,7 @@ jobs:
             build/${{ matrix.preset }}/artifacts/source-player/
             build/${{ matrix.preset }}/artifacts/editor-sprite-sources/
             build/${{ matrix.preset }}/artifacts/editor-atlas-clip/
+            build/${{ matrix.preset }}/artifacts/editor-display-acceptance/
             build/${{ matrix.preset }}/artifacts/editor-packaged-source-services/
             build/${{ matrix.preset }}/artifacts/editor-packaged-source-reload/
             build/${{ matrix.preset }}/artifacts/editor-packaged-source-reimport/
@@ -325,6 +326,7 @@ jobs:
             build/linux-development/artifacts/editor-packaged-play/
             build/linux-development/artifacts/editor-sprite-sources/
             build/linux-development/artifacts/editor-atlas-clip/
+            build/linux-development/artifacts/editor-display-acceptance/
             build/linux-development/artifacts/editor-packaged-source-services/
             build/linux-development/artifacts/editor-packaged-source-reload/
             build/linux-development/artifacts/editor-packaged-source-reimport/

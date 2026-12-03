@@ -460,7 +460,8 @@ if(NEXORA_XVFB_EXECUTABLE AND NEXORA_XDOTOOL_EXECUTABLE)
   add_test(NAME editor.linux_reflected_arrays
     COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/LinuxReflectedArrays.py"
       --editor "$<TARGET_FILE:NexoraEditor>" --fixture "$<TARGET_FILE:NexoraReflectedInspectorTests>"
-      --xvfb "${NEXORA_XVFB_EXECUTABLE}" --xdotool "${NEXORA_XDOTOOL_EXECUTABLE}")
+      --xvfb "${NEXORA_XVFB_EXECUTABLE}" --xdotool "${NEXORA_XDOTOOL_EXECUTABLE}"
+      --evidence-dir "${CMAKE_BINARY_DIR}/artifacts/editor-reflected-arrays")
   set_tests_properties(editor.linux_reflected_arrays PROPERTIES TIMEOUT 120 LABELS "vulkan;virtual-display")
   if(NEXORA_CRYPTOGRAPHY_OPENSSL_AVAILABLE AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
     add_test(NAME editor.linux_plugin_manager
@@ -524,10 +525,24 @@ if(NEXORA_XVFB_EXECUTABLE AND NEXORA_XDOTOOL_EXECUTABLE)
             "${CMAKE_CURRENT_SOURCE_DIR}/LinuxDisplayAcceptance.py"
             --editor "$<TARGET_FILE:NexoraEditor>"
             --xvfb "${NEXORA_XVFB_EXECUTABLE}"
-            --xdotool "${NEXORA_XDOTOOL_EXECUTABLE}")
+            --xdotool "${NEXORA_XDOTOOL_EXECUTABLE}"
+            --evidence-dir "${CMAKE_BINARY_DIR}/artifacts/editor-display-acceptance")
   # Recovery relaunches the real Editor twice; a busy CI host can exceed 60 seconds
   # even when every bounded startup and recovery assertion succeeds.
   set_tests_properties(editor.linux_display_acceptance PROPERTIES TIMEOUT 90)
+  if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    add_test(NAME editor.linux_display_failure_artifacts
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/NativeProcessScope.py"
+        --name display-failure-artifacts
+        --receipt-dir "${CMAKE_BINARY_DIR}/artifacts/editor-display-acceptance/process-scope"
+        -- "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/LinuxDisplayFailureArtifacts.py"
+        --editor "$<TARGET_FILE:NexoraEditor>" --xvfb "${NEXORA_XVFB_EXECUTABLE}"
+        --xdotool "${NEXORA_XDOTOOL_EXECUTABLE}"
+        --evidence-dir "${CMAKE_BINARY_DIR}/artifacts/editor-display-acceptance/controlled-negative")
+    # The original fixture keeps its 90s bound; this includes verification and scope cleanup.
+    set_tests_properties(editor.linux_display_failure_artifacts PROPERTIES TIMEOUT 120
+      LABELS "editor;vulkan;virtual-display")
+  endif()
   add_test(NAME editor.linux_process_memory
     COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/LinuxProcessMemory.py"
             --editor "$<TARGET_FILE:NexoraEditor>" --xvfb "${NEXORA_XVFB_EXECUTABLE}")

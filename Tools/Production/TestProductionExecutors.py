@@ -106,7 +106,8 @@ def parent_death(root):
             return False
         try:
             return Path(f"/proc/{child_pid}/stat").read_text().split()[2] not in {"Z", "X"}
-        except FileNotFoundError:
+        except (FileNotFoundError, ProcessLookupError):
+            # procfs can lose the task after open but before read during actual exit.
             return False
     try:
         deadline = time.monotonic() + 5

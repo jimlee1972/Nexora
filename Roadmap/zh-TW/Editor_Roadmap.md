@@ -1,5 +1,15 @@
 # Nexora 圖形化 Editor Roadmap
 
+### 精簡 Atlas／Clip 與 Sprite 提示：待目前來源 CI
+
+Atlas／Clip 常用動作採具名稱提示的圖示、窄列換行與按需展開的共用資產說明，來源改用
+可讀標籤。既有 1x／2x UI 檢查增加窄面板、說明／預覽及檔案不變案例；Sprite 權限提示
+也依 Inspector 邊界換行。原權限、歷史與預覽契約不變。目前僅有靜態檢查，先前聚焦通過
+屬於另外保留的失敗完整驗收。此來源的版面／原生／完整 CI 與交付仍待完成，詳見
+[Atlas／Clip 範圍](../../Tools/Build/evidence/EditorWorkflow/Compact-Atlas-Clip-Controls-Linux.md)及
+[Sprite 提示範圍](../../Tools/Build/evidence/EditorWorkflow/Narrow-Sprite-Feedback-Linux.md)。
+ED-WF-05／08／09 與里程碑計數不變。
+
 ### 顯示啟動失敗資訊：待手動 CI
 
 指定專案的顯示驗收在原有 15 秒等待失敗後、清理前，呼叫既有且有界限的程序／X11
@@ -7,6 +17,10 @@
 此診斷接點從較新的 main 實作；編譯／原生與失敗路徑驗證仍待使用者要求的手動 Action。
 它不交付已保留的失敗 UI 覆蓋，也不判定啟動失敗根因。詳見[範圍與證據](../../Tools/Build/evidence/EditorWorkflow/Display-Startup-Context-Linux.md)。
 ED-WF-05／08／09 與里程碑計數維持不變。
+
+另一項[失敗 artifact 修正](../../Tools/Build/evidence/EditorWorkflow/Display-Failure-Artifacts-Linux.md)
+在清理後封存顯示驗收的專案／狀態，供兩個可跑 Linux 的 CI 工作上傳。靜態檔案系統檢查通過；
+目前來源的原生／上傳驗證及交付仍待完成，不關閉啟動根因、ED-WF 驗收或任何里程碑。
 
 ### ED-WF-05 → ED-WF-08 → ED-WF-09：後續 source55 雲端結果（2026-12-02）
 
@@ -2792,5 +2806,6 @@ PR review followup 補強最大 Clip 閉包成本、無關損壞來源下的可�
 [六項功能交付](Advanced_Sprite_Plan.md) 取代較早的 Sprite／遮罩／動畫、主 Tilemap 與剛體
 延後範圍。場景持久化、Inspector 與 C／Zig 實體／pool 服務已實作；聚焦 Linux 契約、軟體
 Vulkan 原生像素及 Shipping 建置通過。✅ 六項實作已有 Linux 驗收，包含完整 gate 失敗項目
-的成功重跑及 32 次原生 source 替換；依更新的手動建置規則，同步版本手動 CI 仍待執行。既有 ED-WF
+的成功重跑及 32 次原生 source 替換；依更新的手動建置規則，手動 CI 於
+[PR #841](https://github.com/jimlee1972/Nexora/pull/841) 追蹤。既有 ED-WF
 所有權、TwoD 9/11、Editor 0/8 與實體 M6／M7／HD2D 驗收不變。

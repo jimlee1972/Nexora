@@ -688,9 +688,9 @@ std::optional<SpriteFrame> ExtractSprites(std::span<const SpriteInstance> instan
                cosine = std::cos(camera.rotationRadians), sine = std::sin(camera.rotationRadians);
   for (const auto *item : ordered) {
     const auto &s = item->sprite;
-    const auto mask = maskPlan->members.find(item->id);
-    const auto spriteMask = mask != maskPlan->members.end() && mask->second != SIZE_MAX
-                                ? (*maskStacks)[mask->second]
+    const auto maskMember = maskPlan->members.find(item->id);
+    const auto spriteMask = maskMember != maskPlan->members.end() && maskMember->second != SIZE_MAX
+                                ? (*maskStacks)[maskMember->second]
                                 : std::shared_ptr<const Nexora::Presentation::SpriteMaskStack>{};
     const auto &matrix = item->matrix;
     struct Projected {

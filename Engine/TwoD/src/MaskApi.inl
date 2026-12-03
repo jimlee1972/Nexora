@@ -14,10 +14,11 @@ std::optional<SpriteMaskReceiver> MaskReceiver(const NexoraTwoDMaskReceiverV1 &v
   if (value.reserved || value.interaction > 2 || (!value.interaction && value.root))
     return {};
   if (value.root) {
-    const auto *scene = Live(value.root) ? Scene(value.root) : nullptr;
-    if (!scene || !scene->Masks().contains(value.root))
+    const auto *maskScene = Live(value.root) ? Scene(value.root) : nullptr;
+    if (!maskScene || !maskScene->Masks().contains(value.root))
       return {};
-    const auto captured = detail::CollectSceneMasks(*world, scene->SceneId(), {}, scene->Masks());
+    const auto captured =
+        detail::CollectSceneMasks(*world, maskScene->SceneId(), {}, maskScene->Masks());
     SpriteInstance witness;
     witness.id = 1;
     witness.sprite.mask = {static_cast<SpriteMaskInteraction>(value.interaction), value.root};
@@ -35,7 +36,7 @@ NexoraTwoDMaskApiV1 MaskApi() {
     return Call(p, [&](auto &s) -> int32_t {
       if (!s.Live(id))
         return Invalid;
-      auto *scene = s.Scene(id);
+      auto *maskScene = s.Scene(id);
       if (!value) {
         bool referenced{};
         if (s.pool)
@@ -43,7 +44,7 @@ NexoraTwoDMaskApiV1 MaskApi() {
               [&](const Instance &instance) { referenced |= instance.sprite.mask.root == id; });
         if (referenced)
           return Lifecycle;
-        return scene->RemoveMask(id) ? Ok : Invalid;
+        return maskScene->RemoveMask(id) ? Ok : Invalid;
       }
       if (value->reserved || value->flags > 31)
         return Invalid;
@@ -55,8 +56,8 @@ NexoraTwoDMaskApiV1 MaskApi() {
         for (const auto &instance : s.session->Instances())
           count += instance.sprites.Masks().size();
       else
-        count = scene->Masks().size();
-      if (count >= 4096 && !scene->Masks().contains(id))
+        count = maskScene->Masks().size();
+      if (count >= 4096 && !maskScene->Masks().contains(id))
         return Unsupported;
       const SpriteMaskSettings settings{{value->source_high, value->source_low},
                                         value->cutoff,
@@ -70,10 +71,10 @@ NexoraTwoDMaskApiV1 MaskApi() {
       if (s.pool)
         s.pool->ForEach([&](const Instance &instance) {
           const auto root = instance.sprite.mask.root;
-          if (root && s.Scene(root) == scene)
+          if (root && s.Scene(root) == maskScene)
             receivers.push_back(instance.sprite.mask);
         });
-      if (!scene->SetMask(id, settings, receivers))
+      if (!maskScene->SetMask(id, settings, receivers))
         return Invalid;
       s.knownMasks.insert(id);
       return Ok;

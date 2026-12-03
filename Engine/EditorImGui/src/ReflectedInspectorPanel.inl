@@ -91,6 +91,7 @@ template <typename StateT>
 void DrawReflectedInspector(StateT &state, SceneDocument &scene,
                             std::span<const SceneDocument::NodeKey> keys, bool editable) {
   state.reflected_positions.clear();
+  state.reflected_bounds.clear();
   state.reflected_choice_positions.clear();
   state.reflected_mixed.clear();
   state.reflected_array_controls.clear();
@@ -272,6 +273,8 @@ void DrawReflectedInspector(StateT &state, SceneDocument &scene,
         const auto begin = ImGui::GetItemRectMin(), end = ImGui::GetItemRectMax();
         state.reflected_positions.emplace_back(
             property.path, std::array{(begin.x + end.x) * .5F, (begin.y + end.y) * .5F});
+        state.reflected_bounds.emplace_back(property.path,
+                                            std::array{begin.x, begin.y, end.x, end.y});
         ImGui::EndDisabled();
         std::optional<ReflectedArrayEdit> array_edit;
         if (!component.arrays.empty()) {

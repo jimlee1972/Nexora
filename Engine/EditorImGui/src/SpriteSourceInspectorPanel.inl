@@ -167,8 +167,11 @@ void DrawSpriteSourceInspector(StateT &state, SceneDocument &scene, ProjectConte
   else if (missing)
     ImGui::TextWrapped("Some Sprite sources or Atlas dependencies are unavailable. References are "
                        "preserved; reimport or clear them.");
-  else if (!allowed)
+  else if (!allowed) {
+    ImGui::PushTextWrapPos(0.0F);
     ImGui::TextDisabled("Source editing requires a writable project and stopped Play.");
+    ImGui::PopTextWrapPos();
+  }
 
   // The owning component preview predates this frame's controls. Do not display its old source
   // after assignment/Clear. Next frame obtains a fresh preview and imported metadata index.

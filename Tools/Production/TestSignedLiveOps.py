@@ -2,6 +2,7 @@
 """Manual-Action acceptance for real Ed25519 and persistent LiveOps generations."""
 
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 import json
 import os
 from pathlib import Path
@@ -151,7 +152,7 @@ def acceptance(root, executable, backend):
     rejected(lambda: deployment(4, "four", ec, backend), "private_key_algorithm")
 
     # Failure after payload insertion must roll back both the new bytes and active pointer.
-    with sqlite3.connect(reopened.path) as db:
+    with closing(sqlite3.connect(reopened.path)) as db, db:
         db.execute("CREATE TRIGGER fail_activation BEFORE UPDATE ON metadata "
                    "WHEN NEW.active=4 BEGIN SELECT RAISE(ABORT,'injected activation failure'); END")
     try:
@@ -161,7 +162,7 @@ def acceptance(root, executable, backend):
     else:
         raise AssertionError("activation fault was not exercised")
     assert LiveOpsRegistry(root / "recipient", policy, backend).status()["generation"] == 3
-    with sqlite3.connect(reopened.path) as db:
+    with closing(sqlite3.connect(reopened.path)) as db, db:
         assert db.execute("SELECT count(*) FROM generations WHERE generation=4").fetchone()[0] == 0
         assert db.execute("SELECT count(*) FROM payloads WHERE digest=?", (sha256(data4["config/overlay.json"]),)).fetchone()[0] == 0
         db.execute("DROP TRIGGER fail_activation")
@@ -183,7 +184,7 @@ def acceptance(root, executable, backend):
     identical = manifest_for_payloads("reference-app", "stable", 1,
                                     {"a": ("data-overlay", b"A"), "b": ("data-overlay", b"A")})
     assert duplicate.activate(sign_envelope(identical, release, backend), {"a": b"A", "b": b"A"}) == 1
-    with sqlite3.connect(duplicate.path) as db:
+    with closing(sqlite3.connect(duplicate.path)) as db, db:
         assert db.execute("SELECT count(*),sum(length(data)) FROM payloads").fetchone() == (1, 1)
 
     processes(root, executable, release, rollback, policy_data, reopened)
@@ -191,7 +192,7 @@ def acceptance(root, executable, backend):
     assert reopened.read(pin3["token"], "config/overlay.json") == data1["config/overlay.json"]
     assert reopened.release(pin3["token"])
     assert reopened.drain(3)
-    with sqlite3.connect(reopened.path) as db:
+    with closing(sqlite3.connect(reopened.path)) as db, db:
         assert db.execute("SELECT count(*) FROM payloads WHERE digest=?", (sha256(data1["config/overlay.json"]),)).fetchone()[0] == 0
     rejected(lambda: reopened.activate(first, data1), "replay_rejected")
     capacity(root, release, rollback, policy, backend)

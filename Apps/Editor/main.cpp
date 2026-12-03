@@ -4012,13 +4012,13 @@ int RunGraphical(std::optional<ProjectState> project,
         for (const unsigned char byte : bytes)
           geometry << digits[byte >> 4] << digits[byte & 15];
       };
-      constexpr std::array names{"executable_hex", "cwd_hex", "argv0_hex"};
+      constexpr std::array names{"executable_hex", "cwd_hex", "argv0_hex", "argv1_hex"};
       for (std::size_t field = 0; field < names.size(); ++field) {
         geometry << ' ' << names[field] << '=';
         hex(Access::BuildCommandText(ui, field));
       }
       geometry << " argv_count=" << Access::BuildArgumentCount(ui);
-      for (std::size_t control = 0; control < 7; ++control)
+      for (std::size_t control = 0; control < 8; ++control)
         if (const auto point = Access::BuildControlPosition(ui, control))
           geometry << " control" << control << '=' << (*point)[0] * dpi << ',' << (*point)[1] * dpi;
       auto value = geometry.str();
@@ -4666,12 +4666,20 @@ int RunGraphical(std::optional<ProjectState> project,
       record("sprite_edit_menu", Access::SpriteSourceEditingMenu(ui));
       record("atlas_edit_menu", Access::TwoDAssetEditingMenu(ui, true));
       record("clip_edit_menu", Access::TwoDAssetEditingMenu(ui, false));
-      for (std::size_t index = 0; index < 16; ++index)
+      for (std::size_t index = 0; index < 21; ++index)
         if (const auto rect = Access::TwoDAssetEditingRect(ui, index)) {
           const auto name = "asset_edit_" + std::to_string(index);
           record(name.c_str(),
                  std::array{((*rect)[0] + (*rect)[2]) * .5F, ((*rect)[1] + (*rect)[3]) * .5F});
         }
+      if (const auto rect = Access::TwoDAssetEditingRect(ui, 19)) {
+        record("asset_preview_min", std::array{(*rect)[0], (*rect)[1]});
+        record("asset_preview_max", std::array{(*rect)[2], (*rect)[3]});
+      }
+      if (const auto rect = Access::TwoDAssetEditingRect(ui, 20)) {
+        record("asset_editor_min", std::array{(*rect)[0], (*rect)[1]});
+        record("asset_editor_max", std::array{(*rect)[2], (*rect)[3]});
+      }
 #if defined(NEXORA_HAS_2D)
       if (project)
         for (const auto &item : content.Browser().Items())
@@ -4714,6 +4722,10 @@ int RunGraphical(std::optional<ProjectState> project,
         const auto name = "array_value_" + std::to_string(index);
         const auto path = "samples[" + std::to_string(index) + ']';
         record(name.c_str(), Access::ReflectedPropertyPosition(ui, path));
+        if (const auto bounds = Access::ReflectedPropertyBounds(ui, path)) {
+          record((name + "_min").c_str(), std::array{(*bounds)[0], (*bounds)[1]});
+          record((name + "_max").c_str(), std::array{(*bounds)[2], (*bounds)[3]});
+        }
       }
       geometry << " rebase_keys=";
       for (const bool key : Access::PrefabRebaseKeys(ui))
@@ -4790,9 +4802,12 @@ int RunGraphical(std::optional<ProjectState> project,
       using Access = nexora::editor::imgui::EditorImGuiTestAccess;
       static std::string previous_build_observation;
       std::ostringstream observation;
+      const auto input = Access::SceneShortcutInput(ui);
       observation << "game build ui busy=" << Access::ProjectGameBuildBusy(ui)
                   << " running=" << Access::ProjectGameRunBusy(ui)
-                  << " diagnostics=" << Access::ProjectGameBuildDiagnosticCount(ui);
+                  << " diagnostics=" << Access::ProjectGameBuildDiagnosticCount(ui)
+                  << " focused=" << input.focused << " down=" << input.down
+                  << " pointer=" << input.pointer[0] * dpi << ',' << input.pointer[1] * dpi;
 #if NEXORA_ASSET_PIPELINE_ENABLED
       const auto run_output = game_runner.Busy() ? game_runner.Snapshot().output : std::string{};
       observation << " player_ready="
