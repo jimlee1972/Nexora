@@ -4296,6 +4296,12 @@ Build Size / Feature report foundation
 > [candidate status](../../Tests/Hardening/cloud-integration-validation.md). Complete reference
 > projects, 24h evidence and target-device/production acceptance remain open.
 
+> **Post-merge inspection (2026-12-03):** PR844 is merged, but two additional production-file
+> snapshots require the reviewed numeric-bind documentation/SQLite-fixture closure adjustments.
+> Recent green Actions on `6ebdeaa5` cover separate regression/2D diagnostics, with no four-job
+> cloud-matrix evidence. The [source repair and evidence](../../Tests/Hardening/cloud-integration-validation.md#post-merge-source-inspection-2026-12-03)
+> await explicit manual acceptance at the corrected source; no M12 gate is closed.
+
 > **Continuous headless harness prepared, pending manual acceptance (2026-12-02):** A Linux
 > AI/Core/Network workload now combines actual job snapshots/region reload, DTLS echo/reconnect,
 > mapping drain and process RSS/CPU/FD/thread measurements with one-process/two-clock evidence

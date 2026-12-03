@@ -17,6 +17,29 @@ assertions, the 60-file provenance check passed, and the merged 31-module graph 
 Changed Markdown/local targets, paired roadmaps, YAML/manual-only dispatch, aggregate dependencies
 and whitespace checks passed. These are static/script checks, not compiled acceptance.
 
+## Post-merge source inspection (2026-12-03)
+
+PR844 was merged externally as `48c7e4fd`. Read-only inspection of that main source found two
+additional snapshot mismatches introduced by the main integration: `Tools/Production/README.md`
+documents numeric service binding without reverse DNS; `Tools/Production/TestSignedLiveOps.py`
+uses `contextlib.closing` around four SQLite connections while retaining their transaction context.
+The changes avoid resolver-dependent readiness and deterministic file-cleanup failures; the test's
+fault, rollback and deduplication assertions remain unchanged. Both changes are preserved and their
+exact reviewed blobs recorded. The V2-M12 language pair records this status too. No production
+implementation or test is modified by this snapshot repair, and strict verification is retained.
+
+Recent green Actions on source `6ebdeaa5` do **not** supply combined acceptance for main:
+
+- [Cloud Action 46949549155](https://github.com/jimlee1972/Nexora/actions/runs/46949549155)
+  ran only the opt-in Linux/Windows native 2D diagnostics; its `acceptance` job was skipped.
+- [Build 46951690771](https://github.com/jimlee1972/Nexora/actions/runs/46951690771)
+  passed its selected general regression jobs but contained no cloud-priorities matrix jobs.
+
+These runs belong to an earlier source and separate scope. A new explicitly requested manual
+Build at the repaired source, or direct Cloud Action with `native_2d_diagnostics=false`, must run
+all four client/headless × Modular/Monolithic jobs with no required test skips. No new Action,
+configure/build/CTest, native smoke or 24h execution is performed by this repair.
+
 The [candidate contract](../../Tools/Hardening/CloudIntegration.md) records the pinned PR831–836
 sources, integration adjustments, new linked NavMesh/DTLS-diagnostics test and the manual acceptance
 recipe. Candidate assembly and external merging do not close the underlying acceptance tasks.
