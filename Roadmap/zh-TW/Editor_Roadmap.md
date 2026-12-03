@@ -1,5 +1,15 @@
 # Nexora 圖形化 Editor Roadmap
 
+### 最新已交付原生來源與待驗證 reader 整合（2026-12-03）
+
+✅ Sourcee01 的完整 Build47185374084 與唯讀 log audit47205324628 成功；自身 PR856 已以
+相同已驗證樹合併為dc80。完整清單為 Linux614＝613通過／字型跳過、Editor301/301、
+Windows525＝524通過／字型跳過、macOS494＝493通過／字型跳過；十／十一個 Linux
+程序範圍都乾淨。四個 cloud profile 共88項／零跳過、ASan／TSan 與三平台 mimalloc 通過。
+僅驗收這些對應來源範圍；PR853 新 reader 整合仍待自身當前來源 CI／附件核對與交付。
+原始09febe／c1失敗、7e附件觀察、其他認領、原生2x／畫面／實體與完整 ED-WF 父項維持
+各自範圍。詳見[依序證據](../../Tools/Build/evidence/EditorWorkflow/ED-WF-05-08-09-Hosted-2026-12-03.md)。
+
 ### 已驗證的診斷來源與待驗證 main 整合（2026-12-03）
 
 ✅ Source2ab2 的完整 Build47159508141 成功：23個工作通過、一個預期選用跳過。唯讀
@@ -23,6 +33,17 @@ ray失敗；21個工作通過、一個選用工作跳過，Windows與彙總失�
 [來源綁定紀錄](../../Tools/Build/evidence/Renderer-Ray-Input-Readback-2026-12-03.md)。
 不推定此來源的封存狀態／圖片已檢視、原生2x、實體／乾淨主機或完整
 ED-WF-05 → ED-WF-08 → ED-WF-09 父項已驗收；**6/9**、**0/8**、**9/11** 維持不變。
+### 原始 source7e 附件收據（2026-12-03）
+
+✅ 原始7e完整來源收據已由reader4fac的47123039273／47123616509核對：SDK33次替換／
+34筆即時觀察／七種拒絕／過期結果丟棄／Stop，以及重新匯入32輪／70次發布／Build／
+重新開啟與五階段來源狀態。每份附件核對八份唯一JSON及35張截圖位元組雜湊；畫面／
+原生2x／實體及完整父項仍分開維持。詳見[完整來源觀察](../../Tools/Build/evidence/EditorWorkflow/SDK33-Reimport70-Artifact-Receipts-2026-12-03.md)。
+
+✅ 原始source7e Linux附件的位元組／收據檢視已由reader8d在47108621065及47108804080通過。
+每份附件核對四份乾淨的來源程序收據、交錯5次替換／13次發布、穩定counter／handle及11張
+截圖的位元組雜湊。初始c1收集器維持失敗；畫面／原生2x／實體及完整父項仍分開維持。
+詳見[原始附件收據](../../Tools/Build/evidence/EditorWorkflow/Linux-Artifact-Receipts-2026-12-03.md)。
 
 ### ✅ 對應來源 Editor 與診斷範圍已完成（2026-12-03）
 

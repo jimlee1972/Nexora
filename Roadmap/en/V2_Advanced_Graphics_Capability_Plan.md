@@ -11,6 +11,15 @@ does not claim that planned native paths are available. Delivered contract chang
 
 ## Native ray input diagnostic — 2026-12-03
 
+✅ Sourcee01 full Build47185374084 and read-only log audit47205324628 succeed; own PR856 is
+merged asdc80 with an identical qualified tree. Linux614=613 passed/font skip, Editor301/301,
+Windows525=524 passed/font skip and macOS494=493 passed/font skip are complete; ten/eleven
+Linux process scopes are clean. Four cloud profiles88/zero skips, ASan/TSan and three mimalloc
+jobs pass. Only these source-bound scopes are accepted; PR853's new reader integration still
+needs its own current-source CI/artifact audits and delivery. Original09febe/c1 failures, original7e
+archive observations, other owners, native2x/images/physical and full ED-WF parents retain their
+stated scope. See [ordered evidence](../../Tools/Build/evidence/EditorWorkflow/ED-WF-05-08-09-Hosted-2026-12-03.md).
+
 ✅ Source2ab2 full Build47159508141 succeeds:23 jobs and one expected optional skip. Read-only
 log audit47183756548 verifies Linux613 (612 passed/font skip), Editor301/301 and ten/eleven clean
 process scopes; Windows524 (523 passed/font skip) includes both original ray cases and30 actual

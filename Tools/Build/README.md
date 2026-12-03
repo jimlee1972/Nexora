@@ -451,3 +451,50 @@ read-only audit47083043732 passes ten tests and preserves those exact original c
 ✅ Full7e Build47079959707 succeeds:23 jobs/one expected optional skip; native2x/images/physical/full parents
 stay unaccepted. See [the ordered source-bound evidence](evidence/EditorWorkflow/ED-WF-05-08-09-Hosted-2026-12-03.md) and its JSON receipt for identities,
 original hashes and separate scopes.
+
+### Read-only Linux workflow artifact receipts
+
+The manual **Editor Evidence Audit** entry also accepts `evidence_artifact_kind=linux-workflow`
+with an original artifact ID, exact source/run and one original job ID. The default artifact kind
+remains `windows-package`; leaving the artifact ID empty retains the original log reader.
+Only the completed successful manual Build's Linux desktop or dedicated Editor artifact contracts
+are accepted. The reader checks original repository/source/run/attempt/job/name and outer size/digest,
+then reads the timestamped interleaved receipt and exactly four source-process JSON receipts.
+Five successful replacements,13 source publications, recovery6, original counters/handles,
+rejections/finalizers and zero interrupted/leftover/surviving owned processes must remain complete.
+The original four cycle rows and six live observations are distinct from five replacements.
+
+Archive/path/JSON/resource/download guards are shared with the package reader. Original capture
+bytes are streamed only to verify the receipt's hashes; no images/binaries are executed, rendered
+or printed. Owned temporary archives are removed, and only bounded text evidence is uploaded.
+These four selected directory receipts do not replace the separate whole-job10/11 process-log
+observations. Synthetic guards alone establish no hosted/native/visual/physical acceptance;
+source-bound actual artifact inspection and final-head delivery qualification remain required.
+
+The initial collectors47108076331/47108213377 at c1f2a5d8 failed after checking the archives because they incorrectly
+required the reimport-only `saved_reopen_verified` field in an interleaved receipt. The original
+successful source7e producer remains unchanged. The corrected contract checks the actual shared
+publication count, preserved half-frame clock and failed-import retention; it does not claim a
+reopen observation for this scenario. Keep the failed collector separately from native acceptance.
+
+✅ Original7e Linux Editor/desktop artifact inspection passes at collector8d in audits47108621065
+and47108804080: four clean source-process receipts, five receipt hashes, interleaved5/13 and11
+capture byte hashes per archive. Original size/digest and collector text-artifact API/upload hashes
+agree. See [the immutable receipt evidence](evidence/EditorWorkflow/Linux-Artifact-Receipts-2026-12-03.md).
+Rendered-image/native2x/physical and full-parent gates remain unaccepted.
+
+The optional `linux-source-workflows` artifact kind additionally reads the original services,
+SDK reload and reimport receipts from the same two archive contracts. It requires five phases,
+33 replacements/34 live observations, seven rejects, obsolete-result discard, Stop cancellation,
+codec80, retired finalizers0..32 and stable native handles/counters. Reimport requires32 cycle
+rows,70 publications, Build verification and its own reopen flag. Additional capture bytes are
+hashed; unknown JSON fields and command logs are excluded from the bounded text report.
+✅ Actual reader4fac audits47123039273/47123616509 verify both original7e archives: SDK33, seven rejects, Stop, reimport70, five phases, eight JSON hashes and35 PNG byte hashes each.
+See [the full source record](evidence/EditorWorkflow/SDK33-Reimport70-Artifact-Receipts-2026-12-03.md); later-head CI and unaccepted image/device/parent gates remain separate.
+
+✅ The later delivered main payloaddc80 (qualified sourcee01) passes full Build47185374084 and
+read-only log audit47205324628: Linux614/Editor301 complete registries and10/11 zero-leftover
+process scopes. Its cloud recipe requires88 selected tests, all passing without skips. This is
+log/native qualification at that source; it does not inspect later reader archives or render images.
+See [the ordered source-bound record](evidence/EditorWorkflow/ED-WF-05-08-09-Hosted-2026-12-03.md).
+PR853 reader integration still requires its own current-source manual CI/artifact audits/reviews.
