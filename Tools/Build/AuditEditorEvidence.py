@@ -14,6 +14,8 @@ CASES = {
     'editor.linux_twod_asset_editing', 'editor.linux_sprite_source_workflow',
     'editor.linux_sprite_source_editing', 'editor.linux_sprite_source_inspector',
     'editor.linux_display_failure_artifacts', 'editor.twod_asset_editing_ui',
+    'editor.linux_twod_asset_controls', 'twod.cooked_product_native',
+    'editor.sprite_source_feedback_ui',
 }
 STAMP = re.compile(r'^\d{4}-\d\d-\d\dT[^ ]+\s+')
 ANSI = re.compile(r'\x1b\[[0-?]*[ -/]*[@-~]')
@@ -112,6 +114,19 @@ def audit(repository, run_id, source, job_ids, output):
         if download.returncode:
             errors.append(dict(method='job-log-api', exit=download.returncode,
                                error=safe_error(download.stderr)))
+        if (download.returncode and
+                b'the response contains terminal escape sequences; pass --allow-escape-sequences'
+                in download.stderr):
+            # Preserve original bytes in the owned file, never in terminal output.
+            # Retry only the CLI's explicit opt-in rejection; older CLIs need no flag.
+            with part.open('wb') as stream:
+                download = subprocess.run(['gh', 'api',
+                    f'repos/{repository}/actions/jobs/{job_id}/logs', '--allow-escape-sequences'],
+                    stdout=stream, stderr=subprocess.PIPE, check=False, timeout=120)
+            if download.returncode:
+                errors.append(dict(method='job-log-api-raw-escapes', exit=download.returncode,
+                                   error=safe_error(download.stderr)))
+        if download.returncode:
             with part.open('wb') as stream:
                 download = subprocess.run(['gh', 'run', 'view', str(run_id), '--repo',
                     repository, '--job', str(job_id), '--log'], stdout=stream,
@@ -130,7 +145,7 @@ def audit(repository, run_id, source, job_ids, output):
         parsed = parse_log(data.decode('utf-8', errors='replace'))
         report = dict(job_id=job_id, name=job['name'], source_sha=source,
                       original_job_conclusion=job['conclusion'],
-                      log_sha256=hashlib.sha256(data).hexdigest(), **parsed)
+                      log_sha256=hashlib.sha256(data).hexdigest(), download_errors=errors, **parsed)
         (output / f'job-{job_id}.json').write_text(json.dumps(report, indent=2) + '\n')
         concise = {k:v for k,v in report.items() if k != 'events'}
         concise['failure_contexts'] = report['failure_contexts'][:2]

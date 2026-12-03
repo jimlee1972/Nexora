@@ -1,5 +1,22 @@
 # Hosted Atlas and Clip controls (2026-12-03)
 
+✅ Integrated main `6401bd554ea569140d8901dd1fe90d2825c70d4f` full Build47047103906 succeeds.
+Its native controls pass92.10s in Linux desktop144052306535 and93.06s in dedicated Editor144052306492.
+The complete registries are611/one font skip/612 and300/300. Corrected read-only audit47064388741
+binds both original records and zero process leftovers; see [the ordered receipt](ED-WF-05-08-09-Hosted-2026-12-03.md).
+This is separate from source18857030's new feedback case and final own PR-head CI. Native2x,
+physical and ZIP/image inspection remain unestablished.
+
+✅ A subsequent candidate at `18857030f60fed6ac2ae5af2a5d1b9a2186e1f1b` separately passes native
+controls **78.31s** in [diagnostics47059113015](https://github.com/jimlee1972/Nexora/actions/runs/47059113015),
+Linux job144089858158: ten images written, ten authored files conserved, process scope0/0/0/0.
+The complete selected Linux registry passes **7/7**, zero skips/failures,102.69s, including the
+new [18-row Sprite feedback geometry case](Narrow-Sprite-Feedback-Linux.md). Artifact15697406124
+is524891bytes with API digest `d280520f3ab4f08d3e79139ddad29e10776503da4bc8c1ffc565e33c977d896e`.
+This is native1x; ZIP/image inspection, native2x, physical coverage and final current-head full
+CI remain unestablished. Both Windows regressions also pass184.95s at this exact source; the
+whole focused Action succeeds. The JSON keeps this candidate separate from the older source below.
+
 ✅ **Scoped Linux native controls pass** at source
 `291a7101e6c21fd97e6d608116dcbb56f9e1184e` in
 [manual diagnostics 47019460241](https://github.com/jimlee1972/Nexora/actions/runs/47019460241),

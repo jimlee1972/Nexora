@@ -25,7 +25,7 @@
   "documentation_routing_tests_passed": 16,
   "native_workflow_identical_to": "291a7101e6c21fd97e6d608116dcbb56f9e1184e",
   "audit_job_identical_after_removing_old_selection_condition": true,
-  "full_repaired_source_ci": "pending user-authorized manual execution",
+  "full_repaired_source_ci": "Original1edaa Build47045249451 completed FAILURE with4cloudprovenancefailures plus aggregate failure; dependency1ff47045982090 SUCCESS; integratedmain6401 Build47047103906 SUCCESS23jobs+1expectedoptional skip, attempt1. Final own candidate current-head full CI remains pending.",
   "local_native_execution": false,
   "other_owner_claims_preserved": true,
   "old_product_failure": "e1 Build47017651752 cooked_product_native3.61s remains unclassified/original failed",
@@ -40,5 +40,978 @@
     ".github/workflows/editor-evidence-audit.yml": "e17b622cacefa0cac208676c8a6b59ccbe28b33327798d22d9bba32f48039ccf",
     "Tools/Build/TestWorkflowPermissions.py": "aa04816cdf9a9a4bc56ceaeed0617c5152dff7b610c9b79b26426ac54c371997",
     "Tools/Build/WorkflowPermissions.py": "dbe88f7d7f3c90add89accd98195cf0c0446fa9c3f2b78e26a84d216ad90b288"
+  },
+  "repair_candidate_source": "1edaa836e0c3f575e79ba330552a7ca0f8d71f42",
+  "integrated_verification": {
+    "source": "6401bd554ea569140d8901dd1fe90d2825c70d4f",
+    "external_merges": {
+      "848": "92ef64403933d265b9359a60ad45574487042fe8",
+      "849": "6401bd554ea569140d8901dd1fe90d2825c70d4f"
+    },
+    "performed_by_this_agent": false,
+    "manual_graph_entries": 12,
+    "static_provenance_component_files": 60,
+    "static_provenance_adjusted_files": 17,
+    "static_provenance": "passed read-only inspection; native_validation=not_run",
+    "standalone_audit": {
+      "source": "6401bd554ea569140d8901dd1fe90d2825c70d4f",
+      "run": 47047162372,
+      "job": 144049690924,
+      "job_conclusion": "success",
+      "workflow": "editor-evidence-audit.yml standalone manual-only",
+      "native_tests_executed": false,
+      "original_run": 47017651752,
+      "original_source": "e1aeace834ac71cc3476dbf851bb2b59f04a1580",
+      "original_results_unchanged_from_prior_audit": true,
+      "raw_audit_log_sha256": "9f6550930281a20ed1cd466fb8a747f8631b720b81db91df9185d7bc59529372",
+      "artifact": {
+        "id": 15690209018,
+        "bytes": 1244381,
+        "sha256": "7ff39850031cc9c94f0919bd823d5c10e908e0a7351a24f48b9dce79be14ceed",
+        "executor_zip_downloaded": false,
+        "visually_inspected": false
+      },
+      "current_full_build": 47047103906,
+      "current_full_build_result": "subsequently completed success at source6401; that earlier original-e1 audit does not qualify later collector/candidate"
+    },
+    "original_audited_jobs": [
+      {
+        "id": 143951379867,
+        "original_conclusion": "failure",
+        "counts": {
+          "failed": 1,
+          "not_run": 0,
+          "passed": 608,
+          "skipped": 1
+        },
+        "registry_complete": true,
+        "raw_log_sha256": "17713055b3d58a232b0c4d635d8564233ad89d6af84076d8a107c5e991f0a4f3"
+      },
+      {
+        "id": 143951379696,
+        "original_conclusion": "success",
+        "counts": {
+          "failed": 0,
+          "not_run": 0,
+          "passed": 299,
+          "skipped": 0
+        },
+        "registry_complete": true,
+        "raw_log_sha256": "3e3028ccb0fb9d83be10936e88afee9ba0cee9b91cb64f71ba91469f6e73dd26"
+      }
+    ],
+    "dependency_selected_profiles": {
+      "source": "1ff30a27e56a7b4901597287f3a8bdad49e904d0",
+      "run": 47045982090,
+      "total_required_tests": 86,
+      "full_v2_accepted": false,
+      "continuous_24h": false,
+      "profiles": [
+        {
+          "profile": "headless",
+          "link_mode": "Monolithic",
+          "source_sha": "1ff30a27e56a7b4901597287f3a8bdad49e904d0",
+          "recipe_sha256": "7587ae148bc332fa030db76443b7f08359dfdc69a793b0b9ea12ab52d6b26a8d",
+          "job_id": 144045938881,
+          "raw_job_log_sha256": "d005219b4a6c5ab0c4e27726bcc906c518ce8fb438c05cbb992c827dfc681cd4",
+          "required_test_count": 16
+        },
+        {
+          "profile": "client",
+          "link_mode": "Modular",
+          "source_sha": "1ff30a27e56a7b4901597287f3a8bdad49e904d0",
+          "recipe_sha256": "7587ae148bc332fa030db76443b7f08359dfdc69a793b0b9ea12ab52d6b26a8d",
+          "job_id": 144045938886,
+          "raw_job_log_sha256": "ad3237215f1cb30d9da8b20da5f36f32dd5a4a00057dddf668084cb02ee61da4",
+          "required_test_count": 27
+        },
+        {
+          "profile": "client",
+          "link_mode": "Monolithic",
+          "source_sha": "1ff30a27e56a7b4901597287f3a8bdad49e904d0",
+          "recipe_sha256": "7587ae148bc332fa030db76443b7f08359dfdc69a793b0b9ea12ab52d6b26a8d",
+          "job_id": 144045938942,
+          "raw_job_log_sha256": "f20cf1447a15df064c1236e6c397876a0f19c3263a46867100517f2e91f96c00",
+          "required_test_count": 27
+        },
+        {
+          "profile": "headless",
+          "link_mode": "Modular",
+          "source_sha": "1ff30a27e56a7b4901597287f3a8bdad49e904d0",
+          "recipe_sha256": "7587ae148bc332fa030db76443b7f08359dfdc69a793b0b9ea12ab52d6b26a8d",
+          "job_id": 144045939043,
+          "raw_job_log_sha256": "d087aa494d3f984f2941226c7b9742437856a85e7c0cfc04e4595a025d4b46d6",
+          "required_test_count": 16
+        }
+      ]
+    },
+    "source_file_sha256": {
+      ".github/workflows/build.yml": "ac5dc1b384253da5ffd1a42b9daa70aa85c2694fe5a2a6bab72f5b46ba1b2298",
+      ".github/workflows/cloud-integration.yml": "3482c238d4c23205bb7535c8ce34f8def0884be1c2f17f0f0879b6d5701966c8",
+      ".github/workflows/twod-native-diagnostics.yml": "c92ab76d4e1d111d7ea67b210ad843ba4b29440a687b83a571ce3cba4da95d8b",
+      ".github/workflows/editor-evidence-audit.yml": "e17b622cacefa0cac208676c8a6b59ccbe28b33327798d22d9bba32f48039ccf",
+      "Tools/Build/AuditEditorEvidence.py": "47341ad4ad5cd9ccb37a8069173321436ee6dbdbd86c735d5bba0afeb25d25a5",
+      "Tools/Build/WorkflowPermissions.py": "dbe88f7d7f3c90add89accd98195cf0c0446fa9c3f2b78e26a84d216ad90b288",
+      "Tools/Build/TestWorkflowPermissions.py": "aa04816cdf9a9a4bc56ceaeed0617c5152dff7b610c9b79b26426ac54c371997",
+      "Tools/Build/TestAuditEditorEvidence.py": "420fbeb9e012230f818ade38d86d495a7c7f56ef3ef568a2d2ce6c7272969904",
+      "Tools/Build/documentation-requirements.txt": "5241773ec196416ec02cecfc19d3bd96b17c840742c0930a5fa4af0b5e703cd2",
+      "Tools/Hardening/CloudIntegration.json": "f833535c8bc43a419994069bb31c98ebddb8aa260457a16ce5b4784bf27c3b4d",
+      "Tools/Hardening/CloudAcceptance.json": "7587ae148bc332fa030db76443b7f08359dfdc69a793b0b9ea12ab52d6b26a8d"
+    },
+    "full_build": {
+      "run": 47047103906,
+      "source": "6401bd554ea569140d8901dd1fe90d2825c70d4f",
+      "state": "completed success",
+      "accepted": true,
+      "scope": "Original run47047103906/source6401 only; final own PR current-head CI and ED-WF parents remain separate",
+      "job_conclusions": {
+        "success": 23,
+        "skipped_optional_native_diagnostics": 1
+      }
+    },
+    "native2x_physical_zip_inspection": "not established",
+    "current_source_selected_profiles": {
+      "source": "6401bd554ea569140d8901dd1fe90d2825c70d4f",
+      "run": 47047103906,
+      "total_required_tests": 86,
+      "full_v2_accepted": false,
+      "continuous_24h": false,
+      "full_build": "completed success at source6401; fullV2/continuous24h remain false",
+      "profiles": [
+        {
+          "profile": "client",
+          "link_mode": "Modular",
+          "source_sha": "6401bd554ea569140d8901dd1fe90d2825c70d4f",
+          "recipe_sha256": "7587ae148bc332fa030db76443b7f08359dfdc69a793b0b9ea12ab52d6b26a8d",
+          "job_id": 144052306791,
+          "raw_job_log_sha256": "3f4d2926edc83393959decdefe0f0263b814ae0e20def8ee811a1de674d9ee5e",
+          "required_test_count": 27
+        },
+        {
+          "profile": "client",
+          "link_mode": "Monolithic",
+          "source_sha": "6401bd554ea569140d8901dd1fe90d2825c70d4f",
+          "recipe_sha256": "7587ae148bc332fa030db76443b7f08359dfdc69a793b0b9ea12ab52d6b26a8d",
+          "job_id": 144052306813,
+          "raw_job_log_sha256": "78e48ceca997c843f3782cd93b9305213a6fd50d0bc91413097f40e44dea302a",
+          "required_test_count": 27
+        },
+        {
+          "profile": "headless",
+          "link_mode": "Modular",
+          "source_sha": "6401bd554ea569140d8901dd1fe90d2825c70d4f",
+          "recipe_sha256": "7587ae148bc332fa030db76443b7f08359dfdc69a793b0b9ea12ab52d6b26a8d",
+          "job_id": 144052306839,
+          "raw_job_log_sha256": "9c378771593e5254b454e9f6e3f043bcaa4b2b8511dee1b91b6eef33517b1974",
+          "required_test_count": 16
+        },
+        {
+          "profile": "headless",
+          "link_mode": "Monolithic",
+          "source_sha": "6401bd554ea569140d8901dd1fe90d2825c70d4f",
+          "recipe_sha256": "7587ae148bc332fa030db76443b7f08359dfdc69a793b0b9ea12ab52d6b26a8d",
+          "job_id": 144052306843,
+          "raw_job_log_sha256": "2cc9634d9b37120ff7e919ad1fc542ed53527029c7aa1649f4c350fbef73f6d9",
+          "required_test_count": 16
+        }
+      ]
+    },
+    "completed_platform_summary": {
+      "receipt": "ED-WF-05-08-09-Hosted-2026-12-03.json",
+      "jobs": [
+        {
+          "id": 144052306575,
+          "registered": 492,
+          "counts": {
+            "passed": 491,
+            "skipped": 1,
+            "failed": 0,
+            "not_run": 0
+          },
+          "raw_log_sha256": "d365226a1af18f4e5027c045570cce248e9d06094872f8a5600e7844d6813f3c"
+        },
+        {
+          "id": 144052306657,
+          "registered": 521,
+          "counts": {
+            "passed": 520,
+            "skipped": 1,
+            "failed": 0,
+            "not_run": 0
+          },
+          "raw_log_sha256": "bdce3c2326de430f4f00c963f09faeb2d72cb66da48290db10daeda8e6d14380"
+        }
+      ],
+      "full_build": "same source6401 fullBuild subsequently completed success"
+    },
+    "dependency_completed_full_build": {
+      "source": "1ff30a27e56a7b4901597287f3a8bdad49e904d0",
+      "run": 47045982090,
+      "conclusion": "success",
+      "audit_run": 47062082460,
+      "audit_job": 144099807224,
+      "linux_jobs": [
+        {
+          "id": 144045938376,
+          "registry": 612,
+          "counts": {
+            "failed": 0,
+            "not_run": 0,
+            "passed": 611,
+            "skipped": 1
+          },
+          "original_downloaded_log_sha256": "4bd60ef2ef7b0f0719db70235f14a7b49c0c6fe90246a5fe2557e1c11932df41"
+        },
+        {
+          "id": 144045938364,
+          "registry": 300,
+          "counts": {
+            "failed": 0,
+            "not_run": 0,
+            "passed": 300,
+            "skipped": 0
+          },
+          "original_downloaded_log_sha256": "c929f8e04348e8444fe4c0eb061355fc196635e3e5d164565d883c0ffe82c645"
+        }
+      ],
+      "receipt": "ED-WF-05-08-09-Hosted-2026-12-03.json",
+      "integrated_main6401_full_build": "subsequently completed success, separately audited",
+      "original_failure_cause": "unclassified"
+    },
+    "current_native_audit_receipt": "ED-WF-05-08-09-Hosted-2026-12-03.json:integrated_main6401_full_scope.native_audit",
+    "current_native_registry_summary": [
+      {
+        "job": 144052306535,
+        "registered": 612,
+        "complete": true,
+        "counts": {
+          "failed": 0,
+          "not_run": 0,
+          "passed": 611,
+          "skipped": 1
+        },
+        "original_downloaded_log_sha256": "159ea42e734bef3c98fa696d107b63686eecf928a15437155bb6e873a20aaa69"
+      },
+      {
+        "job": 144052306492,
+        "registered": 300,
+        "complete": true,
+        "counts": {
+          "failed": 0,
+          "not_run": 0,
+          "passed": 300,
+          "skipped": 0
+        },
+        "original_downloaded_log_sha256": "24b78627cfde38c8162e42753d83cc119f43dfb742ab16e29446773ef7b9d600"
+      }
+    ]
+  },
+  "candidate_summary_selection": {
+    "task": "nexora-6t0.1.2",
+    "added_case_names": [
+      "editor.linux_twod_asset_controls",
+      "twod.cooked_product_native"
+    ],
+    "parser_tests_passed": 8,
+    "actual_original_controls_record": {
+      "source": "291a7101e6c21fd97e6d608116dcbb56f9e1184e",
+      "job": 143957214170,
+      "seconds": 78.02,
+      "status": "passed",
+      "raw_log_sha256": "b36fc2a5b59ceb04d3a6902dffa568c4b1366435eacb202a81512ee87bfc9d7b",
+      "whole_registry": "6passed/6 unchanged"
+    },
+    "current_source_native_results": {
+      "source": "6401bd554ea569140d8901dd1fe90d2825c70d4f",
+      "native_run": 47047103906,
+      "audit_run": 47064388741,
+      "audit_job": 144107543671,
+      "records": [
+        {
+          "job": 144052306535,
+          "case_id": 271,
+          "log_line": 7027,
+          "name": "twod.cooked_product_native",
+          "position": 271,
+          "seconds": 4.99,
+          "status": "passed",
+          "total": 612
+        },
+        {
+          "job": 144052306535,
+          "case_id": 573,
+          "log_line": 18701,
+          "name": "editor.linux_twod_asset_controls",
+          "position": 573,
+          "seconds": 92.1,
+          "status": "passed",
+          "total": 612
+        },
+        {
+          "job": 144052306492,
+          "case_id": 573,
+          "log_line": 13795,
+          "name": "editor.linux_twod_asset_controls",
+          "position": 261,
+          "seconds": 93.06,
+          "status": "passed",
+          "total": 300
+        }
+      ],
+      "feedback_layout_mode": "not registered at source6401; no pass inferred",
+      "receipt": "ED-WF-05-08-09-Hosted-2026-12-03.json:integrated_main6401_full_scope.native_audit"
+    },
+    "candidate_helper_sha256": "9946bfbaf0ef1228c159fc5a5aed02c88d04af89bbac4981129e305bf7a9d591",
+    "native_oracles_or_results_changed": false,
+    "final_candidate_ci_and_delivery": "pending",
+    "actual_hosted_focused_audit": {
+      "run": 47061395060,
+      "job": 144097509931,
+      "conclusion": "success",
+      "parser_tests_passed": 8,
+      "collector_decoded_log_sha256": "cba860037fad74a1d453883c69163ba4c1deb84213c747cabebb1683122afc73",
+      "artifact": {
+        "id": 15696843945,
+        "bytes": 90223,
+        "sha256": "3cc645a3b387a340c650f526ed834997a5bbfa27d2a1d08622ffed2e4235a891",
+        "executor_downloaded_or_visually_inspected": false
+      },
+      "summary": {
+        "audit_only": true,
+        "collector_source_sha": "cca59661974749f527c7cf1aeeff80f66edb3176",
+        "jobs": [
+          {
+            "additional_failure_contexts_in_artifact": 0,
+            "failed": [],
+            "failure_contexts": [],
+            "job_id": 144089858158,
+            "largest_registry": 7,
+            "largest_registry_complete": true,
+            "largest_registry_counts": {
+              "failed": 0,
+              "not_run": 0,
+              "passed": 7,
+              "skipped": 0
+            },
+            "log_sha256": "4bcf84a617299b4a1aeda09b052923f6afced3a1f303491248b504b38aefd3e9",
+            "name": "native",
+            "original_job_conclusion": "success",
+            "process_scopes": [
+              "574: Native process scope: twod-asset-controls original=0 leftovers=0 survivors=0 exit=0"
+            ],
+            "skipped": [],
+            "source_sha": "18857030f60fed6ac2ae5af2a5d1b9a2186e1f1b",
+            "workflow_cases": [
+              {
+                "case_id": 573,
+                "log_line": 1593,
+                "name": "editor.sprite_source_feedback_ui",
+                "position": 5,
+                "seconds": 1.21,
+                "status": "passed",
+                "total": 7
+              },
+              {
+                "case_id": 574,
+                "log_line": 4155,
+                "name": "editor.linux_twod_asset_controls",
+                "position": 6,
+                "seconds": 78.31,
+                "status": "passed",
+                "total": 7
+              }
+            ]
+          },
+          {
+            "additional_failure_contexts_in_artifact": 0,
+            "failed": [],
+            "failure_contexts": [],
+            "job_id": 144089857732,
+            "largest_registry": 2,
+            "largest_registry_complete": true,
+            "largest_registry_counts": {
+              "failed": 0,
+              "not_run": 0,
+              "passed": 2,
+              "skipped": 0
+            },
+            "log_sha256": "e697041f6c33e87c6ac92be197e20419d6edef9c9259cc2a9e25d47ef6b80c05",
+            "name": "windows-native",
+            "original_job_conclusion": "success",
+            "process_scopes": [],
+            "skipped": [],
+            "source_sha": "18857030f60fed6ac2ae5af2a5d1b9a2186e1f1b",
+            "workflow_cases": []
+          }
+        ],
+        "native_tests_executed": false,
+        "original_run_conclusion": "success",
+        "original_run_id": 47059113015,
+        "original_source_sha": "18857030f60fed6ac2ae5af2a5d1b9a2186e1f1b"
+      },
+      "hash_representation": "hosted job log_sha256 values hash original downloaded bytes; collector_decoded_log_sha256 hashes the executor connector-decoded collector log file"
+    },
+    "actual_dependency_case_records": {
+      "source": "1ff30a27e56a7b4901597287f3a8bdad49e904d0",
+      "native_run": 47045982090,
+      "audit_run": 47062082460,
+      "audit_job": 144099807224,
+      "native_tests_executed": false,
+      "records": [
+        {
+          "job": 144045938376,
+          "case_id": 271,
+          "log_line": 7022,
+          "name": "twod.cooked_product_native",
+          "position": 271,
+          "seconds": 4.44,
+          "status": "passed",
+          "total": 612
+        },
+        {
+          "job": 144045938376,
+          "case_id": 573,
+          "log_line": 19169,
+          "name": "editor.linux_twod_asset_controls",
+          "position": 573,
+          "seconds": 78.28,
+          "status": "passed",
+          "total": 612
+        },
+        {
+          "job": 144045938364,
+          "case_id": 573,
+          "log_line": 13972,
+          "name": "editor.linux_twod_asset_controls",
+          "position": 261,
+          "seconds": 84.38,
+          "status": "passed",
+          "total": 300
+        }
+      ],
+      "full_summary_receipt": "ED-WF-05-08-09-Hosted-2026-12-03.json:repair_source1ff_native_scope.audit.summary",
+      "integrated_main6401_cooked_record": "now independently recorded in current_source_native_results; original e1 cause remains unclassified"
+    }
+  },
+  "native_workflow_comparison_source": "6401bd554ea569140d8901dd1fe90d2825c70d4f; before separate candidate geometry port",
+  "candidate_feedback_geometry": {
+    "task": "nexora-nqn.36.1",
+    "case": "editor.sprite_source_feedback_ui",
+    "command": "NexoraSpriteSourceInspectorTests --feedback-layout",
+    "timeout_seconds": 90,
+    "logical_widths": [
+      150,
+      280,
+      1000
+    ],
+    "dpi_scales": [
+      1,
+      2
+    ],
+    "access_states": [
+      "writer",
+      "readonly",
+      "playing"
+    ],
+    "expected_observations": 18,
+    "assertions": [
+      "blocked row spacing equals measured full guidance height+itemspacing over writer baseline",
+      "Scene and World serialized bytes unchanged",
+      "all regular project file bytes unchanged",
+      "original control positions restored"
+    ],
+    "original_fixture_and_native_producer": "preserved after removing guarded mode additions; token comparison passes",
+    "original_linux_six_and_windows_two_cases": "byte restored after removing extra fixture target and seventh selection",
+    "production_runtime_or_authoring_api_changed": false,
+    "compiled_result": "PASS at source18857030/run47059113015: Linux7/7 and Windows2/2, zero skips/failures; feedback1.21s with18 unique observations. Final current-head full CI remains pending",
+    "native2x_or_rendered_image_inspection": "not established",
+    "candidate_audit_selection": "editor.sprite_source_feedback_ui also included for actual case status/timing",
+    "sha256": {
+      "Tests/EditorImGui/SpriteSourceInspectorTests.cpp": "8169f1d41c34334418f11481be64e2bcf0fd5f2086db43e47358698ff61980c7",
+      "Tests/EditorImGui/CMakeLists.txt": "93cee19280c2301c49ff003f7e5f28ecd1b7da7d7ac7057470676e7801110cc2",
+      ".github/workflows/twod-native-diagnostics.yml": "d6bd0371ddddc52c2c333a90e1d1266f49f2f7eb067d650edd7cdbfdc2acc337"
+    },
+    "initial_focused_run": {
+      "run": 47055158086,
+      "source": "6a4bcd776d8677a1bbbb66d043a355c6227a488f",
+      "conclusion": "failure",
+      "linux_job": 144076566526,
+      "linux_passed": 6,
+      "linux_failed": 1,
+      "feedback_seconds": 0.9,
+      "feedback_rows_emitted_before_failure": 13,
+      "linux_asset_controls_seconds": 88.28,
+      "windows_job": 144076566698,
+      "windows_conclusion": "success",
+      "raw_linux_log_sha256": "2d9eb8d531965f375cdca15d5be06c8c9e3b6cb748a2321100d91072f0231e04",
+      "failure": "first2x readonly row: actual spacing82, writer26, expected text234, itemspacing4",
+      "original_result_preserved": true
+    },
+    "measurement_correction": "Measure known full text via CalcTextSize within actual Inspector Begin/End before EndFrame; append no widgets; require atlas remains built. Preserve original logical viewport, exact spacing predicate/tolerance and immutable Scene/World/files/layout checks",
+    "first_correction_focused_run": {
+      "run": 47057634142,
+      "source": "8594ec226eb12bdd72ad1c533f17afe6038faec5",
+      "conclusion": "failure",
+      "linux_job": 144084904696,
+      "counts": {
+        "passed": 6,
+        "skipped": 0,
+        "failed": 1,
+        "not_run": 0
+      },
+      "feedback_seconds": 1.1,
+      "feedback_rows_emitted": 0,
+      "failure": "Subprocess aborted: next-frame ImGui TexIsBuilt assertion after outside-frame measurement could create a new font bake",
+      "windows_job": 144084904320,
+      "windows_conclusion": "success",
+      "raw_linux_log_sha256": "dfdef1cf8d6c99fd41bee720bbafbeff027da054f171db2a1485de0ed70b8d93",
+      "original_result_preserved": true
+    },
+    "dependency_source_inspection": {
+      "pinned_tag": "v1.93.1-docking",
+      "stale_local_version_not_used_as_proof": "1.91.9b",
+      "upstream_blob_ids": {
+        "imgui.h": "6e2bf908995202d5cb51297126c93f6cd2ef84fb",
+        "imgui_draw.cpp": "1b17622c0c8f089832990822819329588eb2aeb6",
+        "imgui.cpp": "e941b4bc6edb59ddc820a9b5ecadd286acc0d891"
+      }
+    },
+    "corrected_focused_linux": {
+      "run": 47059113015,
+      "source": "18857030f60fed6ac2ae5af2a5d1b9a2186e1f1b",
+      "linux_job": 144089858158,
+      "linux_conclusion": "success",
+      "registered": 7,
+      "counts": {
+        "passed": 7,
+        "skipped": 0,
+        "failed": 0,
+        "not_run": 0
+      },
+      "cases": [
+        {
+          "position": 1,
+          "total": 7,
+          "case_id": 490,
+          "name": "editor.linux_reflected_arrays",
+          "status": "passed",
+          "seconds": 12.79,
+          "log_line": 1096
+        },
+        {
+          "position": 2,
+          "total": 7,
+          "case_id": 504,
+          "name": "editor.linux_build_diagnostics",
+          "status": "passed",
+          "seconds": 8.86,
+          "log_line": 1549
+        },
+        {
+          "position": 3,
+          "total": 7,
+          "case_id": 566,
+          "name": "editor.reflected_array_ui",
+          "status": "passed",
+          "seconds": 0.39,
+          "log_line": 1556
+        },
+        {
+          "position": 4,
+          "total": 7,
+          "case_id": 567,
+          "name": "editor.reflected_inspector_ui",
+          "status": "passed",
+          "seconds": 0.59,
+          "log_line": 1564
+        },
+        {
+          "position": 5,
+          "total": 7,
+          "case_id": 573,
+          "name": "editor.sprite_source_feedback_ui",
+          "status": "passed",
+          "seconds": 1.21,
+          "log_line": 1593
+        },
+        {
+          "position": 6,
+          "total": 7,
+          "case_id": 574,
+          "name": "editor.linux_twod_asset_controls",
+          "status": "passed",
+          "seconds": 78.31,
+          "log_line": 4155
+        },
+        {
+          "position": 7,
+          "total": 7,
+          "case_id": 587,
+          "name": "editor.sprite_mask_native",
+          "status": "passed",
+          "seconds": 0.53,
+          "log_line": 4178
+        }
+      ],
+      "feedback_rows": [
+        {
+          "access": "writer",
+          "dpi": 1.0,
+          "width": 150.0,
+          "actual_width": 150.0,
+          "available": 120.0,
+          "expected_text_height": 52.0,
+          "line_height": 13.0,
+          "global_font_size": 13.0,
+          "writer_spacing": 26.0,
+          "item_spacing": 4.0,
+          "details_combo_delta": 26.0
+        },
+        {
+          "access": "writer",
+          "dpi": 1.0,
+          "width": 280.0,
+          "actual_width": 280.0,
+          "available": 250.0,
+          "expected_text_height": 26.0,
+          "line_height": 13.0,
+          "global_font_size": 13.0,
+          "writer_spacing": 26.0,
+          "item_spacing": 4.0,
+          "details_combo_delta": 26.0
+        },
+        {
+          "access": "writer",
+          "dpi": 1.0,
+          "width": 1000.0,
+          "actual_width": 1000.0,
+          "available": 984.0,
+          "expected_text_height": 13.0,
+          "line_height": 13.0,
+          "global_font_size": 13.0,
+          "writer_spacing": 26.0,
+          "item_spacing": 4.0,
+          "details_combo_delta": 26.0
+        },
+        {
+          "access": "readonly",
+          "dpi": 1.0,
+          "width": 150.0,
+          "actual_width": 150.0,
+          "available": 120.0,
+          "expected_text_height": 52.0,
+          "line_height": 13.0,
+          "global_font_size": 13.0,
+          "writer_spacing": 26.0,
+          "item_spacing": 4.0,
+          "details_combo_delta": 82.0
+        },
+        {
+          "access": "readonly",
+          "dpi": 1.0,
+          "width": 280.0,
+          "actual_width": 280.0,
+          "available": 250.0,
+          "expected_text_height": 26.0,
+          "line_height": 13.0,
+          "global_font_size": 13.0,
+          "writer_spacing": 26.0,
+          "item_spacing": 4.0,
+          "details_combo_delta": 56.0
+        },
+        {
+          "access": "readonly",
+          "dpi": 1.0,
+          "width": 1000.0,
+          "actual_width": 1000.0,
+          "available": 984.0,
+          "expected_text_height": 13.0,
+          "line_height": 13.0,
+          "global_font_size": 13.0,
+          "writer_spacing": 26.0,
+          "item_spacing": 4.0,
+          "details_combo_delta": 43.0
+        },
+        {
+          "access": "playing",
+          "dpi": 1.0,
+          "width": 150.0,
+          "actual_width": 150.0,
+          "available": 120.0,
+          "expected_text_height": 52.0,
+          "line_height": 13.0,
+          "global_font_size": 13.0,
+          "writer_spacing": 26.0,
+          "item_spacing": 4.0,
+          "details_combo_delta": 82.0
+        },
+        {
+          "access": "playing",
+          "dpi": 1.0,
+          "width": 280.0,
+          "actual_width": 280.0,
+          "available": 250.0,
+          "expected_text_height": 26.0,
+          "line_height": 13.0,
+          "global_font_size": 13.0,
+          "writer_spacing": 26.0,
+          "item_spacing": 4.0,
+          "details_combo_delta": 56.0
+        },
+        {
+          "access": "playing",
+          "dpi": 1.0,
+          "width": 1000.0,
+          "actual_width": 1000.0,
+          "available": 984.0,
+          "expected_text_height": 13.0,
+          "line_height": 13.0,
+          "global_font_size": 13.0,
+          "writer_spacing": 26.0,
+          "item_spacing": 4.0,
+          "details_combo_delta": 43.0
+        },
+        {
+          "access": "writer",
+          "dpi": 2.0,
+          "width": 150.0,
+          "actual_width": 150.0,
+          "available": 120.0,
+          "expected_text_height": 52.0,
+          "line_height": 13.0,
+          "global_font_size": 26.0,
+          "writer_spacing": 26.0,
+          "item_spacing": 4.0,
+          "details_combo_delta": 26.0
+        },
+        {
+          "access": "writer",
+          "dpi": 2.0,
+          "width": 280.0,
+          "actual_width": 280.0,
+          "available": 250.0,
+          "expected_text_height": 26.0,
+          "line_height": 13.0,
+          "global_font_size": 26.0,
+          "writer_spacing": 26.0,
+          "item_spacing": 4.0,
+          "details_combo_delta": 26.0
+        },
+        {
+          "access": "writer",
+          "dpi": 2.0,
+          "width": 1000.0,
+          "actual_width": 1000.0,
+          "available": 984.0,
+          "expected_text_height": 13.0,
+          "line_height": 13.0,
+          "global_font_size": 26.0,
+          "writer_spacing": 26.0,
+          "item_spacing": 4.0,
+          "details_combo_delta": 26.0
+        },
+        {
+          "access": "readonly",
+          "dpi": 2.0,
+          "width": 150.0,
+          "actual_width": 150.0,
+          "available": 120.0,
+          "expected_text_height": 52.0,
+          "line_height": 13.0,
+          "global_font_size": 26.0,
+          "writer_spacing": 26.0,
+          "item_spacing": 4.0,
+          "details_combo_delta": 82.0
+        },
+        {
+          "access": "readonly",
+          "dpi": 2.0,
+          "width": 280.0,
+          "actual_width": 280.0,
+          "available": 250.0,
+          "expected_text_height": 26.0,
+          "line_height": 13.0,
+          "global_font_size": 26.0,
+          "writer_spacing": 26.0,
+          "item_spacing": 4.0,
+          "details_combo_delta": 56.0
+        },
+        {
+          "access": "readonly",
+          "dpi": 2.0,
+          "width": 1000.0,
+          "actual_width": 1000.0,
+          "available": 984.0,
+          "expected_text_height": 13.0,
+          "line_height": 13.0,
+          "global_font_size": 26.0,
+          "writer_spacing": 26.0,
+          "item_spacing": 4.0,
+          "details_combo_delta": 43.0
+        },
+        {
+          "access": "playing",
+          "dpi": 2.0,
+          "width": 150.0,
+          "actual_width": 150.0,
+          "available": 120.0,
+          "expected_text_height": 52.0,
+          "line_height": 13.0,
+          "global_font_size": 26.0,
+          "writer_spacing": 26.0,
+          "item_spacing": 4.0,
+          "details_combo_delta": 82.0
+        },
+        {
+          "access": "playing",
+          "dpi": 2.0,
+          "width": 280.0,
+          "actual_width": 280.0,
+          "available": 250.0,
+          "expected_text_height": 26.0,
+          "line_height": 13.0,
+          "global_font_size": 26.0,
+          "writer_spacing": 26.0,
+          "item_spacing": 4.0,
+          "details_combo_delta": 56.0
+        },
+        {
+          "access": "playing",
+          "dpi": 2.0,
+          "width": 1000.0,
+          "actual_width": 1000.0,
+          "available": 984.0,
+          "expected_text_height": 13.0,
+          "line_height": 13.0,
+          "global_font_size": 26.0,
+          "writer_spacing": 26.0,
+          "item_spacing": 4.0,
+          "details_combo_delta": 43.0
+        }
+      ],
+      "feedback_observations": 18,
+      "fixture_sha256": "8169f1d41c34334418f11481be64e2bcf0fd5f2086db43e47358698ff61980c7",
+      "raw_linux_log_sha256": "33c79d00780668040223dbc8ef9d175d6f92c6cd765da6ba33b2e63a852dde68",
+      "native_controls_process_scope": "original=0 leftovers=0 survivors=0 exit=0",
+      "native2x_or_image_inspection": "not established",
+      "windows": {
+        "job": 144089857732,
+        "conclusion": "success",
+        "registered": 2,
+        "counts": {
+          "passed": 2,
+          "skipped": 0,
+          "failed": 0,
+          "not_run": 0
+        },
+        "cases": [
+          {
+            "position": 1,
+            "total": 2,
+            "case_id": 42,
+            "name": "showcase.windows_state_export",
+            "status": "passed",
+            "seconds": 7.07,
+            "log_line": 930
+          },
+          {
+            "position": 2,
+            "total": 2,
+            "case_id": 295,
+            "name": "editor.windows_build_workflow",
+            "status": "passed",
+            "seconds": 177.84,
+            "log_line": 938
+          }
+        ],
+        "total_seconds": 184.95,
+        "raw_log_sha256": "31fedd2211e66a706d15b1da176b68fee462ea26c7aa87cc0d8bf261f1f7f5b1",
+        "artifact": {
+          "id": 15695957967,
+          "bytes": 35853,
+          "sha256": "e207a2a7807428a6a3f62917908bbf3056d5dedcda1bf21d4d9488714476eb43",
+          "executor_downloaded_or_visually_inspected": false
+        }
+      },
+      "artifact": {
+        "id": 15697406124,
+        "bytes": 524891,
+        "sha256": "d280520f3ab4f08d3e79139ddad29e10776503da4bc8c1ffc565e33c977d896e",
+        "uploaded": true,
+        "executor_downloaded_or_visually_inspected": false
+      },
+      "run_conclusion": "success"
+    },
+    "connector_log_hash_representation": "raw_linux_log_sha256 and raw_log_sha256 in focused proof fields refer to executor connector-decoded log files; hosted original downloaded-byte hashes are recorded separately in candidate_summary_selection.actual_hosted_focused_audit.summary.jobs"
+  },
+  "raw_log_control_retry": {
+    "task": "nexora-6t0.1.3",
+    "original_collector_source": "cca59661974749f527c7cf1aeeff80f66edb3176",
+    "original_audit_run": 47062827095,
+    "original_audit_job": 144102290000,
+    "original_conclusion": "failure",
+    "original_native_source": "6401bd554ea569140d8901dd1fe90d2825c70d4f",
+    "original_native_run": 47047103906,
+    "original_native_job": 144052306492,
+    "original_native_job_conclusion": "success",
+    "original_errors": [
+      "job-log API: the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway",
+      "fallback run-log client: original run still in progress at collection time"
+    ],
+    "collector_decoded_log_sha256": "874de4231691079ad1f0d85a19acebfd945b1ccfb66adccadae586c29ccaff0e",
+    "artifact": {
+      "id": 15697653184,
+      "bytes": 521,
+      "sha256": "225d7f9a203593077406679ec832251234fb856a6075e2636871d2e6fc0ebad2",
+      "executor_downloaded_or_visually_inspected": false
+    },
+    "repair": "Retry exact CLI control-sequence opt-in rejection with --allow-escape-sequences only for raw API output to owned file; retain diagnostic in artifact and summary. Legacy CLIs and unrelated failures retain original paths. Identity/parser/redaction/native conclusions unchanged.",
+    "static_tests_passed": 10,
+    "test_coverage": [
+      "compatible legacy raw download",
+      "modern explicit control-sequence rejection then byte-identical download and original hash",
+      "original mixed pass/skip/failure preserved",
+      "no literal terminal controls in JSON console output",
+      "unrelated auth/API failures never opt in and remain failed"
+    ],
+    "corrected_hosted_audit": {
+      "run": 47064388741,
+      "job": 144107543671,
+      "collector_source": "e4efa40dfffa8c0681ab0204f0eb4d52bdf15b16",
+      "conclusion": "success",
+      "parser_tests_passed": 10,
+      "both_original_jobs_exercised_escape_opt_in": true,
+      "initial_rejections_retained": [
+        {
+          "job": 144052306535,
+          "errors": [
+            {
+              "error": "the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway\n",
+              "exit": 1,
+              "method": "job-log-api"
+            }
+          ]
+        },
+        {
+          "job": 144052306492,
+          "errors": [
+            {
+              "error": "the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway\n",
+              "exit": 1,
+              "method": "job-log-api"
+            }
+          ]
+        }
+      ],
+      "artifact": {
+        "id": 15698746934,
+        "bytes": 1119660,
+        "sha256": "70a0e8ae893eeca076c27bcd0ed940030ebacc4b5a786eb44c133d698ca00d5b",
+        "executor_downloaded_or_visually_inspected": false
+      },
+      "full_receipt": "ED-WF-05-08-09-Hosted-2026-12-03.json:integrated_main6401_full_scope.native_audit"
+    },
+    "native_tests_executed": false,
+    "original_failed_collector_result_preserved": true
   }
 }

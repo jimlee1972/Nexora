@@ -231,7 +231,24 @@ editing and creation; native acceptance independently inspects saved codec bytes
 Inspector metadata and read-only reopening. See the
 [file contract](../Editor/README.md#existing-main-project-sprite-source-edits).
 
+The separate `editor.sprite_source_feedback_ui` case uses the Inspector fixture's
+`--feedback-layout` mode for writable/read-only/Play at150/280/1000 logical widths and1x/2x.
+Existing visible control centers and font measurement verify the full blocked-feedback row
+reservation, conserving Scene/World/project bytes and restoring layout. The default fixture,
+native producer and original90s case retain their behavior; the new case has its own90s bound.
+✅ Source18857030 passes all18 Linux observations in1.21s; its focused Linux registry passes7/7.
+The measurement runs inside the actual Inspector's balanced Begin/End before EndFrame, keeping
+the prebuilt atlas intact. Full current-head CI and native/image gates remain separate; see
+[the source-specific feedback scope](../../Tools/Build/evidence/EditorWorkflow/Narrow-Sprite-Feedback-Linux.md).
+
 ## Main Atlas and Clip authoring controls
+
+✅ Integrated main6401 Build47047103906 now succeeds: Linux611/one font skip/612 and dedicated
+Editor300/300, plus successful Mac/Windows and four cloud profiles with86 required tests.
+Both Linux jobs pass SDK33/seven rejects/Stop, reimport70, interleaved5/13, native Atlas/Clip and
+GUI save/read-only/Build/source-free relocation. Corrected read-only audit47064388741 records
+their exact source/timing/hash data. Final own PR-head CI and native2x/image/physical gates stay
+separate; the ordered receipt below preserves every earlier failed source.
 
 ✅ Original sourcee1 hosted cases pass native Atlas/Clip authoring, GUI save/read-only reopen,
 Build and a source-free relocated Player. SDK reload33/rejections7, services five phases,
@@ -251,8 +268,9 @@ does not change the original native authoring/Build cases. ✅ The native 1x cas
 source `291a7101`, with ten captures and ten conserved authored hashes. Artifact inspection and
 full applicable CI remain pending; see [the exact-source result](../../Tools/Build/evidence/EditorWorkflow/Compact-Atlas-Clip-Hosted-2026-12-03.md).
 
-The manual 2D diagnostics entry requires this case alongside its existing five Linux regressions
-and retains its Atlas/Clip evidence. Focused results do not substitute for full applicable CI.
+The manual 2D diagnostics entry requires this case, the existing five Linux regressions and the
+separate Sprite feedback layout case, retaining Atlas/Clip evidence. Focused results do not
+substitute for full applicable CI.
 
 Read-only log analysis uses the separate manual **Editor Evidence Audit** entry. Its `actions: read`
 grant must stay outside reusable native workflows; skipped jobs still participate in GitHub's

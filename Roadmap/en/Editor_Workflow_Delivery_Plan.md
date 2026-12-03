@@ -1,5 +1,26 @@
 # Editor script workflow and Sprite integration delivery
 
+### Own PR851 sourceb17: full Linux validation failed (2026-12-03)
+
+Manual Build47066131504 Linux desktop completes613 cases:611 passed, one portable-font skip,
+one `twod.cooked_product_native` failure in3.67s. The resize/movement conjunction prints neither
+value, so its cause remains unknown. ✅ SDK reload975.56s, reimport270.56s, interleaved203.92s,
+GUI source workflow154.08s, native Atlas/Clip34.69s and feedback UI0.78s pass separately.
+Read-only audit47078254013 retains exact source/job/hash evidence without rerunning native tests.
+PR851 remains draft and cannot merge after this failure. Actual report diagnostics and product
+artifact retention are added pending current-source manual validation; predicates,900 frames,
+waits and90s stay unchanged. Full ED-WF/platform/image gates and milestone counts stay open.
+See [the source-bound record](../../Tools/Build/evidence/EditorWorkflow/ED-WF-05-08-09-Hosted-2026-12-03.md).
+
+✅ Separately completed scopes: source18857030 manual diagnostics47059113015 passes Linux7/7
+and Windows2/2, including18 narrow Sprite feedback geometry observations. Integrated main6401
+Build47047103906 now succeeds, including Linux611/one font skip/612 and Editor300/300,
+macOS491/one font skip/492 and Windows520/one font skip/521. SDK33/seven rejects/Stop,
+reimport70, interleaved5/13 and GUI save/read-only/Build/source-free relocation pass in both Linux
+jobs; corrected read-only audit47064388741 records their exact source/timing/hash data.
+These source-bound results and remaining final-own-head full/image/native2x gates
+are recorded in the linked receipts below; ED-WF parent acceptance and milestone counts stay unchanged.
+
 ### ED-WF-05 → ED-WF-08 → ED-WF-09: hosted sourcee1 review (2026-12-03)
 
 ✅ Original native SDK33/seven rejects/Stop cancellation, services five phases, reimport70,

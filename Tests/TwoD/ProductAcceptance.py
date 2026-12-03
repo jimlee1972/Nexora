@@ -202,6 +202,11 @@ def native(app, compiler, package, base_env, audio):
         (package / 'native.log').write_text(stdout + stderr, encoding='utf-8')
         assert process.returncode == 0, stderr
         value = json.loads(report.read_text())
+        # Keep actual observations available even when a later predicate rejects the run.
+        print(json.dumps({'resize_generations': value.get('resize_generations'),
+                          'entity_x': value.get('entity_x'),
+                          'acknowledged_save_position': saved,
+                          'native_product_observation': value}), flush=True)
         # A resize may invalidate a submitted image. Reconcile every draw with actual
         # surface diagnostics; only successful presentations count as delivered frames.
         assert value['ui_frames'] == value['sprite_instanced_draws'] == 900, value

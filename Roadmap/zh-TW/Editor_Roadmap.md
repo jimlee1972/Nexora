@@ -1,15 +1,57 @@
 # Nexora 圖形化 Editor Roadmap
 
-### 可重用原生流程的核對權限：待手動 CI
+### 自身 PR851 sourceb17：完整 Linux 驗證失敗（2026-12-03）
+
+手動 Build47066131504 的 Linux desktop 完成613項：611通過、一項字型跳過，
+一項 `twod.cooked_product_native` 在3.67秒失敗。resize／movement 合取斷言未印出數值，
+成因仍不明。✅ SDK重載975.56秒、重新匯入270.56秒、交錯203.92秒、GUI來源流程154.08秒、
+原生Atlas／Clip34.69秒及提示UI0.78秒分開通過。唯讀 audit47078254013 保留精確來源／
+工作／雜湊，未重跑原生測試。PR851維持草稿，失敗後不可合併。已補入實際報告診斷與
+product產物保留，待對應來源手動驗證；斷言、900 frames、等待及90秒限制維持不變。
+完整ED-WF／平台／畫面關卡與里程碑計數仍未完成。
+詳見[對應來源紀錄](../../Tools/Build/evidence/EditorWorkflow/ED-WF-05-08-09-Hosted-2026-12-03.md)。
+
+### ✅ 窄版 Sprite 提示：18組 Linux 幾何觀察已驗證
+
+獨立90秒 Inspector fixture 模式將歷史18組觀察納入正式案例：可寫／唯讀／Play、
+150／280／1000邏輯寬度與1x／2x。實際控制間距須保留獨立量測的完整禁止編輯提示，
+並檢查 Scene／World／專案位元組不變與位置還原。原六個 Linux 診斷增加第七案例及
+fixture target；Windows 案例、原預設 fixture／原生產生器與執行期 UI 不變。
+手動 diagnostics47059113015 在 source18857030 通過提示案例1.21秒、全部18組不重複觀察，
+七個 Linux 案例全數通過、零跳過／失敗。原生資產控制78.31秒通過，10個編輯檔案不變，
+程序範圍0/0/0/0。量測使用實際 Inspector 的有效字型／frame；前兩個失敗量測版本保留。
+最終當前版本完整 CI、原生2x及畫面／實體關卡分開維持。
+詳見[範圍](../../Tools/Build/evidence/EditorWorkflow/Narrow-Sprite-Feedback-Linux.md)。
+
+### ✅ 可重用原生流程的核對權限：獨立手動入口已驗證
 
 PR845／846 已在外部合併。新整合 main `9e893c71` 的手動 Build47044020940 啟動即失敗、
 零工作：巢狀 evidence-audit 要求 `actions: read`，但呼叫端未授予。修正將核對移至獨立、
 僅手動且不可重用的入口，原生流程逐位元組恢復為已原生驗證的291版本，並加入本機權限鏈回歸。
-七項回歸、原始圖拒絕與修正後12個入口的靜態核對通過；目前來源的完整 CI／交付仍待完成。
+七項回歸、原始圖拒絕與修正後12個入口的靜態核對通過。PR848／849 其後已在外部合併；
+整合 main6401 的獨立 audit47047162372 實際通過八項解析檢查，保留 e1 原結論、不執行原生測試。
+完整手動 Build47047103906 其後已成功；後續自身 PR 的 CI／審查仍須通過。
+同一 main6401 的四個選定 cloud profile 通過86項必要測試、零跳過；Linux611／一項字型
+跳過／612、獨立 Editor300/300，以及 Mac／Windows 工作成功。
+候選摘要明列原生控制92.10秒／93.06秒及 cooked-product4.99秒通過。
+✅ collectorcca59661 的雲端唯讀 audit47061395060 實際驗證新版 helper，讀取原始 source18857030
+提示1.21秒／控制78.31秒通過及不變的7/7+2/2完整清單；未執行原生測試。
+✅ 修正後 collectore4efa40d 的 audit47064388741 通過十項測試，核對原始 main6401 Linux
+紀錄，兩個日誌下載都實際使用 CLI opt-in 重試。失敗 collector47062827095 維持失敗；
+最終自身 PR 提交 CI 與實體／畫面關卡分開維持。
 先前直接核對成功不驗收巢狀呼叫圖。[失敗與範圍](../../Tools/Build/evidence/EditorWorkflow/Audit-Permissions-2026-12-03.md)
 保留原始錯誤，ED-WF／實體與里程碑關卡分開維持。
 
 ### ED-WF-05 → ED-WF-08 → ED-WF-09：對應來源雲端結果（2026-12-03）
+
+✅ 整合 main `6401bd55` 的 Build47047103906 分開完成 macOS desktop：492項中491通過、
+一項字型跳過；Windows desktop：521項中520通過、一項字型跳過，均零失敗。
+兩者均明列 Atlas／Clip 與預設 Sprite Inspector widget 的1x／2x通過。整個 Build 現已成功：
+23個工作成功、一個預期的可選診斷跳過。Linux desktop611／一項字型跳過／612、獨立
+Editor300/300；兩者皆通過 SDK33次／七次拒絕／Stop取消、重新匯入70次、交錯5／13，
+以及 GUI 儲存／唯讀／Build／刪除來源後搬移 Player。修正後 audit47064388741 記錄實際
+時間與原始雜湊。候選提示新模式、最終自身 PR 提交 CI、原生2x及畫面／實體關卡分開維持。
+精確紀錄見下列依序收據；較早 source1ff 的完整成功也分開綁定。
 
 ✅ `e1aeace8` 的原始原生 SDK 重載完成33次替換／七次拒絕與 Stop 取消；五階段服務、
 重新匯入70次、交錯5／13，以及 GUI 儲存／唯讀重開／Build／刪除來源後搬移 Player 均通過。

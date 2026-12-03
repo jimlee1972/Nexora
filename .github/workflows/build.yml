@@ -155,6 +155,7 @@ jobs:
             build/${{ matrix.preset }}/artifacts/showcase-linux-vulkan*/
             build/${{ matrix.preset }}/artifacts/metal-scene.ppm
             build/${{ matrix.preset }}/artifacts/twod-linear*
+            build/${{ matrix.preset }}/artifacts/twod-product-native/
             build/${{ matrix.preset }}/artifacts/hd2d-zig-*/
             build/${{ matrix.preset }}/artifacts/source-player/
             build/${{ matrix.preset }}/artifacts/editor-sprite-sources/

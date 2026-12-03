@@ -22,9 +22,30 @@ that separate source is recorded explicitly. Artifact inspection, full current-h
 2x and physical-host acceptance remain pending. Earlier-source probe passes do not validate this port.
 
 The existing manual **2D Native Regression Diagnostics** entry also builds the controls fixture,
-requires all six Linux cases (the original five plus the controls case), and uploads Atlas/Clip
+requires all seven Linux cases (the prior six plus Sprite feedback layout), and uploads Atlas/Clip
 outputs. Its Windows cases are unchanged. This focused run supplies only its selected scope;
 the applicable full Build still gates merging.
+
+The focused Linux job additionally builds the cooked-product host/compiler and requires the
+original `twod.cooked_product_native` case separately after the seven Editor cases. Its report
+and acknowledged SAVE position are emitted before final assertions, and both focused/full desktop
+uploaders retain `artifacts/twod-product-native/` on failure. Native commands,900 frames, waits,
+predicates and90s remain intact. This diagnostic addition awaits manual validation at its source.
+Original sourceb17 full Linux records611 passed/one font skip/one cooked-product failure/613;
+read-only audit47078254013 preserves that failure and its raw hash. Actual conjunction values
+were absent there, as in sourcee1; no cause is inferred from later passes.
+
+`editor.sprite_source_feedback_ui` reuses the actual Inspector fixture in its separate
+`--feedback-layout` mode: writable/read-only/Play at150/280/1000 logical widths and1x/2x.
+Blocked feedback must reserve the font-measured wrapped height plus item spacing relative to
+the writer baseline. Scene, World and project files remain byte-identical; original control
+positions are restored. Its90s case and direct test-only ImGui dependency preserve the default
+fixture/native producer and original assertions. ✅ Source18857030 passes18 Linux observations
+in1.21s and all seven selected cases; final current-head full CI remains pending. Text measurement
+runs inside the actual Inspector Begin/End before EndFrame and requires its prebuilt atlas intact;
+the [source-bound receipt](evidence/EditorWorkflow/Narrow-Sprite-Feedback-Linux.md) preserves both
+initial failed measurements.
+These are UI geometry checks; native2x and rendered-image inspection remain separate.
 
 The separate manual **Editor Evidence Audit** entry reads retained same-repository logs.
 Supply the original run ID, exact source SHA and completed job IDs. The hosted collector uses
@@ -34,13 +55,33 @@ original failed conclusion. Its own source and the audited source are separate f
 diagnostics still run their original jobs; audit success never satisfies a native merge gate.
 This performs evidence analysis where the logs reside; executor network settings are unchanged.
 
-The audit entry is deliberately not reusable. Native callers grant only `contents: read`; an
-audit job requesting `actions: read` inside their reusable workflow invalidates the call graph
+Some GitHub CLI versions reject control sequences in original job logs. Only after that exact
+CLI rejection, the collector retries the raw job-log API with `--allow-escape-sequences`, directing
+bytes to its owned file. Older CLIs retain their normal path. Original bytes and hashes are
+preserved; concise output remains JSON-encoded and parsing/identity/native conclusions stay
+unchanged. Per-job `download_errors` retain the initial rejection even after a successful retry.
+Unrelated API/auth failures follow the existing fallback and remain failures if both readers fail.
+
+The concise case selection includes the registered native Atlas/Clip controls and cooked-product
+Player cases. This exposes their original status and timing alongside the ordered workflow
+cases; it does not rerun tests or infer the cause of an earlier failure from a later pass.
+
+The audit entry is deliberately not reusable. The original contents-only native call chain rejects
+an audit job requesting `actions: read` inside its reusable workflow and invalidates the call graph
 even when that job is skipped. Original integrated-main Build47044020940 fails before any job
 starts for exactly this reason. The independent audit entry keeps its own job-scoped read
-permission without increasing Build/cloud/native grants. Earlier successful direct audits below
+permission independently of native caller grants. Earlier successful direct audits below
 used the historical combined entry and did not validate its reusable call chain.
 See [the original failure and repair scope](evidence/EditorWorkflow/Audit-Permissions-2026-12-03.md).
+
+✅ Standalone manual audit47047162372 succeeds at integrated main6401, including eight parser
+tests and unchanged original e1 failure/pass/skip records. It runs no native tests. Fresh full
+Build47047103906 at the same source has since completed successfully:23 successful jobs and one
+expected optional diagnostics skip, Linux611/one font skip/612 and dedicated Editor300/300.
+✅ Corrected collectore4efa40d audit47064388741 verifies both original Linux logs and its ten tests,
+actually exercising the raw-control opt-in path. Exact source/timing/hash records and the retained
+failed collector are in the linked scope. Final own PR-head full CI, native2x and image/physical
+gates remain separate; audit success never replaces native execution.
 
 Static checks use pinned PyYAML6.0.3 from `documentation-requirements.txt`:
 
