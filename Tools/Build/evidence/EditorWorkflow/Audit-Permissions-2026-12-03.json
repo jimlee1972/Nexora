@@ -262,13 +262,30 @@
     "original_fixture_and_native_producer": "preserved after removing guarded mode additions; token comparison passes",
     "original_linux_six_and_windows_two_cases": "byte restored after removing extra fixture target and seventh selection",
     "production_runtime_or_authoring_api_changed": false,
-    "compiled_result": "NOT RUN; pending user-authorized manual focused/full Actions",
+    "compiled_result": "Initial source6a4b focused run47055158086 failed; corrected window-font measurement pending manual Actions",
     "native2x_or_rendered_image_inspection": "not established",
     "candidate_audit_selection": "editor.sprite_source_feedback_ui also included for actual case status/timing",
     "sha256": {
-      "Tests/EditorImGui/SpriteSourceInspectorTests.cpp": "688431336a134bbf30530b52a4ce29a27014f8c5f0a82a1f9cad58cc9acd8d22",
+      "Tests/EditorImGui/SpriteSourceInspectorTests.cpp": "8875b6cd48493e35e79d3f11886114520c91d65acef013aabf3e7dc6c244a6d8",
       "Tests/EditorImGui/CMakeLists.txt": "93cee19280c2301c49ff003f7e5f28ecd1b7da7d7ac7057470676e7801110cc2",
       ".github/workflows/twod-native-diagnostics.yml": "d6bd0371ddddc52c2c333a90e1d1266f49f2f7eb067d650edd7cdbfdc2acc337"
-    }
+    },
+    "initial_focused_run": {
+      "run": 47055158086,
+      "source": "6a4bcd776d8677a1bbbb66d043a355c6227a488f",
+      "conclusion": "failure",
+      "linux_job": 144076566526,
+      "linux_passed": 6,
+      "linux_failed": 1,
+      "feedback_seconds": 0.9,
+      "feedback_rows_emitted_before_failure": 13,
+      "linux_asset_controls_seconds": 88.28,
+      "windows_job": 144076566698,
+      "windows_conclusion": "success",
+      "raw_linux_log_sha256": "2d9eb8d531965f375cdca15d5be06c8c9e3b6cb748a2321100d91072f0231e04",
+      "failure": "first2x readonly row: actual spacing82, writer26, expected text234, itemspacing4",
+      "original_result_preserved": true
+    },
+    "measurement_correction": "Use actual Inspector FontRefSize cached at Begin for CalcTextSizeA; retain original logical viewport dimensions, exact spacing predicate/tolerance and immutable file/Scene/layout checks"
   }
 }

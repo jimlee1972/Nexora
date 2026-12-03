@@ -121,10 +121,7 @@ void Run(float dpi, bool feedbackLayout = false) {
   const auto initial = scene.PrepareSave()->Bytes();
   editor::ProductShell shell;
   editor::imgui::EditorImGuiHost ui;
-  if (feedbackLayout)
-    ui.SetDisplay(1600 * dpi, 1200 * dpi, dpi);
-  else
-    ui.SetDisplay(1600, 1200, dpi);
+  ui.SetDisplay(1600, 1200, dpi);
   Access::ConfigureSyntheticInput(ui);
   auto *workspace = &writer;
   auto *current = &content;
@@ -277,15 +274,19 @@ void Run(float dpi, bool feedbackLayout = false) {
       const auto combo = point(0), details = point(3);
       const auto available = window->WorkRect.GetWidth();
       Check(available > 0, "feedback content width is empty");
-      const auto expected =
-          ImGui::CalcTextSize("Source editing requires a writable project and stopped Play.",
-                              nullptr, false, available);
+      // Outside Begin(), the global font size may differ from this window's logical size.
+      const auto fontSize = window->FontRefSize;
+      Check(std::isfinite(fontSize) && fontSize > 0, "Inspector font reference is unavailable");
+      const auto expected = ImGui::GetFont()->CalcTextSizeA(
+          fontSize, FLT_MAX, available,
+          "Source editing requires a writable project and stopped Play.");
       const auto spacing = details[1] - combo[1];
       if (!blocked)
         writerSpacing[index] = spacing;
       std::cout << "FEEDBACK access=" << access << " dpi=" << dpi << " width=" << observationWidth
                 << " actual_width=" << window->Size.x << " available=" << available
-                << " expected_text_height=" << expected.y << " line_height=" << ImGui::GetFontSize()
+                << " expected_text_height=" << expected.y << " line_height=" << fontSize
+                << " global_font_size=" << ImGui::GetFontSize()
                 << " writer_spacing=" << writerSpacing[index]
                 << " item_spacing=" << ImGui::GetStyle().ItemSpacing.y
                 << " details_combo_delta=" << spacing << '\n';

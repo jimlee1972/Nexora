@@ -22,8 +22,20 @@ native event shortcut, runtime UI change or relaxed original oracle is introduce
 
 The existing manual diagnostics entry builds this fixture and requires seven Linux cases,
 retaining its previous six and both Windows cases. Source restoration, original fixture token
-comparison, touched C++ formatting and workflow/CMake checks pass. The new compiled mode is
-**registered, NOT RUN**; user-authorized manual focused/full Actions remain required.
+comparison, touched C++ formatting and workflow/CMake checks pass. The first manual run
+`47055158086` at `6a4bcd776d8677a1bbbb66d043a355c6227a488f` completed with Linux **6/7 passed**:
+the prior six cases passed, including native asset controls88.28s, while the new feedback case
+failed0.90s. Both unchanged Windows cases passed. Thirteen feedback rows were emitted before
+failure: all nine1x rows passed, followed by three2x writer rows and the first2x read-only row.
+The latter compared actual82-unit spacing against writer26 plus an incorrectly measured234-unit
+text height and4-unit item spacing. The complete log is retained with its SHA256 in the
+[machine receipt](Audit-Permissions-2026-12-03.json); this original failed result remains failed.
+
+The correction restores the fixture's original logical viewport dimensions and measures text
+using the Inspector's `FontRefSize`, captured by ImGui at `Begin()`. The old measurement used
+the26px global font after leaving that window, although its controls used13 logical units.
+The exact spacing predicate, tolerance, file/Scene invariants and restoration checks remain
+unchanged. Corrected compiled validation and full current-head CI are **pending**.
 This is real UI geometry, not native2x or rendered-image inspection. The older18/native1x result
 below remains bound to its failed source56 cohort and does not qualify this candidate.
 
