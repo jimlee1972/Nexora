@@ -444,7 +444,7 @@ def verify_startup_stop(native, editor_path, project, evidence, environment, sou
         require("nexora startup-stop callback entered" in diagnostics and
                 "nexora startup-stop callback returned" not in diagnostics and
                 "player native ready:" not in diagnostics,
-                "Startup Stop was not observed before callback return and presentation")
+                "Startup Stop was not observed before callback return and two-frame readiness")
         require(hashes(project / "Build/預覽 Game") == published,
                 "Stopping startup changed the published package")
         editor.close()

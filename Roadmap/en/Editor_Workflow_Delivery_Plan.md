@@ -4,7 +4,7 @@
 
 The open `nexora-whr.10` followup now adds a separate real SDK-built Player run whose
 `gameplay.start` hands native foreground focus back to its owning Editor, reports entry through
-child stderr and waits before its first presentation. One actual Stop click must reach Cancelled
+child stderr and waits before its two-presented-frame Ready report. One actual Stop click must reach Cancelled
 and drain the complete process tree within 15 seconds, before callback return or Player-ready;
 published package hashes must remain unchanged. The original ready-state Stop, normal close,
 stale/cancel, Unicode settings and authored-file checks remain. A separate startup receipt and

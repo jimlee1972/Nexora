@@ -458,7 +458,7 @@ Its real start callback returns foreground focus to the owning Editor before sle
 startup cancellation case does not attach input queues to a deliberately blocked child UI thread.
 Only a child-output entry marker admits the Stop gesture. The original 15-second stop budget
 includes the single input gesture and complete Cancelled/process-tree drain, and neither callback
-return nor first presentation may occur. The temporary source is restored on every exit; the
+return nor the two-presented-frame Ready report may occur. The temporary source is restored on every exit; the
 ordinary ready-state launch/close/Stop and source/artifact preservation cases still run afterward.
 `startup-stop.stderr.*` and the `startup_stop` receipt section retain separate observations.
 Native execution of this additional scenario remains pending an explicit manual Action.
