@@ -4011,19 +4011,20 @@ Replay
 
 ## V2-M7 — Navigation / Crowd / AI V2
 
-> **Runtime cell 導航需求接線，待驗收（2026-12-04）：** 選配 AIIntegration owner 將
+> **✅ Runtime cell 導航 Linux 參考實作已驗收（2026-12-04）：** 選配 AIIntegration owner 將
 > 實際 StreamingManager 核准 residency／occupied pin 接到 cooked tile 的 Core 工作，具備
 > occupied／鄰近優先配額、有界卸載、過期路徑拒絕與明確失敗重試。Runtime 與核心 AI
-> 未新增反向依賴。Client recipe 新增原生案例，現為 client28／headless16；詳見
-> [契約與驗證狀態](../../Tests/Runtime/navmesh-cell-streaming-validation.md)。
+> 未新增反向依賴。兩個 client link mode 的新增案例均於手動 Build 47156396622、來源
+> `fb26d3b8` 通過；四組 Linux profile 共 88 次執行，無跳過／失敗（每種 link mode 為
+> client28／headless16）。詳見[來源綁定原生證據](../../Tests/Runtime/navmesh-cell-streaming-validation.md)。
 > Recast／匯入、動態 revision／障礙與 production V2-M7 gate 仍未結案。
 
-> **烘焙網格串流實作，待手動驗收（2026-12-02）：** AI 已加入有界版本化三角面 Tile、
-> 真實目錄來源與 Core 讀取／解碼 Job、共邊 Portal、原子常駐拓樸替換／卸載，以及經既有
-> 查詢排程器產生、驗證世代的表面路徑。已撰寫檔案／取消／Worker 生命週期、上限、接縫
-> 缺口與同大小替換過期測試，但**尚未編譯或執行**。詳見
-> [驗證狀態](../../Tests/AI/navmesh-streaming-validation.md)。Recast 烘焙、自動分區需求／Pin、
-> 動態障礙與正式 V2-M7 驗收仍未完成。
+> **✅ 烘焙網格串流 Linux 參考實作已驗收（2026-12-04）：** 有界版本化三角面 Tile、
+> 真實目錄／Core 讀取解碼 Job、共邊 Portal、原子拓樸替換／卸載與世代驗證表面路徑，
+> 已於上述來源四組 Linux profile 通過 `ai.navmesh_streaming`。案例涵蓋檔案／取消／Worker
+> 生命週期、配額、接縫缺口與同大小替換過期；詳見
+> [驗收證據](../../Tests/AI/navmesh-streaming-validation.md)。Recast 烘焙、動態障礙與正式
+> V2-M7 驗收仍未完成。
 
 > **施工狀態：進行中。** 第一個 portable vertical slice 新增 renderer-free 的 `NexoraAI`
 > module，包含 hierarchical region/node routing、hard-budget navigation query scheduler、

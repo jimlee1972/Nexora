@@ -49,4 +49,7 @@ own only the existing streamer's immutable source/key/result state. Destruction 
 waiting; stop/retire pool work before unloading module code. There is no HLOD-to-collision policy,
 hot revision replacement, dynamic obstacle/funnel processing or production graph acceptance.
 
-Native validation is pending; see the [actual Runtime/Core/file cases](../../Tests/Runtime/navmesh-cell-streaming-validation.md).
+✅ Selected Linux native validation passed on both client link modes at source `fb26d3b8` in
+[manual Build 47156396622](https://github.com/jimlee1972/Nexora/actions/runs/47156396622). See the
+[actual Runtime/Core/file cases and source-bound receipt](../../Tests/Runtime/navmesh-cell-streaming-validation.md).
+Full production V2-M7 and physical-device acceptance remain open.

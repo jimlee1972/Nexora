@@ -2427,11 +2427,12 @@ unexecuted; merging does not satisfy native/24h/production gates.
 
 The earlier selected-source Linux 86-case cloud matrix and its full pre-merge Build have passed;
 see [the source-bound receipt](../../Tests/Hardening/cloud-native-acceptance-2026-12-03.md).
-A later optional AIIntegration cell owner now drives cooked NavMesh from actual Runtime grants,
-footprint pins and Core jobs without changing either module's dependency direction. Its demand-
-aware query gate, bounded quota/retirement and explicit retry are authored, not yet native-accepted.
-The client recipe grows to28 (headless16); see
-[new validation scope](../../Tests/Runtime/navmesh-cell-streaming-validation.md). Full M7 remains open.
+✅ The later optional AIIntegration cell owner passed both client link modes at `fb26d3b8` in
+manual Build 47156396622. Actual Runtime grants, footprint pins and Core jobs drive cooked NavMesh
+without changing either core module's dependency direction. Demand-aware path gates, bounded
+quota/retirement, stopped-pool refusal and explicit retry passed native cases. The selected matrix
+now has 28 client / 16 headless cases per link mode: 88 executions, no skips/failures. See
+[new native evidence](../../Tests/Runtime/navmesh-cell-streaming-validation.md). Full M7 remains open.
 
 # Milestone Index
 
