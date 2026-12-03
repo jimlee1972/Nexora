@@ -456,7 +456,9 @@ original hashes and separate scopes.
 The Windows lifecycle fixture also launches a separately built startup-blocked gameplay module.
 Its real start callback returns foreground focus to the owning Editor before sleeping, so the
 startup cancellation case does not attach input queues to a deliberately blocked child UI thread.
-Only a child-output entry marker admits the Stop gesture. The original 15-second stop budget
+Only a child-output entry marker admits the Stop gesture, within the existing 45-second
+first-launch observation allowance. The callback hold outlasts this allowance plus the Stop
+budget, so natural completion cannot satisfy cancellation. The original 15-second stop budget
 includes the single input gesture and complete Cancelled/process-tree drain, and neither callback
 return nor the two-presented-frame Ready report may occur. The temporary source is restored on every exit; the
 ordinary ready-state launch/close/Stop and source/artifact preservation cases still run afterward.

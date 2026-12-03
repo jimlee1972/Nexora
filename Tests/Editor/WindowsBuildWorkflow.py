@@ -398,13 +398,14 @@ def verify_startup_stop(native, editor_path, project, evidence, environment, sou
     require(original.count(signature) == 1, "Startup fixture callback is ambiguous")
     # Only the temporary published game blocks. SDK unit tests retain their ordinary path.
     # The entry marker comes from the real child output; no helper sets product run state.
+    # Hold beyond both observation budgets so natural return cannot count as cancellation.
     held = (signature + b'\n            if (!@import("builtin").is_test) {\n'
             b'                const library = GetModuleHandleA("user32.dll") orelse return error.NoWindowLibrary;\n'
             b'                const address = GetProcAddress(library, "SetForegroundWindow") orelse return error.NoForegroundFunction;\n'
             b'                const foreground: *const fn (?*anyopaque) callconv(.winapi) i32 = @ptrCast(address);\n'
             b'                if (foreground(@ptrFromInt(startup_editor_window)) == 0) return error.ForegroundRejected;\n'
             b'                @import("std").debug.print("nexora startup-stop callback entered\\n", .{});\n'
-            b'                Sleep(60000);\n'
+            b'                Sleep(120000);\n'
             b'                @import("std").debug.print("nexora startup-stop callback returned\\n", .{});\n'
             b'            }\n')
     editor = None
@@ -425,7 +426,7 @@ def verify_startup_stop(native, editor_path, project, evidence, environment, sou
                     editor.state().get("player_ready") == "0" and
                     editor.state().get("focused") == "1" and
                     native.user.GetForegroundWindow() == editor.hwnd,
-                    15, "Published game did not enter its actual startup callback")
+                    45, "Published game did not enter its actual startup callback")
         observed = editor.state()
         children = native.descendants(editor.process.pid)
         require(len(children) == 1 and children[0]["name"] == "Game.exe",
