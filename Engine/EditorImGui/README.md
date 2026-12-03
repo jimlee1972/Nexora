@@ -236,7 +236,10 @@ The separate `editor.sprite_source_feedback_ui` case uses the Inspector fixture'
 Existing visible control centers and font measurement verify the full blocked-feedback row
 reservation, conserving Scene/World/project bytes and restoring layout. The default fixture,
 native producer and original90s case retain their behavior; the new case has its own90s bound.
-Current compiled results remain pending; see [the source-specific feedback scope](../../Tools/Build/evidence/EditorWorkflow/Narrow-Sprite-Feedback-Linux.md).
+✅ Source18857030 passes all18 Linux observations in1.21s; its focused Linux registry passes7/7.
+The measurement runs inside the actual Inspector's balanced Begin/End before EndFrame, keeping
+the prebuilt atlas intact. Full current-head CI and native/image gates remain separate; see
+[the source-specific feedback scope](../../Tools/Build/evidence/EditorWorkflow/Narrow-Sprite-Feedback-Linux.md).
 
 ## Main Atlas and Clip authoring controls
 

@@ -1,14 +1,18 @@
 # Nexora Graphical Editor Roadmap
 
-### Narrow Sprite feedback geometry — current-source manual validation pending
+### ✅ Narrow Sprite feedback — 18 Linux geometry observations verified
 
 A separate90s Inspector fixture mode ports the historical18 observations into a registered
 case: writer/read-only/Play,150/280/1000 logical widths and1x/2x. Actual control spacing must
 reserve the independently measured blocked guidance; Scene/World/project bytes and restored
 positions remain checked. The prior six Linux diagnostics gain this seventh case/fixture target;
 Windows cases, original default fixture/native producer and runtime UI stay unchanged.
-Only static preservation/format checks have passed; compiled/native/image/full-current-head
-gates remain separate. See [the scope](../../Tools/Build/evidence/EditorWorkflow/Narrow-Sprite-Feedback-Linux.md).
+Manual diagnostics47059113015 at source18857030 passes the feedback case1.21s with all18 unique
+rows and all seven Linux cases, zero skips/failures. Native asset controls pass78.31s with10
+conserved authored files and process scope0/0/0/0. The measurement uses the actual Inspector's
+active font/frame; both earlier failed measurement versions remain recorded. Final current-head
+full CI, native2x and image/physical gates remain separate.
+See [the scope](../../Tools/Build/evidence/EditorWorkflow/Narrow-Sprite-Feedback-Linux.md).
 
 ### ✅ Reusable native workflow audit permissions — standalone manual entry verified
 
@@ -28,6 +32,12 @@ registered native controls and cooked-product cases; their current-source outcom
 retain original errors and separate ED-WF/physical/milestone gates.
 
 ### ED-WF-05 → ED-WF-08 → ED-WF-09: source-bound hosted results (2026-12-03)
+
+✅ Integrated main `6401bd55` Build47047103906 separately completes macOS desktop with
+491 passed/one font skip/492 and Windows desktop with520 passed/one font skip/521, zero failures.
+Both explicitly pass Atlas/Clip and default Sprite Inspector widgets at1x/2x. Linux native jobs
+and the full Build remain active; the new candidate feedback mode, native2x and image/physical
+gates remain separate. Exact records are in the ordered receipt below.
 
 ✅ At source `e1aeace8`, original native SDK reload completes33 replacements/seven rejects and
 Stop cancellation; services five phases, reimport70, interleaved5/13 and GUI save/read-only

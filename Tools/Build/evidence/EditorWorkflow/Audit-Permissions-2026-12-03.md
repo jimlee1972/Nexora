@@ -69,8 +69,9 @@ grants are not broadened. No runtime, original fixture or test oracle changes.
 
 The subsequent candidate [Sprite feedback geometry port](Narrow-Sprite-Feedback-Linux.md) adds
 one separate fixture mode and seventh Linux selection while preserving the prior six cases
-and both Windows cases. Its new compiled validation is pending; the source6401 byte comparison
-above does not certify the later candidate.
+and both Windows cases. ✅ Source18857030 now passes the new case1.21s with18 actual Linux
+observations and all seven selected Linux cases; its two earlier focused failures remain recorded.
+The source6401 byte comparison above does not certify the later candidate's full current-head CI.
 
 Build's existing static preflight gains a pinned YAML parser and permission-chain regression.
 The checker follows local reusable calls from manual entries even through skipped jobs. It

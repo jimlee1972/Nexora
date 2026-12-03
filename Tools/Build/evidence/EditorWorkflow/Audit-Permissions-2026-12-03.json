@@ -290,7 +290,7 @@
     "original_fixture_and_native_producer": "preserved after removing guarded mode additions; token comparison passes",
     "original_linux_six_and_windows_two_cases": "byte restored after removing extra fixture target and seventh selection",
     "production_runtime_or_authoring_api_changed": false,
-    "compiled_result": "Two original focused failures preserved; latest in-window in-frame measurement pending manual Actions",
+    "compiled_result": "PASS at source18857030/run47059113015: Linux7/7 and Windows2/2, zero skips/failures; feedback1.21s with18 unique observations. Final current-head full CI remains pending",
     "native2x_or_rendered_image_inspection": "not established",
     "candidate_audit_selection": "editor.sprite_source_feedback_ui also included for actual case status/timing",
     "sha256": {
@@ -342,6 +342,372 @@
         "imgui_draw.cpp": "1b17622c0c8f089832990822819329588eb2aeb6",
         "imgui.cpp": "e941b4bc6edb59ddc820a9b5ecadd286acc0d891"
       }
+    },
+    "corrected_focused_linux": {
+      "run": 47059113015,
+      "source": "18857030f60fed6ac2ae5af2a5d1b9a2186e1f1b",
+      "linux_job": 144089858158,
+      "linux_conclusion": "success",
+      "registered": 7,
+      "counts": {
+        "passed": 7,
+        "skipped": 0,
+        "failed": 0,
+        "not_run": 0
+      },
+      "cases": [
+        {
+          "position": 1,
+          "total": 7,
+          "case_id": 490,
+          "name": "editor.linux_reflected_arrays",
+          "status": "passed",
+          "seconds": 12.79,
+          "log_line": 1096
+        },
+        {
+          "position": 2,
+          "total": 7,
+          "case_id": 504,
+          "name": "editor.linux_build_diagnostics",
+          "status": "passed",
+          "seconds": 8.86,
+          "log_line": 1549
+        },
+        {
+          "position": 3,
+          "total": 7,
+          "case_id": 566,
+          "name": "editor.reflected_array_ui",
+          "status": "passed",
+          "seconds": 0.39,
+          "log_line": 1556
+        },
+        {
+          "position": 4,
+          "total": 7,
+          "case_id": 567,
+          "name": "editor.reflected_inspector_ui",
+          "status": "passed",
+          "seconds": 0.59,
+          "log_line": 1564
+        },
+        {
+          "position": 5,
+          "total": 7,
+          "case_id": 573,
+          "name": "editor.sprite_source_feedback_ui",
+          "status": "passed",
+          "seconds": 1.21,
+          "log_line": 1593
+        },
+        {
+          "position": 6,
+          "total": 7,
+          "case_id": 574,
+          "name": "editor.linux_twod_asset_controls",
+          "status": "passed",
+          "seconds": 78.31,
+          "log_line": 4155
+        },
+        {
+          "position": 7,
+          "total": 7,
+          "case_id": 587,
+          "name": "editor.sprite_mask_native",
+          "status": "passed",
+          "seconds": 0.53,
+          "log_line": 4178
+        }
+      ],
+      "feedback_rows": [
+        {
+          "access": "writer",
+          "dpi": 1.0,
+          "width": 150.0,
+          "actual_width": 150.0,
+          "available": 120.0,
+          "expected_text_height": 52.0,
+          "line_height": 13.0,
+          "global_font_size": 13.0,
+          "writer_spacing": 26.0,
+          "item_spacing": 4.0,
+          "details_combo_delta": 26.0
+        },
+        {
+          "access": "writer",
+          "dpi": 1.0,
+          "width": 280.0,
+          "actual_width": 280.0,
+          "available": 250.0,
+          "expected_text_height": 26.0,
+          "line_height": 13.0,
+          "global_font_size": 13.0,
+          "writer_spacing": 26.0,
+          "item_spacing": 4.0,
+          "details_combo_delta": 26.0
+        },
+        {
+          "access": "writer",
+          "dpi": 1.0,
+          "width": 1000.0,
+          "actual_width": 1000.0,
+          "available": 984.0,
+          "expected_text_height": 13.0,
+          "line_height": 13.0,
+          "global_font_size": 13.0,
+          "writer_spacing": 26.0,
+          "item_spacing": 4.0,
+          "details_combo_delta": 26.0
+        },
+        {
+          "access": "readonly",
+          "dpi": 1.0,
+          "width": 150.0,
+          "actual_width": 150.0,
+          "available": 120.0,
+          "expected_text_height": 52.0,
+          "line_height": 13.0,
+          "global_font_size": 13.0,
+          "writer_spacing": 26.0,
+          "item_spacing": 4.0,
+          "details_combo_delta": 82.0
+        },
+        {
+          "access": "readonly",
+          "dpi": 1.0,
+          "width": 280.0,
+          "actual_width": 280.0,
+          "available": 250.0,
+          "expected_text_height": 26.0,
+          "line_height": 13.0,
+          "global_font_size": 13.0,
+          "writer_spacing": 26.0,
+          "item_spacing": 4.0,
+          "details_combo_delta": 56.0
+        },
+        {
+          "access": "readonly",
+          "dpi": 1.0,
+          "width": 1000.0,
+          "actual_width": 1000.0,
+          "available": 984.0,
+          "expected_text_height": 13.0,
+          "line_height": 13.0,
+          "global_font_size": 13.0,
+          "writer_spacing": 26.0,
+          "item_spacing": 4.0,
+          "details_combo_delta": 43.0
+        },
+        {
+          "access": "playing",
+          "dpi": 1.0,
+          "width": 150.0,
+          "actual_width": 150.0,
+          "available": 120.0,
+          "expected_text_height": 52.0,
+          "line_height": 13.0,
+          "global_font_size": 13.0,
+          "writer_spacing": 26.0,
+          "item_spacing": 4.0,
+          "details_combo_delta": 82.0
+        },
+        {
+          "access": "playing",
+          "dpi": 1.0,
+          "width": 280.0,
+          "actual_width": 280.0,
+          "available": 250.0,
+          "expected_text_height": 26.0,
+          "line_height": 13.0,
+          "global_font_size": 13.0,
+          "writer_spacing": 26.0,
+          "item_spacing": 4.0,
+          "details_combo_delta": 56.0
+        },
+        {
+          "access": "playing",
+          "dpi": 1.0,
+          "width": 1000.0,
+          "actual_width": 1000.0,
+          "available": 984.0,
+          "expected_text_height": 13.0,
+          "line_height": 13.0,
+          "global_font_size": 13.0,
+          "writer_spacing": 26.0,
+          "item_spacing": 4.0,
+          "details_combo_delta": 43.0
+        },
+        {
+          "access": "writer",
+          "dpi": 2.0,
+          "width": 150.0,
+          "actual_width": 150.0,
+          "available": 120.0,
+          "expected_text_height": 52.0,
+          "line_height": 13.0,
+          "global_font_size": 26.0,
+          "writer_spacing": 26.0,
+          "item_spacing": 4.0,
+          "details_combo_delta": 26.0
+        },
+        {
+          "access": "writer",
+          "dpi": 2.0,
+          "width": 280.0,
+          "actual_width": 280.0,
+          "available": 250.0,
+          "expected_text_height": 26.0,
+          "line_height": 13.0,
+          "global_font_size": 26.0,
+          "writer_spacing": 26.0,
+          "item_spacing": 4.0,
+          "details_combo_delta": 26.0
+        },
+        {
+          "access": "writer",
+          "dpi": 2.0,
+          "width": 1000.0,
+          "actual_width": 1000.0,
+          "available": 984.0,
+          "expected_text_height": 13.0,
+          "line_height": 13.0,
+          "global_font_size": 26.0,
+          "writer_spacing": 26.0,
+          "item_spacing": 4.0,
+          "details_combo_delta": 26.0
+        },
+        {
+          "access": "readonly",
+          "dpi": 2.0,
+          "width": 150.0,
+          "actual_width": 150.0,
+          "available": 120.0,
+          "expected_text_height": 52.0,
+          "line_height": 13.0,
+          "global_font_size": 26.0,
+          "writer_spacing": 26.0,
+          "item_spacing": 4.0,
+          "details_combo_delta": 82.0
+        },
+        {
+          "access": "readonly",
+          "dpi": 2.0,
+          "width": 280.0,
+          "actual_width": 280.0,
+          "available": 250.0,
+          "expected_text_height": 26.0,
+          "line_height": 13.0,
+          "global_font_size": 26.0,
+          "writer_spacing": 26.0,
+          "item_spacing": 4.0,
+          "details_combo_delta": 56.0
+        },
+        {
+          "access": "readonly",
+          "dpi": 2.0,
+          "width": 1000.0,
+          "actual_width": 1000.0,
+          "available": 984.0,
+          "expected_text_height": 13.0,
+          "line_height": 13.0,
+          "global_font_size": 26.0,
+          "writer_spacing": 26.0,
+          "item_spacing": 4.0,
+          "details_combo_delta": 43.0
+        },
+        {
+          "access": "playing",
+          "dpi": 2.0,
+          "width": 150.0,
+          "actual_width": 150.0,
+          "available": 120.0,
+          "expected_text_height": 52.0,
+          "line_height": 13.0,
+          "global_font_size": 26.0,
+          "writer_spacing": 26.0,
+          "item_spacing": 4.0,
+          "details_combo_delta": 82.0
+        },
+        {
+          "access": "playing",
+          "dpi": 2.0,
+          "width": 280.0,
+          "actual_width": 280.0,
+          "available": 250.0,
+          "expected_text_height": 26.0,
+          "line_height": 13.0,
+          "global_font_size": 26.0,
+          "writer_spacing": 26.0,
+          "item_spacing": 4.0,
+          "details_combo_delta": 56.0
+        },
+        {
+          "access": "playing",
+          "dpi": 2.0,
+          "width": 1000.0,
+          "actual_width": 1000.0,
+          "available": 984.0,
+          "expected_text_height": 13.0,
+          "line_height": 13.0,
+          "global_font_size": 26.0,
+          "writer_spacing": 26.0,
+          "item_spacing": 4.0,
+          "details_combo_delta": 43.0
+        }
+      ],
+      "feedback_observations": 18,
+      "fixture_sha256": "8169f1d41c34334418f11481be64e2bcf0fd5f2086db43e47358698ff61980c7",
+      "raw_linux_log_sha256": "33c79d00780668040223dbc8ef9d175d6f92c6cd765da6ba33b2e63a852dde68",
+      "native_controls_process_scope": "original=0 leftovers=0 survivors=0 exit=0",
+      "native2x_or_image_inspection": "not established",
+      "windows": {
+        "job": 144089857732,
+        "conclusion": "success",
+        "registered": 2,
+        "counts": {
+          "passed": 2,
+          "skipped": 0,
+          "failed": 0,
+          "not_run": 0
+        },
+        "cases": [
+          {
+            "position": 1,
+            "total": 2,
+            "case_id": 42,
+            "name": "showcase.windows_state_export",
+            "status": "passed",
+            "seconds": 7.07,
+            "log_line": 930
+          },
+          {
+            "position": 2,
+            "total": 2,
+            "case_id": 295,
+            "name": "editor.windows_build_workflow",
+            "status": "passed",
+            "seconds": 177.84,
+            "log_line": 938
+          }
+        ],
+        "total_seconds": 184.95,
+        "raw_log_sha256": "31fedd2211e66a706d15b1da176b68fee462ea26c7aa87cc0d8bf261f1f7f5b1",
+        "artifact": {
+          "id": 15695957967,
+          "bytes": 35853,
+          "sha256": "e207a2a7807428a6a3f62917908bbf3056d5dedcda1bf21d4d9488714476eb43",
+          "executor_downloaded_or_visually_inspected": false
+        }
+      },
+      "artifact": {
+        "id": 15697406124,
+        "bytes": 524891,
+        "sha256": "d280520f3ab4f08d3e79139ddad29e10776503da4bc8c1ffc565e33c977d896e",
+        "uploaded": true,
+        "executor_downloaded_or_visually_inspected": false
+      },
+      "run_conclusion": "success"
     }
   }
 }

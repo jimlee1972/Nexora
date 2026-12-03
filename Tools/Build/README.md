@@ -31,7 +31,11 @@ the applicable full Build still gates merging.
 Blocked feedback must reserve the font-measured wrapped height plus item spacing relative to
 the writer baseline. Scene, World and project files remain byte-identical; original control
 positions are restored. Its90s case and direct test-only ImGui dependency preserve the default
-fixture/native producer and original assertions. Candidate compiled validation remains pending.
+fixture/native producer and original assertions. ✅ Source18857030 passes18 Linux observations
+in1.21s and all seven selected cases; final current-head full CI remains pending. Text measurement
+runs inside the actual Inspector Begin/End before EndFrame and requires its prebuilt atlas intact;
+the [source-bound receipt](evidence/EditorWorkflow/Narrow-Sprite-Feedback-Linux.md) preserves both
+initial failed measurements.
 These are UI geometry checks; native2x and rendered-image inspection remain separate.
 
 The separate manual **Editor Evidence Audit** entry reads retained same-repository logs.

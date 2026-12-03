@@ -1,12 +1,15 @@
 # Nexora 圖形化 Editor Roadmap
 
-### 窄版 Sprite 提示幾何：待目前來源手動驗證
+### ✅ 窄版 Sprite 提示：18組 Linux 幾何觀察已驗證
 
 獨立90秒 Inspector fixture 模式將歷史18組觀察納入正式案例：可寫／唯讀／Play、
 150／280／1000邏輯寬度與1x／2x。實際控制間距須保留獨立量測的完整禁止編輯提示，
 並檢查 Scene／World／專案位元組不變與位置還原。原六個 Linux 診斷增加第七案例及
 fixture target；Windows 案例、原預設 fixture／原生產生器與執行期 UI 不變。
-目前僅靜態保留／格式檢查通過；編譯／原生／畫面與當前完整 CI 分開驗證。
+手動 diagnostics47059113015 在 source18857030 通過提示案例1.21秒、全部18組不重複觀察，
+七個 Linux 案例全數通過、零跳過／失敗。原生資產控制78.31秒通過，10個編輯檔案不變，
+程序範圍0/0/0/0。量測使用實際 Inspector 的有效字型／frame；前兩個失敗量測版本保留。
+最終當前版本完整 CI、原生2x及畫面／實體關卡分開維持。
 詳見[範圍](../../Tools/Build/evidence/EditorWorkflow/Narrow-Sprite-Feedback-Linux.md)。
 
 ### ✅ 可重用原生流程的核對權限：獨立手動入口已驗證
@@ -23,6 +26,11 @@ PR845／846 已在外部合併。新整合 main `9e893c71` 的手動 Build470440
 保留原始錯誤，ED-WF／實體與里程碑關卡分開維持。
 
 ### ED-WF-05 → ED-WF-08 → ED-WF-09：對應來源雲端結果（2026-12-03）
+
+✅ 整合 main `6401bd55` 的 Build47047103906 分開完成 macOS desktop：492項中491通過、
+一項字型跳過；Windows desktop：521項中520通過、一項字型跳過，均零失敗。
+兩者均明列 Atlas／Clip 與預設 Sprite Inspector widget 的1x／2x通過。Linux 原生與完整
+Build 仍在執行；候選提示新模式、原生2x、畫面／實體關卡分開維持。精確紀錄見下列依序收據。
 
 ✅ `e1aeace8` 的原始原生 SDK 重載完成33次替換／七次拒絕與 Stop 取消；五階段服務、
 重新匯入70次、交錯5／13，以及 GUI 儲存／唯讀重開／Build／刪除來源後搬移 Player 均通過。

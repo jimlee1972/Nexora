@@ -841,5 +841,119 @@
       }
     },
     "comparison_limit": "Earlier original Linux zero-failure result does not diagnose later e1 resize/movement failure or qualify later own head. No native rerun."
+  },
+  "integrated_main6401_platform_scopes": {
+    "source": "6401bd554ea569140d8901dd1fe90d2825c70d4f",
+    "run": 47047103906,
+    "full_build_accepted": false,
+    "linux_native_jobs": "still active at review; no current native acceptance inferred",
+    "completed_platform_proofs": [
+      {
+        "source": "6401bd554ea569140d8901dd1fe90d2825c70d4f",
+        "run": 47047103906,
+        "job": 144052306575,
+        "job_conclusion": "success",
+        "registered": 492,
+        "counts": {
+          "passed": 491,
+          "skipped": 1,
+          "failed": 0,
+          "not_run": 0
+        },
+        "skipped": [
+          {
+            "position": 238,
+            "total": 492,
+            "case_id": 238,
+            "name": "twod.portable_font_bake",
+            "status": "skipped",
+            "seconds": 0.07,
+            "log_line": 5911
+          }
+        ],
+        "ui_cases": [
+          {
+            "position": 468,
+            "total": 492,
+            "case_id": 468,
+            "name": "editor.twod_asset_editing_ui",
+            "status": "passed",
+            "seconds": 1.47,
+            "log_line": 8109
+          },
+          {
+            "position": 471,
+            "total": 492,
+            "case_id": 471,
+            "name": "editor.sprite_source_inspector",
+            "status": "passed",
+            "seconds": 1.78,
+            "log_line": 8136
+          }
+        ],
+        "actual_widget_scales": [
+          1,
+          2
+        ],
+        "native2x": "not established",
+        "new_candidate_feedback_layout_mode": "not in source6401; NOT RUN",
+        "raw_job_log_sha256": "d365226a1af18f4e5027c045570cce248e9d06094872f8a5600e7844d6813f3c",
+        "production_ui_and_asset_ui_source_hashes_match_current_candidate": {
+          "Engine/EditorImGui/src/EditorImGui.cpp": "304aec260087f00fea109ebe63bcb65090af770568fd8c01331862f4801fc683",
+          "Engine/EditorImGui/src/SpriteSourceInspectorPanel.inl": "f78950cea7b70088382fd896b77f01f36020016b1cbb7a36271aa34158ade809",
+          "Engine/EditorImGui/src/TwoDAssetEditorPanel.inl": "e593b697ec94a44504dcac517b8478da07d29265d78f77f69d7cf14028d028ba",
+          "Tests/EditorImGui/TwoDAssetEditingUiTests.cpp": "7734df8654f735f0465cc897649eac82ccb075d09cf1c2ee1ab6714dcad71103"
+        },
+        "full_build": "still active; Linuxdesktop/Editor gates pending"
+      },
+      {
+        "source": "6401bd554ea569140d8901dd1fe90d2825c70d4f",
+        "run": 47047103906,
+        "job": 144052306657,
+        "job_conclusion": "success",
+        "registered": 521,
+        "counts": {
+          "passed": 520,
+          "skipped": 1,
+          "failed": 0,
+          "not_run": 0
+        },
+        "skipped": [
+          {
+            "position": 261,
+            "total": 521,
+            "case_id": 261,
+            "name": "twod.portable_font_bake",
+            "status": "skipped",
+            "seconds": 0.05,
+            "log_line": 6710
+          }
+        ],
+        "ui_cases": [
+          {
+            "position": 497,
+            "total": 521,
+            "case_id": 497,
+            "name": "editor.twod_asset_editing_ui",
+            "status": "passed",
+            "seconds": 2.94,
+            "log_line": 8999
+          },
+          {
+            "position": 500,
+            "total": 521,
+            "case_id": 500,
+            "name": "editor.sprite_source_inspector",
+            "status": "passed",
+            "seconds": 3.12,
+            "log_line": 9026
+          }
+        ],
+        "raw_job_log_sha256": "bdce3c2326de430f4f00c963f09faeb2d72cb66da48290db10daeda8e6d14380",
+        "full_build": "still active; Linuxdesktop/Editor gates pending",
+        "new_candidate_feedback_layout_mode": "not in source6401; NOT RUN",
+        "native2x_or_image_inspection": "not established"
+      }
+    ]
   }
 }

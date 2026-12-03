@@ -1,5 +1,11 @@
 # Editor script workflow and Sprite integration delivery
 
+✅ Separately completed scopes: source18857030 manual diagnostics47059113015 passes Linux7/7
+and Windows2/2, including18 narrow Sprite feedback geometry observations. Integrated main6401
+Build47047103906 passes macOS491/one font skip/492 and Windows520/one font skip/521; Linux
+native jobs remain active. These source-bound results and remaining full/image/native2x gates
+are recorded in the linked receipts below; ED-WF parent acceptance and milestone counts stay unchanged.
+
 ### ED-WF-05 → ED-WF-08 → ED-WF-09: hosted sourcee1 review (2026-12-03)
 
 ✅ Original native SDK33/seven rejects/Stop cancellation, services five phases, reimport70,

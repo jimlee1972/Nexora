@@ -1,6 +1,6 @@
 # Narrow Sprite source feedback
 
-Status: presentation implementation externally merged; **fresh layout/native/image/full validation pending**.
+Status: ✅ **18 Linux UI geometry observations passed**; native/image/full validation remains separate.
 Task: `nexora-nqn.36`. Base: `ada72d230c0ea396cbc5377adb2d982b9bb0dde7`.
 Its PR843 delivery is separate from acceptance. No historical cause, ED-WF-05/08/09 or milestone is accepted here.
 
@@ -20,9 +20,33 @@ guidance's font-measured wrapped height plus item spacing. Scene/World/project f
 remain identical and original control positions must be restored. No new authoring setter,
 native event shortcut, runtime UI change or relaxed original oracle is introduced.
 
-The existing manual diagnostics entry builds this fixture and requires seven Linux cases,
-retaining its previous six and both Windows cases. Source restoration, original fixture token
-comparison, touched C++ formatting and workflow/CMake checks pass. The first manual run
+## Verified Linux geometry at source18857030
+
+✅ Manual [diagnostics47059113015](https://github.com/jimlee1972/Nexora/actions/runs/47059113015),
+source `18857030f60fed6ac2ae5af2a5d1b9a2186e1f1b`, Linux job144089858158, passes all seven cases
+in102.69s, zero skips/failures. The new feedback case passes1.21s with all18 unique observations.
+All actual Scene/World/project-file conservation, built-atlas and original-position restoration
+checks complete. Both scales use13-unit logical line height even though the outside-frame global
+font is26 at2x. The actual results agree at both scales and both blocked access states:
+
+| Inspector logical width | Available width | Complete text height | Writer gap | Blocked gap |
+| --- | --- | --- | --- | --- |
+| 150 | 120 | 52 | 26 | 82 |
+| 280 | 250 | 26 | 26 | 56 |
+| 1000 | 984 | 13 | 26 | 43 |
+
+Each blocked gap equals writer gap + complete text height +4-unit item spacing, with the original
+strict0.75-unit tolerance. Native asset controls pass78.31s in the same job, with10 images,
+10 conserved authored files and process scope0/0/0/0. The whole focused Action succeeds, with
+both Windows regressions passing184.95s in job144089857732. Final current-head full CI remains
+separate; no native2x or image inspection is inferred. The [machine receipt](Audit-Permissions-2026-12-03.json)
+retains the actual18 rows, case records, exact fixture hash and decoded job-log hash.
+
+## Retained measurement failures and correction
+
+The existing manual diagnostics entry retains its previous six Linux and both Windows cases.
+Source restoration, original fixture token comparison, touched C++ formatting and workflow/CMake
+checks pass. The first manual run
 `47055158086` at `6a4bcd776d8677a1bbbb66d043a355c6227a488f` completed with Linux **6/7 passed**:
 the prior six cases passed, including native asset controls88.28s, while the new feedback case
 failed0.90s. Both unchanged Windows cases passed. Thirteen feedback rows were emitted before
@@ -44,8 +68,8 @@ is locked and uses the already built size. The latest correction therefore appen
 while briefly reopening the actual Inspector with balanced `Begin/End`, measures the full known
 text there before `EndFrame`, and verifies the atlas stays built. Font size and wrapping width
 come from that window. The exact spacing predicate, tolerance, file/Scene invariants and
-restoration checks remain unchanged. Latest compiled validation and full current-head CI are
-**pending**.
+restoration checks remain unchanged. The corrected Linux result above verifies this measurement;
+full current-head CI remains **pending**.
 This is real UI geometry, not native2x or rendered-image inspection. The older18/native1x result
 below remains bound to its failed source56 cohort and does not qualify this candidate.
 
@@ -64,8 +88,8 @@ file behavior remain unchanged. This feedback slice changes only the presentatio
 Exact one-block comparison, touched-file formatting, changed-document/bilingual links and
 whitespace checks are recorded with the PR. The original presentation PR added no tests; the
 separate candidate above now ports geometry observation. No local compiled/native run occurs.
-Fresh representative 150/280/wide layouts at 1x/2x,
-actual native Inspector inspection and the full applicable Linux gate remain pending a
+Representative150/280/wide layout geometry at1x/2x now passes at source18857030. Actual native
+Inspector image inspection and the full applicable Linux gate remain pending a
 [user-requested manual Action](../../../../AGENTS.md#manual-build-policy-2026-12-02).
 Current baseline CI/compiler repairs remain separately owned; their previous runs cannot
 validate this new source.
