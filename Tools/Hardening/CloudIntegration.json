@@ -144,16 +144,16 @@
       "integrated_blob": "7f659e7f38bd0d6b372ef302830e8c1855bef7d2"
     },
     "Roadmap/en/Cross-platform_3D_Engine_V2_Complete_Plan_v1_4.md": {
-      "reason": "Preserve reviewed main9e893c71 merge: root translation/warp M8 notes plus PR845 bilingual M12 post-merge inspection note; native gates remain pending.",
-      "integrated_blob": "18b4271ffe7d6d12ff809a17d221edb0a10b34c4"
+      "reason": "Record independently verified source6401bd55 four-profile Linux acceptance (86 executions, no skips/failures); preserve full V2/24h/device/production limits.",
+      "integrated_blob": "b9903aa44b09ebe473824ecd212e9c02c8413742"
     },
     "Roadmap/zh-TW/\u8de8\u5e73\u53f03D_Engine_V2_AI\u65bd\u5de5\u6280\u8853\u8207\u7cfb\u7d71\u898f\u5283_v1_2.md": {
       "reason": "Record external PR839 merge and actual manual Build46892197675 precompile failure; native and full V2 gates remain pending.",
       "integrated_blob": "a033a7c679f59eea79150a53876d95ffd8567576"
     },
     "Roadmap/zh-TW/\u8de8\u5e73\u53f03D_Engine_V2_\u5b8c\u6574\u898f\u5283\u66f8_v1_4.md": {
-      "reason": "Preserve reviewed main9e893c71 merge: root translation/warp M8 notes plus PR845 bilingual M12 post-merge inspection note; native gates remain pending.",
-      "integrated_blob": "b526d48fdfca1fe372d94c10140fa5bcdd3c5ff3"
+      "reason": "Record independently verified source6401bd55 four-profile Linux acceptance (86 executions, no skips/failures); preserve full V2/24h/device/production limits.",
+      "integrated_blob": "6cc35cda19a05d600fd2bbea37f4bacf8b427e93"
     },
     "Engine/Network/README.md": {
       "reason": "Preserve all additive documentation and explicitly pending acceptance from the pinned components.",
@@ -188,8 +188,8 @@
       "integrated_blob": "83a1dcec4c2e8c52a8adbb3b460015dd6a62420b"
     },
     "Tools/Hardening/README.md": {
-      "reason": "Describe integrated source while keeping native/24h/production gates pending.",
-      "integrated_blob": "74a6d2c8c3d4ac7baa8793316b1861a0df542dd9"
+      "reason": "Record independently verified source6401bd55 four-profile Linux acceptance (86 executions, no skips/failures); preserve full V2/24h/device/production limits.",
+      "integrated_blob": "800d667b6b321bb861048e8bb33491ff80261daf"
     },
     "Tools/Hardening/RunnerEvidencePath.py": {
       "reason": "Reject persistent evidence storage within workspace/temporary cleanup roots.",

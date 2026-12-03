@@ -175,8 +175,9 @@ world displacement once to its `Update` and the character motor. Seek/teleport/r
 a new interval and resets visible history; the curve has no mutable sampling cursor. It neither
 extracts translation from compressed pose roots nor implements root rotation, motion warping,
 collision feedback, clip events, serialization/cooking or GPU work. Objects are caller-owned and
-externally synchronized. The authored `animation.v2_m8_root_translation_track` test is pending
-manual native execution; see [validation status](../../Tests/Animation/root-translation-validation.md).
+externally synchronized. `animation.v2_m8_root_translation_track` passed the selected Linux
+Modular/Monolithic native profiles on main `6401bd55`, including the optional translation-window
+cases below; see [acceptance scope](../../Tests/Animation/root-translation-validation.md).
 
 `RootTranslationWarp` optionally consumes a copied track, a positive-length unwrapped-clock
 window, looping policy, two finite world endpoint positions and a fixed yaw around +Y in radians

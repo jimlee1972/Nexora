@@ -1,5 +1,10 @@
 # Combined cloud candidate: validation status
 
+✅ Selected Linux matrix acceptance passed on merged main `6401bd55`: client27/headless16 in
+both Modular/Monolithic modes, 86 case executions, no skips or failures. See
+[actual evidence and scope](cloud-native-acceptance-2026-12-03.md). Full V2/24h/device/production
+acceptance remains open. The notes below retain the earlier preflight/run history.
+
 ## Current-source acceptance follow-up (2026-12-03)
 
 PR845 and PR847 were merged externally into main `9e893c71`. The user now explicitly requests

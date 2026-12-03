@@ -1,5 +1,11 @@
 # Cloud priorities integration candidate
 
+✅ The selected four-profile Linux matrix passed on merged main `6401bd55` in
+[Action 47047092059](https://github.com/jimlee1972/Nexora/actions/runs/47047092059): 86 case
+executions with no skips/failures, independently checked source/recipe/JUnit and client stripping.
+See [acceptance evidence](../../Tests/Hardening/cloud-native-acceptance-2026-12-03.md). This does
+not close full V2/24h/device/production gates. The original-source and preflight notes below are historical.
+
 This candidate combines six pinned implementations originally based on main
 `0c1e2a7f0abb51578a5cbae5cf382dacc5985fe9`. PR839 was merged externally into main as
 `ada72d230c0ea396cbc5377adb2d982b9bb0dde7`; merging does not establish native acceptance.
@@ -7,7 +13,7 @@ The explicitly requested manual Build [46892197675](https://github.com/jimlee197
 at `2dab7dd2fefd8552fd417afe89b1f6fd75243239` failed before configure/build/CTest.
 The [manual-build policy](../../AGENTS.md#manual-build-policy-2026-12-02) remains authoritative.
 
-| Component | Pinned source | Contract / status |
+| Component | Pinned source | Original contract / pre-acceptance status |
 | --- | --- | --- |
 | [PR831](https://github.com/jimlee1972/Nexora/pull/831) signed LiveOps | `42c3417d59dde4b2faba5e1beb473254d712a718` | [Signed generations](../Production/signed-liveops-validation.md), runtime pending |
 | [PR832](https://github.com/jimlee1972/Nexora/pull/832) remote diagnostics | `91454c17bb7a20317bb016d2e0fc4619cf77adc9` | [Bounded authenticated channel](../../Tests/Network/remote-diagnostics-validation.md), runtime pending |
