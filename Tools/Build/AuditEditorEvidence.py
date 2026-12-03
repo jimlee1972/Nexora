@@ -33,7 +33,12 @@ def validate_identity(run, job, repository, source, run_id):
 
 
 def parse_log(text):
-    lines = [ANSI.sub('', STAMP.sub('', line)) for line in text.splitlines()]
+    lines = []
+    for line in text.splitlines():
+        columns = line.split('\t', 2)
+        if len(columns) == 3 and STAMP.match(columns[2]):
+            line = columns[2]  # Standard gh run view job/step prefixes.
+        lines.append(ANSI.sub('', STAMP.sub('', line)))
     events = []
     for index, line in enumerate(lines):
         row = ROW.match(line)
@@ -78,6 +83,14 @@ def api(repository, path):
     return json.loads(result.stdout)
 
 
+def safe_error(data):
+    text = data.decode('utf-8', errors='replace')
+    token = os.environ.get('GH_TOKEN')
+    if token:
+        text = text.replace(token, '<token>')
+    return re.sub(r'https?://\S+', '<url>', text)[:600]
+
+
 def audit(repository, run_id, source, job_ids, output):
     require(repository == 'jimlee1972/Nexora', 'repository outside authorized scope')
     require(re.fullmatch('[0-9a-f]{40}', source), 'exact source SHA required')
@@ -95,6 +108,21 @@ def audit(repository, run_id, source, job_ids, output):
             download = subprocess.run(['gh', 'api',
                 f'repos/{repository}/actions/jobs/{job_id}/logs'], stdout=stream,
                 stderr=subprocess.PIPE, check=False, timeout=120)
+        errors = []
+        if download.returncode:
+            errors.append(dict(method='job-log-api', exit=download.returncode,
+                               error=safe_error(download.stderr)))
+            with part.open('wb') as stream:
+                download = subprocess.run(['gh', 'run', 'view', str(run_id), '--repo',
+                    repository, '--job', str(job_id), '--log'], stdout=stream,
+                    stderr=subprocess.PIPE, check=False, timeout=120)
+            if download.returncode:
+                errors.append(dict(method='standard-run-log-client', exit=download.returncode,
+                                   error=safe_error(download.stderr)))
+        (output / f'job-{job_id}-download.json').write_text(json.dumps(errors, indent=2) + '\n')
+        if download.returncode:
+            print(json.dumps(dict(audit_only=True, native_tests_executed=False,
+                                  original_job=job_id, download_errors=errors)))
         require(download.returncode == 0, f'original log download failed for job {job_id}')
         log = part.with_suffix('')
         part.rename(log)

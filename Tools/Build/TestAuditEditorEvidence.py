@@ -1,6 +1,7 @@
 """Static log/identity tests only: no GitHub calls, configure, build or native execution."""
 import unittest
-from AuditEditorEvidence import parse_log, validate_identity
+from unittest.mock import patch
+from AuditEditorEvidence import parse_log, safe_error, validate_identity
 
 
 def row(position, total, identity, name, status='Passed'):
@@ -8,6 +9,18 @@ def row(position, total, identity, name, status='Passed'):
 
 
 class EvidenceTests(unittest.TestCase):
+    def test_standard_cli_prefixes(self):
+        result = parse_log('job\tstep\t' + row(1, 1, 7, 'real'))
+        self.assertTrue(result['largest_registry_complete'])
+        self.assertEqual(result['largest_registry_counts']['passed'], 1)
+
+    def test_diagnostics_redact_tokens_and_signed_urls(self):
+        with patch.dict('os.environ', {'GH_TOKEN':'private-test-token'}):
+            message = safe_error(b'private-test-token GET https://example.test/log?sig=secret Forbidden')
+        self.assertNotIn('private-test-token', message)
+        self.assertNotIn('sig=secret', message)
+        self.assertIn('Forbidden', message)
+
     def test_full_registry_separate_from_smaller_preflight(self):
         result = parse_log('\n'.join([row(1, 1, 1, 'preflight'),
             row(1, 2, 1, 'first'), row(2, 2, 2, 'second')]))
