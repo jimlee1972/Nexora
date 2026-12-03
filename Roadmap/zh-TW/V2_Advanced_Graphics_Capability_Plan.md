@@ -7,6 +7,31 @@
 渲染能力納入 V2 交付。V3 可延伸這些系統，但不再是首次交付目標。本文件規劃後續實作，
 不宣稱規劃中的原生路徑已可用；已交付的 contract 變更另記錄如下。
 
+## 原生 ray 輸入診斷 — 2026-12-03
+
+✅ Source2ab2 的完整 Build47159508141 成功：23個工作通過、一個預期選用跳過。唯讀
+log audit47183756548 核對 Linux613（612通過／字型跳過）、Editor301/301，以及十／十一個
+乾淨程序範圍；Windows524（523通過／字型跳過）包含原有 ray 案例與每個新探針30列
+實際輸入相符。macOS493、四個 cloud profile 共86項／零跳過、ASan／TSan 與三平台
+mimalloc 都通過。以上只適用 mainf91c 上的2ab2；後續 mainbd69 合入 PR855／857 的
+Runtime 導航與88項 cloud recipe，整合後來源仍須重新通過手動 CI 才可合併。根因、
+圖片／原生2x／實體／完整 ED-WF 父項與里程碑計數維持未完成／不變。
+詳見[來源綁定證據](../../Tools/Build/evidence/Renderer-Ray-Input-Readback-2026-12-03.md)。
+
+✅ 唯讀收集已核對原始失敗來源09febe 的 Windows ray oracle，以及 Linux desktop613／
+Editor301 完整清單與十／十一個乾淨 process scope。原始 Build47127026154 仍為失敗：
+21 個 job 通過、一個選用 job 跳過，Windows 與彙總失敗；該來源不具備合併資格。
+完整計數、原始 log hash 與距離2 對0.833333313 的失敗保留在
+[來源綁定紀錄](../../Tools/Build/evidence/Renderer-Ray-Input-Readback-2026-12-03.md)。
+
+✅ 專項 source4ece7e11 的 run47158565788 編譯並通過六個案例、零跳過；每種 barrier
+模式實際讀回30列32-byte原生輸入，包含 NaN／最後 offset2016，逐字比對相符。這驗收
+成功 workload 的讀回；未重現原始失敗或失敗後原生路徑。最終提交完整 CI 仍待完成。
+預設成功比對不增加原生讀回；原有 oracle、容許誤差與期限保持不變。手動 `ray-input`
+範圍保留原有四個原生案例，並要求兩種新探針模式都有實際觀察。未宣稱 production
+RHI／shader／fence 修復；間歇失敗根因、實體驗收、完整 Editor／ED-WF 父項與五個
+完整圖形 gate 仍未完成。
+
 ## V2-GFX-1 施工狀態
 
 ✅ 能力檢查為第一個已交付的 portable／Linux 實作切片：獨立記錄裝置支援／tier、啟用狀態與後端實作的 snapshot；

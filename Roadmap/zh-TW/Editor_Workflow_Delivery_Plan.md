@@ -1,5 +1,29 @@
 # Editor 腳本工作流程與 Sprite 整合交付計畫
 
+### 已驗證的診斷來源與待驗證 main 整合（2026-12-03）
+
+✅ Source2ab2 的完整 Build47159508141 成功：23個工作通過、一個預期選用跳過。唯讀
+log audit47183756548 核對 Linux613（612通過／字型跳過）、Editor301/301，以及十／十一個
+乾淨程序範圍；Windows524（523通過／字型跳過）包含原有 ray 案例與每個新探針30列
+實際輸入相符。macOS493、四個 cloud profile 共86項／零跳過、ASan／TSan 與三平台
+mimalloc 都通過。以上只適用 mainf91c 上的2ab2；後續 mainbd69 合入 PR855／857 的
+Runtime 導航與88項 cloud recipe，整合後來源仍須重新通過手動 CI 才可合併。根因、
+圖片／原生2x／實體／完整 ED-WF 父項與里程碑計數維持未完成／不變。
+詳見[來源綁定證據](../../Tools/Build/evidence/Renderer-Ray-Input-Readback-2026-12-03.md)。
+
+### 最終 source09febe 關卡與原生 ray 診斷（2026-12-03）
+
+✅ 唯讀 audit47150631218 已核對原始 source09febe 完整原生日誌清單：Linux desktop
+613項中612通過／一項字型跳過、獨立 Editor301/301，以及十／十一個乾淨程序範圍。
+原始完整 Build47127026154 仍**失敗**：Windows522項中520通過／一項字型跳過／一項
+ray失敗；21個工作通過、一個選用工作跳過，Windows與彙總失敗。PR853維持草稿，
+不具合併資格。✅ 獨立診斷 source4ece7e11 的手動 run47158565788 通過六個案例，
+每種 barrier 模式30列實際原生輸入讀回皆相符；最終來源完整 CI 仍待完成，這不構成
+根因修復。詳見
+[來源綁定紀錄](../../Tools/Build/evidence/Renderer-Ray-Input-Readback-2026-12-03.md)。
+不推定此來源的封存狀態／圖片已檢視、原生2x、實體／乾淨主機或完整
+ED-WF-05 → ED-WF-08 → ED-WF-09 父項已驗收；**6/9**、**0/8**、**9/11** 維持不變。
+
 ### ✅ 對應來源 Editor 與診斷範圍已完成（2026-12-03）
 
 原始 sourceb17 的 Build47066131504 最終仍為**失敗**，保留 Linux desktop 的 product
