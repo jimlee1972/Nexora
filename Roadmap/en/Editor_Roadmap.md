@@ -9,20 +9,22 @@ validates source `48c7e4fd` before this inventory change. Static preparation doe
 native success, artifact retrieval or ED-WF-05/08/09 completion. See
 [upload scope](../../Tools/Build/README.md). Milestone counts and other owners remain unchanged.
 
-The formerly external actual-X11 Atlas/Clip controls probe is also prepared as a separate
-contained CI case. It captures Help dismissal, narrow controls and preview pixels while
-conserving authored bytes. Registration/static preparation is not execution: current-source
-native 1x captures and full CI remain pending, with native 2x/physical acceptance separate.
-Original native authoring/Build cases and their deadlines remain unchanged.
+✅ The separate actual-X11 Atlas/Clip controls case passes at source `291a7101`: 78.02s,
+ten screenshots, ten conserved authored hashes and no surviving processes. All six selected
+Linux cases pass; upload succeeds. Both selected Windows regressions pass at the same source.
+[Exact-source evidence](../../Tools/Build/evidence/EditorWorkflow/Compact-Atlas-Clip-Hosted-2026-12-03.md)
+keeps artifact inspection, full CI, standalone 1x/2x widgets and native 2x/physical acceptance
+pending. Original native authoring/Build cases and deadlines remain unchanged.
 
 ### Compact Atlas/Clip and Sprite feedback — current-source CI pending
 
 Atlas/Clip common actions use named icons, wrapping rows and on-demand shared-asset guidance;
 source captions use readable labels. The existing 1x/2x UI checks gain narrow/help/preview and
 file-conservation cases. The Sprite access hint also wraps at the Inspector edge. Original
-authority, history and preview contracts remain. This source has only static validation; earlier
-focused passes belong to separately preserved failed cohorts. Current layout/native/full CI and
-delivery remain pending. See [Atlas/Clip scope](../../Tools/Build/evidence/EditorWorkflow/Compact-Atlas-Clip-Controls-Linux.md)
+authority, history and preview contracts remain. UI implementation is merged; native Atlas/Clip
+1x controls pass only at the recorded hosted source above. Sprite feedback, standalone 1x/2x,
+artifact inspection and full CI remain separate pending gates. Earlier failed cohorts remain
+preserved and unclassified. See [Atlas/Clip scope](../../Tools/Build/evidence/EditorWorkflow/Compact-Atlas-Clip-Controls-Linux.md)
 and [Sprite feedback scope](../../Tools/Build/evidence/EditorWorkflow/Narrow-Sprite-Feedback-Linux.md).
 ED-WF-05/08/09 and milestone counts are unchanged.
 

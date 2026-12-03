@@ -1,0 +1,56 @@
+{
+  "source": "291a7101e6c21fd97e6d608116dcbb56f9e1184e",
+  "run": 47019460241,
+  "job": 143957214170,
+  "job_conclusion": "success",
+  "selected_linux_cases": 6,
+  "selected_linux_total_seconds": 98.73,
+  "controls_seconds": 78.02,
+  "images": 10,
+  "authored_files": 10,
+  "authored_unchanged": true,
+  "native_dpi_scale": 1,
+  "process_scope": {
+    "original": 0,
+    "leftovers": 0,
+    "survivors": 0,
+    "exit": 0
+  },
+  "artifact": {
+    "id": 15677923706,
+    "bytes": 524472,
+    "sha256": "422ba12bcf2a64699c51a1ae1583deedeb6bf6b63a770b044797ea77f5d06360",
+    "uploaded": true,
+    "downloaded_and_visually_inspected": false
+  },
+  "raw_job_log_sha256": "b36fc2a5b59ceb04d3a6902dffa568c4b1366435eacb202a81512ee87bfc9d7b",
+  "source_file_sha256": {
+    "Tests/EditorImGui/LinuxTwoDAssetControls.py": "ca87f3b5d6f0f3b6c3493f8fb280f98f90c73aa0a360059ccc8f0cab098bf607",
+    "Tests/EditorImGui/NativeProcessScope.py": "c4fb6c2e351a73bb440d19f5510ec5fb9370d0ffb0f710452348039c9a41b19d",
+    "Tests/EditorImGui/NativeSceneInput.py": "c21f9a1f242b159701230cddfc26f14cc934611c0fec9d7cb9eea7a587acec62",
+    "Tests/EditorImGui/TwoDAssetEditingUiTests.cpp": "7734df8654f735f0465cc897649eac82ccb075d09cf1c2ee1ab6714dcad71103",
+    "Tests/EditorImGui/CMakeLists.txt": "414a7d7027feaee4ca0467c3701bf5f405b79afdc153409d5709e20093939f20",
+    "Apps/Editor/main.cpp": "876305d8a3db1f21cf062c4a6bd6715833254a29596654005f913666988456e1",
+    "Engine/EditorImGui/src/TwoDAssetEditorPanel.inl": "e593b697ec94a44504dcac517b8478da07d29265d78f77f69d7cf14028d028ba",
+    "Engine/EditorImGui/src/EditorImGui.cpp": "304aec260087f00fea109ebe63bcb65090af770568fd8c01331862f4801fc683",
+    ".github/workflows/twod-native-diagnostics.yml": "c92ab76d4e1d111d7ea67b210ad843ba4b29440a687b83a571ce3cba4da95d8b",
+    "Tests/Editor/WindowsBuildWorkflow.py": "a93b1b359cb3290cbf5c1ee9a77f2457a735e93bafb160054e1bcfa9ba739e60",
+    "Tests/Showcase/WindowsStateExportTests.ps1": "a4b7619f1a38eebbe05cd63078bcacc285638b2c3d7fc346d916d3d72c0cc77c",
+    "Tests/Showcase/DelayedShowcaseExport.cs": "b962a6689e7a94be3b42ada3a83e83d15af9f4c7e4d97e9474a6fa3b95af85da"
+  },
+  "full_build": "pending",
+  "windows_focus": {
+    "job": 143957214528,
+    "status": "success",
+    "selected_cases": [
+      "editor.windows_build_workflow",
+      "showcase.windows_state_export"
+    ],
+    "raw_job_log_sha256": "7b463406115f07bda4e91ef8171d12121dd443d793cd058622721551d58374c0",
+    "total_seconds": 179.56
+  },
+  "native_2x": "not_run",
+  "ed_wf_05_08_09_complete": false,
+  "old_failure_causes": "not_classified",
+  "focused_action_conclusion": "success"
+}

@@ -1,7 +1,7 @@
 # Compact Atlas and Clip controls
 
-Status: UI implementation merged; **current-source compiled/UI/native/full validation pending**.
-The supplementary hosted controls case is prepared, **not run or delivered**.
+Status: UI implementation merged; ✅ scoped native 1x controls pass at `291a7101`.
+Full applicable CI, artifact inspection, native 2x and hosted-case delivery remain pending.
 Task: `nexora-nqn.35`; hosted probe: `nexora-nqn.35.2`.
 Initial UI base: `ada72d230c0ea396cbc5377adb2d982b9bb0dde7`;
 hosted-probe base: `48c7e4fdd0fc23b7d5fcd97bb06e2c3f8afaa257`.
@@ -34,17 +34,21 @@ acceptance. The formerly external real-X11 controls probe is now prepared as the
 `editor.linux_twod_asset_controls` case. CLI paths and a unique artifact directory replace old
 machine-local paths; original input/pixel/file-hash checks and per-action waits remain. It records
 actual Help/Cancel/narrow/preview interactions at native 1x, with process containment and a 120s
-case limit, beneath the existing Atlas/Clip upload root. It is **registered, not run**. Native 2x
-and physical-host coverage remain separate. No original native fixture is changed by this port.
+case limit, beneath the existing Atlas/Clip upload root. The
+[exact-source hosted result](Compact-Atlas-Clip-Hosted-2026-12-03.md) passes with ten captures,
+ten conserved authored hashes and zero surviving processes. Native 2x and physical-host coverage
+remain separate. No original native fixture is changed by this port.
 
 The existing 1x/2x UI test gains 300/320-unit modal widths, eight-frame preview stability,
 visible toolbar checks, actual help/F5/Escape interactions, Clip pause/restart and file-byte
 conservation. Original assertions, native controllers, clocks and predicates remain intact.
-These added C++ checks have **not been compiled or run here**. Static preservation, formatting,
-documentation and whitespace checks are recorded with the PR.
+The C++ fixture-producing target compiled in that hosted job; its standalone 1x/2x widget test
+was not selected by the focused run. Static preservation, formatting, documentation and whitespace
+checks are recorded with the PR; no local compiled/native execution was used.
 
-Fresh real native captures, read-only byte conservation, current-source 1x/2x interaction and
-the full applicable CI gate remain pending the already requested
+The native 1x captures were written and uploaded at the recorded source. Artifact inspection,
+original read-only reopen, standalone 1x/2x interaction and the full applicable CI gate remain
+pending the already requested
 [manual Action](../../../../AGENTS.md#manual-build-policy-2026-12-02). Earlier-source results
 cannot substitute for these checks.
 

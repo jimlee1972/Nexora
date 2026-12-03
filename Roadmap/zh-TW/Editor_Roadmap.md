@@ -8,17 +8,20 @@
 驗證的是此清單變更前的 `48c7e4fd`。靜態準備不代表原生成功、附件讀取或
 ED-WF-05／08／09 完成，詳見[上傳範圍](../../Tools/Build/README.md)。里程碑計數與其他認領不變。
 
-原先只存於工作區的實際 X11 Atlas／Clip 控制探針，也整理為獨立且受程序範圍管理的 CI 案例。
-它擷取說明關閉、窄面板與預覽像素，並核對編輯檔案位元組不變。註冊／靜態準備不等於執行：
-此來源的原生 1x 截圖及完整 CI 仍待驗證，原生 2x／實體主機另列。既有原生編輯／Build
-案例及期限維持不變。
+✅ 獨立的實際 X11 Atlas／Clip 控制案例已在 `291a7101` 通過：78.02 秒、十張截圖、
+十個編輯檔案雜湊不變、程序零存活。六個選定 Linux 案例全通過，附件上傳成功；
+兩個選定 Windows 回歸也在相同來源通過。
+[對應來源證據](../../Tools/Build/evidence/EditorWorkflow/Compact-Atlas-Clip-Hosted-2026-12-03.md)仍將
+附件檢視、完整 CI、獨立 1x／2x widget 及原生 2x／實體主機列為待驗證。
+既有原生編輯／Build 案例與期限不變。
 
 ### 精簡 Atlas／Clip 與 Sprite 提示：待目前來源 CI
 
 Atlas／Clip 常用動作採具名稱提示的圖示、窄列換行與按需展開的共用資產說明，來源改用
 可讀標籤。既有 1x／2x UI 檢查增加窄面板、說明／預覽及檔案不變案例；Sprite 權限提示
-也依 Inspector 邊界換行。原權限、歷史與預覽契約不變。目前僅有靜態檢查，先前聚焦通過
-屬於另外保留的失敗完整驗收。此來源的版面／原生／完整 CI 與交付仍待完成，詳見
+也依 Inspector 邊界換行。原權限、歷史與預覽契約不變。UI 實作已合併；Atlas／Clip
+原生 1x 控制只在上述雲端來源通過。Sprite 提示、獨立 1x／2x、附件檢視與完整 CI
+仍是分開的待驗證項目；先前失敗輪次保留、原因未結案，詳見
 [Atlas／Clip 範圍](../../Tools/Build/evidence/EditorWorkflow/Compact-Atlas-Clip-Controls-Linux.md)及
 [Sprite 提示範圍](../../Tools/Build/evidence/EditorWorkflow/Narrow-Sprite-Feedback-Linux.md)。
 ED-WF-05／08／09 與里程碑計數不變。
