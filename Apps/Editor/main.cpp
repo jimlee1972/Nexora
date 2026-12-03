@@ -4813,6 +4813,8 @@ int RunGraphical(std::optional<ProjectState> project,
       observation << " player_ready="
                   << (run_output.find("player native ready: presented_frames=2") !=
                       std::string::npos);
+      observation << " startup_callback_entered="
+                  << (run_output.find("nexora startup-stop callback entered") != std::string::npos);
 #endif
       if (const auto stage = Access::ProjectGameBuildStage(ui))
         observation << " phase=" << static_cast<unsigned>(*stage);

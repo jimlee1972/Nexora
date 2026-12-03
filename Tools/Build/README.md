@@ -451,3 +451,16 @@ read-only audit47083043732 passes ten tests and preserves those exact original c
 ✅ Full7e Build47079959707 succeeds:23 jobs/one expected optional skip; native2x/images/physical/full parents
 stay unaccepted. See [the ordered source-bound evidence](evidence/EditorWorkflow/ED-WF-05-08-09-Hosted-2026-12-03.md) and its JSON receipt for identities,
 original hashes and separate scopes.
+
+
+The Windows lifecycle fixture also launches a separately built startup-blocked gameplay module.
+Its real start callback returns foreground focus to the owning Editor before sleeping, so the
+startup cancellation case does not attach input queues to a deliberately blocked child UI thread.
+Only a child-output entry marker admits the Stop gesture, within the existing 45-second
+first-launch observation allowance. The callback hold outlasts this allowance plus the Stop
+budget, so natural completion cannot satisfy cancellation. The original 15-second stop budget
+includes the single input gesture and complete Cancelled/process-tree drain, and neither callback
+return nor the two-presented-frame Ready report may occur. The temporary source is restored on every exit; the
+ordinary ready-state launch/close/Stop and source/artifact preservation cases still run afterward.
+`startup-stop.stderr.*` and the `startup_stop` receipt section retain separate observations.
+Native execution of this additional scenario remains pending an explicit manual Action.
