@@ -14,7 +14,7 @@ void Check(bool value, const char *text) {
 }
 void Step(World &world, unsigned count) {
   for (unsigned i = 0; i < count; ++i)
-    Check(world.Advance(world.Settings().step) == 1, "fixed step");
+    Check(world.Advance(world.Settings().step) == 1U, "fixed step");
 }
 void Contacts() {
   World world;

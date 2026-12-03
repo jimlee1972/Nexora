@@ -6,12 +6,12 @@ ED-WF-05/08/09 verification. TwoD 9/11, Editor 0/8 and physical M6/M7 verdicts r
 
 | Task | Implemented scope | Acceptance |
 | --- | --- | --- |
-| `nexora-06x.1` / `.5` | Nested SortingGroup ordering, independent scene component, persistence, Inspector, C/Zig entity/pool controls, clone/reload/unload | ✅ Implemented; Linux acceptance passed; synchronized-head manual CI pending |
-| `nexora-06x.2` | Source Sliced/Tiled geometry, nearest/linear per-slice sampling, partial tiles, persistence, Inspector, C/Zig | ✅ Implemented; Linux acceptance passed; synchronized-head manual CI pending |
-| `nexora-06x.3` | Independent mask writers/receivers, hierarchy scopes, exclusions, soft/hard alpha and transparent/HDR composition, persistence, Inspector, C/Zig pools | ✅ Implemented; Linux acceptance passed; synchronized-head manual CI pending |
-| `nexora-06x.4` | Typed parameters/triggers, prioritized transitions/exit conditions, events, state snapshots, automatic fixed ticks and live Clip dependencies for entities/pools | ✅ Implemented; Linux acceptance passed; synchronized-head manual CI pending |
-| `nexora-06x.6` | Main-project configured Play/Player Tilemap ownership, cook dependencies, Inspector, mutable C/Zig services, transforms/chunks/collision | ✅ Implemented; Linux acceptance passed; synchronized-head manual CI pending |
-| `nexora-06x.7` | Box2D rigid bodies, shapes/material/filter/sensor/CCD/sleep, forces, eight joint kinds, casts/events, scene/pool/Tilemap integration and guarded C/Zig | ✅ Implemented; Linux acceptance passed; synchronized-head manual CI pending |
+| `nexora-06x.1` / `.5` | Nested SortingGroup ordering, independent scene component, persistence, Inspector, C/Zig entity/pool controls, clone/reload/unload | ✅ Implemented; Linux acceptance passed; manual CI tracked in PR #841 |
+| `nexora-06x.2` | Source Sliced/Tiled geometry, nearest/linear per-slice sampling, partial tiles, persistence, Inspector, C/Zig | ✅ Implemented; Linux acceptance passed; manual CI tracked in PR #841 |
+| `nexora-06x.3` | Independent mask writers/receivers, hierarchy scopes, exclusions, soft/hard alpha and transparent/HDR composition, persistence, Inspector, C/Zig pools | ✅ Implemented; Linux acceptance passed; manual CI tracked in PR #841 |
+| `nexora-06x.4` | Typed parameters/triggers, prioritized transitions/exit conditions, events, state snapshots, automatic fixed ticks and live Clip dependencies for entities/pools | ✅ Implemented; Linux acceptance passed; manual CI tracked in PR #841 |
+| `nexora-06x.6` | Main-project configured Play/Player Tilemap ownership, cook dependencies, Inspector, mutable C/Zig services, transforms/chunks/collision | ✅ Implemented; Linux acceptance passed; manual CI tracked in PR #841 |
+| `nexora-06x.7` | Box2D rigid bodies, shapes/material/filter/sensor/CCD/sleep, forces, eight joint kinds, casts/events, scene/pool/Tilemap integration and guarded C/Zig | ✅ Implemented; Linux acceptance passed; manual CI tracked in PR #841 |
 
 [Ownership, formats, limits and controls](../../Engine/TwoD/AdvancedIntegration.md) describe the
 integrated contract. The [Physics2D contract](../../Engine/Physics2D/README.md) records backend
@@ -26,4 +26,4 @@ UI nine-slice is separate from Sprite Sliced/Tiled. Scissor rectangles are separ
 masks. Sprite state transitions do not imply skeletal blending. Delivery PR/CI remains pending
 until actual applicable checks pass; no unrelated milestone is promoted.
 
-[Linux acceptance and recovery receipts](../../Engine/TwoD/evidence/Advanced2D-Linux-2026-12-02/acceptance.md) cover all six implementations. The latest main requires explicitly requested manual Actions; synchronized-head compiled/native CI remains pending and no merge is permitted before it passes.
+[Linux acceptance and recovery receipts](../../Engine/TwoD/evidence/Advanced2D-Linux-2026-12-02/acceptance.md) cover all six implementations. The latest main requires explicitly requested manual Actions; compiled/native manual CI and source-specific acceptance are tracked in [PR #841](https://github.com/jimlee1972/Nexora/pull/841); no merge is permitted before applicable checks pass.

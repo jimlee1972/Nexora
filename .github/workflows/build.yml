@@ -120,10 +120,10 @@ jobs:
         run: ctest --preset ${{ matrix.preset }} -V -R '^renderer\.(sampler_feedback|ray_tracing)(_enhanced_barriers)?$'
       - id: desktop_build
         run: cmake --build --preset ${{ matrix.preset }}
-      - name: Collect remaining Linux compiler diagnostics
-        if: failure() && runner.os == 'Linux' && steps.desktop_build.outcome == 'failure'
-        # The original failed step remains failed. Keep -Werror and collect every remaining
-        # translation-unit diagnostic instead of discovering only Ninja's first failure.
+      - name: Collect remaining compiler diagnostics
+        if: failure() && steps.desktop_build.outcome == 'failure'
+        # The original failed step remains failed. Keep strict compiler warnings and collect
+        # remaining translation-unit diagnostics on every Ninja desktop preset.
         run: cmake --build --preset ${{ matrix.preset }} -- -k 0
       - name: Require the graphical Editor contract
         shell: bash
@@ -770,10 +770,3 @@ jobs:
             build/windows-development/modern-shaders-preview.log
             build/windows-development/Shaders/Modern/ModernShaders.manifest.json
             build/windows-development/Shaders/SER/ReorderedRays.manifest.json
-
-  cloud-priorities-candidate:
-    name: Cloud priorities candidate acceptance
-    if: github.event_name == 'workflow_dispatch' && github.ref_name == 'feat/cloud-priorities-integration'
-    permissions:
-      contents: read
-    uses: ./.github/workflows/cloud-integration.yml

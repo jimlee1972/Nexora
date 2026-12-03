@@ -51,7 +51,12 @@ class Native:
         self.user.SendMessageTimeoutW.restype = C.c_ssize_t
         self.user.GetClientRect.argtypes = [W.HWND, C.POINTER(W.RECT)]
         self.user.ClientToScreen.argtypes = [W.HWND, C.POINTER(W.POINT)]
+        self.user.SetCursorPos.argtypes = [C.c_int, C.c_int]
+        self.user.GetCursorPos.argtypes = [C.POINTER(W.POINT)]
         self.user.SetForegroundWindow.argtypes = [W.HWND]
+        self.user.AttachThreadInput.argtypes = [W.DWORD, W.DWORD, W.BOOL]
+        self.user.AttachThreadInput.restype = W.BOOL
+        self.user.PeekMessageW.argtypes = [C.POINTER(W.MSG), W.HWND, W.UINT, W.UINT, W.UINT]
         self.user.GetForegroundWindow.restype = W.HWND
         self.user.GetDpiForWindow.argtypes = [W.HWND]
         self.user.GetDpiForWindow.restype = W.UINT
@@ -164,6 +169,9 @@ class Native:
             if self.user.ClientToScreen(hwnd, C.byref(origin)):
                 result["screen_origin"] = [origin.x, origin.y]
             result["dpi"] = int(self.user.GetDpiForWindow(hwnd))
+            cursor = W.POINT()
+            if self.user.GetCursorPos(C.byref(cursor)):
+                result["cursor_screen"] = [cursor.x, cursor.y]
             thread = self.user.GetWindowThreadProcessId(hwnd, C.byref(owner))
             gui = self.GuiInfo()
             gui.size = C.sizeof(gui)
@@ -179,17 +187,77 @@ class Native:
                     posted=posted, error=error)
         require(posted, "Native input post failed")
 
-    def click(self, hwnd, x, y):
+    def click(self, hwnd, x, y, acknowledge=None, deadline=None):
+        deadline = time.monotonic() + 10 if deadline is None else deadline
+        def observed(predicate, message):
+            if acknowledge is None:
+                return
+            while time.monotonic() < deadline:
+                if predicate(acknowledge()):
+                    return
+                time.sleep(.01)
+            raise RuntimeError(message)
         rect = W.RECT()
         self.user.GetClientRect(hwnd, C.byref(rect))
         require(0 <= x < rect.right and 0 <= y < rect.bottom, "Control outside Editor client")
         self.record("click_begin", x=x, y=y, window=self.observe(hwnd))
-        foreground = bool(self.user.SetForegroundWindow(hwnd))
-        self.record("set_foreground", hwnd=int(hwnd), accepted=foreground)
+        foreground_window = self.user.GetForegroundWindow()
+        if foreground_window != hwnd:
+            # The launched game can own Windows' foreground lock. Attach native input
+            # queues only for the activation request; never forge a focus observation.
+            message = W.MSG()
+            self.user.PeekMessageW(C.byref(message), None, 0, 0, 0)
+            current = self.kernel.GetCurrentThreadId()
+            target = self.user.GetWindowThreadProcessId(hwnd, None)
+            active = self.user.GetWindowThreadProcessId(foreground_window, None)
+            attached = []
+            try:
+                for thread in dict.fromkeys((active, target)):
+                    if thread and thread != current:
+                        accepted = bool(self.user.AttachThreadInput(current, thread, True))
+                        self.record("attach_input", source=current, target=thread, accepted=accepted)
+                        require(accepted, "Cannot attach the native activation input queue")
+                        attached.append(thread)
+                accepted = bool(self.user.SetForegroundWindow(hwnd))
+                self.user.SetFocus(hwnd)
+                self.record("attached_foreground", hwnd=int(hwnd), accepted=accepted)
+            finally:
+                for thread in reversed(attached):
+                    detached = bool(self.user.AttachThreadInput(current, thread, False))
+                    self.record("detach_input", source=current, target=thread, accepted=detached)
+                    require(detached, "Cannot detach the native activation input queue")
+        else:
+            accepted = bool(self.user.SetForegroundWindow(hwnd))
+            self.record("set_foreground", hwnd=int(hwnd), accepted=accepted)
+        # A successful activation request can precede the Editor's focus event/frame.
+        # Observe delivery before the single click, then acknowledge each mouse phase.
+        observed(lambda state: self.user.GetForegroundWindow() == hwnd and
+                 state.get("focused") == "1" and state.get("down") == "0",
+                 "Editor did not observe native focus before click")
+        # Native backends also poll the OS cursor after activation. Keep that position
+        # consistent with the owned HWND message instead of racing a stale screen point.
+        screen = W.POINT(x, y)
+        require(self.user.ClientToScreen(hwnd, C.byref(screen)), "Cannot locate native pointer target")
+        moved = bool(self.user.SetCursorPos(screen.x, screen.y))
+        self.record("set_cursor", hwnd=int(hwnd), client=[x, y], screen=[screen.x, screen.y],
+                    accepted=moved, window=self.observe(hwnd))
+        require(moved, "Cannot move the native OS cursor")
         self.post(hwnd, 0x200, 0, (y << 16) | x)
+        observed(lambda state: len(state.get("pointer", "").split(",")) == 2 and
+                 all(abs(float(value) - expected) < 1 for value, expected in
+                     zip(state["pointer"].split(","), (x, y))),
+                 "Editor did not observe the native pointer position")
         self.post(hwnd, 0x201, 1, (y << 16) | x)
-        time.sleep(.08)
-        self.post(hwnd, 0x202, 0, (y << 16) | x)
+        try:
+            if acknowledge is None:
+                time.sleep(.08)
+            else:
+                observed(lambda state: state.get("down") == "1",
+                         "Editor did not observe the single native mouse press")
+        finally:
+            self.post(hwnd, 0x202, 0, (y << 16) | x)
+        observed(lambda state: state.get("down") == "0",
+                 "Editor did not observe native mouse release")
         self.last_click = (hwnd, x, y)
         self.record("click_end", x=x, y=y, window=self.observe(hwnd))
 
@@ -257,15 +325,17 @@ class Editor:
         raise RuntimeError(message + "\n" + self.log()[-6000:])
 
     def click(self, control):
+        deadline = time.monotonic() + 10
         key = "p" + str(control)
-        self.wait(lambda: key in self.state(), 10, "Build control missing: " + key)
+        self.wait(lambda: key in self.state(), max(0, deadline - time.monotonic()),
+                  "Build control missing: " + key)
         point = self.state()[key]
         time.sleep(.15)
         require(self.state().get(key) == point, "Build control geometry was not stable")
         x, y = [round(float(v)) for v in point.split(",")]
         self.inputs.append({"control": control, "point": [x, y], "time": time.monotonic(),
                             "ui": self.state(), "window": self.native.observe(self.hwnd)})
-        self.native.click(self.hwnd, x, y)
+        self.native.click(self.hwnd, x, y, acknowledge=self.state, deadline=deadline)
         time.sleep(.2)
 
     def open_settings(self):
@@ -352,12 +422,16 @@ def run(args):
         native.replace_text(editor.hwnd, "Build/預覽 Game")
         editor.click(5)
         def saved():
-            value = json.loads((project / "project.build.json").read_text(encoding="utf-8"))
+            # Poll while the owning UI save is in progress, including Windows sharing locks.
+            try:
+                value = json.loads((project / "project.build.json").read_text(encoding="utf-8"))
+            except (FileNotFoundError, PermissionError, json.JSONDecodeError):
+                return False
             return value.get("build") == {"mode": "script-project", "script_manifest": manifest,
                                           "output": "Build/預覽 Game"}
         editor.wait(saved, 10, "GUI did not persist script mode and Unicode paths")
-        saved_settings = (project / "project.build.json").read_bytes()
         editor.close()
+        saved_settings = (project / "project.build.json").read_bytes()
         saved_diagnostics = json.loads((evidence / "save-settings.stderr.diagnostics.json").read_text(encoding="utf-8"))
         expected_draft = {"mode": 1, "script_manifest": manifest, "output": "Build/預覽 Game"}
         observed = saved_diagnostics["observations"]
@@ -418,8 +492,9 @@ def run(args):
         before = editor.build(run=True)
         editor.result(before, True)
         editor.wait(lambda: editor.state().get("running") == "1" and
+                    editor.state().get("player_ready") == "1" and
                     any(p["name"] == "Game.exe" for p in native.descendants(editor.process.pid)),
-                    15, "Repeated Build & Run did not launch")
+                    15, "Repeated Build & Run did not present its launched game")
         stopped_game = native.descendants(editor.process.pid)
         editor.click(14)
         editor.wait(lambda: editor.state().get("running") == "0", 15, "Stop Game did not drain")
@@ -430,7 +505,9 @@ def run(args):
         compiler_error = editor.result(before, False)
         require(int(editor.state().get("diagnostics", "0")) > 0 and hashes(output) == stable,
                 "Compiler failure lost diagnostics or replaced the previous game")
-        source.write_bytes(original + b'\ntest "stale build" { @import("std").Thread.sleep(@import("std").time.ns_per_s); }\n')
+        # Use the actual Windows wait API; std.Thread.sleep was removed in Zig 0.17.
+        wait_api = b'\nextern "kernel32" fn Sleep(milliseconds: u32) callconv(.winapi) void;\n'
+        source.write_bytes(original + wait_api + b'test "stale build" { Sleep(1000); }\n')
         before = editor.build()
         editor.wait(lambda: editor.state().get("phase") == "4" and
                     any(p["name"].lower() in ("zig.exe", "ninja.exe")
@@ -439,7 +516,7 @@ def run(args):
         stale = editor.result(before, False)
         require(("changed" in stale.lower() or "stale" in stale.lower()) and hashes(output) == stable,
                 "Obsolete source snapshot replaced the successful game")
-        source.write_bytes(original + b'\ntest "cancel build" { @import("std").Thread.sleep(30 * @import("std").time.ns_per_s); }\n')
+        source.write_bytes(original + wait_api + b'test "cancel build" { Sleep(30000); }\n')
         before = editor.build()
         editor.wait(lambda: editor.state().get("phase") == "4" and
                     any(p["name"].lower() in ("zig.exe", "ninja.exe")

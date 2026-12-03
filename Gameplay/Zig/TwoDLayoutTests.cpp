@@ -87,6 +87,7 @@ int main() {
   assert(NexoraTwoDLayout(index++) == offsetof(NexoraTwoDApiV1, read_instances));
   assert(NexoraTwoDLayout(index++) == offsetof(NexoraTwoDApiV1, write_instances));
   assert(NexoraTwoDLayout(index++) == offsetof(NexoraTwoDApiV1, get_source_api));
+  assert(NexoraTwoDLayout(index++) == offsetof(NexoraTwoDApiV1, get_extension_api));
   assert(NexoraTwoDLayout(index) == UINT64_MAX);
   NexoraGameplayHostV3 host{};
   host.struct_size = NEXORA_GAMEPLAY_HOST_V3_BASE_SIZE;

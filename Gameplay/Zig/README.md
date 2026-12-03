@@ -34,7 +34,10 @@ Shipping links the Zig object statically and does not require the Development mo
 On Linux, standalone Zig objects use the host C++ driver's libc and compiler builtins rather
 than bundling compiler-rt symbols into the executable. This keeps Zig memory primitives from
 interposing on native driver calls. Stack checking is disabled for these objects; Zig-linked
-dynamic modules retain their private runtime. Windows and Apple object-linking paths are retained.
+dynamic modules retain their private runtime. On Windows, MSVC's librarian generates a system import library for Zig 0.17's
+`LdrRegisterDllNotification` dependency, which is absent from the SDK's `ntdll.lib`. C++ hosts
+link that thunk plus the SDK NT imports; no native function implementation is substituted.
+Apple object-linking paths are retained.
 The same V3 create/start/fixed/update/stop/destroy contract applies. Keep the bridge and its
 borrowed owners alive until module unload. The procedural two-region Atlas/clip in the shared `Apps/TwoDPlayer/TwoDPlayer.cpp` sample path
 are bounded validation fixtures; production content still uses the existing cook/generation

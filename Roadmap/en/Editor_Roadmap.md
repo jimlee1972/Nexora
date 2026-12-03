@@ -2953,6 +2953,6 @@ The [six-feature delivery](Advanced_Sprite_Plan.md) supersedes earlier Sprite/ma
 main Tilemap and rigid-body deferrals. Scene persistence, Inspector and C/Zig entity/pool
 services are implemented; focused Linux contracts/native software Vulkan pixels and Shipping
 build pass. ✅ All six implementations have Linux acceptance, including complete-gate recoveries
-and 32 native source replacements. Synchronized-head manual CI remains pending under the updated
-manual-build policy. Existing ED-WF ownership,
+and 32 native source replacements. Manual CI under the updated build policy is tracked in
+[PR #841](https://github.com/jimlee1972/Nexora/pull/841). Existing ED-WF ownership,
 TwoD 9/11, Editor 0/8 and physical M6/M7/HD2D acceptance remain unchanged.
