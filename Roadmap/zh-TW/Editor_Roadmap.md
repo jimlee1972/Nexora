@@ -1,5 +1,10 @@
 # Nexora 圖形化 Editor Roadmap
 
+✅ 原始source7e Linux附件的位元組／收據檢視已由reader8d在47108621065及47108804080通過。
+每份附件核對四份乾淨的來源程序收據、交錯5次替換／13次發布、穩定counter／handle及11張
+截圖的位元組雜湊。初始c1收集器維持失敗；畫面／原生2x／實體及完整父項仍分開維持。
+詳見[原始附件收據](../../Tools/Build/evidence/EditorWorkflow/Linux-Artifact-Receipts-2026-12-03.md)。
+
 ### ✅ 對應來源 Editor 與診斷範圍已完成（2026-12-03）
 
 原始 sourceb17 的 Build47066131504 最終仍為**失敗**，保留 Linux desktop 的 product

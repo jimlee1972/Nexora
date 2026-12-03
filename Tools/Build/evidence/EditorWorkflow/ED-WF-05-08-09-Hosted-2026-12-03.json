@@ -4254,5 +4254,56 @@
       "threads": [],
       "additional_confirmation_requested": false
     }
+  },
+  "source7e_linux_artifact_receipt_inspection": {
+    "evidence_file": "Linux-Artifact-Receipts-2026-12-03.json",
+    "original_source_sha": "7e85dbcc7969e86b4b976c519400821525130fc3",
+    "collector_source_sha": "8d1c0ab84c10f93577aad4b3a8f8ed1537586d9b",
+    "original_run_id": 47079959707,
+    "collectors": [
+      {
+        "role": "editor",
+        "run": 47108621065,
+        "job": 144261044836,
+        "conclusion": "success",
+        "original_job": 144161396604,
+        "original_artifact": 15712932873,
+        "original_artifact_bytes": 50265663,
+        "original_artifact_sha256": "c79f3600591ce79b0c076449011fc904a20d52c0e812d6e650496fdb381690d4",
+        "process_scopes": 4,
+        "receipt_hashes": 5,
+        "capture_hashes": 11,
+        "text_artifact": {
+          "id": 15720564400,
+          "bytes": 4111,
+          "sha256": "aa7347f5ac97b3d35b15a91382af9341b81e220b29a6f3dff4cd4d825abad338"
+        }
+      },
+      {
+        "role": "desktop",
+        "run": 47108804080,
+        "job": 144261670151,
+        "conclusion": "success",
+        "original_job": 144161396487,
+        "original_artifact": 15713287509,
+        "original_artifact_bytes": 249367245,
+        "original_artifact_sha256": "1bb37568fbdd4adf85d14a45c6c2006288b13191bf67e515b2392b289bb0cd5c",
+        "process_scopes": 4,
+        "receipt_hashes": 5,
+        "capture_hashes": 11,
+        "text_artifact": {
+          "id": 15720629504,
+          "bytes": 4104,
+          "sha256": "020b60b35fc6e672cead8fa5a4950408ed535ef61313679aed8c16c7be035b72"
+        }
+      }
+    ],
+    "failed_collectors_preserved": [
+      47108076331,
+      47108213377
+    ],
+    "rendered_images_inspected": false,
+    "native_tests_executed_by_collectors": false,
+    "full_parent_acceptance": false
   }
 }

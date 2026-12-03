@@ -471,8 +471,14 @@ These four selected directory receipts do not replace the separate whole-job10/1
 observations. Synthetic guards alone establish no hosted/native/visual/physical acceptance;
 source-bound actual artifact inspection and final-head delivery qualification remain required.
 
-The initial collector47108076331 atc1f2a5d8 failed after checking the archive because it incorrectly
+The initial collectors47108076331/47108213377 at c1f2a5d8 failed after checking the archives because they incorrectly
 required the reimport-only `saved_reopen_verified` field in an interleaved receipt. The original
 successful source7e producer remains unchanged. The corrected contract checks the actual shared
 publication count, preserved half-frame clock and failed-import retention; it does not claim a
 reopen observation for this scenario. Keep the failed collector separately from native acceptance.
+
+✅ Original7e Linux Editor/desktop artifact inspection passes at collector8d in audits47108621065
+and47108804080: four clean source-process receipts, five receipt hashes, interleaved5/13 and11
+capture byte hashes per archive. Original size/digest and collector text-artifact API/upload hashes
+agree. See [the immutable receipt evidence](evidence/EditorWorkflow/Linux-Artifact-Receipts-2026-12-03.md).
+Rendered-image/native2x/physical and full-parent gates remain unaccepted.

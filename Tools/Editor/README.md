@@ -312,3 +312,9 @@ inspects interleaved/source-process JSON and verifies original capture byte hash
 render images or extend Windows ZIP/native3D receipts into Sprite/device acceptance. The default
 Windows package and empty-artifact log routes remain available. See the
 [Linux artifact contract](../Build/README.md#read-only-linux-workflow-artifact-receipts).
+
+✅ Linux byte/receipt audits47108621065 and47108804080 at reader8d inspect both original source7e
+archives with four clean source-process receipts, interleaved5/13 and11 capture hashes each.
+This adds original artifact retrieval evidence alongside the separate Windows configured3D ZIP
+receipts. The initial c1 collector failures remain recorded; no image/native2x/physical/full-parent
+acceptance follows. See [exact source-bound observations](../Build/evidence/EditorWorkflow/Linux-Artifact-Receipts-2026-12-03.md).

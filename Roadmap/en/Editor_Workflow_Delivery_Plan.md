@@ -1,9 +1,10 @@
 # Editor script workflow and Sprite integration delivery
 
-Linux artifact inspection follow-up `nexora-6t0.3` adds a read-only reader for original interleaved
-and four source-process receipts, preserving the successful source7e producer and frozen PR852
-qualification. Hosted byte/receipt inspection and final-head delivery are pending; synthetic tests
-do not accept images, native2x, physical hosts or ED-WF parents.
+✅ Original source7e Linux artifact byte/receipt inspection passes at reader8d in audits
+47108621065 and47108804080. Each archive verifies four clean source-process receipts,
+interleaved5 replacements/13 publications, stable counters/handles and11 capture byte hashes.
+The initial c1 collectors remain failed; image/native2x/physical/full-parent acceptance is separate.
+See [the original artifact receipts](../../Tools/Build/evidence/EditorWorkflow/Linux-Artifact-Receipts-2026-12-03.md).
 
 ### ✅ Completed source-bound Editor and diagnostic scopes (2026-12-03)
 
