@@ -9,6 +9,10 @@
 下方歷史輪次各自的來源／失敗也保留。完整 ED-WF-05／08／09、平台／實體及當前提交 CI／
 交付仍未完成；**6/9**、**0/8**、**9/11**與其他認領不變。
 
+✅ 同份收據現也分開記錄原始已發布 main48c：Editor299/299，Linux610 中609通過、
+一項字型跳過、零失敗，包含上述原生流程；但整個 Build 仍有四個 cloud provenance 失敗。
+唯讀 audit47033314639 未重跑原生測試，不判定後續 e1 失敗成因，也不驗收較新 PR 提交。
+
 ### ED-WF-05 → ED-WF-08 → ED-WF-09：後續 source55 雲端結果（2026-12-02）
 
 [最新一輪紀錄](../../Tools/Build/evidence/EditorWorkflow/ED-WF-05-08-09-Cloud-ReloadFailure-2026-12-02.md)維持**未驗收**：Development

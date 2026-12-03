@@ -11,6 +11,11 @@ it reruns no native tests. Earlier source55 and other failures below retain thei
 ED-WF-08 remains **not accepted**; parent/platform/physical and later-head CI/delivery gates,
 other ownership and milestone counts remain unchanged.
 
+✅ The same ordered receipt separately records original published main48c: Editor299/299 and
+Linux609 passed/one font skip/610, zero failures, with the same native scopes. Its whole Build
+still fails four cloud provenance checks. Read-only audit47033314639 executes no native tests;
+this earlier result does not classify the later e1 failure or qualify this later PR head.
+
 ## Later source55 Cloud result (2026-12-02)
 
 The [latest source-specific record](ED-WF-05-08-09-Cloud-ReloadFailure-2026-12-02.md) and [receipt](ED-WF-05-08-09-Cloud-ReloadFailure-2026-12-02.json) retain original full

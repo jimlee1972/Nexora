@@ -239,6 +239,11 @@ reimport70 and interleaved5/13 pass separately. Editor299/299 succeeds, while fu
 has one cooked-product failure and one font skip. See [the ordered source-bound results](../../Tools/Build/evidence/EditorWorkflow/ED-WF-05-08-09-Hosted-2026-12-03.md);
 full current-head CI, ED-WF parents and platform/physical gates remain open.
 
+✅ Separately recovered published main48c logs confirm the same original native scopes:
+Editor299/299, full Linux609 passed/one font skip/610, zero failures. The linked receipt distinguishes
+this earlier source's cloud provenance failures from the later e1 cooked-product native failure;
+both whole Builds remain failed and neither qualifies this later PR head.
+
 `editor.linux_twod_asset_controls` is a separately contained real-X11 acceptance case for compact
 controls, Help dismissal, narrow toolbars and preview pixels. It records authored-byte
 conservation and screenshots under the existing Atlas/Clip artifact root. Its 120s registration

@@ -11,6 +11,12 @@ Mac/Windows widgets pass with explicit font skips. See [the ordered review and r
 Other-owner PR845 remains undelivered; PR846 needs its own current-head CI/reviews before automatic
 merge. Full ED-WF-05/08/09, target-host gates and milestone counts remain unchanged.
 
+✅ Separate original published-main `48c7e4fd` evidence now confirms Editor299/299 and full Linux
+609 passed/one font skip/610 with zero failures, including SDK33, reimport70, interleaved5/13 and
+GUI Build/relocation. The same ordered receipt binds these original logs separately via audit47033314639
+(no native rerun). Whole main Build still fails four cloud provenance checks; sourcee1's later
+cooked-product failure remains retained. Neither run qualifies this later PR head.
+
 ### ✅ Read-only hosted evidence audit — scoped execution verified
 
 The existing manual diagnostics entry gains an explicit audit-only mode to summarize completed

@@ -40,6 +40,11 @@ failed among610, including the unknown resize/movement predicate. Original log d
 hashes and separate collector identity are in [the ordered ED-WF review](evidence/EditorWorkflow/ED-WF-05-08-09-Hosted-2026-12-03.md).
 Audit success and earlier native passes do not qualify the later PR head for merging.
 
+✅ A separate read-only audit47033314639 at collector `e38b7cdf` recovers published main48c's
+original Editor299/299 and Linux609 passed/one skipped/610, zero failures. Its overall Build still
+fails four cloud provenance checks; the later sourcee1 cooked-product failure remains separate.
+The same ordered receipt binds both sources and neither audit executes native tests.
+
 Graphical Linux jobs install `python3-pil` for native screenshot inspection in
 `Tests/EditorImGui/LinuxGameRunConsole.py`. Setup checks the Pillow import before configuring
 the engine so a missing image reader fails immediately. The Linux display job also requires
