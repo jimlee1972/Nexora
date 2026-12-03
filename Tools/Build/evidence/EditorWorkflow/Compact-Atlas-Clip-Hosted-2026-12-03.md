@@ -1,5 +1,12 @@
 # Hosted Atlas and Clip controls (2026-12-03)
 
+✅ Integrated main `6401bd554ea569140d8901dd1fe90d2825c70d4f` full Build47047103906 succeeds.
+Its native controls pass92.10s in Linux desktop144052306535 and93.06s in dedicated Editor144052306492.
+The complete registries are611/one font skip/612 and300/300. Corrected read-only audit47064388741
+binds both original records and zero process leftovers; see [the ordered receipt](ED-WF-05-08-09-Hosted-2026-12-03.md).
+This is separate from source18857030's new feedback case and final own PR-head CI. Native2x,
+physical and ZIP/image inspection remain unestablished.
+
 ✅ A subsequent candidate at `18857030f60fed6ac2ae5af2a5d1b9a2186e1f1b` separately passes native
 controls **78.31s** in [diagnostics47059113015](https://github.com/jimlee1972/Nexora/actions/runs/47059113015),
 Linux job144089858158: ten images written, ten authored files conserved, process scope0/0/0/0.

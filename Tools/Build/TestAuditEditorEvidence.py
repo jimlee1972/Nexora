@@ -38,6 +38,7 @@ class EvidenceTests(unittest.TestCase):
                     if not requires_opt_in:
                         self.assertNotIn('--allow-escape-sequences', command)
                     elif '--allow-escape-sequences' not in command:
+                        kwargs['stdout'].write(b'partial rejected download')
                         return subprocess.CompletedProcess(command, 1, stderr=(
                             b'the response contains terminal escape sequences; '
                             b'pass --allow-escape-sequences to output it anyway\n'))

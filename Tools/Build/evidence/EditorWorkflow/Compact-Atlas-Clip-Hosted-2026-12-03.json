@@ -180,5 +180,61 @@
         "executor_downloaded_or_visually_inspected": false
       }
     }
+  },
+  "integrated_main6401_native_controls": {
+    "source": "6401bd554ea569140d8901dd1fe90d2825c70d4f",
+    "run": 47047103906,
+    "full_build_conclusion": "success",
+    "audit_run": 47064388741,
+    "audit_job": 144107543671,
+    "records": [
+      {
+        "job": 144052306535,
+        "registry": 612,
+        "counts": {
+          "failed": 0,
+          "not_run": 0,
+          "passed": 611,
+          "skipped": 1
+        },
+        "case": {
+          "case_id": 573,
+          "log_line": 18701,
+          "name": "editor.linux_twod_asset_controls",
+          "position": 573,
+          "seconds": 92.1,
+          "status": "passed",
+          "total": 612
+        },
+        "process_scopes": [
+          "573: Native process scope: twod-asset-controls original=0 leftovers=0 survivors=0 exit=0"
+        ]
+      },
+      {
+        "job": 144052306492,
+        "registry": 300,
+        "counts": {
+          "failed": 0,
+          "not_run": 0,
+          "passed": 300,
+          "skipped": 0
+        },
+        "case": {
+          "case_id": 573,
+          "log_line": 13795,
+          "name": "editor.linux_twod_asset_controls",
+          "position": 261,
+          "seconds": 93.06,
+          "status": "passed",
+          "total": 300
+        },
+        "process_scopes": [
+          "573: Native process scope: twod-asset-controls original=0 leftovers=0 survivors=0 exit=0"
+        ]
+      }
+    ],
+    "full_receipt": "ED-WF-05-08-09-Hosted-2026-12-03.json:integrated_main6401_full_scope",
+    "native2x_or_image_inspection": "not established",
+    "final_own_pr_current_head_ci": "pending"
   }
 }

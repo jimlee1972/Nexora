@@ -67,8 +67,12 @@ See [the original failure and repair scope](evidence/EditorWorkflow/Audit-Permis
 
 ✅ Standalone manual audit47047162372 succeeds at integrated main6401, including eight parser
 tests and unchanged original e1 failure/pass/skip records. It runs no native tests. Fresh full
-Build47047103906 at the same source runs separately; neither audit success nor earlier86-test
-cloud-profile evidence at source1ff30a27 certifies that full current-main gate.
+Build47047103906 at the same source has since completed successfully:23 successful jobs and one
+expected optional diagnostics skip, Linux611/one font skip/612 and dedicated Editor300/300.
+✅ Corrected collectore4efa40d audit47064388741 verifies both original Linux logs and its ten tests,
+actually exercising the raw-control opt-in path. Exact source/timing/hash records and the retained
+failed collector are in the linked scope. Final own PR-head full CI, native2x and image/physical
+gates remain separate; audit success never replaces native execution.
 
 Static checks use pinned PyYAML6.0.3 from `documentation-requirements.txt`:
 

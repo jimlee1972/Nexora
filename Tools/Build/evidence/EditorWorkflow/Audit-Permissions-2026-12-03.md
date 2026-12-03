@@ -1,7 +1,7 @@
 # Read-only audit permissions and native reusable workflows (2026-12-03)
 
-Status: ✅ **standalone manual audit verified at integrated main6401**; complete native/platform
-CI at that source remains running. Task: `nexora-6t0.1.1`. No native acceptance or milestone is completed here.
+Status: ✅ **main6401 full Build and corrected read-only collection verified**; final own PR-head
+CI remains separate. Task: `nexora-6t0.1.1`. No ED-WF parent or milestone is completed here.
 
 ## Integrated delivery and standalone verification
 
@@ -29,13 +29,14 @@ are executed. This proves the standalone manual entry, not a replacement full CI
 The audit artifact15690209018 is1244381bytes, SHA256
 `7ff39850031cc9c94f0919bd823d5c10e908e0a7351a24f48b9dce79be14ceed`, agreeing with GitHub's API.
 Executor ZIP/image inspection remains unestablished. Fresh integrated-main full manual
-[Build47047103906](https://github.com/jimlee1972/Nexora/actions/runs/47047103906) runs separately;
-its actual final native/platform outcomes remain required. At this source the static12-entry
+[Build47047103906](https://github.com/jimlee1972/Nexora/actions/runs/47047103906) has since completed
+successfully:23 successful jobs and one expected optional diagnostics skip. At this source the static12-entry
 permission graph and60-file provenance both pass. All earlier failed results remain retained.
 
 ✅ The same main6401 full Build's four selected cloud profiles now pass **27+27+16+16=86** required
 tests with zero skips, separately bound to source6401 and recipe7587ae14 in the receipt. Its
-Editor/platform/full gate remains pending; the fullV2/continuous24h flags remain false.
+Linux desktop passes611/one font skip/612 and dedicated Editor300/300; macOS/Windows desktop
+also succeed. The fullV2/continuous24h flags remain false; final own PR-head CI stays separate.
 
 ## Additional native case reporting
 
@@ -43,15 +44,16 @@ Candidate task `nexora-6t0.1.2` adds only the registered `editor.linux_twod_asse
 `twod.cooked_product_native` names to concise audit selection. Existing full per-case records
 remain unchanged. Eight parser checks pass; the retained real source291 six-case log now explicitly
 selects its original controls pass78.02s without rerunning it or claiming current-source acceptance.
-Actual source6401 records for both names and the candidate's final manual CI/delivery remain pending.
+Actual source6401 records now show cooked-product4.99s and controls92.10s/93.06s passing.
+The candidate's final current-head manual CI/review/delivery remain pending.
 
 ✅ The updated helper is now exercised by hosted read-only
 [audit47061395060](https://github.com/jimlee1972/Nexora/actions/runs/47061395060), job144097509931,
 collector `cca59661974749f527c7cf1aeeff80f66edb3176`. Its eight parser checks pass. It reads the
 original source18857030 focused run47059113015 and reports feedback1.21s and native controls78.31s
 as passed, preserving the complete Linux7/7 and Windows2/2 registries and original process receipt.
-It executes no native tests. Source6401 cooked-product/controls records remain pending its original
-Linux jobs. The machine receipt records collector and original sources separately, original
+It executes no native tests. Source6401 records are subsequently verified by the corrected audit
+below. The machine receipt records collector and original sources separately, original
 downloaded-byte log hashes separately from executor connector-decoded log hashes, and artifact
 15696843945 (90223bytes, SHA256 `3cc645a3b387a340c650f526ed834997a5bbfa27d2a1d08622ffed2e4235a891`).
 The upload digest agrees with the API; ZIP/image inspection and full current-head CI remain separate.
@@ -72,7 +74,19 @@ Older CLIs use the original path; unrelated API/auth failures still use the orig
 and cannot become successful. Identity checks, log hashing, parsing, redaction and original
 native conclusions remain unchanged. Ten static tests pass, including legacy/new CLI behavior,
 byte-exact control-sequence retention, mixed pass/skip/failure records and JSON-only console
-output. Corrected hosted collection and final current-head full CI remain pending at preparation.
+output.
+
+✅ Corrected [audit47064388741](https://github.com/jimlee1972/Nexora/actions/runs/47064388741),
+job144107543671 at collectore4efa40d, passes all ten tests and reads both original main6401 Linux
+jobs. Both actually exercise the CLI opt-in path: each retains the initial rejection in
+`download_errors`, followed by a complete successful raw download. Linux611/one font skip/612
+and Editor300/300 remain unchanged, with all10/11 process receipts at0/0/0/0. The
+[ordered receipt](ED-WF-05-08-09-Hosted-2026-12-03.md) records exact SDK/reimport/interleaved,
+controls and cooked-product timings. No native tests are executed by this collector.
+Artifact15698746934 is1119660bytes, SHA256
+`70a0e8ae893eeca076c27bcd0ed940030ebacc4b5a786eb44c133d698ca00d5b`, agreeing with API/upload.
+The failed collector above remains failed. Final own PR-head full CI and image/native2x/physical
+gates remain separate.
 
 ## Original integrated failure
 
@@ -121,12 +135,13 @@ the checker is not a replacement for GitHub workflow validation or hosted native
 workflow files**, including Build → cloud → native evidence-audit. All **12 repaired manual entry
 graphs** pass. The standalone audit job body matches the original successful direct-audit job
 after removing only its old selection condition. Native workflow bytes equal source291 exactly.
-The existing audit parser8/8 and documentation routing16/16 pass; the YAML parser is pinned6.0.3.
+The original eight audit parser guards remain; the current ten tests and documentation routing16/16
+pass. The YAML parser is pinned6.0.3.
 No local native/configure/build/CTest/packaging command is run.
 
 The [machine receipt](Audit-Permissions-2026-12-03.json) retains the original failure and static
-source bindings. Complete integrated-source full Build, native/cloud outcomes and any subsequent
-own-PR CI/review/delivery gates remain pending. Previous e1 cooked-product3.61s
+source bindings. Integrated source6401 full Build/native/cloud scopes now pass; subsequent
+own-PR current-head CI/review/delivery remain pending. Previous e1 cooked-product3.61s
 failure and all older cohorts remain original failures. External merges are delivery evidence
-only; no successful full CI at those earlier PR heads is inferred. Existing artifact-inspection,
+only; source1ff/source6401 successes are bound to their actual runs. Existing artifact-inspection,
 native2x/physical, complete ED-WF-05/08/09 and milestone gates remain open.

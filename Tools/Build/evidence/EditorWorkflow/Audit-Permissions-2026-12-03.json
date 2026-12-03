@@ -25,7 +25,7 @@
   "documentation_routing_tests_passed": 16,
   "native_workflow_identical_to": "291a7101e6c21fd97e6d608116dcbb56f9e1184e",
   "audit_job_identical_after_removing_old_selection_condition": true,
-  "full_repaired_source_ci": "Original candidate1edaa Build47045249451 completed FAILURE with4cloudprovenancefailures (and aggregate CI-result failure); dependency1ff Build47045982090 completed SUCCESS; integratedmain6401 Build47047103906 Linuxdesktop active, dedicatedEditor SUCCESS; no final candidate full acceptance",
+  "full_repaired_source_ci": "Original1edaa Build47045249451 completed FAILURE with4cloudprovenancefailures plus aggregate failure; dependency1ff47045982090 SUCCESS; integratedmain6401 Build47047103906 SUCCESS23jobs+1expectedoptional skip, attempt1. Final own candidate current-head full CI remains pending.",
   "local_native_execution": false,
   "other_owner_claims_preserved": true,
   "old_product_failure": "e1 Build47017651752 cooked_product_native3.61s remains unclassified/original failed",
@@ -72,7 +72,7 @@
         "visually_inspected": false
       },
       "current_full_build": 47047103906,
-      "current_full_build_result": "in_progress; not qualified by this audit"
+      "current_full_build_result": "subsequently completed success at source6401; that earlier original-e1 audit does not qualify later collector/candidate"
     },
     "original_audited_jobs": [
       {
@@ -161,8 +161,13 @@
     "full_build": {
       "run": 47047103906,
       "source": "6401bd554ea569140d8901dd1fe90d2825c70d4f",
-      "state": "in_progress at documentation preparation",
-      "accepted": false
+      "state": "completed success",
+      "accepted": true,
+      "scope": "Original run47047103906/source6401 only; final own PR current-head CI and ED-WF parents remain separate",
+      "job_conclusions": {
+        "success": 23,
+        "skipped_optional_native_diagnostics": 1
+      }
     },
     "native2x_physical_zip_inspection": "not established",
     "current_source_selected_profiles": {
@@ -171,7 +176,7 @@
       "total_required_tests": 86,
       "full_v2_accepted": false,
       "continuous_24h": false,
-      "full_build": "in_progress; nativeEditor/platform gates still required",
+      "full_build": "completed success at source6401; fullV2/continuous24h remain false",
       "profiles": [
         {
           "profile": "client",
@@ -237,7 +242,7 @@
           "raw_log_sha256": "bdce3c2326de430f4f00c963f09faeb2d72cb66da48290db10daeda8e6d14380"
         }
       ],
-      "full_build": "Linuxdesktop/Editor jobs still active; no complete gate"
+      "full_build": "same source6401 fullBuild subsequently completed success"
     },
     "dependency_completed_full_build": {
       "source": "1ff30a27e56a7b4901597287f3a8bdad49e904d0",
@@ -270,9 +275,36 @@
         }
       ],
       "receipt": "ED-WF-05-08-09-Hosted-2026-12-03.json",
-      "integrated_main6401_full_build": "still separate; dedicatedEditor job nowSUCCESS, Linuxdesktop535 active",
+      "integrated_main6401_full_build": "subsequently completed success, separately audited",
       "original_failure_cause": "unclassified"
-    }
+    },
+    "current_native_audit_receipt": "ED-WF-05-08-09-Hosted-2026-12-03.json:integrated_main6401_full_scope.native_audit",
+    "current_native_registry_summary": [
+      {
+        "job": 144052306535,
+        "registered": 612,
+        "complete": true,
+        "counts": {
+          "failed": 0,
+          "not_run": 0,
+          "passed": 611,
+          "skipped": 1
+        },
+        "original_downloaded_log_sha256": "159ea42e734bef3c98fa696d107b63686eecf928a15437155bb6e873a20aaa69"
+      },
+      {
+        "job": 144052306492,
+        "registered": 300,
+        "complete": true,
+        "counts": {
+          "failed": 0,
+          "not_run": 0,
+          "passed": 300,
+          "skipped": 0
+        },
+        "original_downloaded_log_sha256": "24b78627cfde38c8162e42753d83cc119f43dfb742ab16e29446773ef7b9d600"
+      }
+    ]
   },
   "candidate_summary_selection": {
     "task": "nexora-6t0.1.2",
@@ -289,7 +321,46 @@
       "raw_log_sha256": "b36fc2a5b59ceb04d3a6902dffa568c4b1366435eacb202a81512ee87bfc9d7b",
       "whole_registry": "6passed/6 unchanged"
     },
-    "current_source_native_results": "pending; no inference from source291",
+    "current_source_native_results": {
+      "source": "6401bd554ea569140d8901dd1fe90d2825c70d4f",
+      "native_run": 47047103906,
+      "audit_run": 47064388741,
+      "audit_job": 144107543671,
+      "records": [
+        {
+          "job": 144052306535,
+          "case_id": 271,
+          "log_line": 7027,
+          "name": "twod.cooked_product_native",
+          "position": 271,
+          "seconds": 4.99,
+          "status": "passed",
+          "total": 612
+        },
+        {
+          "job": 144052306535,
+          "case_id": 573,
+          "log_line": 18701,
+          "name": "editor.linux_twod_asset_controls",
+          "position": 573,
+          "seconds": 92.1,
+          "status": "passed",
+          "total": 612
+        },
+        {
+          "job": 144052306492,
+          "case_id": 573,
+          "log_line": 13795,
+          "name": "editor.linux_twod_asset_controls",
+          "position": 261,
+          "seconds": 93.06,
+          "status": "passed",
+          "total": 300
+        }
+      ],
+      "feedback_layout_mode": "not registered at source6401; no pass inferred",
+      "receipt": "ED-WF-05-08-09-Hosted-2026-12-03.json:integrated_main6401_full_scope.native_audit"
+    },
     "candidate_helper_sha256": "9946bfbaf0ef1228c159fc5a5aed02c88d04af89bbac4981129e305bf7a9d591",
     "native_oracles_or_results_changed": false,
     "final_candidate_ci_and_delivery": "pending",
@@ -419,7 +490,7 @@
         }
       ],
       "full_summary_receipt": "ED-WF-05-08-09-Hosted-2026-12-03.json:repair_source1ff_native_scope.audit.summary",
-      "integrated_main6401_cooked_record": "still pending; no cross-source execution inference"
+      "integrated_main6401_cooked_record": "now independently recorded in current_source_native_results; original e1 cause remains unclassified"
     }
   },
   "native_workflow_comparison_source": "6401bd554ea569140d8901dd1fe90d2825c70d4f; before separate candidate geometry port",
@@ -903,7 +974,43 @@
       "no literal terminal controls in JSON console output",
       "unrelated auth/API failures never opt in and remain failed"
     ],
-    "corrected_hosted_audit": "pending at new collector head",
+    "corrected_hosted_audit": {
+      "run": 47064388741,
+      "job": 144107543671,
+      "collector_source": "e4efa40dfffa8c0681ab0204f0eb4d52bdf15b16",
+      "conclusion": "success",
+      "parser_tests_passed": 10,
+      "both_original_jobs_exercised_escape_opt_in": true,
+      "initial_rejections_retained": [
+        {
+          "job": 144052306535,
+          "errors": [
+            {
+              "error": "the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway\n",
+              "exit": 1,
+              "method": "job-log-api"
+            }
+          ]
+        },
+        {
+          "job": 144052306492,
+          "errors": [
+            {
+              "error": "the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway\n",
+              "exit": 1,
+              "method": "job-log-api"
+            }
+          ]
+        }
+      ],
+      "artifact": {
+        "id": 15698746934,
+        "bytes": 1119660,
+        "sha256": "70a0e8ae893eeca076c27bcd0ed940030ebacc4b5a786eb44c133d698ca00d5b",
+        "executor_downloaded_or_visually_inspected": false
+      },
+      "full_receipt": "ED-WF-05-08-09-Hosted-2026-12-03.json:integrated_main6401_full_scope.native_audit"
+    },
     "native_tests_executed": false,
     "original_failed_collector_result_preserved": true
   }

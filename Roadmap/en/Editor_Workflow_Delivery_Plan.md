@@ -2,8 +2,11 @@
 
 ✅ Separately completed scopes: source18857030 manual diagnostics47059113015 passes Linux7/7
 and Windows2/2, including18 narrow Sprite feedback geometry observations. Integrated main6401
-Build47047103906 passes macOS491/one font skip/492 and Windows520/one font skip/521; Linux
-native jobs remain active. These source-bound results and remaining full/image/native2x gates
+Build47047103906 now succeeds, including Linux611/one font skip/612 and Editor300/300,
+macOS491/one font skip/492 and Windows520/one font skip/521. SDK33/seven rejects/Stop,
+reimport70, interleaved5/13 and GUI save/read-only/Build/source-free relocation pass in both Linux
+jobs; corrected read-only audit47064388741 records their exact source/timing/hash data.
+These source-bound results and remaining final-own-head full/image/native2x gates
 are recorded in the linked receipts below; ED-WF parent acceptance and milestone counts stay unchanged.
 
 ### ED-WF-05 → ED-WF-08 → ED-WF-09: hosted sourcee1 review (2026-12-03)

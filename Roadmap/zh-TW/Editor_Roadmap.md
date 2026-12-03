@@ -19,12 +19,15 @@ PR845／846 已在外部合併。新整合 main `9e893c71` 的手動 Build470440
 僅手動且不可重用的入口，原生流程逐位元組恢復為已原生驗證的291版本，並加入本機權限鏈回歸。
 七項回歸、原始圖拒絕與修正後12個入口的靜態核對通過。PR848／849 其後已在外部合併；
 整合 main6401 的獨立 audit47047162372 實際通過八項解析檢查，保留 e1 原結論、不執行原生測試。
-完整手動 Build47047103906 分開執行中；後續自身 PR 的 CI／審查仍須通過。
-同一 main6401 的四個選定 cloud profile 現已通過86項必要測試、零跳過；Editor／平台關卡仍待完成。
-候選核對摘要也納入已註冊的原生控制與 cooked-product 案例，目前來源的實際結果分開驗證。
+完整手動 Build47047103906 其後已成功；後續自身 PR 的 CI／審查仍須通過。
+同一 main6401 的四個選定 cloud profile 通過86項必要測試、零跳過；Linux611／一項字型
+跳過／612、獨立 Editor300/300，以及 Mac／Windows 工作成功。
+候選摘要明列原生控制92.10秒／93.06秒及 cooked-product4.99秒通過。
 ✅ collectorcca59661 的雲端唯讀 audit47061395060 實際驗證新版 helper，讀取原始 source18857030
 提示1.21秒／控制78.31秒通過及不變的7/7+2/2完整清單；未執行原生測試。
-source6401 的 cooked-product／原生紀錄及最終 PR 提交 CI 仍待完成。
+✅ 修正後 collectore4efa40d 的 audit47064388741 通過十項測試，核對原始 main6401 Linux
+紀錄，兩個日誌下載都實際使用 CLI opt-in 重試。失敗 collector47062827095 維持失敗；
+最終自身 PR 提交 CI 與實體／畫面關卡分開維持。
 先前直接核對成功不驗收巢狀呼叫圖。[失敗與範圍](../../Tools/Build/evidence/EditorWorkflow/Audit-Permissions-2026-12-03.md)
 保留原始錯誤，ED-WF／實體與里程碑關卡分開維持。
 
@@ -32,8 +35,12 @@ source6401 的 cooked-product／原生紀錄及最終 PR 提交 CI 仍待完成�
 
 ✅ 整合 main `6401bd55` 的 Build47047103906 分開完成 macOS desktop：492項中491通過、
 一項字型跳過；Windows desktop：521項中520通過、一項字型跳過，均零失敗。
-兩者均明列 Atlas／Clip 與預設 Sprite Inspector widget 的1x／2x通過。Linux 原生與完整
-Build 仍在執行；候選提示新模式、原生2x、畫面／實體關卡分開維持。精確紀錄見下列依序收據。
+兩者均明列 Atlas／Clip 與預設 Sprite Inspector widget 的1x／2x通過。整個 Build 現已成功：
+23個工作成功、一個預期的可選診斷跳過。Linux desktop611／一項字型跳過／612、獨立
+Editor300/300；兩者皆通過 SDK33次／七次拒絕／Stop取消、重新匯入70次、交錯5／13，
+以及 GUI 儲存／唯讀／Build／刪除來源後搬移 Player。修正後 audit47064388741 記錄實際
+時間與原始雜湊。候選提示新模式、最終自身 PR 提交 CI、原生2x及畫面／實體關卡分開維持。
+精確紀錄見下列依序收據；較早 source1ff 的完整成功也分開綁定。
 
 ✅ `e1aeace8` 的原始原生 SDK 重載完成33次替換／七次拒絕與 Stop 取消；五階段服務、
 重新匯入70次、交錯5／13，以及 GUI 儲存／唯讀重開／Build／刪除來源後搬移 Player 均通過。

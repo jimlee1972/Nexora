@@ -23,14 +23,16 @@ the native workflow byte-for-byte to native-tested291 and adds a local permissio
 Seven regression tests, the rejected original graph and the repaired12-entry graph pass static
 verification. PR848/849 subsequently merged externally. At integrated main6401, standalone
 audit47047162372 actually passes with eight parser tests and unchanged original e1 conclusions,
-executing no native tests. Full manual Build47047103906 remains separate and running; later own-PR
+executing no native tests. Full manual Build47047103906 has since succeeded; later own-PR
 CI/reviews remain required. Older direct audit successes never qualified the nested graph.
 The same main6401 Build now passes all four selected cloud profiles (86 required tests, zero
-skips); its Editor/platform gates remain pending. Candidate audit summaries also select the
-registered native controls and cooked-product cases; their current-source outcomes remain separate.
+skips), Linux611/one font skip/612 and dedicated Editor300/300, with successful Mac/Windows jobs.
+Candidate summaries explicitly report native controls92.10s/93.06s and cooked-product4.99s.
 ✅ Hosted read-only audit47061395060 at collectorcca59661 verifies the updated helper against
 original source18857030's feedback1.21s/controls78.31s passes and unchanged7/7+2/2 registries.
-It executes no native tests; source6401 cooked-product/native records and final PR-head CI stay pending.
+It executes no native tests. ✅ Corrected collectore4efa40d audit47064388741 passes ten tests and
+verifies the original main6401 Linux records, actually exercising both raw-log CLI opt-in retries.
+Failed collector47062827095 stays failed; final own PR-head CI and physical/image gates stay separate.
 [Failure and scope](../../Tools/Build/evidence/EditorWorkflow/Audit-Permissions-2026-12-03.md)
 retain original errors and separate ED-WF/physical/milestone gates.
 
@@ -38,9 +40,13 @@ retain original errors and separate ED-WF/physical/milestone gates.
 
 ✅ Integrated main `6401bd55` Build47047103906 separately completes macOS desktop with
 491 passed/one font skip/492 and Windows desktop with520 passed/one font skip/521, zero failures.
-Both explicitly pass Atlas/Clip and default Sprite Inspector widgets at1x/2x. Linux native jobs
-and the full Build remain active; the new candidate feedback mode, native2x and image/physical
-gates remain separate. Exact records are in the ordered receipt below.
+Both explicitly pass Atlas/Clip and default Sprite Inspector widgets at1x/2x. The whole Build
+now succeeds:23 successful jobs and one expected optional diagnostics skip. Linux desktop passes
+611/one font skip/612 and dedicated Editor300/300; SDK33/seven rejects/Stop cancellation,
+reimport70, interleaved5/13 and GUI save/read-only/Build/source-free relocation pass in both.
+Corrected audit47064388741 records actual timings and original hashes. The candidate feedback
+mode, final own PR-head CI, native2x and image/physical gates remain separate. Exact records are
+in the ordered receipt below; the older source1ff full success is separately bound there.
 
 ✅ At source `e1aeace8`, original native SDK reload completes33 replacements/seven rejects and
 Stop cancellation; services five phases, reimport70, interleaved5/13 and GUI save/read-only

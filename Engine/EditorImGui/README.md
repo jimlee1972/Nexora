@@ -243,6 +243,13 @@ the prebuilt atlas intact. Full current-head CI and native/image gates remain se
 
 ## Main Atlas and Clip authoring controls
 
+✅ Integrated main6401 Build47047103906 now succeeds: Linux611/one font skip/612 and dedicated
+Editor300/300, plus successful Mac/Windows and four cloud profiles with86 required tests.
+Both Linux jobs pass SDK33/seven rejects/Stop, reimport70, interleaved5/13, native Atlas/Clip and
+GUI save/read-only/Build/source-free relocation. Corrected read-only audit47064388741 records
+their exact source/timing/hash data. Final own PR-head CI and native2x/image/physical gates stay
+separate; the ordered receipt below preserves every earlier failed source.
+
 ✅ Original sourcee1 hosted cases pass native Atlas/Clip authoring, GUI save/read-only reopen,
 Build and a source-free relocated Player. SDK reload33/rejections7, services five phases,
 reimport70 and interleaved5/13 pass separately. Editor299/299 succeeds, while full Linux610 still

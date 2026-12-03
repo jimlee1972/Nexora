@@ -94,8 +94,10 @@ Exact one-block comparison, touched-file formatting, changed-document/bilingual 
 whitespace checks are recorded with the PR. The original presentation PR added no tests; the
 separate candidate above now ports geometry observation. No local compiled/native run occurs.
 Representative150/280/wide layout geometry at1x/2x now passes at source18857030. Actual native
-Inspector image inspection and the full applicable Linux gate remain pending a
-[user-requested manual Action](../../../../AGENTS.md#manual-build-policy-2026-12-02).
+Inspector cases subsequently pass50.02s/50.29s in the successful main6401 full Build47047103906,
+as bound by corrected audit47064388741. Source6401 contains no new feedback-layout mode.
+Actual image inspection and final candidate full CI remain separate; the latter is already
+authorized under the [manual Action policy](../../../../AGENTS.md#manual-build-policy-2026-12-02).
 Current baseline CI/compiler repairs remain separately owned; their previous runs cannot
 validate this new source.
 
