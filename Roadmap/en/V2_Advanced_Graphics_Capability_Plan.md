@@ -18,8 +18,10 @@ failed. This does not qualify that source for merge. Exact counts, raw-log hashe
 2-to-0.833333313 distance mismatch are retained in the
 [source-bound record](../../Tools/Build/evidence/Renderer-Ray-Input-Readback-2026-12-03.md).
 
-The new bounded post-failure native input diagnostic and explicit actual-readback probes are
-pending compiled/native validation. Matching default comparisons add no native readback;
+✅ Focused source4ece7e11 run47158565788 compiles and passes all six selected cases, zero skips,
+with30 actual matching32-byte native input rows per barrier mode, including NaN/final offset2016.
+This is matching-workload readback acceptance; the original failure and post-failure native path
+were not reproduced. Final-source full CI remains pending. Matching default comparisons add no native readback;
 original oracles, tolerances and deadlines remain unchanged. The manual `ray-input` scope retains
 the original four native cases and requires positive observations in both new probe modes.
 No production RHI/shader/fence repair is claimed. The intermittent cause, physical acceptance,

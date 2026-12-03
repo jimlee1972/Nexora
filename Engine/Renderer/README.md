@@ -639,8 +639,9 @@ the original rejection. Matching default comparisons perform no additional nativ
 The explicit `--input-readback-self-check` option separately exercises this reader on matching
 native workloads, including NaN words. Code77 means unavailable, never native acceptance. The
 manual diagnostics `native_suite=ray-input` requires all four original ray/feedback cases plus
-positive observations from both readback modes. New compiled/native validation remains pending;
-the preserved failed source and read-only inventory are recorded in the
+positive observations from both readback modes. Focused source4ece7e11 passes six cases and30 actual
+matching native rows per mode; final-source full CI and root-cause repair remain pending. The
+preserved failed source, read-only inventory and focused acceptance are recorded in the
 [source-bound evidence](../../Tools/Build/evidence/Renderer-Ray-Input-Readback-2026-12-03.md).
 
 RenderGraph recording and external pass callbacks install a Core `DiagnosticScope` with the pass

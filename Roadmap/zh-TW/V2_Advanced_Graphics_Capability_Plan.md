@@ -15,7 +15,9 @@ Editor301 完整清單與十／十一個乾淨 process scope。原始 Build47127
 完整計數、原始 log hash 與距離2 對0.833333313 的失敗保留在
 [來源綁定紀錄](../../Tools/Build/evidence/Renderer-Ray-Input-Readback-2026-12-03.md)。
 
-新增的有界失敗後原生輸入診斷與明確啟用的實際讀回探針仍待編譯／原生驗證。
+✅ 專項 source4ece7e11 的 run47158565788 編譯並通過六個案例、零跳過；每種 barrier
+模式實際讀回30列32-byte原生輸入，包含 NaN／最後 offset2016，逐字比對相符。這驗收
+成功 workload 的讀回；未重現原始失敗或失敗後原生路徑。最終提交完整 CI 仍待完成。
 預設成功比對不增加原生讀回；原有 oracle、容許誤差與期限保持不變。手動 `ray-input`
 範圍保留原有四個原生案例，並要求兩種新探針模式都有實際觀察。未宣稱 production
 RHI／shader／fence 修復；間歇失敗根因、實體驗收、完整 Editor／ED-WF 父項與五個

@@ -21,7 +21,7 @@ old-scene rebuild oracle. TraceRays/8 triangles/ray0 expects distance2 (`0x40000
 2814751477629808 are original observations. The cause remains unclassified; earlier passing sources
 and a software flag do not establish a driver defect or repair.
 
-The new test-owned diagnostic implementation is **pending compiled/native validation**. Existing
+The test-owned diagnostic is implemented; final integrated-source full CI remains pending. Existing
 CPU provenance and first GPU hit words remain authoritative. Only after a TraceRays mismatch does
 the callback read one actual32-byte native input row among at most64 rays. It labels the result
 `post-failure`; this is not proof of dispatch-time memory. Compute-only, canary/out-of-range and
@@ -34,7 +34,19 @@ unavailable code77 is not native acceptance. The manual native diagnostics workf
 `native_suite=ray-input`: it requires the original four ray/feedback cases and both explicit
 readback modes, plus positive actual native observation markers. Its default Editor seven cases,
 original cooked-product case and two Windows cases remain unchanged. Local C++/CMake/native tests
-are not executed; meaningful synthetic C++ guards are added for later manual Actions execution.
+are not executed locally; compiled synthetic C++ guards run only in manual Actions.
+
+✅ Focused manual [run47158565788](https://github.com/jimlee1972/Nexora/actions/runs/47158565788)
+compiles source `4ece7e1143c228dfba1b875622eac0a30d494061` and passes all six selected cases,
+zero skips/failures,2.53s. Original ray modes pass0.74/0.49s; new readback modes pass0.50/0.51s;
+feedback cases pass0.20/0.06s with native feedback capability disabled, not physical feedback acceptance.
+Both input modes actually observe30 matching native rows each, indices0/6/8/63,32 bytes each,
+including NaN `0x7fc00000`, non-unit direction and final offset2016. Software adapter5140/140 is
+observed; no physical-GPU claim. CPU-only guards also pass in compiled ray cases. No oracle failure
+is injected or reproduced, so actual post-failure native collection remains unobserved. The two
+Editor jobs are intentionally skipped only for this explicit ray scope. Artifact15752871537,
+12,266 bytes, digest `d0fcd21d32b88295fd851d9b583d00201b13aefea6a79a0afd8a290e7ca315ef`
+and the decoded job-log snapshot hash are bound in JSON; archive-byte inspection is not inferred.
 
 No production Renderer/RHI API, shader, submission, geometry, fence, lifetime, numeric tolerance or
 original deadline changes. Shared-fence inspection remains an unproven candidate and is not patched

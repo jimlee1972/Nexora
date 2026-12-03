@@ -1,5 +1,18 @@
 # Editor script workflow and Sprite integration delivery
 
+### Final source09febe gate and native ray diagnostic (2026-12-03)
+
+✅ Read-only audit47150631218 verifies the original source09febe complete native log inventories:
+Linux desktop612 passed/one font skip/613, dedicated Editor301/301, and ten/eleven clean process
+scopes. Original full Build47127026154 still **fails**: Windows520 passed/one font skip/one ray
+failure out of522;21 jobs passed, one optional job skipped, Windows and aggregate failed.
+PR853 remains draft and unqualified. ✅ Separate diagnostic source4ece7e11 manual run47158565788
+passes six cases and30 matching actual native input rows per barrier mode; final-source full CI
+remains pending. This does not establish a root-cause repair. See the
+[source-bound record](../../Tools/Build/evidence/Renderer-Ray-Input-Readback-2026-12-03.md).
+No archived-state/image inspection at this source, native2x, physical/clean-host or full
+ED-WF-05 → ED-WF-08 → ED-WF-09 parent acceptance is inferred; **6/9**, **0/8**, **9/11** remain unchanged.
+
 ### ✅ Completed source-bound Editor and diagnostic scopes (2026-12-03)
 
 Original sourceb17 Build47066131504 now finishes **FAILURE**; its Linux desktop product

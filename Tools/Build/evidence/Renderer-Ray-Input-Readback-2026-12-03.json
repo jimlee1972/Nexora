@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "scope": "Bounded test-owned post-failure native ray input readback",
-  "implementation_validation": "pending compiled/native execution; local static checks only",
+  "implementation_validation": "Windows focused native source4ece7e11 verified; final integrated-source full manual CI pending",
   "original_failed_source": "09febe5b38fa8130fe34e9ad7764ff1fd0af9e0d",
   "original_run": 47127026154,
   "original_windows_job": 144326575703,
@@ -44,7 +44,12 @@
     "original_conclusion": "failure",
     "native_tests_executed": false,
     "decoded_audit_log_snapshot_sha256": "454360a299dbe4c7f76d79bbce7233dea3e9f4fa272cf7303392bfaed7f1987b",
-    "whole_failed_source_qualified_for_merge": false
+    "whole_failed_source_qualified_for_merge": false,
+    "artifact": {
+      "id": 15749360561,
+      "size_in_bytes": 1348466,
+      "digest": "sha256:616d5702c774021a33b00d10161d68092edec50b2bb9986587824c0774aaee55"
+    }
   },
   "original_native_jobs": [
     {
@@ -108,9 +113,91 @@
   "native_failure_reproduced_by_synthetic_guards": false,
   "unaccepted": [
     "Windows ray mismatch root cause",
-    "new native diagnostic execution until manually verified",
+    "final integrated-source full native qualification and actual post-failure native path reproduction",
     "current failed09febe merge qualification",
     "physical GPU/native2x/clean host",
     "ED-WF parents and overall Editor milestones"
-  ]
+  ],
+  "focused_native": {
+    "run": 47158565788,
+    "source": "4ece7e1143c228dfba1b875622eac0a30d494061",
+    "conclusion": "success",
+    "event": "workflow_dispatch",
+    "job": 144439312724,
+    "selected_cases": [
+      {
+        "case_id": 158,
+        "name": "renderer.ray_tracing",
+        "seconds": 0.74,
+        "status": "passed"
+      },
+      {
+        "case_id": 159,
+        "name": "renderer.ray_tracing_enhanced_barriers",
+        "seconds": 0.49,
+        "status": "passed"
+      },
+      {
+        "case_id": 160,
+        "name": "renderer.ray_input_readback",
+        "seconds": 0.5,
+        "status": "passed"
+      },
+      {
+        "case_id": 161,
+        "name": "renderer.ray_input_readback_enhanced_barriers",
+        "seconds": 0.51,
+        "status": "passed"
+      },
+      {
+        "case_id": 162,
+        "name": "renderer.sampler_feedback",
+        "seconds": 0.2,
+        "status": "passed"
+      },
+      {
+        "case_id": 163,
+        "name": "renderer.sampler_feedback_enhanced_barriers",
+        "seconds": 0.06,
+        "status": "passed"
+      }
+    ],
+    "total_seconds": 2.53,
+    "skips": 0,
+    "failures": 0,
+    "decoded_job_log_snapshot_sha256": "ebbcd82a887f4b78f18c3b5646783ada29e89d251a4b8788477d5b7bcdc39547",
+    "artifact": {
+      "id": 15752871537,
+      "name": "ray-input-native-diagnostics",
+      "size_in_bytes": 12266,
+      "digest": "sha256:d0fcd21d32b88295fd851d9b583d00201b13aefea6a79a0afd8a290e7ca315ef",
+      "expired": false
+    },
+    "native_adapter": {
+      "vendor": 5140,
+      "device": 140,
+      "software": true,
+      "refit_enabled": false
+    },
+    "native_input_observations": {
+      "legacy": 30,
+      "enhanced": 30,
+      "row_indices": [
+        0,
+        6,
+        8,
+        63
+      ],
+      "row_bytes": 32,
+      "all_words_match": true,
+      "nan_words": "0x7fc00000",
+      "last_row_offset": 2016
+    },
+    "original_failure_reproduced": false,
+    "post_failure_native_path_observed": false,
+    "sampler_feedback_native_enabled": false,
+    "root_cause_repaired": false,
+    "default_editor_jobs_skipped_by_explicit_ray_scope": 2,
+    "full_final_source_CI": "pending"
+  }
 }
