@@ -255,6 +255,7 @@ unchanged; copied private observations 16..20 cover information, preview actions
 They add no mutation capability. The existing 1x/2x UI test gains narrow, help-dismissal,
 preview-stability and byte-conservation checks; the fixture-producing target compiled in the
 focused job, but its standalone 1x/2x test was not selected. See
+the separately recorded main `48c7e4fd` macOS widget pass (same UI source bytes) and
 [scope and historical evidence](../../Tools/Build/evidence/EditorWorkflow/Compact-Atlas-Clip-Controls-Linux.md).
 
 ## Main Sprite source Inspector

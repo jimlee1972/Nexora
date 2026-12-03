@@ -16,7 +16,7 @@ are not established here.
 | Selected Windows regressions | ✅ Build workflow and state export pass, 179.56s; not Windows Atlas/Clip interaction |
 | Hosted upload | ✅ Artifact15677923706, 524472 bytes; job and API digest agree |
 | ZIP contents and visual inspection | Pending; upload is not retrieval/inspection |
-| Standalone 1x/2x widget test execution at this source | Not selected by this focused job |
+| Standalone 1x/2x widget test | ✅ Source48c macOS job passes, 1.11s; separate source, byte-identical UI code |
 | Read-only reopen, original author/save/Build/Player workflows and full CI | Separate gates pending |
 | Native 2x and physical/clean-host coverage | Not established |
 
@@ -27,6 +27,14 @@ existing waits and checks remain intact. Its images, streams and receipt are ret
 the Atlas/Clip artifact root, alongside the process-scope receipts. The fixture-producing C++
 target was compiled; its standalone widget test was not among these six selected cases.
 
+Separately, main source `48c7e4fdd0fc23b7d5fcd97bb06e2c3f8afaa257` in
+[Build47016844646](https://github.com/jimlee1972/Nexora/actions/runs/47016844646), macOS job
+`143948575985`, passes **491/491** in 1495.95s. Its `editor.twod_asset_editing_ui` case passes
+1.11s and reports actual 1x/2x widgets. The widget test, UI implementation, Atlas/Clip panel and
+icon helper have byte-identical source hashes in that source and `291a7101`; the JSON records
+both scopes and the comparison. This is widget coverage, not native 2x. The overall main Build
+retains its four original cloud provenance failures and is not accepted as a complete gate.
+
 The uploaded ZIP SHA-256 is
 `422ba12bcf2a64699c51a1ae1583deedeb6bf6b63a770b044797ea77f5d06360`.
 The [machine-readable receipt](Compact-Atlas-Clip-Hosted-2026-12-03.json) binds source-file
@@ -35,6 +43,6 @@ the remaining gates explicit. No local configure/build/CTest/native run was used
 
 Main Build47016844646 at `48c7e4fd` and repair Build47017651752 at `e1aeace8` do not include
 this new case. The latter's four CPU/cloud profiles pass 84 required tests; that result does
-not certify Editor/native workflow acceptance. Neither earlier run validates this later source.
+not certify Editor/native workflow acceptance. Neither earlier run is full validation of this later source.
 The original failed cohorts and their unclassified causes remain preserved. Milestones and
 other owners are unchanged; this scoped pass does not close ED-WF-05/08/09.

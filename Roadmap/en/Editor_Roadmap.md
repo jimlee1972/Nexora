@@ -13,8 +13,9 @@ native success, artifact retrieval or ED-WF-05/08/09 completion. See
 ten screenshots, ten conserved authored hashes and no surviving processes. All six selected
 Linux cases pass; upload succeeds. Both selected Windows regressions pass at the same source.
 [Exact-source evidence](../../Tools/Build/evidence/EditorWorkflow/Compact-Atlas-Clip-Hosted-2026-12-03.md)
-keeps artifact inspection, full CI, standalone 1x/2x widgets and native 2x/physical acceptance
-pending. Original native authoring/Build cases and deadlines remain unchanged.
+also records ✅ the standalone 1x/2x widget pass at main `48c7e4fd` in its 491/491 macOS job,
+with byte-identical UI code. Artifact inspection, full current-head CI and native 2x/physical
+acceptance remain pending. Original native authoring/Build cases and deadlines remain unchanged.
 
 ### Compact Atlas/Clip and Sprite feedback — current-source CI pending
 
@@ -22,8 +23,8 @@ Atlas/Clip common actions use named icons, wrapping rows and on-demand shared-as
 source captions use readable labels. The existing 1x/2x UI checks gain narrow/help/preview and
 file-conservation cases. The Sprite access hint also wraps at the Inspector edge. Original
 authority, history and preview contracts remain. UI implementation is merged; native Atlas/Clip
-1x controls pass only at the recorded hosted source above. Sprite feedback, standalone 1x/2x,
-artifact inspection and full CI remain separate pending gates. Earlier failed cohorts remain
+1x controls and standalone 1x/2x widgets pass only at their recorded sources above. Sprite
+feedback, artifact inspection and full current-head CI remain separate pending gates. Earlier failed cohorts remain
 preserved and unclassified. See [Atlas/Clip scope](../../Tools/Build/evidence/EditorWorkflow/Compact-Atlas-Clip-Controls-Linux.md)
 and [Sprite feedback scope](../../Tools/Build/evidence/EditorWorkflow/Narrow-Sprite-Feedback-Linux.md).
 ED-WF-05/08/09 and milestone counts are unchanged.

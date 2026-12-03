@@ -17,8 +17,9 @@ file hashes. It retains screenshots, streams and a source-bound receipt beneath
 own 120s bound and does not alter existing native authoring/Build fixtures. It passes at hosted
 source `291a7101` with ten captures and ten conserved authored hashes; see
 [the scoped result](evidence/EditorWorkflow/Compact-Atlas-Clip-Hosted-2026-12-03.md).
-Artifact inspection, standalone 1x/2x widget execution, native 2x and physical-host acceptance
-remain separate. Earlier-source probe passes do not validate this port.
+The standalone 1x/2x widget case also passes at main `48c7e4fd` with byte-identical UI code;
+that separate source is recorded explicitly. Artifact inspection, full current-head CI, native
+2x and physical-host acceptance remain pending. Earlier-source probe passes do not validate this port.
 
 The existing manual **2D Native Regression Diagnostics** entry also builds the controls fixture,
 requires all six Linux cases (the original five plus the controls case), and uploads Atlas/Clip

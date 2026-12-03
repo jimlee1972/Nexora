@@ -11,8 +11,9 @@ ED-WF-05／08／09 完成，詳見[上傳範圍](../../Tools/Build/README.md)。
 ✅ 獨立的實際 X11 Atlas／Clip 控制案例已在 `291a7101` 通過：78.02 秒、十張截圖、
 十個編輯檔案雜湊不變、程序零存活。六個選定 Linux 案例全通過，附件上傳成功；
 兩個選定 Windows 回歸也在相同來源通過。
-[對應來源證據](../../Tools/Build/evidence/EditorWorkflow/Compact-Atlas-Clip-Hosted-2026-12-03.md)仍將
-附件檢視、完整 CI、獨立 1x／2x widget 及原生 2x／實體主機列為待驗證。
+[對應來源證據](../../Tools/Build/evidence/EditorWorkflow/Compact-Atlas-Clip-Hosted-2026-12-03.md)也記錄
+✅ main `48c7e4fd` 在 macOS 491/491 工作中通過獨立 1x／2x widget，UI 程式碼位元組相同。
+附件檢視、當前提交的完整 CI 及原生 2x／實體主機仍待驗證。
 既有原生編輯／Build 案例與期限不變。
 
 ### 精簡 Atlas／Clip 與 Sprite 提示：待目前來源 CI
@@ -20,7 +21,7 @@ ED-WF-05／08／09 完成，詳見[上傳範圍](../../Tools/Build/README.md)。
 Atlas／Clip 常用動作採具名稱提示的圖示、窄列換行與按需展開的共用資產說明，來源改用
 可讀標籤。既有 1x／2x UI 檢查增加窄面板、說明／預覽及檔案不變案例；Sprite 權限提示
 也依 Inspector 邊界換行。原權限、歷史與預覽契約不變。UI 實作已合併；Atlas／Clip
-原生 1x 控制只在上述雲端來源通過。Sprite 提示、獨立 1x／2x、附件檢視與完整 CI
+原生 1x 控制與獨立 1x／2x widget 只在上述各自來源通過。Sprite 提示、附件檢視與當前完整 CI
 仍是分開的待驗證項目；先前失敗輪次保留、原因未結案，詳見
 [Atlas／Clip 範圍](../../Tools/Build/evidence/EditorWorkflow/Compact-Atlas-Clip-Controls-Linux.md)及
 [Sprite 提示範圍](../../Tools/Build/evidence/EditorWorkflow/Narrow-Sprite-Feedback-Linux.md)。
