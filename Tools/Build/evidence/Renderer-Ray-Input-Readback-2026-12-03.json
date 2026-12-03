@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "scope": "Bounded test-owned post-failure native ray input readback",
-  "implementation_validation": "Windows focused native source4ece7e11 verified; final integrated-source full manual CI pending",
+  "implementation_validation": "Source2ab2 full manual Build and read-only native log audit verified at prior mainf91c; integration with latest mainbd69 pending fresh manual CI",
   "original_failed_source": "09febe5b38fa8130fe34e9ad7764ff1fd0af9e0d",
   "original_run": 47127026154,
   "original_windows_job": 144326575703,
@@ -113,7 +113,7 @@
   "native_failure_reproduced_by_synthetic_guards": false,
   "unaccepted": [
     "Windows ray mismatch root cause",
-    "final integrated-source full native qualification and actual post-failure native path reproduction",
+    "latest integrated-source full native qualification and actual post-failure native path reproduction",
     "current failed09febe merge qualification",
     "physical GPU/native2x/clean host",
     "ED-WF parents and overall Editor milestones"
@@ -199,5 +199,132 @@
     "root_cause_repaired": false,
     "default_editor_jobs_skipped_by_explicit_ray_scope": 2,
     "full_final_source_CI": "pending"
+  },
+  "verified_full_source_2ab2": {
+    "observed_at": "2026-12-03T19:19:14.138743+00:00",
+    "run": 47159508141,
+    "source": "2ab2ab0494b6abd987d6f75b75753521279aff47",
+    "conclusion": "success",
+    "jobs_success": 23,
+    "jobs_expected_optional_skip": 1,
+    "jobs_failed": 0,
+    "linux_desktop_job": 144443712904,
+    "linux_editor_job": 144443712626,
+    "aggregate_job": 144521811137,
+    "qualification": "Verified original full2ab2 and native inventories at prior mainf91c; latest bd69 integration needs fresh CI",
+    "native_log_audit": {
+      "observed_at": "2026-12-03T19:22:00.415838+00:00",
+      "audit_run": 47183756548,
+      "audit_job": 144529903500,
+      "audit_conclusion": "success",
+      "collector_source": "2ab2ab0494b6abd987d6f75b75753521279aff47",
+      "original_run": 47159508141,
+      "original_conclusion": "success",
+      "native_tests_executed": false,
+      "decoded_audit_log_snapshot_sha256": "0cc60f990ca0b14bc91a97c37ec6e7dd8e3839442131f77676843a7c3b32ba45",
+      "jobs": [
+        {
+          "job_id": 144443712904,
+          "original_job_conclusion": "success",
+          "largest_registry": 613,
+          "largest_registry_counts": {
+            "failed": 0,
+            "not_run": 0,
+            "passed": 612,
+            "skipped": 1
+          },
+          "largest_registry_complete": true,
+          "log_sha256": "cc1980b14c2d6285967f69a69e3f938dfec49e1a5c61d8fb8e4d124f33d9ff3c",
+          "process_scopes": 10
+        },
+        {
+          "job_id": 144443712626,
+          "original_job_conclusion": "success",
+          "largest_registry": 301,
+          "largest_registry_counts": {
+            "failed": 0,
+            "not_run": 0,
+            "passed": 301,
+            "skipped": 0
+          },
+          "largest_registry_complete": true,
+          "log_sha256": "a134fc51520a7ddcf3cea630d39f1ee15606ab73b93d2f6ba253f84fce412fe1",
+          "process_scopes": 11
+        },
+        {
+          "job_id": 144443712790,
+          "original_job_conclusion": "success",
+          "largest_registry": 524,
+          "largest_registry_counts": {
+            "failed": 0,
+            "not_run": 0,
+            "passed": 523,
+            "skipped": 1
+          },
+          "largest_registry_complete": true,
+          "log_sha256": "4545218d92a0e20abcb272c4eb6d5707de31851d5e7bf58c681d08755b1a332f",
+          "process_scopes": 0
+        }
+      ],
+      "artifacts": [
+        {
+          "id": 15765062209,
+          "name": "editor-evidence-audit",
+          "size_in_bytes": 1349616,
+          "digest": "sha256:088ca9b0f096652ed447c02e7db35a98e344f2db74d95dab0adfb9ef37320366"
+        }
+      ],
+      "qualification": "exact2ab2 original full/log scopes verified; current main advanced bd69, integrate and requalify before merge"
+    },
+    "windows_native_input_observations": {
+      "legacy": 30,
+      "enhanced": 30,
+      "row_bytes": 32,
+      "all_words_match": true,
+      "post_failure_native_path_reproduced": false
+    },
+    "macos_native_counts": {
+      "registry": 493,
+      "passed": 492,
+      "skipped": 1,
+      "failed": 0
+    },
+    "cloud_profiles": {
+      "required_passed": 86,
+      "skipped": 0,
+      "source": "2ab2ab0494b6abd987d6f75b75753521279aff47",
+      "recipe_sha256": "7587ae148bc332fa030db76443b7f08359dfdc69a793b0b9ea12ab52d6b26a8d",
+      "continuous_24h": false,
+      "full_v2_accepted": false
+    },
+    "sanitizers": {
+      "ASan": "success",
+      "TSan": "success"
+    },
+    "mimalloc_counts": {
+      "macos": {
+        "passed": 296,
+        "skipped": 6
+      },
+      "linux": {
+        "passed": 312,
+        "skipped": 10
+      },
+      "windows": {
+        "passed": 303,
+        "skipped": 8
+      }
+    }
+  },
+  "latest_main_integration": {
+    "main": "bd69b26d5f8cc23be7fb6da526638fb86b59b73f",
+    "upstream_prs": [
+      855,
+      857
+    ],
+    "status": "pending manual full CI at integrated source",
+    "expected_cloud_required": 88,
+    "expected_recipe_sha256": "76e89912714bdfb34d92d1fb716f06153dbf31535f2e656b86fb5aacc6104ee6",
+    "does_not_inherit_old_86_case_qualification": true
   }
 }

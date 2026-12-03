@@ -1,5 +1,16 @@
 # Nexora Graphical Editor Roadmap
 
+### Verified diagnostic source and pending main integration (2026-12-03)
+
+✅ Source2ab2 full Build47159508141 succeeds:23 jobs and one expected optional skip. Read-only
+log audit47183756548 verifies Linux613 (612 passed/font skip), Editor301/301 and ten/eleven clean
+process scopes; Windows524 (523 passed/font skip) includes both original ray cases and30 actual
+matching input rows per new probe. macOS493, all four cloud profiles86/zero skips, ASan/TSan and
+three mimalloc jobs pass. These results apply to2ab2 at mainf91c. Later mainbd69 integrates
+PR855/857 Runtime navigation and an88-case cloud recipe; the combined source still needs fresh
+manual CI before merge. Root cause, images/native2x/physical/full ED-WF parents and milestone
+counts stay open/unchanged. See [source-bound evidence](../../Tools/Build/evidence/Renderer-Ray-Input-Readback-2026-12-03.md).
+
 ### Final source09febe gate and native ray diagnostic (2026-12-03)
 
 ✅ Read-only audit47150631218 verifies the original source09febe complete native log inventories:

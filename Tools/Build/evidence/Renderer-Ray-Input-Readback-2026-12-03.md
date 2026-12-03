@@ -48,6 +48,27 @@ Editor jobs are intentionally skipped only for this explicit ray scope. Artifact
 12,266 bytes, digest `d0fcd21d32b88295fd851d9b583d00201b13aefea6a79a0afd8a290e7ca315ef`
 and the decoded job-log snapshot hash are bound in JSON; archive-byte inspection is not inferred.
 
+✅ Full manual [Build47159508141](https://github.com/jimlee1972/Nexora/actions/runs/47159508141)
+at source `2ab2ab0494b6abd987d6f75b75753521279aff47` succeeds:23 jobs passed and one expected
+optional diagnostic job skipped. Read-only [audit47183756548](https://github.com/jimlee1972/Nexora/actions/runs/47183756548)
+passes23 parser guards and verifies the original complete inventories without rerunning native tests:
+
+| Original source2ab2 job | Complete registry | Result | Clean process scopes |
+| --- | ---: | --- | ---: |
+| Linux desktop144443712904 | 613 | 612 passed/one font skip | 10 |
+| Linux Editor144443712626 | 301 | 301 passed/zero skips | 11 |
+| Windows144443712790 | 524 | 523 passed/one font skip | 0 Linux scopes |
+| macOS144443713065 | 493 | 492 passed/one font skip | 0 Linux scopes |
+
+All Linux original/leftovers/survivors/exit values are zero. Both original Windows ray cases and
+both actual input probes pass, with30 matching native rows per probe. All four cloud profiles
+pass86 required cases/zero skips at the old recipe; ASan/TSan and three mimalloc jobs pass.
+These observations are bound only to2ab2 and prior mainf91c. The later mainbd69 integrates
+PR855/857 Runtime navigation and a new88-case cloud recipe. Its combined diagnostic source still
+requires fresh applicable manual CI/reviews before merge; old-source passes do not certify it.
+No post-failure native reproduction, root-cause repair, archived-image inspection or physical
+acceptance is inferred from either successful cohort. Exact job/source/hash data is retained in JSON.
+
 No production Renderer/RHI API, shader, submission, geometry, fence, lifetime, numeric tolerance or
 original deadline changes. Shared-fence inspection remains an unproven candidate and is not patched
 or claimed as this mismatch cause. Native/physical/clean-host/full Editor and ED-WF parent acceptance

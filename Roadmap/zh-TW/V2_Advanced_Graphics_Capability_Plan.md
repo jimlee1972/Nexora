@@ -9,6 +9,15 @@
 
 ## 原生 ray 輸入診斷 — 2026-12-03
 
+✅ Source2ab2 的完整 Build47159508141 成功：23個工作通過、一個預期選用跳過。唯讀
+log audit47183756548 核對 Linux613（612通過／字型跳過）、Editor301/301，以及十／十一個
+乾淨程序範圍；Windows524（523通過／字型跳過）包含原有 ray 案例與每個新探針30列
+實際輸入相符。macOS493、四個 cloud profile 共86項／零跳過、ASan／TSan 與三平台
+mimalloc 都通過。以上只適用 mainf91c 上的2ab2；後續 mainbd69 合入 PR855／857 的
+Runtime 導航與88項 cloud recipe，整合後來源仍須重新通過手動 CI 才可合併。根因、
+圖片／原生2x／實體／完整 ED-WF 父項與里程碑計數維持未完成／不變。
+詳見[來源綁定證據](../../Tools/Build/evidence/Renderer-Ray-Input-Readback-2026-12-03.md)。
+
 ✅ 唯讀收集已核對原始失敗來源09febe 的 Windows ray oracle，以及 Linux desktop613／
 Editor301 完整清單與十／十一個乾淨 process scope。原始 Build47127026154 仍為失敗：
 21 個 job 通過、一個選用 job 跳過，Windows 與彙總失敗；該來源不具備合併資格。
