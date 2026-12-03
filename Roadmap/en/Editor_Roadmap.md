@@ -1,5 +1,30 @@
 # Nexora Graphical Editor Roadmap
 
+### Verified diagnostic source and pending main integration (2026-12-03)
+
+✅ Source2ab2 full Build47159508141 succeeds:23 jobs and one expected optional skip. Read-only
+log audit47183756548 verifies Linux613 (612 passed/font skip), Editor301/301 and ten/eleven clean
+process scopes; Windows524 (523 passed/font skip) includes both original ray cases and30 actual
+matching input rows per new probe. macOS493, all four cloud profiles86/zero skips, ASan/TSan and
+three mimalloc jobs pass. These results apply to2ab2 at mainf91c. Later mainbd69 integrates
+PR855/857 Runtime navigation and an88-case cloud recipe; the combined source still needs fresh
+manual CI before merge. Root cause, images/native2x/physical/full ED-WF parents and milestone
+counts stay open/unchanged. See [source-bound evidence](../../Tools/Build/evidence/Renderer-Ray-Input-Readback-2026-12-03.md).
+
+### Final source09febe gate and native ray diagnostic (2026-12-03)
+
+✅ Read-only audit47150631218 verifies the original source09febe complete native log inventories:
+Linux desktop612 passed/one font skip/613, dedicated Editor301/301, and ten/eleven clean process
+scopes. Original full Build47127026154 still **fails**: Windows520 passed/one font skip/one ray
+failure out of522;21 jobs passed, one optional job skipped, Windows and aggregate failed.
+PR853 remains draft and unqualified. ✅ Separate diagnostic source4ece7e11 manual run47158565788
+passes six cases and30 matching actual native input rows per barrier mode; final-source full CI
+remains pending. This does not establish a root-cause repair. See the
+[source-bound record](../../Tools/Build/evidence/Renderer-Ray-Input-Readback-2026-12-03.md).
+No archived-state/image inspection at this source, native2x, physical/clean-host or full
+ED-WF-05 → ED-WF-08 → ED-WF-09 parent acceptance is inferred; **6/9**, **0/8**, **9/11** remain unchanged.
+### Original source7e archive receipts (2026-12-03)
+
 ✅ Original7e full source receipts are verified by reader4fac audits47123039273/47123616509:
 SDK33 replacements/34 live observations/seven rejects/obsolete discard/Stop, reimport32 cycles/
 70 publications/Build/reopen and five source phases. Each archive retains eight unique JSON

@@ -4001,13 +4001,22 @@ Replay
 
 ## V2-M7 — Navigation / Crowd / AI V2
 
-> **Cooked mesh streaming implementation, pending manual acceptance (2026-12-02):** AI now
-> includes versioned bounded triangle tiles, an actual directory source with Core read/decode jobs,
-> common-edge portals, atomic resident topology replacement/unload and generation-checked surface
-> corridor resolution through the existing query scheduler. Authored tests cover file/cancellation/
-> worker lifetimes, quotas, seam gaps and same-size replacement staleness, but have **not been built
-> or executed**. See [validation status](../../Tests/AI/navmesh-streaming-validation.md). Recast cooking,
-> automatic partition demand/pins, dynamic obstacles and production V2-M7 acceptance remain open.
+> **✅ Runtime-cell navigation Linux reference accepted (2026-12-04):** The optional
+> AIIntegration owner connects actual StreamingManager grants/occupied pins to cooked Core-job
+> reads, with occupied/nearby deterministic quota, bounded retirement, stale path gates and
+> explicit failed-load retry. Runtime and core AI acquire no reverse dependency. Both client link
+> modes passed the new case in manual Build 47156396622 at `fb26d3b8`; the selected four-profile
+> matrix passed 88 executions with no skips/failures (28 client / 16 headless per link mode). See
+> [source-bound native evidence](../../Tests/Runtime/navmesh-cell-streaming-validation.md).
+> Recast/import, dynamic revisions/obstacles and production V2-M7 gates remain open.
+
+> **✅ Cooked mesh streaming Linux reference accepted (2026-12-04):** Versioned bounded triangle
+> tiles, actual directory/Core read-decode jobs, common-edge portals, atomic topology replacement/
+> unload and generation-checked surface corridors passed `ai.navmesh_streaming` in all four
+> selected Linux profiles at the source above. File/cancellation/worker lifetime, quotas, seam gaps
+> and same-size replacement staleness are covered; see
+> [validation evidence](../../Tests/AI/navmesh-streaming-validation.md). Recast cooking, dynamic
+> obstacles and production V2-M7 acceptance remain open.
 
 > **Implementation status: In progress.** The first portable vertical slice adds a renderer-free
 > `NexoraAI` module with hierarchical region/node routing, a hard-budget navigation query scheduler,

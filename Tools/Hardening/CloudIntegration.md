@@ -6,6 +6,12 @@ executions with no skips/failures, independently checked source/recipe/JUnit and
 See [acceptance evidence](../../Tests/Hardening/cloud-native-acceptance-2026-12-03.md). This does
 not close full V2/24h/device/production gates. The original-source and preflight notes below are historical.
 
+✅ The later navigation update at `fb26d3b8` passed all four selected profiles in
+[manual Build 47156396622](https://github.com/jimlee1972/Nexora/actions/runs/47156396622):
+88 executions including the new Runtime-cell bridge, with no skips/failures. See the
+[source-bound navigation evidence](../../Tests/Runtime/navmesh-cell-streaming-validation.md).
+The older receipt above retains its original source and 86-case scope.
+
 This candidate combines six pinned implementations originally based on main
 `0c1e2a7f0abb51578a5cbae5cf382dacc5985fe9`. PR839 was merged externally into main as
 `ada72d230c0ea396cbc5377adb2d982b9bb0dde7`; merging does not establish native acceptance.
@@ -38,9 +44,9 @@ mandatory even when the old replay object is unavailable. Follow-up updates to t
 
 ## New linked native case
 
-`hardening.navmesh_remote_diagnostics` is authored but unexecuted. It writes actual cooked triangle
-tiles, reads/decodes them on Core workers, snapshots a query, unloads a tile and rejects the old
-result as Stale. A later revision is loaded, queried and resolved to a current surface corridor.
+✅ `hardening.navmesh_remote_diagnostics` passed in all four selected Linux profiles above.
+It writes actual cooked triangle tiles, reads/decodes them on Core workers, snapshots a query,
+unloads a tile and rejects the old result as Stale. A later revision is loaded, queried and resolved to a current surface corridor.
 Actual query scopes, corridor storage byte count and measured Linux RSS/CPU are published over a
 real mutually authenticated DTLS RemoteSession; the remote bounded Core collector must preserve
 resource IDs, span timing, bytes and plugin memory attribution. Authenticated directory admission
@@ -56,8 +62,11 @@ actual dependencies, and uses the pinned Slang 2026.18 SDK for real shader worke
 same immutable candidate in each profile. Editor, 2D, Showcase and native GPU backends are outside
 this Linux CPU/cloud profile; no physical/device/rendering acceptance is inferred.
 
-`CloudAcceptance.json` declares 27 required client tests and 16 headless tests. The client set
+`CloudAcceptance.json` declares 28 required client tests and 16 headless tests. The client set
 includes the authored [CPU root translation case](../../Tests/Animation/root-translation-validation.md).
+It also requires the [Runtime-cell navigation bridge](../../Tests/Runtime/navmesh-cell-streaming-validation.md),
+which passed both client link modes in the [source-bound 88-case matrix](../../Tests/Runtime/navmesh-cell-streaming-validation.md)
+at `fb26d3b8`; the earlier 86-case receipt still applies only to its pinned source.
 The native gate
 `RunCloudAcceptance.py` checks clean exact source, configured source root/backend flags, exact
 registered test presence and then executes only that required set. JUnit must contain exactly
