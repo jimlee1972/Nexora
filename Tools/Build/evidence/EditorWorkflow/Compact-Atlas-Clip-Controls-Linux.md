@@ -1,7 +1,10 @@
 # Compact Atlas and Clip controls
 
-Status: prepared; **current-source compiled/UI/native/full validation and delivery pending**.
-Task: `nexora-nqn.35`. Base: `ada72d230c0ea396cbc5377adb2d982b9bb0dde7`.
+Status: UI implementation merged; **current-source compiled/UI/native/full validation pending**.
+The supplementary hosted controls case is prepared, **not run or delivered**.
+Task: `nexora-nqn.35`; hosted probe: `nexora-nqn.35.2`.
+Initial UI base: `ada72d230c0ea396cbc5377adb2d982b9bb0dde7`;
+hosted-probe base: `48c7e4fdd0fc23b7d5fcd97bb06e2c3f8afaa257`.
 This shares a UI PR with [Sprite feedback](Narrow-Sprite-Feedback-Linux.md).
 No ED-WF-05/08/09, historical cause or milestone is accepted here.
 
