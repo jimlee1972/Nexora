@@ -13,8 +13,9 @@ native success, artifact retrieval or ED-WF-05/08/09 completion. See
 ten screenshots, ten conserved authored hashes and no surviving processes. All six selected
 Linux cases pass; upload succeeds. Both selected Windows regressions pass at the same source.
 [Exact-source evidence](../../Tools/Build/evidence/EditorWorkflow/Compact-Atlas-Clip-Hosted-2026-12-03.md)
-also records ✅ the standalone 1x/2x widget pass at main `48c7e4fd` in its 491/491 macOS job,
-with byte-identical UI code. Artifact inspection, full current-head CI and native 2x/physical
+also records ✅ the standalone 1x/2x widget pass at main `48c7e4fd`, with byte-identical UI code.
+That macOS job has 490 passes and one font-test skip among 491 cases. Artifact inspection,
+full current-head CI and native 2x/physical
 acceptance remain pending. Original native authoring/Build cases and deadlines remain unchanged.
 
 ### Compact Atlas/Clip and Sprite feedback — current-source CI pending

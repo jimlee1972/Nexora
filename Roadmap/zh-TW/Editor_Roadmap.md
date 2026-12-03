@@ -12,7 +12,8 @@ ED-WF-05／08／09 完成，詳見[上傳範圍](../../Tools/Build/README.md)。
 十個編輯檔案雜湊不變、程序零存活。六個選定 Linux 案例全通過，附件上傳成功；
 兩個選定 Windows 回歸也在相同來源通過。
 [對應來源證據](../../Tools/Build/evidence/EditorWorkflow/Compact-Atlas-Clip-Hosted-2026-12-03.md)也記錄
-✅ main `48c7e4fd` 在 macOS 491/491 工作中通過獨立 1x／2x widget，UI 程式碼位元組相同。
+✅ main `48c7e4fd` 的獨立 1x／2x widget 已通過，UI 程式碼位元組相同。
+該 macOS 工作共 491 項，490 通過、一項字型測試跳過。
 附件檢視、當前提交的完整 CI 及原生 2x／實體主機仍待驗證。
 既有原生編輯／Build 案例與期限不變。
 

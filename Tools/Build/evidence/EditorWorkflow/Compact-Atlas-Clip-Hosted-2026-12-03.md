@@ -29,11 +29,16 @@ target was compiled; its standalone widget test was not among these six selected
 
 Separately, main source `48c7e4fdd0fc23b7d5fcd97bb06e2c3f8afaa257` in
 [Build47016844646](https://github.com/jimlee1972/Nexora/actions/runs/47016844646), macOS job
-`143948575985`, passes **491/491** in 1495.95s. Its `editor.twod_asset_editing_ui` case passes
+`143948575985`, records **490 passes, one font-test skip, zero failures among 491** in 1495.95s.
+Its `editor.twod_asset_editing_ui` case passes
 1.11s and reports actual 1x/2x widgets. The widget test, UI implementation, Atlas/Clip panel and
 icon helper have byte-identical source hashes in that source and `291a7101`; the JSON records
 both scopes and the comparison. This is widget coverage, not native 2x. The overall main Build
 retains its four original cloud provenance failures and is not accepted as a complete gate.
+
+The skipped macOS case is `twod.portable_font_bake`, which reports missing
+`Tools/TwoD/font-requirements.txt` dependencies. Its skip remains explicit; the successful job
+conclusion and the widget pass do not certify portable font-bake acceptance.
 
 The uploaded ZIP SHA-256 is
 `422ba12bcf2a64699c51a1ae1583deedeb6bf6b63a770b044797ea77f5d06360`.

@@ -43,8 +43,9 @@ The existing 1x/2x UI test gains 300/320-unit modal widths, eight-frame preview 
 visible toolbar checks, actual help/F5/Escape interactions, Clip pause/restart and file-byte
 conservation. Original assertions, native controllers, clocks and predicates remain intact.
 The C++ fixture-producing target compiled in that hosted job; its standalone 1x/2x widget test
-was not selected by the focused run. Separately, that widget case passes 1.11s in the complete
-491/491 macOS desktop job at main `48c7e4fd`; relevant UI/test source bytes match `291a7101`.
+was not selected by the focused run. Separately, that widget case passes 1.11s at main `48c7e4fd`.
+Its macOS desktop job records 490 passes and one font-test skip among 491 cases; relevant
+UI/test source bytes match `291a7101`.
 The hosted record distinguishes both sources. Static preservation, formatting, documentation
 and whitespace checks are recorded with the PR; no local compiled/native execution was used.
 

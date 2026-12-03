@@ -66,7 +66,7 @@
     ],
     "seconds": 1.11,
     "standalone_widget_passed": true,
-    "desktop_suite_passed": 491,
+    "desktop_suite_passed": 490,
     "desktop_suite_seconds": 1495.95,
     "overall_run": "separate, still has original cloud guard failures",
     "native_dpi_2x": false,
@@ -77,6 +77,12 @@
       "Engine/EditorImGui/src/EditorImGui.cpp": "304aec260087f00fea109ebe63bcb65090af770568fd8c01331862f4801fc683",
       "Engine/EditorImGui/src/TwoDAssetEditorPanel.inl": "e593b697ec94a44504dcac517b8478da07d29265d78f77f69d7cf14028d028ba",
       "Engine/EditorImGui/src/EditorIcons.h": "29a65a224942b4d40c6901c53fe2f9246bcc6d00a12f86ce9d03a0b2fc24db6a"
-    }
+    },
+    "desktop_suite_registered": 491,
+    "desktop_suite_skipped": 1,
+    "skipped_cases": [
+      "twod.portable_font_bake"
+    ],
+    "skip_reason": "Missing Tools/TwoD/font-requirements.txt dependencies"
   }
 }
