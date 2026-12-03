@@ -1,7 +1,19 @@
 name: 2D Native Regression Diagnostics
 on:
   workflow_dispatch:
+    inputs:
+      native_suite:
+        description: Focused native diagnostic scope
+        type: choice
+        default: editor
+        options:
+          - editor
+          - ray-input
   workflow_call:
+    inputs:
+      native_suite:
+        type: string
+        default: editor
 permissions:
   contents: read
 concurrency:
@@ -9,6 +21,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   native:
+    if: inputs.native_suite != 'ray-input'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -88,7 +101,64 @@ jobs:
             build/linux-development/artifacts/twod-product-native/
           if-no-files-found: warn
 
+  windows-ray-input:
+    if: inputs.native_suite == 'ray-input'
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      SLANG_VERSION: 2026.18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: lukka/get-cmake@latest
+      - uses: mlugg/setup-zig@v2
+        with:
+          version: 0.17.1
+      - uses: ilammy/msvc-dev-cmd@v1
+      - name: Install pinned Slang
+        shell: pwsh
+        run: |
+          $package = "slang-$env:SLANG_VERSION-windows-x86_64.zip"
+          $archive = Join-Path $env:RUNNER_TEMP $package
+          $installRoot = Join-Path $env:RUNNER_TEMP 'slang'
+          curl.exe --fail --location --retry 3 --output $archive "https://github.com/shader-slang/slang/releases/download/v$env:SLANG_VERSION/$package"
+          if ($LASTEXITCODE -ne 0) { throw 'Slang download failed.' }
+          Expand-Archive -LiteralPath $archive -DestinationPath $installRoot -Force
+          $slangc = Get-ChildItem -LiteralPath $installRoot -Filter slangc.exe -File -Recurse | Select-Object -First 1
+          if ($null -eq $slangc) { throw 'slangc.exe was not found.' }
+          Add-Content -Path $env:GITHUB_PATH -Value $slangc.DirectoryName
+          & $slangc.FullName -v
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned Slang did not start.' }
+      - name: Configure the integrated native Windows host
+        run: cmake --preset windows-development -DNEXORA_ENABLE_2D=ON -DNEXORA_ENABLE_PHYSICS_2D=ON -DNEXORA_ENABLE_ZIG_GAMEPLAY=ON -DNEXORA_ENABLE_SLANG=ON -DNEXORA_ENABLE_VULKAN_BACKEND=OFF -DNEXORA_ENABLE_EDITOR_GRAPHICAL_SHELL=ON -DNEXORA_BUILD_PROJECT_PLAYER=ON -DNEXORA_ENABLE_PROJECT_PLAYER_NATIVE=ON
+      - name: Build native ray and feedback oracles
+        run: cmake --build --preset windows-development --target NexoraRayTracingTests NexoraSamplerFeedbackTests --parallel 4
+      - name: Require original native oracles and actual input readback self-checks
+        shell: pwsh
+        run: |
+          $selection = '^renderer[.](ray_tracing|sampler_feedback|ray_input_readback)(_enhanced_barriers)?$'
+          $registered = ctest --preset windows-development -N -R $selection | Out-String
+          if ($LASTEXITCODE -ne 0 -or $registered -notmatch 'Total Tests: 6') { throw 'Ray input diagnostic registration is incomplete.' }
+          ctest --preset windows-development -V -R $selection --output-log build/windows-development/ray-input-native-tests.log
+          if ($LASTEXITCODE -ne 0) { throw 'An unchanged native oracle or input readback self-check failed.' }
+          @'
+          import pathlib, re
+          text = pathlib.Path('build/windows-development/ray-input-native-tests.log').read_text(encoding='utf-8')
+          observed = re.findall(r'Native ray input readback self-check observations=(\d+); no oracle failure injected', text)
+          assert len(observed) == 2 and all(int(value) > 0 for value in observed), 'Actual native readback was not observed in both barrier modes'
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { throw 'Native input readback evidence is incomplete.' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ray-input-native-diagnostics
+          path: |
+            build/windows-development/ray-input-native-tests.log
+            build/windows-development/Testing/Temporary/LastTest.log
+            build/windows-development/CMakeCache.txt
+          if-no-files-found: warn
+
   windows-native:
+    if: inputs.native_suite != 'ray-input'
     runs-on: windows-latest
     timeout-minutes: 45
     env:

@@ -7,6 +7,7 @@
 #include <bit>
 #include <cmath>
 #include <cstdlib>
+#include <functional>
 #include <iomanip>
 #include <iostream>
 #include <limits>
@@ -136,6 +137,8 @@ std::vector<std::uint32_t> Empty(std::uint32_t count) {
 // Test-owned immutable workload provenance; no production backend state or oracle is altered.
 int CurrentOracleMode = -1;
 bool CurrentEnhancedBarriers = false;
+bool CheckNativeInputReadback = false;
+std::size_t NativeInputReadbackChecks = 0;
 struct OracleProvenance final {
   rhi::Backend backend{};
   std::uint32_t vendor{}, device{};
@@ -260,13 +263,66 @@ void DescribeFailure(std::ostream &output, const Workload &work,
   }
   output << report.str();
 }
-void CompareWords(std::span<const std::uint32_t> words, const Workload &work,
-                  std::ostream &output) {
+using RayInputWords = std::array<std::uint32_t, sizeof(rhi::RayInput) / sizeof(std::uint32_t)>;
+template <class ReadRow>
+bool DescribeInputReadback(std::ostream &output, const Workload &work, std::size_t index,
+                           std::string_view phase, ReadRow read) {
+  const auto skip = [&](std::string_view reason) {
+    output << "RayInputReadback phase=" << phase << " status=skipped reason=" << reason
+           << " index=" << index << '\n';
+    return false;
+  };
+  if (!work.dispatch || std::string_view{work.dispatch} != "TraceRays")
+    return skip("not-native-TraceRays");
+  if (!work.count || work.count > rhi::RayMaximumInputs || index >= work.count)
+    return skip("not-a-bounded-input-row");
+  if (work.provenance.rays.size() != work.count)
+    return skip("incomplete-owning-input");
+  RayInputWords actual{};
+  const auto offset = index * sizeof(rhi::RayInput);
+  read(offset, std::as_writable_bytes(std::span{actual}));
+  const auto expected = std::bit_cast<RayInputWords>(work.provenance.rays[index]);
+  std::ostringstream report;
+  report << "RayInputReadback phase=" << phase << " status=observed index=" << index
+         << " count=" << work.count << " offset=" << offset << " bytes=" << sizeof(rhi::RayInput)
+         << " cpu_input_match=" << (actual == expected) << '\n';
+  const auto words = [&](std::string_view label, const RayInputWords &values) {
+    report << label << '=';
+    for (const auto word : values)
+      report << "0x" << std::hex << word << ' ';
+    report << std::dec << '\n';
+  };
+  words("cpu_input_words", expected);
+  words("observed_input_words", actual);
+  output << report.str();
+  return actual == expected;
+}
+void ReadbackUnavailable(std::ostream &output, std::string_view reason) noexcept {
+  try {
+    output << "RayInputReadback phase=post-failure status=unavailable reason="
+           << reason.substr(0, 160) << '\n';
+  } catch (...) {
+    // Diagnostics must never replace the original oracle rejection.
+  }
+}
+using FailureEvidence = std::function<void(std::ostream &, std::size_t)>;
+void CompareWords(std::span<const std::uint32_t> words, const Workload &work, std::ostream &output,
+                  FailureEvidence extra = {}) {
   Require(words.size() == (work.count + 1) * 4 && work.expected.size() == work.count,
           "ray diagnostic fixture shape mismatch");
   const auto check = [&](bool value, const char *message, std::size_t index, const char *field) {
-    if (!value)
+    if (!value) {
       DescribeFailure(output, work, words, index, field);
+      if (extra) {
+        try {
+          extra(output, index);
+        } catch (const std::exception &error) {
+          ReadbackUnavailable(output, error.what());
+        } catch (...) {
+          ReadbackUnavailable(output, "non-standard secondary exception");
+        }
+      }
+    }
     Require(value, message);
   };
   for (std::uint32_t i = 0; i < work.count; ++i) {
@@ -286,7 +342,25 @@ void CompareWords(std::span<const std::uint32_t> words, const Workload &work,
 }
 void Compare(rhi::Device &device, const Workload &work) {
   const auto words = Read(device, work);
-  CompareWords(words, work, std::cerr);
+  CompareWords(words, work, std::cerr, [&](std::ostream &output, std::size_t index) {
+    // This is deliberately after the first failed output read, not a dispatch-time snapshot.
+    DescribeInputReadback(output, work, index, "post-failure",
+                          [&](std::size_t offset, std::span<std::byte> data) {
+                            device.ReadBufferForTesting(work.buffers[4], offset, data);
+                          });
+  });
+}
+void VerifyNativeInputReadback(rhi::Device &device, const Workload &work) {
+  for (const std::size_t index : {0U, 6U, 8U, 63U}) {
+    if (index >= work.count)
+      continue;
+    Require(DescribeInputReadback(std::cout, work, index, "native-self-check",
+                                  [&](std::size_t offset, std::span<std::byte> data) {
+                                    device.ReadBufferForTesting(work.buffers[4], offset, data);
+                                  }),
+            "native input readback differs from the owning CPU input");
+    ++NativeInputReadbackChecks;
+  }
 }
 void DiagnosticSelfCheck() {
   Workload work{{}, 1, {{0, 2.F, {.25F, .5F}}}};
@@ -336,6 +410,100 @@ void DiagnosticSelfCheck() {
           "NaN failure lost bit-level diagnostics");
   std::cout
       << "Synthetic CPU oracle diagnostic failures verified; no native GPU reproduction claimed\n";
+}
+void InputDiagnosticSelfCheck() {
+  Workload work{{}, 1, {{0, 2.F, {.25F, .5F}}}};
+  work.dispatch = "TraceRays";
+  work.provenance.rays = Rays(1);
+  std::size_t reads{};
+  const auto reader = [&](std::size_t offset, std::span<std::byte> bytes) {
+    Require(offset == 0 && bytes.size() == sizeof(rhi::RayInput), "unbounded synthetic read");
+    ++reads;
+    const auto source = std::as_bytes(std::span{work.provenance.rays});
+    std::ranges::copy(source, bytes.begin());
+  };
+  std::ostringstream matching;
+  Require(DescribeInputReadback(matching, work, 0, "synthetic-cpu-only", reader) && reads == 1 &&
+              matching.str().find("cpu_input_match=1") != std::string::npos &&
+              matching.str().find("bytes=32") != std::string::npos && matching.str().size() < 2048,
+          "synthetic input formatter lost bounded exact-word evidence");
+  std::ostringstream corrupt;
+  Require(!DescribeInputReadback(corrupt, work, 0, "synthetic-cpu-only",
+                                 [&](std::size_t offset, std::span<std::byte> bytes) {
+                                   reader(offset, bytes);
+                                   bytes[0] ^= std::byte{1};
+                                 }) &&
+              corrupt.str().find("cpu_input_match=0") != std::string::npos,
+          "synthetic corrupt input was reported as matching");
+  std::ostringstream skipped;
+  const auto before = reads;
+  Require(!DescribeInputReadback(skipped, work, 1, "synthetic-cpu-only", reader),
+          "canary index was treated as an input row");
+  work.dispatch = "ComputeReference";
+  Require(!DescribeInputReadback(skipped, work, 0, "synthetic-cpu-only", reader),
+          "unused native buffer was read for compute reference");
+  work.dispatch = "TraceRays";
+  work.count = rhi::RayMaximumInputs + 1;
+  Require(!DescribeInputReadback(skipped, work, 0, "synthetic-cpu-only", reader),
+          "oversized diagnostic workload was read");
+  work.count = 1;
+  work.provenance.rays.clear();
+  Require(!DescribeInputReadback(skipped, work, 0, "synthetic-cpu-only", reader) && reads == before,
+          "partial provenance triggered a native input read");
+  work.provenance.rays = Rays(1);
+  work.provenance.rays[0].origin[0] = std::numeric_limits<float>::quiet_NaN();
+  std::ostringstream nan;
+  Require(DescribeInputReadback(nan, work, 0, "synthetic-cpu-only", reader),
+          "matching NaN words were compared as floating-point values");
+  work.count = rhi::RayMaximumInputs;
+  work.provenance.rays = Rays(work.count);
+  std::ostringstream last;
+  Require(DescribeInputReadback(
+              last, work, work.count - 1, "synthetic-cpu-only",
+              [&](std::size_t offset, std::span<std::byte> bytes) {
+                const auto source = std::as_bytes(std::span{work.provenance.rays});
+                Require(offset == 63 * sizeof(rhi::RayInput) && bytes.size() == 32,
+                        "last bounded row read outside the input");
+                std::ranges::copy(source.subspan(offset, bytes.size()), bytes.begin());
+              }),
+          "last bounded input row lost its byte offset");
+  work.count = 1;
+  work.provenance.rays = Rays(1);
+  auto good = Empty(1);
+  good[0] = 0;
+  good[1] = std::bit_cast<std::uint32_t>(2.F);
+  good[2] = std::bit_cast<std::uint32_t>(.25F);
+  good[3] = std::bit_cast<std::uint32_t>(.5F);
+  std::size_t callbacks{};
+  std::ostringstream quiet;
+  CompareWords(good, work, quiet, [&](auto &, auto) { ++callbacks; });
+  Require(!callbacks && quiet.str().empty(), "matching oracle requested extra failure evidence");
+  auto wrong = good;
+  wrong[1] = std::bit_cast<std::uint32_t>(9.F);
+  std::ostringstream secondary;
+  try {
+    CompareWords(wrong, work, secondary, [&](auto &, auto) {
+      ++callbacks;
+      throw std::runtime_error("synthetic readback unavailable");
+    });
+    throw std::logic_error("corrupt oracle did not reject");
+  } catch (const std::runtime_error &error) {
+    Require(std::string_view{error.what()} == "ray distance differs from CPU traversal",
+            "secondary diagnostic replaced the original oracle failure");
+  }
+  Require(callbacks == 1 && secondary.str().starts_with("RayOracleMismatch field=distance") &&
+              secondary.str().find("status=unavailable") != std::string::npos,
+          "secondary diagnostic lost the first failure or failure status");
+  std::ostringstream nonstandard;
+  try {
+    CompareWords(wrong, work, nonstandard, [](auto &, auto) { throw 1; });
+    throw std::logic_error("corrupt oracle did not reject");
+  } catch (const std::runtime_error &error) {
+    Require(std::string_view{error.what()} == "ray distance differs from CPU traversal" &&
+                nonstandard.str().find("non-standard secondary exception") != std::string::npos,
+            "non-standard diagnostic exception replaced the original rejection");
+  }
+  std::cout << "Synthetic CPU-only input diagnostic guards passed; no native readback claimed\n";
 }
 
 void Record(rhi::CommandList &commands, rhi::PipelineHandle compute, rhi::RayProgramHandle program,
@@ -1422,6 +1590,8 @@ void Native(bool enhanced) {
         Destroy(*device, fallback);
         auto actual = Make(*device, triangles, count);
         Execute(*device, compute, program, scene, actual);
+        if (CheckNativeInputReadback && program.IsValid())
+          VerifyNativeInputReadback(*device, actual);
         Destroy(*device, actual);
       }
       Parallel(*device, compute, program, scene, triangles);
@@ -1521,11 +1691,26 @@ void Native(bool enhanced) {
 int main(int argc, char **argv) {
   std::cout << std::unitbuf;
   try {
-    const bool enhanced = argc == 2 && std::string_view{argv[1]} == "--enhanced-barriers";
-    Require(argc == 1 || enhanced, "usage: [--enhanced-barriers]");
+    bool enhanced = false;
+    for (int i = 1; i < argc; ++i) {
+      const std::string_view argument{argv[i]};
+      if (argument == "--enhanced-barriers" && !enhanced)
+        enhanced = true;
+      else if (argument == "--input-readback-self-check" && !CheckNativeInputReadback)
+        CheckNativeInputReadback = true;
+      else
+        throw std::invalid_argument("usage: [--enhanced-barriers] [--input-readback-self-check]");
+    }
     DiagnosticSelfCheck();
+    InputDiagnosticSelfCheck();
     Portable();
     Native(enhanced);
+    if (CheckNativeInputReadback) {
+      std::cout << "Native ray input readback self-check observations=" << NativeInputReadbackChecks
+                << "; no oracle failure injected\n";
+      if (!NativeInputReadbackChecks)
+        return 77; // Explicit unavailable result; never a native readback acceptance.
+    }
   } catch (const std::exception &error) {
     std::cerr << "FAIL: " << error.what() << '\n';
     return 1;

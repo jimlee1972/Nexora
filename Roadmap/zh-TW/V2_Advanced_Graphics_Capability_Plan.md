@@ -7,6 +7,20 @@
 渲染能力納入 V2 交付。V3 可延伸這些系統，但不再是首次交付目標。本文件規劃後續實作，
 不宣稱規劃中的原生路徑已可用；已交付的 contract 變更另記錄如下。
 
+## 原生 ray 輸入診斷 — 2026-12-03
+
+✅ 唯讀收集已核對原始失敗來源09febe 的 Windows ray oracle，以及 Linux desktop613／
+Editor301 完整清單與十／十一個乾淨 process scope。原始 Build47127026154 仍為失敗：
+21 個 job 通過、一個選用 job 跳過，Windows 與彙總失敗；該來源不具備合併資格。
+完整計數、原始 log hash 與距離2 對0.833333313 的失敗保留在
+[來源綁定紀錄](../../Tools/Build/evidence/Renderer-Ray-Input-Readback-2026-12-03.md)。
+
+新增的有界失敗後原生輸入診斷與明確啟用的實際讀回探針仍待編譯／原生驗證。
+預設成功比對不增加原生讀回；原有 oracle、容許誤差與期限保持不變。手動 `ray-input`
+範圍保留原有四個原生案例，並要求兩種新探針模式都有實際觀察。未宣稱 production
+RHI／shader／fence 修復；間歇失敗根因、實體驗收、完整 Editor／ED-WF 父項與五個
+完整圖形 gate 仍未完成。
+
 ## V2-GFX-1 施工狀態
 
 ✅ 能力檢查為第一個已交付的 portable／Linux 實作切片：獨立記錄裝置支援／tier、啟用狀態與後端實作的 snapshot；

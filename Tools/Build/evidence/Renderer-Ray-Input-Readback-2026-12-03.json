@@ -1,0 +1,116 @@
+{
+  "schema_version": 1,
+  "scope": "Bounded test-owned post-failure native ray input readback",
+  "implementation_validation": "pending compiled/native execution; local static checks only",
+  "original_failed_source": "09febe5b38fa8130fe34e9ad7764ff1fd0af9e0d",
+  "original_run": 47127026154,
+  "original_windows_job": 144326575703,
+  "original_conclusion": "failure",
+  "original_windows_registry": 522,
+  "original_windows_counts": {
+    "passed": 520,
+    "skipped": 1,
+    "failed": 1,
+    "not_run": 0
+  },
+  "original_failure": {
+    "case": "renderer.ray_tracing_enhanced_barriers",
+    "id": 160,
+    "seconds": 0.49,
+    "field": "distance",
+    "expected_distance": 2,
+    "expected_distance_word": "0x40000000",
+    "actual_distance": 0.833333313,
+    "actual_distance_word": "0x3f555555",
+    "backend": 1,
+    "mode": 0,
+    "dispatch": "TraceRays",
+    "vendor": 5140,
+    "device": 140,
+    "driver": 2814751477629808,
+    "software": true,
+    "enhanced": true,
+    "triangles": 8,
+    "ray_index": 0,
+    "root_cause": "unclassified"
+  },
+  "original_failure_decoded_log_snapshot_sha256": "46722edbdf401223bbe2f7226676a40f722418dcb545af3ff3a075e8e1785dcc",
+  "read_only_collection": {
+    "audit_run": 47150631218,
+    "audit_job": 144410792165,
+    "audit_conclusion": "success",
+    "collector_source": "09febe5b38fa8130fe34e9ad7764ff1fd0af9e0d",
+    "original_run": 47127026154,
+    "original_conclusion": "failure",
+    "native_tests_executed": false,
+    "decoded_audit_log_snapshot_sha256": "454360a299dbe4c7f76d79bbce7233dea3e9f4fa272cf7303392bfaed7f1987b",
+    "whole_failed_source_qualified_for_merge": false
+  },
+  "original_native_jobs": [
+    {
+      "job_id": 144326575613,
+      "original_job_conclusion": "success",
+      "largest_registry": 613,
+      "largest_registry_counts": {
+        "failed": 0,
+        "not_run": 0,
+        "passed": 612,
+        "skipped": 1
+      },
+      "largest_registry_complete": true,
+      "log_sha256": "29687b4d43e00e2655a2660bd81250339a44060baa5ec52f53bc49862f3963ee",
+      "process_scopes": 10
+    },
+    {
+      "job_id": 144326575598,
+      "original_job_conclusion": "success",
+      "largest_registry": 301,
+      "largest_registry_counts": {
+        "failed": 0,
+        "not_run": 0,
+        "passed": 301,
+        "skipped": 0
+      },
+      "largest_registry_complete": true,
+      "log_sha256": "c506e9f3ebd208363e2a4643f60f533da27d7d7d73fe8a26c998094a55d6bf30",
+      "process_scopes": 11
+    },
+    {
+      "job_id": 144326575703,
+      "original_job_conclusion": "failure",
+      "largest_registry": 522,
+      "largest_registry_counts": {
+        "failed": 1,
+        "not_run": 0,
+        "passed": 520,
+        "skipped": 1
+      },
+      "largest_registry_complete": true,
+      "log_sha256": "40cd1b028c9ccefbcf0b3cc5c933f2d43dc0513e2b63a10b9c514af2ec7c683b",
+      "process_scopes": 0
+    }
+  ],
+  "new_diagnostic_contract": {
+    "reader": "existing Device::ReadBufferForTesting",
+    "phase": "post-failure, not a dispatch-time snapshot",
+    "native_input_only": true,
+    "max_rays": 64,
+    "bytes_per_selected_row": 32,
+    "default_matching_extra_readbacks": 0,
+    "original_error_preserved": true,
+    "actual_native_probe": "explicit --input-readback-self-check; unavailable code77 is not native acceptance",
+    "focused_manual_input": {
+      "workflow": "twod-native-diagnostics.yml",
+      "native_suite": "ray-input"
+    }
+  },
+  "production_RHI_renderer_shader_submission_changes": false,
+  "native_failure_reproduced_by_synthetic_guards": false,
+  "unaccepted": [
+    "Windows ray mismatch root cause",
+    "new native diagnostic execution until manually verified",
+    "current failed09febe merge qualification",
+    "physical GPU/native2x/clean host",
+    "ED-WF parents and overall Editor milestones"
+  ]
+}

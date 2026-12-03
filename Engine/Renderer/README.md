@@ -631,6 +631,18 @@ retaining rejection; they neither emulate native GPU work nor establish a Window
 Native preflight/full-suite differences remain an open hardening issue; diagnostics alone do not
 close stability or physical-GPU acceptance.
 
+After a TraceRays mismatch, the test also attempts one bounded32-byte readback of the actual
+native input row, comparing exact words against its owning CPU input. The report is explicitly
+`post-failure`, not a dispatch-time snapshot. Compute-only workloads, canaries, out-of-range rows
+and incomplete provenance skip without reading an unused buffer; secondary readback errors retain
+the original rejection. Matching default comparisons perform no additional native readback.
+The explicit `--input-readback-self-check` option separately exercises this reader on matching
+native workloads, including NaN words. Code77 means unavailable, never native acceptance. The
+manual diagnostics `native_suite=ray-input` requires all four original ray/feedback cases plus
+positive observations from both readback modes. New compiled/native validation remains pending;
+the preserved failed source and read-only inventory are recorded in the
+[source-bound evidence](../../Tools/Build/evidence/Renderer-Ray-Input-Readback-2026-12-03.md).
+
 RenderGraph recording and external pass callbacks install a Core `DiagnosticScope` with the pass
 name on the executing thread. Native crash records can therefore identify the faulting pass on
 both coordinator and recording workers. This adds no per-pass file write and does not alter

@@ -9,6 +9,22 @@ It brings the missing DirectX-era rendering capabilities into V2 delivery. V3 ma
 systems but is no longer their first-delivery target. This document plans implementation; it
 does not claim that planned native paths are available. Delivered contract changes are tracked below.
 
+## Native ray input diagnostic — 2026-12-03
+
+✅ Read-only collection verifies the original failed source09febe Windows ray oracle and the
+complete Linux desktop613/Editor301 registries with ten/eleven clean process scopes. Original
+Build47127026154 remains failed:21 jobs passed, one optional job skipped, Windows and aggregate
+failed. This does not qualify that source for merge. Exact counts, raw-log hashes and the
+2-to-0.833333313 distance mismatch are retained in the
+[source-bound record](../../Tools/Build/evidence/Renderer-Ray-Input-Readback-2026-12-03.md).
+
+The new bounded post-failure native input diagnostic and explicit actual-readback probes are
+pending compiled/native validation. Matching default comparisons add no native readback;
+original oracles, tolerances and deadlines remain unchanged. The manual `ray-input` scope retains
+the original four native cases and requires positive observations in both new probe modes.
+No production RHI/shader/fence repair is claimed. The intermittent cause, physical acceptance,
+full Editor/ED-WF parents and all five complete graphics gates remain open.
+
 ## V2-GFX-1 construction status
 
 ✅ Capability admission is the first delivered portable/Linux implementation slice: independent device support/tier,
