@@ -1,15 +1,18 @@
 # Cooked triangle NavMesh streaming: validation status
 
-Implementation and static checks only. No configure/build/CTest, native fixture, filesystem source
-execution or Action dispatch was run for this change. AGENTS.md requires an explicit user-requested
-manual Build Action. Do not mark V2-M7 or production NavMesh streaming accepted from this document.
+✅ `ai.navmesh_streaming` and `ai.navigation_jobs` passed all four selected Linux profiles in
+[manual Build 47156396622](https://github.com/jimlee1972/Nexora/actions/runs/47156396622) at
+`fb26d3b811f4eb7d89092f08e8670796a27ada26`. Downloaded source/recipe summaries and exact JUnit
+sets were independently checked without skipped/failed/error cases; see the
+[88-case receipt](../Hardening/navmesh-cell-native-acceptance-2026-12-04.json).
+This accepts the bounded cooked reference, not full V2-M7 or production NavMesh streaming.
 
 The new AI/Core-only profile loads actual cooked triangle bytes from a trusted directory through
 Core jobs, publishes a bounded resident triangle/portal graph transactionally on the caller and
 converts existing scheduled paths into surface corridors. Existing Runtime point-graph tests are
-not acceptance for this new mesh. See the [contract](../../Engine/AI/README.md#cooked-triangle-navmesh-streaming-reference-manual-acceptance-pending).
+not acceptance for this new mesh. See the [contract](../../Engine/AI/README.md#cooked-triangle-navmesh-streaming-reference).
 
-Authored `ai.navmesh_streaming` cases, **not executed**:
+Native `ai.navmesh_streaming` cases executed in the selected matrix:
 
 - Canonical wire round trip; every truncated prefix; trailing/version/reserved/count rejection;
   invalid coordinates, slope, winding, repeated/invalid vertex indices and ID/vertex profile caps.
@@ -30,20 +33,21 @@ Authored `ai.navmesh_streaming` cases, **not executed**:
   advances generation, and completion is suppressed as Stale. A new query then resolves against the
   current mesh. Gates use bounded futures and RAII release rather than timing-based sleeps.
 
-Static checks performed:
+Original implementation static checks:
 
 - `clang-format --dry-run --Werror` for the five changed/new C++ files.
 - `git diff --check`, complete tracked/addition diff inspection and changed-document local links.
 - Root README unchanged; AI → Core closure unchanged; no new workflow triggers or dependencies.
 
-Manual acceptance still required: compile and run `ai.navmesh_streaming`, `ai.navigation_jobs` and
-`ai.v2_m7_navigation_crowd_policy` through the manually initiated current-source Build workflow,
-plus applicable full regression/cross-platform checks. The new target links only Nexora::AI and
-uses actual file/worker/geometry operations when run. There is no optional-backend skip masking
-these new tests. No local build/CTest or Action dispatch is authorized by this evidence file.
+The target links only Nexora::AI and runs actual file/worker/geometry operations without an
+optional-backend skip. General cross-platform regression is separate from this selected Linux
+receipt. Native runs continue to require explicitly requested manual Actions; no local
+configure/build/CTest was run. The higher-level optional
+[Runtime cell owner](../Runtime/navmesh-cell-streaming-validation.md) adds bounded residency/pin
+admission without introducing a Runtime dependency into AI.
 
 Production limitations remain explicit: this is a bounded pre-cooked triangle reference, not Recast
-cooking/Detour integration, arbitrary overlap validation, automatic partition demand/pinning,
+cooking/Detour integration, arbitrary overlap validation, complete production partition integration,
 dynamic-obstacle carving, off-mesh/funnel optimization, signed asset delivery, a hard wall-clock
 budget or physical-device/fleet acceptance. Triangle centres model graph cost; paths need not be
 geometrically shortest. Absolute coordinates and exact seams require a trusted consistent cooker.

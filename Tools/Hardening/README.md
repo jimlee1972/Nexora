@@ -15,7 +15,8 @@ queries, cancels one before dispatch and one before collection, and retires all 
 Every 16 cycles a resident region and its 64 nodes are unloaded/reloaded after snapshot dispatch;
 the six remaining results must be Stale instead of publishing old paths. Otherwise six complete
 128-node paths must reference the current generation. This exercises owned graph snapshots;
-it is not the unmerged cooked NavMesh/World Partition integration.
+this harness retains its existing point graph. Cooked tile/Runtime-cell admission has separate
+[native acceptance](../../Tests/Runtime/navmesh-cell-streaming-validation.md).
 
 Each cycle also allocates 32 authoritative/client mappings, sends an actual reliable DTLS request
 between two nonblocking native UDP sockets, validates one exact response and retires all mappings.
