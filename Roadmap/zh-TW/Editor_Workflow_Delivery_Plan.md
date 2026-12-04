@@ -16,6 +16,14 @@
 整合的完整CI／收據／審查／交付仍待驗證。實體聲音、驅動、DSP、圖片／裝置／完整
 父項及所有原始失敗仍未驗收。
 
+
+後續暫存整合包含PR875／876／mainf3890c69：可選GpuSkinning及共用RHI／shader修改。
+來源2110的十個原始工作核對174項一般案例加28項限定案例，包含四個Vulkan／DX12軟體
+執行profile及兩個macOS離線Metal編譯profile；recipe／集合／上傳metadata及Windows
+CRLF檢出雜湊吻合，三項當前文件來源唯讀檢查成功。原始失敗／取消維持各自來源範圍。
+這不驗收Editor新組合、Metal裝置或實體／完整父項；最新一般recipe為61+61+26+26=174，
+當前來源完整CI／收據／審查仍待完成。
+
 ### 保留整合失敗；完整驗收待完成（2026-12-04）
 
 Source85fa 手動 Build47254790752 有必要的 Windows mimalloc worker 失敗：

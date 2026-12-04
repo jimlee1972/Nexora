@@ -19,6 +19,15 @@ Source07828's original150 cloud cases and all three mimalloc profiles pass; its 
 47283384670 remains intact. Latest168-case full CI/receipts/review/delivery are pending. Physical
 sound, drivers, DSP, visual/device/full-parent gates and all original failures remain unaccepted.
 
+
+A later staged integration includes PR875/876/mainf3890c69: optional GpuSkinning and shared
+RHI/shader changes. Peer source2110's ten original jobs verify174 regular plus28 focused cases,
+with four Vulkan/DX12 software profiles and two macOS offline Metal compile profiles; exact
+recipes/sets/upload metadata and Windows CRLF checkout hashes match. Its three current-doc-head
+read-only audits pass. Original failure/cancellation histories remain source-bound. This does not
+qualify the new combined Editor source, Metal device execution or physical/full-parent gates.
+The latest regular recipe requires61+61+26+26=174; current-source full CI/receipts/review are pending.
+
 ### Preserved integration failure; full acceptance pending (2026-12-04)
 
 Source85fa manual Build47254790752 has a mandatory Windows mimalloc worker failure:

@@ -230,3 +230,29 @@ stopped after main advanced, before any push journal or native action. New audio
 source still needs its own full manual Build, actual receipts, review and delivery. At most two
 full native producers may remain active. Original failures and all unproved parent/visual/device/
 other-owner scopes remain open; no local native/audio execution occurred.
+
+
+### GPU skinning composition staged with two original native producers preserved
+
+PR875/876/mainf3890c69 adds default-OFF GpuSkinning, a typed shader ABI and shared Vulkan/DX12/
+Metal compute changes. Peer exact source211065da/manual47293750627 attempt1 passes174 regular
+and28 focused executions across ten actual successful jobs. All original logs match required
+sets, zero selected skips/failures and upload metadata. Source/ABI/focused-recipe Windows CRLF
+hashes were derived from the identical tested feature-merge Git tree; source2110's commit itself
+is not locally required. Four software-native Vulkan/DX12 profiles execute their real oracles;
+two macOS profiles compile C++ and offline Apple shaders without executing a Metal device.
+Feature/doc squash trees and three current-doc-head audits47295344376/47295413389/47295472931
+match. Three superseded original histories remain separate and unaccepted; no older cause is
+classified or peer native run retried/cancelled by this agent. This computer inspected original
+logs, Git source bytes and upload metadata, not downloaded shader/ZIP bytes.
+
+The new combined regular recipe is61+61+26+26=174 at
+`8e92d653f2525b903d81b560f42e74a8cff7bcb7c38f940e0563759a6ad1b020`.
+The new dedicated GPU workflow adds a thirteenth manual entry. A default full Build retains
+both unselected native-2d and GPU-reference selector skips; it does not claim fresh focused GPU
+acceptance. Original078/full47283384670 andF16/full47287693746 continue untouched. F16's actual
+cloud168/all mimalloc/Windows534/macOS503/ASan339/TSan322 scopes pass, but shared main RHI
+advancement requires the latest combined source's own full CI, receipts and review. The obsolete
+F16 PR-promotion waiter stopped before any push journal. At most two full native producers may
+run; no third dispatch occurs while both original producers are active. All physical/image/
+nativeOS2x/project-switch/full-parent/other-owner gates remain open.
