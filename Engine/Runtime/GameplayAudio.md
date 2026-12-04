@@ -143,4 +143,4 @@ instance behind the existing presentation AudioEngine event/residency authority.
 bus/voice/room gains into private unity-bus mixer voices, reaps natural completion and failed consumed
 blocks, and preserves asset-generation/output policies above. It changes no C/Zig table, existing
 gameplay owner or native adapter. [CPU composition validation](../../Tests/AudioPlayback/audio-playback-validation.md)
-is pending; physical audibility, streaming audio, realtime DSP and full V2-M9 remain open.
+passed ✅ both selected Linux client link modes; physical audibility, streaming audio, realtime DSP and full V2-M9 remain open.

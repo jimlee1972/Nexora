@@ -66,6 +66,7 @@ frames, a speaker/audio clock, media PTS or VideoPlayer A/V sync authority. This
 streamed video audio into an invented playback clock.
 
 [Native PCM/event/room/lifecycle and optional-profile validation](../../Tests/AudioPlayback/audio-playback-validation.md)
-is pending. Cloud sample capture can establish actual mixing/ownership, not physical audibility,
+passed ✅ both selected Linux client link modes at `debffdbd`; all four profiles passed nine configured
+optional graphs (168 total required executions, zero skips/failures/errors). Cloud sample capture can establish actual mixing/ownership, not physical audibility,
 Windows driver behavior, hotplug/recovery, real DSP/spatialization, compressed streaming audio or
 full V2-M9 acceptance. No 2D/Editor integration or device acceptance is claimed.
