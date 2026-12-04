@@ -1891,12 +1891,13 @@ Trainer 仍在 tool/headless。
 
 # V2 Animation
 
-> **CPU Motion Matching 播放整合已撰寫 — 待原生驗收（2026-12-04）：** 選配 MotionMatching
+> **✅ CPU Motion Matching Linux 參考實作已驗收（2026-12-04）：** 選配 MotionMatching
 > 擁有 canonical PoseSearch 資料、壓縮 clip／root track 與 CharacterPoseRuntime。明確的搜尋頻率／
 > 停留／改善門檻／tag 政策選擇播放；中斷慣性修正輸出 in-place CPU palette，獨立 clip-space
 > 區間維持 gameplay root 權限。Tick／generation 與失敗／重設交易保護避免重播或部分發佈。
 > 35 模組圖保留兩個 Foundation-only 邊界與 Runtime 獨立性；原生選姿／歷史／root／motor
-> 與十組選配圖檢查納入 client44／headless22（132 次）。詳見[契約與驗證](../../Tests/MotionMatching/motion-matching-validation.md)。
+> 已於 `43180c58` 的手動 Cloud Action `47270731272` 通過兩種 client 連結模式；
+> 十組選配圖檢查通過全部四組，每種連結模式 client44／headless22，共132次、零跳過／失敗／錯誤。詳見[契約與驗證](../../Tests/MotionMatching/motion-matching-validation.md)。
 > GPU、正式 cook／streaming／event 接線、移動品質與完整 Motion Matching／V2-M8 仍待完成。
 
 Compute Skinning：
