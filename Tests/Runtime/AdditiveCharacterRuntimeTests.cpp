@@ -94,9 +94,10 @@ void SameVisual(const CharacterPoseFrame &a, const CharacterPoseFrame &b) {
       Near(a.skinning_matrices[j][k], b.skinning_matrices[j][k]);
   }
 }
+bool Zero(math::Vector3 v) { return v.x == 0 && v.y == 0 && v.z == 0; }
 void Palette(const CharacterPoseFrame &frame, float weight) {
   Require(frame.joints.size() == 2 && frame.skinning_matrices.size() == 2 &&
-              frame.joints[0].translation == math::Vector3{},
+              Zero(frame.joints[0].translation),
           "masked additive root stays in place");
   const double angle = std::numbers::pi * weight / 2, c = std::cos(angle), s = std::sin(angle),
                x = std::pow(4, weight), y = 1 + 2 * weight;
@@ -174,7 +175,7 @@ void InertialInterruptionAndHold() {
     const auto held =
         owner.Tick(actor, Mixed(mixer, 1), 10, world, controller, tick, false, {1000, 1000, 1000});
     Require(held && held->streaming_pending && owner.Time() == time && actor.position == position &&
-                actor.velocity == SimulationVector{} && held->pose.root_motion == math::Vector3{},
+                actor.velocity == SimulationVector{} && Zero(held->pose.root_motion),
             "streaming hold freezes layered pose/root/history");
     SameVisual(held->pose, frozen);
   }
@@ -207,6 +208,9 @@ void CollisionAndRollback() {
   const auto resumed = owner.Tick(actor, Mixed(mixer, .5F), .75, world, controller, 2);
   Require(resumed.has_value(), "remaining trajectory");
   Near(actor.position.x, 2 - RootAt(.25));
+  const auto changed = Mixed(mixer, 1);
+  Require(owner.BeginTransition(changed, changed, .5),
+          "palette rejection must preserve a live inertial correction");
   auto reference = owner;
   auto reference_actor = actor;
   auto oversized = Base();
@@ -220,9 +224,8 @@ void CollisionAndRollback() {
   Require(!owner.Tick(actor, *mixed, .25, world, controller, 3) && SameState(actor, snapshot) &&
               owner.Time() == before && owner.LastTick() == 2,
           "palette overflow cannot advance pose/motor/tick");
-  const auto retry = owner.Tick(actor, Mixed(mixer, .5F), .25, world, controller, 3);
-  const auto untouched =
-      reference.Tick(reference_actor, Mixed(mixer, .5F), .25, world, controller, 3);
+  const auto retry = owner.Tick(actor, changed, .25, world, controller, 3);
+  const auto untouched = reference.Tick(reference_actor, changed, .25, world, controller, 3);
   Require(retry && untouched && SameState(actor, reference_actor),
           "same-tick retry equals untouched character");
   SameVisual(retry->pose, untouched->pose);
@@ -232,6 +235,8 @@ void CollisionAndRollback() {
   far.position.x = (std::numeric_limits<double>::max)();
   Require(Bind(motor) && motor.Tick(far, Mixed(mixer, .5F), 0, empty, controller, 0),
           "finite far actor bootstrap");
+  Require(motor.BeginTransition(Mixed(mixer, 1), Mixed(mixer, 1), 2),
+          "motor refusal must preserve a live layered correction");
   const auto far_snapshot = far;
   auto motor_reference = motor;
   auto far_reference = far;
