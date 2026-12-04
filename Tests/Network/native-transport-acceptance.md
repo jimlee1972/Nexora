@@ -87,5 +87,7 @@ are recorded separately and never promoted into accepted native test counts.
 The [Windows cloud extension](native-windows-cloud-validation.md) now binds executables to actual
 CTest commands and SDK library identities to imported targets, adding explicit MSVC/mimalloc/
 OpenSSL runtime evidence. Six Linux/macOS/Windows link-mode profiles (414 focused) plus240 regular
-executions are pending. The historical Linux/macOS evidence remains intact; physical-device and
+executions passed ✅ at `e6c28004` in [manual Cloud Action 47374483409](https://github.com/jimlee1972/Nexora/actions/runs/47374483409):654 required executions,
+zero selected skips/failures/errors, including138 actual Windows executions with selected SDK/
+runtime and configured CTest command binding. The historical Linux/macOS evidence remains intact; physical-device and
 full production/V2 acceptance remain open.

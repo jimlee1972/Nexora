@@ -351,7 +351,10 @@ remain open; diagnostics never count as passing native tests.
 
 The optional native_network manual matrix now also includes [Windows cloud references](../../Tests/Network/native-windows-cloud-validation.md).
 All six actual Linux/macOS/Windows profiles retain19 Core/Network baselines plus50 UDP repeats each
-(414 focused), alongside240 regular regressions (654 pending). Configured CTest executable binding,
+(414 focused), alongside240 regular regressions, passed ✅ at `e6c28004` in
+[manual Cloud Action 47374483409](https://github.com/jimlee1972/Nexora/actions/runs/47374483409),654 required executions with zero selected skips/failures/errors.
+The [source-bound receipt](../../Tests/Hardening/native-network-windows-cloud-acceptance-2026-12-04.json) retains ten verified successful jobs,
+artifacts, actual SDK/runtime/CTest/source identities and all306 focused JUnit/log pairs. Configured CTest executable binding,
 selected imported-target SDK files and Windows actual OpenSSL runtime DLL/CLI identities close the
 prior Unix-only evidence layout assumptions. No production transport/test deadlines/pacing change;
 all original no-skip/marker/raw-log/SDK/source/diagnostic-separation requirements remain mandatory.

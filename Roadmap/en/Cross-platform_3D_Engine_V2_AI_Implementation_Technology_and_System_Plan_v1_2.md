@@ -2810,11 +2810,14 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > physical-device, hosted/listener/key/PKI/NAT/physics prediction and full V2 gates remain open.
 
 
-> **Windows native networking cloud gate prepared; acceptance pending (2026-12-04):**
+> **✅ Windows native networking cloud reference accepted (2026-12-04):**
 > Extend the existing headless mimalloc/OpenSSL matrix to Windows Modular/Monolithic with actual
 > MSVC and full hosted SDK/runtime DLL identities. Bind the executable to its configured CTest
 > command and selected SDK libraries to imported targets; production transport and all original
 >19cases/50UDP repeats/heartbeat/deadline/no-skip oracles remain unchanged. Six actual Linux/macOS/
-> Windows profiles require414 focused plus240 regular executions (654 pending). See
+> Windows profiles passed414 focused plus240 regular executions at `e6c28004` in manual
+> Action `47374483409`:654 required executions, zero selected skips/failures/errors. Both Windows modes
+> executed actual IPv4/IPv6/DTLS/process/session/diagnostics/allocator cases and50 UDP repeats each;
+> selected SDK/runtime/CTest/JUnit/log identities were independently verified. See
 > [scope and evidence](../../Tests/Network/native-windows-cloud-validation.md). Physical-device,
 > hosted/listener/key/PKI/NAT/physics prediction and full V2 gates remain open.
