@@ -1,5 +1,6 @@
 #pragma once
 #include "Nexora/Animation/CharacterPoseRuntime.h"
+#include "Nexora/Animation/ClipEvents.h"
 #include "Nexora/Animation/RootTranslationTrack.h"
 #include "Nexora/MotionMatching/Api.h"
 #include "Nexora/PoseSearch/PoseSearch.h"
@@ -11,6 +12,7 @@ struct MotionMatchingClip final {
   AnimationPoseStorage poses;
   RootTranslationTrack root_translation;
   bool looping{true};
+  std::optional<ClipEventTrack> events;
 };
 struct MotionMatchingConfig final {
   double search_interval_seconds{1.0 / 30.0};
@@ -19,6 +21,7 @@ struct MotionMatchingConfig final {
   double continuation_window_seconds{0.1};
   double transition_seconds{0.15};
   double maximum_step_seconds{1};
+  std::size_t maximum_events_per_update{256};
 };
 struct MotionMatchingFrame final {
   std::uint64_t tick{}, generation{}, database_fingerprint{}, clip{};
@@ -28,6 +31,8 @@ struct MotionMatchingFrame final {
   // Independent clip-space delta. Convert axes/yaw and apply once through gameplay's motor.
   // The pose's root_motion is always zero; pose sampling/selection never moves an actor.
   math::Vector3 clip_displacement{};
+  // Authored interval data only; host gameplay owns dispatch and consumption identity.
+  std::vector<ClipEventOccurrence> events;
 };
 // Single-caller synchronous owner; optional composition above Foundation-only Animation/PoseSearch.
 class NEXORA_MOTION_MATCHING_API MotionMatchingRuntime final {

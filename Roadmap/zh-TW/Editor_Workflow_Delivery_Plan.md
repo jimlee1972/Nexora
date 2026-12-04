@@ -1,5 +1,11 @@
 # Editor 腳本工作流程與 Sprite 整合交付計畫
 
+### 最新 Clip Event 整合：原生驗收待完成
+
+已合入main915／916並保留其原生輸入：編寫的選取區間Clip Event封包及268項recipe保持不變。上游來源19de0903／手動47396559981的四組原始profile通過（每種link mode各91個client／43個headless）；已核對原始記錄、來源、recipe、案例、上傳中繼資料及文件檢查47400015300，未獨立檢視附件內marker／SDK位元組。前版0697／完整47397878940的cloud260、三組mimalloc345／334／325項及雲端Windows觀察控制／原生tour已通過，不能據此驗收新來源。
+
+原始8e7 Windows mimalloc工作145260817918仍保留失敗（334項：323通過／八項跳過／三項失敗）。唯讀reader47401419272通過64個guard，核對原始worker結束碼1／預期0、空stderr與stdout503-unavailable，清理後仍保留相同last-completed觀察。另有HLOD coordinator-unavailable與SignedLiveOps crypto_rejected原始記錄；transport／server根因與原始85fa／920原因仍未分類。未重跑或取消原生工作。新來源完整CI、五項收集與交付待完成；圖片／原生OS2x／實體／完整父項及里程碑不變。
+
 ### Windows 狀態匯出失敗觀察 — 待驗證
 
 原始來源`1f57f188`／手動Build47378290770／工作145199554921未在原本五秒內取得新的Runtime匯出：showcase-lab.json不存在。失敗清理前的程序／請求狀態未保留，根因仍未分類。新增僅限失敗時的有界限觀察與既有手動Windows控制案例；原始輸入、斷言、時限與清理不變。首個8e7雲端觀察控制拒絕空值被當成仍存活狀態；現改為要求Boolean／Int32型別，保留原控制並增加空狀態／exit案例。當前來源的雲端控制／完整CI與交付待完成；原始失敗及實體／圖片／完整父項驗收保持未完成。[證據](../../Tools/Build/evidence/EditorWorkflow/Windows-Showcase-State-2026-12-04.md)。

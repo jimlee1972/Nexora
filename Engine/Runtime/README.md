@@ -1445,3 +1445,13 @@ returned root/movement diagnostics have already been applied once. The
 [260-execution cloud gate](../../Tests/MotionMatching/character-runtime-validation.md) passed ✅ at
 `2e42e955` in [manual Action 47389288701](https://github.com/jimlee1972/Nexora/actions/runs/47389288701), zero selected skips/failures/errors.
 Physical devices, production graph/event/cook, root rotation/warping and full V2-M8 remain open.
+
+
+Optional MotionMatchingIntegration now stages owning authored clip-event packets with the actual
+root-authority motor. Streaming holds clear copied prior packets; failed motor/event-quota updates
+preserve actor and playback so the same tick can retry. Collision-shortened accepted playback still
+returns markers for host gameplay decisions. Runtime acquires no event-track/Animation reverse
+dependency and dispatches no gameplay callback. The
+[268-execution event gate](../../Tests/Animation/clip-events-validation.md) passed ✅ at `19de0903`
+in [manual Action 47396559981](https://github.com/jimlee1972/Nexora/actions/runs/47396559981), zero selected skips/failures/errors. Production
+state/graph/dispatcher/cook/catalogs, devices and full V2-M8 remain open.

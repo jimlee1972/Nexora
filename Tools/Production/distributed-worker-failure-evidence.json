@@ -78,5 +78,56 @@
   "full_EDWF_parents_accepted": false,
   "old_readiness_issue_resolved": false,
   "original_ray_cause_resolved": false,
-  "native_OS_2x_or_physical_clean_host_accepted": false
+  "native_OS_2x_or_physical_clean_host_accepted": false,
+  "clip_events_latest_main_pre_dispatch": {
+    "state": "latest-main clip event integration staged; new-source full native acceptance pending",
+    "expected_main": "e6c130a16b0fed880efb6f40ae9f4e35ce4bafdc",
+    "upstream_native_source": "19de090384630f9ede3444e9e77bc8394ea17592",
+    "upstream_native_run": 47396559981,
+    "upstream_actual_required_cases": 268,
+    "recipe_sha256": "1804f9ca72e418b5fcdca1e059d4a7c9b0413cc1c0135327975c88c26d541c52",
+    "preceding_frozen_source": "069746a9c7d9bdd39fc6ebc4a427afb3ac394080",
+    "preceding_frozen_full": 47397878940,
+    "preceding_verified_cloud_cases": 260,
+    "preceding_verified_mimalloc_registries": {
+      "linux": 345,
+      "windows": 334,
+      "macos": 325
+    },
+    "preceding_verified_hosted_Windows_controls": true,
+    "new_source_full_dispatched": false,
+    "current_source_native_qualified": false,
+    "local_native_execution": false,
+    "original8e7_windows_worker_observation": {
+      "original_source": "8e7f602900e72aa6030c2da795d9b9575b922505",
+      "original_run": 47395616316,
+      "original_job": 145260817918,
+      "original_artifact": 15876307100,
+      "reader_run": 47401419272,
+      "reader_job": 145280547528,
+      "reader_guards": 64,
+      "artifact_bytes": 3451,
+      "artifact_sha256": "9a487056d305e3ae00890ac78c6976a01c0eda51b5f49eefcbd6145a11a236e0",
+      "original_worker_exit": 1,
+      "expected_exit": 0,
+      "original_worker_stdout": {
+        "state": "unavailable",
+        "status": 503
+      },
+      "original_worker_stderr": "",
+      "fixture_last_completed_worker_exact_match": true,
+      "actual_reports": 4,
+      "controlled_negative_reports": 2,
+      "original_failure_remains_failed": true,
+      "transport_vs_server_cause_classified": false,
+      "unrelated_85fa_920_causes_classified": false,
+      "native_rerun_or_cancel": false,
+      "primary_archive_bytes_downloaded": false,
+      "reader_decoded_log_sha256": "83518e7f34cae1b7c6035f369aaa234f48c5283a90d47922e217f19d74abbd80"
+    },
+    "physical_clean_host": false,
+    "rendered_images_inspected": false,
+    "native_OS_2x": false,
+    "full_parent_accepted": false
+  }
 }

@@ -1,5 +1,11 @@
 # Editor script workflow and Sprite integration delivery
 
+### Latest clip-event integration — native acceptance pending
+
+Main915/916 is composed without changing its native inputs: authored selected-interval Clip Event packets and the268-case recipe remain intact. Upstream source19de0903/manual47396559981 passes all four original profiles (91 client/43 headless per link mode); exact log/source/recipe/case/upload metadata and documentation audit47400015300 are checked here, while individual archive/marker/SDK payload bytes are not independently inspected. Prior frozen0697/full47397878940 has cloud260, three mimalloc registries345/334/325 and hosted Windows observer controls/native tours passing; these do not qualify this new source.
+
+Original8e7 Windows mimalloc job145260817918 remains failed (334 cases:323 passed/eight skipped/three failed). Read-only reader47401419272 passes64 guards and verifies the original worker exit1/expected0, empty stderr and stdout503-unavailable, with the same last-completed observation retained after teardown. The separate HLOD coordinator-unavailable and SignedLiveOps crypto_rejected traces remain preserved; transport/server cause and original85fa/920 causes are unclassified. No original native rerun or cancellation. New-source full CI, five collectors and delivery remain pending; visual/nativeOS2x/physical/full-parent gates and milestones are unchanged.
+
 ### Windows state-export failure observation — pending
 
 Original source`1f57f188`/manual Build47378290770/job145199554921 failed the original five-second fresh Runtime export: showcase-lab.json was absent. Its pre-cleanup process/request state was not retained; the cause remains unclassified. Bounded failure-only context and controls extend the existing manual Windows fixture, preserving all original input/oracles/deadlines/cleanup. The first8e7 hosted observer control rejected a null getter being labeled running; the observer now requires typed Boolean/Int32 values while preserving that control and adding null-state/exit cases. Current-source hosted controls/full CI and delivery remain pending; original failed producers and physical/visual/full-parent gates stay open. [Evidence](../../Tools/Build/evidence/EditorWorkflow/Windows-Showcase-State-2026-12-04.md).

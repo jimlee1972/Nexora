@@ -265,7 +265,7 @@ preservation, aggregate sample budgets, finite extremes, and retarget consumptio
 references, short-arc and antipodal rotations, moving target and compressed-graph consumption,
 pause/partition/deadline behavior, transactional rejection, numeric extremes and joint budgets.
 See [inertial blend acceptance](../../Tests/Animation/inertial-blend-acceptance.md).
-`build.animation_profiles` inspects all seven Animation implementation sources, the optional
+`build.animation_profiles` inspects all eight Animation implementation sources, the optional
 AnimationIntegration source and actual dependency/stripping graphs in eight profiles. Acceptance is limited to compressed storage,
 explicit local retargeting, portable marker synchronization, and synchronized compressed TRS
 blending. See [TRS graph acceptance](../../Tests/Animation/pose-graph-acceptance.md).
@@ -332,3 +332,39 @@ and explicit streamed holds, without adding an Animation dependency. Its
 [cloud validation](../../Tests/MotionMatching/character-runtime-validation.md) passed ✅ at `2e42e955`
 in [manual Action 47389288701](https://github.com/jimlee1972/Nexora/actions/runs/47389288701):260 required executions, zero selected skips/failures/errors.
 Production graph/event/cook, root orientation/warping, GPU quality/devices and full V2-M8 stay open.
+
+
+## Bounded authored clip events
+
+`ClipEventTrack` owns up to4,096 keys with unique nonzero uint64 key IDs and opaque uint64 payloads.
+IDs identify authored keys, not event types; multiple keys may carry the same payload. Build copies
+input, canonicalizes signed zero and sorts by local seconds then key ID. Duration has the same
+1e-6–86400s bounds as RootTranslationTrack. All times are finite and nonnegative; looping keys must
+be strictly before duration, while nonloop keys may equal it. Invalid rebuild or allocation failure
+preserves the old track. Empty built tracks are valid and differ from unbuilt duration0.
+
+`Collect(begin,end,maximum_events=256)` returns owning records only for `(begin,end]`. Begin is a
+normalized local time:0<=begin<duration for loops,0<=begin<=duration otherwise. End is finite, at
+least begin, at most duration for nonloops or duration*1,000,000 for loops. Nonloops do not silently
+clamp. Output cap must be1–4,096. Loop zero keys occur at the next crossed seam; no event occurs at
+the starting point, bootstrap or an unchanged clock. Occurrences follow cycle, authored time then
+key-ID order. Timestamp comparisons use double `fma(cycle,duration,key.seconds)`; elapsed_seconds is
+that value minus begin. Boundary division is checked against those actual occurrence timestamps.
+Cycle is relative to this interval's normalized begin, not a persistent playback epoch.
+
+Collection pre-counts bounded output before allocation or iteration of full cycles; exceeding the
+cap rejects the entire collection with nullopt and never truncates a prefix. At most two partial
+cycles plus the output-bounded full-cycle keys are visited. Empty million-cycle intervals return
+without a per-cycle loop. Results retain copied ID/payload/local time/elapsed/cycle values beyond
+source mutation/destruction. The class has no clock cursor, event callback, actor mutation, jobs,
+I/O or gameplay authority. Methods and borrowed inputs are caller-serialized; allocation exceptions
+propagate. Copy owns its data. There is no new dependency, SDK, file format or stable C ABI.
+
+Optional MotionMatching tracks derive events from the selected accepted pose/root interval. The
+Runtime owner stages their publication with actual collision/motor and suppresses repeated hold
+packets; gameplay owns dispatch and uses frame tick/generation/clip/key/cycle for consumption policy.
+[Native cloud validation](../../Tests/Animation/clip-events-validation.md) passed ✅ at `19de0903`
+in [manual Cloud Action 47396559981](https://github.com/jimlee1972/Nexora/actions/runs/47396559981):268 required executions, zero selected skips/failures/errors.
+The [source-bound receipt](../../Tests/Hardening/clip-events-native-acceptance-2026-12-04.json) retains four successful jobs and
+independently verified ZIP/source/recipe/JUnit/SDK/stripping identities. Production state/graph/event dispatch/cook/catalogs, reverse events, GPU
+gameplay authority, devices/quality and full V2-M8 stay open.

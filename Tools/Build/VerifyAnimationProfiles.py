@@ -32,7 +32,7 @@ def verify(root: Path, cmake: str, directory: Path, options: list[str], enabled:
     animation_sources = [entry for entry in source_entries if "/Engine/Animation/" in entry["file"].replace("\\", "/")]
     if enabled:
         source_names = {Path(entry["file"]).name for entry in animation_sources}
-        if "NexoraAnimation" not in by_name or source_names != {"Pose.cpp", "SyncGroup.cpp", "PoseGraph.cpp", "InertialBlend.cpp", "CharacterPoseRuntime.cpp", "RootTranslationTrack.cpp", "RootTranslationWarp.cpp"}:
+        if "NexoraAnimation" not in by_name or source_names != {"Pose.cpp", "SyncGroup.cpp", "PoseGraph.cpp", "InertialBlend.cpp", "CharacterPoseRuntime.cpp", "RootTranslationTrack.cpp", "RootTranslationWarp.cpp", "ClipEvents.cpp"}:
             raise RuntimeError(f"{directory.name}: enabled Animation target/source missing")
         target = json.loads((reply / by_name["NexoraAnimation"]["jsonFile"]).read_text())
         dependencies = {entry["id"] for entry in target.get("dependencies", [])}
@@ -88,6 +88,8 @@ def main() -> None:
         for name, options, enabled, bridge_enabled in cases:
             verify(args.root.resolve(), args.cmake, Path(temporary) / name, options, enabled,
                    bridge_enabled)
+
+    print('ANIMATION_EVENT_PROFILES graphs=8 sources=8 foundation_only=1 stripping=1')
 
 
 if __name__ == "__main__":
