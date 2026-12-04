@@ -154,7 +154,7 @@ void OwnershipAndHolds() {
   Require(std::abs(switched.animation.pose.joints[1].translation.y - 10.2) > .1,
           "visible history actually smooths switch");
 #if defined(NEXORA_MATCHING_CHARACTER_PALETTE)
-  SkinningPalette palette;
+  presentation::SkinningPalette palette;
   Require(palette.Upload(switched.animation.pose.skinning_matrices),
           "actual Runtime CPU palette consumer");
 #endif
