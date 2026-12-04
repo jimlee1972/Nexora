@@ -4,6 +4,56 @@ This optional module links AI and Runtime without adding a reverse dependency to
 existing IntentAdapter projects AI intent into the character motor. `NavMeshCellStreamer` also
 requires `NEXORA_ENABLE_LARGE_WORLD`; its source/test are stripped when that feature is disabled.
 
+## Bounded asynchronous goal coordination
+
+With Large World enabled, `NavMeshCharacterNavigation` owns up to64 registered agent goals and
+followers, one NavigationQueryScheduler with a shared1..32 dispatch/outstanding budget, and at
+most64 query tickets **including cancelled/orphaned tickets until terminal publication**. Use one
+coordinator per navigation/world and one borrowed Core pool lifetime; both must outlive it. Workers
+own only existing scheduler snapshots/results, never this owner or borrowed character pointers.
+Destruction requests cancellation without waiting; retire pool work before unloading module code.
+AI remains Core-only, Runtime gains no reverse dependency, and the existing eight configured
+source graphs also require this source only when bridge/Large World/Runtime are present.
+
+`SetGoal` copies a finite world point within ±1,000,000 for a unique nonzero agent ID. Same goals
+are no-ops. Changed goals cancel old work and movement but retain the old query ticket; latest
+demand coalesces until that ticket actually terminates. `ClearGoal`, `Remove` and `Retry` preserve
+this work accounting too. Remove/re-add cannot inherit a prior request identity. Retry explicitly
+clears the unreachable/failed latch and cancels an active path/query; no setter moves an actor.
+
+After host StreamingManager/streamer synchronization, call `Update` once per increasing tick with
+at most64 distinct registered IDs and distinct nonnull borrowed actor pointers, common immutable
+physics/controller, running pool, seconds in (0,.25] and valid follower settings/finite bounded
+actor position/velocity. Pool replacement, repeated/backward ticks or invalid/aliased batches
+refuse before collection or actor/clock mutation. Missing batch agents cancel/suspend followers
+while retaining their goals; host holds their actors while omitted. Input pointers are not retained.
+Standard allocation exceptions retain ordinary C++ behavior, not whole-frame transactionality.
+
+Update nonblockingly collects old jobs, checks request/goal/world identity, then follows or admits
+fresh work from actual ready feet. All queries own a canonical deny-all action policy. Only that
+exact policy may be projected to an untagged surface corridor, which the follower then fully
+validates against actual faces/portals/demand; a connector cannot become a walk. There is no
+synchronous path search, source synchronization/read, internal thread, callback or blocking wait.
+Dispatch happens after actor processing; even fast jobs publish on a later accepted Update.
+
+Idle/Planning/WaitingForNavigation/Unreachable/Failed frames hold position and clear velocity.
+Planning includes queue backpressure and obsolete work awaiting collection. Unreachable/failed
+results latch by actual start node, goal node/point and world generation; unchanged keys do not
+submit every frame. A changed goal/node/generation or explicit Retry allows fresh work. Stale,
+missing/demand-retired or deviated active paths hold and automatically request a fresh path.
+Following exposes the existing follower's Arrived/Paused/WaitingForCollision/Blocked/movement
+states. Collision readiness remains host-supplied and applies to actual following; planning holds
+do not assert collision readiness. Per-agent motor math refusal is Rejected with no movement by
+that actor; already accepted batch work/other agents are not rolled back. No root-motion, action,
+avoidance or physics mutation is inferred; host owns occupied pins and movement authority.
+
+Goal lookup, current geometry projection, graph snapshot/copy, result validation and follower
+funnels are synchronous bounded caller work outside the streamer's work-count budget. These
+counts do not promise milliseconds, allocations or production crowd scale. [Actual worker/goal/
+motor/backpressure validation](../../Tests/Runtime/navmesh-navigation-goals-validation.md) is
+pending. Production movement quality, root-motion/action orchestration, physical/non-Linux and
+full V2-M7 remain open.
+
 ## Owning surface-to-character follower
 
 With Large World enabled, `NavMeshCharacterFollower` binds to one `NavMeshCellStreamer` lifetime
