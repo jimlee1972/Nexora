@@ -120,7 +120,9 @@
         "renderer.owned_queue_model",
         "renderer.owned_graph_model",
         "renderer.parallel_graph_recording",
-        "renderer.graph_buffer_dependencies"
+        "renderer.graph_buffer_dependencies",
+        "animation.v2_m8_additive_pose_layers",
+        "runtime.v2_m8_additive_pose_layers"
       ]
     },
     "headless": {
