@@ -243,3 +243,49 @@ compute; two macOS profiles compiled all four shaders offline with the Apple SDK
 independently verified artifact/SDK/shader identities and actual endpoint/CPU/GPU/consumer proofs.
 Multiway/additive/inertial/graph/retarget/root-motion/rendering/cook integration,
 physical/Metal-device/performance, asynchronous RHI ownership and full V2-M8/GFX gates remain open.
+
+
+## Synchronized two-clip GPU playback
+
+`SynchronizedSkinningPlayer` owns exactly two `PoseGraphClip` compressed storages, their marker
+metadata, visual clocks and1..256 masks. Both clips share one nonzero skeleton/joint order; their
+aggregate compressed sample count is at most AnimationPoseStorage::MaximumSamples (1048576).
+GPU packet numeric admission applies even when a clip currently has zero weight. Bind stages all
+validation/copies before replacing the complete state. Failed admission returns false; allocation
+errors propagate without replacing prior state. Reset unbinds; already returned packets/results own
+all their bytes/resources. No new module dependency, shader variant, NPS1 format or stable C ABI is
+introduced; optional-module stripping remains unchanged (five source files when enabled).
+
+The existing Animation `SyncGroup` owns leader choice, cyclic marker matching and phase fallback.
+Larger weight leads; ties pick the lower clip ID. The player always orders primary/secondary by
+ascending clip ID, independently of leadership. Finite nonnegative weights are normalized in double
+before converting the secondary fraction to float; this avoids finite-float sum overflow. Tiny
+fractions can round to exact GPU endpoints. Per-joint masks apply to the stable secondary clip,
+including after leader switches. SetWeight preserves clocks; SetMask copies and validates a complete
+same-sized replacement. All-zero weights make Preview/Update return nullopt without advancing or
+submitting; changing weights can resume. Zero delta still resynchronizes followers under SyncGroup
+policy. Invalid/nonfinite/negative deltas and unbound state return nullopt.
+
+`Preview(seconds)` copies/stages the next clocks and returns owning primary/secondary compressed
+upload packets, blend packet and two ordered clocks without mutating the player. Frame coordinates
+are `(synced_time / duration) * (frame_count - 1)` over uniform samples including the loop endpoint.
+No CPU Sample/TRS interpolation, hierarchy/palette evaluation or GPU readback is used in production.
+`Update(pass, mesh, seconds)` prepares the same candidate and calls existing DispatchBlended; it
+publishes clocks only after native submission returns its owning AnimatedMesh. Native/precondition
+errors propagate with clocks unchanged. All allocations occur before successful dispatch returns;
+clock publication uses a no-allocation move. A successful return confirms submission, not GPU pose
+status: downstream consumers still honor existing GPU header/joint/vertex flags. Retry uses the same
+unconsumed delta; caller-provided inputs, mesh/pass/device and serialized access retain their existing
+contracts. Player does not own the pass; results survive player/reset/source/pass release under the
+existing device/code and actual later-consumer fence contract. Native cleanup may wait on failure.
+
+This is a visual two-clip playback bridge. Root translation still uses the explicit mesh in-place
+anchor; gameplay movement, root-motion extraction, events, interruptions/history/inertia and retarget
+remain with existing owners. Two-way GPU nlerp matches the CPU graph rotation family within numeric
+tolerance, but does not promise identical quaternion signs, CPU double hemisphere choices at
+near-zero dot products, float accumulation or multiway graph semantics. Arbitrary additive/multiway
+state machines, graph authoring/cooking, renderer draws and asynchronous queues remain open.
+
+[Playback validation](../../Tests/GpuSkinning/synchronized-skinning-validation.md) is pending across
+240 regular and68 focused executions. Physical/Metal-device/performance and full V2-M8/GFX gates
+remain open.
