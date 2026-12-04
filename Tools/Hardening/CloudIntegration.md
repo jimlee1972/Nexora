@@ -62,7 +62,7 @@ actual dependencies, and uses the pinned Slang 2026.18 SDK for real shader worke
 same immutable candidate in each profile. Editor, 2D, Showcase and native GPU backends are outside
 this Linux CPU/cloud profile; no physical/device/rendering acceptance is inferred.
 
-`CloudAcceptance.json` declares 44 required client tests and 22 headless tests. The client set
+`CloudAcceptance.json` declares 48 required client tests and 23 headless tests. The client set
 includes the authored [CPU root translation case](../../Tests/Animation/root-translation-validation.md).
 It also requires the [Runtime-cell navigation bridge](../../Tests/Runtime/navmesh-cell-streaming-validation.md),
 which passed both client link modes in the [source-bound 88-case matrix](../../Tests/Runtime/navmesh-cell-streaming-validation.md)
@@ -97,6 +97,13 @@ configured optional graphs. Its132-case exact-source matrix passed ✅ at `43180
 [Cloud Action 47270731272](https://github.com/jimlee1972/Nexora/actions/runs/47270731272):44client/22headless per link mode, no skips/failures/errors. The
 [source-bound receipt](../../Tests/Hardening/motion-matching-native-acceptance-2026-12-04.json)
 retains all four verified artifacts; historical122-case acceptance retains its own source and recipe. No physical/GPU/quality acceptance is inferred.
+The [CPU fMP4/H264 decoder](../../Tests/MediaDecoder/media-decoder-validation.md) adds actual
+B-frame/pixel/PTS/worker/HTTP codec cases and ten configured SDK/feature graphs. Its142-case
+exact-source matrix passed ✅ at `c9fb3875` in [Cloud Action 47274392323](https://github.com/jimlee1972/Nexora/actions/runs/47274392323):48client/23headless
+per link mode, zero skips/failures/errors. The [source-bound receipt](../../Tests/Hardening/media-decoder-native-acceptance-2026-12-04.json)
+retains all four verified artifacts/actual codec SDK identities; historical132-case acceptance retains its own source/recipe.
+The workflow records actual FFmpeg SDK component versions/library hashes; it does not imply GPU,
+device texture/display/audio, general codec or production acceptance.
 The native gate
 `RunCloudAcceptance.py` checks clean exact source, configured source root/backend flags, exact
 registered test presence and then executes only that required set. JUnit must contain exactly

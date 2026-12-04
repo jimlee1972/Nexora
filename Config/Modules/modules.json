@@ -331,6 +331,21 @@
         "Animation",
         "PoseSearch"
       ]
+    },
+    {
+      "name": "MediaDecoder",
+      "feature": "NEXORA_ENABLE_MEDIA_DECODER",
+      "dependencies": [
+        "MediaStreaming"
+      ],
+      "external_dependencies": [
+        {
+          "package": "FFmpeg",
+          "target": "FFmpeg::CPU",
+          "minimum_version": "5.0",
+          "provider": "SOFTWARE_H264"
+        }
+      ]
     }
   ]
 }

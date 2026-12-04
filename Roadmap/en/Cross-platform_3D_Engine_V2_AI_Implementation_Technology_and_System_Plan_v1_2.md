@@ -1964,6 +1964,16 @@ Motion Matching is an optional framework.
 
 # V2 Timeline
 
+> **✅ CPU video decoder Linux reference accepted (2026-12-04):** Optional MediaDecoder
+> adds real memory-only independent fMP4/H264 software FFmpeg decode into owning RGBA/PTS, bounded
+> Core jobs, cancellation/reset/late-ticket guards and existing HTTP/VideoPlayer composition.
+> Runtime and MediaStreaming acquire no reverse dependency. The36-module graph retains default-OFF/
+> Shipping/headless stripping. Actual B-frame/pixel/PTS/quota/worker/HLS+DASH tests and ten configured
+> optional graphs passed at `c9fb3875` in manual Cloud Action `47274392323`: both client link
+> modes accepted actual codec/pipeline cases; all four profiles passed configured graphs,48client/23headless per link mode,
+> 142 executions without skips/failures/errors. Actual linked FFmpeg versions matched retained SDK receipts. See [contract and validation](../../Tests/MediaDecoder/media-decoder-validation.md).
+> Device textures/display/audio, GPU/mobile, production/live/DRM/quality and full V2-M9 remain open.
+
 Asset：
 
 ```text

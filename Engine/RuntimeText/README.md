@@ -8,12 +8,12 @@ Both external dependencies and Runtime/Presentation edges are declared in module
 builds do not find/link these packages or add the module/tests. Headless or missing Presentation
 with the feature enabled rejects explicitly. Runtime has no reverse dependency on this adapter.
 
-Implementation and tests are **not compiled or executed yet**; see
-[validation status](../../Tests/RuntimeText/runtime-text-validation.md). The manually initiated
-[Runtime Text Acceptance](../../.github/workflows/runtime-text.yml) workflow is prepared for enabled
-Modular/Monolithic native-font tests plus disabled-target stripping. No Action has been dispatched.
-The ordinary Build workflow leaves this new feature disabled and cannot certify its enabled path.
-V2-M9 remains open.
+✅ Selected Linux native explicit-run shaping/raster/packet tests and optional stripping passed both
+client link modes in [Cloud Action 47274392323](https://github.com/jimlee1972/Nexora/actions/runs/47274392323)
+at `c9fb3875`. See [source-bound validation](../../Tests/RuntimeText/runtime-text-validation.md).
+The focused [Runtime Text Action](../../.github/workflows/runtime-text.yml) remains an alternative
+manual entry; ordinary default-OFF Build cannot certify the enabled backend. Paragraph layout,
+GPU/display/mobile and full V2-M9 remain open.
 
 ## Font and shaping ownership
 

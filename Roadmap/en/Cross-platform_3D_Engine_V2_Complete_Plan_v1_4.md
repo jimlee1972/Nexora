@@ -4210,20 +4210,28 @@ Motion Matching optional
 
 ## V2-M9 — Timeline / UI V2 / Audio / Media V2
 
-> **Native text backend implementation, pending manual acceptance (2026-12-02):** Optional
-> `RuntimeText` adds actual HarfBuzz/FreeType explicit single-run shaping, bounded owning RGBA atlases
-> and existing UiDrawData output from localized Runtime labels. Feature/dependencies are declared;
-> a manual-only enabled/stripped Modular/Monolithic Action and real-font/CPU-consumer tests are
-> authored but **not built or run**. See [validation status](../../Tests/RuntimeText/runtime-text-validation.md).
-> Paragraph bidi/itemization/fallback, style/line layout and native GPU/mobile text remain open.
-> V2-M9 is unchanged and unaccepted.
+> **✅ CPU video decoder Linux reference accepted (2026-12-04):** Optional MediaDecoder
+> adds real memory-only independent fMP4/H264 software FFmpeg decode into owning RGBA/PTS, bounded
+> Core jobs, cancellation/reset/late-ticket guards and existing HTTP/VideoPlayer composition.
+> Runtime and MediaStreaming acquire no reverse dependency. The36-module graph retains default-OFF/
+> Shipping/headless stripping. Actual B-frame/pixel/PTS/quota/worker/HLS+DASH tests and ten configured
+> optional graphs passed at `c9fb3875` in manual Cloud Action `47274392323`: both client link
+> modes accepted actual codec/pipeline cases; all four profiles passed configured graphs,48client/23headless per link mode,
+> 142 executions without skips/failures/errors. Actual linked FFmpeg versions matched retained SDK receipts. See [contract and validation](../../Tests/MediaDecoder/media-decoder-validation.md).
+> Device textures/display/audio, GPU/mobile, production/live/DRM/quality and full V2-M9 remain open.
 
-> **VOD transport implementation, pending manual acceptance (2026-12-02):** Optional
-> `MediaStreaming` adds actual bounded libcurl transfer, HLS fMP4/static DASH SegmentList catalogs,
-> measured-throughput/buffer-aware ABR, Core jobs and bounded seek-epoch decoder handoff through
-> existing VideoPlayer. Independent HTTP/FFmpeg/ffprobe tests and a manual-only enabled/stripped
-> Action are authored but **not executed**; see [validation status](../../Tests/MediaStreaming/media-streaming-validation.md).
-> Native codecs/audio/device textures, live/DRM/general profiles and full V2-M9 acceptance remain open.
+> **✅ Runtime text Linux reference accepted (2026-12-04):** Optional RuntimeText's actual
+> HarfBuzz/FreeType explicit-run shaping, bounded RGBA atlas, localized document packets and CPU
+> consumer passed both client link modes at `c9fb3875` in manual Cloud Action `47274392323`.
+> The142-case matrix had no skips/failures/errors; see [source-bound validation](../../Tests/RuntimeText/runtime-text-validation.md).
+> Paragraph bidi/itemization/fallback, style/line/caret layout, GPU/display/mobile and full V2-M9 remain open.
+
+> **✅ VOD transport Linux reference accepted (2026-12-04):** Optional MediaStreaming's actual
+> curl HLS fMP4/static DASH catalogs, measured ABR, Core jobs and bounded seek-epoch VideoPlayer
+> handoff passed policy and independent HTTP/FFmpeg/ffprobe cases in both client link modes at
+> the source above. See [source-bound validation](../../Tests/MediaStreaming/media-streaming-validation.md).
+> Actual independent H264 CPU decode has its separate accepted profile above; device textures/audio,
+> live/DRM/general formats, production quality/SLO and full V2-M9 remain open.
 
 > **Portable foundation in progress (2026-09-27):** `PresentationV2` now provides a deterministic
 > Timeline data model with scrub/seek, priority Camera Rig, Flex/Grid layout, RichText routed through
@@ -4231,7 +4239,7 @@ Motion Matching optional
 > world-ray → UV → UI projection, room/portal audio routing, and an HLS/DASH segment layer that
 > preserves the V1 `VideoPlayer` decoded-frame contract. DRM and capture/encoder boundaries are
 > compile-time optional and OFF by default. Production shaping/rendering, device audio, streaming
-> transport/ABR, DRM implementations, and capture codecs remain open, so V2-M9 is not yet accepted.
+> production transport/ABR, DRM implementations, and capture codecs remain open, so V2-M9 is not yet accepted.
 
 Construction:
 

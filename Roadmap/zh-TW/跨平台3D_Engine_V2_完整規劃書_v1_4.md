@@ -4203,19 +4203,27 @@ Motion Matching optional
 
 ## V2-M9 — Timeline / UI V2 / Audio / Media V2
 
-> **原生文字後端實作，待手動驗收（2026-12-02）：** 選配 `RuntimeText` 已加入真正
-> HarfBuzz／FreeType 的明確單一 run shaping、有界自有 RGBA 字集貼圖，以及既有本地化 Runtime
-> Label 到 UiDrawData 的輸出。已宣告 feature／相依，並撰寫僅手動啟動的啟用／剝除、Modular／
-> Monolithic Action 與真實字型／CPU 消費測試，但**尚未編譯或執行**。詳見
-> [驗證狀態](../../Tests/RuntimeText/runtime-text-validation.md)。段落 bidi／itemization／fallback、
-> 樣式／換行排版及原生 GPU／手機文字仍未完成，V2-M9 維持未驗收。
+> **✅ CPU 影片解碼 Linux 參考實作已驗收（2026-12-04）：** 選配 MediaDecoder 以實際 FFmpeg
+> 軟體後端，從純記憶體獨立 fMP4／H264 解碼自有 RGBA／PTS，並提供有上限的 Core 工作、
+> 取消／重設／晚到 ticket 保護與既有 HTTP／VideoPlayer 接線。Runtime／MediaStreaming
+> 未新增反向依賴；36 模組圖保留預設 OFF／Shipping／headless 移除。實際 B-frame／像素／
+> PTS／quota／worker／HLS＋DASH 已於 `c9fb3875` 的手動 Cloud Action `47274392323` 通過兩種 client
+> 連結模式；十組選配圖通過全部四組，每種連結模式 client48／headless23，共142次、零跳過／失敗／錯誤。
+> 實際連結 FFmpeg 版本符合保留的 SDK 紀錄。
+> 詳見[契約與驗證](../../Tests/MediaDecoder/media-decoder-validation.md)。裝置 texture／顯示／音訊、
+> GPU／行動平台、正式 live／DRM／品質與完整 V2-M9 仍待完成。
 
-> **VOD 傳輸實作，待手動驗收（2026-12-02）：** 選配 `MediaStreaming` 已加入真實有界
-> libcurl 傳輸、HLS fMP4／靜態 DASH SegmentList、實測吞吐量／緩衝導向 ABR、Core Job，以及
-> 回到既有 VideoPlayer 的有界 seek 世代解碼交接。獨立 HTTP／FFmpeg／ffprobe 測試與僅手動
-> 啟動的啟用／剝除 Action 已撰寫，但**尚未執行**；詳見
-> [驗證狀態](../../Tests/MediaStreaming/media-streaming-validation.md)。原生 codec／音訊／裝置
-> 貼圖、live／DRM／一般格式及完整 V2-M9 驗收仍未完成。
+> **✅ Runtime 文字 Linux 參考實作已驗收（2026-12-04）：** 選配 RuntimeText 的實際
+> HarfBuzz／FreeType 明確單一 run shaping、有界 RGBA 字集貼圖、本地化文件封包與 CPU
+> consumer 已於 `c9fb3875` 的手動 Cloud Action `47274392323` 通過兩種 client 連結模式。
+> 142 次矩陣零跳過／失敗／錯誤；詳見[來源綁定驗收](../../Tests/RuntimeText/runtime-text-validation.md)。
+> 段落 bidi／itemization／fallback、樣式／換行／caret、GPU／顯示／行動平台與完整 V2-M9 仍待完成。
+
+> **✅ VOD 傳輸 Linux 參考實作已驗收（2026-12-04）：** 選配 MediaStreaming 的實際 curl
+> HLS fMP4／靜態 DASH catalog、實測 ABR、Core 工作與有界 seek 世代 VideoPlayer 交接，
+> 已於上述來源通過兩種 client 模式的 policy 與獨立 HTTP／FFmpeg／ffprobe 案例。
+> 詳見[來源綁定驗收](../../Tests/MediaStreaming/media-streaming-validation.md)。實際獨立 H264 CPU
+> 解碼另有上方限定範圍驗收；裝置 texture／音訊、live／DRM／一般格式、正式品質／SLO 與完整 V2-M9 仍待完成。
 
 > **Portable foundation 進行中（2026-09-27）：** `PresentationV2` 已提供可 deterministic
 > scrub／seek 的 Timeline data model、priority Camera Rig、Flex／Grid layout、沿用既有
@@ -4223,7 +4231,7 @@ Motion Matching optional
 > world ray → UV → UI 投影、room／portal audio routing，以及維持 V1 `VideoPlayer`
 > decoded-frame contract 的 HLS／DASH segment layer。DRM 與 capture／encoder boundary
 > 均為 compile-time optional 且預設關閉。Production shaping／rendering、device audio、
-> streaming transport／ABR、DRM 實作與 capture codec 仍待完成，因此 V2-M9 尚未驗收。
+> production streaming transport／ABR、DRM 實作與 capture codec 仍待完成，因此 V2-M9 尚未驗收。
 
 施工：
 
