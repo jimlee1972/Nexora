@@ -1216,4 +1216,6 @@ The appended `CompressedPoseSampling` baseline recipe similarly uses the shared
 buffers and1..256 X groups, Y/Z1. Vulkan/Metal immutable revision snapshots and DX12's existing
 buffer tracking protect this recipe. The optional GpuSkinning owner submits without production
 readback and owns local TRS output with explicit consumer fencing. [Native validation](../../Tests/GpuSkinning/pose-sampling-validation.md)
-is pending; hierarchy/palette/draw integration, async queue retirement and full GFX gates remain open.
+passed ✅ four Vulkan/DX12 software profiles and two macOS C++/offline Metal profiles at `81356b76`
+in [manual Cloud Action 47348668579](https://github.com/jimlee1972/Nexora/actions/runs/47348668579). Hierarchy/palette/draw integration, async queue retirement
+and full GFX gates remain open.

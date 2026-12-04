@@ -219,4 +219,6 @@ decoding and local TRS/shortest-arc quaternion interpolation. The same optional 
 precise baseline SPIR-V/MSL and Windows SM6.0 DXIL; raw header/range/quaternion guards precede
 publication. No hierarchy, palette or animation graph is computed implicitly.
 [Native CPU-oracle and offline Metal validation](../Tests/GpuSkinning/pose-sampling-validation.md)
-is pending; physical/Metal device/performance and full GPU animation integration remain open.
+passed ✅ at `81356b76` in [manual Cloud Action 47348668579](https://github.com/jimlee1972/Nexora/actions/runs/47348668579):four Vulkan/DX12 software execution
+profiles and two actual offline Apple Metal compilation profiles. Physical/Metal device/performance
+and full GPU animation integration remain open.

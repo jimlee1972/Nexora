@@ -2742,12 +2742,14 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > encoders, arbitrary A/V clocks/gapless editing and full V2-M9 remain open.
 
 
-> **Compressed local GPU pose sampling implemented; native acceptance pending (2026-12-04):**
+> **✅ Compressed local GPU pose sampling cloud reference accepted (2026-12-04):**
 > Optional GpuSkinning now owns unchanged adjacent NPS1 samples and dispatches native compressed
 > TRS/shortest-arc quaternion interpolation for1..256 joints, with fixed ABI guards and explicit
 > result/consumer lifetime. CPU sampling remains independent; no production GPU readback is added.
 > Forty CPU/native oracle cases and12 raw guards per native profile enter the six-profile focused
-> matrix (38 executions), plus236 regular cloud cases. Acceptance is pending; see
+> matrix (38 executions), plus236 regular cloud cases, passed at `81356b76` in manual Action
+> `47348668579`:274 executions, zero selected skips/failures/errors. Four profiles executed actual
+> Vulkan/DX12 software compute; two compiled actual offline Apple Metal shaders. See
 > [contract and validation](../../Tests/GpuSkinning/pose-sampling-validation.md).
 > Hierarchy/inverse-bind palettes, blending/history/graphs/root motion, draw/cook integration,
 > physical/Metal device/performance and full V2-M8/GFX gates remain open.
