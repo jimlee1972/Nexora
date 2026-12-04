@@ -292,4 +292,6 @@ The optional [compressed local GPU sampler](../GpuSkinning/README.md#compressed-
 now selects two unchanged NPS1 samples and decodes/interpolates TRS in native compute, retaining
 Animation's Foundation-only boundary. Its output owns a local-pose GPU buffer; hierarchy/palette,
 blending/history/graph/root-motion authority do not move implicitly. [Native CPU-oracle validation](../../Tests/GpuSkinning/pose-sampling-validation.md)
-is pending; physical/Metal device/performance, general GPU animation integration and full V2-M8 remain open.
+passed ✅ four Vulkan/DX12 software profiles and two macOS C++/offline Metal profiles at `81356b76`
+in [manual Cloud Action 47348668579](https://github.com/jimlee1972/Nexora/actions/runs/47348668579),274 required executions with zero selected skips/failures/errors.
+Physical/Metal device/performance, general GPU animation integration and full V2-M8 remain open.

@@ -1530,3 +1530,13 @@ The deployment-isolation correction passes full Development224/224,zero failures
 > compute; two macOS profiles compiled actual offline Apple Metal shaders. See [contract and validation](../../Tests/GpuSkinning/gpu-skinning-validation.md).
 > Metal device execution, physical quality/performance, GPU pose sampling, general draw/editor/cook/
 > plugin integration and full V2-M8/GFX remain open.
+
+
+> **✅ Compressed local GPU pose sampling reference accepted (2026-12-04):**
+> `81356b76` passed manual Action `47348668579`:236 regular plus38 focused executions,
+> zero selected skips/failures/errors. Four Vulkan/DX12 software profiles executed40 CPU-oracle
+> cases and12 raw shader guards each; two macOS profiles compiled both skinning and pose shaders
+> offline with the actual Apple SDK. Fixed slab/data/resource/lifetime checks preserve existing
+> RHI/Animation boundaries. See [contract and evidence](../../Tests/GpuSkinning/pose-sampling-validation.md).
+> Full hierarchy/palette/graph/draw integration, physical/Metal-device/performance, native async
+> queue retirement and all complete V2-GFX/V2-M8 gates remain open.

@@ -1,4 +1,4 @@
-# Compressed local pose sampling — native acceptance pending
+# Compressed local pose sampling — selected cloud reference accepted ✅
 
 The [optional GpuSkinning contract](../../Engine/GpuSkinning/README.md#compressed-local-pose-sampling)
 selects and owns two **unchanged compressed** NPS1 samples per joint. Native compute decodes and
@@ -41,6 +41,17 @@ shaders offline with the actual Apple SDK. Four native profiles must execute bot
 oracles. The four regular cloud profiles additionally require80 client/38 headless cases per mode,
 236 total; the nine configured optional graphs run in every profile. All old requirements remain.
 
-Acceptance is pending. No local native configure/build/CTest, shader compiler or GPU runs are used.
+Acceptance passed ✅ at exact source `81356b76d8a28ba07b3c82a18cc9ddb1a099dcb6` in
+[manual Cloud Action 47348668579](https://github.com/jimlee1972/Nexora/actions/runs/47348668579):236 regular plus38 focused executions,274 total across ten
+successful jobs, zero selected skips/failures/errors. Four Vulkan/DX12 software profiles executed
+40 existing CPU-sampler comparisons and12 raw guards each; two macOS profiles compiled actual
+Apple Metal shaders offline. All ten downloaded artifacts independently verified exact source,
+recipes, required test names, native proof markers, compiler/SDK identities and both shaders' actual
+SPIR-V/DXIL/MSL/Apple AIR bytes/hashes as applicable. Windows hashes independently match exact
+Git LF source converted to checkout CRLF. [PR899](https://github.com/jimlee1972/Nexora/pull/899)
+merged as `b5e04b2f0fd68a3272b4c5d7446d6335ae814eac` with the identical tested tree. The
+[durable receipt](../Hardening/gpu-pose-sampling-native-acceptance-2026-12-04.json) retains ten actual successful jobs and verified artifact/
+evidence/SDK/shader identities. The unselected 2D diagnostic job was skipped; no required case skipped.
+No local native configure/build/CTest, shader compiler or GPU runs are used.
 No Metal device or physical quality/performance, GPU-only pose-to-palette/draw integration, general
 production animation or full V2-M8/GFX gate is inferred from software compute/offline compilation.

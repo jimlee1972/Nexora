@@ -1398,3 +1398,12 @@ SPIR-V、Metal 編譯配方與可攜語法檢查通過。先前磁碟滿載的�
 > 通過真正 Apple Metal 離線編譯。詳見
 > [契約與驗證](../../Tests/GpuSkinning/gpu-skinning-validation.md)。Metal 裝置執行、實體品質／效能、
 > GPU pose sampling、一般繪製／editor／cook／plugin 整合與完整 V2-M8／GFX 仍待完成。
+
+
+> **✅ 壓縮局部 GPU 姿態取樣參考實作已驗收（2026-12-04）：**
+> `81356b76` 已通過手動 Action `47348668579`：236次一般與38次專項，共274次，
+> 零選定跳過／失敗／錯誤。四組 Vulkan／DX12 軟體 profile 各執行40組 CPU 比對與12組 raw
+> shader 防護；macOS 兩組以真正 Apple SDK 離線編譯 skinning／pose shader。固定 slab／資料／
+> 資源／生命週期防護維持既有 RHI／Animation 邊界。詳見[契約與證據](../../Tests/GpuSkinning/pose-sampling-validation.md)。
+> 完整階層／palette／圖／繪製接線、實機／Metal 裝置／效能、原生非同步 Queue 回收及全部
+> 完整 V2-GFX／V2-M8 gate 仍開放。
