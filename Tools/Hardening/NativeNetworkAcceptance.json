@@ -32,6 +32,9 @@
     "network.session_epoch_dtls",
     "network.remote_diagnostics_collector",
     "network.remote_diagnostics_dtls",
-    "network.remote_diagnostics_process"
+    "network.remote_diagnostics_process",
+    "network.datagram_router",
+    "network.native_datagram_router",
+    "network.datagram_router_process"
   ]
 }

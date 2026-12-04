@@ -83,7 +83,7 @@ jobs:
         shell: bash
         run: >-
           cmake --build "$NETWORK_BUILD" --target NexoraCoreTests NexoraNetworkTests
-          NexoraNativeNetworkTests NexoraSessionEpochTests NexoraRemoteDiagnosticsTests
+          NexoraNativeNetworkTests NexoraSessionEpochTests NexoraRemoteDiagnosticsTests NexoraDatagramRouterTests
       - name: Require exact native profile and fifty unchanged-deadline UDP repeats
         shell: bash
         run: >-
