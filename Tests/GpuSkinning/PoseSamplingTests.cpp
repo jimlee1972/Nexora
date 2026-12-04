@@ -126,6 +126,8 @@ std::array<float, 10> Channels(const animation::JointPose &p) {
 }
 void Check(rhi::Device &device, const SampledPose &pose,
            const animation::AnimationPoseStorage &storage, double frame) {
+  if (device.Capabilities().owned_deferred_submission_enabled)
+    device.WaitForSubmission(pose.Submission());
   const auto expected = storage.Sample(frame);
   Require(expected.has_value(), "independent existing CPU sampler");
   std::vector<std::uint32_t> data(rhi::pose_sampling::OutputWords + Guard);
@@ -198,7 +200,12 @@ void Native(bool owned_mode = false) {
   Require(!caps.validation_only && (!RequireSoftware() || caps.software_device),
           "required actual software native compute");
   auto Submit = [&](std::unique_ptr<rhi::CommandList> &commands) {
-    return owned_mode ? device->SubmitOwned(std::move(commands)) : device->Submit(*commands);
+    const auto value =
+        owned_mode ? device->SubmitOwned(std::move(commands)) : device->Submit(*commands);
+    // The raw guard fixture is the CPU consumer; SubmitOwned itself must not wait.
+    if (owned_mode)
+      device->WaitForSubmission(value);
+    return value;
   };
   auto pass = std::make_unique<PoseSamplingPass>(*device);
   auto storage = Storage(1);
@@ -350,9 +357,11 @@ void Native(bool owned_mode = false) {
   last.reset();
   device->CollectCompletedSubmissions();
   if (owned_mode) {
-    const auto owned = device->Diagnostics();
-    Require(owned.owned_deferred_submissions == 52 && owned.owned_deferred_retirements == 52 &&
-                owned.owned_deferred_pending == 0 && owned.synchronous_submission_waits == 0,
+    const auto owned_diagnostics = device->Diagnostics();
+    Require(owned_diagnostics.owned_deferred_submissions == 52 &&
+                owned_diagnostics.owned_deferred_retirements == 52 &&
+                owned_diagnostics.owned_deferred_pending == 0 &&
+                owned_diagnostics.synchronous_submission_waits == 0,
             "all actual oracle and guard commands use owned submission without Submit waits");
     std::cout
         << "GPU_POSE_OWNED submissions=52 retired=52 pending=0 no_submit_wait=1 oracle_guards=1\n";

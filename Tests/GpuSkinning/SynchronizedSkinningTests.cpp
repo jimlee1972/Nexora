@@ -253,6 +253,8 @@ void Check(rhi::Device &d, const AnimatedMesh &mesh,
            const std::array<animation::PoseGraphClip, 2> &clips,
            const SynchronizedSkinningSample &sample, std::span<const std::int32_t> parents,
            std::span<const math::Matrix4> inverse, std::span<const SkinVertex> vertices) {
+  if (d.Capabilities().owned_deferred_submission_enabled)
+    d.WaitForSubmission(mesh.Submission());
   const auto expected = Blend(clips, sample);
   auto pose = Read(d, mesh.PoseBuffer(), rhi::pose_sampling::OutputWords + 16);
   Require(pose[0] == NEXORA_POSE_OUTPUT_MAGIC && pose[1] == expected.size() && !pose[3],
@@ -424,9 +426,11 @@ void Native(bool owned_mode = false) {
   output.reset();
   d.CollectCompletedSubmissions();
   if (owned_mode) {
-    const auto owned = d.Diagnostics();
-    Require(owned.owned_deferred_submissions == 36 && owned.owned_deferred_retirements == 36 &&
-                owned.owned_deferred_pending == 0 && owned.synchronous_submission_waits == 0,
+    const auto owned_diagnostics = d.Diagnostics();
+    Require(owned_diagnostics.owned_deferred_submissions == 36 &&
+                owned_diagnostics.owned_deferred_retirements == 36 &&
+                owned_diagnostics.owned_deferred_pending == 0 &&
+                owned_diagnostics.synchronous_submission_waits == 0,
             "five kernels in each owned frame retire with no synchronous Submit wait");
     std::cout
         << "GPU_SYNC_OWNED submissions=36 retired=36 pending=0 no_submit_wait=1 oracle_guards=1\n";

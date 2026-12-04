@@ -238,6 +238,8 @@ void Near(float actual, double expected) {
 }
 void Check(rhi::Device &device, const SkinnedMesh &mesh, const std::vector<SkinVertex> &vertices,
            const animation::CharacterPoseFrame &frame) {
+  if (device.Capabilities().owned_deferred_submission_enabled)
+    device.WaitForSubmission(mesh.Submission());
   std::vector<std::uint32_t> words(rhi::skinning::OutputWords + Guard);
   device.ReadBufferForTesting(mesh.Buffer(), 0, std::as_writable_bytes(std::span(words)));
   Require(words[0] == NEXORA_SKIN_OUTPUT_MAGIC && words[1] == vertices.size() &&
@@ -307,7 +309,12 @@ void Native(bool owned_mode = false) {
   if (RequireSoftware())
     Require(caps.software_device, "required software native GPU adapter");
   auto Submit = [&](std::unique_ptr<rhi::CommandList> &commands) {
-    return owned_mode ? device->SubmitOwned(std::move(commands)) : device->Submit(*commands);
+    const auto value =
+        owned_mode ? device->SubmitOwned(std::move(commands)) : device->Submit(*commands);
+    // The raw guard fixture is the CPU consumer; SubmitOwned itself must not wait.
+    if (owned_mode)
+      device->WaitForSubmission(value);
+    return value;
   };
   auto pass = std::make_unique<SkinningPass>(*device);
   std::uint32_t cases = 0;
@@ -473,9 +480,11 @@ void Native(bool owned_mode = false) {
   cancelled.reset();
   device->CollectCompletedSubmissions();
   if (owned_mode) {
-    const auto owned = device->Diagnostics();
-    Require(owned.owned_deferred_submissions == 13 && owned.owned_deferred_retirements == 13 &&
-                owned.owned_deferred_pending == 0 && owned.synchronous_submission_waits == 0,
+    const auto owned_diagnostics = device->Diagnostics();
+    Require(owned_diagnostics.owned_deferred_submissions == 13 &&
+                owned_diagnostics.owned_deferred_retirements == 13 &&
+                owned_diagnostics.owned_deferred_pending == 0 &&
+                owned_diagnostics.synchronous_submission_waits == 0,
             "all actual oracle and guard commands use owned submission without Submit waits");
     std::cout << "GPU_SKINNING_OWNED submissions=13 retired=13 pending=0 no_submit_wait=1 "
                  "oracle_guards=1\n";
