@@ -38,6 +38,10 @@ target_link_libraries(NexoraNavMeshBlockerTests PRIVATE Nexora::AI)
 nexora_apply_defaults(NexoraNavMeshBlockerTests)
 add_test(NAME ai.navmesh_blockers COMMAND NexoraNavMeshBlockerTests)
 set_tests_properties(ai.navmesh_blockers PROPERTIES TIMEOUT 60)
+add_test(NAME build.ai_navigation_profiles
+  COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/Tools/Build/VerifyAINavigationProfiles.py"
+    --root "${PROJECT_SOURCE_DIR}" --cmake "${CMAKE_COMMAND}")
+set_tests_properties(build.ai_navigation_profiles PROPERTIES TIMEOUT 120)
 
 add_executable(NexoraPolicyJobsTests PolicyJobsTests.cpp)
 target_link_libraries(NexoraPolicyJobsTests PRIVATE Nexora::AI)

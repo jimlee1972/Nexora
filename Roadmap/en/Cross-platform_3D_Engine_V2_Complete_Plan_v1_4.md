@@ -7444,3 +7444,14 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > manual Action `47327603679`, 72 client/33 headless per link mode (210 executions), zero skips/failures/errors. See [contract and validation](../../Tests/AI/navmesh-blockers-validation.md).
 > Hosts supply clearance-expanded bounds and movement authority. Carving/avoidance, production
 > catalogs/rollout, physical/non-Linux devices and full V2-M7 remain open.
+
+
+> **Owning streamed surface character follower implemented; native acceptance pending (2026-12-04):**
+> Optional AIIntegration owns a copied demand-validated surface corridor and actual StandardCharacterMotor.
+> Each accepted tick re-funnels from actual feet, stops at the next corner and advances only within
+> the collision-resolved admitted prefix. Stale/demand/deviation, collision-readiness, zero-speed and
+> arrival holds clear velocity; invalid/action/policy admission preserves old state. Actual Core/file/
+> Runtime/L-corner/wall/retirement cases and eight configured source graphs enter74 client/34 headless
+> per mode (216 executions), pending current-source manual acceptance. See [contract and validation](../../Tests/Runtime/navmesh-character-follower-validation.md).
+> Runtime/AI keep their original dependency direction. Production movement/avoidance, root-motion/
+> typed action handoff, physical/non-Linux devices and full V2-M7 remain open.

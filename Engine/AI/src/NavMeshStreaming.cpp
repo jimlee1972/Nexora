@@ -376,6 +376,24 @@ std::optional<NavNodeId> StreamedNavMesh::Locate(Vec3 point) const {
     }
   return result;
 }
+std::optional<NavNodeId> StreamedNavMesh::Locate(Vec3 point,
+                                                 std::span<const NavNodeId> candidates) const {
+  if (!Finite(point) || candidates.size() > MaximumResidentNavTiles * MaximumNavTileTriangles)
+    return {};
+  std::optional<NavNodeId> result;
+  double nearest = std::numeric_limits<double>::infinity();
+  for (const auto node : candidates) {
+    const auto projection = Project(node, point);
+    if (!projection)
+      continue;
+    const auto distance = std::abs(projection->y - point.y);
+    if (distance < nearest || (distance == nearest && (!result || node < *result))) {
+      result = node;
+      nearest = distance;
+    }
+  }
+  return result;
+}
 std::optional<NavMeshSurfacePath> StreamedNavMesh::Resolve(const NavigationPath &path, Vec3 start,
                                                            Vec3 goal) const {
   if (path.traversal_policy || path.generation != world_.Generation() || path.nodes.empty() ||

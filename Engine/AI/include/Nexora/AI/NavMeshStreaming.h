@@ -92,6 +92,10 @@ public:
   [[nodiscard]] std::size_t ResidentCount() const noexcept { return tiles_.size(); }
   [[nodiscard]] std::optional<NavMeshTileKey> Resident(NavMeshTileId tile) const;
   [[nodiscard]] std::optional<NavNodeId> Locate(Vec3 point) const;
+  // Surface-only whitelist, capped at resident face capacity. Unknown/blocked/anchor IDs are
+  // ignored; nearest-height then ascending-ID ties match Locate, independent of input order.
+  [[nodiscard]] std::optional<NavNodeId> Locate(Vec3 point,
+                                                std::span<const NavNodeId> candidates) const;
   // Converts an existing budgeted scheduler result; never starts an unbudgeted path search.
   [[nodiscard]] std::optional<NavMeshSurfacePath> Resolve(const NavigationPath &path, Vec3 start,
                                                           Vec3 goal) const;

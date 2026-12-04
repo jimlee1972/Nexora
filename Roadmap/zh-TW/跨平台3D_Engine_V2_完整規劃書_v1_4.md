@@ -7428,3 +7428,13 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 共210次，零跳過／失敗／錯誤。
 > 詳見[契約與驗收](../../Tests/AI/navmesh-blockers-validation.md)。宿主提供淨空擴張與實際移動權限；
 > carving／避障、正式目錄／rollout、實機／非 Linux 與完整 V2-M7 仍開放。
+
+
+> **串流表面角色移動 owner 已實作；原生驗收待執行（2026-12-04）：**
+> 選配 AIIntegration 持有已驗證駐留需求的路徑副本與實際 StandardCharacterMotor；每個有效 tick
+> 從實際腳底重算 funnel，最多走到下一轉角，僅依碰撞解算後位置推進已准入路徑前綴。
+> 世代／需求／偏離、碰撞未就緒、零速與抵達均可停止並清除速度；無效／action／policy 更新保留舊狀態。
+> 已新增真實 Core／檔案／Runtime／L 形轉角／牆壁／退場案例與八組設定來源圖；每模式74 client／
+> 34 headless，共216次，目前待同來源手動原生驗收。詳見[契約與驗收](../../Tests/Runtime/navmesh-character-follower-validation.md)。
+> Runtime／AI 相依方向不變；正式移動品質／避障、root-motion／具型別動作交接、實機／非 Linux
+> 與完整 V2-M7 仍開放。

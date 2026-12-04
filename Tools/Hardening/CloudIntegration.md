@@ -62,7 +62,7 @@ actual dependencies, and uses the pinned Slang 2026.18 SDK for real shader worke
 same immutable candidate in each profile. Editor, 2D, Showcase and native GPU backends are outside
 this Linux CPU/cloud profile; no physical/device/rendering acceptance is inferred.
 
-`CloudAcceptance.json` declares 72 required client tests and 33 headless tests. The client set
+`CloudAcceptance.json` declares 74 required client tests and 34 headless tests. The client set
 includes the authored [CPU root translation case](../../Tests/Animation/root-translation-validation.md).
 It also requires the [Runtime-cell navigation bridge](../../Tests/Runtime/navmesh-cell-streaming-validation.md),
 which passed both client link modes in the [source-bound 88-case matrix](../../Tests/Runtime/navmesh-cell-streaming-validation.md)
@@ -252,3 +252,11 @@ per link mode, 210 executions retaining the prior 206 requirements. These passed
 [source-bound receipt](../../Tests/Hardening/navmesh-blockers-native-acceptance-2026-12-04.json)
 retains four actual successful jobs and verified artifact/SDK identities. No local native execution
 or full production/device acceptance is inferred.
+
+
+The [owning NavMesh character follower](../../Tests/Runtime/navmesh-character-follower-validation.md)
+adds actual Core/file/Runtime demand → surface corridor → collision-resolved motor consumption,
+corner/hold/stale/retirement cases in both clients. Eight actual configured AI navigation source
+closure/stripping graphs run in all four profiles. The selected manual matrix now requires74 client/
+34 headless per mode,216 executions retaining all prior210 requirements; native acceptance is
+pending at this source. Full production/device/root-motion/action gates remain open.
