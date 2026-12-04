@@ -40,6 +40,8 @@ option(NEXORA_ENABLE_PRESENTATION
 option(NEXORA_ENABLE_RUNTIME_TEXT "Build optional HarfBuzz/FreeType Runtime text rendering" OFF)
 option(NEXORA_ENABLE_MEDIA_STREAMING "Build optional libcurl HLS/DASH VOD transport" OFF)
 option(NEXORA_ENABLE_ANIMATION_V2 "Build optional V2 compressed poses and retargeting" ON)
+option(NEXORA_ENABLE_ANIMATION_RUNTIME_BRIDGE
+       "Build the optional authored warp and character motor owner" ON)
 option(NEXORA_ENABLE_POSE_SEARCH
        "Build the optional V2-M8 deterministic pose database and search" ON)
 option(NEXORA_ENABLE_MEDIA_DRM "Build the optional V2-M9 DRM provider boundary" OFF)
@@ -130,6 +132,10 @@ if(NEXORA_ENABLE_EDITOR_GRAPHICAL_SHELL AND
    (NOT NEXORA_ENABLE_EDITOR OR NOT NEXORA_ENABLE_WINDOW_PRESENTATION))
   message(FATAL_ERROR
           "NEXORA_ENABLE_EDITOR_GRAPHICAL_SHELL requires Editor and Window Presentation")
+endif()
+if(NOT NEXORA_ENABLE_ANIMATION_V2 OR NOT NEXORA_ENABLE_GAMEPLAY_SIMULATION OR NEXORA_HEADLESS)
+  set(NEXORA_ENABLE_ANIMATION_RUNTIME_BRIDGE OFF CACHE BOOL
+      "Build the optional authored warp and character motor owner" FORCE)
 endif()
 if(NEXORA_ENABLE_AI_RUNTIME_BRIDGE AND NOT NEXORA_ENABLE_GAMEPLAY_SIMULATION)
   message(FATAL_ERROR "NEXORA_ENABLE_AI_RUNTIME_BRIDGE requires NEXORA_ENABLE_GAMEPLAY_SIMULATION")
@@ -246,6 +252,9 @@ if(NOT NEXORA_HEADLESS)
   endif()
   if(NEXORA_ENABLE_AI_RUNTIME_BRIDGE)
     add_subdirectory(Engine/AIIntegration)
+  endif()
+  if(NEXORA_ENABLE_ANIMATION_RUNTIME_BRIDGE)
+    add_subdirectory(Engine/AnimationIntegration)
   endif()
   if(NEXORA_ENABLE_EDITOR)
     add_subdirectory(Engine/Editor)

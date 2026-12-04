@@ -207,6 +207,16 @@ Idle/Walk/Run poses into CPU skinning palettes and `StandardCharacterMotor`, wit
 authority, teleport/reactivation resets and repeatable fixed-input replay. See
 [CPU character acceptance](../../Tests/Animation/character-runtime-acceptance.md).
 
+The optional higher-level [AnimationIntegration owner](../AnimationIntegration/README.md) now
+combines a frozen translation warp, this CPU pose consumer and the actual Runtime character
+motor. It stages owning output/actor/clock state, keeps accepted tick identity across seek/reset,
+freezes time and visual history on StreamingPending, and reports collision-limited movement
+without replaying error. ✅ Selected Linux native validation passed in both client link modes; see
+[the source-bound compressed-pose/physics evidence](../../Tests/Runtime/warped-character-runtime-validation.md).
+Animation and Runtime retain their independent dependencies. Full production Motion Warping,
+GPU, moving-target/collision adaptation and graph/event/cook gates remain open.
+
+
 Objects are caller-owned, synchronous, externally synchronized, and have no threads, callbacks,
 filesystem I/O, gameplay events, root-motion authority, or transform mutation. Allocations use
 standard C++ exception behavior; validation failures return false/nullopt. `Bytes()` borrows
@@ -227,8 +237,8 @@ preservation, aggregate sample budgets, finite extremes, and retarget consumptio
 references, short-arc and antipodal rotations, moving target and compressed-graph consumption,
 pause/partition/deadline behavior, transactional rejection, numeric extremes and joint budgets.
 See [inertial blend acceptance](../../Tests/Animation/inertial-blend-acceptance.md).
-`build.animation_profiles` inspects all five implementation sources
-and actual target/source graphs in six profiles. Acceptance is limited to compressed storage,
+`build.animation_profiles` inspects all seven Animation implementation sources, the optional
+AnimationIntegration source and actual dependency/stripping graphs in eight profiles. Acceptance is limited to compressed storage,
 explicit local retargeting, portable marker synchronization, and synchronized compressed TRS
 blending. See [TRS graph acceptance](../../Tests/Animation/pose-graph-acceptance.md).
 GPU skinning/sampling, motion

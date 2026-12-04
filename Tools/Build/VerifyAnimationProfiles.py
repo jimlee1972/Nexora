@@ -7,7 +7,8 @@ import subprocess
 import tempfile
 
 
-def verify(root: Path, cmake: str, directory: Path, options: list[str], enabled: bool) -> None:
+def verify(root: Path, cmake: str, directory: Path, options: list[str], enabled: bool,
+           bridge_enabled: bool) -> None:
     query = directory / ".cmake/api/v1/query"
     query.mkdir(parents=True)
     (query / "codemodel-v2").touch()
@@ -42,6 +43,29 @@ def verify(root: Path, cmake: str, directory: Path, options: list[str], enabled:
             raise RuntimeError(f"{directory.name}: incorrect linkage type {target['type']}")
     elif "NexoraAnimation" in by_name or animation_sources:
         raise RuntimeError(f"{directory.name}: disabled Animation target or source leaked into build")
+    bridge_sources = [entry for entry in source_entries
+                      if "/Engine/AnimationIntegration/" in entry["file"].replace("\\", "/")]
+    bridge_name = "NexoraAnimationIntegration"
+    cache = (directory / "CMakeCache.txt").read_text()
+    expected_flag = "ON" if bridge_enabled else "OFF"
+    if f"NEXORA_ENABLE_ANIMATION_RUNTIME_BRIDGE:BOOL={expected_flag}\n" not in cache:
+        raise RuntimeError(f"{directory.name}: incorrect bridge feature state")
+    if bridge_enabled:
+        if bridge_name not in by_name or {Path(e["file"]).name for e in bridge_sources} != {"WarpedCharacterRuntime.cpp"}:
+            raise RuntimeError(f"{directory.name}: enabled bridge target/source missing")
+        bridge = json.loads((reply / by_name[bridge_name]["jsonFile"]).read_text())
+        dependencies = {entry["id"] for entry in bridge.get("dependencies", [])}
+        required = {by_name[name]["id"] for name in ("NexoraAnimation", "NexoraRuntime")}
+        if not required.issubset(dependencies):
+            raise RuntimeError(f"{directory.name}: bridge does not link its two declared owners")
+        runtime = json.loads((reply / by_name["NexoraRuntime"]["jsonFile"]).read_text())
+        forbidden = {by_name[name]["id"] for name in ("NexoraAnimation", bridge_name)}
+        if forbidden.intersection(entry["id"] for entry in runtime.get("dependencies", [])):
+            raise RuntimeError(f"{directory.name}: Runtime acquired a reverse Animation dependency")
+        if bridge["type"] != expected_type:
+            raise RuntimeError(f"{directory.name}: incorrect bridge linkage type")
+    elif bridge_name in by_name or bridge_sources:
+        raise RuntimeError(f"{directory.name}: disabled bridge target/source leaked into build")
     print(f"{directory.name}: {'enabled with Foundation only' if enabled else 'target and source stripped'}")
 
 
@@ -51,16 +75,19 @@ def main() -> None:
     parser.add_argument("--cmake", required=True)
     args = parser.parse_args()
     cases = [
-        ("development", [], True),
-        ("disabled", ["-DNEXORA_ENABLE_ANIMATION_V2=OFF"], False),
-        ("shipping-minimal", ["-DCMAKE_BUILD_TYPE=Shipping", "-DNEXORA_SHIPPING_PROFILE=Minimal"], False),
-        ("shipping-full", ["-DCMAKE_BUILD_TYPE=Shipping", "-DNEXORA_SHIPPING_PROFILE=Full", "-DNEXORA_LINK_MODE=Monolithic"], True),
-        ("shipping-dedicated", ["-DCMAKE_BUILD_TYPE=Shipping", "-DNEXORA_SHIPPING_PROFILE=Dedicated"], False),
-        ("headless", ["-DNEXORA_HEADLESS=ON"], False),
+        ("development", [], True, True),
+        ("disabled", ["-DNEXORA_ENABLE_ANIMATION_V2=OFF"], False, False),
+        ("bridge-disabled", ["-DNEXORA_ENABLE_ANIMATION_RUNTIME_BRIDGE=OFF"], True, False),
+        ("simulation-disabled", ["-DNEXORA_ENABLE_GAMEPLAY_SIMULATION=OFF", "-DNEXORA_ENABLE_AI_RUNTIME_BRIDGE=OFF"], True, False),
+        ("shipping-minimal", ["-DCMAKE_BUILD_TYPE=Shipping", "-DNEXORA_SHIPPING_PROFILE=Minimal"], False, False),
+        ("shipping-full", ["-DCMAKE_BUILD_TYPE=Shipping", "-DNEXORA_SHIPPING_PROFILE=Full", "-DNEXORA_LINK_MODE=Monolithic"], True, True),
+        ("shipping-dedicated", ["-DCMAKE_BUILD_TYPE=Shipping", "-DNEXORA_SHIPPING_PROFILE=Dedicated"], False, False),
+        ("headless", ["-DNEXORA_HEADLESS=ON"], False, False),
     ]
     with tempfile.TemporaryDirectory(prefix="nexora-animation-") as temporary:
-        for name, options, enabled in cases:
-            verify(args.root.resolve(), args.cmake, Path(temporary) / name, options, enabled)
+        for name, options, enabled, bridge_enabled in cases:
+            verify(args.root.resolve(), args.cmake, Path(temporary) / name, options, enabled,
+                   bridge_enabled)
 
 
 if __name__ == "__main__":

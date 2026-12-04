@@ -105,6 +105,13 @@ else()
     COMMAND "${CMAKE_COMMAND}" -E echo "V2-M7 AI Runtime bridge stripped")
 endif()
 
+if(NEXORA_ENABLE_ANIMATION_RUNTIME_BRIDGE)
+  add_executable(NexoraWarpedCharacterRuntimeTests WarpedCharacterRuntimeTests.cpp)
+  target_link_libraries(NexoraWarpedCharacterRuntimeTests PRIVATE Nexora::AnimationIntegration)
+  nexora_apply_defaults(NexoraWarpedCharacterRuntimeTests)
+  add_test(NAME runtime.v2_m8_warped_character_motor COMMAND NexoraWarpedCharacterRuntimeTests)
+endif()
+
 if(NEXORA_ENABLE_LARGE_WORLD)
   add_executable(NexoraV1M10Tests V1M10Tests.cpp)
   target_link_libraries(NexoraV1M10Tests PRIVATE Nexora::Runtime)
