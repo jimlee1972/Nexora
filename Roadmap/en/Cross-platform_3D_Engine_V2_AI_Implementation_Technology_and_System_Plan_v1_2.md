@@ -2050,6 +2050,18 @@ Normal UI hit test
 
 # V2 Media Streaming
 
+> **✅ Presentation audio playback Linux reference accepted (2026-12-04):** Optional
+> AudioPlayback connects actual AudioEngine event residency to the existing GameplayAudio PCM/WAV
+> mixer/output, named gains, loop/pause/stop/natural completion and sampled RoomAudioGraph attenuation.
+> Master-routed gains apply once; failed consumed blocks reap completed voices without replay on reopen.
+> Bounded voice/bus/PCM generations and private logical/native mappings preserve existing C/Zig/native
+> adapters. The38-module graph strips default-OFF/Presentation-OFF/Shipping/headless; real CPU sample/
+> lifecycle/mixer/queue/residency/presentation cases passed both client link modes at `debffdbd` in
+> manual Cloud Action `47282805815`; nine optional graphs passed all four profiles,59client/25headless
+> per link mode,168 executions with zero skips/failures/errors. Submission counters
+> are diagnostics rather than device/A-V clocks. See [contract and validation](../../Tests/AudioPlayback/audio-playback-validation.md).
+> Physical sound/drivers, DSP/HRTF, streaming codecs, production quality and full V2-M9 remain open.
+
 ```text
 Media.Streaming.HLS
 Media.Streaming.DASH

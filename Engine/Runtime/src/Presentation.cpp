@@ -46,7 +46,8 @@ bool AnimationGraph::AddClip(AnimationAsset clip) {
     return false;
   std::vector<bool> track_seen(skeleton_.JointCount());
   for (const auto &track : clip.tracks) {
-    if (track.joint >= skeleton_.JointCount() || track.translations.empty() || track_seen[track.joint])
+    if (track.joint >= skeleton_.JointCount() || track.translations.empty() ||
+        track_seen[track.joint])
       return false;
     track_seen[track.joint] = true;
     float previous = -1.0F;
@@ -126,9 +127,8 @@ AnimationPose AnimationGraph::Update(float seconds) {
         const auto start = RootTranslation(clip, false);
         const auto end = RootTranslation(clip, true);
         const auto completed = current_cycle - previous_cycle;
-        pose.root_motion = Add(
-            Subtract(end, before.translations.front()),
-            Scale(Subtract(end, start), static_cast<float>(completed - 1)));
+        pose.root_motion = Add(Subtract(end, before.translations.front()),
+                               Scale(Subtract(end, start), static_cast<float>(completed - 1)));
         pose.root_motion = Add(pose.root_motion, Subtract(pose.translations.front(), start));
       }
     }
@@ -187,11 +187,32 @@ bool AudioEngine::SetBusGain(std::string bus, float gain) {
 std::optional<std::uint64_t> AudioEngine::Play(const AudioEvent &event) {
   if (event.resource == 0 || event.bus.empty() || !buses_.contains(event.bus) ||
       !std::isfinite(event.gain) || event.gain < 0.0F || voices_.size() >= voice_limit_ ||
-      !residency_.Acquire(event.resource))
+      next_voice_ == UINT64_MAX)
     return std::nullopt;
-  const auto id = next_voice_++;
-  voices_.push_back({id, event});
-  return id;
+  Voice voice{next_voice_, event};
+  if (!residency_.Acquire(event.resource))
+    return std::nullopt;
+  try {
+    voices_.push_back(std::move(voice));
+  } catch (...) {
+    residency_.Release(event.resource);
+    throw;
+  }
+  return next_voice_++;
+}
+std::optional<float> AudioEngine::BusGain(std::string_view bus) const {
+  const auto found =
+      std::ranges::find_if(buses_, [&](const auto &entry) { return entry.first == bus; });
+  return found == buses_.end() ? std::nullopt : std::optional<float>{found->second};
+}
+bool AudioEngine::SetVoiceGain(std::uint64_t voice, float gain) {
+  if (!std::isfinite(gain) || gain < 0)
+    return false;
+  const auto found = std::ranges::find(voices_, voice, &Voice::id);
+  if (found == voices_.end())
+    return false;
+  found->event.gain = gain;
+  return true;
 }
 bool AudioEngine::Stop(std::uint64_t voice) {
   const auto found = std::ranges::find(voices_, voice, &Voice::id);
@@ -205,7 +226,8 @@ float AudioEngine::EffectiveGain(std::uint64_t voice) const {
   const auto found = std::ranges::find(voices_, voice, &Voice::id);
   if (found == voices_.end())
     return 0.0F;
-  return found->event.gain * buses_.at(found->event.bus) * buses_.at("Master");
+  return found->event.gain * buses_.at("Master") *
+         (found->event.bus == "Master" ? 1.0F : buses_.at(found->event.bus));
 }
 
 bool ParticleSystem::Spawn(const ParticleSpawn &particle) {

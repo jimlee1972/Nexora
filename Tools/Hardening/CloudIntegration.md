@@ -62,7 +62,7 @@ actual dependencies, and uses the pinned Slang 2026.18 SDK for real shader worke
 same immutable candidate in each profile. Editor, 2D, Showcase and native GPU backends are outside
 this Linux CPU/cloud profile; no physical/device/rendering acceptance is inferred.
 
-`CloudAcceptance.json` declares 51 required client tests and 24 headless tests. The client set
+`CloudAcceptance.json` declares 59 required client tests and 25 headless tests. The client set
 includes the authored [CPU root translation case](../../Tests/Animation/root-translation-validation.md).
 It also requires the [Runtime-cell navigation bridge](../../Tests/Runtime/navmesh-cell-streaming-validation.md),
 which passed both client link modes in the [source-bound 88-case matrix](../../Tests/Runtime/navmesh-cell-streaming-validation.md)
@@ -112,6 +112,12 @@ The [source-bound receipt](../../Tests/Hardening/paragraph-native-acceptance-202
 all four verified artifacts and actual ICU/library/font identities; historical142-case acceptance
 retains its own source/recipe.
 ICU/library/font hashes accompany native artifacts; no native GPU/display/editing acceptance is inferred.
+The [Presentation audio playback](../../Tests/AudioPlayback/audio-playback-validation.md) adds actual
+PCM event/bus/room/lifecycle cases, nine configured optional graphs and existing mixer/queue/residency/
+presentation regressions. Its168-case exact-source matrix passed ✅ at `debffdbd` in
+[Cloud Action 47282805815](https://github.com/jimlee1972/Nexora/actions/runs/47282805815):59client/25headless per link mode, zero skips/failures/errors.
+The [source-bound receipt](../../Tests/Hardening/audio-playback-native-acceptance-2026-12-04.json) retains
+all four verified artifacts/SDK identities; historical150-case acceptance retains its own source/recipe. No physical sound or device/A-V clock is inferred.
 The native gate
 `RunCloudAcceptance.py` checks clean exact source, configured source root/backend flags, exact
 registered test presence and then executes only that required set. JUnit must contain exactly

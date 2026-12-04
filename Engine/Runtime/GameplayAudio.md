@@ -134,3 +134,13 @@ bus gain. Default PCM residency is now bounded rather than unbounded; projects r
 than 64 MiB active/128 MiB live must choose measured limits. WAV decode publishes one moved float
 vector rather than making an additional full PCM copy. See [the voice/residency contract](GameplayVoice.md)
 for settings, C/Zig compatibility, offline blob loading, subtitle fallback and remaining physical gates.
+
+
+## Explicit presentation-event consumer
+
+The optional higher-level [AudioPlayback](../AudioPlayback/README.md) owns a separate GameplayAudio
+instance behind the existing presentation AudioEngine event/residency authority. It maps named
+bus/voice/room gains into private unity-bus mixer voices, reaps natural completion and failed consumed
+blocks, and preserves asset-generation/output policies above. It changes no C/Zig table, existing
+gameplay owner or native adapter. [CPU composition validation](../../Tests/AudioPlayback/audio-playback-validation.md)
+passed ✅ both selected Linux client link modes; physical audibility, streaming audio, realtime DSP and full V2-M9 remain open.
