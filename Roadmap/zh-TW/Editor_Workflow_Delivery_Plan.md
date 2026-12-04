@@ -1,5 +1,11 @@
 # Editor 腳本工作流程與 Sprite 整合交付計畫
 
+### Owning submission 整合：原生驗收待完成
+
+已合入main917／918的預設關閉擁有式原生提交路徑，保留新增RHI／GPU來源、原有同步預設及270項一般recipe。上游93fdb93c／手動47409071444的十份原始記錄獨立核對通過270項一般及90項專項執行。四組Linux／Windows軟體原生profile各驗證96份command list與擁有式skinning／pose／同步CPU oracle及退役控制；兩組macOS profile編譯實際ObjC++並離線驗證Metal。Git來源雜湊依原始Windows CRLF checkout位元組核對，未接受任意digest。三份對應文件head的唯讀檢查中繼紀錄成功。未獨立檢視JUnit／SDK／shader／binary／附件位元組；Metal實體裝置／實體／一般graph／queue-family／timeline／aliasing及完整圖形父項仍未完成。
+
+前版603b在main更新前未啟動原生工作（API0／無journal），原始程式與證據檢查點保留。已凍結0697／完整47397878940獨立執行，目前cloud260、三組mimalloc、macOS desktop516、ASan352／TSan335與雲端Windows控制／原生tour通過，不能據此驗收新來源。當前來源完整26／23／3、五項各55個guard收集與最終文件／審查／交付待完成。原始失敗、其他認領與流程6/9、Editor0/8、TwoD9/11均不變。
+
 ### 最新 Clip Event 整合：原生驗收待完成
 
 已合入main915／916並保留其原生輸入：編寫的選取區間Clip Event封包及268項recipe保持不變。上游來源19de0903／手動47396559981的四組原始profile通過（每種link mode各91個client／43個headless）；已核對原始記錄、來源、recipe、案例、上傳中繼資料及文件檢查47400015300，未獨立檢視附件內marker／SDK位元組。前版0697／完整47397878940的cloud260、三組mimalloc345／334／325項及雲端Windows觀察控制／原生tour已通過，不能據此驗收新來源。

@@ -5946,5 +5946,33 @@
     "rendered_images_inspected": false,
     "native_OS_2x": false,
     "full_parent_accepted": false
+  },
+  "owned_submission_latest_main_pre_dispatch": {
+    "state": "latest owned-submission main integration staged; native qualification pending",
+    "expected_main": "1bae16fa7c37cd6f4fb06d839f7c9c6f1ac9596a",
+    "upstream_native_source": "93fdb93c86b8d48c25f85eee5399b932c2d60b5a",
+    "upstream_native_run": 47409071444,
+    "upstream_regular_cases": 270,
+    "upstream_focused_cases": 90,
+    "upstream_original_logs_verified": 10,
+    "upstream_documentation_audit_metadata_runs": [
+      47410988760,
+      47410994384,
+      47411185764
+    ],
+    "recipe_sha256": "5b252935116bb89ddcce0021a521f4a70ae57a1abdea0768a7dfbc2149fddd9d",
+    "preceding_zero_native_candidate": "603b739b8d6c556eab8fb2736476ff20e1305660",
+    "preceding_zero_native_proof": "editor-clip-events-pre-main-advance-source0-proof.json",
+    "preceding_frozen_source": "069746a9c7d9bdd39fc6ebc4a427afb3ac394080",
+    "preceding_frozen_full": 47397878940,
+    "new_source_full_dispatched": false,
+    "current_source_native_qualified": false,
+    "local_native_execution": false,
+    "individual_upstream_JUnit_SDK_shader_binary_payload_bytes_inspected": false,
+    "artifact_zip_bytes_downloaded": false,
+    "physical_clean_host": false,
+    "rendered_images_inspected": false,
+    "native_OS_2x": false,
+    "full_parent_accepted": false
   }
 }

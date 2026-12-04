@@ -2823,3 +2823,14 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > Animation 剝除維持 Foundation-only。詳見
 > [契約與驗收](../../Tests/Animation/clip-events-validation.md)。正式 state／graph／dispatcher／
 > schema／cook／catalog、反向事件、GPU 權威、實機／品質及完整 V2-M8 仍開放。
+
+> **✅ 原生命令延後提交所有權 — 限定雲端參考已驗收：**
+> RHI 採預設關閉的明確選入，最多64 份命令清單由固定容量佇列持有，輪詢實際 Vulkan fence／
+> D3D12 queue fence／Metal command buffer，完成後才回收。原有借用式 Submit 維持同步。
+> GPU Skinning、壓縮姿態取樣與五階段同步動畫只在明確啟用的裝置使用此路徑；結果擁有者先
+> 回收命令，再釋放資產。接受前拒絕與已接受但完成值不確定的保留／drain 分別處理。
+> 詳見[契約與驗收](../../Tests/Renderer/owned-submission-validation.md)。手動 Action `47409071444` 於 `93fdb93c`
+> 通過270 項一般加90 項專項、合計360 項，零選定跳過／失敗／錯誤；已獨立核對十組
+> source-bound ZIP／JUnit／SDK／Shader／所有權證據。Vulkan／DX12 原生輸出與 macOS
+> 編譯／離線 Metal 證據分開記錄。
+> 完整平行錄製、graph 持有的非同步回收、跨 Queue family／Timeline／Aliasing 與實機／完整 gate 仍開放。

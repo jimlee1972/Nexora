@@ -1239,3 +1239,55 @@ explicit buffer dependencies, lazily creates the fourth pipeline and retains all
 output resources and consumer fences, without production CPU readbacks. [Native validation](../../Tests/GpuSkinning/pose-blending-validation.md)
 passed ✅ four Vulkan/DX12 software and two macOS C++/offline Metal profiles at `7a88a944` in
 [manual Cloud Action 47360616659](https://github.com/jimlee1972/Nexora/actions/runs/47360616659). Async/parallel RHI, full GFX and physical/Metal-device gates remain open.
+
+## Explicit owned deferred submission
+
+`DeviceCreationOptions::enable_owned_deferred_submission` defaults off. Implemented Vulkan,
+D3D12 and Metal devices expose `owned_deferred_submission_enabled` only when explicitly requested.
+Validation and the base device refuse `SubmitOwned`. Existing `Submit(CommandList&)` keeps its
+synchronous behavior, including when the new option is enabled. Earlier synchronous ownership
+sections describe that borrowed submission path; the separate owning path follows this contract.
+All C++ modules rebuild together; no stable C ABI is changed.
+
+`SubmitOwned(unique_ptr<CommandList>)` consumes the command list even when admission rejects it.
+It verifies native device identity, closed rendering scope, non-submitted state and the existing
+resource-generation/revision snapshots before execution. It reserves one of64 fixed owning slots
+before native acceptance and returns a positive monotonic completion value without requesting a
+GPU completion wait. Capacity, disabled mode, null/foreign lists and stale snapshots throw rather
+than waiting for capacity or falling back to synchronous submission. This bounds retained command
+list count, not bytes or commands per list. Resource uploads and other API methods can still wait.
+
+Vulkan retains an actual fence per accepted command; Metal retains a strong command-buffer
+reference. Their fixed65 completion slots accommodate64 owned lists and one legacy synchronous
+list. Polling advances only through a contiguous completed prefix. D3D12 uses its actual native
+queue fence. `CollectCompletedSubmissions()` polls without waiting, finalizes completed timing and
+releases command allocations/descriptors/framebuffers outside the native device mutex. Retirement
+is ordered by completion value even after low slots are reused. `CompletedSubmissionValue()` only
+queries; it does not destroy owning entries. `WaitForSubmission(value)` validates the value,
+explicitly waits and collects. Successful `WaitIdle()` and healthy device teardown drain ownership.
+The existing optional Vulkan eight-entry allocator/descriptor cache admits only completed lists.
+
+Commands own their recording allocations, not caller buffers, textures, pipelines or the device.
+Keep every referenced asset immutable and alive through the completion/collection boundary; keep
+the device alive through all caller-owned lists and result owners. The coordinator must externally
+serialize submissions, polls, waits, resource mutation and destruction. Independent recording
+retains its existing restrictions. These methods are non-reentrant; this adds no worker callback.
+
+Pre-accept failures destroy the refused command immediately. An accepted but unpublished/uncertain
+failure pins its command with no successful completion token, poisons further owned admission and
+requires a successful explicit native idle drain before release. Completion errors throw and retain
+in-flight ownership. Hosts still own device-loss recovery; a failed native command is not a timing
+or reuse success. The diagnostics distinguish owned submissions/retirements/pending entries from
+legacy synchronous submission wait requests. Counters are diagnostics, not GPU overlap proof.
+
+The bounded tests and accepted manual cloud reference are described in
+[owned submission validation](../../Tests/Renderer/owned-submission-validation.md). This does not
+close full ParallelCommandRecording, general RenderGraph deferred ownership, separate native
+queue-family/timeline/aliasing synchronization, physical performance or V2-GFX acceptance.
+
+✅ Selected owned-submission cloud reference accepted at `93fdb93c` in
+[manual Action 47409071444](https://github.com/jimlee1972/Nexora/actions/runs/47409071444):270 regular plus90 focused cases,360 total, zero selected skips/
+failures/errors. Four actual Vulkan/lavapipe and DX12/WARP profiles and two actual macOS C++/
+offline Metal profiles passed. The [source-bound receipt](../../Tests/Hardening/owned-deferred-submission-native-acceptance-2026-12-04.json)
+records ten independently verified artifact identities and original successful jobs. Physical,
+Metal-device, general graph/queue-family/timeline/aliasing and full graphics gates stay open.

@@ -3,6 +3,7 @@
 #include "Nexora/RHI/PosePaletteABI.h"
 #include "Nexora/RHI/PoseSamplingABI.h"
 #include "Nexora/RHI/SkinningABI.h"
+#include "OwnedCommandQueue.h"
 #if !defined(_WIN32)
 #error "D3D12Device.cpp is only built on Windows"
 #endif
@@ -394,6 +395,7 @@ private:
   };
   TextureSnapshot &SnapshotTexture(TextureHandle texture);
   D3D12Device &device_;
+  std::chrono::steady_clock::time_point submitted_at_{};
   std::unordered_map<std::uint64_t, TextureSnapshot> texture_snapshots_;
   TextureHandle render_target_{};
   std::unordered_map<std::uint64_t, BufferSnapshot> buffer_snapshots_;
@@ -685,6 +687,7 @@ public:
           "CreateCommandQueue");
     if (SUCCEEDED(queue_->GetTimestampFrequency(&timestamp_frequency_)) && timestamp_frequency_)
       capabilities_.gpu_timing_support = CapabilitySupport::Supported;
+    capabilities_.owned_deferred_submission_enabled = options.enable_owned_deferred_submission;
     capabilities_.gpu_timing_enabled =
         options.enable_gpu_timing &&
         capabilities_.gpu_timing_support == CapabilitySupport::Supported;
@@ -1441,7 +1444,61 @@ public:
     return std::make_unique<D3D12CommandList>(*this, queue);
   }
 
-  std::uint64_t Submit(CommandList &commands) override {
+  std::uint64_t Submit(CommandList &commands) override { return SubmitInternal(commands, true); }
+
+  std::uint64_t SubmitOwned(std::unique_ptr<CommandList> commands) override {
+    auto *validated = dynamic_cast<D3D12CommandList *>(commands.get());
+    {
+      std::lock_guard lock{mutex_};
+      Require(capabilities_.owned_deferred_submission_enabled,
+              "owned deferred submission was not enabled");
+      Require(validated && validated->BelongsTo(*this),
+              "owned command list belongs to another device");
+      Require(validated->IsClosed() && !validated->IsSubmitted(),
+              "owned command list is open or already submitted");
+    }
+    CollectCompletedSubmissions();
+    const auto slot = owned_commands_.Reserve(std::move(commands));
+    try {
+      const auto value = SubmitInternal(owned_commands_.Commands(slot), false);
+      owned_commands_.Publish(slot, value);
+      std::lock_guard lock{mutex_};
+      ++diagnostics_.owned_deferred_submissions;
+      diagnostics_.owned_deferred_pending = owned_commands_.Size();
+      return value;
+    } catch (...) {
+      owned_commands_.Reject(slot, validated->IsSubmitted());
+      std::lock_guard lock{mutex_};
+      diagnostics_.owned_deferred_pending = owned_commands_.Size();
+      throw;
+    }
+  }
+
+  void FinishOwnedSubmission(CommandList &commands, std::uint64_t value) {
+    if (!value || !capabilities_.gpu_timing_enabled)
+      return;
+    const auto &validated = static_cast<D3D12CommandList &>(commands);
+    const auto measured = validated.GpuMilliseconds(validated.submitted_at_);
+    std::lock_guard lock{mutex_};
+    detail::PublishGpuTiming(diagnostics_.gpu_timing, GpuTimingSource::Dx12Timestamps, value,
+                             measured);
+  }
+
+  std::size_t CollectCompletedSubmissions() override {
+    const auto completed = CompletedSubmissionValue();
+    if (completed == UINT64_MAX)
+      throw std::runtime_error("D3D12 device removed during owned submission");
+    const auto retired =
+        owned_commands_.Collect(completed, [this](CommandList &commands, std::uint64_t value) {
+          FinishOwnedSubmission(commands, value);
+        });
+    std::lock_guard lock{mutex_};
+    diagnostics_.owned_deferred_retirements += retired;
+    diagnostics_.owned_deferred_pending = owned_commands_.Size();
+    return retired;
+  }
+
+  std::uint64_t SubmitInternal(CommandList &commands, bool wait) {
     auto *validated = dynamic_cast<D3D12CommandList *>(&commands);
     std::uint64_t fence_value{};
     std::chrono::steady_clock::time_point submitted_at{};
@@ -1494,11 +1551,16 @@ public:
                 "rate image changed before submission");
       }
 #endif
+      Require(!owned_commands_.Poisoned(), "submission queue requires idle drain");
+      Require(next_fence_ != UINT64_MAX, "submission value exhausted");
+      if (fence_->GetCompletedValue() == UINT64_MAX)
+        throw std::runtime_error("D3D12 device removed before submission");
       validated->Close();
       ID3D12CommandList *native_list = validated->list_.Get();
       if (capabilities_.gpu_timing_enabled)
         submitted_at = std::chrono::steady_clock::now();
       queue_->ExecuteCommandLists(1, &native_list);
+      validated->submitted_at_ = submitted_at;
       // ExecuteCommandLists accepted the list, even if a later Signal/wait fails. Buffers
       // decay to COMMON at the execution boundary on this single DIRECT queue.
       for (const auto &entry : validated->buffer_snapshots_) {
@@ -1540,12 +1602,19 @@ public:
       fence_value = ++next_fence_;
       Check(queue_->Signal(fence_.Get(), fence_value), "ID3D12CommandQueue::Signal");
     }
-    WaitForFence(fence_value);
-    if (capabilities_.gpu_timing_enabled) {
-      const auto measured = validated->GpuMilliseconds(submitted_at);
-      std::lock_guard lock{mutex_};
-      detail::PublishGpuTiming(diagnostics_.gpu_timing, GpuTimingSource::Dx12Timestamps,
-                               fence_value, measured);
+    if (wait) {
+      {
+        std::lock_guard lock{mutex_};
+        ++diagnostics_.synchronous_submission_waits;
+      }
+      WaitForFence(fence_value);
+      CollectCompletedSubmissions();
+      if (capabilities_.gpu_timing_enabled) {
+        const auto measured = validated->GpuMilliseconds(submitted_at);
+        std::lock_guard lock{mutex_};
+        detail::PublishGpuTiming(diagnostics_.gpu_timing, GpuTimingSource::Dx12Timestamps,
+                                 fence_value, measured);
+      }
     }
     return fence_value;
   }
@@ -1560,6 +1629,7 @@ public:
       Require(value <= next_fence_, "waiting for an unknown D3D12 submission");
     }
     WaitForFence(value);
+    CollectCompletedSubmissions();
   }
 
   void Present(TextureHandle texture) override {
@@ -1575,10 +1645,17 @@ public:
     std::uint64_t fence_value{};
     {
       std::lock_guard lock{mutex_};
+      Require(next_fence_ != UINT64_MAX, "submission value exhausted");
       fence_value = ++next_fence_;
       Check(queue_->Signal(fence_.Get(), fence_value), "ID3D12CommandQueue::Signal");
     }
     WaitForFence(fence_value);
+    const auto retired = owned_commands_.Drain([this](CommandList &commands, std::uint64_t value) {
+      FinishOwnedSubmission(commands, value);
+    });
+    std::lock_guard lock{mutex_};
+    diagnostics_.owned_deferred_retirements += retired;
+    diagnostics_.owned_deferred_pending = 0;
   }
 
   [[nodiscard]] DeviceDiagnostics Diagnostics() const noexcept override {
@@ -1802,6 +1879,7 @@ private:
 #endif
   std::unordered_map<std::uint64_t, BufferRecord> buffers_;
   DeviceDiagnostics diagnostics_;
+  detail::OwnedCommandQueue owned_commands_;
 
   friend class D3D12CommandList;
 };

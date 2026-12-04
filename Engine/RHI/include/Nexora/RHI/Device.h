@@ -33,6 +33,8 @@ struct DeviceCreationOptions final {
   bool enable_d3d12_preview_runtime{};
   // Default preserves ordinary hardware preference and isolated preview WARP selection.
   D3D12AdapterPolicy d3d12_adapter_policy{D3D12AdapterPolicy::Default};
+  // Explicit bounded ownership transfer; native completion retires command allocations.
+  bool enable_owned_deferred_submission{};
 };
 struct DeviceDiagnostics final {
   std::uint64_t submitted_command_lists{};
@@ -68,6 +70,10 @@ struct DeviceDiagnostics final {
   std::uint64_t ray_compaction_buffer_bytes_before{};
   std::uint64_t ray_compaction_buffer_bytes_after{};
   std::uint64_t ray_scene_transform_updates{};
+  std::uint64_t owned_deferred_submissions{};
+  std::uint64_t owned_deferred_retirements{};
+  std::uint64_t owned_deferred_pending{};
+  std::uint64_t synchronous_submission_waits{};
 };
 class NEXORA_RHI_API CommandList {
 public:
@@ -241,6 +247,15 @@ public:
   // Returns a monotonically increasing completion value. Resources referenced by the command list
   // remain in use until CompletedSubmissionValue reaches that value.
   virtual std::uint64_t Submit(CommandList &commands) = 0;
+  static constexpr std::size_t MaximumOwnedSubmissions = 64;
+  // Consumes ownership even on refusal. Requires explicit capability admission. Referenced
+  // assets remain caller-owned through completion/collection; accepted commands retire on
+  // collection.
+  virtual std::uint64_t SubmitOwned(std::unique_ptr<CommandList>) {
+    throw std::logic_error("owned deferred submissions are unsupported");
+  }
+  // Caller-serialized, nonblocking completion poll and command-object retirement.
+  virtual std::size_t CollectCompletedSubmissions() { return 0; }
   [[nodiscard]] virtual std::uint64_t CompletedSubmissionValue() const noexcept = 0;
   virtual void WaitForSubmission(std::uint64_t value) = 0;
   virtual void Present(TextureHandle texture) = 0;

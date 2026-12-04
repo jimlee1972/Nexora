@@ -59,7 +59,7 @@ not issue a mesh draw or create another renderer. Results keep input/output/scra
 alive even after the pass is destroyed. Device and native code must outlive every pass/result.
 
 All methods/destruction are caller-serialized, externally synchronized and non-reentrant. Current
-backend Submit behavior is retained; no asynchronous queue/timeline or realtime claim is added.
+borrowed Submit behavior is retained by default. Explicit owned deferred mode is described below.
 Submission is the original compute fence; Ready checks the latest retained fence. Every later
 submitted GPU consumer of Buffer must call RetainUntil with its actual same-device completion
 value. Values must be positive/monotonic; the caller authenticates their device identity. Keep the
@@ -292,3 +292,33 @@ successful frames/180 dispatches; two macOS profiles compiled C++ and four actua
 Metal shaders. The [source-bound receipt](../../Tests/Hardening/gpu-synchronized-playback-native-acceptance-2026-12-04.json) retains ten successful
 jobs and independently verified artifacts, source/header/test, SDK/shader and CPU/GPU proofs. Physical/Metal-device/performance and full V2-M8/GFX gates
 remain open.
+
+## Opt-in owned deferred RHI submission
+
+When the borrowed native device explicitly enables `owned_deferred_submission_enabled`, all
+SkinningPass, PoseSamplingPass and AnimatedSkinningPass dispatch variants transfer their recorded
+command to `SubmitOwned`. This includes the synchronized five-stage player: its five kernels share
+one command list and one completion value per frame. The ordinary default stays synchronous.
+A returned result can still be pending; use Ready or an explicit wait and retain every later
+same-device consumer fence through RetainUntil. A result never grants gameplay event/root authority.
+
+The result continues owning input/output/scratch buffers and pipelines after pass teardown. Before
+freeing those assets, destruction waits its latest retained value if needed and collects completed
+RHI commands, so descriptors/recording allocations retire first. Destruction and RHI uploads may
+block. Device, results and all submission/collection/mutation remain caller-serialized and require
+a healthy device. Rejected admission/dispatch attempts still drain before cleanup and propagate the
+RHI error; synchronized player clock publication remains transactional. Capacity64 is a command
+count, not a result-memory budget. The public RHI contract is in
+[owned deferred submission](../RHI/README.md#explicit-owned-deferred-submission).
+
+The [selected cloud tests](../../Tests/Renderer/owned-submission-validation.md) reuse actual native
+CPU-oracle/guard/clock/failure checks. This bounded path supersedes earlier asynchronous-ownership
+limitations only for these explicit dispatches. General renderer/graph batching, native queue-family
+separation, aliasing, physical/Metal-device execution and full V2-M8/GFX gates remain open.
+
+✅ Selected owned-submission cloud reference accepted at `93fdb93c` in
+[manual Action 47409071444](https://github.com/jimlee1972/Nexora/actions/runs/47409071444):270 regular plus90 focused cases,360 total, zero selected skips/
+failures/errors. Four actual Vulkan/lavapipe and DX12/WARP profiles and two actual macOS C++/
+offline Metal profiles passed. The [source-bound receipt](../../Tests/Hardening/owned-deferred-submission-native-acceptance-2026-12-04.json)
+records ten independently verified artifact identities and original successful jobs. Physical,
+Metal-device, general graph/queue-family/timeline/aliasing and full graphics gates stay open.

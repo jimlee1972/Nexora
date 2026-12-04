@@ -1,5 +1,11 @@
 # Nexora Graphical Editor Roadmap
 
+### Owned-submission integration — native acceptance pending
+
+Main917/918 is composed with its default-off owning native submission path, preserving all new RHI/GPU source, original synchronous defaults and the270-case regular recipe. Upstream93fdb93c/manual47409071444 independently passes270 regular plus90 focused executions from ten original logs. Four Linux/Windows software-native profiles verify96 command lists each and owned skinning/pose/synchronized CPU-oracle/retirement guards; two macOS profiles compile actual ObjC++/Metal offline. Exact Git source hashes account for original Windows CRLF text checkout; no arbitrary digest is accepted. Three exact-document-head read-only audit metadata receipts succeed. Individual JUnit/SDK/shader/binary/archive bytes were not independently inspected here, and Metal-device/physical/general graph/queue-family/timeline/aliasing/full graphics gates stay open.
+
+Preceding603b was never dispatched (API0/no journal) before main advanced; its code/evidence checkpoint remains preserved. Frozen0697/full47397878940 continues independently with cloud260, three mimalloc registries, macOS desktop516, ASan352/TSan335 and hosted Windows controls/native tours passing. These do not qualify this new source. Current-source full26/23/3, five55-guard collectors and final documentation/review/delivery remain pending. Original failures, all other claims, workflow6/9, Editor0/8 and TwoD9/11 remain unchanged.
+
 ### Latest clip-event integration — native acceptance pending
 
 Main915/916 is composed without changing its native inputs: authored selected-interval Clip Event packets and the268-case recipe remain intact. Upstream source19de0903/manual47396559981 passes all four original profiles (91 client/43 headless per link mode); exact log/source/recipe/case/upload metadata and documentation audit47400015300 are checked here, while individual archive/marker/SDK payload bytes are not independently inspected. Prior frozen0697/full47397878940 has cloud260, three mimalloc registries345/334/325 and hosted Windows observer controls/native tours passing; these do not qualify this new source.

@@ -3,6 +3,7 @@
 #include "Nexora/RHI/PosePaletteABI.h"
 #include "Nexora/RHI/PoseSamplingABI.h"
 #include "Nexora/RHI/SkinningABI.h"
+#include "OwnedCommandQueue.h"
 #if !defined(__APPLE__)
 #error "MetalDevice.mm is only built on Apple platforms"
 #endif
@@ -13,10 +14,12 @@
 #include "Nexora/RHI/Capabilities.h"
 #include "Nexora/RHI/Device.h"
 
+#include <algorithm>
 #include <array>
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
+#include <limits>
 #include <mutex>
 #include <stdexcept>
 #include <string>
@@ -166,7 +169,7 @@ class MetalDevice final : public Device {
 
 public:
   explicit MetalDevice(const DeviceCreationOptions &options);
-  ~MetalDevice() override = default;
+  ~MetalDevice() override;
 
   Backend GetBackend() const noexcept override { return Backend::Metal; }
   GraphicsDeviceCapabilities Capabilities() const noexcept override {
@@ -175,6 +178,7 @@ public:
     result.independent_compute_recording = true;
     result.independent_graphics_recording = true;
     result.shared_buffer_read_recording = true;
+    result.owned_deferred_submission_enabled = owned_deferred_enabled_;
     result.gpu_timing_support =
         gpu_timing_supported_ ? CapabilitySupport::Supported : CapabilitySupport::Unsupported;
     result.gpu_timing_enabled = gpu_timing_enabled_;
@@ -199,6 +203,8 @@ public:
   void DestroyPipeline(PipelineHandle pipeline) override;
   std::unique_ptr<CommandList> CreateCommandList(QueueType queue) override;
   std::uint64_t Submit(CommandList &commands) override;
+  std::uint64_t SubmitOwned(std::unique_ptr<CommandList> commands) override;
+  std::size_t CollectCompletedSubmissions() override;
   [[nodiscard]] std::uint64_t CompletedSubmissionValue() const noexcept override;
   void WaitForSubmission(std::uint64_t value) override;
   void Present(TextureHandle texture) override;
@@ -207,6 +213,10 @@ public:
 
 private:
   friend class MetalCommandList;
+  std::uint64_t SubmitInternal(CommandList &commands, bool wait);
+  std::uint64_t PollCompletedLocked() const noexcept;
+  void FinishSubmission(MetalCommandList &commands, std::uint64_t value);
+  void ReleaseCompletedLocked(std::uint64_t completed);
   void Require(bool condition, const char *message);
   TextureRecord &ValidateTextureLocked(TextureHandle texture);
   PipelineRecord &ValidatePipeline(PipelineHandle pipeline);
@@ -234,7 +244,15 @@ private:
   std::unordered_map<std::uint64_t, PipelineRecord> pipelines_;
   DeviceDiagnostics diagnostics_{};
   std::uint64_t submitted_submission_{};
-  std::uint64_t completed_submission_{};
+  mutable std::uint64_t completed_submission_{};
+  mutable std::uint64_t completion_failure_{};
+  bool owned_deferred_enabled_{};
+  struct Completion final {
+    std::uint64_t value{};
+    id<MTLCommandBuffer> buffer{};
+  };
+  std::array<Completion, Device::MaximumOwnedSubmissions + 1> completions_{};
+  detail::OwnedCommandQueue owned_commands_;
 };
 
 struct MetalDevice::TextureRecord final {
@@ -257,6 +275,7 @@ struct MetalDevice::BufferRecord final {
 };
 
 MetalDevice::MetalDevice(const DeviceCreationOptions &options) {
+  owned_deferred_enabled_ = options.enable_owned_deferred_submission;
   @autoreleasepool {
     device_ = MTLCreateSystemDefaultDevice();
     if (!device_)
@@ -606,9 +625,10 @@ MetalDevice::BufferRecord &MetalDevice::ValidateBufferLocked(BufferHandle buffer
   return found->second;
 }
 
-std::uint64_t MetalDevice::Submit(CommandList &commands) {
+std::uint64_t MetalDevice::SubmitInternal(CommandList &commands, bool wait) {
   @autoreleasepool {
     auto *validated = dynamic_cast<MetalCommandList *>(&commands);
+    std::uint64_t value{};
     {
       std::lock_guard lock{mutex_};
       Require(validated != nullptr, "command list belongs to another device");
@@ -623,6 +643,13 @@ std::uint64_t MetalDevice::Submit(CommandList &commands) {
         Require(ValidateBufferLocked(entry.second.handle).revision == entry.second.revision,
                 "stale Metal modern-reference buffer snapshot");
       }
+      Require(!owned_commands_.Poisoned() && !completion_failure_,
+              "submission queue requires drain or device recovery");
+      Require(submitted_submission_ != (std::numeric_limits<std::uint64_t>::max)(),
+              "submission value exhausted");
+      const auto completion = std::find_if(completions_.begin(), completions_.end(),
+                                           [](const auto &entry) { return !entry.value; });
+      Require(completion != completions_.end(), "native completion capacity exhausted");
       validated->Close();
       [validated->command_buffer_ commit];
       for (const auto &entry : validated->texture_snapshots_) {
@@ -639,40 +666,144 @@ std::uint64_t MetalDevice::Submit(CommandList &commands) {
       diagnostics_.draw_calls += validated->DrawCalls();
       diagnostics_.compute_dispatches += validated->Dispatches();
       diagnostics_.indirect_draw_calls += validated->IndirectDraws();
+      value = ++submitted_submission_;
+      completion->value = value;
+      completion->buffer = validated->command_buffer_;
     }
-    [validated->command_buffer_ waitUntilCompleted];
-    if (validated->command_buffer_.status == MTLCommandBufferStatusError) {
-      throw std::runtime_error("Metal command buffer failed: " +
-                               ErrorDescription(validated->command_buffer_.error));
-    }
-    std::optional<double> measured;
-    if (gpu_timing_enabled_) {
-      if (@available(macOS 10.15, iOS 10.3, *)) {
-        const double begin = validated->command_buffer_.GPUStartTime;
-        const double end = validated->command_buffer_.GPUEndTime;
-        const double duration = (end - begin) * 1000;
-        if (std::isfinite(begin) && begin > 0 && std::isfinite(end) && end >= begin &&
-            std::isfinite(duration))
-          measured = duration;
+    if (wait) {
+      {
+        std::lock_guard lock{mutex_};
+        ++diagnostics_.synchronous_submission_waits;
       }
+      WaitForSubmission(value);
+      FinishSubmission(*validated, value);
     }
-    std::lock_guard lock{mutex_};
-    completed_submission_ = ++submitted_submission_;
-    if (gpu_timing_enabled_)
-      detail::PublishGpuTiming(diagnostics_.gpu_timing, GpuTimingSource::MetalCommandBuffer,
-                               submitted_submission_, measured);
-    return submitted_submission_;
+    return value;
   }
+}
+
+std::uint64_t MetalDevice::Submit(CommandList &commands) { return SubmitInternal(commands, true); }
+
+std::uint64_t MetalDevice::SubmitOwned(std::unique_ptr<CommandList> commands) {
+  auto *validated = dynamic_cast<MetalCommandList *>(commands.get());
+  {
+    std::lock_guard lock{mutex_};
+    Require(owned_deferred_enabled_, "owned deferred submission was not enabled");
+    Require(validated && validated->BelongsTo(*this),
+            "owned command list belongs to another device");
+    Require(validated->IsClosed() && !validated->IsSubmitted(),
+            "owned command list is open or already submitted");
+  }
+  CollectCompletedSubmissions();
+  const auto slot = owned_commands_.Reserve(std::move(commands));
+  try {
+    const auto value = SubmitInternal(owned_commands_.Commands(slot), false);
+    owned_commands_.Publish(slot, value);
+    std::lock_guard lock{mutex_};
+    ++diagnostics_.owned_deferred_submissions;
+    diagnostics_.owned_deferred_pending = owned_commands_.Size();
+    return value;
+  } catch (...) {
+    owned_commands_.Reject(slot, validated->IsSubmitted());
+    std::lock_guard lock{mutex_};
+    diagnostics_.owned_deferred_pending = owned_commands_.Size();
+    throw;
+  }
+}
+
+void MetalDevice::FinishSubmission(MetalCommandList &commands, std::uint64_t value) {
+  std::optional<double> measured;
+  const bool succeeded =
+      value && commands.command_buffer_.status == MTLCommandBufferStatusCompleted;
+  if (succeeded && gpu_timing_enabled_) {
+    if (@available(macOS 10.15, iOS 10.3, *)) {
+      const double begin = commands.command_buffer_.GPUStartTime;
+      const double end = commands.command_buffer_.GPUEndTime;
+      const double duration = (end - begin) * 1000;
+      if (std::isfinite(begin) && begin > 0 && std::isfinite(end) && end >= begin &&
+          std::isfinite(duration))
+        measured = duration;
+    }
+  }
+  std::lock_guard lock{mutex_};
+  if (succeeded && gpu_timing_enabled_)
+    detail::PublishGpuTiming(diagnostics_.gpu_timing, GpuTimingSource::MetalCommandBuffer, value,
+                             measured);
+}
+
+std::uint64_t MetalDevice::PollCompletedLocked() const noexcept {
+  for (;;) {
+    if (completed_submission_ == submitted_submission_)
+      break;
+    const auto next = completed_submission_ + 1;
+    const auto at = std::find_if(completions_.begin(), completions_.end(),
+                                 [next](const auto &entry) { return entry.value == next; });
+    if (at == completions_.end())
+      break;
+    const auto status = at->buffer.status;
+    if (status == MTLCommandBufferStatusCompleted)
+      completed_submission_ = next;
+    else {
+      if (status == MTLCommandBufferStatusError)
+        completion_failure_ = next;
+      break;
+    }
+  }
+  return completed_submission_;
+}
+
+void MetalDevice::ReleaseCompletedLocked(std::uint64_t completed) {
+  for (auto &entry : completions_)
+    if (entry.value && entry.value <= completed) {
+      entry.buffer = nil;
+      entry.value = 0;
+    }
 }
 
 std::uint64_t MetalDevice::CompletedSubmissionValue() const noexcept {
   std::lock_guard lock{mutex_};
-  return completed_submission_;
+  return PollCompletedLocked();
+}
+
+std::size_t MetalDevice::CollectCompletedSubmissions() {
+  std::uint64_t completed{};
+  {
+    std::lock_guard lock{mutex_};
+    completed = PollCompletedLocked();
+    if (completion_failure_)
+      throw std::runtime_error("Metal submission completion failed");
+    ReleaseCompletedLocked(completed);
+  }
+  const auto retired =
+      owned_commands_.Collect(completed, [this](CommandList &commands, std::uint64_t value) {
+        FinishSubmission(static_cast<MetalCommandList &>(commands), value);
+      });
+  std::lock_guard lock{mutex_};
+  diagnostics_.owned_deferred_retirements += retired;
+  diagnostics_.owned_deferred_pending = owned_commands_.Size();
+  return retired;
 }
 
 void MetalDevice::WaitForSubmission(std::uint64_t value) {
-  std::lock_guard lock{mutex_};
-  Require(value <= submitted_submission_, "waiting for an unknown Metal submission");
+  @autoreleasepool {
+    std::array<id<MTLCommandBuffer>, Device::MaximumOwnedSubmissions + 1> pending{};
+    std::size_t count = 0;
+    {
+      std::lock_guard lock{mutex_};
+      Require(value <= submitted_submission_, "waiting for an unknown Metal submission");
+      PollCompletedLocked();
+      for (const auto &entry : completions_)
+        if (entry.value > completed_submission_ && entry.value <= value)
+          pending[count++] = entry.buffer;
+    }
+    for (std::size_t i = 0; i < count; ++i) {
+      [pending[i] waitUntilCompleted];
+      if (pending[i].status == MTLCommandBufferStatusError)
+        throw std::runtime_error("Metal command buffer failed: " +
+                                 ErrorDescription(pending[i].error));
+    }
+    CollectCompletedSubmissions();
+  }
 }
 
 void MetalDevice::Present(TextureHandle texture) {
@@ -695,6 +826,46 @@ void MetalDevice::WaitIdle() {
     if (command_buffer.status == MTLCommandBufferStatusError)
       throw std::runtime_error("Metal idle command buffer failed: " +
                                ErrorDescription(command_buffer.error));
+    std::array<id<MTLCommandBuffer>, Device::MaximumOwnedSubmissions + 1> pending{};
+    std::size_t count = 0;
+    {
+      std::lock_guard lock{mutex_};
+      for (const auto &entry : completions_)
+        if (entry.value)
+          pending[count++] = entry.buffer;
+    }
+    bool failed = false;
+    for (std::size_t i = 0; i < count; ++i) {
+      [pending[i] waitUntilCompleted];
+      failed = failed || pending[i].status == MTLCommandBufferStatusError;
+    }
+    {
+      std::lock_guard lock{mutex_};
+      for (const auto &entry : completions_)
+        if (entry.value && entry.buffer.status == MTLCommandBufferStatusError &&
+            (!completion_failure_ || entry.value < completion_failure_))
+          completion_failure_ = entry.value;
+      completed_submission_ = submitted_submission_;
+      ReleaseCompletedLocked(completed_submission_);
+    }
+    const auto retired = owned_commands_.Drain([this](CommandList &commands, std::uint64_t value) {
+      FinishSubmission(static_cast<MetalCommandList &>(commands), value);
+    });
+    {
+      std::lock_guard lock{mutex_};
+      diagnostics_.owned_deferred_retirements += retired;
+      diagnostics_.owned_deferred_pending = 0;
+    }
+    if (failed)
+      throw std::runtime_error("Metal submission failed; native queue drained");
+  }
+}
+
+MetalDevice::~MetalDevice() {
+  try {
+    WaitIdle();
+  } catch (...) {
+    // General device-loss recovery is separate; ARC keeps native command buffers retained.
   }
 }
 

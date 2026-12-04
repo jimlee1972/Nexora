@@ -143,6 +143,41 @@ def run(args):
         require(sync_native['frames'] == 36 and sync_native['successful_dispatches'] == 180 and
                 all(sync_native[k] == 1 for k in ['markers','phase','leader_switch','mask','cpu_vertices','failure_atomic','ownership']),
                 'incomplete actual synchronized clock/pose/vertex/failure/lifetime execution')
+    def proof(name, prefix):
+        case = next(c for c in cases if c.get('name') == name)
+        lines = [line for line in (case.findtext('system-out') or '').splitlines() if line.startswith(prefix + ' ')]
+        require(len(lines) == 1, 'missing owned retirement proof: ' + name)
+        return {k:int(v) for k,v in (field.split('=',1) for field in lines[0].split()[1:])}
+    owned_model = proof('renderer.owned_queue_model', 'RHI_OWNED_MODEL')
+    require(all(owned_model.get(k) == 1 for k in ['cap64','ownership','prefix','slot_order','no_early_free',
+            'preaccept','uncertain_pin','drain','retry','unsupported']), 'incomplete portable ownership/failure model')
+    owned_native = None
+    if args.role == 'native':
+        queue = proof('renderer.owned_submission_native', 'RHI_OWNED_NATIVE')
+        require(queue.get('lists') == 96 and all(queue.get(k) == 1 for k in ['cap64','actual_fences','ordered',
+                'retired','no_submit_wait','legacy','unknown_wait','cache_bound','teardown']), 'incomplete native ownership/fence execution')
+        owned_native = {'queue':queue}
+        for name, prefix, count in [('gpu_skinning.owned_native','GPU_SKINNING_OWNED',13),
+                ('gpu_skinning.pose_owned_native','GPU_POSE_OWNED',52),
+                ('gpu_skinning.sync_owned_native','GPU_SYNC_OWNED',36)]:
+            result = proof(name, prefix)
+            require(result == {'submissions':count,'retired':count,'pending':0,'no_submit_wait':1,'oracle_guards':1},
+                    'incomplete actual owned GPU oracle/guards/retirement: ' + name)
+            # Require both the owned counters and the unmodified actual native oracle result.
+            baseline = {'GPU_SKINNING_OWNED':('GPU_SKINNING_NATIVE',7,6),
+                        'GPU_POSE_OWNED':('GPU_POSE_NATIVE',40,12),
+                        'GPU_SYNC_OWNED':('GPU_SYNC_NATIVE',36,180)}[prefix]
+            original = proof(name, baseline[0])
+            require(original['backend'] == (1 if sys.platform == 'win32' else 2) and original['software'] == 1,
+                    'owned mode did not execute required actual native software backend')
+            if prefix == 'GPU_SYNC_OWNED':
+                require(original['frames'] == baseline[1] and original['successful_dispatches'] == baseline[2] and
+                        all(original[k] == 1 for k in ['markers','phase','leader_switch','mask','cpu_vertices','failure_atomic','ownership']),
+                        'owned synchronized player oracle incomplete')
+            else:
+                require(original['oracle_cases'] == baseline[1] and original['guard_cases'] == baseline[2] and
+                        original['dispatches'] >= count, 'owned native CPU oracle/guards incomplete')
+            owned_native[name] = {'counters':result,'oracle':original}
     metal_sdk_version = (output / 'metal-sdk-version.txt').read_text().strip() if args.role == 'metal-compile' else None
     require(args.role != 'metal-compile' or metal_sdk_version, 'missing actual Apple SDK version')
     clean_source(args.source_sha)
@@ -152,6 +187,16 @@ def run(args):
                'metal_gpu_executed': False, 'metal_shader_compiled_offline': args.role == 'metal-compile',
                'metal_sdk_version': metal_sdk_version, 'physical_performance_accepted': False, 'full_v2_accepted': False,
                'native': native, 'sdk': sdk, 'shader_artifacts': shaders,
+               'owned_submission': {'model':owned_model,'native':owned_native,
+                   'physical_accepted':False,'queue_family_separation_accepted':False,
+                   'source_sha256': {str(path):digest(ROOT / path) for path in [
+                       'Engine/RHI/src/OwnedCommandQueue.h','Engine/RHI/src/VulkanDevice.cpp',
+                       'Engine/RHI/src/D3D12Device.cpp','Engine/RHI/src/MetalDevice.mm',
+                       'Engine/RHI/include/Nexora/RHI/Device.h','Engine/RHI/include/Nexora/RHI/Types.h',
+                       'Tests/Renderer/OwnedSubmissionTests.cpp','Tests/GpuSkinning/SkinningTests.cpp',
+                       'Tests/GpuSkinning/PoseSamplingTests.cpp','Tests/GpuSkinning/SynchronizedSkinningTests.cpp',
+                       'Engine/GpuSkinning/src/Skinning.cpp','Engine/GpuSkinning/src/PoseSampling.cpp',
+                       'Engine/GpuSkinning/src/AnimatedSkinning.cpp']}},
                'synchronized_skinning': {'native':sync_native,
                    'source_sha256':digest(ROOT / 'Engine/GpuSkinning/src/SynchronizedSkinning.cpp'),
                    'header_sha256':digest(ROOT / 'Engine/GpuSkinning/include/Nexora/GpuSkinning/SynchronizedSkinning.h'),
