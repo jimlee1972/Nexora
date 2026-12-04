@@ -1479,3 +1479,14 @@ The deployment-isolation correction passes full Development224/224,zero failures
 > [contract and validation](../../Tests/GpuSkinning/synchronized-skinning-validation.md). Multiway/
 > additive/inertial/retarget/root-motion/events/draw/cook, physical/Metal-device/performance,
 > asynchronous RHI and full V2-M8/GFX gates remain open.
+
+> **Owned deferred native command submission — manual cloud acceptance pending:**
+> Explicit default-off RHI admission transfers up to64 command lists into fixed completion-owned
+> storage, polls actual Vulkan fences/D3D12 queue fences/Metal command buffers, and collects commands
+> only after completion. Legacy borrowed Submit stays synchronous. GPU skinning, compressed pose
+> sampling and synchronized five-stage frames use the owning path only on admitted devices; their
+> result owners collect commands before releasing assets. Pre-accept refusal and accepted-uncertain
+> pin/drain remain distinct. See [contract and validation](../../Tests/Renderer/owned-submission-validation.md).
+> The intended manual matrix is270 regular plus90 focused executions. Native Vulkan/DX12 outputs
+> and macOS compilation/offline Metal are separate evidence. Full parallel recording, graph-owned
+> asynchronous retirement, queue-family/timeline/aliasing integration and physical/full gates stay open.

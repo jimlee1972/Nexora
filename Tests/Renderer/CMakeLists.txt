@@ -694,3 +694,18 @@ if(NEXORA_ENABLE_SLANG AND NEXORA_ENABLE_NATIVE_BACKENDS AND
   set_property(TEST renderer.modern_compute_fallback APPEND PROPERTY ENVIRONMENT
     ${timing_environment} "NEXORA_REQUIRE_NATIVE_BACKENDS=1")
 endif()
+
+# The retirement model is portable; actual fence admission is selected only in native profiles.
+add_executable(NexoraOwnedSubmissionTests OwnedSubmissionTests.cpp)
+target_link_libraries(NexoraOwnedSubmissionTests PRIVATE Nexora::RHI)
+target_include_directories(NexoraOwnedSubmissionTests PRIVATE "${PROJECT_SOURCE_DIR}/Engine/RHI/src")
+nexora_apply_defaults(NexoraOwnedSubmissionTests)
+add_test(NAME renderer.owned_queue_model COMMAND NexoraOwnedSubmissionTests)
+set_tests_properties(renderer.owned_queue_model PROPERTIES TIMEOUT 60)
+if(NEXORA_ENABLE_NATIVE_BACKENDS AND NEXORA_ENABLE_SLANG AND
+   (WIN32 OR APPLE OR NEXORA_ENABLE_VULKAN_BACKEND))
+  add_dependencies(NexoraOwnedSubmissionTests ${NEXORA_SLANG_ARTIFACT_TARGET})
+  add_test(NAME renderer.owned_submission_native COMMAND NexoraOwnedSubmissionTests --native)
+  set_tests_properties(renderer.owned_submission_native PROPERTIES TIMEOUT 180 SKIP_RETURN_CODE 77
+    ENVIRONMENT "${timing_environment};NEXORA_REQUIRE_NATIVE_BACKENDS=1")
+endif()

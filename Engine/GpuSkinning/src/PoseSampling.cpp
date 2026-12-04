@@ -84,6 +84,8 @@ struct SampledPose::Implementation final {
     auto &device = *state->device;
     if (retire && device.CompletedSubmissionValue() < retire)
       device.WaitForSubmission(retire);
+    if (retire)
+      device.CollectCompletedSubmissions();
     for (auto buffer : buffers)
       if (buffer.generation)
         device.DestroyBuffer(buffer);
@@ -134,7 +136,9 @@ std::unique_ptr<SampledPose> PoseSamplingPass::Dispatch(const PackedPoseSampling
     commands->BindStorageBuffer(n, work->buffers[n]);
   commands->Dispatch(packet.JointCount());
   try {
-    work->submitted = device.Submit(*commands);
+    work->submitted = device.Capabilities().owned_deferred_submission_enabled
+                          ? device.SubmitOwned(std::move(commands))
+                          : device.Submit(*commands);
     if (!work->submitted)
       throw std::runtime_error("pose sampling submission returned zero");
     work->retire = work->submitted;

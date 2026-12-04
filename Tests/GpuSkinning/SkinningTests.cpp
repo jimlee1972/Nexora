@@ -288,7 +288,7 @@ struct Raw final {
     return result;
   }
 };
-void Native() {
+void Native(bool owned_mode = false) {
 #if defined(_WIN32)
   constexpr auto backend = rhi::Backend::Direct3D12;
 #elif defined(__APPLE__)
@@ -297,13 +297,18 @@ void Native() {
   constexpr auto backend = rhi::Backend::Vulkan;
 #endif
   rhi::DeviceCreationOptions options;
+  options.enable_owned_deferred_submission = owned_mode;
   if constexpr (backend == rhi::Backend::Direct3D12)
     options.d3d12_adapter_policy = rhi::D3D12AdapterPolicy::Software;
   auto device = rhi::CreateDeviceWithOptions(backend, options);
   const auto caps = device->Capabilities();
+  Require(caps.owned_deferred_submission_enabled == owned_mode, "explicit owned mode capability");
   Require(!caps.validation_only, "actual native API required");
   if (RequireSoftware())
     Require(caps.software_device, "required software native GPU adapter");
+  auto Submit = [&](std::unique_ptr<rhi::CommandList> &commands) {
+    return owned_mode ? device->SubmitOwned(std::move(commands)) : device->Submit(*commands);
+  };
   auto pass = std::make_unique<SkinningPass>(*device);
   std::uint32_t cases = 0;
   for (auto count : {1U, 63U, 65U, 129U, 4096U}) {
@@ -378,7 +383,7 @@ void Native() {
     device->WriteBuffer(raw.buffers[0], 0, std::as_bytes(std::span(data)));
     auto commands = raw.Bind(pipeline);
     commands->Dispatch(1);
-    device->Submit(*commands);
+    Submit(commands);
     const auto output = raw.Read();
     Require(output[0] == NEXORA_SKIN_OUTPUT_MAGIC && output[3] == 1 &&
                 std::all_of(output.begin() + 4, output.end(), [](auto v) { return v == Sentinel; }),
@@ -391,7 +396,7 @@ void Native() {
     device->WriteBuffer(raw.buffers[0], 0, std::as_bytes(std::span(data)));
     auto commands = raw.Bind(pipeline);
     commands->Dispatch(1);
-    device->Submit(*commands);
+    Submit(commands);
     const auto output = raw.Read();
     Require(
         output[3] == 0 && output[10] == 2 &&
@@ -405,7 +410,7 @@ void Native() {
     device->WriteBuffer(raw.buffers[0], 0, std::as_bytes(std::span(data)));
     auto commands = raw.Bind(pipeline);
     commands->Dispatch(1);
-    device->Submit(*commands);
+    Submit(commands);
     const auto output = raw.Read();
     Require(
         output[3] == 0 && output[10] == 2 &&
@@ -446,7 +451,7 @@ void Native() {
     auto commands = raw.Bind(pipeline);
     commands->Dispatch(1);
     device->WriteBuffer(raw.buffers[0], 0, std::as_bytes(packed->Words()));
-    Reject([&] { device->Submit(*commands); });
+    Reject([&] { Submit(commands); });
   }
   {
     Raw raw(*device, *packed);
@@ -458,12 +463,23 @@ void Native() {
     raw.buffers[0] = device->CreateBuffer({rhi::skinning::InputBytes, "recreated source"});
     Require(raw.buffers[0].index == old.index && raw.buffers[0].generation != old.generation,
             "actual handle recreation");
-    Reject([&] { device->Submit(*commands); });
+    Reject([&] { Submit(commands); });
   }
   Require(owned->RetainUntil(device->CompletedSubmissionValue()) &&
               !owned->RetainUntil(owned->Submission()),
           "later same-device consumer retirement is monotonic");
   device->DestroyPipeline(pipeline);
+  owned.reset();
+  cancelled.reset();
+  device->CollectCompletedSubmissions();
+  if (owned_mode) {
+    const auto owned = device->Diagnostics();
+    Require(owned.owned_deferred_submissions == 13 && owned.owned_deferred_retirements == 13 &&
+                owned.owned_deferred_pending == 0 && owned.synchronous_submission_waits == 0,
+            "all actual oracle and guard commands use owned submission without Submit waits");
+    std::cout << "GPU_SKINNING_OWNED submissions=13 retired=13 pending=0 no_submit_wait=1 "
+                 "oracle_guards=1\n";
+  }
   std::cout << "GPU_SKINNING_NATIVE backend=" << unsigned(backend)
             << " software=" << caps.software_device << " vendor=" << caps.vendor_id
             << " device=" << caps.device_id << " driver=" << caps.driver_version
@@ -473,11 +489,13 @@ void Native() {
 } // namespace
 int main(int argc, char **argv) {
   try {
-    Require(argc == 1 || (argc == 2 && std::string_view(argv[1]) == "--native"), "known mode");
+    Require(argc == 1 || (argc == 2 && (std::string_view(argv[1]) == "--native" ||
+                                        std::string_view(argv[1]) == "--native-owned")),
+            "known mode");
     if (argc == 1)
       Portable();
     else
-      Native();
+      Native(std::string_view(argv[1]) == "--native-owned");
     return 0;
   } catch (const std::exception &error) {
     std::cerr << error.what() << '\n';

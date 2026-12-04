@@ -4,6 +4,7 @@
 #include "Nexora/RHI/PoseSamplingABI.h"
 #include "Nexora/RHI/SkinningABI.h"
 #include "Nexora/RHI/SpirvArtifact.h"
+#include "OwnedCommandQueue.h"
 #if !defined(NEXORA_ENABLE_NATIVE_BACKENDS)
 #error "VulkanDevice.cpp requires NEXORA_ENABLE_NATIVE_BACKENDS"
 #endif
@@ -200,6 +201,7 @@ struct VulkanFunctions final {
   PFN_vkCreateFence CreateFence{};
   PFN_vkDestroyFence DestroyFence{};
   PFN_vkWaitForFences WaitForFences{};
+  PFN_vkGetFenceStatus GetFenceStatus{};
   PFN_vkResetFences ResetFences{};
   PFN_vkCreateImage CreateImage{};
   PFN_vkDestroyImage DestroyImage{};
@@ -328,6 +330,7 @@ private:
   GraphicsShaderVariant graphics_shader_{GraphicsShaderVariant::Triangle};
   bool submitted_{false};
   std::uint64_t completed_token_{};
+  std::chrono::steady_clock::time_point submitted_at_{};
   bool closed_{false};
   TextureHandle render_target_{};
   std::uint32_t width_{};
@@ -368,6 +371,8 @@ public:
   void DestroyPipeline(PipelineHandle pipeline) override;
   std::unique_ptr<CommandList> CreateCommandList(QueueType queue) override;
   std::uint64_t Submit(CommandList &commands) override;
+  std::uint64_t SubmitOwned(std::unique_ptr<CommandList> commands) override;
+  std::size_t CollectCompletedSubmissions() override;
   [[nodiscard]] std::uint64_t CompletedSubmissionValue() const noexcept override;
   void WaitForSubmission(std::uint64_t value) override;
   void Present(TextureHandle texture) override;
@@ -376,6 +381,10 @@ public:
 
 private:
   friend class VulkanCommandList;
+  std::uint64_t SubmitInternal(CommandList &commands, bool wait);
+  void FinishSubmission(VulkanCommandList &commands, std::uint64_t value);
+  std::uint64_t PollCompletedLocked() const noexcept;
+  void ReleaseCompletedFencesLocked(std::uint64_t completed);
   struct CommandAllocation final {
     VkCommandPool pool{VK_NULL_HANDLE};
     VkCommandBuffer commands{VK_NULL_HANDLE};
@@ -444,7 +453,14 @@ private:
   std::unordered_map<std::uint64_t, PipelineRecord> pipelines_;
   DeviceDiagnostics diagnostics_{};
   std::uint64_t submitted_submission_{};
-  std::uint64_t completed_submission_{};
+  mutable std::uint64_t completed_submission_{};
+  mutable std::uint64_t completion_failure_{};
+  struct Completion final {
+    std::uint64_t value{};
+    VkFence fence{VK_NULL_HANDLE};
+  };
+  std::array<Completion, Device::MaximumOwnedSubmissions + 1> completions_{};
+  detail::OwnedCommandQueue owned_commands_;
 };
 
 struct VulkanDevice::BufferRecord final {
@@ -517,6 +533,7 @@ void VulkanDevice::LoadDeviceFunctions() {
   LOAD_DEVICE(CreateFence, "vkCreateFence");
   LOAD_DEVICE(DestroyFence, "vkDestroyFence");
   LOAD_DEVICE(WaitForFences, "vkWaitForFences");
+  LOAD_DEVICE(GetFenceStatus, "vkGetFenceStatus");
   LOAD_DEVICE(ResetFences, "vkResetFences");
   LOAD_DEVICE(CreateImage, "vkCreateImage");
   LOAD_DEVICE(DestroyImage, "vkDestroyImage");
@@ -572,6 +589,7 @@ void VulkanDevice::LoadDeviceFunctions() {
 VulkanDevice::VulkanDevice(const DeviceCreationOptions &options)
     : gpu_timing_requested_(options.enable_gpu_timing) {
   capabilities_.recording_resource_reuse_enabled = options.enable_recording_resource_reuse;
+  capabilities_.owned_deferred_submission_enabled = options.enable_owned_deferred_submission;
   const auto *shader_path = std::getenv("NEXORA_SLANG_SPIRV_PATH");
   if (!shader_path || *shader_path == '\0')
     throw std::runtime_error("NEXORA_SLANG_SPIRV_PATH is required for the Vulkan backend");
@@ -1520,9 +1538,10 @@ VulkanDevice::BufferRecord &VulkanDevice::ValidateBufferLocked(BufferHandle buff
   return found->second;
 }
 
-std::uint64_t VulkanDevice::Submit(CommandList &commands) {
+std::uint64_t VulkanDevice::SubmitInternal(CommandList &commands, bool wait) {
   auto *validated = dynamic_cast<VulkanCommandList *>(&commands);
   VkFence fence = VK_NULL_HANDLE;
+  std::uint64_t value{};
   std::chrono::steady_clock::time_point submitted_at{};
   {
     std::lock_guard lock{mutex_};
@@ -1539,6 +1558,13 @@ std::uint64_t VulkanDevice::Submit(CommandList &commands) {
       Require(ValidateBufferLocked(entry.second.handle).revision == entry.second.revision,
               "stale Vulkan modern-reference buffer snapshot");
     }
+    Require(!owned_commands_.Poisoned() && !completion_failure_,
+            "submission queue requires drain or device recovery");
+    Require(submitted_submission_ != (std::numeric_limits<std::uint64_t>::max)(),
+            "submission value exhausted");
+    const auto completion = std::find_if(completions_.begin(), completions_.end(),
+                                         [](const auto &entry) { return !entry.value; });
+    Require(completion != completions_.end(), "native completion capacity exhausted");
     validated->Close();
     const VkFenceCreateInfo fence_info{VK_STRUCTURE_TYPE_FENCE_CREATE_INFO, nullptr, 0};
     Check(functions_.CreateFence(device_, &fence_info, nullptr, &fence), "vkCreateFence(submit)");
@@ -1568,48 +1594,147 @@ std::uint64_t VulkanDevice::Submit(CommandList &commands) {
     diagnostics_.draw_calls += validated->DrawCalls();
     diagnostics_.indirect_draw_calls += validated->IndirectDraws();
     diagnostics_.compute_dispatches += validated->Dispatches();
+    value = ++submitted_submission_;
+    *completion = {value, fence};
+    validated->submitted_at_ = submitted_at;
   }
+  if (wait) {
+    {
+      std::lock_guard lock{mutex_};
+      ++diagnostics_.synchronous_submission_waits;
+    }
+    WaitForSubmission(value);
+    FinishSubmission(*validated, value);
+  }
+  return value;
+}
+
+std::uint64_t VulkanDevice::Submit(CommandList &commands) { return SubmitInternal(commands, true); }
+
+std::uint64_t VulkanDevice::SubmitOwned(std::unique_ptr<CommandList> commands) {
+  auto *validated = dynamic_cast<VulkanCommandList *>(commands.get());
+  {
+    std::lock_guard lock{mutex_};
+    Require(capabilities_.owned_deferred_submission_enabled,
+            "owned deferred submission was not enabled");
+    Require(validated && validated->BelongsTo(*this),
+            "owned command list belongs to another device");
+    Require(validated->IsClosed() && !validated->IsSubmitted(),
+            "owned command list is open or already submitted");
+  }
+  CollectCompletedSubmissions();
+  const auto slot = owned_commands_.Reserve(std::move(commands));
   try {
-    Check(functions_.WaitForFences(device_, 1, &fence, VK_TRUE,
-                                   std::numeric_limits<std::uint64_t>::max()),
-          "vkWaitForFences(submit)");
+    const auto value = SubmitInternal(owned_commands_.Commands(slot), false);
+    owned_commands_.Publish(slot, value);
+    std::lock_guard lock{mutex_};
+    ++diagnostics_.owned_deferred_submissions;
+    diagnostics_.owned_deferred_pending = owned_commands_.Size();
+    return value;
   } catch (...) {
-    functions_.DestroyFence(device_, fence, nullptr);
+    owned_commands_.Reject(slot, validated->IsSubmitted());
+    std::lock_guard lock{mutex_};
+    diagnostics_.owned_deferred_pending = owned_commands_.Size();
     throw;
   }
-  functions_.DestroyFence(device_, fence, nullptr);
+}
+
+void VulkanDevice::FinishSubmission(VulkanCommandList &commands, std::uint64_t value) {
   std::optional<double> measured;
-  if (capabilities_.gpu_timing_enabled && validated->timestamps_ != VK_NULL_HANDLE) {
-    // Query availability is read only after the existing completion fence; never add WAIT.
+  if (value && capabilities_.gpu_timing_enabled && commands.timestamps_ != VK_NULL_HANDLE) {
     std::array<std::uint64_t, 4> values{};
     const auto result = functions_.GetQueryPoolResults(
-        device_, validated->timestamps_, 0, 2, sizeof(values), values.data(),
+        device_, commands.timestamps_, 0, 2, sizeof(values), values.data(),
         2 * sizeof(std::uint64_t), VK_QUERY_RESULT_64_BIT | VK_QUERY_RESULT_WITH_AVAILABILITY_BIT);
     if (result == VK_SUCCESS && values[1] && values[3])
       measured =
           detail::TimestampMilliseconds(values[0], values[2], timestamp_bits_, timestamp_period_ns_,
-                                        detail::CompletionWallMilliseconds(submitted_at));
+                                        detail::CompletionWallMilliseconds(commands.submitted_at_));
   }
-  for (const auto framebuffer : validated->framebuffers_)
+  for (const auto framebuffer : commands.framebuffers_)
     DestroyFramebuffer(framebuffer);
-  validated->framebuffers_.clear();
+  commands.framebuffers_.clear();
   std::lock_guard lock{mutex_};
-  completed_submission_ = ++submitted_submission_;
-  validated->completed_token_ = completed_submission_;
-  if (capabilities_.gpu_timing_enabled)
-    detail::PublishGpuTiming(diagnostics_.gpu_timing, GpuTimingSource::VulkanTimestamps,
-                             submitted_submission_, measured);
-  return submitted_submission_;
+  commands.completed_token_ = value;
+  if (value && capabilities_.gpu_timing_enabled)
+    detail::PublishGpuTiming(diagnostics_.gpu_timing, GpuTimingSource::VulkanTimestamps, value,
+                             measured);
+}
+
+std::uint64_t VulkanDevice::PollCompletedLocked() const noexcept {
+  for (;;) {
+    if (completed_submission_ == submitted_submission_)
+      break;
+    const auto next = completed_submission_ + 1;
+    const auto at = std::find_if(completions_.begin(), completions_.end(),
+                                 [next](const auto &entry) { return entry.value == next; });
+    if (at == completions_.end())
+      break;
+    const auto status = functions_.GetFenceStatus(device_, at->fence);
+    if (status == VK_SUCCESS)
+      completed_submission_ = next;
+    else {
+      if (status != VK_NOT_READY)
+        completion_failure_ = next;
+      break;
+    }
+  }
+  return completed_submission_;
+}
+
+void VulkanDevice::ReleaseCompletedFencesLocked(std::uint64_t completed) {
+  for (auto &entry : completions_)
+    if (entry.value && entry.value <= completed) {
+      functions_.DestroyFence(device_, entry.fence, nullptr);
+      entry = {};
+    }
 }
 
 std::uint64_t VulkanDevice::CompletedSubmissionValue() const noexcept {
   std::lock_guard lock{mutex_};
-  return completed_submission_;
+  return PollCompletedLocked();
+}
+
+std::size_t VulkanDevice::CollectCompletedSubmissions() {
+  std::uint64_t completed{};
+  {
+    std::lock_guard lock{mutex_};
+    completed = PollCompletedLocked();
+    if (completion_failure_)
+      throw std::runtime_error("Vulkan submission completion failed");
+    ReleaseCompletedFencesLocked(completed);
+  }
+  const auto retired =
+      owned_commands_.Collect(completed, [this](CommandList &commands, std::uint64_t value) {
+        FinishSubmission(static_cast<VulkanCommandList &>(commands), value);
+      });
+  std::lock_guard lock{mutex_};
+  diagnostics_.owned_deferred_retirements += retired;
+  diagnostics_.owned_deferred_pending = owned_commands_.Size();
+  return retired;
 }
 
 void VulkanDevice::WaitForSubmission(std::uint64_t value) {
-  std::lock_guard lock{mutex_};
-  Require(value <= submitted_submission_, "waiting for an unknown Vulkan submission");
+  std::array<VkFence, Device::MaximumOwnedSubmissions + 1> pending{};
+  std::uint32_t count = 0;
+  {
+    std::lock_guard lock{mutex_};
+    Require(value <= submitted_submission_, "waiting for an unknown Vulkan submission");
+    PollCompletedLocked();
+    if (completion_failure_ && value >= completion_failure_)
+      throw std::runtime_error("Vulkan submission completion failed");
+    for (const auto &entry : completions_)
+      if (entry.value > completed_submission_ && entry.value <= value)
+        pending[count++] = entry.fence;
+  }
+  if (count) {
+    Check(functions_.WaitForFences(device_, count, pending.data(), VK_TRUE,
+                                   (std::numeric_limits<std::uint64_t>::max)()),
+          "vkWaitForFences(submission)");
+    std::lock_guard lock{mutex_};
+    completed_submission_ = (std::max)(completed_submission_, value);
+  }
+  CollectCompletedSubmissions();
 }
 
 void VulkanDevice::Present(TextureHandle texture) {
@@ -1623,8 +1748,20 @@ void VulkanDevice::Present(TextureHandle texture) {
 }
 
 void VulkanDevice::WaitIdle() {
-  if (device_ != VK_NULL_HANDLE)
-    Check(functions_.DeviceWaitIdle(device_), "vkDeviceWaitIdle");
+  if (device_ == VK_NULL_HANDLE)
+    return;
+  Check(functions_.DeviceWaitIdle(device_), "vkDeviceWaitIdle");
+  {
+    std::lock_guard lock{mutex_};
+    completed_submission_ = submitted_submission_;
+    ReleaseCompletedFencesLocked(completed_submission_);
+  }
+  const auto retired = owned_commands_.Drain([this](CommandList &commands, std::uint64_t value) {
+    FinishSubmission(static_cast<VulkanCommandList &>(commands), value);
+  });
+  std::lock_guard lock{mutex_};
+  diagnostics_.owned_deferred_retirements += retired;
+  diagnostics_.owned_deferred_pending = 0;
 }
 
 DeviceDiagnostics VulkanDevice::Diagnostics() const noexcept {
@@ -1639,6 +1776,13 @@ VulkanDevice::~VulkanDevice() {
     WaitIdle();
   } catch (...) {
   }
+  // Device-loss teardown retains uncertain command objects until native device destruction.
+  // Healthy teardown drained them above; never reset uncertain command allocations for reuse.
+  for (auto &entry : completions_)
+    if (entry.fence != VK_NULL_HANDLE) {
+      functions_.DestroyFence(device_, entry.fence, nullptr);
+      entry = {};
+    }
   for (std::size_t index = 0; index < idle_command_allocation_count_; ++index) {
     const auto &allocation = idle_command_allocations_[index];
     functions_.DestroyCommandPool(device_, allocation.pool, nullptr);
@@ -1790,6 +1934,8 @@ VulkanCommandList::VulkanCommandList(VulkanDevice &device, QueueType queue) : de
 }
 
 VulkanCommandList::~VulkanCommandList() {
+  if (device_.device_ == VK_NULL_HANDLE)
+    return; // Native device-loss destruction already owns its unrecoverable child cleanup.
   // A successful Submit sets completed_token_ only after its fence returns. Accepted but failed
   // submissions stay ineligible even if the caller later drains them. Never reset in-flight work.
   const bool reusable = device_.capabilities_.recording_resource_reuse_enabled &&

@@ -188,6 +188,14 @@ public:
     }
     return d_.Submit(c);
   }
+  std::uint64_t SubmitOwned(std::unique_ptr<rhi::CommandList> c) override {
+    if (fail) {
+      fail = false;
+      throw std::runtime_error("deliberate failure before native owned submit");
+    }
+    return d_.SubmitOwned(std::move(c));
+  }
+  std::size_t CollectCompletedSubmissions() override { return d_.CollectCompletedSubmissions(); }
   std::uint64_t CompletedSubmissionValue() const noexcept override {
     return d_.CompletedSubmissionValue();
   }
@@ -293,7 +301,7 @@ void Check(rhi::Device &d, const AnimatedMesh &mesh,
           "vertex canaries");
 }
 
-void Native() {
+void Native(bool owned_mode = false) {
 #if defined(_WIN32)
   constexpr auto backend = rhi::Backend::Direct3D12;
 #elif defined(__APPLE__)
@@ -302,11 +310,13 @@ void Native() {
   constexpr auto backend = rhi::Backend::Vulkan;
 #endif
   rhi::DeviceCreationOptions options;
+  options.enable_owned_deferred_submission = owned_mode;
   if constexpr (backend == rhi::Backend::Direct3D12)
     options.d3d12_adapter_policy = rhi::D3D12AdapterPolicy::Software;
   auto device = rhi::CreateDeviceWithOptions(backend, options);
   auto &d = *device;
   const auto caps = d.Capabilities();
+  Require(caps.owned_deferred_submission_enabled == owned_mode, "explicit owned mode capability");
   Require(!caps.validation_only && caps.software_device, "actual software Vulkan/DX12");
   FaultDevice wrapped(d);
   auto pass = std::make_unique<AnimatedSkinningPass>(wrapped);
@@ -412,6 +422,15 @@ void Native() {
   Require(Read(d, buffer, 4)[0] == NEXORA_SKIN_OUTPUT_MAGIC,
           "output outlives player, source and pass");
   output.reset();
+  d.CollectCompletedSubmissions();
+  if (owned_mode) {
+    const auto owned = d.Diagnostics();
+    Require(owned.owned_deferred_submissions == 36 && owned.owned_deferred_retirements == 36 &&
+                owned.owned_deferred_pending == 0 && owned.synchronous_submission_waits == 0,
+            "five kernels in each owned frame retire with no synchronous Submit wait");
+    std::cout
+        << "GPU_SYNC_OWNED submissions=36 retired=36 pending=0 no_submit_wait=1 oracle_guards=1\n";
+  }
   std::cout
       << "GPU_SYNC_NATIVE backend=" << unsigned(backend) << " software=" << caps.software_device
       << " frames=" << frames << " successful_dispatches=" << frames * 5
@@ -420,8 +439,9 @@ void Native() {
 } // namespace
 int main(int argc, char **argv) {
   try {
-    if (argc == 2 && std::string_view(argv[1]) == "--native")
-      Native();
+    if (argc == 2 &&
+        (std::string_view(argv[1]) == "--native" || std::string_view(argv[1]) == "--native-owned"))
+      Native(std::string_view(argv[1]) == "--native-owned");
     else
       Portable();
   } catch (const std::exception &e) {

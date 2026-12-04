@@ -86,6 +86,8 @@ struct AnimatedMesh::Implementation final {
     auto &d = *state->device;
     if (retire && d.CompletedSubmissionValue() < retire)
       d.WaitForSubmission(retire);
+    if (retire)
+      d.CollectCompletedSubmissions();
     for (auto b : buffers)
       if (b.generation)
         d.DestroyBuffer(b);
@@ -211,7 +213,9 @@ std::unique_ptr<AnimatedMesh> AnimatedSkinningPass::DispatchInternal(
       {work->buffers[3], rhi::BufferAccess::StorageReadWrite, rhi::BufferAccess::ShaderRead});
   stage(2, {3, 4, 5, 6}, work->vertices);
   try {
-    work->submitted = d.Submit(*commands);
+    work->submitted = d.Capabilities().owned_deferred_submission_enabled
+                          ? d.SubmitOwned(std::move(commands))
+                          : d.Submit(*commands);
     if (!work->submitted)
       throw std::runtime_error("animated skinning submission returned zero");
     work->retire = work->submitted;

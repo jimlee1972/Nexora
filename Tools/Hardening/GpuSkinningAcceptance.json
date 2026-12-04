@@ -28,7 +28,12 @@
         "gpu_skinning.blend_packet",
         "gpu_skinning.blend_native",
         "gpu_skinning.sync_packet",
-        "gpu_skinning.sync_native"
+        "gpu_skinning.sync_native",
+        "renderer.owned_queue_model",
+        "renderer.owned_submission_native",
+        "gpu_skinning.owned_native",
+        "gpu_skinning.pose_owned_native",
+        "gpu_skinning.sync_owned_native"
       ]
     },
     "metal-compile": {
@@ -50,7 +55,8 @@
         "gpu_skinning.pose_packet",
         "gpu_skinning.animated_packet",
         "gpu_skinning.blend_packet",
-        "gpu_skinning.sync_packet"
+        "gpu_skinning.sync_packet",
+        "renderer.owned_queue_model"
       ]
     }
   }
