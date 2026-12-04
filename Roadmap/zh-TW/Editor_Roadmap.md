@@ -353,11 +353,13 @@ Showcase 在原有五秒上限內未確認畫面變化。原生畫面、輸入�
 完整來源／穩定性驗收仍未完成；獨立32輪 soak 與 Prefab 診斷雖通過，但未重現或修復這六項失敗，
 原失敗整輪與所有時間上限均保留。
 
+
 ✅ Game 位移證據與原生啟動期限失敗後的狀態保存通過完整 Linux 驗收，**571/571（6863.80秒）**。獨立子任務 `.38.19.1`／
 `.38.16.1` 保存實際 Game 前後像素、原階段時間及有界的所屬程序／X11 狀態，不改變輸入、
 結果判定或期限。五項相關原生案例通過5/5、228.11秒；實際 Editor help 負向檢查保留原15秒
 啟動失敗，寫入證據失敗也不取代原錯誤。僅遮住畫面的 X11 控制保留原三秒 Game 像素失敗及
 兩份實際讀回。這些檢查不構成診斷父任務已修復；目前二十六個輸入的完整驗收已通過，最終 head 審查與交付仍須完成。
+
 
 第五輪二十五個輸入的完整驗收結果為 **570/571、6681.97秒**、退出碼8，零跳過或單項重試。
 未變動的 Showcase 在61.87秒於原五秒精確像素等待中未確認折射恢復，因此不能作為交付通過證據。最後恢復畫面等於折射關閉畫面，與基準有
@@ -365,6 +367,7 @@ Showcase 在原有五秒上限內未確認畫面變化。原生畫面、輸入�
 先前位移失敗有共同原因。1361份整輪資料已完成校驗封存；外部診斷在封存時仍未執行。
 實際33次 SDK 替換、70次重新匯入及交錯5次替換／13次發布通過且程序清理乾淨，
 但不取代失敗的完整驗收，也不關閉六個支援子任務。
+
 
 ✅ 原生 Showcase 比較失敗證據通過完整 Linux 驗收，**571/571（6863.80秒）**（`nexora-gu7.38.18.1`）：在清理前保存原參考／
 最後像素、原五秒擷取／取樣時間與所屬程序狀態，寫入問題保留原主要錯誤。原生流程及動畫握手
@@ -393,6 +396,7 @@ Sprite 驗收候選另揭露既有 X11 legacy 按住鍵案例的競態：即時�
 
 本機 crash/game log 持久化與原生 gameplay callback 捕捉見 [Crash Logging Delivery](Crash_Logging_Delivery_Plan.md)。平台與實體主機 gate 仍分開驗收，此 supporting slice 不代表本 roadmap 的整體里程碑完成。
 
+
 ### ✅ Unity 風格的 Editor 操作（支援範圍已驗收）
 
 [工單 #759](https://github.com/jimlee1972/Nexora/issues/759) 由
@@ -408,6 +412,7 @@ Rect／整合工具、頂點吸附、方向元件、最大化視窗與新的 XY 
 乾淨實機驗收仍為 NOT_RUN；本次輸入驗收 ZIP 並非最後工作流程交付版。
 操作細節見 [Editor 文件](../../Apps/Editor/README.md#unity-style-editor-input-issue-759)。
 此支援工單不改變工作流程 5/9 與 Editor 里程碑 0/8 完成度。
+
 
 
 ### 腳本工作流程與 Sprite 整合工單（2026-10-31）
@@ -427,6 +432,7 @@ CLI／Unicode，並以一般旗標無參數啟動匯出遊戲，要求單一可�
 真實 native frames／gameplay updates 及正常關閉；ZIP 解壓後再驗一次。
 驗證結果記於 PR；hosted 證據與實體乾淨主機驗收分開。完整 Editor 里程碑維持 0/8。
 
+
 ### 核定品牌與原生啟動畫面（2026-10-27）
 
 ✅ 核定參考已提供 path SVG 字標／n 來源、透明 PNG 與七種已驗證 ICO 尺寸。
@@ -441,6 +447,7 @@ Windows 啟動整合真實初始化階段、內嵌素材與 DPI 尺寸 EXE／視
 [限定證據](../../Tools/Build/evidence/NexoraBrandStartup-2026-10-27.md)。
 [隱藏啟動修復契約](../../Tools/Build/evidence/EditorStartupHandoff-2026-10-28.md)。
 實體 DPI／工作列／獨立乾淨主機驗收仍未完成；Editor 里程碑維持 0/8。
+
 
 ### 圖示動作與緊湊 Transform（2026-10-27）
 
@@ -633,6 +640,7 @@ Pause／Step／輸入、作者端檔案及並存 3D 來源像素不變，Vulkan 
 [契約](../../Apps/Editor/README.md#bounded-2d-game-view)與
 [證據](../../Tools/Build/evidence/EditorEDM3-GameTwoDPreview-Linux-2026-10-16.md)。
 
+
 ✅ 同一個主 Play 擁有者現在可在所選 2D Game 畫布加入 gameplay UI 疊圖，重新配置不可變 UI
 紋理 ID，並在幀之間釋放；場景／物件池精靈沿用上述畫布，不在 HUD 提交中重複繪製。選用的輸入／UI／音訊／永久存檔
 服務遵守既有擷取、使用者與焦點規則。CPU 與 Linux Vulkan 原生像素涵蓋 32 輪生命週期、
@@ -814,6 +822,7 @@ Wireframe 或孤立的 widget demo 不構成本 milestone 完成。
   由一次 Content Undo 還原。1x／2x 測試涵蓋 text、panel／focus、drag 與 blocking-modal gates；
   model tests 涵蓋 100k 列與 large batch reject／delete／Undo，消除 per-ID 掃描。
   [Linux 證據](../../Tools/Build/evidence/EditorEDM1-ContentKeyboard-Linux-2026-10-08.md)。
+
 
 建立、開啟與升級 project；Content Browser 支援 search/filter、folder/UUID、drag/drop、import
 status、dependency 檢視與 reimport；background import 必須提供取消、進度與可採取行動的錯誤，
@@ -1815,6 +1824,7 @@ Prefab create/open/variant、override diff/revert/apply、nested rebase；additi
   [證據](../../Tools/Build/evidence/EditorEDM4-GraphicalMergePublication-Linux-2026-10-21.md)。
 
 
+
 - ✅ 實際非同步 comparison worker 現保留 owning immutable merge review；ready 差異列共用
   該 review，舊副本在 owner 銷毀後仍保有 captured data。目前 scope／取消／失敗檢查
   保護發布，停止的 owner 清除目前 observation。Focused source／選擇／未知資料與
@@ -1985,6 +1995,7 @@ JSON、external clock／duration unit、最新600筆／drop count 及獨立 stat
 failure／scope preservation 通過；不推定 CPU／GPU／memory。其他 capture format 與實體 GPU 校準仍待完成。
 [Linux 證據](../../Tools/Build/evidence/EditorEDM6-ChromeTrace-Linux-2026-10-10.md)。
 
+
 Build profiles、cook/package frontend、target/device matrix、remote deploy/log、CPU/GPU/memory/frame profiler、plugin manager、script/API docs。任何「Build Success」必須附 target manifest 與可重現 command。
 
 - ✅ Build artifact byte verification 現以 caller-captured owning bytes 檢查 exact nonempty
@@ -2153,6 +2164,7 @@ Build profiles、cook/package frontend、target/device matrix、remote deploy/lo
 - 待辦：圖形化 build frontend、remote deployment/log、實體 GPU 計時校準、任意 capture import
   與 plugin manager persistent trust／recovery。
 
+
 - Native signed-manager 輸入跨越慢速 software frame；連續八次完整 workflow 通過。
 - ✅ Settings／Ctrl+Alt+E 現可開啟 project-scoped signed package manager，提供明確 session
   publisher key／capability policy、owning verified review、immutable install、native enable／disable、
@@ -2185,6 +2197,7 @@ Build profiles、cook/package frontend、target/device matrix、remote deploy/lo
   source／backup bytes 與既有 Create／close guard；更完整 migration／recovery 與實體 host
   驗收仍待完成。
   [Linux 證據](../../Tools/Build/evidence/EditorEDM4-ProjectUpgradePreview-Linux-2026-10-10.md)。
+
 
 - ✅ SignedExtensionHost 現在 native loading 前驗證 canonical signed identity／version／ABI／target／
   permission／dependency manifest 及實際 artifact SHA-256，並重查當前 trust／policy revision。
@@ -2928,6 +2941,7 @@ Windows MSVC 揭露兩個測試檔中的四處隱式數值轉換。第一次修�
 與 17 個實作／建置／測試檔中的 15 個，維持 `8448806d` 的 14 項關卡基準。
 機器紀錄分開標示來源範圍；合併前仍須取得最終提交的新 CI。
 
+
 ## ✅ 設定式 Editor 原生 SDK 原始碼重載（2026-11-15）
 
 支援工作 `nexora-whr.8.3.8` 在舊程式碼退役前，加入完整候選綁定與畫面准入。
@@ -2990,6 +3004,7 @@ Workflow **5/9**、圖形化 Editor **0/8**、TwoD **9/11**、ED-WF-07／08 及�
 
 PR review followup 補強最大 Clip 閉包成本、無關損壞來源下的可用選項，以及 ID 排序／歷史後的
 切片選取；詳見[review 紀錄](../../Tools/Build/evidence/EditorWorkflow/ED-WF-AtlasClip-Review-Linux-2026-11-16.md)。
+
 
 ## 2D 進階整合（2026-12-02）
 

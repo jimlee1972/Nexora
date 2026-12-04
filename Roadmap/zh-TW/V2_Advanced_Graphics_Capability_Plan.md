@@ -132,6 +132,7 @@ fixture 驗證身分、WARP 主機真正耗盡相容硬體的回報、輸出見�
 CI 清理僅將本次介面卡策略分支的精確名稱加入既有自有清單；owner／同儲存庫／即時 ref
 檢查會保留最新 head 的兩種事件與其他貢獻者工作。
 
+
 ### 已回收 Vulkan Descriptor Pool 儲存空間 — 2026-10-17
 
 ✅ 選用配置快取擴充為每份閒置項目最多兩個已 Reset 的原生 Descriptor Pool
@@ -769,6 +770,7 @@ Khronos Object／Synchronization Validation 14/14 通過（15.65s），確認 33
 Validation Error／VUID／同步危害。Windows 原生 Work Graph 執行仍待完成；Linux 後備回報
 enabled=0、dispatches=0。通用 Graph／Graphics Node、新 Profile、實機預算及所有完整 Gate 維持開放。
 
+
 Work Graph 候選版本已接上 PR632 最新 Barrier／Mesh／VRS 整合來源。重新執行 Development
 Configure／Build 與完整 CTest **218/218** 通過，零失敗／略過（133.84s），Shipping
 Minimal／Monolithic LTO 與專項契約／Profile **8/8** 通過。Khronos Object／Sync 原生選項
@@ -891,11 +893,13 @@ barrier 模式45次 refit（原有36加九次往返）與18次場景 compaction�
 條件式語法通過；最終本機與 hosted 驗收記錄於下方。一般／OMM compaction、
 實體預算／裝置遺失與完整 V2-GFX-3 維持未完成。
 
+
 ✅ Opt-in API／所有權 contract 與經 SDK 語法檢查的有界建構已實作。本機原生 Vulkan／Slang／Zig
 Development configure／build 與 Xvfb 完整 CTest225/225通過，零失敗／略過（121.89秒）；
 Shipping Minimal／Monolithic LTO、釘選 SDK／Windows 條件式語法、文件16/16、cleanup35/35、
 雙語 Markdown 與格式／diff 皆通過。CI 清理僅增加本次自有壓縮分支的精確名稱，保留最新 head
 兩種事件、其他 actor 與相似名稱分支。最終 hosted compaction 驗收見下方。
+
 
 整合 runtime 准入 refit 與明確完整重建後，compaction 要求已准入的私有更新配方，更新／重建
 保留兩種場景旗標；system runtime 的 opt-in／compaction 在 GPU 工作前拒絕。上述整合本機
@@ -942,6 +946,7 @@ Fixture 對1／2／8三角形的 pipeline／inline 與可用 SER 模式各進行
 cleanup33/33、雙語 Markdown 與格式／diff 皆通過。私有 Windows 驗收要求全部三種 ray 模式
 與每種 barrier 模式恰好36次原生 refit；最終 hosted 驗收記錄於下方。
 一般更新、通用 AS compaction、光照、實體效能／裝置遺失驗收及完整 V2-GFX-3 維持未完成。
+
 
 CI 清理另外僅納入本次自有 refit 分支的精確名稱，沿用即時 ref 保護，保留最新 head 的兩種
 事件、其他 actor／儲存庫與名稱相似的分支。

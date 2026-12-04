@@ -146,6 +146,7 @@ physical advanced-feature/performance acceptance or close full V2-GFX-1.
 Guarded CI cleanup adds only the exact adapter-policy branch to the existing owned graphics list;
 owner/same-repository/live-ref checks preserve both latest-head events and other contributors.
 
+
 ### Retired Vulkan descriptor pool storage — 2026-10-17
 
 ✅ The opt-in allocation cache additionally retains up to two reset native descriptor pools per idle
@@ -836,6 +837,7 @@ layer insertions and zero validation errors/VUID/synchronization hazards. Native
 execution remains pending on Windows; the Linux fallback reports enabled=0 and dispatches=0.
 General graphs/graphics nodes, newer shader profiles, physical budgets and all full gates stay open.
 
+
 The Work Graph candidate now includes PR632's latest combined barrier/mesh/VRS source dependency.
 After integration, Development configure/build and full CTest pass **218/218**, zero failures/skips
 (133.84s), Shipping Minimal/Monolithic LTO passes, and focused contracts/profile tests pass **8/8**.
@@ -974,12 +976,14 @@ old/new CPU outputs, canaries and lifetime/admission negatives. Private Windows 
 and Windows-conditional syntax pass; final local/hosted acceptance is recorded below. General
 and OMM compaction, physical budgets/device-loss and the complete V2-GFX-3 gate stay open.
 
+
 ✅ Opt-in API/ownership contracts and SDK-checked bounded construction are implemented. Local native
 Vulkan/Slang/Zig Development configure/build and Xvfb full CTest pass225/225, zero failures/skips
 (121.89s); Shipping Minimal/Monolithic LTO, pinned SDK/Windows-conditional syntax, documentation16/16,
 cleanup35/35, paired Markdown and touched format/diff pass. Only the exact owned compaction branch
 joins guarded cleanup; current-head events, other actors and similarly named branches remain
 protected. The final hosted compaction acceptance follows below.
+
 
 Integrated with runtime-admitted refits and explicit full rebuilds: compaction requires the admitted
 private update recipe, preserves both scene flags across updates/rebuilds and rejects system-runtime
@@ -1028,6 +1032,7 @@ Monolithic LTO, documentation16/16, cleanup33/33, paired Markdown and touched fo
 Private Windows acceptance requires all three ray modes and exactly36 native refits per barrier
 mode; final hosted acceptance is recorded below. This does not close general
 updates, general AS compaction, lighting, physical performance/device-loss acceptance or the full V2-GFX-3 gate.
+
 
 Cleanup additionally admits only the exact owned refit branch, preserving both current-head events,
 other actors/repositories and similarly named branches through the existing live-ref guards.

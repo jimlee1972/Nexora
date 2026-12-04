@@ -645,6 +645,7 @@ Windows MSVC 揭露兩個測試檔中的四處隱式數值轉換。第一次修�
 與 17 個實作／建置／測試檔中的 15 個，維持 `8448806d` 的 14 項關卡基準。
 機器紀錄分開標示來源範圍；合併前仍須取得最終提交的新 CI。
 
+
 ## ✅ 設定式 Editor 原生 SDK 原始碼重載（2026-11-15）
 
 支援工作 `nexora-whr.8.3.8` 在舊程式碼退役前，加入完整候選綁定與畫面准入。
@@ -686,6 +687,7 @@ Workflow **5/9**、圖形化 Editor **0/8**、TwoD **9/11**、ED-WF-07／08 及�
 
 PR review followup 補強最大 Clip 閉包成本、無關損壞來源下的可用選項，以及 ID 排序／歷史後的
 切片選取；詳見[review 紀錄](../../Tools/Build/evidence/EditorWorkflow/ED-WF-AtlasClip-Review-Linux-2026-11-16.md)。
+
 
 ## 2D 進階整合（2026-12-02）
 

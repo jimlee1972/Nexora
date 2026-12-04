@@ -84,6 +84,7 @@ Earlier failed gates remain preserved; historical pointer/F5 causes remain unpro
 
 Local crash/game-log persistence is tracked in [Crash Logging Delivery](Crash_Logging_Delivery_Plan.md). It includes native gameplay callback capture and keeps platform/physical-host gates separate; it does not complete this roadmap’s broader milestones.
 
+
 The approved [Editor workflow delivery plan](Editor_Workflow_Delivery_Plan.md) tracks Sprite
 source C/Zig/catalog and Editor authoring, animation and pool integration in
 [Epic #741](https://github.com/jimlee1972/Nexora/issues/741). Plan acceptance is **6/9 (66.7%)**:
@@ -101,6 +102,7 @@ valid recovery and all five scene/animation phases. The same full Linux gate pas
 See [scoped evidence](../../Tools/Build/evidence/EditorWorkflow/ED-WF-08-Interleaved-Linux.md).
 This accepts the supporting slice only: workflow **6/9**, complete Editor **0/8**, TwoD **9/11**,
 ED-WF-08/parent 8.3, independent 8.2/ED-WF-05 and physical/clean-host gates stay separate.
+
 
 > Version: v1.7 | Status: cloud delivery accepted; PC host gates open | Updated: 2026-10-19
 
@@ -388,6 +390,7 @@ and [tools](../../Tools/TwoD/README.md). Generated reports remain under `build/<
 The accepted cloud baseline above is complete. Beads also tracks the remaining product/device
 integration slices and their separate physical target-host gates.
 
+
 ## 8. Zig engine-control extension (2026-10-14)
 
 ✅ An append-only, capability/size/version-gated C ABI now exposes Sprite/collider/camera, clip
@@ -449,6 +452,7 @@ Pause/Step/input, unchanged authoring files and concurrent 3D source pixels, and
 validation errors. Authored Sprite persistence, Tilemap binding, seamless DLL reload and physical
 acceptance remain open; ED/2D milestone counts are unchanged. [Contract](../../Apps/Editor/README.md#bounded-2d-game-view)
 and [evidence](../../Tools/Build/evidence/EditorEDM3-GameTwoDPreview-Linux-2026-10-16.md).
+
 
 [Retained Zig/Linux acceptance](../../Engine/TwoD/evidence/Zig-Linux-2026-10-14/acceptance.md)
 records the complete suite, initial GUI failures/retry and Shipping scope.
@@ -514,6 +518,7 @@ P0 6/8 (82%)**; Beads parent `nexora-j4q` stays open, with this slice in `nexora
 and the CPU/pacing follow-up in `nexora-j4q.2`.
 
 The frozen executable used for this physical run predates the GPU instancing addition above; these measurements do not validate current-main rendering performance.
+
 
 ## 12. Rebuilt Windows VirtualBox M7 slice (2026-10-15–16)
 
@@ -1065,6 +1070,7 @@ HD2D-05 follow-up fixes pipeline-off retirement: completed-slot legacy frames re
 
 HD2D-07 SDK promotion retains immutable source93a8dd51 and successful main Build/candidate evidence. First publication failed only at nested artifact receipt discovery; the recovery path keeps exact-byte/native/offline/full-CI gates and progress6/7. See the paired HD2D plan.
 
+
 ✅ HD2D-07 accepted: immutable SDK0.2.0/source93a8dd51, tested ZIP promotion41190794168 and game PR31/f404f59d. Both final Windows cold/no-native-toolchain/offline/inventory/NX00/native F9-retirement/negative-failure gates passed atbe8a5a5b. Beads07 CLOSED, engineering7/7; epic and physical HD2D-PC remain open/NOT_RUN. See the paired HD2D plan for SHA/source, failure/retry history and current acceptance. Existing 2D9/11/SP/M6/M7/formal game/target FPS are unchanged.
 
 ## Authored 2D scene catalog integration（2026-11-03）
@@ -1426,6 +1432,7 @@ rebuilt Monolithic 11 pass. All runtime/native sources and 15 of 17 implementati
 build/test files remain unchanged from the 14-gate baseline at `8448806d`. The machine
 receipt separates these source scopes. Fresh final-head CI remains required before merge.
 
+
 ## ✅ Configured Editor native SDK source reload (2026-11-15)
 
 Supporting `nexora-whr.8.3.8` adds complete candidate binding/frame admission before old code
@@ -1472,6 +1479,7 @@ and the [source/acceptance receipt](../../Tools/Build/evidence/EditorWorkflow/ED
 
 PR review followup covers maximum Clip closure cost, usable choices despite unrelated broken
 sources and slice selection across ID sorting/history; see the [review record](../../Tools/Build/evidence/EditorWorkflow/ED-WF-AtlasClip-Review-Linux-2026-11-16.md).
+
 
 ## Advanced 2D integration (2026-12-02)
 

@@ -77,6 +77,7 @@ configure／build亦通過。詳見[輸入證據](../../Tools/Build/evidence/Edi
 
 本機 crash/game log 持久化與原生 gameplay callback 捕捉見 [Crash Logging Delivery](Crash_Logging_Delivery_Plan.md)。平台與實體主機 gate 仍分開驗收，此 supporting slice 不代表本 roadmap 的整體里程碑完成。
 
+
 核准的 [Editor 工作流程交付計畫](Editor_Workflow_Delivery_Plan.md)以
 [Epic #741](https://github.com/jimlee1972/Nexora/issues/741) 追蹤 Sprite 來源 C／Zig／catalog、
 Editor 製作、動畫及 pool 整合。計畫驗收為 **6/9（66.7%）**：ED-WF-01 ✅ PR #751、ED-WF-02 ✅
@@ -93,6 +94,7 @@ PR #754、ED-WF-03 ✅ PR #756、ED-WF-04 ✅ PR #758、ED-WF-06 ✅
 詳見[限定證據](../../Tools/Build/evidence/EditorWorkflow/ED-WF-08-Interleaved-Linux.md)。
 僅驗收此支援切片：workflow **6/9**、完整 Editor **0/8**、TwoD **9/11**、ED-WF-08／parent8.3、
 獨立8.2／ED-WF-05及實體／乾淨主機gate仍分開處理。
+
 
 > 版本：v1.7 | 狀態：雲端能力交付已驗收，PC 主機 gate 待完成 | 更新：2026-10-19
 
@@ -363,6 +365,7 @@ Linux 原生像素區分相同 Atlas UUID 下的凍結紅、動畫及保留綠�
 主專案／Cooked 資產准入與主 host API 掛接見下段；整合 Game 預覽／Reload 仍待完成，里程碑數不變。
 [證據](../../Tools/Build/evidence/EditorEDM3-TwoDPlayContext-Linux-2026-10-15.md)。
 
+
 ✅ `TwoDPlayAssets` 現可從明確 Runtime 資產世代凍結有限的 Cooked Atlas／Clip 相依閉包，
 驗證相依與 Frame Region，並於替換、世代回收及 Store 銷毀後保留擁有式資料。
 成功／失敗皆平衡暫時 Pin 與 Resident 引用。這是整合前置項，不代表專案／來源准入，
@@ -397,6 +400,7 @@ Pause／Step／輸入、作者端檔案及並存 3D 來源像素不變，Vulkan 
 持久化、Tilemap 掛接、無縫 DLL reload 與實體驗收仍未完成；ED／2D 里程碑計數不變。
 [契約](../../Apps/Editor/README.md#bounded-2d-game-view)與
 [證據](../../Tools/Build/evidence/EditorEDM3-GameTwoDPreview-Linux-2026-10-16.md)。
+
 
 [保留的 Zig／Linux 驗收](../../Engine/TwoD/evidence/Zig-Linux-2026-10-14/acceptance.md)
 記錄完整測試、首次 GUI 失敗／重跑與 Shipping 範圍。
@@ -459,6 +463,7 @@ Beads 父任務 `nexora-j4q` 保持開啟，本切片由 `nexora-j4q.1` 追蹤�
 CPU／幀節奏 follow-up 為 `nexora-j4q.2`。
 
 本次實體量測的凍結執行檔早於上方 GPU Instancing 更新，這些結果不驗證目前 main 的渲染效能。
+
 
 ## 12. 重建版本的 Windows VirtualBox M7 切片（2026-10-15–16）
 
@@ -948,6 +953,7 @@ HD2D-05 補上整條管線關閉後的回收：原繪製路徑逐槽釋放已完
 
 HD2D-07 SDK 發布保留不可移動來源93a8dd51與 main Build／候選包通過證據。首輪僅在巢狀 artifact 收據定位失敗；恢復路徑保留同位元組／原生／離線／完整 CI 門檻，完成度仍6/7。詳見雙語 HD2D 計畫。
 
+
 ✅ HD2D-07 已驗收：不可覆寫 SDK0.2.0／來源93a8dd51、同候選位元組發布41190794168，以及遊戲 PR31／f404f59d。最終be8a5a5b 兩組 Windows 冷建置／拒絕原生工具鏈／離線／inventory／NX00／原生 F9回收／負向失敗檢查通過。Beads07 CLOSED、工程7/7；主工單與實機 HD2D-PC 保持 OPEN／NOT_RUN。SHA／來源、失敗重試與現況見雙語 HD2D 計畫。既有2D9/11／SP／M6／M7／正式遊戲／目標FPS判定不變。
 
 ## 2D authored scene 目錄接入（2026-11-03）
@@ -1265,6 +1271,7 @@ Windows MSVC 揭露兩個測試檔中的四處隱式數值轉換。第一次修�
 與 17 個實作／建置／測試檔中的 15 個，維持 `8448806d` 的 14 項關卡基準。
 機器紀錄分開標示來源範圍；合併前仍須取得最終提交的新 CI。
 
+
 ## ✅ 設定式 Editor 原生 SDK 原始碼重載（2026-11-15）
 
 支援工作 `nexora-whr.8.3.8` 在舊程式碼退役前，加入完整候選綁定與畫面准入。
@@ -1306,6 +1313,7 @@ Workflow **5/9**、圖形化 Editor **0/8**、TwoD **9/11**、ED-WF-07／08 及�
 
 PR review followup 補強最大 Clip 閉包成本、無關損壞來源下的可用選項，以及 ID 排序／歷史後的
 切片選取；詳見[review 紀錄](../../Tools/Build/evidence/EditorWorkflow/ED-WF-AtlasClip-Review-Linux-2026-11-16.md)。
+
 
 ## 2D 進階整合（2026-12-02）
 
