@@ -1,4 +1,4 @@
-# Independent AAC decoding — native validation pending
+# Independent AAC decoding — selected Linux native acceptance ✅
 
 The [decoder contract](../../Engine/MediaDecoder/README.md#independent-aac-lc-audio-segments) adds
 real memory-only independent AAC-LC fMP4 decoding with no new FFmpeg libraries. The shared strict
@@ -24,7 +24,16 @@ count; this does not certify arbitrary encoder priming/edit-list origin or gaple
 The captured sink is real PCM submission, with no physical audio claim. Normal OFF/headless profiles
 retain no decoder sources; configured SDK graphs inspect both Audio.cpp and Decoder.cpp only when ON.
 
-Native acceptance is pending. The strict manual cloud recipe requires65client/27headless per link
+Native acceptance passed ✅ at source `b7c548444804c248bb08bb7fe4520d586309db1a` in manual
+[Cloud Action 47301246990](https://github.com/jimlee1972/Nexora/actions/runs/47301246990):65client/27headless per link mode,184 required executions,
+zero skips/failures/errors. Both clients passed actual AAC/worker/HTTP/mixer and existing H264/HTTP
+regressions; all four passed configured SDK/stripping graphs. Downloaded JSON/JUnit independently
+matched exact source/recipe/required names, AAC reference and actual HTTP/mixer output markers,
+actual ONNX/FFmpeg/ICU/font SDK identities and actual linked codec/ICU versions.
+[PR879](https://github.com/jimlee1972/Nexora/pull/879) merged as `c696bab983c140a0ab1ca55e7568bb72c8f31ee2` with an identical tested tree.
+The [durable receipt](../Hardening/aac-decoder-native-acceptance-2026-12-04.json) retains four actual
+successful job identities, artifact hashes and evidence hashes. Unselected native GPU/2D matrices
+were not executed or claimed. The strict manual cloud recipe requires65client/27headless per link
 mode,184 required executions, retaining the earlier178 cases. No local native configure/build,
 CTest, codec/fixture generation or engine execution was run. Physical/non-Linux, muxed audio/video,
 device A-V clocks, DASH audio adaptation, continuous codec state, live/DRM, production quality/SLO

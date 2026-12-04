@@ -150,4 +150,4 @@ The optional higher-level [MediaDecoder AAC profile](../MediaDecoder/README.md#i
 returns owning normalized interleaved PCM at its native rate for explicit RegisterPcm consumption.
 Runtime gains no decoder dependency. The host still owns sample registration/residency, voice timing,
 output lifetime and physical audibility. [HTTP/codec/mixer sample validation](../../Tests/MediaDecoder/audio-decoder-validation.md)
-is pending; no streaming/device A-V clock is introduced.
+passed ✅ both selected Linux client link modes; no streaming/device A-V clock is introduced.
