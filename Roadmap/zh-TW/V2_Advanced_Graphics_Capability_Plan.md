@@ -5,10 +5,9 @@
 Source85fa 手動 Build47254790752 有必要的 Windows mimalloc worker 失敗：
 313項＝304通過＋8跳過＋1失敗。舊 driver 未保留實際退出碼／輸出，原因維持未判定；
 PR858 保持草稿。已實作有大小上限的測試專用失敗紀錄與獨立控制，11項本機純測試通過；
-雲端實際程序驗收及最終來源完整CI仍待完成。
+雲端實際程序驗收已於下列來源888159ca通過；最終整合來源完整CI仍待完成。
 [原始失敗與診斷範圍](../../Tools/Production/distributed-cook-acceptance.md#preserved-windows-failure-and-diagnostic-retention-2026-12-04)。
 先前 source3ab3 成功僅適用該來源；原始失敗與所有完整父項仍未結案。
-
 
 狀態：V2-GFX-1 與有界 V2-GFX-2 實作施工中；五個完整驗收 gate 仍全部待完成。
 新增日期：2026-10-16。
@@ -16,6 +15,12 @@ PR858 保持草稿。已實作有大小上限的測試專用失敗紀錄與獨�
 本文件為 V2 完整規劃與 AI 施工規劃共同採用的規範性範圍擴充，將尚缺的 DirectX 世代
 渲染能力納入 V2 交付。V3 可延伸這些系統，但不再是首次交付目標。本文件規劃後續實作，
 不宣稱規劃中的原生路徑已可用；已交付的 contract 變更另記錄如下。
+
+✅ Windows 測試專用紀錄來源888159ca 通過手動47262131760：原始正向worker案例、
+11項純測試與真實401／exit1控制均通過；暫存目錄清除後兩份收據仍可讀取。
+附件15807970294／1,187位元組與上傳雜湊已核對。此支援範圍不判定原85fa失敗原因，
+也不取代最終整合來源完整CI／交付。詳見
+[對應來源證據](../../Tools/Production/distributed-worker-failure-evidence.json)。
 
 ### 原生關閉完整來源已驗證；最新 main 整合待驗收（2026-12-04）
 
@@ -126,7 +131,6 @@ fixture 驗證身分、WARP 主機真正耗盡相容硬體的回報、輸出見�
 
 CI 清理僅將本次介面卡策略分支的精確名稱加入既有自有清單；owner／同儲存庫／即時 ref
 檢查會保留最新 head 的兩種事件與其他貢獻者工作。
-
 
 ### 已回收 Vulkan Descriptor Pool 儲存空間 — 2026-10-17
 
@@ -765,7 +769,6 @@ Khronos Object／Synchronization Validation 14/14 通過（15.65s），確認 33
 Validation Error／VUID／同步危害。Windows 原生 Work Graph 執行仍待完成；Linux 後備回報
 enabled=0、dispatches=0。通用 Graph／Graphics Node、新 Profile、實機預算及所有完整 Gate 維持開放。
 
-
 Work Graph 候選版本已接上 PR632 最新 Barrier／Mesh／VRS 整合來源。重新執行 Development
 Configure／Build 與完整 CTest **218/218** 通過，零失敗／略過（133.84s），Shipping
 Minimal／Monolithic LTO 與專項契約／Profile **8/8** 通過。Khronos Object／Sync 原生選項
@@ -888,13 +891,11 @@ barrier 模式45次 refit（原有36加九次往返）與18次場景 compaction�
 條件式語法通過；最終本機與 hosted 驗收記錄於下方。一般／OMM compaction、
 實體預算／裝置遺失與完整 V2-GFX-3 維持未完成。
 
-
 ✅ Opt-in API／所有權 contract 與經 SDK 語法檢查的有界建構已實作。本機原生 Vulkan／Slang／Zig
 Development configure／build 與 Xvfb 完整 CTest225/225通過，零失敗／略過（121.89秒）；
 Shipping Minimal／Monolithic LTO、釘選 SDK／Windows 條件式語法、文件16/16、cleanup35/35、
 雙語 Markdown 與格式／diff 皆通過。CI 清理僅增加本次自有壓縮分支的精確名稱，保留最新 head
 兩種事件、其他 actor 與相似名稱分支。最終 hosted compaction 驗收見下方。
-
 
 整合 runtime 准入 refit 與明確完整重建後，compaction 要求已准入的私有更新配方，更新／重建
 保留兩種場景旗標；system runtime 的 opt-in／compaction 在 GPU 工作前拒絕。上述整合本機
@@ -941,7 +942,6 @@ Fixture 對1／2／8三角形的 pipeline／inline 與可用 SER 模式各進行
 cleanup33/33、雙語 Markdown 與格式／diff 皆通過。私有 Windows 驗收要求全部三種 ray 模式
 與每種 barrier 模式恰好36次原生 refit；最終 hosted 驗收記錄於下方。
 一般更新、通用 AS compaction、光照、實體效能／裝置遺失驗收及完整 V2-GFX-3 維持未完成。
-
 
 CI 清理另外僅納入本次自有 refit 分支的精確名稱，沿用即時 ref 保護，保留最新 head 的兩種
 事件、其他 actor／儲存庫與名稱相似的分支。

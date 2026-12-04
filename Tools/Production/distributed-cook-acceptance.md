@@ -53,7 +53,6 @@ tracked preset overrides or workflow triggers change. Windows/macOS file-lock an
 still require hosted CI; this Linux evidence does not claim they ran. Terminal-record retention
 administration and actual shader/HLOD tool adapters remain open.
 
-
 ## Preserved Windows failure and diagnostic retention (2026-12-04)
 
 Source `85fa76a44435d2609f4f6b721c40c58d6aa7de30`, original manual
@@ -70,8 +69,9 @@ was byte-identical to fully passing source3ab3. Decoded retained job-log SHA-256
 This source is **not qualified for merge**, regardless of other passing jobs. The original run,
 inputs/oracles/deadlines and failure remain intact; no original native rerun/cancellation is used.
 The new test-only [retention contract](README.md#leased-raw-cook-workers) adds bounded redacted
-postmortems and an independent wrong-credential control. Local11 pure mock/SQLite guards pass;
-actual hosted Windows control acceptance, final-source full CI and PR858 delivery are pending.
+postmortems and an independent wrong-credential control. Local11 pure mock/SQLite guards pass.
+Actual hosted Windows control acceptance is recorded below; final-source full CI and PR858 delivery
+remain pending.
 A later pass proves only its own source/conditions and does not classify this original failure,
 close separate readiness issue `nexora-y99`, or close any full Editor/V2 milestone.
 
@@ -83,5 +83,18 @@ fixture deletion. The run nevertheless **fails**: the new pure guard's own SQLit
 commits without closing its handle, producing Windows `PermissionError` during temporary-directory
 cleanup. This is a classified defect in the added mock fixture, not evidence about the older85fa
 worker failure. The fixture now uses `closing` around its transaction and explicitly unlinks the
-database after snapshot checks. Corrected-source hosted acceptance remains pending; the initial
-failed diagnostic attempt is retained without rerun/cancellation.
+database after snapshot checks. At this failed source, corrected-source hosted acceptance remained
+pending; the initial failed diagnostic attempt is retained without rerun/cancellation.
+
+✅ Corrected diagnostic source `888159ca9b76778e8199809ab5c8b18311fc743a`, manual
+[run47262131760](https://github.com/jimlee1972/Nexora/actions/runs/47262131760), attempt1,
+job144803887656: original positive worker fixture,11 pure guards and independent real wrong-token
+retention control all pass on Windows/Python3.15.2. Four unrelated native suites are intentionally
+not selected. The control observes401/exit1 and the unchanged exit assertion, then reads/hashes
+both525-byte fixture and679-byte worker reports **after** temporary-directory removal. All bounded
+content/source/run/redaction assertions pass in the hosted runner. Uploaded ZIP15807970294 is
+1,187 bytes, SHA-256 `53940582f6fb0a6410856de35c38812343e2dc441ebf80374417e4483ea8707c`,
+matching the upload log and actual artifact metadata. This computer inspected the decoded log and
+metadata; it did not download the ZIP. [Machine-readable source-bound proof](distributed-worker-failure-evidence.json)
+records both JSON hashes and the initial failed diagnostic attempt. This validates diagnostic
+retention only; final integrated-source full CI/delivery and the older85fa failure's cause remain open.

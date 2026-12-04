@@ -5,10 +5,15 @@
 Source85fa 手動 Build47254790752 有必要的 Windows mimalloc worker 失敗：
 313項＝304通過＋8跳過＋1失敗。舊 driver 未保留實際退出碼／輸出，原因維持未判定；
 PR858 保持草稿。已實作有大小上限的測試專用失敗紀錄與獨立控制，11項本機純測試通過；
-雲端實際程序驗收及最終來源完整CI仍待完成。
+雲端實際程序驗收已於下列來源888159ca通過；最終整合來源完整CI仍待完成。
 [原始失敗與診斷範圍](../../Tools/Production/distributed-cook-acceptance.md#preserved-windows-failure-and-diagnostic-retention-2026-12-04)。
 先前 source3ab3 成功僅適用該來源；原始失敗與所有完整父項仍未結案。
 
+✅ Windows 測試專用紀錄來源888159ca 通過手動47262131760：原始正向worker案例、
+11項純測試與真實401／exit1控制均通過；暫存目錄清除後兩份收據仍可讀取。
+附件15807970294／1,187位元組與上傳雜湊已核對。此支援範圍不判定原85fa失敗原因，
+也不取代最終整合來源完整CI／交付。詳見
+[對應來源證據](../../Tools/Production/distributed-worker-failure-evidence.json)。
 
 ### 原生關閉完整來源已驗證；最新 main 整合待驗收（2026-12-04）
 
@@ -640,7 +645,6 @@ Windows MSVC 揭露兩個測試檔中的四處隱式數值轉換。第一次修�
 與 17 個實作／建置／測試檔中的 15 個，維持 `8448806d` 的 14 項關卡基準。
 機器紀錄分開標示來源範圍；合併前仍須取得最終提交的新 CI。
 
-
 ## ✅ 設定式 Editor 原生 SDK 原始碼重載（2026-11-15）
 
 支援工作 `nexora-whr.8.3.8` 在舊程式碼退役前，加入完整候選綁定與畫面准入。
@@ -682,7 +686,6 @@ Workflow **5/9**、圖形化 Editor **0/8**、TwoD **9/11**、ED-WF-07／08 及�
 
 PR review followup 補強最大 Clip 閉包成本、無關損壞來源下的可用選項，以及 ID 排序／歷史後的
 切片選取；詳見[review 紀錄](../../Tools/Build/evidence/EditorWorkflow/ED-WF-AtlasClip-Review-Linux-2026-11-16.md)。
-
 
 ## 2D 進階整合（2026-12-02）
 

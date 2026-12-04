@@ -1,5 +1,19 @@
 # Native Editor close during SDK compilation
 
+## Current integration unqualified; diagnostic retention verified (2026-12-04)
+
+Current PR858 head85fa has a mandatory Windows mimalloc worker failure in original full manual
+Build47254790752, attempt1 (313=304 passed+8 skipped+1 failed); original actual exit/streams
+were not retained, so cause remains unclassified. Original run/inputs/oracles/deadlines are preserved.
+✅ Separate test-only diagnostic source888159ca passes Windows manual47262131760: original
+positive worker fixture,11 pure guards and actual401/exit1 negative retention control. Two JSON
+reports survive fixture cleanup; upload artifact15807970294/1,187 bytes/SHA match actual metadata.
+The initial new mock-fixture cleanup failure at source2b8ab934/run47261900248 is preserved and
+fixed without changing production behavior. See [exact supporting evidence](../../../Production/distributed-worker-failure-evidence.json)
+and [failure/control scope](../../../Production/distributed-cook-acceptance.md#preserved-windows-failure-and-diagnostic-retention-2026-12-04).
+Final integrated-source full CI/actual receipts/reviews/delivery remain pending. Source3ab3 success
+below applies to that earlier source; no old failure or full Editor/ED-WF/physical/visual gate closes.
+
 Status: ✅ focused native close and original receipt inspection pass at source
 `199d9fe8faab8ef44ce09f47cb176d87c70191ff`. Final-source full Build, reviews and PR858 delivery
 were pending at that initial source. ✅ Subsequent source3ab3 full Build and five actual
@@ -46,7 +60,6 @@ That baseline verifies the existing SDK33 Stop-then-close workflow; this new dir
 compiling case is a separate acceptance. Image/nativeOS2x/physical/clean-host/full ED-WF parents
 and the original unclassified ray failure remain outside the accepted scope.
 
-
 Actual focused evidence — 2026-12-04
 
 ✅ Manual [native run47238333063](https://github.com/jimlee1972/Nexora/actions/runs/47238333063),
@@ -81,7 +94,6 @@ does not qualify a later source automatically. Full final-source manual Build an
 Linux archive/log audits, then required reviews and expected-head delivery remain required.
 Live project-switch, rendered-image review, nativeOS2x, physical/clean-host and full ED-WF
 parents remain unaccepted; all original failures and other contributors' claims remain intact.
-
 
 Subsequent complete source3ab3; newer-main integration still required
 

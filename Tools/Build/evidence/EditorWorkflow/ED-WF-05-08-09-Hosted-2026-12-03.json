@@ -5773,5 +5773,33 @@
     "native_OS_2x": false,
     "physical_clean_host": false,
     "original_ray_cause_repaired": false
+  },
+  "current_85fa_failure_and_separate_diagnostic": {
+    "status": "unqualified: mandatory Windows mimalloc worker failure at current PR858 source85fa",
+    "original_failure": {
+      "source": "85fa76a44435d2609f4f6b721c40c58d6aa7de30",
+      "run": 47254790752,
+      "attempt": 1,
+      "job": 144779441705,
+      "case": "build.distributed_cook_workers",
+      "registered": 313,
+      "passed": 304,
+      "skipped": 8,
+      "failed": 1,
+      "not_run": 0,
+      "seconds": 20.79,
+      "cause": "unclassified",
+      "decoded_log_bytes": 240181,
+      "decoded_log_sha256": "49957c6d6193f5a6c73b54270409aa0708914b48f0dcc6599756797602f1fd78"
+    },
+    "independent_diagnostic_source": "888159ca9b76778e8199809ab5c8b18311fc743a",
+    "independent_diagnostic_run": 47262131760,
+    "diagnostic_scope_passed": true,
+    "diagnostic_native_engine_acceptance": false,
+    "original_failure_cause": "unclassified",
+    "final_integrated_source_full_ci_accepted": false,
+    "pr858_delivered": false,
+    "latest_main_integrated_in_diagnostic_branch": "6915dd00e23f5d7834f593e66f5c094ad548db1c",
+    "diagnostic_record": "../../../../Tools/Production/distributed-worker-failure-evidence.json"
   }
 }

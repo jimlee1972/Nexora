@@ -5,10 +5,15 @@
 Source85fa manual Build47254790752 has a mandatory Windows mimalloc worker failure:
 313=304 passed+8 skipped+1 failed. Actual exit/streams were not retained by the old driver;
 cause remains unclassified. PR858 stays draft. Bounded test-only failure retention/control is
-implemented with11 local pure guards; hosted process acceptance and final-source full CI remain
-pending. [Preserved failure and diagnostic scope](../../Tools/Production/distributed-cook-acceptance.md#preserved-windows-failure-and-diagnostic-retention-2026-12-04).
+implemented with11 local pure guards; hosted process acceptance passes at source888159ca below.
+Final integrated-source full CI remains pending. [Preserved failure and diagnostic scope](../../Tools/Production/distributed-cook-acceptance.md#preserved-windows-failure-and-diagnostic-retention-2026-12-04).
 Earlier source3ab3 success stays source-specific; original failures and all broader gates stay open.
 
+✅ Windows test-only retention source888159ca passes manual47262131760: original positive
+worker fixture,11 pure guards and real401/exit1 control; two reports survive fixture cleanup.
+Artifact15807970294/1,187 bytes/upload SHA verified. This supporting diagnostic scope does not
+classify the original85fa failure or replace final integrated-source full CI/delivery. See
+[source-bound proof](../../Tools/Production/distributed-worker-failure-evidence.json).
 
 ### Full native-close source verified; latest-main integration pending (2026-12-04)
 
@@ -714,7 +719,6 @@ rebuilt Monolithic 11 pass. All runtime/native sources and 15 of 17 implementati
 build/test files remain unchanged from the 14-gate baseline at `8448806d`. The machine
 receipt separates these source scopes. Fresh final-head CI remains required before merge.
 
-
 ## ✅ Configured Editor native SDK source reload (2026-11-15)
 
 Supporting `nexora-whr.8.3.8` adds complete candidate binding/frame admission before old code
@@ -761,7 +765,6 @@ and the [source/acceptance receipt](../../Tools/Build/evidence/EditorWorkflow/ED
 
 PR review followup covers maximum Clip closure cost, usable choices despite unrelated broken
 sources and slice selection across ID sorting/history; see the [review record](../../Tools/Build/evidence/EditorWorkflow/ED-WF-AtlasClip-Review-Linux-2026-11-16.md).
-
 
 ## Advanced 2D integration (2026-12-02)
 

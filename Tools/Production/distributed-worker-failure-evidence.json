@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "source": "888159ca9b76778e8199809ab5c8b18311fc743a",
+  "run": 47262131760,
+  "attempt": 1,
+  "job": 144803887656,
+  "url": "https://github.com/jimlee1972/Nexora/actions/runs/47262131760",
+  "conclusion": "success",
+  "scope": "Windows Python3.15.2 original worker acceptance,11 pure guards and independent actual wrong-credential retention control",
+  "original_positive_worker_fixture_passed": true,
+  "pure_guards": 11,
+  "required_steps": [
+    "Require the original independent cook worker acceptance",
+    "Check failure evidence guards without worker execution",
+    "Require actual negative control retention after fixture cleanup",
+    "Retain bounded cook worker JSON postmortems"
+  ],
+  "control": {
+    "actual_http_status": 401,
+    "actual_worker_exit": 1,
+    "fixture_cleaned": true,
+    "original_assertion_preserved": true,
+    "retained_reports": [
+      {
+        "bytes": 525,
+        "name": "fixture-8544-1796356274321658600.json",
+        "sha256": "15975fcfd121f77ffefa0ad5e6f640d0b9835886bf099029262280db3ac206de"
+      },
+      {
+        "bytes": 679,
+        "name": "worker-8544-1796356274314987000.json",
+        "sha256": "30aac49a03a1f0707523485942e9bc261b7a158fe9881cf318b56d6818637ce9"
+      }
+    ],
+    "scope": "expected negative control; not a product failure or native engine acceptance"
+  },
+  "artifact": {
+    "id": 15807970294,
+    "name": "distributed-cook-windows-control-47262131760-1",
+    "bytes": 1187,
+    "sha256": "53940582f6fb0a6410856de35c38812343e2dc441ebf80374417e4483ea8707c"
+  },
+  "decoded_job_log": {
+    "bytes": 25936,
+    "sha256": "15424788d57aea511809d854d492931329e9649e33df75da09f9796ea0a53e5f"
+  },
+  "retained_json_read_and_hashed_in_hosted_runner": true,
+  "artifact_zip_downloaded_to_this_computer": false,
+  "native_engine_or_editor_executed": false,
+  "final_integrated_source_full_ci_accepted": false,
+  "original_native_run_rerun_or_cancelled": false,
+  "original_85fa_failure": {
+    "source": "85fa76a44435d2609f4f6b721c40c58d6aa7de30",
+    "run": 47254790752,
+    "attempt": 1,
+    "job": 144779441705,
+    "case": "build.distributed_cook_workers",
+    "registered": 313,
+    "passed": 304,
+    "skipped": 8,
+    "failed": 1,
+    "not_run": 0,
+    "seconds": 20.79,
+    "cause": "unclassified",
+    "decoded_log_bytes": 240181,
+    "decoded_log_sha256": "49957c6d6193f5a6c73b54270409aa0708914b48f0dcc6599756797602f1fd78"
+  },
+  "initial_diagnostic_failure": {
+    "source": "2b8ab9344108036fd9f84c182bdbc9301c19e853",
+    "run": 47261900248,
+    "attempt": 1,
+    "job": 144803119616,
+    "conclusion": "failure",
+    "cause": "new pure test writer connection committed without closing, causing Windows cleanup PermissionError",
+    "original_positive_and_actual_negative_control_passed": true,
+    "run_rerun_or_cancelled": false
+  },
+  "full_EDWF_parents_accepted": false,
+  "old_readiness_issue_resolved": false,
+  "original_ray_cause_resolved": false,
+  "native_OS_2x_or_physical_clean_host_accepted": false
+}

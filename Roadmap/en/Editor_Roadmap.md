@@ -5,10 +5,15 @@
 Source85fa manual Build47254790752 has a mandatory Windows mimalloc worker failure:
 313=304 passed+8 skipped+1 failed. Actual exit/streams were not retained by the old driver;
 cause remains unclassified. PR858 stays draft. Bounded test-only failure retention/control is
-implemented with11 local pure guards; hosted process acceptance and final-source full CI remain
-pending. [Preserved failure and diagnostic scope](../../Tools/Production/distributed-cook-acceptance.md#preserved-windows-failure-and-diagnostic-retention-2026-12-04).
+implemented with11 local pure guards; hosted process acceptance passes at source888159ca below.
+Final integrated-source full CI remains pending. [Preserved failure and diagnostic scope](../../Tools/Production/distributed-cook-acceptance.md#preserved-windows-failure-and-diagnostic-retention-2026-12-04).
 Earlier source3ab3 success stays source-specific; original failures and all broader gates stay open.
 
+✅ Windows test-only retention source888159ca passes manual47262131760: original positive
+worker fixture,11 pure guards and real401/exit1 control; two reports survive fixture cleanup.
+Artifact15807970294/1,187 bytes/upload SHA verified. This supporting diagnostic scope does not
+classify the original85fa failure or replace final integrated-source full CI/delivery. See
+[source-bound proof](../../Tools/Production/distributed-worker-failure-evidence.json).
 
 ### Full native-close source verified; latest-main integration pending (2026-12-04)
 
@@ -383,7 +388,6 @@ replacement; actual failed inputs and pre-cleanup context are retained. Complete
 acceptance remains open. Separate soak32/Prefab diagnostics pass without reproduction and do not
 repair the six failures; preserve the full failed cohort and original deadlines.
 
-
 ✅ Game motion evidence and post-deadline native startup context pass full Linux qualification, **571/571 (6863.80s)**.
 Independent leaves `.38.19.1` / `.38.16.1` preserve actual Game before/last pixels, original phase
 clocks and bounded owning process/X11 state, without changing input, outcomes or deadlines.
@@ -391,7 +395,6 @@ Five related native cases pass 5/5 in 228.11s; actual Editor-help negatives reta
 15s startup failure even when evidence writing fails. A visual-only X11 occlusion retains the
 original 3s Game pixel failure and both actual samples. These checks do not repair diagnostic
 parents. Current complete26-input qualification passes; final-head review and publication remain required.
-
 
 The fifth twenty-five-input full cohort finishes **570/571 in 6681.97s**, exit8, with no skips or
 per-case retries. Unchanged Showcase refraction restoration fails its original five-second
@@ -402,7 +405,6 @@ cause with earlier motion failure is assumed. The verified1361-file whole archiv
 the prepared external diagnostic remains unexecuted at archival. Actual33 SDK replacements,
 70 reimports and interleaved5 replacements/13 publications pass with clean scopes; these passes
 do not override the failed full gate or close any of the six supporting leaves.
-
 
 ✅ Native Showcase comparison failure evidence passes full Linux qualification, **571/571 (6863.80s)** (`nexora-gu7.38.18.1`).
 The original failing reference/last pixels, five-second capture/probe timing and owning process
@@ -437,7 +439,6 @@ records the complete delivery gate. Physical input acceptance remains separate.
 
 Local crash/game-log persistence is tracked in [Crash Logging Delivery](Crash_Logging_Delivery_Plan.md). It includes native gameplay callback capture and keeps platform/physical-host gates separate; it does not complete this roadmap’s broader milestones.
 
-
 ### ✅ Unity-style Editor input (supported scope accepted)
 
 [Issue #759](https://github.com/jimlee1972/Nexora/issues/759) is implemented by
@@ -454,7 +455,6 @@ orientation widget, maximized view and a new XY 2D mode remain outside this chan
 Physical clean-host acceptance is NOT_RUN; the validated input ZIP is not the final workflow ZIP.
 See [Editor controls](../../Apps/Editor/README.md#unity-style-editor-input-issue-759).
 This supporting task does not alter the 5/9 workflow count or 0/8 Editor milestone count.
-
 
 
 ### Script workflow and Sprite integration work orders (2026-10-31)
@@ -476,7 +476,6 @@ real native frames/gameplay updates and normal close, repeated after ZIP extract
 Validation results are recorded in the PR; hosted evidence is separate from physical clean-host
 acceptance. Complete Editor milestones remain 0/8.
 
-
 ### Approved branding and native startup (2026-10-27)
 
 ✅ The approved reference has path-based SVG wordmark/n sources, transparent PNGs and seven
@@ -491,7 +490,6 @@ actual ZIP extraction, shipped-tool script compilation and 1,200-frame Editor Pl
 [Scoped evidence](../../Tools/Build/evidence/NexoraBrandStartup-2026-10-27.md).
 [Hidden-startup repair contract](../../Tools/Build/evidence/EditorStartupHandoff-2026-10-28.md).
 Physical DPI/taskbar/clean-host acceptance remains open; Editor milestones remain 0/8.
-
 
 ### Icon actions and compact Transform (2026-10-27)
 
@@ -698,7 +696,6 @@ Pause/Step/input, unchanged authoring files and concurrent 3D source pixels, and
 validation errors. Authored Sprite persistence, Tilemap binding, seamless DLL reload and physical
 acceptance remain open; ED/2D milestone counts are unchanged. [Contract](../../Apps/Editor/README.md#bounded-2d-game-view)
 and [evidence](../../Tools/Build/evidence/EditorEDM3-GameTwoDPreview-Linux-2026-10-16.md).
-
 
 ✅ The same main Play owner now adds gameplay UI to the selected 2D Game canvas, remaps immutable
 UI texture identities and retires them between frames. Scene/pool sprites use the canvas above
@@ -2309,7 +2306,6 @@ creates property widgets; unknown components retain raw data instead of being si
     and physical-host acceptance remain open.
     [Linux evidence](../../Tools/Build/evidence/EditorEDM4-ProjectUpgradePreview-Linux-2026-10-10.md).
 
-
   - ✅ SignedExtensionHost now verifies canonical signed identity/version/ABI/target/permission/
     dependency manifests and the actual artifact SHA-256 before native loading. Current trust/policy
     revisions are rechecked; Linux uses exact owning sealed memfd images with unique live identities,
@@ -3105,7 +3101,6 @@ rebuilt Monolithic 11 pass. All runtime/native sources and 15 of 17 implementati
 build/test files remain unchanged from the 14-gate baseline at `8448806d`. The machine
 receipt separates these source scopes. Fresh final-head CI remains required before merge.
 
-
 ## ✅ Configured Editor native SDK source reload (2026-11-15)
 
 Supporting `nexora-whr.8.3.8` adds complete candidate binding/frame admission before old code
@@ -3175,7 +3170,6 @@ and the [source/acceptance receipt](../../Tools/Build/evidence/EditorWorkflow/ED
 
 PR review followup covers maximum Clip closure cost, usable choices despite unrelated broken
 sources and slice selection across ID sorting/history; see the [review record](../../Tools/Build/evidence/EditorWorkflow/ED-WF-AtlasClip-Review-Linux-2026-11-16.md).
-
 
 ## Advanced 2D integration (2026-12-02)
 
