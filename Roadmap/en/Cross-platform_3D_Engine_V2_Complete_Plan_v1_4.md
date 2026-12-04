@@ -7611,3 +7611,13 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > identities were independently verified. Native Vulkan/DX12 outputs
 > and macOS compilation/offline Metal are separate evidence. Full parallel recording, graph-owned
 > asynchronous retirement, queue-family/timeline/aliasing integration and physical/full gates stay open.
+
+> **Owned deferred RenderGraph completion — manual cloud acceptance pending:**
+> Explicit ExecuteDeferred returns a move-only owner for final-cohort completion and graph-created
+> textures. It joins all recording jobs, uses admitted RHI SubmitOwned, waits once before successor
+> callbacks, caps cohorts at64 and collects commands before transient release. Legacy Execute stays
+> synchronous. Graph/pool teardown, move/retry/destructor/quarantine and cancellation/error lifetimes
+> have dedicated portable contracts; actual graphics pixels and Compute/WAW/Indirect CPU-oracle
+> paths require276 regular plus116 focused executions (392 total). See
+> [contract/native validation](../../Tests/Renderer/deferred-graph-validation.md). Physical/Metal-device,
+> native queue-family/timeline/aliasing, performance and full parallel/V2-GFX acceptance stay open.
