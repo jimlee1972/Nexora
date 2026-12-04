@@ -2627,3 +2627,13 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > the actual Runtime residency consumer.
 > See [contract and validation](../../Tests/AI/navmesh-funnel-validation.md). Off-mesh links, clearance/
 > Recast/obstacles, global/geodesic optimality and full production V2-M7 remain open.
+
+
+> **Independent AAC CPU decoding authored — validation pending (2026-12-04):** The optional
+> MediaDecoder adds real memory-only AAC-LC mono/stereo8–48kHz decoding into owning normalized PCM,
+> sharing the bounded fMP4/custom-AVIO contract and existing FFmpeg SDK (explicit5.1+ channel-layout
+> floor). A single-slot Core owner preserves cancellation/epoch/lifetime rules. Independent CLI sample,
+> tone/channel/clipping, worker and actual HLS HTTP-to-GameplayAudio capture cases enter65client/
+> 27headless per link mode (184 executions), pending manual acceptance. See
+> [contract and validation](../../Tests/MediaDecoder/audio-decoder-validation.md). Physical audibility,
+> muxed A/V/device clocks, gapless encoder-priming continuity, live/DRM and full V2-M9 remain open.

@@ -1,4 +1,4 @@
-# CPU fMP4 video decoder contract
+# CPU independent fMP4 decoder contract
 
 `Nexora::MediaDecoder` is an optional client composition above MediaStreaming, controlled by
 `NEXORA_ENABLE_MEDIA_DECODER=OFF` by default. Explicit ON requires MediaStreaming; missing transport,
@@ -6,8 +6,8 @@ headless and Shipping Minimal/Dedicated force OFF. Shipping Full permits ON/Mono
 the target/source and all codec SDK discovery. Configured SDK tests are additionally opt-in via
 `NEXORA_MEDIA_DECODER_PROFILE_TESTS=ON` (or an enabled decoder), so ordinary default-OFF tests
 do not require this optional SDK. The cloud headless graph gate explicitly opts in with installed SDKs. MediaStreaming and Runtime gain no reverse dependency.
-The module uses real software FFmpeg5+ through pkg-config libavformat≥59/libavcodec≥59/libavutil≥57/
-libswscale≥6, declared as FFmpeg::CPU. No codec binaries are downloaded or bundled by the engine.
+The module uses real software FFmpeg5.1+ through pkg-config libavformat≥59.27.100/
+libavcodec≥59.37.100/libavutil≥57.28.100/libswscale≥6.7.100, declared as FFmpeg::CPU. No codec binaries are downloaded or bundled by the engine.
 Hosts supply maintained, appropriately licensed libraries/codec configuration for their distribution.
 
 `DecodeVideoSegment(encoded, limits, token)` is a synchronous worker API over owning transport
@@ -27,7 +27,8 @@ or unspecified matrices and MPEG/JPEG/unspecified range are accepted. swscale ex
 source range/matrix into tightly packed opaque RGBA8 at unchanged dimensions. Native h264 is selected
 by name, uses one codec thread/no hardware context, a pixel cap and strict error recognition.
 No GPU textures, HDR/10-bit, other pixel layouts/codecs, rotation/crop application, interlace quality,
-audio decoding, DRM, live stream or cross-segment reference frames are provided by this profile.
+multiplexed audio/video, DRM, live stream or cross-segment reference frames are provided by this
+video profile. The independent AAC audio profile is specified separately below.
 
 The host must supply independent segments with matching initialization and authored catalog timing.
 The first emitted presentation timestamp anchors ticket.start; later best-effort PTS deltas preserve
@@ -81,3 +82,46 @@ the ten configured SDK/feature graphs (142 total required executions). The manua
 JSON/JUnit; CPU tests compare actual linked versions and independent CLI pixels/ffprobe counts.
 Physical GPU/texture/display/audio, mobile/platform, production codec quality/SLO and full V2-M9
 acceptance remain open.
+
+
+## Independent AAC-LC audio segments
+
+`Audio.h` adds DecodeAudioSegment over the same copied EncodedSegment/ticket and cancellation token.
+Audio and video share the exact strict top-level box checks, bounded custom seekable AVIO and
+no-URL/path/nested-open policy. A private native session closes codec/frame/packet before its
+format/custom I/O lifetime. Existing H264 behavior and its regressions remain required. FFmpeg5.1
+is the minimum SDK for AVChannelLayout; no new library, resampler or hardware SDK is added.
+
+Only one AAC-LC stream with native software `aac` decoding is supported: standard mono/stereo,
+8–48kHz, finite planar float32, positive unchanged sample rate/layout, ≤64KiB codec extradata,
+≤2048 samples per decoded frame and one codec thread. Other codecs/profiles/layouts, multiplexed
+A/V, gap/reorder/rate changes or corrupted frames fail without partial PCM. Initial codec parameters
+must include complete AAC AudioSpecificConfig; no stream-info probe runs. MOV sample-entry channel
+counts may be unspecified or legacy values: native codec initialization supplies the effective layout,
+then every emitted frame must match that admitted layout/rate. All emitted frames drain after end-of-input.
+
+The first emitted timestamp anchors ticket.start. Subsequent source PTS must increase and match
+accumulated sample frames within one sample; the complete output must fit the authored ticket
+interval within one sample of rounding. Output owns tightly interleaved samples at the unchanged
+native rate. Finite overshoot clips to[-1,1] with an explicit clipped_samples count, compatible with
+GameplayAudio::RegisterPcm. AudioDecodeLimits may lower rate/channel/sample-frame/byte bounds:
+maximums48kHz/two channels/2,880,000 sample frames/24MiB PCM; the existing≤60s ticket,1MiB init,
+8MiB media,4096 packets and32KiB AVIO bounds remain. Native FFmpeg internal allocations/work are
+additional and are not sandboxed by output quotas. Native calls are not forcibly interrupted.
+
+AudioSegmentDecoder mirrors the video owner's one active job or one unconsumed ready result.
+Begin copies bounded immutable input and preserves caller input/live state if the borrowed pool
+rejects submission. Collect is nonblocking; Cancel and a strictly newer Reset epoch win even after
+native completion before collection. Cancelled work keeps its slot until terminal collection; old
+ticket epochs reject. Workers own input/result/token, never the owner. Destruction cancels without
+waiting; retire jobs before unloading decoder/FFmpeg code. All public calls/getters/destruction are
+single caller-thread, externally serialized/non-reentrant. Allocation and native resource retirement
+can cost caller time; there is no realtime or hard deadline claim. Errors expose no partial PCM;
+worker exceptions become Unavailable and standard synchronous allocation exceptions may propagate.
+
+Hosts explicitly register owning normalized PCM into the existing GameplayAudio/mixer and own
+scheduling, gains, voice/sample generations and output clocks. A captured sink is an actual PCM
+consumer, not evidence of physical audibility. No Runtime/MediaStreaming reverse edge is added.
+Independent fragments do not claim arbitrary encoder priming/edit-list origin, gapless cross-segment
+continuity, audio/video alignment, DASH audio adaptation, live/DRM, device clocks or full V2-M9.
+[Actual AAC/worker/HTTP/mixer validation](../../Tests/MediaDecoder/audio-decoder-validation.md) is pending.

@@ -122,3 +122,10 @@ initialized fragments through software H264 jobs and returns owning RGBA/PTS. Me
 no reverse codec dependency; transport ticket/epoch/Finish, VideoPlayer capacity/clock and external
 texture ownership stay authoritative. ✅ [Native codec/worker/HTTP composition](../../Tests/MediaDecoder/media-decoder-validation.md)
 passed both selected Linux client link modes. Device textures/audio, live/DRM and production/full V2-M9 gates remain open.
+
+
+The optional [AAC decoder](../MediaDecoder/README.md#independent-aac-lc-audio-segments) consumes
+independent audio-only fMP4 byte tickets and returns owning normalized PCM; the host explicitly
+uses the existing mixer. The transport remains codec-neutral and starts no audio device or clock.
+Its [native worker/HTTP/mixer validation](../../Tests/MediaDecoder/audio-decoder-validation.md) is pending;
+multiplexed A/V alignment, arbitrary encoder priming/gapless continuity and physical audio remain open.
