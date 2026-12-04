@@ -297,6 +297,13 @@ struct PolicyObservation final {
 
 enum class PolicyEvaluationStatus : std::uint8_t { Ready, Deferred, Unavailable, Invalid };
 
+// Source observation time, not completion time. Epoch scopes cache/results across reset/rebind.
+struct PolicyEvaluation final {
+  PolicyEvaluationStatus status{PolicyEvaluationStatus::Unavailable};
+  std::optional<std::uint64_t> source_tick{};
+  std::uint64_t epoch{};
+};
+
 class NEXORA_AI_API IPolicyRuntime {
 public:
   virtual ~IPolicyRuntime() = default;
@@ -304,6 +311,9 @@ public:
   [[nodiscard]] virtual std::uint64_t PolicyVersion() const noexcept = 0;
   virtual PolicyEvaluationStatus Evaluate(std::span<const PolicyObservation> observations,
                                           std::vector<AIAction> &actions) = 0;
+  // Synchronous providers inherit a current-tick stamp; job providers preserve capture time.
+  virtual PolicyEvaluation EvaluateAt(std::span<const PolicyObservation> observations,
+                                      std::uint64_t tick, std::vector<AIAction> &actions);
 };
 
 struct PolicyBatchResult final {
@@ -311,6 +321,8 @@ struct PolicyBatchResult final {
   std::vector<AIAction> actions;
   bool used_fallback{};
   bool reused_cached{};
+  std::optional<std::uint64_t> source_tick{};
+  std::uint64_t epoch{};
 };
 
 class NEXORA_AI_API PolicyRuntimeDriver final {
@@ -330,6 +342,7 @@ private:
   std::vector<AgentId> cached_agents_;
   std::string cached_policy_id_;
   std::uint64_t cached_policy_version_{};
+  std::uint64_t cached_epoch_{};
   std::uint64_t cached_tick_{};
   bool has_cache_{};
 };

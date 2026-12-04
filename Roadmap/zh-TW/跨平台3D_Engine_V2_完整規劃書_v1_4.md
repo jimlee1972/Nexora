@@ -4021,13 +4021,20 @@ Replay
 
 ## V2-M7 — Navigation / Crowd / AI V2
 
+> **背景 policy 工作整合 — 原生驗收待執行：** Core-only JobPolicyRuntime 擁有同步 provider、
+> 有上限的執行中／最新待處理／退役工作，以及不可變觀測快照。取消、嚴格遞增的重設／模型 epoch
+> 與有序 agent 檢查會拒絕舊結果；原始觀測 tick 在完成與共用快取重用後仍保留。
+> 已撰寫受控 worker 與實際 CPU ONNX 工作測試；40 client／21 headless 手動矩陣
+> （122 次執行）待驗收。詳見[契約與驗證](../../Tests/AI/policy-jobs-validation.md)。
+> GPU、正式模型佈署、分散式訓練與完整 V2-M7 仍待完成。
+
 > **✅ 實際 CPU ONNX policy Linux 參考實作已驗收（2026-12-04）：** 選配 AIInference 擁有
 > 真實 CPU ONNX session、不可變模型／設定身分與經驗證的 dynamic-batch float32 observation／
 > score tensor，將有限分數 argmax 接回共用 AIAction。既有 fallback cache 現會比對 agent 順序
 > 及 policy ID／版本。AI 仍僅依賴 Core，34模組 graph 保留 renderer-free headless 支援。
 > 實際推論／self-play／失敗案例、八組 profile 與缺 SDK 拒絕已於 `27ca7485` 的手動
 > Cloud Action `47260908312` 通過：每種連結模式 client38／headless19，共114次、零跳過／失敗／
-> 錯誤；四份 SDK 紀錄均符合固定 archive／檔案雜湊。詳見[契約與驗證](../../Tests/AI/onnx-policy-validation.md)。GPU／非同步推論、
+> 錯誤；四份 SDK 紀錄均符合固定 archive／檔案雜湊。詳見[契約與驗證](../../Tests/AI/onnx-policy-validation.md)。GPU 推論、
 > 已訓練策略品質、production 模型佈署與分散式訓練仍未完成。
 
 > **✅ Runtime cell 導航 Linux 參考實作已驗收（2026-12-04）：** 選配 AIIntegration owner 將
@@ -4058,7 +4065,7 @@ Replay
 > 排隊／執行中取消，以及呼叫端執行緒的過期／失敗結果發布。`ai.navigation_jobs` 驗證
 > 併發／生命週期契約及四個 worker 上的 5,000 筆查詢；驗證狀態見
 > [驗收證據](../../Tests/AI/navigation-jobs-acceptance.md)。Production NavMesh streaming
-> 與 production 模型佈署／GPU／非同步推論仍待完成。Portable
+> 與 production 模型佈署／GPU 推論仍待完成。Portable
 > multi-world self-play coordinator 現可依 world ID 推導 deterministic seed、限制每 tick 服務
 > 數量、輪轉公平排程、隔離各 world 的 deferred-policy cache，並限制環境失敗影響範圍。Production
 > training 與 distributed orchestration 仍待完成，

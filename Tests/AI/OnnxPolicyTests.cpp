@@ -1,4 +1,8 @@
+#include "Nexora/AI/PolicyJobs.h"
 #include "Nexora/AIInference/OnnxPolicyRuntime.h"
+
+#include <chrono>
+#include <future>
 
 #include <cmath>
 #include <filesystem>
@@ -273,11 +277,86 @@ void SelfPlay(const std::filesystem::path &root) {
               std::abs(forward.position.z - 0.9) < 1e-9,
           "independent expected self-play movement");
 }
+
+void ActualJobInference(const std::filesystem::path &root) {
+  using namespace std::chrono_literals;
+  nexora::core::JobSystem pool{1};
+  pool.Start();
+  JobPolicyRuntime first(pool), second(pool);
+  const auto bytes = Read(root / "valid.onnx");
+  Require(first.Bind(CreateOnnxPolicyRuntime(bytes, Config()), 1) &&
+              second.Bind(CreateOnnxPolicyRuntime(bytes, Config()), 1),
+          "own independent real sessions");
+  std::promise<void> entered, release;
+  auto released = release.get_future().share();
+  nexora::core::JobDescriptor descriptor;
+  descriptor.function = [&entered, released](const auto &) {
+    entered.set_value();
+    if (released.wait_for(8s) != std::future_status::ready)
+      throw std::runtime_error("actual ONNX queue gate timed out");
+  };
+  auto blocker = pool.Submit(std::move(descriptor));
+  struct Release {
+    std::promise<void> &p;
+    bool open{};
+    void Open() {
+      if (!open) {
+        p.set_value();
+        open = true;
+      }
+    }
+    ~Release() { Open(); }
+  } guard{release};
+  Require(entered.get_future().wait_for(3s) == std::future_status::ready, "ONNX worker blocked");
+  std::vector<PolicyObservation> right{{42, {1, 0}}}, forward{{42, {0, 1}}};
+  std::vector<AIAction> a{{999, {}}}, b = a;
+  Require(first.EvaluateAt(right, 10, a).status == PolicyEvaluationStatus::Deferred &&
+              second.EvaluateAt(forward, 10, b).status == PolicyEvaluationStatus::Deferred &&
+              a[0].action_id == 999 && b[0].action_id == 999,
+          "real sessions queued without caller execution");
+  right[0].values = {-1, -1}; // Worker keeps its owned original {1,0} input.
+  guard.Open();
+  pool.Wait(blocker);
+  pool.Stop();
+  auto x = first.EvaluateAt(right, 11, a), z = second.EvaluateAt(forward, 11, b);
+  Require(x.status == PolicyEvaluationStatus::Ready && z.status == PolicyEvaluationStatus::Ready &&
+              x.source_tick == 10 && z.source_tick == 10 && a[0].action_id == 20 &&
+              b[0].action_id == 30,
+          "actual jobs retain independent world inputs and source time");
+  PolicyRuntimeDriver driver(first, {999, {}}, 2);
+  pool.Start();
+  Require(driver.Evaluate(right, 11).used_fallback, "first background sample uses common fallback");
+  pool.Stop();
+  auto fresh = driver.Evaluate(right, 12);
+  Require(!fresh.used_fallback && fresh.source_tick == 11 && fresh.actions[0].action_id == 10,
+          "common driver consumes real background result without restamping");
+  Require(first.Reset(2), "real session epoch reset");
+  auto reset = driver.Evaluate(right, 12);
+  Require(reset.used_fallback && reset.epoch == 2, "reset invalidates real session common cache");
+  pool.Start();
+  first.EvaluateAt(right, 12, a); // Retry stopped-pool submission at same tick.
+  pool.Stop();
+  x = first.EvaluateAt(right, 12, a);
+  Require(x.status == PolicyEvaluationStatus::Ready && x.epoch == 2 && a[0].action_id == 10,
+          "real session survives reset and same-tick pool retry");
+  pool.Start();
+  first.EvaluateAt(forward, 13, a);
+  pool.Stop();
+  a = {{999, {}}};
+  Require(first.EvaluateAt(forward, 16, a).status != PolicyEvaluationStatus::Ready &&
+              a[0].action_id == 999,
+          "late actual ONNX result never extends freshness budget");
+}
 } // namespace
 int main(int argc, char **argv) {
   try {
-    Require(argc == 2, "model directory required");
+    Require(argc == 2 || (argc == 3 && std::string(argv[2]) == "--jobs"),
+            "model directory required");
     const std::filesystem::path root(argv[1]);
+    if (argc == 3) {
+      ActualJobInference(root);
+      return 0;
+    }
     ActualInference(root);
     Admission(root);
     CacheIdentity(root);
