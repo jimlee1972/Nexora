@@ -10,6 +10,15 @@ older source. The latest combined code still requires its own complete manual Bu
 receipt inspection and current-source review before PR858 delivery. Native OS2x, rendered-image,
 physical/clean-host, project-switch and full-parent gates remain open; original failures are preserved.
 
+
+Latest staged source also includes PR873/874/main2f43b438 and optional AudioPlayback, including
+changes to Runtime's shared audio event authority. Peer sourcedebff's original four logs verify
+59+59+25+25=168 selected Linux cases; cancelled installation-only attempts and original carried
+successes retain their actual identities. This does not qualify the combined Editor source.
+Source07828's original150 cloud cases and all three mimalloc profiles pass; its full native run
+47283384670 remains intact. Latest168-case full CI/receipts/review/delivery are pending. Physical
+sound, drivers, DSP, visual/device/full-parent gates and all original failures remain unaccepted.
+
 ### Preserved integration failure; full acceptance pending (2026-12-04)
 
 Source85fa manual Build47254790752 has a mandatory Windows mimalloc worker failure:

@@ -207,3 +207,26 @@ oracles and deadlines, and may use the released validation slot after fresh sour
 At most two native full producers may run concurrently. Latest-source native qualification,
 actual receipts, current review and own PR858 delivery remain pending; no earlier source's
 success classifies an original failure or closes image/device/full-parent/other-owner gates.
+
+
+### Audio composition staged while the prior native producer continues
+
+PR873/874/main2f43b438 adds optional AudioPlayback and changes the shared Runtime AudioEngine
+Master-gain/event path. Its peer native sourcedebff/run47282805815 attempt2 passes59+59+25+25=168
+selected Linux cases at recipe `4d061e1cce8e0c77743928fc81f27c95e73827b4811c09ffe6e9a35d624a2809`.
+Four original actual job logs match exact source/recipe/test sets, zero skips and upload metadata.
+The original successful client Modular/headless Monolithic job IDs/timestamps are retained;
+the latest attempt's carried alias rows are not substituted as new executions. Two original
+cancelled dependency-install jobs executed no native tests. This agent initiated no peer retry
+or cancellation. Feature/doc squash trees and current-document audit47285756051 were checked.
+CPU sink samples prove the selected PCM/event/room/lifecycle scope, not physical sound/drivers,
+DSP/streaming codecs/device clocks or full V2M9.
+
+Original source07828/full47283384670 continues unchanged. Its four actual cloud profiles pass150
+required cases; mimalloc Linux331=321 passed/10 skipped, Windows320=312 passed/8 skipped and
+macOS311=305 passed/6 skipped. All original worker/new guard/actual retention controls pass;
+original skip name sets and scoped upload metadata match. Its earlier PR-promotion waiter was
+stopped after main advanced, before any push journal or native action. New audio-integrated
+source still needs its own full manual Build, actual receipts, review and delivery. At most two
+full native producers may remain active. Original failures and all unproved parent/visual/device/
+other-owner scopes remain open; no local native/audio execution occurred.
