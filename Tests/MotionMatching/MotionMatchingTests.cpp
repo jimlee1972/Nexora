@@ -264,7 +264,7 @@ void MotorReference() {
   StandardCharacterMotor motor;
   CharacterController controller;
   CharacterState actor;
-  SkinningPalette palette;
+  presentation::SkinningPalette palette;
   Step(r, 0, 0, 0);
   double requested = 0;
   for (std::uint64_t tick = 1; tick <= 12; ++tick) {
