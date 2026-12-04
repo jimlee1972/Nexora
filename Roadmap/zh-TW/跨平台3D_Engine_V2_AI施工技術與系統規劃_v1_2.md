@@ -2752,12 +2752,14 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > V2-M8／GFX gate 仍開放。
 
 
-> **雙 clip 同步 GPU 播放已實作；原生驗收待執行（2026-12-04）：**
+> **✅ 雙 clip 同步 GPU 播放雲端參考實作已驗收（2026-12-04）：**
 > 選配 GpuSkinning 擁有兩段壓縮 clip／遮罩，以既有 SyncGroup marker／phase／leader 時鐘
 > 驅動五段 GPU 取樣／混合／階層／變形。Preview 不推進；Update 僅在原生提交成功後發布時鐘。
 > 固定 clip 順序、權重正規化、全零暫停、原子 rebind／失敗與來源／結果生命週期均有明確契約。
 > 每原生 profile36組 CPU 時鐘／姿態／頂點比對，納入四組 Vulkan／DX12 軟體及兩組離線 Metal
-> （共68次專項）及240次一般案例，目前均待驗收。詳見
+> （共68次專項）及240次一般案例，已於 `4e4fa04b` 手動 Action `47365459774` 通過：
+> 共308次、零選定跳過／失敗／錯誤；四組實際執行 Vulkan／DX12 軟體 compute，兩組 macOS
+> 編譯 C++ 及四份真正離線 Apple Metal shader。詳見
 > [契約與驗收](../../Tests/GpuSkinning/synchronized-skinning-validation.md)。多路／additive／慣性／
 > retarget／root-motion／事件／繪製／cook、實機／Metal 裝置／效能、非同步 RHI 與完整
 > V2-M8／GFX gate 仍開放。
