@@ -1,5 +1,11 @@
 # Editor 腳本工作流程與 Sprite 整合交付計畫
 
+### GPU additive pose 整合：原生驗收待完成
+
+Main923／924新增單層明確遮罩、相對參考姿勢的GPU additive路徑，保留原有nlerp位元組、可選模組邊界及資源／fence擁有權。上游來源`b1230c0a`／手動47430757783的十份原始記錄獨立核對通過282項一般及130項專項案例。四組Vulkan／lavapipe與DX12／WARP回報58案例五階段CPU姿勢／palette／normal／vertex oracle及18項原始輸入guard；原始driver另於回報成功前強制核對118份command的owned退役證據。兩組macOS僅編譯C++／ObjC++及離線Metal shader。27個選定輸入雜湊與Git checkout位元組一致，包含確定性的Windows CRLF。三項對應文件head的唯讀收集各通過38個guard，涵蓋十個原始工作／412次執行；附件ID、大小及雜湊與API中繼資料一致。此處未檢視個別JUnit／SDK／shader／binary／附件位元組。實體／Metal裝置／效能、多層additive、production state／event／history／cook／draw及完整M8／GFX仍未完成。
+
+前版來源`84c5ebc7`維持原生工作數為零且沒有dispatch journal：最新main檢查在送出Build前停止，另保留乾淨checkout。已凍結的原生來源4e4d／c413保持原樣。當前來源完整26／23／3、五項各55個guard收集及最終25項文件／唯讀檢查／審查／PR858交付待完成。原始失敗、其他認領及流程6/9、Editor0/8、TwoD9/11均不變。
+
 ### Additive local pose 整合：原生驗收待完成
 
 已合入main921／922的Foundation-only擁有式AdditivePoseMixer，由caller提供frame、編寫順序與mask；原有API、NPS1位元組與穩定C ABI保持不變。上游來源、profile腳本及280項recipe輸入保留。來源504f588e／手動47423679904的四份原始記錄獨立核對通過280項執行（每種link mode各97個client／43個headless）；兩組啟用的Linux client回報獨立1,024案例matrix／Rodrigues oracle與實際360 tick角色／motor／rollback證據，四組都通過九來源／八設定Foundation及stripping控制。八個輸入雜湊與Git一致；headless移除additive程式碼，不據此驗收其他平台／GPU／裝置／效能／完整M8。未獨立檢視JUnit／SDK／binary／附件位元組；上游Doc922的53abeca2／手動47425766254已獨立核對38項唯讀guard及280項原始案例；保留原始記錄雜湊與audit上傳中繼資料，未檢視audit附件位元組。

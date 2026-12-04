@@ -38,7 +38,10 @@
         "renderer.parallel_graph_recording",
         "renderer.graph_buffer_dependencies",
         "renderer.owned_graph_native",
-        "renderer.owned_graph_gpu_driven"
+        "renderer.owned_graph_gpu_driven",
+        "gpu_skinning.additive_packet",
+        "gpu_skinning.additive_native",
+        "gpu_skinning.additive_owned_native"
       ]
     },
     "metal-compile": {
@@ -64,7 +67,8 @@
         "renderer.owned_queue_model",
         "renderer.owned_graph_model",
         "renderer.parallel_graph_recording",
-        "renderer.graph_buffer_dependencies"
+        "renderer.graph_buffer_dependencies",
+        "gpu_skinning.additive_packet"
       ]
     }
   }

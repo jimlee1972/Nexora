@@ -68,12 +68,17 @@ def run(args):
         additive_character = proof('runtime.v2_m8_additive_pose_layers', 'ADDITIVE_CHARACTER')
         require(all(additive_character.get(k) == 1 for k in ['palette','actual_motor','root_once','inertia_interrupt',
                 'streaming_hold','rollback','same_tick','replay360']), 'incomplete actual additive character/motor/history proof')
+    gpu_additive_packet=None
+    if args.profile == 'client':
+        gpu_additive_packet=proof('gpu_skinning.additive_packet','GPU_ADDITIVE_PACKET')
+        require(gpu_additive_packet == {'reference':1,'mask256':1,'ownership':1,'canonical':1,'bounds':1,'validation_refuses':1}, 'incomplete GPU additive packet proof')
     require(source() == args.source_sha, 'source changed during native tests')
     summary = {'schema_version': 1, 'profile': args.profile, 'source_sha': args.source_sha,
                'recipe_sha256': hashlib.sha256(recipe_path.read_bytes()).hexdigest(),
                'link_mode': args.link_mode, 'configuration': cache.get('CMAKE_BUILD_TYPE'),
                'tests': required, 'status': 'passed_selected_current_source_profile',
                'continuous_24h': False, 'full_v2_accepted': False,
+               'gpu_additive_packet':gpu_additive_packet,
                'additive_pose': {'graph':additive_graph,'model':additive_model,'character':additive_character,
                     'native_cpu_executed':args.profile == 'client','gpu_additive_executed':False,
                     'source_sha256': {path:hashlib.sha256((ROOT / path).read_bytes()).hexdigest() for path in [

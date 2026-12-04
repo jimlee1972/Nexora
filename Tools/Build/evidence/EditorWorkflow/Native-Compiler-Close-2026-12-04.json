@@ -1128,5 +1128,37 @@
     "upstream_documentation_head": "53abeca24d6f069b8bfa7f46f0eaee0ccc3b2de3",
     "upstream_documentation_audit": 47425766254,
     "upstream_documentation_actual_readonly_guards": 38
+  },
+  "gpu_additive_pose_latest_main_pre_dispatch": {
+    "state": "latest GPU additive pose integrated; own native qualification pending",
+    "expected_main": "56e1464e89f34304743af9f6844ac0cc64b70cdf",
+    "upstream_native_source": "b1230c0a1c0d4aba0db68be418c1bf7f1e047db5",
+    "upstream_native_run": 47430757783,
+    "upstream_regular_cases": 282,
+    "upstream_focused_cases": 130,
+    "upstream_original_logs_verified": 10,
+    "upstream_actual_source_hashes_verified": 27,
+    "upstream_documentation_pr": 924,
+    "upstream_documentation_head": "fb257fe22b45c725c8e3de69d6c435c74c4ae78b",
+    "upstream_documentation_audits": [
+      47432009350,
+      47432014630,
+      47432267457
+    ],
+    "upstream_documentation_actual_guards_each": 38,
+    "recipe_sha256": "9bf1b669c5a0aff7a277b5d1ec310de9ce86eca0e0dccb55a852eb9c5d197164",
+    "preceding_source0": "84c5ebc781bbbd7e5a08a245e6bbb0812342ca76",
+    "preceding_source0_full_API_zero": true,
+    "preceding_source0_main_guard_stopped_before_dispatch": true,
+    "preceding_frozen_native_source": "c41322df74e6929387091200fdcdafa72de46d5d",
+    "preceding_frozen_native_full": 47419723616,
+    "new_source_full_dispatched": false,
+    "current_source_native_qualified": false,
+    "local_native_execution": false,
+    "individual_JUnit_SDK_shader_binary_or_ZIP_payload_bytes_inspected": false,
+    "physical_clean_host": false,
+    "rendered_images_inspected": false,
+    "native_OS_2x": false,
+    "full_parent_accepted": false
   }
 }

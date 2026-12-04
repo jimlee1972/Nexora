@@ -29,8 +29,17 @@ if(NEXORA_ENABLE_GPU_SKINNING)
   nexora_apply_defaults(NexoraSynchronizedSkinningTests)
   add_test(NAME gpu_skinning.sync_packet COMMAND NexoraSynchronizedSkinningTests)
   set_tests_properties(gpu_skinning.sync_packet PROPERTIES TIMEOUT 60)
+  add_executable(NexoraAdditivePoseGpuTests AdditivePoseTests.cpp)
+  target_link_libraries(NexoraAdditivePoseGpuTests PRIVATE Nexora::GpuSkinning)
+  nexora_apply_defaults(NexoraAdditivePoseGpuTests)
+  add_test(NAME gpu_skinning.additive_packet COMMAND NexoraAdditivePoseGpuTests)
+  set_tests_properties(gpu_skinning.additive_packet PROPERTIES TIMEOUT 60)
   if(NEXORA_ENABLE_SLANG AND NEXORA_ENABLE_NATIVE_BACKENDS AND
      (WIN32 OR APPLE OR NEXORA_ENABLE_VULKAN_BACKEND))
+    add_dependencies(NexoraAdditivePoseGpuTests ${NEXORA_SLANG_ARTIFACT_TARGET})
+    add_test(NAME gpu_skinning.additive_native COMMAND NexoraAdditivePoseGpuTests --native)
+    add_test(NAME gpu_skinning.additive_owned_native COMMAND NexoraAdditivePoseGpuTests --native-owned)
+    set_tests_properties(gpu_skinning.additive_native gpu_skinning.additive_owned_native PROPERTIES TIMEOUT 180)
     add_dependencies(NexoraGpuSkinningTests ${NEXORA_SLANG_ARTIFACT_TARGET})
     add_dependencies(NexoraPoseSamplingTests ${NEXORA_SLANG_ARTIFACT_TARGET})
     add_dependencies(NexoraAnimatedSkinningTests ${NEXORA_SLANG_ARTIFACT_TARGET})
@@ -59,7 +68,8 @@ if(NEXORA_ENABLE_GPU_SKINNING)
         "NEXORA_SLANG_SKINNING_DXIL_PATH=${NEXORA_SLANG_SKINNING_DXIL_OUTPUT}"
         "NEXORA_SLANG_POSE_SAMPLING_DXIL_PATH=${NEXORA_SLANG_POSE_SAMPLING_DXIL_OUTPUT}"
         "NEXORA_SLANG_POSE_PALETTE_DXIL_PATH=${NEXORA_SLANG_POSE_PALETTE_DXIL_OUTPUT}"
-        "NEXORA_SLANG_POSE_BLEND_DXIL_PATH=${NEXORA_SLANG_POSE_BLEND_DXIL_OUTPUT}")
+        "NEXORA_SLANG_POSE_BLEND_DXIL_PATH=${NEXORA_SLANG_POSE_BLEND_DXIL_OUTPUT}"
+        "NEXORA_SLANG_POSE_ADDITIVE_DXIL_PATH=${NEXORA_SLANG_POSE_ADDITIVE_DXIL_OUTPUT}")
     elseif(APPLE)
       set(skinning_native_env
         "NEXORA_SLANG_METAL_PATH=${NEXORA_SLANG_METAL_OUTPUT}"
@@ -67,7 +77,8 @@ if(NEXORA_ENABLE_GPU_SKINNING)
         "NEXORA_SLANG_SKINNING_METAL_PATH=${NEXORA_SLANG_SKINNING_METAL_OUTPUT}"
         "NEXORA_SLANG_POSE_SAMPLING_METAL_PATH=${NEXORA_SLANG_POSE_SAMPLING_METAL_OUTPUT}"
         "NEXORA_SLANG_POSE_PALETTE_METAL_PATH=${NEXORA_SLANG_POSE_PALETTE_METAL_OUTPUT}"
-        "NEXORA_SLANG_POSE_BLEND_METAL_PATH=${NEXORA_SLANG_POSE_BLEND_METAL_OUTPUT}")
+        "NEXORA_SLANG_POSE_BLEND_METAL_PATH=${NEXORA_SLANG_POSE_BLEND_METAL_OUTPUT}"
+        "NEXORA_SLANG_POSE_ADDITIVE_METAL_PATH=${NEXORA_SLANG_POSE_ADDITIVE_METAL_OUTPUT}")
     else()
       set(skinning_native_env
         "NEXORA_SLANG_SPIRV_PATH=${NEXORA_SLANG_SPIRV_OUTPUT}"
@@ -75,8 +86,9 @@ if(NEXORA_ENABLE_GPU_SKINNING)
         "NEXORA_SLANG_SKINNING_SPIRV_PATH=${NEXORA_SLANG_SKINNING_SPIRV_OUTPUT}"
         "NEXORA_SLANG_POSE_SAMPLING_SPIRV_PATH=${NEXORA_SLANG_POSE_SAMPLING_SPIRV_OUTPUT}"
         "NEXORA_SLANG_POSE_PALETTE_SPIRV_PATH=${NEXORA_SLANG_POSE_PALETTE_SPIRV_OUTPUT}"
-        "NEXORA_SLANG_POSE_BLEND_SPIRV_PATH=${NEXORA_SLANG_POSE_BLEND_SPIRV_OUTPUT}")
+        "NEXORA_SLANG_POSE_BLEND_SPIRV_PATH=${NEXORA_SLANG_POSE_BLEND_SPIRV_OUTPUT}"
+        "NEXORA_SLANG_POSE_ADDITIVE_SPIRV_PATH=${NEXORA_SLANG_POSE_ADDITIVE_SPIRV_OUTPUT}")
     endif()
-    set_tests_properties(gpu_skinning.native_compute gpu_skinning.pose_native gpu_skinning.animated_native gpu_skinning.blend_native gpu_skinning.sync_native gpu_skinning.owned_native gpu_skinning.pose_owned_native gpu_skinning.sync_owned_native PROPERTIES ENVIRONMENT "${skinning_native_env}")
+    set_tests_properties(gpu_skinning.additive_native gpu_skinning.additive_owned_native gpu_skinning.native_compute gpu_skinning.pose_native gpu_skinning.animated_native gpu_skinning.blend_native gpu_skinning.sync_native gpu_skinning.owned_native gpu_skinning.pose_owned_native gpu_skinning.sync_owned_native PROPERTIES ENVIRONMENT "${skinning_native_env}")
   endif()
 endif()

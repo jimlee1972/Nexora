@@ -1,4 +1,5 @@
 #pragma once
+#include "Nexora/GpuSkinning/AdditivePose.h"
 #include "Nexora/GpuSkinning/PoseBlending.h"
 #include "Nexora/GpuSkinning/PoseSampling.h"
 #include "Nexora/RHI/PosePaletteABI.h"
@@ -39,6 +40,7 @@ public:
   [[nodiscard]] std::uint32_t VertexCount() const noexcept;
   [[nodiscard]] double Frame() const noexcept;
   [[nodiscard]] std::optional<PoseBlendFrameInfo> Blend() const noexcept;
+  [[nodiscard]] std::optional<AdditivePoseFrameInfo> Additive() const noexcept;
   [[nodiscard]] std::uint64_t Submission() const noexcept;
   [[nodiscard]] bool Ready() const noexcept;
   // Every later same-device GPU consumer of any borrowed buffer must retain the actual fence.
@@ -68,11 +70,15 @@ public:
                                                               const PackedPoseSampling &secondary,
                                                               const PackedPoseBlend &blend);
 
+  [[nodiscard]] std::unique_ptr<AnimatedMesh> DispatchAdditive(const PackedAnimatedMesh &mesh,
+                                                               const PackedPoseSampling &base,
+                                                               const PackedPoseSampling &overlay,
+                                                               const PackedAdditivePose &additive);
+
 private:
-  [[nodiscard]] std::unique_ptr<AnimatedMesh> DispatchInternal(const PackedAnimatedMesh &,
-                                                               const PackedPoseSampling &,
-                                                               const PackedPoseSampling *,
-                                                               const PackedPoseBlend *);
+  [[nodiscard]] std::unique_ptr<AnimatedMesh>
+  DispatchInternal(const PackedAnimatedMesh &, const PackedPoseSampling &,
+                   const PackedPoseSampling *, const PackedPoseBlend *, const PackedAdditivePose *);
   struct Implementation;
   std::unique_ptr<Implementation> implementation_;
 };
