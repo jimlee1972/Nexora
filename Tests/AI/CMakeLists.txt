@@ -22,6 +22,12 @@ nexora_apply_defaults(NexoraNavMeshFunnelTests)
 add_test(NAME ai.navmesh_funnel COMMAND NexoraNavMeshFunnelTests)
 set_tests_properties(ai.navmesh_funnel PROPERTIES TIMEOUT 45)
 
+add_executable(NexoraNavMeshOffMeshTests NavMeshOffMeshTests.cpp)
+target_link_libraries(NexoraNavMeshOffMeshTests PRIVATE Nexora::AI)
+nexora_apply_defaults(NexoraNavMeshOffMeshTests)
+add_test(NAME ai.navmesh_offmesh_links COMMAND NexoraNavMeshOffMeshTests)
+set_tests_properties(ai.navmesh_offmesh_links PROPERTIES TIMEOUT 45)
+
 add_executable(NexoraPolicyJobsTests PolicyJobsTests.cpp)
 target_link_libraries(NexoraPolicyJobsTests PRIVATE Nexora::AI)
 nexora_apply_defaults(NexoraPolicyJobsTests)

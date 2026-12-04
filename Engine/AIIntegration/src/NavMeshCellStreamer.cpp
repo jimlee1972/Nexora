@@ -182,4 +182,24 @@ std::optional<NavMeshSurfacePath> NavMeshCellStreamer::Resolve(const NavigationP
   }
   return Mesh().ResolveFunnel(path, start, goal);
 }
+bool NavMeshCellStreamer::SetOffMeshLinks(std::span<const NavMeshOffMeshLink> links) {
+  if (cells_.empty() || links.size() > MaximumOffMeshLinks)
+    return false;
+  for (const auto &link : links)
+    if (!tile_cells_.contains(link.from_tile) || !tile_cells_.contains(link.to_tile))
+      return false;
+  return streamer_.SetOffMeshLinks(links);
+}
+std::optional<NavMeshRoute> NavMeshCellStreamer::ResolveRoute(const NavigationPath &path,
+                                                              Vec3 start, Vec3 goal) const {
+  if (path.nodes.empty() || path.nodes.size() > MaximumNavRouteNodes ||
+      path.generation != Mesh().World().Generation())
+    return {};
+  for (const auto id : path.nodes) {
+    const auto *node = Mesh().World().FindNode(id);
+    if (!node || !TileReady(node->region))
+      return {};
+  }
+  return Mesh().ResolveRoute(path, start, goal);
+}
 } // namespace nexora::ai::integration

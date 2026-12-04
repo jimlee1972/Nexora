@@ -2619,3 +2619,14 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 四組通過選配 SDK／移除圖。詳見
 > [契約與驗證](../../Tests/MediaDecoder/audio-decoder-validation.md)。實體可聽性、混合 A/V／裝置
 > 時鐘、encoder priming 無縫連續、live／DRM 與完整 V2-M9 仍待完成。
+
+
+> **✅ 具型別 NavMesh off-mesh 路徑 Linux 參考實作已驗收（2026-12-04）：** 複製且有界的單／雙向
+> catalog，僅在兩端 tile 皆駐留時建立穩定 anchor pair；原子拓撲更新讓舊排程快照結果過期。
+> ResolveRoute 回傳地表 Funnel 段與明確 gameplay 動作交接，純地表 API 拒絕 connector。
+> Runtime owner 即使尚未完成實際退役，也檢查兩端是否已映射／選取／就緒。真實圖／worker／
+> 容量／同 tile 島／方向與 Runtime 檔案／駐留案例納入每種連結模式 client66／headless28，
+> 共188次，已於 `7a43a067` 的手動 Action `47304780899` 通過，零跳過／失敗／錯誤；
+> 兩組 client 通過真實 Runtime 檔案／駐留動作 gate。詳見 [契約與驗證](../../Tests/AI/navmesh-offmesh-validation.md)。
+> Gameplay 動作執行、agent 能力／碰撞／動畫、Recast／clearance／障礙物、正式 authoring
+> 與完整 V2-M7 仍待完成。

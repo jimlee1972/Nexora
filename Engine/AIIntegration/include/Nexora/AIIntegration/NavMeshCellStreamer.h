@@ -24,6 +24,8 @@ public:
   explicit NavMeshCellStreamer(std::shared_ptr<const INavMeshTileSource> source);
   // One immutable catalog per lifetime. Nonzero unique cells and tile IDs, valid cooked keys.
   bool BindCells(std::span<const NavMeshCellBinding> bindings);
+  // Endpoint tiles must belong to the bound Runtime catalog. Explicit caller-budgeted rebuild.
+  bool SetOffMeshLinks(std::span<const NavMeshOffMeshLink> links);
   // Call after StreamingManager::Update, once per strictly increasing tick. Validation refusal
   // leaves the previous frame intact. Success can still mean pending/failed/over-quota demand.
   // A running pool is required; Start/Stop must not overlap any call to this owner.
@@ -38,6 +40,8 @@ public:
   [[nodiscard]] std::optional<NavMeshSurfacePath> Resolve(const NavigationPath &path, Vec3 start,
                                                           Vec3 goal) const;
   [[nodiscard]] const StreamedNavMesh &Mesh() const noexcept { return streamer_.Mesh(); }
+  [[nodiscard]] std::optional<NavMeshRoute> ResolveRoute(const NavigationPath &path, Vec3 start,
+                                                         Vec3 goal) const;
   [[nodiscard]] const NavMeshCellStreamingMetrics &Metrics() const noexcept { return metrics_; }
 
 private:
