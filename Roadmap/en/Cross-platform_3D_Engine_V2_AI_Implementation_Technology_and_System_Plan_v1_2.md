@@ -2010,6 +2010,16 @@ Editor Scrub does not need to perform a complete gameplay simulation.
 
 # V2 UI Advanced
 
+> **Runtime paragraph layout authored — native validation pending (2026-12-04):** Optional
+> RuntimeTextLayout adds actual ICU paragraph/line bidi, grapheme-safe script-run font fallback,
+> greedy Unicode wrapping, alignment, original-byte shaped-cluster carets and owning multi-texture
+> UiDrawData. Shared non-raster native shaping and document clip/density preparation preserve the
+> existing RuntimeText path; Runtime/RuntimeText gain no reverse ICU/layout dependency. The37-module
+> graph retains default-OFF/Shipping/headless stripping. Real-font bidi/wrap/caret and independent
+> CPU packet/localization cases plus ten configured graphs enter client51/headless24 (150 executions).
+> See [contract and validation](../../Tests/RuntimeTextLayout/paragraph-validation.md). GPU/display/mobile,
+> richer controls/scripts/styles/metrics/editing, production quality and full V2-M9 remain open.
+
 Optional：
 
 ```text

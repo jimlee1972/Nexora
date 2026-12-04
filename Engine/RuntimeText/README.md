@@ -106,3 +106,16 @@ if (result.packet) {
   // Borrow draws through this frame's one RenderUi, or merge into the complete owning UI packet.
 }
 ```
+
+
+## Shared measurement and optional paragraph consumer
+
+`Font::Shape` returns owned native glyph/byte-cluster/advance data without raster/atlas allocation;
+Font::Build uses that exact path before rasterizing, preserving the existing run contract.
+`HasGlyph` checks a Unicode scalar through the owned cmap. Both remain caller-serialized and use
+only the existing HarfBuzz/FreeType SDKs. `ResolveTextElement` exposes the same validated localized
+element geometry/ancestor clip/density preparation used by BuildElement; absent run with no error
+means disabled/clipped. The optional higher-level [RuntimeTextLayout](../RuntimeTextLayout/README.md)
+uses these APIs for explicit-font paragraph bidi, script-run fallback, greedy wrapping and shaped-
+cluster caret geometry. RuntimeText gains no ICU/layout dependency. Its [native composition cases](../../Tests/RuntimeTextLayout/paragraph-validation.md)
+are pending; GPU/display and broader paragraph/style/editing production gates remain open.
