@@ -28,7 +28,7 @@ def verify(root, cmake, directory, options, bridge, navigation):
         assert name in by_name
         expected_sources = ['IntentAdapter.cpp']
         if navigation:
-            expected_sources += ['NavMeshCellStreamer.cpp', 'NavMeshCharacterFollower.cpp']
+            expected_sources += ['NavMeshCellStreamer.cpp', 'NavMeshCharacterFollower.cpp', 'NavMeshCharacterNavigation.cpp']
         assert own == sorted(expected_sources), own
         target = json.loads((reply / by_name[name]['jsonFile']).read_text())
         expected = 'STATIC_LIBRARY' if '-DNEXORA_LINK_MODE=Monolithic' in options else 'SHARED_LIBRARY'

@@ -108,6 +108,8 @@ if(NEXORA_ENABLE_AI_RUNTIME_BRIDGE)
     nexora_apply_defaults(NexoraNavMeshCharacterFollowerTests)
     add_test(NAME runtime.v2_m7_navmesh_character_follower COMMAND NexoraNavMeshCharacterFollowerTests)
     set_tests_properties(runtime.v2_m7_navmesh_character_follower PROPERTIES TIMEOUT 60)
+    add_test(NAME runtime.v2_m7_navmesh_navigation_goals COMMAND NexoraNavMeshCharacterFollowerTests agents)
+    set_tests_properties(runtime.v2_m7_navmesh_navigation_goals PROPERTIES TIMEOUT 60)
   endif()
 else()
   add_test(NAME runtime.v2_m7_ai_character_intent_bridge_feature_strip

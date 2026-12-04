@@ -1,5 +1,14 @@
 # V2 進階圖形能力計畫
 
+### 保留 Windows 編譯失敗；預期值型別修正待驗（2026-12-04）
+
+來源9c9b5b4d／完整47335208585的Windows mimalloc145048993372，在CTest前因optional
+unsigned NavNodeId對int預期值1026／1025發生MSVC C4389／C2220。只為相同兩個值明確
+指定型別，斷言與警告政策不變；新來源完整原生驗收仍待完成。原始worker失敗與實體／
+圖片／完整父項保持獨立。[失敗與修正範圍](../../Tools/Build/evidence/EditorWorkflow/MSVC-NavNode-2026-12-04.md)。
+✅ reader來源9c9b5b4d／唯讀47335807170通過64個guard，核對同一原始920附件的
+三份報告位元組；不執行原生測試，也不取代失敗producer的驗收。
+
 ### 原始 macOS cook 失敗與有界限的唯讀診斷（2026-12-04）
 
 原始來源92016424／完整47321357973的macOS mimalloc145001777669，在未變動的worker

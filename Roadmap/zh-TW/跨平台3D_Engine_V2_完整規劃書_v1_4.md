@@ -7438,3 +7438,13 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 的手動 Action `47332033079` 通過；每模式74 client／34 headless，共216次，零跳過／失敗／錯誤。詳見[契約與驗收](../../Tests/Runtime/navmesh-character-follower-validation.md)。
 > Runtime／AI 相依方向不變；正式移動品質／避障、root-motion／具型別動作交接、實機／非 Linux
 > 與完整 V2-M7 仍開放。
+
+
+> **有界非同步導航目標已實作；原生驗收待執行（2026-12-04）：**
+> AIIntegration 持有最多64個目標／角色 follower 與64筆查詢紀錄，共用1..32個 Core job 預算；
+> 最新目標合併等待已取消／移除角色的實際工作回收，依請求／目標／世界身分拒絕晚到結果。
+> 腳底節點／目標／世代的失敗快取避免重試風暴；禁止所有 action 的表面路徑驅動既有實際 motor，
+> 過期／需求退場／偏離自動非同步重算。已新增真實 gated worker／Runtime／檔案／64角色／
+> 背壓／解構案例，每模式75 client／34 headless，共218次，目前待手動驗收。
+> 詳見[契約與驗收](../../Tests/Runtime/navmesh-navigation-goals-validation.md)。正式移動／避障、
+> root-motion／action 編排、實機／非 Linux 與完整 V2-M7 仍開放。

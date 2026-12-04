@@ -1,5 +1,15 @@
 # Nexora Graphical Editor Roadmap
 
+### Preserved Windows compile failure; typed-expectation repair pending (2026-12-04)
+
+Source9c9b5b4d/full47335208585 Windows mimalloc145048993372 fails before CTest:
+MSVC C4389/C2220 for optional unsigned NavNodeId versus int expectations1026/1025.
+The same two expected values are now explicitly typed; predicates and warning policy are unchanged.
+New-source complete native acceptance remains pending. Original worker failures and physical/image/
+full-parent gates remain separate. [Failure and repair scope](../../Tools/Build/evidence/EditorWorkflow/MSVC-NavNode-2026-12-04.md).
+✅ Independent reader source9c9b5b4d/read-only47335807170 passed64 guards and verified the
+same original920 three-report artifact bytes; it executes no native test and does not replace a failed producer.
+
 ### Original macOS cook failure and bounded read-only diagnosis (2026-12-04)
 
 Original source92016424/full47321357973 macOS mimalloc145001777669 fails the unchanged worker

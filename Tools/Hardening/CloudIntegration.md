@@ -62,7 +62,7 @@ actual dependencies, and uses the pinned Slang 2026.18 SDK for real shader worke
 same immutable candidate in each profile. Editor, 2D, Showcase and native GPU backends are outside
 this Linux CPU/cloud profile; no physical/device/rendering acceptance is inferred.
 
-`CloudAcceptance.json` declares 74 required client tests and 34 headless tests. The client set
+`CloudAcceptance.json` declares 75 required client tests and 34 headless tests. The client set
 includes the authored [CPU root translation case](../../Tests/Animation/root-translation-validation.md).
 It also requires the [Runtime-cell navigation bridge](../../Tests/Runtime/navmesh-cell-streaming-validation.md),
 which passed both client link modes in the [source-bound 88-case matrix](../../Tests/Runtime/navmesh-cell-streaming-validation.md)
@@ -262,3 +262,11 @@ closure/stripping graphs run in all four profiles. The selected manual matrix no
 `63ddb3d0` in [manual Cloud Action 47332033079](https://github.com/jimlee1972/Nexora/actions/runs/47332033079), zero skips/failures/errors. The
 [source-bound receipt](../../Tests/Hardening/navmesh-follower-native-acceptance-2026-12-04.json)
 retains four actual successful jobs and verified artifact/SDK identities. Full production/device/root-motion/action gates remain open.
+
+
+The [bounded asynchronous goal coordinator](../../Tests/Runtime/navmesh-navigation-goals-validation.md)
+adds actual shared-budget Core goal replacement/cancellation, stale automatic replan, deny-all-action
+surface consumption, failed-key latching and64-ticket/orphan/backpressure/teardown cases in both
+clients. Updated eight configured source graphs run in all four profiles. The manual matrix now
+requires75 client/34 headless per mode (218 executions), retaining all prior216 requirements;
+current-source native acceptance is pending. Full production/action/root-motion/device gates stay open.
