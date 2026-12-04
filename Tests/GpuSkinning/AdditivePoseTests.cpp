@@ -423,6 +423,15 @@ void Native(bool owned = false) {
     auto sampled = sampler.Dispatch(*base);
     d.WaitForSubmission(sampled->Submission());
     const auto raw = Read(d, sampled->Buffer(), rhi::pose_sampling::OutputWords + Guard);
+    if (cases == 0) {
+      const auto legacyConfig = PackPoseBlend(77, mask, 0);
+      auto legacy = pass->DispatchBlended(*mesh, *base, *overlay, *legacyConfig);
+      d.WaitForSubmission(legacy->Submission());
+      const auto copied = Read(d, legacy->PoseBuffer(), rhi::pose_sampling::OutputWords + Guard);
+      Require(legacy->Blend() && !legacy->Additive() &&
+                  std::equal(raw.begin(), raw.begin() + 4 + mask.size() * 12, copied.begin()),
+              "one pass retains independent legacy nlerp pipeline and endpoint bytes");
+    }
     const auto before = d.Diagnostics();
     result = pass->DispatchAdditive(*mesh, *base, *overlay, *config);
     const auto after = d.Diagnostics();
@@ -479,7 +488,7 @@ void Native(bool owned = false) {
   pass.reset();
   rhi::PipelineDescriptor desc{31, 32, rhi::TextureFormat::Rgba8Unorm, "raw additive",
                                rhi::PipelineType::Compute};
-  desc.compute_shader = rhi::ComputeShaderVariant::PoseMaskedBlend;
+  desc.compute_shader = rhi::ComputeShaderVariant::PoseMaskedAdditive;
   auto pipeline = d.CreatePipeline(desc);
   {
     Raw consumer(d, 2, 0);
@@ -506,12 +515,12 @@ void Native(bool owned = false) {
   d.CollectCompletedSubmissions();
   if (owned) {
     const auto diagnostics = d.Diagnostics();
-    Require(diagnostics.owned_deferred_submissions == 117 &&
-                diagnostics.owned_deferred_retirements == 117 &&
+    Require(diagnostics.owned_deferred_submissions == 118 &&
+                diagnostics.owned_deferred_retirements == 118 &&
                 diagnostics.owned_deferred_pending == 0 &&
                 diagnostics.synchronous_submission_waits == 0,
             "all owned sampling/additive/consumer lists retire without submit waits");
-    std::cout << "GPU_ADDITIVE_OWNED submissions=117 retired=117 pending=0 no_submit_wait=1 "
+    std::cout << "GPU_ADDITIVE_OWNED submissions=118 retired=118 pending=0 no_submit_wait=1 "
                  "oracle_guards=1\n";
   }
   unsigned guards = 0;
@@ -550,6 +559,11 @@ void Native(bool owned = false) {
       break;
     }
     raw.Upload();
+    if (invalid == 8) {
+      Reject([&] { (void)raw.Run(pipeline); });
+      ++guards;
+      continue;
+    }
     const auto out = raw.Run(pipeline);
     Require(!out[1] && out[3] == 1 &&
                 std::all_of(out.begin() + 4, out.end(), [](auto v) { return v == Sentinel; }),

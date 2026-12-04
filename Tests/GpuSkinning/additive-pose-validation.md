@@ -4,7 +4,7 @@ Status: implementation and tests prepared; exact-source manual native acceptance
 
 Scope: one owned additive reference/mask config over two real compressed GPU samples, through
 hierarchy/inverse-bind/normal palette and actual skinned vertices. PoseBlendABI v1 nlerp remains
-valid; the separate additive config queries actual buffer extent before reference indexing.
+valid; the separate additive variant requires full config extent in all native backends before dispatch.
 
 - `gpu_skinning.additive_packet`: reference/mask/factor admission,256-joint cap, inactive zeros,
   q/-q/signed-zero canonicalization, independent source/copy/assignment/move ownership and refusal.
@@ -12,11 +12,11 @@ valid; the separate additive config queries actual buffer extent before referenc
   depth64, nonidentity references, masks/factors, twelve noncommuting pi-neighborhood cases,
   independent CPU AdditivePoseMixer plus CharacterPoseRuntime palettes and Gaussian-inverse
   normals/weighted vertex oracle. Zero-weight bits, inactive regions and canaries are checked.
-  Eighteen raw global/joint guards cover forged/short config, headers, weights, contributing
+  Eighteen raw global/joint guards cover forged headers and native short-config refusal, headers, weights, contributing
   flags/quaternions/reference scales, output translation/scale bounds and inactive data. Actual
-  later GPU consumer retention, pass teardown and strict typed packet refusal are exercised.
+  later GPU consumer retention, pass teardown, independent same-pass legacy nlerp and strict typed packet refusal are exercised.
 - `gpu_skinning.additive_owned_native`: repeats the complete native corpus with explicit owned
-  submission; all117 sampling/additive/later-consumer command lists retire without submit waits.
+  submission; all118 sampling/additive/legacy-nlerp/later-consumer command lists retire without submit waits.
   Raw malformed-buffer tests retain the existing synchronous diagnostic submission path.
 
 Manual `cloud-integration.yml` with `gpu_skinning=true` selects four Linux regular profiles and

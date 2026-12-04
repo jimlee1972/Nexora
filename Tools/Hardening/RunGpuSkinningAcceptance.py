@@ -52,10 +52,11 @@ def run(args):
     pose_shaders = {}
     palette_shaders = {}
     blend_shaders = {}
+    additive_shaders = {}
     kinds = ['spv', 'metal'] + (['dxil'] if sys.platform == 'win32' else [])
     if args.role == 'metal-compile':
         kinds += ['air']
-    for stem, destination in [('ComputeSkinning',shaders),('ComputePoseSampling',pose_shaders),('ComputePosePalette',palette_shaders),('ComputePoseBlend',blend_shaders)]:
+    for stem, destination in [('ComputeSkinning',shaders),('ComputePoseSampling',pose_shaders),('ComputePosePalette',palette_shaders),('ComputePoseBlend',blend_shaders),('ComputePoseAdditive',additive_shaders)]:
         for kind in kinds:
             path = build / 'Shaders' / (stem + '.' + kind)
             data = path.read_bytes()
@@ -158,7 +159,7 @@ def run(args):
             require(result == {'backend':1 if sys.platform == 'win32' else 2,'software':1,'chain_cases':58,'guard_cases':18,
                     'five_stage':1,'endpoint_bits':1,'principal_pi':1,'cpu_vertices':1,'gpu_consumer':1}, 'incomplete actual additive CPU/native/guard proof')
         require(proof('gpu_skinning.additive_owned_native','GPU_ADDITIVE_OWNED') ==
-                {'submissions':117,'retired':117,'pending':0,'no_submit_wait':1,'oracle_guards':1}, 'incomplete additive owned retirement proof')
+                {'submissions':118,'retired':118,'pending':0,'no_submit_wait':1,'oracle_guards':1}, 'incomplete additive owned retirement proof')
     graph_model = proof('renderer.owned_graph_model', 'GRAPH_OWNED_MODEL')
     require(all(graph_model.get(k) == 1 for k in ['cohorts','prefix_wait','pending_owner','graph_teardown','collect',
             'move','retry','destructor','quarantine','errors','cancellation','default_sync','cap64']), 'incomplete deferred graph lifetime/failure model')
@@ -231,13 +232,16 @@ def run(args):
                    'source_sha256':digest(ROOT / 'Engine/GpuSkinning/src/SynchronizedSkinning.cpp'),
                    'header_sha256':digest(ROOT / 'Engine/GpuSkinning/include/Nexora/GpuSkinning/SynchronizedSkinning.h'),
                    'test_sha256':digest(ROOT / 'Tests/GpuSkinning/SynchronizedSkinningTests.cpp')},
-                'additive_pose': {'packet':additive_packet,'native':additive_native,'owned_native':additive_owned,
+                'additive_pose': {'shader_artifacts':additive_shaders,'packet':additive_packet,'native':additive_native,'owned_native':additive_owned,
                    'source_sha256': {str(path):digest(ROOT / path) for path in [
                        'Engine/GpuSkinning/include/Nexora/GpuSkinning/AdditivePose.h',
                        'Engine/GpuSkinning/src/AdditivePose.cpp','Engine/GpuSkinning/src/AnimatedSkinning.cpp',
                        'Engine/GpuSkinning/include/Nexora/GpuSkinning/AnimatedSkinning.h',
                        'Engine/RHI/include/Nexora/RHI/PoseAdditiveABI.inc','Shaders/ComputePoseBlend.slang',
-                       'Tests/GpuSkinning/AdditivePoseTests.cpp','CMake/Modules/NexoraPoseBlendSlang.cmake']}},
+                       'Tests/GpuSkinning/AdditivePoseTests.cpp','CMake/Modules/NexoraPoseBlendSlang.cmake',
+                       'CMake/Modules/NexoraPoseAdditiveSlang.cmake','Engine/RHI/include/Nexora/RHI/Types.h',
+                       'Engine/RHI/src/ComputeReferenceArtifact.h','Engine/RHI/src/Capabilities.cpp',
+                       'Engine/RHI/src/VulkanDevice.cpp','Engine/RHI/src/D3D12Device.cpp','Engine/RHI/src/MetalDevice.mm']}},
                'pose_blending': {'native':blend_native, 'shader_artifacts':blend_shaders,
                    'source_sha256':digest(ROOT / 'Shaders/ComputePoseBlend.slang'),
                    'abi_sha256':digest(ROOT / 'Engine/RHI/include/Nexora/RHI/PoseBlendABI.inc')},

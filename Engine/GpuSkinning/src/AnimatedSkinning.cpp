@@ -10,7 +10,7 @@ namespace {
 bool Scalar(float v) { return std::isfinite(v) && std::abs(v) <= 1e6F; }
 struct Pipelines final {
   rhi::Device *device;
-  std::array<rhi::PipelineHandle, 4> handles{};
+  std::array<rhi::PipelineHandle, 5> handles{};
   explicit Pipelines(rhi::Device &d) : device(&d) {}
   ~Pipelines() {
     for (auto h : handles)
@@ -149,12 +149,16 @@ std::unique_ptr<AnimatedMesh> AnimatedSkinningPass::DispatchInternal(
                     (blend ? blend->JointCount() : additive->JointCount()) != mesh.JointCount()))
     throw std::invalid_argument("invalid or mismatched secondary pose/blend packet");
   // Existing single-clip dispatch never requests the optional fourth shader artifact.
-  if (secondary && !implementation_->state->handles[3].generation) {
-    rhi::PipelineDescriptor desc{0x4e58504200010001ULL, 0x4e58504200010011ULL,
+  const unsigned combination_pipeline = additive ? 4U : 3U;
+  if (secondary && !implementation_->state->handles[combination_pipeline].generation) {
+    rhi::PipelineDescriptor desc{additive ? 0x4e58504400010001ULL : 0x4e58504200010001ULL,
+                                 additive ? 0x4e58504400010011ULL : 0x4e58504200010011ULL,
                                  rhi::TextureFormat::Rgba8Unorm, "masked pose blend",
                                  rhi::PipelineType::Compute};
-    desc.compute_shader = rhi::ComputeShaderVariant::PoseMaskedBlend;
-    implementation_->state->handles[3] = implementation_->state->device->CreatePipeline(desc);
+    desc.compute_shader = additive ? rhi::ComputeShaderVariant::PoseMaskedAdditive
+                                   : rhi::ComputeShaderVariant::PoseMaskedBlend;
+    implementation_->state->handles[combination_pipeline] =
+        implementation_->state->device->CreatePipeline(desc);
   }
   auto work = std::make_unique<AnimatedMesh::Implementation>();
   work->state = implementation_->state;
@@ -215,7 +219,7 @@ std::unique_ptr<AnimatedMesh> AnimatedSkinningPass::DispatchInternal(
         {work->buffers[1], rhi::BufferAccess::StorageReadWrite, rhi::BufferAccess::ShaderRead});
     commands->TransitionBuffer({work->buffers[8], rhi::BufferAccess::StorageReadWrite,
                                 rhi::BufferAccess::StorageReadWrite});
-    stage(3, {1, 9, 8, 10}, work->joints);
+    stage(combination_pipeline, {1, 9, 8, 10}, work->joints);
     local_pose = 9;
   }
   commands->TransitionBuffer({work->buffers[local_pose], rhi::BufferAccess::StorageReadWrite,

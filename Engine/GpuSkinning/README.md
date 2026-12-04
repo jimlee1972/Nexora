@@ -343,8 +343,8 @@ bytes and moved-from packets refuse dispatch. No CPU compressed pose sampling oc
 `AnimatedSkinningPass::DispatchAdditive(mesh, base, overlay, config)` validates skeleton/counts
 before recording, then samples both compressed clips, composes one additive layer, builds the
 hierarchy/inverse-bind palette and deforms vertices: five compute stages, four explicit buffer
-dependencies and eleven owned buffers. It reuses the lazy fourth PoseMaskedBlend pipeline and its
-four bindings. Single-clip and nlerp dispatch remain independent; Additive returns separate owning
+dependencies and eleven owned buffers. It lazily creates a separate PoseMaskedAdditive pipeline using the same
+four binding layout; legacy nlerp keeps its own fourth pipeline. Single-clip and nlerp dispatch remain independent; Additive returns separate owning
 overlay-frame/factor metadata while Blend is empty. PoseBuffer exposes the actual composed pose.
 No production CPU pose/matrix/vertex evaluation or readback is introduced. Existing result/pass/
 device, later-consumer RetainUntil and opt-in owned submission/collection contracts apply unchanged.
@@ -363,10 +363,11 @@ hemisphere choices near pi are not a bitwise cross-platform or continuity guaran
 
 The separate [PoseAdditiveABI v1](../RHI/include/Nexora/RHI/PoseAdditiveABI.inc) config has2824 words:
 eight header words in the existing order, then256 records of mask,reference translation XYZ,
-quaternion XYZW and scale XYZ. Its magic differs from unchanged PoseBlendABI v1. The shared shader
-queries the actual config extent before any additive reference indexing; an old-size buffer with a
-forged additive header fails whole. Existing native minimum binding sizes and immutable handle/
-revision validation still apply. Mesh in-place root translation replaces the composed visual root;
+quaternion XYZW and scale XYZ. Its magic differs from unchanged PoseBlendABI v1. The shared shader source builds separate nlerp and additive artifacts with a compile-time define.
+All three native backends require the full additive config before recording any additive dispatch;
+an old-size buffer is rejected before shader execution. Each shader accepts only its own config
+magic, preventing an additive header from enabling reference indexing in the legacy program.
+Immutable handle/revision validation still applies. Mesh in-place root translation replaces the composed visual root;
 gameplay movement, events, clocks, history and transitions retain their existing authorities.
 
 [Validation scope](../../Tests/GpuSkinning/additive-pose-validation.md) is prepared; native/manual

@@ -58,14 +58,15 @@ void additive(uint joint,float weight,uint at){
 [shader("compute")]
 [numthreads(1,1,1)]
 void computeMain(uint3 gid:SV_DispatchThreadID){
-    uint configWords,configStride;config.GetDimensions(configWords,configStride);
     uint joints=config[2];float factor=asfloat(config[5]);
-    bool isAdditive=config[0]==NEXORA_POSE_ADDITIVE_MAGIC;
-    bool layout=isAdditive?
-        config[1]==NEXORA_POSE_ADDITIVE_ABI_VERSION && config[3]==NEXORA_POSE_ADDITIVE_INPUT_WORDS && configWords>=NEXORA_POSE_ADDITIVE_INPUT_WORDS:
-        config[0]==NEXORA_POSE_BLEND_MAGIC && config[1]==NEXORA_POSE_BLEND_ABI_VERSION && config[3]==NEXORA_POSE_BLEND_INPUT_WORDS;
-    bool valid=layout && configStride==4 &&
-        joints>0 && joints<=NEXORA_POSE_MAX_JOINTS &&
+#ifdef NEXORA_POSE_ADDITIVE
+    bool isAdditive=true;
+    bool layout=config[0]==NEXORA_POSE_ADDITIVE_MAGIC && config[1]==NEXORA_POSE_ADDITIVE_ABI_VERSION && config[3]==NEXORA_POSE_ADDITIVE_INPUT_WORDS;
+#else
+    bool isAdditive=false;
+    bool layout=config[0]==NEXORA_POSE_BLEND_MAGIC && config[1]==NEXORA_POSE_BLEND_ABI_VERSION && config[3]==NEXORA_POSE_BLEND_INPUT_WORDS;
+#endif
+    bool valid=layout && joints>0 && joints<=NEXORA_POSE_MAX_JOINTS &&
         config[4]==NEXORA_POSE_OUTPUT_WORDS && isfinite(factor) && factor>=0 && factor<=1 && config[6]==0 && config[7]==0 &&
         input[0]==NEXORA_POSE_OUTPUT_MAGIC && input[1]==joints && input[2]==NEXORA_POSE_ABI_VERSION && input[3]==0 &&
         secondary[0]==NEXORA_POSE_OUTPUT_MAGIC && secondary[1]==joints && secondary[2]==NEXORA_POSE_ABI_VERSION && secondary[3]==0;

@@ -141,6 +141,7 @@ jobs:
           xcrun -sdk macosx metal -fno-fast-math -c "$SKINNING_BUILD/Shaders/ComputePoseSampling.metal" -o "$SKINNING_BUILD/Shaders/ComputePoseSampling.air"
           xcrun -sdk macosx metal -fno-fast-math -c "$SKINNING_BUILD/Shaders/ComputePosePalette.metal" -o "$SKINNING_BUILD/Shaders/ComputePosePalette.air"
           xcrun -sdk macosx metal -fno-fast-math -c "$SKINNING_BUILD/Shaders/ComputePoseBlend.metal" -o "$SKINNING_BUILD/Shaders/ComputePoseBlend.air"
+          xcrun -sdk macosx metal -fno-fast-math -c "$SKINNING_BUILD/Shaders/ComputePoseAdditive.metal" -o "$SKINNING_BUILD/Shaders/ComputePoseAdditive.air"
           xcrun -sdk macosx --show-sdk-version > "$SKINNING_BUILD/skinning-acceptance/metal-sdk-version.txt"
       - name: Require exact current-source native or offline-Metal evidence
         shell: bash
@@ -157,4 +158,5 @@ jobs:
             ${{ env.SKINNING_BUILD }}/Shaders/ComputePoseSampling.*
             ${{ env.SKINNING_BUILD }}/Shaders/ComputePosePalette.*
             ${{ env.SKINNING_BUILD }}/Shaders/ComputePoseBlend.*
+            ${{ env.SKINNING_BUILD }}/Shaders/ComputePoseAdditive.*
           if-no-files-found: error

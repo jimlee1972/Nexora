@@ -34,3 +34,5 @@ if(WIN32)
 endif()
 add_custom_target(NexoraPoseBlendSlangArtifacts ALL DEPENDS ${pose_blend_outputs})
 add_dependencies(NexoraSlangArtifacts NexoraPoseBlendSlangArtifacts)
+
+include("${CMAKE_CURRENT_LIST_DIR}/NexoraPoseAdditiveSlang.cmake")

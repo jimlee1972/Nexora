@@ -1,4 +1,5 @@
 #include "ComputeReferenceArtifact.h"
+#include "Nexora/RHI/PoseAdditiveABI.inc"
 #include "Nexora/RHI/PoseBlendABI.h"
 #include "Nexora/RHI/PosePaletteABI.h"
 #include "Nexora/RHI/PoseSamplingABI.h"
@@ -2273,13 +2274,17 @@ void D3D12CommandList::Dispatch(std::uint32_t group_count_x, std::uint32_t group
        device_.ValidateBuffer(storage_handles_[2]).descriptor.size < pose_sampling::OutputBytes))
     throw std::logic_error(
         "pose palette requires bounded X dispatch and distinct fixed ABI buffers");
-  if (compute_shader_ == ComputeShaderVariant::PoseMaskedBlend &&
+  if ((compute_shader_ == ComputeShaderVariant::PoseMaskedBlend ||
+       compute_shader_ == ComputeShaderVariant::PoseMaskedAdditive) &&
       (group_count_x > pose_sampling::MaximumJoints || group_count_y != 1 || group_count_z != 1 ||
        !skinning::DistinctBindings(storage_handles_) ||
        device_.ValidateBuffer(storage_handles_[0]).descriptor.size < pose_sampling::OutputBytes ||
        device_.ValidateBuffer(storage_handles_[1]).descriptor.size < pose_sampling::OutputBytes ||
        device_.ValidateBuffer(storage_handles_[2]).descriptor.size < pose_sampling::OutputBytes ||
-       device_.ValidateBuffer(storage_handles_[3]).descriptor.size < pose_blend::InputBytes))
+       device_.ValidateBuffer(storage_handles_[3]).descriptor.size <
+           (compute_shader_ == ComputeShaderVariant::PoseMaskedAdditive
+                ? std::uint64_t{NEXORA_POSE_ADDITIVE_INPUT_WORDS} * 4
+                : pose_blend::InputBytes)))
     throw std::logic_error(
         "pose blend requires bounded X dispatch and four distinct fixed ABI buffers");
   list_->Dispatch(group_count_x, group_count_y, group_count_z);
