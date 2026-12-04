@@ -1,4 +1,4 @@
-# Navigation traversal policies — native validation pending
+# Navigation traversal policies — selected Linux native acceptance ✅
 
 The [AI contract](../../Engine/AI/README.md#per-query-traversal-abilities-and-costs) adds canonical
 owning action policies, directed action metadata/costs and per-request scheduler snapshots. Typed
@@ -24,7 +24,16 @@ handoff over cooked files/Runtime demand. It checks planned cost, rejects legacy
 consumption and denies filtered routes through unselected still-resident endpoint tiles. All prior
 off-mesh, surface-funnel and residency assertions remain required.
 
-Native acceptance is pending. Manual strict Cloud requires67client/29headless cases per link mode,
-192 executions, retaining the earlier188 cases. No local configure/build/CTest/native execution.
+Native acceptance passed ✅ at exact source `8d6dd242587ffc842f13988903f80a68a8e5661e` in manual
+[Cloud Action 47308755697](https://github.com/jimlee1972/Nexora/actions/runs/47308755697): 67 client / 29 headless per link mode, 192 required executions,
+zero skips/failures/errors. All four passed actual action/cost/metadata/snapshot/Core query cases;
+both clients passed real Runtime file/residency exact-policy/cost handoffs. Downloaded JSON/JUnit
+independently matched exact source/recipe/required names, traversal/Runtime and retained off-mesh/
+AAC/mixer proof markers, actual ONNX/FFmpeg/ICU/font SDK identities and linked codec/ICU versions.
+Unselected native GPU/2D matrices were not executed or claimed.
+[PR883](https://github.com/jimlee1972/Nexora/pull/883) merged as `2933981aaae2242377675c007b8dc3af4d67a5e6` with the identical tested tree.
+The [durable receipt](../Hardening/traversal-policy-native-acceptance-2026-12-04.json) retains four
+actual successful jobs and verified artifact/SDK/evidence hashes. Manual strict Cloud requires 67 client / 29 headless cases per link mode,
+192 executions, retaining the earlier 188 cases. No local configure/build/CTest/native execution.
 Physical/non-Linux, character action execution/collision/animation, radius clearance, Recast/dynamic
 obstacles, physical-duration cost models, production authoring and full V2-M7 remain open.

@@ -206,5 +206,8 @@ AAC acceptance retains its source/recipe and independent PCM scope.
 The [per-query traversal policy](../../Tests/AI/traversal-policy-validation.md) adds actual ability/
 cost route choices, canonical snapshots, atomic directed metadata, synchronous/Core query isolation
 and exact-policy consumption. Runtime clients retain file/residency gates for filtered routes.
-Its192-case exact-source matrix is pending,67client/29headless per link mode; historical188-case
+Its 192-case exact-source matrix passed ✅ at `8d6dd242` in manual
+[Cloud Action 47308755697](https://github.com/jimlee1972/Nexora/actions/runs/47308755697), 67 client / 29 headless per link mode,
+zero skips/failures/errors. The [source-bound receipt](../../Tests/Hardening/traversal-policy-native-acceptance-2026-12-04.json)
+retains four actual successful jobs and verified artifact/SDK identities; historical 188-case
 off-mesh acceptance retains its own source/recipe and global-catalog scope.

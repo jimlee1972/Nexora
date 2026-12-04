@@ -2653,12 +2653,13 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > agent ability/collision/animation, Recast/clearance/obstacles, production authoring and full V2-M7 remain open.
 
 
-> **Per-query navigation traversal policy authored — validation pending (2026-12-04):** Bounded
+> **✅ Per-query navigation traversal policy Linux reference accepted (2026-12-04):** Bounded
 > canonical action/cost values are copied at Submit for synchronous/Core query paths. Directed
 > topology metadata and off-mesh authored/per-agent costs select allowed routes independently per
 > agent. Completed paths retain exact policy snapshots; explicit typed/Runtime consumers reject
 > changed policy or forbidden actions without relying only on mesh generation. Legacy unfiltered
 > behavior remains; filtered paths require explicit consumption. Real route/metadata/value/snapshot/
 > coalescing and Runtime file/residency cases enter67client/29headless per link mode (192 executions),
-> pending manual acceptance. See [contract and validation](../../Tests/AI/traversal-policy-validation.md).
+> passed at `8d6dd242` in manual Action `47308755697`, zero skips/failures/errors; both clients
+> passed actual Runtime file/residency exact-policy gates. See [contract and validation](../../Tests/AI/traversal-policy-validation.md).
 > Character action execution/clearance/collision/animation, Recast/obstacles, production authoring and full V2-M7 remain open.

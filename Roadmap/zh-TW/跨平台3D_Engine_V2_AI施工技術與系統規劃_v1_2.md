@@ -2632,11 +2632,12 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 與完整 V2-M7 仍待完成。
 
 
-> **每次查詢的導航能力／成本策略已撰寫 — 待驗收（2026-12-04）：** 有界 canonical 動作／
+> **✅ 每次查詢的導航能力／成本策略 Linux 參考實作已驗收（2026-12-04）：** 有界 canonical 動作／
 > 成本值在 Submit 複製，供同步／Core 工作使用；有向拓撲 metadata 與 off-mesh 作者／每角色
 > 成本讓同一世界各 agent 選擇可用路線。完成路徑保留完整策略快照；明確的 typed／Runtime
 > 消費者不只依賴 mesh generation，也拒絕已變更策略或禁止動作。舊未過濾行為保留，過濾路徑
 > 須明確消費。真實路徑／metadata／值／快照／coalescing 與 Runtime 檔案／駐留案例，納入
-> 每種連結模式 client67／headless29，共192次，尚待手動驗收。詳見
+> 每種連結模式 client67／headless29，共192次，已於 `8d6dd242` 的手動 Action `47308755697`
+> 通過，零跳過／失敗／錯誤；兩組 client 通過真實 Runtime 檔案／駐留策略核對。詳見
 > [契約與驗證](../../Tests/AI/traversal-policy-validation.md)。角色動作執行／clearance／碰撞／動畫、
 > Recast／障礙物、正式 authoring 與完整 V2-M7 仍待完成。
