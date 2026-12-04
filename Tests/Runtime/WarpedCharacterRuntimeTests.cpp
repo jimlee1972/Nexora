@@ -63,6 +63,7 @@ void HoldAndResume() {
   Require(Bind(player, source), "bind owned character");
   source = Warp(true, 0, {}, {99, 0, 0}); // The bound copy stays independent.
   PhysicsWorld world;
+  Ground(world);
   CharacterController controller;
   CharacterState state;
   Require(!player.Tick(state, Sample(storage, .25), .25, world, controller, 1),
@@ -73,6 +74,8 @@ void HoldAndResume() {
   auto first = player.Tick(state, Sample(storage, .25), .25, world, controller, 2);
   Require(first && first->pose.skinning_matrices.size() == 2, "actual CPU palette evaluation");
   Near(state.position.x, .40625, "independent quarter-window displacement");
+  Require(state.position.y == 0 && state.ground == CharacterGroundState::OnGround,
+          "supporting floor does not invent a horizontal step");
   Require(first->pose.joints[0].translation.x == 0, "visual root remains in place");
   const auto before = state.position;
   for (std::uint64_t tick = 3; tick <= 4; ++tick) {
@@ -99,6 +102,7 @@ void HoldAndResume() {
   Require(player.Tick(state, Sample(storage, 1), .5, world, controller, 7).has_value(),
           "window end");
   Near(state.position.x, 2, "uncollided motor reaches frozen target");
+  Require(state.position.y == 0 && state.ground_body == 1, "flat-ground target retains support");
   Require(player.Tick(state, Sample(storage, 1), .5, world, controller, 8).has_value(),
           "next loop");
   Near(state.position.x, 2.5, "completed correction is not repeated");
@@ -107,6 +111,7 @@ void CollisionAndReplay() {
   const auto storage = Poses();
   CharacterController controller;
   PhysicsWorld world;
+  Ground(world);
   Require(world.AddBody({2, {.75, 0, -10}, {.8, 10, 10}, false, false, {}}), "real tall wall");
   CharacterState state;
   WarpedCharacterRuntime player;
@@ -134,6 +139,8 @@ void CollisionAndReplay() {
       const auto frame =
           replay.Tick(actor, Sample(storage, replay.Time() + step), step, world, controller, i);
       Require(frame.has_value(), "replay accepted");
+      Require(actor.position.y == 0 && actor.ground == CharacterGroundState::OnGround,
+              "continuous authored walking keeps actual flat-floor contact");
       trace.push_back(
           {replay.Time(), actor.position.x, actor.position.y, frame->pose.joints[1].translation.y});
     }
@@ -142,6 +149,28 @@ void CollisionAndReplay() {
   const auto fine = run(.1, 10);
   Require(fine == run(.1, 10), "fixed input replay is deterministic");
   Near(fine.back()[1], run(.25, 4).back()[1], "motor trajectory partitions the authored interval");
+}
+void TerrainAuthority() {
+  const auto storage = Poses();
+  PhysicsWorld world;
+  Ground(world);
+  Require(world.AddBody({2, {.5, 0, -5}, {3, .2, 5}, false, false, {}}), "real low step");
+  CharacterState state;
+  CharacterController controller;
+  WarpedCharacterRuntime player;
+  Require(Bind(player, Warp()) &&
+              player.Tick(state, Sample(storage, 0), 0, world, controller, 1).has_value(),
+          "terrain consumer bootstrap");
+  const auto up = player.Tick(state, Sample(storage, .5), .5, world, controller, 2);
+  Require(up && up->pose.root_motion.y == 0 && state.ground_body == 2,
+          "actual bounded step resolves authored horizontal motion");
+  Near(state.position.x, 1, "step retains requested horizontal travel");
+  Near(state.position.y, .2, "ground snap resolves step height rather than frozen target Y");
+  Near(up->movement.motion_error.y, -.2, "terrain correction is explicit movement error");
+  const auto across = player.Tick(state, Sample(storage, 1), .5, world, controller, 3);
+  Require(across && state.ground_body == 2, "second interval retains step contact");
+  Near(state.position.x, 2, "authored window reaches planar endpoint on step");
+  Near(state.position.y, .2, "supporting step top does not invent another upward step");
 }
 void SeekAndRefusal() {
   const auto storage = Poses();
@@ -254,6 +283,7 @@ void NumericMotorRejection() {
 int main() {
   HoldAndResume();
   CollisionAndReplay();
+  TerrainAuthority();
   SeekAndRefusal();
   NumericMotorRejection();
 }

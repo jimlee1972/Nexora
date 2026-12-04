@@ -121,7 +121,10 @@ CharacterMoveResult CharacterController::Move(CharacterState &state, SimulationV
   const auto horizontal = SimulationVector{request.x, 0, request.z};
   const auto distance = Length(horizontal);
   if (distance > 0) {
-    const auto hit = physics.Raycast({state.position, horizontal, distance + config_.radius});
+    // Feet touching the supporting AABB are not a horizontal obstacle. A small contact
+    // offset prevents an inside/boundary hit at distance zero from inventing a flat-floor step.
+    const auto probe = Add(state.position, {0, 1e-6, 0});
+    const auto hit = physics.Raycast({probe, horizontal, distance + config_.radius});
     if (hit && hit->distance <= distance + config_.radius) {
       // Try a bounded step before treating the obstacle as a wall.
       const auto raised = Add(state.position, {0, config_.step_height, 0});

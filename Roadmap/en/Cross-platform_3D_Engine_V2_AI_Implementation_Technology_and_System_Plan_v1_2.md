@@ -2302,7 +2302,7 @@ NavMesh streaming, policy backends, and large-scale/distributed training orchest
 > motor/collision authority. Holds freeze time/visible history, strict ticks prevent double motion,
 > and explicit Motor rejection preserves clock/actor state. The 32-module graph keeps Animation
 > Foundation-only and Runtime independent. New native and eight-profile checks are required in
-> client30/headless16; see [validation](../../Tests/Runtime/warped-character-runtime-validation.md).
+> client31/headless16; see [validation](../../Tests/Runtime/warped-character-runtime-validation.md).
 > Full V2-M8, adaptive/root-rotation/GPU and production graph/cook remain open.
 
 > **CPU character pose consumer (2026-12-02):** ✅ `CharacterPoseRuntime` joins complete TRS

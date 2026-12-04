@@ -246,6 +246,10 @@ retains its existing behavior. Clearing/changing motion authority and momentum o
 caller policy. A zero authored displacement with zero external velocity produces no inertial drift
 in an empty world; ground snap can still resolve contact.
 
+Horizontal obstacle probes begin 1e-6 world units above the feet, so contact with the supporting
+AABB floor/step top does not create a zero-distance obstacle and an artificial upward step.
+Bounded step attempts and downward ground snap retain placement authority.
+
 `StandardCharacterMotor::TickRootMotion` adds explicit optional-result authored authority. Valid
 zero motion is a value; invalid math is nullopt. Requested/results, ground correction, positions
 and velocities validate before publishing actor or motor state, including finite-input position

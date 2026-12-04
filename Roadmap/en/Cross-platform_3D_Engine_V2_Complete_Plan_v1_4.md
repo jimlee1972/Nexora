@@ -4069,7 +4069,7 @@ Budgeted Multi-world Self-play Orchestrator
 > collision/error reporting preserve actual movement authority. An additive Motor refusal channel
 > prevents invalid math from silently advancing animation time. Animation remains Foundation-only;
 > Runtime has no reverse Animation dependency. The new native case and eight-profile graph/strip
-> check raise the client recipe to30 (headless16). See
+> check raise the client recipe to31 (headless16). See
 > [contract and validation](../../Tests/Runtime/warped-character-runtime-validation.md).
 > Full V2-M8, adaptive/rotation/GPU warping and production graph/event/cook remain open.
 

@@ -136,24 +136,24 @@
   "validation_status": "pending_explicit_manual_action",
   "integration_adjustments": {
     "CMakeLists.txt": {
-      "reason": "Add the optional AnimationIntegration consumer and explicit Motor refusal channel; preserve all earlier reviewed composition and source-bound receipts. The 32-module graph retains Animation/Runtime dependency direction; new 30/16 client/headless recipe awaits native validation.",
+      "reason": "Add the optional AnimationIntegration consumer, explicit Motor refusal channel and supporting-floor probe correction. Preserve earlier reviewed composition and pinned receipts; 32-module dependency direction retained. New 31/16 recipe awaits current-source native acceptance.",
       "integrated_blob": "05d12647ded7b95ab706ca7eaf55860b948fb07b"
     },
     "Roadmap/en/Cross-platform_3D_Engine_V2_AI_Implementation_Technology_and_System_Plan_v1_2.md": {
-      "reason": "Add the optional AnimationIntegration consumer and explicit Motor refusal channel; preserve all earlier reviewed composition and source-bound receipts. The 32-module graph retains Animation/Runtime dependency direction; new 30/16 client/headless recipe awaits native validation.",
-      "integrated_blob": "5b4c5da0bf23fbbdac251aa9adec307c6914b770"
+      "reason": "Add the optional AnimationIntegration consumer, explicit Motor refusal channel and supporting-floor probe correction. Preserve earlier reviewed composition and pinned receipts; 32-module dependency direction retained. New 31/16 recipe awaits current-source native acceptance.",
+      "integrated_blob": "5a50fd366328fc985df3d0eaf2c2a8b18f649d48"
     },
     "Roadmap/en/Cross-platform_3D_Engine_V2_Complete_Plan_v1_4.md": {
-      "reason": "Add the optional AnimationIntegration consumer and explicit Motor refusal channel; preserve all earlier reviewed composition and source-bound receipts. The 32-module graph retains Animation/Runtime dependency direction; new 30/16 client/headless recipe awaits native validation.",
-      "integrated_blob": "c82e0f6f42244c4ce3b3b28525e6db740c18cc02"
+      "reason": "Add the optional AnimationIntegration consumer, explicit Motor refusal channel and supporting-floor probe correction. Preserve earlier reviewed composition and pinned receipts; 32-module dependency direction retained. New 31/16 recipe awaits current-source native acceptance.",
+      "integrated_blob": "e427c97ee877c039b7200a7e6ef7e05f5954baf7"
     },
     "Roadmap/zh-TW/\u8de8\u5e73\u53f03D_Engine_V2_AI\u65bd\u5de5\u6280\u8853\u8207\u7cfb\u7d71\u898f\u5283_v1_2.md": {
-      "reason": "Add the optional AnimationIntegration consumer and explicit Motor refusal channel; preserve all earlier reviewed composition and source-bound receipts. The 32-module graph retains Animation/Runtime dependency direction; new 30/16 client/headless recipe awaits native validation.",
-      "integrated_blob": "77f4fe1a9d76db6f1ef8d4a1be5a2163bf72d17c"
+      "reason": "Add the optional AnimationIntegration consumer, explicit Motor refusal channel and supporting-floor probe correction. Preserve earlier reviewed composition and pinned receipts; 32-module dependency direction retained. New 31/16 recipe awaits current-source native acceptance.",
+      "integrated_blob": "2ce9b0ce9f61a7234b2571c7a1b449d1133748d4"
     },
     "Roadmap/zh-TW/\u8de8\u5e73\u53f03D_Engine_V2_\u5b8c\u6574\u898f\u5283\u66f8_v1_4.md": {
-      "reason": "Add the optional AnimationIntegration consumer and explicit Motor refusal channel; preserve all earlier reviewed composition and source-bound receipts. The 32-module graph retains Animation/Runtime dependency direction; new 30/16 client/headless recipe awaits native validation.",
-      "integrated_blob": "f0d63707a04394972199840a274dbb5bbff71e6f"
+      "reason": "Add the optional AnimationIntegration consumer, explicit Motor refusal channel and supporting-floor probe correction. Preserve earlier reviewed composition and pinned receipts; 32-module dependency direction retained. New 31/16 recipe awaits current-source native acceptance.",
+      "integrated_blob": "55470ed4d1bec323f0ea83c476ce352a8f3a5b66"
     },
     "Engine/Network/README.md": {
       "reason": "Preserve all additive documentation and explicitly pending acceptance from the pinned components.",
@@ -164,15 +164,15 @@
       "integrated_blob": "ab76f566ee4011b344e1274ac13576b13542e16c"
     },
     "Engine/Runtime/README.md": {
-      "reason": "Add the optional AnimationIntegration consumer and explicit Motor refusal channel; preserve all earlier reviewed composition and source-bound receipts. The 32-module graph retains Animation/Runtime dependency direction; new 30/16 client/headless recipe awaits native validation.",
-      "integrated_blob": "903108123a75f762aeb81341c026293319d1eaa4"
+      "reason": "Add the optional AnimationIntegration consumer, explicit Motor refusal channel and supporting-floor probe correction. Preserve earlier reviewed composition and pinned receipts; 32-module dependency direction retained. New 31/16 recipe awaits current-source native acceptance.",
+      "integrated_blob": "75d960fea9775200cc0c71335c259f6e1500237b"
     },
     ".github/workflows/runtime-text.yml": {
       "reason": "Use an absolute workspace JUnit output location.",
       "integrated_blob": "ea876ce3989c0842590e0917c5d912b00c58e435"
     },
     "Config/Modules/modules.json": {
-      "reason": "Add the optional AnimationIntegration consumer and explicit Motor refusal channel; preserve all earlier reviewed composition and source-bound receipts. The 32-module graph retains Animation/Runtime dependency direction; new 30/16 client/headless recipe awaits native validation.",
+      "reason": "Add the optional AnimationIntegration consumer, explicit Motor refusal channel and supporting-floor probe correction. Preserve earlier reviewed composition and pinned receipts; 32-module dependency direction retained. New 31/16 recipe awaits current-source native acceptance.",
       "integrated_blob": "27e289a594e7c2f6628071d06567a0314aea5c02"
     },
     ".github/workflows/headless-soak.yml": {

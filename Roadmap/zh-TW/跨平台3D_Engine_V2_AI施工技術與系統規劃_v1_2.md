@@ -2309,7 +2309,7 @@ policy backend 與大型／distributed training orchestration 仍待完成。
 > **已撰寫 warp／Motor 接線（2026-12-04），待驗收：** 新增選配 AnimationIntegration consumer，
 > 串接真實固定 root 視窗、CPU 姿態歷史與 Runtime motor／碰撞權威。暫停時凍結時鐘與可見
 > 歷史，嚴格 tick 避免重複位移，Motor 明確拒絕可保留時鐘／角色狀態。32 模組 graph 維持
-> Animation 僅依賴 Foundation、Runtime 獨立。原生與八組 profile 檢查已納入 client30／
+> Animation 僅依賴 Foundation、Runtime 獨立。原生與八組 profile 檢查已納入 client31／
 > headless16；詳見[驗證](../../Tests/Runtime/warped-character-runtime-validation.md)。
 > 完整 V2-M8、自適應／root 旋轉／GPU 與 production graph／cook 仍未完成。
 

@@ -43,7 +43,8 @@
         "animation.v2_m8_root_translation_track",
         "runtime.v2_m7_navmesh_cell_streaming",
         "runtime.v2_m8_warped_character_motor",
-        "build.animation_profiles"
+        "build.animation_profiles",
+        "runtime.v1_m8_gameplay_simulation"
       ]
     },
     "headless": {
