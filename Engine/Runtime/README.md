@@ -1406,3 +1406,10 @@ software FFmpeg jobs, producing owning RGBA/PTS for an explicit host texture upl
 MediaStreaming ticket/VideoPlayer queue. Runtime gains no reverse codec dependency or new clock.
 ✅ [Native CPU codec/HTTP composition](../../Tests/MediaDecoder/media-decoder-validation.md) passed both selected Linux client link modes;
 no device texture/audio/display or full V2-M9 acceptance is inferred.
+
+
+The optional higher-level [RuntimeTextLayout](../RuntimeTextLayout/README.md) now consumes the same
+localized/laid-out UIDocument through shared RuntimeText geometry preparation. It adds CPU paragraph
+bidi/font/wrap and owning draw/caret packets without a Runtime reverse dependency, second localization
+store or new IME authority. [Native CPU paragraph/document validation](../../Tests/RuntimeTextLayout/paragraph-validation.md)
+is pending; production editing/GPU/display/mobile and full V2-M9 remain open.

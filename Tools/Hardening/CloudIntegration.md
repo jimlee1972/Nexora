@@ -62,7 +62,7 @@ actual dependencies, and uses the pinned Slang 2026.18 SDK for real shader worke
 same immutable candidate in each profile. Editor, 2D, Showcase and native GPU backends are outside
 this Linux CPU/cloud profile; no physical/device/rendering acceptance is inferred.
 
-`CloudAcceptance.json` declares 48 required client tests and 23 headless tests. The client set
+`CloudAcceptance.json` declares 51 required client tests and 24 headless tests. The client set
 includes the authored [CPU root translation case](../../Tests/Animation/root-translation-validation.md).
 It also requires the [Runtime-cell navigation bridge](../../Tests/Runtime/navmesh-cell-streaming-validation.md),
 which passed both client link modes in the [source-bound 88-case matrix](../../Tests/Runtime/navmesh-cell-streaming-validation.md)
@@ -104,6 +104,10 @@ per link mode, zero skips/failures/errors. The [source-bound receipt](../../Test
 retains all four verified artifacts/actual codec SDK identities; historical132-case acceptance retains its own source/recipe.
 The workflow records actual FFmpeg SDK component versions/library hashes; it does not imply GPU,
 device texture/display/audio, general codec or production acceptance.
+The [Runtime paragraph layout](../../Tests/RuntimeTextLayout/paragraph-validation.md) adds actual ICU/
+font bidi/fallback/wrap/caret and independent CPU packet/document cases with ten configured graphs.
+Its150-case exact-source matrix is pending; historical142-case acceptance retains its own source/recipe.
+ICU/library/font hashes accompany native artifacts; no native GPU/display/editing acceptance is inferred.
 The native gate
 `RunCloudAcceptance.py` checks clean exact source, configured source root/backend flags, exact
 registered test presence and then executes only that required set. JUnit must contain exactly

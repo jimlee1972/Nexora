@@ -16,7 +16,9 @@
         "NEXORA_ENABLE_AI_ONNX": "ON",
         "NEXORA_ENABLE_MOTION_MATCHING": "ON",
         "NEXORA_ENABLE_MEDIA_DECODER": "ON",
-        "NEXORA_MEDIA_DECODER_PROFILE_TESTS": "ON"
+        "NEXORA_MEDIA_DECODER_PROFILE_TESTS": "ON",
+        "NEXORA_ENABLE_RUNTIME_TEXT_LAYOUT": "ON",
+        "NEXORA_RUNTIME_TEXT_LAYOUT_PROFILE_TESTS": "ON"
       },
       "tests": [
         "ai.navigation_jobs",
@@ -66,7 +68,10 @@
         "media_decoder.cpu_h264",
         "media_decoder.jobs",
         "media_decoder.http_pipeline",
-        "build.media_decoder_profiles"
+        "build.media_decoder_profiles",
+        "runtime_text.paragraph_layout",
+        "runtime_text.paragraph_cpu_packets",
+        "build.runtime_text_layout_profiles"
       ]
     },
     "headless": {
@@ -78,7 +83,9 @@
         "NEXORA_ENABLE_AI_ONNX": "ON",
         "NEXORA_ENABLE_MOTION_MATCHING": "OFF",
         "NEXORA_ENABLE_MEDIA_DECODER": "OFF",
-        "NEXORA_MEDIA_DECODER_PROFILE_TESTS": "ON"
+        "NEXORA_MEDIA_DECODER_PROFILE_TESTS": "ON",
+        "NEXORA_ENABLE_RUNTIME_TEXT_LAYOUT": "OFF",
+        "NEXORA_RUNTIME_TEXT_LAYOUT_PROFILE_TESTS": "ON"
       },
       "tests": [
         "ai.navigation_jobs",
@@ -103,7 +110,8 @@
         "ai.policy_jobs",
         "ai.onnx_policy_jobs",
         "build.motion_matching_profiles",
-        "build.media_decoder_profiles"
+        "build.media_decoder_profiles",
+        "build.runtime_text_layout_profiles"
       ]
     }
   }

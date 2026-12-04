@@ -4203,6 +4203,15 @@ Motion Matching optional
 
 ## V2-M9 — Timeline / UI V2 / Audio / Media V2
 
+> **Runtime 段落排版已撰寫 — 待原生驗收（2026-12-04）：** 選配 RuntimeTextLayout 使用
+> 實際 ICU 段落／逐行 bidi、grapheme-safe script-run 字型回退、greedy Unicode 換行、對齊、
+> 原始 byte shaped-cluster caret 與自有多 texture UiDrawData。共用非 raster 原生 shaping 與
+> 文件 clip／密度準備沿用既有 RuntimeText 路徑；Runtime／RuntimeText 未增加反向 ICU／layout
+> 相依。37 模組圖保留預設 OFF／Shipping／headless 移除；真實字型 bidi／wrap／caret、獨立
+> CPU packet／本地化與十組選配圖納入 client51／headless24（150 次）。
+> 詳見[契約與驗證](../../Tests/RuntimeTextLayout/paragraph-validation.md)。GPU／顯示／行動平台、
+> 進階控制字／script／style／metric／編輯、正式品質與完整 V2-M9 仍待完成。
+
 > **✅ CPU 影片解碼 Linux 參考實作已驗收（2026-12-04）：** 選配 MediaDecoder 以實際 FFmpeg
 > 軟體後端，從純記憶體獨立 fMP4／H264 解碼自有 RGBA／PTS，並提供有上限的 Core 工作、
 > 取消／重設／晚到 ticket 保護與既有 HTTP／VideoPlayer 接線。Runtime／MediaStreaming

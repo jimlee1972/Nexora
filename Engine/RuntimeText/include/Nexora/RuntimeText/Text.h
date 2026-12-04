@@ -48,6 +48,11 @@ struct GlyphPlacement final {
   std::uint32_t glyph_id{}, utf8_byte_cluster{};
   float offset_x{}, offset_y{}, advance_x{}, advance_y{};
 };
+struct RunShapeResult final {
+  TextError error{TextError::None};
+  std::vector<GlyphPlacement> glyphs{};
+  float advance_x{};
+};
 // Noncopyable/nonmovable owning packet. View borrows this object through synchronous RenderUi.
 // Immutable texture IDs must be fresh for changed pixels and retired by the surface owner.
 class NEXORA_RUNTIME_TEXT_API TextPacket final {
@@ -81,6 +86,13 @@ struct ElementOptions final {
   RunOptions run;
   float pixels_per_unit{1};
 };
+struct ResolvedTextElement final {
+  TextError error{TextError::None};
+  std::optional<RunOptions> run{}; // absent with None means disabled or completely clipped
+  float width{};
+};
+[[nodiscard]] NEXORA_RUNTIME_TEXT_API ResolvedTextElement
+ResolveTextElement(const UIDocument &document, UIElementId element, const ElementOptions &options);
 // Owns font bytes, FreeType library/face and HarfBuzz font. Caller-thread-only, no shared caches.
 class NEXORA_RUNTIME_TEXT_API Font final {
 public:
@@ -89,6 +101,9 @@ public:
   Font &operator=(const Font &) = delete;
   [[nodiscard]] static std::unique_ptr<Font> Create(std::span<const std::byte> bytes,
                                                     std::uint32_t face_index = 0);
+  // Owned native glyph/advance measurement; same shaping path as Build, without raster/atlas work.
+  [[nodiscard]] RunShapeResult Shape(std::string_view utf8, const RunOptions &options);
+  [[nodiscard]] bool HasGlyph(std::uint32_t scalar) const noexcept;
   [[nodiscard]] BuildResult Build(std::string_view utf8, const RunOptions &options);
   // Consumes already-laid-out/localized element.text. Intersects ancestor and viewport clips;
   // derives physical origin/clip/size using pixels_per_unit. Does not mutate the document.
