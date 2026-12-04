@@ -92,8 +92,10 @@ void SameFrame(const AuthoredCharacterFrame &a, const AuthoredCharacterFrame &b)
 void Height(const AuthoredCharacterFrame &frame, double height) {
   Near(frame.pose.joints[1].translation.y, height);
   Near(frame.pose.skinning_matrices[1][7], height - 1);
-  Require(frame.pose.joints[0].translation == math::Vector3{} &&
-              frame.pose.root_motion == math::Vector3{},
+  const auto zero = [](math::Vector3 value) {
+    return value.x == 0 && value.y == 0 && value.z == 0;
+  };
+  Require(zero(frame.pose.joints[0].translation) && zero(frame.pose.root_motion),
           "masked visual root cannot become second movement authority");
 }
 void ClocksAndHistory() {
