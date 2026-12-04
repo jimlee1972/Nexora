@@ -675,6 +675,9 @@ returns false without waiting while pending; after completion it collects RHI co
 before destroying textures. Wait explicitly waits, collects and releases. Repeated calls are
 idempotent. A moved-from/default/empty result owns nothing; move assignment first drains its old
 owner. Once released, the result no longer accesses its former device.
+Graph-created texture handles remain internal borrowed recording resources; do not submit external
+consumers or import them into another graph. The result has no later-consumer retirement extension.
+Publish externally consumed outputs through caller-owned imported assets instead.
 
 The healthy device, imported textures/buffers, immutable pipelines and every referenced native
 asset must outlive the pending owner. Callers retain those asset owners independently of graph
@@ -698,6 +701,8 @@ accounting, not a live GPU pending count; later owner collection never writes ba
 `completed_pass_count` counts the passes whose explicit waits succeeded before return. Recorded
 and barrier counts retain their original meanings, including on failure.
 
-[Contract/native validation](../../Tests/Renderer/deferred-graph-validation.md) is pending across
-392 required manual cloud executions. Full feature admission, multiple native queues/families,
+[Contract/native validation](../../Tests/Renderer/deferred-graph-validation.md) passed ✅392 required
+executions at `0669544a` in [manual Action 47415352226](https://github.com/jimlee1972/Nexora/actions/runs/47415352226),276 regular plus116 focused, zero selected
+skips/failures/errors. The [source-bound receipt](../../Tests/Hardening/deferred-rendergraph-native-acceptance-2026-12-04.json) retains ten successful
+jobs,17 selected input hashes and independently verified artifact/native/model identities. Full feature admission, multiple native queues/families,
 aliasing, physical/Metal-device execution, performance and full V2-GFX gates remain open.

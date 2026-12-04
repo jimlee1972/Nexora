@@ -1,4 +1,4 @@
-# Owned deferred RenderGraph completion — manual cloud acceptance pending
+# Owned deferred RenderGraph completion — selected cloud reference accepted ✅
 
 The explicit ExecuteDeferred API returns a move-only owner for the final submitted cohort and all
 graph-created textures. Ordinary Execute remains synchronous. The portable model records through
@@ -47,5 +47,10 @@ The manual matrix selects client95/headless43 per link mode (276 regular),24 cas
 Vulkan/DX12 profiles (96), and10 per two macOS C++/ObjC++/actual offline Metal profiles (20):392 total.
 All required source/recipe/JUnit/SDK/shader/native/model identities remain strict, with no selected
 skip allowed. Prior skinning/pose/synchronized native output guards and RHI64-list proof remain
-mandatory. Native acceptance is pending; no local configure/build/CTest is claimed. Physical,
+mandatory. All392 selected executions passed ✅ at `0669544afd255446d17c23c421ece26cce7dc4df` in
+[manual Cloud Action 47415352226](https://github.com/jimlee1972/Nexora/actions/runs/47415352226), zero selected skips/failures/errors. Ten downloaded ZIP digests
+matched GitHub metadata and independently verified exact source/recipe/JUnit/SDK/shader/native/model
+identities. [PR919](https://github.com/jimlee1972/Nexora/pull/919) merged as `7d7f78f55da52ea83b7b216ac16318140078db94` with its identical
+tested tree. The [durable receipt](../Hardening/deferred-rendergraph-native-acceptance-2026-12-04.json) retains ten successful jobs and17
+selected input hashes. No local configure/build/CTest is claimed. Physical,
 Metal-device, performance, full parallel/multi-native-queue/aliasing and full graphics gates stay open.
