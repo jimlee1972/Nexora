@@ -28,6 +28,7 @@ $acceptance = [ordered]@{
 $process = $null
 $staged = $null
 $exitCode = 1
+$script:showcaseSnapshotObservation = $null
 function Write-Acceptance {
     [IO.File]::WriteAllText((Join-Path $evidence 'acceptance.json'),
         ($acceptance | ConvertTo-Json -Depth 20), [Text.UTF8Encoding]::new($false))
@@ -55,6 +56,32 @@ function Read-ShowcaseStateSnapshot([string]$jsonPath, [string]$markdownPath, [D
         Start-Sleep -Milliseconds 50
     }
     throw "Fresh Runtime state export is missing or incomplete: $lastError"
+}
+function Get-ShowcaseFailureContext($observedProcess, $snapshotObservation) {
+    # One bounded observation before cleanup; no files, input, waiting or process mutation.
+    $context = [ordered]@{
+        schema = 'nexora.showcase.failure-context.v1'; snapshot = $null
+        process_state = 'unavailable'; process_exit_code = $null
+    }
+    try {
+        if ($null -ne $snapshotObservation) {
+            $snapshot = [ordered]@{}
+            foreach ($field in @('name', 'phase', 'requested_utc', 'read_completed_utc')) {
+                $value = [string]$snapshotObservation[$field]
+                $snapshot[$field] = $value.Substring(0, [Math]::Min(64, $value.Length))
+            }
+            $context.snapshot = $snapshot
+        }
+    } catch { }
+    try {
+        if ($null -ne $observedProcess) {
+            if ($observedProcess.HasExited) {
+                $context.process_state = 'exited'
+                try { $context.process_exit_code = [int]$observedProcess.ExitCode } catch { }
+            } else { $context.process_state = 'running' }
+        }
+    } catch { }
+    return $context
 }
 try {
     Require ([Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT) 'Windows is required.'
@@ -351,11 +378,21 @@ public static class NexoraAcceptanceWindow {
     function Export-State([string]$name) {
         # Each X must publish a fresh owning snapshot; an earlier export is not evidence.
         Clear-StateOutput
+        try {
+            $script:showcaseSnapshotObservation = [ordered]@{
+                name = $name.Substring(0, [Math]::Min(64, $name.Length)); phase = 'requesting'
+                requested_utc = [DateTime]::UtcNow.ToString('o'); read_completed_utc = ''
+            }
+        } catch { }
         Press-Key 114; Press-Key 88
         $jsonPath = Join-Path $staged 'showcase-lab.json'
         $markdownPath = Join-Path $staged 'showcase-lab.md'
         $deadline = [DateTime]::UtcNow.AddSeconds(5)
         $snapshot = Read-ShowcaseStateSnapshot $jsonPath $markdownPath $deadline
+        try {
+            $script:showcaseSnapshotObservation.phase = 'read-complete'
+            $script:showcaseSnapshotObservation.read_completed_utc = [DateTime]::UtcNow.ToString('o')
+        } catch { }
         [IO.File]::WriteAllText((Join-Path $evidence ($name + '.json')), $snapshot.Json, [Text.UTF8Encoding]::new($false))
         [IO.File]::WriteAllText((Join-Path $evidence ($name + '.md')), $snapshot.Markdown, [Text.UTF8Encoding]::new($false))
         Press-Key 114
@@ -519,6 +556,11 @@ public static class NexoraAcceptanceWindow {
     $exitCode = 0
 } catch {
     $acceptance.issues = @($_.Exception.Message)
+    try {
+        $context = Get-ShowcaseFailureContext $process $script:showcaseSnapshotObservation
+        $acceptance.failure_context = $context
+        Write-Output ('Native Showcase failure context: ' + ($context | ConvertTo-Json -Depth 4 -Compress))
+    } catch { }
     $nativeError = Join-Path $evidence 'stderr.log'
     if (Test-Path -LiteralPath $nativeError) {
         Write-Output 'Native Showcase stderr (last 40 lines):'

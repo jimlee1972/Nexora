@@ -1,5 +1,9 @@
 # Nexora 圖形化 Editor Roadmap
 
+### Windows 狀態匯出失敗觀察 — 待驗證
+
+原始來源`1f57f188`／手動Build47378290770／工作145199554921未在原本五秒內取得新的Runtime匯出：showcase-lab.json不存在。失敗清理前的程序／請求狀態未保留，根因仍未分類。新增僅限失敗時的有界限觀察與既有手動Windows控制案例；原始輸入、斷言、時限與清理不變。當前來源的雲端控制／完整CI與交付待完成；原始失敗及實體／圖片／完整父項驗收保持未完成。[證據](../../Tools/Build/evidence/EditorWorkflow/Windows-Showcase-State-2026-12-04.md)。
+
 ### 匯出導航容量：編譯修正待驗（2026-12-04）
 
 來源8a6e7984／完整47340060855的Windows mimalloc145065621334，在CTest前對同列第二個

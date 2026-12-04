@@ -4,7 +4,7 @@ $tokens = $null; $parseErrors = $null
 $ast = [Management.Automation.Language.Parser]::ParseFile(
     (Join-Path $PSScriptRoot 'AcceptShowcaseWindows.ps1'), [ref]$tokens, [ref]$parseErrors)
 if ($parseErrors.Count) { throw ($parseErrors | Out-String) }
-foreach ($name in @('Read-ShowcaseStateSnapshot', 'Clear-StateOutput', 'Export-State', 'Require')) {
+foreach ($name in @('Read-ShowcaseStateSnapshot', 'Clear-StateOutput', 'Export-State', 'Require', 'Get-ShowcaseFailureContext')) {
     $definition = @($ast.FindAll({ param($node)
         $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name
     }, $true))
@@ -119,6 +119,37 @@ try {
         throw 'Export-State changed the input sequence or failed to retain exact owning evidence.'
     }
     Write-Host 'PASS actual snapshot reader and Export-State consumer: sharing race, fresh request, exact owning evidence and eight invalid/incomplete states.'
+    if ($script:showcaseSnapshotObservation.name -cne 'scene-reload-state' -or
+        $script:showcaseSnapshotObservation.phase -cne 'read-complete' -or
+        -not $script:showcaseSnapshotObservation.requested_utc -or
+        -not $script:showcaseSnapshotObservation.read_completed_utc) {
+        throw 'The bounded snapshot memo did not retain the completed consumer observation.'
+    }
+    $live = [PSCustomObject]@{ HasExited = $false }
+    $live | Add-Member -MemberType ScriptProperty -Name ExitCode -Value { throw 'Live exit code must not be read.' }
+    $context = Get-ShowcaseFailureContext $live $script:showcaseSnapshotObservation
+    if ($context.process_state -cne 'running' -or $null -ne $context.process_exit_code -or
+        $context.snapshot.name -cne 'scene-reload-state') { throw 'Live pre-cleanup observation was lost.' }
+    $context = Get-ShowcaseFailureContext ([PSCustomObject]@{ HasExited = $true; ExitCode = 17 }) $null
+    if ($context.process_state -cne 'exited' -or $context.process_exit_code -ne 17 -or
+        $null -ne $context.snapshot) { throw 'Actual exited-process status was replaced.' }
+    $unavailable = [PSCustomObject]@{}
+    $unavailable | Add-Member -MemberType ScriptProperty -Name HasExited -Value { throw 'Observation unavailable.' }
+    $context = Get-ShowcaseFailureContext $unavailable $null
+    if ($context.process_state -cne 'unavailable' -or $null -ne $context.process_exit_code) {
+        throw 'Observation failure did not stay unavailable.'
+    }
+    $oversized = [ordered]@{
+        name = ('x' * 4096); phase = ('p' * 4096); requested_utc = ('t' * 4096)
+        read_completed_utc = ('c' * 4096); unrelated = 'not-for-the-artifact'
+    }
+    $context = Get-ShowcaseFailureContext $null $oversized
+    $serialized = $context | ConvertTo-Json -Depth 4 -Compress
+    if ($context.snapshot.Count -ne 4 -or $context.snapshot.name.Length -ne 64 -or
+        $serialized.Length -gt 1024 -or $serialized.Contains('not-for-the-artifact')) {
+        throw 'Failure context retained unbounded or unrelated data.'
+    }
+    Write-Host 'PASS bounded Showcase failure context: running/exited/unavailable processes, capped snapshot memo, unchanged success input/evidence.'
 } finally {
     [NexoraSnapshotPublisher]::Complete.Set()
     if ($null -ne $writer) { $writer.GetAwaiter().GetResult() }
