@@ -7582,11 +7582,13 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 編譯／離線 Metal 證據分開記錄。
 > 完整平行錄製、graph 持有的非同步回收、跨 Queue family／Timeline／Aliasing 與實機／完整 gate 仍開放。
 
-> **RenderGraph 延後完成所有權 — 待手動雲端驗收：**
+> **✅ RenderGraph 延後完成所有權 — 限定雲端參考已驗收：**
 > 明確選入的 ExecuteDeferred 回傳可搬移的最後 cohort 完成值與 graph 暫存貼圖擁有者。
 > 所有錄製工作先 join，再使用已准入的 RHI SubmitOwned；後續 callback 前只等一次完成值，
 > 每批最多64 份命令，先回收命令再釋放暫存資源。原有 Execute 維持同步。
 > graph／pool 結束、搬移／重試／析構／保留及取消／錯誤生命週期有獨立 portable 契約；
-> 實際像素與 Compute／WAW／Indirect 的 CPU 比對要求276 項一般加116 項專項、合計392 項。
+> 實際像素與 Compute／WAW／Indirect 的 CPU 比對已於 `0669544a` 手動 Action `47415352226`
+> 通過276 項一般加116 項專項、合計392 項，零選定跳過／失敗／錯誤；已獨立核對十組
+> ZIP／source／recipe／JUnit／SDK／Shader／native／model 證據。
 > 詳見[契約與原生驗收](../../Tests/Renderer/deferred-graph-validation.md)。實機／Metal 裝置、
 > 原生 Queue family／Timeline／Aliasing、效能與完整平行錄製／V2-GFX gate 仍開放。
