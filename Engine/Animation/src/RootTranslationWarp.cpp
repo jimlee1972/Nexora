@@ -46,22 +46,58 @@ bool RootTranslationWarp::Bind(const RootTranslationTrack &track, double window_
   return true;
 }
 
-double RootTranslationWarp::Weight(double seconds) const noexcept {
+std::array<double, 2> RootTranslationWarp::Weights(double seconds) const noexcept {
   const double u = std::clamp((seconds - begin_) / (end_ - begin_), 0.0, 1.0);
-  return u * u * (3 - 2 * u);
+  return {u * u * (3 - 2 * u), u * (1 - u) * (1 - u)};
+}
+
+bool RootTranslationWarp::Retarget(double seconds, std::array<double, 3> world_start,
+                                   std::array<double, 3> world_target) {
+  if (!bound_ || !std::isfinite(seconds) || seconds < begin_ || seconds >= end_)
+    return false;
+  const auto authored = track_.Displacement(seconds, end_, looping_);
+  if (!authored)
+    return false;
+  const auto rotated = Rotate(*authored);
+  const double duration = end_ - begin_, remaining = end_ - seconds;
+  const double u = (seconds - begin_) / duration;
+  std::array<double, 3> correction{}, tangent{};
+  for (std::size_t i = 0; i < correction.size(); ++i) {
+    if (!std::isfinite(world_start[i]) || !std::isfinite(world_target[i]))
+      return false;
+    correction[i] = (world_target[i] - world_start[i]) - rotated[i];
+    // The old polynomial's derivative, scaled by the new duration. Computing the ratio
+    // first avoids overflowing a velocity solely because the remaining window is tiny.
+    tangent[i] = (remaining / duration) *
+                 (correction_[i] * (6 * u * (1 - u)) + tangent_[i] * ((1 - u) * (1 - 3 * u)));
+    if (!std::isfinite(correction[i]) || !std::isfinite(tangent[i]))
+      return false;
+  }
+  auto candidate = *this;
+  candidate.begin_ = seconds;
+  candidate.minimum_time_ = seconds;
+  candidate.correction_ = correction;
+  candidate.tangent_ = tangent;
+  // A newly requested endpoint must fit the same finite-float displacement channel as Tick.
+  // Interior samples still retain the ordinary overflow refusal contract.
+  if (!candidate.Displacement(seconds, end_))
+    return false;
+  *this = std::move(candidate);
+  return true;
 }
 
 std::optional<math::Vector3> RootTranslationWarp::Displacement(double begin, double end) const {
-  if (!bound_)
+  if (!bound_ || begin < minimum_time_)
     return std::nullopt;
   const auto authored = track_.Displacement(begin, end, looping_);
   if (!authored)
     return std::nullopt;
   const auto base = Rotate(*authored);
-  const double difference = Weight(end) - Weight(begin);
+  const auto first = Weights(begin), last = Weights(end);
   std::array<float, 3> result{};
   for (std::size_t i = 0; i < result.size(); ++i) {
-    const double value = base[i] + correction_[i] * difference;
+    const double value =
+        base[i] + correction_[i] * (last[0] - first[0]) + tangent_[i] * (last[1] - first[1]);
     if (!std::isfinite(value) || std::abs(value) > std::numeric_limits<float>::max())
       return std::nullopt;
     result[i] = static_cast<float>(value);

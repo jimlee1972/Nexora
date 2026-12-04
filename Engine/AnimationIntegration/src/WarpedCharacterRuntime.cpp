@@ -41,6 +41,13 @@ bool WarpedCharacterRuntime::Seek(double clip_seconds) {
   visible_.reset();
   return true;
 }
+bool WarpedCharacterRuntime::Retarget(const runtime::CharacterState &state,
+                                      runtime::SimulationVector world_target) {
+  if (!skeleton_ || !Finite(state.position) || !Finite(world_target))
+    return false;
+  return warp_.Retarget(time_, {state.position.x, state.position.y, state.position.z},
+                        {world_target.x, world_target.y, world_target.z});
+}
 bool WarpedCharacterRuntime::BeginTransition(std::span<const JointPose> target,
                                              std::span<const JointPose> previous_target,
                                              double duration) {

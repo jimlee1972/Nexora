@@ -7400,3 +7400,14 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > passed at `8d6dd242` in manual Action `47308755697`, zero skips/failures/errors; both clients
 > passed actual Runtime file/residency exact-policy gates. See [contract and validation](../../Tests/AI/traversal-policy-validation.md).
 > Character action execution/clearance/collision/animation, Recast/obstacles, production authoring and full V2-M7 remain open.
+
+
+> **Continuous translation warp retarget authored — validation pending (2026-12-04):** Explicit
+> remaining-window Hermite correction preserves requested correction velocity and the original
+> deadline while copying actual double world position/new target. AnimationIntegration retains
+> one motor/controller authority, live pose history, streaming hold/latest-target resume and
+> transactional tick/seek guards. Independent three-axis/derivative and real compressed-pose/
+> wall-rebase/replay cases enter68 client/29 headless per link mode (194 executions), pending manual
+> acceptance. See [contract and validation](../../Tests/Runtime/retargeted-character-runtime-validation.md).
+> Rotation, automatic target tracking/obstacles, speed/acceleration limits, graph/event/cook,
+> physical devices and full production Motion Warping/V2-M8 remain open.
