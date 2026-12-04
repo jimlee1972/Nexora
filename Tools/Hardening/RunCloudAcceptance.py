@@ -100,6 +100,16 @@ def run(args):
                 'state_triggers','actual_motor','root_events_once','rollback','same_tick','clone_move','replay1024']), 'incomplete actual layered player/state/history/motor proof')
         layer_limits=proof('runtime.v2_m8_authored_layer_limits','AUTHORED_LAYERS_LIMITS')
         require(all(layer_limits.get(k)==1 for k in ['layers16','joints512','samples1048576','metadata','commands','precision','transactional']), 'incomplete owned layer capacity/refusal proof')
+    paragraph_edit_graph=proof('build.runtime_text_layout_profiles','PARAGRAPH_EDIT_PROFILES')
+    require(paragraph_edit_graph == {'graphs':10,'sources':2,'icu_private':1,'no_reverse_edges':1,'stripping':1}, 'incomplete actual paragraph editing optional graph proof')
+    paragraph_edit=paragraph_edit_limits=None
+    if args.profile == 'client':
+        paragraph_edit=proof('runtime_text.paragraph_editing','PARAGRAPH_EDIT')
+        require(all(paragraph_edit.get(k)==1 for k in ['native_packets','bidi_ligature','graphemes','selection','logical_movement',
+                'ime_range','cancel','undo','stale_source','ownership','replay512']), 'incomplete actual native paragraph edit/IME proof')
+        paragraph_edit_limits=proof('runtime_text.paragraph_editing_limits','PARAGRAPH_EDIT_LIMITS')
+        require(all(paragraph_edit_limits.get(k)==1 for k in ['bytes4096','scalars1024','history64','utf8','controls','prospective_ime',
+                'foreign','transactional']), 'incomplete actual edit bound/refusal proof')
     gpu_additive_packet=None
     if args.profile == 'client':
         gpu_additive_packet=proof('gpu_skinning.additive_packet','GPU_ADDITIVE_PACKET')
@@ -111,6 +121,14 @@ def run(args):
                'tests': required, 'status': 'passed_selected_current_source_profile',
                'continuous_24h': False, 'full_v2_accepted': False,
                 'gpu_additive_packet':gpu_additive_packet,
+                'paragraph_editing': {'graph':paragraph_edit_graph,'model':paragraph_edit,'limits':paragraph_edit_limits,
+                   'native_cpu_executed':args.profile=='client','physical_accepted':False,'full_m9_accepted':False,
+                   'source_sha256': {path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in [
+                       'Engine/Runtime/include/Nexora/Runtime/InputUi.h','Engine/Runtime/src/InputUi.cpp',
+                       'Engine/RuntimeTextLayout/include/Nexora/RuntimeTextLayout/Paragraph.h','Engine/RuntimeTextLayout/src/Paragraph.cpp',
+                       'Engine/RuntimeTextLayout/include/Nexora/RuntimeTextLayout/Editor.h','Engine/RuntimeTextLayout/src/Editor.cpp',
+                       'Engine/RuntimeTextLayout/CMakeLists.txt','Tests/RuntimeTextLayout/EditingTests.cpp',
+                       'Tests/RuntimeTextLayout/CMakeLists.txt','Tools/Build/VerifyRuntimeTextLayoutProfiles.py']}},
                 'authored_layers': {'graph':layer_graph,'model':layer_model,'limits':layer_limits,
                    'native_cpu_executed':args.profile=='client','physical_accepted':False,'full_m8_accepted':False,
                    'source_sha256': {path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in [

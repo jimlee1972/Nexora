@@ -2913,3 +2913,11 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 四組 ZIP／source／recipe／JUnit／SDK／proof、十五份選定雜湊（含八份 state input）與實際
 > 八組 bridge／裁切 graph 均已獨立核對；見[契約與驗證](../../Tests/Runtime/animation-transition-policy-validation.md)。
 > 週期相位視窗、階層／完整混合圖／Cook／Editor、裝置與完整動畫 gate 維持開放。
+
+> **Runtime 段落編輯與 IME bridge — 已實作，原生驗收待執行：**
+> 現有可選 RuntimeTextLayout 借用 Runtime TextEditBuffer，整合字素安全的選取／替換／前後刪除，
+> 及 codepoint 範圍 IME 單次 undo 提交／取消。精確段落來源比對限制真實雙向／連字／換行點選；
+> 來源／邊界／游標／歷史共同暫存提交。保留單點插入／歷史與 Runtime 無 ICU／反向相依契約。
+> 已撰寫真實字型／Unicode／IME／過期來源／解構、512步獨立編輯重播及4096 byte／1024 scalar／
+> 64筆歷史界限；302項手動雲端驗收待執行，見[契約與驗證](../../Tests/RuntimeTextLayout/paragraph-editing-validation.md)。
+> 視覺游標親和／選取與預編輯繪製、Rich Style、OS IME／裝置及完整 V2-M9 維持開放。

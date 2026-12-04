@@ -88,3 +88,62 @@ optional graphs (150 total required executions, zero skips/failures/errors). The
 version and keeps existing single-run shaping cases required. Native GPU/display/mobile, full
 Script_Extensions/controls/rich styles/font-metric/caret-editing profiles, production quality and
 full V2-M9 remain open.
+
+## Grapheme-safe editing over the Runtime buffer
+
+`ParagraphTextEditor::Create(buffer, maximum_undo)` borrows one host-owned TextEditBuffer and owns
+an exact committed-source snapshot, logical UTF8 byte selection and ICU root-locale extended-
+grapheme/scalar boundary maps. The buffer must outlive the bridge; serialize all host/buffer/editor
+calls on the caller thread. No jobs, input dispatch, clipboard, font lookup, surface or OS IME calls
+are introduced. Multiple independently created bridges must explicitly Refresh after another
+changes the source. The bridge is noncopyable and does not become a second authoritative text store.
+
+Accepted committed/prospective text is at most4096 UTF8 bytes/1024 scalars, with the paragraph's
+strict UTF8/LF/control policy and no normalization. Editing does not require font coverage or run
+shaping; Build reports missing glyph/script/capacity separately afterward. Native ICU grapheme
+boundaries keep combining marks, emoji modifiers, regional-indicator pairs and ZWJ families intact.
+SetSelection takes original byte boundaries; reversed anchor/focus is valid. Insert replaces the
+selected range; Backspace/DeleteForward remove whole selected or adjacent graphemes. A newly joined
+grapheme can absorb a proposed post-edit caret, which snaps forward to its next complete boundary.
+MoveLogical accepts-1/+1 in logical grapheme order, optionally extending the anchor; collapsing a
+selection moves to its requested end without an extra step. Visual bidi arrow/affinity policy and
+selection-highlight rendering remain host work. Boundary no-ops create no undo record.
+
+ParagraphPacket now owns Source(), at most its original4096-byte input, alongside existing native
+geometry. PlaceCaret calls its real HitTest and accepts only an exact committed-source match and
+an ICU grapheme boundary. Shaped ligatures retain the native cluster edges; no internal-ligature
+pixel position is invented. Packets retain source/glyph/caret ownership after fonts/layout die.
+Hosts still supply the desired current layout/density/viewport packet; source equality does not
+infer resize/geometry freshness. Disabled/clipped packets have no editable hit geometry.
+
+Current compares the host committed text, composition state, selected source range and preedit
+against the bridge's exact snapshot. A material host mutation, foreign preedit replacement or
+source-mismatched packet refuses edits/caret movement without modifying buffer/selection/history.
+Refresh explicitly adopts supported committed host text and collapses at end; active composition
+must first be cancelled by its actual owner. Exact same source bytes remain logically compatible,
+including after undo; there is no hidden content generation, normalization or ownership capability.
+
+BeginComposition reserves the current selected codepoint range in the existing buffer; repeated
+UpdateComposition validates the full prospective replacement against text limits while leaving
+committed source and history untouched. Commit replaces once and produces one undo record; Cancel
+retains original source/selection/history. Other editor mutations/Undo refuse during composition.
+Destruction cancels only this bridge's unchanged pending composition; host-replaced preedit stays
+host-owned. The host controls real platform event routing, preedit display, focus and redraw.
+
+The explicit undo limit is1..64 (default32). New range operations retain that many recent records;
+no-op range edits can trim old history without creating a record. Undo restores text and collapses
+the clamped old focus forward to a grapheme boundary; it does not restore visual affinity/selection
+history or offer redo. An old host undo target outside this text profile refuses without consuming
+it. Source, maps, core buffer/history and caret publication stage all potentially throwing copies
+before committing; validation/native ICU/quota failure preserves the whole prior edit. Standard
+allocation exceptions propagate. Tick-free editing is bounded allocating synchronous work, not an
+allocation-free/realtime or sandboxed native-parser claim. Pre-existing host history remains host-
+owned and may affect staged copy cost before bounded edits; no global process-memory cap is inferred.
+
+Runtime keeps codepoint-only methods and no ICU/layout dependency. Its new range APIs retain legacy
+one-point insertion/history semantics and expose explicit cancellation/composition-range/history
+queries. Public C++ consumers must rebuild for the changed TextEditBuffer/ParagraphPacket layouts;
+stable C ABI and serialized formats do not change. Native validation is pending; see
+[editing/IME validation](../../Tests/RuntimeTextLayout/paragraph-editing-validation.md).
+Physical/mobile/display/OS IME, rich styles, selection rendering, broader editing and full V2-M9
+remain open.
