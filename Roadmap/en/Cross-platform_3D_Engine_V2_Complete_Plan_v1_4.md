@@ -7635,3 +7635,14 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > nine-source/eight-profile Foundation-only/stripping evidence. See
 > [contract/native validation](../../Tests/Animation/additive-pose-validation.md). GPU additive,
 > state/clock/event/cook/authoring, physical/performance and full M8 gates remain open.
+
+
+> **Bounded GPU additive implementation, acceptance pending (2026-12-04):**
+> A separate owned reference/mask config extends the existing four-binding pose-combination
+> program with one parent-local shortest-principal additive layer, preserving legacy nlerp bytes.
+> Actual config extent guards reference reads; the optional owner records compressed base/overlay
+> sampling, additive composition, hierarchy/palette and skinning in five GPU stages/four dependencies.
+> Prepared58 CPU-pose/palette/normal/vertex oracle cases, eighteen raw guards and owned117-command
+> retirement coverage await exact-source manual cloud acceptance. See [contract and validation](../../Tests/GpuSkinning/additive-pose-validation.md).
+> Multi-layer GPU additive, production clocks/state/events/history/cook/draw, physical/Metal-device/
+> performance and full M8/GFX remain open.

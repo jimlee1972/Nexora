@@ -11,6 +11,7 @@ add_custom_command(OUTPUT "${pose_blend_spirv}" "${pose_blend_metal}"
     -o "${pose_blend_metal}" "${pose_blend_source}"
   DEPENDS "${pose_blend_source}"
     "${PROJECT_SOURCE_DIR}/Engine/RHI/include/Nexora/RHI/PoseBlendABI.inc"
+    "${PROJECT_SOURCE_DIR}/Engine/RHI/include/Nexora/RHI/PoseAdditiveABI.inc"
     "${PROJECT_SOURCE_DIR}/Engine/RHI/include/Nexora/RHI/PoseSamplingABI.inc"
   COMMENT "Compile fixed ABI masked weighted pose blend SPIR-V/MSL" VERBATIM)
 set(pose_blend_outputs "${pose_blend_spirv}" "${pose_blend_metal}")
@@ -25,6 +26,7 @@ if(WIN32)
       -o "${pose_blend_dxil}" "${pose_blend_source}"
     DEPENDS "${pose_blend_source}"
     "${PROJECT_SOURCE_DIR}/Engine/RHI/include/Nexora/RHI/PoseBlendABI.inc"
+    "${PROJECT_SOURCE_DIR}/Engine/RHI/include/Nexora/RHI/PoseAdditiveABI.inc"
     "${PROJECT_SOURCE_DIR}/Engine/RHI/include/Nexora/RHI/PoseSamplingABI.inc"
     COMMENT "Compile baseline SM6.0 masked weighted pose blend DXIL" VERBATIM)
   list(APPEND pose_blend_outputs "${pose_blend_dxil}")

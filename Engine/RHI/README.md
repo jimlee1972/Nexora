@@ -1306,3 +1306,17 @@ this bounded existing-native-queue path from full parallel/native multi-queue/al
 [manual Action 47415352226](https://github.com/jimlee1972/Nexora/actions/runs/47415352226), zero selected skips/failures/errors. The
 [source-bound receipt](../../Tests/Hardening/deferred-rendergraph-native-acceptance-2026-12-04.json) preserves actual native graphics/compute/
 indirect/lifetime proofs separately from macOS compilation and physical/full gates.
+
+## Separate additive config in the baseline pose-combination program
+
+PoseMaskedBlend also accepts the distinct [PoseAdditiveABI v1](include/Nexora/RHI/PoseAdditiveABI.inc)
+config while retaining PoseBlendABI v1 bytes and nlerp behavior. The same four distinct bindings
+contain base,output,overlay,config. Actual structured config extent is queried before reference
+indexing: a forged additive header in an old-size buffer yields count0/status1 without joint
+writes. The existing native minimums, X-only1..256 dispatch, immutable resource snapshots and
+ownership contracts remain active. The optional GpuSkinning owner supplies the larger full config,
+five stages/four dependencies, strict packet identity/count checks and actual later-consumer fences.
+No new shader variant, capability tier, backend, queue or stable C ABI is introduced. See the
+[composition contract](../GpuSkinning/README.md#bounded-single-layer-gpu-additive-composition) and
+[pending validation](../../Tests/GpuSkinning/additive-pose-validation.md). Full graphics and physical
+acceptance remain open.

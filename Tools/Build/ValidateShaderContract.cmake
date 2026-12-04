@@ -227,7 +227,7 @@ endforeach()
 message(STATUS "Validated hierarchy inverse-bind palette shader contract")
 
 file(READ "${ROOT}/Shaders/ComputePoseBlend.slang" pose_blend_source)
-foreach(symbol computeMain NEXORA_POSE_BLEND_MAGIC NEXORA_POSE_BLEND_INPUT_WORDS readPose refuse isfinite)
+foreach(symbol computeMain NEXORA_POSE_BLEND_MAGIC NEXORA_POSE_BLEND_INPUT_WORDS NEXORA_POSE_ADDITIVE_MAGIC NEXORA_POSE_ADDITIVE_INPUT_WORDS GetDimensions canonical additive readPose refuse isfinite)
   string(FIND "${pose_blend_source}" "${symbol}" position)
   if(position EQUAL -1)
     message(FATAL_ERROR "Pose blend shader: missing '${symbol}'")

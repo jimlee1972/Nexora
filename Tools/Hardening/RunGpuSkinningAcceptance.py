@@ -148,6 +148,17 @@ def run(args):
         lines = [line for line in (case.findtext('system-out') or '').splitlines() if line.startswith(prefix + ' ')]
         require(len(lines) == 1, 'missing owned retirement proof: ' + name)
         return {k:int(v) for k,v in (field.split('=',1) for field in lines[0].split()[1:])}
+    additive_packet=proof('gpu_skinning.additive_packet','GPU_ADDITIVE_PACKET')
+    require(additive_packet == {'reference':1,'mask256':1,'ownership':1,'canonical':1,'bounds':1,'validation_refuses':1}, 'incomplete additive packet proof')
+    additive_native=additive_owned=None
+    if args.role == 'native':
+        additive_native=proof('gpu_skinning.additive_native','GPU_ADDITIVE_NATIVE')
+        additive_owned=proof('gpu_skinning.additive_owned_native','GPU_ADDITIVE_NATIVE')
+        for result in (additive_native,additive_owned):
+            require(result == {'backend':1 if sys.platform == 'win32' else 2,'software':1,'chain_cases':58,'guard_cases':18,
+                    'five_stage':1,'endpoint_bits':1,'principal_pi':1,'cpu_vertices':1,'gpu_consumer':1}, 'incomplete actual additive CPU/native/guard proof')
+        require(proof('gpu_skinning.additive_owned_native','GPU_ADDITIVE_OWNED') ==
+                {'submissions':117,'retired':117,'pending':0,'no_submit_wait':1,'oracle_guards':1}, 'incomplete additive owned retirement proof')
     graph_model = proof('renderer.owned_graph_model', 'GRAPH_OWNED_MODEL')
     require(all(graph_model.get(k) == 1 for k in ['cohorts','prefix_wait','pending_owner','graph_teardown','collect',
             'move','retry','destructor','quarantine','errors','cancellation','default_sync','cap64']), 'incomplete deferred graph lifetime/failure model')
@@ -220,6 +231,13 @@ def run(args):
                    'source_sha256':digest(ROOT / 'Engine/GpuSkinning/src/SynchronizedSkinning.cpp'),
                    'header_sha256':digest(ROOT / 'Engine/GpuSkinning/include/Nexora/GpuSkinning/SynchronizedSkinning.h'),
                    'test_sha256':digest(ROOT / 'Tests/GpuSkinning/SynchronizedSkinningTests.cpp')},
+                'additive_pose': {'packet':additive_packet,'native':additive_native,'owned_native':additive_owned,
+                   'source_sha256': {str(path):digest(ROOT / path) for path in [
+                       'Engine/GpuSkinning/include/Nexora/GpuSkinning/AdditivePose.h',
+                       'Engine/GpuSkinning/src/AdditivePose.cpp','Engine/GpuSkinning/src/AnimatedSkinning.cpp',
+                       'Engine/GpuSkinning/include/Nexora/GpuSkinning/AnimatedSkinning.h',
+                       'Engine/RHI/include/Nexora/RHI/PoseAdditiveABI.inc','Shaders/ComputePoseBlend.slang',
+                       'Tests/GpuSkinning/AdditivePoseTests.cpp','CMake/Modules/NexoraPoseBlendSlang.cmake']}},
                'pose_blending': {'native':blend_native, 'shader_artifacts':blend_shaders,
                    'source_sha256':digest(ROOT / 'Shaders/ComputePoseBlend.slang'),
                    'abi_sha256':digest(ROOT / 'Engine/RHI/include/Nexora/RHI/PoseBlendABI.inc')},
