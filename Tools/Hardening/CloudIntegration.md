@@ -62,7 +62,7 @@ actual dependencies, and uses the pinned Slang 2026.18 SDK for real shader worke
 same immutable candidate in each profile. Editor, 2D, Showcase and native GPU backends are outside
 this Linux CPU/cloud profile; no physical/device/rendering acceptance is inferred.
 
-`CloudAcceptance.json` declares 68 required client tests and 29 headless tests. The client set
+`CloudAcceptance.json` declares 70 required client tests and 31 headless tests. The client set
 includes the authored [CPU root translation case](../../Tests/Animation/root-translation-validation.md).
 It also requires the [Runtime-cell navigation bridge](../../Tests/Runtime/navmesh-cell-streaming-validation.md),
 which passed both client link modes in the [source-bound 88-case matrix](../../Tests/Runtime/navmesh-cell-streaming-validation.md)
@@ -220,3 +220,14 @@ streaming holds and real compressed-pose/motor replay. Its 194-case exact-source
 zero skips/failures/errors. The [source-bound receipt](../../Tests/Hardening/retargeted-warp-native-acceptance-2026-12-04.json)
 retains four actual successful jobs and verified artifact/SDK identities; historical 192-case navigation acceptance retains its own
 source/recipe. No rotation, automatic tracking, physical or full V2-M8 acceptance is implied.
+
+
+The [native Recast cooker](../../Tests/NavMeshCook/recast-cook-validation.md) adds actual static
+source-geometry agent-profile processing and NXNM file/Core/streamed-query consumption in all
+four profiles. Its 202-case exact-source matrix passed ✅ at `3a52d93d` in
+[manual Cloud Action 47317612351](https://github.com/jimlee1972/Nexora/actions/runs/47317612351), 70 client/31 headless per link mode,
+zero skips/failures/errors. The [source-bound receipt](../../Tests/Hardening/recast-cook-native-acceptance-2026-12-04.json)
+retains four actual successful jobs and verified artifact/SDK identities;
+artifacts additionally retain the actual system Recast header/library/package identities.
+Historical 194-case retarget acceptance keeps its original source/recipe; physical and full V2-M7
+are not implied.

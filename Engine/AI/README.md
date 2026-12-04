@@ -379,3 +379,15 @@ passed all four selected Linux profiles at `8d6dd242`; both clients passed actua
 residency gates (192 total required executions, zero skips/failures/errors). Actual character action
 execution, agent clearance/collision/animation, Recast/obstacles,
 production authoring and full V2-M7 remain open.
+
+
+## Optional native source cooking
+
+The higher-level [NavMeshCook](../NavMeshCook/README.md) module now supplies explicit bounded
+Recast raster/filter/radius/height/climb cooking into this existing NXNM profile. AI retains its
+Core-only boundary and validates returned geometry/topology exactly as before. The cooker owns
+no live streamer/world, runtime agent policy or character movement. SDK/source stripping and
+actual cook/file/Core/query/funnel validation
+[passed ✅ all four selected Linux profiles](../../Tests/NavMeshCook/recast-cook-validation.md)
+at `3a52d93d`; the 202-case matrix had zero skips/failures/errors.
+Multi-tile seams, dynamic obstacles, production cooking/authoring and full V2-M7 remain open.
