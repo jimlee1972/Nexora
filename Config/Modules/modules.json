@@ -323,6 +323,14 @@
         "TwoD",
         "Core"
       ]
+    },
+    {
+      "name": "MotionMatching",
+      "feature": "NEXORA_ENABLE_MOTION_MATCHING",
+      "dependencies": [
+        "Animation",
+        "PoseSearch"
+      ]
     }
   ]
 }

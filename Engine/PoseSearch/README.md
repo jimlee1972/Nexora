@@ -53,3 +53,10 @@ V2-M8 and total V2 progress remain unaccepted/46%.
 
 Portable compressed pose storage and explicit local bind-space retargeting are delivered separately
 by [NexoraAnimation](../Animation/README.md), without introducing a dependency on PoseSearch.
+
+
+The optional higher-level [CPU MotionMatching owner](../MotionMatching/README.md) consumes an owned
+canonical database to select actual compressed playback with hold/improvement/cadence policy and
+inertial character output. PoseSearch remains Foundation-only; no reverse Animation/Runtime link is
+introduced. [Native composition validation](../../Tests/MotionMatching/motion-matching-validation.md)
+is pending; production feature baking, continuous-pose matching and full Motion Matching stay open.

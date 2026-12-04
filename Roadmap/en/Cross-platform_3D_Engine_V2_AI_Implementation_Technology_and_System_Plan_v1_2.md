@@ -1884,6 +1884,16 @@ The Trainer remains in the tool/headless environment.
 
 # V2 Animation
 
+> **CPU Motion Matching playback authored — native validation pending (2026-12-04):** Optional
+> MotionMatching owns canonical PoseSearch data, compressed clips/root tracks and CharacterPoseRuntime.
+> Explicit cadence/hold/improvement/tag policy selects playback; interrupted inertial correction
+> produces in-place CPU palettes while separate clip-space intervals preserve gameplay root authority.
+> Tick/generation and transactional failure/reset guards prevent replay or partial publication.
+> The35-module graph preserves both Foundation-only modules and Runtime independence. Native
+> selection/history/root/motor cases and ten optional graphs enter client44/headless22 (132 executions).
+> See [contract and validation](../../Tests/MotionMatching/motion-matching-validation.md). GPU,
+> production cook/streaming/event adapters, locomotion quality and full Motion Matching/V2-M8 remain open.
+
 Compute Skinning：
 
 ```text

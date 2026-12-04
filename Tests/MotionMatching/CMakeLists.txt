@@ -1,0 +1,17 @@
+include(NexoraTarget)
+add_test(NAME build.motion_matching_profiles
+  COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/Tools/Build/VerifyMotionMatchingProfiles.py"
+    --root "${PROJECT_SOURCE_DIR}" --cmake "${CMAKE_COMMAND}")
+set_tests_properties(build.motion_matching_profiles PROPERTIES TIMEOUT 120)
+if(NEXORA_ENABLE_MOTION_MATCHING)
+  add_executable(NexoraMotionMatchingTests MotionMatchingTests.cpp)
+  target_link_libraries(NexoraMotionMatchingTests PRIVATE Nexora::MotionMatching)
+  if(NEXORA_ENABLE_GAMEPLAY_SIMULATION AND TARGET NexoraRuntime)
+    target_link_libraries(NexoraMotionMatchingTests PRIVATE Nexora::Runtime)
+    target_compile_definitions(NexoraMotionMatchingTests PRIVATE NEXORA_MOTION_MATCHING_TEST_MOTOR=1)
+    add_test(NAME runtime.v2_m8_motion_matching_motor COMMAND NexoraMotionMatchingTests --motor)
+  endif()
+  nexora_apply_defaults(NexoraMotionMatchingTests)
+  add_test(NAME animation.v2_m8_motion_matching COMMAND NexoraMotionMatchingTests)
+  set_tests_properties(animation.v2_m8_motion_matching PROPERTIES TIMEOUT 45)
+endif()
