@@ -54,3 +54,34 @@ externally synchronized, with no jobs, callbacks, I/O, borrowed actor ownership 
 This is a frozen translation-window CPU reference. Rotation curves, moving-target/collision-adaptive
 warping, compressed root extraction, production graph/event/cook, physical devices and full V2-M8
 remain open.
+
+
+## Explicit continuous translation retargeting
+
+`WarpedCharacterRuntime::Retarget(state, world_target)` copies the host's actual double-precision
+CharacterState position and target at the current accepted clip time. The host must supply the
+same actor that Tick controls and call before recording the next interval. The remaining window
+uses the Animation Hermite retarget contract, preserving requested correction velocity and its
+original deadline. No actor placement, tick identity, clock, motor or visible/inertial history is
+mutated by Retarget. Invalid/unbound/expired/retrograde or overflowing requests return false and
+retain the old target. Allocation failures propagate before publication. Calls borrow no actor
+or target storage and share the existing caller-thread/non-reentrant ownership contract.
+
+Retarget may replace the target while StreamingPending; time and placement stay frozen and the
+latest copied target applies on resume, with no elapsed hold time or queued target corrections.
+Following collision-limited movement, the host may explicitly rebase from the resolved actual
+position; future movement still passes once through the same motor/controller. Collision can
+prevent reaching the new target and never extends the deadline or teleports. The host owns
+retarget cadence and character speed/acceleration policy. This is an explicit adaptation point,
+not an automatic tracker, physics controller, root-rotation warp or navigation action executor.
+
+Earlier seeks than the latest successful retarget are refused. Rebind the original source warp
+for a new traversal/seek epoch; accepted tick identity still cannot reopen. A seek inside the
+remaining interval retains the existing zero-time-bootstrap requirement. Local roots remain in
+place and corrected visual pose history stays independent of the authored displacement.
+[Retarget/actual motor validation](../../Tests/Runtime/retargeted-character-runtime-validation.md)
+passed ✅ both selected Linux client link modes at `d2ed047e` in
+[manual Cloud Action 47311977574](https://github.com/jimlee1972/Nexora/actions/runs/47311977574); all four profiles passed 194 required
+executions with zero skips/failures/errors. See the
+[source-bound receipt](../../Tests/Hardening/retargeted-warp-native-acceptance-2026-12-04.json).
+Full production Motion Warping, rotation/GPU, graph/event/cook and devices remain open.

@@ -26,6 +26,10 @@ public:
   // Resets visible history; next accepted Tick must bootstrap at zero seconds. Neither Seek nor
   // Bind resets the accepted tick identity. Teleport remains the caller/controller's decision.
   bool Seek(double clip_seconds);
+  // Explicit moving-target/collision rebase from the actual actor position at Time(). Does not
+  // consume a tick, reset visible history or move the actor; its original deadline remains fixed.
+  // The host supplies the same actor used by Tick. Earlier seeks require a fresh source Bind.
+  bool Retarget(const runtime::CharacterState &state, runtime::SimulationVector world_target);
   bool BeginTransition(std::span<const JointPose> target,
                        std::span<const JointPose> previous_target, double duration);
   // Strictly increasing accepted tick IDs. Validation/motor refusal preserves all owned state and
