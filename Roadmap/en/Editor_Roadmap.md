@@ -1,6 +1,6 @@
 # Nexora Graphical Editor Roadmap
 
-### Current integration is unqualified (2026-12-04)
+### Preserved integration failure; full acceptance pending (2026-12-04)
 
 Source85fa manual Build47254790752 has a mandatory Windows mimalloc worker failure:
 313=304 passed+8 skipped+1 failed. Actual exit/streams were not retained by the old driver;

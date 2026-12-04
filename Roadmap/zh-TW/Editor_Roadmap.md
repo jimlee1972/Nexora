@@ -1,6 +1,6 @@
 # Nexora 圖形化 Editor Roadmap
 
-### 當前整合未通過驗收（2026-12-04）
+### 保留整合失敗；完整驗收待完成（2026-12-04）
 
 Source85fa 手動 Build47254790752 有必要的 Windows mimalloc worker 失敗：
 313項＝304通過＋8跳過＋1失敗。舊 driver 未保留實際退出碼／輸出，原因維持未判定；
