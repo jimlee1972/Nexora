@@ -47,3 +47,14 @@ add_test(NAME network.remote_diagnostics_process
     --exe "$<TARGET_FILE:NexoraRemoteDiagnosticsTests>" --secure)
 set_tests_properties(network.remote_diagnostics_dtls network.remote_diagnostics_process
   PROPERTIES TIMEOUT 45 SKIP_RETURN_CODE 77)
+
+add_executable(NexoraDatagramRouterTests DatagramRouterTests.cpp)
+target_link_libraries(NexoraDatagramRouterTests PRIVATE Nexora::Network)
+nexora_apply_defaults(NexoraDatagramRouterTests)
+add_test(NAME network.datagram_router COMMAND NexoraDatagramRouterTests --model)
+add_test(NAME network.native_datagram_router COMMAND NexoraDatagramRouterTests --native)
+add_test(NAME network.datagram_router_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/DatagramRouterProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraDatagramRouterTests>")
+set_tests_properties(network.datagram_router network.native_datagram_router network.datagram_router_process
+  PROPERTIES TIMEOUT 60 SKIP_RETURN_CODE 77)

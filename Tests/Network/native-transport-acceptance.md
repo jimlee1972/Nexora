@@ -91,3 +91,9 @@ executions passed ✅ at `e6c28004` in [manual Cloud Action 47374483409](https:/
 zero selected skips/failures/errors, including138 actual Windows executions with selected SDK/
 runtime and configured CTest command binding. The historical Linux/macOS evidence remains intact; physical-device and
 full production/V2 acceptance remain open.
+
+
+The [bounded shared-port router](datagram-router-validation.md) now composes explicitly admitted
+per-peer sockets with existing UDP/DTLS and Connection policy, adding actual three-peer IPv4/IPv6
+and independent four-process plain/encrypted exchanges. Its252 regular+432 focused executions are
+pending. This does not claim automatic/cookie listener or production key/NAT/PKI acceptance.

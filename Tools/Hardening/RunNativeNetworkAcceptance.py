@@ -129,6 +129,13 @@ def run(args):
         return dict(xml_sha256=digest(xml), log_sha256=digest(out / (stem + '.log')), idle=report(xml, names))
 
     baseline = execute(required, 'tests')
+    router_cases = {c.get('name'): c for c in ET.parse(out / 'tests.xml').getroot().iter('testcase')}
+    router_markers = {
+        'network.datagram_router': 'DATAGRAM_ROUTER_MODEL admission=1 budgets=1 empty_quota=1 bytes=1 fifo=1 ownership=1 reuse=1 send=1 closure=1 ipv6=1',
+        'network.native_datagram_router': 'DATAGRAM_ROUTER_NATIVE groups=4 peers=12 udp=1 dtls=1 ipv6=1 one_port=1 unknown=1 sibling=1 parent_close=1',
+        'network.datagram_router_process': 'DATAGRAM_ROUTER_PROCESS phases=2 clients=6 process_instances=8 one_port=1 actual_udp=1 actual_dtls=1 stdin_keys=1'}
+    for name, proof in router_markers.items():
+        require(proof in (router_cases[name].findtext('system-out') or ''), 'missing actual router proof: ' + name)
     repeats = [execute(['network.native_udp'], f'udp-repeat-{n:02}') for n in range(recipe['udp_repeats'])]
     probe = subprocess.run([str(binary), '--idle-unpaced-probe'], capture_output=True, text=True, check=True, timeout=45)
     require(not probe.stderr, 'unexpected diagnostic stderr')
@@ -150,6 +157,10 @@ def run(args):
                    binary_sha256=binary_sha, sdk=sdk, mimalloc_enabled=True, dtls_backend='OPENSSL',
                    native_command=native['command'], executable_registry_binding=True,
                    windows_openssl_runtime=windows_runtime,
+                   datagram_router=dict(proofs=router_markers, source_hashes={p: digest(ROOT / p) for p in [
+                       'Engine/Network/include/Nexora/Network/DatagramRouter.h',
+                       'Engine/Network/src/DatagramRouter.cpp', 'Tests/Network/DatagramRouterTests.cpp',
+                       'Tests/Network/DatagramRouterProcessTests.py']}),
                    headless=True, source_hashes={p: digest(ROOT / p) for p in [
                        'Tests/Network/NativeNetworkTests.cpp', 'Engine/Network/src/DatagramTransport.cpp',
                        'Engine/Network/src/NativeSocketProvider.cpp', 'Engine/Network/src/DtlsSocket.cpp',
