@@ -225,6 +225,12 @@ Configure with `-DNEXORA_ENABLE_PRESENTATION=OFF` to omit the complete M9 implem
 disabled configuration exposes `NEXORA_PRESENTATION_ENABLED=0` and runs only the feature-strip
 gate, supporting dedicated/headless builds without Animation, Audio, VFX, or Media code.
 
+The optional [NetworkIntegration bridge](../NetworkIntegration/README.md) stages complete character
+state plus bounded pending inputs for actual Motor/controller prediction and authoritative replay.
+It uses the same caller-owned immutable collision snapshot and explicit readiness, without adding
+Runtime-to-Network linkage or claiming whole-world rollback. Its [native validation](../../Tests/Runtime/character-prediction-validation.md)
+is pending.
+
 ## V1-M8 gameplay simulation
 
 Equal-distance `PhysicsWorld::Raycast` hits select the lower body ID, independent of unordered

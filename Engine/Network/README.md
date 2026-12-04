@@ -58,6 +58,13 @@ payloads in a versioned canonical little-endian format; strict decoding rejects 
 or unknown event data, allowing the captured network ordering to reproduce bugs offline. These
 objects are caller-owned, synchronous, and not thread-safe.
 
+An optional higher-level [NetworkIntegration bridge](../NetworkIntegration/README.md) now supplies
+bounded fixed-step prediction/reconciliation over actual Runtime CharacterMotor/controller physics,
+strict application epochs and correction identity, and canonical command/state wire payloads.
+Network retains its existing reference and acquires no Runtime dependency. Native validation is
+pending; see [the authored physics/UDP/DTLS cases](../../Tests/Runtime/character-prediction-validation.md).
+Historical world rollback, Jolt, renderer-free physics hosting and production acceptance remain open.
+
 The included loopback pair delivers in-process datagrams immediately. The deterministic simulated
 pair models a UDP-oriented unreliable datagram boundary and supports seeded loss, latency, and
 jitter. Both perform no socket or background-thread work. Disconnect and a newly accepted handshake

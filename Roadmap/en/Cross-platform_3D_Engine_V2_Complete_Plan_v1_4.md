@@ -3963,6 +3963,15 @@ Do not implement Prediction first.
 
 ## ✅ V2-M6 — Replication / Interest / Prediction / Replay
 
+> **Character physics prediction bridge authored (2026-12-04), native validation pending:**
+> Optional NetworkIntegration joins bounded session-scoped input history to actual Runtime motor,
+> controller and collision state correction/replay. Strict server ticks/acks and canonical command/
+> correction payloads preserve transactional publication. Network and Runtime retain independent
+> dependency boundaries; the declared graph now has 33 acyclic modules. Native UDP/DTLS and eight
+> profile graph/strip cases enter client35/headless16 (102 executions across link modes). See
+> [scope and validation](../../Tests/Runtime/character-prediction-validation.md). Full production
+> physics, historical/dynamic-world rollback, Jolt, non-Linux/device and physical acceptance remain open.
+
 ✅ V2-M6 is complete for the portable reference scope: server-authoritative generational identities; versioned, cross-build-hashed schemas; deterministic snapshots; baseline delta compression; connection-scoped interest; dirty-generation dormancy with per-connection acknowledgement and re-entry baseline invalidation; sequenced client prediction; authoritative reconciliation with pending-input replay; and versioned network replay logs. Headless tests provide acceptance evidence for malformed/truncated rejection, baseline expiry, non-global interest, dormant wake-up, connection isolation, deterministic simulation under test latency, and replay-based reproduction. Additional native target-platform acceptance, production transport hosting/session integration and physics-specific prediction remain separate backend/integration gates.
 
 Order:
