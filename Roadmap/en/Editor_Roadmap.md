@@ -37,6 +37,15 @@ feature/doc trees and current-doc-head audit47297942254 match. This supports tha
 Linux surface/Runtime scope. The latest combined source still needs full CI, original receipts
 and review; physical/non-Linux/full-parent gates and original failure histories remain open.
 
+
+The latest staged composition includes AAC PR879/880/main9e7b0a35. Peer sourceb7c54844's
+four original logs verify65+65+27+27=184 selected Linux cases, exact recipe/test sets, zero skips
+and upload metadata; feature/doc trees and current-doc-head audit47302165412 match. Its original
+failed47300088019 remains preserved. This accepts that source's bounded AAC/worker/HTTP/PCM scope;
+latest combined-source full CI/receipt/review and physical/non-Linux/full-parent gates stay pending.
+Original078 andF16 full runs each succeed23 jobs/one selector skip. Actual4a7b cloud178 passes,
+while its native full continues; it is not substituted for the new184-case combined source.
+
 ### Preserved integration failure; full acceptance pending (2026-12-04)
 
 Source85fa manual Build47254790752 has a mandatory Windows mimalloc worker failure:

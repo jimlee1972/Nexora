@@ -274,3 +274,26 @@ The latest combined source requires its own full manual Build/receipts/review. O
 47283384670 is now successful23 jobs/one expected skip; its raw terminal metadata is preserved
 and only its obsolete local metadata waiter was stopped afterward. No native rerun/cancellation
 or obsolete archive-audit dispatch occurred. OriginalF16 full47287693746 continues unchanged.
+
+
+### AAC composition while original178-case full validation continues
+
+PR879/880/main9e7b0a35 adds independent AAC-LC owning PCM/jobs and refactors MediaDecoder's shared
+strict memory-only segment/AVIO input. It retains H264 regressions and adds no library or reverse
+Runtime/transport dependency. Ordinary default-OFF profiles still require no codec SDK.
+Peer sourceb7c54844/manual47301246990 attempt1 passes65+65+27+27=184 selected Linux cases at
+recipe `f0dd30acbce0b910c4e7aca1d9128766ebccf9adabad6e060c03f6b1977eec1e`.
+Four original logs verify exact sets, zero skips/failures and upload metadata; feature/doc squash
+trees and current-doc-head audit47302165412 match. The failed originald63e/run47300088019 is
+preserved; no older cause was independently classified or peer run retried/cancelled by this agent.
+This computer checked original logs/metadata, not inner ZIP/fixture bytes. Physical/non-Linux,
+muxed/gapless A-V, device clocks and full V2M9 remain open.
+
+Original078/full47283384670 andF16/full47287693746 each complete successfully23 jobs plus one
+expected optional selector skip; only their obsolete local metadata waiters stopped afterward.
+No original archive audits are retroactively claimed. Original4a7b/full47300904400 continues
+with its actual four178-case cloud profiles already verified. Its PR-promotion waiter stopped
+before any push journal when shared main AAC code advanced. A separate latest combined candidate
+must pass its own complete184-case/full native validation, actual receipts and review before PR858
+delivery; at most two complete native producers may run concurrently. Original inputs/oracles/
+deadlines, failure histories, other claims and all visual/device/full-parent gates remain unchanged.
