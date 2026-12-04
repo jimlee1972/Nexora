@@ -24,6 +24,20 @@ template <class F> void Reject(F function) {
   }
   Require(refused, "invalid operation admitted");
 }
+bool RequireSoftware() {
+#if defined(_WIN32)
+  char *value = nullptr;
+  std::size_t length = 0;
+  Require(_dupenv_s(&value, &length, "NEXORA_REQUIRE_SOFTWARE_GPU") == 0,
+          "read required software-adapter setting");
+  const bool required = value && *value == '1';
+  std::free(value);
+  return required;
+#else
+  const auto *value = std::getenv("NEXORA_REQUIRE_SOFTWARE_GPU");
+  return value && *value == '1';
+#endif
+}
 using Matrix = std::array<float, 16>;
 Matrix Identity() { return {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1}; }
 animation::CharacterPoseFrame Frame(std::size_t count = 4) {
@@ -283,11 +297,12 @@ void Native() {
   constexpr auto backend = rhi::Backend::Vulkan;
 #endif
   rhi::DeviceCreationOptions options;
-  options.d3d12_adapter_policy = rhi::D3D12AdapterPolicy::Software;
+  if constexpr (backend == rhi::Backend::Direct3D12)
+    options.d3d12_adapter_policy = rhi::D3D12AdapterPolicy::Software;
   auto device = rhi::CreateDeviceWithOptions(backend, options);
   const auto caps = device->Capabilities();
   Require(!caps.validation_only, "actual native API required");
-  if (const auto *value = std::getenv("NEXORA_REQUIRE_SOFTWARE_GPU"); value && *value == '1')
+  if (RequireSoftware())
     Require(caps.software_device, "required software native GPU adapter");
   auto pass = std::make_unique<SkinningPass>(*device);
   std::uint32_t cases = 0;
