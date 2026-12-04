@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "profiles": {
+    "native": {
+      "cache": {
+        "NEXORA_ENABLE_GPU_SKINNING": "ON",
+        "NEXORA_ENABLE_ANIMATION_V2": "ON",
+        "NEXORA_ENABLE_SLANG": "ON",
+        "NEXORA_ENABLE_NATIVE_BACKENDS": "ON",
+        "NEXORA_ENABLE_EDITOR": "OFF",
+        "NEXORA_ENABLE_2D": "OFF",
+        "NEXORA_BUILD_SHOWCASE": "OFF",
+        "NEXORA_HEADLESS": "OFF",
+        "NEXORA_ENABLE_AI_RUNTIME_BRIDGE": "OFF",
+        "NEXORA_ENABLE_GAMEPLAY_SIMULATION": "OFF"
+      },
+      "tests": [
+        "gpu_skinning.packet",
+        "gpu_skinning.native_compute",
+        "build.shader_contract",
+        "renderer.contracts",
+        "renderer.modern_compute_fallback",
+        "renderer.v2_gpu_driven"
+      ]
+    },
+    "metal-compile": {
+      "cache": {
+        "NEXORA_ENABLE_GPU_SKINNING": "ON",
+        "NEXORA_ENABLE_ANIMATION_V2": "ON",
+        "NEXORA_ENABLE_SLANG": "ON",
+        "NEXORA_ENABLE_NATIVE_BACKENDS": "ON",
+        "NEXORA_ENABLE_EDITOR": "OFF",
+        "NEXORA_ENABLE_2D": "OFF",
+        "NEXORA_BUILD_SHOWCASE": "OFF",
+        "NEXORA_HEADLESS": "OFF",
+        "NEXORA_ENABLE_AI_RUNTIME_BRIDGE": "OFF",
+        "NEXORA_ENABLE_GAMEPLAY_SIMULATION": "OFF"
+      },
+      "tests": [
+        "gpu_skinning.packet",
+        "build.shader_contract"
+      ]
+    }
+  }
+}

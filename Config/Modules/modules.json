@@ -374,6 +374,14 @@
       "dependencies": [
         "Runtime"
       ]
+    },
+    {
+      "name": "GpuSkinning",
+      "feature": "NEXORA_ENABLE_GPU_SKINNING",
+      "dependencies": [
+        "Animation",
+        "RHI"
+      ]
     }
   ]
 }

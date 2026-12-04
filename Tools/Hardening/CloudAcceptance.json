@@ -19,7 +19,8 @@
         "NEXORA_MEDIA_DECODER_PROFILE_TESTS": "ON",
         "NEXORA_ENABLE_RUNTIME_TEXT_LAYOUT": "ON",
         "NEXORA_RUNTIME_TEXT_LAYOUT_PROFILE_TESTS": "ON",
-        "NEXORA_ENABLE_AUDIO_PLAYBACK": "ON"
+        "NEXORA_ENABLE_AUDIO_PLAYBACK": "ON",
+        "NEXORA_ENABLE_GPU_SKINNING": "ON"
       },
       "tests": [
         "ai.navigation_jobs",
@@ -80,7 +81,9 @@
         "runtime.gameplay_audio_queue",
         "runtime.gameplay_audio_residency",
         "runtime.v1_m9_presentation",
-        "runtime.v2_m9_timeline_ui_audio_media"
+        "runtime.v2_m9_timeline_ui_audio_media",
+        "gpu_skinning.packet",
+        "build.gpu_skinning_profiles"
       ]
     },
     "headless": {
@@ -95,7 +98,8 @@
         "NEXORA_MEDIA_DECODER_PROFILE_TESTS": "ON",
         "NEXORA_ENABLE_RUNTIME_TEXT_LAYOUT": "OFF",
         "NEXORA_RUNTIME_TEXT_LAYOUT_PROFILE_TESTS": "ON",
-        "NEXORA_ENABLE_AUDIO_PLAYBACK": "OFF"
+        "NEXORA_ENABLE_AUDIO_PLAYBACK": "OFF",
+        "NEXORA_ENABLE_GPU_SKINNING": "OFF"
       },
       "tests": [
         "ai.navigation_jobs",
@@ -122,7 +126,8 @@
         "build.motion_matching_profiles",
         "build.media_decoder_profiles",
         "build.runtime_text_layout_profiles",
-        "build.audio_playback_profiles"
+        "build.audio_playback_profiles",
+        "build.gpu_skinning_profiles"
       ]
     }
   }

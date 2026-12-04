@@ -241,7 +241,7 @@ See [inertial blend acceptance](../../Tests/Animation/inertial-blend-acceptance.
 AnimationIntegration source and actual dependency/stripping graphs in eight profiles. Acceptance is limited to compressed storage,
 explicit local retargeting, portable marker synchronization, and synchronized compressed TRS
 blending. See [TRS graph acceptance](../../Tests/Animation/pose-graph-acceptance.md).
-GPU skinning/sampling, motion
+Full production GPU skinning/pose sampling, motion
 warping, production state-machine/event adapters, clip root-motion extraction, marker authoring/editor/cook integration,
 and full production Motion Matching remain open;
 V2-M8 and overall V2 completion are not claimed. See [marker synchronization acceptance](../../Tests/Animation/sync-group-acceptance.md).
@@ -252,3 +252,10 @@ this compressed sampling/history/palette path with PoseSearch selection, bounded
 and independent root intervals. Animation retains its Foundation-only boundary and no Runtime or
 PoseSearch dependency. ✅ [Native selection/playback/motor validation](../../Tests/MotionMatching/motion-matching-validation.md)
 passed both selected Linux client link modes; full production Motion Matching/GPU/authoring/event gates remain open.
+
+
+The optional higher-level [GpuSkinning](../GpuSkinning/README.md) now packs CharacterPoseRuntime
+palettes and explicit mesh influences into a bounded native compute pass with inverse-transpose
+normals and owning GPU output. Animation remains Foundation-only; authored root motion and gameplay
+authority stay separate. ✅ [Native validation](../../Tests/GpuSkinning/gpu-skinning-validation.md)
+passed four Vulkan/DX12 software profiles; two macOS profiles passed C++/offline Metal compilation. GPU pose sampling, general rendering/cook/authoring and full V2-M8 remain open.

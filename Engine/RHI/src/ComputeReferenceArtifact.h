@@ -6,6 +6,7 @@ inline const char *ComputeReferenceEnvironment(ComputeShaderVariant variant, Bac
   const unsigned program =
       variant == ComputeShaderVariant::RayReference               ? 0
       : variant == ComputeShaderVariant::SamplerFeedbackReference ? 1
+      : variant == ComputeShaderVariant::LinearBlendSkinning      ? 5
       : IsModernComputeReference(variant)
           ? 2 + static_cast<unsigned>(variant) -
                 static_cast<unsigned>(ComputeShaderVariant::LongVectorReference)
@@ -28,7 +29,9 @@ inline const char *ComputeReferenceEnvironment(ComputeShaderVariant variant, Bac
        "NEXORA_SLANG_LINEAR_ALGEBRA_REFERENCE_METAL_PATH"},
       {"NEXORA_SLANG_GROUP_SHARED_REFERENCE_DXIL_PATH",
        "NEXORA_SLANG_GROUP_SHARED_REFERENCE_SPIRV_PATH",
-       "NEXORA_SLANG_GROUP_SHARED_REFERENCE_METAL_PATH"}};
+       "NEXORA_SLANG_GROUP_SHARED_REFERENCE_METAL_PATH"},
+      {"NEXORA_SLANG_SKINNING_DXIL_PATH", "NEXORA_SLANG_SKINNING_SPIRV_PATH",
+       "NEXORA_SLANG_SKINNING_METAL_PATH"}};
   return names[program][api];
 }
 } // namespace nexora::rhi::detail
