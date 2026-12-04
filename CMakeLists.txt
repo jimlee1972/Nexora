@@ -53,6 +53,8 @@ option(NEXORA_ENABLE_POSE_SEARCH
        "Build the optional V2-M8 deterministic pose database and search" ON)
 option(NEXORA_ENABLE_GPU_SKINNING "Build optional native compute linear blend skinning" OFF)
 option(NEXORA_ENABLE_MOTION_MATCHING "Build optional CPU motion matching playback" OFF)
+option(NEXORA_ENABLE_MOTION_MATCHING_RUNTIME_BRIDGE
+       "Build optional motion matching character motor ownership" OFF)
 option(NEXORA_ENABLE_MEDIA_DRM "Build the optional V2-M9 DRM provider boundary" OFF)
 option(NEXORA_ENABLE_CAPTURE_ENCODER "Build the optional V2-M9 capture/encoder boundary" OFF)
 option(NEXORA_ENABLE_LARGE_WORLD
@@ -171,6 +173,11 @@ if(NOT NEXORA_ENABLE_ANIMATION_V2 OR NEXORA_HEADLESS
 endif()
 if(NOT NEXORA_ENABLE_ANIMATION_V2 OR NOT NEXORA_ENABLE_POSE_SEARCH OR NEXORA_HEADLESS)
   set(NEXORA_ENABLE_MOTION_MATCHING OFF CACHE BOOL "Build optional CPU motion matching playback" FORCE)
+endif()
+if(NOT NEXORA_ENABLE_MOTION_MATCHING OR NOT NEXORA_ENABLE_GAMEPLAY_SIMULATION OR NEXORA_HEADLESS
+   OR (CMAKE_BUILD_TYPE STREQUAL "Shipping" AND NOT NEXORA_SHIPPING_PROFILE STREQUAL "Full"))
+  set(NEXORA_ENABLE_MOTION_MATCHING_RUNTIME_BRIDGE OFF CACHE BOOL
+      "Build optional motion matching character motor ownership" FORCE)
 endif()
 if(NOT NEXORA_ENABLE_ANIMATION_V2 OR NOT NEXORA_ENABLE_GAMEPLAY_SIMULATION OR NEXORA_HEADLESS)
   set(NEXORA_ENABLE_ANIMATION_RUNTIME_BRIDGE OFF CACHE BOOL
@@ -320,6 +327,9 @@ if(NOT NEXORA_HEADLESS)
   endif()
   if(NEXORA_ENABLE_ANIMATION_RUNTIME_BRIDGE)
     add_subdirectory(Engine/AnimationIntegration)
+  endif()
+  if(NEXORA_ENABLE_MOTION_MATCHING_RUNTIME_BRIDGE)
+    add_subdirectory(Engine/MotionMatchingIntegration)
   endif()
   if(NEXORA_ENABLE_NETWORK_RUNTIME_BRIDGE)
     add_subdirectory(Engine/NetworkIntegration)

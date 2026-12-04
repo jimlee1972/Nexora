@@ -36,6 +36,9 @@ public:
   ~MotionMatchingRuntime();
   MotionMatchingRuntime(const MotionMatchingRuntime &) = delete;
   MotionMatchingRuntime &operator=(const MotionMatchingRuntime &) = delete;
+  // Independent playback/history/tick snapshot sharing only immutable bound assets.
+  // Allocation failure leaves the original unchanged; no actor or external storage is borrowed.
+  [[nodiscard]] std::unique_ptr<MotionMatchingRuntime> Clone() const;
   // Copies all assets. Strictly newer nonzero generation; failure preserves live playback.
   bool Bind(std::uint64_t generation, std::uint64_t skeleton, std::span<const std::int32_t> parents,
             std::span<const math::Matrix4> inverse_bind, std::span<const MotionMatchingClip> clips,

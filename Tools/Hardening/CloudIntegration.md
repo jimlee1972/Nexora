@@ -372,3 +372,11 @@ identities. Existing SDK/runtime/CTest binding, source/recipe/log identities and
 UDP deadline/pacing/50-repeat/no-skip oracles remain unchanged. Four router source/header/test/script
 hashes and actual model/native/process markers are mandatory. Automatic listeners/cookies/key/PKI/
 NAT/physical/full production/V2 gates remain open; diagnostic outcomes never count as native passes.
+
+
+The [MotionMatching character owner](../../Tests/MotionMatching/character-runtime-validation.md)
+adds actual compressed selection/inertial-history/streaming-hold/yaw/motor/collision transactions
+and1,000-tick independently referenced replay to both clients. All four regular profiles add12
+configured optional/stripping/no-reverse-edge proofs;88 client/42 headless cases per mode require
+260 executions, pending manual acceptance. Earlier codec/ONNX/ICU/Recast/capture/graph/native gates
+remain required. Physical/quality/production graph/event/cook/full V2-M8 remain open.
