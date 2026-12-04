@@ -257,6 +257,8 @@ or full production/device acceptance is inferred.
 The [owning NavMesh character follower](../../Tests/Runtime/navmesh-character-follower-validation.md)
 adds actual Core/file/Runtime demand → surface corridor → collision-resolved motor consumption,
 corner/hold/stale/retirement cases in both clients. Eight actual configured AI navigation source
-closure/stripping graphs run in all four profiles. The selected manual matrix now requires74 client/
-34 headless per mode,216 executions retaining all prior210 requirements; native acceptance is
-pending at this source. Full production/device/root-motion/action gates remain open.
+closure/stripping graphs run in all four profiles. The selected manual matrix now requires 74 client/
+34 headless per mode, 216 executions retaining all prior 210 requirements; these passed ✅ at
+`63ddb3d0` in [manual Cloud Action 47332033079](https://github.com/jimlee1972/Nexora/actions/runs/47332033079), zero skips/failures/errors. The
+[source-bound receipt](../../Tests/Hardening/navmesh-follower-native-acceptance-2026-12-04.json)
+retains four actual successful jobs and verified artifact/SDK identities. Full production/device/root-motion/action gates remain open.

@@ -314,8 +314,10 @@ The optional AIIntegration [surface character follower](../AIIntegration/README.
 now owns corridor consumption through the actual StandardCharacterMotor/controller, preserving
 current navigation/demand admission, separately supplied collision readiness and actual-position
 progress. It does not add a Runtime dependency on AI or replace host motion/physics authority.
-Root-motion and typed gameplay action execution remain separate owners. Native acceptance is
-pending [actual Core/file/collision/follower tests](../../Tests/Runtime/navmesh-character-follower-validation.md).
+Root-motion and typed gameplay action execution remain separate owners. ✅
+[Actual Core/file/collision/follower tests](../../Tests/Runtime/navmesh-character-follower-validation.md)
+passed both selected Linux client modes at `63ddb3d0` in [manual Action 47332033079](https://github.com/jimlee1972/Nexora/actions/runs/47332033079);
+the full selected four-profile matrix passed 216 cases with zero skips/failures/errors.
 
 Large World `Bounds` exports its existing out-of-line operations for optional module callers in
 Modular builds; the layout and calculations remain unchanged.
