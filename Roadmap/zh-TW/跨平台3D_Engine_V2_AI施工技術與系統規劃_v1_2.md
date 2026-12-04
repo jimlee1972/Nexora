@@ -1968,6 +1968,14 @@ Motion Matching 是 Optional framework。
 
 # V2 Timeline
 
+> **CPU 影片解碼已撰寫 — 待原生驗收（2026-12-04）：** 選配 MediaDecoder 以實際 FFmpeg
+> 軟體後端，從純記憶體獨立 fMP4／H264 解碼自有 RGBA／PTS，並提供有上限的 Core 工作、
+> 取消／重設／晚到 ticket 保護與既有 HTTP／VideoPlayer 接線。Runtime／MediaStreaming
+> 未新增反向依賴；36 模組圖保留預設 OFF／Shipping／headless 移除。實際 B-frame／像素／
+> PTS／quota／worker／HLS＋DASH 與十組選配圖檢查納入 client48／headless23（142 次）。
+> 詳見[契約與驗證](../../Tests/MediaDecoder/media-decoder-validation.md)。裝置 texture／顯示／音訊、
+> GPU／行動平台、正式 live／DRM／品質與完整 V2-M9 仍待完成。
+
 Asset：
 
 ```text

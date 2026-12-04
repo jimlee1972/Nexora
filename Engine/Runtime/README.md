@@ -1399,3 +1399,10 @@ extensions negotiate render/groups, animation graphs, Sprite masks and physics i
 See [the TwoD ownership/format contract](../TwoD/AdvancedIntegration.md) and the versioned ABI
 baselines in `Engine/API/` for wire layouts. New optional types do not grant generic execution
 of unknown opaque component data.
+
+
+The optional higher-level [MediaDecoder](../MediaDecoder/README.md) consumes real fMP4/H264 through
+software FFmpeg jobs, producing owning RGBA/PTS for an explicit host texture uploader and existing
+MediaStreaming ticket/VideoPlayer queue. Runtime gains no reverse codec dependency or new clock.
+[Native CPU codec/HTTP composition](../../Tests/MediaDecoder/media-decoder-validation.md) is pending;
+no device texture/audio/display or full V2-M9 acceptance is inferred.

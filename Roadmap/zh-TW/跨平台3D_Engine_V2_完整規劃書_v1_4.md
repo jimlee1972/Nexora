@@ -4203,6 +4203,14 @@ Motion Matching optional
 
 ## V2-M9 — Timeline / UI V2 / Audio / Media V2
 
+> **CPU 影片解碼已撰寫 — 待原生驗收（2026-12-04）：** 選配 MediaDecoder 以實際 FFmpeg
+> 軟體後端，從純記憶體獨立 fMP4／H264 解碼自有 RGBA／PTS，並提供有上限的 Core 工作、
+> 取消／重設／晚到 ticket 保護與既有 HTTP／VideoPlayer 接線。Runtime／MediaStreaming
+> 未新增反向依賴；36 模組圖保留預設 OFF／Shipping／headless 移除。實際 B-frame／像素／
+> PTS／quota／worker／HLS＋DASH 與十組選配圖檢查納入 client48／headless23（142 次）。
+> 詳見[契約與驗證](../../Tests/MediaDecoder/media-decoder-validation.md)。裝置 texture／顯示／音訊、
+> GPU／行動平台、正式 live／DRM／品質與完整 V2-M9 仍待完成。
+
 > **原生文字後端實作，待手動驗收（2026-12-02）：** 選配 `RuntimeText` 已加入真正
 > HarfBuzz／FreeType 的明確單一 run shaping、有界自有 RGBA 字集貼圖，以及既有本地化 Runtime
 > Label 到 UiDrawData 的輸出。已宣告 feature／相依，並撰寫僅手動啟動的啟用／剝除、Modular／

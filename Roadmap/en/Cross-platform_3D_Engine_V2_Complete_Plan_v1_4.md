@@ -4210,6 +4210,14 @@ Motion Matching optional
 
 ## V2-M9 — Timeline / UI V2 / Audio / Media V2
 
+> **CPU video decoder authored — native validation pending (2026-12-04):** Optional MediaDecoder
+> adds real memory-only independent fMP4/H264 software FFmpeg decode into owning RGBA/PTS, bounded
+> Core jobs, cancellation/reset/late-ticket guards and existing HTTP/VideoPlayer composition.
+> Runtime and MediaStreaming acquire no reverse dependency. The36-module graph retains default-OFF/
+> Shipping/headless stripping. Actual B-frame/pixel/PTS/quota/worker/HLS+DASH tests and ten configured
+> optional graphs enter client48/headless23 (142 executions). See [contract and validation](../../Tests/MediaDecoder/media-decoder-validation.md).
+> Device textures/display/audio, GPU/mobile, production/live/DRM/quality and full V2-M9 remain open.
+
 > **Native text backend implementation, pending manual acceptance (2026-12-02):** Optional
 > `RuntimeText` adds actual HarfBuzz/FreeType explicit single-run shaping, bounded owning RGBA atlases
 > and existing UiDrawData output from localized Runtime labels. Feature/dependencies are declared;

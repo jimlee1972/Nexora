@@ -14,7 +14,9 @@
         "NEXORA_ENABLE_ANIMATION_V2": "ON",
         "NEXORA_ENABLE_NETWORK_RUNTIME_BRIDGE": "ON",
         "NEXORA_ENABLE_AI_ONNX": "ON",
-        "NEXORA_ENABLE_MOTION_MATCHING": "ON"
+        "NEXORA_ENABLE_MOTION_MATCHING": "ON",
+        "NEXORA_ENABLE_MEDIA_DECODER": "ON",
+        "NEXORA_MEDIA_DECODER_PROFILE_TESTS": "ON"
       },
       "tests": [
         "ai.navigation_jobs",
@@ -60,7 +62,11 @@
         "animation.v2_m8_motion_matching",
         "runtime.v2_m8_motion_matching_motor",
         "build.motion_matching_profiles",
-        "animation.v2_m8_pose_search"
+        "animation.v2_m8_pose_search",
+        "media_decoder.cpu_h264",
+        "media_decoder.jobs",
+        "media_decoder.http_pipeline",
+        "build.media_decoder_profiles"
       ]
     },
     "headless": {
@@ -70,7 +76,9 @@
         "NEXORA_ENABLE_MEDIA_STREAMING": "OFF",
         "NEXORA_NETWORK_DTLS_BACKEND": "OPENSSL",
         "NEXORA_ENABLE_AI_ONNX": "ON",
-        "NEXORA_ENABLE_MOTION_MATCHING": "OFF"
+        "NEXORA_ENABLE_MOTION_MATCHING": "OFF",
+        "NEXORA_ENABLE_MEDIA_DECODER": "OFF",
+        "NEXORA_MEDIA_DECODER_PROFILE_TESTS": "ON"
       },
       "tests": [
         "ai.navigation_jobs",
@@ -94,7 +102,8 @@
         "ai.v2_m7_navigation_crowd_policy",
         "ai.policy_jobs",
         "ai.onnx_policy_jobs",
-        "build.motion_matching_profiles"
+        "build.motion_matching_profiles",
+        "build.media_decoder_profiles"
       ]
     }
   }

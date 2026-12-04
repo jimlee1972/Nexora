@@ -1,0 +1,82 @@
+# CPU fMP4 video decoder contract
+
+`Nexora::MediaDecoder` is an optional client composition above MediaStreaming, controlled by
+`NEXORA_ENABLE_MEDIA_DECODER=OFF` by default. Explicit ON requires MediaStreaming; missing transport,
+headless and Shipping Minimal/Dedicated force OFF. Shipping Full permits ON/Monolithic. OFF omits
+the target/source and all codec SDK discovery. Configured SDK tests are additionally opt-in via
+`NEXORA_MEDIA_DECODER_PROFILE_TESTS=ON` (or an enabled decoder), so ordinary default-OFF tests
+do not require this optional SDK. The cloud headless graph gate explicitly opts in with installed SDKs. MediaStreaming and Runtime gain no reverse dependency.
+The module uses real software FFmpeg5+ through pkg-config libavformat≥59/libavcodec≥59/libavutil≥57/
+libswscale≥6, declared as FFmpeg::CPU. No codec binaries are downloaded or bundled by the engine.
+Hosts supply maintained, appropriately licensed libraries/codec configuration for their distribution.
+
+`DecodeVideoSegment(encoded, limits, token)` is a synchronous worker API over owning transport
+bytes/tickets. It never opens a URL or path. A private bounded seekable AVIO reader combines the
+initialization/media input, mov is selected explicitly, nested io_open is refused and an interrupt
+callback checks cancellation. Stream-info probing is omitted: the initialization must contain complete
+codec parameters. Initial bytes require complete ftyp/moov (optional free); media requires exactly
+one moof followed by one mdat (optional styp/sidx/free). At most64 complete top-level boxes per part,
+including 64-bit sizes, are accepted; size0, trailing/truncated boxes and other top-level profiles fail.
+The transport retains its1MiB initialization/8MiB media bounds. Container framing is not a content
+signature or arbitrary MP4 sanitizer.
+
+Only one video stream, independently decodable software H264 with a key first packet, ≤64KiB codec
+extradata and positive dimensions/timebase is supported. Width/height are capped at1920×1080 and
+frozen through a segment. Each decoded frame must be8-bit planar YUV420P; BT709/BT470BG/SMPTE170M
+or unspecified matrices and MPEG/JPEG/unspecified range are accepted. swscale explicitly converts
+source range/matrix into tightly packed opaque RGBA8 at unchanged dimensions. Native h264 is selected
+by name, uses one codec thread/no hardware context, a pixel cap and strict error recognition.
+No GPU textures, HDR/10-bit, other pixel layouts/codecs, rotation/crop application, interlace quality,
+audio decoding, DRM, live stream or cross-segment reference frames are provided by this profile.
+
+The host must supply independent segments with matching initialization and authored catalog timing.
+The first emitted presentation timestamp anchors ticket.start; later best-effort PTS deltas preserve
+native B-frame reorder/VFR spacing relative to that origin. This explicit independent-segment profile
+does not preserve encoder origin/preroll/edit-list offsets across arbitrary media. PTS must be present,
+strictly increasing and representable as increasing finite doubles inside [start,start+duration).
+Tickets require nonzero ID/epoch, start0..1e9 and duration1e-6..60s. B-frame drain at end-of-input is
+mandatory. The catalog's interval, rather than an invented frame rate or playback clock, bounds output.
+
+Limits admit at most120 frames and64MiB aggregate RGBA per segment; callers may lower positive bounds.
+At most4096 packets, one8MiB packet and32KiB AVIO buffer are used by this adapter; input copies,
+codec references/parser buffers and native allocations are additional. FFmpeg's internal computation/
+allocation is not sandboxed by adapter quotas. Cancellation is checked before native work, through
+memory I/O, between packets/frames and before publication; a running codec call is not forcibly
+interrupted or given a hard deadline. Keep native libraries maintained and budget trusted workloads.
+
+Success returns a complete owning CpuVideoSegment with the original SegmentTicket and RGBA/PTS
+frames. InvalidInput, Container, Unsupported, Codec, Capacity, Cancelled and Unavailable carry no
+partial segment. Standard allocation exceptions may propagate. Caller bytes may be released after
+a synchronous call; returned frames remain valid independently. DecoderLibraryVersions exposes
+actual linked component versions, not a synthetic provider capability claim.
+
+`VideoSegmentDecoder` submits this API to a borrowed Core JobSystem. All methods/getters are
+single-caller-thread-only, non-reentrant and externally synchronized. Begin copies bounded immutable
+input; only one active job or one ready output may exist. A stopped pool returns false without
+consuming caller input or changing live state, permitting retry. Native/worker failure is published
+only on terminal Collect. Take transfers the owning output; retaining it outside the owner is a
+host memory responsibility. New Begin cannot overtake active/cancelled or unconsumed ready work.
+
+Epoch starts at1, matching StreamingSession. Reset requires a strictly newer nonzero epoch, cancels
+active work and clears ready output; an active slot stays until terminal Collect. Begin rejects old
+ticket epochs. Cancellation/reset wins even after decode completes before Collect. Cancel clears
+ready output and remains retryable. Collect never waits; errors produce no partial publication.
+Worker exceptions become Unavailable. Owner destruction requests cancellation without waiting; worker
+closures own input/result/token and never this object. Drain/stop pool jobs before unloading decoder/
+FFmpeg code. Copy/admission/allocation/native reclamation still cost caller time; this is not a
+lock-free or realtime latency guarantee.
+
+The caller coordinates `Reset(session.Epoch())` after a successful StreamingSession Seek, takes
+ready encoded data, begins decoding, then consumes owning CPU frames. It must create/retire real
+native textures and submit each accepted frame with a globally ordered sequence through
+`session.SubmitDecoded(ticket.id, player, frame)`. Pre-seek/old-ticket/range/capacity rejection leaves
+texture ownership with the caller. Finish releases the transport issued-ticket record after the
+host has handled all frames. VideoPlayer/audio-clock Tick remains authoritative; no second playback
+clock or automatic renderer submission is introduced. The native HTTP test uses an explicit owning
+CPU resource table for pixel/frame-timing verification, not fabricated GPU texture acceptance.
+
+[Native fixture, worker and HTTP pipeline validation](../../Tests/MediaDecoder/media-decoder-validation.md)
+is pending. The manual cloud matrix retains exact SDK component versions/library hashes alongside
+JSON/JUnit; CPU tests compare actual linked versions and independent CLI pixels/ffprobe counts.
+Physical GPU/texture/display/audio, mobile/platform, production codec quality/SLO and full V2-M9
+acceptance remain open.

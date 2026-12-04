@@ -36,7 +36,25 @@ jobs:
       - name: Install explicit native acceptance dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install --yes ninja-build pkg-config libssl-dev openssl libx11-dev libfreetype6-dev libharfbuzz-dev libcurl4-openssl-dev libxml2-dev fonts-dejavu-core ffmpeg spirv-tools ripgrep
+          sudo apt-get install --yes ninja-build pkg-config libssl-dev openssl libx11-dev libfreetype6-dev libharfbuzz-dev libcurl4-openssl-dev libxml2-dev fonts-dejavu-core ffmpeg libavformat-dev libavcodec-dev libavutil-dev libswscale-dev spirv-tools ripgrep
+      - name: Retain actual CPU codec SDK identity
+        env:
+          CLOUD_PROFILE: ${{ matrix.profile }}
+        shell: python
+        run: |
+          import hashlib, json, os, subprocess
+          from pathlib import Path
+          components = {}
+          for name in ('libavformat', 'libavcodec', 'libavutil', 'libswscale'):
+              version = subprocess.check_output(['pkg-config', '--modversion', name], text=True).strip()
+              directory = subprocess.check_output(['pkg-config', '--variable=libdir', name], text=True).strip()
+              library = (Path(directory) / (name + '.so')).resolve(strict=True)
+              components[name] = {'version': version, 'library': library.name,
+                                  'sha256': hashlib.sha256(library.read_bytes()).hexdigest()}
+          target = Path('build') / ('cloud-' + os.environ['CLOUD_PROFILE']) / 'cloud-acceptance'
+          target.mkdir(parents=True, exist_ok=True)
+          (target / 'ffmpeg-sdk.json').write_text(json.dumps({'components': components,
+              'native_execution': False}, sort_keys=True) + '\n')
       - name: Install verified CPU inference SDK and model fixture dependencies
         env:
           CLOUD_PROFILE: ${{ matrix.profile }}
@@ -75,7 +93,7 @@ jobs:
           cmake -S . -B build/cloud-client -G Ninja -DCMAKE_BUILD_TYPE=Development
           -DNEXORA_LINK_MODE=${{ matrix.link }} -DNEXORA_HEADLESS=OFF -DNEXORA_ENABLE_AI_ONNX=ON
           -DPython3_EXECUTABLE="$NEXORA_ONNX_FIXTURE_PYTHON"
-          -DNEXORA_ENABLE_RUNTIME_TEXT=ON -DNEXORA_ENABLE_MEDIA_STREAMING=ON -DNEXORA_ENABLE_MOTION_MATCHING=ON
+          -DNEXORA_ENABLE_RUNTIME_TEXT=ON -DNEXORA_ENABLE_MEDIA_STREAMING=ON -DNEXORA_ENABLE_MOTION_MATCHING=ON -DNEXORA_ENABLE_MEDIA_DECODER=ON -DNEXORA_MEDIA_DECODER_PROFILE_TESTS=ON
           -DNEXORA_NETWORK_DTLS_BACKEND=OPENSSL -DNEXORA_ENABLE_CRYPTOGRAPHY=ON
           -DNEXORA_CRYPTOGRAPHY_BACKEND=OPENSSL -DNEXORA_ENABLE_NATIVE_BACKENDS=OFF
           -DNEXORA_ENABLE_VULKAN_BACKEND=OFF -DNEXORA_ENABLE_2D=OFF -DNEXORA_ENABLE_EDITOR=OFF
@@ -88,7 +106,7 @@ jobs:
           cmake -S . -B build/cloud-headless -G Ninja -DCMAKE_BUILD_TYPE=Development
           -DNEXORA_LINK_MODE=${{ matrix.link }} -DNEXORA_HEADLESS=ON -DNEXORA_ENABLE_AI_ONNX=ON
           -DPython3_EXECUTABLE="$NEXORA_ONNX_FIXTURE_PYTHON"
-          -DNEXORA_ENABLE_RUNTIME_TEXT=OFF -DNEXORA_ENABLE_MEDIA_STREAMING=OFF
+          -DNEXORA_ENABLE_RUNTIME_TEXT=OFF -DNEXORA_ENABLE_MEDIA_STREAMING=OFF -DNEXORA_MEDIA_DECODER_PROFILE_TESTS=ON
           -DNEXORA_NETWORK_DTLS_BACKEND=OPENSSL
       - name: Build the selected configured source
         env:
