@@ -43,6 +43,11 @@ shared decoder SDK, OFF without pkg-config discovery and ON refusing its missing
 CAPTURE_ENCODER_PROFILES graphs=12 core_only=1 headless=1 shared_sdk=1 stripping=1 missing_sdk=1
 ```
 
+The initial candidate `4d53a0a4` in manual Action `47342217236` failed the configured-feature
+preflight because the workflow had not explicitly enabled the new default-OFF module. No encoder
+native tests ran in those rejected profiles. The corrected manual workflow enables it in both
+client/headless configure entries; existing feature/name/no-skip predicates remain unchanged.
+
 The manual selected matrix now requires79 client/38 headless cases per mode (234 total), retaining
 all prior218 requirements. Both link modes in **both** profiles must pass all four new tests and
 actual codec/process/CLI proof. Native acceptance is pending at the current source. Static checks
