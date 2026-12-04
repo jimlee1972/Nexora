@@ -2810,3 +2810,14 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > recipe／JUnit／SDK／stripping 身分。詳見
 > [契約與驗收](../../Tests/MotionMatching/character-runtime-validation.md)。實機、正式 graph／
 > event／cook／catalog、root 旋轉／warping、GPU 品質及完整 MotionMatching／V2-M8 仍開放。
+
+
+> **有界 authored clip 事件已實作；待雲端驗收（2026-12-04）：**
+> Foundation-only Animation 擁有 canonical 事件軌、半開區間／接縫順序及輸出預算預檢。
+> MotionMatching 擁有可選同 duration／loop 事件軌，只回傳實際新選中／接受的 root／pose 區間；
+> 跳過／bootstrap／零時間 tick 不合成事件。角色 owner 暫停時清除舊封包，motor／配額失敗
+> 保留事件／角色／時鐘／歷史／tick，允許原 tick 重試；gameplay 保留派送／去重權責。
+>4,096區間獨立參考、實際循環／切換／clamp／clone 及碰撞／暫停／復原要求266次一般執行；
+> 八來源／八 profile Animation 剝除維持 Foundation-only。詳見
+> [契約與驗收](../../Tests/Animation/clip-events-validation.md)。正式 state／graph／dispatcher／
+> schema／cook／catalog、反向事件、GPU 權威、實機／品質及完整 V2-M8 仍開放。

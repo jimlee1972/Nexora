@@ -384,3 +384,11 @@ all four produced12 actual configured graphs. Four ZIP/JUnit/source/recipe/SDK/s
 were independently checked; the [source-bound receipt](../../Tests/Hardening/motion-matching-character-native-acceptance-2026-12-04.json) retains
 four successful jobs. Earlier codec/ONNX/ICU/Recast/capture/graph/native gates
 remain required. Physical/quality/production graph/event/cook/full V2-M8 remain open.
+
+
+The [bounded clip-event gate](../../Tests/Animation/clip-events-validation.md) adds4,096 independently
+enumerated intervals, actual selected MotionMatching event/root packets and actual character
+collision/hold/motor/quota rollback cases to both clients. Existing eight configured Animation graphs
+now require all eight implementation sources; prior12-graph owner and1,000-tick replay gates remain
+mandatory. Client91/headless42 per mode require266 executions, pending manual acceptance. Event
+records stay owning gameplay data; no automatic dispatch or GPU authority is added.

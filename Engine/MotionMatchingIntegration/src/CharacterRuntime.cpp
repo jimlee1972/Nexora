@@ -58,6 +58,7 @@ std::optional<MotionMatchingCharacterFrame> MotionMatchingCharacterRuntime::Tick
   if (!ground_ready) {
     MotionMatchingCharacterFrame output{tick, *visible_, {}, {}, true};
     output.animation.clip_displacement = {};
+    output.animation.events.clear();
     output.animation.searched = output.animation.switched = false;
     candidate.velocity = {};
     output.movement = controller.Move(candidate, {}, physics, false);

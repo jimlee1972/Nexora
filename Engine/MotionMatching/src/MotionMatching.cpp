@@ -11,7 +11,9 @@ bool ValidConfig(const MotionMatchingConfig &c) {
          duration(c.continuation_window_seconds) && duration(c.transition_seconds) &&
          (c.transition_seconds == 0 || c.transition_seconds >= 1e-6) &&
          std::isfinite(c.minimum_cost_improvement) && c.minimum_cost_improvement >= 0 &&
-         duration(c.maximum_step_seconds) && c.maximum_step_seconds >= 1e-6;
+         duration(c.maximum_step_seconds) && c.maximum_step_seconds >= 1e-6 &&
+         c.maximum_events_per_update > 0 &&
+         c.maximum_events_per_update <= ClipEventTrack::MaximumEvents;
 }
 bool Eligible(std::uint64_t tags, const PoseQuery &query) {
   return (tags & query.required_tags) == query.required_tags && !(tags & query.forbidden_tags);
@@ -114,6 +116,9 @@ bool MotionMatchingRuntime::Bind(std::uint64_t generation, std::uint64_t skeleto
     if (!clip.id || clip.poses.JointCount() != parents.size() || !clip.poses.FrameCount() ||
         !clip.root_translation.Duration() || clip.root_translation.KeyCount() < 2 ||
         clip.poses.Bytes().size() > 64U * 1024U * 1024U - bytes)
+      return false;
+    if (clip.events && (clip.events->Duration() != clip.root_translation.Duration() ||
+                        clip.events->Looping() != clip.looping))
       return false;
     bytes += clip.poses.Bytes().size();
   }
@@ -218,6 +223,11 @@ MotionMatchingRuntime::Update(const PoseQuery &query, std::uint64_t tick, double
   auto target = Sample(clip, end);
   if (!displacement || !target)
     return std::nullopt;
+  auto events = clip.events
+                    ? clip.events->Collect(cursor.time, end, config.maximum_events_per_update)
+                    : std::optional{std::vector<ClipEventOccurrence>{}};
+  if (!events)
+    return std::nullopt;
   auto pose = staged.Update(d.skeleton, *target, seconds);
   if (!pose)
     return std::nullopt;
@@ -236,7 +246,8 @@ MotionMatchingRuntime::Update(const PoseQuery &query, std::uint64_t tick, double
                              searched,
                              switched,
                              std::move(*pose),
-                             *displacement};
+                             *displacement,
+                             std::move(*events)};
   s.pose = std::move(staged);
   s.cursor = cursor;
   s.tick = tick;

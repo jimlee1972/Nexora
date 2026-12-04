@@ -3,6 +3,10 @@ add_test(NAME build.animation_profiles
   COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/Tools/Build/VerifyAnimationProfiles.py"
     --root "${PROJECT_SOURCE_DIR}" --cmake "${CMAKE_COMMAND}")
 if(NEXORA_ENABLE_ANIMATION_V2)
+  add_executable(NexoraClipEventTrackTests ClipEventTrackTests.cpp)
+  target_link_libraries(NexoraClipEventTrackTests PRIVATE Nexora::Animation)
+  nexora_apply_defaults(NexoraClipEventTrackTests)
+  add_test(NAME animation.v2_m8_clip_event_track COMMAND NexoraClipEventTrackTests)
   add_executable(NexoraRootTranslationTrackTests RootTranslationTrackTests.cpp)
   target_link_libraries(NexoraRootTranslationTrackTests PRIVATE Nexora::Animation)
   nexora_apply_defaults(NexoraRootTranslationTrackTests)
