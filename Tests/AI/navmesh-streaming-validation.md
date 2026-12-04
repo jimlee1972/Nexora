@@ -59,5 +59,6 @@ original source/recipe; the new178-case receipt is linked from funnel validation
 
 
 The separate [typed off-mesh route](navmesh-offmesh-validation.md) composes the resident triangle
-streamer, bounded link catalog and existing query snapshots; its graph/action/Runtime cases are
-pending. Historical streaming receipts retain their own source and acceptance scope.
+streamer, bounded link catalog and existing query snapshots. ✅ Its graph/action/snapshot cases passed
+all four selected Linux profiles; both clients passed actual Runtime file/residency handoffs.
+Historical streaming receipts retain their own source and acceptance scope.
