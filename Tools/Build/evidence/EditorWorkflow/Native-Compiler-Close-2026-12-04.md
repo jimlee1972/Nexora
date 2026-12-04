@@ -185,3 +185,25 @@ The new combined candidate is staged, not yet natively accepted. Both original f
 47269206108 and3b521/47273694985 remain intact; no third full run is dispatched while two are
 active. The latest source must be rechecked before a validation slot is used. Original own test
 fixtures, oracles and deadlines remain unchanged; final receipts/review/own PR delivery are pending.
+
+
+### Paragraph composition prepared after successful slot release
+
+PR871/872/main470b0734 adds optional default-OFF RuntimeTextLayout and refactors the shared
+RuntimeText shaping path, requiring a new combined-source full Build. Actual peer source23af,
+run47280017991 attempt1, passes51+51+24+24=150 selected Linux cases at recipe
+`e1a3beaee09b43b2c6f5baf9cd54f0d98e330a869e29fefb0e2709787a126d41`.
+The four original logs verify the exact sets, zero skips/failures and upload size/digest metadata.
+Feature and documentation squash trees match their original heads; the current documentation
+source's read-only audit47281041776 succeeds. The CPU paragraph/caret/UiDrawData proof does
+not accept GPU/display/IME, native OS2x or full V2M9. No local ICU/font/native execution occurred.
+
+Original source4aad/full47269206108 is now successful; all five sequential read-only collectors
+47282135104/47282223678/47282378774/47282468268/47282623654 succeed without native rerun.
+Their source-bound receipt contents still require final inspection. Source3b521's original full
+47273694985 remains intact. The obsolete main0c staged-source coordinator stopped at the fresh
+main guard before any dispatch. The paragraph-integrated candidate preserves original fixtures,
+oracles and deadlines, and may use the released validation slot after fresh source/main/PR guards.
+At most two native full producers may run concurrently. Latest-source native qualification,
+actual receipts, current review and own PR858 delivery remain pending; no earlier source's
+success classifies an original failure or closes image/device/full-parent/other-owner gates.

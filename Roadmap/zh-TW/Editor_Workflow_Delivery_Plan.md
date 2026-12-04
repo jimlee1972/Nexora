@@ -1,5 +1,13 @@
 # Editor 腳本工作流程與 Sprite 整合交付計畫
 
+
+最新暫存整合包含PR871／872／main470b0734及可選RuntimeTextLayout。其他貢獻者的原始
+來源23af／run47280017991通過51+51+24+24=150項Linux限定測試，已核對完整recipe／集合、
+零跳過、上傳metadata、功能／文件squash tree及當前文件來源audit47281041776；只證明CPU
+段落功能。舊來源4aad的完整Build47269206108及五項依序唯讀檢查已成功；最新整合程式
+仍須自己的完整手動Build、原始收據檢視及當前來源審查後才能交付PR858。原生OS2x、
+圖片檢視、實體／乾淨主機、project-switch及完整父項仍未驗收，保留所有原始失敗。
+
 ### 保留整合失敗；完整驗收待完成（2026-12-04）
 
 Source85fa 手動 Build47254790752 有必要的 Windows mimalloc worker 失敗：

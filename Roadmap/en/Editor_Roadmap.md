@@ -1,5 +1,15 @@
 # Nexora Graphical Editor Roadmap
 
+
+Latest staged integration includes PR871/872/main470b0734 and optional RuntimeTextLayout. The
+peer's original source23af/run47280017991 passes51+51+24+24=150 selected Linux cases with
+exact recipe/test sets, zero skips and verified upload metadata; feature/doc squash trees and
+current-doc-head audit47281041776 match. This is CPU paragraph evidence only. Source4aad's
+full Build47269206108 and five sequential read-only collectors have now succeeded at that
+older source. The latest combined code still requires its own complete manual Build, original
+receipt inspection and current-source review before PR858 delivery. Native OS2x, rendered-image,
+physical/clean-host, project-switch and full-parent gates remain open; original failures are preserved.
+
 ### Preserved integration failure; full acceptance pending (2026-12-04)
 
 Source85fa manual Build47254790752 has a mandatory Windows mimalloc worker failure:
