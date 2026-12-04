@@ -4063,13 +4063,15 @@ Budgeted Multi-world Self-play Orchestrator
 
 ## V2-M8 — Animation V2
 
-> **Frozen warp/Motor owner, manual validation pending (2026-12-04):** Optional
+> **✅ Frozen warp/Motor Linux reference accepted (2026-12-04):** Optional
 > AnimationIntegration owns the frozen translation window, CPU pose history and root-authority
 > motor. Strict tick identity, zero-time bootstrap/seek, StreamingPending freeze/resume and
 > collision/error reporting preserve actual movement authority. An additive Motor refusal channel
 > prevents invalid math from silently advancing animation time. Animation remains Foundation-only;
 > Runtime has no reverse Animation dependency. The new native case and eight-profile graph/strip
-> check raise the client recipe to31 (headless16). See
+> check passed at `88e80674` in manual Cloud Action `47249388487`: client31/headless16 in each
+> link mode, 94 executions without skips/failures/errors. Flat-floor and supported-step probes
+> preserve actual grounding. The 32-module graph remains acyclic. See
 > [contract and validation](../../Tests/Runtime/warped-character-runtime-validation.md).
 > Full V2-M8, adaptive/rotation/GPU warping and production graph/event/cook remain open.
 

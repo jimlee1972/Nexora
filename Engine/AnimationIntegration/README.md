@@ -50,7 +50,7 @@ clock and owning output allocations before publication. Validation refusal is tr
 allocation exceptions likewise occur before actor/clock publication. All methods are caller-thread,
 externally synchronized, with no jobs, callbacks, I/O, borrowed actor ownership or hidden waiting.
 
-Native acceptance is pending. See [the actual compressed-pose/physics cases](../../Tests/Runtime/warped-character-runtime-validation.md).
+✅ Selected Linux native acceptance passed in both client link modes; the four-profile matrix completed 94 required executions. See [the source-bound compressed-pose/physics evidence](../../Tests/Runtime/warped-character-runtime-validation.md).
 This is a frozen translation-window CPU reference. Rotation curves, moving-target/collision-adaptive
 warping, compressed root extraction, production graph/event/cook, physical devices and full V2-M8
 remain open.

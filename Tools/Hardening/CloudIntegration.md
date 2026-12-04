@@ -68,8 +68,11 @@ It also requires the [Runtime-cell navigation bridge](../../Tests/Runtime/navmes
 which passed both client link modes in the [source-bound 88-case matrix](../../Tests/Runtime/navmesh-cell-streaming-validation.md)
 at `fb26d3b8`; the earlier 86-case receipt still applies only to its pinned source.
 The additional [frozen warp/Motor owner](../../Tests/Runtime/warped-character-runtime-validation.md)
-and eight-profile Animation/bridge graph check await native acceptance at their new source;
-the pinned 88-case navigation receipt does not accept these new requirements.
+and eight-profile Animation/bridge graph check passed ✅ at `88e80674` in
+[Cloud Action 47249388487](https://github.com/jimlee1972/Nexora/actions/runs/47249388487):
+31 client + 16 headless cases in each link mode, 94 required executions without skips/failures/errors.
+The [new source-bound receipt](../../Tests/Hardening/warped-character-native-acceptance-2026-12-04.json)
+records all four independently verified artifacts; the pinned 88-case navigation receipt keeps its original scope.
 The native gate
 `RunCloudAcceptance.py` checks clean exact source, configured source root/backend flags, exact
 registered test presence and then executes only that required set. JUnit must contain exactly

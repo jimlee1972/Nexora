@@ -211,8 +211,8 @@ The optional higher-level [AnimationIntegration owner](../AnimationIntegration/R
 combines a frozen translation warp, this CPU pose consumer and the actual Runtime character
 motor. It stages owning output/actor/clock state, keeps accepted tick identity across seek/reset,
 freezes time and visual history on StreamingPending, and reports collision-limited movement
-without replaying error. Native validation is pending; see
-[the authored compressed-pose/physics cases](../../Tests/Runtime/warped-character-runtime-validation.md).
+without replaying error. ✅ Selected Linux native validation passed in both client link modes; see
+[the source-bound compressed-pose/physics evidence](../../Tests/Runtime/warped-character-runtime-validation.md).
 Animation and Runtime retain their independent dependencies. Full production Motion Warping,
 GPU, moving-target/collision adaptation and graph/event/cook gates remain open.
 
