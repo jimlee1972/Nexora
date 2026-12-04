@@ -200,6 +200,28 @@ uncollided trajectory reaches the target; collision-limited actual movement rema
 Rotation-track warping, moving-target tracking, collision adaptation, compressed root extraction,
 production graph/event/cook integration and complete Motion Warping acceptance remain open.
 
+`RootTranslationWarp::Retarget(seconds, actual_world_position, new_world_target)` explicitly
+replaces only the remaining translation window, retaining its original deadline and yaw. The
+anchors are copied double-precision XYZ values; absolute world placement is never narrowed to
+float. At the supplied time, the previous correction derivative becomes the new cubic Hermite
+starting tangent. The new correction starts at zero, ends at the difference between desired and
+remaining rotated authored displacement, and has zero added velocity at the deadline. Requested
+position and correction velocity remain continuous across repeated target updates; authored curve
+key velocity discontinuities, actual collision velocity, acceleration and jerk remain unaffected.
+
+Retarget is caller-driven, synchronous and externally serialized with sampling. It accepts only
+finite times in the current window [start,deadline), finite anchors/coefficients and a remaining
+endpoint displacement representable by the float root-motion channel. Failure preserves the old
+binding, including allocation exceptions. Interior displacement overflow remains a sampling
+refusal. Success retires earlier sampling/seek times and replaces the owning curve state; a fresh
+Bind restores older intervals and zero initial tangent. The window cannot extend, reverse or reset
+its deadline. Same-time updates retain the tangent and replace the target without accumulating
+old errors. The host supplies actual placement for collision rebasing, target cadence and speed/
+acceleration limits. Neither a target tracker nor automatic obstacle avoidance is inferred.
+C++ object layout changes require a rebuild; NPS1 bytes and the stable C ABI remain unchanged.
+[Retarget/actual motor validation](../../Tests/Runtime/retargeted-character-runtime-validation.md)
+is pending. Full production/rotation/GPU warping and graph/event/cook gates remain open.
+
 `animation.v2_m8_character_pose_runtime` checks residual history, moving target velocities,
 interruption, pi policy, matrix pivots, identity, overflow and reset rejection. The explicit
 `animation.v2_m8_character_motor_integration` reference drives compressed marker-synchronized
