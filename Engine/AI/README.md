@@ -331,3 +331,49 @@ selected Linux profiles at `7a43a067`; both clients passed actual Runtime file/r
 gates (188 total required executions, zero skips/failures/errors).
 Recast/cook/import, clearance/dynamic obstacles, agent/action/character execution, traversal costs,
 production authoring/serialization and full V2-M7 remain open.
+
+
+## Per-query traversal abilities and costs
+
+`NavigationTraversalPolicy` is a canonical owning value of at most64 unique nonzero action IDs
+and finite additional costs0..1,000,000. Empty policies deny all action edges; allow_unlisted=true
+explicitly permits unspecified actions at zero extra cost. Entries override that fallback. Invalid
+IDs, duplicates, nonfinite/negative/over-budget costs or capacity throw invalid_argument. Construction
+copies caller data. Equality compares complete canonical values, including fallback, independent of
+entry order; no hash, global counter, clock or borrowed mutable policy is involved.
+
+HierarchicalNavigationWorld::ReplaceTopology optionally owns at most512 directed action-edge
+records. Each must name one actual neighbor edge and a valid action/cost. Invalid metadata preserves
+the old topology/metadata/generation. RemoveRegion retires metadata attached to removed nodes, so
+reused node IDs cannot inherit old abilities. Ordinary node/region IDs and geometry remain unchanged.
+The off-mesh catalog adds traversal_cost (default0, same finite bound) and tags only each anchor-to-
+anchor crossing in both admitted directions; costs are charged once, not on endpoint approach edges.
+
+The policy-aware FindPath overload skips forbidden action edges during fine search. It can use
+ordinary walking alternatives and retains all reachable coarse regions for filtered queries, so an
+unfiltered single-region corridor cannot hide a valid detour. It combines Euclidean distance, existing spatial costs, authored
+edge cost and per-agent action cost. These are generic graph cost units, not physical time or a
+geodesic/traversal-duration model. Legacy queries omit a policy and retain the global host-admitted
+catalog behavior, including new authored costs defaulting to zero.
+
+The policy-aware Submit overload copies the value when accepting the request. Both synchronous
+Process and actual Core Dispatch use that per-request snapshot; agents in one world may choose
+different allowed actions/costs. Batch topology snapshots also own action metadata. Worker closures
+borrow neither caller policy nor live topology. Existing coalescing, cancellation, world-generation,
+per-tick/outstanding-job and caller-thread/lifetime rules remain. Copy/allocation work still needs
+caller budgets; retaining pending requests/results outside existing bounds is host memory policy.
+
+Completed NavigationPath values carry the exact optional policy used for search. Consume a filtered
+path through ResolveRoute(path,start,goal,current_policy): it rejects missing/different snapshots
+and rechecks actual traversal actions. A cost/ability change therefore invalidates consumption even
+when the world generation is unchanged; equivalent canonical policies remain valid. Resubmit or
+Cancel on policy changes when old in-flight work should also be suppressed. Legacy surface and
+route resolvers refuse policy-bearing paths rather than silently bypassing this gate; the explicit
+resolver also handles filtered ordinary surface-only paths. Typed handoffs expose authored plus
+per-agent additional_cost exactly once. The Runtime overload preserves mapped/selected/ready gates.
+
+NavigationPath, HierarchicalNavigationWorld and NavigationQueryScheduler C++ layouts change;
+consumers must rebuild. Stable C ABI and NXNM v1 bytes remain unchanged. No new module/SDK or
+movement/transform/physics/animation authority is added. [Policy/worker/Runtime validation](../../Tests/AI/traversal-policy-validation.md)
+is pending. Actual character action execution, agent clearance/collision/animation, Recast/obstacles,
+production authoring and full V2-M7 remain open.

@@ -46,6 +46,7 @@ struct NavMeshOffMeshLink final {
   Vec3 from, to;
   std::uint32_t action{};
   bool bidirectional{};
+  double traversal_cost{};
   bool operator==(const NavMeshOffMeshLink &) const = default;
 };
 struct NavMeshLinkTraversal final {
@@ -54,6 +55,7 @@ struct NavMeshLinkTraversal final {
   bool reverse{};
   NavMeshTileId from_tile{}, to_tile{};
   Vec3 from, to;
+  double additional_cost{};
 };
 struct NavMeshRouteLeg final {
   NavMeshSurfacePath surface;
@@ -90,11 +92,18 @@ public:
   [[nodiscard]] std::optional<NavMeshRoute> ResolveRoute(const NavigationPath &path, Vec3 start,
                                                          Vec3 goal) const;
 
+  [[nodiscard]] std::optional<NavMeshRoute>
+  ResolveRoute(const NavigationPath &path, Vec3 start, Vec3 goal,
+               const NavigationTraversalPolicy &policy) const;
+
 private:
   struct ActiveLink final {
     NavNodeId from_face{}, to_face{};
     NavMeshLinkTraversal traversal;
   };
+  [[nodiscard]] std::optional<NavMeshRoute>
+  ResolveRouteImpl(const NavigationPath &path, Vec3 start, Vec3 goal,
+                   const NavigationTraversalPolicy *policy) const;
   bool Replace(std::map<NavMeshTileId, NavMeshTile> replacement,
                std::map<NavMeshLinkId, NavMeshOffMeshLink> links);
   [[nodiscard]] std::optional<Vec3> Project(NavNodeId node, Vec3 point) const;

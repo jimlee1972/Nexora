@@ -7388,3 +7388,14 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > zero skips/failures/errors. Both clients passed actual Runtime file/residency action gates. See
 > [contract and validation](../../Tests/AI/navmesh-offmesh-validation.md). Gameplay action execution,
 > agent ability/collision/animation, Recast/clearance/obstacles, production authoring and full V2-M7 remain open.
+
+
+> **Per-query navigation traversal policy authored — validation pending (2026-12-04):** Bounded
+> canonical action/cost values are copied at Submit for synchronous/Core query paths. Directed
+> topology metadata and off-mesh authored/per-agent costs select allowed routes independently per
+> agent. Completed paths retain exact policy snapshots; explicit typed/Runtime consumers reject
+> changed policy or forbidden actions without relying only on mesh generation. Legacy unfiltered
+> behavior remains; filtered paths require explicit consumption. Real route/metadata/value/snapshot/
+> coalescing and Runtime file/residency cases enter67client/29headless per link mode (192 executions),
+> pending manual acceptance. See [contract and validation](../../Tests/AI/traversal-policy-validation.md).
+> Character action execution/clearance/collision/animation, Recast/obstacles, production authoring and full V2-M7 remain open.

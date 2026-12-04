@@ -4,6 +4,18 @@
 namespace nexora::ai {
 std::optional<NavMeshRoute> StreamedNavMesh::ResolveRoute(const NavigationPath &path, Vec3 start,
                                                           Vec3 goal) const {
+  return path.traversal_policy ? std::nullopt : ResolveRouteImpl(path, start, goal, nullptr);
+}
+std::optional<NavMeshRoute>
+StreamedNavMesh::ResolveRoute(const NavigationPath &path, Vec3 start, Vec3 goal,
+                              const NavigationTraversalPolicy &policy) const {
+  if (!path.traversal_policy || *path.traversal_policy != policy)
+    return {};
+  return ResolveRouteImpl(path, start, goal, &policy);
+}
+std::optional<NavMeshRoute>
+StreamedNavMesh::ResolveRouteImpl(const NavigationPath &path, Vec3 start, Vec3 goal,
+                                  const NavigationTraversalPolicy *policy) const {
   if (path.generation != world_.Generation() || path.nodes.empty() ||
       path.nodes.size() > MaximumNavRouteNodes || !Project(path.nodes.front(), start) ||
       !Project(path.nodes.back(), goal))
@@ -37,7 +49,13 @@ std::optional<NavMeshRoute> StreamedNavMesh::ResolveRoute(const NavigationPath &
     if (at == active_links_.end() || at->second.from_face != path.nodes[i] ||
         at->second.to_face != path.nodes[i + 3])
       return {};
-    const auto &link = at->second.traversal;
+    auto link = at->second.traversal;
+    if (policy) {
+      const auto cost = policy->ActionCost(link.action);
+      if (!cost)
+        return {};
+      link.additional_cost += *cost;
+    }
     if (!leg(link.from, link))
       return {};
     origin = link.to;

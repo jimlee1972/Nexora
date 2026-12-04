@@ -28,6 +28,12 @@ nexora_apply_defaults(NexoraNavMeshOffMeshTests)
 add_test(NAME ai.navmesh_offmesh_links COMMAND NexoraNavMeshOffMeshTests)
 set_tests_properties(ai.navmesh_offmesh_links PROPERTIES TIMEOUT 45)
 
+add_executable(NexoraTraversalPolicyTests TraversalPolicyTests.cpp)
+target_link_libraries(NexoraTraversalPolicyTests PRIVATE Nexora::AI)
+nexora_apply_defaults(NexoraTraversalPolicyTests)
+add_test(NAME ai.navigation_traversal_policy COMMAND NexoraTraversalPolicyTests)
+set_tests_properties(ai.navigation_traversal_policy PROPERTIES TIMEOUT 45)
+
 add_executable(NexoraPolicyJobsTests PolicyJobsTests.cpp)
 target_link_libraries(NexoraPolicyJobsTests PRIVATE Nexora::AI)
 nexora_apply_defaults(NexoraPolicyJobsTests)
