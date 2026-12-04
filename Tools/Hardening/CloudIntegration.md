@@ -215,6 +215,8 @@ off-mesh acceptance retains its own source/recipe and global-catalog scope.
 
 The [continuous translation retarget](../../Tests/Runtime/retargeted-character-runtime-validation.md)
 adds explicit moving-target/collision rebasing with C1 requested correction, original deadline,
-streaming holds and real compressed-pose/motor replay. Its 194-case exact-source matrix is pending,
-68 client/29 headless per link mode; historical 192-case navigation acceptance retains its own
+streaming holds and real compressed-pose/motor replay. Its 194-case exact-source matrix passed ✅ at `d2ed047e` in
+[manual Cloud Action 47311977574](https://github.com/jimlee1972/Nexora/actions/runs/47311977574), 68 client/29 headless per link mode,
+zero skips/failures/errors. The [source-bound receipt](../../Tests/Hardening/retargeted-warp-native-acceptance-2026-12-04.json)
+retains four actual successful jobs and verified artifact/SDK identities; historical 192-case navigation acceptance retains its own
 source/recipe. No rotation, automatic tracking, physical or full V2-M8 acceptance is implied.

@@ -205,22 +205,28 @@ replaces only the remaining translation window, retaining its original deadline 
 anchors are copied double-precision XYZ values; absolute world placement is never narrowed to
 float. At the supplied time, the previous correction derivative becomes the new cubic Hermite
 starting tangent. The new correction starts at zero, ends at the difference between desired and
-remaining rotated authored displacement, and has zero added velocity at the deadline. Requested
-position and correction velocity remain continuous across repeated target updates; authored curve
+remaining rotated authored displacement, and has zero added velocity at the deadline. Retarget emits no
+instantaneous displacement; requested correction velocity remains continuous across repeated target
+updates. Absolute anchor correspondence remains a host assertion; authored curve
 key velocity discontinuities, actual collision velocity, acceleration and jerk remain unaffected.
 
 Retarget is caller-driven, synchronous and externally serialized with sampling. It accepts only
 finite times in the current window [start,deadline), finite anchors/coefficients and a remaining
 endpoint displacement representable by the float root-motion channel. Failure preserves the old
-binding, including allocation exceptions. Interior displacement overflow remains a sampling
-refusal. Success retires earlier sampling/seek times and replaces the owning curve state; a fresh
+binding, including allocation exceptions. Each accepted call copies the owned curve (up to 4096 keys);
+its admission samples the remaining interval with the existing binary-search bound. Interior
+displacement overflow remains a sampling refusal. Success retires earlier sampling/seek times and replaces the owning curve state; a fresh
 Bind restores older intervals and zero initial tangent. The window cannot extend, reverse or reset
 its deadline. Same-time updates retain the tangent and replace the target without accumulating
 old errors. The host supplies actual placement for collision rebasing, target cadence and speed/
 acceleration limits. Neither a target tracker nor automatic obstacle avoidance is inferred.
 C++ object layout changes require a rebuild; NPS1 bytes and the stable C ABI remain unchanged.
 [Retarget/actual motor validation](../../Tests/Runtime/retargeted-character-runtime-validation.md)
-is pending. Full production/rotation/GPU warping and graph/event/cook gates remain open.
+passed ✅ both selected Linux client link modes at `d2ed047e` in
+[manual Cloud Action 47311977574](https://github.com/jimlee1972/Nexora/actions/runs/47311977574); all four profiles passed 194 required
+executions with zero skips/failures/errors. See the
+[source-bound receipt](../../Tests/Hardening/retargeted-warp-native-acceptance-2026-12-04.json).
+Full production/rotation/GPU warping and graph/event/cook gates remain open.
 
 `animation.v2_m8_character_pose_runtime` checks residual history, moving target velocities,
 interruption, pi policy, matrix pivots, identity, overflow and reset rejection. The explicit

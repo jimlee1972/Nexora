@@ -7390,10 +7390,11 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > Recast／障礙物、正式 authoring 與完整 V2-M7 仍待完成。
 
 
-> **連續位移 Warp 重定向已撰寫 — 待驗收（2026-12-04）：** 明確呼叫的剩餘視窗 Hermite 修正
+> **✅ 連續位移 Warp 重定向 Linux 參考實作已驗收（2026-12-04）：** 明確呼叫的剩餘視窗 Hermite 修正
 > 承接原要求修正速度、保留原截止時間，並複製實際 double 世界位置與新目標。
 > AnimationIntegration 保留單一 motor/controller 移動權、既有姿態歷史、串流暫停／最新目標恢復，
 > 以及交易式 tick／seek 限制。獨立三軸／導數、真實壓縮姿態／牆面碰撞後重定向／重播案例
-> 納入每種連結模式 client68／headless29，共194次，尚待手動驗收。詳見
+> 已於 `d2ed047e` 的手動 Action `47311977574` 通過兩組 client；四組每種連結模式
+> client68／headless29，共194次，零跳過／失敗／錯誤。詳見
 > [契約與驗收](../../Tests/Runtime/retargeted-character-runtime-validation.md)。旋轉、自動目標追蹤／避障、
 > 速度／加速度限制、graph／event／cook、實機及完整 Motion Warping／V2-M8 仍開放。
