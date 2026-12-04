@@ -72,3 +72,10 @@ The task-local build environment supplies X11/Vulkan/Clang and writable XDG_STAT
 full-suite requirements. DTLS is linked privately to installed OpenSSL, declared in module metadata;
 NONE and cross-compiling AUTO do not select it. Headless builds retain the renderer-free closure.
 No tracked presets or CI workflow files are modified.
+
+
+The [focused native liveness cloud gate](native-udp-liveness-cloud-validation.md) now preserves the
+original macOS failure and current paced fix, adds observed positive bounded ping/pong and exact
+silent/lost-close timeout proofs, and requires Linux/macOS mimalloc/OpenSSL link modes with50 UDP
+repetitions per profile. This bounded extension remains pending; it does not extend the historical
+Linux-only acceptance table above until source-bound native evidence is recorded.

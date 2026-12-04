@@ -1,0 +1,74 @@
+name: Native Network Cloud Acceptance
+on:
+  workflow_dispatch:
+  workflow_call:
+permissions:
+  contents: read
+concurrency:
+  group: native-network-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  acceptance:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        link_mode: [Modular, Monolithic]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      CMAKE_BUILD_PARALLEL_LEVEL: 2
+      NETWORK_BUILD: build/native-network-${{ matrix.os }}-${{ matrix.link_mode }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: lukka/get-cmake@latest
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install explicit Linux OpenSSL dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends ninja-build pkg-config libssl-dev
+      - name: Select explicit macOS OpenSSL SDK
+        if: runner.os == 'macOS'
+        run: |
+          set -euo pipefail
+          sdk="$(brew --prefix openssl@3)"
+          test -f "$sdk/include/openssl/opensslv.h"
+          echo "OPENSSL_ROOT_DIR=$sdk" >> "$GITHUB_ENV"
+      - name: Configure isolated mimalloc and authenticated native transport
+        shell: bash
+        run: >-
+          cmake -S . -B "$NETWORK_BUILD" -G Ninja -DCMAKE_BUILD_TYPE=Development
+          -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DNEXORA_LINK_MODE=${{ matrix.link_mode }}
+          -DNEXORA_HEADLESS=ON -DNEXORA_ENABLE_NETWORK=ON -DNEXORA_ENABLE_DEDICATED_SERVER=ON
+          -DNEXORA_ENABLE_MIMALLOC=ON -DNEXORA_NETWORK_DTLS_BACKEND=OPENSSL
+          -DNEXORA_ENABLE_EDITOR=OFF -DNEXORA_ENABLE_EDITOR_SDK=OFF -DNEXORA_ENABLE_2D=OFF
+          -DNEXORA_BUILD_SHOWCASE=OFF -DNEXORA_ENABLE_ZIG_GAMEPLAY=OFF -DNEXORA_ENABLE_SLANG=OFF
+          -DNEXORA_ENABLE_NATIVE_BACKENDS=OFF -DNEXORA_ENABLE_WINDOW_PRESENTATION=OFF
+          -DNEXORA_ENABLE_SCENE_RENDERING=OFF -DNEXORA_ENABLE_ASSET_PIPELINE=OFF
+          -DNEXORA_ENABLE_GAMEPLAY_SIMULATION=OFF -DNEXORA_ENABLE_AI_RUNTIME_BRIDGE=OFF
+          -DNEXORA_ENABLE_PRESENTATION=OFF -DNEXORA_ENABLE_CRYPTOGRAPHY=OFF
+          -DNEXORA_ENABLE_LARGE_WORLD=OFF -DNEXORA_ENABLE_PLATFORM=OFF -DNEXORA_ENABLE_SHIPPING=OFF
+          -DNEXORA_FEATURE_EXAMPLE_PLUGIN=OFF -DNEXORA_FEATURE_API_SAMPLES=OFF
+      - name: Compile only actual Core and Network tests
+        shell: bash
+        run: >-
+          cmake --build "$NETWORK_BUILD" --target NexoraCoreTests NexoraNetworkTests
+          NexoraNativeNetworkTests NexoraSessionEpochTests NexoraRemoteDiagnosticsTests
+      - name: Require exact native profile and fifty unchanged-deadline UDP repeats
+        shell: bash
+        run: >-
+          python3 Tools/Hardening/RunNativeNetworkAcceptance.py --build "$NETWORK_BUILD"
+          --exe "$NETWORK_BUILD/Tests/Network/NexoraNativeNetworkTests"
+          --source-sha '${{ github.sha }}' --link-mode '${{ matrix.link_mode }}'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-network-${{ runner.os }}-${{ matrix.link_mode }}
+          path: ${{ env.NETWORK_BUILD }}/native-network-acceptance/
+          if-no-files-found: error

@@ -335,3 +335,12 @@ artifacts, playback source/header/test and SDK/four-shader identities. Each nati
 successful actual frames/180 dispatches plus CPU clocks/pose/vertices, native-error time preservation,
 mask/leader updates and lifetime proofs. Existing four-shader/SDK/ABI/artifact guards remain mandatory.
 Physical/Metal-device/performance and full V2 gates remain open.
+
+
+Optional manual input native_network invokes the [Linux/macOS liveness matrix](../../Tests/Network/native-udp-liveness-cloud-validation.md).
+It requires explicit mimalloc/OpenSSL and19 no-skip Core/Network cases plus50 exact original UDP
+repetitions per four headless link-mode profiles (276 focused), retaining240 regular regressions.
+All516 are pending. Original deadlines/current1ms pacing and failure assertion remain unchanged;
+actual native control/timeout proofs,51 source-bound JUnit/log pairs per profile, SDK/compile/closure
+identities and separate unpaced diagnostic measurements are mandatory. Physical/Windows/full gates
+remain open; diagnostics never count as passing native tests.
