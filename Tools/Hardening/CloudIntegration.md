@@ -185,6 +185,9 @@ GPU skinning reference retains its own source/recipe and separate native/softwar
 
 The [independent AAC audio decoder](../../Tests/MediaDecoder/audio-decoder-validation.md) adds actual
 mono/stereo/rate/clipping CLI-reference comparisons, Core worker lifetime/epoch cases and HLS HTTP →
-AAC → existing GameplayAudio PCM capture. The current184-case exact-source matrix is pending,
-65client/27headless per link mode; historical178-case funnel acceptance retains its own recipe/source.
+AAC → existing GameplayAudio PCM capture. The184-case exact-source matrix passed ✅ at `b7c54844`
+in manual [Cloud Action47301246990](https://github.com/jimlee1972/Nexora/actions/runs/47301246990),65client/27headless per link mode,
+zero skips/failures/errors. The [source-bound receipt](../../Tests/Hardening/aac-decoder-native-acceptance-2026-12-04.json)
+retains allfour actual successful jobs and verified artifacts/SDK identities; historical178-case funnel
+acceptance retains its own recipe/source.
 The existing FFmpeg SDK is retained with an explicit5.1+ floor for regular channel-layout APIs.

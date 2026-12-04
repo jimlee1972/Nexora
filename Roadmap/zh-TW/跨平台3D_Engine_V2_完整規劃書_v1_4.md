@@ -7357,10 +7357,12 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > clearance／Recast／障礙物、全域／geodesic 最佳路徑與完整正式 V2-M7 仍待完成。
 
 
-> **獨立 AAC CPU 解碼已撰寫 — 待驗收（2026-12-04）：** 選配 MediaDecoder 加入純記憶體
+> **✅ 獨立 AAC CPU 解碼 Linux 參考實作已驗收（2026-12-04）：** 選配 MediaDecoder 加入純記憶體
 > AAC-LC 單／雙聲道8–48kHz 解碼，回傳自有正規化 PCM；共用有界 fMP4／custom AVIO 契約與
 > 既有 FFmpeg SDK（聲道配置 API 明訂5.1+）。單工作 Core owner 保留取消／epoch／生命週期。
 > 獨立 CLI 樣本／頻率／聲道／削波、worker 及實際 HLS HTTP 到 GameplayAudio 擷取案例，
-> 納入每種連結模式 client65／headless27，共184次，尚待手動驗收。詳見
+> 每種連結模式 client65／headless27，共184次，已於 `b7c54844` 的手動 Action `47301246990`
+> 通過，零跳過／失敗／錯誤。兩組 client 通過真實 codec／worker／HTTP／混音器與既有 H264 回歸；
+> 四組通過選配 SDK／移除圖。詳見
 > [契約與驗證](../../Tests/MediaDecoder/audio-decoder-validation.md)。實體可聽性、混合 A/V／裝置
 > 時鐘、encoder priming 無縫連續、live／DRM 與完整 V2-M9 仍待完成。

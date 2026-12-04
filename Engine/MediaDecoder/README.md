@@ -124,4 +124,7 @@ scheduling, gains, voice/sample generations and output clocks. A captured sink i
 consumer, not evidence of physical audibility. No Runtime/MediaStreaming reverse edge is added.
 Independent fragments do not claim arbitrary encoder priming/edit-list origin, gapless cross-segment
 continuity, audio/video alignment, DASH audio adaptation, live/DRM, device clocks or full V2-M9.
-[Actual AAC/worker/HTTP/mixer validation](../../Tests/MediaDecoder/audio-decoder-validation.md) is pending.
+✅ [Actual AAC/worker/HTTP/mixer validation](../../Tests/MediaDecoder/audio-decoder-validation.md)
+passed both selected Linux client link modes at `b7c54844`; all four profiles passed configured
+SDK/stripping graphs (184 total required executions, zero skips/failures/errors).
+Physical/non-Linux and full production V2-M9 remain open.
