@@ -1207,5 +1207,6 @@ existing buffer tracking. Native artifact routes preserve baseline compute profi
 refuses GPU simulation. The optional [GpuSkinning owner](../GpuSkinning/README.md) supplies copied
 palettes/inverse-transpose normals, submission/lifetime ownership and an explicit borrowed output
 buffer without production readback. [Native acceptance](../../Tests/GpuSkinning/gpu-skinning-validation.md)
-is pending. Native queue separation/async retirement, full parallel graphics/GFX and physical/Metal
+passed ✅ four Vulkan/DX12 software profiles; two macOS profiles passed C++/offline Metal compilation.
+Native queue separation/async retirement, full parallel graphics/GFX and physical/Metal
 execution gates remain open.

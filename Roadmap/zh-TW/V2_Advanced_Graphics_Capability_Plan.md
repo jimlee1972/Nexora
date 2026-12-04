@@ -1292,11 +1292,13 @@ SPIR-V、Metal 編譯配方與可攜語法檢查通過。先前磁碟滿載的�
 
 部署隔離修正通過完整 Development224/224，零失敗／跳過（123.20s）、Shipping Minimal／Monolithic／LTO、雙語文件／workflow16/16 與清理安全測試29/29。合併前仍須通過原生 Windows 編譯／部署與七項 preview 測試，以及兩套完整最終版本 workflow。
 
-> **原生 Compute Skinning 已撰寫 — 待驗收（2026-12-04）：** 選配 GpuSkinning 消費實際
+> **✅ 原生 Compute Skinning 雲端參考實作已驗收（2026-12-04）：** 選配 GpuSkinning 消費實際
 > CharacterPoseRuntime affine palette／四權重網格，將 inverse-transpose 法線打包到共用固定 ABI，
 > 透過真實 RHI compute 輸出自有緩衝區並保留完成 fence。Vulkan／DX12／Metal 加入有界 artifact／
 > buffer 接單；validation 不模擬 GPU。Animation 維持僅依賴 Foundation，root-motion 權限不移至
 > GPU。39 模組圖保留預設 OFF／Shipping／headless 移除；一般雲端174次及 Linux／Windows 原生
-> 軟體執行、macOS C++／離線 Metal 的聚焦28次矩陣均待驗收。詳見
+> 軟體執行、macOS C++／離線 Metal 的聚焦28次矩陣，已於 `211065da` 的手動 Action `47293750627`
+> 通過，共202次、零選定案例跳過／失敗／錯誤。四組實際執行原生軟體 compute；macOS 兩組
+> 通過真正 Apple Metal 離線編譯。詳見
 > [契約與驗證](../../Tests/GpuSkinning/gpu-skinning-validation.md)。Metal 裝置執行、實體品質／效能、
 > GPU pose sampling、一般繪製／editor／cook／plugin 整合與完整 V2-M8／GFX 仍待完成。

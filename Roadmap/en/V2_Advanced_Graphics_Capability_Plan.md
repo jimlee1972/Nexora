@@ -1416,12 +1416,14 @@ Final-head preview job117482265049 failed during the Agility SDK post-build dire
 
 The deployment-isolation correction passes full Development224/224,zero failures/skips (123.20s), Shipping Minimal/Monolithic/LTO, paired documentation/workflow16/16 and guarded cleanup29/29. Native Windows compilation/deployment and all seven preview cases, followed by both complete final-head event workflows, remain mandatory before merge.
 
-> **Native compute skinning authored — validation pending (2026-12-04):** Optional GpuSkinning
+> **✅ Native compute skinning cloud reference accepted (2026-12-04):** Optional GpuSkinning
 > consumes actual CharacterPoseRuntime affine palettes/four-influence meshes, packs inverse-transpose
 > normals into a shared fixed ABI and dispatches real RHI compute with owning output/fence retention.
 > Vulkan/DX12/Metal add bounded artifact/buffer admission; validation never simulates it. Animation
 > remains Foundation-only and no root-motion authority moves to GPU. The39-module graph retains
 > default-OFF/Shipping/headless stripping. Regular cloud174 cases and focused Linux/Windows native
-> software/macOS C++/offline Metal28 cases are pending. See [contract and validation](../../Tests/GpuSkinning/gpu-skinning-validation.md).
+> software/macOS C++/offline Metal28 cases passed at `211065da` in manual Action `47293750627`,
+> 202 executions with zero selected skips/failures/errors. Four profiles executed real native software
+> compute; two macOS profiles compiled actual offline Apple Metal shaders. See [contract and validation](../../Tests/GpuSkinning/gpu-skinning-validation.md).
 > Metal device execution, physical quality/performance, GPU pose sampling, general draw/editor/cook/
 > plugin integration and full V2-M8/GFX remain open.
