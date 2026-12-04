@@ -329,5 +329,6 @@ profiles passed; full graph/retarget/additive/physical/Metal-device/performance 
 The optional higher-level [MotionMatchingIntegration owner](../MotionMatchingIntegration/README.md)
 composes existing compressed playback/history with actual Runtime root-authority motor/collision
 and explicit streamed holds, without adding an Animation dependency. Its
-[cloud validation](../../Tests/MotionMatching/character-runtime-validation.md) is pending.
+[cloud validation](../../Tests/MotionMatching/character-runtime-validation.md) passed ✅ at `2e42e955`
+in [manual Action 47389288701](https://github.com/jimlee1972/Nexora/actions/runs/47389288701):260 required executions, zero selected skips/failures/errors.
 Production graph/event/cook, root orientation/warping, GPU quality/devices and full V2-M8 stay open.

@@ -1,4 +1,4 @@
-# Motion matching character owner — native acceptance pending
+# Motion matching character owner — selected Linux native reference accepted ✅
 
 The [optional owner](../../Engine/MotionMatchingIntegration/README.md) composes the actual owned
 compressed MotionMatching playback with Runtime StandardCharacterMotor and CPU SkinningPalette.
@@ -44,6 +44,12 @@ MOTION_MATCHING_CHARACTER_PROFILES graphs=12 source_stripping=1 no_reverse_depen
 ```
 
 Manual regular client/headless × Modular/Monolithic profiles require88 client/42 headless cases
-per mode (260 total), zero selected skips/failures/errors. Acceptance is pending. Physical devices,
+per mode (260 total) passed ✅ at exact source `2e42e95506ea4c3adad0fd7b7b019575a4218d30` in
+[manual Cloud Action 47389288701](https://github.com/jimlee1972/Nexora/actions/runs/47389288701), zero selected skips/failures/errors. Both clients produced the
+actual owner and1,000-tick analytic-replay markers; all four profiles produced12 configured graph
+proofs. Four downloaded ZIP digests matched GitHub metadata and source/recipe/JUnit/SDK/stripping
+identities were independently checked alongside all previous requirements. [PR913](https://github.com/jimlee1972/Nexora/pull/913)
+merged as `d449e27bbfe46b0a69792b24f26d0bce8a479718` with its identical tested tree. The [durable receipt](../Hardening/motion-matching-character-native-acceptance-2026-12-04.json)
+retains all four successful jobs and actual proof/SDK/source identities. Physical devices,
 production state/events/cook/catalogs, root orientation/warping, GPU, motion quality and full V2-M8
 remain open; actor placement, collision/world readiness and event authority remain with the host.

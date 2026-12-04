@@ -378,5 +378,9 @@ The [MotionMatching character owner](../../Tests/MotionMatching/character-runtim
 adds actual compressed selection/inertial-history/streaming-hold/yaw/motor/collision transactions
 and1,000-tick independently referenced replay to both clients. All four regular profiles add12
 configured optional/stripping/no-reverse-edge proofs;88 client/42 headless cases per mode require
-260 executions, pending manual acceptance. Earlier codec/ONNX/ICU/Recast/capture/graph/native gates
+260 executions passed ✅ at `2e42e955` in [manual Cloud Action 47389288701](https://github.com/jimlee1972/Nexora/actions/runs/47389288701), zero selected
+skips/failures/errors. Both clients produced actual owner and independent1,000-tick replay markers;
+all four produced12 actual configured graphs. Four ZIP/JUnit/source/recipe/SDK/stripping identities
+were independently checked; the [source-bound receipt](../../Tests/Hardening/motion-matching-character-native-acceptance-2026-12-04.json) retains
+four successful jobs. Earlier codec/ONNX/ICU/Recast/capture/graph/native gates
 remain required. Physical/quality/production graph/event/cook/full V2-M8 remain open.

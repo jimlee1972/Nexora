@@ -2800,11 +2800,13 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > key／PKI／NAT／探索／遷移、實機／效能／production 與完整 V2 gate 維持原權責並仍開放。
 
 
-> **MotionMatching 角色 owner 已實作；待雲端驗收（2026-12-04）：**
+> **✅ MotionMatching 角色 owner Linux 參考實作已驗收（2026-12-04）：**
 > 選配 MotionMatchingIntegration 擁有暫存播放／歷史及單一真實 Runtime motor、複製的 yaw／
 > root 轉換、串流暫停與 query／數值／碰撞失敗原子復原。Clone 只共享不可變資產；
 > Reset／Bind 保留 tick fence，root 診斷只套用一次。42模組圖維持下層 Foundation-only／
 > Runtime 邊界。實際壓縮選姿／中斷／碰撞／暫停／瞬移／退役及1,000tick 獨立解析重播，
-> 加上12組選配／Shipping／headless 設定圖，共要求260次一般雲端執行、待驗收。詳見
+> 加上12組選配／Shipping／headless 設定圖，已於 `2e42e955` 手動 Action `47389288701`
+> 通過260次一般雲端執行、零選定跳過／失敗／錯誤；已獨立核對四組 job／ZIP／source／
+> recipe／JUnit／SDK／stripping 身分。詳見
 > [契約與驗收](../../Tests/MotionMatching/character-runtime-validation.md)。實機、正式 graph／
 > event／cook／catalog、root 旋轉／warping、GPU 品質及完整 MotionMatching／V2-M8 仍開放。

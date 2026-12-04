@@ -1442,5 +1442,6 @@ matching playback/history plus one StandardCharacterMotor, explicit yaw/root aut
 holds and transactional same-tick failure recovery. Runtime remains independent of MotionMatching.
 The host still owns the same actor, immutable collision world/controller and readiness oracle;
 returned root/movement diagnostics have already been applied once. The
-[260-execution cloud gate](../../Tests/MotionMatching/character-runtime-validation.md) is pending.
+[260-execution cloud gate](../../Tests/MotionMatching/character-runtime-validation.md) passed ✅ at
+`2e42e955` in [manual Action 47389288701](https://github.com/jimlee1972/Nexora/actions/runs/47389288701), zero selected skips/failures/errors.
 Physical devices, production graph/event/cook, root rotation/warping and full V2-M8 remain open.
