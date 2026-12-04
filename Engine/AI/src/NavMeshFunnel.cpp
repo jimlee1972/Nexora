@@ -144,7 +144,7 @@ void Append(std::vector<Vec3> &points, Vec3 point) {
 
 std::optional<NavMeshSurfacePath> StreamedNavMesh::ResolveFunnel(const NavigationPath &path,
                                                                  Vec3 start, Vec3 goal) const {
-  if (path.generation != world_.Generation() || path.nodes.empty() ||
+  if (path.traversal_policy || path.generation != world_.Generation() || path.nodes.empty() ||
       path.nodes.size() > MaximumResidentNavTiles * MaximumNavTileTriangles)
     return {};
   const auto first = Project(path.nodes.front(), start), last = Project(path.nodes.back(), goal);

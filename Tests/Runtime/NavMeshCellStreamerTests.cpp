@@ -311,6 +311,24 @@ void OffMeshResidency() {
   Require(route && route->legs.size() == 2 && route->legs[0].next &&
               route->legs[0].next->action == 17,
           "demand-aware owner exposes explicit gameplay action");
+  const std::array action_costs{NavigationActionCost{17, 2}};
+  const NavigationTraversalPolicy policy(action_costs);
+  NavigationQueryScheduler filtered(1);
+  jobs.Start();
+  const auto filtered_tick = tick++;
+  Require(
+      filtered.Submit(2, *from, *to, 0, filtered_tick, nav.Mesh().World().Generation(), policy) &&
+          filtered.Dispatch(jobs, nav.Mesh().World(), filtered_tick) == 1,
+      "actual Runtime query owns per-agent traversal policy");
+  jobs.Stop();
+  Require(filtered.Collect(nav.Mesh().World().Generation()) == 1, "collect filtered Runtime route");
+  const auto policy_results = filtered.DrainResults();
+  Require(policy_results.size() == 1 && policy_results[0].path, "filtered path ready");
+  const auto filtered_route = nav.ResolveRoute(*policy_results[0].path, start, goal, policy);
+  Require(filtered_route && filtered_route->legs[0].next->additional_cost == 2 &&
+              !nav.ResolveRoute(*policy_results[0].path, start, goal) &&
+              !nav.ResolveRoute(*policy_results[0].path, start, goal, NavigationTraversalPolicy{}),
+          "Runtime consumes exact policy and rejects legacy or changed-ability handoff");
   jobs.Start();
   Require(manager.RemoveSource(90) && manager.Update() && nav.Synchronize(manager, jobs, tick++),
           "remove demand with bounded physical tile retirement");
@@ -320,12 +338,17 @@ void OffMeshResidency() {
   Require(retained && nav.Mesh().ResolveRoute(*retained, start, goal) &&
               !nav.ResolveRoute(*retained, start, goal),
           "Runtime policy denies unselected action endpoints before their physical retirement");
+  const auto retained_filtered = nav.Mesh().World().FindPath(*from, *to, policy);
+  Require(retained_filtered && nav.Mesh().ResolveRoute(*retained_filtered, start, goal, policy) &&
+              !nav.ResolveRoute(*retained_filtered, start, goal, policy),
+          "policy-aware overload preserves immediate residency denial");
   Require(nav.Synchronize(manager, jobs, tick++) && nav.Mesh().ResidentCount() == 0 &&
               !nav.ResolveRoute(*results[0].path, start, goal),
           "eventual unload removes connectors and old generation");
   jobs.Stop();
   Require(route->legs[0].next->action == 17, "copied route stays owning after Runtime retirement");
   std::cout << "NAVMESH_OFFMESH_RUNTIME actions=1 residency_gate=1\n";
+  std::cout << "NAVIGATION_TRAVERSAL_RUNTIME exact_policy=1 costs=1 residency_gate=1\n";
 }
 } // namespace
 int main() {

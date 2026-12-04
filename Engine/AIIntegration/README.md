@@ -74,3 +74,13 @@ execute the opaque traversal action; this owner never moves a character or flatt
 walk. [Native worker/file/residency route validation](../../Tests/AI/navmesh-offmesh-validation.md)
 passed ✅ both selected Linux client link modes; all four profiles passed graph/action/snapshot
 cases. Agent ability/collision/animation, clearance/cooking/obstacles and full V2-M7 remain open.
+
+
+The policy-aware ResolveRoute overload additionally requires the exact canonical per-query action/
+cost snapshot retained in NavigationPath, then delegates actual action rechecks. It still validates
+every node's mapped/selected/ready tile, including connectors awaiting physical retirement. A changed
+ability/cost cannot consume an old path even without a mesh generation change. Filtered queries must
+use this explicit overload; the legacy overload refuses policy-bearing paths. The host copies a
+NavigationTraversalPolicy into NavigationQueryScheduler::Submit and resubmits/cancels on ability
+changes. No physics/action execution is implied. [Native Runtime policy validation](../../Tests/AI/traversal-policy-validation.md)
+is pending; full production V2-M7 remains open.

@@ -62,7 +62,7 @@ actual dependencies, and uses the pinned Slang 2026.18 SDK for real shader worke
 same immutable candidate in each profile. Editor, 2D, Showcase and native GPU backends are outside
 this Linux CPU/cloud profile; no physical/device/rendering acceptance is inferred.
 
-`CloudAcceptance.json` declares 66 required client tests and 28 headless tests. The client set
+`CloudAcceptance.json` declares 67 required client tests and 29 headless tests. The client set
 includes the authored [CPU root translation case](../../Tests/Animation/root-translation-validation.md).
 It also requires the [Runtime-cell navigation bridge](../../Tests/Runtime/navmesh-cell-streaming-validation.md),
 which passed both client link modes in the [source-bound 88-case matrix](../../Tests/Runtime/navmesh-cell-streaming-validation.md)
@@ -201,3 +201,10 @@ Its188-case exact-source matrix passed ✅ at `7a43a067` in manual
 zero skips/failures/errors. The [source-bound receipt](../../Tests/Hardening/navmesh-offmesh-native-acceptance-2026-12-04.json)
 retains all four actual successful jobs and artifact/SDK identities; the historical184-case
 AAC acceptance retains its source/recipe and independent PCM scope.
+
+
+The [per-query traversal policy](../../Tests/AI/traversal-policy-validation.md) adds actual ability/
+cost route choices, canonical snapshots, atomic directed metadata, synchronous/Core query isolation
+and exact-policy consumption. Runtime clients retain file/residency gates for filtered routes.
+Its192-case exact-source matrix is pending,67client/29headless per link mode; historical188-case
+off-mesh acceptance retains its own source/recipe and global-catalog scope.

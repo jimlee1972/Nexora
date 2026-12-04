@@ -39,3 +39,8 @@ actual successful job identities and verified artifact/SDK/evidence hashes. Manu
 performed. No physical/non-Linux, actual jump/climb/collision/animation, per-agent ability filtering,
 authored cost/duration, radius clearance/Recast/dynamic obstacles, signed/serialized link catalog,
 production authoring or full V2-M7 acceptance is inferred.
+
+
+The separate [per-query traversal policy](traversal-policy-validation.md) adds owning abilities,
+authored/per-agent costs and exact-policy consumption; its new cases remain pending. This historical
+188-case receipt retains its unfiltered/global-catalog source scope.
