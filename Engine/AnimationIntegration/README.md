@@ -228,7 +228,9 @@ No allocation-free realtime claim, new module dependency, feature option, GPU au
 C ABI is introduced. Owning CharacterAnimationStateFrame reports state/residency/selected edge plus
 the existing already-applied playback packet. Event callbacks remain host-dispatched after success.
 
-[Typed state/native validation](../../Tests/Runtime/authored-state-machine-validation.md) is prepared;
-manual acceptance is pending. Blend trees, hierarchical/any-state graphs, normalized exit phases,
+[Typed state/native validation](../../Tests/Runtime/authored-state-machine-validation.md) passed ✅290
+required executions at `ab8faf22` in [manual Action 47440406468](https://github.com/jimlee1972/Nexora/actions/runs/47440406468), zero selected skips/failures/
+errors. The [source-bound receipt](../../Tests/Hardening/typed-character-state-native-acceptance-2026-12-04.json) retains four independently verified
+ZIP/source/recipe/JUnit/SDK/proof identities and twelve selected input hashes. Blend trees, hierarchical/any-state graphs, normalized exit phases,
 marker/additive/retarget/GPU adapters, graph compiler/serialization/cook/editor, non-Linux/physical/
 performance and full V1/V2 animation milestones remain open.
