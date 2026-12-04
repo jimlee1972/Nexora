@@ -28,6 +28,15 @@ read-only audits pass. Original failure/cancellation histories remain source-bou
 qualify the new combined Editor source, Metal device execution or physical/full-parent gates.
 The latest regular recipe requires61+61+26+26=174; current-source full CI/receipts/review are pending.
 
+
+Before the GPU candidate could use a free native slot, PR877/878 advanced main toc741d2d8 with
+surface-preserving NavMesh funnel resolution and a changed Runtime path consumer. The source
+and base guard stopped before any GPU-candidate Build POST. Peer source287b's four original
+logs verify62+62+27+27=178 Linux cases, exact recipe/sets, zero skips and upload metadata;
+feature/doc trees and current-doc-head audit47297942254 match. This supports that bounded
+Linux surface/Runtime scope. The latest combined source still needs full CI, original receipts
+and review; physical/non-Linux/full-parent gates and original failure histories remain open.
+
 ### Preserved integration failure; full acceptance pending (2026-12-04)
 
 Source85fa manual Build47254790752 has a mandatory Windows mimalloc worker failure:

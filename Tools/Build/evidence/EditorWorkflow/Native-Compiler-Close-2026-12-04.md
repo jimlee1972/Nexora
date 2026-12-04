@@ -256,3 +256,21 @@ advancement requires the latest combined source's own full CI, receipts and revi
 F16 PR-promotion waiter stopped before any push journal. At most two full native producers may
 run; no third dispatch occurs while both original producers are active. All physical/image/
 nativeOS2x/project-switch/full-parent/other-owner gates remain open.
+
+
+### Funnel composition after the prepared GPU candidate's base guard stopped
+
+The GPU-only prepared sourcedc778 was never natively dispatched: after original078's successful
+full run released a slot, the coordinator found new mainc741d2d8 and stopped before creating a
+POST journal. Original source/config/static/base-guard records are preserved separately.
+PR877/878 changes the existing AI mesh layout and Runtime path consumer to an explicit bounded
+surface-preserving funnel while retaining the original midpoint API and NXNM wire bytes.
+Peer source287bb8f9/manual47296966739 attempt1 passes62+62+27+27=178 selected Linux cases at
+recipe `bb35c19a44429f00f1f7cb5641a74cd01d32a0164717e0f79daebec0f4ff0cc0`.
+Four original logs verify exact sets, zero skips/failures and upload metadata; feature/doc trees
+and current-doc-head read-only audit47297942254 match. This is source-bound Linux corridor/
+height/generation/Runtime evidence; it does not accept non-Linux, physical or full V2M7 gates.
+The latest combined source requires its own full manual Build/receipts/review. Original078 full
+47283384670 is now successful23 jobs/one expected skip; its raw terminal metadata is preserved
+and only its obsolete local metadata waiter was stopped afterward. No native rerun/cancellation
+or obsolete archive-audit dispatch occurred. OriginalF16 full47287693746 continues unchanged.

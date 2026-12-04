@@ -24,6 +24,14 @@ CRLF檢出雜湊吻合，三項當前文件來源唯讀檢查成功。原始失�
 這不驗收Editor新組合、Metal裝置或實體／完整父項；最新一般recipe為61+61+26+26=174，
 當前來源完整CI／收據／審查仍待完成。
 
+
+GPU候選使用釋出名額前，PR877／878將main更新為c741d2d8，加入保留表面高度的NavMesh
+funnel及改變Runtime路徑consumer；來源／base檢查在任何GPU候選Build POST前停下。
+來源287b的四份原始記錄核對62+62+27+27=178項Linux案例，recipe／集合／零跳過與上傳
+metadata均吻合；功能／文件tree及當前文件audit47297942254一致。這僅支持該Linux
+表面／Runtime範圍；最新整合來源仍須完整CI／原始收據／審查，實體／非Linux／完整
+父項及所有原始失敗維持未驗收。
+
 ### 保留整合失敗；完整驗收待完成（2026-12-04）
 
 Source85fa 手動 Build47254790752 有必要的 Windows mimalloc worker 失敗：
