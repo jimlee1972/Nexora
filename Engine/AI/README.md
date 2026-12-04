@@ -163,6 +163,13 @@ results; a copied `NavMeshSurfacePath` has a generation for caller checks before
 and streamer must retain one world lifetime; replacing the streamer also requires a new scheduler.
 Gameplay alone applies intent/transforms and determines when an absent path should hold movement.
 
+The bounded `Locate(point,candidates)` overload projects only supplied active surface IDs, with
+the same 0.5 vertical snap, nearest-height/ascending-ID ties and a32×512 candidate cap. Empty or
+oversized spans refuse; unknown, blocked and off-mesh anchor IDs cannot produce a surface. There
+is no fallback to global location or automatic graph/path validation. The higher-level
+[character follower](../AIIntegration/README.md#owning-surface-to-character-follower) uses this to
+advance only through its admitted surface prefix; AI retains its Core-only closure.
+
 ### Conservative dynamic availability overlay
 
 `StreamedNavMesh::SetBlockers` (also forwarded by `NavMeshStreamer`) owns a canonical catalog of
