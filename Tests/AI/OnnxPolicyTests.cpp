@@ -325,7 +325,7 @@ void ActualJobInference(const std::filesystem::path &root) {
           "actual jobs retain independent world inputs and source time");
   PolicyRuntimeDriver driver(first, {999, {}}, 2);
   pool.Start();
-  driver.Evaluate(right, 11);
+  Require(driver.Evaluate(right, 11).used_fallback, "first background sample uses common fallback");
   pool.Stop();
   auto fresh = driver.Evaluate(right, 12);
   Require(!fresh.used_fallback && fresh.source_tick == 11 && fresh.actions[0].action_id == 10,
