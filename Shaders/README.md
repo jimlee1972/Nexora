@@ -213,3 +213,10 @@ the existing NexoraSkinPosition vertex helper; it changes no default material/sh
 [Native execution and offline Metal compilation](../Tests/GpuSkinning/gpu-skinning-validation.md)
 passed ✅ four Vulkan/DX12 software execution profiles and two macOS offline Apple Metal compilation
 profiles; full GPU pose/rendering/performance gates remain open.
+
+`ComputePoseSampling.slang` uses the shared PoseSamplingABI v1 for actual compressed NPS1 pair
+decoding and local TRS/shortest-arc quaternion interpolation. The same optional feature generates
+precise baseline SPIR-V/MSL and Windows SM6.0 DXIL; raw header/range/quaternion guards precede
+publication. No hierarchy, palette or animation graph is computed implicitly.
+[Native CPU-oracle and offline Metal validation](../Tests/GpuSkinning/pose-sampling-validation.md)
+is pending; physical/Metal device/performance and full GPU animation integration remain open.

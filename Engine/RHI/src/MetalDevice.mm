@@ -1,4 +1,5 @@
 #include "ComputeReferenceArtifact.h"
+#include "Nexora/RHI/PoseSamplingABI.h"
 #include "Nexora/RHI/SkinningABI.h"
 #if !defined(__APPLE__)
 #error "MetalDevice.mm is only built on Apple platforms"
@@ -931,6 +932,13 @@ void MetalCommandList::Dispatch(std::uint32_t groups_x, std::uint32_t groups_y,
          device_.ValidateBuffer(storage_buffers_[0]).descriptor.size < skinning::InputBytes ||
          device_.ValidateBuffer(storage_buffers_[1]).descriptor.size < skinning::OutputBytes))
       throw std::logic_error("skinning requires bounded X dispatch and distinct fixed ABI buffers");
+    if (compute_shader_ == ComputeShaderVariant::CompressedPoseSampling &&
+        (groups_x > pose_sampling::MaximumJoints || groups_y != 1 || groups_z != 1 ||
+         !skinning::DistinctBindings(storage_buffers_) ||
+         device_.ValidateBuffer(storage_buffers_[0]).descriptor.size < pose_sampling::InputBytes ||
+         device_.ValidateBuffer(storage_buffers_[1]).descriptor.size < pose_sampling::OutputBytes))
+      throw std::logic_error(
+          "pose sampling requires bounded X dispatch and distinct fixed ABI buffers");
     SnapshotReferenceBuffers();
     const MTLSize threadsPerGroup = MTLSizeMake(1, 1, 1);
     const MTLSize threadgroups = MTLSizeMake(groups_x, groups_y, groups_z);

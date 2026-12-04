@@ -1210,3 +1210,10 @@ buffer without production readback. [Native acceptance](../../Tests/GpuSkinning/
 passed ✅ four Vulkan/DX12 software profiles; two macOS profiles passed C++/offline Metal compilation.
 Native queue separation/async retirement, full parallel graphics/GFX and physical/Metal
 execution gates remain open.
+
+The appended `CompressedPoseSampling` baseline recipe similarly uses the shared
+[PoseSamplingABI](include/Nexora/RHI/PoseSamplingABI.inc), requiring four distinct full-size live
+buffers and1..256 X groups, Y/Z1. Vulkan/Metal immutable revision snapshots and DX12's existing
+buffer tracking protect this recipe. The optional GpuSkinning owner submits without production
+readback and owns local TRS output with explicit consumer fencing. [Native validation](../../Tests/GpuSkinning/pose-sampling-validation.md)
+is pending; hierarchy/palette/draw integration, async queue retirement and full GFX gates remain open.

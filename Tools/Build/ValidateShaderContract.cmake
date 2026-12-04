@@ -207,3 +207,12 @@ foreach(resource_contract IN ITEMS "${pbr_smoke}|TextureCube" "${pbr_smoke}|Text
   endif()
 endforeach()
 message(STATUS "Validated PBR, stylized, anime, vegetation, water, post, geometry, Forward+, UI, Unlit, and variant shader contracts")
+
+file(READ "${ROOT}/Shaders/ComputePoseSampling.slang" pose_sampling_source)
+foreach(symbol computeMain NEXORA_POSE_INPUT_MAGIC NEXORA_POSE_OUTPUT_WORDS halfword shortestSlerp isfinite)
+  string(FIND "${pose_sampling_source}" "${symbol}" position)
+  if(position EQUAL -1)
+    message(FATAL_ERROR "Pose sampling shader: missing '${symbol}'")
+  endif()
+endforeach()
+message(STATUS "Validated compressed local pose sampling shader contract")
