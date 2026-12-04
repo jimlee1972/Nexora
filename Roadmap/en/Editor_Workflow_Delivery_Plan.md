@@ -1,5 +1,17 @@
 # Editor script workflow and Sprite integration delivery
 
+Current staged integration includes native Recast cook PR887/888/mainac8a20bc. Original
+source3a52d93d/manual Cloud47317612351 passes70+70+31+31=202 selected Linux cases; exact
+source/recipe/required sets, zero skips and upload metadata match. Feature/doc squash trees and
+current-doc-head audit47318890607 match. This covers bounded default-OFF Recast→NXNM cooking,
+actual SDK/agent/geometry/Core/streamed-query cases and configured dependency/stripping graphs.
+The latest combined Editor source still requires its own complete manual CI, original receipts
+and current-head review. Root CMake composition retains original worker/close registrations and
+timeouts; upstream adds a40-module graph and manual Cloud SDK configuration. Retarget source2ca
+continues original full47317021592 with verified194 cloud cases; its old promoter stopped before
+any PR push when main advanced. No old failure, image/nativeOS2x/physical/full-parent gate closes.
+
+
 Current staged integration includes translation-retargeting PR885/886/main2dba707f. Original
 sourced2ed047e/manual Cloud47311977574 passes68+68+29+29=194 selected Linux cases; exact
 source/recipe/test sets, zero skips and upload metadata match. Feature/doc squash trees and

@@ -1,5 +1,16 @@
 # Editor 腳本工作流程與 Sprite 整合交付計畫
 
+目前暫存整合包含原生Recast cook PR887／888／mainac8a20bc。原始來源3a52d93d與
+手動Cloud47317612351通過70+70+31+31=202項Linux限定案例；來源／recipe／必要集合、
+零跳過及上傳metadata吻合；功能／文件squash tree與當前文件audit47318890607一致。
+只涵蓋有界限、預設關閉的Recast→NXNM cook、實際SDK／agent／幾何／Core／streamed
+query案例及相依／裁切設定圖。Editor最新組合仍須自己的完整手動CI、原始收據及當前
+head審查。Root CMake組合保留原始worker／關閉註冊及逾時；上游加入40模組圖與手動
+Cloud SDK設定。Retarget來源2ca的原始完整47317021592繼續保留，194項cloud已核對；
+main前進後，舊promoter已在任何PR push前停止。舊失敗、圖片／原生OS2x／實體／完整
+父項仍未驗收。
+
+
 目前暫存整合包含translation-retargeting PR885／886／main2dba707f。原始來源d2ed047e
 與手動Cloud47311977574通過68+68+29+29=194項Linux限定案例；來源／recipe／集合、
 零跳過及上傳metadata吻合；功能／文件squash tree與當前文件唯讀audit47313162183一致。
