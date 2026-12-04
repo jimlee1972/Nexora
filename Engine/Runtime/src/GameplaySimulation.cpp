@@ -247,11 +247,13 @@ CharacterMoveResult StandardCharacterMotor::Tick(CharacterState &state, const Ch
   else
     state.velocity.y += -9.81 * seconds;
   external_velocity_ = input.external_velocity;
-  auto desired =
-      Add(Add(Mul(planar, seconds), Mul(Add(state.velocity, external_velocity_), seconds)),
-          input.root_motion);
+  // Current intent owns planar locomotion. Resolved planar velocity is a diagnostic, not
+  // another source of movement on the next tick; retain only jump/gravity's vertical state.
+  const auto vertical = SimulationVector{0, state.velocity.y, 0};
+  auto desired = Add(Add(Mul(planar, seconds), Mul(Add(vertical, external_velocity_), seconds)),
+                     input.root_motion);
   auto result = controller.Move(state, desired, physics);
-  result.desired_velocity = Add(Add(planar, state.velocity), external_velocity_);
+  result.desired_velocity = Add(Add(planar, vertical), external_velocity_);
   result.resolved_velocity = Mul(result.actual_motion, 1 / seconds);
   state.velocity = result.resolved_velocity;
   if (result.ground == CharacterGroundState::OnGround && state.velocity.y < 0)

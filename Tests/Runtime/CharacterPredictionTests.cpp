@@ -46,7 +46,7 @@ void CorrectionAndBounds() {
        three = p.Push(1, 0, 0, client_world, controller, 1);
   Require(one && two && three, "predict owning commands");
   Near(one->state.position.x, 0.5, "actual motor first displacement");
-  Near(p.State().position.x, 3, "client speculative movement");
+  Near(p.State().position.x, 1.5, "three fixed-speed speculative steps");
   auto before = p.State();
   Require(!p.Push(0, 0, 0, client_world, controller, 1) && Same(before, p.State()),
           "bounded queue refuses without consuming sequence");
@@ -150,7 +150,8 @@ void JumpAndStreaming() {
               !bad.Bind(1, Initial(), 1, 0.1, 1025),
           "unbound and invalid configuration refused");
   CharacterState enormous = Initial();
-  enormous.velocity.x = 1e6;
+  enormous.position.y = 1e9;
+  enormous.velocity.y = 1e6;
   Require(!SimulateCharacterCommand(enormous, {1, 1, 1, 0, 0}, 1, world, controller),
           "out-of-budget simulated velocity refused");
 }
@@ -271,7 +272,7 @@ void Native(bool secure) {
     Require(client.Send(3, ChannelSemantics::ReliableOrdered, wire),
             "send actual character command");
   }
-  Require(p.State().position.x > 5, "client predicts ahead of delayed authority");
+  Near(p.State().position.x, 3, "six fixed-speed steps predict ahead of delayed authority");
   CharacterState state = Initial();
   std::uint64_t acknowledged = 0;
   auto receive = [&](std::uint64_t target) {

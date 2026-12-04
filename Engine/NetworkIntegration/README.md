@@ -29,7 +29,9 @@ host must admit commands only for its negotiated epoch and next contiguous seque
 rate/budgets, agree on the fixed step/controller schema and choose collision readiness itself. This stateless step checks payload validity but
 does not maintain server sequencing or network admission. The current portable motor's private
 external velocity is overwritten on each Tick; its replay state is the complete CharacterState and
-input. Future motors with additional private state require an explicit snapshot extension.
+input. Current planar intent replaces previous resolved planar velocity; walking does not
+accumulate speed or drift after release. Vertical jump/gravity state is retained. Future motors
+with additional private state require an explicit snapshot extension.
 
 `Reconcile` accepts a complete authoritative state, acknowledged sequence, strictly newer nonzero
 server tick and matching supplied collision revision. Old epochs/ticks, backward or future acks,

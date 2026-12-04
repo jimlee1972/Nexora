@@ -2210,7 +2210,8 @@ Debug Reference
 
 > **角色物理 Prediction bridge 已撰寫（2026-12-04），待原生驗收：** 選配 NetworkIntegration
 > 將有界 session 輸入歷史接到真實 Runtime motor、controller 與碰撞狀態校正／重播。嚴格
-> server tick／ack 與版本化 command／correction payload 保留交易式發佈。Network 與 Runtime
+> server tick／ack 與版本化 command／correction payload 保留交易式發佈。既有 motor 已移除
+> 上幀平面解算速度回授，避免行走加速與放開滑行。Network 與 Runtime
 > 維持獨立依賴，宣告 graph 增至33模組、無循環。原生 UDP／DTLS 與八組 profile graph／
 > stripping 已納入 client35／headless16（兩種連結模式共102次）；詳見
 > [範圍與驗證](../../Tests/Runtime/character-prediction-validation.md)。完整 production 物理、

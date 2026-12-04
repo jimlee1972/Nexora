@@ -3966,7 +3966,8 @@ Do not implement Prediction first.
 > **Character physics prediction bridge authored (2026-12-04), native validation pending:**
 > Optional NetworkIntegration joins bounded session-scoped input history to actual Runtime motor,
 > controller and collision state correction/replay. Strict server ticks/acks and canonical command/
-> correction payloads preserve transactional publication. Network and Runtime retain independent
+> correction payloads preserve transactional publication. The existing motor no longer feeds
+> resolved planar velocity back into locomotion, preventing walk acceleration and release drift. Network and Runtime retain independent
 > dependency boundaries; the declared graph now has 33 acyclic modules. Native UDP/DTLS and eight
 > profile graph/strip cases enter client35/headless16 (102 executions across link modes). See
 > [scope and validation](../../Tests/Runtime/character-prediction-validation.md). Full production

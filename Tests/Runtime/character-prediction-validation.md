@@ -4,6 +4,12 @@ The optional [NetworkIntegration bridge](../../Engine/NetworkIntegration/README.
 StandardCharacterMotor/controller PhysicsWorld steps to bounded input prediction and reconciliation.
 It retains Network's original fixed-point reference and introduces no reverse Runtime dependency.
 
+The required `runtime.v1_m8_gameplay_simulation` regression additionally checks 20 fixed-speed
+walking intervals, direction change, sprint, release to rest and repeated/removal of explicit planar
+external velocity. Locomotion no longer feeds last-frame resolved X/Z velocity into the next intent;
+vertical jump/gravity and authored root-motion authority remain separate.
+
+
 `runtime.v2_m6_character_prediction` authors independent motor displacement and jump/gravity
 expectations, a client missing the authority's wall, correction against a changed collision revision,
 remaining-input replay, original/current streaming holds, session reset and old-epoch refusal,

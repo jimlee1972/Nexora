@@ -225,6 +225,14 @@ Configure with `-DNEXORA_ENABLE_PRESENTATION=OFF` to omit the complete M9 implem
 disabled configuration exposes `NEXORA_PRESENTATION_ENABLED=0` and runs only the feature-strip
 gate, supporting dedicated/headless builds without Animation, Audio, VFX, or Media code.
 
+The standard locomotion branch uses current planar intent plus vertical jump/gravity state and
+explicit current external velocity. Previous resolved X/Z velocity remains a movement diagnostic;
+it is not added to the next command. Held walking stays at 5 units/second (sprint 8), direction
+changes do not retain the old planar component, and releasing input/external planar velocity stops
+that component. The authored root-authority branch retains its separate displacement contract.
+The fixed-speed/release/external-velocity regression is pending native acceptance with the new
+character prediction integration below.
+
 The optional [NetworkIntegration bridge](../NetworkIntegration/README.md) stages complete character
 state plus bounded pending inputs for actual Motor/controller prediction and authoritative replay.
 It uses the same caller-owned immutable collision snapshot and explicit readiness, without adding
