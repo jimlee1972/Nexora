@@ -1,4 +1,5 @@
 #pragma once
+#include "Nexora/GpuSkinning/PoseBlending.h"
 #include "Nexora/GpuSkinning/PoseSampling.h"
 #include "Nexora/RHI/PosePaletteABI.h"
 namespace nexora::gpu_skinning {
@@ -37,6 +38,7 @@ public:
   [[nodiscard]] std::uint32_t JointCount() const noexcept;
   [[nodiscard]] std::uint32_t VertexCount() const noexcept;
   [[nodiscard]] double Frame() const noexcept;
+  [[nodiscard]] std::optional<PoseBlendFrameInfo> Blend() const noexcept;
   [[nodiscard]] std::uint64_t Submission() const noexcept;
   [[nodiscard]] bool Ready() const noexcept;
   // Every later same-device GPU consumer of any borrowed buffer must retain the actual fence.
@@ -50,7 +52,7 @@ private:
   std::unique_ptr<Implementation> implementation_;
   friend class AnimatedSkinningPass;
 };
-// One owned three-dispatch graphics-queue chain with two explicit buffer dependencies.
+// Single dispatch: three GPU stages/two buffer dependencies. Blended dispatch: five/four.
 // No production readback or CPU pose/palette/deformation; device/code outlive every pass/result.
 class NEXORA_GPU_SKINNING_API AnimatedSkinningPass final {
 public:
@@ -61,7 +63,16 @@ public:
   [[nodiscard]] std::unique_ptr<AnimatedMesh> Dispatch(const PackedAnimatedMesh &mesh,
                                                        const PackedPoseSampling &pose);
 
+  [[nodiscard]] std::unique_ptr<AnimatedMesh> DispatchBlended(const PackedAnimatedMesh &mesh,
+                                                              const PackedPoseSampling &primary,
+                                                              const PackedPoseSampling &secondary,
+                                                              const PackedPoseBlend &blend);
+
 private:
+  [[nodiscard]] std::unique_ptr<AnimatedMesh> DispatchInternal(const PackedAnimatedMesh &,
+                                                               const PackedPoseSampling &,
+                                                               const PackedPoseSampling *,
+                                                               const PackedPoseBlend *);
   struct Implementation;
   std::unique_ptr<Implementation> implementation_;
 };

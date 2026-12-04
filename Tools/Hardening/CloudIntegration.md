@@ -62,7 +62,7 @@ actual dependencies, and uses the pinned Slang 2026.18 SDK for real shader worke
 same immutable candidate in each profile. Editor, 2D, Showcase and native GPU backends are outside
 this Linux CPU/cloud profile; no physical/device/rendering acceptance is inferred.
 
-`CloudAcceptance.json` declares 81 required client tests and 38 headless tests. The client set
+`CloudAcceptance.json` declares 82 required client tests and 38 headless tests. The client set
 includes the authored [CPU root translation case](../../Tests/Animation/root-translation-validation.md).
 It also requires the [Runtime-cell navigation bridge](../../Tests/Runtime/navmesh-cell-streaming-validation.md),
 which passed both client link modes in the [source-bound 88-case matrix](../../Tests/Runtime/navmesh-cell-streaming-validation.md)
@@ -308,3 +308,14 @@ All286 required cases passed ✅ at `618845e2` in
 [source-bound receipt](../../Tests/Hardening/gpu-animated-skinning-native-acceptance-2026-12-04.json) retains all ten successful jobs,
 independently verified artifact/SDK/three-shader identities and actual CPU/GPU/consumer proofs. Physical/Metal-device/performance, full animation/rendering/cook,
 async RHI lifetime and full V2-M8/GFX gates remain open.
+
+
+The [masked two-pose GPU blend](../../Tests/GpuSkinning/pose-blending-validation.md) adds an owning
+mask/factor packet case to both client modes and requires four source files in all nine optional
+graphs. Current manual acceptance requires82 client/38 headless cases per mode (240 regular), plus
+58 focused cases across four actual Vulkan/DX12 software and two macOS C++/offline Metal profiles.
+Each native profile must execute46 masked five-stage CPU/endpoint/vertex oracle chains,15 raw cases
+and a later actual GPU blended-pose consumer, retaining all earlier requirements. Four actual shaders
+and exact SDK/source/ABI/artifact hashes remain mandatory. All298 executions are pending; full
+multiway/history/graph/root-motion/draw/cook/async-RHI, physical/Metal-device/performance and full
+V2-M8/GFX gates remain open.

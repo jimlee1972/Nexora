@@ -1230,3 +1230,11 @@ production CPU readback. [Native validation](../../Tests/GpuSkinning/animated-sk
 passed ✅ four Vulkan/DX12 software profiles and two macOS C++/offline Metal profiles at `618845e2`
 in [manual Cloud Action 47353748438](https://github.com/jimlee1972/Nexora/actions/runs/47353748438). Native queue separation/async retirement, full GFX and
 physical/Metal-device gates remain open.
+
+The appended baseline `PoseMaskedBlend` recipe uses shared
+[PoseBlendABI](include/Nexora/RHI/PoseBlendABI.inc) controls and two fixed PoseSamplingABI outputs.
+All four distinct live bindings require complete sizes; native X-only dispatch is bounded1..256.
+Immutable revision/handle snapshots remain active. The optional GpuSkinning blended chain adds four
+explicit buffer dependencies, lazily creates the fourth pipeline and retains all source/config/
+output resources and consumer fences, without production CPU readbacks. [Native validation](../../Tests/GpuSkinning/pose-blending-validation.md)
+is pending; async/parallel RHI, full GFX and physical/Metal-device gates remain open.
