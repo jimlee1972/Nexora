@@ -23,6 +23,11 @@ PR858 保持草稿。已實作有大小上限的測試專用失敗紀錄與獨�
 僅適用該來源，新組合候選仍須自身完整手動CI（44＋44＋22＋22＝132）、原始收據及審查。
 另一隔離候選準備期間，來源4aad的既有完整CI與PR head保持不動；未新增父項驗收。
 
+後續預設OFF的MediaDecoder組合（main0c0207e3）已暫存；既有兩輪完整執行保持原狀。
+上游142項CPU證據不接受這個新組合。
+[最新暫存來源狀態](../../Tools/Build/evidence/EditorWorkflow/Native-Compiler-Close-2026-12-04.md#later-media-composition-staged-without-another-native-dispatch)
+仍保留完整驗證及畫面／裝置／完整父項未驗收的標註。
+
 ✅ Windows 測試專用紀錄來源888159ca 通過手動47262131760：原始正向worker案例、
 11項純測試與真實401／exit1控制均通過；暫存目錄清除後兩份收據仍可讀取。
 附件15807970294／1,187位元組與上傳雜湊已核對。此支援範圍不判定原85fa失敗原因，

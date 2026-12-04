@@ -26,6 +26,11 @@ Linux receipt remains scoped to that source; the new combined candidate requires
 manual CI (44+44+22+22=132), original receipts and review. Source4aad’s running full CI/PR head
 are preserved while this separate candidate is prepared. No new parent milestone is accepted.
 
+A later default-OFF MediaDecoder composition (main0c0207e3) is staged; the two existing full
+runs remain intact. Its142-case peer CPU proof does not accept the new combined candidate.
+[Latest staged-source status](../../Tools/Build/evidence/EditorWorkflow/Native-Compiler-Close-2026-12-04.md#later-media-composition-staged-without-another-native-dispatch)
+retains pending full validation and all visual/device/full-parent gates.
+
 ✅ Windows test-only retention source888159ca passes manual47262131760: original positive
 worker fixture,11 pure guards and real401/exit1 control; two reports survive fixture cleanup.
 Artifact15807970294/1,187 bytes/upload SHA verified. This supporting diagnostic scope does not

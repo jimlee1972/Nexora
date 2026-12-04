@@ -173,3 +173,15 @@ manual Build, actual original Linux receipts/logs and review/main/head gates bef
 delivery. The upstream selected Linux94 receipt retains source88e806; it does not certify new
 integration or Windows/macOS/full Build. Image/nativeOS2x/physical/clean-host/project-switch/
 full ED-WF parents and other contributors' claims remain unaccepted and unchanged.
+
+
+### Later media composition staged without another native dispatch
+
+PR869/870/main0c0207e3 adds the default-OFF CPU MediaDecoder and explicitly opted-in SDK graph
+checks. Actual peer sourcec9fb/142-case original logs, recipe/sets, zero skips, upload metadata,
+feature/doc squash-tree identity and current-head read-only audit were checked. This supports only
+its selected Linux CPU reference; no GUI/device/GPU/audio/codec quality or full-parent claim follows.
+The new combined candidate is staged, not yet natively accepted. Both original full runs4aad/
+47269206108 and3b521/47273694985 remain intact; no third full run is dispatched while two are
+active. The latest source must be rechecked before a validation slot is used. Original own test
+fixtures, oracles and deadlines remain unchanged; final receipts/review/own PR delivery are pending.

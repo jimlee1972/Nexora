@@ -974,5 +974,24 @@
     "pr_head_unchanged_during_previous_native_run": true,
     "all_original_own_native_worker_fixtures_oracles_deadlines_unchanged": true,
     "all_broader_gates_unaccepted": true
+  },
+  "media_main0c_staged_before_next_native_slot": {
+    "phase": "staged only; waiting for a native validation slot, no third full dispatch",
+    "base_main": "0c0207e325c01b2aee7a7869d371de70232b1ac6",
+    "implementation_pr": 869,
+    "documentation_pr": 870,
+    "native_peer_source": "c9fb3875da6d092732f43bbfc724b9bde4c0d15b",
+    "native_peer_run": 47274392323,
+    "native_peer_selected_linux_cases": 142,
+    "peer_actual_logs_source_recipe_exact_names_zero_skips_upload_metadata_and_tree_identity_checked": true,
+    "documentation_current_head_audit": 47275587423,
+    "recipe_sha256": "13b99ff993d5b407e3b9bf8b6b6b3388786cc2fa42653279ac90a0c226f73214",
+    "new_combined_full_native_accepted": false,
+    "existing_native_runs_preserved": [
+      47269206108,
+      47273694985
+    ],
+    "maximum_parallel_native_full_runs": 2,
+    "original_failures_or_unproved_full_parent_gates_closed": false
   }
 }
