@@ -93,8 +93,10 @@ and actual CPU ONNX job requirements in both closures. The122-case matrix passed
 retains all four verified JSON/JUnit/SDK artifacts; historical114-case acceptance retains its source/recipe scope.
 The [CPU MotionMatching owner](../../Tests/MotionMatching/motion-matching-validation.md) adds actual
 compressed selection/playback/history/root/motor cases, the existing PoseSearch regression and ten
-configured optional graphs. Its132-case exact-source matrix is pending; historical122-case acceptance
-retains its own source and recipe. No physical/GPU/quality acceptance is inferred.
+configured optional graphs. Its132-case exact-source matrix passed ✅ at `43180c58` in
+[Cloud Action 47270731272](https://github.com/jimlee1972/Nexora/actions/runs/47270731272):44client/22headless per link mode, no skips/failures/errors. The
+[source-bound receipt](../../Tests/Hardening/motion-matching-native-acceptance-2026-12-04.json)
+retains all four verified artifacts; historical122-case acceptance retains its own source and recipe. No physical/GPU/quality acceptance is inferred.
 The native gate
 `RunCloudAcceptance.py` checks clean exact source, configured source root/backend flags, exact
 registered test presence and then executes only that required set. JUnit must contain exactly

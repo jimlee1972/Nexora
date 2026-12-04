@@ -79,7 +79,9 @@ Admission copies and validates bounded assets. Counts/cadence bound work, not wa
 latency, lock-free, GPU performance or motion-quality claim is made. Output vectors own their data
 and survive later updates/rebind/destruction. Public C++ consumers must rebuild; no stable C ABI is added.
 
-[Authored native validation](../../Tests/MotionMatching/motion-matching-validation.md) is pending.
+✅ [Native selection/playback/history/root/motor validation](../../Tests/MotionMatching/motion-matching-validation.md)
+passed in both selected Linux client link modes at `43180c58`; all four profiles passed
+the ten configured graphs (132 total required executions).
 GPU matching/pose sampling, production feature cook/schema/catalogs, marker/event/state-graph and
 streaming adapters, root rotation/warping, locomotion quality and complete Motion Matching/V2-M8
 acceptance remain open. Existing separate CPU warp and character contracts keep their accepted scope.

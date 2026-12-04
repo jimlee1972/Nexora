@@ -189,8 +189,8 @@ The optional higher-level [MotionMatching owner](../MotionMatching/README.md) co
 compressed selection/playback and CPU palettes without linking Runtime. Its explicit test/host
 consumer uploads the returned matrices and converts/applies clip displacement once through
 StandardCharacterMotor. Visual pose output never carries an automatic root delta. Streaming readiness,
-collision response and event authority remain with gameplay; [native composition validation](../../Tests/MotionMatching/motion-matching-validation.md)
-is pending.
+collision response and event authority remain with gameplay; ✅ [native composition validation](../../Tests/MotionMatching/motion-matching-validation.md)
+passed both selected Linux client link modes.
 
 `AnimationGraph::Synchronize(time)` seeks the active looping clip within `[0, duration)` and
 cancels any crossfade. Invalid/nonfinite/out-of-range times or non-looping clips return false
