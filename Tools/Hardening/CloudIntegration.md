@@ -234,7 +234,10 @@ are not implied.
 
 
 The [one-bake exact-seam atlas](../../Tests/NavMeshCook/atlas-validation.md) adds real multi-cell
-partition/cross-seam routes, exact fractional boundary/area proof,32-cell quota and actual Runtime
-residency denial. Its206-case exact-source matrix is pending,71 client/32 headless per link mode;
-historical202-case single-domain cooking retains its original source/recipe. Independent padded
+partition/cross-seam routes, exact fractional boundary/area proof, 32-cell quota and actual Runtime
+residency denial. Its 206-case exact-source matrix passed ✅ at `8524a9fe` in
+[manual Cloud Action 47322878951](https://github.com/jimlee1972/Nexora/actions/runs/47322878951), 71 client/32 headless per link mode,
+zero skips/failures/errors. The [source-bound receipt](../../Tests/Hardening/recast-atlas-native-acceptance-2026-12-04.json)
+retains four actual successful jobs and verified artifact/SDK identities;
+historical 202-case single-domain cooking retains its original source/recipe. Independent padded
 tiles, production world catalogs, dynamic obstacles, physical and full V2-M7 remain open.
