@@ -59,7 +59,7 @@ rejected. Encode returns empty and Decode nullopt on invalid data. These payload
 Connection/datagram limits and require that layer's handshake/session and chosen transport security;
 the codec itself does not authenticate packets. There are no secret test fixtures or key logs.
 
-Native validation is pending. The [integration cases](../../Tests/Runtime/character-prediction-validation.md)
+✅ Selected Linux native acceptance passed at `b02d442f` in four cloud profiles (102 required executions). The [integration evidence](../../Tests/Runtime/character-prediction-validation.md)
 use real floor/wall queries, jump/gravity, streaming holds and delayed native UDP/DTLS exchanges.
 This is state correction plus CPU re-simulation. Historical/dynamic-world rollback, Jolt rigid-body
 snapshots, cross-platform bitwise determinism, production hosting/key provisioning, non-Linux and
