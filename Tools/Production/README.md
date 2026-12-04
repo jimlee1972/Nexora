@@ -219,7 +219,9 @@ JSON lives outside temporary fixtures under `artifacts/distributed-cook-worker-f
 scoped JSON in separate artifacts. Pure guards are `build.distributed_cook_failure_evidence`;
 `build.distributed_cook_failure_retention` is a separate actual-process **expected negative control**:
 a wrong credential produces401/exit1, reaches the unchanged exit assertion, and proves that the two
-redacted reports survive fixture cleanup. It does not replace positive worker acceptance or identify
+redacted reports survive fixture cleanup. After cleanup it also requires the fixture's cached
+completed-worker identity, exits,15 s bound and streams to match that actual401 worker report.
+It does not replace positive worker acceptance or identify
 an earlier failure's cause. Both new CTest cases follow the original worker case in registration.
 Manual `2D Native Regression Diagnostics`, `native_suite=cook-worker`, runs the original positive
 fixture first on Windows/Python3.15.2, then guards/control even after failure; the original step stays

@@ -56,6 +56,11 @@ def main():
         fixture = next(value for value in values if value['stage'] == 'fixture')
         assert fixture['snapshot_phase'] == 'after normal service teardown'
         assert fixture['queue_snapshots'] == [{'fixture': 'service', 'rows': [], 'truncated': False}]
+        completed = fixture['last_completed_worker']
+        assert completed['worker_id'] == worker['worker_id'] == 'expected-auth-refusal'
+        assert completed['expected_exit'] == 0 and completed['actual_exit'] == 1
+        assert completed['subprocess_timeout_seconds'] == 15
+        assert completed['stdout'] == worker['stdout'] and completed['stderr'] == worker['stderr']
         print(json.dumps(dict(scope='expected negative control; not a product failure or native engine acceptance',
                               actual_worker_exit=1, actual_http_status=401,
                               original_assertion_preserved=True, fixture_cleaned=True,

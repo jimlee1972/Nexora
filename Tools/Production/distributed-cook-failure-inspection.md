@@ -40,6 +40,9 @@ reader accepts this optional field with the same stream/exit/deadline bounds and
 an actual uncontrolled fixture failure. Original920 evidence lacks this field and is not repaired
 retroactively. New-source hosted acceptance remains pending. No original argv, subprocess15s,
 lease3000ms, concurrent-worker count, retry/output/publication assertion or CTest deadline changes.
+The existing real401/exit1 negative control additionally checks this cached observation against
+the original worker report after fixture cleanup; that strengthened diagnostic assertion also
+awaits new-source hosted acceptance. It starts no additional service or worker fixture.
 The earlier85fa Windows failure, readiness, ray, image/nativeOS2x/physical and full-parent gates
 remain independent and unaccepted. Later passes cannot classify this failure.
 
