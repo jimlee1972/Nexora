@@ -10,7 +10,9 @@
         "NEXORA_ENABLE_EDITOR": "OFF",
         "NEXORA_ENABLE_2D": "OFF",
         "NEXORA_BUILD_SHOWCASE": "OFF",
-        "NEXORA_HEADLESS": "OFF"
+        "NEXORA_HEADLESS": "OFF",
+        "NEXORA_ENABLE_AI_RUNTIME_BRIDGE": "OFF",
+        "NEXORA_ENABLE_GAMEPLAY_SIMULATION": "OFF"
       },
       "tests": [
         "gpu_skinning.packet",
@@ -30,7 +32,9 @@
         "NEXORA_ENABLE_EDITOR": "OFF",
         "NEXORA_ENABLE_2D": "OFF",
         "NEXORA_BUILD_SHOWCASE": "OFF",
-        "NEXORA_HEADLESS": "OFF"
+        "NEXORA_HEADLESS": "OFF",
+        "NEXORA_ENABLE_AI_RUNTIME_BRIDGE": "OFF",
+        "NEXORA_ENABLE_GAMEPLAY_SIMULATION": "OFF"
       },
       "tests": [
         "gpu_skinning.packet",
