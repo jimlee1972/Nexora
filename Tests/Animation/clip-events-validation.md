@@ -1,4 +1,4 @@
-# Authored clip events — native acceptance pending
+# Authored clip events — selected Linux native reference accepted ✅
 
 The [Animation contract](../../Engine/Animation/README.md#bounded-authored-clip-events) adds an owning,
 Foundation-only event track. MotionMatching and its explicit character owner consume only the actual
@@ -49,7 +49,12 @@ require all eight actual Animation sources, Foundation-only linkage and strippin
 ANIMATION_EVENT_PROFILES graphs=8 sources=8 foundation_only=1 stripping=1
 ```
 
-Client91/headless43 per link mode require268 native executions, zero selected skips/failures/errors;
-manual acceptance is pending. No local configure/build/native test is claimed. Production state/
+Client91/headless43 per link mode (268 total) passed ✅ at exact source `19de090384630f9ede3444e9e77bc8394ea17592` in [manual Cloud Action 47396559981](https://github.com/jimlee1972/Nexora/actions/runs/47396559981), zero selected skips/
+failures/errors. Both clients produced all three actual event markers; all four profiles produced
+eight-source/eight-profile Animation proofs while retaining12-graph owner/1,000-tick replay checks.
+Four downloaded ZIP digests matched GitHub metadata and source/recipe/JUnit/SDK/stripping identities
+were independently checked. [PR915](https://github.com/jimlee1972/Nexora/pull/915) merged as `4d32e086d17ed2da6a9b5a6bfb42f7c1925ded8d`
+with its identical tested tree. The [durable receipt](../Hardening/clip-events-native-acceptance-2026-12-04.json) retains four actual
+successful jobs,12 selected input hashes and native proof/SDK identities. No local native test is claimed. Production state/
 graph/event dispatch/schema/cook/catalogs, reverse events, GPU gameplay authority, devices/quality
 and full MotionMatching/V2-M8 gates remain open.

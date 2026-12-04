@@ -363,6 +363,8 @@ propagate. Copy owns its data. There is no new dependency, SDK, file format or s
 Optional MotionMatching tracks derive events from the selected accepted pose/root interval. The
 Runtime owner stages their publication with actual collision/motor and suppresses repeated hold
 packets; gameplay owns dispatch and uses frame tick/generation/clip/key/cycle for consumption policy.
-[Native cloud validation](../../Tests/Animation/clip-events-validation.md) is pending across268
-required executions. Production state/graph/event dispatch/cook/catalogs, reverse events, GPU
+[Native cloud validation](../../Tests/Animation/clip-events-validation.md) passed ✅ at `19de0903`
+in [manual Cloud Action 47396559981](https://github.com/jimlee1972/Nexora/actions/runs/47396559981):268 required executions, zero selected skips/failures/errors.
+The [source-bound receipt](../../Tests/Hardening/clip-events-native-acceptance-2026-12-04.json) retains four successful jobs and
+independently verified ZIP/source/recipe/JUnit/SDK/stripping identities. Production state/graph/event dispatch/cook/catalogs, reverse events, GPU
 gameplay authority, devices/quality and full V2-M8 stay open.

@@ -120,4 +120,5 @@ Returned MotionMatchingFrame.events owns key/payload/time/cycle values, scoped b
 clip and accepted tick. The host owns actual dispatch, deduplication and effects; returned data can
 be copied and is not a single-use capability. Event payload schema/versioning, gameplay transition
 semantics, state-graph/event dispatcher/cook/catalogs are separate work. The
-[268-execution native gate](../../Tests/Animation/clip-events-validation.md) is pending.
+[268-execution native gate](../../Tests/Animation/clip-events-validation.md) passed ✅ at `19de0903`
+in [manual Action 47396559981](https://github.com/jimlee1972/Nexora/actions/runs/47396559981), zero selected skips/failures/errors.

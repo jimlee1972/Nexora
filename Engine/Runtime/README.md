@@ -1452,5 +1452,6 @@ root-authority motor. Streaming holds clear copied prior packets; failed motor/e
 preserve actor and playback so the same tick can retry. Collision-shortened accepted playback still
 returns markers for host gameplay decisions. Runtime acquires no event-track/Animation reverse
 dependency and dispatches no gameplay callback. The
-[268-execution event gate](../../Tests/Animation/clip-events-validation.md) is pending. Production
+[268-execution event gate](../../Tests/Animation/clip-events-validation.md) passed ✅ at `19de0903`
+in [manual Action 47396559981](https://github.com/jimlee1972/Nexora/actions/runs/47396559981), zero selected skips/failures/errors. Production
 state/graph/dispatcher/cook/catalogs, devices and full V2-M8 remain open.

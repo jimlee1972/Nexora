@@ -2849,13 +2849,15 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > MotionMatching/V2-M8 remain open.
 
 
-> **Bounded authored clip events implemented; cloud acceptance pending (2026-12-04):**
+> **✅ Bounded authored clip events Linux reference accepted (2026-12-04):**
 > Foundation-only Animation owns canonical event tracks with half-open interval/seam ordering and
 > preflight output bounds. MotionMatching owns optional matching-duration/loop tracks and emits only
 > the newly selected accepted root/pose interval; skip/bootstrap/zero ticks synthesize nothing.
 > Actual character owner holds clear old packets, while motor/quota failures preserve event/actor/
 > clock/history/tick state for retry. Gameplay owns dispatch/deduplication. Dense4,096-interval
-> references, selected loop/switch/clamp/clone and actual collision/hold/rollback cases require268
-> regular executions; eight-source/eight-profile Animation stripping stays Foundation-only. See
+> references, selected loop/switch/clamp/clone and actual collision/hold/rollback cases passed at
+> `19de0903` in manual Action `47396559981`:268 required executions, zero selected skips/failures/errors.
+> Four actual job/ZIP/source/recipe/JUnit/SDK/stripping identities and all three event markers were
+> independently checked; eight-source/eight-profile Animation stays Foundation-only. See
 > [contract and validation](../../Tests/Animation/clip-events-validation.md). Production state/graph/
 > dispatcher/schema/cook/catalogs, reverse events, GPU authority, devices/quality/full V2-M8 stay open.
