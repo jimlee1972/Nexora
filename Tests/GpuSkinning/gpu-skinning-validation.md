@@ -27,7 +27,8 @@ It checks source/target removal, Animation's Foundation-only edge, declared Anim
 and absence of Runtime/Renderer/reverse edges. Ordinary OFF/CPU packing needs no new SDK.
 
 The regular strict cloud recipe now requires61 client/26 headless per link mode (174 executions),
-retaining the previous168-case set. The separate manually initiated GPU Skinning Reference matrix
+retaining the previous168-case set. The manually initiated GPU Skinning Reference matrix (standalone after merge, or called by
+the existing Cloud Integration entry with gpu_skinning=true)
 requires Linux/Windows native Modular/Monolithic (six cases each:packing/native kernel/shader contract/
 triangle/modern compute/GPU-driven regressions) and macOS Modular/Monolithic C++/offline Apple Metal
 compilation (packing/shader contract),28 required case executions. Slang archive/compiler identity,

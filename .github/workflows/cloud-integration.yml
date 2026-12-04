@@ -2,6 +2,10 @@ name: Cloud Priorities Integration Acceptance
 on:
   workflow_dispatch:
     inputs:
+      gpu_skinning:
+        description: Also run native GPU skinning and offline Metal reference acceptance
+        type: boolean
+        default: false
       native_2d_diagnostics:
         description: Run focused native 2D diagnostics instead of the cloud-priorities matrix
         type: boolean
@@ -180,3 +184,7 @@ jobs:
   native-2d-diagnostics:
     if: github.event_name == 'workflow_dispatch' && inputs.native_2d_diagnostics
     uses: ./.github/workflows/twod-native-diagnostics.yml
+
+  gpu-skinning:
+    if: github.event_name == 'workflow_dispatch' && inputs.gpu_skinning && !inputs.native_2d_diagnostics
+    uses: ./.github/workflows/gpu-skinning.yml

@@ -120,7 +120,8 @@ The [source-bound receipt](../../Tests/Hardening/audio-playback-native-acceptanc
 all four verified artifacts/SDK identities; historical150-case acceptance retains its own source/recipe. No physical sound or device/A-V clock is inferred.
 The [optional native compute skinning](../../Tests/GpuSkinning/gpu-skinning-validation.md) adds copied
 palette/mesh packing and nine feature graphs to the regular174-case matrix. A separate manual
-GPU Skinning Reference matrix requires Linux/Windows software native execution and macOS C++/offline
+GPU Skinning Reference matrix (gpu_skinning=true on this existing manual entry) requires
+Linux/Windows software native execution and macOS C++/offline
 Metal compilation,28 selected cases with SDK/driver/shader receipts. Both current-source matrices
 are pending; historical168-case acceptance retains its source/recipe. No Metal device or physical
 performance acceptance is inferred.
