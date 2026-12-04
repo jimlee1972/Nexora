@@ -1,4 +1,4 @@
-# Masked additive CPU pose layers — manual native cloud acceptance pending
+# Masked additive CPU pose layers — selected Linux native reference accepted ✅
 
 AdditivePoseMixer owns compressed clips, local reference poses and masks; evaluation has no clock,
 root-motion, event, transform or GPU authority. Authored layer order is explicit and independent of
@@ -44,7 +44,11 @@ additive and actual motor execution occur only in both enabled client link modes
 ANIMATION_ADDITIVE_PROFILES graphs=8 sources=9 foundation_only=1 stripping=1
 ```
 
-Manual cloud acceptance is pending across client97/headless43 per link mode,280 total. Exact source/
-recipe/JUnit sets, three proof categories and selected source hashes must match with no selected
-skip/failure/error. No local configure/build/CTest or native inference/codec/fixtures were executed.
+Client97/headless43 per link mode passed ✅280 required executions at `504f588ebd2b30b651f1567a625b290a198dcb1a` in
+[manual Cloud Action 47423679904](https://github.com/jimlee1972/Nexora/actions/runs/47423679904), zero selected skips/failures/errors. Both enabled clients emitted
+actual additive/character proofs; all four produced nine-source/eight-profile Foundation-only/
+stripping evidence. Four downloaded ZIP digests matched GitHub metadata and independently verified
+source/recipe/JUnit/SDK/proof identities. [PR921](https://github.com/jimlee1972/Nexora/pull/921) merged
+as `7d096ab43c2d5f2a31cc2d4a3112f63f41cff5b3` with its identical tested tree. The [durable receipt](../Hardening/masked-additive-pose-native-acceptance-2026-12-04.json) retains
+four successful original jobs and eight selected source hashes. No local configure/build/CTest or native inference/codec/fixtures were executed.
 GPU additive, state/clock/event/cook/authoring, devices/performance and full animation gates stay open.

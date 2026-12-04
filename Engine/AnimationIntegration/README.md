@@ -94,6 +94,7 @@ history, CPU palettes and the one root-authority motor; the mixer introduces no 
 clock/event authority. Supply layered targets consistently to BeginTransition and its previous-
 target history. In-place root translation, collision, streaming holds, strict tick IDs and staged
 pose/motor rollback retain their existing contracts. The independent
-[additive character validation](../../Tests/Animation/additive-pose-validation.md) is pending in both
-client link modes within280 regular cloud cases. No GPU additive, new Runtime dependency, automatic
+[additive character validation](../../Tests/Animation/additive-pose-validation.md) passed ✅ in both
+client link modes at `504f588e` in [manual Action 47423679904](https://github.com/jimlee1972/Nexora/actions/runs/47423679904); all four profiles passed280 required
+executions, zero selected skips/failures/errors. No GPU additive, new Runtime dependency, automatic
 layer clock/state machine or physical/full M8 acceptance is claimed.

@@ -2846,10 +2846,12 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 詳見[契約與原生驗收](../../Tests/Renderer/deferred-graph-validation.md)。實機／Metal 裝置、
 > 原生 Queue family／Timeline／Aliasing、效能與完整平行錄製／V2-GFX gate 仍開放。
 
-> **帶遮罩的 CPU additive 姿態圖層 — 待手動雲端驗收：**
+> **✅ 帶遮罩的 CPU additive 姿態圖層 — 限定 Linux 原生參考已驗收：**
 > AdditivePoseMixer 持有最多16 層壓縮姿態／參考姿態／遮罩與512 關節，總樣本上限1,048,576。
 > 依作者順序疊加補償平移、最短 parent-local 旋轉差值與比例縮放；無效資產／輸入／結果不改舊綁定。
 > 實際角色 palette、慣性中斷、360 次 motor tick、碰撞／暫停／復原及1,024 組獨立矩陣比對
-> 要求280 項一般雲端執行；四組 profile 均要求九來源／八配置的 Foundation-only 與剝除證據。
+> 已於 `504f588e` 手動 Action `47423679904` 通過280 項，零選定跳過／失敗／錯誤；
+> 已獨立核對四組 ZIP／source／recipe／JUnit／SDK／proof 與八份來源雜湊。四組 profile
+> 均提供九來源／八配置的 Foundation-only 與剝除證據。
 > 詳見[契約與原生驗收](../../Tests/Animation/additive-pose-validation.md)。GPU additive、
 > state／clock／event／cook／authoring、實機／效能及完整 M8 gate 仍開放。

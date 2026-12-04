@@ -408,8 +408,10 @@ matrix evaluation. BeginTransition targets, including previous target history, m
 layered target policy. CharacterPoseRuntime still locks root translation to its bound anchor;
 authored root displacement passes through the one existing motor independently of visual layers.
 
-[Additive/native character validation](../../Tests/Animation/additive-pose-validation.md) is pending
-across280 required four-profile Linux cloud executions. All four profiles require actual nine-source/
+[Additive/native character validation](../../Tests/Animation/additive-pose-validation.md) passed ✅280
+required executions at `504f588e` in [manual Action 47423679904](https://github.com/jimlee1972/Nexora/actions/runs/47423679904), zero selected skips/failures/
+errors. The [source-bound receipt](../../Tests/Hardening/masked-additive-pose-native-acceptance-2026-12-04.json) retains four successful jobs,
+eight selected source hashes and independently verified ZIP/source/recipe/JUnit/SDK/proof identities. All four profiles require actual nine-source/
 eight-profile Foundation-only Animation graphs and stripped target evidence; only enabled clients
 execute additive/motor code. NPS1 bytes, prior APIs and the stable C ABI are unchanged. GPU additive,
 production state-machine/clock/event/cook/authoring integration, device/performance and full M8 gates
