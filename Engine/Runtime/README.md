@@ -213,7 +213,12 @@ extraction and production state/event integration remain separate gates.
 `AudioEngine` enforces a hard voice limit, routes events through named buses, and acquires a
 reference in `ResidencyTracker` for every active voice. Stopping one of several voices cannot
 unload their shared clip. The `streaming` event bit is preserved for a MiniAudio/platform adapter;
-this layer deliberately performs no device I/O.
+this layer deliberately performs no device I/O. The optional higher-level
+[AudioPlayback](../AudioPlayback/README.md) now owns the explicit event-to-existing-PCM-mixer/output
+composition, natural completion/reference release and sampled room attenuation; Runtime has no reverse
+dependency. Master gain applies once for Master-routed events. Its
+[native CPU validation](../../Tests/AudioPlayback/audio-playback-validation.md) is pending; physical
+sound, DSP/spatialization, compressed streaming audio and full V2-M9 remain open.
 
 `ParticleSystem` uses separate position, velocity, age, and lifetime arrays with bounded capacity.
 Sprite, mesh, and trail renderer kinds share this CPU simulation contract; GPU simulation and draw

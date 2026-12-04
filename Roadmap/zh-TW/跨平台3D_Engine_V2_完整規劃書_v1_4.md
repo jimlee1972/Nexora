@@ -4203,6 +4203,15 @@ Motion Matching optional
 
 ## V2-M9 — Timeline / UI V2 / Audio / Media V2
 
+> **Presentation 音訊播放已撰寫 — 待原生驗收（2026-12-04）：** 選配 AudioPlayback 將實際
+> AudioEngine 事件駐留接到既有 GameplayAudio PCM／WAV 混音與輸出，串接命名 gain、循環／暫停／
+> 停止／自然完成與 RoomAudioGraph 衰減快照。Master 事件只乘一次 Master；失敗已消耗區塊仍回收
+> 完成聲部，reopen 不重播。有界聲部／bus／PCM 世代與私有邏輯／混音 ID 沿用既有 C／Zig／裝置
+> adapter。38 模組圖保留預設 OFF／Presentation-OFF／Shipping／headless 移除；實際 CPU 樣本／
+> 生命週期與九組選配圖納入 client59／headless25（168 次）。提交計數只作診斷，不充當裝置／A-V
+> 時鐘。詳見[契約與驗證](../../Tests/AudioPlayback/audio-playback-validation.md)。實體聲音／驅動、
+> DSP／HRTF、串流 codec、正式品質與完整 V2-M9 仍待完成。
+
 > **✅ Runtime 段落排版 Linux 參考實作已驗收（2026-12-04）：** 選配 RuntimeTextLayout 使用
 > 實際 ICU 段落／逐行 bidi、grapheme-safe script-run 字型回退、greedy Unicode 換行、對齊、
 > 原始 byte shaped-cluster caret 與自有多 texture UiDrawData。共用非 raster 原生 shaping 與
