@@ -42,5 +42,6 @@ production authoring or full V2-M7 acceptance is inferred.
 
 
 The separate [per-query traversal policy](traversal-policy-validation.md) adds owning abilities,
-authored/per-agent costs and exact-policy consumption; its new cases remain pending. This historical
+authored/per-agent costs and exact-policy consumption. ✅ Its cases passed all four selected Linux
+profiles; both clients passed Runtime policy/residency gates. This historical
 188-case receipt retains its unfiltered/global-catalog source scope.
