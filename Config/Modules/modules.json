@@ -367,6 +367,13 @@
           "provider": "BIDI_SCRIPT_BREAK"
         }
       ]
+    },
+    {
+      "name": "AudioPlayback",
+      "feature": "NEXORA_ENABLE_AUDIO_PLAYBACK",
+      "dependencies": [
+        "Runtime"
+      ]
     }
   ]
 }

@@ -1,0 +1,62 @@
+#pragma once
+#include "Nexora/Runtime/GameplayAudio.h"
+#include "Nexora/Runtime/PresentationV2.h"
+
+#if defined(NEXORA_AUDIO_PLAYBACK_STATIC)
+#define NEXORA_AUDIO_PLAYBACK_API
+#elif defined(_WIN32)
+#if defined(NEXORA_AUDIO_PLAYBACK_EXPORTS)
+#define NEXORA_AUDIO_PLAYBACK_API __declspec(dllexport)
+#else
+#define NEXORA_AUDIO_PLAYBACK_API __declspec(dllimport)
+#endif
+#else
+#define NEXORA_AUDIO_PLAYBACK_API __attribute__((visibility("default")))
+#endif
+namespace nexora::runtime::audio {
+// Owns both event residency and PCM voices. All calls/destruction are serialized on the
+// construction thread; sinks borrow samples synchronously and must never reenter this owner.
+class NEXORA_AUDIO_PLAYBACK_API AudioPlayback final {
+public:
+  explicit AudioPlayback(std::uint32_t sample_rate = 48000, std::uint32_t maximum_voices = 64,
+                         GameplayAudio::Limits limits = {});
+  ~AudioPlayback();
+  AudioPlayback(const AudioPlayback &) = delete;
+  AudioPlayback &operator=(const AudioPlayback &) = delete;
+  bool RegisterPcm(presentation::ResourceId resource, std::uint32_t sample_rate,
+                   std::uint32_t channels, std::span<const float> samples);
+  bool RegisterWave(presentation::ResourceId resource, std::span<const std::byte> bytes);
+  bool RemoveAsset(presentation::ResourceId resource);
+  // Up to 64 named buses, including Master. Names are bounded opaque keys, not paths.
+  bool SetBusGain(std::string bus, float gain);
+  // Resident PCM/WAV only: streaming events reject before any voice is published.
+  [[nodiscard]] std::optional<std::uint64_t> Play(const presentation::AudioEvent &event,
+                                                  bool loop = false);
+  bool Stop(std::uint64_t voice);
+  void StopAll();
+  bool SetPaused(std::uint64_t voice, bool paused);
+  bool SetGain(std::uint64_t voice, float gain);
+  bool SetAttenuation(std::uint64_t voice, float attenuation);
+  // Samples transmission now; does not retain the graph or automatically track its changes.
+  bool SetRoomRoute(std::uint64_t voice, const presentation_v2::RoomAudioGraph &graph,
+                    std::uint64_t source_room, std::uint64_t listener_room);
+  void SetOutput(GameplayAudio::Sink sink, void *context);
+  bool OpenDefaultOutput(std::string &error);
+  // Drops pending device copies; preserves voice positions and resource references.
+  void CloseOutput();
+  // Reaps completed voices even after a failed write consumed a block. No replay on reopen.
+  bool Pump(std::uint32_t frames);
+  [[nodiscard]] bool OutputAvailable() const;
+  [[nodiscard]] bool Playing(std::uint64_t voice) const;
+  [[nodiscard]] std::size_t ActiveVoices() const noexcept;
+  [[nodiscard]] std::size_t ResourceReferences(presentation::ResourceId resource) const;
+  [[nodiscard]] NexoraAudioUsageV1 Usage() const;
+  // Successfully accepted sink frames only; never a physical playback or A/V clock.
+  [[nodiscard]] std::uint64_t SubmittedFrames() const noexcept;
+  [[nodiscard]] double SubmittedSeconds() const noexcept;
+
+private:
+  struct Implementation;
+  std::unique_ptr<Implementation> implementation_;
+};
+} // namespace nexora::runtime::audio

@@ -18,7 +18,8 @@
         "NEXORA_ENABLE_MEDIA_DECODER": "ON",
         "NEXORA_MEDIA_DECODER_PROFILE_TESTS": "ON",
         "NEXORA_ENABLE_RUNTIME_TEXT_LAYOUT": "ON",
-        "NEXORA_RUNTIME_TEXT_LAYOUT_PROFILE_TESTS": "ON"
+        "NEXORA_RUNTIME_TEXT_LAYOUT_PROFILE_TESTS": "ON",
+        "NEXORA_ENABLE_AUDIO_PLAYBACK": "ON"
       },
       "tests": [
         "ai.navigation_jobs",
@@ -71,7 +72,15 @@
         "build.media_decoder_profiles",
         "runtime_text.paragraph_layout",
         "runtime_text.paragraph_cpu_packets",
-        "build.runtime_text_layout_profiles"
+        "build.runtime_text_layout_profiles",
+        "audio_playback.events",
+        "audio_playback.rooms_lifecycle",
+        "build.audio_playback_profiles",
+        "runtime.gameplay_audio",
+        "runtime.gameplay_audio_queue",
+        "runtime.gameplay_audio_residency",
+        "runtime.v1_m9_presentation",
+        "runtime.v2_m9_timeline_ui_audio_media"
       ]
     },
     "headless": {
@@ -85,7 +94,8 @@
         "NEXORA_ENABLE_MEDIA_DECODER": "OFF",
         "NEXORA_MEDIA_DECODER_PROFILE_TESTS": "ON",
         "NEXORA_ENABLE_RUNTIME_TEXT_LAYOUT": "OFF",
-        "NEXORA_RUNTIME_TEXT_LAYOUT_PROFILE_TESTS": "ON"
+        "NEXORA_RUNTIME_TEXT_LAYOUT_PROFILE_TESTS": "ON",
+        "NEXORA_ENABLE_AUDIO_PLAYBACK": "OFF"
       },
       "tests": [
         "ai.navigation_jobs",
@@ -111,7 +121,8 @@
         "ai.onnx_policy_jobs",
         "build.motion_matching_profiles",
         "build.media_decoder_profiles",
-        "build.runtime_text_layout_profiles"
+        "build.runtime_text_layout_profiles",
+        "build.audio_playback_profiles"
       ]
     }
   }
