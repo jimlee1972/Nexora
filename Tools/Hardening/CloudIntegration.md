@@ -246,6 +246,9 @@ tiles, production world catalogs, dynamic obstacles, physical and full V2-M7 rem
 The [conservative dynamic NavMesh overlay](../../Tests/AI/navmesh-blockers-validation.md) adds
 closed 3D whole-face/chord availability, atomic catalogs, surface detours, actual stale Core queries
 and streamed/reloaded epoch tests. Both client Runtime owners additionally check geometry readiness
-and retirement admission after overlay clear. The manual matrix now requires72client/33headless
-per link mode,210 executions retaining the prior206 requirements. Native acceptance is pending
-at this source; no local native execution or full production/device acceptance is inferred.
+and retirement admission after overlay clear. The manual matrix now requires 72 client/33 headless
+per link mode, 210 executions retaining the prior 206 requirements. These passed ✅ at `550d3954` in
+[manual Cloud Action 47327603679](https://github.com/jimlee1972/Nexora/actions/runs/47327603679), zero skips/failures/errors. The
+[source-bound receipt](../../Tests/Hardening/navmesh-blockers-native-acceptance-2026-12-04.json)
+retains four actual successful jobs and verified artifact/SDK identities. No local native execution
+or full production/device acceptance is inferred.

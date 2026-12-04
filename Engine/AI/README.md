@@ -193,8 +193,11 @@ Actual old Core snapshots collect as Stale after a changed catalog. Copied paths
 current-generation checks before movement, whose collision/height/transform authority remains the
 host's. AI remains Core-only with no new SDK dependency.
 
-[Native overlay validation](../../Tests/AI/navmesh-blockers-validation.md) covers geometry, detours,
-atomic rollback, links, actual Core jobs, directory streaming and Runtime residency. Production
+✅ [Native overlay validation](../../Tests/AI/navmesh-blockers-validation.md) passed all four
+selected Linux profiles at `550d3954` in [manual Cloud Action 47327603679](https://github.com/jimlee1972/Nexora/actions/runs/47327603679): 210 required
+executions, zero skips/failures/errors. Both clients passed actual Runtime ready/stale/retirement
+proof. The [source-bound receipt](../../Tests/Hardening/navmesh-blockers-native-acceptance-2026-12-04.json)
+retains actual successful jobs and verified artifact/SDK identities. Production
 dynamic carving, host motion integration, physical devices and the full V2-M7 gate remain open.
 
 `INavMeshTileSource` is shared immutable/thread-safe source ownership. The directory factory

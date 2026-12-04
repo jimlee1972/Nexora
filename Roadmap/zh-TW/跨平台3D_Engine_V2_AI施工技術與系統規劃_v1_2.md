@@ -2673,10 +2673,11 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 獨立 padding tile／更大範圍／細節／動態障礙、正式 catalog／rollout、實機及完整 V2-M7 仍開放。
 
 
-> **保守動態 NavMesh 阻擋覆層已實作；原生驗收待執行（2026-12-04）：**
+> **✅ 保守動態 NavMesh 阻擋覆層 Linux 參考實作已驗收（2026-12-04）：**
 > AI 持有最多64個有限閉合 AABB，以保守3D三角面／連結弦線相交判定停用整面或已驗證的
 > off-mesh 連結，保留 NXNM 幾何、修訂與駐留。相同目錄不重建，無效更新原子拒絕；既有世代
-> 檢查與目前阻擋設定涵蓋檔案發布／重載。已新增真實 Core 過期／繞路及 Runtime 幾何就緒／
-> 退場限制案例；手動 Linux 矩陣每模式72 client／33 headless，共210次，目前待同來源原生驗收。
+> 檢查與目前阻擋設定涵蓋檔案發布／重載。真實 Core 過期／繞路及 Runtime 幾何就緒／
+> 退場限制已於 `550d3954` 的手動 Action `47327603679` 通過；每模式72 client／33 headless，
+> 共210次，零跳過／失敗／錯誤。
 > 詳見[契約與驗收](../../Tests/AI/navmesh-blockers-validation.md)。宿主提供淨空擴張與實際移動權限；
 > carving／避障、正式目錄／rollout、實機／非 Linux 與完整 V2-M7 仍開放。
