@@ -62,7 +62,7 @@ actual dependencies, and uses the pinned Slang 2026.18 SDK for real shader worke
 same immutable candidate in each profile. Editor, 2D, Showcase and native GPU backends are outside
 this Linux CPU/cloud profile; no physical/device/rendering acceptance is inferred.
 
-`CloudAcceptance.json` declares 70 required client tests and 31 headless tests. The client set
+`CloudAcceptance.json` declares 72 required client tests and 33 headless tests. The client set
 includes the authored [CPU root translation case](../../Tests/Animation/root-translation-validation.md).
 It also requires the [Runtime-cell navigation bridge](../../Tests/Runtime/navmesh-cell-streaming-validation.md),
 which passed both client link modes in the [source-bound 88-case matrix](../../Tests/Runtime/navmesh-cell-streaming-validation.md)
@@ -231,3 +231,24 @@ retains four actual successful jobs and verified artifact/SDK identities;
 artifacts additionally retain the actual system Recast header/library/package identities.
 Historical 194-case retarget acceptance keeps its original source/recipe; physical and full V2-M7
 are not implied.
+
+
+The [one-bake exact-seam atlas](../../Tests/NavMeshCook/atlas-validation.md) adds real multi-cell
+partition/cross-seam routes, exact fractional boundary/area proof, 32-cell quota and actual Runtime
+residency denial. Its 206-case exact-source matrix passed ✅ at `8524a9fe` in
+[manual Cloud Action 47322878951](https://github.com/jimlee1972/Nexora/actions/runs/47322878951), 71 client/32 headless per link mode,
+zero skips/failures/errors. The [source-bound receipt](../../Tests/Hardening/recast-atlas-native-acceptance-2026-12-04.json)
+retains four actual successful jobs and verified artifact/SDK identities;
+historical 202-case single-domain cooking retains its original source/recipe. Independent padded
+tiles, production world catalogs, dynamic obstacles, physical and full V2-M7 remain open.
+
+
+The [conservative dynamic NavMesh overlay](../../Tests/AI/navmesh-blockers-validation.md) adds
+closed 3D whole-face/chord availability, atomic catalogs, surface detours, actual stale Core queries
+and streamed/reloaded epoch tests. Both client Runtime owners additionally check geometry readiness
+and retirement admission after overlay clear. The manual matrix now requires 72 client/33 headless
+per link mode, 210 executions retaining the prior 206 requirements. These passed ✅ at `550d3954` in
+[manual Cloud Action 47327603679](https://github.com/jimlee1972/Nexora/actions/runs/47327603679), zero skips/failures/errors. The
+[source-bound receipt](../../Tests/Hardening/navmesh-blockers-native-acceptance-2026-12-04.json)
+retains four actual successful jobs and verified artifact/SDK identities. No local native execution
+or full production/device acceptance is inferred.

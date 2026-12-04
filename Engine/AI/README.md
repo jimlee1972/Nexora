@@ -163,6 +163,43 @@ results; a copied `NavMeshSurfacePath` has a generation for caller checks before
 and streamer must retain one world lifetime; replacing the streamer also requires a new scheduler.
 Gameplay alone applies intent/transforms and determines when an absent path should hold movement.
 
+### Conservative dynamic availability overlay
+
+`StreamedNavMesh::SetBlockers` (also forwarded by `NavMeshStreamer`) owns a canonical catalog of
+up to 64 unique nonzero uint32 IDs and finite closed world-space AABBs within ±1,000,000. Bounds
+must be ordered; zero-extent planes/points are valid. Identical catalogs, including reordered input,
+are no-ops. Invalid replacement leaves catalog, geometry, topology and generation unchanged.
+Changed catalogs synchronously rebuild and advance the existing world generation once, even if
+the boxes affect no resident face. Calls are caller-thread/non-reentrant, separately budgeted from
+streaming dispatch/collection. The existing 16,384-face × 64-box bound is a work bound, not a
+millisecond or allocation guarantee. Public C++ owners must rebuild for the changed layout; the
+stable C ABI is unchanged.
+
+Closed triangle/AABB overlap uses coordinate bounds, triangle normal and edge-cross-axis separation.
+Outward dot-product intervals accept only proven strict separation; uncertain contact stays blocked.
+Any intersecting **whole face** is unavailable. This preserves sloped and stacked 3D geometry rather
+than flattening to XZ or merely comparing bounding boxes. The host supplies any agent-radius and
+clearance expansion. This does not carve/retriangulate a mesh or implement collision/avoidance.
+Original faces/edges still undergo all NXNM/manifold validation, including masked faces. Original
+tile bytes, revisions, IDs and residency remain unchanged. Future streamed publication/reload uses
+the current catalog without cancelling geometry reads.
+
+Authored off-mesh endpoints are validated against original geometry before applying masks; blockers
+cannot hide invalid endpoints or relocate an anchor to another face/floor. An affected endpoint face
+or intersecting straight endpoint chord suspends the link until the catalog is cleared/changed.
+The chord is an availability proxy, not the gameplay action trajectory. `Locate` and every surface/
+typed-route consumer refuse absent blocked nodes, including a forged current-generation corridor.
+Actual old Core snapshots collect as Stale after a changed catalog. Copied paths/routes still require
+current-generation checks before movement, whose collision/height/transform authority remains the
+host's. AI remains Core-only with no new SDK dependency.
+
+✅ [Native overlay validation](../../Tests/AI/navmesh-blockers-validation.md) passed all four
+selected Linux profiles at `550d3954` in [manual Cloud Action 47327603679](https://github.com/jimlee1972/Nexora/actions/runs/47327603679): 210 required
+executions, zero skips/failures/errors. Both clients passed actual Runtime ready/stale/retirement
+proof. The [source-bound receipt](../../Tests/Hardening/navmesh-blockers-native-acceptance-2026-12-04.json)
+retains actual successful jobs and verified artifact/SDK identities. Production
+dynamic carving, host motion integration, physical devices and the full V2-M7 gate remain open.
+
 `INavMeshTileSource` is shared immutable/thread-safe source ownership. The directory factory
 canonicalizes a trusted existing root and reads only numeric `<id>_<revision>.nxnav` files, rejects
 symlinks/nonregular files, checks size before allocation, reads in cancellable 4-KiB chunks and

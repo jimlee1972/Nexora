@@ -7408,3 +7408,23 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 每種連結模式 client70／headless31，共202次，零跳過／失敗／錯誤。
 > 詳見[契約與驗收](../../Tests/NavMeshCook/recast-cook-validation.md)。多 tile 接縫／細節／動態障礙的
 > 正式烘焙、authoring／rollout、實機及完整 V2-M7 仍開放。
+
+
+> **✅ 單次烘焙的精確接縫 atlas Linux 參考實作已驗收（2026-12-04）：** NavMeshCook 將同一次既有
+> 受限 Recast 烘焙結果分割為1..32個具識別碼 cell。驗證過的整數網格搭配受檢查精確分數／角點／
+> 平面插值，保留位元一致的3D接縫；保留邊界點的三角化與逐面精確面積總和，不使用 epsilon 焊接。
+> 各 tile 與合併拓樸均沿用嚴格 NXNM 門檻。真實分數／斜坡／32-cell／載入順序／Core／檔案／
+> 排程路徑與 Runtime mapped-ready 駐留退場案例納入每種連結模式 client71／headless32，
+> 共206次，已於 `8524a9fe` 的手動 Action `47322878951` 通過，零跳過／失敗／錯誤；
+> 兩組 client 通過真實 Runtime 駐留退場限制。詳見[契約與驗收](../../Tests/NavMeshCook/atlas-validation.md)。
+> 獨立 padding tile／更大範圍／細節／動態障礙、正式 catalog／rollout、實機及完整 V2-M7 仍開放。
+
+
+> **✅ 保守動態 NavMesh 阻擋覆層 Linux 參考實作已驗收（2026-12-04）：**
+> AI 持有最多64個有限閉合 AABB，以保守3D三角面／連結弦線相交判定停用整面或已驗證的
+> off-mesh 連結，保留 NXNM 幾何、修訂與駐留。相同目錄不重建，無效更新原子拒絕；既有世代
+> 檢查與目前阻擋設定涵蓋檔案發布／重載。真實 Core 過期／繞路及 Runtime 幾何就緒／
+> 退場限制已於 `550d3954` 的手動 Action `47327603679` 通過；每模式72 client／33 headless，
+> 共210次，零跳過／失敗／錯誤。
+> 詳見[契約與驗收](../../Tests/AI/navmesh-blockers-validation.md)。宿主提供淨空擴張與實際移動權限；
+> carving／避障、正式目錄／rollout、實機／非 Linux 與完整 V2-M7 仍開放。

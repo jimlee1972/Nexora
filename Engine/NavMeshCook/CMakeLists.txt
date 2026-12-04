@@ -8,7 +8,7 @@ add_library(Recast::Recast UNKNOWN IMPORTED GLOBAL)
 set_target_properties(Recast::Recast PROPERTIES
   IMPORTED_LOCATION "${NEXORA_RECAST_LIBRARY}"
   INTERFACE_INCLUDE_DIRECTORIES "${NEXORA_RECAST_INCLUDE_DIR}")
-add_library(NexoraNavMeshCook ${NEXORA_MODULE_LIBRARY_TYPE} src/Cook.cpp)
+add_library(NexoraNavMeshCook ${NEXORA_MODULE_LIBRARY_TYPE} src/Cook.cpp src/Atlas.cpp)
 add_library(Nexora::NavMeshCook ALIAS NexoraNavMeshCook)
 target_include_directories(NexoraNavMeshCook PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
 target_link_libraries(NexoraNavMeshCook PUBLIC Nexora::AI PRIVATE Recast::Recast)

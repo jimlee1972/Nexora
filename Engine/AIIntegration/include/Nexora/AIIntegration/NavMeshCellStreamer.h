@@ -26,6 +26,9 @@ public:
   bool BindCells(std::span<const NavMeshCellBinding> bindings);
   // Endpoint tiles must belong to the bound Runtime catalog. Explicit caller-budgeted rebuild.
   bool SetOffMeshLinks(std::span<const NavMeshOffMeshLink> links);
+  // Bound-world, caller-budgeted overlay replacement outside Synchronize work-count limits.
+  // Geometry readiness/residency metrics are unchanged even if every face is blocked.
+  bool SetBlockers(std::span<const NavMeshBlocker> blockers);
   // Call after StreamingManager::Update, once per strictly increasing tick. Validation refusal
   // leaves the previous frame intact. Success can still mean pending/failed/over-quota demand.
   // A running pool is required; Start/Stop must not overlap any call to this owner.

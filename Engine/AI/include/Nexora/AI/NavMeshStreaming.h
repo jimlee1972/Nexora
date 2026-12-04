@@ -16,6 +16,7 @@ inline constexpr std::size_t MaximumResidentNavTiles = 32;
 inline constexpr std::size_t MaximumNavLoads = 8;
 inline constexpr std::size_t MaximumNavLoadResults = 64;
 inline constexpr std::size_t MaximumOffMeshLinks = 255;
+inline constexpr std::size_t MaximumNavMeshBlockers = 64;
 inline constexpr std::size_t MaximumNavRouteNodes =
     MaximumResidentNavTiles * MaximumNavTileTriangles + 2 * MaximumOffMeshLinks;
 using NavMeshLinkId = std::uint16_t;
@@ -29,6 +30,13 @@ struct NavMeshTile final {
   NavMeshTileKey key;
   std::vector<Vec3> vertices;
   std::vector<std::array<std::uint16_t, 3>> triangles;
+};
+// Closed world-space AABB. Intersecting whole faces and off-mesh chords become unavailable;
+// caller supplies any agent-radius expansion. No carving or collision/movement authority.
+struct NavMeshBlocker final {
+  std::uint32_t id{};
+  Vec3 minimum{}, maximum{};
+  bool operator==(const NavMeshBlocker &) const = default;
 };
 // Versioned LE IEEE754 cooked triangles, bounded and strict. No pointers or native struct packing.
 [[nodiscard]] NEXORA_AI_API std::vector<std::byte> EncodeNavMeshTile(const NavMeshTile &tile);
@@ -77,6 +85,9 @@ public:
   // Atomic replacement; dormant until both endpoint tiles are resident. An identical catalog
   // is a no-op. Invalid loaded endpoints preserve graph/catalog/generation.
   bool SetOffMeshLinks(std::span<const NavMeshOffMeshLink> links);
+  // Owning canonical replacement and bounded synchronous rebuild. Semantic no-op preserves
+  // generation; rejection preserves catalog/topology/revisions. Persists across tile lifetimes.
+  bool SetBlockers(std::span<const NavMeshBlocker> blockers);
   [[nodiscard]] const HierarchicalNavigationWorld &World() const noexcept { return world_; }
   [[nodiscard]] std::size_t ResidentCount() const noexcept { return tiles_.size(); }
   [[nodiscard]] std::optional<NavMeshTileKey> Resident(NavMeshTileId tile) const;
@@ -105,7 +116,8 @@ private:
   ResolveRouteImpl(const NavigationPath &path, Vec3 start, Vec3 goal,
                    const NavigationTraversalPolicy *policy) const;
   bool Replace(std::map<NavMeshTileId, NavMeshTile> replacement,
-               std::map<NavMeshLinkId, NavMeshOffMeshLink> links);
+               std::map<NavMeshLinkId, NavMeshOffMeshLink> links,
+               std::map<std::uint32_t, NavMeshBlocker> blockers);
   [[nodiscard]] std::optional<Vec3> Project(NavNodeId node, Vec3 point) const;
   HierarchicalNavigationWorld world_;
   std::map<NavMeshTileId, NavMeshTile> tiles_;
@@ -113,6 +125,7 @@ private:
   std::map<std::pair<NavNodeId, NavNodeId>, std::array<Vec3, 2>> portals_;
   std::map<NavMeshLinkId, NavMeshOffMeshLink> links_;
   std::map<std::pair<NavNodeId, NavNodeId>, ActiveLink> active_links_;
+  std::map<std::uint32_t, NavMeshBlocker> blockers_;
 };
 
 class NEXORA_AI_API INavMeshTileSource {
@@ -151,6 +164,7 @@ public:
   bool SetOffMeshLinks(std::span<const NavMeshOffMeshLink> links) {
     return mesh_.SetOffMeshLinks(links);
   }
+  bool SetBlockers(std::span<const NavMeshBlocker> blockers) { return mesh_.SetBlockers(blockers); }
   // At most two new jobs per monotonic tick, eight total queued/running/uncollected loads.
   std::size_t Dispatch(core::JobSystem &jobs, std::uint64_t tick);
   // Nonblocking; at most two terminal publications/rebuilds per call.

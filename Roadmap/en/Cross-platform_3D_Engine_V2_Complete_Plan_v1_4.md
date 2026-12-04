@@ -7422,3 +7422,25 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > 70 client/31 headless per link mode (202 executions), zero skips/failures/errors.
 > See [contract and validation](../../Tests/NavMeshCook/recast-cook-validation.md). Multi-tile seam/
 > detail/dynamic obstacle production, authoring/rollout, physical and full V2-M7 remain open.
+
+
+> **✅ One-bake exact-seam atlas Linux reference accepted (2026-12-04):** NavMeshCook partitions
+> one existing bounded native Recast domain into1..32 keyed cells. Verified integer lattice plus
+> checked exact fractions/corner/plane interpolation preserve bit-identical3D seams; boundary-safe
+> triangulation and exact area sums retain coverage without epsilon welding. Every child and the
+> combined topology retain strict NXNM limits. Actual fractional/sloped/32-cell/order/Core/file/
+> scheduled route cases passed all four at `8524a9fe` in manual Action `47322878951`;
+> both clients passed actual Runtime mapped-ready retirement,71 client/32 headless per link mode
+> (206 executions), zero skips/failures/errors. See [contract and validation](../../Tests/NavMeshCook/atlas-validation.md).
+> Independent padded tiles/larger domains/detail/dynamic obstacles, production catalogs/rollout,
+> physical and full V2-M7 remain open.
+
+
+> **✅ Conservative dynamic NavMesh overlay Linux reference accepted (2026-12-04):**
+> AI owns up to 64 finite closed AABBs; conservative 3D triangle/chord overlap disables entire faces
+> or validated off-mesh links without changing NXNM geometry/revisions/residency. Canonical no-op,
+> atomic invalid rollback and existing-generation freshness persist through file publication/reload.
+> Actual Core stale/detour and Runtime geometry-ready/retirement cases passed at `550d3954` in
+> manual Action `47327603679`, 72 client/33 headless per link mode (210 executions), zero skips/failures/errors. See [contract and validation](../../Tests/AI/navmesh-blockers-validation.md).
+> Hosts supply clearance-expanded bounds and movement authority. Carving/avoidance, production
+> catalogs/rollout, physical/non-Linux devices and full V2-M7 remain open.

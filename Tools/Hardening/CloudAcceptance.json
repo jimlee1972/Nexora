@@ -26,6 +26,7 @@
       "tests": [
         "ai.navigation_jobs",
         "ai.navmesh_streaming",
+        "ai.navmesh_blockers",
         "ai.navmesh_funnel",
         "ai.navmesh_offmesh_links",
         "ai.navigation_traversal_policy",
@@ -93,7 +94,8 @@
         "gpu_skinning.packet",
         "build.gpu_skinning_profiles",
         "navmesh_cook.native_recast",
-        "build.navmesh_cook_profiles"
+        "build.navmesh_cook_profiles",
+        "navmesh_cook.native_atlas"
       ]
     },
     "headless": {
@@ -115,6 +117,7 @@
       "tests": [
         "ai.navigation_jobs",
         "ai.navmesh_streaming",
+        "ai.navmesh_blockers",
         "ai.navmesh_funnel",
         "ai.navmesh_offmesh_links",
         "ai.navigation_traversal_policy",
@@ -143,7 +146,8 @@
         "build.audio_playback_profiles",
         "build.gpu_skinning_profiles",
         "navmesh_cook.native_recast",
-        "build.navmesh_cook_profiles"
+        "build.navmesh_cook_profiles",
+        "navmesh_cook.native_atlas"
       ]
     }
   }

@@ -4,7 +4,7 @@ The manual [Editor Evidence Audit](../../.github/workflows/editor-evidence-audit
 `distributed-cook-failure` for an already completed failed mimalloc job's scoped JSON artifact.
 The original full run may still be running. Its exact repository/source/run/job/attempt/role,
 artifact name, size and SHA-256 must match. Only bounded regular JSON postmortems are inspected;
-archive contents are never executed. Eight pure ZIP/JSON/metadata refusal guards run in this mode.
+archive contents are never executed. Nine pure ZIP/JSON/metadata refusal guards run in this mode.
 The existing successful Editor package/source/compiler-close contracts retain their own success
 requirements and55 parsing guards.
 
@@ -44,3 +44,10 @@ The earlier85fa Windows failure, readiness, ray, image/nativeOS2x/physical and f
 remain independent and unaccepted. Later passes cannot classify this failure.
 
 [Source-bound original failure and actual inspection receipt](distributed-cook-macos-failure-2026-12-04.json) retains the three validated JSON records and independent collector metadata.
+
+The same original Build also failed Windows Vulkan shipping job145001777154 during
+`actions/upload-artifact` finalization. The log records111,262,781 uploaded bytes and ZIP SHA-256
+`75cf53eb68882d4240b7e25efb3405ccb1b01ce737c6ae203b1ea3c75a41f8b5`, followed by five
+failed finalization attempts returning invalid JSON. Upload transmission and a logged digest do
+not establish a finalized or accepted artifact. This independent failure remains preserved;
+no workflow retry, native rerun, cancellation or successful full-Build claim replaces it.

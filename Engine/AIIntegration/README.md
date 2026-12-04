@@ -85,3 +85,24 @@ NavigationTraversalPolicy into NavigationQueryScheduler::Submit and resubmits/ca
 changes. No physics/action execution is implied. [Native Runtime policy validation](../../Tests/AI/traversal-policy-validation.md)
 passed ✅ both selected Linux client link modes; all four profiles passed standalone policy/metadata/
 Core cases. Full production V2-M7 remains open.
+
+
+`NavMeshCellStreamer::SetBlockers` forwards the owning [conservative availability overlay](../AI/README.md#conservative-dynamic-availability-overlay)
+only after `BindCells`. It can be set before file publication and persists across later loads. This
+is a caller-budgeted synchronous graph rebuild outside `Synchronize` work-count limits; it leaves
+the previous frame's metrics unchanged. `IsReady`/`Metrics().ready` describe selected resident
+**geometry**, even when every face in a tile is blocked. Query/consumer admission independently
+requires active faces and the current generation. Clearing blockers never bypasses mapped/selected/
+ready demand during bounded physical retirement. Hosts provide clearance-expanded bounds and
+actual movement/physics authority. ✅ [Overlay and real Runtime tests](../../Tests/AI/navmesh-blockers-validation.md)
+passed both selected Linux client modes at `550d3954`; all four profiles passed the 210-case
+matrix in [manual Action 47327603679](https://github.com/jimlee1972/Nexora/actions/runs/47327603679), zero skips/failures/errors.
+
+The optional [one-bake NavMeshCook atlas](../NavMeshCook/README.md#one-bake-exact-seam-tile-atlas)
+can supply matching NXNM files for an explicitly aligned Runtime cell catalog. This owner gains
+no cooker/SDK dependency: the host supplies immutable keys and excludes reported empty cells.
+Bit-identical cooked seams do not bypass mapped/selected/ready node admission or generation
+checks. [Actual cooked atlas/Runtime retirement validation](../../Tests/NavMeshCook/atlas-validation.md)
+passed ✅ both selected Linux client link modes at `8524a9fe`; all four profiles passed
+standalone native/Core/streamer/query atlas cases (206 required executions total). Production world
+catalog and full V2-M7 remain open.
