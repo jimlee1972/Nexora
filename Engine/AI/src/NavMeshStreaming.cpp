@@ -38,6 +38,28 @@ Edge Ordered(Vec3 a, Vec3 b) { return Less(a, b) ? Edge{a, b} : Edge{b, a}; }
 NavNodeId Node(NavMeshTileId tile, std::size_t triangle) {
   return (tile << 10U) | static_cast<std::uint32_t>(triangle + 1);
 }
+std::optional<Vec3> ProjectTriangle(const NavMeshTile &tile, std::size_t slot, Vec3 point) {
+  if (!Finite(point))
+    return {};
+  if (slot == 0 || slot > tile.triangles.size())
+    return {};
+  const auto &indices = tile.triangles[slot - 1];
+  const auto a = tile.vertices[indices[0]], b = tile.vertices[indices[1]],
+             c = tile.vertices[indices[2]];
+  const auto area = Area(a, b, c);
+  auto wa = Area(point, b, c) / area, wb = Area(point, c, a) / area;
+  auto wc = 1 - wa - wb;
+  if (wa < -1e-12 || wb < -1e-12 || wc < -1e-12)
+    return {};
+  wa = (std::max)(0.0, wa);
+  wb = (std::max)(0.0, wb);
+  wc = (std::max)(0.0, wc);
+  const auto sum = wa + wb + wc;
+  const Vec3 projected{(wa * a.x + wb * b.x + wc * c.x) / sum,
+                       (wa * a.y + wb * b.y + wc * c.y) / sum,
+                       (wa * a.z + wb * b.z + wc * c.z) / sum};
+  return std::abs(projected.y - point.y) <= 0.5 ? std::optional<Vec3>{projected} : std::nullopt;
+}
 bool ValidTile(const NavMeshTile &tile) {
   if (!ValidKey(tile.key) || tile.vertices.empty() ||
       tile.vertices.size() > MaximumNavTileVertices || tile.triangles.empty() ||
@@ -172,16 +194,28 @@ bool StreamedNavMesh::Publish(NavMeshTile tile) {
   auto replacement = tiles_;
   const auto id = tile.key.id;
   replacement.insert_or_assign(id, std::move(tile));
-  return Replace(std::move(replacement));
+  return Replace(std::move(replacement), links_);
 }
 bool StreamedNavMesh::Unload(NavMeshTileId tile) {
   if (!tiles_.contains(tile))
     return false;
   auto replacement = tiles_;
   replacement.erase(tile);
-  return Replace(std::move(replacement));
+  return Replace(std::move(replacement), links_);
 }
-bool StreamedNavMesh::Replace(std::map<NavMeshTileId, NavMeshTile> replacement) {
+bool StreamedNavMesh::SetOffMeshLinks(std::span<const NavMeshOffMeshLink> links) {
+  if (links.size() > MaximumOffMeshLinks)
+    return false;
+  std::map<NavMeshLinkId, NavMeshOffMeshLink> catalog;
+  for (const auto &link : links)
+    if (!link.id || link.id > MaximumOffMeshLinks || !link.action ||
+        !ValidKey({link.from_tile, 1}) || !ValidKey({link.to_tile, 1}) || !Finite(link.from) ||
+        !Finite(link.to) || !catalog.emplace(link.id, link).second)
+      return false;
+  return catalog == links_ || Replace(tiles_, std::move(catalog));
+}
+bool StreamedNavMesh::Replace(std::map<NavMeshTileId, NavMeshTile> replacement,
+                              std::map<NavMeshLinkId, NavMeshOffMeshLink> links) {
   struct Side final {
     NavNodeId node;
     NavMeshTileId tile;
@@ -191,6 +225,7 @@ bool StreamedNavMesh::Replace(std::map<NavMeshTileId, NavMeshTile> replacement) 
   std::map<NavNodeId, NavNode> nodes;
   std::map<NavRegionId, std::set<NavRegionId>> regions;
   std::map<std::pair<NavNodeId, NavNodeId>, std::array<Vec3, 2>> portals;
+  std::map<std::pair<NavNodeId, NavNodeId>, ActiveLink> active;
   for (const auto &[id, tile] : replacement) {
     regions[id];
     for (std::size_t i = 0; i < tile.triangles.size(); ++i) {
@@ -222,6 +257,51 @@ bool StreamedNavMesh::Replace(std::map<NavMeshTileId, NavMeshTile> replacement) 
     portals.emplace(std::pair{a.node, b.node}, portal);
     portals.emplace(std::pair{b.node, a.node}, std::array{portal[1], portal[0]});
   }
+  const auto endpoint = [&](NavMeshTileId id,
+                            Vec3 point) -> std::optional<std::pair<NavNodeId, Vec3>> {
+    const auto &tile = replacement.at(id);
+    std::optional<std::pair<NavNodeId, Vec3>> result;
+    double nearest = std::numeric_limits<double>::infinity();
+    for (std::size_t i = 0; i < tile.triangles.size(); ++i) {
+      const auto projected = ProjectTriangle(tile, i + 1, point);
+      if (projected && std::abs(projected->y - point.y) < nearest) {
+        result = std::pair{Node(id, i), *projected};
+        nearest = std::abs(projected->y - point.y);
+      }
+    }
+    return result;
+  };
+  for (const auto &[id, link] : links) {
+    if (!replacement.contains(link.from_tile) || !replacement.contains(link.to_tile))
+      continue;
+    const auto from = endpoint(link.from_tile, link.from), to = endpoint(link.to_tile, link.to);
+    if (!from || !to || from->first == to->first)
+      return false;
+    // Reserve slots513..1022 for two stable endpoint anchors per globally unique link ID.
+    const auto slot = static_cast<NavNodeId>(513 + 2 * (id - 1));
+    const auto a = (link.from_tile << 10U) | slot;
+    const auto b = (link.to_tile << 10U) | (slot + 1);
+    nodes.emplace(a, NavNode{a, link.from_tile, from->second, {b}});
+    nodes.emplace(b, NavNode{b, link.to_tile, to->second, {to->first}});
+    nodes.at(from->first).neighbours.push_back(a);
+    if (link.from_tile != link.to_tile)
+      regions[link.from_tile].insert(link.to_tile);
+    active.emplace(std::pair{a, b}, ActiveLink{from->first,
+                                               to->first,
+                                               {id, link.action, false, link.from_tile,
+                                                link.to_tile, from->second, to->second}});
+    if (link.bidirectional) {
+      nodes.at(to->first).neighbours.push_back(b);
+      nodes.at(b).neighbours.push_back(a);
+      nodes.at(a).neighbours.push_back(from->first);
+      if (link.from_tile != link.to_tile)
+        regions[link.to_tile].insert(link.from_tile);
+      active.emplace(std::pair{b, a}, ActiveLink{to->first,
+                                                 from->first,
+                                                 {id, link.action, true, link.to_tile,
+                                                  link.from_tile, to->second, from->second}});
+    }
+  }
   std::vector<NavRegion> graph_regions;
   std::vector<NavNode> graph_nodes;
   for (const auto &[id, neighbours] : regions)
@@ -235,6 +315,8 @@ bool StreamedNavMesh::Replace(std::map<NavMeshTileId, NavMeshTile> replacement) 
     return false;
   tiles_.swap(replacement);
   portals_.swap(portals);
+  links_.swap(links);
+  active_links_.swap(active);
   return true;
 }
 std::optional<NavMeshTileKey> StreamedNavMesh::Resident(NavMeshTileId tile) const {
@@ -242,28 +324,8 @@ std::optional<NavMeshTileKey> StreamedNavMesh::Resident(NavMeshTileId tile) cons
   return at == tiles_.end() ? std::optional<NavMeshTileKey>{} : at->second.key;
 }
 std::optional<Vec3> StreamedNavMesh::Project(NavNodeId node, Vec3 point) const {
-  if (!Finite(point))
-    return {};
   const auto tile = tiles_.find(node >> 10U);
-  const auto slot = node & 1023U;
-  if (tile == tiles_.end() || slot == 0 || slot > tile->second.triangles.size())
-    return {};
-  const auto &indices = tile->second.triangles[slot - 1];
-  const auto a = tile->second.vertices[indices[0]], b = tile->second.vertices[indices[1]],
-             c = tile->second.vertices[indices[2]];
-  const auto area = Area(a, b, c);
-  auto wa = Area(point, b, c) / area, wb = Area(point, c, a) / area;
-  auto wc = 1 - wa - wb;
-  if (wa < -1e-12 || wb < -1e-12 || wc < -1e-12)
-    return {};
-  wa = (std::max)(0.0, wa);
-  wb = (std::max)(0.0, wb);
-  wc = (std::max)(0.0, wc);
-  const auto sum = wa + wb + wc;
-  const Vec3 projected{(wa * a.x + wb * b.x + wc * c.x) / sum,
-                       (wa * a.y + wb * b.y + wc * c.y) / sum,
-                       (wa * a.z + wb * b.z + wc * c.z) / sum};
-  return std::abs(projected.y - point.y) <= 0.5 ? std::optional<Vec3>{projected} : std::nullopt;
+  return tile == tiles_.end() ? std::nullopt : ProjectTriangle(tile->second, node & 1023U, point);
 }
 std::optional<NavNodeId> StreamedNavMesh::Locate(Vec3 point) const {
   std::optional<NavNodeId> result;

@@ -7376,3 +7376,14 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > H264 regressions; all four passed configured SDK/stripping graphs. See
 > [contract and validation](../../Tests/MediaDecoder/audio-decoder-validation.md). Physical audibility,
 > muxed A/V/device clocks, gapless encoder-priming continuity, live/DRM and full V2-M9 remain open.
+
+
+> **Typed NavMesh off-mesh routes authored — validation pending (2026-12-04):** A copied bounded
+> directed/bidirectional catalog activates stable anchor pairs only while both endpoint tiles are
+> resident. Atomic topology changes invalidate immutable scheduled-query results. ResolveRoute emits
+> surface-funnel legs with explicit gameplay action handoffs; surface-only APIs refuse connectors.
+> The Runtime owner checks mapped/selected/ready endpoints even during delayed physical retirement.
+> Real graph/worker/capacity/island/direction and Runtime file/residency cases enter66client/28headless
+> per link mode (188 executions), pending manual acceptance. See
+> [contract and validation](../../Tests/AI/navmesh-offmesh-validation.md). Gameplay action execution,
+> agent ability/collision/animation, Recast/clearance/obstacles, production authoring and full V2-M7 remain open.

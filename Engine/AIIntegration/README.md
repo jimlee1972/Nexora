@@ -56,3 +56,20 @@ hot revision replacement, dynamic obstacle processing or production graph accept
 [manual Build 47156396622](https://github.com/jimlee1972/Nexora/actions/runs/47156396622). See the
 [actual Runtime/Core/file cases and source-bound receipt](../../Tests/Runtime/navmesh-cell-streaming-validation.md).
 Full production V2-M7 and physical-device acceptance remain open.
+
+
+## Explicit off-mesh route handoff
+
+After BindCells, SetOffMeshLinks copies only catalogs whose endpoint tile IDs belong to that bound
+Runtime catalog. It is an explicit caller-budgeted topology rebuild outside the existing Synchronize
+work-count limits. No active load or query worker borrows the catalog/owner. Changing links advances
+mesh generation; late old query results remain stale. Dormant links activate when both endpoint
+surfaces load and retire when either unloads.
+
+ResolveRoute checks current generation and at most16,894 actual graph nodes; each face and connector
+must belong to a selected/ready tile before delegating the typed surface/action resolver. It rejects
+unselected endpoints immediately even while their physical tiles remain resident. The existing
+Resolve stays surface-only and refuses action paths. Gameplay alone decides whether/when/how to
+execute the opaque traversal action; this owner never moves a character or flattens a gap into a
+walk. [Native worker/file/residency route validation](../../Tests/AI/navmesh-offmesh-validation.md)
+is pending. Agent ability/collision/animation, clearance/cooking/obstacles and full V2-M7 remain open.
