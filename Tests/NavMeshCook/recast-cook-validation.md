@@ -6,6 +6,7 @@ and emits the existing strict NXNM v1 triangle profile. AI remains Core-only.
 `navmesh_cook.native_recast` requires actual SDK raster/filter/compact/erosion/regions/contours/
 poly results: flat floor routing, radius-dependent boundary erosion, complete erosion, low ceiling
 versus short/tall agents, slope cutoff, climb-dependent step connectivity, invalid/numeric/grid/
+source profile resolution versus the unchanged45-degree output gate,
 source/key caps, output quota refusal without truncation and repeated canonical byte equality.
 Owning geometry is consumed after input release. A real Core worker cooks copied inputs, writes
 canonical NXNM bytes, then actual directory/streamer Core jobs publish them. The existing budgeted

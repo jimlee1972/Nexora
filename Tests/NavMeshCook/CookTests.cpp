@@ -88,8 +88,16 @@ void ActualProfiles() {
   Require(steep.error == CookError::EmptySurface && !steep.tile,
           "native walkable normal cutoff removes steep source");
   slope.maximum_slope = 40;
+  // Contour height quantization can steepen thin triangles beyond the unchanged NXNM limit.
+  // Coarse SDK output must either pass the existing strict gate or refuse as incompatible.
+  const auto coarse = Cook({1, 1}, ramp.vertices, ramp.triangles, slope);
+  Require((coarse.error == CookError::None && coarse.tile &&
+           Route(*coarse.tile, {3, 1.5, 4}, {9, 4.5, 4})) ||
+              (coarse.error == CookError::IncompatibleSurface && !coarse.tile),
+          "coarse voxel ramp never bypasses strict surface admission");
+  slope.cell_height = .05F;
   Require(Route(Success(ramp, slope), {3, 1.5, 4}, {9, 4.5, 4}),
-          "larger valid slope profile retains actual ramp route");
+          "adequate height resolution retains actual ramp route under strict surface limit");
   Geometry step;
   step.Quad({0, 0, 0}, {0, 0, 8}, {6, 0, 8}, {6, 0, 0});
   step.Quad({6, .1, 0}, {6, .1, 8}, {12, .1, 8}, {12, .1, 0});
