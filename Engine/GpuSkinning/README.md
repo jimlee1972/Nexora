@@ -68,8 +68,9 @@ borrowed: never destroy it or retain an untracked consumer. Result retirement wa
 before freeing native buffers; it may block and requires a healthy device. Submission failure
 attempts a device drain and propagates RHI errors. Hosts own device-loss recovery and shutdown.
 
-[Native and portable validation](../../Tests/GpuSkinning/gpu-skinning-validation.md) is pending.
-The authored scope separates Linux/Windows native software execution from macOS C++/offline Metal
-compilation. Metal device execution, physical-GPU quality/performance, GPU pose sampling, general
+✅ [Native and portable validation](../../Tests/GpuSkinning/gpu-skinning-validation.md) passed at
+`211065da`:174 regular plus28 focused executions, zero selected skips/failures/errors. Four
+Linux/Windows profiles executed native software compute; two macOS profiles compiled C++ and actual
+offline Apple Metal shaders. The source-bound receipt preserves this bounded acceptance scope. Metal device execution, physical-GPU quality/performance, GPU pose sampling, general
 mesh draw/RenderGraph batching, authoring/cook/plugin integration, broader animation profiles and
 full V2-M8/GFX gates remain open. No Showcase, 2D or Editor work is included.

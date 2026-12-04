@@ -123,7 +123,10 @@ palette/mesh packing and nine feature graphs to the regular174-case matrix. A se
 GPU Skinning Reference matrix (gpu_skinning=true on this existing manual entry) requires
 Linux/Windows software native execution and macOS C++/offline
 Metal compilation,28 selected cases with SDK/driver/shader receipts. Both current-source matrices
-are pending; historical168-case acceptance retains its source/recipe. No Metal device or physical
+passed ✅ at `211065da` in manual [Cloud Action47293750627](https://github.com/jimlee1972/Nexora/actions/runs/47293750627):
+174 regular plus28 focused executions, zero selected skips/failures/errors. The
+[source-bound receipt](../../Tests/Hardening/gpu-skinning-native-acceptance-2026-12-04.json) preserves all
+ten successful jobs and artifact hashes; historical168-case acceptance retains its source/recipe. No Metal device or physical
 performance acceptance is inferred.
 The native gate
 `RunCloudAcceptance.py` checks clean exact source, configured source root/backend flags, exact

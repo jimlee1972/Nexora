@@ -211,4 +211,5 @@ DXIL artifacts. Fixed slabs avoid unsupported DX12 root-buffer length queries; r
 finite checks and output flags preserve bounded access. This optional compute entry complements
 the existing NexoraSkinPosition vertex helper; it changes no default material/shading path.
 [Native execution and offline Metal compilation](../Tests/GpuSkinning/gpu-skinning-validation.md)
-are pending; full GPU pose/rendering/performance gates remain open.
+passed ✅ four Vulkan/DX12 software execution profiles and two macOS offline Apple Metal compilation
+profiles; full GPU pose/rendering/performance gates remain open.
