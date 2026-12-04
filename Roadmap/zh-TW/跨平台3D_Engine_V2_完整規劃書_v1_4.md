@@ -7613,3 +7613,14 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 十組 ZIP／source／recipe／JUnit／SDK／Shader 已獨立核對，含五組實際 Apple Metal 離線編譯產物。詳見[契約與驗證](../../Tests/GpuSkinning/additive-pose-validation.md)。
 > 多層 GPU additive、正式時鐘／狀態／事件／歷史／cook／draw、實機／Metal 裝置／效能及完整 M8／GFX
 > 維持未完成。
+
+
+> **Authored 角色播放已實作，待原生驗收（2026-12-04）：**
+> 現有可選 AnimationIntegration bridge 新增64個明確由遊戲選擇的 clip、壓縮 TRS 時鐘、
+> incoming-only root／事件、可見慣性切換與單一實際 motor。Catalog 世代、嚴格 tick、
+> 零時間 bootstrap／seek／reset 及串流暫停維持交易邊界；palette／quota／motor 失敗保留
+> actor／歷史／時鐘／事件以供同 tick 重試。已準備解析式 Idle／Walk／Run、完整 palette、
+> 實際 yaw／碰撞、1,024 tick 重播、精確 catalog／sample／event 上限及八組 graph／裁切，
+> 尚待286項手動雲端驗收。詳見[契約與驗證](../../Tests/Runtime/authored-character-player-validation.md)。
+> 自動狀態條件／graph、marker／additive／retarget／GPU adapter、美術製作／cook、實機／效能
+> 與完整 V2-M8 維持未完成。
