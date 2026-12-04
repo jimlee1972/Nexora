@@ -2,6 +2,10 @@ name: Cloud Priorities Integration Acceptance
 on:
   workflow_dispatch:
     inputs:
+      native_network:
+        description: Also run focused Linux/macOS mimalloc native networking acceptance
+        type: boolean
+        default: false
       gpu_skinning:
         description: Also run native GPU skinning and offline Metal reference acceptance
         type: boolean
@@ -207,3 +211,6 @@ jobs:
   gpu-skinning:
     if: github.event_name == 'workflow_dispatch' && inputs.gpu_skinning && !inputs.native_2d_diagnostics
     uses: ./.github/workflows/gpu-skinning.yml
+  native-network:
+    if: github.event_name == 'workflow_dispatch' && inputs.native_network && !inputs.native_2d_diagnostics
+    uses: ./.github/workflows/native-network.yml

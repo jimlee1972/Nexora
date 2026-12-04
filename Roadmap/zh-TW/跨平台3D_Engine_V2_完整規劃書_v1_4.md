@@ -7510,3 +7510,12 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > [契約與驗收](../../Tests/GpuSkinning/synchronized-skinning-validation.md)。多路／additive／慣性／
 > retarget／root-motion／事件／繪製／cook、實機／Metal 裝置／效能、非同步 RHI 與完整
 > V2-M8／GFX gate 仍開放。
+
+
+> **原生 UDP Linux／macOS 存活驗收 gate 已備妥；待驗收（2026-12-04）：**
+> 保留原始 macOS mimalloc 失敗紀錄、5ms 心跳／25ms 逾時／100tick 與目前1ms kernel 排程節奏。
+> 新增實際雙向有界 ping／pong、無應用封包與 silent／遺失 Close 精確邊界；另行量測舊式不等待
+> 的診斷實驗，其關閉結果不算原生測試成功。四組獨立 headless Linux／macOS link mode 要求真正
+> mimalloc／OpenSSL、各19案例與50次原始 UDP 重跑（276次專項），另有240次一般回歸（共516次待驗收）。
+> 詳見[範圍與證據](../../Tests/Network/native-udp-liveness-cloud-validation.md)。Windows、實機、
+> hosted／listener／key／PKI／NAT／物理 prediction 與完整 V2 gate 仍開放。

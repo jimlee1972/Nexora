@@ -290,3 +290,16 @@ The Linux [continuous headless harness](../../Tools/Hardening/README.md) additio
 long-lived AI/DTLS/mapping/process-metric workload and strict uninterrupted evidence collection.
 It is unbuilt/unexecuted pending explicit manual acceptance and does not replace cross-device/fleet
 gates or claim actual 24h success.
+
+
+## Focused Linux/macOS native liveness acceptance
+
+The [cloud liveness gate](../../Tests/Network/native-udp-liveness-cloud-validation.md) retains the
+original5ms heartbeat/25ms timeout/100tick assertion and existing1ms kernel turn. Transparent native
+send observation additionally requires bounded positive ping/pong traffic in both directions,
+no application delivery and exact24/25ms silent/lost-close boundaries. Production transport,
+caller-pump deadlines, ownership and DTLS policies are unchanged. A separate unpaced diagnostic
+measures old-fixture closure/real elapsed time and never contributes to passing native test counts.
+Four isolated Linux/macOS link-mode profiles require mimalloc/OpenSSL, nineteen Core/Network cases
+plus fifty original UDP repetitions each (276), with no skips. All276 focused plus240 regular cloud
+executions are pending. Windows, physical-device and full V2 networking/delivery gates remain open.
