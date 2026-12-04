@@ -340,7 +340,10 @@ Physical/Metal-device/performance and full V2 gates remain open.
 Optional manual input native_network invokes the [Linux/macOS liveness matrix](../../Tests/Network/native-udp-liveness-cloud-validation.md).
 It requires explicit mimalloc/OpenSSL and19 no-skip Core/Network cases plus50 exact original UDP
 repetitions per four headless link-mode profiles (276 focused), retaining240 regular regressions.
-All516 are pending. Original deadlines/current1ms pacing and failure assertion remain unchanged;
+All516 passed ✅ at `b011230e` in [manual Cloud Action 47369751363](https://github.com/jimlee1972/Nexora/actions/runs/47369751363), zero selected skips/failures/errors.
+The [source-bound receipt](../../Tests/Hardening/native-network-macos-liveness-acceptance-2026-12-04.json) retains eight actual successful jobs,
+independently verified artifact/JUnit/log/source/SDK identities and measured unpaced diagnostics
+excluded from the successful native count. Original deadlines/current1ms pacing and failure assertion remain unchanged;
 actual native control/timeout proofs,51 source-bound JUnit/log pairs per profile, SDK/compile/closure
 identities and separate unpaced diagnostic measurements are mandatory. Physical/Windows/full gates
 remain open; diagnostics never count as passing native tests.

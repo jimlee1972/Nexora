@@ -302,4 +302,8 @@ caller-pump deadlines, ownership and DTLS policies are unchanged. A separate unp
 measures old-fixture closure/real elapsed time and never contributes to passing native test counts.
 Four isolated Linux/macOS link-mode profiles require mimalloc/OpenSSL, nineteen Core/Network cases
 plus fifty original UDP repetitions each (276), with no skips. All276 focused plus240 regular cloud
-executions are pending. Windows, physical-device and full V2 networking/delivery gates remain open.
+executions passed ✅ at `b011230e` in [manual Cloud Action 47369751363](https://github.com/jimlee1972/Nexora/actions/runs/47369751363), zero selected skips/
+failures/errors. Actual macOS unpaced diagnostics reproduced `Monolithic:8/50 closures; Modular:1/50 closures`; all51 paced original UDP
+executions per native profile passed. The [source-bound receipt](../../Tests/Hardening/native-network-macos-liveness-acceptance-2026-12-04.json)
+retains eight verified successful jobs/artifacts, SDK/JUnit/raw-log/source identities and diagnostic
+measurements excluded from successful test counts. Windows, physical-device and full V2 networking/delivery gates remain open.
