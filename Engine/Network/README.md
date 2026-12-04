@@ -321,5 +321,11 @@ The [Windows cloud gate](../../Tests/Network/native-windows-cloud-validation.md)
 CTest executable identity instead of Unix path assumptions, explicit MSVC/mimalloc/OpenSSL and
 actual Windows runtime DLL/CLI identities. All six Linux/macOS/Windows link-mode profiles retain19
 Core/Network cases and50 original UDP repetitions each, unchanged deadlines/pacing and no-skip
-policy. All414 focused plus240 regular executions are pending. Physical-device, hosted production,
+policy. All414 focused plus240 regular executions passed ✅ at `e6c28004` in
+[manual Cloud Action 47374483409](https://github.com/jimlee1972/Nexora/actions/runs/47374483409),654 required executions with zero selected skips/failures/errors.
+The [source-bound receipt](../../Tests/Hardening/native-network-windows-cloud-acceptance-2026-12-04.json) retains ten actual successful jobs and
+independently verified artifact/SDK/runtime/CTest-command/source/JUnit/raw-log identities. Windows
+Modular/Monolithic each passed69 actual executions, including real IPv4/IPv6/DTLS/process/session/
+diagnostics/allocator checks and50 original UDP repeats. This accepts the bounded Windows cloud
+reference; physical-device and broader production/V2 capabilities remain open. Physical-device, hosted production,
 listener/key/PKI/NAT/physics and full V2 gates remain open.

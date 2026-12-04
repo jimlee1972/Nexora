@@ -2777,10 +2777,13 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > hosted／listener／key／PKI／NAT／物理 prediction 與完整 V2 gate 仍開放。
 
 
-> **Windows 原生網路雲端 gate 已備妥；待驗收（2026-12-04）：**
+> **✅ Windows 原生網路雲端參考實作已驗收（2026-12-04）：**
 > 將既有 headless mimalloc／OpenSSL 矩陣擴至 Windows Modular／Monolithic，使用真正 MSVC 與
 > hosted 完整 SDK／runtime DLL 身分。執行檔綁定實際 CTest 指令，SDK library 綁定 imported target；
 > 正式 transport、原始19案例／50次 UDP 重跑／心跳／逾時／零跳過斷言維持不變。
-> 六組 Linux／macOS／Windows profile 要求414次專項與240次一般案例（共654次待驗收）。詳見
+> 六組 Linux／macOS／Windows profile 已於 `e6c28004` 手動 Action `47374483409` 通過
+>414次專項與240次一般案例：共654次、零選定跳過／失敗／錯誤；兩組 Windows 實際執行
+> IPv4／IPv6／DTLS／process／session／diagnostics／allocator 與各50次 UDP 重跑，已獨立核對
+> 選定 SDK／runtime／CTest／JUnit／原始日誌身分。詳見
 > [範圍與證據](../../Tests/Network/native-windows-cloud-validation.md)。實機、hosted／listener／
 > key／PKI／NAT／物理 prediction 與完整 V2 gate 仍開放。

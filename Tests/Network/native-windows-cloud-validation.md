@@ -1,4 +1,4 @@
-# Native Windows networking cloud acceptance — pending
+# Native Windows networking cloud acceptance — selected cloud reference accepted ✅
 
 The [prior Linux/macOS liveness gate](native-udp-liveness-cloud-validation.md) accepted516 required
 executions and retained the actual macOS unpaced-clock diagnostic. This extension adds actual
@@ -10,7 +10,17 @@ The manual focused matrix now contains six headless profiles across Linux/macOS/
 requires the same19 Core/Network cases, including real IPv4/IPv6, DTLS, independent processes,
 logical session replay isolation, authenticated diagnostics and actual allocator behavior, plus50
 additional original UDP repetitions. IPv6/DTLS or any other required skip is a failure. All414
-focused plus240 regular executions (654 total) are pending. Unpaced50-attempt diagnostics remain
+focused plus240 regular executions (654 total) passed ✅ at exact source `e6c28004c15a6ca878626b5b31bfbc32c005de22` in
+[manual Cloud Action 47374483409](https://github.com/jimlee1972/Nexora/actions/runs/47374483409), zero selected skips/failures/errors. Six actual mimalloc/OpenSSL
+native profiles each passed19 baseline cases and50 original UDP repetitions. Two Windows profiles
+passed138 actual executions including IPv4/IPv6/DTLS/process/session/diagnostics/allocator oracles.
+All306 focused JUnit/log pairs and their bounded-control/deadline proofs were independently checked,
+alongside selected SDK/configuration/header/source/binary/CTest-binding identities. Windows SDK DLL/
+CLI records matched the selected SDK; source/recipe CRLF hashes derive from exact Git LF bytes.
+Ten downloaded ZIPs matched GitHub SHA256 metadata and all earlier regular requirements remained
+mandatory. [PR909](https://github.com/jimlee1972/Nexora/pull/909) merged as `32e9bd37229bbd4355917158ccff2d3f32487fd7` with its identical
+tested tree; the [durable receipt](../Hardening/native-network-windows-cloud-acceptance-2026-12-04.json) retains ten successful jobs, actual SDK/
+runtime identities, raw-log/JUnit hashes and separate unpaced diagnostic measurements. Unpaced50-attempt diagnostics remain
 separate measurements and never count as passing native tests.
 
 Windows runner provisioning is verified in the official [installer source](https://github.com/actions/runner-images/blob/main/images/windows/scripts/build/Install-OpenSSL.ps1):
