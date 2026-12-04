@@ -203,7 +203,9 @@ void Portable() {
           "physical closure during pump releases every queue");
   auto Reject = [&](DatagramRouterOptions invalid) {
     auto t = std::make_shared<Trace>();
-    Require(!CreateDatagramRouter(std::make_unique<Model>(t), invalid) && !t->open,
+    // Function parameter destruction may wait until the caller's full expression ends.
+    const auto rejected = CreateDatagramRouter(std::make_unique<Model>(t), invalid);
+    Require(!rejected && !t->open && t->physical_closes == 1,
             "invalid options consume socket ownership without exposing half-state");
   };
   for (unsigned field = 0; field < 6; ++field)
