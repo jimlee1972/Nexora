@@ -1,0 +1,422 @@
+{
+  "run": 47332033079,
+  "source_sha": "63ddb3d0a5cb621c3c8e6bdcd593b0a12dab8769",
+  "recipe_sha256": "7f0ebdbab2b0fab48dd74d691316c89974ae7cfb57a2efc879520f939df624b3",
+  "configuration": "Development",
+  "verified_native_profiles": [
+    {
+      "profile": "headless",
+      "link_mode": "Monolithic",
+      "passed": 34,
+      "recast_sdk": {
+        "headers": {
+          "Recast.h": "f211442f0160c88b8a8e6a1c4d63e2120c6ff4c1d84454d299a5a0eba059f5c9",
+          "RecastAlloc.h": "29738a8e6b8da8359c119d20768f77fe60b797c6924a6f421c1c6810145967c9",
+          "RecastAssert.h": "1a967733f4b51558ace6abd313b0063b8a3a660729b773bb754ab93f9ae87292",
+          "RecastDebugDraw.h": "3a0acd5a6d78c3819ab51aa0b657000756c0cda86bc6592f3e1972669149bb6a",
+          "RecastDump.h": "851967e30eedcde9f344589d7b91e0faeaa7e6923ed55e5564335ed4dfa5ee7c"
+        },
+        "library": "libRecast.so.1.6.0debian0",
+        "library_sha256": "bb44b69208262559c17fdedd6041d2a173cbd59c36c347949deaa145236e27f7",
+        "native_execution": false,
+        "package": "librecast-dev",
+        "version": "1.6.0+dfsg-3"
+      },
+      "ffmpeg_sdk": {
+        "components": {
+          "libavcodec": {
+            "library": "libavcodec.so.62.11.100",
+            "sha256": "17e718d5f4fe2289c61b04ef0e4462cf50542a340ddc8c1bb16524503d721a8d",
+            "version": "62.11.100"
+          },
+          "libavformat": {
+            "library": "libavformat.so.62.3.100",
+            "sha256": "bc8e35d422afa7f0b6b3396843ee29c2c406d18b6a23945da1d0f9ffa8a65d24",
+            "version": "62.3.100"
+          },
+          "libavutil": {
+            "library": "libavutil.so.60.8.100",
+            "sha256": "083199e7859f6af790bdbc013cfce77fa1be1c138a15038c624aebcb2048534e",
+            "version": "60.8.100"
+          },
+          "libswscale": {
+            "library": "libswscale.so.9.1.100",
+            "sha256": "1b128ae71434c15a1fb2435263dce0c68e4192e9f27d889ece691ce2f7100c1e",
+            "version": "9.1.100"
+          }
+        },
+        "native_execution": false
+      },
+      "paragraph_sdk": {
+        "components": {
+          "icu-i18n": {
+            "library": "libicui18n.so.78.2",
+            "sha256": "bdfb9c9556fd0352279cc0ffe97efc70dc98db8eb1048194fb777b7b00b6a069",
+            "version": "78.2"
+          },
+          "icu-uc": {
+            "library": "libicuuc.so.78.2",
+            "sha256": "6dbe66eb96bf73b2d7bc4f1d3181df2c7f139fc2115851460ff09762e1e0185c",
+            "version": "78.2"
+          }
+        },
+        "fonts": {
+          "DejaVuSans.ttf": "b4c632e3cdf9acc7f28758fb5a323c8524d7fc6660d46904d9b6cbe2809c419c",
+          "DejaVuSerif.ttf": "a52c2a69dfc93d0b511b98c1019a57eb3d6a62d328bdf1387f00851b02e3a315"
+        },
+        "native_execution": false
+      },
+      "skipped": 0,
+      "failed": 0,
+      "errors": 0,
+      "artifact_id": "15838784677",
+      "artifact_zip_sha256": "a4f13d0e59783c31c8f38f141dc083b4b3cb8b617115fb3526cd6e19e04c3a89",
+      "evidence_sha256": {
+        "cloud-headless/cloud-acceptance/ffmpeg-sdk.json": "c4df80e79e03d86e47e3d8db9cbc1aea8afff0fc8bb560de41ebfbb5b1997b6d",
+        "cloud-headless/cloud-acceptance/headless.json": "9db7caa096701dd40e0edaab0ab0ae52c11bdf01d6e0a51471ec1eab13e672c3",
+        "cloud-headless/cloud-acceptance/headless.xml": "e669bcfe6e373692cfe55d423776a1ed8b134128c62c09cdc16240b3b4a6943c",
+        "cloud-headless/cloud-acceptance/onnx-sdk.json": "d2962287db82bc3a28e9a4a316f6bee475dbf036c0f7c60526192a0dcb9cd3ec",
+        "cloud-headless/cloud-acceptance/paragraph-sdk.json": "f2d3f06a4d1cf973568fdc9caad3568fa626fe7782cee914af31f8069a925c89",
+        "cloud-headless/cloud-acceptance/recast-sdk.json": "53b31e94850f56a9c5cfc033935a88b34ff4c88a1763042b81ee8c41ee5e5d5f"
+      }
+    },
+    {
+      "profile": "client",
+      "link_mode": "Modular",
+      "passed": 74,
+      "recast_sdk": {
+        "headers": {
+          "Recast.h": "f211442f0160c88b8a8e6a1c4d63e2120c6ff4c1d84454d299a5a0eba059f5c9",
+          "RecastAlloc.h": "29738a8e6b8da8359c119d20768f77fe60b797c6924a6f421c1c6810145967c9",
+          "RecastAssert.h": "1a967733f4b51558ace6abd313b0063b8a3a660729b773bb754ab93f9ae87292",
+          "RecastDebugDraw.h": "3a0acd5a6d78c3819ab51aa0b657000756c0cda86bc6592f3e1972669149bb6a",
+          "RecastDump.h": "851967e30eedcde9f344589d7b91e0faeaa7e6923ed55e5564335ed4dfa5ee7c"
+        },
+        "library": "libRecast.so.1.6.0debian0",
+        "library_sha256": "bb44b69208262559c17fdedd6041d2a173cbd59c36c347949deaa145236e27f7",
+        "native_execution": false,
+        "package": "librecast-dev",
+        "version": "1.6.0+dfsg-3"
+      },
+      "ffmpeg_sdk": {
+        "components": {
+          "libavcodec": {
+            "library": "libavcodec.so.62.11.100",
+            "sha256": "17e718d5f4fe2289c61b04ef0e4462cf50542a340ddc8c1bb16524503d721a8d",
+            "version": "62.11.100"
+          },
+          "libavformat": {
+            "library": "libavformat.so.62.3.100",
+            "sha256": "bc8e35d422afa7f0b6b3396843ee29c2c406d18b6a23945da1d0f9ffa8a65d24",
+            "version": "62.3.100"
+          },
+          "libavutil": {
+            "library": "libavutil.so.60.8.100",
+            "sha256": "083199e7859f6af790bdbc013cfce77fa1be1c138a15038c624aebcb2048534e",
+            "version": "60.8.100"
+          },
+          "libswscale": {
+            "library": "libswscale.so.9.1.100",
+            "sha256": "1b128ae71434c15a1fb2435263dce0c68e4192e9f27d889ece691ce2f7100c1e",
+            "version": "9.1.100"
+          }
+        },
+        "native_execution": false
+      },
+      "paragraph_sdk": {
+        "components": {
+          "icu-i18n": {
+            "library": "libicui18n.so.78.2",
+            "sha256": "bdfb9c9556fd0352279cc0ffe97efc70dc98db8eb1048194fb777b7b00b6a069",
+            "version": "78.2"
+          },
+          "icu-uc": {
+            "library": "libicuuc.so.78.2",
+            "sha256": "6dbe66eb96bf73b2d7bc4f1d3181df2c7f139fc2115851460ff09762e1e0185c",
+            "version": "78.2"
+          }
+        },
+        "fonts": {
+          "DejaVuSans.ttf": "b4c632e3cdf9acc7f28758fb5a323c8524d7fc6660d46904d9b6cbe2809c419c",
+          "DejaVuSerif.ttf": "a52c2a69dfc93d0b511b98c1019a57eb3d6a62d328bdf1387f00851b02e3a315"
+        },
+        "native_execution": false
+      },
+      "skipped": 0,
+      "failed": 0,
+      "errors": 0,
+      "artifact_id": "15838654491",
+      "artifact_zip_sha256": "eb22aed7843234ac67da7af158563600c024dacb88ff04a349da0d9f892df435",
+      "evidence_sha256": {
+        "cloud-client/cloud-acceptance/client.json": "0a1c60dd290a930a9fa70979dde3fa17fc2566538f610cf908851c9571cf31c9",
+        "cloud-client/cloud-acceptance/client.xml": "1f3f9dfb2be0eb6ff5b7b845e984b36a2340e38b430fb75638067c177085f634",
+        "cloud-client/cloud-acceptance/ffmpeg-sdk.json": "c4df80e79e03d86e47e3d8db9cbc1aea8afff0fc8bb560de41ebfbb5b1997b6d",
+        "cloud-client/cloud-acceptance/onnx-sdk.json": "d2962287db82bc3a28e9a4a316f6bee475dbf036c0f7c60526192a0dcb9cd3ec",
+        "cloud-client/cloud-acceptance/paragraph-sdk.json": "f2d3f06a4d1cf973568fdc9caad3568fa626fe7782cee914af31f8069a925c89",
+        "cloud-client/cloud-acceptance/recast-sdk.json": "53b31e94850f56a9c5cfc033935a88b34ff4c88a1763042b81ee8c41ee5e5d5f",
+        "cloud-client-off/stripping.json": "5573df46700c6dc758c911f72de9f83bb2a96cbfeae903292e856d51cad977dc",
+        "cloud-client-off/targets.txt": "53465553fcd3b9d2050691e7bdee512e6e92d1d603f20bbd523c29f0f3941759"
+      }
+    },
+    {
+      "profile": "client",
+      "link_mode": "Monolithic",
+      "passed": 74,
+      "recast_sdk": {
+        "headers": {
+          "Recast.h": "f211442f0160c88b8a8e6a1c4d63e2120c6ff4c1d84454d299a5a0eba059f5c9",
+          "RecastAlloc.h": "29738a8e6b8da8359c119d20768f77fe60b797c6924a6f421c1c6810145967c9",
+          "RecastAssert.h": "1a967733f4b51558ace6abd313b0063b8a3a660729b773bb754ab93f9ae87292",
+          "RecastDebugDraw.h": "3a0acd5a6d78c3819ab51aa0b657000756c0cda86bc6592f3e1972669149bb6a",
+          "RecastDump.h": "851967e30eedcde9f344589d7b91e0faeaa7e6923ed55e5564335ed4dfa5ee7c"
+        },
+        "library": "libRecast.so.1.6.0debian0",
+        "library_sha256": "bb44b69208262559c17fdedd6041d2a173cbd59c36c347949deaa145236e27f7",
+        "native_execution": false,
+        "package": "librecast-dev",
+        "version": "1.6.0+dfsg-3"
+      },
+      "ffmpeg_sdk": {
+        "components": {
+          "libavcodec": {
+            "library": "libavcodec.so.62.11.100",
+            "sha256": "17e718d5f4fe2289c61b04ef0e4462cf50542a340ddc8c1bb16524503d721a8d",
+            "version": "62.11.100"
+          },
+          "libavformat": {
+            "library": "libavformat.so.62.3.100",
+            "sha256": "bc8e35d422afa7f0b6b3396843ee29c2c406d18b6a23945da1d0f9ffa8a65d24",
+            "version": "62.3.100"
+          },
+          "libavutil": {
+            "library": "libavutil.so.60.8.100",
+            "sha256": "083199e7859f6af790bdbc013cfce77fa1be1c138a15038c624aebcb2048534e",
+            "version": "60.8.100"
+          },
+          "libswscale": {
+            "library": "libswscale.so.9.1.100",
+            "sha256": "1b128ae71434c15a1fb2435263dce0c68e4192e9f27d889ece691ce2f7100c1e",
+            "version": "9.1.100"
+          }
+        },
+        "native_execution": false
+      },
+      "paragraph_sdk": {
+        "components": {
+          "icu-i18n": {
+            "library": "libicui18n.so.78.2",
+            "sha256": "bdfb9c9556fd0352279cc0ffe97efc70dc98db8eb1048194fb777b7b00b6a069",
+            "version": "78.2"
+          },
+          "icu-uc": {
+            "library": "libicuuc.so.78.2",
+            "sha256": "6dbe66eb96bf73b2d7bc4f1d3181df2c7f139fc2115851460ff09762e1e0185c",
+            "version": "78.2"
+          }
+        },
+        "fonts": {
+          "DejaVuSans.ttf": "b4c632e3cdf9acc7f28758fb5a323c8524d7fc6660d46904d9b6cbe2809c419c",
+          "DejaVuSerif.ttf": "a52c2a69dfc93d0b511b98c1019a57eb3d6a62d328bdf1387f00851b02e3a315"
+        },
+        "native_execution": false
+      },
+      "skipped": 0,
+      "failed": 0,
+      "errors": 0,
+      "artifact_id": "15838364902",
+      "artifact_zip_sha256": "549cf9fd8544f0dac940cf1578c9067ca69160cd1199fdcc06a4e3e0b414e810",
+      "evidence_sha256": {
+        "cloud-client/cloud-acceptance/client.json": "e4c30a6ec995cd13ac09d12e6a9bb24c3bc4ea5beb4bd97cfe004cc8e11c8774",
+        "cloud-client/cloud-acceptance/ffmpeg-sdk.json": "c4df80e79e03d86e47e3d8db9cbc1aea8afff0fc8bb560de41ebfbb5b1997b6d",
+        "cloud-client/cloud-acceptance/client.xml": "ac931711b07ccb843631d6071767580e2075f9e85435ce1086b74ea6dce79fa7",
+        "cloud-client/cloud-acceptance/onnx-sdk.json": "d2962287db82bc3a28e9a4a316f6bee475dbf036c0f7c60526192a0dcb9cd3ec",
+        "cloud-client/cloud-acceptance/paragraph-sdk.json": "f2d3f06a4d1cf973568fdc9caad3568fa626fe7782cee914af31f8069a925c89",
+        "cloud-client/cloud-acceptance/recast-sdk.json": "53b31e94850f56a9c5cfc033935a88b34ff4c88a1763042b81ee8c41ee5e5d5f",
+        "cloud-client-off/stripping.json": "5573df46700c6dc758c911f72de9f83bb2a96cbfeae903292e856d51cad977dc",
+        "cloud-client-off/targets.txt": "d6cee427e672201a1fdd2e036f4f3e6b1c3aa604d7e7f6fbf1482e8dc7a3ee13"
+      }
+    },
+    {
+      "profile": "headless",
+      "link_mode": "Modular",
+      "passed": 34,
+      "recast_sdk": {
+        "headers": {
+          "Recast.h": "f211442f0160c88b8a8e6a1c4d63e2120c6ff4c1d84454d299a5a0eba059f5c9",
+          "RecastAlloc.h": "29738a8e6b8da8359c119d20768f77fe60b797c6924a6f421c1c6810145967c9",
+          "RecastAssert.h": "1a967733f4b51558ace6abd313b0063b8a3a660729b773bb754ab93f9ae87292",
+          "RecastDebugDraw.h": "3a0acd5a6d78c3819ab51aa0b657000756c0cda86bc6592f3e1972669149bb6a",
+          "RecastDump.h": "851967e30eedcde9f344589d7b91e0faeaa7e6923ed55e5564335ed4dfa5ee7c"
+        },
+        "library": "libRecast.so.1.6.0debian0",
+        "library_sha256": "bb44b69208262559c17fdedd6041d2a173cbd59c36c347949deaa145236e27f7",
+        "native_execution": false,
+        "package": "librecast-dev",
+        "version": "1.6.0+dfsg-3"
+      },
+      "ffmpeg_sdk": {
+        "components": {
+          "libavcodec": {
+            "library": "libavcodec.so.62.11.100",
+            "sha256": "17e718d5f4fe2289c61b04ef0e4462cf50542a340ddc8c1bb16524503d721a8d",
+            "version": "62.11.100"
+          },
+          "libavformat": {
+            "library": "libavformat.so.62.3.100",
+            "sha256": "bc8e35d422afa7f0b6b3396843ee29c2c406d18b6a23945da1d0f9ffa8a65d24",
+            "version": "62.3.100"
+          },
+          "libavutil": {
+            "library": "libavutil.so.60.8.100",
+            "sha256": "083199e7859f6af790bdbc013cfce77fa1be1c138a15038c624aebcb2048534e",
+            "version": "60.8.100"
+          },
+          "libswscale": {
+            "library": "libswscale.so.9.1.100",
+            "sha256": "1b128ae71434c15a1fb2435263dce0c68e4192e9f27d889ece691ce2f7100c1e",
+            "version": "9.1.100"
+          }
+        },
+        "native_execution": false
+      },
+      "paragraph_sdk": {
+        "components": {
+          "icu-i18n": {
+            "library": "libicui18n.so.78.2",
+            "sha256": "bdfb9c9556fd0352279cc0ffe97efc70dc98db8eb1048194fb777b7b00b6a069",
+            "version": "78.2"
+          },
+          "icu-uc": {
+            "library": "libicuuc.so.78.2",
+            "sha256": "6dbe66eb96bf73b2d7bc4f1d3181df2c7f139fc2115851460ff09762e1e0185c",
+            "version": "78.2"
+          }
+        },
+        "fonts": {
+          "DejaVuSans.ttf": "b4c632e3cdf9acc7f28758fb5a323c8524d7fc6660d46904d9b6cbe2809c419c",
+          "DejaVuSerif.ttf": "a52c2a69dfc93d0b511b98c1019a57eb3d6a62d328bdf1387f00851b02e3a315"
+        },
+        "native_execution": false
+      },
+      "skipped": 0,
+      "failed": 0,
+      "errors": 0,
+      "artifact_id": "15838364720",
+      "artifact_zip_sha256": "5f4296c9868175e354490566d0d39a7248609371aee10056f71dd6251098bee2",
+      "evidence_sha256": {
+        "cloud-headless/cloud-acceptance/ffmpeg-sdk.json": "c4df80e79e03d86e47e3d8db9cbc1aea8afff0fc8bb560de41ebfbb5b1997b6d",
+        "cloud-headless/cloud-acceptance/headless.xml": "cd01132aa2201b576646ccef6da1ba02b3eece2ab3c4b643ee7351fc2d0ec6c8",
+        "cloud-headless/cloud-acceptance/headless.json": "beea6501df5f0ade5f722144a326b779a20f0b8b9daf0de7e40bca528055b232",
+        "cloud-headless/cloud-acceptance/onnx-sdk.json": "d2962287db82bc3a28e9a4a316f6bee475dbf036c0f7c60526192a0dcb9cd3ec",
+        "cloud-headless/cloud-acceptance/paragraph-sdk.json": "f2d3f06a4d1cf973568fdc9caad3568fa626fe7782cee914af31f8069a925c89",
+        "cloud-headless/cloud-acceptance/recast-sdk.json": "53b31e94850f56a9c5cfc033935a88b34ff4c88a1763042b81ee8c41ee5e5d5f"
+      }
+    }
+  ],
+  "total_passed": 216,
+  "full_v2_accepted": false,
+  "continuous_24h": false,
+  "non_linux_accepted": false,
+  "run_url": "https://github.com/jimlee1972/Nexora/actions/runs/47332033079",
+  "implementation_pr": "https://github.com/jimlee1972/Nexora/pull/893",
+  "onnx_sdk": {
+    "version": "1.23.2",
+    "source": "https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime/1.23.2/microsoft.ml.onnxruntime.1.23.2.nupkg",
+    "archive_sha256": "25fe172f7fcdf34f2b5b02c8b997f6b88abc282956849d4af4335af23d0c4e4a",
+    "runtime": "linux-x64-cpu",
+    "files": {
+      "include/onnxruntime_cxx_api.h": "1d19d099c8f891240a4ca2227a1d643c5ddf73968c4250bb85cd043ad7a9f297",
+      "include/onnxruntime_cxx_inline.h": "43a2853da0dd640433afea92ed350f46cd2a208790e20bccd7c7ba02f9c36116",
+      "include/onnxruntime_c_api.h": "820cc6c379d259045d96dcce9d30f2505fdb31ba526e294a283083d015914466",
+      "include/onnxruntime_ep_c_api.h": "d0b1fbec98ad50d900dcc97ca081b34df6a0b6ba70a155b36563f9fee7018340",
+      "include/onnxruntime_ep_device_ep_metadata_keys.h": "033e6371b8fe6ff486fd50a5a3844211325050bcede153adefdbf159974a83a0",
+      "include/onnxruntime_float16.h": "f6885fe69ca80eb9c46f2f0b951138bbef81646407705fdf2d6c23aa50ce632e",
+      "include/cpu_provider_factory.h": "e2f658eeace78d79a8df82f233dcdeea135db498a77766156054bfc0d1d06c21",
+      "lib/libonnxruntime.so.1": "13ab8084954fa4a47c777880180b90810d6020f021441395712b48a75b74c68b",
+      "lib/libonnxruntime_providers_shared.so": "086ec1d5388f64153d9c63470d126693db9a182c8ce236d3a1119068471b8a0d",
+      "LICENSE": "c250d6278f0b47a6439fb7592b08b58a55eb9f535aa49a1db63211c3f982b674"
+    },
+    "native_execution": false
+  },
+  "verification_scope": "Actual owning surface-to-character follower Core/files/L-corner/real-collision/readiness/epoch/retirement/atomic marker both clients and8 configured source graphs allfour; retained actual closed3D whole-face/chord blockers, atomic/detour/link/Core-stale/streamed-epochs marker allfour and Runtime geometry-ready/stale/retirement marker both clients; retained actual exact-seam/fractional/sloped/stacked/area-boundary/order/32-cell/Core-stream/epoch atlas marker allfour and actual Runtime mapped-ready seam-retirement marker both clients; retained actual native Recast geometry/agent/capacity/Core/file/streamed query marker and actual SDK header/library hashes in all four profiles; retained actual C1 retarget analytic/derivative/moving-target/collision/hold/replay proof marker in both clients; retained per-agent action/cost/canonical snapshot and exact-policy Runtime proof markers; retained off-mesh graph/action/snapshot and actual Runtime residency proof markers; retained AAC sample-reference and actual HTTP/mixer proof markers; four downloaded exact-source/recipe/test-name JSON+JUnit sets, actual ONNX/FFmpeg/ICU/font SDK identities and actual codec/ICU process versions; client optional-module stripping",
+  "merged_commit": "78f73b7ef48a99a0198f53c4b52f08ad1a1c67f1",
+  "tested_tree": "9c3af3b01796fc42df61ef2ba3ca5324a9d2e588",
+  "merged_tree_matches_tested_source": true,
+  "event": "workflow_dispatch",
+  "run_attempt": 1,
+  "actual_successful_jobs": [
+    {
+      "job_id": 145037834160,
+      "name": "acceptance (client, Monolithic)",
+      "conclusion": "success"
+    },
+    {
+      "job_id": 145037834454,
+      "name": "acceptance (headless, Modular)",
+      "conclusion": "success"
+    },
+    {
+      "job_id": 145037834603,
+      "name": "acceptance (client, Modular)",
+      "conclusion": "success"
+    },
+    {
+      "job_id": 145037834865,
+      "name": "acceptance (headless, Monolithic)",
+      "conclusion": "success"
+    }
+  ],
+  "scope": "Selected Linux owning surface-only NavMesh character follower with actual Core directory loads/scheduled queries, Runtime grants, L-corner, actual PhysicsWorld floor/wall collision, readiness/pause/arrival/cancel holds, stale/replan/teleport and current-generation Runtime retirement admission. Candidate-only surface projection and8 actual configured source/target graphs allfour; actual follower proof both clients. All216 exact-source required cases and retained SDK/profile/stripping checks passed. No synchronous query/action execution, animation/root-motion integration, production movement quality/avoidance, physical/non-Linux or full V2-M7 acceptance.",
+  "initial_failed_candidates": [
+    {
+      "run": 47331065544,
+      "source_sha": "66fa1c039cc904b31a750e6979b9932de3c96527",
+      "conclusion": "failure",
+      "passed": 212,
+      "failed": 4,
+      "profiles": [
+        {
+          "artifact_id": 15839684053,
+          "name": "cloud-integration-client-Monolithic",
+          "zip_sha256": "ed4a4dbc1ae89bff368f7552b37f0beec0b034918c01590c8d7b5da9a42af3c4",
+          "cases": 74,
+          "passed": 73,
+          "failed": [
+            "build.ai_navigation_profiles"
+          ]
+        },
+        {
+          "artifact_id": 15839243663,
+          "name": "cloud-integration-headless-Monolithic",
+          "zip_sha256": "d4dcd59ded75d9edd3bb61c327192bad5d6cacc1ec61d7a7148ee5a3f875ac7d",
+          "cases": 34,
+          "passed": 33,
+          "failed": [
+            "build.ai_navigation_profiles"
+          ]
+        },
+        {
+          "artifact_id": 15838838750,
+          "name": "cloud-integration-headless-Modular",
+          "zip_sha256": "1f75cbb4fee506c93e4062c63d10e77a144ec275195c1a2a8e01971e346a2502",
+          "cases": 34,
+          "passed": 33,
+          "failed": [
+            "build.ai_navigation_profiles"
+          ]
+        },
+        {
+          "artifact_id": 15838309188,
+          "name": "cloud-integration-client-Modular",
+          "zip_sha256": "ec4f20c4728fe65b7734e835305ea07fa41b3104612b553d032e050cefcae4c7",
+          "cases": 74,
+          "passed": 73,
+          "failed": [
+            "build.ai_navigation_profiles"
+          ]
+        }
+      ],
+      "reason": "New configured-source oracle incorrectly treated Shipping Dedicated content profile as HEADLESS. Existing root CMake retains CPU Runtime/AIIntegration without HEADLESS; actual follower cases passed both clients. Corrected expected target/source graph, preserving implementation and all runtime predicates."
+    }
+  ]
+}
