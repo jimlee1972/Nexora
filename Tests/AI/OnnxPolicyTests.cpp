@@ -296,7 +296,6 @@ void ActualJobInference(const std::filesystem::path &root) {
       throw std::runtime_error("actual ONNX queue gate timed out");
   };
   auto blocker = pool.Submit(std::move(descriptor));
-  Require(entered.get_future().wait_for(3s) == std::future_status::ready, "ONNX worker blocked");
   struct Release {
     std::promise<void> &p;
     bool open{};
@@ -308,6 +307,7 @@ void ActualJobInference(const std::filesystem::path &root) {
     }
     ~Release() { Open(); }
   } guard{release};
+  Require(entered.get_future().wait_for(3s) == std::future_status::ready, "ONNX worker blocked");
   std::vector<PolicyObservation> right{{42, {1, 0}}}, forward{{42, {0, 1}}};
   std::vector<AIAction> a{{999, {}}}, b = a;
   Require(first.EvaluateAt(right, 10, a).status == PolicyEvaluationStatus::Deferred &&

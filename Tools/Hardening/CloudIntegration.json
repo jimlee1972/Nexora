@@ -208,8 +208,8 @@
       "integrated_blob": "32ca8a16997e7ecf6a64e9772863809634d8b1f2"
     },
     "Engine/AI/include/Nexora/AI/AI.h": {
-      "reason": "Add policy/model and ordered-agent identity to deferred action cache for real CPU inference integration; bounded Core policy jobs, source-tick/epoch cache contract and pending 122-case native acceptance",
-      "integrated_blob": "16fa91f2e087738cb7cf6951014117039daecc0a"
+      "reason": "Add policy/model and ordered-agent identity to deferred action cache for real CPU inference integration; bounded Core policy jobs, source-tick/epoch cache contract and pending 122-case native acceptance; explicit optional defaults required by GCC missing-field warning gate",
+      "integrated_blob": "3c905570a45a77915e4d19a37ecf0044e201c63e"
     },
     "Engine/AI/src/AI.cpp": {
       "reason": "Add policy/model and ordered-agent identity to deferred action cache for real CPU inference integration; bounded Core policy jobs, source-tick/epoch cache contract and pending 122-case native acceptance",

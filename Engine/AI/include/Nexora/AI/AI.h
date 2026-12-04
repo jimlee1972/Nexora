@@ -300,7 +300,7 @@ enum class PolicyEvaluationStatus : std::uint8_t { Ready, Deferred, Unavailable,
 // Source observation time, not completion time. Epoch scopes cache/results across reset/rebind.
 struct PolicyEvaluation final {
   PolicyEvaluationStatus status{PolicyEvaluationStatus::Unavailable};
-  std::optional<std::uint64_t> source_tick;
+  std::optional<std::uint64_t> source_tick{};
   std::uint64_t epoch{};
 };
 
@@ -321,7 +321,7 @@ struct PolicyBatchResult final {
   std::vector<AIAction> actions;
   bool used_fallback{};
   bool reused_cached{};
-  std::optional<std::uint64_t> source_tick;
+  std::optional<std::uint64_t> source_tick{};
   std::uint64_t epoch{};
 };
 
