@@ -34,8 +34,9 @@ headroom, builds a compact heightfield, erodes radius, performs monotone region 
 traces contours with zero simplification error, and builds a triangle-only polygon mesh. No detail
 mesh, Detour, border-padding or independently baked adjacent-tile seam contract is introduced.
 Output heights and boundaries are voxel/poly approximations; they do not replace collision.
-Coarse height voxels can make thin output triangles steeper than the source. The NXNM gradient
-gate still rejects them; choose finer height resolution rather than relaxing Runtime geometry.
+Coarse height voxels can make thin output triangles steeper than the source; coarse horizontal
+cells can also split a ramp under Recast's conservative climb/ledge filtering. Choose adequate
+resolution in both axes rather than relaxing the NXNM gradient gate or the actual agent's climb.
 There is no region-size pruning, asynchronous cancellation inside SDK calls or automatic eviction.
 Input/grid/height/output limits bound this reference domain; they are not a measured wall-time or
 all-native-internal-allocation guarantee.

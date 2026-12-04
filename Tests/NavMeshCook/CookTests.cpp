@@ -96,8 +96,9 @@ void ActualProfiles() {
               (coarse.error == CookError::IncompatibleSurface && !coarse.tile),
           "coarse voxel ramp never bypasses strict surface admission");
   slope.cell_height = .05F;
+  slope.cell_size = .125F; // Resolve adjacent ramp heights within the unchanged .2 climb profile.
   Require(Route(Success(ramp, slope), {3, 1.5, 4}, {9, 4.5, 4}),
-          "adequate height resolution retains actual ramp route under strict surface limit");
+          "adequate voxel resolution retains actual ramp route under strict surface/climb limits");
   Geometry step;
   step.Quad({0, 0, 0}, {0, 0, 8}, {6, 0, 8}, {6, 0, 0});
   step.Quad({6, .1, 0}, {6, .1, 8}, {12, .1, 8}, {12, .1, 0});
