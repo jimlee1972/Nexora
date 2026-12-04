@@ -29,7 +29,7 @@ def verify(root, cmake, directory, options, enabled):
     def target(name):
         return json.loads((reply / names[name]['jsonFile']).read_text())
     if enabled:
-        assert 'NexoraMediaDecoder' in names and own == ['Decoder.cpp']
+        assert 'NexoraMediaDecoder' in names and sorted(own) == ['Audio.cpp', 'Decoder.cpp']
         t = target('NexoraMediaDecoder')
         deps = {d['id'] for d in t.get('dependencies', [])}
         assert names['NexoraMediaStreaming']['id'] in deps
