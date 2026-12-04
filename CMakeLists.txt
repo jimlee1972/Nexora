@@ -60,6 +60,8 @@ option(NEXORA_ENABLE_PLATFORM
 option(NEXORA_ENABLE_SHIPPING
        "Build the V1-M12 shipping, update, crash-report, and hardening foundation" ON)
 option(NEXORA_ENABLE_AI_ONNX "Build optional real CPU ONNX policy inference" OFF)
+option(NEXORA_ENABLE_NAVMESH_COOK "Build optional Recast to NXNM navigation cooker" OFF)
+option(NEXORA_NAVMESH_COOK_PROFILE_TESTS "Opt into configured Recast SDK profile tests" OFF)
 option(NEXORA_ENABLE_NETWORK
        "Build the V2 networking and transport foundation" ON)
 option(NEXORA_ENABLE_NETWORK_RUNTIME_BRIDGE
@@ -142,6 +144,9 @@ if(NEXORA_ENABLE_EDITOR_GRAPHICAL_SHELL AND
    (NOT NEXORA_ENABLE_EDITOR OR NOT NEXORA_ENABLE_WINDOW_PRESENTATION))
   message(FATAL_ERROR
           "NEXORA_ENABLE_EDITOR_GRAPHICAL_SHELL requires Editor and Window Presentation")
+endif()
+if(CMAKE_BUILD_TYPE STREQUAL "Shipping" AND NOT NEXORA_SHIPPING_PROFILE STREQUAL "Full")
+  set(NEXORA_ENABLE_NAVMESH_COOK OFF CACHE BOOL "Build optional Recast to NXNM navigation cooker" FORCE)
 endif()
 if(NOT NEXORA_ENABLE_PRESENTATION OR NEXORA_HEADLESS
    OR (CMAKE_BUILD_TYPE STREQUAL "Shipping" AND NOT NEXORA_SHIPPING_PROFILE STREQUAL "Full"))
@@ -255,6 +260,9 @@ if(NEXORA_ENABLE_PHYSICS_2D)
   add_subdirectory(Engine/Physics2D)
 endif()
 add_subdirectory(Engine/AI)
+if(NEXORA_ENABLE_NAVMESH_COOK)
+  add_subdirectory(Engine/NavMeshCook)
+endif()
 if(NEXORA_ENABLE_AI_ONNX)
   add_subdirectory(Engine/AIInference)
 endif()
@@ -354,6 +362,7 @@ if(BUILD_TESTING)
   endif()
   add_subdirectory(Tests/Core)
   add_subdirectory(Tests/AI)
+  add_subdirectory(Tests/NavMeshCook)
   add_subdirectory(Tests/PoseSearch)
   add_subdirectory(Tests/Animation)
   add_subdirectory(Tests/MotionMatching)
