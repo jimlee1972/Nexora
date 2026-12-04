@@ -7691,3 +7691,13 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > independently verified, including actual eight three-source bridge/stripping graphs. See
 > [contract and validation](../../Tests/Runtime/authored-character-layers-validation.md). GPU/marker/
 > general blend graph/cook/editor, devices/performance and full animation gates remain open.
+
+> **Any-state interruption and normalized exit policy — implementation, native acceptance pending:**
+> Explicit global/local edges share deterministic priority/ID order; global self-reentry is opt-in.
+> Prior ready-boundary exit gates use unwrapped source progress including entry offsets, preserving
+> multiple loop crossings up to1,024 cycles; nonloops clamp. Bootstrap/holds and transactional
+> Trigger/state/layer/player/motor publication retain existing contracts. Exact boundaries/wrap/
+> ordering/reentry/metadata, real quota/layer retry and1,024-step independent state/root/pose replay
+> are authored;296 manual cloud executions remain pending. See
+> [contract and validation](../../Tests/Runtime/animation-transition-policy-validation.md). Recurring
+> phase windows, hierarchy/general blend/cook/editor, devices and full animation gates remain open.

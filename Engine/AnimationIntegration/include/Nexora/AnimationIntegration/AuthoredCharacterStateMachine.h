@@ -30,12 +30,18 @@ struct CharacterAnimationState final {
   std::uint64_t id{}, clip{};
   double start_seconds{};
 };
+enum class CharacterAnimationTransitionScope : std::uint8_t { State, AnyState };
 struct CharacterAnimationTransition final {
   std::uint64_t id{}, from{}, to{};
   std::int32_t priority{};
   std::vector<CharacterAnimationCondition> conditions;
   double blend_seconds{.15}, minimum_state_seconds{};
   bool require_completed{};
+  CharacterAnimationTransitionScope scope{CharacterAnimationTransitionScope::State};
+  // Unwrapped playback threshold opens once until this state exits. Nonloops clamp at1.
+  std::optional<double> exit_normalized_time{};
+  // Only applies to AnyState. Legacy local self transitions retain their existing semantics.
+  bool allow_any_state_reentry{};
 };
 struct CharacterAnimationProgram final {
   std::uint64_t initial_state{};
@@ -55,6 +61,7 @@ class NEXORA_ANIMATION_INTEGRATION_API AuthoredCharacterStateMachine final {
 public:
   static constexpr std::size_t MaximumStates = 64, MaximumParameters = 64, MaximumTransitions = 256,
                                MaximumConditions = 8;
+  static constexpr double MaximumExitNormalizedTime = 1024;
   AuthoredCharacterStateMachine();
   ~AuthoredCharacterStateMachine();
   AuthoredCharacterStateMachine(const AuthoredCharacterStateMachine &) = delete;
