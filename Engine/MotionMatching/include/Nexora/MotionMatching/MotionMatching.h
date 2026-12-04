@@ -1,0 +1,58 @@
+#pragma once
+#include "Nexora/Animation/CharacterPoseRuntime.h"
+#include "Nexora/Animation/RootTranslationTrack.h"
+#include "Nexora/MotionMatching/Api.h"
+#include "Nexora/PoseSearch/PoseSearch.h"
+#include <memory>
+
+namespace nexora::animation {
+struct MotionMatchingClip final {
+  std::uint64_t id{};
+  AnimationPoseStorage poses;
+  RootTranslationTrack root_translation;
+  bool looping{true};
+};
+struct MotionMatchingConfig final {
+  double search_interval_seconds{1.0 / 30.0};
+  double minimum_hold_seconds{0.15};
+  double minimum_cost_improvement{0.05};
+  double continuation_window_seconds{0.1};
+  double transition_seconds{0.15};
+  double maximum_step_seconds{1};
+};
+struct MotionMatchingFrame final {
+  std::uint64_t tick{}, generation{}, database_fingerprint{}, clip{};
+  double clip_time{}, feature_sample_time{}, squared_distance{};
+  bool searched{}, switched{};
+  CharacterPoseFrame pose;
+  // Independent clip-space delta. Convert axes/yaw and apply once through gameplay's motor.
+  // The pose's root_motion is always zero; pose sampling/selection never moves an actor.
+  math::Vector3 clip_displacement{};
+};
+// Single-caller synchronous owner; optional composition above Foundation-only Animation/PoseSearch.
+class NEXORA_MOTION_MATCHING_API MotionMatchingRuntime final {
+public:
+  MotionMatchingRuntime();
+  ~MotionMatchingRuntime();
+  MotionMatchingRuntime(const MotionMatchingRuntime &) = delete;
+  MotionMatchingRuntime &operator=(const MotionMatchingRuntime &) = delete;
+  // Copies all assets. Strictly newer nonzero generation; failure preserves live playback.
+  bool Bind(std::uint64_t generation, std::uint64_t skeleton, std::span<const std::int32_t> parents,
+            std::span<const math::Matrix4> inverse_bind, std::span<const MotionMatchingClip> clips,
+            PoseSearchSchema schema, std::span<const PoseSample> samples,
+            MotionMatchingConfig config = {}, math::Vector3 root_translation = {});
+  // First sample after Bind/Reset requires seconds==0. Accepted ticks strictly increase,
+  // including across Reset/Bind; failure never consumes a tick or advances playback/history.
+  [[nodiscard]] std::optional<MotionMatchingFrame> Update(const PoseQuery &query,
+                                                          std::uint64_t tick, double seconds);
+  void Reset() noexcept;
+  [[nodiscard]] std::uint64_t Generation() const noexcept;
+  [[nodiscard]] std::optional<std::uint64_t> LastTick() const noexcept;
+  [[nodiscard]] std::optional<std::uint64_t> CurrentClip() const noexcept;
+  [[nodiscard]] double CurrentTime() const noexcept;
+
+private:
+  struct Implementation;
+  std::unique_ptr<Implementation> implementation_;
+};
+} // namespace nexora::animation

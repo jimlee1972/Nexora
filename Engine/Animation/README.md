@@ -243,5 +243,12 @@ explicit local retargeting, portable marker synchronization, and synchronized co
 blending. See [TRS graph acceptance](../../Tests/Animation/pose-graph-acceptance.md).
 GPU skinning/sampling, motion
 warping, production state-machine/event adapters, clip root-motion extraction, marker authoring/editor/cook integration,
-and Motion Matching remain open;
+and full production Motion Matching remain open;
 V2-M8 and overall V2 completion are not claimed. See [marker synchronization acceptance](../../Tests/Animation/sync-group-acceptance.md).
+
+
+The optional higher-level [CPU MotionMatching owner](../MotionMatching/README.md) now composes
+this compressed sampling/history/palette path with PoseSearch selection, bounded playback policy
+and independent root intervals. Animation retains its Foundation-only boundary and no Runtime or
+PoseSearch dependency. ✅ [Native selection/playback/motor validation](../../Tests/MotionMatching/motion-matching-validation.md)
+passed both selected Linux client link modes; full production Motion Matching/GPU/authoring/event gates remain open.

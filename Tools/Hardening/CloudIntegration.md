@@ -62,7 +62,7 @@ actual dependencies, and uses the pinned Slang 2026.18 SDK for real shader worke
 same immutable candidate in each profile. Editor, 2D, Showcase and native GPU backends are outside
 this Linux CPU/cloud profile; no physical/device/rendering acceptance is inferred.
 
-`CloudAcceptance.json` declares 40 required client tests and 21 headless tests. The client set
+`CloudAcceptance.json` declares 44 required client tests and 22 headless tests. The client set
 includes the authored [CPU root translation case](../../Tests/Animation/root-translation-validation.md).
 It also requires the [Runtime-cell navigation bridge](../../Tests/Runtime/navmesh-cell-streaming-validation.md),
 which passed both client link modes in the [source-bound 88-case matrix](../../Tests/Runtime/navmesh-cell-streaming-validation.md)
@@ -91,6 +91,12 @@ The new [background policy jobs](../../Tests/AI/policy-jobs-validation.md) add p
 and actual CPU ONNX job requirements in both closures. The122-case matrix passed ✅ at `b67594da` in [Cloud Action 47267666841](https://github.com/jimlee1972/Nexora/actions/runs/47267666841):
 40client/21headless per link mode, zero skips/failures/errors. Its [source-bound receipt](../../Tests/Hardening/policy-jobs-native-acceptance-2026-12-04.json)
 retains all four verified JSON/JUnit/SDK artifacts; historical114-case acceptance retains its source/recipe scope.
+The [CPU MotionMatching owner](../../Tests/MotionMatching/motion-matching-validation.md) adds actual
+compressed selection/playback/history/root/motor cases, the existing PoseSearch regression and ten
+configured optional graphs. Its132-case exact-source matrix passed ✅ at `43180c58` in
+[Cloud Action 47270731272](https://github.com/jimlee1972/Nexora/actions/runs/47270731272):44client/22headless per link mode, no skips/failures/errors. The
+[source-bound receipt](../../Tests/Hardening/motion-matching-native-acceptance-2026-12-04.json)
+retains all four verified artifacts; historical122-case acceptance retains its own source and recipe. No physical/GPU/quality acceptance is inferred.
 The native gate
 `RunCloudAcceptance.py` checks clean exact source, configured source root/backend flags, exact
 registered test presence and then executes only that required set. JUnit must contain exactly

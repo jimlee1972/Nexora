@@ -4093,6 +4093,18 @@ Budgeted Multi-world Self-play Orchestrator
 
 ## V2-M8 — Animation V2
 
+> **✅ CPU Motion Matching Linux reference accepted (2026-12-04):** Optional
+> MotionMatching owns canonical PoseSearch data, compressed clips/root tracks and CharacterPoseRuntime.
+> Explicit cadence/hold/improvement/tag policy selects playback; interrupted inertial correction
+> produces in-place CPU palettes while separate clip-space intervals preserve gameplay root authority.
+> Tick/generation and transactional failure/reset guards prevent replay or partial publication.
+> The35-module graph preserves both Foundation-only modules and Runtime independence. Native
+> selection/history/root/motor cases passed both client link modes at `43180c58` in manual Cloud
+> Action `47270731272`; ten optional graphs passed all four profiles,44client/22headless per link mode,
+> 132 executions without skips/failures/errors.
+> See [contract and validation](../../Tests/MotionMatching/motion-matching-validation.md). GPU,
+> production cook/streaming/event adapters, locomotion quality and full Motion Matching/V2-M8 remain open.
+
 > **✅ Frozen warp/Motor Linux reference accepted (2026-12-04):** Optional
 > AnimationIntegration owns the frozen translation window, CPU pose history and root-authority
 > motor. Strict tick identity, zero-time bootstrap/seek, StreamingPending freeze/resume and
