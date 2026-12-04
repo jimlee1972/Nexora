@@ -1422,12 +1422,14 @@ SPIR-V、Metal 編譯配方與可攜語法檢查通過。先前磁碟滿載的�
 > V2-M8／GFX gate 仍開放。
 
 
-> **雙姿態 GPU 遮罩混合已實作；原生驗收待執行（2026-12-04）：**
+> **✅ 雙姿態 GPU 遮罩混合雲端參考實作已驗收（2026-12-04）：**
 > 選配 GpuSkinning 現可取樣兩段壓縮 clip，以1..256關節遮罩及加權四元數 nlerp 混合，再算階層／
 > normal palette 與頂點，五段 GPU 運算以四個明確 dependency 排序，正式路徑不讀回 CPU。
 > 有效權重端點保留選中姿態位元；結果擁有資源／消費者 fence，單動畫入口仍維持三段。
 > 每原生 profile46組 CPU／端點／頂點比對流程及15組 raw 驗證納入四組 Vulkan／DX12 軟體與
-> 兩組離線 Metal（共58次專項），另有240次一般案例，目前均待驗收。詳見
+> 兩組離線 Metal（共58次專項），另有240次一般案例，已於 `7a88a944` 手動 Action
+> `47360616659` 通過：共298次、零選定跳過／失敗／錯誤；四組實際執行 Vulkan／DX12 軟體
+> compute，macOS 兩組真正離線編譯四份 Apple Metal shader。詳見
 > [契約與驗收](../../Tests/GpuSkinning/pose-blending-validation.md)。多路／additive／慣性／圖／時鐘／
 > root-motion／retarget／繪製／cook 接線、實機／Metal 裝置／效能、非同步 RHI 生命週期及完整
 > V2-M8／GFX gate 仍開放。
