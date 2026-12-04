@@ -2887,12 +2887,14 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > [contract/native validation](../../Tests/Renderer/deferred-graph-validation.md). Physical/Metal-device,
 > native queue-family/timeline/aliasing, performance and full parallel/V2-GFX acceptance stay open.
 
-> **Masked additive CPU pose layers — manual cloud acceptance pending:**
+> **✅ Masked additive CPU pose layers — selected Linux native reference accepted:**
 > AdditivePoseMixer owns up to16 compressed/reference/mask layers and512 joints with1,048,576
 > aggregate samples. Authored order composes compensated translation, shortest parent-local rotation
 > deltas and multiplicative scale; invalid assets/inputs/results preserve binding and return no pose.
 > Actual character palette, inertial interruption,360 motor ticks, collision/hold/rollback and
-> independent1,024-case matrix oracles require280 regular cloud executions. All four profiles require
+> independent1,024-case matrix oracles passed280 required executions at `504f588e` in manual
+> Action `47423679904`, zero selected skips/failures/errors. Four ZIP/source/recipe/JUnit/SDK/proof
+> identities and eight selected source hashes were independently verified. All four profiles produced
 > nine-source/eight-profile Foundation-only/stripping evidence. See
 > [contract/native validation](../../Tests/Animation/additive-pose-validation.md). GPU additive,
 > state/clock/event/cook/authoring, physical/performance and full M8 gates remain open.
