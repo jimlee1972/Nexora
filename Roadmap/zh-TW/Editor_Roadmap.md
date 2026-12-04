@@ -1,5 +1,15 @@
 # Nexora 圖形化 Editor Roadmap
 
+目前暫存整合包含translation-retargeting PR885／886／main2dba707f。原始來源d2ed047e
+與手動Cloud47311977574通過68+68+29+29=194項Linux限定案例；來源／recipe／集合、
+零跳過及上傳metadata吻合；功能／文件squash tree與當前文件唯讀audit47313162183一致。
+只驗收該來源有界限的明確translation retarget與實際壓縮姿態／motor／碰撞／hold／replay
+範圍。Editor新組合仍須完整手動CI、原始收據及當前head審查。舊traversal來源3f9de7f7
+原生執行為零：main在等待名額期間先前進，promotion待命程序已停止且未改動PR。
+保留兩個原始完整執行及所有舊失敗原因；圖片／原生OS2x／實體／非Linux／完整父項
+維持未驗收。
+
+
 目前暫存整合包含traversal-policy PR883／884／mainf73479bb。原始來源8d6dd242與手動
 Cloud47308755697通過67+67+29+29=192項Linux限定案例；來源／recipe／必要集合、零跳過
 及上傳metadata吻合，功能squash tree一致。只涵蓋每次查詢所擁有的能力／成本、不可變

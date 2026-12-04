@@ -1,5 +1,18 @@
 # Native Editor close during SDK compilation
 
+### Translation-retargeting composition; combined native acceptance pending
+
+Current staged integration includes translation-retargeting PR885/886/main2dba707f. Original
+sourced2ed047e/manual Cloud47311977574 passes68+68+29+29=194 selected Linux cases; exact
+source/recipe/test sets, zero skips and upload metadata match. Feature/doc squash trees and
+current-doc-head read-only audit47313162183 match. This accepts that source's explicit bounded
+translation retarget, actual compressed-pose/motor/collision/hold/replay scope only. The combined
+Editor source still requires full manual CI, original receipts and current-head review. Earlier
+traversal source3f9de7f7 has zero native runs: main advanced before its slot dispatched, and its
+promotion standby stopped without mutation. Preserve both original active full runs and all old
+failure causes; image/nativeOS2x/physical/non-Linux/full-parent gates remain unaccepted.
+
+
 ### Traversal-policy composition; combined native acceptance pending
 
 Current staged integration includes traversal-policy PR883/884/mainf73479bb. Its exact source8d6dd242
