@@ -222,3 +222,11 @@ publication. No hierarchy, palette or animation graph is computed implicitly.
 passed ✅ at `81356b76` in [manual Cloud Action 47348668579](https://github.com/jimlee1972/Nexora/actions/runs/47348668579):four Vulkan/DX12 software execution
 profiles and two actual offline Apple Metal compilation profiles. Physical/Metal device/performance
 and full GPU animation integration remain open.
+
+`ComputePosePalette.slang` joins actual GPU local-pose output to the existing SkinningABI kernel.
+It validates fixed headers, bounded rooted parent walks and pose flags, composes affine hierarchy/
+inverse binds and inverse-transpose normals, and preserves explicit in-place root translation.
+Invalid global data closes downstream publication; invalid joints produce matrices refused by the
+existing skinning flags2 policy. The same optional precise baseline SPIR-V/MSL/SM6.0 DXIL profiles
+and explicit resource barriers apply. [Native CPU/normal oracle validation](../Tests/GpuSkinning/animated-skinning-validation.md)
+is pending; physical/Metal-device/performance and complete animation/rendering integration remain open.

@@ -1,5 +1,6 @@
 #include "Nexora/GpuSkinning/Skinning.h"
 #include "Nexora/RHI/Capabilities.h"
+#include "VertexPacking.h"
 #include <algorithm>
 #include <bit>
 #include <cmath>
@@ -67,32 +68,8 @@ std::optional<PackedSkinning> Pack(std::uint64_t skeleton, std::span<const SkinV
       put(base + 16 + (n / 3) * 4 + n % 3, static_cast<float>(normal));
     }
   }
-  for (std::size_t vertex = 0; vertex < vertices.size(); ++vertex) {
-    const auto &v = vertices[vertex];
-    if (!std::ranges::all_of(v.position, Scalar) || !std::ranges::all_of(v.normal, Scalar))
-      return std::nullopt;
-    const double length = std::hypot(double(v.normal[0]), double(v.normal[1]), double(v.normal[2]));
-    if (length <= 1e-10)
-      return std::nullopt;
-    double sum = 0;
-    for (std::size_t n = 0; n < 4; ++n) {
-      if (!std::isfinite(v.weights[n]) || v.weights[n] < 0 || v.weights[n] > 1 ||
-          (v.weights[n] > 0 && v.joints[n] >= count))
-        return std::nullopt;
-      sum += v.weights[n];
-    }
-    if (std::abs(sum - 1) > 1e-4)
-      return std::nullopt;
-    const auto at = NEXORA_SKIN_VERTEX_OFFSET + vertex * NEXORA_SKIN_VERTEX_WORDS;
-    for (std::size_t n = 0; n < 3; ++n) {
-      put(at + n, v.position[n]);
-      put(at + 3 + n, static_cast<float>(v.normal[n] / length));
-    }
-    for (std::size_t n = 0; n < 4; ++n) {
-      result.words_[at + 6 + n] = v.weights[n] == 0 ? 0 : v.joints[n];
-      put(at + 10 + n, static_cast<float>(v.weights[n] / sum));
-    }
-  }
+  if (!detail::PackVertices(vertices, count, result.words_, NEXORA_SKIN_VERTEX_OFFSET))
+    return std::nullopt;
   return result;
 }
 struct SkinningPass::Implementation final {

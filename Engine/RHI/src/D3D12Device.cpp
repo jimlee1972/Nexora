@@ -1,4 +1,5 @@
 #include "ComputeReferenceArtifact.h"
+#include "Nexora/RHI/PosePaletteABI.h"
 #include "Nexora/RHI/PoseSamplingABI.h"
 #include "Nexora/RHI/SkinningABI.h"
 #if !defined(_WIN32)
@@ -2185,6 +2186,14 @@ void D3D12CommandList::Dispatch(std::uint32_t group_count_x, std::uint32_t group
        device_.ValidateBuffer(storage_handles_[1]).descriptor.size < pose_sampling::OutputBytes))
     throw std::logic_error(
         "pose sampling requires bounded X dispatch and distinct fixed ABI buffers");
+  if (compute_shader_ == ComputeShaderVariant::PoseHierarchyPalette &&
+      (group_count_x > skinning::MaximumVertices || group_count_y != 1 || group_count_z != 1 ||
+       !skinning::DistinctBindings(storage_handles_) ||
+       device_.ValidateBuffer(storage_handles_[0]).descriptor.size < pose_palette::InputBytes ||
+       device_.ValidateBuffer(storage_handles_[1]).descriptor.size < skinning::InputBytes ||
+       device_.ValidateBuffer(storage_handles_[2]).descriptor.size < pose_sampling::OutputBytes))
+    throw std::logic_error(
+        "pose palette requires bounded X dispatch and distinct fixed ABI buffers");
   list_->Dispatch(group_count_x, group_count_y, group_count_z);
   ++dispatches_;
 }

@@ -130,13 +130,14 @@ GraphicsRequirements EffectivePipelineRequirements(const PipelineDescriptor &des
        descriptor.graphics_shader != GraphicsShaderVariant::Triangle ||
        descriptor.shading_rate != ShadingRate::Full))
     throw std::invalid_argument("compute pipelines cannot select graphics topology or variants");
-  if (descriptor.compute_shader > ComputeShaderVariant::CompressedPoseSampling ||
+  if (descriptor.compute_shader > ComputeShaderVariant::PoseHierarchyPalette ||
       (descriptor.type != PipelineType::Compute &&
        descriptor.compute_shader != ComputeShaderVariant::GPUDriven))
     throw std::invalid_argument("invalid compute shader variant for pipeline type");
   auto requirements = descriptor.graphics_requirements;
   if (descriptor.compute_shader == ComputeShaderVariant::LinearBlendSkinning ||
-      descriptor.compute_shader == ComputeShaderVariant::CompressedPoseSampling) {
+      descriptor.compute_shader == ComputeShaderVariant::CompressedPoseSampling ||
+      descriptor.compute_shader == ComputeShaderVariant::PoseHierarchyPalette) {
     auto &compute = requirements.minimum_tiers[static_cast<std::size_t>(GraphicsFeature::Compute)];
     if (compute < FeatureVersion{1, 0})
       compute = {1, 0};

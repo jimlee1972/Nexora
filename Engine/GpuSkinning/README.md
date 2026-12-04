@@ -122,3 +122,60 @@ software sampling/skinning and two macOS profiles compiled both shaders offline 
 The [source-bound receipt](../../Tests/Hardening/gpu-pose-sampling-native-acceptance-2026-12-04.json) preserves all ten jobs and artifact/
 SDK/shader/CPU-oracle identities. Physical GPU/performance, Metal device execution, general pose/palette/graph/draw/cook
 integration and full V2-M8/GFX gates remain open.
+
+## GPU sampled hierarchy deformation
+
+`PackAnimatedMesh` owns a static skeleton/mesh packet: nonzero skeleton identity,1..256 joints,
+1..4096 vertices, parent0=-1 and one topologically ordered rooted tree (other parents in[0,index)).
+Depth includes the root and is at most64. The caller supplies same-order finite affine inverse-bind
+matrices with nonsingular3×3 parts, exact final row(0,0,0,1), and coefficient magnitude≤1,000,000.
+Root translation is an explicit finite anchor with that same magnitude limit. Vertex validation,
+normal/weight normalization and zero-weight index canonicalization share the existing Pack contract.
+Failures return nullopt without replacing old owning packets; normal allocation exceptions may
+propagate. Copies own bytes and moved-from packets refuse dispatch. No dynamic pose/palette or
+vertex deformation is computed by this packer; inverse-bind matrices are caller-authored inputs.
+
+`AnimatedSkinningPass::Dispatch(mesh, pose)` requires matching skeleton IDs/joint counts and owns
+seven buffers plus three retained native pipelines. One graphics-queue command list runs the
+existing compressed sampler, a new `PoseHierarchyPalette` pass, then the existing linear skinning
+kernel. Explicit storage-write→storage-read/write and storage-write→shader-read buffer barriers
+order each dependency. No CPU pose, palette, vertex readback or dynamic matrix calculation is used
+in production. The same native queue/submission behavior is retained; this is not queue separation,
+parallel recording, asynchronous retirement, renderer draw/RenderGraph batching or a performance claim.
+
+Each palette thread walks a bounded parent chain into64 local indices, composes matrices root to
+leaf, multiplies the authored inverse bind, and computes the3×3 inverse-transpose normal matrix.
+The sampled root translation is replaced by the explicit static root anchor, matching the in-place
+CharacterPoseRuntime policy; sampled root rotation/scale are retained. Root-motion extraction,
+world transform/motor authority, blend/history/retarget/graph/event policy do not move to this pass.
+IDs, bone ordering and mesh/bind correspondence are host assertions. Arithmetic is float32;
+intermediate affine/normal coefficients outside±1,000,000, nonfinite products or singular matrices
+refuse numerically on GPU. Typed static admission cannot predict every sampled hierarchy overflow.
+
+PosePaletteABI v1 uses62476 words/249904 bytes:12 header words (magic,version,joints,vertices,fixed
+input/prepared-skin/local-pose word counts,reserved0,root translation3,reserved0), then25620-word
+joint slots (signed parent bits,three reserved zeros,16 inverse-bind words) and409614-word vertices.
+Bindings are t0 static input, u1 prepared SkinningABI input, u2 existing GPU-local-pose output and
+an unused distinct fourth buffer. Native admission requires full sizes for the first three buffers,
+four distinct live bindings and1..4096 X groups, Y/Z1. The typed dispatch covers max(joints,vertices).
+The shader checks both input and local-pose headers/counts/status/reserved words before indexing.
+Raw invalid global layouts produce an invalid prepared header; the final skinning output has zero
+vertices/status1 and untouched vertex slots. Invalid parents/depth, pose flags/data, inverse binds
+or arithmetic produce a NaN sentinel matrix for the affected joint; the unchanged skinning kernel
+publishes zero position/normal with flags2 for referencing vertices. Valid unrelated vertices can
+remain valid. Flags1 still indicate a degenerate blended normal. Consumers must honor output status/
+vertex flags; successful submission is not proof that arbitrary raw/overflowed inputs were valid.
+Inactive palette/vertex regions and16 extra canary words are untouched at each output stage.
+
+`AnimatedMesh` owns all resources/pipelines after input packet/pass destruction. Buffer exposes the
+same16-byte vertex offset/32-byte stride as SkinnedMesh; PoseBuffer exposes PoseSamplingABI output,
+and PaletteBuffer exposes the prepared SkinningABI input. All are borrowed same-device handles:
+never destroy/mutate them or record untracked consumers. Keep the owner alive while recording and
+through abandoned-list destruction/submission; every later consumer of **any** exposed buffer must
+RetainUntil its actual monotonic same-device fence. Device/native code outlive owners, and healthy-
+device retirement can wait. Caller-thread serialization, native errors/device-loss policy and
+allocation behavior follow the existing pass contracts. There is no implicit renderer or actor.
+
+[Three-stage native/CPU hierarchy/normal/ownership validation](../../Tests/GpuSkinning/animated-skinning-validation.md)
+is pending. Full blend/history/graph/retarget/root-motion/cook/draw integration, physical/Metal-device
+quality/performance, asynchronous RHI ownership and full V2-M8/GFX gates remain open.
