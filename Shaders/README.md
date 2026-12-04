@@ -232,3 +232,10 @@ and explicit resource barriers apply. [Native CPU/normal oracle validation](../T
 passed ✅ at `618845e2` in [manual Cloud Action 47353748438](https://github.com/jimlee1972/Nexora/actions/runs/47353748438):four actual Vulkan/DX12 software
 execution and two actual offline Apple Metal compilation profiles. Physical/Metal-device/performance
 and complete animation/rendering integration remain open.
+
+`ComputePoseBlend.slang` adds fixed-ABI per-joint masked translation/scale and weighted quaternion
+nlerp between two actual GPU samples. Global shape/control guards precede indexing;0/1 effective
+weights preserve selected endpoint bits while interior weights use shortest-hemisphere nlerp.
+Malformed contributing local data retains the existing pose flags2 policy. Precise baseline
+SPIR-V/MSL/SM6.0 DXIL and explicit dependencies apply. [Native CPU/endpoint proof](../Tests/GpuSkinning/pose-blending-validation.md)
+is pending; full multiway/graph/history/rendering and physical/Metal-device/performance remain open.

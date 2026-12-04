@@ -10,7 +10,7 @@ namespace {
 bool Scalar(float v) { return std::isfinite(v) && std::abs(v) <= 1e6F; }
 struct Pipelines final {
   rhi::Device *device;
-  std::array<rhi::PipelineHandle, 3> handles{};
+  std::array<rhi::PipelineHandle, 4> handles{};
   explicit Pipelines(rhi::Device &d) : device(&d) {}
   ~Pipelines() {
     for (auto h : handles)
@@ -77,10 +77,11 @@ struct AnimatedSkinningPass::Implementation final {
 };
 struct AnimatedMesh::Implementation final {
   std::shared_ptr<Pipelines> state;
-  std::array<rhi::BufferHandle, 7> buffers{};
+  std::array<rhi::BufferHandle, 11> buffers{};
   std::uint64_t skeleton{}, submitted{}, retire{};
   std::uint32_t joints{}, vertices{};
   double frame{};
+  std::optional<PoseBlendFrameInfo> blend{};
   ~Implementation() {
     auto &d = *state->device;
     if (retire && d.CompletedSubmissionValue() < retire)
@@ -114,35 +115,73 @@ AnimatedSkinningPass::AnimatedSkinningPass(rhi::Device &device) {
 AnimatedSkinningPass::~AnimatedSkinningPass() = default;
 std::unique_ptr<AnimatedMesh> AnimatedSkinningPass::Dispatch(const PackedAnimatedMesh &mesh,
                                                              const PackedPoseSampling &pose) {
+  return DispatchInternal(mesh, pose, nullptr, nullptr);
+}
+std::unique_ptr<AnimatedMesh> AnimatedSkinningPass::DispatchBlended(
+    const PackedAnimatedMesh &mesh, const PackedPoseSampling &primary,
+    const PackedPoseSampling &secondary, const PackedPoseBlend &blend) {
+  return DispatchInternal(mesh, primary, &secondary, &blend);
+}
+std::unique_ptr<AnimatedMesh> AnimatedSkinningPass::DispatchInternal(
+    const PackedAnimatedMesh &mesh, const PackedPoseSampling &pose,
+    const PackedPoseSampling *secondary, const PackedPoseBlend *blend) {
   if (mesh.Words().size() != rhi::pose_palette::InputWords ||
       pose.Words().size() != rhi::pose_sampling::InputWords || !mesh.Skeleton() ||
       mesh.Skeleton() != pose.Skeleton() || !mesh.JointCount() ||
       mesh.JointCount() != pose.JointCount() || !mesh.VertexCount() ||
       mesh.VertexCount() > rhi::skinning::MaximumVertices)
     throw std::invalid_argument("invalid or mismatched animated mesh/pose packet");
+  if (secondary &&
+      (secondary->Words().size() != rhi::pose_sampling::InputWords ||
+       blend->Words().size() != rhi::pose_blend::InputWords ||
+       secondary->Skeleton() != mesh.Skeleton() || blend->Skeleton() != mesh.Skeleton() ||
+       secondary->JointCount() != mesh.JointCount() || blend->JointCount() != mesh.JointCount()))
+    throw std::invalid_argument("invalid or mismatched secondary pose/blend packet");
+  // Existing single-clip dispatch never requests the optional fourth shader artifact.
+  if (secondary && !implementation_->state->handles[3].generation) {
+    rhi::PipelineDescriptor desc{0x4e58504200010001ULL, 0x4e58504200010011ULL,
+                                 rhi::TextureFormat::Rgba8Unorm, "masked pose blend",
+                                 rhi::PipelineType::Compute};
+    desc.compute_shader = rhi::ComputeShaderVariant::PoseMaskedBlend;
+    implementation_->state->handles[3] = implementation_->state->device->CreatePipeline(desc);
+  }
   auto work = std::make_unique<AnimatedMesh::Implementation>();
   work->state = implementation_->state;
   work->skeleton = mesh.Skeleton();
   work->joints = mesh.JointCount();
   work->vertices = mesh.VertexCount();
   work->frame = pose.Frame();
+  if (secondary)
+    work->blend = PoseBlendFrameInfo{secondary->Frame(), blend->Factor()};
   auto &d = *work->state->device;
   constexpr unsigned guard = 16;
   constexpr std::uint32_t sentinel = 0xcdcdcdcdU;
-  const std::array<std::uint64_t, 7> sizes{rhi::pose_sampling::InputBytes,
-                                           rhi::pose_sampling::OutputBytes + guard * 4,
-                                           rhi::pose_palette::InputBytes,
-                                           rhi::skinning::InputBytes + guard * 4,
-                                           rhi::skinning::OutputBytes + guard * 4,
-                                           16,
-                                           16};
-  for (unsigned n = 0; n < 7; ++n)
+  const std::array<std::uint64_t, 11> sizes{rhi::pose_sampling::InputBytes,
+                                            rhi::pose_sampling::OutputBytes + guard * 4,
+                                            rhi::pose_palette::InputBytes,
+                                            rhi::skinning::InputBytes + guard * 4,
+                                            rhi::skinning::OutputBytes + guard * 4,
+                                            16,
+                                            16,
+                                            rhi::pose_sampling::InputBytes,
+                                            rhi::pose_sampling::OutputBytes + guard * 4,
+                                            rhi::pose_sampling::OutputBytes + guard * 4,
+                                            rhi::pose_blend::InputBytes};
+  for (unsigned n = 0; n < (secondary ? 11U : 7U); ++n)
     work->buffers[n] = d.CreateBuffer({sizes[n], "animated skinning owned buffer"});
   d.WriteBuffer(work->buffers[0], 0, std::as_bytes(pose.Words()));
   d.WriteBuffer(work->buffers[2], 0, std::as_bytes(mesh.Words()));
   for (unsigned n : {1U, 3U, 4U}) {
     const std::vector<std::uint32_t> init(std::size_t(sizes[n] / 4), sentinel);
     d.WriteBuffer(work->buffers[n], 0, std::as_bytes(std::span(init)));
+  }
+  if (secondary) {
+    d.WriteBuffer(work->buffers[7], 0, std::as_bytes(secondary->Words()));
+    d.WriteBuffer(work->buffers[10], 0, std::as_bytes(blend->Words()));
+    for (unsigned n : {8U, 9U}) {
+      const std::vector<std::uint32_t> init(std::size_t(sizes[n] / 4), sentinel);
+      d.WriteBuffer(work->buffers[n], 0, std::as_bytes(std::span(init)));
+    }
   }
   const std::array<std::uint32_t, 4> zero{};
   for (unsigned n : {5U, 6U})
@@ -155,9 +194,19 @@ std::unique_ptr<AnimatedMesh> AnimatedSkinningPass::Dispatch(const PackedAnimate
     commands->Dispatch(groups);
   };
   stage(0, {0, 1, 5, 6}, work->joints);
-  commands->TransitionBuffer(
-      {work->buffers[1], rhi::BufferAccess::StorageReadWrite, rhi::BufferAccess::StorageReadWrite});
-  stage(1, {2, 3, 1, 5}, std::max(work->joints, work->vertices));
+  unsigned local_pose = 1;
+  if (secondary) {
+    stage(0, {7, 8, 5, 6}, work->joints);
+    commands->TransitionBuffer(
+        {work->buffers[1], rhi::BufferAccess::StorageReadWrite, rhi::BufferAccess::ShaderRead});
+    commands->TransitionBuffer({work->buffers[8], rhi::BufferAccess::StorageReadWrite,
+                                rhi::BufferAccess::StorageReadWrite});
+    stage(3, {1, 9, 8, 10}, work->joints);
+    local_pose = 9;
+  }
+  commands->TransitionBuffer({work->buffers[local_pose], rhi::BufferAccess::StorageReadWrite,
+                              rhi::BufferAccess::StorageReadWrite});
+  stage(1, {2, 3, local_pose, 5}, std::max(work->joints, work->vertices));
   commands->TransitionBuffer(
       {work->buffers[3], rhi::BufferAccess::StorageReadWrite, rhi::BufferAccess::ShaderRead});
   stage(2, {3, 4, 5, 6}, work->vertices);
@@ -175,7 +224,9 @@ std::unique_ptr<AnimatedMesh> AnimatedSkinningPass::Dispatch(const PackedAnimate
 AnimatedMesh::AnimatedMesh(std::unique_ptr<Implementation> p) : implementation_(std::move(p)) {}
 AnimatedMesh::~AnimatedMesh() = default;
 rhi::BufferHandle AnimatedMesh::Buffer() const noexcept { return implementation_->buffers[4]; }
-rhi::BufferHandle AnimatedMesh::PoseBuffer() const noexcept { return implementation_->buffers[1]; }
+rhi::BufferHandle AnimatedMesh::PoseBuffer() const noexcept {
+  return implementation_->buffers[implementation_->blend ? 9 : 1];
+}
 rhi::BufferHandle AnimatedMesh::PaletteBuffer() const noexcept {
   return implementation_->buffers[3];
 }
@@ -183,6 +234,9 @@ std::uint64_t AnimatedMesh::Skeleton() const noexcept { return implementation_->
 std::uint32_t AnimatedMesh::JointCount() const noexcept { return implementation_->joints; }
 std::uint32_t AnimatedMesh::VertexCount() const noexcept { return implementation_->vertices; }
 double AnimatedMesh::Frame() const noexcept { return implementation_->frame; }
+std::optional<PoseBlendFrameInfo> AnimatedMesh::Blend() const noexcept {
+  return implementation_->blend;
+}
 std::uint64_t AnimatedMesh::Submission() const noexcept { return implementation_->submitted; }
 bool AnimatedMesh::Ready() const noexcept {
   return implementation_->state->device->CompletedSubmissionValue() >= implementation_->retire;

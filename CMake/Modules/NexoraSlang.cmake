@@ -250,6 +250,7 @@ function(nexora_configure_slang)
     include("${CMAKE_CURRENT_FUNCTION_LIST_DIR}/NexoraSkinningSlang.cmake")
     include("${CMAKE_CURRENT_FUNCTION_LIST_DIR}/NexoraPoseSamplingSlang.cmake")
     include("${CMAKE_CURRENT_FUNCTION_LIST_DIR}/NexoraPosePaletteSlang.cmake")
+    include("${CMAKE_CURRENT_FUNCTION_LIST_DIR}/NexoraPoseBlendSlang.cmake")
   endif()
 
   set(NEXORA_SLANG_ARTIFACT_TARGET NexoraSlangArtifacts PARENT_SCOPE)

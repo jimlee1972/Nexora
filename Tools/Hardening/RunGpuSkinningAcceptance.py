@@ -51,10 +51,11 @@ def run(args):
     shaders = {}
     pose_shaders = {}
     palette_shaders = {}
+    blend_shaders = {}
     kinds = ['spv', 'metal'] + (['dxil'] if sys.platform == 'win32' else [])
     if args.role == 'metal-compile':
         kinds += ['air']
-    for stem, destination in [('ComputeSkinning',shaders),('ComputePoseSampling',pose_shaders),('ComputePosePalette',palette_shaders)]:
+    for stem, destination in [('ComputeSkinning',shaders),('ComputePoseSampling',pose_shaders),('ComputePosePalette',palette_shaders),('ComputePoseBlend',blend_shaders)]:
         for kind in kinds:
             path = build / 'Shaders' / (stem + '.' + kind)
             data = path.read_bytes()
@@ -114,6 +115,20 @@ def run(args):
         require(animated_native['oracle_cases'] == 49 and animated_native['guard_cases'] == 13 and animated_native['dispatches'] >= 174 and
                 animated_native['three_stage'] == animated_native['gpu_consumer'] == 1,
                 'incomplete actual hierarchy/normal/three-stage/lifetime/guard execution')
+    blend_packet = next(c for c in cases if c.get('name') == 'gpu_skinning.blend_packet')
+    require('GPU_BLEND_PACKET mask256=1 factor=1 owning=1 bounds=1 baseline=1 validation_refuses=1' in
+            (blend_packet.findtext('system-out') or ''), 'missing blend packet proof')
+    blend_native = None
+    if args.role == 'native':
+        case = next(c for c in cases if c.get('name') == 'gpu_skinning.blend_native')
+        lines = [line for line in (case.findtext('system-out') or '').splitlines() if line.startswith('GPU_BLEND_NATIVE ')]
+        require(len(lines) == 1, 'missing actual masked blend GPU result')
+        blend_native = {k:int(v) for k,v in (field.split('=',1) for field in lines[0].split()[1:])}
+        require(blend_native['backend'] == (1 if sys.platform == 'win32' else 2) and blend_native['software'] == 1,
+                'actual blend software backend mismatch')
+        require(blend_native['chain_cases'] == 46 and blend_native['guard_cases'] == 15 and blend_native['dispatches'] >= 246 and
+                blend_native['five_stage'] == blend_native['endpoint_bits'] == blend_native['gpu_consumer'] == 1,
+                'incomplete actual masked nlerp/endpoint/five-stage/lifetime/guard execution')
     metal_sdk_version = (output / 'metal-sdk-version.txt').read_text().strip() if args.role == 'metal-compile' else None
     require(args.role != 'metal-compile' or metal_sdk_version, 'missing actual Apple SDK version')
     clean_source(args.source_sha)
@@ -123,6 +138,9 @@ def run(args):
                'metal_gpu_executed': False, 'metal_shader_compiled_offline': args.role == 'metal-compile',
                'metal_sdk_version': metal_sdk_version, 'physical_performance_accepted': False, 'full_v2_accepted': False,
                'native': native, 'sdk': sdk, 'shader_artifacts': shaders,
+               'pose_blending': {'native':blend_native, 'shader_artifacts':blend_shaders,
+                   'source_sha256':digest(ROOT / 'Shaders/ComputePoseBlend.slang'),
+                   'abi_sha256':digest(ROOT / 'Engine/RHI/include/Nexora/RHI/PoseBlendABI.inc')},
                'animated_skinning': {'native':animated_native, 'shader_artifacts':palette_shaders,
                    'source_sha256':digest(ROOT / 'Shaders/ComputePosePalette.slang'),
                    'abi_sha256':digest(ROOT / 'Engine/RHI/include/Nexora/RHI/PosePaletteABI.inc')},

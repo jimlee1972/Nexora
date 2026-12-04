@@ -185,3 +185,56 @@ compute and two macOS profiles compiled three shaders offline with the Apple SDK
 verified artifact/SDK/shader identities and actual CPU/GPU/consumer proof markers.
 Full blend/history/graph/retarget/root-motion/cook/draw integration, physical/Metal-device
 quality/performance, asynchronous RHI ownership and full V2-M8/GFX gates remain open.
+
+## Masked two-pose GPU blending
+
+`PackPoseBlend(skeleton, masks, factor)` owns1..256 per-joint float masks and a global float factor,
+all finite in[0,1], with nonzero skeleton identity. It canonicalizes signed zero and clears inactive
+slots. Effective secondary weight is `mask[joint]*factor`; primary weight is its complement.
+This always selects a pose, including an all-zero mask (primary only); it is not the CPU graph's
+all-clips-zero pause operation. Source masks may be released after packing; copies own bytes and
+moved-from packets refuse dispatch. Invalid admission returns nullopt without modifying older
+packets; ordinary allocation exceptions may propagate. No clip sampling/clock/actor work occurs here.
+
+`AnimatedSkinningPass::DispatchBlended(mesh, primary, secondary, blend)` requires all four owning
+packets to match skeleton identity and joint count. It runs five actual compute stages in one
+existing graphics-queue command list: sample both compressed clips, masked blend, hierarchy/palette,
+then skinning. Four explicit buffer dependencies order the two sampled sources, blended pose and
+palette. Eleven buffers and four pipelines are retained by the result. The new pipeline is created
+lazily on the first valid blended request; ordinary single-clip Dispatch retains its existing three
+stages/two barriers/seven buffers and does not request the new artifact. Shared pass state can also
+retain that lazy pipeline after a previous blended request. No production CPU pose,
+matrix or vertex readback is added. This remains caller-serialized native submission with possibly
+blocking healthy-device retirement; no new queue separation, async ownership or realtime claim.
+
+Translation and positive scale use linear interpolation; rotations use shortest-hemisphere weighted
+**nlerp**, the two-way rotation family used by SynchronizedPoseGraph. This is not temporal Slerp or a
+port of that graph's multiway leader/marker/clock policy. Interior quaternions align secondary to
+primary by native float dot<0, sum by effective weight and normalize. Quaternion sign is an orientation
+equivalence; near half-turn hemisphere decisions use float32, not cross-platform bitwise guarantees.
+Exactly0/1 effective weights copy all ten scalar **bits** from the selected endpoint after validating
+that endpoint; inactive per-joint faults cannot poison it. Both global source layouts remain mandatory,
+even at zero factor. Float32 arithmetic/error limits are measured in the validation corpus, not a
+universal precision or continuity guarantee. Pose sampling's temporal Slerp is unchanged.
+
+The shared PoseBlendABI v1 config is264 words/1056 bytes:8 header words (magic,version,active joints,
+fixed config/pose-output word counts,float factor,two reserved zeros), followed by256 masks. Bindings
+are t0 primary PoseSamplingABI output, u1 blended output in that same ABI, u2 secondary output and
+u3 config. Native Vulkan/DX12/Metal require four distinct live full-size bindings and1..256 X groups,
+Y/Z1. Raw headers/status/counts/control ranges are checked before indexing; malformed global records
+produce zero joints/status1 and no joint writes. Invalid masks or contributing pose flags/TRS/
+quaternions produce zero TRS/flags2 for that joint. Raw callers must dispatch every active joint.
+Typed dispatch guarantees it. Inactive output/canaries remain untouched; the existing palette and
+skinning stages retain their downstream failure policy. These bounds do not sandbox native drivers.
+
+For blended results PoseBuffer exposes the actual blended pose; Frame remains the primary frame
+coordinate and Blend returns an owning secondary-frame/factor snapshot (nullopt for single-clip
+results). PaletteBuffer/Buffer keep their existing formats. All exposed handles share the same result
+owner and actual-consumer RetainUntil contract, including a later consumer of the blended pose.
+The mesh's explicit in-place root anchor still replaces the blended root translation; sampled root
+rotation/scale remain visual. Gameplay/world movement, root-motion extraction, sync clocks, graph
+selection, inertia/history/interruption, retarget and events remain with their existing owners.
+
+[Actual masked nlerp/endpoint/pose-to-vertex/lifetime validation](../../Tests/GpuSkinning/pose-blending-validation.md)
+is pending. Multiway/additive/inertial/graph/retarget/root-motion/rendering/cook integration,
+physical/Metal-device/performance, asynchronous RHI ownership and full V2-M8/GFX gates remain open.

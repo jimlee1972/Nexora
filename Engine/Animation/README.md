@@ -304,3 +304,10 @@ motion, history/blend/graph authority remain separate. [Native CPU-oracle valida
 passed ✅ four Vulkan/DX12 software profiles and two macOS C++/offline Metal profiles at `618845e2`
 in [manual Cloud Action 47353748438](https://github.com/jimlee1972/Nexora/actions/runs/47353748438),286 required executions with zero selected skips/failures/errors.
 Physical/Metal-device/performance, general animation/draw/cook and full V2-M8 remain open.
+
+The optional [masked two-pose GPU blend](../GpuSkinning/README.md#masked-two-pose-gpu-blending)
+now linearly blends translation/positive scale and uses the two-way weighted nlerp rotation family
+before GPU hierarchy/normal/deformation. Exact effective endpoints preserve selected GPU pose bits.
+This does not port SynchronizedPoseGraph's multiway leader/marker/clocks or this layer's inertial
+history/root-motion authority. [Actual native CPU/endpoint/vertex validation](../../Tests/GpuSkinning/pose-blending-validation.md)
+is pending; full graph/retarget/additive/physical/Metal-device/performance and V2-M8 remain open.
