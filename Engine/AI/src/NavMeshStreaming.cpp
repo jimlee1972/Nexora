@@ -1,4 +1,5 @@
 #include "Nexora/AI/NavMeshStreaming.h"
+#include "NavMeshBlockers.h"
 
 #include <algorithm>
 #include <bit>
@@ -194,14 +195,14 @@ bool StreamedNavMesh::Publish(NavMeshTile tile) {
   auto replacement = tiles_;
   const auto id = tile.key.id;
   replacement.insert_or_assign(id, std::move(tile));
-  return Replace(std::move(replacement), links_);
+  return Replace(std::move(replacement), links_, blockers_);
 }
 bool StreamedNavMesh::Unload(NavMeshTileId tile) {
   if (!tiles_.contains(tile))
     return false;
   auto replacement = tiles_;
   replacement.erase(tile);
-  return Replace(std::move(replacement), links_);
+  return Replace(std::move(replacement), links_, blockers_);
 }
 bool StreamedNavMesh::SetOffMeshLinks(std::span<const NavMeshOffMeshLink> links) {
   if (links.size() > MaximumOffMeshLinks)
@@ -214,10 +215,22 @@ bool StreamedNavMesh::SetOffMeshLinks(std::span<const NavMeshOffMeshLink> links)
         link.traversal_cost > MaximumNavigationAdditionalCost ||
         !catalog.emplace(link.id, link).second)
       return false;
-  return catalog == links_ || Replace(tiles_, std::move(catalog));
+  return catalog == links_ || Replace(tiles_, std::move(catalog), blockers_);
+}
+bool StreamedNavMesh::SetBlockers(std::span<const NavMeshBlocker> blockers) {
+  if (blockers.size() > MaximumNavMeshBlockers)
+    return false;
+  std::map<std::uint32_t, NavMeshBlocker> catalog;
+  for (const auto &box : blockers)
+    if (!box.id || !Finite(box.minimum) || !Finite(box.maximum) || box.minimum.x > box.maximum.x ||
+        box.minimum.y > box.maximum.y || box.minimum.z > box.maximum.z ||
+        !catalog.emplace(box.id, box).second)
+      return false;
+  return catalog == blockers_ || Replace(tiles_, links_, std::move(catalog));
 }
 bool StreamedNavMesh::Replace(std::map<NavMeshTileId, NavMeshTile> replacement,
-                              std::map<NavMeshLinkId, NavMeshOffMeshLink> links) {
+                              std::map<NavMeshLinkId, NavMeshOffMeshLink> links,
+                              std::map<std::uint32_t, NavMeshBlocker> blockers) {
   struct Side final {
     NavNodeId node;
     NavMeshTileId tile;
@@ -229,6 +242,11 @@ bool StreamedNavMesh::Replace(std::map<NavMeshTileId, NavMeshTile> replacement,
   std::map<std::pair<NavNodeId, NavNodeId>, std::array<Vec3, 2>> portals;
   std::map<std::pair<NavNodeId, NavNodeId>, ActiveLink> active;
   std::vector<NavigationActionEdge> action_edges;
+  const auto blocked = [&](Vec3 a, Vec3 b, Vec3 c) {
+    return std::ranges::any_of(blockers, [&](const auto &item) {
+      return detail::NavMeshBlockerIntersects(item.second, a, b, c);
+    });
+  };
   for (const auto &[id, tile] : replacement) {
     regions[id];
     for (std::size_t i = 0; i < tile.triangles.size(); ++i) {
@@ -236,7 +254,8 @@ bool StreamedNavMesh::Replace(std::map<NavMeshTileId, NavMeshTile> replacement,
       const auto a = tile.vertices[indices[0]], b = tile.vertices[indices[1]],
                  c = tile.vertices[indices[2]];
       const auto node = Node(id, i);
-      nodes.emplace(node, NavNode{node, id, Centre(a, b, c), {}});
+      if (!blocked(a, b, c))
+        nodes.emplace(node, NavNode{node, id, Centre(a, b, c), {}});
       for (const auto [left, right] : {std::pair{a, b}, std::pair{b, c}, std::pair{c, a}}) {
         auto &sides = edges[Ordered(left, right)];
         if (sides.size() == 2 || (!sides.empty() && sides.front().forward == Less(left, right)))
@@ -249,6 +268,8 @@ bool StreamedNavMesh::Replace(std::map<NavMeshTileId, NavMeshTile> replacement,
     if (sides.size() != 2)
       continue; // An unloaded neighbour is a closed boundary, never a dangling graph edge.
     const auto &a = sides[0], &b = sides[1];
+    if (!nodes.contains(a.node) || !nodes.contains(b.node))
+      continue;
     nodes.at(a.node).neighbours.push_back(b.node);
     nodes.at(b.node).neighbours.push_back(a.node);
     if (a.tile != b.tile) {
@@ -280,6 +301,9 @@ bool StreamedNavMesh::Replace(std::map<NavMeshTileId, NavMeshTile> replacement,
     const auto from = endpoint(link.from_tile, link.from), to = endpoint(link.to_tile, link.to);
     if (!from || !to || from->first == to->first)
       return false;
+    if (!nodes.contains(from->first) || !nodes.contains(to->first) ||
+        blocked(from->second, to->second, to->second))
+      continue; // Keep validated authored links dormant while their surface/chord is blocked.
     // Reserve slots513..1022 for two stable endpoint anchors per globally unique link ID.
     const auto slot = static_cast<NavNodeId>(513 + 2 * (id - 1));
     const auto a = (link.from_tile << 10U) | slot;
@@ -325,6 +349,7 @@ bool StreamedNavMesh::Replace(std::map<NavMeshTileId, NavMeshTile> replacement,
   portals_.swap(portals);
   links_.swap(links);
   active_links_.swap(active);
+  blockers_.swap(blockers);
   return true;
 }
 std::optional<NavMeshTileKey> StreamedNavMesh::Resident(NavMeshTileId tile) const {
@@ -332,6 +357,8 @@ std::optional<NavMeshTileKey> StreamedNavMesh::Resident(NavMeshTileId tile) cons
   return at == tiles_.end() ? std::optional<NavMeshTileKey>{} : at->second.key;
 }
 std::optional<Vec3> StreamedNavMesh::Project(NavNodeId node, Vec3 point) const {
+  if (!world_.FindNode(node))
+    return std::nullopt;
   const auto tile = tiles_.find(node >> 10U);
   return tile == tiles_.end() ? std::nullopt : ProjectTriangle(tile->second, node & 1023U, point);
 }

@@ -190,6 +190,9 @@ bool NavMeshCellStreamer::SetOffMeshLinks(std::span<const NavMeshOffMeshLink> li
       return false;
   return streamer_.SetOffMeshLinks(links);
 }
+bool NavMeshCellStreamer::SetBlockers(std::span<const NavMeshBlocker> blockers) {
+  return !cells_.empty() && streamer_.SetBlockers(blockers);
+}
 std::optional<NavMeshRoute> NavMeshCellStreamer::ResolveRoute(const NavigationPath &path,
                                                               Vec3 start, Vec3 goal) const {
   if (path.nodes.empty() || path.nodes.size() > MaximumNavRouteNodes ||

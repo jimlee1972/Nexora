@@ -2697,3 +2697,14 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > (206 executions), zero skips/failures/errors. See [contract and validation](../../Tests/NavMeshCook/atlas-validation.md).
 > Independent padded tiles/larger domains/detail/dynamic obstacles, production catalogs/rollout,
 > physical and full V2-M7 remain open.
+
+
+> **Conservative dynamic NavMesh overlay implemented; native acceptance pending (2026-12-04):**
+> AI owns up to64 finite closed AABBs; conservative3D triangle/chord overlap disables entire faces
+> or validated off-mesh links without changing NXNM geometry/revisions/residency. Canonical no-op,
+> atomic invalid rollback and existing-generation freshness persist through file publication/reload.
+> Actual Core stale/detour and Runtime geometry-ready/retirement cases are authored; the selected
+> manual Linux matrix now requires72 client/33 headless per link mode (210 executions), pending
+> current-source native acceptance. See [contract and validation](../../Tests/AI/navmesh-blockers-validation.md).
+> Hosts supply clearance-expanded bounds and movement authority. Carving/avoidance, production
+> catalogs/rollout, physical/non-Linux devices and full V2-M7 remain open.
