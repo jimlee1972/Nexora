@@ -1291,3 +1291,13 @@ failures/errors. Four actual Vulkan/lavapipe and DX12/WARP profiles and two actu
 offline Metal profiles passed. The [source-bound receipt](../../Tests/Hardening/owned-deferred-submission-native-acceptance-2026-12-04.json)
 records ten independently verified artifact identities and original successful jobs. Physical,
 Metal-device, general graph/queue-family/timeline/aliasing and full graphics gates stay open.
+
+### RenderGraph completion owner
+
+RenderGraph now has an explicit ExecuteDeferred consumer of the admitted owned submission path.
+The final cohort's commands remain device-owned while a move-only result retains graph-created
+textures. It collects commands before image release; borrowed assets and pipelines stay caller-
+owned. Previous cohorts wait once before successor callbacks. Ordinary Execute remains synchronous.
+The [graph contract](../Renderer/README.md#explicit-owned-deferred-graph-completion) and
+[pending392-execution cloud gate](../../Tests/Renderer/deferred-graph-validation.md) distinguish
+this bounded existing-native-queue path from full parallel/native multi-queue/aliasing acceptance.

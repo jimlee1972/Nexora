@@ -33,7 +33,12 @@
         "renderer.owned_submission_native",
         "gpu_skinning.owned_native",
         "gpu_skinning.pose_owned_native",
-        "gpu_skinning.sync_owned_native"
+        "gpu_skinning.sync_owned_native",
+        "renderer.owned_graph_model",
+        "renderer.parallel_graph_recording",
+        "renderer.graph_buffer_dependencies",
+        "renderer.owned_graph_native",
+        "renderer.owned_graph_gpu_driven"
       ]
     },
     "metal-compile": {
@@ -56,7 +61,10 @@
         "gpu_skinning.animated_packet",
         "gpu_skinning.blend_packet",
         "gpu_skinning.sync_packet",
-        "renderer.owned_queue_model"
+        "renderer.owned_queue_model",
+        "renderer.owned_graph_model",
+        "renderer.parallel_graph_recording",
+        "renderer.graph_buffer_dependencies"
       ]
     }
   }

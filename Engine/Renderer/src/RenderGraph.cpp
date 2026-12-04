@@ -253,9 +253,90 @@ const char *RenderGraphCancelled::what() const noexcept {
   return "render graph recording cancelled";
 }
 
+struct RenderGraphExecution::Implementation final {
+  rhi::Device *device;
+  std::vector<rhi::TextureHandle> transients;
+  std::uint64_t completion{};
+  bool released{};
+  Implementation(rhi::Device &owner, std::size_t texture_slots)
+      : device(&owner), transients(texture_slots) {}
+  void ReleaseTextures() {
+    for (auto &texture : transients)
+      if (texture.IsValid()) {
+        device->DestroyTexture(texture);
+        texture = {};
+      }
+    released = true;
+    device = nullptr;
+  }
+  bool Ready() const noexcept {
+    return released || !completion || device->CompletedSubmissionValue() >= completion;
+  }
+  bool Collect() {
+    if (released)
+      return true;
+    if (!Ready())
+      return false;
+    device->CollectCompletedSubmissions();
+    ReleaseTextures();
+    return true;
+  }
+  void Wait() {
+    if (released)
+      return;
+    if (completion)
+      device->WaitForSubmission(completion);
+    device->CollectCompletedSubmissions();
+    ReleaseTextures();
+  }
+  ~Implementation() {
+    if (released)
+      return;
+    try {
+      Wait();
+    } catch (...) {
+      try {
+        device->WaitIdle();
+        ReleaseTextures();
+      } catch (...) {
+        // A failed drain cannot authorize destruction of in-flight textures. Native device
+        // ownership retains them until host device-loss teardown; recovery is a separate scope.
+      }
+    }
+  }
+};
+RenderGraphExecution::RenderGraphExecution() noexcept = default;
+RenderGraphExecution::RenderGraphExecution(std::unique_ptr<Implementation> implementation)
+    : implementation_(std::move(implementation)) {}
+RenderGraphExecution::~RenderGraphExecution() = default;
+RenderGraphExecution::RenderGraphExecution(RenderGraphExecution &&) noexcept = default;
+RenderGraphExecution &RenderGraphExecution::operator=(RenderGraphExecution &&) noexcept = default;
+std::uint64_t RenderGraphExecution::Submission() const noexcept {
+  return implementation_ ? implementation_->completion : 0;
+}
+bool RenderGraphExecution::Ready() const noexcept {
+  return !implementation_ || implementation_->Ready();
+}
+bool RenderGraphExecution::Collect() { return !implementation_ || implementation_->Collect(); }
+void RenderGraphExecution::Wait() {
+  if (implementation_)
+    implementation_->Wait();
+}
+
 void RenderGraph::Execute(rhi::Device &device) { Execute(device, {}); }
 
 void RenderGraph::Execute(rhi::Device &device, const ExecutionOptions &options) {
+  (void)ExecuteImpl(device, options, false);
+}
+RenderGraphExecution RenderGraph::ExecuteDeferred(rhi::Device &device) {
+  return ExecuteDeferred(device, {});
+}
+RenderGraphExecution RenderGraph::ExecuteDeferred(rhi::Device &device,
+                                                  const ExecutionOptions &options) {
+  return ExecuteImpl(device, options, true);
+}
+RenderGraphExecution RenderGraph::ExecuteImpl(rhi::Device &device, const ExecutionOptions &options,
+                                              bool deferred_submission) {
   if (!compiled_)
     throw std::logic_error("render graph must be compiled before execution");
   if (std::ranges::any_of(textures_, [](const auto &texture) { return texture.external; }) ||
@@ -267,6 +348,10 @@ void RenderGraph::Execute(rhi::Device &device, const ExecutionOptions &options) 
     throw std::invalid_argument("invalid command recording mode");
   if (options.max_parallel_passes == 0)
     throw std::invalid_argument("parallel batch limit must be nonzero");
+  if (deferred_submission && !device.Capabilities().owned_deferred_submission_enabled)
+    throw std::logic_error("render graph owned deferred submission was not enabled");
+  statistics_.submitted_pass_count = 0;
+  statistics_.deferred_pass_count = 0;
   statistics_.completed_pass_count = 0;
   statistics_.parallel_recorded_pass_count = 0;
   statistics_.parallel_batch_count = 0;
@@ -283,8 +368,19 @@ void RenderGraph::Execute(rhi::Device &device, const ExecutionOptions &options) 
   };
   // A pre-cancelled call makes no RHI allocation, recording, submission or GPU wait.
   check_cancellation();
+  if (deferred_submission && execution_order_.empty())
+    return {};
+  // Reserve the resource owner before native allocations or queue acceptance.
+  auto deferred =
+      deferred_submission
+          ? std::make_unique<RenderGraphExecution::Implementation>(device, textures_.size())
+          : nullptr;
   std::vector<rhi::TextureHandle> handles(textures_.size());
   const auto release_transients = [&] {
+    if (deferred) {
+      deferred->ReleaseTextures();
+      return;
+    }
     for (std::size_t index = 0; index < textures_.size(); ++index) {
       if (textures_[index].transient && handles[index].IsValid())
         device.DestroyTexture(handles[index]);
@@ -296,6 +392,8 @@ void RenderGraph::Execute(rhi::Device &device, const ExecutionOptions &options) 
       if (textures_[index].transient &&
           textures_[index].first_use != std::numeric_limits<std::size_t>::max()) {
         handles[index] = device.CreateTexture(textures_[index].descriptor);
+        if (deferred)
+          deferred->transients[index] = handles[index];
       } else if (!textures_[index].transient) {
         handles[index] = textures_[index].imported;
       }
@@ -335,10 +433,23 @@ void RenderGraph::Execute(rhi::Device &device, const ExecutionOptions &options) 
     const bool requested = options.recording_mode == RecordingMode::Parallel;
     // Snapshot lifecycle-dependent pool metadata on the coordinator. The caller serializes
     // Start/Stop and keeps the pool, device and resources alive until Execute returns.
-    const auto worker_limit =
+    auto worker_limit =
         requested && options.recording_jobs && !options.recording_jobs->IsWorkerThread()
             ? std::min(options.max_parallel_passes, options.recording_jobs->WorkerCount())
             : 0;
+    if (deferred)
+      worker_limit = std::min(worker_limit, rhi::Device::MaximumOwnedSubmissions);
+    const auto submit = [&](Recorded &result) {
+      const auto completion = deferred ? device.SubmitOwned(std::move(result.commands))
+                                       : device.Submit(*result.commands);
+      if (deferred) {
+        if (!completion || completion <= deferred->completion)
+          throw std::logic_error("nonmonotonic graph owned completion value");
+        deferred->completion = completion;
+      }
+      ++statistics_.submitted_pass_count;
+      return completion;
+    };
     const bool shared_reads =
         worker_limit > 1 && device.Capabilities().shared_buffer_read_recording;
     const auto eligible = [&](std::size_t index) {
@@ -414,13 +525,17 @@ void RenderGraph::Execute(rhi::Device &device, const ExecutionOptions &options) 
           ++statistics_.parallel_fallback_pass_count;
         check_cancellation();
         try {
-          const auto completion = device.Submit(*result.commands);
-          device.WaitForSubmission(completion);
+          const auto completion = submit(result);
+          if (!deferred || order + 1 < execution_order_.size()) {
+            device.WaitForSubmission(completion);
+            ++statistics_.completed_pass_count;
+          } else {
+            statistics_.deferred_pass_count = 1;
+          }
         } catch (...) {
           device.WaitIdle();
           throw;
         }
-        ++statistics_.completed_pass_count;
         ++order;
         continue;
       }
@@ -477,10 +592,22 @@ void RenderGraph::Execute(rhi::Device &device, const ExecutionOptions &options) 
       // coordinator.
       try {
         // Once accepted, finish this entire batch; observe cancellation before the next one.
+        std::uint64_t last{};
         for (auto &result : recorded) {
-          const auto completion = device.Submit(*result.commands);
-          device.WaitForSubmission(completion);
-          ++statistics_.completed_pass_count;
+          last = submit(result);
+          if (!deferred) {
+            device.WaitForSubmission(last);
+            ++statistics_.completed_pass_count;
+          }
+        }
+        if (deferred) {
+          if (end < execution_order_.size()) {
+            // A dependent callback keeps the established completion-before-recording contract.
+            device.WaitForSubmission(last);
+            statistics_.completed_pass_count += count;
+          } else {
+            statistics_.deferred_pass_count = count;
+          }
         }
       } catch (...) {
         // A submission can fail after native work was accepted. Drain before freeing allocators.
@@ -489,8 +616,11 @@ void RenderGraph::Execute(rhi::Device &device, const ExecutionOptions &options) 
       }
       order = end;
     }
+    if (deferred)
+      return RenderGraphExecution(std::move(deferred));
     device.WaitIdle();
     release_transients();
+    return {};
   } catch (...) {
     device.WaitIdle();
     release_transients();

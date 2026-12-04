@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <exception>
 #include <functional>
+#include <memory>
 #include <span>
 #include <string>
 #include <string_view>
@@ -52,9 +53,33 @@ class
 #if !defined(_WIN32)
     NEXORA_RENDERER_API
 #endif
-        RenderGraphCancelled final : public std::exception {
+    RenderGraphCancelled final : public std::exception {
 public:
   [[nodiscard]] NEXORA_RENDERER_API const char *what() const noexcept override;
+};
+
+// Move-only final-cohort completion owner. The borrowed healthy device, imported assets and all
+// referenced pipelines must outlive pending execution; graph-created textures remain owned until
+// Wait/Collect/destruction.
+class NEXORA_RENDERER_API RenderGraphExecution final {
+public:
+  RenderGraphExecution() noexcept;
+  ~RenderGraphExecution();
+  RenderGraphExecution(RenderGraphExecution &&) noexcept;
+  RenderGraphExecution &operator=(RenderGraphExecution &&) noexcept;
+  RenderGraphExecution(const RenderGraphExecution &) = delete;
+  RenderGraphExecution &operator=(const RenderGraphExecution &) = delete;
+  [[nodiscard]] std::uint64_t Submission() const noexcept;
+  [[nodiscard]] bool Ready() const noexcept;
+  // Nonblocking; true means completion, command collection and transient release succeeded.
+  bool Collect();
+  void Wait();
+
+private:
+  struct Implementation;
+  explicit RenderGraphExecution(std::unique_ptr<Implementation>);
+  std::unique_ptr<Implementation> implementation_;
+  friend class RenderGraph;
 };
 
 class NEXORA_RENDERER_API RenderGraph final {
@@ -97,6 +122,9 @@ public:
     std::size_t serial_recorded_pass_count{};
     std::size_t parallel_fallback_pass_count{};
     std::size_t max_parallel_batch_size{};
+    std::size_t submitted_pass_count{};
+    // Accepted passes left to the returned execution owner, not a sampled GPU pending count.
+    std::size_t deferred_pass_count{};
   };
 
   // Borrowed buffers must remain alive through execution. No transient buffers are allocated.
@@ -117,12 +145,18 @@ public:
   void Compile();
   void Execute(rhi::Device &device);
   void Execute(rhi::Device &device, const ExecutionOptions &options);
+  // Explicit admission, no synchronous fallback. Every recording job joins before return.
+  [[nodiscard]] RenderGraphExecution ExecuteDeferred(rhi::Device &device);
+  [[nodiscard]] RenderGraphExecution ExecuteDeferred(rhi::Device &device,
+                                                     const ExecutionOptions &options);
   [[nodiscard]] std::span<const std::size_t> ExecutionOrder() const noexcept {
     return execution_order_;
   }
   [[nodiscard]] Statistics GetStatistics() const noexcept { return statistics_; }
 
 private:
+  RenderGraphExecution ExecuteImpl(rhi::Device &device, const ExecutionOptions &options,
+                                   bool deferred_submission);
   struct TextureRecord final {
     rhi::TextureDescriptor descriptor;
     rhi::TextureHandle imported;

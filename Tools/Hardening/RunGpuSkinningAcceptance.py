@@ -148,6 +148,20 @@ def run(args):
         lines = [line for line in (case.findtext('system-out') or '').splitlines() if line.startswith(prefix + ' ')]
         require(len(lines) == 1, 'missing owned retirement proof: ' + name)
         return {k:int(v) for k,v in (field.split('=',1) for field in lines[0].split()[1:])}
+    graph_model = proof('renderer.owned_graph_model', 'GRAPH_OWNED_MODEL')
+    require(all(graph_model.get(k) == 1 for k in ['cohorts','prefix_wait','pending_owner','graph_teardown','collect',
+            'move','retry','destructor','quarantine','errors','cancellation','default_sync','cap64']), 'incomplete deferred graph lifetime/failure model')
+    graph_native = None
+    if args.role == 'native':
+        graph_native = proof('renderer.owned_graph_native', 'GRAPH_OWNED_NATIVE')
+        require(graph_native.get('lists') == 72 and graph_native.get('draws') == 144 and graph_native.get('compared_bytes') == 24576 and
+                all(graph_native.get(k) == 1 for k in ['owned_serial','owned_parallel','actual_pixels','graph_teardown',
+                    'transient_release','no_submit_wait','default_sync']), 'incomplete actual deferred graph pixels/lifetimes')
+    graph_gpu_driven = None
+    if args.role == 'native':
+        graph_gpu_driven = proof('renderer.owned_graph_gpu_driven', 'GRAPH_OWNED_GPU_DRIVEN')
+        require(graph_gpu_driven == {'passes':3,'dispatches':2,'indirect':1,'cpu_oracle':1,'raw_waw':1,
+                'logical_handoff':1,'no_production_readback':1,'no_submit_wait':1}, 'incomplete actual owned compute/indirect CPU oracle')
     owned_model = proof('renderer.owned_queue_model', 'RHI_OWNED_MODEL')
     require(all(owned_model.get(k) == 1 for k in ['cap64','ownership','prefix','slot_order','no_early_free',
             'preaccept','uncertain_pin','drain','retry','unsupported']), 'incomplete portable ownership/failure model')
@@ -187,6 +201,11 @@ def run(args):
                'metal_gpu_executed': False, 'metal_shader_compiled_offline': args.role == 'metal-compile',
                'metal_sdk_version': metal_sdk_version, 'physical_performance_accepted': False, 'full_v2_accepted': False,
                'native': native, 'sdk': sdk, 'shader_artifacts': shaders,
+               'owned_graph': {'model':graph_model,'native':graph_native,'gpu_driven':graph_gpu_driven,
+                   'source_sha256': {str(path):digest(ROOT / path) for path in [
+                       'Engine/Renderer/include/Nexora/Renderer/RenderGraph.h',
+                       'Engine/Renderer/src/RenderGraph.cpp','Tests/Renderer/DeferredRenderGraphTests.cpp',
+                       'Tests/Renderer/GPUDrivenPipelineTests.cpp']}},
                'owned_submission': {'model':owned_model,'native':owned_native,
                    'physical_accepted':False,'queue_family_separation_accepted':False,
                    'source_sha256': {str(path):digest(ROOT / path) for path in [
