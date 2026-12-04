@@ -5833,5 +5833,27 @@
     "required_current_recipe": "64b83147abce032122955c78888330ec18b360e5f63f44444f5dfac7ba868c00",
     "original_worker_cause": "unclassified",
     "recording_phase": "pre-dispatch integration checkpoint; later exact-source qualification is recorded on PR858 and immutable original run identities"
+  },
+  "latest_maine6_policy_jobs_pre_dispatch": {
+    "recording_phase": "pre-dispatch; exact-source qualification follows on PR858 and immutable full native and read-only runs",
+    "integrated_main": "e6bbcc8f6c43bb3945b024349edf2b5debd9cb41",
+    "feature_pr865_source": "b67594da70ab67fd1d9775d1e2c93fba2913c461",
+    "feature_merge": "644eaf5770bd96a1bd1b1ddd0e437279642ff6c5",
+    "feature_source_matches_merged_tree": true,
+    "upstream_linux_run": 47267666841,
+    "upstream_linux_required": 122,
+    "upstream_original_four_logs_recipe_exact_sets_upload_metadata_verified": true,
+    "docs_pr866_source": "dda9557cc347e9cd8ee4509defba98b03f8e3904",
+    "docs_head_manual_readonly_audit": 47268485743,
+    "docs_source_matches_merged_tree": true,
+    "current_required_recipe_sha256": "6a03cf8e1dc67f9b1d15e81a53e3a501ad8b1fa02ccc890682136e4c8cc13c84",
+    "current_required_client": 40,
+    "current_required_headless": 21,
+    "current_required_total": 122,
+    "new_combined_source_full_native_accepted": false,
+    "previous_fed862_candidate_dispatched": false,
+    "original85fa_failure_cause": "unclassified",
+    "original_native_rerun_or_cancelled": false,
+    "all_broader_gates_unchanged": true
   }
 }

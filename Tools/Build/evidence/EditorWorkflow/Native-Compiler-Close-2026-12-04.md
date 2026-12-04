@@ -19,8 +19,13 @@ at upstream source27ca were independently checked from four original logs/recipe
 upload digests. The peer's original cancelled client dependency attempt remains preserved; its
 three successful first-attempt profiles keep their actual original execution timestamps. This
 upstream evidence does not accept the new combined source, other platforms or full V2.
-The current recipe requires38+38+19+19=114 cases. At this pre-dispatch checkpoint, final
-integrated-source full CI/actual receipts/reviews/delivery remain pending. Source3ab3 success
+The current recipe requires38+38+19+19=114 cases. This earlier3ec checkpoint was superseded before dispatch by delivered PR865/866/main
+`e6bbcc8f`. The feature's exact sourceb675/merge644 tree and actual four original Linux logs
+verify40+40+21+21=122 required cases, zero skips, exact recipe/test sets and upload metadata.
+The documentation source's own read-only audit47268485743 and identical squash tree were checked;
+no peer PR was merged by this agent. Current recipe is122; earlier114 evidence stays source-bound.
+At this pre-dispatch checkpoint, the new combined source's full native CI, actual receipts,
+current-source review and PR858 delivery remain pending. Source3ab3 success
 below applies to that earlier source; no old failure or full Editor/ED-WF/physical/visual gate closes.
 
 Status: ✅ focused native close and original receipt inspection pass at source

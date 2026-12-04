@@ -18,12 +18,17 @@ It brings the missing DirectX-era rendering capabilities into V2 delivery. V3 ma
 systems but is no longer their first-delivery target. This document plans implementation; it
 does not claim that planned native paths are available. Delivered contract changes are tracked below.
 
-Latest-main integration includes delivered PR863/864/main3ec7dba2. Its source27ca exact-tree
+Earlier integration includes delivered PR863/864/main3ec7dba2. Its source27ca exact-tree
 merge and114 selected Linux cases were independently checked; the new combined source still
 requires full manual CI/actual receipts/reviews. Original85fa run is terminal:21 successful jobs,
 failed mimalloc plus failed aggregate, one expected skip. The d655 base guard stopped before
-any PR-head update or Build dispatch. Current cloud recipe requires38+38+19+19=114; earlier
+any PR-head update or Build dispatch. That checkpoint’s cloud recipe requires38+38+19+19=114; earlier
 88/94/102-case evidence cannot accept that updated recipe.
+
+Subsequent PR865/866/main e6bbcc8f is also integrated. Actual sourceb675 logs verify122 selected
+Linux cases and the exact feature tree; its documentation has a current-head read-only audit.
+Current required sets are40+40+21+21=122. New combined-source full CI/receipt/review/delivery
+acceptance is pending at this pre-dispatch checkpoint; earlier114 evidence remains source-specific.
 
 ✅ Windows test-only retention source888159ca passes manual47262131760: original positive
 worker fixture,11 pure guards and real401/exit1 control; two reports survive fixture cleanup.
