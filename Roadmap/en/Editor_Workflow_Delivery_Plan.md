@@ -1,5 +1,67 @@
 # Editor script workflow and Sprite integration delivery
 
+### Preserved integration failure; full acceptance pending (2026-12-04)
+
+Source85fa manual Build47254790752 has a mandatory Windows mimalloc worker failure:
+313=304 passed+8 skipped+1 failed. Actual exit/streams were not retained by the old driver;
+cause remains unclassified. PR858 stays draft. Bounded test-only failure retention/control is
+implemented with11 local pure guards; hosted process acceptance passes at source888159ca below.
+Final integrated-source full CI remains pending. [Preserved failure and diagnostic scope](../../Tools/Production/distributed-cook-acceptance.md#preserved-windows-failure-and-diagnostic-retention-2026-12-04).
+Earlier source3ab3 success stays source-specific; original failures and all broader gates stay open.
+
+Earlier integration includes delivered PR863/864/main3ec7dba2. Its source27ca exact-tree
+merge and114 selected Linux cases were independently checked; the new combined source still
+requires full manual CI/actual receipts/reviews. Original85fa run is terminal:21 successful jobs,
+failed mimalloc plus failed aggregate, one expected skip. The d655 base guard stopped before
+any PR-head update or Build dispatch. That checkpoint’s cloud recipe requires38+38+19+19=114; earlier
+88/94/102-case evidence cannot accept that updated recipe.
+
+Subsequent PR865/866/main e6bbcc8f is also integrated. Actual sourceb675 logs verify122 selected
+Linux cases and the exact feature tree; its documentation has a current-head read-only audit.
+Current required sets are40+40+21+21=122. New combined-source full CI/receipt/review/delivery
+acceptance is pending at this pre-dispatch checkpoint; earlier114 evidence remains source-specific.
+
+✅ Windows test-only retention source888159ca passes manual47262131760: original positive
+worker fixture,11 pure guards and real401/exit1 control; two reports survive fixture cleanup.
+Artifact15807970294/1,187 bytes/upload SHA verified. This supporting diagnostic scope does not
+classify the original85fa failure or replace final integrated-source full CI/delivery. See
+[source-bound proof](../../Tools/Production/distributed-worker-failure-evidence.json).
+
+### Full native-close source verified; latest-main integration pending (2026-12-04)
+
+✅ Source3ab3 full manual Build47240155497 succeeds23 jobs/one expected optional skip. Five
+actual read-only audits pass55 guards each: Linux616=615 passed/font skip, Editor303/303,
+Windows525=524 passed/font skip, macOS494=493 passed/font skip and23 clean Linux scope records.
+Both archives verify the original8 JSON/35 capture hashes/SDK33/reimport70 plus two new close
+JSON receipts. Native close takes76.33ms/66.65ms with actual owned Zig alive before close,
+no F5/late admission,23 expected authored hashes and no supervisor rescue. Cloud88/zero skips,
+ASan/TSan and all three mimalloc registries pass. [Exact source-bound evidence](../../Tools/Build/evidence/EditorWorkflow/Native-Compiler-Close-2026-12-04.md)
+retains two initially cancelled zero-job read-only attempts and their sequential attempt2 recovery.
+
+The final base guard found new main52713653 from other-owner PR859/860; source3ab3 was not
+merged. Latest-main integration requires its own current-source full manual CI/archive audits
+before PR858 delivery. Original failures/other claims, image/nativeOS2x/physical/clean-host and
+complete ED-WF parents remain unaccepted; workflow6/9, Editor0/8 and TwoD9/11 are unchanged.
+
+### Delivered Linux receipt reader and native-close follow-up (2026-12-04)
+
+✅ Qualified source8c291 is delivered by PR853 as089846f4 with an identical tree. Full manual
+Build47213065641 succeeds23 jobs/one expected optional skip; current archive audits47229184884/
+47229331359 and log audit47229438324 pass38 guards each. Both Linux archives verify8 JSON/35
+capture hashes, SDK33/reimport70 and original four clean scopes; complete inventories are
+Linux614=613 passed/font skip, Editor301/301, Windows525=524 passed/font skip, macOS494=493
+passed/font skip, with21 clean Linux process scopes. Cloud88/zero skips, ASan/TSan and all three
+mimalloc jobs pass. Original09febe/c1 failures and unproved image/nativeOS2x/physical/clean-host/
+full-parent gates remain open. See [ordered evidence](../../Tools/Build/evidence/EditorWorkflow/ED-WF-05-08-09-Hosted-2026-12-03.md).
+
+✅ Source199d9fe passes the independent native-close-while-compiler-alive acceptance: manual
+run47238333063 passes2/2, zero skips; native case34.35s. Read-only audit47239677960 passes55
+guards and verifies the original17,348-byte archive/two JSON hashes: actual owned Zig/source1
+ancestry, no F5, native-close exit0 after approximately131.56ms, unchanged admission/authored data and clean scope.
+Final-source full CI and PR858 delivery remain pending; project-switch and broader parent gates
+remain unaccepted. The original SDK33 Stop-then-close oracle is unchanged. See
+[the scoped record](../../Tools/Build/evidence/EditorWorkflow/Native-Compiler-Close-2026-12-04.md).
+
 ### Latest delivered native source and pending reader integration (2026-12-03)
 
 ✅ Sourcee01 full Build47185374084 and read-only log audit47205324628 succeed; own PR856 is
@@ -28,7 +90,7 @@ counts stay open/unchanged. See [source-bound evidence](../../Tools/Build/eviden
 Linux desktop612 passed/one font skip/613, dedicated Editor301/301, and ten/eleven clean process
 scopes. Original full Build47127026154 still **fails**: Windows520 passed/one font skip/one ray
 failure out of522;21 jobs passed, one optional job skipped, Windows and aggregate failed.
-PR853 remains draft and unqualified. ✅ Separate diagnostic source4ece7e11 manual run47158565788
+Source09febe of PR853 remains unqualified. ✅ Separate diagnostic source4ece7e11 manual run47158565788
 passes six cases and30 matching actual native input rows per barrier mode; final-source full CI
 remains pending. This does not establish a root-cause repair. See the
 [source-bound record](../../Tools/Build/evidence/Renderer-Ray-Input-Readback-2026-12-03.md).

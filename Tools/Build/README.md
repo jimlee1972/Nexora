@@ -498,3 +498,24 @@ process scopes. Its cloud recipe requires88 selected tests, all passing without 
 log/native qualification at that source; it does not inspect later reader archives or render images.
 See [the ordered source-bound record](evidence/EditorWorkflow/ED-WF-05-08-09-Hosted-2026-12-03.md).
 PR853 reader integration still requires its own current-source manual CI/artifact audits/reviews.
+
+### Native compiler-close receipt audit
+
+Explicit `evidence_artifact_kind=linux-compiler-close` reads one successful original full Linux
+artifact or the opt-in `native_suite=compiler-close` diagnostic artifact. The bounded reader
+checks exact producer/source/run/attempt/job/artifact identity and ZIP digest, actual compiler
+ancestry/source fingerprints, native-close exit0/no late admission, expected authored bytes and
+one separate zero-cleanup process scope. It emits two JSON hashes and text only; archive contents
+are never executed. Original Windows/log/basic/full-source modes keep their contracts.
+✅ Focused source199d9fe run47238333063 passes2/2; audit47239677960 passes55 pure guards
+and verifies the original17,348-byte archive/two JSON hashes. ✅ Later source3ab3 full
+Build47240155497 and five actual audits verify both full Linux original8JSON/35capture and new
+2JSON close contracts; latest-main52713653 integrated-source CI/PR858 delivery remain pending.
+See [native-close scope and source-bound acceptance](evidence/EditorWorkflow/Native-Compiler-Close-2026-12-04.md).
+
+✅ Reader source8c291 was delivered by PR853 as089846f4 after complete manual Build47213065641,
+three current-source audits47229184884/47229331359/47229438324 and31 final-head checks.
+Both original7e compatibility reads and actual current archives match their respective digests;
+current archives each verify8 JSON/35 captures/SDK33/reimport70. This delivery supersedes the
+previous pending PR853 reader-integration status; it does not accept native-close-while-compiling,
+rendered-image/nativeOS2x/physical/clean-host/full-parent gates or the unclassified ray cause.
