@@ -1,4 +1,5 @@
 #include "Nexora/AI/AI.h"
+#include "PolicyInternal.h"
 
 #include <algorithm>
 #include <cmath>
@@ -630,10 +631,19 @@ std::vector<AIWorkItem> AISimulationScheduler::Build(std::span<const AIAgentSche
   return work;
 }
 
+PolicyEvaluation IPolicyRuntime::EvaluateAt(std::span<const PolicyObservation> observations,
+                                            std::uint64_t tick, std::vector<AIAction> &actions) {
+  PolicyEvaluation result{Evaluate(observations, actions)};
+  if (result.status == PolicyEvaluationStatus::Ready)
+    result.source_tick = tick;
+  return result;
+}
+
 PolicyBatchResult PolicyRuntimeDriver::Evaluate(std::span<const PolicyObservation> observations,
                                                 std::uint64_t tick) {
   std::vector<AIAction> actions;
-  auto status = runtime_.Evaluate(observations, actions);
+  const auto evaluation = runtime_.EvaluateAt(observations, tick, actions);
+  auto status = evaluation.status;
   const auto *identity = runtime_.PolicyId();
   std::string policy_id = identity ? identity : "";
   const auto version = runtime_.PolicyVersion();
@@ -642,28 +652,33 @@ PolicyBatchResult PolicyRuntimeDriver::Evaluate(std::span<const PolicyObservatio
   for (const auto &observation : observations)
     agents.push_back(observation.agent);
 
-  if (status == PolicyEvaluationStatus::Ready && actions.size() == observations.size()) {
+  const auto fresh = evaluation.source_tick && *evaluation.source_tick <= tick &&
+                     tick - *evaluation.source_tick <= max_stale_ticks_;
+  if (status == PolicyEvaluationStatus::Ready && actions.size() == observations.size() && fresh &&
+      detail::ValidPolicyActions(actions)) {
     auto cached = actions;
     cached_actions_.swap(cached);
     cached_agents_.swap(agents);
     cached_policy_id_.swap(policy_id);
     cached_policy_version_ = version;
-    cached_tick_ = tick;
+    cached_tick_ = *evaluation.source_tick;
+    cached_epoch_ = evaluation.epoch;
     has_cache_ = !cached_policy_id_.empty();
-    return {status, std::move(actions), false, false};
+    return {status, std::move(actions), false, false, cached_tick_, cached_epoch_};
   }
-  if (status == PolicyEvaluationStatus::Ready)
+  if (status == PolicyEvaluationStatus::Ready || status > PolicyEvaluationStatus::Invalid)
     status = PolicyEvaluationStatus::Invalid;
 
   const auto cache_age_valid = has_cache_ && cached_actions_.size() == observations.size() &&
                                cached_agents_ == agents && cached_policy_id_ == policy_id &&
-                               cached_policy_version_ == version && tick >= cached_tick_ &&
+                               cached_policy_version_ == version &&
+                               cached_epoch_ == evaluation.epoch && tick >= cached_tick_ &&
                                tick - cached_tick_ <= max_stale_ticks_;
   if (status == PolicyEvaluationStatus::Deferred && cache_age_valid)
-    return {status, cached_actions_, false, true};
+    return {status, cached_actions_, false, true, cached_tick_, cached_epoch_};
 
   std::vector<AIAction> fallback(observations.size(), fallback_action_);
-  return {status, std::move(fallback), true, false};
+  return {status, std::move(fallback), true, false, std::nullopt, evaluation.epoch};
 }
 
 SelfPlayFrame SelfPlayBridge::Capture() const {

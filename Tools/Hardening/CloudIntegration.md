@@ -62,7 +62,7 @@ actual dependencies, and uses the pinned Slang 2026.18 SDK for real shader worke
 same immutable candidate in each profile. Editor, 2D, Showcase and native GPU backends are outside
 this Linux CPU/cloud profile; no physical/device/rendering acceptance is inferred.
 
-`CloudAcceptance.json` declares 38 required client tests and 19 headless tests. The client set
+`CloudAcceptance.json` declares 40 required client tests and 21 headless tests. The client set
 includes the authored [CPU root translation case](../../Tests/Animation/root-translation-validation.md).
 It also requires the [Runtime-cell navigation bridge](../../Tests/Runtime/navmesh-cell-streaming-validation.md),
 which passed both client link modes in the [source-bound 88-case matrix](../../Tests/Runtime/navmesh-cell-streaming-validation.md)
@@ -87,6 +87,9 @@ new requirements passed ✅ at `27ca7485` in [Cloud Action 47260908312](https://
 all four verified JSON/JUnit/SDK receipts and evidence hashes; the historical102-case receipt
 keeps its original source/recipe scope. The workflow obtains the SHA256-pinned official CPU SDK
 and installs pinned fixture-generation tooling only in its isolated cloud environment.
+The new [background policy jobs](../../Tests/AI/policy-jobs-validation.md) add portable worker-lifetime
+and actual CPU ONNX job requirements in both closures. The122-case matrix is pending exact-source
+manual validation; historical114-case acceptance retains its source/recipe scope.
 The native gate
 `RunCloudAcceptance.py` checks clean exact source, configured source root/backend flags, exact
 registered test presence and then executes only that required set. JUnit must contain exactly

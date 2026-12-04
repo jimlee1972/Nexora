@@ -44,7 +44,7 @@ control through AIAction rather than creating a second transform authority.
 
 The host must admit trusted models. Byte/IO/batch quotas do not sandbox arbitrary internal ONNX
 graph memory or computation, and inference cost remains model-dependent. Cross-platform bitwise
-score equality, GPU/mobile providers, async job inference, trained model quality, production model
+score equality, GPU/mobile providers, trained model quality, production model
 signing/deployment and distributed training remain separate gates.
 
 ✅ Selected Linux native acceptance passed at `27ca7485` across four profiles (114 required executions). See [source-bound graph, fallback and self-play evidence](../../Tests/AI/onnx-policy-validation.md).
@@ -54,3 +54,10 @@ Python ONNX package. For tests, install the pinned fixture requirements in an is
 and explicitly pass `-DPython3_EXECUTABLE=<venv>/bin/python3`; changing PATH alone does not override
 a parent `Python3_ROOT_DIR`. The cloud workflow also retains each verified SDK receipt beside its
 native summary/JUnit. No SDK/model binary is committed to this repository.
+
+
+The Core-only [JobPolicyRuntime adapter](../AI/README.md#background-policy-inference-and-source-time)
+can exclusively own this synchronous session for background execution. Only the worker calls the
+session; observations/model ownership survive the owner and late results retain their capture tick.
+Epoch reset and bounded retirement suppress cancelled/replaced outputs without forcibly interrupting
+ONNX. Actual job tests are authored with [native acceptance pending](../../Tests/AI/policy-jobs-validation.md).
