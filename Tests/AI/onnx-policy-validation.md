@@ -44,5 +44,7 @@ forward unchanged.
 with the same tree as the native source. The [durable source-bound receipt](../Hardening/onnx-policy-native-acceptance-2026-12-04.json)
 records all artifact IDs, evidence SHA256 digests and the actual SDK provenance. No local configure/
 build/CTest or model inference ran.
-GPU/async inference, trained-policy quality, production model provisioning, distributed training,
-non-Linux/device and full V2-M7 acceptance remain open.
+At that pinned source, GPU/async inference, trained-policy quality, production model provisioning,
+distributed training, non-Linux/device and full V2-M7 acceptance remained open. The subsequent
+[CPU background job acceptance](policy-jobs-validation.md) now covers bounded async execution;
+the other gates remain open.

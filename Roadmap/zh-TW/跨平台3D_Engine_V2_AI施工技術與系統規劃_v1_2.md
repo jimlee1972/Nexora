@@ -1854,11 +1854,11 @@ Physics query 用 batch。
 
 # V2 AI Policy
 
-> **背景 policy 工作整合 — 原生驗收待執行：** Core-only JobPolicyRuntime 擁有同步 provider、
+> **✅ 背景 policy 工作 Linux 參考實作已驗收（2026-12-04）：** Core-only JobPolicyRuntime 擁有同步 provider、
 > 有上限的執行中／最新待處理／退役工作，以及不可變觀測快照。取消、嚴格遞增的重設／模型 epoch
 > 與有序 agent 檢查會拒絕舊結果；原始觀測 tick 在完成與共用快取重用後仍保留。
-> 已撰寫受控 worker 與實際 CPU ONNX 工作測試；40 client／21 headless 手動矩陣
-> （122 次執行）待驗收。詳見[契約與驗證](../../Tests/AI/policy-jobs-validation.md)。
+> 受控 worker 與實際 CPU ONNX 工作測試已於 `b67594da` 的手動 Cloud Action
+> `47267666841` 通過：每種連結模式40 client／21 headless，共122次、零跳過／失敗／錯誤。詳見[契約與驗證](../../Tests/AI/policy-jobs-validation.md)。
 > GPU、正式模型佈署、分散式訓練與完整 V2-M7 仍待完成。
 
 > **✅ 實際 CPU ONNX policy Linux 參考實作已驗收（2026-12-04）：** 選配 AIInference 擁有
