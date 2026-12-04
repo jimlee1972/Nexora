@@ -1,4 +1,4 @@
-# CPU fMP4 H264 decoder — native validation pending
+# CPU fMP4 H264 decoder — selected Linux native acceptance ✅
 
 The optional [MediaDecoder module](../../Engine/MediaDecoder/README.md) decodes actual independent
 video-only fMP4/H264 into owned RGBA/PTS, directly and through bounded Core jobs. It keeps Runtime/
@@ -31,7 +31,17 @@ Dedicated and headless. It requires feature/cache/source stripping, codec SDK is
 linkage and no reverse MediaStreaming/Runtime dependency.
 
 The recipe now requires48 client/23 headless cases per link mode (142 required executions).
-Current native validation is pending; earlier [132-case acceptance](../Hardening/motion-matching-native-acceptance-2026-12-04.json)
+✅ Manual [Cloud Action 47274392323](https://github.com/jimlee1972/Nexora/actions/runs/47274392323) passed at source `c9fb3875da6d092732f43bbfc724b9bde4c0d15b`:
+Linux Development client/headless × Modular/Monolithic,48 +48 +23 +23 =142 required executions,
+zero skips/failures/errors. Actual H264/B-frame moving-marker pixels/PTS, quota/worker cases and
+HTTP HLS/DASH→CPU resources→VideoPlayer timing/seek passed both client link modes; all four profiles
+passed ten configured optional graphs. Downloaded JSON/JUnit matched exact source/recipe/names,
+ONNX SDK receipts and client stripping. Each FFmpeg SDK receipt retained actual component versions/
+library hashes; both actual CPU test process version lines matched their SDK receipts.
+The unselected 2D diagnostics job was skipped. [PR869](https://github.com/jimlee1972/Nexora/pull/869)
+merged as `8d745eb818452d4762843636f3385d04c635a201`, with the identical tested tree.
+The [durable source-bound receipt](../Hardening/media-decoder-native-acceptance-2026-12-04.json)
+retains artifacts/SDK identities/evidence hashes; earlier [132-case acceptance](../Hardening/motion-matching-native-acceptance-2026-12-04.json)
 retains its original source/recipe. No local configure/build/CTest, FFmpeg/ffprobe or codec execution
 is run. Codec libraries come from the selected cloud SDK with component version/library SHA256
 receipts; no native binaries or generated media are committed. Hardware textures/display/audio,

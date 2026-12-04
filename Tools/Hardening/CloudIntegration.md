@@ -99,7 +99,9 @@ configured optional graphs. Its132-case exact-source matrix passed ✅ at `43180
 retains all four verified artifacts; historical122-case acceptance retains its own source and recipe. No physical/GPU/quality acceptance is inferred.
 The [CPU fMP4/H264 decoder](../../Tests/MediaDecoder/media-decoder-validation.md) adds actual
 B-frame/pixel/PTS/worker/HTTP codec cases and ten configured SDK/feature graphs. Its142-case
-exact-source matrix is pending; historical132-case acceptance retains its own source and recipe.
+exact-source matrix passed ✅ at `c9fb3875` in [Cloud Action 47274392323](https://github.com/jimlee1972/Nexora/actions/runs/47274392323):48client/23headless
+per link mode, zero skips/failures/errors. The [source-bound receipt](../../Tests/Hardening/media-decoder-native-acceptance-2026-12-04.json)
+retains all four verified artifacts/actual codec SDK identities; historical132-case acceptance retains its own source/recipe.
 The workflow records actual FFmpeg SDK component versions/library hashes; it does not imply GPU,
 device texture/display/audio, general codec or production acceptance.
 The native gate

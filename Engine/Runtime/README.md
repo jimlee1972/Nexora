@@ -1404,5 +1404,5 @@ of unknown opaque component data.
 The optional higher-level [MediaDecoder](../MediaDecoder/README.md) consumes real fMP4/H264 through
 software FFmpeg jobs, producing owning RGBA/PTS for an explicit host texture uploader and existing
 MediaStreaming ticket/VideoPlayer queue. Runtime gains no reverse codec dependency or new clock.
-[Native CPU codec/HTTP composition](../../Tests/MediaDecoder/media-decoder-validation.md) is pending;
+✅ [Native CPU codec/HTTP composition](../../Tests/MediaDecoder/media-decoder-validation.md) passed both selected Linux client link modes;
 no device texture/audio/display or full V2-M9 acceptance is inferred.
