@@ -1,4 +1,5 @@
 #include "ComputeReferenceArtifact.h"
+#include "Nexora/RHI/PoseBlendABI.h"
 #include "Nexora/RHI/PosePaletteABI.h"
 #include "Nexora/RHI/PoseSamplingABI.h"
 #include "Nexora/RHI/SkinningABI.h"
@@ -2163,6 +2164,15 @@ void VulkanCommandList::Dispatch(std::uint32_t groups_x, std::uint32_t groups_y,
        device_.ValidateBuffer(storage_buffers_[2]).descriptor.size < pose_sampling::OutputBytes))
     throw std::logic_error(
         "pose palette requires bounded X dispatch and distinct fixed ABI buffers");
+  if (compute_shader_ == ComputeShaderVariant::PoseMaskedBlend &&
+      (groups_x > pose_sampling::MaximumJoints || groups_y != 1 || groups_z != 1 ||
+       !skinning::DistinctBindings(storage_buffers_) ||
+       device_.ValidateBuffer(storage_buffers_[0]).descriptor.size < pose_sampling::OutputBytes ||
+       device_.ValidateBuffer(storage_buffers_[1]).descriptor.size < pose_sampling::OutputBytes ||
+       device_.ValidateBuffer(storage_buffers_[2]).descriptor.size < pose_sampling::OutputBytes ||
+       device_.ValidateBuffer(storage_buffers_[3]).descriptor.size < pose_blend::InputBytes))
+    throw std::logic_error(
+        "pose blend requires bounded X dispatch and four distinct fixed ABI buffers");
   SnapshotReferenceBuffers();
   const auto descriptors = SnapshotComputeBindings();
   device_.functions_.CmdBindDescriptorSets(command_buffer_, VK_PIPELINE_BIND_POINT_COMPUTE,

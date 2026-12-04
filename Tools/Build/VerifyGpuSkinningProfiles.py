@@ -29,7 +29,7 @@ def verify(root, cmake, directory, options, enabled):
     def target(name):
         return json.loads((reply / names[name]['jsonFile']).read_text())
     if enabled:
-        assert 'NexoraGpuSkinning' in names and sorted(own) == ['AnimatedSkinning.cpp','PoseSampling.cpp','Skinning.cpp']
+        assert 'NexoraGpuSkinning' in names and sorted(own) == ['AnimatedSkinning.cpp','PoseBlending.cpp','PoseSampling.cpp','Skinning.cpp']
         t = target('NexoraGpuSkinning')
         deps = {d['id'] for d in t.get('dependencies', [])}
         assert {names[n]['id'] for n in ['NexoraAnimation','NexoraRHI']}.issubset(deps)

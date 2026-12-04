@@ -2767,3 +2767,15 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > See [contract and validation](../../Tests/GpuSkinning/animated-skinning-validation.md).
 > Full blend/history/graph/retarget/root-motion/cook/draw integration, physical/Metal-device/performance,
 > asynchronous RHI ownership and complete V2-M8/GFX gates remain open.
+
+
+> **Masked two-pose GPU blending implemented; native acceptance pending (2026-12-04):**
+> Optional GpuSkinning now samples two compressed clips, applies1..256 per-joint masks and weighted
+> quaternion nlerp, then evaluates hierarchy/normal palettes and vertices in five actual GPU stages
+> with four explicit dependencies and no production CPU readback. Exact effective endpoints retain
+> selected pose bits; all resources/consumer fences are owned, and single-clip behavior remains three
+> stages. Forty-six CPU/endpoint/vertex oracle chains and15 raw validation cases per native profile
+> enter four Vulkan/DX12 software and two offline Metal profiles (58 focused) plus240 regular cases,
+> all pending. See [contract and validation](../../Tests/GpuSkinning/pose-blending-validation.md).
+> Multiway/additive/inertial/graph/clock/root-motion/retarget/draw/cook integration, physical/Metal-device/
+> performance, asynchronous RHI ownership and full V2-M8/GFX gates remain open.

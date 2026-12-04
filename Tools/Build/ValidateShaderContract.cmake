@@ -225,3 +225,12 @@ foreach(symbol computeMain NEXORA_PALETTE_INPUT_MAGIC NEXORA_PALETTE_MAX_DEPTH N
   endif()
 endforeach()
 message(STATUS "Validated hierarchy inverse-bind palette shader contract")
+
+file(READ "${ROOT}/Shaders/ComputePoseBlend.slang" pose_blend_source)
+foreach(symbol computeMain NEXORA_POSE_BLEND_MAGIC NEXORA_POSE_BLEND_INPUT_WORDS readPose refuse isfinite)
+  string(FIND "${pose_blend_source}" "${symbol}" position)
+  if(position EQUAL -1)
+    message(FATAL_ERROR "Pose blend shader: missing '${symbol}'")
+  endif()
+endforeach()
+message(STATUS "Validated masked weighted pose blend shader contract")
