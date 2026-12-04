@@ -94,7 +94,9 @@ the previous frame's metrics unchanged. `IsReady`/`Metrics().ready` describe sel
 **geometry**, even when every face in a tile is blocked. Query/consumer admission independently
 requires active faces and the current generation. Clearing blockers never bypasses mapped/selected/
 ready demand during bounded physical retirement. Hosts provide clearance-expanded bounds and
-actual movement/physics authority. See [overlay and real Runtime tests](../../Tests/AI/navmesh-blockers-validation.md).
+actual movement/physics authority. ✅ [Overlay and real Runtime tests](../../Tests/AI/navmesh-blockers-validation.md)
+passed both selected Linux client modes at `550d3954`; all four profiles passed the 210-case
+matrix in [manual Action 47327603679](https://github.com/jimlee1972/Nexora/actions/runs/47327603679), zero skips/failures/errors.
 
 The optional [one-bake NavMeshCook atlas](../NavMeshCook/README.md#one-bake-exact-seam-tile-atlas)
 can supply matching NXNM files for an explicitly aligned Runtime cell catalog. This owner gains

@@ -1,4 +1,4 @@
-# Conservative NavMesh blockers — native acceptance pending
+# Conservative NavMesh blockers — selected Linux native acceptance ✅
 
 The [AI contract](../../Engine/AI/README.md#conservative-dynamic-availability-overlay) adds an owning,
 bounded closed-AABB catalog over the existing streamed geometry. Intersecting entire faces and
@@ -36,7 +36,17 @@ NAVMESH_BLOCKERS_RUNTIME ready_geometry=1 stale_query=1 retirement_gate=1
 The selected manual Linux matrix now requires 72 client/33 headless cases per link mode, 210
 executions, retaining the prior 206 requirements. Both modes must execute the new AI marker and
 both clients the Runtime marker; source/recipe/exact-name JSON+JUnit, zero skips/failures/errors,
-actual retained SDK identities and client stripping remain mandatory. Native acceptance is pending
-the current-source manual Action; static checks are not native proof. No local native configure,
+actual retained SDK identities and client stripping remain mandatory.
+
+Native acceptance passed ✅ at exact source `550d395465fcef05b973b1a729c6099d7075226c` in
+[manual Cloud Action 47327603679](https://github.com/jimlee1972/Nexora/actions/runs/47327603679): 72 client/33 headless per link mode, 210 required executions,
+zero skips/failures/errors. All four passed the actual AI overlay proof marker and both clients
+the actual Runtime marker. Downloaded JSON/JUnit independently verified exact source/recipe/test
+names, new and retained proof markers, actual Recast/header/library and ONNX/FFmpeg/ICU/font
+identities, linked codec/ICU versions and both client optional-module stripping checks.
+[PR891](https://github.com/jimlee1972/Nexora/pull/891) merged as `9198ea853d71a896d0ed09d220fa8d63874604d1` with the identical tested tree.
+The [durable receipt](../Hardening/navmesh-blockers-native-acceptance-2026-12-04.json) retains four
+actual successful jobs and verified artifact/evidence/SDK hashes. Native GPU/2D matrices were
+unselected; their historical acceptance scope is unchanged. No local native configure,
 build, CTest, inference or fixture generation is performed. Physical/non-Linux devices, production
 dynamic carving/avoidance/rollout and full V2-M7 remain open.
