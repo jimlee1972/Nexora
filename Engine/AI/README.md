@@ -147,7 +147,7 @@ counts match. Its optional complete-region policy keeps all reachable resident r
 search, allowing a same-tile island path to leave and re-enter that tile. The triangle streamer uses
 this policy, so a coarse corridor cannot falsely rule out a valid local route. Existing incrementally
 constructed worlds retain their original single-corridor mode. All mutators refuse generation wrap.
-The bounded resident search is not a continental graph or shortest funnel path; cost providers use
+The bounded resident search is not a continental graph or globally shortest surface path; cost providers use
 triangle-centre graph costs and retain the scheduler's immutable concurrent-read requirements.
 Public C++ consumers must rebuild for the changed World layout; no stable C ABI is added.
 
@@ -191,7 +191,7 @@ unloading AI code. There are no internal threads, blocking joins, production wor
 file reads on the caller. The older Runtime `NavigationWorld` remains an independent point-graph
 foundation. The optional AIIntegration owner supplies bounded StreamingManager demand/pin
 admission with selected Linux acceptance; Recast cook/import, dynamic catalog/obstacle processing,
-off-mesh links, funnel optimization and production/cross-host acceptance remain follow-up work.
+off-mesh links, general clearance/obstacle processing and production/cross-host acceptance remain follow-up work.
 
 The Linux [continuous headless harness](../../Tools/Hardening/README.md) additionally combines actual
 query snapshots/cancellation with region unload/reload, native DTLS and process metrics. Its code
@@ -243,3 +243,39 @@ this is not a lock-free or hard wall-time guarantee. Model CPU/memory cost remai
 ✅ [Portable and actual ONNX job cases](../../Tests/AI/policy-jobs-validation.md) passed in all four
 selected Linux profiles at `b67594da` (122 required executions). GPU providers, production model rollout, distributed
 training and full V2-M7 remain open.
+
+
+## Surface-preserving funnel corridors
+
+`ResolveFunnel(path,start,goal)` explicitly complements the original midpoint `Resolve` API.
+It consumes an existing scheduled simple triangle corridor, validates the current generation,
+projected endpoints, unique resident nodes and every oriented shared edge. It never searches for
+another route, modifies the mesh, moves a character or changes the scheduler cost provider.
+Publication retains both shared-edge endpoints with left/right orientation for each traversal;
+NXNM wire bytes and exact 3D seam admission remain unchanged. Public C++ consumers must rebuild
+for the changed StreamedNavMesh layout; no stable C ABI is introduced.
+
+An XZ funnel removes centre/midpoint detours inside that corridor. Every crossed portal is then
+intersected in corridor order and lifted to its actual 3D edge height. Collinear forward 3D points
+are collapsed with a1e-12 relative chord-distance tolerance plus16 double-precision coordinate ULPs
+for rounded large-origin intersections; terrain ridge/slope breaks beyond that rounding remain.
+No0.5-height Locate allowance is used to flatten terrain. The existing endpoint snap/triangle
+projection checks still apply. Dimensionless intersection parameters tolerate1e-10 rounding only;
+this does not widen seams or supply agent-radius clearance. Exact edge topology still requires a
+trusted consistently quantized manifold cooker and its existing 45-degree walkability profile.
+
+Input is capped at32×512 nodes; duplicate nodes reject rather than process cyclic corridors.
+The funnel allows at most8×(node count+1) restart scans and uses O(node count) temporary storage;
+ordered crossing validation and stack compaction are linear afterward. Numerically unresolved
+intersections, invalid inputs or exhausted scan budgets return no path, never partial output or a
+hidden alternate search. Standard allocation exceptions may propagate. This is bounded caller work,
+not a hard wall-clock or realtime guarantee. Methods remain externally serialized/caller-thread.
+Copied owning output retains the mesh generation; callers must revalidate it before movement.
+
+The optional NavMeshCellStreamer uses this funnel only after its existing demand/readiness and
+retirement checks. The original StreamedNavMesh::Resolve remains available explicitly. The funnel
+minimizes XZ detours within the selected corridor; centre-weighted graph search, terrain geodesics,
+agent clearance, arbitrary overlaps, off-mesh links, Recast and dynamic obstacles remain separate.
+✅ [Analytic/surface/Runtime validation](../../Tests/AI/navmesh-funnel-validation.md) passed all four
+selected Linux link/profile combinations; both clients passed the actual Runtime consumer.
+Physical/non-Linux and full production V2-M7 acceptance remain open.

@@ -62,7 +62,7 @@ actual dependencies, and uses the pinned Slang 2026.18 SDK for real shader worke
 same immutable candidate in each profile. Editor, 2D, Showcase and native GPU backends are outside
 this Linux CPU/cloud profile; no physical/device/rendering acceptance is inferred.
 
-`CloudAcceptance.json` declares 61 required client tests and 26 headless tests. The client set
+`CloudAcceptance.json` declares 62 required client tests and 27 headless tests. The client set
 includes the authored [CPU root translation case](../../Tests/Animation/root-translation-validation.md).
 It also requires the [Runtime-cell navigation bridge](../../Tests/Runtime/navmesh-cell-streaming-validation.md),
 which passed both client link modes in the [source-bound 88-case matrix](../../Tests/Runtime/navmesh-cell-streaming-validation.md)
@@ -172,3 +172,12 @@ Source consistency, compilation, runtime, long-run and production acceptance rem
 Paragraph bidi/fallback/layout, live/DRM/native media codecs, Recast/partition/dynamic obstacles,
 production discovery/fleet hosting, complete reference projects and device thermal/GPU gates remain
 open even after this bounded candidate passes its selected tests.
+
+
+The [NavMesh surface funnel](../../Tests/AI/navmesh-funnel-validation.md) adds analytic corridor,
+terrain-height and invalid/stale cases in both client/headless link modes; the actual Runtime cell
+consumer also selects smoothing. Its178-case exact-source matrix passed ✅ at `287bb8f9` in
+manual [Cloud Action47296966739](https://github.com/jimlee1972/Nexora/actions/runs/47296966739) with zero skips/failures/errors. The
+[source-bound receipt](../../Tests/Hardening/navmesh-funnel-native-acceptance-2026-12-04.json) retains
+four actual successful jobs and artifact/SDK identities; the historical174+28
+GPU skinning reference retains its own source/recipe and separate native/software scope.

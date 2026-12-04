@@ -25,6 +25,7 @@
       "tests": [
         "ai.navigation_jobs",
         "ai.navmesh_streaming",
+        "ai.navmesh_funnel",
         "hardening.navmesh_remote_diagnostics",
         "hardening.headless_integration_smoke",
         "hardening.soak_evidence_contract",
@@ -104,6 +105,7 @@
       "tests": [
         "ai.navigation_jobs",
         "ai.navmesh_streaming",
+        "ai.navmesh_funnel",
         "hardening.navmesh_remote_diagnostics",
         "hardening.headless_integration_smoke",
         "hardening.soak_evidence_contract",

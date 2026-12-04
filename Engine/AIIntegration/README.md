@@ -28,7 +28,10 @@ not Full Runtime collision/resource readiness. The character motor retains movem
 and streaming-pending authority. Use the adapter's `Locate` and `Resolve`: both reject unselected
 tiles immediately, including those still physically present during bounded retirement. Resolve
 also checks the generation and at most 32×512 path nodes before delegating surface validation;
-it starts no path search. The query scheduler retains its own snapshot/work budget.
+it then uses StreamedNavMesh::ResolveFunnel, retaining actual terrain slope breaks while removing
+centre/midpoint detours. It starts no path search. The query scheduler retains its own snapshot/work
+budget. ✅ [Funnel validation](../../Tests/AI/navmesh-funnel-validation.md) passed both selected Linux client
+link modes; all four profiles passed the independent analytic/surface cases.
 
 Each accepted frame cancels obsolete loads before collection, unloads at most two tiles, collects
 at most two terminal publications, and admits/dispatches at most two new loads. There can be
@@ -47,7 +50,7 @@ exceptions retain ordinary C++ behavior rather than a whole-frame rollback guara
 All methods and borrowed metrics/mesh references are caller-thread and non-reentrant. Workers
 own only the existing streamer's immutable source/key/result state. Destruction cancels without
 waiting; stop/retire pool work before unloading module code. There is no HLOD-to-collision policy,
-hot revision replacement, dynamic obstacle/funnel processing or production graph acceptance.
+hot revision replacement, dynamic obstacle processing or production graph acceptance.
 
 ✅ Selected Linux native validation passed on both client link modes at source `fb26d3b8` in
 [manual Build 47156396622](https://github.com/jimlee1972/Nexora/actions/runs/47156396622). See the
