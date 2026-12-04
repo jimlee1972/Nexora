@@ -7400,10 +7400,11 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 速度／加速度限制、graph／event／cook、實機及完整 Motion Warping／V2-M8 仍開放。
 
 
-> **原生 Recast 來源烘焙已撰寫 — 待驗收（2026-12-04）：** 預設關閉的 NavMeshCook 使用
+> **✅ 原生 Recast 來源烘焙 Linux 參考實作已驗收（2026-12-04）：** 預設關閉的 NavMeshCook 使用
 > 真實 Recast 體素化／過濾／高度／半徑／台階／區域／輪廓／多邊形流程，在受限輸入與體素範圍內
 > 只輸出擁有資料的嚴格 NXNM 三角形。AI 保留 Core-only；明確啟用的 headless cooker 不依賴
 > Runtime／Renderer／RHI。Shipping／選用 SDK 剝除、缺 SDK 拒絕、實際角色規格幾何、Core 烘焙、
-> 檔案串流與排程曲面查詢案例納入每種連結模式 client70／headless31，共202次，尚待手動驗收。
+> 檔案串流與排程曲面查詢案例已於 `3a52d93d` 的手動 Action `47317612351` 通過四組；
+> 每種連結模式 client70／headless31，共202次，零跳過／失敗／錯誤。
 > 詳見[契約與驗收](../../Tests/NavMeshCook/recast-cook-validation.md)。多 tile 接縫／細節／動態障礙的
 > 正式烘焙、authoring／rollout、實機及完整 V2-M7 仍開放。

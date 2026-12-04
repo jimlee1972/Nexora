@@ -224,7 +224,10 @@ source/recipe. No rotation, automatic tracking, physical or full V2-M8 acceptanc
 
 The [native Recast cooker](../../Tests/NavMeshCook/recast-cook-validation.md) adds actual static
 source-geometry agent-profile processing and NXNM file/Core/streamed-query consumption in all
-four profiles. Its 202-case exact-source matrix is pending,70 client/31 headless per link mode;
+four profiles. Its 202-case exact-source matrix passed ✅ at `3a52d93d` in
+[manual Cloud Action 47317612351](https://github.com/jimlee1972/Nexora/actions/runs/47317612351), 70 client/31 headless per link mode,
+zero skips/failures/errors. The [source-bound receipt](../../Tests/Hardening/recast-cook-native-acceptance-2026-12-04.json)
+retains four actual successful jobs and verified artifact/SDK identities;
 artifacts additionally retain the actual system Recast header/library/package identities.
-Historical194-case retarget acceptance keeps its original source/recipe; physical and full V2-M7
+Historical 194-case retarget acceptance keeps its original source/recipe; physical and full V2-M7
 are not implied.
