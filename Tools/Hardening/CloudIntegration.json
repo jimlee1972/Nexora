@@ -136,44 +136,44 @@
   "validation_status": "pending_explicit_manual_action",
   "integration_adjustments": {
     "CMakeLists.txt": {
-      "reason": "Add the optional AnimationIntegration consumer, explicit Motor refusal channel and supporting-floor probe correction. Preserve earlier reviewed composition and pinned receipts; 32-module dependency direction retained. New 31/16 recipe awaits current-source native acceptance.",
-      "integrated_blob": "05d12647ded7b95ab706ca7eaf55860b948fb07b"
+      "reason": "Add the optional AnimationIntegration consumer, explicit Motor refusal channel and supporting-floor probe correction. Preserve earlier reviewed composition and pinned receipts; 32-module dependency direction retained. New 31/16 recipe awaits current-source native acceptance.; optional NetworkIntegration character physics prediction bridge and pending native evidence",
+      "integrated_blob": "0f39669aaa435b703d02b94ef5e8dc4845daaf0e"
     },
     "Roadmap/en/Cross-platform_3D_Engine_V2_AI_Implementation_Technology_and_System_Plan_v1_2.md": {
-      "reason": "Add the optional AnimationIntegration consumer, explicit Motor refusal channel and supporting-floor probe correction. Preserve earlier reviewed composition and pinned receipts; 32-module dependency direction retained. New 31/16 recipe awaits current-source native acceptance.; source-bound Linux warp/Motor acceptance at 88e80674, Cloud Action 47249388487 (94 required executions)",
-      "integrated_blob": "2bc17c6177d2dcdc3beed71d54af2e776e9ab13d"
+      "reason": "Add the optional AnimationIntegration consumer, explicit Motor refusal channel and supporting-floor probe correction. Preserve earlier reviewed composition and pinned receipts; 32-module dependency direction retained. New 31/16 recipe awaits current-source native acceptance.; source-bound Linux warp/Motor acceptance at 88e80674, Cloud Action 47249388487 (94 required executions); optional NetworkIntegration character physics prediction bridge and pending native evidence; source-bound Linux character prediction accepted at b02d442f, Cloud Action 47255917761 (102 required executions)",
+      "integrated_blob": "8393f74aad9a52ecfead82fff4015acfd706e2e2"
     },
     "Roadmap/en/Cross-platform_3D_Engine_V2_Complete_Plan_v1_4.md": {
-      "reason": "Add the optional AnimationIntegration consumer, explicit Motor refusal channel and supporting-floor probe correction. Preserve earlier reviewed composition and pinned receipts; 32-module dependency direction retained. New 31/16 recipe awaits current-source native acceptance.; source-bound Linux warp/Motor acceptance at 88e80674, Cloud Action 47249388487 (94 required executions)",
-      "integrated_blob": "b3c35308ea713c6c93de718ca230404f90cbabf4"
+      "reason": "Add the optional AnimationIntegration consumer, explicit Motor refusal channel and supporting-floor probe correction. Preserve earlier reviewed composition and pinned receipts; 32-module dependency direction retained. New 31/16 recipe awaits current-source native acceptance.; source-bound Linux warp/Motor acceptance at 88e80674, Cloud Action 47249388487 (94 required executions); optional NetworkIntegration character physics prediction bridge and pending native evidence; source-bound Linux character prediction accepted at b02d442f, Cloud Action 47255917761 (102 required executions)",
+      "integrated_blob": "4846ebce8180724ad6abc4a65e87b27a0cf2a0c2"
     },
     "Roadmap/zh-TW/\u8de8\u5e73\u53f03D_Engine_V2_AI\u65bd\u5de5\u6280\u8853\u8207\u7cfb\u7d71\u898f\u5283_v1_2.md": {
-      "reason": "Add the optional AnimationIntegration consumer, explicit Motor refusal channel and supporting-floor probe correction. Preserve earlier reviewed composition and pinned receipts; 32-module dependency direction retained. New 31/16 recipe awaits current-source native acceptance.; source-bound Linux warp/Motor acceptance at 88e80674, Cloud Action 47249388487 (94 required executions)",
-      "integrated_blob": "135d32b38cac07fe42774c67d33740c495d170b2"
+      "reason": "Add the optional AnimationIntegration consumer, explicit Motor refusal channel and supporting-floor probe correction. Preserve earlier reviewed composition and pinned receipts; 32-module dependency direction retained. New 31/16 recipe awaits current-source native acceptance.; source-bound Linux warp/Motor acceptance at 88e80674, Cloud Action 47249388487 (94 required executions); optional NetworkIntegration character physics prediction bridge and pending native evidence; source-bound Linux character prediction accepted at b02d442f, Cloud Action 47255917761 (102 required executions)",
+      "integrated_blob": "7a97a9e18c765efe39c1aae4e4a353f3f92a9b45"
     },
     "Roadmap/zh-TW/\u8de8\u5e73\u53f03D_Engine_V2_\u5b8c\u6574\u898f\u5283\u66f8_v1_4.md": {
-      "reason": "Add the optional AnimationIntegration consumer, explicit Motor refusal channel and supporting-floor probe correction. Preserve earlier reviewed composition and pinned receipts; 32-module dependency direction retained. New 31/16 recipe awaits current-source native acceptance.; source-bound Linux warp/Motor acceptance at 88e80674, Cloud Action 47249388487 (94 required executions)",
-      "integrated_blob": "37b4ecf9567a222d68a105bd136dff05c3bad247"
+      "reason": "Add the optional AnimationIntegration consumer, explicit Motor refusal channel and supporting-floor probe correction. Preserve earlier reviewed composition and pinned receipts; 32-module dependency direction retained. New 31/16 recipe awaits current-source native acceptance.; source-bound Linux warp/Motor acceptance at 88e80674, Cloud Action 47249388487 (94 required executions); optional NetworkIntegration character physics prediction bridge and pending native evidence; source-bound Linux character prediction accepted at b02d442f, Cloud Action 47255917761 (102 required executions)",
+      "integrated_blob": "0212403940209923129879d5accf4f7c87fa60a0"
     },
     "Engine/Network/README.md": {
-      "reason": "Preserve all additive documentation and explicitly pending acceptance from the pinned components.",
-      "integrated_blob": "1e6921e5d2df42d4e8b945fd75b9d8d33e7e560b"
+      "reason": "Preserve all additive documentation and explicitly pending acceptance from the pinned components.; optional NetworkIntegration character physics prediction bridge and pending native evidence; source-bound Linux character prediction accepted at b02d442f, Cloud Action 47255917761 (102 required executions)",
+      "integrated_blob": "e727ee011049df91a1309dc2da60eefce7447a5f"
     },
     "Engine/AI/README.md": {
       "reason": "Record independently verified Linux cooked navigation and optional Runtime-cell bridge acceptance at fb26d3b8 (manual Build47156396622, 88 selected executions); retain historical source-pinned receipts and open production/full V2 gates.",
       "integrated_blob": "ab76f566ee4011b344e1274ac13576b13542e16c"
     },
     "Engine/Runtime/README.md": {
-      "reason": "Add the optional AnimationIntegration consumer, explicit Motor refusal channel and supporting-floor probe correction. Preserve earlier reviewed composition and pinned receipts; 32-module dependency direction retained. New 31/16 recipe awaits current-source native acceptance.; source-bound Linux warp/Motor acceptance at 88e80674, Cloud Action 47249388487 (94 required executions)",
-      "integrated_blob": "c741ebd3204813774d11fbbb0d790b662eccb04a"
+      "reason": "Add the optional AnimationIntegration consumer, explicit Motor refusal channel and supporting-floor probe correction. Preserve earlier reviewed composition and pinned receipts; 32-module dependency direction retained. New 31/16 recipe awaits current-source native acceptance.; source-bound Linux warp/Motor acceptance at 88e80674, Cloud Action 47249388487 (94 required executions); optional NetworkIntegration character physics prediction bridge and pending native evidence; source-bound Linux character prediction accepted at b02d442f, Cloud Action 47255917761 (102 required executions)",
+      "integrated_blob": "0813ef7304954e55c2c75a7f6c81fd074aa9ff8e"
     },
     ".github/workflows/runtime-text.yml": {
       "reason": "Use an absolute workspace JUnit output location.",
       "integrated_blob": "ea876ce3989c0842590e0917c5d912b00c58e435"
     },
     "Config/Modules/modules.json": {
-      "reason": "Add the optional AnimationIntegration consumer, explicit Motor refusal channel and supporting-floor probe correction. Preserve earlier reviewed composition and pinned receipts; 32-module dependency direction retained. New 31/16 recipe awaits current-source native acceptance.",
-      "integrated_blob": "27e289a594e7c2f6628071d06567a0314aea5c02"
+      "reason": "Add the optional AnimationIntegration consumer, explicit Motor refusal channel and supporting-floor probe correction. Preserve earlier reviewed composition and pinned receipts; 32-module dependency direction retained. New 31/16 recipe awaits current-source native acceptance.; optional NetworkIntegration character physics prediction bridge and pending native evidence",
+      "integrated_blob": "41e0f45e8d4e7ac5770c9f0cb8a1ca7e4ce87fe9"
     },
     ".github/workflows/headless-soak.yml": {
       "reason": "Include new NavMesh and linked diagnostics prerequisites at this combined source.",

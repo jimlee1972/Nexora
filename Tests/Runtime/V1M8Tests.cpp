@@ -41,6 +41,35 @@ int main() {
   Require(state.ground == CharacterGroundState::Unsupported && state.velocity == SimulationVector{},
           "teleport contract failed");
 
+  CharacterState walking{{-5, 0, 5}, {}, CharacterGroundState::OnGround};
+  for (int tick = 0; tick < 20; ++tick) {
+    const auto step = motor.Tick(walking, {1, 0, 0, {}, {}}, 0.05, physics, controller);
+    Require(std::abs(step.actual_motion.x - 0.25) < 1e-9 &&
+                std::abs(walking.velocity.x - 5) < 1e-9 && walking.position.y == 0,
+            "resolved planar velocity accelerated subsequent walk input");
+  }
+  Require(std::abs(walking.position.x) < 1e-9,
+          "constant walking speed did not reach expected distance");
+  const auto turned = motor.Tick(walking, {0, -1, 0, {}, {}}, 0.05, physics, controller);
+  Require(turned.actual_motion.x == 0 && std::abs(turned.actual_motion.z + 0.25) < 1e-9,
+          "direction change retained previous planar velocity");
+  const auto sprint =
+      motor.Tick(walking, {1, 0, CharacterSprint, {}, {}}, 0.05, physics, controller);
+  Require(std::abs(sprint.actual_motion.x - 0.4) < 1e-9 && sprint.actual_motion.z == 0,
+          "sprint speed accumulated resolved planar motion");
+  const auto stopped = motor.Tick(walking, {}, 0.1, physics, controller);
+  Require(stopped.actual_motion == SimulationVector{} && walking.velocity == SimulationVector{},
+          "released locomotion retained planar drift");
+  for (int tick = 0; tick < 6; ++tick) {
+    const auto pushed = motor.Tick(walking, {0, 0, 0, {}, {0, 0, 2}}, 0.1, physics, controller);
+    Require(std::abs(pushed.actual_motion.z - 0.2) < 1e-9 &&
+                std::abs(pushed.resolved_velocity.z - 2) < 1e-9,
+            "current planar external velocity accumulated previous resolved velocity");
+  }
+  const auto released = motor.Tick(walking, {}, 0.1, physics, controller);
+  Require(released.actual_motion == SimulationVector{} && walking.velocity == SimulationVector{},
+          "removed planar external velocity retained drift");
+
   CharacterState grounded{{-5, 0, 0}, {}, CharacterGroundState::OnGround};
   for (int tick = 0; tick < 240; ++tick) {
     const auto stable = motor.Tick(grounded, {}, 1.0 / 60, physics, controller);

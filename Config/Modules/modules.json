@@ -181,6 +181,14 @@
       ]
     },
     {
+      "name": "NetworkIntegration",
+      "feature": "NEXORA_ENABLE_NETWORK_RUNTIME_BRIDGE",
+      "dependencies": [
+        "Network",
+        "Runtime"
+      ]
+    },
+    {
       "name": "Host",
       "dependencies": [
         "Runtime"
