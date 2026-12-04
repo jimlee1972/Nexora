@@ -80,4 +80,8 @@ for a new traversal/seek epoch; accepted tick identity still cannot reopen. A se
 remaining interval retains the existing zero-time-bootstrap requirement. Local roots remain in
 place and corrected visual pose history stays independent of the authored displacement.
 [Retarget/actual motor validation](../../Tests/Runtime/retargeted-character-runtime-validation.md)
-is pending. Full production Motion Warping, rotation/GPU, graph/event/cook and devices remain open.
+passed ✅ both selected Linux client link modes at `d2ed047e` in
+[manual Cloud Action 47311977574](https://github.com/jimlee1972/Nexora/actions/runs/47311977574); all four profiles passed 194 required
+executions with zero skips/failures/errors. See the
+[source-bound receipt](../../Tests/Hardening/retargeted-warp-native-acceptance-2026-12-04.json).
+Full production Motion Warping, rotation/GPU, graph/event/cook and devices remain open.
