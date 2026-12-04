@@ -47,6 +47,10 @@ The initial candidate `4d53a0a4` in manual Action `47342217236` failed the confi
 preflight because the workflow had not explicitly enabled the new default-OFF module. No encoder
 native tests ran in those rejected profiles. The corrected manual workflow enables it in both
 client/headless configure entries; existing feature/name/no-skip predicates remain unchanged.
+The next candidate `5250b85e` in Action `47343429737` reached encoder compilation and failed
+`-Werror=missing-field-initializers`: the result optional lacked an explicit default member
+initializer. Adding `output{}` preserves its empty-error-result semantics and strict compiler flags;
+no native encoder acceptance is inferred from that failed build.
 
 The manual selected matrix now requires79 client/38 headless cases per mode (234 total), retaining
 all prior218 requirements. Both link modes in **both** profiles must pass all four new tests and

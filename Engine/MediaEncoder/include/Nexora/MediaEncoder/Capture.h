@@ -49,7 +49,7 @@ struct EncodedCaptureClip final {
 };
 struct CaptureEncodeResult final {
   CaptureEncodeError error{CaptureEncodeError::None};
-  std::optional<EncodedCaptureClip> output;
+  std::optional<EncodedCaptureClip> output{};
 };
 // Actual linked avformat/avcodec/avutil/swscale versions. No synthetic SDK capability claim.
 [[nodiscard]] NEXORA_MEDIA_ENCODER_API std::array<std::uint32_t, 4>
