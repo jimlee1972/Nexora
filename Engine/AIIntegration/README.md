@@ -83,4 +83,5 @@ ability/cost cannot consume an old path even without a mesh generation change. F
 use this explicit overload; the legacy overload refuses policy-bearing paths. The host copies a
 NavigationTraversalPolicy into NavigationQueryScheduler::Submit and resubmits/cancels on ability
 changes. No physics/action execution is implied. [Native Runtime policy validation](../../Tests/AI/traversal-policy-validation.md)
-is pending; full production V2-M7 remains open.
+passed ✅ both selected Linux client link modes; all four profiles passed standalone policy/metadata/
+Core cases. Full production V2-M7 remains open.

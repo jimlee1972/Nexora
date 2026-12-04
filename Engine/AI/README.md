@@ -365,7 +365,7 @@ caller budgets; retaining pending requests/results outside existing bounds is ho
 
 Completed NavigationPath values carry the exact optional policy used for search. Consume a filtered
 path through ResolveRoute(path,start,goal,current_policy): it rejects missing/different snapshots
-and rechecks actual traversal actions. A cost/ability change therefore invalidates consumption even
+and rechecks actual traversal actions. An action-cost/ability change invalidates consumption even
 when the world generation is unchanged; equivalent canonical policies remain valid. Resubmit or
 Cancel on policy changes when old in-flight work should also be suppressed. Legacy surface and
 route resolvers refuse policy-bearing paths rather than silently bypassing this gate; the explicit
@@ -374,6 +374,8 @@ per-agent additional_cost exactly once. The Runtime overload preserves mapped/se
 
 NavigationPath, HierarchicalNavigationWorld and NavigationQueryScheduler C++ layouts change;
 consumers must rebuild. Stable C ABI and NXNM v1 bytes remain unchanged. No new module/SDK or
-movement/transform/physics/animation authority is added. [Policy/worker/Runtime validation](../../Tests/AI/traversal-policy-validation.md)
-is pending. Actual character action execution, agent clearance/collision/animation, Recast/obstacles,
+movement/transform/physics/animation authority is added. ✅ [Policy/worker/Runtime validation](../../Tests/AI/traversal-policy-validation.md)
+passed all four selected Linux profiles at `8d6dd242`; both clients passed actual Runtime exact-policy/
+residency gates (192 total required executions, zero skips/failures/errors). Actual character action
+execution, agent clearance/collision/animation, Recast/obstacles,
 production authoring and full V2-M7 remain open.
