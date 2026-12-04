@@ -56,7 +56,7 @@ framework neutral, batch-oriented, versioned by policy ID/version, and emits `AI
 another ML backend is therefore an optional adapter rather than a second gameplay-control path.
 `PolicyRuntimeDriver` accepts deferred inference, reuses a bounded-age cached batch, and falls back to
 a caller-supplied common action when inference is unavailable, invalid, or too stale.
-Cached results now require the same ordered agent IDs and policy ID/version, preventing reuse by
+Cached results require the same ordered agent IDs, policy ID/version and epoch, preventing reuse by
 another same-size batch or model. Ready results stage cache identities and actions before publication.
 
 The optional [AIInference CPU backend](../AIInference/README.md) owns a real ONNX session and
@@ -97,7 +97,7 @@ storage. The portable contract test includes 5,000 navigation requests with a ha
 budget, 5,000 far-agent phase staggering, stale-query rejection, crowd intent-only output,
 deterministic Utility AI, learned-policy action compatibility, influence cost sampling, single-world
 self-play lifecycle, bounded/fair multi-world service, deterministic world seeds, per-world deferred
-policy isolation, and failure isolation. Production NavMesh streaming, model deployment/GPU/async inference, and large-scale/distributed multi-world training remain later V2-M7 work packages.
+policy isolation, and failure isolation. Production NavMesh streaming, model deployment/GPU inference, and large-scale/distributed multi-world training remain later V2-M7 work packages.
 
 ## Cooked triangle NavMesh streaming reference
 
@@ -196,3 +196,50 @@ off-mesh links, funnel optimization and production/cross-host acceptance remain 
 The Linux [continuous headless harness](../../Tools/Hardening/README.md) additionally combines actual
 query snapshots/cancellation with region unload/reload, native DTLS and process metrics. Its code
 and manual smoke/24h entry points have static checks only; no long-run acceptance is claimed.
+
+## Background policy inference and source time
+
+`PolicyJobs.h` supplies `JobPolicyRuntime` over an exclusively owned synchronous `IPolicyRuntime`.
+AI stays Core-only. The borrowed JobSystem must outlive owner calls; the host must drain/stop its
+jobs before unloading provider/AI code. All owner APIs/getters are single-caller-thread-only,
+non-reentrant and externally synchronized; evaluation/reset/bind on this pool's worker is refused.
+Workers own the model envelope, immutable observations and result ticket, never the adapter.
+Underlying providers must be synchronous and exclusively accessed after transfer. Nested asynchronous
+providers are unsupported. Model construction/loading remains a caller operation.
+
+`Bind(unique_ptr, epoch)` consumes the candidate even on refusal, preserving the current binding
+if admission fails. Identity is frozen at binding and checked again by the worker. Binding/replacing
+and `Reset(epoch)` require a strictly newer nonzero epoch; failed admission does not cancel live work.
+Reset keeps the current session and invalidates its results/caches. Tick/dispatch budgets never rewind
+on reset/rebind. Public C++ clients must rebuild for the new virtual method/result layout; no stable
+C ABI changes. Use one adapter/driver per world lifetime and explicitly reset before reusing agent IDs.
+
+`EvaluateAt(observations, tick, output)` requires nondecreasing ticks, distinct nonzero agents,
+finite nonempty vectors, at most configured128 rows/256 values by default (hard maxima1024/256).
+One active job, one latest pending snapshot and up to configured2 retired jobs (1–8) are retained.
+At most one successful new submission occurs per tick. Submission to a stopped pool returns
+Unavailable, preserving latest demand and same-tick retry budget. Active/pending counts are bounded
+independently; cancelled work occupies its slot until terminal collection. Completed results are
+published only for the current ordered agents/model/epoch and within the configured2-tick lag.
+Inputs changing during running work coalesce without starvation; newer/different queued samples,
+changed agents and expired running samples request cancellation. Running provider work may finish;
+cancellation suppresses publication rather than interrupting the model graph. Old jobs retain their
+model while running. Retired jobs for the current session prevent concurrent use after reset;
+replacement sessions may run while old sessions retire within the bound. Full retirement refuses
+reset/rebind until collection can free a slot. Empty batches cancel demand and publish an empty
+current-tick result without provider work. Legacy unstamped Evaluate is Invalid for this adapter.
+
+`PolicyEvaluation.source_tick` is observation capture time, never completion time. Ready results
+must supply a nonfuture stamp within the driver's age budget; Deferred reuse keeps that stamp.
+`epoch` additionally scopes the cache across reset/rebind. Existing synchronous providers inherit
+EvaluateAt → Evaluate with the caller tick/epoch0, so their source behavior remains compatible.
+Malformed actions, missing/future/old Ready stamps and unknown statuses use the common fallback.
+Fallback has no source stamp. Job failures return Unavailable; invalid output/changed metadata returns
+Invalid; output remains unchanged unless Ready. Standard allocation exceptions may propagate before
+publication. No owner API waits for a job, including destruction. Snapshot copying, validation,
+allocation, model admission/reclamation and short JobHandle synchronization still cost caller time;
+this is not a lock-free or hard wall-time guarantee. Model CPU/memory cost remains trusted/model-dependent.
+
+See [authored portable and actual ONNX job cases](../../Tests/AI/policy-jobs-validation.md).
+Exact-source native acceptance is pending. GPU providers, production model rollout, distributed
+training and full V2-M7 remain open.

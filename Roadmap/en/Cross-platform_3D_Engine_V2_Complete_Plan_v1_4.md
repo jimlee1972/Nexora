@@ -4012,6 +4012,14 @@ Replay
 
 ## V2-M7 — Navigation / Crowd / AI V2
 
+> **Background policy job integration — native acceptance pending:** Core-only JobPolicyRuntime
+> owns synchronous providers, bounded active/latest-pending/retired work and immutable observations.
+> Cancellation, strictly increasing reset/model epochs and ordered-agent checks suppress old results;
+> source observation ticks survive completion and common-cache reuse. Portable gated-worker tests
+> and actual CPU ONNX jobs are authored in both closures; the40-client/21-headless manual matrix
+> (122 executions) is pending. See [contract and validation](../../Tests/AI/policy-jobs-validation.md).
+> GPU, production model deployment, distributed training and full V2-M7 remain open.
+
 > **✅ Real CPU ONNX policy Linux reference accepted (2026-12-04):**
 > Optional AIInference owns actual CPU ONNX sessions, immutable model/config identity and validated
 > dynamic-batch float32 observation/score tensors, mapping finite score argmax into common AIAction.
@@ -4020,7 +4028,7 @@ Replay
 > eight configured profiles plus missing-SDK refusal passed at `27ca7485` in manual Cloud
 > Action `47260908312`: client38/headless19 per link mode,114 executions without skips/failures/errors;
 > all four SDK receipts matched the pinned archive/file hashes.
-> See [contract and validation](../../Tests/AI/onnx-policy-validation.md). GPU/async inference,
+> See [contract and validation](../../Tests/AI/onnx-policy-validation.md). GPU inference,
 > trained-policy quality, production model provisioning and distributed training remain open.
 
 > **✅ Runtime-cell navigation Linux reference accepted (2026-12-04):** The optional
@@ -4053,7 +4061,7 @@ Replay
 > snapshots, queued/running cancellation and caller-thread stale/failure publication.
 > `ai.navigation_jobs` checks concurrency/lifetime contracts and 5,000 queries on four workers; see
 > [acceptance evidence](../../Tests/AI/navigation-jobs-acceptance.md) for validation status. Production
-> NavMesh production streaming and model deployment/GPU/async inference remain open. A portable multi-world self-play
+> NavMesh production streaming and model deployment/GPU inference remain open. A portable multi-world self-play
 > coordinator now derives deterministic world seeds, bounds worlds serviced per tick, rotates service
 > fairly, isolates per-world deferred-policy caches, and contains environment failures. Production
 > training and distributed orchestration remain open, so V2-M7 is not yet accepted.

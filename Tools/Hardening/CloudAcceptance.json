@@ -53,7 +53,9 @@
         "build.network_integration_profiles",
         "ai.onnx_policy_cpu",
         "build.onnx_policy_profiles",
-        "ai.v2_m7_navigation_crowd_policy"
+        "ai.v2_m7_navigation_crowd_policy",
+        "ai.policy_jobs",
+        "ai.onnx_policy_jobs"
       ]
     },
     "headless": {
@@ -83,7 +85,9 @@
         "network.v2_m5_headless_dependency",
         "ai.onnx_policy_cpu",
         "build.onnx_policy_profiles",
-        "ai.v2_m7_navigation_crowd_policy"
+        "ai.v2_m7_navigation_crowd_policy",
+        "ai.policy_jobs",
+        "ai.onnx_policy_jobs"
       ]
     }
   }
