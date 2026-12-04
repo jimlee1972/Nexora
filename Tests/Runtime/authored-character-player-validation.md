@@ -1,6 +1,13 @@
 # Authored character player validation
 
-Status: implementation and native tests prepared; exact-source manual acceptance pending.
+Status: selected Linux CPU reference accepted ✅ at `026e1a3f2c91467188dd448bfdd81dcd3ff3adb7` in
+[manual Action 47436143846](https://github.com/jimlee1972/Nexora/actions/runs/47436143846):100 client/43 headless per link mode,286 required executions,
+zero selected skips/failures/errors. Both clients executed actual player/limits proofs; allfour
+produced eight configured graph/stripping proofs. Four downloaded ZIP digests matched GitHub
+metadata and independently verified exact source/recipe/JUnit/SDK/proof identities.
+[PR925](https://github.com/jimlee1972/Nexora/pull/925) merged as `e23f944dfc9067fd65686001157d21f2cbb26505` with the identical tested tree.
+The [source-bound receipt](../Hardening/authored-character-native-acceptance-2026-12-04.json) preserves four successful original jobs and nine
+selected source hashes. No local native execution is claimed.
 
 The existing optional AnimationIntegration module now owns an immutable authored clip catalog and
 independent mutable clock, CharacterPoseRuntime history, real motor and event packet transaction.
