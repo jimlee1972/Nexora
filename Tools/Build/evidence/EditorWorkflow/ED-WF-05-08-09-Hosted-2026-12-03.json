@@ -5330,5 +5330,21 @@
     "full_EDWF_parents_accepted": false,
     "original_ray_cause_repaired": false,
     "native_close_while_compiler_alive_accepted": false
+  },
+  "compiler_active_native_close_focused_source199d": {
+    "source_sha": "199d9fe8faab8ef44ce09f47cb176d87c70191ff",
+    "native_run": 47238333063,
+    "native_cases_passed": 2,
+    "native_cases_skipped": 0,
+    "receipt_audit_run": 47239677960,
+    "pure_audit_guards": 55,
+    "original_artifact": 15790086120,
+    "original_bytes": 17348,
+    "original_sha256": "9523cf026d986879c61db7c92d1dd46f68e9fb6537e4ff62121c9d5c2b8eba7e",
+    "focused_accepted": true,
+    "final_source_full_build_and_delivery": "pending",
+    "record": "Native-Compiler-Close-2026-12-04.json",
+    "baseline8c291_native_close_acceptance_unchanged": false,
+    "full_EDWF_parents_accepted": false
   }
 }
