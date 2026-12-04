@@ -43,7 +43,8 @@ all-native-internal-allocation guarantee.
 Success returns CookError::None and one owning NavMeshTile. Coordinates use the SDK grid origin/
 cell size; winding is converted to NXNM XZ-counterclockwise. Output must fit1024 vertices/512
 triangles and pass existing Encode/Decode and actual StreamedNavMesh manifold/45-degree topology
-admission. Unsupported SDK output returns IncompatibleSurface, never a relaxed loader. Capacity
+admission. Invalid NXNM geometry returns IncompatibleSurface; otherwise rejected manifold topology
+returns IncompatibleTopology, never a relaxed loader. Capacity
 excess is refused without truncation. EmptySurface distinguishes no surviving walkable area from
 NativeFailure; invalid input/profile errors publish no partial tile. Existing caller-owned tiles
 remain independent. Standard C++ allocation exceptions propagate; SDK allocation/build refusal

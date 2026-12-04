@@ -5,6 +5,7 @@
 #include <iostream>
 #include <limits>
 #include <random>
+#include <source_location>
 #include <stdexcept>
 
 using namespace nexora;
@@ -33,10 +34,13 @@ Geometry Floor() {
   g.Quad({0, 0, 0}, {0, 0, 8}, {12, 0, 8}, {12, 0, 0}); // +Y source normal.
   return g;
 }
-NavMeshTile Success(const Geometry &g, const CookProfile &p = {}) {
+NavMeshTile Success(const Geometry &g, const CookProfile &p = {},
+                    const std::source_location location = std::source_location::current()) {
   auto result = Cook({1, 1}, g.vertices, g.triangles, p);
   if (result.error != CookError::None || !result.tile)
-    throw std::runtime_error("native Recast cook failed: " + std::to_string(int(result.error)));
+    throw std::runtime_error("native Recast cook failed at test line " +
+                             std::to_string(location.line()) + ": " +
+                             std::to_string(int(result.error)));
   return std::move(*result.tile);
 }
 bool Route(const NavMeshTile &tile, Vec3 start, Vec3 goal) {

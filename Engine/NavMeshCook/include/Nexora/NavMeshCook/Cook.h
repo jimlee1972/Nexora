@@ -28,7 +28,8 @@ enum class CookError : std::uint8_t {
   EmptySurface,
   NativeFailure,
   Capacity,
-  IncompatibleSurface
+  IncompatibleSurface,
+  IncompatibleTopology
 };
 struct CookResult final {
   CookError error{CookError::InvalidInput};

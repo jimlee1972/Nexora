@@ -163,7 +163,7 @@ CookResult Cook(ai::NavMeshTileKey key, std::span<const ai::Vec3> vertices,
     return {CookError::IncompatibleSurface, {}};
   ai::StreamedNavMesh validation;
   if (!validation.Publish(tile))
-    return {CookError::IncompatibleSurface, {}};
+    return {CookError::IncompatibleTopology, {}};
   return {CookError::None, std::move(tile)};
 }
 } // namespace nexora::navmesh_cook
