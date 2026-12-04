@@ -328,7 +328,10 @@ The [owning synchronized GPU player](../../Tests/GpuSkinning/synchronized-skinni
 uses existing SyncGroup clocks to drive the five-stage pipeline with transactional time publication.
 All nine configured optional graphs now require five sources when ON, with unchanged stripping and
 module boundaries. The regular profile remains240 executions; focused native/offline Metal profiles
-add sync_packet/sync_native for68 cases (308 combined), all pending. Each native profile requires36
+add sync_packet/sync_native for68 cases (308 combined), passed ✅ at `4e4fa04b` in
+[manual Cloud Action 47365459774](https://github.com/jimlee1972/Nexora/actions/runs/47365459774), zero selected skips/failures/errors. The
+[source-bound receipt](../../Tests/Hardening/gpu-synchronized-playback-native-acceptance-2026-12-04.json) retains ten verified successful jobs,
+artifacts, playback source/header/test and SDK/four-shader identities. Each native profile requires36
 successful actual frames/180 dispatches plus CPU clocks/pose/vertices, native-error time preservation,
 mask/leader updates and lifetime proofs. Existing four-shader/SDK/ABI/artifact guards remain mandatory.
 Physical/Metal-device/performance and full V2 gates remain open.

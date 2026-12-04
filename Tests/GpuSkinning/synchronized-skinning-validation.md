@@ -1,4 +1,4 @@
-# Synchronized two-clip GPU playback — native acceptance pending
+# Synchronized two-clip GPU playback — selected cloud reference accepted ✅
 
 The [owning optional player contract](../../Engine/GpuSkinning/README.md#synchronized-two-clip-gpu-playback)
 connects existing SyncGroup marker/phase clocks to compressed GPU sampling, masks, hierarchy and
@@ -44,6 +44,16 @@ The manual focused matrix requires14 tests per four Linux/Windows software Vulka
 and6 per two macOS C++/actual offline Apple Metal profiles (68 total), preserving all earlier shader/
 SDK/ABI/source/endpoint/CPU/GPU/fence guards. Nine actual configured optional graphs require five
 sources when ON and strip all five when OFF. Four regular cloud profiles retain82 client/38 headless
-cases per link mode (240 total). All308 required executions are pending. Full multiway/additive/
+cases per link mode (240 total). All308 required executions passed ✅ at `4e4fa04be307c66f16f4569837ace1a840ea9558` in
+[manual Cloud Action 47365459774](https://github.com/jimlee1972/Nexora/actions/runs/47365459774),240 regular plus68 focused cases, zero selected skips/failures/errors.
+Four software Vulkan/DX12 profiles each executed36 successful real frames/180 dispatches with actual
+clock/pose/vertex/normal/failure/ownership proofs. Two macOS profiles compiled C++ and four shaders
+offline with the Apple SDK. All ten downloaded artifact ZIPs independently verified exact source/
+recipe/test registries, SDK/compiler/shader bytes and playback source/header/test hashes. Windows
+CRLF identities derive from exact Git LF bytes. Earlier native endpoint/GPU-consumer and codec/nav/
+ONNX/ICU/Recast/stripping proofs passed. [PR905](https://github.com/jimlee1972/Nexora/pull/905) merged
+as `197e82e8a3d1b6532d0ded3ef00000a836770903` with its identical tested tree; the [durable receipt](../Hardening/gpu-synchronized-playback-native-acceptance-2026-12-04.json)
+retains ten successful jobs and all source-bound artifact/proof identities. The unselected2D job
+skipped; no required test skipped. Full multiway/additive/
 inertial/retarget/root-motion/event/render/cook/async-RHI and physical/Metal-device/performance/
 V2-M8/GFX acceptance remain open.
