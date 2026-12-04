@@ -4,6 +4,7 @@
 #include <chrono>
 #include <fstream>
 #include <future>
+#include <iostream>
 #include <random>
 #include <stdexcept>
 #include <thread>
@@ -39,8 +40,10 @@ struct Files final {
     std::error_code error;
     std::filesystem::remove_all(root, error);
   }
-  void Write(std::uint32_t id) const {
-    const auto bytes = EncodeNavMeshTile(Square(id));
+  void Write(std::uint32_t id) const { Write(Square(id)); }
+  void Write(const NavMeshTile &tile) const {
+    const auto id = tile.key.id;
+    const auto bytes = EncodeNavMeshTile(tile);
     std::ofstream out(root / (std::to_string(id) + "_1.nxnav"), std::ios::binary);
     out.write(reinterpret_cast<const char *>(bytes.data()),
               static_cast<std::streamsize>(bytes.size()));
@@ -265,10 +268,70 @@ void RuntimeBudget() {
   Require(!nav.IsReady(1) && nav.Mesh().ResidentCount() == 1, "follow changed runtime grant");
   jobs.Stop();
 }
+void OffMeshResidency() {
+  Files files;
+  StreamingManager manager({10000, 0}, 0);
+  for (std::uint32_t id = 1; id <= 4; ++id) {
+    auto tile = Square(id);
+    for (auto &vertex : tile.vertices)
+      vertex.x += 2 * id;
+    files.Write(tile);
+    const double x = 3 * id - 1;
+    Require(manager.AddCell({id, 1000 + id, 2000 + id, {{x, -1, 0}, {x + 1, 1, 1}}, 100, 0, 10, 0}),
+            "register cells aligned with disconnected actual cooked surfaces");
+  }
+  Require(manager.AddOrUpdateSource({90, {6, 0, .5}, 20, 20, 1}) && manager.Update(),
+          "actual residency demand");
+  NavMeshCellStreamer nav(CreateDirectoryNavMeshSource(files.root));
+  const NavMeshOffMeshLink link{9, 3, 4, {8.8, 0, .3}, {11.2, 0, .7}, 17, false};
+  Require(!nav.SetOffMeshLinks(std::span(&link, 1)), "unbound owner rejects link catalog");
+  Require(nav.BindCells(Bindings(4)) && nav.SetOffMeshLinks(std::span(&link, 1)),
+          "mapped off-mesh catalog precedes real asynchronous loads");
+  auto unmapped = link;
+  unmapped.to_tile = 99;
+  Require(!nav.SetOffMeshLinks(std::span(&unmapped, 1)), "only mapped endpoint tiles admitted");
+  core::JobSystem jobs(2);
+  jobs.Start();
+  std::uint64_t tick = 1;
+  Until(nav, manager, jobs, tick, [&] { return nav.Metrics().ready == 4; });
+  const Vec3 start{8.2, 0, .2}, goal{11.8, 0, .8};
+  const auto from = nav.Locate(start), to = nav.Locate(goal);
+  Require(from && to, "resident bound endpoints");
+  NavigationQueryScheduler queries(1);
+  const auto query_tick = tick++;
+  Require(queries.Submit(1, *from, *to, 0, query_tick, nav.Mesh().World().Generation()) &&
+              queries.Dispatch(jobs, nav.Mesh().World(), query_tick) == 1,
+          "real Runtime/Core linked route job");
+  jobs.Stop();
+  Require(queries.Collect(nav.Mesh().World().Generation()) == 1, "collect actual route snapshot");
+  const auto results = queries.DrainResults();
+  Require(results.size() == 1 && results[0].path && !nav.Resolve(*results[0].path, start, goal),
+          "surface-only consumer refuses action path");
+  const auto route = nav.ResolveRoute(*results[0].path, start, goal);
+  Require(route && route->legs.size() == 2 && route->legs[0].next &&
+              route->legs[0].next->action == 17,
+          "demand-aware owner exposes explicit gameplay action");
+  jobs.Start();
+  Require(manager.RemoveSource(90) && manager.Update() && nav.Synchronize(manager, jobs, tick++),
+          "remove demand with bounded physical tile retirement");
+  Require(nav.Mesh().Resident(3) && nav.Mesh().Resident(4),
+          "late endpoint tiles remain physically resident after first two unloads");
+  const auto retained = nav.Mesh().World().FindPath(*from, *to);
+  Require(retained && nav.Mesh().ResolveRoute(*retained, start, goal) &&
+              !nav.ResolveRoute(*retained, start, goal),
+          "Runtime policy denies unselected action endpoints before their physical retirement");
+  Require(nav.Synchronize(manager, jobs, tick++) && nav.Mesh().ResidentCount() == 0 &&
+              !nav.ResolveRoute(*results[0].path, start, goal),
+          "eventual unload removes connectors and old generation");
+  jobs.Stop();
+  Require(route->legs[0].next->action == 17, "copied route stays owning after Runtime retirement");
+  std::cout << "NAVMESH_OFFMESH_RUNTIME actions=1 residency_gate=1\n";
+}
 } // namespace
 int main() {
   DemandQueriesAndPins();
   CancelAndRetry();
   QuotaAndAdmission();
   RuntimeBudget();
+  OffMeshResidency();
 }

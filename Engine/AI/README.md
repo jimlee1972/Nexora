@@ -191,7 +191,8 @@ unloading AI code. There are no internal threads, blocking joins, production wor
 file reads on the caller. The older Runtime `NavigationWorld` remains an independent point-graph
 foundation. The optional AIIntegration owner supplies bounded StreamingManager demand/pin
 admission with selected Linux acceptance; Recast cook/import, dynamic catalog/obstacle processing,
-off-mesh links, general clearance/obstacle processing and production/cross-host acceptance remain follow-up work.
+production off-mesh authoring/action integration, general clearance/obstacle processing and
+production/cross-host acceptance remain follow-up work.
 
 The Linux [continuous headless harness](../../Tools/Hardening/README.md) additionally combines actual
 query snapshots/cancellation with region unload/reload, native DTLS and process metrics. Its code
@@ -279,3 +280,52 @@ agent clearance, arbitrary overlaps, off-mesh links, Recast and dynamic obstacle
 ✅ [Analytic/surface/Runtime validation](../../Tests/AI/navmesh-funnel-validation.md) passed all four
 selected Linux link/profile combinations; both clients passed the actual Runtime consumer.
 Physical/non-Linux and full production V2-M7 acceptance remain open.
+
+
+## Explicit off-mesh traversal routes
+
+`SetOffMeshLinks` copies an entire host-admitted catalog of at most255 globally unique IDs1..255.
+Each link owns finite bounded from/to coordinates, explicit endpoint tile IDs, nonzero opaque action
+and directed/bidirectional policy. NXNM v1 geometry bytes and triangle IDs remain unchanged. Default
+catalogs are empty. Replacing an identical catalog is a no-op; changed catalogs rebuild synchronously
+and advance the existing world generation once. Invalid input, quota, endpoint or topology refusal
+preserves geometry/catalog/graph/generation. Standard allocation exceptions may propagate.
+
+A link is dormant while either endpoint tile is absent. When both are resident, each endpoint is
+projected only onto its authored tile using the existing≤0.5-height snap, nearest-height/ascending-
+triangle ties. Both must resolve to different faces. Invalid loaded endpoints reject the whole
+catalog or geometry publication; unloading a tile removes both anchors and leaves the catalog
+available for later reload. The host must coordinate geometry/catalog revisions; no automatic gap
+healing, signed catalog, radius/step/clearance validation or on-disk link schema is introduced.
+
+Active links add two stable connector IDs in reserved slots513..1022: the from anchor uses
+513+2×(linkID−1) in its endpoint tile, and the to anchor uses the following slot in its tile.
+No triangle ID is reused. The bounded graph now contains at most16,384 faces plus510 anchors;
+region/node edges preserve direction, including links between islands of the same tile without a
+region self-edge. Graph costs remain sums of centre/anchor Euclidean distances plus existing cost
+fields, not physical traversal durations or agent-ability policy. The host installs only admitted
+links for the world and remains responsible for each agent's ability and action decisions.
+
+Existing snapshot-based NavigationQueryScheduler jobs route the actual graph. Catalog/geometry
+changes invalidate old results by generation. `ResolveRoute` consumes a current simple scheduled
+corridor of at most16,894 nodes, validates every face/anchor pattern, and returns an owning sequence
+of surface-funnel legs with an optional explicit next traversal. Each traversal retains link/action/
+direction/tile IDs and canonical projected endpoints exactly matching adjacent leg endpoints. The
+last leg has no action. Ordinary paths remain one surface leg. Surface-only Resolve/ResolveFunnel
+refuse connector paths; callers must never flatten a traversal into walking interpolation.
+
+Gameplay explicitly decides when/how to execute a jump/climb/action, then resumes the next leg.
+The resolver does no search, physics, teleport, animation or transform mutation. It holds no live
+mesh pointers. Results retain generation and require caller revalidation before use. At most256
+legs and the bounded input-sized surface/corridor storage are produced; funnel scan/crossing bounds
+remain per leg. All mutation/resolution is caller-thread, externally serialized/non-reentrant;
+rebuild and route processing require caller budgets, not a hard realtime guarantee. C++ consumers
+must rebuild for the changed StreamedNavMesh layout; no stable C ABI is added.
+
+NavMeshStreamer delegates catalog replacement on the caller; workers still own only existing
+immutable load/query snapshots. The optional Runtime owner admits only mapped endpoint tiles and
+checks readiness for every face/anchor before resolving a typed route. Its source/catalog policy
+cannot publish an action through an unselected tile awaiting bounded physical retirement.
+[Graph/worker/Runtime validation](../../Tests/AI/navmesh-offmesh-validation.md) is pending.
+Recast/cook/import, clearance/dynamic obstacles, agent/action/character execution, traversal costs,
+production authoring/serialization and full V2-M7 remain open.
