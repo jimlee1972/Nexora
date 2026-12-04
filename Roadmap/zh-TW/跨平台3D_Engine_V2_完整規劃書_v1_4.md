@@ -4072,11 +4072,13 @@ Budgeted Multi-world Self-play Orchestrator
 
 ## V2-M8 — Animation V2
 
-> **固定 warp／Motor owner，待手動驗收（2026-12-04）：** 選配 AnimationIntegration 擁有
+> **✅ 固定 warp／Motor Linux 參考實作已驗收（2026-12-04）：** 選配 AnimationIntegration 擁有
 > 固定平移視窗、CPU 姿態歷史與 root-authority motor。嚴格 tick 身分、零時間 bootstrap／seek、
 > StreamingPending 凍結／恢復與碰撞誤差回報保留實際位移權威。Motor 新增明確拒絕入口，
 > 避免無效數值仍推進動畫時鐘。Animation 仍僅依賴 Foundation，Runtime 未新增反向依賴。
-> 原生案例與八組 profile graph／stripping 檢查使 client recipe 增至31（headless16）；詳見
+> 原生案例與八組 profile graph／stripping 已於 `88e80674` 的手動 Cloud Action `47249388487`
+> 通過：每種連結模式 client31／headless16，共94次、零跳過／失敗／錯誤。平地與台階支撐
+> 探測保持正確接地，32模組 graph 無循環。詳見
 > [契約與驗證](../../Tests/Runtime/warped-character-runtime-validation.md)。
 > 完整 V2-M8、自適應／旋轉／GPU warping 與 production graph／event／cook 仍未結案。
 

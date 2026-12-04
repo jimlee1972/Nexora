@@ -2297,12 +2297,13 @@ NavMesh streaming, policy backends, and large-scale/distributed training orchest
 
 # V2-M8 Portable Pose Search Status
 
-> **Authored warp/Motor integration (2026-12-04), validation pending:** A new optional
+> **✅ Warp/Motor Linux reference accepted (2026-12-04):** A new optional
 > AnimationIntegration consumer joins actual frozen root windows, CPU pose history and Runtime
 > motor/collision authority. Holds freeze time/visible history, strict ticks prevent double motion,
 > and explicit Motor rejection preserves clock/actor state. The 32-module graph keeps Animation
-> Foundation-only and Runtime independent. New native and eight-profile checks are required in
-> client31/headless16; see [validation](../../Tests/Runtime/warped-character-runtime-validation.md).
+> Foundation-only and Runtime independent. Native and eight-profile checks passed at `88e80674`
+> in manual Cloud Action `47249388487`: client31/headless16 per link mode, 94 executions with
+> zero skips/failures/errors, including flat-floor and supported-step regression. See [validation](../../Tests/Runtime/warped-character-runtime-validation.md).
 > Full V2-M8, adaptive/root-rotation/GPU and production graph/cook remain open.
 
 > **CPU character pose consumer (2026-12-02):** ✅ `CharacterPoseRuntime` joins complete TRS
