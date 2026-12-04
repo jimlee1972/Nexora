@@ -1,5 +1,13 @@
 # Editor 腳本工作流程與 Sprite 整合交付計畫
 
+目前暫存整合包含PR881／882／main e3472193。原始來源7a43a067通過
+66+66+28+28=188項Linux限定案例；來源／recipe／集合、上傳metadata、功能／文件
+squash tree及當前文件audit47306057643吻合，只驗收具型別NavMesh表面／動作交接與
+Runtime駐留檢查。Editor新組合仍須完整手動CI、原始收據及當前head審查。保留GPU／
+funnel與AAC原始完整執行及各自來源；AAC的184項cloud已通過。不推論實體、非Linux／
+動作執行、圖片檢視、原生OS2x或完整父項驗收；下列較早整合段落保留歷史來源狀態。
+
+
 
 最新暫存整合包含PR871／872／main470b0734及可選RuntimeTextLayout。其他貢獻者的原始
 來源23af／run47280017991通過51+51+24+24=150項Linux限定測試，已核對完整recipe／集合、

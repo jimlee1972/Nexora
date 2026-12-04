@@ -1,5 +1,17 @@
 # Native Editor close during SDK compilation
 
+### Current off-mesh composition; combined native acceptance pending
+
+Current staged integration includes PR881/882/main e3472193. Its original source7a43a067
+passes66+66+28+28=188 selected Linux cases; exact source/recipe/test sets, upload metadata,
+feature/doc squash trees and current-doc-head audit47306057643 match. This covers typed
+NavMesh surface/action handoffs and Runtime residency checks only. The combined Editor source
+still needs full manual CI, original receipts and current-head review. Original GPU/funnel and
+AAC full runs remain intact at their own sources; AAC cloud184 has passed. No physical,
+non-Linux/action execution, image inspection, native OS2x or full-parent acceptance is inferred.
+The earlier integration paragraphs below retain historical source-specific status.
+
+
 ## Preserved integration failure; diagnostic retention verified (2026-12-04)
 
 Prior PR858 source85fa has a mandatory Windows mimalloc worker failure in original full manual

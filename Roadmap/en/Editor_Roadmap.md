@@ -1,5 +1,15 @@
 # Nexora Graphical Editor Roadmap
 
+Current staged integration includes PR881/882/main e3472193. Its original source7a43a067
+passes66+66+28+28=188 selected Linux cases; exact source/recipe/test sets, upload metadata,
+feature/doc squash trees and current-doc-head audit47306057643 match. This covers typed
+NavMesh surface/action handoffs and Runtime residency checks only. The combined Editor source
+still needs full manual CI, original receipts and current-head review. Original GPU/funnel and
+AAC full runs remain intact at their own sources; AAC cloud184 has passed. No physical,
+non-Linux/action execution, image inspection, native OS2x or full-parent acceptance is inferred.
+The earlier integration paragraphs below retain historical source-specific status.
+
+
 
 Latest staged integration includes PR871/872/main470b0734 and optional RuntimeTextLayout. The
 peer's original source23af/run47280017991 passes51+51+24+24=150 selected Linux cases with
