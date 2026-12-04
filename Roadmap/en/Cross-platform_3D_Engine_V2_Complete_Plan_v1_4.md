@@ -4210,6 +4210,18 @@ Motion Matching optional
 
 ## V2-M9 — Timeline / UI V2 / Audio / Media V2
 
+> **✅ Runtime paragraph layout Linux reference accepted (2026-12-04):** Optional
+> RuntimeTextLayout adds actual ICU paragraph/line bidi, grapheme-safe script-run font fallback,
+> greedy Unicode wrapping, alignment, original-byte shaped-cluster carets and owning multi-texture
+> UiDrawData. Shared non-raster native shaping and document clip/density preparation preserve the
+> existing RuntimeText path; Runtime/RuntimeText gain no reverse ICU/layout dependency. The37-module
+> graph retains default-OFF/Shipping/headless stripping. Real-font bidi/wrap/caret and independent
+> CPU packet/localization cases passed both client link modes at `23afae99` in manual Cloud Action
+> `47280017991`; ten configured graphs passed all four profiles,51client/24headless per link mode,
+> 150 executions with zero skips/failures/errors. Actual linked ICU versions matched retained SDK/font receipts.
+> See [contract and validation](../../Tests/RuntimeTextLayout/paragraph-validation.md). GPU/display/mobile,
+> richer controls/scripts/styles/metrics/editing, production quality and full V2-M9 remain open.
+
 > **✅ CPU video decoder Linux reference accepted (2026-12-04):** Optional MediaDecoder
 > adds real memory-only independent fMP4/H264 software FFmpeg decode into owning RGBA/PTS, bounded
 > Core jobs, cancellation/reset/late-ticket guards and existing HTTP/VideoPlayer composition.
@@ -4224,7 +4236,8 @@ Motion Matching optional
 > HarfBuzz/FreeType explicit-run shaping, bounded RGBA atlas, localized document packets and CPU
 > consumer passed both client link modes at `c9fb3875` in manual Cloud Action `47274392323`.
 > The142-case matrix had no skips/failures/errors; see [source-bound validation](../../Tests/RuntimeText/runtime-text-validation.md).
-> Paragraph bidi/itemization/fallback, style/line/caret layout, GPU/display/mobile and full V2-M9 remain open.
+> ✅ Optional RuntimeTextLayout now accepts bounded CPU paragraph bidi/script/font fallback, wrapping and cluster-caret
+> mapping (150-case source-bound receipt above). Rich styles/typography/editing, GPU/display/mobile and full V2-M9 remain open.
 
 > **✅ VOD transport Linux reference accepted (2026-12-04):** Optional MediaStreaming's actual
 > curl HLS fMP4/static DASH catalogs, measured ABR, Core jobs and bounded seek-epoch VideoPlayer

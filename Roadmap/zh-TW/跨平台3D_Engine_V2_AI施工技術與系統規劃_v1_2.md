@@ -2014,6 +2014,17 @@ Editor Scrub 不必完整 gameplay sim。
 
 # V2 UI Advanced
 
+> **✅ Runtime 段落排版 Linux 參考實作已驗收（2026-12-04）：** 選配 RuntimeTextLayout 使用
+> 實際 ICU 段落／逐行 bidi、grapheme-safe script-run 字型回退、greedy Unicode 換行、對齊、
+> 原始 byte shaped-cluster caret 與自有多 texture UiDrawData。共用非 raster 原生 shaping 與
+> 文件 clip／密度準備沿用既有 RuntimeText 路徑；Runtime／RuntimeText 未增加反向 ICU／layout
+> 相依。37 模組圖保留預設 OFF／Shipping／headless 移除；真實字型 bidi／wrap／caret、獨立
+> CPU packet／本地化已於 `23afae99` 的手動 Cloud Action `47280017991` 通過兩種 client
+> 連結模式；十組選配圖通過全部四組，每種連結模式 client51／headless24，共150次、零跳過／失敗／錯誤。
+> 實際連結 ICU 版本符合保留的 SDK／字型紀錄。
+> 詳見[契約與驗證](../../Tests/RuntimeTextLayout/paragraph-validation.md)。GPU／顯示／行動平台、
+> 進階控制字／script／style／metric／編輯、正式品質與完整 V2-M9 仍待完成。
+
 Optional：
 
 ```text

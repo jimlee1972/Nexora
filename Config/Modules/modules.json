@@ -346,6 +346,27 @@
           "provider": "SOFTWARE_H264"
         }
       ]
+    },
+    {
+      "name": "RuntimeTextLayout",
+      "feature": "NEXORA_ENABLE_RUNTIME_TEXT_LAYOUT",
+      "dependencies": [
+        "RuntimeText"
+      ],
+      "external_dependencies": [
+        {
+          "package": "ICU",
+          "target": "ICU::uc",
+          "minimum_version": "67.0",
+          "provider": "BIDI_SCRIPT_BREAK"
+        },
+        {
+          "package": "ICU",
+          "target": "ICU::i18n",
+          "minimum_version": "67.0",
+          "provider": "BIDI_SCRIPT_BREAK"
+        }
+      ]
     }
   ]
 }

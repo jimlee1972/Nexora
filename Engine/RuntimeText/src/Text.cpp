@@ -139,7 +139,7 @@ UiDrawData TextPacket::View() const noexcept {
                           : std::span<const UiTextureUpload>{upload_},
           true};
 }
-BuildResult Font::Build(std::string_view utf8, const RunOptions &options) {
+RunShapeResult Font::Shape(std::string_view utf8, const RunOptions &options) {
   if (!Options(options))
     return {TextError::InvalidOptions, {}};
   const auto points = Decode(utf8);
@@ -177,20 +177,50 @@ BuildResult Font::Build(std::string_view utf8, const RunOptions &options) {
     return {TextError::Capacity, {}};
   if (count && (!info || !positions))
     return {TextError::Shape, {}};
+  RunShapeResult result;
+  float pen_y = 0;
+  for (unsigned i = 0; i < count; ++i) {
+    if (!info[i].codepoint)
+      return {TextError::MissingGlyph};
+    if (!std::ranges::any_of(*points,
+                             [&](const auto point) { return point.byte == info[i].cluster; }))
+      return {TextError::Shape};
+    const auto &p = positions[i];
+    const GlyphPlacement placement{info[i].codepoint,
+                                   info[i].cluster,
+                                   static_cast<float>(p.x_offset) / 64,
+                                   static_cast<float>(p.y_offset) / 64,
+                                   static_cast<float>(p.x_advance) / 64,
+                                   static_cast<float>(p.y_advance) / 64};
+    if (std::abs(placement.offset_x) > 65536 || std::abs(placement.offset_y) > 65536 ||
+        std::abs(placement.advance_x) > 65536 || std::abs(placement.advance_y) > 65536)
+      return {TextError::Capacity};
+    result.advance_x += placement.advance_x;
+    pen_y += placement.advance_y;
+    if (std::abs(result.advance_x) > 65536 || std::abs(pen_y) > 65536)
+      return {TextError::Capacity};
+    result.glyphs.push_back(placement);
+  }
+  return result;
+}
+bool Font::HasGlyph(std::uint32_t scalar) const noexcept {
+  return scalar && scalar <= 0x10FFFF && !(scalar >= 0xD800 && scalar <= 0xDFFF) &&
+         FT_Get_Char_Index(impl_->face, scalar) != 0;
+}
+BuildResult Font::Build(std::string_view utf8, const RunOptions &options) {
+  auto shaped = Shape(utf8, options);
+  if (shaped.error != TextError::None)
+    return {shaped.error, {}};
   auto packet = std::unique_ptr<TextPacket>(new TextPacket());
   std::map<std::uint32_t, Raster> rasters;
   std::size_t raster_bytes = 0;
   std::uint32_t cursor_x = 1, cursor_y = 1, row_height = 0, used_height = 0;
-  for (unsigned i = 0; i < count; ++i) {
-    if (!info[i].codepoint)
-      return {TextError::MissingGlyph, {}};
-    if (!std::ranges::any_of(*points, [&](const auto p) { return p.byte == info[i].cluster; }))
-      return {TextError::Shape, {}};
-    if (rasters.contains(info[i].codepoint))
+  for (const auto &placement : shaped.glyphs) {
+    if (rasters.contains(placement.glyph_id))
       continue;
     if (rasters.size() >= 512)
       return {TextError::Capacity, {}};
-    if (FT_Load_Glyph(impl_->face, info[i].codepoint, FT_LOAD_NO_HINTING | FT_LOAD_NO_BITMAP))
+    if (FT_Load_Glyph(impl_->face, placement.glyph_id, FT_LOAD_NO_HINTING | FT_LOAD_NO_BITMAP))
       return {TextError::Raster, {}};
     const auto slot = impl_->face->glyph;
     if (slot->metrics.width < 0 || slot->metrics.height < 0 || slot->metrics.width > 256 * 64 ||
@@ -232,7 +262,7 @@ BuildResult Font::Build(std::string_view utf8, const RunOptions &options) {
                                                        static_cast<std::size_t>(bitmap.pitch) +
                                                    column]);
     }
-    rasters.emplace(info[i].codepoint, std::move(raster));
+    rasters.emplace(placement.glyph_id, std::move(raster));
   }
   if (used_height) {
     packet->width_ = kAtlasExtent;
@@ -253,19 +283,9 @@ BuildResult Font::Build(std::string_view utf8, const RunOptions &options) {
     }
   }
   float pen_x = 0, pen_y = 0;
-  for (unsigned i = 0; i < count; ++i) {
-    const auto &p = positions[i];
-    const GlyphPlacement placement{info[i].codepoint,
-                                   info[i].cluster,
-                                   static_cast<float>(p.x_offset) / 64,
-                                   static_cast<float>(p.y_offset) / 64,
-                                   static_cast<float>(p.x_advance) / 64,
-                                   static_cast<float>(p.y_advance) / 64};
-    if (std::abs(placement.offset_x) > 65536 || std::abs(placement.offset_y) > 65536 ||
-        std::abs(placement.advance_x) > 65536 || std::abs(placement.advance_y) > 65536)
-      return {TextError::Capacity, {}};
+  for (const auto &placement : shaped.glyphs) {
     packet->glyphs_.push_back(placement);
-    const auto &raster = rasters.at(info[i].codepoint);
+    const auto &raster = rasters.at(placement.glyph_id);
     if (raster.width && raster.height) {
       const float x =
           options.baseline_x + pen_x + placement.offset_x + static_cast<float>(raster.left);
@@ -308,28 +328,25 @@ BuildResult Font::Build(std::string_view utf8, const RunOptions &options) {
   }
   return {TextError::None, std::move(packet)};
 }
-BuildResult Font::BuildElement(const UIDocument &document, UIElementId id,
-                               const ElementOptions &options) {
+ResolvedTextElement ResolveTextElement(const UIDocument &document, UIElementId id,
+                                       const ElementOptions &options) {
   const auto *element = document.Find(id);
   if (!element ||
       (element->kind != UIElementKind::Label && element->kind != UIElementKind::Button) ||
       !std::isfinite(options.pixels_per_unit) || options.pixels_per_unit < 0.25F ||
       options.pixels_per_unit > 8)
-    return {TextError::InvalidOptions, {}};
-  const auto empty = [] {
-    return BuildResult{TextError::None, std::unique_ptr<TextPacket>(new TextPacket())};
-  };
+    return {TextError::InvalidOptions};
   if (!document.Enabled())
-    return empty();
+    return {};
   auto clip = document.LogicalViewport();
   if (!RectValid(clip) || !RectValid(element->bounds))
-    return {TextError::InvalidOptions, {}};
+    return {TextError::InvalidOptions};
   const auto *ancestor = element;
   for (unsigned depth = 0; ancestor; ++depth) {
     if (depth >= 256 || !RectValid(ancestor->bounds))
-      return {TextError::InvalidOptions, {}};
+      return {TextError::InvalidOptions};
     if (!ancestor->enabled)
-      return empty();
+      return {};
     const auto right = (std::min)(clip.x + clip.width, ancestor->bounds.x + ancestor->bounds.width);
     const auto bottom =
         (std::min)(clip.y + clip.height, ancestor->bounds.y + ancestor->bounds.height);
@@ -341,7 +358,7 @@ BuildResult Font::BuildElement(const UIDocument &document, UIElementId id,
       break;
     ancestor = document.Find(ancestor->parent);
     if (!ancestor)
-      return {TextError::InvalidOptions, {}};
+      return {TextError::InvalidOptions};
   }
   const double scale = options.pixels_per_unit;
   const auto x = std::ceil(static_cast<double>(clip.x) * scale),
@@ -349,16 +366,25 @@ BuildResult Font::BuildElement(const UIDocument &document, UIElementId id,
   const auto right = std::floor(static_cast<double>(clip.x + clip.width) * scale);
   const auto bottom = std::floor(static_cast<double>(clip.y + clip.height) * scale);
   if (right <= x || bottom <= y)
-    return empty();
+    return {};
   const auto height = std::round(static_cast<double>(options.run.pixel_height) * scale);
   if (x < 0 || y < 0 || right > 16384 || bottom > 16384 || height < 8 || height > 128)
-    return {TextError::InvalidOptions, {}};
+    return {TextError::InvalidOptions};
   auto run = options.run;
   run.pixel_height = static_cast<std::uint32_t>(height);
   run.baseline_x = element->bounds.x * options.pixels_per_unit;
   run.baseline_y = element->bounds.y * options.pixels_per_unit + static_cast<float>(height);
   run.clip = {static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y),
               static_cast<std::uint32_t>(right - x), static_cast<std::uint32_t>(bottom - y)};
-  return Build(element->text, run);
+  return {TextError::None, std::move(run), element->bounds.width * options.pixels_per_unit};
+}
+BuildResult Font::BuildElement(const UIDocument &document, UIElementId id,
+                               const ElementOptions &options) {
+  auto resolved = ResolveTextElement(document, id, options);
+  if (resolved.error != TextError::None)
+    return {resolved.error, {}};
+  if (!resolved.run)
+    return {TextError::None, std::unique_ptr<TextPacket>(new TextPacket())};
+  return Build(document.Find(id)->text, *resolved.run);
 }
 } // namespace nexora::runtime::text
