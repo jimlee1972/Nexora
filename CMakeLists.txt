@@ -52,6 +52,7 @@ option(NEXORA_ENABLE_PLATFORM
        "Build the V1-M11 mobile platform and native WebView foundation" ON)
 option(NEXORA_ENABLE_SHIPPING
        "Build the V1-M12 shipping, update, crash-report, and hardening foundation" ON)
+option(NEXORA_ENABLE_AI_ONNX "Build optional real CPU ONNX policy inference" OFF)
 option(NEXORA_ENABLE_NETWORK
        "Build the V2 networking and transport foundation" ON)
 option(NEXORA_ENABLE_NETWORK_RUNTIME_BRIDGE
@@ -228,6 +229,9 @@ if(NEXORA_ENABLE_PHYSICS_2D)
   add_subdirectory(Engine/Physics2D)
 endif()
 add_subdirectory(Engine/AI)
+if(NEXORA_ENABLE_AI_ONNX)
+  add_subdirectory(Engine/AIInference)
+endif()
 if(NEXORA_ENABLE_ANIMATION_V2)
   add_subdirectory(Engine/Animation)
 endif()

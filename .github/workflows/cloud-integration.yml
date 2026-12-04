@@ -30,10 +30,24 @@ jobs:
       - name: Check pinned source composition without executing native tests
         run: python3 Tools/Hardening/VerifyCloudIntegration.py
       - uses: lukka/get-cmake@latest
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - name: Install explicit native acceptance dependencies
         run: |
           sudo apt-get update
           sudo apt-get install --yes ninja-build pkg-config libssl-dev openssl libx11-dev libfreetype6-dev libharfbuzz-dev libcurl4-openssl-dev libxml2-dev fonts-dejavu-core ffmpeg spirv-tools ripgrep
+      - name: Install verified CPU inference SDK and model fixture dependencies
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/onnxruntime-cpu.nupkg"
+          sdk="$RUNNER_TEMP/onnxruntime-cpu-sdk"
+          curl --fail --location --retry 3 --output "$archive" https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime/1.23.2/microsoft.ml.onnxruntime.1.23.2.nupkg
+          python3 Tools/AI/PrepareOnnxRuntime.py --archive "$archive" --output "$sdk"
+          echo "NEXORA_ONNXRUNTIME_ROOT=$sdk" >> "$GITHUB_ENV"
+          python3 -m venv "$RUNNER_TEMP/onnx-fixture-python"
+          "$RUNNER_TEMP/onnx-fixture-python/bin/python3" -m pip install --disable-pip-version-check --only-binary=:all: -r Tools/AI/onnx-fixture-requirements.txt
+          echo "$RUNNER_TEMP/onnx-fixture-python/bin" >> "$GITHUB_PATH"
       - name: Install the pinned actual Slang worker SDK
         if: matrix.profile == 'client'
         env:
@@ -54,7 +68,7 @@ jobs:
         if: matrix.profile == 'client'
         run: >-
           cmake -S . -B build/cloud-client -G Ninja -DCMAKE_BUILD_TYPE=Development
-          -DNEXORA_LINK_MODE=${{ matrix.link }} -DNEXORA_HEADLESS=OFF
+          -DNEXORA_LINK_MODE=${{ matrix.link }} -DNEXORA_HEADLESS=OFF -DNEXORA_ENABLE_AI_ONNX=ON
           -DNEXORA_ENABLE_RUNTIME_TEXT=ON -DNEXORA_ENABLE_MEDIA_STREAMING=ON
           -DNEXORA_NETWORK_DTLS_BACKEND=OPENSSL -DNEXORA_ENABLE_CRYPTOGRAPHY=ON
           -DNEXORA_CRYPTOGRAPHY_BACKEND=OPENSSL -DNEXORA_ENABLE_NATIVE_BACKENDS=OFF
@@ -66,7 +80,7 @@ jobs:
         if: matrix.profile == 'headless'
         run: >-
           cmake -S . -B build/cloud-headless -G Ninja -DCMAKE_BUILD_TYPE=Development
-          -DNEXORA_LINK_MODE=${{ matrix.link }} -DNEXORA_HEADLESS=ON
+          -DNEXORA_LINK_MODE=${{ matrix.link }} -DNEXORA_HEADLESS=ON -DNEXORA_ENABLE_AI_ONNX=ON
           -DNEXORA_ENABLE_RUNTIME_TEXT=OFF -DNEXORA_ENABLE_MEDIA_STREAMING=OFF
           -DNEXORA_NETWORK_DTLS_BACKEND=OPENSSL
       - name: Build the selected configured source

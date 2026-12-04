@@ -56,6 +56,14 @@ framework neutral, batch-oriented, versioned by policy ID/version, and emits `AI
 another ML backend is therefore an optional adapter rather than a second gameplay-control path.
 `PolicyRuntimeDriver` accepts deferred inference, reuses a bounded-age cached batch, and falls back to
 a caller-supplied common action when inference is unavailable, invalid, or too stale.
+Cached results now require the same ordered agent IDs and policy ID/version, preventing reuse by
+another same-size batch or model. Ready results stage cache identities and actions before publication.
+
+The optional [AIInference CPU backend](../AIInference/README.md) owns a real ONNX session and
+maps validated float32 score batches to that same common action table. It requires an explicit SDK
+only when enabled, and supports the renderer-free closure without adding an AI reverse dependency.
+Its [actual inference/fallback/self-play validation](../../Tests/AI/onnx-policy-validation.md) is pending.
+
 
 `SimulationLODPolicy` classifies full/reduced/far/dormant agents and exposes deterministic
 agent-ID phase staggering. `AISimulationScheduler` turns those schedules into explicit perception,

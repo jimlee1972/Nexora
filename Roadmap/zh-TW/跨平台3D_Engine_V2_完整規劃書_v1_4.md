@@ -4021,6 +4021,14 @@ Replay
 
 ## V2-M7 — Navigation / Crowd / AI V2
 
+> **實際 CPU ONNX policy 後端已撰寫（2026-12-04），待原生驗收：** 選配 AIInference 擁有
+> 真實 CPU ONNX session、不可變模型／設定身分與經驗證的 dynamic-batch float32 observation／
+> score tensor，將有限分數 argmax 接回共用 AIAction。既有 fallback cache 現會比對 agent 順序
+> 及 policy ID／版本。AI 仍僅依賴 Core，34模組 graph 保留 renderer-free headless 支援。
+> 實際推論／self-play／失敗案例、八組 profile 與缺 SDK 拒絕已納入 client38／headless19
+>（共114次）；詳見[契約與驗證](../../Tests/AI/onnx-policy-validation.md)。GPU／非同步推論、
+> 已訓練策略品質、production 模型佈署與分散式訓練仍未完成。
+
 > **✅ Runtime cell 導航 Linux 參考實作已驗收（2026-12-04）：** 選配 AIIntegration owner 將
 > 實際 StreamingManager 核准 residency／occupied pin 接到 cooked tile 的 Core 工作，具備
 > occupied／鄰近優先配額、有界卸載、過期路徑拒絕與明確失敗重試。Runtime 與核心 AI

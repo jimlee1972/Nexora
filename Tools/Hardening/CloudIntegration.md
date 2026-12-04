@@ -62,7 +62,7 @@ actual dependencies, and uses the pinned Slang 2026.18 SDK for real shader worke
 same immutable candidate in each profile. Editor, 2D, Showcase and native GPU backends are outside
 this Linux CPU/cloud profile; no physical/device/rendering acceptance is inferred.
 
-`CloudAcceptance.json` declares 35 required client tests and 16 headless tests. The client set
+`CloudAcceptance.json` declares 38 required client tests and 19 headless tests. The client set
 includes the authored [CPU root translation case](../../Tests/Animation/root-translation-validation.md).
 It also requires the [Runtime-cell navigation bridge](../../Tests/Runtime/navmesh-cell-streaming-validation.md),
 which passed both client link modes in the [source-bound 88-case matrix](../../Tests/Runtime/navmesh-cell-streaming-validation.md)
@@ -79,6 +79,11 @@ new requirements passed ✅ in [Cloud Action 47255917761](https://github.com/jim
 The [new source-bound receipt](../../Tests/Hardening/character-prediction-native-acceptance-2026-12-04.json)
 records all four independently verified artifacts: 35 client/16 headless per link mode, 102 required
 executions without skips/failures/errors. The historical 94-case warp receipt retains its own source/recipe.
+The new [real CPU ONNX policy backend](../../Tests/AI/onnx-policy-validation.md) adds actual model
+inference, identity-safe deferred-cache regression and SDK/profile gates in both closures. These
+new requirements await their own manual native acceptance; the historical102-execution receipt
+does not accept this114-execution recipe. The workflow obtains the SHA256-pinned official CPU SDK
+and installs pinned fixture-generation tooling only in its isolated cloud environment.
 The native gate
 `RunCloudAcceptance.py` checks clean exact source, configured source root/backend flags, exact
 registered test presence and then executes only that required set. JUnit must contain exactly

@@ -15,3 +15,22 @@ target_link_libraries(NexoraNavMeshStreamingTests PRIVATE Nexora::AI)
 nexora_apply_defaults(NexoraNavMeshStreamingTests)
 add_test(NAME ai.navmesh_streaming COMMAND NexoraNavMeshStreamingTests)
 set_tests_properties(ai.navmesh_streaming PROPERTIES TIMEOUT 45)
+
+if(NEXORA_ENABLE_AI_ONNX)
+  set(nexora_onnx_fixtures "${CMAKE_CURRENT_BINARY_DIR}/onnx-policy-models")
+  add_custom_command(OUTPUT "${nexora_onnx_fixtures}/manifest.json"
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/GenerateOnnxPolicies.py"
+      --output "${nexora_onnx_fixtures}"
+    DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/GenerateOnnxPolicies.py" VERBATIM)
+  add_custom_target(NexoraOnnxPolicyFixtures DEPENDS "${nexora_onnx_fixtures}/manifest.json")
+  add_executable(NexoraOnnxPolicyTests OnnxPolicyTests.cpp)
+  target_link_libraries(NexoraOnnxPolicyTests PRIVATE Nexora::AIInference)
+  nexora_apply_defaults(NexoraOnnxPolicyTests)
+  add_dependencies(NexoraOnnxPolicyTests NexoraOnnxPolicyFixtures)
+  add_test(NAME ai.onnx_policy_cpu COMMAND NexoraOnnxPolicyTests "${nexora_onnx_fixtures}")
+  set_tests_properties(ai.onnx_policy_cpu PROPERTIES TIMEOUT 45)
+  add_test(NAME build.onnx_policy_profiles
+    COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/Tools/Build/VerifyOnnxPolicyProfiles.py"
+      --root "${PROJECT_SOURCE_DIR}" --cmake "${CMAKE_COMMAND}"
+      --sdk "${NEXORA_ONNXRUNTIME_ROOT}")
+endif()
