@@ -75,10 +75,16 @@ function Get-ShowcaseFailureContext($observedProcess, $snapshotObservation) {
     } catch { }
     try {
         if ($null -ne $observedProcess) {
-            if ($observedProcess.HasExited) {
-                $context.process_state = 'exited'
-                try { $context.process_exit_code = [int]$observedProcess.ExitCode } catch { }
-            } else { $context.process_state = 'running' }
+            $hasExited = $observedProcess.HasExited
+            if ($hasExited -is [bool]) {
+                if ($hasExited) {
+                    $context.process_state = 'exited'
+                    try {
+                        $observedExit = $observedProcess.ExitCode
+                        if ($observedExit -is [int]) { $context.process_exit_code = $observedExit }
+                    } catch { }
+                } else { $context.process_state = 'running' }
+            }
         }
     } catch { }
     return $context

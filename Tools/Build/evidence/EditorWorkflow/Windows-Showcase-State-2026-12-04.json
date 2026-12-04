@@ -1,5 +1,5 @@
 {
-  "state": "prepared; hosted PowerShell parsing/fixture and complete native acceptance pending",
+  "state": "observer null/type correction prepared; hosted controls/full native acceptance pending",
   "scope": "Bounded failure-only Showcase snapshot/process observation; no native root-cause acceptance",
   "original_failure": {
     "source": "1f57f188a29d62200c31920cff6fb7fb624a8979",
@@ -49,7 +49,10 @@
     "read_exit_code_only_after_exit": true,
     "file_or_environment_contents_recorded": false,
     "process_mutation_or_input_or_wait": false,
-    "success_emits_failure_record": false
+    "success_emits_failure_record": false,
+    "Boolean_process_state_required": true,
+    "Int32_exit_code_required": true,
+    "null_values_coerced_to_live_or_exit0": false
   },
   "existing_manual_control": "Tools/Package/TestShowcaseStateExport.ps1 in showcase-windows-vulkan-package",
   "local_static_preservation_verified": true,
@@ -63,9 +66,9 @@
   "static_preservation": {
     "original_source": "c8fef9464f93374cbf715fccb4125bb17066de32",
     "original_production_sha256": "e1b2d433b17f0b3e9fe98acedec11d83045f2fca2b8f19acf4a3c91735874896",
-    "production_after_sha256": "4dc4cfc433e2ca1a086e40979b7af0531a19c38d4f75cbd8a28409371740cb12",
+    "production_after_sha256": "6e0ff32cc1ab5814fa331c0ff2232d9b0ee658e30e119890bb010b1d9b727a77",
     "original_control_sha256": "31bd977b993a6bc7c6c77de2907377554253521f9f41aa36d697fd09a7fb1abb",
-    "controls_after_sha256": "ea794db826be9723ea6d8fe2759f42a2094aef1461968d535bd8bdae3e79f651",
+    "controls_after_sha256": "97fb872d6f0398a14e43bff5937d902ccda5f5a93b7eef57fdb0bcf43478e15b",
     "exactly_five_observation_insertions": true,
     "all_original_production_bytes_preserved": true,
     "all_original_control_bytes_preserved": true,
@@ -75,5 +78,21 @@
     "local_PowerShell_or_fixture_execution": false,
     "local_native_execution": false,
     "hosted_PowerShell_parser_fixture_and_full_native_pending": true
+  },
+  "original_observer_control_failure": {
+    "source": "8e7f602900e72aa6030c2da795d9b9575b922505",
+    "run": 47395616316,
+    "attempt": 1,
+    "job": 145260817586,
+    "failed_step": "Native Vulkan isolated-copy screenshots and full guided tour",
+    "failed_control": "Observation failure did not stay unavailable.",
+    "original_reader_consumer_control_passed": true,
+    "new_fixture_control_passed": false,
+    "actual_Vulkan_app_started_in_failed_step": false,
+    "PowerShell_compiled_fixture_ran": true,
+    "whole_producer_accepted": false,
+    "native_rerun_or_cancel": false,
+    "original1f57_native_export_cause_classified": false,
+    "decoded_log_sha256": "2f5a583f37b6189fe8f8fcf7c0374cae2b5617e9a15f4a60c8b0013066f242cb"
   }
 }

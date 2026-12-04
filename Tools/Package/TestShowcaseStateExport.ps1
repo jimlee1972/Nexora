@@ -139,6 +139,16 @@ try {
     if ($context.process_state -cne 'unavailable' -or $null -ne $context.process_exit_code) {
         throw 'Observation failure did not stay unavailable.'
     }
+    $context = Get-ShowcaseFailureContext ([PSCustomObject]@{ HasExited = $null }) $null
+    if ($context.process_state -cne 'unavailable' -or $null -ne $context.process_exit_code) {
+        throw 'Missing process state was coerced into a live observation.'
+    }
+    $missingExit = [PSCustomObject]@{ HasExited = $true }
+    $missingExit | Add-Member -MemberType ScriptProperty -Name ExitCode -Value { throw 'Exit observation unavailable.' }
+    $context = Get-ShowcaseFailureContext $missingExit $null
+    if ($context.process_state -cne 'exited' -or $null -ne $context.process_exit_code) {
+        throw 'Unavailable exit code was coerced into success.'
+    }
     $oversized = [ordered]@{
         name = ('x' * 4096); phase = ('p' * 4096); requested_utc = ('t' * 4096)
         read_completed_utc = ('c' * 4096); unrelated = 'not-for-the-artifact'

@@ -2,7 +2,7 @@
 
 ### Windows state-export failure observation — pending
 
-Original source`1f57f188`/manual Build47378290770/job145199554921 failed the original five-second fresh Runtime export: showcase-lab.json was absent. Its pre-cleanup process/request state was not retained; the cause remains unclassified. Bounded failure-only context and controls extend the existing manual Windows fixture, preserving all original input/oracles/deadlines/cleanup. Current-source hosted controls/full CI and delivery remain pending; original failed producers and physical/visual/full-parent gates stay open. [Evidence](../../Tools/Build/evidence/EditorWorkflow/Windows-Showcase-State-2026-12-04.md).
+Original source`1f57f188`/manual Build47378290770/job145199554921 failed the original five-second fresh Runtime export: showcase-lab.json was absent. Its pre-cleanup process/request state was not retained; the cause remains unclassified. Bounded failure-only context and controls extend the existing manual Windows fixture, preserving all original input/oracles/deadlines/cleanup. The first8e7 hosted observer control rejected a null getter being labeled running; the observer now requires typed Boolean/Int32 values while preserving that control and adding null-state/exit cases. Current-source hosted controls/full CI and delivery remain pending; original failed producers and physical/visual/full-parent gates stay open. [Evidence](../../Tools/Build/evidence/EditorWorkflow/Windows-Showcase-State-2026-12-04.md).
 
 ### Exported navigation capacities: compile repair pending (2026-12-04)
 

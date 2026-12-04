@@ -23,6 +23,14 @@ Vulkan job. They cover live/exited/unavailable process observations, bounded fie
 unchanged successful consumer's exact input/evidence. Local checks do not run this compiled
 fixture; hosted PowerShell parsing/fixture and full native acceptance remain pending.
 
+The first hosted observer control at source `8e7f6029`/Build47395616316/
+job145260817586 passed the original reader/consumer controls, then rejected the new unavailable
+process observation. PowerShell can return null for a failing scripted getter, so truthiness
+incorrectly labeled it running. The observer now requires a Boolean state and an actual Int32
+exit code; null/missing observations stay unavailable and never become exit0. Original controls
+are retained, with added null-state/missing-exit cases. The failed producer remains failed;
+the Vulkan app was not started in that step. Hosted validation of this correction is pending.
+
 [Structured record](Windows-Showcase-State-2026-12-04.json). Original worker, upload, ray, readiness
 and native-close histories remain separate; rendered-image/nativeOS2x/physical/clean-host/full
 parent gates remain open. Workflow6/9, Editor0/8 and TwoD9/11 are unchanged.
