@@ -310,4 +310,6 @@ now linearly blends translation/positive scale and uses the two-way weighted nle
 before GPU hierarchy/normal/deformation. Exact effective endpoints preserve selected GPU pose bits.
 This does not port SynchronizedPoseGraph's multiway leader/marker/clocks or this layer's inertial
 history/root-motion authority. [Actual native CPU/endpoint/vertex validation](../../Tests/GpuSkinning/pose-blending-validation.md)
-is pending; full graph/retarget/additive/physical/Metal-device/performance and V2-M8 remain open.
+passed ✅ four Vulkan/DX12 software and two macOS C++/offline Metal profiles at `7a88a944` in
+[manual Cloud Action 47360616659](https://github.com/jimlee1972/Nexora/actions/runs/47360616659),298 required executions, zero selected skips/failures/errors.
+Full graph/retarget/additive/physical/Metal-device/performance and V2-M8 remain open.

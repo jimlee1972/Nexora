@@ -236,5 +236,10 @@ rotation/scale remain visual. Gameplay/world movement, root-motion extraction, s
 selection, inertia/history/interruption, retarget and events remain with their existing owners.
 
 [Actual masked nlerp/endpoint/pose-to-vertex/lifetime validation](../../Tests/GpuSkinning/pose-blending-validation.md)
-is pending. Multiway/additive/inertial/graph/retarget/root-motion/rendering/cook integration,
+passed ✅ at `7a88a944` in [manual Cloud Action 47360616659](https://github.com/jimlee1972/Nexora/actions/runs/47360616659):240 regular plus58 focused cases,
+298 total, zero selected skips/failures/errors. Four profiles executed actual Vulkan/DX12 software
+compute; two macOS profiles compiled all four shaders offline with the Apple SDK. The
+[source-bound receipt](../../Tests/Hardening/gpu-pose-blending-native-acceptance-2026-12-04.json) retains all ten successful jobs,
+independently verified artifact/SDK/shader identities and actual endpoint/CPU/GPU/consumer proofs.
+Multiway/additive/inertial/graph/retarget/root-motion/rendering/cook integration,
 physical/Metal-device/performance, asynchronous RHI ownership and full V2-M8/GFX gates remain open.

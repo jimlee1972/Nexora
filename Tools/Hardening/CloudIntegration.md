@@ -316,6 +316,9 @@ graphs. Current manual acceptance requires82 client/38 headless cases per mode (
 58 focused cases across four actual Vulkan/DX12 software and two macOS C++/offline Metal profiles.
 Each native profile must execute46 masked five-stage CPU/endpoint/vertex oracle chains,15 raw cases
 and a later actual GPU blended-pose consumer, retaining all earlier requirements. Four actual shaders
-and exact SDK/source/ABI/artifact hashes remain mandatory. All298 executions are pending; full
+and exact SDK/source/ABI/artifact hashes remain mandatory. All298 executions passed ✅ at `7a88a944` in
+[manual Cloud Action 47360616659](https://github.com/jimlee1972/Nexora/actions/runs/47360616659), zero selected skips/failures/errors. The
+[source-bound receipt](../../Tests/Hardening/gpu-pose-blending-native-acceptance-2026-12-04.json) retains all ten successful jobs and verified
+artifact/SDK/four-shader identities with actual CPU/endpoint/GPU/consumer proof markers; full
 multiway/history/graph/root-motion/draw/cook/async-RHI, physical/Metal-device/performance and full
 V2-M8/GFX gates remain open.

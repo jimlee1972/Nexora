@@ -1237,4 +1237,5 @@ All four distinct live bindings require complete sizes; native X-only dispatch i
 Immutable revision/handle snapshots remain active. The optional GpuSkinning blended chain adds four
 explicit buffer dependencies, lazily creates the fourth pipeline and retains all source/config/
 output resources and consumer fences, without production CPU readbacks. [Native validation](../../Tests/GpuSkinning/pose-blending-validation.md)
-is pending; async/parallel RHI, full GFX and physical/Metal-device gates remain open.
+passed ✅ four Vulkan/DX12 software and two macOS C++/offline Metal profiles at `7a88a944` in
+[manual Cloud Action 47360616659](https://github.com/jimlee1972/Nexora/actions/runs/47360616659). Async/parallel RHI, full GFX and physical/Metal-device gates remain open.

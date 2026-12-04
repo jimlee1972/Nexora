@@ -1,4 +1,4 @@
-# Masked two-pose GPU blending — native acceptance pending
+# Masked two-pose GPU blending — selected cloud reference accepted ✅
 
 The [optional contract](../../Engine/GpuSkinning/README.md#masked-two-pose-gpu-blending) composes two
 actual GPU compressed samples, per-joint masked weighted nlerp, hierarchy/normal palettes and vertex
@@ -46,6 +46,17 @@ The focused manual matrix now requires12 native tests per Linux/Windows link mod
 shader tests per macOS link mode (58 total). All four shaders retain actual Slang2026.18 SDK/compiler,
 source/ABI and SPIR-V/MSL plus Windows DXIL/macOS offline Apple AIR identities. The regular four
 cloud profiles require82 client/38 headless cases per mode (240 executions), preserving all prior238
-requirements. All298 required executions are pending. No local native configure/build/CTest/shader/
+requirements. All298 required executions passed ✅ at exact source `7a88a9446a82deab71fcae88f72a08759339922f` in
+[manual Cloud Action 47360616659](https://github.com/jimlee1972/Nexora/actions/runs/47360616659),240 regular plus58 focused cases across ten successful jobs,
+zero selected skips/failures/errors. Four Vulkan/DX12 software profiles each executed46 five-stage
+CPU/endpoint/palette/vertex oracle chains,15 raw cases and a later actual GPU blended-pose consumer.
+Two macOS profiles compiled C++ and all four shaders offline with the actual Apple SDK. Ten
+downloaded artifacts independently verified source/recipes/exact test sets, native proof markers,
+SDK identities and four source/ABI/SPIR-V/DXIL/MSL/AIR hashes as applicable. Windows CRLF checkout
+hashes independently derive from exact Git LF bytes; retained codec/navigation/inference/graph/
+stripping proofs also passed. [PR903](https://github.com/jimlee1972/Nexora/pull/903) merged as
+`10d9ed9af84d6aa13f9b04f91ac7793d0a8c36cc` with the identical tested tree. The
+[durable receipt](../Hardening/gpu-pose-blending-native-acceptance-2026-12-04.json) retains ten successful jobs and source-bound artifact/
+evidence/SDK/shader identities. The unselected 2D job was skipped; no required case skipped. No local native configure/build/CTest/shader/
 GPU execution is used. Physical/Metal-device/performance, multiway/additive/inertial/full graph/
 root-motion/retarget/draw/cook/async-RHI and full V2-M8/GFX gates remain open.
