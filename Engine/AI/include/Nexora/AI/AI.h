@@ -327,6 +327,9 @@ private:
   AIAction fallback_action_{};
   std::uint64_t max_stale_ticks_{};
   std::vector<AIAction> cached_actions_;
+  std::vector<AgentId> cached_agents_;
+  std::string cached_policy_id_;
+  std::uint64_t cached_policy_version_{};
   std::uint64_t cached_tick_{};
   bool has_cache_{};
 };

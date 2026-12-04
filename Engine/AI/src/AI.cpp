@@ -634,18 +634,31 @@ PolicyBatchResult PolicyRuntimeDriver::Evaluate(std::span<const PolicyObservatio
                                                 std::uint64_t tick) {
   std::vector<AIAction> actions;
   auto status = runtime_.Evaluate(observations, actions);
+  const auto *identity = runtime_.PolicyId();
+  std::string policy_id = identity ? identity : "";
+  const auto version = runtime_.PolicyVersion();
+  std::vector<AgentId> agents;
+  agents.reserve(observations.size());
+  for (const auto &observation : observations)
+    agents.push_back(observation.agent);
 
   if (status == PolicyEvaluationStatus::Ready && actions.size() == observations.size()) {
-    cached_actions_ = actions;
+    auto cached = actions;
+    cached_actions_.swap(cached);
+    cached_agents_.swap(agents);
+    cached_policy_id_.swap(policy_id);
+    cached_policy_version_ = version;
     cached_tick_ = tick;
-    has_cache_ = true;
+    has_cache_ = !cached_policy_id_.empty();
     return {status, std::move(actions), false, false};
   }
   if (status == PolicyEvaluationStatus::Ready)
     status = PolicyEvaluationStatus::Invalid;
 
   const auto cache_age_valid = has_cache_ && cached_actions_.size() == observations.size() &&
-                               tick >= cached_tick_ && tick - cached_tick_ <= max_stale_ticks_;
+                               cached_agents_ == agents && cached_policy_id_ == policy_id &&
+                               cached_policy_version_ == version && tick >= cached_tick_ &&
+                               tick - cached_tick_ <= max_stale_ticks_;
   if (status == PolicyEvaluationStatus::Deferred && cache_age_valid)
     return {status, cached_actions_, false, true};
 

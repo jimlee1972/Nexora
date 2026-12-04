@@ -1844,6 +1844,15 @@ Use batched physics queries.
 
 # V2 AI Policy
 
+> **Real CPU ONNX policy backend authored (2026-12-04), native validation pending:**
+> Optional AIInference owns actual CPU ONNX sessions, immutable model/config identity and validated
+> dynamic-batch float32 observation/score tensors, mapping finite score argmax into common AIAction.
+> Existing fallback caches now match ordered agents and policy ID/version. AI remains Core-only;
+> the34-module graph retains renderer-free headless support. Real inference/self-play/failure and
+> eight configured profiles plus missing-SDK refusal enter client38/headless19 (114 executions).
+> See [contract and validation](../../Tests/AI/onnx-policy-validation.md). GPU/async inference,
+> trained-policy quality, production model provisioning and distributed training remain open.
+
 ```text
 ObservationBuffer
 ↓
