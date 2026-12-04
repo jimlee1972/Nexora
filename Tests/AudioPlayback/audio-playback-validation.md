@@ -1,4 +1,4 @@
-# Presentation audio playback — native validation pending
+# Presentation audio playback — selected Linux native acceptance ✅
 
 The optional [AudioPlayback module](../../Engine/AudioPlayback/README.md) connects the actual
 presentation event/residency owner to the existing GameplayAudio PCM/WAV mixer/output. No new SDK,
@@ -26,7 +26,18 @@ Headless remains renderer-free. No additional SDK is required for these graph ca
 The strict manual cloud recipe requires59 client/25 headless cases per link mode (168 executions).
 Besides the new cases it retains actual gameplay PCM, queue, residency, V1 presentation and V2
 Timeline/UI/audio/media regressions plus the previously accepted text/media/AI/network/toolchain set.
-Native validation is pending. The [earlier150-case receipt](../Hardening/paragraph-native-acceptance-2026-12-04.json)
+Native validation passed ✅ at source `debffdbd0d956eeccb9aaab91b5e565ebec064e9` in manual
+[Cloud Action 47282805815](https://github.com/jimlee1972/Nexora/actions/runs/47282805815):59client/25headless per link mode,168 required executions,
+zero skips/failures/errors. Both client modes passed actual PCM event/room/lifecycle and existing
+mixer/queue/residency/V1/V2 presentation regressions; all four passed nine configured optional graphs.
+Downloaded JSON/JUnit matched exact source/recipe/test names and retained ONNX/FFmpeg/ICU/font identities;
+actual linked ICU/codec process versions matched SDK receipts. The unselected 2D job was skipped.
+[PR873](https://github.com/jimlee1972/Nexora/pull/873) merged as `c66454c04993bdc344bf61bc5f7bcbfaf915013e` with the identical tested tree.
+The [durable receipt](../Hardening/audio-playback-native-acceptance-2026-12-04.json) retains verified
+artifact/SDK identities and evidence hashes. Attempt2 retried two installation-only jobs after slow Ubuntu mirror downloads; original successful
+client Modular/headless Monolithic executions were retained. The receipt lists actual executed job IDs
+rather than new carried success rows; cancelled installation jobs ran no native tests.
+The [earlier150-case receipt](../Hardening/paragraph-native-acceptance-2026-12-04.json)
 retains its own source/recipe. No local configure/build/CTest/native audio execution occurs.
 Physical sound, target driver/device recovery, DSP/spatialization, streaming codecs, production
 quality and full V2-M9 remain open.

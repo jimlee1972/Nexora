@@ -217,7 +217,7 @@ this layer deliberately performs no device I/O. The optional higher-level
 [AudioPlayback](../AudioPlayback/README.md) now owns the explicit event-to-existing-PCM-mixer/output
 composition, natural completion/reference release and sampled room attenuation; Runtime has no reverse
 dependency. Master gain applies once for Master-routed events. Its
-[native CPU validation](../../Tests/AudioPlayback/audio-playback-validation.md) is pending; physical
+✅ [native CPU validation](../../Tests/AudioPlayback/audio-playback-validation.md) passed both selected Linux client link modes; physical
 sound, DSP/spatialization, compressed streaming audio and full V2-M9 remain open.
 
 `ParticleSystem` uses separate position, velocity, age, and lifetime arrays with bounded capacity.

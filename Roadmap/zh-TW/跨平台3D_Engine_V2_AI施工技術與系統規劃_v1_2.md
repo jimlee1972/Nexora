@@ -2053,12 +2053,14 @@ Normal UI hit test
 
 # V2 Media Streaming
 
-> **Presentation 音訊播放已撰寫 — 待原生驗收（2026-12-04）：** 選配 AudioPlayback 將實際
+> **✅ Presentation 音訊播放 Linux 參考實作已驗收（2026-12-04）：** 選配 AudioPlayback 將實際
 > AudioEngine 事件駐留接到既有 GameplayAudio PCM／WAV 混音與輸出，串接命名 gain、循環／暫停／
 > 停止／自然完成與 RoomAudioGraph 衰減快照。Master 事件只乘一次 Master；失敗已消耗區塊仍回收
 > 完成聲部，reopen 不重播。有界聲部／bus／PCM 世代與私有邏輯／混音 ID 沿用既有 C／Zig／裝置
 > adapter。38 模組圖保留預設 OFF／Presentation-OFF／Shipping／headless 移除；實際 CPU 樣本／
-> 生命週期與九組選配圖納入 client59／headless25（168 次）。提交計數只作診斷，不充當裝置／A-V
+> 生命週期／混音／駐留／presentation 已於 `debffdbd` 的手動 Cloud Action `47282805815` 通過兩種 client
+> 連結模式；九組選配圖通過全部四組，每種連結模式 client59／headless25，共168次、零跳過／失敗／錯誤。
+> 提交計數只作診斷，不充當裝置／A-V
 > 時鐘。詳見[契約與驗證](../../Tests/AudioPlayback/audio-playback-validation.md)。實體聲音／驅動、
 > DSP／HRTF、串流 codec、正式品質與完整 V2-M9 仍待完成。
 

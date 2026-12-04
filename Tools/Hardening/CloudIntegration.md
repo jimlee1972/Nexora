@@ -114,8 +114,10 @@ retains its own source/recipe.
 ICU/library/font hashes accompany native artifacts; no native GPU/display/editing acceptance is inferred.
 The [Presentation audio playback](../../Tests/AudioPlayback/audio-playback-validation.md) adds actual
 PCM event/bus/room/lifecycle cases, nine configured optional graphs and existing mixer/queue/residency/
-presentation regressions. Its168-case exact-source matrix is pending; historical150-case acceptance
-retains its own source/recipe. No physical sound or device/A-V clock is inferred.
+presentation regressions. Its168-case exact-source matrix passed ✅ at `debffdbd` in
+[Cloud Action 47282805815](https://github.com/jimlee1972/Nexora/actions/runs/47282805815):59client/25headless per link mode, zero skips/failures/errors.
+The [source-bound receipt](../../Tests/Hardening/audio-playback-native-acceptance-2026-12-04.json) retains
+all four verified artifacts/SDK identities; historical150-case acceptance retains its own source/recipe. No physical sound or device/A-V clock is inferred.
 The native gate
 `RunCloudAcceptance.py` checks clean exact source, configured source root/backend flags, exact
 registered test presence and then executes only that required set. JUnit must contain exactly
