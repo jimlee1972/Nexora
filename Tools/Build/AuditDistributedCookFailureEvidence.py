@@ -21,7 +21,7 @@ BASE = {'schema', 'scope', 'stage', 'exception_type', 'controlled_negative',
         'original_acceptance_replaced', 'source_sha', 'run_id', 'run_attempt',
         'python', 'platform', 'controller_pid', 'monotonic_ns'}
 WORKER = {'worker_id', 'expected_exit', 'actual_exit', 'subprocess_timeout_seconds', 'stdout', 'stderr'}
-FIXTURE = {'snapshot_phase', 'queue_snapshots', 'queue_snapshots_omitted_for_bound'}
+FIXTURE = {'snapshot_phase', 'queue_snapshots', 'queue_snapshots_omitted_for_bound', 'last_completed_worker'}
 PUBLIC_ROW = {'id', 'state', 'attempt', 'worker', 'deadline', 'address', 'error'}
 
 
@@ -88,6 +88,17 @@ def verify_report(value, source, run_id, attempt, platform):
     else:
         require(value['stage'] == 'fixture' and not set(value) & WORKER
                 and value.get('snapshot_phase') == 'after normal service teardown', 'invalid fixture stage')
+        if 'last_completed_worker' in value:
+            completed = value['last_completed_worker']
+            require(isinstance(completed, dict), 'invalid completed-worker observation')
+            if completed.get('available') is False:
+                require(set(completed) == {'available', 'reason'}, 'unexpected omitted observation fields')
+                bounded_text(completed['reason'], 256)
+            else:
+                require(set(completed) == WORKER, 'partial or private completed-worker observation')
+                envelope = {k: value[k] for k in BASE}
+                envelope.update(completed, stage='worker')
+                verify_report(envelope, source, run_id, attempt, platform)
         if 'queue_snapshots' not in value:
             require(value.get('queue_snapshots_omitted_for_bound') is True, 'missing bounded fixture state')
             return

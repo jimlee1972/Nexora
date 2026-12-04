@@ -22,6 +22,7 @@ class FailureEvidence:
         base = Path(base) if base else Path.cwd() / 'artifacts/distributed-cook-worker-failure'
         self.directory = base / f'case-{time.time_ns()}-{os.getpid()}'
         self.controlled = controlled
+        self._last_completed_worker = None
 
     def _token(self):
         path = self.fixture_root / 'token'
@@ -146,7 +147,20 @@ class FailureEvidence:
                           stderr=self._stream(process.stderr if process is not None else
                                               getattr(error, 'stderr', None), token))
 
+    def completed_worker(self, identity, expected_exit, process):
+        """Keep one bounded redacted observation; successful acceptance writes no report."""
+        token = self._token()
+        self._last_completed_worker = dict(
+            worker_id=self._text(identity, token, 64).get('text', '<omitted>'),
+            expected_exit=expected_exit, actual_exit=process.returncode,
+            subprocess_timeout_seconds=15, stdout=self._stream(process.stdout, token),
+            stderr=self._stream(process.stderr, token))
+
     def fixture(self, error):
         # Called after ordinary service teardown, while TemporaryDirectory still exists.
-        return self._save('fixture', error, snapshot_phase='after normal service teardown',
-                          queue_snapshots=self._queues(self._token()))
+        token = self._token()
+        fields = dict(snapshot_phase='after normal service teardown', queue_snapshots=self._queues(token))
+        if self._last_completed_worker is not None:
+            fields['last_completed_worker'] = self._last_completed_worker if token is not None else dict(
+                available=False, reason='fixture token unavailable; completed worker omitted')
+        return self._save('fixture', error, **fields)

@@ -85,6 +85,16 @@ class FailureInspectionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.archive({'case-1-99/worker-99-100.json': worker()})
 
+    def test_optional_completed_observation_is_bounded_and_backward_compatible(self):
+        value = fixture()
+        value['last_completed_worker'] = {key: worker()[key] for key in audit.WORKER}
+        audit.verify_report(value, SOURCE, 9, 1, 'darwin')
+        value['last_completed_worker']['payload_hex'] = 'private'
+        with self.assertRaises(ValueError):
+            audit.verify_report(value, SOURCE, 9, 1, 'darwin')
+        value['last_completed_worker'] = dict(available=False, reason='fixture token unavailable')
+        audit.verify_report(value, SOURCE, 9, 1, 'darwin')
+
     def test_traversal_symlink_and_nonreport_members_reject(self):
         for name in ('../fixture-99-100.json', '/fixture-99-100.json', 'case-1/token.json'):
             with self.subTest(name=name), self.assertRaises(ValueError):

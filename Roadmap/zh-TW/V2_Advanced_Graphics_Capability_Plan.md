@@ -1,5 +1,16 @@
 # V2 進階圖形能力計畫
 
+### 原始 macOS cook 失敗與有界限的唯讀診斷（2026-12-04）
+
+原始來源92016424／完整47321357973的macOS mimalloc145001777669，在未變動的worker
+retry-budget斷言發生KeyError `attempt`：317=310通過+6跳過+1失敗。✅ 收集來源86d63339／
+唯讀47325975956以既有55加8個診斷guard，核對原始2,941-byte ZIP與三份JSON雜湊。實際
+service資料列仍為attempt2／running；原始已完成CLI的狀態未保留，原因仍未分類。這不
+驗收失敗producer。有界限的test-only helper現保留一份已遮罩的最後完成觀測，供後續
+caller斷言失敗使用；新來源原生驗收仍待完成。原始輸入／斷言／逾時、無關失敗及實體／
+圖片／完整父項維持不變。[證據與限制](../../Tools/Production/distributed-cook-failure-inspection.md)。
+
+
 ### 保留整合失敗；完整驗收待完成（2026-12-04）
 
 Source85fa 手動 Build47254790752 有必要的 Windows mimalloc worker 失敗：

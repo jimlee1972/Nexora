@@ -200,7 +200,11 @@ Full asset/compiler profiles, fleet deployment, retention administration and ext
 HTTPS/SLO acceptance remain open; this does not close V2-M10.
 
 Test-only postmortems from `TestDistributedBuild.py` retain the actual expected/observed exit,
-15 s timeout and captured streams on failure, then re-raise the original exception. After ordinary
+15 s timeout and captured streams on failure, then re-raise the original exception. One bounded,
+already-redacted completed-worker observation is kept in memory, so a later caller assertion can
+retain the actual exit and JSON/status even when the exit expectation initially matched. This is
+the last completed process, not a claim about an unfinished worker or the failure's root cause.
+After ordinary
 service teardown and before fixture cleanup, a read-only SQLite snapshot includes at most32 public
 job rows per known fixture. Each stream is bounded to64 KiB including JSON escaping; each report
 is bounded to256 KiB. The fixture Bearer token and lease tokens are redacted; missing/invalid token

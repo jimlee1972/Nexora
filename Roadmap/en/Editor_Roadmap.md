@@ -1,5 +1,18 @@
 # Nexora Graphical Editor Roadmap
 
+### Original macOS cook failure and bounded read-only diagnosis (2026-12-04)
+
+Original source92016424/full47321357973 macOS mimalloc145001777669 fails the unchanged worker
+retry-budget assertion with KeyError `attempt`:317=310passed+6skipped+1failed. ✅ Collector
+source86d63339/read-only47325975956 verified the original2,941-byte ZIP and three JSON hashes,
+with55 existing plus8 diagnostic guards. The actual service row remains running at attempt2;
+the original completed CLI status was not retained, so cause remains unclassified. This does
+not qualify that failed producer. The bounded test-only helper now retains one redacted last
+completed observation for later caller assertions; new-source native acceptance remains pending.
+Original inputs/assertions/deadlines, unrelated failures and all physical/image/full-parent gates
+remain unchanged. [Evidence and limits](../../Tools/Production/distributed-cook-failure-inspection.md).
+
+
 Current staged integration includes native Recast cook PR887/888/mainac8a20bc. Original
 source3a52d93d/manual Cloud47317612351 passes70+70+31+31=202 selected Linux cases; exact
 source/recipe/required sets, zero skips and upload metadata match. Feature/doc squash trees and

@@ -23,7 +23,24 @@ exit expectation passed, but the returned JSON lacks `attempt`; the existing wor
 hook did not retain that otherwise accepted result. The fixture report was preserved after normal
 service teardown in artifact15834236821 (2,941bytes; SHA-256
 `27d48373e81716e64f9f6c887bc395d2b886bf3dee14430b5e9256cf279e93b1`).
-Its data inspection and cause classification remain pending. No original argv, subprocess15s,
+✅ Read-only [audit47325975956](https://github.com/jimlee1972/Nexora/actions/runs/47325975956)
+at collector source`86d63339f05d6ddd702694d30b3bf35ba082f496` passed55 existing plus8 diagnostic
+guards. It verified original ZIP size/digest and three JSON members: one actual KeyError fixture
+(4,605bytes, SHA-256`cac2c207fe952082b9f488cda0fe321dc4ffb191956f34958b2f461f1dc96da7`)
+and two separately marked control reports. The actual service row for the failing work identity
+is still `running`, attempt2, with no recorded failure error at normal teardown. The original
+worker JSON/status was not retained, so the transport/coordinator/executor cause remains
+unclassified. The original native failure is preserved; this audit executed no native test.
+
+The test-only postmortem now optionally retains one bounded redacted `last_completed_worker`
+observation. A matched process exit followed by a caller's missing-field assertion therefore
+preserves the actual completed CLI JSON/status. Only the latest completed observation is retained;
+success writes no report. A missing token at fixture reporting omits even cached context. The
+reader accepts this optional field with the same stream/exit/deadline bounds and still requires
+an actual uncontrolled fixture failure. Original920 evidence lacks this field and is not repaired
+retroactively. New-source hosted acceptance remains pending. No original argv, subprocess15s,
 lease3000ms, concurrent-worker count, retry/output/publication assertion or CTest deadline changes.
 The earlier85fa Windows failure, readiness, ray, image/nativeOS2x/physical and full-parent gates
 remain independent and unaccepted. Later passes cannot classify this failure.
+
+[Source-bound original failure and actual inspection receipt](distributed-cook-macos-failure-2026-12-04.json) retains the three validated JSON records and independent collector metadata.

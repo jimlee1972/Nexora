@@ -190,6 +190,11 @@ def worker(url, token_file, identity, expected_exit=0):
         process = subprocess.run([sys.executable, str(DIRECTORY / "DistributedBuild.py"), "worker",
             "--url", url, "--token-file", str(token_file), "--worker-id", identity, "--once"],
             capture_output=True, text=True, timeout=15)
+        if _failure_evidence is not None:
+            try:
+                _failure_evidence.completed_worker(identity, expected_exit, process)
+            except Exception:
+                pass  # Observation cannot change the original exit/JSON/caller assertions.
         assert process.returncode == expected_exit, "unexpected independent worker exit"
         return json.loads(process.stdout)
     except Exception as error:

@@ -50,6 +50,39 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(value['stderr']['text'], '<redacted-token> <redacted-lease>')
         self.assertFalse(value['original_acceptance_replaced'])
 
+    def test_expected_exit_with_unexpected_result_preserves_late_failure(self):
+        process = self.process(1, '{"state":"unavailable","status":503}', self.token + ' ' + 'f' * 32)
+        with mock.patch.object(driver.subprocess, 'run', return_value=process):
+            state = driver.worker('http://127.0.0.1:1', self.fixture / 'token',
+                                  'failing-importer', expected_exit=1)
+        with self.assertRaises(KeyError) as failure:
+            assert state['attempt'] == 2 and state['error'] == 'execution_failed'
+        value = self.read(self.evidence.fixture(failure.exception))
+        self.assertEqual(value['exception_type'], 'KeyError')
+        completed = value['last_completed_worker']
+        self.assertEqual((completed['expected_exit'], completed['actual_exit']), (1, 1))
+        self.assertEqual(json.loads(completed['stdout']['text']), state)
+        self.assertEqual(completed['stderr']['text'], '<redacted-token> <redacted-lease>')
+        self.assertFalse(value['original_acceptance_replaced'])
+
+    def test_completed_observation_is_bounded_latest_and_not_written_on_success(self):
+        self.evidence.completed_worker('first', 0, self.process(0, 'old'))
+        self.evidence.completed_worker('latest', 1, self.process(1, '漢' * MAX_STREAM, '\x00' * MAX_STREAM))
+        self.assertFalse(self.evidence.directory.exists())
+        value = self.read(self.evidence.fixture(KeyError('attempt')))
+        completed = value['last_completed_worker']
+        self.assertEqual(completed['worker_id'], 'latest')
+        self.assertTrue(completed['stdout']['truncated'])
+        self.assertTrue(completed['stderr']['truncated'])
+
+    def test_missing_token_at_late_failure_omits_cached_completed_observation(self):
+        self.evidence.completed_worker('last', 1, self.process(1, 'private-status', 'private-error'))
+        (self.fixture / 'token').unlink()
+        value = self.read(self.evidence.fixture(KeyError('attempt')))
+        self.assertFalse(value['last_completed_worker']['available'])
+        self.assertNotIn('private-status', json.dumps(value))
+        self.assertNotIn('private-error', json.dumps(value))
+
     def test_utf8_and_credential_truncation_boundaries(self):
         for text in ('漢' * MAX_STREAM, '\x00' * MAX_STREAM, 'x' * (MAX_STREAM - 20) + self.token,
                      (self.token + ' ') * 900 + 'x' * 7960 + self.token + 'z' * MAX_STREAM):

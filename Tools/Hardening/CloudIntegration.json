@@ -196,8 +196,8 @@
       "integrated_blob": "a6dcb1af62b6a428a6d63276e1e62260af9deaec"
     },
     "Tools/Production/README.md": {
-      "integrated_blob": "2ae452d4632f345be507bff855a4d069e7cda943",
-      "reason": "Preserve reviewed main48c7e4fd numeric Shared DDC/distributed-worker binding documentation: no reverse DNS; readiness and authentication contracts unchanged.; Document bounded redacted test-only failure retention, independent hosted negative control and manual diagnostic scope; production service/executor behavior and original acceptance stay unchanged."
+      "integrated_blob": "af46338c34a4e9ea7d7fbf02dc8f98454e5734dc",
+      "reason": "Preserve reviewed main48c7e4fd numeric Shared DDC/distributed-worker binding documentation: no reverse DNS; readiness and authentication contracts unchanged.; Document bounded redacted test-only failure retention, independent hosted negative control and manual diagnostic scope; production service/executor behavior and original acceptance stay unchanged.; Retain one bounded redacted completed-worker observation for caller-side schema failures; original assertions, service/executor behavior and deadlines unchanged."
     },
     "Tools/Production/TestSignedLiveOps.py": {
       "reason": "Preserve reviewed main48c7e4fd contextlib.closing on four SQLite acceptance connections, with transaction context and rollback/deduplication assertions unchanged.",
