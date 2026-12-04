@@ -50,10 +50,11 @@ def run(args):
     require(sdk['slang_version'] == '2026.18' and sdk['gpu_execution'] is False, 'missing SDK identity')
     shaders = {}
     pose_shaders = {}
+    palette_shaders = {}
     kinds = ['spv', 'metal'] + (['dxil'] if sys.platform == 'win32' else [])
     if args.role == 'metal-compile':
         kinds += ['air']
-    for stem, destination in [('ComputeSkinning',shaders),('ComputePoseSampling',pose_shaders)]:
+    for stem, destination in [('ComputeSkinning',shaders),('ComputePoseSampling',pose_shaders),('ComputePosePalette',palette_shaders)]:
         for kind in kinds:
             path = build / 'Shaders' / (stem + '.' + kind)
             data = path.read_bytes()
@@ -99,6 +100,20 @@ def run(args):
                 'actual pose software backend mismatch')
         require(pose_native['oracle_cases'] == 40 and pose_native['guard_cases'] == 12 and pose_native['dispatches'] >= 52,
                 'incomplete pose CPU/native oracle and guard execution')
+    animated_packet = next(c for c in cases if c.get('name') == 'gpu_skinning.animated_packet')
+    require('GPU_ANIMATED_PACKET topology=1 depth64=1 inverse_bind=1 vertices=1 owning=1 validation_refuses=1' in
+            (animated_packet.findtext('system-out') or ''), 'missing animated packet proof')
+    animated_native = None
+    if args.role == 'native':
+        case = next(c for c in cases if c.get('name') == 'gpu_skinning.animated_native')
+        lines = [line for line in (case.findtext('system-out') or '').splitlines() if line.startswith('GPU_ANIMATED_NATIVE ')]
+        require(len(lines) == 1, 'missing actual animated GPU result')
+        animated_native = {k:int(v) for k,v in (field.split('=',1) for field in lines[0].split()[1:])}
+        require(animated_native['backend'] == (1 if sys.platform == 'win32' else 2) and animated_native['software'] == 1,
+                'actual animated software backend mismatch')
+        require(animated_native['oracle_cases'] == 49 and animated_native['guard_cases'] == 13 and animated_native['dispatches'] >= 174 and
+                animated_native['three_stage'] == animated_native['gpu_consumer'] == 1,
+                'incomplete actual hierarchy/normal/three-stage/lifetime/guard execution')
     metal_sdk_version = (output / 'metal-sdk-version.txt').read_text().strip() if args.role == 'metal-compile' else None
     require(args.role != 'metal-compile' or metal_sdk_version, 'missing actual Apple SDK version')
     clean_source(args.source_sha)
@@ -108,6 +123,9 @@ def run(args):
                'metal_gpu_executed': False, 'metal_shader_compiled_offline': args.role == 'metal-compile',
                'metal_sdk_version': metal_sdk_version, 'physical_performance_accepted': False, 'full_v2_accepted': False,
                'native': native, 'sdk': sdk, 'shader_artifacts': shaders,
+               'animated_skinning': {'native':animated_native, 'shader_artifacts':palette_shaders,
+                   'source_sha256':digest(ROOT / 'Shaders/ComputePosePalette.slang'),
+                   'abi_sha256':digest(ROOT / 'Engine/RHI/include/Nexora/RHI/PosePaletteABI.inc')},
                'pose_sampling': {'native':pose_native, 'shader_artifacts':pose_shaders,
                    'source_sha256':digest(ROOT / 'Shaders/ComputePoseSampling.slang'),
                    'abi_sha256':digest(ROOT / 'Engine/RHI/include/Nexora/RHI/PoseSamplingABI.inc')},

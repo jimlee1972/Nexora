@@ -216,3 +216,12 @@ foreach(symbol computeMain NEXORA_POSE_INPUT_MAGIC NEXORA_POSE_OUTPUT_WORDS half
   endif()
 endforeach()
 message(STATUS "Validated compressed local pose sampling shader contract")
+
+file(READ "${ROOT}/Shaders/ComputePosePalette.slang" pose_palette_source)
+foreach(symbol computeMain NEXORA_PALETTE_INPUT_MAGIC NEXORA_PALETTE_MAX_DEPTH NEXORA_SKIN_INPUT_WORDS sampled storeJoint isfinite)
+  string(FIND "${pose_palette_source}" "${symbol}" position)
+  if(position EQUAL -1)
+    message(FATAL_ERROR "Pose palette shader: missing '${symbol}'")
+  endif()
+endforeach()
+message(STATUS "Validated hierarchy inverse-bind palette shader contract")
