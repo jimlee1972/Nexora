@@ -58,3 +58,20 @@ actual collision, single root authority, same-tick failure recovery and independ
 1,000-tick replay. All four regular profiles require12 actual configured optional/prerequisite/
 Shipping/headless graph proofs (260 required executions total). Devices, production graph/event/
 cook/catalogs, root rotation/warping, GPU matching/quality and full MotionMatching/V2-M8 remain open.
+
+
+## Transactional authored event packets
+
+Optional MotionMatching event tracks now return owning animation.events with the same accepted
+selected root/pose interval. Their allocation/quota/query/pose work is staged before motor/actor
+publication; actual motor refusal publishes no events or clock advance. A same-tick retry starts
+from the unchanged interval. Accepted collision-shortened playback still reports authored events;
+they are markers for host decisions, not proof of a physical hit or automatic gameplay effects.
+
+Streaming holds explicitly clear copied prior-frame events without collection or backlog. Resume
+collects only the next supplied interval. Reset/Bind/zero bootstrap do not emit skipped-prefix
+events; strict owner ticks prevent method calls from consuming a tick twice. Output vectors remain
+copyable owning data, so gameplay still owns dispatch/deduplication using tick/generation/clip/key/
+relative cycle. There are no callbacks or side effects. The
+[268-execution event gate](../../Tests/Animation/clip-events-validation.md) is pending; production
+state/graph/dispatcher/cook/catalogs, reverse events, GPU authority, devices/quality/full V2-M8 stay open.

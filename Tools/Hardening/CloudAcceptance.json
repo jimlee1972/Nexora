@@ -113,7 +113,10 @@
         "network.datagram_router_process",
         "build.motion_matching_integration_profiles",
         "runtime.v2_m8_motion_matching_character",
-        "runtime.v2_m8_motion_matching_replay"
+        "runtime.v2_m8_motion_matching_replay",
+        "animation.v2_m8_clip_event_track",
+        "animation.v2_m8_motion_matching_events",
+        "runtime.v2_m8_motion_matching_events"
       ]
     },
     "headless": {
@@ -176,7 +179,8 @@
         "network.datagram_router",
         "network.native_datagram_router",
         "network.datagram_router_process",
-        "build.motion_matching_integration_profiles"
+        "build.motion_matching_integration_profiles",
+        "build.animation_profiles"
       ]
     }
   }

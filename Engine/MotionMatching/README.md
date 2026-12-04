@@ -99,3 +99,25 @@ uses staged clones to compose actual motor/collision/streaming holds without a r
 Its [260-execution cloud gate](../../Tests/MotionMatching/character-runtime-validation.md) passed ✅
 at `2e42e955` in [manual Action 47389288701](https://github.com/jimlee1972/Nexora/actions/runs/47389288701), zero selected skips/failures/errors;
 production event/state/cook, GPU, quality and full Motion Matching remain open.
+
+
+## Owned selected-interval event data
+
+A MotionMatchingClip may own an optional Animation ClipEventTrack. Its built duration and looping
+flag must match the authored root curve and clip exactly; absent tracks preserve event-free behavior.
+Existing32-clip limits plus4,096 keys per track bound extra authored storage. Bind owns the keys,
+and Clone shares them only through immutable asset data. Config maximum_events_per_update defaults
+to256 and must be1–4,096. Failed asset/config admission preserves live generation/playback/history.
+
+Ready Update collects only `(selected_start,selected_start+seconds]`, clamped for nonloops. A switch
+uses its new selected sample time, skipping old clip and new target prefixes. Bootstrap/reset/
+zero-time selection do not synthesize events. Loop seam-zero keys emit once at each crossed seam;
+nonloop duration keys emit only on first arrival. Inertial/outgoing poses and GPU visual clocks add
+no second event authority. Event overflow or allocation/query/root/pose failure publishes no clock,
+history, tick or partial event packet. The same tick may retry with a valid smaller interval.
+
+Returned MotionMatchingFrame.events owns key/payload/time/cycle values, scoped by its generation,
+clip and accepted tick. The host owns actual dispatch, deduplication and effects; returned data can
+be copied and is not a single-use capability. Event payload schema/versioning, gameplay transition
+semantics, state-graph/event dispatcher/cook/catalogs are separate work. The
+[268-execution native gate](../../Tests/Animation/clip-events-validation.md) is pending.

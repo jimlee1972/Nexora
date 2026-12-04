@@ -15,7 +15,7 @@ struct MotionMatchingCharacterFrame final {
 };
 
 // Caller-thread owner; borrows the same host actor and immutable physics/controller per Tick.
-// No actor ownership, callbacks, I/O, jobs, GPU, events, gravity or automatic yaw policy.
+// No actor ownership, callbacks, I/O, jobs, GPU, event dispatch, gravity or automatic yaw policy.
 class NEXORA_MOTION_MATCHING_INTEGRATION_API MotionMatchingCharacterRuntime final {
 public:
   bool Bind(std::uint64_t generation, std::uint64_t skeleton, std::span<const std::int32_t> parents,
