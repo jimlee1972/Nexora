@@ -36,7 +36,7 @@ def verify(root, cmake, directory, options, bridge, navigation):
         dependencies = {d['id'] for d in target.get('dependencies', [])}
         assert {by_name[n]['id'] for n in ('NexoraAI', 'NexoraRuntime')}.issubset(dependencies)
     else:
-        assert name not in by_name and not own
+        assert name not in by_name and not own, (directory.name, own)
     for owner, forbidden in [('NexoraAI', ('NexoraRuntime', name, 'NexoraRHI', 'NexoraRenderer')),
                              ('NexoraRuntime', ('NexoraAI', name))]:
         if owner in by_name:
@@ -58,7 +58,8 @@ def main():
         ('simulation-off', ['-DNEXORA_ENABLE_GAMEPLAY_SIMULATION=OFF', '-DNEXORA_ENABLE_AI_RUNTIME_BRIDGE=OFF'], False, False),
         ('minimal', ['-DCMAKE_BUILD_TYPE=Shipping', '-DNEXORA_SHIPPING_PROFILE=Minimal'], True, True),
         ('full-monolithic', ['-DCMAKE_BUILD_TYPE=Shipping', '-DNEXORA_SHIPPING_PROFILE=Full', '-DNEXORA_LINK_MODE=Monolithic'], True, True),
-        ('dedicated', ['-DCMAKE_BUILD_TYPE=Shipping', '-DNEXORA_SHIPPING_PROFILE=Dedicated'], False, False),
+        # Dedicated is a content profile, not HEADLESS: CPU Runtime/gameplay remain available.
+        ('dedicated', ['-DCMAKE_BUILD_TYPE=Shipping', '-DNEXORA_SHIPPING_PROFILE=Dedicated'], True, True),
         ('headless', ['-DNEXORA_HEADLESS=ON'], False, False),
     ]
     with tempfile.TemporaryDirectory(prefix='nexora-ai-navigation-') as temp:

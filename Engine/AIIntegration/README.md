@@ -44,7 +44,8 @@ query scheduler and streamer's work-count budgets, up to32×512 faces. There is 
 allocation promise, internal thread, callback, job submission or I/O. AI remains Core-only and
 Runtime gains no AI dependency. Source is stripped with Large World; all AIIntegration source is
 stripped with the bridge or Runtime/headless closure. Eight actual configured source graphs verify
-this boundary in manual native CI. [Follower validation](../../Tests/Runtime/navmesh-character-follower-validation.md)
+this (Shipping Dedicated content still retains the CPU bridge unless HEADLESS is selected);
+the boundary is checked in manual native CI. [Follower validation](../../Tests/Runtime/navmesh-character-follower-validation.md)
 is pending. Production locomotion quality/avoidance, animation/root-motion/action handoff, physical
 devices and full V2-M7 remain open.
 

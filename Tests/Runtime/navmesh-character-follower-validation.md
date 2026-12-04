@@ -29,6 +29,9 @@ order-independent height/ID ties, empty/unrelated/unknown/anchor/blocked refusal
 quota and stacked floors. `build.ai_navigation_profiles` configures eight real source/target
 graphs (Development, bridge off, Large World off, simulation off, Shipping Minimal/Full Monolithic/
 Dedicated, headless). It verifies exact source stripping/library kinds and no reverse dependency.
+Shipping Dedicated is a content profile and retains this CPU bridge; HEADLESS strips Runtime
+and the adapter. The first candidate `66fa1c03` in manual Action `47331065544` incorrectly expected
+Dedicated to imply headless and failed that new graph assertion; no passing acceptance is inferred.
 It executes only in manually requested native CI, never as a local static check. Marker:
 
 ```text
