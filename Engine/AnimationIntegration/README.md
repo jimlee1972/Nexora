@@ -85,3 +85,15 @@ passed ✅ both selected Linux client link modes at `d2ed047e` in
 executions with zero skips/failures/errors. See the
 [source-bound receipt](../../Tests/Hardening/retargeted-warp-native-acceptance-2026-12-04.json).
 Full production Motion Warping, rotation/GPU, graph/event/cook and devices remain open.
+
+## Additive local pose input
+
+The Foundation-only AdditivePoseMixer can evaluate owned compressed overlays/reference poses and
+joint masks before the existing Tick target seam. This bridge continues owning visible/inertial
+history, CPU palettes and the one root-authority motor; the mixer introduces no actor mutation or
+clock/event authority. Supply layered targets consistently to BeginTransition and its previous-
+target history. In-place root translation, collision, streaming holds, strict tick IDs and staged
+pose/motor rollback retain their existing contracts. The independent
+[additive character validation](../../Tests/Animation/additive-pose-validation.md) is pending in both
+client link modes within280 regular cloud cases. No GPU additive, new Runtime dependency, automatic
+layer clock/state machine or physical/full M8 acceptance is claimed.

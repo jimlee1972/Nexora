@@ -3,6 +3,11 @@ add_test(NAME build.animation_profiles
   COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/Tools/Build/VerifyAnimationProfiles.py"
     --root "${PROJECT_SOURCE_DIR}" --cmake "${CMAKE_COMMAND}")
 if(NEXORA_ENABLE_ANIMATION_V2)
+  add_executable(NexoraAdditivePoseTests AdditivePoseTests.cpp)
+  target_link_libraries(NexoraAdditivePoseTests PRIVATE Nexora::Animation)
+  nexora_apply_defaults(NexoraAdditivePoseTests)
+  add_test(NAME animation.v2_m8_additive_pose_layers COMMAND NexoraAdditivePoseTests)
+  set_tests_properties(animation.v2_m8_additive_pose_layers PROPERTIES TIMEOUT 120)
   add_executable(NexoraClipEventTrackTests ClipEventTrackTests.cpp)
   target_link_libraries(NexoraClipEventTrackTests PRIVATE Nexora::Animation)
   nexora_apply_defaults(NexoraClipEventTrackTests)

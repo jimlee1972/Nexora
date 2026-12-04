@@ -322,3 +322,9 @@ failures/errors. Four actual Vulkan/lavapipe and DX12/WARP profiles and two actu
 offline Metal profiles passed. The [source-bound receipt](../../Tests/Hardening/owned-deferred-submission-native-acceptance-2026-12-04.json)
 records ten independently verified artifact identities and original successful jobs. Physical,
 Metal-device, general graph/queue-family/timeline/aliasing and full graphics gates stay open.
+
+The Animation layer separately offers a bounded
+[CPU additive mixer](../Animation/README.md#bounded-masked-additive-cpu-pose-layers) over local TRS.
+It can feed the existing CPU CharacterPoseRuntime palette/skin-packet path through explicit host
+composition. It does not implement GPU additive sampling/blending or change the256-joint GPU ABI;
+current native GPU results remain scoped to their original sampling/nlerp/synchronized contracts.
