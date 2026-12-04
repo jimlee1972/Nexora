@@ -43,6 +43,9 @@ public:
   [[nodiscard]] std::optional<NavMeshRoute> ResolveRoute(const NavigationPath &path, Vec3 start,
                                                          Vec3 goal) const;
   [[nodiscard]] const NavMeshCellStreamingMetrics &Metrics() const noexcept { return metrics_; }
+  [[nodiscard]] std::optional<NavMeshRoute>
+  ResolveRoute(const NavigationPath &path, Vec3 start, Vec3 goal,
+               const NavigationTraversalPolicy &policy) const;
 
 private:
   struct Cell final {

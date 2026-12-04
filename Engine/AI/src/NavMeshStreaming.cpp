@@ -210,7 +210,9 @@ bool StreamedNavMesh::SetOffMeshLinks(std::span<const NavMeshOffMeshLink> links)
   for (const auto &link : links)
     if (!link.id || link.id > MaximumOffMeshLinks || !link.action ||
         !ValidKey({link.from_tile, 1}) || !ValidKey({link.to_tile, 1}) || !Finite(link.from) ||
-        !Finite(link.to) || !catalog.emplace(link.id, link).second)
+        !Finite(link.to) || !std::isfinite(link.traversal_cost) || link.traversal_cost < 0 ||
+        link.traversal_cost > MaximumNavigationAdditionalCost ||
+        !catalog.emplace(link.id, link).second)
       return false;
   return catalog == links_ || Replace(tiles_, std::move(catalog));
 }
@@ -226,6 +228,7 @@ bool StreamedNavMesh::Replace(std::map<NavMeshTileId, NavMeshTile> replacement,
   std::map<NavRegionId, std::set<NavRegionId>> regions;
   std::map<std::pair<NavNodeId, NavNodeId>, std::array<Vec3, 2>> portals;
   std::map<std::pair<NavNodeId, NavNodeId>, ActiveLink> active;
+  std::vector<NavigationActionEdge> action_edges;
   for (const auto &[id, tile] : replacement) {
     regions[id];
     for (std::size_t i = 0; i < tile.triangles.size(); ++i) {
@@ -284,22 +287,26 @@ bool StreamedNavMesh::Replace(std::map<NavMeshTileId, NavMeshTile> replacement,
     nodes.emplace(a, NavNode{a, link.from_tile, from->second, {b}});
     nodes.emplace(b, NavNode{b, link.to_tile, to->second, {to->first}});
     nodes.at(from->first).neighbours.push_back(a);
+    action_edges.push_back({a, b, link.action, link.traversal_cost});
     if (link.from_tile != link.to_tile)
       regions[link.from_tile].insert(link.to_tile);
-    active.emplace(std::pair{a, b}, ActiveLink{from->first,
-                                               to->first,
-                                               {id, link.action, false, link.from_tile,
-                                                link.to_tile, from->second, to->second}});
+    active.emplace(std::pair{a, b},
+                   ActiveLink{from->first,
+                              to->first,
+                              {id, link.action, false, link.from_tile, link.to_tile, from->second,
+                               to->second, link.traversal_cost}});
     if (link.bidirectional) {
       nodes.at(to->first).neighbours.push_back(b);
       nodes.at(b).neighbours.push_back(a);
       nodes.at(a).neighbours.push_back(from->first);
+      action_edges.push_back({b, a, link.action, link.traversal_cost});
       if (link.from_tile != link.to_tile)
         regions[link.to_tile].insert(link.from_tile);
-      active.emplace(std::pair{b, a}, ActiveLink{to->first,
-                                                 from->first,
-                                                 {id, link.action, true, link.to_tile,
-                                                  link.from_tile, to->second, from->second}});
+      active.emplace(std::pair{b, a},
+                     ActiveLink{to->first,
+                                from->first,
+                                {id, link.action, true, link.to_tile, link.from_tile, to->second,
+                                 from->second, link.traversal_cost}});
     }
   }
   std::vector<NavRegion> graph_regions;
@@ -311,7 +318,8 @@ bool StreamedNavMesh::Replace(std::map<NavMeshTileId, NavMeshTile> replacement,
     std::ranges::sort(node.neighbours);
     graph_nodes.push_back(std::move(node));
   }
-  if (!world_.ReplaceTopology(std::move(graph_regions), std::move(graph_nodes), true))
+  if (!world_.ReplaceTopology(std::move(graph_regions), std::move(graph_nodes), true,
+                              std::move(action_edges)))
     return false;
   tiles_.swap(replacement);
   portals_.swap(portals);
@@ -343,7 +351,7 @@ std::optional<NavNodeId> StreamedNavMesh::Locate(Vec3 point) const {
 }
 std::optional<NavMeshSurfacePath> StreamedNavMesh::Resolve(const NavigationPath &path, Vec3 start,
                                                            Vec3 goal) const {
-  if (path.generation != world_.Generation() || path.nodes.empty() ||
+  if (path.traversal_policy || path.generation != world_.Generation() || path.nodes.empty() ||
       path.nodes.size() > MaximumResidentNavTiles * MaximumNavTileTriangles)
     return {};
   auto first = Project(path.nodes.front(), start), last = Project(path.nodes.back(), goal);

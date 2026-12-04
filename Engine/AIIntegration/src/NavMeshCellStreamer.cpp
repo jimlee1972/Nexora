@@ -202,4 +202,17 @@ std::optional<NavMeshRoute> NavMeshCellStreamer::ResolveRoute(const NavigationPa
   }
   return Mesh().ResolveRoute(path, start, goal);
 }
+std::optional<NavMeshRoute>
+NavMeshCellStreamer::ResolveRoute(const NavigationPath &path, Vec3 start, Vec3 goal,
+                                  const NavigationTraversalPolicy &policy) const {
+  if (path.nodes.empty() || path.nodes.size() > MaximumNavRouteNodes ||
+      path.generation != Mesh().World().Generation())
+    return {};
+  for (const auto id : path.nodes) {
+    const auto *node = Mesh().World().FindNode(id);
+    if (!node || !TileReady(node->region))
+      return {};
+  }
+  return Mesh().ResolveRoute(path, start, goal, policy);
+}
 } // namespace nexora::ai::integration
