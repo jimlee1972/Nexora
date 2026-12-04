@@ -276,8 +276,12 @@ void IdleLiveness() {
   DatagramTransportOptions options;
   options.heartbeat_milliseconds = 5;
   options.peer_timeout_milliseconds = 25;
-  auto client = CreateDatagramTransport(std::move(a), peer_b, options);
-  auto server = CreateDatagramTransport(std::move(b), peer_a, options);
+  auto observed_a = std::make_unique<FaultSocket>(std::move(a));
+  auto observed_b = std::make_unique<FaultSocket>(std::move(b));
+  auto *wire_a = observed_a.get();
+  auto *wire_b = observed_b.get();
+  auto client = CreateDatagramTransport(std::move(observed_a), peer_b, options);
+  auto server = CreateDatagramTransport(std::move(observed_b), peer_a, options);
   for (std::uint64_t tick = 0; tick < 100; ++tick) {
     client->Advance(tick);
     server->Advance(tick);
@@ -286,10 +290,33 @@ void IdleLiveness() {
     // advancing another simulated millisecond; keep the original heartbeat deadlines.
     std::this_thread::sleep_for(std::chrono::milliseconds{1});
   }
+  auto Controls = [](const FaultSocket &wire, unsigned kind) {
+    return std::count_if(wire.sent.begin(), wire.sent.end(), [&](const auto &packet) {
+      Require(packet.bytes.size() == 28 && packet.bytes[0] == std::byte{'N'} &&
+                  packet.bytes[1] == std::byte{'X'} && packet.bytes[2] == std::byte{'D'} &&
+                  packet.bytes[3] == std::byte{1} &&
+                  (packet.bytes[4] == std::byte{4} || packet.bytes[4] == std::byte{5}),
+              "idle native traffic contains only bounded ping/pong controls");
+      return packet.bytes[4] == static_cast<std::byte>(kind);
+    });
+  };
+  const auto ping_a = Controls(*wire_a, 4), pong_a = Controls(*wire_a, 5);
+  const auto ping_b = Controls(*wire_b, 4), pong_b = Controls(*wire_b, 5);
+  Require(ping_a > 0 && ping_a <= 19 && ping_b > 0 && ping_b <= 19 && pong_a > 0 && pong_a <= 19 &&
+              pong_b > 0 && pong_b <= 19,
+          "both native peers exchange positive bounded heartbeat and pong traffic");
+  Packet idle;
+  Require(!client->Poll(idle) && !server->Poll(idle),
+          "heartbeat controls never become application packets");
   auto silent_socket = Bound();
   auto isolated = CreateDatagramTransport(Bound(), *silent_socket->LocalEndpoint(), options);
-  for (std::uint64_t tick = 0; tick < 30; ++tick)
+  for (std::uint64_t tick = 0; tick < 30; ++tick) {
     isolated->Advance(tick);
+    if (tick == 24)
+      Require(isolated->IsOpen(), "silent peer remains open before exact timeout");
+    if (tick == 25)
+      Require(!isolated->IsOpen(), "silent peer closes at exact timeout");
+  }
   Require(!isolated->IsOpen(), "silent peer expires without application traffic");
   auto closing_socket = Bound(), receiving_socket = Bound();
   const auto closing_peer = *closing_socket->LocalEndpoint();
@@ -306,6 +333,39 @@ void IdleLiveness() {
   Require(receiving->IsOpen(), "lost best-effort close preserves peer until timeout");
   receiving->Advance(25);
   Require(!receiving->IsOpen(), "lost best-effort close is reclaimed at peer timeout");
+  std::cout << "NATIVE_UDP_IDLE heartbeat_ms=5 timeout_ms=25 ticks=100 pace_ms=1 ping_a=" << ping_a
+            << " pong_a=" << pong_a << " ping_b=" << ping_b << " pong_b=" << pong_b
+            << " silent24=1 silent25=1 lostclose24=1 lostclose25=1 application_packets=0\n";
+}
+// Diagnostic replay of the old unpaced fixture. Its synthetic clock can run ahead of native
+// kernel delivery; observed closure is reported, never counted as a successful native test.
+void UnpacedIdleProbe() {
+  std::cout << "{\"attempts\":50,\"samples\":[";
+  for (unsigned attempt = 0; attempt < 50; ++attempt) {
+    auto a = Bound(), b = Bound();
+    const auto peer_a = *a->LocalEndpoint(), peer_b = *b->LocalEndpoint();
+    DatagramTransportOptions options;
+    options.heartbeat_milliseconds = 5;
+    options.peer_timeout_milliseconds = 25;
+    auto client = CreateDatagramTransport(std::move(a), peer_b, options);
+    auto server = CreateDatagramTransport(std::move(b), peer_a, options);
+    const auto start = std::chrono::steady_clock::now();
+    unsigned ticks = 0;
+    for (; ticks < 100; ++ticks) {
+      client->Advance(ticks);
+      server->Advance(ticks);
+      if (!client->IsOpen() || !server->IsOpen())
+        break;
+    }
+    const auto elapsed = std::chrono::duration_cast<std::chrono::microseconds>(
+                             std::chrono::steady_clock::now() - start)
+                             .count();
+    if (attempt)
+      std::cout << ',';
+    std::cout << "{\"ticks\":" << ticks << ",\"elapsed_us\":" << elapsed
+              << ",\"closed\":" << (ticks < 100 ? "true" : "false") << '}';
+  }
+  std::cout << "]}\n";
 }
 void MalformedAndPeerIsolation() {
   auto a = Bound(), b = Bound(), attacker = Bound();
@@ -482,6 +542,10 @@ int main(int argc, char **argv) {
       return Peer(std::string(argv[2]) == "server", std::string(argv[3]) == "dtls");
     if (mode == "--ipv6-unit")
       return NativeIpv6();
+    if (mode == "--idle-unpaced-probe") {
+      UnpacedIdleProbe();
+      return 0;
+    }
     if (mode == "--dtls-unit") {
       if (!DtlsBackendAvailable()) {
         auto a = Bound(), b = Bound();

@@ -2795,3 +2795,13 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > [contract and validation](../../Tests/GpuSkinning/synchronized-skinning-validation.md). Multiway/
 > additive/inertial/retarget/root-motion/events/draw/cook, physical/Metal-device/performance,
 > asynchronous RHI and full V2-M8/GFX gates remain open.
+
+
+> **Native UDP Linux/macOS liveness gate prepared; acceptance pending (2026-12-04):**
+> Preserve original macOS mimalloc failure and unchanged5ms heartbeat/25ms timeout/100tick/current1ms
+> kernel-turn oracle. Add actual bounded two-way ping/pong/no-application and exact silent/lost-close
+> boundaries, plus a separate unpaced diagnostic that never counts as successful native testing.
+> Four isolated headless Linux/macOS link-mode profiles require actual mimalloc/OpenSSL and19 cases
+> plus50 original UDP repeats each (276 focused), alongside240 regular regressions (516 pending).
+> See [scope and evidence](../../Tests/Network/native-udp-liveness-cloud-validation.md). Windows,
+> physical-device, hosted/listener/key/PKI/NAT/physics prediction and full V2 gates remain open.
