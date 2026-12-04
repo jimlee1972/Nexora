@@ -1,5 +1,11 @@
 # Nexora 圖形化 Editor Roadmap
 
+### Additive local pose 整合：原生驗收待完成
+
+已合入main921／922的Foundation-only擁有式AdditivePoseMixer，由caller提供frame、編寫順序與mask；原有API、NPS1位元組與穩定C ABI保持不變。上游來源、profile腳本及280項recipe輸入保留。來源504f588e／手動47423679904的四份原始記錄獨立核對通過280項執行（每種link mode各97個client／43個headless）；兩組啟用的Linux client回報獨立1,024案例matrix／Rodrigues oracle與實際360 tick角色／motor／rollback證據，四組都通過九來源／八設定Foundation及stripping控制。八個輸入雜湊與Git一致；headless移除additive程式碼，不據此驗收其他平台／GPU／裝置／效能／完整M8。未獨立檢視JUnit／SDK／binary／附件位元組；上游Doc922的53abeca2／手動47425766254已獨立核對38項唯讀guard及280項原始案例；保留原始記錄雜湊與audit上傳中繼資料，未檢視audit附件位元組。
+
+前版c413／完整47419723616維持已啟動、凍結來源，276項cloud、Windows控制／原生tour及三組mimalloc已核對；main更新後其推進停止，不能據此驗收新來源。兩輪既有原生工作保持原樣、最多兩輪限制維持。當前來源完整26／23／3、五項各55個guard收集與最終25項文件／唯讀檢查／審查／交付待完成。原始失敗、其他認領及流程6/9、Editor0/8、TwoD9/11均不變。
+
 ### Deferred RenderGraph 整合：原生驗收待完成
 
 已合入main919／920的明確move-only ExecuteDeferred完成／暫存資源owner，保留一般Execute同步行為。上游程式、手動workflow與276項recipe輸入保持完整。來源0669544a／手動47415352226的十份原始記錄獨立核對通過276項一般及116項專項執行：四組Vulkan／DX12軟體原生profile各驗證72份graphics list／144次draw／24,576個比較位元組與完整Compute／WAW／Indirect CPU oracle；兩組macOS profile編譯實際ObjC++並離線驗證Metal。17個輸入雜湊依Git checkout核對，包含原始Windows CRLF；三份對應文件head的唯讀檢查中繼紀錄成功。未獨立檢視JUnit／SDK／shader／binary／附件位元組；實體／Metal裝置／一般原生queue-family／timeline／aliasing／效能及完整圖形父項仍未完成。

@@ -1100,5 +1100,33 @@
     "rendered_images_inspected": false,
     "native_OS_2x": false,
     "full_parent_accepted": false
+  },
+  "additive_pose_latest_main_pre_dispatch": {
+    "state": "latest additive pose feature integrated; own native qualification pending",
+    "expected_main": "48bc23ed528f6f05522dc96f512ed42f95caee19",
+    "upstream_native_source": "504f588ebd2b30b651f1567a625b290a198dcb1a",
+    "upstream_native_run": 47423679904,
+    "upstream_regular_cases": 280,
+    "upstream_original_logs_verified": 4,
+    "upstream_documentation_receipt_pending": false,
+    "recipe_sha256": "404ceaa7653e7961e35d2404fb526e589c9183636788fa43bd051dfb6af75ce4",
+    "preceding_frozen_source": "c41322df74e6929387091200fdcdafa72de46d5d",
+    "preceding_frozen_full": 47419723616,
+    "preceding_verified_cloud_cases": 276,
+    "preceding_verified_Windows_controls": true,
+    "preceding_verified_mimalloc_profiles": 3,
+    "new_source_full_dispatched": false,
+    "current_source_native_qualified": false,
+    "local_native_execution": false,
+    "individual_upstream_JUnit_SDK_binary_payload_bytes_inspected": false,
+    "artifact_zip_bytes_downloaded": false,
+    "physical_clean_host": false,
+    "rendered_images_inspected": false,
+    "native_OS_2x": false,
+    "full_parent_accepted": false,
+    "upstream_documentation_pr": 922,
+    "upstream_documentation_head": "53abeca24d6f069b8bfa7f46f0eaee0ccc3b2de3",
+    "upstream_documentation_audit": 47425766254,
+    "upstream_documentation_actual_readonly_guards": 38
   }
 }

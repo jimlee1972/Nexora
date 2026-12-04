@@ -368,3 +368,51 @@ in [manual Cloud Action 47396559981](https://github.com/jimlee1972/Nexora/action
 The [source-bound receipt](../../Tests/Hardening/clip-events-native-acceptance-2026-12-04.json) retains four successful jobs and
 independently verified ZIP/source/recipe/JUnit/SDK/stripping identities. Production state/graph/event dispatch/cook/catalogs, reverse events, GPU
 gameplay authority, devices/quality and full V2-M8 stay open.
+
+## Bounded masked additive CPU pose layers
+
+`AdditivePoseMixer` binds a nonzero caller-authored skeleton identity and1..16 layers in explicit
+composition order. Each layer owns a unique nonzero ID, unchanged compressed AnimationPoseStorage,
+a complete same-order reference TRS pose, and an optional per-joint mask. Empty masks mean one;
+otherwise exactly1..512 matching joints with finite mask values in[0,1] are required. All clips,
+references and masks are copied before binding publication. Up to1,048,576 aggregate stored joint
+samples are admitted. Invalid binds retain the old binding; allocation exceptions occur before
+publication. Copies own independent data, copy assignment stages first, and moves leave the source
+unbound. Skeleton identity, joint ordering and reference-pose correspondence remain host assertions.
+
+Evaluate consumes a finite valid base pose plus up to16 unique layer sample records. Records give
+ID, fractional frame coordinate in[0,FrameCount-1], and finite weight in[0,1]. Unknown/duplicate IDs,
+wrong skeleton/counts or invalid coordinates/weights refuse even at zero weight. Unlisted layers
+are inactive. Record order cannot reorder the authored layer list; local rotations need not
+commute. Base/reference/sample TRS require finite values, strictly positive scales and quaternion
+norm>1e-12. Results own normalized canonical poses; quaternion sign uses positive first nonzero
+W,Z,Y,X component, including the principal rotation's exact pi tie.
+
+For each joint, effective weight is layer weight times mask. Translation adds weight*(sample-ref).
+A fixed five-term compensated product/sum expansion preserves small values when large anchors
+cancel. Parent-local rotation left-composes the shortest principal power of sample*inverse(ref)
+onto the current base. Scale multiplies by the weighted sample/reference ratio using logarithms;
+identity and exact replacement scale anchors bypass avoidable endpoint rounding. Every layer's
+intermediate pose must remain finite/float-representable with positive reconstructed scales; an
+invalid/overflowing/collapsed result rejects the entire output rather than truncating layers. Zero
+mask/weight passes base translation/scale through unchanged. Float output rounding still applies.
+Principal rotation branches are explicit; no temporal angle unwrapping, joint limits or monotonic
+visual path guarantee is inferred. Large rotation deltas, layer order and masks are authored policy.
+
+The mixer has no cursor, playback clock, jobs, callbacks, root extraction, events, hierarchy or
+Runtime dependency. Evaluate is const over immutable bound assets; concurrent readers require
+external exclusion from Bind/assignment/destruction. Allocation and sampling are bounded by the
+configured layers/joints, not a hard wall-time guarantee. Feed the resulting local pose into the
+existing CharacterPoseRuntime or optional WarpedCharacterRuntime before history/inertial and
+matrix evaluation. BeginTransition targets, including previous target history, must use the same
+layered target policy. CharacterPoseRuntime still locks root translation to its bound anchor;
+authored root displacement passes through the one existing motor independently of visual layers.
+
+[Additive/native character validation](../../Tests/Animation/additive-pose-validation.md) passed ✅280
+required executions at `504f588e` in [manual Action 47423679904](https://github.com/jimlee1972/Nexora/actions/runs/47423679904), zero selected skips/failures/
+errors. The [source-bound receipt](../../Tests/Hardening/masked-additive-pose-native-acceptance-2026-12-04.json) retains four successful jobs,
+eight selected source hashes and independently verified ZIP/source/recipe/JUnit/SDK/proof identities. All four profiles require actual nine-source/
+eight-profile Foundation-only Animation graphs and stripped target evidence; only enabled clients
+execute additive/motor code. NPS1 bytes, prior APIs and the stable C ABI are unchanged. GPU additive,
+production state-machine/clock/event/cook/authoring integration, device/performance and full M8 gates
+remain open. This does not extend the separate256-joint GPU blending ABI.

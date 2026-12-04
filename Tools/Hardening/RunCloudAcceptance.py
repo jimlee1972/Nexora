@@ -53,12 +53,34 @@ def run(args):
     cases = list(tree.iter('testcase'))
     require(len(cases) == len(required) and {case.get('name') for case in cases} == set(required), 'JUnit test set mismatch')
     require(not any(list(tree.iter(tag)) for tag in ('skipped', 'failure', 'error')), 'required test skipped or failed')
+    def proof(name, prefix):
+        case = next(c for c in cases if c.get('name') == name)
+        lines = [line for line in (case.findtext('system-out') or '').splitlines() if line.startswith(prefix + ' ')]
+        require(len(lines) == 1, 'missing actual additive proof: ' + name)
+        return {k:int(v) for k,v in (field.split('=',1) for field in lines[0].split()[1:])}
+    additive_graph = proof('build.animation_profiles', 'ANIMATION_ADDITIVE_PROFILES')
+    require(additive_graph == {'graphs':8,'sources':9,'foundation_only':1,'stripping':1}, 'incomplete actual nine-source Animation graph evidence')
+    additive_model = additive_character = None
+    if args.profile == 'client':
+        additive_model = proof('animation.v2_m8_additive_pose_layers', 'ADDITIVE_POSE')
+        require(all(additive_model.get(k) == 1 for k in ['layers16','joints512','samples1048576','matrix_oracle1024',
+                'masks','order','principal_pi','compensated','scale_bounds','ownership','transactional']), 'incomplete actual additive CPU matrix/ownership/bounds proof')
+        additive_character = proof('runtime.v2_m8_additive_pose_layers', 'ADDITIVE_CHARACTER')
+        require(all(additive_character.get(k) == 1 for k in ['palette','actual_motor','root_once','inertia_interrupt',
+                'streaming_hold','rollback','same_tick','replay360']), 'incomplete actual additive character/motor/history proof')
     require(source() == args.source_sha, 'source changed during native tests')
     summary = {'schema_version': 1, 'profile': args.profile, 'source_sha': args.source_sha,
                'recipe_sha256': hashlib.sha256(recipe_path.read_bytes()).hexdigest(),
                'link_mode': args.link_mode, 'configuration': cache.get('CMAKE_BUILD_TYPE'),
                'tests': required, 'status': 'passed_selected_current_source_profile',
-               'continuous_24h': False, 'full_v2_accepted': False}
+               'continuous_24h': False, 'full_v2_accepted': False,
+               'additive_pose': {'graph':additive_graph,'model':additive_model,'character':additive_character,
+                    'native_cpu_executed':args.profile == 'client','gpu_additive_executed':False,
+                    'source_sha256': {path:hashlib.sha256((ROOT / path).read_bytes()).hexdigest() for path in [
+                        'Engine/Animation/include/Nexora/Animation/AdditivePose.h','Engine/Animation/src/AdditivePose.cpp',
+                        'Engine/Animation/CMakeLists.txt','Tools/Build/VerifyAnimationProfiles.py',
+                        'Tests/Animation/AdditivePoseTests.cpp','Tests/Animation/CMakeLists.txt',
+                        'Tests/Runtime/AdditiveCharacterRuntimeTests.cpp','Tests/Runtime/CMakeLists.txt']}}}
     temporary = output / (args.profile + '.tmp')
     temporary.write_text(json.dumps(summary, sort_keys=True) + '\n')
     os.replace(temporary, output / (args.profile + '.json'))
