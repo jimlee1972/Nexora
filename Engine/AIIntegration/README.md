@@ -92,4 +92,6 @@ can supply matching NXNM files for an explicitly aligned Runtime cell catalog. T
 no cooker/SDK dependency: the host supplies immutable keys and excludes reported empty cells.
 Bit-identical cooked seams do not bypass mapped/selected/ready node admission or generation
 checks. [Actual cooked atlas/Runtime retirement validation](../../Tests/NavMeshCook/atlas-validation.md)
-is pending; production world catalog and full V2-M7 remain open.
+passed ✅ both selected Linux client link modes at `8524a9fe`; all four profiles passed
+standalone native/Core/streamer/query atlas cases (206 required executions total). Production world
+catalog and full V2-M7 remain open.
