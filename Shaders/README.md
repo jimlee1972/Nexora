@@ -200,3 +200,15 @@ with one thread/group, t0 input and u1 output. The vector kernel uses eight scal
 arithmetic uses ordinary F32 operations, and the reduction uses scalar accumulation without large
 shared storage. These implement equivalent bounded results, not the modern instructions. Baseline
 profiles and external dependencies do not change; GPU parity/canaries and target CI remain required.
+
+
+## Optional compute skinning
+
+[ComputeSkinning.slang](ComputeSkinning.slang) uses the shared RHI SkinningABI v1 for bounded
+four-influence position/inverse-transpose-normal deformation. Only explicit
+NEXORA_ENABLE_GPU_SKINNING plus Slang builds generate its SPIR-V/MSL and Windows baseline SM6.0
+DXIL artifacts. Fixed slabs avoid unsupported DX12 root-buffer length queries; raw header/index/
+finite checks and output flags preserve bounded access. This optional compute entry complements
+the existing NexoraSkinPosition vertex helper; it changes no default material/shading path.
+[Native execution and offline Metal compilation](../Tests/GpuSkinning/gpu-skinning-validation.md)
+are pending; full GPU pose/rendering/performance gates remain open.

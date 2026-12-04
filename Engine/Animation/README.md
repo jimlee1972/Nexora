@@ -252,3 +252,10 @@ this compressed sampling/history/palette path with PoseSearch selection, bounded
 and independent root intervals. Animation retains its Foundation-only boundary and no Runtime or
 PoseSearch dependency. ✅ [Native selection/playback/motor validation](../../Tests/MotionMatching/motion-matching-validation.md)
 passed both selected Linux client link modes; full production Motion Matching/GPU/authoring/event gates remain open.
+
+
+The optional higher-level [GpuSkinning](../GpuSkinning/README.md) now packs CharacterPoseRuntime
+palettes and explicit mesh influences into a bounded native compute pass with inverse-transpose
+normals and owning GPU output. Animation remains Foundation-only; authored root motion and gameplay
+authority stay separate. [Native validation](../../Tests/GpuSkinning/gpu-skinning-validation.md) is
+pending. GPU pose sampling, general rendering/cook/authoring and full V2-M8 remain open.

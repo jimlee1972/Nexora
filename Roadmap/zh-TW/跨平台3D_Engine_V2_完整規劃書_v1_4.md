@@ -4098,6 +4098,15 @@ Budgeted Multi-world Self-play Orchestrator
 
 ## V2-M8 — Animation V2
 
+> **原生 Compute Skinning 已撰寫 — 待驗收（2026-12-04）：** 選配 GpuSkinning 消費實際
+> CharacterPoseRuntime affine palette／四權重網格，將 inverse-transpose 法線打包到共用固定 ABI，
+> 透過真實 RHI compute 輸出自有緩衝區並保留完成 fence。Vulkan／DX12／Metal 加入有界 artifact／
+> buffer 接單；validation 不模擬 GPU。Animation 維持僅依賴 Foundation，root-motion 權限不移至
+> GPU。39 模組圖保留預設 OFF／Shipping／headless 移除；一般雲端174次及 Linux／Windows 原生
+> 軟體執行、macOS C++／離線 Metal 的聚焦28次矩陣均待驗收。詳見
+> [契約與驗證](../../Tests/GpuSkinning/gpu-skinning-validation.md)。Metal 裝置執行、實體品質／效能、
+> GPU pose sampling、一般繪製／editor／cook／plugin 整合與完整 V2-M8／GFX 仍待完成。
+
 > **✅ CPU Motion Matching Linux 參考實作已驗收（2026-12-04）：** 選配 MotionMatching
 > 擁有 canonical PoseSearch 資料、壓縮 clip／root track 與 CharacterPoseRuntime。明確的搜尋頻率／
 > 停留／改善門檻／tag 政策選擇播放；中斷慣性修正輸出 in-place CPU palette，獨立 clip-space

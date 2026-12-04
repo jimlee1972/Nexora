@@ -1,4 +1,5 @@
 #include "ComputeReferenceArtifact.h"
+#include "Nexora/RHI/SkinningABI.h"
 #if !defined(__APPLE__)
 #error "MetalDevice.mm is only built on Apple platforms"
 #endif
@@ -886,7 +887,7 @@ void MetalCommandList::Draw(std::uint32_t vertex_count, std::uint32_t instance_c
 }
 
 void MetalCommandList::SnapshotReferenceBuffers() {
-  if (!IsModernComputeReference(compute_shader_))
+  if (!UsesImmutableComputeBuffers(compute_shader_))
     return;
   std::lock_guard lock{device_.mutex_};
   for (std::size_t slot = 0; slot < storage_buffers_.size(); ++slot) {
@@ -910,7 +911,7 @@ void MetalCommandList::Dispatch(std::uint32_t groups_x, std::uint32_t groups_y,
         pipeline_type_ != PipelineType::Compute || !compute_encoder_ || groups_x == 0 ||
         groups_y == 0 || groups_z == 0)
       throw std::logic_error("invalid Metal dispatch");
-    if (device_.canonical_compute_ || IsModernComputeReference(compute_shader_)) {
+    if (device_.canonical_compute_ || UsesImmutableComputeBuffers(compute_shader_)) {
       for (std::size_t index = 0; index < storage_bound_.size(); ++index) {
         if (!storage_bound_[index])
           throw std::logic_error("Metal GPU-driven dispatch requires all storage bindings");
@@ -924,6 +925,12 @@ void MetalCommandList::Dispatch(std::uint32_t groups_x, std::uint32_t groups_y,
          device_.ValidateBuffer(storage_buffers_[1]).descriptor.size < 32))
       throw std::logic_error(
           "modern reference requires one group and distinct 128/32-byte buffers");
+    if (compute_shader_ == ComputeShaderVariant::LinearBlendSkinning &&
+        (groups_x > skinning::MaximumVertices || groups_y != 1 || groups_z != 1 ||
+         !skinning::DistinctBindings(storage_buffers_) ||
+         device_.ValidateBuffer(storage_buffers_[0]).descriptor.size < skinning::InputBytes ||
+         device_.ValidateBuffer(storage_buffers_[1]).descriptor.size < skinning::OutputBytes))
+      throw std::logic_error("skinning requires bounded X dispatch and distinct fixed ABI buffers");
     SnapshotReferenceBuffers();
     const MTLSize threadsPerGroup = MTLSizeMake(1, 1, 1);
     const MTLSize threadgroups = MTLSizeMake(groups_x, groups_y, groups_z);
