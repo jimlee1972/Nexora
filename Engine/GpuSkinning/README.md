@@ -74,3 +74,47 @@ Linux/Windows profiles executed native software compute; two macOS profiles comp
 offline Apple Metal shaders. The source-bound receipt preserves this bounded acceptance scope. Metal device execution, physical-GPU quality/performance, GPU pose sampling, general
 mesh draw/RenderGraph batching, authoring/cook/plugin integration, broader animation profiles and
 full V2-M8/GFX gates remain open. No Showcase, 2D or Editor work is included.
+
+## Compressed local pose sampling
+
+`PackPose(skeleton, AnimationPoseStorage, frame)` selects the two adjacent compressed NPS1 frames
+and copies their exact20-byte samples plus per-joint48-byte bounds. It never calls the CPU sampler,
+decodes TRS or interpolates a pose. Nonzero skeleton identity,1..256 joints, existing1..4096 frames
+and a finite nonlooping frame coordinate in[0,frames-1] are required. The last frame repeats its
+endpoint. The full source bounds must be finite with magnitude≤1,000,000, and scale lower bounds
+must be≥1e-6. This is a numerically bounded subset of the existing CPU storage contract. Failure
+returns nullopt without modifying older owning packets; normal allocation exceptions may propagate.
+Copies own bytes; moved-from packets cannot dispatch. Sources may be released immediately.
+NPS1 bytes, existing enum identities, module dependencies and stable ABI remain unchanged.
+
+`PoseSamplingPass` uses the appended `CompressedPoseSampling` baseline compute recipe. Each native
+thread decodes quantized translation/scale and signed quaternion words for one joint, normalizes
+and canonicalizes endpoints, then uses linear TRS channels and shortest-arc quaternion Slerp with
+the existing0.9995 near-rotation branch. Frame fraction/native arithmetic are float32; CPU sampling
+uses double channel interpolation, so numerical comparison uses absolute2e-4 + relative2e-5 for
+the measured reference corpus, not bitwise equality or an error guarantee over all input magnitudes.
+This computes local TRS only; it does not evaluate hierarchy/inverse binds, blend clips/history,
+retarget, build a skinning palette, extract root motion, run a graph or mutate gameplay actors.
+Hosts must explicitly integrate subsequent GPU consumers; no GPU-only palette/draw chain is claimed.
+
+The shared PoseSamplingABI v1 input is5640 uint32 words/22560 bytes:8 header words (magic, version,
+active joints, fixed input/output word counts, float fraction, two reserved zeros), then256 fixed
+22-word joint slots (12 bound words and two unchanged5-word NPS1 samples). Output is3076 words/
+12304 bytes:4 header words (magic, active joints, version, status), then25612-word joints (translation3,
+quaternion XYZW4, scale3, flags, reserved0). Raw headers/counts/fraction/reserved words are validated
+before joint indexing. Malformed finite/range/scale/bounds/quaternion data produces zero TRS and
+flags2 for that joint; invalid global headers produce zero joints/status1. Valid flags/status are0.
+Inactive joints and16 additional output canary words remain untouched. Native adapters require four
+distinct live bindings, full fixed input/output slabs and1..256 X groups with Y/Z1 before recording.
+Raw callers must dispatch every active joint; the typed owner guarantees it. These checks do not
+sandbox native drivers or make trusted shader artifacts an authenticated content boundary.
+
+`SampledPose` owns upload/output/scratch/pipeline state after pass destruction. Its borrowed output
+has JointOffset16 and JointStride48 bytes. Device/code outlive every owner/result. Dispatch performs
+no production readback. All caller-thread serialization, healthy-device teardown, actual same-device
+consumer RetainUntil fencing, recording lifetime and possibly blocking retirement rules above apply.
+There is no new queue/timeline/async retirement or fixed-time guarantee.
+
+[Actual CPU/native oracle, raw guard, lifecycle and profile validation](../../Tests/GpuSkinning/pose-sampling-validation.md)
+is pending. Physical GPU/performance, Metal device execution, general pose/palette/graph/draw/cook
+integration and full V2-M8/GFX gates remain open.

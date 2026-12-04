@@ -62,7 +62,7 @@ actual dependencies, and uses the pinned Slang 2026.18 SDK for real shader worke
 same immutable candidate in each profile. Editor, 2D, Showcase and native GPU backends are outside
 this Linux CPU/cloud profile; no physical/device/rendering acceptance is inferred.
 
-`CloudAcceptance.json` declares 79 required client tests and 38 headless tests. The client set
+`CloudAcceptance.json` declares 80 required client tests and 38 headless tests. The client set
 includes the authored [CPU root translation case](../../Tests/Animation/root-translation-validation.md).
 It also requires the [Runtime-cell navigation bridge](../../Tests/Runtime/navmesh-cell-streaming-validation.md),
 which passed both client link modes in the [source-bound 88-case matrix](../../Tests/Runtime/navmesh-cell-streaming-validation.md)
@@ -283,3 +283,12 @@ now requires79 client/38 headless per mode (234 executions), retaining all prior
 these passed ✅ at `58b899cb` in [manual Cloud Action 47344933436](https://github.com/jimlee1972/Nexora/actions/runs/47344933436), zero skips/failures/errors.
 The [source-bound receipt](../../Tests/Hardening/capture-encoder-native-acceptance-2026-12-04.json) retains actual jobs, artifact/SDK hashes,
 full per-test proof logs and independent MP4/pixel/PCM verification. Physical/HW/readback/live/full V2-M9 remain open.
+
+
+The [compressed local GPU pose sampler](../../Tests/GpuSkinning/pose-sampling-validation.md) adds
+an owning compressed packet case to both client modes and requires both source files in the nine
+optional configured graphs. The regular matrix now requires80 client/38 headless per mode (236
+executions). The existing manually selected GPU matrix additionally requires actual pose CPU-oracle/
+raw-guard execution in four Vulkan/DX12 software profiles and actual offline Metal compilation in
+two macOS profiles (38 focused executions). Current-source acceptance is pending; physical/Metal
+device/performance, GPU pose-to-palette/draw integration and full V2-M8/GFX remain open.

@@ -170,7 +170,8 @@ enum class ComputeShaderVariant : std::uint8_t {
   LongVectorReference,
   LinearAlgebraReference,
   GroupSharedReference,
-  LinearBlendSkinning
+  LinearBlendSkinning,
+  CompressedPoseSampling
 };
 [[nodiscard]] constexpr bool IsModernComputeReference(ComputeShaderVariant variant) noexcept {
   return variant >= ComputeShaderVariant::LongVectorReference &&
@@ -178,7 +179,9 @@ enum class ComputeShaderVariant : std::uint8_t {
 }
 
 [[nodiscard]] constexpr bool UsesImmutableComputeBuffers(ComputeShaderVariant variant) noexcept {
-  return IsModernComputeReference(variant) || variant == ComputeShaderVariant::LinearBlendSkinning;
+  return IsModernComputeReference(variant) ||
+         variant == ComputeShaderVariant::LinearBlendSkinning ||
+         variant == ComputeShaderVariant::CompressedPoseSampling;
 }
 
 struct BufferDescriptor final {

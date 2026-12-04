@@ -103,7 +103,8 @@
         "media_encoder.cpu",
         "media_encoder.jobs",
         "media_encoder.round_trip",
-        "build.media_encoder_profiles"
+        "build.media_encoder_profiles",
+        "gpu_skinning.pose_packet"
       ]
     },
     "headless": {

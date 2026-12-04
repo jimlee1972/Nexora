@@ -20,7 +20,9 @@
         "build.shader_contract",
         "renderer.contracts",
         "renderer.modern_compute_fallback",
-        "renderer.v2_gpu_driven"
+        "renderer.v2_gpu_driven",
+        "gpu_skinning.pose_packet",
+        "gpu_skinning.pose_native"
       ]
     },
     "metal-compile": {
@@ -38,7 +40,8 @@
       },
       "tests": [
         "gpu_skinning.packet",
-        "build.shader_contract"
+        "build.shader_contract",
+        "gpu_skinning.pose_packet"
       ]
     }
   }

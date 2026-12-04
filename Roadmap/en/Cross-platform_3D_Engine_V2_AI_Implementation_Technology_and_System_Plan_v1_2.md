@@ -2740,3 +2740,14 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > Action `47344933436`:79 client/38 headless per mode (234 total), zero skips/failures/errors. See [contract and validation](../../Tests/MediaEncoder/capture-encoder-validation.md).
 > Hosts retain acquisition/readback/clock authority. Physical/non-Linux, hardware/live/production
 > encoders, arbitrary A/V clocks/gapless editing and full V2-M9 remain open.
+
+
+> **Compressed local GPU pose sampling implemented; native acceptance pending (2026-12-04):**
+> Optional GpuSkinning now owns unchanged adjacent NPS1 samples and dispatches native compressed
+> TRS/shortest-arc quaternion interpolation for1..256 joints, with fixed ABI guards and explicit
+> result/consumer lifetime. CPU sampling remains independent; no production GPU readback is added.
+> Forty CPU/native oracle cases and12 raw guards per native profile enter the six-profile focused
+> matrix (38 executions), plus236 regular cloud cases. Acceptance is pending; see
+> [contract and validation](../../Tests/GpuSkinning/pose-sampling-validation.md).
+> Hierarchy/inverse-bind palettes, blending/history/graphs/root motion, draw/cook integration,
+> physical/Metal device/performance and full V2-M8/GFX gates remain open.

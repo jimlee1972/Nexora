@@ -7460,3 +7460,12 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 每模式79 client／38 headless，共234次，零跳過／失敗／錯誤。
 > 詳見[契約與驗收](../../Tests/MediaEncoder/capture-encoder-validation.md)。宿主保留擷取／讀回／時鐘
 > 權限；實機／非 Linux、硬體／直播／正式編碼、任意影音時鐘／無縫剪輯與完整 V2-M9 仍開放。
+
+
+> **壓縮局部 GPU 姿態取樣已實作；原生驗收待執行（2026-12-04）：**
+> 選配 GpuSkinning 現可擁有未解碼的相鄰 NPS1 樣本，以原生 compute 取樣1..256關節的
+> TRS／最短弧四元數內插，提供固定 ABI 防護與明確結果／消費者生命週期。CPU 取樣保持獨立，
+> 正式路徑不新增 GPU 讀回。每原生 profile40組 CPU／GPU 比對與12組 raw 防護納入六組專項
+> 矩陣（共38次），另有236次一般雲端案例，目前待驗收。詳見
+> [契約與驗收](../../Tests/GpuSkinning/pose-sampling-validation.md)。階層／inverse-bind palette、
+> 混合／歷史／圖／root motion、繪製／cook 接線、實機／Metal 裝置／效能與完整 V2-M8／GFX 仍開放。
