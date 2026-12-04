@@ -106,7 +106,11 @@ The workflow records actual FFmpeg SDK component versions/library hashes; it doe
 device texture/display/audio, general codec or production acceptance.
 The [Runtime paragraph layout](../../Tests/RuntimeTextLayout/paragraph-validation.md) adds actual ICU/
 font bidi/fallback/wrap/caret and independent CPU packet/document cases with ten configured graphs.
-Its150-case exact-source matrix is pending; historical142-case acceptance retains its own source/recipe.
+Its150-case exact-source matrix passed ✅ at `23afae99` in
+[Cloud Action 47280017991](https://github.com/jimlee1972/Nexora/actions/runs/47280017991):51client/24headless per link mode, zero skips/failures/errors.
+The [source-bound receipt](../../Tests/Hardening/paragraph-native-acceptance-2026-12-04.json) retains
+all four verified artifacts and actual ICU/library/font identities; historical142-case acceptance
+retains its own source/recipe.
 ICU/library/font hashes accompany native artifacts; no native GPU/display/editing acceptance is inferred.
 The native gate
 `RunCloudAcceptance.py` checks clean exact source, configured source root/backend flags, exact

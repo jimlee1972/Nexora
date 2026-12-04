@@ -83,7 +83,8 @@ produce an empty owning packet; missing/kind/ancestor/depth/bounds errors preser
 It never mutates the document, generates input, reflows other elements or creates another text store.
 
 [Native bidi/font/wrap/caret and CPU document packet validation](../../Tests/RuntimeTextLayout/paragraph-validation.md)
-is pending. The manual cloud matrix records actual ICU/library/font hashes, tests linked runtime
+passed ✅ both selected Linux client link modes at `23afae99`. All four profiles passed ten configured
+optional graphs (150 total required executions, zero skips/failures/errors). The manual cloud matrix records actual ICU/library/font hashes, tests linked runtime
 version and keeps existing single-run shaping cases required. Native GPU/display/mobile, full
 Script_Extensions/controls/rich styles/font-metric/caret-editing profiles, production quality and
 full V2-M9 remain open.

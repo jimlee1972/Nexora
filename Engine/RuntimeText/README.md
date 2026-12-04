@@ -36,8 +36,9 @@ The complete UTF8 run is at most 4,096 bytes / 1,024 codepoints. Overlong sequen
 out-of-range scalars and truncated/stray continuation bytes reject. Line breaks, tabs, C0/C1 and
 paragraph-direction controls reject. Known script mismatches reject; Common/Inherited/unknown-script
 scalars may shape within a supplied run, with glyph zero rejected as MissingGlyph. Paragraph bidi
-resolution, script itemization, wrapping and multi-font fallback remain caller/future work. This is
-not an automatic mixed-script paragraph or rich-text style-layout engine.
+resolution, script itemization, wrapping and multi-font fallback are supplied by optional
+[RuntimeTextLayout](../RuntimeTextLayout/README.md). This explicit-run API retains its supplied
+script/font contract; richer style layout remains open.
 
 HarfBuzz uses explicit direction/script/language, default OpenType shaping and monotone grapheme
 clusters. Default ignorables influence shaping and are removed from output. GlyphPlacement preserves
@@ -87,8 +88,9 @@ and rounds the logical font height to the supported physical 8..128 range. The b
 element's physical top plus that font height; scissor rounds inward. Caller must supply the actual
 framebuffer density/extent and re-layout after resize; no display backend is queried. The run's
 baseline/scissor are derived here; direction/script/language/color/texture ID remain explicit style
-inputs. StyleSheet/RichText itemization, font fallback, paragraph bidi, line wrapping, caret hit
-mapping and target-device rendering remain further integration/acceptance gates.
+inputs. ✅ Optional RuntimeTextLayout accepted bounded CPU paragraph bidi, script-run font fallback,
+wrapping and cluster-caret mapping in both selected Linux client link modes. StyleSheet/RichText
+itemization, broader typography/editing and target-device rendering remain further gates.
 
 ```cpp
 // Application owns licensed fontBytes and a noncolliding immutable texture generation.
@@ -118,4 +120,4 @@ element geometry/ancestor clip/density preparation used by BuildElement; absent 
 means disabled/clipped. The optional higher-level [RuntimeTextLayout](../RuntimeTextLayout/README.md)
 uses these APIs for explicit-font paragraph bidi, script-run fallback, greedy wrapping and shaped-
 cluster caret geometry. RuntimeText gains no ICU/layout dependency. Its [native composition cases](../../Tests/RuntimeTextLayout/paragraph-validation.md)
-are pending; GPU/display and broader paragraph/style/editing production gates remain open.
+passed ✅ both selected Linux client link modes; GPU/display and broader paragraph/style/editing production gates remain open.

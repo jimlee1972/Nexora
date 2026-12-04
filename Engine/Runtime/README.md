@@ -1412,4 +1412,4 @@ The optional higher-level [RuntimeTextLayout](../RuntimeTextLayout/README.md) no
 localized/laid-out UIDocument through shared RuntimeText geometry preparation. It adds CPU paragraph
 bidi/font/wrap and owning draw/caret packets without a Runtime reverse dependency, second localization
 store or new IME authority. [Native CPU paragraph/document validation](../../Tests/RuntimeTextLayout/paragraph-validation.md)
-is pending; production editing/GPU/display/mobile and full V2-M9 remain open.
+passed ✅ both selected Linux client link modes; production editing/GPU/display/mobile and full V2-M9 remain open.
