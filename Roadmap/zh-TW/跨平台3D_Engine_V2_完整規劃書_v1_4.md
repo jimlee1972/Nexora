@@ -7473,12 +7473,14 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 混合／歷史／圖／root motion、繪製／cook 接線、實機／Metal 裝置／效能與完整 V2-M8／GFX 仍開放。
 
 
-> **GPU 姿態階層變形流程已實作；原生驗收待執行（2026-12-04）：**
+> **✅ GPU 姿態階層變形雲端參考實作已驗收（2026-12-04）：**
 > 選配 GpuSkinning 現以三段原生 compute 串起壓縮姿態取樣、深度≤64的階層／inverse-bind
 > normal palette 與1..4096頂點變形，以明確 buffer barrier 排序；單一結果物件保留 pipeline／
 > 資源與後續消費者 fence，正式路徑不讀回 CPU 姿態／矩陣／頂點。原地 root 平移維持 CPU
 > gameplay／root-motion 權責。49組 CPU 階層／法線／頂點比對與13組 raw 防護納入四組原生軟體
-> profile，另有兩組真正離線 Metal（共48次專項）及238次一般案例，目前均待驗收。
+> profile，另有兩組真正離線 Metal（共48次專項）及238次一般案例，已於 `618845e2` 的
+> 手動 Action `47353748438` 通過：共286次、零選定跳過／失敗／錯誤；四組實際執行 Vulkan／DX12
+> 軟體 compute，macOS 兩組真正離線編譯三份 Apple Metal shader。
 > 詳見[契約與驗收](../../Tests/GpuSkinning/animated-skinning-validation.md)。完整混合／歷史／圖／
 > retarget／root-motion／cook／繪製接線、實機／Metal 裝置／效能、非同步 RHI 生命週期及完整
 > V2-M8／GFX gate 仍開放。

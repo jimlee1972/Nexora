@@ -1,4 +1,4 @@
-# GPU sampled hierarchy deformation — native acceptance pending
+# GPU sampled hierarchy deformation — selected cloud reference accepted ✅
 
 The [optional contract](../../Engine/GpuSkinning/README.md#gpu-sampled-hierarchy-deformation) composes
 actual GPU compressed sampling, hierarchy/inverse-bind/normal palettes and vertex skinning with
@@ -45,6 +45,17 @@ The focused manual matrix now requires10 tests per Linux/Windows native link mod
 portable/offline-Metal link mode (48 total). Slang2026.18 SDK/compiler identities, three actual shader
 sources/ABIs and SPIR-V/MSL plus Windows DXIL/macOS offline Apple AIR artifacts remain source-bound.
 The regular four cloud profiles require81 client/38 headless per mode (238 executions), retaining all
-prior236 requirements. All286 required cases are pending current-source acceptance. No local native
+prior236 requirements. All286 required cases passed ✅ at exact source `618845e20a65ede98cba88b41863f8a2a9a83a78` in
+[manual Cloud Action 47353748438](https://github.com/jimlee1972/Nexora/actions/runs/47353748438),238 regular plus48 focused executions across ten successful jobs,
+zero selected skips/failures/errors. Four Vulkan/DX12 software profiles each executed49 CPU-oracle
+workloads,13 raw guards and an actual later GPU palette consumer; two macOS profiles compiled all
+three shaders offline using the actual Apple SDK. Ten downloaded artifacts independently verified
+exact source/recipes/test sets, native proof markers, actual compiler/SDK identities and all three
+SPIR-V/DXIL/MSL/AIR artifact hashes as applicable; Windows source/ABI/recipe CRLF hashes were derived
+from exact Git LF bytes. Retained codec/navigation/inference/profile/stripping proofs also passed.
+[PR901](https://github.com/jimlee1972/Nexora/pull/901) merged as `b37e0680171f5ec15565f27d5fac86784569da5f` with the identical tested tree.
+The [durable receipt](../Hardening/gpu-animated-skinning-native-acceptance-2026-12-04.json) retains ten actual successful jobs, source-bound
+artifact/evidence/SDK/shader identities and independent verification scope. The unselected 2D
+job was skipped; no required case was skipped. No local native
 configure/build/CTest/shader/GPU execution is used. Physical/Metal-device/performance, complete GPU
 blend/history/graph/retarget/root-motion/draw/cook integration and full V2-M8/GFX gates remain open.
