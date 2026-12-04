@@ -238,4 +238,6 @@ nlerp between two actual GPU samples. Global shape/control guards precede indexi
 weights preserve selected endpoint bits while interior weights use shortest-hemisphere nlerp.
 Malformed contributing local data retains the existing pose flags2 policy. Precise baseline
 SPIR-V/MSL/SM6.0 DXIL and explicit dependencies apply. [Native CPU/endpoint proof](../Tests/GpuSkinning/pose-blending-validation.md)
-is pending; full multiway/graph/history/rendering and physical/Metal-device/performance remain open.
+passed ✅ at `7a88a944` in [manual Cloud Action 47360616659](https://github.com/jimlee1972/Nexora/actions/runs/47360616659):four actual Vulkan/DX12 software
+execution and two actual offline Apple Metal compilation profiles. Full multiway/graph/history/
+rendering and physical/Metal-device/performance remain open.
