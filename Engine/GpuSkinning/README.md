@@ -286,6 +286,9 @@ tolerance, but does not promise identical quaternion signs, CPU double hemispher
 near-zero dot products, float accumulation or multiway graph semantics. Arbitrary additive/multiway
 state machines, graph authoring/cooking, renderer draws and asynchronous queues remain open.
 
-[Playback validation](../../Tests/GpuSkinning/synchronized-skinning-validation.md) is pending across
-240 regular and68 focused executions. Physical/Metal-device/performance and full V2-M8/GFX gates
+[Playback validation](../../Tests/GpuSkinning/synchronized-skinning-validation.md) passed ✅ at `4e4fa04b` in [manual Cloud Action 47365459774](https://github.com/jimlee1972/Nexora/actions/runs/47365459774):240 regular and68 focused executions,
+308 total, zero selected skips/failures/errors. Four software Vulkan/DX12 profiles each executed36
+successful frames/180 dispatches; two macOS profiles compiled C++ and four actual offline Apple
+Metal shaders. The [source-bound receipt](../../Tests/Hardening/gpu-synchronized-playback-native-acceptance-2026-12-04.json) retains ten successful
+jobs and independently verified artifacts, source/header/test, SDK/shader and CPU/GPU proofs. Physical/Metal-device/performance and full V2-M8/GFX gates
 remain open.

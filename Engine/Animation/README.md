@@ -321,4 +321,6 @@ PoseGraphClip inputs to drive the two-clip GPU sampling/blend/hierarchy/deformat
 remains Foundation-only; the optional consumer owns its clips/masks/clocks and publishes time only
 after successful native dispatch, without CPU pose decoding. Gameplay/history/root-motion/events
 and the general SynchronizedPoseGraph remain separate. [Native playback validation](../../Tests/GpuSkinning/synchronized-skinning-validation.md)
-is pending; full graph/retarget/additive/physical/Metal-device/performance and V2-M8 remain open.
+passed ✅ at `4e4fa04b` in [manual Cloud Action 47365459774](https://github.com/jimlee1972/Nexora/actions/runs/47365459774),308 required executions,
+zero selected skips/failures/errors. Four software Vulkan/DX12 and two macOS C++/offline Metal
+profiles passed; full graph/retarget/additive/physical/Metal-device/performance and V2-M8 remain open.
