@@ -30,6 +30,11 @@ Linux cases and the exact feature tree; its documentation has a current-head rea
 Current required sets are40+40+21+21=122. New combined-source full CI/receipt/review/delivery
 acceptance is pending at this pre-dispatch checkpoint; earlier114 evidence remains source-specific.
 
+Later delivered PR867/868/main3c63b923 adds optional MotionMatching. Source4318’s actual132-case
+Linux receipt remains scoped to that source; the new combined candidate requires its own complete
+manual CI (44+44+22+22=132), original receipts and review. Source4aad’s running full CI/PR head
+are preserved while this separate candidate is prepared. No new parent milestone is accepted.
+
 ✅ Windows test-only retention source888159ca passes manual47262131760: original positive
 worker fixture,11 pure guards and real401/exit1 control; two reports survive fixture cleanup.
 Artifact15807970294/1,187 bytes/upload SHA verified. This supporting diagnostic scope does not

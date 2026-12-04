@@ -953,5 +953,26 @@
     "original85fa_failure_cause": "unclassified",
     "original_native_rerun_or_cancelled": false,
     "all_broader_gates_unchanged": true
+  },
+  "motion_main3c_parallel_candidate_pre_dispatch": {
+    "recording_phase": "parallel candidate pre-dispatch checkpoint",
+    "candidate_branch": "test/editor-motion-main-20261204",
+    "base_main": "3c63b923a76cfdaf683cad56cccee0454d57198d",
+    "upstream_feature_pr": 867,
+    "upstream_docs_pr": 868,
+    "upstream_native_source": "43180c5834d5cd8d51699eefd9de52dd00e67379",
+    "upstream_native_run": 47270731272,
+    "upstream_selected_linux_cases": 132,
+    "upstream_feature_and_doc_merge_trees_checked": true,
+    "upstream_original_logs_required_sets_recipe_upload_metadata_checked": true,
+    "current_recipe_sha256": "bb4047a91daf7b6944d3ed47bacf42f311da783a8742af8f32cc5387816e5a1c",
+    "current_required_cases": 132,
+    "current_combined_native_accepted": false,
+    "previous_frozen_pr_source": "4aad8f575a646e37caed04d4de2a911f7a272e3a",
+    "previous_full_run": 47269206108,
+    "previous_native_runs_rerun_or_cancelled": false,
+    "pr_head_unchanged_during_previous_native_run": true,
+    "all_original_own_native_worker_fixtures_oracles_deadlines_unchanged": true,
+    "all_broader_gates_unaccepted": true
   }
 }

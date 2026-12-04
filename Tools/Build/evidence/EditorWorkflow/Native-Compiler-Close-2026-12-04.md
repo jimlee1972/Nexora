@@ -28,6 +28,17 @@ At this pre-dispatch checkpoint, the new combined source's full native CI, actua
 current-source review and PR858 delivery remain pending. Source3ab3 success
 below applies to that earlier source; no old failure or full Editor/ED-WF/physical/visual gate closes.
 
+### Later source composition before parallel validation
+
+Delivered PR867/868/main3c63b923 adds optional CPU MotionMatching. Its exact native source4318,
+132 selected Linux cases, required recipe/test sets, original logs and upload metadata were checked;
+this does not accept the new combined source. The new recipe is44+44+22+22=132. A separate
+candidate branch prepares complete manual validation while original source4aad/full47269206108
+and its PR head remain unchanged. Original worker/native test fixtures, oracles and deadlines are preserved.
+Actual132-case combined-source full CI, original receipts and review/delivery remain pending at
+this checkpoint; original failures and all visual/device/full-parent gates remain unaccepted.
+
+
 Status: ✅ focused native close and original receipt inspection pass at source
 `199d9fe8faab8ef44ce09f47cb176d87c70191ff`. Final-source full Build, reviews and PR858 delivery
 were pending at that initial source. ✅ Subsequent source3ab3 full Build and five actual
