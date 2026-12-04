@@ -111,6 +111,12 @@ private:
 };
 class NEXORA_RUNTIME_API StandardCharacterMotor final {
 public:
+  // Explicit authored authority with observable rejection. A valid zero displacement returns
+  // a value; invalid math returns nullopt without changing actor or motor state.
+  [[nodiscard]] std::optional<CharacterMoveResult>
+  TickRootMotion(CharacterState &state, SimulationVector root_motion,
+                 SimulationVector external_velocity, double seconds, const PhysicsWorld &physics,
+                 const CharacterController &controller, bool ground_ready = true);
   [[nodiscard]] CharacterMoveResult Tick(CharacterState &state, const CharacterInput &input,
                                          double seconds, const PhysicsWorld &physics,
                                          const CharacterController &controller,

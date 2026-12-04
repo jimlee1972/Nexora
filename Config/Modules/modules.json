@@ -173,6 +173,14 @@
       ]
     },
     {
+      "name": "AnimationIntegration",
+      "feature": "NEXORA_ENABLE_ANIMATION_RUNTIME_BRIDGE",
+      "dependencies": [
+        "Animation",
+        "Runtime"
+      ]
+    },
+    {
       "name": "Host",
       "dependencies": [
         "Runtime"

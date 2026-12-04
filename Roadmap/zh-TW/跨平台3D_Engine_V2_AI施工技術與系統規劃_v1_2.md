@@ -2306,6 +2306,13 @@ policy backend 與大型／distributed training orchestration 仍待完成。
 
 # V2-M8 Portable Pose Search 狀態
 
+> **已撰寫 warp／Motor 接線（2026-12-04），待驗收：** 新增選配 AnimationIntegration consumer，
+> 串接真實固定 root 視窗、CPU 姿態歷史與 Runtime motor／碰撞權威。暫停時凍結時鐘與可見
+> 歷史，嚴格 tick 避免重複位移，Motor 明確拒絕可保留時鐘／角色狀態。32 模組 graph 維持
+> Animation 僅依賴 Foundation、Runtime 獨立。原生與八組 profile 檢查已納入 client31／
+> headless16；詳見[驗證](../../Tests/Runtime/warped-character-runtime-validation.md)。
+> 完整 V2-M8、自適應／root 旋轉／GPU 與 production graph／cook 仍未完成。
+
 > **CPU 角色姿態 consumer（2026-12-02）：** ✅ `CharacterPoseRuntime` 將完整 TRS
 > 取樣接到可見姿態歷史、殘差速度、中斷／重設政策與 CPU hierarchy／inverse-bind palette。
 > 明確連結 Runtime 的參考流程將壓縮同步 Idle／Walk／Run 姿態接到 skinning palette 與
