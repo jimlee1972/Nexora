@@ -125,7 +125,9 @@
         "runtime.v2_m8_additive_pose_layers",
         "gpu_skinning.additive_packet",
         "runtime.v2_m8_authored_character_player",
-        "runtime.v2_m8_authored_character_limits"
+        "runtime.v2_m8_authored_character_limits",
+        "runtime.v2_m8_animation_state_machine",
+        "runtime.v2_m8_animation_state_limits"
       ]
     },
     "headless": {

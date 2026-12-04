@@ -2878,3 +2878,15 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 四組 ZIP／source／recipe／JUnit／SDK／proof 與九份來源雜湊均已獨立核對。詳見[契約與驗證](../../Tests/Runtime/authored-character-player-validation.md)。
 > 自動狀態條件／graph、marker／additive／retarget／GPU adapter、美術製作／cook、實機／效能
 > 與完整 V2-M8 維持未完成。
+
+
+> **具型別自動角色狀態已實作，待原生驗收（2026-12-04）：**
+> 現有可選 bridge 在已驗收的 authored player 外編譯數字 ID 狀態／切換及 Bool／Float／Int64／
+> Trigger 條件。優先權／ID 排序、每個 ready 邊界最多一次切換、停留時間／非循環完成 gate、
+> 同 clip／self reentry 維持實際姿態／root／事件／motor 權責。僅完整 tick 成功才消耗 Trigger 並
+> 提交狀態；暫停／bootstrap／失敗保留待處理輸入與嚴格世代／tick／clone 契約。
+> 已準備精確64／64／256／8 graph 上限、數值極值、實際回滾／碰撞與1,024 tick 獨立狀態／明確
+> player／root／事件重播，尚待290項手動雲端驗收，含八組實際三來源 bridge／裁切 graph。
+> 詳見[契約與驗證](../../Tests/Runtime/authored-state-machine-validation.md)。Blend／階層 graph、
+> normalized exit phase、marker／additive／retarget／GPU／compiler／cook／editor、實機／效能／
+> 非 Linux 與完整 V1／V2 動畫 gate 維持未完成。
