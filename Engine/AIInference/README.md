@@ -50,4 +50,7 @@ signing/deployment and distributed training remain separate gates.
 Native validation is pending. See [actual graph, fallback and self-play cases](../../Tests/AI/onnx-policy-validation.md).
 Fixture generation uses pinned [Python model tooling](../../Tools/AI/onnx-fixture-requirements.txt)
 only inside manually requested native CI. Production consumers with BUILD_TESTING=OFF need no
-Python ONNX package. No SDK/model binary is committed to this repository.
+Python ONNX package. For tests, install the pinned fixture requirements in an isolated virtualenv
+and explicitly pass `-DPython3_EXECUTABLE=<venv>/bin/python3`; changing PATH alone does not override
+a parent `Python3_ROOT_DIR`. The cloud workflow also retains each verified SDK receipt beside its
+native summary/JUnit. No SDK/model binary is committed to this repository.
