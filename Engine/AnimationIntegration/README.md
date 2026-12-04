@@ -282,3 +282,37 @@ The [source-bound receipt](../../Tests/Hardening/authored-layer-clocks-native-ac
 recipe/JUnit/SDK/proof identities and15 selected hashes, including all nine layer inputs. GPU/multiple
 GPU layers, marker synchronization, general blend graph, authoring/cook, realtime allocation,
 physical/performance and full animation milestones remain open.
+
+## Any-state interruption and normalized exit gates
+
+CharacterAnimationTransition adds an explicit State/AnyState scope. State remains the default,
+requires an existing from ID, and retains legacy local self-transition behavior. AnyState requires
+from=0 and can originate in any current state; its target cannot be the current state unless
+allow_any_state_reentry is true. Setting that reentry flag on a local edge, a nonzero AnyState
+source or an unknown scope refuses Bind. Local/global edges share the same descending signed
+priority then ascending edge-ID order; global scope has no hidden priority. Only an accepted
+winner consumes participating triggers, and an ignored global self edge consumes nothing.
+
+Optional exit_normalized_time is a finite threshold in[0,1024] on unwrapped source playback since
+entry, including authored start_seconds. Looping states can cross multiple cycles in one accepted
+tick; crossing a loop seam never loses reached progress. Once reached, the gate remains open until
+state exit/reentry/reset. It is a minimum playback-progress gate, not a recurring narrow phase
+window. Local nonloops admit at most1 and clamp at completion. A global gate above1 is ineligible
+while the current source is nonlooping; its other looping sources remain valid. Global completed
+checks similarly inspect actual current playback, so loops cannot fabricate completion. Residency
+and typed conditions remain AND requirements. Comparison uses bounded duration×threshold minus
+entry offset against elapsed time, avoiding division overflow on a long-lived state clock.
+
+All gates inspect the previous accepted sample/residency at a ready boundary. The crossing tick
+samples its current source before the next tick can select an edge; there is no look-ahead or
+intra-tick split. Bootstrap evaluates no edge; holds freeze progress and pending triggers. At most
+one edge still applies, including unconditional global/self cycles at zero time. Clone/rebind/
+reset, layer clocks, visible inertial history, incoming base root/events, real motor and all-or-
+nothing actor/state/Trigger publication retain the existing owner contract. Allocation or native
+pose/event/motor refusal cannot consume an exit or pending transition; same-tick retry is valid.
+
+Native acceptance is pending; [transition policy validation](../../Tests/Runtime/animation-transition-policy-validation.md)
+covers exact boundaries/multi-loop progress, global/local ordering/reentry, metadata, actual quota/
+layer-clock retry and1,024-step independent scalar state/root/pose replay. This adds no module,
+feature, dependency, stable C ABI, normalized recurring phase window, hierarchical graph, general
+blend tree or compiler/cook/editor/device/full-animation acceptance.

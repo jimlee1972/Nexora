@@ -129,7 +129,8 @@
         "runtime.v2_m8_animation_state_machine",
         "runtime.v2_m8_animation_state_limits",
         "runtime.v2_m8_authored_character_layers",
-        "runtime.v2_m8_authored_layer_limits"
+        "runtime.v2_m8_authored_layer_limits",
+        "runtime.v2_m8_animation_transition_policy"
       ]
     },
     "headless": {

@@ -556,6 +556,280 @@ CharacterAnimationProgram Small() {
   p.transitions = {Edge(1, 1, 2, 0, {Test(1, Op::Equal, false)})};
   return p;
 }
+void TransitionPolicy() {
+  using Scope = CharacterAnimationTransitionScope;
+  const auto clips = Clips();
+  PhysicsWorld world;
+  Floor(world);
+  CharacterController controller;
+  // A threshold is evaluated at the next ready boundary, including after a loop wrap.
+  auto p = Small();
+  p.states[0].start_seconds = .75;
+  p.transitions[0].conditions = {Trigger(4)};
+  p.transitions[0].exit_normalized_time = 1.25;
+  p.transitions[0].minimum_state_seconds = .5;
+  p.transitions[0].blend_seconds = 0;
+  AuthoredCharacterStateMachine machine;
+  CharacterState actor;
+  Require(Bind(machine, p, clips) && machine.FireTrigger(4), "exit gate bind and pending trigger");
+  auto frame = machine.Tick(actor, 0, 0, 0, world, controller);
+  Require(frame && !frame->transition && machine.TriggerPending(4) == true,
+          "bootstrap never evaluates exit edges");
+  for (std::uint64_t tick = 1; tick <= 2; ++tick) {
+    frame = machine.Tick(actor, tick, .25, 0, world, controller);
+    Require(frame && frame->state == 1 && !frame->transition,
+            "crossing tick cannot anticipate the exit boundary");
+  }
+  Near(frame->playback.clip_seconds, .25);
+  auto held = machine.Tick(actor, 3, 1, 0, world, controller, false);
+  Require(held && held->state == 1 && machine.TriggerPending(4) == true &&
+              machine.StateSeconds() == .5,
+          "hold freezes unwrapped exit progress and trigger");
+  frame = machine.Tick(actor, 4, 0, 0, world, controller);
+  Require(frame && frame->transition == 1 && frame->state == 2 &&
+              machine.TriggerPending(4) == false,
+          "wrapped phase does not lose an already reached exit threshold");
+  auto residencyProgram = p;
+  residencyProgram.transitions[0].minimum_state_seconds = .75;
+  AuthoredCharacterStateMachine residency;
+  CharacterState residencyActor;
+  Require(Bind(residency, residencyProgram, clips) && residency.FireTrigger(4) &&
+              residency.Tick(residencyActor, 0, 0, 0, world, controller).has_value() &&
+              residency.Tick(residencyActor, 1, .5, 0, world, controller)->state == 1,
+          "independent residency gate setup");
+  auto waiting = residency.Tick(residencyActor, 2, .25, 0, world, controller);
+  Require(waiting && waiting->state == 1 && !waiting->transition &&
+              residency.TriggerPending(4) == true,
+          "reached normalized gate cannot bypass minimum residency");
+  waiting = residency.Tick(residencyActor, 3, 0, 0, world, controller);
+  Require(waiting && waiting->state == 2 && waiting->transition == 1,
+          "both residency and playback gates open at the prior boundary");
+  // Both entry offset and nonloop clamp apply, including completed-source admission.
+  p = Small();
+  p.states[0] = {1, 4, .25};
+  p.transitions[0].exit_normalized_time = 1;
+  p.transitions[0].require_completed = true;
+  Require(Bind(machine, p, clips, 2), "nonloop exit gate");
+  Require(machine.Tick(actor, 5, 0, 0, world, controller).has_value(), "new-generation bootstrap");
+  frame = machine.Tick(actor, 6, .5, 0, world, controller);
+  Require(frame && frame->state == 1 && frame->playback.completed,
+          "nonloop endpoint is sampled before exit");
+  frame = machine.Tick(actor, 7, 0, 0, world, controller);
+  Require(frame && frame->state == 2 && frame->transition == 1,
+          "completed nonloop normalized boundary");
+  // A local edge can outrank a global one. At equal priority numeric edge ID decides.
+  for (unsigned mode = 0; mode < 3; ++mode) {
+    p = Small();
+    p.states.push_back({3, 3, 0});
+    auto global = Edge(mode == 1 ? 30 : 10, 0, 3, mode == 2 ? -10 : 0, {Trigger(4)});
+    global.scope = Scope::AnyState;
+    p.transitions = {Edge(20, 1, 2, 0), global};
+    AuthoredCharacterStateMachine order;
+    CharacterState orderActor;
+    Require(Bind(order, p, clips) && order.FireTrigger(4) &&
+                order.Tick(orderActor, 0, 0, 0, world, controller).has_value(),
+            "global/local shared ordering");
+    auto selected = order.Tick(orderActor, 1, 0, 0, world, controller);
+    Require(selected && selected->state == (mode == 0 ? 3 : 2) &&
+                order.TriggerPending(4) == (mode != 0),
+            "priority/ID winner alone consumes its trigger");
+    if (mode != 0) {
+      selected = order.Tick(orderActor, 2, 0, 0, world, controller);
+      Require(selected && selected->state == 3 && selected->transition == global.id,
+              "global edge is eligible from another source state");
+    }
+  }
+  for (bool reentry : {false, true}) {
+    p = Small();
+    auto global = Edge(1, 0, 1, 100, {Trigger(4)});
+    global.scope = Scope::AnyState;
+    global.allow_any_state_reentry = reentry;
+    p.transitions = {global};
+    AuthoredCharacterStateMachine self;
+    CharacterState selfActor;
+    Require(Bind(self, p, clips) && self.Tick(selfActor, 0, 0, 0, world, controller).has_value() &&
+                self.FireTrigger(4),
+            "explicit any-state self policy");
+    auto selected = self.Tick(selfActor, 1, .25, 0, world, controller);
+    Require(selected && selected->transition.has_value() == reentry &&
+                self.TriggerPending(4) == !reentry,
+            "self-ignore retains trigger, opt-in restarts once");
+  }
+  // Global >1-cycle gates cannot open on a completed nonloop, but are valid for other sources.
+  p = Small();
+  p.states[0] = {1, 4, 0};
+  auto global = Edge(1, 0, 2, 0);
+  global.scope = Scope::AnyState;
+  global.exit_normalized_time = 2;
+  p.transitions = {global};
+  AuthoredCharacterStateMachine clamped;
+  CharacterState clampedActor;
+  Require(Bind(clamped, p, clips) &&
+              clamped.Tick(clampedActor, 0, 0, 0, world, controller).has_value(),
+          "dynamic any-state nonloop clamp");
+  for (std::uint64_t tick = 1; tick <= 4; ++tick)
+    Require(clamped.Tick(clampedActor, tick, 1, 0, world, controller)->state == 1,
+            "nonloop residency cannot fabricate extra playback cycles");
+  // Metadata rejection preserves the complete accepted generation/tick/trigger owner.
+  p = Small();
+  p.transitions[0].exit_normalized_time = 1024;
+  AuthoredCharacterStateMachine limits;
+  CharacterState limitActor;
+  Require(Bind(limits, p, clips) && limits.FireTrigger(4) &&
+              limits.Tick(limitActor, 0, 0, 0, world, controller).has_value(),
+          "exact1024 normalized-cycle admission");
+  auto shortClips = clips;
+  *std::ranges::find(shortClips, std::uint64_t{1}, &AuthoredCharacterClip::id) =
+      Clip(1, 1e-6, true, 1, 0);
+  AuthoredCharacterStateMachine cycles;
+  CharacterState cycleActor;
+  Require(Bind(cycles, p, shortClips) &&
+              cycles.Tick(cycleActor, 0, 0, 0, world, controller).has_value(),
+          "exact1024 cycle execution bootstrap");
+  auto reached = cycles.Tick(cycleActor, 1, 1024 * 1e-6, 0, world, controller);
+  Require(reached && reached->state == 1 && !reached->transition,
+          "one tick may cross1024 loops without an early transition");
+  reached = cycles.Tick(cycleActor, 2, 0, 0, world, controller);
+  Require(reached && reached->state == 2 && reached->transition == 1,
+          "all1024 crossed loops survive wrapped phase at next boundary");
+  for (unsigned mode = 0; mode < 8; ++mode) {
+    auto invalid = p;
+    auto &edge = invalid.transitions[0];
+    if (mode == 0)
+      edge.exit_normalized_time = -1;
+    if (mode == 1)
+      edge.exit_normalized_time = 1024.0001;
+    if (mode == 2)
+      edge.exit_normalized_time = std::numeric_limits<double>::quiet_NaN();
+    if (mode == 3)
+      edge.exit_normalized_time = std::numeric_limits<double>::infinity();
+    if (mode == 4)
+      edge.scope = static_cast<Scope>(255);
+    if (mode == 5)
+      edge.scope = Scope::AnyState; // Nonzero from is ambiguous and rejected.
+    if (mode == 6)
+      edge.allow_any_state_reentry = true;
+    if (mode == 7)
+      invalid.states[0].clip = 4; // Local nonloop cannot reach1024 cycles.
+    Require(!Bind(limits, invalid, clips, 2) && limits.Generation() == 1 &&
+                limits.LastTick() == 0 && limits.TriggerPending(4) == true,
+            "invalid policy preserves live owner");
+  }
+  // A global trigger with a reached exit gate must survive a real event-quota refusal.
+  p = Small();
+  p.states.push_back({3, 5, 0});
+  global = Edge(1, 0, 3, 0, {Trigger(4)});
+  global.scope = Scope::AnyState;
+  global.exit_normalized_time = .25;
+  p.transitions = {global};
+  AuthoredCharacterLayer layer;
+  layer.duration = 1;
+  layer.looping = true;
+  layer.additive.id = 9;
+  layer.additive.reference.resize(2);
+  layer.additive.mask = {0, 1};
+  std::vector<JointPose> overlay(2);
+  overlay[1].translation.y = 1;
+  Require(layer.additive.poses.Build(2, overlay), "actual global-policy overlay");
+  AuthoredCharacterStateMachine rollback;
+  CharacterState rollbackActor;
+  const std::array active{AuthoredLayerCommand{9, .5, .5F}};
+  Require(
+      rollback.Bind(1, 77, Parents, Inverse(), clips, p, {1, 1}, {}, std::span(&layer, 1)) &&
+          rollback.Tick(rollbackActor, 0, 0, 0, world, controller, true, {}, active).has_value() &&
+          rollback.Tick(rollbackActor, 1, .25, 0, world, controller, true, {}, active)
+              .has_value() &&
+          rollback.FireTrigger(4),
+      "global exit transaction with live layer clock");
+  auto clone = rollback.Clone();
+  auto cloneActor = rollbackActor;
+  const auto before = rollbackActor;
+  Require(!rollback.Tick(rollbackActor, 2, .5, 0, world, controller, true, {}, active) &&
+              rollback.LastTick() == 1 && rollback.CurrentState() == 1 &&
+              rollback.TriggerPending(4) == true && SameState(before, rollbackActor),
+          "real incoming event quota preserves global gate/trigger/layers/actor/tick");
+  auto recovered = rollback.Tick(rollbackActor, 2, .125, 0, world, controller, true, {}, active);
+  auto expected = clone->Tick(cloneActor, 2, .125, 0, world, controller, true, {}, active);
+  Require(recovered && expected && recovered->state == 3 && recovered->transition == 1 &&
+              rollback.TriggerPending(4) == false && SameState(rollbackActor, cloneActor),
+          "same tick retries global gated transition once");
+  SameFrame(*recovered, *expected);
+  Require(recovered->playback.layers == expected->playback.layers,
+          "global retry keeps independent layer clocks");
+  Near(recovered->playback.layers[0].clip_seconds, .875);
+  Near(rollbackActor.position.x, .375);
+  // Independent scalar source-time, priority, global self-ignore and root oracle over1024 ticks.
+  p = Small();
+  p.states.push_back({3, 5, 0});
+  global = Edge(1, 0, 3, 10, {Trigger(4)});
+  global.scope = Scope::AnyState;
+  global.exit_normalized_time = .5;
+  auto leaveIdle = Edge(2, 1, 2, 0), leaveWalk = Edge(3, 2, 1, 0), leaveAttack = Edge(4, 3, 1, 0);
+  leaveIdle.exit_normalized_time = 1.25;
+  leaveWalk.exit_normalized_time = .75;
+  leaveAttack.require_completed = true;
+  p.transitions = {leaveWalk, leaveAttack, global, leaveIdle};
+  for (auto &edge : p.transitions)
+    edge.blend_seconds = 0;
+  AuthoredCharacterStateMachine replay, reordered;
+  Require(Bind(replay, p, clips), "global-policy replay");
+  std::ranges::reverse(p.states);
+  std::ranges::reverse(p.transitions);
+  Require(Bind(reordered, p, clips), "reordered global-policy replay");
+  CharacterState replayActor, reorderedActor;
+  std::uint64_t state = 1;
+  double elapsed = 0, clock = 0, position = 0;
+  bool pending = false;
+  for (std::uint64_t tick = 0; tick < 1024; ++tick) {
+    if (tick % 37 == 0) {
+      Require(replay.FireTrigger(4) && reordered.FireTrigger(4), "replay host trigger");
+      pending = true;
+    }
+    const bool ready = tick == 0 || tick % 19 != 0;
+    const double dt = tick == 0 || tick % 23 == 0 ? 0 : .125;
+    std::optional<std::uint64_t> selected;
+    if (ready && tick) {
+      if (pending && state != 3 && elapsed >= .5) {
+        selected = 1;
+        state = 3;
+        pending = false;
+      } else if (state == 1 && elapsed >= 1.25) {
+        selected = 2;
+        state = 2;
+      } else if (state == 2 && elapsed >= .75) {
+        selected = 3;
+        state = 1;
+      } else if (state == 3 && clock == .5) {
+        selected = 4;
+        state = 1;
+      }
+    }
+    if (selected)
+      elapsed = clock = 0;
+    if (ready) {
+      const double end = state == 3 ? std::min(.5, clock + dt) : clock + dt;
+      position += (state == 1 ? 0 : state == 2 ? 2 : 3) * (end - clock);
+      clock = state == 3 ? end : std::fmod(end, 1);
+      elapsed += dt;
+    }
+    auto actual = replay.Tick(replayActor, tick, dt, 0, world, controller, ready);
+    auto second = reordered.Tick(reorderedActor, tick, dt, 0, world, controller, ready);
+    Require(actual && second && actual->state == state && actual->transition == selected &&
+                replay.TriggerPending(4) == pending && SameState(replayActor, reorderedActor),
+            "independent1024 global/local/gate/trigger decisions");
+    SameFrame(*actual, *second);
+    Near(actual->state_seconds, elapsed);
+    Near(actual->playback.clip_seconds, clock);
+    Near(replayActor.position.x, position);
+    Near(actual->playback.pose.joints[1].translation.y, state == 1   ? 1 + clock
+                                                        : state == 2 ? 2 + clock
+                                                                     : 8 + 2 * clock);
+  }
+  std::cout
+      << "ANIMATION_TRANSITION_POLICY global=1 ordering=1 reentry=1 normalized=1 loop_wrap=1 "
+         "nonloop_clamp=1 boundary_hold=1 metadata=1 rollback_layers=1 same_tick=1 replay1024=1\n";
+}
+
 void Limits() {
   const auto clips = Clips();
   auto base = Small();
@@ -696,6 +970,8 @@ int main(int argc, char **argv) {
   try {
     if (argc == 2 && std::string_view(argv[1]) == "limits")
       Limits();
+    else if (argc == 2 && std::string_view(argv[1]) == "policy")
+      TransitionPolicy();
     else {
       PriorityAndTypes();
       GatesAndRestarts();

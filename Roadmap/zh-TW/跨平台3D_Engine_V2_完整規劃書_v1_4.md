@@ -7650,3 +7650,11 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 四組 ZIP／source／recipe／JUnit／SDK／proof、十五份選定雜湊與八組實際三來源 bridge／裁切
 > graph 均已獨立核對；見[契約與驗證](../../Tests/Runtime/authored-character-layers-validation.md)。
 > GPU／標記同步／完整混合圖／Cook／Editor、裝置／效能及完整動畫 gate 維持開放。
+
+> **全域狀態中斷與正規化退出政策 — 已實作，原生驗收待執行：**
+> 明確全域／局部轉場共用確定性優先序／ID 排序，全域自我重入須明確啟用。退出 gate 於先前已接受的
+> ready 邊界，以包含進入偏移的未包裹來源進度判定，保留最多1,024循環的跨越；非循環於終點截停。
+> Bootstrap／Hold，以及 Trigger／狀態／加法層／播放器／馬達共同提交契約維持。已撰寫精確邊界／
+> 跨循環／排序／重入／錯誤資料、真實配額／加法層重試及1,024步獨立狀態／根運動／姿態重播；
+> 296項手動雲端驗收待執行；見[契約與驗證](../../Tests/Runtime/animation-transition-policy-validation.md)。
+> 週期相位視窗、階層／完整混合圖／Cook／Editor、裝置與完整動畫 gate 維持開放。

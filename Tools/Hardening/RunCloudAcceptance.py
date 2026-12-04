@@ -80,7 +80,7 @@ def run(args):
                 'ownership','clone','move','generation','transactional']), 'incomplete owning authored catalog capacity/refusal proof')
     state_graph=proof('build.animation_profiles','ANIMATION_STATE_PROFILES')
     require(state_graph == {'graphs':8,'animation_sources':9,'bridge_sources':3,'foundation_only':1,'no_reverse_edges':1,'stripping':1}, 'incomplete typed state machine graph/source proof')
-    state_model=state_limits=None
+    state_model=state_limits=state_policy=None
     if args.profile == 'client':
         state_model=proof('runtime.v2_m8_animation_state_machine','ANIMATION_STATE')
         require(all(state_model.get(k)==1 for k in ['typed','int64','priority','conditions','trigger_commit','boundary','reentry',
@@ -88,6 +88,9 @@ def run(args):
         state_limits=proof('runtime.v2_m8_animation_state_limits','ANIMATION_STATE_LIMITS')
         require(all(state_limits.get(k)==1 for k in ['states64','params64','transitions256','conditions8','metadata','ownership',
                 'clone','generation','priorities','transactional']), 'incomplete state program ownership/capacity proof')
+        state_policy=proof('runtime.v2_m8_animation_transition_policy','ANIMATION_TRANSITION_POLICY')
+        require(all(state_policy.get(k)==1 for k in ['global','ordering','reentry','normalized','loop_wrap','nonloop_clamp',
+                'boundary_hold','metadata','rollback_layers','same_tick','replay1024']), 'incomplete actual transition policy proof')
     layer_graph=proof('build.animation_profiles','ANIMATION_LAYER_PROFILES')
     require(layer_graph == {'graphs':8,'animation_sources':9,'bridge_sources':3,'foundation_only':1,'no_reverse_edges':1,'stripping':1}, 'incomplete authored layer graph/source proof')
     layer_model=layer_limits=None
@@ -117,7 +120,7 @@ def run(args):
                        'Engine/AnimationIntegration/src/AuthoredCharacterStateMachine.cpp',
                        'Engine/Animation/include/Nexora/Animation/AdditivePose.h','Engine/Animation/src/AdditivePose.cpp',
                        'Tests/Runtime/AuthoredCharacterLayerTests.cpp','Tests/Runtime/CMakeLists.txt','Tools/Build/VerifyAnimationProfiles.py']}},
-                'animation_state': {'graph':state_graph,'model':state_model,'limits':state_limits,
+                'animation_state': {'graph':state_graph,'model':state_model,'limits':state_limits,'policy':state_policy,
                    'native_cpu_executed':args.profile=='client','physical_accepted':False,'full_m8_accepted':False,
                    'source_sha256': {path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in [
                        'Engine/AnimationIntegration/include/Nexora/AnimationIntegration/AuthoredCharacterStateMachine.h',

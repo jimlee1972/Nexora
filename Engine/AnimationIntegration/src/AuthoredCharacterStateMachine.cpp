@@ -7,6 +7,7 @@ namespace nexora::animation::integration {
 namespace {
 using Value = CharacterAnimationValue;
 using Compare = CharacterAnimationCompare;
+using Scope = CharacterAnimationTransitionScope;
 struct Condition final {
   std::size_t parameter{};
   Compare comparison{};
@@ -19,10 +20,17 @@ struct Transition final {
   std::vector<Condition> conditions;
   double blend{}, minimum_seconds{};
   bool completed{};
+  bool any{}, reentry{};
+  std::optional<double> exit_normalized_time;
+};
+struct StateTiming final {
+  double duration{};
+  bool looping{};
 };
 struct Program final {
   std::size_t initial{};
   std::vector<CharacterAnimationState> states;
+  std::vector<StateTiming> timing;
   std::vector<CharacterAnimationParameter> parameters;
   std::vector<Transition> transitions;
   std::optional<std::size_t> Parameter(std::uint64_t id) const noexcept {
@@ -33,6 +41,17 @@ struct Program final {
                : std::optional{std::size_t(found - parameters.begin())};
   }
 };
+bool ExitReached(const Program &program, const Transition &edge, std::size_t state,
+                 double seconds) {
+  if (!edge.exit_normalized_time)
+    return true;
+  const auto &timing = program.timing[state];
+  // All admitted factors are bounded. Compare elapsed seconds without dividing a potentially
+  // long-lived state clock, and without losing loop crossings when sampled phases wrap.
+  return (timing.looping || *edge.exit_normalized_time <= 1) &&
+         seconds >=
+             *edge.exit_normalized_time * timing.duration - program.states[state].start_seconds;
+}
 bool Valid(Value &value) {
   if (value.valueless_by_exception())
     return false;
@@ -163,26 +182,37 @@ bool AuthoredCharacterStateMachine::Bind(
         (clip->looping ? state.start_seconds >= clip->duration
                        : state.start_seconds > clip->duration))
       return false;
+    program->timing.push_back({clip->duration, clip->looping});
   }
   for (auto &parameter : program->parameters)
     if (!parameter.id || !Valid(parameter.initial))
       return false;
   for (const auto &edge : input.transitions) {
     const auto from = state_index(edge.from), to = state_index(edge.to);
-    if (!edge.id || !from || !to || edge.conditions.size() > MaximumConditions ||
-        !std::isfinite(edge.blend_seconds) || edge.blend_seconds < 0 || edge.blend_seconds > 60 ||
+    const bool any = edge.scope == Scope::AnyState;
+    if (!edge.id || !to || edge.scope > Scope::AnyState ||
+        (any ? edge.from != 0 : !from || edge.allow_any_state_reentry) ||
+        edge.conditions.size() > MaximumConditions || !std::isfinite(edge.blend_seconds) ||
+        edge.blend_seconds < 0 || edge.blend_seconds > 60 ||
         !std::isfinite(edge.minimum_state_seconds) || edge.minimum_state_seconds < 0 ||
         edge.minimum_state_seconds > 86400 ||
-        (edge.require_completed && clip_for(program->states[*from].clip)->looping))
+        (!any && edge.require_completed && program->timing[*from].looping) ||
+        (edge.exit_normalized_time &&
+         (!std::isfinite(*edge.exit_normalized_time) || *edge.exit_normalized_time < 0 ||
+          *edge.exit_normalized_time > MaximumExitNormalizedTime ||
+          (!any && !program->timing[*from].looping && *edge.exit_normalized_time > 1))))
       return false;
     Transition transition{edge.id,
-                          *from,
+                          from.value_or(0),
                           *to,
                           edge.priority,
                           {},
                           edge.blend_seconds,
                           edge.minimum_state_seconds,
-                          edge.require_completed};
+                          edge.require_completed,
+                          any,
+                          edge.allow_any_state_reentry,
+                          edge.exit_normalized_time};
     for (const auto &test : edge.conditions) {
       const auto parameter = program->Parameter(test.parameter);
       auto value = test.value;
@@ -294,7 +324,9 @@ std::optional<CharacterAnimationStateFrame> AuthoredCharacterStateMachine::Tick(
   const Transition *selected = nullptr;
   if (ground_ready && next->visible) {
     for (const auto &edge : next->program->transitions)
-      if (edge.from == next->state && next->seconds >= edge.minimum_seconds &&
+      if ((edge.any ? edge.reentry || edge.to != next->state : edge.from == next->state) &&
+          next->seconds >= edge.minimum_seconds &&
+          ExitReached(*next->program, edge, next->state, next->seconds) &&
           (!edge.completed || next->completed) &&
           std::ranges::all_of(edge.conditions, [&](const auto &condition) {
             return Matches(condition, next->values);
