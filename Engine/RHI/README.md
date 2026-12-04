@@ -1280,7 +1280,14 @@ in-flight ownership. Hosts still own device-loss recovery; a failed native comma
 or reuse success. The diagnostics distinguish owned submissions/retirements/pending entries from
 legacy synchronous submission wait requests. Counters are diagnostics, not GPU overlap proof.
 
-The bounded tests and pending manual cloud validation are described in
+The bounded tests and accepted manual cloud reference are described in
 [owned submission validation](../../Tests/Renderer/owned-submission-validation.md). This does not
 close full ParallelCommandRecording, general RenderGraph deferred ownership, separate native
 queue-family/timeline/aliasing synchronization, physical performance or V2-GFX acceptance.
+
+✅ Selected owned-submission cloud reference accepted at `93fdb93c` in
+[manual Action 47409071444](https://github.com/jimlee1972/Nexora/actions/runs/47409071444):270 regular plus90 focused cases,360 total, zero selected skips/
+failures/errors. Four actual Vulkan/lavapipe and DX12/WARP profiles and two actual macOS C++/
+offline Metal profiles passed. The [source-bound receipt](../../Tests/Hardening/owned-deferred-submission-native-acceptance-2026-12-04.json)
+records ten independently verified artifact identities and original successful jobs. Physical,
+Metal-device, general graph/queue-family/timeline/aliasing and full graphics gates stay open.

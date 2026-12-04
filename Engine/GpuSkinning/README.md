@@ -315,3 +315,10 @@ The [selected cloud tests](../../Tests/Renderer/owned-submission-validation.md) 
 CPU-oracle/guard/clock/failure checks. This bounded path supersedes earlier asynchronous-ownership
 limitations only for these explicit dispatches. General renderer/graph batching, native queue-family
 separation, aliasing, physical/Metal-device execution and full V2-M8/GFX gates remain open.
+
+✅ Selected owned-submission cloud reference accepted at `93fdb93c` in
+[manual Action 47409071444](https://github.com/jimlee1972/Nexora/actions/runs/47409071444):270 regular plus90 focused cases,360 total, zero selected skips/
+failures/errors. Four actual Vulkan/lavapipe and DX12/WARP profiles and two actual macOS C++/
+offline Metal profiles passed. The [source-bound receipt](../../Tests/Hardening/owned-deferred-submission-native-acceptance-2026-12-04.json)
+records ten independently verified artifact identities and original successful jobs. Physical,
+Metal-device, general graph/queue-family/timeline/aliasing and full graphics gates stay open.

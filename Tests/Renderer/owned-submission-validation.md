@@ -1,4 +1,4 @@
-# Owned deferred native submission — manual cloud acceptance pending
+# Owned deferred native submission — selected cloud reference accepted ✅
 
 The opt-in RHI path retains command allocations through native completion while preserving legacy
 synchronous Submit. The portable ledger owns64 fixed entries before native acceptance. Its actual
@@ -21,9 +21,14 @@ prove hardware overlap, eliminate upload/readback/destructor waits or establish 
 Manual Cloud Integration selects client92/headless43 per link mode (270 regular cases). The focused
 GPU matrix selects19 cases in each Vulkan/lavapipe and DX12/WARP link mode (76), plus7 in each
 macOS link mode (14). macOS compiles the actual ObjC++ backend and translated Metal offline with
-the Apple SDK; its selected tests execute portable contracts, not Metal GPU commands. Expected
-aggregate:360 selected executions, all at one immutable source. Exact test identities, SDK/shader
-hashes and owning proof markers are required. Compiled results are pending until manual evidence.
+the Apple SDK; its selected tests execute portable contracts, not Metal GPU commands. The selected
+aggregate of360 selected executions passed ✅ at `93fdb93c86b8d48c25f85eee5399b932c2d60b5a` in
+[manual Cloud Action 47409071444](https://github.com/jimlee1972/Nexora/actions/runs/47409071444), zero selected skips/failures/errors. All ten downloaded ZIPs
+matched GitHub digest metadata and independently verified exact source/recipe/JUnit/SDK/shader and
+owning proof identities. Four actual native software GPU profiles and two macOS compilation-only
+profiles passed. [PR917](https://github.com/jimlee1972/Nexora/pull/917) merged as `9d5d828f52ebfc69c253c066d9c9e746dd319495` with its
+identical tested tree. The [durable receipt](../Hardening/owned-deferred-submission-native-acceptance-2026-12-04.json) retains all ten successful jobs,
+13 input hashes and source-bound proof identities.
 
 No local native build or execution is claimed. Physical-GPU acceptance is deferred. General graph
 ownership, queue-family separation/timelines/aliasing, device-loss recovery and full GFX gates stay
