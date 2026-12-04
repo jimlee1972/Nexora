@@ -257,8 +257,9 @@ void CollisionAndYaw() {
   Require(player.Tick(actor, {2}, 3, 0, 0, world, controller).has_value(), "collision bootstrap");
   Require(world.AddBody({2, {.8, 0, -1}, {1, 3, 1}, false, false, {}}), "actual blocking wall");
   auto hit = player.Tick(actor, {2}, 4, .5, 0, world, controller);
-  Require(hit && actor.position.x < .8 && actor.position.x > .1,
-          "collision limits actual movement");
+  Require(hit && actor.position.x == 0 && hit->movement.actual_motion.x == 0,
+          "existing controller blocks the full horizontal request at a tall wall");
+  Near(hit->movement.motion_error.x, 1);
   Near(hit->world_root_motion.x, 1);
   Near(player.CurrentTime(), .5);
   const auto limited = actor.position.x;
