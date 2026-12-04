@@ -1,5 +1,13 @@
 # Editor script workflow and Sprite integration delivery
 
+### Exported navigation capacities: compile repair pending (2026-12-04)
+
+Source8a6e7984/full47340060855 Windows mimalloc145065621334 fails before CTest with MSVC
+C2487 for the second comma-declared constexpr member MaximumQueries. The two public size_t
+capacity declarations are now separate; both64 values, class export and all budgets are unchanged.
+The earlier NodeId expectation repair also awaits actual Windows qualification. New-source full
+native acceptance remains pending; originals are preserved. [Evidence and limits](../../Tools/Build/evidence/EditorWorkflow/MSVC-Navigation-Limits-2026-12-04.md).
+
 ### Preserved Windows compile failure; typed-expectation repair pending (2026-12-04)
 
 Source9c9b5b4d/full47335208585 Windows mimalloc145048993372 fails before CTest:

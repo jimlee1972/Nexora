@@ -1,5 +1,12 @@
 # Nexora 圖形化 Editor Roadmap
 
+### 匯出導航容量：編譯修正待驗（2026-12-04）
+
+來源8a6e7984／完整47340060855的Windows mimalloc145065621334，在CTest前對同列第二個
+constexpr成員MaximumQueries發生MSVC C2487。兩個public size_t容量宣告已拆開，兩個64、
+類別匯出及所有budget不變；前一項NodeId預期值修正也仍待Windows實際驗收。新來源完整
+原生驗收尚未完成，原始失敗保持保留。[證據與限制](../../Tools/Build/evidence/EditorWorkflow/MSVC-Navigation-Limits-2026-12-04.md)。
+
 ### 保留 Windows 編譯失敗；預期值型別修正待驗（2026-12-04）
 
 來源9c9b5b4d／完整47335208585的Windows mimalloc145048993372，在CTest前因optional
