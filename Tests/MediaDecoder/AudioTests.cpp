@@ -72,6 +72,9 @@ void Cpu(const std::filesystem::path &root) {
   for (const std::string name : {"mono", "stereo", "clipped"}) {
     auto input = Input(root, name);
     auto result = DecodeAudioSegment(input);
+    if (result.error != AudioDecodeError::None)
+      std::cerr << "AAC decode failed: " << name << " error=" << static_cast<int>(result.error)
+                << '\n';
     Require(result.error == AudioDecodeError::None && result.segment.has_value(),
             "actual software AAC-LC memory decode");
     auto &segment = *result.segment;

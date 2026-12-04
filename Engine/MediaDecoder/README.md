@@ -96,7 +96,9 @@ Only one AAC-LC stream with native software `aac` decoding is supported: standar
 8–48kHz, finite planar float32, positive unchanged sample rate/layout, ≤64KiB codec extradata,
 ≤2048 samples per decoded frame and one codec thread. Other codecs/profiles/layouts, multiplexed
 A/V, gap/reorder/rate changes or corrupted frames fail without partial PCM. Initial codec parameters
-must be complete; no stream-info probe runs. All emitted frames are drained after end-of-input.
+must include complete AAC AudioSpecificConfig; no stream-info probe runs. MOV sample-entry channel
+counts may be unspecified or legacy values: native codec initialization supplies the effective layout,
+then every emitted frame must match that admitted layout/rate. All emitted frames drain after end-of-input.
 
 The first emitted timestamp anchors ticket.start. Subsequent source PTS must increase and match
 accumulated sample frames within one sample; the complete output must fit the authored ticket

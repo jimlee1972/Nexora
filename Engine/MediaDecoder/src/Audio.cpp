@@ -64,12 +64,9 @@ AudioDecodeResult DecodeAudioSegment(const EncodedSegment &encoded, AudioDecodeL
     return fail(AudioDecodeError::Unsupported);
   const auto *stream = n.format->streams[0];
   const auto *p = stream->codecpar;
-  const auto channels = p->ch_layout.nb_channels, rate = p->sample_rate;
   if (p->codec_type != AVMEDIA_TYPE_AUDIO || p->codec_id != AV_CODEC_ID_AAC ||
-      p->extradata_size <= 0 || p->extradata_size > 65536 || rate < 8000 ||
-      rate > static_cast<int>(limits.maximum_sample_rate) || channels < 1 ||
-      channels > static_cast<int>(limits.maximum_channels) || !Layout(p->ch_layout, channels) ||
-      stream->time_base.num <= 0 || stream->time_base.den <= 0)
+      p->extradata_size <= 0 || p->extradata_size > 65536 || stream->time_base.num <= 0 ||
+      stream->time_base.den <= 0)
     return fail(AudioDecodeError::Unsupported);
   const auto *decoder = avcodec_find_decoder_by_name("aac");
   if (!decoder)
@@ -84,6 +81,13 @@ AudioDecodeResult DecodeAudioSegment(const EncodedSegment &encoded, AudioDecodeL
   n.codec->err_recognition = AV_EF_CAREFUL | AV_EF_EXPLODE;
   if (avcodec_open2(n.codec, decoder, nullptr) < 0)
     return fail(AudioDecodeError::Codec);
+  // MOV sample entries can carry only an unspecified channel count (even a legacy count of2
+  // for mono AAC). Native initialization parses the AudioSpecificConfig and owns the effective
+  // channel layout. Validate that layout, then require every emitted frame to preserve it.
+  const auto channels = n.codec->ch_layout.nb_channels, rate = n.codec->sample_rate;
+  if (rate < 8000 || rate > static_cast<int>(limits.maximum_sample_rate) || channels < 1 ||
+      channels > static_cast<int>(limits.maximum_channels) || !Layout(n.codec->ch_layout, channels))
+    return fail(AudioDecodeError::Unsupported);
   n.packet = av_packet_alloc();
   n.frame = av_frame_alloc();
   if (!n.packet || !n.frame)
