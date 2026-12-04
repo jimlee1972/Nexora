@@ -1,4 +1,4 @@
-"""Manual-only actual Linux/macOS mimalloc/OpenSSL network evidence; not a local preflight."""
+"""Manual-only actual Linux/macOS/Windows mimalloc/OpenSSL evidence; not a local preflight."""
 import argparse
 import hashlib
 import json
@@ -51,12 +51,10 @@ def report(path, required):
 
 def run(args):
     source(args.source_sha)
-    require(sys.platform in ['linux', 'darwin'], 'unaccepted native host')
+    require(sys.platform in ['linux', 'darwin', 'win32'], 'unaccepted native host')
     recipe_path = ROOT / 'Tools/Hardening/NativeNetworkAcceptance.json'
     recipe = json.loads(recipe_path.read_text())
     build = args.build.resolve(strict=True)
-    binary = args.exe.resolve(strict=True)
-    require(binary.is_relative_to(build), 'foreign executable')
     cache = {}
     for line in (build / 'CMakeCache.txt').read_text().splitlines():
         if line.startswith(('#', '//')) or '=' not in line or ':' not in line.split('=', 1)[0]:
@@ -79,14 +77,39 @@ def run(args):
     actual = [t['name'] for t in registry['tests']]
     required = recipe['tests']
     require(all(actual.count(n) == 1 for n in required), 'missing/duplicate configured required case')
+    native = next(t for t in registry['tests'] if t['name'] == 'network.native_udp')
+    require(native['command'][1:] == ['--udp-unit'], 'native UDP command changed')
+    binary = Path(native['command'][0]).resolve(strict=True)
+    require(binary.is_relative_to(build), 'foreign configured native executable')
+    if args.exe is not None:
+        require(args.exe.resolve(strict=True) == binary, 'override differs from actual CTest executable')
     out = build / 'native-network-acceptance'
     out.mkdir(exist_ok=True)
     binary_sha = digest(binary)
+    sdk_manifest = build / 'Engine/Network' / ('NativeDtlsSdk-' + cache['CMAKE_BUILD_TYPE'] + '.json')
+    selected_sdk = json.loads(sdk_manifest.read_text())
+    require(selected_sdk['configuration'] == cache['CMAKE_BUILD_TYPE'], 'foreign SDK configuration')
+    (out / 'selected-sdk.json').write_text(json.dumps(selected_sdk, indent=2) + '\n')
     sdk = {}
-    for key in ['OPENSSL_SSL_LIBRARY', 'OPENSSL_CRYPTO_LIBRARY']:
-        path = Path(cache[key]).resolve(strict=True)
+    for key, field in [('OPENSSL_SSL_LIBRARY', 'ssl'), ('OPENSSL_CRYPTO_LIBRARY', 'crypto')]:
+        path = Path(selected_sdk[field]).resolve(strict=True)
         sdk[key] = dict(file=path.name, bytes=path.stat().st_size, sha256=digest(path))
-    sdk['openssl_header_sha256'] = digest(Path(cache['OPENSSL_INCLUDE_DIR']) / 'openssl/opensslv.h')
+    sdk['openssl_header_sha256'] = digest(Path(selected_sdk['include']) / 'openssl/opensslv.h')
+    sdk['resolution'] = 'selected_imported_targets'
+    sdk['selected_sdk_sha256'] = digest(out / 'selected-sdk.json')
+    windows_runtime = None
+    if sys.platform == 'win32':
+        windows_runtime = json.loads((out / 'windows-openssl-runtime.json').read_text(encoding='utf-8-sig'))
+        files = windows_runtime['runtime_files']
+        require(len(files) == 2 and any(n.startswith('libssl-3') for n in files) and
+                any(n.startswith('libcrypto-3') for n in files), 'incomplete actual Windows runtime pair')
+        require(windows_runtime['openssl_cli_version'].startswith('OpenSSL 3.'), 'wrong Windows OpenSSL CLI')
+        runtime_bin = Path(selected_sdk['include']).parent / 'bin'
+        for name, record in files.items():
+            require(Path(name).name == name, 'invalid Windows runtime filename')
+            path = (runtime_bin / name).resolve(strict=True)
+            require(path.stat().st_size == record['bytes'] and digest(path) == record['sha256'],
+                    'selected Windows SDK runtime identity changed')
     mi = build / '_deps/nexora_mimalloc-src'
     sdk['mimalloc_commit'] = subprocess.check_output(['git', '-C', str(mi), 'rev-parse', 'HEAD'], text=True).strip()
     sdk['mimalloc_tag_commit'] = subprocess.check_output(['git', '-C', str(mi), 'rev-list', '-n', '1', 'v2.1.9'], text=True).strip()
@@ -125,11 +148,13 @@ def run(args):
                    repeats=repeats, repeated_udp_executions=len(repeats), total_passed=len(required)+len(repeats),
                    skipped=0, failed=0, errors=0, status='passed_selected_current_source_profile',
                    binary_sha256=binary_sha, sdk=sdk, mimalloc_enabled=True, dtls_backend='OPENSSL',
+                   native_command=native['command'], executable_registry_binding=True,
+                   windows_openssl_runtime=windows_runtime,
                    headless=True, source_hashes={p: digest(ROOT / p) for p in [
                        'Tests/Network/NativeNetworkTests.cpp', 'Engine/Network/src/DatagramTransport.cpp',
                        'Engine/Network/src/NativeSocketProvider.cpp', 'Engine/Network/src/DtlsSocket.cpp',
                        'Engine/Core/src/Memory.cpp']}, diagnostic=diagnostic,
-                   physical_device_accepted=False, windows_accepted=False, full_v2_accepted=False)
+                   physical_device_accepted=False, windows_accepted=sys.platform == 'win32', full_v2_accepted=False)
     (out / 'summary.json').write_text(json.dumps(summary, indent=2) + '\n')
     print('NATIVE_NETWORK_ACCEPTANCE host=' + sys.platform + ' baseline=' + str(len(required)) +
           ' repeats=' + str(len(repeats)) + ' passed=' + str(summary['total_passed']) +
@@ -139,7 +164,7 @@ def run(args):
 if __name__ == '__main__':
     p = argparse.ArgumentParser()
     p.add_argument('--build', type=Path, required=True)
-    p.add_argument('--exe', type=Path, required=True)
+    p.add_argument('--exe', type=Path)
     p.add_argument('--source-sha', required=True)
     p.add_argument('--link-mode', choices=['Modular', 'Monolithic'], required=True)
     run(p.parse_args())
