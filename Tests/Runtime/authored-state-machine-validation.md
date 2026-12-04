@@ -1,6 +1,13 @@
 # Typed authored character state machine validation
 
-Status: implementation and native tests prepared; exact-source manual acceptance pending.
+Status: selected Linux CPU reference accepted ✅ at `ab8faf22a4c21cbe5fb2af397b63127cc46c07db` in
+[manual Action 47440406468](https://github.com/jimlee1972/Nexora/actions/runs/47440406468):102 client/43 headless per link mode,290 required executions,
+zero selected skips/failures/errors. Both clients executed actual state/limits proofs; allfour
+produced eight configured three-source bridge/stripping proofs. Four downloaded ZIP digests matched
+GitHub metadata and independently verified exact source/recipe/JUnit/SDK/proof identities.
+[PR927](https://github.com/jimlee1972/Nexora/pull/927) merged as `f9ad241d4954f1f9d82c777b32f608b8ffa173ae` with the identical tested tree.
+The [source-bound receipt](../Hardening/typed-character-state-native-acceptance-2026-12-04.json) preserves four original successful jobs and twelve
+selected hashes including all eight typed state inputs. No local native execution is claimed.
 
 `runtime.v2_m8_animation_state_machine` exercises the real authored player/motor/palette/event
 path through typed Bool/Float/Int64/Trigger conditions, all six numeric comparisons, exact integers
