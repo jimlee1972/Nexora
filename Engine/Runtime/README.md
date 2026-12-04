@@ -246,6 +246,16 @@ retains its existing behavior. Clearing/changing motion authority and momentum o
 caller policy. A zero authored displacement with zero external velocity produces no inertial drift
 in an empty world; ground snap can still resolve contact.
 
+`StandardCharacterMotor::TickRootMotion` adds explicit optional-result authored authority. Valid
+zero motion is a value; invalid math is nullopt. Requested/results, ground correction, positions
+and velocities validate before publishing actor or motor state, including finite-input position
+overflow. The existing flag-driven Tick delegates its ready root-authority path to it and retains
+its return convention. The new higher-level [AnimationIntegration owner](../AnimationIntegration/README.md)
+uses that refusal channel to keep animation time, pose history and actor movement transactional.
+It links Runtime and Animation without adding a Runtime reverse dependency. Its frozen-window
+hold/resume, collision, seek and replay cases await [manual native validation](../../Tests/Runtime/warped-character-runtime-validation.md).
+
+
 `Move()`/`Teleport()` also take a caller-supplied `ground_ready`/`destination_ready` readiness flag and report `CharacterGroundState::StreamingPending` when it is false: locomotion, gravity accrual, and ground snap/step evaluation are all suspended and the character holds its current position instead of free-falling through geometry that has not streamed in, per the V1-M10 large-world streaming contract. This header stays independent of `LargeWorld.h` by design (either can be stripped without the other), so the readiness flag is the full extent of the contract here; a caller that wants the M10 `StreamingManager` to drive it is expected to pin the character's cells with `SetOccupied()` and query `Status(cell)->residency == Residency::Full` itself — declaring the character a high-priority streaming source and any automatic bridging between the two systems is gameplay/application-layer wiring this foundation does not provide.
 
 The separate AI/Core-only [cooked triangle streamer](../AI/README.md#cooked-triangle-navmesh-streaming-reference)

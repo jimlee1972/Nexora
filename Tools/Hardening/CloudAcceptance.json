@@ -9,7 +9,9 @@
         "NEXORA_NETWORK_DTLS_BACKEND": "OPENSSL",
         "NEXORA_CRYPTOGRAPHY_BACKEND": "OPENSSL",
         "NEXORA_ENABLE_AI_RUNTIME_BRIDGE": "ON",
-        "NEXORA_ENABLE_LARGE_WORLD": "ON"
+        "NEXORA_ENABLE_LARGE_WORLD": "ON",
+        "NEXORA_ENABLE_ANIMATION_RUNTIME_BRIDGE": "ON",
+        "NEXORA_ENABLE_ANIMATION_V2": "ON"
       },
       "tests": [
         "ai.navigation_jobs",
@@ -39,7 +41,9 @@
         "media_streaming.policy",
         "media_streaming.http_process",
         "animation.v2_m8_root_translation_track",
-        "runtime.v2_m7_navmesh_cell_streaming"
+        "runtime.v2_m7_navmesh_cell_streaming",
+        "runtime.v2_m8_warped_character_motor",
+        "build.animation_profiles"
       ]
     },
     "headless": {

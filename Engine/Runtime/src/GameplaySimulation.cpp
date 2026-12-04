@@ -181,6 +181,39 @@ void CharacterController::Teleport(CharacterState &state, SimulationVector posit
   if (!preserve_velocity)
     state.velocity = {};
 }
+std::optional<CharacterMoveResult>
+StandardCharacterMotor::TickRootMotion(CharacterState &state, SimulationVector root_motion,
+                                       SimulationVector external_velocity, double seconds,
+                                       const PhysicsWorld &physics,
+                                       const CharacterController &controller, bool ground_ready) {
+  if (!std::isfinite(seconds) || seconds <= 0 || !Finite(state.position) ||
+      !Finite(state.velocity) || !Finite(root_motion) || !Finite(external_velocity))
+    return std::nullopt;
+  auto candidate = state;
+  if (!ground_ready) {
+    candidate.velocity = {};
+    auto result = controller.Move(candidate, {}, physics, false);
+    state = candidate;
+    external_velocity_ = {};
+    return result;
+  }
+  const auto desired = Add(root_motion, Mul(external_velocity, seconds));
+  if (!Finite(desired))
+    return std::nullopt;
+  auto result = controller.Move(candidate, desired, physics);
+  result.desired_velocity = {desired.x / seconds, desired.y / seconds, desired.z / seconds};
+  result.resolved_velocity = {result.actual_motion.x / seconds, result.actual_motion.y / seconds,
+                              result.actual_motion.z / seconds};
+  if (!Finite(candidate.position) || !Finite(result.requested_motion) ||
+      !Finite(result.actual_motion) || !Finite(result.motion_error) ||
+      !Finite(result.ground_normal) || !Finite(result.desired_velocity) ||
+      !Finite(result.resolved_velocity))
+    return std::nullopt;
+  candidate.velocity = result.resolved_velocity;
+  state = candidate;
+  external_velocity_ = external_velocity;
+  return result;
+}
 CharacterMoveResult StandardCharacterMotor::Tick(CharacterState &state, const CharacterInput &input,
                                                  double seconds, const PhysicsWorld &physics,
                                                  const CharacterController &controller,
@@ -197,20 +230,9 @@ CharacterMoveResult StandardCharacterMotor::Tick(CharacterState &state, const Ch
     return controller.Move(state, {}, physics, false);
   }
   if ((input.flags & CharacterRootMotionDriven) != 0) {
-    const auto desired = Add(input.root_motion, Mul(input.external_velocity, seconds));
-    if (!Finite(desired))
-      return {};
-    auto candidate = state;
-    auto result = controller.Move(candidate, desired, physics);
-    result.desired_velocity = {desired.x / seconds, desired.y / seconds, desired.z / seconds};
-    result.resolved_velocity = {result.actual_motion.x / seconds, result.actual_motion.y / seconds,
-                                result.actual_motion.z / seconds};
-    if (!Finite(result.desired_velocity) || !Finite(result.resolved_velocity))
-      return {};
-    candidate.velocity = result.resolved_velocity;
-    state = candidate;
-    external_velocity_ = input.external_velocity;
-    return result;
+    return TickRootMotion(state, input.root_motion, input.external_velocity, seconds, physics,
+                          controller)
+        .value_or(CharacterMoveResult{});
   }
   auto planar = SimulationVector{input.move_x, 0, input.move_z};
   const auto max_speed = (input.flags & CharacterSprint) != 0 ? 8.0 : 5.0;
