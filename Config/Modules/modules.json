@@ -54,6 +54,21 @@
       ]
     },
     {
+      "name": "AIInference",
+      "feature": "NEXORA_ENABLE_AI_ONNX",
+      "dependencies": [
+        "AI"
+      ],
+      "external_dependencies": [
+        {
+          "package": "ONNXRuntime",
+          "target": "ONNXRuntime::CPU",
+          "minimum_version": "1.23.2",
+          "provider": "CPU"
+        }
+      ]
+    },
+    {
       "name": "Animation",
       "feature": "NEXORA_ENABLE_ANIMATION_V2",
       "dependencies": [

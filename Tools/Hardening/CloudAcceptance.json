@@ -12,7 +12,8 @@
         "NEXORA_ENABLE_LARGE_WORLD": "ON",
         "NEXORA_ENABLE_ANIMATION_RUNTIME_BRIDGE": "ON",
         "NEXORA_ENABLE_ANIMATION_V2": "ON",
-        "NEXORA_ENABLE_NETWORK_RUNTIME_BRIDGE": "ON"
+        "NEXORA_ENABLE_NETWORK_RUNTIME_BRIDGE": "ON",
+        "NEXORA_ENABLE_AI_ONNX": "ON"
       },
       "tests": [
         "ai.navigation_jobs",
@@ -49,7 +50,10 @@
         "runtime.v2_m6_character_prediction",
         "runtime.v2_m6_character_prediction_udp",
         "runtime.v2_m6_character_prediction_dtls",
-        "build.network_integration_profiles"
+        "build.network_integration_profiles",
+        "ai.onnx_policy_cpu",
+        "build.onnx_policy_profiles",
+        "ai.v2_m7_navigation_crowd_policy"
       ]
     },
     "headless": {
@@ -57,7 +61,8 @@
         "NEXORA_HEADLESS": "ON",
         "NEXORA_ENABLE_RUNTIME_TEXT": "OFF",
         "NEXORA_ENABLE_MEDIA_STREAMING": "OFF",
-        "NEXORA_NETWORK_DTLS_BACKEND": "OPENSSL"
+        "NEXORA_NETWORK_DTLS_BACKEND": "OPENSSL",
+        "NEXORA_ENABLE_AI_ONNX": "ON"
       },
       "tests": [
         "ai.navigation_jobs",
@@ -75,7 +80,10 @@
         "network.remote_diagnostics_collector",
         "network.remote_diagnostics_dtls",
         "network.remote_diagnostics_process",
-        "network.v2_m5_headless_dependency"
+        "network.v2_m5_headless_dependency",
+        "ai.onnx_policy_cpu",
+        "build.onnx_policy_profiles",
+        "ai.v2_m7_navigation_crowd_policy"
       ]
     }
   }

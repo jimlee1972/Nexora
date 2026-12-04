@@ -48,6 +48,24 @@ private:
   std::uint32_t calls_{};
 };
 
+class MutablePolicy final : public IPolicyRuntime {
+public:
+  const char *PolicyId() const noexcept override { return id.c_str(); }
+  std::uint64_t PolicyVersion() const noexcept override { return version; }
+  PolicyEvaluationStatus Evaluate(std::span<const PolicyObservation> observations,
+                                  std::vector<AIAction> &actions) override {
+    if (deferred)
+      return PolicyEvaluationStatus::Deferred;
+    actions.clear();
+    for (const auto &observation : observations)
+      actions.push_back({static_cast<std::uint32_t>(observation.agent), {}});
+    return PolicyEvaluationStatus::Ready;
+  }
+  std::string id{"mutable-policy"};
+  std::uint64_t version{1};
+  bool deferred{};
+};
+
 class FakeEnvironment final : public ISelfPlayEnvironment {
 public:
   explicit FakeEnvironment(std::uint64_t done_after = 2, bool fail_reset = false)
@@ -108,11 +126,9 @@ private:
 
 int main() {
   HierarchicalNavigationWorld world;
-  Require(world.AddRegion({1, {2}}) && world.AddRegion({2, {1, 3}}) &&
-              world.AddRegion({3, {2}}),
+  Require(world.AddRegion({1, {2}}) && world.AddRegion({2, {1, 3}}) && world.AddRegion({3, {2}}),
           "regions rejected");
-  Require(world.AddNode({10, 1, {0, 0, 0}, {11}}) &&
-              world.AddNode({11, 1, {5, 0, 0}, {10, 20}}) &&
+  Require(world.AddNode({10, 1, {0, 0, 0}, {11}}) && world.AddNode({11, 1, {5, 0, 0}, {10, 20}}) &&
               world.AddNode({20, 2, {10, 0, 0}, {11, 21}}) &&
               world.AddNode({21, 2, {15, 0, 0}, {20, 30}}) &&
               world.AddNode({30, 3, {20, 0, 0}, {21}}),
@@ -138,8 +154,7 @@ int main() {
           "hierarchical path failed");
 
   HierarchicalNavigationWorld cost_world;
-  Require(cost_world.AddRegion({1, {}}) &&
-              cost_world.AddNode({1, 1, {0, 0, 0}, {2, 3}}) &&
+  Require(cost_world.AddRegion({1, {}}) && cost_world.AddNode({1, 1, {0, 0, 0}, {2, 3}}) &&
               cost_world.AddNode({2, 1, {1, 0, 0}, {1, 4}}) &&
               cost_world.AddNode({3, 1, {0, 0, 1}, {1, 4}}) &&
               cost_world.AddNode({4, 1, {1, 0, 1}, {2, 3}}),
@@ -151,10 +166,8 @@ int main() {
           "influence/cost field did not affect route selection");
 
   NavigationQueryScheduler priority_scheduler(1);
-  const auto low_priority =
-      priority_scheduler.Submit(7001, 10, 30, 0, 10, world.Generation());
-  const auto high_priority =
-      priority_scheduler.Submit(7002, 10, 30, 100, 10, world.Generation());
+  const auto low_priority = priority_scheduler.Submit(7001, 10, 30, 0, 10, world.Generation());
+  const auto high_priority = priority_scheduler.Submit(7002, 10, 30, 100, 10, world.Generation());
   Require(low_priority != 0 && high_priority != 0 &&
               priority_scheduler.Process(world, 10, &field) == 1,
           "priority scheduler setup failed");
@@ -162,12 +175,9 @@ int main() {
   Require(priority_results.size() == 1 && priority_results[0].id == high_priority,
           "navigation priority was not respected");
 
-  const auto replaced =
-      priority_scheduler.Submit(7003, 10, 30, 0, 11, world.Generation());
-  const auto replacement =
-      priority_scheduler.Submit(7003, 10, 30, 1, 11, world.Generation());
-  const auto cancelled =
-      priority_scheduler.Submit(7004, 10, 30, 2, 11, world.Generation());
+  const auto replaced = priority_scheduler.Submit(7003, 10, 30, 0, 11, world.Generation());
+  const auto replacement = priority_scheduler.Submit(7003, 10, 30, 1, 11, world.Generation());
+  const auto cancelled = priority_scheduler.Submit(7004, 10, 30, 2, 11, world.Generation());
   Require(replaced != 0 && replacement != 0 && cancelled != 0 &&
               priority_scheduler.Cancel(cancelled),
           "navigation cancellation/coalescing setup failed");
@@ -215,22 +225,20 @@ int main() {
           "crowd did not produce intent-only output");
 
   UtilityAI utility;
-  const UtilityAction utility_actions[]{{{20, {{0, 0, 1}, 1.0, {0, 0, 1},
-                                                   CharacterMovementMode::Grounded, 0}},
-                                          1.0,
-                                          {{0.8, 1.0, UtilityCurve::Linear, 0.5}}},
-                                         {{10, {{1, 0, 0}, 2.0, {1, 0, 0},
-                                                   CharacterMovementMode::Grounded, 0}},
-                                          1.0,
-                                          {{0.8, 1.0, UtilityCurve::Linear, 0.5}}}};
+  const UtilityAction utility_actions[]{
+      {{20, {{0, 0, 1}, 1.0, {0, 0, 1}, CharacterMovementMode::Grounded, 0}},
+       1.0,
+       {{0.8, 1.0, UtilityCurve::Linear, 0.5}}},
+      {{10, {{1, 0, 0}, 2.0, {1, 0, 0}, CharacterMovementMode::Grounded, 0}},
+       1.0,
+       {{0.8, 1.0, UtilityCurve::Linear, 0.5}}}};
   const auto decision = utility.Select(utility_actions);
-  Require(decision && decision->action.action_id == 10,
-          "utility tie-break was not deterministic");
+  Require(decision && decision->action.action_id == 10, "utility tie-break was not deterministic");
   const auto hysteresis_decision = utility.Select(utility_actions, 0, 20, 0.1);
   Require(hysteresis_decision && hysteresis_decision->action.action_id == 20,
           "utility hysteresis did not retain the current action");
-  auto cooldown_actions = std::vector<UtilityAction>(std::begin(utility_actions),
-                                                     std::end(utility_actions));
+  auto cooldown_actions =
+      std::vector<UtilityAction>(std::begin(utility_actions), std::end(utility_actions));
   cooldown_actions[1].cooldown_until_tick = 5;
   const auto cooldown_decision = utility.Select(cooldown_actions, 1);
   Require(cooldown_decision && cooldown_decision->action.action_id == 20,
@@ -262,13 +270,12 @@ int main() {
   const std::vector<PolicyObservation> observations{{42, {1.0F, 2.0F}}};
   std::vector<AIAction> policy_actions;
   Require(policy.Evaluate(observations, policy_actions) == PolicyEvaluationStatus::Ready &&
-              policy_actions.size() == 1 &&
-              policy_actions.front().character.desired_speed == 2.0,
+              policy_actions.size() == 1 && policy_actions.front().character.desired_speed == 2.0,
           "learned policy runtime did not emit common AIAction");
 
   SequencedPolicy sequenced_policy;
-  const AIAction fallback_action{
-      999, {{0, 0, 0}, 0.5, {0, 0, 1}, CharacterMovementMode::Grounded, 0}};
+  const AIAction fallback_action{999,
+                                 {{0, 0, 0}, 0.5, {0, 0, 1}, CharacterMovementMode::Grounded, 0}};
   PolicyRuntimeDriver policy_driver(sequenced_policy, fallback_action, 2);
   const auto ready_policy = policy_driver.Evaluate(observations, 10);
   const auto delayed_policy = policy_driver.Evaluate(observations, 11);
@@ -282,6 +289,28 @@ int main() {
               stale_policy.actions[0].action_id == 999,
           "policy delayed-result/fallback handling failed");
 
+  MutablePolicy identity_policy;
+  PolicyRuntimeDriver identity_driver(identity_policy, fallback_action, 4);
+  const std::vector<PolicyObservation> identity_batch{{1, {1}}, {2, {2}}};
+  Require(!identity_driver.Evaluate(identity_batch, 1).used_fallback, "identity cache bootstrap");
+  identity_policy.deferred = true;
+  Require(identity_driver.Evaluate(identity_batch, 2).reused_cached, "same identity cache reuse");
+  auto changed_agents = identity_batch;
+  std::swap(changed_agents[0], changed_agents[1]);
+  Require(identity_driver.Evaluate(changed_agents, 2).used_fallback,
+          "deferred cache leaked actions to reordered agents");
+  changed_agents = identity_batch;
+  changed_agents[0].agent = 3;
+  Require(identity_driver.Evaluate(changed_agents, 2).used_fallback,
+          "deferred cache leaked actions to another same-size batch");
+  ++identity_policy.version;
+  Require(identity_driver.Evaluate(identity_batch, 2).used_fallback,
+          "deferred cache reused another model version");
+  identity_policy.version = 1;
+  identity_policy.id = "another-policy";
+  Require(identity_driver.Evaluate(identity_batch, 2).used_fallback,
+          "deferred cache reused another policy identity");
+
   FakeEnvironment environment;
   SelfPlayBridge bridge(environment);
   const auto reset = bridge.Reset(123);
@@ -294,8 +323,8 @@ int main() {
   Require(step2 && step2->done && step2->step == 2, "self-play termination failed");
   Require(!bridge.Step(policy_actions), "self-play accepted actions after termination");
 
-  const AIAction runner_fallback{
-      999, {{0, 0, 0}, 0.5, {0, 0, 1}, CharacterMovementMode::Grounded, 0}};
+  const AIAction runner_fallback{999,
+                                 {{0, 0, 0}, 0.5, {0, 0, 1}, CharacterMovementMode::Grounded, 0}};
   DeferredAfterFirstPolicy deferred_policy;
   SelfPlayBatchOrchestrator orchestrator{deferred_policy, runner_fallback, 2, 1234, 2, 1};
   FakeEnvironment world_a{10};
@@ -349,8 +378,7 @@ int main() {
   const auto failed_tick = failure_orchestrator.Tick(1);
   const auto healthy_again = failure_orchestrator.Tick(2);
   Require(healthy_id && failed_id && healthy_tick.updates[0].id == *healthy_id &&
-              failed_tick.updates.size() == 1 &&
-              failed_tick.updates[0].id == *failed_id &&
+              failed_tick.updates.size() == 1 && failed_tick.updates[0].id == *failed_id &&
               failed_tick.updates[0].state == SelfPlayWorldState::Failed &&
               healthy_again.updates[0].id == *healthy_id &&
               failure_orchestrator.Stats().active_worlds == 1 &&
