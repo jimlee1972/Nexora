@@ -8,8 +8,9 @@ requires `NEXORA_ENABLE_LARGE_WORLD`; its source/test are stripped when that fea
 
 With Large World enabled, `NavMeshCharacterNavigation` owns up to 64 registered agent goals and
 followers, one NavigationQueryScheduler with a shared 1..32 dispatch/outstanding budget, and at
-most 64 query tickets **including cancelled/orphaned tickets until terminal publication**. Use one
-coordinator per navigation/world and one borrowed Core pool lifetime; both must outlive it. Workers
+most 64 query tickets **including cancelled/orphaned tickets until terminal results are drained**.
+Use one coordinator per navigation/world and one borrowed Core pool lifetime. The navigation/world
+and pool must outlive the coordinator. Workers
 own only existing scheduler snapshots/results, never this owner or borrowed character pointers.
 Destruction requests cancellation without waiting; retire pool work before unloading module code.
 AI remains Core-only, Runtime gains no reverse dependency, and the existing eight configured
@@ -54,8 +55,8 @@ counts do not promise milliseconds, allocations or production crowd scale. ✅
 passed both selected Linux client modes at `480a7f43` in [manual Cloud Action 47335750232](https://github.com/jimlee1972/Nexora/actions/runs/47335750232);
 all four passed 218 required executions with zero skips/failures/errors. The
 [source-bound receipt](../../Tests/Hardening/navmesh-goals-native-acceptance-2026-12-04.json)
-retains actual successful jobs and verified artifact/SDK identities. Production movement quality, root-motion/action orchestration, physical/non-Linux and
-full V2-M7 remain open.
+retains actual successful jobs and verified artifact/SDK identities. Production movement quality,
+root-motion/action orchestration, physical/non-Linux and full V2-M7 remain open.
 
 ## Owning surface-to-character follower
 
