@@ -1,0 +1,108 @@
+"""Exact-source manual native skinning / offline Metal acceptance; never a local preflight."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import xml.etree.ElementTree as ET
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def require(value, message):
+    if not value:
+        raise ValueError(message)
+
+
+def clean_source(expected):
+    require(re.fullmatch('[0-9a-f]{40}', expected), 'immutable source required')
+    subprocess.run(['git', '-C', str(ROOT), 'diff', 'HEAD', '--quiet'], check=True)
+    actual = subprocess.check_output(['git', '-C', str(ROOT), 'rev-parse', 'HEAD'], text=True).strip()
+    require(actual == expected, 'source changed')
+
+
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def run(args):
+    clean_source(args.source_sha)
+    recipe_path = ROOT / 'Tools/Hardening/GpuSkinningAcceptance.json'
+    recipe = json.loads(recipe_path.read_text())['profiles'][args.role]
+    build = args.build.resolve(strict=True)
+    cache = {}
+    for line in (build / 'CMakeCache.txt').read_text().splitlines():
+        if line.startswith(('#', '//')) or '=' not in line or ':' not in line.split('=', 1)[0]:
+            continue
+        key, value = line.split('=', 1)
+        cache[key.split(':', 1)[0]] = value
+    require(Path(cache['CMAKE_HOME_DIRECTORY']).resolve() == ROOT, 'foreign source tree')
+    require(cache.get('NEXORA_LINK_MODE') == args.link_mode and cache.get('CMAKE_BUILD_TYPE') == 'Development', 'configured profile mismatch')
+    for key, value in recipe['cache'].items():
+        require(cache.get(key) == value, 'missing required feature: ' + key)
+    require((args.role == 'metal-compile') == (sys.platform == 'darwin'), 'host role mismatch')
+    output = build / 'skinning-acceptance'
+    output.mkdir(exist_ok=True)
+    sdk = json.loads((output / 'sdk.json').read_text())
+    require(sdk['slang_version'] == '2026.18' and sdk['gpu_execution'] is False, 'missing SDK identity')
+    shaders = {}
+    kinds = ['spv', 'metal'] + (['dxil'] if sys.platform == 'win32' else [])
+    if args.role == 'metal-compile':
+        kinds += ['air']
+    for kind in kinds:
+        path = build / 'Shaders' / ('ComputeSkinning.' + kind)
+        data = path.read_bytes()
+        require(len(data) > 20, 'missing/empty skinning artifact: ' + kind)
+        if kind == 'spv':
+            require(data[:4] == b'\x03\x02\x23\x07', 'invalid SPIR-V container')
+        if kind == 'dxil':
+            require(data[:4] == b'DXBC', 'invalid DXIL container')
+        if kind == 'metal':
+            require('computeMain' in data.decode() and 'isfinite' in data.decode(), 'missing MSL entry/finite guards')
+        shaders[kind] = {'bytes': len(data), 'sha256': digest(path)}
+    registry = json.loads(subprocess.check_output(['ctest', '--test-dir', str(build), '--show-only=json-v1'], text=True))
+    registered = [test['name'] for test in registry['tests']]
+    required = recipe['tests']
+    require(all(registered.count(name) == 1 for name in required), 'missing/duplicate required test')
+    report = output / 'tests.xml'
+    expression = '^(' + '|'.join(re.escape(name) for name in required) + ')$'
+    subprocess.run(['ctest', '--test-dir', str(build), '--output-on-failure', '--no-tests=error',
+                    '--parallel', '2', '-R', expression, '--output-junit', str(report)], check=True, timeout=1200)
+    tree = ET.parse(report).getroot()
+    cases = list(tree.iter('testcase'))
+    require(len(cases) == len(required) and {c.get('name') for c in cases} == set(required), 'JUnit set mismatch')
+    require(not any(list(tree.iter(tag)) for tag in ['skipped', 'failure', 'error']), 'required test skipped or failed')
+    native = None
+    if args.role == 'native':
+        case = next(c for c in cases if c.get('name') == 'gpu_skinning.native_compute')
+        lines = [line for line in (case.findtext('system-out') or '').splitlines() if line.startswith('GPU_SKINNING_NATIVE ')]
+        require(len(lines) == 1, 'missing actual native result')
+        native = {k: int(v) for k, v in (field.split('=', 1) for field in lines[0].split()[1:])}
+        require(native['backend'] == (1 if sys.platform == 'win32' else 2) and native['software'] == 1,
+                'required actual native software backend mismatch')
+        require(native['oracle_cases'] == 7 and native['guard_cases'] == 6 and native['dispatches'] >= 13, 'incomplete GPU oracle/guard execution')
+    metal_sdk_version = (output / 'metal-sdk-version.txt').read_text().strip() if args.role == 'metal-compile' else None
+    require(args.role != 'metal-compile' or metal_sdk_version, 'missing actual Apple SDK version')
+    clean_source(args.source_sha)
+    summary = {'schema_version': 1, 'source_sha': args.source_sha, 'recipe_sha256': digest(recipe_path),
+               'role': args.role, 'host': sys.platform, 'link_mode': args.link_mode, 'tests': required,
+               'status': 'passed_selected_current_source_profile', 'native_gpu_executed': native is not None,
+               'metal_gpu_executed': False, 'metal_shader_compiled_offline': args.role == 'metal-compile',
+               'metal_sdk_version': metal_sdk_version, 'physical_performance_accepted': False, 'full_v2_accepted': False,
+               'native': native, 'sdk': sdk, 'shader_artifacts': shaders,
+               'source_sha256': digest(ROOT / 'Shaders/ComputeSkinning.slang'),
+               'abi_sha256': digest(ROOT / 'Engine/RHI/include/Nexora/RHI/SkinningABI.inc')}
+    (output / 'summary.json').write_text(json.dumps(summary, indent=2) + '\n')
+    print(json.dumps(summary, sort_keys=True))
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--build', type=Path, required=True)
+    parser.add_argument('--source-sha', required=True)
+    parser.add_argument('--link-mode', choices=['Modular', 'Monolithic'], required=True)
+    parser.add_argument('--role', choices=['native', 'metal-compile'], required=True)
+    run(parser.parse_args())

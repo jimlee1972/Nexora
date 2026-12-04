@@ -1,0 +1,75 @@
+# Native compute skinning contract
+
+`Nexora::GpuSkinning` optionally composes Foundation-only Animation palettes with RHI compute.
+`NEXORA_ENABLE_GPU_SKINNING=ON` enables it (default OFF); missing Animation, headless and Shipping
+Minimal/Dedicated force it OFF. Shipping Full supports Monolithic. Animation retains no RHI edge;
+Runtime/Renderer gain no implicit dependency or second animation authority. The module links only
+Animation/RHI; it adds no stable C/plugin ABI, gameplay event, pose sampling or root-motion owner.
+
+`Pack(skeleton, vertices, CharacterPoseFrame)` owns an immutable upload slab. It requires matching
+nonzero skeleton identity, 1..4096 vertices, 1..256 palette matrices and an equal joint count.
+Each vertex carries position, normal, four indices and four weights. Position/normal/matrix scalars
+must be finite with magnitude<=1,000,000; source normal length must exceed1e-10. Weights are finite
+0..1 with sum within1e-4 of unity, then normalized; positive weights require in-range bone indices.
+Zero-weight indices are ignored and canonicalized to0. Source normals are normalized and signed
+zero canonicalized. Sources may be released after packing; copying owns bytes, moving transfers
+storage and moved-from packets cannot dispatch. Failed validation publishes no packet and leaves
+older owning packets intact. Standard allocation exceptions may propagate.
+
+Palettes are row-major affine float32 matrices with exact final row(0,0,0,1). The packer computes
+3x3 inverse-transpose normal matrices using double intermediates; singular matrices or nonfinite/
+magnitude>1,000,000 inverse coefficients reject. Nonuniform scale and reflected affine matrices are
+admitted numerically; mesh topology/winding and material policy remain the consuming renderer's job.
+CharacterPoseFrame root_motion is deliberately ignored: only the already resolved in-place palette
+is consumed, so GPU deformation never applies authored displacement again.
+
+`Nexora/RHI/SkinningABI.inc` is the shared little-endian IEEE-float32 C++/Slang ABI v1. Its8-word
+header contains input magic/version, active vertex/joint counts, fixed input/output word counts and
+two zero reserved words. Each of256 joint slots holds16 position-matrix words and12 padded normal-
+matrix words; each of4096 vertex slots holds3 position,3 normal,4 index and4 weight words. The fixed
+slab is64520 words/258080 bytes. DX12 root descriptors provide no buffer length query; all native
+adapters therefore require the complete fixed allocation before dispatch. The output slab is32772
+words/131088 bytes:4 header words then4096 32-byte vertices (position3,normal3,flags,reserved0).
+The pass adds16 output canary words; inactive vertices/canaries remain untouched. Fixed uploads and
+per-dispatch allocations are explicit bounded reference costs, not a throughput/latency claim.
+
+The baseline LinearBlendSkinning variant appends to the existing compute enum without renumbering
+older recipes or raising their shader-model requirements. Native Vulkan, DX12 and Metal select the
+explicit generated SPIR-V/DXIL/MSL artifact. Slang2026.18 uses precise floating-point mode; Metal's
+runtime compiler disables fast math. Source/ABI/compiler/binary hashes accompany cloud evidence.
+Host-supplied artifact paths remain trusted development configuration, not a signed shader-package
+or content-security boundary. The validation backend refuses to simulate this native kernel.
+
+One compute thread per group deforms one vertex; typed Dispatch submits exactly the active count.
+Native admission requires1..4096 X groups, Y/Z=1, four distinct live bindings and full input/output
+sizes. Vulkan/Metal retain immutable buffer revisions through submission; DX12 uses its existing
+buffer snapshots. Stale CPU writes, destroyed/recreated resources and aliases reject before native
+execution. Raw shader headers/counts/reserved words are checked before indexing, and positive bone
+indices are checked before palette access. Invalid layouts write output magic/zero counts/status1
+only; valid layouts have status0. Invalid raw vertex/matrix data produces zero values with flags2.
+A blended normal with squared length<=1e-20 produces zero normal with flags1; ordinary vertices use
+flags0. Normal/material fallback policy belongs to the consumer. Raw callers must dispatch the
+full active count; the typed pass guarantees it. These bounds do not sandbox a native driver.
+
+`SkinningPass` borrows a healthy implemented/enabled native compute device and owns a reusable
+pipeline. Dispatch uploads a copied slab and output initialization, binds the four buffers and
+submits on the existing graphics queue; production code performs no readback. It returns an owning
+SkinnedMesh exposing a borrowed RHI buffer, vertex offset16, stride32 and active count. This does
+not issue a mesh draw or create another renderer. Results keep input/output/scratch/pipeline state
+alive even after the pass is destroyed. Device and native code must outlive every pass/result.
+
+All methods/destruction are caller-serialized, externally synchronized and non-reentrant. Current
+backend Submit behavior is retained; no asynchronous queue/timeline or realtime claim is added.
+Submission is the original compute fence; Ready checks the latest retained fence. Every later
+submitted GPU consumer of Buffer must call RetainUntil with its actual same-device completion
+value. Values must be positive/monotonic; the caller authenticates their device identity. Keep the
+result alive while recording and through abandoned-list destruction/submission. The buffer is
+borrowed: never destroy it or retain an untracked consumer. Result retirement waits when necessary
+before freeing native buffers; it may block and requires a healthy device. Submission failure
+attempts a device drain and propagates RHI errors. Hosts own device-loss recovery and shutdown.
+
+[Native and portable validation](../../Tests/GpuSkinning/gpu-skinning-validation.md) is pending.
+The authored scope separates Linux/Windows native software execution from macOS C++/offline Metal
+compilation. Metal device execution, physical-GPU quality/performance, GPU pose sampling, general
+mesh draw/RenderGraph batching, authoring/cook/plugin integration, broader animation profiles and
+full V2-M8/GFX gates remain open. No Showcase, 2D or Editor work is included.

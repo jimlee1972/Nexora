@@ -1196,3 +1196,16 @@ Successful `CreateDeviceWithOptions` records the latest created backend/vendor/d
 the active Core diagnostic session's bounded `context.txt`. This is a last-creation observation
 (including probes), not proof that the device is currently presenting. Diagnostic I/O cannot
 propagate an exception or change device ownership, lifetime or admission behavior.
+
+
+## Optional linear blend skinning compute
+
+The appended LinearBlendSkinning recipe uses the shared [SkinningABI](include/Nexora/RHI/SkinningABI.inc)
+fixed input/output slabs. Vulkan/DX12/Metal admit four distinct live bindings, fixed sizes and bounded
+X-only groups; Vulkan/Metal add this recipe to immutable revision snapshots, while DX12 retains its
+existing buffer tracking. Native artifact routes preserve baseline compute profiles; validation
+refuses GPU simulation. The optional [GpuSkinning owner](../GpuSkinning/README.md) supplies copied
+palettes/inverse-transpose normals, submission/lifetime ownership and an explicit borrowed output
+buffer without production readback. [Native acceptance](../../Tests/GpuSkinning/gpu-skinning-validation.md)
+is pending. Native queue separation/async retirement, full parallel graphics/GFX and physical/Metal
+execution gates remain open.

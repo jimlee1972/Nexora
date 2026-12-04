@@ -1,4 +1,5 @@
 #include "ComputeReferenceArtifact.h"
+#include "Nexora/RHI/SkinningABI.h"
 #include "Nexora/RHI/SpirvArtifact.h"
 #if !defined(NEXORA_ENABLE_NATIVE_BACKENDS)
 #error "VulkanDevice.cpp requires NEXORA_ENABLE_NATIVE_BACKENDS"
@@ -2111,7 +2112,7 @@ void VulkanCommandList::DrawIndirect(std::uint32_t command_count) {
 }
 
 void VulkanCommandList::SnapshotReferenceBuffers() {
-  if (!IsModernComputeReference(compute_shader_))
+  if (!UsesImmutableComputeBuffers(compute_shader_))
     return;
   std::lock_guard lock{device_.mutex_};
   for (std::size_t slot = 0; slot < storage_buffers_.size(); ++slot) {
@@ -2139,6 +2140,12 @@ void VulkanCommandList::Dispatch(std::uint32_t groups_x, std::uint32_t groups_y,
        device_.ValidateBuffer(storage_buffers_[0]).descriptor.size < 128 ||
        device_.ValidateBuffer(storage_buffers_[1]).descriptor.size < 32))
     throw std::logic_error("modern reference requires one group and distinct 128/32-byte buffers");
+  if (compute_shader_ == ComputeShaderVariant::LinearBlendSkinning &&
+      (groups_x > skinning::MaximumVertices || groups_y != 1 || groups_z != 1 ||
+       !skinning::DistinctBindings(storage_buffers_) ||
+       device_.ValidateBuffer(storage_buffers_[0]).descriptor.size < skinning::InputBytes ||
+       device_.ValidateBuffer(storage_buffers_[1]).descriptor.size < skinning::OutputBytes))
+    throw std::logic_error("skinning requires bounded X dispatch and distinct fixed ABI buffers");
   SnapshotReferenceBuffers();
   const auto descriptors = SnapshotComputeBindings();
   device_.functions_.CmdBindDescriptorSets(command_buffer_, VK_PIPELINE_BIND_POINT_COMPUTE,
