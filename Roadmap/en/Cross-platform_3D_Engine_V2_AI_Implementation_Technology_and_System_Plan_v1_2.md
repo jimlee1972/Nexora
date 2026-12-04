@@ -2731,12 +2731,12 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > Production movement/avoidance, root-motion/action orchestration, physical/non-Linux and full V2-M7 remain open.
 
 
-> **Core-only CPU capture encoder implemented; native acceptance pending (2026-12-04):**
+> **✅ Core-only CPU capture encoder Linux reference accepted (2026-12-04):**
 > Default-OFF MediaEncoder consumes bounded opaque RGBA/CFR and optional normalized PCM, using real
 > system libx264/AAC and a capped seekable memory-only MP4 writer with full codec/trailer drain.
 > One copied Core job/ready slot retains cancellation/epoch lifetime; workers never borrow owner.
 > Explicit headless export has no Runtime/Renderer/RHI;12 optional/shared-SDK/missing-SDK source
-> graphs and actual native/CLI pixel/PCM/PTS/worker cases enter79 client/38 headless per mode (234 total),
-> pending manual acceptance. See [contract and validation](../../Tests/MediaEncoder/capture-encoder-validation.md).
+> graphs and actual native/CLI pixel/PCM/PTS/worker cases passed at `58b899cb` in manual
+> Action `47344933436`:79 client/38 headless per mode (234 total), zero skips/failures/errors. See [contract and validation](../../Tests/MediaEncoder/capture-encoder-validation.md).
 > Hosts retain acquisition/readback/clock authority. Physical/non-Linux, hardware/live/production
 > encoders, arbitrary A/V clocks/gapless editing and full V2-M9 remain open.

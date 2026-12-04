@@ -280,4 +280,6 @@ pixel/PCM/PTS proofs and12 SDK/source/refusal graphs to all four profiles. Its d
 brings the catalog to41 acyclic modules and supports explicit headless CPU export without Runtime/
 RHI; it shares only the existing private FFmpeg SDK with MediaDecoder. The selected manual matrix
 now requires79 client/38 headless per mode (234 executions), retaining all prior218 requirements;
-current-source native acceptance is pending. Physical/HW/readback/live/full V2-M9 remain open.
+these passed ✅ at `58b899cb` in [manual Cloud Action 47344933436](https://github.com/jimlee1972/Nexora/actions/runs/47344933436), zero skips/failures/errors.
+The [source-bound receipt](../../Tests/Hardening/capture-encoder-native-acceptance-2026-12-04.json) retains actual jobs, artifact/SDK hashes,
+full per-test proof logs and independent MP4/pixel/PCM verification. Physical/HW/readback/live/full V2-M9 remain open.

@@ -1109,7 +1109,8 @@ host-acquired RGBA/PCM and writes actual memory-only H264/AAC MP4 with cancellab
 `NEXORA_ENABLE_MEDIA_ENCODER` controls that SDK/module independently of Runtime's opaque texture-ID
 `ICaptureEncoder` boundary. The host retains acquisition/readback/resource/capture-clock authority;
 Runtime gains no codec dependency. [Native/CLI/worker validation](../../Tests/MediaEncoder/capture-encoder-validation.md)
-is pending; physical/platform/hardware/live capture and full V2-M9 remain open.
+passed ✅ at `58b899cb` in [manual Cloud Action 47344933436](https://github.com/jimlee1972/Nexora/actions/runs/47344933436),234 required executions across
+four profiles, zero skips/failures/errors. Physical/platform/hardware/live capture and full V2-M9 remain open.
 
 The optional [MediaStreaming adapter](../MediaStreaming/README.md) now implements bounded real curl
 VOD transport, restricted HLS/DASH catalogs, measured-throughput ABR and seek-epoch encoded handoff
