@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Pure mock/SQLite guards; never starts a worker, service or cook command."""
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 import json
 import os
 from pathlib import Path
@@ -81,7 +82,7 @@ class EvidenceTests(unittest.TestCase):
     def test_queue_snapshot_is_bounded_public_and_read_only(self):
         database = self.fixture / 'service/artifacts.sqlite3'
         database.parent.mkdir()
-        with sqlite3.connect(database) as db:
+        with closing(sqlite3.connect(database)) as db, db:
             db.execute('CREATE TABLE jobs(id,state,attempt,worker,deadline,address,error,request,lease)')
             db.executemany('INSERT INTO jobs VALUES(?,?,?,?,?,?,?,?,?)',
                            [(str(i), 'running', 1, self.token, 3.0, None, 'f' * 32,
@@ -97,6 +98,7 @@ class EvidenceTests(unittest.TestCase):
         self.assertNotIn('private-', json.dumps(value))
         self.assertEqual(queue['rows'][0]['worker'], '<redacted-token>')
         self.assertEqual({p.suffix for p in self.evidence.directory.iterdir()}, {'.json'})
+        database.unlink()  # Windows requires both writer and read-only observer handles closed.
 
     def test_foreign_database_symlink_rejected(self):
         foreign = self.root / 'foreign.sqlite3'

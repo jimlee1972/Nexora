@@ -74,3 +74,14 @@ postmortems and an independent wrong-credential control. Local11 pure mock/SQLit
 actual hosted Windows control acceptance, final-source full CI and PR858 delivery are pending.
 A later pass proves only its own source/conditions and does not classify this original failure,
 close separate readiness issue `nexora-y99`, or close any full Editor/V2 milestone.
+
+Initial diagnostic source `2b8ab9344108036fd9f84c182bdbc9301c19e853`, manual
+[run47261900248](https://github.com/jimlee1972/Nexora/actions/runs/47261900248), attempt1,
+job144803119616: the original positive worker fixture passes and actual wrong-token control
+observes401/exit1, preserves the original assertion, and verifies two retained JSON files after
+fixture deletion. The run nevertheless **fails**: the new pure guard's own SQLite writer context
+commits without closing its handle, producing Windows `PermissionError` during temporary-directory
+cleanup. This is a classified defect in the added mock fixture, not evidence about the older85fa
+worker failure. The fixture now uses `closing` around its transaction and explicitly unlinks the
+database after snapshot checks. Corrected-source hosted acceptance remains pending; the initial
+failed diagnostic attempt is retained without rerun/cancellation.
