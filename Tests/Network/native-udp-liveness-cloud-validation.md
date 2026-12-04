@@ -1,4 +1,4 @@
-# Native UDP liveness cloud acceptance — pending
+# Native UDP liveness cloud acceptance — selected cloud reference accepted ✅
 
 The original manual [Build46894753044](https://github.com/jimlee1972/Nexora/actions/runs/46894753044)
 at `be81a2c8f894934e2b4bcdeddfeec3b0bc68eb9c` failed macOS mimalloc
@@ -26,7 +26,17 @@ Each profile runs19 exact cases: all18 Network portable/native IPv4/IPv6/DTLS/pr
 diagnostics contracts and Core runtime allocator checks. IPv6 or DTLS skip is a failure in this
 focused gate. It then invokes the unchanged network.native_udp case50 additional times, each with
 its own exact one-case JUnit report/log and complete heartbeat proof. Per profile69 executions,
-four profiles276. Four regular Linux cloud profiles retain240 requirements; combined516 are pending.
+four profiles276. Four regular Linux cloud profiles retain240 requirements; combined516 passed ✅ at exact source `b011230e136c84bd93d8e0733f5811a3f017e17e` in
+[manual Cloud Action 47369751363](https://github.com/jimlee1972/Nexora/actions/runs/47369751363), zero selected skips/failures/errors. Four actual mimalloc/OpenSSL
+profiles each passed19 required cases plus50 exact UDP repeats; all51 original UDP executions per
+profile retained the same deadlines/pacing and bounded-control proofs. Eight artifacts independently
+verified exact source/recipes/test registries/JUnit/log hashes/SDK/source identities and GitHub ZIP
+SHA256 metadata, retaining earlier codec/nav/ONNX/ICU/Recast/GPU-packet/stripping requirements.
+Actual macOS unpaced diagnostics reproduced `Monolithic:8/50 closures; Modular:1/50 closures` while keeping their failures outside accepted
+native test counts. Measured ticks/elapsed times remain in the [durable receipt](../Hardening/native-network-macos-liveness-acceptance-2026-12-04.json).
+The fixture advanced its synthetic timeout before native kernel traffic could be delivered; the
+existing pacing fix is now directly measured and accepted on macOS. [PR907](https://github.com/jimlee1972/Nexora/pull/907)
+merged as `93c23276e9b289a5e6fdc800a32eb5467073c784` with the identical tested tree. Production transport is unchanged.
 
 A separate bounded `--idle-unpaced-probe` diagnostic replays50 old-style unpaced100-tick experiments
 on actual native sockets and records closure tick/real elapsed microseconds. Observed closure is
