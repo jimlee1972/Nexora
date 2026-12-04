@@ -6,9 +6,9 @@ requires `NEXORA_ENABLE_LARGE_WORLD`; its source/test are stripped when that fea
 
 ## Bounded asynchronous goal coordination
 
-With Large World enabled, `NavMeshCharacterNavigation` owns up to64 registered agent goals and
-followers, one NavigationQueryScheduler with a shared1..32 dispatch/outstanding budget, and at
-most64 query tickets **including cancelled/orphaned tickets until terminal publication**. Use one
+With Large World enabled, `NavMeshCharacterNavigation` owns up to 64 registered agent goals and
+followers, one NavigationQueryScheduler with a shared 1..32 dispatch/outstanding budget, and at
+most 64 query tickets **including cancelled/orphaned tickets until terminal publication**. Use one
 coordinator per navigation/world and one borrowed Core pool lifetime; both must outlive it. Workers
 own only existing scheduler snapshots/results, never this owner or borrowed character pointers.
 Destruction requests cancellation without waiting; retire pool work before unloading module code.
@@ -22,7 +22,7 @@ this work accounting too. Remove/re-add cannot inherit a prior request identity.
 clears the unreachable/failed latch and cancels an active path/query; no setter moves an actor.
 
 After host StreamingManager/streamer synchronization, call `Update` once per increasing tick with
-at most64 distinct registered IDs and distinct nonnull borrowed actor pointers, common immutable
+at most 64 distinct registered IDs and distinct nonnull borrowed actor pointers, common immutable
 physics/controller, running pool, seconds in (0,.25] and valid follower settings/finite bounded
 actor position/velocity. Pool replacement, repeated/backward ticks or invalid/aliased batches
 refuse before collection or actor/clock mutation. Missing batch agents cancel/suspend followers
@@ -49,9 +49,12 @@ avoidance or physics mutation is inferred; host owns occupied pins and movement 
 
 Goal lookup, current geometry projection, graph snapshot/copy, result validation and follower
 funnels are synchronous bounded caller work outside the streamer's work-count budget. These
-counts do not promise milliseconds, allocations or production crowd scale. [Actual worker/goal/
-motor/backpressure validation](../../Tests/Runtime/navmesh-navigation-goals-validation.md) is
-pending. Production movement quality, root-motion/action orchestration, physical/non-Linux and
+counts do not promise milliseconds, allocations or production crowd scale. ✅
+[Actual worker/goal/motor/backpressure validation](../../Tests/Runtime/navmesh-navigation-goals-validation.md)
+passed both selected Linux client modes at `480a7f43` in [manual Cloud Action 47335750232](https://github.com/jimlee1972/Nexora/actions/runs/47335750232);
+all four passed 218 required executions with zero skips/failures/errors. The
+[source-bound receipt](../../Tests/Hardening/navmesh-goals-native-acceptance-2026-12-04.json)
+retains actual successful jobs and verified artifact/SDK identities. Production movement quality, root-motion/action orchestration, physical/non-Linux and
 full V2-M7 remain open.
 
 ## Owning surface-to-character follower

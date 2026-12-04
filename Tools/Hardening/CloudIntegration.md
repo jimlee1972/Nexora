@@ -266,7 +266,9 @@ retains four actual successful jobs and verified artifact/SDK identities. Full p
 
 The [bounded asynchronous goal coordinator](../../Tests/Runtime/navmesh-navigation-goals-validation.md)
 adds actual shared-budget Core goal replacement/cancellation, stale automatic replan, deny-all-action
-surface consumption, failed-key latching and64-ticket/orphan/backpressure/teardown cases in both
+surface consumption, failed-key latching and 64-ticket/orphan/backpressure/teardown cases in both
 clients. Updated eight configured source graphs run in all four profiles. The manual matrix now
-requires75 client/34 headless per mode (218 executions), retaining all prior216 requirements;
-current-source native acceptance is pending. Full production/action/root-motion/device gates stay open.
+requires 75 client/34 headless per mode (218 executions), retaining all prior 216 requirements;
+these passed ✅ at `480a7f43` in [manual Cloud Action 47335750232](https://github.com/jimlee1972/Nexora/actions/runs/47335750232), zero skips/failures/errors.
+The [source-bound receipt](../../Tests/Hardening/navmesh-goals-native-acceptance-2026-12-04.json)
+retains four actual successful jobs and verified artifact/SDK identities. Full production/action/root-motion/device gates stay open.
