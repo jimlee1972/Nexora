@@ -110,8 +110,8 @@ Core AI still has no Runtime dependency.
 
 `NavMeshStreaming.h` adds a bounded cooked-surface profile rather than treating the earlier node
 or Runtime gameplay `NavPoint` graph as a polygon mesh. It stays in AI → Core; no Renderer,
-Runtime, resource-manager dependency or new module/feature gate is introduced. Code and authored
-`ai.navmesh_streaming` tests currently have static checks only. See
+Runtime, resource-manager dependency or new module/feature gate is introduced. Selected Linux
+native streaming and current graph/query regressions have source-bound acceptance. See
 [validation status](../../Tests/AI/navmesh-streaming-validation.md); production V2-M7 remains open.
 
 `NavMeshTile` owns 1–1,024 finite vertices and 1–512 XZ-counterclockwise triangles. Coordinates are
@@ -326,6 +326,8 @@ NavMeshStreamer delegates catalog replacement on the caller; workers still own o
 immutable load/query snapshots. The optional Runtime owner admits only mapped endpoint tiles and
 checks readiness for every face/anchor before resolving a typed route. Its source/catalog policy
 cannot publish an action through an unselected tile awaiting bounded physical retirement.
-[Graph/worker/Runtime validation](../../Tests/AI/navmesh-offmesh-validation.md) is pending.
+✅ [Graph/worker/Runtime validation](../../Tests/AI/navmesh-offmesh-validation.md) passed all four
+selected Linux profiles at `7a43a067`; both clients passed actual Runtime file/residency action
+gates (188 total required executions, zero skips/failures/errors).
 Recast/cook/import, clearance/dynamic obstacles, agent/action/character execution, traversal costs,
 production authoring/serialization and full V2-M7 remain open.

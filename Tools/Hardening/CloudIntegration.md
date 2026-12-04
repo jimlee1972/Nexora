@@ -196,5 +196,8 @@ The existing FFmpeg SDK is retained with an explicit5.1+ floor for regular chann
 The [typed NavMesh off-mesh route](../../Tests/AI/navmesh-offmesh-validation.md) adds directed and
 bidirectional catalog/anchor graphs, explicit surface/action handoffs, atomic/quota/stale/snapshot
 cases in all four profiles, plus actual Runtime file/residency/late-retirement gates in both clients.
-Its188-case exact-source matrix is pending,66client/28headless per link mode; the historical184-case
+Its188-case exact-source matrix passed ✅ at `7a43a067` in manual
+[Cloud Action47304780899](https://github.com/jimlee1972/Nexora/actions/runs/47304780899),66client/28headless per link mode,
+zero skips/failures/errors. The [source-bound receipt](../../Tests/Hardening/navmesh-offmesh-native-acceptance-2026-12-04.json)
+retains all four actual successful jobs and artifact/SDK identities; the historical184-case
 AAC acceptance retains its source/recipe and independent PCM scope.

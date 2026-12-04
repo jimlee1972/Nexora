@@ -72,4 +72,5 @@ unselected endpoints immediately even while their physical tiles remain resident
 Resolve stays surface-only and refuses action paths. Gameplay alone decides whether/when/how to
 execute the opaque traversal action; this owner never moves a character or flattens a gap into a
 walk. [Native worker/file/residency route validation](../../Tests/AI/navmesh-offmesh-validation.md)
-is pending. Agent ability/collision/animation, clearance/cooking/obstacles and full V2-M7 remain open.
+passed ✅ both selected Linux client link modes; all four profiles passed graph/action/snapshot
+cases. Agent ability/collision/animation, clearance/cooking/obstacles and full V2-M7 remain open.
