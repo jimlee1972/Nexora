@@ -1,5 +1,20 @@
 # Nexora 圖形化 Editor Roadmap
 
+### Linux 收據 reader 已交付與原生關閉後續（2026-12-04）
+
+✅ 已驗證 source8c291 經 PR853 以相同樹交付為089846f4。完整手動 Build47213065641
+共23工作成功／一項預期選用跳過；當前附件 audits47229184884／47229331359 及 log audit
+47229438324 各通過38項解析檢查。兩份 Linux 附件各核對8份JSON／35張圖片位元組雜湊、
+SDK33／reimport70 與原有四個乾淨程序範圍；完整清單為 Linux614＝613通過／字型跳過、
+Editor301/301、Windows525＝524通過／字型跳過、macOS494＝493通過／字型跳過，
+全部21個 Linux 程序範圍乾淨。Cloud88項／零跳過、ASan／TSan 與三平台 mimalloc 通過。
+原始09febe／c1失敗，以及尚未證實的畫面／原生OS2x／實體／乾淨主機／完整父項維持原狀。
+詳見[依序證據](../../Tools/Build/evidence/EditorWorkflow/ED-WF-05-08-09-Hosted-2026-12-03.md)。
+
+獨立的「編譯器仍存活時原生關閉」案例與專用收據目錄已實作，具有純程序身分／附件負面
+檢查；聚焦原生與最終來源 CI 驗收仍待實跑。原有 SDK33 的 Stop 後再關閉不算此新驗收。
+詳見[範圍紀錄](../../Tools/Build/evidence/EditorWorkflow/Native-Compiler-Close-2026-12-04.md)。
+
 ### 最新已交付原生來源與待驗證 reader 整合（2026-12-03）
 
 ✅ Sourcee01 的完整 Build47185374084 與唯讀 log audit47205324628 成功；自身 PR856 已以
@@ -26,8 +41,7 @@ Runtime 導航與88項 cloud recipe，整合後來源仍須重新通過手動 CI
 ✅ 唯讀 audit47150631218 已核對原始 source09febe 完整原生日誌清單：Linux desktop
 613項中612通過／一項字型跳過、獨立 Editor301/301，以及十／十一個乾淨程序範圍。
 原始完整 Build47127026154 仍**失敗**：Windows522項中520通過／一項字型跳過／一項
-ray失敗；21個工作通過、一個選用工作跳過，Windows與彙總失敗。PR853維持草稿，
-不具合併資格。✅ 獨立診斷 source4ece7e11 的手動 run47158565788 通過六個案例，
+ray失敗；21個工作通過、一個選用工作跳過，Windows與彙總失敗。PR853 的09febe來源仍不具合併資格。✅ 獨立診斷 source4ece7e11 的手動 run47158565788 通過六個案例，
 每種 barrier 模式30列實際原生輸入讀回皆相符；最終來源完整 CI 仍待完成，這不構成
 根因修復。詳見
 [來源綁定紀錄](../../Tools/Build/evidence/Renderer-Ray-Input-Readback-2026-12-03.md)。

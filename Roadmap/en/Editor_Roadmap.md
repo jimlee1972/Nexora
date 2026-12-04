@@ -1,5 +1,21 @@
 # Nexora Graphical Editor Roadmap
 
+### Delivered Linux receipt reader and native-close follow-up (2026-12-04)
+
+✅ Qualified source8c291 is delivered by PR853 as089846f4 with an identical tree. Full manual
+Build47213065641 succeeds23 jobs/one expected optional skip; current archive audits47229184884/
+47229331359 and log audit47229438324 pass38 guards each. Both Linux archives verify8 JSON/35
+capture hashes, SDK33/reimport70 and original four clean scopes; complete inventories are
+Linux614=613 passed/font skip, Editor301/301, Windows525=524 passed/font skip, macOS494=493
+passed/font skip, with21 clean Linux process scopes. Cloud88/zero skips, ASan/TSan and all three
+mimalloc jobs pass. Original09febe/c1 failures and unproved image/nativeOS2x/physical/clean-host/
+full-parent gates remain open. See [ordered evidence](../../Tools/Build/evidence/EditorWorkflow/ED-WF-05-08-09-Hosted-2026-12-03.md).
+
+The independent native-close-while-compiler-alive case and its separate receipt directory are
+implemented with pure ownership/archive guards; focused/native/final-source CI acceptance is
+pending. It does not count the original SDK33 Stop-then-close as this new acceptance. See
+[the scoped record](../../Tools/Build/evidence/EditorWorkflow/Native-Compiler-Close-2026-12-04.md).
+
 ### Latest delivered native source and pending reader integration (2026-12-03)
 
 ✅ Sourcee01 full Build47185374084 and read-only log audit47205324628 succeed; own PR856 is
@@ -28,7 +44,7 @@ counts stay open/unchanged. See [source-bound evidence](../../Tools/Build/eviden
 Linux desktop612 passed/one font skip/613, dedicated Editor301/301, and ten/eleven clean process
 scopes. Original full Build47127026154 still **fails**: Windows520 passed/one font skip/one ray
 failure out of522;21 jobs passed, one optional job skipped, Windows and aggregate failed.
-PR853 remains draft and unqualified. ✅ Separate diagnostic source4ece7e11 manual run47158565788
+Source09febe of PR853 remains unqualified. ✅ Separate diagnostic source4ece7e11 manual run47158565788
 passes six cases and30 matching actual native input rows per barrier mode; final-source full CI
 remains pending. This does not establish a root-cause repair. See the
 [source-bound record](../../Tools/Build/evidence/Renderer-Ray-Input-Readback-2026-12-03.md).

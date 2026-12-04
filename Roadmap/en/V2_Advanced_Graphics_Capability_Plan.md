@@ -9,6 +9,22 @@ It brings the missing DirectX-era rendering capabilities into V2 delivery. V3 ma
 systems but is no longer their first-delivery target. This document plans implementation; it
 does not claim that planned native paths are available. Delivered contract changes are tracked below.
 
+### Delivered Linux receipt reader and native-close follow-up (2026-12-04)
+
+✅ Qualified source8c291 is delivered by PR853 as089846f4 with an identical tree. Full manual
+Build47213065641 succeeds23 jobs/one expected optional skip; current archive audits47229184884/
+47229331359 and log audit47229438324 pass38 guards each. Both Linux archives verify8 JSON/35
+capture hashes, SDK33/reimport70 and original four clean scopes; complete inventories are
+Linux614=613 passed/font skip, Editor301/301, Windows525=524 passed/font skip, macOS494=493
+passed/font skip, with21 clean Linux process scopes. Cloud88/zero skips, ASan/TSan and all three
+mimalloc jobs pass. Original09febe/c1 failures and unproved image/nativeOS2x/physical/clean-host/
+full-parent gates remain open. See [ordered evidence](../../Tools/Build/evidence/EditorWorkflow/ED-WF-05-08-09-Hosted-2026-12-03.md).
+
+The independent native-close-while-compiler-alive case and its separate receipt directory are
+implemented with pure ownership/archive guards; focused/native/final-source CI acceptance is
+pending. It does not count the original SDK33 Stop-then-close as this new acceptance. See
+[the scoped record](../../Tools/Build/evidence/EditorWorkflow/Native-Compiler-Close-2026-12-04.md).
+
 ## Native ray input diagnostic — 2026-12-03
 
 ✅ Sourcee01 full Build47185374084 and read-only log audit47205324628 succeed; own PR856 is

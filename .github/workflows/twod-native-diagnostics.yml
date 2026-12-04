@@ -9,6 +9,7 @@ on:
         options:
           - editor
           - ray-input
+          - compiler-close
   workflow_call:
     inputs:
       native_suite:
@@ -21,7 +22,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   native:
-    if: inputs.native_suite != 'ray-input'
+    if: inputs.native_suite != 'ray-input' && inputs.native_suite != 'compiler-close'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -158,7 +159,7 @@ jobs:
           if-no-files-found: warn
 
   windows-native:
-    if: inputs.native_suite != 'ray-input'
+    if: inputs.native_suite != 'ray-input' && inputs.native_suite != 'compiler-close'
     runs-on: windows-latest
     timeout-minutes: 45
     env:
@@ -217,4 +218,54 @@ jobs:
             build/windows-development/focused-native-tests.log
             build/windows-development/Testing/Temporary/LastTest.log
             build/windows-development/Tests/Editor/windows-build-workflow/
+          if-no-files-found: warn
+
+  linux-compiler-close:
+    name: Linux SDK compiler close
+    if: inputs.native_suite == 'compiler-close'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      SLANG_VERSION: 2026.18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: lukka/get-cmake@latest
+      - uses: mlugg/setup-zig@v2
+        with:
+          version: 0.17.1
+      - name: Install native test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes libvulkan1 libvulkan-dev mesa-vulkan-drivers vulkan-validationlayers libx11-dev xvfb xdotool glslang-tools libssl-dev python3-pil ripgrep
+      - name: Install pinned Slang
+        run: |
+          set -euo pipefail
+          nexora_slang_archive="$RUNNER_TEMP/slang-linux.tar.gz"
+          nexora_slang_root="$RUNNER_TEMP/nexora-slang"
+          curl --fail --location --retry 3 --output "$nexora_slang_archive" "https://github.com/shader-slang/slang/releases/download/v${SLANG_VERSION}/slang-${SLANG_VERSION}-linux-x86_64.tar.gz"
+          mkdir -p "$nexora_slang_root"
+          tar -xzf "$nexora_slang_archive" -C "$nexora_slang_root"
+          nexora_slang_candidates="$(rg --files --hidden --no-ignore "$nexora_slang_root" | rg '/slangc$')"
+          nexora_slang_compiler="${nexora_slang_candidates%%$'\n'*}"
+          test -n "$nexora_slang_compiler"
+          dirname "$nexora_slang_compiler" >> "$GITHUB_PATH"
+          "$nexora_slang_compiler" -v
+      - name: Configure the canonical graphical SDK host
+        run: cmake --preset linux-development -DNEXORA_ENABLE_2D=ON -DNEXORA_ENABLE_PHYSICS_2D=ON -DNEXORA_ENABLE_ZIG_GAMEPLAY=ON -DNEXORA_ENABLE_SLANG=ON -DNEXORA_ENABLE_VULKAN_BACKEND=ON -DNEXORA_ENABLE_EDITOR_GRAPHICAL_SHELL=ON -DNEXORA_BUILD_PROJECT_PLAYER=ON -DNEXORA_ENABLE_PROJECT_PLAYER_NATIVE=ON -DNEXORA_CRYPTOGRAPHY_BACKEND=OPENSSL
+      - name: Build the real Editor, SDK inspector and fixture
+        run: cmake --build --preset linux-development --target NexoraEditor NexoraProjectPlayer NexoraGameSpriteBuildTests --parallel 4
+      - name: Require and run ownership guards and native compiler close
+        run: |
+          ctest --preset linux-development -N -R '^editor\.(native_compiler_ownership|linux_script_compiler_close)$' | grep -q 'Total Tests: 2'
+          ctest --preset linux-development -V -R '^editor\.(native_compiler_ownership|linux_script_compiler_close)$' --output-log build/linux-development/compiler-close-native-tests.log
+          grep -q 'Native SDK compiler close: native-close exit0; actual owned Zig alive before close; no late admission' build/linux-development/compiler-close-native-tests.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: editor-native-compiler-close-diagnostics
+          path: |
+            build/linux-development/compiler-close-native-tests.log
+            build/linux-development/Testing/Temporary/LastTest.log
+            build/linux-development/artifacts/editor-native-compiler-close/
+            build/linux-development/artifacts/editor-native-compiler-close-process-scope/
           if-no-files-found: warn

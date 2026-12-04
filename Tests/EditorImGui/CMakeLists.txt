@@ -333,6 +333,9 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND Python3_EXECUTABLE)
   add_test(NAME editor.native_process_scope
     COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/NativeProcessScopeTests.py")
   set_tests_properties(editor.native_process_scope PROPERTIES TIMEOUT 30)
+  add_test(NAME editor.native_compiler_ownership
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/NativeCompilerOwnershipTests.py")
+  set_tests_properties(editor.native_compiler_ownership PROPERTIES TIMEOUT 30)
 endif()
 
 add_executable(NexoraCoreConsoleIngressTests CoreConsoleIngressTests.cpp)
@@ -1212,6 +1215,16 @@ if(NEXORA_ENABLE_2D AND NEXORA_XVFB_EXECUTABLE AND NEXORA_XDOTOOL_EXECUTABLE)
           --evidence-dir "${CMAKE_BINARY_DIR}/artifacts/editor-packaged-source-interleaved")
       set_tests_properties(editor.linux_packaged_source_interleaved PROPERTIES
         TIMEOUT 900 RUN_SERIAL TRUE LABELS "editor;twod;source;reload;reimport;vulkan;virtual-display")
+      add_test(NAME editor.linux_script_compiler_close
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/NativeProcessScope.py"
+          --name compiler-close --receipt-dir "${CMAKE_BINARY_DIR}/artifacts/editor-native-compiler-close-process-scope"
+          -- "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/LinuxScriptCompilerClose.py"
+          --editor "$<TARGET_FILE:NexoraEditor>" --fixture "$<TARGET_FILE:NexoraGameSpriteBuildTests>"
+          --xvfb "${NEXORA_XVFB_EXECUTABLE}" --xdotool "${NEXORA_XDOTOOL_EXECUTABLE}"
+          --zig "${NEXORA_ZIG_EXECUTABLE}"
+          --evidence-dir "${CMAKE_BINARY_DIR}/artifacts/editor-native-compiler-close")
+      set_tests_properties(editor.linux_script_compiler_close PROPERTIES
+        TIMEOUT 240 RUN_SERIAL TRUE LABELS "editor;twod;source;shutdown;vulkan;virtual-display")
     endif()
   endif()
 endif()
