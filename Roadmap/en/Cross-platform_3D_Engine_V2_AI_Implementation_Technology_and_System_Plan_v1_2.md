@@ -2720,12 +2720,12 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > typed action handoff, physical/non-Linux devices and full V2-M7 remain open.
 
 
-> **Bounded asynchronous navigation goals implemented; native acceptance pending (2026-12-04):**
-> AIIntegration owns up to64 goals/followers and64 retained query tickets, with one shared1..32
+> **✅ Bounded asynchronous navigation goals Linux reference accepted (2026-12-04):**
+> AIIntegration owns up to 64 goals/followers and 64 retained query tickets, with one shared 1..32
 > Core job budget. Latest goals coalesce behind actual cancelled/orphaned ticket retirement;
 > request/goal/world identity refuses late results, and actual-foot/node/goal/generation failure
 > keys prevent retry storms. Deny-all-action surface paths drive existing actual motor followers;
 > stale/demand/deviation automatically replans without synchronous search. Real gated-worker/
-> Runtime/file/64-agent/backpressure/teardown cases enter75 client/34 headless per mode (218 total),
-> pending manual acceptance. See [contract and validation](../../Tests/Runtime/navmesh-navigation-goals-validation.md).
+> Runtime/file/64-agent/backpressure/teardown cases passed at `480a7f43` in manual Action
+> `47335750232`, 75 client/34 headless per mode (218 total), zero skips/failures/errors. See [contract and validation](../../Tests/Runtime/navmesh-navigation-goals-validation.md).
 > Production movement/avoidance, root-motion/action orchestration, physical/non-Linux and full V2-M7 remain open.
