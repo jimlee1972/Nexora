@@ -114,3 +114,10 @@ Close is terminal/idempotent and cancels/drops pending publication; Collect may 
 All session/loader APIs are caller-thread-only, non-reentrant. Destruction never waits; hosts retire
 pool work before unloading MediaStreaming. Live manifest updates, byte-range caching, DRM, audio,
 native codecs, device textures and long-running production SLO remain later gates.
+
+
+The optional higher-level [MediaDecoder CPU backend](../MediaDecoder/README.md) now consumes owned
+initialized fragments through software H264 jobs and returns owning RGBA/PTS. MediaStreaming gains
+no reverse codec dependency; transport ticket/epoch/Finish, VideoPlayer capacity/clock and external
+texture ownership stay authoritative. [Native codec/worker/HTTP composition](../../Tests/MediaDecoder/media-decoder-validation.md)
+is pending. Device textures/audio, live/DRM and production/full V2-M9 gates remain open.
