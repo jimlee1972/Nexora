@@ -327,6 +327,8 @@ seven rejects/Stop and reimport70/Build/reopen. See [source identities and exact
 
 The separate `linux-compiler-close` evidence mode can inspect the successful original full Linux
 or opt-in compiler-close artifact and its real compiler ancestry/native-close/zero-cleanup
-receipts. [Its scope](../Build/evidence/EditorWorkflow/Native-Compiler-Close-2026-12-04.md) remains
-pending native acceptance; original SDK33 Stop-then-close is retained as a separate workflow.
+receipts. [This scope](../Build/evidence/EditorWorkflow/Native-Compiler-Close-2026-12-04.md) is
+✅ accepted for focused source199d9fe: run47238333063 passes2/2 and audit47239677960 verifies
+the original archive/two JSON receipts. Final-source full CI/delivery remain pending; original SDK33
+Stop-then-close is retained as a separate workflow.
 Reader PR853 itself is delivered as089846f4 after full source8c291 CI and actual archive/log reads.

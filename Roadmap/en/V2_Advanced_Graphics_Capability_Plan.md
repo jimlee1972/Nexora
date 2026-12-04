@@ -20,9 +20,12 @@ passed/font skip, with21 clean Linux process scopes. Cloud88/zero skips, ASan/TS
 mimalloc jobs pass. Original09febe/c1 failures and unproved image/nativeOS2x/physical/clean-host/
 full-parent gates remain open. See [ordered evidence](../../Tools/Build/evidence/EditorWorkflow/ED-WF-05-08-09-Hosted-2026-12-03.md).
 
-The independent native-close-while-compiler-alive case and its separate receipt directory are
-implemented with pure ownership/archive guards; focused/native/final-source CI acceptance is
-pending. It does not count the original SDK33 Stop-then-close as this new acceptance. See
+✅ Source199d9fe passes the independent native-close-while-compiler-alive acceptance: manual
+run47238333063 passes2/2, zero skips; native case34.35s. Read-only audit47239677960 passes55
+guards and verifies the original17,348-byte archive/two JSON hashes: actual owned Zig/source1
+ancestry, no F5, native-close exit0 after approximately131.56ms, unchanged admission/authored data and clean scope.
+Final-source full CI and PR858 delivery remain pending; project-switch and broader parent gates
+remain unaccepted. The original SDK33 Stop-then-close oracle is unchanged. See
 [the scoped record](../../Tools/Build/evidence/EditorWorkflow/Native-Compiler-Close-2026-12-04.md).
 
 ## Native ray input diagnostic — 2026-12-03

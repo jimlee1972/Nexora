@@ -1,0 +1,351 @@
+{
+  "status": "focused-native-and-original-receipts-verified; final-source full Build and delivery pending",
+  "source_sha": "199d9fe8faab8ef44ce09f47cb176d87c70191ff",
+  "pr": 858,
+  "native": {
+    "run_id": 47238333063,
+    "job_id": 144723283836,
+    "attempt": 1,
+    "event": "workflow_dispatch",
+    "conclusion": "success",
+    "complete_cases": 2,
+    "passed": 2,
+    "skipped": 0,
+    "failures": 0,
+    "native_case_seconds": 34.35,
+    "total_seconds": 34.49,
+    "whole_case_timeout_seconds": 240,
+    "close_timeout_seconds": 15,
+    "sample_to_close_milliseconds": 0.329265,
+    "close_to_exit_milliseconds": 131.563447,
+    "decoded_job_log_sha256": "1e4be669adc21524a5032bf0461ad93321b202b56ed6508bb95c9903b6ae59b7"
+  },
+  "audit": {
+    "run_id": 47239677960,
+    "job_id": 144727753495,
+    "attempt": 1,
+    "conclusion": "success",
+    "pure_guards": 55,
+    "decoded_job_log_sha256": "75dc233c09404b3fcd1906fb6585854002024ee8d2c678dd9ccf8ce242a5e83a",
+    "text_artifact": {
+      "id": 15790937091,
+      "bytes": 3315,
+      "sha256": "fbb63aedd882b40254c8391d2e4023efae3956f1883230650e971fb1d6cebdd7"
+    },
+    "original_archive_inspection": {
+      "archive_bytes_inspected_in_collector": true,
+      "artifact_bytes": 17348,
+      "artifact_sha256": "9523cf026d986879c61db7c92d1dd46f68e9fb6537e4ff62121c9d5c2b8eba7e",
+      "audit_only": true,
+      "collector_source_sha": "199d9fe8faab8ef44ce09f47cb176d87c70191ff",
+      "download_errors": [],
+      "native_tests_executed": false,
+      "original_artifact_id": 15790086120,
+      "original_attempt": 1,
+      "original_job_conclusion": "success",
+      "original_job_id": 144723283836,
+      "original_run_conclusion": "success",
+      "original_run_id": 47238333063,
+      "original_source_sha": "199d9fe8faab8ef44ce09f47cb176d87c70191ff",
+      "process_scope": {
+        "cleanup_survivors": [],
+        "error": null,
+        "exit_code": 0,
+        "interrupted": null,
+        "leftover_descendants": [],
+        "name": "compiler-close",
+        "original_exit": 0,
+        "ownership": "Linux subreaper descendants; PID/starttime/UID checked per signal"
+      },
+      "receipt_observations": {
+        "actions": [
+          "launch-play",
+          "save-generation-1",
+          "WM_DELETE_WINDOW"
+        ],
+        "admissions_after_close": [
+          [
+            "1",
+            "1"
+          ]
+        ],
+        "admissions_before_close": [
+          [
+            "1",
+            "1"
+          ]
+        ],
+        "authored_after_close": {
+          ".nexora/scenes/Main.scene": "6853c49336de15d33d6875a4fc0cfeade3e4918db4e42987dc05bf427ef4b7e2",
+          "Content/Animation.nx2clip": "c48a4c2975611ee0096d03681b01406f6e05cecf01e874213bdefba5136cfff1",
+          "Content/Animation.nx2clip.meta": "0f1b6a3ec081215e5d1d2262e9adebe2aa15832798fd0fa90515648d68c9f8e6",
+          "Content/Color.nx2atlas": "6e0cab5487fc3ccba91db7bdefe4ed5b17b33cba3540cfc028c583620a897482",
+          "Content/Color.nx2atlas.meta": "cec5e22d41a1fb87a52c7cd3c108bfecf0da558d4976362109dc58fe8c6831b1",
+          "Content/Legacy.nx2clip": "820f15f34b277bf11365fa21459c338918b0631011fd34768a8a3447c467bb0c",
+          "Content/Legacy.nx2clip.meta": "26b9f3aa5993020bf4d7608d5a92b4fd6ce7818be02474aafe782ca87d66a924",
+          "Content/Other.nx2atlas": "9501bb538ff642e05d501c292395ac48945bd4a6862a8d685d1523bd70b07c45",
+          "Content/Other.nx2atlas.meta": "c9c82bca55db2ff1a86b3be32202faa710f870977423244b6c580755d665eac5",
+          "Content/Other.nx2sprite": "fe1fe3ee8f955a194027d9a0103c7d03c9f6ceafc53b4d6a6a1245446339ef57",
+          "Content/Other.nx2sprite.meta": "45d06a5481b84ef822574926268c6420be972f38beeb3027917deb4cbf27aa74",
+          "Content/Source.nx2sprite": "16b9c57fa36162107fbb568fa7a781f23d2baee3d1e59f9debb41e3dde2650a4",
+          "Content/Source.nx2sprite.meta": "34fcf3225d3fbf86a1bfabd5929db3dc9f5c7b061dc56e2f7c66627ef742a163",
+          "Content/Triangle.obj": "1f4f01899e25a85c903038f27ee0bdc05be15737690fdf33d3b80d0fd1dc9302",
+          "Content/Triangle.obj.meta": "8ad2ae522efeba2816f28b90648cbeed760e784d16c117a71d5470be1b336609",
+          "Content/Unselected.nx2clip": "446ff2ea4a058ddb598d7e90d58d70cf10a8a548c4eb26ae6e3ce0bf246a00bc",
+          "Content/Unselected.nx2clip.meta": "929168372549ed5d2dc87c5121970599cfc0afdd18cdadc9d664d3179b64cf5b",
+          "Level.scene": "6853c49336de15d33d6875a4fc0cfeade3e4918db4e42987dc05bf427ef4b7e2",
+          "Scripts/game.zig": "79bde0a6bcd0ea0a34a4e1cb3dbb31bd2af97457dca2ddd2fa680c6aadeb6792",
+          "Scripts/project.json": "03e006a95f2a35fb5e2cc22014db451e7eef848ad76c491ecf55ab4ee5d3eef6",
+          "Title.scene": "6853c49336de15d33d6875a4fc0cfeade3e4918db4e42987dc05bf427ef4b7e2",
+          "project.build.json": "dad6c7422ede2766b0619ce0f2e212b74c74c0ea1eec54df2ffdde97219041d8",
+          "project.nexora": "3730741e481c6863750139ea039f184a3772dad57a0446c53ad43a0a02bbb92d"
+        },
+        "authored_before_edit": {
+          ".nexora/scenes/Main.scene": "6853c49336de15d33d6875a4fc0cfeade3e4918db4e42987dc05bf427ef4b7e2",
+          "Content/Animation.nx2clip": "c48a4c2975611ee0096d03681b01406f6e05cecf01e874213bdefba5136cfff1",
+          "Content/Animation.nx2clip.meta": "0f1b6a3ec081215e5d1d2262e9adebe2aa15832798fd0fa90515648d68c9f8e6",
+          "Content/Color.nx2atlas": "6e0cab5487fc3ccba91db7bdefe4ed5b17b33cba3540cfc028c583620a897482",
+          "Content/Color.nx2atlas.meta": "cec5e22d41a1fb87a52c7cd3c108bfecf0da558d4976362109dc58fe8c6831b1",
+          "Content/Legacy.nx2clip": "820f15f34b277bf11365fa21459c338918b0631011fd34768a8a3447c467bb0c",
+          "Content/Legacy.nx2clip.meta": "26b9f3aa5993020bf4d7608d5a92b4fd6ce7818be02474aafe782ca87d66a924",
+          "Content/Other.nx2atlas": "9501bb538ff642e05d501c292395ac48945bd4a6862a8d685d1523bd70b07c45",
+          "Content/Other.nx2atlas.meta": "c9c82bca55db2ff1a86b3be32202faa710f870977423244b6c580755d665eac5",
+          "Content/Other.nx2sprite": "fe1fe3ee8f955a194027d9a0103c7d03c9f6ceafc53b4d6a6a1245446339ef57",
+          "Content/Other.nx2sprite.meta": "45d06a5481b84ef822574926268c6420be972f38beeb3027917deb4cbf27aa74",
+          "Content/Source.nx2sprite": "16b9c57fa36162107fbb568fa7a781f23d2baee3d1e59f9debb41e3dde2650a4",
+          "Content/Source.nx2sprite.meta": "34fcf3225d3fbf86a1bfabd5929db3dc9f5c7b061dc56e2f7c66627ef742a163",
+          "Content/Triangle.obj": "1f4f01899e25a85c903038f27ee0bdc05be15737690fdf33d3b80d0fd1dc9302",
+          "Content/Triangle.obj.meta": "8ad2ae522efeba2816f28b90648cbeed760e784d16c117a71d5470be1b336609",
+          "Content/Unselected.nx2clip": "446ff2ea4a058ddb598d7e90d58d70cf10a8a548c4eb26ae6e3ce0bf246a00bc",
+          "Content/Unselected.nx2clip.meta": "929168372549ed5d2dc87c5121970599cfc0afdd18cdadc9d664d3179b64cf5b",
+          "Level.scene": "6853c49336de15d33d6875a4fc0cfeade3e4918db4e42987dc05bf427ef4b7e2",
+          "Scripts/game.zig": "ec89b298f435224a57fe2afe1e932a2ce667114801840580752cdc177340214b",
+          "Scripts/project.json": "03e006a95f2a35fb5e2cc22014db451e7eef848ad76c491ecf55ab4ee5d3eef6",
+          "Title.scene": "6853c49336de15d33d6875a4fc0cfeade3e4918db4e42987dc05bf427ef4b7e2",
+          "project.build.json": "dad6c7422ede2766b0619ce0f2e212b74c74c0ea1eec54df2ffdde97219041d8",
+          "project.nexora": "3730741e481c6863750139ea039f184a3772dad57a0446c53ad43a0a02bbb92d"
+        },
+        "authored_expected": {
+          ".nexora/scenes/Main.scene": "6853c49336de15d33d6875a4fc0cfeade3e4918db4e42987dc05bf427ef4b7e2",
+          "Content/Animation.nx2clip": "c48a4c2975611ee0096d03681b01406f6e05cecf01e874213bdefba5136cfff1",
+          "Content/Animation.nx2clip.meta": "0f1b6a3ec081215e5d1d2262e9adebe2aa15832798fd0fa90515648d68c9f8e6",
+          "Content/Color.nx2atlas": "6e0cab5487fc3ccba91db7bdefe4ed5b17b33cba3540cfc028c583620a897482",
+          "Content/Color.nx2atlas.meta": "cec5e22d41a1fb87a52c7cd3c108bfecf0da558d4976362109dc58fe8c6831b1",
+          "Content/Legacy.nx2clip": "820f15f34b277bf11365fa21459c338918b0631011fd34768a8a3447c467bb0c",
+          "Content/Legacy.nx2clip.meta": "26b9f3aa5993020bf4d7608d5a92b4fd6ce7818be02474aafe782ca87d66a924",
+          "Content/Other.nx2atlas": "9501bb538ff642e05d501c292395ac48945bd4a6862a8d685d1523bd70b07c45",
+          "Content/Other.nx2atlas.meta": "c9c82bca55db2ff1a86b3be32202faa710f870977423244b6c580755d665eac5",
+          "Content/Other.nx2sprite": "fe1fe3ee8f955a194027d9a0103c7d03c9f6ceafc53b4d6a6a1245446339ef57",
+          "Content/Other.nx2sprite.meta": "45d06a5481b84ef822574926268c6420be972f38beeb3027917deb4cbf27aa74",
+          "Content/Source.nx2sprite": "16b9c57fa36162107fbb568fa7a781f23d2baee3d1e59f9debb41e3dde2650a4",
+          "Content/Source.nx2sprite.meta": "34fcf3225d3fbf86a1bfabd5929db3dc9f5c7b061dc56e2f7c66627ef742a163",
+          "Content/Triangle.obj": "1f4f01899e25a85c903038f27ee0bdc05be15737690fdf33d3b80d0fd1dc9302",
+          "Content/Triangle.obj.meta": "8ad2ae522efeba2816f28b90648cbeed760e784d16c117a71d5470be1b336609",
+          "Content/Unselected.nx2clip": "446ff2ea4a058ddb598d7e90d58d70cf10a8a548c4eb26ae6e3ce0bf246a00bc",
+          "Content/Unselected.nx2clip.meta": "929168372549ed5d2dc87c5121970599cfc0afdd18cdadc9d664d3179b64cf5b",
+          "Level.scene": "6853c49336de15d33d6875a4fc0cfeade3e4918db4e42987dc05bf427ef4b7e2",
+          "Scripts/game.zig": "79bde0a6bcd0ea0a34a4e1cb3dbb31bd2af97457dca2ddd2fa680c6aadeb6792",
+          "Scripts/project.json": "03e006a95f2a35fb5e2cc22014db451e7eef848ad76c491ecf55ab4ee5d3eef6",
+          "Title.scene": "6853c49336de15d33d6875a4fc0cfeade3e4918db4e42987dc05bf427ef4b7e2",
+          "project.build.json": "dad6c7422ede2766b0619ce0f2e212b74c74c0ea1eec54df2ffdde97219041d8",
+          "project.nexora": "3730741e481c6863750139ea039f184a3772dad57a0446c53ad43a0a02bbb92d"
+        },
+        "cleanup_errors": [],
+        "close_requested_monotonic_ns": 278099826739,
+        "compiler": {
+          "chain": [
+            {
+              "argv": [
+                "/home/runner/work/Nexora/Nexora/build/linux-development/Apps/Editor/NexoraEditor",
+                "--graphical",
+                "--native-scene-preview",
+                "--frames=100000",
+                "--play",
+                "--read-only",
+                "--project=/tmp/nexora-compiler-close-lec_zx1o/project 來源",
+                "--recent-projects=/tmp/nexora-compiler-close-lec_zx1o/recent"
+              ],
+              "executable": "/home/runner/work/Nexora/Nexora/build/linux-development/Apps/Editor/NexoraEditor",
+              "parent": 4430,
+              "pid": 4435,
+              "start": 24452,
+              "state": "R",
+              "uid": 1001
+            },
+            {
+              "argv": [
+                "/home/runner/work/_temp/5738d83f5980f89f399ddfa166fd6a43/cmake-4.5.1-linux-x86_64/bin/cmake",
+                "--build",
+                "/tmp/nexora-script-278010598524-0/compile",
+                "--target",
+                "GameModule"
+              ],
+              "executable": "/home/runner/work/_temp/5738d83f5980f89f399ddfa166fd6a43/cmake-4.5.1-linux-x86_64/bin/cmake",
+              "parent": 4435,
+              "pid": 4609,
+              "start": 27804,
+              "state": "S",
+              "uid": 1001
+            },
+            {
+              "argv": [
+                "/home/runner/work/_temp/5738d83f5980f89f399ddfa166fd6a43/ninja",
+                "GameModule"
+              ],
+              "executable": "/home/runner/work/_temp/5738d83f5980f89f399ddfa166fd6a43/ninja",
+              "parent": 4609,
+              "pid": 4610,
+              "start": 27805,
+              "state": "S",
+              "uid": 1001
+            },
+            {
+              "argv": [
+                "/bin/sh",
+                "-c",
+                "cd /tmp/nexora-script-278010598524-0/compile && /home/runner/work/_temp/5738d83f5980f89f399ddfa166fd6a43/cmake-4.5.1-linux-x86_64/bin/cmake -P /tmp/nexora-script-278010598524-0/compile/nexora-game-cb59bedd528d0ca918a509e853076daa9c8a4216e33c4c6de50c2665bf915187.cmake"
+              ],
+              "executable": "/usr/bin/dash",
+              "parent": 4610,
+              "pid": 4611,
+              "start": 27805,
+              "state": "S",
+              "uid": 1001
+            },
+            {
+              "argv": [
+                "/home/runner/work/_temp/5738d83f5980f89f399ddfa166fd6a43/cmake-4.5.1-linux-x86_64/bin/cmake",
+                "-P",
+                "/tmp/nexora-script-278010598524-0/compile/nexora-game-cb59bedd528d0ca918a509e853076daa9c8a4216e33c4c6de50c2665bf915187.cmake"
+              ],
+              "executable": "/home/runner/work/_temp/5738d83f5980f89f399ddfa166fd6a43/cmake-4.5.1-linux-x86_64/bin/cmake",
+              "parent": 4611,
+              "pid": 4612,
+              "start": 27805,
+              "state": "S",
+              "uid": 1001
+            },
+            {
+              "argv": [
+                "/home/runner/work/_temp/5738d83f5980f89f399ddfa166fd6a43/cmake-4.5.1-linux-x86_64/bin/cmake",
+                "-E",
+                "env",
+                "ZIG_GLOBAL_CACHE_DIR=/tmp/nexora-script-278010598524-0/compile/zig-global-cache",
+                "ZIG_LOCAL_CACHE_DIR=/tmp/nexora-script-278010598524-0/compile/zig-local-cache",
+                "/home/runner/work/_temp/1bbcbfe9-6028-4b5f-b0ab-7dedca1ae7b3/zig-x86_64-linux-0.17.1/zig",
+                "build-lib",
+                "-dynamic",
+                "-fcompiler-rt",
+                "--name",
+                "EditorCompilerClose",
+                "-femit-bin=/tmp/nexora-script-278010598524-0/compile/module/lib/libEditorCompilerClose.so",
+                "--dep",
+                "nexora",
+                "--dep",
+                "game",
+                "-OReleaseSafe",
+                "-Mroot=/tmp/nexora-script-278010598524-0/sdk/Tools/Zig/game_entry.zig",
+                "--dep",
+                "nexora",
+                "-OReleaseSafe",
+                "-Mgame=/tmp/nexora-script-278010598524-0/source/Scripts/game.zig",
+                "-OReleaseSafe",
+                "-Mnexora=/tmp/nexora-script-278010598524-0/sdk/Bindings/Zig/nexora.zig"
+              ],
+              "executable": "/home/runner/work/_temp/5738d83f5980f89f399ddfa166fd6a43/cmake-4.5.1-linux-x86_64/bin/cmake",
+              "parent": 4612,
+              "pid": 4613,
+              "start": 27805,
+              "state": "S",
+              "uid": 1001
+            },
+            {
+              "argv": [
+                "/home/runner/work/_temp/1bbcbfe9-6028-4b5f-b0ab-7dedca1ae7b3/zig-x86_64-linux-0.17.1/zig",
+                "build-lib",
+                "-dynamic",
+                "-fcompiler-rt",
+                "--name",
+                "EditorCompilerClose",
+                "-femit-bin=/tmp/nexora-script-278010598524-0/compile/module/lib/libEditorCompilerClose.so",
+                "--dep",
+                "nexora",
+                "--dep",
+                "game",
+                "-OReleaseSafe",
+                "-Mroot=/tmp/nexora-script-278010598524-0/sdk/Tools/Zig/game_entry.zig",
+                "--dep",
+                "nexora",
+                "-OReleaseSafe",
+                "-Mgame=/tmp/nexora-script-278010598524-0/source/Scripts/game.zig",
+                "-OReleaseSafe",
+                "-Mnexora=/tmp/nexora-script-278010598524-0/sdk/Bindings/Zig/nexora.zig"
+              ],
+              "executable": "/home/runner/work/_temp/1bbcbfe9-6028-4b5f-b0ab-7dedca1ae7b3/zig-x86_64-linux-0.17.1/zig",
+              "parent": 4613,
+              "pid": 4614,
+              "start": 27806,
+              "state": "S",
+              "uid": 1001
+            }
+          ],
+          "compiled_script_sha256": "79bde0a6bcd0ea0a34a4e1cb3dbb31bd2af97457dca2ddd2fa680c6aadeb6792",
+          "editor_executable": "/home/runner/work/Nexora/Nexora/build/linux-development/Apps/Editor/NexoraEditor",
+          "editor_identity": {
+            "argv": [
+              "/home/runner/work/Nexora/Nexora/build/linux-development/Apps/Editor/NexoraEditor",
+              "--graphical",
+              "--native-scene-preview",
+              "--frames=100000",
+              "--play",
+              "--read-only",
+              "--project=/tmp/nexora-compiler-close-lec_zx1o/project 來源",
+              "--recent-projects=/tmp/nexora-compiler-close-lec_zx1o/recent"
+            ],
+            "executable": "/home/runner/work/Nexora/Nexora/build/linux-development/Apps/Editor/NexoraEditor",
+            "parent": 4430,
+            "pid": 4435,
+            "start": 24452,
+            "state": "R",
+            "uid": 1001
+          },
+          "observed_monotonic_ns": 278099497474,
+          "zig_executable": "/home/runner/work/_temp/1bbcbfe9-6028-4b5f-b0ab-7dedca1ae7b3/zig-x86_64-linux-0.17.1/zig"
+        },
+        "compiler_live_after_editor_exit": false,
+        "editor_exit": 0,
+        "editor_exited_monotonic_ns": 278231390186,
+        "exit_reason": "native-close",
+        "initial_live": {
+          "accepted": 0,
+          "code": 0,
+          "generation": 1,
+          "ids": "2,3",
+          "pool": "1:0:1",
+          "scene": "1",
+          "ticks": 1
+        },
+        "late_generation_dispatched": false,
+        "passed": true,
+        "schema": 1,
+        "scope": "native Editor close while canonical SDK compiler alive"
+      },
+      "receipt_sha256": {
+        "artifacts/editor-native-compiler-close-process-scope/compiler-close-1796345321192769640-4429.json": "ff87121f37d5c06150688723ea5aef6471f38f59fa817c82dde15696832bb7be",
+        "artifacts/editor-native-compiler-close/compiler-close-1796345321249053950/receipt.json": "f0cf0a3dc1e8786893924ec4fd5456a344a60fdb3ea73b4c56596da38ba60e4b"
+      },
+      "rendered_images_inspected": false
+    }
+  },
+  "acceptance_limits": {
+    "final_source_full_build": false,
+    "merged_delivery": false,
+    "project_switch": false,
+    "rendered_images": false,
+    "native_os_2x": false,
+    "physical_device": false,
+    "clean_host": false,
+    "full_ed_wf_parents": false,
+    "original_ray_failure_cause_repaired": false
+  }
+}

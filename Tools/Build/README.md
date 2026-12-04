@@ -507,7 +507,9 @@ checks exact producer/source/run/attempt/job/artifact identity and ZIP digest, a
 ancestry/source fingerprints, native-close exit0/no late admission, expected authored bytes and
 one separate zero-cleanup process scope. It emits two JSON hashes and text only; archive contents
 are never executed. Original Windows/log/basic/full-source modes keep their contracts.
-See [native-close scope and pending acceptance](evidence/EditorWorkflow/Native-Compiler-Close-2026-12-04.md).
+✅ Focused source199d9fe run47238333063 passes2/2; audit47239677960 passes55 pure guards
+and verifies the original17,348-byte archive/two JSON hashes. Final-source full CI/delivery are pending.
+See [native-close scope and source-bound acceptance](evidence/EditorWorkflow/Native-Compiler-Close-2026-12-04.md).
 
 ✅ Reader source8c291 was delivered by PR853 as089846f4 after complete manual Build47213065641,
 three current-source audits47229184884/47229331359/47229438324 and31 final-head checks.

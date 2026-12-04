@@ -669,8 +669,9 @@ initial dispatch, observes its actual configured Zig library compiler with PID/s
 executable, ancestry and frozen source fingerprint, then sends `WM_DELETE_WINDOW` without Stop.
 It requires native-close exit0, no late admission, expected authored/Scene bytes and a separate
 zero-leftover descendant receipt. Its new240s whole-case bound leaves the original SDK33 Stop-
-then-close/reimport/interleaved oracles unchanged. Native focused/full-source acceptance is still
-pending; see [the scoped record](../../Tools/Build/evidence/EditorWorkflow/Native-Compiler-Close-2026-12-04.md).
+then-close/reimport/interleaved oracles unchanged. ✅ Source199d9fe focused run47238333063
+passes2/2; read-only audit47239677960 verifies both original JSON receipts and archive digest.
+Final-source full CI/delivery remain pending; see [the scoped record](../../Tools/Build/evidence/EditorWorkflow/Native-Compiler-Close-2026-12-04.md).
 
 ### Scoped ScriptProject compiler diagnostics
 
