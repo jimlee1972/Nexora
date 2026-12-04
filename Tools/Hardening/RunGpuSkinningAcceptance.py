@@ -49,20 +49,22 @@ def run(args):
     sdk = json.loads((output / 'sdk.json').read_text())
     require(sdk['slang_version'] == '2026.18' and sdk['gpu_execution'] is False, 'missing SDK identity')
     shaders = {}
+    pose_shaders = {}
     kinds = ['spv', 'metal'] + (['dxil'] if sys.platform == 'win32' else [])
     if args.role == 'metal-compile':
         kinds += ['air']
-    for kind in kinds:
-        path = build / 'Shaders' / ('ComputeSkinning.' + kind)
-        data = path.read_bytes()
-        require(len(data) > 20, 'missing/empty skinning artifact: ' + kind)
-        if kind == 'spv':
-            require(data[:4] == b'\x03\x02\x23\x07', 'invalid SPIR-V container')
-        if kind == 'dxil':
-            require(data[:4] == b'DXBC', 'invalid DXIL container')
-        if kind == 'metal':
-            require('computeMain' in data.decode() and 'isfinite' in data.decode(), 'missing MSL entry/finite guards')
-        shaders[kind] = {'bytes': len(data), 'sha256': digest(path)}
+    for stem, destination in [('ComputeSkinning',shaders),('ComputePoseSampling',pose_shaders)]:
+        for kind in kinds:
+            path = build / 'Shaders' / (stem + '.' + kind)
+            data = path.read_bytes()
+            require(len(data) > 20, 'missing/empty skinning artifact: ' + kind)
+            if kind == 'spv':
+                require(data[:4] == b'\x03\x02\x23\x07', 'invalid SPIR-V container')
+            if kind == 'dxil':
+                require(data[:4] == b'DXBC', 'invalid DXIL container')
+            if kind == 'metal':
+                require('computeMain' in data.decode() and 'isfinite' in data.decode(), 'missing MSL entry/finite guards')
+            destination[kind] = {'bytes': len(data), 'sha256': digest(path)}
     registry = json.loads(subprocess.check_output(['ctest', '--test-dir', str(build), '--show-only=json-v1'], text=True))
     registered = [test['name'] for test in registry['tests']]
     required = recipe['tests']
@@ -84,6 +86,19 @@ def run(args):
         require(native['backend'] == (1 if sys.platform == 'win32' else 2) and native['software'] == 1,
                 'required actual native software backend mismatch')
         require(native['oracle_cases'] == 7 and native['guard_cases'] == 6 and native['dispatches'] >= 13, 'incomplete GPU oracle/guard execution')
+    pose_packet = next(c for c in cases if c.get('name') == 'gpu_skinning.pose_packet')
+    require('GPU_POSE_PACKET compressed_bytes=1 owning=1 frame_bounds=1 cap256=1 baseline=1 validation_refuses=1' in
+            (pose_packet.findtext('system-out') or ''), 'missing pose packet proof')
+    pose_native = None
+    if args.role == 'native':
+        case = next(c for c in cases if c.get('name') == 'gpu_skinning.pose_native')
+        lines = [line for line in (case.findtext('system-out') or '').splitlines() if line.startswith('GPU_POSE_NATIVE ')]
+        require(len(lines) == 1, 'missing actual GPU pose result')
+        pose_native = {k:int(v) for k,v in (field.split('=',1) for field in lines[0].split()[1:])}
+        require(pose_native['backend'] == (1 if sys.platform == 'win32' else 2) and pose_native['software'] == 1,
+                'actual pose software backend mismatch')
+        require(pose_native['oracle_cases'] == 40 and pose_native['guard_cases'] == 12 and pose_native['dispatches'] >= 52,
+                'incomplete pose CPU/native oracle and guard execution')
     metal_sdk_version = (output / 'metal-sdk-version.txt').read_text().strip() if args.role == 'metal-compile' else None
     require(args.role != 'metal-compile' or metal_sdk_version, 'missing actual Apple SDK version')
     clean_source(args.source_sha)
@@ -93,6 +108,9 @@ def run(args):
                'metal_gpu_executed': False, 'metal_shader_compiled_offline': args.role == 'metal-compile',
                'metal_sdk_version': metal_sdk_version, 'physical_performance_accepted': False, 'full_v2_accepted': False,
                'native': native, 'sdk': sdk, 'shader_artifacts': shaders,
+               'pose_sampling': {'native':pose_native, 'shader_artifacts':pose_shaders,
+                   'source_sha256':digest(ROOT / 'Shaders/ComputePoseSampling.slang'),
+                   'abi_sha256':digest(ROOT / 'Engine/RHI/include/Nexora/RHI/PoseSamplingABI.inc')},
                'source_sha256': digest(ROOT / 'Shaders/ComputeSkinning.slang'),
                'abi_sha256': digest(ROOT / 'Engine/RHI/include/Nexora/RHI/SkinningABI.inc')}
     (output / 'summary.json').write_text(json.dumps(summary, indent=2) + '\n')

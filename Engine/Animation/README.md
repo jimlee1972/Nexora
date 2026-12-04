@@ -287,3 +287,9 @@ palettes and explicit mesh influences into a bounded native compute pass with in
 normals and owning GPU output. Animation remains Foundation-only; authored root motion and gameplay
 authority stay separate. ✅ [Native validation](../../Tests/GpuSkinning/gpu-skinning-validation.md)
 passed four Vulkan/DX12 software profiles; two macOS profiles passed C++/offline Metal compilation. GPU pose sampling, general rendering/cook/authoring and full V2-M8 remain open.
+
+The optional [compressed local GPU sampler](../GpuSkinning/README.md#compressed-local-pose-sampling)
+now selects two unchanged NPS1 samples and decodes/interpolates TRS in native compute, retaining
+Animation's Foundation-only boundary. Its output owns a local-pose GPU buffer; hierarchy/palette,
+blending/history/graph/root-motion authority do not move implicitly. [Native CPU-oracle validation](../../Tests/GpuSkinning/pose-sampling-validation.md)
+is pending; physical/Metal device/performance, general GPU animation integration and full V2-M8 remain open.
