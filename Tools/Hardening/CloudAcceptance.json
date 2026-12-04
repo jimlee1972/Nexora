@@ -93,7 +93,8 @@
         "gpu_skinning.packet",
         "build.gpu_skinning_profiles",
         "navmesh_cook.native_recast",
-        "build.navmesh_cook_profiles"
+        "build.navmesh_cook_profiles",
+        "navmesh_cook.native_atlas"
       ]
     },
     "headless": {
@@ -143,7 +144,8 @@
         "build.audio_playback_profiles",
         "build.gpu_skinning_profiles",
         "navmesh_cook.native_recast",
-        "build.navmesh_cook_profiles"
+        "build.navmesh_cook_profiles",
+        "navmesh_cook.native_atlas"
       ]
     }
   }

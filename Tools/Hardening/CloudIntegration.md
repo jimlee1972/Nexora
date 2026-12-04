@@ -62,7 +62,7 @@ actual dependencies, and uses the pinned Slang 2026.18 SDK for real shader worke
 same immutable candidate in each profile. Editor, 2D, Showcase and native GPU backends are outside
 this Linux CPU/cloud profile; no physical/device/rendering acceptance is inferred.
 
-`CloudAcceptance.json` declares 70 required client tests and 31 headless tests. The client set
+`CloudAcceptance.json` declares 71 required client tests and 32 headless tests. The client set
 includes the authored [CPU root translation case](../../Tests/Animation/root-translation-validation.md).
 It also requires the [Runtime-cell navigation bridge](../../Tests/Runtime/navmesh-cell-streaming-validation.md),
 which passed both client link modes in the [source-bound 88-case matrix](../../Tests/Runtime/navmesh-cell-streaming-validation.md)
@@ -231,3 +231,10 @@ retains four actual successful jobs and verified artifact/SDK identities;
 artifacts additionally retain the actual system Recast header/library/package identities.
 Historical 194-case retarget acceptance keeps its original source/recipe; physical and full V2-M7
 are not implied.
+
+
+The [one-bake exact-seam atlas](../../Tests/NavMeshCook/atlas-validation.md) adds real multi-cell
+partition/cross-seam routes, exact fractional boundary/area proof,32-cell quota and actual Runtime
+residency denial. Its206-case exact-source matrix is pending,71 client/32 headless per link mode;
+historical202-case single-domain cooking retains its original source/recipe. Independent padded
+tiles, production world catalogs, dynamic obstacles, physical and full V2-M7 remain open.

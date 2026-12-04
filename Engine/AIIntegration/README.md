@@ -85,3 +85,11 @@ NavigationTraversalPolicy into NavigationQueryScheduler::Submit and resubmits/ca
 changes. No physics/action execution is implied. [Native Runtime policy validation](../../Tests/AI/traversal-policy-validation.md)
 passed ✅ both selected Linux client link modes; all four profiles passed standalone policy/metadata/
 Core cases. Full production V2-M7 remains open.
+
+
+The optional [one-bake NavMeshCook atlas](../NavMeshCook/README.md#one-bake-exact-seam-tile-atlas)
+can supply matching NXNM files for an explicitly aligned Runtime cell catalog. This owner gains
+no cooker/SDK dependency: the host supplies immutable keys and excludes reported empty cells.
+Bit-identical cooked seams do not bypass mapped/selected/ready node admission or generation
+checks. [Actual cooked atlas/Runtime retirement validation](../../Tests/NavMeshCook/atlas-validation.md)
+is pending; production world catalog and full V2-M7 remain open.
