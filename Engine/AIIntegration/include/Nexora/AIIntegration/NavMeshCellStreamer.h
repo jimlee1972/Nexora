@@ -34,7 +34,7 @@ public:
   [[nodiscard]] bool IsReady(runtime::large_world::Id cell) const;
   [[nodiscard]] bool IsFailed(runtime::large_world::Id cell) const;
   [[nodiscard]] std::optional<NavNodeId> Locate(Vec3 point) const;
-  // Demand-aware gate also rejects paths through tiles awaiting bounded retirement.
+  // Demand-aware surface funnel; also rejects tiles awaiting bounded retirement.
   [[nodiscard]] std::optional<NavMeshSurfacePath> Resolve(const NavigationPath &path, Vec3 start,
                                                           Vec3 goal) const;
   [[nodiscard]] const StreamedNavMesh &Mesh() const noexcept { return streamer_.Mesh(); }

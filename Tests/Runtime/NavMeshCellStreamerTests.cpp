@@ -105,6 +105,10 @@ void DemandQueriesAndPins() {
   Require(results.size() == 1 && results[0].path && nav.Resolve(*results[0].path, start, goal),
           "demand-aware surface corridor");
   const auto path = *results[0].path;
+  const auto surface = nav.Resolve(path, start, goal);
+  Require(surface && surface->waypoints.size() == 2 &&
+              nav.Mesh().Resolve(path, start, goal)->waypoints.size() > 2,
+          "actual Runtime demand-aware consumer uses the surface funnel");
 
   jobs.Start();
   const auto late_tick = tick++;

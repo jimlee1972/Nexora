@@ -190,7 +190,7 @@ bool StreamedNavMesh::Replace(std::map<NavMeshTileId, NavMeshTile> replacement) 
   std::map<Edge, std::vector<Side>> edges;
   std::map<NavNodeId, NavNode> nodes;
   std::map<NavRegionId, std::set<NavRegionId>> regions;
-  std::map<std::pair<NavNodeId, NavNodeId>, Vec3> portals;
+  std::map<std::pair<NavNodeId, NavNodeId>, std::array<Vec3, 2>> portals;
   for (const auto &[id, tile] : replacement) {
     regions[id];
     for (std::size_t i = 0; i < tile.triangles.size(); ++i) {
@@ -217,10 +217,10 @@ bool StreamedNavMesh::Replace(std::map<NavMeshTileId, NavMeshTile> replacement) 
       regions[a.tile].insert(b.tile);
       regions[b.tile].insert(a.tile);
     }
-    const Vec3 midpoint{(edge.a.x + edge.b.x) / 2, (edge.a.y + edge.b.y) / 2,
-                        (edge.a.z + edge.b.z) / 2};
-    portals.emplace(std::pair{a.node, b.node}, midpoint);
-    portals.emplace(std::pair{b.node, a.node}, midpoint);
+    const std::array<Vec3, 2> portal =
+        a.forward ? std::array{edge.b, edge.a} : std::array{edge.a, edge.b};
+    portals.emplace(std::pair{a.node, b.node}, portal);
+    portals.emplace(std::pair{b.node, a.node}, std::array{portal[1], portal[0]});
   }
   std::vector<NavRegion> graph_regions;
   std::vector<NavNode> graph_nodes;
@@ -297,7 +297,9 @@ std::optional<NavMeshSurfacePath> StreamedNavMesh::Resolve(const NavigationPath 
       const auto portal = portals_.find({path.nodes[i], path.nodes[i + 1]});
       if (portal == portals_.end())
         return {};
-      result.waypoints.push_back(portal->second);
+      const auto &edge = portal->second;
+      result.waypoints.push_back(
+          {(edge[0].x + edge[1].x) / 2, (edge[0].y + edge[1].y) / 2, (edge[0].z + edge[1].z) / 2});
     }
   }
   result.waypoints.push_back(*last);

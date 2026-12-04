@@ -48,6 +48,10 @@ admission without introducing a Runtime dependency into AI.
 
 Production limitations remain explicit: this is a bounded pre-cooked triangle reference, not Recast
 cooking/Detour integration, arbitrary overlap validation, complete production partition integration,
-dynamic-obstacle carving, off-mesh/funnel optimization, signed asset delivery, a hard wall-clock
+dynamic-obstacle carving, off-mesh links, signed asset delivery, a hard wall-clock
 budget or physical-device/fleet acceptance. Triangle centres model graph cost; paths need not be
 geometrically shortest. Absolute coordinates and exact seams require a trusted consistent cooker.
+
+The explicit [surface-preserving funnel](navmesh-funnel-validation.md) adds corridor smoothing
+without changing the original midpoint API. Its new analytic and Runtime consumer cases remain
+pending; the historical88-case receipt does not accept that new functionality.
