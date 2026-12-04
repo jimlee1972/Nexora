@@ -7639,3 +7639,12 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 詳見[契約與驗證](../../Tests/Runtime/authored-state-machine-validation.md)。Blend／階層 graph、
 > normalized exit phase、marker／additive／retarget／GPU／compiler／cook／editor、實機／效能／
 > 非 Linux 與完整 V1／V2 動畫 gate 維持未完成。
+
+> **角色動畫遮罩加法層時鐘 — 已實作，原生驗收待執行：**
+> 現有可選播放器／狀態機 bridge 擁有最多16個壓縮姿態／參考姿態／遮罩層，獨立循環／非循環時鐘、
+> 明確啟用權重／重啟及作者指定合成順序。分層目標與前史取樣先於視覺慣性修正及 CPU 骨骼矩陣；
+> 主動畫根運動／事件仍只經一次真實角色馬達。Hold／Seek／Reset／Clone，以及矩陣／事件配額／馬達
+> 拒絕皆共同暫存層時鐘、歷史、角色、狀態與 Trigger 提交。已撰寫解析 TRS／五次曲線／矩陣、真實牆面、
+> 同 tick 重試及1,024步獨立重播，並涵蓋16層／512關節／共用1,048,576樣本界限。
+> 四組手動雲端選定294項測試，驗收仍待執行；見[契約與驗證](../../Tests/Runtime/authored-character-layers-validation.md)。
+> GPU／標記同步／完整混合圖／Cook／Editor、裝置／效能及完整動畫 gate 維持開放。

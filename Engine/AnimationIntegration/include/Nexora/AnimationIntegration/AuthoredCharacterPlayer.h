@@ -1,4 +1,5 @@
 #pragma once
+#include "Nexora/Animation/AdditivePose.h"
 #include "Nexora/Animation/CharacterPoseRuntime.h"
 #include "Nexora/Animation/ClipEvents.h"
 #include "Nexora/Animation/RootTranslationTrack.h"
@@ -25,6 +26,24 @@ struct AuthoredClipCommand final {
   double transition_seconds{.15};
   bool restart{};
 };
+struct AuthoredCharacterLayer final {
+  AdditivePoseLayer additive;
+  double duration{};
+  bool looping{};
+};
+struct AuthoredLayerCommand final {
+  std::uint64_t layer{};
+  double start_seconds{};
+  float weight{1};
+  bool restart{};
+};
+struct AuthoredLayerFrame final {
+  std::uint64_t layer{};
+  double clip_seconds{};
+  float weight{};
+  bool completed{};
+  friend bool operator==(const AuthoredLayerFrame &, const AuthoredLayerFrame &) = default;
+};
 struct AuthoredCharacterConfig final {
   double maximum_step_seconds{1};
   std::size_t maximum_events{256};
@@ -38,6 +57,8 @@ struct AuthoredCharacterFrame final {
   runtime::CharacterMoveResult movement;
   std::vector<ClipEventOccurrence> events;
   bool switched{}, completed{}, streaming_pending{};
+  // Active layers in authored composition order. No layer root/event authority.
+  std::vector<AuthoredLayerFrame> layers;
 };
 
 // Explicit gameplay-selected CPU clip owner. Caller-thread only; actor/physics stay host-owned.
@@ -45,6 +66,7 @@ struct AuthoredCharacterFrame final {
 class NEXORA_ANIMATION_INTEGRATION_API AuthoredCharacterPlayer final {
 public:
   static constexpr std::size_t MaximumClips = 64;
+  static constexpr std::size_t MaximumLayers = AdditivePoseMixer::MaximumLayers;
   static constexpr std::size_t MaximumSamples = AnimationPoseStorage::MaximumSamples;
   static constexpr std::size_t MaximumEventKeys = 65536;
   AuthoredCharacterPlayer();
@@ -59,7 +81,8 @@ public:
   bool Bind(std::uint64_t generation, std::uint64_t skeleton, std::span<const std::int32_t> parents,
             std::span<const math::Matrix4> inverse_bind,
             std::span<const AuthoredCharacterClip> clips, AuthoredCharacterConfig config = {},
-            math::Vector3 root_translation = {});
+            math::Vector3 root_translation = {},
+            std::span<const AuthoredCharacterLayer> layers = {});
   // Both retain generation and last accepted tick; the next ready Tick must bootstrap at zero time.
   void Reset() noexcept;
   bool Seek(double clip_seconds);
@@ -67,7 +90,8 @@ public:
   Tick(runtime::CharacterState &state, const AuthoredClipCommand &command, std::uint64_t tick,
        double seconds, double yaw, const runtime::PhysicsWorld &physics,
        const runtime::CharacterController &controller, bool ground_ready = true,
-       runtime::SimulationVector external_velocity = {});
+       runtime::SimulationVector external_velocity = {},
+       std::span<const AuthoredLayerCommand> layers = {});
   [[nodiscard]] std::uint64_t Generation() const noexcept;
   [[nodiscard]] std::optional<std::uint64_t> CurrentClip() const noexcept;
   [[nodiscard]] double CurrentTime() const noexcept;

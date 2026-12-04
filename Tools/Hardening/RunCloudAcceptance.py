@@ -88,6 +88,15 @@ def run(args):
         state_limits=proof('runtime.v2_m8_animation_state_limits','ANIMATION_STATE_LIMITS')
         require(all(state_limits.get(k)==1 for k in ['states64','params64','transitions256','conditions8','metadata','ownership',
                 'clone','generation','priorities','transactional']), 'incomplete state program ownership/capacity proof')
+    layer_graph=proof('build.animation_profiles','ANIMATION_LAYER_PROFILES')
+    require(layer_graph == {'graphs':8,'animation_sources':9,'bridge_sources':3,'foundation_only':1,'no_reverse_edges':1,'stripping':1}, 'incomplete authored layer graph/source proof')
+    layer_model=layer_limits=None
+    if args.profile == 'client':
+        layer_model=proof('runtime.v2_m8_authored_character_layers','AUTHORED_LAYERS')
+        require(all(layer_model.get(k)==1 for k in ['clocks','masks','composition','full_trs','history_interrupt','hold_seek_reset',
+                'state_triggers','actual_motor','root_events_once','rollback','same_tick','clone_move','replay1024']), 'incomplete actual layered player/state/history/motor proof')
+        layer_limits=proof('runtime.v2_m8_authored_layer_limits','AUTHORED_LAYERS_LIMITS')
+        require(all(layer_limits.get(k)==1 for k in ['layers16','joints512','samples1048576','metadata','commands','precision','transactional']), 'incomplete owned layer capacity/refusal proof')
     gpu_additive_packet=None
     if args.profile == 'client':
         gpu_additive_packet=proof('gpu_skinning.additive_packet','GPU_ADDITIVE_PACKET')
@@ -99,6 +108,15 @@ def run(args):
                'tests': required, 'status': 'passed_selected_current_source_profile',
                'continuous_24h': False, 'full_v2_accepted': False,
                 'gpu_additive_packet':gpu_additive_packet,
+                'authored_layers': {'graph':layer_graph,'model':layer_model,'limits':layer_limits,
+                   'native_cpu_executed':args.profile=='client','physical_accepted':False,'full_m8_accepted':False,
+                   'source_sha256': {path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in [
+                       'Engine/AnimationIntegration/include/Nexora/AnimationIntegration/AuthoredCharacterPlayer.h',
+                       'Engine/AnimationIntegration/src/AuthoredCharacterPlayer.cpp',
+                       'Engine/AnimationIntegration/include/Nexora/AnimationIntegration/AuthoredCharacterStateMachine.h',
+                       'Engine/AnimationIntegration/src/AuthoredCharacterStateMachine.cpp',
+                       'Engine/Animation/include/Nexora/Animation/AdditivePose.h','Engine/Animation/src/AdditivePose.cpp',
+                       'Tests/Runtime/AuthoredCharacterLayerTests.cpp','Tests/Runtime/CMakeLists.txt','Tools/Build/VerifyAnimationProfiles.py']}},
                 'animation_state': {'graph':state_graph,'model':state_model,'limits':state_limits,
                    'native_cpu_executed':args.profile=='client','physical_accepted':False,'full_m8_accepted':False,
                    'source_sha256': {path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in [
