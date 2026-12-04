@@ -2855,7 +2855,7 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > the newly selected accepted root/pose interval; skip/bootstrap/zero ticks synthesize nothing.
 > Actual character owner holds clear old packets, while motor/quota failures preserve event/actor/
 > clock/history/tick state for retry. Gameplay owns dispatch/deduplication. Dense4,096-interval
-> references, selected loop/switch/clamp/clone and actual collision/hold/rollback cases require266
+> references, selected loop/switch/clamp/clone and actual collision/hold/rollback cases require268
 > regular executions; eight-source/eight-profile Animation stripping stays Foundation-only. See
 > [contract and validation](../../Tests/Animation/clip-events-validation.md). Production state/graph/
 > dispatcher/schema/cook/catalogs, reverse events, GPU authority, devices/quality/full V2-M8 stay open.

@@ -390,5 +390,5 @@ The [bounded clip-event gate](../../Tests/Animation/clip-events-validation.md) a
 enumerated intervals, actual selected MotionMatching event/root packets and actual character
 collision/hold/motor/quota rollback cases to both clients. Existing eight configured Animation graphs
 now require all eight implementation sources; prior12-graph owner and1,000-tick replay gates remain
-mandatory. Client91/headless42 per mode require266 executions, pending manual acceptance. Event
+mandatory. Client91/headless43 per mode require268 executions, pending manual acceptance. Event
 records stay owning gameplay data; no automatic dispatch or GPU authority is added.

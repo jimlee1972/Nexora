@@ -120,4 +120,4 @@ Returned MotionMatchingFrame.events owns key/payload/time/cycle values, scoped b
 clip and accepted tick. The host owns actual dispatch, deduplication and effects; returned data can
 be copied and is not a single-use capability. Event payload schema/versioning, gameplay transition
 semantics, state-graph/event dispatcher/cook/catalogs are separate work. The
-[266-execution native gate](../../Tests/Animation/clip-events-validation.md) is pending.
+[268-execution native gate](../../Tests/Animation/clip-events-validation.md) is pending.

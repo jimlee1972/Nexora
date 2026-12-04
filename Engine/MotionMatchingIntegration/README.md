@@ -73,5 +73,5 @@ collects only the next supplied interval. Reset/Bind/zero bootstrap do not emit 
 events; strict owner ticks prevent method calls from consuming a tick twice. Output vectors remain
 copyable owning data, so gameplay still owns dispatch/deduplication using tick/generation/clip/key/
 relative cycle. There are no callbacks or side effects. The
-[266-execution event gate](../../Tests/Animation/clip-events-validation.md) is pending; production
+[268-execution event gate](../../Tests/Animation/clip-events-validation.md) is pending; production
 state/graph/dispatcher/cook/catalogs, reverse events, GPU authority, devices/quality/full V2-M8 stay open.

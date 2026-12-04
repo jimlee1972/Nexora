@@ -49,7 +49,7 @@ require all eight actual Animation sources, Foundation-only linkage and strippin
 ANIMATION_EVENT_PROFILES graphs=8 sources=8 foundation_only=1 stripping=1
 ```
 
-Client91/headless42 per link mode require266 native executions, zero selected skips/failures/errors;
+Client91/headless43 per link mode require268 native executions, zero selected skips/failures/errors;
 manual acceptance is pending. No local configure/build/native test is claimed. Production state/
 graph/event dispatch/schema/cook/catalogs, reverse events, GPU gameplay authority, devices/quality
 and full MotionMatching/V2-M8 gates remain open.

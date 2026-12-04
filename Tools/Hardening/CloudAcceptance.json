@@ -179,7 +179,8 @@
         "network.datagram_router",
         "network.native_datagram_router",
         "network.datagram_router_process",
-        "build.motion_matching_integration_profiles"
+        "build.motion_matching_integration_profiles",
+        "build.animation_profiles"
       ]
     }
   }
