@@ -3936,7 +3936,7 @@ Portable implementation 現已交付 deterministic adaptive hierarchy、CellGrou
 
 ## ✅ V2-M5 — Dedicated Server / Transport Foundation
 
-Portable implementation 現已提供僅設定 renderer-free server closure 的 `linux-headless` preset、caller-owned loopback 與 simulated `INetTransport` pair、portable socket-provider boundary、UDP-oriented datagram、protocol／build handshake rejection、明確 channel semantics，以及 deterministic seeded loss／latency／jitter simulation。Server 擁有 fixed-step scheduling、bounded graceful drain、admission、per-client packet／byte budget、ordered replay capture 與 canonical state hash。Headless acceptance 涵蓋 4,096 筆 malformed corpus、精確 simulation timing、deterministic trace、10,000 次 reconnect／disconnect cycle，以及宣告與 configured-target dependency closure。✅ Linux 原生參考 transport 現已提供非阻塞 IPv4／IPv6 UDP、有上限的可靠 ACK／重送／排序、heartbeat 存活檢查，以及可選 OpenSSL DTLS 1.2 PSK／AES-GCM。獨立程序測試涵蓋真實握手、加密的最大尺寸應用封包與斷線；原生測試另涵蓋遺失／重排、backpressure／重連、身分拒絕、竄改／重播及不可用後端拒絕。詳見[原生驗收證據](../../Tests/Network/native-transport-acceptance.md)。✅ Connection wire v2 新增 nonce pair session 隔離、四階段 challenge admission、冪等重複控制、有上限的重試／期限，以及 entropy 不可用時拒絕連線。Portable、UDP 與 DTLS 測試會拒絕延遲舊 unreliable 封包與控制重播，保留目前 inbox／sequence，並涵蓋重建 Connection 物件。兩端必須同步升級；公開 freshness tag 不取代 DTLS 認證。其他目標平台驗收、host／listener／key provisioning 及物理 prediction 整合仍待完成；此範圍不代表 production deployment 已驗收。
+Portable implementation 現已提供僅設定 renderer-free server closure 的 `linux-headless` preset、caller-owned loopback 與 simulated `INetTransport` pair、portable socket-provider boundary、UDP-oriented datagram、protocol／build handshake rejection、明確 channel semantics，以及 deterministic seeded loss／latency／jitter simulation。Server 擁有 fixed-step scheduling、bounded graceful drain、admission、per-client packet／byte budget、ordered replay capture 與 canonical state hash。Headless acceptance 涵蓋 4,096 筆 malformed corpus、精確 simulation timing、deterministic trace、10,000 次 reconnect／disconnect cycle，以及宣告與 configured-target dependency closure。✅ Linux 原生參考 transport 現已提供非阻塞 IPv4／IPv6 UDP、有上限的可靠 ACK／重送／排序、heartbeat 存活檢查，以及可選 OpenSSL DTLS 1.2 PSK／AES-GCM。獨立程序測試涵蓋真實握手、加密的最大尺寸應用封包與斷線；原生測試另涵蓋遺失／重排、backpressure／重連、身分拒絕、竄改／重播及不可用後端拒絕。詳見[原生驗收證據](../../Tests/Network/native-transport-acceptance.md)。✅ Connection wire v2 新增 nonce pair session 隔離、四階段 challenge admission、冪等重複控制、有上限的重試／期限，以及 entropy 不可用時拒絕連線。Portable、UDP 與 DTLS 測試會拒絕延遲舊 unreliable 封包與控制重播，保留目前 inbox／sequence，並涵蓋重建 Connection 物件。兩端必須同步升級；公開 freshness tag 不取代 DTLS 認證。其他目標平台驗收、host／listener／key provisioning 及 production 物理 prediction 整合仍待完成；此範圍不代表 production deployment 已驗收。
 
 先做：
 
@@ -3973,16 +3973,17 @@ Packet Simulation
 
 ## ✅ V2-M6 — Replication / Interest / Prediction / Replay
 
-> **角色物理 Prediction bridge 已撰寫（2026-12-04），待原生驗收：** 選配 NetworkIntegration
+> **✅ 角色物理 Prediction Linux 參考實作已驗收（2026-12-04）：** 選配 NetworkIntegration
 > 將有界 session 輸入歷史接到真實 Runtime motor、controller 與碰撞狀態校正／重播。嚴格
 > server tick／ack 與版本化 command／correction payload 保留交易式發佈。既有 motor 已移除
 > 上幀平面解算速度回授，避免行走加速與放開滑行。Network 與 Runtime
 > 維持獨立依賴，宣告 graph 增至33模組、無循環。原生 UDP／DTLS 與八組 profile graph／
-> stripping 已納入 client35／headless16（兩種連結模式共102次）；詳見
+> stripping 已於 `b02d442f` 的手動 Cloud Action `47255917761` 通過：
+> 每種連結模式 client35／headless16，共102次、零跳過／失敗／錯誤；詳見
 > [範圍與驗證](../../Tests/Runtime/character-prediction-validation.md)。完整 production 物理、
 > 歷史／動態世界 rollback、Jolt、非 Linux／裝置與實機驗收仍未完成。
 
-✅ V2-M6 已完成 portable reference scope：server-authoritative generational identity、含 cross-build hash 的 versioned schema、deterministic snapshot、baseline delta compression、connection-scoped interest、具 per-connection acknowledgement 與 re-entry baseline invalidation 的 dirty-generation dormancy、具序號的 client prediction、會 replay pending input 的 authoritative reconciliation，以及 versioned network replay log。Headless tests 已為 malformed／truncated rejection、baseline expiry、non-global interest、dormant wake-up、connection isolation、測試 latency 下的 deterministic simulation 與 replay reproduction 提供驗收證據。其他原生目標平台驗收、production transport hosting／session 整合與 physics-specific prediction 仍屬獨立 backend／integration gate。
+✅ V2-M6 已完成 portable reference scope：server-authoritative generational identity、含 cross-build hash 的 versioned schema、deterministic snapshot、baseline delta compression、connection-scoped interest、具 per-connection acknowledgement 與 re-entry baseline invalidation 的 dirty-generation dormancy、具序號的 client prediction、會 replay pending input 的 authoritative reconciliation，以及 versioned network replay log。Headless tests 已為 malformed／truncated rejection、baseline expiry、non-global interest、dormant wake-up、connection isolation、測試 latency 下的 deterministic simulation 與 replay reproduction 提供驗收證據。其他原生目標平台驗收、production transport hosting／session 整合與 production physics backend prediction 仍屬獨立 backend／integration gate。
 
 順序：
 

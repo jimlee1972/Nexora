@@ -61,8 +61,8 @@ objects are caller-owned, synchronous, and not thread-safe.
 An optional higher-level [NetworkIntegration bridge](../NetworkIntegration/README.md) now supplies
 bounded fixed-step prediction/reconciliation over actual Runtime CharacterMotor/controller physics,
 strict application epochs and correction identity, and canonical command/state wire payloads.
-Network retains its existing reference and acquires no Runtime dependency. Native validation is
-pending; see [the authored physics/UDP/DTLS cases](../../Tests/Runtime/character-prediction-validation.md).
+Network retains its existing reference and acquires no Runtime dependency. ✅ Selected Linux native
+validation passed in both client link modes; see [the source-bound physics/UDP/DTLS evidence](../../Tests/Runtime/character-prediction-validation.md).
 Historical world rollback, Jolt, renderer-free physics hosting and production acceptance remain open.
 
 The included loopback pair delivers in-process datagrams immediately. The deterministic simulated

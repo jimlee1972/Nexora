@@ -75,8 +75,10 @@ The [new source-bound receipt](../../Tests/Hardening/warped-character-native-acc
 records all four independently verified artifacts; the pinned 88-case navigation receipt keeps its original scope.
 The new [character physics prediction bridge](../../Tests/Runtime/character-prediction-validation.md)
 adds bounded reconciliation, real UDP/DTLS exchanges and eight-profile graph checks; these four
-new requirements await manual native acceptance at their own source. The historical 94-case
-warp receipt does not accept this new 102-execution recipe.
+new requirements passed ✅ in [Cloud Action 47255917761](https://github.com/jimlee1972/Nexora/actions/runs/47255917761) at `b02d442f`.
+The [new source-bound receipt](../../Tests/Hardening/character-prediction-native-acceptance-2026-12-04.json)
+records all four independently verified artifacts: 35 client/16 headless per link mode, 102 required
+executions without skips/failures/errors. The historical 94-case warp receipt retains its own source/recipe.
 The native gate
 `RunCloudAcceptance.py` checks clean exact source, configured source root/backend flags, exact
 registered test presence and then executes only that required set. JUnit must contain exactly

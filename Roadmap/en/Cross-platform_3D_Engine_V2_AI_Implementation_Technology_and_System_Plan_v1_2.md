@@ -2198,13 +2198,14 @@ Each layer must first have a CPU reference / test vector.
 
 ## M5-M6 Network
 
-> **Character physics prediction bridge authored (2026-12-04), native validation pending:**
+> **✅ Character physics prediction Linux reference accepted (2026-12-04):**
 > Optional NetworkIntegration joins bounded session-scoped input history to actual Runtime motor,
 > controller and collision state correction/replay. Strict server ticks/acks and canonical command/
 > correction payloads preserve transactional publication. The existing motor no longer feeds
 > resolved planar velocity back into locomotion, preventing walk acceleration and release drift. Network and Runtime retain independent
 > dependency boundaries; the declared graph now has 33 acyclic modules. Native UDP/DTLS and eight
-> profile graph/strip cases enter client35/headless16 (102 executions across link modes). See
+> profile graph/strip cases passed at `b02d442f` in manual Cloud Action `47255917761`:
+> client35/headless16 per link mode, 102 required executions without skips/failures/errors. See
 > [scope and validation](../../Tests/Runtime/character-prediction-validation.md). Full production
 > physics, historical/dynamic-world rollback, Jolt, non-Linux/device and physical acceptance remain open.
 
