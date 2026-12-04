@@ -1,4 +1,5 @@
 #include "ComputeReferenceArtifact.h"
+#include "Nexora/RHI/PoseAdditiveABI.inc"
 #include "Nexora/RHI/PoseBlendABI.h"
 #include "Nexora/RHI/PosePaletteABI.h"
 #include "Nexora/RHI/PoseSamplingABI.h"
@@ -2310,13 +2311,17 @@ void VulkanCommandList::Dispatch(std::uint32_t groups_x, std::uint32_t groups_y,
        device_.ValidateBuffer(storage_buffers_[2]).descriptor.size < pose_sampling::OutputBytes))
     throw std::logic_error(
         "pose palette requires bounded X dispatch and distinct fixed ABI buffers");
-  if (compute_shader_ == ComputeShaderVariant::PoseMaskedBlend &&
+  if ((compute_shader_ == ComputeShaderVariant::PoseMaskedBlend ||
+       compute_shader_ == ComputeShaderVariant::PoseMaskedAdditive) &&
       (groups_x > pose_sampling::MaximumJoints || groups_y != 1 || groups_z != 1 ||
        !skinning::DistinctBindings(storage_buffers_) ||
        device_.ValidateBuffer(storage_buffers_[0]).descriptor.size < pose_sampling::OutputBytes ||
        device_.ValidateBuffer(storage_buffers_[1]).descriptor.size < pose_sampling::OutputBytes ||
        device_.ValidateBuffer(storage_buffers_[2]).descriptor.size < pose_sampling::OutputBytes ||
-       device_.ValidateBuffer(storage_buffers_[3]).descriptor.size < pose_blend::InputBytes))
+       device_.ValidateBuffer(storage_buffers_[3]).descriptor.size <
+           (compute_shader_ == ComputeShaderVariant::PoseMaskedAdditive
+                ? std::uint64_t{NEXORA_POSE_ADDITIVE_INPUT_WORDS} * 4
+                : pose_blend::InputBytes)))
     throw std::logic_error(
         "pose blend requires bounded X dispatch and four distinct fixed ABI buffers");
   SnapshotReferenceBuffers();

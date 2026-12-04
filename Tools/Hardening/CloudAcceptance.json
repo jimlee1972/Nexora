@@ -122,7 +122,8 @@
         "renderer.parallel_graph_recording",
         "renderer.graph_buffer_dependencies",
         "animation.v2_m8_additive_pose_layers",
-        "runtime.v2_m8_additive_pose_layers"
+        "runtime.v2_m8_additive_pose_layers",
+        "gpu_skinning.additive_packet"
       ]
     },
     "headless": {

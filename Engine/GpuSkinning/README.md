@@ -254,7 +254,7 @@ GPU packet numeric admission applies even when a clip currently has zero weight.
 validation/copies before replacing the complete state. Failed admission returns false; allocation
 errors propagate without replacing prior state. Reset unbinds; already returned packets/results own
 all their bytes/resources. No new module dependency, shader variant, NPS1 format or stable C ABI is
-introduced; optional-module stripping remains unchanged (five source files when enabled).
+introduced; optional-module stripping remains unchanged (six source files with the additive packet extension).
 
 The existing Animation `SyncGroup` owns leader choice, cyclic marker matching and phase fallback.
 Larger weight leads; ties pick the lower clip ID. The player always orders primary/secondary by
@@ -328,3 +328,49 @@ The Animation layer separately offers a bounded
 It can feed the existing CPU CharacterPoseRuntime palette/skin-packet path through explicit host
 composition. It does not implement GPU additive sampling/blending or change the256-joint GPU ABI;
 current native GPU results remain scoped to their original sampling/nlerp/synchronized contracts.
+
+## Bounded single-layer GPU additive composition
+
+`PackAdditivePose(skeleton, reference, masks, factor)` owns one reference local TRS pose and
+1..256 joint masks; an empty mask means all ones. Nonzero skeleton identity, matching authored
+joint order and finite factor/masks in[0,1] are required. Reference translations remain within
+±1e6 and positive scales within[1e-6,1e6], matching the existing GPU pose envelope. Quaternion norms
+must exceed1e-12; double normalization and deterministic W/Z/Y/X hemisphere selection canonicalize
+q/-q and signed zero. Every reference is validated even at zero weight. Invalid admission returns
+nullopt; allocation exceptions propagate. Source references/masks may be destroyed; copies own
+bytes and moved-from packets refuse dispatch. No CPU compressed pose sampling occurs here.
+
+`AnimatedSkinningPass::DispatchAdditive(mesh, base, overlay, config)` validates skeleton/counts
+before recording, then samples both compressed clips, composes one additive layer, builds the
+hierarchy/inverse-bind palette and deforms vertices: five compute stages, four explicit buffer
+dependencies and eleven owned buffers. It lazily creates a separate PoseMaskedAdditive pipeline using the same
+four binding layout; legacy nlerp keeps its own fourth pipeline. Single-clip and nlerp dispatch remain independent; Additive returns separate owning
+overlay-frame/factor metadata while Blend is empty. PoseBuffer exposes the actual composed pose.
+No production CPU pose/matrix/vertex evaluation or readback is introduced. Existing result/pass/
+device, later-consumer RetainUntil and opt-in owned submission/collection contracts apply unchanged.
+
+For effective weight w=factor*mask, translation is base+w*(sample-reference). Rotation normalizes
+and canonicalizes sample*inverse(reference), raises its shortest principal rotation to w, and
+**left-composes** onto the base in parent-local axes. Exact pi ties use W/Z/Y/X ordering. Positive
+scale is exp(log(base)+w*(log(sample)-log(reference))). This matches the CPU additive family within
+native float error; it does not provide the CPU mixer's compensated large-anchor arithmetic,
+512-joint capacity or sixteen-layer ordering. The GPU envelope also bounds each resulting pose.
+A zero effective weight copies all ten base scalar bits and ignores inactive per-joint overlay/
+reference faults; both global sampled headers remain mandatory. Invalid contributing TRS/reference,
+mask or resulting channels write zero joint TRS with flags2; invalid global headers write count0/
+status1 without touching joints. Inactive output and canaries remain untouched. Native float
+hemisphere choices near pi are not a bitwise cross-platform or continuity guarantee.
+
+The separate [PoseAdditiveABI v1](../RHI/include/Nexora/RHI/PoseAdditiveABI.inc) config has2824 words:
+eight header words in the existing order, then256 records of mask,reference translation XYZ,
+quaternion XYZW and scale XYZ. Its magic differs from unchanged PoseBlendABI v1. The shared shader source builds separate nlerp and additive artifacts with a compile-time define.
+All three native backends require the full additive config before recording any additive dispatch;
+an old-size buffer is rejected before shader execution. Each shader accepts only its own config
+magic, preventing an additive header from enabling reference indexing in the legacy program.
+Immutable handle/revision validation still applies. Mesh in-place root translation replaces the composed visual root;
+gameplay movement, events, clocks, history and transitions retain their existing authorities.
+
+[Validation scope](../../Tests/GpuSkinning/additive-pose-validation.md) is prepared; native/manual
+acceptance remains pending. Multiple additive layers, synchronized additive clocks, automatic
+state selection, retarget/history/event/cook/draw integration, physical/Metal-device/performance
+and full V2-M8/GFX gates remain open.
