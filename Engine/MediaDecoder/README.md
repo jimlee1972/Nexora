@@ -10,6 +10,11 @@ The module uses real software FFmpeg5.1+ through pkg-config libavformat≥59.27.
 libavcodec≥59.37.100/libavutil≥57.28.100/libswscale≥6.7.100, declared as FFmpeg::CPU. No codec binaries are downloaded or bundled by the engine.
 Hosts supply maintained, appropriately licensed libraries/codec configuration for their distribution.
 
+The independent default-OFF [CPU capture encoder](../MediaEncoder/README.md) reuses FFmpeg::CPU
+when both modules are enabled. SDK discovery is guarded by the shared target; this adds no decoder
+source/behavior change, transport/Runtime reverse edge or dependency on the encoder. Encoder-only
+headless export is Core-only; this decoder retains its existing client/transport strip rules.
+
 `DecodeVideoSegment(encoded, limits, token)` is a synchronous worker API over owning transport
 bytes/tickets. It never opens a URL or path. A private bounded seekable AVIO reader combines the
 initialization/media input, mov is selected explicitly, nested io_open is refused and an interrupt
