@@ -1,5 +1,15 @@
 # V2 進階圖形能力計畫
 
+### 當前整合未通過驗收（2026-12-04）
+
+Source85fa 手動 Build47254790752 有必要的 Windows mimalloc worker 失敗：
+313項＝304通過＋8跳過＋1失敗。舊 driver 未保留實際退出碼／輸出，原因維持未判定；
+PR858 保持草稿。已實作有大小上限的測試專用失敗紀錄與獨立控制，11項本機純測試通過；
+雲端實際程序驗收及最終來源完整CI仍待完成。
+[原始失敗與診斷範圍](../../Tools/Production/distributed-cook-acceptance.md#preserved-windows-failure-and-diagnostic-retention-2026-12-04)。
+先前 source3ab3 成功僅適用該來源；原始失敗與所有完整父項仍未結案。
+
+
 狀態：V2-GFX-1 與有界 V2-GFX-2 實作施工中；五個完整驗收 gate 仍全部待完成。
 新增日期：2026-10-16。
 

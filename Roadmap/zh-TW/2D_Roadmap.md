@@ -1,5 +1,15 @@
 # Nexora 2D 引擎 Roadmap
 
+### 當前整合未通過驗收（2026-12-04）
+
+Source85fa 手動 Build47254790752 有必要的 Windows mimalloc worker 失敗：
+313項＝304通過＋8跳過＋1失敗。舊 driver 未保留實際退出碼／輸出，原因維持未判定；
+PR858 保持草稿。已實作有大小上限的測試專用失敗紀錄與獨立控制，11項本機純測試通過；
+雲端實際程序驗收及最終來源完整CI仍待完成。
+[原始失敗與診斷範圍](../../Tools/Production/distributed-cook-acceptance.md#preserved-windows-failure-and-diagnostic-retention-2026-12-04)。
+先前 source3ab3 成功僅適用該來源；原始失敗與所有完整父項仍未結案。
+
+
 ### Source3ab3 原生流程與編譯中關閉證據（2026-12-04）
 
 ✅ 完整手動 Build47240155497 與五個實際原始位元組／日誌查驗，核對 Linux616、

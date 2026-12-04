@@ -1,5 +1,15 @@
 # Editor script workflow and Sprite integration delivery
 
+### Current integration is unqualified (2026-12-04)
+
+Source85fa manual Build47254790752 has a mandatory Windows mimalloc worker failure:
+313=304 passed+8 skipped+1 failed. Actual exit/streams were not retained by the old driver;
+cause remains unclassified. PR858 stays draft. Bounded test-only failure retention/control is
+implemented with11 local pure guards; hosted process acceptance and final-source full CI remain
+pending. [Preserved failure and diagnostic scope](../../Tools/Production/distributed-cook-acceptance.md#preserved-windows-failure-and-diagnostic-retention-2026-12-04).
+Earlier source3ab3 success stays source-specific; original failures and all broader gates stay open.
+
+
 ### Full native-close source verified; latest-main integration pending (2026-12-04)
 
 ✅ Source3ab3 full manual Build47240155497 succeeds23 jobs/one expected optional skip. Five

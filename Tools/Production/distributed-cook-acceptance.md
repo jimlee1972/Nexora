@@ -52,3 +52,25 @@ Clang/X11/Vulkan plus writable XDG_STATE_HOME. No native linkage, new external d
 tracked preset overrides or workflow triggers change. Windows/macOS file-lock and worker execution
 still require hosted CI; this Linux evidence does not claim they ran. Terminal-record retention
 administration and actual shader/HLOD tool adapters remain open.
+
+
+## Preserved Windows failure and diagnostic retention (2026-12-04)
+
+Source `85fa76a44435d2609f4f6b721c40c58d6aa7de30`, original manual
+[Build47254790752](https://github.com/jimlee1972/Nexora/actions/runs/47254790752), attempt1,
+Windows mimalloc job144779441705:313 registered=304 passed+8 skipped+1 failed, zero not-run.
+`build.distributed_cook_workers` fails after20.79 s at the original independent-worker exit
+assertion (then line176), with Python3.15.2. The old driver did not emit its captured actual exit
+or stdout/stderr, and cleanup removed the fixture. Cause remains **unclassified** (`nexora-6a5`);
+there is no evidence to attribute it to the allocator, Python, lease expiry or executor. Tools/Production
+was byte-identical to fully passing source3ab3. Decoded retained job-log SHA-256:
+`49957c6d6193f5a6c73b54270409aa0708914b48f0dcc6599756797602f1fd78`
+(240,181 persisted UTF-8 bytes; this hashes decoded text, not GitHub's transport bytes).
+
+This source is **not qualified for merge**, regardless of other passing jobs. The original run,
+inputs/oracles/deadlines and failure remain intact; no original native rerun/cancellation is used.
+The new test-only [retention contract](README.md#leased-raw-cook-workers) adds bounded redacted
+postmortems and an independent wrong-credential control. Local11 pure mock/SQLite guards pass;
+actual hosted Windows control acceptance, final-source full CI and PR858 delivery are pending.
+A later pass proves only its own source/conditions and does not classify this original failure,
+close separate readiness issue `nexora-y99`, or close any full Editor/V2 milestone.

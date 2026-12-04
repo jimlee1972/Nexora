@@ -10,6 +10,7 @@ on:
           - editor
           - ray-input
           - compiler-close
+          - cook-worker
   workflow_call:
     inputs:
       native_suite:
@@ -22,7 +23,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   native:
-    if: inputs.native_suite != 'ray-input' && inputs.native_suite != 'compiler-close'
+    if: inputs.native_suite != 'ray-input' && inputs.native_suite != 'compiler-close' && inputs.native_suite != 'cook-worker'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -159,7 +160,7 @@ jobs:
           if-no-files-found: warn
 
   windows-native:
-    if: inputs.native_suite != 'ray-input' && inputs.native_suite != 'compiler-close'
+    if: inputs.native_suite != 'ray-input' && inputs.native_suite != 'compiler-close' && inputs.native_suite != 'cook-worker'
     runs-on: windows-latest
     timeout-minutes: 45
     env:
@@ -269,3 +270,29 @@ jobs:
             build/linux-development/artifacts/editor-native-compiler-close/
             build/linux-development/artifacts/editor-native-compiler-close-process-scope/
           if-no-files-found: warn
+
+  windows-cook-worker:
+    if: inputs.native_suite == 'cook-worker'
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.15.2'
+      # Run the original positive fixture first, without warming it with a control or retry.
+      - name: Require the original independent cook worker acceptance
+        run: python Tools/Production/TestDistributedBuild.py
+      - name: Check failure evidence guards without worker execution
+        if: always()
+        run: python Tools/Production/TestDistributedBuildEvidence.py -v
+      - name: Require actual negative control retention after fixture cleanup
+        if: always()
+        run: python Tools/Production/TestDistributedBuildFailureRetention.py
+      - name: Retain bounded cook worker JSON postmortems
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: distributed-cook-windows-control-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/distributed-cook-worker-failure/**/*.json
+          if-no-files-found: error

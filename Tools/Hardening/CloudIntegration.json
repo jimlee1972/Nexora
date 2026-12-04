@@ -136,8 +136,8 @@
   "validation_status": "pending_explicit_manual_action",
   "integration_adjustments": {
     "CMakeLists.txt": {
-      "reason": "Add the optional AnimationIntegration consumer, explicit Motor refusal channel and supporting-floor probe correction. Preserve earlier reviewed composition and pinned receipts; 32-module dependency direction retained. New 31/16 recipe awaits current-source native acceptance.; optional NetworkIntegration character physics prediction bridge and pending native evidence",
-      "integrated_blob": "0f39669aaa435b703d02b94ef5e8dc4845daaf0e"
+      "integrated_blob": "225c04325803d4978e576414fbf21818c7bf3ea3",
+      "reason": "Add the optional AnimationIntegration consumer, explicit Motor refusal channel and supporting-floor probe correction. Preserve earlier reviewed composition and pinned receipts; 32-module dependency direction retained. New 31/16 recipe awaits current-source native acceptance.; optional NetworkIntegration character physics prediction bridge and pending native evidence; Register separate bounded test-only worker evidence guards and actual negative retention control after unchanged original worker acceptance; preserve original 60s/15s/3000ms bounds and all prior reviewed composition."
     },
     "Roadmap/en/Cross-platform_3D_Engine_V2_AI_Implementation_Technology_and_System_Plan_v1_2.md": {
       "reason": "Add the optional AnimationIntegration consumer, explicit Motor refusal channel and supporting-floor probe correction. Preserve earlier reviewed composition and pinned receipts; 32-module dependency direction retained. New 31/16 recipe awaits current-source native acceptance.; source-bound Linux warp/Motor acceptance at 88e80674, Cloud Action 47249388487 (94 required executions); optional NetworkIntegration character physics prediction bridge and pending native evidence; source-bound Linux character prediction accepted at b02d442f, Cloud Action 47255917761 (102 required executions)",
@@ -196,8 +196,8 @@
       "integrated_blob": "a6dcb1af62b6a428a6d63276e1e62260af9deaec"
     },
     "Tools/Production/README.md": {
-      "reason": "Preserve reviewed main48c7e4fd numeric Shared DDC/distributed-worker binding documentation: no reverse DNS; readiness and authentication contracts unchanged.",
-      "integrated_blob": "793967b03c23a5ba8a3c54aa3cc91187732a5c23"
+      "integrated_blob": "2ae452d4632f345be507bff855a4d069e7cda943",
+      "reason": "Preserve reviewed main48c7e4fd numeric Shared DDC/distributed-worker binding documentation: no reverse DNS; readiness and authentication contracts unchanged.; Document bounded redacted test-only failure retention, independent hosted negative control and manual diagnostic scope; production service/executor behavior and original acceptance stay unchanged."
     },
     "Tools/Production/TestSignedLiveOps.py": {
       "reason": "Preserve reviewed main48c7e4fd contextlib.closing on four SQLite acceptance connections, with transaction context and rollback/deduplication assertions unchanged.",

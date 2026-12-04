@@ -16,6 +16,21 @@ from DistributedBuild import Fault, JobsClient, MAX_INPUT, WorkQueue
 from NexoraTool import distributed_work_unit, worker_request
 from SharedDdc import ArtifactStore, HttpSharedDdc, content_address
 from TestSharedDdc import DIRECTORY, raw, service
+from DistributedBuildFailureEvidence import FailureEvidence
+
+
+_failure_evidence = None
+
+
+def _retain_evidence(stage, *args):
+    if _failure_evidence is None:
+        return
+    try:
+        path = getattr(_failure_evidence, stage)(*args)
+        print("Distributed " + stage + " failure evidence: " +
+              (path.name if isinstance(path, Path) else "unavailable"), file=sys.stderr)
+    except Exception:
+        pass  # Postmortem failures cannot replace the original assertion/exception.
 
 
 def rejected(call, status):
@@ -170,11 +185,16 @@ def unit(root):
 
 
 def worker(url, token_file, identity, expected_exit=0):
-    process = subprocess.run([sys.executable, str(DIRECTORY / "DistributedBuild.py"), "worker",
-        "--url", url, "--token-file", str(token_file), "--worker-id", identity, "--once"],
-        capture_output=True, text=True, timeout=15)
-    assert process.returncode == expected_exit, "unexpected independent worker exit"
-    return json.loads(process.stdout)
+    process = None
+    try:
+        process = subprocess.run([sys.executable, str(DIRECTORY / "DistributedBuild.py"), "worker",
+            "--url", url, "--token-file", str(token_file), "--worker-id", identity, "--once"],
+            capture_output=True, text=True, timeout=15)
+        assert process.returncode == expected_exit, "unexpected independent worker exit"
+        return json.loads(process.stdout)
+    except Exception as error:
+        _retain_evidence('worker', identity, expected_exit, process, error)
+        raise
 
 
 def processes(root):
@@ -241,10 +261,20 @@ def processes(root):
 
 
 def main():
-    with tempfile.TemporaryDirectory() as directory:
-        root = Path(directory)
-        unit(root)
-        processes(root)
+    global _failure_evidence
+    previous = _failure_evidence
+    try:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            _failure_evidence = FailureEvidence(root)
+            try:
+                unit(root)
+                processes(root)
+            except Exception as error:
+                _retain_evidence('fixture', error)
+                raise
+    finally:
+        _failure_evidence = previous
     print("Distributed cook leases, restart, cancellation, atomic publication and worker processes passed")
 
 
