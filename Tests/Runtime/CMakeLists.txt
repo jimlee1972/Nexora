@@ -105,6 +105,22 @@ else()
     COMMAND "${CMAKE_COMMAND}" -E echo "V2-M7 AI Runtime bridge stripped")
 endif()
 
+if(NEXORA_ENABLE_NETWORK_RUNTIME_BRIDGE)
+  add_executable(NexoraCharacterPredictionTests CharacterPredictionTests.cpp)
+  target_link_libraries(NexoraCharacterPredictionTests PRIVATE Nexora::NetworkIntegration)
+  nexora_apply_defaults(NexoraCharacterPredictionTests)
+  add_test(NAME runtime.v2_m6_character_prediction COMMAND NexoraCharacterPredictionTests)
+  add_test(NAME runtime.v2_m6_character_prediction_udp COMMAND NexoraCharacterPredictionTests udp)
+  set_tests_properties(runtime.v2_m6_character_prediction_udp PROPERTIES TIMEOUT 30)
+  if(NEXORA_NETWORK_DTLS_BACKEND STREQUAL "OPENSSL")
+    add_test(NAME runtime.v2_m6_character_prediction_dtls COMMAND NexoraCharacterPredictionTests dtls)
+    set_tests_properties(runtime.v2_m6_character_prediction_dtls PROPERTIES TIMEOUT 30)
+  endif()
+  add_test(NAME build.network_integration_profiles
+    COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/Tools/Build/VerifyNetworkIntegrationProfiles.py"
+      --root "${PROJECT_SOURCE_DIR}" --cmake "${CMAKE_COMMAND}")
+endif()
+
 if(NEXORA_ENABLE_ANIMATION_RUNTIME_BRIDGE)
   add_executable(NexoraWarpedCharacterRuntimeTests WarpedCharacterRuntimeTests.cpp)
   target_link_libraries(NexoraWarpedCharacterRuntimeTests PRIVATE Nexora::AnimationIntegration)

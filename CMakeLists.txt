@@ -54,6 +54,8 @@ option(NEXORA_ENABLE_SHIPPING
        "Build the V1-M12 shipping, update, crash-report, and hardening foundation" ON)
 option(NEXORA_ENABLE_NETWORK
        "Build the V2 networking and transport foundation" ON)
+option(NEXORA_ENABLE_NETWORK_RUNTIME_BRIDGE
+       "Build optional character physics prediction and reconciliation" ON)
 option(NEXORA_ENABLE_DEDICATED_SERVER
        "Build the renderer-free dedicated server executable" ON)
 option(NEXORA_HEADLESS "Build only the renderer-free Linux server dependency closure" OFF)
@@ -136,6 +138,11 @@ endif()
 if(NOT NEXORA_ENABLE_ANIMATION_V2 OR NOT NEXORA_ENABLE_GAMEPLAY_SIMULATION OR NEXORA_HEADLESS)
   set(NEXORA_ENABLE_ANIMATION_RUNTIME_BRIDGE OFF CACHE BOOL
       "Build the optional authored warp and character motor owner" FORCE)
+endif()
+if(NOT NEXORA_ENABLE_NETWORK OR NOT NEXORA_ENABLE_GAMEPLAY_SIMULATION OR NEXORA_HEADLESS
+   OR (CMAKE_BUILD_TYPE STREQUAL "Shipping" AND NEXORA_SHIPPING_PROFILE STREQUAL "Dedicated"))
+  set(NEXORA_ENABLE_NETWORK_RUNTIME_BRIDGE OFF CACHE BOOL
+      "Build optional character physics prediction and reconciliation" FORCE)
 endif()
 if(NEXORA_ENABLE_AI_RUNTIME_BRIDGE AND NOT NEXORA_ENABLE_GAMEPLAY_SIMULATION)
   message(FATAL_ERROR "NEXORA_ENABLE_AI_RUNTIME_BRIDGE requires NEXORA_ENABLE_GAMEPLAY_SIMULATION")
@@ -255,6 +262,9 @@ if(NOT NEXORA_HEADLESS)
   endif()
   if(NEXORA_ENABLE_ANIMATION_RUNTIME_BRIDGE)
     add_subdirectory(Engine/AnimationIntegration)
+  endif()
+  if(NEXORA_ENABLE_NETWORK_RUNTIME_BRIDGE)
+    add_subdirectory(Engine/NetworkIntegration)
   endif()
   if(NEXORA_ENABLE_EDITOR)
     add_subdirectory(Engine/Editor)

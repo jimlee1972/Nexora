@@ -62,7 +62,7 @@ actual dependencies, and uses the pinned Slang 2026.18 SDK for real shader worke
 same immutable candidate in each profile. Editor, 2D, Showcase and native GPU backends are outside
 this Linux CPU/cloud profile; no physical/device/rendering acceptance is inferred.
 
-`CloudAcceptance.json` declares 31 required client tests and 16 headless tests. The client set
+`CloudAcceptance.json` declares 35 required client tests and 16 headless tests. The client set
 includes the authored [CPU root translation case](../../Tests/Animation/root-translation-validation.md).
 It also requires the [Runtime-cell navigation bridge](../../Tests/Runtime/navmesh-cell-streaming-validation.md),
 which passed both client link modes in the [source-bound 88-case matrix](../../Tests/Runtime/navmesh-cell-streaming-validation.md)
@@ -73,6 +73,10 @@ and eight-profile Animation/bridge graph check passed ✅ at `88e80674` in
 31 client + 16 headless cases in each link mode, 94 required executions without skips/failures/errors.
 The [new source-bound receipt](../../Tests/Hardening/warped-character-native-acceptance-2026-12-04.json)
 records all four independently verified artifacts; the pinned 88-case navigation receipt keeps its original scope.
+The new [character physics prediction bridge](../../Tests/Runtime/character-prediction-validation.md)
+adds bounded reconciliation, real UDP/DTLS exchanges and eight-profile graph checks; these four
+new requirements await manual native acceptance at their own source. The historical 94-case
+warp receipt does not accept this new 102-execution recipe.
 The native gate
 `RunCloudAcceptance.py` checks clean exact source, configured source root/backend flags, exact
 registered test presence and then executes only that required set. JUnit must contain exactly
