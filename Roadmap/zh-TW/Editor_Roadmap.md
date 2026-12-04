@@ -1,9 +1,9 @@
 # Nexora 圖形化 Editor Roadmap
 
-目前暫存整合包含traversal-policy PR883／main2933981a。原始來源8d6dd242與手動
+目前暫存整合包含traversal-policy PR883／884／mainf73479bb。原始來源8d6dd242與手動
 Cloud47308755697通過67+67+29+29=192項Linux限定案例；來源／recipe／必要集合、零跳過
 及上傳metadata吻合，功能squash tree一致。只涵蓋每次查詢所擁有的能力／成本、不可變
-Core請求快照與Runtime具policy檢查的路徑消費；上游文件驗收尚未獨立確認。Editor新
+Core請求快照與Runtime具policy檢查的路徑消費；功能／文件squash tree與當前文件audit47310160867一致。Editor新
 組合仍須完整手動CI、原始收據及當前head審查。舊off-mesh候選bfc0fcf4原生執行為零：
 等待名額期間main先前進，未送出Build。保留兩個原始完整執行及所有失敗歷史；不推論
 圖片／原生OS2x／實體／非Linux動作執行或完整父項驗收。

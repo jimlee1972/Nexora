@@ -2,12 +2,11 @@
 
 ### Traversal-policy composition; combined native acceptance pending
 
-Current staged integration includes traversal-policy PR883/main2933981a. Its exact source8d6dd242
+Current staged integration includes traversal-policy PR883/884/mainf73479bb. Its exact source8d6dd242
 and original manual Cloud47308755697 pass67+67+29+29=192 selected Linux cases; source/recipe/
 required test sets, zero skips and upload metadata match, and the feature squash tree is identical.
 It covers owning per-query abilities/costs, immutable Core request snapshots and policy-aware
-Runtime route consumption only. The upstream documentation acceptance is not yet independently
-qualified. The new combined Editor source still requires full manual CI, original receipts and
+Runtime route consumption only. Feature/doc squash trees and current-doc-head audit47310160867 match. The new combined Editor source still requires full manual CI, original receipts and
 current-head review. Earlier off-mesh candidatebfc0fcf4 has zero native runs: main advanced before
 its waiting slot could dispatch. Preserve both original active full runs and every failure history;
 no image/nativeOS2x/physical/non-Linux action execution or full-parent acceptance is inferred.
