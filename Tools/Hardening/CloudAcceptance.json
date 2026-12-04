@@ -106,7 +106,10 @@
         "build.media_encoder_profiles",
         "gpu_skinning.pose_packet",
         "gpu_skinning.animated_packet",
-        "gpu_skinning.blend_packet"
+        "gpu_skinning.blend_packet",
+        "network.datagram_router",
+        "network.native_datagram_router",
+        "network.datagram_router_process"
       ]
     },
     "headless": {
@@ -164,7 +167,10 @@
         "media_encoder.cpu",
         "media_encoder.jobs",
         "media_encoder.round_trip",
-        "build.media_encoder_profiles"
+        "build.media_encoder_profiles",
+        "network.datagram_router",
+        "network.native_datagram_router",
+        "network.datagram_router_process"
       ]
     }
   }

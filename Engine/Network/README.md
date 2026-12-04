@@ -329,3 +329,49 @@ Modular/Monolithic each passed69 actual executions, including real IPv4/IPv6/DTL
 diagnostics/allocator checks and50 original UDP repeats. This accepts the bounded Windows cloud
 reference; physical-device and broader production/V2 capabilities remain open. Physical-device, hosted production,
 listener/key/PKI/NAT/physics and full V2 gates remain open.
+
+
+## Shared-port datagram routing
+
+`CreateDatagramRouter` owns one already-bound, open, ready datagram socket and its native port.
+Ownership transfers on factory rejection too. A discovered numeric IPv4/IPv6 local endpoint with
+nonzero port is required; wildcard local bind addresses remain their actual reported addresses.
+`OpenPeer` explicitly admits a canonical numeric, nonzero-port, same-family remote endpoint.
+DNS, scoped addresses, wildcard remote addresses, duplicates and capacity overflow refuse without
+publishing a partial peer. Defaults allow64 peers,64 queued packets per peer,1024 aggregate packets,
+1MiB aggregate payload bytes,1200 bytes per datagram and64 receives per Pump. Hard maxima are256,
+4096,16384,16MiB,65507 and4096 respectively; every option must be positive. Queue/endpoint bookkeeping
+and one input receive are outside the payload-byte counter, and are bounded by packet/peer limits.
+The router copies admitted packet bytes and canonical endpoints into fresh owning storage, avoiding
+retention of an input provider's oversized spare vector/string capacity.
+
+Every returned `IDatagramSocket` is already bound to the parent's one local port and pins one peer.
+Bind refuses. SendTo accepts only that canonical peer and configured MTU, forwards one immediate
+physical send and returns actual backpressure; it adds no outgoing retry queue. Existing UDP/DTLS
+layers retain retry/handshake policy. LocalEndpoint/IsReady reflect active parent/peer state; Poll
+transfers a complete owning datagram in peer FIFO order and leaves its output unchanged on refusal.
+A child Advance does no shared IO. The host calls `router.Pump(now)` explicitly, then advances its
+peer transports/connections. One Pump clamps caller time, advances the physical provider once and
+consumes at most its configured datagram budget, including invalid/unknown/oversized/full drops.
+Unknown sources never allocate peers. Admission requires only endpoint identity; the existing DTLS
+layer supplies cryptographic authentication when requested. Queue admission drops newest input on
+per-peer/global packet or aggregate-byte pressure. Empty datagrams consume packet quota. Counters
+saturate at uint64 max; live peer/packet/payload-byte counts remain exact.
+
+Close/destruction of a child or RemovePeer releases only that peer's queue and admission slot.
+Old children stay closed after explicit endpoint re-admission; their later Close cannot remove the
+replacement. Already queued packets are retired on removal. The router adds no wire epochs, so old
+packets still in the OS/network can reach a newly admitted endpoint; existing Connection nonce pairs
+and DTLS session/replay policy retain that responsibility. Root Close/destruction invalidates every
+child, frees all owned queues and closes the physical socket. Children use weak parent ownership
+and cannot keep the OS port alive. Physical closure is observed by IsOpen and the next Pump releases
+queues; closure during Pump also retires them. Objects are caller-serialized/non-reentrant; transferred
+physical socket state is exclusively owned by the router. Network code outlives parent/children.
+Allocation errors propagate without changing already-owned queues/live quota counters; the consumed
+current UDP input may be lost. No callbacks, internal workers, new module dependency, wire format,
+existing socket vtable or stable C ABI change is added.
+
+The [shared-port validation](../../Tests/Network/datagram-router-validation.md) is pending across
+252 regular and432 focused executions (684 total). It covers actual three-peer shared-port IPv4/
+IPv6 UDP/DTLS plus independent four-process plain/encrypted hosts. Automatic listeners, DTLS cookie
+admission, key/PKI/NAT/discovery/migration, physical/performance/production and full V2 gates remain open.
