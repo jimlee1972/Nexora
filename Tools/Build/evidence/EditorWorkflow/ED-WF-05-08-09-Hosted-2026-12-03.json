@@ -5801,5 +5801,37 @@
     "pr858_delivered": false,
     "latest_main_integrated_in_diagnostic_branch": "6915dd00e23f5d7834f593e66f5c094ad548db1c",
     "diagnostic_record": "../../../../Tools/Production/distributed-worker-failure-evidence.json"
+  },
+  "latest_main3ec_integration_after_original_full_failure": {
+    "original_source": "85fa76a44435d2609f4f6b721c40c58d6aa7de30",
+    "original_full_run": 47254790752,
+    "attempt": 1,
+    "conclusion": "failure",
+    "job_counts": {
+      "success": 21,
+      "failure": 2,
+      "skipped": 1
+    },
+    "failed_jobs": [
+      {
+        "id": 144821176625,
+        "name": "CI result"
+      },
+      {
+        "id": 144779441705,
+        "name": "mimalloc backend (windows-development)"
+      }
+    ],
+    "original_native_rerun_or_cancel": false,
+    "previous_prepared_source": "d6555622e09d51630af98235328d462dbe7b66a5",
+    "previous_prepared_full_dispatched": false,
+    "previous_guard_stopped_before_pr_push": true,
+    "integrated_main": "3ec7dba2475b26a9e0e856449ad169845ed73bbc",
+    "upstream_feature_source": "27ca74852c49cabfb3e9fcf4554d4e853b0ed3d4",
+    "upstream_selected_linux_required": 114,
+    "new_integrated_source_accepted": false,
+    "required_current_recipe": "64b83147abce032122955c78888330ec18b360e5f63f44444f5dfac7ba868c00",
+    "original_worker_cause": "unclassified",
+    "recording_phase": "pre-dispatch integration checkpoint; later exact-source qualification is recorded on PR858 and immutable original run identities"
   }
 }

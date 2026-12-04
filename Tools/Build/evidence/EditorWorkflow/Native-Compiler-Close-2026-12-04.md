@@ -11,7 +11,16 @@ reports survive fixture cleanup; upload artifact15807970294/1,187 bytes/SHA matc
 The initial new mock-fixture cleanup failure at source2b8ab934/run47261900248 is preserved and
 fixed without changing production behavior. See [exact supporting evidence](../../../Production/distributed-worker-failure-evidence.json)
 and [failure/control scope](../../../Production/distributed-cook-acceptance.md#preserved-windows-failure-and-diagnostic-retention-2026-12-04).
-Final integrated-source full CI/actual receipts/reviews/delivery remain pending. Source3ab3 success
+Original85fa full run is now terminal:21 successful jobs, one failed Windows mimalloc job plus
+its failed CI aggregate, and one expected optional skip. The prepared d655 source was never
+pushed to PR858 or dispatched: the actual-main guard found later PR863/864 and stopped first.
+Latest integration includes main3ec7dba2; exact-tree delivery and actual114 selected Linux cases
+at upstream source27ca were independently checked from four original logs/recipe/test sets and
+upload digests. The peer's original cancelled client dependency attempt remains preserved; its
+three successful first-attempt profiles keep their actual original execution timestamps. This
+upstream evidence does not accept the new combined source, other platforms or full V2.
+The current recipe requires38+38+19+19=114 cases. At this pre-dispatch checkpoint, final
+integrated-source full CI/actual receipts/reviews/delivery remain pending. Source3ab3 success
 below applies to that earlier source; no old failure or full Editor/ED-WF/physical/visual gate closes.
 
 Status: ✅ focused native close and original receipt inspection pass at source
