@@ -1,4 +1,4 @@
-# Runtime paragraph layout — native validation pending
+# Runtime paragraph layout — selected Linux native acceptance ✅
 
 The optional [RuntimeTextLayout module](../../Engine/RuntimeTextLayout/README.md) composes actual ICU
 bidi/script/grapheme/line breaks with existing native HarfBuzz/FreeType fonts, shared non-raster
@@ -28,7 +28,15 @@ headless; ordinary default-OFF tests require no ICU/font fixtures. Existing nati
 `runtime_text.native_shaping_packets` remains required in both client closures after its shared-path refactor.
 
 The strict recipe is 51 client/24 headless per link mode (150 required executions). Native validation
-is pending; the earlier [142-case receipt](../Hardening/media-decoder-native-acceptance-2026-12-04.json)
+passed ✅ at source `23afae9998ecba14251be32f065bce6300f84a37` in manual [Cloud Action 47280017991](https://github.com/jimlee1972/Nexora/actions/runs/47280017991):
+51client/24headless per link mode, 150 required executions, zero skips/failures/errors. Both client
+link modes passed real ICU/font/caret and independent CPU packet/document cases; all four passed
+ten configured optional SDK graphs. Downloaded JSON/JUnit matched exact source/recipe/test names,
+ONNX/FFmpeg SDK receipts and client stripping. Both actual ICU process version lines matched retained
+SDK/library/font receipts. The unselected 2D diagnostics job was skipped.
+[PR871](https://github.com/jimlee1972/Nexora/pull/871) merged as `96f29a6fb58745614bb0d5e871ceadeb57aceb99` with the identical tested tree.
+The [durable receipt](../Hardening/paragraph-native-acceptance-2026-12-04.json) retains verified
+artifact/SDK/font identities and evidence hashes. The earlier [142-case receipt](../Hardening/media-decoder-native-acceptance-2026-12-04.json)
 retains its own source/recipe. No local configure/build/CTest, native font/ICU execution or fixture
 parsing runs. Actual SDK/font identities are retained by manual cloud CI; no fonts or native binaries
 are committed. GPU/display/mobile, production quality, richer script/style/metric/editing profiles

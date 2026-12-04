@@ -4203,12 +4203,14 @@ Motion Matching optional
 
 ## V2-M9 — Timeline / UI V2 / Audio / Media V2
 
-> **Runtime 段落排版已撰寫 — 待原生驗收（2026-12-04）：** 選配 RuntimeTextLayout 使用
+> **✅ Runtime 段落排版 Linux 參考實作已驗收（2026-12-04）：** 選配 RuntimeTextLayout 使用
 > 實際 ICU 段落／逐行 bidi、grapheme-safe script-run 字型回退、greedy Unicode 換行、對齊、
 > 原始 byte shaped-cluster caret 與自有多 texture UiDrawData。共用非 raster 原生 shaping 與
 > 文件 clip／密度準備沿用既有 RuntimeText 路徑；Runtime／RuntimeText 未增加反向 ICU／layout
 > 相依。37 模組圖保留預設 OFF／Shipping／headless 移除；真實字型 bidi／wrap／caret、獨立
-> CPU packet／本地化與十組選配圖納入 client51／headless24（150 次）。
+> CPU packet／本地化已於 `23afae99` 的手動 Cloud Action `47280017991` 通過兩種 client
+> 連結模式；十組選配圖通過全部四組，每種連結模式 client51／headless24，共150次、零跳過／失敗／錯誤。
+> 實際連結 ICU 版本符合保留的 SDK／字型紀錄。
 > 詳見[契約與驗證](../../Tests/RuntimeTextLayout/paragraph-validation.md)。GPU／顯示／行動平台、
 > 進階控制字／script／style／metric／編輯、正式品質與完整 V2-M9 仍待完成。
 
@@ -4226,7 +4228,8 @@ Motion Matching optional
 > HarfBuzz／FreeType 明確單一 run shaping、有界 RGBA 字集貼圖、本地化文件封包與 CPU
 > consumer 已於 `c9fb3875` 的手動 Cloud Action `47274392323` 通過兩種 client 連結模式。
 > 142 次矩陣零跳過／失敗／錯誤；詳見[來源綁定驗收](../../Tests/RuntimeText/runtime-text-validation.md)。
-> 段落 bidi／itemization／fallback、樣式／換行／caret、GPU／顯示／行動平台與完整 V2-M9 仍待完成。
+> ✅ 選配 RuntimeTextLayout 已驗收有上限的 CPU 段落 bidi／script／字型回退、換行與 cluster-caret
+> 對映（見上方150次來源綁定紀錄）；豐富樣式／排版／編輯、GPU／顯示／行動平台與完整 V2-M9 仍待完成。
 
 > **✅ VOD 傳輸 Linux 參考實作已驗收（2026-12-04）：** 選配 MediaStreaming 的實際 curl
 > HLS fMP4／靜態 DASH catalog、實測 ABR、Core 工作與有界 seek 世代 VideoPlayer 交接，
