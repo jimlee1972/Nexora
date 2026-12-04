@@ -123,13 +123,11 @@ std::unique_ptr<AuthoredCharacterStateMachine> AuthoredCharacterStateMachine::Cl
     result->implementation_ = std::make_unique<Implementation>(*implementation_);
   return result;
 }
-bool AuthoredCharacterStateMachine::Bind(std::uint64_t generation, std::uint64_t skeleton,
-                                         std::span<const std::int32_t> parents,
-                                         std::span<const math::Matrix4> inverse_bind,
-                                         std::span<const AuthoredCharacterClip> clips,
-                                         const CharacterAnimationProgram &input,
-                                         AuthoredCharacterConfig config,
-                                         math::Vector3 root_translation) {
+bool AuthoredCharacterStateMachine::Bind(
+    std::uint64_t generation, std::uint64_t skeleton, std::span<const std::int32_t> parents,
+    std::span<const math::Matrix4> inverse_bind, std::span<const AuthoredCharacterClip> clips,
+    const CharacterAnimationProgram &input, AuthoredCharacterConfig config,
+    math::Vector3 root_translation, std::span<const AuthoredCharacterLayer> layers) {
   if (!generation || generation <= Generation() || input.states.empty() ||
       input.states.size() > MaximumStates || input.parameters.size() > MaximumParameters ||
       input.transitions.size() > MaximumTransitions)
@@ -214,7 +212,7 @@ bool AuthoredCharacterStateMachine::Bind(std::uint64_t generation, std::uint64_t
   next->player = implementation_ ? implementation_->player->Clone()
                                  : std::make_unique<AuthoredCharacterPlayer>();
   if (!next->player->Bind(generation, skeleton, parents, inverse_bind, clips, config,
-                          root_translation))
+                          root_translation, layers))
     return false;
   next->program = std::move(program);
   next->state = next->program->initial;
@@ -288,7 +286,8 @@ std::optional<std::uint64_t> AuthoredCharacterStateMachine::LastTick() const noe
 std::optional<CharacterAnimationStateFrame> AuthoredCharacterStateMachine::Tick(
     runtime::CharacterState &state, std::uint64_t tick, double seconds, double yaw,
     const runtime::PhysicsWorld &physics, const runtime::CharacterController &controller,
-    bool ground_ready, runtime::SimulationVector external_velocity) {
+    bool ground_ready, runtime::SimulationVector external_velocity,
+    std::span<const AuthoredLayerCommand> layers) {
   if (!implementation_ || !std::isfinite(seconds) || seconds < 0)
     return std::nullopt;
   auto next = std::make_unique<Implementation>(*implementation_);
@@ -317,7 +316,7 @@ std::optional<CharacterAnimationStateFrame> AuthoredCharacterStateMachine::Tick(
                                     selected ? selected->blend : 0.0, selected != nullptr};
   auto candidate = state;
   auto playback = next->player->Tick(candidate, command, tick, seconds, yaw, physics, controller,
-                                     ground_ready, external_velocity);
+                                     ground_ready, external_velocity, layers);
   if (!playback)
     return std::nullopt;
   if (selected)

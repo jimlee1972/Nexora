@@ -65,7 +65,8 @@ public:
   bool Bind(std::uint64_t generation, std::uint64_t skeleton, std::span<const std::int32_t> parents,
             std::span<const math::Matrix4> inverse_bind,
             std::span<const AuthoredCharacterClip> clips, const CharacterAnimationProgram &program,
-            AuthoredCharacterConfig config = {}, math::Vector3 root_translation = {});
+            AuthoredCharacterConfig config = {}, math::Vector3 root_translation = {},
+            std::span<const AuthoredCharacterLayer> layers = {});
   // Restores authored defaults/initial state, clears triggers/history, preserves generation/ticks.
   void Reset() noexcept;
   bool SetBool(std::uint64_t parameter, bool value) noexcept;
@@ -80,7 +81,8 @@ public:
   [[nodiscard]] std::optional<CharacterAnimationStateFrame>
   Tick(runtime::CharacterState &state, std::uint64_t tick, double seconds, double yaw,
        const runtime::PhysicsWorld &physics, const runtime::CharacterController &controller,
-       bool ground_ready = true, runtime::SimulationVector external_velocity = {});
+       bool ground_ready = true, runtime::SimulationVector external_velocity = {},
+       std::span<const AuthoredLayerCommand> layers = {});
   [[nodiscard]] std::uint64_t Generation() const noexcept;
   [[nodiscard]] std::optional<std::uint64_t> CurrentState() const noexcept;
   [[nodiscard]] double StateSeconds() const noexcept;

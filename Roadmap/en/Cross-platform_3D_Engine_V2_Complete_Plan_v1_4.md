@@ -7678,3 +7678,14 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > independently verified. See [contract and validation](../../Tests/Runtime/authored-state-machine-validation.md).
 > Blend/hierarchical graphs, normalized exit phases, marker/additive/retarget/GPU/compiler/cook/editor,
 > physical/performance/non-Linux and full V1/V2 animation gates remain open.
+
+> **Authored character masked layer clocks — implementation, native acceptance pending:**
+> The existing optional player/state bridge owns up to16 compressed reference/mask layers with
+> independent loop/nonloop clocks, explicit active weights/restarts and authored composition order.
+> Layered incoming/prehistory sampling precedes visible inertial correction and CPU palettes; base
+> root/events retain one real motor authority. Holds/seek/reset/clone and palette/event/motor refusal
+> stage clocks/history/actor/state/Trigger commit together. Analytic TRS/quintic/matrix, actual wall,
+> same-tick recovery and1,024-step independent replay plus16/512/shared1,048,576 bounds are authored.
+> The manual four-profile selection is294 required cases; acceptance remains pending. See
+> [contract and validation](../../Tests/Runtime/authored-character-layers-validation.md). GPU/marker/
+> general blend graph/cook/editor, devices/performance and full animation gates remain open.

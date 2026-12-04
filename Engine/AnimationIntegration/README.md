@@ -234,3 +234,50 @@ errors. The [source-bound receipt](../../Tests/Hardening/typed-character-state-n
 ZIP/source/recipe/JUnit/SDK/proof identities and twelve selected input hashes. Blend trees, hierarchical/any-state graphs, normalized exit phases,
 marker/additive/retarget/GPU adapters, graph compiler/serialization/cook/editor, non-Linux/physical/
 performance and full V1/V2 animation milestones remain open.
+
+## Owned masked additive layer clocks
+
+AuthoredCharacterPlayer Bind optionally owns0..16 AuthoredCharacterLayer entries in **authored
+composition order**, each with an AdditivePoseLayer compressed clip, copied reference/mask and
+finite1e-6..86400 second loop/nonloop duration. IDs are nonzero and unique within the layer table;
+base clip IDs are a separate namespace. Skeleton/joint order must match the bound base catalog.
+The shared base-plus-layer compressed sample budget is1,048,576 across all clips/layers;1..512
+joints, masks, references and TRS admission retain AdditivePoseMixer's contract. Catalog metadata
+and mixer payload are immutable and shared only among clones; per-owner layer clocks/weights/
+activity/history remain independent. Invalid Bind preserves the old generation and complete owner.
+
+The optional final Tick span supplies the complete active layer set of0..16 unique numeric IDs,
+finite weight[0,1], valid start time and explicit restart. Missing entries deactivate immediately;
+reactivation/restart begins at start_seconds and otherwise retains the previous accepted clock.
+All start fields validate even when unchanged/held. Commands may arrive in any order; composition
+and owning output always follow Bind order. Zero weight remains active and advances its clock.
+No implicit fade or layer-change transition is introduced: gameplay supplies smooth weight changes
+if needed. Base clip selection does not reset active layer clocks. Loop phases wrap; nonloops
+clamp/hold their terminal poses/completed flags. A positive increment lost to precision refuses.
+
+Layers compose sampled parent-local translation/rotation/scale before CharacterPoseRuntime's
+existing visible inertial correction and hierarchy/inverse-bind palette. During a base transition,
+incoming target and backward velocity reference sample **all current layers** at their own current
+clock and previous visible interval, using current weights, loop wrapping/nonloop clamping. A
+restart or activation changes the target immediately; base transition_seconds controls correction
+only when the base switches/restarts. No outgoing layer/clip is resampled as a new authority.
+Layers have no root tracks, events, actor mutation or motor authority. Their visual root translation
+is removed by the existing in-place pose consumer; base root/events still describe only the
+accepted incoming base interval and root motion goes once through the real collision motor.
+
+A streaming hold validates commands but freezes old active set/weights/clocks, visible correction
+and base events/root; new requests are not queued. Resume advances only its own accepted interval.
+Seek and Reset clear active layers and visual history while retaining generation/accepted tick,
+and require the existing zero-time bootstrap. Tick stages all layer clocks/output allocations,
+pose/palette, base event packet, actor/motor and history before committing. Any quota, numeric,
+palette/motor, invalid-tick or allocation refusal preserves all of them for same-tick retry.
+AuthoredCharacterStateMachine forwards the same Bind/Tick layer spans; selected state and Trigger
+latches commit only after the complete layered player succeeds. Its graph does not infer layer
+weights or activation. Returned AuthoredCharacterFrame.layers is an owning diagnostic packet.
+
+No new module, feature option, dependency or stable C ABI is introduced. Caller-thread/external
+serialization and bounded allocating Tick/Clone contracts remain unchanged. Native acceptance is
+pending; [authored layer validation](../../Tests/Runtime/authored-character-layers-validation.md)
+defines the actual analytic/palette/motor/state/history/replay/capacity requirements. GPU/multiple
+GPU layers, marker synchronization, general blend graph, authoring/cook, realtime allocation,
+physical/performance and full animation milestones remain open.
