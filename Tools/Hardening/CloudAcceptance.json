@@ -20,7 +20,8 @@
         "NEXORA_ENABLE_RUNTIME_TEXT_LAYOUT": "ON",
         "NEXORA_RUNTIME_TEXT_LAYOUT_PROFILE_TESTS": "ON",
         "NEXORA_ENABLE_AUDIO_PLAYBACK": "ON",
-        "NEXORA_ENABLE_GPU_SKINNING": "ON"
+        "NEXORA_ENABLE_GPU_SKINNING": "ON",
+        "NEXORA_ENABLE_NAVMESH_COOK": "ON"
       },
       "tests": [
         "ai.navigation_jobs",
@@ -90,7 +91,9 @@
         "runtime.v1_m9_presentation",
         "runtime.v2_m9_timeline_ui_audio_media",
         "gpu_skinning.packet",
-        "build.gpu_skinning_profiles"
+        "build.gpu_skinning_profiles",
+        "navmesh_cook.native_recast",
+        "build.navmesh_cook_profiles"
       ]
     },
     "headless": {
@@ -106,7 +109,8 @@
         "NEXORA_ENABLE_RUNTIME_TEXT_LAYOUT": "OFF",
         "NEXORA_RUNTIME_TEXT_LAYOUT_PROFILE_TESTS": "ON",
         "NEXORA_ENABLE_AUDIO_PLAYBACK": "OFF",
-        "NEXORA_ENABLE_GPU_SKINNING": "OFF"
+        "NEXORA_ENABLE_GPU_SKINNING": "OFF",
+        "NEXORA_ENABLE_NAVMESH_COOK": "ON"
       },
       "tests": [
         "ai.navigation_jobs",
@@ -137,7 +141,9 @@
         "build.media_decoder_profiles",
         "build.runtime_text_layout_profiles",
         "build.audio_playback_profiles",
-        "build.gpu_skinning_profiles"
+        "build.gpu_skinning_profiles",
+        "navmesh_cook.native_recast",
+        "build.navmesh_cook_profiles"
       ]
     }
   }

@@ -2674,3 +2674,13 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > all four profiles passed68 client/29 headless per link mode (194 executions), zero skips/failures/errors. See [contract and validation](../../Tests/Runtime/retargeted-character-runtime-validation.md).
 > Rotation, automatic target tracking/obstacles, speed/acceleration limits, graph/event/cook,
 > physical devices and full production Motion Warping/V2-M8 remain open.
+
+
+> **Native Recast source cooking authored — validation pending (2026-12-04):** Default-OFF
+> NavMeshCook uses actual Recast raster/filter/height/radius/climb/region/contour/poly operations
+> within bounded input/voxel domains and emits only strict owning NXNM triangles. AI remains
+> Core-only; enabled headless cooking has no Runtime/Renderer/RHI. Shipping/profile/SDK stripping
+> and missing-SDK refusal, actual profile geometry, Core cook, file streaming and scheduled surface
+> query cases enter70 client/31 headless per link mode (202 executions), pending manual acceptance.
+> See [contract and validation](../../Tests/NavMeshCook/recast-cook-validation.md). Multi-tile seam/
+> detail/dynamic obstacle production, authoring/rollout, physical and full V2-M7 remain open.

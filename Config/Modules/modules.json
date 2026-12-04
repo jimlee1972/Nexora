@@ -54,6 +54,20 @@
       ]
     },
     {
+      "name": "NavMeshCook",
+      "feature": "NEXORA_ENABLE_NAVMESH_COOK",
+      "dependencies": [
+        "AI"
+      ],
+      "external_dependencies": [
+        {
+          "package": "Recast",
+          "target": "Recast::Recast",
+          "provider": "SYSTEM"
+        }
+      ]
+    },
+    {
       "name": "AIInference",
       "feature": "NEXORA_ENABLE_AI_ONNX",
       "dependencies": [
