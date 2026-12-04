@@ -26,7 +26,9 @@
         "gpu_skinning.animated_packet",
         "gpu_skinning.animated_native",
         "gpu_skinning.blend_packet",
-        "gpu_skinning.blend_native"
+        "gpu_skinning.blend_native",
+        "gpu_skinning.sync_packet",
+        "gpu_skinning.sync_native"
       ]
     },
     "metal-compile": {
@@ -47,7 +49,8 @@
         "build.shader_contract",
         "gpu_skinning.pose_packet",
         "gpu_skinning.animated_packet",
-        "gpu_skinning.blend_packet"
+        "gpu_skinning.blend_packet",
+        "gpu_skinning.sync_packet"
       ]
     }
   }

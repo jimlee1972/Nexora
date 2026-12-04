@@ -129,6 +129,20 @@ def run(args):
         require(blend_native['chain_cases'] == 46 and blend_native['guard_cases'] == 15 and blend_native['dispatches'] >= 246 and
                 blend_native['five_stage'] == blend_native['endpoint_bits'] == blend_native['gpu_consumer'] == 1,
                 'incomplete actual masked nlerp/endpoint/five-stage/lifetime/guard execution')
+    sync_packet = next(c for c in cases if c.get('name') == 'gpu_skinning.sync_packet')
+    require('GPU_SYNC_PACKET markers=1 phase=1 weights=1 ownership=1 atomic_bind=1 cap=1 preview=1' in
+            (sync_packet.findtext('system-out') or ''), 'missing owning synchronized player proof')
+    sync_native = None
+    if args.role == 'native':
+        case = next(c for c in cases if c.get('name') == 'gpu_skinning.sync_native')
+        lines = [line for line in (case.findtext('system-out') or '').splitlines() if line.startswith('GPU_SYNC_NATIVE ')]
+        require(len(lines) == 1, 'missing actual synchronized GPU player result')
+        sync_native = {k:int(v) for k,v in (field.split('=',1) for field in lines[0].split()[1:])}
+        require(sync_native['backend'] == (1 if sys.platform == 'win32' else 2) and sync_native['software'] == 1,
+                'actual synchronized player software backend mismatch')
+        require(sync_native['frames'] == 36 and sync_native['successful_dispatches'] == 180 and
+                all(sync_native[k] == 1 for k in ['markers','phase','leader_switch','mask','cpu_vertices','failure_atomic','ownership']),
+                'incomplete actual synchronized clock/pose/vertex/failure/lifetime execution')
     metal_sdk_version = (output / 'metal-sdk-version.txt').read_text().strip() if args.role == 'metal-compile' else None
     require(args.role != 'metal-compile' or metal_sdk_version, 'missing actual Apple SDK version')
     clean_source(args.source_sha)
@@ -138,6 +152,10 @@ def run(args):
                'metal_gpu_executed': False, 'metal_shader_compiled_offline': args.role == 'metal-compile',
                'metal_sdk_version': metal_sdk_version, 'physical_performance_accepted': False, 'full_v2_accepted': False,
                'native': native, 'sdk': sdk, 'shader_artifacts': shaders,
+               'synchronized_skinning': {'native':sync_native,
+                   'source_sha256':digest(ROOT / 'Engine/GpuSkinning/src/SynchronizedSkinning.cpp'),
+                   'header_sha256':digest(ROOT / 'Engine/GpuSkinning/include/Nexora/GpuSkinning/SynchronizedSkinning.h'),
+                   'test_sha256':digest(ROOT / 'Tests/GpuSkinning/SynchronizedSkinningTests.cpp')},
                'pose_blending': {'native':blend_native, 'shader_artifacts':blend_shaders,
                    'source_sha256':digest(ROOT / 'Shaders/ComputePoseBlend.slang'),
                    'abi_sha256':digest(ROOT / 'Engine/RHI/include/Nexora/RHI/PoseBlendABI.inc')},

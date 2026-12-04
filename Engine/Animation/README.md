@@ -313,3 +313,12 @@ history/root-motion authority. [Actual native CPU/endpoint/vertex validation](..
 passed ✅ four Vulkan/DX12 software and two macOS C++/offline Metal profiles at `7a88a944` in
 [manual Cloud Action 47360616659](https://github.com/jimlee1972/Nexora/actions/runs/47360616659),298 required executions, zero selected skips/failures/errors.
 Full graph/retarget/additive/physical/Metal-device/performance and V2-M8 remain open.
+
+
+Optional [synchronized GPU playback](../GpuSkinning/README.md#synchronized-two-clip-gpu-playback)
+now consumes this layer's existing SyncGroup marker/phase/leader clocks and owning compressed
+PoseGraphClip inputs to drive the two-clip GPU sampling/blend/hierarchy/deformation chain. Animation
+remains Foundation-only; the optional consumer owns its clips/masks/clocks and publishes time only
+after successful native dispatch, without CPU pose decoding. Gameplay/history/root-motion/events
+and the general SynchronizedPoseGraph remain separate. [Native playback validation](../../Tests/GpuSkinning/synchronized-skinning-validation.md)
+is pending; full graph/retarget/additive/physical/Metal-device/performance and V2-M8 remain open.
