@@ -7462,10 +7462,12 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 權限；實機／非 Linux、硬體／直播／正式編碼、任意影音時鐘／無縫剪輯與完整 V2-M9 仍開放。
 
 
-> **壓縮局部 GPU 姿態取樣已實作；原生驗收待執行（2026-12-04）：**
+> **✅ 壓縮局部 GPU 姿態取樣雲端參考實作已驗收（2026-12-04）：**
 > 選配 GpuSkinning 現可擁有未解碼的相鄰 NPS1 樣本，以原生 compute 取樣1..256關節的
 > TRS／最短弧四元數內插，提供固定 ABI 防護與明確結果／消費者生命週期。CPU 取樣保持獨立，
 > 正式路徑不新增 GPU 讀回。每原生 profile40組 CPU／GPU 比對與12組 raw 防護納入六組專項
-> 矩陣（共38次），另有236次一般雲端案例，目前待驗收。詳見
+> 矩陣（共38次），另有236次一般雲端案例，已於 `81356b76` 手動 Action `47348668579`
+> 通過，共274次、零選定跳過／失敗／錯誤；四組實際執行 Vulkan／DX12 軟體 compute，
+> macOS 兩組以真正 Apple SDK 離線編譯 Metal。詳見
 > [契約與驗收](../../Tests/GpuSkinning/pose-sampling-validation.md)。階層／inverse-bind palette、
 > 混合／歷史／圖／root motion、繪製／cook 接線、實機／Metal 裝置／效能與完整 V2-M8／GFX 仍開放。

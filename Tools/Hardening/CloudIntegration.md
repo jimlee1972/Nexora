@@ -290,5 +290,8 @@ an owning compressed packet case to both client modes and requires both source f
 optional configured graphs. The regular matrix now requires80 client/38 headless per mode (236
 executions). The existing manually selected GPU matrix additionally requires actual pose CPU-oracle/
 raw-guard execution in four Vulkan/DX12 software profiles and actual offline Metal compilation in
-two macOS profiles (38 focused executions). Current-source acceptance is pending; physical/Metal
+two macOS profiles (38 focused executions). These passed ✅ at `81356b76` in
+[manual Cloud Action 47348668579](https://github.com/jimlee1972/Nexora/actions/runs/47348668579):274 total executions, zero selected skips/failures/errors.
+The [source-bound receipt](../../Tests/Hardening/gpu-pose-sampling-native-acceptance-2026-12-04.json) preserves all ten successful jobs,
+verified artifact/SDK/shader identities and actual CPU/native oracle proofs. Physical/Metal
 device/performance, GPU pose-to-palette/draw integration and full V2-M8/GFX remain open.

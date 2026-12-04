@@ -4,7 +4,7 @@
 `NEXORA_ENABLE_GPU_SKINNING=ON` enables it (default OFF); missing Animation, headless and Shipping
 Minimal/Dedicated force it OFF. Shipping Full supports Monolithic. Animation retains no RHI edge;
 Runtime/Renderer gain no implicit dependency or second animation authority. The module links only
-Animation/RHI; it adds no stable C/plugin ABI, gameplay event, pose sampling or root-motion owner.
+Animation/RHI; it adds no stable C/plugin ABI, gameplay event or root-motion owner.
 
 `Pack(skeleton, vertices, CharacterPoseFrame)` owns an immutable upload slab. It requires matching
 nonzero skeleton identity, 1..4096 vertices, 1..256 palette matrices and an equal joint count.
@@ -71,7 +71,7 @@ attempts a device drain and propagates RHI errors. Hosts own device-loss recover
 ✅ [Native and portable validation](../../Tests/GpuSkinning/gpu-skinning-validation.md) passed at
 `211065da`:174 regular plus28 focused executions, zero selected skips/failures/errors. Four
 Linux/Windows profiles executed native software compute; two macOS profiles compiled C++ and actual
-offline Apple Metal shaders. The source-bound receipt preserves this bounded acceptance scope. Metal device execution, physical-GPU quality/performance, GPU pose sampling, general
+offline Apple Metal shaders. The source-bound receipt preserves this bounded acceptance scope. Metal device execution, physical-GPU quality/performance, general GPU pose/palette integration,
 mesh draw/RenderGraph batching, authoring/cook/plugin integration, broader animation profiles and
 full V2-M8/GFX gates remain open. No Showcase, 2D or Editor work is included.
 
@@ -116,5 +116,9 @@ consumer RetainUntil fencing, recording lifetime and possibly blocking retiremen
 There is no new queue/timeline/async retirement or fixed-time guarantee.
 
 [Actual CPU/native oracle, raw guard, lifecycle and profile validation](../../Tests/GpuSkinning/pose-sampling-validation.md)
-is pending. Physical GPU/performance, Metal device execution, general pose/palette/graph/draw/cook
+passed ✅ at `81356b76` in [manual Cloud Action 47348668579](https://github.com/jimlee1972/Nexora/actions/runs/47348668579):236 regular plus38 focused
+executions,274 total, zero selected skips/failures/errors. Four profiles executed actual Vulkan/DX12
+software sampling/skinning and two macOS profiles compiled both shaders offline with Apple SDK.
+The [source-bound receipt](../../Tests/Hardening/gpu-pose-sampling-native-acceptance-2026-12-04.json) preserves all ten jobs and artifact/
+SDK/shader/CPU-oracle identities. Physical GPU/performance, Metal device execution, general pose/palette/graph/draw/cook
 integration and full V2-M8/GFX gates remain open.
