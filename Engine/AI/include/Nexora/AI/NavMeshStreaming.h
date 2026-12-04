@@ -50,13 +50,18 @@ public:
   // Converts an existing budgeted scheduler result; never starts an unbudgeted path search.
   [[nodiscard]] std::optional<NavMeshSurfacePath> Resolve(const NavigationPath &path, Vec3 start,
                                                           Vec3 goal) const;
+  // XZ funnel within a simple scheduled corridor; lifts crossings onto actual shared edges.
+  // Preserves slope breaks. Bounded caller work; invalid/numerically unresolved paths fail whole.
+  [[nodiscard]] std::optional<NavMeshSurfacePath> ResolveFunnel(const NavigationPath &path,
+                                                                Vec3 start, Vec3 goal) const;
 
 private:
   bool Replace(std::map<NavMeshTileId, NavMeshTile> replacement);
   [[nodiscard]] std::optional<Vec3> Project(NavNodeId node, Vec3 point) const;
   HierarchicalNavigationWorld world_;
   std::map<NavMeshTileId, NavMeshTile> tiles_;
-  std::map<std::pair<NavNodeId, NavNodeId>, Vec3> portals_;
+  // Left/right as viewed leaving the first node; reverse traversal reverses the endpoints.
+  std::map<std::pair<NavNodeId, NavNodeId>, std::array<Vec3, 2>> portals_;
 };
 
 class NEXORA_AI_API INavMeshTileSource {

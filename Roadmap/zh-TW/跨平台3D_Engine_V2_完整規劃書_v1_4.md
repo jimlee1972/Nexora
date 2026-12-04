@@ -7345,3 +7345,12 @@ DXR1.2 後續加入獨立啟用的二狀態 Subdivision1 OMM Array／BLAS／TLAS
 VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation 准入與硬體 SV_ShadingRate Witness；Windows Preview 原生證據待驗證，保留明確 Full-rate 後備。詳見[圖形規劃](V2_Advanced_Graphics_Capability_Plan.md)，完整 Ultimate Gate 維持開放。
 
 現代運算的較低 profile 等效路徑施工中：明確的 LongVectorReference、LinearAlgebraReference、GroupSharedReference 以基準 Slang DXIL6.0／SPIR-V／Metal 保留已驗收固定配方的 buffer ABI。沿用明確 preferred／fallback 選擇；不宣稱這些變體執行 SM6.9／6.10。Linux 原生對照及生命週期／同步驗證記錄於進階圖形計畫；驗收前仍須完整託管平台驗證。
+
+
+> **NavMesh 地表 Funnel 已撰寫 — 待驗收（2026-12-04）：** 明確的 ResolveFunnel 消費既有排程
+> 三角形 corridor，保留有向共邊並移除 XZ 中心／中點繞路；依序交點保留真實地形高度與坡折。
+> 重複、過期或數值無法解出的 corridor 在有界掃描／儲存下整體拒絕。選配 Runtime 駐留 owner
+> 通過需求／退役檢查後使用平滑路徑；gameplay 仍擁有移動權限。原中點 API、排程 cost 與 NXNM
+> 格式維持。直線／L／U／反向／坡面／邊界案例納入每種連結模式 client62／headless27，共178次，
+> 尚待手動驗收。詳見 [契約與驗證](../../Tests/AI/navmesh-funnel-validation.md)。Off-mesh links、
+> clearance／Recast／障礙物、全域／geodesic 最佳路徑與完整正式 V2-M7 仍待完成。

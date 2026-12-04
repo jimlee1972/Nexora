@@ -180,6 +180,6 @@ std::optional<NavMeshSurfacePath> NavMeshCellStreamer::Resolve(const NavigationP
     if (!node || !TileReady(node->region))
       return std::nullopt;
   }
-  return Mesh().Resolve(path, start, goal);
+  return Mesh().ResolveFunnel(path, start, goal);
 }
 } // namespace nexora::ai::integration
