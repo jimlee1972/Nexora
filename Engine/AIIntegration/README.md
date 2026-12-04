@@ -45,9 +45,12 @@ allocation promise, internal thread, callback, job submission or I/O. AI remains
 Runtime gains no AI dependency. Source is stripped with Large World; all AIIntegration source is
 stripped with the bridge or Runtime/headless closure. Eight actual configured source graphs verify
 this (Shipping Dedicated content still retains the CPU bridge unless HEADLESS is selected);
-the boundary is checked in manual native CI. [Follower validation](../../Tests/Runtime/navmesh-character-follower-validation.md)
-is pending. Production locomotion quality/avoidance, animation/root-motion/action handoff, physical
-devices and full V2-M7 remain open.
+the boundary is checked in manual native CI. ✅ [Follower validation](../../Tests/Runtime/navmesh-character-follower-validation.md)
+passed both selected Linux client modes at `63ddb3d0` in [manual Cloud Action 47332033079](https://github.com/jimlee1972/Nexora/actions/runs/47332033079);
+all four passed 216 required executions with zero skips/failures/errors. The
+[source-bound receipt](../../Tests/Hardening/navmesh-follower-native-acceptance-2026-12-04.json)
+retains actual successful jobs and verified artifact/SDK identities. Production locomotion quality/
+avoidance, animation/root-motion/action handoff, physical devices and full V2-M7 remain open.
 
 ## Residency-driven cooked navigation
 
