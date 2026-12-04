@@ -7573,13 +7573,14 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > V2 gates remain with their existing owners and stay open.
 
 
-> **MotionMatching character owner implemented; cloud acceptance pending (2026-12-04):**
+> **✅ MotionMatching character owner Linux reference accepted (2026-12-04):**
 > Optional MotionMatchingIntegration owns staged playback/history and one actual Runtime motor,
 > copied yaw/root conversion, streaming holds and atomic query/math/collision failure recovery.
 > Clone snapshots share only immutable assets; tick fences survive Reset/Bind and root diagnostics
 > are applied only once. The42-module graph retains lower Foundation-only and Runtime boundaries.
 > Actual compressed selection/interruption/collision/hold/teleport/teardown and1,000-tick analytic
-> replay plus12 configured optional/Shipping/headless graphs require260 regular cloud executions,
-> pending. See [contract and validation](../../Tests/MotionMatching/character-runtime-validation.md).
+> replay plus12 configured optional/Shipping/headless graphs passed at `2e42e955` in manual
+> Action `47389288701`:260 required executions, zero selected skips/failures/errors. Four actual
+> job/ZIP/source/recipe/JUnit/SDK/stripping identities were independently checked. See [contract and validation](../../Tests/MotionMatching/character-runtime-validation.md).
 > Devices, production graph/event/cook/catalogs, root rotation/warping, GPU quality and full
 > MotionMatching/V2-M8 remain open.

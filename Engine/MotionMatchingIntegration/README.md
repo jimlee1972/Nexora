@@ -49,7 +49,10 @@ copies and performs synchronous matching plus Runtime collision queries; admissi
 work, not latency. No callbacks, jobs, asynchronous I/O, actor borrowing beyond the call or internal
 thread is added. Code and external physics/controller lifetimes remain host-owned.
 
-[Cloud validation](../../Tests/MotionMatching/character-runtime-validation.md) is pending: two actual
+[Cloud validation](../../Tests/MotionMatching/character-runtime-validation.md) passed ✅ at `2e42e955`
+in [manual Cloud Action 47389288701](https://github.com/jimlee1972/Nexora/actions/runs/47389288701),260 required executions with zero selected skips/failures/errors.
+The [source-bound receipt](../../Tests/Hardening/motion-matching-character-native-acceptance-2026-12-04.json) retains four successful jobs and
+independently verified artifacts/source/recipe/JUnit/SDK identities. The two actual
 client link modes exercise compressed playback/selection/interrupted history, streamed holds, yaw,
 actual collision, single root authority, same-tick failure recovery and independently referenced
 1,000-tick replay. All four regular profiles require12 actual configured optional/prerequisite/
