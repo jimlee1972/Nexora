@@ -68,6 +68,16 @@ def run(args):
         additive_character = proof('runtime.v2_m8_additive_pose_layers', 'ADDITIVE_CHARACTER')
         require(all(additive_character.get(k) == 1 for k in ['palette','actual_motor','root_once','inertia_interrupt',
                 'streaming_hold','rollback','same_tick','replay360']), 'incomplete actual additive character/motor/history proof')
+    authored_graph=proof('build.animation_profiles','ANIMATION_AUTHORED_PROFILES')
+    require(authored_graph == {'graphs':8,'animation_sources':9,'bridge_sources':2,'foundation_only':1,'no_reverse_edges':1,'stripping':1}, 'incomplete authored player graph/source/stripping proof')
+    authored_player=authored_limits=None
+    if args.profile == 'client':
+        authored_player=proof('runtime.v2_m8_authored_character_player','AUTHORED_CHARACTER')
+        require(all(authored_player.get(k)==1 for k in ['compressed','quintic','interruption','actual_motor','root_once','events',
+                'streaming_hold','seek_reset','rollback','same_tick','replay1024','full_trs']), 'incomplete actual authored character/palette/motor/event proof')
+        authored_limits=proof('runtime.v2_m8_authored_character_limits','AUTHORED_CHARACTER_LIMITS')
+        require(all(authored_limits.get(k)==1 for k in ['clips64','joints512','samples1048576','event_keys65536','metadata',
+                'ownership','clone','move','generation','transactional']), 'incomplete owning authored catalog capacity/refusal proof')
     gpu_additive_packet=None
     if args.profile == 'client':
         gpu_additive_packet=proof('gpu_skinning.additive_packet','GPU_ADDITIVE_PACKET')
@@ -78,7 +88,15 @@ def run(args):
                'link_mode': args.link_mode, 'configuration': cache.get('CMAKE_BUILD_TYPE'),
                'tests': required, 'status': 'passed_selected_current_source_profile',
                'continuous_24h': False, 'full_v2_accepted': False,
-               'gpu_additive_packet':gpu_additive_packet,
+                'gpu_additive_packet':gpu_additive_packet,
+               'authored_character': {'graph':authored_graph,'player':authored_player,'limits':authored_limits,
+                   'native_cpu_executed':args.profile=='client','physical_accepted':False,'full_m8_accepted':False,
+                   'source_sha256': {path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in [
+                       'Engine/AnimationIntegration/include/Nexora/AnimationIntegration/AuthoredCharacterPlayer.h',
+                       'Engine/AnimationIntegration/src/AuthoredCharacterPlayer.cpp','Engine/AnimationIntegration/CMakeLists.txt',
+                       'Tests/Runtime/AuthoredCharacterPlayerTests.cpp','Tests/Runtime/CMakeLists.txt','Tools/Build/VerifyAnimationProfiles.py',
+                       'Engine/Animation/src/CharacterPoseRuntime.cpp','Engine/Animation/src/RootTranslationTrack.cpp',
+                       'Engine/Animation/src/ClipEvents.cpp']}},
                'additive_pose': {'graph':additive_graph,'model':additive_model,'character':additive_character,
                     'native_cpu_executed':args.profile == 'client','gpu_additive_executed':False,
                     'source_sha256': {path:hashlib.sha256((ROOT / path).read_bytes()).hexdigest() for path in [

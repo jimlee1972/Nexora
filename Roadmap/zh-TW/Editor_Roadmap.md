@@ -1,5 +1,11 @@
 # Nexora 圖形化 Editor Roadmap
 
+### Authored character 整合：原生驗收待完成
+
+Main925／926新增由gameplay明確選擇的CPU clip owner，擁有不可變catalog、獨立可變clock／history，並以交易方式發布pose／root／events與實際motor。上游來源`026e1a3f`／手動47436143846的四份原始記錄獨立核對通過286項必要執行（每種link mode各100個client／43個headless）。兩組啟用的Linux client回報12項player與10項容量／擁有權控制，包含獨立quintic／完整TRS palette、motor／wall／yaw／events／holds／seek／reset、動態修正中的palette／motor／quota重試及1,024 tick解析replay。四組都通過八項graph／stripping設定、九個Animation／兩個bridge來源及無Runtime反向相依控制；九個原始輸入雜湊與Git一致。Doc926的00993ec1／手動47437463824通過38項唯讀guard及四份原始registry／286案例；已核對附件中繼資料與功能／文件受測及合併tree一致性。此處未檢視個別JUnit／SDK／binary／附件位元組。實體／非Linux／效能、自動state／graph／marker／additive／retarget／GPU／cook及完整M8仍未完成。
+
+自身可攜性調整只為新authored-player測試的12個optional uint64預期常數明定型別，保留所有原數值、斷言、輸入、字串及production位元組；依據原始9c9的unsigned optional MSVC警告案例，不宣稱已觀察到authored-player的Windows失敗。當前來源Windows編譯仍待實際驗證。已凍結6dc／完整47435060074保留已核對282項Cloud、Windows控制及三組mimalloc，main更新後停止其PR推進。當前來源完整26／23／3、五項各55個guard收集與最終25項文件／唯讀檢查／審查／PR858交付待完成。原始失敗、其他認領及流程6/9、Editor0/8、TwoD9/11均不變。
+
 ### GPU additive pose 整合：原生驗收待完成
 
 Main923／924新增單層明確遮罩、相對參考姿勢的GPU additive路徑，保留原有nlerp位元組、可選模組邊界及資源／fence擁有權。上游來源`b1230c0a`／手動47430757783的十份原始記錄獨立核對通過282項一般及130項專項案例。四組Vulkan／lavapipe與DX12／WARP回報58案例五階段CPU姿勢／palette／normal／vertex oracle及18項原始輸入guard；原始driver另於回報成功前強制核對118份command的owned退役證據。兩組macOS僅編譯C++／ObjC++及離線Metal shader。27個選定輸入雜湊與Git checkout位元組一致，包含確定性的Windows CRLF。三項對應文件head的唯讀收集各通過38個guard，涵蓋十個原始工作／412次執行；附件ID、大小及雜湊與API中繼資料一致。此處未檢視個別JUnit／SDK／shader／binary／附件位元組。實體／Metal裝置／效能、多層additive、production state／event／history／cook／draw及完整M8／GFX仍未完成。

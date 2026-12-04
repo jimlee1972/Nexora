@@ -2912,3 +2912,17 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > identities were independently verified, including five actual offline Apple Metal artifacts. See [contract and validation](../../Tests/GpuSkinning/additive-pose-validation.md).
 > Multi-layer GPU additive, production clocks/state/events/history/cook/draw, physical/Metal-device/
 > performance and full M8/GFX remain open.
+
+
+> **✅ Authored character playback Linux reference accepted (2026-12-04):**
+> The existing optional AnimationIntegration bridge now owns64 explicit gameplay-selected clips,
+> compressed TRS clocks, incoming-only root/events, visible inertial transitions and one actual motor.
+> Catalog generations, strict ticks, zero-time bootstrap/seek/reset and streaming holds preserve
+> transaction boundaries; palette/quota/motor failure retains actor/history/clock/events for retry.
+> Actual analytic Idle/Walk/Run, full palettes, yaw/collision,1,024-tick replay and exact catalog/
+> sample/event budgets plus eight graph/strip profiles passed286 required cases at `026e1a3f`
+> in manual Action `47436143846`, zero selected skips/failures/errors. Four ZIP/source/recipe/JUnit/SDK/
+> proof identities and nine selected input hashes were independently verified.
+> See [contract and validation](../../Tests/Runtime/authored-character-player-validation.md).
+> Automatic state conditions/graphs, marker/additive/retarget/GPU adapters, authoring/cook,
+> physical/performance and full V2-M8 remain open.
