@@ -7637,13 +7637,15 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > state/clock/event/cook/authoring, physical/performance and full M8 gates remain open.
 
 
-> **Bounded GPU additive implementation, acceptance pending (2026-12-04):**
+> **✅ Bounded GPU additive cloud reference accepted (2026-12-04):**
 > A separate owned reference/mask config extends the existing four-binding pose-combination
 > program with one parent-local shortest-principal additive layer, preserving legacy nlerp bytes.
 > A separate shader variant and three native backend extent checks protect reference reads;
 > the optional owner records compressed base/overlay
 > sampling, additive composition, hierarchy/palette and skinning in five GPU stages/four dependencies.
-> Prepared58 CPU-pose/palette/normal/vertex oracle cases, eighteen raw guards and owned118-command
-> retirement coverage await exact-source manual cloud acceptance. See [contract and validation](../../Tests/GpuSkinning/additive-pose-validation.md).
+> Actual58 CPU-pose/palette/normal/vertex oracle cases, eighteen raw guards and owned118-command
+> retirement passed at `b1230c0a` in manual Action `47430757783`:282 regular plus130 focused,412
+> required executions, zero selected skips/failures/errors. Ten ZIP/source/recipe/JUnit/SDK/shader
+> identities were independently verified, including five actual offline Apple Metal artifacts. See [contract and validation](../../Tests/GpuSkinning/additive-pose-validation.md).
 > Multi-layer GPU additive, production clocks/state/events/history/cook/draw, physical/Metal-device/
 > performance and full M8/GFX remain open.

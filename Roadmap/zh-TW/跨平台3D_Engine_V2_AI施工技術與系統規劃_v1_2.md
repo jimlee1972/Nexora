@@ -2857,11 +2857,12 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > state／clock／event／cook／authoring、實機／效能及完整 M8 gate 仍開放。
 
 
-> **限定 GPU additive 已實作，待驗收（2026-12-04）：**
+> **✅ 限定 GPU additive 雲端參考已驗收（2026-12-04）：**
 > 獨立且持有資料的參考姿態／遮罩 config，讓現有四綁定姿態合成程式新增一層 parent-local
 > 最短主旋轉 additive，保留原 nlerp 位元格式。獨立 Shader variant 與三後端在錄製前檢查完整 config 長度；
 > 可選 owner 以五階段／四相依完成壓縮 base／overlay 取樣、疊加、階層／palette 與蒙皮。
-> 已準備58組 CPU 姿態／矩陣／法線／頂點比對、18組 raw 拒絕與118筆 owned command 回收覆蓋，
-> 尚待精確來源手動雲端驗收。詳見[契約與驗證](../../Tests/GpuSkinning/additive-pose-validation.md)。
+> 實際58組 CPU 姿態／矩陣／法線／頂點比對、18組 raw 拒絕與118筆 owned command 回收已於
+> `b1230c0a` 手動 Action `47430757783` 通過282項一般加130項專項、合計412項，零選定跳過／失敗／錯誤。
+> 十組 ZIP／source／recipe／JUnit／SDK／Shader 已獨立核對，含五組實際 Apple Metal 離線編譯產物。詳見[契約與驗證](../../Tests/GpuSkinning/additive-pose-validation.md)。
 > 多層 GPU additive、正式時鐘／狀態／事件／歷史／cook／draw、實機／Metal 裝置／效能及完整 M8／GFX
 > 維持未完成。

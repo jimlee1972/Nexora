@@ -1320,5 +1320,5 @@ contracts remain active. Separate lazy pipelines have distinct shader/layout ide
 optional GpuSkinning owner retains its five stages/four dependencies and later-consumer fences.
 No capability tier, backend, queue or stable C ABI is added. See the
 [composition contract](../GpuSkinning/README.md#bounded-single-layer-gpu-additive-composition) and
-[pending validation](../../Tests/GpuSkinning/additive-pose-validation.md). Full graphics and physical
+[accepted412-execution cloud reference](../../Tests/GpuSkinning/additive-pose-validation.md). Full graphics and physical
 acceptance remain open.
