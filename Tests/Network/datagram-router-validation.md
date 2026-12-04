@@ -1,4 +1,4 @@
-# Bounded shared-port datagram routing — native acceptance pending
+# Bounded shared-port datagram routing — selected native cloud reference accepted ✅
 
 The [Network contract](../../Engine/Network/README.md#shared-port-datagram-routing) adds explicit
 peer routing over one owned bound socket, with bounded queues and one caller-driven physical pump.
@@ -44,8 +44,11 @@ DATAGRAM_ROUTER_PROCESS phases=2 clients=6 process_instances=8 one_port=1 actual
 
 The existing manual six-profile Linux/macOS/Windows mimalloc/OpenSSL matrix now requires22 baseline
 cases plus50 unchanged original UDP repetitions per profile (432 focused). Four regular cloud
-profiles require85 client/41 headless cases per link mode (252). All684 required executions are
-pending. Exact source/recipe/SDK/imported-target/runtime/CTest-command/binary/306 baseline+repeat
+profiles require85 client/41 headless cases per link mode (252). All684 required executions passed ✅ at exact source `c98e9d54dbe008c7eb020eee968c152edc62e92f` in [manual Cloud Action 47384498945](https://github.com/jimlee1972/Nexora/actions/runs/47384498945), zero selected skips/
+failures/errors. All ten jobs and downloaded artifact ZIP digests were independently checked,
+including all three actual model/native/process proof markers in every profile. [PR911](https://github.com/jimlee1972/Nexora/pull/911)
+merged as `e52ff875118358e667fa2477b72ed46494ee18c8` with its identical tested tree. The [durable receipt](../Hardening/datagram-router-native-acceptance-2026-12-04.json)
+retains the actual evidence. Exact source/recipe/SDK/imported-target/runtime/CTest-command/binary/306 baseline+repeat
 JUnit/log pairs and four new router source/header/test/script hashes remain mandatory; model/native/
 process proof markers are checked independently. Original5ms heartbeat/25ms timeout/100ticks/current
 1ms pacing and all previous cases/oracles remain unchanged. Unpaced diagnostics stay separate.

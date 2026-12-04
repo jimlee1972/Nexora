@@ -365,7 +365,10 @@ The [shared-port router](../../Tests/Network/datagram-router-validation.md) adds
 peer queues/lifetimes, actual three-peer IPv4/IPv6 UDP/DTLS and independent four-process exchanges.
 Both regular profiles add model/native/process cases (85 client/41 headless per mode,252 total);
 all six focused native profiles add the same three cases (22+50 repeats each,432 total). All684
-executions are pending. Existing SDK/runtime/CTest binding, source/recipe/log identities and original
+executions passed ✅ at `c98e9d54` in [manual Cloud Action 47384498945](https://github.com/jimlee1972/Nexora/actions/runs/47384498945), zero selected skips/
+failures/errors. The [source-bound receipt](../../Tests/Hardening/datagram-router-native-acceptance-2026-12-04.json) retains ten successful
+jobs, all three router markers in every profile and independently verified ZIP/JUnit/log/SDK/source
+identities. Existing SDK/runtime/CTest binding, source/recipe/log identities and original
 UDP deadline/pacing/50-repeat/no-skip oracles remain unchanged. Four router source/header/test/script
 hashes and actual model/native/process markers are mandatory. Automatic listeners/cookies/key/PKI/
 NAT/physical/full production/V2 gates remain open; diagnostic outcomes never count as native passes.

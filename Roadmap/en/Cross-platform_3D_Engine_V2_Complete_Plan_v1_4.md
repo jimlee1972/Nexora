@@ -7560,12 +7560,14 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > hosted/listener/key/PKI/NAT/physics prediction and full V2 gates remain open.
 
 
-> **Bounded shared-port UDP/DTLS router implemented; acceptance pending (2026-12-04):**
+> **✅ Bounded shared-port UDP/DTLS router cloud reference accepted (2026-12-04):**
 > Network now owns one bound port with explicit canonical peer admission, per-peer/global packet/
 > payload-byte/MTU/pump limits, owning FIFO queues, fixed-peer/backpressure sockets and explicit
 > root pumping. Unknown traffic drops without peer allocation; child/removal/reuse/root-close
 > lifetimes are isolated. Actual three-peer IPv4/IPv6 UDP/DTLS and four-process hosts enter six
-> native profiles (432 focused) plus252 regular cases (684 pending). See
+> native profiles (432 focused) plus252 regular cases passed at `c98e9d54` in manual Action
+> `47384498945`:684 required executions, zero selected skips/failures/errors. Ten actual job/ZIP/JUnit/
+> SDK/source/log identities and all three router proof markers per profile were independently verified. See
 > [contract and validation](../../Tests/Network/datagram-router-validation.md). Automatic/cookie
 > admission, wire epochs/key/PKI/NAT/discovery/migration, physical/performance/production and full
 > V2 gates remain with their existing owners and stay open.
