@@ -96,4 +96,7 @@ full production/V2 acceptance remain open.
 The [bounded shared-port router](datagram-router-validation.md) now composes explicitly admitted
 per-peer sockets with existing UDP/DTLS and Connection policy, adding actual three-peer IPv4/IPv6
 and independent four-process plain/encrypted exchanges. Its252 regular+432 focused executions are
-pending. This does not claim automatic/cookie listener or production key/NAT/PKI acceptance.
+passed ✅ at `c98e9d54` in [manual Cloud Action 47384498945](https://github.com/jimlee1972/Nexora/actions/runs/47384498945):684 required executions,
+zero selected skips/failures/errors. The [source-bound receipt](../Hardening/datagram-router-native-acceptance-2026-12-04.json) retains
+all ten successful jobs, all three router proof markers, actual SDK/source/CTest/log identities.
+This does not claim automatic/cookie listener or production key/NAT/PKI acceptance.

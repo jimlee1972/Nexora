@@ -371,7 +371,9 @@ Allocation errors propagate without changing already-owned queues/live quota cou
 current UDP input may be lost. No callbacks, internal workers, new module dependency, wire format,
 existing socket vtable or stable C ABI change is added.
 
-The [shared-port validation](../../Tests/Network/datagram-router-validation.md) is pending across
-252 regular and432 focused executions (684 total). It covers actual three-peer shared-port IPv4/
+The [shared-port validation](../../Tests/Network/datagram-router-validation.md) passed ✅ at
+`c98e9d54` in [manual Cloud Action 47384498945](https://github.com/jimlee1972/Nexora/actions/runs/47384498945):252 regular and432 focused executions,
+684 total with zero selected skips/failures/errors. The [source-bound receipt](../../Tests/Hardening/datagram-router-native-acceptance-2026-12-04.json)
+retains all ten successful jobs and independently verified ZIP/JUnit/log/SDK/source/proof identities. It covers actual three-peer shared-port IPv4/
 IPv6 UDP/DTLS plus independent four-process plain/encrypted hosts. Automatic listeners, DTLS cookie
 admission, key/PKI/NAT/discovery/migration, physical/performance/production and full V2 gates remain open.
