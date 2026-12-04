@@ -1,7 +1,13 @@
 # Authored character additive layer validation
 
-Status: implementation authored; native/manual cloud acceptance pending. No local configure,
-build, CTest, SDK/fixture, GPU or physical execution is claimed.
+Status: selected Linux CPU reference accepted ✅ at `482f399a14a7ad57295b4f34eb627f83693e50da` in
+[manual Action 47444105479](https://github.com/jimlee1972/Nexora/actions/runs/47444105479):104 client/43 headless per link mode,294 required executions,
+zero selected skips/failures/errors. Both clients executed the actual layer/model/limits proofs;
+allfour verified eight configured three-source bridge/stripping graphs. Four downloaded ZIP metadata
+digests, exact source/recipe/JUnit/SDK/proof identities and15 selected hashes were independently
+verified. [PR929](https://github.com/jimlee1972/Nexora/pull/929) merged as `39db2668ccd4beaf4e01e3aa99198d601f43036f` with the identical tested tree.
+The [source-bound receipt](../Hardening/authored-layer-clocks-native-acceptance-2026-12-04.json) retains all original successful jobs and nine layer
+input hashes. No local native, physical/performance or full animation acceptance is claimed.
 
 `runtime.v2_m8_authored_character_layers` exercises actual compressed base/layer catalog ownership,
 independent loop/nonloop clocks, masks and authored noncommuting rotation/scale composition with

@@ -276,8 +276,9 @@ latches commit only after the complete layered player succeeds. Its graph does n
 weights or activation. Returned AuthoredCharacterFrame.layers is an owning diagnostic packet.
 
 No new module, feature option, dependency or stable C ABI is introduced. Caller-thread/external
-serialization and bounded allocating Tick/Clone contracts remain unchanged. Native acceptance is
-pending; [authored layer validation](../../Tests/Runtime/authored-character-layers-validation.md)
-defines the actual analytic/palette/motor/state/history/replay/capacity requirements. GPU/multiple
+serialization and bounded allocating Tick/Clone contracts remain unchanged. [Authored layer validation](../../Tests/Runtime/authored-character-layers-validation.md) passed ✅294
+required executions at `482f399a` in [manual Action 47444105479](https://github.com/jimlee1972/Nexora/actions/runs/47444105479), zero selected skips/failures/errors.
+The [source-bound receipt](../../Tests/Hardening/authored-layer-clocks-native-acceptance-2026-12-04.json) retains four independently verified ZIP/source/
+recipe/JUnit/SDK/proof identities and15 selected hashes, including all nine layer inputs. GPU/multiple
 GPU layers, marker synchronization, general blend graph, authoring/cook, realtime allocation,
 physical/performance and full animation milestones remain open.
