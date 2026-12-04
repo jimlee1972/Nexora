@@ -2,7 +2,9 @@
 
 Status: ✅ focused native close and original receipt inspection pass at source
 `199d9fe8faab8ef44ce09f47cb176d87c70191ff`. Final-source full Build, reviews and PR858 delivery
-remain pending. Synthetic guards alone do not certify a native run.
+were pending at that initial source. ✅ Subsequent source3ab3 full Build and five actual
+original-byte/log audits pass below. Latest-main52713653 integrated-source CI/PR858 delivery
+remain pending; no merge was performed. Synthetic guards alone do not certify a native run.
 
 `editor.linux_script_compiler_close` starts the real configured Editor/ScriptProject fixture,
 requires the initial admitted generation and its first dispatched Update, then saves generation1.
@@ -79,3 +81,56 @@ does not qualify a later source automatically. Full final-source manual Build an
 Linux archive/log audits, then required reviews and expected-head delivery remain required.
 Live project-switch, rendered-image review, nativeOS2x, physical/clean-host and full ED-WF
 parents remain unaccepted; all original failures and other contributors' claims remain intact.
+
+
+Subsequent complete source3ab3; newer-main integration still required
+
+✅ Source `3ab3becc3c63d307ce8ae45aeee64ad3b56daedc`, tree
+`cbeb295b009aa97671e03c98f95e4358c71108d0`, passes full manual
+[Build47240155497](https://github.com/jimlee1972/Nexora/actions/runs/47240155497), original attempt1:
+23 jobs succeed and the optional native-2d selector is skipped. Complete registries are Linux616
+(615 passed/font skip), Editor303/303, Windows525 (524 passed/font skip) and macOS494 (493
+passed/font skip). All23 Linux scope records are original0/leftovers0/survivors0/exit0. Four
+cloud profiles pass88 required/zero skips at recipe76e899. All three mimalloc registries,
+ASan330 (320 passed/10 skips), TSan313 (310 passed/3 skips), five mandatory native Vulkan gates
+and the real17-byte expected-leak control pass. These are source3ab3 facts, not new-main evidence.
+
+| Actual read-only audit | Run | Successful attempt |
+| --- | --- | ---: |
+| editor-source | [47251535514](https://github.com/jimlee1972/Nexora/actions/runs/47251535514) | 1 |
+| desktop-source | [47251553692](https://github.com/jimlee1972/Nexora/actions/runs/47251553692) | 2 |
+| editor-close | [47251571191](https://github.com/jimlee1972/Nexora/actions/runs/47251571191) | 2 |
+| desktop-close | [47251589622](https://github.com/jimlee1972/Nexora/actions/runs/47251589622) | 1 |
+| native-logs | [47251609447](https://github.com/jimlee1972/Nexora/actions/runs/47251609447) | 1 |
+
+All five collectors pass55 pure guards. Each original Linux archive verifies8 original JSON/
+35 PNG byte hashes/four clean source scopes/SDK33/34 live generations/seven rejects/80-byte
+codec/obsolete-result discard/Stop cancellation and32 reimport cycles/70 publications/Build/
+reimport-only reopen. Each also verifies2 separate new compiler-close JSON records.
+Editor archive15800615109 is50,224,158 bytes, SHA256
+`e40b8fea4c9dcd76ce892eefa8db33977c2858c466a4b4345349a09fa3f1342f`;
+desktop archive15803265371 is249,352,845 bytes, SHA256
+`e805df4651bfd727ee7a840008071a3d45fe2fcf9b3be0e878ca5e054bd1ca52`.
+Every text artifact API size/digest matches its actual upload log; no collector executes native
+or archive code, or renders an image.
+
+Editor/desktop actual seven-process Editor→Zig chains have sample-to-close0.219634/0.214643ms
+and native close-to-exit76.330319/66.645293ms, within the unchanged500ms/15s bounds. Both
+have no F5/no late admission, unchanged expected23 authored/Scene hashes, source1 fingerprint
+79bde0a6 and clean original0/leftovers0/survivors0/exit0. Windows original ray cases and both
+native input probes pass; each probe has30 actual matching eight-word/32byte observations.
+This does not classify or repair the original09febe ray failure.
+
+The first attempts of desktop-source47251553692/editor-close47251571191 were replaced in
+GitHub's single pending concurrency slot before any job executed. Their cancelled attempt1/
+zero-job histories are preserved; only those exact read-only collectors were resumed sequentially
+at attempt2 with unchanged source/inputs. The original native producer was never rerun/cancelled.
+
+The final fresh base guard found other-owner PR859/860 delivered AnimationIntegration and
+Runtime changes as new main `527136533fc67f2d4891e418fe9b399246335120`. No merge request
+was sent for source3ab3. Its qualified worktree/commit/evidence stay frozen while a separate
+worktree integrates the new main. That integrated source requires its own current-head full
+manual Build, actual original Linux receipts/logs and review/main/head gates before PR858
+delivery. The upstream selected Linux94 receipt retains source88e806; it does not certify new
+integration or Windows/macOS/full Build. Image/nativeOS2x/physical/clean-host/project-switch/
+full ED-WF parents and other contributors' claims remain unaccepted and unchanged.

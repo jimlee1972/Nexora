@@ -671,7 +671,9 @@ It requires native-close exit0, no late admission, expected authored/Scene bytes
 zero-leftover descendant receipt. Its new240s whole-case bound leaves the original SDK33 Stop-
 then-close/reimport/interleaved oracles unchanged. ✅ Source199d9fe focused run47238333063
 passes2/2; read-only audit47239677960 verifies both original JSON receipts and archive digest.
-Final-source full CI/delivery remain pending; see [the scoped record](../../Tools/Build/evidence/EditorWorkflow/Native-Compiler-Close-2026-12-04.md).
+✅ Later source3ab3 passes full manual Build47240155497 and five actual original-receipt/log
+audits, including native compiler-close in both Linux jobs. Its final base guard found new
+main52713653; latest integrated-source CI/delivery remain pending. See [the scoped record](../../Tools/Build/evidence/EditorWorkflow/Native-Compiler-Close-2026-12-04.md).
 
 ### Scoped ScriptProject compiler diagnostics
 

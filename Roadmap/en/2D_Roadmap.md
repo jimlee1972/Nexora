@@ -1,5 +1,15 @@
 # Nexora 2D Engine Roadmap
 
+### Source3ab3 native workflow and compiler-close proof (2026-12-04)
+
+✅ Full manual Build47240155497 and five actual original-byte/log audits verify Linux616,
+Editor303/303, SDK33/seven rejects/reimport70/Build/reopen and both compiler-active native-close
+receipts. Each Linux archive verifies8 original JSON/35 PNG byte hashes plus2 new close JSON;
+all23 process-scope records are clean. [Source-bound evidence](../../Tools/Build/evidence/EditorWorkflow/Native-Compiler-Close-2026-12-04.md)
+keeps this unmerged source separate from new main52713653/PR859/860. Latest integrated-head CI
+and PR858 delivery are pending. Images/nativeOS2x/physical/clean-host/full ED-WF parents and
+original causes remain unaccepted; workflow6/9, Editor0/8, TwoD9/11 and other claims are unchanged.
+
 ### ED-WF-05 → ED-WF-08 → ED-WF-09: hosted sourcee1 review (2026-12-03)
 
 ✅ Original native SDK33/seven rejects/Stop cancellation, services five phases, reimport70,

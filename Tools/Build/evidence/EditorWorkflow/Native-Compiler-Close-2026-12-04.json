@@ -1,5 +1,5 @@
 {
-  "status": "focused-native-and-original-receipts-verified; final-source full Build and delivery pending",
+  "status": "initial199d focused and subsequent3ab3 full manual/native/original-receipt scopes verified; latest-main52713653 integration/current-source CI/PR858 delivery pending",
   "source_sha": "199d9fe8faab8ef44ce09f47cb176d87c70191ff",
   "pr": 858,
   "native": {
@@ -347,5 +347,529 @@
     "clean_host": false,
     "full_ed_wf_parents": false,
     "original_ray_failure_cause_repaired": false
+  },
+  "qualified_full_source3ab3": {
+    "source": "3ab3becc3c63d307ce8ae45aeee64ad3b56daedc",
+    "qualified_tree": "cbeb295b009aa97671e03c98f95e4358c71108d0",
+    "full_manual_run": 47240155497,
+    "full_native_attempt": 1,
+    "full_jobs": 24,
+    "full_success": 23,
+    "expected_optional_skips": 1,
+    "archives": {
+      "editor-source": {
+        "id": 15800615109,
+        "bytes": 50224158,
+        "sha256": "e40b8fea4c9dcd76ce892eefa8db33977c2858c466a4b4345349a09fa3f1342f",
+        "old_JSON": 8,
+        "PNG_byte_hashes": 35,
+        "old_clean_scopes": 4,
+        "SDK_replacements": 33,
+        "SDK_live_generations": 34,
+        "rejected_candidates": 7,
+        "codec_bytes": 80,
+        "reimport_cycles": 32,
+        "reimport_publications": 70,
+        "Build_and_reopen": true
+      },
+      "desktop-source": {
+        "id": 15803265371,
+        "bytes": 249352845,
+        "sha256": "e805df4651bfd727ee7a840008071a3d45fe2fcf9b3be0e878ca5e054bd1ca52",
+        "old_JSON": 8,
+        "PNG_byte_hashes": 35,
+        "old_clean_scopes": 4,
+        "SDK_replacements": 33,
+        "SDK_live_generations": 34,
+        "rejected_candidates": 7,
+        "codec_bytes": 80,
+        "reimport_cycles": 32,
+        "reimport_publications": 70,
+        "Build_and_reopen": true
+      }
+    },
+    "close_receipts": {
+      "editor-close": {
+        "original_artifact": 15800615109,
+        "JSON": 2,
+        "receipt_hashes": {
+          "artifacts/editor-native-compiler-close-process-scope/compiler-close-1796350385221366999-28814.json": "ff87121f37d5c06150688723ea5aef6471f38f59fa817c82dde15696832bb7be",
+          "artifacts/editor-native-compiler-close/compiler-close-1796350385258202306/receipt.json": "31321aca72fdff06cc0386ecf4bdc6c5174e235824968614a6e4a4c5f99d26cd"
+        },
+        "sample_to_close_ms": 0.219634,
+        "close_to_exit_ms": 76.330319,
+        "authored_files": 23,
+        "compiler_chain_processes": 7,
+        "editor_identity": {
+          "pid": 28820,
+          "start": 423618,
+          "uid": 1001
+        },
+        "compiler_identity": {
+          "pid": 28950,
+          "start": 426216,
+          "uid": 1001
+        },
+        "compiled_script_sha256": "79bde0a6bcd0ea0a34a4e1cb3dbb31bd2af97457dca2ddd2fa680c6aadeb6792",
+        "no_F5": true,
+        "no_late_admission": true,
+        "clean_scope": true
+      },
+      "desktop-close": {
+        "original_artifact": 15803265371,
+        "JSON": 2,
+        "receipt_hashes": {
+          "artifacts/editor-native-compiler-close-process-scope/compiler-close-1796350876076376451-36447.json": "ff87121f37d5c06150688723ea5aef6471f38f59fa817c82dde15696832bb7be",
+          "artifacts/editor-native-compiler-close/compiler-close-1796350876113631407/receipt.json": "ea3c1f19e4d9739b2dd0a2aa75499ac9039bc6d3de3b82339e4cbed65b4b1e34"
+        },
+        "sample_to_close_ms": 0.214643,
+        "close_to_exit_ms": 66.645293,
+        "authored_files": 23,
+        "compiler_chain_processes": 7,
+        "editor_identity": {
+          "pid": 36453,
+          "start": 474651,
+          "uid": 1001
+        },
+        "compiler_identity": {
+          "pid": 36583,
+          "start": 477300,
+          "uid": 1001
+        },
+        "compiled_script_sha256": "79bde0a6bcd0ea0a34a4e1cb3dbb31bd2af97457dca2ddd2fa680c6aadeb6792",
+        "no_F5": true,
+        "no_late_admission": true,
+        "clean_scope": true
+      }
+    },
+    "audits": [
+      {
+        "label": "editor-source",
+        "run": 47251535514,
+        "attempt": 1,
+        "job": 144768227793,
+        "guards": 55,
+        "text_artifact_id": 15801900719,
+        "text_artifact_bytes": 6721,
+        "text_artifact_sha256": "13d66f8b6fd80b09c8b038e5dd167ed835877019ec4a575c5f75aaf700c7f258",
+        "decoded_log_sha256": "6547ae3db8efc003bc31e9fe5309c12e61ad40957cf584fa5f77a6cd5d8b639e"
+      },
+      {
+        "label": "desktop-source",
+        "run": 47251553692,
+        "attempt": 2,
+        "job": 144769727343,
+        "guards": 55,
+        "text_artifact_id": 15803500672,
+        "text_artifact_bytes": 6730,
+        "text_artifact_sha256": "77ab43c5c3c247f68ffa8646b2c678b01c90d4ef6bdf0b3f2d2da7c1579e0159",
+        "decoded_log_sha256": "207f0bdcff7c7dab580f9bad6001f76401094f57b68f402e6582d256cd220441"
+      },
+      {
+        "label": "editor-close",
+        "run": 47251571191,
+        "attempt": 2,
+        "job": 144770237280,
+        "guards": 55,
+        "text_artifact_id": 15803236122,
+        "text_artifact_bytes": 3319,
+        "text_artifact_sha256": "ff19eb4b8eb1f2cfc3d7150edf5f2099a8263e3a532e6241ae5340f36f531f44",
+        "decoded_log_sha256": "0cbfcbbc155489a117c57b81ab205334ebbdbc86604fecfe29ad3e02bc0d4271"
+      },
+      {
+        "label": "desktop-close",
+        "run": 47251589622,
+        "attempt": 1,
+        "job": 144768458238,
+        "guards": 55,
+        "text_artifact_id": 15801501369,
+        "text_artifact_bytes": 3325,
+        "text_artifact_sha256": "8d6fea092dd4d72a5af40f9771c53233802186225ff62ae0f46dfa9b749b71cb",
+        "decoded_log_sha256": "dd65de8f3380ac53096ee2b94c76b1e275e2830edf0076729d0d50b7a760cea0"
+      },
+      {
+        "label": "native-logs",
+        "run": 47251609447,
+        "attempt": 1,
+        "job": 144768796295,
+        "guards": 55,
+        "text_artifact_id": 15803415467,
+        "text_artifact_bytes": 1388776,
+        "text_artifact_sha256": "9091bec53a9551025147152044ae32399b4f0836eaf52e31c89670ce9e3637c3",
+        "decoded_log_sha256": "d5dd1d8014a0696e0389367a6b353139abc5cabd6de841ecb15d045db43da95e"
+      }
+    ],
+    "initial_readonly_cancellations": [
+      {
+        "label": "desktop-source",
+        "run": 47251553692,
+        "attempt": 1,
+        "conclusion": "cancelled",
+        "executed_jobs": 0,
+        "recovered_attempt": 2
+      },
+      {
+        "label": "editor-close",
+        "run": 47251571191,
+        "attempt": 1,
+        "conclusion": "cancelled",
+        "executed_jobs": 0,
+        "recovered_attempt": 2
+      }
+    ],
+    "original_native_rerun": false,
+    "rendered_images_inspected": false,
+    "native_OS_2x": false,
+    "physical_clean_host": false,
+    "full_EDWF_parents_accepted": false,
+    "original_ray_cause_repaired": false,
+    "native_registries": {
+      "desktop (ubuntu-latest, linux-development)": {
+        "total": 616,
+        "counts": {
+          "failed": 0,
+          "not_run": 0,
+          "passed": 615,
+          "skipped": 1
+        },
+        "clean_scope_records": 11
+      },
+      "Editor Linux display acceptance (Xvfb)": {
+        "total": 303,
+        "counts": {
+          "failed": 0,
+          "not_run": 0,
+          "passed": 303,
+          "skipped": 0
+        },
+        "clean_scope_records": 12
+      },
+      "desktop (windows-latest, windows-development)": {
+        "total": 525,
+        "counts": {
+          "failed": 0,
+          "not_run": 0,
+          "passed": 524,
+          "skipped": 1
+        },
+        "clean_scope_records": 0
+      }
+    },
+    "clean_Linux_scope_records": 23,
+    "state": "all source-bound full manual CI and five actual original-byte/log audits verified; final review/main/head gates and delivery pending",
+    "not_merged_reason": "Fresh final base guard observed main527136533fc67f2d4891e418fe9b399246335120 after other-owner PR859/860 delivery; no merge request was sent. Latest integrated source requires its own full manual CI and actual original receipts before PR858 delivery.",
+    "latest_main_for_new_qualification": "527136533fc67f2d4891e418fe9b399246335120",
+    "cloud": {
+      "source": "3ab3becc3c63d307ce8ae45aeee64ad3b56daedc",
+      "run": 47240155497,
+      "recipe_sha256": "76e89912714bdfb34d92d1fb716f06153dbf31535f2e656b86fb5aacc6104ee6",
+      "verified_profiles": 4,
+      "required_tests": 88,
+      "complete_four_profiles": true,
+      "skips": 0,
+      "continuous_24h": false,
+      "full_v2_accepted": false
+    },
+    "contract": {
+      "source": "3ab3becc3c63d307ce8ae45aeee64ad3b56daedc",
+      "run": 47240155497,
+      "job": 144729670276,
+      "decoded_log_sha256": "8627ab7875aa5f17321f3243e818be60e9abddf299186f8b8ce20e9b5af2eb70",
+      "decoded_log_bytes": 606822,
+      "presets": {
+        "ASan": {
+          "largest_registry": 330,
+          "largest_registry_complete": true,
+          "largest_registry_counts": {
+            "passed": 320,
+            "skipped": 10,
+            "failed": 0,
+            "not_run": 0
+          },
+          "skipped": [
+            {
+              "position": 12,
+              "total": 330,
+              "case_id": 12,
+              "name": "build.shader_compile_workers",
+              "status": "skipped",
+              "seconds": 0.07,
+              "log_line": 25
+            },
+            {
+              "position": 72,
+              "total": 330,
+              "case_id": 72,
+              "name": "window.x11_held_key_native",
+              "status": "skipped",
+              "seconds": 0.05,
+              "log_line": 145
+            },
+            {
+              "position": 103,
+              "total": 330,
+              "case_id": 103,
+              "name": "renderer.vulkan_texture_recording",
+              "status": "skipped",
+              "seconds": 0.02,
+              "log_line": 207
+            },
+            {
+              "position": 104,
+              "total": 330,
+              "case_id": 104,
+              "name": "renderer.vulkan_graphics_resource_reuse",
+              "status": "skipped",
+              "seconds": 0.02,
+              "log_line": 209
+            },
+            {
+              "position": 105,
+              "total": 330,
+              "case_id": 105,
+              "name": "renderer.vulkan_descriptor_isolation",
+              "status": "skipped",
+              "seconds": 0.02,
+              "log_line": 211
+            },
+            {
+              "position": 106,
+              "total": 330,
+              "case_id": 106,
+              "name": "renderer.vulkan_recording_gpu_timing",
+              "status": "skipped",
+              "seconds": 0.02,
+              "log_line": 213
+            },
+            {
+              "position": 107,
+              "total": 330,
+              "case_id": 107,
+              "name": "renderer.vulkan_recording_resource_reuse",
+              "status": "skipped",
+              "seconds": 0.02,
+              "log_line": 215
+            },
+            {
+              "position": 108,
+              "total": 330,
+              "case_id": 108,
+              "name": "renderer.vulkan_recording_benchmark",
+              "status": "skipped",
+              "seconds": 0.04,
+              "log_line": 217
+            },
+            {
+              "position": 109,
+              "total": 330,
+              "case_id": 109,
+              "name": "renderer.vulkan_recording_benchmark_reuse",
+              "status": "skipped",
+              "seconds": 0.04,
+              "log_line": 219
+            },
+            {
+              "position": 203,
+              "total": 330,
+              "case_id": 203,
+              "name": "twod.portable_font_bake",
+              "status": "skipped",
+              "seconds": 0.02,
+              "log_line": 407
+            }
+          ]
+        },
+        "TSan": {
+          "largest_registry": 313,
+          "largest_registry_complete": true,
+          "largest_registry_counts": {
+            "passed": 310,
+            "skipped": 3,
+            "failed": 0,
+            "not_run": 0
+          },
+          "skipped": [
+            {
+              "position": 12,
+              "total": 313,
+              "case_id": 12,
+              "name": "build.shader_compile_workers",
+              "status": "skipped",
+              "seconds": 0.07,
+              "log_line": 25
+            },
+            {
+              "position": 65,
+              "total": 313,
+              "case_id": 65,
+              "name": "window.x11_held_key_native",
+              "status": "skipped",
+              "seconds": 0.04,
+              "log_line": 131
+            },
+            {
+              "position": 187,
+              "total": 313,
+              "case_id": 187,
+              "name": "twod.portable_font_bake",
+              "status": "skipped",
+              "seconds": 0.02,
+              "log_line": 375
+            }
+          ]
+        }
+      },
+      "positive_control": {
+        "control_passed": true,
+        "expected_leak_bytes": 17,
+        "native_exit_code": 1,
+        "original_acceptance_replaced": false,
+        "physical_display_verified": false
+      },
+      "mandatory_native_vulkan_gates": [
+        {
+          "position": 64,
+          "total": 330,
+          "case_id": 64,
+          "name": "window_presentation.vulkan_scene",
+          "status": "passed",
+          "seconds": 0.81,
+          "log_line": 129
+        },
+        {
+          "position": 65,
+          "total": 330,
+          "case_id": 65,
+          "name": "window_presentation.vulkan_sanitizer_leak_control",
+          "status": "passed",
+          "seconds": 1.33,
+          "log_line": 131
+        },
+        {
+          "position": 66,
+          "total": 330,
+          "case_id": 66,
+          "name": "window_presentation.vulkan_pbr",
+          "status": "passed",
+          "seconds": 5.41,
+          "log_line": 133
+        },
+        {
+          "position": 67,
+          "total": 330,
+          "case_id": 67,
+          "name": "window_presentation.vulkan_scene_upload_reuse",
+          "status": "passed",
+          "seconds": 2.97,
+          "log_line": 135
+        },
+        {
+          "position": 68,
+          "total": 330,
+          "case_id": 68,
+          "name": "window_presentation.vulkan_swapchain",
+          "status": "passed",
+          "seconds": 2.48,
+          "log_line": 137
+        }
+      ]
+    },
+    "macOS": {
+      "source": "3ab3becc3c63d307ce8ae45aeee64ad3b56daedc",
+      "run": 47240155497,
+      "job": 144729670302,
+      "decoded_log_sha256": "682afe6f3c04f6457ae1638a28eb8841e11c2197c28c0184df986b106d196374",
+      "decoded_log_bytes": 1093680,
+      "largest_registry": 494,
+      "largest_registry_complete": true,
+      "largest_registry_counts": {
+        "passed": 493,
+        "skipped": 1,
+        "failed": 0,
+        "not_run": 0
+      },
+      "skipped": [
+        {
+          "position": 239,
+          "total": 494,
+          "case_id": 239,
+          "name": "twod.portable_font_bake",
+          "status": "skipped",
+          "seconds": 0.1,
+          "log_line": 5911
+        }
+      ]
+    },
+    "Windows": {
+      "source": "3ab3becc3c63d307ce8ae45aeee64ad3b56daedc",
+      "run": 47240155497,
+      "job": 144729670327,
+      "decoded_log_sha256": "cac0880bbc7ba26ae8acd933fc4977c24b080a0603e5b2af8667f1ba1df98fbf",
+      "decoded_log_bytes": 1277210,
+      "largest_registry": 525,
+      "largest_registry_complete": true,
+      "largest_registry_counts": {
+        "passed": 524,
+        "skipped": 1,
+        "failed": 0,
+        "not_run": 0
+      },
+      "skipped": [
+        {
+          "position": 264,
+          "total": 525,
+          "case_id": 264,
+          "name": "twod.portable_font_bake",
+          "status": "skipped",
+          "seconds": 0.06,
+          "log_line": 6992
+        }
+      ],
+      "main_ray_cases": [
+        {
+          "position": 159,
+          "total": 525,
+          "case_id": 159,
+          "name": "renderer.ray_tracing",
+          "status": "passed",
+          "seconds": 0.71,
+          "log_line": 5761
+        },
+        {
+          "position": 160,
+          "total": 525,
+          "case_id": 160,
+          "name": "renderer.ray_tracing_enhanced_barriers",
+          "status": "passed",
+          "seconds": 0.71,
+          "log_line": 5808
+        },
+        {
+          "position": 161,
+          "total": 525,
+          "case_id": 161,
+          "name": "renderer.ray_input_readback",
+          "status": "passed",
+          "seconds": 0.74,
+          "log_line": 5946
+        },
+        {
+          "position": 162,
+          "total": 525,
+          "case_id": 162,
+          "name": "renderer.ray_input_readback_enhanced_barriers",
+          "status": "passed",
+          "seconds": 0.73,
+          "log_line": 6084
+        }
+      ],
+      "native_input_readback": {
+        "matching_observations_each": 30,
+        "words_each": 8,
+        "bytes_each": 32,
+        "original_ray_failure_classified": false,
+        "original_ray_cause_repaired": false
+      }
+    }
   }
 }

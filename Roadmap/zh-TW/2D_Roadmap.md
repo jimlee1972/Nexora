@@ -1,5 +1,15 @@
 # Nexora 2D 引擎 Roadmap
 
+### Source3ab3 原生流程與編譯中關閉證據（2026-12-04）
+
+✅ 完整手動 Build47240155497 與五個實際原始位元組／日誌查驗，核對 Linux616、
+Editor303/303、SDK33／七次拒絕／reimport70／Build／重開，以及兩份編譯器存活時關閉的
+原生收據。兩份 Linux 附件各核對原有8份JSON／35張PNG位元組雜湊，另加2份關閉JSON；
+全部23筆程序範圍紀錄乾淨。[對應來源證據](../../Tools/Build/evidence/EditorWorkflow/Native-Compiler-Close-2026-12-04.md)
+將此未合併來源與新 main52713653／PR859／860 分開。最新整合提交CI與PR858交付仍待完成；
+畫面／原生OS2x／實體／乾淨主機／完整ED-WF父項及原始成因維持未驗收。流程6/9、
+Editor0/8、TwoD9/11與其他認領不變。
+
 ### ED-WF-05 → ED-WF-08 → ED-WF-09：雲端 sourcee1 核對（2026-12-03）
 
 ✅ `e1aeace8` 的原始原生 SDK33次／七次拒絕／Stop取消、五階段服務、重新匯入70次、

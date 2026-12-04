@@ -508,7 +508,9 @@ ancestry/source fingerprints, native-close exit0/no late admission, expected aut
 one separate zero-cleanup process scope. It emits two JSON hashes and text only; archive contents
 are never executed. Original Windows/log/basic/full-source modes keep their contracts.
 ✅ Focused source199d9fe run47238333063 passes2/2; audit47239677960 passes55 pure guards
-and verifies the original17,348-byte archive/two JSON hashes. Final-source full CI/delivery are pending.
+and verifies the original17,348-byte archive/two JSON hashes. ✅ Later source3ab3 full
+Build47240155497 and five actual audits verify both full Linux original8JSON/35capture and new
+2JSON close contracts; latest-main52713653 integrated-source CI/PR858 delivery remain pending.
 See [native-close scope and source-bound acceptance](evidence/EditorWorkflow/Native-Compiler-Close-2026-12-04.md).
 
 ✅ Reader source8c291 was delivered by PR853 as089846f4 after complete manual Build47213065641,

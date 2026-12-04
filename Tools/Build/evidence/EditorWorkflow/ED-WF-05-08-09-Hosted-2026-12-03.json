@@ -5346,5 +5346,432 @@
     "record": "Native-Compiler-Close-2026-12-04.json",
     "baseline8c291_native_close_acceptance_unchanged": false,
     "full_EDWF_parents_accepted": false
+  },
+  "qualified_source3ab3_before_animation_main527": {
+    "source": "3ab3becc3c63d307ce8ae45aeee64ad3b56daedc",
+    "tree": "cbeb295b009aa97671e03c98f95e4358c71108d0",
+    "full_manual_run": 47240155497,
+    "full_native_attempt": 1,
+    "full_success": 23,
+    "optional_skip": 1,
+    "native_registries": {
+      "desktop (ubuntu-latest, linux-development)": {
+        "total": 616,
+        "counts": {
+          "failed": 0,
+          "not_run": 0,
+          "passed": 615,
+          "skipped": 1
+        },
+        "clean_scope_records": 11
+      },
+      "Editor Linux display acceptance (Xvfb)": {
+        "total": 303,
+        "counts": {
+          "failed": 0,
+          "not_run": 0,
+          "passed": 303,
+          "skipped": 0
+        },
+        "clean_scope_records": 12
+      },
+      "desktop (windows-latest, windows-development)": {
+        "total": 525,
+        "counts": {
+          "failed": 0,
+          "not_run": 0,
+          "passed": 524,
+          "skipped": 1
+        },
+        "clean_scope_records": 0
+      }
+    },
+    "archives": {
+      "editor-source": {
+        "id": 15800615109,
+        "bytes": 50224158,
+        "sha256": "e40b8fea4c9dcd76ce892eefa8db33977c2858c466a4b4345349a09fa3f1342f",
+        "old_JSON": 8,
+        "PNG_byte_hashes": 35,
+        "old_clean_scopes": 4,
+        "SDK_replacements": 33,
+        "SDK_live_generations": 34,
+        "rejected_candidates": 7,
+        "codec_bytes": 80,
+        "reimport_cycles": 32,
+        "reimport_publications": 70,
+        "Build_and_reopen": true
+      },
+      "desktop-source": {
+        "id": 15803265371,
+        "bytes": 249352845,
+        "sha256": "e805df4651bfd727ee7a840008071a3d45fe2fcf9b3be0e878ca5e054bd1ca52",
+        "old_JSON": 8,
+        "PNG_byte_hashes": 35,
+        "old_clean_scopes": 4,
+        "SDK_replacements": 33,
+        "SDK_live_generations": 34,
+        "rejected_candidates": 7,
+        "codec_bytes": 80,
+        "reimport_cycles": 32,
+        "reimport_publications": 70,
+        "Build_and_reopen": true
+      }
+    },
+    "compiler_close": {
+      "editor-close": {
+        "original_artifact": 15800615109,
+        "JSON": 2,
+        "receipt_hashes": {
+          "artifacts/editor-native-compiler-close-process-scope/compiler-close-1796350385221366999-28814.json": "ff87121f37d5c06150688723ea5aef6471f38f59fa817c82dde15696832bb7be",
+          "artifacts/editor-native-compiler-close/compiler-close-1796350385258202306/receipt.json": "31321aca72fdff06cc0386ecf4bdc6c5174e235824968614a6e4a4c5f99d26cd"
+        },
+        "sample_to_close_ms": 0.219634,
+        "close_to_exit_ms": 76.330319,
+        "authored_files": 23,
+        "compiler_chain_processes": 7,
+        "editor_identity": {
+          "pid": 28820,
+          "start": 423618,
+          "uid": 1001
+        },
+        "compiler_identity": {
+          "pid": 28950,
+          "start": 426216,
+          "uid": 1001
+        },
+        "compiled_script_sha256": "79bde0a6bcd0ea0a34a4e1cb3dbb31bd2af97457dca2ddd2fa680c6aadeb6792",
+        "no_F5": true,
+        "no_late_admission": true,
+        "clean_scope": true
+      },
+      "desktop-close": {
+        "original_artifact": 15803265371,
+        "JSON": 2,
+        "receipt_hashes": {
+          "artifacts/editor-native-compiler-close-process-scope/compiler-close-1796350876076376451-36447.json": "ff87121f37d5c06150688723ea5aef6471f38f59fa817c82dde15696832bb7be",
+          "artifacts/editor-native-compiler-close/compiler-close-1796350876113631407/receipt.json": "ea3c1f19e4d9739b2dd0a2aa75499ac9039bc6d3de3b82339e4cbed65b4b1e34"
+        },
+        "sample_to_close_ms": 0.214643,
+        "close_to_exit_ms": 66.645293,
+        "authored_files": 23,
+        "compiler_chain_processes": 7,
+        "editor_identity": {
+          "pid": 36453,
+          "start": 474651,
+          "uid": 1001
+        },
+        "compiler_identity": {
+          "pid": 36583,
+          "start": 477300,
+          "uid": 1001
+        },
+        "compiled_script_sha256": "79bde0a6bcd0ea0a34a4e1cb3dbb31bd2af97457dca2ddd2fa680c6aadeb6792",
+        "no_F5": true,
+        "no_late_admission": true,
+        "clean_scope": true
+      }
+    },
+    "audits": [
+      {
+        "label": "editor-source",
+        "run": 47251535514,
+        "attempt": 1,
+        "job": 144768227793,
+        "guards": 55,
+        "text_artifact_id": 15801900719,
+        "text_artifact_bytes": 6721,
+        "text_artifact_sha256": "13d66f8b6fd80b09c8b038e5dd167ed835877019ec4a575c5f75aaf700c7f258",
+        "decoded_log_sha256": "6547ae3db8efc003bc31e9fe5309c12e61ad40957cf584fa5f77a6cd5d8b639e"
+      },
+      {
+        "label": "desktop-source",
+        "run": 47251553692,
+        "attempt": 2,
+        "job": 144769727343,
+        "guards": 55,
+        "text_artifact_id": 15803500672,
+        "text_artifact_bytes": 6730,
+        "text_artifact_sha256": "77ab43c5c3c247f68ffa8646b2c678b01c90d4ef6bdf0b3f2d2da7c1579e0159",
+        "decoded_log_sha256": "207f0bdcff7c7dab580f9bad6001f76401094f57b68f402e6582d256cd220441"
+      },
+      {
+        "label": "editor-close",
+        "run": 47251571191,
+        "attempt": 2,
+        "job": 144770237280,
+        "guards": 55,
+        "text_artifact_id": 15803236122,
+        "text_artifact_bytes": 3319,
+        "text_artifact_sha256": "ff19eb4b8eb1f2cfc3d7150edf5f2099a8263e3a532e6241ae5340f36f531f44",
+        "decoded_log_sha256": "0cbfcbbc155489a117c57b81ab205334ebbdbc86604fecfe29ad3e02bc0d4271"
+      },
+      {
+        "label": "desktop-close",
+        "run": 47251589622,
+        "attempt": 1,
+        "job": 144768458238,
+        "guards": 55,
+        "text_artifact_id": 15801501369,
+        "text_artifact_bytes": 3325,
+        "text_artifact_sha256": "8d6fea092dd4d72a5af40f9771c53233802186225ff62ae0f46dfa9b749b71cb",
+        "decoded_log_sha256": "dd65de8f3380ac53096ee2b94c76b1e275e2830edf0076729d0d50b7a760cea0"
+      },
+      {
+        "label": "native-logs",
+        "run": 47251609447,
+        "attempt": 1,
+        "job": 144768796295,
+        "guards": 55,
+        "text_artifact_id": 15803415467,
+        "text_artifact_bytes": 1388776,
+        "text_artifact_sha256": "9091bec53a9551025147152044ae32399b4f0836eaf52e31c89670ce9e3637c3",
+        "decoded_log_sha256": "d5dd1d8014a0696e0389367a6b353139abc5cabd6de841ecb15d045db43da95e"
+      }
+    ],
+    "workflow_cases": [
+      {
+        "job": 144729670287,
+        "cases": [
+          {
+            "case_id": 272,
+            "log_line": 7036,
+            "name": "twod.cooked_product_native",
+            "position": 272,
+            "seconds": 4.34,
+            "status": "passed",
+            "total": 616
+          },
+          {
+            "case_id": 503,
+            "log_line": 11982,
+            "name": "editor.linux_display_failure_artifacts",
+            "position": 503,
+            "seconds": 20.4,
+            "status": "passed",
+            "total": 616
+          },
+          {
+            "case_id": 571,
+            "log_line": 16729,
+            "name": "editor.twod_asset_editing_ui",
+            "position": 571,
+            "seconds": 0.55,
+            "status": "passed",
+            "total": 616
+          },
+          {
+            "case_id": 575,
+            "log_line": 16785,
+            "name": "editor.sprite_source_feedback_ui",
+            "position": 575,
+            "seconds": 0.85,
+            "status": "passed",
+            "total": 616
+          },
+          {
+            "case_id": 576,
+            "log_line": 19393,
+            "name": "editor.linux_twod_asset_controls",
+            "position": 576,
+            "seconds": 71.38,
+            "status": "passed",
+            "total": 616
+          },
+          {
+            "case_id": 577,
+            "log_line": 20911,
+            "name": "editor.linux_twod_asset_editing",
+            "position": 577,
+            "seconds": 35.21,
+            "status": "passed",
+            "total": 616
+          },
+          {
+            "case_id": 578,
+            "log_line": 30077,
+            "name": "editor.linux_sprite_source_workflow",
+            "position": 578,
+            "seconds": 157.9,
+            "status": "passed",
+            "total": 616
+          },
+          {
+            "case_id": 579,
+            "log_line": 33519,
+            "name": "editor.linux_sprite_source_inspector",
+            "position": 579,
+            "seconds": 38.01,
+            "status": "passed",
+            "total": 616
+          },
+          {
+            "case_id": 581,
+            "log_line": 46099,
+            "name": "editor.linux_sprite_source_editing",
+            "position": 581,
+            "seconds": 85.3,
+            "status": "passed",
+            "total": 616
+          },
+          {
+            "case_id": 594,
+            "log_line": 47087,
+            "name": "editor.linux_packaged_source_services",
+            "position": 594,
+            "seconds": 39.11,
+            "status": "passed",
+            "total": 616
+          },
+          {
+            "case_id": 595,
+            "log_line": 47098,
+            "name": "editor.linux_packaged_source_reload",
+            "position": 595,
+            "seconds": 1064.93,
+            "status": "passed",
+            "total": 616
+          },
+          {
+            "case_id": 596,
+            "log_line": 47109,
+            "name": "editor.linux_packaged_source_reimport",
+            "position": 596,
+            "seconds": 286.96,
+            "status": "passed",
+            "total": 616
+          },
+          {
+            "case_id": 597,
+            "log_line": 47120,
+            "name": "editor.linux_packaged_source_interleaved",
+            "position": 597,
+            "seconds": 209.93,
+            "status": "passed",
+            "total": 616
+          }
+        ]
+      },
+      {
+        "job": 144729670322,
+        "cases": [
+          {
+            "case_id": 503,
+            "log_line": 7136,
+            "name": "editor.linux_display_failure_artifacts",
+            "position": 190,
+            "seconds": 20.35,
+            "status": "passed",
+            "total": 303
+          },
+          {
+            "case_id": 571,
+            "log_line": 11866,
+            "name": "editor.twod_asset_editing_ui",
+            "position": 258,
+            "seconds": 0.56,
+            "status": "passed",
+            "total": 303
+          },
+          {
+            "case_id": 575,
+            "log_line": 11922,
+            "name": "editor.sprite_source_feedback_ui",
+            "position": 262,
+            "seconds": 0.84,
+            "status": "passed",
+            "total": 303
+          },
+          {
+            "case_id": 576,
+            "log_line": 14557,
+            "name": "editor.linux_twod_asset_controls",
+            "position": 263,
+            "seconds": 71.38,
+            "status": "passed",
+            "total": 303
+          },
+          {
+            "case_id": 577,
+            "log_line": 16099,
+            "name": "editor.linux_twod_asset_editing",
+            "position": 264,
+            "seconds": 35.39,
+            "status": "passed",
+            "total": 303
+          },
+          {
+            "case_id": 578,
+            "log_line": 25396,
+            "name": "editor.linux_sprite_source_workflow",
+            "position": 265,
+            "seconds": 158.78,
+            "status": "passed",
+            "total": 303
+          },
+          {
+            "case_id": 579,
+            "log_line": 28839,
+            "name": "editor.linux_sprite_source_inspector",
+            "position": 266,
+            "seconds": 38.34,
+            "status": "passed",
+            "total": 303
+          },
+          {
+            "case_id": 581,
+            "log_line": 41399,
+            "name": "editor.linux_sprite_source_editing",
+            "position": 268,
+            "seconds": 85.63,
+            "status": "passed",
+            "total": 303
+          },
+          {
+            "case_id": 594,
+            "log_line": 42395,
+            "name": "editor.linux_packaged_source_services",
+            "position": 281,
+            "seconds": 38.51,
+            "status": "passed",
+            "total": 303
+          },
+          {
+            "case_id": 595,
+            "log_line": 42406,
+            "name": "editor.linux_packaged_source_reload",
+            "position": 282,
+            "seconds": 1035.71,
+            "status": "passed",
+            "total": 303
+          },
+          {
+            "case_id": 596,
+            "log_line": 42417,
+            "name": "editor.linux_packaged_source_reimport",
+            "position": 283,
+            "seconds": 283.56,
+            "status": "passed",
+            "total": 303
+          },
+          {
+            "case_id": 597,
+            "log_line": 42428,
+            "name": "editor.linux_packaged_source_interleaved",
+            "position": 284,
+            "seconds": 204.78,
+            "status": "passed",
+            "total": 303
+          }
+        ]
+      }
+    ],
+    "not_merged_reason": "Fresh final base guard observed main527136533fc67f2d4891e418fe9b399246335120 after other-owner PR859/860 delivery; no merge request was sent. Latest integrated source requires its own full manual CI and actual original receipts before PR858 delivery.",
+    "latest_main_for_new_qualification": "527136533fc67f2d4891e418fe9b399246335120",
+    "full_EDWF_parents_accepted": false,
+    "rendered_images_inspected": false,
+    "native_OS_2x": false,
+    "physical_clean_host": false,
+    "original_ray_cause_repaired": false
   }
 }

@@ -329,6 +329,8 @@ The separate `linux-compiler-close` evidence mode can inspect the successful ori
 or opt-in compiler-close artifact and its real compiler ancestry/native-close/zero-cleanup
 receipts. [This scope](../Build/evidence/EditorWorkflow/Native-Compiler-Close-2026-12-04.md) is
 ✅ accepted for focused source199d9fe: run47238333063 passes2/2 and audit47239677960 verifies
-the original archive/two JSON receipts. Final-source full CI/delivery remain pending; original SDK33
+the original archive/two JSON receipts. ✅ Later source3ab3 full Build47240155497 and five
+actual audits verify both full Linux receipt sets and clean close scopes. Source3ab3 was not merged
+after main52713653 advanced; latest integrated-source CI/delivery remain pending. Original SDK33
 Stop-then-close is retained as a separate workflow.
 Reader PR853 itself is delivered as089846f4 after full source8c291 CI and actual archive/log reads.

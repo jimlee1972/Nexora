@@ -1,5 +1,21 @@
 # Nexora Graphical Editor Roadmap
 
+### Full native-close source verified; latest-main integration pending (2026-12-04)
+
+✅ Source3ab3 full manual Build47240155497 succeeds23 jobs/one expected optional skip. Five
+actual read-only audits pass55 guards each: Linux616=615 passed/font skip, Editor303/303,
+Windows525=524 passed/font skip, macOS494=493 passed/font skip and23 clean Linux scope records.
+Both archives verify the original8 JSON/35 capture hashes/SDK33/reimport70 plus two new close
+JSON receipts. Native close takes76.33ms/66.65ms with actual owned Zig alive before close,
+no F5/late admission,23 expected authored hashes and no supervisor rescue. Cloud88/zero skips,
+ASan/TSan and all three mimalloc registries pass. [Exact source-bound evidence](../../Tools/Build/evidence/EditorWorkflow/Native-Compiler-Close-2026-12-04.md)
+retains two initially cancelled zero-job read-only attempts and their sequential attempt2 recovery.
+
+The final base guard found new main52713653 from other-owner PR859/860; source3ab3 was not
+merged. Latest-main integration requires its own current-source full manual CI/archive audits
+before PR858 delivery. Original failures/other claims, image/nativeOS2x/physical/clean-host and
+complete ED-WF parents remain unaccepted; workflow6/9, Editor0/8 and TwoD9/11 are unchanged.
+
 ### Delivered Linux receipt reader and native-close follow-up (2026-12-04)
 
 ✅ Qualified source8c291 is delivered by PR853 as089846f4 with an identical tree. Full manual
