@@ -311,8 +311,11 @@ reset, layer clocks, visible inertial history, incoming base root/events, real m
 nothing actor/state/Trigger publication retain the existing owner contract. Allocation or native
 pose/event/motor refusal cannot consume an exit or pending transition; same-tick retry is valid.
 
-Native acceptance is pending; [transition policy validation](../../Tests/Runtime/animation-transition-policy-validation.md)
-covers exact boundaries/multi-loop progress, global/local ordering/reentry, metadata, actual quota/
-layer-clock retry and1,024-step independent scalar state/root/pose replay. This adds no module,
+[Transition policy validation](../../Tests/Runtime/animation-transition-policy-validation.md) passed ✅296
+required executions at `60206570` in [manual Action 47446689290](https://github.com/jimlee1972/Nexora/actions/runs/47446689290), zero selected skips/failures/errors.
+The [source-bound receipt](../../Tests/Hardening/animation-transition-policy-native-acceptance-2026-12-04.json) retains four independently verified ZIP/source/
+recipe/JUnit/SDK/proof identities and15 selected hashes, including all eight state inputs. Actual
+exact1,024-cycle crossings, global ordering/reentry/gates, quota/layer retry and1,024-step scalar
+state/root/pose replay passed both clients. This adds no module,
 feature, dependency, stable C ABI, normalized recurring phase window, hierarchical graph, general
 blend tree or compiler/cook/editor/device/full-animation acceptance.

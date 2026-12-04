@@ -1,7 +1,13 @@
 # Authored character transition policy validation
 
-Status: implementation authored; exact-source native/manual acceptance pending. No local native
-configure/build/CTest/fixture, GPU, physical or performance execution is claimed.
+Status: selected Linux CPU reference accepted ✅ at `60206570c9c026ad18fdf83e2121cdc9af1bb116` in
+[manual Action 47446689290](https://github.com/jimlee1972/Nexora/actions/runs/47446689290):105 client/43 headless per link mode,296 required executions,
+zero selected skips/failures/errors. Both clients executed the actual policy/state/layer proofs;
+allfour verified eight configured three-source bridge/stripping graphs. Four downloaded ZIP metadata
+digests, exact source/recipe/JUnit/SDK/proof identities and15 selected hashes were independently
+verified. [PR931](https://github.com/jimlee1972/Nexora/pull/931) merged as `1687442ca16f38faf5b03beb9c13864ab3c7b78e` with the identical tested tree.
+The [source-bound receipt](../Hardening/animation-transition-policy-native-acceptance-2026-12-04.json) retains original successful job identities and
+all eight state-input hashes. No local native, physical/performance or full animation acceptance.
 
 `runtime.v2_m8_animation_transition_policy` runs the existing state machine and actual authored
 player/pose/motor. It requires prior-ready-boundary exit gating with entry offsets, loop wrapping,
