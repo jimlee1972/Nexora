@@ -1,6 +1,12 @@
 # Bounded GPU additive pose validation
 
-Status: implementation and tests prepared; exact-source manual native acceptance pending.
+Status: selected cloud reference accepted ✅ at `b1230c0a1c0d4aba0db68be418c1bf7f1e047db5` in
+[manual Action 47430757783](https://github.com/jimlee1972/Nexora/actions/runs/47430757783):282 regular plus130 focused,412 required executions, zero selected
+skips/failures/errors. Ten downloaded ZIP digests matched GitHub metadata and independent exact
+source/recipe/JUnit/SDK/shader/native/owned proofs. [PR923](https://github.com/jimlee1972/Nexora/pull/923)
+merged as `a2ce3206bc92196c273e85d22952c0f13b5f2921` with the identical tested tree. The
+[source-bound receipt](../Hardening/gpu-additive-pose-native-acceptance-2026-12-04.json) preserves ten successful jobs and27 selected
+source hashes, including all fifteen additive inputs. No local native execution is claimed.
 
 Scope: one owned additive reference/mask config over two real compressed GPU samples, through
 hierarchy/inverse-bind/normal palette and actual skinned vertices. PoseBlendABI v1 nlerp remains

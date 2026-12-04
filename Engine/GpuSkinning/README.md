@@ -370,7 +370,10 @@ magic, preventing an additive header from enabling reference indexing in the leg
 Immutable handle/revision validation still applies. Mesh in-place root translation replaces the composed visual root;
 gameplay movement, events, clocks, history and transitions retain their existing authorities.
 
-[Validation scope](../../Tests/GpuSkinning/additive-pose-validation.md) is prepared; native/manual
-acceptance remains pending. Multiple additive layers, synchronized additive clocks, automatic
+[Validation scope](../../Tests/GpuSkinning/additive-pose-validation.md) passed ✅412 required executions
+at `b1230c0a` in [manual Action 47430757783](https://github.com/jimlee1972/Nexora/actions/runs/47430757783),282 regular plus130 focused, zero selected skips/
+failures/errors. Four actual software Vulkan/DX12 and two macOS C++/offline Apple Metal profiles
+passed; all five shader artifacts and ten source/recipe/JUnit/SDK/ZIP identities were independently
+verified. The [source-bound receipt](../../Tests/Hardening/gpu-additive-pose-native-acceptance-2026-12-04.json) retains the exact source. Multiple additive layers, synchronized additive clocks, automatic
 state selection, retarget/history/event/cook/draw integration, physical/Metal-device/performance
 and full V2-M8/GFX gates remain open.
