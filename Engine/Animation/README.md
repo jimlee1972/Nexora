@@ -301,4 +301,6 @@ now consumes actual GPU sampled local TRS and authored static inverse binds, pro
 normal palettes and skinned vertices with explicit native buffer barriers and no production CPU
 readback. Its explicit root translation preserves this CPU owner's in-place policy; gameplay/root
 motion, history/blend/graph authority remain separate. [Native CPU-oracle validation](../../Tests/GpuSkinning/animated-skinning-validation.md)
-is pending; physical/Metal-device/performance, general animation/draw/cook and full V2-M8 remain open.
+passed ✅ four Vulkan/DX12 software profiles and two macOS C++/offline Metal profiles at `618845e2`
+in [manual Cloud Action 47353748438](https://github.com/jimlee1972/Nexora/actions/runs/47353748438),286 required executions with zero selected skips/failures/errors.
+Physical/Metal-device/performance, general animation/draw/cook and full V2-M8 remain open.

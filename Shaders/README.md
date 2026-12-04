@@ -229,4 +229,6 @@ inverse binds and inverse-transpose normals, and preserves explicit in-place roo
 Invalid global data closes downstream publication; invalid joints produce matrices refused by the
 existing skinning flags2 policy. The same optional precise baseline SPIR-V/MSL/SM6.0 DXIL profiles
 and explicit resource barriers apply. [Native CPU/normal oracle validation](../Tests/GpuSkinning/animated-skinning-validation.md)
-is pending; physical/Metal-device/performance and complete animation/rendering integration remain open.
+passed ✅ at `618845e2` in [manual Cloud Action 47353748438](https://github.com/jimlee1972/Nexora/actions/runs/47353748438):four actual Vulkan/DX12 software
+execution and two actual offline Apple Metal compilation profiles. Physical/Metal-device/performance
+and complete animation/rendering integration remain open.

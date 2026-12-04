@@ -1227,4 +1227,6 @@ four distinct live buffers, full sizes for slots0/1/2 and bounded1..4096 X group
 revision/handle validation remains active. The optional GpuSkinning owner explicitly orders all
 three compute stages with buffer barriers and retains all resources/consumer fences, without
 production CPU readback. [Native validation](../../Tests/GpuSkinning/animated-skinning-validation.md)
-is pending; native queue separation/async retirement, full GFX and physical/Metal-device gates remain open.
+passed ✅ four Vulkan/DX12 software profiles and two macOS C++/offline Metal profiles at `618845e2`
+in [manual Cloud Action 47353748438](https://github.com/jimlee1972/Nexora/actions/runs/47353748438). Native queue separation/async retirement, full GFX and
+physical/Metal-device gates remain open.

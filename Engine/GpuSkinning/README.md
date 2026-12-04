@@ -95,7 +95,8 @@ uses double channel interpolation, so numerical comparison uses absolute2e-4 + r
 the measured reference corpus, not bitwise equality or an error guarantee over all input magnitudes.
 This computes local TRS only; it does not evaluate hierarchy/inverse binds, blend clips/history,
 retarget, build a skinning palette, extract root motion, run a graph or mutate gameplay actors.
-Hosts must explicitly integrate subsequent GPU consumers; no GPU-only palette/draw chain is claimed.
+Standalone sampling requires explicit downstream consumers. The AnimatedSkinningPass below provides
+a bounded GPU palette/deformation chain; no implicit renderer draw is claimed.
 
 The shared PoseSamplingABI v1 input is5640 uint32 words/22560 bytes:8 header words (magic, version,
 active joints, fixed input/output word counts, float fraction, two reserved zeros), then256 fixed
@@ -177,5 +178,10 @@ device retirement can wait. Caller-thread serialization, native errors/device-lo
 allocation behavior follow the existing pass contracts. There is no implicit renderer or actor.
 
 [Three-stage native/CPU hierarchy/normal/ownership validation](../../Tests/GpuSkinning/animated-skinning-validation.md)
-is pending. Full blend/history/graph/retarget/root-motion/cook/draw integration, physical/Metal-device
+passed ✅ at `618845e2` in [manual Cloud Action 47353748438](https://github.com/jimlee1972/Nexora/actions/runs/47353748438):238 regular plus48 focused cases,
+286 total, zero selected skips/failures/errors. Four profiles executed actual Vulkan/DX12 software
+compute and two macOS profiles compiled three shaders offline with the Apple SDK. The
+[source-bound receipt](../../Tests/Hardening/gpu-animated-skinning-native-acceptance-2026-12-04.json) retains all ten successful jobs,
+verified artifact/SDK/shader identities and actual CPU/GPU/consumer proof markers.
+Full blend/history/graph/retarget/root-motion/cook/draw integration, physical/Metal-device
 quality/performance, asynchronous RHI ownership and full V2-M8/GFX gates remain open.
