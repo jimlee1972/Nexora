@@ -7492,13 +7492,15 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > physical/Metal device/performance and full V2-M8/GFX gates remain open.
 
 
-> **GPU sampled hierarchy deformation implemented; native acceptance pending (2026-12-04):**
+> **✅ GPU sampled hierarchy deformation cloud reference accepted (2026-12-04):**
 > Optional GpuSkinning now runs compressed pose sampling, depth≤64 hierarchy/inverse-bind normal
 > palettes and1..4096-vertex deformation in three native compute stages with explicit buffer barriers.
 > One owning result retains pipelines/resources and later consumer fences without production CPU
 > pose/matrix/vertex readback; in-place root translation preserves CPU gameplay/root-motion authority.
 > Forty-nine CPU hierarchy/normal/vertex oracle cases and13 raw guards enter four native software
-> profiles, with two actual offline Metal profiles (48 focused cases) plus238 regular cases, all pending.
+> profiles, with two actual offline Metal profiles (48 focused cases) plus238 regular cases, passed
+> at `618845e2` in manual Action `47353748438`:286 executions, zero selected skips/failures/errors.
+> Four profiles executed actual Vulkan/DX12 software compute; two compiled three Apple Metal shaders offline.
 > See [contract and validation](../../Tests/GpuSkinning/animated-skinning-validation.md).
 > Full blend/history/graph/retarget/root-motion/cook/draw integration, physical/Metal-device/performance,
 > asynchronous RHI ownership and complete V2-M8/GFX gates remain open.

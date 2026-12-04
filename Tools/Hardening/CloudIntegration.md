@@ -303,5 +303,8 @@ optional configured graphs. Current selected acceptance now requires81 client/38
 mode (238 regular), plus48 focused cases across four actual Vulkan/DX12 software and two macOS
 C++/offline Metal profiles. Each native profile must execute49 CPU hierarchy/normal/vertex oracles,
 13 raw guards and a later actual GPU palette consumer, while preserving all earlier requirements.
-All286 required cases are pending. Physical/Metal-device/performance, full animation/rendering/cook,
+All286 required cases passed ✅ at `618845e2` in
+[manual Cloud Action 47353748438](https://github.com/jimlee1972/Nexora/actions/runs/47353748438), zero selected skips/failures/errors. The
+[source-bound receipt](../../Tests/Hardening/gpu-animated-skinning-native-acceptance-2026-12-04.json) retains all ten successful jobs,
+independently verified artifact/SDK/three-shader identities and actual CPU/GPU/consumer proofs. Physical/Metal-device/performance, full animation/rendering/cook,
 async RHI lifetime and full V2-M8/GFX gates remain open.
