@@ -47,7 +47,7 @@ graph memory or computation, and inference cost remains model-dependent. Cross-p
 score equality, GPU/mobile providers, async job inference, trained model quality, production model
 signing/deployment and distributed training remain separate gates.
 
-Native validation is pending. See [actual graph, fallback and self-play cases](../../Tests/AI/onnx-policy-validation.md).
+✅ Selected Linux native acceptance passed at `27ca7485` across four profiles (114 required executions). See [source-bound graph, fallback and self-play evidence](../../Tests/AI/onnx-policy-validation.md).
 Fixture generation uses pinned [Python model tooling](../../Tools/AI/onnx-fixture-requirements.txt)
 only inside manually requested native CI. Production consumers with BUILD_TESTING=OFF need no
 Python ONNX package. For tests, install the pinned fixture requirements in an isolated virtualenv

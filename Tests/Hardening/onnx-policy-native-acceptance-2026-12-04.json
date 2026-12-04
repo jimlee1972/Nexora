@@ -1,0 +1,110 @@
+{
+  "run": 47260908312,
+  "source_sha": "27ca74852c49cabfb3e9fcf4554d4e853b0ed3d4",
+  "recipe_sha256": "64b83147abce032122955c78888330ec18b360e5f63f44444f5dfac7ba868c00",
+  "configuration": "Development",
+  "verified_native_profiles": [
+    {
+      "profile": "headless",
+      "link_mode": "Modular",
+      "passed": 19,
+      "skipped": 0,
+      "failed": 0,
+      "errors": 0,
+      "artifact_id": "15807525008",
+      "artifact_zip_sha256": "ab4390866f30320715355339167b3cb5d2a647a29a8f20871fe70b5857f36e18",
+      "evidence_sha256": {
+        "cloud-headless/cloud-acceptance/headless.json": "438be073c35baaaee6b8af05423147389025bc32353c0e092a8be9bfb70a7596",
+        "cloud-headless/cloud-acceptance/onnx-sdk.json": "d2962287db82bc3a28e9a4a316f6bee475dbf036c0f7c60526192a0dcb9cd3ec",
+        "cloud-headless/cloud-acceptance/headless.xml": "052129b4b86aa451458f26380cfe9369efdb07cc05bd7712a1e8c3b6ccf6a987"
+      }
+    },
+    {
+      "profile": "client",
+      "link_mode": "Monolithic",
+      "passed": 38,
+      "skipped": 0,
+      "failed": 0,
+      "errors": 0,
+      "artifact_id": "15807370503",
+      "artifact_zip_sha256": "2eadb4c3121f5b5c0e7f9800ef967ea83775b7880e3ec982bb2fe72e518b41f8",
+      "evidence_sha256": {
+        "cloud-client/cloud-acceptance/client.json": "8cf723fa2d37d7d3dee0ddfd13f2d3d6ba09f9b72f897d9695c2c92d21203dfe",
+        "cloud-client/cloud-acceptance/client.xml": "22c14b9917f7c00032b2810de587794221002d15dacc2d6ba3db75f00a7408bf",
+        "cloud-client/cloud-acceptance/onnx-sdk.json": "d2962287db82bc3a28e9a4a316f6bee475dbf036c0f7c60526192a0dcb9cd3ec",
+        "cloud-client-off/stripping.json": "f3e8b72090019a104e846acfe4bce5d72d645a15e8ccacbba458cd69ca62333c",
+        "cloud-client-off/targets.txt": "b424139db3ed9c91438783ef1bb222c3dce2befb8784500e90abe2ed2bd97a3c"
+      }
+    },
+    {
+      "profile": "headless",
+      "link_mode": "Monolithic",
+      "passed": 19,
+      "skipped": 0,
+      "failed": 0,
+      "errors": 0,
+      "artifact_id": "15806431314",
+      "artifact_zip_sha256": "e817c8e4f5ae6f7a6b18351818fbb16b055511bd621dfbbdf6a97366c6bfa53f",
+      "evidence_sha256": {
+        "cloud-headless/cloud-acceptance/headless.json": "7158db43388b7cc9ef04359576b1acf2aa1da92f751c26cdb616d634b5086c03",
+        "cloud-headless/cloud-acceptance/onnx-sdk.json": "d2962287db82bc3a28e9a4a316f6bee475dbf036c0f7c60526192a0dcb9cd3ec",
+        "cloud-headless/cloud-acceptance/headless.xml": "3adf3ce365761123d909ccacef0bef0215af531ad5ea93649c9e6d3a6d461113"
+      }
+    },
+    {
+      "profile": "client",
+      "link_mode": "Modular",
+      "passed": 38,
+      "skipped": 0,
+      "failed": 0,
+      "errors": 0,
+      "artifact_id": "15807582590",
+      "artifact_zip_sha256": "ea3250beae15cd384517adb5cf13c0b3e933d5952c3c2ccbdb79429960ac8bb3",
+      "evidence_sha256": {
+        "cloud-client/cloud-acceptance/client.json": "1037e00e079554960b27113fcb078a16933c2d0e3ccd915f2c39054e27bf8141",
+        "cloud-client/cloud-acceptance/client.xml": "6fe7ebc38912a527b5f7749f3808a38a637d930279df22e46e1f83a87505e5e8",
+        "cloud-client/cloud-acceptance/onnx-sdk.json": "d2962287db82bc3a28e9a4a316f6bee475dbf036c0f7c60526192a0dcb9cd3ec",
+        "cloud-client-off/stripping.json": "f3e8b72090019a104e846acfe4bce5d72d645a15e8ccacbba458cd69ca62333c",
+        "cloud-client-off/targets.txt": "02939009791d856e6b79f1019d2a12f719e495edbb57b1f7a0b0455a12270da1"
+      }
+    }
+  ],
+  "total_passed": 114,
+  "full_v2_accepted": false,
+  "continuous_24h": false,
+  "non_linux_accepted": false,
+  "run_url": "https://github.com/jimlee1972/Nexora/actions/runs/47260908312",
+  "implementation_pr": "https://github.com/jimlee1972/Nexora/pull/863",
+  "onnx_sdk": {
+    "version": "1.23.2",
+    "source": "https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime/1.23.2/microsoft.ml.onnxruntime.1.23.2.nupkg",
+    "archive_sha256": "25fe172f7fcdf34f2b5b02c8b997f6b88abc282956849d4af4335af23d0c4e4a",
+    "runtime": "linux-x64-cpu",
+    "files": {
+      "include/onnxruntime_cxx_api.h": "1d19d099c8f891240a4ca2227a1d643c5ddf73968c4250bb85cd043ad7a9f297",
+      "include/onnxruntime_cxx_inline.h": "43a2853da0dd640433afea92ed350f46cd2a208790e20bccd7c7ba02f9c36116",
+      "include/onnxruntime_c_api.h": "820cc6c379d259045d96dcce9d30f2505fdb31ba526e294a283083d015914466",
+      "include/onnxruntime_ep_c_api.h": "d0b1fbec98ad50d900dcc97ca081b34df6a0b6ba70a155b36563f9fee7018340",
+      "include/onnxruntime_ep_device_ep_metadata_keys.h": "033e6371b8fe6ff486fd50a5a3844211325050bcede153adefdbf159974a83a0",
+      "include/onnxruntime_float16.h": "f6885fe69ca80eb9c46f2f0b951138bbef81646407705fdf2d6c23aa50ce632e",
+      "include/cpu_provider_factory.h": "e2f658eeace78d79a8df82f233dcdeea135db498a77766156054bfc0d1d06c21",
+      "lib/libonnxruntime.so.1": "13ab8084954fa4a47c777880180b90810d6020f021441395712b48a75b74c68b",
+      "lib/libonnxruntime_providers_shared.so": "086ec1d5388f64153d9c63470d126693db9a182c8ce236d3a1119068471b8a0d",
+      "LICENSE": "c250d6278f0b47a6439fb7592b08b58a55eb9f535aa49a1db63211c3f982b674"
+    },
+    "native_execution": false
+  },
+  "verification_scope": "four downloaded exact-source/recipe/test-name JSON+JUnit sets, actual SDK receipts and client optional-module stripping",
+  "run_attempt": 2,
+  "successful_job_ids": [
+    144799824240,
+    144799824419,
+    144799824503,
+    144807088256
+  ],
+  "retry_scope": "Only the incomplete client Modular dependency-installation job was cancelled/retried; other successful profile results were carried forward unchanged.",
+  "merged_commit": "c780463b82a9a36231e2e3cef154db1de4c47def",
+  "tested_tree": "d5a94f8326441adc344a47fdcfd0a55f335cce63",
+  "merged_tree_matches_tested_source": true,
+  "scope": "Linux CPU ONNX action-score inference, identity-safe deferred cache, trusted caller-admitted graphs; no GPU/async/training/production deployment"
+}

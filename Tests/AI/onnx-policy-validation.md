@@ -1,9 +1,9 @@
-# ONNX CPU learned policy — native validation pending
+# ONNX CPU learned policy — selected Linux native acceptance ✅
 
 The optional [AIInference module](../../Engine/AIInference/README.md) supplies a real CPU ONNX
 session behind existing IPolicyRuntime; AI and the common action interface remain independent.
 
-`ai.onnx_policy_cpu` authors actual generated ONNX MatMul/Add/Relu inference over batches with
+`ai.onnx_policy_cpu` passed actual generated ONNX MatMul/Add/Relu inference over batches with
 independent expected action selection, exact ties and reordered agent inputs. It checks owned model
 bytes/config/identity, repeat batches, empty input, dimensions/IDs/quota/finite admission,
 truncated/malformed and incompatible tensor models, runtime NaN/overflow output, actual ORT run
@@ -30,6 +30,19 @@ media/distributed-build/liveops/character reference requirements remain. Histori
 [character prediction acceptance](../Hardening/character-prediction-native-acceptance-2026-12-04.json)
 is tied to its earlier source/recipe and does not accept these new requirements.
 
-Current native validation is pending. No local configure/build/CTest or model inference ran.
+✅ Manual [Cloud Action 47260908312](https://github.com/jimlee1972/Nexora/actions/runs/47260908312) passed at source `27ca74852c49cabfb3e9fcf4554d4e853b0ed3d4`:
+Linux Development client/headless × Modular/Monolithic, 38 + 38 + 19 + 19 =114 required executions
+with zero skips, failures or errors. Actual ONNX inference/self-play/failure, identity-safe cache
+regression and eight-profile/missing-SDK checks passed in all four closures. All downloaded JSON/
+JUnit sets were independently checked for exact source, recipe, test names and zero-skip status.
+Every profile's SDK receipt matched the pinned official archive and extracted file hashes; client
+optional text/media stripping retained Runtime. The unselected diagnostics job was skipped. Run attempt2 retried only the client Modular job
+after dependency installation stalled; the other three successful profile results were carried
+forward unchanged.
+
+[PR863](https://github.com/jimlee1972/Nexora/pull/863) merged as `c780463b82a9a36231e2e3cef154db1de4c47def`,
+with the same tree as the native source. The [durable source-bound receipt](../Hardening/onnx-policy-native-acceptance-2026-12-04.json)
+records all artifact IDs, evidence SHA256 digests and the actual SDK provenance. No local configure/
+build/CTest or model inference ran.
 GPU/async inference, trained-policy quality, production model provisioning, distributed training,
 non-Linux/device and full V2-M7 acceptance remain open.
