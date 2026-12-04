@@ -307,3 +307,19 @@ failures/errors. Actual macOS unpaced diagnostics reproduced `Monolithic:8/50 cl
 executions per native profile passed. The [source-bound receipt](../../Tests/Hardening/native-network-macos-liveness-acceptance-2026-12-04.json)
 retains eight verified successful jobs/artifacts, SDK/JUnit/raw-log/source identities and diagnostic
 measurements excluded from successful test counts. Windows, physical-device and full V2 networking/delivery gates remain open.
+
+
+## Portable native SDK and Windows cloud reference
+
+When OpenSSL DTLS is selected, CMake emits build-tree NativeDtlsSdk-<configuration>.json from the
+actual imported SSL/Crypto target files plus include directory. This supplies cross-platform SDK
+identity, including Windows import libraries; NONE/cross-compiling AUTO behavior and public ABI/
+dependencies remain unchanged. The generated file contains local SDK paths and belongs only to
+ignored build/evidence output. No source preset or runtime packaging assumption is added.
+
+The [Windows cloud gate](../../Tests/Network/native-windows-cloud-validation.md) uses configured
+CTest executable identity instead of Unix path assumptions, explicit MSVC/mimalloc/OpenSSL and
+actual Windows runtime DLL/CLI identities. All six Linux/macOS/Windows link-mode profiles retain19
+Core/Network cases and50 original UDP repetitions each, unchanged deadlines/pacing and no-skip
+policy. All414 focused plus240 regular executions are pending. Physical-device, hosted production,
+listener/key/PKI/NAT/physics and full V2 gates remain open.

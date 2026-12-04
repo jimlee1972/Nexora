@@ -82,3 +82,10 @@ repetitions per profile. This bounded extension passed ✅ at `b011230e` in
 It adds measured Linux/macOS headless reference acceptance to the historical Linux-only table above;
 Windows, physical-device, full production and full V2 gates remain open. Diagnostic closure outcomes
 are recorded separately and never promoted into accepted native test counts.
+
+
+The [Windows cloud extension](native-windows-cloud-validation.md) now binds executables to actual
+CTest commands and SDK library identities to imported targets, adding explicit MSVC/mimalloc/
+OpenSSL runtime evidence. Six Linux/macOS/Windows link-mode profiles (414 focused) plus240 regular
+executions are pending. The historical Linux/macOS evidence remains intact; physical-device and
+full production/V2 acceptance remain open.

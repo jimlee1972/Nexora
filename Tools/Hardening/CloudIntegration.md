@@ -347,3 +347,12 @@ excluded from the successful native count. Original deadlines/current1ms pacing 
 actual native control/timeout proofs,51 source-bound JUnit/log pairs per profile, SDK/compile/closure
 identities and separate unpaced diagnostic measurements are mandatory. Physical/Windows/full gates
 remain open; diagnostics never count as passing native tests.
+
+
+The optional native_network manual matrix now also includes [Windows cloud references](../../Tests/Network/native-windows-cloud-validation.md).
+All six actual Linux/macOS/Windows profiles retain19 Core/Network baselines plus50 UDP repeats each
+(414 focused), alongside240 regular regressions (654 pending). Configured CTest executable binding,
+selected imported-target SDK files and Windows actual OpenSSL runtime DLL/CLI identities close the
+prior Unix-only evidence layout assumptions. No production transport/test deadlines/pacing change;
+all original no-skip/marker/raw-log/SDK/source/diagnostic-separation requirements remain mandatory.
+Physical-device/full production/full V2 gates remain open.

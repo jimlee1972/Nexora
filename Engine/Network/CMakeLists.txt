@@ -26,6 +26,10 @@ if(TARGET OpenSSL::SSL AND (NEXORA_NETWORK_DTLS_BACKEND STREQUAL "OPENSSL" OR
     (NEXORA_NETWORK_DTLS_BACKEND STREQUAL "AUTO" AND NOT CMAKE_CROSSCOMPILING)))
   target_link_libraries(NexoraNetwork PRIVATE OpenSSL::SSL OpenSSL::Crypto)
   target_compile_definitions(NexoraNetwork PRIVATE NEXORA_NETWORK_OPENSSL_DTLS=1)
+  # Record the files selected by the imported targets for this actual configuration. Windows
+  # FindOpenSSL cache keys/layout differ from Unix; consumers must not guess import-library paths.
+  file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/NativeDtlsSdk-$<CONFIG>.json"
+    CONTENT "{\n  \"configuration\": \"$<CONFIG>\",\n  \"ssl\": \"$<TARGET_FILE:OpenSSL::SSL>\",\n  \"crypto\": \"$<TARGET_FILE:OpenSSL::Crypto>\",\n  \"include\": \"${OPENSSL_INCLUDE_DIR}\"\n}\n")
 endif()
 if(WIN32)
   target_link_libraries(NexoraNetwork PRIVATE ws2_32)
