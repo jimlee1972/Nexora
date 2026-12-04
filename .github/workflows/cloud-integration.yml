@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       native_network:
-        description: Also run focused Linux/macOS mimalloc native networking acceptance
+        description: Also run focused Linux/macOS/Windows mimalloc native networking acceptance
         type: boolean
         default: false
       gpu_skinning:
