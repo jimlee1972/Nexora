@@ -7536,10 +7536,12 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > key／PKI／NAT／物理 prediction 與完整 V2 gate 仍開放。
 
 
-> **有界共用埠 UDP／DTLS router 已實作；待驗收（2026-12-04）：**
+> **✅ 有界共用埠 UDP／DTLS router 雲端參考實作已驗收（2026-12-04）：**
 > Network 現擁有一個綁定埠，以明確 canonical peer 註冊、各 peer／全域封包／payload byte／MTU／
 > pump 上限、擁有式 FIFO、固定 peer／回壓 socket 及 root 顯式 pump 分流。未知流量丟棄且不配置
 > peer；child／移除／重用／root-close 生命週期彼此隔離。實際三 peer IPv4／IPv6 UDP／DTLS
-> 與四程序 host 納入六組原生 profile（432次專項）及252次一般案例（共684次待驗收）。詳見
+> 與四程序 host 已於 `c98e9d54` 手動 Action `47384498945` 通過六組原生 profile（432次專項）
+> 及252次一般案例：共684次、零選定跳過／失敗／錯誤；已獨立核對十組 job／ZIP／JUnit／
+> SDK／source／原始日誌及每組三種 router 實際證據 marker。詳見
 > [契約與驗收](../../Tests/Network/datagram-router-validation.md)。自動／cookie 接納、wire epoch／
 > key／PKI／NAT／探索／遷移、實機／效能／production 與完整 V2 gate 維持原權責並仍開放。
