@@ -30,7 +30,8 @@ tiles immediately, including those still physically present during bounded retir
 also checks the generation and at most 32×512 path nodes before delegating surface validation;
 it then uses StreamedNavMesh::ResolveFunnel, retaining actual terrain slope breaks while removing
 centre/midpoint detours. It starts no path search. The query scheduler retains its own snapshot/work
-budget. [Funnel validation](../../Tests/AI/navmesh-funnel-validation.md) is pending.
+budget. ✅ [Funnel validation](../../Tests/AI/navmesh-funnel-validation.md) passed both selected Linux client
+link modes; all four profiles passed the independent analytic/surface cases.
 
 Each accepted frame cancels obsolete loads before collection, unloads at most two tiles, collects
 at most two terminal publications, and admits/dispatches at most two new loads. There can be

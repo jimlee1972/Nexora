@@ -53,5 +53,6 @@ budget or physical-device/fleet acceptance. Triangle centres model graph cost; p
 geometrically shortest. Absolute coordinates and exact seams require a trusted consistent cooker.
 
 The explicit [surface-preserving funnel](navmesh-funnel-validation.md) adds corridor smoothing
-without changing the original midpoint API. Its new analytic and Runtime consumer cases remain
-pending; the historical88-case receipt does not accept that new functionality.
+without changing the original midpoint API. ✅ Its new analytic cases passed all four selected Linux
+profiles and the Runtime consumer passed both clients. The historical88-case receipt retains its
+original source/recipe; the new178-case receipt is linked from funnel validation.

@@ -276,4 +276,6 @@ The optional NavMeshCellStreamer uses this funnel only after its existing demand
 retirement checks. The original StreamedNavMesh::Resolve remains available explicitly. The funnel
 minimizes XZ detours within the selected corridor; centre-weighted graph search, terrain geodesics,
 agent clearance, arbitrary overlaps, off-mesh links, Recast and dynamic obstacles remain separate.
-[Analytic/surface/Runtime validation](../../Tests/AI/navmesh-funnel-validation.md) is pending.
+✅ [Analytic/surface/Runtime validation](../../Tests/AI/navmesh-funnel-validation.md) passed all four
+selected Linux link/profile combinations; both clients passed the actual Runtime consumer.
+Physical/non-Linux and full production V2-M7 acceptance remain open.

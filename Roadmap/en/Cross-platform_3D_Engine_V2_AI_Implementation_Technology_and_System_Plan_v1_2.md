@@ -2616,12 +2616,14 @@ VRS Tier2 follow-up adds bounded immutable rate images, source snapshot/reset/ge
 Modern compute lower-profile equivalents are under construction: explicit LongVectorReference, LinearAlgebraReference and GroupSharedReference variants preserve the accepted fixed-recipe buffer ABI on baseline Slang DXIL6.0/SPIR-V/Metal. The existing preferred/fallback policy remains explicit; these variants do not claim SM6.9/6.10 execution. Linux native parity and lifetime/synchronization validation are recorded in the advanced-graphics plan; hosted platform validation remains required before acceptance.
 
 
-> **NavMesh surface funnel authored — validation pending (2026-12-04):** An explicit ResolveFunnel
+> **✅ NavMesh surface funnel Linux reference accepted (2026-12-04):** An explicit ResolveFunnel
 > consumes the existing scheduled triangle corridor, preserves oriented shared edges and removes XZ
 > centre/midpoint detours. Ordered crossings retain actual terrain height and slope breaks; repeated,
 > stale or numerically unresolved corridors fail whole under bounded scans/storage. The optional
 > Runtime residency owner uses it after demand/retirement checks; gameplay retains movement authority.
 > The original midpoint API, scheduler cost and NXNM format remain. Analytic straight/L/U/reverse/
-> slope/bounds cases enter62client/27headless per link mode (178 executions), pending manual acceptance.
+> slope/bounds cases passed all four profiles at `287bb8f9` in manual Action `47296966739`,
+> 62client/27headless per link mode,178 executions, zero skips/failures/errors. Both clients passed
+> the actual Runtime residency consumer.
 > See [contract and validation](../../Tests/AI/navmesh-funnel-validation.md). Off-mesh links, clearance/
 > Recast/obstacles, global/geodesic optimality and full production V2-M7 remain open.

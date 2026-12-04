@@ -176,5 +176,8 @@ open even after this bounded candidate passes its selected tests.
 
 The [NavMesh surface funnel](../../Tests/AI/navmesh-funnel-validation.md) adds analytic corridor,
 terrain-height and invalid/stale cases in both client/headless link modes; the actual Runtime cell
-consumer also selects smoothing. Its178-case exact-source matrix is pending; the historical174+28
+consumer also selects smoothing. Its178-case exact-source matrix passed ✅ at `287bb8f9` in
+manual [Cloud Action47296966739](https://github.com/jimlee1972/Nexora/actions/runs/47296966739) with zero skips/failures/errors. The
+[source-bound receipt](../../Tests/Hardening/navmesh-funnel-native-acceptance-2026-12-04.json) retains
+four actual successful jobs and artifact/SDK identities; the historical174+28
 GPU skinning reference retains its own source/recipe and separate native/software scope.
