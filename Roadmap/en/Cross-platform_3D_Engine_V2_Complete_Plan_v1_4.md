@@ -4012,12 +4012,14 @@ Replay
 
 ## V2-M7 — Navigation / Crowd / AI V2
 
-> **Real CPU ONNX policy backend authored (2026-12-04), native validation pending:**
+> **✅ Real CPU ONNX policy Linux reference accepted (2026-12-04):**
 > Optional AIInference owns actual CPU ONNX sessions, immutable model/config identity and validated
 > dynamic-batch float32 observation/score tensors, mapping finite score argmax into common AIAction.
 > Existing fallback caches now match ordered agents and policy ID/version. AI remains Core-only;
 > the34-module graph retains renderer-free headless support. Real inference/self-play/failure and
-> eight configured profiles plus missing-SDK refusal enter client38/headless19 (114 executions).
+> eight configured profiles plus missing-SDK refusal passed at `27ca7485` in manual Cloud
+> Action `47260908312`: client38/headless19 per link mode,114 executions without skips/failures/errors;
+> all four SDK receipts matched the pinned archive/file hashes.
 > See [contract and validation](../../Tests/AI/onnx-policy-validation.md). GPU/async inference,
 > trained-policy quality, production model provisioning and distributed training remain open.
 
@@ -4051,7 +4053,7 @@ Replay
 > snapshots, queued/running cancellation and caller-thread stale/failure publication.
 > `ai.navigation_jobs` checks concurrency/lifetime contracts and 5,000 queries on four workers; see
 > [acceptance evidence](../../Tests/AI/navigation-jobs-acceptance.md) for validation status. Production
-> NavMesh streaming and policy backends remain open. A portable multi-world self-play
+> NavMesh production streaming and model deployment/GPU/async inference remain open. A portable multi-world self-play
 > coordinator now derives deterministic world seeds, bounds worlds serviced per tick, rotates service
 > fairly, isolates per-world deferred-policy caches, and contains environment failures. Production
 > training and distributed orchestration remain open, so V2-M7 is not yet accepted.

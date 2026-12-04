@@ -62,7 +62,8 @@ another same-size batch or model. Ready results stage cache identities and actio
 The optional [AIInference CPU backend](../AIInference/README.md) owns a real ONNX session and
 maps validated float32 score batches to that same common action table. It requires an explicit SDK
 only when enabled, and supports the renderer-free closure without adding an AI reverse dependency.
-Its [actual inference/fallback/self-play validation](../../Tests/AI/onnx-policy-validation.md) is pending.
+Its [actual inference/fallback/self-play validation](../../Tests/AI/onnx-policy-validation.md)
+passed ✅ in all four selected Linux CPU profiles.
 
 
 `SimulationLODPolicy` classifies full/reduced/far/dormant agents and exposes deterministic
@@ -96,7 +97,7 @@ storage. The portable contract test includes 5,000 navigation requests with a ha
 budget, 5,000 far-agent phase staggering, stale-query rejection, crowd intent-only output,
 deterministic Utility AI, learned-policy action compatibility, influence cost sampling, single-world
 self-play lifecycle, bounded/fair multi-world service, deterministic world seeds, per-world deferred
-policy isolation, and failure isolation. Production NavMesh streaming, policy backends, and large-scale/distributed multi-world training remain later V2-M7 work packages.
+policy isolation, and failure isolation. Production NavMesh streaming, model deployment/GPU/async inference, and large-scale/distributed multi-world training remain later V2-M7 work packages.
 
 ## Cooked triangle NavMesh streaming reference
 

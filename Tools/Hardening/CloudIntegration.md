@@ -81,8 +81,11 @@ records all four independently verified artifacts: 35 client/16 headless per lin
 executions without skips/failures/errors. The historical 94-case warp receipt retains its own source/recipe.
 The new [real CPU ONNX policy backend](../../Tests/AI/onnx-policy-validation.md) adds actual model
 inference, identity-safe deferred-cache regression and SDK/profile gates in both closures. These
-new requirements await their own manual native acceptance; the historical102-execution receipt
-does not accept this114-execution recipe. The workflow obtains the SHA256-pinned official CPU SDK
+new requirements passed ✅ at `27ca7485` in [Cloud Action 47260908312](https://github.com/jimlee1972/Nexora/actions/runs/47260908312):
+38client/19headless per link mode,114 required executions with no skips/failures/errors. The
+[source-bound receipt](../../Tests/Hardening/onnx-policy-native-acceptance-2026-12-04.json) retains
+all four verified JSON/JUnit/SDK receipts and evidence hashes; the historical102-case receipt
+keeps its original source/recipe scope. The workflow obtains the SHA256-pinned official CPU SDK
 and installs pinned fixture-generation tooling only in its isolated cloud environment.
 The native gate
 `RunCloudAcceptance.py` checks clean exact source, configured source root/backend flags, exact

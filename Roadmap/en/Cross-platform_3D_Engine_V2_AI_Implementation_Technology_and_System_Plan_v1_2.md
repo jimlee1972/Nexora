@@ -1844,12 +1844,14 @@ Use batched physics queries.
 
 # V2 AI Policy
 
-> **Real CPU ONNX policy backend authored (2026-12-04), native validation pending:**
+> **✅ Real CPU ONNX policy Linux reference accepted (2026-12-04):**
 > Optional AIInference owns actual CPU ONNX sessions, immutable model/config identity and validated
 > dynamic-batch float32 observation/score tensors, mapping finite score argmax into common AIAction.
 > Existing fallback caches now match ordered agents and policy ID/version. AI remains Core-only;
 > the34-module graph retains renderer-free headless support. Real inference/self-play/failure and
-> eight configured profiles plus missing-SDK refusal enter client38/headless19 (114 executions).
+> eight configured profiles plus missing-SDK refusal passed at `27ca7485` in manual Cloud
+> Action `47260908312`: client38/headless19 per link mode,114 executions without skips/failures/errors;
+> all four SDK receipts matched the pinned archive/file hashes.
 > See [contract and validation](../../Tests/AI/onnx-policy-validation.md). GPU/async inference,
 > trained-policy quality, production model provisioning and distributed training remain open.
 
@@ -2311,7 +2313,7 @@ queued/running cancellation, per-agent coalescing, nonblocking result publicatio
 rejection and worker-failure isolation. `ai.navigation_jobs` checks concurrency/lifetime contracts
 and 5,000 requests on four workers with a 32-query budget. See
 [acceptance evidence](../../Tests/AI/navigation-jobs-acceptance.md) for validation status. Production
-NavMesh streaming, policy backends, and large-scale/distributed training orchestration remain open.
+NavMesh streaming, model deployment/GPU/async inference, and large-scale/distributed training orchestration remain open.
 
 ---
 
