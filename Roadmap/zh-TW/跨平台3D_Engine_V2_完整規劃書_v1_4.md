@@ -7451,11 +7451,12 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > root-motion／action 編排、實機／非 Linux 與完整 V2-M7 仍開放。
 
 
-> **Core-only CPU 擷取編碼後端已實作；原生驗收待執行（2026-12-04）：**
+> **✅ Core-only CPU 擷取編碼後端 Linux 參考實作已驗收（2026-12-04）：**
 > 預設關閉的 MediaEncoder 接收有界不透明 RGBA／固定幀率與選配正規化 PCM，以真實系統
 > libx264／AAC 及有容量上限、可 seek 的記憶體 MP4 writer 完整收尾；單一複製 Core 工作／
 > 未消費結果槽保留取消與世代生命週期，worker 不借用 owner。可明確啟用無 Runtime／RHI 的
 > headless CPU 匯出；已新增12組選配／共用SDK／缺SDK來源圖及真實原生／CLI畫面／PCM／PTS／
-> worker 案例，每模式79 client／38 headless，共234次，目前待手動驗收。
+> worker 案例，已於 `58b899cb` 手動 Action `47344933436` 通過；
+> 每模式79 client／38 headless，共234次，零跳過／失敗／錯誤。
 > 詳見[契約與驗收](../../Tests/MediaEncoder/capture-encoder-validation.md)。宿主保留擷取／讀回／時鐘
 > 權限；實機／非 Linux、硬體／直播／正式編碼、任意影音時鐘／無縫剪輯與完整 V2-M9 仍開放。

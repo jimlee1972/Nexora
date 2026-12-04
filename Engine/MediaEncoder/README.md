@@ -61,4 +61,8 @@ per-frame through the Stable ABI. Camera/microphone/platform/hardware encoders a
 remain host/backend work. The stable C ABI is unchanged.
 
 [Actual native/CLI/worker/optional graph validation](../../Tests/MediaEncoder/capture-encoder-validation.md)
-is pending. Physical/non-Linux devices, production codec quality/performance and full V2-M9 remain open.
+passed ✅ at `58b899cb` in [manual Cloud Action 47344933436](https://github.com/jimlee1972/Nexora/actions/runs/47344933436):79 client/38 headless per mode,
+234 required executions, zero skips/failures/errors. The
+[source-bound receipt](../../Tests/Hardening/capture-encoder-native-acceptance-2026-12-04.json) retains four actual successful jobs,
+artifact/SDK identities, full per-test log hashes and independent MP4/pixel/PCM verification.
+Physical/non-Linux devices, production codec quality/performance and full V2-M9 remain open.
