@@ -144,3 +144,10 @@ bus/voice/room gains into private unity-bus mixer voices, reaps natural completi
 blocks, and preserves asset-generation/output policies above. It changes no C/Zig table, existing
 gameplay owner or native adapter. [CPU composition validation](../../Tests/AudioPlayback/audio-playback-validation.md)
 passed ✅ both selected Linux client link modes; physical audibility, streaming audio, realtime DSP and full V2-M9 remain open.
+
+
+The optional higher-level [MediaDecoder AAC profile](../MediaDecoder/README.md#independent-aac-lc-audio-segments)
+returns owning normalized interleaved PCM at its native rate for explicit RegisterPcm consumption.
+Runtime gains no decoder dependency. The host still owns sample registration/residency, voice timing,
+output lifetime and physical audibility. [HTTP/codec/mixer sample validation](../../Tests/MediaDecoder/audio-decoder-validation.md)
+passed ✅ both selected Linux client link modes; no streaming/device A-V clock is introduced.

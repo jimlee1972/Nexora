@@ -10,6 +10,7 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument('--exe', required=True)
     p.add_argument('--root', required=True)
+    p.add_argument('--audio', action='store_true')
     a = p.parse_args()
     class Handler(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *args):
@@ -18,7 +19,10 @@ def main():
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     try:
-        subprocess.run([a.exe, '--http', f'http://127.0.0.1:{server.server_port}/'], check=True, timeout=35)
+        command = [a.exe, '--http', f'http://127.0.0.1:{server.server_port}/']
+        if a.audio:
+            command.append(a.root)
+        subprocess.run(command, check=True, timeout=35)
     finally:
         server.shutdown()
         thread.join(timeout=5)
