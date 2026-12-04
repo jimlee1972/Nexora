@@ -70,3 +70,44 @@ Actual Recast SDK/header/library and strict source/recipe/test identities are re
 Multi-tile border/seam production cooking, detail surfaces, dynamic obstacles, Detour,
 agent/character action integration, production authoring/rollout, physical/non-Linux and full
 V2-M7 remain open. No Editor, 2D or Showcase work is included.
+
+
+## One-bake exact-seam tile atlas
+
+`CookAtlas(keys,columns,rows,vertices,triangles,profile)` partitions one existing Cook result into
+1–32 rectangular X/Z cells, row-major (X first), at most8 columns/8 rows. Keys must be unique valid
+NXNM tile IDs/revisions and match the cell count; configured native X/Z voxel counts must divide
+exactly by the requested grid. Metadata/profile refusal precedes SDK execution. One cell returns
+the exact ordinary Cook bytes. Source domain, agent clearance and native output quotas remain the
+original1024 vertices/512 faces; this is bounded partitioning, not a larger-world cooker or
+independently padded per-tile Recast bake.
+
+The shared admission helper supplies the actual narrowed native origin, voxel size and grid.
+Recovered integer lattice vertices must reconstruct the Cook output exactly before clipping.
+Rectangular cuts use reduced, checked signed64-bit fractions on original triangle edges and cell
+corners. Heights come from the exact original lattice plane, with canonical rational-to-world
+conversion. Independent child cells therefore use bit-identical shared3D endpoints, including
+fractional intersections; there is no epsilon snapping, seam widening or tolerance welding.
+Overflow/unsupported numeric geometry refuses the complete batch.
+
+Clipping preserves original surface coverage, checked by exact per-source-face area sums.
+Deterministic convex ear triangulation retains collinear boundary subdivision points; an ear
+cannot consume the remaining polygon's last area and leave a T-junction. Each output cell still
+fits1024 vertices/512 faces, and every nonempty tile passes the unchanged NXNM wire/area/45-degree
+and combined resident topology gates. Tiny or numerically incompatible child geometry rejects
+without dropping slivers, relaxing the loader or returning partial output. Work is at most512
+source faces ×32 cells ×4 cuts of polygons with at most7 vertices, plus ordinary bounded
+serialization/topology checks; no latency or all-native-allocation guarantee is inferred.
+
+Success owns nonempty tiles in supplied row-major order and separately identifies empty cell keys;
+empty cells never become fake NXNM files. The caller omits empty geometry from navigation bindings
+and owns manifest/catalog/file publication and identities. All-empty native input retains the
+existing EmptySurface error. Any error returns both vectors empty and preserves older owning
+results. C++ allocation exceptions propagate before a batch is returned. Existing synchronous/
+external serialization, source lifetime, worker cancellation and code-retirement contracts apply.
+No I/O, background submission, live-world transaction or character movement is added; later tile
+admission remains the existing per-frame streaming/residency owner's responsibility.
+
+[Exact-seam/Core/file/query/Runtime validation](../../Tests/NavMeshCook/atlas-validation.md) is
+pending. Independently padded or continent-scale tile cooking, mixed-cook seam compatibility,
+detail/dynamic obstacles, production catalog/rollout and full V2-M7/device gates remain open.

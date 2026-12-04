@@ -1,4 +1,7 @@
 #include "Nexora/AIIntegration/NavMeshCellStreamer.h"
+#if defined(NEXORA_TEST_NAVMESH_ATLAS)
+#include "Nexora/NavMeshCook/Cook.h"
+#endif
 
 #include <atomic>
 #include <chrono>
@@ -350,6 +353,68 @@ void OffMeshResidency() {
   std::cout << "NAVMESH_OFFMESH_RUNTIME actions=1 residency_gate=1\n";
   std::cout << "NAVIGATION_TRAVERSAL_RUNTIME exact_policy=1 costs=1 residency_gate=1\n";
 }
+#if defined(NEXORA_TEST_NAVMESH_ATLAS)
+void CookedAtlasResidency() {
+  const std::array vertices{Vec3{0, 0, 0}, Vec3{0, 0, 16}, Vec3{16, 0, 16}, Vec3{16, 0, 0}};
+  const std::array triangles{std::array<std::uint32_t, 3>{0, 1, 2},
+                             std::array<std::uint32_t, 3>{0, 2, 3}};
+  const std::array keys{NavMeshTileKey{11, 1}, NavMeshTileKey{12, 1}, NavMeshTileKey{13, 1},
+                        NavMeshTileKey{14, 1}};
+  auto atlas = navmesh_cook::CookAtlas(keys, 2, 2, vertices, triangles);
+  Require(atlas.error == navmesh_cook::CookError::None && atlas.tiles.size() == 4,
+          "actual native atlas for Runtime residency owner");
+  Files files;
+  for (const auto &tile : atlas.tiles)
+    files.Write(tile);
+  StreamingManager manager({10000, 0}, 0);
+  std::vector<NavMeshCellBinding> bindings;
+  for (std::uint32_t i = 0; i < 4; ++i) {
+    const double x = (i % 2) * 8, z = (i / 2) * 8;
+    Require(manager.AddCell(
+                {i + 1, 1001 + i, 2001 + i, {{x, -1, z}, {x + 8, 1, z + 8}}, 100, 0, 10, 0}),
+            "Runtime cells match actual atlas domains");
+    bindings.push_back({i + 1, keys[i]});
+  }
+  Require(manager.AddOrUpdateSource({90, {8, 0, 8}, 30, 30, 1}) && manager.Update(),
+          "actual atlas residency demand");
+  NavMeshCellStreamer nav(CreateDirectoryNavMeshSource(files.root));
+  Require(nav.BindCells(bindings), "bind cooked atlas IDs to Runtime cells");
+  core::JobSystem jobs(2);
+  jobs.Start();
+  std::uint64_t tick = 1;
+  Until(nav, manager, jobs, tick, [&] { return nav.Metrics().ready == 4; });
+  const Vec3 start{1, 0, 12}, goal{15, 0, 12};
+  const auto from = nav.Locate(start), to = nav.Locate(goal);
+  Require(from && to, "ready endpoints across actual cooked tile seam");
+  NavigationQueryScheduler queries(1);
+  const auto query_tick = tick++;
+  Require(queries.Submit(1, *from, *to, 0, query_tick, nav.Mesh().World().Generation()) &&
+              queries.Dispatch(jobs, nav.Mesh().World(), query_tick) == 1,
+          "actual Runtime/Core atlas query");
+  jobs.Stop();
+  Require(queries.Collect(nav.Mesh().World().Generation()) == 1, "collect cooked Runtime route");
+  const auto results = queries.DrainResults();
+  Require(results.size() == 1 && results[0].path && nav.Resolve(*results[0].path, start, goal),
+          "actual native atlas/file/residency/scheduled surface route");
+  jobs.Start();
+  Require(manager.RemoveSource(90) && manager.Update() && nav.Synchronize(manager, jobs, tick++),
+          "bounded atlas retirement frame");
+  Require(nav.Mesh().Resident(13) && nav.Mesh().Resident(14),
+          "last atlas row remains physically resident");
+  const auto retained = nav.Mesh().World().FindPath(*from, *to);
+  Require(retained && nav.Mesh().ResolveFunnel(*retained, start, goal) &&
+              !nav.Resolve(*retained, start, goal),
+          "exact seam never bypasses mapped/selected/ready admission during retirement");
+  Require(manager.AddOrUpdateSource({90, {8, 0, 8}, 30, 30, 1}) && manager.Update(),
+          "restore demand");
+  Until(nav, manager, jobs, tick, [&] { return nav.Metrics().ready == 4; });
+  const auto fresh = nav.Mesh().World().FindPath(*from, *to);
+  Require(fresh && nav.Resolve(*fresh, start, goal),
+          "restored atlas demand reuses exact shared seam");
+  jobs.Stop();
+  std::cout << "RECAST_ATLAS_RUNTIME mapped=1 seam_route=1 retirement_gate=1\n";
+}
+#endif
 } // namespace
 int main() {
   DemandQueriesAndPins();
@@ -357,4 +422,7 @@ int main() {
   QuotaAndAdmission();
   RuntimeBudget();
   OffMeshResidency();
+#if defined(NEXORA_TEST_NAVMESH_ATLAS)
+  CookedAtlasResidency();
+#endif
 }

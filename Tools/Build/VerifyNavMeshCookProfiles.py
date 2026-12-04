@@ -33,7 +33,7 @@ def verify(root, cmake, directory, options, enabled, missing=False):
     def target(name):
         return json.loads((reply / names[name]['jsonFile']).read_text())
     if enabled:
-        assert 'NexoraNavMeshCook' in names and own == ['Cook.cpp']
+        assert 'NexoraNavMeshCook' in names and sorted(own) == ['Atlas.cpp', 'Cook.cpp']
         t = target('NexoraNavMeshCook')
         assert names['NexoraAI']['id'] in {d['id'] for d in t.get('dependencies', [])}
         assert t['type'] == ('STATIC_LIBRARY' if '-DNEXORA_LINK_MODE=Monolithic' in options else 'SHARED_LIBRARY')

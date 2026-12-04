@@ -1,4 +1,5 @@
 #include "Nexora/NavMeshCook/Cook.h"
+#include "NativeGrid.h"
 #include <Recast.h>
 #include <algorithm>
 #include <cmath>
@@ -56,6 +57,24 @@ std::optional<rcConfig> Configure(const CookProfile &p) {
   return c;
 }
 } // namespace
+std::optional<detail::NativeGrid> detail::GridFor(const CookProfile &profile) {
+  const auto config = Configure(profile);
+  if (!config)
+    return std::nullopt;
+  NativeGrid grid;
+  for (unsigned i = 0; i < 3; ++i) {
+    grid.origin[i] = config->bmin[i];
+    grid.step[i] = i == 1 ? config->ch : config->cs;
+    // X/Z use the configured field dimensions; Y retains the same admitted voxel extent.
+    grid.cells[i] =
+        i == 0 ? static_cast<unsigned>(config->width)
+        : i == 2
+            ? static_cast<unsigned>(config->height)
+            : static_cast<unsigned>(std::ceil(
+                  (double(static_cast<float>(profile.maximum.y)) - config->bmin[1]) / config->ch));
+  }
+  return grid;
+}
 CookResult Cook(ai::NavMeshTileKey key, std::span<const ai::Vec3> vertices,
                 std::span<const std::array<std::uint32_t, 3>> triangles, const CookProfile &p) {
   if (!key.id || key.id >= (1U << 22U) || !key.revision || vertices.size() < 3 ||
