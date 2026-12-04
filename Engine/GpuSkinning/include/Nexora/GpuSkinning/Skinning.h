@@ -64,7 +64,8 @@ private:
   friend class SkinningPass;
 };
 // Borrows a healthy native device, which outlives this pass and every returned mesh. Caller-
-// serialized, synchronous submission; result retirement may wait. Validation cannot emulate it.
+// serialized, synchronous by default; explicit owned mode may return pending work. Retirement may
+// wait and collect native commands before freeing assets. Validation cannot emulate it.
 class NEXORA_GPU_SKINNING_API SkinningPass final {
 public:
   explicit SkinningPass(rhi::Device &device);

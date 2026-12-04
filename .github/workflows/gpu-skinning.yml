@@ -125,9 +125,9 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$SKINNING_ROLE" = native ]; then
-            cmake --build "$SKINNING_BUILD" --target NexoraGpuSkinningTests NexoraPoseSamplingTests NexoraAnimatedSkinningTests NexoraPoseBlendingTests NexoraSynchronizedSkinningTests NexoraRendererTests NexoraModernComputeFallbackTests NexoraGPUDrivenTests
+            cmake --build "$SKINNING_BUILD" --target NexoraOwnedSubmissionTests NexoraGpuSkinningTests NexoraPoseSamplingTests NexoraAnimatedSkinningTests NexoraPoseBlendingTests NexoraSynchronizedSkinningTests NexoraRendererTests NexoraModernComputeFallbackTests NexoraGPUDrivenTests
           else
-            cmake --build "$SKINNING_BUILD" --target NexoraGpuSkinningTests NexoraPoseSamplingTests NexoraAnimatedSkinningTests NexoraPoseBlendingTests NexoraSynchronizedSkinningTests
+            cmake --build "$SKINNING_BUILD" --target NexoraOwnedSubmissionTests NexoraGpuSkinningTests NexoraPoseSamplingTests NexoraAnimatedSkinningTests NexoraPoseBlendingTests NexoraSynchronizedSkinningTests
           fi
       - name: Compile translated Metal offline with the actual Apple SDK
         if: runner.os == 'macOS'

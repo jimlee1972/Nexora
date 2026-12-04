@@ -126,6 +126,8 @@ std::array<float, 10> Channels(const animation::JointPose &p) {
 }
 void Check(rhi::Device &device, const SampledPose &pose,
            const animation::AnimationPoseStorage &storage, double frame) {
+  if (device.Capabilities().owned_deferred_submission_enabled)
+    device.WaitForSubmission(pose.Submission());
   const auto expected = storage.Sample(frame);
   Require(expected.has_value(), "independent existing CPU sampler");
   std::vector<std::uint32_t> data(rhi::pose_sampling::OutputWords + Guard);
@@ -180,7 +182,7 @@ struct Raw final {
     return data;
   }
 };
-void Native() {
+void Native(bool owned_mode = false) {
 #if defined(_WIN32)
   constexpr auto backend = rhi::Backend::Direct3D12;
 #elif defined(__APPLE__)
@@ -189,12 +191,22 @@ void Native() {
   constexpr auto backend = rhi::Backend::Vulkan;
 #endif
   rhi::DeviceCreationOptions options;
+  options.enable_owned_deferred_submission = owned_mode;
   if constexpr (backend == rhi::Backend::Direct3D12)
     options.d3d12_adapter_policy = rhi::D3D12AdapterPolicy::Software;
   auto device = rhi::CreateDeviceWithOptions(backend, options);
   const auto caps = device->Capabilities();
+  Require(caps.owned_deferred_submission_enabled == owned_mode, "explicit owned mode capability");
   Require(!caps.validation_only && (!RequireSoftware() || caps.software_device),
           "required actual software native compute");
+  auto Submit = [&](std::unique_ptr<rhi::CommandList> &commands) {
+    const auto value =
+        owned_mode ? device->SubmitOwned(std::move(commands)) : device->Submit(*commands);
+    // The raw guard fixture is the CPU consumer; SubmitOwned itself must not wait.
+    if (owned_mode)
+      device->WaitForSubmission(value);
+    return value;
+  };
   auto pass = std::make_unique<PoseSamplingPass>(*device);
   auto storage = Storage(1);
   auto packet = PackPose(77, storage, 0);
@@ -263,7 +275,7 @@ void Native() {
     device->WriteBuffer(raw.buffers[0], 0, std::as_bytes(std::span(data)));
     auto commands = raw.Bind(pipeline);
     commands->Dispatch(1);
-    device->Submit(*commands);
+    Submit(commands);
     const auto output = raw.Read();
     Require(output[0] == NEXORA_POSE_OUTPUT_MAGIC && output[1] == 0 && output[3] == 1 &&
                 std::all_of(output.begin() + 4, output.end(), [](auto v) { return v == Sentinel; }),
@@ -287,7 +299,7 @@ void Native() {
     device->WriteBuffer(raw.buffers[0], 0, std::as_bytes(std::span(data)));
     auto commands = raw.Bind(pipeline);
     commands->Dispatch(1);
-    device->Submit(*commands);
+    Submit(commands);
     const auto output = raw.Read();
     Require(
         output[3] == 0 && output[14] == 2 && output[15] == 0 &&
@@ -327,7 +339,7 @@ void Native() {
     auto c = raw.Bind(pipeline);
     c->Dispatch(1);
     device->WriteBuffer(raw.buffers[0], 0, std::as_bytes(packet->Words()));
-    Reject([&] { device->Submit(*c); });
+    Reject([&] { Submit(c); });
   }
   {
     Raw raw(*device, *packet);
@@ -338,10 +350,22 @@ void Native() {
     raw.buffers[0] = device->CreateBuffer({rhi::pose_sampling::InputBytes, "recreated"});
     Require(old.index == raw.buffers[0].index && old.generation != raw.buffers[0].generation,
             "real handle generation");
-    Reject([&] { device->Submit(*c); });
+    Reject([&] { Submit(c); });
   }
   device->DestroyPipeline(pipeline);
   const auto diagnostics = device->Diagnostics();
+  last.reset();
+  device->CollectCompletedSubmissions();
+  if (owned_mode) {
+    const auto owned_diagnostics = device->Diagnostics();
+    Require(owned_diagnostics.owned_deferred_submissions == 52 &&
+                owned_diagnostics.owned_deferred_retirements == 52 &&
+                owned_diagnostics.owned_deferred_pending == 0 &&
+                owned_diagnostics.synchronous_submission_waits == 0,
+            "all actual oracle and guard commands use owned submission without Submit waits");
+    std::cout
+        << "GPU_POSE_OWNED submissions=52 retired=52 pending=0 no_submit_wait=1 oracle_guards=1\n";
+  }
   std::cout << "GPU_POSE_NATIVE backend=" << unsigned(backend)
             << " software=" << caps.software_device << " oracle_cases=" << cases
             << " guard_cases=" << guards << " dispatches=" << diagnostics.compute_dispatches
@@ -350,8 +374,9 @@ void Native() {
 } // namespace
 int main(int argc, char **argv) {
   try {
-    if (argc == 2 && std::string_view(argv[1]) == "--native")
-      Native();
+    if (argc == 2 &&
+        (std::string_view(argv[1]) == "--native" || std::string_view(argv[1]) == "--native-owned"))
+      Native(std::string_view(argv[1]) == "--native-owned");
     else
       Portable();
   } catch (const std::exception &e) {

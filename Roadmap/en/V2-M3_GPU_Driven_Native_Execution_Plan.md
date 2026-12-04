@@ -343,3 +343,14 @@ all seven cases including both feedback barrier modes and Node/Feedback/Node. Fi
 local and hosted validation remains required. Physical performance and full V2-GFX gates stay open.
 
 The integrated final local gate passes Development223/223,zero failures/skips (130.05s), Shipping Minimal/Monolithic/LTO, and Khronos object/synchronization19/19 (10.18s),41 confirmed layer insertions with zero Validation Error/VUID/SYNC-HAZARD markers. Actual feedback SDK helper and Windows-conditional preview test syntax pass with warnings-as-errors; documentation/workflow16/16 and guarded cleanup27/27 pass. Hosted Windows runtime readiness and all final-head CI checks remain required before merge.
+
+> **Owned deferred native command submission — manual cloud acceptance pending:**
+> Explicit default-off RHI admission transfers up to64 command lists into fixed completion-owned
+> storage, polls actual Vulkan fences/D3D12 queue fences/Metal command buffers, and collects commands
+> only after completion. Legacy borrowed Submit stays synchronous. GPU skinning, compressed pose
+> sampling and synchronized five-stage frames use the owning path only on admitted devices; their
+> result owners collect commands before releasing assets. Pre-accept refusal and accepted-uncertain
+> pin/drain remain distinct. See [contract and validation](../../Tests/Renderer/owned-submission-validation.md).
+> The intended manual matrix is270 regular plus90 focused executions. Native Vulkan/DX12 outputs
+> and macOS compilation/offline Metal are separate evidence. Full parallel recording, graph-owned
+> asynchronous retirement, queue-family/timeline/aliasing integration and physical/full gates stay open.
