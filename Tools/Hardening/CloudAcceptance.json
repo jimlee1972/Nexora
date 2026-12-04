@@ -22,7 +22,8 @@
         "NEXORA_ENABLE_AUDIO_PLAYBACK": "ON",
         "NEXORA_ENABLE_GPU_SKINNING": "ON",
         "NEXORA_ENABLE_NAVMESH_COOK": "ON",
-        "NEXORA_ENABLE_MEDIA_ENCODER": "ON"
+        "NEXORA_ENABLE_MEDIA_ENCODER": "ON",
+        "NEXORA_ENABLE_MOTION_MATCHING_RUNTIME_BRIDGE": "ON"
       },
       "tests": [
         "ai.navigation_jobs",
@@ -109,7 +110,10 @@
         "gpu_skinning.blend_packet",
         "network.datagram_router",
         "network.native_datagram_router",
-        "network.datagram_router_process"
+        "network.datagram_router_process",
+        "build.motion_matching_integration_profiles",
+        "runtime.v2_m8_motion_matching_character",
+        "runtime.v2_m8_motion_matching_replay"
       ]
     },
     "headless": {
@@ -127,7 +131,8 @@
         "NEXORA_ENABLE_AUDIO_PLAYBACK": "OFF",
         "NEXORA_ENABLE_GPU_SKINNING": "OFF",
         "NEXORA_ENABLE_NAVMESH_COOK": "ON",
-        "NEXORA_ENABLE_MEDIA_ENCODER": "ON"
+        "NEXORA_ENABLE_MEDIA_ENCODER": "ON",
+        "NEXORA_ENABLE_MOTION_MATCHING_RUNTIME_BRIDGE": "OFF"
       },
       "tests": [
         "ai.navigation_jobs",
@@ -170,7 +175,8 @@
         "build.media_encoder_profiles",
         "network.datagram_router",
         "network.native_datagram_router",
-        "network.datagram_router_process"
+        "network.datagram_router_process",
+        "build.motion_matching_integration_profiles"
       ]
     }
   }

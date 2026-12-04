@@ -85,3 +85,17 @@ the ten configured graphs (132 total required executions).
 GPU matching/pose sampling, production feature cook/schema/catalogs, marker/event/state-graph and
 streaming adapters, root rotation/warping, locomotion quality and complete Motion Matching/V2-M8
 acceptance remain open. Existing separate CPU warp and character contracts keep their accepted scope.
+
+
+## Owning playback snapshots and Runtime composition
+
+`Clone()` returns an independent owned playback/history/cursor/tick snapshot sharing only immutable
+validated assets. Reset/Update/Bind on either owner never mutate the other; snapshots keep assets
+alive after original owner/rebind destruction. Allocation exceptions leave the original unchanged.
+It has the same caller-thread/non-reentrant contract and copies bounded joint/history state; it
+adds no actor borrowing or implicit rollback. Existing Bind/Reset tick-fence and update semantics
+are unchanged. The optional higher-level [MotionMatchingIntegration](../MotionMatchingIntegration/README.md)
+uses staged clones to compose actual motor/collision/streaming holds without a reverse dependency.
+Its [260-execution cloud gate](../../Tests/MotionMatching/character-runtime-validation.md) passed ✅
+at `2e42e955` in [manual Action 47389288701](https://github.com/jimlee1972/Nexora/actions/runs/47389288701), zero selected skips/failures/errors;
+production event/state/cook, GPU, quality and full Motion Matching remain open.

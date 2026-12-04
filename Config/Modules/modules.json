@@ -411,6 +411,14 @@
           "provider": "SOFTWARE_H264_AAC"
         }
       ]
+    },
+    {
+      "name": "MotionMatchingIntegration",
+      "feature": "NEXORA_ENABLE_MOTION_MATCHING_RUNTIME_BRIDGE",
+      "dependencies": [
+        "MotionMatching",
+        "Runtime"
+      ]
     }
   ]
 }

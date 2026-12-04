@@ -324,3 +324,11 @@ and the general SynchronizedPoseGraph remain separate. [Native playback validati
 passed ✅ at `4e4fa04b` in [manual Cloud Action 47365459774](https://github.com/jimlee1972/Nexora/actions/runs/47365459774),308 required executions,
 zero selected skips/failures/errors. Four software Vulkan/DX12 and two macOS C++/offline Metal
 profiles passed; full graph/retarget/additive/physical/Metal-device/performance and V2-M8 remain open.
+
+
+The optional higher-level [MotionMatchingIntegration owner](../MotionMatchingIntegration/README.md)
+composes existing compressed playback/history with actual Runtime root-authority motor/collision
+and explicit streamed holds, without adding an Animation dependency. Its
+[cloud validation](../../Tests/MotionMatching/character-runtime-validation.md) passed ✅ at `2e42e955`
+in [manual Action 47389288701](https://github.com/jimlee1972/Nexora/actions/runs/47389288701):260 required executions, zero selected skips/failures/errors.
+Production graph/event/cook, root orientation/warping, GPU quality/devices and full V2-M8 stay open.

@@ -1,0 +1,60 @@
+# Motion matching character runtime ownership
+
+`Nexora::MotionMatchingIntegration` explicitly composes MotionMatching and Runtime through
+`NEXORA_ENABLE_MOTION_MATCHING_RUNTIME_BRIDGE=ON` (default OFF). MotionMatching and Gameplay
+Simulation are prerequisites. Missing prerequisites, headless, Shipping Minimal/Dedicated force
+the bridge OFF and strip its target/source; Shipping Full supports explicit Monolithic ON.
+The declared42-module graph adds no reverse edge to Runtime, MotionMatching, Animation or PoseSearch.
+Animation/PoseSearch retain their Foundation-only dependencies. No SDK or stable C ABI is added.
+
+`MotionMatchingCharacterRuntime::Bind` owns all validated skeleton/pose/root/database/config inputs
+through the existing MotionMatching asset admission limits. Nonzero generations strictly increase;
+invalid generation/assets/config preserve the live owner. Successful Bind resets playback/history/
+motor but preserves the last accepted tick and never changes the host actor's position. Bootstrap
+with a new zero-time ready Tick after Bind/Reset. Positive-time bootstrap and holds before an
+initial visible sample refuse. Reset preserves the generation and tick fence; teleport/reactivation
+placement remains an explicit host/controller operation followed by Reset and zero-time bootstrap.
+
+The host supplies the same `CharacterState`, immutable PhysicsWorld and CharacterController across
+Tick calls and serializes their use. Ready ticks stage an independent playback/history clone sharing
+only immutable asset data, perform the real query/selection/inertial update, rotate the separate
+clip-space root delta by the supplied finite yaw radians and submit it once to StandardCharacterMotor.
+The mapping is `(cos(yaw)*x + sin(yaw)*z, y, -sin(yaw)*x + cos(yaw)*z)`; world units, handedness,
+visual actor orientation and source feature/curve quality remain caller assertions. Yaw is sampled
+per interval and is not an integrated orientation/root-rotation curve. External velocity contributes
+only this tick's world velocity times seconds. No gravity, jump, planar command or resolved-velocity
+feedback adds a second movement authority. Collision, ground/step and actual movement remain with
+Runtime. A shortened movement advances accepted authored time and never queues its error for replay.
+
+Ticks strictly increase, including holds and across Reset/Bind. Seconds must be finite, nonnegative
+and at most the bound MotionMatchingConfig maximum_step_seconds (default1s), including holds. Zero
+ready ticks may change visual selection but leave actor/motor motion untouched. Returned frames own
+their vectors and survive later ticks/rebind/teardown. Top-level tick is the accepted owner tick;
+animation.tick identifies the last actual playback sample. `world_root_motion`, clip_displacement
+and movement are diagnostics of movement already submitted: consumers must not apply them again.
+The actual animation pose root_motion stays zero and its visual root remains locked in place.
+
+With ground_ready=false and an existing sample, Tick ignores the query entirely, does no matching/
+pose/history update, preserves clip selection/time and original sample tick/palette, clears outgoing
+root deltas/search/switch flags, clears motor velocity and reports StreamingPending without moving
+or querying collision. It consumes only the owner tick; it accrues no root, external velocity,
+search/hold/transition time or catch-up. Resume evaluates the current query/yaw over only its supplied
+accepted interval. An invalid/unavailable query during a hold cannot cause hidden matching work.
+All numeric state/time/yaw/velocity guards still apply before accepting the hold.
+
+On query/math/controller refusal, actor, playback/history/selection/time, visible snapshot, motor
+and accepted tick remain unchanged. The caller may retry that tick. Allocation exceptions propagate
+before publication with the same preservation. The module allocates staging playback/history/output
+copies and performs synchronous matching plus Runtime collision queries; admission/pose limits bound
+work, not latency. No callbacks, jobs, asynchronous I/O, actor borrowing beyond the call or internal
+thread is added. Code and external physics/controller lifetimes remain host-owned.
+
+[Cloud validation](../../Tests/MotionMatching/character-runtime-validation.md) passed ✅ at `2e42e955`
+in [manual Cloud Action 47389288701](https://github.com/jimlee1972/Nexora/actions/runs/47389288701),260 required executions with zero selected skips/failures/errors.
+The [source-bound receipt](../../Tests/Hardening/motion-matching-character-native-acceptance-2026-12-04.json) retains four successful jobs and
+independently verified artifacts/source/recipe/JUnit/SDK identities. The two actual
+client link modes exercise compressed playback/selection/interrupted history, streamed holds, yaw,
+actual collision, single root authority, same-tick failure recovery and independently referenced
+1,000-tick replay. All four regular profiles require12 actual configured optional/prerequisite/
+Shipping/headless graph proofs (260 required executions total). Devices, production graph/event/
+cook/catalogs, root rotation/warping, GPU matching/quality and full MotionMatching/V2-M8 remain open.

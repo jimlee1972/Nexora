@@ -1435,3 +1435,13 @@ localized/laid-out UIDocument through shared RuntimeText geometry preparation. I
 bidi/font/wrap and owning draw/caret packets without a Runtime reverse dependency, second localization
 store or new IME authority. [Native CPU paragraph/document validation](../../Tests/RuntimeTextLayout/paragraph-validation.md)
 passed ✅ both selected Linux client link modes; production editing/GPU/display/mobile and full V2-M9 remain open.
+
+
+The optional [MotionMatchingIntegration owner](../MotionMatchingIntegration/README.md) now owns
+matching playback/history plus one StandardCharacterMotor, explicit yaw/root authority, streamed
+holds and transactional same-tick failure recovery. Runtime remains independent of MotionMatching.
+The host still owns the same actor, immutable collision world/controller and readiness oracle;
+returned root/movement diagnostics have already been applied once. The
+[260-execution cloud gate](../../Tests/MotionMatching/character-runtime-validation.md) passed ✅ at
+`2e42e955` in [manual Action 47389288701](https://github.com/jimlee1972/Nexora/actions/runs/47389288701), zero selected skips/failures/errors.
+Physical devices, production graph/event/cook, root rotation/warping and full V2-M8 remain open.

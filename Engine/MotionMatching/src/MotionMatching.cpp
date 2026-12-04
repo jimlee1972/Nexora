@@ -91,6 +91,11 @@ struct MotionMatchingRuntime::Implementation final {
 MotionMatchingRuntime::MotionMatchingRuntime()
     : implementation_(std::make_unique<Implementation>()) {}
 MotionMatchingRuntime::~MotionMatchingRuntime() = default;
+std::unique_ptr<MotionMatchingRuntime> MotionMatchingRuntime::Clone() const {
+  auto result = std::make_unique<MotionMatchingRuntime>();
+  *result->implementation_ = *implementation_;
+  return result;
+}
 bool MotionMatchingRuntime::Bind(std::uint64_t generation, std::uint64_t skeleton,
                                  std::span<const std::int32_t> parents,
                                  std::span<const math::Matrix4> inverse_bind,
