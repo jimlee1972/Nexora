@@ -1,4 +1,4 @@
-# CPU capture clip encoder — native acceptance pending
+# CPU capture clip encoder — selected Linux native acceptance ✅
 
 The [optional Core-only contract](../../Engine/MediaEncoder/README.md) accepts authored opaque
 CPU RGBA and optional PCM, producing actual memory-only H264/AAC MP4. No capture device, texture
@@ -54,7 +54,20 @@ no native encoder acceptance is inferred from that failed build.
 
 The manual selected matrix now requires79 client/38 headless cases per mode (234 total), retaining
 all prior218 requirements. Both link modes in **both** profiles must pass all four new tests and
-actual codec/process/CLI proof. Native acceptance is pending at the current source. Static checks
-are not native execution; no local native configure/build/CTest, codec or fixtures run. Physical/
+actual codec/process/CLI proof.
+
+Native acceptance passed ✅ at exact source `58b899cb5f231305adbbbbcc204398f02140c23b` in
+[manual Cloud Action 47344933436](https://github.com/jimlee1972/Nexora/actions/runs/47344933436):234 required executions, zero skips/failures/errors.
+[PR897](https://github.com/jimlee1972/Nexora/pull/897) merged as `ac520495a6a39684639bc447b7cd9156d8489a59` with the identical tested tree.
+Four downloaded artifacts independently verified exact source/recipe/test names, actual SDK and
+linked versions, complete MP4 framing and every retained clip/raw/probe hash, recomputed pixel
+MAE/marker/alpha and PCM length/range/RMSE/correlation,12 configured graphs and retained regressions.
+CTest truncates successful JUnit output at1024 bytes; the native codec diagnostics exceed this.
+Proof markers and linked versions were verified in complete **per-test** `LastTest.log` sections
+with `Test Passed.`; the [durable receipt](../Hardening/capture-encoder-native-acceptance-2026-12-04.json) retains each full-log SHA256,
+four actual successful jobs and artifact/evidence/SDK identities. No log suppression or test
+predicate relaxation was required. Earlier rejected candidates above remain failed evidence.
+The unselected native GPU/2D matrices retain their historical acceptance scope.
+Static checks are not native execution; no local native configure/build/CTest, codec or fixtures run. Physical/
 non-Linux capture, hardware encoders, arbitrary A/V clocks/gapless editing/live/production and full
 V2-M9 remain open.
