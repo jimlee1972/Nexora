@@ -185,6 +185,13 @@ extractor and deterministic weighted pose database/search through a separate Fou
 module. Runtime does not link it implicitly. A caller may use its owning clip/time result to select
 animation state; the database owns no graph, character motor, transform, or gameplay event authority.
 
+The optional higher-level [MotionMatching owner](../MotionMatching/README.md) composes actual
+compressed selection/playback and CPU palettes without linking Runtime. Its explicit test/host
+consumer uploads the returned matrices and converts/applies clip displacement once through
+StandardCharacterMotor. Visual pose output never carries an automatic root delta. Streaming readiness,
+collision response and event authority remain with gameplay; [native composition validation](../../Tests/MotionMatching/motion-matching-validation.md)
+is pending.
+
 `AnimationGraph::Synchronize(time)` seeks the active looping clip within `[0, duration)` and
 cancels any crossfade. Invalid/nonfinite/out-of-range times or non-looping clips return false
 without mutation. `Update(0)` then returns the synchronized pose with zero root motion; a later
