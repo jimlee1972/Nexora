@@ -310,6 +310,13 @@ and retains Full-resource/collision/motor authority; navigation readiness is sep
 Use the adapter's demand-aware Locate/Resolve gates for retired or quota-excluded cells. See
 [the integration contract](../AIIntegration/README.md) and
 [selected Linux native acceptance](../../Tests/Runtime/navmesh-cell-streaming-validation.md).
+The optional AIIntegration [surface character follower](../AIIntegration/README.md#owning-surface-to-character-follower)
+now owns corridor consumption through the actual StandardCharacterMotor/controller, preserving
+current navigation/demand admission, separately supplied collision readiness and actual-position
+progress. It does not add a Runtime dependency on AI or replace host motion/physics authority.
+Root-motion and typed gameplay action execution remain separate owners. Native acceptance is
+pending [actual Core/file/collision/follower tests](../../Tests/Runtime/navmesh-character-follower-validation.md).
+
 Large World `Bounds` exports its existing out-of-line operations for optional module callers in
 Modular builds; the layout and calculations remain unchanged.
 

@@ -85,6 +85,33 @@ void AnalyticGeometry() {
   Require(!translated.Locate({999901, 0, -999899}),
           "large-coordinate actual contact remains blocked");
 }
+void CandidateLocation() {
+  StreamedNavMesh mesh;
+  Require(mesh.Publish(Square(1, 0)) && mesh.Publish(Square(2, 1)), "candidate seam geometry");
+  const NavNodeId left = (1U << 10U) | 1U, right = (2U << 10U) | 2U;
+  const std::array both{right, left};
+  const std::array only_right{NavNodeId{0}, (1U << 10U) | 513U, right, right};
+  Require(mesh.Locate({1, 0, .5}, both) == left && mesh.Locate({1, 0, .5}, only_right) == right,
+          "candidate membership handles seam ambiguity with order-independent ascending-ID ties");
+  Require(!mesh.Locate({1, 0, .5}, {}) && !mesh.Locate({.2, 0, .5}, only_right),
+          "empty whitelist or unrelated candidates never fall back to global location");
+  const NavMeshBlocker box{1, {1.1, -.1, .1}, {1.9, .1, .9}};
+  Set(mesh, box);
+  Require(!mesh.Locate({1, 0, .5}, only_right),
+          "blocked candidates never become available by whitelist");
+  std::vector<NavNodeId> oversized(MaximumResidentNavTiles * MaximumNavTileTriangles + 1, left);
+  Require(!mesh.Locate({1, 0, .5}, oversized) &&
+              !mesh.Locate({std::numeric_limits<double>::quiet_NaN(), 0, .5}, both),
+          "candidate work count and finite position bounds refuse");
+  StreamedNavMesh layers;
+  auto stacked = Face();
+  stacked.vertices.insert(stacked.vertices.end(), {{0, .5, 0}, {10, .5, 0}, {0, .5, 10}});
+  stacked.triangles.push_back({3, 4, 5});
+  Require(layers.Publish(stacked), "candidate height ordering source");
+  const std::array floors{NavNodeId{1026}, NavNodeId{1025}};
+  Require(layers.Locate({1, .4, 1}, floors) == 1026 && layers.Locate({1, .25, 1}, floors) == 1025,
+          "candidate nearest-height then stable-ID ties preserve stacked surfaces");
+}
 void WalkingIdentityAndRollback() {
   StreamedNavMesh mesh;
   Grid(mesh);
@@ -302,6 +329,7 @@ void StreamedEpochs() {
 int main() {
   try {
     AnalyticGeometry();
+    CandidateLocation();
     WalkingIdentityAndRollback();
     OffMeshChords();
     ActualStaleJobs();

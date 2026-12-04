@@ -4,6 +4,51 @@ This optional module links AI and Runtime without adding a reverse dependency to
 existing IntentAdapter projects AI intent into the character motor. `NavMeshCellStreamer` also
 requires `NEXORA_ENABLE_LARGE_WORLD`; its source/test are stripped when that feature is disabled.
 
+## Owning surface-to-character follower
+
+With Large World enabled, `NavMeshCharacterFollower` binds to one `NavMeshCellStreamer` lifetime
+and owns a copied, fully demand-validated surface corridor and a `StandardCharacterMotor`.
+`Adopt(path,start,goal)` performs no search; the host obtains a Completed path from the existing
+Core query scheduler. Invalid/stale/unselected, policy-bearing and off-mesh action paths refuse
+without replacing the old corridor. The host must retain the navigation owner and module code
+until the follower is destroyed. Actor, immutable physics and controller remain host-owned.
+
+`Tick(actor,seconds,physics,controller,tick,settings,collision_ready)` is caller-thread and
+non-reentrant. It accepts strictly increasing tick IDs, seconds in (0,.25], speed in [0,5] and
+arrival distance in (0,1]. Position and velocity must be finite within ±1,000,000. Invalid input
+or non-finite/bounded motor math returns nullopt with no actor, cursor, motor or clock mutation.
+Adopt and Cancel never reset accepted tick identity; create a fresh owner for replay clock reset.
+
+Every accepted tick revalidates the remaining corridor from the **actual feet position**, including
+current generation and mapped/selected/ready admission, and recomputes its surface funnel. It
+requests at most speed×seconds toward the first subsequent waypoint, stops at that waypoint and
+spends no leftover distance around a corner. The normal motor retains gravity, ground snap, step
+and collision resolution; there is no root-motion override, direct transform write or physics
+mutation. Motor/controller settings must satisfy their existing contracts. Only actual resolved
+position advances the face cursor, and only within the prefix reached by the planned surface
+step. Collision correction cannot select an unrelated later overlapping floor/loop. External
+teleports off the current face require a fresh valid Adopt; no automatic shortcut/search occurs.
+
+Accepted holds clear actor velocity without displacement or physics queries: Idle after Cancel,
+NeedsPath for stale/missing/deviated/unselected surfaces, Paused at zero speed, Arrived within the
+3D arrival distance, or WaitingForCollision for explicit host collision unavailability (also marks
+StreamingPending). Navigation geometry readiness never implies collision readiness. Blocked
+reports an actual motor tick whose horizontal collision displacement is zero; retries resume from
+actual position and never advance by requested distance. Arrived movement clears velocity to avoid
+release drift. A movement result is present only for an actual motor tick; holds consume tick IDs.
+Callers must not run another movement owner on the same actor/tick, and retain gameplay authority
+over cancellation, replanning, action execution, occupied-cell pins and collision readiness.
+
+Full corridor validation/funnel/copy and bounded candidate location run synchronously outside the
+query scheduler and streamer's work-count budgets, up to32×512 faces. There is no millisecond or
+allocation promise, internal thread, callback, job submission or I/O. AI remains Core-only and
+Runtime gains no AI dependency. Source is stripped with Large World; all AIIntegration source is
+stripped with the bridge or Runtime/headless closure. Eight actual configured source graphs verify
+this (Shipping Dedicated content still retains the CPU bridge unless HEADLESS is selected);
+the boundary is checked in manual native CI. [Follower validation](../../Tests/Runtime/navmesh-character-follower-validation.md)
+is pending. Production locomotion quality/avoidance, animation/root-motion/action handoff, physical
+devices and full V2-M7 remain open.
+
 ## Residency-driven cooked navigation
 
 The owner supplies one immutable catalog of 1–256 unique nonzero Runtime cell IDs and cooked
