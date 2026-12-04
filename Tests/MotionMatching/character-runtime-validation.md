@@ -14,7 +14,8 @@ old outputs survive later updates and complete owner teardown and upload through
 
 A real wall shortens movement while advancing accepted authored time. No displacement error is
 replayed. Invalid/no-match query, schema, time/step/yaw/velocity and an actual motor overflow refuse
-transactionally; the same tick then retries successfully from unchanged playback. Failed asset
+transactionally; the same tick then retries successfully from unchanged playback and matches an
+untouched independent owner's actual actor/palette/history exactly. Failed asset
 replacement and duplicate tick also preserve existing actor, clock/selection and generation.
 
 ```text
@@ -23,7 +24,8 @@ MOTION_MATCHING_CHARACTER clone=1 owned=1 actual_selection=1 inertial=1 yaw=1 ho
 
 `runtime.v2_m8_motion_matching_replay` drives two independent real owners for1,000 ticks, with forced
 clip tags, changing ±90-degree yaw, varying accepted steps and external velocity, loop roots,
-frequent streaming holds and interrupted inertial corrections. Per-tick actual actor/clock/palette
+frequent streaming holds and interrupted inertial corrections. At least10 actual loop seams and10
+selection changes must occur. Per-tick actual actor/clock/palette
 results must match exactly. An independent analytic constant-velocity root/yaw/external accumulator
 checks both world coordinates through all1,000 ticks; it does not integrate the returned delta.
 

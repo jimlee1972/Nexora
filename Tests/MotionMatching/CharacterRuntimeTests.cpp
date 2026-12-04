@@ -196,19 +196,22 @@ void OwnershipAndHolds() {
 }
 void RefusalsAndCollision() {
   Fixture f;
-  MotionMatchingCharacterRuntime r;
-  Require(f.Bind(r), "bound transaction fixture");
+  MotionMatchingCharacterRuntime r, control;
+  Require(f.Bind(r) && f.Bind(control), "bound transaction and untouched control owners");
   PhysicsWorld world;
   Ground(world);
   Require(world.AddBody({2, {1, 0, -10}, {2, 3, 10}, false, false, {}}), "actual wall");
   CharacterController controller;
-  CharacterState actor;
+  CharacterState actor, control_actor;
   Step(r, actor, world, controller, 1, 0);
+  Step(control, control_actor, world, controller, 1, 0);
   auto hit = Step(r, actor, world, controller, 2, .5);
+  Step(control, control_actor, world, controller, 2, .5);
   Require(hit.movement.actual_motion.x < hit.movement.requested_motion.x &&
               hit.movement.motion_error.x > 0 && r.CurrentTime() == .5,
           "actual collision shortens movement while accepted clock advances");
   auto stopped = Step(r, actor, world, controller, 3, 0);
+  Step(control, control_actor, world, controller, 3, 0);
   Require(stopped.movement.requested_motion == SimulationVector{},
           "collision error never replayed");
   const std::array good{0.F}, nan{std::numeric_limits<float>::quiet_NaN()};
@@ -235,9 +238,15 @@ void RefusalsAndCollision() {
   before = actor;
   Refused({1, good, 1}, 1, 0, {std::numeric_limits<double>::max(), 0, 0});
   actor = {};
+  control_actor = {};
   auto retried = Step(r, actor, world, controller, 4, .1, 2);
+  const auto uninterrupted = Step(control, control_actor, world, controller, 4, .1, 2);
   Require(retried.animation.switched && retried.animation.clip_time < .2,
           "same-tick retry after motor rejection selects from unchanged prior state");
+  Require(
+      Same(actor, control_actor) && retried.animation.pose.skinning_matrices ==
+                                        uninterrupted.animation.pose.skinning_matrices,
+      "failed query and actual motor attempt preserve exact visible history vs untouched control");
   const auto accepted = actor;
   Require(!r.Tick(actor, {1, good}, 4, .1, 0, world, controller) && Same(actor, accepted),
           "duplicate cannot double-apply movement");
@@ -258,12 +267,15 @@ void Replay() {
   Step(a, left, world, controller, 0, 0);
   Step(b, right, world, controller, 0, 0);
   SimulationVector expected{};
+  unsigned wraps = 0, switches = 0;
   for (std::uint64_t tick = 1; tick <= 1000; ++tick) {
     const bool ready = tick % 9 != 0;
-    const auto clip = (tick / 7) % 2 + 1;
+    const auto clip = (tick / 73) % 2 + 1;
     const double seconds = .016 + double(tick % 3) * .007;
     const double yaw = double(static_cast<int>(tick % 3) - 1) * std::numbers::pi / 2;
     const SimulationVector external{.125, 0, -.25};
+    const auto previous_clip = a.CurrentClip();
+    const auto previous_time = a.CurrentTime();
     auto x = Step(a, left, world, controller, tick, seconds, clip, yaw, ready, external);
     auto y = Step(b, right, world, controller, tick, seconds, clip, yaw, ready, external);
     Require(Same(left, right) &&
@@ -272,6 +284,10 @@ void Replay() {
             "deterministic pose/motor/hold replay");
     if (ready) {
       Require(x.animation.clip == clip, "forced tag selects expected authored clip");
+      if (previous_clip == clip && x.animation.clip_time < previous_time)
+        ++wraps;
+      if (x.animation.switched)
+        ++switches;
       const double dx = clip == 1 ? 2 * seconds : 0;
       const double dz = clip == 2 ? 3 * seconds : 0;
       expected.x += std::cos(yaw) * dx + std::sin(yaw) * dz + external.x * seconds;
@@ -280,6 +296,7 @@ void Replay() {
     Near(left.position.x, expected.x, "independent analytic root/yaw/external reference", 2e-4);
     Near(left.position.z, expected.z, "independent analytic root/yaw/external reference", 2e-4);
   }
+  Require(wraps >= 10 && switches >= 10, "actual loop seams and selection changes exercised");
   std::cout << "MOTION_MATCHING_CHARACTER_REPLAY ticks=1000 analytic_root=1 yaw=1 external=1 "
                "holds=1 actual_motor=1 palette=1\n";
 }
