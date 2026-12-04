@@ -75,8 +75,9 @@ host has handled all frames. VideoPlayer/audio-clock Tick remains authoritative;
 clock or automatic renderer submission is introduced. The native HTTP test uses an explicit owning
 CPU resource table for pixel/frame-timing verification, not fabricated GPU texture acceptance.
 
-[Native fixture, worker and HTTP pipeline validation](../../Tests/MediaDecoder/media-decoder-validation.md)
-is pending. The manual cloud matrix retains exact SDK component versions/library hashes alongside
+✅ [Native fixture, worker and HTTP pipeline validation](../../Tests/MediaDecoder/media-decoder-validation.md)
+passed both selected Linux client link modes at `c9fb3875`; all four profiles passed
+the ten configured SDK/feature graphs (142 total required executions). The manual cloud matrix retains exact SDK component versions/library hashes alongside
 JSON/JUnit; CPU tests compare actual linked versions and independent CLI pixels/ffprobe counts.
 Physical GPU/texture/display/audio, mobile/platform, production codec quality/SLO and full V2-M9
 acceptance remain open.

@@ -6,11 +6,12 @@ packages/targets and the feature are declared in modules.json. No reverse Runtim
 added. Disabled/headless builds do not add/find/link this module; explicitly enabling it without
 client Presentation rejects. It does not require a rendering surface or perform device I/O.
 
-Implementation and authored tests currently have **static checks only**. See
-[validation status](../../Tests/MediaStreaming/media-streaming-validation.md) and the prepared
-[manual Media Streaming Acceptance Action](../../.github/workflows/media-streaming.yml). Neither
-native tests nor that Action have run. Default Build leaves this feature disabled and cannot certify
-its enabled backend. V2-M9, hardware decoding/audio/rendering and production delivery remain open.
+✅ Selected Linux native policy and real HTTP/FFmpeg/ffprobe tests plus optional stripping passed
+both client link modes in [Cloud Action 47274392323](https://github.com/jimlee1972/Nexora/actions/runs/47274392323)
+at `c9fb3875`. See [source-bound validation](../../Tests/MediaStreaming/media-streaming-validation.md).
+The focused [Media Streaming Action](../../.github/workflows/media-streaming.yml) remains a manual
+alternative. Ordinary default-OFF Build cannot certify the enabled backend. Device audio/textures,
+production delivery and full V2-M9 remain open; optional CPU decode is scoped separately below.
 
 ## HTTP ownership and limits
 
@@ -119,5 +120,5 @@ native codecs, device textures and long-running production SLO remain later gate
 The optional higher-level [MediaDecoder CPU backend](../MediaDecoder/README.md) now consumes owned
 initialized fragments through software H264 jobs and returns owning RGBA/PTS. MediaStreaming gains
 no reverse codec dependency; transport ticket/epoch/Finish, VideoPlayer capacity/clock and external
-texture ownership stay authoritative. [Native codec/worker/HTTP composition](../../Tests/MediaDecoder/media-decoder-validation.md)
-is pending. Device textures/audio, live/DRM and production/full V2-M9 gates remain open.
+texture ownership stay authoritative. ✅ [Native codec/worker/HTTP composition](../../Tests/MediaDecoder/media-decoder-validation.md)
+passed both selected Linux client link modes. Device textures/audio, live/DRM and production/full V2-M9 gates remain open.

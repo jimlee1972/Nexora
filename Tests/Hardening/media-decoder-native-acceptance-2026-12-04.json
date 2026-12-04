@@ -1,0 +1,213 @@
+{
+  "run": 47274392323,
+  "source_sha": "c9fb3875da6d092732f43bbfc724b9bde4c0d15b",
+  "recipe_sha256": "13b99ff993d5b407e3b9bf8b6b6b3388786cc2fa42653279ac90a0c226f73214",
+  "configuration": "Development",
+  "verified_native_profiles": [
+    {
+      "profile": "client",
+      "link_mode": "Modular",
+      "passed": 48,
+      "ffmpeg_sdk": {
+        "components": {
+          "libavcodec": {
+            "library": "libavcodec.so.62.11.100",
+            "sha256": "17e718d5f4fe2289c61b04ef0e4462cf50542a340ddc8c1bb16524503d721a8d",
+            "version": "62.11.100"
+          },
+          "libavformat": {
+            "library": "libavformat.so.62.3.100",
+            "sha256": "bc8e35d422afa7f0b6b3396843ee29c2c406d18b6a23945da1d0f9ffa8a65d24",
+            "version": "62.3.100"
+          },
+          "libavutil": {
+            "library": "libavutil.so.60.8.100",
+            "sha256": "083199e7859f6af790bdbc013cfce77fa1be1c138a15038c624aebcb2048534e",
+            "version": "60.8.100"
+          },
+          "libswscale": {
+            "library": "libswscale.so.9.1.100",
+            "sha256": "1b128ae71434c15a1fb2435263dce0c68e4192e9f27d889ece691ce2f7100c1e",
+            "version": "9.1.100"
+          }
+        },
+        "native_execution": false
+      },
+      "skipped": 0,
+      "failed": 0,
+      "errors": 0,
+      "artifact_id": "15812871237",
+      "artifact_zip_sha256": "4527f2b6dfbb0a82341b8f3ff03551b434b335293e47605c8df5e283bada30b0",
+      "evidence_sha256": {
+        "cloud-client/cloud-acceptance/client.json": "ac0b9b1c75309a6613cccebb20c9958c63018352dfb4895569f9d9d4eb678185",
+        "cloud-client/cloud-acceptance/onnx-sdk.json": "d2962287db82bc3a28e9a4a316f6bee475dbf036c0f7c60526192a0dcb9cd3ec",
+        "cloud-client/cloud-acceptance/client.xml": "426e8c9045eb695a89e810a27219c73388bd213a651038f9b991bf8f3d8deb8d",
+        "cloud-client/cloud-acceptance/ffmpeg-sdk.json": "c4df80e79e03d86e47e3d8db9cbc1aea8afff0fc8bb560de41ebfbb5b1997b6d",
+        "cloud-client-off/stripping.json": "a8ffffc1ce9503bea784125366e37bf66934e10a81a764a36072be97af3da860",
+        "cloud-client-off/targets.txt": "466068ccb8af6ebbd6e257cbbbb460bd1583d246c9ebb92ecde5c924bd720281"
+      }
+    },
+    {
+      "profile": "client",
+      "link_mode": "Monolithic",
+      "passed": 48,
+      "ffmpeg_sdk": {
+        "components": {
+          "libavcodec": {
+            "library": "libavcodec.so.62.11.100",
+            "sha256": "17e718d5f4fe2289c61b04ef0e4462cf50542a340ddc8c1bb16524503d721a8d",
+            "version": "62.11.100"
+          },
+          "libavformat": {
+            "library": "libavformat.so.62.3.100",
+            "sha256": "bc8e35d422afa7f0b6b3396843ee29c2c406d18b6a23945da1d0f9ffa8a65d24",
+            "version": "62.3.100"
+          },
+          "libavutil": {
+            "library": "libavutil.so.60.8.100",
+            "sha256": "083199e7859f6af790bdbc013cfce77fa1be1c138a15038c624aebcb2048534e",
+            "version": "60.8.100"
+          },
+          "libswscale": {
+            "library": "libswscale.so.9.1.100",
+            "sha256": "1b128ae71434c15a1fb2435263dce0c68e4192e9f27d889ece691ce2f7100c1e",
+            "version": "9.1.100"
+          }
+        },
+        "native_execution": false
+      },
+      "skipped": 0,
+      "failed": 0,
+      "errors": 0,
+      "artifact_id": "15812524769",
+      "artifact_zip_sha256": "0ddad8e51e6dfbd02cb37e3e096ddbe38710e22668c32c22111ac2a3e44f0ab5",
+      "evidence_sha256": {
+        "cloud-client/cloud-acceptance/client.json": "bd29fac503bd3ce2cb626874acd23691dd2ab2647f95ba54b508e16a88481b96",
+        "cloud-client/cloud-acceptance/client.xml": "4b203c6d71920de10450aa893eccc18b86b6c2abb71d8ca0a7b1905cb2dec28f",
+        "cloud-client/cloud-acceptance/ffmpeg-sdk.json": "c4df80e79e03d86e47e3d8db9cbc1aea8afff0fc8bb560de41ebfbb5b1997b6d",
+        "cloud-client/cloud-acceptance/onnx-sdk.json": "d2962287db82bc3a28e9a4a316f6bee475dbf036c0f7c60526192a0dcb9cd3ec",
+        "cloud-client-off/stripping.json": "a8ffffc1ce9503bea784125366e37bf66934e10a81a764a36072be97af3da860",
+        "cloud-client-off/targets.txt": "f9a61322ad8e83edaf6684f9a51969a5a3266c0bc30159d80f15a06bd1b8fb80"
+      }
+    },
+    {
+      "profile": "headless",
+      "link_mode": "Monolithic",
+      "passed": 23,
+      "ffmpeg_sdk": {
+        "components": {
+          "libavcodec": {
+            "library": "libavcodec.so.62.11.100",
+            "sha256": "17e718d5f4fe2289c61b04ef0e4462cf50542a340ddc8c1bb16524503d721a8d",
+            "version": "62.11.100"
+          },
+          "libavformat": {
+            "library": "libavformat.so.62.3.100",
+            "sha256": "bc8e35d422afa7f0b6b3396843ee29c2c406d18b6a23945da1d0f9ffa8a65d24",
+            "version": "62.3.100"
+          },
+          "libavutil": {
+            "library": "libavutil.so.60.8.100",
+            "sha256": "083199e7859f6af790bdbc013cfce77fa1be1c138a15038c624aebcb2048534e",
+            "version": "60.8.100"
+          },
+          "libswscale": {
+            "library": "libswscale.so.9.1.100",
+            "sha256": "1b128ae71434c15a1fb2435263dce0c68e4192e9f27d889ece691ce2f7100c1e",
+            "version": "9.1.100"
+          }
+        },
+        "native_execution": false
+      },
+      "skipped": 0,
+      "failed": 0,
+      "errors": 0,
+      "artifact_id": "15812772482",
+      "artifact_zip_sha256": "913bcdd5d8d5397fd1ae8e5951786ec2ee510a63a45a3142d96ff5c715e785e1",
+      "evidence_sha256": {
+        "cloud-headless/cloud-acceptance/ffmpeg-sdk.json": "c4df80e79e03d86e47e3d8db9cbc1aea8afff0fc8bb560de41ebfbb5b1997b6d",
+        "cloud-headless/cloud-acceptance/headless.json": "470f20b75be96f33b2555ae82dab907de3766380cb9c91affec597ba3d4bcf82",
+        "cloud-headless/cloud-acceptance/headless.xml": "2978bf6e89cc2c4ffbc0a82e7d8a22f921c89bd3592221532a882b68472de67c",
+        "cloud-headless/cloud-acceptance/onnx-sdk.json": "d2962287db82bc3a28e9a4a316f6bee475dbf036c0f7c60526192a0dcb9cd3ec"
+      }
+    },
+    {
+      "profile": "headless",
+      "link_mode": "Modular",
+      "passed": 23,
+      "ffmpeg_sdk": {
+        "components": {
+          "libavcodec": {
+            "library": "libavcodec.so.62.11.100",
+            "sha256": "17e718d5f4fe2289c61b04ef0e4462cf50542a340ddc8c1bb16524503d721a8d",
+            "version": "62.11.100"
+          },
+          "libavformat": {
+            "library": "libavformat.so.62.3.100",
+            "sha256": "bc8e35d422afa7f0b6b3396843ee29c2c406d18b6a23945da1d0f9ffa8a65d24",
+            "version": "62.3.100"
+          },
+          "libavutil": {
+            "library": "libavutil.so.60.8.100",
+            "sha256": "083199e7859f6af790bdbc013cfce77fa1be1c138a15038c624aebcb2048534e",
+            "version": "60.8.100"
+          },
+          "libswscale": {
+            "library": "libswscale.so.9.1.100",
+            "sha256": "1b128ae71434c15a1fb2435263dce0c68e4192e9f27d889ece691ce2f7100c1e",
+            "version": "9.1.100"
+          }
+        },
+        "native_execution": false
+      },
+      "skipped": 0,
+      "failed": 0,
+      "errors": 0,
+      "artifact_id": "15812671305",
+      "artifact_zip_sha256": "2cdd0f9655b55dbc8df196bf4a7222e35bc9affb2a5340f6b541d06b2f52ca6a",
+      "evidence_sha256": {
+        "cloud-headless/cloud-acceptance/ffmpeg-sdk.json": "c4df80e79e03d86e47e3d8db9cbc1aea8afff0fc8bb560de41ebfbb5b1997b6d",
+        "cloud-headless/cloud-acceptance/headless.xml": "39dcefadf1c7b6a9766f002c4792ec98cc8d6a99c2cb44269fc0018a1cb71986",
+        "cloud-headless/cloud-acceptance/headless.json": "61b2194f4574ca91425534086e7376a749b95d5f2705af8cd312bdda3d30afaa",
+        "cloud-headless/cloud-acceptance/onnx-sdk.json": "d2962287db82bc3a28e9a4a316f6bee475dbf036c0f7c60526192a0dcb9cd3ec"
+      }
+    }
+  ],
+  "total_passed": 142,
+  "full_v2_accepted": false,
+  "continuous_24h": false,
+  "non_linux_accepted": false,
+  "run_url": "https://github.com/jimlee1972/Nexora/actions/runs/47274392323",
+  "implementation_pr": "https://github.com/jimlee1972/Nexora/pull/869",
+  "onnx_sdk": {
+    "version": "1.23.2",
+    "source": "https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime/1.23.2/microsoft.ml.onnxruntime.1.23.2.nupkg",
+    "archive_sha256": "25fe172f7fcdf34f2b5b02c8b997f6b88abc282956849d4af4335af23d0c4e4a",
+    "runtime": "linux-x64-cpu",
+    "files": {
+      "include/onnxruntime_cxx_api.h": "1d19d099c8f891240a4ca2227a1d643c5ddf73968c4250bb85cd043ad7a9f297",
+      "include/onnxruntime_cxx_inline.h": "43a2853da0dd640433afea92ed350f46cd2a208790e20bccd7c7ba02f9c36116",
+      "include/onnxruntime_c_api.h": "820cc6c379d259045d96dcce9d30f2505fdb31ba526e294a283083d015914466",
+      "include/onnxruntime_ep_c_api.h": "d0b1fbec98ad50d900dcc97ca081b34df6a0b6ba70a155b36563f9fee7018340",
+      "include/onnxruntime_ep_device_ep_metadata_keys.h": "033e6371b8fe6ff486fd50a5a3844211325050bcede153adefdbf159974a83a0",
+      "include/onnxruntime_float16.h": "f6885fe69ca80eb9c46f2f0b951138bbef81646407705fdf2d6c23aa50ce632e",
+      "include/cpu_provider_factory.h": "e2f658eeace78d79a8df82f233dcdeea135db498a77766156054bfc0d1d06c21",
+      "lib/libonnxruntime.so.1": "13ab8084954fa4a47c777880180b90810d6020f021441395712b48a75b74c68b",
+      "lib/libonnxruntime_providers_shared.so": "086ec1d5388f64153d9c63470d126693db9a182c8ce236d3a1119068471b8a0d",
+      "LICENSE": "c250d6278f0b47a6439fb7592b08b58a55eb9f535aa49a1db63211c3f982b674"
+    },
+    "native_execution": false
+  },
+  "verification_scope": "four downloaded exact-source/recipe/test-name JSON+JUnit sets, actual SDK receipts and client optional-module stripping",
+  "merged_commit": "8d745eb818452d4762843636f3385d04c635a201",
+  "tested_tree": "b5ea1bc376efb10ea113dfa75148a9e541fa697d",
+  "merged_tree_matches_tested_source": true,
+  "scope": "Selected Linux independent fMP4/H264 CPU RGBA/PTS, bounded Core decode jobs and actual HLS/DASH-to-CPU-resource VideoPlayer pipeline in both client link modes; ten configured SDK/feature graphs in all4. No native GPU textures/display/audio/general codec/production/full V2-M9 acceptance.",
+  "run_attempt": 1,
+  "native_job_ids": {
+    "headless-Monolithic": 144844509743,
+    "client-Modular": 144844510206,
+    "client-Monolithic": 144844510214,
+    "headless-Modular": 144844510217
+  }
+}
