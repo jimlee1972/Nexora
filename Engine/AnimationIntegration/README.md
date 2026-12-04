@@ -148,7 +148,9 @@ the accepted clock/events. No gravity or automatic yaw/rotation-track policy is 
 Events are owning ClipEventOccurrence packets for the selected accepted interval; payload/key IDs
 retain their track meaning and the frame identifies their clip. Start/seek/zero-time samples never
 invent entry events. Loop zero keys fire only at crossed seams; nonloop endpoint events fire once.
-The configured output quota is1..4096 (default256), with existing million-cycle track limits;
+Occurrence cycle indices are relative to this accepted interval, not a persistent playback epoch;
+use the frame tick/clip together with authored key IDs when consuming packets. The configured
+output quota is1..4096 (default256), with existing per-interval million-cycle track limits;
 quota or numeric refusal rejects the entire tick without truncation. The host dispatches callbacks
 only after accepting the returned packet. This adds no event schema, dispatcher or cook format.
 
@@ -164,6 +166,9 @@ Tick stages mutable owner/actor, pose/palette, root/events and retained output a
 publication. Invalid metadata, event quotas, TRS/palette or motor overflow and allocation exceptions
 preserve selection, clock, correction/history, actor, events and last accepted tick. A valid retry
 may use that same unconsumed tick. This synchronous path copies bounded mutable history/output each
-tick; it is not an allocation-free realtime claim. See [pending native validation](../../Tests/Runtime/authored-character-player-validation.md).
+tick; it is not an allocation-free realtime claim. [Native validation](../../Tests/Runtime/authored-character-player-validation.md) passed ✅286 required
+executions at `026e1a3f` in [manual Action 47436143846](https://github.com/jimlee1972/Nexora/actions/runs/47436143846), zero selected skips/failures/errors. The
+[source-bound receipt](../../Tests/Hardening/authored-character-native-acceptance-2026-12-04.json) retains four independently verified ZIP/source/
+recipe/JUnit/SDK/proof identities and nine selected input hashes.
 Physical platforms, automatic graph/state conditions, retarget/additive/sync adapters, GPU/history
 integration, content authoring/cook and complete V2-M8 remain open.
