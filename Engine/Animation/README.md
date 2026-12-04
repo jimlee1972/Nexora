@@ -295,3 +295,10 @@ blending/history/graph/root-motion authority do not move implicitly. [Native CPU
 passed ✅ four Vulkan/DX12 software profiles and two macOS C++/offline Metal profiles at `81356b76`
 in [manual Cloud Action 47348668579](https://github.com/jimlee1972/Nexora/actions/runs/47348668579),274 required executions with zero selected skips/failures/errors.
 Physical/Metal device/performance, general GPU animation integration and full V2-M8 remain open.
+
+The optional [GPU hierarchy/deformation chain](../GpuSkinning/README.md#gpu-sampled-hierarchy-deformation)
+now consumes actual GPU sampled local TRS and authored static inverse binds, producing hierarchy,
+normal palettes and skinned vertices with explicit native buffer barriers and no production CPU
+readback. Its explicit root translation preserves this CPU owner's in-place policy; gameplay/root
+motion, history/blend/graph authority remain separate. [Native CPU-oracle validation](../../Tests/GpuSkinning/animated-skinning-validation.md)
+is pending; physical/Metal-device/performance, general animation/draw/cook and full V2-M8 remain open.

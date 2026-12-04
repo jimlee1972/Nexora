@@ -1219,3 +1219,12 @@ readback and owns local TRS output with explicit consumer fencing. [Native valid
 passed ✅ four Vulkan/DX12 software profiles and two macOS C++/offline Metal profiles at `81356b76`
 in [manual Cloud Action 47348668579](https://github.com/jimlee1972/Nexora/actions/runs/47348668579). Hierarchy/palette/draw integration, async queue retirement
 and full GFX gates remain open.
+
+The appended `PoseHierarchyPalette` baseline recipe consumes fixed
+[PosePaletteABI](include/Nexora/RHI/PosePaletteABI.inc) static skeleton/vertex input and the existing
+GPU PoseSamplingABI output to produce prepared SkinningABI input. Native Vulkan/DX12/Metal require
+four distinct live buffers, full sizes for slots0/1/2 and bounded1..4096 X groups, Y/Z1; immutable
+revision/handle validation remains active. The optional GpuSkinning owner explicitly orders all
+three compute stages with buffer barriers and retains all resources/consumer fences, without
+production CPU readback. [Native validation](../../Tests/GpuSkinning/animated-skinning-validation.md)
+is pending; native queue separation/async retirement, full GFX and physical/Metal-device gates remain open.

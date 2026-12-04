@@ -249,6 +249,7 @@ function(nexora_configure_slang)
   if(NEXORA_ENABLE_GPU_SKINNING)
     include("${CMAKE_CURRENT_FUNCTION_LIST_DIR}/NexoraSkinningSlang.cmake")
     include("${CMAKE_CURRENT_FUNCTION_LIST_DIR}/NexoraPoseSamplingSlang.cmake")
+    include("${CMAKE_CURRENT_FUNCTION_LIST_DIR}/NexoraPosePaletteSlang.cmake")
   endif()
 
   set(NEXORA_SLANG_ARTIFACT_TARGET NexoraSlangArtifacts PARENT_SCOPE)

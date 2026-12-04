@@ -125,9 +125,9 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$SKINNING_ROLE" = native ]; then
-            cmake --build "$SKINNING_BUILD" --target NexoraGpuSkinningTests NexoraPoseSamplingTests NexoraRendererTests NexoraModernComputeFallbackTests NexoraGPUDrivenTests
+            cmake --build "$SKINNING_BUILD" --target NexoraGpuSkinningTests NexoraPoseSamplingTests NexoraAnimatedSkinningTests NexoraRendererTests NexoraModernComputeFallbackTests NexoraGPUDrivenTests
           else
-            cmake --build "$SKINNING_BUILD" --target NexoraGpuSkinningTests NexoraPoseSamplingTests
+            cmake --build "$SKINNING_BUILD" --target NexoraGpuSkinningTests NexoraPoseSamplingTests NexoraAnimatedSkinningTests
           fi
       - name: Compile translated Metal offline with the actual Apple SDK
         if: runner.os == 'macOS'
@@ -139,6 +139,7 @@ jobs:
           fi
           xcrun -sdk macosx metal -fno-fast-math -c "$SKINNING_BUILD/Shaders/ComputeSkinning.metal" -o "$SKINNING_BUILD/Shaders/ComputeSkinning.air"
           xcrun -sdk macosx metal -fno-fast-math -c "$SKINNING_BUILD/Shaders/ComputePoseSampling.metal" -o "$SKINNING_BUILD/Shaders/ComputePoseSampling.air"
+          xcrun -sdk macosx metal -fno-fast-math -c "$SKINNING_BUILD/Shaders/ComputePosePalette.metal" -o "$SKINNING_BUILD/Shaders/ComputePosePalette.air"
           xcrun -sdk macosx --show-sdk-version > "$SKINNING_BUILD/skinning-acceptance/metal-sdk-version.txt"
       - name: Require exact current-source native or offline-Metal evidence
         shell: bash
@@ -153,4 +154,5 @@ jobs:
             ${{ env.SKINNING_BUILD }}/skinning-acceptance/
             ${{ env.SKINNING_BUILD }}/Shaders/ComputeSkinning.*
             ${{ env.SKINNING_BUILD }}/Shaders/ComputePoseSampling.*
+            ${{ env.SKINNING_BUILD }}/Shaders/ComputePosePalette.*
           if-no-files-found: error

@@ -1,5 +1,5 @@
 include(NexoraTarget)
-add_library(NexoraGpuSkinning ${NEXORA_MODULE_LIBRARY_TYPE} src/Skinning.cpp src/PoseSampling.cpp)
+add_library(NexoraGpuSkinning ${NEXORA_MODULE_LIBRARY_TYPE} src/Skinning.cpp src/PoseSampling.cpp src/AnimatedSkinning.cpp)
 add_library(Nexora::GpuSkinning ALIAS NexoraGpuSkinning)
 target_include_directories(NexoraGpuSkinning PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
 target_link_libraries(NexoraGpuSkinning PUBLIC Nexora::Animation Nexora::RHI)

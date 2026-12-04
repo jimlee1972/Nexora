@@ -62,7 +62,7 @@ actual dependencies, and uses the pinned Slang 2026.18 SDK for real shader worke
 same immutable candidate in each profile. Editor, 2D, Showcase and native GPU backends are outside
 this Linux CPU/cloud profile; no physical/device/rendering acceptance is inferred.
 
-`CloudAcceptance.json` declares 80 required client tests and 38 headless tests. The client set
+`CloudAcceptance.json` declares 81 required client tests and 38 headless tests. The client set
 includes the authored [CPU root translation case](../../Tests/Animation/root-translation-validation.md).
 It also requires the [Runtime-cell navigation bridge](../../Tests/Runtime/navmesh-cell-streaming-validation.md),
 which passed both client link modes in the [source-bound 88-case matrix](../../Tests/Runtime/navmesh-cell-streaming-validation.md)
@@ -295,3 +295,13 @@ two macOS profiles (38 focused executions). These passed ✅ at `81356b76` in
 The [source-bound receipt](../../Tests/Hardening/gpu-pose-sampling-native-acceptance-2026-12-04.json) preserves all ten successful jobs,
 verified artifact/SDK/shader identities and actual CPU/native oracle proofs. Physical/Metal
 device/performance, GPU pose-to-palette/draw integration and full V2-M8/GFX remain open.
+
+
+The [GPU sampled hierarchy/deformation chain](../../Tests/GpuSkinning/animated-skinning-validation.md)
+adds an owning static packet case to both client modes and three-source requirements to all nine
+optional configured graphs. Current selected acceptance now requires81 client/38 headless cases per
+mode (238 regular), plus48 focused cases across four actual Vulkan/DX12 software and two macOS
+C++/offline Metal profiles. Each native profile must execute49 CPU hierarchy/normal/vertex oracles,
+13 raw guards and a later actual GPU palette consumer, while preserving all earlier requirements.
+All286 required cases are pending. Physical/Metal-device/performance, full animation/rendering/cook,
+async RHI lifetime and full V2-M8/GFX gates remain open.

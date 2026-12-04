@@ -104,7 +104,8 @@
         "media_encoder.jobs",
         "media_encoder.round_trip",
         "build.media_encoder_profiles",
-        "gpu_skinning.pose_packet"
+        "gpu_skinning.pose_packet",
+        "gpu_skinning.animated_packet"
       ]
     },
     "headless": {

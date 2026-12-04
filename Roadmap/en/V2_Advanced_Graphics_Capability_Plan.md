@@ -1437,3 +1437,15 @@ The deployment-isolation correction passes full Development224/224,zero failures
 > RHI/Animation boundaries. See [contract and evidence](../../Tests/GpuSkinning/pose-sampling-validation.md).
 > Full hierarchy/palette/graph/draw integration, physical/Metal-device/performance, native async
 > queue retirement and all complete V2-GFX/V2-M8 gates remain open.
+
+
+> **GPU sampled hierarchy deformation implemented; native acceptance pending (2026-12-04):**
+> Optional GpuSkinning now runs compressed pose sampling, depth≤64 hierarchy/inverse-bind normal
+> palettes and1..4096-vertex deformation in three native compute stages with explicit buffer barriers.
+> One owning result retains pipelines/resources and later consumer fences without production CPU
+> pose/matrix/vertex readback; in-place root translation preserves CPU gameplay/root-motion authority.
+> Forty-nine CPU hierarchy/normal/vertex oracle cases and13 raw guards enter four native software
+> profiles, with two actual offline Metal profiles (48 focused cases) plus238 regular cases, all pending.
+> See [contract and validation](../../Tests/GpuSkinning/animated-skinning-validation.md).
+> Full blend/history/graph/retarget/root-motion/cook/draw integration, physical/Metal-device/performance,
+> asynchronous RHI ownership and complete V2-M8/GFX gates remain open.
