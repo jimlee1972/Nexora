@@ -322,3 +322,13 @@ and exact SDK/source/ABI/artifact hashes remain mandatory. All298 executions pas
 artifact/SDK/four-shader identities with actual CPU/endpoint/GPU/consumer proof markers; full
 multiway/history/graph/root-motion/draw/cook/async-RHI, physical/Metal-device/performance and full
 V2-M8/GFX gates remain open.
+
+
+The [owning synchronized GPU player](../../Tests/GpuSkinning/synchronized-skinning-validation.md)
+uses existing SyncGroup clocks to drive the five-stage pipeline with transactional time publication.
+All nine configured optional graphs now require five sources when ON, with unchanged stripping and
+module boundaries. The regular profile remains240 executions; focused native/offline Metal profiles
+add sync_packet/sync_native for68 cases (308 combined), all pending. Each native profile requires36
+successful actual frames/180 dispatches plus CPU clocks/pose/vertices, native-error time preservation,
+mask/leader updates and lifetime proofs. Existing four-shader/SDK/ABI/artifact guards remain mandatory.
+Physical/Metal-device/performance and full V2 gates remain open.

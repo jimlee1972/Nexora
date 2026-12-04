@@ -7518,3 +7518,15 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > shaders offline. See [contract and validation](../../Tests/GpuSkinning/pose-blending-validation.md).
 > Multiway/additive/inertial/graph/clock/root-motion/retarget/draw/cook integration, physical/Metal-device/
 > performance, asynchronous RHI ownership and full V2-M8/GFX gates remain open.
+
+
+> **Synchronized two-clip GPU playback implemented; native acceptance pending (2026-12-04):**
+> Optional GpuSkinning owns two compressed clips/masks and uses existing SyncGroup marker/phase/
+> leader clocks to drive the five-stage GPU sampling/blend/hierarchy/deformation chain. Preview
+> does not advance; Update publishes clocks only after native dispatch succeeds. Stable clip order,
+> normalized weights, all-zero pause, atomic rebind/failure and source/output lifetime are explicit.
+> Thirty-six actual CPU-clock/pose/vertex frames per native profile enter four software Vulkan/DX12
+> and two offline Metal profiles (68 focused), plus240 regular cases, all pending. See
+> [contract and validation](../../Tests/GpuSkinning/synchronized-skinning-validation.md). Multiway/
+> additive/inertial/retarget/root-motion/events/draw/cook, physical/Metal-device/performance,
+> asynchronous RHI and full V2-M8/GFX gates remain open.
