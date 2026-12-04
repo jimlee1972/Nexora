@@ -26,6 +26,7 @@
       "tests": [
         "ai.navigation_jobs",
         "ai.navmesh_streaming",
+        "ai.navmesh_blockers",
         "ai.navmesh_funnel",
         "ai.navmesh_offmesh_links",
         "ai.navigation_traversal_policy",
@@ -116,6 +117,7 @@
       "tests": [
         "ai.navigation_jobs",
         "ai.navmesh_streaming",
+        "ai.navmesh_blockers",
         "ai.navmesh_funnel",
         "ai.navmesh_offmesh_links",
         "ai.navigation_traversal_policy",

@@ -353,6 +353,68 @@ void OffMeshResidency() {
   std::cout << "NAVMESH_OFFMESH_RUNTIME actions=1 residency_gate=1\n";
   std::cout << "NAVIGATION_TRAVERSAL_RUNTIME exact_policy=1 costs=1 residency_gate=1\n";
 }
+void BlockedResidency() {
+  Files files;
+  for (std::uint32_t i = 1; i <= 4; ++i)
+    files.Write(i);
+  StreamingManager manager({10000, 0}, 0);
+  Add(manager, 4);
+  Require(manager.AddOrUpdateSource({90, {.5, 0, .5}, 10, 10, 1}) && manager.Update(),
+          "actual blocker residency demand");
+  NavMeshCellStreamer nav(CreateDirectoryNavMeshSource(files.root));
+  const NavMeshBlocker wall{1, {2.1, -.1, .1}, {2.9, .1, .9}};
+  const auto overlay = std::span(&wall, 1);
+  Require(!nav.SetBlockers(overlay) && nav.BindCells(Bindings(4)) && nav.SetBlockers(overlay),
+          "only bound owner accepts overlay, before actual source publications");
+  core::JobSystem jobs(2);
+  jobs.Start();
+  std::uint64_t tick = 1;
+  Until(nav, manager, jobs, tick, [&] { return nav.Metrics().ready == 4; });
+  Require(nav.IsReady(3) && nav.Mesh().ResidentCount() == 4 && !nav.Locate({2.5, 0, .5}),
+          "geometry ready metrics remain true for an entirely blocked tile");
+  const auto first = nav.Locate({.2, 0, .5}), last = nav.Locate({3.8, 0, .5});
+  Require(first && last && !nav.Mesh().World().FindPath(*first, *last),
+          "current blocker prevents transit through resident middle tile");
+  const auto previous_tick = nav.Metrics().tick;
+  Require(nav.SetBlockers({}) && nav.Metrics().tick == previous_tick && nav.Metrics().ready == 4,
+          "caller-budgeted overlay leaves Synchronize work accounting unchanged");
+  const Vec3 start{2.2, 0, .2}, goal{3.8, 0, .8};
+  const auto from = nav.Locate(start), to = nav.Locate(goal);
+  Require(from && to, "cleared overlay restores endpoint faces");
+  NavigationQueryScheduler queries(1);
+  const auto query_tick = tick++;
+  Require(queries.Submit(1, *from, *to, 0, query_tick, nav.Mesh().World().Generation()) &&
+              queries.Dispatch(jobs, nav.Mesh().World(), query_tick) == 1,
+          "actual Runtime/Core query before overlay update");
+  jobs.Stop();
+  Require(nav.SetBlockers(overlay) && queries.Collect(nav.Mesh().World().Generation()) == 1,
+          "replace overlay while completed snapshot waits for collection");
+  const auto stale = queries.DrainResults();
+  Require(stale.size() == 1 && stale[0].status == NavigationResultStatus::Stale && !stale[0].path,
+          "actual stale Runtime query cannot consume blocked endpoint");
+  auto invalid = wall;
+  invalid.id = 0;
+  const auto generation = nav.Mesh().World().Generation();
+  Require(!nav.SetBlockers(std::span(&invalid, 1)) &&
+              nav.Mesh().World().Generation() == generation &&
+              nav.Metrics().tick == previous_tick && !nav.Locate(start),
+          "invalid replacement preserves Runtime graph, overlay and frame metrics");
+  Require(nav.SetBlockers({}), "clear before fresh route");
+  const auto fresh = nav.Mesh().World().FindPath(*from, *to);
+  Require(fresh && nav.Resolve(*fresh, start, goal), "fresh active demand consumes reopened path");
+  jobs.Start();
+  Require(manager.RemoveSource(90) && manager.Update() && nav.Synchronize(manager, jobs, tick++),
+          "begin bounded physical tile retirement");
+  Require(nav.Mesh().Resident(3) && nav.Mesh().Resident(4) && nav.SetBlockers(overlay) &&
+              nav.SetBlockers({}),
+          "overlay can change while last two tiles remain physically resident");
+  const auto retained = nav.Mesh().World().FindPath(*from, *to);
+  Require(retained && nav.Mesh().ResolveFunnel(*retained, start, goal) &&
+              !nav.Resolve(*retained, start, goal) && !nav.Locate(start),
+          "clearing blockers never bypasses immediate mapped/selected/ready retirement gate");
+  jobs.Stop();
+  std::cout << "NAVMESH_BLOCKERS_RUNTIME ready_geometry=1 stale_query=1 retirement_gate=1\n";
+}
 #if defined(NEXORA_TEST_NAVMESH_ATLAS)
 void CookedAtlasResidency() {
   const std::array vertices{Vec3{0, 0, 0}, Vec3{0, 0, 16}, Vec3{16, 0, 16}, Vec3{16, 0, 0}};
@@ -422,6 +484,7 @@ int main() {
   QuotaAndAdmission();
   RuntimeBudget();
   OffMeshResidency();
+  BlockedResidency();
 #if defined(NEXORA_TEST_NAVMESH_ATLAS)
   CookedAtlasResidency();
 #endif
