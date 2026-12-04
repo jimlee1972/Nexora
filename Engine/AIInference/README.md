@@ -60,4 +60,4 @@ The Core-only [JobPolicyRuntime adapter](../AI/README.md#background-policy-infer
 can exclusively own this synchronous session for background execution. Only the worker calls the
 session; observations/model ownership survive the owner and late results retain their capture tick.
 Epoch reset and bounded retirement suppress cancelled/replaced outputs without forcibly interrupting
-ONNX. Actual job tests are authored with [native acceptance pending](../../Tests/AI/policy-jobs-validation.md).
+ONNX. ✅ Actual job tests passed in all four selected Linux profiles; see [native acceptance](../../Tests/AI/policy-jobs-validation.md).

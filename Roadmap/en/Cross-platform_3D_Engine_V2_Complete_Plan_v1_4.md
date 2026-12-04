@@ -4012,12 +4012,12 @@ Replay
 
 ## V2-M7 — Navigation / Crowd / AI V2
 
-> **Background policy job integration — native acceptance pending:** Core-only JobPolicyRuntime
+> **✅ Background policy jobs Linux reference accepted (2026-12-04):** Core-only JobPolicyRuntime
 > owns synchronous providers, bounded active/latest-pending/retired work and immutable observations.
 > Cancellation, strictly increasing reset/model epochs and ordered-agent checks suppress old results;
 > source observation ticks survive completion and common-cache reuse. Portable gated-worker tests
-> and actual CPU ONNX jobs are authored in both closures; the40-client/21-headless manual matrix
-> (122 executions) is pending. See [contract and validation](../../Tests/AI/policy-jobs-validation.md).
+> and actual CPU ONNX jobs passed in both closures at `b67594da` in manual Cloud Action
+> `47267666841`:40client/21headless per link mode,122 executions without skips/failures/errors. See [contract and validation](../../Tests/AI/policy-jobs-validation.md).
 > GPU, production model deployment, distributed training and full V2-M7 remain open.
 
 > **✅ Real CPU ONNX policy Linux reference accepted (2026-12-04):**
