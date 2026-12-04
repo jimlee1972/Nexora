@@ -157,5 +157,33 @@
     "rendered_images_inspected": false,
     "native_OS_2x": false,
     "full_parent_accepted": false
+  },
+  "deferred_graph_latest_main_pre_dispatch": {
+    "state": "latest deferred graph main integration staged; native qualification pending",
+    "expected_main": "d8a37d42b3f5d0cbd0acd29e1956887cf1f92b26",
+    "upstream_native_source": "0669544afd255446d17c23c421ece26cce7dc4df",
+    "upstream_native_run": 47415352226,
+    "upstream_regular_cases": 276,
+    "upstream_focused_cases": 116,
+    "upstream_original_logs_verified": 10,
+    "upstream_documentation_audit_metadata_runs": [
+      47416996096,
+      47417001818,
+      47417226969
+    ],
+    "recipe_sha256": "a93b64acf8c7367ec4cf2946c40f62fa81eccfdfecfe38c13fa0c369c8ebc703",
+    "preceding_frozen_source": "4e4deb84d78fc8977b2843b31429542ca10e45d6",
+    "preceding_frozen_full": 47414427266,
+    "preceding_verified_cloud_cases": 270,
+    "preceding_verified_Windows_controls": true,
+    "new_source_full_dispatched": false,
+    "current_source_native_qualified": false,
+    "local_native_execution": false,
+    "individual_upstream_JUnit_SDK_shader_binary_payload_bytes_inspected": false,
+    "artifact_zip_bytes_downloaded": false,
+    "physical_clean_host": false,
+    "rendered_images_inspected": false,
+    "native_OS_2x": false,
+    "full_parent_accepted": false
   }
 }

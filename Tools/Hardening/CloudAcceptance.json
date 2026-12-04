@@ -117,7 +117,10 @@
         "animation.v2_m8_clip_event_track",
         "animation.v2_m8_motion_matching_events",
         "runtime.v2_m8_motion_matching_events",
-        "renderer.owned_queue_model"
+        "renderer.owned_queue_model",
+        "renderer.owned_graph_model",
+        "renderer.parallel_graph_recording",
+        "renderer.graph_buffer_dependencies"
       ]
     },
     "headless": {

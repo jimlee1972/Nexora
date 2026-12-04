@@ -269,28 +269,42 @@ void TestDispatchPreconditionsOnVulkan() {
   device->DestroyPipeline(pipeline);
 }
 #endif
-void TestNativeComputeOnBackend(rhi::Backend backend, std::string_view label) {
+void TestNativeComputeOnBackend(rhi::Backend backend, std::string_view label,
+                                bool owned_graph = false) {
   const auto *required = std::getenv("NEXORA_REQUIRE_NATIVE_BACKENDS");
   const bool require_native = required && *required == '1';
   if (!rhi::IsBackendAvailable(backend)) {
-    Require(!require_native, std::string(label) + " backend is required but unavailable");
+    Require(!owned_graph && !require_native,
+            std::string(label) + " backend is required but unavailable");
     return;
   }
   if (backend == rhi::Backend::Metal) {
     const auto *metal = std::getenv("NEXORA_SLANG_COMPUTE_METAL_PATH");
     if (!metal || !*metal) {
-      Require(!require_native, "Metal GPU-driven artifact is required for native execution");
+      Require(!owned_graph && !require_native,
+              "Metal GPU-driven artifact is required for native execution");
       return;
     }
   }
   if (backend == rhi::Backend::Direct3D12) {
     const auto *dxil = std::getenv("NEXORA_SLANG_COMPUTE_DXIL_PATH");
     if (!dxil || *dxil == '\0') {
-      Require(!require_native, "D3D12 compute DXIL is required for native GPU-driven execution");
+      Require(!owned_graph && !require_native,
+              "D3D12 compute DXIL is required for native GPU-driven execution");
       return;
     }
   }
-  auto device = rhi::CreateDevice(backend);
+  rhi::DeviceCreationOptions options;
+  options.enable_owned_deferred_submission = owned_graph;
+  if (owned_graph && backend == rhi::Backend::Direct3D12)
+    options.d3d12_adapter_policy = rhi::D3D12AdapterPolicy::Software;
+  auto device =
+      owned_graph ? rhi::CreateDeviceWithOptions(backend, options) : rhi::CreateDevice(backend);
+  if (owned_graph)
+    Require(!device->Capabilities().validation_only &&
+                device->Capabilities().owned_deferred_submission_enabled &&
+                (backend == rhi::Backend::Metal || device->Capabilities().software_device),
+            "actual explicitly admitted native owned GPU-driven graph");
   GPUSceneReferenceSnapshot scene;
   scene.objects = {Object(8, {0, 0, 0.2F}, 0.05F, 8, 2),  Object(2, {0.2F, 0, 0.2F}, 0.05F, 8, 2),
                    Object(7, {0, 0, 0.8F}, 0.05F, 3, 1),  Object(4, {2, 0, 0.2F}, 0.05F, 5, 0),
@@ -408,7 +422,21 @@ void TestNativeComputeOnBackend(rhi::Backend backend, std::string_view label) {
        {{graph_indirect, rhi::BufferAccess::IndirectRead}},
        {}});
   graph.Compile();
-  graph.Execute(*device);
+  if (owned_graph) {
+    auto execution = graph.ExecuteDeferred(*device);
+    Require(graph.GetStatistics().submitted_pass_count == 3 &&
+                graph.GetStatistics().completed_pass_count == 2 &&
+                graph.GetStatistics().deferred_pass_count == 1 &&
+                device->Diagnostics().owned_deferred_submissions == 3 &&
+                device->Diagnostics().synchronous_submission_waits == 0,
+            "actual compute/recompute/indirect graph used owned completion cohorts");
+    execution.Wait();
+    Require(device->Diagnostics().owned_deferred_retirements == 3 &&
+                device->Diagnostics().owned_deferred_pending == 0,
+            "actual compute/indirect command ownership not retired before caller assets");
+  } else {
+    graph.Execute(*device);
+  }
   Require(graph.GetStatistics().queue_transfer_count == 0 &&
               graph.GetStatistics().buffer_queue_transfer_count == 5 &&
               graph.GetStatistics().buffer_barrier_count == 8,
@@ -450,9 +478,29 @@ void TestNativeComputeOnBackend(rhi::Backend backend, std::string_view label) {
   device->DestroyBuffer(indirect);
   device->DestroyBuffer(visible);
   device->DestroyBuffer(input);
+  if (owned_graph)
+    std::cout << "GRAPH_OWNED_GPU_DRIVEN passes=3 dispatches=2 indirect=1 cpu_oracle=1 raw_waw=1 "
+                 "logical_handoff=1 no_production_readback=1 no_submit_wait=1\n";
 }
 } // namespace
-int main() {
+int main(int argc, char **argv) {
+  if (argc == 2 && std::string_view(argv[1]) == "--owned-graph") {
+    try {
+#if defined(_WIN32)
+      TestNativeComputeOnBackend(rhi::Backend::Direct3D12, "D3D12", true);
+#elif defined(__APPLE__)
+      TestNativeComputeOnBackend(rhi::Backend::Metal, "Metal", true);
+#else
+      TestNativeComputeOnBackend(rhi::Backend::Vulkan, "Vulkan", true);
+#endif
+    } catch (const std::exception &error) {
+      std::cerr << error.what() << '\n';
+      return 1;
+    }
+    return 0;
+  }
+  if (argc != 1)
+    return 1;
   TestCullingLODCompactionAndClassification();
   TestHiZAndInvalidation();
   TestInvalidDepthInput();

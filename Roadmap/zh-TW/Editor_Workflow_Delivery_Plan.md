@@ -1,5 +1,11 @@
 # Editor 腳本工作流程與 Sprite 整合交付計畫
 
+### Deferred RenderGraph 整合：原生驗收待完成
+
+已合入main919／920的明確move-only ExecuteDeferred完成／暫存資源owner，保留一般Execute同步行為。上游程式、手動workflow與276項recipe輸入保持完整。來源0669544a／手動47415352226的十份原始記錄獨立核對通過276項一般及116項專項執行：四組Vulkan／DX12軟體原生profile各驗證72份graphics list／144次draw／24,576個比較位元組與完整Compute／WAW／Indirect CPU oracle；兩組macOS profile編譯實際ObjC++並離線驗證Metal。17個輸入雜湊依Git checkout核對，包含原始Windows CRLF；三份對應文件head的唯讀檢查中繼紀錄成功。未獨立檢視JUnit／SDK／shader／binary／附件位元組；實體／Metal裝置／一般原生queue-family／timeline／aliasing／效能及完整圖形父項仍未完成。
+
+前版4e4d／完整47414427266已啟動並凍結獨立來源，270項cloud、Windows控制／原生tour及Linux／Mac mimalloc已通過；main更新後來源檢查停止其推進，不能據此驗收新來源。當前來源完整26／23／3、五項各55個guard收集與最終25項文件／唯讀檢查／審查／交付待完成。原始失敗、其他認領及流程6/9、Editor0/8、TwoD9/11均不變。
+
 ### Owning submission 整合：原生驗收待完成
 
 已合入main917／918的預設關閉擁有式原生提交路徑，保留新增RHI／GPU來源、原有同步預設及270項一般recipe。上游93fdb93c／手動47409071444的十份原始記錄獨立核對通過270項一般及90項專項執行。四組Linux／Windows軟體原生profile各驗證96份command list與擁有式skinning／pose／同步CPU oracle及退役控制；兩組macOS profile編譯實際ObjC++並離線驗證Metal。Git來源雜湊依原始Windows CRLF checkout位元組核對，未接受任意digest。三份對應文件head的唯讀檢查中繼紀錄成功。未獨立檢視JUnit／SDK／shader／binary／附件位元組；Metal實體裝置／實體／一般graph／queue-family／timeline／aliasing及完整圖形父項仍未完成。

@@ -649,3 +649,60 @@ RenderGraph recording and external pass callbacks install a Core `DiagnosticScop
 name on the executing thread. Native crash records can therefore identify the faulting pass on
 both coordinator and recording workers. This adds no per-pass file write and does not alter
 callback lifetime, scheduling, exception propagation or submission ownership.
+
+## Explicit owned deferred graph completion
+
+`ExecuteDeferred(device[, options])` requires the device's explicit
+`owned_deferred_submission_enabled` admission and returns a move-only `RenderGraphExecution`.
+It never silently selects synchronous Submit. The existing Execute overloads retain their original
+synchronous behavior. The same pass declarations, immutable compiled plans, worker admission,
+cohort isolation, deterministic callback errors and pool nesting fallback apply. External-owner
+execution remains separate. All C++ modules rebuild together; the stable C ABI is unchanged.
+
+The coordinator allocates the transient owner before native resources or accepted commands. It
+joins every started recording job and transfers each list to `SubmitOwned` in compiled order.
+Parallel cohorts are additionally capped at64 lists. Earlier cohorts wait once for their last
+positive monotonic completion before the next callbacks record; dependent callbacks therefore
+retain completion-before-recording semantics. Serial fallbacks similarly wait before successors.
+The final successful cohort returns without a host completion or device-idle wait. This can retain
+pending GPU work; uploads, earlier dependency waves and teardown can still block. It does not
+prove hardware overlap or lower frame time. Other pending owners share the device's64-list budget;
+capacity refusal may stop a partially accepted cohort, which drains before graph cleanup.
+
+The returned owner retains every graph-created texture through the final completion value,
+independently of graph/pass/recording-pool destruction. Ready only observes completion. Collect
+returns false without waiting while pending; after completion it collects RHI command allocations
+before destroying textures. Wait explicitly waits, collects and releases. Repeated calls are
+idempotent. A moved-from/default/empty result owns nothing; move assignment first drains its old
+owner. Once released, the result no longer accesses its former device.
+Graph-created texture handles remain internal borrowed recording resources; do not submit external
+consumers or import them into another graph. The result has no later-consumer retirement extension.
+Publish externally consumed outputs through caller-owned imported assets instead.
+
+The healthy device, imported textures/buffers, immutable pipelines and every referenced native
+asset must outlive the pending owner. Callers retain those asset owners independently of graph
+callback captures; returned execution does not own arbitrary captures/imports or invoke callbacks.
+Callbacks finish before ExecuteDeferred returns, so the recording pool can stop afterward. Submit,
+resource mutation, polls, waits, owner moves and destruction remain externally serialized on the
+coordinator. Do not mutate/delete assets or their owning callback captures while GPU work uses them.
+
+Pre-cancelled calls allocate/submit/wait nothing. A cancelled or failed unsubmitted recording cohort
+submits nothing and joins all callbacks; errors keep their existing graph-order priority. Once
+submission begins, cancellation cannot interrupt that cohort. A later cohort observes it before
+recording; cancellation during the final accepted cohort still returns its owning result. Submit/
+wait errors attempt native idle drain before releasing transients. Explicit owner Wait/Collect
+errors retain ownership for retry. Destruction attempts Wait then idle fallback; if both fail,
+in-flight transients stay in the native device's resource ownership until host recovery/teardown,
+rather than being freed from a guessed completion. General device-loss recovery remains separate.
+
+Statistics append submitted_pass_count for successful returned submission values and
+`deferred_pass_count` for final-cohort passes delegated to the result. They describe execution-time
+accounting, not a live GPU pending count; later owner collection never writes back to a graph.
+`completed_pass_count` counts the passes whose explicit waits succeeded before return. Recorded
+and barrier counts retain their original meanings, including on failure.
+
+[Contract/native validation](../../Tests/Renderer/deferred-graph-validation.md) passed ✅392 required
+executions at `0669544a` in [manual Action 47415352226](https://github.com/jimlee1972/Nexora/actions/runs/47415352226),276 regular plus116 focused, zero selected
+skips/failures/errors. The [source-bound receipt](../../Tests/Hardening/deferred-rendergraph-native-acceptance-2026-12-04.json) retains ten successful
+jobs,17 selected input hashes and independently verified artifact/native/model identities. Full feature admission, multiple native queues/families,
+aliasing, physical/Metal-device execution, performance and full V2-GFX gates remain open.
