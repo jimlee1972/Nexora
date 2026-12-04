@@ -77,5 +77,8 @@ No tracked presets or CI workflow files are modified.
 The [focused native liveness cloud gate](native-udp-liveness-cloud-validation.md) now preserves the
 original macOS failure and current paced fix, adds observed positive bounded ping/pong and exact
 silent/lost-close timeout proofs, and requires Linux/macOS mimalloc/OpenSSL link modes with50 UDP
-repetitions per profile. This bounded extension remains pending; it does not extend the historical
-Linux-only acceptance table above until source-bound native evidence is recorded.
+repetitions per profile. This bounded extension passed ✅ at `b011230e` in
+[manual Cloud Action 47369751363](https://github.com/jimlee1972/Nexora/actions/runs/47369751363),516 required executions with zero selected skips/failures/errors.
+It adds measured Linux/macOS headless reference acceptance to the historical Linux-only table above;
+Windows, physical-device, full production and full V2 gates remain open. Diagnostic closure outcomes
+are recorded separately and never promoted into accepted native test counts.
