@@ -240,6 +240,6 @@ publication. No owner API waits for a job, including destruction. Snapshot copyi
 allocation, model admission/reclamation and short JobHandle synchronization still cost caller time;
 this is not a lock-free or hard wall-time guarantee. Model CPU/memory cost remains trusted/model-dependent.
 
-See [authored portable and actual ONNX job cases](../../Tests/AI/policy-jobs-validation.md).
-Exact-source native acceptance is pending. GPU providers, production model rollout, distributed
+✅ [Portable and actual ONNX job cases](../../Tests/AI/policy-jobs-validation.md) passed in all four
+selected Linux profiles at `b67594da` (122 required executions). GPU providers, production model rollout, distributed
 training and full V2-M7 remain open.

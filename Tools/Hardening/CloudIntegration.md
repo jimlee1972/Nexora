@@ -88,8 +88,9 @@ all four verified JSON/JUnit/SDK receipts and evidence hashes; the historical102
 keeps its original source/recipe scope. The workflow obtains the SHA256-pinned official CPU SDK
 and installs pinned fixture-generation tooling only in its isolated cloud environment.
 The new [background policy jobs](../../Tests/AI/policy-jobs-validation.md) add portable worker-lifetime
-and actual CPU ONNX job requirements in both closures. The122-case matrix is pending exact-source
-manual validation; historical114-case acceptance retains its source/recipe scope.
+and actual CPU ONNX job requirements in both closures. The122-case matrix passed ✅ at `b67594da` in [Cloud Action 47267666841](https://github.com/jimlee1972/Nexora/actions/runs/47267666841):
+40client/21headless per link mode, zero skips/failures/errors. Its [source-bound receipt](../../Tests/Hardening/policy-jobs-native-acceptance-2026-12-04.json)
+retains all four verified JSON/JUnit/SDK artifacts; historical114-case acceptance retains its source/recipe scope.
 The native gate
 `RunCloudAcceptance.py` checks clean exact source, configured source root/backend flags, exact
 registered test presence and then executes only that required set. JUnit must contain exactly
