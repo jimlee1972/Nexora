@@ -172,3 +172,63 @@ executions at `026e1a3f` in [manual Action 47436143846](https://github.com/jimle
 recipe/JUnit/SDK/proof identities and nine selected input hashes.
 Physical platforms, automatic graph/state conditions, retarget/additive/sync adapters, GPU/history
 integration, content authoring/cook and complete V2-M8 remain open.
+
+## Typed automatic character state transitions
+
+`AuthoredCharacterStateMachine` wraps the existing AuthoredCharacterPlayer in the same optional
+module. Bind owns a numeric-ID CharacterAnimationProgram:1..64 states,0..64 parameters,0..256
+transitions and0..8 AND conditions per transition. Each state maps to an admitted authored clip
+and valid entry time. IDs are nonzero/unique within each table; input order does not select winners.
+Bind canonicalizes tables, resolves state/parameter IDs to indices and sorts edges by descending
+signed priority then ascending transition ID, without negating extreme priorities. Conditions
+perform no runtime string/name lookup, callbacks or graph-object interpretation. Clip/catalog
+admission, increasing generation and skeleton/pose/root/event assertions remain the player's contract.
+
+Parameter values are a closed variant of Bool, finite double Float, exact signed Int64 or a Trigger
+latch. Setters/getters require an existing matching type; no Bool/numeric or Float/Int coercion occurs.
+NaN/infinity refuses without replacing old input; Float signed zero canonicalizes. Int64 compares
+exactly beyond2^53 and at both extrema without subtraction or conversion to double. Bool conditions
+allow Equal/NotEqual; Float/Int64 allow six ordinary relational operators without epsilon. Trigger
+conditions require Triggered and an unarmed tag. Threshold variants must match parameter types.
+Authored Trigger defaults must be unarmed. FireTrigger coalesces repeated fires into one pending
+latch; ResetTrigger explicitly clears it. This is not a counted event queue.
+
+At a ready tick boundary after bootstrap, eligible edges originate in the current state, meet their
+finite minimum_state_seconds in[0,86400], satisfy optional prior nonloop completion and all typed
+conditions. Requiring completion of a looping source is rejected at Bind. Completion and minimum
+residency inspect the **previous accepted** sample/elapsed time; there is no intra-tick split or
+look-ahead. The first eligible sorted edge wins. At most one edge applies per ready tick, including
+zero-time ticks; unconditional cycles cannot create an unbounded evaluation loop. Newly entered
+states may transition only at a later tick. A chosen edge restarts its target clip at the authored
+entry even for aliases or self edges, using blend_seconds in[0,60] and the existing visible inertial
+history policy. Incoming root/events and collision authority remain entirely with the player.
+
+Only after the complete player/pose/root/events/motor tick succeeds are the new state, elapsed
+residency, playback, actor and participating Trigger latches published. Triggers referenced by the
+chosen edge consume; other pending triggers remain armed, including those on eligible losing edges.
+No transition means no trigger consumption. Repeated fires while armed do not accumulate. Palette,
+event-quota, motor, invalid-tick/math or allocation failure preserves all state, typed inputs,
+triggers, actor, clip clock and visual history. The same unconsumed tick can retry with valid inputs.
+Setters before a tick are explicit accepted host inputs; a refused tick does not undo those setters.
+
+First Bind/Reset/rebind needs the player's ready zero-time bootstrap. Bootstrap samples the initial
+state but evaluates no edges and consumes no triggers. A streaming hold consumes its tick and clears
+motor velocity while freezing graph state, residency, clip time and visual history; pending inputs/
+triggers stay available for resume. Ready state_seconds includes the full accepted Tick delta since
+entry; holds do not accrue it. Nonfinite or precision-lost positive residency increments refuse.
+Reset restores authored parameter defaults/initial state and clears trigger/history while retaining
+catalog generation and accepted tick identity. Rebind also preserves ticks and requires a newer
+generation. External actor teleport and parameter updates remain explicit host decisions.
+
+Clone shares only private immutable compiled tables/catalogs; parameters, latches, player/history,
+motor and state time copy independently. Move leaves a safe unbound source. All owner/actor mutation
+requires external serialization. Bind/Clone/Tick allocate and may propagate standard exceptions
+before publication; Tick stages O(parameters+joints) mutable copies and scans at most256×8 conditions.
+No allocation-free realtime claim, new module dependency, feature option, GPU authority or stable
+C ABI is introduced. Owning CharacterAnimationStateFrame reports state/residency/selected edge plus
+the existing already-applied playback packet. Event callbacks remain host-dispatched after success.
+
+[Typed state/native validation](../../Tests/Runtime/authored-state-machine-validation.md) is prepared;
+manual acceptance is pending. Blend trees, hierarchical/any-state graphs, normalized exit phases,
+marker/additive/retarget/GPU adapters, graph compiler/serialization/cook/editor, non-Linux/physical/
+performance and full V1/V2 animation milestones remain open.

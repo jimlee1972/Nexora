@@ -7663,3 +7663,16 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > See [contract and validation](../../Tests/Runtime/authored-character-player-validation.md).
 > Automatic state conditions/graphs, marker/additive/retarget/GPU adapters, authoring/cook,
 > physical/performance and full V2-M8 remain open.
+
+
+> **Typed automatic character states implemented, native acceptance pending (2026-12-04):**
+> The existing optional bridge compiles numeric-ID states/transitions and Bool/Float/Int64/Trigger
+> conditions around the accepted authored player. Priority/ID ordering, one edge per ready boundary,
+> residency/nonloop completion gates and same-clip/self reentry retain actual pose/root/events/motor
+> authority. Trigger consumption and state publication commit only after whole tick success;
+> holds/bootstrap/failure preserve pending inputs and strict generation/tick/clone contracts.
+> Prepared exact64/64/256/8 graph budgets, numeric extremes, actual rollback/collision and1,024-tick
+> independent state/explicit-player/root/event replay require290 manual cloud executions, including
+> eight actual three-source bridge/stripping graphs. See [contract and validation](../../Tests/Runtime/authored-state-machine-validation.md).
+> Blend/hierarchical graphs, normalized exit phases, marker/additive/retarget/GPU/compiler/cook/editor,
+> physical/performance/non-Linux and full V1/V2 animation gates remain open.

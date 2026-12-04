@@ -1,0 +1,93 @@
+#pragma once
+#include "Nexora/AnimationIntegration/AuthoredCharacterPlayer.h"
+#include <variant>
+namespace nexora::animation::integration {
+struct CharacterAnimationTrigger final {
+  bool pending{};
+  friend bool operator==(const CharacterAnimationTrigger &,
+                         const CharacterAnimationTrigger &) = default;
+};
+using CharacterAnimationValue = std::variant<bool, double, std::int64_t, CharacterAnimationTrigger>;
+struct CharacterAnimationParameter final {
+  std::uint64_t id{};
+  CharacterAnimationValue initial{false};
+};
+enum class CharacterAnimationCompare : std::uint8_t {
+  Less,
+  LessEqual,
+  Equal,
+  NotEqual,
+  GreaterEqual,
+  Greater,
+  Triggered
+};
+struct CharacterAnimationCondition final {
+  std::uint64_t parameter{};
+  CharacterAnimationCompare comparison{CharacterAnimationCompare::Equal};
+  CharacterAnimationValue value{false};
+};
+struct CharacterAnimationState final {
+  std::uint64_t id{}, clip{};
+  double start_seconds{};
+};
+struct CharacterAnimationTransition final {
+  std::uint64_t id{}, from{}, to{};
+  std::int32_t priority{};
+  std::vector<CharacterAnimationCondition> conditions;
+  double blend_seconds{.15}, minimum_state_seconds{};
+  bool require_completed{};
+};
+struct CharacterAnimationProgram final {
+  std::uint64_t initial_state{};
+  std::vector<CharacterAnimationState> states;
+  std::vector<CharacterAnimationParameter> parameters;
+  std::vector<CharacterAnimationTransition> transitions;
+};
+struct CharacterAnimationStateFrame final {
+  std::uint64_t state{};
+  double state_seconds{};
+  std::optional<std::uint64_t> transition;
+  AuthoredCharacterFrame playback;
+};
+// One deterministic transition at a ready tick boundary. Numeric IDs/types are compiled at Bind;
+// no string lookups, callbacks, graph interpreter, Editor object, jobs, I/O or GPU authority.
+class NEXORA_ANIMATION_INTEGRATION_API AuthoredCharacterStateMachine final {
+public:
+  static constexpr std::size_t MaximumStates = 64, MaximumParameters = 64, MaximumTransitions = 256,
+                               MaximumConditions = 8;
+  AuthoredCharacterStateMachine();
+  ~AuthoredCharacterStateMachine();
+  AuthoredCharacterStateMachine(const AuthoredCharacterStateMachine &) = delete;
+  AuthoredCharacterStateMachine &operator=(const AuthoredCharacterStateMachine &) = delete;
+  AuthoredCharacterStateMachine(AuthoredCharacterStateMachine &&) noexcept;
+  AuthoredCharacterStateMachine &operator=(AuthoredCharacterStateMachine &&) noexcept;
+  [[nodiscard]] std::unique_ptr<AuthoredCharacterStateMachine> Clone() const;
+  bool Bind(std::uint64_t generation, std::uint64_t skeleton, std::span<const std::int32_t> parents,
+            std::span<const math::Matrix4> inverse_bind,
+            std::span<const AuthoredCharacterClip> clips, const CharacterAnimationProgram &program,
+            AuthoredCharacterConfig config = {}, math::Vector3 root_translation = {});
+  // Restores authored defaults/initial state, clears triggers/history, preserves generation/ticks.
+  void Reset() noexcept;
+  bool SetBool(std::uint64_t parameter, bool value) noexcept;
+  bool SetFloat(std::uint64_t parameter, double value) noexcept;
+  bool SetInteger(std::uint64_t parameter, std::int64_t value) noexcept;
+  bool FireTrigger(std::uint64_t parameter) noexcept;
+  bool ResetTrigger(std::uint64_t parameter) noexcept;
+  [[nodiscard]] std::optional<bool> GetBool(std::uint64_t parameter) const noexcept;
+  [[nodiscard]] std::optional<double> GetFloat(std::uint64_t parameter) const noexcept;
+  [[nodiscard]] std::optional<std::int64_t> GetInteger(std::uint64_t parameter) const noexcept;
+  [[nodiscard]] std::optional<bool> TriggerPending(std::uint64_t parameter) const noexcept;
+  [[nodiscard]] std::optional<CharacterAnimationStateFrame>
+  Tick(runtime::CharacterState &state, std::uint64_t tick, double seconds, double yaw,
+       const runtime::PhysicsWorld &physics, const runtime::CharacterController &controller,
+       bool ground_ready = true, runtime::SimulationVector external_velocity = {});
+  [[nodiscard]] std::uint64_t Generation() const noexcept;
+  [[nodiscard]] std::optional<std::uint64_t> CurrentState() const noexcept;
+  [[nodiscard]] double StateSeconds() const noexcept;
+  [[nodiscard]] std::optional<std::uint64_t> LastTick() const noexcept;
+
+private:
+  struct Implementation;
+  std::unique_ptr<Implementation> implementation_;
+};
+} // namespace nexora::animation::integration

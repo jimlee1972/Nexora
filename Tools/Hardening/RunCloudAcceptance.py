@@ -69,7 +69,7 @@ def run(args):
         require(all(additive_character.get(k) == 1 for k in ['palette','actual_motor','root_once','inertia_interrupt',
                 'streaming_hold','rollback','same_tick','replay360']), 'incomplete actual additive character/motor/history proof')
     authored_graph=proof('build.animation_profiles','ANIMATION_AUTHORED_PROFILES')
-    require(authored_graph == {'graphs':8,'animation_sources':9,'bridge_sources':2,'foundation_only':1,'no_reverse_edges':1,'stripping':1}, 'incomplete authored player graph/source/stripping proof')
+    require(authored_graph == {'graphs':8,'animation_sources':9,'bridge_sources':3,'foundation_only':1,'no_reverse_edges':1,'stripping':1}, 'incomplete authored player graph/source/stripping proof')
     authored_player=authored_limits=None
     if args.profile == 'client':
         authored_player=proof('runtime.v2_m8_authored_character_player','AUTHORED_CHARACTER')
@@ -78,6 +78,16 @@ def run(args):
         authored_limits=proof('runtime.v2_m8_authored_character_limits','AUTHORED_CHARACTER_LIMITS')
         require(all(authored_limits.get(k)==1 for k in ['clips64','joints512','samples1048576','event_keys65536','metadata',
                 'ownership','clone','move','generation','transactional']), 'incomplete owning authored catalog capacity/refusal proof')
+    state_graph=proof('build.animation_profiles','ANIMATION_STATE_PROFILES')
+    require(state_graph == {'graphs':8,'animation_sources':9,'bridge_sources':3,'foundation_only':1,'no_reverse_edges':1,'stripping':1}, 'incomplete typed state machine graph/source proof')
+    state_model=state_limits=None
+    if args.profile == 'client':
+        state_model=proof('runtime.v2_m8_animation_state_machine','ANIMATION_STATE')
+        require(all(state_model.get(k)==1 for k in ['typed','int64','priority','conditions','trigger_commit','boundary','reentry',
+                'hold_reset','actual_motor','rollback','same_tick','replay1024']), 'incomplete actual typed state/trigger/motor/replay proof')
+        state_limits=proof('runtime.v2_m8_animation_state_limits','ANIMATION_STATE_LIMITS')
+        require(all(state_limits.get(k)==1 for k in ['states64','params64','transitions256','conditions8','metadata','ownership',
+                'clone','generation','priorities','transactional']), 'incomplete state program ownership/capacity proof')
     gpu_additive_packet=None
     if args.profile == 'client':
         gpu_additive_packet=proof('gpu_skinning.additive_packet','GPU_ADDITIVE_PACKET')
@@ -89,7 +99,15 @@ def run(args):
                'tests': required, 'status': 'passed_selected_current_source_profile',
                'continuous_24h': False, 'full_v2_accepted': False,
                 'gpu_additive_packet':gpu_additive_packet,
-               'authored_character': {'graph':authored_graph,'player':authored_player,'limits':authored_limits,
+                'animation_state': {'graph':state_graph,'model':state_model,'limits':state_limits,
+                   'native_cpu_executed':args.profile=='client','physical_accepted':False,'full_m8_accepted':False,
+                   'source_sha256': {path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in [
+                       'Engine/AnimationIntegration/include/Nexora/AnimationIntegration/AuthoredCharacterStateMachine.h',
+                       'Engine/AnimationIntegration/src/AuthoredCharacterStateMachine.cpp',
+                       'Engine/AnimationIntegration/include/Nexora/AnimationIntegration/AuthoredCharacterPlayer.h',
+                       'Engine/AnimationIntegration/src/AuthoredCharacterPlayer.cpp','Engine/AnimationIntegration/CMakeLists.txt',
+                       'Tests/Runtime/AuthoredCharacterStateMachineTests.cpp','Tests/Runtime/CMakeLists.txt','Tools/Build/VerifyAnimationProfiles.py']}},
+               'authored_character': {'graph' :authored_graph,'player':authored_player,'limits':authored_limits,
                    'native_cpu_executed':args.profile=='client','physical_accepted':False,'full_m8_accepted':False,
                    'source_sha256': {path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in [
                        'Engine/AnimationIntegration/include/Nexora/AnimationIntegration/AuthoredCharacterPlayer.h',

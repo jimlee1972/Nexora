@@ -1,5 +1,5 @@
 include(NexoraTarget)
-add_library(NexoraAnimationIntegration ${NEXORA_MODULE_LIBRARY_TYPE} src/WarpedCharacterRuntime.cpp src/AuthoredCharacterPlayer.cpp)
+add_library(NexoraAnimationIntegration ${NEXORA_MODULE_LIBRARY_TYPE} src/WarpedCharacterRuntime.cpp src/AuthoredCharacterPlayer.cpp src/AuthoredCharacterStateMachine.cpp)
 add_library(Nexora::AnimationIntegration ALIAS NexoraAnimationIntegration)
 target_include_directories(NexoraAnimationIntegration PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
 target_link_libraries(NexoraAnimationIntegration PUBLIC Nexora::Animation Nexora::Runtime)
