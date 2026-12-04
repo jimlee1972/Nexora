@@ -396,6 +396,21 @@
         "Animation",
         "RHI"
       ]
+    },
+    {
+      "name": "MediaEncoder",
+      "feature": "NEXORA_ENABLE_MEDIA_ENCODER",
+      "dependencies": [
+        "Core"
+      ],
+      "external_dependencies": [
+        {
+          "package": "FFmpeg",
+          "target": "FFmpeg::CPU",
+          "minimum_version": "5.1",
+          "provider": "SOFTWARE_H264_AAC"
+        }
+      ]
     }
   ]
 }

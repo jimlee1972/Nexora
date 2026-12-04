@@ -1104,6 +1104,13 @@ fully strippable. The portable gate is `runtime.v2_m9_timeline_ui_audio_media`. 
 shaping/rendering, audio device/spatialization backends, HLS/DASH transport/ABR, DRM systems, and
 capture codecs remain backend gates.
 
+The independent optional [Core-only CPU capture encoder](../MediaEncoder/README.md) now accepts
+host-acquired RGBA/PCM and writes actual memory-only H264/AAC MP4 with cancellable Core jobs.
+`NEXORA_ENABLE_MEDIA_ENCODER` controls that SDK/module independently of Runtime's opaque texture-ID
+`ICaptureEncoder` boundary. The host retains acquisition/readback/resource/capture-clock authority;
+Runtime gains no codec dependency. [Native/CLI/worker validation](../../Tests/MediaEncoder/capture-encoder-validation.md)
+is pending; physical/platform/hardware/live capture and full V2-M9 remain open.
+
 The optional [MediaStreaming adapter](../MediaStreaming/README.md) now implements bounded real curl
 VOD transport, restricted HLS/DASH catalogs, measured-throughput ABR and seek-epoch encoded handoff
 back to this existing VideoPlayer contract. It is OFF by default; real-media/manual Action tests
