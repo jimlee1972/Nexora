@@ -1573,3 +1573,14 @@ The deployment-isolation correction passes full Development224/224,zero failures
 > queues (availability only); two macOS compile/offline profiles passed. Ten ZIP/source/recipes/JUnit/SDK/
 > shader/proof identities and 106 canonical hashes (17 shared inputs) independently verified.
 > No separate-family ownership, copy queue, unordered GPU overlap, heap aliasing/fullGFX/physical/performance acceptance.
+
+
+> **GPU animation native Compute routing — implemented, native acceptance pending:**
+> Skinning, pose sampling and sampled/nlerp/additive hierarchy deformation now use actual Compute
+> lists only when the borrowed device explicitly enables strict native queue handoffs; default
+> Graphics routing, existing buffer dependencies, owning result retirement and transactional player
+> clocks remain. Production Dispatch adds no CPU wait/readback; later Graphics consumers retain the
+> same ordered completion stream. [Validation](../../Tests/GpuSkinning/native-compute-queue-validation.md)
+> extends four existing native CPU-oracle/guard suites: actual D3D12/WARP required, Vulkan admission
+> or explicit unsupported refusal, macOS compile/offline only. No SDK/module/ABI change or unordered
+> overlap, distinct-family/copy/texture Compute, physical/Metal GPU/performance/full M8/GFX closure.

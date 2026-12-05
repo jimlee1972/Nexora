@@ -60,6 +60,12 @@ if(NEXORA_ENABLE_GPU_SKINNING)
     add_test(NAME gpu_skinning.sync_owned_native COMMAND NexoraSynchronizedSkinningTests --native-owned)
     set_tests_properties(gpu_skinning.owned_native gpu_skinning.pose_owned_native gpu_skinning.sync_owned_native
       PROPERTIES TIMEOUT 180)
+    add_test(NAME gpu_skinning.skinning_queues_native COMMAND NexoraGpuSkinningTests --native-queues)
+    add_test(NAME gpu_skinning.pose_queues_native COMMAND NexoraPoseSamplingTests --native-queues)
+    add_test(NAME gpu_skinning.sync_queues_native COMMAND NexoraSynchronizedSkinningTests --native-queues)
+    add_test(NAME gpu_skinning.additive_queues_native COMMAND NexoraAdditivePoseGpuTests --native-queues)
+    set_tests_properties(gpu_skinning.skinning_queues_native gpu_skinning.pose_queues_native
+      gpu_skinning.sync_queues_native gpu_skinning.additive_queues_native PROPERTIES TIMEOUT 180)
     if(WIN32)
       set(skinning_native_env
         "NEXORA_SLANG_DXIL_VERTEX_PATH=${NEXORA_SLANG_DXIL_VERTEX_OUTPUT}"
@@ -89,6 +95,6 @@ if(NEXORA_ENABLE_GPU_SKINNING)
         "NEXORA_SLANG_POSE_BLEND_SPIRV_PATH=${NEXORA_SLANG_POSE_BLEND_SPIRV_OUTPUT}"
         "NEXORA_SLANG_POSE_ADDITIVE_SPIRV_PATH=${NEXORA_SLANG_POSE_ADDITIVE_SPIRV_OUTPUT}")
     endif()
-    set_tests_properties(gpu_skinning.additive_native gpu_skinning.additive_owned_native gpu_skinning.native_compute gpu_skinning.pose_native gpu_skinning.animated_native gpu_skinning.blend_native gpu_skinning.sync_native gpu_skinning.owned_native gpu_skinning.pose_owned_native gpu_skinning.sync_owned_native PROPERTIES ENVIRONMENT "${skinning_native_env}")
+    set_tests_properties(gpu_skinning.skinning_queues_native gpu_skinning.pose_queues_native gpu_skinning.sync_queues_native gpu_skinning.additive_queues_native gpu_skinning.additive_native gpu_skinning.additive_owned_native gpu_skinning.native_compute gpu_skinning.pose_native gpu_skinning.animated_native gpu_skinning.blend_native gpu_skinning.sync_native gpu_skinning.owned_native gpu_skinning.pose_owned_native gpu_skinning.sync_owned_native PROPERTIES ENVIRONMENT "${skinning_native_env}")
   endif()
 endif()
