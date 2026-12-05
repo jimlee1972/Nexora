@@ -1,10 +1,15 @@
 # Adaptive reliable datagram cloud validation
 
-Status: implementation and static review complete; compiled/native cloud acceptance pending.
-No physical device acceptance is claimed.
+Selected Linux cloud reference accepted ✅ at `e46e32bd3efc117264bd8aa1397b5bb8251d5c50` in
+[manual Action 47558222342](https://github.com/jimlee1972/Nexora/actions/runs/47558222342):576 regular+254 focused=830 required executions,
+zero selected skips/failures/errors. All four Linux link profiles passed every new case. Ten ZIP
+identities and254 canonical hashes(48 adaptive inputs), plus five controls and configured OpenSSL
+manifest/file/header identity, were independently checked in the
+[source-bound receipt](../Hardening/datagram-congestion-native-acceptance-2026-12-05.json). Focused Windows/macOS scopes are separate;
+physical/platform/production/full networking remain open.
 
 Seven new selected cases run in each Linux client/headless static/shared profile. Existing pacing,
-snapshot, message, codec, transport and other foundation regressions remain selected. Expected
+snapshot, message, codec, transport and other foundation regressions remain selected. Accepted
 required total:830 (576 regular:210 client and78 headless per link mode;254 focused executions).
 Focused Windows/macOS jobs have their own existing scopes and do not execute the new transport.
 
@@ -27,9 +32,9 @@ Focused Windows/macOS jobs have their own existing scopes and do not execute the
 
 The collector rejects selected skips/failures/errors and missing actual proofs; retains configured
 OpenSSL manifest/file/copied-header identities, eight configured14-source/stripping/no-reverse
-module graphs and all prior gates. Independent receipt verification must bind source, recipes,
+module graphs and all prior gates. Independent receipt verification bound source, recipes,
 job identities, ten ZIP artifacts, JUnit, actual proof values and254 canonical hashes(48 adaptive
-inputs), plus five controls. Final documentation must receive three read-only evidence audits.
+inputs), plus five controls. The final documentation head is subject to three separate read-only evidence audits.
 
 Total-egress scheduling, fast retransmit/ECN, production/NAT/PKI, other-platform/physical acceptance
 and full V2 networking remain open.

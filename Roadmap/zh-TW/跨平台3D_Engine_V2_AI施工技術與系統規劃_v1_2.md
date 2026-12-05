@@ -3302,9 +3302,13 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 正式部署／平台／實機與完整網路仍開放。
 
 
-> **可選可靠Datagram自適應控制 — 待雲端驗收：**
+> **✅ 可選可靠Datagram自適應控制 — Linux雲端參考已驗收：**
 > 明確新Factory／介面加入有界ACK驅動視窗、定點RTT／Karn估算、固定最舊計時區間、已接受重傳退避與
-> 復原排空；舊Factory／Layout／基礎VTable／線格式／模組／SDK維持不變。實際Socket時序、獨立有理數／
-> 程序參考、節流UDP／DTLS／雙程序快照恢復及既有Gate已加入四組Linux環境。
-> [驗證](../../Tests/Network/datagram-congestion-validation.md)待已授權手動雲端執行；不宣稱實機／正式環境／
-> 完整網路驗收。
+> 復原排空。舊Factory／Options Layout／基礎VTable／線格式／模組／SDK維持不變；既有Data節流共同運作。
+> [驗證](../../Tests/Network/datagram-congestion-validation.md) 已於 `e46e32bd` 手動 [Action 47558222342](https://github.com/jimlee1972/Nexora/actions/runs/47558222342)
+> 通過830次必要執行（576一般＋254Focused），必要案例零跳過／失敗／錯誤。四組Linux均通過精確Socket
+> 狀態／線格式／獨立有理數／大整數程序參考、邊界／時鐘／MAX／選擇性ACK與真實節流UDP／DTLS／雙程序
+> 快照NRR／完整恢復／未知欄位／放棄／延遲確認／Epoch／丟包／Karn／RTT／視窗及全部連續區間Data證人。
+> 八組14來源Graph、十份產物與254筆標準來源雜湊（48筆自適應輸入）、五筆控制雜湊及實際OpenSSL匯入
+> Manifest／檔案／Header身分已獨立核對。Focused Windows／macOS範圍分列；快速重傳／ECN／不可靠流量
+> 公平性／總出口節流／正式環境／平台／實機／完整網路仍開放。
