@@ -271,7 +271,7 @@ void TestDispatchPreconditionsOnVulkan() {
 #endif
 void TestNativeComputeOnBackend(rhi::Backend backend, std::string_view label,
                                 bool owned_graph = false, bool timeline = false,
-                                bool gpu_ordered = false) {
+                                bool gpu_ordered = false, bool queue_handoffs = false) {
   const auto *required = std::getenv("NEXORA_REQUIRE_NATIVE_BACKENDS");
   const bool require_native = required && *required == '1';
   if (!rhi::IsBackendAvailable(backend)) {
@@ -300,6 +300,27 @@ void TestNativeComputeOnBackend(rhi::Backend backend, std::string_view label,
   options.enable_native_submission_timeline = timeline;
   if (owned_graph && backend == rhi::Backend::Direct3D12)
     options.d3d12_adapter_policy = rhi::D3D12AdapterPolicy::Software;
+  if (queue_handoffs) {
+    auto probe = rhi::CreateDeviceWithOptions(backend, options);
+    const auto support = probe->Capabilities().native_queue_handoff_support;
+    Require(support != rhi::CapabilitySupport::Unknown &&
+                !probe->Capabilities().native_queue_handoffs_enabled,
+            "exact native queue admission discovery/default-off routing");
+    options.enable_native_queue_handoffs = true;
+    if (support != rhi::CapabilitySupport::Supported) {
+      Require(backend == rhi::Backend::Vulkan, "D3D12 software queue graph must execute");
+      bool rejected = false;
+      try {
+        (void)rhi::CreateDeviceWithOptions(backend, options);
+      } catch (const std::exception &) {
+        rejected = true;
+      }
+      Require(rejected, "unavailable native queues silently fell back");
+      std::cout << "GRAPH_NATIVE_QUEUES supported=0 backend=" << static_cast<unsigned>(backend)
+                << " strict_refusal=1 default_off=1 no_emulation=1\n";
+      return;
+    }
+  }
   auto device =
       owned_graph ? rhi::CreateDeviceWithOptions(backend, options) : rhi::CreateDevice(backend);
   if (owned_graph)
@@ -449,6 +470,14 @@ void TestNativeComputeOnBackend(rhi::Backend backend, std::string_view label,
       Require(device->Capabilities().gpu_ordered_owned_dependencies &&
                   device->Diagnostics().native_timeline_wait_requests == 0,
               "GPU ordered compute/indirect graph performed implicit CPU timeline wait");
+    if (queue_handoffs) {
+      const auto observed = device->Diagnostics();
+      Require(device->Capabilities().native_queue_handoffs_enabled &&
+                  observed.native_compute_queue_submissions == 2 &&
+                  observed.native_graphics_queue_submissions == 1 &&
+                  observed.native_queue_gpu_waits == 1,
+              "actual producer/consumer graph did not use distinct native queues with GPU wait");
+    }
     execution.Wait();
     Require(device->Diagnostics().owned_deferred_retirements == 3 &&
                 device->Diagnostics().owned_deferred_pending == 0,
@@ -503,7 +532,11 @@ void TestNativeComputeOnBackend(rhi::Backend backend, std::string_view label,
   device->DestroyBuffer(indirect);
   device->DestroyBuffer(visible);
   device->DestroyBuffer(input);
-  if (gpu_ordered)
+  if (queue_handoffs)
+    std::cout << "GRAPH_NATIVE_QUEUES supported=1 backend=" << static_cast<unsigned>(backend)
+              << " passes=3 compute=2 graphics=1 gpu_waits=1 cpu_oracle=1 raw_waw=1 indirect=1 "
+                 "no_production_readback=1 no_prefix_cpu_wait=1 retired=1\n";
+  else if (gpu_ordered)
     std::cout << "GRAPH_GPU_ORDERED_GPU_DRIVEN passes=3 dispatches=2 indirect=1 cpu_oracle=1 "
                  "raw_waw=1 logical_handoff=1 no_production_readback=1 no_prefix_wait=1\n";
   else if (timeline)
@@ -518,16 +551,21 @@ void TestNativeComputeOnBackend(rhi::Backend backend, std::string_view label,
 int main(int argc, char **argv) {
   if (argc == 2 && (std::string_view(argv[1]) == "--owned-graph" ||
                     std::string_view(argv[1]) == "--timeline-graph" ||
-                    std::string_view(argv[1]) == "--ordered-graph")) {
+                    std::string_view(argv[1]) == "--ordered-graph" ||
+                    std::string_view(argv[1]) == "--queue-graph")) {
     const bool timeline = std::string_view(argv[1]) != "--owned-graph";
-    const bool gpu_ordered = std::string_view(argv[1]) == "--ordered-graph";
+    const bool queue_handoffs = std::string_view(argv[1]) == "--queue-graph";
+    const bool gpu_ordered = std::string_view(argv[1]) == "--ordered-graph" || queue_handoffs;
     try {
 #if defined(_WIN32)
-      TestNativeComputeOnBackend(rhi::Backend::Direct3D12, "D3D12", true, timeline, gpu_ordered);
+      TestNativeComputeOnBackend(rhi::Backend::Direct3D12, "D3D12", true, timeline, gpu_ordered,
+                                 queue_handoffs);
 #elif defined(__APPLE__)
-      TestNativeComputeOnBackend(rhi::Backend::Metal, "Metal", true, timeline, gpu_ordered);
+      TestNativeComputeOnBackend(rhi::Backend::Metal, "Metal", true, timeline, gpu_ordered,
+                                 queue_handoffs);
 #else
-      TestNativeComputeOnBackend(rhi::Backend::Vulkan, "Vulkan", true, timeline, gpu_ordered);
+      TestNativeComputeOnBackend(rhi::Backend::Vulkan, "Vulkan", true, timeline, gpu_ordered,
+                                 queue_handoffs);
 #endif
     } catch (const std::exception &error) {
       std::cerr << error.what() << '\n';
