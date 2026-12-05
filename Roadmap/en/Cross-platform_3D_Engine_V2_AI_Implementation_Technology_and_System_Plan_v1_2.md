@@ -3363,3 +3363,17 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > Ten artifact identities and218 canonical hashes(28 sync inputs), plus five control hashes,
 > independently verified. Focused Windows/macOS regressions have separate scope. No module/SDK/source-count/stable C ABI change; general continuous groups/gait quality/
 > authoring/cook/GPU sync/rotation warping/physical/production/full V2-M8 remain open.
+
+
+> **Bounded reliable application messages — manual cloud acceptance pending:**
+> Explicit Core-only Network owner fragments<=64KiB messages into<=934-byte content over one borrowed
+> reliable Connection channel, with canonical NXR1 epoch/ID/total/offset framing. TX/RX each share
+> eight slots/128KiB, reserving a whole RX assembly and retaining TX charge through final admission.
+> Host clock/routing/backpressure retry remains explicit; fixed-prefix expiry, duplicate/gap/epoch
+> refusal and owning complete-only publication preserve bounded state. Existing wire2/socket/diagnostic
+> contracts stay unchanged. [Validation](../../Tests/Network/message-channel-validation.md) selects
+> all four Linux client/headless link profiles' exact71-fragment reference/capacity/clock/ownership,
+> actual UDP/DTLS loss/backpressure/large replication and independent two-process duplex/epoch cases,
+> with configured OpenSSL file/header provenance. Focused GPU/offline Metal regressions are separate.
+> No new module/SDK/Runtime/stable C ABI; production hosting/PKI/NAT/congestion/fairness, console/mobile/
+> physical devices and full V2 networking remain open.
