@@ -5,6 +5,14 @@
 #include "Nexora/AudioPlayback/Dsp.h"
 #include "Nexora/AudioPlayback/Spatial.h"
 namespace nexora::runtime::audio {
+inline constexpr std::uint32_t MaximumDspFadeFrames = 1048576;
+enum class DspFadeSource : std::uint8_t { None, Bypass, Chain, Graph };
+struct DspFadeInfo final {
+  std::uint32_t frames{}, elapsed{};
+  DspFadeSource source{DspFadeSource::None};
+  std::size_t retiring_nodes{}, retiring_delay_bytes{}, retiring_convolution_bytes{},
+      retiring_scratch_bytes{}, scratch_bytes{};
+};
 // Owns both event residency and PCM voices. All calls/destruction are serialized on the
 // construction thread; sinks borrow samples synchronously and must never reenter this owner.
 class NEXORA_AUDIO_PLAYBACK_API AudioPlayback final {
@@ -44,6 +52,10 @@ public:
   // Transfer a completely prepared graph on this audio owner's construction thread. False
   // preserves both owners (empty/mismatched rate/thread); success takes the exact state.
   bool SetPreparedDspGraph(std::unique_ptr<DspGraph> &graph) noexcept;
+  // Zero replaces immediately;1..MaximumDspFadeFrames blends normalized outputs linearly.
+  // A nonzero request during another fade refuses without taking the prepared pointer.
+  bool SetPreparedDspGraph(std::unique_ptr<DspGraph> &graph, std::uint32_t fade_frames) noexcept;
+  [[nodiscard]] DspFadeInfo FadeInfo() const noexcept;
   void ClearDsp() noexcept;
   void ResetDsp() noexcept;
   [[nodiscard]] std::size_t DspNodes() const noexcept;

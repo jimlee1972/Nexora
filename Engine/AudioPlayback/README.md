@@ -475,3 +475,57 @@ passed ✅352 required executions at `d80ee0e4` in [manual Action 47476224837](h
 The [source-bound receipt](../../Tests/Hardening/audio-preparation-native-acceptance-2026-12-05.json) retains four verified ZIP/source/recipe/
 JUnit/SDK/proof identities and60 selected hashes, including15 preparation inputs and nine actual
 six-source/explicit-Core/no-reverse/stripping graphs. No local native configure/build/CTest executed.
+
+
+## Live prepared graph crossfade
+
+`SetPreparedDspGraph(graph,fade_frames)` adds an explicit transition overload; the existing one-argument
+method remains immediate. `DspPreparationQueue::ApplyLatest(audio,fade_frames)` uses the same handoff;
+its original overload remains immediate. The existing optional module has seven sources, including
+private `Fade.h/.cpp`, with no SDK/module/Core API/C ABI changes. C++ consumers rebuild.
+
+Zero frames explicitly replaces immediately. Nonzero1..1048576 frames moves the current graph,
+serial chain or bypass into one retiring slot and starts the new prepared graph at its exact owned
+state. Invalid frame count, empty pointer, rate/owner mismatch or an already active nonzero fade
+preserves the prepared pointer, live processors, histories and fade time. The old/new per-processor
+budgets remain independent: at most two admitted processor states plus fixed32768-byte float copy
+storage belong to one transition. Overlapping fades refuse before taking a third state. Prepared
+queue application reports Incompatible for active-fade/rate/owner refusal and retains Ready for
+retry; oversized queue fades return Invalid. No unbounded transition/retirement chain is created.
+
+Both processors consume the same raw mixer samples. Each returns its existing normalized[-1,1]
+output; source bypass uses its legacy final clamp. At fade sample k (zero-based), output is
+(1-(k+1)/N)×old+(k+1)/N×new, evaluated in double then converted to float. A one-frame fade is entirely
+new on that sample; the Nth sample and later samples use the new result exactly. Linear weights
+preserve identical normalized signals, with no equal-power correlated boost. Individual processors
+still apply their documented clipping, so this is not an unbounded linear-overdrive transfer claim.
+Block partitioning does not alter either processor schedule or fade weights.
+
+Only the retiring prefix min(frames,remaining) is copied into the owner's fixed buffer and processed
+by the old graph/chain; the new graph consumes the full interval. Current control events validate
+before mixer consumption and apply only to the installed new graph. The retiring graph receives no
+new events, retaining its existing parameters/ongoing ramps and sample history. Queries/cancel refer
+to the installed processor. No old state advances after its final fade sample. A completed transition
+retains ownership until the mixer/sink Pump returns, then the existing owner cleanup scope releases
+it, including failed consumed writes and return/exception cleanup. Processor callbacks allocate no
+C++ storage, take no locks/IO and do not free retiring processors. Full Pump/output/retirement remains
+owner-loop work, with externally serialized construction-thread calls and non-reentrant/nonthrowing
+sinks; no realtime scheduling claim is made.
+
+Fade progress follows mixed DSP intervals rather than successfully submitted/device frames or voice
+cursor time. Paused/completed sources still permit tail/fade advancement; missing output and invalid
+shapes/events advance neither state. A failed consumed sink advances the fade once and reopens at
+the next phase without replay. Natural voice/residency cleanup is independent of old convolution
+tails. ClearDsp, ResetDsp and successful serial replacement explicitly drop the retiring state;
+Reset then resets only the installed processor. Valid zero-frame replacement cancels an active fade.
+Invalid replacement leaves it intact. Graph replacement/crossfade never seeks or restarts voices.
+
+`FadeInfo()` returns frames/elapsed/source plus retiring node/delay/convolution/scratch payloads.
+Installed DspNodes/DelayBytes/ConvolutionBytes/ScratchBytes keep their existing current-only meanings.
+The separate copy-buffer scratch is32768 bytes even when inactive, since the owner retains fixed
+storage. Completed/cleared transitions report no retiring payload. These queries expose payloads,
+not allocator metadata, and permit the host to account for both admitted states during transitions.
+
+IR IO/asset streaming, room-specific sends, HRTF, physical audio quality, realtime scheduling and
+full V2-M9 remain open. [Fade validation](../../Tests/AudioPlayback/fade-validation.md) is pending
+manual native acceptance. No local native configure/build/CTest executed.

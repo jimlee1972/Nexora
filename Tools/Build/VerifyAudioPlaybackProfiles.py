@@ -29,7 +29,7 @@ def verify(root, cmake, directory, options, enabled):
     def target(name):
         return json.loads((reply / names[name]['jsonFile']).read_text())
     if enabled:
-        assert 'NexoraAudioPlayback' in names and set(own) == {'AudioPlayback.cpp','Dsp.cpp','Timeline.cpp','Spatial.cpp','Convolution.cpp','Preparation.cpp'} and len(own)==6
+        assert 'NexoraAudioPlayback' in names and set(own) == {'AudioPlayback.cpp','Dsp.cpp','Timeline.cpp','Spatial.cpp','Convolution.cpp','Preparation.cpp','Fade.cpp'} and len(own)==7
         t = target('NexoraAudioPlayback')
         deps = {d['id'] for d in t.get('dependencies', [])}
         assert names['NexoraRuntime']['id'] in deps and names['NexoraCore']['id'] in deps
@@ -63,13 +63,14 @@ def main():
         for name, options, enabled in cases:
             verify(args.root.resolve(), args.cmake, Path(temp) / name, options, enabled)
 
-    print('AUDIO_DSP_PREPARATION_PROFILES graphs=9 sources=6 core_jobs=1 no_reverse_edges=1 stripping=1')
-    print('AUDIO_CONVOLUTION_PROFILES graphs=9 sources=6 no_reverse_edges=1 stripping=1')
-    print('AUDIO_SPATIAL_PROFILES graphs=9 sources=6 no_reverse_edges=1 stripping=1')
-    print('AUDIO_TIMELINE_PROFILES graphs=9 sources=6 no_reverse_edges=1 stripping=1')
-    print('AUDIO_DSP_AUTOMATION_PROFILES graphs=9 sources=6 no_reverse_edges=1 stripping=1')
-    print('AUDIO_DSP_GRAPH_PROFILES graphs=9 sources=6 no_reverse_edges=1 stripping=1')
-    print('AUDIO_DSP_PROFILES graphs=9 sources=6 no_reverse_edges=1 stripping=1')
+    print('AUDIO_DSP_FADE_PROFILES graphs=9 sources=7 core_jobs=1 no_reverse_edges=1 stripping=1')
+    print('AUDIO_DSP_PREPARATION_PROFILES graphs=9 sources=7 core_jobs=1 no_reverse_edges=1 stripping=1')
+    print('AUDIO_CONVOLUTION_PROFILES graphs=9 sources=7 no_reverse_edges=1 stripping=1')
+    print('AUDIO_SPATIAL_PROFILES graphs=9 sources=7 no_reverse_edges=1 stripping=1')
+    print('AUDIO_TIMELINE_PROFILES graphs=9 sources=7 no_reverse_edges=1 stripping=1')
+    print('AUDIO_DSP_AUTOMATION_PROFILES graphs=9 sources=7 no_reverse_edges=1 stripping=1')
+    print('AUDIO_DSP_GRAPH_PROFILES graphs=9 sources=7 no_reverse_edges=1 stripping=1')
+    print('AUDIO_DSP_PROFILES graphs=9 sources=7 no_reverse_edges=1 stripping=1')
 
 
 if __name__ == '__main__':
