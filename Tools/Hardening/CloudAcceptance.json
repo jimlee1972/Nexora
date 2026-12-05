@@ -170,7 +170,8 @@
         "audio_playback.auxiliary_runtime",
         "renderer.native_timeline_model",
         "renderer.gpu_ordered_graph_model",
-        "renderer.texture_pool_model"
+        "renderer.texture_pool_model",
+        "renderer.transient_lifetime_model"
       ]
     },
     "headless": {

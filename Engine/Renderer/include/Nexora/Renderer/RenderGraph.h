@@ -145,6 +145,9 @@ public:
     // Optional deferred-only pool. Undefined-initial RGBA8/BGRA8 transients must first be written
     // as a Graphics RenderTarget. Exact dimensions/format match; debug names are hints only.
     RenderGraphTexturePool *transient_pool{};
+    // Optional pooled/deferred same-object reuse for exact compatible, nonoverlapping lifetimes.
+    // Physical conflicts serialize recording cohorts. This is not native heap aliasing.
+    bool reuse_transient_lifetimes{};
   };
   struct Statistics final {
     std::size_t pass_count{};
@@ -163,6 +166,8 @@ public:
     std::size_t submitted_pass_count{};
     // Accepted passes left to the returned execution owner, not a sampled GPU pending count.
     std::size_t deferred_pass_count{};
+    std::size_t physical_transient_texture_count{};
+    std::size_t reused_transient_lifetime_count{};
   };
 
   // Borrowed buffers must remain alive through execution. No transient buffers are allocated.

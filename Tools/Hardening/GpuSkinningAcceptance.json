@@ -50,7 +50,9 @@
         "renderer.gpu_ordered_graph_native",
         "renderer.gpu_ordered_graph_gpu_driven",
         "renderer.texture_pool_model",
-        "renderer.texture_pool_native"
+        "renderer.texture_pool_native",
+        "renderer.transient_lifetime_model",
+        "renderer.transient_lifetime_native"
       ]
     },
     "metal-compile": {
@@ -80,7 +82,8 @@
         "gpu_skinning.additive_packet",
         "renderer.native_timeline_model",
         "renderer.gpu_ordered_graph_model",
-        "renderer.texture_pool_model"
+        "renderer.texture_pool_model",
+        "renderer.transient_lifetime_model"
       ]
     }
   }

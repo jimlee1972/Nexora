@@ -200,28 +200,31 @@ struct Active final {
 struct Gate final {
   std::mutex mutex;
   std::condition_variable condition;
-  unsigned arrived{};
+  unsigned arrived{}, required{4};
   void Meet() {
     std::unique_lock lock(mutex);
     ++arrived;
     condition.notify_all();
-    Require(condition.wait_for(lock, std::chrono::seconds(5), [&] { return arrived == 4; }),
-            "four independent callbacks did not overlap");
+    Require(condition.wait_for(lock, std::chrono::seconds(5), [&] { return arrived == required; }),
+            "independent callbacks did not overlap");
   }
 };
 void Fill(RenderGraph &g, ModelDevice &d, std::size_t count,
-          std::function<void(std::size_t)> hook = {}) {
+          std::function<void(std::size_t)> hook = {},
+          std::function<void(std::size_t, rhi::TextureHandle)> texture_hook = {}) {
   for (std::size_t i = 0; i < count; ++i) {
     const auto target = g.CreateTransientTexture(Descriptor);
     RenderGraph::PassDescriptor p;
     p.name = "owning color cohort";
     p.writes = {{target, rhi::ResourceState::RenderTarget}};
     p.allow_parallel_recording = true;
-    p.execute = [&, i, target, hook](rhi::CommandList &c,
-                                     std::span<const rhi::TextureHandle> textures) {
+    p.execute = [&, i, target, hook, texture_hook](rhi::CommandList &c,
+                                                   std::span<const rhi::TextureHandle> textures) {
       Active active(d);
       auto &commands = dynamic_cast<ModelDevice::Commands &>(c);
       commands.marker = i;
+      if (texture_hook)
+        texture_hook(i, textures[target.id]);
       if (hook)
         hook(i);
       c.BeginRendering({textures[target.id], Descriptor.width, Descriptor.height});
@@ -753,6 +756,209 @@ void PoolModel() {
                "thread=1 facade=1 trim_retry=1 errors=1 quarantine=1 admission=1\n";
 }
 
+void LifetimeModel() {
+  using Pool = renderer::RenderGraphTexturePool;
+  core::JobSystem jobs{4};
+  jobs.Start();
+  auto options = Parallel(jobs);
+  options.dependency_completion = RenderGraph::DependencyCompletion::GpuOrdered;
+  options.reuse_transient_lifetimes = true;
+  {
+    ModelDevice d;
+    Pool pool{d, {8, 8192}};
+    options.transient_pool = &pool;
+    RenderGraph g;
+    std::array<rhi::TextureHandle, 8> handles{};
+    Fill(g, d, 8, {}, [&](auto i, auto h) { handles[i] = h; });
+    (void)g.CreateTransientTexture(Descriptor); // Unused logical ID does not consume a slot.
+    g.Compile();
+    auto pending = g.ExecuteDeferred(d, options);
+    auto s = g.GetStatistics();
+    Require(
+        s.physical_transient_texture_count == 1 && s.reused_transient_lifetime_count == 7 &&
+            s.parallel_recorded_pass_count == 0 && s.parallel_fallback_pass_count == 8 &&
+            std::ranges::all_of(handles, [&](auto h) { return h == handles[0]; }) &&
+            d.created == 1 && d.waits.empty() && !pending.Collect() && pool.Trim() == 0,
+        "physical conflicts recorded together or nonoverlapping logical textures did not reuse");
+    auto moved = std::move(pending);
+    d.completed = d.last;
+    d.fail_collect = 1;
+    Reject([&] { (void)moved.Collect(); });
+    Require(d.destroyed == 0 && moved.Collect() && pool.GetStatistics().cached_textures == 1,
+            "shared physical owner collection retry/double release");
+    auto ordinary = options;
+    ordinary.reuse_transient_lifetimes = false;
+    auto separate = g.ExecuteDeferred(d, ordinary);
+    s = g.GetStatistics();
+    std::vector<std::uint64_t> identities;
+    for (auto h : handles)
+      identities.push_back(Key(h));
+    std::ranges::sort(identities);
+    Require(std::unique(identities.begin(), identities.end()) == identities.end() &&
+                s.physical_transient_texture_count == 8 && s.reused_transient_lifetime_count == 0,
+            "reuse changed immutable compiled plan or default separate allocations");
+    separate.Wait();
+    Require(pool.Trim() == 8 && d.created == 8 && d.destroyed == 8 && !d.unsafe_retirement,
+            "physical ownership survived toggling reuse/default execution");
+  }
+  {
+    ModelDevice d;
+    Pool pool{d, {2, 2048}};
+    options.transient_pool = &pool;
+    RenderGraph g;
+    std::array<rhi::TextureHandle, 8> handles{};
+    Gate pair;
+    pair.required = 2;
+    Fill(
+        g, d, 8,
+        [&](auto i) {
+          if (i < 2)
+            pair.Meet();
+        },
+        [&](auto i, auto h) { handles[i] = h; });
+    RenderGraph::PassDescriptor late;
+    late.name = "declared late reader extends first logical lifetime";
+    late.reads = {{{0}, rhi::ResourceState::ShaderRead}};
+    late.execute = [](auto &, auto) {};
+    (void)g.AddPass(std::move(late));
+    g.Compile();
+    auto pending = g.ExecuteDeferred(d, options);
+    const auto s = g.GetStatistics();
+    Require(handles[0] != handles[1] &&
+                std::all_of(handles.begin() + 1, handles.end(),
+                            [&](auto h) { return h == handles[1]; }) &&
+                s.physical_transient_texture_count == 2 && s.reused_transient_lifetime_count == 6 &&
+                s.parallel_recorded_pass_count == 2 && s.max_parallel_batch_size == 2,
+            "late read was overwritten or independent physical objects stopped recording together");
+    pending.Wait();
+    Require(pool.Trim() == 2 && !d.unsafe_retirement, "overlapping interval ownership");
+  }
+  {
+    ModelDevice d;
+    Pool pool{d, {1, 1024}};
+    options.transient_pool = &pool;
+    RenderGraph g;
+    const auto later = g.CreateTransientTexture(Descriptor);
+    const auto first = g.CreateTransientTexture(Descriptor);
+    std::array<rhi::TextureHandle, 2> handles{};
+    for (const auto target : {first, later}) {
+      RenderGraph::PassDescriptor p;
+      p.name = "creation order differs from first-use order";
+      p.writes = {{target, rhi::ResourceState::RenderTarget}};
+      p.execute = [&, target](auto &c, auto textures) {
+        handles[target.id] = textures[target.id];
+        c.BeginRendering({textures[target.id], 16, 16});
+        c.EndRendering();
+      };
+      (void)g.AddPass(std::move(p));
+    }
+    g.Compile();
+    auto pending = g.ExecuteDeferred(d, options);
+    Require(handles[0].IsValid() && handles[0] == handles[1] && d.created == 1,
+            "reversed logical IDs used an unallocated physical owner");
+    pending.Wait();
+    Require(pool.Trim() == 1, "reversed creation order released twice");
+  }
+  for (unsigned key = 0; key < 3; ++key) {
+    ModelDevice d;
+    Pool pool{d};
+    options.transient_pool = &pool;
+    RenderGraph g;
+    auto different = Descriptor;
+    if (key == 0)
+      different.width = 17;
+    if (key == 1)
+      different.height = 17;
+    if (key == 2)
+      different.format = rhi::TextureFormat::Bgra8Unorm;
+    for (const auto &descriptor : {Descriptor, different}) {
+      const auto target = g.CreateTransientTexture(descriptor);
+      RenderGraph::PassDescriptor p;
+      p.name = "incompatible lifetime key";
+      p.writes = {{target, rhi::ResourceState::RenderTarget}};
+      p.execute = [target, descriptor](auto &c, auto textures) {
+        c.BeginRendering({textures[target.id], descriptor.width, descriptor.height});
+        c.EndRendering();
+      };
+      (void)g.AddPass(std::move(p));
+    }
+    g.Compile();
+    auto pending = g.ExecuteDeferred(d, options);
+    Require(g.GetStatistics().physical_transient_texture_count == 2 &&
+                g.GetStatistics().reused_transient_lifetime_count == 0,
+            "incompatible physical descriptors shared a slot");
+    pending.Wait();
+    Require(pool.Trim() == 2, "incompatible descriptor retirement");
+  }
+  for (unsigned failure = 0; failure < 3; ++failure) {
+    ModelDevice d;
+    core::CancellationSource source;
+    Pool pool{d};
+    auto selected = options;
+    selected.transient_pool = &pool;
+    selected.cancellation = source.Token();
+    RenderGraph g;
+    Fill(g, d, 8, [failure](auto i) {
+      if (failure == 0 && i == 3)
+        throw std::runtime_error("reused callback failure");
+    });
+    if (failure == 1)
+      d.fail_after = 2;
+    if (failure == 2)
+      d.on_submit = [&] { source.Cancel(); };
+    Reject([&] { (void)g.ExecuteDeferred(d, selected); });
+    Require(d.created == 1 && d.destroyed == 1 && d.pending.empty() &&
+                pool.GetStatistics().resident_textures == 0 && !d.unsafe_retirement,
+            "failed reused graph did not discard exactly one completed physical owner");
+  }
+  {
+    ModelDevice d;
+    Pool pool{d};
+    auto selected = options;
+    selected.transient_pool = &pool;
+    selected.dependency_completion = RenderGraph::DependencyCompletion::CpuWait;
+    RenderGraph g;
+    Fill(g, d, 8, [&](auto i) { Require(d.completed >= i, "CpuWait callback contract changed"); });
+    auto pending = g.ExecuteDeferred(d, selected);
+    Require(g.GetStatistics().completed_pass_count == 7 && d.created == 1,
+            "reused CpuWait graph failed to preserve completion contract");
+    pending.Wait();
+    Require(pool.Trim() == 1, "CpuWait reused owner retirement");
+  }
+  {
+    ModelDevice d;
+    auto pool = std::make_unique<Pool>(d);
+    auto selected = options;
+    selected.transient_pool = pool.get();
+    {
+      RenderGraph g;
+      Fill(g, d, 8);
+      auto pending = g.ExecuteDeferred(d, selected);
+      d.fail_wait = d.fail_idle = 1;
+    }
+    Require(pool->GetStatistics().quarantined_textures == 1 &&
+                pool->GetStatistics().leased_textures == 1 && d.destroyed == 0,
+            "logical aliases duplicated or released a quarantined physical owner");
+    pool.reset();
+    d.WaitIdle();
+    d.DestroyTexture(d.last_created); // Host-only model recovery after the pool is gone.
+    Require(d.destroyed == 1 && !d.unsafe_retirement, "quarantined shared physical teardown");
+  }
+  {
+    ModelDevice d;
+    RenderGraph g;
+    Fill(g, d, 1);
+    auto selected = options;
+    selected.transient_pool = nullptr;
+    Reject([&] { (void)g.ExecuteDeferred(d, selected); });
+    Require(d.created == 0 && d.idle == 0, "unadmitted lifetime reuse performed work");
+  }
+  jobs.Stop();
+  std::cout << "GRAPH_TRANSIENT_LIFETIME_MODEL intervals=1 overlap=1 exact_key=1 reversed_ids=1 "
+               "physical_conflicts=1 independent_workers=1 unique_owner=1 collect_retry=1 "
+               "errors_cancel=1 cpu_wait=1 quarantine=1 immutable_default=1 unused=1\n";
+}
+
 std::vector<std::byte> NativeRun(bool deferred, bool parallel, bool timeline = false,
                                  bool gpu_ordered = false) {
 #if defined(_WIN32)
@@ -1013,6 +1219,154 @@ void PoolNative() {
                "default_off=1\n";
 }
 
+std::vector<std::byte> LifetimeNativeRun(bool reused, bool parallel) {
+#if defined(_WIN32)
+  constexpr auto backend = rhi::Backend::Direct3D12;
+#elif defined(__APPLE__)
+  constexpr auto backend = rhi::Backend::Metal;
+#else
+  constexpr auto backend = rhi::Backend::Vulkan;
+#endif
+  rhi::DeviceCreationOptions creation;
+  creation.enable_owned_deferred_submission = reused;
+  creation.enable_native_submission_timeline = reused;
+  if constexpr (backend == rhi::Backend::Direct3D12)
+    creation.d3d12_adapter_policy = rhi::D3D12AdapterPolicy::Software;
+  auto device = rhi::CreateDeviceWithOptions(backend, creation);
+  Require(device && !device->Capabilities().validation_only, "actual native lifetime backend");
+  if constexpr (backend != rhi::Backend::Metal)
+    Require(device->Capabilities().software_device, "actual native software lifetime backend");
+  const auto pipeline = device->CreatePipeline({1, 1, Descriptor.format, "lifetime triangle"});
+  auto pool = reused ? std::make_unique<renderer::RenderGraphTexturePool>(
+                           *device, renderer::RenderGraphTexturePool::Limits{2, 2048})
+                     : nullptr;
+  core::JobSystem jobs{4};
+  jobs.Start();
+  std::vector<std::byte> pixels(2 * 16384);
+  for (std::size_t frame = 0; frame < 2; ++frame) {
+    std::array<rhi::TextureHandle, 16> imported{}, scratch{};
+    for (auto &target : imported)
+      target = device->CreateTexture(Descriptor);
+    RenderGraphExecution pending;
+    RenderGraph::Statistics statistics;
+    const auto before = device->Diagnostics();
+    {
+      RenderGraph graph;
+      std::array<renderer::GraphTexture, 16> outputs{}, temporary{};
+      for (std::size_t i = 0; i < outputs.size(); ++i)
+        outputs[i] = graph.ImportTexture(imported[i], Descriptor);
+      for (auto &target : temporary)
+        target = graph.CreateTransientTexture(Descriptor);
+      (void)graph.CreateTransientTexture(Descriptor); // Deliberately unused.
+      for (std::size_t stage = 0; stage < 8; ++stage) {
+        const std::array targets{temporary[stage * 2], temporary[stage * 2 + 1]};
+        const std::array destination{outputs[stage * 2], outputs[stage * 2 + 1]};
+        RenderGraph::PassDescriptor pass;
+        pass.name = "two overlapping logical lifetimes per stage";
+        pass.writes = {{targets[0], rhi::ResourceState::RenderTarget},
+                       {targets[1], rhi::ResourceState::RenderTarget},
+                       {destination[0], rhi::ResourceState::RenderTarget},
+                       {destination[1], rhi::ResourceState::RenderTarget}};
+        pass.allow_parallel_recording = true;
+        pass.execute = [&, stage, targets, destination](auto &commands, auto textures) {
+          for (std::size_t lane = 0; lane < 2; ++lane) {
+            scratch[stage * 2 + lane] = textures[targets[lane].id];
+            for (const auto target : {textures[targets[lane].id], textures[destination[lane].id]}) {
+              commands.BeginRendering({target, 16, 16});
+              commands.BindPipeline(pipeline);
+              if ((frame + stage + lane) % 2 == 0)
+                commands.Draw(3);
+              commands.EndRendering();
+            }
+          }
+        };
+        (void)graph.AddPass(std::move(pass));
+      }
+      RenderGraph::PassDescriptor final;
+      final.name = "last logical pair leaves physical ShaderRead state";
+      final.reads = {{temporary[14], rhi::ResourceState::ShaderRead},
+                     {temporary[15], rhi::ResourceState::ShaderRead}};
+      final.execute = [](auto &, auto) {};
+      (void)graph.AddPass(std::move(final));
+      graph.Compile();
+      auto options = parallel ? Parallel(jobs) : RenderGraph::ExecutionOptions{};
+      options.transient_pool = pool.get();
+      options.reuse_transient_lifetimes = reused;
+      if (reused) {
+        options.dependency_completion = RenderGraph::DependencyCompletion::GpuOrdered;
+        pending = graph.ExecuteDeferred(*device, options);
+      } else
+        graph.Execute(*device, options);
+      statistics = graph.GetStatistics();
+    }
+    Require(statistics.submitted_pass_count == 9 &&
+                statistics.physical_transient_texture_count == (reused ? 2U : 16U) &&
+                statistics.reused_transient_lifetime_count == (reused ? 14U : 0U) &&
+                device->Diagnostics().readbacks == before.readbacks,
+            "lifetime plan used incorrect physical count or production readback");
+    if (reused) {
+      Require(statistics.completed_pass_count == 0 && statistics.deferred_pass_count == 9 &&
+                  device->Diagnostics().native_timeline_wait_requests ==
+                      before.native_timeline_wait_requests &&
+                  pool->GetStatistics().leased_textures == 2 && pool->Trim() == 0 &&
+                  scratch[0] != scratch[1],
+              "overlapping native lifetimes shared or retired early");
+      for (std::size_t i = 0; i < scratch.size(); ++i)
+        Require(scratch[i] == scratch[i % 2],
+                "disjoint native lifetimes did not reuse exact handles");
+      if (parallel)
+        Require(statistics.parallel_recorded_pass_count == 0 &&
+                    statistics.parallel_fallback_pass_count == 9,
+                "physical aliases recorded in one parallel cohort");
+      pending.Wait();
+      Require(pending.Collect() && pool->GetStatistics().cached_textures == 2,
+              "unique native lifetime owners were not returned once");
+    }
+    for (std::size_t i = 0; i < imported.size(); ++i)
+      device->ReadTextureForTesting(imported[i],
+                                    std::span(pixels).subspan(frame * 16384 + i * 1024, 1024));
+    if (reused) {
+      // Test-only pool-owned final-image probe; never retain callback handles in product code.
+      std::array<std::byte, 1024> actual{};
+      for (std::size_t lane = 0; lane < 2; ++lane) {
+        device->ReadTextureForTesting(scratch[14 + lane], actual);
+        const auto expected = std::span(pixels).subspan(frame * 16384 + (14 + lane) * 1024, 1024);
+        Require(std::equal(actual.begin(), actual.end(), expected.begin()),
+                "last shared physical pixels differ from their independent output");
+      }
+    }
+    for (auto target : imported)
+      device->DestroyTexture(target);
+  }
+  const auto d = device->Diagnostics();
+  Require(d.submitted_command_lists == 18 && d.draw_calls == 32 && d.validation_errors == 0 &&
+              d.synchronous_submission_waits == (reused ? 0U : 18U),
+          "native lifetime/default diagnostics");
+  if (reused) {
+    const auto s = pool->GetStatistics();
+    Require(s.created_textures == 2 && s.cache_hits == 2 && s.returned_textures == 4 &&
+                s.resident_bytes == 2048 && s.leased_textures == 0 &&
+                d.owned_deferred_retirements == 18 && d.owned_deferred_pending == 0 &&
+                pool->Trim() == 2,
+            "shared native allocations/hits/return/trim bookkeeping");
+  }
+  Require(!std::equal(pixels.begin(), pixels.begin() + 16384, pixels.begin() + 16384),
+          "native lifetime frames did not replace previous contents");
+  jobs.Stop();
+  pool.reset();
+  device->DestroyPipeline(pipeline);
+  return pixels;
+}
+void LifetimeNative() {
+  const auto reference = LifetimeNativeRun(false, false);
+  Require(reference == LifetimeNativeRun(true, false) && reference == LifetimeNativeRun(true, true),
+          "every native output pixel must match fresh nonreused lifetime reference");
+  std::cout
+      << "GRAPH_TRANSIENT_LIFETIME_NATIVE lists=54 draws=96 compared_bytes=73728 allocations=4 "
+         "cache_hits=4 logical=64 reused=56 physical=2 conflict_fallback=1 state=1 pixels=1 "
+         "scratch=1 default_off=1 owner_retire=1\n";
+}
+
 void Native(bool timeline = false, bool gpu_ordered = false) {
   const auto synchronous = NativeRun(false, false);
   const auto serial_owned = NativeRun(true, false, timeline, gpu_ordered);
@@ -1044,9 +1398,17 @@ int main(int argc, char **argv) {
                                         std::string_view(argv[1]) == "--ordered" ||
                                         std::string_view(argv[1]) == "--ordered-model" ||
                                         std::string_view(argv[1]) == "--pool" ||
-                                        std::string_view(argv[1]) == "--pool-model")),
+                                        std::string_view(argv[1]) == "--pool-model" ||
+                                        std::string_view(argv[1]) == "--lifetime" ||
+                                        std::string_view(argv[1]) == "--lifetime-model")),
             "known mode");
-    if (argc == 2 && std::string_view(argv[1]) == "--pool")
+    if (argc == 2 && std::string_view(argv[1]) == "--lifetime")
+      LifetimeNative();
+    else if (argc == 2 && std::string_view(argv[1]) == "--lifetime-model") {
+      Model();
+      PoolModel();
+      LifetimeModel();
+    } else if (argc == 2 && std::string_view(argv[1]) == "--pool")
       PoolNative();
     else if (argc == 2 && std::string_view(argv[1]) == "--pool-model") {
       Model();
