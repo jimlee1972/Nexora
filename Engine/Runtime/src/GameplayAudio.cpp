@@ -137,6 +137,8 @@ struct GameplayAudio::Impl {
   std::unordered_map<std::uint64_t, std::shared_ptr<const Sample>> assets;
   std::array<float, 4> gains{1, 1, 1, 1};
   std::array<float, 8192> mix{};
+  Processor processor{};
+  void *processor_context{};
   Sink sink{};
   void *sink_context{};
   bool staged_output_available{};
@@ -426,6 +428,10 @@ bool GameplayAudio::RegisterWave(std::uint64_t asset, std::span<const std::byte>
   return impl_->Publish(asset, rate, channels, std::move(samples));
 }
 bool GameplayAudio::RemoveAsset(std::uint64_t asset) { return impl_->RemoveAsset(asset); }
+void GameplayAudio::SetProcessor(Processor processor, void *context) noexcept {
+  impl_->processor = processor;
+  impl_->processor_context = context;
+}
 void GameplayAudio::SetOutput(Sink sink, void *context) {
   CloseOutput();
   impl_->sink = sink;
@@ -633,8 +639,17 @@ bool GameplayAudio::Pump(std::uint32_t frames) {
     if (!v.loop && v.cursor >= static_cast<double>(count))
       v = {};
   }
-  for (std::size_t i = 0; i < frames * 2; ++i)
+  if (s.processor && !s.processor(s.processor_context, s.mix.data(), frames, s.rate)) {
+    CloseOutput();
+    return false;
+  }
+  for (std::size_t i = 0; i < frames * 2; ++i) {
+    if (!std::isfinite(s.mix[i])) {
+      CloseOutput();
+      return false;
+    }
     s.mix[i] = std::clamp(s.mix[i], -1.f, 1.f);
+  }
   if (!s.sink(s.sink_context, s.mix.data(), frames, s.rate)) {
     CloseOutput();
     return false;

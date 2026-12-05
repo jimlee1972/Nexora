@@ -137,7 +137,10 @@
         "runtime_text.paragraph_edit_view",
         "runtime_text.paragraph_edit_view_limits",
         "runtime_text.paragraph_visual_navigation",
-        "runtime_text.paragraph_visual_navigation_limits"
+        "runtime_text.paragraph_visual_navigation_limits",
+        "audio_playback.dsp_signal",
+        "audio_playback.dsp_limits",
+        "audio_playback.dsp_runtime"
       ]
     },
     "headless": {

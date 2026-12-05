@@ -70,3 +70,55 @@ passed ✅ both selected Linux client link modes at `debffdbd`; all four profile
 optional graphs (168 total required executions, zero skips/failures/errors). Cloud sample capture can establish actual mixing/ownership, not physical audibility,
 Windows driver behavior, hotplug/recovery, real DSP/spatialization, compressed streaming audio or
 full V2-M9 acceptance. No 2D/Editor integration or device acceptance is claimed.
+
+## Prepared stereo DSP chains
+
+`DspChain::Create(rate, nodes, limits)` prepares an owning serial stereo processing graph in this
+existing optional module (two sources). It adds no SDK, module, feature or reverse Runtime dependency.
+Configuration spans may die immediately; successful preparation owns normalized double coefficients,
+state, an8192-double scratch array and copied zeroed delay rings. Standard allocation exceptions may
+propagate before publication. `SetDsp` prepares first and only then replaces this playback's hook and
+chain; rejection preserves the old chain, its history, output, voices, event/resource and bus authority.
+An empty chain passes through with final clipping; ClearDsp removes it. No parameter automation,
+branching/mix/send graph, authoring format, reverb, HRTF or spatializer is implied by this serial profile.
+
+Rates are8000..192000 Hz; limits allow1..32 nodes (empty input is valid), up to16MiB aggregate delay
+storage (default4MiB, zero explicitly disallows delay). Delay quotas count stereo **double** history,
+not normalized PCM float assets, and are separate from GameplayAudio residency. Each delay is1..2×rate
+sample frames, wet0..1 and positive feedback0..0.95; the output is dry×(1-wet)+oldTap×wet, then the
+ring stores dry+oldTap×feedback. Gain is0..16. RBJ low/high-pass and peaking EQ use20..0.45×rate Hz,
+Q0.1..20; only peaking admits nonzero EQ gain(-24..24dB). Filters use double transposed direct-form-II
+state independently per stereo channel. The linked compressor measures max(abs(L),abs(R)), smooths
+that peak with exp(-1/(seconds×rate)), selecting attack when rising and release otherwise, then applies
+(envelope/threshold)^(1/ratio-1) above threshold to both channels. Threshold is0.0001..1, ratio1..20,
+attack0..2s/release0..10s; zero time is instantaneous. The linked instantaneous limiter applies
+min(1,threshold/peak), threshold0.0001..1. No lookahead, true-peak or perceptual/loudness claim is made.
+
+`Process` accepts finite interleaved stereo1..4096 frames. Shape/finite preflight completes before
+any sample or DSP-state mutation; rejection preserves both. Valid processing performs no C++ allocation,
+locks or IO and calls no host callback. Work is bounded by frames×nodes plus input/output scans; no
+hard latency, DSP-thread scheduling or platform realtime certification is claimed. Internal inputs,
+filter registers, node outputs and feedback taps saturate to±1,000,000 and magnitudes below1e-30 flush
+to zero; final float output clips to[-1,1]. This explicit overdrive policy bounds arithmetic rather
+than claiming arbitrary-amplitude linearity or transparent clipping. Double coefficients/state avoid
+per-block quantization, and results do not depend on input block partition. Reset clears filter,
+envelope and delay history without allocation; graph replacement also begins with fresh history.
+
+AudioPlayback installs its owned chain through GameplayAudio's host-only processor **after** all
+voice/bus/room gain sums and **before** the final clip and synchronous native/host sink. Attenuation
+can therefore recover over-unity summed input before clipping. DSP tails persist after voices release
+their original assets; hosts continue Pump to render tails. Reset/Clear affect DSP history without
+rewinding voices or creating references. CloseOutput/SetOutput/reopen preserve DSP state. A failed
+sink/processor consumes the mixed interval and DSP history; output disables without increasing
+accepted-submission counters or replaying on reopen. Existing pause/stop/gain affects subsequent mix
+input; it does not erase a prepared tail unless explicitly reset/cleared. Submission counters remain
+unrelated to actual device consumption or A/V clocks.
+
+All configuration, processing, queries and teardown remain externally serialized/non-reentrant on
+the owner thread. SetDsp/ClearDsp and native/mixer retirement may allocate/free or block; only the
+prepared Process path has the no-allocation/lock/IO contract. The existing Pump owner loop still
+retires voices and calls a potentially blocking sink, so it is not upgraded to a realtime callback.
+Stable gameplay C/Zig APIs and serialized formats are unchanged; C++ consumers must relink/rebuild.
+[Signal, limits and actual mixing validation](../../Tests/AudioPlayback/dsp-validation.md) is pending
+manual native acceptance. Physical sound/drivers/quality, general DSP graph/automation/spatialization
+and complete V2-M9 remain open.

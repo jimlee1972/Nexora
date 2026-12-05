@@ -1481,3 +1481,10 @@ are unchanged. [Native range/paragraph/IME validation](../../Tests/RuntimeTextLa
 passed ✅302 required executions at `1df33e3c` in [manual Action 47450762774](https://github.com/jimlee1972/Nexora/actions/runs/47450762774), zero selected skips/failures/errors,
 including the existing Input/UI/Localization regression in both clients. Full editing, actual
 OS IME/display/mobile and V2-M9 remain separate.
+
+The C++ GameplayAudio host may install a borrowed pre-final-clip processor. Failure/nonfinite output
+consumes the mixed interval and disables output; reload forks omit the hook and mixer swaps keep it
+with the output owner. The optional AudioPlayback module owns prepared bounded stereo DSP chains
+through this hook, without a Runtime reverse dependency or gameplay C/Zig ABI change. See the
+[processor contract](GameplayAudio.md#host-processor-before-final-clipping); physical audio and
+complete realtime/spatial DSP remain separate gates.

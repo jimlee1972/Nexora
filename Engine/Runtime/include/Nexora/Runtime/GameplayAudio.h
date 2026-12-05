@@ -19,6 +19,12 @@ public:
     std::uint64_t live_bytes{128ULL * 1024 * 1024};
   };
   using Sink = bool (*)(void *, const float *, std::uint32_t frames, std::uint32_t sample_rate);
+  // Optional host-owned processor runs after voice sums and before finite validation/final
+  // clipping. Must not reenter; context outlives Pump. False consumes the block and disables
+  // output.
+  using Processor = bool (*)(void *, float *, std::uint32_t frames,
+                             std::uint32_t sample_rate) noexcept;
+  void SetProcessor(Processor processor, void *context) noexcept;
   explicit GameplayAudio(std::uint32_t sample_rate = 48000, std::uint32_t maximum_voices = 64);
   GameplayAudio(std::uint32_t sample_rate, std::uint32_t maximum_voices, Limits limits);
   ~GameplayAudio();
@@ -46,6 +52,7 @@ public:
   // Unpublished owner-thread mixer branch: copies voice IDs/cursors, assets/generations,
   // gains, counters and budgets without opening/copying a native device or invoking a sink.
   // Playback may be staged against the source's output availability; Pump needs a real sink.
+  // Output processor/context are not copied; SwapReloadMixer keeps them with their output owner.
   // Allocation may throw and leaves the source unchanged.
   [[nodiscard]] std::unique_ptr<GameplayAudio> ForkForReload() const;
   // Exchanges only mixer state with a related branch; native output stays with each owner.

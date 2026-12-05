@@ -151,3 +151,20 @@ returns owning normalized interleaved PCM at its native rate for explicit Regist
 Runtime gains no decoder dependency. The host still owns sample registration/residency, voice timing,
 output lifetime and physical audibility. [HTTP/codec/mixer sample validation](../../Tests/MediaDecoder/audio-decoder-validation.md)
 passed ✅ both selected Linux client link modes; no streaming/device A-V clock is introduced.
+
+## Host processor before final clipping
+
+`SetProcessor(processor, context)` adds an optional borrowed C++ host callback, after all actual
+voice sums and before final finite validation/clipping and output. It receives mutable interleaved
+stereo1..4096 frames at the configured rate. Calls, replacement and teardown require the same owner
+thread serialization; it must not throw or reenter. It creates no C/Zig service or second bus/voice
+owner. False or any nonfinite resulting sample consumes the mixed interval, disables output and
+never invokes the sink; no voice cursor/history is rolled back. With no hook, existing finite PCM
+behavior is unchanged. The caller supplies any processor allocation/latency policy.
+
+Processor/context stay with their output owner: ForkForReload does not copy them and SwapReloadMixer
+does not exchange them. CloseOutput/replacement/reopen preserve registration, so the borrowed context
+must outlive all future Pump calls until explicitly cleared or this mixer dies. The optional
+[AudioPlayback DSP chain](../AudioPlayback/README.md#prepared-stereo-dsp-chains) owns its prepared
+processor and clears the hook before retiring it. This does not make native submission or the entire
+owner-loop mixer realtime-safe; physical audio and full V2-M9 remain open.
