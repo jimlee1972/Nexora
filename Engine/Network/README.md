@@ -470,6 +470,11 @@ The host explicitly routes these bytes through ReliableMessageChannel, scopes ba
 coordinated application epoch, applies DecodeDelta and handles BaselineMissing with explicit full
 recovery. This codec supplies no remote ACK, interest/dormancy/world ownership or automatic routing.
 Connection wire2, NXR1, socket/diagnostic contracts, module edges and stable C ABI stay unchanged.
-[Delta validation](../../Tests/Network/delta-packet-validation.md) describes the seven required cases;
-compiled/native acceptance is pending an authorized manual Action. Production/platform/physical and
-full V2 networking gates remain open.
+[Delta validation](../../Tests/Network/delta-packet-validation.md) passed ✅746 required executions at
+`3e8df5bc` in [manual Action 47545953427](https://github.com/jimlee1972/Nexora/actions/runs/47545953427) (492 regular+254 focused), zero selected skips/failures/errors.
+All four Linux client/headless link profiles passed independent bytes/process/boundaries and actual
+UDP/DTLS/duplex foreign updates, sparse/full, expired-baseline refusal/recovery and epoch cases.
+Ten artifact identities and234 canonical source hashes(27 delta inputs), plus five controls and
+configured OpenSSL imported-manifest/file/header identities, independently verified in the
+[source-bound receipt](../../Tests/Hardening/delta-packet-native-acceptance-2026-12-05.json). Focused Windows/macOS scopes are separate;
+production/platform/physical and full V2 networking gates remain open.

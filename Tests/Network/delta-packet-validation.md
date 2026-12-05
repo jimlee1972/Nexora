@@ -1,9 +1,14 @@
 # Bounded replication delta packets
 
-Implementation pending authorized manual cloud acceptance. No compiled/native/physical acceptance
-is claimed by the implementation or test registration. The regular recipe requires seven new cases
-in each Linux client/headless MONOLITHIC/MODULAR profile, alongside existing regressions and focused
-native GPU/offline Metal scopes. No new module, SDK or stable C ABI is introduced.
+Selected Linux cloud reference accepted ✅ at `3e8df5bcb2472fe96dc0cb2bc2a943f17960b7a8` in
+[manual Action 47545953427](https://github.com/jimlee1972/Nexora/actions/runs/47545953427):492 regular(189 client/57 headless per link mode) plus254 focused
+(52 native*4+23 macOS CPU/offline Metal*2),746 required executions, zero selected skips/failures/errors.
+All four Linux profiles passed independent byte/process/limits/ownership, real UDP/DTLS and
+two-process duplex/foreign updates/sparse/full/baseline expiry/recovery/epoch cases. Ten artifact
+identities and234 canonical hashes(27 delta inputs), plus five controls, independently verified in
+the [source-bound receipt](../Hardening/delta-packet-native-acceptance-2026-12-05.json). Configured OpenSSL imported-manifest/file
+identities and copied header bytes/hash are verified per regular artifact. Focused Windows/macOS
+regressions have separate scope; physical and production/full networking remain open.
 
 ## Data contract
 

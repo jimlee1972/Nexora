@@ -3382,11 +3382,15 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > physical devices and full V2 networking remain open.
 
 
-> **Bounded replication delta packets — implementation awaiting manual cloud acceptance:**
-> Canonical unknown-field changes use existing full NDLT fallback; equal foreign values retain
-> legacy compact bytes. Optional38-byte NDP1 binds exact schema/IDs and <=64KiB/256-field preflight
-> before owning publication. Independent bytes/process, real UDP/DTLS/duplex peers, sparse/full
-> foreign updates, baseline expiry/full recovery and epoch references are registered in four Linux
-> profiles. [Validation](../../Tests/Network/delta-packet-validation.md) is pending; no new module/SDK/
-> stable C ABI. ACK/dormancy/interest/world integration, production/platform/physical/full networking
-> remain open.
+> **✅ Bounded replication delta packets — Linux cloud reference accepted:**
+> Canonical foreign additions/removals/type/data changes use existing full NDLT fallback; unchanged
+> values keep legacy compact bytes. Optional38-byte NDP1 binds exact schema/IDs with <=64KiB/256-field
+> preflight before owning publication. [Validation](../../Tests/Network/delta-packet-validation.md)
+> passed746 required executions at `3e8df5bc` in [manual Action 47545953427](https://github.com/jimlee1972/Nexora/actions/runs/47545953427)
+> (492 regular+254 focused), zero selected skips/failures/errors. All four Linux client/headless
+> link profiles passed independent bytes/process/limits/alias ownership, actual UDP/DTLS loss/duplex/
+> backpressure, foreign updates/sparse/full, expired baseline/refusal/recovery and epoch2 cases.
+> Ten artifact identities and234 canonical hashes(27 delta inputs), plus five controls and configured
+> OpenSSL imported-manifest/file/header identities, independently verified. Focused Windows/macOS
+> regression scope is separate. No new module/SDK/Network source-count/Runtime/stable C ABI; ACK/
+> dormancy/interest/world owner, production/platform/physical/full networking remain open.
