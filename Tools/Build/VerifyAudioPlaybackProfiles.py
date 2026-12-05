@@ -41,7 +41,7 @@ def verify(root, cmake, directory, options, enabled):
         assert 'NexoraAudioPlayback' not in names and not own
     if '-DNEXORA_HEADLESS=ON' in options:
         assert not any(n in names for n in ['NexoraAudioPlayback', 'NexoraRuntime', 'NexoraRenderer', 'NexoraRHI'])
-    print(directory.name, 'PCM event playback enabled' if enabled else 'target/source stripped')
+    print(directory.name, int(enabled))  # Keep all proof lines within CTest's successful-output cap.
 
 
 def main():
