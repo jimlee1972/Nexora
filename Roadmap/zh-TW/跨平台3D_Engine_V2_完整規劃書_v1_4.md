@@ -7915,3 +7915,11 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 通過裁剪、十組雙來源Matching與十二組角色graph；GPU回歸／離線Metal分開記錄。十份artifact身分與
 > 141筆標準來源雜湊（30筆資料包輸入）已獨立核對。既有 NPS1、模組邊界與穩定 C ABI 不變；正式 cook／認證、
 > GPU、品質、實機／效能與完整 Motion Matching／V2-M8 仍開放。
+
+
+> **Motion Matching 即時查詢觀測 — 待手動雲端驗收：**
+> 來源核對後擁有骨架／Layout／Schema，從實際 Local TRS／全域階層觀測產生根相對關節位置與實測速度，
+> 接上呼叫端期望軌跡。零時間／Reset 與不可倒退的觀測 tick 有明確政策；owning 查詢與獨立 Clone 可在
+> 角色／Motor 失敗時暫存後捨棄。[驗證](../../Tests/MotionMatching/feature-observer-validation.md) 選取獨立
+> 階層純量／1024 次變動觀測間隔／512 關節上限，及載入後2048次實際角色姿態回饋／物理比對。
+> 既有模組／格式／穩定 ABI 不變；朝向／品質、正式整合、GPU、實機／效能與完整 Motion Matching／V2-M8 仍開放。

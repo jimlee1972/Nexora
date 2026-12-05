@@ -64,4 +64,50 @@ private:
   struct Implementation;
   std::unique_ptr<Implementation> implementation_;
 };
+
+struct MotionFeatureObservation final {
+  std::uint64_t generation{}, tick{};
+  std::uint32_t schema_version{};
+  std::vector<float> features;
+  // Borrows this frame's features, not the observer; keep the frame alive through query use.
+  [[nodiscard]] PoseQuery Query(std::uint64_t required_tags = 0,
+                                std::uint64_t forbidden_tags = 0) const noexcept {
+    return {schema_version, features, required_tags, forbidden_tags};
+  }
+};
+
+// Caller-thread live pose query producer. No actor, clip payload, source table or observer
+// borrowing.
+class NEXORA_MOTION_MATCHING_API MotionFeatureObserver final {
+public:
+  MotionFeatureObserver();
+  ~MotionFeatureObserver();
+  MotionFeatureObserver(const MotionFeatureObserver &) = delete;
+  MotionFeatureObserver &operator=(const MotionFeatureObserver &) = delete;
+  MotionFeatureObserver(MotionFeatureObserver &&) = delete;
+  MotionFeatureObserver &operator=(MotionFeatureObserver &&) = delete;
+  // Independent owning history/tick snapshot for composition with fallible actor/motor work.
+  [[nodiscard]] std::unique_ptr<MotionFeatureObserver> Clone() const;
+  // Source-matched layout/rig/schema admission, strictly newer nonzero generation. Copies metadata.
+  // Failure/exception preserves binding, observation history and accepted capture tick identity.
+  bool Bind(std::uint64_t generation, std::span<const std::int32_t> parents,
+            std::span<const MotionMatchingClip> clips, const MotionFeatureBaker &features);
+  // Drop observation baseline, retaining binding and accepted tick fence. Bootstrap again at0s.
+  void ResetHistory() noexcept;
+  // First capture after Bind/Reset requires0s; later intervals are0 or[1e-6,1]s.
+  // Zero-time capture emits zero velocity and replaces the baseline for the next positive interval.
+  // Local poses share model axes; desired root-relative offsets correspond to Layout horizons.
+  [[nodiscard]] std::optional<MotionFeatureObservation>
+  Observe(std::span<const JointPose> local_poses, std::span<const FeaturePoint> trajectory,
+          std::uint64_t tick, double seconds);
+  [[nodiscard]] std::uint64_t Generation() const noexcept;
+  [[nodiscard]] const MotionFeatureLayout *Layout() const noexcept;
+  [[nodiscard]] bool HasObservation() const noexcept;
+  [[nodiscard]] std::optional<std::uint64_t> LastTick() const noexcept { return last_tick_; }
+
+private:
+  struct Implementation;
+  std::unique_ptr<Implementation> implementation_;
+  std::optional<std::uint64_t> last_tick_;
+};
 } // namespace nexora::animation

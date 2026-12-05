@@ -435,4 +435,83 @@ MotionFeatureBaker::ExtractQueryFeatures(std::span<const FeaturePoint> positions
     return std::nullopt;
   return Extract(positions, previous, seconds, trajectory);
 }
+
+struct MotionFeatureObserver::Implementation final {
+  std::uint64_t generation{};
+  std::uint32_t schema_version{};
+  MotionFeatureLayout layout;
+  // Bound immutable identity-inverse-bind evaluator, copied per capture; no persistent pose
+  // history.
+  CharacterPoseRuntime evaluator;
+  std::vector<FeaturePoint> previous;
+};
+MotionFeatureObserver::MotionFeatureObserver() = default;
+MotionFeatureObserver::~MotionFeatureObserver() = default;
+std::unique_ptr<MotionFeatureObserver> MotionFeatureObserver::Clone() const {
+  auto copy = std::make_unique<MotionFeatureObserver>();
+  if (implementation_)
+    copy->implementation_ = std::make_unique<Implementation>(*implementation_);
+  copy->last_tick_ = last_tick_;
+  return copy;
+}
+bool MotionFeatureObserver::Bind(std::uint64_t generation, std::span<const std::int32_t> parents,
+                                 std::span<const MotionMatchingClip> clips,
+                                 const MotionFeatureBaker &features) {
+  if (!generation || generation <= Generation() || !features.Layout() || !features.Schema() ||
+      !features.MatchesSources(parents, clips))
+    return false;
+  auto next = std::make_unique<Implementation>();
+  const std::vector<math::Matrix4> identity(parents.size());
+  if (!next->evaluator.Bind(1, parents, identity))
+    return false;
+  next->generation = generation;
+  next->schema_version = features.Schema()->version;
+  next->layout = *features.Layout();
+  implementation_ = std::move(next);
+  return true;
+}
+void MotionFeatureObserver::ResetHistory() noexcept {
+  if (implementation_)
+    implementation_->previous.clear();
+}
+std::uint64_t MotionFeatureObserver::Generation() const noexcept {
+  return implementation_ ? implementation_->generation : 0;
+}
+const MotionFeatureLayout *MotionFeatureObserver::Layout() const noexcept {
+  return implementation_ ? &implementation_->layout : nullptr;
+}
+bool MotionFeatureObserver::HasObservation() const noexcept {
+  return implementation_ && !implementation_->previous.empty();
+}
+std::optional<MotionFeatureObservation>
+MotionFeatureObserver::Observe(std::span<const JointPose> local_poses,
+                               std::span<const FeaturePoint> trajectory, std::uint64_t tick,
+                               double seconds) {
+  if (!implementation_ || (last_tick_ && tick <= *last_tick_) || !std::isfinite(seconds) ||
+      seconds < 0 || seconds > 1 || (seconds > 0 && seconds < 1e-6) ||
+      (!HasObservation() && seconds != 0) ||
+      trajectory.size() != implementation_->layout.trajectory_seconds.size())
+    return std::nullopt;
+  auto evaluator = implementation_->evaluator;
+  const auto frame = evaluator.Update(1, local_poses, 0);
+  if (!frame)
+    return std::nullopt;
+  std::vector<FeaturePoint> points;
+  points.reserve(implementation_->layout.joints.size());
+  for (const auto joint : implementation_->layout.joints) {
+    const auto &matrix = frame->skinning_matrices[joint];
+    points.push_back({matrix[3], matrix[7], matrix[11]});
+  }
+  const std::span<const FeaturePoint> old = seconds == 0 ? points : implementation_->previous;
+  auto features = Extract(
+      points, old, seconds == 0 ? implementation_->layout.derivative_seconds : float(seconds),
+      trajectory);
+  if (!features)
+    return std::nullopt;
+  MotionFeatureObservation result{Generation(), tick, implementation_->schema_version,
+                                  std::move(*features)};
+  implementation_->previous = std::move(points);
+  last_tick_ = tick;
+  return result;
+}
 } // namespace nexora::animation
