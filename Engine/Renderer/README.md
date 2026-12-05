@@ -791,7 +791,10 @@ already accepted are not rolled back. Collect/Wait/move/destruction retain their
 lifetime; default null pool, synchronous Execute and both dependency modes preserve behavior.
 
 No SDK/module/dependency/stable C ABI changes; C++ modules must rebuild for the appended options and
-new exported class. [Model/native validation](../../Tests/Renderer/texture-pool-validation.md) is
-authored; manual native acceptance is pending. This is compatible-object reuse after completion,
+new exported class. [Model/native validation](../../Tests/Renderer/texture-pool-validation.md) passed ✅548 required executions at `7ad04fb7` in
+[manual Action 47494490358](https://github.com/jimlee1972/Nexora/actions/runs/47494490358),376 regular plus172 focused, zero selected skips/failures/errors.
+Four actual Vulkan/lavapipe and DX12/WARP profiles and two macOS compilation/offline profiles passed;
+the [source-bound receipt](../../Tests/Hardening/texture-pool-native-acceptance-2026-12-05.json) retains ten verified ZIP/source/recipe/
+JUnit/SDK/shader/proof identities and106 selected canonical hashes (17 shared inputs). This is compatible-object reuse after completion,
 with no heap aliasing, concurrent shared images, separate Queue/family/GPU waits or full GFX,
 physical/Metal GPU/performance acceptance.
