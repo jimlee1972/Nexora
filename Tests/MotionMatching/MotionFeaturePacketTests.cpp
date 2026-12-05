@@ -111,7 +111,7 @@ void Crc(std::vector<std::uint8_t> &bytes) {
     for (unsigned i = 0; i < 8; ++i)
       crc = (crc >> 1) ^ (0xedb88320U & (0U - (crc & 1U)));
   }
-  Set(bytes, 16, ~crc);
+  Set(bytes, 16, crc ^ 0xffffffffU);
 }
 void Limits() {
   const std::array clips{Clip()};
