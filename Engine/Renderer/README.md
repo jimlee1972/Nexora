@@ -748,6 +748,9 @@ assets must outlive it. No pool/facade, callback or graph object is retained.
 Default CpuWait keeps completion-before-dependent-callback behavior; synchronous Execute and
 external-owner execution keep their contracts. This C++ options/capabilities change requires module
 rebuilds; stable C ABI, module dependencies and SDKs are unchanged. Source-bound model, native pixel
-and compute-to-indirect [validation](../../Tests/Renderer/gpu-ordered-graph-validation.md) is authored;
-manual native acceptance is pending. Separate queues/families/GPU waits, aliasing, allocator/texture
+and compute-to-indirect [validation](../../Tests/Renderer/gpu-ordered-graph-validation.md) passed ✅536 required executions at `353a296d` in
+[manual Action 47491653160](https://github.com/jimlee1972/Nexora/actions/runs/47491653160),374 regular plus162 focused, zero selected skips/failures/errors.
+Four actual Vulkan/lavapipe and DX12/WARP profiles and two macOS compilation/offline profiles passed;
+the [source-bound receipt](../../Tests/Hardening/gpu-ordered-graph-native-acceptance-2026-12-05.json) retains ten verified ZIP/source/recipe/
+JUnit/SDK/shader/proof identities and106 selected canonical hashes (17 shared inputs). Separate queues/families/GPU waits, aliasing, allocator/texture
 pooling, full parallel/performance and physical/Metal device acceptance remain open.

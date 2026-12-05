@@ -1519,11 +1519,15 @@ The deployment-isolation correction passes full Development224/224,zero failures
 > full parallel/V2-M3/V2-GFX and physical/Metal-device/performance gates stay open.
 
 
-> **GPU ordered RenderGraph DAG — implemented, native acceptance pending:**
+> **✅ GPU ordered RenderGraph DAG — cloud reference accepted:**
 > Explicit deferred-only `GpuOrdered` mode uses admitted Graphics/Compute lists on one native queue.
 > Up to64 passes record/submit dependencies without intermediate CPU completion waits; default
 > CpuWait callbacks and synchronous Execute remain unchanged. Capacity pressure refuses; error or
 > cancellation drains accepted work before resource release. Final execution owner collects commands
 > before transient textures. Model, actual native color pixels and compute-to-indirect CPU oracle are
-> authored; [validation](../../Tests/Renderer/gpu-ordered-graph-validation.md) pending manual Action.
+> accepted at `353a296d` in manual Action `47491653160`:374 regular plus162 focused,536required,
+> zero selected skips/failures/errors. Four actual Vulkan/lavapipe and DX12/WARP profiles and two macOS
+> compilation/offline profiles passed. Ten ZIP/source/recipes/JUnit/SDK/shader/proof identities and106
+> selected canonical source hashes, including17 shared inputs, independently verified;
+> [validation](../../Tests/Renderer/gpu-ordered-graph-validation.md) preserves the source-bound receipt.
 > Separate queues/families/GPU waits/aliasing, full parallel/performance and physical gates stay open.

@@ -1388,4 +1388,7 @@ shared64 pending slots; capacity refusal retains normal error/drain ownership. I
 pipelines and device lifetime remain caller obligations until final completion/collection. Separate
 native queue/family transfers, timeline GPU waits and aliasing are not implied. See the
 [Renderer contract](../Renderer/README.md#gpu-ordered-deferred-dependencies) and
-[pending manual acceptance](../../Tests/Renderer/gpu-ordered-graph-validation.md).
+[accepted cloud reference](../../Tests/Renderer/gpu-ordered-graph-validation.md): ✅536 required
+executions at `353a296d` in [manual Action 47491653160](https://github.com/jimlee1972/Nexora/actions/runs/47491653160),374 regular plus162 focused,
+zero selected skips/failures/errors; four actual native Vulkan/DX12 software profiles and two macOS
+compilation/offline profiles. The [receipt](../../Tests/Hardening/gpu-ordered-graph-native-acceptance-2026-12-05.json) retains original evidence.
