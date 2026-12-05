@@ -753,3 +753,9 @@ wire/process oracle and real UDP/DTLS/two-process complete-view transitions/loss
 Eight14-source graphs, ten ZIP identities and268 canonical hashes(62 view inputs), plus five controls
 and configured OpenSSL identities, independently checked in the
 [source-bound receipt](../../Tests/Hardening/entity-view-native-acceptance-2026-12-05.json). Focused Windows/macOS scopes are separate. Production/platform/physical/full replication integration remains open.
+
+The optional [replicated transform World](../NetworkIntegration/README.md#owned-replicated-transform-world)
+now supplies a typed TRS schema and atomic actual Runtime entity/local-ID lifecycle above NEV1.
+It owns a dedicated client Play World; neither Network nor Runtime acquires a reverse dependency.
+[Validation](../../Tests/Runtime/replicated-world-validation.md) is pending manual cloud acceptance.
+Generic reflected components, separate GameWorld application and renderer-free hosting remain open.

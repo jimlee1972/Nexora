@@ -116,3 +116,54 @@ transactional admission/numeric failure/epoch/tick/revision limits, and actual U
 replay/gap refusal. All four regular profiles passed eight configured graph/stripping proofs.
 Focused Windows/macOS regressions have separate scope and do not execute this Runtime owner.
 Non-Linux/device, physical/production/Jolt/historical rollback and full V2-M6 remain separate.
+
+## Owned replicated transform World
+
+ReplicatedTransformWorld owns one dedicated active persistent Play scene and at most64 transform-
+only root entities, with the existing EntityViewLimits and generation high-water receiver. It has no
+mutable World escape, authored-scene pointer, resource binding, callback or worker. Network and
+Runtime keep their separate dependency directions; this optional bridge now has two sources. Like
+the character bridge, it is stripped for headless/Dedicated or disabled Network/Simulation, retaining
+the prior renderer-free server closure rather than adding a server physics/scene backend.
+
+ReplicatedTransformSchema is exact ID0x3152544e/version1 with required Bytes field1 named transform.
+That value contains exactly80 little-endian IEEE754 binary64 bytes: position x/y/z, quaternion
+x/y/z/w and scale x/y/z. Positions must be finite within+/-1e9; quaternion components are finite
+within+/-1e6 and have a usable nonzero length; scale absolute values lie in[1e-6,1e6], so mirrored and
+nonuniform scales are supported. Encode/Decode validate and normalize rotation through Runtime.
+Negative zero is preserved where normalization does not change it. Malformed size, NaN/Infinity,
+singular scale/quaternion or range failure refuses with no output mutation. Unknown NEV1 fields
+remain owning in Current() and do not become arbitrary Runtime components. This is a scoped typed
+schema, not reflected field generation or a cross-platform bitwise simulation claim.
+
+Apply first decodes and fences the complete view, validates every typed transform, clones its bounded
+owned World, prepares complete local binding/change vectors, destroys departing roots, creates new
+roots and applies Runtime::World::SetTransforms on that private staged copy. Only then does the
+EntityViewReceiver admit the original bytes. Any typed refusal, World failure, stale generation,
+history exhaustion or allocation exception discards staged state, preserving the live World, current
+view/history/fences, bindings and local ID watermark. After receiver admission, static assertions
+prove World/vector publication and returned changes move without throwing. All calls/destruction
+are externally serialized; no observer or callback runs between these publication steps. Source
+bytes may alias a retained opaque Current() field because all reads finish before its replacement.
+
+The same exact network generation retains its local entity ID across field updates. Replacement or
+interest departure removes the old local entity; same-generation re-entry creates a fresh monotonic
+Runtime ID. Network and peer-local IDs are independent namespaces. Resolve works both ways and never
+revives departed local IDs. Owning changes outlive publication/reset/destruction; World(), Bindings()
+and Current() are borrowed only until the next successful mutation or destruction. Scene() is a
+copied stable scene ID. World::SceneWorldPoses supplies owning actual Runtime poses for consumers.
+Any accepted publication replaces the owned World and expires all its old storage borrows.
+
+ResetEpoch stages complete root removal, then resets the receiver and publishes with nonthrowing
+moves. It accepts only a strictly newer nonzero host-negotiated epoch, clears entities/bindings/view/
+history and preserves the active scene and local World ID watermark. Allocation failure preserves
+all prior state. Epoch/frame terminal values never wrap; Runtime identity exhaustion propagates
+before publication and requires a fresh owner/local-handle namespace. The host still authenticates,
+schedules and routes complete messages and coordinates other owners' epochs explicitly. No hidden
+transport polling, visual interpolation, gameplay events, component resources, physics/audio bindings
+or mutation of a separate GameWorld occurs. World copies, typed vectors, duplicate decode and
+receiver/history/change staging are bounded additional memory; no hard RSS/no-allocation guarantee.
+
+[Replicated World validation](../../Tests/Runtime/replicated-world-validation.md) awaits authorized
+manual cloud acceptance. Production/platform/physical/full replication and renderer-free World
+hosting remain open.

@@ -1531,3 +1531,19 @@ Close/reopen preserves the hook; explicitly clear it before retiring its context
 Runtime dependency is added. Optional AudioPlayback owns bounded prepared room returns through this
 hook. [Native auxiliary validation](../../Tests/AudioPlayback/auxiliary-validation.md) passed ✅370 selected
 Linux executions at `871185aa` in manual Action `47483695762`, zero selected skips/failures/errors.
+
+## Network-owned transform view World
+
+The optional [NetworkIntegration replicated transform owner](../NetworkIntegration/README.md#owned-replicated-transform-world)
+applies complete NEV1 views to its own bounded active Play scene through existing World creation,
+command destruction and atomic SetTransforms. It stages a copied World and independent generational/
+local-ID bindings before receiver admission, then publishes only with proven nonthrowing moves.
+Same-generation updates retain local IDs; departure/replacement removes them and re-entry gets a
+fresh monotonic ID. Epoch reset preserves the World identity watermark. Observations are const and
+borrowed until successful publication; SceneWorldPoses returns an owning observation.
+
+This higher-level owner does not mutate an unrelated GameWorld or attach resources, hierarchy,
+physics or audio, and Runtime acquires no Network dependency. Client-only scope and headless/
+Dedicated stripping remain as declared by the existing bridge option.
+[Validation](../../Tests/Runtime/replicated-world-validation.md) is pending authorized manual cloud
+acceptance; production/platform/physical and complete scene replication remain open.

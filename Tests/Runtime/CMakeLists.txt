@@ -123,6 +123,31 @@ else()
 endif()
 
 if(NEXORA_ENABLE_NETWORK_RUNTIME_BRIDGE)
+  add_executable(NexoraReplicatedWorldTests ReplicatedWorldTests.cpp)
+  target_include_directories(NexoraReplicatedWorldTests PRIVATE "${PROJECT_SOURCE_DIR}/Tests/Network")
+  target_link_libraries(NexoraReplicatedWorldTests PRIVATE Nexora::NetworkIntegration)
+  nexora_apply_defaults(NexoraReplicatedWorldTests)
+  add_test(NAME runtime.v2_m6_replicated_world COMMAND NexoraReplicatedWorldTests model)
+  add_test(NAME runtime.v2_m6_replicated_world_limits COMMAND NexoraReplicatedWorldTests limits)
+  add_test(NAME runtime.v2_m6_replicated_world_wire_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/ReplicatedWorldWireProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraReplicatedWorldTests>")
+  add_executable(NexoraReplicatedWorldNativeTests ReplicatedWorldNativeTests.cpp)
+  target_include_directories(NexoraReplicatedWorldNativeTests PRIVATE "${PROJECT_SOURCE_DIR}/Tests/Network")
+  target_link_libraries(NexoraReplicatedWorldNativeTests PRIVATE Nexora::NetworkIntegration)
+  nexora_apply_defaults(NexoraReplicatedWorldNativeTests)
+  add_test(NAME runtime.v2_m6_replicated_world_udp COMMAND NexoraReplicatedWorldNativeTests udp)
+  add_test(NAME runtime.v2_m6_replicated_world_dtls COMMAND NexoraReplicatedWorldNativeTests dtls)
+  add_test(NAME runtime.v2_m6_replicated_world_udp_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/ReplicatedWorldProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraReplicatedWorldNativeTests>")
+  add_test(NAME runtime.v2_m6_replicated_world_dtls_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/ReplicatedWorldProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraReplicatedWorldNativeTests>" --secure)
+  set_tests_properties(runtime.v2_m6_replicated_world runtime.v2_m6_replicated_world_limits
+    runtime.v2_m6_replicated_world_wire_process runtime.v2_m6_replicated_world_udp
+    runtime.v2_m6_replicated_world_dtls runtime.v2_m6_replicated_world_udp_process
+    runtime.v2_m6_replicated_world_dtls_process PROPERTIES TIMEOUT 60 SKIP_RETURN_CODE 77)
   add_executable(NexoraCharacterPredictionTests CharacterPredictionTests.cpp)
   target_link_libraries(NexoraCharacterPredictionTests PRIVATE Nexora::NetworkIntegration)
   nexora_apply_defaults(NexoraCharacterPredictionTests)
