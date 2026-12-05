@@ -348,6 +348,8 @@ struct LayoutBuilder final {
         auto upper = std::upper_bound(keys.begin(), keys.end(), cluster);
         const auto first_byte = bytes[run.begin] + cluster;
         const auto last_byte = upper == keys.end() ? bytes[run.end] : bytes[run.begin] + *upper;
+        packet->clusters_.push_back(
+            {first_byte, last_byte, line, run.rtl ? gx : start_x, run.rtl ? start_x : gx});
         packet->carets_.push_back({first_byte, line, run.rtl ? gx : start_x, config.baseline_y});
         packet->carets_.push_back({last_byte, line, run.rtl ? start_x : gx, config.baseline_y});
         at = next;

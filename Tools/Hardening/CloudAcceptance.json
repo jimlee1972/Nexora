@@ -133,7 +133,9 @@
         "runtime.v2_m8_animation_transition_policy",
         "runtime_text.paragraph_editing",
         "runtime_text.paragraph_editing_limits",
-        "runtime.v1_m7_input_ui_localization"
+        "runtime.v1_m7_input_ui_localization",
+        "runtime_text.paragraph_edit_view",
+        "runtime_text.paragraph_edit_view_limits"
       ]
     },
     "headless": {

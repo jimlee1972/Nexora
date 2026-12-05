@@ -1,5 +1,13 @@
 # Nexora 圖形化 Editor Roadmap
 
+### Owning paragraph presentation 整合：當前原生驗收待完成
+
+Main935／936新增擁有paragraph編輯顯示快照及CPU indexed selection／glyph／preedit／caret packet，保留實際native cluster幾何、bidi空隙與host surface／texture權限。上游6d58541a／手動47454913365獨立通過306項必要Linux執行（每種link mode各110 client／43 headless），無必要案例略過或失敗。四份原始報告核對十項實際三來源／private ICU／無反向相依／stripping graph與十個presentation輸入雜湊。兩組啟用client通過十項model／七項limit，涵蓋獨立native Latin／RTL量測與public indexed CPU取樣／tint／source-over像素、繪製次序／scissor、來源不變、preedit與擁有權／拒絕案例。Doc936的9f087233／手動47455966089通過38項唯讀guard及306個原始案例；28個Git輸入、附件中繼資料與功能／文件受測及合併tree一致。實際GPU／display／mobile／OS IME、影像附件檢視及完整M9仍未完成。
+
+自身43個optional預期常數型別及四個分開宣告容量直接繼承，沒有新增C++修改；對最新main的完整正規化核對保留數值、斷言、輸入、字串、class export、double exit上限1024、API及演算法。已凍結98b26c5a／完整47453242934保留已核對302項Cloud、三平台mimalloc、兩組Windows編譯步驟成功及Windows Vulkan實際編譯控制／原生導覽。Main更新後停止其PR推進，未執行過時來源的五項交付audit或更動來源。所有原始失敗保持分離且仍為失敗，包括原因未分類、原始2秒界限不變的29c macOS shader版本探測。
+
+此整合來源仍須完整26／23／3、Windows七案例pair／Mac shader實際成功、依序五項各55個guard原始收集、最終25項文件／當前head唯讀檢查、必要審查與最新main／head的自身PR858交付檢查。實體／影像／native2x／clean-host／project-switch／完整parent、流程6/9、Editor0/8及TwoD9/11均未改動；保留其他人的認領。
+
 ### 當前 state／layer 整合：原生驗收待完成（2026-12-05）
 
 最新 main933／934保留已交付的typed state、masked layer clock、global transition／normalized exit及grapheme-safe paragraph／range IME編輯。已獨立核對paragraph來源1df33e3c的Linux302項執行及38項唯讀文件guard，包含十個輸入雜湊、兩組實際11項model／8項limit報告與四組十項graph／兩個來源／private ICU／無反向相依／stripping證據。上游參考證據不代表此Editor來源或實體／OS IME／完整M8／M9驗收通過。

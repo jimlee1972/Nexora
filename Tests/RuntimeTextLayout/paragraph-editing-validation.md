@@ -37,3 +37,8 @@ all prior paragraph/state/layer/codec/navigation/network integration proofs rema
 Only exact source-content freshness is checked; host viewport/font/layout generation, visual bidi
 arrow affinity, internal-ligature positions, highlight/preedit rendering, input/focus/OS IME,
 clipboard/redo/rich styles, physical/mobile and complete V1/V2 UI milestones remain open.
+
+The later edit-presentation integration keeps the above302-case receipt bound to its original
+source. Current manual selection is306 cases, with ten configured **three-source** layout graphs;
+the view/old-edit proof markers and all ten editing hashes remain independently required. See
+[presentation validation](edit-presentation-validation.md). Editing mutation semantics remain unchanged.

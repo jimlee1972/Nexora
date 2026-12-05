@@ -7670,3 +7670,13 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 四組 ZIP／source／recipe／JUnit／SDK／font／proof、二十五份選定雜湊與實際十組雙來源 layout
 > graph 均已獨立核對，見[契約與驗證](../../Tests/RuntimeTextLayout/paragraph-editing-validation.md)。
 > 視覺游標親和／選取與預編輯繪製、Rich Style、OS IME／裝置及完整 V2-M9 維持開放。
+
+> **✅ 擁有式段落編輯呈現 — Linux 參考已驗收：**
+> 目前編輯快照可投影預編輯文字而不提交；真實 shaping 群集邊界產生選取底色、明確雙向／換行／
+> 連字游標親和與預編輯底線，整合為單一擁有式索引 UiDrawData。白色／字形 ID、索引重排、
+> 繪製順序、實體裁切、配額／錯誤及字型／編輯器／buffer 解構生命週期維持 host／surface 權責。
+> 實際獨立原生度量及索引 Quad CPU 像素、雙向空隙／部分連字／預覽／生命週期／拒絕案例；
+> 已於 `6d58541a` 手動 Action `47454913365` 通過全部306項，零選定跳過／失敗／錯誤。
+> 四組 ZIP／source／recipe／JUnit／SDK／font／proof、二十八份選定雜湊與實際十組三來源／
+> private ICU／裁切 graph 均已獨立核對，見[契約與驗證](../../Tests/RuntimeTextLayout/edit-presentation-validation.md)。
+> GPU／顯示／OS IME、視覺鍵盤／Rich 屬性／換行選取標記及完整 V2-M9 維持開放。

@@ -25,5 +25,14 @@ if(NEXORA_ENABLE_RUNTIME_TEXT_LAYOUT)
     "${NEXORA_LAYOUT_SERIF_FONT}" "${NEXORA_LAYOUT_SANS_FONT}")
   add_test(NAME runtime_text.paragraph_editing_limits COMMAND NexoraParagraphEditingTests limits)
   set_tests_properties(runtime_text.paragraph_editing runtime_text.paragraph_editing_limits PROPERTIES TIMEOUT 60)
+  add_executable(NexoraParagraphEditPresentationTests EditPresentationTests.cpp)
+  target_link_libraries(NexoraParagraphEditPresentationTests PRIVATE Nexora::RuntimeTextLayout)
+  nexora_apply_defaults(NexoraParagraphEditPresentationTests)
+  add_test(NAME runtime_text.paragraph_edit_view COMMAND NexoraParagraphEditPresentationTests
+    "${NEXORA_LAYOUT_SERIF_FONT}" "${NEXORA_LAYOUT_SANS_FONT}")
+  add_test(NAME runtime_text.paragraph_edit_view_limits COMMAND NexoraParagraphEditPresentationTests
+    "${NEXORA_LAYOUT_SERIF_FONT}" "${NEXORA_LAYOUT_SANS_FONT}" limits)
+  set_tests_properties(runtime_text.paragraph_edit_view runtime_text.paragraph_edit_view_limits PROPERTIES TIMEOUT 60)
+
 
 endif()

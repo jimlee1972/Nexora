@@ -380,5 +380,43 @@
     "rendered_images_inspected": false,
     "native_OS_2x": false,
     "full_parent_accepted": false
+  },
+  "paragraph_presentation_latest_main_pre_dispatch": {
+    "state": "latest935/936 owning paragraph presentation integrated; current-source full native pending",
+    "expected_main": "05b27da2375067e6637f158eacee4c50b6bf459c",
+    "upstream_native_source": "6d58541af8c52a2aebeabfdc0e1406d9f68f3fc0",
+    "upstream_native_run": 47454913365,
+    "upstream_regular_cases": 306,
+    "upstream_original_cloud_logs_verified": 4,
+    "upstream_presentation_hashes": 10,
+    "upstream_model_flags": 10,
+    "upstream_limits_flags": 7,
+    "upstream_documentation_head": "9f087233186212ffe12bc4f0f70ae8bae24927c1",
+    "upstream_documentation_audit": 47455966089,
+    "upstream_readonly_guards": 38,
+    "upstream_receipt_hashes_verified": 28,
+    "recipe_sha256": "8227d63a811f5630020ba28e9f4a97df9e0744c48976a002d615309dee0aca15",
+    "own_typed_expected_literals": {
+      "player": 12,
+      "state_policy": 24,
+      "layers": 7
+    },
+    "own_separate_exported_capacity_declarations": 4,
+    "all_original_values_predicates_inputs_strings_algorithms_exports_and_capacities_preserved": true,
+    "preceding_frozen_source": "98b26c5a610006eacbec097affa240ddd5c7565a",
+    "preceding_full_run": 47453242934,
+    "preceding_verified_cloud_cases": 302,
+    "preceding_verified_mimalloc_profiles": 3,
+    "preceding_Windows_compile_steps_passed": 2,
+    "preceding_Windows_Vulkan_compiled_controls_and_tour_passed": true,
+    "preceding_whole_full_current_source_accepted": false,
+    "preceding_main_advance_stopped_promoter": true,
+    "new_source_full_dispatched": false,
+    "current_source_native_qualified": false,
+    "local_native_execution": false,
+    "primary_artifact_payloads_or_rendered_images_inspected": false,
+    "physical_clean_host": false,
+    "native_OS_2x": false,
+    "full_parent_accepted": false
   }
 }
