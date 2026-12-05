@@ -2934,9 +2934,11 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > private ICU／裁切 graph 均已獨立核對，見[契約與驗證](../../Tests/RuntimeTextLayout/edit-presentation-validation.md)。
 > GPU／顯示／OS IME、視覺鍵盤／Rich 屬性／換行選取標記及完整 V2-M9 維持開放。
 
-> **Runtime 段落視覺導覽 — 待手動原生驗收：**
+> **✅ Runtime 段落視覺導覽 — Linux 參考已驗收：**
 > 既有可選 RuntimeTextLayout 保留實際點選／移動的原生游標幾何，加入視覺左右／上下／實體行首尾、
 > 選取延伸／收合及垂直目標 X。精確重排回退、預編輯排除與呈現親和共用原生群集邊界，
 > 不修改來源／歷史。實際雙向／換行／連字／點選繪製／垂直、1024步重播及配額拒絕案例
-> 已選入310項雲端 recipe；尚未執行本機原生測試，見[契約與驗證](../../Tests/RuntimeTextLayout/visual-navigation-validation.md)。
+> 已於 `68980847` 手動 Action `47457804148` 通過310項，零選定跳過／失敗／錯誤。
+> 四組 ZIP／source／recipe／JUnit／SDK／font／proof、二十九份選定雜湊與實際十組三來源／
+> private ICU／裁切 graph 均已獨立核對，見[契約與驗證](../../Tests/RuntimeTextLayout/visual-navigation-validation.md)。
 > GPU／顯示／OS IME、Rich 屬性／平台鍵盤政策及完整 V2-M9 維持開放。
