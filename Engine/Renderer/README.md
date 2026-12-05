@@ -829,7 +829,10 @@ transient objects and planned extra reused lifetimes, independently from the poo
 allocation counters. Default separate allocation and reuse can execute the same compiled graph.
 
 No SDK/module/dependency/stable C ABI change; rebuild C++ modules for appended options/statistics.
-[Model/native validation](../../Tests/Renderer/transient-lifetime-validation.md) is authored; manual
-native acceptance is pending. This reuses the same RHI texture object, not distinct resources sharing
+[Model/native validation](../../Tests/Renderer/transient-lifetime-validation.md) passed ✅560 required executions at `0cece817` in
+[manual Action 47497297227](https://github.com/jimlee1972/Nexora/actions/runs/47497297227),378 regular plus182 focused, zero selected skips/failures/errors.
+Four actual Vulkan/lavapipe and DX12/WARP profiles and two macOS compilation/offline profiles passed;
+the [source-bound receipt](../../Tests/Hardening/transient-lifetime-native-acceptance-2026-12-05.json) retains ten verified ZIP/source/recipe/
+JUnit/SDK/shader/proof identities and106 selected canonical hashes (17 shared inputs). This reuses the same RHI texture object, not distinct resources sharing
 placed/native heaps. Heap aliasing barriers, independent queues/families/GPU waits, broad/full GFX,
 physical/Metal GPU/performance and native heap/VRAM budget acceptance remain separate.
