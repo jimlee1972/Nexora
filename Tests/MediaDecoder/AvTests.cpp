@@ -362,7 +362,9 @@ void Http(const std::string &base, const std::filesystem::path &root) {
     std::uint64_t voice = 0;
     const auto delay = static_cast<std::uint64_t>(
         std::ceil(result->audio_presentation_time * result->audio.sample_rate));
-    const auto end = delay + m.audio_frames + 64;
+    const auto last_video_sample = static_cast<std::uint64_t>(
+        std::ceil(result->video.frames.back().presentation_time * result->audio.sample_rate));
+    const auto end = std::max(delay + m.audio_frames, last_video_sample) + 64;
     runtime::presentation::VideoPlayer player(1);
     std::size_t queued = 0, shown = 0;
     bool started = false;
