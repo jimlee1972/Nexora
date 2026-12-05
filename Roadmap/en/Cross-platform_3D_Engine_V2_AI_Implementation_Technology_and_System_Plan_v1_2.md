@@ -3230,13 +3230,16 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > production cook/warping, physical/performance and full V2-M8 remain open.
 
 
-> **CPU Motion Matching feature baking — implemented, native acceptance pending:**
+> **✅ CPU Motion Matching feature baking — cloud reference accepted:**
 > The existing optional module now owns a bounded baker from compressed in-place hierarchical
 > poses, backward joint-relative velocities and clamped/unwrapped root horizons into the existing
 > canonical weighted PoseDatabase. Owned layout/schema/table publication is transactional; query
 > packing removes each root origin, float32 times obey playback bounds, and source/work quotas
 > retain prior views on refusal. [Validation](../../Tests/MotionMatching/feature-bake-validation.md)
-> requires independent byte/analytic features,65536 records, layout/work/overflow/source limits,
-> Linux/Windows/macOS CPU execution, configured two-source stripping/no-reverse graphs and2048
-> actual character/physics ticks. No new SDK/module/stable ABI/cooked format; production cooking,
+> passed 614 required executions at `de4a23dd` in manual Action `47509464366`
+> (390 regular + 224 focused), zero selected skips/failures/errors. Byte/analytic/capacity CPU suites
+> passed both regular clients and six Linux/Windows/macOS focused profiles; both Linux clients executed
+> generated-table/2048-character/physics proofs. All four regular profiles passed ten two-source matching
+> and 12 character configured graphs; GPU regressions/offline Metal remain separate. Ten artifact
+> identities and 139 canonical source hashes (28 feature inputs) independently verified. No new SDK/module/stable ABI/cooked format; production cooking,
 > rotation/quality/training/GPU, physical/performance and full MotionMatching/V2-M8 remain open.
