@@ -589,3 +589,52 @@ inputs), plus five controls and configured OpenSSL imported-manifest/file/header
 independently verified in the [source-bound receipt](../../Tests/Hardening/datagram-pacing-native-acceptance-2026-12-05.json).
 Focused Windows/macOS scopes are separate. Physical/platform/production/adaptive-congestion and full
 V2 networking gates remain open.
+
+## Optional adaptive reliable datagram control
+
+CreateAdaptiveDatagramTransport (DatagramCongestion.h) explicitly opts one socket/peer owner into
+ACK-driven reliable packet control. It returns IAdaptiveDatagramTransport with an owning value
+CongestionState query. The original factory, DatagramTransportOptions layout, INetTransport vtable,
+wire formats, C ABI, module dependencies, SDK and14-source Network list stay unchanged. The new
+factory consumes its socket even on refusal. Options are copied; all operations and destruction
+are externally serialized, with the caller still driving Advance. No callback, worker, clock query,
+new queue or borrowed observer is added.
+
+Controls require initial window1..maximum, maximum2..64, slow-start threshold2..maximum, minimum
+RTO1..maximum RTO<=60000ms; the initial transport retry interval must lie in that range. A successful
+reliable first socket acceptance starts flight ownership and the oldest timer. Only matching ACKs
+for actually sent records release flight and grow the window. Duplicate/zero/future/unsent/wrong-peer
+or malformed ACKs do not advance control. Unreliable Data and low-level ACK/Ping/Pong/Close do not
+consume reliable flight slots. Queue/receive/per-advance work bounds still apply separately.
+
+Only first-attempt ACKs sample RTT (Karn exclusion after any retry). Samples clamp to1..maximum RTO
+before multiplication. SRTT and RTTVAR use eighth-millisecond integers: first SRTT=sample and
+RTTVAR=sample/2; then variance=(3*variance+abs(old SRTT-sample))/4 before
+SRTT=(7*old SRTT+sample)/8, each floored in eighth units. RTO is the ceiling of
+SRTT+max(1ms,4*RTTVAR), clamped to configured bounds. The1ms clock-granularity term persists even
+when variance rounds to zero. Saturating historical counters never wrap.
+
+One timer follows the oldest outstanding reliable record. Its scheduled interval is captured when
+started; a selective ACK can update the current RTT estimate without changing that active interval
+or its start. ACK of the oldest starts a new interval for the remaining oldest flight. Only the
+oldest may retry after expiry. An accepted retry doubles max(current estimate,scheduled interval),
+capped at maximum RTO, sets the threshold to max(2,flight size/2), resets the window to1 and starts
+one new timer. A repeated Advance at the same time cannot duplicate a timeout. ACKs through the
+highest ID sent at that timeout drain old flight without increasing the window. Fresh ACKs grow
+one packet below threshold, then one packet per full window of ACK credit, up to maximum. Existing
+flight can exceed the reduced window while draining; it is never forcibly forgotten.
+
+Optional Data pacing continues to charge accepted first sends and retries. Window/token waiting
+and socket refusal commit no send attempts, timeout events, timers or flight. The original static
+pacing ordering still applies. Send means bounded admission, not network emission or delivery.
+Hosts coordinate the window, queues, pacing, retry-attempt budget, reassembly and session timeouts;
+the new factory does not silently change those policies. CongestionState separates current RTO,
+scheduled interval, oldest ID, queued versus in-flight count, peaks, samples, ACKs and retries.
+Close releases queued/flight state and retains historical values. At an exhausted terminal clock,
+continued progress needs a fresh transport/clock namespace.
+
+[Adaptive validation](../../Tests/Network/datagram-congestion-validation.md) is pending manually
+initiated cloud acceptance. This bounded reliable control does not provide TCP/QUIC interoperability,
+fast retransmit, ECN, unreliable traffic fairness, total-egress limits, cross-peer fairness or a
+realtime delivery guarantee. DTLS record/IP/UDP overhead and handshake traffic remain additional.
+Other-platform/physical/production/full networking gates remain open.

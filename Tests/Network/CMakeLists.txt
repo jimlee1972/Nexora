@@ -93,6 +93,28 @@ add_test(NAME network.datagram_pacing_dtls_process
 set_tests_properties(network.datagram_pacing network.datagram_pacing_limits network.datagram_pacing_wire_process
   network.datagram_pacing_udp network.datagram_pacing_dtls network.datagram_pacing_udp_process network.datagram_pacing_dtls_process
   PROPERTIES TIMEOUT 50 SKIP_RETURN_CODE 77)
+add_executable(NexoraDatagramCongestionTests DatagramCongestionTests.cpp)
+target_link_libraries(NexoraDatagramCongestionTests PRIVATE Nexora::Network)
+nexora_apply_defaults(NexoraDatagramCongestionTests)
+add_test(NAME network.datagram_congestion COMMAND NexoraDatagramCongestionTests model)
+add_test(NAME network.datagram_congestion_limits COMMAND NexoraDatagramCongestionTests limits)
+add_test(NAME network.datagram_congestion_wire_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/DatagramCongestionWireProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraDatagramCongestionTests>")
+add_executable(NexoraDatagramCongestionNativeTests DatagramCongestionNativeTests.cpp)
+target_link_libraries(NexoraDatagramCongestionNativeTests PRIVATE Nexora::Network)
+nexora_apply_defaults(NexoraDatagramCongestionNativeTests)
+add_test(NAME network.datagram_congestion_udp COMMAND NexoraDatagramCongestionNativeTests udp)
+add_test(NAME network.datagram_congestion_dtls COMMAND NexoraDatagramCongestionNativeTests dtls)
+add_test(NAME network.datagram_congestion_udp_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/DatagramCongestionProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraDatagramCongestionNativeTests>")
+add_test(NAME network.datagram_congestion_dtls_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/DatagramCongestionProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraDatagramCongestionNativeTests>" --secure)
+set_tests_properties(network.datagram_congestion network.datagram_congestion_limits network.datagram_congestion_wire_process
+  network.datagram_congestion_udp network.datagram_congestion_dtls network.datagram_congestion_udp_process network.datagram_congestion_dtls_process
+  PROPERTIES TIMEOUT 50 SKIP_RETURN_CODE 77)
 add_test(NAME build.network_integration_profiles
   COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/Tools/Build/VerifyNetworkIntegrationProfiles.py"
     --root "${PROJECT_SOURCE_DIR}" --cmake "${CMAKE_COMMAND}")

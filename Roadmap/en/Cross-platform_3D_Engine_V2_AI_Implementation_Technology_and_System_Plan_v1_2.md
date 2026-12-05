@@ -3428,3 +3428,12 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > header identities, independently verified. Focused Windows/macOS scopes are separate. No new
 > module/SDK/source-count/Runtime/stable C ABI; total-egress/adaptive congestion/production/platform/
 > physical/full networking remain open.
+
+
+> **Optional adaptive reliable datagram control — cloud acceptance pending:**
+> Explicit new factory/interface adds bounded ACK-driven windows, fixed-point RTT/Karn estimates,
+> captured oldest timers, accepted-retry backoff and recovery drain; old factory/layout/base vtable/
+> wire/module/SDK remain unchanged. Actual socket traces, independent rational/process references,
+> paced UDP/DTLS/two-process snapshot recovery and all previous gates are registered in four Linux
+> profiles. [Validation](../../Tests/Network/datagram-congestion-validation.md) awaits the authorized
+> manual cloud run. No physical/production/full networking acceptance is claimed.

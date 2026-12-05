@@ -1,5 +1,5 @@
-#include "Nexora/Network/DatagramTransport.h"
 #include "NetworkInternal.h"
+#include "Nexora/Network/DatagramCongestion.h"
 
 #include <algorithm>
 #include <deque>
@@ -70,12 +70,20 @@ std::optional<Frame> Decode(std::span<const std::byte> bytes) {
   }
   return frame;
 }
-class DatagramTransport final : public INetTransport {
+class DatagramTransport final : public IAdaptiveDatagramTransport {
 public:
   DatagramTransport(std::unique_ptr<IDatagramSocket> socket, SocketEndpoint peer,
-                    DatagramTransportOptions options)
+                    DatagramTransportOptions options,
+                    std::optional<DatagramCongestionOptions> congestion = {})
       : socket_(std::move(socket)), peer_(std::move(peer)), options_(options),
-        data_credit_milli_(options.burst_data_bytes * 1000) {}
+        congestion_(congestion), data_credit_milli_(options.burst_data_bytes * 1000) {
+    state_.rto_milliseconds = options.retransmit_milliseconds;
+    if (congestion_) {
+      state_.enabled = true;
+      state_.window_packets = state_.peak_window_packets = congestion_->initial_window_packets;
+      state_.threshold_packets = congestion_->slow_start_threshold_packets;
+    }
+  }
   ~DatagramTransport() override { Close(); }
   bool Send(Packet packet) override {
     if (!IsOpen() || packet.payload.size() > MaximumDatagramPacketPayload ||
@@ -144,9 +152,17 @@ public:
         return;
       }
       if (frame->kind == Kind::Ack) {
-        std::erase_if(outgoing_, [&](const Outbound &entry) {
-          return entry.id == frame->reliable_id && entry.attempts != 0;
-        });
+        const auto found =
+            std::find_if(outgoing_.begin(), outgoing_.end(), [&](const Outbound &entry) {
+              return entry.id == frame->reliable_id && entry.attempts != 0;
+            });
+        if (found != outgoing_.end()) {
+          const bool was_oldest = congestion_ && found->id == oldest_flight_;
+          Acknowledged(found->id, found->attempts, found->last_sent);
+          outgoing_.erase(found);
+          if (was_oldest)
+            RestartOldestTimer();
+        }
         continue;
       }
       if (frame->packet.semantics != ChannelSemantics::ReliableOrdered) {
@@ -196,13 +212,20 @@ public:
     std::size_t sent = 0;
     for (auto at = outgoing_.begin();
          at != outgoing_.end() && sent < options_.max_datagrams_per_advance;) {
-      if (at->attempts != 0 && now_ - at->last_sent < options_.retransmit_milliseconds) {
+      if (at->attempts != 0 &&
+          (congestion_ ? at->id != oldest_flight_ || now_ - timer_start_ < timer_rto_
+                       : now_ - at->last_sent < options_.retransmit_milliseconds)) {
         ++at;
         continue;
       }
       if (at->attempts >= options_.max_send_attempts) {
         Close();
         return;
+      }
+      if (congestion_ && at->id && !at->attempts &&
+          state_.in_flight_packets >= state_.window_packets) {
+        ++at;
+        continue;
       }
       const auto data_charge = static_cast<std::uint64_t>(at->bytes.size()) * 1000;
       // Wait for the first eligible packet rather than letting small later packets consume its
@@ -217,6 +240,12 @@ public:
       if (at->id == 0) {
         at = outgoing_.erase(at);
       } else {
+        if (congestion_) {
+          if (!at->attempts)
+            FirstSent(at->id);
+          else
+            TimedOut();
+        }
         ++at->attempts;
         at->last_sent = now_;
         ++at;
@@ -240,10 +269,96 @@ public:
     outgoing_.clear();
     reordered_.clear();
     received_.clear();
+    state_.in_flight_packets = 0;
+    oldest_flight_ = 0;
   }
   bool IsOpen() const noexcept override { return open_ && socket_->IsOpen(); }
+  DatagramCongestionState CongestionState() const noexcept override {
+    auto state = state_;
+    state.queued_packets = static_cast<std::uint32_t>(outgoing_.size());
+    state.oldest_reliable_id = oldest_flight_;
+    state.timer_rto_milliseconds = oldest_flight_ ? timer_rto_ : 0;
+    return state;
+  }
 
 private:
+  static void Count(std::uint64_t &value) noexcept {
+    if (value != std::numeric_limits<std::uint64_t>::max())
+      ++value;
+  }
+  void FirstSent(std::uint64_t id) noexcept {
+    if (!state_.in_flight_packets) {
+      oldest_flight_ = id;
+      timer_start_ = now_;
+      timer_rto_ = state_.rto_milliseconds;
+    }
+    ++state_.in_flight_packets;
+    state_.peak_in_flight_packets =
+        std::max(state_.peak_in_flight_packets, state_.in_flight_packets);
+    highest_sent_ = std::max(highest_sent_, id);
+  }
+  void RestartOldestTimer() noexcept {
+    oldest_flight_ = 0;
+    timer_start_ = now_;
+    timer_rto_ = state_.rto_milliseconds;
+    for (const auto &entry : outgoing_)
+      if (entry.id && entry.attempts) {
+        oldest_flight_ = entry.id;
+        break;
+      }
+  }
+  void Acknowledged(std::uint64_t id, std::uint32_t attempts, std::uint64_t sent) noexcept {
+    if (!congestion_)
+      return;
+    --state_.in_flight_packets;
+    Count(state_.acknowledged_packets);
+    if (attempts == 1) {
+      const auto sample =
+          std::clamp(now_ - sent, std::uint64_t{1}, congestion_->maximum_retransmit_milliseconds) *
+          8;
+      auto &mean = state_.srtt_eighth_milliseconds;
+      auto &variance = state_.rttvar_eighth_milliseconds;
+      if (!mean) {
+        mean = sample;
+        variance = sample / 2;
+      } else {
+        const auto error = mean > sample ? mean - sample : sample - mean;
+        variance = (3 * variance + error) / 4;
+        mean = (7 * mean + sample) / 8;
+      }
+      state_.rto_milliseconds =
+          std::clamp((mean + std::max(std::uint64_t{8}, 4 * variance) + 7) / 8,
+                     congestion_->minimum_retransmit_milliseconds,
+                     congestion_->maximum_retransmit_milliseconds);
+      Count(state_.rtt_samples);
+    }
+    // ACKs from the flight present at a timeout release ownership but cannot inflate recovery.
+    if (id <= recovery_until_)
+      return;
+    if (state_.window_packets < state_.threshold_packets)
+      ++state_.window_packets;
+    else if (state_.window_packets < congestion_->maximum_window_packets) {
+      if (++ack_credit_ >= state_.window_packets) {
+        ack_credit_ -= state_.window_packets;
+        ++state_.window_packets;
+      }
+    } else
+      ack_credit_ = 0;
+    state_.window_packets = std::min(state_.window_packets, congestion_->maximum_window_packets);
+    state_.peak_window_packets = std::max(state_.peak_window_packets, state_.window_packets);
+  }
+  void TimedOut() noexcept {
+    Count(state_.retransmitted_packets);
+    Count(state_.timeout_events);
+    state_.threshold_packets = std::max(std::uint32_t{2}, state_.in_flight_packets / 2);
+    state_.window_packets = 1;
+    ack_credit_ = 0;
+    recovery_until_ = highest_sent_;
+    timer_start_ = now_;
+    state_.rto_milliseconds = std::min(congestion_->maximum_retransmit_milliseconds,
+                                       std::max(state_.rto_milliseconds, timer_rto_) * 2);
+    timer_rto_ = state_.rto_milliseconds;
+  }
   void RefillData() noexcept {
     const auto rate = options_.data_bytes_per_second;
     if (!rate)
@@ -269,6 +384,10 @@ private:
   std::unique_ptr<IDatagramSocket> socket_;
   SocketEndpoint peer_;
   DatagramTransportOptions options_;
+  std::optional<DatagramCongestionOptions> congestion_;
+  DatagramCongestionState state_;
+  std::uint32_t ack_credit_{};
+  std::uint64_t oldest_flight_{}, highest_sent_{}, recovery_until_{}, timer_start_{}, timer_rto_{};
   std::deque<Outbound> outgoing_;
   std::deque<Packet> received_;
   std::map<std::uint64_t, Packet> reordered_;
@@ -277,10 +396,10 @@ private:
   std::uint64_t data_credit_milli_{}, last_data_refill_{};
   bool open_{true}, clock_started_{};
 };
-} // namespace
-std::unique_ptr<INetTransport> CreateDatagramTransport(std::unique_ptr<IDatagramSocket> socket,
-                                                       SocketEndpoint peer,
-                                                       DatagramTransportOptions options) {
+std::unique_ptr<IAdaptiveDatagramTransport>
+MakeDatagramTransport(std::unique_ptr<IDatagramSocket> socket, SocketEndpoint peer,
+                      DatagramTransportOptions options,
+                      std::optional<DatagramCongestionOptions> congestion) {
   const auto normalized = detail::NormalizeEndpoint(peer);
   const bool unpaced = options.data_bytes_per_second == 0 && options.burst_data_bytes == 0;
   const bool paced = options.data_bytes_per_second >= 1 &&
@@ -297,6 +416,32 @@ std::unique_ptr<INetTransport> CreateDatagramTransport(std::unique_ptr<IDatagram
       options.peer_timeout_milliseconds < options.heartbeat_milliseconds * 2 ||
       options.peer_timeout_milliseconds > 3600000 || (!unpaced && !paced))
     return {};
-  return std::make_unique<DatagramTransport>(std::move(socket), *normalized, options);
+  if (congestion) {
+    const auto &c = *congestion;
+    if (c.maximum_window_packets < 2 || c.maximum_window_packets > 64 ||
+        !c.initial_window_packets || c.initial_window_packets > c.maximum_window_packets ||
+        c.slow_start_threshold_packets < 2 ||
+        c.slow_start_threshold_packets > c.maximum_window_packets ||
+        !c.minimum_retransmit_milliseconds ||
+        c.minimum_retransmit_milliseconds > c.maximum_retransmit_milliseconds ||
+        c.maximum_retransmit_milliseconds > 60000 ||
+        options.retransmit_milliseconds < c.minimum_retransmit_milliseconds ||
+        options.retransmit_milliseconds > c.maximum_retransmit_milliseconds)
+      return {};
+  }
+  return std::make_unique<DatagramTransport>(std::move(socket), *normalized, options, congestion);
+}
+} // namespace
+IAdaptiveDatagramTransport::~IAdaptiveDatagramTransport() = default;
+std::unique_ptr<INetTransport> CreateDatagramTransport(std::unique_ptr<IDatagramSocket> socket,
+                                                       SocketEndpoint peer,
+                                                       DatagramTransportOptions options) {
+  return MakeDatagramTransport(std::move(socket), std::move(peer), options, {});
+}
+std::unique_ptr<IAdaptiveDatagramTransport>
+CreateAdaptiveDatagramTransport(std::unique_ptr<IDatagramSocket> socket, SocketEndpoint peer,
+                                DatagramTransportOptions options,
+                                DatagramCongestionOptions congestion) {
+  return MakeDatagramTransport(std::move(socket), std::move(peer), options, congestion);
 }
 } // namespace nexora::network
