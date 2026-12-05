@@ -1,3 +1,4 @@
+#include "Nexora/NetworkIntegration/ReplicatedCapture.h"
 #include "Nexora/NetworkIntegration/ReplicatedInterpolation.h"
 #include <algorithm>
 #include <array>
@@ -384,5 +385,55 @@ ReplicatedInterpolationState ReplicatedTransformInterpolation::State() const noe
   return {state.epoch,           state.At(state.count - 1).id,
           state.At(0).timestamp, state.At(state.count - 1).timestamp,
           state.count,           state.capacity};
+}
+ReplicatedCaptureResult CaptureReplicatedTransformView(
+    const runtime::World &source, runtime::Id scene, const ServerEntityMap &mapping,
+    std::span<const runtime::Id> candidates, const IInterestProvider &interest, ConnectionID viewer,
+    std::uint64_t epoch, std::uint64_t frame, EntityViewFrame &output, EntityViewLimits limits) {
+  using Error = ReplicatedCaptureError;
+  static_assert(std::is_nothrow_move_assignable_v<EntityViewFrame>);
+  if (limits.maximum_bytes < 40 || limits.maximum_bytes > 65536 || !limits.maximum_entities ||
+      limits.maximum_entities > 64 || !limits.maximum_fields || limits.maximum_fields > 256 ||
+      limits.maximum_history_indices < limits.maximum_entities ||
+      limits.maximum_history_indices > 4096)
+    return {Error::ViewRejected, EntityViewError::InvalidLimits};
+  if (!viewer || !epoch || !frame)
+    return {Error::ViewRejected, EntityViewError::Malformed};
+  if (source.Kind() != runtime::WorldKind::Play || candidates.size() > 4096)
+    return {Error::InvalidSource};
+  const auto *record = source.FindScene(scene);
+  if (!record || record->state != runtime::SceneState::Active || record->entities.size() > 4096)
+    return {Error::InvalidSource};
+  std::array<runtime::Id, 4096> identities{};
+  std::copy(candidates.begin(), candidates.end(), identities.begin());
+  const auto end = identities.begin() + candidates.size();
+  std::sort(identities.begin(), end);
+  if ((!candidates.empty() && !identities[0]) || std::adjacent_find(identities.begin(), end) != end)
+    return {Error::InvalidSource};
+  auto poses = source.SceneWorldPoses(scene);
+  if (!poses)
+    return {Error::InvalidSource};
+  std::sort(poses->begin(), poses->end(), [](const auto &a, const auto &b) { return a.id < b.id; });
+  std::vector<EntityViewRecord> records;
+  records.reserve(candidates.size());
+  for (auto local : candidates) {
+    const auto network = mapping.Resolve(local);
+    const auto pose = std::lower_bound(poses->begin(), poses->end(), local,
+                                       [](const auto &value, auto id) { return value.id < id; });
+    if (!network || !network->IsValid() || mapping.Resolve(*network) != local ||
+        pose == poses->end() || pose->id != local)
+      return {Error::InvalidSource};
+    auto bytes = EncodeReplicatedTransform(pose->transform);
+    if (bytes.empty())
+      return {Error::InvalidTransform};
+    records.push_back({*network, {{1, WireType::Bytes, std::move(bytes)}}, {}});
+  }
+  EntityViewFrame captured;
+  const auto error = BuildEntityViewFrame(ReplicatedTransformSchema(), epoch, frame, records,
+                                          interest, viewer, captured, limits);
+  if (error != EntityViewError::None)
+    return {Error::ViewRejected, error};
+  output = std::move(captured);
+  return {};
 }
 } // namespace nexora::network::integration

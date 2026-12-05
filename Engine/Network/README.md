@@ -780,3 +780,9 @@ inputs), plus five controls and selected OpenSSL identities, independently check
 [source-bound receipt](../../Tests/Hardening/replicated-interpolation-native-acceptance-2026-12-05.json). Headless and focused Windows/macOS scopes remain separate.
 Network acquires no Runtime or presentation dependency. Source authority
 is not rewound and extrapolation/historical rollback/render-device acceptance remain separate.
+
+The optional [authoritative transform capture](../NetworkIntegration/README.md#authoritative-transform-view-capture)
+resolves real Runtime scene poses through ServerEntityMap and explicit local candidates before the
+existing complete Interest/NEV1 selection. It does not mutate or allocate network identities, infer
+interest coordinates, own scheduling or add a Runtime dependency to Network.
+[Validation](../../Tests/Runtime/replicated-capture-validation.md) is pending manual cloud acceptance.

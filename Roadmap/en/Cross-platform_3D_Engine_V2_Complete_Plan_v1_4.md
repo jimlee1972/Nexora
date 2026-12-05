@@ -8247,3 +8247,13 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > controls and selected OpenSSL identities, independently checked. Headless/focused Windows/macOS
 > scopes separate. Bridge source count/dependencies/SDK/wires unchanged; render submission, clock
 > estimation, extrapolation/prediction, historical rollback, production/platform/physical/full replication remain open.
+
+
+> **Authoritative transform view capture — cloud acceptance pending:**
+> Explicit active Play World/ServerEntityMap/local candidates now feed actual composed World TRS
+> into complete bounded Interest/NEV1 selection. Stage snapshots/typed fields before canonical owning
+> output publication; source/map/output remain unchanged on refusal or allocation exceptions.
+> Host owns identities/time/interest metadata; hierarchy is flattened with Runtime's documented
+> affine-origin/lossy-shear TRS policy. [Validation](../../Tests/Runtime/replicated-capture-validation.md)
+> awaits authorized cloud acceptance. Bridge/SDK/wires/dependencies unchanged; generic components,
+> renderer-free hosting/production/platform/physical/full replication remain open.
