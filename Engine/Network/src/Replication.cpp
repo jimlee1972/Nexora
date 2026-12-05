@@ -1,6 +1,8 @@
 #include "Nexora/Network/EntityView.h"
+#include "Nexora/Network/EntityViewSnapshot.h"
 #include "Nexora/Network/InterestSnapshot.h"
 #include <stdexcept>
+#include <type_traits>
 
 #include <algorithm>
 #include <array>
@@ -901,5 +903,147 @@ const EntityViewFrame &EntityViewReceiver::Current() const noexcept {
 }
 std::size_t EntityViewReceiver::HistoryIndices() const noexcept {
   return implementation_->history.size();
+}
+ReplicationSchema EntityViewSnapshotSchema() {
+  std::vector<ReplicationField> fields;
+  fields.reserve(65);
+  for (std::uint16_t id = 1; id <= 64; ++id)
+    fields.push_back({id, WireType::Bytes, FieldCompatibility::Optional, {}, "entity"});
+  fields.push_back({65, WireType::Bytes, FieldCompatibility::Required, {}, "view"});
+  return {0x31535645, 1, std::move(fields)};
+}
+EntityViewError EncodeEntityViewSnapshot(const ReplicationSchema &schema,
+                                         const EntityViewFrame &view, Snapshot &output,
+                                         EntityViewLimits limits) {
+  const auto validation = ViewSchema(schema, limits);
+  if (validation != EntityViewError::None)
+    return validation;
+  if (!view.epoch || !view.id)
+    return EntityViewError::Malformed;
+  if (view.entities.size() > limits.maximum_entities)
+    return EntityViewError::Capacity;
+  std::size_t total = kEntityViewHeader;
+  for (const auto &record : view.entities) {
+    std::size_t bytes{};
+    if (!ViewRecordSize(record, limits, bytes) || total > limits.maximum_bytes ||
+        limits.maximum_bytes - total < 12 || bytes > limits.maximum_bytes - total - 12)
+      return EntityViewError::Capacity;
+    total += 12 + bytes;
+  }
+  const auto wire = EncodeEntityViewFrame(schema, view, limits);
+  if (wire.empty())
+    return EntityViewError::Malformed;
+  EntityViewFrame canonical;
+  const auto error = DecodeEntityViewFrame(schema, wire, canonical, limits);
+  if (error != EntityViewError::None)
+    return error;
+  Snapshot converted{view.id, {}, {}};
+  converted.fields.reserve(canonical.entities.size() + 1);
+  for (const auto &record : canonical.entities) {
+    const auto body = EncodeSnapshot(schema, {0, record.fields, record.unknown_fields});
+    std::vector<std::byte> payload;
+    payload.reserve(8 + body.size());
+    Write(payload, record.entity.index);
+    Write(payload, record.entity.generation);
+    payload.insert(payload.end(), body.begin(), body.end());
+    converted.fields.push_back({static_cast<std::uint16_t>(converted.fields.size() + 1),
+                                WireType::Bytes, std::move(payload)});
+  }
+  std::vector<std::byte> metadata;
+  metadata.reserve(28);
+  Write(metadata, std::uint32_t{0x31535645});
+  Write(metadata, schema.ID());
+  Write(metadata, schema.Version());
+  Write(metadata, schema.Hash());
+  Write(metadata, view.epoch);
+  Write(metadata, static_cast<std::uint16_t>(canonical.entities.size()));
+  converted.fields.push_back({65, WireType::Bytes, std::move(metadata)});
+  const auto outer = EntityViewSnapshotSchema();
+  if (EncodeDeltaPacket(outer, EncodeDelta(outer, converted, nullptr), {limits.maximum_bytes, 65})
+          .empty())
+    return EntityViewError::Capacity;
+  static_assert(std::is_nothrow_move_assignable_v<Snapshot>);
+  output = std::move(converted);
+  return EntityViewError::None;
+}
+EntityViewError DecodeEntityViewSnapshot(const ReplicationSchema &schema, const Snapshot &snapshot,
+                                         EntityViewFrame &output, EntityViewLimits limits) {
+  const auto validation = ViewSchema(schema, limits);
+  if (validation != EntityViewError::None)
+    return validation;
+  if (!snapshot.id || snapshot.fields.empty() || snapshot.fields.size() > 65 ||
+      !snapshot.unknown_fields.empty())
+    return EntityViewError::Malformed;
+  std::array<const SnapshotField *, 65> fields{};
+  std::size_t full_bytes = DeltaWireHeaderBytes + 28; // NDP1 plus canonical PRSN header.
+  for (const auto &field : snapshot.fields) {
+    if (!field.id || field.id > 65 || fields[field.id - 1] || field.wire_type != WireType::Bytes)
+      return EntityViewError::Malformed;
+    if (full_bytes > limits.maximum_bytes || limits.maximum_bytes - full_bytes < 7 ||
+        field.payload.size() > limits.maximum_bytes - full_bytes - 7)
+      return EntityViewError::Capacity;
+    full_bytes += 7 + field.payload.size();
+    fields[field.id - 1] = &field;
+  }
+  if (!fields[64] || fields[64]->payload.size() != 28)
+    return EntityViewError::Malformed;
+  const auto &metadata = fields[64]->payload;
+  std::size_t offset = 0;
+  std::uint32_t magic{}, inner_id{};
+  std::uint16_t version{}, count{};
+  std::uint64_t hash{}, epoch{};
+  if (!Read(metadata, offset, magic) || magic != 0x31535645 || !Read(metadata, offset, inner_id) ||
+      !Read(metadata, offset, version) || !Read(metadata, offset, hash) ||
+      !Read(metadata, offset, epoch) || !Read(metadata, offset, count) || !epoch)
+    return EntityViewError::Malformed;
+  if (inner_id != schema.ID() || version != schema.Version() || hash != schema.Hash())
+    return EntityViewError::WrongSchema;
+  if (count > limits.maximum_entities)
+    return EntityViewError::Capacity;
+  if (snapshot.fields.size() != std::size_t(count) + 1)
+    return EntityViewError::Malformed;
+  std::array<NetworkEntityID, 64> entities{};
+  std::array<std::span<const std::byte>, 64> bodies{};
+  std::size_t view_bytes = kEntityViewHeader;
+  for (std::size_t i = 0; i < count; ++i) {
+    if (!fields[i])
+      return EntityViewError::Malformed;
+    const std::span<const std::byte> payload = fields[i]->payload;
+    offset = 0;
+    auto &entity = entities[i];
+    if (!Read(payload, offset, entity.index) || !Read(payload, offset, entity.generation) ||
+        !entity.IsValid() || (i && entity.index <= entities[i - 1].index))
+      return EntityViewError::Malformed;
+    bodies[i] = payload.subspan(offset);
+    const auto error = ViewSnapshot(schema, bodies[i], 0, limits);
+    if (error != EntityViewError::None)
+      return error;
+    if (view_bytes > limits.maximum_bytes || limits.maximum_bytes - view_bytes < 12 ||
+        bodies[i].size() > limits.maximum_bytes - view_bytes - 12)
+      return EntityViewError::Capacity;
+    view_bytes += 12 + bodies[i].size();
+  }
+  // All outer/inner structure is validated above before allocating copied decoded payloads.
+  std::vector<std::byte> wire;
+  wire.reserve(view_bytes);
+  Write(wire, kEntityViewMagic);
+  Write(wire, schema.ID());
+  Write(wire, schema.Version());
+  Write(wire, schema.Hash());
+  Write(wire, epoch);
+  Write(wire, snapshot.id);
+  Write(wire, count);
+  Write(wire, static_cast<std::uint32_t>(view_bytes - kEntityViewHeader));
+  for (std::size_t i = 0; i < count; ++i) {
+    Write(wire, entities[i].index);
+    Write(wire, entities[i].generation);
+    Write(wire, static_cast<std::uint32_t>(bodies[i].size()));
+    const auto start = wire.size();
+    wire.insert(wire.end(), bodies[i].begin(), bodies[i].end());
+    // PRSN schema header is18 bytes; replace only its zero snapshot ID with the current frame.
+    for (unsigned byte = 0; byte < 8; ++byte)
+      wire[start + 18 + byte] = static_cast<std::byte>((snapshot.id >> (8 * byte)) & 255U);
+  }
+  return DecodeEntityViewFrame(schema, wire, output, limits);
 }
 } // namespace nexora::network

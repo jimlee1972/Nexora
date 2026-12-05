@@ -1585,3 +1585,9 @@ epoch/MTU assertions. All four regular profiles proved eight configured2-bridge-
 source/stripping/no-reverse graphs. Ten ZIP identities and290 canonical hashes(88 capture inputs),
 plus five controls and selected OpenSSL identities, independently checked in the
 [source-bound receipt](../../Tests/Hardening/replicated-capture-native-acceptance-2026-12-05.json). Headless/focused Windows/macOS scopes remain separate.
+
+The optional Network [entity-view Snapshot adapter](../Network/README.md#complete-entity-views-over-acknowledged-snapshot-deltas)
+composes complete scoped views with acknowledged per-record deltas without adding Runtime dependencies
+or automatic World mutation. The host must decode/admit a complete view before explicit World application;
+a decoded-baseline ACK alone cannot commit Runtime state.
+[Validation](../../Tests/Network/entity-view-snapshot-validation.md) is pending authorized manual cloud acceptance.

@@ -8266,3 +8266,12 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > independently checked. Headless/focused Windows/macOS scopes separate; bridge/SDK/wires/dependencies
 > unchanged. Generic components/hierarchy/resources/physics authority, inferred interest coordinates,
 > scheduling, renderer-free hosting/production/platform/physical/full replication remain open.
+
+
+> **Complete entity views over acknowledged snapshot deltas — cloud acceptance pending:**
+> Optional stateless EVS1 conversion adds canonical per-record slots with stable inner PRSN ID0,
+> explicit inner schema/Epoch metadata and outer frame restoration. Existing NDP1/remote-ACK stream
+> can omit unchanged records while retaining full recovery and application admission separation.
+> [Validation](../../Tests/Network/entity-view-snapshot-validation.md) awaits authorized cloud acceptance.
+> Network14-source/dependency/SDK/existing wire counts unchanged; per-field-in-record deltas,
+> persistent slots/reflected policies/scheduling/production/platform/physical/full replication remain open.
