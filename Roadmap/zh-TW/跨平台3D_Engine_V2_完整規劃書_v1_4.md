@@ -8009,3 +8009,15 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > Replication與獨立雙程序雙向／Epoch案例。十份產物身分與229筆標準來源雜湊（25筆訊息輸入）、五筆控制雜湊、
 > 實際設定OpenSSL匯入Manifest／檔案身分與複製Header內容雜湊已獨立核對。Focused GPU／離線Metal回歸另計。無新模組／
 > SDK／Runtime／穩定C ABI變動；正式Hosting／PKI／NAT／壅塞公平、主機／行動／實機與完整V2網路仍開放。
+
+
+> **✅ 有界Replication Delta封包 — Linux雲端參考已驗收：**
+> 標準未知欄位新增／刪除／型別／內容變更改用既有完整NDLT；相同未知資料保留既有精簡位元組。可選38位元組
+> NDP1綁定精確Schema／ID，於擁有結果發布前預檢<=64KiB／256欄位。
+> [驗證](../../Tests/Network/delta-packet-validation.md) 已於 `3e8df5bc` 手動 [Action 47545953427](https://github.com/jimlee1972/Nexora/actions/runs/47545953427)
+> 通過746項必要執行（492一般＋254focused），零選取跳過／失敗／錯誤。四組Linux Client／Headless Link
+> 通過獨立位元組／程序／上限／Alias生命週期、真實UDP／DTLS丟包／雙向／背壓、未知欄位更新／精簡／完整、
+> 基準過期／拒絕／完整恢復與Epoch2案例。十份產物身分與234筆標準來源雜湊（27筆Delta輸入）、五筆控制
+> 雜湊與實際設定OpenSSL匯入Manifest／檔案／Header身分已獨立核對。Focused Windows／macOS回歸範圍另計。
+> 無新模組／SDK／Network來源數／Runtime／穩定C ABI變動；ACK／Dormancy／Interest／World擁有者、
+> 正式部署／平台／實機與完整網路仍開放。

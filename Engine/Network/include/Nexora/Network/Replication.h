@@ -99,6 +99,32 @@ NEXORA_NETWORK_API DeltaError DecodeDelta(const ReplicationSchema &schema,
                                           const DeltaPacket &packet, const Snapshot *baseline,
                                           Snapshot &snapshot);
 
+// Optional NDP1 transport envelope, independent of the existing snapshot/NDLT formats.
+// Exact schema ID/version/hash and nonzero snapshot/baseline identities are bound before decode.
+// Full packets require baseline0 and matching embedded identity; deltas require a distinct
+// baseline.
+inline constexpr std::size_t DeltaWireHeaderBytes = 38;
+struct DeltaWireLimits final {
+  std::size_t maximum_bytes{65536};
+  std::size_t maximum_fields{256};
+};
+enum class DeltaWireError : std::uint8_t {
+  None,
+  InvalidLimits,
+  InvalidSchema,
+  Capacity,
+  WrongSchema,
+  Malformed
+};
+// Invalid input/capacity returns empty; allocation exceptions propagate before publication.
+NEXORA_NETWORK_API std::vector<std::byte>
+EncodeDeltaPacket(const ReplicationSchema &, const DeltaPacket &, DeltaWireLimits limits = {});
+// Bounded structural preflight before copying. Failure/exception preserves the old owning packet.
+// Successful framing does not supply a baseline or apply/acknowledge a snapshot.
+NEXORA_NETWORK_API DeltaWireError DecodeDeltaPacket(const ReplicationSchema &,
+                                                    std::span<const std::byte>, DeltaPacket &,
+                                                    DeltaWireLimits limits = {});
+
 class NEXORA_NETWORK_API BaselineStore final {
 public:
   explicit BaselineStore(std::size_t capacity) : capacity_(capacity) {}
