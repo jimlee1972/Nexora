@@ -1,6 +1,12 @@
 # WAV impulse asset validation
 
-Native acceptance is pending. Run only the user-authorized manual cloud-integration Action; no local
+Selected Linux CPU reference accepted ✅ at `52207bddefc6cd3cb9f0daa67ae5cd1931bccc66` in
+[manual Action 47481636611](https://github.com/jimlee1972/Nexora/actions/runs/47481636611):364 required executions, zero selected skips/failures/errors.
+Both139-case clients executed all three impulse cases and prior regressions; both43-case headless
+profiles checked stripping. Four ZIP metadata digests, source/recipe/JUnit/SDK/proof identities and71
+selected hashes (19 IR inputs) independently verified. [PR955](https://github.com/jimlee1972/Nexora/pull/955)
+merged as `41368ed31647c8fd8d9e2c26edc4ec60575ec928` with an identical tested tree. The [source-bound receipt](../Hardening/audio-impulse-native-acceptance-2026-12-05.json)
+retains original successful jobs and hashes. Run only the user-authorized manual cloud-integration Action; no local
 native/configure execution. The selected matrix retains all prior tests and adds three client cases:
 
 - `audio_playback.impulse_decode`: shared allocation-free metadata1024 replay, PCM16/float32 mono/

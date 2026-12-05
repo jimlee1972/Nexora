@@ -1508,4 +1508,5 @@ admission **before** copying PCM. Registration publication/error/C/Zig and reloa
 unchanged. Optional AudioPlayback uses an explicit±16 IR bound through Core VFS jobs; Runtime has
 no reverse dependency. The shared source is compiled with GameplayAudio even when AudioPlayback is
 OFF, and is omitted when Runtime is stripped. Native regression acceptance for this extraction is
-pending; see [IR validation](../../Tests/AudioPlayback/impulse-validation.md).
+accepted ✅364 selected Linux executions at `52207bdd` in manual Action `47481636611`, zero selected
+skips/failures/errors; see [IR validation](../../Tests/AudioPlayback/impulse-validation.md).
