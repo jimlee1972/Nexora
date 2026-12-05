@@ -1,7 +1,14 @@
 # Paragraph edit presentation validation
 
-Status: implementation authored; exact-source native/manual acceptance pending. No local native
-configure/build/CTest/font/shaping/SDK or actual GPU/display/OS IME acceptance is claimed.
+Status: selected Linux CPU reference accepted ✅ at `6d58541af8c52a2aebeabfdc0e1406d9f68f3fc0` in
+[manual Action 47454913365](https://github.com/jimlee1972/Nexora/actions/runs/47454913365):110 client/43 headless per link mode,306 required executions,
+zero selected skips/failures/errors. Both clients executed actual native metric/pixel/view/limits
+and all earlier edit/InputUI regressions; allfour verified ten configured three-source/private-ICU/
+stripping graphs. Four downloaded ZIP metadata digests, exact source/recipe/JUnit/SDK/font/proof
+identities and28 selected hashes were independently verified, including all ten view inputs.
+[PR935](https://github.com/jimlee1972/Nexora/pull/935) merged as `913db8dd14675f71371cf370d3d4f8a1736b3cb0` with identical tested tree.
+The [source-bound receipt](../Hardening/paragraph-edit-presentation-native-acceptance-2026-12-05.json) retains original successful jobs and selected
+hashes. No local native, actual GPU/display/OSIME/physical/performance or full V2-M9 acceptance.
 
 `runtime_text.paragraph_edit_view` shapes actual supplied DejaVu fonts with ICU/HarfBuzz/FreeType.
 A separate font owner supplies independent Latin/RTL advances for selection extents. An independent
