@@ -115,6 +115,28 @@ add_test(NAME network.datagram_congestion_dtls_process
 set_tests_properties(network.datagram_congestion network.datagram_congestion_limits network.datagram_congestion_wire_process
   network.datagram_congestion_udp network.datagram_congestion_dtls network.datagram_congestion_udp_process network.datagram_congestion_dtls_process
   PROPERTIES TIMEOUT 50 SKIP_RETURN_CODE 77)
+add_executable(NexoraEntityViewTests EntityViewTests.cpp)
+target_link_libraries(NexoraEntityViewTests PRIVATE Nexora::Network)
+nexora_apply_defaults(NexoraEntityViewTests)
+add_test(NAME network.entity_view COMMAND NexoraEntityViewTests model)
+add_test(NAME network.entity_view_limits COMMAND NexoraEntityViewTests limits)
+add_test(NAME network.entity_view_wire_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/EntityViewWireProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraEntityViewTests>")
+add_executable(NexoraEntityViewNativeTests EntityViewNativeTests.cpp)
+target_link_libraries(NexoraEntityViewNativeTests PRIVATE Nexora::Network)
+nexora_apply_defaults(NexoraEntityViewNativeTests)
+add_test(NAME network.entity_view_udp COMMAND NexoraEntityViewNativeTests udp)
+add_test(NAME network.entity_view_dtls COMMAND NexoraEntityViewNativeTests dtls)
+add_test(NAME network.entity_view_udp_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/EntityViewProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraEntityViewNativeTests>")
+add_test(NAME network.entity_view_dtls_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/EntityViewProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraEntityViewNativeTests>" --secure)
+set_tests_properties(network.entity_view network.entity_view_limits network.entity_view_wire_process
+  network.entity_view_udp network.entity_view_dtls network.entity_view_udp_process network.entity_view_dtls_process
+  PROPERTIES TIMEOUT 50 SKIP_RETURN_CODE 77)
 add_executable(NexoraInterestSnapshotTests InterestSnapshotTests.cpp)
 target_link_libraries(NexoraInterestSnapshotTests PRIVATE Nexora::Network)
 nexora_apply_defaults(NexoraInterestSnapshotTests)

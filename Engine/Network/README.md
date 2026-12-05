@@ -694,3 +694,56 @@ plus five controls and selected OpenSSL identities, were independently checked i
 [source-bound receipt](../../Tests/Hardening/interest-snapshot-native-acceptance-2026-12-05.json). Focused Windows/macOS scopes are separate. Network still has14 sources and depends only on Core; no SDK/module/
 Runtime/wire/C ABI dependency change. Portal/custom predicates, live world updates, accelerated
 indices, production/platform/physical and full replication integration remain open.
+
+## Complete generational entity views
+
+EntityView.h adds explicit bounded complete-view values over host-supplied entities and schema
+fields. BuildEntityViewFrame borrows a stable world span of at most4096 unique active indices and
+one stable provider only during this synchronous call. It starts a fresh inspected-candidate cursor
+and requests64 candidates per query, with cursor0..4096, positive incomplete progress and at most
+4097 calls. Returned IDs must exist with the exact generation in the supplied world, must not repeat
+an active index and must fit the complete64-entity/64KiB view; refusal never silently truncates or
+falls back to the world. Only selected fields are copied. Invalid invisible field payloads are not
+inspected/copied, but all world identities must be valid and unique. Query allocation/work inside
+an arbitrary custom provider remains that provider's responsibility. Complete selection is synchronous,
+not an incremental frame/job budget. Sources must describe the same host snapshot throughout the call.
+
+NEV1 is a new optional complete-view envelope, independent of unchanged NXD/wire2/NXR1/NDP1/PRSN.
+Its40-byte little-endian header binds magic, exact schema ID/version/hash, nonzero negotiated epoch,
+nonzero frame ID, entity count and payload length. Each canonical ascending unique index carries
+uint32 index/generation and a uint32-length PRSN body. Every nested PRSN ID must equal the enclosing
+frame ID. Known/opaque fields use the existing canonical TLV encoding; unknown values are retained.
+The entire frame is at most65536 bytes and64 active entities, with at most256 fields per record.
+Lower limits allow40..65536 bytes,1..64 active entities and1..256 fields. Field/payload/count/identity/
+order/schema/length/required-field preflight completes before decoding payload allocations. Refusal
+or allocation exception preserves old owning output even when source bytes alias its payload.
+
+An explicit EntityViewReceiver copies the schema (at most256 fields with64-byte names) and binds
+one nonzero host-negotiated epoch. Apply accepts only that epoch and a strictly newer nonzero frame
+ID. Payloads cannot choose a new session namespace. It stages complete decode, generation history
+and owning spawn/update/departure lists before publishing once. No callbacks, worker, clock query,
+transport polling or mutable ECS operations run implicitly. Current() is borrowed until successful
+Apply/ResetEpoch/destruction; returned changes are owning. Identical live fields generate no update.
+Replacing a live generation emits old departure plus new spawn. Empty views are complete and emit
+membership departures. Absence means interest departure, not authoritative world destruction.
+
+Generation high-water history retains up to4096 actually seen indices per epoch, independent of
+current visibility. A lower seen generation refuses the entire frame without consuming its ID;
+equal-generation re-entry is allowed after leaving interest. History exhaustion refuses instead of
+evicting freshness fences; hosts explicitly negotiate/reset a newer epoch to recover. Configured
+history may be1..4096 and must fit the configured active-entity maximum. ResetEpoch requires a
+strictly newer nonzero value and clears view/history. Terminal uint64 epoch/frame values are accepted
+once and never wrap. Epoch and schema assertions are host identities, not authentication or permissions.
+
+Hosts wrap NEV1 in their chosen reliable message/Connection transport, supply fixed-step scheduling,
+route complete messages, negotiate epochs and explicitly apply accepted changes to local bindings/
+world state. A network ACK or decoded view is not application commit. The64KiB limit fits the existing
+ReliableMessageChannel; another envelope needs its own additional budget. This path sends complete
+selected field states, not per-entity sparse deltas, reflected field policies, interpolation or automatic
+Dormancy/world ownership. Canonical state, input/output, staging, sorted pointer arrays, schema,
+history and change vectors are additional memory; no hard RSS/no-allocation/realtime guarantee.
+All calls/destruction remain externally serialized. No module/SDK/Runtime/C ABI dependency changes;
+Network stays Core-only with14 sources.
+
+[Entity-view validation](../../Tests/Network/entity-view-validation.md) awaits authorized manual cloud
+acceptance. Production/platform/physical/full replication integration remains open.

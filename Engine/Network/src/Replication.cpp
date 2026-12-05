@@ -1,4 +1,6 @@
+#include "Nexora/Network/EntityView.h"
 #include "Nexora/Network/InterestSnapshot.h"
+#include <stdexcept>
 
 #include <algorithm>
 #include <array>
@@ -588,5 +590,316 @@ std::unique_ptr<IInterestProvider> CreateInterestSnapshot(std::span<const Intere
     ids.erase(std::unique(ids.begin(), ids.end()), ids.end());
   }
   return std::make_unique<InterestSnapshot>(std::move(owned_entities), std::move(owned_viewers));
+}
+namespace {
+constexpr std::uint32_t kEntityViewMagic = 0x3156454e; // NEV1
+constexpr std::size_t kEntityViewHeader = 40;
+EntityViewError ViewSchema(const ReplicationSchema &schema, EntityViewLimits limits) {
+  if (limits.maximum_bytes < kEntityViewHeader || limits.maximum_bytes > 65536 ||
+      !limits.maximum_entities || limits.maximum_entities > 64 ||
+      limits.maximum_history_indices < limits.maximum_entities ||
+      limits.maximum_history_indices > 4096)
+    return EntityViewError::InvalidLimits;
+  switch (WireSchema(schema, {limits.maximum_bytes, limits.maximum_fields})) {
+  case DeltaWireError::None:
+    return EntityViewError::None;
+  case DeltaWireError::Capacity:
+    return EntityViewError::Capacity;
+  case DeltaWireError::InvalidLimits:
+    return EntityViewError::InvalidLimits;
+  default:
+    return EntityViewError::InvalidSchema;
+  }
+}
+bool ViewRecordSize(const EntityViewRecord &record, EntityViewLimits limits, std::size_t &size) {
+  if (!record.entity.IsValid() || record.fields.size() > limits.maximum_fields ||
+      record.unknown_fields.size() > limits.maximum_fields - record.fields.size())
+    return false;
+  size = 28;
+  for (const auto *fields : {&record.fields, &record.unknown_fields})
+    for (const auto &field : *fields) {
+      if (size > limits.maximum_bytes || limits.maximum_bytes - size < 7 ||
+          field.payload.size() > limits.maximum_bytes - size - 7)
+        return false;
+      size += 7 + field.payload.size();
+    }
+  return true;
+}
+EntityViewError ViewSnapshot(const ReplicationSchema &schema, std::span<const std::byte> bytes,
+                             std::uint64_t frame_id, EntityViewLimits limits) {
+  std::size_t offset = 0;
+  std::uint32_t magic{}, schema_id{};
+  std::uint16_t version{}, count{};
+  std::uint64_t hash{}, id{};
+  if (!Read(bytes, offset, magic) || magic != kSnapshotMagic || !Read(bytes, offset, schema_id) ||
+      !Read(bytes, offset, version) || !Read(bytes, offset, hash) || !Read(bytes, offset, id) ||
+      !Read(bytes, offset, count))
+    return EntityViewError::Malformed;
+  if (schema_id != schema.ID() || version != schema.Version() || hash != schema.Hash())
+    return EntityViewError::WrongSchema;
+  if (id != frame_id)
+    return EntityViewError::Malformed;
+  if (count > limits.maximum_fields)
+    return EntityViewError::Capacity;
+  std::array<std::uint16_t, 256> seen{};
+  std::uint16_t previous = 0;
+  for (std::size_t i = 0; i < count; ++i) {
+    std::uint16_t field{};
+    std::uint8_t type{};
+    std::uint32_t length{};
+    if (!Read(bytes, offset, field) || !field || field <= previous || !Read(bytes, offset, type) ||
+        type < 1 || type > 3 || !Read(bytes, offset, length) || length > bytes.size() - offset)
+      return EntityViewError::Malformed;
+    const auto *known = schema.Find(field);
+    if (known && known->wire_type != static_cast<WireType>(type))
+      return EntityViewError::Malformed;
+    previous = seen[i] = field;
+    offset += length;
+  }
+  for (const auto &field : schema.Fields())
+    if (field.compatibility == FieldCompatibility::Required &&
+        std::find(seen.begin(), seen.begin() + count, field.id) == seen.begin() + count)
+      return EntityViewError::Malformed;
+  return offset == bytes.size() ? EntityViewError::None : EntityViewError::Malformed;
+}
+} // namespace
+std::vector<std::byte> EncodeEntityViewFrame(const ReplicationSchema &schema,
+                                             const EntityViewFrame &frame,
+                                             EntityViewLimits limits) {
+  if (ViewSchema(schema, limits) != EntityViewError::None || !frame.epoch || !frame.id ||
+      frame.entities.size() > limits.maximum_entities)
+    return {};
+  std::array<const EntityViewRecord *, 64> records{};
+  std::size_t total = kEntityViewHeader;
+  for (std::size_t n = 0; n < frame.entities.size(); ++n) {
+    const auto &record = frame.entities[n];
+    std::size_t size{};
+    if (!ViewRecordSize(record, limits, size) || total > limits.maximum_bytes ||
+        limits.maximum_bytes - total < 12 || size > limits.maximum_bytes - total - 12)
+      return {};
+    total += 12 + size;
+    records[n] = &record;
+  }
+  const auto end = records.begin() + frame.entities.size();
+  std::sort(records.begin(), end, [](auto a, auto b) { return EntityLess(a->entity, b->entity); });
+  for (auto p = records.begin(); p != end; ++p)
+    if (p != records.begin() && (*(p - 1))->entity.index == (*p)->entity.index)
+      return {};
+  std::vector<std::byte> result;
+  result.reserve(total);
+  Write(result, kEntityViewMagic);
+  Write(result, schema.ID());
+  Write(result, schema.Version());
+  Write(result, schema.Hash());
+  Write(result, frame.epoch);
+  Write(result, frame.id);
+  Write(result, static_cast<std::uint16_t>(frame.entities.size()));
+  Write(result, static_cast<std::uint32_t>(total - kEntityViewHeader));
+  for (auto p = records.begin(); p != end; ++p) {
+    const auto &record = **p;
+    const Snapshot snapshot{frame.id, record.fields, record.unknown_fields};
+    const auto body = EncodeSnapshot(schema, snapshot);
+    if (ViewSnapshot(schema, body, frame.id, limits) != EntityViewError::None)
+      return {};
+    Write(result, record.entity.index);
+    Write(result, record.entity.generation);
+    Write(result, static_cast<std::uint32_t>(body.size()));
+    result.insert(result.end(), body.begin(), body.end());
+  }
+  return result;
+}
+EntityViewError DecodeEntityViewFrame(const ReplicationSchema &schema,
+                                      std::span<const std::byte> bytes, EntityViewFrame &output,
+                                      EntityViewLimits limits) {
+  auto error = ViewSchema(schema, limits);
+  if (error != EntityViewError::None)
+    return error;
+  if (bytes.size() > limits.maximum_bytes)
+    return EntityViewError::Capacity;
+  std::size_t offset = 0;
+  std::uint32_t magic{}, schema_id{}, length{};
+  std::uint16_t version{}, count{};
+  std::uint64_t hash{}, epoch{}, id{};
+  if (!Read(bytes, offset, magic) || magic != kEntityViewMagic || !Read(bytes, offset, schema_id) ||
+      !Read(bytes, offset, version) || !Read(bytes, offset, hash) || !Read(bytes, offset, epoch) ||
+      !Read(bytes, offset, id) || !epoch || !id || !Read(bytes, offset, count) ||
+      !Read(bytes, offset, length) || length != bytes.size() - offset)
+    return EntityViewError::Malformed;
+  if (schema_id != schema.ID() || version != schema.Version() || hash != schema.Hash())
+    return EntityViewError::WrongSchema;
+  if (count > limits.maximum_entities)
+    return EntityViewError::Capacity;
+  struct Part {
+    NetworkEntityID entity;
+    std::span<const std::byte> body;
+  };
+  std::array<Part, 64> parts{};
+  for (std::size_t i = 0; i < count; ++i) {
+    NetworkEntityID entity;
+    std::uint32_t size{};
+    if (!Read(bytes, offset, entity.index) || !Read(bytes, offset, entity.generation) ||
+        !entity.IsValid() || (i && entity.index <= parts[i - 1].entity.index) ||
+        !Read(bytes, offset, size) || size > bytes.size() - offset)
+      return EntityViewError::Malformed;
+    parts[i] = {entity, bytes.subspan(offset, size)};
+    offset += size;
+    error = ViewSnapshot(schema, parts[i].body, id, limits);
+    if (error != EntityViewError::None)
+      return error;
+  }
+  if (offset != bytes.size())
+    return EntityViewError::Malformed;
+  EntityViewFrame decoded{epoch, id, {}};
+  decoded.entities.reserve(count);
+  for (std::size_t i = 0; i < count; ++i) {
+    Snapshot snapshot;
+    if (DecodeSnapshot(schema, parts[i].body, snapshot) != SnapshotError::None)
+      return EntityViewError::Malformed;
+    decoded.entities.push_back(
+        {parts[i].entity, std::move(snapshot.fields), std::move(snapshot.unknown_fields)});
+  }
+  output = std::move(decoded);
+  return EntityViewError::None;
+}
+EntityViewError BuildEntityViewFrame(const ReplicationSchema &schema, std::uint64_t epoch,
+                                     std::uint64_t id, std::span<const EntityViewRecord> world,
+                                     const IInterestProvider &provider, ConnectionID connection,
+                                     EntityViewFrame &output, EntityViewLimits limits) {
+  const auto error = ViewSchema(schema, limits);
+  if (error != EntityViewError::None)
+    return error;
+  if (!epoch || !id || !connection)
+    return EntityViewError::Malformed;
+  if (world.size() > 4096)
+    return EntityViewError::Capacity;
+  std::array<const EntityViewRecord *, 4096> records{};
+  for (std::size_t i = 0; i < world.size(); ++i) {
+    if (!world[i].entity.IsValid())
+      return EntityViewError::Malformed;
+    records[i] = &world[i];
+  }
+  const auto end = records.begin() + world.size();
+  std::sort(records.begin(), end, [](auto a, auto b) { return EntityLess(a->entity, b->entity); });
+  for (auto p = records.begin(); p != end; ++p)
+    if (p != records.begin() && (*(p - 1))->entity.index == (*p)->entity.index)
+      return EntityViewError::Malformed;
+  std::array<const EntityViewRecord *, 64> selected{};
+  std::size_t selected_count = 0, cursor = 0, total = kEntityViewHeader;
+  bool complete = false;
+  for (std::size_t call = 0; call <= 4096 && !complete; ++call) {
+    const auto query = provider.Query(connection, cursor, 64);
+    if (query.next_cursor < cursor || query.next_cursor > 4096 || query.next_cursor - cursor > 64 ||
+        query.entities.size() > query.next_cursor - cursor ||
+        (!query.complete && query.next_cursor == cursor))
+      return EntityViewError::InvalidInterest;
+    for (auto entity : query.entities) {
+      if (!entity.IsValid())
+        return EntityViewError::InvalidInterest;
+      const auto found =
+          std::lower_bound(records.begin(), end, entity, [](auto record, auto value) {
+            return EntityLess(record->entity, value);
+          });
+      if (found == end || (*found)->entity != entity ||
+          std::any_of(selected.begin(), selected.begin() + selected_count,
+                      [&](auto p) { return p->entity.index == entity.index; }))
+        return EntityViewError::InvalidInterest;
+      if (selected_count >= limits.maximum_entities)
+        return EntityViewError::Capacity;
+      std::size_t size{};
+      if (!ViewRecordSize(**found, limits, size) || total > limits.maximum_bytes ||
+          limits.maximum_bytes - total < 12 || size > limits.maximum_bytes - total - 12)
+        return EntityViewError::Capacity;
+      total += 12 + size;
+      selected[selected_count++] = *found;
+    }
+    cursor = query.next_cursor;
+    complete = query.complete;
+  }
+  if (!complete)
+    return EntityViewError::InvalidInterest;
+  EntityViewFrame candidate{epoch, id, {}};
+  candidate.entities.reserve(selected_count);
+  for (std::size_t i = 0; i < selected_count; ++i)
+    candidate.entities.push_back(*selected[i]);
+  const auto wire = EncodeEntityViewFrame(schema, candidate, limits);
+  if (wire.empty())
+    return EntityViewError::Malformed;
+  return DecodeEntityViewFrame(schema, wire, output, limits);
+}
+struct EntityViewReceiver::Implementation final {
+  ReplicationSchema schema;
+  EntityViewLimits limits;
+  EntityViewFrame current;
+  std::vector<NetworkEntityID> history;
+};
+EntityViewReceiver::EntityViewReceiver(const ReplicationSchema &schema, std::uint64_t epoch,
+                                       EntityViewLimits limits) {
+  if (!epoch || ViewSchema(schema, limits) != EntityViewError::None ||
+      std::ranges::any_of(schema.Fields(),
+                          [](const auto &field) { return field.name.size() > 64; }))
+    throw std::invalid_argument("invalid entity view receiver configuration");
+  implementation_ =
+      std::make_unique<Implementation>(Implementation{schema, limits, {epoch, 0, {}}, {}});
+}
+EntityViewReceiver::~EntityViewReceiver() = default;
+EntityViewChanges EntityViewReceiver::Apply(std::span<const std::byte> bytes) {
+  auto &state = *implementation_;
+  EntityViewFrame candidate;
+  const auto error = DecodeEntityViewFrame(state.schema, bytes, candidate, state.limits);
+  if (error != EntityViewError::None)
+    return {error, {}, {}, {}};
+  if (candidate.epoch != state.current.epoch)
+    return {EntityViewError::EpochMismatch, {}, {}, {}};
+  if (candidate.id <= state.current.id)
+    return {EntityViewError::StaleFrame, {}, {}, {}};
+  auto history = state.history;
+  for (const auto &record : candidate.entities) {
+    const auto found = std::lower_bound(history.begin(), history.end(), record.entity.index,
+                                        [](auto value, auto index) { return value.index < index; });
+    if (found != history.end() && found->index == record.entity.index) {
+      if (record.entity.generation < found->generation)
+        return {EntityViewError::StaleEntity, {}, {}, {}};
+      found->generation = record.entity.generation;
+    } else {
+      if (history.size() >= state.limits.maximum_history_indices)
+        return {EntityViewError::Capacity, {}, {}, {}};
+      history.insert(found, record.entity);
+    }
+  }
+  EntityViewChanges changes;
+  auto before = state.current.entities.begin(), after = candidate.entities.begin();
+  while (before != state.current.entities.end() || after != candidate.entities.end()) {
+    if (after == candidate.entities.end() ||
+        (before != state.current.entities.end() && before->entity.index < after->entity.index))
+      changes.departed.push_back((before++)->entity);
+    else if (before == state.current.entities.end() || after->entity.index < before->entity.index)
+      changes.spawned.push_back((after++)->entity);
+    else {
+      if (before->entity != after->entity) {
+        changes.departed.push_back(before->entity);
+        changes.spawned.push_back(after->entity);
+      } else if (before->fields != after->fields || before->unknown_fields != after->unknown_fields)
+        changes.updated.push_back(after->entity);
+      ++before;
+      ++after;
+    }
+  }
+  state.history = std::move(history);
+  state.current = std::move(candidate);
+  return changes;
+}
+bool EntityViewReceiver::ResetEpoch(std::uint64_t epoch) noexcept {
+  auto &state = *implementation_;
+  if (epoch <= state.current.epoch)
+    return false;
+  state.current = {epoch, 0, {}};
+  state.history.clear();
+  return true;
+}
+const EntityViewFrame &EntityViewReceiver::Current() const noexcept {
+  return implementation_->current;
+}
+std::size_t EntityViewReceiver::HistoryIndices() const noexcept {
+  return implementation_->history.size();
 }
 } // namespace nexora::network

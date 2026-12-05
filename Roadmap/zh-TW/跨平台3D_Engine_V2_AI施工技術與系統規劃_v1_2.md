@@ -3324,3 +3324,10 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 八組14來源Graph、十份產物與262筆標準來源雜湊（56筆Interest輸入）、五筆控制雜湊與實際OpenSSL身分已
 > 獨立核對。Focused Windows／macOS範圍分列。介面／Layout／模組／來源數／SDK／線格式不變；即時世界接線／
 > Portal／自訂篩選／加速索引／正式環境／平台／實機／完整複製仍開放。
+
+
+> **完整世代實體視野 — 待雲端驗收：**
+> 明確限域欄位Builder與綁定Schema的NEV1完整視野加入擁有原子接收狀態／變更清單、有界世代上限紀錄、
+> 舊影格／舊實體拒絕及協商Epoch重設。七項實際模型／邊界／獨立線格式／UDP／DTLS／雙程序案例已加入四組
+> Linux環境。[驗證](../../Tests/Network/entity-view-validation.md)待已授權手動雲端驗收。舊Codec／線格式／介面／
+> 模組／來源數／SDK不變；可變ECS套用／逐實體Delta／欄位政策／插值／正式環境／實機／完整複製仍開放。

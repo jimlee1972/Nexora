@@ -8196,3 +8196,12 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > inputs), plus five controls and selected OpenSSL identities, independently verified. Focused
 > Windows/macOS scopes separate. Interfaces/layouts/module/source counts/SDK/wires unchanged; live
 > world routing/portal/custom/accelerated index/production/platform/physical/full replication open.
+
+
+> **Complete generational entity views — cloud acceptance pending:**
+> Explicit scoped field builder and schema-bound NEV1 complete view add owning atomic receiver
+> state/change lists, bounded generation high-water history, stale-frame/entity refusal and negotiated
+> epoch reset. Seven actual model/limits/independent-wire/UDP/DTLS/two-process cases are registered
+> in four Linux profiles. [Validation](../../Tests/Network/entity-view-validation.md) awaits authorized
+> manual cloud acceptance. Old codecs/wires/interfaces/module/source counts/SDK remain unchanged;
+> mutable ECS application/per-entity deltas/field policies/interpolation/production/physical/full replication stay open.
