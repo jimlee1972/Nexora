@@ -186,7 +186,9 @@
         "animation.v2_m8_motion_feature_observer_limits",
         "runtime.v2_m8_motion_feature_observer_character",
         "runtime.v2_m8_observed_character",
-        "runtime.v2_m8_observed_character_limits"
+        "runtime.v2_m8_observed_character_limits",
+        "runtime.v2_m7_navmesh_revisions",
+        "runtime.v2_m7_navmesh_revision_limits"
       ]
     },
     "headless": {

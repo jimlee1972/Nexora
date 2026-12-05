@@ -1,6 +1,7 @@
 #include "Nexora/AIIntegration/NavMeshCellStreamer.h"
 
 #include <algorithm>
+#include <array>
 #include <limits>
 #include <set>
 #include <utility>
@@ -25,6 +26,33 @@ bool NavMeshCellStreamer::BindCells(std::span<const NavMeshCellBinding> bindings
   cells_.swap(cells);
   tile_cells_.swap(tiles);
   return true;
+}
+
+bool NavMeshCellStreamer::UpdateRevisions(std::span<const NavMeshCellBinding> replacements) {
+  if (cells_.empty() || replacements.empty() || replacements.size() > MaximumBindings)
+    return false;
+  std::array<Cell *, MaximumBindings> targets{};
+  for (std::size_t i = 0; i < replacements.size(); ++i) {
+    const auto found = cells_.find(replacements[i].cell);
+    if (found == cells_.end() || replacements[i].tile.id != found->second.tile.id ||
+        replacements[i].tile.revision <= found->second.tile.revision)
+      return false;
+    targets[i] = &found->second;
+    for (std::size_t j = 0; j < i; ++j)
+      if (targets[j] == targets[i])
+        return false;
+  }
+  // Only scalar metadata changes after complete validation. Pending keys remain immutable so
+  // Synchronize can cancel/discard old work without losing its charged retirement slot.
+  for (std::size_t i = 0; i < replacements.size(); ++i) {
+    targets[i]->tile = replacements[i].tile;
+    targets[i]->failed = false;
+  }
+  return true;
+}
+std::optional<NavMeshTileKey> NavMeshCellStreamer::DesiredTile(runtime::large_world::Id id) const {
+  const auto cell = cells_.find(id);
+  return cell == cells_.end() ? std::nullopt : std::optional{cell->second.tile};
 }
 
 bool NavMeshCellStreamer::Synchronize(const runtime::large_world::StreamingManager &manager,
@@ -90,14 +118,16 @@ bool NavMeshCellStreamer::Synchronize(const runtime::large_world::StreamingManag
   metrics_.deferred = desired.size() - selected.size();
   for (auto &[id, cell] : cells_) {
     cell.selected = selected.contains(id);
-    if (!cell.selected && cell.pending && streamer_.Cancel(cell.pending))
+    if (cell.pending && (!cell.selected || cell.requested != cell.tile) &&
+        streamer_.Cancel(cell.pending))
       ++metrics_.cancelled;
   }
   for (const auto &[id, cell] : cells_) {
     (void)id;
     if (metrics_.unloaded == 2)
       break;
-    if (!cell.selected && Mesh().Resident(cell.tile.id) && streamer_.Unload(cell.tile.id))
+    const auto resident = Mesh().Resident(cell.tile.id);
+    if (resident && (!cell.selected || *resident != cell.tile) && streamer_.Unload(cell.tile.id))
       ++metrics_.unloaded;
   }
   streamer_.Collect();
@@ -106,22 +136,30 @@ bool NavMeshCellStreamer::Synchronize(const runtime::large_world::StreamingManag
     if (cell.pending != result.id)
       continue;
     cell.pending = 0;
+    cell.requested = {};
+    if (result.tile != cell.tile)
+      continue; // Obsolete cancellation/failure cannot poison the newer desired revision.
     cell.failed =
         result.status == NavMeshLoadStatus::Failed || result.status == NavMeshLoadStatus::Rejected;
     if (result.status == NavMeshLoadStatus::Loaded)
       ++metrics_.published;
   }
-  // Cancelled jobs still count toward the streamer's work bound, but cannot reserve/publish a
-  // mesh slot. Keep selected pending publications plus physical residents within the mesh quota.
+  // Obsolete/cancelled jobs still charge the work bound. Conservatively reserve new mesh slots
+  // for selected current-key pending demand; physical old residents charge until bounded unload.
   std::size_t reserved = Mesh().ResidentCount();
   for (const auto &[id, cell] : cells_) {
     (void)id;
-    if (cell.selected && cell.pending && !Mesh().Resident(cell.tile.id))
+    if (cell.selected && cell.pending && cell.requested == cell.tile &&
+        !Mesh().Resident(cell.tile.id))
       ++reserved;
   }
   for (const auto &demand : desired) {
     auto &cell = cells_.at(demand.cell);
     if (!cell.selected || cell.failed || cell.pending || IsReady(demand.cell))
+      continue;
+    // Do not overlap a replacement request with a same-ID resident still awaiting its bounded
+    // retirement. This also prevents unloading that resident from cancelling the new request.
+    if (Mesh().Resident(cell.tile.id))
       continue;
     if (metrics_.requested == 2 || reserved >= MaximumResidentNavTiles)
       break;
@@ -129,6 +167,7 @@ bool NavMeshCellStreamer::Synchronize(const runtime::large_world::StreamingManag
     if (!id)
       break;
     cell.pending = id;
+    cell.requested = cell.tile;
     ++metrics_.requested;
     ++reserved;
   }

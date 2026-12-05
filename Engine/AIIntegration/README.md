@@ -108,8 +108,8 @@ avoidance, animation/root-motion/action handoff, physical devices and full V2-M7
 
 ## Residency-driven cooked navigation
 
-The owner supplies one immutable catalog of 1–256 unique nonzero Runtime cell IDs and cooked
-tile keys. Tile IDs/revisions obey the existing NXNM profile. Cell-to-tile association, geometry
+The owner supplies one fixed mapping of 1–256 unique nonzero Runtime cell IDs and cooked
+tile IDs, with copied initial revision keys. Explicit UpdateRevisions advances keys as described below. Tile IDs/revisions obey the existing NXNM profile. Cell-to-tile association, geometry
 coordinates and trusted content ownership are caller/cook assertions; no automatic origin
 conversion, authenticity, Recast import or dynamic catalog revision is inferred. Replacing the
 owner requires retiring its source jobs and replacing its query scheduler/world lifetime too.
@@ -152,7 +152,8 @@ exceptions retain ordinary C++ behavior rather than a whole-frame rollback guara
 All methods and borrowed metrics/mesh references are caller-thread and non-reentrant. Workers
 own only the existing streamer's immutable source/key/result state. Destruction cancels without
 waiting; stop/retire pool work before unloading module code. There is no HLOD-to-collision policy,
-hot revision replacement, dynamic obstacle processing or production graph acceptance.
+automatic content publication, dynamic carving or production graph acceptance. Explicit revision
+replacement is scoped separately below.
 
 ✅ Selected Linux native validation passed on both client link modes at source `fb26d3b8` in
 [manual Build 47156396622](https://github.com/jimlee1972/Nexora/actions/runs/47156396622). See the
@@ -208,3 +209,33 @@ checks. [Actual cooked atlas/Runtime retirement validation](../../Tests/NavMeshC
 passed ✅ both selected Linux client link modes at `8524a9fe`; all four profiles passed
 standalone native/Core/streamer/query atlas cases (206 required executions total). Production world
 catalog and full V2-M7 remain open.
+
+
+## Explicit Runtime tile revision replacement
+
+`UpdateRevisions(replacements)` validates the whole1..256-item batch before scalar publication:
+bound unique cells, unchanged tile IDs and strictly increasing revisions. The cell/tile-ID mapping
+remains fixed. Invalid/equal/older/remapped batches preserve desired keys and failure state. A new
+accepted key resets that cell failure latch; `DesiredTile(cell)` returns its current catalog key
+independent of selection/residency. UINT64_MAX is final, without wrapping. This metadata operation
+allocates nothing, rebuilds no topology and starts/cancels/waits on no jobs or I/O; accepted tick
+and Metrics remain unchanged. Live IsReady/Locate/Resolve/route admission immediately masks any
+physical resident whose key no longer matches, including before generation advances at retirement.
+
+Synchronize retains original pending keys to cancel obsolete work before terminal collection.
+Old cancellation/failure cannot latch failure for a newer target. It unloads mismatched residents
+within the two-unload budget and requests their replacements only after same-ID retirement. Current
+selected pending keys reserve mesh slots; physical old residents stay charged until retired, and
+all cancelled queued/running/uncollected jobs still charge the eight-work bound. Two request/
+dispatch/collect budgets remain; no implicit wait, drain or caller source read is added. Rapid
+updates coalesce to the latest target. Missing/invalid current files stay unavailable until explicit
+RetryFailed or a strictly newer revision. Unselected updates do not trigger content reads.
+
+Metadata batches change desired keys atomically; source loads still publish independently, so the
+host owns coherent multi-tile/content/collision version coordination. Mesh is the raw physical view,
+while gameplay must use this owner's admission gates. Metrics describes the last accepted Sync,
+not a rewritten count after metadata changes. Existing overlay/link catalogs and geometry-vs-
+collision readiness keep their contracts. All APIs remain externally serialized caller-thread work,
+with no SDK/module/format/stable C ABI change or new movement authority.
+[Actual file/Core/Runtime/follower and bounded revision validation](../../Tests/Runtime/navmesh-revisions-validation.md)
+is pending manual cloud acceptance; production/multi-tile atomic rollout/physical/full V2-M7 remain open.
