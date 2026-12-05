@@ -35,6 +35,7 @@
         "hardening.navmesh_remote_diagnostics",
         "hardening.headless_integration_smoke",
         "hardening.soak_evidence_contract",
+        "network.v2_m5_headless_dependency",
         "network.message_channel",
         "network.message_channel_limits",
         "network.message_channel_udp",

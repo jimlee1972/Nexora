@@ -1,6 +1,6 @@
 # Bounded reliable application messages
 
-Native acceptance is pending. Expected716 required executions:462 regular(181 client/50 headless
+Native acceptance is pending. Expected718 required executions:464 regular(182 client/50 headless
 per link mode) plus254 retained focused(52 native*4+23 macOS CPU/offline Metal*2). All four Linux
 regular profiles execute the new portable, UDP, DTLS and two-process cases. Native GPU/offline
 Metal regressions are separate. No local native work, physical or production/full V2-M5 claim.
