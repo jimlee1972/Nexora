@@ -108,9 +108,11 @@ server is implied. The existing one-source optional bridge and eight source/targ
 profiles remain; Network/Runtime have no reverse dependency. No module, SDK, NPC1/NPR1/Connection
 wire format or stable C ABI change; public C++ consumers rebuild.
 
-[Owned authority validation](../../Tests/Runtime/character-authority-validation.md) is pending
-manual cloud acceptance. Both Linux clients select2048-frame delayed prediction/raw motor replay,
+[Owned authority validation](../../Tests/Runtime/character-authority-validation.md) passed ✅672 required
+executions at `e2cc8667` in [manual Action 47525400456](https://github.com/jimlee1972/Nexora/actions/runs/47525400456) (418 regular+254 retained focused),
+zero selected skips/failures/errors. Ten artifact identities and186 canonical source hashes
+(26 authority inputs) independently verified in the [source-bound receipt](../../Tests/Hardening/character-authority-native-acceptance-2026-12-05.json). Both Linux clients passed2048-frame delayed prediction/raw motor replay,
 transactional admission/numeric failure/epoch/tick/revision limits, and actual UDP/DTLS application
-replay/gap refusal. All four regular profiles select eight configured graph/stripping proofs.
+replay/gap refusal. All four regular profiles passed eight configured graph/stripping proofs.
 Focused Windows/macOS regressions have separate scope and do not execute this Runtime owner.
 Non-Linux/device, physical/production/Jolt/historical rollback and full V2-M6 remain separate.

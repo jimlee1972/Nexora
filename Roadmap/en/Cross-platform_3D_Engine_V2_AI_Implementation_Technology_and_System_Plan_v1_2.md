@@ -3300,14 +3300,16 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > ABI stays unchanged; global multi-tile/collision rollout, production/physical and full V2-M7 remain open.
 
 
-> **Owned character authority — manual cloud acceptance pending:**
+> **✅ Owned character authority — Linux cloud reference accepted:**
 > Existing one-source optional NetworkIntegration now owns same-epoch contiguous command admission,
 > host tick/revision fences, staged actual motor state/ack and explicit initial/idle/heartbeat
 > corrections. Invalid/duplicate/gapped/old commands and numeric failures consume no state or tick;
 > successful streaming holds acknowledge without catch-up. Snapshot/results are owning; host
 > scheduling/authentication/world version assertions remain explicit. [Validation](../../Tests/Runtime/character-authority-validation.md)
-> selects both Linux clients2048-frame delayed prediction/raw motor replay, transactional failure/
-> same-tick recovery/identity limits and actual UDP/DTLS application replay/gap packets. All four
-> regular profiles retain eight configured optional/stripping graphs. Focused Windows/macOS cases
+> passed672 required executions at `e2cc8667` in manual Action `47525400456` (418 regular+254focused),
+> zero selected skips/failures/errors. Both Linux clients passed2048-frame delayed prediction/raw motor replay,
+> transactional failure/same-tick recovery/identity limits and actual UDP/DTLS application replay/gap packets.
+> All four regular profiles retained eight configured optional/stripping graphs. Ten artifact identities
+> and186 canonical source hashes(26 authority inputs) independently verified. Focused Windows/macOS cases
 > do not execute this owner. No transport/codec/module/stable ABI change; renderer-free authoritative
 > physics hosting, Jolt/historical rollback, non-Linux/physical/production/full V2-M6 remain open.

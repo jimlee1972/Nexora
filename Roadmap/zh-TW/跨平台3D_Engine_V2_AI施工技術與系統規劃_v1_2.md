@@ -3204,11 +3204,12 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 碰撞版本協調、正式部署、實機與完整V2-M7仍開放。
 
 
-> **角色權威擁有式 Runtime — 待手動雲端驗收：**
+> **✅ 角色權威擁有式 Runtime — Linux雲端參考已驗收：**
 > 既有單來源可選NetworkIntegration接管同Epoch連續指令接納、Host Tick／碰撞版本邊界、暫存實際Motor
 > 狀態／Ack，以及明確初始／Idle／Heartbeat Correction。無效／重複／跳號／舊指令與數值模擬失敗不消耗
 > 狀態或Tick；已接納串流Hold確認序號但不追補移動。Snapshot／結果擁有資料；Host排程／認證／世界版本
-> 斷言維持明確。[驗證](../../Tests/Runtime/character-authority-validation.md) 選取兩組Linux client2048幀延遲
-> 預測／原始Motor回放、交易失敗／同Tick回復／識別上限與實際UDP／DTLS應用層重播／跳號封包。四組一般
-> 環境保留八組可選／裁剪Graph；Focused Windows／macOS未執行此擁有者。傳輸／編碼／模組／穩定ABI不變；
+> 斷言維持明確。[驗證](../../Tests/Runtime/character-authority-validation.md) 已於 `e2cc8667` 手動 Action `47525400456`
+> 通過672項必要執行（418一般＋254focused），零選取跳過／失敗／錯誤。兩組Linux client通過2048幀延遲
+> 預測／原始Motor回放、交易失敗／同Tick回復／識別上限與實際UDP／DTLS應用層重播／跳號拒絕與連續回復。
+> 四組一般環境保留八組可選／裁剪Graph；十份產物身分與186筆標準來源雜湊（26筆權威輸入）已獨立核對。Focused Windows／macOS未執行此擁有者。傳輸／編碼／模組／穩定ABI不變；
 > 無渲染權威物理Host、Jolt／歷史Rollback、非Linux／實機／正式部署與完整V2-M6仍未完成。
