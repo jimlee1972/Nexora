@@ -1,9 +1,16 @@
 # Multiplexed H264/AAC independent segments
 
-Native acceptance is pending. Expected686 required executions:432 regular(172 client/44 headless per
-link mode) plus254 retained focused(52 native*4+23 macOS CPU/offline Metal*2). Both Linux clients
-execute the new paired decoder. Four regular profiles select ten actual three-source/SDK/stripping
-and no-reverse graphs. Focused Windows/macOS regressions have separate scope. No local native work.
+Selected Linux cloud reference accepted ✅ at `82dd92d0d482cfb043a62c4f4f7630cc6cc7bc20` in
+[manual Action 47533818002](https://github.com/jimlee1972/Nexora/actions/runs/47533818002):432 regular plus254 retained focused regressions,686 required
+executions, zero selected skips/failures/errors. Both Linux clients passed actual opposite-offset/
+order multiplexed fixtures, independent native PTS/RGBA/PCM references, exact combined-byte and
+late-track failure limits, Core lifecycle and actual HTTP/VideoPlayer/mixer sample-clock composition.
+Four regular profiles passed ten actual three-source/SDK/stripping/no-reverse graphs. Ten artifact
+identities and212 canonical source hashes(35 AV inputs), plus five build/control hashes, independently
+verified in the [source-bound receipt](../Hardening/muxed-av-native-acceptance-2026-12-05.json).
+Regular profiles execute172 client/44 headless cases per link mode; retained focused profiles execute
+52 native cases in four profiles and23 macOS CPU/offline Metal cases in two profiles. Focused
+Windows/macOS regressions have separate scope. No local native work.
 Physical/production/device clocks/live/DRM/arbitrary priming/gapless/full V2-M9 remain open.
 
 ## Admission and shared timing

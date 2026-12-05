@@ -8069,15 +8069,18 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > quality/realtime/scene integration/full V2-M9 remain open.
 
 
-> **Multiplexed H264/AAC CPU decode — manual cloud acceptance pending:**
+> **✅ Multiplexed H264/AAC CPU decode — Linux cloud reference accepted:**
 > Explicit paired memory-only decode admits exactly one video plus one audio stream in either order,
 > preserves relative emitted native PTS using a common earliest origin, and owns a separate PCM start.
 > Existing single-track entry points remain strict. Combined logical output<=88MiB is enforced before
 > each track allocates; second-track/timing/cancellation failures publish neither track. One Core job/
 > ready pair preserves stopped-pool admission, charged cancellation, epoch/reset and teardown rules.
-> [Validation](../../Tests/MediaDecoder/muxed-av-validation.md) selects both Linux clients' actual
-> opposite-offset/order muxed fixtures, independent ffprobe PTS/RGBA/PCM, combined/late failure limits,
-> Core lifecycle and actual HTTP/VideoPlayer/mixer sample-clock cases. Four regular profiles retain
-> ten actual three-source/SDK/stripping graphs; focused Windows/macOS regressions do not execute it.
+> [Validation](../../Tests/MediaDecoder/muxed-av-validation.md) passed686 required executions at
+> `82dd92d0` in [manual Action 47533818002](https://github.com/jimlee1972/Nexora/actions/runs/47533818002) (432 regular+254 focused), zero selected skips/
+> failures/errors. Both Linux clients passed opposite-offset/order muxed fixtures, independent
+> ffprobe PTS/RGBA/PCM, combined/late failure limits, Core lifecycle and actual HTTP/VideoPlayer/
+> mixer sample-clock cases. Four regular profiles passed ten actual three-source/SDK/stripping/
+> no-reverse graphs. Ten artifact identities and212 canonical hashes(35 AV inputs), plus five control
+> hashes, independently verified. Focused Windows/macOS regressions do not execute this decoder.
 > No module/SDK/transport/Runtime reverse edge/stable C ABI change; physical/device clocks/DRM/live/
 > arbitrary priming/gapless continuity/production/full V2-M9 remain open.

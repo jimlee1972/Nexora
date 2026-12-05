@@ -129,12 +129,12 @@ independent audio-only fMP4 byte tickets and returns owning normalized PCM; the 
 uses the existing mixer. The transport remains codec-neutral and starts no audio device or clock.
 Its ✅ [native worker/HTTP/mixer validation](../../Tests/MediaDecoder/audio-decoder-validation.md) passed
 both selected Linux client link modes;
-multiplexed A/V alignment, arbitrary encoder priming/gapless continuity and physical audio remain open.
+bounded multiplexed A/V is covered below; arbitrary encoder priming/gapless continuity and physical audio remain open.
 
 
 An explicit higher-level [multiplexed H264/AAC decoder](../MediaDecoder/README.md#explicit-multiplexed-h264aac-segments)
 now owns paired software decode and preserves a common emitted native PTS origin for both tracks.
 The generic byte/ticket transport and existing single-track decode contracts remain unchanged;
 hosts explicitly schedule PCM, supply video resources and coordinate seek/epoch cleanup.
-[Paired validation](../../Tests/MediaDecoder/muxed-av-validation.md) is pending manual Linux cloud
-acceptance; arbitrary priming/gapless continuity, physical devices and full V2-M9 remain open.
+✅ [Paired validation](../../Tests/MediaDecoder/muxed-av-validation.md) passed both Linux client link
+modes at `82dd92d0` in [manual Action 47533818002](https://github.com/jimlee1972/Nexora/actions/runs/47533818002), within686 required cloud executions; arbitrary priming/gapless continuity, physical devices and full V2-M9 remain open.
