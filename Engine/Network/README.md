@@ -430,9 +430,13 @@ session/namespace. TakeReady returns owning epoch/ID/content surviving source mu
 owner destruction; destruction closes no Connection. No new SDK/module/Runtime dependency/stable
 C ABI change; Network now has13 sources and public C++ consumers rebuild.
 
-[Large-message validation](../../Tests/Network/message-channel-validation.md) is pending manual
-cloud acceptance. The four Linux client/headless link profiles select actual Connection/golden
-framing/capacity/epoch/ownership, native UDP/DTLS loss/backpressure/replication and two-process duplex
-cases, with configured OpenSSL imported-file/header provenance. Retained native GPU/offline Metal
+[Large-message validation](../../Tests/Network/message-channel-validation.md) passed ✅718 required
+executions at `9b333c98` in [manual Action 47542259366](https://github.com/jimlee1972/Nexora/actions/runs/47542259366) (464 regular+254 focused), zero selected
+skips/failures/errors. All four Linux client/headless profiles passed actual Connection/golden71
+framing/capacity/clock/reconnect/ownership, native UDP/DTLS loss/backpressure/large replication/epoch2
+and two-process duplex cases. Ten artifact identities and229 canonical hashes(25 message inputs),
+plus five control hashes, independently verified in the
+[source-bound receipt](../../Tests/Hardening/message-channel-native-acceptance-2026-12-05.json), including configured OpenSSL imported
+manifest/file identities and copied header bytes/hash. Retained native GPU/offline Metal
 regressions have separate scope. Hosted production, key/PKI/NAT/congestion/fairness, console/mobile/
 physical devices and complete V2 networking remain open.

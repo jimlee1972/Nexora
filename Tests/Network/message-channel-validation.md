@@ -1,9 +1,14 @@
 # Bounded reliable application messages
 
-Native acceptance is pending. Expected718 required executions:464 regular(182 client/50 headless
-per link mode) plus254 retained focused(52 native*4+23 macOS CPU/offline Metal*2). All four Linux
-regular profiles execute the new portable, UDP, DTLS and two-process cases. Native GPU/offline
-Metal regressions are separate. No local native work, physical or production/full V2-M5 claim.
+Selected Linux cloud reference accepted ✅ at `9b333c98210fc635eac0fa04a34597b7c3ab453a` in
+[manual Action 47542259366](https://github.com/jimlee1972/Nexora/actions/runs/47542259366):464 regular(182 client/50 headless per link mode) plus254 focused
+(52 native*4+23 macOS CPU/offline Metal*2),718 required executions, zero selected skips/failures/errors.
+All four Linux profiles passed actual golden71-fragment/capacity/clock/reconnect/ownership,
+native UDP/DTLS loss/backpressure/large replication/epoch2 and independent two-process cases.
+Ten artifact identities and229 canonical hashes(25 message inputs), plus five control hashes,
+independently verified in the [source-bound receipt](../Hardening/message-channel-native-acceptance-2026-12-05.json). Each regular artifact
+retains verified configured OpenSSL imported-manifest/file identities and copied header bytes/hash.
+Native GPU/offline Metal regressions are separate. No local native, physical or full V2-M5 claim.
 
 ## Framing, budgets and lifecycle
 
