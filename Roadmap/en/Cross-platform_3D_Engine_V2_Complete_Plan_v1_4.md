@@ -8213,3 +8213,12 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > Existing codecs/wires/interfaces/module/source counts/SDK/Runtime/C ABI unchanged; new NEV1 is
 > explicit. ECS mutation/per-entity deltas/field policies/interpolation/application commit/production/
 > platform/physical/full replication remain open.
+
+
+> **Owned replicated transform Runtime World — cloud acceptance pending:**
+> Existing optional NetworkIntegration adds a typed80-byte TRS schema and owned active Play World,
+> stages real root lifecycle/SetTransforms/local-ID bindings before NEV1 receiver admission and
+> publishes through proven nonthrowing moves. Seven client model/limits/independent-wire/UDP/DTLS/
+> two-process cases plus all-profile graph stripping are registered. [Validation](../../Tests/Runtime/replicated-world-validation.md)
+> awaits authorized manual acceptance. Network/Runtime dependency directions remain independent;
+> reflected resources/other GameWorld application/renderer-free hosting/production/physical/full replication stay open.

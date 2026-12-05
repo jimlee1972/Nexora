@@ -1,5 +1,5 @@
 include(NexoraTarget)
-add_library(NexoraNetworkIntegration ${NEXORA_MODULE_LIBRARY_TYPE} src/CharacterPrediction.cpp)
+add_library(NexoraNetworkIntegration ${NEXORA_MODULE_LIBRARY_TYPE} src/CharacterPrediction.cpp src/ReplicatedWorld.cpp)
 add_library(Nexora::NetworkIntegration ALIAS NexoraNetworkIntegration)
 target_include_directories(NexoraNetworkIntegration PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
 target_link_libraries(NexoraNetworkIntegration PUBLIC Nexora::Network Nexora::Runtime)

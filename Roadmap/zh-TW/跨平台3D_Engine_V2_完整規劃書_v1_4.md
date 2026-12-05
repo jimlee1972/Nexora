@@ -8084,3 +8084,11 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 來源雜湊（62筆視野輸入）、五筆控制雜湊及實際OpenSSL身分已獨立核對。Focused Windows／macOS範圍分列。
 > 舊Codec／線格式／介面／模組／來源數／SDK／Runtime／穩定C ABI不變；NEV1為明確新增格式。ECS套用／
 > 逐實體Delta／欄位政策／插值／應用提交／正式環境／平台／實機／完整複製仍開放。
+
+
+> **擁有複製Transform的Runtime World — 待雲端驗收：**
+> 既有可選NetworkIntegration加入具型別80-byte TRS Schema與擁有的Active Play World；先準備實際Root生命週期／
+> SetTransforms／本機ID綁定，再准入NEV1接收器並以已證明不拋出的Move發布。七項Client模型／邊界／獨立線格式／
+> UDP／DTLS／雙程序及所有環境Graph裁剪案例已登錄。[驗證](../../Tests/Runtime/replicated-world-validation.md)待已授權
+> 手動雲端驗收。Network／Runtime相依方向維持獨立；反射資源／其他GameWorld套用／無Renderer託管／正式環境／
+> 實機／完整複製仍開放。
