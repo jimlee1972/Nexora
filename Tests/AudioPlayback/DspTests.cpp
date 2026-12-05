@@ -420,6 +420,9 @@ void Runtime() {
 }
 } // namespace
 namespace audio_dsp_tests {
+void AuxiliarySignal();
+void AuxiliaryLimits();
+void AuxiliaryRuntime();
 void ImpulseDecode();
 void ImpulseLimits();
 void ImpulseJobs();
@@ -448,7 +451,13 @@ void GraphRuntime();
 int main(int argc, char **argv) {
   try {
     const std::string_view mode = argc > 1 ? argv[1] : "signal";
-    if (mode == "impulse-decode")
+    if (mode == "auxiliary-signal")
+      audio_dsp_tests::AuxiliarySignal();
+    else if (mode == "auxiliary-limits")
+      audio_dsp_tests::AuxiliaryLimits();
+    else if (mode == "auxiliary-runtime")
+      audio_dsp_tests::AuxiliaryRuntime();
+    else if (mode == "impulse-decode")
       audio_dsp_tests::ImpulseDecode();
     else if (mode == "impulse-limits")
       audio_dsp_tests::ImpulseLimits();

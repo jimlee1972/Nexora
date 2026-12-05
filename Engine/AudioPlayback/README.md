@@ -578,3 +578,58 @@ ZIP/source/recipe/JUnit/SDK/proof identities and71 selected hashes, including19 
 actual eight-source/explicit-Core/no-reverse/stripping graphs with shared Runtime WAV source proof. This bounded whole-IR load does not implement progressive
 long-IR streaming, room sends, HRTF, realtime/latency guarantees, physical quality or full V2-M9.
 C++ consumers rebuild; stable gameplay C/Zig tables and serialized formats are unchanged.
+
+
+## Four auxiliary room-send returns
+
+The existing optional AudioPlayback module owns up to four independent prepared stereo return graphs.
+`SetVoiceSend(voice, GameplayAudio::VoiceSend)` copies dry0..1 and four send0..1 gains into the **same**
+Runtime voice. Defaults dry1/sends0 preserve legacy mixing. Existing event×bus×Master×attenuation
+and spatial channel/rate coefficients apply before this split, so `SetRoomRoute` uses its existing
+single sampled portal authority for dry **and** wet. Send gains never implicitly reduce dry. Hosts
+assign room IR/graphs to slots0..3; no geometry/room-ID map, bus hierarchy or second voice store is
+introduced. VoiceSends queries this same Runtime metadata; invalid/missing/wrong-owner calls refuse
+without changing route or cursor. Pause stops source input; existing return histories keep advancing.
+
+Runtime's four fixed8192-float send buffers cost131072bytes per mixer, separate from PCM residency
+and DSP scratch. Buffers are cleared and accumulated only when the auxiliary host hook is installed;
+AudioPlayback installs that hook only while a return graph exists. A route to an empty slot is silent;
+its dry setting remains explicit. The auxiliary hook receives borrowed dry/sends after voice sums
+and MixedFrames advance, before the existing master processor and final clipping. It must not throw,
+reenter or retain spans. Hook/context stay with the output owner on reload; voice send metadata
+copies/swaps with voices. Native device/output behavior and stable gameplay C/Zig tables do not change.
+
+`SetPreparedAuxiliaryGraph(slot, unique_ptr&)` transfers exact owning state, checks owner/rate/slot and
+aggregate quotas before taking the pointer, and does no FFT or file IO. Failure preserves both
+owners/histories; standard preparation exceptions happen before publication. At most four graphs
+are installed, up to128 total nodes. Rack-wide limits are16MiB delay,64MiB convolution and8912896bytes
+logical scratch (four maximum graph scratch buffers), additional to fixed send storage, master/fading
+processors, queued jobs, object/allocator overhead and old-plus-new caller replacement overlap.
+Per-graph existing limits also apply; rack quotas count installed state, not peak process memory.
+
+`DspPreparationQueue::ApplyLatestAuxiliary(audio, slot)` publishes the same newest Ready graph/IR
+result into a return instead of master. Invalid slots preserve Ready, owner/rate/aggregate refusal is
+Incompatible/retryable, and successful transfer releases existing reservation/history like master
+apply. The queue has one latest authority across both destinations, not separate request channels.
+Whole IR file loads use existing VFS/Core worker contracts and survive file unmount before apply.
+Return installation replaces immediately; this does not add auxiliary crossfade or tail migration.
+
+Each active graph processes its entire send interval in ascending slot order, including zero input
+and return gain0, preserving tail phase. Each return retains DspGraph's normalized[-1,1] output,
+then `SetAuxiliaryReturnGain`0..16 scales it into un-clipped dry before **master** DSP/final clipping.
+No return feeds another return and there is no implicit dry edge for absent graphs. Prepared callback
+processing has no allocation, locks, IO or retirement. The complete owner-loop Pump still reaps voices,
+submits to a possibly blocking sink and is not a realtime callback. Invalid Pump admission consumes
+nothing; after mixing, auxiliary/master/sink failure consumes its processed interval without replay
+or rollback, disables output and reaps completed voices. Later unprocessed stages need not advance.
+
+ClearAuxiliaryGraph drops that slot's state outside processing; ResetAuxiliaryGraph restores its
+existing graph's authored state/history. Both preserve send routes/return gain. ClearDsp/ResetDsp
+apply only to master and preserve independent returns. Output close/reopen also preserves returns;
+Stop/StopAll/asset removal do not erase tails. AuxiliaryUsage reports installed graph/node/payload/
+scratch plus constant send storage, not master/retiring/queued memory. New APIs require owner-thread
+serialization; C++ consumers rebuild. No new module, SDK or reverse dependency is added (nine sources).
+
+[Four-send scalar, limits and actual Core/VFS/IR mixing validation](../../Tests/AudioPlayback/auxiliary-validation.md)
+is authored; native acceptance is pending. HRTF, progressive IR/audio streaming, auxiliary crossfade,
+physical acoustic quality, latency/realtime scheduling, scene integration and full V2-M9 remain open.

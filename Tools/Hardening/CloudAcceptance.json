@@ -164,7 +164,10 @@
         "audio_playback.fade_runtime",
         "audio_playback.impulse_decode",
         "audio_playback.impulse_limits",
-        "audio_playback.impulse_jobs"
+        "audio_playback.impulse_jobs",
+        "audio_playback.auxiliary_signal",
+        "audio_playback.auxiliary_limits",
+        "audio_playback.auxiliary_runtime"
       ]
     },
     "headless": {
