@@ -47,6 +47,32 @@ struct Catalog final {
     return found == clips.end() || found->id != id ? nullptr : &*found;
   }
 };
+std::optional<AuthoredSyncEntry> SyncEntry(const AuthoredCharacterClip &current, double time,
+                                           const AuthoredCharacterClip &selected,
+                                           AuthoredClipSync policy) {
+  if (!current.looping || !selected.looping)
+    return std::nullopt;
+  if (current.id == selected.id)
+    return AuthoredSyncEntry{current.id, time, time,
+                             policy == AuthoredClipSync::MarkersOrPhase &&
+                                 !current.sync_markers.empty()};
+  std::array<SyncGroupMember, 2> members{
+      {{current.id, current.duration, time, 1, {}}, {selected.id, selected.duration, 0, 0, {}}}};
+  if (policy == AuthoredClipSync::MarkersOrPhase) {
+    members[0].markers = current.sync_markers;
+    members[1].markers = selected.sync_markers;
+  }
+  SyncGroup group;
+  if (!group.SetMembers(members))
+    return std::nullopt;
+  const auto samples = group.Update(0);
+  if (!samples)
+    return std::nullopt;
+  const auto found = std::ranges::find(*samples, selected.id, &SyncGroupSample::clip);
+  if (found == samples->end())
+    return std::nullopt;
+  return AuthoredSyncEntry{current.id, time, found->time, found->marker_synced};
+}
 double Phase(const LayerInfo &layer, double time) {
   if (!layer.looping)
     return std::clamp(time, 0.0, layer.duration);
@@ -122,6 +148,8 @@ bool AuthoredCharacterPlayer::Bind(std::uint64_t generation, std::uint64_t skele
       !config.maximum_events || config.maximum_events > ClipEventTrack::MaximumEvents)
     return false;
   std::size_t samples = 0, keys = 0;
+  std::vector<SyncGroupMember> sync_members;
+  sync_members.reserve(clips.size());
   for (const auto &clip : clips) {
     if (!clip.id || !std::isfinite(clip.duration) || clip.duration < 1e-6 ||
         clip.duration > 86400 || clip.poses.JointCount() != parents.size() ||
@@ -129,9 +157,15 @@ bool AuthoredCharacterPlayer::Bind(std::uint64_t generation, std::uint64_t skele
         (clip.root_source != AuthoredRootSource::SeparateTrack &&
          clip.root_source != AuthoredRootSource::CompressedPoseTranslation) ||
         (clip.root_source == AuthoredRootSource::CompressedPoseTranslation && clip.root) ||
+        clip.sync_markers.size() > MaximumSyncMarkers ||
+        (!clip.looping && !clip.sync_markers.empty()) ||
         (clip.events &&
          (clip.events->Duration() != clip.duration || clip.events->Looping() != clip.looping)))
       return false;
+    for (const auto &marker : clip.sync_markers)
+      if (marker.name.empty() || marker.name.size() > MaximumSyncMarkerBytes)
+        return false;
+    sync_members.push_back({clip.id, clip.duration, 0, 1, clip.sync_markers});
     const auto count = std::size_t(clip.poses.JointCount()) * clip.poses.FrameCount();
     if (count > MaximumSamples - samples)
       return false;
@@ -142,6 +176,9 @@ bool AuthoredCharacterPlayer::Bind(std::uint64_t generation, std::uint64_t skele
       keys += clip.events->KeyCount();
     }
   }
+  SyncGroup marker_validation;
+  if (!marker_validation.SetMembers(sync_members))
+    return false;
   auto next = std::make_unique<Implementation>();
   if (!next->pose.Bind(skeleton, parents, inverse_bind, root_translation))
     return false;
@@ -232,10 +269,14 @@ std::optional<AuthoredCharacterFrame> AuthoredCharacterPlayer::Tick(
       (LastTick() && tick <= *LastTick()) ||
       (!implementation_->visible && (!ground_ready || seconds != 0)) ||
       !std::isfinite(command.transition_seconds) || command.transition_seconds < 0 ||
-      command.transition_seconds > 60)
+      command.transition_seconds > 60 || command.synchronization > AuthoredClipSync::MarkersOrPhase)
     return std::nullopt;
   const auto *selected = implementation_->catalog->Find(command.clip);
   if (!selected || !Time(*selected, command.start_seconds))
+    return std::nullopt;
+  if (command.synchronization != AuthoredClipSync::None &&
+      (!selected->looping || !implementation_->visible ||
+       !implementation_->catalog->Find(implementation_->clip)->looping))
     return std::nullopt;
   std::array<const AuthoredLayerCommand *, MaximumLayers> commands{};
   for (const auto &command_layer : layers) {
@@ -291,8 +332,17 @@ std::optional<AuthoredCharacterFrame> AuthoredCharacterPlayer::Tick(
       return std::nullopt;
   }
   const bool switched = next->clip != command.clip || command.restart;
+  std::optional<AuthoredSyncEntry> synchronization;
   if (switched) {
+    if (command.synchronization != AuthoredClipSync::None) {
+      synchronization = SyncEntry(*next->catalog->Find(next->clip), next->time, *selected,
+                                  command.synchronization);
+      if (!synchronization)
+        return std::nullopt;
+    }
     next->time = command.start_seconds;
+    if (synchronization)
+      next->time = synchronization->incoming_seconds;
     next->clip = command.clip;
     if (next->visible && command.transition_seconds > 0) {
       const auto target = Target(*next->catalog, *selected, next->time, next->layers, 0);
@@ -364,6 +414,7 @@ std::optional<AuthoredCharacterFrame> AuthoredCharacterPlayer::Tick(
     if (next->layers[i].active)
       next->layers[i].time = Phase(next->catalog->layers[i], next->layers[i].time + seconds);
   output.layers = LayerFrames(*next->catalog, next->layers);
+  output.synchronization = synchronization;
   next->visible = output.pose;
   if (seconds > 0)
     next->history_seconds = seconds;

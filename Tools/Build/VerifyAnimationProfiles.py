@@ -89,6 +89,7 @@ def main() -> None:
             verify(args.root.resolve(), args.cmake, Path(temporary) / name, options, enabled,
                    bridge_enabled)
 
+    print('ANIMATION_SYNC_PROFILES graphs=8 animation_sources=9 bridge_sources=3 foundation_only=1 no_reverse_edges=1 stripping=1')
     print('ANIMATION_LAYER_PROFILES graphs=8 animation_sources=9 bridge_sources=3 foundation_only=1 no_reverse_edges=1 stripping=1')
     print('ANIMATION_STATE_PROFILES graphs=8 animation_sources=9 bridge_sources=3 foundation_only=1 no_reverse_edges=1 stripping=1')
     print('ANIMATION_AUTHORED_PROFILES graphs=8 animation_sources=9 bridge_sources=3 foundation_only=1 no_reverse_edges=1 stripping=1')

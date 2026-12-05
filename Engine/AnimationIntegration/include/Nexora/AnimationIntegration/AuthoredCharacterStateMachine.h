@@ -42,6 +42,8 @@ struct CharacterAnimationTransition final {
   std::optional<double> exit_normalized_time{};
   // Only applies to AnyState. Legacy local self transitions retain their existing semantics.
   bool allow_any_state_reentry{};
+  // Both source/target must loop; AnyState requires every possible source state to loop.
+  AuthoredClipSync synchronization{AuthoredClipSync::None};
 };
 struct CharacterAnimationProgram final {
   std::uint64_t initial_state{};
@@ -56,7 +58,8 @@ struct CharacterAnimationStateFrame final {
   AuthoredCharacterFrame playback;
 };
 // One deterministic transition at a ready tick boundary. Numeric IDs/types are compiled at Bind;
-// no string lookups, callbacks, graph interpreter, Editor object, jobs, I/O or GPU authority.
+// optional entry synchronization compares bounded marker names. No callbacks, graph interpreter,
+// Editor object, jobs, I/O or GPU authority.
 class NEXORA_ANIMATION_INTEGRATION_API AuthoredCharacterStateMachine final {
 public:
   static constexpr std::size_t MaximumStates = 64, MaximumParameters = 64, MaximumTransitions = 256,

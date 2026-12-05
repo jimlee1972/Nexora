@@ -3,6 +3,7 @@
 #include "Nexora/Animation/CharacterPoseRuntime.h"
 #include "Nexora/Animation/ClipEvents.h"
 #include "Nexora/Animation/RootTranslationTrack.h"
+#include "Nexora/Animation/SyncGroup.h"
 #include "Nexora/AnimationIntegration/Api.h"
 #include "Nexora/Runtime/GameplaySimulation.h"
 #include <memory>
@@ -22,13 +23,20 @@ struct AuthoredCharacterClip final {
   // Default missing separate track stays in place. Compressed extraction requires root=nullopt;
   // the immutable catalog derives its own joint-zero translation track during successful Bind.
   AuthoredRootSource root_source{AuthoredRootSource::SeparateTrack};
+  // Optional looping entry markers, copied at Bind. Empty layouts use normalized fallback.
+  std::vector<SyncMarker> sync_markers{};
 };
+enum class AuthoredClipSync : std::uint8_t { None, NormalizedPhase, MarkersOrPhase };
 struct AuthoredClipCommand final {
   std::uint64_t clip{};
   // Used only on a clip switch or explicit restart. Repeated same-clip commands keep the clock.
   double start_seconds{};
   double transition_seconds{.15};
   bool restart{};
+  // On switch/restart only: map the current accepted looping phase into the incoming loop.
+  // Requires a bootstrapped looping current clip; validated start_seconds remains a fallback
+  // authoring input but is overridden for this entry. No continuous clock/rate synchronization.
+  AuthoredClipSync synchronization{AuthoredClipSync::None};
 };
 struct AuthoredCharacterLayer final {
   AdditivePoseLayer additive;
@@ -52,6 +60,12 @@ struct AuthoredCharacterConfig final {
   double maximum_step_seconds{1};
   std::size_t maximum_events{256};
 };
+struct AuthoredSyncEntry final {
+  std::uint64_t outgoing_clip{};
+  double outgoing_seconds{}, incoming_seconds{};
+  bool marker_synced{};
+  friend bool operator==(const AuthoredSyncEntry &, const AuthoredSyncEntry &) = default;
+};
 struct AuthoredCharacterFrame final {
   std::uint64_t tick{}, clip{};
   double clip_seconds{};
@@ -63,6 +77,8 @@ struct AuthoredCharacterFrame final {
   bool switched{}, completed{}, streaming_pending{};
   // Active layers in authored composition order. No layer root/event authority.
   std::vector<AuthoredLayerFrame> layers;
+  // Only an accepted explicitly synchronized entry emits this owning diagnostic.
+  std::optional<AuthoredSyncEntry> synchronization{};
 };
 
 // Explicit gameplay-selected CPU clip owner. Caller-thread only; actor/physics stay host-owned.
@@ -73,6 +89,8 @@ public:
   static constexpr std::size_t MaximumLayers = AdditivePoseMixer::MaximumLayers;
   static constexpr std::size_t MaximumSamples = AnimationPoseStorage::MaximumSamples;
   static constexpr std::size_t MaximumEventKeys = 65536;
+  static constexpr std::size_t MaximumSyncMarkers = SyncGroup::MaxMarkers;
+  static constexpr std::size_t MaximumSyncMarkerBytes = 64;
   AuthoredCharacterPlayer();
   ~AuthoredCharacterPlayer();
   AuthoredCharacterPlayer(const AuthoredCharacterPlayer &) = delete;

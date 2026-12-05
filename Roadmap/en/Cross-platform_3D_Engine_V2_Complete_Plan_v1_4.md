@@ -8084,3 +8084,17 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > hashes, independently verified. Focused Windows/macOS regressions do not execute this decoder.
 > No module/SDK/transport/Runtime reverse edge/stable C ABI change; physical/device clocks/DRM/live/
 > arbitrary priming/gapless continuity/production/full V2-M9 remain open.
+
+
+> **Authored character marker-synchronized entry — manual cloud acceptance pending:**
+> Optional bounded copied loop markers and explicit NormalizedPhase/MarkersOrPhase map the prior
+> accepted outgoing phase through real SyncGroup only at a switch/restart. Incoming pose/prehistory,
+> root and events share that entry; no skipped root/events or continuous speed lock is inferred.
+> Typed local/AnyState transitions compile looping prerequisites and use actual accepted entry for
+> normalized exit gates. Hold/trigger/layer/history/actor/tick and palette/quota/motor refusal stay
+> transactional. [Validation](../../Tests/Runtime/authored-sync-validation.md) selects both Linux
+> clients' cyclic/fallback/independent2048-tick references, exact64*256*64 limits and actual typed
+> state/motor/layer/wall/rollback/exit cases; all four profiles retain eight configured nine-Animation/
+> three-bridge-source stripping/no-reverse graphs. Focused Windows/macOS regressions have separate
+> scope. No module/SDK/source-count/stable C ABI change; general continuous groups/gait quality/
+> authoring/cook/GPU sync/rotation warping/physical/production/full V2-M8 remain open.
