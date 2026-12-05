@@ -81,6 +81,48 @@ SimulateCharacterCommand(runtime::CharacterState state, const CharacterCommand &
   return CharacterPredictionFrame{command, state, movement};
 }
 
+bool CharacterAuthorityRuntime::Bind(std::uint64_t epoch, runtime::CharacterState initial,
+                                     std::uint64_t revision, double seconds) {
+  if (!epoch || epoch <= epoch_ || !revision || !Valid(initial) || !ValidSeconds(seconds))
+    return false;
+  state_ = initial;
+  epoch_ = epoch;
+  revision_ = revision;
+  seconds_ = seconds;
+  accepted_ = server_tick_ = 0;
+  return true;
+}
+std::optional<CharacterAuthorityFrame> CharacterAuthorityRuntime::Apply(
+    const CharacterCommand &command, std::uint64_t tick, const runtime::PhysicsWorld &physics,
+    const runtime::CharacterController &controller, std::uint64_t revision, bool ground_ready) {
+  if (!epoch_ || command.epoch != epoch_ || !tick || tick <= server_tick_ || !revision ||
+      revision < revision_ || command.sequence != accepted_ + 1)
+    return std::nullopt;
+  const auto simulation =
+      SimulateCharacterCommand(state_, command, seconds_, physics, controller, ground_ready);
+  if (!simulation)
+    return std::nullopt;
+  // All fallible physics/validation completed against a by-value candidate before publication.
+  state_ = simulation->state;
+  accepted_ = command.sequence;
+  server_tick_ = tick;
+  revision_ = revision;
+  return CharacterAuthorityFrame{*simulation, *Snapshot()};
+}
+std::optional<CharacterCorrection> CharacterAuthorityRuntime::Publish(std::uint64_t tick,
+                                                                      std::uint64_t revision) {
+  if (!epoch_ || !tick || tick <= server_tick_ || !revision || revision < revision_)
+    return std::nullopt;
+  server_tick_ = tick;
+  revision_ = revision;
+  return Snapshot();
+}
+std::optional<CharacterCorrection> CharacterAuthorityRuntime::Snapshot() const noexcept {
+  if (!server_tick_)
+    return std::nullopt;
+  return CharacterCorrection{epoch_, server_tick_, accepted_, revision_, state_};
+}
+
 bool CharacterPredictionBuffer::Bind(std::uint64_t epoch, runtime::CharacterState initial,
                                      std::uint64_t revision, double seconds, std::size_t capacity) {
   if (epoch == 0 || epoch <= epoch_ || revision == 0 || !Valid(initial) || !ValidSeconds(seconds) ||

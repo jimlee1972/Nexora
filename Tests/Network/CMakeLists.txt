@@ -8,6 +8,10 @@ add_test(NAME network.v2_m6_replication_interest COMMAND NexoraNetworkTests)
 add_test(NAME network.v2_m6_dormancy COMMAND NexoraNetworkTests)
 add_test(NAME network.v2_m6_prediction_replay COMMAND NexoraNetworkTests)
 add_test(NAME network.server_runtime_contract COMMAND NexoraNetworkTests)
+add_test(NAME build.network_integration_profiles
+  COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/Tools/Build/VerifyNetworkIntegrationProfiles.py"
+    --root "${PROJECT_SOURCE_DIR}" --cmake "${CMAKE_COMMAND}")
+set_tests_properties(build.network_integration_profiles PROPERTIES TIMEOUT 180)
 
 add_test(NAME network.v2_m5_headless_dependency
   COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/VerifyHeadlessDependency.py"

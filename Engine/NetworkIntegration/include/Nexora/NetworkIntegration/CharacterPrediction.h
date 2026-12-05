@@ -30,6 +30,38 @@ struct PendingCharacterCommand final {
   CharacterCommand command;
   bool ground_ready{};
 };
+struct CharacterAuthorityFrame final {
+  CharacterPredictionFrame simulation;
+  CharacterCorrection correction;
+};
+
+// Caller-thread authority for one application epoch; host scheduling and authentication remain
+// explicit. A command consumes exactly one host tick. Failed admission/simulation changes nothing.
+class NEXORA_NETWORK_INTEGRATION_API CharacterAuthorityRuntime final {
+public:
+  bool Bind(std::uint64_t epoch, runtime::CharacterState initial, std::uint64_t collision_revision,
+            double fixed_seconds = 1.0 / 60.0);
+  [[nodiscard]] std::optional<CharacterAuthorityFrame>
+  Apply(const CharacterCommand &command, std::uint64_t server_tick,
+        const runtime::PhysicsWorld &physics, const runtime::CharacterController &controller,
+        std::uint64_t collision_revision, bool ground_ready = true);
+  // Fresh idle/heartbeat correction without simulation. Consumes this tick, preserves the ack.
+  [[nodiscard]] std::optional<CharacterCorrection> Publish(std::uint64_t server_tick,
+                                                           std::uint64_t collision_revision);
+  // Owning last publication, absent before the first accepted Apply/Publish in a bound epoch.
+  [[nodiscard]] std::optional<CharacterCorrection> Snapshot() const noexcept;
+  [[nodiscard]] const runtime::CharacterState &State() const noexcept { return state_; }
+  [[nodiscard]] InputSequence LastAccepted() const noexcept { return accepted_; }
+  [[nodiscard]] std::uint64_t LastServerTick() const noexcept { return server_tick_; }
+  [[nodiscard]] std::uint64_t Epoch() const noexcept { return epoch_; }
+  [[nodiscard]] std::uint64_t CollisionRevision() const noexcept { return revision_; }
+
+private:
+  runtime::CharacterState state_;
+  std::uint64_t epoch_{}, server_tick_{}, revision_{};
+  InputSequence accepted_{};
+  double seconds_{};
+};
 
 // Same caller-thread CPU motor step for server authority and client replay. No mutable world,
 // clocks, transport, pose or external-force ownership. Root-motion commands are not admitted.

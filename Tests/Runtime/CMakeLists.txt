@@ -133,9 +133,13 @@ if(NEXORA_ENABLE_NETWORK_RUNTIME_BRIDGE)
     add_test(NAME runtime.v2_m6_character_prediction_dtls COMMAND NexoraCharacterPredictionTests dtls)
     set_tests_properties(runtime.v2_m6_character_prediction_dtls PROPERTIES TIMEOUT 30)
   endif()
-  add_test(NAME build.network_integration_profiles
-    COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/Tools/Build/VerifyNetworkIntegrationProfiles.py"
-      --root "${PROJECT_SOURCE_DIR}" --cmake "${CMAKE_COMMAND}")
+  add_executable(NexoraCharacterAuthorityTests CharacterAuthorityTests.cpp)
+  target_link_libraries(NexoraCharacterAuthorityTests PRIVATE Nexora::NetworkIntegration)
+  nexora_apply_defaults(NexoraCharacterAuthorityTests)
+  add_test(NAME runtime.v2_m6_character_authority COMMAND NexoraCharacterAuthorityTests)
+  add_test(NAME runtime.v2_m6_character_authority_limits COMMAND NexoraCharacterAuthorityTests limits)
+  set_tests_properties(runtime.v2_m6_character_authority runtime.v2_m6_character_authority_limits
+    PROPERTIES TIMEOUT 90)
 endif()
 
 if(NEXORA_ENABLE_ANIMATION_RUNTIME_BRIDGE)
