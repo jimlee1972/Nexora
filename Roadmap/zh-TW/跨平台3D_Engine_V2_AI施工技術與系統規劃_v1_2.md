@@ -2933,3 +2933,32 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 四組 ZIP／source／recipe／JUnit／SDK／font／proof、二十八份選定雜湊與實際十組三來源／
 > private ICU／裁切 graph 均已獨立核對，見[契約與驗證](../../Tests/RuntimeTextLayout/edit-presentation-validation.md)。
 > GPU／顯示／OS IME、視覺鍵盤／Rich 屬性／換行選取標記及完整 V2-M9 維持開放。
+
+> **✅ Runtime 段落視覺導覽 — Linux 參考已驗收：**
+> 既有可選 RuntimeTextLayout 保留實際點選／移動的原生游標幾何，加入視覺左右／上下／實體行首尾、
+> 選取延伸／收合及垂直目標 X。精確重排回退、預編輯排除與呈現親和共用原生群集邊界，
+> 不修改來源／歷史。實際雙向／換行／連字／點選繪製／垂直、1024步重播及配額拒絕案例
+> 已於 `68980847` 手動 Action `47457804148` 通過310項，零選定跳過／失敗／錯誤。
+> 四組 ZIP／source／recipe／JUnit／SDK／font／proof、二十九份選定雜湊與實際十組三來源／
+> private ICU／裁切 graph 均已獨立核對，見[契約與驗證](../../Tests/RuntimeTextLayout/visual-navigation-validation.md)。
+> GPU／顯示／OS IME、Rich 屬性／平台鍵盤政策及完整 V2-M9 維持開放。
+
+> **✅ 預配置音訊 DSP 串鏈 — Linux 參考已驗收：**
+> 既有可選 AudioPlayback 擁有有界立體聲增益、RBJ 低／高通與峰值 EQ、連動壓縮／限制器及回授延遲，
+> 接到實際多聲部加總後、最終裁切前。Process 先驗證完整輸入，不配置／鎖定／IO；配置留在處理之外。
+> 32節點／16MiB延遲／4096 frame、歷史／reset／尾音／已消耗失敗與 output 所有的 reload hook
+> 保留事件／駐留／匯流排權責。獨立訊號／傳遞函數、1024次無配置及實際混音／reload／界限案例
+> 已於 `a6c051ff` 手動 Action `47461003127` 通過316項，零選定跳過／失敗／錯誤。
+> 四組 ZIP／source／recipe／JUnit／SDK／proof、三十九份選定雜湊與實際九組雙來源／無反向相依／
+> 可選裁切 graph 均已獨立核對，見[契約與驗證](../../Tests/AudioPlayback/dsp-validation.md)。
+> 實機音質／驅動、即時排程、完整圖形／自動化／空間音效與完整 V2-M9 維持開放。
+
+> **✅ 預配置音訊 DSP 路由圖 — Linux 參考已驗收：**
+> 既有雙來源可選 AudioPlayback 在串鏈與 ID 固定排序的立體聲 DAG 共用已配置節點核心；支援有號權重
+> 分支／合流／乾濕路徑，每節點每區間只推進一次，途中不做 float 裁切，處理時無配置／鎖定／IO。
+> 32節點／128連線／2228224 scratch byte／16MiB延遲、拓樸／可達性拒絕、擁有式串鏈↔圖替換及
+> 實際事件／匯流排／駐留／尾音／消耗失敗權責，已有獨立 scalar／1024步無配置重播、分塊／排列、
+> 界限與實際混音案例已於 `eddb21c5` 手動 Action `47463745918` 通過322項，零選定跳過／失敗／錯誤。
+> 四組 ZIP／source／recipe／JUnit／SDK／proof、四十份選定雜湊與實際九組雙來源／無反向相依／
+> 可選裁切 graph 均已獨立核對，見[驗證](../../Tests/AudioPlayback/dsp-graph-validation.md)。
+> 自動化／多輸入／卷積／空間音效、即時排程／實機音質及完整 V2-M9 維持開放。

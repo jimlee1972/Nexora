@@ -42,3 +42,8 @@ The later edit-presentation integration keeps the above302-case receipt bound to
 source. Current manual selection is306 cases, with ten configured **three-source** layout graphs;
 the view/old-edit proof markers and all ten editing hashes remain independently required. See
 [presentation validation](edit-presentation-validation.md). Editing mutation semantics remain unchanged.
+
+The current [visual navigation acceptance](visual-navigation-validation.md) passed310 executions at
+`68980847` (manual Action47457804148), rerunning these edit/presentation cases with the retained native
+caret resolver and unchanged three-source layout graph. This historical receipt keeps its original
+source and scope; physical/platform keyboard and full V2-M9 gates remain open.

@@ -1,6 +1,8 @@
 #include "Nexora/RuntimeTextLayout/Editor.h"
 #include <algorithm>
+#include <cmath>
 #include <iterator>
+#include <tuple>
 #include <type_traits>
 #include <unicode/ubrk.h>
 #include <unicode/uchar.h>
@@ -52,6 +54,25 @@ bool Boundary(std::span<const std::uint32_t> values, std::uint32_t byte) {
 std::size_t Codepoint(std::span<const std::uint32_t> scalars, std::uint32_t byte) {
   return std::size_t(std::ranges::lower_bound(scalars, byte) - scalars.begin());
 }
+// Immutable native packets are trusted; retain only grapheme-safe, finite actual stops.
+std::optional<std::vector<CaretStop>> Stops(const ParagraphPacket &packet,
+                                            std::span<const std::uint32_t> boundaries) {
+  if (packet.Carets().size() > ParagraphTextEditor::MaximumVisualStops)
+    return std::nullopt;
+  std::vector<CaretStop> result;
+  for (const auto &stop : packet.Carets())
+    if (stop.line < packet.Lines().size() && std::isfinite(stop.x) &&
+        std::isfinite(stop.baseline_y) && Boundary(boundaries, stop.utf8_byte_offset))
+      result.push_back(stop);
+  std::ranges::sort(result, [](const auto &a, const auto &b) {
+    return std::tie(a.line, a.x, a.utf8_byte_offset, a.baseline_y) <
+           std::tie(b.line, b.x, b.utf8_byte_offset, b.baseline_y);
+  });
+  result.erase(std::unique(result.begin(), result.end()), result.end());
+  if (result.empty())
+    return std::nullopt;
+  return result;
+}
 static_assert(std::is_nothrow_move_assignable_v<TextEditBuffer>);
 } // namespace
 ParagraphTextEditor::~ParagraphTextEditor() {
@@ -80,6 +101,8 @@ std::optional<ParagraphEditSnapshot> ParagraphTextEditor::Snapshot() const {
   if (!Current())
     return std::nullopt;
   ParagraphEditSnapshot result{source_, selection_, std::nullopt};
+  if (!composing_ && visual_focus_ && visual_focus_->utf8_byte_offset == selection_.focus)
+    result.preferred_caret = visual_focus_;
   if (composing_) {
     const auto [begin, end] = std::minmax(selection_.anchor, selection_.focus);
     result.text.replace(begin, end - begin, composition_);
@@ -89,6 +112,12 @@ std::optional<ParagraphEditSnapshot> ParagraphTextEditor::Snapshot() const {
   }
   return result;
 }
+void ParagraphTextEditor::ClearVisual() noexcept {
+  visual_stops_.clear();
+  visual_focus_.reset();
+  visual_anchor_.reset();
+  visual_goal_x_.reset();
+}
 void ParagraphTextEditor::Accept(std::string text, std::vector<std::uint32_t> boundaries,
                                  std::vector<std::uint32_t> scalars, std::uint32_t caret) noexcept {
   const auto snapped = std::ranges::lower_bound(boundaries, caret);
@@ -97,6 +126,7 @@ void ParagraphTextEditor::Accept(std::string text, std::vector<std::uint32_t> bo
   boundaries_ = std::move(boundaries);
   scalars_ = std::move(scalars);
   selection_ = {position, position};
+  ClearVisual();
   composition_.clear();
   composing_ = false;
 }
@@ -115,6 +145,7 @@ bool ParagraphTextEditor::SetSelection(std::uint32_t anchor, std::uint32_t focus
   if (!Current() || composing_ || !Boundary(boundaries_, anchor) || !Boundary(boundaries_, focus))
     return false;
   selection_ = {anchor, focus};
+  ClearVisual();
   return true;
 }
 bool ParagraphTextEditor::PlaceCaret(const ParagraphPacket &packet, float x, float y, bool extend) {
@@ -123,7 +154,92 @@ bool ParagraphTextEditor::PlaceCaret(const ParagraphPacket &packet, float x, flo
   const auto stop = packet.HitTest(x, y);
   if (!stop || !Boundary(boundaries_, stop->utf8_byte_offset))
     return false;
-  return SetSelection(extend ? selection_.anchor : stop->utf8_byte_offset, stop->utf8_byte_offset);
+  auto stops = Stops(packet, boundaries_);
+  if (!stops || std::ranges::find(*stops, *stop) == stops->end())
+    return false;
+  auto anchor = extend && *stops == visual_stops_ ? visual_anchor_ : std::optional<CaretStop>{};
+  if (extend && !anchor)
+    anchor = packet.ResolveCaret(selection_.anchor);
+  selection_ = {extend ? selection_.anchor : stop->utf8_byte_offset, stop->utf8_byte_offset};
+  visual_focus_ = stop;
+  visual_anchor_ = extend ? anchor : stop;
+  visual_stops_ = std::move(*stops);
+  visual_goal_x_.reset();
+  return true;
+}
+bool ParagraphTextEditor::MoveVisual(const ParagraphPacket &packet, VisualCaretMove move,
+                                     bool extend) {
+  if (!Current() || composing_ || packet.Source() != source_ ||
+      static_cast<unsigned>(move) > static_cast<unsigned>(VisualCaretMove::LineRight))
+    return false;
+  auto stops = Stops(packet, boundaries_);
+  if (!stops)
+    return false;
+  const bool same = *stops == visual_stops_;
+  const bool left = move == VisualCaretMove::Left;
+  const bool horizontal = left || move == VisualCaretMove::Right;
+  const bool vertical = move == VisualCaretMove::Up || move == VisualCaretMove::Down;
+  auto locate = [&](std::uint32_t byte,
+                    std::optional<CaretStop> retained) -> std::optional<std::size_t> {
+    if (!same || !retained || retained->utf8_byte_offset != byte)
+      retained =
+          packet.ResolveCaret(byte, left ? CaretAffinity::Upstream : CaretAffinity::Downstream);
+    if (!retained)
+      return std::nullopt;
+    const auto found = std::ranges::find(*stops, *retained);
+    if (found == stops->end())
+      return std::nullopt;
+    return static_cast<std::size_t>(found - stops->begin());
+  };
+  auto focus = locate(selection_.focus, visual_focus_);
+  auto anchor = locate(selection_.anchor, visual_anchor_);
+  if (!focus || !anchor)
+    return false;
+  auto target = *focus;
+  auto goal = same ? visual_goal_x_ : std::optional<float>{};
+  if (horizontal && !extend && selection_.anchor != selection_.focus)
+    target = left ? std::min(*anchor, target) : std::max(*anchor, target);
+  else if (horizontal) {
+    // An interior logical ligature boundary first snaps to its exposed native edge.
+    if ((*stops)[target].utf8_byte_offset == selection_.focus) {
+      if (left && target)
+        --target;
+      else if (!left && target + 1 < stops->size())
+        ++target;
+    }
+  } else if (vertical) {
+    if (!goal)
+      goal = (*stops)[target].x;
+    const auto line = (*stops)[target].line;
+    const auto desired = move == VisualCaretMove::Up ? (line ? line - 1 : line) : line + 1;
+    if (desired != line) {
+      std::optional<std::size_t> best;
+      for (std::size_t i = 0; i < stops->size(); ++i)
+        if ((*stops)[i].line == desired &&
+            (!best || std::abs((*stops)[i].x - *goal) < std::abs((*stops)[*best].x - *goal)))
+          best = i;
+      if (best)
+        target = *best;
+    }
+  } else {
+    const auto line = (*stops)[target].line;
+    if (move == VisualCaretMove::LineLeft)
+      while (target && (*stops)[target - 1].line == line)
+        --target;
+    else
+      while (target + 1 < stops->size() && (*stops)[target + 1].line == line)
+        ++target;
+  }
+  if (!vertical)
+    goal.reset();
+  const auto actual = (*stops)[target];
+  const auto actual_anchor = extend ? (*stops)[*anchor] : actual;
+  selection_ = {extend ? selection_.anchor : actual.utf8_byte_offset, actual.utf8_byte_offset};
+  visual_focus_ = actual;
+  visual_anchor_ = actual_anchor;
+  visual_goal_x_ = goal;
+  visual_stops_ = std::move(*stops);
+  return true;
 }
 bool ParagraphTextEditor::MoveLogical(int direction, bool extend) {
   if (!Current() || composing_ || (direction != -1 && direction != 1))

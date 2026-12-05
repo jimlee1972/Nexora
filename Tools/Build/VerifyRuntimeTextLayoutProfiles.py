@@ -72,6 +72,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix='nexora-paragraph-profiles-') as temp:
         for name, options, enabled in cases:
             verify(args.root.resolve(), args.cmake, Path(temp) / name, options, enabled)
+    print('PARAGRAPH_NAVIGATION_PROFILES graphs=10 sources=3 icu_private=1 no_reverse_edges=1 stripping=1')
     print('PARAGRAPH_EDIT_VIEW_PROFILES graphs=10 sources=3 icu_private=1 no_reverse_edges=1 stripping=1')
     print('PARAGRAPH_EDIT_PROFILES graphs=10 sources=3 icu_private=1 no_reverse_edges=1 stripping=1')
 

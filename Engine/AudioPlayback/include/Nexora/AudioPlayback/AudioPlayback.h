@@ -2,17 +2,7 @@
 #include "Nexora/Runtime/GameplayAudio.h"
 #include "Nexora/Runtime/PresentationV2.h"
 
-#if defined(NEXORA_AUDIO_PLAYBACK_STATIC)
-#define NEXORA_AUDIO_PLAYBACK_API
-#elif defined(_WIN32)
-#if defined(NEXORA_AUDIO_PLAYBACK_EXPORTS)
-#define NEXORA_AUDIO_PLAYBACK_API __declspec(dllexport)
-#else
-#define NEXORA_AUDIO_PLAYBACK_API __declspec(dllimport)
-#endif
-#else
-#define NEXORA_AUDIO_PLAYBACK_API __attribute__((visibility("default")))
-#endif
+#include "Nexora/AudioPlayback/Dsp.h"
 namespace nexora::runtime::audio {
 // Owns both event residency and PCM voices. All calls/destruction are serialized on the
 // construction thread; sinks borrow samples synchronously and must never reenter this owner.
@@ -40,6 +30,16 @@ public:
   // Samples transmission now; does not retain the graph or automatically track its changes.
   bool SetRoomRoute(std::uint64_t voice, const presentation_v2::RoomAudioGraph &graph,
                     std::uint64_t source_room, std::uint64_t listener_room);
+  // Prepare/install resets DSP history only; invalid graphs preserve the old chain and all voices.
+  bool SetDsp(std::span<const DspNode> nodes, DspLimits limits = {});
+  bool SetDspGraph(std::span<const DspGraphNode> nodes, std::span<const DspGraphEdge> edges,
+                   DspGraphLimits limits = {});
+  void ClearDsp() noexcept;
+  void ResetDsp() noexcept;
+  [[nodiscard]] std::size_t DspNodes() const noexcept;
+  [[nodiscard]] std::size_t DspDelayBytes() const noexcept;
+  [[nodiscard]] std::size_t DspEdges() const noexcept; // Zero for a serial chain or no processor.
+  [[nodiscard]] std::size_t DspScratchBytes() const noexcept;
   void SetOutput(GameplayAudio::Sink sink, void *context);
   bool OpenDefaultOutput(std::string &error);
   // Drops pending device copies; preserves voice positions and resource references.

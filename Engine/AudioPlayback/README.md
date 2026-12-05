@@ -70,3 +70,112 @@ passed ✅ both selected Linux client link modes at `debffdbd`; all four profile
 optional graphs (168 total required executions, zero skips/failures/errors). Cloud sample capture can establish actual mixing/ownership, not physical audibility,
 Windows driver behavior, hotplug/recovery, real DSP/spatialization, compressed streaming audio or
 full V2-M9 acceptance. No 2D/Editor integration or device acceptance is claimed.
+
+## Prepared stereo DSP chains
+
+`DspChain::Create(rate, nodes, limits)` prepares an owning serial stereo processing graph in this
+existing optional module (two sources). It adds no SDK, module, feature or reverse Runtime dependency.
+Configuration spans may die immediately; successful preparation owns normalized double coefficients,
+state, an8192-double scratch array and copied zeroed delay rings. Standard allocation exceptions may
+propagate before publication. `SetDsp` prepares first and only then replaces this playback's hook and
+chain; rejection preserves the old chain, its history, output, voices, event/resource and bus authority.
+An empty chain passes through with final clipping; ClearDsp removes it. No parameter automation,
+branching/mix/send graph, authoring format, reverb, HRTF or spatializer is implied by this serial profile.
+
+Rates are8000..192000 Hz; limits allow1..32 nodes (empty input is valid), up to16MiB aggregate delay
+storage (default4MiB, zero explicitly disallows delay). Delay quotas count stereo **double** history,
+not normalized PCM float assets, and are separate from GameplayAudio residency. Quotas are per
+prepared chain; transactional replacement temporarily retains both old and new chains. Scratch,
+compiled nodes, allocator overhead and existing PCM/native memory are additional. Each delay is1..2×rate
+sample frames, wet0..1 and nonnegative feedback0..0.95; the output is dry×(1-wet)+oldTap×wet, then the
+ring stores dry+oldTap×feedback. Gain is0..16. RBJ low/high-pass and peaking EQ use20..0.45×rate Hz,
+Q0.1..20; only peaking admits nonzero EQ gain(-24..24dB). Filters use double transposed direct-form-II
+state independently per stereo channel. The linked compressor measures max(abs(L),abs(R)), smooths
+that peak with exp(-1/(seconds×rate)), selecting attack when rising and release otherwise, then applies
+(envelope/threshold)^(1/ratio-1) above threshold to both channels. Threshold is0.0001..1, ratio1..20,
+attack0..2s/release0..10s; zero time is instantaneous. The linked instantaneous limiter applies
+min(1,threshold/peak), threshold0.0001..1. No lookahead, true-peak or perceptual/loudness claim is made.
+
+`Process` accepts finite interleaved stereo1..4096 frames. Shape/finite preflight completes before
+any sample or DSP-state mutation; rejection preserves both. Valid processing performs no C++ allocation,
+locks or IO and calls no host callback. Work is bounded by frames×nodes plus input/output scans; no
+hard latency, DSP-thread scheduling or platform realtime certification is claimed. Internal inputs,
+filter registers, node outputs and feedback taps saturate to±1,000,000 and magnitudes below1e-30 flush
+to zero; final float output clips to[-1,1]. This explicit overdrive policy bounds arithmetic rather
+than claiming arbitrary-amplitude linearity or transparent clipping. Double coefficients/state avoid
+per-block quantization, and results do not depend on input block partition. Reset clears filter,
+envelope and delay history without allocation; graph replacement also begins with fresh history.
+
+AudioPlayback installs its owned chain through GameplayAudio's host-only processor **after** all
+voice/bus/room gain sums and **before** the final clip and synchronous native/host sink. Attenuation
+can therefore recover over-unity summed input before clipping. DSP tails persist after voices release
+their original assets; hosts continue Pump to render tails. Reset/Clear affect DSP history without
+rewinding voices or creating references. CloseOutput/SetOutput/reopen preserve DSP state. A failed
+sink/processor consumes the mixed interval and DSP history; output disables without increasing
+accepted-submission counters or replaying on reopen. Existing pause/stop/gain affects subsequent mix
+input; it does not erase a prepared tail unless explicitly reset/cleared. Submission counters remain
+unrelated to actual device consumption or A/V clocks.
+
+All configuration, processing, queries and teardown remain externally serialized/non-reentrant on
+the owner thread. SetDsp/ClearDsp and native/mixer retirement may allocate/free or block; only the
+prepared Process path has the no-allocation/lock/IO contract. The existing Pump owner loop still
+retires voices and calls a potentially blocking sink, so it is not upgraded to a realtime callback.
+Stable gameplay C/Zig APIs and serialized formats are unchanged; C++ consumers must relink/rebuild.
+[Signal, limits and actual mixing validation](../../Tests/AudioPlayback/dsp-validation.md) passed ✅316
+required executions at `a6c051ff` in [manual Action 47461003127](https://github.com/jimlee1972/Nexora/actions/runs/47461003127), zero selected skips/failures/errors.
+The [source-bound receipt](../../Tests/Hardening/audio-prepared-dsp-native-acceptance-2026-12-05.json) retains four verified ZIP/source/recipe/
+JUnit/SDK/proof identities and39 selected hashes, including all ten DSP inputs and nine actual
+configured two-source optional/no-reverse/stripping graphs. Physical sound/drivers/quality, general
+DSP graph/automation/spatialization and complete V2-M9 remain open.
+
+## Prepared branching and mixing graphs
+
+`DspGraph::Create(rate, nodes, edges, limits)` compiles one owning stereo DAG using the **same**
+prepared DSP kernel as the serial chain. Graph calls, queries and destruction require external
+serialization and no reentry. Node IDs are unique1..UINT32_MAX-1; reserved source0 is the
+external post-mix stereo input and UINT32_MAX is the terminal output. Edges accept finite signed
+-16..16 gain, permitting polarity inversion. A direct input→output edge is an explicit dry bypass;
+zero-node graphs require that edge. Empty routing, unknown/reserved endpoint use, duplicate endpoint
+pairs, self-edges, cycles (even through delays), and nodes not both reachable from input and able
+to reach output reject. Zero-gain edges count structurally; no inaudibility optimization is inferred.
+Authored node/edge order is arbitrary. Kahn ordering breaks ties by original node ID; each destination's
+incoming edges are summed in source-ID order. Shared stateful nodes process **once** per interval,
+regardless of fanout. Internal Delay feedback stays its existing bounded node-local operation.
+
+Limits admit up to32 nodes,128 edges and16MiB aggregate double delay history (default4MiB). The
+logical scratch allocation is(nodeCount+2)×4096×2×sizeof(double): input, one output per node and the
+terminal sum,131072 bytes for bypass through2228224 bytes at32 nodes. Callers may lower node/edge/
+delay/scratch quotas within hard caps; node/edge maxima must remain positive. All topology, node
+metadata and aggregate quotas validate before allocating prepared DSP state/workspace. Buffers and
+compiled coefficients/edge gains are owned, so source spans may be destroyed immediately. Quotas
+are per prepared graph; node/vector/allocator overhead, old-plus-new replacement memory and existing
+PCM/native storage are additional. Standard preparation allocation exceptions propagate without
+publishing a replacement.
+
+`Process` retains the serial finite stereo1..4096-frame preflight and preserves samples/all DSP
+history on invalid input. It copies source to owned double scratch, sums incoming weighted buffers,
+then processes each compiled node once. Each node/mix boundary retains±1e6 saturation and tiny-value
+flush; **only** the final external output clips to[-1,1]. A downstream gain can therefore attenuate
+over-unity branches before clipping. Valid processing performs no allocation, locking or IO, calls no host code and takes
+O(frames×(nodes+edges)) bounded work. There is no
+latency, native scheduler or hard realtime certification. Reset clears all node histories; scratch
+need not be cleared because every used interval is overwritten. Canonical schedule and sums retain
+exact partition/permutation replay within the tested native build.
+
+`AudioPlayback::SetDspGraph` prepares then switches the existing pre-final-clip hook to its owned
+graph, retiring a previous chain/graph only after successful preparation. SetDsp replaces a graph
+with a fresh serial chain. ClearDsp/ResetDsp apply to the installed mode; DspNodes/DspDelayBytes report
+that mode, DspEdges is zero for serial/off and DspScratchBytes includes the prepared logical scratch
+(zero off,65536 for a chain). Voice positions, bus/event/resource authority, tail/failed-consumed-
+block/no-replay and output reopen contracts remain unchanged. This is one post-mix stereo source;
+named buses are not separately rerouted and no second mixer/voice store is created. All owner calls
+remain serialized and non-reentrant. Only prepared processing has the no-allocation/lock/IO contract;
+preparation/replacement/retirement and the existing Pump/sink remain owner-loop work.
+
+[Branching/mixing validation](../../Tests/AudioPlayback/dsp-graph-validation.md) passed ✅322 required
+executions at `eddb21c5` in [manual Action 47463745918](https://github.com/jimlee1972/Nexora/actions/runs/47463745918), zero selected skips/failures/errors.
+The [source-bound receipt](../../Tests/Hardening/audio-dsp-graph-native-acceptance-2026-12-05.json) retains four verified ZIP/source/recipe/
+JUnit/SDK/proof identities and40 selected hashes, including11 graph inputs and nine actual two-source
+optional/no-reverse/stripping graphs. The optional module still uses two sources and adds no SDK or
+reverse dependency. Stable C/Zig APIs and serialized formats stay unchanged; C++ consumers rebuild. Parameter automation, multiple external inputs, arbitrary cyclic
+feedback, convolution/reverb/spatial/HRTF, realtime scheduling, physical quality and full V2-M9 remain open.

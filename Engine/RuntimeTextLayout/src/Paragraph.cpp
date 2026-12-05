@@ -497,6 +497,43 @@ std::optional<CaretStop> ParagraphPacket::HitTest(float x, float y) const noexce
       best = stop;
   return best;
 }
+std::optional<CaretStop> ParagraphPacket::ResolveCaret(std::uint32_t byte,
+                                                       CaretAffinity affinity) const noexcept {
+  if (byte > source_.size() ||
+      (byte < source_.size() && (static_cast<unsigned char>(source_[byte]) & 0xc0U) == 0x80U) ||
+      (affinity != CaretAffinity::Upstream && affinity != CaretAffinity::Downstream))
+    return std::nullopt;
+  const auto edge = [&](const ParagraphCluster &cluster, bool leading) {
+    const auto offset = leading ? cluster.utf8_begin : cluster.utf8_end;
+    const auto x = leading ? cluster.leading_x : cluster.trailing_x;
+    for (const auto &stop : carets_)
+      if (stop.utf8_byte_offset == offset && stop.line == cluster.line && stop.x == x)
+        return std::optional<CaretStop>{stop};
+    return std::optional<CaretStop>{};
+  };
+  for (const auto &cluster : clusters_) {
+    if (affinity == CaretAffinity::Downstream && cluster.utf8_begin == byte)
+      return edge(cluster, true);
+    if (affinity == CaretAffinity::Upstream && cluster.utf8_end == byte)
+      return edge(cluster, false);
+  }
+  for (const auto &stop : carets_)
+    if (stop.utf8_byte_offset == byte)
+      return stop;
+  for (const auto &cluster : clusters_)
+    if (cluster.utf8_begin < byte && byte < cluster.utf8_end)
+      return edge(cluster, affinity == CaretAffinity::Upstream);
+  std::optional<CaretStop> best;
+  for (const auto &stop : carets_) {
+    const auto distance = [](std::uint32_t a, std::uint32_t b) { return a > b ? a - b : b - a; };
+    if (!best || distance(stop.utf8_byte_offset, byte) < distance(best->utf8_byte_offset, byte) ||
+        (distance(stop.utf8_byte_offset, byte) == distance(best->utf8_byte_offset, byte) &&
+         (affinity == CaretAffinity::Downstream ? stop.utf8_byte_offset > best->utf8_byte_offset
+                                                : stop.utf8_byte_offset < best->utf8_byte_offset)))
+      best = stop;
+  }
+  return best;
+}
 ParagraphLayout::ParagraphLayout(std::unique_ptr<Implementation> implementation)
     : implementation_(std::move(implementation)) {}
 ParagraphLayout::~ParagraphLayout() = default;

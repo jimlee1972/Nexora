@@ -23,6 +23,8 @@ struct AudioPlayback::Implementation final {
   std::vector<Voice> voices;
   std::uint32_t rate;
   std::uint64_t submitted{};
+  std::unique_ptr<DspChain> dsp;
+  std::unique_ptr<DspGraph> graph;
   Implementation(std::uint32_t sample_rate, std::uint32_t maximum, GameplayAudio::Limits limits)
       : events(maximum, residency), mixer(sample_rate, maximum, limits), rate(sample_rate) {
     voices.reserve(maximum);
@@ -55,7 +57,10 @@ AudioPlayback::AudioPlayback(std::uint32_t rate, std::uint32_t maximum,
     throw std::invalid_argument("invalid audio playback rate or voice limit");
   implementation_ = std::make_unique<Implementation>(rate, maximum, limits);
 }
-AudioPlayback::~AudioPlayback() { StopAll(); }
+AudioPlayback::~AudioPlayback() {
+  ClearDsp();
+  StopAll();
+}
 bool AudioPlayback::RegisterPcm(presentation::ResourceId resource, std::uint32_t rate,
                                 std::uint32_t channels, std::span<const float> samples) {
   return implementation_->mixer.RegisterPcm(resource, rate, channels, samples);
@@ -152,6 +157,65 @@ bool AudioPlayback::SetRoomRoute(std::uint64_t voice, const presentation_v2::Roo
   if (!source || !listener)
     return false;
   return SetAttenuation(voice, graph.Transmission(source, listener));
+}
+bool AudioPlayback::SetDsp(std::span<const DspNode> nodes, DspLimits limits) {
+  auto &s = *implementation_;
+  auto chain = DspChain::Create(s.rate, nodes, limits);
+  if (!chain)
+    return false;
+  s.mixer.SetProcessor(
+      [](void *context, float *samples, std::uint32_t frames, std::uint32_t rate) noexcept {
+        auto &dsp = *static_cast<DspChain *>(context);
+        return dsp.SampleRate() == rate && dsp.Process({samples, std::size_t(frames) * 2});
+      },
+      chain.get());
+  s.dsp = std::move(chain);
+  s.graph.reset();
+  return true;
+}
+bool AudioPlayback::SetDspGraph(std::span<const DspGraphNode> nodes,
+                                std::span<const DspGraphEdge> edges, DspGraphLimits limits) {
+  auto &s = *implementation_;
+  auto graph = DspGraph::Create(s.rate, nodes, edges, limits);
+  if (!graph)
+    return false;
+  s.mixer.SetProcessor(
+      [](void *context, float *samples, std::uint32_t frames, std::uint32_t rate) noexcept {
+        auto &dsp = *static_cast<DspGraph *>(context);
+        return dsp.SampleRate() == rate && dsp.Process({samples, std::size_t(frames) * 2});
+      },
+      graph.get());
+  s.graph = std::move(graph);
+  s.dsp.reset();
+  return true;
+}
+void AudioPlayback::ClearDsp() noexcept {
+  implementation_->mixer.SetProcessor(nullptr, nullptr);
+  implementation_->dsp.reset();
+  implementation_->graph.reset();
+}
+void AudioPlayback::ResetDsp() noexcept {
+  if (implementation_->dsp)
+    implementation_->dsp->Reset();
+  if (implementation_->graph)
+    implementation_->graph->Reset();
+}
+std::size_t AudioPlayback::DspNodes() const noexcept {
+  const auto &s = *implementation_;
+  return s.graph ? s.graph->NodeCount() : s.dsp ? s.dsp->NodeCount() : 0;
+}
+std::size_t AudioPlayback::DspDelayBytes() const noexcept {
+  const auto &s = *implementation_;
+  return s.graph ? s.graph->DelayBytes() : s.dsp ? s.dsp->DelayBytes() : 0;
+}
+std::size_t AudioPlayback::DspEdges() const noexcept {
+  return implementation_->graph ? implementation_->graph->EdgeCount() : 0;
+}
+std::size_t AudioPlayback::DspScratchBytes() const noexcept {
+  const auto &s = *implementation_;
+  return s.graph ? s.graph->ScratchBytes()
+         : s.dsp ? DspChain::MaximumFrames * 2 * sizeof(double)
+                 : 0;
 }
 void AudioPlayback::SetOutput(GameplayAudio::Sink sink, void *context) {
   implementation_->mixer.SetOutput(sink, context);

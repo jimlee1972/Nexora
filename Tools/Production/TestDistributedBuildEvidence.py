@@ -2,6 +2,7 @@
 """Pure mock/SQLite guards; never starts a worker, service or cook command."""
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
+import io
 import json
 import os
 from pathlib import Path
@@ -13,6 +14,7 @@ from unittest import mock
 
 from DistributedBuildFailureEvidence import FailureEvidence, MAX_REPORT, MAX_ROWS, MAX_STREAM
 import TestDistributedBuild as driver
+import TestSharedDdc as shared
 
 
 class EvidenceTests(unittest.TestCase):
@@ -38,6 +40,112 @@ class EvidenceTests(unittest.TestCase):
 
     def process(self, code=1, stdout='{}', stderr=''):
         return subprocess.CompletedProcess([], code, stdout, stderr)
+
+    def stopped_process(self, code=1):
+        process = mock.Mock(returncode=code, pid=os.getpid() + 100)
+        process.stderr.fileno.return_value = 17
+        return process
+
+    def test_stopped_service_capture_is_bounded_redacted_and_memory_only(self):
+        server_token = '1' * 64
+        token_file = self.fixture / 'server-token'
+        token_file.write_text(server_token)
+        payload = (b'x' * (MAX_STREAM - 20) + self.token.encode() + b' ' +
+                   server_token.encode() + b' ' + b'f' * 32 + b' ' + b'x' * MAX_STREAM)
+        remaining = payload
+
+        def read(descriptor, limit):
+            nonlocal remaining
+            self.assertEqual(descriptor, 17)
+            chunk, remaining = remaining[:limit], remaining[limit:]
+            return chunk
+
+        with mock.patch.object(os, 'set_blocking') as mode, mock.patch.object(os, 'read', side_effect=read):
+            self.evidence.stopped_service('DistributedBuild.py', token_file, self.stopped_process())
+        mode.assert_called_once_with(17, False)
+        self.assertFalse(self.evidence.directory.exists())
+        cached = self.evidence._last_stopped_service['stderr']['text']
+        self.assertNotIn(self.token[:20], cached)
+        self.assertNotIn(server_token, cached)
+        # Rotating a still-valid fixture token cannot expose a cached older credential.
+        (self.fixture / 'token').write_text('e' * 64)
+        stopped = self.read(self.evidence.fixture(AssertionError()))['last_stopped_service']
+        self.assertEqual(stopped['read_state'], 'bounded')
+        self.assertTrue(stopped['stderr']['truncated'])
+        text = stopped['stderr']['text']
+        self.assertLessEqual(len(text.encode()), MAX_STREAM)
+        for secret in (server_token, self.token, 'f' * 32):
+            self.assertNotIn(secret, text)
+
+    def test_service_observer_never_reads_live_foreign_or_untrusted_tokens(self):
+        foreign = self.root / 'foreign-token'
+        foreign.write_text(self.token)
+        token = self.fixture / 'token'
+        for program, path, process in [
+                ('DistributedBuild.py', token, self.stopped_process(None)),
+                ('SharedDdc.py', token, self.stopped_process()),
+                ('DistributedBuild.py', foreign, self.stopped_process()),
+                ('DistributedBuild.py', self.fixture / 'missing', self.stopped_process())]:
+            with self.subTest(program=program, path=path), mock.patch.object(os, 'read') as read:
+                self.evidence.stopped_service(program, path, process)
+                read.assert_not_called()
+                self.assertFalse(self.evidence._last_stopped_service['available'])
+
+    def test_stopped_service_would_block_or_unsupported_is_not_empty_success(self):
+        token = self.fixture / 'token'
+        with mock.patch.object(os, 'set_blocking'), mock.patch.object(os, 'read', side_effect=BlockingIOError):
+            self.evidence.stopped_service('DistributedBuild.py', token, self.stopped_process())
+        stopped = self.read(self.evidence.fixture(AssertionError()))['last_stopped_service']
+        self.assertEqual(stopped['read_state'], 'would-block')
+        self.assertFalse(stopped['stderr']['available'])
+        with mock.patch.object(os, 'set_blocking', side_effect=OSError('private-data')), \
+                mock.patch.object(os, 'read') as read:
+            self.evidence.stopped_service('DistributedBuild.py', token, self.stopped_process())
+        read.assert_not_called()
+        self.assertEqual(self.evidence._last_stopped_service, {'available': False, 'reason': 'OSError'})
+
+    def test_missing_token_at_fixture_reporting_omits_stopped_service(self):
+        with mock.patch.object(os, 'set_blocking'), mock.patch.object(os, 'read', side_effect=[b'private-error', b'']):
+            self.evidence.stopped_service('DistributedBuild.py', self.fixture / 'token', self.stopped_process())
+        (self.fixture / 'token').unlink()
+        value = self.read(self.evidence.fixture(AssertionError()))
+        self.assertFalse(value['last_stopped_service']['available'])
+        self.assertNotIn('private-error', json.dumps(value))
+
+    def test_service_callback_cannot_replace_original_failure_or_teardown(self):
+        process = mock.Mock(returncode=0)
+        process.poll.return_value = 0
+        process.stdout = io.StringIO('{"port":123}\n')
+        process.stderr = io.StringIO('')
+        events = []
+        process.wait.side_effect = lambda **kwargs: events.append(('wait', kwargs))
+
+        def observer(*args):
+            events.append(('observer', args[0]))
+            raise RuntimeError('observation failed')
+
+        original = LookupError('original caller failure')
+        with mock.patch.object(shared.subprocess, 'Popen', return_value=process) as spawn:
+            with self.assertRaises(LookupError) as caught:
+                with shared.service(self.fixture / 'service', self.fixture / 'token', after_stop=observer):
+                    raise original
+        self.assertIs(caught.exception, original)
+        self.assertEqual(events, [('wait', {'timeout': 5}), ('observer', 'SharedDdc.py')])
+        self.assertTrue(process.stdout.closed and process.stderr.closed)
+        self.assertEqual(spawn.call_args.kwargs, dict(stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True))
+
+    def test_readiness_failure_preserves_original_stderr_and_skips_observer(self):
+        process = mock.Mock(returncode=3)
+        process.poll.return_value = 3
+        process.stdout = io.StringIO('')
+        process.stderr = io.StringIO('original startup failure')
+        observer = mock.Mock()
+        with mock.patch.object(shared.subprocess, 'Popen', return_value=process):
+            with self.assertRaisesRegex(RuntimeError, 'original startup failure'):
+                with shared.service(self.fixture / 'service', self.fixture / 'token', after_stop=observer):
+                    self.fail('readiness did not reject')
+        observer.assert_not_called()
+        self.assertTrue(process.stderr.closed)
 
     def test_actual_exit_redaction_and_source(self):
         lease = 'f' * 32

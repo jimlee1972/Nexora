@@ -21,7 +21,8 @@ BASE = {'schema', 'scope', 'stage', 'exception_type', 'controlled_negative',
         'original_acceptance_replaced', 'source_sha', 'run_id', 'run_attempt',
         'python', 'platform', 'controller_pid', 'monotonic_ns'}
 WORKER = {'worker_id', 'expected_exit', 'actual_exit', 'subprocess_timeout_seconds', 'stdout', 'stderr'}
-FIXTURE = {'snapshot_phase', 'queue_snapshots', 'queue_snapshots_omitted_for_bound', 'last_completed_worker'}
+FIXTURE = {'snapshot_phase', 'queue_snapshots', 'queue_snapshots_omitted_for_bound',
+           'last_completed_worker', 'last_stopped_service'}
 PUBLIC_ROW = {'id', 'state', 'attempt', 'worker', 'deadline', 'address', 'error'}
 
 
@@ -88,6 +89,40 @@ def verify_report(value, source, run_id, attempt, platform):
     else:
         require(value['stage'] == 'fixture' and not set(value) & WORKER
                 and value.get('snapshot_phase') == 'after normal service teardown', 'invalid fixture stage')
+        if 'last_stopped_service' in value:
+            stopped = value['last_stopped_service']
+            require(isinstance(stopped, dict), 'invalid stopped service observation')
+            if stopped.get('available') is False:
+                require(set(stopped) == {'available', 'reason'}, 'private omitted service fields')
+                bounded_text(stopped['reason'], 256)
+            else:
+                require(set(stopped) == {'program', 'pid', 'actual_exit', 'snapshot_phase',
+                                        'monotonic_ns', 'read_state', 'stderr'},
+                        'partial or private stopped service fields')
+                require(stopped['program'] == 'DistributedBuild.py'
+                        and type(stopped['pid']) is int and 0 < stopped['pid'] < 2**32
+                        and stopped['pid'] != value['controller_pid']
+                        and type(stopped['actual_exit']) is int
+                        and -2**31 <= stopped['actual_exit'] < 2**32
+                        and type(stopped['monotonic_ns']) is int
+                        and 0 < stopped['monotonic_ns'] <= value['monotonic_ns']
+                        and stopped['snapshot_phase'] == 'after original service stop'
+                        and stopped['read_state'] in ('eof', 'bounded', 'would-block'),
+                        'invalid stopped service identity/phase')
+                stream = stopped['stderr']
+                require(isinstance(stream, dict) and type(stream.get('available')) is bool,
+                        'invalid service stderr envelope')
+                if stopped['read_state'] == 'would-block':
+                    require(stream['available'] is False and set(stream) == {'available', 'reason'},
+                            'would-block service stream must be omitted')
+                    bounded_text(stream['reason'], 256)
+                else:
+                    require(stream['available'] is True
+                            and set(stream) == {'available', 'text', 'truncated'}
+                            and type(stream['truncated']) is bool
+                            and (stopped['read_state'] != 'bounded' or stream['truncated']),
+                            'invalid service stderr bound')
+                    bounded_text(stream['text'], 64 * 1024)
         if 'last_completed_worker' in value:
             completed = value['last_completed_worker']
             require(isinstance(completed, dict), 'invalid completed-worker observation')

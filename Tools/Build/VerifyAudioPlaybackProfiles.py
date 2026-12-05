@@ -29,7 +29,7 @@ def verify(root, cmake, directory, options, enabled):
     def target(name):
         return json.loads((reply / names[name]['jsonFile']).read_text())
     if enabled:
-        assert 'NexoraAudioPlayback' in names and own == ['AudioPlayback.cpp']
+        assert 'NexoraAudioPlayback' in names and set(own) == {'AudioPlayback.cpp','Dsp.cpp'} and len(own)==2
         t = target('NexoraAudioPlayback')
         deps = {d['id'] for d in t.get('dependencies', [])}
         assert names['NexoraRuntime']['id'] in deps
@@ -62,6 +62,9 @@ def main():
     with tempfile.TemporaryDirectory(prefix='nexora-audio-playback-') as temp:
         for name, options, enabled in cases:
             verify(args.root.resolve(), args.cmake, Path(temp) / name, options, enabled)
+
+    print('AUDIO_DSP_GRAPH_PROFILES graphs=9 sources=2 no_reverse_edges=1 stripping=1')
+    print('AUDIO_DSP_PROFILES graphs=9 sources=2 no_reverse_edges=1 stripping=1')
 
 
 if __name__ == '__main__':

@@ -1,5 +1,39 @@
 # Read-only failed cook postmortems
 
+## Stopped service stderr — source integration and native validation pending
+
+Original source`c5aade96` / manual47456901464 / Windows mimalloc145472747563 remains failed:
+346=337 passed+8 original skips+one `build.distributed_cook_workers` failure (6.99s).
+Source-bound read-only collector47459693511/job145481892709 passed64 guards and inspected
+original diagnostic artifact15906701717 (4,162bytes, SHA-256
+`95c24bccad9190d4b99adbddd2ae4a2b06cc195eb3c45c73c50869f258b72d6a`). Three actual reports
+retain two workers with exit1/expected0, stdout `unavailable/status503`, empty stderr and the
+matching last-completed worker memo. The service snapshot after normal teardown has process-1
+complete and process-0 running, both attempt1. Two independent401-control reports remain separate.
+These observations do not distinguish transport/server/response/deadline causes. No original
+native acceptance, worker deadline or failed result is replaced.
+
+The isolated test-only adaptation adds an optional `after_stop` hook to the existing service
+fixture. It runs after the original stop/wait and before original stream closure, only after
+readiness parsing. Default callers are unchanged. The cook fixture retains one latest stopped
+DistributedBuild.py process identity and at most64KiB redacted stderr in memory; successful tests
+write no new report. Both actual service-token and fixture-token/lease-shaped text are redacted;
+foreign/missing token or unsupported capture is visibly omitted. Nonblocking reads never drain
+a live service or wait for another pipe writer; would-block data is omitted rather than declared
+empty. New optional `last_stopped_service` fields bind original stop phase, PID, exit and monotonic
+capture time, stderr bounds and read state. Losing the fixture token later omits cached context.
+Existing artifacts without this field remain valid, and private/partial/unbounded fields reject.
+
+Twenty producer and thirteen reader pure guards pass locally, retaining every original14/9 test
+AST. They start no service, worker, cook, SDK or native program. The existing real401 hosted
+control gains assertions for the same stopped-service observation without launching another
+fixture; that control and whole-source native qualification remain pending. Original service
+readiness10s, stop5s+5s, worker15s, client1s, lease3000ms, two concurrent workers, request/argv,
+retry/publication/output assertions and production DistributedBuild.py bytes stay unchanged.
+The standard six source/compiler-close audit suites still total55; the expanded diagnostic reader
+would run68 guards at its new source. Current accepted native sources are untouched.
+
+
 The manual [Editor Evidence Audit](../../.github/workflows/editor-evidence-audit.yml) offers
 `distributed-cook-failure` for an already completed failed mimalloc job's scoped JSON artifact.
 The original full run may still be running. Its exact repository/source/run/job/attempt/role,

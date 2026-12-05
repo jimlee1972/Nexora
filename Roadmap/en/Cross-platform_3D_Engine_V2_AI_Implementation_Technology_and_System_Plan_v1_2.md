@@ -2990,3 +2990,36 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > were independently verified, including actual ten three-source/private-ICU/stripping graphs. See
 > [contract and validation](../../Tests/RuntimeTextLayout/edit-presentation-validation.md). GPU/display/
 > OS IME, visual keyboard/rich attributes/newline markers and full V2-M9 remain open.
+
+> **✅ Runtime paragraph visual navigation — Linux reference accepted:**
+> Existing optional RuntimeTextLayout adds retained actual clicked/navigated native caret geometry,
+> visual left/right/up/down/physical line ends, selection extension/collapse and sticky vertical X.
+> Exact reflow fallback, projected IME exclusion and presentation affinity share native cluster stops;
+> source/history remain unchanged. Actual bidi/wrap/ligature/click/render/vertical,1024-step replay and
+> quota/refusal cases passed310 required executions at `68980847` in manual Action `47457804148`,
+> zero selected skips/failures/errors. Four ZIP/source/recipe/JUnit/SDK/font/proof identities,29 selected
+> hashes and ten actual three-source/private-ICU/stripping graphs were independently verified.
+> See [contract and validation](../../Tests/RuntimeTextLayout/visual-navigation-validation.md).
+> GPU/display/OS IME, rich attributes/platform keyboard policy and complete V2-M9 remain open.
+
+> **✅ Prepared audio DSP chains — Linux reference accepted:**
+> Existing optional AudioPlayback prepares owned bounded stereo gain, RBJ low/high-pass/peaking EQ,
+> linked compressor/limiter and feedback delay, then processes real mixed voice sums before clipping.
+> Process preflights input and performs no allocation, locking or IO; preparation runs separately.
+>32 nodes/16MiB delay/4096 frames, history/reset/tail/consumed-failure and output-owned
+> reload hooks retain existing event/residency/bus authority. Actual independent signal/transfer,
+>1024 no-allocation calls, limit and real mixer/reload cases passed316 required executions at `a6c051ff` in manual Action `47461003127`;
+> zero selected skips/failures/errors. Four ZIP/source/recipe/JUnit/SDK/proof identities,39 selected
+> hashes and nine actual two-source optional/no-reverse/stripping graphs were independently verified. See [contract and validation](../../Tests/AudioPlayback/dsp-validation.md).
+> Physical quality/drivers, realtime scheduling, general graphs/automation/spatialization and full V2-M9 remain open.
+
+> **✅ Prepared audio DSP routing graph — Linux reference accepted:**
+> Existing two-source optional AudioPlayback shares the prepared node kernel between serial and
+> compiled ID-canonical stereo DAGs: weighted signed fanout/mix/dry-wet paths, one state advance per
+> node, no intermediate float clipping and fixed no-allocation/lock/IO processing.32 nodes/128 edges/
+>2228224 scratch bytes/16MiB delay, topology/reachability/refusal, owned chain↔graph replacement,
+> actual event/bus/residency/tail/consumed-output authority are covered by independent scalar and
+>1024 no-allocation replay/partition/permutation/limits/real mixer cases passed322 required executions at `eddb21c5` in manual Action `47463745918`.
+> Zero selected skips/failures/errors. Four ZIP/source/recipe/JUnit/SDK/proof identities,40 selected
+> hashes and nine actual two-source optional/no-reverse/stripping graphs were independently verified; see [validation](../../Tests/AudioPlayback/dsp-graph-validation.md).
+> Automation/multi-input/convolution/spatialization, realtime/physical quality and full V2-M9 stay open.
