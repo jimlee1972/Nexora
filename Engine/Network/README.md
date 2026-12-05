@@ -757,5 +757,11 @@ and configured OpenSSL identities, independently checked in the
 The optional [replicated transform World](../NetworkIntegration/README.md#owned-replicated-transform-world)
 now supplies a typed TRS schema and atomic actual Runtime entity/local-ID lifecycle above NEV1.
 It owns a dedicated client Play World; neither Network nor Runtime acquires a reverse dependency.
-[Validation](../../Tests/Runtime/replicated-world-validation.md) is pending manual cloud acceptance.
+[Validation](../../Tests/Runtime/replicated-world-validation.md) passed ✅888 required executions at
+`37739bec` in [manual Action 47567597476](https://github.com/jimlee1972/Nexora/actions/runs/47567597476) (634 regular+254 focused), zero selected skips/failures/errors.
+Both Linux client link profiles exercised actual World lifecycle/poses/local IDs/rollback and real
+UDP/DTLS/two-process publication; all four regular profiles proved bridge stripping/no reverse edges.
+Headless/focused Windows/macOS scopes are separate; source/recipe/JUnit/SDK/ten ZIP/278 canonical
+hashes(76 owner inputs)+five controls independently verified in the
+[source-bound receipt](../../Tests/Hardening/replicated-world-native-acceptance-2026-12-05.json).
 Generic reflected components, separate GameWorld application and renderer-free hosting remain open.

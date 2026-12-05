@@ -1545,5 +1545,10 @@ borrowed until successful publication; SceneWorldPoses returns an owning observa
 This higher-level owner does not mutate an unrelated GameWorld or attach resources, hierarchy,
 physics or audio, and Runtime acquires no Network dependency. Client-only scope and headless/
 Dedicated stripping remain as declared by the existing bridge option.
-[Validation](../../Tests/Runtime/replicated-world-validation.md) is pending authorized manual cloud
-acceptance; production/platform/physical and complete scene replication remain open.
+[Validation](../../Tests/Runtime/replicated-world-validation.md) passed ✅888 required executions at
+`37739bec` in [manual Action 47567597476](https://github.com/jimlee1972/Nexora/actions/runs/47567597476) (634 regular+254 focused), zero selected skips/failures/errors.
+Both Linux client link profiles exercised actual World/TRS/local-ID/transaction/allocation/epoch
+references, independent IEEE754/FNV process bytes and real UDP/DTLS/two-process publication; all
+four regular profiles proved stripping/no reverse edges. Ten ZIP and278 canonical hashes(76 owner
+inputs), plus five controls and configured OpenSSL identities, independently checked in the
+[source-bound receipt](../../Tests/Hardening/replicated-world-native-acceptance-2026-12-05.json). Headless/focused Windows/macOS scopes separate; production/platform/physical and complete scene replication remain open.
