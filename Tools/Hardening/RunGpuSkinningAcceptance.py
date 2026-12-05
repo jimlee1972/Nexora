@@ -236,12 +236,22 @@ def run(args):
     if args.role == 'native':
         pool_native=proof('renderer.texture_pool_native','GRAPH_TEXTURE_POOL_NATIVE')
         require(pool_native == {'lists': 192, 'draws': 48, 'compared_bytes': 65536, 'allocations': 8, 'cache_hits': 56, 'states': 1, 'frame_pixels': 1, 'owner_collect': 1, 'trim': 1, 'no_prefix_wait': 1, 'default_off': 1}, 'incomplete actual pooled native pixels/lifetimes')
+    lifetime_model=lifetime_native=None
+    if args.role in ['native','metal-compile']:
+        lifetime_model=proof('renderer.transient_lifetime_model','GRAPH_TRANSIENT_LIFETIME_MODEL')
+        require(lifetime_model == {'intervals': 1, 'overlap': 1, 'exact_key': 1, 'reversed_ids': 1, 'physical_conflicts': 1, 'independent_workers': 1, 'unique_owner': 1, 'collect_retry': 1, 'errors_cancel': 1, 'cpu_wait': 1, 'quarantine': 1, 'immutable_default': 1, 'unused': 1}, 'incomplete logical transient interval/physical owner model')
+    if args.role == 'native':
+        lifetime_native=proof('renderer.transient_lifetime_native','GRAPH_TRANSIENT_LIFETIME_NATIVE')
+        require(lifetime_native == {'lists': 54, 'draws': 96, 'compared_bytes': 73728, 'allocations': 4, 'cache_hits': 4, 'logical': 64, 'reused': 56, 'physical': 2, 'conflict_fallback': 1, 'state': 1, 'pixels': 1, 'scratch': 1, 'default_off': 1, 'owner_retire': 1}, 'incomplete actual transient lifetime native pixel/state/resource proof')
     summary = {'schema_version': 1, 'source_sha': args.source_sha, 'recipe_sha256': digest(recipe_path),
                'role': args.role, 'host': sys.platform, 'link_mode': args.link_mode, 'tests': required,
                'status': 'passed_selected_current_source_profile', 'native_gpu_executed': native is not None,
                'metal_gpu_executed': False, 'metal_shader_compiled_offline': args.role == 'metal-compile',
                'metal_sdk_version': metal_sdk_version, 'physical_performance_accepted': False, 'full_v2_accepted': False,
                'native': native, 'sdk': sdk, 'shader_artifacts': shaders,
+               'transient_lifetimes': {'model':lifetime_model,'native':lifetime_native,
+                   'native_gpu_executed':args.role=='native','metal_device_accepted':False,'full_gfx_accepted':False,
+                   'source_sha256': {path:digest(ROOT / path) for path in ['Engine/RHI/include/Nexora/RHI/Device.h', 'Engine/RHI/include/Nexora/RHI/Types.h', 'Engine/RHI/src/DeviceFactory.cpp', 'Engine/RHI/src/VulkanDevice.cpp', 'Engine/RHI/src/D3D12Device.cpp', 'Engine/RHI/src/MetalDevice.mm', 'Engine/RHI/src/OwnedCommandQueue.h', 'Engine/RHI/CMakeLists.txt', 'Engine/Renderer/include/Nexora/Renderer/RenderGraph.h', 'Engine/Renderer/src/RenderGraph.cpp', 'Tests/Renderer/OwnedSubmissionTests.cpp', 'Tests/Renderer/DeferredRenderGraphTests.cpp', 'Tests/Renderer/CMakeLists.txt', 'Config/Modules/modules.json', 'Tools/Hardening/RunCloudAcceptance.py', 'Tools/Hardening/RunGpuSkinningAcceptance.py', 'Tests/Renderer/GPUDrivenPipelineTests.cpp']}},
                'texture_pool': {'model':pool_model,'native':pool_native,
                    'native_gpu_executed':args.role=='native','metal_device_accepted':False,'full_gfx_accepted':False,
                    'source_sha256': {path:digest(ROOT / path) for path in ['Engine/RHI/include/Nexora/RHI/Device.h', 'Engine/RHI/include/Nexora/RHI/Types.h', 'Engine/RHI/src/DeviceFactory.cpp', 'Engine/RHI/src/VulkanDevice.cpp', 'Engine/RHI/src/D3D12Device.cpp', 'Engine/RHI/src/MetalDevice.mm', 'Engine/RHI/src/OwnedCommandQueue.h', 'Engine/RHI/CMakeLists.txt', 'Engine/Renderer/include/Nexora/Renderer/RenderGraph.h', 'Engine/Renderer/src/RenderGraph.cpp', 'Tests/Renderer/OwnedSubmissionTests.cpp', 'Tests/Renderer/DeferredRenderGraphTests.cpp', 'Tests/Renderer/CMakeLists.txt', 'Config/Modules/modules.json', 'Tools/Hardening/RunCloudAcceptance.py', 'Tools/Hardening/RunGpuSkinningAcceptance.py', 'Tests/Renderer/GPUDrivenPipelineTests.cpp']}},
