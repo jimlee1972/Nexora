@@ -3495,10 +3495,18 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > hierarchy/interpolation/renderer-free hosting/production/platform/physical/full replication remain open.
 
 
-> **Replicated pose presentation interpolation — cloud acceptance pending:**
-> Explicit bounded actual World captures add latest-local-lifetime linear/shortest-arc SLERP
-> sampling, source/timestamp/epoch fences, lifecycle/mirror snapping and clamped history without
-> authoritative writes. Seven client model/limits/independent-math/UDP/DTLS/two-process cases plus
-> all-profile graph/stripping checks are registered. [Validation](../../Tests/Runtime/replicated-interpolation-validation.md)
-> awaits authorized manual acceptance. Bridge source count/dependencies/SDK/wires unchanged;
-> render submission/extrapolation/prediction/historical rollback/production/physical/full replication remain open.
+> **✅ Replicated pose presentation interpolation — Linux client reference accepted:**
+> Explicit fixed2..32-frame captures copy actual World poses and exact network/local lifetimes;
+> complete allocations precede nonthrowing eviction/publication. Latest-membership owning sampling
+> clamps history, lerps position/scale and uses normalized shortest-arc quaternion SLERP; lifecycle/
+> mirror discontinuities snap latest. Changed source/epoch/time fences refuse without authority writes.
+> [Validation](../../Tests/Runtime/replicated-interpolation-validation.md) passed902 required executions
+> at `95a452bb` in [manual Action 47571040079](https://github.com/jimlee1972/Nexora/actions/runs/47571040079) (648 regular+254 focused), zero selected skips/failures/errors.
+> Both client link profiles passed actual World/analytic/lifecycle/epoch/time/MAX/owning/allocation
+> rollback cases, independent Python math process and actual UDP/DTLS/two-process capture/midpoint
+> references, retaining generation/typed retry/opaque/loss/backpressure/old epoch/MTU assertions.
+> All four regular profiles proved eight configured2-bridge-source/14-Network-source/stripping/no-
+> reverse graphs. Ten ZIP identities and284 canonical hashes(82 interpolation inputs), plus five
+> controls and selected OpenSSL identities, independently checked. Headless/focused Windows/macOS
+> scopes separate. Bridge source count/dependencies/SDK/wires unchanged; render submission, clock
+> estimation, extrapolation/prediction, historical rollback, production/platform/physical/full replication remain open.

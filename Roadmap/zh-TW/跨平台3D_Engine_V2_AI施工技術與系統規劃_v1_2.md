@@ -3352,8 +3352,14 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 音訊／階層／插值／無Renderer託管／正式環境／平台／實機／完整複製仍開放。
 
 
-> **複製姿態呈現插值 — 待雲端驗收：**
-> 明確有界實際World Capture加入最新本機生命週期的線性／Quaternion最短弧SLERP取樣、來源／時間戳／Epoch
-> 邊界、生命週期／鏡射跳接及有界歷史Clamp，不寫入權威World。七項Client模型／邊界／獨立數學／UDP／DTLS／
-> 雙程序及所有環境Graph裁剪已登錄。[驗證](../../Tests/Runtime/replicated-interpolation-validation.md)待已授權手動
-> 雲端驗收。Bridge來源數／相依／SDK／線格式不變；Render提交／外推／預測／歷史回滾／正式環境／實機／完整複製仍開放。
+> **✅ 複製姿態呈現插值 — Linux Client參考已驗收：**
+> 明確固定2至32影格Capture複製實際World姿態與精確網路／本機生命週期，完成配置後才以不拋出的操作淘汰／發布。
+> 最新成員的擁有式取樣採歷史Clamp、位置／縮放線性插值與正規化Quaternion最短弧SLERP；生命週期／鏡射中斷
+> 跳至最新姿態。來源／Epoch／時間戳邊界拒絕不合法資料，不寫入權威World。
+> [驗證](../../Tests/Runtime/replicated-interpolation-validation.md)於 `95a452bb` 手動 [Action 47571040079](https://github.com/jimlee1972/Nexora/actions/runs/47571040079) 通過902次必要執行
+> （648一般＋254Focused），必要案例零跳過／失敗／錯誤。兩組Client通過實際World／數學／生命週期／Epoch／
+> 時間戳／MAX／擁有資料／配置失敗回復、獨立Python數學程序及真實UDP／DTLS／雙程序Capture／中點參考，
+> 保留世代／型別重試／未知欄位／丟包／反壓／舊Epoch／MTU斷言。四組一般環境均證明八組2-Bridge來源／
+> 14-Network來源／裁剪／無反向相依Graph。十份產物與284筆標準來源雜湊（82筆插值輸入）、五筆控制雜湊及
+> 實際OpenSSL身分已獨立核對。Headless／Focused Windows／macOS範圍分列。Bridge來源數／相依／SDK／
+> 線格式不變；Render提交／時鐘估計／外推／預測／歷史回滾／正式環境／平台／實機／完整複製仍開放。
