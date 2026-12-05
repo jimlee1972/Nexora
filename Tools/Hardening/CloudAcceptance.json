@@ -167,7 +167,8 @@
         "audio_playback.impulse_jobs",
         "audio_playback.auxiliary_signal",
         "audio_playback.auxiliary_limits",
-        "audio_playback.auxiliary_runtime"
+        "audio_playback.auxiliary_runtime",
+        "renderer.native_timeline_model"
       ]
     },
     "headless": {

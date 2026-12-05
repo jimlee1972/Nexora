@@ -434,7 +434,7 @@ void Model() {
          "cap64=1\n";
 }
 
-std::vector<std::byte> NativeRun(bool deferred, bool parallel) {
+std::vector<std::byte> NativeRun(bool deferred, bool parallel, bool timeline = false) {
 #if defined(_WIN32)
   constexpr auto backend = rhi::Backend::Direct3D12;
 #elif defined(__APPLE__)
@@ -444,6 +444,7 @@ std::vector<std::byte> NativeRun(bool deferred, bool parallel) {
 #endif
   rhi::DeviceCreationOptions creation;
   creation.enable_owned_deferred_submission = deferred;
+  creation.enable_native_submission_timeline = timeline && deferred;
   creation.enable_recording_resource_reuse = true;
   if constexpr (backend == rhi::Backend::Direct3D12)
     creation.d3d12_adapter_policy = rhi::D3D12AdapterPolicy::Software;
@@ -535,18 +536,36 @@ std::vector<std::byte> NativeRun(bool deferred, bool parallel) {
         pixels[i] != std::byte{} || pixels[i + 1] != std::byte{} || pixels[i + 2] != std::byte{};
   }
   Require(colored, "empty native triangle output cannot establish graph output preservation");
+  if (timeline && deferred) {
+    const auto expected =
+        backend == rhi::Backend::Vulkan       ? rhi::NativeSubmissionTimeline::VulkanSemaphore
+        : backend == rhi::Backend::Direct3D12 ? rhi::NativeSubmissionTimeline::D3D12Fence
+                                              : rhi::NativeSubmissionTimeline::MetalSharedEvent;
+    const auto observed = device->Diagnostics();
+    Require(device->Capabilities().native_submission_timeline_enabled &&
+                observed.native_submission_timeline == expected &&
+                observed.native_timeline_signals >= 24 && observed.native_timeline_queries > 0 &&
+                observed.native_timeline_wait_requests > 0,
+            "actual graph consumes native timeline signal/query/explicit waits");
+  }
   jobs.Stop();
   for (auto target : imported)
     device->DestroyTexture(target);
   device->DestroyPipeline(pipeline);
   return pixels;
 }
-void Native() {
+void Native(bool timeline = false) {
   const auto synchronous = NativeRun(false, false);
-  const auto serial_owned = NativeRun(true, false);
-  const auto parallel_owned = NativeRun(true, true);
+  const auto serial_owned = NativeRun(true, false, timeline);
+  const auto parallel_owned = NativeRun(true, true, timeline);
   Require(synchronous == serial_owned && synchronous == parallel_owned,
           "every actual owned graph pixel must match the ordinary synchronous native reference");
+  if (timeline) {
+    std::cout << "GRAPH_NATIVE_TIMELINE lists=72 draws=144 compared_bytes=24576 same_authority=1 "
+                 "owned_serial=1 owned_parallel=1 actual_pixels=1 graph_teardown=1 "
+                 "transient_release=1 no_submit_wait=1 default_sync=1\n";
+    return;
+  }
   std::cout
       << "GRAPH_OWNED_NATIVE lists=72 draws=144 compared_bytes=24576 owned_serial=1 "
          "owned_parallel=1 "
@@ -555,9 +574,11 @@ void Native() {
 } // namespace
 int main(int argc, char **argv) {
   try {
-    Require(argc == 1 || (argc == 2 && std::string_view(argv[1]) == "--native"), "known mode");
+    Require(argc == 1 || (argc == 2 && (std::string_view(argv[1]) == "--native" ||
+                                        std::string_view(argv[1]) == "--timeline")),
+            "known mode");
     if (argc == 2)
-      Native();
+      Native(std::string_view(argv[1]) == "--timeline");
     else
       Model();
   } catch (const std::exception &e) {

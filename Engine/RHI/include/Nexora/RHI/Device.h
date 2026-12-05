@@ -35,6 +35,8 @@ struct DeviceCreationOptions final {
   D3D12AdapterPolicy d3d12_adapter_policy{D3D12AdapterPolicy::Default};
   // Explicit bounded ownership transfer; native completion retires command allocations.
   bool enable_owned_deferred_submission{};
+  // Strict opt-in native completion timeline. Unavailable implementations refuse creation.
+  bool enable_native_submission_timeline{};
 };
 struct DeviceDiagnostics final {
   std::uint64_t submitted_command_lists{};
@@ -74,6 +76,9 @@ struct DeviceDiagnostics final {
   std::uint64_t owned_deferred_retirements{};
   std::uint64_t owned_deferred_pending{};
   std::uint64_t synchronous_submission_waits{};
+  NativeSubmissionTimeline native_submission_timeline{NativeSubmissionTimeline::None};
+  std::uint64_t native_timeline_signals{}, native_timeline_queries{},
+      native_timeline_wait_requests{};
 };
 class NEXORA_RHI_API CommandList {
 public:

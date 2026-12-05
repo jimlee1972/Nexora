@@ -207,12 +207,25 @@ def run(args):
     metal_sdk_version = (output / 'metal-sdk-version.txt').read_text().strip() if args.role == 'metal-compile' else None
     require(args.role != 'metal-compile' or metal_sdk_version, 'missing actual Apple SDK version')
     clean_source(args.source_sha)
+    timeline_model=proof('renderer.native_timeline_model','RHI_NATIVE_TIMELINE_MODEL')
+    require(timeline_model == {'default_off': 1, 'validation_refuses': 1, 'no_emulation': 1, 'ownership_model': 1}, 'incomplete native timeline model')
+    timeline_native=timeline_graph=None
+    if args.role == 'native':
+        timeline_native=proof('renderer.native_timeline_native','RHI_NATIVE_TIMELINE')
+        require(set(timeline_native) == set(['lists', 'cap64', 'native_only', 'monotonic', 'retired', 'no_submit_wait', 'legacy', 'unknown_wait', 'cache_bound', 'teardown', 'no_broad_gate', 'source', 'signals', 'queries', 'waits']), 'unexpected timeline proof fields')
+        require(all(timeline_native.get(k)==v for k,v in {'lists': 96, 'cap64': 1, 'native_only': 1, 'monotonic': 1, 'retired': 1, 'no_submit_wait': 1, 'legacy': 1, 'unknown_wait': 1, 'cache_bound': 1, 'teardown': 1, 'no_broad_gate': 1}.items()), 'incomplete native timeline retirement/ownership proof')
+        require(timeline_native['source']==(2 if sys.platform=='win32' else 1) and timeline_native['signals']>=98 and timeline_native['queries']>0 and timeline_native['waits']>=5, 'missing actual native timeline signal/query/wait source')
+        timeline_graph=proof('renderer.native_timeline_graph','GRAPH_NATIVE_TIMELINE')
+        require(timeline_graph == {'lists': 72, 'draws': 144, 'compared_bytes': 24576, 'same_authority': 1, 'owned_serial': 1, 'owned_parallel': 1, 'actual_pixels': 1, 'graph_teardown': 1, 'transient_release': 1, 'no_submit_wait': 1, 'default_sync': 1}, 'incomplete native timeline RenderGraph pixels/lifetimes')
     summary = {'schema_version': 1, 'source_sha': args.source_sha, 'recipe_sha256': digest(recipe_path),
                'role': args.role, 'host': sys.platform, 'link_mode': args.link_mode, 'tests': required,
                'status': 'passed_selected_current_source_profile', 'native_gpu_executed': native is not None,
                'metal_gpu_executed': False, 'metal_shader_compiled_offline': args.role == 'metal-compile',
                'metal_sdk_version': metal_sdk_version, 'physical_performance_accepted': False, 'full_v2_accepted': False,
                'native': native, 'sdk': sdk, 'shader_artifacts': shaders,
+               'native_submission_timeline': {'model':timeline_model,'native':timeline_native,'graph':timeline_graph,
+                   'native_gpu_executed':args.role=='native','metal_device_accepted':False,'full_gfx_accepted':False,
+                   'source_sha256': {path:digest(ROOT / path) for path in ['Engine/RHI/include/Nexora/RHI/Device.h', 'Engine/RHI/include/Nexora/RHI/Types.h', 'Engine/RHI/src/DeviceFactory.cpp', 'Engine/RHI/src/VulkanDevice.cpp', 'Engine/RHI/src/D3D12Device.cpp', 'Engine/RHI/src/MetalDevice.mm', 'Engine/RHI/src/OwnedCommandQueue.h', 'Engine/RHI/CMakeLists.txt', 'Engine/Renderer/include/Nexora/Renderer/RenderGraph.h', 'Engine/Renderer/src/RenderGraph.cpp', 'Tests/Renderer/OwnedSubmissionTests.cpp', 'Tests/Renderer/DeferredRenderGraphTests.cpp', 'Tests/Renderer/CMakeLists.txt', 'Config/Modules/modules.json', 'Tools/Hardening/RunCloudAcceptance.py', 'Tools/Hardening/RunGpuSkinningAcceptance.py']}},
                'owned_graph': {'model':graph_model,'native':graph_native,'gpu_driven':graph_gpu_driven,
                    'source_sha256': {str(path):digest(ROOT / path) for path in [
                        'Engine/Renderer/include/Nexora/Renderer/RenderGraph.h',

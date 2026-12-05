@@ -108,7 +108,25 @@ void Model() {
   std::cout << "RHI_OWNED_MODEL cap64=1 ownership=1 prefix=1 slot_order=1 no_early_free=1 "
                "preaccept=1 uncertain_pin=1 drain=1 retry=1 unsupported=1\n";
 }
-int Native() {
+void TimelineModel() {
+  Model();
+  DeviceCreationOptions options;
+  Require(!options.enable_native_submission_timeline, "native timeline defaults off");
+  auto validation = CreateValidationDevice();
+  Require(!validation->Capabilities().native_submission_timeline_enabled &&
+              validation->Capabilities().native_submission_timeline ==
+                  NativeSubmissionTimeline::None &&
+              validation->Diagnostics().native_timeline_signals == 0,
+          "validation never pretends a native timeline");
+  options.enable_native_submission_timeline = true;
+  Reject([&] { (void)CreateDeviceWithOptions(Backend::Null, options); });
+  options.enable_owned_deferred_submission = true;
+  Reject([&] { (void)CreateDeviceWithOptions(Backend::Null, options); });
+  Require(validation->Diagnostics().submitted_command_lists == 0, "no emulated native work");
+  std::cout << "RHI_NATIVE_TIMELINE_MODEL default_off=1 validation_refuses=1 no_emulation=1 "
+               "ownership_model=1\n";
+}
+int Native(bool timeline = false) {
 #if defined(_WIN32)
   constexpr auto backend = Backend::Direct3D12;
 #elif defined(__APPLE__)
@@ -127,7 +145,24 @@ int Native() {
   Reject([&] { (void)disabled->SubmitOwned(disabled->CreateCommandList(QueueType::Graphics)); });
   Require(disabled->Diagnostics().submitted_command_lists == 0,
           "disabled admission performs no native submit");
+  if (timeline) {
+    auto only_options = options;
+    only_options.enable_native_submission_timeline = true;
+    auto only = CreateDeviceWithOptions(backend, only_options);
+    Require(only->Capabilities().native_submission_timeline_enabled &&
+                !only->Capabilities().owned_deferred_submission_enabled,
+            "native timeline admission is independent of owned transfer");
+    Reject([&] { (void)only->SubmitOwned(only->CreateCommandList(QueueType::Graphics)); });
+    auto ordinary = only->CreateCommandList(QueueType::Graphics);
+    const auto complete = only->Submit(*ordinary);
+    Require(complete && only->CompletedSubmissionValue() >= complete &&
+                only->Diagnostics().native_timeline_signals == 1 &&
+                only->Diagnostics().native_timeline_queries > 0 &&
+                only->Diagnostics().synchronous_submission_waits == 1,
+            "ordinary synchronous submission uses admitted native timeline without ownership");
+  }
   options.enable_owned_deferred_submission = true;
+  options.enable_native_submission_timeline = timeline;
   options.enable_recording_resource_reuse = true;
   auto device = CreateDeviceWithOptions(backend, options);
   Require(device && device->Capabilities().owned_deferred_submission_enabled &&
@@ -136,11 +171,27 @@ int Native() {
   if constexpr (backend != Backend::Metal)
     Require(device->Capabilities().software_device,
             "cloud reference uses actual Vulkan/DX12 software adapter");
+  const auto expected_timeline =
+      backend == Backend::Vulkan       ? NativeSubmissionTimeline::VulkanSemaphore
+      : backend == Backend::Direct3D12 ? NativeSubmissionTimeline::D3D12Fence
+                                       : NativeSubmissionTimeline::MetalSharedEvent;
+  Require(device->Capabilities().native_submission_timeline_enabled == timeline &&
+              device->Capabilities().native_submission_timeline ==
+                  (timeline ? expected_timeline : NativeSubmissionTimeline::None),
+          "exact admitted native completion source, no fallback");
+  Require(device->Capabilities()
+                  .features[static_cast<std::size_t>(GraphicsFeature::ParallelCommandRecording)]
+                  .enabled ==
+              disabled->Capabilities()
+                  .features[static_cast<std::size_t>(GraphicsFeature::ParallelCommandRecording)]
+                  .enabled,
+          "timeline does not admit full parallel feature");
   Reject([&] { (void)device->SubmitOwned({}); });
   auto foreign = disabled->CreateCommandList(QueueType::Graphics);
   Reject([&] { (void)device->SubmitOwned(std::move(foreign)); });
   std::uint64_t last = 0;
   for (unsigned batch = 0; batch < 4; ++batch) {
+    const auto waits_before = device->Diagnostics().native_timeline_wait_requests;
     for (unsigned list = 0; list < 24; ++list) {
       auto commands = device->CreateCommandList(QueueType::Graphics);
       const auto value = device->SubmitOwned(std::move(commands));
@@ -153,6 +204,8 @@ int Native() {
                 submitted.synchronous_submission_waits == 0 &&
                 submitted.owned_deferred_pending <= 64,
             "owned native path never requests synchronous Submit wait");
+    Require(submitted.native_timeline_wait_requests == waits_before,
+            "owned timeline submission/poll never requests a CPU completion wait");
     device->WaitForSubmission(last);
     device->CollectCompletedSubmissions();
     Require(device->CompletedSubmissionValue() >= last &&
@@ -174,8 +227,24 @@ int Native() {
           "legacy synchronous Submit retains completion behavior");
   legacy.reset();
   (void)device->SubmitOwned(device->CreateCommandList(QueueType::Graphics));
+  const auto observed = device->Diagnostics();
+  if (timeline)
+    Require(observed.native_timeline_signals >= 98 && observed.native_timeline_queries > 0 &&
+                observed.native_timeline_wait_requests >= 5 &&
+                observed.native_submission_timeline == expected_timeline,
+            "actual native signal/counter/explicit wait route");
   device
       .reset(); // Native teardown must drain its last owned command before destroying device state.
+  if (timeline) {
+    std::cout << "RHI_NATIVE_TIMELINE lists=96 cap64=1 native_only=1 monotonic=1 retired=1 "
+                 "no_submit_wait=1 legacy=1 unknown_wait=1 cache_bound=1 teardown=1 "
+                 "no_broad_gate=1 source="
+              << static_cast<unsigned>(observed.native_submission_timeline)
+              << " signals=" << observed.native_timeline_signals
+              << " queries=" << observed.native_timeline_queries
+              << " waits=" << observed.native_timeline_wait_requests << '\n';
+    return 0;
+  }
   std::cout << "RHI_OWNED_NATIVE lists=96 cap64=1 actual_fences=1 ordered=1 retired=1 "
                "no_submit_wait=1 legacy=1 unknown_wait=1 cache_bound=1 teardown=1\n";
   return 0;
@@ -185,6 +254,12 @@ int main(int argc, char **argv) {
   try {
     if (argc == 2 && std::string_view(argv[1]) == "--native")
       return Native();
+    if (argc == 2 && std::string_view(argv[1]) == "--timeline")
+      return Native(true);
+    if (argc == 2 && std::string_view(argv[1]) == "--timeline-model") {
+      TimelineModel();
+      return 0;
+    }
     Model();
   } catch (const std::exception &error) {
     std::cerr << error.what() << '\n';

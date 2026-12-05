@@ -706,3 +706,17 @@ executions at `0669544a` in [manual Action 47415352226](https://github.com/jimle
 skips/failures/errors. The [source-bound receipt](../../Tests/Hardening/deferred-rendergraph-native-acceptance-2026-12-04.json) retains ten successful
 jobs,17 selected input hashes and independently verified artifact/native/model identities. Full feature admission, multiple native queues/families,
 aliasing, physical/Metal-device execution, performance and full V2-GFX gates remain open.
+
+
+### Native submission timeline completion
+
+ExecuteDeferred and its move-only completion owner use Device's existing submission values when the
+new explicit native completion mode is requested. Vulkan timeline semaphore/D3D12 queue fence/Metal
+shared event are backend authorities, without another RenderGraph counter/fence or resource owner.
+Prior cohorts still explicitly wait before successor callbacks; the final cohort remains device-owned
+until collection. Native strict admission preserves validation refusal and does not enable broad
+parallel/multi-queue features. Borrowed resources and coordinator serialization retain the existing
+[RHI contract](../RHI/README.md#opt-in-native-submission-completion-timelines).
+
+[Actual reference pixel/lifetime validation](../../Tests/Renderer/native-timeline-validation.md) is
+prepared; manual native acceptance pending. Physical/Metal-device and full GFX gates remain open.

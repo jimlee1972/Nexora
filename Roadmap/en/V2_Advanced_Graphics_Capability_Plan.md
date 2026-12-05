@@ -1504,3 +1504,15 @@ The deployment-isolation correction passes full Development224/224,zero failures
 > shader/native/model identities were independently verified. See
 > [contract/native validation](../../Tests/Renderer/deferred-graph-validation.md). Physical/Metal-device,
 > native queue-family/timeline/aliasing, performance and full parallel/V2-GFX acceptance stay open.
+
+
+> **Native submission completion timelines — implemented, native acceptance pending:**
+> Explicit default-OFF strict admission selects real Vulkan core1.2/KHR timeline semaphore,
+> existing D3D12 queue fence or Metal shared event, feeding the same owned submission/RenderGraph
+> completion values. Ordered64-slot ownership, no implicit SubmitOwned CPU completion wait,
+> completed allocation reuse and graph-before-image retirement remain; counters expose native source/
+> signal/query/wait requests without claiming overlap. [Native/model/graph cases](../../Tests/Renderer/native-timeline-validation.md)
+> are authored (372regular+144focused=516 planned). Vulkan/lavapipe and DX12/WARP require actual
+> native output; macOS C++/offline Metal remains distinct from device acceptance. No new SDK/module/
+> reverse dependency or broad feature gate. Separate queues/families/GPU waits/aliasing,
+> full parallel/V2-M3/V2-GFX and physical/Metal-device/performance gates stay open.
