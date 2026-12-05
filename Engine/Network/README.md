@@ -578,8 +578,14 @@ limit, adaptive congestion control, fairness across peers or a delivery deadline
 rates/bursts and pump intervals compatible with Connection/reassembly/retry/peer timeouts; options
 do not silently retune those policies. Changing rates requires a new transport/session owner.
 
-[Pacing validation](../../Tests/Network/datagram-pacing-validation.md) is pending authorized manual
-cloud acceptance. Required cases include independent socket/schedule/capacity/clock/retry controls,
-Python big-integer process references and actual paced UDP/DTLS/two-process snapshot streams with
-all-interval plaintext Data witnesses. Physical/platform/production/adaptive-congestion and full
+[Pacing validation](../../Tests/Network/datagram-pacing-validation.md) passed ✅802 required executions
+at `0c80e7b7` in [manual Action 47553533669](https://github.com/jimlee1972/Nexora/actions/runs/47553533669) (548 regular+254 focused), zero selected skips/failures/errors.
+All four Linux client/headless link profiles passed independent actual socket/golden/schedule/
+fractional/retry/blocked/control/clock/MAX/bounds/work references, Python big-integer process oracle
+and paced real UDP/DTLS/two-process snapshot recovery/epochs. Above-DTLS plaintext Data witnesses
+checked every accepted contiguous interval at128KiB/s and2048-byte burst; configured14-source
+stripping/no-reverse graphs retained. Ten artifact identities and248 canonical hashes(42 pacing
+inputs), plus five controls and configured OpenSSL imported-manifest/file/header identities,
+independently verified in the [source-bound receipt](../../Tests/Hardening/datagram-pacing-native-acceptance-2026-12-05.json).
+Focused Windows/macOS scopes are separate. Physical/platform/production/adaptive-congestion and full
 V2 networking gates remain open.

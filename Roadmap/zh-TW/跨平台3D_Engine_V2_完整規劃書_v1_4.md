@@ -8036,9 +8036,14 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > Entity／World／Interest／Dormancy擁有者、遊戲提交確認、正式部署／平台／實機與完整網路仍開放。
 
 
-> **可選原生Data發送節流 — 實作待手動雲端驗收：**
-> 預設關閉的有界每秒位元組／突發量設定限制已接納NXD Data，包含傳輸封套與重傳。整數小數信用／飽和補充
-> 與第一個到期封包優先等待，確保預算／Socket等待不消耗嘗試次數或改動重傳時間。既有底層控制與DTLS額外
-> 流量另計。七組Linux新案例涵蓋獨立時序／配額／大整數程序參考及真實節流UDP／DTLS／雙程序快照恢復／
-> Epoch，並檢查所有明文Data寫入區間。[驗證](../../Tests/Network/datagram-pacing-validation.md) 待手動執行。
-> 無新模組／SDK／來源數／Runtime／穩定C ABI；總流量／自適應壅塞／正式部署／平台／實機與完整網路仍開放。
+> **✅ 可選原生Data發送節流 — Linux雲端參考已驗收：**
+> 預設關閉的每秒位元組／突發量限制已接納NXD Data封套／內容與重傳；整數小數信用／飽和補充與第一個到期
+> 封包優先等待，確保預算／Socket等待不消耗嘗試次數或改動重傳時間。底層控制與DTLS／IP額外流量另計。
+> [驗證](../../Tests/Network/datagram-pacing-validation.md) 已於 `0c80e7b7` 手動 [Action 47553533669](https://github.com/jimlee1972/Nexora/actions/runs/47553533669)
+> 通過802項必要執行（548一般＋254focused），零選取跳過／失敗／錯誤。四組Linux Link通過獨立Socket／
+> 位元組／時序／FIFO／小數／重傳／拒寫／控制／配額／時鐘／MAX／工作上限與Python大整數程序參考。
+> 真實節流UDP／DTLS／雙程序大型快照保留ACK基準／NRR／完整恢復／未知欄位／放棄／延遲確認／Epoch／
+> 丟包／背壓，所有已接納明文Data區間符合128KiB/s與2048位元組突發量。八組14來源Graph、十份產物、
+> 248筆標準來源雜湊（42筆節流輸入）、五筆控制雜湊與實際設定OpenSSL匯入Manifest／檔案／Header已獨立
+> 核對。Focused Windows／macOS範圍另計。無新模組／SDK／來源數／Runtime／穩定C ABI；總流量／自適應壅塞／
+> 正式部署／平台／實機與完整網路仍開放。
