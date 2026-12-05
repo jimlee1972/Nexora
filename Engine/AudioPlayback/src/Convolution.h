@@ -9,6 +9,7 @@ class Convolution final {
 public:
   static constexpr std::size_t Block = 64, Transform = Block * 2;
   static std::size_t PayloadBytes(const DspConvolution &config) noexcept;
+  static std::size_t PayloadBytes(std::size_t frames, std::uint32_t channels) noexcept;
   explicit Convolution(const DspConvolution &config);
   std::array<double, 2> Tick(double left, double right) noexcept;
   void Reset() noexcept;

@@ -1,5 +1,5 @@
 include(NexoraTarget)
-add_library(NexoraAudioPlayback ${NEXORA_MODULE_LIBRARY_TYPE} src/AudioPlayback.cpp src/Dsp.cpp src/Timeline.cpp src/Spatial.cpp src/Convolution.cpp src/Preparation.cpp src/Fade.cpp)
+add_library(NexoraAudioPlayback ${NEXORA_MODULE_LIBRARY_TYPE} src/AudioPlayback.cpp src/Dsp.cpp src/Timeline.cpp src/Spatial.cpp src/Convolution.cpp src/Preparation.cpp src/Fade.cpp src/Impulse.cpp)
 add_library(Nexora::AudioPlayback ALIAS NexoraAudioPlayback)
 target_include_directories(NexoraAudioPlayback PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
 target_link_libraries(NexoraAudioPlayback PUBLIC Nexora::Runtime Nexora::Core)

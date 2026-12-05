@@ -1,5 +1,6 @@
 #include "Nexora/Runtime/GameplayAudio.h"
 #include "GameplayAudioQueue.h"
+#include "Nexora/Runtime/Wave.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -32,14 +33,6 @@ template <typename Function> Function LoadWaveFunction(HMODULE library, const ch
 }
 #endif
 bool ValidGain(float gain) { return std::isfinite(gain) && gain >= 0 && gain <= 16; }
-std::uint16_t U16(const std::byte *p) {
-  return static_cast<std::uint16_t>(std::to_integer<unsigned>(p[0]) |
-                                    (std::to_integer<unsigned>(p[1]) << 8));
-}
-std::uint32_t U32(const std::byte *p) {
-  return U16(p) | (static_cast<std::uint32_t>(U16(p + 2)) << 16);
-}
-bool Tag(const std::byte *p, const char *s) { return std::memcmp(p, s, 4) == 0; }
 } // namespace
 struct GameplayAudio::Impl {
   struct Residency {
@@ -368,66 +361,16 @@ bool GameplayAudio::RegisterPcm(std::uint64_t asset, std::uint32_t rate, std::ui
 }
 bool GameplayAudio::RegisterWave(std::uint64_t asset, std::span<const std::byte> bytes) {
   impl_->registration_result = -1;
-  if (!asset || bytes.size() > 64ULL * 1024 * 1024 || bytes.size() < 12 ||
-      !Tag(bytes.data(), "RIFF") || !Tag(bytes.data() + 8, "WAVE") ||
-      U32(bytes.data() + 4) != bytes.size() - 8)
+  if (!asset)
     return false;
-  std::span<const std::byte> fmt, data;
-  std::size_t offset = 12;
-  while (offset < bytes.size()) {
-    if (bytes.size() - offset < 8)
-      return false;
-    const auto size = U32(bytes.data() + offset + 4);
-    if (size > bytes.size() - offset - 8)
-      return false;
-    auto chunk = bytes.subspan(offset + 8, size);
-    if (Tag(bytes.data() + offset, "fmt ")) {
-      if (!fmt.empty())
-        return false;
-      fmt = chunk;
-    }
-    if (Tag(bytes.data() + offset, "data")) {
-      if (!data.empty())
-        return false;
-      data = chunk;
-    }
-    offset += 8 + static_cast<std::size_t>(size);
-    if (size & 1) {
-      if (offset == bytes.size())
-        return false;
-      ++offset;
-    }
-  }
-  if (fmt.size() < 16 || data.empty())
+  const auto view = audio::InspectWave(bytes);
+  if (!view || !impl_->Admit(asset, view->DecodedBytes()))
     return false;
-  const auto format = U16(fmt.data()), channels = U16(fmt.data() + 2), bits = U16(fmt.data() + 14);
-  const auto rate = U32(fmt.data() + 4);
-  if ((channels != 1 && channels != 2) ||
-      !((format == 1 && bits == 16) || (format == 3 && bits == 32)))
-    return false;
-  const auto alignment = static_cast<std::uint32_t>(channels * bits / 8);
-  if (U16(fmt.data() + 12) != alignment ||
-      static_cast<std::uint64_t>(rate) * alignment != U32(fmt.data() + 8) ||
-      data.size() % alignment)
-    return false;
-  if (rate < 8000 || rate > 192000 ||
-      !impl_->Admit(asset, data.size() / (bits / 8) * sizeof(float)))
-    return false;
-  std::vector<float> samples(data.size() / (bits / 8));
-  for (std::size_t i = 0; i < samples.size(); ++i) {
-    if (bits == 16) {
-      const auto n = U16(data.data() + i * 2);
-      samples[i] = static_cast<float>(n >= 32768 ? static_cast<int>(n) - 65536 : n) / 32768.f;
-    } else {
-      const auto n = U32(data.data() + i * 4);
-      std::memcpy(&samples[i], &n, 4);
-    }
-  }
-  if (!std::all_of(samples.begin(), samples.end(),
-                   [](float f) { return std::isfinite(f) && f >= -1 && f <= 1; }))
-    return false;
-  return impl_->Publish(asset, rate, channels, std::move(samples));
+  auto samples = view->CopySamples();
+  return samples &&
+         impl_->Publish(asset, view->SampleRate(), view->Channels(), std::move(*samples));
 }
+
 bool GameplayAudio::RemoveAsset(std::uint64_t asset) { return impl_->RemoveAsset(asset); }
 void GameplayAudio::SetProcessor(Processor processor, void *context) noexcept {
   impl_->processor = processor;

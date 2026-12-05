@@ -532,3 +532,46 @@ required executions at `dc639925` in [manual Action 47478652446](https://github.
 The [source-bound receipt](../../Tests/Hardening/audio-fade-native-acceptance-2026-12-05.json) retains four verified ZIP/source/recipe/
 JUnit/SDK/proof identities and63 selected hashes, including13 fade inputs and nine actual
 seven-source/explicit-Core/no-reverse/stripping graphs. No local native configure/build/CTest executed.
+
+
+## Bounded WAV impulse assets through Core VFS jobs
+
+`DecodeImpulseWave` and `ReadImpulseWave` produce owning exact-rate `DspConvolution` configurations.
+They share Runtime's borrowed `InspectWave` metadata/owning `CopySamples` parser with GameplayAudio;
+no codec SDK, second WAV parser, module or dependency is introduced. PCM16 and IEEE float32 RIFF-WAVE,
+mono or independent stereo,8000..192000Hz are supported. IR coefficients are finite±16 without
+normalization or resampling; wet is0..1. Frame/channel admission precedes sample allocation: default
+maximum65536 frames/two channels, callers may lower either. Encoded input defaults1MiB with hard4MiB
+cap (minimum44bytes); paths are1..1024bytes without ASCII controls/DEL, then Core owns virtual-path,
+mount/traversal/symlink validation. Unknown padded chunks/order are supported; duplicate fmt/data,
+truncation, malformed alignment/rate/length, partial frames and nonfinite/out-of-range samples reject.
+
+`ReadImpulseWave` performs one owning `VFS.ReadRange(path,0,encodedLimit+1)` snapshot, never a full-file
+read/map or metadata-then-read allocation. The extra byte detects oversized content even if files
+change. Read/decode are synchronous utilities and may allocate/block/throw; cancellation is checked
+before/after read and decode and before graph creation. Unsupported rate never resamples. Errors
+separate invalid request/path, missing/IO file, capacity, unsupported rate, invalid WAV and cancelled.
+
+`DspPreparationQueue::SubmitImpulse(files, request)` copies only the bounded URI/options and borrows
+Core VFS/pool; both services must outlive all submitted jobs, including after queue destruction. It
+runs read→decode→FFT preparation in one existing Core job; no IO/decode/FFT occurs on submission or
+application. No worker captures a queue/audio pointer. Mount/file contents resolve at worker read,
+so submission does not pin a file generation. Completed owning graph/IR survives file removal/unmount.
+Explicit owner `ApplyLatest` (immediate or existing bounded fade) is the only publication authority.
+Invalid/missing/cancelled/failed/stale work never touches output, voice cursors or current DSP.
+
+Allocation-free `InspectImpulseRequest` reserves worst-case encodedLimit+1, decoded float capacity,
+URI and logical node/edge bytes in the existing input ledger, and maximum IR payload plus one-node
+scratch in the prepared ledger. `DspConvolutionPayloadBytes` uses the same exact FFT sizing authority
+as preparation. Reservations are conservative even for tiny files, not live heap measurements;
+Core closure/control blocks, object/allocator overhead and replacement overlap are additional.
+Existing eight outstanding slots, latest-only Core-accepted supersession, cooperative cancellation,
+terminal cleanup and64 receipts apply across both submission modes. Unapplied Ready stays charged;
+stale/cancelled work stays charged until terminal. Core terminal synchronization publishes detailed
+`impulse_error`; Pending exposes None and history preserves terminal errors. Core/allocation exceptions
+map through existing Failed handling, with None if no specific read/decode error was reached.
+
+[Decode, VFS and real Core-job/mixer validation](../../Tests/AudioPlayback/impulse-validation.md)
+is authored; native acceptance is pending. This bounded whole-IR load does not implement progressive
+long-IR streaming, room sends, HRTF, realtime/latency guarantees, physical quality or full V2-M9.
+C++ consumers rebuild; stable gameplay C/Zig tables and serialized formats are unchanged.

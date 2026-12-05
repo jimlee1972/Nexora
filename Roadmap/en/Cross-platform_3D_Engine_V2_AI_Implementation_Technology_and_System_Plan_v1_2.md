@@ -3104,3 +3104,13 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > identities,63 selected hashes and nine actual seven-source/explicit-Core/no-reverse/stripping graphs
 > independently verified.
 > IR IO/room sends/HRTF/physical/RT/full V2-M9 remain open.
+
+
+> **WAV IR assets through Core VFS jobs — implemented, native acceptance pending:**
+> Shared Runtime WAV metadata/PCM decoding preserves normalized GameplayAudio residency admission;
+> optional AudioPlayback loads bounded exact-rate mono/stereo IR via one Core read/decode/FFT job.
+> Encoded1MiB default/4MiB hard cap,65536frames, finite±16 coefficients and conservative shared
+> input/prepared reservations reuse latest/cancel/stale/history and explicit owner apply/fade.
+> Owning results survive unmount; failures preserve current DSP/output/cursors. No codec SDK/new
+> module. [Contract and native cases](../../Tests/AudioPlayback/impulse-validation.md) are authored.
+> Progressive long-IR streaming, room sends/HRTF, physical/RT/performance/full V2-M9 stay open.

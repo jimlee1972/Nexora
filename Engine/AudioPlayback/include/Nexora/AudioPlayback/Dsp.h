@@ -38,6 +38,8 @@ struct DspDelay final {
 };
 inline constexpr std::size_t MaximumDspImpulseFrames = 65536,
                              MaximumDspConvolutionBytes = 64U * 1024U * 1024U;
+[[nodiscard]] NEXORA_AUDIO_PLAYBACK_API std::optional<std::size_t>
+DspConvolutionPayloadBytes(std::size_t frames, std::uint32_t channels) noexcept;
 struct DspConvolution final {
   std::uint32_t sample_rate{48000}, channels{1};
   std::vector<float> impulse; // Copied/prepared, mono or interleaved independent stereo.

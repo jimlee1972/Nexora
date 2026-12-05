@@ -420,6 +420,9 @@ void Runtime() {
 }
 } // namespace
 namespace audio_dsp_tests {
+void ImpulseDecode();
+void ImpulseLimits();
+void ImpulseJobs();
 void FadeSignal();
 void FadeLimits();
 void FadeRuntime();
@@ -445,7 +448,13 @@ void GraphRuntime();
 int main(int argc, char **argv) {
   try {
     const std::string_view mode = argc > 1 ? argv[1] : "signal";
-    if (mode == "fade-signal")
+    if (mode == "impulse-decode")
+      audio_dsp_tests::ImpulseDecode();
+    else if (mode == "impulse-limits")
+      audio_dsp_tests::ImpulseLimits();
+    else if (mode == "impulse-jobs")
+      audio_dsp_tests::ImpulseJobs();
+    else if (mode == "fade-signal")
       audio_dsp_tests::FadeSignal();
     else if (mode == "fade-limits")
       audio_dsp_tests::FadeLimits();
