@@ -7807,7 +7807,7 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > `47483695762` 通過370項，零選定跳過／失敗／錯誤。四組 ZIP／source／recipe／JUnit／SDK／proof、
 > 七十四份選定雜湊（十六份 auxiliary 輸入）與九組實際九來源／明確 Core 邊／無反向相依／可選裁切圖
 > 均已獨立核對；無新 SDK／模組／反向相依。
-> HRTF／漸進串流／aux 淡化／場景接線、實機音質／效能／即時與完整 V2-M9 保持開放。
+> HRTF／漸進串流／場景接線、實機音質／效能／即時與完整 V2-M9 保持開放。
 
 
 > **✅ 原生提交完成 Timeline — 雲端參考已驗收：**
@@ -7962,12 +7962,14 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 無渲染權威物理Host、Jolt／歷史Rollback、非Linux／實機／正式部署與完整V2-M6仍未完成。
 
 
-> **四路 auxiliary return 獨立漸變 — 待手動雲端驗收：**
+> **✅ 四路 auxiliary return 獨立漸變 — Linux雲端參考已驗收：**
 > 四路準備完成的房間Return各自以相同Send混合正規化前後圖輸出，再套Return Gain／主DSP；空Slot從靜音
 > 漸入，主DSP的Bypass不變。新舊圖重疊含回收前用量必須符合128節點／16MiB延遲／64MiB IR／8912896位元組
 > Scratch上限；四份固定Prefix另計131072位元組。忙碌／無效／配額拒絕保留指標與Core Ready結果供重試。
 > 舊圖完成後僅於Mixer／Sink返回才回收，包含已消耗但輸出失敗的區間；明確Reset／Clear／立即替換與各Slot／
-> 主DSP互不影響。[驗證](../../Tests/AudioPlayback/auxiliary-fade-validation.md) 選取兩組Linux client純量／
-> 分塊／靜音／正規化／配置與刪除時機、滿Rack重疊上限、溫IR尾音／失敗輸出相位與實際Core／VFS／WAV
-> 佇列重試。四組一般環境維持九組實際九來源／明確Core邊／無反向相依／可選裁剪Graph；Focused Windows／
+> 主DSP互不影響。[驗證](../../Tests/AudioPlayback/auxiliary-fade-validation.md) 已於 `107fb2a5` 手動 Action `47528971523`
+> 通過678項必要執行（424一般＋254focused），零選取跳過／失敗／錯誤。兩組Linux client通過純量／位元一致
+> 分塊／靜音／正規化／配置與延後刪除、滿Rack節點／Scratch／延遲／IR重疊上限、溫尾音／失敗輸出相位與
+> 實際Core／VFS／WAV佇列重試。四組一般環境保留九組實際九來源／明確Core邊／無反向相依／可選裁剪Graph；
+> 十份產物身分、187筆標準來源雜湊（28筆漸變輸入）與五筆建置／控制雜湊已獨立核對。Focused Windows／
 > macOS未執行此擁有者。模組／SDK／C／Zig資料不變；裝置／正式聲學品質／即時排程／場景整合與完整V2-M9仍開放。

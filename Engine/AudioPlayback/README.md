@@ -636,7 +636,7 @@ serialization; C++ consumers rebuild. No new module, SDK or reverse dependency i
 passed ✅370 required executions at `871185aa` in [manual Action 47483695762](https://github.com/jimlee1972/Nexora/actions/runs/47483695762), zero selected
 skips/failures/errors. The [source-bound receipt](../../Tests/Hardening/audio-auxiliary-native-acceptance-2026-12-05.json) retains four verified
 ZIP/source/recipe/JUnit/SDK/proof identities and74 selected hashes, including16 auxiliary inputs and nine
-actual nine-source/explicit-Core/no-reverse/stripping graphs. HRTF, progressive IR/audio streaming, auxiliary crossfade,
+actual nine-source/explicit-Core/no-reverse/stripping graphs. HRTF, progressive IR/audio streaming,
 physical acoustic quality, latency/realtime scheduling, scene integration and full V2-M9 remain open.
 
 
@@ -680,5 +680,9 @@ voice reaping and a possibly blocking sink and has no realtime/latency guarantee
 All APIs remain construction-thread serialized and non-reentrant. No new module/SDK, Runtime mixer
 hook ownership, stable C/Zig table, serialized graph or physical device behavior changes. C++ clients
 rebuild for the additive enum/fields/APIs. [Auxiliary fade validation](../../Tests/AudioPlayback/auxiliary-fade-validation.md)
-is pending manual cloud acceptance; HRTF/progressive streaming/production acoustic quality/scene
+passed ✅678 required executions at `107fb2a5` in [manual Action 47528971523](https://github.com/jimlee1972/Nexora/actions/runs/47528971523)
+(424 regular+254 retained focused), zero selected skips/failures/errors. Both Linux clients passed
+actual return fading/peak quotas/deferred retirement and Core/VFS/IR recovery. Four regular profiles
+retained nine actual nine-source graphs. Ten artifact identities and187 canonical source hashes
+(28 fade inputs), plus five build/control source hashes, independently verified in the [source-bound receipt](../../Tests/Hardening/auxiliary-fade-native-acceptance-2026-12-05.json); HRTF/progressive streaming/production acoustic quality/scene
 integration/physical devices and full V2-M9 remain open.
