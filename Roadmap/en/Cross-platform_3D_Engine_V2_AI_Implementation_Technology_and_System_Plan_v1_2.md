@@ -3550,10 +3550,20 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > multi-client scheduling and renderer-free Runtime hosting remain open.
 
 
-> **Owned entity-view stream application lifecycle — cloud acceptance pending:**
-> Explicit Network owner composes EVS1/ACKed stream/generational receiver and bounded raw/event
-> lifetimes above one borrowed channel. Consume/ACK and PumpViews application admission stay
-> separate; allocation failure retains raw work for retry before nonthrowing event publication.
-> [Validation](../../Tests/Network/entity-view-stream-validation.md) awaits authorized cloud acceptance.
-> Core-only14-source closure/wires/dependencies unchanged; World commit/production/physical/full
-> replication, reflected policies/multi-client scheduling/renderer-free Runtime hosting remain open.
+> **✅ Owned entity-view stream application lifecycle — four Linux profiles accepted:**
+> Explicit Network owner composes EVS1/ACKed stream/generational receiver over one borrowed exclusive
+> channel. Consume/ACK and PumpViews application admission remain separate; complete allocating work
+> stages before receiver/event publication, with raw observation retry and bounded owning epoch/view/
+> changes/error events. [Validation](../../Tests/Network/entity-view-stream-validation.md) passed972
+> required executions at `1cbce9e3` in [manual Action 47580442924](https://github.com/jimlee1972/Nexora/actions/runs/47580442924) (718 regular+254 focused), zero selected skips/failures/errors.
+> All four Linux profiles passed actual ACK/application separation, event/backend/same-message
+> backpressure, generation/empty/re-entry/opaque/reset/lifetime references, codec/admission rejection,
+> effective106/schema/field/count/source/MAX and complete Submit/Pump allocation rollback/raw retry;
+> independent Python event/history state process and real UDP/DTLS/two-peer owner events retained
+> unchanged30KiB sparse exclusion/ACKed baseline expiry/full request/recovery/abandon/late ACK/app
+> generation rejection/epoch/stale fragments/backpressure/loss/MTU. Eight configured14-source/Core-
+> only/stripping/no-reverse graphs passed per profile. Ten ZIPs and302 canonical hashes(100 owner
+> inputs), five controls and selected OpenSSL identities independently checked. Focused Windows/
+> macOS scopes separate; existing wires/dependencies/SDK requirements unchanged. World commit,
+> physical/production/full replication/reflected policies/multi-client scheduling/renderer-free
+> Runtime hosting remain open.
