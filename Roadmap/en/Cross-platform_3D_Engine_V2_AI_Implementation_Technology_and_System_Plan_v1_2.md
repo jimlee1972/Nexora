@@ -3548,3 +3548,12 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > independently checked. Focused Windows/macOS scopes separate; existing wires/dependencies/SDK
 > requirements unchanged. Physical/production/full replication, reflected policies/dormancy/events/
 > multi-client scheduling and renderer-free Runtime hosting remain open.
+
+
+> **Owned entity-view stream application lifecycle — cloud acceptance pending:**
+> Explicit Network owner composes EVS1/ACKed stream/generational receiver and bounded raw/event
+> lifetimes above one borrowed channel. Consume/ACK and PumpViews application admission stay
+> separate; allocation failure retains raw work for retry before nonthrowing event publication.
+> [Validation](../../Tests/Network/entity-view-stream-validation.md) awaits authorized cloud acceptance.
+> Core-only14-source closure/wires/dependencies unchanged; World commit/production/physical/full
+> replication, reflected policies/multi-client scheduling/renderer-free Runtime hosting remain open.

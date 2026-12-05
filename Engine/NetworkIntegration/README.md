@@ -295,3 +295,9 @@ baseline decode/ACK. Eight configured14-source/stripping/no-reverse graphs passe
 profile. Ten ZIP identities and296 canonical hashes(94 adapter inputs), plus five controls and
 selected OpenSSL identities, independently checked in the
 [source-bound receipt](../../Tests/Hardening/entity-view-snapshot-native-acceptance-2026-12-05.json). Focused Windows/macOS scopes remain separate.
+
+The generic Network [owned entity-view stream](../Network/README.md#owned-entity-view-stream-application-lifecycle)
+can retain decoded view/application-event lifetimes above EVS1. Consume/ACK and PumpViews admission
+stay explicit; returned owning events can be retained while this transform World retries publication.
+The Network owner does not commit this World or acquire a Runtime dependency.
+[Validation](../../Tests/Network/entity-view-stream-validation.md) is pending manual cloud acceptance.

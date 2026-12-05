@@ -1603,3 +1603,9 @@ baseline decode/ACK. Eight configured14-source/stripping/no-reverse graphs passe
 profile. Ten ZIP identities and296 canonical hashes(94 adapter inputs), plus five controls and
 selected OpenSSL identities, independently checked in the
 [source-bound receipt](../../Tests/Hardening/entity-view-snapshot-native-acceptance-2026-12-05.json). Focused Windows/macOS scopes remain separate.
+
+The optional Network [entity-view stream owner](../Network/README.md#owned-entity-view-stream-application-lifecycle)
+provides bounded owning view/change events and application retry/backpressure without implicit World
+writes. Accepted network Current is a generational data view; actual World publication remains a
+separate host operation that can retain/retry the owning event. Runtime dependencies remain unchanged.
+[Validation](../../Tests/Network/entity-view-stream-validation.md) is pending authorized manual cloud acceptance.
