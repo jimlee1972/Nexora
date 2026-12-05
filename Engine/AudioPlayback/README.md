@@ -527,5 +527,8 @@ storage. Completed/cleared transitions report no retiring payload. These queries
 not allocator metadata, and permit the host to account for both admitted states during transitions.
 
 IR IO/asset streaming, room-specific sends, HRTF, physical audio quality, realtime scheduling and
-full V2-M9 remain open. [Fade validation](../../Tests/AudioPlayback/fade-validation.md) is pending
-manual native acceptance. No local native configure/build/CTest executed.
+full V2-M9 remain open. [Fade validation](../../Tests/AudioPlayback/fade-validation.md) passed ✅358
+required executions at `dc639925` in [manual Action 47478652446](https://github.com/jimlee1972/Nexora/actions/runs/47478652446), zero selected skips/failures/errors.
+The [source-bound receipt](../../Tests/Hardening/audio-fade-native-acceptance-2026-12-05.json) retains four verified ZIP/source/recipe/
+JUnit/SDK/proof identities and63 selected hashes, including13 fade inputs and nine actual
+seven-source/explicit-Core/no-reverse/stripping graphs. No local native configure/build/CTest executed.
