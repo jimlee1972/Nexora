@@ -1,10 +1,14 @@
 # Authored character synchronized entry
 
-Native acceptance is pending. Expected692 required executions:438 regular(175 client/44 headless
-per link mode) plus254 retained focused(52 native*4+23 macOS CPU/offline Metal*2). Both Linux clients
-execute the new sync cases. Four regular profiles require eight configured nine-Animation-source/
-three-bridge-source Foundation-only, prerequisite, Shipping/headless stripping and no-reverse graphs.
-Focused Windows/macOS regressions have separate scope. No local native work or physical/full M8 claim.
+Selected Linux cloud reference accepted ✅ at `2956c5952861d0189abebbb4b020d96e5478ba40` in
+[manual Action 47537166529](https://github.com/jimlee1972/Nexora/actions/runs/47537166529):438 regular(175 client/44 headless per link mode) plus254 focused
+(52 native*4+23 macOS CPU/offline Metal*2),692 required executions, zero selected skips/failures/errors.
+Both Linux clients passed actual mapped-clock/pose/root/event2048-tick references, metadata/capacity,
+typed state/layer/motor/wall/rollback/effective-exit cases. All four regular profiles passed eight
+actual nine-Animation/three-bridge-source Foundation-only/prerequisite/Shipping/headless/no-reverse
+graphs. Ten artifact identities and218 canonical hashes(28 sync inputs), plus five control hashes,
+independently verified in the [source-bound receipt](../Hardening/animation-sync-native-acceptance-2026-12-05.json). Focused Windows/macOS
+regressions have separate scope. No local native work or physical/full M8 claim.
 
 ## Entry ownership and authority
 
@@ -33,8 +37,8 @@ Allocations can throw before publication; no jobs, I/O, SDK, module, source-coun
 
 Typed state transitions carry the same policy. Local source/target must loop; AnyState requires
 all potential source states to loop. Priority/reentry/trigger selection is unchanged. Normalized
-exit gates use the actual accepted synchronized entry plus accumulated ready state time, rather
-than the overridden authored offset. Palette/event-quota/motor/numeric refusal preserves trigger,
+exit gates use actual accepted playback phase and a bounded loop counter (saturated beyond1024
+cycles), including the synchronized entry; elapsed state residency remains a separate clock. Palette/event-quota/motor/numeric refusal preserves trigger,
 state, effective entry, clocks, history, actor and tick for the same-tick retry.
 
 ## Required actual references

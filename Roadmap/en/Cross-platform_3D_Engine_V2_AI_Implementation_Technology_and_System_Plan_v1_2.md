@@ -3349,15 +3349,17 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > arbitrary priming/gapless continuity/production/full V2-M9 remain open.
 
 
-> **Authored character marker-synchronized entry — manual cloud acceptance pending:**
+> **✅ Authored character marker-synchronized entry — Linux cloud reference accepted:**
 > Optional bounded copied loop markers and explicit NormalizedPhase/MarkersOrPhase map the prior
 > accepted outgoing phase through real SyncGroup only at a switch/restart. Incoming pose/prehistory,
 > root and events share that entry; no skipped root/events or continuous speed lock is inferred.
 > Typed local/AnyState transitions compile looping prerequisites and use actual accepted entry for
 > normalized exit gates. Hold/trigger/layer/history/actor/tick and palette/quota/motor refusal stay
-> transactional. [Validation](../../Tests/Runtime/authored-sync-validation.md) selects both Linux
-> clients' cyclic/fallback/independent2048-tick references, exact64*256*64 limits and actual typed
-> state/motor/layer/wall/rollback/exit cases; all four profiles retain eight configured nine-Animation/
-> three-bridge-source stripping/no-reverse graphs. Focused Windows/macOS regressions have separate
-> scope. No module/SDK/source-count/stable C ABI change; general continuous groups/gait quality/
+> transactional. [Validation](../../Tests/Runtime/authored-sync-validation.md) passed692 required
+> executions at `2956c595` in [manual Action 47537166529](https://github.com/jimlee1972/Nexora/actions/runs/47537166529) (438 regular+254 focused), zero selected
+> skips/failures/errors. Both Linux clients passed cyclic/fallback/independent2048-tick references,
+> exact64*256*64 limits and actual typed state/motor/layer/wall/rollback/effective-exit cases. All four
+> profiles retained eight actual nine-Animation/three-bridge-source stripping/no-reverse graphs.
+> Ten artifact identities and218 canonical hashes(28 sync inputs), plus five control hashes,
+> independently verified. Focused Windows/macOS regressions have separate scope. No module/SDK/source-count/stable C ABI change; general continuous groups/gait quality/
 > authoring/cook/GPU sync/rotation warping/physical/production/full V2-M8 remain open.
