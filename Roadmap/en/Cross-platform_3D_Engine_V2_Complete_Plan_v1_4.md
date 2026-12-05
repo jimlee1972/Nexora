@@ -7876,7 +7876,7 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > completion values. Ordered64-slot ownership, no implicit SubmitOwned CPU completion wait,
 > completed allocation reuse and graph-before-image retirement remain; counters expose native source/
 > signal/query/wait requests without claiming overlap. [Native/model/graph cases](../../Tests/Renderer/native-timeline-validation.md)
-> are authored (372regular+144focused=516 planned). Vulkan/lavapipe and DX12/WARP require actual
+> are authored (372regular+148focused=520 planned). Vulkan/lavapipe and DX12/WARP require actual
 > native output; macOS C++/offline Metal remains distinct from device acceptance. No new SDK/module/
 > reverse dependency or broad feature gate. Separate queues/families/GPU waits/aliasing,
 > full parallel/V2-M3/V2-GFX and physical/Metal-device/performance gates stay open.

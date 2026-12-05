@@ -2,8 +2,8 @@
 
 Native acceptance is pending. No local native configure/build/CTest runs. The authorized manual
 cloud-integration Action must also select `gpu_skinning=true` to run the existing focused backend
-caller. Required registry:372 regular cases (143client43headless/link) plus144 focused cases
-(30native×Vulkan/DX12×two link modes and12macOS compilation/model cases×two modes),516 total.
+caller. Required registry:372 regular cases (143client43headless/link) plus148 focused cases
+(31native×Vulkan/DX12×two link modes and12macOS compilation/model cases×two modes),520 total.
 
 - `renderer.native_timeline_model`: existing64-slot ownership/prefix/uncertain/drain/retry model,
   explicit option default-OFF, validation refusal with/without owned admission, no emulated work.
@@ -12,6 +12,9 @@ caller. Required registry:372 regular cases (143client43headless/link) plus144 f
   refusal,96 ordered owned submissions in four24-list cohorts,64entry bound and exact retirement,
   no implicit CPU completion wait requests, positive native signals/counter/explicit waits, bounded
   completion-gated allocator reuse, legacy synchronous submission and final pending teardown.
+- `renderer.native_timeline_gpu_driven`: actual three-pass/two-dispatch compute and recompute with
+  shared RAW/WAW buffers, CPU frustum/LOD/Hi-Z/compaction/classification/indirect oracle and later
+  indirect draw through the same native timeline; no production readback or per-list sync Submit.
 - `renderer.native_timeline_graph`: actual RenderGraph serial/parallel owned execution through native
   completion compared byte-for-byte with the ordinary synchronous native reference;72lists144draws
   and24576 compared nonempty pixel bytes, graph destruction before ticket completion, transient image
@@ -24,7 +27,7 @@ All prior focused skinning/pose/palette/blend/additive/compute-indirect/owned gr
 codec/nav/network/ONNX/ICU/audio/regression proofs remain required, with zero selected skips/failures.
 
 Collectors and independent downloaded-ZIP verifiers check exact source/recipes/registry/JUnit names,
-SDK/shader/native proof identities and16 shared timeline source hashes. Windows checkout uses exact
+SDK/shader/native proof identities and17 shared timeline source hashes. Windows checkout uses exact
 LF-to-CRLF conversion; Linux/macOS use Git LF bytes, with no other normalization. Source-bound receipt
 must preserve tested/merged tree equality and ten original successful native/compilation jobs.
 

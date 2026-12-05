@@ -733,6 +733,9 @@ endif()
 
 if(NEXORA_ENABLE_NATIVE_BACKENDS AND NEXORA_ENABLE_SLANG AND
    (WIN32 OR APPLE OR NEXORA_ENABLE_VULKAN_BACKEND))
+  add_test(NAME renderer.native_timeline_gpu_driven COMMAND NexoraGPUDrivenTests --timeline-graph)
+  set_tests_properties(renderer.native_timeline_gpu_driven PROPERTIES TIMEOUT 180
+    ENVIRONMENT "${timing_environment};NEXORA_REQUIRE_NATIVE_BACKENDS=1")
   add_test(NAME renderer.owned_graph_gpu_driven COMMAND NexoraGPUDrivenTests --owned-graph)
   set_tests_properties(renderer.owned_graph_gpu_driven PROPERTIES TIMEOUT 180
     ENVIRONMENT "${timing_environment};NEXORA_REQUIRE_NATIVE_BACKENDS=1")
