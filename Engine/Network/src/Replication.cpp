@@ -1,4 +1,5 @@
 #include "Nexora/Network/EntityView.h"
+#include "Nexora/Network/EntityViewPolicy.h"
 #include "Nexora/Network/EntityViewSnapshot.h"
 #include "Nexora/Network/InterestSnapshot.h"
 #include <stdexcept>
@@ -1045,5 +1046,150 @@ EntityViewError DecodeEntityViewSnapshot(const ReplicationSchema &schema, const 
       wire[start + 18 + byte] = static_cast<std::byte>((snapshot.id >> (8 * byte)) & 255U);
   }
   return DecodeEntityViewFrame(schema, wire, output, limits);
+}
+namespace {
+EntityViewPolicyResult PolicyFrame(const ReplicationSchema &schema, const EntityViewFrame &view,
+                                   EntityViewFrame &output, EntityViewLimits limits) {
+  using Error = EntityViewPolicyError;
+  if (view.entities.size() > limits.maximum_entities)
+    return {Error::ViewRejected, EntityViewError::Capacity};
+  std::size_t total = kEntityViewHeader;
+  for (const auto &record : view.entities) {
+    if (record.fields.size() > limits.maximum_fields ||
+        record.unknown_fields.size() > limits.maximum_fields - record.fields.size())
+      return {Error::ViewRejected, EntityViewError::Capacity};
+    for (const auto *fields : {&record.fields, &record.unknown_fields})
+      for (const auto &field : *fields)
+        if (!schema.Find(field.id))
+          return {Error::UnknownField};
+    std::size_t bytes{};
+    if (!ViewRecordSize(record, limits, bytes) || total > limits.maximum_bytes ||
+        limits.maximum_bytes - total < 12 || bytes > limits.maximum_bytes - total - 12)
+      return {Error::ViewRejected, EntityViewError::Capacity};
+    total += 12 + bytes;
+  }
+  const auto wire = EncodeEntityViewFrame(schema, view, limits);
+  if (wire.empty())
+    return {Error::ViewRejected, EntityViewError::Malformed};
+  const auto error = DecodeEntityViewFrame(schema, wire, output, limits);
+  return {error == EntityViewError::None ? Error::None : Error::ViewRejected, error};
+}
+bool PolicyOwnership(std::span<const EntityViewOwnership> owners, const EntityViewFrame &view,
+                     std::vector<EntityViewOwnership> &output) {
+  if (owners.size() != view.entities.size() || owners.size() > 64)
+    return false;
+  std::array<const EntityViewOwnership *, 64> ordered{};
+  for (std::size_t i = 0; i < owners.size(); ++i) {
+    if (!owners[i].entity.IsValid())
+      return false;
+    ordered[i] = &owners[i];
+  }
+  std::sort(ordered.begin(), ordered.begin() + owners.size(),
+            [](auto a, auto b) { return EntityLess(a->entity, b->entity); });
+  for (std::size_t i = 0; i < owners.size(); ++i)
+    if (ordered[i]->entity != view.entities[i].entity)
+      return false;
+  output.reserve(owners.size());
+  for (std::size_t i = 0; i < owners.size(); ++i)
+    output.push_back(*ordered[i]);
+  return true;
+}
+const SnapshotField *PolicyField(const EntityViewRecord &record, std::uint16_t id) {
+  const auto found =
+      std::lower_bound(record.fields.begin(), record.fields.end(), id,
+                       [](const auto &field, auto value) { return field.id < value; });
+  return found != record.fields.end() && found->id == id ? &*found : nullptr;
+}
+} // namespace
+EntityViewPolicyResult BuildPeerEntityView(const ReplicationSchema &schema,
+                                           const EntityViewFrame &source,
+                                           std::span<const EntityViewOwnership> ownership,
+                                           std::span<const EntityViewFieldPolicy> policies,
+                                           ConnectionID viewer, std::uint64_t acknowledged_frame,
+                                           const PeerEntityView *confirmed, PeerEntityView &output,
+                                           EntityViewLimits limits) {
+  using Error = EntityViewPolicyError;
+  const auto validation = ViewSchema(schema, limits);
+  if (validation != EntityViewError::None)
+    return {Error::ViewRejected, validation};
+  if (!viewer)
+    return {Error::InvalidPeer};
+  if (policies.size() != schema.Fields().size() || policies.size() > 256)
+    return {Error::InvalidPolicy};
+  std::array<const EntityViewFieldPolicy *, 256> rules{};
+  for (const auto &policy : policies) {
+    const auto *field = schema.Find(policy.field);
+    if (!field || (policy.owner_only && field->compatibility == FieldCompatibility::Required))
+      return {Error::InvalidPolicy};
+    const auto index = static_cast<std::size_t>(field - schema.Fields().data());
+    if (rules[index])
+      return {Error::InvalidPolicy};
+    rules[index] = &policy;
+  }
+  std::uint64_t fingerprint = 14695981039346656037ull;
+  HashValue(fingerprint, std::uint32_t{0x3150464e}); // NFP1 policy-cache identity.
+  HashValue(fingerprint, schema.ID());
+  HashValue(fingerprint, schema.Version());
+  HashValue(fingerprint, schema.Hash());
+  for (std::size_t i = 0; i < schema.Fields().size(); ++i) {
+    HashValue(fingerprint, schema.Fields()[i].id);
+    HashByte(fingerprint,
+             static_cast<std::uint8_t>(rules[i]->owner_only | (rules[i]->initial_only << 1)));
+  }
+  PeerEntityView candidate;
+  candidate.viewer = viewer;
+  candidate.policy_hash = fingerprint;
+  EntityViewFrame current, previous;
+  const auto current_error = PolicyFrame(schema, source, current, limits);
+  if (current_error.error != Error::None)
+    return current_error;
+  if (!PolicyOwnership(ownership, current, candidate.ownership))
+    return {Error::InvalidOwnership};
+  std::vector<EntityViewOwnership> previous_owners;
+  if ((!acknowledged_frame && confirmed) || (acknowledged_frame && !confirmed))
+    return {Error::InvalidBaseline};
+  if (confirmed) {
+    if (confirmed->viewer != viewer || confirmed->policy_hash != fingerprint ||
+        confirmed->view.epoch != current.epoch || confirmed->view.id != acknowledged_frame ||
+        acknowledged_frame >= current.id)
+      return {Error::InvalidBaseline};
+    const auto error = PolicyFrame(schema, confirmed->view, previous, limits);
+    if (error.error != Error::None ||
+        !PolicyOwnership(confirmed->ownership, previous, previous_owners))
+      return {Error::InvalidBaseline, error.view_error};
+  }
+  candidate.view = {current.epoch, current.id, {}};
+  candidate.view.entities.reserve(current.entities.size());
+  for (std::size_t entity = 0; entity < current.entities.size(); ++entity) {
+    const auto &record = current.entities[entity];
+    const auto prior =
+        std::lower_bound(previous.entities.begin(), previous.entities.end(), record.entity,
+                         [](const auto &value, auto id) { return EntityLess(value.entity, id); });
+    const bool same = prior != previous.entities.end() && prior->entity == record.entity;
+    const bool owned_before =
+        same &&
+        previous_owners[static_cast<std::size_t>(prior - previous.entities.begin())].owner ==
+            viewer;
+    const bool owned_now = candidate.ownership[entity].owner == viewer;
+    EntityViewRecord filtered{record.entity, {}, {}};
+    filtered.fields.reserve(schema.Fields().size());
+    for (std::size_t field = 0; field < schema.Fields().size(); ++field) {
+      const auto &rule = *rules[field];
+      if (rule.owner_only && !owned_now)
+        continue;
+      const bool frozen = rule.initial_only && same && (!rule.owner_only || owned_before);
+      if (const auto *value = PolicyField(frozen ? *prior : record, schema.Fields()[field].id))
+        filtered.fields.push_back(*value);
+    }
+    candidate.view.entities.push_back(std::move(filtered));
+  }
+  EntityViewFrame canonical;
+  const auto result = PolicyFrame(schema, candidate.view, canonical, limits);
+  if (result.error != Error::None)
+    return result;
+  candidate.view = std::move(canonical);
+  static_assert(std::is_nothrow_move_assignable_v<PeerEntityView>);
+  output = std::move(candidate);
+  return {};
 }
 } // namespace nexora::network

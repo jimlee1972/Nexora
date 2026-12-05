@@ -3567,3 +3567,14 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > macOS scopes separate; existing wires/dependencies/SDK requirements unchanged. World commit,
 > physical/production/full replication/reflected policies/multi-client scheduling/renderer-free
 > Runtime hosting remain open.
+
+> **Explicit OwnerOnly / ACK-baseline InitialOnly field policy — cloud acceptance pending:**
+> Stateless Network builder requires explicit complete known-field policies and ownership metadata;
+> optional OwnerOnly filters to exact viewer, InitialOnly freezes value/absence across confirmed
+> membership/generation and reseeds newly granted private access. Host owns authentication and bounded
+> candidate cache; baseline must match actual ACK/viewer/schema+policy/epoch, never unconfirmed Submit.
+> Complete source/baseline/combined output bounds and strong alias/allocation rollback preserve
+> publication. [Validation](../../Tests/Network/entity-view-policy-validation.md) awaits four Linux
+> profiles, independent Python fingerprint/state reference and real UDP/DTLS/two-process stream tests.
+> Existing wires/dependencies stay unchanged. Reflection/codegen, reliable events, multi-client
+> scheduling, World commit, physical/production/full replication and hosted server remain open.
