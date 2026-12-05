@@ -229,6 +229,14 @@ bool AudioPlayback::OpenDefaultOutput(std::string &error) {
   return implementation_->mixer.OpenDefaultOutput(error);
 }
 void AudioPlayback::CloseOutput() { implementation_->mixer.CloseOutput(); }
+bool AudioPlayback::ValidateDspAutomation(
+    std::uint32_t frames, std::span<const DspAutomationEvent> events) const noexcept {
+  return implementation_->graph && implementation_->graph->ValidateAutomation(frames, events);
+}
+std::uint32_t AudioPlayback::SampleRate() const noexcept { return implementation_->rate; }
+std::uint64_t AudioPlayback::MixedFrames() const noexcept {
+  return implementation_->mixer.MixedFrames();
+}
 void AudioPlayback::CancelDspAutomation() noexcept {
   if (implementation_->graph)
     implementation_->graph->CancelAutomation();

@@ -230,3 +230,59 @@ two-source optional/no-reverse/stripping graphs. The optional module adds no SDK
 dependency. Stable C/Zig APIs stay intact; C++ consumers rebuild.
 Filter/structural automation, multi-input/Timeline/device clocks, convolution/spatial/HRTF, physical
 quality, realtime scheduling and full V2-M9 remain open.
+
+
+## Runtime Timeline control playback
+
+`Timeline.h` adds `DspTimelinePlayer` to this existing optional module (three implementation
+sources, no new SDK/module or reverse dependency). It copies the existing Runtime scalar `Timeline`
+and exact track-to-`DspAutomationTarget` identities. Source cursor changes, source destruction and
+binding vector edits cannot alter a prepared player; no engine pointers are stored in the clip.
+The source cursor is ignored. Standard allocation exceptions during preparation propagate without
+publishing a player. All methods/destruction, audio owner access and other controllers are externally
+serialized on the owner thread; sinks must not throw or reenter. C++ consumers rebuild, C ABI intact.
+
+Creation accepts8000..192000 Hz, positive duration through86400 seconds,1..64 tracks, up to8192 keys
+and1024 keys per track, with positive custom limits no greater than these caps. Every source track
+must map exactly once to a unique canonical DSP target. Names are opaque1..128-byte keys without
+ASCII controls/DEL. Authored values must fit the existing gain/threshold/wet/feedback/signed-edge
+ranges. Target node kind/actual route is checked against the passed audio owner's current graph
+before every mix; replacing a graph cannot silently redirect a missing/wrong-kind identity.
+
+A player starts paused at sample zero. `Play`, `Pause`, `Seek(frame)` and loop selection control
+only the parameter cursor. Seek does not move PCM voices, clear DSP tails or alter current values;
+the next consumed interval establishes the new controls. Nonloop seek to duration stops playback;
+loop seek to duration wraps to zero and resets the loop diagnostic. Pause does not implicitly pause
+voices pumped by another host controller. Completion refuses Play until seeking earlier.
+
+Each controlled sample uses Runtime `EvaluateAt(track,n/rate)` at the interval end, n=1..ceil(duration×rate),
+with time clamped to the authored duration. Preparation locates the first actual sample at-or-after
+each key by comparing n/rate, preserving sub-sample keys and held endpoints. Fixed block planning
+splits at those boundaries and loop seams; each span emits a first-sample step plus a ramp ending
+on the span's final sample. Endpoint values are floats and intermediate DSP ramps are doubles;
+partition comparisons allow2e-6 scalar error rather than requiring bitwise equality. Bound ramps
+finish within each interval, so pause/end leaves no hidden scheduled curve work. Existing unbound
+ramps remain the host's responsibility. Other audio pumps do not advance this player's cursor.
+
+`Pump(audio,1..4096)` preflights rate, output, the entire event batch, current graph and counters.
+At most256 events are staged without allocation; dense keys, many tracks or short loops can exceed
+that budget. Capacity refuses the whole interval and the host can retry a smaller block. Invalid,
+paused, completed, unavailable or capacity results consume no voices or control time. Nonloop final
+blocks consume min(requested,remaining) frames, reported explicitly in `DspTimelineStep`.
+
+The C++ `GameplayAudio::MixedFrames` diagnostic increments after actual voice mixing, before processor
+or sink failure. Overflow refuses before consumption. Close/reopen preserves it; a reload fork starts
+at zero, and swapping mixer state retains it with each output owner. `AudioPlayback` forwards this
+counter, SampleRate and read-only graph automation validation. The player commits its staged cursor
+only when that same Pump actually mixed the full interval. A failed consumed sink reports
+`ConsumedOutputFailure`, advances control time once and never replays the interval after reopen;
+SubmittedFrames still counts only successful writes. Neither counter is a physical/device/A-V clock.
+
+Prepared planning uses copied curves, fixed256-event storage and bounded sorting without C++
+allocation/locks/IO. Full mixer Pump, voice retirement and sink/device calls retain the existing
+owner-loop contract. Hosts own multi-controller coordination, device timing and other media seeks.
+Camera/animation/event/nested/section/blend tracks, global A/V clocking, physical quality, realtime
+scheduling and full Timeline/V2-M9 acceptance remain open.
+
+[Timeline validation](../../Tests/AudioPlayback/timeline-validation.md): implementation and static
+checks prepared; current-source native acceptance pending manual cloud execution.

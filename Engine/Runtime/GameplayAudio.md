@@ -32,6 +32,12 @@ required). Only a successfully configured sink permits playback. Missing library
 missing device, rejected format and write/recovery failures report unavailable
 output; a failed write disables the output until the host configures it again.
 Device-write failure consumes the mixed block rather than replaying it.
+`MixedFrames()` is a C++ mixed-consumption diagnostic: it advances after voice mixing even if the
+processor or sink subsequently fails. Missing output/invalid shapes/uint64 counter overflow refuse
+before consumption. Close/reopen preserves the count; a reload fork starts at zero, and reload swaps
+keep the count with each output owner. It is not a physical device or global A/V clock; C ABI tables
+and output/processor ownership stay unchanged. The optional AudioPlayback Timeline consumer uses
+only the same-call mixed delta to commit its own parameter cursor, including consumed failure.
 
 Linux loads the configured default device through `snd_config_update_r` and
 `snd_pcm_open_lconf`, with a private configuration tree and file-update record for

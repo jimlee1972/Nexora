@@ -47,6 +47,9 @@ public:
   // Mixes and submits up to 4096 stereo frames. No Zig callbacks or asset IO.
   // Failure disables output; play then returns unsupported until reconfigured.
   bool Pump(std::uint32_t frames);
+  // Mixed/consumed frames, including processor/sink failure. Not a device clock.
+  // Stays with the output owner on reload; new forks start at zero.
+  [[nodiscard]] std::uint64_t MixedFrames() const noexcept;
   [[nodiscard]] NexoraGameplayAudioApiV1 Api() noexcept;
   [[nodiscard]] NexoraGameplayAudioStateApiV1 StateApi() noexcept;
   // Unpublished owner-thread mixer branch: copies voice IDs/cursors, assets/generations,
