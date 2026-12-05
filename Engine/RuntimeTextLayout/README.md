@@ -197,7 +197,10 @@ only this packet through the host's existing single frame RenderUi. GPU allocati
 texture namespace/retirement/recreation and release remain the surface/host authority. No Renderer/
 Runtime reverse dependency, new feature/module/SDK, shader, stable C ABI or serialized format is added.
 
-Native acceptance is pending; see [edit presentation validation](../../Tests/RuntimeTextLayout/edit-presentation-validation.md).
+[Edit presentation validation](../../Tests/RuntimeTextLayout/edit-presentation-validation.md) passed ✅306
+required executions at `6d58541a` in [manual Action 47454913365](https://github.com/jimlee1972/Nexora/actions/runs/47454913365), zero selected skips/failures/errors.
+The [source-bound receipt](../../Tests/Hardening/paragraph-edit-presentation-native-acceptance-2026-12-05.json) retains four independently verified ZIP/source/
+recipe/JUnit/SDK/font/proof identities and28 selected hashes, including all ten presentation inputs.
 Existing302-execution edit acceptance remains source-bound; the current presentation matrix selects
 306 cases and ten configured three-source layout graphs. Actual GPU/display/mobile/OS IME, visual
 keyboard policy, styled/rich preedit attributes, selection newline markers and complete V2-M9 stay open.
