@@ -377,3 +377,11 @@ The [shared-port validation](../../Tests/Network/datagram-router-validation.md) 
 retains all ten successful jobs and independently verified ZIP/JUnit/log/SDK/source/proof identities. It covers actual three-peer shared-port IPv4/
 IPv6 UDP/DTLS plus independent four-process plain/encrypted hosts. Automatic listeners, DTLS cookie
 admission, key/PKI/NAT/discovery/migration, physical/performance/production and full V2 gates remain open.
+
+
+The optional higher-level [owned character authority](../NetworkIntegration/README.md#owned-authoritative-character-runtime)
+now admits contiguous same-epoch commands at explicit host ticks, stages actual Runtime motor
+simulation, and owns correction publication for the existing prediction buffer. Transport/session
+security and NPC1/NPR1 encoding stay unchanged; Network retains its Runtime-independent boundary.
+[Authority validation](../../Tests/Runtime/character-authority-validation.md) is pending manual
+Linux cloud acceptance; production hosting and other platform/physical gates remain open.

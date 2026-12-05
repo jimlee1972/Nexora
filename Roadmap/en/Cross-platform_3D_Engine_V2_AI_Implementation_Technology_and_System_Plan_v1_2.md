@@ -3298,3 +3298,16 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > Ten artifact identities and 167 canonical source hashes (31 revision inputs) independently verified.
 > Focused Windows/macOS regressions do not execute this Runtime owner. NXNM/module/stable
 > ABI stays unchanged; global multi-tile/collision rollout, production/physical and full V2-M7 remain open.
+
+
+> **Owned character authority — manual cloud acceptance pending:**
+> Existing one-source optional NetworkIntegration now owns same-epoch contiguous command admission,
+> host tick/revision fences, staged actual motor state/ack and explicit initial/idle/heartbeat
+> corrections. Invalid/duplicate/gapped/old commands and numeric failures consume no state or tick;
+> successful streaming holds acknowledge without catch-up. Snapshot/results are owning; host
+> scheduling/authentication/world version assertions remain explicit. [Validation](../../Tests/Runtime/character-authority-validation.md)
+> selects both Linux clients2048-frame delayed prediction/raw motor replay, transactional failure/
+> same-tick recovery/identity limits and actual UDP/DTLS application replay/gap packets. All four
+> regular profiles retain eight configured optional/stripping graphs. Focused Windows/macOS cases
+> do not execute this owner. No transport/codec/module/stable ABI change; renderer-free authoritative
+> physics hosting, Jolt/historical rollback, non-Linux/physical/production/full V2-M6 remain open.

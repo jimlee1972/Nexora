@@ -63,6 +63,8 @@
         "build.animation_profiles",
         "runtime.v1_m8_gameplay_simulation",
         "runtime.v2_m6_character_prediction",
+        "runtime.v2_m6_character_authority",
+        "runtime.v2_m6_character_authority_limits",
         "runtime.v2_m6_character_prediction_udp",
         "runtime.v2_m6_character_prediction_dtls",
         "build.network_integration_profiles",
@@ -252,7 +254,8 @@
         "network.native_datagram_router",
         "network.datagram_router_process",
         "build.motion_matching_integration_profiles",
-        "build.animation_profiles"
+        "build.animation_profiles",
+        "build.network_integration_profiles"
       ]
     }
   }

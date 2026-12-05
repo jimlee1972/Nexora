@@ -62,6 +62,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix='nexora-network-integration-') as temp:
         for name, options, enabled in cases:
             verify(args.root.resolve(), args.cmake, Path(temp) / name, options, enabled)
+    print('CHARACTER_AUTHORITY_PROFILES graphs=8 source_stripping=1 no_reverse_dependencies=1')
 
 
 if __name__ == '__main__':
