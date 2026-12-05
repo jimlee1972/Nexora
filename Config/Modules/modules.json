@@ -386,7 +386,8 @@
       "name": "AudioPlayback",
       "feature": "NEXORA_ENABLE_AUDIO_PLAYBACK",
       "dependencies": [
-        "Runtime"
+        "Runtime",
+        "Core"
       ]
     },
     {

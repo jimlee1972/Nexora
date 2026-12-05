@@ -17,6 +17,8 @@ double Bounded(double value) noexcept {
 }
 bool Valid(const DspNode &node, std::uint32_t rate, std::size_t &delay_bytes,
            std::size_t &convolution_bytes) {
+  if (node.valueless_by_exception())
+    return false;
   return std::visit(
       [&](const auto &config) {
         using T = std::decay_t<decltype(config)>;
@@ -384,11 +386,30 @@ struct DspGraph::Implementation final {
 DspGraph::DspGraph(std::unique_ptr<Implementation> implementation)
     : implementation_(std::move(implementation)) {}
 DspGraph::~DspGraph() = default;
-std::unique_ptr<DspGraph> DspGraph::Create(std::uint32_t rate,
-                                           std::span<const DspGraphNode> configs,
-                                           std::span<const DspGraphEdge> routing,
-                                           DspGraphLimits limits) {
+namespace {
+struct GraphPlan final {
+  std::size_t count{}, edge_count{};
+  DspGraphFootprint footprint;
+  std::array<std::uint32_t, DspChain::MaximumNodes> ids{};
+  std::array<std::size_t, DspChain::MaximumNodes> order{};
+  std::array<DspGraphEdge, MaximumDspGraphEdges> edge_storage{};
+  std::size_t Slot(std::uint32_t id) const noexcept {
+    const auto names = std::span(ids).first(count);
+    if (id == DspGraphInput)
+      return 0;
+    if (id == DspGraphOutput)
+      return count + 1;
+    const auto found = std::ranges::lower_bound(names, id);
+    return found != names.end() && *found == id ? std::size_t(found - names.begin()) + 1 : SIZE_MAX;
+  }
+};
+std::optional<GraphPlan> Plan(std::uint32_t rate, std::span<const DspGraphNode> configs,
+                              std::span<const DspGraphEdge> routing,
+                              DspGraphLimits limits) noexcept {
   const auto count = configs.size();
+  GraphPlan plan;
+  plan.count = count;
+  plan.edge_count = routing.size();
   if (rate < 8000 || rate > 192000 || !limits.maximum_nodes ||
       limits.maximum_nodes > DspChain::MaximumNodes || count > limits.maximum_nodes ||
       !limits.maximum_edges || limits.maximum_edges > MaximumDspGraphEdges || routing.empty() ||
@@ -397,10 +418,10 @@ std::unique_ptr<DspGraph> DspGraph::Create(std::uint32_t rate,
       limits.maximum_scratch_bytes > MaximumDspGraphScratchBytes ||
       limits.maximum_convolution_bytes > MaximumDspConvolutionBytes)
     return {};
-  const auto scratch_bytes = (count + 2) * Implementation::Stride * sizeof(double);
+  const auto scratch_bytes = (count + 2) * DspChain::MaximumFrames * 2 * sizeof(double);
   if (scratch_bytes > limits.maximum_scratch_bytes)
     return {};
-  std::array<std::uint32_t, DspChain::MaximumNodes> ids{};
+  auto &ids = plan.ids;
   std::size_t delay_bytes = 0, convolution_bytes = 0;
   for (std::size_t i = 0; i < count; ++i) {
     if (configs[i].id == DspGraphInput || configs[i].id == DspGraphOutput ||
@@ -414,21 +435,15 @@ std::unique_ptr<DspGraph> DspGraph::Create(std::uint32_t rate,
   std::ranges::sort(names);
   if (std::adjacent_find(names.begin(), names.end()) != names.end())
     return {};
-  const auto slot = [&](std::uint32_t id) -> std::size_t {
-    if (id == DspGraphInput)
-      return 0;
-    if (id == DspGraphOutput)
-      return count + 1;
-    const auto found = std::ranges::lower_bound(names, id);
-    return found != names.end() && *found == id ? std::size_t(found - names.begin()) + 1 : SIZE_MAX;
-  };
-  std::array<DspGraphEdge, MaximumDspGraphEdges> edge_storage{};
+  const auto slot = [&](std::uint32_t id) { return plan.Slot(id); };
+  auto &edge_storage = plan.edge_storage;
   std::ranges::copy(routing, edge_storage.begin());
   auto canonical = std::span(edge_storage).first(routing.size());
   std::ranges::sort(canonical, [](const auto &a, const auto &b) {
     return a.from != b.from ? a.from < b.from : a.to < b.to;
   });
-  std::array<std::size_t, DspChain::MaximumNodes> indegree{}, order{};
+  std::array<std::size_t, DspChain::MaximumNodes> indegree{};
+  auto &order = plan.order;
   for (std::size_t i = 0; i < canonical.size(); ++i) {
     const auto &edge = canonical[i];
     if (!Range(edge.gain, -16, 16) || edge.from == DspGraphOutput || edge.to == DspGraphInput ||
@@ -475,6 +490,32 @@ std::unique_ptr<DspGraph> DspGraph::Create(std::uint32_t rate,
   }
   if (!output)
     return {};
+  plan.footprint = {delay_bytes, convolution_bytes, scratch_bytes};
+  return plan;
+}
+} // namespace
+std::optional<DspGraphFootprint> DspGraph::Inspect(std::uint32_t rate,
+                                                   std::span<const DspGraphNode> nodes,
+                                                   std::span<const DspGraphEdge> edges,
+                                                   DspGraphLimits limits) noexcept {
+  const auto plan = Plan(rate, nodes, edges, limits);
+  return plan ? std::optional{plan->footprint} : std::nullopt;
+}
+std::unique_ptr<DspGraph> DspGraph::Create(std::uint32_t rate,
+                                           std::span<const DspGraphNode> configs,
+                                           std::span<const DspGraphEdge> routing,
+                                           DspGraphLimits limits) {
+  const auto plan = Plan(rate, configs, routing, limits);
+  if (!plan)
+    return {};
+  const auto count = plan->count;
+  const auto names = std::span(plan->ids).first(count);
+  const auto canonical = std::span(plan->edge_storage).first(plan->edge_count);
+  const auto &order = plan->order;
+  const auto slot = [&](std::uint32_t id) { return plan->Slot(id); };
+  const auto delay_bytes = plan->footprint.delay_bytes;
+  const auto convolution_bytes = plan->footprint.convolution_bytes;
+  const auto scratch_bytes = plan->footprint.scratch_bytes;
   // All metadata and aggregate budgets admitted before prepared state/workspace allocation.
   auto result = std::make_unique<Implementation>();
   result->rate = rate;

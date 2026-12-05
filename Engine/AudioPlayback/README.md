@@ -1,7 +1,8 @@
 # Presentation audio playback contract
 
 `Nexora::AudioPlayback` optionally composes Runtime's existing `presentation::AudioEngine`,
-`ResidencyTracker`, `GameplayAudio` PCM/WAV mixer and `RoomAudioGraph`. Enable
+`ResidencyTracker`, `GameplayAudio` PCM/WAV mixer and `RoomAudioGraph`, plus a borrowed Core
+`JobSystem` for explicit asynchronous graph preparation. Runtime/Core dependencies are declared; enable
 `NEXORA_ENABLE_AUDIO_PLAYBACK=ON` (default OFF). It adds no SDK or reverse Runtime dependency.
 Presentation-OFF, headless and Shipping Minimal/Dedicated force it OFF; Shipping Full permits
 ON/Monolithic. Source/target omission is checked through configured graphs. This module adds an
@@ -412,3 +413,65 @@ required executions at `e4f6d627` in [manual Action 47473740614](https://github.
 The [source-bound receipt](../../Tests/Hardening/audio-convolution-native-acceptance-2026-12-05.json) retains four verified ZIP/source/recipe/
 JUnit/SDK/proof identities and53 selected hashes, including12 convolution inputs and nine actual
 five-source optional/no-reverse/stripping graphs. No local native configure/build/CTest executed.
+
+
+## Core job DSP preparation and owner publication
+
+`Preparation.h` adds `DspPreparationQueue`, borrowing the existing Core JobSystem. The optional
+module has six sources and an explicit direct Core dependency; Runtime/Core never depend back on
+AudioPlayback. No SDK, private pool, automatic scheduler lifecycle or C ABI change is introduced.
+C++ consumers rebuild. The host starts/stops the pool; it must outlive the queue and every submitted
+job. Queue calls/queries/destruction are serialized on its construction thread, outside realtime
+callbacks, and reject mutating calls from foreign/own-pool worker threads. Audio publication also
+requires that audio owner's construction thread. No audio or queue pointer is captured by workers.
+
+`DspGraph::Inspect` and Create share one allocation-free metadata/topology plan. Inspect returns
+separate delay/convolution/scratch payload sizes without preparing nodes, allocating, opening output
+or modifying caller data. It retains all existing node/edge/IR/rate/budget/cycle/reachability guards.
+Submit performs this bounded owner-side inspection and copies the complete graph/IR snapshot; source
+vectors may then be edited/destroyed. Preparation allocations/FFT plans run only in the submitted
+Core worker. A ticket owns input and result; actual pool worker identity is retained as evidence.
+
+Configuration accepts1..8 outstanding slots, copied payload default16MiB/max64MiB and reserved
+prepared payload default64MiB/max256MiB, all positive. Copied payload is node/edge element storage
+plus IR float data; prepared reservation sums the shared footprint's three payload categories.
+These are per-queue reservations, excluding bounded request/node/vector/allocator/Core metadata,
+caller capacity, already adopted audio graphs and final Core closure cleanup. Unapplied Ready
+results remain charged; max_pending1 is a single-slot queue and requires apply/cancel before another
+admission. Cancelled/stale jobs remain charged until Core terminal status. Collect releases only
+terminal discarded work and retains64 bounded terminal receipts; older identities become Unknown.
+No unbounded result queue/cache or automatic IR retirement thread is created.
+
+Accepted request IDs increase monotonically per queue, reserve zero and refuse exhaustion. A new
+request is copied and accepted by Core before older unpublished requests are marked stale/cancelled.
+Invalid/capacity/unavailable submissions preserve the latest request and live audio; they consume
+no ID. Collect may independently reclaim terminal discarded reservations. Copy/preparation allocation
+exceptions leave unpublished input local; owner-side allocation failure may propagate. A stopped
+pool returns Unavailable; worker exceptions/invalid prepared results become Failed via Core status,
+with Core's existing diagnostic journal and optional Wait exception capture. Diagnostic counters
+saturate rather than wrap. Existing live audio is never changed by Submit/Poll/Wait/Cancel/Collect.
+
+Cancellation is cooperative before and after complete factory preparation; an already running FFT
+preparation may finish before cancellation is observed. Results of obsolete/cancelled jobs cannot
+publish. Destruction requests cancellation without waiting for workers; owned captures survive as
+Core work until terminal cleanup. It does not promise constant-time memory retirement. Poll observes
+Core terminal synchronization before reading worker-owned result fields. Wait explicitly blocks on
+an accepted handle outside worker/realtime contexts; ordinary Poll/Collect/Apply use Core status
+locks. None of these owner control methods is advertised as a realtime callback API.
+
+`ApplyLatest(audio)` publishes only the newest Ready graph. Pending/stale/cancelled/failed/unknown
+states leave audio untouched. `AudioPlayback::SetPreparedDspGraph(unique_ptr&)` shares the existing
+graph-hook installation and takes the exact prepared state without another factory/FFT, seeking,
+voice advancement or resetting controls. Empty, wrong-rate or wrong-owner calls return false and
+preserve both the pointer and live audio. Incompatible queue application retains Ready for retry
+against a compatible audio owner. Success transfers ownership, retires the previous processor on
+the caller thread, records Applied and releases queue reservations. Publication performs no C++
+allocation; retirement can free memory. Existing voice/residency, consumed-failure/no-replay, native
+output and processor-context lifetimes remain unchanged. Old output continues until explicit apply.
+
+IR file cooking/IO streaming, crossfading live graphs, room-specific sends, HRTF, physical quality,
+realtime scheduling and full V2-M9 remain open. [Preparation validation](../../Tests/AudioPlayback/preparation-validation.md)
+passed ✅352 required executions at `d80ee0e4` in [manual Action 47476224837](https://github.com/jimlee1972/Nexora/actions/runs/47476224837), zero selected skips/failures/errors.
+The [source-bound receipt](../../Tests/Hardening/audio-preparation-native-acceptance-2026-12-05.json) retains four verified ZIP/source/recipe/
+JUnit/SDK/proof identities and60 selected hashes, including15 preparation inputs and nine actual
+six-source/explicit-Core/no-reverse/stripping graphs. No local native configure/build/CTest executed.

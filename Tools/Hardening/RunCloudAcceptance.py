@@ -129,7 +129,7 @@ def run(args):
         paragraph_navigation_limits=proof('runtime_text.paragraph_visual_navigation_limits','PARAGRAPH_NAVIGATION_LIMITS')
         require(all(paragraph_navigation_limits.get(k)==1 for k in ['commands','utf8','stale','ime','reset','stops8192','source1024','transactional']), 'incomplete actual navigation refusal/quota proof')
     audio_dsp_graph=proof('build.audio_playback_profiles','AUDIO_DSP_PROFILES')
-    require(audio_dsp_graph == {'graphs':9,'sources':5,'no_reverse_edges':1,'stripping':1}, 'incomplete actual optional DSP source graph proof')
+    require(audio_dsp_graph == {'graphs':9,'sources':6,'no_reverse_edges':1,'stripping':1}, 'incomplete actual optional DSP source graph proof')
     audio_dsp_signal=audio_dsp_limits=audio_dsp_runtime=None
     if args.profile == 'client':
         audio_dsp_signal=proof('audio_playback.dsp_signal','AUDIO_DSP_SIGNAL')
@@ -141,7 +141,7 @@ def run(args):
         require(all(audio_dsp_runtime.get(k)==1 for k in ['actual_mixer','preclip','buses','residency','tail','failed_sink',
                 'no_replay','reset_clear','reload','hook_failure']), 'incomplete actual mixer DSP integration proof')
     dsp_graph_profiles=proof('build.audio_playback_profiles','AUDIO_DSP_GRAPH_PROFILES')
-    require(dsp_graph_profiles == {'graphs':9,'sources':5,'no_reverse_edges':1,'stripping':1}, 'incomplete actual optional DSP graph proof')
+    require(dsp_graph_profiles == {'graphs':9,'sources':6,'no_reverse_edges':1,'stripping':1}, 'incomplete actual optional DSP graph proof')
     dsp_graph_signal=dsp_graph_limits=dsp_graph_runtime=None
     if args.profile == 'client':
         dsp_graph_signal=proof('audio_playback.dsp_graph_signal','AUDIO_DSP_GRAPH_SIGNAL')
@@ -154,7 +154,7 @@ def run(args):
         require(all(dsp_graph_runtime.get(k)==1 for k in ['actual_mixer','preclip','buses','residency','replacement','tail',
                 'failed_sink','no_replay','reset_clear']), 'incomplete actual DSP DAG playback proof')
     automation_graph=proof('build.audio_playback_profiles','AUDIO_DSP_AUTOMATION_PROFILES')
-    require(automation_graph == {'graphs':9,'sources':5,'no_reverse_edges':1,'stripping':1}, 'incomplete actual DSP automation graph proof')
+    require(automation_graph == {'graphs':9,'sources':6,'no_reverse_edges':1,'stripping':1}, 'incomplete actual DSP automation graph proof')
     automation_signal=automation_limits=automation_runtime=None
     if args.profile == 'client':
         automation_signal=proof('audio_playback.dsp_automation_signal','AUDIO_DSP_AUTOMATION_SIGNAL')
@@ -167,7 +167,7 @@ def run(args):
         require(all(automation_runtime.get(k)==1 for k in ['actual_mixer','prevalidation','voice_cursor','consumed_failure','no_replay',
                 'residency','cancel_reset','mode','staged_lifetime']), 'incomplete actual DSP automation mixer proof')
     timeline_graph=proof('build.audio_playback_profiles','AUDIO_TIMELINE_PROFILES')
-    require(timeline_graph == {'graphs':9,'sources':5,'no_reverse_edges':1,'stripping':1}, 'incomplete actual Timeline graph proof')
+    require(timeline_graph == {'graphs':9,'sources':6,'no_reverse_edges':1,'stripping':1}, 'incomplete actual Timeline graph proof')
     timeline_sampling=timeline_limits=timeline_runtime=None
     if args.profile == 'client':
         timeline_sampling=proof('audio_playback.timeline_sampling','AUDIO_TIMELINE_SAMPLING')
@@ -177,7 +177,7 @@ def run(args):
         timeline_runtime=proof('audio_playback.timeline_runtime','AUDIO_TIMELINE_RUNTIME')
         require(all(timeline_runtime.get(k)==1 for k in ['actual_pcm', 'pause_seek', 'prevalidation', 'consumed_failure', 'no_replay', 'mode_rate', 'reset', 'reload_owner', 'processor_failure']), 'incomplete actual Timeline runtime proof')
     spatial_graph=proof('build.audio_playback_profiles','AUDIO_SPATIAL_PROFILES')
-    require(spatial_graph == {'graphs':9,'sources':5,'no_reverse_edges':1,'stripping':1}, 'incomplete actual spatial graph proof')
+    require(spatial_graph == {'graphs':9,'sources':6,'no_reverse_edges':1,'stripping':1}, 'incomplete actual spatial graph proof')
     spatial_signal=spatial_limits=spatial_runtime=None
     if args.profile == 'client':
         spatial_signal=proof('audio_playback.spatial_signal','AUDIO_SPATIAL_SIGNAL')
@@ -187,7 +187,7 @@ def run(args):
         spatial_runtime=proof('audio_playback.spatial_runtime','AUDIO_SPATIAL_RUNTIME')
         require(all(spatial_runtime.get(k)==1 for k in ['stereo_fold', 'legacy', 'ownership', 'listener', 'buses_rooms', 'pre_dsp', 'pitch_cursor', 'pause', 'consumed_failure', 'no_replay', 'natural_cleanup', 'reload']), 'incomplete actual spatial runtime proof')
     convolution_graph=proof('build.audio_playback_profiles','AUDIO_CONVOLUTION_PROFILES')
-    require(convolution_graph == {'graphs':9,'sources':5,'no_reverse_edges':1,'stripping':1}, 'incomplete actual convolution graph proof')
+    require(convolution_graph == {'graphs':9,'sources':6,'no_reverse_edges':1,'stripping':1}, 'incomplete actual convolution graph proof')
     convolution_signal=convolution_limits=convolution_runtime=None
     if args.profile == 'client':
         convolution_signal=proof('audio_playback.convolution_signal','AUDIO_CONVOLUTION_SIGNAL')
@@ -196,6 +196,16 @@ def run(args):
         require(all(convolution_limits.get(k)==1 for k in ['metadata', 'impulse65536', 'payload8390784', 'aggregate', 'absolute67108864', 'frames4096', 'transactional', 'typed_controls']), 'incomplete actual convolution limits proof')
         convolution_runtime=proof('audio_playback.convolution_runtime','AUDIO_CONVOLUTION_RUNTIME')
         require(all(convolution_runtime.get(k)==1 for k in ['actual_pcm', 'zero_latency', 'ownership', 'replacement', 'tail', 'consumed_failure', 'no_replay', 'reset', 'timeline_wet', 'cleanup']), 'incomplete actual convolution runtime proof')
+    preparation_graph=proof('build.audio_playback_profiles','AUDIO_DSP_PREPARATION_PROFILES')
+    require(preparation_graph == {'graphs':9,'sources':6,'core_jobs':1,'no_reverse_edges':1,'stripping':1}, 'incomplete actual DSP preparation graph proof')
+    preparation_control=preparation_limits=preparation_runtime=None
+    if args.profile == 'client':
+        preparation_control=proof('audio_playback.preparation_control','AUDIO_DSP_PREPARATION_CONTROL')
+        require(all(preparation_control.get(k)==1 for k in ['actual_core_worker', 'latest', 'gated', 'copied_ir', 'pending_old_audio', 'cancel', 'retryable_rate', 'owner_adoption', 'no_adoption_allocation']), 'incomplete actual DSP preparation control proof')
+        preparation_limits=proof('audio_playback.preparation_limits','AUDIO_DSP_PREPARATION_LIMITS')
+        require(all(preparation_limits.get(k)==1 for k in ['inspect_parity', 'inspect_no_allocation', 'slots8', 'copied_prepared_budgets', 'transactional', 'terminal_accounting', 'thread_guard']), 'incomplete actual DSP preparation limits proof')
+        preparation_runtime=proof('audio_playback.preparation_runtime','AUDIO_DSP_PREPARATION_RUNTIME')
+        require(all(preparation_runtime.get(k)==1 for k in ['replay1024', 'actual_pcm', 'history64', 'stopped_retry', 'restart', 'owner_thread', 'consumed_failure', 'no_replay', 'teardown', 'strong_adoption']), 'incomplete actual DSP preparation runtime proof')
     gpu_additive_packet=None
     if args.profile == 'client':
         gpu_additive_packet=proof('gpu_skinning.additive_packet','GPU_ADDITIVE_PACKET')
@@ -207,6 +217,9 @@ def run(args):
                'tests': required, 'status': 'passed_selected_current_source_profile',
                'continuous_24h': False, 'full_v2_accepted': False,
                 'gpu_additive_packet':gpu_additive_packet,
+                'audio_preparation': {'graph':preparation_graph,'control':preparation_control,'limits':preparation_limits,'runtime':preparation_runtime,
+                   'native_cpu_executed':args.profile=='client','physical_accepted':False,'full_m9_accepted':False,
+                   'source_sha256': {path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in ['Engine/AudioPlayback/include/Nexora/AudioPlayback/Preparation.h', 'Engine/AudioPlayback/src/Preparation.cpp', 'Engine/AudioPlayback/include/Nexora/AudioPlayback/Dsp.h', 'Engine/AudioPlayback/src/Dsp.cpp', 'Engine/AudioPlayback/include/Nexora/AudioPlayback/AudioPlayback.h', 'Engine/AudioPlayback/src/AudioPlayback.cpp', 'Engine/AudioPlayback/CMakeLists.txt', 'Config/Modules/modules.json', 'Tests/AudioPlayback/PreparationTests.cpp', 'Tests/AudioPlayback/DspTests.cpp', 'Tests/AudioPlayback/CMakeLists.txt', 'Tools/Build/VerifyAudioPlaybackProfiles.py', 'Engine/Core/include/Nexora/Core/JobSystem.h', 'Engine/Core/src/JobSystem.cpp', 'Engine/Core/include/Nexora/Core/Cancellation.h']}},
                 'audio_convolution': {'graph':convolution_graph,'signal':convolution_signal,'limits':convolution_limits,'runtime':convolution_runtime,
                    'native_cpu_executed':args.profile=='client','physical_accepted':False,'full_m9_accepted':False,
                    'source_sha256': {path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in ['Engine/AudioPlayback/include/Nexora/AudioPlayback/Dsp.h', 'Engine/AudioPlayback/src/Dsp.cpp', 'Engine/AudioPlayback/src/Convolution.h', 'Engine/AudioPlayback/src/Convolution.cpp', 'Engine/AudioPlayback/include/Nexora/AudioPlayback/AudioPlayback.h', 'Engine/AudioPlayback/src/AudioPlayback.cpp', 'Engine/AudioPlayback/src/Timeline.cpp', 'Engine/AudioPlayback/CMakeLists.txt', 'Tests/AudioPlayback/ConvolutionTests.cpp', 'Tests/AudioPlayback/DspTests.cpp', 'Tests/AudioPlayback/CMakeLists.txt', 'Tools/Build/VerifyAudioPlaybackProfiles.py']}},

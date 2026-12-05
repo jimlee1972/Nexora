@@ -112,10 +112,17 @@ struct DspAutomationEvent final {
 };
 inline constexpr std::size_t MaximumDspAutomationEvents = 256;
 inline constexpr std::uint32_t MaximumDspRampFrames = 1048576;
+struct DspGraphFootprint final {
+  std::size_t delay_bytes{}, convolution_bytes{}, scratch_bytes{};
+};
 // Prepared owning DAG. No graph cycles, even through delay processors. One shared stereo
 // input/output.
 class NEXORA_AUDIO_PLAYBACK_API DspGraph final {
 public:
+  // Pure metadata/topology admission shared with Create; no allocation or preparation.
+  [[nodiscard]] static std::optional<DspGraphFootprint>
+  Inspect(std::uint32_t sample_rate, std::span<const DspGraphNode> nodes,
+          std::span<const DspGraphEdge> edges, DspGraphLimits limits = {}) noexcept;
   ~DspGraph();
   DspGraph(const DspGraph &) = delete;
   DspGraph &operator=(const DspGraph &) = delete;
