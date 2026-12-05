@@ -99,7 +99,7 @@ void Same(const MotionMatchingCharacterFrame &a, const MotionMatchingCharacterFr
               a.animation.pose.root_motion.z == 0,
           "baking adds no second root-motion authority");
 }
-void Run(bool packet) {
+void Run(bool packet, bool observed) {
   auto clips = Clips();
   const auto reference = Reference(clips);
   const std::array<std::int32_t, 2> parents{-1, 0};
@@ -133,6 +133,15 @@ void Run(bool packet) {
                                config)) &&
               manual.Bind(1, 77, parents, inverse, clips, schema, reference, config),
           "actual character consumes generated data");
+  auto observer = std::make_unique<MotionFeatureObserver>();
+  const auto seed = clips[0].poses.Sample(0);
+  Require(bool(seed), "explicit initial observed pose");
+  auto observed_poses = *seed, manual_observed_poses = *seed;
+  double visible_interval = 0;
+  float previous_y = seed->at(1).translation.y;
+  if (observed)
+    Require(observer->Bind(1, parents, clips, *baker),
+            "actual character observer source admission");
   if (packet) {
     auto wrong = clips;
     wrong[0].looping = false;
@@ -150,11 +159,42 @@ void Run(bool packet) {
   auto step = [&](std::uint64_t tick, double seconds, unsigned index, bool ready = true,
                   double yaw = 0, SimulationVector external = {}) {
     const auto &sample = queries[index % queries.size()];
-    const PoseQuery query = ready ? PoseQuery{19, sample.features, sample.tags} : PoseQuery{0, {}};
+    PoseQuery query = ready ? PoseQuery{19, sample.features, sample.tags} : PoseQuery{0, {}};
+    auto manual_query = query;
+    std::optional<MotionFeatureObservation> observation;
+    std::unique_ptr<MotionFeatureObserver> staged;
+    std::vector<float> manual_features;
+    const float y = manual_observed_poses[1].translation.y;
+    if (observed && ready) {
+      const auto speed = float(sample.tags);
+      const std::array trajectory{FeaturePoint{.25F * speed, 0, 0},
+                                  FeaturePoint{.5F * speed, 0, 0}};
+      staged = observer->Clone();
+      observation = staged->Observe(observed_poses, trajectory, tick, visible_interval);
+      Require(bool(observation), "actual corrected visible pose query capture");
+      query = observation->Query(sample.tags);
+      // Independent scalar packer from the separate reference character's visible local pose.
+      // Identity rotations/scales and a single child make the global relative position exactly y.
+      const float velocity =
+          visible_interval == 0 ? 0 : float((double(y) - previous_y) / visible_interval);
+      manual_features = {0, 0, 0,           0, y, 0, 0, 0, 0, 0, velocity, 0, .25F * speed,
+                         0, 0, .5F * speed, 0, 0};
+      Require(observation->features == manual_features,
+              "live query differs from scalar feedback oracle");
+      manual_query = {19, manual_features, sample.tags};
+    }
     auto a = baked.Tick(actor, query, tick, seconds, yaw, world, controller, ready, external);
-    auto b = manual.Tick(expected, query, tick, seconds, yaw, world, controller, ready, external);
+    auto b =
+        manual.Tick(expected, manual_query, tick, seconds, yaw, world, controller, ready, external);
     Require(a && b, "actual baked and analytic character tick");
     Same(*a, *b, actor, expected);
+    if (observed && ready) {
+      observer = std::move(staged);
+      previous_y = y;
+      observed_poses = a->animation.pose.joints;
+      manual_observed_poses = b->animation.pose.joints;
+      visible_interval = seconds;
+    }
     return std::move(*a);
   };
   step(1, 0, 0);
@@ -186,14 +226,32 @@ void Run(bool packet) {
   const auto accepted = baked.LastTick();
   actor.position.x = std::numeric_limits<double>::max();
   const auto invalid = actor;
-  Require(!baked.Tick(actor, {19, queries[0].features, 1}, 3001, .25, 0, world, controller, true,
+  PoseQuery motor_query{19, queries[0].features, 1};
+  std::optional<MotionFeatureObservation> staged_observation;
+  std::unique_ptr<MotionFeatureObserver> failed_stage;
+  const auto observed_tick = observer->LastTick();
+  if (observed) {
+    failed_stage = observer->Clone();
+    const std::array trajectory{FeaturePoint{.25F, 0, 0}, FeaturePoint{.5F, 0, 0}};
+    staged_observation = failed_stage->Observe(observed_poses, trajectory, 3001, visible_interval);
+    Require(bool(staged_observation), "query capture precedes actual fallible motor work");
+    motor_query = staged_observation->Query(1);
+  }
+  Require(!baked.Tick(actor, motor_query, 3001, .25, 0, world, controller, true,
                       {std::numeric_limits<double>::max(), 0, 0}) &&
-              actor.position == invalid.position && baked.LastTick() == accepted,
+              actor.position == invalid.position && baked.LastTick() == accepted &&
+              observer->LastTick() == observed_tick,
           "real motor overflow refuses without publishing generated selection/clock");
   actor = valid;
   step(3001, .25, 0);
   baked.Reset();
   manual.Reset();
+  if (observed) {
+    observer->ResetHistory();
+    observed_poses = manual_observed_poses = *seed;
+    visible_interval = 0;
+    previous_y = seed->at(1).translation.y;
+  }
   actor = {};
   expected = {};
   step(4000, 0, 0);
@@ -206,16 +264,22 @@ void Run(bool packet) {
   const auto resumed = step(4002, .125, 0);
   Near(actor.position.x - start.x, resumed.world_root_motion.x);
   std::cout
-      << (packet ? "MOTION_FEATURE_PACKET_CHARACTER " : "MOTION_FEATURE_CHARACTER ")
+      << (observed ? "MOTION_FEATURE_OBSERVER_CHARACTER "
+          : packet ? "MOTION_FEATURE_PACKET_CHARACTER "
+                   : "MOTION_FEATURE_CHARACTER ")
       << "analytic_table=1 matching=1 replay2048=1 actual_motor=1 "
          "root_once=1 "
          "events=1 history=1 streaming_hold=1 collision=1 no_error_replay=1 source_lifetime=1 "
-         "query_rollback=1 motor_rollback=1 same_tick=1\n";
+         "query_rollback=1 motor_rollback=1 same_tick=1";
+  if (observed)
+    std::cout << " observed_feedback=1 staged_query_rollback=1";
+  std::cout << '\n';
 }
 } // namespace
 int main(int argc, char **argv) {
   try {
-    Run(argc > 1 && std::string_view(argv[1]) == "packet");
+    const std::string_view mode = argc > 1 ? argv[1] : "bake";
+    Run(mode == "packet" || mode == "observer", mode == "observer");
   } catch (const std::exception &e) {
     std::cerr << e.what() << '\n';
     return 1;

@@ -226,3 +226,32 @@ clients passed loaded-table 2048 real character/physics replay. All four regular
 stripping/ten two-source matching/12 character graphs, and GPU regressions/offline Metal remained
 separate. The [source-bound receipt](../../Tests/Hardening/motion-feature-packet-native-acceptance-2026-12-05.json) records ten artifact identities
 and 141 canonical hashes (30 packet inputs).
+
+
+## Live pose observations and query history
+
+`MotionFeatureObserver` produces owning queries from actual local TRS observations plus caller
+root-relative desired offsets. `Bind(generation, parents, clips, features)` source-matches a baked
+or loaded packet and owns its rig/layout/schema identity without retaining table/clip payloads.
+`Observe(poses, trajectory, tick, seconds)` evaluates a staged in-place global hierarchy and packs
+selected relative positions, measured relative velocities and desired horizons in the existing
+feature order. Rotation/nonuniform scale are evaluated; no orientation normalization is inferred.
+
+The first capture after Bind/ResetHistory requires zero time. Later intervals are zero or1e-6..1s;
+zero-time captures emit zero velocity and replace the baseline for later positive time. Strictly
+increasing capture ticks survive ResetHistory and successful newer-generation Bind. Any refusal or
+allocation exception preserves history/tick/layout views. Output generation/schema/tick/features
+own their storage; `frame.Query(required,forbidden)` borrows the frame vector. Keep that frame alive
+through query use. Layout borrows through successful Bind/destruction; frames outlive the observer.
+
+The owner is noncopyable/nonmovable; `Clone()` explicitly snapshots independent metadata/history/tick
+for staging with fallible actor work. Publish the observed clone only after the character Tick
+succeeds. Holds need no new observation; the host supplies the actual interval between visible poses
+and explicitly resets on teleport/seek. Model axes, schema/horizon meaning, output generation gating,
+yaw/observation cadence and actor authority remain host responsibilities. All methods/destruction
+are caller-thread/non-reentrant and externally serialized. Bind hashes bounded source data; Observe
+copies a bound empty evaluator, evaluates at most512 joints and produces at most240 features, owning
+at most32 prior points. Clone copies bounded metadata/history, not the full table. Work allocates
+without jobs/waits/I/O/GPU or latency guarantees. Formats/module boundaries/stable C ABI are unchanged.
+[Independent observation/history and actual visible-pose character validation](../../Tests/MotionMatching/feature-observer-validation.md)
+is pending manual cloud acceptance; quality/production/physical/GPU/full V2-M8 remain open.
