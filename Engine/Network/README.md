@@ -945,6 +945,16 @@ All inputs remain borrowed through return. Owning output publishes only after co
 refusal/allocation exceptions preserve prior output and inputs, including aliased output/baseline/
 ownership. Identical inputs retry. There is no retained state, callback, clock, worker, transport IO,
 stream ownership, automatic World mutation, wire/C ABI or dependency change.
-[Field policy validation](../../Tests/Network/entity-view-policy-validation.md) awaits
-manual cloud acceptance. Reflection/codegen, reliable event policy, multi-client scheduling,
+[Field policy validation](../../Tests/Network/entity-view-policy-validation.md) passed ✅1000 required executions at `cd538520` in
+[manual Action 47584434458](https://github.com/jimlee1972/Nexora/actions/runs/47584434458) (746 regular+254 focused), zero selected skips/failures/errors.
+All four Linux regular profiles passed explicit known-field/ownership/privacy/initial-value/absence/
+grant/loss/re-entry/generation/canonical policies, exact actual-ACK/unconfirmed-cache refusal,
+complete256-row/64-entity/source/baseline/combined quotas/MAX and full alias/allocation rollback.
+Independent Python policy/state/fingerprint reference and real UDP/DTLS/two OS peers selected actual
+ACKed bounded candidates and compared complete per-viewer views, retaining unchanged30KiB sparse
+exclusion/baseline expiry/full request/recovery/abandon/lateACK/app rejection/epochs/stale fragments/
+backpressure/loss/MTU. Eight configured14-source/stripping/no-reverse graphs passed per profile.
+Ten ZIP identities and308 canonical hashes(106 policy inputs), plus five controls and selected
+OpenSSL identities, independently checked in the
+[source-bound receipt](../../Tests/Hardening/entity-view-policy-native-acceptance-2026-12-05.json). Focused Windows/macOS scopes remain separate. Reflection/codegen, reliable event policy, multi-client scheduling,
 physical/production/full replication and renderer-free World hosting remain open.

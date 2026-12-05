@@ -1632,5 +1632,15 @@ Host owns authentication, bounded accepted-candidate cache and policy/epoch coor
 filtered frame goes on wire; owning cache metadata/fingerprint is host-only and is not authentication.
 The builder is synchronous and stateless; aliased output/baseline and allocation refusal preserve
 prior publication. It neither commits Runtime World nor changes this module's dependencies.
-[Field policy validation](../../Tests/Network/entity-view-policy-validation.md) awaits
-manual cloud acceptance. Generic reflection/codegen and physical/production/full replication remain open.
+[Field policy validation](../../Tests/Network/entity-view-policy-validation.md) passed ✅1000 required executions at `cd538520` in
+[manual Action 47584434458](https://github.com/jimlee1972/Nexora/actions/runs/47584434458) (746 regular+254 focused), zero selected skips/failures/errors.
+All four Linux regular profiles passed explicit known-field/ownership/privacy/initial-value/absence/
+grant/loss/re-entry/generation/canonical policies, exact actual-ACK/unconfirmed-cache refusal,
+complete256-row/64-entity/source/baseline/combined quotas/MAX and full alias/allocation rollback.
+Independent Python policy/state/fingerprint reference and real UDP/DTLS/two OS peers selected actual
+ACKed bounded candidates and compared complete per-viewer views, retaining unchanged30KiB sparse
+exclusion/baseline expiry/full request/recovery/abandon/lateACK/app rejection/epochs/stale fragments/
+backpressure/loss/MTU. Eight configured14-source/stripping/no-reverse graphs passed per profile.
+Ten ZIP identities and308 canonical hashes(106 policy inputs), plus five controls and selected
+OpenSSL identities, independently checked in the
+[source-bound receipt](../../Tests/Hardening/entity-view-policy-native-acceptance-2026-12-05.json). Focused Windows/macOS scopes remain separate. Generic reflection/codegen and physical/production/full replication remain open.

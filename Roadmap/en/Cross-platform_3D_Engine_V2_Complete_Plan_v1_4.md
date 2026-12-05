@@ -8305,13 +8305,18 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > physical/production/full replication/reflected policies/multi-client scheduling/renderer-free
 > Runtime hosting remain open.
 
-> **Explicit OwnerOnly / ACK-baseline InitialOnly field policy — cloud acceptance pending:**
-> Stateless Network builder requires explicit complete known-field policies and ownership metadata;
-> optional OwnerOnly filters to exact viewer, InitialOnly freezes value/absence across confirmed
-> membership/generation and reseeds newly granted private access. Host owns authentication and bounded
-> candidate cache; baseline must match actual ACK/viewer/schema+policy/epoch, never unconfirmed Submit.
-> Complete source/baseline/combined output bounds and strong alias/allocation rollback preserve
-> publication. [Validation](../../Tests/Network/entity-view-policy-validation.md) awaits four Linux
-> profiles, independent Python fingerprint/state reference and real UDP/DTLS/two-process stream tests.
-> Existing wires/dependencies stay unchanged. Reflection/codegen, reliable events, multi-client
-> scheduling, World commit, physical/production/full replication and hosted server remain open.
+> **✅ Explicit OwnerOnly / ACK-baseline InitialOnly field policy — four Linux profiles accepted:**
+> Stateless complete known-field policy and ownership metadata builder filters optional OwnerOnly to
+> exact viewer, freezes InitialOnly value/absence across confirmed membership/generation, reseeds new
+> private grants and removes lost access. Exact actual ACK/viewer/schema-policy/epoch baseline refuses
+> unconfirmed candidates. Host authenticates/retains bounded candidates; metadata is not wire and
+> fingerprint is not authentication. Complete source/baseline/combined-output bounds and full alias/
+> allocation rollback passed. [Validation](../../Tests/Network/entity-view-policy-validation.md) passed1000
+> required executions at `cd538520` in [manual Action 47584434458](https://github.com/jimlee1972/Nexora/actions/runs/47584434458) (746 regular+254 focused), zero selected skips/failures/errors.
+> Four Linux profiles passed independent Python field/absence/role/fingerprint and actual UDP/DTLS/
+> two-process ACK-selected cached views with unchanged30KiB sparse exclusion/baseline expiry/full
+> recovery/abandon/lateACK/app rejection/epoch/stale fragments/backpressure/loss/MTU. Eight14-source/
+> stripping/no-reverse graphs passed per profile. Ten ZIPs and308 canonical hashes(106 policy inputs),
+> five controls and OpenSSL identities independently checked. Focused Windows/macOS scopes separate;
+> existing wires/dependencies unchanged. Reflection/codegen, reliable events, multi-client scheduling,
+> World commit, physical/production/full replication and renderer-free Runtime hosting remain open.

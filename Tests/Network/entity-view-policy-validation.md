@@ -1,8 +1,13 @@
 # Explicit per-peer entity field policy validation
 
-Status: implementation/static checks complete; compiled/native cloud acceptance pending.
+Selected Linux four-profile reference accepted ✅ at `cd538520f6ce8966f4d63eb235a3614f50457c44` in
+[manual Action 47584434458](https://github.com/jimlee1972/Nexora/actions/runs/47584434458):746 regular+254 focused=1000 required executions,
+zero selected skips/failures/errors. Ten ZIP identities and308 canonical hashes(106 policy inputs),
+plus five controls and selected OpenSSL identities, independently checked in the
+[source-bound receipt](../Hardening/entity-view-policy-native-acceptance-2026-12-05.json). Focused Windows/macOS scopes separate;
+physical/platform/production/full replication remain open.
 
-Seven new cases run in all four Linux regular profiles. Expected1000 required executions:
+Seven new cases run in all four Linux regular profiles. Accepted1000 required executions:
 746 regular(263 client/110 headless per link mode)+254 focused regressions. Each regular profile
 requires retained eight14-source/stripping/no-reverse Network graphs. Focused Windows/macOS scopes
 remain separate from this owner's CPU/network execution.
@@ -22,9 +27,9 @@ remain separate from this owner's CPU/network execution.
   owning stream. Tests retain unchanged30KiB sparse exclusion, ACKed baseline expiry/full request/
   recovery/abandon/lateACK/app-generation rejection/epochs/stale fragments/backpressure/loss/MTU.
 
-Collector rejects selected skips/failures/errors and missing proofs. Independent verification must
-bind source/recipe/jobs/ten ZIPs/JUnit/SDK/proofs and308 canonical hashes including106 policy inputs
-plus five controls. All prior gates remain required. Final docs require three read-only evidence audits.
+Collector rejects selected skips/failures/errors and missing proofs. Independent verification
+bound source/recipe/jobs/ten ZIPs/JUnit/SDK/proofs and308 canonical hashes including106 policy inputs
+plus five controls. All prior gates remain required. Final docs are subject to three separate read-only evidence audits.
 
 Host authenticates viewer/ownership, retains bounded successfully submitted candidate metadata and
 selects exact actual ACK. Fingerprint is identity, not authentication; only filtered view is wire.
