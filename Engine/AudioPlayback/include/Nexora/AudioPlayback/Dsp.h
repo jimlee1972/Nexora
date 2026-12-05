@@ -2,6 +2,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <span>
 #include <variant>
 #if defined(NEXORA_AUDIO_PLAYBACK_STATIC)
@@ -78,6 +79,20 @@ struct DspGraphLimits final {
   std::size_t maximum_nodes{DspChain::MaximumNodes}, maximum_edges{MaximumDspGraphEdges},
       maximum_delay_bytes{4U * 1024U * 1024U}, maximum_scratch_bytes{MaximumDspGraphScratchBytes};
 };
+enum class DspParameter : std::uint8_t { NodeGain, Threshold, DelayWet, DelayFeedback, EdgeGain };
+struct DspAutomationTarget final {
+  std::uint32_t node{}, to{}; // Node ID; EdgeGain uses from=node/to, other parameters require to=0.
+  DspParameter parameter{DspParameter::NodeGain};
+  friend bool operator==(const DspAutomationTarget &, const DspAutomationTarget &) = default;
+};
+struct DspAutomationEvent final {
+  std::uint32_t frame{}; // Relative to this Process/Pump interval.
+  DspAutomationTarget target;
+  float value{};
+  std::uint32_t ramp_frames{}; // 0/1 step; N>1 reaches the target on its Nth processed sample.
+};
+inline constexpr std::size_t MaximumDspAutomationEvents = 256;
+inline constexpr std::uint32_t MaximumDspRampFrames = 1048576;
 // Prepared owning DAG. No graph cycles, even through delay processors. One shared stereo
 // input/output.
 class NEXORA_AUDIO_PLAYBACK_API DspGraph final {
@@ -91,7 +106,13 @@ public:
                                                         DspGraphLimits limits = {});
   // Same finite, in-place1..4096 stereo admission as DspChain; no allocation/locks/IO.
   bool Process(std::span<float> stereo) noexcept;
-  void Reset() noexcept;
+  bool Process(std::span<float> stereo, std::span<const DspAutomationEvent> events) noexcept;
+  [[nodiscard]] bool ValidateAutomation(std::uint32_t frames,
+                                        std::span<const DspAutomationEvent> events) const noexcept;
+  [[nodiscard]] std::optional<double> ParameterValue(DspAutomationTarget target) const noexcept;
+  [[nodiscard]] std::size_t ActiveRamps() const noexcept;
+  void CancelAutomation() noexcept; // Hold last used values; preserve DSP history.
+  void Reset() noexcept;            // Clear history/ramps and restore authored parameters.
   [[nodiscard]] std::uint32_t SampleRate() const noexcept;
   [[nodiscard]] std::size_t NodeCount() const noexcept;
   [[nodiscard]] std::size_t EdgeCount() const noexcept;

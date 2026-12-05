@@ -63,6 +63,7 @@ def main():
         for name, options, enabled in cases:
             verify(args.root.resolve(), args.cmake, Path(temp) / name, options, enabled)
 
+    print('AUDIO_DSP_AUTOMATION_PROFILES graphs=9 sources=2 no_reverse_edges=1 stripping=1')
     print('AUDIO_DSP_GRAPH_PROFILES graphs=9 sources=2 no_reverse_edges=1 stripping=1')
     print('AUDIO_DSP_PROFILES graphs=9 sources=2 no_reverse_edges=1 stripping=1')
 
