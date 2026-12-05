@@ -7999,11 +7999,13 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > GPU同步／旋轉Warp／實機／正式部署與完整V2-M8仍開放。
 
 
-> **有界大型可靠應用訊息 — 待手動雲端驗收：**
+> **✅ 有界大型可靠應用訊息 — Linux雲端參考已驗收：**
 > 明確Core-only Network擁有者將<=64KiB訊息以單一借用可靠Connection通道分成<=934位元組內容，使用標準
 > NXR1 Epoch／ID／Total／Offset封套。TX／RX各八Slot／128KiB，RX預留完整組裝大小，TX保留至最後分片接納。
 > Host明確推進時鐘／路由／背壓重試；固定前綴逾時、重複／間隙／Epoch拒絕與完整擁有結果發布維持有界狀態。
-> 既有Wire2／Socket／診斷契約不變。[驗證](../../Tests/Network/message-channel-validation.md) 選取四組Linux
-> Client／Headless Link環境的精確71分片參考／配額／時鐘／生命週期、真實UDP／DTLS丟包／背壓／大型Replication、
-> 獨立雙程序雙向／Epoch案例與實際設定OpenSSL檔案／Header來源。Focused GPU／離線Metal回歸另計。無新模組／
+> 既有Wire2／Socket／診斷契約不變。[驗證](../../Tests/Network/message-channel-validation.md) 已於 `9b333c98`
+> 手動 [Action 47542259366](https://github.com/jimlee1972/Nexora/actions/runs/47542259366) 通過718項必要執行（464一般＋254focused），零選取跳過／失敗／錯誤。四組Linux
+> Client／Headless Link通過精確71分片參考／配額／時鐘／重連／生命週期、真實UDP／DTLS丟包／背壓／大型
+> Replication與獨立雙程序雙向／Epoch案例。十份產物身分與229筆標準來源雜湊（25筆訊息輸入）、五筆控制雜湊、
+> 實際設定OpenSSL匯入Manifest／檔案身分與複製Header內容雜湊已獨立核對。Focused GPU／離線Metal回歸另計。無新模組／
 > SDK／Runtime／穩定C ABI變動；正式Hosting／PKI／NAT／壅塞公平、主機／行動／實機與完整V2網路仍開放。

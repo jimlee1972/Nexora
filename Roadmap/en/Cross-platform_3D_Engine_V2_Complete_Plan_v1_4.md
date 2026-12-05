@@ -8102,15 +8102,18 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > authoring/cook/GPU sync/rotation warping/physical/production/full V2-M8 remain open.
 
 
-> **Bounded reliable application messages — manual cloud acceptance pending:**
+> **✅ Bounded reliable application messages — Linux cloud reference accepted:**
 > Explicit Core-only Network owner fragments<=64KiB messages into<=934-byte content over one borrowed
 > reliable Connection channel, with canonical NXR1 epoch/ID/total/offset framing. TX/RX each share
 > eight slots/128KiB, reserving a whole RX assembly and retaining TX charge through final admission.
 > Host clock/routing/backpressure retry remains explicit; fixed-prefix expiry, duplicate/gap/epoch
 > refusal and owning complete-only publication preserve bounded state. Existing wire2/socket/diagnostic
-> contracts stay unchanged. [Validation](../../Tests/Network/message-channel-validation.md) selects
-> all four Linux client/headless link profiles' exact71-fragment reference/capacity/clock/ownership,
-> actual UDP/DTLS loss/backpressure/large replication and independent two-process duplex/epoch cases,
-> with configured OpenSSL file/header provenance. Focused GPU/offline Metal regressions are separate.
+> contracts stay unchanged. [Validation](../../Tests/Network/message-channel-validation.md) passed
+> 718 required executions at `9b333c98` in [manual Action 47542259366](https://github.com/jimlee1972/Nexora/actions/runs/47542259366) (464 regular+254 focused),
+> zero selected skips/failures/errors. All four Linux client/headless link profiles passed exact71
+> fragment reference/capacity/clock/reconnect/ownership, actual UDP/DTLS loss/backpressure/large
+> replication and independent two-process duplex/epoch cases. Ten artifact identities and229 canonical
+> hashes(25 message inputs), plus five controls, independently verified with configured OpenSSL
+> imported-manifest/file identities and copied header bytes/hash. Focused GPU/offline Metal scope is separate.
 > No new module/SDK/Runtime/stable C ABI; production hosting/PKI/NAT/congestion/fairness, console/mobile/
 > physical devices and full V2 networking remain open.
