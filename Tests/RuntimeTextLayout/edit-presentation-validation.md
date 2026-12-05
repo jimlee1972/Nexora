@@ -40,3 +40,8 @@ CPU indexed-packet composition does not certify native GPU/display pixels. Logic
 visual whole-shaping-cluster highlight intentionally have different granularity. Actual OS IME
 caret/subrange attributes, blink/focus/input routing, visual keyboard navigation, newline-selection
 markers, rich styles/clipboard/redo, physical/mobile and complete V2-M9 remain open.
+
+The current [visual navigation acceptance](visual-navigation-validation.md) passed310 executions at
+`68980847` (manual Action47457804148), rerunning these edit/presentation cases with the retained native
+caret resolver and unchanged three-source layout graph. This historical receipt keeps its original
+source and scope; physical/platform keyboard and full V2-M9 gates remain open.

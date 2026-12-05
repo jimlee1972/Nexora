@@ -235,9 +235,12 @@ failed source, command, geometry, quota or composition admission preserves selec
 Navigation makes no TextEditBuffer or undo-history writes and retains no borrowed font/packet spans.
 C++ consumers must rebuild; stable C ABI, module/dependency and serialized formats are unchanged.
 
-[Visual navigation validation](../../Tests/RuntimeTextLayout/visual-navigation-validation.md) is pending
-manual native acceptance. The selected current recipe requires310 executions (112 client and43
-headless per link mode), including actual fonts/bidi/wrap/ligature/vertical/click/render tests and an
-independent1024-step visual-stop walk. Earlier302/306 receipts remain pinned to their tested sources.
+[Visual navigation validation](../../Tests/RuntimeTextLayout/visual-navigation-validation.md) passed ✅310
+required executions at `68980847` in [manual Action 47457804148](https://github.com/jimlee1972/Nexora/actions/runs/47457804148), zero selected skips/failures/errors.
+The [source-bound receipt](../../Tests/Hardening/paragraph-visual-navigation-native-acceptance-2026-12-05.json) retains four verified ZIP/source/recipe/
+JUnit/SDK/font/proof identities and29 selected hashes, including all ten navigation inputs. Both
+112-case clients and43-case headless profiles passed in each link mode, including actual client
+fonts/bidi/wrap/ligature/vertical/click/render tests and an independent1024-step visual-stop walk.
+Earlier302/306 receipts remain pinned to their tested sources.
 Physical/GPU/display/OS IME, rich preedit attributes, platform keyboard/accessibility policy and full
 V2-M9 remain open.

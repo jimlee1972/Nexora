@@ -7728,11 +7728,13 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > [contract and validation](../../Tests/RuntimeTextLayout/edit-presentation-validation.md). GPU/display/
 > OS IME, visual keyboard/rich attributes/newline markers and full V2-M9 remain open.
 
-> **Runtime paragraph visual navigation — manual native acceptance pending:**
+> **✅ Runtime paragraph visual navigation — Linux reference accepted:**
 > Existing optional RuntimeTextLayout adds retained actual clicked/navigated native caret geometry,
 > visual left/right/up/down/physical line ends, selection extension/collapse and sticky vertical X.
 > Exact reflow fallback, projected IME exclusion and presentation affinity share native cluster stops;
 > source/history remain unchanged. Actual bidi/wrap/ligature/click/render/vertical,1024-step replay and
-> quota/refusal cases are selected in the310-execution cloud recipe; no local native run is claimed.
+> quota/refusal cases passed310 required executions at `68980847` in manual Action `47457804148`,
+> zero selected skips/failures/errors. Four ZIP/source/recipe/JUnit/SDK/font/proof identities,29 selected
+> hashes and ten actual three-source/private-ICU/stripping graphs were independently verified.
 > See [contract and validation](../../Tests/RuntimeTextLayout/visual-navigation-validation.md).
 > GPU/display/OS IME, rich attributes/platform keyboard policy and complete V2-M9 remain open.
