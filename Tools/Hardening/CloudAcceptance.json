@@ -174,7 +174,10 @@
         "renderer.transient_lifetime_model",
         "renderer.native_queue_model",
         "animation.v2_m8_compressed_root_translation",
-        "runtime.v2_m8_compressed_root_character"
+        "runtime.v2_m8_compressed_root_character",
+        "animation.v2_m8_motion_feature_bake",
+        "animation.v2_m8_motion_feature_bake_limits",
+        "runtime.v2_m8_motion_feature_character"
       ]
     },
     "headless": {

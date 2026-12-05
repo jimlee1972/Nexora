@@ -122,3 +122,69 @@ be copied and is not a single-use capability. Event payload schema/versioning, g
 semantics, state-graph/event dispatcher/cook/catalogs are separate work. The
 [268-execution native gate](../../Tests/Animation/clip-events-validation.md) passed ✅ at `19de0903`
 in [manual Action 47396559981](https://github.com/jimlee1972/Nexora/actions/runs/47396559981), zero selected skips/failures/errors.
+
+
+## Bounded CPU feature baking
+
+`MotionFeatureBaker` explicitly prepares the existing PoseDatabase layout from admitted
+MotionMatchingClip assets. It stays in this optional module, now two implementation sources;
+Animation/PoseSearch remain Foundation-only, Runtime gains no reverse dependency, and there is no
+new SDK/module/stable C ABI or file/cooked/fingerprint encoding. Existing Bind/Update behavior and
+caller-supplied tables remain available. Root curves may be explicitly prepared with Animation's
+BuildFromPoseStorage; neither this baker nor playback silently infers missing root authority.
+
+Build borrows the rig/clips/tag masks only during the synchronous call. It validates a single
+parent-before-child root at joint zero, 1..512 rig joints, 1..32 unique clips and at most 64 MiB encoded
+pose bytes. Existing duration, root-track and optional event metadata must be valid for playback.
+The owned layout selects 1..32 unique joints in a deliberate order starting with zero, 0..16 finite
+strictly increasing horizons in(0,60] seconds, and a finite backward difference step in[1e-6,1].
+The schema version is nonzero with exactly 6×joints+3×horizons weights (at most240), finite/nonnegative
+and at least one positive. Units, axes, root orientation, semantic schema version, rig identity,
+horizon/query correspondence and per-clip tags remain host/authoring assertions.
+
+The baker samples the actual compressed local TRS and reuses CharacterPoseRuntime with identity
+inverse binds and root translation locked to zero, yielding in-place global joint positions.
+Authored rotation, nonuniform scale and the hierarchy affect those positions; no heading alignment,
+retargeting, rotation features or physical inference is added. Backward pose time wraps for loops
+and holds the first pose before a nonloop starts; the divisor remains the chosen fixed step.
+Feature order is selected root-relative XYZ positions, their root-relative XYZ velocities, then
+root-translation offsets at each future horizon. Future offsets unwrap loops or clamp nonloops;
+existing one-million-cycle/finite-output root guards apply and may refuse an incompatible source.
+Authored loop seam discontinuities are preserved rather than repaired or smoothed.
+
+Each uniform compressed frame produces a record, excluding the last duplicate-time loop endpoint;
+a single-frame pose produces one record and still uses its supplied independent root curve.
+PoseSample time is float32: timestamps that round outside the permitted clip interval move down
+one float ULP, and pose/root features evaluate at that **stored** time. Duplicate/nonfinite keys
+refuse. This keeps the generated records admissible to the existing real playback owner even when
+the double duration is not exactly float32. The existing PoseDatabase canonicalizes clip/time/data
+and fingerprints the weighted table; the fingerprint does not authenticate source assets/layouts.
+
+Limits admit 1..65536 total samples and at most 8388608 complete joint endpoint evaluations, default
+2097152. A successful bake evaluates current/backward full rigs once per record, exactly
+2×samples×rig-joints, checked before decoding; this is a logical work quota, not milliseconds.
+Rig validation, root queries, allocations, database copying/sorting and caller storage are additional.
+Temporary pose/matrix vectors and staged/new/previous tables coexist. Build is allocating caller-
+thread preparation with no jobs, callbacks, I/O, waits or GPU. Failed admission/evaluation or an
+allocation exception preserves the entire old owner and its borrowed views. Successful Build
+replaces layout/schema/data; moves leave an unbound source. No clip/rig bytes are retained.
+
+Samples/Schema/Layout borrow immutable output through the next successful Build, move or destruction.
+ExtractQueryFeatures checks layout counts and finite1e-6..1-second observation intervals, removes
+**each observation's own root origin**, then uses the same feature extractor. Thus whole-actor
+translation does not become joint-relative velocity. The host maps both observations into the same
+orientation/units and supplies already root-relative desired offsets at the stored horizons.
+Methods and destruction require external caller serialization. A matching runtime copies the
+schema/samples/assets at Bind, so it may outlive this baker and the original input buffers.
+
+[Analytic, capacity and actual character validation](../../Tests/MotionMatching/feature-bake-validation.md)
+passed ✅ 614 required executions at `de4a23dd` in
+[manual Action 47509464366](https://github.com/jimlee1972/Nexora/actions/runs/47509464366), 390 regular plus 224 focused, zero selected skips/failures/errors.
+Pure CPU models/limits passed two regular Linux clients and six Linux/Windows/macOS focused profiles;
+both regular clients executed real generated-table/2048-character/physics replay. Headless stripping,
+ten two-source matching graphs and 12 character graphs passed all four regular profiles; existing
+GPU regressions/offline Metal remain separate. The
+[source-bound receipt](../../Tests/Hardening/motion-feature-bake-native-acceptance-2026-12-05.json) retains ten artifact identities and 139
+canonical source hashes (28 feature inputs). Production feature cooking/asset formats,
+orientation/rotation features, quality/training, GPU baking/search, physical/performance and full
+Motion Matching/V2-M8 remain open.

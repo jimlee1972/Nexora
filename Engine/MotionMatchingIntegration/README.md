@@ -76,3 +76,25 @@ relative cycle. There are no callbacks or side effects. The
 [268-execution event gate](../../Tests/Animation/clip-events-validation.md) passed ✅ at `19de0903`
 in [manual Action 47396559981](https://github.com/jimlee1972/Nexora/actions/runs/47396559981), zero selected skips/failures/errors; production
 state/graph/dispatcher/cook/catalogs, reverse events, GPU authority, devices/quality/full V2-M8 stay open.
+
+
+## Consuming a baked CPU table
+
+The optional MotionMatching feature baker produces the same owned schema/PoseSample inputs already
+accepted by this character owner. Bind copies those values and the original clip assets; source
+clips/baker/query construction buffers may be released afterward. Queries must use the same layout,
+axes, units, horizon semantics and schema version. Baking never moves an actor, owns gameplay tags,
+chooses yaw or adds a second root/event/clock authority. Existing streamed holds, inertial playback,
+real motor/collision, incoming event packets, rollback and same-tick retry remain unchanged.
+
+[Generated-feature character validation](../../Tests/MotionMatching/feature-bake-validation.md) passed ✅ 614 required executions at `de4a23dd` in
+[manual Action 47509464366](https://github.com/jimlee1972/Nexora/actions/runs/47509464366), 390 regular plus 224 focused, zero selected skips/failures/errors.
+Pure CPU models/limits passed two regular Linux clients and six Linux/Windows/macOS focused profiles;
+both regular clients executed real generated-table/2048-character/physics replay. Headless stripping,
+ten two-source matching graphs and 12 character graphs passed all four regular profiles; existing
+GPU regressions/offline Metal remain separate. The
+[source-bound receipt](../../Tests/Hardening/motion-feature-bake-native-acceptance-2026-12-05.json) retains ten artifact identities and 139
+canonical source hashes (28 feature inputs). The test compares the complete table with an independent
+NPS1-byte-derived analytic reference and drives actual matching/physics over 2048 ticks, plus wall
+blocking/no error replay and query/motor refusal. Production cook/quality, physical performance,
+GPU/root-rotation profiles and full MotionMatching/V2-M8 remain open.

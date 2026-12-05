@@ -118,16 +118,16 @@ jobs:
           -DNEXORA_ENABLE_NETWORK=OFF -DNEXORA_ENABLE_DEDICATED_SERVER=OFF
           -DNEXORA_ENABLE_AI_RUNTIME_BRIDGE=OFF -DNEXORA_ENABLE_GAMEPLAY_SIMULATION=OFF -DNEXORA_ENABLE_PRESENTATION=OFF
           -DNEXORA_ENABLE_LARGE_WORLD=OFF -DNEXORA_ENABLE_PLATFORM=OFF -DNEXORA_ENABLE_SHIPPING=OFF
-          -DNEXORA_ENABLE_POSE_SEARCH=OFF -DNEXORA_ENABLE_MOTION_MATCHING=OFF -DNEXORA_ENABLE_CRYPTOGRAPHY=OFF
+          -DNEXORA_ENABLE_POSE_SEARCH=ON -DNEXORA_ENABLE_MOTION_MATCHING=ON -DNEXORA_ENABLE_CRYPTOGRAPHY=OFF
           -DNEXORA_FEATURE_EXAMPLE_PLUGIN=OFF -DNEXORA_FEATURE_API_SAMPLES=OFF
       - name: Compile the reference and selected native regressions
         shell: bash
         run: |
           set -euo pipefail
           if [ "$SKINNING_ROLE" = native ]; then
-            cmake --build "$SKINNING_BUILD" --target NexoraDeferredRenderGraphTests NexoraParallelRenderGraphTests NexoraRenderGraphBufferTests NexoraOwnedSubmissionTests NexoraGpuSkinningTests NexoraPoseSamplingTests NexoraAnimatedSkinningTests NexoraPoseBlendingTests NexoraSynchronizedSkinningTests NexoraAdditivePoseGpuTests NexoraRendererTests NexoraModernComputeFallbackTests NexoraGPUDrivenTests
+            cmake --build "$SKINNING_BUILD" --target NexoraMotionFeatureBakerTests NexoraDeferredRenderGraphTests NexoraParallelRenderGraphTests NexoraRenderGraphBufferTests NexoraOwnedSubmissionTests NexoraGpuSkinningTests NexoraPoseSamplingTests NexoraAnimatedSkinningTests NexoraPoseBlendingTests NexoraSynchronizedSkinningTests NexoraAdditivePoseGpuTests NexoraRendererTests NexoraModernComputeFallbackTests NexoraGPUDrivenTests
           else
-            cmake --build "$SKINNING_BUILD" --target NexoraDeferredRenderGraphTests NexoraParallelRenderGraphTests NexoraRenderGraphBufferTests NexoraOwnedSubmissionTests NexoraGpuSkinningTests NexoraPoseSamplingTests NexoraAnimatedSkinningTests NexoraPoseBlendingTests NexoraSynchronizedSkinningTests NexoraAdditivePoseGpuTests NexoraGPUDrivenTests
+            cmake --build "$SKINNING_BUILD" --target NexoraMotionFeatureBakerTests NexoraDeferredRenderGraphTests NexoraParallelRenderGraphTests NexoraRenderGraphBufferTests NexoraOwnedSubmissionTests NexoraGpuSkinningTests NexoraPoseSamplingTests NexoraAnimatedSkinningTests NexoraPoseBlendingTests NexoraSynchronizedSkinningTests NexoraAdditivePoseGpuTests NexoraGPUDrivenTests
           fi
       - name: Compile translated Metal offline with the actual Apple SDK
         if: runner.os == 'macOS'

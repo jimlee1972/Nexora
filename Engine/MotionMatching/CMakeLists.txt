@@ -1,5 +1,5 @@
 include(NexoraTarget)
-add_library(NexoraMotionMatching ${NEXORA_MODULE_LIBRARY_TYPE} src/MotionMatching.cpp)
+add_library(NexoraMotionMatching ${NEXORA_MODULE_LIBRARY_TYPE} src/MotionMatching.cpp src/MotionFeatureBaker.cpp)
 add_library(Nexora::MotionMatching ALIAS NexoraMotionMatching)
 target_include_directories(NexoraMotionMatching PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
 target_link_libraries(NexoraMotionMatching PUBLIC Nexora::Animation Nexora::PoseSearch)
