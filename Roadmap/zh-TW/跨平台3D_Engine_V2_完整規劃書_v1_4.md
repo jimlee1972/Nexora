@@ -8141,8 +8141,15 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 實機／正式環境／完整複製、反射政策／Dormancy／事件／多Client排程與無Renderer Runtime託管仍開放。
 
 
-> **擁有實體視圖串流的應用生命週期 — 待雲端驗收：**
-> 明確Network擁有者在借用Channel上組合EVS1／ACKed Stream／世代接收器與有界Raw／Event生命週期；
-> Consume／ACK與PumpViews應用准入分離，配置失敗保留Raw資料重試，完成後才以不拋出的Move發布事件。
-> [驗證](../../Tests/Network/entity-view-stream-validation.md)待已授權雲端驗收。Core-only14來源／線格式／相依不變；
-> World提交／正式環境／實機／完整複製、反射政策／多Client排程／無Renderer Runtime託管仍開放。
+> **✅ 擁有實體視圖串流的應用生命週期 — 四組Linux參考已驗收：**
+> 明確Network擁有者在借用專用Channel上組合EVS1／ACKed Stream／世代接收器；Consume／ACK與PumpViews應用
+> 准入分離，先完成配置工作再發布接收器／事件，保留Raw資料重試並提供有界擁有式Epoch／視圖／變更／錯誤事件。
+> [驗證](../../Tests/Network/entity-view-stream-validation.md)於 `1cbce9e3` 手動 [Action 47580442924](https://github.com/jimlee1972/Nexora/actions/runs/47580442924) 通過972次必要執行
+> （718一般＋254Focused），必要案例零跳過／失敗／錯誤。四組Linux皆通過實際ACK／應用分離、事件／後端／
+> 同訊息反壓重試、世代／空視圖／重新進入／未知欄位／重設／生命週期、Codec／准入拒絕、有效106／Schema／
+> 欄位／數量／來源／MAX與完整Submit／Pump配置失敗回復／Raw重試、獨立Python事件／歷史狀態程序及真實UDP／
+> DTLS／雙程序擁有者事件，保留省略未變更30KiB紀錄／已ACK基準淘汰／Full Request／恢復／Abandon／舊ACK／
+> 應用世代拒絕／Epoch／舊片段／反壓／丟包／MTU。各組均通過八組14來源／Core-only／裁剪／無反向相依Graph。
+> 十份產物與302筆標準來源雜湊（100筆擁有者輸入）、五筆控制雜湊及實際OpenSSL身分已獨立核對。
+> Focused Windows／macOS範圍分列；既有線格式／相依／SDK需求不變。World提交／實機／正式環境／完整複製、
+> 反射政策／多Client排程／無Renderer Runtime託管仍開放。

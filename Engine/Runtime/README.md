@@ -1608,4 +1608,16 @@ The optional Network [entity-view stream owner](../Network/README.md#owned-entit
 provides bounded owning view/change events and application retry/backpressure without implicit World
 writes. Accepted network Current is a generational data view; actual World publication remains a
 separate host operation that can retain/retry the owning event. Runtime dependencies remain unchanged.
-[Validation](../../Tests/Network/entity-view-stream-validation.md) is pending authorized manual cloud acceptance.
+[Validation](../../Tests/Network/entity-view-stream-validation.md) passed ✅972 required executions at `1cbce9e3` in
+[manual Action 47580442924](https://github.com/jimlee1972/Nexora/actions/runs/47580442924) (718 regular+254 focused), zero selected skips/failures/errors.
+All four Linux regular profiles passed actual owned channel/ACK/application pump and owning epoch/
+view/change/error events, event/backend/same-message backpressure, generation/empty/re-entry/opaque/
+reset/lifetime references, codec/admission rejection, effective106/schema/field/count/identity/MAX
+bounds and complete Submit/Pump allocation sweeps retaining raw work for retry without re-ACK.
+Independent Python event/history/application-state process references and actual UDP/DTLS/two-process
+owner Submit/Consume/PumpViews/events retained unchanged30KiB sparse exclusion, ACKed baseline expiry/
+full request/recovery/abandon/late ACK/app-generation rejection/epoch/stale fragments/backpressure/
+loss/MTU assertions. Eight configured14-source/stripping/no-reverse graphs passed per regular profile.
+Ten ZIP identities and302 canonical hashes(100 owner inputs), plus five controls and selected
+OpenSSL identities, independently checked in the
+[source-bound receipt](../../Tests/Hardening/entity-view-stream-native-acceptance-2026-12-05.json). Focused Windows/macOS scopes remain separate.
