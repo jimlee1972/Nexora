@@ -1,9 +1,15 @@
 # Remote-confirmed bounded snapshot stream
 
-Implementation pending authorized manual cloud acceptance. Seven new cases are required in all
-four Linux client/headless link profiles:196 client/64 headless per link mode,520 regular+254 focused,
-774 required executions expected. No native result is inferred from registration. Existing GPU/
-offline Metal regressions are separate. Physical and full production networking remain open.
+Selected Linux cloud reference accepted ✅ at `ffd9544717323ab848d1a64f9c85210173429ddf` in
+[manual Action 47549747184](https://github.com/jimlee1972/Nexora/actions/runs/47549747184):520 regular(196 client/64 headless per link mode) plus254 focused
+(52 native*4+23 macOS CPU/offline Metal*2),774 required executions, zero selected skips/failures/errors.
+All four Linux profiles passed actual remote ACK/foreign/delta/eviction/full request/recovery/abandon/
+late controls/epoch ownership, exact slot/byte/field caps, allocation-failure sweeps, independent
+Python/native process bytes and real UDP/DTLS/two-process duplex cases. Eight configured graphs
+prove14 Network sources/stripping/no reverse edges. Ten artifact identities and242 canonical hashes
+(36 stream inputs), plus five controls and configured OpenSSL manifest/file/header identities,
+independently verified in the [source-bound receipt](../Hardening/snapshot-stream-native-acceptance-2026-12-05.json).
+Focused Windows/macOS scopes are separate; physical and production/full networking remain open.
 
 ## Scope and ownership
 
@@ -24,7 +30,8 @@ Backpressure after draining output/pumping sends. No hidden worker, polling, clo
 Explicit abandonment releases only unacknowledged records, preserves the last ID/ACKed baseline,
 and forces a newer full Submit. Already queued bytes may still arrive; retired ACKs do not revive
 baselines. Host resets the borrowed channel first, then the owner to the same strictly newer epoch.
-Taken results own bytes through source changes/reset/teardown; IDs never wrap. Serialized content
+Reconnect/owner replacement requires a fresh coordinated channel epoch before reuse. Taken
+results own bytes through source changes/reset/teardown; IDs never wrap. Serialized content
 budgets exclude schema/input/channel/staging/capacity/allocator overhead and do not bound hard RSS.
 
 ## Actual references required

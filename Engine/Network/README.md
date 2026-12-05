@@ -486,7 +486,9 @@ SnapshotStream.h adds explicit SnapshotReplicationStream over one borrowed, excl
 ReliableMessageChannel and a copied exact ReplicationSchema. It never polls, drives a Connection,
 advances time, opens a socket or retries automatically. The host routes complete ReliableMessage
 values, pumps the borrowed channel, drains owning TakeReady snapshots and serializes all calls and
-destruction. The channel outlives the owner. Schema names are bounded to64 bytes and fields to256.
+destruction. The channel outlives the owner. On reconnect or stream-owner replacement, the host first
+coordinates a fresh channel application epoch; reusing a prior namespace can admit delayed old
+controls against reused snapshot IDs. Schema names are bounded to64 bytes and fields to256.
 The channel's read-only MaximumMessageBytes query validates the chosen stream wire limit.
 
 Submit requires nonzero strictly increasing snapshot IDs in the current application epoch, bounds
@@ -531,8 +533,15 @@ clock or liveness guarantee exists. Reset requires the channel first reset to th
 newer epoch and clears TX/RX/ready/IDs. An epoch mismatch refuses submission/consumption and taking
 old ready output. IDs and epochs never wrap. Taken output outlives source mutation/reset/teardown.
 
-[Stream validation](../../Tests/Network/snapshot-stream-validation.md) is pending authorized manual
-cloud acceptance. Network has14 sources and still depends only on Core. Existing wire2/NXR1/NDP1/
+[Stream validation](../../Tests/Network/snapshot-stream-validation.md) passed ✅774 required executions
+at `ffd95447` in [manual Action 47549747184](https://github.com/jimlee1972/Nexora/actions/runs/47549747184) (520 regular+254 focused), zero selected skips/failures/errors.
+All four Linux link profiles passed actual ACK/delta/foreign/eviction/full request/recovery/abandon/
+late controls, exact capacity/exception/ownership/epochs, independent process bytes and real UDP/
+DTLS/duplex two-process cases. Eight configured graphs prove14 Network sources/stripping/no reverse
+edges; ten artifact identities and242 canonical hashes(36 stream inputs), plus five controls and
+configured OpenSSL imported-manifest/file/header identities, independently verified in the
+[source-bound receipt](../../Tests/Hardening/snapshot-stream-native-acceptance-2026-12-05.json). Focused Windows/macOS scopes are separate.
+Network has14 sources and still depends only on Core. Existing wire2/NXR1/NDP1/
 standalone codecs/Dormancy/interest/socket contracts and stable C ABI are unchanged. Entity/world/
 interest/dormancy integration, game-state commit ACK, production/platform/physical/full networking
 remain open.
