@@ -184,7 +184,9 @@
         "runtime.v2_m8_motion_feature_packet_character",
         "animation.v2_m8_motion_feature_observer",
         "animation.v2_m8_motion_feature_observer_limits",
-        "runtime.v2_m8_motion_feature_observer_character"
+        "runtime.v2_m8_motion_feature_observer_character",
+        "runtime.v2_m8_observed_character",
+        "runtime.v2_m8_observed_character_limits"
       ]
     },
     "headless": {

@@ -3270,3 +3270,15 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > 142 canonical source hashes (31 observer inputs) independently verified; four regular stripping/ten
 > two-source matching/12 character graphs retained. GPU regressions/offline Metal remained separate. Existing module/formats/stable ABI stay unchanged; orientation/quality,
 > production/GPU/physical/performance and full Motion Matching/V2-M8 remain open.
+
+
+> **Owned observed Motion Matching character — manual cloud acceptance pending:**
+> The existing optional integration now owns visible-pose observation, query, playback/history,
+> events and actual root-motion motor publication in one transaction. Explicit seed/reset, bounded
+> compatible observation/playback intervals and independent raw/owned Clone retain tick fences and
+> source teardown lifetime. [Validation](../../Tests/MotionMatching/observed-character-validation.md)
+> selects two Linux client2048-frame scalar-query/actual-character/physics replays and lifecycle,
+> real motor/event-quota rollback, same-tick recovery and512-joint limits; four regular stripping/
+> 12 one-source integration graphs remain. Focused CPU/GPU/offline Metal regressions have separate
+> scope and do not execute this Runtime owner. Formats/module/stable ABI remain unchanged; quality,
+> navigation/action/production orchestration, GPU/physical/performance and full V2-M8 remain open.

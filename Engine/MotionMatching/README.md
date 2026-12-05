@@ -262,3 +262,11 @@ regular profiles retained stripping and ten two-source matching/12 character gra
 offline Metal remain separate. The [source-bound receipt](../../Tests/Hardening/motion-feature-observer-native-acceptance-2026-12-05.json) records ten
 artifact identities and 142 canonical hashes (31 observer inputs).
 Quality/production/physical/GPU/full V2-M8 remain open.
+
+
+The optional higher-level [owned observed character](../MotionMatchingIntegration/README.md#owned-observation-and-character-transaction)
+composes this observer with actual playback/motor in one staged transaction. It owns the prior visible
+pose/interval, accepts only desired horizons/tags per tick and publishes captures only after successful
+movement. The standalone observer/raw query APIs retain their contracts for custom consumers.
+[Owned character acceptance](../../Tests/MotionMatching/observed-character-validation.md) is pending;
+this adds no reverse dependency or format/SDK change.
