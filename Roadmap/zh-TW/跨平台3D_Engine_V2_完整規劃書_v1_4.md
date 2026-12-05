@@ -7906,9 +7906,12 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 旋轉／品質／訓練／GPU、實機／效能與完整 MotionMatching／V2-M8 維持開放。
 
 
-> **Motion Matching 特徵資料包 — 待手動雲端驗收：**
+> **✅ Motion Matching 特徵資料包 — 雲端參考驗收通過：**
 > NXMF1 新增有版本／容量限制的小端序資料、整包 CRC、標準資料表指紋、複製的骨架／來源識別，
 > 並以交易式 Load 及播放／角色 BindBaked 核對實際來源。
-> [驗證](../../Tests/MotionMatching/feature-packet-validation.md) 選取獨立跨程序檔案／位元組／雜湊比對、
-> 65536 筆資料及載入後 2048 步角色／物理回放。既有 NPS1、模組邊界與穩定 C ABI 不變；正式 cook／認證、
-> GPU、品質、實機／效能與完整 Motion Matching／V2-M8 仍開放，目前尚未宣稱驗收完成。
+> [驗證](../../Tests/MotionMatching/feature-packet-validation.md) 已於 `58960fe6` 手動 Action `47512838567`
+> 通過640項必要執行（398一般＋242focused），零選取skip／failure／error。八組CPU環境通過獨立跨程序
+> 檔案／位元組／雜湊及65536筆資料；兩組Linux client通過載入後2048步角色／物理回放。四組一般環境
+> 通過裁剪、十組雙來源Matching與十二組角色graph；GPU回歸／離線Metal分開記錄。十份artifact身分與
+> 141筆標準來源雜湊（30筆資料包輸入）已獨立核對。既有 NPS1、模組邊界與穩定 C ABI 不變；正式 cook／認證、
+> GPU、品質、實機／效能與完整 Motion Matching／V2-M8 仍開放。

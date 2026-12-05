@@ -111,4 +111,11 @@ root-motion authority and copies all inputs; clips/packet owners can be destroye
 validated by ordinary Bind and are intentionally independent of feature source stamps. All methods
 remain allocating caller-thread work, externally serialized, with no implicit file I/O or jobs.
 [Loaded-table character/physics validation](../../Tests/MotionMatching/feature-packet-validation.md)
-is pending manual cloud acceptance; full Motion Matching and physical acceptance remain open.
+passed ✅ 640 required executions at `58960fe6` in
+[manual Action 47512838567](https://github.com/jimlee1972/Nexora/actions/runs/47512838567), 398 regular plus 242 focused, zero selected skips/failures/errors.
+Eight CPU profiles passed independent separate-process byte/CRC/hash oracles; both regular Linux
+clients passed loaded-table 2048 real character/physics replay. All four regular profiles retained
+stripping/ten two-source matching/12 character graphs, and GPU regressions/offline Metal remained
+separate. The [source-bound receipt](../../Tests/Hardening/motion-feature-packet-native-acceptance-2026-12-05.json) records ten artifact identities
+and 141 canonical hashes (30 packet inputs).
+Full Motion Matching and physical acceptance remain open.

@@ -219,4 +219,10 @@ raw Bind retains its prior authoring assertions. Events do not contribute featur
 fingerprints; ordinary Bind still validates them. Inverse binds/root reference, semantic joint names,
 coordinates, layout/query/schema meaning and locomotion quality remain host responsibilities.
 Bind copies inputs and may outlive both packet and clips. NXMF1 is a new optional format; NPS1,
-PoseDatabase encoding, module graph and stable C ABI are unchanged. Native acceptance is pending.
+PoseDatabase encoding, module graph and stable C ABI are unchanged. passed ✅ 640 required executions at `58960fe6` in
+[manual Action 47512838567](https://github.com/jimlee1972/Nexora/actions/runs/47512838567), 398 regular plus 242 focused, zero selected skips/failures/errors.
+Eight CPU profiles passed independent separate-process byte/CRC/hash oracles; both regular Linux
+clients passed loaded-table 2048 real character/physics replay. All four regular profiles retained
+stripping/ten two-source matching/12 character graphs, and GPU regressions/offline Metal remained
+separate. The [source-bound receipt](../../Tests/Hardening/motion-feature-packet-native-acceptance-2026-12-05.json) records ten artifact identities
+and 141 canonical hashes (30 packet inputs).
