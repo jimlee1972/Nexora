@@ -1,6 +1,12 @@
 # Four auxiliary send/return validation
 
-Native acceptance is pending. No local native configure/build/CTest runs. The user-authorized manual
+Selected Linux CPU reference accepted ✅ at `871185aa5836b7a99364dec27cc817a636df4342` in
+[manual Action 47483695762](https://github.com/jimlee1972/Nexora/actions/runs/47483695762):370 required executions, zero selected skips/failures/errors.
+Both142-case clients executed all three auxiliary cases and prior regressions; both43-case headless
+profiles checked stripping. Four ZIP metadata digests, source/recipe/JUnit/SDK/proof identities and74
+selected hashes (16 auxiliary inputs) independently verified. [PR957](https://github.com/jimlee1972/Nexora/pull/957)
+merged as `8f8936f02f38413c23b4703b93558ecd8aa55f3c` with an identical tested tree. The [source-bound receipt](../Hardening/audio-auxiliary-native-acceptance-2026-12-05.json)
+retains original successful jobs and hashes. No local native configure/build/CTest runs. The user-authorized manual
 cloud Action selects142 client and43 headless cases per link mode,370 required executions total.
 
 - `audio_playback.auxiliary_signal`: independent per-voice stereo/mono analytic routing with shared

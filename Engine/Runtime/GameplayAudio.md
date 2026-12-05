@@ -224,4 +224,5 @@ Already processed state is never rolled back or replayed; later pipeline stages 
 Voice sends copy/swap on reload, but hook/context/buffers remain output-owned and fork omits the hook.
 Close/reopen preserves the hook; explicitly clear it before retiring its context. No C/Zig ABI or new
 Runtime dependency is added. Optional AudioPlayback owns bounded prepared room returns through this
-hook. [Native auxiliary validation](../../Tests/AudioPlayback/auxiliary-validation.md) is pending.
+hook. [Native auxiliary validation](../../Tests/AudioPlayback/auxiliary-validation.md) passed ✅370 selected
+Linux executions at `871185aa` in manual Action `47483695762`, zero selected skips/failures/errors.

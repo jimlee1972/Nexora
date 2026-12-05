@@ -631,5 +631,8 @@ scratch plus constant send storage, not master/retiring/queued memory. New APIs 
 serialization; C++ consumers rebuild. No new module, SDK or reverse dependency is added (nine sources).
 
 [Four-send scalar, limits and actual Core/VFS/IR mixing validation](../../Tests/AudioPlayback/auxiliary-validation.md)
-is authored; native acceptance is pending. HRTF, progressive IR/audio streaming, auxiliary crossfade,
+passed ✅370 required executions at `871185aa` in [manual Action 47483695762](https://github.com/jimlee1972/Nexora/actions/runs/47483695762), zero selected
+skips/failures/errors. The [source-bound receipt](../../Tests/Hardening/audio-auxiliary-native-acceptance-2026-12-05.json) retains four verified
+ZIP/source/recipe/JUnit/SDK/proof identities and74 selected hashes, including16 auxiliary inputs and nine
+actual nine-source/explicit-Core/no-reverse/stripping graphs. HRTF, progressive IR/audio streaming, auxiliary crossfade,
 physical acoustic quality, latency/realtime scheduling, scene integration and full V2-M9 remain open.
