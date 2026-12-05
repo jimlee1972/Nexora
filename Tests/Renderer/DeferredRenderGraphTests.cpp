@@ -871,7 +871,7 @@ void LifetimeModel() {
       different.height = 17;
     if (key == 2)
       different.format = rhi::TextureFormat::Bgra8Unorm;
-    for (const auto descriptor : {Descriptor, different}) {
+    for (const auto &descriptor : {Descriptor, different}) {
       const auto target = g.CreateTransientTexture(descriptor);
       RenderGraph::PassDescriptor p;
       p.name = "incompatible lifetime key";
