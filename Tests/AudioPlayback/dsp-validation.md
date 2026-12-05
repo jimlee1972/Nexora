@@ -39,3 +39,8 @@ The current [DSP routing graph reference](dsp-graph-validation.md) passed322 req
 with the shared prepared kernel and unchanged two-source optional graph. This historical receipt
 keeps its original source/scope; physical quality, general authoring/automation/spatialization and
 full V2-M9 remain open.
+
+The current [graph automation reference](dsp-automation-validation.md) passed328 required executions
+at `27a15ebe` in manual Action47466303712, rerunning these serial/graph/mixer/reload cases with
+sample-accurate events and persistent ramps. This historical receipt keeps its original source/scope;
+filter/structural/Timeline/device automation, physical/realtime and full V2-M9 remain open.

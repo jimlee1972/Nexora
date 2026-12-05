@@ -36,3 +36,8 @@ kernel and original tests. Four ZIP/source/recipe/JUnit/SDK/proof identities wer
 verified for this source. General DSP authoring/automation/multi-input/convolution/spatial,
 physical sound/quality, hard realtime and full V2-M9 remain open. See the
 [module contract](../../Engine/AudioPlayback/README.md#prepared-branching-and-mixing-graphs).
+
+The current [graph automation reference](dsp-automation-validation.md) passed328 required executions
+at `27a15ebe` in manual Action47466303712, rerunning these serial/graph/mixer/reload cases with
+sample-accurate events and persistent ramps. This historical receipt keeps its original source/scope;
+filter/structural/Timeline/device automation, physical/realtime and full V2-M9 remain open.
