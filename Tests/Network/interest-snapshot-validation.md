@@ -1,8 +1,14 @@
 # Owned interest snapshot validation
 
-Status: implementation and static checks complete; compiled/native cloud acceptance pending.
+Selected Linux cloud reference accepted ✅ at `0e392f3a47c4dc39af365d751e0017feb32e4615` in
+[manual Action 47560582090](https://github.com/jimlee1972/Nexora/actions/runs/47560582090):592 regular+254 focused=846 required executions,
+zero selected skips/failures/errors. All four Linux link profiles passed every new provider case.
+Ten ZIP identities and262 canonical hashes(56 interest inputs), plus five controls and configured
+OpenSSL manifest/file/header identity, were independently checked in the
+[source-bound receipt](../Hardening/interest-snapshot-native-acceptance-2026-12-05.json). Focused Windows/macOS scopes are separate;
+physical/platform/production/full replication remain open.
 
-Four new required cases are selected in each Linux client/headless static/shared profile. Expected
+Four new required cases are selected in each Linux client/headless static/shared profile. Accepted
 required executions:846 (592 regular:214 client and82 headless per link mode;254 focused regressions).
 Focused Windows/macOS scopes remain separate and do not execute the new provider.
 
@@ -24,8 +30,8 @@ Focused Windows/macOS scopes remain separate and do not execute the new provider
 All previous regression gates remain selected. The collector rejects every selected skip/failure/
 error and missing actual proof, and retains the eight configured14-source/stripping/no-reverse graphs
 plus configured OpenSSL imported manifest/files/copied-header identities. Independent verification
-must bind source, recipe, job, JUnit, ten ZIP artifacts, proof fields and262 canonical hashes including
-56 interest inputs plus five controls. Final documentation requires three read-only evidence audits.
+bound source, recipe, job, JUnit, ten ZIP artifacts, proof fields and262 canonical hashes including
+56 interest inputs plus five controls. Final documentation is subject to three separate read-only evidence audits.
 
 No local native build/test/package runs. Live world ownership, portal/custom predicates, spatial
 index acceleration, production/platform/physical and full replication acceptance remain open.
