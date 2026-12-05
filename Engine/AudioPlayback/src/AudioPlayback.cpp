@@ -3,6 +3,7 @@
 #include <array>
 #include <cmath>
 #include <stdexcept>
+#include <thread>
 
 namespace nexora::runtime::audio {
 namespace {
@@ -26,6 +27,7 @@ struct AudioPlayback::Implementation final {
   std::vector<Voice> voices;
   std::uint32_t rate;
   SpatialListener listener;
+  const std::thread::id thread{std::this_thread::get_id()};
   std::uint64_t submitted{};
   std::unique_ptr<DspChain> dsp;
   std::unique_ptr<DspGraph> graph;
@@ -241,7 +243,11 @@ bool AudioPlayback::SetDspGraph(std::span<const DspGraphNode> nodes,
                                 std::span<const DspGraphEdge> edges, DspGraphLimits limits) {
   auto &s = *implementation_;
   auto graph = DspGraph::Create(s.rate, nodes, edges, limits);
-  if (!graph)
+  return SetPreparedDspGraph(graph);
+}
+bool AudioPlayback::SetPreparedDspGraph(std::unique_ptr<DspGraph> &graph) noexcept {
+  auto &s = *implementation_;
+  if (!graph || graph->SampleRate() != s.rate || s.thread != std::this_thread::get_id())
     return false;
   s.mixer.SetProcessor(
       [](void *context, float *samples, std::uint32_t frames, std::uint32_t rate) noexcept {
