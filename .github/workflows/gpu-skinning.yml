@@ -1,0 +1,162 @@
+name: GPU Skinning Reference
+on:
+  workflow_dispatch:
+  workflow_call:
+permissions:
+  contents: read
+concurrency:
+  group: gpu-skinning-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  acceptance:
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [linux, windows, macos]
+        link_mode: [Modular, Monolithic]
+        include:
+          - platform: linux
+            os: ubuntu-latest
+            role: native
+          - platform: windows
+            os: windows-latest
+            role: native
+          - platform: macos
+            os: macos-latest
+            role: metal-compile
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    env:
+      SLANG_VERSION: 2026.18
+      CMAKE_BUILD_PARALLEL_LEVEL: 2
+      SKINNING_BUILD: build/skinning-${{ matrix.platform }}-${{ matrix.link_mode }}
+      SKINNING_ROLE: ${{ matrix.role }}
+      NEXORA_REQUIRE_NATIVE_BACKENDS: ${{ matrix.role == 'native' && '1' || '0' }}
+      NEXORA_REQUIRE_SOFTWARE_GPU: ${{ matrix.role == 'native' && '1' || '0' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: lukka/get-cmake@latest
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: ilammy/msvc-dev-cmd@v1
+        if: runner.os == 'Windows'
+      - name: Install explicit Linux software Vulkan dependencies
+        if: runner.os == 'Linux'
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends ninja-build pkg-config libvulkan1 libvulkan-dev mesa-vulkan-drivers ripgrep
+          icd_candidates="$(rg --files /usr/share/vulkan/icd.d | rg '/lvp_icd[^/]*\.json$')"
+          icd="${icd_candidates%%$'\n'*}"
+          test -n "$icd"
+          echo "VK_DRIVER_FILES=$icd" >> "$GITHUB_ENV"
+      - name: Install pinned Slang on Unix
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "${RUNNER_OS}:$(uname -m)" in
+            Linux:x86_64) package="slang-${SLANG_VERSION}-linux-x86_64.tar.gz" ;;
+            macOS:arm64) package="slang-${SLANG_VERSION}-macos-aarch64.tar.gz" ;;
+            macOS:x86_64) package="slang-${SLANG_VERSION}-macos-x86_64.tar.gz" ;;
+            *) exit 1 ;;
+          esac
+          archive="$RUNNER_TEMP/$package"
+          sdk="$RUNNER_TEMP/skinning-slang"
+          curl --fail --location --retry 3 --output "$archive" "https://github.com/shader-slang/slang/releases/download/v${SLANG_VERSION}/$package"
+          mkdir -p "$sdk"
+          tar -xzf "$archive" -C "$sdk"
+          compiler="$(find "$sdk" -type f -name slangc -print -quit)"
+          test -n "$compiler"
+          dirname "$compiler" >> "$GITHUB_PATH"
+          echo "NEXORA_SKINNING_SDK_ARCHIVE=$archive" >> "$GITHUB_ENV"
+      - name: Install pinned Slang on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $package = "slang-$env:SLANG_VERSION-windows-x86_64.zip"
+          $archive = Join-Path $env:RUNNER_TEMP $package
+          $sdk = Join-Path $env:RUNNER_TEMP 'skinning-slang'
+          curl.exe --fail --location --retry 3 --output $archive "https://github.com/shader-slang/slang/releases/download/v$env:SLANG_VERSION/$package"
+          if ($LASTEXITCODE -ne 0) { throw 'Slang download failed' }
+          Expand-Archive -LiteralPath $archive -DestinationPath $sdk -Force
+          $compiler = Get-ChildItem -LiteralPath $sdk -File -Recurse -Filter slangc.exe | Select-Object -First 1
+          if ($null -eq $compiler) { throw 'slangc.exe missing' }
+          Add-Content -Path $env:GITHUB_PATH -Value $compiler.DirectoryName
+          Add-Content -Path $env:GITHUB_ENV -Value "NEXORA_SKINNING_SDK_ARCHIVE=$archive"
+      - name: Retain actual compiler and SDK identities
+        shell: python
+        run: |
+          import hashlib, json, os, shutil, subprocess
+          from pathlib import Path
+          compiler = Path(shutil.which('slangc')).resolve(strict=True)
+          probe = subprocess.run([str(compiler), '-v'], capture_output=True, text=True, check=True)
+          version = probe.stdout + probe.stderr
+          assert '2026.18' in version
+          archive = Path(os.environ['NEXORA_SKINNING_SDK_ARCHIVE'])
+          target = Path(os.environ['SKINNING_BUILD']) / 'skinning-acceptance'
+          target.mkdir(parents=True, exist_ok=True)
+          sdk = {'slang_version': os.environ['SLANG_VERSION'], 'compiler_version': version.strip(),
+                 'compiler_sha256': hashlib.sha256(compiler.read_bytes()).hexdigest(),
+                 'archive': archive.name, 'archive_sha256': hashlib.sha256(archive.read_bytes()).hexdigest(),
+                 'gpu_execution': False}
+          (target / 'sdk.json').write_text(json.dumps(sdk, indent=2) + '\n')
+      - name: Configure isolated Editor-free native reference
+        shell: bash
+        run: >-
+          cmake -S . -B "$SKINNING_BUILD" -G Ninja -DCMAKE_BUILD_TYPE=Development
+          -DNEXORA_LINK_MODE=${{ matrix.link_mode }} -DNEXORA_ENABLE_GPU_SKINNING=ON
+          -DNEXORA_ENABLE_ANIMATION_V2=ON -DNEXORA_ENABLE_SLANG=ON -DNEXORA_ENABLE_NATIVE_BACKENDS=ON
+          -DNEXORA_ENABLE_VULKAN_BACKEND=${{ runner.os == 'Linux' && 'ON' || 'OFF' }}
+          -DNEXORA_ENABLE_EDITOR=OFF -DNEXORA_ENABLE_EDITOR_SDK=OFF -DNEXORA_ENABLE_2D=OFF
+          -DNEXORA_ENABLE_ZIG_GAMEPLAY=OFF -DNEXORA_BUILD_SHOWCASE=OFF -DNEXORA_ENABLE_WINDOW_PRESENTATION=OFF
+          -DNEXORA_ENABLE_SCENE_RENDERING=OFF -DNEXORA_ENABLE_ASSET_PIPELINE=OFF
+          -DNEXORA_ENABLE_NETWORK=OFF -DNEXORA_ENABLE_DEDICATED_SERVER=OFF
+          -DNEXORA_ENABLE_AI_RUNTIME_BRIDGE=OFF -DNEXORA_ENABLE_GAMEPLAY_SIMULATION=OFF -DNEXORA_ENABLE_PRESENTATION=OFF
+          -DNEXORA_ENABLE_LARGE_WORLD=OFF -DNEXORA_ENABLE_PLATFORM=OFF -DNEXORA_ENABLE_SHIPPING=OFF
+          -DNEXORA_ENABLE_POSE_SEARCH=ON -DNEXORA_ENABLE_MOTION_MATCHING=ON -DNEXORA_ENABLE_CRYPTOGRAPHY=OFF
+          -DNEXORA_FEATURE_EXAMPLE_PLUGIN=OFF -DNEXORA_FEATURE_API_SAMPLES=OFF
+      - name: Compile the reference and selected native regressions
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "$SKINNING_ROLE" = native ]; then
+            cmake --build "$SKINNING_BUILD" --target NexoraMotionFeatureObserverTests NexoraMotionFeaturePacketTests NexoraMotionFeatureBakerTests NexoraDeferredRenderGraphTests NexoraParallelRenderGraphTests NexoraRenderGraphBufferTests NexoraOwnedSubmissionTests NexoraGpuSkinningTests NexoraPoseSamplingTests NexoraAnimatedSkinningTests NexoraPoseBlendingTests NexoraSynchronizedSkinningTests NexoraAdditivePoseGpuTests NexoraRendererTests NexoraModernComputeFallbackTests NexoraGPUDrivenTests
+          else
+            cmake --build "$SKINNING_BUILD" --target NexoraMotionFeatureObserverTests NexoraMotionFeaturePacketTests NexoraMotionFeatureBakerTests NexoraDeferredRenderGraphTests NexoraParallelRenderGraphTests NexoraRenderGraphBufferTests NexoraOwnedSubmissionTests NexoraGpuSkinningTests NexoraPoseSamplingTests NexoraAnimatedSkinningTests NexoraPoseBlendingTests NexoraSynchronizedSkinningTests NexoraAdditivePoseGpuTests NexoraGPUDrivenTests
+          fi
+      - name: Compile translated Metal offline with the actual Apple SDK
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! xcrun -sdk macosx metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+          fi
+          xcrun -sdk macosx metal -fno-fast-math -c "$SKINNING_BUILD/Shaders/ComputeSkinning.metal" -o "$SKINNING_BUILD/Shaders/ComputeSkinning.air"
+          xcrun -sdk macosx metal -fno-fast-math -c "$SKINNING_BUILD/Shaders/ComputePoseSampling.metal" -o "$SKINNING_BUILD/Shaders/ComputePoseSampling.air"
+          xcrun -sdk macosx metal -fno-fast-math -c "$SKINNING_BUILD/Shaders/ComputePosePalette.metal" -o "$SKINNING_BUILD/Shaders/ComputePosePalette.air"
+          xcrun -sdk macosx metal -fno-fast-math -c "$SKINNING_BUILD/Shaders/ComputePoseBlend.metal" -o "$SKINNING_BUILD/Shaders/ComputePoseBlend.air"
+          xcrun -sdk macosx metal -fno-fast-math -c "$SKINNING_BUILD/Shaders/ComputePoseAdditive.metal" -o "$SKINNING_BUILD/Shaders/ComputePoseAdditive.air"
+          xcrun -sdk macosx --show-sdk-version > "$SKINNING_BUILD/skinning-acceptance/metal-sdk-version.txt"
+      - name: Require exact current-source native or offline-Metal evidence
+        shell: bash
+        run: >-
+          python3 Tools/Hardening/RunGpuSkinningAcceptance.py --build "$SKINNING_BUILD"
+          --source-sha '${{ github.sha }}' --link-mode '${{ matrix.link_mode }}' --role "$SKINNING_ROLE"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gpu-skinning-${{ matrix.platform }}-${{ matrix.link_mode }}
+          path: |
+            ${{ env.SKINNING_BUILD }}/skinning-acceptance/
+            ${{ env.SKINNING_BUILD }}/Shaders/ComputeSkinning.*
+            ${{ env.SKINNING_BUILD }}/Shaders/ComputePoseSampling.*
+            ${{ env.SKINNING_BUILD }}/Shaders/ComputePosePalette.*
+            ${{ env.SKINNING_BUILD }}/Shaders/ComputePoseBlend.*
+            ${{ env.SKINNING_BUILD }}/Shaders/ComputePoseAdditive.*
+          if-no-files-found: error

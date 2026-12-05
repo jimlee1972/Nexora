@@ -3936,7 +3936,7 @@ Portable implementation 現已交付 deterministic adaptive hierarchy、CellGrou
 
 ## ✅ V2-M5 — Dedicated Server / Transport Foundation
 
-Portable implementation 現已提供僅設定 renderer-free server closure 的 `linux-headless` preset、caller-owned loopback 與 simulated `INetTransport` pair、portable socket-provider boundary、UDP-oriented datagram、protocol／build handshake rejection、明確 channel semantics，以及 deterministic seeded loss／latency／jitter simulation。Server 擁有 fixed-step scheduling、bounded graceful drain、admission、per-client packet／byte budget、ordered replay capture 與 canonical state hash。Headless acceptance 涵蓋 4,096 筆 malformed corpus、精確 simulation timing、deterministic trace、10,000 次 reconnect／disconnect cycle，以及宣告與 configured-target dependency closure。✅ Linux 原生參考 transport 現已提供非阻塞 IPv4／IPv6 UDP、有上限的可靠 ACK／重送／排序、heartbeat 存活檢查，以及可選 OpenSSL DTLS 1.2 PSK／AES-GCM。獨立程序測試涵蓋真實握手、加密的最大尺寸應用封包與斷線；原生測試另涵蓋遺失／重排、backpressure／重連、身分拒絕、竄改／重播及不可用後端拒絕。詳見[原生驗收證據](../../Tests/Network/native-transport-acceptance.md)。✅ Connection wire v2 新增 nonce pair session 隔離、四階段 challenge admission、冪等重複控制、有上限的重試／期限，以及 entropy 不可用時拒絕連線。Portable、UDP 與 DTLS 測試會拒絕延遲舊 unreliable 封包與控制重播，保留目前 inbox／sequence，並涵蓋重建 Connection 物件。兩端必須同步升級；公開 freshness tag 不取代 DTLS 認證。其他目標平台驗收、host／listener／key provisioning 及物理 prediction 整合仍待完成；此範圍不代表 production deployment 已驗收。
+Portable implementation 現已提供僅設定 renderer-free server closure 的 `linux-headless` preset、caller-owned loopback 與 simulated `INetTransport` pair、portable socket-provider boundary、UDP-oriented datagram、protocol／build handshake rejection、明確 channel semantics，以及 deterministic seeded loss／latency／jitter simulation。Server 擁有 fixed-step scheduling、bounded graceful drain、admission、per-client packet／byte budget、ordered replay capture 與 canonical state hash。Headless acceptance 涵蓋 4,096 筆 malformed corpus、精確 simulation timing、deterministic trace、10,000 次 reconnect／disconnect cycle，以及宣告與 configured-target dependency closure。✅ Linux 原生參考 transport 現已提供非阻塞 IPv4／IPv6 UDP、有上限的可靠 ACK／重送／排序、heartbeat 存活檢查，以及可選 OpenSSL DTLS 1.2 PSK／AES-GCM。獨立程序測試涵蓋真實握手、加密的最大尺寸應用封包與斷線；原生測試另涵蓋遺失／重排、backpressure／重連、身分拒絕、竄改／重播及不可用後端拒絕。詳見[原生驗收證據](../../Tests/Network/native-transport-acceptance.md)。✅ Connection wire v2 新增 nonce pair session 隔離、四階段 challenge admission、冪等重複控制、有上限的重試／期限，以及 entropy 不可用時拒絕連線。Portable、UDP 與 DTLS 測試會拒絕延遲舊 unreliable 封包與控制重播，保留目前 inbox／sequence，並涵蓋重建 Connection 物件。兩端必須同步升級；公開 freshness tag 不取代 DTLS 認證。其他目標平台驗收、host／listener／key provisioning 及 production 物理 prediction 整合仍待完成；此範圍不代表 production deployment 已驗收。
 
 先做：
 
@@ -3973,7 +3973,17 @@ Packet Simulation
 
 ## ✅ V2-M6 — Replication / Interest / Prediction / Replay
 
-✅ V2-M6 已完成 portable reference scope：server-authoritative generational identity、含 cross-build hash 的 versioned schema、deterministic snapshot、baseline delta compression、connection-scoped interest、具 per-connection acknowledgement 與 re-entry baseline invalidation 的 dirty-generation dormancy、具序號的 client prediction、會 replay pending input 的 authoritative reconciliation，以及 versioned network replay log。Headless tests 已為 malformed／truncated rejection、baseline expiry、non-global interest、dormant wake-up、connection isolation、測試 latency 下的 deterministic simulation 與 replay reproduction 提供驗收證據。其他原生目標平台驗收、production transport hosting／session 整合與 physics-specific prediction 仍屬獨立 backend／integration gate。
+> **✅ 角色物理 Prediction Linux 參考實作已驗收（2026-12-04）：** 選配 NetworkIntegration
+> 將有界 session 輸入歷史接到真實 Runtime motor、controller 與碰撞狀態校正／重播。嚴格
+> server tick／ack 與版本化 command／correction payload 保留交易式發佈。既有 motor 已移除
+> 上幀平面解算速度回授，避免行走加速與放開滑行。Network 與 Runtime
+> 維持獨立依賴，宣告 graph 增至33模組、無循環。原生 UDP／DTLS 與八組 profile graph／
+> stripping 已於 `b02d442f` 的手動 Cloud Action `47255917761` 通過：
+> 每種連結模式 client35／headless16，共102次、零跳過／失敗／錯誤；詳見
+> [範圍與驗證](../../Tests/Runtime/character-prediction-validation.md)。完整 production 物理、
+> 歷史／動態世界 rollback、Jolt、非 Linux／裝置與實機驗收仍未完成。
+
+✅ V2-M6 已完成 portable reference scope：server-authoritative generational identity、含 cross-build hash 的 versioned schema、deterministic snapshot、baseline delta compression、connection-scoped interest、具 per-connection acknowledgement 與 re-entry baseline invalidation 的 dirty-generation dormancy、具序號的 client prediction、會 replay pending input 的 authoritative reconciliation，以及 versioned network replay log。Headless tests 已為 malformed／truncated rejection、baseline expiry、non-global interest、dormant wake-up、connection isolation、測試 latency 下的 deterministic simulation 與 replay reproduction 提供驗收證據。其他原生目標平台驗收、production transport hosting／session 整合與 production physics backend prediction 仍屬獨立 backend／integration gate。
 
 順序：
 
@@ -4011,12 +4021,36 @@ Replay
 
 ## V2-M7 — Navigation / Crowd / AI V2
 
-> **烘焙網格串流實作，待手動驗收（2026-12-02）：** AI 已加入有界版本化三角面 Tile、
-> 真實目錄來源與 Core 讀取／解碼 Job、共邊 Portal、原子常駐拓樸替換／卸載，以及經既有
-> 查詢排程器產生、驗證世代的表面路徑。已撰寫檔案／取消／Worker 生命週期、上限、接縫
-> 缺口與同大小替換過期測試，但**尚未編譯或執行**。詳見
-> [驗證狀態](../../Tests/AI/navmesh-streaming-validation.md)。Recast 烘焙、自動分區需求／Pin、
-> 動態障礙與正式 V2-M7 驗收仍未完成。
+> **✅ 背景 policy 工作 Linux 參考實作已驗收（2026-12-04）：** Core-only JobPolicyRuntime 擁有同步 provider、
+> 有上限的執行中／最新待處理／退役工作，以及不可變觀測快照。取消、嚴格遞增的重設／模型 epoch
+> 與有序 agent 檢查會拒絕舊結果；原始觀測 tick 在完成與共用快取重用後仍保留。
+> 受控 worker 與實際 CPU ONNX 工作測試已於 `b67594da` 的手動 Cloud Action
+> `47267666841` 通過：每種連結模式40 client／21 headless，共122次、零跳過／失敗／錯誤。詳見[契約與驗證](../../Tests/AI/policy-jobs-validation.md)。
+> GPU、正式模型佈署、分散式訓練與完整 V2-M7 仍待完成。
+
+> **✅ 實際 CPU ONNX policy Linux 參考實作已驗收（2026-12-04）：** 選配 AIInference 擁有
+> 真實 CPU ONNX session、不可變模型／設定身分與經驗證的 dynamic-batch float32 observation／
+> score tensor，將有限分數 argmax 接回共用 AIAction。既有 fallback cache 現會比對 agent 順序
+> 及 policy ID／版本。AI 仍僅依賴 Core，34模組 graph 保留 renderer-free headless 支援。
+> 實際推論／self-play／失敗案例、八組 profile 與缺 SDK 拒絕已於 `27ca7485` 的手動
+> Cloud Action `47260908312` 通過：每種連結模式 client38／headless19，共114次、零跳過／失敗／
+> 錯誤；四份 SDK 紀錄均符合固定 archive／檔案雜湊。詳見[契約與驗證](../../Tests/AI/onnx-policy-validation.md)。GPU 推論、
+> 已訓練策略品質、production 模型佈署與分散式訓練仍未完成。
+
+> **✅ Runtime cell 導航 Linux 參考實作已驗收（2026-12-04）：** 選配 AIIntegration owner 將
+> 實際 StreamingManager 核准 residency／occupied pin 接到 cooked tile 的 Core 工作，具備
+> occupied／鄰近優先配額、有界卸載、過期路徑拒絕與明確失敗重試。Runtime 與核心 AI
+> 未新增反向依賴。兩個 client link mode 的新增案例均於手動 Build 47156396622、來源
+> `fb26d3b8` 通過；四組 Linux profile 共 88 次執行，無跳過／失敗（每種 link mode 為
+> client28／headless16）。詳見[來源綁定原生證據](../../Tests/Runtime/navmesh-cell-streaming-validation.md)。
+> Recast／匯入、動態 revision／障礙與 production V2-M7 gate 仍未結案。
+
+> **✅ 烘焙網格串流 Linux 參考實作已驗收（2026-12-04）：** 有界版本化三角面 Tile、
+> 真實目錄／Core 讀取解碼 Job、共邊 Portal、原子拓樸替換／卸載與世代驗證表面路徑，
+> 已於上述來源四組 Linux profile 通過 `ai.navmesh_streaming`。案例涵蓋檔案／取消／Worker
+> 生命週期、配額、接縫缺口與同大小替換過期；詳見
+> [驗收證據](../../Tests/AI/navmesh-streaming-validation.md)。Recast 烘焙、動態障礙與正式
+> V2-M7 驗收仍未完成。
 
 > **施工狀態：進行中。** 第一個 portable vertical slice 新增 renderer-free 的 `NexoraAI`
 > module，包含 hierarchical region/node routing、hard-budget navigation query scheduler、
@@ -4031,7 +4065,7 @@ Replay
 > 排隊／執行中取消，以及呼叫端執行緒的過期／失敗結果發布。`ai.navigation_jobs` 驗證
 > 併發／生命週期契約及四個 worker 上的 5,000 筆查詢；驗證狀態見
 > [驗收證據](../../Tests/AI/navigation-jobs-acceptance.md)。Production NavMesh streaming
-> 與 policy backend 仍待完成。Portable
+> 與 production 模型佈署／GPU 推論仍待完成。Portable
 > multi-world self-play coordinator 現可依 world ID 推導 deterministic seed、限制每 tick 服務
 > 數量、輪轉公平排程、隔離各 world 的 deferred-policy cache，並限制環境失敗影響範圍。Production
 > training 與 distributed orchestration 仍待完成，
@@ -4063,6 +4097,36 @@ Budgeted Multi-world Self-play Orchestrator
 ---
 
 ## V2-M8 — Animation V2
+
+> **✅ 原生 Compute Skinning 雲端參考實作已驗收（2026-12-04）：** 選配 GpuSkinning 消費實際
+> CharacterPoseRuntime affine palette／四權重網格，將 inverse-transpose 法線打包到共用固定 ABI，
+> 透過真實 RHI compute 輸出自有緩衝區並保留完成 fence。Vulkan／DX12／Metal 加入有界 artifact／
+> buffer 接單；validation 不模擬 GPU。Animation 維持僅依賴 Foundation，root-motion 權限不移至
+> GPU。39 模組圖保留預設 OFF／Shipping／headless 移除；一般雲端174次及 Linux／Windows 原生
+> 軟體執行、macOS C++／離線 Metal 的聚焦28次矩陣，已於 `211065da` 的手動 Action `47293750627`
+> 通過，共202次、零選定案例跳過／失敗／錯誤。四組實際執行原生軟體 compute；macOS 兩組
+> 通過真正 Apple Metal 離線編譯。詳見
+> [契約與驗證](../../Tests/GpuSkinning/gpu-skinning-validation.md)。Metal 裝置執行、實體品質／效能、
+> GPU pose sampling、一般繪製／editor／cook／plugin 整合與完整 V2-M8／GFX 仍待完成。
+
+> **✅ CPU Motion Matching Linux 參考實作已驗收（2026-12-04）：** 選配 MotionMatching
+> 擁有 canonical PoseSearch 資料、壓縮 clip／root track 與 CharacterPoseRuntime。明確的搜尋頻率／
+> 停留／改善門檻／tag 政策選擇播放；中斷慣性修正輸出 in-place CPU palette，獨立 clip-space
+> 區間維持 gameplay root 權限。Tick／generation 與失敗／重設交易保護避免重播或部分發佈。
+> 35 模組圖保留兩個 Foundation-only 邊界與 Runtime 獨立性；原生選姿／歷史／root／motor
+> 已於 `43180c58` 的手動 Cloud Action `47270731272` 通過兩種 client 連結模式；
+> 十組選配圖檢查通過全部四組，每種連結模式 client44／headless22，共132次、零跳過／失敗／錯誤。詳見[契約與驗證](../../Tests/MotionMatching/motion-matching-validation.md)。
+> GPU、正式 cook／streaming／event 接線、移動品質與完整 Motion Matching／V2-M8 仍待完成。
+
+> **✅ 固定 warp／Motor Linux 參考實作已驗收（2026-12-04）：** 選配 AnimationIntegration 擁有
+> 固定平移視窗、CPU 姿態歷史與 root-authority motor。嚴格 tick 身分、零時間 bootstrap／seek、
+> StreamingPending 凍結／恢復與碰撞誤差回報保留實際位移權威。Motor 新增明確拒絕入口，
+> 避免無效數值仍推進動畫時鐘。Animation 仍僅依賴 Foundation，Runtime 未新增反向依賴。
+> 原生案例與八組 profile graph／stripping 已於 `88e80674` 的手動 Cloud Action `47249388487`
+> 通過：每種連結模式 client31／headless16，共94次、零跳過／失敗／錯誤。平地與台階支撐
+> 探測保持正確接地，32模組 graph 無循環。詳見
+> [契約與驗證](../../Tests/Runtime/warped-character-runtime-validation.md)。
+> 完整 V2-M8、自適應／旋轉／GPU warping 與 production graph／event／cook 仍未結案。
 
 > **選定 Linux CPU root 平移／視窗原生驗收（2026-12-03）：** ✅ `RootTranslationTrack`
 > 與 `RootTranslationWarp` 已在 main `6401bd55` 的 Modular／Monolithic client profile 通過
@@ -4150,19 +4214,50 @@ Motion Matching optional
 
 ## V2-M9 — Timeline / UI V2 / Audio / Media V2
 
-> **原生文字後端實作，待手動驗收（2026-12-02）：** 選配 `RuntimeText` 已加入真正
-> HarfBuzz／FreeType 的明確單一 run shaping、有界自有 RGBA 字集貼圖，以及既有本地化 Runtime
-> Label 到 UiDrawData 的輸出。已宣告 feature／相依，並撰寫僅手動啟動的啟用／剝除、Modular／
-> Monolithic Action 與真實字型／CPU 消費測試，但**尚未編譯或執行**。詳見
-> [驗證狀態](../../Tests/RuntimeText/runtime-text-validation.md)。段落 bidi／itemization／fallback、
-> 樣式／換行排版及原生 GPU／手機文字仍未完成，V2-M9 維持未驗收。
+> **✅ Presentation 音訊播放 Linux 參考實作已驗收（2026-12-04）：** 選配 AudioPlayback 將實際
+> AudioEngine 事件駐留接到既有 GameplayAudio PCM／WAV 混音與輸出，串接命名 gain、循環／暫停／
+> 停止／自然完成與 RoomAudioGraph 衰減快照。Master 事件只乘一次 Master；失敗已消耗區塊仍回收
+> 完成聲部，reopen 不重播。有界聲部／bus／PCM 世代與私有邏輯／混音 ID 沿用既有 C／Zig／裝置
+> adapter。38 模組圖保留預設 OFF／Presentation-OFF／Shipping／headless 移除；實際 CPU 樣本／
+> 生命週期／混音／駐留／presentation 已於 `debffdbd` 的手動 Cloud Action `47282805815` 通過兩種 client
+> 連結模式；九組選配圖通過全部四組，每種連結模式 client59／headless25，共168次、零跳過／失敗／錯誤。
+> 提交計數只作診斷，不充當裝置／A-V
+> 時鐘。詳見[契約與驗證](../../Tests/AudioPlayback/audio-playback-validation.md)。實體聲音／驅動、
+> DSP／HRTF、串流 codec、正式品質與完整 V2-M9 仍待完成。
 
-> **VOD 傳輸實作，待手動驗收（2026-12-02）：** 選配 `MediaStreaming` 已加入真實有界
-> libcurl 傳輸、HLS fMP4／靜態 DASH SegmentList、實測吞吐量／緩衝導向 ABR、Core Job，以及
-> 回到既有 VideoPlayer 的有界 seek 世代解碼交接。獨立 HTTP／FFmpeg／ffprobe 測試與僅手動
-> 啟動的啟用／剝除 Action 已撰寫，但**尚未執行**；詳見
-> [驗證狀態](../../Tests/MediaStreaming/media-streaming-validation.md)。原生 codec／音訊／裝置
-> 貼圖、live／DRM／一般格式及完整 V2-M9 驗收仍未完成。
+> **✅ Runtime 段落排版 Linux 參考實作已驗收（2026-12-04）：** 選配 RuntimeTextLayout 使用
+> 實際 ICU 段落／逐行 bidi、grapheme-safe script-run 字型回退、greedy Unicode 換行、對齊、
+> 原始 byte shaped-cluster caret 與自有多 texture UiDrawData。共用非 raster 原生 shaping 與
+> 文件 clip／密度準備沿用既有 RuntimeText 路徑；Runtime／RuntimeText 未增加反向 ICU／layout
+> 相依。37 模組圖保留預設 OFF／Shipping／headless 移除；真實字型 bidi／wrap／caret、獨立
+> CPU packet／本地化已於 `23afae99` 的手動 Cloud Action `47280017991` 通過兩種 client
+> 連結模式；十組選配圖通過全部四組，每種連結模式 client51／headless24，共150次、零跳過／失敗／錯誤。
+> 實際連結 ICU 版本符合保留的 SDK／字型紀錄。
+> 詳見[契約與驗證](../../Tests/RuntimeTextLayout/paragraph-validation.md)。GPU／顯示／行動平台、
+> 進階控制字／script／style／metric／編輯、正式品質與完整 V2-M9 仍待完成。
+
+> **✅ CPU 影片解碼 Linux 參考實作已驗收（2026-12-04）：** 選配 MediaDecoder 以實際 FFmpeg
+> 軟體後端，從純記憶體獨立 fMP4／H264 解碼自有 RGBA／PTS，並提供有上限的 Core 工作、
+> 取消／重設／晚到 ticket 保護與既有 HTTP／VideoPlayer 接線。Runtime／MediaStreaming
+> 未新增反向依賴；36 模組圖保留預設 OFF／Shipping／headless 移除。實際 B-frame／像素／
+> PTS／quota／worker／HLS＋DASH 已於 `c9fb3875` 的手動 Cloud Action `47274392323` 通過兩種 client
+> 連結模式；十組選配圖通過全部四組，每種連結模式 client48／headless23，共142次、零跳過／失敗／錯誤。
+> 實際連結 FFmpeg 版本符合保留的 SDK 紀錄。
+> 詳見[契約與驗證](../../Tests/MediaDecoder/media-decoder-validation.md)。裝置 texture／顯示／音訊、
+> GPU／行動平台、正式 live／DRM／品質與完整 V2-M9 仍待完成。
+
+> **✅ Runtime 文字 Linux 參考實作已驗收（2026-12-04）：** 選配 RuntimeText 的實際
+> HarfBuzz／FreeType 明確單一 run shaping、有界 RGBA 字集貼圖、本地化文件封包與 CPU
+> consumer 已於 `c9fb3875` 的手動 Cloud Action `47274392323` 通過兩種 client 連結模式。
+> 142 次矩陣零跳過／失敗／錯誤；詳見[來源綁定驗收](../../Tests/RuntimeText/runtime-text-validation.md)。
+> ✅ 選配 RuntimeTextLayout 已驗收有上限的 CPU 段落 bidi／script／字型回退、換行與 cluster-caret
+> 對映（見上方150次來源綁定紀錄）；豐富樣式／排版／編輯、GPU／顯示／行動平台與完整 V2-M9 仍待完成。
+
+> **✅ VOD 傳輸 Linux 參考實作已驗收（2026-12-04）：** 選配 MediaStreaming 的實際 curl
+> HLS fMP4／靜態 DASH catalog、實測 ABR、Core 工作與有界 seek 世代 VideoPlayer 交接，
+> 已於上述來源通過兩種 client 模式的 policy 與獨立 HTTP／FFmpeg／ffprobe 案例。
+> 詳見[來源綁定驗收](../../Tests/MediaStreaming/media-streaming-validation.md)。實際獨立 H264 CPU
+> 解碼另有上方限定範圍驗收；裝置 texture／音訊、live／DRM／一般格式、正式品質／SLO 與完整 V2-M9 仍待完成。
 
 > **Portable foundation 進行中（2026-09-27）：** `PresentationV2` 已提供可 deterministic
 > scrub／seek 的 Timeline data model、priority Camera Rig、Flex／Grid layout、沿用既有
@@ -4170,7 +4265,7 @@ Motion Matching optional
 > world ray → UV → UI 投影、room／portal audio routing，以及維持 V1 `VideoPlayer`
 > decoded-frame contract 的 HLS／DASH segment layer。DRM 與 capture／encoder boundary
 > 均為 compile-time optional 且預設關閉。Production shaping／rendering、device audio、
-> streaming transport／ABR、DRM 實作與 capture codec 仍待完成，因此 V2-M9 尚未驗收。
+> production streaming transport／ABR、DRM 實作與 capture codec 仍待完成，因此 V2-M9 尚未驗收。
 
 施工：
 
@@ -7250,3 +7345,618 @@ DXR1.2 後續加入獨立啟用的二狀態 Subdivision1 OMM Array／BLAS／TLAS
 VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation 准入與硬體 SV_ShadingRate Witness；Windows Preview 原生證據待驗證，保留明確 Full-rate 後備。詳見[圖形規劃](V2_Advanced_Graphics_Capability_Plan.md)，完整 Ultimate Gate 維持開放。
 
 現代運算的較低 profile 等效路徑施工中：明確的 LongVectorReference、LinearAlgebraReference、GroupSharedReference 以基準 Slang DXIL6.0／SPIR-V／Metal 保留已驗收固定配方的 buffer ABI。沿用明確 preferred／fallback 選擇；不宣稱這些變體執行 SM6.9／6.10。Linux 原生對照及生命週期／同步驗證記錄於進階圖形計畫；驗收前仍須完整託管平台驗證。
+
+
+> **✅ NavMesh 地表 Funnel Linux 參考實作已驗收（2026-12-04）：** 明確的 ResolveFunnel 消費既有排程
+> 三角形 corridor，保留有向共邊並移除 XZ 中心／中點繞路；依序交點保留真實地形高度與坡折。
+> 重複、過期或數值無法解出的 corridor 在有界掃描／儲存下整體拒絕。選配 Runtime 駐留 owner
+> 通過需求／退役檢查後使用平滑路徑；gameplay 仍擁有移動權限。原中點 API、排程 cost 與 NXNM
+> 格式維持。直線／L／U／反向／坡面／邊界案例納入每種連結模式 client62／headless27，共178次，
+> 已於 `287bb8f9` 的手動 Action `47296966739` 通過四組，零跳過／失敗／錯誤；兩組 client
+> 同時通過實際 Runtime 駐留消費者。詳見 [契約與驗證](../../Tests/AI/navmesh-funnel-validation.md)。Off-mesh links、
+> clearance／Recast／障礙物、全域／geodesic 最佳路徑與完整正式 V2-M7 仍待完成。
+
+
+> **✅ 獨立 AAC CPU 解碼 Linux 參考實作已驗收（2026-12-04）：** 選配 MediaDecoder 加入純記憶體
+> AAC-LC 單／雙聲道8–48kHz 解碼，回傳自有正規化 PCM；共用有界 fMP4／custom AVIO 契約與
+> 既有 FFmpeg SDK（聲道配置 API 明訂5.1+）。單工作 Core owner 保留取消／epoch／生命週期。
+> 獨立 CLI 樣本／頻率／聲道／削波、worker 及實際 HLS HTTP 到 GameplayAudio 擷取案例，
+> 每種連結模式 client65／headless27，共184次，已於 `b7c54844` 的手動 Action `47301246990`
+> 通過，零跳過／失敗／錯誤。兩組 client 通過真實 codec／worker／HTTP／混音器與既有 H264 回歸；
+> 四組通過選配 SDK／移除圖。詳見
+> [契約與驗證](../../Tests/MediaDecoder/audio-decoder-validation.md)。實體可聽性、混合 A/V／裝置
+> 時鐘、encoder priming 無縫連續、live／DRM 與完整 V2-M9 仍待完成。
+
+
+> **✅ 具型別 NavMesh off-mesh 路徑 Linux 參考實作已驗收（2026-12-04）：** 複製且有界的單／雙向
+> catalog，僅在兩端 tile 皆駐留時建立穩定 anchor pair；原子拓撲更新讓舊排程快照結果過期。
+> ResolveRoute 回傳地表 Funnel 段與明確 gameplay 動作交接，純地表 API 拒絕 connector。
+> Runtime owner 即使尚未完成實際退役，也檢查兩端是否已映射／選取／就緒。真實圖／worker／
+> 容量／同 tile 島／方向與 Runtime 檔案／駐留案例納入每種連結模式 client66／headless28，
+> 共188次，已於 `7a43a067` 的手動 Action `47304780899` 通過，零跳過／失敗／錯誤；
+> 兩組 client 通過真實 Runtime 檔案／駐留動作 gate。詳見 [契約與驗證](../../Tests/AI/navmesh-offmesh-validation.md)。
+> Gameplay 動作執行、agent 能力／碰撞／動畫、Recast／clearance／障礙物、正式 authoring
+> 與完整 V2-M7 仍待完成。
+
+
+> **✅ 每次查詢的導航能力／成本策略 Linux 參考實作已驗收（2026-12-04）：** 有界 canonical 動作／
+> 成本值在 Submit 複製，供同步／Core 工作使用；有向拓撲 metadata 與 off-mesh 作者／每角色
+> 成本讓同一世界各 agent 選擇可用路線。完成路徑保留完整策略快照；明確的 typed／Runtime
+> 消費者不只依賴 mesh generation，也拒絕已變更策略或禁止動作。舊未過濾行為保留，過濾路徑
+> 須明確消費。真實路徑／metadata／值／快照／coalescing 與 Runtime 檔案／駐留案例，納入
+> 每種連結模式 client67／headless29，共192次，已於 `8d6dd242` 的手動 Action `47308755697`
+> 通過，零跳過／失敗／錯誤；兩組 client 通過真實 Runtime 檔案／駐留策略核對。詳見
+> [契約與驗證](../../Tests/AI/traversal-policy-validation.md)。角色動作執行／clearance／碰撞／動畫、
+> Recast／障礙物、正式 authoring 與完整 V2-M7 仍待完成。
+
+
+> **✅ 連續位移 Warp 重定向 Linux 參考實作已驗收（2026-12-04）：** 明確呼叫的剩餘視窗 Hermite 修正
+> 承接原要求修正速度、保留原截止時間，並複製實際 double 世界位置與新目標。
+> AnimationIntegration 保留單一 motor/controller 移動權、既有姿態歷史、串流暫停／最新目標恢復，
+> 以及交易式 tick／seek 限制。獨立三軸／導數、真實壓縮姿態／牆面碰撞後重定向／重播案例
+> 已於 `d2ed047e` 的手動 Action `47311977574` 通過兩組 client；四組每種連結模式
+> client68／headless29，共194次，零跳過／失敗／錯誤。詳見
+> [契約與驗收](../../Tests/Runtime/retargeted-character-runtime-validation.md)。旋轉、自動目標追蹤／避障、
+> 速度／加速度限制、graph／event／cook、實機及完整 Motion Warping／V2-M8 仍開放。
+
+
+> **✅ 原生 Recast 來源烘焙 Linux 參考實作已驗收（2026-12-04）：** 預設關閉的 NavMeshCook 使用
+> 真實 Recast 體素化／過濾／高度／半徑／台階／區域／輪廓／多邊形流程，在受限輸入與體素範圍內
+> 只輸出擁有資料的嚴格 NXNM 三角形。AI 保留 Core-only；明確啟用的 headless cooker 不依賴
+> Runtime／Renderer／RHI。Shipping／選用 SDK 剝除、缺 SDK 拒絕、實際角色規格幾何、Core 烘焙、
+> 檔案串流與排程曲面查詢案例已於 `3a52d93d` 的手動 Action `47317612351` 通過四組；
+> 每種連結模式 client70／headless31，共202次，零跳過／失敗／錯誤。
+> 詳見[契約與驗收](../../Tests/NavMeshCook/recast-cook-validation.md)。多 tile 接縫／細節／動態障礙的
+> 正式烘焙、authoring／rollout、實機及完整 V2-M7 仍開放。
+
+
+> **✅ 單次烘焙的精確接縫 atlas Linux 參考實作已驗收（2026-12-04）：** NavMeshCook 將同一次既有
+> 受限 Recast 烘焙結果分割為1..32個具識別碼 cell。驗證過的整數網格搭配受檢查精確分數／角點／
+> 平面插值，保留位元一致的3D接縫；保留邊界點的三角化與逐面精確面積總和，不使用 epsilon 焊接。
+> 各 tile 與合併拓樸均沿用嚴格 NXNM 門檻。真實分數／斜坡／32-cell／載入順序／Core／檔案／
+> 排程路徑與 Runtime mapped-ready 駐留退場案例納入每種連結模式 client71／headless32，
+> 共206次，已於 `8524a9fe` 的手動 Action `47322878951` 通過，零跳過／失敗／錯誤；
+> 兩組 client 通過真實 Runtime 駐留退場限制。詳見[契約與驗收](../../Tests/NavMeshCook/atlas-validation.md)。
+> 獨立 padding tile／更大範圍／細節／動態障礙、正式 catalog／rollout、實機及完整 V2-M7 仍開放。
+
+
+> **✅ 保守動態 NavMesh 阻擋覆層 Linux 參考實作已驗收（2026-12-04）：**
+> AI 持有最多64個有限閉合 AABB，以保守3D三角面／連結弦線相交判定停用整面或已驗證的
+> off-mesh 連結，保留 NXNM 幾何、修訂與駐留。相同目錄不重建，無效更新原子拒絕；既有世代
+> 檢查與目前阻擋設定涵蓋檔案發布／重載。真實 Core 過期／繞路及 Runtime 幾何就緒／
+> 退場限制已於 `550d3954` 的手動 Action `47327603679` 通過；每模式72 client／33 headless，
+> 共210次，零跳過／失敗／錯誤。
+> 詳見[契約與驗收](../../Tests/AI/navmesh-blockers-validation.md)。宿主提供淨空擴張與實際移動權限；
+> carving／避障、正式目錄／rollout、實機／非 Linux 與完整 V2-M7 仍開放。
+
+
+> **✅ 串流表面角色移動 owner Linux 參考實作已驗收（2026-12-04）：**
+> 選配 AIIntegration 持有已驗證駐留需求的路徑副本與實際 StandardCharacterMotor；每個有效 tick
+> 從實際腳底重算 funnel，最多走到下一轉角，僅依碰撞解算後位置推進已准入路徑前綴。
+> 世代／需求／偏離、碰撞未就緒、零速與抵達均可停止並清除速度；無效／action／policy 更新保留舊狀態。
+> 真實 Core／檔案／Runtime／L 形轉角／牆壁／退場案例與八組設定來源圖，已於 `63ddb3d0`
+> 的手動 Action `47332033079` 通過；每模式74 client／34 headless，共216次，零跳過／失敗／錯誤。詳見[契約與驗收](../../Tests/Runtime/navmesh-character-follower-validation.md)。
+> Runtime／AI 相依方向不變；正式移動品質／避障、root-motion／具型別動作交接、實機／非 Linux
+> 與完整 V2-M7 仍開放。
+
+
+> **✅ 有界非同步導航目標 Linux 參考實作已驗收（2026-12-04）：**
+> AIIntegration 持有最多64個目標／角色 follower 與64筆查詢紀錄，共用1..32個 Core job 預算；
+> 最新目標合併等待已取消／移除角色的實際工作回收，依請求／目標／世界身分拒絕晚到結果。
+> 腳底節點／目標／世代的失敗快取避免重試風暴；禁止所有 action 的表面路徑驅動既有實際 motor，
+> 過期／需求退場／偏離自動非同步重算。已新增真實 gated worker／Runtime／檔案／64角色／
+> 背壓／解構案例，已於 `480a7f43` 的手動 Action `47335750232` 通過；
+> 每模式75 client／34 headless，共218次，零跳過／失敗／錯誤。
+> 詳見[契約與驗收](../../Tests/Runtime/navmesh-navigation-goals-validation.md)。正式移動／避障、
+> root-motion／action 編排、實機／非 Linux 與完整 V2-M7 仍開放。
+
+
+> **✅ Core-only CPU 擷取編碼後端 Linux 參考實作已驗收（2026-12-04）：**
+> 預設關閉的 MediaEncoder 接收有界不透明 RGBA／固定幀率與選配正規化 PCM，以真實系統
+> libx264／AAC 及有容量上限、可 seek 的記憶體 MP4 writer 完整收尾；單一複製 Core 工作／
+> 未消費結果槽保留取消與世代生命週期，worker 不借用 owner。可明確啟用無 Runtime／RHI 的
+> headless CPU 匯出；已新增12組選配／共用SDK／缺SDK來源圖及真實原生／CLI畫面／PCM／PTS／
+> worker 案例，已於 `58b899cb` 手動 Action `47344933436` 通過；
+> 每模式79 client／38 headless，共234次，零跳過／失敗／錯誤。
+> 詳見[契約與驗收](../../Tests/MediaEncoder/capture-encoder-validation.md)。宿主保留擷取／讀回／時鐘
+> 權限；實機／非 Linux、硬體／直播／正式編碼、任意影音時鐘／無縫剪輯與完整 V2-M9 仍開放。
+
+
+> **✅ 壓縮局部 GPU 姿態取樣雲端參考實作已驗收（2026-12-04）：**
+> 選配 GpuSkinning 現可擁有未解碼的相鄰 NPS1 樣本，以原生 compute 取樣1..256關節的
+> TRS／最短弧四元數內插，提供固定 ABI 防護與明確結果／消費者生命週期。CPU 取樣保持獨立，
+> 正式路徑不新增 GPU 讀回。每原生 profile40組 CPU／GPU 比對與12組 raw 防護納入六組專項
+> 矩陣（共38次），另有236次一般雲端案例，已於 `81356b76` 手動 Action `47348668579`
+> 通過，共274次、零選定跳過／失敗／錯誤；四組實際執行 Vulkan／DX12 軟體 compute，
+> macOS 兩組以真正 Apple SDK 離線編譯 Metal。詳見
+> [契約與驗收](../../Tests/GpuSkinning/pose-sampling-validation.md)。階層／inverse-bind palette、
+> 混合／歷史／圖／root motion、繪製／cook 接線、實機／Metal 裝置／效能與完整 V2-M8／GFX 仍開放。
+
+
+> **✅ GPU 姿態階層變形雲端參考實作已驗收（2026-12-04）：**
+> 選配 GpuSkinning 現以三段原生 compute 串起壓縮姿態取樣、深度≤64的階層／inverse-bind
+> normal palette 與1..4096頂點變形，以明確 buffer barrier 排序；單一結果物件保留 pipeline／
+> 資源與後續消費者 fence，正式路徑不讀回 CPU 姿態／矩陣／頂點。原地 root 平移維持 CPU
+> gameplay／root-motion 權責。49組 CPU 階層／法線／頂點比對與13組 raw 防護納入四組原生軟體
+> profile，另有兩組真正離線 Metal（共48次專項）及238次一般案例，已於 `618845e2` 的
+> 手動 Action `47353748438` 通過：共286次、零選定跳過／失敗／錯誤；四組實際執行 Vulkan／DX12
+> 軟體 compute，macOS 兩組真正離線編譯三份 Apple Metal shader。
+> 詳見[契約與驗收](../../Tests/GpuSkinning/animated-skinning-validation.md)。完整混合／歷史／圖／
+> retarget／root-motion／cook／繪製接線、實機／Metal 裝置／效能、非同步 RHI 生命週期及完整
+> V2-M8／GFX gate 仍開放。
+
+
+> **✅ 雙姿態 GPU 遮罩混合雲端參考實作已驗收（2026-12-04）：**
+> 選配 GpuSkinning 現可取樣兩段壓縮 clip，以1..256關節遮罩及加權四元數 nlerp 混合，再算階層／
+> normal palette 與頂點，五段 GPU 運算以四個明確 dependency 排序，正式路徑不讀回 CPU。
+> 有效權重端點保留選中姿態位元；結果擁有資源／消費者 fence，單動畫入口仍維持三段。
+> 每原生 profile46組 CPU／端點／頂點比對流程及15組 raw 驗證納入四組 Vulkan／DX12 軟體與
+> 兩組離線 Metal（共58次專項），另有240次一般案例，已於 `7a88a944` 手動 Action
+> `47360616659` 通過：共298次、零選定跳過／失敗／錯誤；四組實際執行 Vulkan／DX12 軟體
+> compute，macOS 兩組真正離線編譯四份 Apple Metal shader。詳見
+> [契約與驗收](../../Tests/GpuSkinning/pose-blending-validation.md)。多路／additive／慣性／圖／時鐘／
+> root-motion／retarget／繪製／cook 接線、實機／Metal 裝置／效能、非同步 RHI 生命週期及完整
+> V2-M8／GFX gate 仍開放。
+
+
+> **✅ 雙 clip 同步 GPU 播放雲端參考實作已驗收（2026-12-04）：**
+> 選配 GpuSkinning 擁有兩段壓縮 clip／遮罩，以既有 SyncGroup marker／phase／leader 時鐘
+> 驅動五段 GPU 取樣／混合／階層／變形。Preview 不推進；Update 僅在原生提交成功後發布時鐘。
+> 固定 clip 順序、權重正規化、全零暫停、原子 rebind／失敗與來源／結果生命週期均有明確契約。
+> 每原生 profile36組 CPU 時鐘／姿態／頂點比對，納入四組 Vulkan／DX12 軟體及兩組離線 Metal
+> （共68次專項）及240次一般案例，已於 `4e4fa04b` 手動 Action `47365459774` 通過：
+> 共308次、零選定跳過／失敗／錯誤；四組實際執行 Vulkan／DX12 軟體 compute，兩組 macOS
+> 編譯 C++ 及四份真正離線 Apple Metal shader。詳見
+> [契約與驗收](../../Tests/GpuSkinning/synchronized-skinning-validation.md)。多路／additive／慣性／
+> retarget／root-motion／事件／繪製／cook、實機／Metal 裝置／效能、非同步 RHI 與完整
+> V2-M8／GFX gate 仍開放。
+
+
+> **✅ 原生 UDP Linux／macOS 存活雲端參考實作已驗收（2026-12-04）：**
+> 保留原始 macOS mimalloc 失敗紀錄、5ms 心跳／25ms 逾時／100tick 與目前1ms kernel 排程節奏。
+> 新增實際雙向有界 ping／pong、無應用封包與 silent／遺失 Close 精確邊界；另行量測舊式不等待
+> 的診斷實驗，其關閉結果不算原生測試成功。四組獨立 headless Linux／macOS link mode 要求真正
+> mimalloc／OpenSSL、各19案例與50次原始 UDP 重跑（276次專項），另有240次一般回歸，
+> 已於 `b011230e` 手動 Action `47369751363` 通過：共516次、零選定跳過／失敗／錯誤。
+> macOS 不等待診斷重現加速時鐘導致關閉，各原生 profile51次既有節奏 UDP 均通過；診斷關閉
+> 結果明確排除於原生成功次數之外。
+> 詳見[範圍與證據](../../Tests/Network/native-udp-liveness-cloud-validation.md)。Windows、實機、
+> hosted／listener／key／PKI／NAT／物理 prediction 與完整 V2 gate 仍開放。
+
+
+> **✅ Windows 原生網路雲端參考實作已驗收（2026-12-04）：**
+> 將既有 headless mimalloc／OpenSSL 矩陣擴至 Windows Modular／Monolithic，使用真正 MSVC 與
+> hosted 完整 SDK／runtime DLL 身分。執行檔綁定實際 CTest 指令，SDK library 綁定 imported target；
+> 正式 transport、原始19案例／50次 UDP 重跑／心跳／逾時／零跳過斷言維持不變。
+> 六組 Linux／macOS／Windows profile 已於 `e6c28004` 手動 Action `47374483409` 通過
+>414次專項與240次一般案例：共654次、零選定跳過／失敗／錯誤；兩組 Windows 實際執行
+> IPv4／IPv6／DTLS／process／session／diagnostics／allocator 與各50次 UDP 重跑，已獨立核對
+> 選定 SDK／runtime／CTest／JUnit／原始日誌身分。詳見
+> [範圍與證據](../../Tests/Network/native-windows-cloud-validation.md)。實機、hosted／listener／
+> key／PKI／NAT／物理 prediction 與完整 V2 gate 仍開放。
+
+
+> **✅ 有界共用埠 UDP／DTLS router 雲端參考實作已驗收（2026-12-04）：**
+> Network 現擁有一個綁定埠，以明確 canonical peer 註冊、各 peer／全域封包／payload byte／MTU／
+> pump 上限、擁有式 FIFO、固定 peer／回壓 socket 及 root 顯式 pump 分流。未知流量丟棄且不配置
+> peer；child／移除／重用／root-close 生命週期彼此隔離。實際三 peer IPv4／IPv6 UDP／DTLS
+> 與四程序 host 已於 `c98e9d54` 手動 Action `47384498945` 通過六組原生 profile（432次專項）
+> 及252次一般案例：共684次、零選定跳過／失敗／錯誤；已獨立核對十組 job／ZIP／JUnit／
+> SDK／source／原始日誌及每組三種 router 實際證據 marker。詳見
+> [契約與驗收](../../Tests/Network/datagram-router-validation.md)。自動／cookie 接納、wire epoch／
+> key／PKI／NAT／探索／遷移、實機／效能／production 與完整 V2 gate 維持原權責並仍開放。
+
+
+> **✅ MotionMatching 角色 owner Linux 參考實作已驗收（2026-12-04）：**
+> 選配 MotionMatchingIntegration 擁有暫存播放／歷史及單一真實 Runtime motor、複製的 yaw／
+> root 轉換、串流暫停與 query／數值／碰撞失敗原子復原。Clone 只共享不可變資產；
+> Reset／Bind 保留 tick fence，root 診斷只套用一次。42模組圖維持下層 Foundation-only／
+> Runtime 邊界。實際壓縮選姿／中斷／碰撞／暫停／瞬移／退役及1,000tick 獨立解析重播，
+> 加上12組選配／Shipping／headless 設定圖，已於 `2e42e955` 手動 Action `47389288701`
+> 通過260次一般雲端執行、零選定跳過／失敗／錯誤；已獨立核對四組 job／ZIP／source／
+> recipe／JUnit／SDK／stripping 身分。詳見
+> [契約與驗收](../../Tests/MotionMatching/character-runtime-validation.md)。實機、正式 graph／
+> event／cook／catalog、root 旋轉／warping、GPU 品質及完整 MotionMatching／V2-M8 仍開放。
+
+
+> **✅ 有界 authored clip 事件 Linux 參考實作已驗收（2026-12-04）：**
+> Foundation-only Animation 擁有 canonical 事件軌、半開區間／接縫順序及輸出預算預檢。
+> MotionMatching 擁有可選同 duration／loop 事件軌，只回傳實際新選中／接受的 root／pose 區間；
+> 跳過／bootstrap／零時間 tick 不合成事件。角色 owner 暫停時清除舊封包，motor／配額失敗
+> 保留事件／角色／時鐘／歷史／tick，允許原 tick 重試；gameplay 保留派送／去重權責。
+>4,096區間獨立參考、實際循環／切換／clamp／clone 及碰撞／暫停／復原已於 `19de0903`
+> 手動 Action `47396559981` 通過268次、零選定跳過／失敗／錯誤；已獨立核對四組 job／ZIP／
+> source／recipe／JUnit／SDK／stripping 及三種實際事件 marker。八來源／八 profile
+> Animation 剝除維持 Foundation-only。詳見
+> [契約與驗收](../../Tests/Animation/clip-events-validation.md)。正式 state／graph／dispatcher／
+> schema／cook／catalog、反向事件、GPU 權威、實機／品質及完整 V2-M8 仍開放。
+
+> **✅ 原生命令延後提交所有權 — 限定雲端參考已驗收：**
+> RHI 採預設關閉的明確選入，最多64 份命令清單由固定容量佇列持有，輪詢實際 Vulkan fence／
+> D3D12 queue fence／Metal command buffer，完成後才回收。原有借用式 Submit 維持同步。
+> GPU Skinning、壓縮姿態取樣與五階段同步動畫只在明確啟用的裝置使用此路徑；結果擁有者先
+> 回收命令，再釋放資產。接受前拒絕與已接受但完成值不確定的保留／drain 分別處理。
+> 詳見[契約與驗收](../../Tests/Renderer/owned-submission-validation.md)。手動 Action `47409071444` 於 `93fdb93c`
+> 通過270 項一般加90 項專項、合計360 項，零選定跳過／失敗／錯誤；已獨立核對十組
+> source-bound ZIP／JUnit／SDK／Shader／所有權證據。Vulkan／DX12 原生輸出與 macOS
+> 編譯／離線 Metal 證據分開記錄。
+> 完整平行錄製、graph 持有的非同步回收、跨 Queue family／Timeline／Aliasing 與實機／完整 gate 仍開放。
+
+> **✅ RenderGraph 延後完成所有權 — 限定雲端參考已驗收：**
+> 明確選入的 ExecuteDeferred 回傳可搬移的最後 cohort 完成值與 graph 暫存貼圖擁有者。
+> 所有錄製工作先 join，再使用已准入的 RHI SubmitOwned；後續 callback 前只等一次完成值，
+> 每批最多64 份命令，先回收命令再釋放暫存資源。原有 Execute 維持同步。
+> graph／pool 結束、搬移／重試／析構／保留及取消／錯誤生命週期有獨立 portable 契約；
+> 實際像素與 Compute／WAW／Indirect 的 CPU 比對已於 `0669544a` 手動 Action `47415352226`
+> 通過276 項一般加116 項專項、合計392 項，零選定跳過／失敗／錯誤；已獨立核對十組
+> ZIP／source／recipe／JUnit／SDK／Shader／native／model 證據。
+> 詳見[契約與原生驗收](../../Tests/Renderer/deferred-graph-validation.md)。實機／Metal 裝置、
+> 原生 Queue family／Timeline／Aliasing、效能與完整平行錄製／V2-GFX gate 仍開放。
+
+> **✅ 帶遮罩的 CPU additive 姿態圖層 — 限定 Linux 原生參考已驗收：**
+> AdditivePoseMixer 持有最多16 層壓縮姿態／參考姿態／遮罩與512 關節，總樣本上限1,048,576。
+> 依作者順序疊加補償平移、最短 parent-local 旋轉差值與比例縮放；無效資產／輸入／結果不改舊綁定。
+> 實際角色 palette、慣性中斷、360 次 motor tick、碰撞／暫停／復原及1,024 組獨立矩陣比對
+> 已於 `504f588e` 手動 Action `47423679904` 通過280 項，零選定跳過／失敗／錯誤；
+> 已獨立核對四組 ZIP／source／recipe／JUnit／SDK／proof 與八份來源雜湊。四組 profile
+> 均提供九來源／八配置的 Foundation-only 與剝除證據。
+> 詳見[契約與原生驗收](../../Tests/Animation/additive-pose-validation.md)。GPU additive、
+> state／clock／event／cook／authoring、實機／效能及完整 M8 gate 仍開放。
+
+
+> **✅ 限定 GPU additive 雲端參考已驗收（2026-12-04）：**
+> 獨立且持有資料的參考姿態／遮罩 config，讓現有四綁定姿態合成程式新增一層 parent-local
+> 最短主旋轉 additive，保留原 nlerp 位元格式。獨立 Shader variant 與三後端在錄製前檢查完整 config 長度；
+> 可選 owner 以五階段／四相依完成壓縮 base／overlay 取樣、疊加、階層／palette 與蒙皮。
+> 實際58組 CPU 姿態／矩陣／法線／頂點比對、18組 raw 拒絕與118筆 owned command 回收已於
+> `b1230c0a` 手動 Action `47430757783` 通過282項一般加130項專項、合計412項，零選定跳過／失敗／錯誤。
+> 十組 ZIP／source／recipe／JUnit／SDK／Shader 已獨立核對，含五組實際 Apple Metal 離線編譯產物。詳見[契約與驗證](../../Tests/GpuSkinning/additive-pose-validation.md)。
+> 多層 GPU additive、正式時鐘／狀態／事件／歷史／cook／draw、實機／Metal 裝置／效能及完整 M8／GFX
+> 維持未完成。
+
+
+> **✅ Authored 角色播放 Linux 參考已驗收（2026-12-04）：**
+> 現有可選 AnimationIntegration bridge 新增64個明確由遊戲選擇的 clip、壓縮 TRS 時鐘、
+> incoming-only root／事件、可見慣性切換與單一實際 motor。Catalog 世代、嚴格 tick、
+> 零時間 bootstrap／seek／reset 及串流暫停維持交易邊界；palette／quota／motor 失敗保留
+> actor／歷史／時鐘／事件以供同 tick 重試。已準備解析式 Idle／Walk／Run、完整 palette、
+> 實際 yaw／碰撞、1,024 tick 重播、精確 catalog／sample／event 上限及八組 graph／裁切，
+> 已於 `026e1a3f` 手動 Action `47436143846` 通過286項，零選定跳過／失敗／錯誤；
+> 四組 ZIP／source／recipe／JUnit／SDK／proof 與九份來源雜湊均已獨立核對。詳見[契約與驗證](../../Tests/Runtime/authored-character-player-validation.md)。
+> 自動狀態條件／graph、marker／additive／retarget／GPU adapter、美術製作／cook、實機／效能
+> 與完整 V2-M8 維持未完成。
+
+
+> **✅ 具型別自動角色狀態 Linux 參考已驗收（2026-12-04）：**
+> 現有可選 bridge 在已驗收的 authored player 外編譯數字 ID 狀態／切換及 Bool／Float／Int64／
+> Trigger 條件。優先權／ID 排序、每個 ready 邊界最多一次切換、停留時間／非循環完成 gate、
+> 同 clip／self reentry 維持實際姿態／root／事件／motor 權責。僅完整 tick 成功才消耗 Trigger 並
+> 提交狀態；暫停／bootstrap／失敗保留待處理輸入與嚴格世代／tick／clone 契約。
+> 實際64／64／256／8 graph 上限、數值極值、回滾／碰撞與1,024 tick 獨立狀態／明確 player／
+> root／事件重播已於 `ab8faf22` 手動 Action `47440406468` 通過290項，零選定跳過／失敗／錯誤。
+> 四組 ZIP／source／recipe／JUnit／SDK／proof、十二份選定雜湊與八組實際三來源 bridge／裁切
+> graph 均已獨立核對。
+> 詳見[契約與驗證](../../Tests/Runtime/authored-state-machine-validation.md)。Blend／階層 graph、
+> normalized exit phase、marker／additive／retarget／GPU／compiler／cook／editor、實機／效能／
+> 非 Linux 與完整 V1／V2 動畫 gate 維持未完成。
+
+> **✅ 角色動畫遮罩加法層時鐘 — Linux 參考已驗收：**
+> 現有可選播放器／狀態機 bridge 擁有最多16個壓縮姿態／參考姿態／遮罩層，獨立循環／非循環時鐘、
+> 明確啟用權重／重啟及作者指定合成順序。分層目標與前史取樣先於視覺慣性修正及 CPU 骨骼矩陣；
+> 主動畫根運動／事件仍只經一次真實角色馬達。Hold／Seek／Reset／Clone，以及矩陣／事件配額／馬達
+> 拒絕皆共同暫存層時鐘、歷史、角色、狀態與 Trigger 提交。實際解析 TRS／五次曲線／矩陣、真實牆面、
+> 同 tick 重試及1,024步獨立重播，以及16層／512關節／共用1,048,576樣本界限均通過。
+> `482f399a` 手動 Action `47444105479` 通過全部294項，零選定跳過／失敗／錯誤。
+> 四組 ZIP／source／recipe／JUnit／SDK／proof、十五份選定雜湊與八組實際三來源 bridge／裁切
+> graph 均已獨立核對；見[契約與驗證](../../Tests/Runtime/authored-character-layers-validation.md)。
+> GPU／標記同步／完整混合圖／Cook／Editor、裝置／效能及完整動畫 gate 維持開放。
+
+> **✅ 全域狀態中斷與正規化退出政策 — Linux 參考已驗收：**
+> 明確全域／局部轉場共用確定性優先序／ID 排序，全域自我重入須明確啟用。退出 gate 於先前已接受的
+> ready 邊界，以包含進入偏移的未包裹來源進度判定，保留最多1,024循環的跨越；非循環於終點截停。
+> Bootstrap／Hold，以及 Trigger／狀態／加法層／播放器／馬達共同提交契約維持。實際精確邊界／
+> 跨循環／排序／重入／錯誤資料、真實配額／加法層重試及1,024步獨立狀態／根運動／姿態重播；
+> 已於 `60206570` 手動 Action `47446689290` 通過全部296項，零選定跳過／失敗／錯誤。
+> 四組 ZIP／source／recipe／JUnit／SDK／proof、十五份選定雜湊（含八份 state input）與實際
+> 八組 bridge／裁切 graph 均已獨立核對；見[契約與驗證](../../Tests/Runtime/animation-transition-policy-validation.md)。
+> 週期相位視窗、階層／完整混合圖／Cook／Editor、裝置與完整動畫 gate 維持開放。
+
+> **✅ Runtime 段落編輯與 IME bridge — Linux 參考已驗收：**
+> 現有可選 RuntimeTextLayout 借用 Runtime TextEditBuffer，整合字素安全的選取／替換／前後刪除，
+> 及 codepoint 範圍 IME 單次 undo 提交／取消。精確段落來源比對限制真實雙向／連字／換行點選；
+> 來源／邊界／游標／歷史共同暫存提交。保留單點插入／歷史與 Runtime 無 ICU／反向相依契約。
+> 實際真實字型／Unicode／IME／過期來源／解構、512步獨立編輯重播及4096 byte／1024 scalar／
+> 64筆歷史界限已於 `1df33e3c` 手動 Action `47450762774` 通過全部302項，零選定跳過／失敗／錯誤。
+> 四組 ZIP／source／recipe／JUnit／SDK／font／proof、二十五份選定雜湊與實際十組雙來源 layout
+> graph 均已獨立核對，見[契約與驗證](../../Tests/RuntimeTextLayout/paragraph-editing-validation.md)。
+> 視覺游標親和／選取與預編輯繪製、Rich Style、OS IME／裝置及完整 V2-M9 維持開放。
+
+> **✅ 擁有式段落編輯呈現 — Linux 參考已驗收：**
+> 目前編輯快照可投影預編輯文字而不提交；真實 shaping 群集邊界產生選取底色、明確雙向／換行／
+> 連字游標親和與預編輯底線，整合為單一擁有式索引 UiDrawData。白色／字形 ID、索引重排、
+> 繪製順序、實體裁切、配額／錯誤及字型／編輯器／buffer 解構生命週期維持 host／surface 權責。
+> 實際獨立原生度量及索引 Quad CPU 像素、雙向空隙／部分連字／預覽／生命週期／拒絕案例；
+> 已於 `6d58541a` 手動 Action `47454913365` 通過全部306項，零選定跳過／失敗／錯誤。
+> 四組 ZIP／source／recipe／JUnit／SDK／font／proof、二十八份選定雜湊與實際十組三來源／
+> private ICU／裁切 graph 均已獨立核對，見[契約與驗證](../../Tests/RuntimeTextLayout/edit-presentation-validation.md)。
+> GPU／顯示／OS IME、視覺鍵盤／Rich 屬性／換行選取標記及完整 V2-M9 維持開放。
+
+> **✅ Runtime 段落視覺導覽 — Linux 參考已驗收：**
+> 既有可選 RuntimeTextLayout 保留實際點選／移動的原生游標幾何，加入視覺左右／上下／實體行首尾、
+> 選取延伸／收合及垂直目標 X。精確重排回退、預編輯排除與呈現親和共用原生群集邊界，
+> 不修改來源／歷史。實際雙向／換行／連字／點選繪製／垂直、1024步重播及配額拒絕案例
+> 已於 `68980847` 手動 Action `47457804148` 通過310項，零選定跳過／失敗／錯誤。
+> 四組 ZIP／source／recipe／JUnit／SDK／font／proof、二十九份選定雜湊與實際十組三來源／
+> private ICU／裁切 graph 均已獨立核對，見[契約與驗證](../../Tests/RuntimeTextLayout/visual-navigation-validation.md)。
+> GPU／顯示／OS IME、Rich 屬性／平台鍵盤政策及完整 V2-M9 維持開放。
+
+> **✅ 預配置音訊 DSP 串鏈 — Linux 參考已驗收：**
+> 既有可選 AudioPlayback 擁有有界立體聲增益、RBJ 低／高通與峰值 EQ、連動壓縮／限制器及回授延遲，
+> 接到實際多聲部加總後、最終裁切前。Process 先驗證完整輸入，不配置／鎖定／IO；配置留在處理之外。
+> 32節點／16MiB延遲／4096 frame、歷史／reset／尾音／已消耗失敗與 output 所有的 reload hook
+> 保留事件／駐留／匯流排權責。獨立訊號／傳遞函數、1024次無配置及實際混音／reload／界限案例
+> 已於 `a6c051ff` 手動 Action `47461003127` 通過316項，零選定跳過／失敗／錯誤。
+> 四組 ZIP／source／recipe／JUnit／SDK／proof、三十九份選定雜湊與實際九組雙來源／無反向相依／
+> 可選裁切 graph 均已獨立核對，見[契約與驗證](../../Tests/AudioPlayback/dsp-validation.md)。
+> 實機音質／驅動、即時排程、完整圖形／自動化／空間音效與完整 V2-M9 維持開放。
+
+> **✅ 預配置音訊 DSP 路由圖 — Linux 參考已驗收：**
+> 既有雙來源可選 AudioPlayback 在串鏈與 ID 固定排序的立體聲 DAG 共用已配置節點核心；支援有號權重
+> 分支／合流／乾濕路徑，每節點每區間只推進一次，途中不做 float 裁切，處理時無配置／鎖定／IO。
+> 32節點／128連線／2228224 scratch byte／16MiB延遲、拓樸／可達性拒絕、擁有式串鏈↔圖替換及
+> 實際事件／匯流排／駐留／尾音／消耗失敗權責，已有獨立 scalar／1024步無配置重播、分塊／排列、
+> 界限與實際混音案例已於 `eddb21c5` 手動 Action `47463745918` 通過322項，零選定跳過／失敗／錯誤。
+> 四組 ZIP／source／recipe／JUnit／SDK／proof、四十份選定雜湊與實際九組雙來源／無反向相依／
+> 可選裁切 graph 均已獨立核對，見[驗證](../../Tests/AudioPlayback/dsp-graph-validation.md)。
+> 自動化／多輸入／卷積／空間音效、即時排程／實機音質及完整 V2-M9 維持開放。
+
+> **✅ 逐樣本 DSP 圖參數自動化 — Linux 參考已驗收：**
+> 既有已配置圖接受256筆有序區塊事件，調整增益／門檻／延遲濕度與回授／有號連線；有界1048576 frame
+> double 漸變可跨呼叫、從最後使用值中斷及明確取消／還原 authored 狀態。整批驗證先於 DSP／樣本
+> 變更及實際聲部游標消耗；固定暫存、已消耗輸出不重播及模式所有權保留事件／駐留權責。
+> 獨立 scalar／分塊／動態門檻／延遲／1024步無配置重播、完整事件與漸變界限及實際 PCM 失敗／重開
+> 案例已於 `27a15ebe` 手動 Action `47466303712` 通過328項，零選定跳過／失敗／錯誤。
+> 四組 ZIP／source／recipe／JUnit／SDK／proof、四十一份選定雜湊與實際九組雙來源／無反向相依／
+> 可選裁切 graph 均已獨立核對，見[驗證](../../Tests/AudioPlayback/dsp-automation-validation.md)。
+> 結構／濾波／Timeline／裝置自動化、卷積／空間音效／實機／即時排程與完整 V2-M9 維持開放。
+
+
+> **✅ Runtime Timeline 接入 DSP 播放 — Linux 參考已驗收：**
+> 既有可選 AudioPlayback 模組複製有界純量 Timeline 軌並綁定穩定 DSP 目標，提供播放／暫停／
+> 跳轉／循環、區間末樣本取樣、固定256事件整批准入與非循環末段部分區塊。
+> 混音消耗診斷讓輸出失敗仍只提交一次控制時間，無重播；不代表實機／全域時鐘或 PCM 跳轉。
+> Runtime 純取樣維持單一插值權威；實際雲端證據涵蓋真實 PCM、非整數鍵、分塊／循環、
+>1024次配置探測、metadata 上限與 reload 擁有權。見 [驗收](../../Tests/AudioPlayback/timeline-validation.md)。
+> 已於 `3dcd2344` 手動 Action `47469623193` 通過334項，零選定跳過／失敗／錯誤。
+> 四組 ZIP／source／recipe／JUnit／SDK／proof、四十六份選定雜湊與實際九組三來源／無反向相依／
+> 可選裁切 graph 均已獨立核對；其他 Timeline 軌、巢狀／區段／混合、裝置時鐘、實機／即時與完整 V2-M9 保持開放。
+
+
+> **✅ 有界 3D 空間聲部 profile — Linux 參考已驗收：**
+> 既有可選 AudioPlayback 模組擁有 listener／emitter 快照，將正規化方向、等功率聲像、
+> 反距離／最遠裁切／指向錐衰減與有界徑向 Doppler 接入真實 PCM 聲道增益與聲部游標速率。
+> 明確啟用的立體聲點音源先折成單聲道，Clear 恢復既有立體聲；listener 更新先暫存256份係數，
+> render 隨聲部 reload 複製／交換，沿用 event／手動或房間純量權威，於共享 DSP 之前混音。
+> 實際雲端驗收包含獨立幾何／速率 oracle、真實 PCM／失敗輸出／游標／reload、metadata 上限與
+>1024次配置探測；見 [驗收](../../Tests/AudioPlayback/spatial-validation.md)。
+> 已於 `afaa251b` 手動 Action `47471545631` 通過340項，零選定跳過／失敗／錯誤。
+> 四組 ZIP／source／recipe／JUnit／SDK／proof、五十份選定雜湊與九組實際四來源／無反向相依／
+> 可選裁切圖均已獨立核對。
+> HRTF／卷積／幾何遮蔽、高品質重取樣／平滑、多 listener／裝置時鐘、實機／即時與完整 V2-M9 保持開放。
+
+
+> **✅ 零延遲分段脈衝響應卷積 — Linux 參考已驗收：**
+> 既有 serial／DAG DSP 預備並擁有同取樣率單聲道或獨立立體聲1..65536幀 IR，
+> 以64 tap 直接 FIR 頭部加128點均勻分段 FFT 尾部，任意區塊維持零額外演算法延遲。
+> 總 buffer payload 預設16MiB／最高64MiB，與 delay／scratch 額度分離；ConvolutionWet 沿用
+> 步進／漸變／取消／重設及 Runtime Timeline，保留替換擁有權、共享 fanout、聲部結束後尾音與
+> 輸出失敗消耗不重播。實際原生獨立 FIR、FFT 邊界／完整最大 IR、1024次配置探測與真實 PCM／
+> Timeline／失敗驗收，見 [契約](../../Tests/AudioPlayback/convolution-validation.md)。
+> 已於 `e4f6d627` 手動 Action `47473740614` 通過346項，零選定跳過／失敗／錯誤。
+> 四組 ZIP／source／recipe／JUnit／SDK／proof、五十三份選定雜湊與九組實際五來源／無反向相依／
+> 可選裁切圖均已獨立核對。
+> IR 串流／交叉淡化／房間 sends、HRTF／效能／實機／即時與完整 V2-M9 保持開放。
+
+
+> **✅ Core Job DSP 圖／IR 準備 — Linux 參考已驗收：**
+> 既有可選 AudioPlayback 借用 Core JobSystem 準備複製且擁有的 DSP 圖／IR，以共用零配置
+> Inspect／Create 計畫統一准入與 footprint，最多八個在途請求、分離複製／預備額度。
+> 新請求成功接收才淘汰舊結果，取消／過期額度保留至 terminal 回收，保留64份有界終結紀錄；
+> 僅最新 Ready 在音訊擁有者執行緒明確套用，前後不推進聲部／輸出，不相容取樣率／執行緒可重試。
+> 實際受閘門控制 Core worker／最新結果／取消／拆除、實際卷積 PCM 與1024次準備／套用
+> 驗收，見 [契約](../../Tests/AudioPlayback/preparation-validation.md)。
+> 已於 `d80ee0e4` 手動 Action `47476224837` 通過352項，零選定跳過／失敗／錯誤。
+> 四組 ZIP／source／recipe／JUnit／SDK／proof、六十份選定雜湊與九組實際六來源／明確 Core 邊／
+> 無反向相依／可選裁切圖均已獨立核對。
+> IR IO／交叉淡化／房間 sends、HRTF／實機／即時與完整 V2-M9 保持開放。
+
+
+> **✅ 播放中預備 DSP 圖交叉淡化 — Linux 參考已驗收：**
+> 明確1..1048576幀線性逐樣本過渡，保留既有 graph／chain／bypass 與新圖歷史，只以固定
+>32768位元組複製舊處理器所需前綴；當前事件僅控制新圖。最多兩份處理狀態，忙碌淡化在轉移前
+> 拒絕且 Core Ready 可重試，舊狀態於混音／sink 返回後回收，包含輸出失敗消耗不重播；
+> 立即替換／重設／清除／serial 政策與 retiring payload 診斷均明確。實際獨立分塊／最大範圍／
+>1024次配置探測、已暖 delay→IR／漸變／尾音／失敗及真實 Core 重試驗收，
+> 見 [契約](../../Tests/AudioPlayback/fade-validation.md)。
+> 已於 `dc639925` 手動 Action `47478652446` 通過358項，零選定跳過／失敗／錯誤。
+> 四組 ZIP／source／recipe／JUnit／SDK／proof、六十三份選定雜湊與九組實際七來源／明確 Core 邊／
+> 無反向相依／可選裁切圖均已獨立核對。
+> IR IO／房間 sends／HRTF／實機／即時與完整 V2-M9 保持開放。
+
+
+> **✅ Core VFS 工作載入 WAV IR — Linux 參考已驗收：**
+> 共用 Runtime WAV 中繼資料／PCM 解碼，保留 GameplayAudio 正規化與解碼前駐留准入；
+> optional AudioPlayback 在單一 Core 工作內讀取、解碼並準備精確取樣率單／雙聲道 IR。
+> 編碼預設1MiB／上限4MiB、65536影格與有限±16係數，使用共用尺寸的保守輸入／預備預算，
+> 沿用 latest／取消／過期／歷史與擁有執行緒明確套用／淡化。結果擁有資料，可在卸載後使用；
+> 失敗不改現有 DSP／輸出／游標。無新 codec SDK／模組；
+> [契約與原生案例](../../Tests/AudioPlayback/impulse-validation.md) 已於 `52207bdd` 手動 Action
+> `47481636611` 通過364項，零選定跳過／失敗／錯誤。四組 ZIP／source／recipe／JUnit／SDK／proof、
+> 七十一份選定雜湊（十九份 IR 輸入）、九組實際八來源／明確 Core 邊／無反向相依／可選裁切圖
+> 及共用 Runtime WAV 來源存在性均已獨立核對。
+> 漸進長 IR 串流、房間 sends／HRTF、實機／即時／效能與完整 V2-M9 保持開放。
+
+
+> **✅ 四路房間 auxiliary send／return — Linux 參考已驗收：**
+> 既有 Runtime 聲音保存 dry／四路 send 係數，在共用 bus／房間／空間化增益後分流；固定
+>131072位元組 send 緩衝供擁有的預備 return 圖，再進主 DSP／最終裁切。槽位0..3採正規化圖輸出
+> 與明確0..16 return 增益，靜音／零輸入仍推進尾音。總計16MiB delay／64MiB IR／8912896位元組
+> scratch 准入及擁有執行緒／取樣率／指標強保證，透過 ApplyLatestAuxiliary 沿用 Core Ready 結果。
+> reload 的 send 隨聲音、hook 隨輸出；失敗已消耗區間不重播。
+> [契約／原生案例](../../Tests/AudioPlayback/auxiliary-validation.md) 已於 `871185aa` 手動 Action
+> `47483695762` 通過370項，零選定跳過／失敗／錯誤。四組 ZIP／source／recipe／JUnit／SDK／proof、
+> 七十四份選定雜湊（十六份 auxiliary 輸入）與九組實際九來源／明確 Core 邊／無反向相依／可選裁切圖
+> 均已獨立核對；無新 SDK／模組／反向相依。
+> HRTF／漸進串流／aux 淡化／場景接線、實機音質／效能／即時與完整 V2-M9 保持開放。
+
+
+> **✅ 原生提交完成 Timeline — 雲端參考已驗收：**
+> 預設 OFF 的明確嚴格准入，選用實際 Vulkan core1.2／KHR timeline semaphore、既有 D3D12 queue
+> fence 或 Metal shared event，提供相同 owned submission／RenderGraph 完成值。保留64槽有序擁有、
+> SubmitOwned 無隱含 CPU 完成等待、完成後 allocator 重用及先命令後圖像回收；計數器顯示原生來源／
+> signal／query／wait 請求，不宣稱重疊效能。
+> [原生／模型／圖案例](../../Tests/Renderer/native-timeline-validation.md) 已於 `a827acae` 手動 Action
+> `47488982421` 通過372一般加148專項、合計520項，零選定跳過／失敗／錯誤。十組 ZIP／source／recipes／
+> JUnit／SDK／shader／proof 與一百零六份選定雜湊（十七份共用輸入）已獨立核對。
+> 四組 Vulkan／lavapipe、DX12／WARP 已取得實際原生輸出；macOS C++／離線 Metal 與裝置驗收分開。
+> 無新 SDK／模組／反向相依或廣泛功能 gate；獨立 queues／families／GPU waits／aliasing、完整平行／
+> V2-M3／V2-GFX 及實機／Metal 裝置／效能 gate 保持開放。
+
+
+> **✅ RenderGraph GPU 順序 DAG — 雲端參考已驗收：**
+> 明確啟用的 deferred-only `GpuOrdered` 模式，僅限能力已准入、共用一條原生 Queue 的 Graphics／Compute。
+> 最多六十四個 pass 依相依順序錄製／提交，中途不等待 CPU 完成；預設 CpuWait callback 與同步 Execute 保留。
+> 容量不足拒絕；錯誤或取消會排空已接受工作後再釋放資源。最終 execution owner 先回收命令再釋放暫存紋理。
+> 模型、原生色彩像素與 compute→indirect CPU oracle 已備妥，
+> [驗證](../../Tests/Renderer/gpu-ordered-graph-validation.md) 已於 `353a296d` 手動 Action `47491653160`
+> 通過374一般加162專項、合計536項，零選定跳過／失敗／錯誤。四組 Vulkan／lavapipe、DX12／WARP 實際執行，
+> 兩組 macOS 編譯／離線 shader 已通過。十組 ZIP／source／recipes／JUnit／SDK／shader／proof
+> 與一百零六份選定雜湊（十七份共用輸入）已獨立核對；來源綁定 receipt 保留原始證據。
+> 獨立 Queue／family／GPU 等待／Aliasing、完整平行／效能與實機 gate 維持開放。
+
+
+> **✅ 依完成權杖回收的暫存紋理池 — 雲端參考已驗收：**
+> 可選 deferred-only、owner thread 紋理池，依尺寸／格式精確重用 RGBA8／BGRA8，限制六十四張與邏輯位元組。
+> 首次 Graphics RenderTarget 寫入替換內容，依已保存的原生狀態修正本次執行的首次 barrier。
+> GPU 完成且 owner 回收命令後才歸還 lease；facade 提前銷毀、容量拒絕、失敗丟棄／排空失敗隔離與僅清理
+> 閒置資源的 Trim 保留生命週期。預設配置不變。模型與原生重複影格像素／快取／狀態
+> [驗證](../../Tests/Renderer/texture-pool-validation.md) 已於 `7ad04fb7` 手動 Action `47494490358`
+> 通過376一般加172專項、合計548項，零選定跳過／失敗／錯誤。四組 Vulkan／lavapipe、DX12／WARP 實際執行，
+> 兩組 macOS 編譯／離線 shader 已通過。十組 ZIP／source／recipes／JUnit／SDK／shader／proof
+> 與一百零六份選定雜湊（十七份共用輸入）已獨立核對；來源綁定 receipt 保留原始證據。
+> 不宣稱 heap Aliasing、獨立 Queue／family／GPU 等待、完整平行／效能或實機驗收。
+
+
+> **✅ 圖內暫存紋理生命週期重用 — 雲端參考已驗收：**
+> 明確啟用 deferred pooled 重用，依相容格式與不重疊區間映射邏輯 ID 至實體紋理；晚到讀取／區間重疊／
+> 匯入資源不合併，未使用 ID 不配置。按首次使用與 ID 決定配置順序，本次 barrier 追蹤實體狀態與 Queue。
+> 實體衝突會分批錄製，不同實體仍可平行；每個實體 lease 僅歸還／丟棄／隔離一次。預設與 compiled plan 不變。
+> [模型／原生驗證](../../Tests/Renderer/transient-lifetime-validation.md) 已於 `0cece817` 手動 Action `47497297227`
+> 通過378一般加182專項、合計560項，零選定跳過／失敗／錯誤。四組 Vulkan／lavapipe、DX12／WARP 實際執行，
+> 兩組 macOS 編譯／離線 shader 已通過。十組 ZIP／source／recipes／JUnit／SDK／shader／proof
+> 與一百零六份選定雜湊（十七份共用輸入）已獨立核對；來源綁定 receipt 保留原始證據。
+> 這是同一紋理物件的重用，不是不同資源共用 Heap；完整 GFX／獨立 Queue／實機 gate 維持開放。
+
+
+> **✅ 依序原生 Queue 切換 — 雲端參考已驗收：**
+> 嚴格預設關閉，要求原生 Timeline。D3D12 Direct／Compute Queue 以 GPU Fence 等待銜接並使用真正 Compute list；
+> Vulkan 僅准入同一 Graphics／Compute Family 的兩條 Queue，否則明確拒絕；Metal 使用兩條 Queue，事先保留
+> 等待命令，於已錄製工作前提交。全域完成維持有序前綴，涵蓋私人操作／Compute-last idle、owning 回收與
+> 圖相依，中途不轉為 CPU 等待。Compute 限 buffer 工作；預設仍為單 Queue。
+> [驗證](../../Tests/Renderer/native-queue-validation.md) 已於 `44e8b597` 手動 Action `47501306686`
+> 通過 380 項一般加 196 項專項、合計 576 項，零選定跳過／失敗／錯誤。兩組 D3D12／WARP 實際執行原生 Queue；
+> 2 組 Vulkan 明確拒絕不可用的第二條 Queue（僅能力證據），兩組 macOS 編譯／離線驗證通過。
+> 十組 ZIP／source／recipes／JUnit／SDK／shader／proof 與一百零六份選定雜湊（十七份共用輸入）已獨立核對。不同 Family／Copy Queue／無序 GPU 重疊、Heap Aliasing／
+> 完整 GFX／實機／效能 gate 維持開放。
+
+
+> **✅ GPU 動畫原生 Compute 接線 — 雲端參考已驗收：**
+> Skinning、姿態取樣與 sampled／nlerp／additive 階層變形，僅在借用裝置明確啟用嚴格原生 Queue
+> 切換時使用真正 Compute list；預設 Graphics 路由、既有 Buffer 相依、結果擁有權回收與播放器時鐘
+> 交易性維持。正式 Dispatch 不新增 CPU 等待／讀回，後續 Graphics 消費沿用同一有序完成串流。
+> [驗證](../../Tests/GpuSkinning/native-compute-queue-validation.md) 已於 `13b1fe78` 手動 Action `47503122898`
+> 通過 380 項一般加 212 項專項、合計 592 項，零選定跳過／失敗／錯誤。兩組 D3D12／WARP 實際執行四組 Compute CPU 比對／防護；
+> 2 組 Vulkan 明確拒絕不可用能力（僅能力證據），兩組 macOS 編譯／離線通過。
+> 十組產物身分與一百一十一份選定來源雜湊（十九份動畫輸入）已獨立核對。
+> 未變更 SDK／模組／ABI，無序重疊、不同 Family／Copy／Texture Compute、實機／Metal GPU／效能／完整 M8／GFX 維持開放。
+
+
+> **✅ 壓縮 Root 平移提取與角色接線 — 雲端參考已驗收：**
+> 明確 BuildFromPoseStorage 將第零關節的量化端點提取為既有 owning 平移曲線，單幀產生靜止曲線。
+> 角色 Clip 預設仍使用 SeparateTrack；明確選用壓縮提取時拒絕雙重／未知權限，於 Bind 暫存衍生的
+> 不可變曲線。Tick 沿用單一真實 Motor／Controller、Yaw、原地視覺、incoming events、慣性歷史、
+> 串流暫停與同 tick 失敗回復；狀態機／Clone 重用 Catalog。
+> [驗證](../../Tests/Animation/compressed-root-validation.md) 已於 `3f511c21` 手動 Action `47505459492`
+> 通過 384 項一般加 212 項專項、合計 596 項，零選定跳過／失敗／錯誤。兩組 Linux client 執行
+> 原始量化位元／2048 區間／完整 Sample／Warp 與 2048 次真實角色碰撞比對；headless 維持剝除，
+> 四組一般 Profile 皆通過八組設定圖。GPU 回歸與 macOS 編譯／離線 Metal 獨立通過。
+> 十組產物身分與一百二十一份來源雜湊（二十份提取輸入）已獨立核對。無新增 SDK／模組／相依／穩定 ABI／格式；
+> 根旋轉、反向／GPU、正式 Cook／Warping、實機／效能與完整 V2-M8 維持開放。
+
+
+> **✅ CPU Motion Matching 特徵烘焙 — 雲端參考已驗收：**
+> 既有可選模組新增受限 CPU 烘焙器，將壓縮原地階層姿態、向後關節相對速度與 clamp／unwrap
+> Root 軌跡產生為既有加權 PoseDatabase。Layout／Schema／資料表交易式擁有；查詢分別移除各幀
+> Root 原點，float32 時間遵守播放邊界，來源／工作量上限拒絕時保留原資料與借用 View。
+> [驗證](../../Tests/MotionMatching/feature-bake-validation.md) 已於 `de4a23dd` 手動 Action `47509464366`
+> 通過 390 項一般加 224 項專項、合計 614 項，零選定跳過／失敗／錯誤。原始位元／解析／容量 CPU
+> 測試通過兩組 Linux client 與六組 Linux／Windows／macOS 專項；兩組 client 執行產生資料表／2048 次
+> 真實角色碰撞比對。四組一般 Profile 通過十組兩來源 matching 與十二組角色設定圖；GPU 回歸／
+> 離線 Metal 證據獨立保留。十組產物與一百三十九份來源雜湊（二十八份輸入）已獨立核對。無新增 SDK／模組／穩定 ABI／Cook 格式；正式 Cook、
+> 旋轉／品質／訓練／GPU、實機／效能與完整 MotionMatching／V2-M8 維持開放。
+
+
+> **✅ Motion Matching 特徵資料包 — 雲端參考驗收通過：**
+> NXMF1 新增有版本／容量限制的小端序資料、整包 CRC、標準資料表指紋、複製的骨架／來源識別，
+> 並以交易式 Load 及播放／角色 BindBaked 核對實際來源。
+> [驗證](../../Tests/MotionMatching/feature-packet-validation.md) 已於 `58960fe6` 手動 Action `47512838567`
+> 通過640項必要執行（398一般＋242focused），零選取skip／failure／error。八組CPU環境通過獨立跨程序
+> 檔案／位元組／雜湊及65536筆資料；兩組Linux client通過載入後2048步角色／物理回放。四組一般環境
+> 通過裁剪、十組雙來源Matching與十二組角色graph；GPU回歸／離線Metal分開記錄。十份artifact身分與
+> 141筆標準來源雜湊（30筆資料包輸入）已獨立核對。既有 NPS1、模組邊界與穩定 C ABI 不變；正式 cook／認證、
+> GPU、品質、實機／效能與完整 Motion Matching／V2-M8 仍開放。
+
+
+> **✅ Motion Matching 即時查詢觀測 — 雲端參考已驗收：**
+> 來源核對後擁有骨架／Layout／Schema，從實際 Local TRS／全域階層觀測產生根相對關節位置與實測速度，
+> 接上呼叫端期望軌跡。零時間／Reset 與不可倒退的觀測 tick 有明確政策；owning 查詢與獨立 Clone 可在
+> 角色／Motor 失敗時暫存後捨棄。[驗證](../../Tests/MotionMatching/feature-observer-validation.md) 已於
+> `7fcea7cb` 手動 Action `47515663604` 通過658項必要執行（404一般＋254focused），零選取跳過／失敗／錯誤。
+> 八組CPU通過獨立階層純量／1024觀測間隔／512關節上限／歷史／Clone；兩組Linux client通過載入後
+> 2048次實際角色姿態回饋／物理、獨立查詢組合與暫存觀測／Motor失敗同tick重試。十份產物身分與
+> 142筆標準來源雜湊（31筆觀測輸入）已獨立核對；四組一般環境裁剪／十組雙來源Matching／十二組角色
+> graph維持，GPU回歸／離線Metal分開記錄。
+> 既有模組／格式／穩定 ABI 不變；朝向／品質、正式整合、GPU、實機／效能與完整 Motion Matching／V2-M8 仍開放。
+
+
+> **✅ Motion Matching 觀測角色擁有式 Runtime — Linux雲端參考已驗收：**
+> 既有可選整合模組將可見姿態觀測、查詢、播放／歷史、事件與實際 Root Motion Motor 以單一交易提交。
+> 明確 Seed／Reset、相容的觀測／播放間隔上限與獨立 Raw／Owned Clone，保留 Tick 邊界與來源釋放生命週期。
+> [驗證](../../Tests/MotionMatching/observed-character-validation.md) 已於 `9f0fcaa9` 手動 Action `47518692637`
+> 通過662項必要執行（408一般＋254focused），零選取跳過／失敗／錯誤。兩組Linux client通過實際載入資料包／
+> 2048幀獨立純量查詢／擁有式角色／物理回放、生命週期／Seed／Tick／Clone／Reset／512關節，以及自動查詢／
+> Motor／事件配額失敗回復與同Tick重試。四組一般環境裁剪／十二組單來源整合Graph維持。十份產物身分與
+> 143筆標準來源雜湊（32筆角色輸入）已獨立核對。Focused CPU／GPU／離線Metal回歸分開計算，不代表此Runtime擁有者執行。
+> 格式／模組／穩定ABI不變；品質、導航／Action／正式協調、GPU、實機／效能與完整V2-M8仍開放。
+
+
+> **✅ Runtime NavMesh Tile 版本更新 — Linux雲端參考已驗收：**
+> 固定 Cell／Tile ID 對應可整批驗證嚴格遞增的新版本，立即遮蔽舊駐留幾何，保留原始待處理Key並逐步
+> 取消／回收／載入最新版本。既有每幀兩項／八筆工作／32駐留上限、失敗世代、來源生命週期與Tick邊界維持。
+> [驗證](../../Tests/Runtime/navmesh-revisions-validation.md) 已於 `f72e2221` 手動 Action `47523416720`
+> 通過666項必要執行（412一般＋254focused），零選取跳過／失敗／錯誤。兩組Linux client通過實際檔案／Core／
+> Runtime／Follower／查詢世代、執行中與已完成舊工作、最新版本合併／失敗回復，以及256目錄／八筆飽和工作／
+> 32駐留版本回收上限。四組一般環境維持八組導航／裁剪Graph。十份產物身分與167筆標準來源雜湊
+> （31筆版本輸入）已獨立核對。Focused Windows／macOS回歸未執行此Runtime擁有者；NXNM／模組／穩定ABI不變，跨Tile整批／
+> 碰撞版本協調、正式部署、實機與完整V2-M7仍開放。
+
+
+> **✅ 角色權威擁有式 Runtime — Linux雲端參考已驗收：**
+> 既有單來源可選NetworkIntegration接管同Epoch連續指令接納、Host Tick／碰撞版本邊界、暫存實際Motor
+> 狀態／Ack，以及明確初始／Idle／Heartbeat Correction。無效／重複／跳號／舊指令與數值模擬失敗不消耗
+> 狀態或Tick；已接納串流Hold確認序號但不追補移動。Snapshot／結果擁有資料；Host排程／認證／世界版本
+> 斷言維持明確。[驗證](../../Tests/Runtime/character-authority-validation.md) 已於 `e2cc8667` 手動 Action `47525400456`
+> 通過672項必要執行（418一般＋254focused），零選取跳過／失敗／錯誤。兩組Linux client通過2048幀延遲
+> 預測／原始Motor回放、交易失敗／同Tick回復／識別上限與實際UDP／DTLS應用層重播／跳號拒絕與連續回復。
+> 四組一般環境保留八組可選／裁剪Graph；十份產物身分與186筆標準來源雜湊（26筆權威輸入）已獨立核對。Focused Windows／macOS未執行此擁有者。傳輸／編碼／模組／穩定ABI不變；
+> 無渲染權威物理Host、Jolt／歷史Rollback、非Linux／實機／正式部署與完整V2-M6仍未完成。

@@ -1,0 +1,246 @@
+# Runtime and AI integration
+
+This optional module links AI and Runtime without adding a reverse dependency to either. The
+existing IntentAdapter projects AI intent into the character motor. `NavMeshCellStreamer` also
+requires `NEXORA_ENABLE_LARGE_WORLD`; its source/test are stripped when that feature is disabled.
+
+## Bounded asynchronous goal coordination
+
+With Large World enabled, `NavMeshCharacterNavigation` owns up to 64 registered agent goals and
+followers, one NavigationQueryScheduler with a shared 1..32 dispatch/outstanding budget, and at
+most 64 query tickets **including cancelled/orphaned tickets until terminal results are drained**.
+Use one coordinator per navigation/world and one borrowed Core pool lifetime. The navigation/world
+and pool must outlive the coordinator. Workers
+own only existing scheduler snapshots/results, never this owner or borrowed character pointers.
+Destruction requests cancellation without waiting; retire pool work before unloading module code.
+AI remains Core-only, Runtime gains no reverse dependency, and the existing eight configured
+source graphs also require this source only when bridge/Large World/Runtime are present.
+
+`SetGoal` copies a finite world point within ±1,000,000 for a unique nonzero agent ID. Same goals
+are no-ops. Changed goals cancel old work and movement but retain the old query ticket; latest
+demand coalesces until that ticket actually terminates. `ClearGoal`, `Remove` and `Retry` preserve
+this work accounting too. Remove/re-add cannot inherit a prior request identity. Retry explicitly
+clears the unreachable/failed latch and cancels an active path/query; no setter moves an actor.
+
+After host StreamingManager/streamer synchronization, call `Update` once per increasing tick with
+at most 64 distinct registered IDs and distinct nonnull borrowed actor pointers, common immutable
+physics/controller, running pool, seconds in (0,.25] and valid follower settings/finite bounded
+actor position/velocity. Pool replacement, repeated/backward ticks or invalid/aliased batches
+refuse before collection or actor/clock mutation. Missing batch agents cancel/suspend followers
+while retaining their goals; host holds their actors while omitted. Input pointers are not retained.
+Standard allocation exceptions retain ordinary C++ behavior, not whole-frame transactionality.
+
+Update nonblockingly collects old jobs, checks request/goal/world identity, then follows or admits
+fresh work from actual ready feet. All queries own a canonical deny-all action policy. Only that
+exact policy may be projected to an untagged surface corridor, which the follower then fully
+validates against actual faces/portals/demand; a connector cannot become a walk. There is no
+synchronous path search, source synchronization/read, internal thread, callback or blocking wait.
+Dispatch happens after actor processing; even fast jobs publish on a later accepted Update.
+
+Idle/Planning/WaitingForNavigation/Unreachable/Failed frames hold position and clear velocity.
+Planning includes queue backpressure and obsolete work awaiting collection. Unreachable/failed
+results latch by actual start node, goal node/point and world generation; unchanged keys do not
+submit every frame. A changed goal/node/generation or explicit Retry allows fresh work. Stale,
+missing/demand-retired or deviated active paths hold and automatically request a fresh path.
+Following exposes the existing follower's Arrived/Paused/WaitingForCollision/Blocked/movement
+states. Collision readiness remains host-supplied and applies to actual following; planning holds
+do not assert collision readiness. Per-agent motor math refusal is Rejected with no movement by
+that actor; already accepted batch work/other agents are not rolled back. No root-motion, action,
+avoidance or physics mutation is inferred; host owns occupied pins and movement authority.
+
+Goal lookup, current geometry projection, graph snapshot/copy, result validation and follower
+funnels are synchronous bounded caller work outside the streamer's work-count budget. These
+counts do not promise milliseconds, allocations or production crowd scale. ✅
+[Actual worker/goal/motor/backpressure validation](../../Tests/Runtime/navmesh-navigation-goals-validation.md)
+passed both selected Linux client modes at `480a7f43` in [manual Cloud Action 47335750232](https://github.com/jimlee1972/Nexora/actions/runs/47335750232);
+all four passed 218 required executions with zero skips/failures/errors. The
+[source-bound receipt](../../Tests/Hardening/navmesh-goals-native-acceptance-2026-12-04.json)
+retains actual successful jobs and verified artifact/SDK identities. Production movement quality,
+root-motion/action orchestration, physical/non-Linux and full V2-M7 remain open.
+
+## Owning surface-to-character follower
+
+With Large World enabled, `NavMeshCharacterFollower` binds to one `NavMeshCellStreamer` lifetime
+and owns a copied, fully demand-validated surface corridor and a `StandardCharacterMotor`.
+`Adopt(path,start,goal)` performs no search; the host obtains a Completed path from the existing
+Core query scheduler. Invalid/stale/unselected, policy-bearing and off-mesh action paths refuse
+without replacing the old corridor. The host must retain the navigation owner and module code
+until the follower is destroyed. Actor, immutable physics and controller remain host-owned.
+
+`Tick(actor,seconds,physics,controller,tick,settings,collision_ready)` is caller-thread and
+non-reentrant. It accepts strictly increasing tick IDs, seconds in (0,.25], speed in [0,5] and
+arrival distance in (0,1]. Position and velocity must be finite within ±1,000,000. Invalid input
+or non-finite/bounded motor math returns nullopt with no actor, cursor, motor or clock mutation.
+Adopt and Cancel never reset accepted tick identity; create a fresh owner for replay clock reset.
+
+Every accepted tick revalidates the remaining corridor from the **actual feet position**, including
+current generation and mapped/selected/ready admission, and recomputes its surface funnel. It
+requests at most speed×seconds toward the first subsequent waypoint, stops at that waypoint and
+spends no leftover distance around a corner. The normal motor retains gravity, ground snap, step
+and collision resolution; there is no root-motion override, direct transform write or physics
+mutation. Motor/controller settings must satisfy their existing contracts. Only actual resolved
+position advances the face cursor, and only within the prefix reached by the planned surface
+step. Collision correction cannot select an unrelated later overlapping floor/loop. External
+teleports off the current face require a fresh valid Adopt; no automatic shortcut/search occurs.
+
+Accepted holds clear actor velocity without displacement or physics queries: Idle after Cancel,
+NeedsPath for stale/missing/deviated/unselected surfaces, Paused at zero speed, Arrived within the
+3D arrival distance, or WaitingForCollision for explicit host collision unavailability (also marks
+StreamingPending). Navigation geometry readiness never implies collision readiness. Blocked
+reports an actual motor tick whose horizontal collision displacement is zero; retries resume from
+actual position and never advance by requested distance. Arrived movement clears velocity to avoid
+release drift. A movement result is present only for an actual motor tick; holds consume tick IDs.
+Callers must not run another movement owner on the same actor/tick, and retain gameplay authority
+over cancellation, replanning, action execution, occupied-cell pins and collision readiness.
+
+Full corridor validation/funnel/copy and bounded candidate location run synchronously outside the
+query scheduler and streamer's work-count budgets, up to32×512 faces. There is no millisecond or
+allocation promise, internal thread, callback, job submission or I/O. AI remains Core-only and
+Runtime gains no AI dependency. Source is stripped with Large World; all AIIntegration source is
+stripped with the bridge or Runtime/headless closure. Eight actual configured source graphs verify
+this (Shipping Dedicated content still retains the CPU bridge unless HEADLESS is selected);
+the boundary is checked in manual native CI. ✅ [Follower validation](../../Tests/Runtime/navmesh-character-follower-validation.md)
+passed both selected Linux client modes at `63ddb3d0` in [manual Cloud Action 47332033079](https://github.com/jimlee1972/Nexora/actions/runs/47332033079);
+all four passed 216 required executions with zero skips/failures/errors. The
+[source-bound receipt](../../Tests/Hardening/navmesh-follower-native-acceptance-2026-12-04.json)
+retains actual successful jobs and verified artifact/SDK identities. Production locomotion quality/
+avoidance, animation/root-motion/action handoff, physical devices and full V2-M7 remain open.
+
+## Residency-driven cooked navigation
+
+The owner supplies one fixed mapping of 1–256 unique nonzero Runtime cell IDs and cooked
+tile IDs, with copied initial revision keys. Explicit UpdateRevisions advances keys as described below. Tile IDs/revisions obey the existing NXNM profile. Cell-to-tile association, geometry
+coordinates and trusted content ownership are caller/cook assertions; no automatic origin
+conversion, authenticity, Recast import or dynamic catalog revision is inferred. Replacing the
+owner requires retiring its source jobs and replacing its query scheduler/world lifetime too.
+
+Call the real `large_world::StreamingManager::Update` first, then `Synchronize(manager,jobs,tick)`
+once per strictly increasing tick with a running Core pool. Pool Start/Stop must not overlap
+calls to this owner; a stopped pool refuses the frame before admission or mutation. Partial
+Runtime budget refusal is valid: the adapter uses
+actual granted residency, not rejected raw source demand. Occupied cells rank first, followed by
+Full/Hlod residency, Runtime priority, distance to occupied-cell centres and ascending cell ID.
+With no occupied cells the distance tie is zero. At most 32 tiles are selected; lower-ranked
+demand is reported as deferred. More than 32 occupied mapped cells, missing registered cells,
+an unbound catalog or repeated/backward ticks refuse the frame before mutation. A false return
+retains the previous frame; the caller must hold new navigation until synchronization succeeds.
+
+Successful frames can still be loading or failed. `IsReady` means selected navigation geometry,
+not Full Runtime collision/resource readiness. The character motor retains movement, collision
+and streaming-pending authority. Use the adapter's `Locate` and `Resolve`: both reject unselected
+tiles immediately, including those still physically present during bounded retirement. Resolve
+also checks the generation and at most 32×512 path nodes before delegating surface validation;
+it then uses StreamedNavMesh::ResolveFunnel, retaining actual terrain slope breaks while removing
+centre/midpoint detours. It starts no path search. The query scheduler retains its own snapshot/work
+budget. ✅ [Funnel validation](../../Tests/AI/navmesh-funnel-validation.md) passed both selected Linux client
+link modes; all four profiles passed the independent analytic/surface cases.
+
+Each accepted frame cancels obsolete loads before collection, unloads at most two tiles, collects
+at most two terminal publications, and admits/dispatches at most two new loads. There can be
+four bounded topology rebuilds (two unloads plus two publications); these are work-count bounds,
+not a measured millisecond guarantee. Physical residents plus selected pending publications fit
+the 32-tile quota. Cancelled jobs continue counting toward the existing eight-work bound until
+collected, so fast demand changes can defer admission without overbooking or resurrecting a tile.
+There is no caller-thread tile read, internal thread, wait/join, callback or transform mutation.
+
+Failed/rejected loads latch per cell; `RetryFailed(cell)` is an explicit content-ready retry.
+Cancelled loads do not latch failure. This avoids per-tick missing-file retry storms. Metrics
+describe the last accepted frame; `pending` includes cancelled/uncollected work, and `deferred`
+counts quota-excluded demand. Validation refusal preserves the frame; standard allocation
+exceptions retain ordinary C++ behavior rather than a whole-frame rollback guarantee.
+
+All methods and borrowed metrics/mesh references are caller-thread and non-reentrant. Workers
+own only the existing streamer's immutable source/key/result state. Destruction cancels without
+waiting; stop/retire pool work before unloading module code. There is no HLOD-to-collision policy,
+automatic content publication, dynamic carving or production graph acceptance. Explicit revision
+replacement is scoped separately below.
+
+✅ Selected Linux native validation passed on both client link modes at source `fb26d3b8` in
+[manual Build 47156396622](https://github.com/jimlee1972/Nexora/actions/runs/47156396622). See the
+[actual Runtime/Core/file cases and source-bound receipt](../../Tests/Runtime/navmesh-cell-streaming-validation.md).
+Full production V2-M7 and physical-device acceptance remain open.
+
+
+## Explicit off-mesh route handoff
+
+After BindCells, SetOffMeshLinks copies only catalogs whose endpoint tile IDs belong to that bound
+Runtime catalog. It is an explicit caller-budgeted topology rebuild outside the existing Synchronize
+work-count limits. No active load or query worker borrows the catalog/owner. Changing links advances
+mesh generation; late old query results remain stale. Dormant links activate when both endpoint
+surfaces load and retire when either unloads.
+
+ResolveRoute checks current generation and at most16,894 actual graph nodes; each face and connector
+must belong to a selected/ready tile before delegating the typed surface/action resolver. It rejects
+unselected endpoints immediately even while their physical tiles remain resident. The existing
+Resolve stays surface-only and refuses action paths. Gameplay alone decides whether/when/how to
+execute the opaque traversal action; this owner never moves a character or flattens a gap into a
+walk. [Native worker/file/residency route validation](../../Tests/AI/navmesh-offmesh-validation.md)
+passed ✅ both selected Linux client link modes; all four profiles passed graph/action/snapshot
+cases. Agent ability/collision/animation, clearance/cooking/obstacles and full V2-M7 remain open.
+
+
+The policy-aware ResolveRoute overload additionally requires the exact canonical per-query action/
+cost snapshot retained in NavigationPath, then delegates actual action rechecks. It still validates
+every node's mapped/selected/ready tile, including connectors awaiting physical retirement. A changed
+ability/cost cannot consume an old path even without a mesh generation change. Filtered queries must
+use this explicit overload; the legacy overload refuses policy-bearing paths. The host copies a
+NavigationTraversalPolicy into NavigationQueryScheduler::Submit and resubmits/cancels on ability
+changes. No physics/action execution is implied. [Native Runtime policy validation](../../Tests/AI/traversal-policy-validation.md)
+passed ✅ both selected Linux client link modes; all four profiles passed standalone policy/metadata/
+Core cases. Full production V2-M7 remains open.
+
+
+`NavMeshCellStreamer::SetBlockers` forwards the owning [conservative availability overlay](../AI/README.md#conservative-dynamic-availability-overlay)
+only after `BindCells`. It can be set before file publication and persists across later loads. This
+is a caller-budgeted synchronous graph rebuild outside `Synchronize` work-count limits; it leaves
+the previous frame's metrics unchanged. `IsReady`/`Metrics().ready` describe selected resident
+**geometry**, even when every face in a tile is blocked. Query/consumer admission independently
+requires active faces and the current generation. Clearing blockers never bypasses mapped/selected/
+ready demand during bounded physical retirement. Hosts provide clearance-expanded bounds and
+actual movement/physics authority. ✅ [Overlay and real Runtime tests](../../Tests/AI/navmesh-blockers-validation.md)
+passed both selected Linux client modes at `550d3954`; all four profiles passed the 210-case
+matrix in [manual Action 47327603679](https://github.com/jimlee1972/Nexora/actions/runs/47327603679), zero skips/failures/errors.
+
+The optional [one-bake NavMeshCook atlas](../NavMeshCook/README.md#one-bake-exact-seam-tile-atlas)
+can supply matching NXNM files for an explicitly aligned Runtime cell catalog. This owner gains
+no cooker/SDK dependency: the host supplies immutable keys and excludes reported empty cells.
+Bit-identical cooked seams do not bypass mapped/selected/ready node admission or generation
+checks. [Actual cooked atlas/Runtime retirement validation](../../Tests/NavMeshCook/atlas-validation.md)
+passed ✅ both selected Linux client link modes at `8524a9fe`; all four profiles passed
+standalone native/Core/streamer/query atlas cases (206 required executions total). Production world
+catalog and full V2-M7 remain open.
+
+
+## Explicit Runtime tile revision replacement
+
+`UpdateRevisions(replacements)` validates the whole1..256-item batch before scalar publication:
+bound unique cells, unchanged tile IDs and strictly increasing revisions. The cell/tile-ID mapping
+remains fixed. Invalid/equal/older/remapped batches preserve desired keys and failure state. A new
+accepted key resets that cell failure latch; `DesiredTile(cell)` returns its current catalog key
+independent of selection/residency. UINT64_MAX is final, without wrapping. This metadata operation
+allocates nothing, rebuilds no topology and starts/cancels/waits on no jobs or I/O; accepted tick
+and Metrics remain unchanged. Live IsReady/Locate/Resolve/route admission immediately masks any
+physical resident whose key no longer matches, including before generation advances at retirement.
+
+Synchronize retains original pending keys to cancel obsolete work before terminal collection.
+Old cancellation/failure cannot latch failure for a newer target. It unloads mismatched residents
+within the two-unload budget and requests their replacements only after same-ID retirement. Current
+selected pending keys reserve mesh slots; physical old residents stay charged until retired, and
+all cancelled queued/running/uncollected jobs still charge the eight-work bound. Two request/
+dispatch/collect budgets remain; no implicit wait, drain or caller source read is added. Rapid
+updates coalesce to the latest target. Missing/invalid current files stay unavailable until explicit
+RetryFailed or a strictly newer revision. Unselected updates do not trigger content reads.
+
+Metadata batches change desired keys atomically; source loads still publish independently, so the
+host owns coherent multi-tile/content/collision version coordination. Mesh is the raw physical view,
+while gameplay must use this owner's admission gates. Metrics describes the last accepted Sync,
+not a rewritten count after metadata changes. Existing overlay/link catalogs and geometry-vs-
+collision readiness keep their contracts. All APIs remain externally serialized caller-thread work,
+with no SDK/module/format/stable C ABI change or new movement authority.
+[Actual file/Core/Runtime/follower and bounded revision validation](../../Tests/Runtime/navmesh-revisions-validation.md)
+passed ✅ 666 required executions at `f72e2221` in [manual Action 47523416720](https://github.com/jimlee1972/Nexora/actions/runs/47523416720)
+(412 regular + 254 retained focused; zero selected skips/failures/errors). Both Linux clients passed
+actual revision replacement and bounded failure/retirement limits; four regular profiles retained
+eight configured navigation graphs. Ten artifact identities and 167 canonical source hashes
+(31 revision inputs) independently verified in the [source-bound receipt](../../Tests/Hardening/navmesh-revisions-native-acceptance-2026-12-05.json).
+Focused Windows/macOS regressions do not execute this owner; production/multi-tile atomic rollout/physical/full V2-M7 remain open.

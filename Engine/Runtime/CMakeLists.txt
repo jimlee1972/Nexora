@@ -98,4 +98,4 @@ target_sources(NexoraRuntime PRIVATE src/GameplayInput.cpp src/GameplayLifecycle
 target_sources(NexoraRuntime PRIVATE src/GameplayStorage.cpp)
 target_sources(NexoraRuntime PRIVATE src/GameplayGamepad.cpp)
 
-target_sources(NexoraRuntime PRIVATE src/GameplayAudio.cpp)
+target_sources(NexoraRuntime PRIVATE src/GameplayAudio.cpp src/Wave.cpp)

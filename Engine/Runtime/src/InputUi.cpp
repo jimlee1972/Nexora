@@ -33,8 +33,7 @@ bool IsValidUtf8(std::string_view text) noexcept {
         return false;
       codepoint = (codepoint << 6U) | (continuation & 0x3FU);
     }
-    if ((width == 2 && codepoint < 0x80U) ||
-        (width == 3 && codepoint < 0x800U) ||
+    if ((width == 2 && codepoint < 0x80U) || (width == 3 && codepoint < 0x800U) ||
         (width == 4 && codepoint < 0x10000U) || codepoint > 0x10FFFFU ||
         (codepoint >= 0xD800U && codepoint <= 0xDFFFU))
       return false;
@@ -304,10 +303,7 @@ std::optional<std::size_t> TextEditBuffer::ByteOffset(std::string_view text, std
     if (current == point)
       return byte;
     const auto c = static_cast<unsigned char>(text[byte]);
-    const std::size_t width = c < 0x80             ? 1
-                              : (c & 0xE0) == 0xC0 ? 2
-                              : (c & 0xF0) == 0xE0 ? 3
-                                                   : 4;
+    const std::size_t width = c < 0x80 ? 1 : (c & 0xE0) == 0xC0 ? 2 : (c & 0xF0) == 0xE0 ? 3 : 4;
     byte += width;
     ++current;
   }
@@ -325,9 +321,64 @@ bool TextEditBuffer::BeginComposition(std::size_t point) {
   const auto byte = ByteOffset(text_, point);
   if (!byte || composing_)
     return false;
-  composition_byte_ = *byte;
+  composition_byte_ = composition_end_ = *byte;
+  composition_undo_limit_ = 0;
   composition_.clear();
   composing_ = true;
+  return true;
+}
+void TextEditBuffer::Publish(std::string text, std::size_t maximum_undo) {
+  if (!maximum_undo) {
+    undo_.push_back(text_);
+    text_ = std::move(text);
+    return;
+  }
+  const auto keep = std::min(undo_.size(), maximum_undo - 1);
+  std::vector<std::string> history;
+  history.reserve(keep + 1);
+  for (std::size_t index = undo_.size() - keep; index < undo_.size(); ++index)
+    history.push_back(undo_[index]);
+  history.push_back(text_);
+  text_ = std::move(text);
+  undo_ = std::move(history);
+}
+bool TextEditBuffer::ReplaceRange(std::size_t begin, std::size_t end, std::string utf8,
+                                  std::size_t maximum_undo) {
+  if (composing_ || begin > end || !maximum_undo || maximum_undo > 64 || !ByteOffset(utf8, 0))
+    return false;
+  const auto first = ByteOffset(text_, begin), last = ByteOffset(text_, end);
+  if (!first || !last)
+    return false;
+  auto text = text_;
+  text.replace(*first, *last - *first, utf8);
+  if (text != text_)
+    Publish(std::move(text), maximum_undo);
+  else if (undo_.size() > maximum_undo) {
+    std::vector<std::string> history(undo_.end() - static_cast<std::ptrdiff_t>(maximum_undo),
+                                     undo_.end());
+    undo_ = std::move(history);
+  }
+  return true;
+}
+bool TextEditBuffer::BeginCompositionRange(std::size_t begin, std::size_t end,
+                                           std::size_t maximum_undo) {
+  if (composing_ || begin > end || !maximum_undo || maximum_undo > 64)
+    return false;
+  const auto first = ByteOffset(text_, begin), last = ByteOffset(text_, end);
+  if (!first || !last)
+    return false;
+  composition_byte_ = *first;
+  composition_end_ = *last;
+  composition_undo_limit_ = maximum_undo;
+  composition_.clear();
+  composing_ = true;
+  return true;
+}
+bool TextEditBuffer::CancelComposition() noexcept {
+  if (!composing_)
+    return false;
+  composition_.clear();
+  composing_ = false;
   return true;
 }
 bool TextEditBuffer::UpdateComposition(std::string utf8) {
@@ -339,14 +390,15 @@ bool TextEditBuffer::UpdateComposition(std::string utf8) {
 bool TextEditBuffer::CommitComposition() {
   if (!composing_)
     return false;
-  undo_.push_back(text_);
-  text_.insert(composition_byte_, composition_);
+  auto text = text_;
+  text.replace(composition_byte_, composition_end_ - composition_byte_, composition_);
+  Publish(std::move(text), composition_undo_limit_);
   composition_.clear();
   composing_ = false;
   return true;
 }
 bool TextEditBuffer::Undo() {
-  if (undo_.empty())
+  if (composing_ || undo_.empty())
     return false;
   text_ = std::move(undo_.back());
   undo_.pop_back();

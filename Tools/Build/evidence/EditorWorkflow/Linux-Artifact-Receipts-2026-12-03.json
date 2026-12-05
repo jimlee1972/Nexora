@@ -1,0 +1,568 @@
+{
+  "schema_version": 1,
+  "review_date": "2026-12-03",
+  "date_timezone": "Asia/Taipei",
+  "scope": "Original Linux Build artifact bytes and allowlisted receipt observations",
+  "original_run_id": 47079959707,
+  "original_source_sha": "7e85dbcc7969e86b4b976c519400821525130fc3",
+  "original_run_conclusion": "success",
+  "collector_source_sha": "8d1c0ab84c10f93577aad4b3a8f8ed1537586d9b",
+  "native_tests_executed_by_collectors": false,
+  "rendered_images_inspected": false,
+  "capture_bytes_hashed": true,
+  "guards_per_audit": 32,
+  "local_static_tests": 55,
+  "failed_collectors_preserved": {
+    "collector_source": "c1f2a5d8080e1ab731b60b4f5276db4ee096027c",
+    "original_run": 47079959707,
+    "original_source": "7e85dbcc7969e86b4b976c519400821525130fc3",
+    "original_native_result": "success; not rerun or cancelled",
+    "cause": "Reader required reimport-only saved_reopen_verified in interleaved receipt; original producer sets that field only under args.reimport. Corrected reader uses actual interleaved shared count/clock/failure-retention contract.",
+    "corrected_source": "8d1c0ab84c10f93577aad4b3a8f8ed1537586d9b",
+    "collectors": [
+      {
+        "run": 47108076331,
+        "job": 144259114232,
+        "conclusion": "failure",
+        "guards": 31,
+        "collector_error": "incomplete original interleaved receipt"
+      },
+      {
+        "run": 47108213377,
+        "job": 144259604034,
+        "conclusion": "failure",
+        "guards": 31,
+        "collector_error": "incomplete original interleaved receipt"
+      }
+    ]
+  },
+  "collectors": [
+    {
+      "role": "editor",
+      "run": 47108621065,
+      "job": 144261044836,
+      "conclusion": "success",
+      "original_job": 144161396604,
+      "original_artifact": 15712932873,
+      "original_artifact_bytes": 50265663,
+      "original_artifact_sha256": "c79f3600591ce79b0c076449011fc904a20d52c0e812d6e650496fdb381690d4",
+      "process_scopes": 4,
+      "receipt_hashes": 5,
+      "capture_hashes": 11,
+      "text_artifact": {
+        "id": 15720564400,
+        "bytes": 4111,
+        "sha256": "aa7347f5ac97b3d35b15a91382af9341b81e220b29a6f3dff4cd4d825abad338"
+      },
+      "process_scope_receipts": {
+        "source-interleaved": {
+          "cleanup_survivors": [],
+          "error": null,
+          "exit_code": 0,
+          "interrupted": null,
+          "leftover_descendants": [],
+          "name": "source-interleaved",
+          "original_exit": 0,
+          "ownership": "Linux subreaper descendants; PID/starttime/UID checked per signal"
+        },
+        "source-reimport": {
+          "cleanup_survivors": [],
+          "error": null,
+          "exit_code": 0,
+          "interrupted": null,
+          "leftover_descendants": [],
+          "name": "source-reimport",
+          "original_exit": 0,
+          "ownership": "Linux subreaper descendants; PID/starttime/UID checked per signal"
+        },
+        "source-reload": {
+          "cleanup_survivors": [],
+          "error": null,
+          "exit_code": 0,
+          "interrupted": null,
+          "leftover_descendants": [],
+          "name": "source-reload",
+          "original_exit": 0,
+          "ownership": "Linux subreaper descendants; PID/starttime/UID checked per signal"
+        },
+        "source-services": {
+          "cleanup_survivors": [],
+          "error": null,
+          "exit_code": 0,
+          "interrupted": null,
+          "leftover_descendants": [],
+          "name": "source-services",
+          "original_exit": 0,
+          "ownership": "Linux subreaper descendants; PID/starttime/UID checked per signal"
+        }
+      },
+      "receipt_sha256": {
+        "artifacts/editor-native-source-process-scope/source-interleaved-1796296082925708659-28407.json": "4e29e722fc543c13cd8e2db5ec4c07a610a51e967cde19548d306508926acdb7",
+        "artifacts/editor-native-source-process-scope/source-reimport-1796295759715829096-25679.json": "427ee458a1c884331b4c9ff21de5e699e4ff8893bb1f86e291793811d80edb62",
+        "artifacts/editor-native-source-process-scope/source-reload-1796294489734655279-21052.json": "2009964ecb7e2106264a5d66874d76df5b2fa0f094f582c9482515ad17d8a0e5",
+        "artifacts/editor-native-source-process-scope/source-services-1796294442921671749-20846.json": "66fc7d51d1015d8477ac76749bb7aadcf85e00ee40ddfaef6a20d95b1986aa22",
+        "artifacts/editor-packaged-source-interleaved/source-services-1796296082972272633/receipt.json": "ce0c5b97e10bee54e898a66c89fa6a271aa86be0acc4d7356e1a2a0568d60f7d"
+      },
+      "original_interleaved_flags": {
+        "passed": true,
+        "sdk_compiled_from_saved_settings": true,
+        "authoring_unchanged": true,
+        "half_frame_clock_preserved": true,
+        "corrupt_and_missing_retained": true
+      },
+      "original_interleaved": {
+        "cycles": [
+          {
+            "code": 1,
+            "mask_sha256": "af360c7212e6dcd520ffe101a9bf5f8dba96f11d8d0245d1ad056d7e48bdcdfc",
+            "old_ticks_after": 336,
+            "old_ticks_before": 112,
+            "source_publications": 2
+          },
+          {
+            "code": 2,
+            "mask_sha256": "3dd9262bb3f088720e2ba57ed1d54b0529e5ae4b93ede6af81b59f476b2c4db7",
+            "old_ticks_after": 1520,
+            "old_ticks_before": 1264,
+            "source_publications": 4
+          },
+          {
+            "code": 3,
+            "mask_sha256": "af360c7212e6dcd520ffe101a9bf5f8dba96f11d8d0245d1ad056d7e48bdcdfc",
+            "old_ticks_after": 2688,
+            "old_ticks_before": 2448,
+            "source_publications": 6
+          },
+          {
+            "code": 4,
+            "mask_sha256": "3dd9262bb3f088720e2ba57ed1d54b0529e5ae4b93ede6af81b59f476b2c4db7",
+            "old_ticks_after": 3856,
+            "old_ticks_before": 3616,
+            "source_publications": 8
+          }
+        ],
+        "failed_imports": [
+          "corrupt Atlas",
+          "missing Sprite source"
+        ],
+        "identities_unchanged": true,
+        "independent_source_pool_and_3d_pixels": true,
+        "old_module_continued": true,
+        "reimport_publications": 13,
+        "retired_library_finalizers": [
+          [
+            "0",
+            "0",
+            "-2",
+            "0"
+          ],
+          [
+            "1",
+            "0",
+            "-2",
+            "0"
+          ],
+          [
+            "2",
+            "0",
+            "-2",
+            "0"
+          ],
+          [
+            "3",
+            "0",
+            "-2",
+            "0"
+          ],
+          [
+            "5",
+            "0",
+            "0",
+            "0"
+          ],
+          [
+            "4",
+            "0",
+            "-2",
+            "0"
+          ]
+        ],
+        "successful_replacements": 5
+      },
+      "original_live_observations": [
+        {
+          "accepted": 0,
+          "code": 0,
+          "ids": "2,3",
+          "minimum_previous_ticks": 0,
+          "pool": "1:0:1",
+          "runtime_generation": 1,
+          "scene": "1",
+          "ticks": 1
+        },
+        {
+          "accepted": 1,
+          "code": 1,
+          "ids": "2,3",
+          "minimum_previous_ticks": 336,
+          "pool": "1:0:1",
+          "runtime_generation": 2,
+          "scene": "1",
+          "ticks": 1191
+        },
+        {
+          "accepted": 2,
+          "code": 2,
+          "ids": "2,3",
+          "minimum_previous_ticks": 1520,
+          "pool": "1:0:1",
+          "runtime_generation": 3,
+          "scene": "1",
+          "ticks": 2367
+        },
+        {
+          "accepted": 3,
+          "code": 3,
+          "ids": "2,3",
+          "minimum_previous_ticks": 2688,
+          "pool": "1:0:1",
+          "runtime_generation": 4,
+          "scene": "1",
+          "ticks": 3538
+        },
+        {
+          "accepted": 4,
+          "code": 4,
+          "ids": "2,3",
+          "minimum_previous_ticks": 3856,
+          "pool": "1:0:1",
+          "runtime_generation": 5,
+          "scene": "1",
+          "ticks": 4724
+        },
+        {
+          "accepted": 5,
+          "code": 6,
+          "ids": "2,3",
+          "minimum_previous_ticks": 6240,
+          "pool": "1:0:1",
+          "runtime_generation": 6,
+          "scene": "1",
+          "ticks": 6971
+        }
+      ],
+      "original_rejected_reloads": [
+        {
+          "code": 5,
+          "fault": "hidden pool during source reimport"
+        }
+      ],
+      "original_authored_source_sha256": {
+        ".nexora/scenes/Main.scene": "02f3f5cc09afa1ebde4f6d9453e7ba1866fc730c99ec1fd5b1dddbd3cc5fcbbd",
+        "Content/Animation.nx2clip": "c48a4c2975611ee0096d03681b01406f6e05cecf01e874213bdefba5136cfff1",
+        "Content/Animation.nx2clip.meta": "0f1b6a3ec081215e5d1d2262e9adebe2aa15832798fd0fa90515648d68c9f8e6",
+        "Content/Color.nx2atlas": "6e0cab5487fc3ccba91db7bdefe4ed5b17b33cba3540cfc028c583620a897482",
+        "Content/Color.nx2atlas.meta": "cec5e22d41a1fb87a52c7cd3c108bfecf0da558d4976362109dc58fe8c6831b1",
+        "Content/Legacy.nx2clip": "820f15f34b277bf11365fa21459c338918b0631011fd34768a8a3447c467bb0c",
+        "Content/Legacy.nx2clip.meta": "26b9f3aa5993020bf4d7608d5a92b4fd6ce7818be02474aafe782ca87d66a924",
+        "Content/Other.nx2atlas": "9501bb538ff642e05d501c292395ac48945bd4a6862a8d685d1523bd70b07c45",
+        "Content/Other.nx2atlas.meta": "c9c82bca55db2ff1a86b3be32202faa710f870977423244b6c580755d665eac5",
+        "Content/Other.nx2sprite": "fe1fe3ee8f955a194027d9a0103c7d03c9f6ceafc53b4d6a6a1245446339ef57",
+        "Content/Other.nx2sprite.meta": "45d06a5481b84ef822574926268c6420be972f38beeb3027917deb4cbf27aa74",
+        "Content/Source.nx2sprite": "16b9c57fa36162107fbb568fa7a781f23d2baee3d1e59f9debb41e3dde2650a4",
+        "Content/Source.nx2sprite.meta": "34fcf3225d3fbf86a1bfabd5929db3dc9f5c7b061dc56e2f7c66627ef742a163",
+        "Content/Triangle.obj": "1f4f01899e25a85c903038f27ee0bdc05be15737690fdf33d3b80d0fd1dc9302",
+        "Content/Triangle.obj.meta": "f8c71164f41911069be81babe57038a4e0bceee87b64d89567da8b35273ae94f",
+        "Content/Unselected.nx2clip": "446ff2ea4a058ddb598d7e90d58d70cf10a8a548c4eb26ae6e3ce0bf246a00bc",
+        "Content/Unselected.nx2clip.meta": "929168372549ed5d2dc87c5121970599cfc0afdd18cdadc9d664d3179b64cf5b",
+        "Level.scene": "02f3f5cc09afa1ebde4f6d9453e7ba1866fc730c99ec1fd5b1dddbd3cc5fcbbd",
+        "Scripts/game.zig": "f2c944b7e091675abd50ff31fa48b7dfe2721f3ecd66f1047a8e7714bb1973d8",
+        "Scripts/project.json": "a8e85ca2ed3344be6ca8fe41c8916dc58d7ebdbd8f98d325627dd6c5094f66a2",
+        "Title.scene": "02f3f5cc09afa1ebde4f6d9453e7ba1866fc730c99ec1fd5b1dddbd3cc5fcbbd",
+        "project.build.json": "dad6c7422ede2766b0619ce0f2e212b74c74c0ea1eec54df2ffdde97219041d8",
+        "project.nexora": "0e3f8ce30e775e95c3ca7e8f483416618100bdbc2d5710b77ca26a09ae88eb13"
+      },
+      "capture_sha256": {
+        "interleaved-1.png": "6967c318a34a8822a2780d36c5186ad3d8d35a392aae0b99b4ab606510bf7117",
+        "interleaved-2.png": "6bdf493e1f120716913a43a3735086cdc7f40a9d5ba0d5424d7246406199a2b8",
+        "interleaved-3.png": "6967c318a34a8822a2780d36c5186ad3d8d35a392aae0b99b4ab606510bf7117",
+        "interleaved-4.png": "6bdf493e1f120716913a43a3735086cdc7f40a9d5ba0d5424d7246406199a2b8",
+        "interleaved-recovered.png": "6bdf493e1f120716913a43a3735086cdc7f40a9d5ba0d5424d7246406199a2b8",
+        "legacy.png": "3ee2a0fc5223fd1b0747a9c6f791cf78b71de9364b768954b7ee15557a3cec7a",
+        "phase-0.png": "9ec37b8cd0099be39eaa8617f5e640fd47cf4faadb25b3eb1448afd54a932418",
+        "phase-1.png": "9c30432b45777ceaaeffbc22ec5992ad0c560e10368b47eea723236e931ffdb6",
+        "phase-2.png": "fc14d3756b07598f4434f8c1a99fbab45d979cc221d3b6e94903dddba1194a7b",
+        "phase-3.png": "9c30432b45777ceaaeffbc22ec5992ad0c560e10368b47eea723236e931ffdb6",
+        "phase-4.png": "681cf434de81a80291b74465d614b831e92c7543d31b40655a2f6715c6760782"
+      }
+    },
+    {
+      "role": "desktop",
+      "run": 47108804080,
+      "job": 144261670151,
+      "conclusion": "success",
+      "original_job": 144161396487,
+      "original_artifact": 15713287509,
+      "original_artifact_bytes": 249367245,
+      "original_artifact_sha256": "1bb37568fbdd4adf85d14a45c6c2006288b13191bf67e515b2392b289bb0cd5c",
+      "process_scopes": 4,
+      "receipt_hashes": 5,
+      "capture_hashes": 11,
+      "text_artifact": {
+        "id": 15720629504,
+        "bytes": 4104,
+        "sha256": "020b60b35fc6e672cead8fa5a4950408ed535ef61313679aed8c16c7be035b72"
+      },
+      "process_scope_receipts": {
+        "source-interleaved": {
+          "cleanup_survivors": [],
+          "error": null,
+          "exit_code": 0,
+          "interrupted": null,
+          "leftover_descendants": [],
+          "name": "source-interleaved",
+          "original_exit": 0,
+          "ownership": "Linux subreaper descendants; PID/starttime/UID checked per signal"
+        },
+        "source-reimport": {
+          "cleanup_survivors": [],
+          "error": null,
+          "exit_code": 0,
+          "interrupted": null,
+          "leftover_descendants": [],
+          "name": "source-reimport",
+          "original_exit": 0,
+          "ownership": "Linux subreaper descendants; PID/starttime/UID checked per signal"
+        },
+        "source-reload": {
+          "cleanup_survivors": [],
+          "error": null,
+          "exit_code": 0,
+          "interrupted": null,
+          "leftover_descendants": [],
+          "name": "source-reload",
+          "original_exit": 0,
+          "ownership": "Linux subreaper descendants; PID/starttime/UID checked per signal"
+        },
+        "source-services": {
+          "cleanup_survivors": [],
+          "error": null,
+          "exit_code": 0,
+          "interrupted": null,
+          "leftover_descendants": [],
+          "name": "source-services",
+          "original_exit": 0,
+          "ownership": "Linux subreaper descendants; PID/starttime/UID checked per signal"
+        }
+      },
+      "receipt_sha256": {
+        "artifacts/editor-native-source-process-scope/source-interleaved-1796296733982876183-36119.json": "4e29e722fc543c13cd8e2db5ec4c07a610a51e967cde19548d306508926acdb7",
+        "artifacts/editor-native-source-process-scope/source-reimport-1796296408029463118-33390.json": "427ee458a1c884331b4c9ff21de5e699e4ff8893bb1f86e291793811d80edb62",
+        "artifacts/editor-native-source-process-scope/source-reload-1796295102011624792-28623.json": "2009964ecb7e2106264a5d66874d76df5b2fa0f094f582c9482515ad17d8a0e5",
+        "artifacts/editor-native-source-process-scope/source-services-1796295051693193920-28409.json": "66fc7d51d1015d8477ac76749bb7aadcf85e00ee40ddfaef6a20d95b1986aa22",
+        "artifacts/editor-packaged-source-interleaved/source-services-1796296734030814747/receipt.json": "58ba6c22252523c8a277ec9a3f232bf7a7fe8d2f8e4f830e962011aa3758f8fd"
+      },
+      "original_interleaved_flags": {
+        "passed": true,
+        "sdk_compiled_from_saved_settings": true,
+        "authoring_unchanged": true,
+        "half_frame_clock_preserved": true,
+        "corrupt_and_missing_retained": true
+      },
+      "original_interleaved": {
+        "cycles": [
+          {
+            "code": 1,
+            "mask_sha256": "af360c7212e6dcd520ffe101a9bf5f8dba96f11d8d0245d1ad056d7e48bdcdfc",
+            "old_ticks_after": 336,
+            "old_ticks_before": 112,
+            "source_publications": 2
+          },
+          {
+            "code": 2,
+            "mask_sha256": "3dd9262bb3f088720e2ba57ed1d54b0529e5ae4b93ede6af81b59f476b2c4db7",
+            "old_ticks_after": 1520,
+            "old_ticks_before": 1280,
+            "source_publications": 4
+          },
+          {
+            "code": 3,
+            "mask_sha256": "af360c7212e6dcd520ffe101a9bf5f8dba96f11d8d0245d1ad056d7e48bdcdfc",
+            "old_ticks_after": 2688,
+            "old_ticks_before": 2480,
+            "source_publications": 6
+          },
+          {
+            "code": 4,
+            "mask_sha256": "3dd9262bb3f088720e2ba57ed1d54b0529e5ae4b93ede6af81b59f476b2c4db7",
+            "old_ticks_after": 3872,
+            "old_ticks_before": 3648,
+            "source_publications": 8
+          }
+        ],
+        "failed_imports": [
+          "corrupt Atlas",
+          "missing Sprite source"
+        ],
+        "identities_unchanged": true,
+        "independent_source_pool_and_3d_pixels": true,
+        "old_module_continued": true,
+        "reimport_publications": 13,
+        "retired_library_finalizers": [
+          [
+            "0",
+            "0",
+            "-2",
+            "0"
+          ],
+          [
+            "1",
+            "0",
+            "-2",
+            "0"
+          ],
+          [
+            "2",
+            "0",
+            "-2",
+            "0"
+          ],
+          [
+            "3",
+            "0",
+            "-2",
+            "0"
+          ],
+          [
+            "5",
+            "0",
+            "0",
+            "0"
+          ],
+          [
+            "4",
+            "0",
+            "-2",
+            "0"
+          ]
+        ],
+        "successful_replacements": 5
+      },
+      "original_live_observations": [
+        {
+          "accepted": 0,
+          "code": 0,
+          "ids": "2,3",
+          "minimum_previous_ticks": 0,
+          "pool": "1:0:1",
+          "runtime_generation": 1,
+          "scene": "1",
+          "ticks": 1
+        },
+        {
+          "accepted": 1,
+          "code": 1,
+          "ids": "2,3",
+          "minimum_previous_ticks": 336,
+          "pool": "1:0:1",
+          "runtime_generation": 2,
+          "scene": "1",
+          "ticks": 1209
+        },
+        {
+          "accepted": 2,
+          "code": 2,
+          "ids": "2,3",
+          "minimum_previous_ticks": 1520,
+          "pool": "1:0:1",
+          "runtime_generation": 3,
+          "scene": "1",
+          "ticks": 2398
+        },
+        {
+          "accepted": 3,
+          "code": 3,
+          "ids": "2,3",
+          "minimum_previous_ticks": 2688,
+          "pool": "1:0:1",
+          "runtime_generation": 4,
+          "scene": "1",
+          "ticks": 3570
+        },
+        {
+          "accepted": 4,
+          "code": 4,
+          "ids": "2,3",
+          "minimum_previous_ticks": 3872,
+          "pool": "1:0:1",
+          "runtime_generation": 5,
+          "scene": "1",
+          "ticks": 4751
+        },
+        {
+          "accepted": 5,
+          "code": 6,
+          "ids": "2,3",
+          "minimum_previous_ticks": 6288,
+          "pool": "1:0:1",
+          "runtime_generation": 6,
+          "scene": "1",
+          "ticks": 7035
+        }
+      ],
+      "original_rejected_reloads": [
+        {
+          "code": 5,
+          "fault": "hidden pool during source reimport"
+        }
+      ],
+      "original_authored_source_sha256": {
+        ".nexora/scenes/Main.scene": "ab2d72d9f7e7aee0c0d1d313e9c019b8e68d9b8cb3074867a9fae2f0a621def8",
+        "Content/Animation.nx2clip": "c48a4c2975611ee0096d03681b01406f6e05cecf01e874213bdefba5136cfff1",
+        "Content/Animation.nx2clip.meta": "0f1b6a3ec081215e5d1d2262e9adebe2aa15832798fd0fa90515648d68c9f8e6",
+        "Content/Color.nx2atlas": "6e0cab5487fc3ccba91db7bdefe4ed5b17b33cba3540cfc028c583620a897482",
+        "Content/Color.nx2atlas.meta": "cec5e22d41a1fb87a52c7cd3c108bfecf0da558d4976362109dc58fe8c6831b1",
+        "Content/Legacy.nx2clip": "820f15f34b277bf11365fa21459c338918b0631011fd34768a8a3447c467bb0c",
+        "Content/Legacy.nx2clip.meta": "26b9f3aa5993020bf4d7608d5a92b4fd6ce7818be02474aafe782ca87d66a924",
+        "Content/Other.nx2atlas": "9501bb538ff642e05d501c292395ac48945bd4a6862a8d685d1523bd70b07c45",
+        "Content/Other.nx2atlas.meta": "c9c82bca55db2ff1a86b3be32202faa710f870977423244b6c580755d665eac5",
+        "Content/Other.nx2sprite": "fe1fe3ee8f955a194027d9a0103c7d03c9f6ceafc53b4d6a6a1245446339ef57",
+        "Content/Other.nx2sprite.meta": "45d06a5481b84ef822574926268c6420be972f38beeb3027917deb4cbf27aa74",
+        "Content/Source.nx2sprite": "16b9c57fa36162107fbb568fa7a781f23d2baee3d1e59f9debb41e3dde2650a4",
+        "Content/Source.nx2sprite.meta": "34fcf3225d3fbf86a1bfabd5929db3dc9f5c7b061dc56e2f7c66627ef742a163",
+        "Content/Triangle.obj": "1f4f01899e25a85c903038f27ee0bdc05be15737690fdf33d3b80d0fd1dc9302",
+        "Content/Triangle.obj.meta": "cddbddb919468a34575fdbb95c9c1b8381282febe3056d627a3dc5aab35ff9e6",
+        "Content/Unselected.nx2clip": "446ff2ea4a058ddb598d7e90d58d70cf10a8a548c4eb26ae6e3ce0bf246a00bc",
+        "Content/Unselected.nx2clip.meta": "929168372549ed5d2dc87c5121970599cfc0afdd18cdadc9d664d3179b64cf5b",
+        "Level.scene": "ab2d72d9f7e7aee0c0d1d313e9c019b8e68d9b8cb3074867a9fae2f0a621def8",
+        "Scripts/game.zig": "f2c944b7e091675abd50ff31fa48b7dfe2721f3ecd66f1047a8e7714bb1973d8",
+        "Scripts/project.json": "a8e85ca2ed3344be6ca8fe41c8916dc58d7ebdbd8f98d325627dd6c5094f66a2",
+        "Title.scene": "ab2d72d9f7e7aee0c0d1d313e9c019b8e68d9b8cb3074867a9fae2f0a621def8",
+        "project.build.json": "dad6c7422ede2766b0619ce0f2e212b74c74c0ea1eec54df2ffdde97219041d8",
+        "project.nexora": "1e1d770470bbd6d86ec39f5dcf1dc8af7aae521becdf1457825efa11ccd6a81c"
+      },
+      "capture_sha256": {
+        "interleaved-1.png": "6967c318a34a8822a2780d36c5186ad3d8d35a392aae0b99b4ab606510bf7117",
+        "interleaved-2.png": "6bdf493e1f120716913a43a3735086cdc7f40a9d5ba0d5424d7246406199a2b8",
+        "interleaved-3.png": "6967c318a34a8822a2780d36c5186ad3d8d35a392aae0b99b4ab606510bf7117",
+        "interleaved-4.png": "6bdf493e1f120716913a43a3735086cdc7f40a9d5ba0d5424d7246406199a2b8",
+        "interleaved-recovered.png": "6bdf493e1f120716913a43a3735086cdc7f40a9d5ba0d5424d7246406199a2b8",
+        "legacy.png": "3ee2a0fc5223fd1b0747a9c6f791cf78b71de9364b768954b7ee15557a3cec7a",
+        "phase-0.png": "9ec37b8cd0099be39eaa8617f5e640fd47cf4faadb25b3eb1448afd54a932418",
+        "phase-1.png": "9c30432b45777ceaaeffbc22ec5992ad0c560e10368b47eea723236e931ffdb6",
+        "phase-2.png": "fc14d3756b07598f4434f8c1a99fbab45d979cc221d3b6e94903dddba1194a7b",
+        "phase-3.png": "9c30432b45777ceaaeffbc22ec5992ad0c560e10368b47eea723236e931ffdb6",
+        "phase-4.png": "681cf434de81a80291b74465d614b831e92c7543d31b40655a2f6715c6760782"
+      }
+    }
+  ],
+  "unaccepted_gates": [
+    "rendered-image review",
+    "native2x",
+    "physical or clean hosts",
+    "portable font bake",
+    "full ED-WF parents and milestones"
+  ],
+  "later_source_native_acceptance_inferred": false,
+  "qualification_rule": "Later delivery sources require their own applicable CI/reviews."
+}

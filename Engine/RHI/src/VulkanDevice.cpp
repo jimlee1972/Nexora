@@ -1,5 +1,11 @@
 #include "ComputeReferenceArtifact.h"
+#include "Nexora/RHI/PoseAdditiveABI.inc"
+#include "Nexora/RHI/PoseBlendABI.h"
+#include "Nexora/RHI/PosePaletteABI.h"
+#include "Nexora/RHI/PoseSamplingABI.h"
+#include "Nexora/RHI/SkinningABI.h"
 #include "Nexora/RHI/SpirvArtifact.h"
+#include "OwnedCommandQueue.h"
 #if !defined(NEXORA_ENABLE_NATIVE_BACKENDS)
 #error "VulkanDevice.cpp requires NEXORA_ENABLE_NATIVE_BACKENDS"
 #endif
@@ -179,6 +185,11 @@ struct VulkanFunctions final {
   PFN_vkGetPhysicalDeviceMemoryProperties GetPhysicalDeviceMemoryProperties{};
   PFN_vkGetPhysicalDeviceProperties GetPhysicalDeviceProperties{};
   PFN_vkGetPhysicalDeviceFeatures2 GetPhysicalDeviceFeatures2{};
+  PFN_vkEnumerateDeviceExtensionProperties EnumerateDeviceExtensionProperties{};
+  PFN_vkCreateSemaphore CreateSemaphore{};
+  PFN_vkDestroySemaphore DestroySemaphore{};
+  PFN_vkGetSemaphoreCounterValue GetSemaphoreCounterValue{};
+  PFN_vkWaitSemaphores WaitSemaphores{};
   PFN_vkCreateDevice CreateDevice{};
   PFN_vkGetDeviceProcAddr GetDeviceProcAddr{};
   PFN_vkDestroyDevice DestroyDevice{};
@@ -196,6 +207,7 @@ struct VulkanFunctions final {
   PFN_vkCreateFence CreateFence{};
   PFN_vkDestroyFence DestroyFence{};
   PFN_vkWaitForFences WaitForFences{};
+  PFN_vkGetFenceStatus GetFenceStatus{};
   PFN_vkResetFences ResetFences{};
   PFN_vkCreateImage CreateImage{};
   PFN_vkDestroyImage DestroyImage{};
@@ -293,6 +305,7 @@ private:
   std::uint32_t compute_sets_in_last_pool_{ComputeSetsPerPool};
   std::size_t compute_pool_index_{};
   VulkanDevice &device_;
+  QueueType queue_type_{QueueType::Graphics};
   VkCommandPool command_pool_{VK_NULL_HANDLE};
   VkCommandBuffer command_buffer_{VK_NULL_HANDLE};
   VkQueryPool timestamps_{VK_NULL_HANDLE};
@@ -324,6 +337,7 @@ private:
   GraphicsShaderVariant graphics_shader_{GraphicsShaderVariant::Triangle};
   bool submitted_{false};
   std::uint64_t completed_token_{};
+  std::chrono::steady_clock::time_point submitted_at_{};
   bool closed_{false};
   TextureHandle render_target_{};
   std::uint32_t width_{};
@@ -348,6 +362,7 @@ class VulkanDevice final : public Device {
 public:
   explicit VulkanDevice(const DeviceCreationOptions &options);
   ~VulkanDevice() override;
+  void InitializeNativeTimeline();
 
   Backend GetBackend() const noexcept override { return Backend::Vulkan; }
   GraphicsDeviceCapabilities Capabilities() const noexcept override { return capabilities_; }
@@ -364,6 +379,8 @@ public:
   void DestroyPipeline(PipelineHandle pipeline) override;
   std::unique_ptr<CommandList> CreateCommandList(QueueType queue) override;
   std::uint64_t Submit(CommandList &commands) override;
+  std::uint64_t SubmitOwned(std::unique_ptr<CommandList> commands) override;
+  std::size_t CollectCompletedSubmissions() override;
   [[nodiscard]] std::uint64_t CompletedSubmissionValue() const noexcept override;
   void WaitForSubmission(std::uint64_t value) override;
   void Present(TextureHandle texture) override;
@@ -372,6 +389,10 @@ public:
 
 private:
   friend class VulkanCommandList;
+  std::uint64_t SubmitInternal(CommandList &commands, bool wait);
+  void FinishSubmission(VulkanCommandList &commands, std::uint64_t value);
+  std::uint64_t PollCompletedLocked() const noexcept;
+  void ReleaseCompletedFencesLocked(std::uint64_t completed);
   struct CommandAllocation final {
     VkCommandPool pool{VK_NULL_HANDLE};
     VkCommandBuffer commands{VK_NULL_HANDLE};
@@ -413,10 +434,17 @@ private:
   VkPhysicalDevice physical_device_{VK_NULL_HANDLE};
   GraphicsDeviceCapabilities capabilities_;
   bool gpu_timing_requested_{};
+  bool timeline_requested_{}, timeline_feature_enabled_{}, timeline_extension_required_{};
+  bool queue_handoffs_requested_{};
+  QueueType last_native_queue_{QueueType::Graphics};
+  std::uint32_t instance_api_{VK_API_VERSION_1_1};
+  VkSemaphore submission_timeline_{VK_NULL_HANDLE};
+  mutable std::uint64_t timeline_queries_{};
   unsigned timestamp_bits_{};
   double timestamp_period_ns_{};
   VkDevice device_{VK_NULL_HANDLE};
   VkQueue graphics_queue_{VK_NULL_HANDLE};
+  VkQueue compute_queue_{VK_NULL_HANDLE};
   std::uint32_t graphics_queue_family_{};
   VkCommandPool immediate_command_pool_{VK_NULL_HANDLE};
   VkDescriptorSetLayout descriptor_set_layout_{VK_NULL_HANDLE};
@@ -440,7 +468,14 @@ private:
   std::unordered_map<std::uint64_t, PipelineRecord> pipelines_;
   DeviceDiagnostics diagnostics_{};
   std::uint64_t submitted_submission_{};
-  std::uint64_t completed_submission_{};
+  mutable std::uint64_t completed_submission_{};
+  mutable std::uint64_t completion_failure_{};
+  struct Completion final {
+    std::uint64_t value{};
+    VkFence fence{VK_NULL_HANDLE};
+  };
+  std::array<Completion, Device::MaximumOwnedSubmissions + 1> completions_{};
+  detail::OwnedCommandQueue owned_commands_;
 };
 
 struct VulkanDevice::BufferRecord final {
@@ -486,6 +521,11 @@ void VulkanDevice::LoadInstanceFunctions() {
   functions_.GetPhysicalDeviceFeatures2 = RequireFunction(
       loader_.Instance<PFN_vkGetPhysicalDeviceFeatures2>(instance_, "vkGetPhysicalDeviceFeatures2"),
       "vkGetPhysicalDeviceFeatures2");
+  if (timeline_requested_)
+    functions_.EnumerateDeviceExtensionProperties =
+        RequireFunction(loader_.Instance<PFN_vkEnumerateDeviceExtensionProperties>(
+                            instance_, "vkEnumerateDeviceExtensionProperties"),
+                        "vkEnumerateDeviceExtensionProperties");
   functions_.CreateDevice = RequireFunction(
       loader_.Instance<PFN_vkCreateDevice>(instance_, "vkCreateDevice"), "vkCreateDevice");
   functions_.GetDeviceProcAddr =
@@ -513,6 +553,7 @@ void VulkanDevice::LoadDeviceFunctions() {
   LOAD_DEVICE(CreateFence, "vkCreateFence");
   LOAD_DEVICE(DestroyFence, "vkDestroyFence");
   LOAD_DEVICE(WaitForFences, "vkWaitForFences");
+  LOAD_DEVICE(GetFenceStatus, "vkGetFenceStatus");
   LOAD_DEVICE(ResetFences, "vkResetFences");
   LOAD_DEVICE(CreateImage, "vkCreateImage");
   LOAD_DEVICE(DestroyImage, "vkDestroyImage");
@@ -566,8 +607,12 @@ void VulkanDevice::LoadDeviceFunctions() {
 }
 
 VulkanDevice::VulkanDevice(const DeviceCreationOptions &options)
-    : gpu_timing_requested_(options.enable_gpu_timing) {
+    : gpu_timing_requested_(options.enable_gpu_timing),
+      timeline_requested_(options.enable_native_submission_timeline) {
+  queue_handoffs_requested_ = options.enable_native_queue_handoffs;
   capabilities_.recording_resource_reuse_enabled = options.enable_recording_resource_reuse;
+  capabilities_.owned_deferred_submission_enabled = options.enable_owned_deferred_submission;
+  capabilities_.gpu_ordered_owned_dependencies = options.enable_owned_deferred_submission;
   const auto *shader_path = std::getenv("NEXORA_SLANG_SPIRV_PATH");
   if (!shader_path || *shader_path == '\0')
     throw std::runtime_error("NEXORA_SLANG_SPIRV_PATH is required for the Vulkan backend");
@@ -576,13 +621,20 @@ VulkanDevice::VulkanDevice(const DeviceCreationOptions &options)
     throw std::runtime_error(std::string("cannot open Vulkan shader artifact: ") + shader_path);
   functions_.GetInstanceProcAddr = RequireFunction(
       loader_.Global<PFN_vkGetInstanceProcAddr>("vkGetInstanceProcAddr"), "vkGetInstanceProcAddr");
+  if (timeline_requested_) {
+    const auto enumerate =
+        loader_.Global<PFN_vkEnumerateInstanceVersion>("vkEnumerateInstanceVersion");
+    std::uint32_t available = VK_API_VERSION_1_0;
+    if (enumerate && enumerate(&available) == VK_SUCCESS && available >= VK_API_VERSION_1_2)
+      instance_api_ = VK_API_VERSION_1_2;
+  }
   const VkApplicationInfo application_info{VK_STRUCTURE_TYPE_APPLICATION_INFO,
                                            nullptr,
                                            "Nexora",
                                            VK_MAKE_VERSION(0, 1, 0),
                                            "Nexora",
                                            VK_MAKE_VERSION(0, 1, 0),
-                                           VK_API_VERSION_1_1};
+                                           instance_api_};
   const VkInstanceCreateInfo instance_info{VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO,
                                            nullptr,
                                            0,
@@ -594,12 +646,62 @@ VulkanDevice::VulkanDevice(const DeviceCreationOptions &options)
   const auto create_instance =
       RequireFunction(loader_.Global<PFN_vkCreateInstance>("vkCreateInstance"), "vkCreateInstance");
   Check(create_instance(&instance_info, nullptr, &instance_), "vkCreateInstance");
-  LoadInstanceFunctions();
-  SelectPhysicalDevice();
-  CreateCoreObjects();
+  try {
+    LoadInstanceFunctions();
+    SelectPhysicalDevice();
+  } catch (...) {
+    const auto destroy =
+        functions_.DestroyInstance
+            ? functions_.DestroyInstance
+            : loader_.Instance<PFN_vkDestroyInstance>(instance_, "vkDestroyInstance");
+    if (destroy)
+      destroy(instance_, nullptr);
+    instance_ = VK_NULL_HANDLE;
+    throw;
+  }
+  try {
+    CreateCoreObjects();
+  } catch (...) {
+    if (device_ != VK_NULL_HANDLE) {
+      if (immediate_command_pool_ != VK_NULL_HANDLE && functions_.DestroyCommandPool)
+        functions_.DestroyCommandPool(device_, immediate_command_pool_, nullptr);
+      if (functions_.DestroyDevice)
+        functions_.DestroyDevice(device_, nullptr);
+      device_ = VK_NULL_HANDLE;
+    }
+    functions_.DestroyInstance(instance_, nullptr);
+    instance_ = VK_NULL_HANDLE;
+    throw;
+  }
   CreateRenderPasses();
   CreateUniformResources();
   LoadShaderModule();
+}
+
+void VulkanDevice::InitializeNativeTimeline() {
+  if (!timeline_requested_)
+    return;
+  if (!timeline_feature_enabled_)
+    throw std::runtime_error("Vulkan native submission timeline is unsupported");
+  const auto load = [this]<typename F>(F &function, const char *core, const char *extension) {
+    const auto *name = timeline_extension_required_ ? extension : core;
+    function = RequireFunction(FunctionCast<F>(functions_.GetDeviceProcAddr(device_, name)), name);
+  };
+  load(functions_.CreateSemaphore, "vkCreateSemaphore", "vkCreateSemaphore");
+  load(functions_.DestroySemaphore, "vkDestroySemaphore", "vkDestroySemaphore");
+  load(functions_.GetSemaphoreCounterValue, "vkGetSemaphoreCounterValue",
+       "vkGetSemaphoreCounterValueKHR");
+  load(functions_.WaitSemaphores, "vkWaitSemaphores", "vkWaitSemaphoresKHR");
+  const VkSemaphoreTypeCreateInfo type{VK_STRUCTURE_TYPE_SEMAPHORE_TYPE_CREATE_INFO, nullptr,
+                                       VK_SEMAPHORE_TYPE_TIMELINE, 0};
+  const VkSemaphoreCreateInfo info{VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO, &type, 0};
+  VkSemaphore semaphore = VK_NULL_HANDLE;
+  Check(functions_.CreateSemaphore(device_, &info, nullptr, &semaphore),
+        "vkCreateSemaphore(submission timeline)");
+  submission_timeline_ = semaphore;
+  capabilities_.native_submission_timeline_enabled = true;
+  capabilities_.native_submission_timeline = NativeSubmissionTimeline::VulkanSemaphore;
+  diagnostics_.native_submission_timeline = NativeSubmissionTimeline::VulkanSemaphore;
 }
 
 void VulkanDevice::SelectPhysicalDevice() {
@@ -611,92 +713,144 @@ void VulkanDevice::SelectPhysicalDevice() {
   std::vector<VkPhysicalDevice> devices(count);
   Check(functions_.EnumeratePhysicalDevices(instance_, &count, devices.data()),
         "vkEnumeratePhysicalDevices");
-  for (const auto candidate : devices) {
-    VkPhysicalDeviceProperties properties{};
-    functions_.GetPhysicalDeviceProperties(candidate, &properties);
-    if (properties.apiVersion < VK_API_VERSION_1_1)
-      continue;
-    VkPhysicalDeviceShaderDrawParametersFeatures draw_parameters{
-        VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SHADER_DRAW_PARAMETERS_FEATURES, nullptr, VK_FALSE};
-    VkPhysicalDeviceFeatures2 features{
-        VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2, &draw_parameters, {}};
-    functions_.GetPhysicalDeviceFeatures2(candidate, &features);
-    if (!draw_parameters.shaderDrawParameters || !features.features.multiDrawIndirect)
-      continue;
-    std::uint32_t queue_count = 0;
-    functions_.GetPhysicalDeviceQueueFamilyProperties(candidate, &queue_count, nullptr);
-    std::vector<VkQueueFamilyProperties> queues(queue_count);
-    functions_.GetPhysicalDeviceQueueFamilyProperties(candidate, &queue_count, queues.data());
-    for (std::uint32_t index = 0; index < queue_count; ++index) {
-      if ((queues[index].queueFlags & VK_QUEUE_GRAPHICS_BIT) != 0) {
-        physical_device_ = candidate;
-        graphics_queue_family_ = index;
-        capabilities_.backend = Backend::Vulkan;
-        capabilities_.software_device = properties.deviceType == VK_PHYSICAL_DEVICE_TYPE_CPU;
-        capabilities_.vendor_id = properties.vendorID;
-        capabilities_.device_id = properties.deviceID;
-        capabilities_.driver_version = properties.driverVersion;
-        capabilities_.dxil_shader_model_support = CapabilitySupport::Unsupported;
-        const bool compute = (queues[index].queueFlags & VK_QUEUE_COMPUTE_BIT) != 0;
-        capabilities_.independent_graphics_recording = true;
-        capabilities_.shared_buffer_read_recording = true;
-        timestamp_bits_ = queues[index].timestampValidBits;
-        timestamp_period_ns_ = properties.limits.timestampPeriod;
-        capabilities_.gpu_timing_support = timestamp_bits_ == 0 ? CapabilitySupport::Unsupported
-                                           : timestamp_bits_ <= 64 &&
-                                                   std::isfinite(timestamp_period_ns_) &&
-                                                   timestamp_period_ns_ > 0
-                                               ? CapabilitySupport::Supported
-                                               : CapabilitySupport::Unknown;
-        capabilities_.gpu_timing_enabled =
-            gpu_timing_requested_ &&
-            capabilities_.gpu_timing_support == CapabilitySupport::Supported;
-        capabilities_.independent_compute_recording = compute;
-        capabilities_.features[static_cast<std::size_t>(GraphicsFeature::Compute)] = {
-            compute ? CapabilitySupport::Supported : CapabilitySupport::Unsupported,
-            compute ? FeatureVersion{1, 0} : FeatureVersion{}, compute, true};
-        capabilities_.features[static_cast<std::size_t>(GraphicsFeature::IndirectDraw)] = {
-            CapabilitySupport::Supported, {1, 0}, true, true};
-        const bool tessellation = features.features.tessellationShader == VK_TRUE;
-        capabilities_.features[static_cast<std::size_t>(GraphicsFeature::Tessellation)] = {
-            tessellation ? CapabilitySupport::Supported : CapabilitySupport::Unsupported,
-            tessellation ? FeatureVersion{1, 0} : FeatureVersion{}, tessellation, true};
-        capabilities_
-            .features[static_cast<std::size_t>(GraphicsFeature::ParallelCommandRecording)] = {
-            CapabilitySupport::Supported, {1, 0}, false, false};
-        return;
+  for (unsigned pass = 0; pass < (timeline_requested_ ? 2U : 1U); ++pass) {
+    for (const auto candidate : devices) {
+      VkPhysicalDeviceProperties properties{};
+      functions_.GetPhysicalDeviceProperties(candidate, &properties);
+      if (properties.apiVersion < VK_API_VERSION_1_1)
+        continue;
+      const bool core_timeline = timeline_requested_ && instance_api_ >= VK_API_VERSION_1_2 &&
+                                 properties.apiVersion >= VK_API_VERSION_1_2;
+      bool extension_timeline = false;
+      if (timeline_requested_ && !core_timeline) {
+        std::uint32_t extensions_count = 0;
+        Check(functions_.EnumerateDeviceExtensionProperties(candidate, nullptr, &extensions_count,
+                                                            nullptr),
+              "vkEnumerateDeviceExtensionProperties(count)");
+        std::vector<VkExtensionProperties> extensions(extensions_count);
+        Check(functions_.EnumerateDeviceExtensionProperties(candidate, nullptr, &extensions_count,
+                                                            extensions.data()),
+              "vkEnumerateDeviceExtensionProperties");
+        extension_timeline = std::ranges::any_of(extensions, [](const auto &e) {
+          return std::strcmp(e.extensionName, VK_KHR_TIMELINE_SEMAPHORE_EXTENSION_NAME) == 0;
+        });
+      }
+      VkPhysicalDeviceTimelineSemaphoreFeatures timeline{
+          VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_TIMELINE_SEMAPHORE_FEATURES, nullptr, VK_FALSE};
+      VkPhysicalDeviceShaderDrawParametersFeatures draw_parameters{
+          VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SHADER_DRAW_PARAMETERS_FEATURES,
+          core_timeline || extension_timeline ? &timeline : nullptr, VK_FALSE};
+      VkPhysicalDeviceFeatures2 features{
+          VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2, &draw_parameters, {}};
+      functions_.GetPhysicalDeviceFeatures2(candidate, &features);
+      if (!draw_parameters.shaderDrawParameters || !features.features.multiDrawIndirect)
+        continue;
+      const bool timeline_available =
+          (core_timeline || extension_timeline) && timeline.timelineSemaphore;
+      if (timeline_requested_ && pass == 0 && !timeline_available)
+        continue;
+      std::uint32_t queue_count = 0;
+      functions_.GetPhysicalDeviceQueueFamilyProperties(candidate, &queue_count, nullptr);
+      std::vector<VkQueueFamilyProperties> queues(queue_count);
+      functions_.GetPhysicalDeviceQueueFamilyProperties(candidate, &queue_count, queues.data());
+      for (std::uint32_t index = 0; index < queue_count; ++index) {
+        if ((queues[index].queueFlags & VK_QUEUE_GRAPHICS_BIT) != 0) {
+          const bool queue_handoffs = timeline_available && queues[index].queueCount >= 2 &&
+                                      (queues[index].queueFlags & VK_QUEUE_COMPUTE_BIT) != 0;
+          if (queue_handoffs_requested_ && !queue_handoffs)
+            continue;
+          physical_device_ = candidate;
+          timeline_feature_enabled_ = timeline_available;
+          timeline_extension_required_ = timeline_available && !core_timeline;
+          if (timeline_requested_)
+            capabilities_.native_submission_timeline_support =
+                timeline_available ? CapabilitySupport::Supported : CapabilitySupport::Unsupported;
+          graphics_queue_family_ = index;
+          capabilities_.native_queue_handoff_support =
+              !timeline_requested_ ? CapabilitySupport::Unknown
+              : queue_handoffs     ? CapabilitySupport::Supported
+                                   : CapabilitySupport::Unsupported;
+          capabilities_.native_queue_handoffs_enabled = queue_handoffs_requested_;
+          capabilities_.backend = Backend::Vulkan;
+          capabilities_.software_device = properties.deviceType == VK_PHYSICAL_DEVICE_TYPE_CPU;
+          capabilities_.vendor_id = properties.vendorID;
+          capabilities_.device_id = properties.deviceID;
+          capabilities_.driver_version = properties.driverVersion;
+          capabilities_.dxil_shader_model_support = CapabilitySupport::Unsupported;
+          const bool compute = (queues[index].queueFlags & VK_QUEUE_COMPUTE_BIT) != 0;
+          capabilities_.independent_graphics_recording = true;
+          capabilities_.shared_buffer_read_recording = true;
+          timestamp_bits_ = queues[index].timestampValidBits;
+          timestamp_period_ns_ = properties.limits.timestampPeriod;
+          capabilities_.gpu_timing_support = timestamp_bits_ == 0 ? CapabilitySupport::Unsupported
+                                             : timestamp_bits_ <= 64 &&
+                                                     std::isfinite(timestamp_period_ns_) &&
+                                                     timestamp_period_ns_ > 0
+                                                 ? CapabilitySupport::Supported
+                                                 : CapabilitySupport::Unknown;
+          capabilities_.gpu_timing_enabled =
+              gpu_timing_requested_ &&
+              capabilities_.gpu_timing_support == CapabilitySupport::Supported;
+          capabilities_.independent_compute_recording = compute;
+          capabilities_.features[static_cast<std::size_t>(GraphicsFeature::Compute)] = {
+              compute ? CapabilitySupport::Supported : CapabilitySupport::Unsupported,
+              compute ? FeatureVersion{1, 0} : FeatureVersion{}, compute, true};
+          capabilities_.features[static_cast<std::size_t>(GraphicsFeature::IndirectDraw)] = {
+              CapabilitySupport::Supported, {1, 0}, true, true};
+          const bool tessellation = features.features.tessellationShader == VK_TRUE;
+          capabilities_.features[static_cast<std::size_t>(GraphicsFeature::Tessellation)] = {
+              tessellation ? CapabilitySupport::Supported : CapabilitySupport::Unsupported,
+              tessellation ? FeatureVersion{1, 0} : FeatureVersion{}, tessellation, true};
+          capabilities_
+              .features[static_cast<std::size_t>(GraphicsFeature::ParallelCommandRecording)] = {
+              CapabilitySupport::Supported, {1, 0}, false, false};
+          return;
+        }
       }
     }
   }
+  if (queue_handoffs_requested_)
+    throw std::runtime_error(
+        "Vulkan native handoffs require two queues in one graphics/compute family with timelines");
   throw std::runtime_error("Vulkan requires a Vulkan 1.1 graphics device with shaderDrawParameters "
                            "and multiDrawIndirect");
 }
 
 void VulkanDevice::CreateCoreObjects() {
-  constexpr float priority = 1.0F;
+  constexpr float priorities[]{1.0F, 1.0F};
   const VkDeviceQueueCreateInfo queue_info{
-      VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO, nullptr, 0, graphics_queue_family_, 1, &priority};
-  // Slang emits SPIR-V 1.3 with DrawParameters for the canonical native shaders.
+      VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO, nullptr,   0, graphics_queue_family_,
+      queue_handoffs_requested_ ? 2U : 1U,        priorities};
+  // Default preserves Vulkan1.1; opt-in uses core1.2 or the admitted KHR timeline feature.
+  VkPhysicalDeviceTimelineSemaphoreFeatures timeline{
+      VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_TIMELINE_SEMAPHORE_FEATURES, nullptr, VK_TRUE};
   const VkPhysicalDeviceShaderDrawParametersFeatures draw_parameters{
-      VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SHADER_DRAW_PARAMETERS_FEATURES, nullptr, VK_TRUE};
+      VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SHADER_DRAW_PARAMETERS_FEATURES,
+      timeline_feature_enabled_ ? &timeline : nullptr, VK_TRUE};
   VkPhysicalDeviceFeatures features{};
   features.multiDrawIndirect = VK_TRUE;
   features.tessellationShader =
       capabilities_.features[static_cast<std::size_t>(GraphicsFeature::Tessellation)].enabled;
-  const VkDeviceCreateInfo device_info{VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO,
-                                       &draw_parameters,
-                                       0,
-                                       1,
-                                       &queue_info,
-                                       0,
-                                       nullptr,
-                                       0,
-                                       nullptr,
-                                       &features};
+  const char *extension = VK_KHR_TIMELINE_SEMAPHORE_EXTENSION_NAME;
+  VkDeviceCreateInfo device_info{};
+  device_info.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
+  device_info.pNext = &draw_parameters;
+  device_info.queueCreateInfoCount = 1;
+  device_info.pQueueCreateInfos = &queue_info;
+  device_info.pEnabledFeatures = &features;
+  if (timeline_feature_enabled_ && timeline_extension_required_) {
+    device_info.enabledExtensionCount = 1;
+    device_info.ppEnabledExtensionNames = &extension;
+  }
   Check(functions_.CreateDevice(physical_device_, &device_info, nullptr, &device_),
         "vkCreateDevice");
   LoadDeviceFunctions();
   functions_.GetDeviceQueue(device_, graphics_queue_family_, 0, &graphics_queue_);
+  if (queue_handoffs_requested_) {
+    functions_.GetDeviceQueue(device_, graphics_queue_family_, 1, &compute_queue_);
+    if (!compute_queue_ || compute_queue_ == graphics_queue_)
+      throw std::runtime_error("distinct native Vulkan queues were not created");
+  }
 
   const VkCommandPoolCreateInfo pool_info{VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO, nullptr,
                                           VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT,
@@ -1516,9 +1670,10 @@ VulkanDevice::BufferRecord &VulkanDevice::ValidateBufferLocked(BufferHandle buff
   return found->second;
 }
 
-std::uint64_t VulkanDevice::Submit(CommandList &commands) {
+std::uint64_t VulkanDevice::SubmitInternal(CommandList &commands, bool wait) {
   auto *validated = dynamic_cast<VulkanCommandList *>(&commands);
   VkFence fence = VK_NULL_HANDLE;
+  std::uint64_t value{};
   std::chrono::steady_clock::time_point submitted_at{};
   {
     std::lock_guard lock{mutex_};
@@ -1535,18 +1690,53 @@ std::uint64_t VulkanDevice::Submit(CommandList &commands) {
       Require(ValidateBufferLocked(entry.second.handle).revision == entry.second.revision,
               "stale Vulkan modern-reference buffer snapshot");
     }
+    Require(!owned_commands_.Poisoned() && !completion_failure_,
+            "submission queue requires drain or device recovery");
+    Require(submitted_submission_ != (std::numeric_limits<std::uint64_t>::max)(),
+            "submission value exhausted");
+    const auto completion = std::find_if(completions_.begin(), completions_.end(),
+                                         [](const auto &entry) { return !entry.value; });
+    Require(completion != completions_.end(), "native completion capacity exhausted");
     validated->Close();
-    const VkFenceCreateInfo fence_info{VK_STRUCTURE_TYPE_FENCE_CREATE_INFO, nullptr, 0};
-    Check(functions_.CreateFence(device_, &fence_info, nullptr, &fence), "vkCreateFence(submit)");
-    const VkSubmitInfo submit_info{
-        VK_STRUCTURE_TYPE_SUBMIT_INFO, nullptr, 0,      nullptr, nullptr, 1,
-        &validated->command_buffer_,   0,       nullptr};
+    const bool timeline = capabilities_.native_submission_timeline_enabled;
+    if (!timeline) {
+      const VkFenceCreateInfo fence_info{VK_STRUCTURE_TYPE_FENCE_CREATE_INFO, nullptr, 0};
+      Check(functions_.CreateFence(device_, &fence_info, nullptr, &fence), "vkCreateFence(submit)");
+    }
+    const auto signal_value = submitted_submission_ + 1;
+    const auto target_queue =
+        capabilities_.native_queue_handoffs_enabled ? validated->queue_type_ : QueueType::Graphics;
+    const bool gpu_wait = capabilities_.native_queue_handoffs_enabled && submitted_submission_ &&
+                          target_queue != last_native_queue_;
+    const VkPipelineStageFlags wait_stage = VK_PIPELINE_STAGE_ALL_COMMANDS_BIT;
+    const VkTimelineSemaphoreSubmitInfo timeline_info{
+        VK_STRUCTURE_TYPE_TIMELINE_SEMAPHORE_SUBMIT_INFO, nullptr, gpu_wait ? 1U : 0U,
+        gpu_wait ? &submitted_submission_ : nullptr,      1,       &signal_value};
+    const VkSubmitInfo submit_info{VK_STRUCTURE_TYPE_SUBMIT_INFO,
+                                   timeline ? &timeline_info : nullptr,
+                                   gpu_wait ? 1U : 0U,
+                                   gpu_wait ? &submission_timeline_ : nullptr,
+                                   gpu_wait ? &wait_stage : nullptr,
+                                   1,
+                                   &validated->command_buffer_,
+                                   timeline ? 1U : 0U,
+                                   timeline ? &submission_timeline_ : nullptr};
     try {
       if (capabilities_.gpu_timing_enabled)
         submitted_at = std::chrono::steady_clock::now();
-      Check(functions_.QueueSubmit(graphics_queue_, 1, &submit_info, fence), "vkQueueSubmit");
+      const auto queue = target_queue == QueueType::Compute ? compute_queue_ : graphics_queue_;
+      Check(functions_.QueueSubmit(queue, 1, &submit_info, fence), "vkQueueSubmit");
+      last_native_queue_ = target_queue;
+      if (capabilities_.native_queue_handoffs_enabled) {
+        diagnostics_.native_queue_gpu_waits += gpu_wait;
+        if (target_queue == QueueType::Compute)
+          ++diagnostics_.native_compute_queue_submissions;
+        else
+          ++diagnostics_.native_graphics_queue_submissions;
+      }
     } catch (...) {
-      functions_.DestroyFence(device_, fence, nullptr);
+      if (fence != VK_NULL_HANDLE)
+        functions_.DestroyFence(device_, fence, nullptr);
       throw;
     }
     // Commit only after QueueSubmit accepts the list. Abandoning recording changes nothing.
@@ -1564,48 +1754,186 @@ std::uint64_t VulkanDevice::Submit(CommandList &commands) {
     diagnostics_.draw_calls += validated->DrawCalls();
     diagnostics_.indirect_draw_calls += validated->IndirectDraws();
     diagnostics_.compute_dispatches += validated->Dispatches();
+    value = ++submitted_submission_;
+    if (timeline)
+      ++diagnostics_.native_timeline_signals;
+    *completion = {value, fence};
+    validated->submitted_at_ = submitted_at;
   }
+  if (wait) {
+    {
+      std::lock_guard lock{mutex_};
+      ++diagnostics_.synchronous_submission_waits;
+    }
+    WaitForSubmission(value);
+    FinishSubmission(*validated, value);
+  }
+  return value;
+}
+
+std::uint64_t VulkanDevice::Submit(CommandList &commands) { return SubmitInternal(commands, true); }
+
+std::uint64_t VulkanDevice::SubmitOwned(std::unique_ptr<CommandList> commands) {
+  auto *validated = dynamic_cast<VulkanCommandList *>(commands.get());
+  {
+    std::lock_guard lock{mutex_};
+    Require(capabilities_.owned_deferred_submission_enabled,
+            "owned deferred submission was not enabled");
+    Require(validated && validated->BelongsTo(*this),
+            "owned command list belongs to another device");
+    Require(validated->IsClosed() && !validated->IsSubmitted(),
+            "owned command list is open or already submitted");
+  }
+  CollectCompletedSubmissions();
+  const auto slot = owned_commands_.Reserve(std::move(commands));
   try {
-    Check(functions_.WaitForFences(device_, 1, &fence, VK_TRUE,
-                                   std::numeric_limits<std::uint64_t>::max()),
-          "vkWaitForFences(submit)");
+    const auto value = SubmitInternal(owned_commands_.Commands(slot), false);
+    owned_commands_.Publish(slot, value);
+    std::lock_guard lock{mutex_};
+    ++diagnostics_.owned_deferred_submissions;
+    diagnostics_.owned_deferred_pending = owned_commands_.Size();
+    return value;
   } catch (...) {
-    functions_.DestroyFence(device_, fence, nullptr);
+    owned_commands_.Reject(slot, validated->IsSubmitted());
+    std::lock_guard lock{mutex_};
+    diagnostics_.owned_deferred_pending = owned_commands_.Size();
     throw;
   }
-  functions_.DestroyFence(device_, fence, nullptr);
+}
+
+void VulkanDevice::FinishSubmission(VulkanCommandList &commands, std::uint64_t value) {
   std::optional<double> measured;
-  if (capabilities_.gpu_timing_enabled && validated->timestamps_ != VK_NULL_HANDLE) {
-    // Query availability is read only after the existing completion fence; never add WAIT.
+  if (value && capabilities_.gpu_timing_enabled && commands.timestamps_ != VK_NULL_HANDLE) {
     std::array<std::uint64_t, 4> values{};
     const auto result = functions_.GetQueryPoolResults(
-        device_, validated->timestamps_, 0, 2, sizeof(values), values.data(),
+        device_, commands.timestamps_, 0, 2, sizeof(values), values.data(),
         2 * sizeof(std::uint64_t), VK_QUERY_RESULT_64_BIT | VK_QUERY_RESULT_WITH_AVAILABILITY_BIT);
     if (result == VK_SUCCESS && values[1] && values[3])
       measured =
           detail::TimestampMilliseconds(values[0], values[2], timestamp_bits_, timestamp_period_ns_,
-                                        detail::CompletionWallMilliseconds(submitted_at));
+                                        detail::CompletionWallMilliseconds(commands.submitted_at_));
   }
-  for (const auto framebuffer : validated->framebuffers_)
+  for (const auto framebuffer : commands.framebuffers_)
     DestroyFramebuffer(framebuffer);
-  validated->framebuffers_.clear();
+  commands.framebuffers_.clear();
   std::lock_guard lock{mutex_};
-  completed_submission_ = ++submitted_submission_;
-  validated->completed_token_ = completed_submission_;
-  if (capabilities_.gpu_timing_enabled)
-    detail::PublishGpuTiming(diagnostics_.gpu_timing, GpuTimingSource::VulkanTimestamps,
-                             submitted_submission_, measured);
-  return submitted_submission_;
+  commands.completed_token_ = value;
+  if (value && capabilities_.gpu_timing_enabled)
+    detail::PublishGpuTiming(diagnostics_.gpu_timing, GpuTimingSource::VulkanTimestamps, value,
+                             measured);
+}
+
+std::uint64_t VulkanDevice::PollCompletedLocked() const noexcept {
+  if (capabilities_.native_submission_timeline_enabled) {
+    std::uint64_t counter{};
+    ++timeline_queries_;
+    const auto status =
+        functions_.GetSemaphoreCounterValue(device_, submission_timeline_, &counter);
+    if (status != VK_SUCCESS || counter < completed_submission_ ||
+        counter > submitted_submission_) {
+      completion_failure_ = completed_submission_ < submitted_submission_
+                                ? completed_submission_ + 1
+                                : (std::max)(std::uint64_t{1}, submitted_submission_);
+      return completed_submission_;
+    }
+    completed_submission_ = counter;
+    return completed_submission_;
+  }
+  for (;;) {
+    if (completed_submission_ == submitted_submission_)
+      break;
+    const auto next = completed_submission_ + 1;
+    const auto at = std::find_if(completions_.begin(), completions_.end(),
+                                 [next](const auto &entry) { return entry.value == next; });
+    if (at == completions_.end())
+      break;
+    const auto status = functions_.GetFenceStatus(device_, at->fence);
+    if (status == VK_SUCCESS)
+      completed_submission_ = next;
+    else {
+      if (status != VK_NOT_READY)
+        completion_failure_ = next;
+      break;
+    }
+  }
+  return completed_submission_;
+}
+
+void VulkanDevice::ReleaseCompletedFencesLocked(std::uint64_t completed) {
+  for (auto &entry : completions_)
+    if (entry.value && entry.value <= completed) {
+      if (entry.fence != VK_NULL_HANDLE)
+        functions_.DestroyFence(device_, entry.fence, nullptr);
+      entry = {};
+    }
 }
 
 std::uint64_t VulkanDevice::CompletedSubmissionValue() const noexcept {
   std::lock_guard lock{mutex_};
-  return completed_submission_;
+  return PollCompletedLocked();
+}
+
+std::size_t VulkanDevice::CollectCompletedSubmissions() {
+  std::uint64_t completed{};
+  {
+    std::lock_guard lock{mutex_};
+    completed = PollCompletedLocked();
+    if (completion_failure_)
+      throw std::runtime_error("Vulkan submission completion failed");
+    ReleaseCompletedFencesLocked(completed);
+  }
+  const auto retired =
+      owned_commands_.Collect(completed, [this](CommandList &commands, std::uint64_t value) {
+        FinishSubmission(static_cast<VulkanCommandList &>(commands), value);
+      });
+  std::lock_guard lock{mutex_};
+  diagnostics_.owned_deferred_retirements += retired;
+  diagnostics_.owned_deferred_pending = owned_commands_.Size();
+  return retired;
 }
 
 void VulkanDevice::WaitForSubmission(std::uint64_t value) {
-  std::lock_guard lock{mutex_};
-  Require(value <= submitted_submission_, "waiting for an unknown Vulkan submission");
+  if (capabilities_.native_submission_timeline_enabled) {
+    {
+      std::lock_guard lock{mutex_};
+      Require(value <= submitted_submission_, "waiting for an unknown Vulkan submission");
+      PollCompletedLocked();
+      if (completion_failure_)
+        throw std::runtime_error("Vulkan submission timeline completion failed");
+      if (value)
+        ++diagnostics_.native_timeline_wait_requests;
+    }
+    if (value) {
+      const VkSemaphoreWaitInfo info{
+          VK_STRUCTURE_TYPE_SEMAPHORE_WAIT_INFO, nullptr, 0, 1, &submission_timeline_, &value};
+      Check(functions_.WaitSemaphores(device_, &info, (std::numeric_limits<std::uint64_t>::max)()),
+            "vkWaitSemaphores(submission)");
+      std::lock_guard lock{mutex_};
+      completed_submission_ = (std::max)(completed_submission_, value);
+    }
+    CollectCompletedSubmissions();
+    return;
+  }
+  std::array<VkFence, Device::MaximumOwnedSubmissions + 1> pending{};
+  std::uint32_t count = 0;
+  {
+    std::lock_guard lock{mutex_};
+    Require(value <= submitted_submission_, "waiting for an unknown Vulkan submission");
+    PollCompletedLocked();
+    if (completion_failure_ && value >= completion_failure_)
+      throw std::runtime_error("Vulkan submission completion failed");
+    for (const auto &entry : completions_)
+      if (entry.value > completed_submission_ && entry.value <= value)
+        pending[count++] = entry.fence;
+  }
+  if (count) {
+    Check(functions_.WaitForFences(device_, count, pending.data(), VK_TRUE,
+                                   (std::numeric_limits<std::uint64_t>::max)()),
+          "vkWaitForFences(submission)");
+    std::lock_guard lock{mutex_};
+    completed_submission_ = (std::max)(completed_submission_, value);
+  }
+  CollectCompletedSubmissions();
 }
 
 void VulkanDevice::Present(TextureHandle texture) {
@@ -1619,13 +1947,27 @@ void VulkanDevice::Present(TextureHandle texture) {
 }
 
 void VulkanDevice::WaitIdle() {
-  if (device_ != VK_NULL_HANDLE)
-    Check(functions_.DeviceWaitIdle(device_), "vkDeviceWaitIdle");
+  if (device_ == VK_NULL_HANDLE)
+    return;
+  Check(functions_.DeviceWaitIdle(device_), "vkDeviceWaitIdle");
+  {
+    std::lock_guard lock{mutex_};
+    completed_submission_ = submitted_submission_;
+    ReleaseCompletedFencesLocked(completed_submission_);
+  }
+  const auto retired = owned_commands_.Drain([this](CommandList &commands, std::uint64_t value) {
+    FinishSubmission(static_cast<VulkanCommandList &>(commands), value);
+  });
+  std::lock_guard lock{mutex_};
+  diagnostics_.owned_deferred_retirements += retired;
+  diagnostics_.owned_deferred_pending = 0;
 }
 
 DeviceDiagnostics VulkanDevice::Diagnostics() const noexcept {
   std::lock_guard lock{mutex_};
-  return diagnostics_;
+  auto result = diagnostics_;
+  result.native_timeline_queries = timeline_queries_;
+  return result;
 }
 
 VulkanDevice::~VulkanDevice() {
@@ -1635,6 +1977,13 @@ VulkanDevice::~VulkanDevice() {
     WaitIdle();
   } catch (...) {
   }
+  // Device-loss teardown retains uncertain command objects until native device destruction.
+  // Healthy teardown drained them above; never reset uncertain command allocations for reuse.
+  for (auto &entry : completions_)
+    if (entry.fence != VK_NULL_HANDLE) {
+      functions_.DestroyFence(device_, entry.fence, nullptr);
+      entry = {};
+    }
   for (std::size_t index = 0; index < idle_command_allocation_count_; ++index) {
     const auto &allocation = idle_command_allocations_[index];
     functions_.DestroyCommandPool(device_, allocation.pool, nullptr);
@@ -1672,6 +2021,9 @@ VulkanDevice::~VulkanDevice() {
     functions_.DestroyRenderPass(device_, bgra_render_pass_, nullptr);
   if (immediate_command_pool_ != VK_NULL_HANDLE)
     functions_.DestroyCommandPool(device_, immediate_command_pool_, nullptr);
+  if (submission_timeline_ != VK_NULL_HANDLE)
+    functions_.DestroySemaphore(device_, submission_timeline_, nullptr);
+  submission_timeline_ = VK_NULL_HANDLE;
   functions_.DestroyDevice(device_, nullptr);
   device_ = VK_NULL_HANDLE;
   if (instance_ != VK_NULL_HANDLE)
@@ -1744,8 +2096,8 @@ void VulkanDevice::ReleaseCommandAllocation(CommandAllocation allocation, bool r
     functions_.DestroyDescriptorPool(device_, allocation.descriptors[index], nullptr);
 }
 
-VulkanCommandList::VulkanCommandList(VulkanDevice &device, QueueType queue) : device_(device) {
-  (void)queue;
+VulkanCommandList::VulkanCommandList(VulkanDevice &device, QueueType queue)
+    : device_(device), queue_type_(queue) {
   const auto allocation = device_.AcquireCommandAllocation();
   command_pool_ = allocation.pool;
   command_buffer_ = allocation.commands;
@@ -1786,6 +2138,8 @@ VulkanCommandList::VulkanCommandList(VulkanDevice &device, QueueType queue) : de
 }
 
 VulkanCommandList::~VulkanCommandList() {
+  if (device_.device_ == VK_NULL_HANDLE)
+    return; // Native device-loss destruction already owns its unrecoverable child cleanup.
   // A successful Submit sets completed_token_ only after its fence returns. Accepted but failed
   // submissions stay ineligible even if the caller later drains them. Never reset in-flight work.
   const bool reusable = device_.capabilities_.recording_resource_reuse_enabled &&
@@ -1824,6 +2178,8 @@ VulkanCommandList::TextureSnapshot &VulkanCommandList::SnapshotTexture(TextureHa
 }
 
 void VulkanCommandList::Transition(const Barrier &barrier) {
+  if (device_.capabilities_.native_queue_handoffs_enabled && queue_type_ == QueueType::Compute)
+    throw std::logic_error("native compute lists admit buffer compute only");
   if (submitted_ || closed_)
     throw std::logic_error("cannot record a submitted command list");
   if (rendering_)
@@ -1901,6 +2257,8 @@ void VulkanCommandList::TransitionBuffer(const BufferBarrier &barrier) {
 }
 
 void VulkanCommandList::BeginRendering(const RenderingInfo &info) {
+  if (device_.capabilities_.native_queue_handoffs_enabled && queue_type_ == QueueType::Compute)
+    throw std::logic_error("native compute command lists cannot render");
   if (submitted_ || closed_ || rendering_ || info.width == 0 || info.height == 0)
     throw std::logic_error("invalid Vulkan BeginRendering");
   auto &target = SnapshotTexture(info.color_target);
@@ -2111,7 +2469,7 @@ void VulkanCommandList::DrawIndirect(std::uint32_t command_count) {
 }
 
 void VulkanCommandList::SnapshotReferenceBuffers() {
-  if (!IsModernComputeReference(compute_shader_))
+  if (!UsesImmutableComputeBuffers(compute_shader_))
     return;
   std::lock_guard lock{device_.mutex_};
   for (std::size_t slot = 0; slot < storage_buffers_.size(); ++slot) {
@@ -2139,6 +2497,40 @@ void VulkanCommandList::Dispatch(std::uint32_t groups_x, std::uint32_t groups_y,
        device_.ValidateBuffer(storage_buffers_[0]).descriptor.size < 128 ||
        device_.ValidateBuffer(storage_buffers_[1]).descriptor.size < 32))
     throw std::logic_error("modern reference requires one group and distinct 128/32-byte buffers");
+  if (compute_shader_ == ComputeShaderVariant::LinearBlendSkinning &&
+      (groups_x > skinning::MaximumVertices || groups_y != 1 || groups_z != 1 ||
+       !skinning::DistinctBindings(storage_buffers_) ||
+       device_.ValidateBuffer(storage_buffers_[0]).descriptor.size < skinning::InputBytes ||
+       device_.ValidateBuffer(storage_buffers_[1]).descriptor.size < skinning::OutputBytes))
+    throw std::logic_error("skinning requires bounded X dispatch and distinct fixed ABI buffers");
+  if (compute_shader_ == ComputeShaderVariant::CompressedPoseSampling &&
+      (groups_x > pose_sampling::MaximumJoints || groups_y != 1 || groups_z != 1 ||
+       !skinning::DistinctBindings(storage_buffers_) ||
+       device_.ValidateBuffer(storage_buffers_[0]).descriptor.size < pose_sampling::InputBytes ||
+       device_.ValidateBuffer(storage_buffers_[1]).descriptor.size < pose_sampling::OutputBytes))
+    throw std::logic_error(
+        "pose sampling requires bounded X dispatch and distinct fixed ABI buffers");
+  if (compute_shader_ == ComputeShaderVariant::PoseHierarchyPalette &&
+      (groups_x > skinning::MaximumVertices || groups_y != 1 || groups_z != 1 ||
+       !skinning::DistinctBindings(storage_buffers_) ||
+       device_.ValidateBuffer(storage_buffers_[0]).descriptor.size < pose_palette::InputBytes ||
+       device_.ValidateBuffer(storage_buffers_[1]).descriptor.size < skinning::InputBytes ||
+       device_.ValidateBuffer(storage_buffers_[2]).descriptor.size < pose_sampling::OutputBytes))
+    throw std::logic_error(
+        "pose palette requires bounded X dispatch and distinct fixed ABI buffers");
+  if ((compute_shader_ == ComputeShaderVariant::PoseMaskedBlend ||
+       compute_shader_ == ComputeShaderVariant::PoseMaskedAdditive) &&
+      (groups_x > pose_sampling::MaximumJoints || groups_y != 1 || groups_z != 1 ||
+       !skinning::DistinctBindings(storage_buffers_) ||
+       device_.ValidateBuffer(storage_buffers_[0]).descriptor.size < pose_sampling::OutputBytes ||
+       device_.ValidateBuffer(storage_buffers_[1]).descriptor.size < pose_sampling::OutputBytes ||
+       device_.ValidateBuffer(storage_buffers_[2]).descriptor.size < pose_sampling::OutputBytes ||
+       device_.ValidateBuffer(storage_buffers_[3]).descriptor.size <
+           (compute_shader_ == ComputeShaderVariant::PoseMaskedAdditive
+                ? std::uint64_t{NEXORA_POSE_ADDITIVE_INPUT_WORDS} * 4
+                : pose_blend::InputBytes)))
+    throw std::logic_error(
+        "pose blend requires bounded X dispatch and four distinct fixed ABI buffers");
   SnapshotReferenceBuffers();
   const auto descriptors = SnapshotComputeBindings();
   device_.functions_.CmdBindDescriptorSets(command_buffer_, VK_PIPELINE_BIND_POINT_COMPUTE,
@@ -2170,6 +2562,8 @@ void VulkanCommandList::Close() {
 } // namespace
 
 std::unique_ptr<Device> CreateVulkanDevice(const DeviceCreationOptions &options) {
-  return std::make_unique<VulkanDevice>(options);
+  auto device = std::make_unique<VulkanDevice>(options);
+  device->InitializeNativeTimeline();
+  return device;
 }
 } // namespace nexora::rhi

@@ -1,0 +1,1242 @@
+{
+  "schema_version": 1,
+  "source_sha": "ab8faf22a4c21cbe5fb2af397b63127cc46c07db",
+  "merged_commit": "f9ad241d4954f1f9d82c777b32f608b8ffa173ae",
+  "tested_tree": "46f136152bf787862576e1671a290f519b58dcb8",
+  "merged_tree_matches_tested_source": true,
+  "run": 47440406468,
+  "run_url": "https://github.com/jimlee1972/Nexora/actions/runs/47440406468",
+  "event": "workflow_dispatch",
+  "run_attempt": 1,
+  "implementation_pr": "https://github.com/jimlee1972/Nexora/pull/927",
+  "total_passed": 290,
+  "skipped": 0,
+  "failed": 0,
+  "errors": 0,
+  "regular_cloud": {
+    "run": 47440406468,
+    "source_sha": "ab8faf22a4c21cbe5fb2af397b63127cc46c07db",
+    "recipe_sha256": "652e7e06a2c33044f7776fa3ad8210eb843136bce81557f9c65162f8030ee248",
+    "configuration": "Development",
+    "verified_native_profiles": [
+      {
+        "animation_state": {
+          "full_m8_accepted": false,
+          "graph": {
+            "animation_sources": 9,
+            "bridge_sources": 3,
+            "foundation_only": 1,
+            "graphs": 8,
+            "no_reverse_edges": 1,
+            "stripping": 1
+          },
+          "limits": null,
+          "model": null,
+          "native_cpu_executed": false,
+          "physical_accepted": false,
+          "source_sha256": {
+            "Engine/AnimationIntegration/CMakeLists.txt": "1a1b780d18ee7d74351899d26a6ccf39133b5e703d9c05c822d59ad510f68617",
+            "Engine/AnimationIntegration/include/Nexora/AnimationIntegration/AuthoredCharacterPlayer.h": "c2c104ce119138645f0472ff138f62d4f0b6d8d51d7e66a3b903ced8838d4c9a",
+            "Engine/AnimationIntegration/include/Nexora/AnimationIntegration/AuthoredCharacterStateMachine.h": "ce90e43d0905dbe9f565e7668879a3bbe9099e11cd3bb4f56828e85240751f0a",
+            "Engine/AnimationIntegration/src/AuthoredCharacterPlayer.cpp": "45fb79b30c2ae6d396162ef414f7c1e9fcf8d588f66761d227bb263d6c9c3539",
+            "Engine/AnimationIntegration/src/AuthoredCharacterStateMachine.cpp": "c5342c4af2f1f5cab3fbe66ac0380e6059aeaa1e9c55a8b5b049badf31c9694f",
+            "Tests/Runtime/AuthoredCharacterStateMachineTests.cpp": "01640a5a09fd23683df5b7278ba15b0723494cba9c086ea588f93feac410fda4",
+            "Tests/Runtime/CMakeLists.txt": "cad2165368b1806d82a32bf6df66c3cebcc16300840c8a7048e5a72f5064cb03",
+            "Tools/Build/VerifyAnimationProfiles.py": "c4aed03c3b1955bff14e5e1b42cef64aa7a123117f560e5fed0df402cc8954b3"
+          }
+        },
+        "authored_character": {
+          "full_m8_accepted": false,
+          "graph": {
+            "animation_sources": 9,
+            "bridge_sources": 3,
+            "foundation_only": 1,
+            "graphs": 8,
+            "no_reverse_edges": 1,
+            "stripping": 1
+          },
+          "limits": null,
+          "native_cpu_executed": false,
+          "physical_accepted": false,
+          "player": null,
+          "source_sha256": {
+            "Engine/Animation/src/CharacterPoseRuntime.cpp": "4f3b035e4d2a44ef0169a9f40c0ee84755e5b60b68f5c195170ad0110647d375",
+            "Engine/Animation/src/ClipEvents.cpp": "32189ca9c79f240e358f722588619244767fa0ef0e5f0801007bec028b42c605",
+            "Engine/Animation/src/RootTranslationTrack.cpp": "60fa7d245e389469e5a06adccfdd32a2fc2ea44c01660bcacf1899629d3f6f1d",
+            "Engine/AnimationIntegration/CMakeLists.txt": "1a1b780d18ee7d74351899d26a6ccf39133b5e703d9c05c822d59ad510f68617",
+            "Engine/AnimationIntegration/include/Nexora/AnimationIntegration/AuthoredCharacterPlayer.h": "c2c104ce119138645f0472ff138f62d4f0b6d8d51d7e66a3b903ced8838d4c9a",
+            "Engine/AnimationIntegration/src/AuthoredCharacterPlayer.cpp": "45fb79b30c2ae6d396162ef414f7c1e9fcf8d588f66761d227bb263d6c9c3539",
+            "Tests/Runtime/AuthoredCharacterPlayerTests.cpp": "328e66bb471fb644ab7920a656730b8df5e3df7fc6fffcca5810f2de710171ed",
+            "Tests/Runtime/CMakeLists.txt": "cad2165368b1806d82a32bf6df66c3cebcc16300840c8a7048e5a72f5064cb03",
+            "Tools/Build/VerifyAnimationProfiles.py": "c4aed03c3b1955bff14e5e1b42cef64aa7a123117f560e5fed0df402cc8954b3"
+          }
+        },
+        "additive_pose": {
+          "character": null,
+          "gpu_additive_executed": false,
+          "graph": {
+            "foundation_only": 1,
+            "graphs": 8,
+            "sources": 9,
+            "stripping": 1
+          },
+          "model": null,
+          "native_cpu_executed": false,
+          "source_sha256": {
+            "Engine/Animation/CMakeLists.txt": "0c352107bf309b31313c113208157c084b4717d5d7458f459a11a8fb70ef6c4b",
+            "Engine/Animation/include/Nexora/Animation/AdditivePose.h": "9b75877203e0ae07702dd1f357d96aa95aa0dd1f56dd540adb7d0750d3a737d4",
+            "Engine/Animation/src/AdditivePose.cpp": "995fd34c0728706860ffaa1ed79f42093636e9035b6bbb086a79c56ae354baa2",
+            "Tests/Animation/AdditivePoseTests.cpp": "c9b24b9f36af2c91e45590fe72a4d585f191014f6493c445622fcb8abd1b0193",
+            "Tests/Animation/CMakeLists.txt": "7733638c27d9a9312dbddcb777397dc9e2b3e1b533dda5413383baf2bb1944ae",
+            "Tests/Runtime/AdditiveCharacterRuntimeTests.cpp": "f3697b0cd32d14dabb5b08c2b6db7c6b4775ccc5ccac06396fa3b4cf8bec6693",
+            "Tests/Runtime/CMakeLists.txt": "cad2165368b1806d82a32bf6df66c3cebcc16300840c8a7048e5a72f5064cb03",
+            "Tools/Build/VerifyAnimationProfiles.py": "c4aed03c3b1955bff14e5e1b42cef64aa7a123117f560e5fed0df402cc8954b3"
+          }
+        },
+        "capture_encoder": {
+          "full_test_log_sha256": "7d6b8d58a28173425ff87b121720a95c37d4182f4ffb5706e2a3b77005cd4b05",
+          "proof_output_source": "cloud-headless/Testing/Temporary/LastTest.log",
+          "cases": [
+            {
+              "name": "video",
+              "width": 64,
+              "height": 48,
+              "fps": 8,
+              "frames": 8,
+              "rate": 0,
+              "channels": 0,
+              "samples": 0,
+              "video_encoder": "libx264",
+              "audio_encoder": "",
+              "pixel_mae": 1.0126139322916667,
+              "audio_rmse": null,
+              "mp4_sha256": "baadd1f4dde4c7d045a7d9c0f6285a21163102745f7a0a4b1c68a1a3c100ab98"
+            },
+            {
+              "name": "av-44100",
+              "width": 64,
+              "height": 48,
+              "fps": 8,
+              "frames": 8,
+              "rate": 44100,
+              "channels": 1,
+              "samples": 44100,
+              "video_encoder": "libx264",
+              "audio_encoder": "aac",
+              "pixel_mae": 1.0126139322916667,
+              "audio_rmse": 0.0031116053094825853,
+              "mp4_sha256": "4de4baa05753cc165780ad90ebcbb0950917b3fc95a44e81569823189ac5b2b0"
+            },
+            {
+              "name": "av-48000",
+              "width": 64,
+              "height": 48,
+              "fps": 8,
+              "frames": 8,
+              "rate": 48000,
+              "channels": 2,
+              "samples": 48000,
+              "video_encoder": "libx264",
+              "audio_encoder": "aac",
+              "pixel_mae": 1.0126139322916667,
+              "audio_rmse": 0.007250648886158316,
+              "mp4_sha256": "b34c45b767abdee03b2a8cfbf8fd8752d05c856bbc7b278404aeae20e9bcb9a1"
+            },
+            {
+              "name": "stride",
+              "width": 66,
+              "height": 50,
+              "fps": 8,
+              "frames": 8,
+              "rate": 0,
+              "channels": 0,
+              "samples": 0,
+              "video_encoder": "libx264",
+              "audio_encoder": "",
+              "pixel_mae": 0.9397348484848485,
+              "audio_rmse": null,
+              "mp4_sha256": "2864a0fa1327aae5296cbf2f995526ebeb26706b29d833622ca365d74739ac4a"
+            }
+          ],
+          "evidence_sha256": {
+            "authored.json": "2f76b932ae145bf7a442b18cae73a91348a610bad3bf9d9945b43f0c39144f8d",
+            "av-44100-authored.f32": "e46708f59bddf7a59776cc012b8a33c639b53d5b22cbe5f32cad56204dce502e",
+            "av-44100-authored.rgba": "f06f032cb0a2423717e9e7bc5f3774092d76d93fb69382381c5a9567c67ad7fb",
+            "av-44100-decoded.f32": "517cc162ce46d36f87f38f8e51eef32adfaa5afb1bd474e96686ccf0adaf3fd6",
+            "av-44100-decoded.rgba": "0ed73a73a705f72d96984c958816e39173decc9ae54276254eb4c89adea1fd63",
+            "av-44100-ffprobe.json": "33e221d30e7ef3c8501e60441bb5b5b32a0a997c020c1a18a3d3c97664cd302f",
+            "av-44100.mp4": "4de4baa05753cc165780ad90ebcbb0950917b3fc95a44e81569823189ac5b2b0",
+            "av-48000-authored.f32": "4595e40fecb1984de5e0171bdafba01afafffd1265179b10a1eb89f52ed94fcf",
+            "av-48000-authored.rgba": "f06f032cb0a2423717e9e7bc5f3774092d76d93fb69382381c5a9567c67ad7fb",
+            "av-48000-decoded.f32": "7d6b8d58a28173425ff87b121720a95c37d4182f4ffb5706e2a3b77005cd4b05",
+            "av-48000-decoded.rgba": "0ed73a73a705f72d96984c958816e39173decc9ae54276254eb4c89adea1fd63",
+            "av-48000-ffprobe.json": "ea18ac06848e6dd72a5ef94d9d94cd1297d91a9fdf131716e7fb9611ae81bd4b",
+            "av-48000.mp4": "b34c45b767abdee03b2a8cfbf8fd8752d05c856bbc7b278404aeae20e9bcb9a1",
+            "stride-authored.f32": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stride-authored.rgba": "3dbf9fbe019617b7aec46baa7c0a86f49a89884fab1ac7731e044f5895acceaf",
+            "stride-decoded.rgba": "b5e492f889cf269a319abddc96ab6e743d3e1fc6ecb5835be6ca0c30e193157a",
+            "stride-ffprobe.json": "53c4d34b417e8dd08ab101375f5bbabc548d2fc0ef96950de1e9ef803be9f6a6",
+            "stride.mp4": "2864a0fa1327aae5296cbf2f995526ebeb26706b29d833622ca365d74739ac4a",
+            "video-authored.f32": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "video-authored.rgba": "f06f032cb0a2423717e9e7bc5f3774092d76d93fb69382381c5a9567c67ad7fb",
+            "video-decoded.rgba": "0ed73a73a705f72d96984c958816e39173decc9ae54276254eb4c89adea1fd63",
+            "video-ffprobe.json": "65d3067336eaaf3de662cf74d992dcbeda8bb2163b66d85071920efc4b05a28d",
+            "video.mp4": "baadd1f4dde4c7d045a7d9c0f6285a21163102745f7a0a4b1c68a1a3c100ab98"
+          },
+          "independent_cli_decode": true,
+          "physical_capture": false
+        },
+        "profile": "headless",
+        "link_mode": "Modular",
+        "passed": 43,
+        "recast_sdk": {
+          "headers": {
+            "Recast.h": "f211442f0160c88b8a8e6a1c4d63e2120c6ff4c1d84454d299a5a0eba059f5c9",
+            "RecastAlloc.h": "29738a8e6b8da8359c119d20768f77fe60b797c6924a6f421c1c6810145967c9",
+            "RecastAssert.h": "1a967733f4b51558ace6abd313b0063b8a3a660729b773bb754ab93f9ae87292",
+            "RecastDebugDraw.h": "3a0acd5a6d78c3819ab51aa0b657000756c0cda86bc6592f3e1972669149bb6a",
+            "RecastDump.h": "851967e30eedcde9f344589d7b91e0faeaa7e6923ed55e5564335ed4dfa5ee7c"
+          },
+          "library": "libRecast.so.1.6.0debian0",
+          "library_sha256": "bb44b69208262559c17fdedd6041d2a173cbd59c36c347949deaa145236e27f7",
+          "native_execution": false,
+          "package": "librecast-dev",
+          "version": "1.6.0+dfsg-3"
+        },
+        "ffmpeg_sdk": {
+          "components": {
+            "libavcodec": {
+              "library": "libavcodec.so.62.11.100",
+              "sha256": "17e718d5f4fe2289c61b04ef0e4462cf50542a340ddc8c1bb16524503d721a8d",
+              "version": "62.11.100"
+            },
+            "libavformat": {
+              "library": "libavformat.so.62.3.100",
+              "sha256": "bc8e35d422afa7f0b6b3396843ee29c2c406d18b6a23945da1d0f9ffa8a65d24",
+              "version": "62.3.100"
+            },
+            "libavutil": {
+              "library": "libavutil.so.60.8.100",
+              "sha256": "083199e7859f6af790bdbc013cfce77fa1be1c138a15038c624aebcb2048534e",
+              "version": "60.8.100"
+            },
+            "libswscale": {
+              "library": "libswscale.so.9.1.100",
+              "sha256": "1b128ae71434c15a1fb2435263dce0c68e4192e9f27d889ece691ce2f7100c1e",
+              "version": "9.1.100"
+            }
+          },
+          "native_execution": false
+        },
+        "paragraph_sdk": {
+          "components": {
+            "icu-i18n": {
+              "library": "libicui18n.so.78.2",
+              "sha256": "bdfb9c9556fd0352279cc0ffe97efc70dc98db8eb1048194fb777b7b00b6a069",
+              "version": "78.2"
+            },
+            "icu-uc": {
+              "library": "libicuuc.so.78.2",
+              "sha256": "6dbe66eb96bf73b2d7bc4f1d3181df2c7f139fc2115851460ff09762e1e0185c",
+              "version": "78.2"
+            }
+          },
+          "fonts": {
+            "DejaVuSans.ttf": "b4c632e3cdf9acc7f28758fb5a323c8524d7fc6660d46904d9b6cbe2809c419c",
+            "DejaVuSerif.ttf": "a52c2a69dfc93d0b511b98c1019a57eb3d6a62d328bdf1387f00851b02e3a315"
+          },
+          "native_execution": false
+        },
+        "skipped": 0,
+        "failed": 0,
+        "errors": 0,
+        "artifact_id": "15898790147",
+        "artifact_zip_sha256": "885c61317afc54ab743b09595ec9905cfecf61ae53a6c177b3f7febde136622a",
+        "evidence_sha256": {
+          "cloud-headless/cloud-acceptance/encoder/authored.json": "2f76b932ae145bf7a442b18cae73a91348a610bad3bf9d9945b43f0c39144f8d",
+          "cloud-headless/cloud-acceptance/encoder/av-44100-ffprobe.json": "33e221d30e7ef3c8501e60441bb5b5b32a0a997c020c1a18a3d3c97664cd302f",
+          "cloud-headless/cloud-acceptance/encoder/av-48000-ffprobe.json": "ea18ac06848e6dd72a5ef94d9d94cd1297d91a9fdf131716e7fb9611ae81bd4b",
+          "cloud-headless/cloud-acceptance/encoder/manifest.json": "922a7aca780173bff471542c50cb5dee8771efd803503e4acc39fa63a75cd2ec",
+          "cloud-headless/cloud-acceptance/encoder/stride-ffprobe.json": "53c4d34b417e8dd08ab101375f5bbabc548d2fc0ef96950de1e9ef803be9f6a6",
+          "cloud-headless/cloud-acceptance/encoder/video-ffprobe.json": "65d3067336eaaf3de662cf74d992dcbeda8bb2163b66d85071920efc4b05a28d",
+          "cloud-headless/cloud-acceptance/ffmpeg-sdk.json": "c4df80e79e03d86e47e3d8db9cbc1aea8afff0fc8bb560de41ebfbb5b1997b6d",
+          "cloud-headless/cloud-acceptance/headless.json": "9ee8fe376ce7fb94237a7372a907cb8844e65a915f71be1b9c25fc06ea69f5f3",
+          "cloud-headless/cloud-acceptance/headless.xml": "89da38b7a6a31a7ac861a610c41527ac61dd73ea86667d81b72f32ba82e498f1",
+          "cloud-headless/cloud-acceptance/onnx-sdk.json": "d2962287db82bc3a28e9a4a316f6bee475dbf036c0f7c60526192a0dcb9cd3ec",
+          "cloud-headless/cloud-acceptance/paragraph-sdk.json": "f2d3f06a4d1cf973568fdc9caad3568fa626fe7782cee914af31f8069a925c89",
+          "cloud-headless/cloud-acceptance/recast-sdk.json": "53b31e94850f56a9c5cfc033935a88b34ff4c88a1763042b81ee8c41ee5e5d5f"
+        }
+      },
+      {
+        "animation_state": {
+          "full_m8_accepted": false,
+          "graph": {
+            "animation_sources": 9,
+            "bridge_sources": 3,
+            "foundation_only": 1,
+            "graphs": 8,
+            "no_reverse_edges": 1,
+            "stripping": 1
+          },
+          "limits": null,
+          "model": null,
+          "native_cpu_executed": false,
+          "physical_accepted": false,
+          "source_sha256": {
+            "Engine/AnimationIntegration/CMakeLists.txt": "1a1b780d18ee7d74351899d26a6ccf39133b5e703d9c05c822d59ad510f68617",
+            "Engine/AnimationIntegration/include/Nexora/AnimationIntegration/AuthoredCharacterPlayer.h": "c2c104ce119138645f0472ff138f62d4f0b6d8d51d7e66a3b903ced8838d4c9a",
+            "Engine/AnimationIntegration/include/Nexora/AnimationIntegration/AuthoredCharacterStateMachine.h": "ce90e43d0905dbe9f565e7668879a3bbe9099e11cd3bb4f56828e85240751f0a",
+            "Engine/AnimationIntegration/src/AuthoredCharacterPlayer.cpp": "45fb79b30c2ae6d396162ef414f7c1e9fcf8d588f66761d227bb263d6c9c3539",
+            "Engine/AnimationIntegration/src/AuthoredCharacterStateMachine.cpp": "c5342c4af2f1f5cab3fbe66ac0380e6059aeaa1e9c55a8b5b049badf31c9694f",
+            "Tests/Runtime/AuthoredCharacterStateMachineTests.cpp": "01640a5a09fd23683df5b7278ba15b0723494cba9c086ea588f93feac410fda4",
+            "Tests/Runtime/CMakeLists.txt": "cad2165368b1806d82a32bf6df66c3cebcc16300840c8a7048e5a72f5064cb03",
+            "Tools/Build/VerifyAnimationProfiles.py": "c4aed03c3b1955bff14e5e1b42cef64aa7a123117f560e5fed0df402cc8954b3"
+          }
+        },
+        "authored_character": {
+          "full_m8_accepted": false,
+          "graph": {
+            "animation_sources": 9,
+            "bridge_sources": 3,
+            "foundation_only": 1,
+            "graphs": 8,
+            "no_reverse_edges": 1,
+            "stripping": 1
+          },
+          "limits": null,
+          "native_cpu_executed": false,
+          "physical_accepted": false,
+          "player": null,
+          "source_sha256": {
+            "Engine/Animation/src/CharacterPoseRuntime.cpp": "4f3b035e4d2a44ef0169a9f40c0ee84755e5b60b68f5c195170ad0110647d375",
+            "Engine/Animation/src/ClipEvents.cpp": "32189ca9c79f240e358f722588619244767fa0ef0e5f0801007bec028b42c605",
+            "Engine/Animation/src/RootTranslationTrack.cpp": "60fa7d245e389469e5a06adccfdd32a2fc2ea44c01660bcacf1899629d3f6f1d",
+            "Engine/AnimationIntegration/CMakeLists.txt": "1a1b780d18ee7d74351899d26a6ccf39133b5e703d9c05c822d59ad510f68617",
+            "Engine/AnimationIntegration/include/Nexora/AnimationIntegration/AuthoredCharacterPlayer.h": "c2c104ce119138645f0472ff138f62d4f0b6d8d51d7e66a3b903ced8838d4c9a",
+            "Engine/AnimationIntegration/src/AuthoredCharacterPlayer.cpp": "45fb79b30c2ae6d396162ef414f7c1e9fcf8d588f66761d227bb263d6c9c3539",
+            "Tests/Runtime/AuthoredCharacterPlayerTests.cpp": "328e66bb471fb644ab7920a656730b8df5e3df7fc6fffcca5810f2de710171ed",
+            "Tests/Runtime/CMakeLists.txt": "cad2165368b1806d82a32bf6df66c3cebcc16300840c8a7048e5a72f5064cb03",
+            "Tools/Build/VerifyAnimationProfiles.py": "c4aed03c3b1955bff14e5e1b42cef64aa7a123117f560e5fed0df402cc8954b3"
+          }
+        },
+        "additive_pose": {
+          "character": null,
+          "gpu_additive_executed": false,
+          "graph": {
+            "foundation_only": 1,
+            "graphs": 8,
+            "sources": 9,
+            "stripping": 1
+          },
+          "model": null,
+          "native_cpu_executed": false,
+          "source_sha256": {
+            "Engine/Animation/CMakeLists.txt": "0c352107bf309b31313c113208157c084b4717d5d7458f459a11a8fb70ef6c4b",
+            "Engine/Animation/include/Nexora/Animation/AdditivePose.h": "9b75877203e0ae07702dd1f357d96aa95aa0dd1f56dd540adb7d0750d3a737d4",
+            "Engine/Animation/src/AdditivePose.cpp": "995fd34c0728706860ffaa1ed79f42093636e9035b6bbb086a79c56ae354baa2",
+            "Tests/Animation/AdditivePoseTests.cpp": "c9b24b9f36af2c91e45590fe72a4d585f191014f6493c445622fcb8abd1b0193",
+            "Tests/Animation/CMakeLists.txt": "7733638c27d9a9312dbddcb777397dc9e2b3e1b533dda5413383baf2bb1944ae",
+            "Tests/Runtime/AdditiveCharacterRuntimeTests.cpp": "f3697b0cd32d14dabb5b08c2b6db7c6b4775ccc5ccac06396fa3b4cf8bec6693",
+            "Tests/Runtime/CMakeLists.txt": "cad2165368b1806d82a32bf6df66c3cebcc16300840c8a7048e5a72f5064cb03",
+            "Tools/Build/VerifyAnimationProfiles.py": "c4aed03c3b1955bff14e5e1b42cef64aa7a123117f560e5fed0df402cc8954b3"
+          }
+        },
+        "capture_encoder": {
+          "full_test_log_sha256": "7d6b8d58a28173425ff87b121720a95c37d4182f4ffb5706e2a3b77005cd4b05",
+          "proof_output_source": "cloud-headless/Testing/Temporary/LastTest.log",
+          "cases": [
+            {
+              "name": "video",
+              "width": 64,
+              "height": 48,
+              "fps": 8,
+              "frames": 8,
+              "rate": 0,
+              "channels": 0,
+              "samples": 0,
+              "video_encoder": "libx264",
+              "audio_encoder": "",
+              "pixel_mae": 1.0126139322916667,
+              "audio_rmse": null,
+              "mp4_sha256": "baadd1f4dde4c7d045a7d9c0f6285a21163102745f7a0a4b1c68a1a3c100ab98"
+            },
+            {
+              "name": "av-44100",
+              "width": 64,
+              "height": 48,
+              "fps": 8,
+              "frames": 8,
+              "rate": 44100,
+              "channels": 1,
+              "samples": 44100,
+              "video_encoder": "libx264",
+              "audio_encoder": "aac",
+              "pixel_mae": 1.0126139322916667,
+              "audio_rmse": 0.0031116053094825853,
+              "mp4_sha256": "4de4baa05753cc165780ad90ebcbb0950917b3fc95a44e81569823189ac5b2b0"
+            },
+            {
+              "name": "av-48000",
+              "width": 64,
+              "height": 48,
+              "fps": 8,
+              "frames": 8,
+              "rate": 48000,
+              "channels": 2,
+              "samples": 48000,
+              "video_encoder": "libx264",
+              "audio_encoder": "aac",
+              "pixel_mae": 1.0126139322916667,
+              "audio_rmse": 0.007250648886158316,
+              "mp4_sha256": "b34c45b767abdee03b2a8cfbf8fd8752d05c856bbc7b278404aeae20e9bcb9a1"
+            },
+            {
+              "name": "stride",
+              "width": 66,
+              "height": 50,
+              "fps": 8,
+              "frames": 8,
+              "rate": 0,
+              "channels": 0,
+              "samples": 0,
+              "video_encoder": "libx264",
+              "audio_encoder": "",
+              "pixel_mae": 0.9397348484848485,
+              "audio_rmse": null,
+              "mp4_sha256": "2864a0fa1327aae5296cbf2f995526ebeb26706b29d833622ca365d74739ac4a"
+            }
+          ],
+          "evidence_sha256": {
+            "authored.json": "2f76b932ae145bf7a442b18cae73a91348a610bad3bf9d9945b43f0c39144f8d",
+            "av-44100-authored.f32": "e46708f59bddf7a59776cc012b8a33c639b53d5b22cbe5f32cad56204dce502e",
+            "av-44100-authored.rgba": "f06f032cb0a2423717e9e7bc5f3774092d76d93fb69382381c5a9567c67ad7fb",
+            "av-44100-decoded.f32": "517cc162ce46d36f87f38f8e51eef32adfaa5afb1bd474e96686ccf0adaf3fd6",
+            "av-44100-decoded.rgba": "0ed73a73a705f72d96984c958816e39173decc9ae54276254eb4c89adea1fd63",
+            "av-44100-ffprobe.json": "33e221d30e7ef3c8501e60441bb5b5b32a0a997c020c1a18a3d3c97664cd302f",
+            "av-44100.mp4": "4de4baa05753cc165780ad90ebcbb0950917b3fc95a44e81569823189ac5b2b0",
+            "av-48000-authored.f32": "4595e40fecb1984de5e0171bdafba01afafffd1265179b10a1eb89f52ed94fcf",
+            "av-48000-authored.rgba": "f06f032cb0a2423717e9e7bc5f3774092d76d93fb69382381c5a9567c67ad7fb",
+            "av-48000-decoded.f32": "7d6b8d58a28173425ff87b121720a95c37d4182f4ffb5706e2a3b77005cd4b05",
+            "av-48000-decoded.rgba": "0ed73a73a705f72d96984c958816e39173decc9ae54276254eb4c89adea1fd63",
+            "av-48000-ffprobe.json": "ea18ac06848e6dd72a5ef94d9d94cd1297d91a9fdf131716e7fb9611ae81bd4b",
+            "av-48000.mp4": "b34c45b767abdee03b2a8cfbf8fd8752d05c856bbc7b278404aeae20e9bcb9a1",
+            "stride-authored.f32": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stride-authored.rgba": "3dbf9fbe019617b7aec46baa7c0a86f49a89884fab1ac7731e044f5895acceaf",
+            "stride-decoded.rgba": "b5e492f889cf269a319abddc96ab6e743d3e1fc6ecb5835be6ca0c30e193157a",
+            "stride-ffprobe.json": "53c4d34b417e8dd08ab101375f5bbabc548d2fc0ef96950de1e9ef803be9f6a6",
+            "stride.mp4": "2864a0fa1327aae5296cbf2f995526ebeb26706b29d833622ca365d74739ac4a",
+            "video-authored.f32": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "video-authored.rgba": "f06f032cb0a2423717e9e7bc5f3774092d76d93fb69382381c5a9567c67ad7fb",
+            "video-decoded.rgba": "0ed73a73a705f72d96984c958816e39173decc9ae54276254eb4c89adea1fd63",
+            "video-ffprobe.json": "65d3067336eaaf3de662cf74d992dcbeda8bb2163b66d85071920efc4b05a28d",
+            "video.mp4": "baadd1f4dde4c7d045a7d9c0f6285a21163102745f7a0a4b1c68a1a3c100ab98"
+          },
+          "independent_cli_decode": true,
+          "physical_capture": false
+        },
+        "profile": "headless",
+        "link_mode": "Monolithic",
+        "passed": 43,
+        "recast_sdk": {
+          "headers": {
+            "Recast.h": "f211442f0160c88b8a8e6a1c4d63e2120c6ff4c1d84454d299a5a0eba059f5c9",
+            "RecastAlloc.h": "29738a8e6b8da8359c119d20768f77fe60b797c6924a6f421c1c6810145967c9",
+            "RecastAssert.h": "1a967733f4b51558ace6abd313b0063b8a3a660729b773bb754ab93f9ae87292",
+            "RecastDebugDraw.h": "3a0acd5a6d78c3819ab51aa0b657000756c0cda86bc6592f3e1972669149bb6a",
+            "RecastDump.h": "851967e30eedcde9f344589d7b91e0faeaa7e6923ed55e5564335ed4dfa5ee7c"
+          },
+          "library": "libRecast.so.1.6.0debian0",
+          "library_sha256": "bb44b69208262559c17fdedd6041d2a173cbd59c36c347949deaa145236e27f7",
+          "native_execution": false,
+          "package": "librecast-dev",
+          "version": "1.6.0+dfsg-3"
+        },
+        "ffmpeg_sdk": {
+          "components": {
+            "libavcodec": {
+              "library": "libavcodec.so.62.11.100",
+              "sha256": "17e718d5f4fe2289c61b04ef0e4462cf50542a340ddc8c1bb16524503d721a8d",
+              "version": "62.11.100"
+            },
+            "libavformat": {
+              "library": "libavformat.so.62.3.100",
+              "sha256": "bc8e35d422afa7f0b6b3396843ee29c2c406d18b6a23945da1d0f9ffa8a65d24",
+              "version": "62.3.100"
+            },
+            "libavutil": {
+              "library": "libavutil.so.60.8.100",
+              "sha256": "083199e7859f6af790bdbc013cfce77fa1be1c138a15038c624aebcb2048534e",
+              "version": "60.8.100"
+            },
+            "libswscale": {
+              "library": "libswscale.so.9.1.100",
+              "sha256": "1b128ae71434c15a1fb2435263dce0c68e4192e9f27d889ece691ce2f7100c1e",
+              "version": "9.1.100"
+            }
+          },
+          "native_execution": false
+        },
+        "paragraph_sdk": {
+          "components": {
+            "icu-i18n": {
+              "library": "libicui18n.so.78.2",
+              "sha256": "bdfb9c9556fd0352279cc0ffe97efc70dc98db8eb1048194fb777b7b00b6a069",
+              "version": "78.2"
+            },
+            "icu-uc": {
+              "library": "libicuuc.so.78.2",
+              "sha256": "6dbe66eb96bf73b2d7bc4f1d3181df2c7f139fc2115851460ff09762e1e0185c",
+              "version": "78.2"
+            }
+          },
+          "fonts": {
+            "DejaVuSans.ttf": "b4c632e3cdf9acc7f28758fb5a323c8524d7fc6660d46904d9b6cbe2809c419c",
+            "DejaVuSerif.ttf": "a52c2a69dfc93d0b511b98c1019a57eb3d6a62d328bdf1387f00851b02e3a315"
+          },
+          "native_execution": false
+        },
+        "skipped": 0,
+        "failed": 0,
+        "errors": 0,
+        "artifact_id": "15897091686",
+        "artifact_zip_sha256": "a95c2ab9d2b1436eca706e4f3fce874e4909285bfbc8dace705164ff89af6ba6",
+        "evidence_sha256": {
+          "cloud-headless/cloud-acceptance/encoder/authored.json": "2f76b932ae145bf7a442b18cae73a91348a610bad3bf9d9945b43f0c39144f8d",
+          "cloud-headless/cloud-acceptance/encoder/av-44100-ffprobe.json": "33e221d30e7ef3c8501e60441bb5b5b32a0a997c020c1a18a3d3c97664cd302f",
+          "cloud-headless/cloud-acceptance/encoder/av-48000-ffprobe.json": "ea18ac06848e6dd72a5ef94d9d94cd1297d91a9fdf131716e7fb9611ae81bd4b",
+          "cloud-headless/cloud-acceptance/encoder/manifest.json": "922a7aca780173bff471542c50cb5dee8771efd803503e4acc39fa63a75cd2ec",
+          "cloud-headless/cloud-acceptance/encoder/stride-ffprobe.json": "53c4d34b417e8dd08ab101375f5bbabc548d2fc0ef96950de1e9ef803be9f6a6",
+          "cloud-headless/cloud-acceptance/encoder/video-ffprobe.json": "65d3067336eaaf3de662cf74d992dcbeda8bb2163b66d85071920efc4b05a28d",
+          "cloud-headless/cloud-acceptance/ffmpeg-sdk.json": "c4df80e79e03d86e47e3d8db9cbc1aea8afff0fc8bb560de41ebfbb5b1997b6d",
+          "cloud-headless/cloud-acceptance/headless.json": "6f3ebef8d3c89a8870e23892cdc6a2d3a4440738ec7c0780f0d0b6e7559085d2",
+          "cloud-headless/cloud-acceptance/headless.xml": "5f498074f2b81cde6597bb82bef3feae5c5fe83b472e13c82001e043a1a2be80",
+          "cloud-headless/cloud-acceptance/onnx-sdk.json": "d2962287db82bc3a28e9a4a316f6bee475dbf036c0f7c60526192a0dcb9cd3ec",
+          "cloud-headless/cloud-acceptance/paragraph-sdk.json": "f2d3f06a4d1cf973568fdc9caad3568fa626fe7782cee914af31f8069a925c89",
+          "cloud-headless/cloud-acceptance/recast-sdk.json": "53b31e94850f56a9c5cfc033935a88b34ff4c88a1763042b81ee8c41ee5e5d5f"
+        }
+      },
+      {
+        "animation_state": {
+          "full_m8_accepted": false,
+          "graph": {
+            "animation_sources": 9,
+            "bridge_sources": 3,
+            "foundation_only": 1,
+            "graphs": 8,
+            "no_reverse_edges": 1,
+            "stripping": 1
+          },
+          "limits": {
+            "clone": 1,
+            "conditions8": 1,
+            "generation": 1,
+            "metadata": 1,
+            "ownership": 1,
+            "params64": 1,
+            "priorities": 1,
+            "states64": 1,
+            "transactional": 1,
+            "transitions256": 1
+          },
+          "model": {
+            "actual_motor": 1,
+            "boundary": 1,
+            "conditions": 1,
+            "hold_reset": 1,
+            "int64": 1,
+            "priority": 1,
+            "reentry": 1,
+            "replay1024": 1,
+            "rollback": 1,
+            "same_tick": 1,
+            "trigger_commit": 1,
+            "typed": 1
+          },
+          "native_cpu_executed": true,
+          "physical_accepted": false,
+          "source_sha256": {
+            "Engine/AnimationIntegration/CMakeLists.txt": "1a1b780d18ee7d74351899d26a6ccf39133b5e703d9c05c822d59ad510f68617",
+            "Engine/AnimationIntegration/include/Nexora/AnimationIntegration/AuthoredCharacterPlayer.h": "c2c104ce119138645f0472ff138f62d4f0b6d8d51d7e66a3b903ced8838d4c9a",
+            "Engine/AnimationIntegration/include/Nexora/AnimationIntegration/AuthoredCharacterStateMachine.h": "ce90e43d0905dbe9f565e7668879a3bbe9099e11cd3bb4f56828e85240751f0a",
+            "Engine/AnimationIntegration/src/AuthoredCharacterPlayer.cpp": "45fb79b30c2ae6d396162ef414f7c1e9fcf8d588f66761d227bb263d6c9c3539",
+            "Engine/AnimationIntegration/src/AuthoredCharacterStateMachine.cpp": "c5342c4af2f1f5cab3fbe66ac0380e6059aeaa1e9c55a8b5b049badf31c9694f",
+            "Tests/Runtime/AuthoredCharacterStateMachineTests.cpp": "01640a5a09fd23683df5b7278ba15b0723494cba9c086ea588f93feac410fda4",
+            "Tests/Runtime/CMakeLists.txt": "cad2165368b1806d82a32bf6df66c3cebcc16300840c8a7048e5a72f5064cb03",
+            "Tools/Build/VerifyAnimationProfiles.py": "c4aed03c3b1955bff14e5e1b42cef64aa7a123117f560e5fed0df402cc8954b3"
+          }
+        },
+        "authored_character": {
+          "full_m8_accepted": false,
+          "graph": {
+            "animation_sources": 9,
+            "bridge_sources": 3,
+            "foundation_only": 1,
+            "graphs": 8,
+            "no_reverse_edges": 1,
+            "stripping": 1
+          },
+          "limits": {
+            "clips64": 1,
+            "clone": 1,
+            "event_keys65536": 1,
+            "generation": 1,
+            "joints512": 1,
+            "metadata": 1,
+            "move": 1,
+            "ownership": 1,
+            "samples1048576": 1,
+            "transactional": 1
+          },
+          "native_cpu_executed": true,
+          "physical_accepted": false,
+          "player": {
+            "actual_motor": 1,
+            "compressed": 1,
+            "events": 1,
+            "full_trs": 1,
+            "interruption": 1,
+            "quintic": 1,
+            "replay1024": 1,
+            "rollback": 1,
+            "root_once": 1,
+            "same_tick": 1,
+            "seek_reset": 1,
+            "streaming_hold": 1
+          },
+          "source_sha256": {
+            "Engine/Animation/src/CharacterPoseRuntime.cpp": "4f3b035e4d2a44ef0169a9f40c0ee84755e5b60b68f5c195170ad0110647d375",
+            "Engine/Animation/src/ClipEvents.cpp": "32189ca9c79f240e358f722588619244767fa0ef0e5f0801007bec028b42c605",
+            "Engine/Animation/src/RootTranslationTrack.cpp": "60fa7d245e389469e5a06adccfdd32a2fc2ea44c01660bcacf1899629d3f6f1d",
+            "Engine/AnimationIntegration/CMakeLists.txt": "1a1b780d18ee7d74351899d26a6ccf39133b5e703d9c05c822d59ad510f68617",
+            "Engine/AnimationIntegration/include/Nexora/AnimationIntegration/AuthoredCharacterPlayer.h": "c2c104ce119138645f0472ff138f62d4f0b6d8d51d7e66a3b903ced8838d4c9a",
+            "Engine/AnimationIntegration/src/AuthoredCharacterPlayer.cpp": "45fb79b30c2ae6d396162ef414f7c1e9fcf8d588f66761d227bb263d6c9c3539",
+            "Tests/Runtime/AuthoredCharacterPlayerTests.cpp": "328e66bb471fb644ab7920a656730b8df5e3df7fc6fffcca5810f2de710171ed",
+            "Tests/Runtime/CMakeLists.txt": "cad2165368b1806d82a32bf6df66c3cebcc16300840c8a7048e5a72f5064cb03",
+            "Tools/Build/VerifyAnimationProfiles.py": "c4aed03c3b1955bff14e5e1b42cef64aa7a123117f560e5fed0df402cc8954b3"
+          }
+        },
+        "additive_pose": {
+          "character": {
+            "actual_motor": 1,
+            "inertia_interrupt": 1,
+            "palette": 1,
+            "replay360": 1,
+            "rollback": 1,
+            "root_once": 1,
+            "same_tick": 1,
+            "streaming_hold": 1
+          },
+          "gpu_additive_executed": false,
+          "graph": {
+            "foundation_only": 1,
+            "graphs": 8,
+            "sources": 9,
+            "stripping": 1
+          },
+          "model": {
+            "compensated": 1,
+            "joints512": 1,
+            "layers16": 1,
+            "masks": 1,
+            "matrix_oracle1024": 1,
+            "order": 1,
+            "ownership": 1,
+            "principal_pi": 1,
+            "samples1048576": 1,
+            "scale_bounds": 1,
+            "transactional": 1
+          },
+          "native_cpu_executed": true,
+          "source_sha256": {
+            "Engine/Animation/CMakeLists.txt": "0c352107bf309b31313c113208157c084b4717d5d7458f459a11a8fb70ef6c4b",
+            "Engine/Animation/include/Nexora/Animation/AdditivePose.h": "9b75877203e0ae07702dd1f357d96aa95aa0dd1f56dd540adb7d0750d3a737d4",
+            "Engine/Animation/src/AdditivePose.cpp": "995fd34c0728706860ffaa1ed79f42093636e9035b6bbb086a79c56ae354baa2",
+            "Tests/Animation/AdditivePoseTests.cpp": "c9b24b9f36af2c91e45590fe72a4d585f191014f6493c445622fcb8abd1b0193",
+            "Tests/Animation/CMakeLists.txt": "7733638c27d9a9312dbddcb777397dc9e2b3e1b533dda5413383baf2bb1944ae",
+            "Tests/Runtime/AdditiveCharacterRuntimeTests.cpp": "f3697b0cd32d14dabb5b08c2b6db7c6b4775ccc5ccac06396fa3b4cf8bec6693",
+            "Tests/Runtime/CMakeLists.txt": "cad2165368b1806d82a32bf6df66c3cebcc16300840c8a7048e5a72f5064cb03",
+            "Tools/Build/VerifyAnimationProfiles.py": "c4aed03c3b1955bff14e5e1b42cef64aa7a123117f560e5fed0df402cc8954b3"
+          }
+        },
+        "capture_encoder": {
+          "full_test_log_sha256": "7d6b8d58a28173425ff87b121720a95c37d4182f4ffb5706e2a3b77005cd4b05",
+          "proof_output_source": "cloud-client/Testing/Temporary/LastTest.log",
+          "cases": [
+            {
+              "name": "video",
+              "width": 64,
+              "height": 48,
+              "fps": 8,
+              "frames": 8,
+              "rate": 0,
+              "channels": 0,
+              "samples": 0,
+              "video_encoder": "libx264",
+              "audio_encoder": "",
+              "pixel_mae": 1.0126139322916667,
+              "audio_rmse": null,
+              "mp4_sha256": "44f08fe2b4d647f4b998fc5786b19f4b67063508a72bebd98c88da9fc2827f8d"
+            },
+            {
+              "name": "av-44100",
+              "width": 64,
+              "height": 48,
+              "fps": 8,
+              "frames": 8,
+              "rate": 44100,
+              "channels": 1,
+              "samples": 44100,
+              "video_encoder": "libx264",
+              "audio_encoder": "aac",
+              "pixel_mae": 1.0126139322916667,
+              "audio_rmse": 0.0031116053094825853,
+              "mp4_sha256": "e7781eb2b1bb70c9b8d401002ec7f361a2a15a030ead22f7422838d6365ea576"
+            },
+            {
+              "name": "av-48000",
+              "width": 64,
+              "height": 48,
+              "fps": 8,
+              "frames": 8,
+              "rate": 48000,
+              "channels": 2,
+              "samples": 48000,
+              "video_encoder": "libx264",
+              "audio_encoder": "aac",
+              "pixel_mae": 1.0126139322916667,
+              "audio_rmse": 0.007250648886158316,
+              "mp4_sha256": "76d409275f539db1fd06189b132a2095e9bac64997811be2666138f374a95c91"
+            },
+            {
+              "name": "stride",
+              "width": 66,
+              "height": 50,
+              "fps": 8,
+              "frames": 8,
+              "rate": 0,
+              "channels": 0,
+              "samples": 0,
+              "video_encoder": "libx264",
+              "audio_encoder": "",
+              "pixel_mae": 0.9397348484848485,
+              "audio_rmse": null,
+              "mp4_sha256": "2fc8d64dae34bd4a7cd3d47d7e6a715a1cf9a7729d017309c370348cf87d86ee"
+            }
+          ],
+          "evidence_sha256": {
+            "authored.json": "2f76b932ae145bf7a442b18cae73a91348a610bad3bf9d9945b43f0c39144f8d",
+            "av-44100-authored.f32": "e46708f59bddf7a59776cc012b8a33c639b53d5b22cbe5f32cad56204dce502e",
+            "av-44100-authored.rgba": "f06f032cb0a2423717e9e7bc5f3774092d76d93fb69382381c5a9567c67ad7fb",
+            "av-44100-decoded.f32": "517cc162ce46d36f87f38f8e51eef32adfaa5afb1bd474e96686ccf0adaf3fd6",
+            "av-44100-decoded.rgba": "0ed73a73a705f72d96984c958816e39173decc9ae54276254eb4c89adea1fd63",
+            "av-44100-ffprobe.json": "d1c3ddb73a37d04faddf170ee6477730bd03d87dc2ae72f2660004bf8b0ce923",
+            "av-44100.mp4": "e7781eb2b1bb70c9b8d401002ec7f361a2a15a030ead22f7422838d6365ea576",
+            "av-48000-authored.f32": "4595e40fecb1984de5e0171bdafba01afafffd1265179b10a1eb89f52ed94fcf",
+            "av-48000-authored.rgba": "f06f032cb0a2423717e9e7bc5f3774092d76d93fb69382381c5a9567c67ad7fb",
+            "av-48000-decoded.f32": "7d6b8d58a28173425ff87b121720a95c37d4182f4ffb5706e2a3b77005cd4b05",
+            "av-48000-decoded.rgba": "0ed73a73a705f72d96984c958816e39173decc9ae54276254eb4c89adea1fd63",
+            "av-48000-ffprobe.json": "bf0d19d58867510067c70ad104319f5cb99d01b617496d532b9d2cd03d861cd5",
+            "av-48000.mp4": "76d409275f539db1fd06189b132a2095e9bac64997811be2666138f374a95c91",
+            "stride-authored.f32": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stride-authored.rgba": "3dbf9fbe019617b7aec46baa7c0a86f49a89884fab1ac7731e044f5895acceaf",
+            "stride-decoded.rgba": "b5e492f889cf269a319abddc96ab6e743d3e1fc6ecb5835be6ca0c30e193157a",
+            "stride-ffprobe.json": "96af09587e334a21533b72a05af05f79256e343a4bdd583ae13b1d8a40f32a12",
+            "stride.mp4": "2fc8d64dae34bd4a7cd3d47d7e6a715a1cf9a7729d017309c370348cf87d86ee",
+            "video-authored.f32": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "video-authored.rgba": "f06f032cb0a2423717e9e7bc5f3774092d76d93fb69382381c5a9567c67ad7fb",
+            "video-decoded.rgba": "0ed73a73a705f72d96984c958816e39173decc9ae54276254eb4c89adea1fd63",
+            "video-ffprobe.json": "1a63c34eb2fead51b0f6aed3014eb9431e0320f08d919cfd52b5582624e90e4a",
+            "video.mp4": "44f08fe2b4d647f4b998fc5786b19f4b67063508a72bebd98c88da9fc2827f8d"
+          },
+          "independent_cli_decode": true,
+          "physical_capture": false
+        },
+        "profile": "client",
+        "link_mode": "Modular",
+        "passed": 102,
+        "recast_sdk": {
+          "headers": {
+            "Recast.h": "f211442f0160c88b8a8e6a1c4d63e2120c6ff4c1d84454d299a5a0eba059f5c9",
+            "RecastAlloc.h": "29738a8e6b8da8359c119d20768f77fe60b797c6924a6f421c1c6810145967c9",
+            "RecastAssert.h": "1a967733f4b51558ace6abd313b0063b8a3a660729b773bb754ab93f9ae87292",
+            "RecastDebugDraw.h": "3a0acd5a6d78c3819ab51aa0b657000756c0cda86bc6592f3e1972669149bb6a",
+            "RecastDump.h": "851967e30eedcde9f344589d7b91e0faeaa7e6923ed55e5564335ed4dfa5ee7c"
+          },
+          "library": "libRecast.so.1.6.0debian0",
+          "library_sha256": "bb44b69208262559c17fdedd6041d2a173cbd59c36c347949deaa145236e27f7",
+          "native_execution": false,
+          "package": "librecast-dev",
+          "version": "1.6.0+dfsg-3"
+        },
+        "ffmpeg_sdk": {
+          "components": {
+            "libavcodec": {
+              "library": "libavcodec.so.62.11.100",
+              "sha256": "17e718d5f4fe2289c61b04ef0e4462cf50542a340ddc8c1bb16524503d721a8d",
+              "version": "62.11.100"
+            },
+            "libavformat": {
+              "library": "libavformat.so.62.3.100",
+              "sha256": "bc8e35d422afa7f0b6b3396843ee29c2c406d18b6a23945da1d0f9ffa8a65d24",
+              "version": "62.3.100"
+            },
+            "libavutil": {
+              "library": "libavutil.so.60.8.100",
+              "sha256": "083199e7859f6af790bdbc013cfce77fa1be1c138a15038c624aebcb2048534e",
+              "version": "60.8.100"
+            },
+            "libswscale": {
+              "library": "libswscale.so.9.1.100",
+              "sha256": "1b128ae71434c15a1fb2435263dce0c68e4192e9f27d889ece691ce2f7100c1e",
+              "version": "9.1.100"
+            }
+          },
+          "native_execution": false
+        },
+        "paragraph_sdk": {
+          "components": {
+            "icu-i18n": {
+              "library": "libicui18n.so.78.2",
+              "sha256": "bdfb9c9556fd0352279cc0ffe97efc70dc98db8eb1048194fb777b7b00b6a069",
+              "version": "78.2"
+            },
+            "icu-uc": {
+              "library": "libicuuc.so.78.2",
+              "sha256": "6dbe66eb96bf73b2d7bc4f1d3181df2c7f139fc2115851460ff09762e1e0185c",
+              "version": "78.2"
+            }
+          },
+          "fonts": {
+            "DejaVuSans.ttf": "b4c632e3cdf9acc7f28758fb5a323c8524d7fc6660d46904d9b6cbe2809c419c",
+            "DejaVuSerif.ttf": "a52c2a69dfc93d0b511b98c1019a57eb3d6a62d328bdf1387f00851b02e3a315"
+          },
+          "native_execution": false
+        },
+        "skipped": 0,
+        "failed": 0,
+        "errors": 0,
+        "artifact_id": "15897656563",
+        "artifact_zip_sha256": "f46fa795d10a16a9b42b7ac524e517f6d1985e07f2f3eab48c4716750436690e",
+        "evidence_sha256": {
+          "cloud-client/cloud-acceptance/client.json": "edf55a40d2557e83d4331db2953824890662874c6769d447e44e5b088d220e40",
+          "cloud-client/cloud-acceptance/client.xml": "e803f01b81f8d14565e2eded4fcd29d742fb830f1f940361c692707f335b88f8",
+          "cloud-client/cloud-acceptance/encoder/authored.json": "2f76b932ae145bf7a442b18cae73a91348a610bad3bf9d9945b43f0c39144f8d",
+          "cloud-client/cloud-acceptance/encoder/av-44100-ffprobe.json": "d1c3ddb73a37d04faddf170ee6477730bd03d87dc2ae72f2660004bf8b0ce923",
+          "cloud-client/cloud-acceptance/encoder/av-48000-ffprobe.json": "bf0d19d58867510067c70ad104319f5cb99d01b617496d532b9d2cd03d861cd5",
+          "cloud-client/cloud-acceptance/encoder/manifest.json": "e8055667f0bfa17fab5b3f6660569e8060d9e21d99bddf7d017bafc7d5341014",
+          "cloud-client/cloud-acceptance/encoder/stride-ffprobe.json": "96af09587e334a21533b72a05af05f79256e343a4bdd583ae13b1d8a40f32a12",
+          "cloud-client/cloud-acceptance/encoder/video-ffprobe.json": "1a63c34eb2fead51b0f6aed3014eb9431e0320f08d919cfd52b5582624e90e4a",
+          "cloud-client/cloud-acceptance/ffmpeg-sdk.json": "c4df80e79e03d86e47e3d8db9cbc1aea8afff0fc8bb560de41ebfbb5b1997b6d",
+          "cloud-client/cloud-acceptance/onnx-sdk.json": "d2962287db82bc3a28e9a4a316f6bee475dbf036c0f7c60526192a0dcb9cd3ec",
+          "cloud-client/cloud-acceptance/paragraph-sdk.json": "f2d3f06a4d1cf973568fdc9caad3568fa626fe7782cee914af31f8069a925c89",
+          "cloud-client/cloud-acceptance/recast-sdk.json": "53b31e94850f56a9c5cfc033935a88b34ff4c88a1763042b81ee8c41ee5e5d5f",
+          "cloud-client-off/stripping.json": "570105126a622990a9b472419b93afc64c202a319e899f14e8e8b6017077af09",
+          "cloud-client-off/targets.txt": "5ec502d9e94e057f224151b88fc6d9bf5b11fd5b05095bcfedbab614eb81f6b9"
+        }
+      },
+      {
+        "animation_state": {
+          "full_m8_accepted": false,
+          "graph": {
+            "animation_sources": 9,
+            "bridge_sources": 3,
+            "foundation_only": 1,
+            "graphs": 8,
+            "no_reverse_edges": 1,
+            "stripping": 1
+          },
+          "limits": {
+            "clone": 1,
+            "conditions8": 1,
+            "generation": 1,
+            "metadata": 1,
+            "ownership": 1,
+            "params64": 1,
+            "priorities": 1,
+            "states64": 1,
+            "transactional": 1,
+            "transitions256": 1
+          },
+          "model": {
+            "actual_motor": 1,
+            "boundary": 1,
+            "conditions": 1,
+            "hold_reset": 1,
+            "int64": 1,
+            "priority": 1,
+            "reentry": 1,
+            "replay1024": 1,
+            "rollback": 1,
+            "same_tick": 1,
+            "trigger_commit": 1,
+            "typed": 1
+          },
+          "native_cpu_executed": true,
+          "physical_accepted": false,
+          "source_sha256": {
+            "Engine/AnimationIntegration/CMakeLists.txt": "1a1b780d18ee7d74351899d26a6ccf39133b5e703d9c05c822d59ad510f68617",
+            "Engine/AnimationIntegration/include/Nexora/AnimationIntegration/AuthoredCharacterPlayer.h": "c2c104ce119138645f0472ff138f62d4f0b6d8d51d7e66a3b903ced8838d4c9a",
+            "Engine/AnimationIntegration/include/Nexora/AnimationIntegration/AuthoredCharacterStateMachine.h": "ce90e43d0905dbe9f565e7668879a3bbe9099e11cd3bb4f56828e85240751f0a",
+            "Engine/AnimationIntegration/src/AuthoredCharacterPlayer.cpp": "45fb79b30c2ae6d396162ef414f7c1e9fcf8d588f66761d227bb263d6c9c3539",
+            "Engine/AnimationIntegration/src/AuthoredCharacterStateMachine.cpp": "c5342c4af2f1f5cab3fbe66ac0380e6059aeaa1e9c55a8b5b049badf31c9694f",
+            "Tests/Runtime/AuthoredCharacterStateMachineTests.cpp": "01640a5a09fd23683df5b7278ba15b0723494cba9c086ea588f93feac410fda4",
+            "Tests/Runtime/CMakeLists.txt": "cad2165368b1806d82a32bf6df66c3cebcc16300840c8a7048e5a72f5064cb03",
+            "Tools/Build/VerifyAnimationProfiles.py": "c4aed03c3b1955bff14e5e1b42cef64aa7a123117f560e5fed0df402cc8954b3"
+          }
+        },
+        "authored_character": {
+          "full_m8_accepted": false,
+          "graph": {
+            "animation_sources": 9,
+            "bridge_sources": 3,
+            "foundation_only": 1,
+            "graphs": 8,
+            "no_reverse_edges": 1,
+            "stripping": 1
+          },
+          "limits": {
+            "clips64": 1,
+            "clone": 1,
+            "event_keys65536": 1,
+            "generation": 1,
+            "joints512": 1,
+            "metadata": 1,
+            "move": 1,
+            "ownership": 1,
+            "samples1048576": 1,
+            "transactional": 1
+          },
+          "native_cpu_executed": true,
+          "physical_accepted": false,
+          "player": {
+            "actual_motor": 1,
+            "compressed": 1,
+            "events": 1,
+            "full_trs": 1,
+            "interruption": 1,
+            "quintic": 1,
+            "replay1024": 1,
+            "rollback": 1,
+            "root_once": 1,
+            "same_tick": 1,
+            "seek_reset": 1,
+            "streaming_hold": 1
+          },
+          "source_sha256": {
+            "Engine/Animation/src/CharacterPoseRuntime.cpp": "4f3b035e4d2a44ef0169a9f40c0ee84755e5b60b68f5c195170ad0110647d375",
+            "Engine/Animation/src/ClipEvents.cpp": "32189ca9c79f240e358f722588619244767fa0ef0e5f0801007bec028b42c605",
+            "Engine/Animation/src/RootTranslationTrack.cpp": "60fa7d245e389469e5a06adccfdd32a2fc2ea44c01660bcacf1899629d3f6f1d",
+            "Engine/AnimationIntegration/CMakeLists.txt": "1a1b780d18ee7d74351899d26a6ccf39133b5e703d9c05c822d59ad510f68617",
+            "Engine/AnimationIntegration/include/Nexora/AnimationIntegration/AuthoredCharacterPlayer.h": "c2c104ce119138645f0472ff138f62d4f0b6d8d51d7e66a3b903ced8838d4c9a",
+            "Engine/AnimationIntegration/src/AuthoredCharacterPlayer.cpp": "45fb79b30c2ae6d396162ef414f7c1e9fcf8d588f66761d227bb263d6c9c3539",
+            "Tests/Runtime/AuthoredCharacterPlayerTests.cpp": "328e66bb471fb644ab7920a656730b8df5e3df7fc6fffcca5810f2de710171ed",
+            "Tests/Runtime/CMakeLists.txt": "cad2165368b1806d82a32bf6df66c3cebcc16300840c8a7048e5a72f5064cb03",
+            "Tools/Build/VerifyAnimationProfiles.py": "c4aed03c3b1955bff14e5e1b42cef64aa7a123117f560e5fed0df402cc8954b3"
+          }
+        },
+        "additive_pose": {
+          "character": {
+            "actual_motor": 1,
+            "inertia_interrupt": 1,
+            "palette": 1,
+            "replay360": 1,
+            "rollback": 1,
+            "root_once": 1,
+            "same_tick": 1,
+            "streaming_hold": 1
+          },
+          "gpu_additive_executed": false,
+          "graph": {
+            "foundation_only": 1,
+            "graphs": 8,
+            "sources": 9,
+            "stripping": 1
+          },
+          "model": {
+            "compensated": 1,
+            "joints512": 1,
+            "layers16": 1,
+            "masks": 1,
+            "matrix_oracle1024": 1,
+            "order": 1,
+            "ownership": 1,
+            "principal_pi": 1,
+            "samples1048576": 1,
+            "scale_bounds": 1,
+            "transactional": 1
+          },
+          "native_cpu_executed": true,
+          "source_sha256": {
+            "Engine/Animation/CMakeLists.txt": "0c352107bf309b31313c113208157c084b4717d5d7458f459a11a8fb70ef6c4b",
+            "Engine/Animation/include/Nexora/Animation/AdditivePose.h": "9b75877203e0ae07702dd1f357d96aa95aa0dd1f56dd540adb7d0750d3a737d4",
+            "Engine/Animation/src/AdditivePose.cpp": "995fd34c0728706860ffaa1ed79f42093636e9035b6bbb086a79c56ae354baa2",
+            "Tests/Animation/AdditivePoseTests.cpp": "c9b24b9f36af2c91e45590fe72a4d585f191014f6493c445622fcb8abd1b0193",
+            "Tests/Animation/CMakeLists.txt": "7733638c27d9a9312dbddcb777397dc9e2b3e1b533dda5413383baf2bb1944ae",
+            "Tests/Runtime/AdditiveCharacterRuntimeTests.cpp": "f3697b0cd32d14dabb5b08c2b6db7c6b4775ccc5ccac06396fa3b4cf8bec6693",
+            "Tests/Runtime/CMakeLists.txt": "cad2165368b1806d82a32bf6df66c3cebcc16300840c8a7048e5a72f5064cb03",
+            "Tools/Build/VerifyAnimationProfiles.py": "c4aed03c3b1955bff14e5e1b42cef64aa7a123117f560e5fed0df402cc8954b3"
+          }
+        },
+        "capture_encoder": {
+          "full_test_log_sha256": "7d6b8d58a28173425ff87b121720a95c37d4182f4ffb5706e2a3b77005cd4b05",
+          "proof_output_source": "cloud-client/Testing/Temporary/LastTest.log",
+          "cases": [
+            {
+              "name": "video",
+              "width": 64,
+              "height": 48,
+              "fps": 8,
+              "frames": 8,
+              "rate": 0,
+              "channels": 0,
+              "samples": 0,
+              "video_encoder": "libx264",
+              "audio_encoder": "",
+              "pixel_mae": 1.0126139322916667,
+              "audio_rmse": null,
+              "mp4_sha256": "baadd1f4dde4c7d045a7d9c0f6285a21163102745f7a0a4b1c68a1a3c100ab98"
+            },
+            {
+              "name": "av-44100",
+              "width": 64,
+              "height": 48,
+              "fps": 8,
+              "frames": 8,
+              "rate": 44100,
+              "channels": 1,
+              "samples": 44100,
+              "video_encoder": "libx264",
+              "audio_encoder": "aac",
+              "pixel_mae": 1.0126139322916667,
+              "audio_rmse": 0.0031116053094825853,
+              "mp4_sha256": "4de4baa05753cc165780ad90ebcbb0950917b3fc95a44e81569823189ac5b2b0"
+            },
+            {
+              "name": "av-48000",
+              "width": 64,
+              "height": 48,
+              "fps": 8,
+              "frames": 8,
+              "rate": 48000,
+              "channels": 2,
+              "samples": 48000,
+              "video_encoder": "libx264",
+              "audio_encoder": "aac",
+              "pixel_mae": 1.0126139322916667,
+              "audio_rmse": 0.007250648886158316,
+              "mp4_sha256": "b34c45b767abdee03b2a8cfbf8fd8752d05c856bbc7b278404aeae20e9bcb9a1"
+            },
+            {
+              "name": "stride",
+              "width": 66,
+              "height": 50,
+              "fps": 8,
+              "frames": 8,
+              "rate": 0,
+              "channels": 0,
+              "samples": 0,
+              "video_encoder": "libx264",
+              "audio_encoder": "",
+              "pixel_mae": 0.9397348484848485,
+              "audio_rmse": null,
+              "mp4_sha256": "2864a0fa1327aae5296cbf2f995526ebeb26706b29d833622ca365d74739ac4a"
+            }
+          ],
+          "evidence_sha256": {
+            "authored.json": "2f76b932ae145bf7a442b18cae73a91348a610bad3bf9d9945b43f0c39144f8d",
+            "av-44100-authored.f32": "e46708f59bddf7a59776cc012b8a33c639b53d5b22cbe5f32cad56204dce502e",
+            "av-44100-authored.rgba": "f06f032cb0a2423717e9e7bc5f3774092d76d93fb69382381c5a9567c67ad7fb",
+            "av-44100-decoded.f32": "517cc162ce46d36f87f38f8e51eef32adfaa5afb1bd474e96686ccf0adaf3fd6",
+            "av-44100-decoded.rgba": "0ed73a73a705f72d96984c958816e39173decc9ae54276254eb4c89adea1fd63",
+            "av-44100-ffprobe.json": "11377dc6c467fef8f75eb355e1f2884c6bc9376fd459112d9c1d9a3b683296d0",
+            "av-44100.mp4": "4de4baa05753cc165780ad90ebcbb0950917b3fc95a44e81569823189ac5b2b0",
+            "av-48000-authored.f32": "4595e40fecb1984de5e0171bdafba01afafffd1265179b10a1eb89f52ed94fcf",
+            "av-48000-authored.rgba": "f06f032cb0a2423717e9e7bc5f3774092d76d93fb69382381c5a9567c67ad7fb",
+            "av-48000-decoded.f32": "7d6b8d58a28173425ff87b121720a95c37d4182f4ffb5706e2a3b77005cd4b05",
+            "av-48000-decoded.rgba": "0ed73a73a705f72d96984c958816e39173decc9ae54276254eb4c89adea1fd63",
+            "av-48000-ffprobe.json": "4158a3770b2fbf9cbe55120a5460b652f2fe5e567412771b6ed44160fe452983",
+            "av-48000.mp4": "b34c45b767abdee03b2a8cfbf8fd8752d05c856bbc7b278404aeae20e9bcb9a1",
+            "stride-authored.f32": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stride-authored.rgba": "3dbf9fbe019617b7aec46baa7c0a86f49a89884fab1ac7731e044f5895acceaf",
+            "stride-decoded.rgba": "b5e492f889cf269a319abddc96ab6e743d3e1fc6ecb5835be6ca0c30e193157a",
+            "stride-ffprobe.json": "f12cc52c383d8992319916e67c25bc8f23cde38da76341a0864dc5ccaf988cb0",
+            "stride.mp4": "2864a0fa1327aae5296cbf2f995526ebeb26706b29d833622ca365d74739ac4a",
+            "video-authored.f32": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "video-authored.rgba": "f06f032cb0a2423717e9e7bc5f3774092d76d93fb69382381c5a9567c67ad7fb",
+            "video-decoded.rgba": "0ed73a73a705f72d96984c958816e39173decc9ae54276254eb4c89adea1fd63",
+            "video-ffprobe.json": "6ab392b4caebe26e0be90be61633244eb8faa9fadb698d77b16a341c1ce5a2cb",
+            "video.mp4": "baadd1f4dde4c7d045a7d9c0f6285a21163102745f7a0a4b1c68a1a3c100ab98"
+          },
+          "independent_cli_decode": true,
+          "physical_capture": false
+        },
+        "profile": "client",
+        "link_mode": "Monolithic",
+        "passed": 102,
+        "recast_sdk": {
+          "headers": {
+            "Recast.h": "f211442f0160c88b8a8e6a1c4d63e2120c6ff4c1d84454d299a5a0eba059f5c9",
+            "RecastAlloc.h": "29738a8e6b8da8359c119d20768f77fe60b797c6924a6f421c1c6810145967c9",
+            "RecastAssert.h": "1a967733f4b51558ace6abd313b0063b8a3a660729b773bb754ab93f9ae87292",
+            "RecastDebugDraw.h": "3a0acd5a6d78c3819ab51aa0b657000756c0cda86bc6592f3e1972669149bb6a",
+            "RecastDump.h": "851967e30eedcde9f344589d7b91e0faeaa7e6923ed55e5564335ed4dfa5ee7c"
+          },
+          "library": "libRecast.so.1.6.0debian0",
+          "library_sha256": "bb44b69208262559c17fdedd6041d2a173cbd59c36c347949deaa145236e27f7",
+          "native_execution": false,
+          "package": "librecast-dev",
+          "version": "1.6.0+dfsg-3"
+        },
+        "ffmpeg_sdk": {
+          "components": {
+            "libavcodec": {
+              "library": "libavcodec.so.62.11.100",
+              "sha256": "17e718d5f4fe2289c61b04ef0e4462cf50542a340ddc8c1bb16524503d721a8d",
+              "version": "62.11.100"
+            },
+            "libavformat": {
+              "library": "libavformat.so.62.3.100",
+              "sha256": "bc8e35d422afa7f0b6b3396843ee29c2c406d18b6a23945da1d0f9ffa8a65d24",
+              "version": "62.3.100"
+            },
+            "libavutil": {
+              "library": "libavutil.so.60.8.100",
+              "sha256": "083199e7859f6af790bdbc013cfce77fa1be1c138a15038c624aebcb2048534e",
+              "version": "60.8.100"
+            },
+            "libswscale": {
+              "library": "libswscale.so.9.1.100",
+              "sha256": "1b128ae71434c15a1fb2435263dce0c68e4192e9f27d889ece691ce2f7100c1e",
+              "version": "9.1.100"
+            }
+          },
+          "native_execution": false
+        },
+        "paragraph_sdk": {
+          "components": {
+            "icu-i18n": {
+              "library": "libicui18n.so.78.2",
+              "sha256": "bdfb9c9556fd0352279cc0ffe97efc70dc98db8eb1048194fb777b7b00b6a069",
+              "version": "78.2"
+            },
+            "icu-uc": {
+              "library": "libicuuc.so.78.2",
+              "sha256": "6dbe66eb96bf73b2d7bc4f1d3181df2c7f139fc2115851460ff09762e1e0185c",
+              "version": "78.2"
+            }
+          },
+          "fonts": {
+            "DejaVuSans.ttf": "b4c632e3cdf9acc7f28758fb5a323c8524d7fc6660d46904d9b6cbe2809c419c",
+            "DejaVuSerif.ttf": "a52c2a69dfc93d0b511b98c1019a57eb3d6a62d328bdf1387f00851b02e3a315"
+          },
+          "native_execution": false
+        },
+        "skipped": 0,
+        "failed": 0,
+        "errors": 0,
+        "artifact_id": "15896782474",
+        "artifact_zip_sha256": "f14109313108263f7442318e9a639f28d0a5c6d6eac5730d44762f4185f87c7d",
+        "evidence_sha256": {
+          "cloud-client/cloud-acceptance/client.json": "9f2c16d41f2352cd55269fe50ba5560c697d02716aa8df0f2c7f651acf5c3538",
+          "cloud-client/cloud-acceptance/client.xml": "78c25d94dc546cbfc747e2de096c191f7f87f7ff9b15ab2bc515ba4d80024a28",
+          "cloud-client/cloud-acceptance/encoder/authored.json": "2f76b932ae145bf7a442b18cae73a91348a610bad3bf9d9945b43f0c39144f8d",
+          "cloud-client/cloud-acceptance/encoder/av-44100-ffprobe.json": "11377dc6c467fef8f75eb355e1f2884c6bc9376fd459112d9c1d9a3b683296d0",
+          "cloud-client/cloud-acceptance/encoder/av-48000-ffprobe.json": "4158a3770b2fbf9cbe55120a5460b652f2fe5e567412771b6ed44160fe452983",
+          "cloud-client/cloud-acceptance/encoder/manifest.json": "fe4916d519b7278290451a2e10a1b1718ea70f759e0f1806a192bfc6eaf01187",
+          "cloud-client/cloud-acceptance/encoder/stride-ffprobe.json": "f12cc52c383d8992319916e67c25bc8f23cde38da76341a0864dc5ccaf988cb0",
+          "cloud-client/cloud-acceptance/encoder/video-ffprobe.json": "6ab392b4caebe26e0be90be61633244eb8faa9fadb698d77b16a341c1ce5a2cb",
+          "cloud-client/cloud-acceptance/ffmpeg-sdk.json": "c4df80e79e03d86e47e3d8db9cbc1aea8afff0fc8bb560de41ebfbb5b1997b6d",
+          "cloud-client/cloud-acceptance/onnx-sdk.json": "d2962287db82bc3a28e9a4a316f6bee475dbf036c0f7c60526192a0dcb9cd3ec",
+          "cloud-client/cloud-acceptance/paragraph-sdk.json": "f2d3f06a4d1cf973568fdc9caad3568fa626fe7782cee914af31f8069a925c89",
+          "cloud-client/cloud-acceptance/recast-sdk.json": "53b31e94850f56a9c5cfc033935a88b34ff4c88a1763042b81ee8c41ee5e5d5f",
+          "cloud-client-off/stripping.json": "570105126a622990a9b472419b93afc64c202a319e899f14e8e8b6017077af09",
+          "cloud-client-off/targets.txt": "6738324fc6428a77abcd3e8e794b09ffeb2b88650d7e1ceaa9671e94634938ea"
+        }
+      }
+    ],
+    "total_passed": 290,
+    "full_v2_accepted": false,
+    "continuous_24h": false,
+    "non_linux_accepted": false,
+    "run_url": "https://github.com/jimlee1972/Nexora/actions/runs/47440406468",
+    "implementation_pr": "https://github.com/jimlee1972/Nexora/pull/927",
+    "onnx_sdk": {
+      "version": "1.23.2",
+      "source": "https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime/1.23.2/microsoft.ml.onnxruntime.1.23.2.nupkg",
+      "archive_sha256": "25fe172f7fcdf34f2b5b02c8b997f6b88abc282956849d4af4335af23d0c4e4a",
+      "runtime": "linux-x64-cpu",
+      "files": {
+        "include/onnxruntime_cxx_api.h": "1d19d099c8f891240a4ca2227a1d643c5ddf73968c4250bb85cd043ad7a9f297",
+        "include/onnxruntime_cxx_inline.h": "43a2853da0dd640433afea92ed350f46cd2a208790e20bccd7c7ba02f9c36116",
+        "include/onnxruntime_c_api.h": "820cc6c379d259045d96dcce9d30f2505fdb31ba526e294a283083d015914466",
+        "include/onnxruntime_ep_c_api.h": "d0b1fbec98ad50d900dcc97ca081b34df6a0b6ba70a155b36563f9fee7018340",
+        "include/onnxruntime_ep_device_ep_metadata_keys.h": "033e6371b8fe6ff486fd50a5a3844211325050bcede153adefdbf159974a83a0",
+        "include/onnxruntime_float16.h": "f6885fe69ca80eb9c46f2f0b951138bbef81646407705fdf2d6c23aa50ce632e",
+        "include/cpu_provider_factory.h": "e2f658eeace78d79a8df82f233dcdeea135db498a77766156054bfc0d1d06c21",
+        "lib/libonnxruntime.so.1": "13ab8084954fa4a47c777880180b90810d6020f021441395712b48a75b74c68b",
+        "lib/libonnxruntime_providers_shared.so": "086ec1d5388f64153d9c63470d126693db9a182c8ce236d3a1119068471b8a0d",
+        "LICENSE": "c250d6278f0b47a6439fb7592b08b58a55eb9f535aa49a1db63211c3f982b674"
+      },
+      "native_execution": false
+    },
+    "verification_scope": "Actual Bool/Float/exact Int64/Trigger state/condition/priority/selected trigger-commit, bootstrap/hold/reset/reentry/residence/completion and palette-quota-motor failure retry,64/64/256/8 limits and1024-tick independent state/player/root/event oracle bothclients;allfour eight actual three-source bridge graphs;Actual authored immutable catalog/source/clone/generation ownership,64/512/1048576/65536 limits, analytic quintic interruptions, actual motor/root/yaw/events/holds/seek/reset/motor-palette-quota rollback/same-tick and1024-tick analytic replay bothclients;allfour eight actual nine-Animation/three-bridge source/no-reverse/stripping graphs;Actual owning additive GPU reference/mask/canonical/bounds packet in bothclients; Actual4096-interval exhaustive/fused-boundary/quotas/ownership track,actual selected loop/switch/clamp/quota/clone events,andactual character collision/hold/motor-quota rollback event markers both clients;nine actual Animation source/eight configured profile Foundation-only/stripping marker allfour; Actual compressed matching clone/ownership/inertial/yaw/streaming/collision/atomic reset-tick guards and1000-tick analytic actual-motor/palette replay both clients;12 actual configured optional/prerequisite/Shipping/headless source-stripping/no-reverse-edge graph proofs allfour; Actual bounded shared-port model/native/process proof markers independently verified in all four profiles; Actual owning masked factor/nlerp config packet marker both clients and six-source nine configured graphs allfour; retained actual rooted depth64/static inverse-bind/shared vertex/owning animated packet marker both clients and six-source nine configured graphs allfour; retained actual owning unaltered NPS1 pair GPU pose packet marker both clients and updated nine source graphs allfour; retained actual Core-only libx264/AAC/MP4 CPU, copied Core epoch/cancellation/limit/teardown,4 independent CLI clip/pixel/PCM/PTS/nonaligned-source and12 optional/shared/missing-SDK graph proofs allfour; retained actual gated-worker/latest-goal/epoch/deny-all-action/failure-cache/64-ticket/remove-readd/backpressure/motor/teardown goal marker both clients; retained actual owning surface-to-character follower Core/files/L-corner/real-collision/readiness/epoch/retirement/atomic marker both clients and8 configured source graphs allfour; retained actual closed3D whole-face/chord blockers, atomic/detour/link/Core-stale/streamed-epochs marker allfour and Runtime geometry-ready/stale/retirement marker both clients; retained actual exact-seam/fractional/sloped/stacked/area-boundary/order/32-cell/Core-stream/epoch atlas marker allfour and actual Runtime mapped-ready seam-retirement marker both clients; retained actual native Recast geometry/agent/capacity/Core/file/streamed query marker and actual SDK header/library hashes in all four profiles; retained actual C1 retarget analytic/derivative/moving-target/collision/hold/replay proof marker in both clients; retained per-agent action/cost/canonical snapshot and exact-policy Runtime proof markers; retained off-mesh graph/action/snapshot and actual Runtime residency proof markers; retained AAC sample-reference and actual HTTP/mixer proof markers; four downloaded exact-source/recipe/test-name JSON+JUnit sets, actual ONNX/FFmpeg/ICU/font SDK identities and actual codec/ICU process versions; client optional-module stripping"
+  },
+  "actual_successful_jobs": [
+    {
+      "job_id": 145416360073,
+      "name": "acceptance (client, Modular)",
+      "conclusion": "success"
+    },
+    {
+      "job_id": 145416360510,
+      "name": "acceptance (headless, Monolithic)",
+      "conclusion": "success"
+    },
+    {
+      "job_id": 145416360537,
+      "name": "acceptance (client, Monolithic)",
+      "conclusion": "success"
+    },
+    {
+      "job_id": 145416360646,
+      "name": "acceptance (headless, Modular)",
+      "conclusion": "success"
+    }
+  ],
+  "unselected_jobs": [
+    {
+      "job_id": 145416362011,
+      "name": "gpu-skinning",
+      "conclusion": "skipped"
+    },
+    {
+      "job_id": 145416362030,
+      "name": "native-network",
+      "conclusion": "skipped"
+    },
+    {
+      "job_id": 145416362423,
+      "name": "native-2d-diagnostics",
+      "conclusion": "skipped"
+    }
+  ],
+  "source_hashes": {
+    "Engine/Animation/src/CharacterPoseRuntime.cpp": "4f3b035e4d2a44ef0169a9f40c0ee84755e5b60b68f5c195170ad0110647d375",
+    "Engine/Animation/src/ClipEvents.cpp": "32189ca9c79f240e358f722588619244767fa0ef0e5f0801007bec028b42c605",
+    "Engine/Animation/src/RootTranslationTrack.cpp": "60fa7d245e389469e5a06adccfdd32a2fc2ea44c01660bcacf1899629d3f6f1d",
+    "Engine/AnimationIntegration/CMakeLists.txt": "1a1b780d18ee7d74351899d26a6ccf39133b5e703d9c05c822d59ad510f68617",
+    "Engine/AnimationIntegration/include/Nexora/AnimationIntegration/AuthoredCharacterPlayer.h": "c2c104ce119138645f0472ff138f62d4f0b6d8d51d7e66a3b903ced8838d4c9a",
+    "Engine/AnimationIntegration/include/Nexora/AnimationIntegration/AuthoredCharacterStateMachine.h": "ce90e43d0905dbe9f565e7668879a3bbe9099e11cd3bb4f56828e85240751f0a",
+    "Engine/AnimationIntegration/src/AuthoredCharacterPlayer.cpp": "45fb79b30c2ae6d396162ef414f7c1e9fcf8d588f66761d227bb263d6c9c3539",
+    "Engine/AnimationIntegration/src/AuthoredCharacterStateMachine.cpp": "c5342c4af2f1f5cab3fbe66ac0380e6059aeaa1e9c55a8b5b049badf31c9694f",
+    "Tests/Runtime/AuthoredCharacterPlayerTests.cpp": "328e66bb471fb644ab7920a656730b8df5e3df7fc6fffcca5810f2de710171ed",
+    "Tests/Runtime/AuthoredCharacterStateMachineTests.cpp": "01640a5a09fd23683df5b7278ba15b0723494cba9c086ea588f93feac410fda4",
+    "Tests/Runtime/CMakeLists.txt": "cad2165368b1806d82a32bf6df66c3cebcc16300840c8a7048e5a72f5064cb03",
+    "Tools/Build/VerifyAnimationProfiles.py": "c4aed03c3b1955bff14e5e1b42cef64aa7a123117f560e5fed0df402cc8954b3"
+  },
+  "scope": "Bounded automatic typed character state machine wraps existing authored player in optional bridge. Private immutable64-state/64-parameter/256-transition/eight-condition tables compile numeric IDs to indices. Bool/finite double Float/exact Int64/Trigger conditions, priority then ID order, one edge per ready boundary, prior minimum residency/nonloop completion, self/alias reentry, incoming player/root/events/motor authority. Only accepted selected edge consumes its participating trigger latches; bootstrap/hold/losing edges/refusal preserve pending inputs and transactional actor/state/playback/history. Reset/generation/ticks and independent mutable clones retain contracts. Both Linux clients execute all six numeric comparisons, >2^53 and extrema integers, priority extremes/ties, AND/gates/restarts/bounded cycles/holds/reset/source/clone/move and actual palette/quota/motor failure retry with live correction; tall wall/error/no replay;1024-tick independent hardcoded state/explicit-player/root/event oracle over reordered input tables. Actual64/64/256/8 capacity and23 malformed program cases. Existing authored64/512/1048576/65536 limits and all prior integration requirements retained. Allfour eight configured graphs verify nine Foundation-only Animation/three bridge sources, Runtime no reverse link and prerequisite/Shipping/headless stripping.290 selected regular executions/four exact ZIP/source/recipe/JUnit/SDK/proof identities independently verified; eight state inputs plus full twelve selected hashes retained. No GPU source/new module/stable C ABI or physical/full V1/V2 animation acceptance.",
+  "other_platforms_accepted": false,
+  "gpu_integration_accepted": false,
+  "physical_performance_accepted": false,
+  "full_v2_accepted": false
+}

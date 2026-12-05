@@ -72,3 +72,31 @@ The task-local build environment supplies X11/Vulkan/Clang and writable XDG_STAT
 full-suite requirements. DTLS is linked privately to installed OpenSSL, declared in module metadata;
 NONE and cross-compiling AUTO do not select it. Headless builds retain the renderer-free closure.
 No tracked presets or CI workflow files are modified.
+
+
+The [focused native liveness cloud gate](native-udp-liveness-cloud-validation.md) now preserves the
+original macOS failure and current paced fix, adds observed positive bounded ping/pong and exact
+silent/lost-close timeout proofs, and requires Linux/macOS mimalloc/OpenSSL link modes with50 UDP
+repetitions per profile. This bounded extension passed ✅ at `b011230e` in
+[manual Cloud Action 47369751363](https://github.com/jimlee1972/Nexora/actions/runs/47369751363),516 required executions with zero selected skips/failures/errors.
+It adds measured Linux/macOS headless reference acceptance to the historical Linux-only table above;
+Windows, physical-device, full production and full V2 gates remain open. Diagnostic closure outcomes
+are recorded separately and never promoted into accepted native test counts.
+
+
+The [Windows cloud extension](native-windows-cloud-validation.md) now binds executables to actual
+CTest commands and SDK library identities to imported targets, adding explicit MSVC/mimalloc/
+OpenSSL runtime evidence. Six Linux/macOS/Windows link-mode profiles (414 focused) plus240 regular
+executions passed ✅ at `e6c28004` in [manual Cloud Action 47374483409](https://github.com/jimlee1972/Nexora/actions/runs/47374483409):654 required executions,
+zero selected skips/failures/errors, including138 actual Windows executions with selected SDK/
+runtime and configured CTest command binding. The historical Linux/macOS evidence remains intact; physical-device and
+full production/V2 acceptance remain open.
+
+
+The [bounded shared-port router](datagram-router-validation.md) now composes explicitly admitted
+per-peer sockets with existing UDP/DTLS and Connection policy, adding actual three-peer IPv4/IPv6
+and independent four-process plain/encrypted exchanges. Its252 regular+432 focused executions are
+passed ✅ at `c98e9d54` in [manual Cloud Action 47384498945](https://github.com/jimlee1972/Nexora/actions/runs/47384498945):684 required executions,
+zero selected skips/failures/errors. The [source-bound receipt](../Hardening/datagram-router-native-acceptance-2026-12-04.json) retains
+all ten successful jobs, all three router proof markers, actual SDK/source/CTest/log identities.
+This does not claim automatic/cookie listener or production key/NAT/PKI acceptance.

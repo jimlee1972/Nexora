@@ -1,0 +1,823 @@
+{
+  "run": 47344933436,
+  "source_sha": "58b899cb5f231305adbbbbcc204398f02140c23b",
+  "recipe_sha256": "bd24d68ba4bf8bd3fd96e7634a03bde5ceed22dc04f20354bd56e863a4160e0b",
+  "configuration": "Development",
+  "verified_native_profiles": [
+    {
+      "capture_encoder": {
+        "full_test_log_sha256": "7d6b8d58a28173425ff87b121720a95c37d4182f4ffb5706e2a3b77005cd4b05",
+        "proof_output_source": "cloud-headless/Testing/Temporary/LastTest.log",
+        "cases": [
+          {
+            "name": "video",
+            "width": 64,
+            "height": 48,
+            "fps": 8,
+            "frames": 8,
+            "rate": 0,
+            "channels": 0,
+            "samples": 0,
+            "video_encoder": "libx264",
+            "audio_encoder": "",
+            "pixel_mae": 1.0126139322916667,
+            "audio_rmse": null,
+            "mp4_sha256": "baadd1f4dde4c7d045a7d9c0f6285a21163102745f7a0a4b1c68a1a3c100ab98"
+          },
+          {
+            "name": "av-44100",
+            "width": 64,
+            "height": 48,
+            "fps": 8,
+            "frames": 8,
+            "rate": 44100,
+            "channels": 1,
+            "samples": 44100,
+            "video_encoder": "libx264",
+            "audio_encoder": "aac",
+            "pixel_mae": 1.0126139322916667,
+            "audio_rmse": 0.0031116053094825853,
+            "mp4_sha256": "4de4baa05753cc165780ad90ebcbb0950917b3fc95a44e81569823189ac5b2b0"
+          },
+          {
+            "name": "av-48000",
+            "width": 64,
+            "height": 48,
+            "fps": 8,
+            "frames": 8,
+            "rate": 48000,
+            "channels": 2,
+            "samples": 48000,
+            "video_encoder": "libx264",
+            "audio_encoder": "aac",
+            "pixel_mae": 1.0126139322916667,
+            "audio_rmse": 0.007250648886158316,
+            "mp4_sha256": "b34c45b767abdee03b2a8cfbf8fd8752d05c856bbc7b278404aeae20e9bcb9a1"
+          },
+          {
+            "name": "stride",
+            "width": 66,
+            "height": 50,
+            "fps": 8,
+            "frames": 8,
+            "rate": 0,
+            "channels": 0,
+            "samples": 0,
+            "video_encoder": "libx264",
+            "audio_encoder": "",
+            "pixel_mae": 0.9397348484848485,
+            "audio_rmse": null,
+            "mp4_sha256": "2864a0fa1327aae5296cbf2f995526ebeb26706b29d833622ca365d74739ac4a"
+          }
+        ],
+        "evidence_sha256": {
+          "authored.json": "2f76b932ae145bf7a442b18cae73a91348a610bad3bf9d9945b43f0c39144f8d",
+          "av-44100-authored.f32": "e46708f59bddf7a59776cc012b8a33c639b53d5b22cbe5f32cad56204dce502e",
+          "av-44100-authored.rgba": "f06f032cb0a2423717e9e7bc5f3774092d76d93fb69382381c5a9567c67ad7fb",
+          "av-44100-decoded.f32": "517cc162ce46d36f87f38f8e51eef32adfaa5afb1bd474e96686ccf0adaf3fd6",
+          "av-44100-decoded.rgba": "0ed73a73a705f72d96984c958816e39173decc9ae54276254eb4c89adea1fd63",
+          "av-44100-ffprobe.json": "33e221d30e7ef3c8501e60441bb5b5b32a0a997c020c1a18a3d3c97664cd302f",
+          "av-44100.mp4": "4de4baa05753cc165780ad90ebcbb0950917b3fc95a44e81569823189ac5b2b0",
+          "av-48000-authored.f32": "4595e40fecb1984de5e0171bdafba01afafffd1265179b10a1eb89f52ed94fcf",
+          "av-48000-authored.rgba": "f06f032cb0a2423717e9e7bc5f3774092d76d93fb69382381c5a9567c67ad7fb",
+          "av-48000-decoded.f32": "7d6b8d58a28173425ff87b121720a95c37d4182f4ffb5706e2a3b77005cd4b05",
+          "av-48000-decoded.rgba": "0ed73a73a705f72d96984c958816e39173decc9ae54276254eb4c89adea1fd63",
+          "av-48000-ffprobe.json": "ea18ac06848e6dd72a5ef94d9d94cd1297d91a9fdf131716e7fb9611ae81bd4b",
+          "av-48000.mp4": "b34c45b767abdee03b2a8cfbf8fd8752d05c856bbc7b278404aeae20e9bcb9a1",
+          "stride-authored.f32": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stride-authored.rgba": "3dbf9fbe019617b7aec46baa7c0a86f49a89884fab1ac7731e044f5895acceaf",
+          "stride-decoded.rgba": "b5e492f889cf269a319abddc96ab6e743d3e1fc6ecb5835be6ca0c30e193157a",
+          "stride-ffprobe.json": "53c4d34b417e8dd08ab101375f5bbabc548d2fc0ef96950de1e9ef803be9f6a6",
+          "stride.mp4": "2864a0fa1327aae5296cbf2f995526ebeb26706b29d833622ca365d74739ac4a",
+          "video-authored.f32": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "video-authored.rgba": "f06f032cb0a2423717e9e7bc5f3774092d76d93fb69382381c5a9567c67ad7fb",
+          "video-decoded.rgba": "0ed73a73a705f72d96984c958816e39173decc9ae54276254eb4c89adea1fd63",
+          "video-ffprobe.json": "65d3067336eaaf3de662cf74d992dcbeda8bb2163b66d85071920efc4b05a28d",
+          "video.mp4": "baadd1f4dde4c7d045a7d9c0f6285a21163102745f7a0a4b1c68a1a3c100ab98"
+        },
+        "independent_cli_decode": true,
+        "physical_capture": false
+      },
+      "profile": "headless",
+      "link_mode": "Modular",
+      "passed": 38,
+      "recast_sdk": {
+        "headers": {
+          "Recast.h": "f211442f0160c88b8a8e6a1c4d63e2120c6ff4c1d84454d299a5a0eba059f5c9",
+          "RecastAlloc.h": "29738a8e6b8da8359c119d20768f77fe60b797c6924a6f421c1c6810145967c9",
+          "RecastAssert.h": "1a967733f4b51558ace6abd313b0063b8a3a660729b773bb754ab93f9ae87292",
+          "RecastDebugDraw.h": "3a0acd5a6d78c3819ab51aa0b657000756c0cda86bc6592f3e1972669149bb6a",
+          "RecastDump.h": "851967e30eedcde9f344589d7b91e0faeaa7e6923ed55e5564335ed4dfa5ee7c"
+        },
+        "library": "libRecast.so.1.6.0debian0",
+        "library_sha256": "bb44b69208262559c17fdedd6041d2a173cbd59c36c347949deaa145236e27f7",
+        "native_execution": false,
+        "package": "librecast-dev",
+        "version": "1.6.0+dfsg-3"
+      },
+      "ffmpeg_sdk": {
+        "components": {
+          "libavcodec": {
+            "library": "libavcodec.so.62.11.100",
+            "sha256": "17e718d5f4fe2289c61b04ef0e4462cf50542a340ddc8c1bb16524503d721a8d",
+            "version": "62.11.100"
+          },
+          "libavformat": {
+            "library": "libavformat.so.62.3.100",
+            "sha256": "bc8e35d422afa7f0b6b3396843ee29c2c406d18b6a23945da1d0f9ffa8a65d24",
+            "version": "62.3.100"
+          },
+          "libavutil": {
+            "library": "libavutil.so.60.8.100",
+            "sha256": "083199e7859f6af790bdbc013cfce77fa1be1c138a15038c624aebcb2048534e",
+            "version": "60.8.100"
+          },
+          "libswscale": {
+            "library": "libswscale.so.9.1.100",
+            "sha256": "1b128ae71434c15a1fb2435263dce0c68e4192e9f27d889ece691ce2f7100c1e",
+            "version": "9.1.100"
+          }
+        },
+        "native_execution": false
+      },
+      "paragraph_sdk": {
+        "components": {
+          "icu-i18n": {
+            "library": "libicui18n.so.78.2",
+            "sha256": "bdfb9c9556fd0352279cc0ffe97efc70dc98db8eb1048194fb777b7b00b6a069",
+            "version": "78.2"
+          },
+          "icu-uc": {
+            "library": "libicuuc.so.78.2",
+            "sha256": "6dbe66eb96bf73b2d7bc4f1d3181df2c7f139fc2115851460ff09762e1e0185c",
+            "version": "78.2"
+          }
+        },
+        "fonts": {
+          "DejaVuSans.ttf": "b4c632e3cdf9acc7f28758fb5a323c8524d7fc6660d46904d9b6cbe2809c419c",
+          "DejaVuSerif.ttf": "a52c2a69dfc93d0b511b98c1019a57eb3d6a62d328bdf1387f00851b02e3a315"
+        },
+        "native_execution": false
+      },
+      "skipped": 0,
+      "failed": 0,
+      "errors": 0,
+      "artifact_id": "15847577024",
+      "artifact_zip_sha256": "de89403d0ef29e8970d35238add578b241da11eb1bdcdff0087e1a83e6edc292",
+      "evidence_sha256": {
+        "cloud-headless/cloud-acceptance/encoder/authored.json": "2f76b932ae145bf7a442b18cae73a91348a610bad3bf9d9945b43f0c39144f8d",
+        "cloud-headless/cloud-acceptance/encoder/av-44100-ffprobe.json": "33e221d30e7ef3c8501e60441bb5b5b32a0a997c020c1a18a3d3c97664cd302f",
+        "cloud-headless/cloud-acceptance/encoder/av-48000-ffprobe.json": "ea18ac06848e6dd72a5ef94d9d94cd1297d91a9fdf131716e7fb9611ae81bd4b",
+        "cloud-headless/cloud-acceptance/encoder/manifest.json": "922a7aca780173bff471542c50cb5dee8771efd803503e4acc39fa63a75cd2ec",
+        "cloud-headless/cloud-acceptance/encoder/stride-ffprobe.json": "53c4d34b417e8dd08ab101375f5bbabc548d2fc0ef96950de1e9ef803be9f6a6",
+        "cloud-headless/cloud-acceptance/encoder/video-ffprobe.json": "65d3067336eaaf3de662cf74d992dcbeda8bb2163b66d85071920efc4b05a28d",
+        "cloud-headless/cloud-acceptance/ffmpeg-sdk.json": "c4df80e79e03d86e47e3d8db9cbc1aea8afff0fc8bb560de41ebfbb5b1997b6d",
+        "cloud-headless/cloud-acceptance/headless.xml": "1762bc1e7dbf6c6ae5a0629b4ab684e6917fbe8b19696888828769a9bf6a5f06",
+        "cloud-headless/cloud-acceptance/headless.json": "671a691f800308b4b06cf03c4166d6dd3c709beb60988e48a67e08a33a2c4889",
+        "cloud-headless/cloud-acceptance/onnx-sdk.json": "d2962287db82bc3a28e9a4a316f6bee475dbf036c0f7c60526192a0dcb9cd3ec",
+        "cloud-headless/cloud-acceptance/paragraph-sdk.json": "f2d3f06a4d1cf973568fdc9caad3568fa626fe7782cee914af31f8069a925c89",
+        "cloud-headless/cloud-acceptance/recast-sdk.json": "53b31e94850f56a9c5cfc033935a88b34ff4c88a1763042b81ee8c41ee5e5d5f"
+      }
+    },
+    {
+      "capture_encoder": {
+        "full_test_log_sha256": "7d6b8d58a28173425ff87b121720a95c37d4182f4ffb5706e2a3b77005cd4b05",
+        "proof_output_source": "cloud-client/Testing/Temporary/LastTest.log",
+        "cases": [
+          {
+            "name": "video",
+            "width": 64,
+            "height": 48,
+            "fps": 8,
+            "frames": 8,
+            "rate": 0,
+            "channels": 0,
+            "samples": 0,
+            "video_encoder": "libx264",
+            "audio_encoder": "",
+            "pixel_mae": 1.0126139322916667,
+            "audio_rmse": null,
+            "mp4_sha256": "baadd1f4dde4c7d045a7d9c0f6285a21163102745f7a0a4b1c68a1a3c100ab98"
+          },
+          {
+            "name": "av-44100",
+            "width": 64,
+            "height": 48,
+            "fps": 8,
+            "frames": 8,
+            "rate": 44100,
+            "channels": 1,
+            "samples": 44100,
+            "video_encoder": "libx264",
+            "audio_encoder": "aac",
+            "pixel_mae": 1.0126139322916667,
+            "audio_rmse": 0.0031116053094825853,
+            "mp4_sha256": "4de4baa05753cc165780ad90ebcbb0950917b3fc95a44e81569823189ac5b2b0"
+          },
+          {
+            "name": "av-48000",
+            "width": 64,
+            "height": 48,
+            "fps": 8,
+            "frames": 8,
+            "rate": 48000,
+            "channels": 2,
+            "samples": 48000,
+            "video_encoder": "libx264",
+            "audio_encoder": "aac",
+            "pixel_mae": 1.0126139322916667,
+            "audio_rmse": 0.007250648886158316,
+            "mp4_sha256": "b34c45b767abdee03b2a8cfbf8fd8752d05c856bbc7b278404aeae20e9bcb9a1"
+          },
+          {
+            "name": "stride",
+            "width": 66,
+            "height": 50,
+            "fps": 8,
+            "frames": 8,
+            "rate": 0,
+            "channels": 0,
+            "samples": 0,
+            "video_encoder": "libx264",
+            "audio_encoder": "",
+            "pixel_mae": 0.9397348484848485,
+            "audio_rmse": null,
+            "mp4_sha256": "2864a0fa1327aae5296cbf2f995526ebeb26706b29d833622ca365d74739ac4a"
+          }
+        ],
+        "evidence_sha256": {
+          "authored.json": "2f76b932ae145bf7a442b18cae73a91348a610bad3bf9d9945b43f0c39144f8d",
+          "av-44100-authored.f32": "e46708f59bddf7a59776cc012b8a33c639b53d5b22cbe5f32cad56204dce502e",
+          "av-44100-authored.rgba": "f06f032cb0a2423717e9e7bc5f3774092d76d93fb69382381c5a9567c67ad7fb",
+          "av-44100-decoded.f32": "517cc162ce46d36f87f38f8e51eef32adfaa5afb1bd474e96686ccf0adaf3fd6",
+          "av-44100-decoded.rgba": "0ed73a73a705f72d96984c958816e39173decc9ae54276254eb4c89adea1fd63",
+          "av-44100-ffprobe.json": "11377dc6c467fef8f75eb355e1f2884c6bc9376fd459112d9c1d9a3b683296d0",
+          "av-44100.mp4": "4de4baa05753cc165780ad90ebcbb0950917b3fc95a44e81569823189ac5b2b0",
+          "av-48000-authored.f32": "4595e40fecb1984de5e0171bdafba01afafffd1265179b10a1eb89f52ed94fcf",
+          "av-48000-authored.rgba": "f06f032cb0a2423717e9e7bc5f3774092d76d93fb69382381c5a9567c67ad7fb",
+          "av-48000-decoded.f32": "7d6b8d58a28173425ff87b121720a95c37d4182f4ffb5706e2a3b77005cd4b05",
+          "av-48000-decoded.rgba": "0ed73a73a705f72d96984c958816e39173decc9ae54276254eb4c89adea1fd63",
+          "av-48000-ffprobe.json": "4158a3770b2fbf9cbe55120a5460b652f2fe5e567412771b6ed44160fe452983",
+          "av-48000.mp4": "b34c45b767abdee03b2a8cfbf8fd8752d05c856bbc7b278404aeae20e9bcb9a1",
+          "stride-authored.f32": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stride-authored.rgba": "3dbf9fbe019617b7aec46baa7c0a86f49a89884fab1ac7731e044f5895acceaf",
+          "stride-decoded.rgba": "b5e492f889cf269a319abddc96ab6e743d3e1fc6ecb5835be6ca0c30e193157a",
+          "stride-ffprobe.json": "f12cc52c383d8992319916e67c25bc8f23cde38da76341a0864dc5ccaf988cb0",
+          "stride.mp4": "2864a0fa1327aae5296cbf2f995526ebeb26706b29d833622ca365d74739ac4a",
+          "video-authored.f32": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "video-authored.rgba": "f06f032cb0a2423717e9e7bc5f3774092d76d93fb69382381c5a9567c67ad7fb",
+          "video-decoded.rgba": "0ed73a73a705f72d96984c958816e39173decc9ae54276254eb4c89adea1fd63",
+          "video-ffprobe.json": "6ab392b4caebe26e0be90be61633244eb8faa9fadb698d77b16a341c1ce5a2cb",
+          "video.mp4": "baadd1f4dde4c7d045a7d9c0f6285a21163102745f7a0a4b1c68a1a3c100ab98"
+        },
+        "independent_cli_decode": true,
+        "physical_capture": false
+      },
+      "profile": "client",
+      "link_mode": "Modular",
+      "passed": 79,
+      "recast_sdk": {
+        "headers": {
+          "Recast.h": "f211442f0160c88b8a8e6a1c4d63e2120c6ff4c1d84454d299a5a0eba059f5c9",
+          "RecastAlloc.h": "29738a8e6b8da8359c119d20768f77fe60b797c6924a6f421c1c6810145967c9",
+          "RecastAssert.h": "1a967733f4b51558ace6abd313b0063b8a3a660729b773bb754ab93f9ae87292",
+          "RecastDebugDraw.h": "3a0acd5a6d78c3819ab51aa0b657000756c0cda86bc6592f3e1972669149bb6a",
+          "RecastDump.h": "851967e30eedcde9f344589d7b91e0faeaa7e6923ed55e5564335ed4dfa5ee7c"
+        },
+        "library": "libRecast.so.1.6.0debian0",
+        "library_sha256": "bb44b69208262559c17fdedd6041d2a173cbd59c36c347949deaa145236e27f7",
+        "native_execution": false,
+        "package": "librecast-dev",
+        "version": "1.6.0+dfsg-3"
+      },
+      "ffmpeg_sdk": {
+        "components": {
+          "libavcodec": {
+            "library": "libavcodec.so.62.11.100",
+            "sha256": "17e718d5f4fe2289c61b04ef0e4462cf50542a340ddc8c1bb16524503d721a8d",
+            "version": "62.11.100"
+          },
+          "libavformat": {
+            "library": "libavformat.so.62.3.100",
+            "sha256": "bc8e35d422afa7f0b6b3396843ee29c2c406d18b6a23945da1d0f9ffa8a65d24",
+            "version": "62.3.100"
+          },
+          "libavutil": {
+            "library": "libavutil.so.60.8.100",
+            "sha256": "083199e7859f6af790bdbc013cfce77fa1be1c138a15038c624aebcb2048534e",
+            "version": "60.8.100"
+          },
+          "libswscale": {
+            "library": "libswscale.so.9.1.100",
+            "sha256": "1b128ae71434c15a1fb2435263dce0c68e4192e9f27d889ece691ce2f7100c1e",
+            "version": "9.1.100"
+          }
+        },
+        "native_execution": false
+      },
+      "paragraph_sdk": {
+        "components": {
+          "icu-i18n": {
+            "library": "libicui18n.so.78.2",
+            "sha256": "bdfb9c9556fd0352279cc0ffe97efc70dc98db8eb1048194fb777b7b00b6a069",
+            "version": "78.2"
+          },
+          "icu-uc": {
+            "library": "libicuuc.so.78.2",
+            "sha256": "6dbe66eb96bf73b2d7bc4f1d3181df2c7f139fc2115851460ff09762e1e0185c",
+            "version": "78.2"
+          }
+        },
+        "fonts": {
+          "DejaVuSans.ttf": "b4c632e3cdf9acc7f28758fb5a323c8524d7fc6660d46904d9b6cbe2809c419c",
+          "DejaVuSerif.ttf": "a52c2a69dfc93d0b511b98c1019a57eb3d6a62d328bdf1387f00851b02e3a315"
+        },
+        "native_execution": false
+      },
+      "skipped": 0,
+      "failed": 0,
+      "errors": 0,
+      "artifact_id": "15847487342",
+      "artifact_zip_sha256": "0369bb6cbe8091c9b922561896c724d58432ea68ce422dfb1243029ae1a7e31e",
+      "evidence_sha256": {
+        "cloud-client/cloud-acceptance/client.json": "9ef1e512e89cf1660f38f4f779a44a1a96a768ffee8c673ca8461c2c7b383296",
+        "cloud-client/cloud-acceptance/client.xml": "42063eaa4e780f9248a26a2794e7dfc2921eeaa682210fc3a52544c46ca3158d",
+        "cloud-client/cloud-acceptance/encoder/authored.json": "2f76b932ae145bf7a442b18cae73a91348a610bad3bf9d9945b43f0c39144f8d",
+        "cloud-client/cloud-acceptance/encoder/av-44100-ffprobe.json": "11377dc6c467fef8f75eb355e1f2884c6bc9376fd459112d9c1d9a3b683296d0",
+        "cloud-client/cloud-acceptance/encoder/av-48000-ffprobe.json": "4158a3770b2fbf9cbe55120a5460b652f2fe5e567412771b6ed44160fe452983",
+        "cloud-client/cloud-acceptance/encoder/manifest.json": "fe4916d519b7278290451a2e10a1b1718ea70f759e0f1806a192bfc6eaf01187",
+        "cloud-client/cloud-acceptance/encoder/stride-ffprobe.json": "f12cc52c383d8992319916e67c25bc8f23cde38da76341a0864dc5ccaf988cb0",
+        "cloud-client/cloud-acceptance/encoder/video-ffprobe.json": "6ab392b4caebe26e0be90be61633244eb8faa9fadb698d77b16a341c1ce5a2cb",
+        "cloud-client/cloud-acceptance/ffmpeg-sdk.json": "c4df80e79e03d86e47e3d8db9cbc1aea8afff0fc8bb560de41ebfbb5b1997b6d",
+        "cloud-client/cloud-acceptance/onnx-sdk.json": "d2962287db82bc3a28e9a4a316f6bee475dbf036c0f7c60526192a0dcb9cd3ec",
+        "cloud-client/cloud-acceptance/paragraph-sdk.json": "f2d3f06a4d1cf973568fdc9caad3568fa626fe7782cee914af31f8069a925c89",
+        "cloud-client/cloud-acceptance/recast-sdk.json": "53b31e94850f56a9c5cfc033935a88b34ff4c88a1763042b81ee8c41ee5e5d5f",
+        "cloud-client-off/stripping.json": "4e16f52f5553a4d204fe677fd98f3f4767ee3155814389d9abaa57f7634da62d",
+        "cloud-client-off/targets.txt": "5025527525646032fa717183a052fa06cf7ed6f6b4646aea5bd630bce292cb72"
+      }
+    },
+    {
+      "capture_encoder": {
+        "full_test_log_sha256": "7d6b8d58a28173425ff87b121720a95c37d4182f4ffb5706e2a3b77005cd4b05",
+        "proof_output_source": "cloud-client/Testing/Temporary/LastTest.log",
+        "cases": [
+          {
+            "name": "video",
+            "width": 64,
+            "height": 48,
+            "fps": 8,
+            "frames": 8,
+            "rate": 0,
+            "channels": 0,
+            "samples": 0,
+            "video_encoder": "libx264",
+            "audio_encoder": "",
+            "pixel_mae": 1.0126139322916667,
+            "audio_rmse": null,
+            "mp4_sha256": "baadd1f4dde4c7d045a7d9c0f6285a21163102745f7a0a4b1c68a1a3c100ab98"
+          },
+          {
+            "name": "av-44100",
+            "width": 64,
+            "height": 48,
+            "fps": 8,
+            "frames": 8,
+            "rate": 44100,
+            "channels": 1,
+            "samples": 44100,
+            "video_encoder": "libx264",
+            "audio_encoder": "aac",
+            "pixel_mae": 1.0126139322916667,
+            "audio_rmse": 0.0031116053094825853,
+            "mp4_sha256": "4de4baa05753cc165780ad90ebcbb0950917b3fc95a44e81569823189ac5b2b0"
+          },
+          {
+            "name": "av-48000",
+            "width": 64,
+            "height": 48,
+            "fps": 8,
+            "frames": 8,
+            "rate": 48000,
+            "channels": 2,
+            "samples": 48000,
+            "video_encoder": "libx264",
+            "audio_encoder": "aac",
+            "pixel_mae": 1.0126139322916667,
+            "audio_rmse": 0.007250648886158316,
+            "mp4_sha256": "b34c45b767abdee03b2a8cfbf8fd8752d05c856bbc7b278404aeae20e9bcb9a1"
+          },
+          {
+            "name": "stride",
+            "width": 66,
+            "height": 50,
+            "fps": 8,
+            "frames": 8,
+            "rate": 0,
+            "channels": 0,
+            "samples": 0,
+            "video_encoder": "libx264",
+            "audio_encoder": "",
+            "pixel_mae": 0.9397348484848485,
+            "audio_rmse": null,
+            "mp4_sha256": "2864a0fa1327aae5296cbf2f995526ebeb26706b29d833622ca365d74739ac4a"
+          }
+        ],
+        "evidence_sha256": {
+          "authored.json": "2f76b932ae145bf7a442b18cae73a91348a610bad3bf9d9945b43f0c39144f8d",
+          "av-44100-authored.f32": "e46708f59bddf7a59776cc012b8a33c639b53d5b22cbe5f32cad56204dce502e",
+          "av-44100-authored.rgba": "f06f032cb0a2423717e9e7bc5f3774092d76d93fb69382381c5a9567c67ad7fb",
+          "av-44100-decoded.f32": "517cc162ce46d36f87f38f8e51eef32adfaa5afb1bd474e96686ccf0adaf3fd6",
+          "av-44100-decoded.rgba": "0ed73a73a705f72d96984c958816e39173decc9ae54276254eb4c89adea1fd63",
+          "av-44100-ffprobe.json": "11377dc6c467fef8f75eb355e1f2884c6bc9376fd459112d9c1d9a3b683296d0",
+          "av-44100.mp4": "4de4baa05753cc165780ad90ebcbb0950917b3fc95a44e81569823189ac5b2b0",
+          "av-48000-authored.f32": "4595e40fecb1984de5e0171bdafba01afafffd1265179b10a1eb89f52ed94fcf",
+          "av-48000-authored.rgba": "f06f032cb0a2423717e9e7bc5f3774092d76d93fb69382381c5a9567c67ad7fb",
+          "av-48000-decoded.f32": "7d6b8d58a28173425ff87b121720a95c37d4182f4ffb5706e2a3b77005cd4b05",
+          "av-48000-decoded.rgba": "0ed73a73a705f72d96984c958816e39173decc9ae54276254eb4c89adea1fd63",
+          "av-48000-ffprobe.json": "4158a3770b2fbf9cbe55120a5460b652f2fe5e567412771b6ed44160fe452983",
+          "av-48000.mp4": "b34c45b767abdee03b2a8cfbf8fd8752d05c856bbc7b278404aeae20e9bcb9a1",
+          "stride-authored.f32": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stride-authored.rgba": "3dbf9fbe019617b7aec46baa7c0a86f49a89884fab1ac7731e044f5895acceaf",
+          "stride-decoded.rgba": "b5e492f889cf269a319abddc96ab6e743d3e1fc6ecb5835be6ca0c30e193157a",
+          "stride-ffprobe.json": "f12cc52c383d8992319916e67c25bc8f23cde38da76341a0864dc5ccaf988cb0",
+          "stride.mp4": "2864a0fa1327aae5296cbf2f995526ebeb26706b29d833622ca365d74739ac4a",
+          "video-authored.f32": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "video-authored.rgba": "f06f032cb0a2423717e9e7bc5f3774092d76d93fb69382381c5a9567c67ad7fb",
+          "video-decoded.rgba": "0ed73a73a705f72d96984c958816e39173decc9ae54276254eb4c89adea1fd63",
+          "video-ffprobe.json": "6ab392b4caebe26e0be90be61633244eb8faa9fadb698d77b16a341c1ce5a2cb",
+          "video.mp4": "baadd1f4dde4c7d045a7d9c0f6285a21163102745f7a0a4b1c68a1a3c100ab98"
+        },
+        "independent_cli_decode": true,
+        "physical_capture": false
+      },
+      "profile": "client",
+      "link_mode": "Monolithic",
+      "passed": 79,
+      "recast_sdk": {
+        "headers": {
+          "Recast.h": "f211442f0160c88b8a8e6a1c4d63e2120c6ff4c1d84454d299a5a0eba059f5c9",
+          "RecastAlloc.h": "29738a8e6b8da8359c119d20768f77fe60b797c6924a6f421c1c6810145967c9",
+          "RecastAssert.h": "1a967733f4b51558ace6abd313b0063b8a3a660729b773bb754ab93f9ae87292",
+          "RecastDebugDraw.h": "3a0acd5a6d78c3819ab51aa0b657000756c0cda86bc6592f3e1972669149bb6a",
+          "RecastDump.h": "851967e30eedcde9f344589d7b91e0faeaa7e6923ed55e5564335ed4dfa5ee7c"
+        },
+        "library": "libRecast.so.1.6.0debian0",
+        "library_sha256": "bb44b69208262559c17fdedd6041d2a173cbd59c36c347949deaa145236e27f7",
+        "native_execution": false,
+        "package": "librecast-dev",
+        "version": "1.6.0+dfsg-3"
+      },
+      "ffmpeg_sdk": {
+        "components": {
+          "libavcodec": {
+            "library": "libavcodec.so.62.11.100",
+            "sha256": "17e718d5f4fe2289c61b04ef0e4462cf50542a340ddc8c1bb16524503d721a8d",
+            "version": "62.11.100"
+          },
+          "libavformat": {
+            "library": "libavformat.so.62.3.100",
+            "sha256": "bc8e35d422afa7f0b6b3396843ee29c2c406d18b6a23945da1d0f9ffa8a65d24",
+            "version": "62.3.100"
+          },
+          "libavutil": {
+            "library": "libavutil.so.60.8.100",
+            "sha256": "083199e7859f6af790bdbc013cfce77fa1be1c138a15038c624aebcb2048534e",
+            "version": "60.8.100"
+          },
+          "libswscale": {
+            "library": "libswscale.so.9.1.100",
+            "sha256": "1b128ae71434c15a1fb2435263dce0c68e4192e9f27d889ece691ce2f7100c1e",
+            "version": "9.1.100"
+          }
+        },
+        "native_execution": false
+      },
+      "paragraph_sdk": {
+        "components": {
+          "icu-i18n": {
+            "library": "libicui18n.so.78.2",
+            "sha256": "bdfb9c9556fd0352279cc0ffe97efc70dc98db8eb1048194fb777b7b00b6a069",
+            "version": "78.2"
+          },
+          "icu-uc": {
+            "library": "libicuuc.so.78.2",
+            "sha256": "6dbe66eb96bf73b2d7bc4f1d3181df2c7f139fc2115851460ff09762e1e0185c",
+            "version": "78.2"
+          }
+        },
+        "fonts": {
+          "DejaVuSans.ttf": "b4c632e3cdf9acc7f28758fb5a323c8524d7fc6660d46904d9b6cbe2809c419c",
+          "DejaVuSerif.ttf": "a52c2a69dfc93d0b511b98c1019a57eb3d6a62d328bdf1387f00851b02e3a315"
+        },
+        "native_execution": false
+      },
+      "skipped": 0,
+      "failed": 0,
+      "errors": 0,
+      "artifact_id": "15846838643",
+      "artifact_zip_sha256": "a18a74a2701f5e1a43cb536a712941007c5b38d06594eca60f4dd52cbf6ace65",
+      "evidence_sha256": {
+        "cloud-client/cloud-acceptance/client.json": "28f3ecccb20432b33b773a1654dad0ce5842c354298363de1a6f5bdb0643759d",
+        "cloud-client/cloud-acceptance/client.xml": "cdde4cafd84857d92df9b5bdb29684c1863e1c46b302e34d5483c56ee006c989",
+        "cloud-client/cloud-acceptance/encoder/authored.json": "2f76b932ae145bf7a442b18cae73a91348a610bad3bf9d9945b43f0c39144f8d",
+        "cloud-client/cloud-acceptance/encoder/av-44100-ffprobe.json": "11377dc6c467fef8f75eb355e1f2884c6bc9376fd459112d9c1d9a3b683296d0",
+        "cloud-client/cloud-acceptance/encoder/av-48000-ffprobe.json": "4158a3770b2fbf9cbe55120a5460b652f2fe5e567412771b6ed44160fe452983",
+        "cloud-client/cloud-acceptance/encoder/manifest.json": "fe4916d519b7278290451a2e10a1b1718ea70f759e0f1806a192bfc6eaf01187",
+        "cloud-client/cloud-acceptance/encoder/stride-ffprobe.json": "f12cc52c383d8992319916e67c25bc8f23cde38da76341a0864dc5ccaf988cb0",
+        "cloud-client/cloud-acceptance/encoder/video-ffprobe.json": "6ab392b4caebe26e0be90be61633244eb8faa9fadb698d77b16a341c1ce5a2cb",
+        "cloud-client/cloud-acceptance/onnx-sdk.json": "d2962287db82bc3a28e9a4a316f6bee475dbf036c0f7c60526192a0dcb9cd3ec",
+        "cloud-client/cloud-acceptance/ffmpeg-sdk.json": "c4df80e79e03d86e47e3d8db9cbc1aea8afff0fc8bb560de41ebfbb5b1997b6d",
+        "cloud-client/cloud-acceptance/paragraph-sdk.json": "f2d3f06a4d1cf973568fdc9caad3568fa626fe7782cee914af31f8069a925c89",
+        "cloud-client/cloud-acceptance/recast-sdk.json": "53b31e94850f56a9c5cfc033935a88b34ff4c88a1763042b81ee8c41ee5e5d5f",
+        "cloud-client-off/targets.txt": "44d1021aebe3492ce1d9f6575ee641b6011237e3d91453eacc0d08c040afafd7",
+        "cloud-client-off/stripping.json": "4e16f52f5553a4d204fe677fd98f3f4767ee3155814389d9abaa57f7634da62d"
+      }
+    },
+    {
+      "capture_encoder": {
+        "full_test_log_sha256": "7d6b8d58a28173425ff87b121720a95c37d4182f4ffb5706e2a3b77005cd4b05",
+        "proof_output_source": "cloud-headless/Testing/Temporary/LastTest.log",
+        "cases": [
+          {
+            "name": "video",
+            "width": 64,
+            "height": 48,
+            "fps": 8,
+            "frames": 8,
+            "rate": 0,
+            "channels": 0,
+            "samples": 0,
+            "video_encoder": "libx264",
+            "audio_encoder": "",
+            "pixel_mae": 1.0126139322916667,
+            "audio_rmse": null,
+            "mp4_sha256": "baadd1f4dde4c7d045a7d9c0f6285a21163102745f7a0a4b1c68a1a3c100ab98"
+          },
+          {
+            "name": "av-44100",
+            "width": 64,
+            "height": 48,
+            "fps": 8,
+            "frames": 8,
+            "rate": 44100,
+            "channels": 1,
+            "samples": 44100,
+            "video_encoder": "libx264",
+            "audio_encoder": "aac",
+            "pixel_mae": 1.0126139322916667,
+            "audio_rmse": 0.0031116053094825853,
+            "mp4_sha256": "4de4baa05753cc165780ad90ebcbb0950917b3fc95a44e81569823189ac5b2b0"
+          },
+          {
+            "name": "av-48000",
+            "width": 64,
+            "height": 48,
+            "fps": 8,
+            "frames": 8,
+            "rate": 48000,
+            "channels": 2,
+            "samples": 48000,
+            "video_encoder": "libx264",
+            "audio_encoder": "aac",
+            "pixel_mae": 1.0126139322916667,
+            "audio_rmse": 0.007250648886158316,
+            "mp4_sha256": "b34c45b767abdee03b2a8cfbf8fd8752d05c856bbc7b278404aeae20e9bcb9a1"
+          },
+          {
+            "name": "stride",
+            "width": 66,
+            "height": 50,
+            "fps": 8,
+            "frames": 8,
+            "rate": 0,
+            "channels": 0,
+            "samples": 0,
+            "video_encoder": "libx264",
+            "audio_encoder": "",
+            "pixel_mae": 0.9397348484848485,
+            "audio_rmse": null,
+            "mp4_sha256": "2864a0fa1327aae5296cbf2f995526ebeb26706b29d833622ca365d74739ac4a"
+          }
+        ],
+        "evidence_sha256": {
+          "authored.json": "2f76b932ae145bf7a442b18cae73a91348a610bad3bf9d9945b43f0c39144f8d",
+          "av-44100-authored.f32": "e46708f59bddf7a59776cc012b8a33c639b53d5b22cbe5f32cad56204dce502e",
+          "av-44100-authored.rgba": "f06f032cb0a2423717e9e7bc5f3774092d76d93fb69382381c5a9567c67ad7fb",
+          "av-44100-decoded.f32": "517cc162ce46d36f87f38f8e51eef32adfaa5afb1bd474e96686ccf0adaf3fd6",
+          "av-44100-decoded.rgba": "0ed73a73a705f72d96984c958816e39173decc9ae54276254eb4c89adea1fd63",
+          "av-44100-ffprobe.json": "33e221d30e7ef3c8501e60441bb5b5b32a0a997c020c1a18a3d3c97664cd302f",
+          "av-44100.mp4": "4de4baa05753cc165780ad90ebcbb0950917b3fc95a44e81569823189ac5b2b0",
+          "av-48000-authored.f32": "4595e40fecb1984de5e0171bdafba01afafffd1265179b10a1eb89f52ed94fcf",
+          "av-48000-authored.rgba": "f06f032cb0a2423717e9e7bc5f3774092d76d93fb69382381c5a9567c67ad7fb",
+          "av-48000-decoded.f32": "7d6b8d58a28173425ff87b121720a95c37d4182f4ffb5706e2a3b77005cd4b05",
+          "av-48000-decoded.rgba": "0ed73a73a705f72d96984c958816e39173decc9ae54276254eb4c89adea1fd63",
+          "av-48000-ffprobe.json": "ea18ac06848e6dd72a5ef94d9d94cd1297d91a9fdf131716e7fb9611ae81bd4b",
+          "av-48000.mp4": "b34c45b767abdee03b2a8cfbf8fd8752d05c856bbc7b278404aeae20e9bcb9a1",
+          "stride-authored.f32": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stride-authored.rgba": "3dbf9fbe019617b7aec46baa7c0a86f49a89884fab1ac7731e044f5895acceaf",
+          "stride-decoded.rgba": "b5e492f889cf269a319abddc96ab6e743d3e1fc6ecb5835be6ca0c30e193157a",
+          "stride-ffprobe.json": "53c4d34b417e8dd08ab101375f5bbabc548d2fc0ef96950de1e9ef803be9f6a6",
+          "stride.mp4": "2864a0fa1327aae5296cbf2f995526ebeb26706b29d833622ca365d74739ac4a",
+          "video-authored.f32": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "video-authored.rgba": "f06f032cb0a2423717e9e7bc5f3774092d76d93fb69382381c5a9567c67ad7fb",
+          "video-decoded.rgba": "0ed73a73a705f72d96984c958816e39173decc9ae54276254eb4c89adea1fd63",
+          "video-ffprobe.json": "65d3067336eaaf3de662cf74d992dcbeda8bb2163b66d85071920efc4b05a28d",
+          "video.mp4": "baadd1f4dde4c7d045a7d9c0f6285a21163102745f7a0a4b1c68a1a3c100ab98"
+        },
+        "independent_cli_decode": true,
+        "physical_capture": false
+      },
+      "profile": "headless",
+      "link_mode": "Monolithic",
+      "passed": 38,
+      "recast_sdk": {
+        "headers": {
+          "Recast.h": "f211442f0160c88b8a8e6a1c4d63e2120c6ff4c1d84454d299a5a0eba059f5c9",
+          "RecastAlloc.h": "29738a8e6b8da8359c119d20768f77fe60b797c6924a6f421c1c6810145967c9",
+          "RecastAssert.h": "1a967733f4b51558ace6abd313b0063b8a3a660729b773bb754ab93f9ae87292",
+          "RecastDebugDraw.h": "3a0acd5a6d78c3819ab51aa0b657000756c0cda86bc6592f3e1972669149bb6a",
+          "RecastDump.h": "851967e30eedcde9f344589d7b91e0faeaa7e6923ed55e5564335ed4dfa5ee7c"
+        },
+        "library": "libRecast.so.1.6.0debian0",
+        "library_sha256": "bb44b69208262559c17fdedd6041d2a173cbd59c36c347949deaa145236e27f7",
+        "native_execution": false,
+        "package": "librecast-dev",
+        "version": "1.6.0+dfsg-3"
+      },
+      "ffmpeg_sdk": {
+        "components": {
+          "libavcodec": {
+            "library": "libavcodec.so.62.11.100",
+            "sha256": "17e718d5f4fe2289c61b04ef0e4462cf50542a340ddc8c1bb16524503d721a8d",
+            "version": "62.11.100"
+          },
+          "libavformat": {
+            "library": "libavformat.so.62.3.100",
+            "sha256": "bc8e35d422afa7f0b6b3396843ee29c2c406d18b6a23945da1d0f9ffa8a65d24",
+            "version": "62.3.100"
+          },
+          "libavutil": {
+            "library": "libavutil.so.60.8.100",
+            "sha256": "083199e7859f6af790bdbc013cfce77fa1be1c138a15038c624aebcb2048534e",
+            "version": "60.8.100"
+          },
+          "libswscale": {
+            "library": "libswscale.so.9.1.100",
+            "sha256": "1b128ae71434c15a1fb2435263dce0c68e4192e9f27d889ece691ce2f7100c1e",
+            "version": "9.1.100"
+          }
+        },
+        "native_execution": false
+      },
+      "paragraph_sdk": {
+        "components": {
+          "icu-i18n": {
+            "library": "libicui18n.so.78.2",
+            "sha256": "bdfb9c9556fd0352279cc0ffe97efc70dc98db8eb1048194fb777b7b00b6a069",
+            "version": "78.2"
+          },
+          "icu-uc": {
+            "library": "libicuuc.so.78.2",
+            "sha256": "6dbe66eb96bf73b2d7bc4f1d3181df2c7f139fc2115851460ff09762e1e0185c",
+            "version": "78.2"
+          }
+        },
+        "fonts": {
+          "DejaVuSans.ttf": "b4c632e3cdf9acc7f28758fb5a323c8524d7fc6660d46904d9b6cbe2809c419c",
+          "DejaVuSerif.ttf": "a52c2a69dfc93d0b511b98c1019a57eb3d6a62d328bdf1387f00851b02e3a315"
+        },
+        "native_execution": false
+      },
+      "skipped": 0,
+      "failed": 0,
+      "errors": 0,
+      "artifact_id": "15844554480",
+      "artifact_zip_sha256": "8a3122acab17d4be8d3de1c4226bcda01fd170bba9eb0747d6fa5ec65e331fa9",
+      "evidence_sha256": {
+        "cloud-headless/cloud-acceptance/encoder/authored.json": "2f76b932ae145bf7a442b18cae73a91348a610bad3bf9d9945b43f0c39144f8d",
+        "cloud-headless/cloud-acceptance/encoder/av-44100-ffprobe.json": "33e221d30e7ef3c8501e60441bb5b5b32a0a997c020c1a18a3d3c97664cd302f",
+        "cloud-headless/cloud-acceptance/encoder/av-48000-ffprobe.json": "ea18ac06848e6dd72a5ef94d9d94cd1297d91a9fdf131716e7fb9611ae81bd4b",
+        "cloud-headless/cloud-acceptance/encoder/manifest.json": "922a7aca780173bff471542c50cb5dee8771efd803503e4acc39fa63a75cd2ec",
+        "cloud-headless/cloud-acceptance/encoder/stride-ffprobe.json": "53c4d34b417e8dd08ab101375f5bbabc548d2fc0ef96950de1e9ef803be9f6a6",
+        "cloud-headless/cloud-acceptance/encoder/video-ffprobe.json": "65d3067336eaaf3de662cf74d992dcbeda8bb2163b66d85071920efc4b05a28d",
+        "cloud-headless/cloud-acceptance/ffmpeg-sdk.json": "c4df80e79e03d86e47e3d8db9cbc1aea8afff0fc8bb560de41ebfbb5b1997b6d",
+        "cloud-headless/cloud-acceptance/headless.json": "b5003907dfcfc65cf0cb91f5f23799796c3e5f02f8fcb8b3d6377f20b0d3a1c8",
+        "cloud-headless/cloud-acceptance/headless.xml": "b5bdeb9c2dee5b6ba7ab5ba997c54831107b92cbd271550e701e8e3f48f659eb",
+        "cloud-headless/cloud-acceptance/onnx-sdk.json": "d2962287db82bc3a28e9a4a316f6bee475dbf036c0f7c60526192a0dcb9cd3ec",
+        "cloud-headless/cloud-acceptance/paragraph-sdk.json": "f2d3f06a4d1cf973568fdc9caad3568fa626fe7782cee914af31f8069a925c89",
+        "cloud-headless/cloud-acceptance/recast-sdk.json": "53b31e94850f56a9c5cfc033935a88b34ff4c88a1763042b81ee8c41ee5e5d5f"
+      }
+    }
+  ],
+  "total_passed": 234,
+  "full_v2_accepted": false,
+  "continuous_24h": false,
+  "non_linux_accepted": false,
+  "run_url": "https://github.com/jimlee1972/Nexora/actions/runs/47344933436",
+  "implementation_pr": "https://github.com/jimlee1972/Nexora/pull/897",
+  "onnx_sdk": {
+    "version": "1.23.2",
+    "source": "https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime/1.23.2/microsoft.ml.onnxruntime.1.23.2.nupkg",
+    "archive_sha256": "25fe172f7fcdf34f2b5b02c8b997f6b88abc282956849d4af4335af23d0c4e4a",
+    "runtime": "linux-x64-cpu",
+    "files": {
+      "include/onnxruntime_cxx_api.h": "1d19d099c8f891240a4ca2227a1d643c5ddf73968c4250bb85cd043ad7a9f297",
+      "include/onnxruntime_cxx_inline.h": "43a2853da0dd640433afea92ed350f46cd2a208790e20bccd7c7ba02f9c36116",
+      "include/onnxruntime_c_api.h": "820cc6c379d259045d96dcce9d30f2505fdb31ba526e294a283083d015914466",
+      "include/onnxruntime_ep_c_api.h": "d0b1fbec98ad50d900dcc97ca081b34df6a0b6ba70a155b36563f9fee7018340",
+      "include/onnxruntime_ep_device_ep_metadata_keys.h": "033e6371b8fe6ff486fd50a5a3844211325050bcede153adefdbf159974a83a0",
+      "include/onnxruntime_float16.h": "f6885fe69ca80eb9c46f2f0b951138bbef81646407705fdf2d6c23aa50ce632e",
+      "include/cpu_provider_factory.h": "e2f658eeace78d79a8df82f233dcdeea135db498a77766156054bfc0d1d06c21",
+      "lib/libonnxruntime.so.1": "13ab8084954fa4a47c777880180b90810d6020f021441395712b48a75b74c68b",
+      "lib/libonnxruntime_providers_shared.so": "086ec1d5388f64153d9c63470d126693db9a182c8ce236d3a1119068471b8a0d",
+      "LICENSE": "c250d6278f0b47a6439fb7592b08b58a55eb9f535aa49a1db63211c3f982b674"
+    },
+    "native_execution": false
+  },
+  "verification_scope": "Actual Core-only libx264/AAC/MP4 CPU, copied Core epoch/cancellation/limit/teardown,4 independent CLI clip/pixel/PCM/PTS/nonaligned-source and12 optional/shared/missing-SDK graph proofs allfour; retained actual gated-worker/latest-goal/epoch/deny-all-action/failure-cache/64-ticket/remove-readd/backpressure/motor/teardown goal marker both clients; retained actual owning surface-to-character follower Core/files/L-corner/real-collision/readiness/epoch/retirement/atomic marker both clients and8 configured source graphs allfour; retained actual closed3D whole-face/chord blockers, atomic/detour/link/Core-stale/streamed-epochs marker allfour and Runtime geometry-ready/stale/retirement marker both clients; retained actual exact-seam/fractional/sloped/stacked/area-boundary/order/32-cell/Core-stream/epoch atlas marker allfour and actual Runtime mapped-ready seam-retirement marker both clients; retained actual native Recast geometry/agent/capacity/Core/file/streamed query marker and actual SDK header/library hashes in all four profiles; retained actual C1 retarget analytic/derivative/moving-target/collision/hold/replay proof marker in both clients; retained per-agent action/cost/canonical snapshot and exact-policy Runtime proof markers; retained off-mesh graph/action/snapshot and actual Runtime residency proof markers; retained AAC sample-reference and actual HTTP/mixer proof markers; four downloaded exact-source/recipe/test-name JSON+JUnit sets, actual ONNX/FFmpeg/ICU/font SDK identities and actual codec/ICU process versions; client optional-module stripping",
+  "merged_commit": "ac520495a6a39684639bc447b7cd9156d8489a59",
+  "tested_tree": "27de61a48757d3f0f868ded6abfb93f24a0c54d4",
+  "merged_tree_matches_tested_source": true,
+  "event": "workflow_dispatch",
+  "run_attempt": 1,
+  "actual_successful_jobs": [
+    {
+      "job_id": 145082038882,
+      "name": "acceptance (client, Monolithic)",
+      "conclusion": "success"
+    },
+    {
+      "job_id": 145082039299,
+      "name": "acceptance (headless, Monolithic)",
+      "conclusion": "success"
+    },
+    {
+      "job_id": 145082039340,
+      "name": "acceptance (headless, Modular)",
+      "conclusion": "success"
+    },
+    {
+      "job_id": 145082039372,
+      "name": "acceptance (client, Modular)",
+      "conclusion": "success"
+    }
+  ],
+  "failed_candidates": [
+    {
+      "run": 47342217236,
+      "source_sha": "4d53a0a469787c97cee52a6551287176b66ac261",
+      "conclusion": "failure",
+      "new_encoder_tests_executed": false,
+      "reason": "All4 profiles rejected the required configured feature before registry/CTest because workflow configure entries omitted explicit NEXORA_ENABLE_MEDIA_ENCODER=ON. Corrected only the two explicit configure flags and failure documentation; encoder code and validation predicates unchanged.",
+      "jobs": [
+        {
+          "job_id": 145072683124,
+          "conclusion": "failure",
+          "rejection": "required backend/feature not enabled: NEXORA_ENABLE_MEDIA_ENCODER"
+        },
+        {
+          "job_id": 145072683659,
+          "conclusion": "failure",
+          "rejection": "required backend/feature not enabled: NEXORA_ENABLE_MEDIA_ENCODER"
+        },
+        {
+          "job_id": 145072685353,
+          "conclusion": "failure",
+          "rejection": "required backend/feature not enabled: NEXORA_ENABLE_MEDIA_ENCODER"
+        },
+        {
+          "job_id": 145072685582,
+          "conclusion": "failure",
+          "rejection": "required backend/feature not enabled: NEXORA_ENABLE_MEDIA_ENCODER"
+        }
+      ]
+    },
+    {
+      "run": 47343429737,
+      "source_sha": "5250b85e4ae498613ab83475464f1aacbdcbd633",
+      "conclusion": "failure",
+      "new_encoder_tests_executed": false,
+      "stage": "native_compile",
+      "reason": "Strict -Werror=missing-field-initializers rejected CaptureEncodeResult error aggregates because output optional lacked explicit default member initialization. Added output{} without changing compiler flags, encoder operations or validation predicates.",
+      "jobs": [
+        {
+          "job_id": 145076867543,
+          "conclusion": "failure"
+        },
+        {
+          "job_id": 145076867944,
+          "conclusion": "failure"
+        },
+        {
+          "job_id": 145076868036,
+          "conclusion": "failure"
+        },
+        {
+          "job_id": 145076868083,
+          "conclusion": "failure"
+        }
+      ]
+    }
+  ],
+  "scope": "Selected Linux Core-only CPU capture clip encoder: bounded opaque RGBA/CFR and optional normalized mono/stereo PCM, actual libx264/AAC with complete memory-only MP4, copied Core worker cancellation/epochs/one-slot/teardown,12 actual optional/shared/missing-SDK source graphs. Four clips per profile independently decoded by CLI; complete MP4 framing, retained authored/decoded pixel/PCM metrics and hashes independently verified for all four profiles including66x50 padded native conversion. All234 required executions passed with zero skips/failures/errors. Successful JUnit output is truncated at1024 bytes by CTest; full per-test LastTest.log sections supply all four proof markers and actual linked versions, with the complete log SHA256 retained per profile. No physical acquisition/readback, non-Linux/hardware/live encoding, arbitrary A/V clocks/gapless editing, production performance or full V2-M9 acceptance."
+}

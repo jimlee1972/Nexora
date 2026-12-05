@@ -185,6 +185,13 @@ extractor and deterministic weighted pose database/search through a separate Fou
 module. Runtime does not link it implicitly. A caller may use its owning clip/time result to select
 animation state; the database owns no graph, character motor, transform, or gameplay event authority.
 
+The optional higher-level [MotionMatching owner](../MotionMatching/README.md) composes actual
+compressed selection/playback and CPU palettes without linking Runtime. Its explicit test/host
+consumer uploads the returned matrices and converts/applies clip displacement once through
+StandardCharacterMotor. Visual pose output never carries an automatic root delta. Streaming readiness,
+collision response and event authority remain with gameplay; ✅ [native composition validation](../../Tests/MotionMatching/motion-matching-validation.md)
+passed both selected Linux client link modes.
+
 `AnimationGraph::Synchronize(time)` seeks the active looping clip within `[0, duration)` and
 cancels any crossfade. Invalid/nonfinite/out-of-range times or non-looping clips return false
 without mutation. `Update(0)` then returns the synchronized pose with zero root motion; a later
@@ -206,7 +213,12 @@ extraction and production state/event integration remain separate gates.
 `AudioEngine` enforces a hard voice limit, routes events through named buses, and acquires a
 reference in `ResidencyTracker` for every active voice. Stopping one of several voices cannot
 unload their shared clip. The `streaming` event bit is preserved for a MiniAudio/platform adapter;
-this layer deliberately performs no device I/O.
+this layer deliberately performs no device I/O. The optional higher-level
+[AudioPlayback](../AudioPlayback/README.md) now owns the explicit event-to-existing-PCM-mixer/output
+composition, natural completion/reference release and sampled room attenuation; Runtime has no reverse
+dependency. Master gain applies once for Master-routed events. Its
+✅ [native CPU validation](../../Tests/AudioPlayback/audio-playback-validation.md) passed both selected Linux client link modes; physical
+sound, DSP/spatialization, compressed streaming audio and full V2-M9 remain open.
 
 `ParticleSystem` uses separate position, velocity, age, and lifetime arrays with bounded capacity.
 Sprite, mesh, and trail renderer kinds share this CPU simulation contract; GPU simulation and draw
@@ -224,6 +236,20 @@ and video audio is expected to enter `AudioEngine`, making that audio clock the 
 Configure with `-DNEXORA_ENABLE_PRESENTATION=OFF` to omit the complete M9 implementation. The
 disabled configuration exposes `NEXORA_PRESENTATION_ENABLED=0` and runs only the feature-strip
 gate, supporting dedicated/headless builds without Animation, Audio, VFX, or Media code.
+
+The standard locomotion branch uses current planar intent plus vertical jump/gravity state and
+explicit current external velocity. Previous resolved X/Z velocity remains a movement diagnostic;
+it is not added to the next command. Held walking stays at 5 units/second (sprint 8), direction
+changes do not retain the old planar component, and releasing input/external planar velocity stops
+that component. The authored root-authority branch retains its separate displacement contract.
+✅ The fixed-speed/release/external-velocity regression passed selected Linux native acceptance
+with the character prediction integration below.
+
+The optional [NetworkIntegration bridge](../NetworkIntegration/README.md) stages complete character
+state plus bounded pending inputs for actual Motor/controller prediction and authoritative replay.
+It uses the same caller-owned immutable collision snapshot and explicit readiness, without adding
+Runtime-to-Network linkage or claiming whole-world rollback. Its [native validation](../../Tests/Runtime/character-prediction-validation.md)
+passed ✅ in the selected Linux client profiles.
 
 ## V1-M8 gameplay simulation
 
@@ -246,11 +272,26 @@ retains its existing behavior. Clearing/changing motion authority and momentum o
 caller policy. A zero authored displacement with zero external velocity produces no inertial drift
 in an empty world; ground snap can still resolve contact.
 
+Horizontal obstacle probes begin 1e-6 world units above the feet, so contact with the supporting
+AABB floor/step top does not create a zero-distance obstacle and an artificial upward step.
+Bounded step attempts and downward ground snap retain placement authority.
+
+`StandardCharacterMotor::TickRootMotion` adds explicit optional-result authored authority. Valid
+zero motion is a value; invalid math is nullopt. Requested/results, ground correction, positions
+and velocities validate before publishing actor or motor state, including finite-input position
+overflow. The existing flag-driven Tick delegates its ready root-authority path to it and retains
+its return convention. The new higher-level [AnimationIntegration owner](../AnimationIntegration/README.md)
+uses that refusal channel to keep animation time, pose history and actor movement transactional.
+It links Runtime and Animation without adding a Runtime reverse dependency. Its frozen-window
+hold/resume, collision, seek and replay cases passed ✅ [selected Linux manual native validation](../../Tests/Runtime/warped-character-runtime-validation.md).
+
+
 `Move()`/`Teleport()` also take a caller-supplied `ground_ready`/`destination_ready` readiness flag and report `CharacterGroundState::StreamingPending` when it is false: locomotion, gravity accrual, and ground snap/step evaluation are all suspended and the character holds its current position instead of free-falling through geometry that has not streamed in, per the V1-M10 large-world streaming contract. This header stays independent of `LargeWorld.h` by design (either can be stripped without the other), so the readiness flag is the full extent of the contract here; a caller that wants the M10 `StreamingManager` to drive it is expected to pin the character's cells with `SetOccupied()` and query `Status(cell)->residency == Residency::Full` itself — declaring the character a high-priority streaming source and any automatic bridging between the two systems is gameplay/application-layer wiring this foundation does not provide.
 
-The separate AI/Core-only [cooked triangle streamer](../AI/README.md#cooked-triangle-navmesh-streaming-reference-manual-acceptance-pending)
-adds a polygon-surface reference with pending manual acceptance; it does not implicitly replace or
-connect the point-graph API below to World Partition demand.
+The separate AI/Core-only [cooked triangle streamer](../AI/README.md#cooked-triangle-navmesh-streaming-reference)
+adds a polygon-surface reference accepted in the selected Linux matrix. The higher-level cell owner
+below supplies Runtime residency/pin admission; the older point-graph API retains its independent
+ownership.
 
 `NavigationWorld` owns streamed tiles and invalidates paths by generation when a tile unloads. It only returns a desired velocity and never receives a `World` or writable `Transform`. The AI foundation uses fixed typed blackboard slots, a compact shared behavior program with per-tick deterministic traces, and a stimulus query with an explicit work/result budget. Configure with `-DNEXORA_ENABLE_GAMEPLAY_SIMULATION=OFF -DNEXORA_ENABLE_AI_RUNTIME_BRIDGE=OFF` to strip this implementation and run the feature-strip gate. The enabled test validates batched physics queries, ground/wall resolution, teleport, streaming-pending hold/resume, cross-tile navigation and stale-path invalidation, blackboard typing, behavior execution, and perception budgets.
 
@@ -260,6 +301,26 @@ components, invalid speeds, and any projection whose components or planar magnit
 clamping and character ownership; the adapter runs synchronously and owns no state. It requires both
 `NEXORA_ENABLE_AI_RUNTIME_BRIDGE` and `NEXORA_ENABLE_GAMEPLAY_SIMULATION`, and is not linked into
 `NexoraRuntime` itself.
+
+With Large World also enabled, optional AIIntegration provides
+`ai::integration::NavMeshCellStreamer`. The host owns it and supplies actual StreamingManager
+residency and occupied footprints to request/retire cooked navigation through Core jobs.
+Runtime does not acquire an AI dependency. The host updates its manager before the adapter
+and retains Full-resource/collision/motor authority; navigation readiness is separate.
+Use the adapter's demand-aware Locate/Resolve gates for retired or quota-excluded cells. See
+[the integration contract](../AIIntegration/README.md) and
+[selected Linux native acceptance](../../Tests/Runtime/navmesh-cell-streaming-validation.md).
+The optional AIIntegration [surface character follower](../AIIntegration/README.md#owning-surface-to-character-follower)
+now owns corridor consumption through the actual StandardCharacterMotor/controller, preserving
+current navigation/demand admission, separately supplied collision readiness and actual-position
+progress. It does not add a Runtime dependency on AI or replace host motion/physics authority.
+Root-motion and typed gameplay action execution remain separate owners. ✅
+[Actual Core/file/collision/follower tests](../../Tests/Runtime/navmesh-character-follower-validation.md)
+passed both selected Linux client modes at `63ddb3d0` in [manual Action 47332033079](https://github.com/jimlee1972/Nexora/actions/runs/47332033079);
+the full selected four-profile matrix passed 216 cases with zero skips/failures/errors.
+
+Large World `Bounds` exports its existing out-of-line operations for optional module callers in
+Modular builds; the layout and calculations remain unchanged.
 
 ## V1-M7 input, UI, and localization runtime
 
@@ -1024,7 +1085,12 @@ module discovery remain open.
 ## V2-M9 Timeline, UI, Audio, and Media portable foundation
 
 `PresentationV2.h` builds on the existing V1 UI and presentation contracts. `Timeline` owns
-deterministic keyed tracks with clamped scrub/seek and interpolation; `CameraRig` resolves weighted
+deterministic keyed tracks with clamped scrub/seek and interpolation. `Tracks()` borrows read-only
+metadata until mutation/destruction; `EvaluateAt(binding,time)` is a pure finite/clamped lookup,
+using double interpolation to avoid overflowing finite float endpoints. Evaluate keeps the existing
+cursor behavior. The optional [AudioPlayback Timeline consumer](../AudioPlayback/README.md#runtime-timeline-control-playback)
+copies these curves into bounded DSP sample-control playback; Runtime stores no audio dependency.
+Other multisystem Timeline tracks and a device/global clock remain open. `CameraRig` resolves weighted
 layers at the highest active priority. Flex and grid layout return owning `LayoutBox` values using
 the existing logical `Rect` coordinate system. `RichText` resolves localization-key spans through
 the existing `LocalizationTable`, and `StyleSheet` plus `Theme` provide deterministic class-order
@@ -1042,6 +1108,14 @@ only with `NEXORA_ENABLE_MEDIA_DRM` and `NEXORA_ENABLE_CAPTURE_ENCODER`, both OF
 fully strippable. The portable gate is `runtime.v2_m9_timeline_ui_audio_media`. Production text
 shaping/rendering, audio device/spatialization backends, HLS/DASH transport/ABR, DRM systems, and
 capture codecs remain backend gates.
+
+The independent optional [Core-only CPU capture encoder](../MediaEncoder/README.md) now accepts
+host-acquired RGBA/PCM and writes actual memory-only H264/AAC MP4 with cancellable Core jobs.
+`NEXORA_ENABLE_MEDIA_ENCODER` controls that SDK/module independently of Runtime's opaque texture-ID
+`ICaptureEncoder` boundary. The host retains acquisition/readback/resource/capture-clock authority;
+Runtime gains no codec dependency. [Native/CLI/worker validation](../../Tests/MediaEncoder/capture-encoder-validation.md)
+passed ✅ at `58b899cb` in [manual Cloud Action 47344933436](https://github.com/jimlee1972/Nexora/actions/runs/47344933436),234 required executions across
+four profiles, zero skips/failures/errors. Physical/platform/hardware/live capture and full V2-M9 remain open.
 
 The optional [MediaStreaming adapter](../MediaStreaming/README.md) now implements bounded real curl
 VOD transport, restricted HLS/DASH catalogs, measured-throughput ABR and seek-epoch encoded handoff
@@ -1352,3 +1426,108 @@ extensions negotiate render/groups, animation graphs, Sprite masks and physics i
 See [the TwoD ownership/format contract](../TwoD/AdvancedIntegration.md) and the versioned ABI
 baselines in `Engine/API/` for wire layouts. New optional types do not grant generic execution
 of unknown opaque component data.
+
+
+The optional higher-level [MediaDecoder](../MediaDecoder/README.md) consumes real fMP4/H264 through
+software FFmpeg jobs, producing owning RGBA/PTS for an explicit host texture uploader and existing
+MediaStreaming ticket/VideoPlayer queue. Runtime gains no reverse codec dependency or new clock.
+✅ [Native CPU codec/HTTP composition](../../Tests/MediaDecoder/media-decoder-validation.md) passed both selected Linux client link modes;
+no device texture/audio/display or full V2-M9 acceptance is inferred.
+
+
+The optional higher-level [RuntimeTextLayout](../RuntimeTextLayout/README.md) now consumes the same
+localized/laid-out UIDocument through shared RuntimeText geometry preparation. It adds CPU paragraph
+bidi/font/wrap and owning draw/caret packets without a Runtime reverse dependency, second localization
+store or new IME authority. [Native CPU paragraph/document validation](../../Tests/RuntimeTextLayout/paragraph-validation.md)
+passed ✅ both selected Linux client link modes; production editing/GPU/display/mobile and full V2-M9 remain open.
+
+
+The optional [MotionMatchingIntegration owner](../MotionMatchingIntegration/README.md) now owns
+matching playback/history plus one StandardCharacterMotor, explicit yaw/root authority, streamed
+holds and transactional same-tick failure recovery. Runtime remains independent of MotionMatching.
+The host still owns the same actor, immutable collision world/controller and readiness oracle;
+returned root/movement diagnostics have already been applied once. The
+[260-execution cloud gate](../../Tests/MotionMatching/character-runtime-validation.md) passed ✅ at
+`2e42e955` in [manual Action 47389288701](https://github.com/jimlee1972/Nexora/actions/runs/47389288701), zero selected skips/failures/errors.
+Physical devices, production graph/event/cook, root rotation/warping and full V2-M8 remain open.
+
+
+Optional MotionMatchingIntegration now stages owning authored clip-event packets with the actual
+root-authority motor. Streaming holds clear copied prior packets; failed motor/event-quota updates
+preserve actor and playback so the same tick can retry. Collision-shortened accepted playback still
+returns markers for host gameplay decisions. Runtime acquires no event-track/Animation reverse
+dependency and dispatches no gameplay callback. The
+[268-execution event gate](../../Tests/Animation/clip-events-validation.md) passed ✅ at `19de0903`
+in [manual Action 47396559981](https://github.com/jimlee1972/Nexora/actions/runs/47396559981), zero selected skips/failures/errors. Production
+state/graph/dispatcher/cook/catalogs, devices and full V2-M8 remain open.
+
+## Transactional text range replacement and IME
+
+TextEditBuffer's additive ReplaceRange/BeginCompositionRange index original **codepoints** and
+admit an explicit1..64 recent-undo limit (default32). ReplaceRange validates both ends and UTF8,
+stages replacement plus bounded history, then publishes together. An unchanged replacement creates
+no record but may trim prior history to the admitted bound. Range composition reserves selected
+source bytes without modifying committed text; updates only change validated preedit, Commit
+replaces that range once with one undo record, and CancelComposition drops preedit without text/
+history changes. Undo and range edits refuse while composing, preventing stale composition ranges
+after history traversal. Composing/CompositionByteRange/UndoDepth are owning-thread diagnostics.
+
+The existing one-point BeginComposition remains insertion with its legacy uncapped history policy;
+no global byte/scalar/grapheme or font requirement is added here. Commit now prepares replacement
+text before recording undo, so allocation failure cannot leave an orphan undo record. Bounded
+history copies and every potentially throwing allocation precede publication; standard allocation
+exceptions propagate. Calls require external serialization; no callbacks/jobs/I/O are introduced.
+
+The optional higher-level [RuntimeTextLayout editor](../RuntimeTextLayout/README.md#grapheme-safe-editing-over-the-runtime-buffer)
+borrows this same buffer, enforces paragraph UTF8/grapheme/source identity and bounded edit policy,
+and stages text/caret/history together. Runtime has no ICU/layout dependency or reverse edge.
+Public C++ consumers must rebuild for the additive buffer layout; stable C ABI/serialized formats
+are unchanged. [Native range/paragraph/IME validation](../../Tests/RuntimeTextLayout/paragraph-editing-validation.md)
+passed ✅302 required executions at `1df33e3c` in [manual Action 47450762774](https://github.com/jimlee1972/Nexora/actions/runs/47450762774), zero selected skips/failures/errors,
+including the existing Input/UI/Localization regression in both clients. Full editing, actual
+OS IME/display/mobile and V2-M9 remain separate.
+
+The C++ GameplayAudio host may install a borrowed pre-final-clip processor. Failure/nonfinite output
+consumes the mixed interval and disables output; reload forks omit the hook and mixer swaps keep it
+with the output owner. The optional AudioPlayback module owns prepared bounded stereo DSP chains
+through this hook, without a Runtime reverse dependency or gameplay C/Zig ABI change. See the
+[processor contract](GameplayAudio.md#host-processor-before-final-clipping); physical audio and
+complete realtime/spatial DSP remain separate gates.
+
+
+## Shared borrowed WAV inspection
+
+`Nexora/Runtime/Wave.h` exposes `audio::InspectWave` with immutable borrowed encoded storage and
+owning `WavePcmView::CopySamples`. Keep source bytes alive/unchanged while using a view. Metadata
+inspection allocates nothing and validates exact RIFF size, padded chunks, unique fmt/data, PCM16
+or IEEE float32 mono/stereo,8000..192000Hz and complete aligned frames within caller's≤64MiB limit.
+Empty duplicate chunks also reject. CopySamples allocates owning float PCM, admits only finite values
+within its explicit positive≤16 bound and does not normalize/resample; allocation exceptions may
+propagate. GameplayAudio shares this parser, retains normalized±1 and checks decoded residency
+admission **before** copying PCM. Registration publication/error/C/Zig and reload ownership remain
+unchanged. Optional AudioPlayback uses an explicit±16 IR bound through Core VFS jobs; Runtime has
+no reverse dependency. The shared source is compiled with GameplayAudio even when AudioPlayback is
+OFF, and is omitted when Runtime is stripped. Native regression acceptance for this extraction is
+accepted ✅364 selected Linux executions at `52207bdd` in manual Action `47481636611`, zero selected
+skips/failures/errors; see [IR validation](../../Tests/AudioPlayback/impulse-validation.md).
+
+
+## Fixed host auxiliary sends
+
+C++ `VoiceSend` stores dry0..1 and four independent finite send0..1 gains on the existing voice;
+SetVoiceSend/VoiceSends require the owner thread and valid live identity. Defaults preserve dry audio.
+Resolved voice/bus/Master/spatial gain is applied once before dry/send splitting; routing does not
+rewind cursors or create voices/references. Four fixed8192-float buffers cost131072bytes per mixer,
+separate from decoded residency; only an installed AuxiliaryProcessor clears/accumulates them.
+Empty/unhandled sends are silent while explicit dry gain still applies.
+
+`SetAuxiliaryProcessor` borrows a no-throw/non-reentrant synchronous host hook/context. It receives
+mutable dry plus four frame-sized send spans after voice mixing and MixedFrames advance, before
+master Processor and final finite validation/clipping. Do not retain spans. False consumes mixed
+voices, disables output and skips master/sink; nonfinite final output also prevents sink invocation.
+Already processed state is never rolled back or replayed; later pipeline stages may not advance.
+Voice sends copy/swap on reload, but hook/context/buffers remain output-owned and fork omits the hook.
+Close/reopen preserves the hook; explicitly clear it before retiring its context. No C/Zig ABI or new
+Runtime dependency is added. Optional AudioPlayback owns bounded prepared room returns through this
+hook. [Native auxiliary validation](../../Tests/AudioPlayback/auxiliary-validation.md) passed ✅370 selected
+Linux executions at `871185aa` in manual Action `47483695762`, zero selected skips/failures/errors.

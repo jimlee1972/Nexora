@@ -18,7 +18,7 @@ using Id = std::uint64_t;
 struct Vec3d final {
   double x{}, y{}, z{};
 };
-struct Bounds final {
+struct NEXORA_RUNTIME_API Bounds final {
   Vec3d minimum{}, maximum{};
   [[nodiscard]] bool Valid() const noexcept;
   [[nodiscard]] bool Intersects(const Bounds &other) const noexcept;

@@ -53,6 +53,12 @@ struct GraphicsFeatureCapability final {
   // A nonzero ceiling limits backend admission independently from hardware support.
   FeatureVersion implemented_tier{};
 };
+enum class NativeSubmissionTimeline : std::uint8_t {
+  None,
+  VulkanSemaphore,
+  D3D12Fence,
+  MetalSharedEvent
+};
 struct GraphicsDeviceCapabilities final {
   Backend backend{Backend::Null};
   bool validation_only{};
@@ -84,6 +90,14 @@ struct GraphicsDeviceCapabilities final {
   std::uint32_t maximum_compute_shared_memory_bytes{};
   // Bounded scene-update runtime admission; independent from immutable native ray support.
   bool ray_scene_refit_enabled{};
+  bool owned_deferred_submission_enabled{};
+  CapabilitySupport native_submission_timeline_support{CapabilitySupport::Unknown};
+  bool native_submission_timeline_enabled{};
+  NativeSubmissionTimeline native_submission_timeline{NativeSubmissionTimeline::None};
+  // Graphics/Compute owned lists preserve one ordered GPU stream, including admitted GPU waits.
+  bool gpu_ordered_owned_dependencies{};
+  CapabilitySupport native_queue_handoff_support{CapabilitySupport::Unknown};
+  bool native_queue_handoffs_enabled{};
 };
 struct GraphicsRequirements final {
   // {0, 0} means unused. Tierless features use {1, 0}; feedback may require {0, 9}.
@@ -169,11 +183,25 @@ enum class ComputeShaderVariant : std::uint8_t {
   SamplerFeedbackReference,
   LongVectorReference,
   LinearAlgebraReference,
-  GroupSharedReference
+  GroupSharedReference,
+  LinearBlendSkinning,
+  CompressedPoseSampling,
+  PoseHierarchyPalette,
+  PoseMaskedBlend,
+  PoseMaskedAdditive
 };
 [[nodiscard]] constexpr bool IsModernComputeReference(ComputeShaderVariant variant) noexcept {
   return variant >= ComputeShaderVariant::LongVectorReference &&
          variant <= ComputeShaderVariant::GroupSharedReference;
+}
+
+[[nodiscard]] constexpr bool UsesImmutableComputeBuffers(ComputeShaderVariant variant) noexcept {
+  return IsModernComputeReference(variant) ||
+         variant == ComputeShaderVariant::LinearBlendSkinning ||
+         variant == ComputeShaderVariant::CompressedPoseSampling ||
+         variant == ComputeShaderVariant::PoseHierarchyPalette ||
+         variant == ComputeShaderVariant::PoseMaskedBlend ||
+         variant == ComputeShaderVariant::PoseMaskedAdditive;
 }
 
 struct BufferDescriptor final {

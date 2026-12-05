@@ -1,0 +1,846 @@
+{
+  "schema_version": 1,
+  "scope": "Bounded test-owned post-failure native ray input readback",
+  "implementation_validation": "Exacte01 full manual Build/native log audit verified; delivered PR856/dc80 tree equals qualifiede01",
+  "original_failed_source": "09febe5b38fa8130fe34e9ad7764ff1fd0af9e0d",
+  "original_run": 47127026154,
+  "original_windows_job": 144326575703,
+  "original_conclusion": "failure",
+  "original_windows_registry": 522,
+  "original_windows_counts": {
+    "passed": 520,
+    "skipped": 1,
+    "failed": 1,
+    "not_run": 0
+  },
+  "original_failure": {
+    "case": "renderer.ray_tracing_enhanced_barriers",
+    "id": 160,
+    "seconds": 0.49,
+    "field": "distance",
+    "expected_distance": 2,
+    "expected_distance_word": "0x40000000",
+    "actual_distance": 0.833333313,
+    "actual_distance_word": "0x3f555555",
+    "backend": 1,
+    "mode": 0,
+    "dispatch": "TraceRays",
+    "vendor": 5140,
+    "device": 140,
+    "driver": 2814751477629808,
+    "software": true,
+    "enhanced": true,
+    "triangles": 8,
+    "ray_index": 0,
+    "root_cause": "unclassified"
+  },
+  "original_failure_decoded_log_snapshot_sha256": "46722edbdf401223bbe2f7226676a40f722418dcb545af3ff3a075e8e1785dcc",
+  "read_only_collection": {
+    "audit_run": 47150631218,
+    "audit_job": 144410792165,
+    "audit_conclusion": "success",
+    "collector_source": "09febe5b38fa8130fe34e9ad7764ff1fd0af9e0d",
+    "original_run": 47127026154,
+    "original_conclusion": "failure",
+    "native_tests_executed": false,
+    "decoded_audit_log_snapshot_sha256": "454360a299dbe4c7f76d79bbce7233dea3e9f4fa272cf7303392bfaed7f1987b",
+    "whole_failed_source_qualified_for_merge": false,
+    "artifact": {
+      "id": 15749360561,
+      "size_in_bytes": 1348466,
+      "digest": "sha256:616d5702c774021a33b00d10161d68092edec50b2bb9986587824c0774aaee55"
+    }
+  },
+  "original_native_jobs": [
+    {
+      "job_id": 144326575613,
+      "original_job_conclusion": "success",
+      "largest_registry": 613,
+      "largest_registry_counts": {
+        "failed": 0,
+        "not_run": 0,
+        "passed": 612,
+        "skipped": 1
+      },
+      "largest_registry_complete": true,
+      "log_sha256": "29687b4d43e00e2655a2660bd81250339a44060baa5ec52f53bc49862f3963ee",
+      "process_scopes": 10
+    },
+    {
+      "job_id": 144326575598,
+      "original_job_conclusion": "success",
+      "largest_registry": 301,
+      "largest_registry_counts": {
+        "failed": 0,
+        "not_run": 0,
+        "passed": 301,
+        "skipped": 0
+      },
+      "largest_registry_complete": true,
+      "log_sha256": "c506e9f3ebd208363e2a4643f60f533da27d7d7d73fe8a26c998094a55d6bf30",
+      "process_scopes": 11
+    },
+    {
+      "job_id": 144326575703,
+      "original_job_conclusion": "failure",
+      "largest_registry": 522,
+      "largest_registry_counts": {
+        "failed": 1,
+        "not_run": 0,
+        "passed": 520,
+        "skipped": 1
+      },
+      "largest_registry_complete": true,
+      "log_sha256": "40cd1b028c9ccefbcf0b3cc5c933f2d43dc0513e2b63a10b9c514af2ec7c683b",
+      "process_scopes": 0
+    }
+  ],
+  "new_diagnostic_contract": {
+    "reader": "existing Device::ReadBufferForTesting",
+    "phase": "post-failure, not a dispatch-time snapshot",
+    "native_input_only": true,
+    "max_rays": 64,
+    "bytes_per_selected_row": 32,
+    "default_matching_extra_readbacks": 0,
+    "original_error_preserved": true,
+    "actual_native_probe": "explicit --input-readback-self-check; unavailable code77 is not native acceptance",
+    "focused_manual_input": {
+      "workflow": "twod-native-diagnostics.yml",
+      "native_suite": "ray-input"
+    }
+  },
+  "production_RHI_renderer_shader_submission_changes": false,
+  "native_failure_reproduced_by_synthetic_guards": false,
+  "unaccepted": [
+    "Windows ray mismatch root cause",
+    "actual post-failure native reproduction and later delivery source qualifications",
+    "current failed09febe merge qualification",
+    "physical GPU/native2x/clean host",
+    "ED-WF parents and overall Editor milestones"
+  ],
+  "focused_native": {
+    "run": 47158565788,
+    "source": "4ece7e1143c228dfba1b875622eac0a30d494061",
+    "conclusion": "success",
+    "event": "workflow_dispatch",
+    "job": 144439312724,
+    "selected_cases": [
+      {
+        "case_id": 158,
+        "name": "renderer.ray_tracing",
+        "seconds": 0.74,
+        "status": "passed"
+      },
+      {
+        "case_id": 159,
+        "name": "renderer.ray_tracing_enhanced_barriers",
+        "seconds": 0.49,
+        "status": "passed"
+      },
+      {
+        "case_id": 160,
+        "name": "renderer.ray_input_readback",
+        "seconds": 0.5,
+        "status": "passed"
+      },
+      {
+        "case_id": 161,
+        "name": "renderer.ray_input_readback_enhanced_barriers",
+        "seconds": 0.51,
+        "status": "passed"
+      },
+      {
+        "case_id": 162,
+        "name": "renderer.sampler_feedback",
+        "seconds": 0.2,
+        "status": "passed"
+      },
+      {
+        "case_id": 163,
+        "name": "renderer.sampler_feedback_enhanced_barriers",
+        "seconds": 0.06,
+        "status": "passed"
+      }
+    ],
+    "total_seconds": 2.53,
+    "skips": 0,
+    "failures": 0,
+    "decoded_job_log_snapshot_sha256": "ebbcd82a887f4b78f18c3b5646783ada29e89d251a4b8788477d5b7bcdc39547",
+    "artifact": {
+      "id": 15752871537,
+      "name": "ray-input-native-diagnostics",
+      "size_in_bytes": 12266,
+      "digest": "sha256:d0fcd21d32b88295fd851d9b583d00201b13aefea6a79a0afd8a290e7ca315ef",
+      "expired": false
+    },
+    "native_adapter": {
+      "vendor": 5140,
+      "device": 140,
+      "software": true,
+      "refit_enabled": false
+    },
+    "native_input_observations": {
+      "legacy": 30,
+      "enhanced": 30,
+      "row_indices": [
+        0,
+        6,
+        8,
+        63
+      ],
+      "row_bytes": 32,
+      "all_words_match": true,
+      "nan_words": "0x7fc00000",
+      "last_row_offset": 2016
+    },
+    "original_failure_reproduced": false,
+    "post_failure_native_path_observed": false,
+    "sampler_feedback_native_enabled": false,
+    "root_cause_repaired": false,
+    "default_editor_jobs_skipped_by_explicit_ray_scope": 2,
+    "full_final_source_CI": "pending"
+  },
+  "verified_full_source_2ab2": {
+    "observed_at": "2026-12-03T19:19:14.138743+00:00",
+    "run": 47159508141,
+    "source": "2ab2ab0494b6abd987d6f75b75753521279aff47",
+    "conclusion": "success",
+    "jobs_success": 23,
+    "jobs_expected_optional_skip": 1,
+    "jobs_failed": 0,
+    "linux_desktop_job": 144443712904,
+    "linux_editor_job": 144443712626,
+    "aggregate_job": 144521811137,
+    "qualification": "Verified original full2ab2 and native inventories at prior mainf91c; latest bd69 integration needs fresh CI",
+    "native_log_audit": {
+      "observed_at": "2026-12-03T19:22:00.415838+00:00",
+      "audit_run": 47183756548,
+      "audit_job": 144529903500,
+      "audit_conclusion": "success",
+      "collector_source": "2ab2ab0494b6abd987d6f75b75753521279aff47",
+      "original_run": 47159508141,
+      "original_conclusion": "success",
+      "native_tests_executed": false,
+      "decoded_audit_log_snapshot_sha256": "0cc60f990ca0b14bc91a97c37ec6e7dd8e3839442131f77676843a7c3b32ba45",
+      "jobs": [
+        {
+          "job_id": 144443712904,
+          "original_job_conclusion": "success",
+          "largest_registry": 613,
+          "largest_registry_counts": {
+            "failed": 0,
+            "not_run": 0,
+            "passed": 612,
+            "skipped": 1
+          },
+          "largest_registry_complete": true,
+          "log_sha256": "cc1980b14c2d6285967f69a69e3f938dfec49e1a5c61d8fb8e4d124f33d9ff3c",
+          "process_scopes": 10
+        },
+        {
+          "job_id": 144443712626,
+          "original_job_conclusion": "success",
+          "largest_registry": 301,
+          "largest_registry_counts": {
+            "failed": 0,
+            "not_run": 0,
+            "passed": 301,
+            "skipped": 0
+          },
+          "largest_registry_complete": true,
+          "log_sha256": "a134fc51520a7ddcf3cea630d39f1ee15606ab73b93d2f6ba253f84fce412fe1",
+          "process_scopes": 11
+        },
+        {
+          "job_id": 144443712790,
+          "original_job_conclusion": "success",
+          "largest_registry": 524,
+          "largest_registry_counts": {
+            "failed": 0,
+            "not_run": 0,
+            "passed": 523,
+            "skipped": 1
+          },
+          "largest_registry_complete": true,
+          "log_sha256": "4545218d92a0e20abcb272c4eb6d5707de31851d5e7bf58c681d08755b1a332f",
+          "process_scopes": 0
+        }
+      ],
+      "artifacts": [
+        {
+          "id": 15765062209,
+          "name": "editor-evidence-audit",
+          "size_in_bytes": 1349616,
+          "digest": "sha256:088ca9b0f096652ed447c02e7db35a98e344f2db74d95dab0adfb9ef37320366"
+        }
+      ],
+      "qualification": "exact2ab2 original full/log scopes verified; current main advanced bd69, integrate and requalify before merge"
+    },
+    "windows_native_input_observations": {
+      "legacy": 30,
+      "enhanced": 30,
+      "row_bytes": 32,
+      "all_words_match": true,
+      "post_failure_native_path_reproduced": false
+    },
+    "macos_native_counts": {
+      "registry": 493,
+      "passed": 492,
+      "skipped": 1,
+      "failed": 0
+    },
+    "cloud_profiles": {
+      "required_passed": 86,
+      "skipped": 0,
+      "source": "2ab2ab0494b6abd987d6f75b75753521279aff47",
+      "recipe_sha256": "7587ae148bc332fa030db76443b7f08359dfdc69a793b0b9ea12ab52d6b26a8d",
+      "continuous_24h": false,
+      "full_v2_accepted": false
+    },
+    "sanitizers": {
+      "ASan": "success",
+      "TSan": "success"
+    },
+    "mimalloc_counts": {
+      "macos": {
+        "passed": 296,
+        "skipped": 6
+      },
+      "linux": {
+        "passed": 312,
+        "skipped": 10
+      },
+      "windows": {
+        "passed": 303,
+        "skipped": 8
+      }
+    }
+  },
+  "latest_main_integration": {
+    "main": "bd69b26d5f8cc23be7fb6da526638fb86b59b73f",
+    "upstream_prs": [
+      855,
+      857
+    ],
+    "status": "completed at sourcee01, delivered asdc80",
+    "expected_cloud_required": 88,
+    "expected_recipe_sha256": "76e89912714bdfb34d92d1fb716f06153dbf31535f2e656b86fb5aacc6104ee6",
+    "does_not_inherit_old_86_case_qualification": true
+  },
+  "verified_full_source_e01": {
+    "source": "e01fce21a0b27b7dec25b754b8ecd22e2132aa9a",
+    "merged_main": "dc80d30f770545738bde10791cd0dbf449075033",
+    "qualified_tree": "96d848b3e96a28b350699cf001b2994d7279157e",
+    "merged_tree_matches_qualified_source": true,
+    "full_manual": {
+      "observed_at": "2026-12-03T21:18:40.327092+00:00",
+      "run": 47185374084,
+      "source": "e01fce21a0b27b7dec25b754b8ecd22e2132aa9a",
+      "conclusion": "success",
+      "jobs_success": 23,
+      "jobs_expected_optional_skip": 1,
+      "jobs_failed": 0,
+      "linux_desktop_job": 144536524304,
+      "linux_editor_job": 144536524090,
+      "aggregate_job": 144605789649,
+      "qualification": "Verified exacte01 full and native log inventories; delivered dc80 tree equals qualified source"
+    },
+    "read_only_log_audit": {
+      "observed_at": "2026-12-03T21:22:10.129410+00:00",
+      "audit_run": 47205324628,
+      "audit_job": 144607787676,
+      "audit_conclusion": "success",
+      "collector_source": "e01fce21a0b27b7dec25b754b8ecd22e2132aa9a",
+      "original_run": 47185374084,
+      "original_conclusion": "success",
+      "native_tests_executed": false,
+      "decoded_audit_log_snapshot_sha256": "59c9533784c684731ae8879466d681e219823ec783836b193663f2daa5337309",
+      "jobs": [
+        {
+          "job_id": 144536524304,
+          "original_job_conclusion": "success",
+          "largest_registry": 614,
+          "largest_registry_counts": {
+            "failed": 0,
+            "not_run": 0,
+            "passed": 613,
+            "skipped": 1
+          },
+          "largest_registry_complete": true,
+          "log_sha256": "a17b47a7c3fb0e734acd175cddda1baa40db3492a4744df6369b4872a746d092",
+          "process_scopes": 10
+        },
+        {
+          "job_id": 144536524090,
+          "original_job_conclusion": "success",
+          "largest_registry": 301,
+          "largest_registry_counts": {
+            "failed": 0,
+            "not_run": 0,
+            "passed": 301,
+            "skipped": 0
+          },
+          "largest_registry_complete": true,
+          "log_sha256": "c593d26e279dd79ae4bd5e3dc699218aa4d8fc7ceec0a7c80684f42b7caa734a",
+          "process_scopes": 11
+        },
+        {
+          "job_id": 144536524295,
+          "original_job_conclusion": "success",
+          "largest_registry": 525,
+          "largest_registry_counts": {
+            "failed": 0,
+            "not_run": 0,
+            "passed": 524,
+            "skipped": 1
+          },
+          "largest_registry_complete": true,
+          "log_sha256": "6e13df8440dd65ca235c6e1b3fa0cd7c61b55ab4123ea9cae1e2d060d50ca026",
+          "process_scopes": 0
+        }
+      ],
+      "artifacts": [
+        {
+          "id": 15773319119,
+          "name": "editor-evidence-audit",
+          "size_in_bytes": 1351513,
+          "digest": "sha256:ff5b5713d6c84357032844a7a25e5b873e3deddd94cdf466a263956adb4fde80"
+        }
+      ],
+      "qualification": "Actual original completed native logs inspected without native rerun"
+    },
+    "native_log_jobs": [
+      {
+        "additional_failure_contexts_in_artifact": 0,
+        "download_errors": [
+          {
+            "error": "the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway\n",
+            "exit": 1,
+            "method": "job-log-api"
+          }
+        ],
+        "failed": [],
+        "failure_contexts": [],
+        "job_id": 144536524304,
+        "largest_registry": 614,
+        "largest_registry_complete": true,
+        "largest_registry_counts": {
+          "failed": 0,
+          "not_run": 0,
+          "passed": 613,
+          "skipped": 1
+        },
+        "log_sha256": "a17b47a7c3fb0e734acd175cddda1baa40db3492a4744df6369b4872a746d092",
+        "name": "desktop (ubuntu-latest, linux-development)",
+        "original_job_conclusion": "success",
+        "process_scopes": [
+          "324: Native process scope: cli-game-sprite-build original=0 leftovers=0 survivors=0 exit=0",
+          "325: Native process scope: cli-game-animation-build original=0 leftovers=0 survivors=0 exit=0",
+          "326: Native process scope: cli-game-source-services original=0 leftovers=0 survivors=0 exit=0",
+          "502: Native process scope: display-failure-artifacts original=0 leftovers=0 survivors=0 exit=0",
+          "508: Native process scope: game-run-console original=0 leftovers=0 survivors=0 exit=0",
+          "575: Native process scope: twod-asset-controls original=0 leftovers=0 survivors=0 exit=0",
+          "593: Native process scope: source-services original=0 leftovers=0 survivors=0 exit=0",
+          "594: Native process scope: source-reload original=0 leftovers=0 survivors=0 exit=0",
+          "595: Native process scope: source-reimport original=0 leftovers=0 survivors=0 exit=0",
+          "596: Native process scope: source-interleaved original=0 leftovers=0 survivors=0 exit=0"
+        ],
+        "skipped": [
+          {
+            "case_id": 285,
+            "log_line": 7151,
+            "name": "twod.portable_font_bake",
+            "position": 285,
+            "seconds": 0.02,
+            "status": "skipped",
+            "total": 614
+          }
+        ],
+        "source_sha": "e01fce21a0b27b7dec25b754b8ecd22e2132aa9a",
+        "workflow_cases": [
+          {
+            "case_id": 272,
+            "log_line": 7040,
+            "name": "twod.cooked_product_native",
+            "position": 272,
+            "seconds": 4.3,
+            "status": "passed",
+            "total": 614
+          },
+          {
+            "case_id": 502,
+            "log_line": 11975,
+            "name": "editor.linux_display_failure_artifacts",
+            "position": 502,
+            "seconds": 20.33,
+            "status": "passed",
+            "total": 614
+          },
+          {
+            "case_id": 570,
+            "log_line": 16724,
+            "name": "editor.twod_asset_editing_ui",
+            "position": 570,
+            "seconds": 0.56,
+            "status": "passed",
+            "total": 614
+          },
+          {
+            "case_id": 574,
+            "log_line": 16780,
+            "name": "editor.sprite_source_feedback_ui",
+            "position": 574,
+            "seconds": 0.85,
+            "status": "passed",
+            "total": 614
+          },
+          {
+            "case_id": 575,
+            "log_line": 19407,
+            "name": "editor.linux_twod_asset_controls",
+            "position": 575,
+            "seconds": 71.32,
+            "status": "passed",
+            "total": 614
+          },
+          {
+            "case_id": 576,
+            "log_line": 20929,
+            "name": "editor.linux_twod_asset_editing",
+            "position": 576,
+            "seconds": 35.11,
+            "status": "passed",
+            "total": 614
+          },
+          {
+            "case_id": 577,
+            "log_line": 30133,
+            "name": "editor.linux_sprite_source_workflow",
+            "position": 577,
+            "seconds": 158.13,
+            "status": "passed",
+            "total": 614
+          },
+          {
+            "case_id": 578,
+            "log_line": 33583,
+            "name": "editor.linux_sprite_source_inspector",
+            "position": 578,
+            "seconds": 37.99,
+            "status": "passed",
+            "total": 614
+          },
+          {
+            "case_id": 580,
+            "log_line": 46157,
+            "name": "editor.linux_sprite_source_editing",
+            "position": 580,
+            "seconds": 85.39,
+            "status": "passed",
+            "total": 614
+          },
+          {
+            "case_id": 593,
+            "log_line": 47154,
+            "name": "editor.linux_packaged_source_services",
+            "position": 593,
+            "seconds": 38.9,
+            "status": "passed",
+            "total": 614
+          },
+          {
+            "case_id": 594,
+            "log_line": 47165,
+            "name": "editor.linux_packaged_source_reload",
+            "position": 594,
+            "seconds": 1067.09,
+            "status": "passed",
+            "total": 614
+          },
+          {
+            "case_id": 595,
+            "log_line": 47176,
+            "name": "editor.linux_packaged_source_reimport",
+            "position": 595,
+            "seconds": 286.24,
+            "status": "passed",
+            "total": 614
+          },
+          {
+            "case_id": 596,
+            "log_line": 47187,
+            "name": "editor.linux_packaged_source_interleaved",
+            "position": 596,
+            "seconds": 209.79,
+            "status": "passed",
+            "total": 614
+          }
+        ]
+      },
+      {
+        "additional_failure_contexts_in_artifact": 0,
+        "download_errors": [
+          {
+            "error": "the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway\n",
+            "exit": 1,
+            "method": "job-log-api"
+          }
+        ],
+        "failed": [],
+        "failure_contexts": [],
+        "job_id": 144536524090,
+        "largest_registry": 301,
+        "largest_registry_complete": true,
+        "largest_registry_counts": {
+          "failed": 0,
+          "not_run": 0,
+          "passed": 301,
+          "skipped": 0
+        },
+        "log_sha256": "c593d26e279dd79ae4bd5e3dc699218aa4d8fc7ceec0a7c80684f42b7caa734a",
+        "name": "Editor Linux display acceptance (Xvfb)",
+        "original_job_conclusion": "success",
+        "process_scopes": [
+          "508: Native process scope: game-run-console original=0 leftovers=0 survivors=0 exit=0",
+          "324: Native process scope: cli-game-sprite-build original=0 leftovers=0 survivors=0 exit=0",
+          "325: Native process scope: cli-game-animation-build original=0 leftovers=0 survivors=0 exit=0",
+          "326: Native process scope: cli-game-source-services original=0 leftovers=0 survivors=0 exit=0",
+          "502: Native process scope: display-failure-artifacts original=0 leftovers=0 survivors=0 exit=0",
+          "508: Native process scope: game-run-console original=0 leftovers=0 survivors=0 exit=0",
+          "575: Native process scope: twod-asset-controls original=0 leftovers=0 survivors=0 exit=0",
+          "593: Native process scope: source-services original=0 leftovers=0 survivors=0 exit=0",
+          "594: Native process scope: source-reload original=0 leftovers=0 survivors=0 exit=0",
+          "595: Native process scope: source-reimport original=0 leftovers=0 survivors=0 exit=0",
+          "596: Native process scope: source-interleaved original=0 leftovers=0 survivors=0 exit=0"
+        ],
+        "skipped": [],
+        "source_sha": "e01fce21a0b27b7dec25b754b8ecd22e2132aa9a",
+        "workflow_cases": [
+          {
+            "case_id": 502,
+            "log_line": 7133,
+            "name": "editor.linux_display_failure_artifacts",
+            "position": 189,
+            "seconds": 20.94,
+            "status": "passed",
+            "total": 301
+          },
+          {
+            "case_id": 570,
+            "log_line": 11610,
+            "name": "editor.twod_asset_editing_ui",
+            "position": 257,
+            "seconds": 1.01,
+            "status": "passed",
+            "total": 301
+          },
+          {
+            "case_id": 574,
+            "log_line": 11666,
+            "name": "editor.sprite_source_feedback_ui",
+            "position": 261,
+            "seconds": 1.47,
+            "status": "passed",
+            "total": 301
+          },
+          {
+            "case_id": 575,
+            "log_line": 13867,
+            "name": "editor.linux_twod_asset_controls",
+            "position": 262,
+            "seconds": 92.58,
+            "status": "passed",
+            "total": 301
+          },
+          {
+            "case_id": 576,
+            "log_line": 15086,
+            "name": "editor.linux_twod_asset_editing",
+            "position": 263,
+            "seconds": 42.67,
+            "status": "passed",
+            "total": 301
+          },
+          {
+            "case_id": 577,
+            "log_line": 23140,
+            "name": "editor.linux_sprite_source_workflow",
+            "position": 264,
+            "seconds": 208.36,
+            "status": "passed",
+            "total": 301
+          },
+          {
+            "case_id": 578,
+            "log_line": 26163,
+            "name": "editor.linux_sprite_source_inspector",
+            "position": 265,
+            "seconds": 50.26,
+            "status": "passed",
+            "total": 301
+          },
+          {
+            "case_id": 580,
+            "log_line": 35672,
+            "name": "editor.linux_sprite_source_editing",
+            "position": 267,
+            "seconds": 97.42,
+            "status": "passed",
+            "total": 301
+          },
+          {
+            "case_id": 593,
+            "log_line": 36654,
+            "name": "editor.linux_packaged_source_services",
+            "position": 280,
+            "seconds": 64.84,
+            "status": "passed",
+            "total": 301
+          },
+          {
+            "case_id": 594,
+            "log_line": 36665,
+            "name": "editor.linux_packaged_source_reload",
+            "position": 281,
+            "seconds": 1754.8,
+            "status": "passed",
+            "total": 301
+          },
+          {
+            "case_id": 595,
+            "log_line": 36676,
+            "name": "editor.linux_packaged_source_reimport",
+            "position": 282,
+            "seconds": 392.61,
+            "status": "passed",
+            "total": 301
+          },
+          {
+            "case_id": 596,
+            "log_line": 36687,
+            "name": "editor.linux_packaged_source_interleaved",
+            "position": 283,
+            "seconds": 332.4,
+            "status": "passed",
+            "total": 301
+          }
+        ]
+      },
+      {
+        "additional_failure_contexts_in_artifact": 0,
+        "download_errors": [
+          {
+            "error": "the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway\n",
+            "exit": 1,
+            "method": "job-log-api"
+          }
+        ],
+        "failed": [],
+        "failure_contexts": [],
+        "job_id": 144536524295,
+        "largest_registry": 525,
+        "largest_registry_complete": true,
+        "largest_registry_counts": {
+          "failed": 0,
+          "not_run": 0,
+          "passed": 524,
+          "skipped": 1
+        },
+        "log_sha256": "6e13df8440dd65ca235c6e1b3fa0cd7c61b55ab4123ea9cae1e2d060d50ca026",
+        "name": "desktop (windows-latest, windows-development)",
+        "original_job_conclusion": "success",
+        "process_scopes": [],
+        "skipped": [
+          {
+            "case_id": 264,
+            "log_line": 6990,
+            "name": "twod.portable_font_bake",
+            "position": 264,
+            "seconds": 0.04,
+            "status": "skipped",
+            "total": 525
+          }
+        ],
+        "source_sha": "e01fce21a0b27b7dec25b754b8ecd22e2132aa9a",
+        "workflow_cases": [
+          {
+            "case_id": 500,
+            "log_line": 9279,
+            "name": "editor.twod_asset_editing_ui",
+            "position": 500,
+            "seconds": 2.14,
+            "status": "passed",
+            "total": 525
+          },
+          {
+            "case_id": 504,
+            "log_line": 9335,
+            "name": "editor.sprite_source_feedback_ui",
+            "position": 504,
+            "seconds": 2.16,
+            "status": "passed",
+            "total": 525
+          }
+        ]
+      }
+    ],
+    "windows_actual_input_rows": {
+      "legacy": 30,
+      "enhanced": 30,
+      "row_bytes": 32,
+      "all_words_match": true,
+      "post_failure_native_reproduced": false
+    },
+    "macos_registry": {
+      "total": 494,
+      "passed": 493,
+      "skipped": 1,
+      "failed": 0
+    },
+    "cloud": {
+      "required_passed": 88,
+      "skipped": 0,
+      "recipe_sha256": "76e89912714bdfb34d92d1fb716f06153dbf31535f2e656b86fb5aacc6104ee6",
+      "continuous_24h": false,
+      "full_v2_accepted": false
+    },
+    "ASan": "success",
+    "TSan": "success",
+    "mimalloc": "all three jobs verified successful",
+    "delivery": {
+      "observed_at": "2026-12-03T21:25:04.158161+00:00",
+      "pr": 856,
+      "url": "https://github.com/jimlee1972/Nexora/pull/856",
+      "merged": true,
+      "merged_at": "2026-12-03T21:24:36Z",
+      "qualified_head": "e01fce21a0b27b7dec25b754b8ecd22e2132aa9a",
+      "squash_commit": "dc80d30f770545738bde10791cd0dbf449075033",
+      "qualified_tree": "96d848b3e96a28b350699cf001b2994d7279157e",
+      "merged_tree": "96d848b3e96a28b350699cf001b2994d7279157e",
+      "tree_matches_qualified_source": true,
+      "full_manual_build": 47185374084,
+      "read_only_native_audit": 47205324628,
+      "root_cause_repaired": false,
+      "physical_native2x_EDWF_parents_accepted": false
+    },
+    "archive_state_and_capture_inspection_at_this_source": "not established by the log-only collector",
+    "later_PR853_current_source_CI_and_artifact_audits": "pending; old failed09febe stays preserved/unqualified",
+    "full_EDWF_parents_native2x_images_physical_accepted": false
+  },
+  "delivery": {
+    "observed_at": "2026-12-03T21:25:04.158161+00:00",
+    "pr": 856,
+    "url": "https://github.com/jimlee1972/Nexora/pull/856",
+    "merged": true,
+    "merged_at": "2026-12-03T21:24:36Z",
+    "qualified_head": "e01fce21a0b27b7dec25b754b8ecd22e2132aa9a",
+    "squash_commit": "dc80d30f770545738bde10791cd0dbf449075033",
+    "qualified_tree": "96d848b3e96a28b350699cf001b2994d7279157e",
+    "merged_tree": "96d848b3e96a28b350699cf001b2994d7279157e",
+    "tree_matches_qualified_source": true,
+    "full_manual_build": 47185374084,
+    "read_only_native_audit": 47205324628,
+    "root_cause_repaired": false,
+    "physical_native2x_EDWF_parents_accepted": false
+  }
+}

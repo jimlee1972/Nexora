@@ -1,7 +1,7 @@
 include(NexoraTarget)
 add_library(NexoraNetwork ${NEXORA_MODULE_LIBRARY_TYPE} src/Dormancy.cpp src/EntityMapping.cpp src/Prediction.cpp
                                               src/Replication.cpp src/ServerRuntime.cpp src/SocketProvider.cpp
-                                              src/Transport.cpp src/RemoteDiagnostics.cpp src/NativeSocketProvider.cpp src/DatagramTransport.cpp src/DtlsSocket.cpp)
+                                              src/Transport.cpp src/RemoteDiagnostics.cpp src/NativeSocketProvider.cpp src/DatagramTransport.cpp src/DtlsSocket.cpp src/DatagramRouter.cpp)
 add_library(Nexora::Network ALIAS NexoraNetwork)
 target_include_directories(NexoraNetwork PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
 target_link_libraries(NexoraNetwork PUBLIC Nexora::Core)
@@ -26,6 +26,10 @@ if(TARGET OpenSSL::SSL AND (NEXORA_NETWORK_DTLS_BACKEND STREQUAL "OPENSSL" OR
     (NEXORA_NETWORK_DTLS_BACKEND STREQUAL "AUTO" AND NOT CMAKE_CROSSCOMPILING)))
   target_link_libraries(NexoraNetwork PRIVATE OpenSSL::SSL OpenSSL::Crypto)
   target_compile_definitions(NexoraNetwork PRIVATE NEXORA_NETWORK_OPENSSL_DTLS=1)
+  # Record the files selected by the imported targets for this actual configuration. Windows
+  # FindOpenSSL cache keys/layout differ from Unix; consumers must not guess import-library paths.
+  file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/NativeDtlsSdk-$<CONFIG>.json"
+    CONTENT "{\n  \"configuration\": \"$<CONFIG>\",\n  \"ssl\": \"$<TARGET_FILE:OpenSSL::SSL>\",\n  \"crypto\": \"$<TARGET_FILE:OpenSSL::Crypto>\",\n  \"include\": \"${OPENSSL_INCLUDE_DIR}\"\n}\n")
 endif()
 if(WIN32)
   target_link_libraries(NexoraNetwork PRIVATE ws2_32)

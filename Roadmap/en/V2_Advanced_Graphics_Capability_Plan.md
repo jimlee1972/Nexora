@@ -9,6 +9,42 @@ It brings the missing DirectX-era rendering capabilities into V2 delivery. V3 ma
 systems but is no longer their first-delivery target. This document plans implementation; it
 does not claim that planned native paths are available. Delivered contract changes are tracked below.
 
+## Native ray input diagnostic — 2026-12-03
+
+✅ Sourcee01 full Build47185374084 and read-only log audit47205324628 succeed; own PR856 is
+merged asdc80 with an identical qualified tree. Linux614=613 passed/font skip, Editor301/301,
+Windows525=524 passed/font skip and macOS494=493 passed/font skip are complete; ten/eleven
+Linux process scopes are clean. Four cloud profiles88/zero skips, ASan/TSan and three mimalloc
+jobs pass. Only these source-bound scopes are accepted; PR853's new reader integration still
+needs its own current-source CI/artifact audits and delivery. Original09febe/c1 failures, original7e
+archive observations, other owners, native2x/images/physical and full ED-WF parents retain their
+stated scope. See [ordered evidence](../../Tools/Build/evidence/EditorWorkflow/ED-WF-05-08-09-Hosted-2026-12-03.md).
+
+✅ Source2ab2 full Build47159508141 succeeds:23 jobs and one expected optional skip. Read-only
+log audit47183756548 verifies Linux613 (612 passed/font skip), Editor301/301 and ten/eleven clean
+process scopes; Windows524 (523 passed/font skip) includes both original ray cases and30 actual
+matching input rows per new probe. macOS493, all four cloud profiles86/zero skips, ASan/TSan and
+three mimalloc jobs pass. These results apply to2ab2 at mainf91c. Later mainbd69 integrates
+PR855/857 Runtime navigation and an88-case cloud recipe; the combined source still needs fresh
+manual CI before merge. Root cause, images/native2x/physical/full ED-WF parents and milestone
+counts stay open/unchanged. See [source-bound evidence](../../Tools/Build/evidence/Renderer-Ray-Input-Readback-2026-12-03.md).
+
+✅ Read-only collection verifies the original failed source09febe Windows ray oracle and the
+complete Linux desktop613/Editor301 registries with ten/eleven clean process scopes. Original
+Build47127026154 remains failed:21 jobs passed, one optional job skipped, Windows and aggregate
+failed. This does not qualify that source for merge. Exact counts, raw-log hashes and the
+2-to-0.833333313 distance mismatch are retained in the
+[source-bound record](../../Tools/Build/evidence/Renderer-Ray-Input-Readback-2026-12-03.md).
+
+✅ Focused source4ece7e11 run47158565788 compiles and passes all six selected cases, zero skips,
+with30 actual matching32-byte native input rows per barrier mode, including NaN/final offset2016.
+This is matching-workload readback acceptance; the original failure and post-failure native path
+were not reproduced. Final-source full CI remains pending. Matching default comparisons add no native readback;
+original oracles, tolerances and deadlines remain unchanged. The manual `ray-input` scope retains
+the original four native cases and requires positive observations in both new probe modes.
+No production RHI/shader/fence repair is claimed. The intermittent cause, physical acceptance,
+full Editor/ED-WF parents and all five complete graphics gates remain open.
+
 ## V2-GFX-1 construction status
 
 ✅ Capability admission is the first delivered portable/Linux implementation slice: independent device support/tier,
@@ -1379,3 +1415,174 @@ The integrated portable-equivalent candidate passes full native Slang/Zig Develo
 Final-head preview job117482265049 failed during the Agility SDK post-build directory copy with Permission denied, before CTest. Modern/SER/VRS test executables shared one preview-runtime destination and independent post-build copies. Each preview executable now owns a distinct deployment directory (modern, SER, VRS image and feedback); existing target-relative DLL copies and CTest working directories keep ./Agility/ lookup private. This removes concurrent writes to the shared destination without weakening native fixtures. The exact cause of the Windows access denial is not inferred beyond the observed copy failure. Local/full hosted validation of the deployment correction remains required.
 
 The deployment-isolation correction passes full Development224/224,zero failures/skips (123.20s), Shipping Minimal/Monolithic/LTO, paired documentation/workflow16/16 and guarded cleanup29/29. Native Windows compilation/deployment and all seven preview cases, followed by both complete final-head event workflows, remain mandatory before merge.
+
+> **✅ Native compute skinning cloud reference accepted (2026-12-04):** Optional GpuSkinning
+> consumes actual CharacterPoseRuntime affine palettes/four-influence meshes, packs inverse-transpose
+> normals into a shared fixed ABI and dispatches real RHI compute with owning output/fence retention.
+> Vulkan/DX12/Metal add bounded artifact/buffer admission; validation never simulates it. Animation
+> remains Foundation-only and no root-motion authority moves to GPU. The39-module graph retains
+> default-OFF/Shipping/headless stripping. Regular cloud174 cases and focused Linux/Windows native
+> software/macOS C++/offline Metal28 cases passed at `211065da` in manual Action `47293750627`,
+> 202 executions with zero selected skips/failures/errors. Four profiles executed real native software
+> compute; two macOS profiles compiled actual offline Apple Metal shaders. See [contract and validation](../../Tests/GpuSkinning/gpu-skinning-validation.md).
+> Metal device execution, physical quality/performance, GPU pose sampling, general draw/editor/cook/
+> plugin integration and full V2-M8/GFX remain open.
+
+
+> **✅ Compressed local GPU pose sampling reference accepted (2026-12-04):**
+> `81356b76` passed manual Action `47348668579`:236 regular plus38 focused executions,
+> zero selected skips/failures/errors. Four Vulkan/DX12 software profiles executed40 CPU-oracle
+> cases and12 raw shader guards each; two macOS profiles compiled both skinning and pose shaders
+> offline with the actual Apple SDK. Fixed slab/data/resource/lifetime checks preserve existing
+> RHI/Animation boundaries. See [contract and evidence](../../Tests/GpuSkinning/pose-sampling-validation.md).
+> Full hierarchy/palette/graph/draw integration, physical/Metal-device/performance, native async
+> queue retirement and all complete V2-GFX/V2-M8 gates remain open.
+
+
+> **✅ GPU sampled hierarchy deformation cloud reference accepted (2026-12-04):**
+> Optional GpuSkinning now runs compressed pose sampling, depth≤64 hierarchy/inverse-bind normal
+> palettes and1..4096-vertex deformation in three native compute stages with explicit buffer barriers.
+> One owning result retains pipelines/resources and later consumer fences without production CPU
+> pose/matrix/vertex readback; in-place root translation preserves CPU gameplay/root-motion authority.
+> Forty-nine CPU hierarchy/normal/vertex oracle cases and13 raw guards enter four native software
+> profiles, with two actual offline Metal profiles (48 focused cases) plus238 regular cases, passed
+> at `618845e2` in manual Action `47353748438`:286 executions, zero selected skips/failures/errors.
+> Four profiles executed actual Vulkan/DX12 software compute; two compiled three Apple Metal shaders offline.
+> See [contract and validation](../../Tests/GpuSkinning/animated-skinning-validation.md).
+> Full blend/history/graph/retarget/root-motion/cook/draw integration, physical/Metal-device/performance,
+> asynchronous RHI ownership and complete V2-M8/GFX gates remain open.
+
+
+> **✅ Masked two-pose GPU blending cloud reference accepted (2026-12-04):**
+> Optional GpuSkinning now samples two compressed clips, applies1..256 per-joint masks and weighted
+> quaternion nlerp, then evaluates hierarchy/normal palettes and vertices in five actual GPU stages
+> with four explicit dependencies and no production CPU readback. Exact effective endpoints retain
+> selected pose bits; all resources/consumer fences are owned, and single-clip behavior remains three
+> stages. Forty-six CPU/endpoint/vertex oracle chains and15 raw validation cases per native profile
+> enter four Vulkan/DX12 software and two offline Metal profiles (58 focused) plus240 regular cases,
+> passed at `7a88a944` in manual Action `47360616659`:298 executions, zero selected skips/failures/errors.
+> Four profiles executed actual Vulkan/DX12 software compute; two compiled four actual Apple Metal
+> shaders offline. See [contract and validation](../../Tests/GpuSkinning/pose-blending-validation.md).
+> Multiway/additive/inertial/graph/clock/root-motion/retarget/draw/cook integration, physical/Metal-device/
+> performance, asynchronous RHI ownership and full V2-M8/GFX gates remain open.
+
+
+> **✅ Synchronized two-clip GPU playback cloud reference accepted (2026-12-04):**
+> Optional GpuSkinning owns two compressed clips/masks and uses existing SyncGroup marker/phase/
+> leader clocks to drive the five-stage GPU sampling/blend/hierarchy/deformation chain. Preview
+> does not advance; Update publishes clocks only after native dispatch succeeds. Stable clip order,
+> normalized weights, all-zero pause, atomic rebind/failure and source/output lifetime are explicit.
+> Thirty-six actual CPU-clock/pose/vertex frames per native profile enter four software Vulkan/DX12
+> and two offline Metal profiles (68 focused), plus240 regular cases, passed at `4e4fa04b` in
+> manual Action `47365459774`:308 executions, zero selected skips/failures/errors. Four profiles executed
+> software Vulkan/DX12; two compiled C++/four actual Apple Metal shaders offline. See
+> [contract and validation](../../Tests/GpuSkinning/synchronized-skinning-validation.md). Multiway/
+> additive/inertial/retarget/root-motion/events/draw/cook, physical/Metal-device/performance,
+> asynchronous RHI and full V2-M8/GFX gates remain open.
+
+> **✅ Owned deferred native command submission — selected cloud reference accepted:**
+> Explicit default-off RHI admission transfers up to64 command lists into fixed completion-owned
+> storage, polls actual Vulkan fences/D3D12 queue fences/Metal command buffers, and collects commands
+> only after completion. Legacy borrowed Submit stays synchronous. GPU skinning, compressed pose
+> sampling and synchronized five-stage frames use the owning path only on admitted devices; their
+> result owners collect commands before releasing assets. Pre-accept refusal and accepted-uncertain
+> pin/drain remain distinct. See [contract and validation](../../Tests/Renderer/owned-submission-validation.md).
+> Manual Action `47409071444` at `93fdb93c` passed270 regular plus90 focused executions,
+>360 total, zero selected skips/failures/errors; ten source-bound ZIP/JUnit/SDK/shader/ownership
+> identities were independently verified. Native Vulkan/DX12 outputs
+> and macOS compilation/offline Metal are separate evidence. Full parallel recording, graph-owned
+> asynchronous retirement, queue-family/timeline/aliasing integration and physical/full gates stay open.
+
+> **✅ Owned deferred RenderGraph completion — selected cloud reference accepted:**
+> Explicit ExecuteDeferred returns a move-only owner for final-cohort completion and graph-created
+> textures. It joins all recording jobs, uses admitted RHI SubmitOwned, waits once before successor
+> callbacks, caps cohorts at64 and collects commands before transient release. Legacy Execute stays
+> synchronous. Graph/pool teardown, move/retry/destructor/quarantine and cancellation/error lifetimes
+> have dedicated portable contracts; actual graphics pixels and Compute/WAW/Indirect CPU-oracle
+> paths passed276 regular plus116 focused executions (392 total) at `0669544a` in manual
+> Action `47415352226`, zero selected skips/failures/errors. Ten actual ZIP/source/recipe/JUnit/SDK/
+> shader/native/model identities were independently verified. See
+> [contract/native validation](../../Tests/Renderer/deferred-graph-validation.md). Physical/Metal-device,
+> native queue-family/timeline/aliasing, performance and full parallel/V2-GFX acceptance stay open.
+
+
+> **✅ Native submission completion timelines — cloud reference accepted:**
+> Explicit default-OFF strict admission selects real Vulkan core1.2/KHR timeline semaphore,
+> existing D3D12 queue fence or Metal shared event, feeding the same owned submission/RenderGraph
+> completion values. Ordered64-slot ownership, no implicit SubmitOwned CPU completion wait,
+> completed allocation reuse and graph-before-image retirement remain; counters expose native source/
+> signal/query/wait requests without claiming overlap. [Native/model/graph cases](../../Tests/Renderer/native-timeline-validation.md)
+> passed520 required executions (372regular+148focused) at `a827acae` in manual Action `47488982421`,
+> zero selected skips/failures/errors. Ten ZIP/source/recipes/JUnit/SDK/shader/proof identities and106
+> canonical selected hashes, including17 shared timeline inputs, independently verified. Four Vulkan/lavapipe and DX12/WARP profiles executed actual native output; macOS C++/offline Metal remains distinct from device acceptance. No new SDK/module/
+> reverse dependency or broad feature gate. Separate queues/families/GPU waits/aliasing,
+> full parallel/V2-M3/V2-GFX and physical/Metal-device/performance gates stay open.
+
+
+> **✅ GPU ordered RenderGraph DAG — cloud reference accepted:**
+> Explicit deferred-only `GpuOrdered` mode uses admitted Graphics/Compute lists on one native queue.
+> Up to64 passes record/submit dependencies without intermediate CPU completion waits; default
+> CpuWait callbacks and synchronous Execute remain unchanged. Capacity pressure refuses; error or
+> cancellation drains accepted work before resource release. Final execution owner collects commands
+> before transient textures. Model, actual native color pixels and compute-to-indirect CPU oracle are
+> accepted at `353a296d` in manual Action `47491653160`:374 regular plus162 focused,536required,
+> zero selected skips/failures/errors. Four actual Vulkan/lavapipe and DX12/WARP profiles and two macOS
+> compilation/offline profiles passed. Ten ZIP/source/recipes/JUnit/SDK/shader/proof identities and106
+> selected canonical source hashes, including17 shared inputs, independently verified;
+> [validation](../../Tests/Renderer/gpu-ordered-graph-validation.md) preserves the source-bound receipt.
+> Separate queues/families/GPU waits/aliasing, full parallel/performance and physical gates stay open.
+
+
+> **✅ Completion-aware transient texture pool — cloud reference accepted:**
+> Optional deferred-only owner-thread pool retains exact RGBA8/BGRA8 allocations under64-texture/
+> logical-byte quotas. A first Graphics RenderTarget write replaces contents; reused native state
+> patches execution-local first barriers. GPU completion plus owner command collection returns leases;
+> facade teardown, capacity refusal, failure discard/failed-drain quarantine and explicit idle-only
+> Trim preserve lifetime. Default allocations remain unchanged. Model and actual native repeated-frame
+> pixel/cache/state accepted at `7ad04fb7` in manual Action `47494490358`:376 regular plus172 focused,548required,
+> zero selected skips/failures/errors. Four actual Vulkan/lavapipe and DX12/WARP profiles and two macOS
+> compilation/offline profiles passed. Ten ZIP/source/recipes/JUnit/SDK/shader/proof identities and106
+> selected canonical source hashes, including17 shared inputs, independently verified;
+> [validation](../../Tests/Renderer/texture-pool-validation.md) preserves the source-bound receipt.
+> No heap aliasing, separate queue/family/GPU wait, full parallel/performance or physical acceptance.
+
+
+> **✅ In-graph transient texture lifetime reuse — cloud reference accepted:**
+> Explicit deferred pooled reuse projects exact compatible logical intervals onto physical objects;
+> overlapping/late-read/imported lifetimes do not merge, unused IDs allocate nothing. First-use/ID
+> ordering is deterministic; execution-local barriers track each physical object's state/queue.
+> Physical recording conflicts split cohorts, independent objects retain worker admission, and each
+> physical lease returns/discards/quarantines only once. Defaults/compiled plans stay unchanged.
+> Model/native cases accepted at `0cece817` in manual Action `47497297227`:378 regular plus182 focused,560required,
+> zero selected skips/failures/errors. Four actual Vulkan/lavapipe and DX12/WARP profiles and two macOS
+> compilation/offline profiles passed. Ten ZIP/source/recipes/JUnit/SDK/shader/proof identities and106
+> selected canonical source hashes, including17 shared inputs, independently verified;
+> [validation](../../Tests/Renderer/transient-lifetime-validation.md) preserves the source-bound receipt.
+> This reuses the same texture object, not distinct-resource heap aliasing; fullGFX/queue/physical gates stay open.
+
+
+> **✅ Ordered native queue handoffs — cloud reference accepted:**
+> Strict default-OFF mode requires native timeline. D3D12 Direct/Compute queues use actual GPU fence
+> waits with typed compute lists; Vulkan requests two graphics/compute queues of the same family or
+> explicitly refuses; Metal uses two queues and pre-reserved wait gates committed before recorded work.
+> Global completion stays an ordered prefix, including private operations/compute-last idle, owned
+> retirement and graph dependencies without intermediate CPU waits. Compute admits buffer work only;
+> defaults remain one queue. [Validation](../../Tests/Renderer/native-queue-validation.md) passed 576 required at `44e8b597`
+> in manual Action `47501306686` (380 regular + 196 focused), zero selected skips/failures/errors. Both actual
+> D3D12/WARP link modes executed native queues; 2 Vulkan profiles explicitly refused unsupported
+> queues (availability only); two macOS compile/offline profiles passed. Ten ZIP/source/recipes/JUnit/SDK/
+> shader/proof identities and 106 canonical hashes (17 shared inputs) independently verified.
+> No separate-family ownership, copy queue, unordered GPU overlap, heap aliasing/fullGFX/physical/performance acceptance.
+
+
+> **✅ GPU animation native Compute routing — cloud reference accepted:**
+> Skinning, pose sampling and sampled/nlerp/additive hierarchy deformation now use actual Compute
+> lists only when the borrowed device explicitly enables strict native queue handoffs; default
+> Graphics routing, existing buffer dependencies, owning result retirement and transactional player
+> clocks remain. Production Dispatch adds no CPU wait/readback; later Graphics consumers retain the
+> same ordered completion stream. [Validation](../../Tests/GpuSkinning/native-compute-queue-validation.md)
+> passed 592 required executions at `13b1fe78` in manual Action `47503122898` (380 regular + 212 focused),
+> zero selected skips/failures/errors. Both D3D12/WARP link modes executed four native Compute CPU-oracle/guard suites;
+> 2 Vulkan profiles explicitly refused unavailable queues (availability only); two macOS compile/offline profiles passed.
+> Ten artifact identities and 111 canonical source hashes (19 animation inputs) independently verified. No SDK/module/ABI change or unordered
+> overlap, distinct-family/copy/texture Compute, physical/Metal GPU/performance/full M8/GFX closure.

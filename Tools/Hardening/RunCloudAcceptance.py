@@ -53,12 +53,415 @@ def run(args):
     cases = list(tree.iter('testcase'))
     require(len(cases) == len(required) and {case.get('name') for case in cases} == set(required), 'JUnit test set mismatch')
     require(not any(list(tree.iter(tag)) for tag in ('skipped', 'failure', 'error')), 'required test skipped or failed')
+    def proof(name, prefix):
+        case = next(c for c in cases if c.get('name') == name)
+        lines = [line for line in (case.findtext('system-out') or '').splitlines() if line.startswith(prefix + ' ')]
+        require(len(lines) == 1, 'missing actual additive proof: ' + name)
+        return {k:int(v) for k,v in (field.split('=',1) for field in lines[0].split()[1:])}
+    additive_graph = proof('build.animation_profiles', 'ANIMATION_ADDITIVE_PROFILES')
+    require(additive_graph == {'graphs':8,'sources':9,'foundation_only':1,'stripping':1}, 'incomplete actual nine-source Animation graph evidence')
+    additive_model = additive_character = None
+    if args.profile == 'client':
+        additive_model = proof('animation.v2_m8_additive_pose_layers', 'ADDITIVE_POSE')
+        require(all(additive_model.get(k) == 1 for k in ['layers16','joints512','samples1048576','matrix_oracle1024',
+                'masks','order','principal_pi','compensated','scale_bounds','ownership','transactional']), 'incomplete actual additive CPU matrix/ownership/bounds proof')
+        additive_character = proof('runtime.v2_m8_additive_pose_layers', 'ADDITIVE_CHARACTER')
+        require(all(additive_character.get(k) == 1 for k in ['palette','actual_motor','root_once','inertia_interrupt',
+                'streaming_hold','rollback','same_tick','replay360']), 'incomplete actual additive character/motor/history proof')
+    motion_bake_graph = proof('build.motion_matching_profiles','MOTION_FEATURE_PROFILES')
+    require(motion_bake_graph == {'graphs': 10, 'sources': 2, 'no_reverse_edges': 1, 'stripping': 1}, 'incomplete actual two-source optional feature-bake graph proof')
+    motion_bake = motion_bake_limits = motion_bake_character = None
+    if args.profile == 'client':
+        motion_bake = proof('animation.v2_m8_motion_feature_bake','MOTION_FEATURE_BAKE')
+        require(motion_bake == {'analytic': 1, 'hierarchy': 1, 'query_origin': 1, 'float_time': 1, 'canonical': 1, 'ownership': 1, 'tags': 1, 'loops': 1, 'nonloops': 1, 'one_frame': 1}, 'incomplete actual motion-feature model proof')
+        motion_bake_limits = proof('animation.v2_m8_motion_feature_bake_limits','MOTION_FEATURE_BAKE_LIMITS')
+        require(motion_bake_limits == {'samples65536': 1, 'joints32': 1, 'horizons16': 1, 'work_quota': 1, 'invalid_schema': 1, 'invalid_assets': 1, 'rollback': 1, 'overflow': 1, 'move': 1, 'clips32': 1}, 'incomplete actual motion-feature limits proof')
+        motion_bake_character = proof('runtime.v2_m8_motion_feature_character','MOTION_FEATURE_CHARACTER')
+        require(motion_bake_character == {'analytic_table': 1, 'matching': 1, 'replay2048': 1, 'actual_motor': 1, 'root_once': 1, 'events': 1, 'history': 1, 'streaming_hold': 1, 'collision': 1, 'no_error_replay': 1, 'source_lifetime': 1, 'query_rollback': 1, 'motor_rollback': 1, 'same_tick': 1}, 'incomplete actual motion-feature character proof')
+    packet_model = packet_limits = packet_process = packet_character = None
+    if args.profile == 'client':
+        packet_model = proof('animation.v2_m8_motion_feature_packet','MOTION_FEATURE_PACKET')
+        require(packet_model == {'codec': 1, 'canonical': 1, 'source_order': 1, 'rig': 1, 'poses': 1, 'root': 1, 'duration': 1, 'loops': 1, 'events': 1, 'bind_rollback': 1, 'ownership': 1, 'loaded_work0': 1}, 'incomplete actual motion feature packet model proof')
+        packet_limits = proof('animation.v2_m8_motion_feature_packet_limits','MOTION_FEATURE_PACKET_LIMITS')
+        require(packet_limits == {'truncated': 1, 'crc': 1, 'header': 1, 'semantic': 1, 'quotas': 1, 'samples65536': 1, 'source_admission': 1, 'rollback': 1, 'move': 1, 'provenance': 1}, 'incomplete actual motion feature packet limits proof')
+        packet_process = proof('animation.v2_m8_motion_feature_packet_process','MOTION_FEATURE_PACKET_PROCESS')
+        require(packet_process == {'separate_process': 1, 'filesystem': 1, 'independent_bytes': 1, 'python_crc': 1, 'table_fnv': 1, 'poses_fnv': 1, 'root_fnv': 1, 'loaded_work0': 1, 'corruption_refused': 1}, 'incomplete actual motion feature packet process proof')
+        packet_character = proof('runtime.v2_m8_motion_feature_packet_character','MOTION_FEATURE_PACKET_CHARACTER')
+        require(packet_character == {'analytic_table': 1, 'matching': 1, 'replay2048': 1, 'actual_motor': 1, 'root_once': 1, 'events': 1, 'history': 1, 'streaming_hold': 1, 'collision': 1, 'no_error_replay': 1, 'source_lifetime': 1, 'query_rollback': 1, 'motor_rollback': 1, 'same_tick': 1}, 'incomplete actual motion feature packet character proof')
+    observer_model = observer_limits = observer_character = None
+    if args.profile == 'client':
+        observer_model = proof('animation.v2_m8_motion_feature_observer','MOTION_FEATURE_OBSERVER')
+        require(observer_model == {'hierarchy': 1, 'scale_rotation': 1, 'root_origin': 1, 'cadence1024': 1, 'bootstrap': 1, 'zero_time': 1, 'query_view': 1, 'ownership': 1, 'clone': 1, 'reset_tick': 1}, 'incomplete actual motion feature observer model proof')
+        observer_limits = proof('animation.v2_m8_motion_feature_observer_limits','MOTION_FEATURE_OBSERVER_LIMITS')
+        require(observer_limits == {'rig512': 1, 'joints32': 1, 'horizons16': 1, 'features240': 1, 'source_generation': 1, 'intervals': 1, 'malformed': 1, 'overflow': 1, 'rollback': 1, 'same_tick': 1}, 'incomplete actual motion feature observer limits proof')
+        observer_character = proof('runtime.v2_m8_motion_feature_observer_character','MOTION_FEATURE_OBSERVER_CHARACTER')
+        require(observer_character == {'analytic_table': 1, 'matching': 1, 'replay2048': 1, 'actual_motor': 1, 'root_once': 1, 'events': 1, 'history': 1, 'streaming_hold': 1, 'collision': 1, 'no_error_replay': 1, 'source_lifetime': 1, 'query_rollback': 1, 'motor_rollback': 1, 'same_tick': 1, 'observed_feedback': 1, 'staged_query_rollback': 1}, 'incomplete actual motion feature observer character proof')
+    observed_graph = proof('build.motion_matching_integration_profiles','MOTION_MATCHING_CHARACTER_PROFILES')
+    require(observed_graph == {'graphs':12,'source_stripping':1,'no_reverse_dependencies':1}, 'incomplete actual observed character optional/stripping graph proof')
+    observed_replay = observed_limits = None
+    if args.profile == 'client':
+        observed_replay = proof('runtime.v2_m8_observed_character','MOTION_OBSERVED_CHARACTER')
+        require(observed_replay == {'replay2048': 1, 'independent_queries': 1, 'single_owner': 1, 'loaded_sources': 1, 'root_once': 1, 'events_history': 1, 'holds': 1, 'zero_time': 1, 'collision': 1, 'no_error_replay': 1, 'clone': 1, 'raw_clone': 1, 'ownership': 1}, 'incomplete actual owned observed character replay proof')
+        observed_limits = proof('runtime.v2_m8_observed_character_limits','MOTION_OBSERVED_CHARACTER_LIMITS')
+        require(observed_limits == {'seed': 1, 'source_generation': 1, 'config_intervals': 1, 'malformed': 1, 'no_candidate': 1, 'motor_rollback': 1, 'quota_rollback': 1, 'same_tick': 1, 'reset_fence': 1, 'clone_fence': 1, 'joints512': 1}, 'incomplete actual owned observed character limits proof')
+    authority_graph = proof('build.network_integration_profiles','CHARACTER_AUTHORITY_PROFILES')
+    require(authority_graph == {'graphs':8,'source_stripping':1,'no_reverse_dependencies':1}, 'incomplete actual authority optional/source-stripping graph proof')
+    authority_model = authority_limits = authority_udp = authority_dtls = None
+    if args.profile == 'client':
+        authority_model = proof('runtime.v2_m6_character_authority','CHARACTER_AUTHORITY')
+        require(authority_model == {'replay2048': 1, 'raw_motor': 1, 'collision': 1, 'jump': 1, 'stance': 1, 'streaming': 1, 'pending_replay': 1, 'wire': 1, 'initial_idle': 1, 'same_ack': 1, 'host_tick': 1, 'duplicate_gap': 1, 'ownership': 1}, 'incomplete actual character authority model proof')
+        authority_limits = proof('runtime.v2_m6_character_authority_limits','CHARACTER_AUTHORITY_LIMITS')
+        require(authority_limits == {'unbound': 1, 'configuration': 1, 'epoch': 1, 'contiguous': 1, 'tick_fence': 1, 'revision': 1, 'malformed': 1, 'fixed_step': 1, 'motor_rollback': 1, 'same_tick': 1, 'holds': 1, 'copy': 1, 'max_identity': 1}, 'incomplete actual character authority limits proof')
+        authority_udp = proof('runtime.v2_m6_character_prediction_udp','CHARACTER_AUTHORITY_NATIVE')
+        require(authority_udp == {'udp': 1, 'dtls': 0, 'contiguous': 1, 'duplicate': 1, 'gap': 1, 'atomic': 1, 'same_tick': 1, 'correction': 1, 'convergence': 1}, 'incomplete actual character authority udp proof')
+        authority_dtls = proof('runtime.v2_m6_character_prediction_dtls','CHARACTER_AUTHORITY_NATIVE')
+        require(authority_dtls == {'udp': 0, 'dtls': 1, 'contiguous': 1, 'duplicate': 1, 'gap': 1, 'atomic': 1, 'same_tick': 1, 'correction': 1, 'convergence': 1}, 'incomplete actual character authority dtls proof')
+    revisions_graph = proof('build.ai_navigation_profiles','AI_NAVIGATION_PROFILES')
+    require(revisions_graph == {'graphs':8,'source_stripping':1,'no_reverse_dependencies':1}, 'incomplete actual revision navigation optional/stripping graph proof')
+    revisions_model = revisions_limits = None
+    if args.profile == 'client':
+        revisions_model = proof('runtime.v2_m7_navmesh_revisions','NAVMESH_REVISIONS')
+        require(revisions_model == {'files': 1, 'core_jobs': 1, 'immediate_mask': 1, 'bounded_retirement': 1, 'query_epoch': 1, 'actual_follower': 1, 'new_geometry': 1, 'running_cancel': 1, 'complete_cancel': 1, 'latest_wins': 1, 'late_suppressed': 1, 'overlay': 1, 'metrics_snapshot': 1}, 'incomplete actual NavMesh revision model proof')
+        revisions_limits = proof('runtime.v2_m7_navmesh_revision_limits','NAVMESH_REVISION_LIMITS')
+        require(revisions_limits == {'atomic_batch': 1, 'immutable_mapping': 1, 'monotonic': 1, 'unbound': 1, 'failed_retry': 1, 'new_failure_epoch': 1, 'demand': 1, 'bindings256': 1, 'residents32': 1, 'work8': 1, 'frame_budget': 1, 'deferred_mask': 1, 'max_revision': 1}, 'incomplete actual NavMesh revision limits proof')
+    compressed_root = compressed_root_character = None
+    if args.profile == 'client':
+        compressed_root = proof('animation.v2_m8_compressed_root_translation', 'ANIMATION_COMPRESSED_ROOT')
+        require(compressed_root == {'keys4096': 1, 'one_frame': 1, 'joint_zero': 1, 'quantized': 1, 'loops': 1, 'ownership': 1, 'rollback': 1, 'overflow': 1, 'replay2048': 1, 'max_samples': 1, 'warp_consumer': 1}, 'incomplete actual compressed root extraction/reference/limits proof')
+        compressed_root_character = proof('runtime.v2_m8_compressed_root_character', 'CHARACTER_COMPRESSED_ROOT')
+        require(compressed_root_character == {'replay2048': 1, 'extracted': 1, 'actual_motor': 1, 'root_once': 1, 'yaw': 1, 'events': 1, 'interruption': 1, 'streaming_hold': 1, 'collision': 1, 'ownership': 1, 'clone': 1, 'rollback': 1, 'same_tick': 1, 'seek': 1, 'one_frame': 1, 'default_off': 1, 'state_machine': 1}, 'incomplete actual compressed-root character motor/history/failure proof')
+    authored_graph=proof('build.animation_profiles','ANIMATION_AUTHORED_PROFILES')
+    require(authored_graph == {'graphs':8,'animation_sources':9,'bridge_sources':3,'foundation_only':1,'no_reverse_edges':1,'stripping':1}, 'incomplete authored player graph/source/stripping proof')
+    authored_player=authored_limits=None
+    if args.profile == 'client':
+        authored_player=proof('runtime.v2_m8_authored_character_player','AUTHORED_CHARACTER')
+        require(all(authored_player.get(k)==1 for k in ['compressed','quintic','interruption','actual_motor','root_once','events',
+                'streaming_hold','seek_reset','rollback','same_tick','replay1024','full_trs']), 'incomplete actual authored character/palette/motor/event proof')
+        authored_limits=proof('runtime.v2_m8_authored_character_limits','AUTHORED_CHARACTER_LIMITS')
+        require(all(authored_limits.get(k)==1 for k in ['clips64','joints512','samples1048576','event_keys65536','metadata',
+                'ownership','clone','move','generation','transactional']), 'incomplete owning authored catalog capacity/refusal proof')
+    state_graph=proof('build.animation_profiles','ANIMATION_STATE_PROFILES')
+    require(state_graph == {'graphs':8,'animation_sources':9,'bridge_sources':3,'foundation_only':1,'no_reverse_edges':1,'stripping':1}, 'incomplete typed state machine graph/source proof')
+    state_model=state_limits=state_policy=None
+    if args.profile == 'client':
+        state_model=proof('runtime.v2_m8_animation_state_machine','ANIMATION_STATE')
+        require(all(state_model.get(k)==1 for k in ['typed','int64','priority','conditions','trigger_commit','boundary','reentry',
+                'hold_reset','actual_motor','rollback','same_tick','replay1024']), 'incomplete actual typed state/trigger/motor/replay proof')
+        state_limits=proof('runtime.v2_m8_animation_state_limits','ANIMATION_STATE_LIMITS')
+        require(all(state_limits.get(k)==1 for k in ['states64','params64','transitions256','conditions8','metadata','ownership',
+                'clone','generation','priorities','transactional']), 'incomplete state program ownership/capacity proof')
+        state_policy=proof('runtime.v2_m8_animation_transition_policy','ANIMATION_TRANSITION_POLICY')
+        require(all(state_policy.get(k)==1 for k in ['global','ordering','reentry','normalized','loop_wrap','nonloop_clamp',
+                'boundary_hold','metadata','rollback_layers','same_tick','replay1024']), 'incomplete actual transition policy proof')
+    layer_graph=proof('build.animation_profiles','ANIMATION_LAYER_PROFILES')
+    require(layer_graph == {'graphs':8,'animation_sources':9,'bridge_sources':3,'foundation_only':1,'no_reverse_edges':1,'stripping':1}, 'incomplete authored layer graph/source proof')
+    layer_model=layer_limits=None
+    if args.profile == 'client':
+        layer_model=proof('runtime.v2_m8_authored_character_layers','AUTHORED_LAYERS')
+        require(all(layer_model.get(k)==1 for k in ['clocks','masks','composition','full_trs','history_interrupt','hold_seek_reset',
+                'state_triggers','actual_motor','root_events_once','rollback','same_tick','clone_move','replay1024']), 'incomplete actual layered player/state/history/motor proof')
+        layer_limits=proof('runtime.v2_m8_authored_layer_limits','AUTHORED_LAYERS_LIMITS')
+        require(all(layer_limits.get(k)==1 for k in ['layers16','joints512','samples1048576','metadata','commands','precision','transactional']), 'incomplete owned layer capacity/refusal proof')
+    paragraph_edit_graph=proof('build.runtime_text_layout_profiles','PARAGRAPH_EDIT_PROFILES')
+    require(paragraph_edit_graph == {'graphs':10,'sources':3,'icu_private':1,'no_reverse_edges':1,'stripping':1}, 'incomplete actual paragraph editing optional graph proof')
+    paragraph_edit=paragraph_edit_limits=None
+    if args.profile == 'client':
+        paragraph_edit=proof('runtime_text.paragraph_editing','PARAGRAPH_EDIT')
+        require(all(paragraph_edit.get(k)==1 for k in ['native_packets','bidi_ligature','graphemes','selection','logical_movement',
+                'ime_range','cancel','undo','stale_source','ownership','replay512']), 'incomplete actual native paragraph edit/IME proof')
+        paragraph_edit_limits=proof('runtime_text.paragraph_editing_limits','PARAGRAPH_EDIT_LIMITS')
+        require(all(paragraph_edit_limits.get(k)==1 for k in ['bytes4096','scalars1024','history64','utf8','controls','prospective_ime',
+                'foreign','transactional']), 'incomplete actual edit bound/refusal proof')
+    paragraph_view_graph=proof('build.runtime_text_layout_profiles','PARAGRAPH_EDIT_VIEW_PROFILES')
+    require(paragraph_view_graph == {'graphs':10,'sources':3,'icu_private':1,'no_reverse_edges':1,'stripping':1}, 'incomplete actual edit presentation graph proof')
+    paragraph_view=paragraph_view_limits=None
+    if args.profile == 'client':
+        paragraph_view=proof('runtime_text.paragraph_edit_view','PARAGRAPH_EDIT_VIEW')
+        require(all(paragraph_view.get(k)==1 for k in ['native_fonts','indexed_pixels','painter_order','scissor','bidi_gaps','affinity',
+                'ligature_edges','preedit_projection','source_unchanged','ownership']), 'incomplete actual edit presentation/pixel proof')
+        paragraph_view_limits=proof('runtime_text.paragraph_edit_view_limits','PARAGRAPH_EDIT_VIEW_LIMITS')
+        require(all(paragraph_view_limits.get(k)==1 for k in ['texture_ranges','styles','rectangles','native_failure','empty','clip','transactional']), 'incomplete actual presentation admission/refusal proof')
+    paragraph_navigation_graph=proof('build.runtime_text_layout_profiles','PARAGRAPH_NAVIGATION_PROFILES')
+    require(paragraph_navigation_graph == {'graphs':10,'sources':3,'icu_private':1,'no_reverse_edges':1,'stripping':1}, 'incomplete actual native navigation graph proof')
+    paragraph_navigation=paragraph_navigation_limits=None
+    if args.profile == 'client':
+        paragraph_navigation=proof('runtime_text.paragraph_visual_navigation','PARAGRAPH_NAVIGATION')
+        require(all(paragraph_navigation.get(k)==1 for k in ['native_fonts','bidi','click_render','wrap','ligature','vertical',
+                'sticky_x','selection','geometry','ownership','replay1024']), 'incomplete actual visual native navigation proof')
+        paragraph_navigation_limits=proof('runtime_text.paragraph_visual_navigation_limits','PARAGRAPH_NAVIGATION_LIMITS')
+        require(all(paragraph_navigation_limits.get(k)==1 for k in ['commands','utf8','stale','ime','reset','stops8192','source1024','transactional']), 'incomplete actual navigation refusal/quota proof')
+    audio_dsp_graph=proof('build.audio_playback_profiles','AUDIO_DSP_PROFILES')
+    require(audio_dsp_graph == {'graphs':9,'sources':9,'no_reverse_edges':1,'stripping':1}, 'incomplete actual optional DSP source graph proof')
+    audio_dsp_signal=audio_dsp_limits=audio_dsp_runtime=None
+    if args.profile == 'client':
+        audio_dsp_signal=proof('audio_playback.dsp_signal','AUDIO_DSP_SIGNAL')
+        require(all(audio_dsp_signal.get(k)==1 for k in ['filters','transfer','compressor','limiter','delay','stereo',
+                'partition','reset','no_allocation','replay1024']), 'incomplete actual DSP sample/no-allocation proof')
+        audio_dsp_limits=proof('audio_playback.dsp_limits','AUDIO_DSP_LIMITS')
+        require(all(audio_dsp_limits.get(k)==1 for k in ['metadata','nodes32','delay16777216','frames4096','finite','transactional','ownership']), 'incomplete actual DSP quota/refusal proof')
+        audio_dsp_runtime=proof('audio_playback.dsp_runtime','AUDIO_DSP_RUNTIME')
+        require(all(audio_dsp_runtime.get(k)==1 for k in ['actual_mixer','preclip','buses','residency','tail','failed_sink',
+                'no_replay','reset_clear','reload','hook_failure']), 'incomplete actual mixer DSP integration proof')
+    dsp_graph_profiles=proof('build.audio_playback_profiles','AUDIO_DSP_GRAPH_PROFILES')
+    require(dsp_graph_profiles == {'graphs':9,'sources':9,'no_reverse_edges':1,'stripping':1}, 'incomplete actual optional DSP graph proof')
+    dsp_graph_signal=dsp_graph_limits=dsp_graph_runtime=None
+    if args.profile == 'client':
+        dsp_graph_signal=proof('audio_playback.dsp_graph_signal','AUDIO_DSP_GRAPH_SIGNAL')
+        require(all(dsp_graph_signal.get(k)==1 for k in ['dry_wet','diamond','signed','shared_once','permutation','partition',
+                'reset','chain_parity','ownership','replay1024','no_allocation']), 'incomplete actual native DSP DAG signal proof')
+        dsp_graph_limits=proof('audio_playback.dsp_graph_limits','AUDIO_DSP_GRAPH_LIMITS')
+        require(all(dsp_graph_limits.get(k)==1 for k in ['metadata','topology','cycles','reachability','nodes32','edges128',
+                'scratch2228224','delay16777216','frames4096','transactional']), 'incomplete actual DSP DAG admission proof')
+        dsp_graph_runtime=proof('audio_playback.dsp_graph_runtime','AUDIO_DSP_GRAPH_RUNTIME')
+        require(all(dsp_graph_runtime.get(k)==1 for k in ['actual_mixer','preclip','buses','residency','replacement','tail',
+                'failed_sink','no_replay','reset_clear']), 'incomplete actual DSP DAG playback proof')
+    automation_graph=proof('build.audio_playback_profiles','AUDIO_DSP_AUTOMATION_PROFILES')
+    require(automation_graph == {'graphs':9,'sources':9,'no_reverse_edges':1,'stripping':1}, 'incomplete actual DSP automation graph proof')
+    automation_signal=automation_limits=automation_runtime=None
+    if args.profile == 'client':
+        automation_signal=proof('audio_playback.dsp_automation_signal','AUDIO_DSP_AUTOMATION_SIGNAL')
+        require(all(automation_signal.get(k)==1 for k in ['steps','ramps','interruption','partition','simultaneous','signed_edges',
+                'thresholds','delay','cancel_reset','replay1024','no_allocation']), 'incomplete actual DSP automation sample proof')
+        automation_limits=proof('audio_playback.dsp_automation_limits','AUDIO_DSP_AUTOMATION_LIMITS')
+        require(all(automation_limits.get(k)==1 for k in ['metadata','events256','ramps1048576','frames4096','kind_range',
+                'sorted_unique','finite','transactional']), 'incomplete actual DSP automation admission proof')
+        automation_runtime=proof('audio_playback.dsp_automation_runtime','AUDIO_DSP_AUTOMATION_RUNTIME')
+        require(all(automation_runtime.get(k)==1 for k in ['actual_mixer','prevalidation','voice_cursor','consumed_failure','no_replay',
+                'residency','cancel_reset','mode','staged_lifetime']), 'incomplete actual DSP automation mixer proof')
+    timeline_graph=proof('build.audio_playback_profiles','AUDIO_TIMELINE_PROFILES')
+    require(timeline_graph == {'graphs':9,'sources':9,'no_reverse_edges':1,'stripping':1}, 'incomplete actual Timeline graph proof')
+    timeline_sampling=timeline_limits=timeline_runtime=None
+    if args.profile == 'client':
+        timeline_sampling=proof('audio_playback.timeline_sampling','AUDIO_TIMELINE_SAMPLING')
+        require(all(timeline_sampling.get(k)==1 for k in ['pure_curve', 'finite_extremes', 'fractional', 'partition', 'simultaneous', 'loop', 'partial', 'ownership', 'replay1024', 'no_allocation']), 'incomplete actual Timeline sampling proof')
+        timeline_limits=proof('audio_playback.timeline_limits','AUDIO_TIMELINE_LIMITS')
+        require(all(timeline_limits.get(k)==1 for k in ['tracks64', 'keys8192', 'track_keys1024', 'names128', 'duration86400', 'mapping', 'kind_range', 'events256', 'transactional']), 'incomplete actual Timeline limits proof')
+        timeline_runtime=proof('audio_playback.timeline_runtime','AUDIO_TIMELINE_RUNTIME')
+        require(all(timeline_runtime.get(k)==1 for k in ['actual_pcm', 'pause_seek', 'prevalidation', 'consumed_failure', 'no_replay', 'mode_rate', 'reset', 'reload_owner', 'processor_failure']), 'incomplete actual Timeline runtime proof')
+    spatial_graph=proof('build.audio_playback_profiles','AUDIO_SPATIAL_PROFILES')
+    require(spatial_graph == {'graphs':9,'sources':9,'no_reverse_edges':1,'stripping':1}, 'incomplete actual spatial graph proof')
+    spatial_signal=spatial_limits=spatial_runtime=None
+    if args.profile == 'client':
+        spatial_signal=proof('audio_playback.spatial_signal','AUDIO_SPATIAL_SIGNAL')
+        require(all(spatial_signal.get(k)==1 for k in ['basis', 'equal_power', 'distance', 'cones', 'doppler', 'coincidence', 'actual_pcm', 'replay1024', 'no_allocation']), 'incomplete actual spatial signal proof')
+        spatial_limits=proof('audio_playback.spatial_limits','AUDIO_SPATIAL_LIMITS')
+        require(all(spatial_limits.get(k)==1 for k in ['finite', 'world_bounds', 'orientation', 'profiles', 'voices256', 'transactional', 'no_allocation']), 'incomplete actual spatial limits proof')
+        spatial_runtime=proof('audio_playback.spatial_runtime','AUDIO_SPATIAL_RUNTIME')
+        require(all(spatial_runtime.get(k)==1 for k in ['stereo_fold', 'legacy', 'ownership', 'listener', 'buses_rooms', 'pre_dsp', 'pitch_cursor', 'pause', 'consumed_failure', 'no_replay', 'natural_cleanup', 'reload']), 'incomplete actual spatial runtime proof')
+    convolution_graph=proof('build.audio_playback_profiles','AUDIO_CONVOLUTION_PROFILES')
+    require(convolution_graph == {'graphs':9,'sources':9,'no_reverse_edges':1,'stripping':1}, 'incomplete actual convolution graph proof')
+    convolution_signal=convolution_limits=convolution_runtime=None
+    if args.profile == 'client':
+        convolution_signal=proof('audio_playback.convolution_signal','AUDIO_CONVOLUTION_SIGNAL')
+        require(all(convolution_signal.get(k)==1 for k in ['scalar_fir', 'boundaries', 'stereo', 'zero_latency', 'partition', 'reset', 'ownership', 'shared_once', 'wet_controls', 'replay1024', 'no_allocation']), 'incomplete actual convolution signal proof')
+        convolution_limits=proof('audio_playback.convolution_limits','AUDIO_CONVOLUTION_LIMITS')
+        require(all(convolution_limits.get(k)==1 for k in ['metadata', 'impulse65536', 'payload8390784', 'aggregate', 'absolute67108864', 'frames4096', 'transactional', 'typed_controls']), 'incomplete actual convolution limits proof')
+        convolution_runtime=proof('audio_playback.convolution_runtime','AUDIO_CONVOLUTION_RUNTIME')
+        require(all(convolution_runtime.get(k)==1 for k in ['actual_pcm', 'zero_latency', 'ownership', 'replacement', 'tail', 'consumed_failure', 'no_replay', 'reset', 'timeline_wet', 'cleanup']), 'incomplete actual convolution runtime proof')
+    preparation_graph=proof('build.audio_playback_profiles','AUDIO_DSP_PREPARATION_PROFILES')
+    require(preparation_graph == {'graphs':9,'sources':9,'core_jobs':1,'no_reverse_edges':1,'stripping':1}, 'incomplete actual DSP preparation graph proof')
+    preparation_control=preparation_limits=preparation_runtime=None
+    if args.profile == 'client':
+        preparation_control=proof('audio_playback.preparation_control','AUDIO_DSP_PREPARATION_CONTROL')
+        require(all(preparation_control.get(k)==1 for k in ['actual_core_worker', 'latest', 'gated', 'copied_ir', 'pending_old_audio', 'cancel', 'retryable_rate', 'owner_adoption', 'no_adoption_allocation']), 'incomplete actual DSP preparation control proof')
+        preparation_limits=proof('audio_playback.preparation_limits','AUDIO_DSP_PREPARATION_LIMITS')
+        require(all(preparation_limits.get(k)==1 for k in ['inspect_parity', 'inspect_no_allocation', 'slots8', 'copied_prepared_budgets', 'transactional', 'terminal_accounting', 'thread_guard']), 'incomplete actual DSP preparation limits proof')
+        preparation_runtime=proof('audio_playback.preparation_runtime','AUDIO_DSP_PREPARATION_RUNTIME')
+        require(all(preparation_runtime.get(k)==1 for k in ['replay1024', 'actual_pcm', 'history64', 'stopped_retry', 'restart', 'owner_thread', 'consumed_failure', 'no_replay', 'teardown', 'strong_adoption']), 'incomplete actual DSP preparation runtime proof')
+    fade_graph=proof('build.audio_playback_profiles','AUDIO_DSP_FADE_PROFILES')
+    require(fade_graph == {'graphs':9,'sources':9,'core_jobs':1,'no_reverse_edges':1,'stripping':1}, 'incomplete actual DSP fade graph proof')
+    fade_signal=fade_limits=fade_runtime=None
+    if args.profile == 'client':
+        fade_signal=proof('audio_playback.fade_signal','AUDIO_DSP_FADE_SIGNAL')
+        require(all(fade_signal.get(k)==1 for k in ['linear', 'partition', 'endpoint', 'history', 'old_new_ramps', 'payload', 'max1048576', 'replay1024', 'no_allocation']), 'incomplete actual DSP fade signal proof')
+        fade_limits=proof('audio_playback.fade_limits','AUDIO_DSP_FADE_LIMITS')
+        require(all(fade_limits.get(k)==1 for k in ['metadata', 'busy', 'rate_thread', 'transactional', 'controls', 'mixer_time', 'immediate', 'reset_clear', 'serial', 'retiring_bounds']), 'incomplete actual DSP fade limits proof')
+        fade_runtime=proof('audio_playback.fade_runtime','AUDIO_DSP_FADE_RUNTIME')
+        require(all(fade_runtime.get(k)==1 for k in ['actual_pcm', 'source_cleanup', 'old_ir_tail', 'consumed_failure', 'no_replay', 'closed_output', 'retiring_reclaimed', 'actual_core_worker', 'ready_busy_retry', 'queue_fade']), 'incomplete actual DSP fade runtime proof')
+    impulse_graph=proof('build.audio_playback_profiles','AUDIO_IMPULSE_PROFILES')
+    require(impulse_graph == {'graphs':9,'sources':9,'runtime_wave':1,'core_jobs':1,'no_reverse_edges':1,'stripping':1}, 'incomplete actual impulse source graph proof')
+    impulse_decode=impulse_limits=impulse_jobs=None
+    if args.profile == 'client':
+        impulse_decode=proof('audio_playback.impulse_decode','AUDIO_IMPULSE_DECODE')
+        require(all(impulse_decode.get(k)==1 for k in ['shared_wave', 'pcm16', 'float32', 'stereo', 'owning', 'actual_fft', 'legacy', 'no_allocation', 'replay1024']), 'incomplete actual impulse decode proof')
+        impulse_limits=proof('audio_playback.impulse_limits','AUDIO_IMPULSE_LIMITS')
+        require(all(impulse_limits.get(k)==1 for k in ['malformed', 'bounds', 'exact_rate', 'quota', 'paths', 'memory', 'package', 'host', 'cancellation']), 'incomplete actual impulse limits proof')
+        impulse_jobs=proof('audio_playback.impulse_jobs','AUDIO_IMPULSE_JOBS')
+        require(all(impulse_jobs.get(k)==1 for k in ['core_worker', 'no_owner_io', 'copied_uri', 'latest', 'cancellation', 'quotas', 'errors', 'actual_mixer', 'fade', 'owning_tail', 'failed_sink', 'no_replay']), 'incomplete actual impulse jobs proof')
+    auxiliary_graph=proof('build.audio_playback_profiles','AUDIO_AUXILIARY_PROFILES')
+    require(auxiliary_graph == {'graphs':9,'sources':9,'core_jobs':1,'no_reverse_edges':1,'stripping':1}, 'incomplete actual auxiliary source graph proof')
+    auxiliary_signal=auxiliary_limits=auxiliary_runtime=None
+    if args.profile == 'client':
+        auxiliary_signal=proof('audio_playback.auxiliary_signal','AUDIO_AUXILIARY_SIGNAL')
+        require(all(auxiliary_signal.get(k)==1 for k in ['per_voice', 'four_routes', 'room_gain', 'spatial', 'return_master_order', 'normalized', 'owning', 'replay1024', 'no_allocation']), 'incomplete actual auxiliary signal proof')
+        auxiliary_limits=proof('audio_playback.auxiliary_limits','AUDIO_AUXILIARY_LIMITS')
+        require(all(auxiliary_limits.get(k)==1 for k in ['metadata', 'slots4', 'rate_thread', 'strong_transfer', 'aggregate_delay', 'aggregate_ir', 'scratch', 'retry', 'no_consume']), 'incomplete actual auxiliary limits proof')
+        auxiliary_runtime=proof('audio_playback.auxiliary_runtime','AUDIO_AUXILIARY_RUNTIME')
+        require(all(auxiliary_runtime.get(k)==1 for k in ['core_worker', 'vfs_to_return', 'ready_retry', 'actual_pcm', 'tail', 'muted_advance', 'pause', 'reset_clear', 'failure_no_replay', 'reload', 'callback_failure']), 'incomplete actual auxiliary runtime proof')
+    timeline_model=None
+    if args.profile == 'client':
+        timeline_model=proof('renderer.native_timeline_model','RHI_NATIVE_TIMELINE_MODEL')
+        require(timeline_model == {'default_off': 1, 'validation_refuses': 1, 'no_emulation': 1, 'ownership_model': 1}, 'incomplete native timeline default/refusal/ownership model')
+    gpu_additive_packet=None
+    if args.profile == 'client':
+        gpu_additive_packet=proof('gpu_skinning.additive_packet','GPU_ADDITIVE_PACKET')
+        require(gpu_additive_packet == {'reference':1,'mask256':1,'ownership':1,'canonical':1,'bounds':1,'validation_refuses':1}, 'incomplete GPU additive packet proof')
     require(source() == args.source_sha, 'source changed during native tests')
+    ordered_model=ordered_native=ordered_gpu_driven=None
+    if args.profile == 'client':
+        ordered_model=proof('renderer.gpu_ordered_graph_model','GRAPH_GPU_ORDERED_MODEL')
+        require(ordered_model == {'cap64': 1, 'admission': 1, 'no_prefix_wait': 1, 'dependencies': 1, 'serial_parallel': 1, 'lifetime': 1, 'retry': 1, 'cancellation': 1, 'errors': 1, 'default_preserved': 1}, 'incomplete GPU ordered graph model')
+    pool_model=pool_native=None
+    if args.profile == 'client':
+        pool_model=proof('renderer.texture_pool_model','GRAPH_TEXTURE_POOL_MODEL')
+        require(pool_model == {'cap64': 1, 'bytes': 1, 'exact_key': 1, 'pending_lease': 1, 'collect': 1, 'thread': 1, 'facade': 1, 'trim_retry': 1, 'errors': 1, 'quarantine': 1, 'admission': 1}, 'incomplete completed texture lease model')
+    lifetime_model=lifetime_native=None
+    if args.profile == 'client':
+        lifetime_model=proof('renderer.transient_lifetime_model','GRAPH_TRANSIENT_LIFETIME_MODEL')
+        require(lifetime_model == {'intervals': 1, 'overlap': 1, 'exact_key': 1, 'reversed_ids': 1, 'physical_conflicts': 1, 'independent_workers': 1, 'unique_owner': 1, 'collect_retry': 1, 'errors_cancel': 1, 'cpu_wait': 1, 'quarantine': 1, 'immutable_default': 1, 'unused': 1}, 'incomplete logical transient interval/physical owner model')
+    queue_model=queue_native=queue_graph=None
+    if args.profile == 'client':
+        queue_model=proof('renderer.native_queue_model','RHI_NATIVE_QUEUE_MODEL')
+        require(queue_model == {'default_off': 1, 'requires_timeline': 1, 'validation_refuses': 1, 'no_emulation': 1, 'ownership_model': 1}, 'incomplete native queue default/refusal model')
     summary = {'schema_version': 1, 'profile': args.profile, 'source_sha': args.source_sha,
                'recipe_sha256': hashlib.sha256(recipe_path.read_bytes()).hexdigest(),
                'link_mode': args.link_mode, 'configuration': cache.get('CMAKE_BUILD_TYPE'),
                'tests': required, 'status': 'passed_selected_current_source_profile',
-               'continuous_24h': False, 'full_v2_accepted': False}
+               'continuous_24h': False, 'full_v2_accepted': False,
+                'gpu_additive_packet':gpu_additive_packet,
+               'native_queue_handoffs': {'model':queue_model,'native':queue_native,'graph':queue_graph,
+                   'native_gpu_executed':False,'metal_device_accepted':False,'full_gfx_accepted':False,'separate_families_accepted':False,
+                   'source_sha256': {path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in ['Engine/RHI/include/Nexora/RHI/Device.h', 'Engine/RHI/include/Nexora/RHI/Types.h', 'Engine/RHI/src/DeviceFactory.cpp', 'Engine/RHI/src/VulkanDevice.cpp', 'Engine/RHI/src/D3D12Device.cpp', 'Engine/RHI/src/MetalDevice.mm', 'Engine/RHI/src/OwnedCommandQueue.h', 'Engine/RHI/CMakeLists.txt', 'Engine/Renderer/include/Nexora/Renderer/RenderGraph.h', 'Engine/Renderer/src/RenderGraph.cpp', 'Tests/Renderer/OwnedSubmissionTests.cpp', 'Tests/Renderer/DeferredRenderGraphTests.cpp', 'Tests/Renderer/CMakeLists.txt', 'Config/Modules/modules.json', 'Tools/Hardening/RunCloudAcceptance.py', 'Tools/Hardening/RunGpuSkinningAcceptance.py', 'Tests/Renderer/GPUDrivenPipelineTests.cpp']}},
+               'transient_lifetimes': {'model':lifetime_model,'native':lifetime_native,
+                   'native_gpu_executed':False,'metal_device_accepted':False,'full_gfx_accepted':False,
+                   'source_sha256': {path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in ['Engine/RHI/include/Nexora/RHI/Device.h', 'Engine/RHI/include/Nexora/RHI/Types.h', 'Engine/RHI/src/DeviceFactory.cpp', 'Engine/RHI/src/VulkanDevice.cpp', 'Engine/RHI/src/D3D12Device.cpp', 'Engine/RHI/src/MetalDevice.mm', 'Engine/RHI/src/OwnedCommandQueue.h', 'Engine/RHI/CMakeLists.txt', 'Engine/Renderer/include/Nexora/Renderer/RenderGraph.h', 'Engine/Renderer/src/RenderGraph.cpp', 'Tests/Renderer/OwnedSubmissionTests.cpp', 'Tests/Renderer/DeferredRenderGraphTests.cpp', 'Tests/Renderer/CMakeLists.txt', 'Config/Modules/modules.json', 'Tools/Hardening/RunCloudAcceptance.py', 'Tools/Hardening/RunGpuSkinningAcceptance.py', 'Tests/Renderer/GPUDrivenPipelineTests.cpp']}},
+               'texture_pool': {'model':pool_model,'native':pool_native,
+                   'native_gpu_executed':False,'metal_device_accepted':False,'full_gfx_accepted':False,
+                   'source_sha256': {path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in ['Engine/RHI/include/Nexora/RHI/Device.h', 'Engine/RHI/include/Nexora/RHI/Types.h', 'Engine/RHI/src/DeviceFactory.cpp', 'Engine/RHI/src/VulkanDevice.cpp', 'Engine/RHI/src/D3D12Device.cpp', 'Engine/RHI/src/MetalDevice.mm', 'Engine/RHI/src/OwnedCommandQueue.h', 'Engine/RHI/CMakeLists.txt', 'Engine/Renderer/include/Nexora/Renderer/RenderGraph.h', 'Engine/Renderer/src/RenderGraph.cpp', 'Tests/Renderer/OwnedSubmissionTests.cpp', 'Tests/Renderer/DeferredRenderGraphTests.cpp', 'Tests/Renderer/CMakeLists.txt', 'Config/Modules/modules.json', 'Tools/Hardening/RunCloudAcceptance.py', 'Tools/Hardening/RunGpuSkinningAcceptance.py', 'Tests/Renderer/GPUDrivenPipelineTests.cpp']}},
+               'gpu_ordered_graph': {'model':ordered_model,'native':ordered_native,'gpu_driven':ordered_gpu_driven,
+                   'native_gpu_executed':False,'metal_device_accepted':False,'full_gfx_accepted':False,
+                   'source_sha256': {path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in ['Engine/RHI/include/Nexora/RHI/Device.h', 'Engine/RHI/include/Nexora/RHI/Types.h', 'Engine/RHI/src/DeviceFactory.cpp', 'Engine/RHI/src/VulkanDevice.cpp', 'Engine/RHI/src/D3D12Device.cpp', 'Engine/RHI/src/MetalDevice.mm', 'Engine/RHI/src/OwnedCommandQueue.h', 'Engine/RHI/CMakeLists.txt', 'Engine/Renderer/include/Nexora/Renderer/RenderGraph.h', 'Engine/Renderer/src/RenderGraph.cpp', 'Tests/Renderer/OwnedSubmissionTests.cpp', 'Tests/Renderer/DeferredRenderGraphTests.cpp', 'Tests/Renderer/CMakeLists.txt', 'Config/Modules/modules.json', 'Tools/Hardening/RunCloudAcceptance.py', 'Tools/Hardening/RunGpuSkinningAcceptance.py', 'Tests/Renderer/GPUDrivenPipelineTests.cpp']}},
+                'native_submission_timeline': {'model':timeline_model,'native':None,'graph':None,'gpu_driven':None,
+                   'native_gpu_executed':False,'metal_device_accepted':False,'full_gfx_accepted':False,
+                   'source_sha256': {path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in ['Engine/RHI/include/Nexora/RHI/Device.h', 'Engine/RHI/include/Nexora/RHI/Types.h', 'Engine/RHI/src/DeviceFactory.cpp', 'Engine/RHI/src/VulkanDevice.cpp', 'Engine/RHI/src/D3D12Device.cpp', 'Engine/RHI/src/MetalDevice.mm', 'Engine/RHI/src/OwnedCommandQueue.h', 'Engine/RHI/CMakeLists.txt', 'Engine/Renderer/include/Nexora/Renderer/RenderGraph.h', 'Engine/Renderer/src/RenderGraph.cpp', 'Tests/Renderer/OwnedSubmissionTests.cpp', 'Tests/Renderer/DeferredRenderGraphTests.cpp', 'Tests/Renderer/CMakeLists.txt', 'Config/Modules/modules.json', 'Tools/Hardening/RunCloudAcceptance.py', 'Tools/Hardening/RunGpuSkinningAcceptance.py', 'Tests/Renderer/GPUDrivenPipelineTests.cpp']}},
+                'audio_auxiliary': {'graph':auxiliary_graph,'signal':auxiliary_signal,'limits':auxiliary_limits,'runtime':auxiliary_runtime,
+                   'native_cpu_executed':args.profile=='client','physical_accepted':False,'full_m9_accepted':False,
+                   'source_sha256': {path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in ['Engine/AudioPlayback/src/Auxiliary.h', 'Engine/AudioPlayback/src/Auxiliary.cpp', 'Engine/AudioPlayback/include/Nexora/AudioPlayback/AudioPlayback.h', 'Engine/AudioPlayback/src/AudioPlayback.cpp', 'Engine/AudioPlayback/include/Nexora/AudioPlayback/Preparation.h', 'Engine/AudioPlayback/src/Preparation.cpp', 'Engine/Runtime/include/Nexora/Runtime/GameplayAudio.h', 'Engine/Runtime/src/GameplayAudio.cpp', 'Engine/AudioPlayback/include/Nexora/AudioPlayback/Dsp.h', 'Engine/AudioPlayback/src/Dsp.cpp', 'Engine/AudioPlayback/CMakeLists.txt', 'Config/Modules/modules.json', 'Tests/AudioPlayback/AuxiliaryTests.cpp', 'Tests/AudioPlayback/DspTests.cpp', 'Tests/AudioPlayback/CMakeLists.txt', 'Tools/Build/VerifyAudioPlaybackProfiles.py']}},
+                'audio_impulse': {'graph':impulse_graph,'decode':impulse_decode,'limits':impulse_limits,'jobs':impulse_jobs,
+                   'native_cpu_executed':args.profile=='client','physical_accepted':False,'full_m9_accepted':False,
+                   'source_sha256': {path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in ['Engine/AudioPlayback/include/Nexora/AudioPlayback/Impulse.h', 'Engine/AudioPlayback/src/Impulse.cpp', 'Engine/Runtime/include/Nexora/Runtime/Wave.h', 'Engine/Runtime/src/Wave.cpp', 'Engine/Runtime/src/GameplayAudio.cpp', 'Engine/Runtime/CMakeLists.txt', 'Engine/AudioPlayback/include/Nexora/AudioPlayback/Preparation.h', 'Engine/AudioPlayback/src/Preparation.cpp', 'Engine/AudioPlayback/include/Nexora/AudioPlayback/Dsp.h', 'Engine/AudioPlayback/src/Dsp.cpp', 'Engine/AudioPlayback/src/Convolution.h', 'Engine/AudioPlayback/src/Convolution.cpp', 'Engine/AudioPlayback/CMakeLists.txt', 'Engine/Core/include/Nexora/Core/Vfs.h', 'Engine/Core/src/Vfs.cpp', 'Tests/AudioPlayback/ImpulseTests.cpp', 'Tests/AudioPlayback/DspTests.cpp', 'Tests/AudioPlayback/CMakeLists.txt', 'Tools/Build/VerifyAudioPlaybackProfiles.py']}},
+                'audio_fade': {'graph':fade_graph,'signal':fade_signal,'limits':fade_limits,'runtime':fade_runtime,
+                   'native_cpu_executed':args.profile=='client','physical_accepted':False,'full_m9_accepted':False,
+                   'source_sha256': {path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in ['Engine/AudioPlayback/include/Nexora/AudioPlayback/AudioPlayback.h', 'Engine/AudioPlayback/src/AudioPlayback.cpp', 'Engine/AudioPlayback/src/Fade.h', 'Engine/AudioPlayback/src/Fade.cpp', 'Engine/AudioPlayback/include/Nexora/AudioPlayback/Preparation.h', 'Engine/AudioPlayback/src/Preparation.cpp', 'Engine/AudioPlayback/include/Nexora/AudioPlayback/Dsp.h', 'Engine/AudioPlayback/src/Dsp.cpp', 'Engine/AudioPlayback/CMakeLists.txt', 'Tests/AudioPlayback/FadeTests.cpp', 'Tests/AudioPlayback/DspTests.cpp', 'Tests/AudioPlayback/CMakeLists.txt', 'Tools/Build/VerifyAudioPlaybackProfiles.py']}},
+                'audio_preparation': {'graph':preparation_graph,'control':preparation_control,'limits':preparation_limits,'runtime':preparation_runtime,
+                   'native_cpu_executed':args.profile=='client','physical_accepted':False,'full_m9_accepted':False,
+                   'source_sha256': {path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in ['Engine/AudioPlayback/include/Nexora/AudioPlayback/Preparation.h', 'Engine/AudioPlayback/src/Preparation.cpp', 'Engine/AudioPlayback/include/Nexora/AudioPlayback/Dsp.h', 'Engine/AudioPlayback/src/Dsp.cpp', 'Engine/AudioPlayback/include/Nexora/AudioPlayback/AudioPlayback.h', 'Engine/AudioPlayback/src/AudioPlayback.cpp', 'Engine/AudioPlayback/CMakeLists.txt', 'Config/Modules/modules.json', 'Tests/AudioPlayback/PreparationTests.cpp', 'Tests/AudioPlayback/DspTests.cpp', 'Tests/AudioPlayback/CMakeLists.txt', 'Tools/Build/VerifyAudioPlaybackProfiles.py', 'Engine/Core/include/Nexora/Core/JobSystem.h', 'Engine/Core/src/JobSystem.cpp', 'Engine/Core/include/Nexora/Core/Cancellation.h']}},
+                'audio_convolution': {'graph':convolution_graph,'signal':convolution_signal,'limits':convolution_limits,'runtime':convolution_runtime,
+                   'native_cpu_executed':args.profile=='client','physical_accepted':False,'full_m9_accepted':False,
+                   'source_sha256': {path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in ['Engine/AudioPlayback/include/Nexora/AudioPlayback/Dsp.h', 'Engine/AudioPlayback/src/Dsp.cpp', 'Engine/AudioPlayback/src/Convolution.h', 'Engine/AudioPlayback/src/Convolution.cpp', 'Engine/AudioPlayback/include/Nexora/AudioPlayback/AudioPlayback.h', 'Engine/AudioPlayback/src/AudioPlayback.cpp', 'Engine/AudioPlayback/src/Timeline.cpp', 'Engine/AudioPlayback/CMakeLists.txt', 'Tests/AudioPlayback/ConvolutionTests.cpp', 'Tests/AudioPlayback/DspTests.cpp', 'Tests/AudioPlayback/CMakeLists.txt', 'Tools/Build/VerifyAudioPlaybackProfiles.py']}},
+                'audio_spatial': {'graph':spatial_graph,'signal':spatial_signal,'limits':spatial_limits,'runtime':spatial_runtime,
+                   'native_cpu_executed':args.profile=='client','physical_accepted':False,'full_m9_accepted':False,
+                   'source_sha256': {path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in ['Engine/AudioPlayback/include/Nexora/AudioPlayback/Spatial.h', 'Engine/AudioPlayback/src/Spatial.cpp', 'Engine/AudioPlayback/include/Nexora/AudioPlayback/AudioPlayback.h', 'Engine/AudioPlayback/src/AudioPlayback.cpp', 'Engine/Runtime/include/Nexora/Runtime/GameplayAudio.h', 'Engine/Runtime/src/GameplayAudio.cpp', 'Engine/Foundation/include/Nexora/Math/Math.h', 'Engine/AudioPlayback/CMakeLists.txt', 'Tests/AudioPlayback/SpatialTests.cpp', 'Tests/AudioPlayback/DspTests.cpp', 'Tests/AudioPlayback/CMakeLists.txt', 'Tools/Build/VerifyAudioPlaybackProfiles.py']}},
+                'audio_timeline': {'graph':timeline_graph,'sampling':timeline_sampling,'limits':timeline_limits,'runtime':timeline_runtime,
+                   'native_cpu_executed':args.profile=='client','physical_accepted':False,'full_m9_accepted':False,
+                   'source_sha256': {path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in ['Engine/AudioPlayback/include/Nexora/AudioPlayback/Timeline.h', 'Engine/AudioPlayback/src/Timeline.cpp', 'Engine/AudioPlayback/include/Nexora/AudioPlayback/AudioPlayback.h', 'Engine/AudioPlayback/src/AudioPlayback.cpp', 'Engine/Runtime/include/Nexora/Runtime/GameplayAudio.h', 'Engine/Runtime/src/GameplayAudio.cpp', 'Engine/Runtime/include/Nexora/Runtime/PresentationV2.h', 'Engine/Runtime/src/PresentationV2.cpp', 'Engine/AudioPlayback/include/Nexora/AudioPlayback/Dsp.h', 'Engine/AudioPlayback/CMakeLists.txt', 'Tests/AudioPlayback/TimelineTests.cpp', 'Tests/AudioPlayback/DspTests.cpp', 'Tests/AudioPlayback/CMakeLists.txt', 'Tools/Build/VerifyAudioPlaybackProfiles.py']}},
+                'audio_dsp_automation': {'graph':automation_graph,'signal':automation_signal,'limits':automation_limits,'runtime':automation_runtime,
+                   'native_cpu_executed':args.profile=='client','physical_accepted':False,'full_m9_accepted':False,
+                   'source_sha256': {path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in [
+                       'Engine/AudioPlayback/include/Nexora/AudioPlayback/Dsp.h','Engine/AudioPlayback/src/Dsp.cpp',
+                       'Engine/AudioPlayback/include/Nexora/AudioPlayback/AudioPlayback.h','Engine/AudioPlayback/src/AudioPlayback.cpp',
+                       'Engine/Runtime/include/Nexora/Runtime/GameplayAudio.h','Engine/Runtime/src/GameplayAudio.cpp',
+                       'Engine/AudioPlayback/CMakeLists.txt','Tests/AudioPlayback/DspTests.cpp','Tests/AudioPlayback/DspGraphTests.cpp','Tests/AudioPlayback/DspAutomationTests.cpp',
+                       'Tests/AudioPlayback/CMakeLists.txt','Tools/Build/VerifyAudioPlaybackProfiles.py']}},
+                'audio_dsp_graph': {'graph':dsp_graph_profiles,'signal':dsp_graph_signal,'limits':dsp_graph_limits,'runtime':dsp_graph_runtime,
+                   'native_cpu_executed':args.profile=='client','physical_accepted':False,'full_m9_accepted':False,
+                   'source_sha256': {path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in [
+                       'Engine/AudioPlayback/include/Nexora/AudioPlayback/Dsp.h','Engine/AudioPlayback/src/Dsp.cpp',
+                       'Engine/AudioPlayback/include/Nexora/AudioPlayback/AudioPlayback.h','Engine/AudioPlayback/src/AudioPlayback.cpp',
+                       'Engine/Runtime/include/Nexora/Runtime/GameplayAudio.h','Engine/Runtime/src/GameplayAudio.cpp',
+                       'Engine/AudioPlayback/CMakeLists.txt','Tests/AudioPlayback/DspTests.cpp','Tests/AudioPlayback/DspGraphTests.cpp',
+                       'Tests/AudioPlayback/CMakeLists.txt','Tools/Build/VerifyAudioPlaybackProfiles.py']}},
+                'audio_dsp': {'graph':audio_dsp_graph,'signal':audio_dsp_signal,'limits':audio_dsp_limits,'runtime':audio_dsp_runtime,
+                   'native_cpu_executed':args.profile=='client','physical_accepted':False,'full_m9_accepted':False,
+                   'source_sha256': {path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in [
+                       'Engine/AudioPlayback/include/Nexora/AudioPlayback/Dsp.h','Engine/AudioPlayback/src/Dsp.cpp',
+                       'Engine/AudioPlayback/include/Nexora/AudioPlayback/AudioPlayback.h','Engine/AudioPlayback/src/AudioPlayback.cpp',
+                       'Engine/Runtime/include/Nexora/Runtime/GameplayAudio.h','Engine/Runtime/src/GameplayAudio.cpp',
+                       'Engine/AudioPlayback/CMakeLists.txt','Tests/AudioPlayback/DspTests.cpp',
+                       'Tests/AudioPlayback/CMakeLists.txt','Tools/Build/VerifyAudioPlaybackProfiles.py']}},
+                'paragraph_navigation': {'graph':paragraph_navigation_graph,'model':paragraph_navigation,'limits':paragraph_navigation_limits,
+                   'native_cpu_executed':args.profile=='client','physical_accepted':False,'full_m9_accepted':False,
+                   'source_sha256': {path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in [
+                       'Engine/RuntimeTextLayout/include/Nexora/RuntimeTextLayout/Presentation.h','Engine/RuntimeTextLayout/src/Presentation.cpp',
+                       'Engine/RuntimeTextLayout/include/Nexora/RuntimeTextLayout/Paragraph.h','Engine/RuntimeTextLayout/src/Paragraph.cpp',
+                       'Engine/RuntimeTextLayout/include/Nexora/RuntimeTextLayout/Editor.h','Engine/RuntimeTextLayout/src/Editor.cpp',
+                       'Engine/RuntimeTextLayout/CMakeLists.txt','Tests/RuntimeTextLayout/NavigationTests.cpp',
+                       'Tests/RuntimeTextLayout/CMakeLists.txt','Tools/Build/VerifyRuntimeTextLayoutProfiles.py']}},
+                'paragraph_edit_view': {'graph':paragraph_view_graph,'model':paragraph_view,'limits':paragraph_view_limits,
+                   'native_cpu_executed':args.profile=='client','physical_accepted':False,'full_m9_accepted':False,
+                   'source_sha256': {path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in [
+                       'Engine/RuntimeTextLayout/include/Nexora/RuntimeTextLayout/Presentation.h','Engine/RuntimeTextLayout/src/Presentation.cpp',
+                       'Engine/RuntimeTextLayout/include/Nexora/RuntimeTextLayout/Paragraph.h','Engine/RuntimeTextLayout/src/Paragraph.cpp',
+                       'Engine/RuntimeTextLayout/include/Nexora/RuntimeTextLayout/Editor.h','Engine/RuntimeTextLayout/src/Editor.cpp',
+                       'Engine/RuntimeTextLayout/CMakeLists.txt','Tests/RuntimeTextLayout/EditPresentationTests.cpp',
+                       'Tests/RuntimeTextLayout/CMakeLists.txt','Tools/Build/VerifyRuntimeTextLayoutProfiles.py']}},
+                'paragraph_editing': {'graph':paragraph_edit_graph,'model':paragraph_edit,'limits':paragraph_edit_limits,
+                   'native_cpu_executed':args.profile=='client','physical_accepted':False,'full_m9_accepted':False,
+                   'source_sha256': {path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in [
+                       'Engine/Runtime/include/Nexora/Runtime/InputUi.h','Engine/Runtime/src/InputUi.cpp',
+                       'Engine/RuntimeTextLayout/include/Nexora/RuntimeTextLayout/Paragraph.h','Engine/RuntimeTextLayout/src/Paragraph.cpp',
+                       'Engine/RuntimeTextLayout/include/Nexora/RuntimeTextLayout/Editor.h','Engine/RuntimeTextLayout/src/Editor.cpp',
+                       'Engine/RuntimeTextLayout/CMakeLists.txt','Tests/RuntimeTextLayout/EditingTests.cpp',
+                       'Tests/RuntimeTextLayout/CMakeLists.txt','Tools/Build/VerifyRuntimeTextLayoutProfiles.py']}},
+                'character_authority': {'graph':authority_graph,'model':authority_model,'limits':authority_limits,'udp':authority_udp,'dtls':authority_dtls,'native_cpu_executed':args.profile=='client','physical_accepted':False,'full_m6_accepted':False,
+                   'source_sha256': {path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in ['Engine/NetworkIntegration/include/Nexora/NetworkIntegration/CharacterPrediction.h', 'Engine/NetworkIntegration/src/CharacterPrediction.cpp', 'Engine/NetworkIntegration/CMakeLists.txt', 'Engine/Network/include/Nexora/Network/Prediction.h', 'Engine/Network/src/Prediction.cpp', 'Engine/Network/include/Nexora/Network/DatagramTransport.h', 'Engine/Network/src/DatagramTransport.cpp', 'Engine/Network/src/NativeSocketProvider.cpp', 'Engine/Network/src/DtlsSocket.cpp', 'Engine/Network/src/Transport.cpp', 'Engine/Network/src/SocketProvider.cpp', 'Engine/Network/include/Nexora/Network/Transport.h', 'Engine/Network/include/Nexora/Network/SocketProvider.h', 'Engine/Network/src/NetworkInternal.h', 'Engine/Network/CMakeLists.txt', 'Engine/Runtime/include/Nexora/Runtime/GameplaySimulation.h', 'Engine/Runtime/src/GameplaySimulation.cpp', 'Engine/Runtime/CMakeLists.txt', 'Tests/Runtime/CharacterAuthorityTests.cpp', 'Tests/Runtime/CharacterPredictionTests.cpp', 'Tests/Runtime/CMakeLists.txt', 'Tests/Network/CMakeLists.txt', 'Tools/Build/VerifyNetworkIntegrationProfiles.py', 'Tools/Hardening/RunCloudAcceptance.py', 'Tools/Hardening/CloudAcceptance.json', 'Config/Modules/modules.json']}},
+                'navmesh_revisions': {'graph':revisions_graph,'model':revisions_model,'limits':revisions_limits,'native_cpu_executed':args.profile=='client','physical_accepted':False,'full_m7_accepted':False,
+                   'source_sha256': {path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in ['Engine/AIIntegration/include/Nexora/AIIntegration/NavMeshCellStreamer.h', 'Engine/AIIntegration/src/NavMeshCellStreamer.cpp', 'Engine/AIIntegration/include/Nexora/AIIntegration/NavMeshCharacterFollower.h', 'Engine/AIIntegration/src/NavMeshCharacterFollower.cpp', 'Engine/AIIntegration/include/Nexora/AIIntegration/NavMeshCharacterNavigation.h', 'Engine/AIIntegration/src/NavMeshCharacterNavigation.cpp', 'Engine/AIIntegration/CMakeLists.txt', 'Engine/AI/include/Nexora/AI/NavMeshStreaming.h', 'Engine/AI/src/NavMeshStreaming.cpp', 'Engine/AI/src/NavMeshFunnel.cpp', 'Engine/AI/src/NavMeshRoutes.cpp', 'Engine/AI/src/NavMeshBlockers.h', 'Engine/AI/src/NavMeshBlockers.cpp', 'Engine/AI/include/Nexora/AI/AI.h', 'Engine/AI/src/AI.cpp', 'Engine/AI/CMakeLists.txt', 'Engine/Core/include/Nexora/Core/JobSystem.h', 'Engine/Core/src/JobSystem.cpp', 'Engine/Core/include/Nexora/Core/Cancellation.h', 'Engine/Runtime/include/Nexora/Runtime/LargeWorld.h', 'Engine/Runtime/src/LargeWorld.cpp', 'Engine/Runtime/include/Nexora/Runtime/GameplaySimulation.h', 'Engine/Runtime/src/GameplaySimulation.cpp', 'Tests/Runtime/NavMeshRevisionTests.cpp', 'Tests/Runtime/NavMeshCellStreamerTests.cpp', 'Tests/Runtime/NavMeshCharacterFollowerTests.cpp', 'Tests/Runtime/CMakeLists.txt', 'Tools/Build/VerifyAINavigationProfiles.py', 'Tools/Hardening/RunCloudAcceptance.py', 'Tools/Hardening/CloudAcceptance.json', 'Config/Modules/modules.json']}},
+                'observed_character': {'graph':observed_graph,'replay':observed_replay,'limits':observed_limits,'native_cpu_executed':args.profile=='client','physical_accepted':False,'full_m8_accepted':False,
+                   'source_sha256': {path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in ['Engine/MotionMatching/include/Nexora/MotionMatching/MotionFeatureBaker.h', 'Engine/MotionMatching/src/MotionFeatureBaker.cpp', 'Engine/MotionMatching/include/Nexora/MotionMatching/MotionMatching.h', 'Engine/MotionMatching/src/MotionMatching.cpp', 'Engine/MotionMatching/CMakeLists.txt', 'Engine/Animation/include/Nexora/Animation/CharacterPoseRuntime.h', 'Engine/Animation/src/CharacterPoseRuntime.cpp', 'Engine/Animation/include/Nexora/Animation/Pose.h', 'Engine/Animation/src/Pose.cpp', 'Engine/Animation/include/Nexora/Animation/RootTranslationTrack.h', 'Engine/Animation/src/RootTranslationTrack.cpp', 'Engine/PoseSearch/include/Nexora/PoseSearch/PoseSearch.h', 'Engine/PoseSearch/src/PoseSearch.cpp', 'Engine/PoseSearch/CMakeLists.txt', 'Engine/MotionMatchingIntegration/include/Nexora/MotionMatchingIntegration/CharacterRuntime.h', 'Engine/MotionMatchingIntegration/src/CharacterRuntime.cpp', 'Engine/MotionMatchingIntegration/CMakeLists.txt', 'Tests/MotionMatching/MotionFeatureBakerTests.cpp', 'Tests/MotionMatching/MotionFeatureCharacterTests.cpp', 'Tests/MotionMatching/CMakeLists.txt', 'Tools/Build/VerifyMotionMatchingProfiles.py', 'Tools/Build/VerifyMotionMatchingIntegrationProfiles.py', 'Tools/Hardening/RunCloudAcceptance.py', 'Tools/Hardening/CloudAcceptance.json', 'Config/Modules/modules.json', 'Tools/Hardening/RunGpuSkinningAcceptance.py', 'Tools/Hardening/GpuSkinningAcceptance.json', '.github/workflows/gpu-skinning.yml', 'Tests/MotionMatching/MotionFeaturePacketTests.cpp', 'Tools/Build/VerifyMotionFeaturePacket.py', 'Tests/MotionMatching/MotionFeatureObserverTests.cpp', 'Tests/MotionMatching/ObservedCharacterTests.cpp']}},
+                'motion_feature_observer': {'model':observer_model,'limits':observer_limits,'character':observer_character,'graph':motion_bake_graph,'native_cpu_executed':args.profile=='client','character_cpu_executed':args.profile=='client','physical_accepted':False,'full_m8_accepted':False,
+                   'source_sha256': {path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in ['Engine/MotionMatching/include/Nexora/MotionMatching/MotionFeatureBaker.h', 'Engine/MotionMatching/src/MotionFeatureBaker.cpp', 'Engine/MotionMatching/include/Nexora/MotionMatching/MotionMatching.h', 'Engine/MotionMatching/src/MotionMatching.cpp', 'Engine/MotionMatching/CMakeLists.txt', 'Engine/Animation/include/Nexora/Animation/CharacterPoseRuntime.h', 'Engine/Animation/src/CharacterPoseRuntime.cpp', 'Engine/Animation/include/Nexora/Animation/Pose.h', 'Engine/Animation/src/Pose.cpp', 'Engine/Animation/include/Nexora/Animation/RootTranslationTrack.h', 'Engine/Animation/src/RootTranslationTrack.cpp', 'Engine/PoseSearch/include/Nexora/PoseSearch/PoseSearch.h', 'Engine/PoseSearch/src/PoseSearch.cpp', 'Engine/PoseSearch/CMakeLists.txt', 'Engine/MotionMatchingIntegration/include/Nexora/MotionMatchingIntegration/CharacterRuntime.h', 'Engine/MotionMatchingIntegration/src/CharacterRuntime.cpp', 'Engine/MotionMatchingIntegration/CMakeLists.txt', 'Tests/MotionMatching/MotionFeatureBakerTests.cpp', 'Tests/MotionMatching/MotionFeatureCharacterTests.cpp', 'Tests/MotionMatching/CMakeLists.txt', 'Tools/Build/VerifyMotionMatchingProfiles.py', 'Tools/Build/VerifyMotionMatchingIntegrationProfiles.py', 'Tools/Hardening/RunCloudAcceptance.py', 'Tools/Hardening/CloudAcceptance.json', 'Config/Modules/modules.json', 'Tools/Hardening/RunGpuSkinningAcceptance.py', 'Tools/Hardening/GpuSkinningAcceptance.json', '.github/workflows/gpu-skinning.yml', 'Tests/MotionMatching/MotionFeaturePacketTests.cpp', 'Tools/Build/VerifyMotionFeaturePacket.py', 'Tests/MotionMatching/MotionFeatureObserverTests.cpp']}},
+                'motion_feature_packet': {'model':packet_model,'limits':packet_limits,'process':packet_process,'character':packet_character,'graph':motion_bake_graph,'native_cpu_executed':args.profile=='client','character_cpu_executed':args.profile=='client','physical_accepted':False,'full_m8_accepted':False,
+                   'source_sha256': {path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in ['Engine/MotionMatching/include/Nexora/MotionMatching/MotionFeatureBaker.h', 'Engine/MotionMatching/src/MotionFeatureBaker.cpp', 'Engine/MotionMatching/include/Nexora/MotionMatching/MotionMatching.h', 'Engine/MotionMatching/src/MotionMatching.cpp', 'Engine/MotionMatching/CMakeLists.txt', 'Engine/Animation/include/Nexora/Animation/CharacterPoseRuntime.h', 'Engine/Animation/src/CharacterPoseRuntime.cpp', 'Engine/Animation/include/Nexora/Animation/Pose.h', 'Engine/Animation/src/Pose.cpp', 'Engine/Animation/include/Nexora/Animation/RootTranslationTrack.h', 'Engine/Animation/src/RootTranslationTrack.cpp', 'Engine/PoseSearch/include/Nexora/PoseSearch/PoseSearch.h', 'Engine/PoseSearch/src/PoseSearch.cpp', 'Engine/PoseSearch/CMakeLists.txt', 'Engine/MotionMatchingIntegration/include/Nexora/MotionMatchingIntegration/CharacterRuntime.h', 'Engine/MotionMatchingIntegration/src/CharacterRuntime.cpp', 'Engine/MotionMatchingIntegration/CMakeLists.txt', 'Tests/MotionMatching/MotionFeatureBakerTests.cpp', 'Tests/MotionMatching/MotionFeatureCharacterTests.cpp', 'Tests/MotionMatching/CMakeLists.txt', 'Tools/Build/VerifyMotionMatchingProfiles.py', 'Tools/Build/VerifyMotionMatchingIntegrationProfiles.py', 'Tools/Hardening/RunCloudAcceptance.py', 'Tools/Hardening/CloudAcceptance.json', 'Config/Modules/modules.json', 'Tools/Hardening/RunGpuSkinningAcceptance.py', 'Tools/Hardening/GpuSkinningAcceptance.json', '.github/workflows/gpu-skinning.yml', 'Tests/MotionMatching/MotionFeaturePacketTests.cpp', 'Tools/Build/VerifyMotionFeaturePacket.py']}},
+                'motion_feature_bake': {'graph':motion_bake_graph,'model':motion_bake,'limits':motion_bake_limits,'character':motion_bake_character,
+                   'native_cpu_executed':args.profile=='client','physical_accepted':False,'full_m8_accepted':False,
+                   'source_sha256': {path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in ['Engine/MotionMatching/include/Nexora/MotionMatching/MotionFeatureBaker.h', 'Engine/MotionMatching/src/MotionFeatureBaker.cpp', 'Engine/MotionMatching/include/Nexora/MotionMatching/MotionMatching.h', 'Engine/MotionMatching/src/MotionMatching.cpp', 'Engine/MotionMatching/CMakeLists.txt', 'Engine/Animation/include/Nexora/Animation/CharacterPoseRuntime.h', 'Engine/Animation/src/CharacterPoseRuntime.cpp', 'Engine/Animation/include/Nexora/Animation/Pose.h', 'Engine/Animation/src/Pose.cpp', 'Engine/Animation/include/Nexora/Animation/RootTranslationTrack.h', 'Engine/Animation/src/RootTranslationTrack.cpp', 'Engine/PoseSearch/include/Nexora/PoseSearch/PoseSearch.h', 'Engine/PoseSearch/src/PoseSearch.cpp', 'Engine/PoseSearch/CMakeLists.txt', 'Engine/MotionMatchingIntegration/include/Nexora/MotionMatchingIntegration/CharacterRuntime.h', 'Engine/MotionMatchingIntegration/src/CharacterRuntime.cpp', 'Engine/MotionMatchingIntegration/CMakeLists.txt', 'Tests/MotionMatching/MotionFeatureBakerTests.cpp', 'Tests/MotionMatching/MotionFeatureCharacterTests.cpp', 'Tests/MotionMatching/CMakeLists.txt', 'Tools/Build/VerifyMotionMatchingProfiles.py', 'Tools/Build/VerifyMotionMatchingIntegrationProfiles.py', 'Tools/Hardening/RunCloudAcceptance.py', 'Tools/Hardening/CloudAcceptance.json', 'Config/Modules/modules.json', 'Tools/Hardening/RunGpuSkinningAcceptance.py', 'Tools/Hardening/GpuSkinningAcceptance.json', '.github/workflows/gpu-skinning.yml']}},
+                'compressed_root_translation': {'graph':authored_graph,'model':compressed_root,'character':compressed_root_character,
+                   'native_cpu_executed':args.profile=='client','character_cpu_executed':args.profile=='client',
+                   'physical_accepted':False,'full_m8_accepted':False,
+                   'source_sha256': {path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in ['Engine/Animation/include/Nexora/Animation/Pose.h', 'Engine/Animation/src/Pose.cpp', 'Engine/Animation/include/Nexora/Animation/RootTranslationTrack.h', 'Engine/Animation/src/RootTranslationTrack.cpp', 'Engine/Animation/include/Nexora/Animation/RootTranslationWarp.h', 'Engine/Animation/src/RootTranslationWarp.cpp', 'Engine/Animation/CMakeLists.txt', 'Engine/AnimationIntegration/include/Nexora/AnimationIntegration/AuthoredCharacterPlayer.h', 'Engine/AnimationIntegration/src/AuthoredCharacterPlayer.cpp', 'Engine/AnimationIntegration/include/Nexora/AnimationIntegration/AuthoredCharacterStateMachine.h', 'Engine/AnimationIntegration/src/AuthoredCharacterStateMachine.cpp', 'Engine/AnimationIntegration/CMakeLists.txt', 'Tests/Animation/CompressedRootTranslationTests.cpp', 'Tests/Animation/CMakeLists.txt', 'Tests/Runtime/CompressedRootCharacterTests.cpp', 'Tests/Runtime/CMakeLists.txt', 'Tools/Build/VerifyAnimationProfiles.py', 'Tools/Hardening/RunCloudAcceptance.py', 'Tools/Hardening/CloudAcceptance.json', 'Config/Modules/modules.json']}},
+                'authored_layers': {'graph':layer_graph,'model':layer_model,'limits':layer_limits,
+                   'native_cpu_executed':args.profile=='client','physical_accepted':False,'full_m8_accepted':False,
+                   'source_sha256': {path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in [
+                       'Engine/AnimationIntegration/include/Nexora/AnimationIntegration/AuthoredCharacterPlayer.h',
+                       'Engine/AnimationIntegration/src/AuthoredCharacterPlayer.cpp',
+                       'Engine/AnimationIntegration/include/Nexora/AnimationIntegration/AuthoredCharacterStateMachine.h',
+                       'Engine/AnimationIntegration/src/AuthoredCharacterStateMachine.cpp',
+                       'Engine/Animation/include/Nexora/Animation/AdditivePose.h','Engine/Animation/src/AdditivePose.cpp',
+                       'Tests/Runtime/AuthoredCharacterLayerTests.cpp','Tests/Runtime/CMakeLists.txt','Tools/Build/VerifyAnimationProfiles.py']}},
+                'animation_state': {'graph':state_graph,'model':state_model,'limits':state_limits,'policy':state_policy,
+                   'native_cpu_executed':args.profile=='client','physical_accepted':False,'full_m8_accepted':False,
+                   'source_sha256': {path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in [
+                       'Engine/AnimationIntegration/include/Nexora/AnimationIntegration/AuthoredCharacterStateMachine.h',
+                       'Engine/AnimationIntegration/src/AuthoredCharacterStateMachine.cpp',
+                       'Engine/AnimationIntegration/include/Nexora/AnimationIntegration/AuthoredCharacterPlayer.h',
+                       'Engine/AnimationIntegration/src/AuthoredCharacterPlayer.cpp','Engine/AnimationIntegration/CMakeLists.txt',
+                       'Tests/Runtime/AuthoredCharacterStateMachineTests.cpp','Tests/Runtime/CMakeLists.txt','Tools/Build/VerifyAnimationProfiles.py']}},
+               'authored_character': {'graph' :authored_graph,'player':authored_player,'limits':authored_limits,
+                   'native_cpu_executed':args.profile=='client','physical_accepted':False,'full_m8_accepted':False,
+                   'source_sha256': {path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in [
+                       'Engine/AnimationIntegration/include/Nexora/AnimationIntegration/AuthoredCharacterPlayer.h',
+                       'Engine/AnimationIntegration/src/AuthoredCharacterPlayer.cpp','Engine/AnimationIntegration/CMakeLists.txt',
+                       'Tests/Runtime/AuthoredCharacterPlayerTests.cpp','Tests/Runtime/CMakeLists.txt','Tools/Build/VerifyAnimationProfiles.py',
+                       'Engine/Animation/src/CharacterPoseRuntime.cpp','Engine/Animation/src/RootTranslationTrack.cpp',
+                       'Engine/Animation/src/ClipEvents.cpp']}},
+               'additive_pose': {'graph':additive_graph,'model':additive_model,'character':additive_character,
+                    'native_cpu_executed':args.profile == 'client','gpu_additive_executed':False,
+                    'source_sha256': {path:hashlib.sha256((ROOT / path).read_bytes()).hexdigest() for path in [
+                        'Engine/Animation/include/Nexora/Animation/AdditivePose.h','Engine/Animation/src/AdditivePose.cpp',
+                        'Engine/Animation/CMakeLists.txt','Tools/Build/VerifyAnimationProfiles.py',
+                        'Tests/Animation/AdditivePoseTests.cpp','Tests/Animation/CMakeLists.txt',
+                        'Tests/Runtime/AdditiveCharacterRuntimeTests.cpp','Tests/Runtime/CMakeLists.txt']}}}
     temporary = output / (args.profile + '.tmp')
     temporary.write_text(json.dumps(summary, sort_keys=True) + '\n')
     os.replace(temporary, output / (args.profile + '.json'))

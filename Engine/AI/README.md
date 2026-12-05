@@ -56,6 +56,15 @@ framework neutral, batch-oriented, versioned by policy ID/version, and emits `AI
 another ML backend is therefore an optional adapter rather than a second gameplay-control path.
 `PolicyRuntimeDriver` accepts deferred inference, reuses a bounded-age cached batch, and falls back to
 a caller-supplied common action when inference is unavailable, invalid, or too stale.
+Cached results require the same ordered agent IDs, policy ID/version and epoch, preventing reuse by
+another same-size batch or model. Ready results stage cache identities and actions before publication.
+
+The optional [AIInference CPU backend](../AIInference/README.md) owns a real ONNX session and
+maps validated float32 score batches to that same common action table. It requires an explicit SDK
+only when enabled, and supports the renderer-free closure without adding an AI reverse dependency.
+Its [actual inference/fallback/self-play validation](../../Tests/AI/onnx-policy-validation.md)
+passed ✅ in all four selected Linux CPU profiles.
+
 
 `SimulationLODPolicy` classifies full/reduced/far/dormant agents and exposes deterministic
 agent-ID phase staggering. `AISimulationScheduler` turns those schedules into explicit perception,
@@ -88,14 +97,21 @@ storage. The portable contract test includes 5,000 navigation requests with a ha
 budget, 5,000 far-agent phase staggering, stale-query rejection, crowd intent-only output,
 deterministic Utility AI, learned-policy action compatibility, influence cost sampling, single-world
 self-play lifecycle, bounded/fair multi-world service, deterministic world seeds, per-world deferred
-policy isolation, and failure isolation. Production NavMesh streaming, policy backends, and large-scale/distributed multi-world training remain later V2-M7 work packages.
+policy isolation, and failure isolation. Production NavMesh streaming, model deployment/GPU inference, and large-scale/distributed multi-world training remain later V2-M7 work packages.
 
-## Cooked triangle NavMesh streaming reference (manual acceptance pending)
+## Cooked triangle NavMesh streaming reference
+
+The original selected Linux profiles passed the [pinned 86-case matrix](../../Tests/Hardening/cloud-native-acceptance-2026-12-03.md).
+The optional higher-level [AIIntegration cell owner](../AIIntegration/README.md) now connects actual
+Runtime residency/occupied pins to these jobs with bounded retirement and demand-aware path
+gates. Its native case passed both selected Linux client link modes; see the
+[source-bound 88-case evidence](../../Tests/Runtime/navmesh-cell-streaming-validation.md).
+Core AI still has no Runtime dependency.
 
 `NavMeshStreaming.h` adds a bounded cooked-surface profile rather than treating the earlier node
 or Runtime gameplay `NavPoint` graph as a polygon mesh. It stays in AI → Core; no Renderer,
-Runtime, resource-manager dependency or new module/feature gate is introduced. Code and authored
-`ai.navmesh_streaming` tests currently have static checks only. See
+Runtime, resource-manager dependency or new module/feature gate is introduced. Selected Linux
+native streaming and current graph/query regressions have source-bound acceptance. See
 [validation status](../../Tests/AI/navmesh-streaming-validation.md); production V2-M7 remains open.
 
 `NavMeshTile` owns 1–1,024 finite vertices and 1–512 XZ-counterclockwise triangles. Coordinates are
@@ -131,7 +147,7 @@ counts match. Its optional complete-region policy keeps all reachable resident r
 search, allowing a same-tile island path to leave and re-enter that tile. The triangle streamer uses
 this policy, so a coarse corridor cannot falsely rule out a valid local route. Existing incrementally
 constructed worlds retain their original single-corridor mode. All mutators refuse generation wrap.
-The bounded resident search is not a continental graph or shortest funnel path; cost providers use
+The bounded resident search is not a continental graph or globally shortest surface path; cost providers use
 triangle-centre graph costs and retain the scheduler's immutable concurrent-read requirements.
 Public C++ consumers must rebuild for the changed World layout; no stable C ABI is added.
 
@@ -146,6 +162,50 @@ results; a copied `NavMeshSurfacePath` has a generation for caller checks before
 `Resolve`/`Locate` and synchronous topology preparation need their own caller budget. One scheduler
 and streamer must retain one world lifetime; replacing the streamer also requires a new scheduler.
 Gameplay alone applies intent/transforms and determines when an absent path should hold movement.
+
+The bounded `Locate(point,candidates)` overload projects only supplied active surface IDs, with
+the same 0.5 vertical snap, nearest-height/ascending-ID ties and a32×512 candidate cap. Empty or
+oversized spans refuse; unknown, blocked and off-mesh anchor IDs cannot produce a surface. There
+is no fallback to global location or automatic graph/path validation. The higher-level
+[character follower](../AIIntegration/README.md#owning-surface-to-character-follower) uses this to
+advance only through its admitted surface prefix; AI retains its Core-only closure.
+
+### Conservative dynamic availability overlay
+
+`StreamedNavMesh::SetBlockers` (also forwarded by `NavMeshStreamer`) owns a canonical catalog of
+up to 64 unique nonzero uint32 IDs and finite closed world-space AABBs within ±1,000,000. Bounds
+must be ordered; zero-extent planes/points are valid. Identical catalogs, including reordered input,
+are no-ops. Invalid replacement leaves catalog, geometry, topology and generation unchanged.
+Changed catalogs synchronously rebuild and advance the existing world generation once, even if
+the boxes affect no resident face. Calls are caller-thread/non-reentrant, separately budgeted from
+streaming dispatch/collection. The existing 16,384-face × 64-box bound is a work bound, not a
+millisecond or allocation guarantee. Public C++ owners must rebuild for the changed layout; the
+stable C ABI is unchanged.
+
+Closed triangle/AABB overlap uses coordinate bounds, triangle normal and edge-cross-axis separation.
+Outward dot-product intervals accept only proven strict separation; uncertain contact stays blocked.
+Any intersecting **whole face** is unavailable. This preserves sloped and stacked 3D geometry rather
+than flattening to XZ or merely comparing bounding boxes. The host supplies any agent-radius and
+clearance expansion. This does not carve/retriangulate a mesh or implement collision/avoidance.
+Original faces/edges still undergo all NXNM/manifold validation, including masked faces. Original
+tile bytes, revisions, IDs and residency remain unchanged. Future streamed publication/reload uses
+the current catalog without cancelling geometry reads.
+
+Authored off-mesh endpoints are validated against original geometry before applying masks; blockers
+cannot hide invalid endpoints or relocate an anchor to another face/floor. An affected endpoint face
+or intersecting straight endpoint chord suspends the link until the catalog is cleared/changed.
+The chord is an availability proxy, not the gameplay action trajectory. `Locate` and every surface/
+typed-route consumer refuse absent blocked nodes, including a forged current-generation corridor.
+Actual old Core snapshots collect as Stale after a changed catalog. Copied paths/routes still require
+current-generation checks before movement, whose collision/height/transform authority remains the
+host's. AI remains Core-only with no new SDK dependency.
+
+✅ [Native overlay validation](../../Tests/AI/navmesh-blockers-validation.md) passed all four
+selected Linux profiles at `550d3954` in [manual Cloud Action 47327603679](https://github.com/jimlee1972/Nexora/actions/runs/47327603679): 210 required
+executions, zero skips/failures/errors. Both clients passed actual Runtime ready/stale/retirement
+proof. The [source-bound receipt](../../Tests/Hardening/navmesh-blockers-native-acceptance-2026-12-04.json)
+retains actual successful jobs and verified artifact/SDK identities. Production
+dynamic carving, host motion integration, physical devices and the full V2-M7 gate remain open.
 
 `INavMeshTileSource` is shared immutable/thread-safe source ownership. The directory factory
 canonicalizes a trusted existing root and reads only numeric `<id>_<revision>.nxnav` files, rejects
@@ -173,9 +233,214 @@ owning result values. Drain preserves the internal reserved result capacity. Des
 cancellation but never waits; source/read jobs may still finish, so the host must retire pool work before
 unloading AI code. There are no internal threads, blocking joins, production worker services or hidden
 file reads on the caller. The older Runtime `NavigationWorld` remains an independent point-graph
-foundation; automatic World Partition/StreamingManager demand/pins, Recast cook/import, dynamic
-obstacles, off-mesh links, funnel optimization and cross-host acceptance remain follow-up work.
+foundation. The optional AIIntegration owner supplies bounded StreamingManager demand/pin
+admission with selected Linux acceptance; Recast cook/import, dynamic catalog/obstacle processing,
+production off-mesh authoring/action integration, general clearance/obstacle processing and
+production/cross-host acceptance remain follow-up work.
 
 The Linux [continuous headless harness](../../Tools/Hardening/README.md) additionally combines actual
 query snapshots/cancellation with region unload/reload, native DTLS and process metrics. Its code
 and manual smoke/24h entry points have static checks only; no long-run acceptance is claimed.
+
+## Background policy inference and source time
+
+`PolicyJobs.h` supplies `JobPolicyRuntime` over an exclusively owned synchronous `IPolicyRuntime`.
+AI stays Core-only. The borrowed JobSystem must outlive owner calls; the host must drain/stop its
+jobs before unloading provider/AI code. All owner APIs/getters are single-caller-thread-only,
+non-reentrant and externally synchronized; evaluation/reset/bind on this pool's worker is refused.
+Workers own the model envelope, immutable observations and result ticket, never the adapter.
+Underlying providers must be synchronous and exclusively accessed after transfer. Nested asynchronous
+providers are unsupported. Model construction/loading remains a caller operation.
+
+`Bind(unique_ptr, epoch)` consumes the candidate even on refusal, preserving the current binding
+if admission fails. Identity is frozen at binding and checked again by the worker. Binding/replacing
+and `Reset(epoch)` require a strictly newer nonzero epoch; failed admission does not cancel live work.
+Reset keeps the current session and invalidates its results/caches. Tick/dispatch budgets never rewind
+on reset/rebind. Public C++ clients must rebuild for the new virtual method/result layout; no stable
+C ABI changes. Use one adapter/driver per world lifetime and explicitly reset before reusing agent IDs.
+
+`EvaluateAt(observations, tick, output)` requires nondecreasing ticks, distinct nonzero agents,
+finite nonempty vectors, at most configured128 rows/256 values by default (hard maxima1024/256).
+One active job, one latest pending snapshot and up to configured2 retired jobs (1–8) are retained.
+At most one successful new submission occurs per tick. Submission to a stopped pool returns
+Unavailable, preserving latest demand and same-tick retry budget. Active/pending counts are bounded
+independently; cancelled work occupies its slot until terminal collection. Completed results are
+published only for the current ordered agents/model/epoch and within the configured2-tick lag.
+Inputs changing during running work coalesce without starvation; newer/different queued samples,
+changed agents and expired running samples request cancellation. Running provider work may finish;
+cancellation suppresses publication rather than interrupting the model graph. Old jobs retain their
+model while running. Retired jobs for the current session prevent concurrent use after reset;
+replacement sessions may run while old sessions retire within the bound. Full retirement refuses
+reset/rebind until collection can free a slot. Empty batches cancel demand and publish an empty
+current-tick result without provider work. Legacy unstamped Evaluate is Invalid for this adapter.
+
+`PolicyEvaluation.source_tick` is observation capture time, never completion time. Ready results
+must supply a nonfuture stamp within the driver's age budget; Deferred reuse keeps that stamp.
+`epoch` additionally scopes the cache across reset/rebind. Existing synchronous providers inherit
+EvaluateAt → Evaluate with the caller tick/epoch0, so their source behavior remains compatible.
+Malformed actions, missing/future/old Ready stamps and unknown statuses use the common fallback.
+Fallback has no source stamp. Job failures return Unavailable; invalid output/changed metadata returns
+Invalid; output remains unchanged unless Ready. Standard allocation exceptions may propagate before
+publication. No owner API waits for a job, including destruction. Snapshot copying, validation,
+allocation, model admission/reclamation and short JobHandle synchronization still cost caller time;
+this is not a lock-free or hard wall-time guarantee. Model CPU/memory cost remains trusted/model-dependent.
+
+✅ [Portable and actual ONNX job cases](../../Tests/AI/policy-jobs-validation.md) passed in all four
+selected Linux profiles at `b67594da` (122 required executions). GPU providers, production model rollout, distributed
+training and full V2-M7 remain open.
+
+
+## Surface-preserving funnel corridors
+
+`ResolveFunnel(path,start,goal)` explicitly complements the original midpoint `Resolve` API.
+It consumes an existing scheduled simple triangle corridor, validates the current generation,
+projected endpoints, unique resident nodes and every oriented shared edge. It never searches for
+another route, modifies the mesh, moves a character or changes the scheduler cost provider.
+Publication retains both shared-edge endpoints with left/right orientation for each traversal;
+NXNM wire bytes and exact 3D seam admission remain unchanged. Public C++ consumers must rebuild
+for the changed StreamedNavMesh layout; no stable C ABI is introduced.
+
+An XZ funnel removes centre/midpoint detours inside that corridor. Every crossed portal is then
+intersected in corridor order and lifted to its actual 3D edge height. Collinear forward 3D points
+are collapsed with a1e-12 relative chord-distance tolerance plus16 double-precision coordinate ULPs
+for rounded large-origin intersections; terrain ridge/slope breaks beyond that rounding remain.
+No0.5-height Locate allowance is used to flatten terrain. The existing endpoint snap/triangle
+projection checks still apply. Dimensionless intersection parameters tolerate1e-10 rounding only;
+this does not widen seams or supply agent-radius clearance. Exact edge topology still requires a
+trusted consistently quantized manifold cooker and its existing 45-degree walkability profile.
+
+Input is capped at32×512 nodes; duplicate nodes reject rather than process cyclic corridors.
+The funnel allows at most8×(node count+1) restart scans and uses O(node count) temporary storage;
+ordered crossing validation and stack compaction are linear afterward. Numerically unresolved
+intersections, invalid inputs or exhausted scan budgets return no path, never partial output or a
+hidden alternate search. Standard allocation exceptions may propagate. This is bounded caller work,
+not a hard wall-clock or realtime guarantee. Methods remain externally serialized/caller-thread.
+Copied owning output retains the mesh generation; callers must revalidate it before movement.
+
+The optional NavMeshCellStreamer uses this funnel only after its existing demand/readiness and
+retirement checks. The original StreamedNavMesh::Resolve remains available explicitly. The funnel
+minimizes XZ detours within the selected corridor; centre-weighted graph search, terrain geodesics,
+agent clearance, arbitrary overlaps, off-mesh links, Recast and dynamic obstacles remain separate.
+✅ [Analytic/surface/Runtime validation](../../Tests/AI/navmesh-funnel-validation.md) passed all four
+selected Linux link/profile combinations; both clients passed the actual Runtime consumer.
+Physical/non-Linux and full production V2-M7 acceptance remain open.
+
+
+## Explicit off-mesh traversal routes
+
+`SetOffMeshLinks` copies an entire host-admitted catalog of at most255 globally unique IDs1..255.
+Each link owns finite bounded from/to coordinates, explicit endpoint tile IDs, nonzero opaque action
+and directed/bidirectional policy. NXNM v1 geometry bytes and triangle IDs remain unchanged. Default
+catalogs are empty. Replacing an identical catalog is a no-op; changed catalogs rebuild synchronously
+and advance the existing world generation once. Invalid input, quota, endpoint or topology refusal
+preserves geometry/catalog/graph/generation. Standard allocation exceptions may propagate.
+
+A link is dormant while either endpoint tile is absent. When both are resident, each endpoint is
+projected only onto its authored tile using the existing≤0.5-height snap, nearest-height/ascending-
+triangle ties. Both must resolve to different faces. Invalid loaded endpoints reject the whole
+catalog or geometry publication; unloading a tile removes both anchors and leaves the catalog
+available for later reload. The host must coordinate geometry/catalog revisions; no automatic gap
+healing, signed catalog, radius/step/clearance validation or on-disk link schema is introduced.
+
+Active links add two stable connector IDs in reserved slots513..1022: the from anchor uses
+513+2×(linkID−1) in its endpoint tile, and the to anchor uses the following slot in its tile.
+No triangle ID is reused. The bounded graph now contains at most16,384 faces plus510 anchors;
+region/node edges preserve direction, including links between islands of the same tile without a
+region self-edge. Graph costs remain sums of centre/anchor Euclidean distances plus existing cost
+fields, not physical traversal durations or agent-ability policy. The host installs only admitted
+links for the world and remains responsible for each agent's ability and action decisions.
+
+Existing snapshot-based NavigationQueryScheduler jobs route the actual graph. Catalog/geometry
+changes invalidate old results by generation. `ResolveRoute` consumes a current simple scheduled
+corridor of at most16,894 nodes, validates every face/anchor pattern, and returns an owning sequence
+of surface-funnel legs with an optional explicit next traversal. Each traversal retains link/action/
+direction/tile IDs and canonical projected endpoints exactly matching adjacent leg endpoints. The
+last leg has no action. Ordinary paths remain one surface leg. Surface-only Resolve/ResolveFunnel
+refuse connector paths; callers must never flatten a traversal into walking interpolation.
+
+Gameplay explicitly decides when/how to execute a jump/climb/action, then resumes the next leg.
+The resolver does no search, physics, teleport, animation or transform mutation. It holds no live
+mesh pointers. Results retain generation and require caller revalidation before use. At most256
+legs and the bounded input-sized surface/corridor storage are produced; funnel scan/crossing bounds
+remain per leg. All mutation/resolution is caller-thread, externally serialized/non-reentrant;
+rebuild and route processing require caller budgets, not a hard realtime guarantee. C++ consumers
+must rebuild for the changed StreamedNavMesh layout; no stable C ABI is added.
+
+NavMeshStreamer delegates catalog replacement on the caller; workers still own only existing
+immutable load/query snapshots. The optional Runtime owner admits only mapped endpoint tiles and
+checks readiness for every face/anchor before resolving a typed route. Its source/catalog policy
+cannot publish an action through an unselected tile awaiting bounded physical retirement.
+✅ [Graph/worker/Runtime validation](../../Tests/AI/navmesh-offmesh-validation.md) passed all four
+selected Linux profiles at `7a43a067`; both clients passed actual Runtime file/residency action
+gates (188 total required executions, zero skips/failures/errors).
+Recast/cook/import, clearance/dynamic obstacles, agent/action/character execution, traversal costs,
+production authoring/serialization and full V2-M7 remain open.
+
+
+## Per-query traversal abilities and costs
+
+`NavigationTraversalPolicy` is a canonical owning value of at most64 unique nonzero action IDs
+and finite additional costs0..1,000,000. Empty policies deny all action edges; allow_unlisted=true
+explicitly permits unspecified actions at zero extra cost. Entries override that fallback. Invalid
+IDs, duplicates, nonfinite/negative/over-budget costs or capacity throw invalid_argument. Construction
+copies caller data. Equality compares complete canonical values, including fallback, independent of
+entry order; no hash, global counter, clock or borrowed mutable policy is involved.
+
+HierarchicalNavigationWorld::ReplaceTopology optionally owns at most512 directed action-edge
+records. Each must name one actual neighbor edge and a valid action/cost. Invalid metadata preserves
+the old topology/metadata/generation. RemoveRegion retires metadata attached to removed nodes, so
+reused node IDs cannot inherit old abilities. Ordinary node/region IDs and geometry remain unchanged.
+The off-mesh catalog adds traversal_cost (default0, same finite bound) and tags only each anchor-to-
+anchor crossing in both admitted directions; costs are charged once, not on endpoint approach edges.
+
+The policy-aware FindPath overload skips forbidden action edges during fine search. It can use
+ordinary walking alternatives and retains all reachable coarse regions for filtered queries, so an
+unfiltered single-region corridor cannot hide a valid detour. It combines Euclidean distance, existing spatial costs, authored
+edge cost and per-agent action cost. These are generic graph cost units, not physical time or a
+geodesic/traversal-duration model. Legacy queries omit a policy and retain the global host-admitted
+catalog behavior, including new authored costs defaulting to zero.
+
+The policy-aware Submit overload copies the value when accepting the request. Both synchronous
+Process and actual Core Dispatch use that per-request snapshot; agents in one world may choose
+different allowed actions/costs. Batch topology snapshots also own action metadata. Worker closures
+borrow neither caller policy nor live topology. Existing coalescing, cancellation, world-generation,
+per-tick/outstanding-job and caller-thread/lifetime rules remain. Copy/allocation work still needs
+caller budgets; retaining pending requests/results outside existing bounds is host memory policy.
+
+Completed NavigationPath values carry the exact optional policy used for search. Consume a filtered
+path through ResolveRoute(path,start,goal,current_policy): it rejects missing/different snapshots
+and rechecks actual traversal actions. An action-cost/ability change invalidates consumption even
+when the world generation is unchanged; equivalent canonical policies remain valid. Resubmit or
+Cancel on policy changes when old in-flight work should also be suppressed. Legacy surface and
+route resolvers refuse policy-bearing paths rather than silently bypassing this gate; the explicit
+resolver also handles filtered ordinary surface-only paths. Typed handoffs expose authored plus
+per-agent additional_cost exactly once. The Runtime overload preserves mapped/selected/ready gates.
+
+NavigationPath, HierarchicalNavigationWorld and NavigationQueryScheduler C++ layouts change;
+consumers must rebuild. Stable C ABI and NXNM v1 bytes remain unchanged. No new module/SDK or
+movement/transform/physics/animation authority is added. ✅ [Policy/worker/Runtime validation](../../Tests/AI/traversal-policy-validation.md)
+passed all four selected Linux profiles at `8d6dd242`; both clients passed actual Runtime exact-policy/
+residency gates (192 total required executions, zero skips/failures/errors). Actual character action
+execution, agent clearance/collision/animation, Recast/obstacles,
+production authoring and full V2-M7 remain open.
+
+
+## Optional native source cooking
+
+The higher-level [NavMeshCook](../NavMeshCook/README.md) module now supplies explicit bounded
+Recast raster/filter/radius/height/climb cooking into this existing NXNM profile. AI retains its
+Core-only boundary and validates returned geometry/topology exactly as before. The cooker owns
+no live streamer/world, runtime agent policy or character movement. SDK/source stripping and
+actual cook/file/Core/query/funnel validation
+[passed ✅ all four selected Linux profiles](../../Tests/NavMeshCook/recast-cook-validation.md)
+at `3a52d93d`; the 202-case matrix had zero skips/failures/errors.
+Multi-tile seams, dynamic obstacles, production cooking/authoring and full V2-M7 remain open.
+
+
+The higher-level [Runtime revision owner](../AIIntegration/README.md#explicit-runtime-tile-revision-replacement)
+can explicitly advance fixed cell/tile-ID catalog revisions, immediately mask old geometry and
+retire/cancel/load replacements through the existing work budgets. This does not change the
+Core-only streamer, NXNM encoding, source cancellation or topology-generation APIs. Its
+[file/job/Runtime validation](../../Tests/Runtime/navmesh-revisions-validation.md) passed ✅ 666 required executions
+at `f72e2221` in [manual Action 47523416720](https://github.com/jimlee1972/Nexora/actions/runs/47523416720) (two actual Linux revision-owner profiles);
+production/multi-tile rollout and full V2-M7 remain open.

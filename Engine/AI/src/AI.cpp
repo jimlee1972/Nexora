@@ -1,4 +1,5 @@
 #include "Nexora/AI/AI.h"
+#include "PolicyInternal.h"
 
 #include <algorithm>
 #include <cmath>
@@ -138,13 +139,17 @@ bool HierarchicalNavigationWorld::RemoveRegion(NavRegionId region) {
     else
       ++it;
   }
+  std::erase_if(action_edges_, [&](const auto &entry) {
+    return !nodes_.contains(entry.second.from) || !nodes_.contains(entry.second.to);
+  });
   ++generation_;
   return true;
 }
 
 bool HierarchicalNavigationWorld::ReplaceTopology(std::vector<NavRegion> regions,
                                                   std::vector<NavNode> nodes,
-                                                  bool complete_region_search) {
+                                                  bool complete_region_search,
+                                                  std::vector<NavigationActionEdge> action_edges) {
   if (generation_ == std::numeric_limits<std::uint64_t>::max())
     return false;
   std::unordered_map<NavRegionId, NavRegion> replacement_regions;
@@ -172,6 +177,19 @@ bool HierarchicalNavigationWorld::ReplaceTopology(std::vector<NavRegion> regions
       if (next == id || !replacement_nodes.contains(next) || !seen.insert(next).second)
         return false;
   }
+  if (action_edges.size() > MaximumNavigationActionEdges)
+    return false;
+  std::map<std::pair<NavNodeId, NavNodeId>, NavigationActionEdge> replacement_actions;
+  for (const auto &edge : action_edges) {
+    const auto from = replacement_nodes.find(edge.from);
+    if (from == replacement_nodes.end() || !replacement_nodes.contains(edge.to) || !edge.action ||
+        !std::isfinite(edge.additional_cost) || edge.additional_cost < 0 ||
+        edge.additional_cost > MaximumNavigationAdditionalCost ||
+        std::ranges::find(from->second.neighbours, edge.to) == from->second.neighbours.end() ||
+        !replacement_actions.emplace(std::pair{edge.from, edge.to}, edge).second)
+      return false;
+  }
+  action_edges_.swap(replacement_actions);
   regions_.swap(replacement_regions);
   nodes_.swap(replacement_nodes);
   complete_region_search_ = complete_region_search;
@@ -187,13 +205,26 @@ const NavNode *HierarchicalNavigationWorld::FindNode(NavNodeId node) const {
 std::optional<NavigationPath>
 HierarchicalNavigationWorld::FindPath(NavNodeId start, NavNodeId goal,
                                       const INavigationCostProvider *cost) const {
+  return FindPathImpl(start, goal, cost, nullptr);
+}
+std::optional<NavigationPath>
+HierarchicalNavigationWorld::FindPath(NavNodeId start, NavNodeId goal,
+                                      const NavigationTraversalPolicy &policy,
+                                      const INavigationCostProvider *cost) const {
+  return FindPathImpl(start, goal, cost, &policy);
+}
+std::optional<NavigationPath>
+HierarchicalNavigationWorld::FindPathImpl(NavNodeId start, NavNodeId goal,
+                                          const INavigationCostProvider *cost,
+                                          const NavigationTraversalPolicy *policy) const {
   const auto start_it = nodes_.find(start);
   const auto goal_it = nodes_.find(goal);
   if (start_it == nodes_.end() || goal_it == nodes_.end())
     return std::nullopt;
+  const bool complete_regions = complete_region_search_ || policy != nullptr;
 
   std::unordered_set<NavRegionId> allowed_regions;
-  if (start_it->second.region == goal_it->second.region && !complete_region_search_) {
+  if (start_it->second.region == goal_it->second.region && !complete_regions) {
     allowed_regions.insert(start_it->second.region);
   } else {
     std::queue<NavRegionId> open_regions;
@@ -201,7 +232,7 @@ HierarchicalNavigationWorld::FindPath(NavNodeId start, NavNodeId goal,
     open_regions.push(start_it->second.region);
     parent_regions[start_it->second.region] = 0;
     while (!open_regions.empty() &&
-           (complete_region_search_ || !parent_regions.contains(goal_it->second.region))) {
+           (complete_regions || !parent_regions.contains(goal_it->second.region))) {
       const auto current = open_regions.front();
       open_regions.pop();
       const auto region = regions_.find(current);
@@ -216,7 +247,7 @@ HierarchicalNavigationWorld::FindPath(NavNodeId start, NavNodeId goal,
     }
     if (!parent_regions.contains(goal_it->second.region))
       return std::nullopt;
-    if (complete_region_search_) {
+    if (complete_regions) {
       for (const auto &[id, parent_region] : parent_regions) {
         (void)parent_region;
         allowed_regions.insert(id);
@@ -258,6 +289,15 @@ HierarchicalNavigationWorld::FindPath(NavNodeId start, NavNodeId goal,
       if (next_it == nodes_.end() || !allowed_regions.contains(next_it->second.region))
         continue;
       auto edge = Distance(current_it->second.position, next_it->second.position);
+      if (const auto at = action_edges_.find({current.node, next_id}); at != action_edges_.end()) {
+        edge += at->second.additional_cost;
+        if (policy) {
+          const auto action_cost = policy->ActionCost(at->second.action);
+          if (!action_cost)
+            continue;
+          edge += *action_cost;
+        }
+      }
       if (cost)
         edge += std::max(0.0, cost->Cost(next_it->second.position));
       const auto next_distance = current.total + edge;
@@ -276,7 +316,8 @@ HierarchicalNavigationWorld::FindPath(NavNodeId start, NavNodeId goal,
   for (auto at = goal; at != 0; at = parent.at(at))
     path.push_back(at);
   std::ranges::reverse(path);
-  return NavigationPath{std::move(path), generation_};
+  return NavigationPath{std::move(path), generation_,
+                        policy ? std::make_optional(*policy) : std::nullopt};
 }
 
 NavigationQueryScheduler::NavigationQueryScheduler(std::size_t budget_per_tick)
@@ -285,12 +326,24 @@ NavigationQueryScheduler::NavigationQueryScheduler(std::size_t budget_per_tick)
 NavigationRequestId NavigationQueryScheduler::Submit(AgentId agent, NavNodeId start, NavNodeId goal,
                                                      std::int32_t priority, std::uint64_t tick,
                                                      std::uint64_t navigation_generation) {
+  return SubmitOwned(agent, start, goal, priority, tick, navigation_generation, std::nullopt);
+}
+NavigationRequestId NavigationQueryScheduler::Submit(AgentId agent, NavNodeId start, NavNodeId goal,
+                                                     std::int32_t priority, std::uint64_t tick,
+                                                     std::uint64_t navigation_generation,
+                                                     const NavigationTraversalPolicy &policy) {
+  return SubmitOwned(agent, start, goal, priority, tick, navigation_generation, policy);
+}
+NavigationRequestId NavigationQueryScheduler::SubmitOwned(
+    AgentId agent, NavNodeId start, NavNodeId goal, std::int32_t priority, std::uint64_t tick,
+    std::uint64_t navigation_generation, std::optional<NavigationTraversalPolicy> policy) {
   if (agent == 0 || start == 0 || goal == 0)
     return 0;
   if (const auto old = latest_by_agent_.find(agent); old != latest_by_agent_.end())
     Cancel(old->second);
   const auto id = next_id_++;
-  pending_.push_back({{id, agent, start, goal, priority, tick, navigation_generation}, false});
+  pending_.push_back(
+      {{id, agent, start, goal, priority, tick, navigation_generation}, false, std::move(policy)});
   latest_by_agent_[agent] = id;
   ++stats_.submitted;
   return id;
@@ -358,7 +411,10 @@ std::size_t NavigationQueryScheduler::Process(const HierarchicalNavigationWorld 
           {pending.request.id, pending.request.agent, NavigationResultStatus::Stale, std::nullopt});
       ++stats_.stale;
     } else {
-      auto path = world.FindPath(pending.request.start, pending.request.goal, cost);
+      auto path =
+          pending.policy
+              ? world.FindPath(pending.request.start, pending.request.goal, *pending.policy, cost)
+              : world.FindPath(pending.request.start, pending.request.goal, cost);
       const auto status =
           path ? NavigationResultStatus::Completed : NavigationResultStatus::Unreachable;
       results_.push_back({pending.request.id, pending.request.agent, status, std::move(path)});
@@ -418,10 +474,12 @@ NavigationQueryScheduler::Dispatch(core::JobSystem &jobs, const HierarchicalNavi
     core::JobDescriptor descriptor;
     descriptor.cancellation = work.cancellation.Token();
     descriptor.debug_name = "Navigation.FindPath";
-    descriptor.function = [snapshot, cost, request, result = work.result](const auto &token) {
+    descriptor.function = [snapshot, cost, request, policy = pending.policy,
+                           result = work.result](const auto &token) {
       if (token.IsCancellationRequested())
         return;
-      auto path = snapshot->FindPath(request.start, request.goal, cost.get());
+      auto path = policy ? snapshot->FindPath(request.start, request.goal, *policy, cost.get())
+                         : snapshot->FindPath(request.start, request.goal, cost.get());
       result->status =
           path ? NavigationResultStatus::Completed : NavigationResultStatus::Unreachable;
       result->path = std::move(path);
@@ -630,27 +688,54 @@ std::vector<AIWorkItem> AISimulationScheduler::Build(std::span<const AIAgentSche
   return work;
 }
 
+PolicyEvaluation IPolicyRuntime::EvaluateAt(std::span<const PolicyObservation> observations,
+                                            std::uint64_t tick, std::vector<AIAction> &actions) {
+  PolicyEvaluation result{Evaluate(observations, actions)};
+  if (result.status == PolicyEvaluationStatus::Ready)
+    result.source_tick = tick;
+  return result;
+}
+
 PolicyBatchResult PolicyRuntimeDriver::Evaluate(std::span<const PolicyObservation> observations,
                                                 std::uint64_t tick) {
   std::vector<AIAction> actions;
-  auto status = runtime_.Evaluate(observations, actions);
+  const auto evaluation = runtime_.EvaluateAt(observations, tick, actions);
+  auto status = evaluation.status;
+  const auto *identity = runtime_.PolicyId();
+  std::string policy_id = identity ? identity : "";
+  const auto version = runtime_.PolicyVersion();
+  std::vector<AgentId> agents;
+  agents.reserve(observations.size());
+  for (const auto &observation : observations)
+    agents.push_back(observation.agent);
 
-  if (status == PolicyEvaluationStatus::Ready && actions.size() == observations.size()) {
-    cached_actions_ = actions;
-    cached_tick_ = tick;
-    has_cache_ = true;
-    return {status, std::move(actions), false, false};
+  const auto fresh = evaluation.source_tick && *evaluation.source_tick <= tick &&
+                     tick - *evaluation.source_tick <= max_stale_ticks_;
+  if (status == PolicyEvaluationStatus::Ready && actions.size() == observations.size() && fresh &&
+      detail::ValidPolicyActions(actions)) {
+    auto cached = actions;
+    cached_actions_.swap(cached);
+    cached_agents_.swap(agents);
+    cached_policy_id_.swap(policy_id);
+    cached_policy_version_ = version;
+    cached_tick_ = *evaluation.source_tick;
+    cached_epoch_ = evaluation.epoch;
+    has_cache_ = !cached_policy_id_.empty();
+    return {status, std::move(actions), false, false, cached_tick_, cached_epoch_};
   }
-  if (status == PolicyEvaluationStatus::Ready)
+  if (status == PolicyEvaluationStatus::Ready || status > PolicyEvaluationStatus::Invalid)
     status = PolicyEvaluationStatus::Invalid;
 
   const auto cache_age_valid = has_cache_ && cached_actions_.size() == observations.size() &&
-                               tick >= cached_tick_ && tick - cached_tick_ <= max_stale_ticks_;
+                               cached_agents_ == agents && cached_policy_id_ == policy_id &&
+                               cached_policy_version_ == version &&
+                               cached_epoch_ == evaluation.epoch && tick >= cached_tick_ &&
+                               tick - cached_tick_ <= max_stale_ticks_;
   if (status == PolicyEvaluationStatus::Deferred && cache_age_valid)
-    return {status, cached_actions_, false, true};
+    return {status, cached_actions_, false, true, cached_tick_, cached_epoch_};
 
   std::vector<AIAction> fallback(observations.size(), fallback_action_);
-  return {status, std::move(fallback), true, false};
+  return {status, std::move(fallback), true, false, std::nullopt, evaluation.epoch};
 }
 
 SelfPlayFrame SelfPlayBridge::Capture() const {

@@ -1,0 +1,123 @@
+{
+  "run": 47267666841,
+  "source_sha": "b67594da70ab67fd1d9775d1e2c93fba2913c461",
+  "recipe_sha256": "6a03cf8e1dc67f9b1d15e81a53e3a501ad8b1fa02ccc890682136e4c8cc13c84",
+  "configuration": "Development",
+  "verified_native_profiles": [
+    {
+      "profile": "headless",
+      "link_mode": "Modular",
+      "passed": 21,
+      "skipped": 0,
+      "failed": 0,
+      "errors": 0,
+      "artifact_id": "15809961010",
+      "artifact_zip_sha256": "82a34707b5e05fa5c6f9d5aa68de7f61e0f96203d8ae6f6f3967fd3e25cc563d",
+      "evidence_sha256": {
+        "cloud-headless/cloud-acceptance/headless.json": "0cfb3856900de2dba6fa96105e66f25f797bbe9a5f0b1351546cf0d36c1cf72f",
+        "cloud-headless/cloud-acceptance/onnx-sdk.json": "d2962287db82bc3a28e9a4a316f6bee475dbf036c0f7c60526192a0dcb9cd3ec",
+        "cloud-headless/cloud-acceptance/headless.xml": "2c145dd4a9651f5b4fd741d14a7362c5e2530fe2190500316866a726d45358bc"
+      }
+    },
+    {
+      "profile": "headless",
+      "link_mode": "Monolithic",
+      "passed": 21,
+      "skipped": 0,
+      "failed": 0,
+      "errors": 0,
+      "artifact_id": "15808754261",
+      "artifact_zip_sha256": "4b365bdd2e660ec9be836512c9e212363be1568c501478ddbc97f86c18afa488",
+      "evidence_sha256": {
+        "cloud-headless/cloud-acceptance/headless.json": "6f6309226b3d5c5b0263f97f4716f01e8f381358e54be9ef4c85182dce135c62",
+        "cloud-headless/cloud-acceptance/onnx-sdk.json": "d2962287db82bc3a28e9a4a316f6bee475dbf036c0f7c60526192a0dcb9cd3ec",
+        "cloud-headless/cloud-acceptance/headless.xml": "7679e3f0ddb51136f785a9d12ccd49652688e46885221a292cf20fe8d6346624"
+      }
+    },
+    {
+      "profile": "client",
+      "link_mode": "Modular",
+      "passed": 40,
+      "skipped": 0,
+      "failed": 0,
+      "errors": 0,
+      "artifact_id": "15809926482",
+      "artifact_zip_sha256": "f44a9b0c291a0ae8f5e5598c45e07efe4aefce0ea3838ecdf3a65009fb6e2e4b",
+      "evidence_sha256": {
+        "cloud-client/cloud-acceptance/client.xml": "0ff57ab21144ec8d0b5c67cbc2f773ae99b5ec2de7448d6ca98b64b79f9f94a4",
+        "cloud-client/cloud-acceptance/client.json": "7352e70d69aaca45b5d047b00946228ef9c2c43f5683c0bc1896f5baeea11309",
+        "cloud-client/cloud-acceptance/onnx-sdk.json": "d2962287db82bc3a28e9a4a316f6bee475dbf036c0f7c60526192a0dcb9cd3ec",
+        "cloud-client-off/stripping.json": "5c6cf250e9ddebbb5ee214a69d18384cdfa372cee6efeda3d735ad5aee7ad08f",
+        "cloud-client-off/targets.txt": "f475c31058b300db3e7c77154f8d48137579c46504650f726e3392e280cc1004"
+      }
+    },
+    {
+      "profile": "client",
+      "link_mode": "Monolithic",
+      "passed": 40,
+      "skipped": 0,
+      "failed": 0,
+      "errors": 0,
+      "artifact_id": "15808654818",
+      "artifact_zip_sha256": "80281a915fb90bfb674d5a52be8423d5fafa78519e40f6f88188e4d59f5b557e",
+      "evidence_sha256": {
+        "cloud-client/cloud-acceptance/client.json": "88b1e03670467e829a76bdfefa5b1a19d5e1898155fce2d3bcd70ecbba6c0c95",
+        "cloud-client/cloud-acceptance/client.xml": "faa47105fc3a90ac45d80fb5dc4f5e6c7fefcf78b0df3540ecf9d2cd771a35e6",
+        "cloud-client/cloud-acceptance/onnx-sdk.json": "d2962287db82bc3a28e9a4a316f6bee475dbf036c0f7c60526192a0dcb9cd3ec",
+        "cloud-client-off/stripping.json": "5c6cf250e9ddebbb5ee214a69d18384cdfa372cee6efeda3d735ad5aee7ad08f",
+        "cloud-client-off/targets.txt": "97a6ed0c6bfd2632526d0824a829128fa9bd2f0c68b24e66acdadd52c11ea6f2"
+      }
+    }
+  ],
+  "total_passed": 122,
+  "full_v2_accepted": false,
+  "continuous_24h": false,
+  "non_linux_accepted": false,
+  "run_url": "https://github.com/jimlee1972/Nexora/actions/runs/47267666841",
+  "implementation_pr": "https://github.com/jimlee1972/Nexora/pull/865",
+  "onnx_sdk": {
+    "version": "1.23.2",
+    "source": "https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime/1.23.2/microsoft.ml.onnxruntime.1.23.2.nupkg",
+    "archive_sha256": "25fe172f7fcdf34f2b5b02c8b997f6b88abc282956849d4af4335af23d0c4e4a",
+    "runtime": "linux-x64-cpu",
+    "files": {
+      "include/onnxruntime_cxx_api.h": "1d19d099c8f891240a4ca2227a1d643c5ddf73968c4250bb85cd043ad7a9f297",
+      "include/onnxruntime_cxx_inline.h": "43a2853da0dd640433afea92ed350f46cd2a208790e20bccd7c7ba02f9c36116",
+      "include/onnxruntime_c_api.h": "820cc6c379d259045d96dcce9d30f2505fdb31ba526e294a283083d015914466",
+      "include/onnxruntime_ep_c_api.h": "d0b1fbec98ad50d900dcc97ca081b34df6a0b6ba70a155b36563f9fee7018340",
+      "include/onnxruntime_ep_device_ep_metadata_keys.h": "033e6371b8fe6ff486fd50a5a3844211325050bcede153adefdbf159974a83a0",
+      "include/onnxruntime_float16.h": "f6885fe69ca80eb9c46f2f0b951138bbef81646407705fdf2d6c23aa50ce632e",
+      "include/cpu_provider_factory.h": "e2f658eeace78d79a8df82f233dcdeea135db498a77766156054bfc0d1d06c21",
+      "lib/libonnxruntime.so.1": "13ab8084954fa4a47c777880180b90810d6020f021441395712b48a75b74c68b",
+      "lib/libonnxruntime_providers_shared.so": "086ec1d5388f64153d9c63470d126693db9a182c8ce236d3a1119068471b8a0d",
+      "LICENSE": "c250d6278f0b47a6439fb7592b08b58a55eb9f535aa49a1db63211c3f982b674"
+    },
+    "native_execution": false
+  },
+  "verification_scope": "four downloaded exact-source/recipe/test-name JSON+JUnit sets, actual SDK receipts and client optional-module stripping",
+  "merged_commit": "644eaf5770bd96a1bd1b1ddd0e437279642ff6c5",
+  "tested_tree": "157e0783445218248922b0fb235a3b58a29d7ff1",
+  "merged_tree_matches_tested_source": true,
+  "scope": "Linux CPU policy jobs with bounded active/pending/retired work, original source-tick freshness and reset/model epochs; no GPU/training/production deployment",
+  "run_attempt": 1,
+  "native_job_ids": {
+    "headless-Modular": 144822198882,
+    "client-Modular": 144822199154,
+    "headless-Monolithic": 144822199236,
+    "client-Monolithic": 144822199264
+  },
+  "superseded_validation": [
+    {
+      "run": 47267299836,
+      "source_sha": "3eeff8a56aa719593a83517b643c9d595a78da5c",
+      "conclusion": "cancelled",
+      "reason": "GCC missing-field-initializers compilation failure; optional timestamp defaults fixed with warnings retained"
+    },
+    {
+      "run": 47267613959,
+      "source_sha": "1cce0249ebc011fca1ae5f3a315964383271864d",
+      "conclusion": "cancelled",
+      "reason": "Superseded by explicit first-sample fallback assertion respecting nodiscard"
+    }
+  ]
+}

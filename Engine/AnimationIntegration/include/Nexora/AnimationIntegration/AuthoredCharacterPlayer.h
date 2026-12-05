@@ -1,0 +1,108 @@
+#pragma once
+#include "Nexora/Animation/AdditivePose.h"
+#include "Nexora/Animation/CharacterPoseRuntime.h"
+#include "Nexora/Animation/ClipEvents.h"
+#include "Nexora/Animation/RootTranslationTrack.h"
+#include "Nexora/AnimationIntegration/Api.h"
+#include "Nexora/Runtime/GameplaySimulation.h"
+#include <memory>
+#include <optional>
+#include <span>
+#include <vector>
+
+namespace nexora::animation::integration {
+enum class AuthoredRootSource : std::uint8_t { SeparateTrack, CompressedPoseTranslation };
+struct AuthoredCharacterClip final {
+  std::uint64_t id{};
+  double duration{};
+  bool looping{};
+  AnimationPoseStorage poses;
+  std::optional<RootTranslationTrack> root;
+  std::optional<ClipEventTrack> events;
+  // Default missing separate track stays in place. Compressed extraction requires root=nullopt;
+  // the immutable catalog derives its own joint-zero translation track during successful Bind.
+  AuthoredRootSource root_source{AuthoredRootSource::SeparateTrack};
+};
+struct AuthoredClipCommand final {
+  std::uint64_t clip{};
+  // Used only on a clip switch or explicit restart. Repeated same-clip commands keep the clock.
+  double start_seconds{};
+  double transition_seconds{.15};
+  bool restart{};
+};
+struct AuthoredCharacterLayer final {
+  AdditivePoseLayer additive;
+  double duration{};
+  bool looping{};
+};
+struct AuthoredLayerCommand final {
+  std::uint64_t layer{};
+  double start_seconds{};
+  float weight{1};
+  bool restart{};
+};
+struct AuthoredLayerFrame final {
+  std::uint64_t layer{};
+  double clip_seconds{};
+  float weight{};
+  bool completed{};
+  friend bool operator==(const AuthoredLayerFrame &, const AuthoredLayerFrame &) = default;
+};
+struct AuthoredCharacterConfig final {
+  double maximum_step_seconds{1};
+  std::size_t maximum_events{256};
+};
+struct AuthoredCharacterFrame final {
+  std::uint64_t tick{}, clip{};
+  double clip_seconds{};
+  CharacterPoseFrame pose;
+  // Already applied once through the real motor. pose.root_motion always stays zero.
+  runtime::SimulationVector world_root_motion{};
+  runtime::CharacterMoveResult movement;
+  std::vector<ClipEventOccurrence> events;
+  bool switched{}, completed{}, streaming_pending{};
+  // Active layers in authored composition order. No layer root/event authority.
+  std::vector<AuthoredLayerFrame> layers;
+};
+
+// Explicit gameplay-selected CPU clip owner. Caller-thread only; actor/physics stay host-owned.
+// No automatic state conditions, event dispatch callbacks, jobs, I/O, GPU or cooked asset ABI.
+class NEXORA_ANIMATION_INTEGRATION_API AuthoredCharacterPlayer final {
+public:
+  static constexpr std::size_t MaximumClips = 64;
+  static constexpr std::size_t MaximumLayers = AdditivePoseMixer::MaximumLayers;
+  static constexpr std::size_t MaximumSamples = AnimationPoseStorage::MaximumSamples;
+  static constexpr std::size_t MaximumEventKeys = 65536;
+  AuthoredCharacterPlayer();
+  ~AuthoredCharacterPlayer();
+  AuthoredCharacterPlayer(const AuthoredCharacterPlayer &) = delete;
+  AuthoredCharacterPlayer &operator=(const AuthoredCharacterPlayer &) = delete;
+  AuthoredCharacterPlayer(AuthoredCharacterPlayer &&) noexcept;
+  AuthoredCharacterPlayer &operator=(AuthoredCharacterPlayer &&) noexcept;
+  // Immutable owned catalog shared by clones; mutable pose/history/clock/motor copied
+  // independently.
+  [[nodiscard]] std::unique_ptr<AuthoredCharacterPlayer> Clone() const;
+  bool Bind(std::uint64_t generation, std::uint64_t skeleton, std::span<const std::int32_t> parents,
+            std::span<const math::Matrix4> inverse_bind,
+            std::span<const AuthoredCharacterClip> clips, AuthoredCharacterConfig config = {},
+            math::Vector3 root_translation = {},
+            std::span<const AuthoredCharacterLayer> layers = {});
+  // Both retain generation and last accepted tick; the next ready Tick must bootstrap at zero time.
+  void Reset() noexcept;
+  bool Seek(double clip_seconds);
+  [[nodiscard]] std::optional<AuthoredCharacterFrame>
+  Tick(runtime::CharacterState &state, const AuthoredClipCommand &command, std::uint64_t tick,
+       double seconds, double yaw, const runtime::PhysicsWorld &physics,
+       const runtime::CharacterController &controller, bool ground_ready = true,
+       runtime::SimulationVector external_velocity = {},
+       std::span<const AuthoredLayerCommand> layers = {});
+  [[nodiscard]] std::uint64_t Generation() const noexcept;
+  [[nodiscard]] std::optional<std::uint64_t> CurrentClip() const noexcept;
+  [[nodiscard]] double CurrentTime() const noexcept;
+  [[nodiscard]] std::optional<std::uint64_t> LastTick() const noexcept;
+
+private:
+  struct Implementation;
+  std::unique_ptr<Implementation> implementation_;
+};
+} // namespace nexora::animation::integration

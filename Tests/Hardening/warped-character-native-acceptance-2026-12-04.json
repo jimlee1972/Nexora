@@ -1,0 +1,79 @@
+{
+  "run": 47249388487,
+  "source_sha": "88e80674803ad3005cfedd562d995a85beba324b",
+  "recipe_sha256": "c0e2f9bf8e5b8622efbdcb3974ec0e63cb2961874da191c9d0b14343371d31a6",
+  "verified_native_profiles": [
+    {
+      "profile": "headless",
+      "link_mode": "Modular",
+      "passed": 16,
+      "skipped": 0,
+      "failed": 0,
+      "artifact_id": "15798765665",
+      "artifact_zip_sha256": "0fae7839c353bc1f7083f056def702809ea29a93292aa243f9884e98dc3b5e41",
+      "evidence_sha256": {
+        "cloud-headless/cloud-acceptance/headless.json": "1abe14dc39172b1f15e284a29ef493a17a4a7434371c3d7e29b6dd2613d5bb38",
+        "cloud-headless/cloud-acceptance/headless.xml": "858ecf20dd8de090f31deae1054a09c21bdc8f9cc39bbf7dd9355727069d0882"
+      },
+      "errors": 0
+    },
+    {
+      "profile": "headless",
+      "link_mode": "Monolithic",
+      "passed": 16,
+      "skipped": 0,
+      "failed": 0,
+      "artifact_id": "15798525791",
+      "artifact_zip_sha256": "bf59ced40082b1140ebcdcddbd24c09e1f777944fdc7177f492b7f9298267ab2",
+      "evidence_sha256": {
+        "cloud-headless/cloud-acceptance/headless.json": "f2cbe9c58dc93664196c8623a74974d46b8348418a81d4702b2aeaa20012a4b5",
+        "cloud-headless/cloud-acceptance/headless.xml": "b22301fea9c8df3fa79f69e24a10cfb2af33d243198f3bce27388778d3497227"
+      },
+      "errors": 0
+    },
+    {
+      "profile": "client",
+      "link_mode": "Monolithic",
+      "passed": 31,
+      "skipped": 0,
+      "failed": 0,
+      "artifact_id": "15797641103",
+      "artifact_zip_sha256": "01fd129f209ddea30763db3b48fd3ebe8d3c6a3813d4a91cd2a1896582b4f030",
+      "evidence_sha256": {
+        "cloud-client/cloud-acceptance/client.json": "06ce3e2e73f92e70857215ebed3c415be922c88b800fd5009f3f878fdaf2ceb9",
+        "cloud-client/cloud-acceptance/client.xml": "638334e119b3172966f59775b78ad8e55817dbd40472af1d53df85f9b8edcb52",
+        "cloud-client-off/stripping.json": "f2c873816837af7d91296d86e23d036d5902bbcbae67ad26e6821b53525c4056",
+        "cloud-client-off/targets.txt": "48da2f7b1d458f512e76e2bc1cc44ac731f11415593b8a319d38670072384576"
+      },
+      "errors": 0
+    },
+    {
+      "profile": "client",
+      "link_mode": "Modular",
+      "passed": 31,
+      "skipped": 0,
+      "failed": 0,
+      "artifact_id": "15797466836",
+      "artifact_zip_sha256": "e10fe7ad8da641de61302033db5e455ae77682da091029a1126a1f0a54ced337",
+      "evidence_sha256": {
+        "cloud-client/cloud-acceptance/client.xml": "f4d7fdd4777e726b61ca3893f557784f79686fa62a2a1cfd9c010c44825f05b7",
+        "cloud-client-off/stripping.json": "f2c873816837af7d91296d86e23d036d5902bbcbae67ad26e6821b53525c4056",
+        "cloud-client/cloud-acceptance/client.json": "a02c95c590b499eaf42d93a3a489749f8870e5741cdbdee4917bc2ccc5ff1eb2",
+        "cloud-client-off/targets.txt": "d8d6362e0dbd729eaabbbcdcecf8c1639cb068ebbc22d240415464d7ae04038b"
+      },
+      "errors": 0
+    }
+  ],
+  "total_passed": 94,
+  "full_v2_accepted": false,
+  "continuous_24h": false,
+  "run_url": "https://github.com/jimlee1972/Nexora/actions/runs/47249388487",
+  "implementation_pr": "https://github.com/jimlee1972/Nexora/pull/859",
+  "verification_scope": "downloaded_actions_summaries_junit_exact_recipe_and_client_stripping",
+  "merged_commit": "089595183e79b959dfd59551f1eb045994cf5b06",
+  "tested_tree": "62dfd381eb82371a2c8c37ae41cd1820ebc7ff8f",
+  "merged_tree_matches_tested_source": true,
+  "configuration": "Development",
+  "backend": "Linux CPU/cloud; native rendering/device gates excluded",
+  "non_linux_accepted": false
+}

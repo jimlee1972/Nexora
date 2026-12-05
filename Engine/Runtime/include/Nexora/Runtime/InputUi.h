@@ -10,6 +10,7 @@
 #include <string_view>
 #include <unordered_map>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 
 namespace nexora::runtime {
@@ -182,6 +183,18 @@ class NEXORA_RUNTIME_API TextEditBuffer final {
 public:
   void Set(std::string utf8);
   bool BeginComposition(std::size_t codepoint_index);
+  // Additive range APIs use codepoint boundaries and retain at most1..64 undo records.
+  bool ReplaceRange(std::size_t begin, std::size_t end, std::string utf8,
+                    std::size_t maximum_undo = 32);
+  bool BeginCompositionRange(std::size_t begin, std::size_t end, std::size_t maximum_undo = 32);
+  bool CancelComposition() noexcept;
+  [[nodiscard]] bool Composing() const noexcept { return composing_; }
+  [[nodiscard]] std::optional<std::pair<std::size_t, std::size_t>>
+  CompositionByteRange() const noexcept {
+    return composing_ ? std::optional{std::pair{composition_byte_, composition_end_}}
+                      : std::nullopt;
+  }
+  [[nodiscard]] std::size_t UndoDepth() const noexcept { return undo_.size(); }
   bool UpdateComposition(std::string utf8);
   bool CommitComposition();
   bool Undo();
@@ -191,7 +204,9 @@ public:
 private:
   static std::optional<std::size_t> ByteOffset(std::string_view text, std::size_t codepoint);
   std::string text_, composition_;
-  std::size_t composition_byte_{};
+  // Stages text and history allocations before publishing either. Zero means legacy unbounded.
+  void Publish(std::string text, std::size_t maximum_undo);
+  std::size_t composition_byte_{}, composition_end_{}, composition_undo_limit_{};
   bool composing_{};
   std::vector<std::string> undo_;
 };

@@ -1,0 +1,1412 @@
+{
+  "schema_version": 1,
+  "source_sha": "81356b76d8a28ba07b3c82a18cc9ddb1a099dcb6",
+  "merged_commit": "b5e04b2f0fd68a3272b4c5d7446d6335ae814eac",
+  "tested_tree": "59c27f1ff56cb37fd30b501fc36d5ec69713d8d5",
+  "merged_tree_matches_tested_source": true,
+  "run": 47348668579,
+  "run_url": "https://github.com/jimlee1972/Nexora/actions/runs/47348668579",
+  "event": "workflow_dispatch",
+  "run_attempt": 1,
+  "implementation_pr": "https://github.com/jimlee1972/Nexora/pull/899",
+  "total_passed": 274,
+  "skipped": 0,
+  "failed": 0,
+  "errors": 0,
+  "regular_cloud": {
+    "run": 47348668579,
+    "source_sha": "81356b76d8a28ba07b3c82a18cc9ddb1a099dcb6",
+    "recipe_sha256": "dd23cb110f132a32d65277af36a7652fa7ae7eb8b5e27f0bf9265a091ca17d39",
+    "configuration": "Development",
+    "verified_native_profiles": [
+      {
+        "capture_encoder": {
+          "full_test_log_sha256": "7d6b8d58a28173425ff87b121720a95c37d4182f4ffb5706e2a3b77005cd4b05",
+          "proof_output_source": "cloud-headless/Testing/Temporary/LastTest.log",
+          "cases": [
+            {
+              "name": "video",
+              "width": 64,
+              "height": 48,
+              "fps": 8,
+              "frames": 8,
+              "rate": 0,
+              "channels": 0,
+              "samples": 0,
+              "video_encoder": "libx264",
+              "audio_encoder": "",
+              "pixel_mae": 1.0126139322916667,
+              "audio_rmse": null,
+              "mp4_sha256": "baadd1f4dde4c7d045a7d9c0f6285a21163102745f7a0a4b1c68a1a3c100ab98"
+            },
+            {
+              "name": "av-44100",
+              "width": 64,
+              "height": 48,
+              "fps": 8,
+              "frames": 8,
+              "rate": 44100,
+              "channels": 1,
+              "samples": 44100,
+              "video_encoder": "libx264",
+              "audio_encoder": "aac",
+              "pixel_mae": 1.0126139322916667,
+              "audio_rmse": 0.0031116053094825853,
+              "mp4_sha256": "4de4baa05753cc165780ad90ebcbb0950917b3fc95a44e81569823189ac5b2b0"
+            },
+            {
+              "name": "av-48000",
+              "width": 64,
+              "height": 48,
+              "fps": 8,
+              "frames": 8,
+              "rate": 48000,
+              "channels": 2,
+              "samples": 48000,
+              "video_encoder": "libx264",
+              "audio_encoder": "aac",
+              "pixel_mae": 1.0126139322916667,
+              "audio_rmse": 0.007250648886158316,
+              "mp4_sha256": "b34c45b767abdee03b2a8cfbf8fd8752d05c856bbc7b278404aeae20e9bcb9a1"
+            },
+            {
+              "name": "stride",
+              "width": 66,
+              "height": 50,
+              "fps": 8,
+              "frames": 8,
+              "rate": 0,
+              "channels": 0,
+              "samples": 0,
+              "video_encoder": "libx264",
+              "audio_encoder": "",
+              "pixel_mae": 0.9397348484848485,
+              "audio_rmse": null,
+              "mp4_sha256": "2864a0fa1327aae5296cbf2f995526ebeb26706b29d833622ca365d74739ac4a"
+            }
+          ],
+          "evidence_sha256": {
+            "authored.json": "2f76b932ae145bf7a442b18cae73a91348a610bad3bf9d9945b43f0c39144f8d",
+            "av-44100-authored.f32": "e46708f59bddf7a59776cc012b8a33c639b53d5b22cbe5f32cad56204dce502e",
+            "av-44100-authored.rgba": "f06f032cb0a2423717e9e7bc5f3774092d76d93fb69382381c5a9567c67ad7fb",
+            "av-44100-decoded.f32": "517cc162ce46d36f87f38f8e51eef32adfaa5afb1bd474e96686ccf0adaf3fd6",
+            "av-44100-decoded.rgba": "0ed73a73a705f72d96984c958816e39173decc9ae54276254eb4c89adea1fd63",
+            "av-44100-ffprobe.json": "33e221d30e7ef3c8501e60441bb5b5b32a0a997c020c1a18a3d3c97664cd302f",
+            "av-44100.mp4": "4de4baa05753cc165780ad90ebcbb0950917b3fc95a44e81569823189ac5b2b0",
+            "av-48000-authored.f32": "4595e40fecb1984de5e0171bdafba01afafffd1265179b10a1eb89f52ed94fcf",
+            "av-48000-authored.rgba": "f06f032cb0a2423717e9e7bc5f3774092d76d93fb69382381c5a9567c67ad7fb",
+            "av-48000-decoded.f32": "7d6b8d58a28173425ff87b121720a95c37d4182f4ffb5706e2a3b77005cd4b05",
+            "av-48000-decoded.rgba": "0ed73a73a705f72d96984c958816e39173decc9ae54276254eb4c89adea1fd63",
+            "av-48000-ffprobe.json": "ea18ac06848e6dd72a5ef94d9d94cd1297d91a9fdf131716e7fb9611ae81bd4b",
+            "av-48000.mp4": "b34c45b767abdee03b2a8cfbf8fd8752d05c856bbc7b278404aeae20e9bcb9a1",
+            "stride-authored.f32": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stride-authored.rgba": "3dbf9fbe019617b7aec46baa7c0a86f49a89884fab1ac7731e044f5895acceaf",
+            "stride-decoded.rgba": "b5e492f889cf269a319abddc96ab6e743d3e1fc6ecb5835be6ca0c30e193157a",
+            "stride-ffprobe.json": "53c4d34b417e8dd08ab101375f5bbabc548d2fc0ef96950de1e9ef803be9f6a6",
+            "stride.mp4": "2864a0fa1327aae5296cbf2f995526ebeb26706b29d833622ca365d74739ac4a",
+            "video-authored.f32": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "video-authored.rgba": "f06f032cb0a2423717e9e7bc5f3774092d76d93fb69382381c5a9567c67ad7fb",
+            "video-decoded.rgba": "0ed73a73a705f72d96984c958816e39173decc9ae54276254eb4c89adea1fd63",
+            "video-ffprobe.json": "65d3067336eaaf3de662cf74d992dcbeda8bb2163b66d85071920efc4b05a28d",
+            "video.mp4": "baadd1f4dde4c7d045a7d9c0f6285a21163102745f7a0a4b1c68a1a3c100ab98"
+          },
+          "independent_cli_decode": true,
+          "physical_capture": false
+        },
+        "profile": "headless",
+        "link_mode": "Monolithic",
+        "passed": 38,
+        "recast_sdk": {
+          "headers": {
+            "Recast.h": "f211442f0160c88b8a8e6a1c4d63e2120c6ff4c1d84454d299a5a0eba059f5c9",
+            "RecastAlloc.h": "29738a8e6b8da8359c119d20768f77fe60b797c6924a6f421c1c6810145967c9",
+            "RecastAssert.h": "1a967733f4b51558ace6abd313b0063b8a3a660729b773bb754ab93f9ae87292",
+            "RecastDebugDraw.h": "3a0acd5a6d78c3819ab51aa0b657000756c0cda86bc6592f3e1972669149bb6a",
+            "RecastDump.h": "851967e30eedcde9f344589d7b91e0faeaa7e6923ed55e5564335ed4dfa5ee7c"
+          },
+          "library": "libRecast.so.1.6.0debian0",
+          "library_sha256": "bb44b69208262559c17fdedd6041d2a173cbd59c36c347949deaa145236e27f7",
+          "native_execution": false,
+          "package": "librecast-dev",
+          "version": "1.6.0+dfsg-3"
+        },
+        "ffmpeg_sdk": {
+          "components": {
+            "libavcodec": {
+              "library": "libavcodec.so.62.11.100",
+              "sha256": "17e718d5f4fe2289c61b04ef0e4462cf50542a340ddc8c1bb16524503d721a8d",
+              "version": "62.11.100"
+            },
+            "libavformat": {
+              "library": "libavformat.so.62.3.100",
+              "sha256": "bc8e35d422afa7f0b6b3396843ee29c2c406d18b6a23945da1d0f9ffa8a65d24",
+              "version": "62.3.100"
+            },
+            "libavutil": {
+              "library": "libavutil.so.60.8.100",
+              "sha256": "083199e7859f6af790bdbc013cfce77fa1be1c138a15038c624aebcb2048534e",
+              "version": "60.8.100"
+            },
+            "libswscale": {
+              "library": "libswscale.so.9.1.100",
+              "sha256": "1b128ae71434c15a1fb2435263dce0c68e4192e9f27d889ece691ce2f7100c1e",
+              "version": "9.1.100"
+            }
+          },
+          "native_execution": false
+        },
+        "paragraph_sdk": {
+          "components": {
+            "icu-i18n": {
+              "library": "libicui18n.so.78.2",
+              "sha256": "bdfb9c9556fd0352279cc0ffe97efc70dc98db8eb1048194fb777b7b00b6a069",
+              "version": "78.2"
+            },
+            "icu-uc": {
+              "library": "libicuuc.so.78.2",
+              "sha256": "6dbe66eb96bf73b2d7bc4f1d3181df2c7f139fc2115851460ff09762e1e0185c",
+              "version": "78.2"
+            }
+          },
+          "fonts": {
+            "DejaVuSans.ttf": "b4c632e3cdf9acc7f28758fb5a323c8524d7fc6660d46904d9b6cbe2809c419c",
+            "DejaVuSerif.ttf": "a52c2a69dfc93d0b511b98c1019a57eb3d6a62d328bdf1387f00851b02e3a315"
+          },
+          "native_execution": false
+        },
+        "skipped": 0,
+        "failed": 0,
+        "errors": 0,
+        "artifact_id": "15850570606",
+        "artifact_zip_sha256": "ffaf14732616c3d29239351700e81b5735c7af1076bd3116ecfc3c6efbb861da",
+        "evidence_sha256": {
+          "cloud-headless/cloud-acceptance/encoder/authored.json": "2f76b932ae145bf7a442b18cae73a91348a610bad3bf9d9945b43f0c39144f8d",
+          "cloud-headless/cloud-acceptance/encoder/av-44100-ffprobe.json": "33e221d30e7ef3c8501e60441bb5b5b32a0a997c020c1a18a3d3c97664cd302f",
+          "cloud-headless/cloud-acceptance/encoder/av-48000-ffprobe.json": "ea18ac06848e6dd72a5ef94d9d94cd1297d91a9fdf131716e7fb9611ae81bd4b",
+          "cloud-headless/cloud-acceptance/encoder/manifest.json": "922a7aca780173bff471542c50cb5dee8771efd803503e4acc39fa63a75cd2ec",
+          "cloud-headless/cloud-acceptance/encoder/stride-ffprobe.json": "53c4d34b417e8dd08ab101375f5bbabc548d2fc0ef96950de1e9ef803be9f6a6",
+          "cloud-headless/cloud-acceptance/encoder/video-ffprobe.json": "65d3067336eaaf3de662cf74d992dcbeda8bb2163b66d85071920efc4b05a28d",
+          "cloud-headless/cloud-acceptance/ffmpeg-sdk.json": "c4df80e79e03d86e47e3d8db9cbc1aea8afff0fc8bb560de41ebfbb5b1997b6d",
+          "cloud-headless/cloud-acceptance/headless.json": "7cfd1b0e7456ffee435507e47f26294a4da1ee7ec025067f7390c44f1ae0370e",
+          "cloud-headless/cloud-acceptance/headless.xml": "bae654d8623a7c0c15635ef920c7d3bf51052b3a2a23db62581fc6050a8db9cf",
+          "cloud-headless/cloud-acceptance/onnx-sdk.json": "d2962287db82bc3a28e9a4a316f6bee475dbf036c0f7c60526192a0dcb9cd3ec",
+          "cloud-headless/cloud-acceptance/paragraph-sdk.json": "f2d3f06a4d1cf973568fdc9caad3568fa626fe7782cee914af31f8069a925c89",
+          "cloud-headless/cloud-acceptance/recast-sdk.json": "53b31e94850f56a9c5cfc033935a88b34ff4c88a1763042b81ee8c41ee5e5d5f"
+        }
+      },
+      {
+        "capture_encoder": {
+          "full_test_log_sha256": "7d6b8d58a28173425ff87b121720a95c37d4182f4ffb5706e2a3b77005cd4b05",
+          "proof_output_source": "cloud-headless/Testing/Temporary/LastTest.log",
+          "cases": [
+            {
+              "name": "video",
+              "width": 64,
+              "height": 48,
+              "fps": 8,
+              "frames": 8,
+              "rate": 0,
+              "channels": 0,
+              "samples": 0,
+              "video_encoder": "libx264",
+              "audio_encoder": "",
+              "pixel_mae": 1.0126139322916667,
+              "audio_rmse": null,
+              "mp4_sha256": "44f08fe2b4d647f4b998fc5786b19f4b67063508a72bebd98c88da9fc2827f8d"
+            },
+            {
+              "name": "av-44100",
+              "width": 64,
+              "height": 48,
+              "fps": 8,
+              "frames": 8,
+              "rate": 44100,
+              "channels": 1,
+              "samples": 44100,
+              "video_encoder": "libx264",
+              "audio_encoder": "aac",
+              "pixel_mae": 1.0126139322916667,
+              "audio_rmse": 0.0031116053094825853,
+              "mp4_sha256": "e7781eb2b1bb70c9b8d401002ec7f361a2a15a030ead22f7422838d6365ea576"
+            },
+            {
+              "name": "av-48000",
+              "width": 64,
+              "height": 48,
+              "fps": 8,
+              "frames": 8,
+              "rate": 48000,
+              "channels": 2,
+              "samples": 48000,
+              "video_encoder": "libx264",
+              "audio_encoder": "aac",
+              "pixel_mae": 1.0126139322916667,
+              "audio_rmse": 0.007250648886158316,
+              "mp4_sha256": "76d409275f539db1fd06189b132a2095e9bac64997811be2666138f374a95c91"
+            },
+            {
+              "name": "stride",
+              "width": 66,
+              "height": 50,
+              "fps": 8,
+              "frames": 8,
+              "rate": 0,
+              "channels": 0,
+              "samples": 0,
+              "video_encoder": "libx264",
+              "audio_encoder": "",
+              "pixel_mae": 0.9397348484848485,
+              "audio_rmse": null,
+              "mp4_sha256": "2fc8d64dae34bd4a7cd3d47d7e6a715a1cf9a7729d017309c370348cf87d86ee"
+            }
+          ],
+          "evidence_sha256": {
+            "authored.json": "2f76b932ae145bf7a442b18cae73a91348a610bad3bf9d9945b43f0c39144f8d",
+            "av-44100-authored.f32": "e46708f59bddf7a59776cc012b8a33c639b53d5b22cbe5f32cad56204dce502e",
+            "av-44100-authored.rgba": "f06f032cb0a2423717e9e7bc5f3774092d76d93fb69382381c5a9567c67ad7fb",
+            "av-44100-decoded.f32": "517cc162ce46d36f87f38f8e51eef32adfaa5afb1bd474e96686ccf0adaf3fd6",
+            "av-44100-decoded.rgba": "0ed73a73a705f72d96984c958816e39173decc9ae54276254eb4c89adea1fd63",
+            "av-44100-ffprobe.json": "cff052de2b0772116dcc45ab78dcf93f64e928ad1f1ef364d6579837b92b3f75",
+            "av-44100.mp4": "e7781eb2b1bb70c9b8d401002ec7f361a2a15a030ead22f7422838d6365ea576",
+            "av-48000-authored.f32": "4595e40fecb1984de5e0171bdafba01afafffd1265179b10a1eb89f52ed94fcf",
+            "av-48000-authored.rgba": "f06f032cb0a2423717e9e7bc5f3774092d76d93fb69382381c5a9567c67ad7fb",
+            "av-48000-decoded.f32": "7d6b8d58a28173425ff87b121720a95c37d4182f4ffb5706e2a3b77005cd4b05",
+            "av-48000-decoded.rgba": "0ed73a73a705f72d96984c958816e39173decc9ae54276254eb4c89adea1fd63",
+            "av-48000-ffprobe.json": "40799ef8f20b222e8122ec55b32b34a2392087f1956bec59a22be7ea30dbbe1f",
+            "av-48000.mp4": "76d409275f539db1fd06189b132a2095e9bac64997811be2666138f374a95c91",
+            "stride-authored.f32": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stride-authored.rgba": "3dbf9fbe019617b7aec46baa7c0a86f49a89884fab1ac7731e044f5895acceaf",
+            "stride-decoded.rgba": "b5e492f889cf269a319abddc96ab6e743d3e1fc6ecb5835be6ca0c30e193157a",
+            "stride-ffprobe.json": "7d8c63cf2c9d559911808f09b07fa863ecc14cd82517d2f8275d83051be73b41",
+            "stride.mp4": "2fc8d64dae34bd4a7cd3d47d7e6a715a1cf9a7729d017309c370348cf87d86ee",
+            "video-authored.f32": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "video-authored.rgba": "f06f032cb0a2423717e9e7bc5f3774092d76d93fb69382381c5a9567c67ad7fb",
+            "video-decoded.rgba": "0ed73a73a705f72d96984c958816e39173decc9ae54276254eb4c89adea1fd63",
+            "video-ffprobe.json": "82a617d238eefd82c3ecd8ef7c3602892e02db423bce12a5e1714de0877199d9",
+            "video.mp4": "44f08fe2b4d647f4b998fc5786b19f4b67063508a72bebd98c88da9fc2827f8d"
+          },
+          "independent_cli_decode": true,
+          "physical_capture": false
+        },
+        "profile": "headless",
+        "link_mode": "Modular",
+        "passed": 38,
+        "recast_sdk": {
+          "headers": {
+            "Recast.h": "f211442f0160c88b8a8e6a1c4d63e2120c6ff4c1d84454d299a5a0eba059f5c9",
+            "RecastAlloc.h": "29738a8e6b8da8359c119d20768f77fe60b797c6924a6f421c1c6810145967c9",
+            "RecastAssert.h": "1a967733f4b51558ace6abd313b0063b8a3a660729b773bb754ab93f9ae87292",
+            "RecastDebugDraw.h": "3a0acd5a6d78c3819ab51aa0b657000756c0cda86bc6592f3e1972669149bb6a",
+            "RecastDump.h": "851967e30eedcde9f344589d7b91e0faeaa7e6923ed55e5564335ed4dfa5ee7c"
+          },
+          "library": "libRecast.so.1.6.0debian0",
+          "library_sha256": "bb44b69208262559c17fdedd6041d2a173cbd59c36c347949deaa145236e27f7",
+          "native_execution": false,
+          "package": "librecast-dev",
+          "version": "1.6.0+dfsg-3"
+        },
+        "ffmpeg_sdk": {
+          "components": {
+            "libavcodec": {
+              "library": "libavcodec.so.62.11.100",
+              "sha256": "17e718d5f4fe2289c61b04ef0e4462cf50542a340ddc8c1bb16524503d721a8d",
+              "version": "62.11.100"
+            },
+            "libavformat": {
+              "library": "libavformat.so.62.3.100",
+              "sha256": "bc8e35d422afa7f0b6b3396843ee29c2c406d18b6a23945da1d0f9ffa8a65d24",
+              "version": "62.3.100"
+            },
+            "libavutil": {
+              "library": "libavutil.so.60.8.100",
+              "sha256": "083199e7859f6af790bdbc013cfce77fa1be1c138a15038c624aebcb2048534e",
+              "version": "60.8.100"
+            },
+            "libswscale": {
+              "library": "libswscale.so.9.1.100",
+              "sha256": "1b128ae71434c15a1fb2435263dce0c68e4192e9f27d889ece691ce2f7100c1e",
+              "version": "9.1.100"
+            }
+          },
+          "native_execution": false
+        },
+        "paragraph_sdk": {
+          "components": {
+            "icu-i18n": {
+              "library": "libicui18n.so.78.2",
+              "sha256": "bdfb9c9556fd0352279cc0ffe97efc70dc98db8eb1048194fb777b7b00b6a069",
+              "version": "78.2"
+            },
+            "icu-uc": {
+              "library": "libicuuc.so.78.2",
+              "sha256": "6dbe66eb96bf73b2d7bc4f1d3181df2c7f139fc2115851460ff09762e1e0185c",
+              "version": "78.2"
+            }
+          },
+          "fonts": {
+            "DejaVuSans.ttf": "b4c632e3cdf9acc7f28758fb5a323c8524d7fc6660d46904d9b6cbe2809c419c",
+            "DejaVuSerif.ttf": "a52c2a69dfc93d0b511b98c1019a57eb3d6a62d328bdf1387f00851b02e3a315"
+          },
+          "native_execution": false
+        },
+        "skipped": 0,
+        "failed": 0,
+        "errors": 0,
+        "artifact_id": "15849895526",
+        "artifact_zip_sha256": "a0adad68545dac2d69649f387cb98e24c1912cb3af915998eb71cad691f8f350",
+        "evidence_sha256": {
+          "cloud-headless/cloud-acceptance/encoder/authored.json": "2f76b932ae145bf7a442b18cae73a91348a610bad3bf9d9945b43f0c39144f8d",
+          "cloud-headless/cloud-acceptance/encoder/av-44100-ffprobe.json": "cff052de2b0772116dcc45ab78dcf93f64e928ad1f1ef364d6579837b92b3f75",
+          "cloud-headless/cloud-acceptance/encoder/av-48000-ffprobe.json": "40799ef8f20b222e8122ec55b32b34a2392087f1956bec59a22be7ea30dbbe1f",
+          "cloud-headless/cloud-acceptance/encoder/manifest.json": "ed5f513e9086486d3eb7b9b1cb7bd23a569ca6eba6445ab94ac1da5f8c94f750",
+          "cloud-headless/cloud-acceptance/encoder/stride-ffprobe.json": "7d8c63cf2c9d559911808f09b07fa863ecc14cd82517d2f8275d83051be73b41",
+          "cloud-headless/cloud-acceptance/encoder/video-ffprobe.json": "82a617d238eefd82c3ecd8ef7c3602892e02db423bce12a5e1714de0877199d9",
+          "cloud-headless/cloud-acceptance/ffmpeg-sdk.json": "c4df80e79e03d86e47e3d8db9cbc1aea8afff0fc8bb560de41ebfbb5b1997b6d",
+          "cloud-headless/cloud-acceptance/headless.json": "c69649037c3f2f689c197adfdc679cdfaba18b690c8173c0a963f5510e5b49da",
+          "cloud-headless/cloud-acceptance/headless.xml": "1c75ba405d7b94cff63caac1db7e287845f47618fe88181e6aa441f7af21007a",
+          "cloud-headless/cloud-acceptance/onnx-sdk.json": "d2962287db82bc3a28e9a4a316f6bee475dbf036c0f7c60526192a0dcb9cd3ec",
+          "cloud-headless/cloud-acceptance/paragraph-sdk.json": "f2d3f06a4d1cf973568fdc9caad3568fa626fe7782cee914af31f8069a925c89",
+          "cloud-headless/cloud-acceptance/recast-sdk.json": "53b31e94850f56a9c5cfc033935a88b34ff4c88a1763042b81ee8c41ee5e5d5f"
+        }
+      },
+      {
+        "capture_encoder": {
+          "full_test_log_sha256": "7d6b8d58a28173425ff87b121720a95c37d4182f4ffb5706e2a3b77005cd4b05",
+          "proof_output_source": "cloud-client/Testing/Temporary/LastTest.log",
+          "cases": [
+            {
+              "name": "video",
+              "width": 64,
+              "height": 48,
+              "fps": 8,
+              "frames": 8,
+              "rate": 0,
+              "channels": 0,
+              "samples": 0,
+              "video_encoder": "libx264",
+              "audio_encoder": "",
+              "pixel_mae": 1.0126139322916667,
+              "audio_rmse": null,
+              "mp4_sha256": "baadd1f4dde4c7d045a7d9c0f6285a21163102745f7a0a4b1c68a1a3c100ab98"
+            },
+            {
+              "name": "av-44100",
+              "width": 64,
+              "height": 48,
+              "fps": 8,
+              "frames": 8,
+              "rate": 44100,
+              "channels": 1,
+              "samples": 44100,
+              "video_encoder": "libx264",
+              "audio_encoder": "aac",
+              "pixel_mae": 1.0126139322916667,
+              "audio_rmse": 0.0031116053094825853,
+              "mp4_sha256": "4de4baa05753cc165780ad90ebcbb0950917b3fc95a44e81569823189ac5b2b0"
+            },
+            {
+              "name": "av-48000",
+              "width": 64,
+              "height": 48,
+              "fps": 8,
+              "frames": 8,
+              "rate": 48000,
+              "channels": 2,
+              "samples": 48000,
+              "video_encoder": "libx264",
+              "audio_encoder": "aac",
+              "pixel_mae": 1.0126139322916667,
+              "audio_rmse": 0.007250648886158316,
+              "mp4_sha256": "b34c45b767abdee03b2a8cfbf8fd8752d05c856bbc7b278404aeae20e9bcb9a1"
+            },
+            {
+              "name": "stride",
+              "width": 66,
+              "height": 50,
+              "fps": 8,
+              "frames": 8,
+              "rate": 0,
+              "channels": 0,
+              "samples": 0,
+              "video_encoder": "libx264",
+              "audio_encoder": "",
+              "pixel_mae": 0.9397348484848485,
+              "audio_rmse": null,
+              "mp4_sha256": "2864a0fa1327aae5296cbf2f995526ebeb26706b29d833622ca365d74739ac4a"
+            }
+          ],
+          "evidence_sha256": {
+            "authored.json": "2f76b932ae145bf7a442b18cae73a91348a610bad3bf9d9945b43f0c39144f8d",
+            "av-44100-authored.f32": "e46708f59bddf7a59776cc012b8a33c639b53d5b22cbe5f32cad56204dce502e",
+            "av-44100-authored.rgba": "f06f032cb0a2423717e9e7bc5f3774092d76d93fb69382381c5a9567c67ad7fb",
+            "av-44100-decoded.f32": "517cc162ce46d36f87f38f8e51eef32adfaa5afb1bd474e96686ccf0adaf3fd6",
+            "av-44100-decoded.rgba": "0ed73a73a705f72d96984c958816e39173decc9ae54276254eb4c89adea1fd63",
+            "av-44100-ffprobe.json": "11377dc6c467fef8f75eb355e1f2884c6bc9376fd459112d9c1d9a3b683296d0",
+            "av-44100.mp4": "4de4baa05753cc165780ad90ebcbb0950917b3fc95a44e81569823189ac5b2b0",
+            "av-48000-authored.f32": "4595e40fecb1984de5e0171bdafba01afafffd1265179b10a1eb89f52ed94fcf",
+            "av-48000-authored.rgba": "f06f032cb0a2423717e9e7bc5f3774092d76d93fb69382381c5a9567c67ad7fb",
+            "av-48000-decoded.f32": "7d6b8d58a28173425ff87b121720a95c37d4182f4ffb5706e2a3b77005cd4b05",
+            "av-48000-decoded.rgba": "0ed73a73a705f72d96984c958816e39173decc9ae54276254eb4c89adea1fd63",
+            "av-48000-ffprobe.json": "4158a3770b2fbf9cbe55120a5460b652f2fe5e567412771b6ed44160fe452983",
+            "av-48000.mp4": "b34c45b767abdee03b2a8cfbf8fd8752d05c856bbc7b278404aeae20e9bcb9a1",
+            "stride-authored.f32": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stride-authored.rgba": "3dbf9fbe019617b7aec46baa7c0a86f49a89884fab1ac7731e044f5895acceaf",
+            "stride-decoded.rgba": "b5e492f889cf269a319abddc96ab6e743d3e1fc6ecb5835be6ca0c30e193157a",
+            "stride-ffprobe.json": "f12cc52c383d8992319916e67c25bc8f23cde38da76341a0864dc5ccaf988cb0",
+            "stride.mp4": "2864a0fa1327aae5296cbf2f995526ebeb26706b29d833622ca365d74739ac4a",
+            "video-authored.f32": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "video-authored.rgba": "f06f032cb0a2423717e9e7bc5f3774092d76d93fb69382381c5a9567c67ad7fb",
+            "video-decoded.rgba": "0ed73a73a705f72d96984c958816e39173decc9ae54276254eb4c89adea1fd63",
+            "video-ffprobe.json": "6ab392b4caebe26e0be90be61633244eb8faa9fadb698d77b16a341c1ce5a2cb",
+            "video.mp4": "baadd1f4dde4c7d045a7d9c0f6285a21163102745f7a0a4b1c68a1a3c100ab98"
+          },
+          "independent_cli_decode": true,
+          "physical_capture": false
+        },
+        "profile": "client",
+        "link_mode": "Modular",
+        "passed": 80,
+        "recast_sdk": {
+          "headers": {
+            "Recast.h": "f211442f0160c88b8a8e6a1c4d63e2120c6ff4c1d84454d299a5a0eba059f5c9",
+            "RecastAlloc.h": "29738a8e6b8da8359c119d20768f77fe60b797c6924a6f421c1c6810145967c9",
+            "RecastAssert.h": "1a967733f4b51558ace6abd313b0063b8a3a660729b773bb754ab93f9ae87292",
+            "RecastDebugDraw.h": "3a0acd5a6d78c3819ab51aa0b657000756c0cda86bc6592f3e1972669149bb6a",
+            "RecastDump.h": "851967e30eedcde9f344589d7b91e0faeaa7e6923ed55e5564335ed4dfa5ee7c"
+          },
+          "library": "libRecast.so.1.6.0debian0",
+          "library_sha256": "bb44b69208262559c17fdedd6041d2a173cbd59c36c347949deaa145236e27f7",
+          "native_execution": false,
+          "package": "librecast-dev",
+          "version": "1.6.0+dfsg-3"
+        },
+        "ffmpeg_sdk": {
+          "components": {
+            "libavcodec": {
+              "library": "libavcodec.so.62.11.100",
+              "sha256": "17e718d5f4fe2289c61b04ef0e4462cf50542a340ddc8c1bb16524503d721a8d",
+              "version": "62.11.100"
+            },
+            "libavformat": {
+              "library": "libavformat.so.62.3.100",
+              "sha256": "bc8e35d422afa7f0b6b3396843ee29c2c406d18b6a23945da1d0f9ffa8a65d24",
+              "version": "62.3.100"
+            },
+            "libavutil": {
+              "library": "libavutil.so.60.8.100",
+              "sha256": "083199e7859f6af790bdbc013cfce77fa1be1c138a15038c624aebcb2048534e",
+              "version": "60.8.100"
+            },
+            "libswscale": {
+              "library": "libswscale.so.9.1.100",
+              "sha256": "1b128ae71434c15a1fb2435263dce0c68e4192e9f27d889ece691ce2f7100c1e",
+              "version": "9.1.100"
+            }
+          },
+          "native_execution": false
+        },
+        "paragraph_sdk": {
+          "components": {
+            "icu-i18n": {
+              "library": "libicui18n.so.78.2",
+              "sha256": "bdfb9c9556fd0352279cc0ffe97efc70dc98db8eb1048194fb777b7b00b6a069",
+              "version": "78.2"
+            },
+            "icu-uc": {
+              "library": "libicuuc.so.78.2",
+              "sha256": "6dbe66eb96bf73b2d7bc4f1d3181df2c7f139fc2115851460ff09762e1e0185c",
+              "version": "78.2"
+            }
+          },
+          "fonts": {
+            "DejaVuSans.ttf": "b4c632e3cdf9acc7f28758fb5a323c8524d7fc6660d46904d9b6cbe2809c419c",
+            "DejaVuSerif.ttf": "a52c2a69dfc93d0b511b98c1019a57eb3d6a62d328bdf1387f00851b02e3a315"
+          },
+          "native_execution": false
+        },
+        "skipped": 0,
+        "failed": 0,
+        "errors": 0,
+        "artifact_id": "15849366621",
+        "artifact_zip_sha256": "5fd245f22f39b32834f7304e2d1fbb39e59c404052f2942310bcb9334aaf22bd",
+        "evidence_sha256": {
+          "cloud-client/cloud-acceptance/client.json": "4eaa9bb3dd47fb456c352843ac721c9f2b7a11bd5a03128dd822f7cf9e598b8e",
+          "cloud-client/cloud-acceptance/client.xml": "6a06c38513f998f8bc520f8859c9e4d44db64673e44fd5e665e8dbffa7519db0",
+          "cloud-client/cloud-acceptance/encoder/authored.json": "2f76b932ae145bf7a442b18cae73a91348a610bad3bf9d9945b43f0c39144f8d",
+          "cloud-client/cloud-acceptance/encoder/av-44100-ffprobe.json": "11377dc6c467fef8f75eb355e1f2884c6bc9376fd459112d9c1d9a3b683296d0",
+          "cloud-client/cloud-acceptance/encoder/av-48000-ffprobe.json": "4158a3770b2fbf9cbe55120a5460b652f2fe5e567412771b6ed44160fe452983",
+          "cloud-client/cloud-acceptance/encoder/manifest.json": "fe4916d519b7278290451a2e10a1b1718ea70f759e0f1806a192bfc6eaf01187",
+          "cloud-client/cloud-acceptance/encoder/stride-ffprobe.json": "f12cc52c383d8992319916e67c25bc8f23cde38da76341a0864dc5ccaf988cb0",
+          "cloud-client/cloud-acceptance/encoder/video-ffprobe.json": "6ab392b4caebe26e0be90be61633244eb8faa9fadb698d77b16a341c1ce5a2cb",
+          "cloud-client/cloud-acceptance/ffmpeg-sdk.json": "c4df80e79e03d86e47e3d8db9cbc1aea8afff0fc8bb560de41ebfbb5b1997b6d",
+          "cloud-client/cloud-acceptance/onnx-sdk.json": "d2962287db82bc3a28e9a4a316f6bee475dbf036c0f7c60526192a0dcb9cd3ec",
+          "cloud-client/cloud-acceptance/paragraph-sdk.json": "f2d3f06a4d1cf973568fdc9caad3568fa626fe7782cee914af31f8069a925c89",
+          "cloud-client/cloud-acceptance/recast-sdk.json": "53b31e94850f56a9c5cfc033935a88b34ff4c88a1763042b81ee8c41ee5e5d5f",
+          "cloud-client-off/stripping.json": "172ccfa4cf0b76b4d7db0c51b269af98680e467f4b99709e8827b231060982bb",
+          "cloud-client-off/targets.txt": "cb85c6d93496f7f1291b7da8bd5b86e20ab901efcdd8d79e96d613cead7bd671"
+        }
+      },
+      {
+        "capture_encoder": {
+          "full_test_log_sha256": "7d6b8d58a28173425ff87b121720a95c37d4182f4ffb5706e2a3b77005cd4b05",
+          "proof_output_source": "cloud-client/Testing/Temporary/LastTest.log",
+          "cases": [
+            {
+              "name": "video",
+              "width": 64,
+              "height": 48,
+              "fps": 8,
+              "frames": 8,
+              "rate": 0,
+              "channels": 0,
+              "samples": 0,
+              "video_encoder": "libx264",
+              "audio_encoder": "",
+              "pixel_mae": 1.0126139322916667,
+              "audio_rmse": null,
+              "mp4_sha256": "baadd1f4dde4c7d045a7d9c0f6285a21163102745f7a0a4b1c68a1a3c100ab98"
+            },
+            {
+              "name": "av-44100",
+              "width": 64,
+              "height": 48,
+              "fps": 8,
+              "frames": 8,
+              "rate": 44100,
+              "channels": 1,
+              "samples": 44100,
+              "video_encoder": "libx264",
+              "audio_encoder": "aac",
+              "pixel_mae": 1.0126139322916667,
+              "audio_rmse": 0.0031116053094825853,
+              "mp4_sha256": "4de4baa05753cc165780ad90ebcbb0950917b3fc95a44e81569823189ac5b2b0"
+            },
+            {
+              "name": "av-48000",
+              "width": 64,
+              "height": 48,
+              "fps": 8,
+              "frames": 8,
+              "rate": 48000,
+              "channels": 2,
+              "samples": 48000,
+              "video_encoder": "libx264",
+              "audio_encoder": "aac",
+              "pixel_mae": 1.0126139322916667,
+              "audio_rmse": 0.007250648886158316,
+              "mp4_sha256": "b34c45b767abdee03b2a8cfbf8fd8752d05c856bbc7b278404aeae20e9bcb9a1"
+            },
+            {
+              "name": "stride",
+              "width": 66,
+              "height": 50,
+              "fps": 8,
+              "frames": 8,
+              "rate": 0,
+              "channels": 0,
+              "samples": 0,
+              "video_encoder": "libx264",
+              "audio_encoder": "",
+              "pixel_mae": 0.9397348484848485,
+              "audio_rmse": null,
+              "mp4_sha256": "2864a0fa1327aae5296cbf2f995526ebeb26706b29d833622ca365d74739ac4a"
+            }
+          ],
+          "evidence_sha256": {
+            "authored.json": "2f76b932ae145bf7a442b18cae73a91348a610bad3bf9d9945b43f0c39144f8d",
+            "av-44100-authored.f32": "e46708f59bddf7a59776cc012b8a33c639b53d5b22cbe5f32cad56204dce502e",
+            "av-44100-authored.rgba": "f06f032cb0a2423717e9e7bc5f3774092d76d93fb69382381c5a9567c67ad7fb",
+            "av-44100-decoded.f32": "517cc162ce46d36f87f38f8e51eef32adfaa5afb1bd474e96686ccf0adaf3fd6",
+            "av-44100-decoded.rgba": "0ed73a73a705f72d96984c958816e39173decc9ae54276254eb4c89adea1fd63",
+            "av-44100-ffprobe.json": "11377dc6c467fef8f75eb355e1f2884c6bc9376fd459112d9c1d9a3b683296d0",
+            "av-44100.mp4": "4de4baa05753cc165780ad90ebcbb0950917b3fc95a44e81569823189ac5b2b0",
+            "av-48000-authored.f32": "4595e40fecb1984de5e0171bdafba01afafffd1265179b10a1eb89f52ed94fcf",
+            "av-48000-authored.rgba": "f06f032cb0a2423717e9e7bc5f3774092d76d93fb69382381c5a9567c67ad7fb",
+            "av-48000-decoded.f32": "7d6b8d58a28173425ff87b121720a95c37d4182f4ffb5706e2a3b77005cd4b05",
+            "av-48000-decoded.rgba": "0ed73a73a705f72d96984c958816e39173decc9ae54276254eb4c89adea1fd63",
+            "av-48000-ffprobe.json": "4158a3770b2fbf9cbe55120a5460b652f2fe5e567412771b6ed44160fe452983",
+            "av-48000.mp4": "b34c45b767abdee03b2a8cfbf8fd8752d05c856bbc7b278404aeae20e9bcb9a1",
+            "stride-authored.f32": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stride-authored.rgba": "3dbf9fbe019617b7aec46baa7c0a86f49a89884fab1ac7731e044f5895acceaf",
+            "stride-decoded.rgba": "b5e492f889cf269a319abddc96ab6e743d3e1fc6ecb5835be6ca0c30e193157a",
+            "stride-ffprobe.json": "f12cc52c383d8992319916e67c25bc8f23cde38da76341a0864dc5ccaf988cb0",
+            "stride.mp4": "2864a0fa1327aae5296cbf2f995526ebeb26706b29d833622ca365d74739ac4a",
+            "video-authored.f32": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "video-authored.rgba": "f06f032cb0a2423717e9e7bc5f3774092d76d93fb69382381c5a9567c67ad7fb",
+            "video-decoded.rgba": "0ed73a73a705f72d96984c958816e39173decc9ae54276254eb4c89adea1fd63",
+            "video-ffprobe.json": "6ab392b4caebe26e0be90be61633244eb8faa9fadb698d77b16a341c1ce5a2cb",
+            "video.mp4": "baadd1f4dde4c7d045a7d9c0f6285a21163102745f7a0a4b1c68a1a3c100ab98"
+          },
+          "independent_cli_decode": true,
+          "physical_capture": false
+        },
+        "profile": "client",
+        "link_mode": "Monolithic",
+        "passed": 80,
+        "recast_sdk": {
+          "headers": {
+            "Recast.h": "f211442f0160c88b8a8e6a1c4d63e2120c6ff4c1d84454d299a5a0eba059f5c9",
+            "RecastAlloc.h": "29738a8e6b8da8359c119d20768f77fe60b797c6924a6f421c1c6810145967c9",
+            "RecastAssert.h": "1a967733f4b51558ace6abd313b0063b8a3a660729b773bb754ab93f9ae87292",
+            "RecastDebugDraw.h": "3a0acd5a6d78c3819ab51aa0b657000756c0cda86bc6592f3e1972669149bb6a",
+            "RecastDump.h": "851967e30eedcde9f344589d7b91e0faeaa7e6923ed55e5564335ed4dfa5ee7c"
+          },
+          "library": "libRecast.so.1.6.0debian0",
+          "library_sha256": "bb44b69208262559c17fdedd6041d2a173cbd59c36c347949deaa145236e27f7",
+          "native_execution": false,
+          "package": "librecast-dev",
+          "version": "1.6.0+dfsg-3"
+        },
+        "ffmpeg_sdk": {
+          "components": {
+            "libavcodec": {
+              "library": "libavcodec.so.62.11.100",
+              "sha256": "17e718d5f4fe2289c61b04ef0e4462cf50542a340ddc8c1bb16524503d721a8d",
+              "version": "62.11.100"
+            },
+            "libavformat": {
+              "library": "libavformat.so.62.3.100",
+              "sha256": "bc8e35d422afa7f0b6b3396843ee29c2c406d18b6a23945da1d0f9ffa8a65d24",
+              "version": "62.3.100"
+            },
+            "libavutil": {
+              "library": "libavutil.so.60.8.100",
+              "sha256": "083199e7859f6af790bdbc013cfce77fa1be1c138a15038c624aebcb2048534e",
+              "version": "60.8.100"
+            },
+            "libswscale": {
+              "library": "libswscale.so.9.1.100",
+              "sha256": "1b128ae71434c15a1fb2435263dce0c68e4192e9f27d889ece691ce2f7100c1e",
+              "version": "9.1.100"
+            }
+          },
+          "native_execution": false
+        },
+        "paragraph_sdk": {
+          "components": {
+            "icu-i18n": {
+              "library": "libicui18n.so.78.2",
+              "sha256": "bdfb9c9556fd0352279cc0ffe97efc70dc98db8eb1048194fb777b7b00b6a069",
+              "version": "78.2"
+            },
+            "icu-uc": {
+              "library": "libicuuc.so.78.2",
+              "sha256": "6dbe66eb96bf73b2d7bc4f1d3181df2c7f139fc2115851460ff09762e1e0185c",
+              "version": "78.2"
+            }
+          },
+          "fonts": {
+            "DejaVuSans.ttf": "b4c632e3cdf9acc7f28758fb5a323c8524d7fc6660d46904d9b6cbe2809c419c",
+            "DejaVuSerif.ttf": "a52c2a69dfc93d0b511b98c1019a57eb3d6a62d328bdf1387f00851b02e3a315"
+          },
+          "native_execution": false
+        },
+        "skipped": 0,
+        "failed": 0,
+        "errors": 0,
+        "artifact_id": "15848812002",
+        "artifact_zip_sha256": "709abd2f35616c94589c4fbaa9a918cdbe15dfb15e95f72001f669eacbe9bae5",
+        "evidence_sha256": {
+          "cloud-client/cloud-acceptance/client.json": "dd4652d6bcc5ced326c2b71ea82ef604fdbc9ce820247c6b172985205df7e58a",
+          "cloud-client/cloud-acceptance/client.xml": "089c17b988c64a78c082358777c6391e8c9cbd5056f799364937f1f31925f25f",
+          "cloud-client/cloud-acceptance/encoder/authored.json": "2f76b932ae145bf7a442b18cae73a91348a610bad3bf9d9945b43f0c39144f8d",
+          "cloud-client/cloud-acceptance/encoder/av-44100-ffprobe.json": "11377dc6c467fef8f75eb355e1f2884c6bc9376fd459112d9c1d9a3b683296d0",
+          "cloud-client/cloud-acceptance/encoder/av-48000-ffprobe.json": "4158a3770b2fbf9cbe55120a5460b652f2fe5e567412771b6ed44160fe452983",
+          "cloud-client/cloud-acceptance/encoder/manifest.json": "fe4916d519b7278290451a2e10a1b1718ea70f759e0f1806a192bfc6eaf01187",
+          "cloud-client/cloud-acceptance/encoder/stride-ffprobe.json": "f12cc52c383d8992319916e67c25bc8f23cde38da76341a0864dc5ccaf988cb0",
+          "cloud-client/cloud-acceptance/encoder/video-ffprobe.json": "6ab392b4caebe26e0be90be61633244eb8faa9fadb698d77b16a341c1ce5a2cb",
+          "cloud-client/cloud-acceptance/ffmpeg-sdk.json": "c4df80e79e03d86e47e3d8db9cbc1aea8afff0fc8bb560de41ebfbb5b1997b6d",
+          "cloud-client/cloud-acceptance/onnx-sdk.json": "d2962287db82bc3a28e9a4a316f6bee475dbf036c0f7c60526192a0dcb9cd3ec",
+          "cloud-client/cloud-acceptance/paragraph-sdk.json": "f2d3f06a4d1cf973568fdc9caad3568fa626fe7782cee914af31f8069a925c89",
+          "cloud-client/cloud-acceptance/recast-sdk.json": "53b31e94850f56a9c5cfc033935a88b34ff4c88a1763042b81ee8c41ee5e5d5f",
+          "cloud-client-off/stripping.json": "172ccfa4cf0b76b4d7db0c51b269af98680e467f4b99709e8827b231060982bb",
+          "cloud-client-off/targets.txt": "493aa21238250139dc8ac896da11846c3eea64688cd57d72d2de0efbfddbabb6"
+        }
+      }
+    ],
+    "total_passed": 236,
+    "full_v2_accepted": false,
+    "continuous_24h": false,
+    "non_linux_accepted": false,
+    "run_url": "https://github.com/jimlee1972/Nexora/actions/runs/47348668579",
+    "implementation_pr": "https://github.com/jimlee1972/Nexora/pull/899",
+    "onnx_sdk": {
+      "version": "1.23.2",
+      "source": "https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime/1.23.2/microsoft.ml.onnxruntime.1.23.2.nupkg",
+      "archive_sha256": "25fe172f7fcdf34f2b5b02c8b997f6b88abc282956849d4af4335af23d0c4e4a",
+      "runtime": "linux-x64-cpu",
+      "files": {
+        "include/onnxruntime_cxx_api.h": "1d19d099c8f891240a4ca2227a1d643c5ddf73968c4250bb85cd043ad7a9f297",
+        "include/onnxruntime_cxx_inline.h": "43a2853da0dd640433afea92ed350f46cd2a208790e20bccd7c7ba02f9c36116",
+        "include/onnxruntime_c_api.h": "820cc6c379d259045d96dcce9d30f2505fdb31ba526e294a283083d015914466",
+        "include/onnxruntime_ep_c_api.h": "d0b1fbec98ad50d900dcc97ca081b34df6a0b6ba70a155b36563f9fee7018340",
+        "include/onnxruntime_ep_device_ep_metadata_keys.h": "033e6371b8fe6ff486fd50a5a3844211325050bcede153adefdbf159974a83a0",
+        "include/onnxruntime_float16.h": "f6885fe69ca80eb9c46f2f0b951138bbef81646407705fdf2d6c23aa50ce632e",
+        "include/cpu_provider_factory.h": "e2f658eeace78d79a8df82f233dcdeea135db498a77766156054bfc0d1d06c21",
+        "lib/libonnxruntime.so.1": "13ab8084954fa4a47c777880180b90810d6020f021441395712b48a75b74c68b",
+        "lib/libonnxruntime_providers_shared.so": "086ec1d5388f64153d9c63470d126693db9a182c8ce236d3a1119068471b8a0d",
+        "LICENSE": "c250d6278f0b47a6439fb7592b08b58a55eb9f535aa49a1db63211c3f982b674"
+      },
+      "native_execution": false
+    },
+    "verification_scope": "Actual owning unaltered NPS1 pair GPU pose packet marker both clients and updated nine source graphs allfour; retained actual Core-only libx264/AAC/MP4 CPU, copied Core epoch/cancellation/limit/teardown,4 independent CLI clip/pixel/PCM/PTS/nonaligned-source and12 optional/shared/missing-SDK graph proofs allfour; retained actual gated-worker/latest-goal/epoch/deny-all-action/failure-cache/64-ticket/remove-readd/backpressure/motor/teardown goal marker both clients; retained actual owning surface-to-character follower Core/files/L-corner/real-collision/readiness/epoch/retirement/atomic marker both clients and8 configured source graphs allfour; retained actual closed3D whole-face/chord blockers, atomic/detour/link/Core-stale/streamed-epochs marker allfour and Runtime geometry-ready/stale/retirement marker both clients; retained actual exact-seam/fractional/sloped/stacked/area-boundary/order/32-cell/Core-stream/epoch atlas marker allfour and actual Runtime mapped-ready seam-retirement marker both clients; retained actual native Recast geometry/agent/capacity/Core/file/streamed query marker and actual SDK header/library hashes in all four profiles; retained actual C1 retarget analytic/derivative/moving-target/collision/hold/replay proof marker in both clients; retained per-agent action/cost/canonical snapshot and exact-policy Runtime proof markers; retained off-mesh graph/action/snapshot and actual Runtime residency proof markers; retained AAC sample-reference and actual HTTP/mixer proof markers; four downloaded exact-source/recipe/test-name JSON+JUnit sets, actual ONNX/FFmpeg/ICU/font SDK identities and actual codec/ICU process versions; client optional-module stripping"
+  },
+  "focused_gpu_pose_sampling": {
+    "run": 47348668579,
+    "source_sha": "81356b76d8a28ba07b3c82a18cc9ddb1a099dcb6",
+    "recipe_sha256": "b394fea28ba37317158c796f399455e3aadb0d1178440c908c914cb66a067fd1",
+    "source_sha256": "67990c284eb68ca32fcaae117b999e6fcf96f593b0bf2a1cabb58a7d1f02903f",
+    "abi_sha256": "42484745274b46a420a07430c9bdc26e50782c51a43c7c8ea8c0781624cc0c49",
+    "verified_profiles": [
+      {
+        "host": "linux",
+        "role": "native",
+        "link_mode": "Monolithic",
+        "passed": 8,
+        "skipped": 0,
+        "failed": 0,
+        "errors": 0,
+        "artifact_id": "15849446230",
+        "artifact_zip_sha256": "4b7f9311840e3d1e1a0941df416ef98c914af7ea5c812523a45ab26b31461cae",
+        "summary": {
+          "schema_version": 1,
+          "source_sha": "81356b76d8a28ba07b3c82a18cc9ddb1a099dcb6",
+          "recipe_sha256": "b394fea28ba37317158c796f399455e3aadb0d1178440c908c914cb66a067fd1",
+          "role": "native",
+          "host": "linux",
+          "link_mode": "Monolithic",
+          "tests": [
+            "gpu_skinning.packet",
+            "gpu_skinning.native_compute",
+            "build.shader_contract",
+            "renderer.contracts",
+            "renderer.modern_compute_fallback",
+            "renderer.v2_gpu_driven",
+            "gpu_skinning.pose_packet",
+            "gpu_skinning.pose_native"
+          ],
+          "status": "passed_selected_current_source_profile",
+          "native_gpu_executed": true,
+          "metal_gpu_executed": false,
+          "metal_shader_compiled_offline": false,
+          "metal_sdk_version": null,
+          "physical_performance_accepted": false,
+          "full_v2_accepted": false,
+          "native": {
+            "backend": 2,
+            "software": 1,
+            "vendor": 65541,
+            "device": 0,
+            "driver": 109060100,
+            "oracle_cases": 7,
+            "guard_cases": 6,
+            "dispatches": 13
+          },
+          "sdk": {
+            "slang_version": "2026.18",
+            "compiler_version": "2026.18",
+            "compiler_sha256": "bc1ec292e314038aad3a88938365a7b7098a58b4e0e7e6f9367624724ed2fd2c",
+            "archive": "slang-2026.18-linux-x86_64.tar.gz",
+            "archive_sha256": "03acde8d19ad17f7b94312078ed945bed554a220feff084898a1bc94a9c998f5",
+            "gpu_execution": false
+          },
+          "shader_artifacts": {
+            "spv": {
+              "bytes": 19024,
+              "sha256": "657a171e10630109bcc88a723fd5e29494510b96c6d41959202b8f258c5b5782"
+            },
+            "metal": {
+              "bytes": 14297,
+              "sha256": "191e28e213c0502d18caab5e86cd51eac02f8da126ba5b0c2ed6911d2dd2d057"
+            }
+          },
+          "pose_sampling": {
+            "native": {
+              "backend": 2,
+              "software": 1,
+              "oracle_cases": 40,
+              "guard_cases": 12,
+              "dispatches": 52
+            },
+            "shader_artifacts": {
+              "spv": {
+                "bytes": 15124,
+                "sha256": "6573cc7408a7b0a3112d5c416edf2681a7bef9ae58bd610116bac1ca7418d7d4"
+              },
+              "metal": {
+                "bytes": 13230,
+                "sha256": "0135ed82d9e7189df8c474bd4903e8c4e353679b1049c9c60c9070fdfd5655e9"
+              }
+            },
+            "source_sha256": "bfc330eca0ccb1a4d91e45ad43ba696e15c5d71b59ecd923eb827ca5324e22b3",
+            "abi_sha256": "ec42e7b6bfab4e13e834a39ab432440037eff29279bccd8dc8a4ba828d17ae00"
+          },
+          "source_sha256": "67990c284eb68ca32fcaae117b999e6fcf96f593b0bf2a1cabb58a7d1f02903f",
+          "abi_sha256": "42484745274b46a420a07430c9bdc26e50782c51a43c7c8ea8c0781624cc0c49"
+        },
+        "evidence_sha256": {
+          "skinning-acceptance/sdk.json": "a7d3716507d333b9e5ef05ebd18071f8637b230c36edbaacd2f2e7fe45901e64",
+          "skinning-acceptance/summary.json": "1ccd7b8003925715982f3a75f1fc51d37820dd002f4c5cba1d2f628131fd3eba",
+          "skinning-acceptance/tests.xml": "2f9023cf6988a215a052227b9a2d9b41ea9f40282be4b1bd49b2749d86072034",
+          "Shaders/ComputePoseSampling.metal": "0135ed82d9e7189df8c474bd4903e8c4e353679b1049c9c60c9070fdfd5655e9",
+          "Shaders/ComputePoseSampling.spv": "6573cc7408a7b0a3112d5c416edf2681a7bef9ae58bd610116bac1ca7418d7d4",
+          "Shaders/ComputeSkinning.metal": "191e28e213c0502d18caab5e86cd51eac02f8da126ba5b0c2ed6911d2dd2d057",
+          "Shaders/ComputeSkinning.spv": "657a171e10630109bcc88a723fd5e29494510b96c6d41959202b8f258c5b5782"
+        }
+      },
+      {
+        "host": "win32",
+        "role": "native",
+        "link_mode": "Monolithic",
+        "passed": 8,
+        "skipped": 0,
+        "failed": 0,
+        "errors": 0,
+        "artifact_id": "15849166553",
+        "artifact_zip_sha256": "e875a7edb058d0141bc1d4d61248dd594eba0b101cf402e6636d29a913b7364a",
+        "summary": {
+          "schema_version": 1,
+          "source_sha": "81356b76d8a28ba07b3c82a18cc9ddb1a099dcb6",
+          "recipe_sha256": "ace25cb57d40a7a953ab989a125228f3df011bc8b7e42ac71854f55eb6bc4373",
+          "role": "native",
+          "host": "win32",
+          "link_mode": "Monolithic",
+          "tests": [
+            "gpu_skinning.packet",
+            "gpu_skinning.native_compute",
+            "build.shader_contract",
+            "renderer.contracts",
+            "renderer.modern_compute_fallback",
+            "renderer.v2_gpu_driven",
+            "gpu_skinning.pose_packet",
+            "gpu_skinning.pose_native"
+          ],
+          "status": "passed_selected_current_source_profile",
+          "native_gpu_executed": true,
+          "metal_gpu_executed": false,
+          "metal_shader_compiled_offline": false,
+          "metal_sdk_version": null,
+          "physical_performance_accepted": false,
+          "full_v2_accepted": false,
+          "native": {
+            "backend": 1,
+            "software": 1,
+            "vendor": 5140,
+            "device": 140,
+            "driver": 2814751477629808,
+            "oracle_cases": 7,
+            "guard_cases": 6,
+            "dispatches": 13
+          },
+          "sdk": {
+            "slang_version": "2026.18",
+            "compiler_version": "2026.18",
+            "compiler_sha256": "6d485000fabbb84f305ac06aacb9a32d8896b939a08c48f0dc9d1c77b529eaff",
+            "archive": "slang-2026.18-windows-x86_64.zip",
+            "archive_sha256": "6ffa4827b519fd0a85b38407049d87ab0c1f045fe2289cb1e6831f965169f8a1",
+            "gpu_execution": false
+          },
+          "shader_artifacts": {
+            "spv": {
+              "bytes": 19024,
+              "sha256": "657a171e10630109bcc88a723fd5e29494510b96c6d41959202b8f258c5b5782"
+            },
+            "metal": {
+              "bytes": 15398,
+              "sha256": "020bb06e48cae07b85988786941372dcc7bf4182669b5e2732005389d01c6182"
+            },
+            "dxil": {
+              "bytes": 9080,
+              "sha256": "9786daa3d597a9026793cf1c3a3a6dec92ca7e62455b6206e02ae31753915f14"
+            }
+          },
+          "pose_sampling": {
+            "native": {
+              "backend": 1,
+              "software": 1,
+              "oracle_cases": 40,
+              "guard_cases": 12,
+              "dispatches": 52
+            },
+            "shader_artifacts": {
+              "spv": {
+                "bytes": 15124,
+                "sha256": "6573cc7408a7b0a3112d5c416edf2681a7bef9ae58bd610116bac1ca7418d7d4"
+              },
+              "metal": {
+                "bytes": 14245,
+                "sha256": "c5bd29c34fdb1223e240a3050acf47db8fa7f5a2dd0d9068706a965ac3760a7f"
+              },
+              "dxil": {
+                "bytes": 6352,
+                "sha256": "e74fc46c7808b721261b2aeab94acc94601b870710dc3e5e9a4f5fdaf67b11af"
+              }
+            },
+            "source_sha256": "56a75aea31f11effe976f1bb8a95d61fc787ed7a8edf0a904e99a7b04799f0f4",
+            "abi_sha256": "58cc8c4f36fa0ebdc757075b0a82899909fcc867a1063ae4372ca3d4dfbefa4e"
+          },
+          "source_sha256": "8930d17cb503869f48a71e784459090ec40c70119ad6a3c3d0d6caaa8a883bd8",
+          "abi_sha256": "d1263b07d438c87799fa34a1a574b27db92a0d1969a9c5d232c22cabac1a513f"
+        },
+        "evidence_sha256": {
+          "skinning-acceptance/sdk.json": "937a425dc390e5319a59ed1c142dc5042b89ee84ab62163d1d23d39b45c917c2",
+          "skinning-acceptance/summary.json": "61b57a63f1ea37cd67062cb631289fc130c9cdd0634407eb87c661b366cf2770",
+          "skinning-acceptance/tests.xml": "b53dfa6a729c6db7f2550e1487d5d7bf29688ca58de48c510608456f3947a989",
+          "Shaders/ComputePoseSampling.dxil": "e74fc46c7808b721261b2aeab94acc94601b870710dc3e5e9a4f5fdaf67b11af",
+          "Shaders/ComputePoseSampling.metal": "c5bd29c34fdb1223e240a3050acf47db8fa7f5a2dd0d9068706a965ac3760a7f",
+          "Shaders/ComputePoseSampling.spv": "6573cc7408a7b0a3112d5c416edf2681a7bef9ae58bd610116bac1ca7418d7d4",
+          "Shaders/ComputeSkinning.dxil": "9786daa3d597a9026793cf1c3a3a6dec92ca7e62455b6206e02ae31753915f14",
+          "Shaders/ComputeSkinning.metal": "020bb06e48cae07b85988786941372dcc7bf4182669b5e2732005389d01c6182",
+          "Shaders/ComputeSkinning.spv": "657a171e10630109bcc88a723fd5e29494510b96c6d41959202b8f258c5b5782"
+        }
+      },
+      {
+        "host": "darwin",
+        "role": "metal-compile",
+        "link_mode": "Modular",
+        "passed": 3,
+        "skipped": 0,
+        "failed": 0,
+        "errors": 0,
+        "artifact_id": "15848946474",
+        "artifact_zip_sha256": "34208d6cccdd554e4b295a027dadd2dc9da01b4a64cd9354d2c0cba47d79bcda",
+        "summary": {
+          "schema_version": 1,
+          "source_sha": "81356b76d8a28ba07b3c82a18cc9ddb1a099dcb6",
+          "recipe_sha256": "b394fea28ba37317158c796f399455e3aadb0d1178440c908c914cb66a067fd1",
+          "role": "metal-compile",
+          "host": "darwin",
+          "link_mode": "Modular",
+          "tests": [
+            "gpu_skinning.packet",
+            "build.shader_contract",
+            "gpu_skinning.pose_packet"
+          ],
+          "status": "passed_selected_current_source_profile",
+          "native_gpu_executed": false,
+          "metal_gpu_executed": false,
+          "metal_shader_compiled_offline": true,
+          "metal_sdk_version": "26.5",
+          "physical_performance_accepted": false,
+          "full_v2_accepted": false,
+          "native": null,
+          "sdk": {
+            "slang_version": "2026.18",
+            "compiler_version": "2026.18",
+            "compiler_sha256": "e1ab08030b348c38949dfe3325fd64f55a0e708e4e00391161c3a916cb41e660",
+            "archive": "slang-2026.18-macos-aarch64.tar.gz",
+            "archive_sha256": "59833c5cfa12aad72c6fbad9cfcc06be8781ecd58c5983e6c79425e819e16bb2",
+            "gpu_execution": false
+          },
+          "shader_artifacts": {
+            "spv": {
+              "bytes": 19024,
+              "sha256": "4513e8834597e09896da9ad10ba1ae947bc45c3ed7a2ee887db0cdc04c0de276"
+            },
+            "metal": {
+              "bytes": 14298,
+              "sha256": "f974f258d344cba7661b23c68252f189c8240a60378fa20a18488fbfc7c04b11"
+            },
+            "air": {
+              "bytes": 9040,
+              "sha256": "6aa93e0aa11e8a5922ddd55ffd1cac95c7489eb8f33bc399153a7fd336119f0a"
+            }
+          },
+          "pose_sampling": {
+            "native": null,
+            "shader_artifacts": {
+              "spv": {
+                "bytes": 15124,
+                "sha256": "6573cc7408a7b0a3112d5c416edf2681a7bef9ae58bd610116bac1ca7418d7d4"
+              },
+              "metal": {
+                "bytes": 13231,
+                "sha256": "f61347cb0d0c5c71bba92ea0d90b4f67213eef4c168b2fa40657e5788a815387"
+              },
+              "air": {
+                "bytes": 8240,
+                "sha256": "c36f48a7bab60aa9aa3e48e82a538d630b105400c87ad5088869347200c6aba7"
+              }
+            },
+            "source_sha256": "bfc330eca0ccb1a4d91e45ad43ba696e15c5d71b59ecd923eb827ca5324e22b3",
+            "abi_sha256": "ec42e7b6bfab4e13e834a39ab432440037eff29279bccd8dc8a4ba828d17ae00"
+          },
+          "source_sha256": "67990c284eb68ca32fcaae117b999e6fcf96f593b0bf2a1cabb58a7d1f02903f",
+          "abi_sha256": "42484745274b46a420a07430c9bdc26e50782c51a43c7c8ea8c0781624cc0c49"
+        },
+        "evidence_sha256": {
+          "skinning-acceptance/metal-sdk-version.txt": "25205f2e2f02dc71036ee827e19c49b893b231a3d1af240e35a3ac55aa8cdcb6",
+          "skinning-acceptance/sdk.json": "3a408db69483e1c04d5d1b9c3f93d72443abf3735750a5bf006fa21ab04aea55",
+          "skinning-acceptance/summary.json": "315b25dd81cba13bf1b8b8bba528070a1ef3a378dc2058127282319d4821025c",
+          "skinning-acceptance/tests.xml": "0c6237dca83ddf6ef2e2d1cdb2355808f43bee3c114640a164859b1dbfa457d8",
+          "Shaders/ComputePoseSampling.air": "c36f48a7bab60aa9aa3e48e82a538d630b105400c87ad5088869347200c6aba7",
+          "Shaders/ComputePoseSampling.metal": "f61347cb0d0c5c71bba92ea0d90b4f67213eef4c168b2fa40657e5788a815387",
+          "Shaders/ComputePoseSampling.spv": "6573cc7408a7b0a3112d5c416edf2681a7bef9ae58bd610116bac1ca7418d7d4",
+          "Shaders/ComputeSkinning.air": "6aa93e0aa11e8a5922ddd55ffd1cac95c7489eb8f33bc399153a7fd336119f0a",
+          "Shaders/ComputeSkinning.metal": "f974f258d344cba7661b23c68252f189c8240a60378fa20a18488fbfc7c04b11",
+          "Shaders/ComputeSkinning.spv": "4513e8834597e09896da9ad10ba1ae947bc45c3ed7a2ee887db0cdc04c0de276"
+        }
+      },
+      {
+        "host": "win32",
+        "role": "native",
+        "link_mode": "Modular",
+        "passed": 8,
+        "skipped": 0,
+        "failed": 0,
+        "errors": 0,
+        "artifact_id": "15848838918",
+        "artifact_zip_sha256": "4a100f012bfbc2c0c2459de28bb4ce2166a56d5f0e57b831fd644631b766475e",
+        "summary": {
+          "schema_version": 1,
+          "source_sha": "81356b76d8a28ba07b3c82a18cc9ddb1a099dcb6",
+          "recipe_sha256": "ace25cb57d40a7a953ab989a125228f3df011bc8b7e42ac71854f55eb6bc4373",
+          "role": "native",
+          "host": "win32",
+          "link_mode": "Modular",
+          "tests": [
+            "gpu_skinning.packet",
+            "gpu_skinning.native_compute",
+            "build.shader_contract",
+            "renderer.contracts",
+            "renderer.modern_compute_fallback",
+            "renderer.v2_gpu_driven",
+            "gpu_skinning.pose_packet",
+            "gpu_skinning.pose_native"
+          ],
+          "status": "passed_selected_current_source_profile",
+          "native_gpu_executed": true,
+          "metal_gpu_executed": false,
+          "metal_shader_compiled_offline": false,
+          "metal_sdk_version": null,
+          "physical_performance_accepted": false,
+          "full_v2_accepted": false,
+          "native": {
+            "backend": 1,
+            "software": 1,
+            "vendor": 5140,
+            "device": 140,
+            "driver": 2814751477629808,
+            "oracle_cases": 7,
+            "guard_cases": 6,
+            "dispatches": 13
+          },
+          "sdk": {
+            "slang_version": "2026.18",
+            "compiler_version": "2026.18",
+            "compiler_sha256": "6d485000fabbb84f305ac06aacb9a32d8896b939a08c48f0dc9d1c77b529eaff",
+            "archive": "slang-2026.18-windows-x86_64.zip",
+            "archive_sha256": "6ffa4827b519fd0a85b38407049d87ab0c1f045fe2289cb1e6831f965169f8a1",
+            "gpu_execution": false
+          },
+          "shader_artifacts": {
+            "spv": {
+              "bytes": 19024,
+              "sha256": "657a171e10630109bcc88a723fd5e29494510b96c6d41959202b8f258c5b5782"
+            },
+            "metal": {
+              "bytes": 15398,
+              "sha256": "020bb06e48cae07b85988786941372dcc7bf4182669b5e2732005389d01c6182"
+            },
+            "dxil": {
+              "bytes": 9080,
+              "sha256": "9786daa3d597a9026793cf1c3a3a6dec92ca7e62455b6206e02ae31753915f14"
+            }
+          },
+          "pose_sampling": {
+            "native": {
+              "backend": 1,
+              "software": 1,
+              "oracle_cases": 40,
+              "guard_cases": 12,
+              "dispatches": 52
+            },
+            "shader_artifacts": {
+              "spv": {
+                "bytes": 15124,
+                "sha256": "6573cc7408a7b0a3112d5c416edf2681a7bef9ae58bd610116bac1ca7418d7d4"
+              },
+              "metal": {
+                "bytes": 14245,
+                "sha256": "c5bd29c34fdb1223e240a3050acf47db8fa7f5a2dd0d9068706a965ac3760a7f"
+              },
+              "dxil": {
+                "bytes": 6352,
+                "sha256": "e74fc46c7808b721261b2aeab94acc94601b870710dc3e5e9a4f5fdaf67b11af"
+              }
+            },
+            "source_sha256": "56a75aea31f11effe976f1bb8a95d61fc787ed7a8edf0a904e99a7b04799f0f4",
+            "abi_sha256": "58cc8c4f36fa0ebdc757075b0a82899909fcc867a1063ae4372ca3d4dfbefa4e"
+          },
+          "source_sha256": "8930d17cb503869f48a71e784459090ec40c70119ad6a3c3d0d6caaa8a883bd8",
+          "abi_sha256": "d1263b07d438c87799fa34a1a574b27db92a0d1969a9c5d232c22cabac1a513f"
+        },
+        "evidence_sha256": {
+          "skinning-acceptance/sdk.json": "937a425dc390e5319a59ed1c142dc5042b89ee84ab62163d1d23d39b45c917c2",
+          "skinning-acceptance/tests.xml": "a8f4b5d0f96b2dcd218b726a36732758bad476ddc93b13d7cb29138a5e31f1dd",
+          "skinning-acceptance/summary.json": "8193c65933f1b982aa71e0b27551efc3e17cf86ebfb67da780773e88f72a381e",
+          "Shaders/ComputePoseSampling.dxil": "e74fc46c7808b721261b2aeab94acc94601b870710dc3e5e9a4f5fdaf67b11af",
+          "Shaders/ComputePoseSampling.metal": "c5bd29c34fdb1223e240a3050acf47db8fa7f5a2dd0d9068706a965ac3760a7f",
+          "Shaders/ComputePoseSampling.spv": "6573cc7408a7b0a3112d5c416edf2681a7bef9ae58bd610116bac1ca7418d7d4",
+          "Shaders/ComputeSkinning.dxil": "9786daa3d597a9026793cf1c3a3a6dec92ca7e62455b6206e02ae31753915f14",
+          "Shaders/ComputeSkinning.metal": "020bb06e48cae07b85988786941372dcc7bf4182669b5e2732005389d01c6182",
+          "Shaders/ComputeSkinning.spv": "657a171e10630109bcc88a723fd5e29494510b96c6d41959202b8f258c5b5782"
+        }
+      },
+      {
+        "host": "linux",
+        "role": "native",
+        "link_mode": "Modular",
+        "passed": 8,
+        "skipped": 0,
+        "failed": 0,
+        "errors": 0,
+        "artifact_id": "15848631804",
+        "artifact_zip_sha256": "66c7ba0df1db3ba6922eb670d13af8a2642d73330c64c35bbfd1290d29e373e1",
+        "summary": {
+          "schema_version": 1,
+          "source_sha": "81356b76d8a28ba07b3c82a18cc9ddb1a099dcb6",
+          "recipe_sha256": "b394fea28ba37317158c796f399455e3aadb0d1178440c908c914cb66a067fd1",
+          "role": "native",
+          "host": "linux",
+          "link_mode": "Modular",
+          "tests": [
+            "gpu_skinning.packet",
+            "gpu_skinning.native_compute",
+            "build.shader_contract",
+            "renderer.contracts",
+            "renderer.modern_compute_fallback",
+            "renderer.v2_gpu_driven",
+            "gpu_skinning.pose_packet",
+            "gpu_skinning.pose_native"
+          ],
+          "status": "passed_selected_current_source_profile",
+          "native_gpu_executed": true,
+          "metal_gpu_executed": false,
+          "metal_shader_compiled_offline": false,
+          "metal_sdk_version": null,
+          "physical_performance_accepted": false,
+          "full_v2_accepted": false,
+          "native": {
+            "backend": 2,
+            "software": 1,
+            "vendor": 65541,
+            "device": 0,
+            "driver": 109060100,
+            "oracle_cases": 7,
+            "guard_cases": 6,
+            "dispatches": 13
+          },
+          "sdk": {
+            "slang_version": "2026.18",
+            "compiler_version": "2026.18",
+            "compiler_sha256": "bc1ec292e314038aad3a88938365a7b7098a58b4e0e7e6f9367624724ed2fd2c",
+            "archive": "slang-2026.18-linux-x86_64.tar.gz",
+            "archive_sha256": "03acde8d19ad17f7b94312078ed945bed554a220feff084898a1bc94a9c998f5",
+            "gpu_execution": false
+          },
+          "shader_artifacts": {
+            "spv": {
+              "bytes": 19024,
+              "sha256": "657a171e10630109bcc88a723fd5e29494510b96c6d41959202b8f258c5b5782"
+            },
+            "metal": {
+              "bytes": 14297,
+              "sha256": "191e28e213c0502d18caab5e86cd51eac02f8da126ba5b0c2ed6911d2dd2d057"
+            }
+          },
+          "pose_sampling": {
+            "native": {
+              "backend": 2,
+              "software": 1,
+              "oracle_cases": 40,
+              "guard_cases": 12,
+              "dispatches": 52
+            },
+            "shader_artifacts": {
+              "spv": {
+                "bytes": 15124,
+                "sha256": "6573cc7408a7b0a3112d5c416edf2681a7bef9ae58bd610116bac1ca7418d7d4"
+              },
+              "metal": {
+                "bytes": 13230,
+                "sha256": "0135ed82d9e7189df8c474bd4903e8c4e353679b1049c9c60c9070fdfd5655e9"
+              }
+            },
+            "source_sha256": "bfc330eca0ccb1a4d91e45ad43ba696e15c5d71b59ecd923eb827ca5324e22b3",
+            "abi_sha256": "ec42e7b6bfab4e13e834a39ab432440037eff29279bccd8dc8a4ba828d17ae00"
+          },
+          "source_sha256": "67990c284eb68ca32fcaae117b999e6fcf96f593b0bf2a1cabb58a7d1f02903f",
+          "abi_sha256": "42484745274b46a420a07430c9bdc26e50782c51a43c7c8ea8c0781624cc0c49"
+        },
+        "evidence_sha256": {
+          "skinning-acceptance/sdk.json": "a7d3716507d333b9e5ef05ebd18071f8637b230c36edbaacd2f2e7fe45901e64",
+          "skinning-acceptance/summary.json": "bb397635382e0801feb198b6804aa6c1ed3c5f05342b3202ebc0ac31ed951f22",
+          "skinning-acceptance/tests.xml": "64a7ece7cc397c4404be87fb6fde603bf315ab0815efb53135e1498c752323da",
+          "Shaders/ComputePoseSampling.metal": "0135ed82d9e7189df8c474bd4903e8c4e353679b1049c9c60c9070fdfd5655e9",
+          "Shaders/ComputePoseSampling.spv": "6573cc7408a7b0a3112d5c416edf2681a7bef9ae58bd610116bac1ca7418d7d4",
+          "Shaders/ComputeSkinning.metal": "191e28e213c0502d18caab5e86cd51eac02f8da126ba5b0c2ed6911d2dd2d057",
+          "Shaders/ComputeSkinning.spv": "657a171e10630109bcc88a723fd5e29494510b96c6d41959202b8f258c5b5782"
+        }
+      },
+      {
+        "host": "darwin",
+        "role": "metal-compile",
+        "link_mode": "Monolithic",
+        "passed": 3,
+        "skipped": 0,
+        "failed": 0,
+        "errors": 0,
+        "artifact_id": "15848117274",
+        "artifact_zip_sha256": "9a0084805e19609626ecb00fab8ca5080c870d64bd483549e85bf91a44af7af2",
+        "summary": {
+          "schema_version": 1,
+          "source_sha": "81356b76d8a28ba07b3c82a18cc9ddb1a099dcb6",
+          "recipe_sha256": "b394fea28ba37317158c796f399455e3aadb0d1178440c908c914cb66a067fd1",
+          "role": "metal-compile",
+          "host": "darwin",
+          "link_mode": "Monolithic",
+          "tests": [
+            "gpu_skinning.packet",
+            "build.shader_contract",
+            "gpu_skinning.pose_packet"
+          ],
+          "status": "passed_selected_current_source_profile",
+          "native_gpu_executed": false,
+          "metal_gpu_executed": false,
+          "metal_shader_compiled_offline": true,
+          "metal_sdk_version": "26.5",
+          "physical_performance_accepted": false,
+          "full_v2_accepted": false,
+          "native": null,
+          "sdk": {
+            "slang_version": "2026.18",
+            "compiler_version": "2026.18",
+            "compiler_sha256": "e1ab08030b348c38949dfe3325fd64f55a0e708e4e00391161c3a916cb41e660",
+            "archive": "slang-2026.18-macos-aarch64.tar.gz",
+            "archive_sha256": "59833c5cfa12aad72c6fbad9cfcc06be8781ecd58c5983e6c79425e819e16bb2",
+            "gpu_execution": false
+          },
+          "shader_artifacts": {
+            "spv": {
+              "bytes": 19024,
+              "sha256": "4513e8834597e09896da9ad10ba1ae947bc45c3ed7a2ee887db0cdc04c0de276"
+            },
+            "metal": {
+              "bytes": 14298,
+              "sha256": "f974f258d344cba7661b23c68252f189c8240a60378fa20a18488fbfc7c04b11"
+            },
+            "air": {
+              "bytes": 9056,
+              "sha256": "a5daf2eaa0e770c5d9fe04fd654d150ee0660245cd150f43defd059159cbfd91"
+            }
+          },
+          "pose_sampling": {
+            "native": null,
+            "shader_artifacts": {
+              "spv": {
+                "bytes": 15124,
+                "sha256": "6573cc7408a7b0a3112d5c416edf2681a7bef9ae58bd610116bac1ca7418d7d4"
+              },
+              "metal": {
+                "bytes": 13231,
+                "sha256": "f61347cb0d0c5c71bba92ea0d90b4f67213eef4c168b2fa40657e5788a815387"
+              },
+              "air": {
+                "bytes": 8240,
+                "sha256": "0383bb9186cb275dbe8a3d3c3f81c098603ed9083246d2969649f494d357c896"
+              }
+            },
+            "source_sha256": "bfc330eca0ccb1a4d91e45ad43ba696e15c5d71b59ecd923eb827ca5324e22b3",
+            "abi_sha256": "ec42e7b6bfab4e13e834a39ab432440037eff29279bccd8dc8a4ba828d17ae00"
+          },
+          "source_sha256": "67990c284eb68ca32fcaae117b999e6fcf96f593b0bf2a1cabb58a7d1f02903f",
+          "abi_sha256": "42484745274b46a420a07430c9bdc26e50782c51a43c7c8ea8c0781624cc0c49"
+        },
+        "evidence_sha256": {
+          "skinning-acceptance/metal-sdk-version.txt": "25205f2e2f02dc71036ee827e19c49b893b231a3d1af240e35a3ac55aa8cdcb6",
+          "skinning-acceptance/sdk.json": "3a408db69483e1c04d5d1b9c3f93d72443abf3735750a5bf006fa21ab04aea55",
+          "skinning-acceptance/summary.json": "94157d029e02fc89efb9100bf583f47ca618b11e7407f6f51f560eed82ade071",
+          "skinning-acceptance/tests.xml": "28fea1c964101c1d7de5b1f1477a8b9266e3349796b85e4c35f81e18d6add849",
+          "Shaders/ComputePoseSampling.air": "0383bb9186cb275dbe8a3d3c3f81c098603ed9083246d2969649f494d357c896",
+          "Shaders/ComputePoseSampling.metal": "f61347cb0d0c5c71bba92ea0d90b4f67213eef4c168b2fa40657e5788a815387",
+          "Shaders/ComputePoseSampling.spv": "6573cc7408a7b0a3112d5c416edf2681a7bef9ae58bd610116bac1ca7418d7d4",
+          "Shaders/ComputeSkinning.air": "a5daf2eaa0e770c5d9fe04fd654d150ee0660245cd150f43defd059159cbfd91",
+          "Shaders/ComputeSkinning.metal": "f974f258d344cba7661b23c68252f189c8240a60378fa20a18488fbfc7c04b11",
+          "Shaders/ComputeSkinning.spv": "4513e8834597e09896da9ad10ba1ae947bc45c3ed7a2ee887db0cdc04c0de276"
+        }
+      }
+    ],
+    "total_passed": 38,
+    "actual_native_gpu_profiles": 4,
+    "metal_gpu_accepted": false,
+    "physical_performance_accepted": false,
+    "full_v2_accepted": false,
+    "implementation_pr": "https://github.com/jimlee1972/Nexora/pull/899",
+    "run_url": "https://github.com/jimlee1972/Nexora/actions/runs/47348668579"
+  },
+  "actual_successful_jobs": [
+    {
+      "job_id": 145095003368,
+      "name": "acceptance (headless, Monolithic)",
+      "conclusion": "success"
+    },
+    {
+      "job_id": 145095003801,
+      "name": "acceptance (client, Modular)",
+      "conclusion": "success"
+    },
+    {
+      "job_id": 145095003851,
+      "name": "gpu-skinning / acceptance (windows, Monolithic)",
+      "conclusion": "success"
+    },
+    {
+      "job_id": 145095003856,
+      "name": "acceptance (client, Monolithic)",
+      "conclusion": "success"
+    },
+    {
+      "job_id": 145095003914,
+      "name": "gpu-skinning / acceptance (windows, Modular)",
+      "conclusion": "success"
+    },
+    {
+      "job_id": 145095003928,
+      "name": "gpu-skinning / acceptance (macos, Modular)",
+      "conclusion": "success"
+    },
+    {
+      "job_id": 145095003942,
+      "name": "gpu-skinning / acceptance (linux, Monolithic)",
+      "conclusion": "success"
+    },
+    {
+      "job_id": 145095003968,
+      "name": "acceptance (headless, Modular)",
+      "conclusion": "success"
+    },
+    {
+      "job_id": 145095004012,
+      "name": "gpu-skinning / acceptance (linux, Modular)",
+      "conclusion": "success"
+    },
+    {
+      "job_id": 145095004015,
+      "name": "gpu-skinning / acceptance (macos, Monolithic)",
+      "conclusion": "success"
+    }
+  ],
+  "unselected_jobs": [
+    {
+      "job_id": 145095005965,
+      "name": "native-2d-diagnostics",
+      "conclusion": "skipped"
+    }
+  ],
+  "checkout_hash_policy": "Exact Git LF bytes on Linux/macOS; deterministic LF-to-CRLF checkout bytes on Windows for both recipes/shader sources/ABIs. No other normalization.",
+  "scope": "Bounded local TRS sampling: unchanged compressed NPS1 bounds/two-frame pair,1..256 joints, actual native quantized decoding and shortest-arc interpolation.40 existing CPU-sampler comparisons and12 raw shader guards per native profile, canaries/flags and host buffer alias/size/revision/recreation/lifetime checks. Four native Vulkan/DX12 software profiles executed sampling/skinning; two macOS profiles compiled C++ and actual offline Apple Metal shaders, without Metal device execution.236 regular and38 focused cases passed; all prior234 regular regressions and nine updated optional graphs retained. No hierarchy/inverse-bind palette, GPU-only sampling-to-skinning/draw chain, pose blending/history/graph/retarget/root-motion authority, physical GPU/performance or full V2-M8/GFX acceptance.",
+  "metal_gpu_accepted": false,
+  "physical_performance_accepted": false,
+  "full_v2_accepted": false
+}

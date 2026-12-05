@@ -54,6 +54,35 @@
       ]
     },
     {
+      "name": "NavMeshCook",
+      "feature": "NEXORA_ENABLE_NAVMESH_COOK",
+      "dependencies": [
+        "AI"
+      ],
+      "external_dependencies": [
+        {
+          "package": "Recast",
+          "target": "Recast::Recast",
+          "provider": "SYSTEM"
+        }
+      ]
+    },
+    {
+      "name": "AIInference",
+      "feature": "NEXORA_ENABLE_AI_ONNX",
+      "dependencies": [
+        "AI"
+      ],
+      "external_dependencies": [
+        {
+          "package": "ONNXRuntime",
+          "target": "ONNXRuntime::CPU",
+          "minimum_version": "1.23.2",
+          "provider": "CPU"
+        }
+      ]
+    },
+    {
       "name": "Animation",
       "feature": "NEXORA_ENABLE_ANIMATION_V2",
       "dependencies": [
@@ -170,6 +199,22 @@
       "dependencies": [
         "Runtime",
         "AI"
+      ]
+    },
+    {
+      "name": "AnimationIntegration",
+      "feature": "NEXORA_ENABLE_ANIMATION_RUNTIME_BRIDGE",
+      "dependencies": [
+        "Animation",
+        "Runtime"
+      ]
+    },
+    {
+      "name": "NetworkIntegration",
+      "feature": "NEXORA_ENABLE_NETWORK_RUNTIME_BRIDGE",
+      "dependencies": [
+        "Network",
+        "Runtime"
       ]
     },
     {
@@ -291,6 +336,89 @@
       "dependencies": [
         "TwoD",
         "Core"
+      ]
+    },
+    {
+      "name": "MotionMatching",
+      "feature": "NEXORA_ENABLE_MOTION_MATCHING",
+      "dependencies": [
+        "Animation",
+        "PoseSearch"
+      ]
+    },
+    {
+      "name": "MediaDecoder",
+      "feature": "NEXORA_ENABLE_MEDIA_DECODER",
+      "dependencies": [
+        "MediaStreaming"
+      ],
+      "external_dependencies": [
+        {
+          "package": "FFmpeg",
+          "target": "FFmpeg::CPU",
+          "minimum_version": "5.0",
+          "provider": "SOFTWARE_H264"
+        }
+      ]
+    },
+    {
+      "name": "RuntimeTextLayout",
+      "feature": "NEXORA_ENABLE_RUNTIME_TEXT_LAYOUT",
+      "dependencies": [
+        "RuntimeText"
+      ],
+      "external_dependencies": [
+        {
+          "package": "ICU",
+          "target": "ICU::uc",
+          "minimum_version": "67.0",
+          "provider": "BIDI_SCRIPT_BREAK"
+        },
+        {
+          "package": "ICU",
+          "target": "ICU::i18n",
+          "minimum_version": "67.0",
+          "provider": "BIDI_SCRIPT_BREAK"
+        }
+      ]
+    },
+    {
+      "name": "AudioPlayback",
+      "feature": "NEXORA_ENABLE_AUDIO_PLAYBACK",
+      "dependencies": [
+        "Runtime",
+        "Core"
+      ]
+    },
+    {
+      "name": "GpuSkinning",
+      "feature": "NEXORA_ENABLE_GPU_SKINNING",
+      "dependencies": [
+        "Animation",
+        "RHI"
+      ]
+    },
+    {
+      "name": "MediaEncoder",
+      "feature": "NEXORA_ENABLE_MEDIA_ENCODER",
+      "dependencies": [
+        "Core"
+      ],
+      "external_dependencies": [
+        {
+          "package": "FFmpeg",
+          "target": "FFmpeg::CPU",
+          "minimum_version": "5.1",
+          "provider": "SOFTWARE_H264_AAC"
+        }
+      ]
+    },
+    {
+      "name": "MotionMatchingIntegration",
+      "feature": "NEXORA_ENABLE_MOTION_MATCHING_RUNTIME_BRIDGE",
+      "dependencies": [
+        "MotionMatching",
+        "Runtime"
       ]
     }
   ]

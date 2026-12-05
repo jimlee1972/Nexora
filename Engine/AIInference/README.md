@@ -1,0 +1,63 @@
+# Real CPU ONNX policy runtime
+
+`Nexora::AIInference` is optional (`NEXORA_ENABLE_AI_ONNX=OFF` by default) and links AI plus an
+explicit CPU ONNX Runtime SDK. AI keeps its Core-only dependency and no Runtime/Renderer linkage
+is introduced. The option works in client, Shipping Minimal/Full/Dedicated and renderer-free
+headless configurations. OFF omits the target, source and SDK discovery entirely; ON without a
+valid SDK fails configuration. External CPU SDK distribution remains a host/package responsibility.
+
+Set `NEXORA_ONNXRUNTIME_ROOT` to a consistent SDK with `include/onnxruntime_cxx_api.h` and
+`lib/onnxruntime` for the host platform. API23 or newer is required. The selected Linux cloud
+profile pins Microsoft's official `Microsoft.ML.OnnxRuntime` NuGet1.23.2 archive by SHA256.
+[The preparation script](../../Tools/AI/PrepareOnnxRuntime.py) verifies the archive before extracting
+only the Linux x64 CPU headers/libraries/license and records their hashes. It never runs binaries.
+The SONAME alias is supplied alongside the library. Engine Monolithic builds still use this
+external dynamic CPU SDK; this is not a fully static or GPU provider package.
+
+`CreateOnnxPolicyRuntime(model_bytes, config)` validates/copies an immutable policy ID/version,
+action table and model, then creates an actual ONNX session from memory. It requires exactly one
+float32 input `[dynamic_batch, observation_dimensions]` and one float32 output
+`[dynamic_batch, action_count]`. Both batch dimensions must be dynamic. Policy IDs are 1–128 bytes,
+without embedded NUL; versions are nonzero. Observation dimensions/action columns are 1–256;
+configured maximum batch is 1–1024 and maximum admitted model is at most64MiB. Each action ID must
+be nonzero/unique, direction/facing components finite within [-1,1], speed finite within [0,1000],
+and movement mode known. The host owns column meaning, coordinate axes and model/schema identity.
+Direction normalization remains a gameplay-consumer decision.
+
+Each evaluation requires nonzero distinct agent IDs, exact-width finite observations and a batch
+within the configured bound. It creates a real CPU float tensor, executes the supplied graph and
+validates actual output type/shape and every score before publishing. Each row selects the first
+maximum score in configured column order, including exact ties, and returns the corresponding
+common `AIAction` in input order. Scores are not assumed to be probabilities. Empty input publishes
+an empty Ready batch without calling ONNX. Failed input/output checks return Invalid; an ONNX run
+exception returns Unavailable. Existing output remains unchanged in either case. Standard allocation
+exceptions may propagate before publication. Failed creation returns null; the host chooses its
+existing common fallback when no model/session was admitted.
+
+Session execution is synchronous and sequential with one intra/inter-op thread, CPU provider only,
+no graph optimization, CPU arena or memory-pattern caching. No application jobs, model reload,
+network requests, filesystem model lookup, callbacks, world mutation or GPU work are added. Model
+and configuration storage outlive the session, and caller bytes may be released after creation.
+PolicyId borrows immutable storage until destruction. The object is caller-owned, externally
+synchronized and not thread-safe. Calls through the common driver/self-play path preserve gameplay
+control through AIAction rather than creating a second transform authority.
+
+The host must admit trusted models. Byte/IO/batch quotas do not sandbox arbitrary internal ONNX
+graph memory or computation, and inference cost remains model-dependent. Cross-platform bitwise
+score equality, GPU/mobile providers, trained model quality, production model
+signing/deployment and distributed training remain separate gates.
+
+✅ Selected Linux native acceptance passed at `27ca7485` across four profiles (114 required executions). See [source-bound graph, fallback and self-play evidence](../../Tests/AI/onnx-policy-validation.md).
+Fixture generation uses pinned [Python model tooling](../../Tools/AI/onnx-fixture-requirements.txt)
+only inside manually requested native CI. Production consumers with BUILD_TESTING=OFF need no
+Python ONNX package. For tests, install the pinned fixture requirements in an isolated virtualenv
+and explicitly pass `-DPython3_EXECUTABLE=<venv>/bin/python3`; changing PATH alone does not override
+a parent `Python3_ROOT_DIR`. The cloud workflow also retains each verified SDK receipt beside its
+native summary/JUnit. No SDK/model binary is committed to this repository.
+
+
+The Core-only [JobPolicyRuntime adapter](../AI/README.md#background-policy-inference-and-source-time)
+can exclusively own this synchronous session for background execution. Only the worker calls the
+session; observations/model ownership survive the owner and late results retain their capture tick.
+Epoch reset and bounded retirement suppress cancelled/replaced outputs without forcibly interrupting
+ONNX. ✅ Actual job tests passed in all four selected Linux profiles; see [native acceptance](../../Tests/AI/policy-jobs-validation.md).

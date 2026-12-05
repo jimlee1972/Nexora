@@ -5,6 +5,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <map>
 #include <memory>
 #include <optional>
 #include <span>
@@ -75,9 +76,34 @@ struct NavNode final {
   std::vector<NavNodeId> neighbours;
 };
 
+inline constexpr std::size_t MaximumNavigationActions = 64;
+inline constexpr std::size_t MaximumNavigationActionEdges = 512;
+inline constexpr double MaximumNavigationAdditionalCost = 1000000;
+struct NavigationActionCost final {
+  std::uint32_t action{};
+  double additional_cost{};
+};
+// Owning canonical value. Empty denies all actions; legacy queries omit this policy entirely.
+class NEXORA_AI_API NavigationTraversalPolicy final {
+public:
+  explicit NavigationTraversalPolicy(std::span<const NavigationActionCost> actions = {},
+                                     bool allow_unlisted = false);
+  [[nodiscard]] std::optional<double> ActionCost(std::uint32_t action) const noexcept;
+  bool operator==(const NavigationTraversalPolicy &) const = default;
+
+private:
+  std::map<std::uint32_t, double> actions_;
+  bool allow_unlisted_{};
+};
+struct NavigationActionEdge final {
+  NavNodeId from{}, to{};
+  std::uint32_t action{};
+  double additional_cost{};
+};
 struct NavigationPath final {
   std::vector<NavNodeId> nodes;
   std::uint64_t generation{};
+  std::optional<NavigationTraversalPolicy> traversal_policy{};
 };
 
 class NEXORA_AI_API HierarchicalNavigationWorld final {
@@ -89,15 +115,23 @@ public:
   // Complete region search keeps all reachable resident regions for fine routing (including
   // islands).
   bool ReplaceTopology(std::vector<NavRegion> regions, std::vector<NavNode> nodes,
-                       bool complete_region_search = true);
+                       bool complete_region_search = true,
+                       std::vector<NavigationActionEdge> action_edges = {});
   [[nodiscard]] std::optional<NavigationPath>
   FindPath(NavNodeId start, NavNodeId goal, const INavigationCostProvider *cost = nullptr) const;
+  [[nodiscard]] std::optional<NavigationPath>
+  FindPath(NavNodeId start, NavNodeId goal, const NavigationTraversalPolicy &policy,
+           const INavigationCostProvider *cost = nullptr) const;
   [[nodiscard]] std::uint64_t Generation() const noexcept { return generation_; }
   [[nodiscard]] const NavNode *FindNode(NavNodeId node) const;
 
 private:
+  [[nodiscard]] std::optional<NavigationPath>
+  FindPathImpl(NavNodeId start, NavNodeId goal, const INavigationCostProvider *cost,
+               const NavigationTraversalPolicy *policy) const;
   std::unordered_map<NavRegionId, NavRegion> regions_;
   std::unordered_map<NavNodeId, NavNode> nodes_;
+  std::map<std::pair<NavNodeId, NavNodeId>, NavigationActionEdge> action_edges_;
   std::uint64_t generation_{1};
   bool complete_region_search_{};
 };
@@ -145,6 +179,10 @@ public:
   [[nodiscard]] NavigationRequestId Submit(AgentId agent, NavNodeId start, NavNodeId goal,
                                            std::int32_t priority, std::uint64_t tick,
                                            std::uint64_t navigation_generation);
+  [[nodiscard]] NavigationRequestId Submit(AgentId agent, NavNodeId start, NavNodeId goal,
+                                           std::int32_t priority, std::uint64_t tick,
+                                           std::uint64_t navigation_generation,
+                                           const NavigationTraversalPolicy &policy);
   bool Cancel(NavigationRequestId id);
   std::size_t Process(const HierarchicalNavigationWorld &world, std::uint64_t tick,
                       const INavigationCostProvider *cost = nullptr);
@@ -163,6 +201,7 @@ private:
   struct Pending final {
     NavigationRequest request;
     bool cancelled{};
+    std::optional<NavigationTraversalPolicy> policy{};
   };
   struct InFlight final {
     NavigationRequest request;
@@ -173,6 +212,10 @@ private:
   };
 
   void SortPending(std::uint64_t tick);
+  NavigationRequestId SubmitOwned(AgentId agent, NavNodeId start, NavNodeId goal,
+                                  std::int32_t priority, std::uint64_t tick,
+                                  std::uint64_t navigation_generation,
+                                  std::optional<NavigationTraversalPolicy> policy);
 
   std::size_t budget_per_tick_{};
   NavigationRequestId next_id_{1};
@@ -297,6 +340,13 @@ struct PolicyObservation final {
 
 enum class PolicyEvaluationStatus : std::uint8_t { Ready, Deferred, Unavailable, Invalid };
 
+// Source observation time, not completion time. Epoch scopes cache/results across reset/rebind.
+struct PolicyEvaluation final {
+  PolicyEvaluationStatus status{PolicyEvaluationStatus::Unavailable};
+  std::optional<std::uint64_t> source_tick{};
+  std::uint64_t epoch{};
+};
+
 class NEXORA_AI_API IPolicyRuntime {
 public:
   virtual ~IPolicyRuntime() = default;
@@ -304,6 +354,9 @@ public:
   [[nodiscard]] virtual std::uint64_t PolicyVersion() const noexcept = 0;
   virtual PolicyEvaluationStatus Evaluate(std::span<const PolicyObservation> observations,
                                           std::vector<AIAction> &actions) = 0;
+  // Synchronous providers inherit a current-tick stamp; job providers preserve capture time.
+  virtual PolicyEvaluation EvaluateAt(std::span<const PolicyObservation> observations,
+                                      std::uint64_t tick, std::vector<AIAction> &actions);
 };
 
 struct PolicyBatchResult final {
@@ -311,6 +364,8 @@ struct PolicyBatchResult final {
   std::vector<AIAction> actions;
   bool used_fallback{};
   bool reused_cached{};
+  std::optional<std::uint64_t> source_tick{};
+  std::uint64_t epoch{};
 };
 
 class NEXORA_AI_API PolicyRuntimeDriver final {
@@ -327,6 +382,10 @@ private:
   AIAction fallback_action_{};
   std::uint64_t max_stale_ticks_{};
   std::vector<AIAction> cached_actions_;
+  std::vector<AgentId> cached_agents_;
+  std::string cached_policy_id_;
+  std::uint64_t cached_policy_version_{};
+  std::uint64_t cached_epoch_{};
   std::uint64_t cached_tick_{};
   bool has_cache_{};
 };

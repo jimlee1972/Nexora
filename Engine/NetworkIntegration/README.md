@@ -1,0 +1,118 @@
+# Character physics prediction integration
+
+Optional `NEXORA_ENABLE_NETWORK_RUNTIME_BRIDGE` builds `Nexora::NetworkIntegration` over
+Network and Runtime. Neither owner acquires a reverse dependency. The bridge is forced OFF when
+Network or Gameplay Simulation is OFF, in headless, and in Shipping Dedicated. Development,
+Shipping Minimal and Full can retain it; explicit OFF removes its target and implementation source.
+The renderer-free server closure retains the existing integer prediction reference. This module's
+portable CharacterController currently belongs to client Runtime, so this is a CPU physics reference,
+not a newly renderer-free authoritative physics server.
+
+`CharacterPredictionBuffer::Bind` copies an initial complete CharacterState, nonzero collision
+revision and application session epoch, fixed seconds in [1e-6, 1], and pending capacity 1–1024.
+Successful rebind requires a strictly newer epoch and explicitly drops old pending input and
+correction history. Failed Bind preserves state. Epochs are host-assigned monotonic identities,
+independent of Connection's nonce-pair session; a restarted process must negotiate a fresh epoch
+with its peer. Epoch values are freshness identities, not authentication or authorization.
+
+`Push` assigns one sequence starting at one, simulates actual StandardCharacterMotor and
+CharacterController, and owns the command and its original collision-readiness decision until
+acknowledgement. Full queues refuse further prediction instead of silently losing replay history.
+Rejected commands consume no sequence. The terminal uint64 sequence is refused before wrap.
+Axes must be finite and within [-1, 1]; only jump/crouch/sprint flags are accepted. Authored root
+motion and external forces are separate gameplay authority and are not admitted through this wire.
+The controller decides whether a crouch release has clearance. StreamingPending suppresses stance
+queries, movement and gravity; original holds remain holds during later replay.
+
+`SimulateCharacterCommand` supplies the same CPU step to explicit server hosts and replay. The
+host must admit commands only for its negotiated epoch and next contiguous sequence, enforce input
+rate/budgets, agree on the fixed step/controller schema and choose collision readiness itself. This stateless step checks payload validity but
+does not maintain server sequencing or network admission. The current portable motor's private
+external velocity is overwritten on each Tick; its replay state is the complete CharacterState and
+input. Current planar intent replaces previous resolved planar velocity; walking does not
+accumulate speed or drift after release. Vertical jump/gravity state is retained. Future motors
+with additional private state require an explicit snapshot extension.
+
+`Reconcile` accepts a complete authoritative state, acknowledged sequence, strictly newer nonzero
+server tick and matching supplied collision revision. Old epochs/ticks, backward or future acks,
+invalid states and failed replay leave state/history/identities unchanged. A newer server tick can
+correct state with the same ack. It stages remaining commands in sequence order against the supplied
+**current** immutable physics/controller snapshot, then publishes once. The caller must supply the
+revision of that snapshot; Push rejects a changed revision until correction establishes it. Revisions
+also identify controller configuration changes. World content and identifier correctness remain host
+assertions. The bridge cannot inspect an external world's version automatically.
+
+Reconciliation replays at most 1024 steps, synchronously; corrections can allocate O(pending)
+storage. All output is owning, except State()/Pending() borrowed views invalidated by successful
+mutation/move/destruction. Allocation exceptions occur before live publication. Objects are
+caller-owned, externally synchronized and not thread-safe. No worker, transport polling, mutable
+PhysicsWorld ownership, gameplay events or visual smoothing runs implicitly. Simulation positions
+are bounded to ±1e9 and velocities to ±1e6; nonfinite/out-of-range input, correction or simulated
+output is refused transactionally. A host whose physics reaches those limits must explicitly reset
+or disconnect rather than discard pending history.
+
+Wire v1 uses exact-length little-endian `NPC1` commands (42 bytes) and `NPR1` corrections (96 bytes):
+uint32 magic, uint16 version, uint64 identities, IEEE754 binary64 axes/state, uint32 input flags,
+uint8 ground/boolean and uint64 ground body as applicable. Negative zero retains its IEEE bits;
+NaN/Infinity, unknown versions/flags/enums, noncanonical booleans, truncation and trailing data are
+rejected. Encode returns empty and Decode nullopt on invalid data. These payloads fit existing
+Connection/datagram limits and require that layer's handshake/session and chosen transport security;
+the codec itself does not authenticate packets. There are no secret test fixtures or key logs.
+
+✅ Selected Linux native acceptance passed at `b02d442f` in four cloud profiles (102 required executions). The [integration evidence](../../Tests/Runtime/character-prediction-validation.md)
+use real floor/wall queries, jump/gravity, streaming holds and delayed native UDP/DTLS exchanges.
+This is state correction plus CPU re-simulation. Historical/dynamic-world rollback, Jolt rigid-body
+snapshots, cross-platform bitwise determinism, production hosting/key provisioning, non-Linux and
+physical-device acceptance remain open.
+
+
+## Owned authoritative character Runtime
+
+`CharacterAuthorityRuntime` adds caller-owned server command admission above the same stateless
+motor and existing NPC1/NPR1 codecs. It owns complete CharacterState, fixed step, application epoch,
+last accepted sequence, host tick and collision revision. Bind validates the full candidate and
+requires a strictly newer nonzero epoch, nonzero revision and fixed seconds in[1e-6,1]. Successful
+Bind explicitly resets sequence/tick/publication history; failure preserves all state. The class
+stores no borrowed command, controller, world, transport, job, client or connection pointers. Value
+copies are independent state/fence snapshots; State() is a view only until mutation/destruction.
+
+Apply accepts exactly the next contiguous command for that bound epoch and a nonzero host tick
+strictly newer than every successful Apply or Publish. It validates the existing axes/flags/sequence
+bounds, uses the actual StandardCharacterMotor/CharacterController against the supplied immutable
+physics/controller snapshot, and publishes complete state/ack/tick/revision only after success.
+Duplicate, gapped, old-epoch, malformed, same/old-tick or failed numeric simulation consumes nothing;
+a corrected call can retry that same sequence/tick. Terminal input sequence remains refused by the
+existing codec/motor contract, before wrap. Each admitted command represents exactly one fixed step;
+there is no catch-up, implicit queue, missing-input simulation or packet-driven clock.
+
+The host assigns ticks, validates peer identity/rate/budgets and chooses collision readiness and
+revision. Revisions are nonzero and may stay equal or strictly increase; older values refuse.
+The revision identifies the actual supplied world and controller configuration as a trusted host
+assertion. This owner does not inspect external resource versions or automatically coordinate
+collision/content. Unready collision is an accepted streaming hold, with ack/tick advance and no
+stance/movement/gravity query or later catch-up. Root/external-force authority remains separate.
+
+Apply returns an owning simulation frame plus matching canonical correction data. Publish(tick,
+revision) explicitly creates an initial/idle/heartbeat correction without simulating or changing
+state/ack; it advances the same tick/revision fences. An idle publication consumes that host tick,
+so Apply cannot also consume it. Snapshot() returns a by-value last correction, absent until the
+first accepted Apply/Publish of the current epoch. Resend that returned value for packet retries;
+Snapshot does not advance clocks. Initial ack0 and later fresh same-ack corrections work with the
+existing client prediction owner. A final UINT64_MAX tick/epoch is accepted and never wraps.
+
+All calls are externally serialized caller-thread work. The host owns fixed scheduling and
+per-client mapping, decoded packet admission, transport/session authentication, sending/retrying
+corrections and epoch negotiation across process restarts. No server loop, listener, transport
+polling, historical/dynamic-world rollback, mutable world ownership or new renderer-free physics
+server is implied. The existing one-source optional bridge and eight source/target stripping
+profiles remain; Network/Runtime have no reverse dependency. No module, SDK, NPC1/NPR1/Connection
+wire format or stable C ABI change; public C++ consumers rebuild.
+
+[Owned authority validation](../../Tests/Runtime/character-authority-validation.md) passed ✅672 required
+executions at `e2cc8667` in [manual Action 47525400456](https://github.com/jimlee1972/Nexora/actions/runs/47525400456) (418 regular+254 retained focused),
+zero selected skips/failures/errors. Ten artifact identities and186 canonical source hashes
+(26 authority inputs) independently verified in the [source-bound receipt](../../Tests/Hardening/character-authority-native-acceptance-2026-12-05.json). Both Linux clients passed2048-frame delayed prediction/raw motor replay,
+transactional admission/numeric failure/epoch/tick/revision limits, and actual UDP/DTLS application
+replay/gap refusal. All four regular profiles passed eight configured graph/stripping proofs.
+Focused Windows/macOS regressions have separate scope and do not execute this Runtime owner.
+Non-Linux/device, physical/production/Jolt/historical rollback and full V2-M6 remain separate.
