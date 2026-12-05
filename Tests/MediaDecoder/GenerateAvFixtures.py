@@ -6,7 +6,7 @@ def main():
     p=argparse.ArgumentParser();p.add_argument('--output',type=Path,required=True);p.add_argument('--ffmpeg',required=True);p.add_argument('--ffprobe',required=True);a=p.parse_args();a.output.mkdir(parents=True,exist_ok=True)
     rgb=a.output/'source.rgb';rgb.write_bytes(bytes(c for frame in range(8) for y in range(48) for x in range(64) for c in ((0,255,0) if 16<=y<24 and frame*3<=x<frame*3+8 else (255,0,0))))
     records=[]
-    for name,rate,channels,voffset,aoffset,audio_first,pixel in [('video-late',48000,1,'.5','0',True,'yuv420p'),('audio-late',44100,2,'0','.75',False,'yuv420p'),('highrate',96000,1,'0','0',False,'yuv420p'),('wrong-pixel',48000,1,'0','0',False,'yuv444p')]:
+    for name,rate,channels,voffset,aoffset,audio_first,pixel in [('video-late',48000,1,'0.5','0',True,'yuv420p'),('audio-late',44100,2,'0','0.75',False,'yuv420p'),('highrate',96000,1,'0','0',False,'yuv420p'),('wrong-pixel',48000,1,'0','0',False,'yuv444p')]:
         pcm=a.output/(name+'.f32');pcm.write_bytes(b''.join(struct.pack('<f',.2*math.sin(2*math.pi*(440 if c==0 else 997)*n/rate)) for n in range(rate) for c in range(channels)))
         command=[a.ffmpeg,'-hide_banner','-loglevel','error','-y','-itsoffset',voffset,'-f','rawvideo','-pixel_format','rgb24','-video_size','64x48','-framerate','8','-i',str(rgb),'-itsoffset',aoffset,'-f','f32le','-ar',str(rate),'-ac',str(channels),'-i',str(pcm)]
         command+=['-map','1:a:0','-map','0:v:0'] if audio_first else ['-map','0:v:0','-map','1:a:0']
