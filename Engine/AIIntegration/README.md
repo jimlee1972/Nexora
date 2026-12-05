@@ -238,4 +238,9 @@ not a rewritten count after metadata changes. Existing overlay/link catalogs and
 collision readiness keep their contracts. All APIs remain externally serialized caller-thread work,
 with no SDK/module/format/stable C ABI change or new movement authority.
 [Actual file/Core/Runtime/follower and bounded revision validation](../../Tests/Runtime/navmesh-revisions-validation.md)
-is pending manual cloud acceptance; production/multi-tile atomic rollout/physical/full V2-M7 remain open.
+passed ✅ 666 required executions at `f72e2221` in [manual Action 47523416720](https://github.com/jimlee1972/Nexora/actions/runs/47523416720)
+(412 regular + 254 retained focused; zero selected skips/failures/errors). Both Linux clients passed
+actual revision replacement and bounded failure/retirement limits; four regular profiles retained
+eight configured navigation graphs. Ten artifact identities and 167 canonical source hashes
+(31 revision inputs) independently verified in the [source-bound receipt](../../Tests/Hardening/navmesh-revisions-native-acceptance-2026-12-05.json).
+Focused Windows/macOS regressions do not execute this owner; production/multi-tile atomic rollout/physical/full V2-M7 remain open.

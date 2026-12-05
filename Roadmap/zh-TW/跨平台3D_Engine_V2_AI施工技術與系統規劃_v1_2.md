@@ -3193,10 +3193,12 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 格式／模組／穩定ABI不變；品質、導航／Action／正式協調、GPU、實機／效能與完整V2-M8仍開放。
 
 
-> **Runtime NavMesh Tile 版本更新 — 待手動雲端驗收：**
+> **✅ Runtime NavMesh Tile 版本更新 — Linux雲端參考已驗收：**
 > 固定 Cell／Tile ID 對應可整批驗證嚴格遞增的新版本，立即遮蔽舊駐留幾何，保留原始待處理Key並逐步
 > 取消／回收／載入最新版本。既有每幀兩項／八筆工作／32駐留上限、失敗世代、來源生命週期與Tick邊界維持。
-> [驗證](../../Tests/Runtime/navmesh-revisions-validation.md) 選取兩組Linux client實際檔案／Core／Runtime／
-> Follower／查詢世代、執行中與已完成舊工作、最新版本合併／失敗回復，以及256目錄／八筆飽和工作／32駐留
-> 版本回收案例。八組設定Graph／Headless裁剪與Focused回歸分開；NXNM／模組／穩定ABI不變，跨Tile整批／
+> [驗證](../../Tests/Runtime/navmesh-revisions-validation.md) 已於 `f72e2221` 手動 Action `47523416720`
+> 通過666項必要執行（412一般＋254focused），零選取跳過／失敗／錯誤。兩組Linux client通過實際檔案／Core／
+> Runtime／Follower／查詢世代、執行中與已完成舊工作、最新版本合併／失敗回復，以及256目錄／八筆飽和工作／
+> 32駐留版本回收上限。四組一般環境維持八組導航／裁剪Graph。十份產物身分與167筆標準來源雜湊
+> （31筆版本輸入）已獨立核對。Focused Windows／macOS回歸未執行此Runtime擁有者；NXNM／模組／穩定ABI不變，跨Tile整批／
 > 碰撞版本協調、正式部署、實機與完整V2-M7仍開放。
