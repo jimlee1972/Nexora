@@ -1,3 +1,4 @@
+#include "NativeQueueTestSupport.h"
 #include "Nexora/Animation/AdditivePose.h"
 #include "Nexora/GpuSkinning/AnimatedSkinning.h"
 #include "Nexora/RHI/Capabilities.h"
@@ -378,11 +379,16 @@ struct Raw final {
   std::vector<std::uint32_t> Run(rhi::PipelineHandle p) {
     auto c = Bind(p);
     c->Dispatch(1);
-    d.Submit(*c);
+    if (d.Capabilities().native_queue_handoffs_enabled) {
+      const auto value = d.SubmitOwned(std::move(c));
+      d.WaitForSubmission(value);
+    } else {
+      d.Submit(*c);
+    }
     return Read(d, b[1], rhi::pose_sampling::OutputWords + Guard);
   }
 };
-void Native(bool owned = false) {
+void Native(bool owned = false, bool queues = false) {
 #if defined(_WIN32)
   constexpr auto backend = rhi::Backend::Direct3D12;
 #elif defined(__APPLE__)
@@ -394,7 +400,9 @@ void Native(bool owned = false) {
   options.enable_owned_deferred_submission = owned;
   if constexpr (backend == rhi::Backend::Direct3D12)
     options.d3d12_adapter_policy = rhi::D3D12AdapterPolicy::Software;
-  auto device = rhi::CreateDeviceWithOptions(backend, options);
+  auto device = test::CreateQueueDevice(backend, options, queues, 4);
+  if (!device)
+    return;
   auto &d = *device;
   const auto caps = d.Capabilities();
   Require(!caps.validation_only && (!RequireSoftware() || caps.software_device) &&
@@ -434,6 +442,7 @@ void Native(bool owned = false) {
     }
     const auto before = d.Diagnostics();
     result = pass->DispatchAdditive(*mesh, *base, *overlay, *config);
+    test::CheckComputeDispatch(d, before, queues);
     const auto after = d.Diagnostics();
     Require(after.compute_dispatches == before.compute_dispatches + 5 &&
                 after.barriers >= before.barriers + 4 && after.readbacks == before.readbacks,
@@ -638,6 +647,8 @@ void Native(bool owned = false) {
             << " software=" << caps.software_device << " chain_cases=" << cases
             << " guard_cases=" << guards
             << " five_stage=1 endpoint_bits=1 principal_pi=1 cpu_vertices=1 gpu_consumer=1\n";
+  if (queues)
+    test::ReportQueueExecution(*device, 4);
 }
 } // namespace
 int main(int argc, char **argv) {
@@ -646,6 +657,8 @@ int main(int argc, char **argv) {
       Native();
     else if (argc == 2 && std::string_view(argv[1]) == "--native-owned")
       Native(true);
+    else if (argc == 2 && std::string_view(argv[1]) == "--native-queues")
+      Native(true, true);
     else
       Portable();
   } catch (const std::exception &e) {

@@ -68,6 +68,12 @@ def run(args):
         additive_character = proof('runtime.v2_m8_additive_pose_layers', 'ADDITIVE_CHARACTER')
         require(all(additive_character.get(k) == 1 for k in ['palette','actual_motor','root_once','inertia_interrupt',
                 'streaming_hold','rollback','same_tick','replay360']), 'incomplete actual additive character/motor/history proof')
+    compressed_root = compressed_root_character = None
+    if args.profile == 'client':
+        compressed_root = proof('animation.v2_m8_compressed_root_translation', 'ANIMATION_COMPRESSED_ROOT')
+        require(compressed_root == {'keys4096': 1, 'one_frame': 1, 'joint_zero': 1, 'quantized': 1, 'loops': 1, 'ownership': 1, 'rollback': 1, 'overflow': 1, 'replay2048': 1, 'max_samples': 1, 'warp_consumer': 1}, 'incomplete actual compressed root extraction/reference/limits proof')
+        compressed_root_character = proof('runtime.v2_m8_compressed_root_character', 'CHARACTER_COMPRESSED_ROOT')
+        require(compressed_root_character == {'replay2048': 1, 'extracted': 1, 'actual_motor': 1, 'root_once': 1, 'yaw': 1, 'events': 1, 'interruption': 1, 'streaming_hold': 1, 'collision': 1, 'ownership': 1, 'clone': 1, 'rollback': 1, 'same_tick': 1, 'seek': 1, 'one_frame': 1, 'default_off': 1, 'state_machine': 1}, 'incomplete actual compressed-root character motor/history/failure proof')
     authored_graph=proof('build.animation_profiles','ANIMATION_AUTHORED_PROFILES')
     require(authored_graph == {'graphs':8,'animation_sources':9,'bridge_sources':3,'foundation_only':1,'no_reverse_edges':1,'stripping':1}, 'incomplete authored player graph/source/stripping proof')
     authored_player=authored_limits=None
@@ -257,12 +263,19 @@ def run(args):
     if args.profile == 'client':
         lifetime_model=proof('renderer.transient_lifetime_model','GRAPH_TRANSIENT_LIFETIME_MODEL')
         require(lifetime_model == {'intervals': 1, 'overlap': 1, 'exact_key': 1, 'reversed_ids': 1, 'physical_conflicts': 1, 'independent_workers': 1, 'unique_owner': 1, 'collect_retry': 1, 'errors_cancel': 1, 'cpu_wait': 1, 'quarantine': 1, 'immutable_default': 1, 'unused': 1}, 'incomplete logical transient interval/physical owner model')
+    queue_model=queue_native=queue_graph=None
+    if args.profile == 'client':
+        queue_model=proof('renderer.native_queue_model','RHI_NATIVE_QUEUE_MODEL')
+        require(queue_model == {'default_off': 1, 'requires_timeline': 1, 'validation_refuses': 1, 'no_emulation': 1, 'ownership_model': 1}, 'incomplete native queue default/refusal model')
     summary = {'schema_version': 1, 'profile': args.profile, 'source_sha': args.source_sha,
                'recipe_sha256': hashlib.sha256(recipe_path.read_bytes()).hexdigest(),
                'link_mode': args.link_mode, 'configuration': cache.get('CMAKE_BUILD_TYPE'),
                'tests': required, 'status': 'passed_selected_current_source_profile',
                'continuous_24h': False, 'full_v2_accepted': False,
                 'gpu_additive_packet':gpu_additive_packet,
+               'native_queue_handoffs': {'model':queue_model,'native':queue_native,'graph':queue_graph,
+                   'native_gpu_executed':False,'metal_device_accepted':False,'full_gfx_accepted':False,'separate_families_accepted':False,
+                   'source_sha256': {path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in ['Engine/RHI/include/Nexora/RHI/Device.h', 'Engine/RHI/include/Nexora/RHI/Types.h', 'Engine/RHI/src/DeviceFactory.cpp', 'Engine/RHI/src/VulkanDevice.cpp', 'Engine/RHI/src/D3D12Device.cpp', 'Engine/RHI/src/MetalDevice.mm', 'Engine/RHI/src/OwnedCommandQueue.h', 'Engine/RHI/CMakeLists.txt', 'Engine/Renderer/include/Nexora/Renderer/RenderGraph.h', 'Engine/Renderer/src/RenderGraph.cpp', 'Tests/Renderer/OwnedSubmissionTests.cpp', 'Tests/Renderer/DeferredRenderGraphTests.cpp', 'Tests/Renderer/CMakeLists.txt', 'Config/Modules/modules.json', 'Tools/Hardening/RunCloudAcceptance.py', 'Tools/Hardening/RunGpuSkinningAcceptance.py', 'Tests/Renderer/GPUDrivenPipelineTests.cpp']}},
                'transient_lifetimes': {'model':lifetime_model,'native':lifetime_native,
                    'native_gpu_executed':False,'metal_device_accepted':False,'full_gfx_accepted':False,
                    'source_sha256': {path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in ['Engine/RHI/include/Nexora/RHI/Device.h', 'Engine/RHI/include/Nexora/RHI/Types.h', 'Engine/RHI/src/DeviceFactory.cpp', 'Engine/RHI/src/VulkanDevice.cpp', 'Engine/RHI/src/D3D12Device.cpp', 'Engine/RHI/src/MetalDevice.mm', 'Engine/RHI/src/OwnedCommandQueue.h', 'Engine/RHI/CMakeLists.txt', 'Engine/Renderer/include/Nexora/Renderer/RenderGraph.h', 'Engine/Renderer/src/RenderGraph.cpp', 'Tests/Renderer/OwnedSubmissionTests.cpp', 'Tests/Renderer/DeferredRenderGraphTests.cpp', 'Tests/Renderer/CMakeLists.txt', 'Config/Modules/modules.json', 'Tools/Hardening/RunCloudAcceptance.py', 'Tools/Hardening/RunGpuSkinningAcceptance.py', 'Tests/Renderer/GPUDrivenPipelineTests.cpp']}},
@@ -344,6 +357,10 @@ def run(args):
                        'Engine/RuntimeTextLayout/include/Nexora/RuntimeTextLayout/Editor.h','Engine/RuntimeTextLayout/src/Editor.cpp',
                        'Engine/RuntimeTextLayout/CMakeLists.txt','Tests/RuntimeTextLayout/EditingTests.cpp',
                        'Tests/RuntimeTextLayout/CMakeLists.txt','Tools/Build/VerifyRuntimeTextLayoutProfiles.py']}},
+                'compressed_root_translation': {'graph':authored_graph,'model':compressed_root,'character':compressed_root_character,
+                   'native_cpu_executed':args.profile=='client','character_cpu_executed':args.profile=='client',
+                   'physical_accepted':False,'full_m8_accepted':False,
+                   'source_sha256': {path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in ['Engine/Animation/include/Nexora/Animation/Pose.h', 'Engine/Animation/src/Pose.cpp', 'Engine/Animation/include/Nexora/Animation/RootTranslationTrack.h', 'Engine/Animation/src/RootTranslationTrack.cpp', 'Engine/Animation/include/Nexora/Animation/RootTranslationWarp.h', 'Engine/Animation/src/RootTranslationWarp.cpp', 'Engine/Animation/CMakeLists.txt', 'Engine/AnimationIntegration/include/Nexora/AnimationIntegration/AuthoredCharacterPlayer.h', 'Engine/AnimationIntegration/src/AuthoredCharacterPlayer.cpp', 'Engine/AnimationIntegration/include/Nexora/AnimationIntegration/AuthoredCharacterStateMachine.h', 'Engine/AnimationIntegration/src/AuthoredCharacterStateMachine.cpp', 'Engine/AnimationIntegration/CMakeLists.txt', 'Tests/Animation/CompressedRootTranslationTests.cpp', 'Tests/Animation/CMakeLists.txt', 'Tests/Runtime/CompressedRootCharacterTests.cpp', 'Tests/Runtime/CMakeLists.txt', 'Tools/Build/VerifyAnimationProfiles.py', 'Tools/Hardening/RunCloudAcceptance.py', 'Tools/Hardening/CloudAcceptance.json', 'Config/Modules/modules.json']}},
                 'authored_layers': {'graph':layer_graph,'model':layer_model,'limits':layer_limits,
                    'native_cpu_executed':args.profile=='client','physical_accepted':False,'full_m8_accepted':False,
                    'source_sha256': {path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in [

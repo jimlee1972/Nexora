@@ -1,3 +1,4 @@
+#include "NativeQueueTestSupport.h"
 #include "Nexora/GpuSkinning/Skinning.h"
 #include "Nexora/RHI/Capabilities.h"
 #include <algorithm>
@@ -290,7 +291,7 @@ struct Raw final {
     return result;
   }
 };
-void Native(bool owned_mode = false) {
+void Native(bool owned_mode = false, bool queues = false) {
 #if defined(_WIN32)
   constexpr auto backend = rhi::Backend::Direct3D12;
 #elif defined(__APPLE__)
@@ -302,7 +303,9 @@ void Native(bool owned_mode = false) {
   options.enable_owned_deferred_submission = owned_mode;
   if constexpr (backend == rhi::Backend::Direct3D12)
     options.d3d12_adapter_policy = rhi::D3D12AdapterPolicy::Software;
-  auto device = rhi::CreateDeviceWithOptions(backend, options);
+  auto device = test::CreateQueueDevice(backend, options, queues, 1);
+  if (!device)
+    return;
   const auto caps = device->Capabilities();
   Require(caps.owned_deferred_submission_enabled == owned_mode, "explicit owned mode capability");
   Require(!caps.validation_only, "actual native API required");
@@ -328,6 +331,7 @@ void Native(bool owned_mode = false) {
     Require(packet.has_value(), "native source packet");
     const auto before = device->Diagnostics();
     auto mesh = pass->Dispatch(*packet);
+    test::CheckComputeDispatch(*device, before, queues);
     const auto after = device->Diagnostics();
     Require(after.compute_dispatches == before.compute_dispatches + 1 &&
                 after.readbacks == before.readbacks && mesh->VertexCount() == count &&
@@ -494,17 +498,21 @@ void Native(bool owned_mode = false) {
             << " device=" << caps.device_id << " driver=" << caps.driver_version
             << " oracle_cases=" << cases << " guard_cases=6"
             << " dispatches=" << device->Diagnostics().compute_dispatches << '\n';
+  if (queues)
+    test::ReportQueueExecution(*device, 1);
 }
 } // namespace
 int main(int argc, char **argv) {
   try {
     Require(argc == 1 || (argc == 2 && (std::string_view(argv[1]) == "--native" ||
-                                        std::string_view(argv[1]) == "--native-owned")),
+                                        std::string_view(argv[1]) == "--native-owned" ||
+                                        std::string_view(argv[1]) == "--native-queues")),
             "known mode");
     if (argc == 1)
       Portable();
     else
-      Native(std::string_view(argv[1]) == "--native-owned");
+      Native(std::string_view(argv[1]) != "--native",
+             std::string_view(argv[1]) == "--native-queues");
     return 0;
   } catch (const std::exception &error) {
     std::cerr << error.what() << '\n';

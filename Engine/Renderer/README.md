@@ -730,8 +730,9 @@ software profiles and two macOS compilation/offline profiles were independently 
 callbacks record commands only; they must not consume CPU-visible GPU results, read back, wait,
 mutate/destroy referenced assets or reenter submission. All recording jobs still join before ordered
 coordinator submission. The appended RHI `gpu_ordered_owned_dependencies` capability guarantees
-Graphics/Compute lists share one ordered native queue and accepted resource state is visible to the
-next recording list. Vulkan, D3D12 and Metal expose it only with owned submission enabled. Logical
+Graphics/Compute lists preserve one ordered native execution stream and accepted resource state is
+visible to the next recording list. The default uses one queue; explicit native queue handoffs retain
+ordering through GPU waits (see the RHI contract). Vulkan, D3D12 and Metal expose it only with owned submission enabled. Logical
 Compute/Graphics barriers still execute; this does not establish distinct native queues.
 
 Admission requires ExecuteDeferred, enabled owned submission, that capability, Graphics/Compute
@@ -836,3 +837,32 @@ the [source-bound receipt](../../Tests/Hardening/transient-lifetime-native-accep
 JUnit/SDK/shader/proof identities and106 selected canonical hashes (17 shared inputs). This reuses the same RHI texture object, not distinct resources sharing
 placed/native heaps. Heap aliasing barriers, independent queues/families/GPU waits, broad/full GFX,
 physical/Metal GPU/performance and native heap/VRAM budget acceptance remain separate.
+
+## Ordered native queue integration
+
+`DeviceCreationOptions::enable_native_queue_handoffs` is independent, default OFF, and requires
+explicit native submission timeline. An admitted mode creates distinct Graphics/Compute native
+queues, with GPU waits on the prior stream value when switching. The single ordered completion
+prefix still owns all command allocations and graph textures. `GpuOrdered` therefore retains zero
+intermediate CPU completion waits; native handoffs order rather than overlap queue work. Default
+single-queue behavior, CpuWait callbacks, snapshots, physical-lifetime recording conflicts, pool
+budgets/leases and cancellation/error drains stay unchanged. Copy and texture/rendering work on a
+native Compute list refuse; admitted Compute work is buffer-only. Vulkan currently requires two
+queues in one graphics/compute family. Explicit unavailable requests throw without emulation or
+routing fallback. Private native operations and compute-last idle preserve the same prefix.
+
+D3D12 creates typed COMPUTE allocators/lists; compute shader-read states exclude PIXEL, and its
+compute lists use the existing legacy buffer barrier path even when graphics enhanced barriers are
+requested. Metal reserves an empty wait gate together with recording resources and commits that
+gate on the destination queue before the already-recorded work. Native ownership waits for both
+buffers; no wait is appended after dependent encoders. This adds no worker submission or reentrant
+queue API and does not make resource mutation safe while assets are borrowed by pending work.
+
+[Model/native validation](../../Tests/Renderer/native-queue-validation.md) passed ✅ 576 required executions at `44e8b597` in
+[manual Action 47501306686](https://github.com/jimlee1972/Nexora/actions/runs/47501306686), 380 regular plus 196 focused, zero selected skips/failures/errors.
+Both actual D3D12/WARP link profiles executed native queues; 2 Vulkan unavailable profiles
+explicitly refused (availability only), and macOS compilation/offline profiles passed. The
+[source-bound receipt](../../Tests/Hardening/native-queue-native-acceptance-2026-12-05.json) retains ten verified ZIP/source/recipe/JUnit/
+SDK/shader/proof identities and 106 canonical hashes (17 shared inputs). Separate-family ownership, copy queues, unordered async GPU work,
+heap aliasing, broad/full GFX and physical/Metal GPU/performance acceptance remain open. C++ modules
+rebuild for appended options/capabilities/diagnostics; no SDK/module/dependency/stable C ABI changes.

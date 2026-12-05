@@ -396,6 +396,9 @@ private:
   };
   TextureSnapshot &SnapshotTexture(TextureHandle texture);
   D3D12Device &device_;
+  QueueType queue_type_{QueueType::Graphics};
+  bool native_compute_{};
+  std::uint64_t timestamp_frequency_{};
   std::chrono::steady_clock::time_point submitted_at_{};
   std::unordered_map<std::uint64_t, TextureSnapshot> texture_snapshots_;
   TextureHandle render_target_{};
@@ -686,6 +689,18 @@ public:
     queue_description.Type = D3D12_COMMAND_LIST_TYPE_DIRECT;
     Check(device_->CreateCommandQueue(&queue_description, IID_PPV_ARGS(&queue_)),
           "CreateCommandQueue");
+    capabilities_.native_queue_handoff_support = CapabilitySupport::Supported;
+    if (options.enable_native_queue_handoffs) {
+      queue_description.Type = D3D12_COMMAND_LIST_TYPE_COMPUTE;
+      Check(device_->CreateCommandQueue(&queue_description, IID_PPV_ARGS(&compute_queue_)),
+            "CreateCommandQueue(compute)");
+      if (compute_queue_.Get() == queue_.Get())
+        throw std::runtime_error("distinct native D3D12 queues were not created");
+      UINT64 compute_frequency{};
+      if (SUCCEEDED(compute_queue_->GetTimestampFrequency(&compute_frequency)))
+        compute_timestamp_frequency_ = compute_frequency;
+      capabilities_.native_queue_handoffs_enabled = true;
+    }
     if (SUCCEEDED(queue_->GetTimestampFrequency(&timestamp_frequency_)) && timestamp_frequency_)
       capabilities_.gpu_timing_support = CapabilitySupport::Supported;
     capabilities_.owned_deferred_submission_enabled = options.enable_owned_deferred_submission;
@@ -762,9 +777,9 @@ public:
                                                capabilities_.shading_rate_image_tile_size, rates);
     Check(build.commands->Close(), "Close immutable rate-image upload");
     ID3D12CommandList *commands = build.commands.Get();
-    queue_->ExecuteCommandLists(1, &commands);
+    PrepareNativeQueueLocked(QueueType::Graphics)->ExecuteCommandLists(1, &commands);
     const auto completion = ++next_fence_;
-    Check(queue_->Signal(fence_.Get(), completion), "Signal rate-image upload");
+    SignalNativeLocked(QueueType::Graphics, completion);
     WaitForFence(completion);
     const auto handle = rate_image_pool_.Create();
     try {
@@ -1447,7 +1462,7 @@ public:
   }
 #endif
   std::unique_ptr<CommandList> CreateCommandList(QueueType queue) override {
-    if (queue == QueueType::Copy)
+    if (queue != QueueType::Graphics && queue != QueueType::Compute)
       throw std::invalid_argument("D3D12 backend does not expose a copy command list");
     return std::make_unique<D3D12CommandList>(*this, queue);
   }
@@ -1573,10 +1588,10 @@ public:
       ID3D12CommandList *native_list = validated->list_.Get();
       if (capabilities_.gpu_timing_enabled)
         submitted_at = std::chrono::steady_clock::now();
-      queue_->ExecuteCommandLists(1, &native_list);
+      PrepareNativeQueueLocked(validated->queue_type_)->ExecuteCommandLists(1, &native_list);
       validated->submitted_at_ = submitted_at;
       // ExecuteCommandLists accepted the list, even if a later Signal/wait fails. Buffers
-      // decay to COMMON at the execution boundary on this single DIRECT queue.
+      // decay to COMMON at each execution boundary on either admitted native queue.
       for (const auto &entry : validated->buffer_snapshots_) {
         auto &record = buffers_.at(entry.first);
         record.gpu_state = D3D12_RESOURCE_STATE_COMMON;
@@ -1594,6 +1609,12 @@ public:
       }
       validated->MarkSubmitted();
       ++diagnostics_.submitted_command_lists;
+      if (capabilities_.native_queue_handoffs_enabled) {
+        if (validated->queue_type_ == QueueType::Compute)
+          ++diagnostics_.native_compute_queue_submissions;
+        else
+          ++diagnostics_.native_graphics_queue_submissions;
+      }
       diagnostics_.barriers += validated->Barriers();
       diagnostics_.enhanced_buffer_barriers += validated->enhanced_buffer_barriers_;
       diagnostics_.enhanced_texture_barriers += validated->enhanced_texture_barriers_;
@@ -1614,7 +1635,7 @@ public:
       diagnostics_.compute_dispatches += validated->Dispatches();
       diagnostics_.indirect_draw_calls += validated->IndirectDraws();
       fence_value = ++next_fence_;
-      Check(queue_->Signal(fence_.Get(), fence_value), "ID3D12CommandQueue::Signal");
+      SignalNativeLocked(validated->queue_type_, fence_value);
       if (capabilities_.native_submission_timeline_enabled)
         timeline_signals_.fetch_add(1, std::memory_order_relaxed);
     }
@@ -1677,7 +1698,9 @@ public:
                                             next_fence_ < UINT64_MAX - 1),
               "submission value exhausted");
       fence_value = ++next_fence_;
-      Check(queue_->Signal(fence_.Get(), fence_value), "ID3D12CommandQueue::Signal");
+      // The last executed queue is downstream of every earlier ordered GPU handoff, including
+      // accepted work whose original Signal failed. Never wait on that unsignaled value.
+      SignalNativeLocked(last_native_queue_, fence_value);
       if (capabilities_.native_submission_timeline_enabled)
         timeline_signals_.fetch_add(1, std::memory_order_relaxed);
     }
@@ -1850,9 +1873,9 @@ private:
     pending_ray_build_.emplace(std::move(build));
     auto &pending = *pending_ray_build_;
     ID3D12CommandList *commands = pending.commands.Get();
-    queue_->ExecuteCommandLists(1, &commands);
+    PrepareNativeQueueLocked(QueueType::Graphics)->ExecuteCommandLists(1, &commands);
     const auto completion = ++next_fence_;
-    Check(queue_->Signal(fence_.Get(), completion), "Signal ray scene build");
+    SignalNativeLocked(QueueType::Graphics, completion);
     WaitForFence(completion);
     auto result = std::move(pending);
     pending_ray_build_.reset();
@@ -1888,7 +1911,25 @@ private:
     defined(__ID3D12Device2_INTERFACE_DEFINED__)
   ComPtr<ID3D12Device2> mesh_device_;
 #endif
-  ComPtr<ID3D12CommandQueue> queue_;
+  ID3D12CommandQueue *PrepareNativeQueueLocked(QueueType requested) {
+    const auto actual =
+        capabilities_.native_queue_handoffs_enabled ? requested : QueueType::Graphics;
+    auto *queue = actual == QueueType::Compute ? compute_queue_.Get() : queue_.Get();
+    if (actual != last_native_queue_ && last_native_signal_) {
+      Check(queue->Wait(fence_.Get(), last_native_signal_), "ID3D12CommandQueue::Wait(handoff)");
+      ++diagnostics_.native_queue_gpu_waits;
+    }
+    last_native_queue_ = actual;
+    return queue;
+  }
+  void SignalNativeLocked(QueueType queue, std::uint64_t value) {
+    Check(PrepareNativeQueueLocked(queue)->Signal(fence_.Get(), value),
+          "ID3D12CommandQueue::Signal");
+    last_native_signal_ = value;
+  }
+  ComPtr<ID3D12CommandQueue> queue_, compute_queue_;
+  QueueType last_native_queue_{QueueType::Graphics};
+  std::uint64_t last_native_signal_{}, compute_timestamp_frequency_{};
   ComPtr<ID3D12DescriptorHeap> rtv_heap_;
   ComPtr<ID3D12Fence> fence_;
   ComPtr<ID3D12RootSignature> root_signature_;
@@ -1925,20 +1966,26 @@ private:
   friend class D3D12CommandList;
 };
 
-D3D12CommandList::D3D12CommandList(D3D12Device &device, QueueType queue) : device_(device) {
-  (void)queue;
-  Check(device_.device_->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT,
-                                                IID_PPV_ARGS(&allocator_)),
+D3D12CommandList::D3D12CommandList(D3D12Device &device, QueueType queue)
+    : device_(device), queue_type_(queue),
+      native_compute_(device.capabilities_.native_queue_handoffs_enabled &&
+                      queue == QueueType::Compute),
+      timestamp_frequency_(native_compute_ ? device.compute_timestamp_frequency_
+                                           : device.timestamp_frequency_) {
+  const auto type =
+      native_compute_ ? D3D12_COMMAND_LIST_TYPE_COMPUTE : D3D12_COMMAND_LIST_TYPE_DIRECT;
+  Check(device_.device_->CreateCommandAllocator(type, IID_PPV_ARGS(&allocator_)),
         "CreateCommandAllocator");
-  Check(device_.device_->CreateCommandList(0, D3D12_COMMAND_LIST_TYPE_DIRECT, allocator_.Get(),
-                                           nullptr, IID_PPV_ARGS(&list_)),
-        "CreateCommandList");
+  Check(
+      device_.device_->CreateCommandList(0, type, allocator_.Get(), nullptr, IID_PPV_ARGS(&list_)),
+      "CreateCommandList");
 #if defined(__ID3D12GraphicsCommandList7_INTERFACE_DEFINED__)
   if (device_.capabilities_.features[static_cast<std::size_t>(GraphicsFeature::EnhancedBarriers)]
-          .enabled)
+          .enabled &&
+      !native_compute_)
     Check(list_.As(&enhanced_list_), "QueryInterface(command list7 enhanced barriers)");
 #endif
-  if (device_.capabilities_.gpu_timing_enabled) {
+  if (device_.capabilities_.gpu_timing_enabled && timestamp_frequency_) {
     D3D12_QUERY_HEAP_DESC query{};
     query.Type = D3D12_QUERY_HEAP_TYPE_TIMESTAMP;
     query.Count = 2;
@@ -1965,7 +2012,7 @@ D3D12CommandList::D3D12CommandList(D3D12Device &device, QueueType queue) : devic
 
 std::optional<double>
 D3D12CommandList::GpuMilliseconds(std::chrono::steady_clock::time_point submitted) const noexcept {
-  if (!timestamp_heap_ || !timestamp_readback_ || !device_.timestamp_frequency_ ||
+  if (!timestamp_heap_ || !timestamp_readback_ || !timestamp_frequency_ ||
       device_.fence_->GetCompletedValue() == UINT64_MAX)
     return {};
   void *mapped{};
@@ -1979,9 +2026,9 @@ D3D12CommandList::GpuMilliseconds(std::chrono::steady_clock::time_point submitte
   timestamp_readback_->Unmap(0, &written);
   if (!mapped)
     return {};
-  return detail::TimestampMilliseconds(
-      values[0], values[1], 64, 1000000000.0 / static_cast<double>(device_.timestamp_frequency_),
-      detail::CompletionWallMilliseconds(submitted));
+  return detail::TimestampMilliseconds(values[0], values[1], 64,
+                                       1000000000.0 / static_cast<double>(timestamp_frequency_),
+                                       detail::CompletionWallMilliseconds(submitted));
 }
 
 ID3D12Resource *D3D12CommandList::PrepareBuffer(BufferHandle buffer, D3D12_RESOURCE_STATES state) {
@@ -2041,6 +2088,8 @@ D3D12CommandList::TextureSnapshot &D3D12CommandList::SnapshotTexture(TextureHand
 }
 
 void D3D12CommandList::Transition(const Barrier &barrier) {
+  if (native_compute_)
+    throw std::logic_error("native compute lists admit buffer compute only");
   if (submitted_ || closed_)
     throw std::logic_error("cannot record a submitted command list");
   if (rendering_)
@@ -2078,12 +2127,12 @@ void D3D12CommandList::TransitionBuffer(const BufferBarrier &barrier) {
     throw std::logic_error("buffer barriers require an open command list outside rendering");
   if (!IsValidBufferBarrier(barrier))
     throw std::invalid_argument("invalid buffer barrier");
-  const auto state = barrier.after == BufferAccess::IndirectRead
-                         ? D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT
-                     : barrier.after == BufferAccess::StorageReadWrite
-                         ? D3D12_RESOURCE_STATE_UNORDERED_ACCESS
-                         : D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE |
-                               D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE;
+  const auto state =
+      barrier.after == BufferAccess::IndirectRead       ? D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT
+      : barrier.after == BufferAccess::StorageReadWrite ? D3D12_RESOURCE_STATE_UNORDERED_ACCESS
+      : native_compute_ ? D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE
+                        : D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE |
+                              D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE;
   auto *resource = PrepareBuffer(barrier.buffer, state);
   // PrepareBuffer handles uploads and actual native state transitions. A same-state UAV
   // dependency still needs ordering, including conservative Undefined -> UAV declarations.
@@ -2105,6 +2154,8 @@ void D3D12CommandList::TransitionBuffer(const BufferBarrier &barrier) {
 }
 
 void D3D12CommandList::BeginRendering(const RenderingInfo &info) {
+  if (native_compute_)
+    throw std::logic_error("native compute command lists cannot render");
   if (submitted_ || closed_ || rendering_ || info.width == 0 || info.height == 0)
     throw std::logic_error("invalid D3D12 BeginRendering");
   auto &target = SnapshotTexture(info.color_target);
@@ -2626,11 +2677,11 @@ void D3D12Device::ReadTextureForTesting(TextureHandle texture, std::span<std::by
       transition(ResourceState::CopySource, original);
       Check(list->Close(), "Close(texture readback)");
       ID3D12CommandList *native_list = list.Get();
-      queue_->ExecuteCommandLists(1, &native_list);
+      PrepareNativeQueueLocked(QueueType::Graphics)->ExecuteCommandLists(1, &native_list);
       accepted = true;
       ++record.revision;
       fence_value = ++next_fence_;
-      Check(queue_->Signal(fence_.Get(), fence_value), "Signal(texture readback)");
+      SignalNativeLocked(QueueType::Graphics, fence_value);
     }
     WaitForFence(fence_value);
   } catch (...) {
@@ -2713,12 +2764,12 @@ void D3D12Device::ReadBufferForTesting(BufferHandle buffer, std::uint64_t offset
     list->CopyBufferRegion(readback.Get(), 0, record.gpu_resource.Get(), offset, data.size());
     Check(list->Close(), "ID3D12GraphicsCommandList::Close(readback)");
     ID3D12CommandList *native_list = list.Get();
-    queue_->ExecuteCommandLists(1, &native_list);
+    PrepareNativeQueueLocked(QueueType::Graphics)->ExecuteCommandLists(1, &native_list);
     record.gpu_state = D3D12_RESOURCE_STATE_COMMON;
     record.upload_dirty = false;
     ++record.revision;
     fence_value = ++next_fence_;
-    Check(queue_->Signal(fence_.Get(), fence_value), "ID3D12CommandQueue::Signal(readback)");
+    SignalNativeLocked(QueueType::Graphics, fence_value);
   }
   WaitForFence(fence_value);
   void *mapped{};

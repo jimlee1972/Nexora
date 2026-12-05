@@ -162,7 +162,7 @@
                 "--frames=100000",
                 "--play",
                 "--read-only",
-                "--project=/tmp/nexora-compiler-close-lec_zx1o/project \u4f86\u6e90",
+                "--project=/tmp/nexora-compiler-close-lec_zx1o/project 來源",
                 "--recent-projects=/tmp/nexora-compiler-close-lec_zx1o/recent"
               ],
               "executable": "/home/runner/work/Nexora/Nexora/build/linux-development/Apps/Editor/NexoraEditor",
@@ -299,7 +299,7 @@
               "--frames=100000",
               "--play",
               "--read-only",
-              "--project=/tmp/nexora-compiler-close-lec_zx1o/project \u4f86\u6e90",
+              "--project=/tmp/nexora-compiler-close-lec_zx1o/project 來源",
               "--recent-projects=/tmp/nexora-compiler-close-lec_zx1o/recent"
             ],
             "executable": "/home/runner/work/Nexora/Nexora/build/linux-development/Apps/Editor/NexoraEditor",
@@ -1353,5 +1353,27 @@
     "new_source_native_acceptance": false,
     "original_failure_remains_failed": true,
     "local_native_execution": false
+  },
+  "compressed_root_optional_expectation_staging": {
+    "observed_at": "2026-12-05T10:02:16.698401+00:00",
+    "task": "nexora-6t0.4.10",
+    "upstream_main": "470cb7e672f38d45383fa488c2d142433ac9d47c",
+    "inherited_base": "67554caa39129b7ccdddc47eecd69b3b3614291a",
+    "scratch": "/workspace/work/editor-compressed-root-portability-20261205",
+    "file": "Tests/Runtime/CompressedRootCharacterTests.cpp",
+    "before_sha256": "a29b2e669876d1fcad046fb83a42168af9a2e725a4e62dc227bf372807e6b27e",
+    "after_sha256": "31269ff5c676bc99e36d81fd358b05aed098f68dd5d008b7316e3a430ebe64ef",
+    "typed_expected_expressions": 2,
+    "expected_value": 6,
+    "optional_return_type": "std::optional<std::uint64_t>",
+    "signature_header": "Engine/AnimationIntegration/include/Nexora/AnimationIntegration/AuthoredCharacterPlayer.h",
+    "signature_header_sha256": "4375c7aa2d1ec7fa7e57b2dbd09e62846011cfbe32bd8dbd0afc6db6ff172432",
+    "all_original_values_predicates_inputs_strings_and_test_algorithm_bytes_preserved": true,
+    "normalization_ignores_only_clang_format_whitespace": true,
+    "formatting_passed": true,
+    "no_new_native_failure_claimed": true,
+    "new_source_native_acceptance": false,
+    "local_native_execution": false,
+    "state": "typed only two LastTick expected literals; actual current Windows/full acceptance pending"
   }
 }

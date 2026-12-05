@@ -204,7 +204,9 @@ std::unique_ptr<AnimatedMesh> AnimatedSkinningPass::DispatchInternal(
   const std::array<std::uint32_t, 4> zero{};
   for (unsigned n : {5U, 6U})
     d.WriteBuffer(work->buffers[n], 0, std::as_bytes(std::span(zero)));
-  auto commands = d.CreateCommandList(rhi::QueueType::Graphics);
+  auto commands = d.CreateCommandList(d.Capabilities().native_queue_handoffs_enabled
+                                          ? rhi::QueueType::Compute
+                                          : rhi::QueueType::Graphics);
   auto stage = [&](unsigned pipeline, std::array<unsigned, 4> bindings, unsigned groups) {
     commands->BindPipeline(work->state->handles[pipeline]);
     for (unsigned n = 0; n < 4; ++n)

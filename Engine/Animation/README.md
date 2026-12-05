@@ -172,9 +172,8 @@ cycle positions are not accumulated; work is two binary searches, independent of
 The caller owns the authoritative clock, seeks/reverse-play policy, and conversion from clip axes
 to world axes. First bootstrap `CharacterPoseRuntime` with zero time, then supply each extracted
 world displacement once to its `Update` and the character motor. Seek/teleport/reactivation starts
-a new interval and resets visible history; the curve has no mutable sampling cursor. It neither
-extracts translation from compressed pose roots nor implements root rotation, motion warping,
-collision feedback, clip events, serialization/cooking or GPU work. Objects are caller-owned and
+a new interval and resets visible history; the curve has no mutable sampling cursor. Explicit compressed extraction is described below; the ordinary Build path never infers a pose source.
+Root rotation, collision feedback, clip events, serialization/cooking and GPU work remain separate. Objects are caller-owned and
 externally synchronized. `animation.v2_m8_root_translation_track` passed the selected Linux
 Modular/Monolithic native profiles on main `6401bd55`, including the optional translation-window
 cases below; see [acceptance scope](../../Tests/Animation/root-translation-validation.md).
@@ -197,7 +196,7 @@ synchronized and has no advancing cursor, transform mutation, callbacks or I/O. 
 remain frozen until a successful rebind; the caller owns interruption continuity and resets.
 Feed its world delta through the same bootstrapped character consumer/motor path. The ideal
 uncollided trajectory reaches the target; collision-limited actual movement remains authoritative.
-Rotation-track warping, moving-target tracking, collision adaptation, compressed root extraction,
+Rotation-track warping, moving-target tracking, collision adaptation, compressed root rotation extraction,
 production graph/event/cook integration and complete Motion Warping acceptance remain open.
 
 `RootTranslationWarp::Retarget(seconds, actual_world_position, new_world_target)` explicitly
@@ -416,3 +415,38 @@ eight-profile Foundation-only Animation graphs and stripped target evidence; onl
 execute additive/motor code. NPS1 bytes, prior APIs and the stable C ABI are unchanged. GPU additive,
 production state-machine/clock/event/cook/authoring integration, device/performance and full M8 gates
 remain open. This does not extend the separate256-joint GPU blending ABI.
+
+
+## Compressed root translation extraction
+
+`RootTranslationTrack::BuildFromPoseStorage(duration, poses)` explicitly derives an owning track
+from joint-zero translations in an admitted NPS1 pose storage. Uniform frames include both clip
+endpoints. Two or more frames produce one key per frame; a single frame produces two identical
+endpoint keys and zero displacement. The source has no frame-rate metadata: the caller supplies
+the same finite 1e-6..86400-second duration used by its visual consumer. Joint-zero identity,
+clip units/axes, authored seam quality and skeleton correspondence remain caller assertions.
+
+The method decodes the actual quantized integer frames through the existing CPU sampler, then
+uses the existing piecewise-linear track and unwrapped-loop displacement contract. It never
+subtracts a compressed absolute origin into actor placement, changes source bytes, resamples the
+source to a different rate, extracts root rotation/scale or derives displacement from corrected
+visual pose history. Complete-cycle deltas remain end-minus-start and the existing one-million-
+cycle/output-finiteness guards apply. The resulting track feeds existing translation warps or
+an explicitly selected character root authority without another sampling cursor or movement owner.
+
+Failed admission preserves the old track. Allocation exceptions propagate before publication.
+This is allocating Bind-time CPU preparation: up to 4096 compressed frames, 512 joints and the
+existing 1,048,576-sample source bound; the sampler decodes all joints for each integer frame.
+Temporary sampled vectors and staged/existing key storage are additional memory. It adds no
+module/SDK/dependency, serialized NPS1/curve format or stable C ABI change. Existing callers need
+no behavioral opt-in; public C++ consumers rebuild for the added method/clip source field.
+
+[Compressed extraction and real character validation](../../Tests/Animation/compressed-root-validation.md)
+passed ✅ 596 required executions at `3f511c21` in
+[manual Action 47505459492](https://github.com/jimlee1972/Nexora/actions/runs/47505459492), 384 regular plus 212 focused, zero selected skips/failures/errors.
+Both Linux clients executed actual extraction/character replay; both headless profiles retained
+Animation stripping and all four passed eight configured profile graphs. Existing GPU regressions
+and macOS compilation/offline Metal passed separately. The
+[source-bound receipt](../../Tests/Hardening/compressed-root-native-acceptance-2026-12-05.json) retains ten independently verified artifact identities
+and 121 canonical source hashes (20 extraction inputs). Root rotation/rotational warping, reverse policy,
+authoring/cook, GPU root extraction, physical/performance and full V2-M8 remain open.

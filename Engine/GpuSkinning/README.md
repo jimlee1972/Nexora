@@ -53,7 +53,8 @@ full active count; the typed pass guarantees it. These bounds do not sandbox a n
 
 `SkinningPass` borrows a healthy implemented/enabled native compute device and owns a reusable
 pipeline. Dispatch uploads a copied slab and output initialization, binds the four buffers and
-submits on the existing graphics queue; production code performs no readback. It returns an owning
+submits on the default Graphics queue, or the admitted native Compute queue described below;
+production code performs no readback. It returns an owning
 SkinnedMesh exposing a borrowed RHI buffer, vertex offset16, stride32 and active count. This does
 not issue a mesh draw or create another renderer. Results keep input/output/scratch/pipeline state
 alive even after the pass is destroyed. Device and native code must outlive every pass/result.
@@ -377,3 +378,29 @@ passed; all five shader artifacts and ten source/recipe/JUnit/SDK/ZIP identities
 verified. The [source-bound receipt](../../Tests/Hardening/gpu-additive-pose-native-acceptance-2026-12-04.json) retains the exact source. Multiple additive layers, synchronized additive clocks, automatic
 state selection, retarget/history/event/cook/draw integration, physical/Metal-device/performance
 and full V2-M8/GFX gates remain open.
+
+
+## Native Compute queue routing
+
+When the borrowed device explicitly enables `native_queue_handoffs_enabled`, SkinningPass,
+PoseSamplingPass and the complete AnimatedSkinningPass chain create actual Compute command lists.
+The chain keeps sampling, optional nlerp/additive composition, hierarchy/palette and deformation
+in one list with its existing buffer dependencies. Otherwise all three retain default Graphics
+routing. The device's strict native timeline/queue admission owns support decisions; this module
+adds no independent opt-in, fallback, capability, shader, SDK, module or stable ABI change.
+
+Uploads and eventual explicit test/host readback retain their existing RHI behavior. Production
+Dispatch adds no readback or CPU completion wait. Existing Submit versus SubmitOwned selection,
+source validation, transactional player clocks and result RetainUntil/retirement remain unchanged;
+borrowed Submit and final result retirement can still block. Graphics consumers use the same
+ordered device completion stream and actual native GPU handoff. Keep results and borrowed device
+alive through every recorded/submitted consumer and collect owning submissions before device
+teardown. All operations remain externally caller-serialized and non-reentrant.
+
+[Queue routing validation](../../Tests/GpuSkinning/native-compute-queue-validation.md) passed ✅ 592 required executions at `13b1fe78` in
+[manual Action 47503122898](https://github.com/jimlee1972/Nexora/actions/runs/47503122898), 380 regular plus 212 focused, zero selected skips/failures/errors.
+Both D3D12/WARP link modes executed four actual native Compute suites; 2 Vulkan profiles explicitly
+refused unavailable queues, and two macOS compile/offline profiles passed. The
+[source-bound receipt](../../Tests/Hardening/animation-compute-queue-native-acceptance-2026-12-05.json) retains ten independently verified artifact identities
+and 111 canonical source hashes (19 animation queue inputs). Unordered overlap, distinct-family ownership,
+copy queues, texture Compute, physical/Metal GPU/performance and full V2-M8/GFX remain open.

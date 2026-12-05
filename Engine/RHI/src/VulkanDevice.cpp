@@ -305,6 +305,7 @@ private:
   std::uint32_t compute_sets_in_last_pool_{ComputeSetsPerPool};
   std::size_t compute_pool_index_{};
   VulkanDevice &device_;
+  QueueType queue_type_{QueueType::Graphics};
   VkCommandPool command_pool_{VK_NULL_HANDLE};
   VkCommandBuffer command_buffer_{VK_NULL_HANDLE};
   VkQueryPool timestamps_{VK_NULL_HANDLE};
@@ -434,6 +435,8 @@ private:
   GraphicsDeviceCapabilities capabilities_;
   bool gpu_timing_requested_{};
   bool timeline_requested_{}, timeline_feature_enabled_{}, timeline_extension_required_{};
+  bool queue_handoffs_requested_{};
+  QueueType last_native_queue_{QueueType::Graphics};
   std::uint32_t instance_api_{VK_API_VERSION_1_1};
   VkSemaphore submission_timeline_{VK_NULL_HANDLE};
   mutable std::uint64_t timeline_queries_{};
@@ -441,6 +444,7 @@ private:
   double timestamp_period_ns_{};
   VkDevice device_{VK_NULL_HANDLE};
   VkQueue graphics_queue_{VK_NULL_HANDLE};
+  VkQueue compute_queue_{VK_NULL_HANDLE};
   std::uint32_t graphics_queue_family_{};
   VkCommandPool immediate_command_pool_{VK_NULL_HANDLE};
   VkDescriptorSetLayout descriptor_set_layout_{VK_NULL_HANDLE};
@@ -605,6 +609,7 @@ void VulkanDevice::LoadDeviceFunctions() {
 VulkanDevice::VulkanDevice(const DeviceCreationOptions &options)
     : gpu_timing_requested_(options.enable_gpu_timing),
       timeline_requested_(options.enable_native_submission_timeline) {
+  queue_handoffs_requested_ = options.enable_native_queue_handoffs;
   capabilities_.recording_resource_reuse_enabled = options.enable_recording_resource_reuse;
   capabilities_.owned_deferred_submission_enabled = options.enable_owned_deferred_submission;
   capabilities_.gpu_ordered_owned_dependencies = options.enable_owned_deferred_submission;
@@ -750,6 +755,10 @@ void VulkanDevice::SelectPhysicalDevice() {
       functions_.GetPhysicalDeviceQueueFamilyProperties(candidate, &queue_count, queues.data());
       for (std::uint32_t index = 0; index < queue_count; ++index) {
         if ((queues[index].queueFlags & VK_QUEUE_GRAPHICS_BIT) != 0) {
+          const bool queue_handoffs = timeline_available && queues[index].queueCount >= 2 &&
+                                      (queues[index].queueFlags & VK_QUEUE_COMPUTE_BIT) != 0;
+          if (queue_handoffs_requested_ && !queue_handoffs)
+            continue;
           physical_device_ = candidate;
           timeline_feature_enabled_ = timeline_available;
           timeline_extension_required_ = timeline_available && !core_timeline;
@@ -757,6 +766,11 @@ void VulkanDevice::SelectPhysicalDevice() {
             capabilities_.native_submission_timeline_support =
                 timeline_available ? CapabilitySupport::Supported : CapabilitySupport::Unsupported;
           graphics_queue_family_ = index;
+          capabilities_.native_queue_handoff_support =
+              !timeline_requested_ ? CapabilitySupport::Unknown
+              : queue_handoffs     ? CapabilitySupport::Supported
+                                   : CapabilitySupport::Unsupported;
+          capabilities_.native_queue_handoffs_enabled = queue_handoffs_requested_;
           capabilities_.backend = Backend::Vulkan;
           capabilities_.software_device = properties.deviceType == VK_PHYSICAL_DEVICE_TYPE_CPU;
           capabilities_.vendor_id = properties.vendorID;
@@ -795,14 +809,18 @@ void VulkanDevice::SelectPhysicalDevice() {
       }
     }
   }
+  if (queue_handoffs_requested_)
+    throw std::runtime_error(
+        "Vulkan native handoffs require two queues in one graphics/compute family with timelines");
   throw std::runtime_error("Vulkan requires a Vulkan 1.1 graphics device with shaderDrawParameters "
                            "and multiDrawIndirect");
 }
 
 void VulkanDevice::CreateCoreObjects() {
-  constexpr float priority = 1.0F;
+  constexpr float priorities[]{1.0F, 1.0F};
   const VkDeviceQueueCreateInfo queue_info{
-      VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO, nullptr, 0, graphics_queue_family_, 1, &priority};
+      VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO, nullptr,   0, graphics_queue_family_,
+      queue_handoffs_requested_ ? 2U : 1U,        priorities};
   // Default preserves Vulkan1.1; opt-in uses core1.2 or the admitted KHR timeline feature.
   VkPhysicalDeviceTimelineSemaphoreFeatures timeline{
       VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_TIMELINE_SEMAPHORE_FEATURES, nullptr, VK_TRUE};
@@ -828,6 +846,11 @@ void VulkanDevice::CreateCoreObjects() {
         "vkCreateDevice");
   LoadDeviceFunctions();
   functions_.GetDeviceQueue(device_, graphics_queue_family_, 0, &graphics_queue_);
+  if (queue_handoffs_requested_) {
+    functions_.GetDeviceQueue(device_, graphics_queue_family_, 1, &compute_queue_);
+    if (!compute_queue_ || compute_queue_ == graphics_queue_)
+      throw std::runtime_error("distinct native Vulkan queues were not created");
+  }
 
   const VkCommandPoolCreateInfo pool_info{VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO, nullptr,
                                           VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT,
@@ -1681,13 +1704,19 @@ std::uint64_t VulkanDevice::SubmitInternal(CommandList &commands, bool wait) {
       Check(functions_.CreateFence(device_, &fence_info, nullptr, &fence), "vkCreateFence(submit)");
     }
     const auto signal_value = submitted_submission_ + 1;
+    const auto target_queue =
+        capabilities_.native_queue_handoffs_enabled ? validated->queue_type_ : QueueType::Graphics;
+    const bool gpu_wait = capabilities_.native_queue_handoffs_enabled && submitted_submission_ &&
+                          target_queue != last_native_queue_;
+    const VkPipelineStageFlags wait_stage = VK_PIPELINE_STAGE_ALL_COMMANDS_BIT;
     const VkTimelineSemaphoreSubmitInfo timeline_info{
-        VK_STRUCTURE_TYPE_TIMELINE_SEMAPHORE_SUBMIT_INFO, nullptr, 0, nullptr, 1, &signal_value};
+        VK_STRUCTURE_TYPE_TIMELINE_SEMAPHORE_SUBMIT_INFO, nullptr, gpu_wait ? 1U : 0U,
+        gpu_wait ? &submitted_submission_ : nullptr,      1,       &signal_value};
     const VkSubmitInfo submit_info{VK_STRUCTURE_TYPE_SUBMIT_INFO,
                                    timeline ? &timeline_info : nullptr,
-                                   0,
-                                   nullptr,
-                                   nullptr,
+                                   gpu_wait ? 1U : 0U,
+                                   gpu_wait ? &submission_timeline_ : nullptr,
+                                   gpu_wait ? &wait_stage : nullptr,
                                    1,
                                    &validated->command_buffer_,
                                    timeline ? 1U : 0U,
@@ -1695,7 +1724,16 @@ std::uint64_t VulkanDevice::SubmitInternal(CommandList &commands, bool wait) {
     try {
       if (capabilities_.gpu_timing_enabled)
         submitted_at = std::chrono::steady_clock::now();
-      Check(functions_.QueueSubmit(graphics_queue_, 1, &submit_info, fence), "vkQueueSubmit");
+      const auto queue = target_queue == QueueType::Compute ? compute_queue_ : graphics_queue_;
+      Check(functions_.QueueSubmit(queue, 1, &submit_info, fence), "vkQueueSubmit");
+      last_native_queue_ = target_queue;
+      if (capabilities_.native_queue_handoffs_enabled) {
+        diagnostics_.native_queue_gpu_waits += gpu_wait;
+        if (target_queue == QueueType::Compute)
+          ++diagnostics_.native_compute_queue_submissions;
+        else
+          ++diagnostics_.native_graphics_queue_submissions;
+      }
     } catch (...) {
       if (fence != VK_NULL_HANDLE)
         functions_.DestroyFence(device_, fence, nullptr);
@@ -2058,8 +2096,8 @@ void VulkanDevice::ReleaseCommandAllocation(CommandAllocation allocation, bool r
     functions_.DestroyDescriptorPool(device_, allocation.descriptors[index], nullptr);
 }
 
-VulkanCommandList::VulkanCommandList(VulkanDevice &device, QueueType queue) : device_(device) {
-  (void)queue;
+VulkanCommandList::VulkanCommandList(VulkanDevice &device, QueueType queue)
+    : device_(device), queue_type_(queue) {
   const auto allocation = device_.AcquireCommandAllocation();
   command_pool_ = allocation.pool;
   command_buffer_ = allocation.commands;
@@ -2140,6 +2178,8 @@ VulkanCommandList::TextureSnapshot &VulkanCommandList::SnapshotTexture(TextureHa
 }
 
 void VulkanCommandList::Transition(const Barrier &barrier) {
+  if (device_.capabilities_.native_queue_handoffs_enabled && queue_type_ == QueueType::Compute)
+    throw std::logic_error("native compute lists admit buffer compute only");
   if (submitted_ || closed_)
     throw std::logic_error("cannot record a submitted command list");
   if (rendering_)
@@ -2217,6 +2257,8 @@ void VulkanCommandList::TransitionBuffer(const BufferBarrier &barrier) {
 }
 
 void VulkanCommandList::BeginRendering(const RenderingInfo &info) {
+  if (device_.capabilities_.native_queue_handoffs_enabled && queue_type_ == QueueType::Compute)
+    throw std::logic_error("native compute command lists cannot render");
   if (submitted_ || closed_ || rendering_ || info.width == 0 || info.height == 0)
     throw std::logic_error("invalid Vulkan BeginRendering");
   auto &target = SnapshotTexture(info.color_target);

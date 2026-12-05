@@ -424,3 +424,5 @@ New-source Windows builds, the complete manual native gate, original platform co
 five read-only receipts, final documentation audit/reviews and own PR delivery remain
 pending. This staging note does not accept the failed producer, target-host native 2×,
 physical/image/clean-host/project-switch or full-parent requirements.
+
+Pending Windows evidence: the newly merged compressed-root character test uses two plain integer6 LastTick expectations against optional uint64. Only those expected types are made explicit; all values, predicates, inputs and diagnostic strings are preserved. This follows the already source-proven MSVC optional comparison pattern; it records no new failed Windows producer and claims no current native acceptance.

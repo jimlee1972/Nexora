@@ -139,7 +139,7 @@ public:
     // Optional; observed before recording and before submitting an unsubmitted batch.
     core::CancellationToken cancellation{};
     // Explicit deferred-only promise: callbacks record GPU work and do not consume completed
-    // GPU results. Requires admitted single-native-queue ordering and at most64 used passes.
+    // GPU results. Requires an admitted ordered native stream and at most64 used passes.
     // Capacity pressure refuses; no implicit CPU wait or synchronous fallback.
     DependencyCompletion dependency_completion{DependencyCompletion::CpuWait};
     // Optional deferred-only pool. Undefined-initial RGBA8/BGRA8 transients must first be written

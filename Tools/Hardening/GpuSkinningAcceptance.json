@@ -52,7 +52,14 @@
         "renderer.texture_pool_model",
         "renderer.texture_pool_native",
         "renderer.transient_lifetime_model",
-        "renderer.transient_lifetime_native"
+        "renderer.transient_lifetime_native",
+        "renderer.native_queue_model",
+        "renderer.native_queue_native",
+        "renderer.native_queue_graph",
+        "gpu_skinning.skinning_queues_native",
+        "gpu_skinning.pose_queues_native",
+        "gpu_skinning.sync_queues_native",
+        "gpu_skinning.additive_queues_native"
       ]
     },
     "metal-compile": {
@@ -83,7 +90,8 @@
         "renderer.native_timeline_model",
         "renderer.gpu_ordered_graph_model",
         "renderer.texture_pool_model",
-        "renderer.transient_lifetime_model"
+        "renderer.transient_lifetime_model",
+        "renderer.native_queue_model"
       ]
     }
   }

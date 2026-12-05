@@ -7856,3 +7856,39 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 兩組 macOS 編譯／離線 shader 已通過。十組 ZIP／source／recipes／JUnit／SDK／shader／proof
 > 與一百零六份選定雜湊（十七份共用輸入）已獨立核對；來源綁定 receipt 保留原始證據。
 > 這是同一紋理物件的重用，不是不同資源共用 Heap；完整 GFX／獨立 Queue／實機 gate 維持開放。
+
+
+> **✅ 依序原生 Queue 切換 — 雲端參考已驗收：**
+> 嚴格預設關閉，要求原生 Timeline。D3D12 Direct／Compute Queue 以 GPU Fence 等待銜接並使用真正 Compute list；
+> Vulkan 僅准入同一 Graphics／Compute Family 的兩條 Queue，否則明確拒絕；Metal 使用兩條 Queue，事先保留
+> 等待命令，於已錄製工作前提交。全域完成維持有序前綴，涵蓋私人操作／Compute-last idle、owning 回收與
+> 圖相依，中途不轉為 CPU 等待。Compute 限 buffer 工作；預設仍為單 Queue。
+> [驗證](../../Tests/Renderer/native-queue-validation.md) 已於 `44e8b597` 手動 Action `47501306686`
+> 通過 380 項一般加 196 項專項、合計 576 項，零選定跳過／失敗／錯誤。兩組 D3D12／WARP 實際執行原生 Queue；
+> 2 組 Vulkan 明確拒絕不可用的第二條 Queue（僅能力證據），兩組 macOS 編譯／離線驗證通過。
+> 十組 ZIP／source／recipes／JUnit／SDK／shader／proof 與一百零六份選定雜湊（十七份共用輸入）已獨立核對。不同 Family／Copy Queue／無序 GPU 重疊、Heap Aliasing／
+> 完整 GFX／實機／效能 gate 維持開放。
+
+
+> **✅ GPU 動畫原生 Compute 接線 — 雲端參考已驗收：**
+> Skinning、姿態取樣與 sampled／nlerp／additive 階層變形，僅在借用裝置明確啟用嚴格原生 Queue
+> 切換時使用真正 Compute list；預設 Graphics 路由、既有 Buffer 相依、結果擁有權回收與播放器時鐘
+> 交易性維持。正式 Dispatch 不新增 CPU 等待／讀回，後續 Graphics 消費沿用同一有序完成串流。
+> [驗證](../../Tests/GpuSkinning/native-compute-queue-validation.md) 已於 `13b1fe78` 手動 Action `47503122898`
+> 通過 380 項一般加 212 項專項、合計 592 項，零選定跳過／失敗／錯誤。兩組 D3D12／WARP 實際執行四組 Compute CPU 比對／防護；
+> 2 組 Vulkan 明確拒絕不可用能力（僅能力證據），兩組 macOS 編譯／離線通過。
+> 十組產物身分與一百一十一份選定來源雜湊（十九份動畫輸入）已獨立核對。
+> 未變更 SDK／模組／ABI，無序重疊、不同 Family／Copy／Texture Compute、實機／Metal GPU／效能／完整 M8／GFX 維持開放。
+
+
+> **✅ 壓縮 Root 平移提取與角色接線 — 雲端參考已驗收：**
+> 明確 BuildFromPoseStorage 將第零關節的量化端點提取為既有 owning 平移曲線，單幀產生靜止曲線。
+> 角色 Clip 預設仍使用 SeparateTrack；明確選用壓縮提取時拒絕雙重／未知權限，於 Bind 暫存衍生的
+> 不可變曲線。Tick 沿用單一真實 Motor／Controller、Yaw、原地視覺、incoming events、慣性歷史、
+> 串流暫停與同 tick 失敗回復；狀態機／Clone 重用 Catalog。
+> [驗證](../../Tests/Animation/compressed-root-validation.md) 已於 `3f511c21` 手動 Action `47505459492`
+> 通過 384 項一般加 212 項專項、合計 596 項，零選定跳過／失敗／錯誤。兩組 Linux client 執行
+> 原始量化位元／2048 區間／完整 Sample／Warp 與 2048 次真實角色碰撞比對；headless 維持剝除，
+> 四組一般 Profile 皆通過八組設定圖。GPU 回歸與 macOS 編譯／離線 Metal 獨立通過。
+> 十組產物身分與一百二十一份來源雜湊（二十份提取輸入）已獨立核對。無新增 SDK／模組／相依／穩定 ABI／格式；
+> 根旋轉、反向／GPU、正式 Cook／Warping、實機／效能與完整 V2-M8 維持開放。

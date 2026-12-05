@@ -1331,7 +1331,8 @@ native completion for ordinary synchronous Submit and explicitly admitted Submit
 an unavailable mode throws; validation/Null refuses before creating work. No native/emulated or
 legacy fallback is silently selected. Capability support/enabled plus `NativeSubmissionTimeline`
 source distinguish None, VulkanSemaphore, D3D12Fence and MetalSharedEvent. Existing broad parallel
-feature admission remains unchanged; this is the existing single native queue/completion authority.
+feature admission remains unchanged. Default routing stays single-queue; explicit native queue
+handoffs preserve this same completion authority.
 All C++ modules rebuild together; no gameplay C/Zig or shader ABI is changed.
 
 Vulkan preserves default Vulkan1.1/fences. Requested mode negotiates loader/core1.2 when available,
@@ -1379,8 +1380,10 @@ full ParallelCommandRecording, Metal-device parity, physical performance and V2-
 ## Ordered owned dependency admission
 
 The appended `GraphicsDeviceCapabilities::gpu_ordered_owned_dependencies` is a narrow promise:
-Graphics/Compute SubmitOwned calls, serialized by their coordinator, execute on the same ordered
-native queue; after acceptance, the next list records against accepted logical resource revisions.
+Graphics/Compute SubmitOwned calls, serialized by their coordinator, preserve one ordered GPU
+stream; after acceptance, the next list records against accepted logical resource revisions. Default
+routing uses one native queue; explicit admitted native queue handoffs use GPU waits to preserve
+that prefix across distinct queues.
 Vulkan/D3D12/Metal enable this only with owned submission. Ordinary devices and the Validation
 backend do not advertise it. Copy is excluded. No broad GraphicsFeature gate is enabled. RenderGraph
 can opt in to GPU ordered dependencies without intermediate CPU completion waits, bounded by the
@@ -1392,3 +1395,52 @@ native queue/family transfers, timeline GPU waits and aliasing are not implied. 
 executions at `353a296d` in [manual Action 47491653160](https://github.com/jimlee1972/Nexora/actions/runs/47491653160),374 regular plus162 focused,
 zero selected skips/failures/errors; four actual native Vulkan/DX12 software profiles and two macOS
 compilation/offline profiles. The [receipt](../../Tests/Hardening/gpu-ordered-graph-native-acceptance-2026-12-05.json) retains original evidence.
+
+## Strict ordered native queue handoffs
+
+`enable_native_queue_handoffs` defaults OFF and requires explicit `enable_native_submission_timeline`.
+Factory/Validation refuse invalid/non-native requests; support and enabled are separate capability
+fields. No unavailable request silently aliases queues or falls back to emulation. Submission,
+completion polling/waits, native mutation and destruction remain coordinator-serialized. Referenced
+assets/device stay borrowed through completion/collection, with64 owned slots and65 completion
+records. GPU-ordered dependencies now promise an ordered native stream rather than a single queue.
+This feature deliberately waits across queue switches and makes no GPU overlap/performance claim.
+
+D3D12 owns separate Direct and Compute queues and uses the same native fence authority. GPU
+`ID3D12CommandQueue::Wait` orders every switch, including private graphics uploads/readbacks/builds;
+successful signals publish the last ordered value. The last executed queue receives idle signals,
+so compute-last work and accepted work with an unpublished signal cannot be retired by an unrelated
+graphics signal. Typed COMPUTE allocators/lists use NON_PIXEL shader-read state, support buffer
+compute only and keep legacy barriers (graphics may retain Enhanced Barriers). Buffers still decay
+to COMMON at execution boundaries. Native timing uses each queue's actual frequency and preserves
+best-effort unavailable observations. Default devices keep Direct routing and existing counters.
+
+Vulkan admits two distinct queue indices only inside one family supporting Graphics+Compute with
+at least two queues and native timeline support; strict unavailable discovery refuses before work.
+Both queue types use the same family command-pool cache. Queue switches wait on the previous
+submission's timeline value with ALL_COMMANDS scope, then signal the next value, preserving a
+monotonic completion prefix. Existing `vkDeviceWaitIdle` drains both queues. Private immediate
+upload/readback fences remain separate from the user submission timeline. This does not implement
+ownership transfers between distinct queue families.
+
+Metal owns two command queues. Each handoff list reserves an empty dependency buffer during
+recording allocation, alongside its work buffer; each opted-in queue allows130 command buffers for
+the bounded64 owning/one legacy cohort and gates. On a switch, Submit encodes a wait on the prior
+shared-event value into the empty gate, commits it first, then commits the recorded work with its
+new event signal. A wait appended after recorded encoders would be too late. The completion record
+retains both buffers and requires successful gate/work completion plus event observation before
+retirement. Unused gates release without commit. Idle waits retain all outstanding work references;
+failed gate/work status remains an error and cannot authorize reuse as successful execution.
+
+Diagnostics count actual admitted Graphics/Compute user submissions and enqueued GPU waits, not
+stalls or overlap; CPU timeline wait requests stay distinct. Existing preaccept snapshot checks,
+uncertain-owner pinning, healthy idle drain, query failure retention and host-owned device recovery
+remain. [Validation](../../Tests/Renderer/native-queue-validation.md) passed ✅ 576 required executions at
+`44e8b597` in [manual Action 47501306686](https://github.com/jimlee1972/Nexora/actions/runs/47501306686), 380 regular plus 196 focused, zero selected
+skips/failures/errors. Both D3D12/WARP link modes executed native queues; 2 Vulkan
+profiles explicitly refused unavailable queues, and macOS compilation/offline profiles passed.
+The [receipt](../../Tests/Hardening/native-queue-native-acceptance-2026-12-05.json) retains original source-bound evidence. The
+accepted cloud reference includes actual D3D12 software execution; Vulkan executes only when admitted,
+otherwise strict refusal is evidence of availability only; macOS C++/ObjC++/offline Metal is separate
+from GPU device acceptance. No broad GraphicsFeature gate, different-family/copy/unordered queue,
+heap aliasing, physical/performance/full GFX or recovery completion is claimed.

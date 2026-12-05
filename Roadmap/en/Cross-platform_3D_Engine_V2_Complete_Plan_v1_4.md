@@ -7923,3 +7923,45 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > selected canonical source hashes, including17 shared inputs, independently verified;
 > [validation](../../Tests/Renderer/transient-lifetime-validation.md) preserves the source-bound receipt.
 > This reuses the same texture object, not distinct-resource heap aliasing; fullGFX/queue/physical gates stay open.
+
+
+> **✅ Ordered native queue handoffs — cloud reference accepted:**
+> Strict default-OFF mode requires native timeline. D3D12 Direct/Compute queues use actual GPU fence
+> waits with typed compute lists; Vulkan requests two graphics/compute queues of the same family or
+> explicitly refuses; Metal uses two queues and pre-reserved wait gates committed before recorded work.
+> Global completion stays an ordered prefix, including private operations/compute-last idle, owned
+> retirement and graph dependencies without intermediate CPU waits. Compute admits buffer work only;
+> defaults remain one queue. [Validation](../../Tests/Renderer/native-queue-validation.md) passed 576 required at `44e8b597`
+> in manual Action `47501306686` (380 regular + 196 focused), zero selected skips/failures/errors. Both actual
+> D3D12/WARP link modes executed native queues; 2 Vulkan profiles explicitly refused unsupported
+> queues (availability only); two macOS compile/offline profiles passed. Ten ZIP/source/recipes/JUnit/SDK/
+> shader/proof identities and 106 canonical hashes (17 shared inputs) independently verified.
+> No separate-family ownership, copy queue, unordered GPU overlap, heap aliasing/fullGFX/physical/performance acceptance.
+
+
+> **✅ GPU animation native Compute routing — cloud reference accepted:**
+> Skinning, pose sampling and sampled/nlerp/additive hierarchy deformation now use actual Compute
+> lists only when the borrowed device explicitly enables strict native queue handoffs; default
+> Graphics routing, existing buffer dependencies, owning result retirement and transactional player
+> clocks remain. Production Dispatch adds no CPU wait/readback; later Graphics consumers retain the
+> same ordered completion stream. [Validation](../../Tests/GpuSkinning/native-compute-queue-validation.md)
+> passed 592 required executions at `13b1fe78` in manual Action `47503122898` (380 regular + 212 focused),
+> zero selected skips/failures/errors. Both D3D12/WARP link modes executed four native Compute CPU-oracle/guard suites;
+> 2 Vulkan profiles explicitly refused unavailable queues (availability only); two macOS compile/offline profiles passed.
+> Ten artifact identities and 111 canonical source hashes (19 animation inputs) independently verified. No SDK/module/ABI change or unordered
+> overlap, distinct-family/copy/texture Compute, physical/Metal GPU/performance/full M8/GFX closure.
+
+
+> **✅ Compressed root translation and authored character binding — cloud reference accepted:**
+> Explicit BuildFromPoseStorage extracts joint-zero quantized endpoint keys into the existing owned
+> translation track, including stationary one-frame clips. Authored clip source selection defaults
+> to SeparateTrack; explicit compressed extraction rejects ambiguous/unknown authority and stages
+> derived immutable tracks at Bind. Tick retains one actual motor/controller, yaw, in-place visuals,
+> incoming events, inertial history, streaming holds and same-tick rollback; state machines/clones
+> reuse the catalog. [Validation](../../Tests/Animation/compressed-root-validation.md) passed 596 required executions at `3f511c21` in manual Action `47505459492`
+> (384 regular + 212 focused), zero selected skips/failures/errors. Both Linux clients executed
+> actual quantized-byte/2048-interval/max-sample/warp and 2048 character/physics proofs; headless retained
+> Animation stripping and all four regular profiles passed eight configured graphs. GPU regressions and
+> macOS compilation/offline Metal passed separately. Ten artifact identities and 121 canonical source hashes
+> (20 extraction inputs) independently verified. No new SDK/module/dependency/stable ABI/format; root rotation, reverse/GPU,
+> production cook/warping, physical/performance and full V2-M8 remain open.
