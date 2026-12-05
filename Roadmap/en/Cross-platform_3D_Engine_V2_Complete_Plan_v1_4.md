@@ -7939,12 +7939,14 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > No separate-family ownership, copy queue, unordered GPU overlap, heap aliasing/fullGFX/physical/performance acceptance.
 
 
-> **GPU animation native Compute routing — implemented, native acceptance pending:**
+> **✅ GPU animation native Compute routing — cloud reference accepted:**
 > Skinning, pose sampling and sampled/nlerp/additive hierarchy deformation now use actual Compute
 > lists only when the borrowed device explicitly enables strict native queue handoffs; default
 > Graphics routing, existing buffer dependencies, owning result retirement and transactional player
 > clocks remain. Production Dispatch adds no CPU wait/readback; later Graphics consumers retain the
 > same ordered completion stream. [Validation](../../Tests/GpuSkinning/native-compute-queue-validation.md)
-> extends four existing native CPU-oracle/guard suites: actual D3D12/WARP required, Vulkan admission
-> or explicit unsupported refusal, macOS compile/offline only. No SDK/module/ABI change or unordered
+> passed 592 required executions at `13b1fe78` in manual Action `47503122898` (380 regular + 212 focused),
+> zero selected skips/failures/errors. Both D3D12/WARP link modes executed four native Compute CPU-oracle/guard suites;
+> 2 Vulkan profiles explicitly refused unavailable queues (availability only); two macOS compile/offline profiles passed.
+> Ten artifact identities and 111 canonical source hashes (19 animation inputs) independently verified. No SDK/module/ABI change or unordered
 > overlap, distinct-family/copy/texture Compute, physical/Metal GPU/performance/full M8/GFX closure.
