@@ -2,6 +2,11 @@
 #include <iostream>
 #include <limits>
 #include <string>
+#if defined(_WIN32)
+#include <cstdio>
+#include <fcntl.h>
+#include <io.h>
+#endif
 using namespace delta_test;
 namespace {
 void Same(const DeltaPacket &a, const DeltaPacket &b) {
@@ -250,6 +255,15 @@ void Decode() {
 int main(int argc, char **argv) {
   try {
     const std::string_view mode = argc > 1 ? argv[1] : "model";
+#if defined(_WIN32)
+    if (mode == "--emit" || mode == "--decode") {
+      // This process protocol compares exact wire bytes and LF replies. CRT text
+      // translation must not rewrite output or treat incoming Ctrl-Z as EOF.
+      Require(_setmode(_fileno(stdin), _O_BINARY) != -1 &&
+                  _setmode(_fileno(stdout), _O_BINARY) != -1,
+              "binary delta process standard streams");
+    }
+#endif
     if (mode == "--emit") {
       Require(argc == 3, "emission mode");
       Emit(argv[2]);

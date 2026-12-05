@@ -478,3 +478,8 @@ Ten artifact identities and234 canonical source hashes(27 delta inputs), plus fi
 configured OpenSSL imported-manifest/file/header identities, independently verified in the
 [source-bound receipt](../../Tests/Hardening/delta-packet-native-acceptance-2026-12-05.json). Focused Windows/macOS scopes are separate;
 production/platform/physical and full V2 networking gates remain open.
+
+The [pending native fixture follow-up](../../Tests/Network/delta-native-follow-up-2026-12-06.md)
+retains one owning encoded input across admission refusal and uses exact binary Windows
+wire-process streams. Original macOS/Windows integration failures remain recorded and
+unclassified; this adds no runtime contract change or current-source native acceptance.

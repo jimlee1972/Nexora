@@ -27,8 +27,8 @@ public:
   using Processor = bool (*)(void *, float *, std::uint32_t frames,
                              std::uint32_t sample_rate) noexcept;
   void SetProcessor(Processor processor, void *context) noexcept;
-  static constexpr std::size_t MaximumAuxiliaryBuses = 4,
-                               AuxiliaryScratchBytes = MaximumAuxiliaryBuses * 8192 * sizeof(float);
+  static constexpr std::size_t MaximumAuxiliaryBuses = 4;
+  static constexpr std::size_t AuxiliaryScratchBytes = MaximumAuxiliaryBuses * 8192 * sizeof(float);
   struct VoiceSend final {
     float dry{1};
     std::array<float, MaximumAuxiliaryBuses> gains{};

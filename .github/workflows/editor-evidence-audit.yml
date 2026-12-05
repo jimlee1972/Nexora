@@ -29,6 +29,7 @@ on:
           - linux-workflow
           - linux-source-workflows
           - linux-compiler-close
+          - distributed-cook-failure
 permissions:
   contents: read
 concurrency:
@@ -60,7 +61,7 @@ jobs:
           AUDIT_JOB_IDS: ${{ inputs.evidence_job_ids }}
         run: python3 Tools/Build/AuditEditorEvidence.py
       - name: Inspect original package bytes and JSON without executing binaries
-        if: inputs.evidence_artifact_id != '' && inputs.evidence_artifact_kind != 'linux-workflow' && inputs.evidence_artifact_kind != 'linux-source-workflows' && inputs.evidence_artifact_kind != 'linux-compiler-close'
+        if: inputs.evidence_artifact_id != '' && inputs.evidence_artifact_kind != 'linux-workflow' && inputs.evidence_artifact_kind != 'linux-source-workflows' && inputs.evidence_artifact_kind != 'linux-compiler-close' && inputs.evidence_artifact_kind != 'distributed-cook-failure'
         env:
           GH_TOKEN: ${{ github.token }}
           AUDIT_RUN_ID: ${{ inputs.evidence_run_id }}
@@ -87,6 +88,17 @@ jobs:
           AUDIT_JOB_IDS: ${{ inputs.evidence_job_ids }}
           AUDIT_ARTIFACT_ID: ${{ inputs.evidence_artifact_id }}
         run: python3 Tools/Build/AuditEditorCompilerCloseEvidence.py
+      - name: Inspect original failed cook postmortems without executing binaries
+        if: inputs.evidence_artifact_id != '' && inputs.evidence_artifact_kind == 'distributed-cook-failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AUDIT_RUN_ID: ${{ inputs.evidence_run_id }}
+          AUDIT_SOURCE_SHA: ${{ inputs.evidence_source_sha }}
+          AUDIT_JOB_IDS: ${{ inputs.evidence_job_ids }}
+          AUDIT_ARTIFACT_ID: ${{ inputs.evidence_artifact_id }}
+        run: |
+          python3 Tools/Build/TestAuditDistributedCookFailureEvidence.py
+          python3 Tools/Build/AuditDistributedCookFailureEvidence.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:

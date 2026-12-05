@@ -7,7 +7,7 @@ from pathlib import Path
 import secrets
 import tempfile
 
-from DistributedBuildFailureEvidence import FailureEvidence, MAX_REPORT
+from DistributedBuildFailureEvidence import FailureEvidence, MAX_REPORT, MAX_STREAM
 import TestDistributedBuild as driver
 from TestSharedDdc import service
 
@@ -26,7 +26,8 @@ def main():
             evidence = FailureEvidence(root, controlled=True)
             driver._failure_evidence = evidence
             failure = None
-            with service(root / 'service', server_file, program='DistributedBuild.py', prefix=('serve',)) as (url, _):
+            with service(root / 'service', server_file, program='DistributedBuild.py', prefix=('serve',),
+                         after_stop=evidence.stopped_service) as (url, _):
                 try:
                     driver.worker(url, worker_file, 'expected-auth-refusal', expected_exit=0)
                 except AssertionError as error:
@@ -56,6 +57,18 @@ def main():
         fixture = next(value for value in values if value['stage'] == 'fixture')
         assert fixture['snapshot_phase'] == 'after normal service teardown'
         assert fixture['queue_snapshots'] == [{'fixture': 'service', 'rows': [], 'truncated': False}]
+        completed = fixture['last_completed_worker']
+        assert completed['worker_id'] == worker['worker_id'] == 'expected-auth-refusal'
+        assert completed['expected_exit'] == 0 and completed['actual_exit'] == 1
+        assert completed['subprocess_timeout_seconds'] == 15
+        assert completed['stdout'] == worker['stdout'] and completed['stderr'] == worker['stderr']
+        stopped = fixture['last_stopped_service']
+        assert stopped['program'] == 'DistributedBuild.py' and type(stopped['pid']) is int
+        assert stopped['pid'] > 0 and type(stopped['actual_exit']) is int
+        assert stopped['snapshot_phase'] == 'after original service stop'
+        assert stopped['read_state'] in ('eof', 'bounded')
+        assert stopped['stderr']['available'] is True and type(stopped['stderr']['truncated']) is bool
+        assert len(stopped['stderr']['text'].encode('utf-8')) <= MAX_STREAM
         print(json.dumps(dict(scope='expected negative control; not a product failure or native engine acceptance',
                               actual_worker_exit=1, actual_http_status=401,
                               original_assertion_preserved=True, fixture_cleaned=True,

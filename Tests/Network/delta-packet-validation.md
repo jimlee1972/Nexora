@@ -12,6 +12,11 @@ regressions have separate scope; physical and production/full networking remain 
 
 ## Data contract
 
+Current integration follow-up: [native fixture repairs and original failures](delta-native-follow-up-2026-12-06.md).
+The pending source retains one encoded admission input under backpressure and explicitly uses
+binary Windows wire-process streams. Current-source native acceptance remains pending; the
+original source-bound Linux result above is unchanged.
+
 EncodeDelta preserves changed foreign data with its existing full fallback; unchanged foreign
 values keep the legacy schema bitset. The optional NDP1 envelope is38 little-endian bytes:magic4,
 schema ID4, version2, hash8, snapshot ID8, baseline ID8 and payload length4. Inner NDLT is unchanged.

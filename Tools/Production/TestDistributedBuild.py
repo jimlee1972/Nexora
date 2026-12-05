@@ -190,6 +190,11 @@ def worker(url, token_file, identity, expected_exit=0):
         process = subprocess.run([sys.executable, str(DIRECTORY / "DistributedBuild.py"), "worker",
             "--url", url, "--token-file", str(token_file), "--worker-id", identity, "--once"],
             capture_output=True, text=True, timeout=15)
+        if _failure_evidence is not None:
+            try:
+                _failure_evidence.completed_worker(identity, expected_exit, process)
+            except Exception:
+                pass  # Observation cannot change the original exit/JSON/caller assertions.
         assert process.returncode == expected_exit, "unexpected independent worker exit"
         return json.loads(process.stdout)
     except Exception as error:
@@ -203,7 +208,9 @@ def processes(root):
     token_file.chmod(0o600)
     server_root = root / "service"
     extra = {"program": "DistributedBuild.py", "prefix": ("serve",)}
-    with service(server_root, token_file, "--lease-ms", "3000", **extra) as (url, port):
+    with service(server_root, token_file, "--lease-ms", "3000",
+                 after_stop=_failure_evidence.stopped_service if _failure_evidence is not None else None,
+                 **extra) as (url, port):
         client = JobsClient(url, token_file)
         token = token_file.read_text()
         assert raw(port, "invalid", "POST", "/v1/lease", b'{"worker":"bad"}')[0] == 401
@@ -247,7 +254,9 @@ def processes(root):
         restart_job = descriptor(source, {"restart": True})
         client.call("/v1/jobs", restart_job)
         prior = client.call("/v1/lease", {"worker": "previous-lifetime"})
-    with service(server_root, token_file, **extra) as (url, _):
+    with service(server_root, token_file,
+                 after_stop=_failure_evidence.stopped_service if _failure_evidence is not None else None,
+                 **extra) as (url, _):
         client = JobsClient(url, token_file)
         rejected(lambda: client.call("/v1/jobs/" + restart_job["work_id"] + "/complete", completion(prior)), 409)
         state = worker(url, token_file, "after-server-restart")
