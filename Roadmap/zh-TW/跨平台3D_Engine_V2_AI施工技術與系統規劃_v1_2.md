@@ -3312,3 +3312,10 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 八組14來源Graph、十份產物與254筆標準來源雜湊（48筆自適應輸入）、五筆控制雜湊及實際OpenSSL匯入
 > Manifest／檔案／Header身分已獨立核對。Focused Windows／macOS範圍分列；快速重傳／ECN／不可靠流量
 > 公平性／總出口節流／正式環境／平台／實機／完整網路仍開放。
+
+
+> **擁有空間／訂閱Interest快照 — 待雲端驗收：**
+> 明確複製不可變Provider加入有界距離、區域／隊伍、訂閱與所有權篩選；精確整數球體與已檢查候選游標
+> 上限保留各連線非全域／原子掃描。四項實際模型／邊界／獨立程序／Connection串流Dormancy案例已加入四組
+> Linux環境。[驗證](../../Tests/Network/interest-snapshot-validation.md)待已授權手動驗收；舊介面／模組／
+> 來源數／SDK／線格式不變。即時世界接線／Portal／自訂篩選／加速索引／正式環境／平台／實機／完整複製仍開放。

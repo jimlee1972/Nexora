@@ -644,3 +644,47 @@ Focused Windows/macOS scopes are separate. This bounded reliable control does no
 fast retransmit, ECN, unreliable traffic fairness, total-egress limits, cross-peer fairness or a
 realtime delivery guarantee. DTLS record/IP/UDP overhead and handshake traffic remain additional.
 Other-platform/physical/production/full networking gates remain open.
+
+## Owned spatial and subscription interest snapshots
+
+CreateInterestSnapshot (InterestSnapshot.h) returns an owning immutable IInterestProvider over a
+copied host candidate/viewer snapshot. No input span, nested subscription vector, world pointer,
+callback, job or mutable spatial index survives construction. Limits are4096 active entities,
+64 viewers and64 explicit subscriptions per viewer, checked before retained copying. Invalid IDs,
+duplicate active indices (even different generations), duplicate/zero viewer IDs, out-of-range
+positions/radii or over-capacity inputs refuse the factory; allocation exceptions propagate before
+publication. Active entities carry authoritative NetworkEntityID values supplied by the host; this
+provider never allocates, spawns, retires or authenticates those identities.
+
+Positions are three host-agreed integer coordinates in[-1e9,+1e9] and radius is0..2e9 in those same
+units. The exact closed-sphere squared-distance comparison includes its boundary and uses a bounded
+unsigned64 sum, avoiding floating point, square roots and overflow even when the three-axis sum
+exceeds signed64. Radius0 selects coincident positions. Zone/team constraints are optional exact
+uint32 matches, applied first. Within those constraints, distance OR exact generational subscription
+OR explicitly enabled connection ownership admits a candidate. Ownership and subscriptions cannot
+cross enabled zone/team gates. Absent/stale subscriptions never fabricate a candidate or revive an
+old generation; duplicate subscriptions canonicalize. Hosts derive zones/teams/ownership and
+subscriptions from trusted gameplay rules; these filters do not perform authentication or permissions.
+
+Setup sorts entities and viewers and canonicalizes copied subscriptions. Query is independent per
+caller cursor, inspecting at most min(requested work,64) candidates, with at most64 emitted IDs in
+canonical index/generation order. A cursor denotes inspected candidate position, including rejected
+candidates. A positive-budget known-viewer scan advances across empty result pages. Zero work or an
+invalid cursor is incomplete and cannot publish an empty scan. A valid end cursor completes;
+unknown connections complete with an empty set rather than global replication. No per-query cache
+or connection state is retained in this provider. Calls/destruction remain externally serialized.
+
+Keep the same snapshot owner through each complete InterestManager scan and replace it only at that
+scan's boundary. Retain old owners for other scans still in progress. The existing manager stages
+partial results and publishes spawn/despawn together on completion. Its legacy InterestChanges.work
+counts emitted entries, not inspected candidates; this provider's cursor delta independently supplies
+the inspected count. Neither the old interface/layout nor that legacy behavior changes. The host
+still admits complete transitions to Dormancy, invalidates departure baselines, binds local entities,
+chooses actual state payloads and coordinates epochs. No automatic mutable-world or reflected-field
+routing is added. Setup is bounded O(N log N); full queries scan candidates linearly, not a spatial
+tree or a realtime/no-allocation guarantee. Input, sorting, output and old/new owner storage add to RSS.
+
+[Interest snapshot validation](../../Tests/Network/interest-snapshot-validation.md) awaits authorized
+manual cloud acceptance. Network still has14 sources and depends only on Core; no SDK/module/
+Runtime/wire/C ABI dependency change. Portal/custom predicates, live world updates, accelerated
+indices, production/platform/physical and full replication integration remain open.
