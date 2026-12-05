@@ -173,6 +173,31 @@ if(NEXORA_ENABLE_NETWORK_RUNTIME_BRIDGE)
     runtime.v2_m6_replicated_interpolation_wire_process runtime.v2_m6_replicated_interpolation_udp
     runtime.v2_m6_replicated_interpolation_dtls runtime.v2_m6_replicated_interpolation_udp_process
     runtime.v2_m6_replicated_interpolation_dtls_process PROPERTIES TIMEOUT 60 SKIP_RETURN_CODE 77)
+  add_executable(NexoraReplicatedCaptureTests ReplicatedCaptureTests.cpp)
+  target_include_directories(NexoraReplicatedCaptureTests PRIVATE "${PROJECT_SOURCE_DIR}/Tests/Network")
+  target_link_libraries(NexoraReplicatedCaptureTests PRIVATE Nexora::NetworkIntegration)
+  nexora_apply_defaults(NexoraReplicatedCaptureTests)
+  add_test(NAME runtime.v2_m6_replicated_capture COMMAND NexoraReplicatedCaptureTests model)
+  add_test(NAME runtime.v2_m6_replicated_capture_limits COMMAND NexoraReplicatedCaptureTests limits)
+  add_test(NAME runtime.v2_m6_replicated_capture_wire_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/ReplicatedCaptureWireProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraReplicatedCaptureTests>")
+  add_executable(NexoraReplicatedCaptureNativeTests ReplicatedCaptureNativeTests.cpp)
+  target_include_directories(NexoraReplicatedCaptureNativeTests PRIVATE "${PROJECT_SOURCE_DIR}/Tests/Network")
+  target_link_libraries(NexoraReplicatedCaptureNativeTests PRIVATE Nexora::NetworkIntegration)
+  nexora_apply_defaults(NexoraReplicatedCaptureNativeTests)
+  add_test(NAME runtime.v2_m6_replicated_capture_udp COMMAND NexoraReplicatedCaptureNativeTests udp)
+  add_test(NAME runtime.v2_m6_replicated_capture_dtls COMMAND NexoraReplicatedCaptureNativeTests dtls)
+  add_test(NAME runtime.v2_m6_replicated_capture_udp_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/ReplicatedCaptureProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraReplicatedCaptureNativeTests>")
+  add_test(NAME runtime.v2_m6_replicated_capture_dtls_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/ReplicatedCaptureProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraReplicatedCaptureNativeTests>" --secure)
+  set_tests_properties(runtime.v2_m6_replicated_capture runtime.v2_m6_replicated_capture_limits
+    runtime.v2_m6_replicated_capture_wire_process runtime.v2_m6_replicated_capture_udp
+    runtime.v2_m6_replicated_capture_dtls runtime.v2_m6_replicated_capture_udp_process
+    runtime.v2_m6_replicated_capture_dtls_process PROPERTIES TIMEOUT 60 SKIP_RETURN_CODE 77)
   add_executable(NexoraCharacterPredictionTests CharacterPredictionTests.cpp)
   target_link_libraries(NexoraCharacterPredictionTests PRIVATE Nexora::NetworkIntegration)
   nexora_apply_defaults(NexoraCharacterPredictionTests)

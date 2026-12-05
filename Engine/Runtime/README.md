@@ -1568,3 +1568,10 @@ source/stripping/no-reverse graphs. Ten ZIP identities and284 canonical hashes(8
 inputs), plus five controls and selected OpenSSL identities, independently checked in the
 [source-bound receipt](../../Tests/Hardening/replicated-interpolation-native-acceptance-2026-12-05.json). Headless and focused Windows/macOS scopes remain separate.
 Runtime dependencies, resources, renderer-free hosting and physical gates remain unchanged.
+
+The optional [authoritative transform capture](../NetworkIntegration/README.md#authoritative-transform-view-capture)
+uses one active Play scene's owning SceneWorldPoses and actual ServerEntityMap bindings to construct
+scoped typed network views without World writes. It flattens parented poses to world TRS; exact affine
+origins and the existing lossy scale/rotation approximation under shear are explicit. Source/map/
+provider/output calls are externally serialized. Runtime gains no Network dependency.
+[Validation](../../Tests/Runtime/replicated-capture-validation.md) is pending authorized manual cloud acceptance.

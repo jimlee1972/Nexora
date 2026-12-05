@@ -224,3 +224,47 @@ source/stripping/no-reverse graphs. Ten ZIP identities and284 canonical hashes(8
 inputs), plus five controls and selected OpenSSL identities, independently checked in the
 [source-bound receipt](../../Tests/Hardening/replicated-interpolation-native-acceptance-2026-12-05.json). Headless and focused Windows/macOS scopes remain separate. Extrapolation/prediction, historical rollback, resources/render submission,
 production/platform/physical and full replication acceptance remain open.
+
+## Authoritative transform view capture
+
+CaptureReplicatedTransformView borrows one active Play World scene, ServerEntityMap, explicit local
+candidate IDs and a stable IInterestProvider for one synchronous caller-thread call. Serialize the
+whole call with source/map/provider mutation and output access. No input is retained. The host owns
+mapping allocation/retirement, source lifecycle, viewer/epoch/frame identities, complete interest
+metadata/rules and timing. Interest positions are host-supplied integer coordinates, not inferred
+from floating-point World poses. A capture is an observation; it advances no source or frame fence.
+The host can retry or repeat identical identities; receiving owners retain their freshness checks.
+
+Both the source scene and explicit candidate list are bounded to4096 entities. Candidates must be
+unique nonzero local IDs, present in this scene and bidirectionally bound by the actual server map.
+Missing/inactive/unloading/unloaded scenes, Editor Worlds, unmapped/foreign/duplicate candidates or
+invalid hierarchy observations reject. Map entries/entities outside the candidate list are not
+implicitly included. Whole-scene owning SceneWorldPoses validates/resolves the hierarchy before
+any publication; all explicit candidate TRS values must fit the existing typed80-byte codec even
+when interest would hide them. This stricter capture policy is separate from the generic view
+builder's selected-field-only copying policy.
+
+The capture resolves composed world origins/rotation/scale, encodes required Bytes field1 for every
+candidate, then reuses BuildEntityViewFrame's exact bounded provider scan, schema/byte/entity/field
+limits and canonical complete output. No global fallback, silent truncation or automatic opaque
+extension is added. At most64 selected entities and65536 output bytes are admitted. A complete empty
+selection is valid. Unknown fields can be explicitly added later by the host under the generic
+schema/wire bounds. Epoch/frame/viewer0 and invalid limits reject before source allocations.
+
+World origins use exact affine composition; rotation/component-wise scale retain Runtime's documented
+lossy TRS approximation under shear. The receiving transform owner creates roots: parenting, exact
+shear matrices, components/resources, physics, authored UUIDs, animation and gameplay authority are
+not replicated by this capture. No geometry, renderer, job, socket, clock or C ABI dependency changes.
+The optional bridge remains two sources over independent Network/Runtime owners and is still stripped
+from headless/Dedicated; this does not create renderer-free authoritative Runtime hosting.
+
+Source snapshots, bounded records/codecs and final interest/NEV1 encode/decode stage allocating work
+before a statically proven nonthrowing output move. Validation/provider/capacity refusal and allocation
+exceptions preserve prior output, World and server mapping. Output owns its canonical fields and
+survives source/map/provider destruction. Standard allocation exceptions propagate. Logical bounded
+buffers do not imply hard RSS or realtime/no-allocation guarantees; the host's larger World/map/
+provider storage and provider behavior remain outside capture ownership. A custom provider must obey
+the existing serialized stable-scan contract and avoid reentrant source/output mutation.
+
+[Authoritative capture validation](../../Tests/Runtime/replicated-capture-validation.md) awaits authorized
+manual cloud acceptance. Physical/platform/production/full replication and hosted server gates remain open.
