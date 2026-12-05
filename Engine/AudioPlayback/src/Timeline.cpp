@@ -19,6 +19,7 @@ bool ValidValue(DspAutomationTarget target, float value) noexcept {
     return value >= 0 && value <= 16;
   case DspParameter::Threshold:
     return value >= .0001F && value <= 1;
+  case DspParameter::ConvolutionWet:
   case DspParameter::DelayWet:
     return value >= 0 && value <= 1;
   case DspParameter::DelayFeedback:

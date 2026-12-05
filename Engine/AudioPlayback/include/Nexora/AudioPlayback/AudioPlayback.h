@@ -45,6 +45,7 @@ public:
   void ResetDsp() noexcept;
   [[nodiscard]] std::size_t DspNodes() const noexcept;
   [[nodiscard]] std::size_t DspDelayBytes() const noexcept;
+  [[nodiscard]] std::size_t DspConvolutionBytes() const noexcept;
   [[nodiscard]] std::size_t DspEdges() const noexcept; // Zero for a serial chain or no processor.
   [[nodiscard]] std::size_t DspScratchBytes() const noexcept;
   void SetOutput(GameplayAudio::Sink sink, void *context);

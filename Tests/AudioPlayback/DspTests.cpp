@@ -420,6 +420,9 @@ void Runtime() {
 }
 } // namespace
 namespace audio_dsp_tests {
+void ConvolutionSignal();
+void ConvolutionLimits();
+void ConvolutionRuntime();
 void SpatialSignal();
 void SpatialLimits();
 void SpatialRuntime();
@@ -436,7 +439,13 @@ void GraphRuntime();
 int main(int argc, char **argv) {
   try {
     const std::string_view mode = argc > 1 ? argv[1] : "signal";
-    if (mode == "spatial-signal")
+    if (mode == "convolution-signal")
+      audio_dsp_tests::ConvolutionSignal();
+    else if (mode == "convolution-limits")
+      audio_dsp_tests::ConvolutionLimits();
+    else if (mode == "convolution-runtime")
+      audio_dsp_tests::ConvolutionRuntime();
+    else if (mode == "spatial-signal")
       audio_dsp_tests::SpatialSignal();
     else if (mode == "spatial-limits")
       audio_dsp_tests::SpatialLimits();
