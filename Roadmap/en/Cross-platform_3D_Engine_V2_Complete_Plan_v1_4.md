@@ -8117,3 +8117,13 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > imported-manifest/file identities and copied header bytes/hash. Focused GPU/offline Metal scope is separate.
 > No new module/SDK/Runtime/stable C ABI; production hosting/PKI/NAT/congestion/fairness, console/mobile/
 > physical devices and full V2 networking remain open.
+
+
+> **Bounded replication delta packets — implementation awaiting manual cloud acceptance:**
+> Canonical unknown-field changes use existing full NDLT fallback; equal foreign values retain
+> legacy compact bytes. Optional38-byte NDP1 binds exact schema/IDs and <=64KiB/256-field preflight
+> before owning publication. Independent bytes/process, real UDP/DTLS/duplex peers, sparse/full
+> foreign updates, baseline expiry/full recovery and epoch references are registered in four Linux
+> profiles. [Validation](../../Tests/Network/delta-packet-validation.md) is pending; no new module/SDK/
+> stable C ABI. ACK/dormancy/interest/world integration, production/platform/physical/full networking
+> remain open.

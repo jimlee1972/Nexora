@@ -440,3 +440,36 @@ plus five control hashes, independently verified in the
 manifest/file identities and copied header bytes/hash. Retained native GPU/offline Metal
 regressions have separate scope. Hosted production, key/PKI/NAT/congestion/fairness, console/mobile/
 physical devices and complete V2 networking remain open.
+
+
+## Bounded replication delta envelopes
+
+EncodeDelta compares canonical foreign fields from both input vectors. Any foreign addition, removal,
+wire-type or byte change uses its existing full-snapshot NDLT representation with baseline0. Equal
+foreign data, including different order/container placement, keeps the original schema bitset and
+known-only delta bytes. Standalone snapshot/backward-compatibility rules remain unchanged.
+
+The explicit EncodeDeltaPacket/DecodeDeltaPacket functions add optional NDP1 framing:38 canonical
+little-endian bytes containing magic/version, uint32 schema ID, uint16 schema version, uint64 schema
+hash, uint64 snapshot ID, uint64 baseline ID and uint32 inner NDLT byte count, followed by unchanged
+NDLT bytes. It requires an exact local schema; this profile does not negotiate schema evolution.
+Snapshot IDs are nonzero; full packets require baseline0 and the same embedded snapshot ID; sparse
+packets require a nonzero distinct baseline ID. Metadata does not authenticate data; authenticated
+transport remains a host choice.
+
+Lower positive maxima cap the complete envelope at65536 bytes and schema/full-TLV fields at256.
+Structural preflight checks exact extents, schema/identity agreement, flags, strictly increasing
+nonzero full-field IDs, wire types, required full fields and deletion policy, and zero unused bitset
+padding before copying any decoded payload. Rejection preserves the caller's owning DeltaPacket;
+allocation exceptions propagate before publication. Success owns bytes, including with aliased input.
+Existing standalone encoders remain general and allocate independently; applying a sparse packet can
+copy larger baseline content, so this is a wire/preflight bound rather than an application/RSS bound.
+All functions are synchronous and caller-serialized and retain no borrowed spans or background work.
+
+The host explicitly routes these bytes through ReliableMessageChannel, scopes baselines to its
+coordinated application epoch, applies DecodeDelta and handles BaselineMissing with explicit full
+recovery. This codec supplies no remote ACK, interest/dormancy/world ownership or automatic routing.
+Connection wire2, NXR1, socket/diagnostic contracts, module edges and stable C ABI stay unchanged.
+[Delta validation](../../Tests/Network/delta-packet-validation.md) describes the seven required cases;
+compiled/native acceptance is pending an authorized manual Action. Production/platform/physical and
+full V2 networking gates remain open.

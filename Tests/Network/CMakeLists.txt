@@ -27,6 +27,28 @@ add_test(NAME network.message_channel_dtls_process
 set_tests_properties(network.message_channel network.message_channel_limits network.message_channel_udp
   network.message_channel_dtls network.message_channel_udp_process network.message_channel_dtls_process
   PROPERTIES TIMEOUT 50 SKIP_RETURN_CODE 77)
+add_executable(NexoraDeltaPacketTests DeltaPacketTests.cpp)
+target_link_libraries(NexoraDeltaPacketTests PRIVATE Nexora::Network)
+nexora_apply_defaults(NexoraDeltaPacketTests)
+add_test(NAME network.delta_packet COMMAND NexoraDeltaPacketTests model)
+add_test(NAME network.delta_packet_limits COMMAND NexoraDeltaPacketTests limits)
+add_test(NAME network.delta_packet_wire_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/DeltaPacketWireProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraDeltaPacketTests>")
+add_executable(NexoraDeltaPacketNativeTests DeltaPacketNativeTests.cpp)
+target_link_libraries(NexoraDeltaPacketNativeTests PRIVATE Nexora::Network)
+nexora_apply_defaults(NexoraDeltaPacketNativeTests)
+add_test(NAME network.delta_packet_udp COMMAND NexoraDeltaPacketNativeTests udp)
+add_test(NAME network.delta_packet_dtls COMMAND NexoraDeltaPacketNativeTests dtls)
+add_test(NAME network.delta_packet_udp_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/DeltaPacketProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraDeltaPacketNativeTests>")
+add_test(NAME network.delta_packet_dtls_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/DeltaPacketProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraDeltaPacketNativeTests>" --secure)
+set_tests_properties(network.delta_packet network.delta_packet_limits network.delta_packet_wire_process
+  network.delta_packet_udp network.delta_packet_dtls network.delta_packet_udp_process network.delta_packet_dtls_process
+  PROPERTIES TIMEOUT 50 SKIP_RETURN_CODE 77)
 add_test(NAME build.network_integration_profiles
   COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/Tools/Build/VerifyNetworkIntegrationProfiles.py"
     --root "${PROJECT_SOURCE_DIR}" --cmake "${CMAKE_COMMAND}")
