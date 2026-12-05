@@ -3274,3 +3274,12 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 雜湊與實際設定OpenSSL匯入Manifest／檔案／Header身分已獨立核對。Focused Windows／macOS回歸範圍另計。
 > 無新模組／SDK／Network來源數／Runtime／穩定C ABI變動；ACK／Dormancy／Interest／World擁有者、
 > 正式部署／平台／實機與完整網路仍開放。
+
+
+> **遠端確認的有界快照串流 — 實作待手動雲端驗收：**
+> 明確Core-only擁有者組合NDP1與單一借用可靠訊息通道、複製Schema、有界TX／RX標準快照與一份擁有Ready
+> 結果。僅收到有效待確認記錄NRA1後選擇Delta基準；RX基準淘汰以NRR1要求更新的完整快照。確認僅代表已
+> 解碼／保留，遊戲狀態套用另由呼叫端負責。配置後接納／拒絕、放棄／延遲ACK／單調ID與Channel先行Epoch
+> 重置均明確處理。Network增為14來源，無新模組／SDK／穩定C ABI。
+> [驗證](../../Tests/Network/snapshot-stream-validation.md) 待手動執行；Entity／Interest／Dormancy／World
+> 擁有者、正式部署／平台／實機與完整網路仍開放。

@@ -49,6 +49,28 @@ add_test(NAME network.delta_packet_dtls_process
 set_tests_properties(network.delta_packet network.delta_packet_limits network.delta_packet_wire_process
   network.delta_packet_udp network.delta_packet_dtls network.delta_packet_udp_process network.delta_packet_dtls_process
   PROPERTIES TIMEOUT 50 SKIP_RETURN_CODE 77)
+add_executable(NexoraSnapshotStreamTests SnapshotStreamTests.cpp)
+target_link_libraries(NexoraSnapshotStreamTests PRIVATE Nexora::Network)
+nexora_apply_defaults(NexoraSnapshotStreamTests)
+add_test(NAME network.snapshot_stream COMMAND NexoraSnapshotStreamTests model)
+add_test(NAME network.snapshot_stream_limits COMMAND NexoraSnapshotStreamTests limits)
+add_test(NAME network.snapshot_stream_wire_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/SnapshotStreamWireProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraSnapshotStreamTests>")
+add_executable(NexoraSnapshotStreamNativeTests SnapshotStreamNativeTests.cpp)
+target_link_libraries(NexoraSnapshotStreamNativeTests PRIVATE Nexora::Network)
+nexora_apply_defaults(NexoraSnapshotStreamNativeTests)
+add_test(NAME network.snapshot_stream_udp COMMAND NexoraSnapshotStreamNativeTests udp)
+add_test(NAME network.snapshot_stream_dtls COMMAND NexoraSnapshotStreamNativeTests dtls)
+add_test(NAME network.snapshot_stream_udp_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/SnapshotStreamProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraSnapshotStreamNativeTests>")
+add_test(NAME network.snapshot_stream_dtls_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/SnapshotStreamProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraSnapshotStreamNativeTests>" --secure)
+set_tests_properties(network.snapshot_stream network.snapshot_stream_limits network.snapshot_stream_wire_process
+  network.snapshot_stream_udp network.snapshot_stream_dtls network.snapshot_stream_udp_process network.snapshot_stream_dtls_process
+  PROPERTIES TIMEOUT 50 SKIP_RETURN_CODE 77)
 add_test(NAME build.network_integration_profiles
   COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/Tools/Build/VerifyNetworkIntegrationProfiles.py"
     --root "${PROJECT_SOURCE_DIR}" --cmake "${CMAKE_COMMAND}")

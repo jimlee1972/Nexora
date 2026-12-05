@@ -478,3 +478,61 @@ Ten artifact identities and234 canonical source hashes(27 delta inputs), plus fi
 configured OpenSSL imported-manifest/file/header identities, independently verified in the
 [source-bound receipt](../../Tests/Hardening/delta-packet-native-acceptance-2026-12-05.json). Focused Windows/macOS scopes are separate;
 production/platform/physical and full V2 networking gates remain open.
+
+
+## Remote-confirmed snapshot streams
+
+SnapshotStream.h adds explicit SnapshotReplicationStream over one borrowed, exclusively used
+ReliableMessageChannel and a copied exact ReplicationSchema. It never polls, drives a Connection,
+advances time, opens a socket or retries automatically. The host routes complete ReliableMessage
+values, pumps the borrowed channel, drains owning TakeReady snapshots and serializes all calls and
+destruction. The channel outlives the owner. Schema names are bounded to64 bytes and fields to256.
+The channel's read-only MaximumMessageBytes query validates the chosen stream wire limit.
+
+Submit requires nonzero strictly increasing snapshot IDs in the current application epoch, bounds
+input traversal before codec copies, and stages canonical owned content and NDP1 bytes before
+channel admission. Only a remotely confirmed retained TX snapshot selects a sparse baseline. Full
+entry, foreign changes, missing-baseline requests and explicit abandonment select existing full
+NDP1. Success admits a message locally and retains its canonical snapshot; this does not confirm
+remote decoding or application consumption. A failed admission does not advance IDs or charges.
+
+NRA1 and NRR1 controls are12 little-endian bytes: four magic/version bytes and uint64 nonzero
+snapshot ID. The shared ReliableMessage epoch and exclusive stream channel supply their namespace;
+NDP1 binds exact schema identity. NRA1 selects only an actually pending TX record and retires its
+older prefix. Duplicate/older/abandoned controls are ignored; zero or future IDs refuse. NRR1 must
+name an actually pending record and forces the next explicitly submitted newer full snapshot.
+These controls are protocol state, not authentication: hosts choose authenticated transport when
+required. No signature, checksum, schema negotiation or peer trust policy is introduced.
+
+Receive decodes against an owned bounded RX baseline. It stages independent baseline and ready
+copies before admitting NRA1, then publishes using reserved nonthrowing moves. ACK means decoded
+and retained baseline; the application may still not have consumed or applied its ready snapshot.
+A missing baseline instead admits NRR1 without publishing any state. Backpressure retains all old
+state; the host retains/retries that complete message before later stream messages after draining
+ready output or pumping channel TX. Allocation exceptions propagate before publication/admission.
+
+TX retains at most8 canonical snapshots including its one acknowledged baseline; RX retains at
+most8 baselines. Each ledger shares a separate128KiB canonical serialized-byte cap (28-byte PRSN
+header,7 bytes/TLV and payload). One additional ready snapshot is owned independently. Old RX
+baselines evict on count/byte pressure. Complete NDP1 remains<=65536 bytes; canonical snapshot
+content is bounded by that wire limit minus43 bytes. Lower options allow78..65536 wire bytes,
+1..256 fields,2..8 total TX slots,1..8 RX slots and retained bytes between twice the wire limit
+and131072. At least two TX slots/maximum bodies allow a confirmed baseline plus pending update.
+Baseline+changed-field decode staging can transiently copy at most two bounded snapshot payloads
+and up to512 intermediate fields before final256-field/serialized-byte validation. Channel queues,
+input/wire/staging copies, schema names, vector capacity and allocators are additional; no hard RSS
+or realtime guarantee is claimed.
+
+AbandonPending explicitly retires only unacknowledged TX records, preserves its acknowledged
+baseline and last submitted ID, and forces the next newer full snapshot. Already queued messages
+belong to the borrowed channel and can still arrive; their delayed ACKs cannot revive retired
+records. The host uses abandonment or a fresh coordinated epoch when stalled; no hidden retry
+clock or liveness guarantee exists. Reset requires the channel first reset to the same strictly
+newer epoch and clears TX/RX/ready/IDs. An epoch mismatch refuses submission/consumption and taking
+old ready output. IDs and epochs never wrap. Taken output outlives source mutation/reset/teardown.
+
+[Stream validation](../../Tests/Network/snapshot-stream-validation.md) is pending authorized manual
+cloud acceptance. Network has14 sources and still depends only on Core. Existing wire2/NXR1/NDP1/
+standalone codecs/Dormancy/interest/socket contracts and stable C ABI are unchanged. Entity/world/
+interest/dormancy integration, game-state commit ACK, production/platform/physical/full networking
+remain open.
