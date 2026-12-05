@@ -143,7 +143,9 @@ owned and may affect staged copy cost before bounded edits; no global process-me
 Runtime keeps codepoint-only methods and no ICU/layout dependency. Its new range APIs retain legacy
 one-point insertion/history semantics and expose explicit cancellation/composition-range/history
 queries. Public C++ consumers must rebuild for the changed TextEditBuffer/ParagraphPacket layouts;
-stable C ABI and serialized formats do not change. Native validation is pending; see
-[editing/IME validation](../../Tests/RuntimeTextLayout/paragraph-editing-validation.md).
+stable C ABI and serialized formats do not change. [Editing/IME validation](../../Tests/RuntimeTextLayout/paragraph-editing-validation.md)
+passed ✅302 required executions at `1df33e3c` in [manual Action 47450762774](https://github.com/jimlee1972/Nexora/actions/runs/47450762774), zero selected skips/failures/errors.
+The [source-bound receipt](../../Tests/Hardening/paragraph-editing-native-acceptance-2026-12-05.json) retains four independently verified ZIP/source/
+recipe/JUnit/SDK/font/proof identities and25 selected hashes, including all ten editing inputs.
 Physical/mobile/display/OS IME, rich styles, selection rendering, broader editing and full V2-M9
 remain open.

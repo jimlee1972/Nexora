@@ -1,7 +1,14 @@
 # Paragraph editing and IME validation
 
-Status: implementation authored; exact-source native/manual acceptance pending. Static validation
-alone does not execute local configure/build/CTest/fonts/ICU/shaping or certify this reference.
+Status: selected Linux CPU reference accepted ✅ at `1df33e3c0b1e42fdb988624acdd091a135777a1f` in
+[manual Action 47450762774](https://github.com/jimlee1972/Nexora/actions/runs/47450762774):108 client/43 headless per link mode,302 required executions,
+zero selected skips/failures/errors. Both clients executed actual native font/edit/IME/limits and
+existing input/localization regression; allfour verified ten configured two-source/private-ICU/
+stripping graphs. Four downloaded ZIP metadata digests, exact source/recipe/JUnit/SDK/font/proof
+identities and25 selected hashes were independently verified, including all ten editing inputs.
+[PR933](https://github.com/jimlee1972/Nexora/pull/933) merged as `9e54acd9fffd9e61132b17b619b3938aeda5fbd0` with identical tested tree.
+The [source-bound receipt](../Hardening/paragraph-editing-native-acceptance-2026-12-05.json) retains original successful jobs and selected
+hashes. No local native, physical/OSIME/display/performance or full V2-M9 acceptance is claimed.
 
 `runtime_text.paragraph_editing` uses actual ICU extended-grapheme boundaries and real supplied
 DejaVu fonts/HarfBuzz/FreeType paragraph packets. Mixed Hebrew/Arabic/Latin/numbers, wrapping,
