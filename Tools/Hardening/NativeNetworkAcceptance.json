@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "cache": {
+    "CMAKE_BUILD_TYPE": "Development",
+    "NEXORA_HEADLESS": "ON",
+    "NEXORA_ENABLE_MIMALLOC": "ON",
+    "NEXORA_NETWORK_DTLS_BACKEND": "OPENSSL",
+    "NEXORA_ENABLE_NETWORK": "ON",
+    "NEXORA_ENABLE_DEDICATED_SERVER": "ON",
+    "NEXORA_ENABLE_EDITOR": "OFF",
+    "NEXORA_ENABLE_2D": "OFF",
+    "NEXORA_ENABLE_NATIVE_BACKENDS": "OFF",
+    "NEXORA_BUILD_SHOWCASE": "OFF"
+  },
+  "udp_repeats": 50,
+  "tests": [
+    "core.runtime",
+    "network.v2_m5_transport",
+    "network.v2_m6_entity_mapping",
+    "network.v2_m6_replication_interest",
+    "network.v2_m6_dormancy",
+    "network.v2_m6_prediction_replay",
+    "network.server_runtime_contract",
+    "network.v2_m5_headless_dependency",
+    "network.native_udp",
+    "network.native_ipv6",
+    "network.native_dtls",
+    "network.native_udp_process",
+    "network.native_dtls_process",
+    "network.session_epoch_portable",
+    "network.session_epoch_udp",
+    "network.session_epoch_dtls",
+    "network.remote_diagnostics_collector",
+    "network.remote_diagnostics_dtls",
+    "network.remote_diagnostics_process",
+    "network.datagram_router",
+    "network.native_datagram_router",
+    "network.datagram_router_process"
+  ]
+}

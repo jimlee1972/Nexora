@@ -1,0 +1,310 @@
+{
+  "run": 47311977574,
+  "source_sha": "d2ed047ef946ff7226941abc349d62bf82db87cf",
+  "recipe_sha256": "5692a158c8121af26af88fd1cebad313e02067e7ca372a24e427d73f63a9f921",
+  "configuration": "Development",
+  "verified_native_profiles": [
+    {
+      "profile": "headless",
+      "link_mode": "Monolithic",
+      "passed": 29,
+      "ffmpeg_sdk": {
+        "components": {
+          "libavcodec": {
+            "library": "libavcodec.so.62.11.100",
+            "sha256": "17e718d5f4fe2289c61b04ef0e4462cf50542a340ddc8c1bb16524503d721a8d",
+            "version": "62.11.100"
+          },
+          "libavformat": {
+            "library": "libavformat.so.62.3.100",
+            "sha256": "bc8e35d422afa7f0b6b3396843ee29c2c406d18b6a23945da1d0f9ffa8a65d24",
+            "version": "62.3.100"
+          },
+          "libavutil": {
+            "library": "libavutil.so.60.8.100",
+            "sha256": "083199e7859f6af790bdbc013cfce77fa1be1c138a15038c624aebcb2048534e",
+            "version": "60.8.100"
+          },
+          "libswscale": {
+            "library": "libswscale.so.9.1.100",
+            "sha256": "1b128ae71434c15a1fb2435263dce0c68e4192e9f27d889ece691ce2f7100c1e",
+            "version": "9.1.100"
+          }
+        },
+        "native_execution": false
+      },
+      "paragraph_sdk": {
+        "components": {
+          "icu-i18n": {
+            "library": "libicui18n.so.78.2",
+            "sha256": "bdfb9c9556fd0352279cc0ffe97efc70dc98db8eb1048194fb777b7b00b6a069",
+            "version": "78.2"
+          },
+          "icu-uc": {
+            "library": "libicuuc.so.78.2",
+            "sha256": "6dbe66eb96bf73b2d7bc4f1d3181df2c7f139fc2115851460ff09762e1e0185c",
+            "version": "78.2"
+          }
+        },
+        "fonts": {
+          "DejaVuSans.ttf": "b4c632e3cdf9acc7f28758fb5a323c8524d7fc6660d46904d9b6cbe2809c419c",
+          "DejaVuSerif.ttf": "a52c2a69dfc93d0b511b98c1019a57eb3d6a62d328bdf1387f00851b02e3a315"
+        },
+        "native_execution": false
+      },
+      "skipped": 0,
+      "failed": 0,
+      "errors": 0,
+      "artifact_id": "15829820672",
+      "artifact_zip_sha256": "c3c076bca20dc4cb4950f84d8e46ace252a65eb375b213103a60896b7dd96e49",
+      "evidence_sha256": {
+        "cloud-headless/cloud-acceptance/ffmpeg-sdk.json": "c4df80e79e03d86e47e3d8db9cbc1aea8afff0fc8bb560de41ebfbb5b1997b6d",
+        "cloud-headless/cloud-acceptance/headless.json": "a9f77b9e528ee1133e9b12e58810ce46c6153ab0a30a85fd4efb51e074d7a9b6",
+        "cloud-headless/cloud-acceptance/headless.xml": "f6801d76eca5d568c6e847f75ee688b2fe580a1992ad2abea61b00afc8c20f69",
+        "cloud-headless/cloud-acceptance/onnx-sdk.json": "d2962287db82bc3a28e9a4a316f6bee475dbf036c0f7c60526192a0dcb9cd3ec",
+        "cloud-headless/cloud-acceptance/paragraph-sdk.json": "f2d3f06a4d1cf973568fdc9caad3568fa626fe7782cee914af31f8069a925c89"
+      }
+    },
+    {
+      "profile": "client",
+      "link_mode": "Monolithic",
+      "passed": 68,
+      "ffmpeg_sdk": {
+        "components": {
+          "libavcodec": {
+            "library": "libavcodec.so.62.11.100",
+            "sha256": "17e718d5f4fe2289c61b04ef0e4462cf50542a340ddc8c1bb16524503d721a8d",
+            "version": "62.11.100"
+          },
+          "libavformat": {
+            "library": "libavformat.so.62.3.100",
+            "sha256": "bc8e35d422afa7f0b6b3396843ee29c2c406d18b6a23945da1d0f9ffa8a65d24",
+            "version": "62.3.100"
+          },
+          "libavutil": {
+            "library": "libavutil.so.60.8.100",
+            "sha256": "083199e7859f6af790bdbc013cfce77fa1be1c138a15038c624aebcb2048534e",
+            "version": "60.8.100"
+          },
+          "libswscale": {
+            "library": "libswscale.so.9.1.100",
+            "sha256": "1b128ae71434c15a1fb2435263dce0c68e4192e9f27d889ece691ce2f7100c1e",
+            "version": "9.1.100"
+          }
+        },
+        "native_execution": false
+      },
+      "paragraph_sdk": {
+        "components": {
+          "icu-i18n": {
+            "library": "libicui18n.so.78.2",
+            "sha256": "bdfb9c9556fd0352279cc0ffe97efc70dc98db8eb1048194fb777b7b00b6a069",
+            "version": "78.2"
+          },
+          "icu-uc": {
+            "library": "libicuuc.so.78.2",
+            "sha256": "6dbe66eb96bf73b2d7bc4f1d3181df2c7f139fc2115851460ff09762e1e0185c",
+            "version": "78.2"
+          }
+        },
+        "fonts": {
+          "DejaVuSans.ttf": "b4c632e3cdf9acc7f28758fb5a323c8524d7fc6660d46904d9b6cbe2809c419c",
+          "DejaVuSerif.ttf": "a52c2a69dfc93d0b511b98c1019a57eb3d6a62d328bdf1387f00851b02e3a315"
+        },
+        "native_execution": false
+      },
+      "skipped": 0,
+      "failed": 0,
+      "errors": 0,
+      "artifact_id": "15829193688",
+      "artifact_zip_sha256": "6256ae68c8655301c7b27589965f1f75177aca4241d1ea302e0e8781ca722019",
+      "evidence_sha256": {
+        "cloud-client/cloud-acceptance/client.json": "c823bb4a8808bb22012b9e27e726b4826a4dde923a18d9dc5ca92e71dccbbd3f",
+        "cloud-client/cloud-acceptance/client.xml": "71a466932c9355d592267827a3b89b32e86370fb58c43a38557a1fdc429c810a",
+        "cloud-client/cloud-acceptance/ffmpeg-sdk.json": "c4df80e79e03d86e47e3d8db9cbc1aea8afff0fc8bb560de41ebfbb5b1997b6d",
+        "cloud-client/cloud-acceptance/onnx-sdk.json": "d2962287db82bc3a28e9a4a316f6bee475dbf036c0f7c60526192a0dcb9cd3ec",
+        "cloud-client/cloud-acceptance/paragraph-sdk.json": "f2d3f06a4d1cf973568fdc9caad3568fa626fe7782cee914af31f8069a925c89",
+        "cloud-client-off/stripping.json": "cc03af0a6dc0bd4f0d910b6eae8cc1841073aea86fb4cd02f9885d4dee4edfb3",
+        "cloud-client-off/targets.txt": "9e0a4771963f207842c04320dbb52461e809800303d2441ca62a62b355055c75"
+      }
+    },
+    {
+      "profile": "client",
+      "link_mode": "Modular",
+      "passed": 68,
+      "ffmpeg_sdk": {
+        "components": {
+          "libavcodec": {
+            "library": "libavcodec.so.62.11.100",
+            "sha256": "17e718d5f4fe2289c61b04ef0e4462cf50542a340ddc8c1bb16524503d721a8d",
+            "version": "62.11.100"
+          },
+          "libavformat": {
+            "library": "libavformat.so.62.3.100",
+            "sha256": "bc8e35d422afa7f0b6b3396843ee29c2c406d18b6a23945da1d0f9ffa8a65d24",
+            "version": "62.3.100"
+          },
+          "libavutil": {
+            "library": "libavutil.so.60.8.100",
+            "sha256": "083199e7859f6af790bdbc013cfce77fa1be1c138a15038c624aebcb2048534e",
+            "version": "60.8.100"
+          },
+          "libswscale": {
+            "library": "libswscale.so.9.1.100",
+            "sha256": "1b128ae71434c15a1fb2435263dce0c68e4192e9f27d889ece691ce2f7100c1e",
+            "version": "9.1.100"
+          }
+        },
+        "native_execution": false
+      },
+      "paragraph_sdk": {
+        "components": {
+          "icu-i18n": {
+            "library": "libicui18n.so.78.2",
+            "sha256": "bdfb9c9556fd0352279cc0ffe97efc70dc98db8eb1048194fb777b7b00b6a069",
+            "version": "78.2"
+          },
+          "icu-uc": {
+            "library": "libicuuc.so.78.2",
+            "sha256": "6dbe66eb96bf73b2d7bc4f1d3181df2c7f139fc2115851460ff09762e1e0185c",
+            "version": "78.2"
+          }
+        },
+        "fonts": {
+          "DejaVuSans.ttf": "b4c632e3cdf9acc7f28758fb5a323c8524d7fc6660d46904d9b6cbe2809c419c",
+          "DejaVuSerif.ttf": "a52c2a69dfc93d0b511b98c1019a57eb3d6a62d328bdf1387f00851b02e3a315"
+        },
+        "native_execution": false
+      },
+      "skipped": 0,
+      "failed": 0,
+      "errors": 0,
+      "artifact_id": "15828978235",
+      "artifact_zip_sha256": "dabda85b179a2bea22f92f3cbe3ef4de00f7999742655a93808e4bb1972199f9",
+      "evidence_sha256": {
+        "cloud-client/cloud-acceptance/client.json": "3219d5362029f85bb480426fbaa98f9ff92d56a1755445f9e62a419c32d7777e",
+        "cloud-client/cloud-acceptance/ffmpeg-sdk.json": "c4df80e79e03d86e47e3d8db9cbc1aea8afff0fc8bb560de41ebfbb5b1997b6d",
+        "cloud-client/cloud-acceptance/client.xml": "5ed6f1af694e81999f48ac400e828f37c9bd4289bc74bb1d891e58d229ed49ef",
+        "cloud-client/cloud-acceptance/onnx-sdk.json": "d2962287db82bc3a28e9a4a316f6bee475dbf036c0f7c60526192a0dcb9cd3ec",
+        "cloud-client/cloud-acceptance/paragraph-sdk.json": "f2d3f06a4d1cf973568fdc9caad3568fa626fe7782cee914af31f8069a925c89",
+        "cloud-client-off/stripping.json": "cc03af0a6dc0bd4f0d910b6eae8cc1841073aea86fb4cd02f9885d4dee4edfb3",
+        "cloud-client-off/targets.txt": "4e0bce49609c4a58c79ce6c75f7877298c970c323a241bc897249ba5ff56da32"
+      }
+    },
+    {
+      "profile": "headless",
+      "link_mode": "Modular",
+      "passed": 29,
+      "ffmpeg_sdk": {
+        "components": {
+          "libavcodec": {
+            "library": "libavcodec.so.62.11.100",
+            "sha256": "17e718d5f4fe2289c61b04ef0e4462cf50542a340ddc8c1bb16524503d721a8d",
+            "version": "62.11.100"
+          },
+          "libavformat": {
+            "library": "libavformat.so.62.3.100",
+            "sha256": "bc8e35d422afa7f0b6b3396843ee29c2c406d18b6a23945da1d0f9ffa8a65d24",
+            "version": "62.3.100"
+          },
+          "libavutil": {
+            "library": "libavutil.so.60.8.100",
+            "sha256": "083199e7859f6af790bdbc013cfce77fa1be1c138a15038c624aebcb2048534e",
+            "version": "60.8.100"
+          },
+          "libswscale": {
+            "library": "libswscale.so.9.1.100",
+            "sha256": "1b128ae71434c15a1fb2435263dce0c68e4192e9f27d889ece691ce2f7100c1e",
+            "version": "9.1.100"
+          }
+        },
+        "native_execution": false
+      },
+      "paragraph_sdk": {
+        "components": {
+          "icu-i18n": {
+            "library": "libicui18n.so.78.2",
+            "sha256": "bdfb9c9556fd0352279cc0ffe97efc70dc98db8eb1048194fb777b7b00b6a069",
+            "version": "78.2"
+          },
+          "icu-uc": {
+            "library": "libicuuc.so.78.2",
+            "sha256": "6dbe66eb96bf73b2d7bc4f1d3181df2c7f139fc2115851460ff09762e1e0185c",
+            "version": "78.2"
+          }
+        },
+        "fonts": {
+          "DejaVuSans.ttf": "b4c632e3cdf9acc7f28758fb5a323c8524d7fc6660d46904d9b6cbe2809c419c",
+          "DejaVuSerif.ttf": "a52c2a69dfc93d0b511b98c1019a57eb3d6a62d328bdf1387f00851b02e3a315"
+        },
+        "native_execution": false
+      },
+      "skipped": 0,
+      "failed": 0,
+      "errors": 0,
+      "artifact_id": "15828168686",
+      "artifact_zip_sha256": "09aa0cfc28b2f270a2244dc34db48f61c9bd88e8e2021e921762aa89953dbae4",
+      "evidence_sha256": {
+        "cloud-headless/cloud-acceptance/ffmpeg-sdk.json": "c4df80e79e03d86e47e3d8db9cbc1aea8afff0fc8bb560de41ebfbb5b1997b6d",
+        "cloud-headless/cloud-acceptance/headless.json": "145c4ac9e202b989abbf2fd334bafdcd82d42224dc144d0d758242a053984ac7",
+        "cloud-headless/cloud-acceptance/headless.xml": "01adfd7bc1c142cb998338cfc1b203bd98da95be668354f24da42ad479de8ed7",
+        "cloud-headless/cloud-acceptance/onnx-sdk.json": "d2962287db82bc3a28e9a4a316f6bee475dbf036c0f7c60526192a0dcb9cd3ec",
+        "cloud-headless/cloud-acceptance/paragraph-sdk.json": "f2d3f06a4d1cf973568fdc9caad3568fa626fe7782cee914af31f8069a925c89"
+      }
+    }
+  ],
+  "total_passed": 194,
+  "full_v2_accepted": false,
+  "continuous_24h": false,
+  "non_linux_accepted": false,
+  "run_url": "https://github.com/jimlee1972/Nexora/actions/runs/47311977574",
+  "implementation_pr": "https://github.com/jimlee1972/Nexora/pull/885",
+  "onnx_sdk": {
+    "version": "1.23.2",
+    "source": "https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime/1.23.2/microsoft.ml.onnxruntime.1.23.2.nupkg",
+    "archive_sha256": "25fe172f7fcdf34f2b5b02c8b997f6b88abc282956849d4af4335af23d0c4e4a",
+    "runtime": "linux-x64-cpu",
+    "files": {
+      "include/onnxruntime_cxx_api.h": "1d19d099c8f891240a4ca2227a1d643c5ddf73968c4250bb85cd043ad7a9f297",
+      "include/onnxruntime_cxx_inline.h": "43a2853da0dd640433afea92ed350f46cd2a208790e20bccd7c7ba02f9c36116",
+      "include/onnxruntime_c_api.h": "820cc6c379d259045d96dcce9d30f2505fdb31ba526e294a283083d015914466",
+      "include/onnxruntime_ep_c_api.h": "d0b1fbec98ad50d900dcc97ca081b34df6a0b6ba70a155b36563f9fee7018340",
+      "include/onnxruntime_ep_device_ep_metadata_keys.h": "033e6371b8fe6ff486fd50a5a3844211325050bcede153adefdbf159974a83a0",
+      "include/onnxruntime_float16.h": "f6885fe69ca80eb9c46f2f0b951138bbef81646407705fdf2d6c23aa50ce632e",
+      "include/cpu_provider_factory.h": "e2f658eeace78d79a8df82f233dcdeea135db498a77766156054bfc0d1d06c21",
+      "lib/libonnxruntime.so.1": "13ab8084954fa4a47c777880180b90810d6020f021441395712b48a75b74c68b",
+      "lib/libonnxruntime_providers_shared.so": "086ec1d5388f64153d9c63470d126693db9a182c8ce236d3a1119068471b8a0d",
+      "LICENSE": "c250d6278f0b47a6439fb7592b08b58a55eb9f535aa49a1db63211c3f982b674"
+    },
+    "native_execution": false
+  },
+  "verification_scope": "Actual C1 retarget analytic/derivative/moving-target/collision/hold/replay proof marker in both clients; retained per-agent action/cost/canonical snapshot and exact-policy Runtime proof markers; retained off-mesh graph/action/snapshot and actual Runtime residency proof markers; retained AAC sample-reference and actual HTTP/mixer proof markers; four downloaded exact-source/recipe/test-name JSON+JUnit sets, actual ONNX/FFmpeg/ICU/font SDK identities and actual codec/ICU process versions; client optional-module stripping",
+  "merged_commit": "e627a38d828b3a95c083cd43ed8af886041b723c",
+  "tested_tree": "504ad46388a2c53db7a8e053056f0a99d22fc01a",
+  "merged_tree_matches_tested_source": true,
+  "event": "workflow_dispatch",
+  "run_attempt": 1,
+  "actual_successful_jobs": [
+    {
+      "job_id": 144969344991,
+      "name": "acceptance (headless, Modular)",
+      "conclusion": "success"
+    },
+    {
+      "job_id": 144969345216,
+      "name": "acceptance (client, Modular)",
+      "conclusion": "success"
+    },
+    {
+      "job_id": 144969345321,
+      "name": "acceptance (headless, Monolithic)",
+      "conclusion": "success"
+    },
+    {
+      "job_id": 144969345394,
+      "name": "acceptance (client, Monolithic)",
+      "conclusion": "success"
+    }
+  ],
+  "scope": "Selected Linux explicit translation-window C1 retarget: three-axis polynomial/finite derivative checks, original deadline/yaw, double anchors, immutable ownership/retired sampling/numeric guards; actual compressed TRS/inertial palette/character motor wall-rebase/collision authority/moving targets/streaming hold/latest target/replay in both clients. All194 required existing/new case executions and optional graphs passed; headless retains29-case renderer-free scope. No physical/non-Linux,automatic target tracking/obstacle avoidance,rotation/GPU,speed/acceleration limits or full production V2-M8 acceptance."
+}

@@ -694,3 +694,75 @@ if(NEXORA_ENABLE_SLANG AND NEXORA_ENABLE_NATIVE_BACKENDS AND
   set_property(TEST renderer.modern_compute_fallback APPEND PROPERTY ENVIRONMENT
     ${timing_environment} "NEXORA_REQUIRE_NATIVE_BACKENDS=1")
 endif()
+
+# The retirement model is portable; actual fence admission is selected only in native profiles.
+add_executable(NexoraOwnedSubmissionTests OwnedSubmissionTests.cpp)
+target_link_libraries(NexoraOwnedSubmissionTests PRIVATE Nexora::RHI)
+target_include_directories(NexoraOwnedSubmissionTests PRIVATE "${PROJECT_SOURCE_DIR}/Engine/RHI/src")
+nexora_apply_defaults(NexoraOwnedSubmissionTests)
+add_test(NAME renderer.owned_queue_model COMMAND NexoraOwnedSubmissionTests)
+set_tests_properties(renderer.owned_queue_model PROPERTIES TIMEOUT 60)
+add_test(NAME renderer.native_timeline_model COMMAND NexoraOwnedSubmissionTests --timeline-model)
+add_test(NAME renderer.native_queue_model COMMAND NexoraOwnedSubmissionTests --queue-model)
+set_tests_properties(renderer.native_queue_model PROPERTIES TIMEOUT 60)
+set_tests_properties(renderer.native_timeline_model PROPERTIES TIMEOUT 60)
+if(NEXORA_ENABLE_NATIVE_BACKENDS AND NEXORA_ENABLE_SLANG AND
+   (WIN32 OR APPLE OR NEXORA_ENABLE_VULKAN_BACKEND))
+  add_dependencies(NexoraOwnedSubmissionTests ${NEXORA_SLANG_ARTIFACT_TARGET})
+  add_test(NAME renderer.native_queue_native COMMAND NexoraOwnedSubmissionTests --queues)
+  set_tests_properties(renderer.native_queue_native PROPERTIES TIMEOUT 180
+    ENVIRONMENT "${timing_environment};NEXORA_REQUIRE_NATIVE_BACKENDS=1")
+  add_test(NAME renderer.native_timeline_native COMMAND NexoraOwnedSubmissionTests --timeline)
+  set_tests_properties(renderer.native_timeline_native PROPERTIES TIMEOUT 180
+    ENVIRONMENT "${timing_environment};NEXORA_REQUIRE_NATIVE_BACKENDS=1")
+  add_test(NAME renderer.owned_submission_native COMMAND NexoraOwnedSubmissionTests --native)
+  set_tests_properties(renderer.owned_submission_native PROPERTIES TIMEOUT 180 SKIP_RETURN_CODE 77
+    ENVIRONMENT "${timing_environment};NEXORA_REQUIRE_NATIVE_BACKENDS=1")
+endif()
+
+add_executable(NexoraDeferredRenderGraphTests DeferredRenderGraphTests.cpp)
+target_link_libraries(NexoraDeferredRenderGraphTests PRIVATE Nexora::Renderer)
+nexora_apply_defaults(NexoraDeferredRenderGraphTests)
+add_test(NAME renderer.owned_graph_model COMMAND NexoraDeferredRenderGraphTests)
+add_test(NAME renderer.gpu_ordered_graph_model COMMAND NexoraDeferredRenderGraphTests --ordered-model)
+add_test(NAME renderer.texture_pool_model COMMAND NexoraDeferredRenderGraphTests --pool-model)
+add_test(NAME renderer.transient_lifetime_model COMMAND NexoraDeferredRenderGraphTests --lifetime-model)
+set_tests_properties(renderer.transient_lifetime_model PROPERTIES TIMEOUT 120)
+set_tests_properties(renderer.texture_pool_model PROPERTIES TIMEOUT 120)
+set_tests_properties(renderer.gpu_ordered_graph_model PROPERTIES TIMEOUT 120)
+set_tests_properties(renderer.owned_graph_model PROPERTIES TIMEOUT 120)
+if(NEXORA_ENABLE_NATIVE_BACKENDS AND NEXORA_ENABLE_SLANG AND
+   (WIN32 OR APPLE OR NEXORA_ENABLE_VULKAN_BACKEND))
+  add_dependencies(NexoraDeferredRenderGraphTests ${NEXORA_SLANG_ARTIFACT_TARGET})
+  add_test(NAME renderer.transient_lifetime_native COMMAND NexoraDeferredRenderGraphTests --lifetime)
+  set_tests_properties(renderer.transient_lifetime_native PROPERTIES TIMEOUT 180
+    ENVIRONMENT "${timing_environment};NEXORA_REQUIRE_NATIVE_BACKENDS=1")
+  add_test(NAME renderer.texture_pool_native COMMAND NexoraDeferredRenderGraphTests --pool)
+  set_tests_properties(renderer.texture_pool_native PROPERTIES TIMEOUT 180
+    ENVIRONMENT "${timing_environment};NEXORA_REQUIRE_NATIVE_BACKENDS=1")
+  add_test(NAME renderer.gpu_ordered_graph_native COMMAND NexoraDeferredRenderGraphTests --ordered)
+  set_tests_properties(renderer.gpu_ordered_graph_native PROPERTIES TIMEOUT 180
+    ENVIRONMENT "${timing_environment};NEXORA_REQUIRE_NATIVE_BACKENDS=1")
+  add_test(NAME renderer.native_timeline_graph COMMAND NexoraDeferredRenderGraphTests --timeline)
+  set_tests_properties(renderer.native_timeline_graph PROPERTIES TIMEOUT 180
+    ENVIRONMENT "${timing_environment};NEXORA_REQUIRE_NATIVE_BACKENDS=1")
+  add_test(NAME renderer.owned_graph_native COMMAND NexoraDeferredRenderGraphTests --native)
+  set_tests_properties(renderer.owned_graph_native PROPERTIES TIMEOUT 180
+    ENVIRONMENT "${timing_environment};NEXORA_REQUIRE_NATIVE_BACKENDS=1")
+endif()
+
+if(NEXORA_ENABLE_NATIVE_BACKENDS AND NEXORA_ENABLE_SLANG AND
+   (WIN32 OR APPLE OR NEXORA_ENABLE_VULKAN_BACKEND))
+  add_test(NAME renderer.native_timeline_gpu_driven COMMAND NexoraGPUDrivenTests --timeline-graph)
+  add_test(NAME renderer.native_queue_graph COMMAND NexoraGPUDrivenTests --queue-graph)
+  set_tests_properties(renderer.native_queue_graph PROPERTIES TIMEOUT 180
+    ENVIRONMENT "${timing_environment};NEXORA_REQUIRE_NATIVE_BACKENDS=1")
+  add_test(NAME renderer.gpu_ordered_graph_gpu_driven COMMAND NexoraGPUDrivenTests --ordered-graph)
+  set_tests_properties(renderer.gpu_ordered_graph_gpu_driven PROPERTIES TIMEOUT 180
+    ENVIRONMENT "${timing_environment};NEXORA_REQUIRE_NATIVE_BACKENDS=1")
+  set_tests_properties(renderer.native_timeline_gpu_driven PROPERTIES TIMEOUT 180
+    ENVIRONMENT "${timing_environment};NEXORA_REQUIRE_NATIVE_BACKENDS=1")
+  add_test(NAME renderer.owned_graph_gpu_driven COMMAND NexoraGPUDrivenTests --owned-graph)
+  set_tests_properties(renderer.owned_graph_gpu_driven PROPERTIES TIMEOUT 180
+    ENVIRONMENT "${timing_environment};NEXORA_REQUIRE_NATIVE_BACKENDS=1")
+endif()

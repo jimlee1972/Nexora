@@ -9,6 +9,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <vector>
 
@@ -106,7 +107,10 @@ public:
   AudioEngine(std::size_t voice_limit, ResidencyTracker &residency)
       : voice_limit_(voice_limit), residency_(residency) {}
   bool SetBusGain(std::string bus, float gain);
+  [[nodiscard]] std::optional<float> BusGain(std::string_view bus) const;
+  [[nodiscard]] std::size_t BusCount() const noexcept { return buses_.size(); }
   [[nodiscard]] std::optional<std::uint64_t> Play(const AudioEvent &event);
+  bool SetVoiceGain(std::uint64_t voice, float gain);
   bool Stop(std::uint64_t voice);
   [[nodiscard]] float EffectiveGain(std::uint64_t voice) const;
   [[nodiscard]] std::size_t ActiveVoices() const noexcept { return voices_.size(); }

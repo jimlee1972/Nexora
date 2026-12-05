@@ -8,6 +8,10 @@ add_test(NAME network.v2_m6_replication_interest COMMAND NexoraNetworkTests)
 add_test(NAME network.v2_m6_dormancy COMMAND NexoraNetworkTests)
 add_test(NAME network.v2_m6_prediction_replay COMMAND NexoraNetworkTests)
 add_test(NAME network.server_runtime_contract COMMAND NexoraNetworkTests)
+add_test(NAME build.network_integration_profiles
+  COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/Tools/Build/VerifyNetworkIntegrationProfiles.py"
+    --root "${PROJECT_SOURCE_DIR}" --cmake "${CMAKE_COMMAND}")
+set_tests_properties(build.network_integration_profiles PROPERTIES TIMEOUT 180)
 
 add_test(NAME network.v2_m5_headless_dependency
   COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/VerifyHeadlessDependency.py"
@@ -47,3 +51,14 @@ add_test(NAME network.remote_diagnostics_process
     --exe "$<TARGET_FILE:NexoraRemoteDiagnosticsTests>" --secure)
 set_tests_properties(network.remote_diagnostics_dtls network.remote_diagnostics_process
   PROPERTIES TIMEOUT 45 SKIP_RETURN_CODE 77)
+
+add_executable(NexoraDatagramRouterTests DatagramRouterTests.cpp)
+target_link_libraries(NexoraDatagramRouterTests PRIVATE Nexora::Network)
+nexora_apply_defaults(NexoraDatagramRouterTests)
+add_test(NAME network.datagram_router COMMAND NexoraDatagramRouterTests --model)
+add_test(NAME network.native_datagram_router COMMAND NexoraDatagramRouterTests --native)
+add_test(NAME network.datagram_router_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/DatagramRouterProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraDatagramRouterTests>")
+set_tests_properties(network.datagram_router network.native_datagram_router network.datagram_router_process
+  PROPERTIES TIMEOUT 60 SKIP_RETURN_CODE 77)

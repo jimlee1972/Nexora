@@ -32,6 +32,12 @@ required). Only a successfully configured sink permits playback. Missing library
 missing device, rejected format and write/recovery failures report unavailable
 output; a failed write disables the output until the host configures it again.
 Device-write failure consumes the mixed block rather than replaying it.
+`MixedFrames()` is a C++ mixed-consumption diagnostic: it advances after voice mixing even if the
+processor or sink subsequently fails. Missing output/invalid shapes/uint64 counter overflow refuse
+before consumption. Close/reopen preserves the count; a reload fork starts at zero, and reload swaps
+keep the count with each output owner. It is not a physical device or global A/V clock; C ABI tables
+and output/processor ownership stay unchanged. The optional AudioPlayback Timeline consumer uses
+only the same-call mixed delta to commit its own parameter cursor, including consumed failure.
 
 Linux loads the configured default device through `snd_config_update_r` and
 `snd_pcm_open_lconf`, with a private configuration tree and file-update record for
@@ -134,3 +140,89 @@ bus gain. Default PCM residency is now bounded rather than unbounded; projects r
 than 64 MiB active/128 MiB live must choose measured limits. WAV decode publishes one moved float
 vector rather than making an additional full PCM copy. See [the voice/residency contract](GameplayVoice.md)
 for settings, C/Zig compatibility, offline blob loading, subtitle fallback and remaining physical gates.
+
+
+## Explicit presentation-event consumer
+
+The optional higher-level [AudioPlayback](../AudioPlayback/README.md) owns a separate GameplayAudio
+instance behind the existing presentation AudioEngine event/residency authority. It maps named
+bus/voice/room gains into private unity-bus mixer voices, reaps natural completion and failed consumed
+blocks, and preserves asset-generation/output policies above. It changes no C/Zig table, existing
+gameplay owner or native adapter. [CPU composition validation](../../Tests/AudioPlayback/audio-playback-validation.md)
+passed ✅ both selected Linux client link modes; physical audibility, streaming audio, realtime DSP and full V2-M9 remain open.
+
+
+The optional higher-level [MediaDecoder AAC profile](../MediaDecoder/README.md#independent-aac-lc-audio-segments)
+returns owning normalized interleaved PCM at its native rate for explicit RegisterPcm consumption.
+Runtime gains no decoder dependency. The host still owns sample registration/residency, voice timing,
+output lifetime and physical audibility. [HTTP/codec/mixer sample validation](../../Tests/MediaDecoder/audio-decoder-validation.md)
+passed ✅ both selected Linux client link modes; no streaming/device A-V clock is introduced.
+
+## Host processor before final clipping
+
+`SetProcessor(processor, context)` adds an optional borrowed C++ host callback, after all actual
+voice sums and before final finite validation/clipping and output. It receives mutable interleaved
+stereo1..4096 frames at the configured rate. Calls, replacement and teardown require the same owner
+thread serialization; it must not throw or reenter. It creates no C/Zig service or second bus/voice
+owner. False or any nonfinite resulting sample consumes the mixed interval, disables output and
+never invokes the sink; no voice cursor/history is rolled back. With no hook, existing finite PCM
+behavior is unchanged. The caller supplies any processor allocation/latency policy.
+
+Processor/context stay with their output owner: ForkForReload does not copy them and SwapReloadMixer
+does not exchange them. CloseOutput/replacement/reopen preserve registration, so the borrowed context
+must outlive all future Pump calls until explicitly cleared or this mixer dies. The optional
+[AudioPlayback DSP chain](../AudioPlayback/README.md#prepared-stereo-dsp-chains) owns its prepared
+processor and clears the hook before retiring it. This does not make native submission or the entire
+owner-loop mixer realtime-safe; physical audio and full V2-M9 remain open.
+
+
+## Host voice render coefficients
+
+The C++ `VoiceRender`/`SetVoiceRender` entry copies per-voice stereo-fold,0..1 finite left/right
+coefficients and.25..4 finite double playback rate. Unknown voice/wrong thread/invalid coefficients
+refuse without changing cursor or settings. Defaults preserve legacy stereo/mono routing and rate;
+explicit downmix uses (L+R)/2 before channel coefficients. Cursor advance uses the existing nearest-
+neighbor source_rate/output_rate multiplied by the render rate. Pause retains cursor; looping and
+natural completion use the adjusted cursor. The complete render value copies with ForkForReload's
+voices and swaps with mixer state; output, processor/context and MixedFrames stay with their owners.
+The optional [AudioPlayback spatial consumer](../AudioPlayback/README.md#bounded-3d-spatial-voice-profiles)
+resolves 3D snapshots into these values. Runtime adds no SDK or reverse dependency and does not
+store scene/listener pointers. C/Zig service layouts stay unchanged; C++ clients rebuild.
+
+
+## Shared borrowed WAV inspection
+
+`Nexora/Runtime/Wave.h` exposes `audio::InspectWave` with immutable borrowed encoded storage and
+owning `WavePcmView::CopySamples`. Keep source bytes alive/unchanged while using a view. Metadata
+inspection allocates nothing and validates exact RIFF size, padded chunks, unique fmt/data, PCM16
+or IEEE float32 mono/stereo,8000..192000Hz and complete aligned frames within caller's≤64MiB limit.
+Empty duplicate chunks also reject. CopySamples allocates owning float PCM, admits only finite values
+within its explicit positive≤16 bound and does not normalize/resample; allocation exceptions may
+propagate. GameplayAudio shares this parser, retains normalized±1 and checks decoded residency
+admission **before** copying PCM. Registration publication/error/C/Zig and reload ownership remain
+unchanged. Optional AudioPlayback uses an explicit±16 IR bound through Core VFS jobs; Runtime has
+no reverse dependency. The shared source is compiled with GameplayAudio even when AudioPlayback is
+OFF, and is omitted when Runtime is stripped. Native regression acceptance for this extraction is
+accepted ✅364 selected Linux executions at `52207bdd` in manual Action `47481636611`, zero selected
+skips/failures/errors; see [IR validation](../../Tests/AudioPlayback/impulse-validation.md).
+
+
+## Fixed host auxiliary sends
+
+C++ `VoiceSend` stores dry0..1 and four independent finite send0..1 gains on the existing voice;
+SetVoiceSend/VoiceSends require the owner thread and valid live identity. Defaults preserve dry audio.
+Resolved voice/bus/Master/spatial gain is applied once before dry/send splitting; routing does not
+rewind cursors or create voices/references. Four fixed8192-float buffers cost131072bytes per mixer,
+separate from decoded residency; only an installed AuxiliaryProcessor clears/accumulates them.
+Empty/unhandled sends are silent while explicit dry gain still applies.
+
+`SetAuxiliaryProcessor` borrows a no-throw/non-reentrant synchronous host hook/context. It receives
+mutable dry plus four frame-sized send spans after voice mixing and MixedFrames advance, before
+master Processor and final finite validation/clipping. Do not retain spans. False consumes mixed
+voices, disables output and skips master/sink; nonfinite final output also prevents sink invocation.
+Already processed state is never rolled back or replayed; later pipeline stages may not advance.
+Voice sends copy/swap on reload, but hook/context/buffers remain output-owned and fork omits the hook.
+Close/reopen preserves the hook; explicitly clear it before retiring its context. No C/Zig ABI or new
+Runtime dependency is added. Optional AudioPlayback owns bounded prepared room returns through this
+hook. [Native auxiliary validation](../../Tests/AudioPlayback/auxiliary-validation.md) passed ✅370 selected
+Linux executions at `871185aa` in manual Action `47483695762`, zero selected skips/failures/errors.

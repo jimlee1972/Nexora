@@ -4093,6 +4093,30 @@ Budgeted Multi-world Self-play Orchestrator
 
 ## V2-M8 — Animation V2
 
+> **✅ Native compute skinning cloud reference accepted (2026-12-04):** Optional GpuSkinning
+> consumes actual CharacterPoseRuntime affine palettes/four-influence meshes, packs inverse-transpose
+> normals into a shared fixed ABI and dispatches real RHI compute with owning output/fence retention.
+> Vulkan/DX12/Metal add bounded artifact/buffer admission; validation never simulates it. Animation
+> remains Foundation-only and no root-motion authority moves to GPU. The39-module graph retains
+> default-OFF/Shipping/headless stripping. Regular cloud174 cases and focused Linux/Windows native
+> software/macOS C++/offline Metal28 cases passed at `211065da` in manual Action `47293750627`,
+> 202 executions with zero selected skips/failures/errors. Four profiles executed real native software
+> compute; two macOS profiles compiled actual offline Apple Metal shaders. See [contract and validation](../../Tests/GpuSkinning/gpu-skinning-validation.md).
+> Metal device execution, physical quality/performance, GPU pose sampling, general draw/editor/cook/
+> plugin integration and full V2-M8/GFX remain open.
+
+> **✅ CPU Motion Matching Linux reference accepted (2026-12-04):** Optional
+> MotionMatching owns canonical PoseSearch data, compressed clips/root tracks and CharacterPoseRuntime.
+> Explicit cadence/hold/improvement/tag policy selects playback; interrupted inertial correction
+> produces in-place CPU palettes while separate clip-space intervals preserve gameplay root authority.
+> Tick/generation and transactional failure/reset guards prevent replay or partial publication.
+> The35-module graph preserves both Foundation-only modules and Runtime independence. Native
+> selection/history/root/motor cases passed both client link modes at `43180c58` in manual Cloud
+> Action `47270731272`; ten optional graphs passed all four profiles,44client/22headless per link mode,
+> 132 executions without skips/failures/errors.
+> See [contract and validation](../../Tests/MotionMatching/motion-matching-validation.md). GPU,
+> production cook/streaming/event adapters, locomotion quality and full Motion Matching/V2-M8 remain open.
+
 > **✅ Frozen warp/Motor Linux reference accepted (2026-12-04):** Optional
 > AnimationIntegration owns the frozen translation window, CPU pose history and root-authority
 > motor. Strict tick identity, zero-time bootstrap/seek, StreamingPending freeze/resume and
@@ -4198,20 +4222,53 @@ Motion Matching optional
 
 ## V2-M9 — Timeline / UI V2 / Audio / Media V2
 
-> **Native text backend implementation, pending manual acceptance (2026-12-02):** Optional
-> `RuntimeText` adds actual HarfBuzz/FreeType explicit single-run shaping, bounded owning RGBA atlases
-> and existing UiDrawData output from localized Runtime labels. Feature/dependencies are declared;
-> a manual-only enabled/stripped Modular/Monolithic Action and real-font/CPU-consumer tests are
-> authored but **not built or run**. See [validation status](../../Tests/RuntimeText/runtime-text-validation.md).
-> Paragraph bidi/itemization/fallback, style/line layout and native GPU/mobile text remain open.
-> V2-M9 is unchanged and unaccepted.
+> **✅ Presentation audio playback Linux reference accepted (2026-12-04):** Optional
+> AudioPlayback connects actual AudioEngine event residency to the existing GameplayAudio PCM/WAV
+> mixer/output, named gains, loop/pause/stop/natural completion and sampled RoomAudioGraph attenuation.
+> Master-routed gains apply once; failed consumed blocks reap completed voices without replay on reopen.
+> Bounded voice/bus/PCM generations and private logical/native mappings preserve existing C/Zig/native
+> adapters. The38-module graph strips default-OFF/Presentation-OFF/Shipping/headless; real CPU sample/
+> lifecycle/mixer/queue/residency/presentation cases passed both client link modes at `debffdbd` in
+> manual Cloud Action `47282805815`; nine optional graphs passed all four profiles,59client/25headless
+> per link mode,168 executions with zero skips/failures/errors. Submission counters
+> are diagnostics rather than device/A-V clocks. See [contract and validation](../../Tests/AudioPlayback/audio-playback-validation.md).
+> Physical sound/drivers, DSP/HRTF, streaming codecs, production quality and full V2-M9 remain open.
 
-> **VOD transport implementation, pending manual acceptance (2026-12-02):** Optional
-> `MediaStreaming` adds actual bounded libcurl transfer, HLS fMP4/static DASH SegmentList catalogs,
-> measured-throughput/buffer-aware ABR, Core jobs and bounded seek-epoch decoder handoff through
-> existing VideoPlayer. Independent HTTP/FFmpeg/ffprobe tests and a manual-only enabled/stripped
-> Action are authored but **not executed**; see [validation status](../../Tests/MediaStreaming/media-streaming-validation.md).
-> Native codecs/audio/device textures, live/DRM/general profiles and full V2-M9 acceptance remain open.
+> **✅ Runtime paragraph layout Linux reference accepted (2026-12-04):** Optional
+> RuntimeTextLayout adds actual ICU paragraph/line bidi, grapheme-safe script-run font fallback,
+> greedy Unicode wrapping, alignment, original-byte shaped-cluster carets and owning multi-texture
+> UiDrawData. Shared non-raster native shaping and document clip/density preparation preserve the
+> existing RuntimeText path; Runtime/RuntimeText gain no reverse ICU/layout dependency. The37-module
+> graph retains default-OFF/Shipping/headless stripping. Real-font bidi/wrap/caret and independent
+> CPU packet/localization cases passed both client link modes at `23afae99` in manual Cloud Action
+> `47280017991`; ten configured graphs passed all four profiles,51client/24headless per link mode,
+> 150 executions with zero skips/failures/errors. Actual linked ICU versions matched retained SDK/font receipts.
+> See [contract and validation](../../Tests/RuntimeTextLayout/paragraph-validation.md). GPU/display/mobile,
+> richer controls/scripts/styles/metrics/editing, production quality and full V2-M9 remain open.
+
+> **✅ CPU video decoder Linux reference accepted (2026-12-04):** Optional MediaDecoder
+> adds real memory-only independent fMP4/H264 software FFmpeg decode into owning RGBA/PTS, bounded
+> Core jobs, cancellation/reset/late-ticket guards and existing HTTP/VideoPlayer composition.
+> Runtime and MediaStreaming acquire no reverse dependency. The36-module graph retains default-OFF/
+> Shipping/headless stripping. Actual B-frame/pixel/PTS/quota/worker/HLS+DASH tests and ten configured
+> optional graphs passed at `c9fb3875` in manual Cloud Action `47274392323`: both client link
+> modes accepted actual codec/pipeline cases; all four profiles passed configured graphs,48client/23headless per link mode,
+> 142 executions without skips/failures/errors. Actual linked FFmpeg versions matched retained SDK receipts. See [contract and validation](../../Tests/MediaDecoder/media-decoder-validation.md).
+> Device textures/display/audio, GPU/mobile, production/live/DRM/quality and full V2-M9 remain open.
+
+> **✅ Runtime text Linux reference accepted (2026-12-04):** Optional RuntimeText's actual
+> HarfBuzz/FreeType explicit-run shaping, bounded RGBA atlas, localized document packets and CPU
+> consumer passed both client link modes at `c9fb3875` in manual Cloud Action `47274392323`.
+> The142-case matrix had no skips/failures/errors; see [source-bound validation](../../Tests/RuntimeText/runtime-text-validation.md).
+> ✅ Optional RuntimeTextLayout now accepts bounded CPU paragraph bidi/script/font fallback, wrapping and cluster-caret
+> mapping (150-case source-bound receipt above). Rich styles/typography/editing, GPU/display/mobile and full V2-M9 remain open.
+
+> **✅ VOD transport Linux reference accepted (2026-12-04):** Optional MediaStreaming's actual
+> curl HLS fMP4/static DASH catalogs, measured ABR, Core jobs and bounded seek-epoch VideoPlayer
+> handoff passed policy and independent HTTP/FFmpeg/ffprobe cases in both client link modes at
+> the source above. See [source-bound validation](../../Tests/MediaStreaming/media-streaming-validation.md).
+> Actual independent H264 CPU decode has its separate accepted profile above; device textures/audio,
+> live/DRM/general formats, production quality/SLO and full V2-M9 remain open.
 
 > **Portable foundation in progress (2026-09-27):** `PresentationV2` now provides a deterministic
 > Timeline data model with scrub/seek, priority Camera Rig, Flex/Grid layout, RichText routed through
@@ -4219,7 +4276,7 @@ Motion Matching optional
 > world-ray → UV → UI projection, room/portal audio routing, and an HLS/DASH segment layer that
 > preserves the V1 `VideoPlayer` decoded-frame contract. DRM and capture/encoder boundaries are
 > compile-time optional and OFF by default. Production shaping/rendering, device audio, streaming
-> transport/ABR, DRM implementations, and capture codecs remain open, so V2-M9 is not yet accepted.
+> production transport/ABR, DRM implementations, and capture codecs remain open, so V2-M9 is not yet accepted.
 
 Construction:
 
@@ -7294,3 +7351,702 @@ DXR1.2 follow-up adds opt-in real two-state subdivision1 OMM-array/BLAS/TLAS con
 VRS Tier2 follow-up adds bounded immutable rate images, source snapshot/reset/generation admission and a hardware SV_ShadingRate witness. Native Windows preview evidence is pending; full-rate fallback remains explicit. See [the graphics plan](V2_Advanced_Graphics_Capability_Plan.md); full Ultimate gates stay open.
 
 Modern compute lower-profile equivalents are under construction: explicit LongVectorReference, LinearAlgebraReference and GroupSharedReference variants preserve the accepted fixed-recipe buffer ABI on baseline Slang DXIL6.0/SPIR-V/Metal. The existing preferred/fallback policy remains explicit; these variants do not claim SM6.9/6.10 execution. Linux native parity and lifetime/synchronization validation are recorded in the advanced-graphics plan; hosted platform validation remains required before acceptance.
+
+
+> **✅ NavMesh surface funnel Linux reference accepted (2026-12-04):** An explicit ResolveFunnel
+> consumes the existing scheduled triangle corridor, preserves oriented shared edges and removes XZ
+> centre/midpoint detours. Ordered crossings retain actual terrain height and slope breaks; repeated,
+> stale or numerically unresolved corridors fail whole under bounded scans/storage. The optional
+> Runtime residency owner uses it after demand/retirement checks; gameplay retains movement authority.
+> The original midpoint API, scheduler cost and NXNM format remain. Analytic straight/L/U/reverse/
+> slope/bounds cases passed all four profiles at `287bb8f9` in manual Action `47296966739`,
+> 62client/27headless per link mode,178 executions, zero skips/failures/errors. Both clients passed
+> the actual Runtime residency consumer.
+> See [contract and validation](../../Tests/AI/navmesh-funnel-validation.md). Off-mesh links, clearance/
+> Recast/obstacles, global/geodesic optimality and full production V2-M7 remain open.
+
+
+> **✅ Independent AAC CPU decoding Linux reference accepted (2026-12-04):** The optional
+> MediaDecoder adds real memory-only AAC-LC mono/stereo8–48kHz decoding into owning normalized PCM,
+> sharing the bounded fMP4/custom-AVIO contract and existing FFmpeg SDK (explicit5.1+ channel-layout
+> floor). A single-slot Core owner preserves cancellation/epoch/lifetime rules. Independent CLI sample,
+> tone/channel/clipping, worker and actual HLS HTTP-to-GameplayAudio capture cases enter65client/
+> 27headless per link mode (184 executions) passed at `b7c54844` in manual Action `47301246990`,
+> zero skips/failures/errors. Both clients passed actual codec/worker/HTTP/mixer cases and existing
+> H264 regressions; all four passed configured SDK/stripping graphs. See
+> [contract and validation](../../Tests/MediaDecoder/audio-decoder-validation.md). Physical audibility,
+> muxed A/V/device clocks, gapless encoder-priming continuity, live/DRM and full V2-M9 remain open.
+
+
+> **✅ Typed NavMesh off-mesh routes Linux reference accepted (2026-12-04):** A copied bounded
+> directed/bidirectional catalog activates stable anchor pairs only while both endpoint tiles are
+> resident. Atomic topology changes invalidate immutable scheduled-query results. ResolveRoute emits
+> surface-funnel legs with explicit gameplay action handoffs; surface-only APIs refuse connectors.
+> The Runtime owner checks mapped/selected/ready endpoints even during delayed physical retirement.
+> Real graph/worker/capacity/island/direction and Runtime file/residency cases enter66client/28headless
+> per link mode (188 executions) passed at `7a43a067` in manual Action `47304780899`,
+> zero skips/failures/errors. Both clients passed actual Runtime file/residency action gates. See
+> [contract and validation](../../Tests/AI/navmesh-offmesh-validation.md). Gameplay action execution,
+> agent ability/collision/animation, Recast/clearance/obstacles, production authoring and full V2-M7 remain open.
+
+
+> **✅ Per-query navigation traversal policy Linux reference accepted (2026-12-04):** Bounded
+> canonical action/cost values are copied at Submit for synchronous/Core query paths. Directed
+> topology metadata and off-mesh authored/per-agent costs select allowed routes independently per
+> agent. Completed paths retain exact policy snapshots; explicit typed/Runtime consumers reject
+> changed policy or forbidden actions without relying only on mesh generation. Legacy unfiltered
+> behavior remains; filtered paths require explicit consumption. Real route/metadata/value/snapshot/
+> coalescing and Runtime file/residency cases enter67client/29headless per link mode (192 executions),
+> passed at `8d6dd242` in manual Action `47308755697`, zero skips/failures/errors; both clients
+> passed actual Runtime file/residency exact-policy gates. See [contract and validation](../../Tests/AI/traversal-policy-validation.md).
+> Character action execution/clearance/collision/animation, Recast/obstacles, production authoring and full V2-M7 remain open.
+
+
+> **✅ Continuous translation warp retarget Linux reference accepted (2026-12-04):** Explicit
+> remaining-window Hermite correction preserves requested correction velocity and the original
+> deadline while copying actual double world position/new target. AnimationIntegration retains
+> one motor/controller authority, live pose history, streaming hold/latest-target resume and
+> transactional tick/seek guards. Independent three-axis/derivative and real compressed-pose/
+> wall-rebase/replay cases passed both clients at `d2ed047e` in manual Action `47311977574`;
+> all four profiles passed68 client/29 headless per link mode (194 executions), zero skips/failures/errors. See [contract and validation](../../Tests/Runtime/retargeted-character-runtime-validation.md).
+> Rotation, automatic target tracking/obstacles, speed/acceleration limits, graph/event/cook,
+> physical devices and full production Motion Warping/V2-M8 remain open.
+
+
+> **✅ Native Recast source cooking Linux reference accepted (2026-12-04):** Default-OFF
+> NavMeshCook uses actual Recast raster/filter/height/radius/climb/region/contour/poly operations
+> within bounded input/voxel domains and emits only strict owning NXNM triangles. AI remains
+> Core-only; enabled headless cooking has no Runtime/Renderer/RHI. Shipping/profile/SDK stripping
+> and missing-SDK refusal, actual profile geometry, Core cook, file streaming and scheduled surface
+> query cases passed all four profiles at `3a52d93d` in manual Action `47317612351`;
+> 70 client/31 headless per link mode (202 executions), zero skips/failures/errors.
+> See [contract and validation](../../Tests/NavMeshCook/recast-cook-validation.md). Multi-tile seam/
+> detail/dynamic obstacle production, authoring/rollout, physical and full V2-M7 remain open.
+
+
+> **✅ One-bake exact-seam atlas Linux reference accepted (2026-12-04):** NavMeshCook partitions
+> one existing bounded native Recast domain into1..32 keyed cells. Verified integer lattice plus
+> checked exact fractions/corner/plane interpolation preserve bit-identical3D seams; boundary-safe
+> triangulation and exact area sums retain coverage without epsilon welding. Every child and the
+> combined topology retain strict NXNM limits. Actual fractional/sloped/32-cell/order/Core/file/
+> scheduled route cases passed all four at `8524a9fe` in manual Action `47322878951`;
+> both clients passed actual Runtime mapped-ready retirement,71 client/32 headless per link mode
+> (206 executions), zero skips/failures/errors. See [contract and validation](../../Tests/NavMeshCook/atlas-validation.md).
+> Independent padded tiles/larger domains/detail/dynamic obstacles, production catalogs/rollout,
+> physical and full V2-M7 remain open.
+
+
+> **✅ Conservative dynamic NavMesh overlay Linux reference accepted (2026-12-04):**
+> AI owns up to 64 finite closed AABBs; conservative 3D triangle/chord overlap disables entire faces
+> or validated off-mesh links without changing NXNM geometry/revisions/residency. Canonical no-op,
+> atomic invalid rollback and existing-generation freshness persist through file publication/reload.
+> Actual Core stale/detour and Runtime geometry-ready/retirement cases passed at `550d3954` in
+> manual Action `47327603679`, 72 client/33 headless per link mode (210 executions), zero skips/failures/errors. See [contract and validation](../../Tests/AI/navmesh-blockers-validation.md).
+> Hosts supply clearance-expanded bounds and movement authority. Carving/avoidance, production
+> catalogs/rollout, physical/non-Linux devices and full V2-M7 remain open.
+
+
+> **✅ Owning streamed surface character follower Linux reference accepted (2026-12-04):**
+> Optional AIIntegration owns a copied demand-validated surface corridor and actual StandardCharacterMotor.
+> Each accepted tick re-funnels from actual feet, stops at the next corner and advances only within
+> the collision-resolved admitted prefix. Stale/demand/deviation, collision-readiness, zero-speed and
+> arrival holds clear velocity; invalid/action/policy admission preserves old state. Actual Core/file/
+> Runtime/L-corner/wall/retirement cases and eight configured source graphs passed at `63ddb3d0` in
+> manual Action `47332033079`, 74 client/34 headless per mode (216 executions), zero skips/failures/errors. See [contract and validation](../../Tests/Runtime/navmesh-character-follower-validation.md).
+> Runtime/AI keep their original dependency direction. Production movement/avoidance, root-motion/
+> typed action handoff, physical/non-Linux devices and full V2-M7 remain open.
+
+
+> **✅ Bounded asynchronous navigation goals Linux reference accepted (2026-12-04):**
+> AIIntegration owns up to 64 goals/followers and 64 retained query tickets, with one shared 1..32
+> Core job budget. Latest goals coalesce behind actual cancelled/orphaned ticket retirement;
+> request/goal/world identity refuses late results, and actual-foot/node/goal/generation failure
+> keys prevent retry storms. Deny-all-action surface paths drive existing actual motor followers;
+> stale/demand/deviation automatically replans without synchronous search. Real gated-worker/
+> Runtime/file/64-agent/backpressure/teardown cases passed at `480a7f43` in manual Action
+> `47335750232`, 75 client/34 headless per mode (218 total), zero skips/failures/errors. See [contract and validation](../../Tests/Runtime/navmesh-navigation-goals-validation.md).
+> Production movement/avoidance, root-motion/action orchestration, physical/non-Linux and full V2-M7 remain open.
+
+
+> **✅ Core-only CPU capture encoder Linux reference accepted (2026-12-04):**
+> Default-OFF MediaEncoder consumes bounded opaque RGBA/CFR and optional normalized PCM, using real
+> system libx264/AAC and a capped seekable memory-only MP4 writer with full codec/trailer drain.
+> One copied Core job/ready slot retains cancellation/epoch lifetime; workers never borrow owner.
+> Explicit headless export has no Runtime/Renderer/RHI;12 optional/shared-SDK/missing-SDK source
+> graphs and actual native/CLI pixel/PCM/PTS/worker cases passed at `58b899cb` in manual
+> Action `47344933436`:79 client/38 headless per mode (234 total), zero skips/failures/errors. See [contract and validation](../../Tests/MediaEncoder/capture-encoder-validation.md).
+> Hosts retain acquisition/readback/clock authority. Physical/non-Linux, hardware/live/production
+> encoders, arbitrary A/V clocks/gapless editing and full V2-M9 remain open.
+
+
+> **✅ Compressed local GPU pose sampling cloud reference accepted (2026-12-04):**
+> Optional GpuSkinning now owns unchanged adjacent NPS1 samples and dispatches native compressed
+> TRS/shortest-arc quaternion interpolation for1..256 joints, with fixed ABI guards and explicit
+> result/consumer lifetime. CPU sampling remains independent; no production GPU readback is added.
+> Forty CPU/native oracle cases and12 raw guards per native profile enter the six-profile focused
+> matrix (38 executions), plus236 regular cloud cases, passed at `81356b76` in manual Action
+> `47348668579`:274 executions, zero selected skips/failures/errors. Four profiles executed actual
+> Vulkan/DX12 software compute; two compiled actual offline Apple Metal shaders. See
+> [contract and validation](../../Tests/GpuSkinning/pose-sampling-validation.md).
+> Hierarchy/inverse-bind palettes, blending/history/graphs/root motion, draw/cook integration,
+> physical/Metal device/performance and full V2-M8/GFX gates remain open.
+
+
+> **✅ GPU sampled hierarchy deformation cloud reference accepted (2026-12-04):**
+> Optional GpuSkinning now runs compressed pose sampling, depth≤64 hierarchy/inverse-bind normal
+> palettes and1..4096-vertex deformation in three native compute stages with explicit buffer barriers.
+> One owning result retains pipelines/resources and later consumer fences without production CPU
+> pose/matrix/vertex readback; in-place root translation preserves CPU gameplay/root-motion authority.
+> Forty-nine CPU hierarchy/normal/vertex oracle cases and13 raw guards enter four native software
+> profiles, with two actual offline Metal profiles (48 focused cases) plus238 regular cases, passed
+> at `618845e2` in manual Action `47353748438`:286 executions, zero selected skips/failures/errors.
+> Four profiles executed actual Vulkan/DX12 software compute; two compiled three Apple Metal shaders offline.
+> See [contract and validation](../../Tests/GpuSkinning/animated-skinning-validation.md).
+> Full blend/history/graph/retarget/root-motion/cook/draw integration, physical/Metal-device/performance,
+> asynchronous RHI ownership and complete V2-M8/GFX gates remain open.
+
+
+> **✅ Masked two-pose GPU blending cloud reference accepted (2026-12-04):**
+> Optional GpuSkinning now samples two compressed clips, applies1..256 per-joint masks and weighted
+> quaternion nlerp, then evaluates hierarchy/normal palettes and vertices in five actual GPU stages
+> with four explicit dependencies and no production CPU readback. Exact effective endpoints retain
+> selected pose bits; all resources/consumer fences are owned, and single-clip behavior remains three
+> stages. Forty-six CPU/endpoint/vertex oracle chains and15 raw validation cases per native profile
+> enter four Vulkan/DX12 software and two offline Metal profiles (58 focused) plus240 regular cases,
+> passed at `7a88a944` in manual Action `47360616659`:298 executions, zero selected skips/failures/errors.
+> Four profiles executed actual Vulkan/DX12 software compute; two compiled four actual Apple Metal
+> shaders offline. See [contract and validation](../../Tests/GpuSkinning/pose-blending-validation.md).
+> Multiway/additive/inertial/graph/clock/root-motion/retarget/draw/cook integration, physical/Metal-device/
+> performance, asynchronous RHI ownership and full V2-M8/GFX gates remain open.
+
+
+> **✅ Synchronized two-clip GPU playback cloud reference accepted (2026-12-04):**
+> Optional GpuSkinning owns two compressed clips/masks and uses existing SyncGroup marker/phase/
+> leader clocks to drive the five-stage GPU sampling/blend/hierarchy/deformation chain. Preview
+> does not advance; Update publishes clocks only after native dispatch succeeds. Stable clip order,
+> normalized weights, all-zero pause, atomic rebind/failure and source/output lifetime are explicit.
+> Thirty-six actual CPU-clock/pose/vertex frames per native profile enter four software Vulkan/DX12
+> and two offline Metal profiles (68 focused), plus240 regular cases, passed at `4e4fa04b` in
+> manual Action `47365459774`:308 executions, zero selected skips/failures/errors. Four profiles executed
+> software Vulkan/DX12; two compiled C++/four actual Apple Metal shaders offline. See
+> [contract and validation](../../Tests/GpuSkinning/synchronized-skinning-validation.md). Multiway/
+> additive/inertial/retarget/root-motion/events/draw/cook, physical/Metal-device/performance,
+> asynchronous RHI and full V2-M8/GFX gates remain open.
+
+
+> **✅ Native UDP Linux/macOS liveness cloud reference accepted (2026-12-04):**
+> Preserve original macOS mimalloc failure and unchanged5ms heartbeat/25ms timeout/100tick/current1ms
+> kernel-turn oracle. Add actual bounded two-way ping/pong/no-application and exact silent/lost-close
+> boundaries, plus a separate unpaced diagnostic that never counts as successful native testing.
+> Four isolated headless Linux/macOS link-mode profiles require actual mimalloc/OpenSSL and19 cases
+> plus50 original UDP repeats each (276 focused), alongside240 regular regressions, passed at
+> `b011230e` in manual Action `47369751363`:516 executions, zero selected skips/failures/errors.
+> Actual macOS unpaced diagnostics reproduce accelerated-clock closure; all51 paced UDP executions
+> per native profile pass. Diagnostic closure outcomes remain outside successful native counts.
+> See [scope and evidence](../../Tests/Network/native-udp-liveness-cloud-validation.md). Windows,
+> physical-device, hosted/listener/key/PKI/NAT/physics prediction and full V2 gates remain open.
+
+
+> **✅ Windows native networking cloud reference accepted (2026-12-04):**
+> Extend the existing headless mimalloc/OpenSSL matrix to Windows Modular/Monolithic with actual
+> MSVC and full hosted SDK/runtime DLL identities. Bind the executable to its configured CTest
+> command and selected SDK libraries to imported targets; production transport and all original
+>19cases/50UDP repeats/heartbeat/deadline/no-skip oracles remain unchanged. Six actual Linux/macOS/
+> Windows profiles passed414 focused plus240 regular executions at `e6c28004` in manual
+> Action `47374483409`:654 required executions, zero selected skips/failures/errors. Both Windows modes
+> executed actual IPv4/IPv6/DTLS/process/session/diagnostics/allocator cases and50 UDP repeats each;
+> selected SDK/runtime/CTest/JUnit/log identities were independently verified. See
+> [scope and evidence](../../Tests/Network/native-windows-cloud-validation.md). Physical-device,
+> hosted/listener/key/PKI/NAT/physics prediction and full V2 gates remain open.
+
+
+> **✅ Bounded shared-port UDP/DTLS router cloud reference accepted (2026-12-04):**
+> Network now owns one bound port with explicit canonical peer admission, per-peer/global packet/
+> payload-byte/MTU/pump limits, owning FIFO queues, fixed-peer/backpressure sockets and explicit
+> root pumping. Unknown traffic drops without peer allocation; child/removal/reuse/root-close
+> lifetimes are isolated. Actual three-peer IPv4/IPv6 UDP/DTLS and four-process hosts enter six
+> native profiles (432 focused) plus252 regular cases passed at `c98e9d54` in manual Action
+> `47384498945`:684 required executions, zero selected skips/failures/errors. Ten actual job/ZIP/JUnit/
+> SDK/source/log identities and all three router proof markers per profile were independently verified. See
+> [contract and validation](../../Tests/Network/datagram-router-validation.md). Automatic/cookie
+> admission, wire epochs/key/PKI/NAT/discovery/migration, physical/performance/production and full
+> V2 gates remain with their existing owners and stay open.
+
+
+> **✅ MotionMatching character owner Linux reference accepted (2026-12-04):**
+> Optional MotionMatchingIntegration owns staged playback/history and one actual Runtime motor,
+> copied yaw/root conversion, streaming holds and atomic query/math/collision failure recovery.
+> Clone snapshots share only immutable assets; tick fences survive Reset/Bind and root diagnostics
+> are applied only once. The42-module graph retains lower Foundation-only and Runtime boundaries.
+> Actual compressed selection/interruption/collision/hold/teleport/teardown and1,000-tick analytic
+> replay plus12 configured optional/Shipping/headless graphs passed at `2e42e955` in manual
+> Action `47389288701`:260 required executions, zero selected skips/failures/errors. Four actual
+> job/ZIP/source/recipe/JUnit/SDK/stripping identities were independently checked. See [contract and validation](../../Tests/MotionMatching/character-runtime-validation.md).
+> Devices, production graph/event/cook/catalogs, root rotation/warping, GPU quality and full
+> MotionMatching/V2-M8 remain open.
+
+
+> **✅ Bounded authored clip events Linux reference accepted (2026-12-04):**
+> Foundation-only Animation owns canonical event tracks with half-open interval/seam ordering and
+> preflight output bounds. MotionMatching owns optional matching-duration/loop tracks and emits only
+> the newly selected accepted root/pose interval; skip/bootstrap/zero ticks synthesize nothing.
+> Actual character owner holds clear old packets, while motor/quota failures preserve event/actor/
+> clock/history/tick state for retry. Gameplay owns dispatch/deduplication. Dense4,096-interval
+> references, selected loop/switch/clamp/clone and actual collision/hold/rollback cases passed at
+> `19de0903` in manual Action `47396559981`:268 required executions, zero selected skips/failures/errors.
+> Four actual job/ZIP/source/recipe/JUnit/SDK/stripping identities and all three event markers were
+> independently checked; eight-source/eight-profile Animation stays Foundation-only. See
+> [contract and validation](../../Tests/Animation/clip-events-validation.md). Production state/graph/
+> dispatcher/schema/cook/catalogs, reverse events, GPU authority, devices/quality/full V2-M8 stay open.
+
+> **✅ Owned deferred native command submission — selected cloud reference accepted:**
+> Explicit default-off RHI admission transfers up to64 command lists into fixed completion-owned
+> storage, polls actual Vulkan fences/D3D12 queue fences/Metal command buffers, and collects commands
+> only after completion. Legacy borrowed Submit stays synchronous. GPU skinning, compressed pose
+> sampling and synchronized five-stage frames use the owning path only on admitted devices; their
+> result owners collect commands before releasing assets. Pre-accept refusal and accepted-uncertain
+> pin/drain remain distinct. See [contract and validation](../../Tests/Renderer/owned-submission-validation.md).
+> Manual Action `47409071444` at `93fdb93c` passed270 regular plus90 focused executions,
+>360 total, zero selected skips/failures/errors; ten source-bound ZIP/JUnit/SDK/shader/ownership
+> identities were independently verified. Native Vulkan/DX12 outputs
+> and macOS compilation/offline Metal are separate evidence. Full parallel recording, graph-owned
+> asynchronous retirement, queue-family/timeline/aliasing integration and physical/full gates stay open.
+
+> **✅ Owned deferred RenderGraph completion — selected cloud reference accepted:**
+> Explicit ExecuteDeferred returns a move-only owner for final-cohort completion and graph-created
+> textures. It joins all recording jobs, uses admitted RHI SubmitOwned, waits once before successor
+> callbacks, caps cohorts at64 and collects commands before transient release. Legacy Execute stays
+> synchronous. Graph/pool teardown, move/retry/destructor/quarantine and cancellation/error lifetimes
+> have dedicated portable contracts; actual graphics pixels and Compute/WAW/Indirect CPU-oracle
+> paths passed276 regular plus116 focused executions (392 total) at `0669544a` in manual
+> Action `47415352226`, zero selected skips/failures/errors. Ten actual ZIP/source/recipe/JUnit/SDK/
+> shader/native/model identities were independently verified. See
+> [contract/native validation](../../Tests/Renderer/deferred-graph-validation.md). Physical/Metal-device,
+> native queue-family/timeline/aliasing, performance and full parallel/V2-GFX acceptance stay open.
+
+> **✅ Masked additive CPU pose layers — selected Linux native reference accepted:**
+> AdditivePoseMixer owns up to16 compressed/reference/mask layers and512 joints with1,048,576
+> aggregate samples. Authored order composes compensated translation, shortest parent-local rotation
+> deltas and multiplicative scale; invalid assets/inputs/results preserve binding and return no pose.
+> Actual character palette, inertial interruption,360 motor ticks, collision/hold/rollback and
+> independent1,024-case matrix oracles passed280 required executions at `504f588e` in manual
+> Action `47423679904`, zero selected skips/failures/errors. Four ZIP/source/recipe/JUnit/SDK/proof
+> identities and eight selected source hashes were independently verified. All four profiles produced
+> nine-source/eight-profile Foundation-only/stripping evidence. See
+> [contract/native validation](../../Tests/Animation/additive-pose-validation.md). GPU additive,
+> state/clock/event/cook/authoring, physical/performance and full M8 gates remain open.
+
+
+> **✅ Bounded GPU additive cloud reference accepted (2026-12-04):**
+> A separate owned reference/mask config extends the existing four-binding pose-combination
+> program with one parent-local shortest-principal additive layer, preserving legacy nlerp bytes.
+> A separate shader variant and three native backend extent checks protect reference reads;
+> the optional owner records compressed base/overlay
+> sampling, additive composition, hierarchy/palette and skinning in five GPU stages/four dependencies.
+> Actual58 CPU-pose/palette/normal/vertex oracle cases, eighteen raw guards and owned118-command
+> retirement passed at `b1230c0a` in manual Action `47430757783`:282 regular plus130 focused,412
+> required executions, zero selected skips/failures/errors. Ten ZIP/source/recipe/JUnit/SDK/shader
+> identities were independently verified, including five actual offline Apple Metal artifacts. See [contract and validation](../../Tests/GpuSkinning/additive-pose-validation.md).
+> Multi-layer GPU additive, production clocks/state/events/history/cook/draw, physical/Metal-device/
+> performance and full M8/GFX remain open.
+
+
+> **✅ Authored character playback Linux reference accepted (2026-12-04):**
+> The existing optional AnimationIntegration bridge now owns64 explicit gameplay-selected clips,
+> compressed TRS clocks, incoming-only root/events, visible inertial transitions and one actual motor.
+> Catalog generations, strict ticks, zero-time bootstrap/seek/reset and streaming holds preserve
+> transaction boundaries; palette/quota/motor failure retains actor/history/clock/events for retry.
+> Actual analytic Idle/Walk/Run, full palettes, yaw/collision,1,024-tick replay and exact catalog/
+> sample/event budgets plus eight graph/strip profiles passed286 required cases at `026e1a3f`
+> in manual Action `47436143846`, zero selected skips/failures/errors. Four ZIP/source/recipe/JUnit/SDK/
+> proof identities and nine selected input hashes were independently verified.
+> See [contract and validation](../../Tests/Runtime/authored-character-player-validation.md).
+> Automatic state conditions/graphs, marker/additive/retarget/GPU adapters, authoring/cook,
+> physical/performance and full V2-M8 remain open.
+
+
+> **✅ Typed automatic character states Linux reference accepted (2026-12-04):**
+> The existing optional bridge compiles numeric-ID states/transitions and Bool/Float/Int64/Trigger
+> conditions around the accepted authored player. Priority/ID ordering, one edge per ready boundary,
+> residency/nonloop completion gates and same-clip/self reentry retain actual pose/root/events/motor
+> authority. Trigger consumption and state publication commit only after whole tick success;
+> holds/bootstrap/failure preserve pending inputs and strict generation/tick/clone contracts.
+> Actual64/64/256/8 graph budgets, numeric extremes, rollback/collision and1,024-tick independent
+> state/explicit-player/root/event replay passed290 required cases at `ab8faf22` in manual
+> Action `47440406468`, zero selected skips/failures/errors. Four ZIP/source/recipe/JUnit/SDK/proof
+> identities, all twelve selected hashes and eight actual three-source bridge/stripping graphs were
+> independently verified. See [contract and validation](../../Tests/Runtime/authored-state-machine-validation.md).
+> Blend/hierarchical graphs, normalized exit phases, marker/additive/retarget/GPU/compiler/cook/editor,
+> physical/performance/non-Linux and full V1/V2 animation gates remain open.
+
+> **✅ Authored character masked layer clocks — Linux reference accepted:**
+> The existing optional player/state bridge owns up to16 compressed reference/mask layers with
+> independent loop/nonloop clocks, explicit active weights/restarts and authored composition order.
+> Layered incoming/prehistory sampling precedes visible inertial correction and CPU palettes; base
+> root/events retain one real motor authority. Holds/seek/reset/clone and palette/event/motor refusal
+> stage clocks/history/actor/state/Trigger commit together. Analytic TRS/quintic/matrix, actual wall,
+> same-tick recovery and1,024-step independent replay plus16/512/shared1,048,576 bounds passed.
+> Manual Action `47444105479` at `482f399a` passed all294 required cases, zero selected skips/
+> failures/errors. Four ZIP/source/recipe/JUnit/SDK/proof identities and15 selected hashes were
+> independently verified, including actual eight three-source bridge/stripping graphs. See
+> [contract and validation](../../Tests/Runtime/authored-character-layers-validation.md). GPU/marker/
+> general blend graph/cook/editor, devices/performance and full animation gates remain open.
+
+> **✅ Any-state interruption and normalized exit policy — Linux reference accepted:**
+> Explicit global/local edges share deterministic priority/ID order; global self-reentry is opt-in.
+> Prior ready-boundary exit gates use unwrapped source progress including entry offsets, preserving
+> multiple loop crossings up to1,024 cycles; nonloops clamp. Bootstrap/holds and transactional
+> Trigger/state/layer/player/motor publication retain existing contracts. Exact boundaries/wrap/
+> ordering/reentry/metadata, real quota/layer retry and1,024-step independent state/root/pose replay
+> passed296 required cases at `60206570` in manual Action `47446689290`, zero selected skips/
+> failures/errors. Four ZIP/source/recipe/JUnit/SDK/proof identities and15 selected hashes were
+> independently verified, including all eight state inputs and actual eight bridge graphs. See
+> [contract and validation](../../Tests/Runtime/animation-transition-policy-validation.md). Recurring
+> phase windows, hierarchy/general blend/cook/editor, devices and full animation gates remain open.
+
+> **✅ Runtime paragraph editing and IME bridge — Linux reference accepted:**
+> Existing optional RuntimeTextLayout borrows the Runtime TextEditBuffer for actual grapheme-safe
+> selection/replacement/backspace/delete and codepoint-range IME single-undo commit/cancel. Exact
+> paragraph source identity gates native bidi/ligature/wrapped hits; source/maps/caret/history stage
+> together. Existing one-point insertion/history and no Runtime ICU/reverse edge remain. Actual
+> fonts/Unicode/IME/stale-source/teardown,512-step independent edit replay and4096-byte/1024-scalar/
+> 64-history bounds passed302 required cases at `1df33e3c` in manual Action `47450762774`,
+> zero selected skips/failures/errors. Four ZIP/source/recipe/JUnit/SDK/font/proof identities and25
+> selected hashes were independently verified; allfour ten actual two-source layout graphs passed. See
+> [contract and validation](../../Tests/RuntimeTextLayout/paragraph-editing-validation.md). Visual
+> affinity/selection/preedit rendering, rich styles, OS IME/devices and full V2-M9 remain open.
+
+> **✅ Owning paragraph edit presentation — Linux reference accepted:**
+> Current editor snapshots project preedit without committing. Actual native shaping-cluster edges
+> produce selection backgrounds, explicit bidi/wrap/ligature caret affinity and preedit underlines
+> in one owning indexed UiDrawData packet. White/glyph IDs, rebasing, painter order, physical scissor,
+> quotas/errors and font/editor/buffer teardown ownership retain host/surface authority. Independent
+> native metrics and indexed-quad CPU pixels, bidi gaps/partial ligatures/preview/lifetime/refusal
+> cases passed306 required executions at `6d58541a` in manual Action `47454913365`, zero selected
+> skips/failures/errors. Four ZIP/source/recipe/JUnit/SDK/font/proof identities and28 selected hashes
+> were independently verified, including actual ten three-source/private-ICU/stripping graphs. See
+> [contract and validation](../../Tests/RuntimeTextLayout/edit-presentation-validation.md). GPU/display/
+> OS IME, visual keyboard/rich attributes/newline markers and full V2-M9 remain open.
+
+> **✅ Runtime paragraph visual navigation — Linux reference accepted:**
+> Existing optional RuntimeTextLayout adds retained actual clicked/navigated native caret geometry,
+> visual left/right/up/down/physical line ends, selection extension/collapse and sticky vertical X.
+> Exact reflow fallback, projected IME exclusion and presentation affinity share native cluster stops;
+> source/history remain unchanged. Actual bidi/wrap/ligature/click/render/vertical,1024-step replay and
+> quota/refusal cases passed310 required executions at `68980847` in manual Action `47457804148`,
+> zero selected skips/failures/errors. Four ZIP/source/recipe/JUnit/SDK/font/proof identities,29 selected
+> hashes and ten actual three-source/private-ICU/stripping graphs were independently verified.
+> See [contract and validation](../../Tests/RuntimeTextLayout/visual-navigation-validation.md).
+> GPU/display/OS IME, rich attributes/platform keyboard policy and complete V2-M9 remain open.
+
+> **✅ Prepared audio DSP chains — Linux reference accepted:**
+> Existing optional AudioPlayback prepares owned bounded stereo gain, RBJ low/high-pass/peaking EQ,
+> linked compressor/limiter and feedback delay, then processes real mixed voice sums before clipping.
+> Process preflights input and performs no allocation, locking or IO; preparation runs separately.
+>32 nodes/16MiB delay/4096 frames, history/reset/tail/consumed-failure and output-owned
+> reload hooks retain existing event/residency/bus authority. Actual independent signal/transfer,
+>1024 no-allocation calls, limit and real mixer/reload cases passed316 required executions at `a6c051ff` in manual Action `47461003127`;
+> zero selected skips/failures/errors. Four ZIP/source/recipe/JUnit/SDK/proof identities,39 selected
+> hashes and nine actual two-source optional/no-reverse/stripping graphs were independently verified. See [contract and validation](../../Tests/AudioPlayback/dsp-validation.md).
+> Physical quality/drivers, realtime scheduling, general graphs/automation/spatialization and full V2-M9 remain open.
+
+> **✅ Prepared audio DSP routing graph — Linux reference accepted:**
+> Existing two-source optional AudioPlayback shares the prepared node kernel between serial and
+> compiled ID-canonical stereo DAGs: weighted signed fanout/mix/dry-wet paths, one state advance per
+> node, no intermediate float clipping and fixed no-allocation/lock/IO processing.32 nodes/128 edges/
+>2228224 scratch bytes/16MiB delay, topology/reachability/refusal, owned chain↔graph replacement,
+> actual event/bus/residency/tail/consumed-output authority are covered by independent scalar and
+>1024 no-allocation replay/partition/permutation/limits/real mixer cases passed322 required executions at `eddb21c5` in manual Action `47463745918`.
+> Zero selected skips/failures/errors. Four ZIP/source/recipe/JUnit/SDK/proof identities,40 selected
+> hashes and nine actual two-source optional/no-reverse/stripping graphs were independently verified; see [validation](../../Tests/AudioPlayback/dsp-graph-validation.md).
+> Automation/multi-input/convolution/spatialization, realtime/physical quality and full V2-M9 stay open.
+
+> **✅ Sample-accurate DSP graph automation — Linux reference accepted:**
+> Existing prepared graphs accept256 ordered block events for gain/threshold/delay wet-feedback/
+> signed routing; bounded1048576-frame double ramps persist, interrupt from last-used values and
+> cancel/reset with explicit authored-state semantics. Whole-batch preflight precedes DSP/sample
+> mutation and real mixer voice consumption; fixed staging, consumed-output/no-replay and mode
+> ownership retain existing event/residency authority. Independent scalar/partition/dynamics/delay/
+>1024 no-allocation replay, full ramp/event bounds and actual PCM failure/reopen cases passed328 required cloud
+> executions at `27a15ebe` in manual Action `47466303712`, zero selected skips/failures/errors.
+> Four ZIP/source/recipe/JUnit/SDK/proof identities,41 selected hashes and nine actual two-source
+> optional/no-reverse/stripping graphs were independently verified. See [validation](../../Tests/AudioPlayback/dsp-automation-validation.md).
+> Structural/filter/Timeline/device automation, convolution/spatial/physical/RT and full V2-M9 remain open.
+
+
+> **✅ Runtime Timeline to DSP playback — Linux reference accepted:**
+> The existing optional AudioPlayback module copies bounded scalar Timeline tracks into stable DSP
+> targets, with Play/Pause/Seek/Loop, interval-end sample evaluation, fixed256-event whole-block
+> admission and explicit nonloop final partial intervals. A mixed-consumption diagnostic commits
+> control time through failed output without replay; no physical/global clock or PCM seek is implied.
+> Pure Runtime curve lookup retains one interpolation authority. Actual cloud evidence covers real
+> PCM, fractional keys, partitions/loops,1024 allocation probes, metadata quotas and reload ownership.
+> Passed334 required executions at `3dcd2344` in manual Action `47469623193`, zero selected skips/failures/errors.
+> Four ZIP/source/recipe/JUnit/SDK/proof identities,46 selected hashes and nine actual three-source
+> optional/no-reverse/stripping graphs independently verified; see [validation](../../Tests/AudioPlayback/timeline-validation.md).
+> other Timeline tracks, nested/section/blend sequencing, device clocks, physical/RT and full V2-M9 remain open.
+
+
+> **✅ Bounded 3D spatial voice profiles — Linux reference accepted:**
+> The existing optional AudioPlayback module owns listener/emitter snapshots and resolves normalized
+> listener orientation, equal-power pan, inverse-distance/hard-max/cone attenuation and clamped radial
+> Doppler into actual PCM voice channel gains and cursor rate. Explicit stereo point sources fold to
+> mono; Clear restores legacy stereo. All-voice listener changes stage256 bounded values; voice render
+> copies with reload state, composes existing event/manual-or-room gains and precedes shared DSP.
+> Actual cloud validation covers scalar geometry/rate oracles, actual PCM/failed-sink/cursor/reload,
+> metadata bounds and1024 allocation probes; see [validation](../../Tests/AudioPlayback/spatial-validation.md).
+> Passed340 required executions at `afaa251b` in manual Action `47471545631`, zero selected skips/failures/errors.
+> Four ZIP/source/recipe/JUnit/SDK/proof identities,50 selected hashes and nine actual four-source
+> optional/no-reverse/stripping graphs independently verified. HRTF/convolution/geometric occlusion,
+> high-quality resampling/smoothing, multilistener/device clocks, physical/RT and full V2-M9 stay open.
+
+
+> **✅ Zero-latency partitioned impulse convolution — Linux reference accepted:**
+> Existing serial/DAG DSP prepares copied exact-rate mono/independent-stereo1..65536-frame responses,
+> a64-tap direct head and128-point uniformly partitioned FFT tail. Arbitrary block sizes retain zero
+> added latency; aggregate16MiB-default/64MiB-max buffer payload is distinct from delay/scratch.
+> ConvolutionWet reuses step/ramp/cancel/reset and Runtime Timeline controls; owning replacement,
+> shared fanout, post-voice tails and failed-output/no-replay retain existing authority. Actual native
+> scalar FIR, FFT boundary/maximum response,1024 allocation replay and actual PCM/Timeline/failure
+> validation: [contract](../../Tests/AudioPlayback/convolution-validation.md). Five-source optional graphs
+> passed346 required executions at `e4f6d627` in manual Action `47473740614`, zero selected skips/failures/errors.
+> Four ZIP/source/recipe/JUnit/SDK/proof identities,53 selected hashes and nine actual five-source
+> optional/no-reverse/stripping graphs independently verified. IR streaming/crossfade/room sends,
+> HRTF/performance/physical/RT/full V2-M9 stay open.
+
+
+> **✅ Core job DSP graph/IR preparation — Linux reference accepted:**
+> The existing optional AudioPlayback module borrows Core JobSystem for copied owning graph/IR
+> preparation, shared allocation-free Inspect/Create footprint admission, eight bounded outstanding
+> slots and separate copied/prepared reservations. New accepted requests supersede old results;
+> cancellation/stale charges last through terminal cleanup, with64 bounded receipts. Only newest
+> Ready state transfers on the audio owner thread, preserving voice/output until explicit apply;
+> incompatible rate/owner remains retryable. Actual real gated Core-worker/latest/cancel/teardown,
+> actual convolution PCM and1024 prepare/adopt replay validation: [contract](../../Tests/AudioPlayback/preparation-validation.md).
+> Passed352 required executions at `d80ee0e4` in manual Action `47476224837`, zero selected skips/failures/errors.
+> Four ZIP/source/recipe/JUnit/SDK/proof identities,60 selected hashes and nine actual six-source/
+> explicit-Core/no-reverse/stripping graphs independently verified. IR IO/crossfade/room sends,
+> HRTF/physical/RT/full V2-M9 stay open.
+
+
+> **✅ Live prepared DSP graph crossfade — Linux reference accepted:**
+> Explicit1..1048576-frame same-sample linear transitions preserve graph/chain/bypass and new graph
+> histories using one32768-byte prefix buffer; current events target only the new graph. At most two
+> processor states remain, with busy fades refusing before transfer and Core Ready results retryable.
+> Owner cleanup releases retiring state after mixer/sink return, including consumed failed writes;
+> immediate/reset/clear/serial policies and retiring payload diagnostics are explicit. Actual analytic
+> partition/max/1024 allocation replay, warm delay-to-IR/ramp/tail/failure and real Core retry validation:
+> [contract](../../Tests/AudioPlayback/fade-validation.md). Passed358 required executions at `dc639925`
+> in manual Action `47478652446`, zero selected skips/failures/errors. Four ZIP/source/recipe/JUnit/SDK/proof
+> identities,63 selected hashes and nine actual seven-source/explicit-Core/no-reverse/stripping graphs
+> independently verified.
+> IR IO/room sends/HRTF/physical/RT/full V2-M9 remain open.
+
+
+> **✅ WAV IR assets through Core VFS jobs — Linux reference accepted:**
+> Shared Runtime WAV metadata/PCM decoding preserves normalized GameplayAudio residency admission;
+> optional AudioPlayback loads bounded exact-rate mono/stereo IR via one Core read/decode/FFT job.
+> Encoded1MiB default/4MiB hard cap,65536frames, finite±16 coefficients and conservative shared
+> input/prepared reservations reuse latest/cancel/stale/history and explicit owner apply/fade.
+> Owning results survive unmount; failures preserve current DSP/output/cursors. No codec SDK/new
+> module. [Contract and native cases](../../Tests/AudioPlayback/impulse-validation.md) passed364 required
+> executions at `52207bdd` in manual Action `47481636611`, zero selected skips/failures/errors. Four
+> ZIP/source/recipe/JUnit/SDK/proof identities,71 selected hashes (19 IR inputs), nine actual eight-source/
+> explicit-Core/no-reverse/stripping graphs and shared Runtime WAV source presence were independently verified.
+> Progressive long-IR streaming, room sends/HRTF, physical/RT/performance/full V2-M9 stay open.
+
+
+> **✅ Four auxiliary room-send returns — Linux reference accepted:**
+> Existing Runtime voices hold copied dry/four-send gains after shared bus/room/spatial gain; four
+> fixed131072byte send buffers feed owning prepared returns before master DSP/final clip. Slots0..3
+> use normalized graph outputs and explicit return0..16, advancing muted/zero-input tails. Aggregate
+>16MiB delay/64MiB IR/8912896byte scratch admission and strong owner/rate/pointer handoff reuse Core
+> Ready results via ApplyLatestAuxiliary. Reload keeps sends with voices and hooks with output;
+> failed consumed blocks never replay. [Contract/native cases](../../Tests/AudioPlayback/auxiliary-validation.md)
+> passed370 required executions at `871185aa` in manual Action `47483695762`, zero selected
+> skips/failures/errors. Four ZIP/source/recipe/JUnit/SDK/proof identities,74 selected hashes (16 auxiliary
+> inputs) and nine actual nine-source/explicit-Core/no-reverse/stripping graphs independently verified.
+> No new SDK/module/reverse edge. HRTF/progressive streaming/aux crossfade/scene wiring,
+> physical acoustic quality/performance/RT/full V2-M9 stay open.
+
+
+> **✅ Native submission completion timelines — cloud reference accepted:**
+> Explicit default-OFF strict admission selects real Vulkan core1.2/KHR timeline semaphore,
+> existing D3D12 queue fence or Metal shared event, feeding the same owned submission/RenderGraph
+> completion values. Ordered64-slot ownership, no implicit SubmitOwned CPU completion wait,
+> completed allocation reuse and graph-before-image retirement remain; counters expose native source/
+> signal/query/wait requests without claiming overlap. [Native/model/graph cases](../../Tests/Renderer/native-timeline-validation.md)
+> passed520 required executions (372regular+148focused) at `a827acae` in manual Action `47488982421`,
+> zero selected skips/failures/errors. Ten ZIP/source/recipes/JUnit/SDK/shader/proof identities and106
+> canonical selected hashes, including17 shared timeline inputs, independently verified. Four Vulkan/lavapipe and DX12/WARP profiles executed actual native output; macOS C++/offline Metal remains distinct from device acceptance. No new SDK/module/
+> reverse dependency or broad feature gate. Separate queues/families/GPU waits/aliasing,
+> full parallel/V2-M3/V2-GFX and physical/Metal-device/performance gates stay open.
+
+
+> **✅ GPU ordered RenderGraph DAG — cloud reference accepted:**
+> Explicit deferred-only `GpuOrdered` mode uses admitted Graphics/Compute lists on one native queue.
+> Up to64 passes record/submit dependencies without intermediate CPU completion waits; default
+> CpuWait callbacks and synchronous Execute remain unchanged. Capacity pressure refuses; error or
+> cancellation drains accepted work before resource release. Final execution owner collects commands
+> before transient textures. Model, actual native color pixels and compute-to-indirect CPU oracle are
+> accepted at `353a296d` in manual Action `47491653160`:374 regular plus162 focused,536required,
+> zero selected skips/failures/errors. Four actual Vulkan/lavapipe and DX12/WARP profiles and two macOS
+> compilation/offline profiles passed. Ten ZIP/source/recipes/JUnit/SDK/shader/proof identities and106
+> selected canonical source hashes, including17 shared inputs, independently verified;
+> [validation](../../Tests/Renderer/gpu-ordered-graph-validation.md) preserves the source-bound receipt.
+> Separate queues/families/GPU waits/aliasing, full parallel/performance and physical gates stay open.
+
+
+> **✅ Completion-aware transient texture pool — cloud reference accepted:**
+> Optional deferred-only owner-thread pool retains exact RGBA8/BGRA8 allocations under64-texture/
+> logical-byte quotas. A first Graphics RenderTarget write replaces contents; reused native state
+> patches execution-local first barriers. GPU completion plus owner command collection returns leases;
+> facade teardown, capacity refusal, failure discard/failed-drain quarantine and explicit idle-only
+> Trim preserve lifetime. Default allocations remain unchanged. Model and actual native repeated-frame
+> pixel/cache/state accepted at `7ad04fb7` in manual Action `47494490358`:376 regular plus172 focused,548required,
+> zero selected skips/failures/errors. Four actual Vulkan/lavapipe and DX12/WARP profiles and two macOS
+> compilation/offline profiles passed. Ten ZIP/source/recipes/JUnit/SDK/shader/proof identities and106
+> selected canonical source hashes, including17 shared inputs, independently verified;
+> [validation](../../Tests/Renderer/texture-pool-validation.md) preserves the source-bound receipt.
+> No heap aliasing, separate queue/family/GPU wait, full parallel/performance or physical acceptance.
+
+
+> **✅ In-graph transient texture lifetime reuse — cloud reference accepted:**
+> Explicit deferred pooled reuse projects exact compatible logical intervals onto physical objects;
+> overlapping/late-read/imported lifetimes do not merge, unused IDs allocate nothing. First-use/ID
+> ordering is deterministic; execution-local barriers track each physical object's state/queue.
+> Physical recording conflicts split cohorts, independent objects retain worker admission, and each
+> physical lease returns/discards/quarantines only once. Defaults/compiled plans stay unchanged.
+> Model/native cases accepted at `0cece817` in manual Action `47497297227`:378 regular plus182 focused,560required,
+> zero selected skips/failures/errors. Four actual Vulkan/lavapipe and DX12/WARP profiles and two macOS
+> compilation/offline profiles passed. Ten ZIP/source/recipes/JUnit/SDK/shader/proof identities and106
+> selected canonical source hashes, including17 shared inputs, independently verified;
+> [validation](../../Tests/Renderer/transient-lifetime-validation.md) preserves the source-bound receipt.
+> This reuses the same texture object, not distinct-resource heap aliasing; fullGFX/queue/physical gates stay open.
+
+
+> **✅ Ordered native queue handoffs — cloud reference accepted:**
+> Strict default-OFF mode requires native timeline. D3D12 Direct/Compute queues use actual GPU fence
+> waits with typed compute lists; Vulkan requests two graphics/compute queues of the same family or
+> explicitly refuses; Metal uses two queues and pre-reserved wait gates committed before recorded work.
+> Global completion stays an ordered prefix, including private operations/compute-last idle, owned
+> retirement and graph dependencies without intermediate CPU waits. Compute admits buffer work only;
+> defaults remain one queue. [Validation](../../Tests/Renderer/native-queue-validation.md) passed 576 required at `44e8b597`
+> in manual Action `47501306686` (380 regular + 196 focused), zero selected skips/failures/errors. Both actual
+> D3D12/WARP link modes executed native queues; 2 Vulkan profiles explicitly refused unsupported
+> queues (availability only); two macOS compile/offline profiles passed. Ten ZIP/source/recipes/JUnit/SDK/
+> shader/proof identities and 106 canonical hashes (17 shared inputs) independently verified.
+> No separate-family ownership, copy queue, unordered GPU overlap, heap aliasing/fullGFX/physical/performance acceptance.
+
+
+> **✅ GPU animation native Compute routing — cloud reference accepted:**
+> Skinning, pose sampling and sampled/nlerp/additive hierarchy deformation now use actual Compute
+> lists only when the borrowed device explicitly enables strict native queue handoffs; default
+> Graphics routing, existing buffer dependencies, owning result retirement and transactional player
+> clocks remain. Production Dispatch adds no CPU wait/readback; later Graphics consumers retain the
+> same ordered completion stream. [Validation](../../Tests/GpuSkinning/native-compute-queue-validation.md)
+> passed 592 required executions at `13b1fe78` in manual Action `47503122898` (380 regular + 212 focused),
+> zero selected skips/failures/errors. Both D3D12/WARP link modes executed four native Compute CPU-oracle/guard suites;
+> 2 Vulkan profiles explicitly refused unavailable queues (availability only); two macOS compile/offline profiles passed.
+> Ten artifact identities and 111 canonical source hashes (19 animation inputs) independently verified. No SDK/module/ABI change or unordered
+> overlap, distinct-family/copy/texture Compute, physical/Metal GPU/performance/full M8/GFX closure.
+
+
+> **✅ Compressed root translation and authored character binding — cloud reference accepted:**
+> Explicit BuildFromPoseStorage extracts joint-zero quantized endpoint keys into the existing owned
+> translation track, including stationary one-frame clips. Authored clip source selection defaults
+> to SeparateTrack; explicit compressed extraction rejects ambiguous/unknown authority and stages
+> derived immutable tracks at Bind. Tick retains one actual motor/controller, yaw, in-place visuals,
+> incoming events, inertial history, streaming holds and same-tick rollback; state machines/clones
+> reuse the catalog. [Validation](../../Tests/Animation/compressed-root-validation.md) passed 596 required executions at `3f511c21` in manual Action `47505459492`
+> (384 regular + 212 focused), zero selected skips/failures/errors. Both Linux clients executed
+> actual quantized-byte/2048-interval/max-sample/warp and 2048 character/physics proofs; headless retained
+> Animation stripping and all four regular profiles passed eight configured graphs. GPU regressions and
+> macOS compilation/offline Metal passed separately. Ten artifact identities and 121 canonical source hashes
+> (20 extraction inputs) independently verified. No new SDK/module/dependency/stable ABI/format; root rotation, reverse/GPU,
+> production cook/warping, physical/performance and full V2-M8 remain open.
+
+
+> **✅ CPU Motion Matching feature baking — cloud reference accepted:**
+> The existing optional module now owns a bounded baker from compressed in-place hierarchical
+> poses, backward joint-relative velocities and clamped/unwrapped root horizons into the existing
+> canonical weighted PoseDatabase. Owned layout/schema/table publication is transactional; query
+> packing removes each root origin, float32 times obey playback bounds, and source/work quotas
+> retain prior views on refusal. [Validation](../../Tests/MotionMatching/feature-bake-validation.md)
+> passed 614 required executions at `de4a23dd` in manual Action `47509464366`
+> (390 regular + 224 focused), zero selected skips/failures/errors. Byte/analytic/capacity CPU suites
+> passed both regular clients and six Linux/Windows/macOS focused profiles; both Linux clients executed
+> generated-table/2048-character/physics proofs. All four regular profiles passed ten two-source matching
+> and 12 character configured graphs; GPU regressions/offline Metal remain separate. Ten artifact
+> identities and 139 canonical source hashes (28 feature inputs) independently verified. No new SDK/module/stable ABI/cooked format; production cooking,
+> rotation/quality/training/GPU, physical/performance and full MotionMatching/V2-M8 remain open.
+
+
+> **✅ Portable Motion Matching feature packets — cloud reference accepted:**
+> NXMF1 adds bounded versioned little-endian bytes, whole-packet CRC, canonical table fingerprint,
+> copied rig/source identities, transactional Load and source-matched BindBaked on playback/character.
+> [Validation](../../Tests/MotionMatching/feature-packet-validation.md) passed 640 required executions
+> at `58960fe6` in manual Action `47512838567` (398 regular + 242 focused), zero selected skips/failures/errors.
+> Eight CPU profiles passed independent separate-process file/byte/hash oracles and 65536 records; both Linux
+> clients passed loaded-table 2048-character/physics replay. Four regular profiles passed stripping and
+> ten two-source matching/12 character graphs; GPU regressions/offline Metal stayed separate. Ten artifact
+> identities/141 canonical source hashes (30 packet inputs) independently verified. Existing NPS1,
+> module boundaries and stable C ABI remain unchanged; production cook/authentication, GPU, quality,
+> physical/performance and full Motion Matching/V2-M8 stay open.
+
+
+> **✅ Live Motion Matching query observations — cloud reference accepted:**
+> Source-matched owned rig/layout/schema and actual local-TRS/global hierarchy observations now
+> pack measured root-relative joint velocities with caller desired horizons. Zero-time/reset and
+> nonrewinding capture ticks are explicit; owning query frames and independent Clone support staged
+> rollback with the existing character/motor. [Validation](../../Tests/MotionMatching/feature-observer-validation.md)
+> passed 658 required executions at `7fcea7cb` in manual Action `47515663604` (404 regular + 254 focused),
+> zero selected skips/failures/errors. Eight CPU profiles passed independent hierarchy/1024-cadence/512-rig
+> limits/history/clone proofs; both Linux clients passed loaded-table 2048 actual character feedback/physics
+> replay, independent query packing and staged query/motor same-tick retry. Ten artifact identities and
+> 142 canonical source hashes (31 observer inputs) independently verified; four regular stripping/ten
+> two-source matching/12 character graphs retained. GPU regressions/offline Metal remained separate. Existing module/formats/stable ABI stay unchanged; orientation/quality,
+> production/GPU/physical/performance and full Motion Matching/V2-M8 remain open.
+
+
+> **✅ Owned observed Motion Matching character — Linux cloud reference accepted:**
+> The existing optional integration now owns visible-pose observation, query, playback/history,
+> events and actual root-motion motor publication in one transaction. Explicit seed/reset, bounded
+> compatible observation/playback intervals and independent raw/owned Clone retain tick fences and
+> source teardown lifetime. [Validation](../../Tests/MotionMatching/observed-character-validation.md)
+> passed 662 required executions at `9f0fcaa9` in manual Action `47518692637` (408 regular + 254 focused),
+> zero selected skips/failures/errors. Both Linux clients passed actual loaded-table 2048-frame scalar-query/
+> owned-character/physics replays, lifecycle/seed/tick/clone/reset/512-joint limits and automatic query/motor/
+> event-quota rollback with same-tick recovery. Four regular stripping/twelve one-source integration graphs
+> remain. Ten artifact identities and 143 canonical source hashes (32 owner inputs) independently verified. Focused CPU/GPU/offline Metal regressions have separate
+> scope and do not execute this Runtime owner. Formats/module/stable ABI remain unchanged; quality,
+> navigation/action/production orchestration, GPU/physical/performance and full V2-M8 remain open.
+
+
+> **✅ Runtime NavMesh tile revisions — Linux cloud reference accepted:**
+> Fixed cell/tile-ID mappings now admit whole-batch strictly newer keys, mask old resident geometry
+> immediately and retain original pending keys for bounded cancellation/retirement/latest loading.
+> Existing two-operation/eight-work/32-resident budgets, failure epochs, source ownership and tick
+> fences remain. [Validation](../../Tests/Runtime/navmesh-revisions-validation.md) passed 666 required
+> executions at `f72e2221` in manual Action `47523416720` (412 regular + 254 focused), zero selected
+> skips/failures/errors. Both Linux clients passed actual file/Core/Runtime/follower/query-epoch,
+> running/completed stale work, latest coalescing/failure recovery and 256-catalog/eight-work/32-resident
+> replacement limits. Four regular profiles retained eight configured navigation/stripping graphs.
+> Ten artifact identities and 167 canonical source hashes (31 revision inputs) independently verified.
+> Focused Windows/macOS regressions do not execute this Runtime owner. NXNM/module/stable
+> ABI stays unchanged; global multi-tile/collision rollout, production/physical and full V2-M7 remain open.
+
+
+> **✅ Owned character authority — Linux cloud reference accepted:**
+> Existing one-source optional NetworkIntegration now owns same-epoch contiguous command admission,
+> host tick/revision fences, staged actual motor state/ack and explicit initial/idle/heartbeat
+> corrections. Invalid/duplicate/gapped/old commands and numeric failures consume no state or tick;
+> successful streaming holds acknowledge without catch-up. Snapshot/results are owning; host
+> scheduling/authentication/world version assertions remain explicit. [Validation](../../Tests/Runtime/character-authority-validation.md)
+> passed672 required executions at `e2cc8667` in manual Action `47525400456` (418 regular+254focused),
+> zero selected skips/failures/errors. Both Linux clients passed2048-frame delayed prediction/raw motor replay,
+> transactional failure/same-tick recovery/identity limits and actual UDP/DTLS application replay/gap packets.
+> All four regular profiles retained eight configured optional/stripping graphs. Ten artifact identities
+> and186 canonical source hashes(26 authority inputs) independently verified. Focused Windows/macOS cases
+> do not execute this owner. No transport/codec/module/stable ABI change; renderer-free authoritative
+> physics hosting, Jolt/historical rollback, non-Linux/physical/production/full V2-M6 remain open.

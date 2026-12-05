@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <exception>
 #include <functional>
+#include <memory>
 #include <span>
 #include <string>
 #include <string_view>
@@ -52,9 +53,63 @@ class
 #if !defined(_WIN32)
     NEXORA_RENDERER_API
 #endif
-        RenderGraphCancelled final : public std::exception {
+    RenderGraphCancelled final : public std::exception {
 public:
   [[nodiscard]] NEXORA_RENDERER_API const char *what() const noexcept override;
+};
+
+// Caller-serialized on its construction thread. The borrowed healthy device must outlive the
+// facade AND every pending execution lease. Facade teardown never waits for leased resources.
+class NEXORA_RENDERER_API RenderGraphTexturePool final {
+public:
+  struct Limits final {
+    std::size_t maximum_textures{64};
+    // Logical RGBA/BGRA texel bytes, not native heap/driver allocation size.
+    std::uint64_t maximum_bytes{64U * 1024U * 1024U};
+  };
+  struct Statistics final {
+    std::size_t resident_textures{}, leased_textures{}, cached_textures{}, quarantined_textures{};
+    std::uint64_t resident_bytes{}, created_textures{}, cache_hits{}, returned_textures{},
+        discarded_textures{};
+  };
+  explicit RenderGraphTexturePool(rhi::Device &device);
+  RenderGraphTexturePool(rhi::Device &device, Limits limits);
+  ~RenderGraphTexturePool();
+  RenderGraphTexturePool(const RenderGraphTexturePool &) = delete;
+  RenderGraphTexturePool &operator=(const RenderGraphTexturePool &) = delete;
+  [[nodiscard]] Statistics GetStatistics() const;
+  // Explicitly destroys idle cached textures only. No eviction or GPU wait on acquisition.
+  std::size_t Trim();
+
+private:
+  struct State;
+  std::shared_ptr<State> state_;
+  friend class RenderGraph;
+  friend class RenderGraphExecution;
+};
+
+// Move-only final-cohort completion owner. The borrowed healthy device, imported assets and all
+// referenced pipelines must outlive pending execution; graph-created textures remain owned until
+// Wait/Collect/destruction.
+class NEXORA_RENDERER_API RenderGraphExecution final {
+public:
+  RenderGraphExecution() noexcept;
+  ~RenderGraphExecution();
+  RenderGraphExecution(RenderGraphExecution &&) noexcept;
+  RenderGraphExecution &operator=(RenderGraphExecution &&) noexcept;
+  RenderGraphExecution(const RenderGraphExecution &) = delete;
+  RenderGraphExecution &operator=(const RenderGraphExecution &) = delete;
+  [[nodiscard]] std::uint64_t Submission() const noexcept;
+  [[nodiscard]] bool Ready() const noexcept;
+  // Nonblocking; true means completion, command collection and transient release succeeded.
+  bool Collect();
+  void Wait();
+
+private:
+  struct Implementation;
+  explicit RenderGraphExecution(std::unique_ptr<Implementation>);
+  std::unique_ptr<Implementation> implementation_;
+  friend class RenderGraph;
 };
 
 class NEXORA_RENDERER_API RenderGraph final {
@@ -75,6 +130,7 @@ public:
     bool allow_parallel_recording{false};
   };
   enum class RecordingMode : std::uint8_t { Serial, Parallel };
+  enum class DependencyCompletion : std::uint8_t { CpuWait, GpuOrdered };
   struct ExecutionOptions final {
     RecordingMode recording_mode{RecordingMode::Serial};
     // Borrowed, started pool. A coordinator from this same pool falls back to serial.
@@ -82,6 +138,16 @@ public:
     std::size_t max_parallel_passes{4};
     // Optional; observed before recording and before submitting an unsubmitted batch.
     core::CancellationToken cancellation{};
+    // Explicit deferred-only promise: callbacks record GPU work and do not consume completed
+    // GPU results. Requires an admitted ordered native stream and at most64 used passes.
+    // Capacity pressure refuses; no implicit CPU wait or synchronous fallback.
+    DependencyCompletion dependency_completion{DependencyCompletion::CpuWait};
+    // Optional deferred-only pool. Undefined-initial RGBA8/BGRA8 transients must first be written
+    // as a Graphics RenderTarget. Exact dimensions/format match; debug names are hints only.
+    RenderGraphTexturePool *transient_pool{};
+    // Optional pooled/deferred same-object reuse for exact compatible, nonoverlapping lifetimes.
+    // Physical conflicts serialize recording cohorts. This is not native heap aliasing.
+    bool reuse_transient_lifetimes{};
   };
   struct Statistics final {
     std::size_t pass_count{};
@@ -97,6 +163,11 @@ public:
     std::size_t serial_recorded_pass_count{};
     std::size_t parallel_fallback_pass_count{};
     std::size_t max_parallel_batch_size{};
+    std::size_t submitted_pass_count{};
+    // Accepted passes left to the returned execution owner, not a sampled GPU pending count.
+    std::size_t deferred_pass_count{};
+    std::size_t physical_transient_texture_count{};
+    std::size_t reused_transient_lifetime_count{};
   };
 
   // Borrowed buffers must remain alive through execution. No transient buffers are allocated.
@@ -117,12 +188,18 @@ public:
   void Compile();
   void Execute(rhi::Device &device);
   void Execute(rhi::Device &device, const ExecutionOptions &options);
+  // Explicit admission, no synchronous fallback. Every recording job joins before return.
+  [[nodiscard]] RenderGraphExecution ExecuteDeferred(rhi::Device &device);
+  [[nodiscard]] RenderGraphExecution ExecuteDeferred(rhi::Device &device,
+                                                     const ExecutionOptions &options);
   [[nodiscard]] std::span<const std::size_t> ExecutionOrder() const noexcept {
     return execution_order_;
   }
   [[nodiscard]] Statistics GetStatistics() const noexcept { return statistics_; }
 
 private:
+  RenderGraphExecution ExecuteImpl(rhi::Device &device, const ExecutionOptions &options,
+                                   bool deferred_submission);
   struct TextureRecord final {
     rhi::TextureDescriptor descriptor;
     rhi::TextureHandle imported;

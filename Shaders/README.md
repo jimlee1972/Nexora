@@ -200,3 +200,44 @@ with one thread/group, t0 input and u1 output. The vector kernel uses eight scal
 arithmetic uses ordinary F32 operations, and the reduction uses scalar accumulation without large
 shared storage. These implement equivalent bounded results, not the modern instructions. Baseline
 profiles and external dependencies do not change; GPU parity/canaries and target CI remain required.
+
+
+## Optional compute skinning
+
+[ComputeSkinning.slang](ComputeSkinning.slang) uses the shared RHI SkinningABI v1 for bounded
+four-influence position/inverse-transpose-normal deformation. Only explicit
+NEXORA_ENABLE_GPU_SKINNING plus Slang builds generate its SPIR-V/MSL and Windows baseline SM6.0
+DXIL artifacts. Fixed slabs avoid unsupported DX12 root-buffer length queries; raw header/index/
+finite checks and output flags preserve bounded access. This optional compute entry complements
+the existing NexoraSkinPosition vertex helper; it changes no default material/shading path.
+[Native execution and offline Metal compilation](../Tests/GpuSkinning/gpu-skinning-validation.md)
+passed ✅ four Vulkan/DX12 software execution profiles and two macOS offline Apple Metal compilation
+profiles; full GPU pose/rendering/performance gates remain open.
+
+`ComputePoseSampling.slang` uses the shared PoseSamplingABI v1 for actual compressed NPS1 pair
+decoding and local TRS/shortest-arc quaternion interpolation. The same optional feature generates
+precise baseline SPIR-V/MSL and Windows SM6.0 DXIL; raw header/range/quaternion guards precede
+publication. No hierarchy, palette or animation graph is computed implicitly.
+[Native CPU-oracle and offline Metal validation](../Tests/GpuSkinning/pose-sampling-validation.md)
+passed ✅ at `81356b76` in [manual Cloud Action 47348668579](https://github.com/jimlee1972/Nexora/actions/runs/47348668579):four Vulkan/DX12 software execution
+profiles and two actual offline Apple Metal compilation profiles. Physical/Metal device/performance
+and full GPU animation integration remain open.
+
+`ComputePosePalette.slang` joins actual GPU local-pose output to the existing SkinningABI kernel.
+It validates fixed headers, bounded rooted parent walks and pose flags, composes affine hierarchy/
+inverse binds and inverse-transpose normals, and preserves explicit in-place root translation.
+Invalid global data closes downstream publication; invalid joints produce matrices refused by the
+existing skinning flags2 policy. The same optional precise baseline SPIR-V/MSL/SM6.0 DXIL profiles
+and explicit resource barriers apply. [Native CPU/normal oracle validation](../Tests/GpuSkinning/animated-skinning-validation.md)
+passed ✅ at `618845e2` in [manual Cloud Action 47353748438](https://github.com/jimlee1972/Nexora/actions/runs/47353748438):four actual Vulkan/DX12 software
+execution and two actual offline Apple Metal compilation profiles. Physical/Metal-device/performance
+and complete animation/rendering integration remain open.
+
+`ComputePoseBlend.slang` adds fixed-ABI per-joint masked translation/scale and weighted quaternion
+nlerp between two actual GPU samples. Global shape/control guards precede indexing;0/1 effective
+weights preserve selected endpoint bits while interior weights use shortest-hemisphere nlerp.
+Malformed contributing local data retains the existing pose flags2 policy. Precise baseline
+SPIR-V/MSL/SM6.0 DXIL and explicit dependencies apply. [Native CPU/endpoint proof](../Tests/GpuSkinning/pose-blending-validation.md)
+passed ✅ at `7a88a944` in [manual Cloud Action 47360616659](https://github.com/jimlee1972/Nexora/actions/runs/47360616659):four actual Vulkan/DX12 software
+execution and two actual offline Apple Metal compilation profiles. Full multiway/graph/history/
+rendering and physical/Metal-device/performance remain open.

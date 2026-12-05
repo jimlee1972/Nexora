@@ -1,4 +1,10 @@
 #include "ComputeReferenceArtifact.h"
+#include "Nexora/RHI/PoseAdditiveABI.inc"
+#include "Nexora/RHI/PoseBlendABI.h"
+#include "Nexora/RHI/PosePaletteABI.h"
+#include "Nexora/RHI/PoseSamplingABI.h"
+#include "Nexora/RHI/SkinningABI.h"
+#include "OwnedCommandQueue.h"
 #if !defined(__APPLE__)
 #error "MetalDevice.mm is only built on Apple platforms"
 #endif
@@ -9,10 +15,12 @@
 #include "Nexora/RHI/Capabilities.h"
 #include "Nexora/RHI/Device.h"
 
+#include <algorithm>
 #include <array>
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
+#include <limits>
 #include <mutex>
 #include <stdexcept>
 #include <string>
@@ -130,7 +138,9 @@ private:
   TextureSnapshot &SnapshotTexture(TextureHandle texture);
   std::unordered_map<std::uint64_t, TextureSnapshot> texture_snapshots_;
   MetalDevice &device_;
+  QueueType queue_type_{QueueType::Graphics};
   id<MTLCommandBuffer> command_buffer_{};
+  id<MTLCommandBuffer> handoff_gate_{};
   id<MTLRenderCommandEncoder> encoder_{};
   id<MTLComputeCommandEncoder> compute_encoder_{};
   bool rendering_{false};
@@ -162,7 +172,8 @@ class MetalDevice final : public Device {
 
 public:
   explicit MetalDevice(const DeviceCreationOptions &options);
-  ~MetalDevice() override = default;
+  ~MetalDevice() override;
+  void InitializeNativeTimeline();
 
   Backend GetBackend() const noexcept override { return Backend::Metal; }
   GraphicsDeviceCapabilities Capabilities() const noexcept override {
@@ -171,6 +182,18 @@ public:
     result.independent_compute_recording = true;
     result.independent_graphics_recording = true;
     result.shared_buffer_read_recording = true;
+    result.owned_deferred_submission_enabled = owned_deferred_enabled_;
+    result.gpu_ordered_owned_dependencies = owned_deferred_enabled_;
+    if (@available(macOS 10.14, iOS 12.0, *))
+      result.native_submission_timeline_support = CapabilitySupport::Supported;
+    else
+      result.native_submission_timeline_support = CapabilitySupport::Unsupported;
+    result.native_submission_timeline_enabled = timeline_enabled_;
+    result.native_queue_handoff_support = result.native_submission_timeline_support;
+    result.native_queue_handoffs_enabled = queue_handoffs_requested_ && timeline_enabled_;
+    result.native_submission_timeline = timeline_enabled_
+                                            ? NativeSubmissionTimeline::MetalSharedEvent
+                                            : NativeSubmissionTimeline::None;
     result.gpu_timing_support =
         gpu_timing_supported_ ? CapabilitySupport::Supported : CapabilitySupport::Unsupported;
     result.gpu_timing_enabled = gpu_timing_enabled_;
@@ -195,6 +218,8 @@ public:
   void DestroyPipeline(PipelineHandle pipeline) override;
   std::unique_ptr<CommandList> CreateCommandList(QueueType queue) override;
   std::uint64_t Submit(CommandList &commands) override;
+  std::uint64_t SubmitOwned(std::unique_ptr<CommandList> commands) override;
+  std::size_t CollectCompletedSubmissions() override;
   [[nodiscard]] std::uint64_t CompletedSubmissionValue() const noexcept override;
   void WaitForSubmission(std::uint64_t value) override;
   void Present(TextureHandle texture) override;
@@ -203,6 +228,10 @@ public:
 
 private:
   friend class MetalCommandList;
+  std::uint64_t SubmitInternal(CommandList &commands, bool wait);
+  std::uint64_t PollCompletedLocked() const noexcept;
+  void FinishSubmission(MetalCommandList &commands, std::uint64_t value);
+  void ReleaseCompletedLocked(std::uint64_t completed);
   void Require(bool condition, const char *message);
   TextureRecord &ValidateTextureLocked(TextureHandle texture);
   PipelineRecord &ValidatePipeline(PipelineHandle pipeline);
@@ -212,6 +241,9 @@ private:
 
   id<MTLDevice> device_{};
   id<MTLCommandQueue> queue_{};
+  id<MTLCommandQueue> compute_queue_{};
+  bool queue_handoffs_requested_{};
+  QueueType last_native_queue_{QueueType::Graphics};
   id<MTLLibrary> library_{};
   id<MTLLibrary> compute_library_{};
   bool canonical_compute_{};
@@ -230,7 +262,19 @@ private:
   std::unordered_map<std::uint64_t, PipelineRecord> pipelines_;
   DeviceDiagnostics diagnostics_{};
   std::uint64_t submitted_submission_{};
-  std::uint64_t completed_submission_{};
+  mutable std::uint64_t completed_submission_{};
+  mutable std::uint64_t completion_failure_{};
+  bool owned_deferred_enabled_{};
+  bool timeline_requested_{}, timeline_enabled_{};
+  id<MTLSharedEvent> submission_timeline_{};
+  mutable std::uint64_t timeline_queries_{};
+  struct Completion final {
+    std::uint64_t value{};
+    id<MTLCommandBuffer> buffer{};
+    id<MTLCommandBuffer> dependency{};
+  };
+  std::array<Completion, Device::MaximumOwnedSubmissions + 1> completions_{};
+  detail::OwnedCommandQueue owned_commands_;
 };
 
 struct MetalDevice::TextureRecord final {
@@ -253,13 +297,27 @@ struct MetalDevice::BufferRecord final {
 };
 
 MetalDevice::MetalDevice(const DeviceCreationOptions &options) {
+  owned_deferred_enabled_ = options.enable_owned_deferred_submission;
+  timeline_requested_ = options.enable_native_submission_timeline;
+  queue_handoffs_requested_ = options.enable_native_queue_handoffs;
   @autoreleasepool {
     device_ = MTLCreateSystemDefaultDevice();
     if (!device_)
       throw std::runtime_error("Metal has no default device");
-    queue_ = [device_ newCommandQueue];
+    queue_ =
+        queue_handoffs_requested_
+            ? [device_
+                  newCommandQueueWithMaxCommandBufferCount:2 *
+                                                           (Device::MaximumOwnedSubmissions + 1)]
+            : [device_ newCommandQueue];
     if (!queue_)
       throw std::runtime_error("Metal command queue creation failed");
+    if (queue_handoffs_requested_) {
+      compute_queue_ = [device_
+          newCommandQueueWithMaxCommandBufferCount:2 * (Device::MaximumOwnedSubmissions + 1)];
+      if (!compute_queue_ || compute_queue_ == queue_)
+        throw std::runtime_error("distinct native Metal queues were not created");
+    }
     if (@available(macOS 10.15, iOS 10.3, *))
       gpu_timing_supported_ = true;
     gpu_timing_enabled_ = options.enable_gpu_timing && gpu_timing_supported_;
@@ -270,6 +328,22 @@ MetalDevice::MetalDevice(const DeviceCreationOptions &options) {
                                 0.0F, 0.0F, 1.0F, 0.0F, 0.0F, 0.0F, 0.0F, 1.0F};
     std::memcpy(uniform_buffer_.contents, identity, sizeof(identity));
     LoadShaderLibrary();
+  }
+}
+
+void MetalDevice::InitializeNativeTimeline() {
+  if (!timeline_requested_)
+    return;
+  @autoreleasepool {
+    if (@available(macOS 10.14, iOS 12.0, *)) {
+      auto event = [device_ newSharedEvent];
+      if (!event)
+        throw std::runtime_error("Metal shared submission event creation failed");
+      submission_timeline_ = event;
+      timeline_enabled_ = true;
+      diagnostics_.native_submission_timeline = NativeSubmissionTimeline::MetalSharedEvent;
+    } else
+      throw std::runtime_error("Metal native submission timeline is unsupported");
   }
 }
 
@@ -602,9 +676,10 @@ MetalDevice::BufferRecord &MetalDevice::ValidateBufferLocked(BufferHandle buffer
   return found->second;
 }
 
-std::uint64_t MetalDevice::Submit(CommandList &commands) {
+std::uint64_t MetalDevice::SubmitInternal(CommandList &commands, bool wait) {
   @autoreleasepool {
     auto *validated = dynamic_cast<MetalCommandList *>(&commands);
+    std::uint64_t value{};
     {
       std::lock_guard lock{mutex_};
       Require(validated != nullptr, "command list belongs to another device");
@@ -619,8 +694,46 @@ std::uint64_t MetalDevice::Submit(CommandList &commands) {
         Require(ValidateBufferLocked(entry.second.handle).revision == entry.second.revision,
                 "stale Metal modern-reference buffer snapshot");
       }
+      Require(!owned_commands_.Poisoned() && !completion_failure_,
+              "submission queue requires drain or device recovery");
+      Require(submitted_submission_ != (std::numeric_limits<std::uint64_t>::max)(),
+              "submission value exhausted");
+      const auto completion = std::find_if(completions_.begin(), completions_.end(),
+                                           [](const auto &entry) { return !entry.value; });
+      Require(completion != completions_.end(), "native completion capacity exhausted");
       validated->Close();
+      const auto target_queue =
+          queue_handoffs_requested_ ? validated->queue_type_ : QueueType::Graphics;
+      id<MTLCommandBuffer> dependency = nil;
+      if (queue_handoffs_requested_ && submitted_submission_ &&
+          target_queue != last_native_queue_) {
+        dependency = validated->handoff_gate_;
+        if (!dependency)
+          throw std::runtime_error("Metal queue handoff command buffer creation failed");
+        if (@available(macOS 10.14, iOS 12.0, *))
+          [dependency encodeWaitForEvent:submission_timeline_ value:submitted_submission_];
+      }
+      if (timeline_enabled_) {
+        if (@available(macOS 10.14, iOS 12.0, *))
+          [validated->command_buffer_ encodeSignalEvent:submission_timeline_
+                                                  value:submitted_submission_ + 1];
+      }
+      // Recorded work already has encoders. Commit a separate wait gate FIRST, on its destination
+      // queue; appending a wait to the recorded buffer would place it after the dependent work.
+      if (dependency) {
+        [dependency commit];
+        ++diagnostics_.native_queue_gpu_waits;
+      }
       [validated->command_buffer_ commit];
+      last_native_queue_ = target_queue;
+      if (queue_handoffs_requested_) {
+        if (target_queue == QueueType::Compute)
+          ++diagnostics_.native_compute_queue_submissions;
+        else
+          ++diagnostics_.native_graphics_queue_submissions;
+      }
+      if (timeline_enabled_)
+        ++diagnostics_.native_timeline_signals;
       for (const auto &entry : validated->texture_snapshots_) {
         auto &texture = textures_.at(entry.first);
         texture.logical_state = entry.second.state;
@@ -635,40 +748,159 @@ std::uint64_t MetalDevice::Submit(CommandList &commands) {
       diagnostics_.draw_calls += validated->DrawCalls();
       diagnostics_.compute_dispatches += validated->Dispatches();
       diagnostics_.indirect_draw_calls += validated->IndirectDraws();
+      value = ++submitted_submission_;
+      completion->value = value;
+      completion->buffer = validated->command_buffer_;
+      completion->dependency = dependency;
+      validated->handoff_gate_ = nil;
     }
-    [validated->command_buffer_ waitUntilCompleted];
-    if (validated->command_buffer_.status == MTLCommandBufferStatusError) {
-      throw std::runtime_error("Metal command buffer failed: " +
-                               ErrorDescription(validated->command_buffer_.error));
-    }
-    std::optional<double> measured;
-    if (gpu_timing_enabled_) {
-      if (@available(macOS 10.15, iOS 10.3, *)) {
-        const double begin = validated->command_buffer_.GPUStartTime;
-        const double end = validated->command_buffer_.GPUEndTime;
-        const double duration = (end - begin) * 1000;
-        if (std::isfinite(begin) && begin > 0 && std::isfinite(end) && end >= begin &&
-            std::isfinite(duration))
-          measured = duration;
+    if (wait) {
+      {
+        std::lock_guard lock{mutex_};
+        ++diagnostics_.synchronous_submission_waits;
       }
+      WaitForSubmission(value);
+      FinishSubmission(*validated, value);
     }
-    std::lock_guard lock{mutex_};
-    completed_submission_ = ++submitted_submission_;
-    if (gpu_timing_enabled_)
-      detail::PublishGpuTiming(diagnostics_.gpu_timing, GpuTimingSource::MetalCommandBuffer,
-                               submitted_submission_, measured);
-    return submitted_submission_;
+    return value;
   }
+}
+
+std::uint64_t MetalDevice::Submit(CommandList &commands) { return SubmitInternal(commands, true); }
+
+std::uint64_t MetalDevice::SubmitOwned(std::unique_ptr<CommandList> commands) {
+  auto *validated = dynamic_cast<MetalCommandList *>(commands.get());
+  {
+    std::lock_guard lock{mutex_};
+    Require(owned_deferred_enabled_, "owned deferred submission was not enabled");
+    Require(validated && validated->BelongsTo(*this),
+            "owned command list belongs to another device");
+    Require(validated->IsClosed() && !validated->IsSubmitted(),
+            "owned command list is open or already submitted");
+  }
+  CollectCompletedSubmissions();
+  const auto slot = owned_commands_.Reserve(std::move(commands));
+  try {
+    const auto value = SubmitInternal(owned_commands_.Commands(slot), false);
+    owned_commands_.Publish(slot, value);
+    std::lock_guard lock{mutex_};
+    ++diagnostics_.owned_deferred_submissions;
+    diagnostics_.owned_deferred_pending = owned_commands_.Size();
+    return value;
+  } catch (...) {
+    owned_commands_.Reject(slot, validated->IsSubmitted());
+    std::lock_guard lock{mutex_};
+    diagnostics_.owned_deferred_pending = owned_commands_.Size();
+    throw;
+  }
+}
+
+void MetalDevice::FinishSubmission(MetalCommandList &commands, std::uint64_t value) {
+  std::optional<double> measured;
+  const bool succeeded =
+      value && commands.command_buffer_.status == MTLCommandBufferStatusCompleted;
+  if (succeeded && gpu_timing_enabled_) {
+    if (@available(macOS 10.15, iOS 10.3, *)) {
+      const double begin = commands.command_buffer_.GPUStartTime;
+      const double end = commands.command_buffer_.GPUEndTime;
+      const double duration = (end - begin) * 1000;
+      if (std::isfinite(begin) && begin > 0 && std::isfinite(end) && end >= begin &&
+          std::isfinite(duration))
+        measured = duration;
+    }
+  }
+  std::lock_guard lock{mutex_};
+  if (succeeded && gpu_timing_enabled_)
+    detail::PublishGpuTiming(diagnostics_.gpu_timing, GpuTimingSource::MetalCommandBuffer, value,
+                             measured);
+}
+
+std::uint64_t MetalDevice::PollCompletedLocked() const noexcept {
+  std::uint64_t timeline_value{};
+  if (timeline_enabled_) {
+    ++timeline_queries_;
+    if (@available(macOS 10.14, iOS 12.0, *))
+      timeline_value = submission_timeline_.signaledValue;
+  }
+  for (;;) {
+    if (completed_submission_ == submitted_submission_)
+      break;
+    const auto next = completed_submission_ + 1;
+    const auto at = std::find_if(completions_.begin(), completions_.end(),
+                                 [next](const auto &entry) { return entry.value == next; });
+    if (at == completions_.end())
+      break;
+    const auto status = at->buffer.status;
+    const auto dependency_status =
+        at->dependency ? at->dependency.status : MTLCommandBufferStatusCompleted;
+    if (status == MTLCommandBufferStatusCompleted &&
+        dependency_status == MTLCommandBufferStatusCompleted &&
+        (!timeline_enabled_ || timeline_value >= next))
+      completed_submission_ = next;
+    else {
+      if (status == MTLCommandBufferStatusError || dependency_status == MTLCommandBufferStatusError)
+        completion_failure_ = next;
+      break;
+    }
+  }
+  return completed_submission_;
+}
+
+void MetalDevice::ReleaseCompletedLocked(std::uint64_t completed) {
+  for (auto &entry : completions_)
+    if (entry.value && entry.value <= completed) {
+      entry.buffer = nil;
+      entry.dependency = nil;
+      entry.value = 0;
+    }
 }
 
 std::uint64_t MetalDevice::CompletedSubmissionValue() const noexcept {
   std::lock_guard lock{mutex_};
-  return completed_submission_;
+  return PollCompletedLocked();
+}
+
+std::size_t MetalDevice::CollectCompletedSubmissions() {
+  std::uint64_t completed{};
+  {
+    std::lock_guard lock{mutex_};
+    completed = PollCompletedLocked();
+    if (completion_failure_)
+      throw std::runtime_error("Metal submission completion failed");
+    ReleaseCompletedLocked(completed);
+  }
+  const auto retired =
+      owned_commands_.Collect(completed, [this](CommandList &commands, std::uint64_t value) {
+        FinishSubmission(static_cast<MetalCommandList &>(commands), value);
+      });
+  std::lock_guard lock{mutex_};
+  diagnostics_.owned_deferred_retirements += retired;
+  diagnostics_.owned_deferred_pending = owned_commands_.Size();
+  return retired;
 }
 
 void MetalDevice::WaitForSubmission(std::uint64_t value) {
-  std::lock_guard lock{mutex_};
-  Require(value <= submitted_submission_, "waiting for an unknown Metal submission");
+  @autoreleasepool {
+    std::array<id<MTLCommandBuffer>, Device::MaximumOwnedSubmissions + 1> pending{};
+    std::size_t count = 0;
+    {
+      std::lock_guard lock{mutex_};
+      Require(value <= submitted_submission_, "waiting for an unknown Metal submission");
+      if (timeline_enabled_ && value)
+        ++diagnostics_.native_timeline_wait_requests;
+      PollCompletedLocked();
+      for (const auto &entry : completions_)
+        if (entry.value > completed_submission_ && entry.value <= value)
+          pending[count++] = entry.buffer;
+    }
+    for (std::size_t i = 0; i < count; ++i) {
+      [pending[i] waitUntilCompleted];
+      if (pending[i].status == MTLCommandBufferStatusError)
+        throw std::runtime_error("Metal command buffer failed: " +
+                                 ErrorDescription(pending[i].error));
+    }
+    CollectCompletedSubmissions();
+  }
 }
 
 void MetalDevice::Present(TextureHandle texture) {
@@ -691,18 +923,73 @@ void MetalDevice::WaitIdle() {
     if (command_buffer.status == MTLCommandBufferStatusError)
       throw std::runtime_error("Metal idle command buffer failed: " +
                                ErrorDescription(command_buffer.error));
+    std::array<id<MTLCommandBuffer>, Device::MaximumOwnedSubmissions + 1> pending{};
+    std::size_t count = 0;
+    {
+      std::lock_guard lock{mutex_};
+      for (const auto &entry : completions_)
+        if (entry.value)
+          pending[count++] = entry.buffer;
+    }
+    bool failed = false;
+    for (std::size_t i = 0; i < count; ++i) {
+      [pending[i] waitUntilCompleted];
+      failed = failed || pending[i].status == MTLCommandBufferStatusError;
+    }
+    {
+      std::lock_guard lock{mutex_};
+      for (const auto &entry : completions_)
+        if (entry.value &&
+            (entry.buffer.status == MTLCommandBufferStatusError ||
+             (entry.dependency && entry.dependency.status == MTLCommandBufferStatusError))) {
+          failed = true;
+          if (!completion_failure_ || entry.value < completion_failure_)
+            completion_failure_ = entry.value;
+        }
+      completed_submission_ = submitted_submission_;
+      ReleaseCompletedLocked(completed_submission_);
+    }
+    const auto retired = owned_commands_.Drain([this](CommandList &commands, std::uint64_t value) {
+      FinishSubmission(static_cast<MetalCommandList &>(commands), value);
+    });
+    {
+      std::lock_guard lock{mutex_};
+      diagnostics_.owned_deferred_retirements += retired;
+      diagnostics_.owned_deferred_pending = 0;
+    }
+    if (failed)
+      throw std::runtime_error("Metal submission failed; native queue drained");
+  }
+}
+
+MetalDevice::~MetalDevice() {
+  try {
+    WaitIdle();
+  } catch (...) {
+    // General device-loss recovery is separate; ARC keeps native command buffers retained.
   }
 }
 
 DeviceDiagnostics MetalDevice::Diagnostics() const noexcept {
   std::lock_guard lock{mutex_};
-  return diagnostics_;
+  auto result = diagnostics_;
+  result.native_timeline_queries = timeline_queries_;
+  return result;
 }
 
-MetalCommandList::MetalCommandList(MetalDevice &device, QueueType queue) : device_(device) {
+MetalCommandList::MetalCommandList(MetalDevice &device, QueueType queue)
+    : device_(device), queue_type_(queue) {
   @autoreleasepool {
-    (void)queue;
-    command_buffer_ = [device_.queue_ commandBuffer];
+    id<MTLCommandQueue> native_queue =
+        device_.queue_handoffs_requested_ && queue == QueueType::Compute ? device_.compute_queue_
+                                                                         : device_.queue_;
+    if (device_.queue_handoffs_requested_) {
+      // Reserve the empty gate while allocating/recording, never when publishing owned work.
+      handoff_gate_ = [native_queue commandBuffer];
+      if (!handoff_gate_)
+        throw std::runtime_error("Metal queue handoff reservation failed");
+    }
+    command_buffer_ = [native_queue commandBuffer];
     if (!command_buffer_)
       throw std::runtime_error("Metal command buffer creation failed");
   }
@@ -739,6 +1026,8 @@ MetalCommandList::TextureSnapshot &MetalCommandList::SnapshotTexture(TextureHand
 }
 
 void MetalCommandList::Transition(const Barrier &barrier) {
+  if (device_.queue_handoffs_requested_ && queue_type_ == QueueType::Compute)
+    throw std::logic_error("native compute lists admit buffer compute only");
   @autoreleasepool {
     if (submitted_ || closed_)
       throw std::logic_error("cannot record a submitted command list");
@@ -778,6 +1067,8 @@ void MetalCommandList::TransitionBuffer(const BufferBarrier &barrier) {
 }
 
 void MetalCommandList::BeginRendering(const RenderingInfo &info) {
+  if (device_.queue_handoffs_requested_ && queue_type_ == QueueType::Compute)
+    throw std::logic_error("native compute command lists cannot render");
   @autoreleasepool {
     if (submitted_ || closed_ || rendering_ || info.width == 0 || info.height == 0)
       throw std::logic_error("invalid Metal BeginRendering");
@@ -886,7 +1177,7 @@ void MetalCommandList::Draw(std::uint32_t vertex_count, std::uint32_t instance_c
 }
 
 void MetalCommandList::SnapshotReferenceBuffers() {
-  if (!IsModernComputeReference(compute_shader_))
+  if (!UsesImmutableComputeBuffers(compute_shader_))
     return;
   std::lock_guard lock{device_.mutex_};
   for (std::size_t slot = 0; slot < storage_buffers_.size(); ++slot) {
@@ -910,7 +1201,7 @@ void MetalCommandList::Dispatch(std::uint32_t groups_x, std::uint32_t groups_y,
         pipeline_type_ != PipelineType::Compute || !compute_encoder_ || groups_x == 0 ||
         groups_y == 0 || groups_z == 0)
       throw std::logic_error("invalid Metal dispatch");
-    if (device_.canonical_compute_ || IsModernComputeReference(compute_shader_)) {
+    if (device_.canonical_compute_ || UsesImmutableComputeBuffers(compute_shader_)) {
       for (std::size_t index = 0; index < storage_bound_.size(); ++index) {
         if (!storage_bound_[index])
           throw std::logic_error("Metal GPU-driven dispatch requires all storage bindings");
@@ -924,6 +1215,40 @@ void MetalCommandList::Dispatch(std::uint32_t groups_x, std::uint32_t groups_y,
          device_.ValidateBuffer(storage_buffers_[1]).descriptor.size < 32))
       throw std::logic_error(
           "modern reference requires one group and distinct 128/32-byte buffers");
+    if (compute_shader_ == ComputeShaderVariant::LinearBlendSkinning &&
+        (groups_x > skinning::MaximumVertices || groups_y != 1 || groups_z != 1 ||
+         !skinning::DistinctBindings(storage_buffers_) ||
+         device_.ValidateBuffer(storage_buffers_[0]).descriptor.size < skinning::InputBytes ||
+         device_.ValidateBuffer(storage_buffers_[1]).descriptor.size < skinning::OutputBytes))
+      throw std::logic_error("skinning requires bounded X dispatch and distinct fixed ABI buffers");
+    if (compute_shader_ == ComputeShaderVariant::CompressedPoseSampling &&
+        (groups_x > pose_sampling::MaximumJoints || groups_y != 1 || groups_z != 1 ||
+         !skinning::DistinctBindings(storage_buffers_) ||
+         device_.ValidateBuffer(storage_buffers_[0]).descriptor.size < pose_sampling::InputBytes ||
+         device_.ValidateBuffer(storage_buffers_[1]).descriptor.size < pose_sampling::OutputBytes))
+      throw std::logic_error(
+          "pose sampling requires bounded X dispatch and distinct fixed ABI buffers");
+    if (compute_shader_ == ComputeShaderVariant::PoseHierarchyPalette &&
+        (groups_x > skinning::MaximumVertices || groups_y != 1 || groups_z != 1 ||
+         !skinning::DistinctBindings(storage_buffers_) ||
+         device_.ValidateBuffer(storage_buffers_[0]).descriptor.size < pose_palette::InputBytes ||
+         device_.ValidateBuffer(storage_buffers_[1]).descriptor.size < skinning::InputBytes ||
+         device_.ValidateBuffer(storage_buffers_[2]).descriptor.size < pose_sampling::OutputBytes))
+      throw std::logic_error(
+          "pose palette requires bounded X dispatch and distinct fixed ABI buffers");
+    if ((compute_shader_ == ComputeShaderVariant::PoseMaskedBlend ||
+         compute_shader_ == ComputeShaderVariant::PoseMaskedAdditive) &&
+        (groups_x > pose_sampling::MaximumJoints || groups_y != 1 || groups_z != 1 ||
+         !skinning::DistinctBindings(storage_buffers_) ||
+         device_.ValidateBuffer(storage_buffers_[0]).descriptor.size < pose_sampling::OutputBytes ||
+         device_.ValidateBuffer(storage_buffers_[1]).descriptor.size < pose_sampling::OutputBytes ||
+         device_.ValidateBuffer(storage_buffers_[2]).descriptor.size < pose_sampling::OutputBytes ||
+         device_.ValidateBuffer(storage_buffers_[3]).descriptor.size <
+             (compute_shader_ == ComputeShaderVariant::PoseMaskedAdditive
+                  ? std::uint64_t{NEXORA_POSE_ADDITIVE_INPUT_WORDS} * 4
+                  : pose_blend::InputBytes)))
+      throw std::logic_error(
+          "pose blend requires bounded X dispatch and four distinct fixed ABI buffers");
     SnapshotReferenceBuffers();
     const MTLSize threadsPerGroup = MTLSizeMake(1, 1, 1);
     const MTLSize threadgroups = MTLSizeMake(groups_x, groups_y, groups_z);
@@ -977,6 +1302,8 @@ void MetalCommandList::Close() {
 } // namespace
 
 std::unique_ptr<Device> CreateMetalDevice(const DeviceCreationOptions &options) {
-  return std::make_unique<MetalDevice>(options);
+  auto device = std::make_unique<MetalDevice>(options);
+  device->InitializeNativeTimeline();
+  return device;
 }
 } // namespace nexora::rhi

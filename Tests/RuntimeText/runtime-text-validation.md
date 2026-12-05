@@ -1,16 +1,14 @@
-# Runtime text backend: validation status
+# Runtime text backend — selected Linux native acceptance ✅
 
-Status: native backend implementation and static checks only. No package installation, configure,
-build, CTest, font parsing/shaping/rasterization, CPU fixture or Action dispatch was run for this
-change. AGENTS.md requires an explicitly requested manual Action; V2-M9 remains unaccepted.
+✅ Manual [Cloud Action 47274392323](https://github.com/jimlee1972/Nexora/actions/runs/47274392323) at `c9fb3875da6d092732f43bbfc724b9bde4c0d15b` passed the selected Linux client Modular/Monolithic native case and optional-module stripping. The142-case matrix had zero skips/failures/errors; [source-bound evidence](../Hardening/media-decoder-native-acceptance-2026-12-04.json) retains its exact source/recipe/artifacts. This accepts explicit single-run CPU shaping/raster/UiDrawData, not paragraph/GPU/display or full V2-M9.
 
 The optional module owns actual FreeType/HarfBuzz state and exports existing Presentation UI packets
 from bounded explicit script/direction runs and already-localized Runtime document labels. See the
 [contract](../../Engine/RuntimeText/README.md). The [manual Runtime Text workflow](../../.github/workflows/runtime-text.yml)
-provides an executable enabled/disabled acceptance path; it has **not** been launched. Ordinary
+remains an alternative executable enabled/disabled manual path. Ordinary
 Build presets leave the feature disabled and cannot certify this backend.
 
-Authored `runtime_text.native_shaping_packets`, **not executed**:
+✅ `runtime_text.native_shaping_packets` passed both selected client link modes:
 
 - Invalid native font and face-index rejection; real supplied DejaVuSans.ttf; caller font bytes
   destroyed after creation; packet remains independently consumable after native Font destruction.
@@ -18,7 +16,7 @@ Authored `runtime_text.native_shaping_packets`, **not executed**:
   byte-cluster integrity, Arabic joining/lam-alef substitution and RTL visual cluster order.
 - An independent small CPU packet consumer samples actual FreeType coverage through generated
   UiVertex/texture/scissor data using source-over alpha; visible pixels and outside-clip zeroing
-  are asserted. This proves a CPU contract when run, not GPU/native display execution.
+  are asserted. These executions prove a CPU contract; GPU/native display execution remains open.
 - Empty and space-only advances without synthetic ink; strict UTF8/byte/codepoint limits;
   direction/script/line controls, missing glyph, options and cumulative advance-cap rejection;
   successful recovery after errors.
@@ -36,14 +34,14 @@ native UI submission remain separate acceptance requirements.
 Static checks performed:
 
 - `clang-format --dry-run --Werror` for RuntimeText header/source, InputUi header and new test.
-- `cmake -DROOT=/workspace/Nexora -P Tools/Build/ValidateModuleGraph.cmake`: **29 modules, no cycles**.
+- `cmake -DROOT=/workspace/Nexora -P Tools/Build/ValidateModuleGraph.cmake`: **36 modules, no cycles**.
   This is read-only graph validation, not CMake configure/build.
 - Python AST parsing of the two embedded Action checks and manual-only entrypoint inspection.
 - `git diff --check`, changed-document local Markdown targets and root README preservation.
 
-Before merge request explicit manual execution at the current PR source, inspect no-skip backend
-results and stripping, then applicable ordinary Build regression/cross-platform checks. No local
-build/CTest or Action dispatch is authorized by this document. Complete paragraph bidi/script/font
+The selected source has successful manually initiated native evidence and source/recipe guards.
+Future source changes still require applicable explicit manual CI. This document authorizes no local
+build/CTest or automatic workflow dispatch. Complete paragraph bidi/script/font
 itemization, fallback, line layout, richer document styles/carets, GPU/display/mobile rendering and
 production V2-M9 acceptance remain open. Native library limits and supported single-run/raster profile
 must not be described as general multilingual paragraph completion.

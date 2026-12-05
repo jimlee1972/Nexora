@@ -20,9 +20,7 @@ presentation::Vec3 Subtract(presentation::Vec3 a, presentation::Vec3 b) {
 presentation::Vec3 Cross(presentation::Vec3 a, presentation::Vec3 b) {
   return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x};
 }
-float Dot(presentation::Vec3 a, presentation::Vec3 b) {
-  return a.x * b.x + a.y * b.y + a.z * b.z;
-}
+float Dot(presentation::Vec3 a, presentation::Vec3 b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 Style MergeStyle(Style base, const Style &overlay) {
   if (overlay.opacity)
     base.opacity = overlay.opacity;
@@ -37,9 +35,11 @@ Style MergeStyle(Style base, const Style &overlay) {
 Timeline::Timeline(double duration) noexcept { SetDuration(duration); }
 bool Timeline::SetDuration(double duration) noexcept {
   if (!Finite(duration) || duration < 0.0 ||
-      std::ranges::any_of(tracks_, [duration](const auto &track) {
-        return !track.keys.empty() && track.keys.back().time > duration;
-      }))
+      std::ranges::any_of(
+          tracks_,
+          [duration](const auto &track) {
+            return !track.keys.empty() && track.keys.back().time > duration;
+          }))
     return false;
   duration_ = duration;
   time_ = std::min(time_, duration_);
@@ -66,18 +66,24 @@ bool Timeline::Seek(double time) noexcept {
   return true;
 }
 std::optional<float> Timeline::Evaluate(std::string_view binding) const noexcept {
+  return EvaluateAt(binding, time_);
+}
+std::optional<float> Timeline::EvaluateAt(std::string_view binding, double time) const noexcept {
+  if (!Finite(time))
+    return std::nullopt;
+  time = std::clamp(time, 0.0, duration_);
   const auto found = std::ranges::find(tracks_, binding, &TimelineTrack::binding);
   if (found == tracks_.end())
     return std::nullopt;
-  const auto upper = std::ranges::upper_bound(found->keys, time_, {}, &TimelineKey::time);
+  const auto upper = std::ranges::upper_bound(found->keys, time, {}, &TimelineKey::time);
   if (upper == found->keys.begin())
     return upper->value;
   if (upper == found->keys.end())
     return found->keys.back().value;
   const auto &right = *upper;
   const auto &left = *(upper - 1);
-  const auto alpha = static_cast<float>((time_ - left.time) / (right.time - left.time));
-  return left.value + (right.value - left.value) * alpha;
+  const double alpha = (time - left.time) / (right.time - left.time);
+  return static_cast<float>(std::lerp(double(left.value), double(right.value), alpha));
 }
 
 bool CameraRig::SetLayers(std::vector<CameraRigLayer> layers) {
@@ -85,9 +91,9 @@ bool CameraRig::SetLayers(std::vector<CameraRigLayer> layers) {
     return false;
   for (const auto &layer : layers)
     if (!Finite(layer.weight) || layer.weight < 0.0F || !Finite(layer.state.yaw) ||
-        !Finite(layer.state.pitch) || !Finite(layer.state.distance) || layer.state.distance <= 0.0F ||
-        !Finite(layer.state.field_of_view) || layer.state.field_of_view <= 0.0F ||
-        layer.state.field_of_view >= 180.0F)
+        !Finite(layer.state.pitch) || !Finite(layer.state.distance) ||
+        layer.state.distance <= 0.0F || !Finite(layer.state.field_of_view) ||
+        layer.state.field_of_view <= 0.0F || layer.state.field_of_view >= 180.0F)
       return false;
   std::ranges::stable_sort(layers, {}, &CameraRigLayer::priority);
   layers_ = std::move(layers);
@@ -144,9 +150,8 @@ std::vector<LayoutBox> ResolveFlex(Rect container, std::span<const FlexItem> ite
   for (const auto &item : items) {
     const float main =
         item.basis * shrink + (grow_sum > 0.0F ? extra * item.grow / grow_sum : 0.0F);
-    Rect rect = direction == FlexDirection::Row
-                    ? Rect{cursor, container.y, main, container.height}
-                    : Rect{container.x, cursor, container.width, main};
+    Rect rect = direction == FlexDirection::Row ? Rect{cursor, container.y, main, container.height}
+                                                : Rect{container.x, cursor, container.width, main};
     result.push_back({item.id, rect});
     cursor += main + gap;
   }
@@ -205,7 +210,8 @@ std::string Theme::ResolveColor(std::string_view token) const {
 bool StyleSheet::SetRule(std::string style_class, Style style) {
   if (style_class.empty())
     return false;
-  if ((style.opacity && (!Finite(*style.opacity) || *style.opacity < 0.0F || *style.opacity > 1.0F)) ||
+  if ((style.opacity &&
+       (!Finite(*style.opacity) || *style.opacity < 0.0F || *style.opacity > 1.0F)) ||
       (style.font_scale && (!Finite(*style.font_scale) || *style.font_scale <= 0.0F)))
     return false;
   rules_[std::move(style_class)] = std::move(style);
@@ -296,9 +302,11 @@ ProjectSurfacePointer(const SurfaceRay &ray, const SurfaceVertex &a, const Surfa
   const float v = a.v * bary_a + b.v * bary_b + c.v * bary_c;
   if (!Finite(u) || !Finite(v) || u < 0.0F || u > 1.0F || v < 0.0F || v > 1.0F)
     return std::nullopt;
-  return SurfacePointerHit{distance, u, v,
-                           {pointer, ui_rect.x + u * ui_rect.width,
-                            ui_rect.y + v * ui_rect.height, pressed}};
+  return SurfacePointerHit{
+      distance,
+      u,
+      v,
+      {pointer, ui_rect.x + u * ui_rect.width, ui_rect.y + v * ui_rect.height, pressed}};
 }
 
 bool RoomAudioGraph::AddPortal(std::uint64_t room_a, std::uint64_t room_b, float transmission) {

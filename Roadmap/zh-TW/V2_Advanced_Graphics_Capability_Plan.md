@@ -1351,3 +1351,155 @@ SPIR-V、Metal 編譯配方與可攜語法檢查通過。先前磁碟滿載的�
 最終版本 preview 工作117482265049 在建置後複製 Agility SDK 目錄時遭 Permission denied，尚未進入 CTest。Modern／SER／VRS 測試程式原先共用 preview-runtime 目的目錄，且各自執行複製。現在每個預覽程式使用獨立部署目錄（modern、SER、VRS image、feedback）；既有相對 target 的 DLL 複製與 CTest 工作目錄讓 ./Agility/ 查找保持私有。此修正消除共用目的目錄的並行寫入，不放寬原生測試。除已觀察到的複製失敗外，不推定 Windows 拒絕存取的確切原因。部署修正仍須通過本機與完整託管驗證。
 
 部署隔離修正通過完整 Development224/224，零失敗／跳過（123.20s）、Shipping Minimal／Monolithic／LTO、雙語文件／workflow16/16 與清理安全測試29/29。合併前仍須通過原生 Windows 編譯／部署與七項 preview 測試，以及兩套完整最終版本 workflow。
+
+> **✅ 原生 Compute Skinning 雲端參考實作已驗收（2026-12-04）：** 選配 GpuSkinning 消費實際
+> CharacterPoseRuntime affine palette／四權重網格，將 inverse-transpose 法線打包到共用固定 ABI，
+> 透過真實 RHI compute 輸出自有緩衝區並保留完成 fence。Vulkan／DX12／Metal 加入有界 artifact／
+> buffer 接單；validation 不模擬 GPU。Animation 維持僅依賴 Foundation，root-motion 權限不移至
+> GPU。39 模組圖保留預設 OFF／Shipping／headless 移除；一般雲端174次及 Linux／Windows 原生
+> 軟體執行、macOS C++／離線 Metal 的聚焦28次矩陣，已於 `211065da` 的手動 Action `47293750627`
+> 通過，共202次、零選定案例跳過／失敗／錯誤。四組實際執行原生軟體 compute；macOS 兩組
+> 通過真正 Apple Metal 離線編譯。詳見
+> [契約與驗證](../../Tests/GpuSkinning/gpu-skinning-validation.md)。Metal 裝置執行、實體品質／效能、
+> GPU pose sampling、一般繪製／editor／cook／plugin 整合與完整 V2-M8／GFX 仍待完成。
+
+
+> **✅ 壓縮局部 GPU 姿態取樣參考實作已驗收（2026-12-04）：**
+> `81356b76` 已通過手動 Action `47348668579`：236次一般與38次專項，共274次，
+> 零選定跳過／失敗／錯誤。四組 Vulkan／DX12 軟體 profile 各執行40組 CPU 比對與12組 raw
+> shader 防護；macOS 兩組以真正 Apple SDK 離線編譯 skinning／pose shader。固定 slab／資料／
+> 資源／生命週期防護維持既有 RHI／Animation 邊界。詳見[契約與證據](../../Tests/GpuSkinning/pose-sampling-validation.md)。
+> 完整階層／palette／圖／繪製接線、實機／Metal 裝置／效能、原生非同步 Queue 回收及全部
+> 完整 V2-GFX／V2-M8 gate 仍開放。
+
+
+> **✅ GPU 姿態階層變形雲端參考實作已驗收（2026-12-04）：**
+> 選配 GpuSkinning 現以三段原生 compute 串起壓縮姿態取樣、深度≤64的階層／inverse-bind
+> normal palette 與1..4096頂點變形，以明確 buffer barrier 排序；單一結果物件保留 pipeline／
+> 資源與後續消費者 fence，正式路徑不讀回 CPU 姿態／矩陣／頂點。原地 root 平移維持 CPU
+> gameplay／root-motion 權責。49組 CPU 階層／法線／頂點比對與13組 raw 防護納入四組原生軟體
+> profile，另有兩組真正離線 Metal（共48次專項）及238次一般案例，已於 `618845e2` 的
+> 手動 Action `47353748438` 通過：共286次、零選定跳過／失敗／錯誤；四組實際執行 Vulkan／DX12
+> 軟體 compute，macOS 兩組真正離線編譯三份 Apple Metal shader。
+> 詳見[契約與驗收](../../Tests/GpuSkinning/animated-skinning-validation.md)。完整混合／歷史／圖／
+> retarget／root-motion／cook／繪製接線、實機／Metal 裝置／效能、非同步 RHI 生命週期及完整
+> V2-M8／GFX gate 仍開放。
+
+
+> **✅ 雙姿態 GPU 遮罩混合雲端參考實作已驗收（2026-12-04）：**
+> 選配 GpuSkinning 現可取樣兩段壓縮 clip，以1..256關節遮罩及加權四元數 nlerp 混合，再算階層／
+> normal palette 與頂點，五段 GPU 運算以四個明確 dependency 排序，正式路徑不讀回 CPU。
+> 有效權重端點保留選中姿態位元；結果擁有資源／消費者 fence，單動畫入口仍維持三段。
+> 每原生 profile46組 CPU／端點／頂點比對流程及15組 raw 驗證納入四組 Vulkan／DX12 軟體與
+> 兩組離線 Metal（共58次專項），另有240次一般案例，已於 `7a88a944` 手動 Action
+> `47360616659` 通過：共298次、零選定跳過／失敗／錯誤；四組實際執行 Vulkan／DX12 軟體
+> compute，macOS 兩組真正離線編譯四份 Apple Metal shader。詳見
+> [契約與驗收](../../Tests/GpuSkinning/pose-blending-validation.md)。多路／additive／慣性／圖／時鐘／
+> root-motion／retarget／繪製／cook 接線、實機／Metal 裝置／效能、非同步 RHI 生命週期及完整
+> V2-M8／GFX gate 仍開放。
+
+
+> **✅ 雙 clip 同步 GPU 播放雲端參考實作已驗收（2026-12-04）：**
+> 選配 GpuSkinning 擁有兩段壓縮 clip／遮罩，以既有 SyncGroup marker／phase／leader 時鐘
+> 驅動五段 GPU 取樣／混合／階層／變形。Preview 不推進；Update 僅在原生提交成功後發布時鐘。
+> 固定 clip 順序、權重正規化、全零暫停、原子 rebind／失敗與來源／結果生命週期均有明確契約。
+> 每原生 profile36組 CPU 時鐘／姿態／頂點比對，納入四組 Vulkan／DX12 軟體及兩組離線 Metal
+> （共68次專項）及240次一般案例，已於 `4e4fa04b` 手動 Action `47365459774` 通過：
+> 共308次、零選定跳過／失敗／錯誤；四組實際執行 Vulkan／DX12 軟體 compute，兩組 macOS
+> 編譯 C++ 及四份真正離線 Apple Metal shader。詳見
+> [契約與驗收](../../Tests/GpuSkinning/synchronized-skinning-validation.md)。多路／additive／慣性／
+> retarget／root-motion／事件／繪製／cook、實機／Metal 裝置／效能、非同步 RHI 與完整
+> V2-M8／GFX gate 仍開放。
+
+> **✅ 原生命令延後提交所有權 — 限定雲端參考已驗收：**
+> RHI 採預設關閉的明確選入，最多64 份命令清單由固定容量佇列持有，輪詢實際 Vulkan fence／
+> D3D12 queue fence／Metal command buffer，完成後才回收。原有借用式 Submit 維持同步。
+> GPU Skinning、壓縮姿態取樣與五階段同步動畫只在明確啟用的裝置使用此路徑；結果擁有者先
+> 回收命令，再釋放資產。接受前拒絕與已接受但完成值不確定的保留／drain 分別處理。
+> 詳見[契約與驗收](../../Tests/Renderer/owned-submission-validation.md)。手動 Action `47409071444` 於 `93fdb93c`
+> 通過270 項一般加90 項專項、合計360 項，零選定跳過／失敗／錯誤；已獨立核對十組
+> source-bound ZIP／JUnit／SDK／Shader／所有權證據。Vulkan／DX12 原生輸出與 macOS
+> 編譯／離線 Metal 證據分開記錄。
+> 完整平行錄製、graph 持有的非同步回收、跨 Queue family／Timeline／Aliasing 與實機／完整 gate 仍開放。
+
+> **✅ RenderGraph 延後完成所有權 — 限定雲端參考已驗收：**
+> 明確選入的 ExecuteDeferred 回傳可搬移的最後 cohort 完成值與 graph 暫存貼圖擁有者。
+> 所有錄製工作先 join，再使用已准入的 RHI SubmitOwned；後續 callback 前只等一次完成值，
+> 每批最多64 份命令，先回收命令再釋放暫存資源。原有 Execute 維持同步。
+> graph／pool 結束、搬移／重試／析構／保留及取消／錯誤生命週期有獨立 portable 契約；
+> 實際像素與 Compute／WAW／Indirect 的 CPU 比對已於 `0669544a` 手動 Action `47415352226`
+> 通過276 項一般加116 項專項、合計392 項，零選定跳過／失敗／錯誤；已獨立核對十組
+> ZIP／source／recipe／JUnit／SDK／Shader／native／model 證據。
+> 詳見[契約與原生驗收](../../Tests/Renderer/deferred-graph-validation.md)。實機／Metal 裝置、
+> 原生 Queue family／Timeline／Aliasing、效能與完整平行錄製／V2-GFX gate 仍開放。
+
+
+> **✅ 原生提交完成 Timeline — 雲端參考已驗收：**
+> 預設 OFF 的明確嚴格准入，選用實際 Vulkan core1.2／KHR timeline semaphore、既有 D3D12 queue
+> fence 或 Metal shared event，提供相同 owned submission／RenderGraph 完成值。保留64槽有序擁有、
+> SubmitOwned 無隱含 CPU 完成等待、完成後 allocator 重用及先命令後圖像回收；計數器顯示原生來源／
+> signal／query／wait 請求，不宣稱重疊效能。
+> [原生／模型／圖案例](../../Tests/Renderer/native-timeline-validation.md) 已於 `a827acae` 手動 Action
+> `47488982421` 通過372一般加148專項、合計520項，零選定跳過／失敗／錯誤。十組 ZIP／source／recipes／
+> JUnit／SDK／shader／proof 與一百零六份選定雜湊（十七份共用輸入）已獨立核對。
+> 四組 Vulkan／lavapipe、DX12／WARP 已取得實際原生輸出；macOS C++／離線 Metal 與裝置驗收分開。
+> 無新 SDK／模組／反向相依或廣泛功能 gate；獨立 queues／families／GPU waits／aliasing、完整平行／
+> V2-M3／V2-GFX 及實機／Metal 裝置／效能 gate 保持開放。
+
+
+> **✅ RenderGraph GPU 順序 DAG — 雲端參考已驗收：**
+> 明確啟用的 deferred-only `GpuOrdered` 模式，僅限能力已准入、共用一條原生 Queue 的 Graphics／Compute。
+> 最多六十四個 pass 依相依順序錄製／提交，中途不等待 CPU 完成；預設 CpuWait callback 與同步 Execute 保留。
+> 容量不足拒絕；錯誤或取消會排空已接受工作後再釋放資源。最終 execution owner 先回收命令再釋放暫存紋理。
+> 模型、原生色彩像素與 compute→indirect CPU oracle 已備妥，
+> [驗證](../../Tests/Renderer/gpu-ordered-graph-validation.md) 已於 `353a296d` 手動 Action `47491653160`
+> 通過374一般加162專項、合計536項，零選定跳過／失敗／錯誤。四組 Vulkan／lavapipe、DX12／WARP 實際執行，
+> 兩組 macOS 編譯／離線 shader 已通過。十組 ZIP／source／recipes／JUnit／SDK／shader／proof
+> 與一百零六份選定雜湊（十七份共用輸入）已獨立核對；來源綁定 receipt 保留原始證據。
+> 獨立 Queue／family／GPU 等待／Aliasing、完整平行／效能與實機 gate 維持開放。
+
+
+> **✅ 依完成權杖回收的暫存紋理池 — 雲端參考已驗收：**
+> 可選 deferred-only、owner thread 紋理池，依尺寸／格式精確重用 RGBA8／BGRA8，限制六十四張與邏輯位元組。
+> 首次 Graphics RenderTarget 寫入替換內容，依已保存的原生狀態修正本次執行的首次 barrier。
+> GPU 完成且 owner 回收命令後才歸還 lease；facade 提前銷毀、容量拒絕、失敗丟棄／排空失敗隔離與僅清理
+> 閒置資源的 Trim 保留生命週期。預設配置不變。模型與原生重複影格像素／快取／狀態
+> [驗證](../../Tests/Renderer/texture-pool-validation.md) 已於 `7ad04fb7` 手動 Action `47494490358`
+> 通過376一般加172專項、合計548項，零選定跳過／失敗／錯誤。四組 Vulkan／lavapipe、DX12／WARP 實際執行，
+> 兩組 macOS 編譯／離線 shader 已通過。十組 ZIP／source／recipes／JUnit／SDK／shader／proof
+> 與一百零六份選定雜湊（十七份共用輸入）已獨立核對；來源綁定 receipt 保留原始證據。
+> 不宣稱 heap Aliasing、獨立 Queue／family／GPU 等待、完整平行／效能或實機驗收。
+
+
+> **✅ 圖內暫存紋理生命週期重用 — 雲端參考已驗收：**
+> 明確啟用 deferred pooled 重用，依相容格式與不重疊區間映射邏輯 ID 至實體紋理；晚到讀取／區間重疊／
+> 匯入資源不合併，未使用 ID 不配置。按首次使用與 ID 決定配置順序，本次 barrier 追蹤實體狀態與 Queue。
+> 實體衝突會分批錄製，不同實體仍可平行；每個實體 lease 僅歸還／丟棄／隔離一次。預設與 compiled plan 不變。
+> [模型／原生驗證](../../Tests/Renderer/transient-lifetime-validation.md) 已於 `0cece817` 手動 Action `47497297227`
+> 通過378一般加182專項、合計560項，零選定跳過／失敗／錯誤。四組 Vulkan／lavapipe、DX12／WARP 實際執行，
+> 兩組 macOS 編譯／離線 shader 已通過。十組 ZIP／source／recipes／JUnit／SDK／shader／proof
+> 與一百零六份選定雜湊（十七份共用輸入）已獨立核對；來源綁定 receipt 保留原始證據。
+> 這是同一紋理物件的重用，不是不同資源共用 Heap；完整 GFX／獨立 Queue／實機 gate 維持開放。
+
+
+> **✅ 依序原生 Queue 切換 — 雲端參考已驗收：**
+> 嚴格預設關閉，要求原生 Timeline。D3D12 Direct／Compute Queue 以 GPU Fence 等待銜接並使用真正 Compute list；
+> Vulkan 僅准入同一 Graphics／Compute Family 的兩條 Queue，否則明確拒絕；Metal 使用兩條 Queue，事先保留
+> 等待命令，於已錄製工作前提交。全域完成維持有序前綴，涵蓋私人操作／Compute-last idle、owning 回收與
+> 圖相依，中途不轉為 CPU 等待。Compute 限 buffer 工作；預設仍為單 Queue。
+> [驗證](../../Tests/Renderer/native-queue-validation.md) 已於 `44e8b597` 手動 Action `47501306686`
+> 通過 380 項一般加 196 項專項、合計 576 項，零選定跳過／失敗／錯誤。兩組 D3D12／WARP 實際執行原生 Queue；
+> 2 組 Vulkan 明確拒絕不可用的第二條 Queue（僅能力證據），兩組 macOS 編譯／離線驗證通過。
+> 十組 ZIP／source／recipes／JUnit／SDK／shader／proof 與一百零六份選定雜湊（十七份共用輸入）已獨立核對。不同 Family／Copy Queue／無序 GPU 重疊、Heap Aliasing／
+> 完整 GFX／實機／效能 gate 維持開放。
+
+
+> **✅ GPU 動畫原生 Compute 接線 — 雲端參考已驗收：**
+> Skinning、姿態取樣與 sampled／nlerp／additive 階層變形，僅在借用裝置明確啟用嚴格原生 Queue
+> 切換時使用真正 Compute list；預設 Graphics 路由、既有 Buffer 相依、結果擁有權回收與播放器時鐘
+> 交易性維持。正式 Dispatch 不新增 CPU 等待／讀回，後續 Graphics 消費沿用同一有序完成串流。
+> [驗證](../../Tests/GpuSkinning/native-compute-queue-validation.md) 已於 `13b1fe78` 手動 Action `47503122898`
+> 通過 380 項一般加 212 項專項、合計 592 項，零選定跳過／失敗／錯誤。兩組 D3D12／WARP 實際執行四組 Compute CPU 比對／防護；
+> 2 組 Vulkan 明確拒絕不可用能力（僅能力證據），兩組 macOS 編譯／離線通過。
+> 十組產物身分與一百一十一份選定來源雜湊（十九份動畫輸入）已獨立核對。
+> 未變更 SDK／模組／ABI，無序重疊、不同 Family／Copy／Texture Compute、實機／Metal GPU／效能／完整 M8／GFX 維持開放。

@@ -1,11 +1,32 @@
 #include "Nexora/Animation/RootTranslationTrack.h"
 
 #include <algorithm>
+#include <bit>
 #include <cmath>
 #include <limits>
 #include <utility>
 
 namespace nexora::animation {
+std::uint64_t RootTranslationTrack::Fingerprint() const noexcept {
+  if (keys_.empty())
+    return 0;
+  std::uint64_t hash = 14695981039346656037ULL;
+  auto integer = [&hash](std::uint64_t value, unsigned bytes) {
+    for (unsigned i = 0; i < bytes; ++i) {
+      hash ^= (value >> (8 * i)) & 255U;
+      hash *= 1099511628211ULL;
+    }
+  };
+  integer(1, 4);
+  integer(std::bit_cast<std::uint64_t>(duration_), 8);
+  integer(keys_.size(), 4);
+  for (const auto &key : keys_) {
+    integer(std::bit_cast<std::uint64_t>(key.seconds == 0 ? 0.0 : key.seconds), 8);
+    for (float v : {key.translation.x, key.translation.y, key.translation.z})
+      integer(std::bit_cast<std::uint32_t>(v == 0 ? 0.F : v), 4);
+  }
+  return hash;
+}
 namespace {
 bool Finite(math::Vector3 v) {
   return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z);
@@ -26,6 +47,28 @@ bool RootTranslationTrack::Build(double duration, std::span<const RootTranslatio
   keys_ = std::move(owned);
   duration_ = duration;
   return true;
+}
+
+bool RootTranslationTrack::BuildFromPoseStorage(double duration,
+                                                const AnimationPoseStorage &poses) {
+  if (!std::isfinite(duration) || duration < 1e-6 || duration > 86400 || !poses.JointCount() ||
+      !poses.FrameCount() || poses.FrameCount() > MaximumKeys)
+    return false;
+  std::vector<RootTranslationKey> keys;
+  keys.reserve(std::max<std::size_t>(2, poses.FrameCount()));
+  for (std::uint32_t frame = 0; frame < poses.FrameCount(); ++frame) {
+    const auto sampled = poses.Sample(frame);
+    if (!sampled || sampled->empty())
+      return false;
+    const double time = frame == 0 ? 0
+                        : frame + 1 == poses.FrameCount()
+                            ? duration
+                            : duration * (double(frame) / (poses.FrameCount() - 1));
+    keys.push_back({time, sampled->front().translation});
+  }
+  if (keys.size() == 1)
+    keys.push_back({duration, keys.front().translation});
+  return Build(duration, keys);
 }
 
 std::array<long double, 3> RootTranslationTrack::At(long double seconds) const {

@@ -343,3 +343,28 @@ all seven cases including both feedback barrier modes and Node/Feedback/Node. Fi
 local and hosted validation remains required. Physical performance and full V2-GFX gates stay open.
 
 The integrated final local gate passes Development223/223,zero failures/skips (130.05s), Shipping Minimal/Monolithic/LTO, and Khronos object/synchronization19/19 (10.18s),41 confirmed layer insertions with zero Validation Error/VUID/SYNC-HAZARD markers. Actual feedback SDK helper and Windows-conditional preview test syntax pass with warnings-as-errors; documentation/workflow16/16 and guarded cleanup27/27 pass. Hosted Windows runtime readiness and all final-head CI checks remain required before merge.
+
+> **✅ Owned deferred native command submission — selected cloud reference accepted:**
+> Explicit default-off RHI admission transfers up to64 command lists into fixed completion-owned
+> storage, polls actual Vulkan fences/D3D12 queue fences/Metal command buffers, and collects commands
+> only after completion. Legacy borrowed Submit stays synchronous. GPU skinning, compressed pose
+> sampling and synchronized five-stage frames use the owning path only on admitted devices; their
+> result owners collect commands before releasing assets. Pre-accept refusal and accepted-uncertain
+> pin/drain remain distinct. See [contract and validation](../../Tests/Renderer/owned-submission-validation.md).
+> Manual Action `47409071444` at `93fdb93c` passed270 regular plus90 focused executions,
+>360 total, zero selected skips/failures/errors; ten source-bound ZIP/JUnit/SDK/shader/ownership
+> identities were independently verified. Native Vulkan/DX12 outputs
+> and macOS compilation/offline Metal are separate evidence. Full parallel recording, graph-owned
+> asynchronous retirement, queue-family/timeline/aliasing integration and physical/full gates stay open.
+
+> **✅ Owned deferred RenderGraph completion — selected cloud reference accepted:**
+> Explicit ExecuteDeferred returns a move-only owner for final-cohort completion and graph-created
+> textures. It joins all recording jobs, uses admitted RHI SubmitOwned, waits once before successor
+> callbacks, caps cohorts at64 and collects commands before transient release. Legacy Execute stays
+> synchronous. Graph/pool teardown, move/retry/destructor/quarantine and cancellation/error lifetimes
+> have dedicated portable contracts; actual graphics pixels and Compute/WAW/Indirect CPU-oracle
+> paths passed276 regular plus116 focused executions (392 total) at `0669544a` in manual
+> Action `47415352226`, zero selected skips/failures/errors. Ten actual ZIP/source/recipe/JUnit/SDK/
+> shader/native/model identities were independently verified. See
+> [contract/native validation](../../Tests/Renderer/deferred-graph-validation.md). Physical/Metal-device,
+> native queue-family/timeline/aliasing, performance and full parallel/V2-GFX acceptance stay open.

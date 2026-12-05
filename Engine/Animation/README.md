@@ -172,9 +172,8 @@ cycle positions are not accumulated; work is two binary searches, independent of
 The caller owns the authoritative clock, seeks/reverse-play policy, and conversion from clip axes
 to world axes. First bootstrap `CharacterPoseRuntime` with zero time, then supply each extracted
 world displacement once to its `Update` and the character motor. Seek/teleport/reactivation starts
-a new interval and resets visible history; the curve has no mutable sampling cursor. It neither
-extracts translation from compressed pose roots nor implements root rotation, motion warping,
-collision feedback, clip events, serialization/cooking or GPU work. Objects are caller-owned and
+a new interval and resets visible history; the curve has no mutable sampling cursor. Explicit compressed extraction is described below; the ordinary Build path never infers a pose source.
+Root rotation, collision feedback, clip events, serialization/cooking and GPU work remain separate. Objects are caller-owned and
 externally synchronized. `animation.v2_m8_root_translation_track` passed the selected Linux
 Modular/Monolithic native profiles on main `6401bd55`, including the optional translation-window
 cases below; see [acceptance scope](../../Tests/Animation/root-translation-validation.md).
@@ -197,8 +196,36 @@ synchronized and has no advancing cursor, transform mutation, callbacks or I/O. 
 remain frozen until a successful rebind; the caller owns interruption continuity and resets.
 Feed its world delta through the same bootstrapped character consumer/motor path. The ideal
 uncollided trajectory reaches the target; collision-limited actual movement remains authoritative.
-Rotation-track warping, moving-target tracking, collision adaptation, compressed root extraction,
+Rotation-track warping, moving-target tracking, collision adaptation, compressed root rotation extraction,
 production graph/event/cook integration and complete Motion Warping acceptance remain open.
+
+`RootTranslationWarp::Retarget(seconds, actual_world_position, new_world_target)` explicitly
+replaces only the remaining translation window, retaining its original deadline and yaw. The
+anchors are copied double-precision XYZ values; absolute world placement is never narrowed to
+float. At the supplied time, the previous correction derivative becomes the new cubic Hermite
+starting tangent. The new correction starts at zero, ends at the difference between desired and
+remaining rotated authored displacement, and has zero added velocity at the deadline. Retarget emits no
+instantaneous displacement; requested correction velocity remains continuous across repeated target
+updates. Absolute anchor correspondence remains a host assertion; authored curve
+key velocity discontinuities, actual collision velocity, acceleration and jerk remain unaffected.
+
+Retarget is caller-driven, synchronous and externally serialized with sampling. It accepts only
+finite times in the current window [start,deadline), finite anchors/coefficients and a remaining
+endpoint displacement representable by the float root-motion channel. Failure preserves the old
+binding, including allocation exceptions. Each accepted call copies the owned curve (up to 4096 keys);
+its admission samples the remaining interval with the existing binary-search bound. Interior
+displacement overflow remains a sampling refusal. Success retires earlier sampling/seek times and replaces the owning curve state; a fresh
+Bind restores older intervals and zero initial tangent. The window cannot extend, reverse or reset
+its deadline. Same-time updates retain the tangent and replace the target without accumulating
+old errors. The host supplies actual placement for collision rebasing, target cadence and speed/
+acceleration limits. Neither a target tracker nor automatic obstacle avoidance is inferred.
+C++ object layout changes require a rebuild; NPS1 bytes and the stable C ABI remain unchanged.
+[Retarget/actual motor validation](../../Tests/Runtime/retargeted-character-runtime-validation.md)
+passed ✅ both selected Linux client link modes at `d2ed047e` in
+[manual Cloud Action 47311977574](https://github.com/jimlee1972/Nexora/actions/runs/47311977574); all four profiles passed 194 required
+executions with zero skips/failures/errors. See the
+[source-bound receipt](../../Tests/Hardening/retargeted-warp-native-acceptance-2026-12-04.json).
+Full production/rotation/GPU warping and graph/event/cook gates remain open.
 
 `animation.v2_m8_character_pose_runtime` checks residual history, moving target velocities,
 interruption, pi policy, matrix pivots, identity, overflow and reset rejection. The explicit
@@ -237,11 +264,197 @@ preservation, aggregate sample budgets, finite extremes, and retarget consumptio
 references, short-arc and antipodal rotations, moving target and compressed-graph consumption,
 pause/partition/deadline behavior, transactional rejection, numeric extremes and joint budgets.
 See [inertial blend acceptance](../../Tests/Animation/inertial-blend-acceptance.md).
-`build.animation_profiles` inspects all seven Animation implementation sources, the optional
+`build.animation_profiles` inspects all eight Animation implementation sources, the optional
 AnimationIntegration source and actual dependency/stripping graphs in eight profiles. Acceptance is limited to compressed storage,
 explicit local retargeting, portable marker synchronization, and synchronized compressed TRS
 blending. See [TRS graph acceptance](../../Tests/Animation/pose-graph-acceptance.md).
-GPU skinning/sampling, motion
+Full production GPU skinning/pose sampling, motion
 warping, production state-machine/event adapters, clip root-motion extraction, marker authoring/editor/cook integration,
-and Motion Matching remain open;
+and full production Motion Matching remain open;
 V2-M8 and overall V2 completion are not claimed. See [marker synchronization acceptance](../../Tests/Animation/sync-group-acceptance.md).
+
+
+The optional higher-level [CPU MotionMatching owner](../MotionMatching/README.md) now composes
+this compressed sampling/history/palette path with PoseSearch selection, bounded playback policy
+and independent root intervals. Animation retains its Foundation-only boundary and no Runtime or
+PoseSearch dependency. ✅ [Native selection/playback/motor validation](../../Tests/MotionMatching/motion-matching-validation.md)
+passed both selected Linux client link modes; full production Motion Matching/GPU/authoring/event gates remain open.
+
+
+The optional higher-level [GpuSkinning](../GpuSkinning/README.md) now packs CharacterPoseRuntime
+palettes and explicit mesh influences into a bounded native compute pass with inverse-transpose
+normals and owning GPU output. Animation remains Foundation-only; authored root motion and gameplay
+authority stay separate. ✅ [Native validation](../../Tests/GpuSkinning/gpu-skinning-validation.md)
+passed four Vulkan/DX12 software profiles; two macOS profiles passed C++/offline Metal compilation. GPU pose sampling, general rendering/cook/authoring and full V2-M8 remain open.
+
+The optional [compressed local GPU sampler](../GpuSkinning/README.md#compressed-local-pose-sampling)
+now selects two unchanged NPS1 samples and decodes/interpolates TRS in native compute, retaining
+Animation's Foundation-only boundary. Its output owns a local-pose GPU buffer; hierarchy/palette,
+blending/history/graph/root-motion authority do not move implicitly. [Native CPU-oracle validation](../../Tests/GpuSkinning/pose-sampling-validation.md)
+passed ✅ four Vulkan/DX12 software profiles and two macOS C++/offline Metal profiles at `81356b76`
+in [manual Cloud Action 47348668579](https://github.com/jimlee1972/Nexora/actions/runs/47348668579),274 required executions with zero selected skips/failures/errors.
+Physical/Metal device/performance, general GPU animation integration and full V2-M8 remain open.
+
+The optional [GPU hierarchy/deformation chain](../GpuSkinning/README.md#gpu-sampled-hierarchy-deformation)
+now consumes actual GPU sampled local TRS and authored static inverse binds, producing hierarchy,
+normal palettes and skinned vertices with explicit native buffer barriers and no production CPU
+readback. Its explicit root translation preserves this CPU owner's in-place policy; gameplay/root
+motion, history/blend/graph authority remain separate. [Native CPU-oracle validation](../../Tests/GpuSkinning/animated-skinning-validation.md)
+passed ✅ four Vulkan/DX12 software profiles and two macOS C++/offline Metal profiles at `618845e2`
+in [manual Cloud Action 47353748438](https://github.com/jimlee1972/Nexora/actions/runs/47353748438),286 required executions with zero selected skips/failures/errors.
+Physical/Metal-device/performance, general animation/draw/cook and full V2-M8 remain open.
+
+The optional [masked two-pose GPU blend](../GpuSkinning/README.md#masked-two-pose-gpu-blending)
+now linearly blends translation/positive scale and uses the two-way weighted nlerp rotation family
+before GPU hierarchy/normal/deformation. Exact effective endpoints preserve selected GPU pose bits.
+This does not port SynchronizedPoseGraph's multiway leader/marker/clocks or this layer's inertial
+history/root-motion authority. [Actual native CPU/endpoint/vertex validation](../../Tests/GpuSkinning/pose-blending-validation.md)
+passed ✅ four Vulkan/DX12 software and two macOS C++/offline Metal profiles at `7a88a944` in
+[manual Cloud Action 47360616659](https://github.com/jimlee1972/Nexora/actions/runs/47360616659),298 required executions, zero selected skips/failures/errors.
+Full graph/retarget/additive/physical/Metal-device/performance and V2-M8 remain open.
+
+
+Optional [synchronized GPU playback](../GpuSkinning/README.md#synchronized-two-clip-gpu-playback)
+now consumes this layer's existing SyncGroup marker/phase/leader clocks and owning compressed
+PoseGraphClip inputs to drive the two-clip GPU sampling/blend/hierarchy/deformation chain. Animation
+remains Foundation-only; the optional consumer owns its clips/masks/clocks and publishes time only
+after successful native dispatch, without CPU pose decoding. Gameplay/history/root-motion/events
+and the general SynchronizedPoseGraph remain separate. [Native playback validation](../../Tests/GpuSkinning/synchronized-skinning-validation.md)
+passed ✅ at `4e4fa04b` in [manual Cloud Action 47365459774](https://github.com/jimlee1972/Nexora/actions/runs/47365459774),308 required executions,
+zero selected skips/failures/errors. Four software Vulkan/DX12 and two macOS C++/offline Metal
+profiles passed; full graph/retarget/additive/physical/Metal-device/performance and V2-M8 remain open.
+
+
+The optional higher-level [MotionMatchingIntegration owner](../MotionMatchingIntegration/README.md)
+composes existing compressed playback/history with actual Runtime root-authority motor/collision
+and explicit streamed holds, without adding an Animation dependency. Its
+[cloud validation](../../Tests/MotionMatching/character-runtime-validation.md) passed ✅ at `2e42e955`
+in [manual Action 47389288701](https://github.com/jimlee1972/Nexora/actions/runs/47389288701):260 required executions, zero selected skips/failures/errors.
+Production graph/event/cook, root orientation/warping, GPU quality/devices and full V2-M8 stay open.
+
+
+## Bounded authored clip events
+
+`ClipEventTrack` owns up to4,096 keys with unique nonzero uint64 key IDs and opaque uint64 payloads.
+IDs identify authored keys, not event types; multiple keys may carry the same payload. Build copies
+input, canonicalizes signed zero and sorts by local seconds then key ID. Duration has the same
+1e-6–86400s bounds as RootTranslationTrack. All times are finite and nonnegative; looping keys must
+be strictly before duration, while nonloop keys may equal it. Invalid rebuild or allocation failure
+preserves the old track. Empty built tracks are valid and differ from unbuilt duration0.
+
+`Collect(begin,end,maximum_events=256)` returns owning records only for `(begin,end]`. Begin is a
+normalized local time:0<=begin<duration for loops,0<=begin<=duration otherwise. End is finite, at
+least begin, at most duration for nonloops or duration*1,000,000 for loops. Nonloops do not silently
+clamp. Output cap must be1–4,096. Loop zero keys occur at the next crossed seam; no event occurs at
+the starting point, bootstrap or an unchanged clock. Occurrences follow cycle, authored time then
+key-ID order. Timestamp comparisons use double `fma(cycle,duration,key.seconds)`; elapsed_seconds is
+that value minus begin. Boundary division is checked against those actual occurrence timestamps.
+Cycle is relative to this interval's normalized begin, not a persistent playback epoch.
+
+Collection pre-counts bounded output before allocation or iteration of full cycles; exceeding the
+cap rejects the entire collection with nullopt and never truncates a prefix. At most two partial
+cycles plus the output-bounded full-cycle keys are visited. Empty million-cycle intervals return
+without a per-cycle loop. Results retain copied ID/payload/local time/elapsed/cycle values beyond
+source mutation/destruction. The class has no clock cursor, event callback, actor mutation, jobs,
+I/O or gameplay authority. Methods and borrowed inputs are caller-serialized; allocation exceptions
+propagate. Copy owns its data. There is no new dependency, SDK, file format or stable C ABI.
+
+Optional MotionMatching tracks derive events from the selected accepted pose/root interval. The
+Runtime owner stages their publication with actual collision/motor and suppresses repeated hold
+packets; gameplay owns dispatch and uses frame tick/generation/clip/key/cycle for consumption policy.
+[Native cloud validation](../../Tests/Animation/clip-events-validation.md) passed ✅ at `19de0903`
+in [manual Cloud Action 47396559981](https://github.com/jimlee1972/Nexora/actions/runs/47396559981):268 required executions, zero selected skips/failures/errors.
+The [source-bound receipt](../../Tests/Hardening/clip-events-native-acceptance-2026-12-04.json) retains four successful jobs and
+independently verified ZIP/source/recipe/JUnit/SDK/stripping identities. Production state/graph/event dispatch/cook/catalogs, reverse events, GPU
+gameplay authority, devices/quality and full V2-M8 stay open.
+
+## Bounded masked additive CPU pose layers
+
+`AdditivePoseMixer` binds a nonzero caller-authored skeleton identity and1..16 layers in explicit
+composition order. Each layer owns a unique nonzero ID, unchanged compressed AnimationPoseStorage,
+a complete same-order reference TRS pose, and an optional per-joint mask. Empty masks mean one;
+otherwise exactly1..512 matching joints with finite mask values in[0,1] are required. All clips,
+references and masks are copied before binding publication. Up to1,048,576 aggregate stored joint
+samples are admitted. Invalid binds retain the old binding; allocation exceptions occur before
+publication. Copies own independent data, copy assignment stages first, and moves leave the source
+unbound. Skeleton identity, joint ordering and reference-pose correspondence remain host assertions.
+
+Evaluate consumes a finite valid base pose plus up to16 unique layer sample records. Records give
+ID, fractional frame coordinate in[0,FrameCount-1], and finite weight in[0,1]. Unknown/duplicate IDs,
+wrong skeleton/counts or invalid coordinates/weights refuse even at zero weight. Unlisted layers
+are inactive. Record order cannot reorder the authored layer list; local rotations need not
+commute. Base/reference/sample TRS require finite values, strictly positive scales and quaternion
+norm>1e-12. Results own normalized canonical poses; quaternion sign uses positive first nonzero
+W,Z,Y,X component, including the principal rotation's exact pi tie.
+
+For each joint, effective weight is layer weight times mask. Translation adds weight*(sample-ref).
+A fixed five-term compensated product/sum expansion preserves small values when large anchors
+cancel. Parent-local rotation left-composes the shortest principal power of sample*inverse(ref)
+onto the current base. Scale multiplies by the weighted sample/reference ratio using logarithms;
+identity and exact replacement scale anchors bypass avoidable endpoint rounding. Every layer's
+intermediate pose must remain finite/float-representable with positive reconstructed scales; an
+invalid/overflowing/collapsed result rejects the entire output rather than truncating layers. Zero
+mask/weight passes base translation/scale through unchanged. Float output rounding still applies.
+Principal rotation branches are explicit; no temporal angle unwrapping, joint limits or monotonic
+visual path guarantee is inferred. Large rotation deltas, layer order and masks are authored policy.
+
+The mixer has no cursor, playback clock, jobs, callbacks, root extraction, events, hierarchy or
+Runtime dependency. Evaluate is const over immutable bound assets; concurrent readers require
+external exclusion from Bind/assignment/destruction. Allocation and sampling are bounded by the
+configured layers/joints, not a hard wall-time guarantee. Feed the resulting local pose into the
+existing CharacterPoseRuntime or optional WarpedCharacterRuntime before history/inertial and
+matrix evaluation. BeginTransition targets, including previous target history, must use the same
+layered target policy. CharacterPoseRuntime still locks root translation to its bound anchor;
+authored root displacement passes through the one existing motor independently of visual layers.
+
+[Additive/native character validation](../../Tests/Animation/additive-pose-validation.md) passed ✅280
+required executions at `504f588e` in [manual Action 47423679904](https://github.com/jimlee1972/Nexora/actions/runs/47423679904), zero selected skips/failures/
+errors. The [source-bound receipt](../../Tests/Hardening/masked-additive-pose-native-acceptance-2026-12-04.json) retains four successful jobs,
+eight selected source hashes and independently verified ZIP/source/recipe/JUnit/SDK/proof identities. All four profiles require actual nine-source/
+eight-profile Foundation-only Animation graphs and stripped target evidence; only enabled clients
+execute additive/motor code. NPS1 bytes, prior APIs and the stable C ABI are unchanged. GPU additive,
+production state-machine/clock/event/cook/authoring integration, device/performance and full M8 gates
+remain open. This does not extend the separate256-joint GPU blending ABI.
+
+
+## Compressed root translation extraction
+
+`RootTranslationTrack::BuildFromPoseStorage(duration, poses)` explicitly derives an owning track
+from joint-zero translations in an admitted NPS1 pose storage. Uniform frames include both clip
+endpoints. Two or more frames produce one key per frame; a single frame produces two identical
+endpoint keys and zero displacement. The source has no frame-rate metadata: the caller supplies
+the same finite 1e-6..86400-second duration used by its visual consumer. Joint-zero identity,
+clip units/axes, authored seam quality and skeleton correspondence remain caller assertions.
+
+The method decodes the actual quantized integer frames through the existing CPU sampler, then
+uses the existing piecewise-linear track and unwrapped-loop displacement contract. It never
+subtracts a compressed absolute origin into actor placement, changes source bytes, resamples the
+source to a different rate, extracts root rotation/scale or derives displacement from corrected
+visual pose history. Complete-cycle deltas remain end-minus-start and the existing one-million-
+cycle/output-finiteness guards apply. The resulting track feeds existing translation warps or
+an explicitly selected character root authority without another sampling cursor or movement owner.
+
+Failed admission preserves the old track. Allocation exceptions propagate before publication.
+This is allocating Bind-time CPU preparation: up to 4096 compressed frames, 512 joints and the
+existing 1,048,576-sample source bound; the sampler decodes all joints for each integer frame.
+Temporary sampled vectors and staged/existing key storage are additional memory. It adds no
+module/SDK/dependency, serialized NPS1/curve format or stable C ABI change. Existing callers need
+no behavioral opt-in; public C++ consumers rebuild for the added method/clip source field.
+
+[Compressed extraction and real character validation](../../Tests/Animation/compressed-root-validation.md)
+passed ✅ 596 required executions at `3f511c21` in
+[manual Action 47505459492](https://github.com/jimlee1972/Nexora/actions/runs/47505459492), 384 regular plus 212 focused, zero selected skips/failures/errors.
+Both Linux clients executed actual extraction/character replay; both headless profiles retained
+Animation stripping and all four passed eight configured profile graphs. Existing GPU regressions
+and macOS compilation/offline Metal passed separately. The
+[source-bound receipt](../../Tests/Hardening/compressed-root-native-acceptance-2026-12-05.json) retains ten independently verified artifact identities
+and 121 canonical source hashes (20 extraction inputs). Root rotation/rotational warping, reverse policy,
+authoring/cook, GPU root extraction, physical/performance and full V2-M8 remain open.
+
+
+`RootTranslationTrack::Fingerprint()` supplies canonical v1 little-endian FNV-1a64 identity of
+owned duration/keys (signed zero normalized), or0 when unbuilt. It allocates nothing and retains no
+source data; it uses the same caller serialization as the track. The optional higher-level
+[feature packet](../../Tests/MotionMatching/feature-packet-validation.md) uses it for compatibility,
+without changing NPS1, curve interpolation or adding authentication. Packet CPU/source/process regression passed ✅ 640 total required executions at `58960fe6`
+in [manual Action 47512838567](https://github.com/jimlee1972/Nexora/actions/runs/47512838567); device/performance and full V2-M8 remain open.

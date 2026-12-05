@@ -16,6 +16,33 @@ nexora_apply_defaults(NexoraNavMeshStreamingTests)
 add_test(NAME ai.navmesh_streaming COMMAND NexoraNavMeshStreamingTests)
 set_tests_properties(ai.navmesh_streaming PROPERTIES TIMEOUT 45)
 
+add_executable(NexoraNavMeshFunnelTests NavMeshFunnelTests.cpp)
+target_link_libraries(NexoraNavMeshFunnelTests PRIVATE Nexora::AI)
+nexora_apply_defaults(NexoraNavMeshFunnelTests)
+add_test(NAME ai.navmesh_funnel COMMAND NexoraNavMeshFunnelTests)
+set_tests_properties(ai.navmesh_funnel PROPERTIES TIMEOUT 45)
+
+add_executable(NexoraNavMeshOffMeshTests NavMeshOffMeshTests.cpp)
+target_link_libraries(NexoraNavMeshOffMeshTests PRIVATE Nexora::AI)
+nexora_apply_defaults(NexoraNavMeshOffMeshTests)
+add_test(NAME ai.navmesh_offmesh_links COMMAND NexoraNavMeshOffMeshTests)
+set_tests_properties(ai.navmesh_offmesh_links PROPERTIES TIMEOUT 45)
+
+add_executable(NexoraTraversalPolicyTests TraversalPolicyTests.cpp)
+target_link_libraries(NexoraTraversalPolicyTests PRIVATE Nexora::AI)
+nexora_apply_defaults(NexoraTraversalPolicyTests)
+add_test(NAME ai.navigation_traversal_policy COMMAND NexoraTraversalPolicyTests)
+set_tests_properties(ai.navigation_traversal_policy PROPERTIES TIMEOUT 45)
+add_executable(NexoraNavMeshBlockerTests NavMeshBlockerTests.cpp)
+target_link_libraries(NexoraNavMeshBlockerTests PRIVATE Nexora::AI)
+nexora_apply_defaults(NexoraNavMeshBlockerTests)
+add_test(NAME ai.navmesh_blockers COMMAND NexoraNavMeshBlockerTests)
+set_tests_properties(ai.navmesh_blockers PROPERTIES TIMEOUT 60)
+add_test(NAME build.ai_navigation_profiles
+  COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/Tools/Build/VerifyAINavigationProfiles.py"
+    --root "${PROJECT_SOURCE_DIR}" --cmake "${CMAKE_COMMAND}")
+set_tests_properties(build.ai_navigation_profiles PROPERTIES TIMEOUT 120)
+
 add_executable(NexoraPolicyJobsTests PolicyJobsTests.cpp)
 target_link_libraries(NexoraPolicyJobsTests PRIVATE Nexora::AI)
 nexora_apply_defaults(NexoraPolicyJobsTests)

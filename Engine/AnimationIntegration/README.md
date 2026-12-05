@@ -54,3 +54,304 @@ externally synchronized, with no jobs, callbacks, I/O, borrowed actor ownership 
 This is a frozen translation-window CPU reference. Rotation curves, moving-target/collision-adaptive
 warping, compressed root extraction, production graph/event/cook, physical devices and full V2-M8
 remain open.
+
+
+## Explicit continuous translation retargeting
+
+`WarpedCharacterRuntime::Retarget(state, world_target)` copies the host's actual double-precision
+CharacterState position and target at the current accepted clip time. The host must supply the
+same actor that Tick controls and call before recording the next interval. The remaining window
+uses the Animation Hermite retarget contract, preserving requested correction velocity and its
+original deadline. No actor placement, tick identity, clock, motor or visible/inertial history is
+mutated by Retarget. Invalid/unbound/expired/retrograde or overflowing requests return false and
+retain the old target. Allocation failures propagate before publication. Calls borrow no actor
+or target storage and share the existing caller-thread/non-reentrant ownership contract.
+
+Retarget may replace the target while StreamingPending; time and placement stay frozen and the
+latest copied target applies on resume, with no elapsed hold time or queued target corrections.
+Following collision-limited movement, the host may explicitly rebase from the resolved actual
+position; future movement still passes once through the same motor/controller. Collision can
+prevent reaching the new target and never extends the deadline or teleports. The host owns
+retarget cadence and character speed/acceleration policy. This is an explicit adaptation point,
+not an automatic tracker, physics controller, root-rotation warp or navigation action executor.
+
+Earlier seeks than the latest successful retarget are refused. Rebind the original source warp
+for a new traversal/seek epoch; accepted tick identity still cannot reopen. A seek inside the
+remaining interval retains the existing zero-time-bootstrap requirement. Local roots remain in
+place and corrected visual pose history stays independent of the authored displacement.
+[Retarget/actual motor validation](../../Tests/Runtime/retargeted-character-runtime-validation.md)
+passed ✅ both selected Linux client link modes at `d2ed047e` in
+[manual Cloud Action 47311977574](https://github.com/jimlee1972/Nexora/actions/runs/47311977574); all four profiles passed 194 required
+executions with zero skips/failures/errors. See the
+[source-bound receipt](../../Tests/Hardening/retargeted-warp-native-acceptance-2026-12-04.json).
+Full production Motion Warping, rotation/GPU, graph/event/cook and devices remain open.
+
+## Additive local pose input
+
+The Foundation-only AdditivePoseMixer can evaluate owned compressed overlays/reference poses and
+joint masks before the existing Tick target seam. This bridge continues owning visible/inertial
+history, CPU palettes and the one root-authority motor; the mixer introduces no actor mutation or
+clock/event authority. Supply layered targets consistently to BeginTransition and its previous-
+target history. In-place root translation, collision, streaming holds, strict tick IDs and staged
+pose/motor rollback retain their existing contracts. The independent
+[additive character validation](../../Tests/Animation/additive-pose-validation.md) passed ✅ in both
+client link modes at `504f588e` in [manual Action 47423679904](https://github.com/jimlee1972/Nexora/actions/runs/47423679904); all four profiles passed280 required
+executions, zero selected skips/failures/errors. No GPU additive, new Runtime dependency, automatic
+layer clock/state machine or physical/full M8 acceptance is claimed.
+
+## Owned authored clip playback
+
+`AuthoredCharacterPlayer` owns explicit gameplay-selected clip playback in this existing optional
+bridge. It adds no Runtime-to-Animation dependency, module/feature option or stable C ABI. Bind
+requires a strictly increasing nonzero catalog generation and copies1..64 uniquely identified
+compressed clips sharing the bound1..512 joint order. Aggregate samples are at most1,048,576;
+aggregate authored event keys are at most65,536. Clip durations are finite1e-6..86400 seconds.
+Optional root/event tracks must match that exact duration; event looping must also match. Missing
+root under the default SeparateTrack source means zero displacement; missing events means an empty packet. Skeleton identity, units,
+hierarchy/inverse-bind correctness and pose/root/event correspondence remain authoring assertions.
+Invalid Bind preserves the entire old playback; allocation exceptions propagate before publication.
+
+The immutable catalog is private and shared by Clone; each clone separately owns pose/history,
+clock, motor, retained visual sample and accepted tick. Sources and the original player can be
+released or reset without affecting a clone. Clone allocates O(joints) mutable copies without
+copying clip payloads; Bind copies all clip payloads. Move leaves a safely unbound source. Each
+owner and its host actor require external serialization; immutable catalogs may be read across
+independently synchronized clones. There are no jobs, callbacks, I/O, waits or GPU operations.
+
+Tick validates the complete `AuthoredClipCommand` even when unchanged or held. The game supplies a
+nonzero clip ID, valid start in[0,duration) for loops or[0,duration] for nonloops, finite transition
+seconds in[0,60], and explicit restart flag. A different clip or restart selects the start time;
+repeating the same clip without restart keeps its clock. Loop phases wrap; nonloops clamp and
+retain their terminal pose/completed state. Uniform compressed frames include the authored endpoint.
+Seam continuity is authored, not synthesized. Tick seconds are finite[0,maximum_step_seconds], with
+a configurable maximum in[1e-6,1]. A positive increment lost to clock precision refuses rather than
+consuming time; a completed nonloop may remain at its endpoint while visual correction decays.
+
+Switching with a positive transition starts correction from the last visible pose, including
+interruptions. The incoming clip is sampled at the new start and backward by the last positive
+visible interval: looping prehistory wraps and nonlooping prehistory clamps to zero. Existing
+CharacterPoseRuntime estimates residual TRS velocity and applies its principal-pi policy. Without
+valid visible history it uses zero residual velocity. Outgoing clips are not sampled again.
+A zero transition snaps and discards visual correction/history. Visual inertial time uses the actual
+Tick delta even when a nonloop reaches its endpoint. Commands do not evaluate automatic state
+conditions, blend trees, marker synchronization or additive layer clocks.
+
+Root/event authority uses only the newly selected incoming interval `(start,end]`, separately from
+corrected visuals. Optional authored root extraction is yaw-rotated around+Y and passed once to the
+actual StandardCharacterMotor, with caller-supplied external velocity and real collision/ground
+resolution. Curve origins are not added at loop seams or state switches. `pose.root_motion` stays
+zero; `world_root_motion` is an owning diagnostic of motion already submitted, excluding external
+velocity. Use the resolved movement/actor state; do not apply it again. Snap transitions still apply
+their accepted root interval. Collision may shorten movement without replaying the error or changing
+the accepted clock/events. No gravity or automatic yaw/rotation-track policy is introduced.
+
+Events are owning ClipEventOccurrence packets for the selected accepted interval; payload/key IDs
+retain their track meaning and the frame identifies their clip. Start/seek/zero-time samples never
+invent entry events. Loop zero keys fire only at crossed seams; nonloop endpoint events fire once.
+Occurrence cycle indices are relative to this accepted interval, not a persistent playback epoch;
+use the frame tick/clip together with authored key IDs when consuming packets. The configured
+output quota is1..4096 (default256), with existing per-interval million-cycle track limits;
+quota or numeric refusal rejects the entire tick without truncation. The host dispatches callbacks
+only after accepting the returned packet. This adds no event schema, dispatcher or cook format.
+
+First Bind, Seek and Reset require a ready zero-time bootstrap. Reset clears selection/history;
+Seek validates the current clip time, clears history and emits no skipped root/events. Neither resets
+accepted tick identity; Bind also preserves it. Accepted ticks strictly increase, including holds.
+A hold needs an existing visible sample, validates but does not queue/apply the requested selection,
+consumes the tick, clears actor/motor velocity and returns StreamingPending with old clock/pose and
+empty root/events. Resume consumes only its new interval. The host must resubmit any desired switch.
+Ready zero-time updates leave actor placement unchanged. Actor teleport/reactivation remains explicit.
+
+Tick stages mutable owner/actor, pose/palette, root/events and retained output allocations before
+publication. Invalid metadata, event quotas, TRS/palette or motor overflow and allocation exceptions
+preserve selection, clock, correction/history, actor, events and last accepted tick. A valid retry
+may use that same unconsumed tick. This synchronous path copies bounded mutable history/output each
+tick; it is not an allocation-free realtime claim. [Native validation](../../Tests/Runtime/authored-character-player-validation.md) passed ✅286 required
+executions at `026e1a3f` in [manual Action 47436143846](https://github.com/jimlee1972/Nexora/actions/runs/47436143846), zero selected skips/failures/errors. The
+[source-bound receipt](../../Tests/Hardening/authored-character-native-acceptance-2026-12-04.json) retains four independently verified ZIP/source/
+recipe/JUnit/SDK/proof identities and nine selected input hashes.
+Physical platforms, automatic graph/state conditions, retarget/additive/sync adapters, GPU/history
+integration, content authoring/cook and complete V2-M8 remain open.
+
+## Typed automatic character state transitions
+
+`AuthoredCharacterStateMachine` wraps the existing AuthoredCharacterPlayer in the same optional
+module. Bind owns a numeric-ID CharacterAnimationProgram:1..64 states,0..64 parameters,0..256
+transitions and0..8 AND conditions per transition. Each state maps to an admitted authored clip
+and valid entry time. IDs are nonzero/unique within each table; input order does not select winners.
+Bind canonicalizes tables, resolves state/parameter IDs to indices and sorts edges by descending
+signed priority then ascending transition ID, without negating extreme priorities. Conditions
+perform no runtime string/name lookup, callbacks or graph-object interpretation. Clip/catalog
+admission, increasing generation and skeleton/pose/root/event assertions remain the player's contract.
+
+Parameter values are a closed variant of Bool, finite double Float, exact signed Int64 or a Trigger
+latch. Setters/getters require an existing matching type; no Bool/numeric or Float/Int coercion occurs.
+NaN/infinity refuses without replacing old input; Float signed zero canonicalizes. Int64 compares
+exactly beyond2^53 and at both extrema without subtraction or conversion to double. Bool conditions
+allow Equal/NotEqual; Float/Int64 allow six ordinary relational operators without epsilon. Trigger
+conditions require Triggered and an unarmed tag. Threshold variants must match parameter types.
+Authored Trigger defaults must be unarmed. FireTrigger coalesces repeated fires into one pending
+latch; ResetTrigger explicitly clears it. This is not a counted event queue.
+
+At a ready tick boundary after bootstrap, eligible edges originate in the current state, meet their
+finite minimum_state_seconds in[0,86400], satisfy optional prior nonloop completion and all typed
+conditions. Requiring completion of a looping source is rejected at Bind. Completion and minimum
+residency inspect the **previous accepted** sample/elapsed time; there is no intra-tick split or
+look-ahead. The first eligible sorted edge wins. At most one edge applies per ready tick, including
+zero-time ticks; unconditional cycles cannot create an unbounded evaluation loop. Newly entered
+states may transition only at a later tick. A chosen edge restarts its target clip at the authored
+entry even for aliases or self edges, using blend_seconds in[0,60] and the existing visible inertial
+history policy. Incoming root/events and collision authority remain entirely with the player.
+
+Only after the complete player/pose/root/events/motor tick succeeds are the new state, elapsed
+residency, playback, actor and participating Trigger latches published. Triggers referenced by the
+chosen edge consume; other pending triggers remain armed, including those on eligible losing edges.
+No transition means no trigger consumption. Repeated fires while armed do not accumulate. Palette,
+event-quota, motor, invalid-tick/math or allocation failure preserves all state, typed inputs,
+triggers, actor, clip clock and visual history. The same unconsumed tick can retry with valid inputs.
+Setters before a tick are explicit accepted host inputs; a refused tick does not undo those setters.
+
+First Bind/Reset/rebind needs the player's ready zero-time bootstrap. Bootstrap samples the initial
+state but evaluates no edges and consumes no triggers. A streaming hold consumes its tick and clears
+motor velocity while freezing graph state, residency, clip time and visual history; pending inputs/
+triggers stay available for resume. Ready state_seconds includes the full accepted Tick delta since
+entry; holds do not accrue it. Nonfinite or precision-lost positive residency increments refuse.
+Reset restores authored parameter defaults/initial state and clears trigger/history while retaining
+catalog generation and accepted tick identity. Rebind also preserves ticks and requires a newer
+generation. External actor teleport and parameter updates remain explicit host decisions.
+
+Clone shares only private immutable compiled tables/catalogs; parameters, latches, player/history,
+motor and state time copy independently. Move leaves a safe unbound source. All owner/actor mutation
+requires external serialization. Bind/Clone/Tick allocate and may propagate standard exceptions
+before publication; Tick stages O(parameters+joints) mutable copies and scans at most256×8 conditions.
+No allocation-free realtime claim, new module dependency, feature option, GPU authority or stable
+C ABI is introduced. Owning CharacterAnimationStateFrame reports state/residency/selected edge plus
+the existing already-applied playback packet. Event callbacks remain host-dispatched after success.
+
+[Typed state/native validation](../../Tests/Runtime/authored-state-machine-validation.md) passed ✅290
+required executions at `ab8faf22` in [manual Action 47440406468](https://github.com/jimlee1972/Nexora/actions/runs/47440406468), zero selected skips/failures/
+errors. The [source-bound receipt](../../Tests/Hardening/typed-character-state-native-acceptance-2026-12-04.json) retains four independently verified
+ZIP/source/recipe/JUnit/SDK/proof identities and twelve selected input hashes. Blend trees, hierarchical/any-state graphs, normalized exit phases,
+marker/additive/retarget/GPU adapters, graph compiler/serialization/cook/editor, non-Linux/physical/
+performance and full V1/V2 animation milestones remain open.
+
+## Owned masked additive layer clocks
+
+AuthoredCharacterPlayer Bind optionally owns0..16 AuthoredCharacterLayer entries in **authored
+composition order**, each with an AdditivePoseLayer compressed clip, copied reference/mask and
+finite1e-6..86400 second loop/nonloop duration. IDs are nonzero and unique within the layer table;
+base clip IDs are a separate namespace. Skeleton/joint order must match the bound base catalog.
+The shared base-plus-layer compressed sample budget is1,048,576 across all clips/layers;1..512
+joints, masks, references and TRS admission retain AdditivePoseMixer's contract. Catalog metadata
+and mixer payload are immutable and shared only among clones; per-owner layer clocks/weights/
+activity/history remain independent. Invalid Bind preserves the old generation and complete owner.
+
+The optional final Tick span supplies the complete active layer set of0..16 unique numeric IDs,
+finite weight[0,1], valid start time and explicit restart. Missing entries deactivate immediately;
+reactivation/restart begins at start_seconds and otherwise retains the previous accepted clock.
+All start fields validate even when unchanged/held. Commands may arrive in any order; composition
+and owning output always follow Bind order. Zero weight remains active and advances its clock.
+No implicit fade or layer-change transition is introduced: gameplay supplies smooth weight changes
+if needed. Base clip selection does not reset active layer clocks. Loop phases wrap; nonloops
+clamp/hold their terminal poses/completed flags. A positive increment lost to precision refuses.
+
+Layers compose sampled parent-local translation/rotation/scale before CharacterPoseRuntime's
+existing visible inertial correction and hierarchy/inverse-bind palette. During a base transition,
+incoming target and backward velocity reference sample **all current layers** at their own current
+clock and previous visible interval, using current weights, loop wrapping/nonloop clamping. A
+restart or activation changes the target immediately; base transition_seconds controls correction
+only when the base switches/restarts. No outgoing layer/clip is resampled as a new authority.
+Layers have no root tracks, events, actor mutation or motor authority. Their visual root translation
+is removed by the existing in-place pose consumer; base root/events still describe only the
+accepted incoming base interval and root motion goes once through the real collision motor.
+
+A streaming hold validates commands but freezes old active set/weights/clocks, visible correction
+and base events/root; new requests are not queued. Resume advances only its own accepted interval.
+Seek and Reset clear active layers and visual history while retaining generation/accepted tick,
+and require the existing zero-time bootstrap. Tick stages all layer clocks/output allocations,
+pose/palette, base event packet, actor/motor and history before committing. Any quota, numeric,
+palette/motor, invalid-tick or allocation refusal preserves all of them for same-tick retry.
+AuthoredCharacterStateMachine forwards the same Bind/Tick layer spans; selected state and Trigger
+latches commit only after the complete layered player succeeds. Its graph does not infer layer
+weights or activation. Returned AuthoredCharacterFrame.layers is an owning diagnostic packet.
+
+No new module, feature option, dependency or stable C ABI is introduced. Caller-thread/external
+serialization and bounded allocating Tick/Clone contracts remain unchanged. [Authored layer validation](../../Tests/Runtime/authored-character-layers-validation.md) passed ✅294
+required executions at `482f399a` in [manual Action 47444105479](https://github.com/jimlee1972/Nexora/actions/runs/47444105479), zero selected skips/failures/errors.
+The [source-bound receipt](../../Tests/Hardening/authored-layer-clocks-native-acceptance-2026-12-04.json) retains four independently verified ZIP/source/
+recipe/JUnit/SDK/proof identities and15 selected hashes, including all nine layer inputs. GPU/multiple
+GPU layers, marker synchronization, general blend graph, authoring/cook, realtime allocation,
+physical/performance and full animation milestones remain open.
+
+## Any-state interruption and normalized exit gates
+
+CharacterAnimationTransition adds an explicit State/AnyState scope. State remains the default,
+requires an existing from ID, and retains legacy local self-transition behavior. AnyState requires
+from=0 and can originate in any current state; its target cannot be the current state unless
+allow_any_state_reentry is true. Setting that reentry flag on a local edge, a nonzero AnyState
+source or an unknown scope refuses Bind. Local/global edges share the same descending signed
+priority then ascending edge-ID order; global scope has no hidden priority. Only an accepted
+winner consumes participating triggers, and an ignored global self edge consumes nothing.
+
+Optional exit_normalized_time is a finite threshold in[0,1024] on unwrapped source playback since
+entry, including authored start_seconds. Looping states can cross multiple cycles in one accepted
+tick; crossing a loop seam never loses reached progress. Once reached, the gate remains open until
+state exit/reentry/reset. It is a minimum playback-progress gate, not a recurring narrow phase
+window. Local nonloops admit at most1 and clamp at completion. A global gate above1 is ineligible
+while the current source is nonlooping; its other looping sources remain valid. Global completed
+checks similarly inspect actual current playback, so loops cannot fabricate completion. Residency
+and typed conditions remain AND requirements. Comparison uses bounded duration×threshold minus
+entry offset against elapsed time, avoiding division overflow on a long-lived state clock.
+
+All gates inspect the previous accepted sample/residency at a ready boundary. The crossing tick
+samples its current source before the next tick can select an edge; there is no look-ahead or
+intra-tick split. Bootstrap evaluates no edge; holds freeze progress and pending triggers. At most
+one edge still applies, including unconditional global/self cycles at zero time. Clone/rebind/
+reset, layer clocks, visible inertial history, incoming base root/events, real motor and all-or-
+nothing actor/state/Trigger publication retain the existing owner contract. Allocation or native
+pose/event/motor refusal cannot consume an exit or pending transition; same-tick retry is valid.
+
+[Transition policy validation](../../Tests/Runtime/animation-transition-policy-validation.md) passed ✅296
+required executions at `60206570` in [manual Action 47446689290](https://github.com/jimlee1972/Nexora/actions/runs/47446689290), zero selected skips/failures/errors.
+The [source-bound receipt](../../Tests/Hardening/animation-transition-policy-native-acceptance-2026-12-04.json) retains four independently verified ZIP/source/
+recipe/JUnit/SDK/proof identities and15 selected hashes, including all eight state inputs. Actual
+exact1,024-cycle crossings, global ordering/reentry/gates, quota/layer retry and1,024-step scalar
+state/root/pose replay passed both clients. This adds no module,
+feature, dependency, stable C ABI, normalized recurring phase window, hierarchical graph, general
+blend tree or compiler/cook/editor/device/full-animation acceptance.
+
+
+## Explicit compressed root source for authored playback
+
+`AuthoredCharacterClip::root_source` defaults to SeparateTrack, preserving optional authored root
+curves and in-place playback when no curve is supplied. Explicit CompressedPoseTranslation requires
+`root=nullopt`; unknown source values and two simultaneously supplied root authorities refuse Bind.
+The player's candidate immutable catalog derives a private joint-zero translation track through
+Animation's BuildFromPoseStorage at Bind, after ordinary pose/hierarchy/duration/budget checks.
+Failed extraction/catalog admission leaves the previous generation, clocks, motor, history, events,
+layers and accepted tick unchanged; allocations propagate before publication. The source option
+is not an implicit fallback for a missing/malformed authored curve.
+
+Derived tracks use the same duration as compressed visual sampling and are owned/shared with the
+immutable catalog, so caller bytes and original players may die while clones keep working. Existing
+sample and clip limits bound preparation; extraction decodes the admitted frames/joints synchronously
+and may allocate. The frame source field changes the C++ clip layout; rebuild consumers. No stable
+C ABI, cooked format, module, dependency, feature option or SDK is added.
+
+Tick still samples only the incoming accepted root/event interval, yaw-rotates displacement once
+and submits it through the real CharacterMotor/controller. Collision may block movement without
+replaying its error. Visual root translation stays locked in place, inertial correction and additive
+layers gain no root authority, and no root rotation is extracted. Streaming holds freeze source
+time, position/history and events without catch-up; seek/restart/reset retain zero-time bootstrap
+and strict accepted ticks. Typed state machines reuse the same player catalog rather than extracting
+again per frame. Motor/palette/event refusal remains transactional and same-tick retry is supported.
+
+[Compressed-root native/character validation](../../Tests/Animation/compressed-root-validation.md)
+passed ✅ 596 required executions at `3f511c21` in
+[manual Action 47505459492](https://github.com/jimlee1972/Nexora/actions/runs/47505459492), 384 regular plus 212 focused, zero selected skips/failures/errors.
+Both Linux clients executed actual extraction/character replay; both headless profiles retained
+Animation stripping and all four passed eight configured profile graphs. Existing GPU regressions
+and macOS compilation/offline Metal passed separately. The
+[source-bound receipt](../../Tests/Hardening/compressed-root-native-acceptance-2026-12-05.json) retains ten independently verified artifact identities
+and 121 canonical source hashes (20 extraction inputs). Rotational/production Motion Warping, reverse playback,
+authoring/cook, GPU root extraction, physical/performance and full V2-M8 remain open.

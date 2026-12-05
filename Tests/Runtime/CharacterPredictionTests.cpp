@@ -273,28 +273,29 @@ void Native(bool secure) {
             "send actual character command");
   }
   Near(p.State().position.x, 3, "six fixed-speed steps predict ahead of delayed authority");
-  CharacterState state = Initial();
-  std::uint64_t acknowledged = 0;
+  CharacterAuthorityRuntime owner;
+  Require(owner.Bind(13, Initial(), 2, .1), "native owning character authority");
+  std::uint64_t authority_tick = 0;
   auto receive = [&](std::uint64_t target) {
     until(
         [&] {
           Packet packet;
-          if (acknowledged < target && server.Poll(packet)) {
+          if (owner.LastAccepted() < target && server.Poll(packet)) {
             auto command = DecodeCharacterCommand(packet.payload);
-            Require(command && command->epoch == 13 && command->sequence == acknowledged + 1,
-                    "server validates session and contiguous command order");
-            auto result = SimulateCharacterCommand(state, *command, 0.1, authority, controller);
-            Require(result.has_value(), "authoritative real motor command");
-            state = result->state;
-            ++acknowledged;
+            Require(command.has_value(), "server decodes canonical application command");
+            const auto result = owner.Apply(*command, ++authority_tick, authority, controller, 2);
+            Require(result && result->correction.acknowledged_sequence == command->sequence,
+                    "owning authority admits and simulates actual native command");
           }
-          return acknowledged == target;
+          return owner.LastAccepted() == target;
         },
         "receive actual native commands");
   };
   receive(3);
-  auto correct = [&](std::uint64_t tick) {
-    auto wire = EncodeCharacterCorrection({13, tick, acknowledged, 2, state});
+  auto correct = [&] {
+    const auto publication = owner.Publish(++authority_tick, 2);
+    Require(publication.has_value(), "fresh owning authority publication");
+    auto wire = EncodeCharacterCorrection(*publication);
     Require(server.Send(4, ChannelSemantics::ReliableOrdered, wire),
             "send authoritative collision state");
     bool applied = false;
@@ -311,13 +312,43 @@ void Native(bool secure) {
         },
         "receive native correction");
   };
-  correct(1);
-  Require(p.Pending().size() == 3 && Same(p.State(), state),
+  correct();
+  Require(p.Pending().size() == 3 && Same(p.State(), owner.State()),
           "native correction replays unacknowledged movement against server wall");
   receive(6);
-  correct(2);
-  Require(p.Pending().empty() && Same(p.State(), state) && p.LastAcknowledged() == 6,
+  correct();
+  Require(p.Pending().empty() && Same(p.State(), owner.State()) && p.LastAcknowledged() == 6,
           "native full acknowledgement converges");
+  for (const auto sequence : {InputSequence{1}, InputSequence{8}})
+    Require(client.Send(3, ChannelSemantics::ReliableOrdered,
+                        EncodeCharacterCommand({13, sequence, 1, 0, 0})),
+            "send real application duplicate and sequence gap");
+  const auto before = EncodeCharacterCorrection(*owner.Snapshot());
+  unsigned refused = 0;
+  until(
+      [&] {
+        Packet packet;
+        if (server.Poll(packet)) {
+          const auto command = DecodeCharacterCommand(packet.payload);
+          Require(command && !owner.Apply(*command, authority_tick + 1, authority, controller, 2) &&
+                      EncodeCharacterCorrection(*owner.Snapshot()) == before,
+                  "real native application replay/gap cannot consume authority tick or state");
+          ++refused;
+        }
+        return refused == 2;
+      },
+      "receive native duplicate/gap packets");
+  const auto seventh = p.Push(0, 0, 0, authority, controller, 2);
+  Require(seventh && seventh->command.sequence == 7 &&
+              client.Send(3, ChannelSemantics::ReliableOrdered,
+                          EncodeCharacterCommand(seventh->command)),
+          "contiguous command after native refusal");
+  receive(7);
+  correct();
+  Require(p.Pending().empty() && Same(p.State(), owner.State()) && owner.LastAccepted() == 7,
+          "real transport authority recovers without a skipped command or extra simulation");
+  std::cout << "CHARACTER_AUTHORITY_NATIVE udp=" << (secure ? 0 : 1) << " dtls=" << (secure ? 1 : 0)
+            << " contiguous=1 duplicate=1 gap=1 atomic=1 same_tick=1 correction=1 convergence=1\n";
   client.Disconnect();
   server.Disconnect();
 }

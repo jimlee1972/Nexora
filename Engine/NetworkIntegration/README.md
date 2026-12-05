@@ -64,3 +64,55 @@ use real floor/wall queries, jump/gravity, streaming holds and delayed native UD
 This is state correction plus CPU re-simulation. Historical/dynamic-world rollback, Jolt rigid-body
 snapshots, cross-platform bitwise determinism, production hosting/key provisioning, non-Linux and
 physical-device acceptance remain open.
+
+
+## Owned authoritative character Runtime
+
+`CharacterAuthorityRuntime` adds caller-owned server command admission above the same stateless
+motor and existing NPC1/NPR1 codecs. It owns complete CharacterState, fixed step, application epoch,
+last accepted sequence, host tick and collision revision. Bind validates the full candidate and
+requires a strictly newer nonzero epoch, nonzero revision and fixed seconds in[1e-6,1]. Successful
+Bind explicitly resets sequence/tick/publication history; failure preserves all state. The class
+stores no borrowed command, controller, world, transport, job, client or connection pointers. Value
+copies are independent state/fence snapshots; State() is a view only until mutation/destruction.
+
+Apply accepts exactly the next contiguous command for that bound epoch and a nonzero host tick
+strictly newer than every successful Apply or Publish. It validates the existing axes/flags/sequence
+bounds, uses the actual StandardCharacterMotor/CharacterController against the supplied immutable
+physics/controller snapshot, and publishes complete state/ack/tick/revision only after success.
+Duplicate, gapped, old-epoch, malformed, same/old-tick or failed numeric simulation consumes nothing;
+a corrected call can retry that same sequence/tick. Terminal input sequence remains refused by the
+existing codec/motor contract, before wrap. Each admitted command represents exactly one fixed step;
+there is no catch-up, implicit queue, missing-input simulation or packet-driven clock.
+
+The host assigns ticks, validates peer identity/rate/budgets and chooses collision readiness and
+revision. Revisions are nonzero and may stay equal or strictly increase; older values refuse.
+The revision identifies the actual supplied world and controller configuration as a trusted host
+assertion. This owner does not inspect external resource versions or automatically coordinate
+collision/content. Unready collision is an accepted streaming hold, with ack/tick advance and no
+stance/movement/gravity query or later catch-up. Root/external-force authority remains separate.
+
+Apply returns an owning simulation frame plus matching canonical correction data. Publish(tick,
+revision) explicitly creates an initial/idle/heartbeat correction without simulating or changing
+state/ack; it advances the same tick/revision fences. An idle publication consumes that host tick,
+so Apply cannot also consume it. Snapshot() returns a by-value last correction, absent until the
+first accepted Apply/Publish of the current epoch. Resend that returned value for packet retries;
+Snapshot does not advance clocks. Initial ack0 and later fresh same-ack corrections work with the
+existing client prediction owner. A final UINT64_MAX tick/epoch is accepted and never wraps.
+
+All calls are externally serialized caller-thread work. The host owns fixed scheduling and
+per-client mapping, decoded packet admission, transport/session authentication, sending/retrying
+corrections and epoch negotiation across process restarts. No server loop, listener, transport
+polling, historical/dynamic-world rollback, mutable world ownership or new renderer-free physics
+server is implied. The existing one-source optional bridge and eight source/target stripping
+profiles remain; Network/Runtime have no reverse dependency. No module, SDK, NPC1/NPR1/Connection
+wire format or stable C ABI change; public C++ consumers rebuild.
+
+[Owned authority validation](../../Tests/Runtime/character-authority-validation.md) passed ✅672 required
+executions at `e2cc8667` in [manual Action 47525400456](https://github.com/jimlee1972/Nexora/actions/runs/47525400456) (418 regular+254 retained focused),
+zero selected skips/failures/errors. Ten artifact identities and186 canonical source hashes
+(26 authority inputs) independently verified in the [source-bound receipt](../../Tests/Hardening/character-authority-native-acceptance-2026-12-05.json). Both Linux clients passed2048-frame delayed prediction/raw motor replay,
+transactional admission/numeric failure/epoch/tick/revision limits, and actual UDP/DTLS application
+replay/gap refusal. All four regular profiles passed eight configured graph/stripping proofs.
+Focused Windows/macOS regressions have separate scope and do not execute this Runtime owner.
+Non-Linux/device, physical/production/Jolt/historical rollback and full V2-M6 remain separate.

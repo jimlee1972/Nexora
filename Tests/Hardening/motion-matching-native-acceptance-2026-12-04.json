@@ -1,0 +1,117 @@
+{
+  "run": 47270731272,
+  "source_sha": "43180c5834d5cd8d51699eefd9de52dd00e67379",
+  "recipe_sha256": "bb4047a91daf7b6944d3ed47bacf42f311da783a8742af8f32cc5387816e5a1c",
+  "configuration": "Development",
+  "verified_native_profiles": [
+    {
+      "profile": "headless",
+      "link_mode": "Modular",
+      "passed": 22,
+      "skipped": 0,
+      "failed": 0,
+      "errors": 0,
+      "artifact_id": "15811765078",
+      "artifact_zip_sha256": "1f7dd4284776610c5d886995ad1c5edc061840d376f5a6660600009435201ce2",
+      "evidence_sha256": {
+        "cloud-headless/cloud-acceptance/headless.json": "4aadb805425e1eab4386f4a9feedd0129a0d0d827ed1235545392eaae883fca8",
+        "cloud-headless/cloud-acceptance/headless.xml": "31bab9c3d5109a1bd06d43ff46dd773e18bd52773ae9f2458316f43309aa75e7",
+        "cloud-headless/cloud-acceptance/onnx-sdk.json": "d2962287db82bc3a28e9a4a316f6bee475dbf036c0f7c60526192a0dcb9cd3ec"
+      }
+    },
+    {
+      "profile": "headless",
+      "link_mode": "Monolithic",
+      "passed": 22,
+      "skipped": 0,
+      "failed": 0,
+      "errors": 0,
+      "artifact_id": "15811191290",
+      "artifact_zip_sha256": "84f4d51a5a8f792146574b173257be840afa29f31ebd26a5df320c3d66cb4ba6",
+      "evidence_sha256": {
+        "cloud-headless/cloud-acceptance/headless.json": "0f91f2f266daccbd5849e98fc02882b1417efd8688aba41b26bbf6ddde92ea9a",
+        "cloud-headless/cloud-acceptance/headless.xml": "2575c3893f3090f81330f6d3918cd60a575387f2a65e7fa7a68ba2ad4a1b7e70",
+        "cloud-headless/cloud-acceptance/onnx-sdk.json": "d2962287db82bc3a28e9a4a316f6bee475dbf036c0f7c60526192a0dcb9cd3ec"
+      }
+    },
+    {
+      "profile": "client",
+      "link_mode": "Monolithic",
+      "passed": 44,
+      "skipped": 0,
+      "failed": 0,
+      "errors": 0,
+      "artifact_id": "15811171753",
+      "artifact_zip_sha256": "0c2fb7b2ddcaec813247c6ec7680d4ecd5b528619daeef35a24236d697bad1e7",
+      "evidence_sha256": {
+        "cloud-client/cloud-acceptance/client.json": "1ab436600b25db00ac2ec6db768fe6a54a761898721e2161c235fe1dd1cc5452",
+        "cloud-client/cloud-acceptance/client.xml": "04f00acbd016519e8ef0d9a0a990a2f8691dae4a35f91f1fbafa61f8ebbbeb99",
+        "cloud-client/cloud-acceptance/onnx-sdk.json": "d2962287db82bc3a28e9a4a316f6bee475dbf036c0f7c60526192a0dcb9cd3ec",
+        "cloud-client-off/stripping.json": "73ffcf86211167a998dcfb6eb83cde991471765218451dce179818fde2c2ff03",
+        "cloud-client-off/targets.txt": "da9fafb5e53e2b9355da165a1d2680445ad5733bf6f76242ae55fcd1361896af"
+      }
+    },
+    {
+      "profile": "client",
+      "link_mode": "Modular",
+      "passed": 44,
+      "skipped": 0,
+      "failed": 0,
+      "errors": 0,
+      "artifact_id": "15810264121",
+      "artifact_zip_sha256": "09da46972a957a082f54ee6ba6e44b8b3f1419a3fecb5914443a149aeb7bbfbf",
+      "evidence_sha256": {
+        "cloud-client/cloud-acceptance/client.json": "74ab8018249635970eec82e60f1927917ac0c55bd52bba2362a055119f4ff8ff",
+        "cloud-client/cloud-acceptance/client.xml": "a4769b7961824fb39d34e41b3b5911db9df25423d77f5211dfda70a85e76e92f",
+        "cloud-client/cloud-acceptance/onnx-sdk.json": "d2962287db82bc3a28e9a4a316f6bee475dbf036c0f7c60526192a0dcb9cd3ec",
+        "cloud-client-off/stripping.json": "73ffcf86211167a998dcfb6eb83cde991471765218451dce179818fde2c2ff03",
+        "cloud-client-off/targets.txt": "b33564b5280bf9b5bc1c2a81e5a0e743b52428fbd8dc43666f4cf792bbeb9846"
+      }
+    }
+  ],
+  "total_passed": 132,
+  "full_v2_accepted": false,
+  "continuous_24h": false,
+  "non_linux_accepted": false,
+  "run_url": "https://github.com/jimlee1972/Nexora/actions/runs/47270731272",
+  "implementation_pr": "https://github.com/jimlee1972/Nexora/pull/867",
+  "onnx_sdk": {
+    "version": "1.23.2",
+    "source": "https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime/1.23.2/microsoft.ml.onnxruntime.1.23.2.nupkg",
+    "archive_sha256": "25fe172f7fcdf34f2b5b02c8b997f6b88abc282956849d4af4335af23d0c4e4a",
+    "runtime": "linux-x64-cpu",
+    "files": {
+      "include/onnxruntime_cxx_api.h": "1d19d099c8f891240a4ca2227a1d643c5ddf73968c4250bb85cd043ad7a9f297",
+      "include/onnxruntime_cxx_inline.h": "43a2853da0dd640433afea92ed350f46cd2a208790e20bccd7c7ba02f9c36116",
+      "include/onnxruntime_c_api.h": "820cc6c379d259045d96dcce9d30f2505fdb31ba526e294a283083d015914466",
+      "include/onnxruntime_ep_c_api.h": "d0b1fbec98ad50d900dcc97ca081b34df6a0b6ba70a155b36563f9fee7018340",
+      "include/onnxruntime_ep_device_ep_metadata_keys.h": "033e6371b8fe6ff486fd50a5a3844211325050bcede153adefdbf159974a83a0",
+      "include/onnxruntime_float16.h": "f6885fe69ca80eb9c46f2f0b951138bbef81646407705fdf2d6c23aa50ce632e",
+      "include/cpu_provider_factory.h": "e2f658eeace78d79a8df82f233dcdeea135db498a77766156054bfc0d1d06c21",
+      "lib/libonnxruntime.so.1": "13ab8084954fa4a47c777880180b90810d6020f021441395712b48a75b74c68b",
+      "lib/libonnxruntime_providers_shared.so": "086ec1d5388f64153d9c63470d126693db9a182c8ce236d3a1119068471b8a0d",
+      "LICENSE": "c250d6278f0b47a6439fb7592b08b58a55eb9f535aa49a1db63211c3f982b674"
+    },
+    "native_execution": false
+  },
+  "verification_scope": "four downloaded exact-source/recipe/test-name JSON+JUnit sets, actual SDK receipts and client optional-module stripping",
+  "merged_commit": "a07126bb59f87fb926ae967f442c79361bb6d826",
+  "tested_tree": "fcd610bea7371ab7d3d481461225ef8703ef3936",
+  "merged_tree_matches_tested_source": true,
+  "scope": "Linux CPU MotionMatching playback and actual Runtime palette/motor consumer in both client link modes; ten actual optional graphs in all four profiles. No GPU/device/quality/production cook/streaming/event/full V2-M8 acceptance.",
+  "run_attempt": 1,
+  "native_job_ids": {
+    "client-Modular": 144832414600,
+    "headless-Modular": 144832414780,
+    "client-Monolithic": 144832414834,
+    "headless-Monolithic": 144832414867
+  },
+  "superseded_validation": [
+    {
+      "run": 47270304066,
+      "source_sha": "76a68c14769cab23155b4411dcf4bd4b2d09d0fe",
+      "conclusion": "failure",
+      "reason": "Test consumer compile used an unqualified SkinningPalette; corrected to runtime::presentation::SkinningPalette with warnings/checks retained"
+    }
+  ]
+}

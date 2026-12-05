@@ -290,3 +290,98 @@ The Linux [continuous headless harness](../../Tools/Hardening/README.md) additio
 long-lived AI/DTLS/mapping/process-metric workload and strict uninterrupted evidence collection.
 It is unbuilt/unexecuted pending explicit manual acceptance and does not replace cross-device/fleet
 gates or claim actual 24h success.
+
+
+## Focused Linux/macOS native liveness acceptance
+
+The [cloud liveness gate](../../Tests/Network/native-udp-liveness-cloud-validation.md) retains the
+original5ms heartbeat/25ms timeout/100tick assertion and existing1ms kernel turn. Transparent native
+send observation additionally requires bounded positive ping/pong traffic in both directions,
+no application delivery and exact24/25ms silent/lost-close boundaries. Production transport,
+caller-pump deadlines, ownership and DTLS policies are unchanged. A separate unpaced diagnostic
+measures old-fixture closure/real elapsed time and never contributes to passing native test counts.
+Four isolated Linux/macOS link-mode profiles require mimalloc/OpenSSL, nineteen Core/Network cases
+plus fifty original UDP repetitions each (276), with no skips. All276 focused plus240 regular cloud
+executions passed ✅ at `b011230e` in [manual Cloud Action 47369751363](https://github.com/jimlee1972/Nexora/actions/runs/47369751363), zero selected skips/
+failures/errors. Actual macOS unpaced diagnostics reproduced `Monolithic:8/50 closures; Modular:1/50 closures`; all51 paced original UDP
+executions per native profile passed. The [source-bound receipt](../../Tests/Hardening/native-network-macos-liveness-acceptance-2026-12-04.json)
+retains eight verified successful jobs/artifacts, SDK/JUnit/raw-log/source identities and diagnostic
+measurements excluded from successful test counts. Windows, physical-device and full V2 networking/delivery gates remain open.
+
+
+## Portable native SDK and Windows cloud reference
+
+When OpenSSL DTLS is selected, CMake emits build-tree NativeDtlsSdk-<configuration>.json from the
+actual imported SSL/Crypto target files plus include directory. This supplies cross-platform SDK
+identity, including Windows import libraries; NONE/cross-compiling AUTO behavior and public ABI/
+dependencies remain unchanged. The generated file contains local SDK paths and belongs only to
+ignored build/evidence output. No source preset or runtime packaging assumption is added.
+
+The [Windows cloud gate](../../Tests/Network/native-windows-cloud-validation.md) uses configured
+CTest executable identity instead of Unix path assumptions, explicit MSVC/mimalloc/OpenSSL and
+actual Windows runtime DLL/CLI identities. All six Linux/macOS/Windows link-mode profiles retain19
+Core/Network cases and50 original UDP repetitions each, unchanged deadlines/pacing and no-skip
+policy. All414 focused plus240 regular executions passed ✅ at `e6c28004` in
+[manual Cloud Action 47374483409](https://github.com/jimlee1972/Nexora/actions/runs/47374483409),654 required executions with zero selected skips/failures/errors.
+The [source-bound receipt](../../Tests/Hardening/native-network-windows-cloud-acceptance-2026-12-04.json) retains ten actual successful jobs and
+independently verified artifact/SDK/runtime/CTest-command/source/JUnit/raw-log identities. Windows
+Modular/Monolithic each passed69 actual executions, including real IPv4/IPv6/DTLS/process/session/
+diagnostics/allocator checks and50 original UDP repeats. This accepts the bounded Windows cloud
+reference; physical-device and broader production/V2 capabilities remain open. Physical-device, hosted production,
+listener/key/PKI/NAT/physics and full V2 gates remain open.
+
+
+## Shared-port datagram routing
+
+`CreateDatagramRouter` owns one already-bound, open, ready datagram socket and its native port.
+Ownership transfers on factory rejection too. A discovered numeric IPv4/IPv6 local endpoint with
+nonzero port is required; wildcard local bind addresses remain their actual reported addresses.
+`OpenPeer` explicitly admits a canonical numeric, nonzero-port, same-family remote endpoint.
+DNS, scoped addresses, wildcard remote addresses, duplicates and capacity overflow refuse without
+publishing a partial peer. Defaults allow64 peers,64 queued packets per peer,1024 aggregate packets,
+1MiB aggregate payload bytes,1200 bytes per datagram and64 receives per Pump. Hard maxima are256,
+4096,16384,16MiB,65507 and4096 respectively; every option must be positive. Queue/endpoint bookkeeping
+and one input receive are outside the payload-byte counter, and are bounded by packet/peer limits.
+The router copies admitted packet bytes and canonical endpoints into fresh owning storage, avoiding
+retention of an input provider's oversized spare vector/string capacity.
+
+Every returned `IDatagramSocket` is already bound to the parent's one local port and pins one peer.
+Bind refuses. SendTo accepts only that canonical peer and configured MTU, forwards one immediate
+physical send and returns actual backpressure; it adds no outgoing retry queue. Existing UDP/DTLS
+layers retain retry/handshake policy. LocalEndpoint/IsReady reflect active parent/peer state; Poll
+transfers a complete owning datagram in peer FIFO order and leaves its output unchanged on refusal.
+A child Advance does no shared IO. The host calls `router.Pump(now)` explicitly, then advances its
+peer transports/connections. One Pump clamps caller time, advances the physical provider once and
+consumes at most its configured datagram budget, including invalid/unknown/oversized/full drops.
+Unknown sources never allocate peers. Admission requires only endpoint identity; the existing DTLS
+layer supplies cryptographic authentication when requested. Queue admission drops newest input on
+per-peer/global packet or aggregate-byte pressure. Empty datagrams consume packet quota. Counters
+saturate at uint64 max; live peer/packet/payload-byte counts remain exact.
+
+Close/destruction of a child or RemovePeer releases only that peer's queue and admission slot.
+Old children stay closed after explicit endpoint re-admission; their later Close cannot remove the
+replacement. Already queued packets are retired on removal. The router adds no wire epochs, so old
+packets still in the OS/network can reach a newly admitted endpoint; existing Connection nonce pairs
+and DTLS session/replay policy retain that responsibility. Root Close/destruction invalidates every
+child, frees all owned queues and closes the physical socket. Children use weak parent ownership
+and cannot keep the OS port alive. Physical closure is observed by IsOpen and the next Pump releases
+queues; closure during Pump also retires them. Objects are caller-serialized/non-reentrant; transferred
+physical socket state is exclusively owned by the router. Network code outlives parent/children.
+Allocation errors propagate without changing already-owned queues/live quota counters; the consumed
+current UDP input may be lost. No callbacks, internal workers, new module dependency, wire format,
+existing socket vtable or stable C ABI change is added.
+
+The [shared-port validation](../../Tests/Network/datagram-router-validation.md) passed ✅ at
+`c98e9d54` in [manual Cloud Action 47384498945](https://github.com/jimlee1972/Nexora/actions/runs/47384498945):252 regular and432 focused executions,
+684 total with zero selected skips/failures/errors. The [source-bound receipt](../../Tests/Hardening/datagram-router-native-acceptance-2026-12-04.json)
+retains all ten successful jobs and independently verified ZIP/JUnit/log/SDK/source/proof identities. It covers actual three-peer shared-port IPv4/
+IPv6 UDP/DTLS plus independent four-process plain/encrypted hosts. Automatic listeners, DTLS cookie
+admission, key/PKI/NAT/discovery/migration, physical/performance/production and full V2 gates remain open.
+
+
+The optional higher-level [owned character authority](../NetworkIntegration/README.md#owned-authoritative-character-runtime)
+now admits contiguous same-epoch commands at explicit host ticks, stages actual Runtime motor
+simulation, and owns correction publication for the existing prediction buffer. Transport/session
+security and NPC1/NPR1 encoding stay unchanged; Network retains its Runtime-independent boundary.
+[Authority validation](../../Tests/Runtime/character-authority-validation.md) passed ✅672 required executions
+at `e2cc8667` in [manual Action 47525400456](https://github.com/jimlee1972/Nexora/actions/runs/47525400456) (two actual Linux authority profiles); production hosting and other platform/physical gates remain open.
