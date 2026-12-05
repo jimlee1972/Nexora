@@ -6,6 +6,11 @@ struct ParagraphSelection final {
   std::uint32_t anchor{}, focus{}; // Original committed UTF8 byte boundaries, logical order.
   friend bool operator==(const ParagraphSelection &, const ParagraphSelection &) = default;
 };
+struct ParagraphEditSnapshot final {
+  std::string text; // Owning projected display text; committed text stays in the Runtime buffer.
+  ParagraphSelection selection;
+  std::optional<ParagraphSelection> preedit{}; // Display byte range replacing the old selection.
+};
 // Borrows one host-owned TextEditBuffer; host must outlive the bridge and serialize all access.
 // Grapheme policy/selection only: no input events, font/surface ownership or automatic redraw.
 class NEXORA_RUNTIME_TEXT_LAYOUT_API ParagraphTextEditor final {
@@ -16,6 +21,7 @@ public:
   [[nodiscard]] static std::unique_ptr<ParagraphTextEditor> Create(TextEditBuffer &buffer,
                                                                    std::size_t maximum_undo = 32);
   [[nodiscard]] bool Current() const noexcept;
+  [[nodiscard]] std::optional<ParagraphEditSnapshot> Snapshot() const;
   // Explicitly adopt valid committed host text; requires no active composition, collapses at end.
   bool Refresh();
   [[nodiscard]] ParagraphSelection Selection() const noexcept { return selection_; }

@@ -2978,3 +2978,13 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > selected hashes were independently verified; allfour ten actual two-source layout graphs passed. See
 > [contract and validation](../../Tests/RuntimeTextLayout/paragraph-editing-validation.md). Visual
 > affinity/selection/preedit rendering, rich styles, OS IME/devices and full V2-M9 remain open.
+
+> **Owning paragraph edit presentation — implementation, native acceptance pending:**
+> Current editor snapshots project preedit without committing. Actual native shaping-cluster edges
+> produce selection backgrounds, explicit bidi/wrap/ligature caret affinity and preedit underlines
+> in one owning indexed UiDrawData packet. White/glyph IDs, rebasing, painter order, physical scissor,
+> quotas/errors and font/editor/buffer teardown ownership retain host/surface authority. Independent
+> native metrics and indexed-quad CPU pixels, bidi gaps/partial ligatures/preview/lifetime/refusal
+> cases are authored;306 manual cloud executions and ten three-source graphs remain pending. See
+> [contract and validation](../../Tests/RuntimeTextLayout/edit-presentation-validation.md). GPU/display/
+> OS IME, visual keyboard/rich attributes/newline markers and full V2-M9 remain open.

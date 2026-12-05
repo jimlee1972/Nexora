@@ -149,3 +149,55 @@ The [source-bound receipt](../../Tests/Hardening/paragraph-editing-native-accept
 recipe/JUnit/SDK/font/proof identities and25 selected hashes, including all ten editing inputs.
 Physical/mobile/display/OS IME, rich styles, selection rendering, broader editing and full V2-M9
 remain open.
+
+## Owning edit presentation packets
+
+`ParagraphTextEditor::Snapshot()` captures a current owning display projection. Outside composition,
+it contains committed source and logical selection. During composition it replaces the old selected
+range with the current preedit, reports that display byte range and collapses display focus at its
+end. Committed TextEditBuffer text/history and the editor's original range remain untouched. A
+material host/preedit mismatch returns no snapshot; captures allocate before publication and require
+the same external serialization. Snapshot display bytes may join adjacent graphemes; shaping decides
+actual visual edges rather than inventing a cursor inside a newly joined cluster.
+
+`BuildEditPresentation(layout, editor, options, style)` shapes that snapshot through the actual
+ParagraphLayout and returns one owning ParagraphEditPacket. Existing ParagraphPacket now retains
+exact logical source intervals and leading/trailing X edges for every native HarfBuzz cluster.
+Selections intersect those intervals and highlight the **whole** intersected shaping cluster;
+logical edits retain their existing grapheme range. Visual intervals merge only when touching or
+overlapping on one line, preserving unselected gaps in mixed bidi text. Zero-width clusters and LF
+alone have no area; no synthetic newline-selection marker or interior-ligature position is added.
+
+Upstream affinity chooses the native ending source edge; Downstream chooses its beginning edge.
+This selects the previous/next native line at a soft wrap and the distinct visual sides at bidi
+boundaries. A logical focus inside a merged ligature resolves to the exposed earlier/later native
+cluster edge. Empty/ignorable runs fall back to actual CaretStops; ResolvedCaret reports the chosen
+byte/line/X/baseline and can differ from logical focus. This explicit visual resolution does not
+implement automatic visual keyboard navigation, platform IME cursor/subrange attributes or blink.
+The host supplies current focus/visibility/timing/style and desired viewport/layout options.
+
+The packet concatenates selection backgrounds, the existing native glyph draw data, projected
+preedit underlines and the caret in that painter order. All indexes are32-bit and rebased into one
+owning vertex/index buffer; at most one solid-color batch per decoration kind is added. Underlines
+use the bottom of each configured line-height box, not inferred font descent metrics. Caret/underline
+thickness is finite0.5..8 physical pixels. Glyph and decoration commands share the physical scissor;
+visible decoration metadata is clipped before publication. The explicit visible-rectangle quota is
+1..4096. Hidden/clipped decorations consume no rectangle slot. Invalid style, texture admission,
+current editor, native shape or capacity produces a specific error and no partial packet, without
+changing the source/selection/preedit/history or earlier packets. Native TextError remains available.
+Standard allocation exceptions propagate before output publication; work is synchronous and bounded
+by existing input/shape/atlas counts plus cluster sorting, with allocations and no realtime claim.
+
+The host admits a nonreserved solid_texture_id outside **all** [texture_id_base,base+maximum_runs)
+reserved glyph IDs. The packet owns one white1×1 tightly packed immutable linear RGBA upload when
+any solid quad is visible; identical white generations may reuse a host-admitted ID. Changed glyph
+pixels still require fresh glyph ranges. Native child packets own glyph atlases; the stable owning
+edit packet keeps every upload span valid after layout/fonts/editor/buffer destruction. View borrows
+only this packet through the host's existing single frame RenderUi. GPU allocation, submission,
+texture namespace/retirement/recreation and release remain the surface/host authority. No Renderer/
+Runtime reverse dependency, new feature/module/SDK, shader, stable C ABI or serialized format is added.
+
+Native acceptance is pending; see [edit presentation validation](../../Tests/RuntimeTextLayout/edit-presentation-validation.md).
+Existing302-execution edit acceptance remains source-bound; the current presentation matrix selects
+306 cases and ten configured three-source layout graphs. Actual GPU/display/mobile/OS IME, visual
+keyboard policy, styled/rich preedit attributes, selection newline markers and complete V2-M9 stay open.

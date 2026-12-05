@@ -43,6 +43,10 @@ struct ParagraphGlyph final {
   std::uint32_t font{}, line{};
   float pen_x{}, baseline_y{};
 };
+struct ParagraphCluster final {
+  std::uint32_t utf8_begin{}, utf8_end{}, line{};
+  float leading_x{}, trailing_x{}; // Logical source edges; may run right-to-left.
+};
 struct CaretStop final {
   std::uint32_t utf8_byte_offset{}, line{};
   float x{}, baseline_y{};
@@ -54,6 +58,7 @@ public:
   [[nodiscard]] Nexora::Presentation::UiDrawData View() const noexcept;
   [[nodiscard]] std::span<const ParagraphLine> Lines() const noexcept { return lines_; }
   [[nodiscard]] std::span<const ParagraphGlyph> Glyphs() const noexcept { return glyphs_; }
+  [[nodiscard]] std::span<const ParagraphCluster> Clusters() const noexcept { return clusters_; }
   [[nodiscard]] std::span<const CaretStop> Carets() const noexcept { return carets_; }
   [[nodiscard]] std::optional<CaretStop> HitTest(float x, float y) const noexcept;
   [[nodiscard]] std::string_view Source() const noexcept { return source_; }
@@ -70,6 +75,7 @@ private:
   std::vector<ParagraphLine> lines_;
   std::vector<ParagraphGlyph> glyphs_;
   std::vector<CaretStop> carets_;
+  std::vector<ParagraphCluster> clusters_;
   std::string source_;
   TextClip clip_;
   float x_{}, y_{}, width_{}, height_{}, line_height_{};
