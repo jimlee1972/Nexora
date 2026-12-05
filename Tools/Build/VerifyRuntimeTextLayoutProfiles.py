@@ -29,7 +29,7 @@ def verify(root, cmake, directory, options, enabled):
     def target(name):
         return json.loads((reply / names[name]['jsonFile']).read_text())
     if enabled:
-        assert 'NexoraRuntimeTextLayout' in names and own == ['Paragraph.cpp']
+        assert 'NexoraRuntimeTextLayout' in names and set(own) == {'Paragraph.cpp','Editor.cpp'} and len(own)==2
         t = target('NexoraRuntimeTextLayout')
         assert names['NexoraRuntimeText']['id'] in {d['id'] for d in t.get('dependencies', [])}
         if t['type'] == 'SHARED_LIBRARY':
@@ -72,6 +72,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix='nexora-paragraph-profiles-') as temp:
         for name, options, enabled in cases:
             verify(args.root.resolve(), args.cmake, Path(temp) / name, options, enabled)
+    print('PARAGRAPH_EDIT_PROFILES graphs=10 sources=2 icu_private=1 no_reverse_edges=1 stripping=1')
 
 
 if __name__ == '__main__':

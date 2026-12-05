@@ -1,6 +1,6 @@
 include(NexoraTarget)
 find_package(ICU 67 REQUIRED COMPONENTS uc i18n)
-add_library(NexoraRuntimeTextLayout ${NEXORA_MODULE_LIBRARY_TYPE} src/Paragraph.cpp)
+add_library(NexoraRuntimeTextLayout ${NEXORA_MODULE_LIBRARY_TYPE} src/Paragraph.cpp src/Editor.cpp)
 add_library(Nexora::RuntimeTextLayout ALIAS NexoraRuntimeTextLayout)
 target_include_directories(NexoraRuntimeTextLayout PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
 target_link_libraries(NexoraRuntimeTextLayout PUBLIC Nexora::RuntimeText PRIVATE ICU::uc ICU::i18n)

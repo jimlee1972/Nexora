@@ -56,6 +56,7 @@ public:
   [[nodiscard]] std::span<const ParagraphGlyph> Glyphs() const noexcept { return glyphs_; }
   [[nodiscard]] std::span<const CaretStop> Carets() const noexcept { return carets_; }
   [[nodiscard]] std::optional<CaretStop> HitTest(float x, float y) const noexcept;
+  [[nodiscard]] std::string_view Source() const noexcept { return source_; }
   [[nodiscard]] float Width() const noexcept { return width_; }
   [[nodiscard]] float Height() const noexcept { return height_; }
 
@@ -69,6 +70,7 @@ private:
   std::vector<ParagraphLine> lines_;
   std::vector<ParagraphGlyph> glyphs_;
   std::vector<CaretStop> carets_;
+  std::string source_;
   TextClip clip_;
   float x_{}, y_{}, width_{}, height_{}, line_height_{};
   friend class ParagraphLayout;

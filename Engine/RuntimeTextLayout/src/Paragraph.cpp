@@ -467,6 +467,7 @@ struct LayoutBuilder final {
     }
     if (!Paragraph(begin, static_cast<std::int32_t>(text.size()), false))
       return {error};
+    packet->source_ = source;
     packet->clip_ = options.clip;
     packet->x_ = options.origin_x;
     packet->y_ = options.origin_y;
