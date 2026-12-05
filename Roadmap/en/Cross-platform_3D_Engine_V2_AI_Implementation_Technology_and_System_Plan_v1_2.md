@@ -3394,3 +3394,14 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > OpenSSL imported-manifest/file/header identities, independently verified. Focused Windows/macOS
 > regression scope is separate. No new module/SDK/Network source-count/Runtime/stable C ABI; ACK/
 > dormancy/interest/world owner, production/platform/physical/full networking remain open.
+
+
+> **Remote-confirmed bounded snapshot stream — implementation awaiting manual cloud acceptance:**
+> Explicit Core-only owner composes NDP1 with one borrowed reliable message channel, copied schema,
+> bounded TX/RX canonical snapshots and one owning ready result. Only received pending-record NRA1
+> selects a delta baseline; evicted RX data emits NRR1 and requests a newer full snapshot. Confirmed
+> baseline means decoded/retained, not game-state consumption. Staged admission/refusal, abandonment/
+> late ACK/monotonic ID and channel-first epoch reset remain explicit. Network grows to14 sources;
+> no new module/SDK/stable C ABI. [Validation](../../Tests/Network/snapshot-stream-validation.md) is
+> pending. Entity/interest/dormancy/world owner, production/platform/physical/full networking remain
+> open.

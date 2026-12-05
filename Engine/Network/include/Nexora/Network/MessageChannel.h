@@ -54,6 +54,7 @@ public:
   // partial publication, IDs and channel clock; does not drive/reset the borrowed Connection.
   bool Reset(std::uint64_t epoch) noexcept;
   [[nodiscard]] std::uint64_t Epoch() const noexcept;
+  [[nodiscard]] std::size_t MaximumMessageBytes() const noexcept;
   [[nodiscard]] std::size_t QueuedBytes() const noexcept;
   // Ready bytes plus the full declared size reserved by one partial message.
   [[nodiscard]] std::size_t BufferedBytes() const noexcept;

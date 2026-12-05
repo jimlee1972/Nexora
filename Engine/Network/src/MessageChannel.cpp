@@ -206,6 +206,9 @@ bool ReliableMessageChannel::Reset(std::uint64_t epoch) noexcept {
   return true;
 }
 std::uint64_t ReliableMessageChannel::Epoch() const noexcept { return implementation_->epoch; }
+std::size_t ReliableMessageChannel::MaximumMessageBytes() const noexcept {
+  return implementation_->options.maximum_message_bytes;
+}
 std::size_t ReliableMessageChannel::QueuedBytes() const noexcept {
   return implementation_->queued_bytes;
 }

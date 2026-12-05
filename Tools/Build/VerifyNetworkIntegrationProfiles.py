@@ -41,6 +41,18 @@ def verify(root, cmake, directory, options, enabled):
             target = json.loads((reply / by_name[owner]['jsonFile']).read_text())
             ids = {d['id'] for d in target.get('dependencies', [])}
             assert not {by_name[n]['id'] for n in forbidden if n in by_name}.intersection(ids)
+    network_sources = [Path(s['file']).name for s in sources
+                       if '/Engine/Network/' in s['file'].replace('\\', '/')]
+    expected_network = ['Dormancy.cpp','EntityMapping.cpp','Prediction.cpp','Replication.cpp',
+                        'ServerRuntime.cpp','SocketProvider.cpp','Transport.cpp','RemoteDiagnostics.cpp',
+                        'NativeSocketProvider.cpp','DatagramTransport.cpp','DtlsSocket.cpp','DatagramRouter.cpp',
+                        'MessageChannel.cpp','SnapshotStream.cpp']
+    if 'NexoraNetwork' in by_name:
+        assert sorted(network_sources) == sorted(expected_network)
+        target = json.loads((reply/by_name['NexoraNetwork']['jsonFile']).read_text())
+        assert target['type'] == ('STATIC_LIBRARY' if '-DNEXORA_LINK_MODE=Monolithic' in options else 'SHARED_LIBRARY')
+    else:
+        assert not network_sources
     print(directory.name, 'bridge enabled' if enabled else 'bridge target/source stripped')
 
 
@@ -63,6 +75,7 @@ def main():
         for name, options, enabled in cases:
             verify(args.root.resolve(), args.cmake, Path(temp) / name, options, enabled)
     print('CHARACTER_AUTHORITY_PROFILES graphs=8 source_stripping=1 no_reverse_dependencies=1')
+    print('SNAPSHOT_STREAM_PROFILES graphs=8 sources=14 source_stripping=1 no_reverse_dependencies=1')
 
 
 if __name__ == '__main__':
