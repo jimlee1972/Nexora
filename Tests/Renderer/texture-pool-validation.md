@@ -1,6 +1,12 @@
 # Completion-aware RenderGraph texture pool validation
 
-Native acceptance is pending.
+Selected cloud reference accepted ✅ at `7ad04fb751504185c167079ef3eb159181def5dd` in
+[manual Action 47494490358](https://github.com/jimlee1972/Nexora/actions/runs/47494490358):376 regular plus172 focused,548 required executions, zero selected
+skips/failures/errors. Four actual Vulkan/lavapipe and DX12/WARP profiles and two macOS C++/ObjC++/
+offline Metal profiles passed. Ten ZIP metadata digests, exact source/recipes/JUnit/SDK/shader/proof
+identities and106 selected canonical source hashes (17 shared inputs) independently checked.
+[PR963](https://github.com/jimlee1972/Nexora/pull/963) merged as `483b96716477d834f29fe2f49ed21014565c5590` with identical tested tree.
+The [source-bound receipt](../Hardening/texture-pool-native-acceptance-2026-12-05.json) preserves ten original successful jobs and hashes.
 
 - `renderer.texture_pool_model`: existing default owned graph model remains required. Exact64
   simultaneous leases, logical-byte and count quotas, exact extent/format keys, wrong-device/sync/

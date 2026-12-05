@@ -7897,11 +7897,15 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > Separate queues/families/GPU waits/aliasing, full parallel/performance and physical gates stay open.
 
 
-> **Completion-aware transient texture pool — implemented, native acceptance pending:**
+> **✅ Completion-aware transient texture pool — cloud reference accepted:**
 > Optional deferred-only owner-thread pool retains exact RGBA8/BGRA8 allocations under64-texture/
 > logical-byte quotas. A first Graphics RenderTarget write replaces contents; reused native state
 > patches execution-local first barriers. GPU completion plus owner command collection returns leases;
 > facade teardown, capacity refusal, failure discard/failed-drain quarantine and explicit idle-only
 > Trim preserve lifetime. Default allocations remain unchanged. Model and actual native repeated-frame
-> pixel/cache/state [validation](../../Tests/Renderer/texture-pool-validation.md) awaits manual Action.
+> pixel/cache/state accepted at `7ad04fb7` in manual Action `47494490358`:376 regular plus172 focused,548required,
+> zero selected skips/failures/errors. Four actual Vulkan/lavapipe and DX12/WARP profiles and two macOS
+> compilation/offline profiles passed. Ten ZIP/source/recipes/JUnit/SDK/shader/proof identities and106
+> selected canonical source hashes, including17 shared inputs, independently verified;
+> [validation](../../Tests/Renderer/texture-pool-validation.md) preserves the source-bound receipt.
 > No heap aliasing, separate queue/family/GPU wait, full parallel/performance or physical acceptance.
