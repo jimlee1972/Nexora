@@ -134,11 +134,11 @@ caller-supplied tables remain available. Root curves may be explicitly prepared 
 BuildFromPoseStorage; neither this baker nor playback silently infers missing root authority.
 
 Build borrows the rig/clips/tag masks only during the synchronous call. It validates a single
-parent-before-child root at joint zero, 1..512 rig joints, 1..32 unique clips and at most64MiB encoded
+parent-before-child root at joint zero, 1..512 rig joints, 1..32 unique clips and at most 64 MiB encoded
 pose bytes. Existing duration, root-track and optional event metadata must be valid for playback.
 The owned layout selects 1..32 unique joints in a deliberate order starting with zero, 0..16 finite
 strictly increasing horizons in(0,60] seconds, and a finite backward difference step in[1e-6,1].
-The schema version is nonzero with exactly6×joints+3×horizons weights (at most240), finite/nonnegative
+The schema version is nonzero with exactly 6×joints+3×horizons weights (at most240), finite/nonnegative
 and at least one positive. Units, axes, root orientation, semantic schema version, rig identity,
 horizon/query correspondence and per-clip tags remain host/authoring assertions.
 
@@ -160,7 +160,7 @@ refuse. This keeps the generated records admissible to the existing real playbac
 the double duration is not exactly float32. The existing PoseDatabase canonicalizes clip/time/data
 and fingerprints the weighted table; the fingerprint does not authenticate source assets/layouts.
 
-Limits admit1..65536 total samples and at most8388608 complete joint endpoint evaluations, default
+Limits admit 1..65536 total samples and at most 8388608 complete joint endpoint evaluations, default
 2097152. A successful bake evaluates current/backward full rigs once per record, exactly
 2×samples×rig-joints, checked before decoding; this is a logical work quota, not milliseconds.
 Rig validation, root queries, allocations, database copying/sorting and caller storage are additional.
@@ -178,6 +178,13 @@ Methods and destruction require external caller serialization. A matching runtim
 schema/samples/assets at Bind, so it may outlive this baker and the original input buffers.
 
 [Analytic, capacity and actual character validation](../../Tests/MotionMatching/feature-bake-validation.md)
-is authored; manual native acceptance is pending. Production feature cooking/asset formats,
+passed ✅ 614 required executions at `de4a23dd` in
+[manual Action 47509464366](https://github.com/jimlee1972/Nexora/actions/runs/47509464366), 390 regular plus 224 focused, zero selected skips/failures/errors.
+Pure CPU models/limits passed two regular Linux clients and six Linux/Windows/macOS focused profiles;
+both regular clients executed real generated-table/2048-character/physics replay. Headless stripping,
+ten two-source matching graphs and 12 character graphs passed all four regular profiles; existing
+GPU regressions/offline Metal remain separate. The
+[source-bound receipt](../../Tests/Hardening/motion-feature-bake-native-acceptance-2026-12-05.json) retains ten artifact identities and 139
+canonical source hashes (28 feature inputs). Production feature cooking/asset formats,
 orientation/rotation features, quality/training, GPU baking/search, physical/performance and full
 Motion Matching/V2-M8 remain open.
