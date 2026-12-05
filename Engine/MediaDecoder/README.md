@@ -184,8 +184,13 @@ CPU/native textures for video, handles sample quantization, and submits video th
 transport ticket/VideoPlayer contract. There is no device/audio/video clock or texture invention.
 On seek, synchronize the stream/decoder epoch and explicitly stop old PCM voices/retire resources;
 transport can reject old video tickets but does not own or automatically cancel caller audio voices.
-[Multiplexed A/V validation](../../Tests/MediaDecoder/muxed-av-validation.md) is pending manual cloud
-acceptance. New cases select both Linux clients and all four ten-graph/three-source stripping proofs;
+[Multiplexed A/V validation](../../Tests/MediaDecoder/muxed-av-validation.md) passed ✅686 required
+executions at `82dd92d0` in [manual Action 47533818002](https://github.com/jimlee1972/Nexora/actions/runs/47533818002) (432 regular+254 focused), zero selected
+skips/failures/errors. Both Linux clients passed independent native PTS/RGBA/PCM, opposite offsets/
+orders, limits/late-track failures, Core lifecycle and actual HTTP/VideoPlayer/mixer sample-clock
+composition. Four regular profiles passed ten actual three-source/SDK/stripping/no-reverse graphs.
+Ten artifact identities and212 canonical hashes(35 AV inputs), plus five control hashes, independently
+verified in the [source-bound receipt](../../Tests/Hardening/muxed-av-native-acceptance-2026-12-05.json);
 focused Windows/macOS regressions do not execute this new decoder. No new module/SDK, transport/
 Runtime reverse edge, stable C/Zig table or wire format change. Public C++ consumers rebuild.
 Device/production/DRM/live/gapless quality and full V2-M9 remain open.
