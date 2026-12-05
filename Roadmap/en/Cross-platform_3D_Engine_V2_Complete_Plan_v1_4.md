@@ -7749,3 +7749,13 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > zero selected skips/failures/errors. Four ZIP/source/recipe/JUnit/SDK/proof identities,39 selected
 > hashes and nine actual two-source optional/no-reverse/stripping graphs were independently verified. See [contract and validation](../../Tests/AudioPlayback/dsp-validation.md).
 > Physical quality/drivers, realtime scheduling, general graphs/automation/spatialization and full V2-M9 remain open.
+
+> **Prepared audio DSP routing graph — manual native acceptance pending:**
+> Existing two-source optional AudioPlayback shares the prepared node kernel between serial and
+> compiled ID-canonical stereo DAGs: weighted signed fanout/mix/dry-wet paths, one state advance per
+> node, no intermediate float clipping and fixed no-allocation/lock/IO processing.32 nodes/128 edges/
+>2228224 scratch bytes/16MiB delay, topology/reachability/refusal, owned chain↔graph replacement,
+> actual event/bus/residency/tail/consumed-output authority are covered by independent scalar and
+>1024 no-allocation replay/partition/permutation/limits/real mixer cases selected in322 cloud executions.
+> Nine two-source optional graphs and native acceptance remain pending; see [validation](../../Tests/AudioPlayback/dsp-graph-validation.md).
+> Automation/multi-input/convolution/spatialization, realtime/physical quality and full V2-M9 stay open.

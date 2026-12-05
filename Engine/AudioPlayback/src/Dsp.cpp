@@ -44,109 +44,114 @@ bool Valid(const DspNode &node, std::uint32_t rate, std::size_t &delay_bytes) {
       },
       node);
 }
+enum class DspKind { Gain, Filter, Compressor, Limiter, Delay };
+struct PreparedNode final {
+  DspKind kind{};
+  double gain{1}, threshold{1}, exponent{}, attack{}, release{}, envelope{}, wet{}, feedback{};
+  double b0{1}, b1{}, b2{}, a1{}, a2{};
+  std::array<double, 2> z1{}, z2{};
+  std::vector<double> delay;
+  std::size_t position{};
+  PreparedNode(const DspNode &config, std::uint32_t rate) {
+    std::visit(
+        [&](const auto &c) {
+          using T = std::decay_t<decltype(c)>;
+          if constexpr (std::is_same_v<T, DspGain>) {
+            kind = DspKind::Gain;
+            gain = c.gain;
+          } else if constexpr (std::is_same_v<T, DspFilter>) {
+            kind = DspKind::Filter;
+            const double w = 2 * std::numbers::pi * c.frequency / rate;
+            const double cosine = std::cos(w), alpha = std::sin(w) / (2 * c.q);
+            double a0 = 1 + alpha;
+            a1 = -2 * cosine;
+            a2 = 1 - alpha;
+            if (c.kind == DspFilterKind::LowPass) {
+              b0 = b2 = (1 - cosine) / 2;
+              b1 = 1 - cosine;
+            } else if (c.kind == DspFilterKind::HighPass) {
+              b0 = b2 = (1 + cosine) / 2;
+              b1 = -(1 + cosine);
+            } else {
+              const double amplitude = std::pow(10., c.gain_db / 40.);
+              b0 = 1 + alpha * amplitude;
+              b1 = -2 * cosine;
+              b2 = 1 - alpha * amplitude;
+              a0 = 1 + alpha / amplitude;
+              a2 = 1 - alpha / amplitude;
+            }
+            b0 /= a0;
+            b1 /= a0;
+            b2 /= a0;
+            a1 /= a0;
+            a2 /= a0;
+          } else if constexpr (std::is_same_v<T, DspCompressor>) {
+            kind = DspKind::Compressor;
+            threshold = c.threshold;
+            exponent = 1. / c.ratio - 1;
+            attack = c.attack_seconds == 0 ? 0 : std::exp(-1. / (double(c.attack_seconds) * rate));
+            release =
+                c.release_seconds == 0 ? 0 : std::exp(-1. / (double(c.release_seconds) * rate));
+          } else if constexpr (std::is_same_v<T, DspLimiter>) {
+            kind = DspKind::Limiter;
+            threshold = c.threshold;
+          } else {
+            kind = DspKind::Delay;
+            wet = c.wet;
+            feedback = c.feedback;
+            delay.resize(std::size_t(c.frames) * 2);
+          }
+        },
+        config);
+  }
+  void Process(std::span<double> stereo) noexcept {
+    for (std::size_t frame = 0; frame < stereo.size(); frame += 2) {
+      if (kind == DspKind::Compressor || kind == DspKind::Limiter) {
+        const double peak = std::max(std::abs(stereo[frame]), std::abs(stereo[frame + 1]));
+        double factor = 1;
+        if (kind == DspKind::Compressor) {
+          const auto smoothing = peak > envelope ? attack : release;
+          envelope = Bounded(smoothing * envelope + (1 - smoothing) * peak);
+          if (envelope > threshold)
+            factor = std::pow(envelope / threshold, exponent);
+        } else if (peak > threshold)
+          factor = threshold / peak;
+        stereo[frame] = Bounded(stereo[frame] * factor);
+        stereo[frame + 1] = Bounded(stereo[frame + 1] * factor);
+        continue;
+      }
+      for (std::size_t channel = 0; channel < 2; ++channel) {
+        auto &value = stereo[frame + channel];
+        const double input = value;
+        if (kind == DspKind::Gain)
+          value = Bounded(input * gain);
+        else if (kind == DspKind::Filter) {
+          value = Bounded(b0 * input + z1[channel]);
+          z1[channel] = Bounded(b1 * input - a1 * value + z2[channel]);
+          z2[channel] = Bounded(b2 * input - a2 * value);
+        } else {
+          auto &tap = delay[position * 2 + channel];
+          const double delayed = tap;
+          tap = Bounded(input + delayed * feedback);
+          value = Bounded(input * (1 - wet) + delayed * wet);
+        }
+      }
+      if (kind == DspKind::Delay && ++position == delay.size() / 2)
+        position = 0;
+    }
+  }
+  void Reset() noexcept {
+    z1 = z2 = {};
+    envelope = 0;
+    position = 0;
+    std::ranges::fill(delay, 0);
+  }
+};
 } // namespace
 struct DspChain::Implementation final {
-  enum class Kind { Gain, Filter, Compressor, Limiter, Delay };
-  struct Node final {
-    Kind kind{};
-    double gain{1}, threshold{1}, exponent{}, attack{}, release{}, envelope{}, wet{}, feedback{};
-    double b0{1}, b1{}, b2{}, a1{}, a2{};
-    std::array<double, 2> z1{}, z2{};
-    std::vector<double> delay;
-    std::size_t position{};
-    Node(const DspNode &config, std::uint32_t rate) {
-      std::visit(
-          [&](const auto &c) {
-            using T = std::decay_t<decltype(c)>;
-            if constexpr (std::is_same_v<T, DspGain>) {
-              kind = Kind::Gain;
-              gain = c.gain;
-            } else if constexpr (std::is_same_v<T, DspFilter>) {
-              kind = Kind::Filter;
-              const double w = 2 * std::numbers::pi * c.frequency / rate;
-              const double cosine = std::cos(w), alpha = std::sin(w) / (2 * c.q);
-              double a0 = 1 + alpha;
-              a1 = -2 * cosine;
-              a2 = 1 - alpha;
-              if (c.kind == DspFilterKind::LowPass) {
-                b0 = b2 = (1 - cosine) / 2;
-                b1 = 1 - cosine;
-              } else if (c.kind == DspFilterKind::HighPass) {
-                b0 = b2 = (1 + cosine) / 2;
-                b1 = -(1 + cosine);
-              } else {
-                const double amplitude = std::pow(10., c.gain_db / 40.);
-                b0 = 1 + alpha * amplitude;
-                b1 = -2 * cosine;
-                b2 = 1 - alpha * amplitude;
-                a0 = 1 + alpha / amplitude;
-                a2 = 1 - alpha / amplitude;
-              }
-              b0 /= a0;
-              b1 /= a0;
-              b2 /= a0;
-              a1 /= a0;
-              a2 /= a0;
-            } else if constexpr (std::is_same_v<T, DspCompressor>) {
-              kind = Kind::Compressor;
-              threshold = c.threshold;
-              exponent = 1. / c.ratio - 1;
-              attack =
-                  c.attack_seconds == 0 ? 0 : std::exp(-1. / (double(c.attack_seconds) * rate));
-              release =
-                  c.release_seconds == 0 ? 0 : std::exp(-1. / (double(c.release_seconds) * rate));
-            } else if constexpr (std::is_same_v<T, DspLimiter>) {
-              kind = Kind::Limiter;
-              threshold = c.threshold;
-            } else {
-              kind = Kind::Delay;
-              wet = c.wet;
-              feedback = c.feedback;
-              delay.resize(std::size_t(c.frames) * 2);
-            }
-          },
-          config);
-    }
-    void Process(std::span<double> stereo) noexcept {
-      for (std::size_t frame = 0; frame < stereo.size(); frame += 2) {
-        if (kind == Kind::Compressor || kind == Kind::Limiter) {
-          const double peak = std::max(std::abs(stereo[frame]), std::abs(stereo[frame + 1]));
-          double factor = 1;
-          if (kind == Kind::Compressor) {
-            const auto smoothing = peak > envelope ? attack : release;
-            envelope = Bounded(smoothing * envelope + (1 - smoothing) * peak);
-            if (envelope > threshold)
-              factor = std::pow(envelope / threshold, exponent);
-          } else if (peak > threshold)
-            factor = threshold / peak;
-          stereo[frame] = Bounded(stereo[frame] * factor);
-          stereo[frame + 1] = Bounded(stereo[frame + 1] * factor);
-          continue;
-        }
-        for (std::size_t channel = 0; channel < 2; ++channel) {
-          auto &value = stereo[frame + channel];
-          const double input = value;
-          if (kind == Kind::Gain)
-            value = Bounded(input * gain);
-          else if (kind == Kind::Filter) {
-            value = Bounded(b0 * input + z1[channel]);
-            z1[channel] = Bounded(b1 * input - a1 * value + z2[channel]);
-            z2[channel] = Bounded(b2 * input - a2 * value);
-          } else {
-            auto &tap = delay[position * 2 + channel];
-            const double delayed = tap;
-            tap = Bounded(input + delayed * feedback);
-            value = Bounded(input * (1 - wet) + delayed * wet);
-          }
-        }
-        if (kind == Kind::Delay && ++position == delay.size() / 2)
-          position = 0;
-      }
-    }
-  };
   std::uint32_t rate{};
   std::size_t delay_bytes{};
-  std::vector<Node> nodes;
+  std::vector<PreparedNode> nodes;
   std::array<double, MaximumFrames * 2> scratch{};
 };
 DspChain::DspChain(std::unique_ptr<Implementation> implementation)
@@ -185,14 +190,190 @@ bool DspChain::Process(std::span<float> stereo) noexcept {
   return true;
 }
 void DspChain::Reset() noexcept {
-  for (auto &node : implementation_->nodes) {
-    node.z1 = node.z2 = {};
-    node.envelope = 0;
-    node.position = 0;
-    std::ranges::fill(node.delay, 0);
-  }
+  for (auto &node : implementation_->nodes)
+    node.Reset();
 }
 std::size_t DspChain::NodeCount() const noexcept { return implementation_->nodes.size(); }
 std::size_t DspChain::DelayBytes() const noexcept { return implementation_->delay_bytes; }
 std::uint32_t DspChain::SampleRate() const noexcept { return implementation_->rate; }
+struct DspGraph::Implementation final {
+  static constexpr std::size_t Stride = DspChain::MaximumFrames * 2;
+  struct Edge final {
+    std::size_t source{};
+    double gain{};
+  };
+  struct Operation final {
+    std::size_t slot{}, first{}, count{};
+    PreparedNode processor;
+    Operation(std::size_t destination, std::size_t begin, std::size_t length, const DspNode &config,
+              std::uint32_t rate)
+        : slot(destination), first(begin), count(length), processor(config, rate) {}
+  };
+  std::uint32_t rate{};
+  std::size_t delay_bytes{}, output_slot{}, output_first{}, output_count{};
+  std::vector<Operation> operations;
+  std::vector<Edge> edges;
+  std::vector<double> workspace;
+  auto Buffer(std::size_t slot, std::size_t samples) noexcept {
+    return std::span(workspace).subspan(slot * Stride, samples);
+  }
+  void Mix(std::size_t destination, std::size_t first, std::size_t count,
+           std::size_t samples) noexcept {
+    auto output = Buffer(destination, samples);
+    std::ranges::fill(output, 0);
+    for (const auto &edge : std::span(edges).subspan(first, count)) {
+      const auto source = Buffer(edge.source, samples);
+      for (std::size_t i = 0; i < samples; ++i)
+        output[i] += source[i] * edge.gain;
+    }
+    for (auto &value : output)
+      value = Bounded(value);
+  }
+};
+DspGraph::DspGraph(std::unique_ptr<Implementation> implementation)
+    : implementation_(std::move(implementation)) {}
+DspGraph::~DspGraph() = default;
+std::unique_ptr<DspGraph> DspGraph::Create(std::uint32_t rate,
+                                           std::span<const DspGraphNode> configs,
+                                           std::span<const DspGraphEdge> routing,
+                                           DspGraphLimits limits) {
+  const auto count = configs.size();
+  if (rate < 8000 || rate > 192000 || !limits.maximum_nodes ||
+      limits.maximum_nodes > DspChain::MaximumNodes || count > limits.maximum_nodes ||
+      !limits.maximum_edges || limits.maximum_edges > MaximumDspGraphEdges || routing.empty() ||
+      routing.size() > limits.maximum_edges ||
+      limits.maximum_delay_bytes > DspChain::MaximumDelayBytes ||
+      limits.maximum_scratch_bytes > MaximumDspGraphScratchBytes)
+    return {};
+  const auto scratch_bytes = (count + 2) * Implementation::Stride * sizeof(double);
+  if (scratch_bytes > limits.maximum_scratch_bytes)
+    return {};
+  std::array<std::uint32_t, DspChain::MaximumNodes> ids{};
+  std::size_t delay_bytes = 0;
+  for (std::size_t i = 0; i < count; ++i) {
+    if (configs[i].id == DspGraphInput || configs[i].id == DspGraphOutput ||
+        !Valid(configs[i].processor, rate, delay_bytes) || delay_bytes > limits.maximum_delay_bytes)
+      return {};
+    ids[i] = configs[i].id;
+  }
+  auto names = std::span(ids).first(count);
+  std::ranges::sort(names);
+  if (std::adjacent_find(names.begin(), names.end()) != names.end())
+    return {};
+  const auto slot = [&](std::uint32_t id) -> std::size_t {
+    if (id == DspGraphInput)
+      return 0;
+    if (id == DspGraphOutput)
+      return count + 1;
+    const auto found = std::ranges::lower_bound(names, id);
+    return found != names.end() && *found == id ? std::size_t(found - names.begin()) + 1 : SIZE_MAX;
+  };
+  std::array<DspGraphEdge, MaximumDspGraphEdges> edge_storage{};
+  std::ranges::copy(routing, edge_storage.begin());
+  auto canonical = std::span(edge_storage).first(routing.size());
+  std::ranges::sort(canonical, [](const auto &a, const auto &b) {
+    return a.from != b.from ? a.from < b.from : a.to < b.to;
+  });
+  std::array<std::size_t, DspChain::MaximumNodes> indegree{}, order{};
+  for (std::size_t i = 0; i < canonical.size(); ++i) {
+    const auto &edge = canonical[i];
+    if (!Range(edge.gain, -16, 16) || edge.from == DspGraphOutput || edge.to == DspGraphInput ||
+        edge.from == edge.to || slot(edge.from) == SIZE_MAX || slot(edge.to) == SIZE_MAX ||
+        (i && canonical[i - 1].from == edge.from && canonical[i - 1].to == edge.to))
+      return {};
+    if (edge.from != DspGraphInput && edge.to != DspGraphOutput)
+      ++indegree[slot(edge.to) - 1];
+  }
+  std::array<bool, DspChain::MaximumNodes> taken{}, reachable{}, to_output{};
+  for (std::size_t step = 0; step < count; ++step) {
+    std::size_t chosen = count;
+    for (std::size_t i = 0; i < count; ++i)
+      if (!taken[i] && !indegree[i]) {
+        chosen = i;
+        break;
+      }
+    if (chosen == count)
+      return {}; // All cycles reject, even with internal delay processors.
+    taken[chosen] = true;
+    order[step] = chosen;
+    for (const auto &edge : canonical) {
+      if (edge.to == names[chosen] &&
+          (edge.from == DspGraphInput || reachable[slot(edge.from) - 1]))
+        reachable[chosen] = true;
+      if (edge.from == names[chosen] && edge.to != DspGraphOutput)
+        --indegree[slot(edge.to) - 1];
+    }
+  }
+  bool output = false;
+  for (const auto &edge : canonical)
+    if (edge.to == DspGraphOutput) {
+      output = true;
+      if (edge.from != DspGraphInput)
+        to_output[slot(edge.from) - 1] = true;
+    }
+  for (std::size_t step = count; step > 0; --step) {
+    const auto source = order[step - 1];
+    for (const auto &edge : canonical)
+      if (edge.from == names[source] && edge.to != DspGraphOutput && to_output[slot(edge.to) - 1])
+        to_output[source] = true;
+    if (!reachable[source] || !to_output[source])
+      return {};
+  }
+  if (!output)
+    return {};
+  // All metadata and aggregate budgets admitted before prepared state/workspace allocation.
+  auto result = std::make_unique<Implementation>();
+  result->rate = rate;
+  result->delay_bytes = delay_bytes;
+  result->output_slot = count + 1;
+  result->workspace.resize(scratch_bytes / sizeof(double));
+  result->edges.reserve(routing.size());
+  result->operations.reserve(count);
+  auto incoming = [&](std::uint32_t destination) {
+    const auto first = result->edges.size();
+    for (const auto &edge : canonical)
+      if (edge.to == destination)
+        result->edges.push_back({slot(edge.from), edge.gain});
+    return first;
+  };
+  for (std::size_t i = 0; i < count; ++i) {
+    const auto id = names[order[i]];
+    const auto first = incoming(id);
+    const auto config = std::ranges::find(configs, id, &DspGraphNode::id);
+    result->operations.emplace_back(slot(id), first, result->edges.size() - first,
+                                    config->processor, rate);
+  }
+  result->output_first = incoming(DspGraphOutput);
+  result->output_count = result->edges.size() - result->output_first;
+  return std::unique_ptr<DspGraph>(new DspGraph(std::move(result)));
+}
+bool DspGraph::Process(std::span<float> stereo) noexcept {
+  if (stereo.empty() || stereo.size() % 2 || stereo.size() > DspChain::MaximumFrames * 2 ||
+      !std::ranges::all_of(stereo, [](float value) { return std::isfinite(value); }))
+    return false;
+  auto &s = *implementation_;
+  auto input = s.Buffer(0, stereo.size());
+  for (std::size_t i = 0; i < stereo.size(); ++i)
+    input[i] = Bounded(stereo[i]);
+  for (auto &operation : s.operations) {
+    s.Mix(operation.slot, operation.first, operation.count, stereo.size());
+    operation.processor.Process(s.Buffer(operation.slot, stereo.size()));
+  }
+  s.Mix(s.output_slot, s.output_first, s.output_count, stereo.size());
+  const auto output = s.Buffer(s.output_slot, stereo.size());
+  for (std::size_t i = 0; i < stereo.size(); ++i)
+    stereo[i] = static_cast<float>(std::clamp(output[i], -1., 1.));
+  return true;
+}
+void DspGraph::Reset() noexcept {
+  for (auto &operation : implementation_->operations)
+    operation.processor.Reset();
+}
+std::uint32_t DspGraph::SampleRate() const noexcept { return implementation_->rate; }
+std::size_t DspGraph::NodeCount() const noexcept { return implementation_->operations.size(); }
+std::size_t DspGraph::EdgeCount() const noexcept { return implementation_->edges.size(); }
+std::size_t DspGraph::DelayBytes() const noexcept { return implementation_->delay_bytes; }
+std::size_t DspGraph::ScratchBytes() const noexcept {
+  return implementation_->workspace.size() * sizeof(double);
+}
 } // namespace nexora::runtime::audio

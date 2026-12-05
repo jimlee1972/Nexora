@@ -32,10 +32,14 @@ public:
                     std::uint64_t source_room, std::uint64_t listener_room);
   // Prepare/install resets DSP history only; invalid graphs preserve the old chain and all voices.
   bool SetDsp(std::span<const DspNode> nodes, DspLimits limits = {});
+  bool SetDspGraph(std::span<const DspGraphNode> nodes, std::span<const DspGraphEdge> edges,
+                   DspGraphLimits limits = {});
   void ClearDsp() noexcept;
   void ResetDsp() noexcept;
   [[nodiscard]] std::size_t DspNodes() const noexcept;
   [[nodiscard]] std::size_t DspDelayBytes() const noexcept;
+  [[nodiscard]] std::size_t DspEdges() const noexcept; // Zero for a serial chain or no processor.
+  [[nodiscard]] std::size_t DspScratchBytes() const noexcept;
   void SetOutput(GameplayAudio::Sink sink, void *context);
   bool OpenDefaultOutput(std::string &error);
   // Drops pending device copies; preserves voice positions and resource references.

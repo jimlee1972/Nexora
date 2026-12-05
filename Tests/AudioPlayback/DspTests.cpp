@@ -419,10 +419,21 @@ void Runtime() {
                "failed_sink=1 no_replay=1 reset_clear=1 reload=1 hook_failure=1\n";
 }
 } // namespace
+namespace audio_dsp_tests {
+void GraphSignal();
+void GraphLimits();
+void GraphRuntime();
+} // namespace audio_dsp_tests
 int main(int argc, char **argv) {
   try {
     const std::string_view mode = argc > 1 ? argv[1] : "signal";
-    if (mode == "limits")
+    if (mode == "graph-signal")
+      audio_dsp_tests::GraphSignal();
+    else if (mode == "graph-limits")
+      audio_dsp_tests::GraphLimits();
+    else if (mode == "graph-runtime")
+      audio_dsp_tests::GraphRuntime();
+    else if (mode == "limits")
       Limits();
     else if (mode == "runtime")
       Runtime();
