@@ -196,15 +196,19 @@ DspPreparationResult DspPreparationQueue::Wait(std::uint64_t id) {
   return s.Poll(id);
 }
 DspPreparationResult DspPreparationQueue::ApplyLatest(AudioPlayback &audio) {
+  return ApplyLatest(audio, 0);
+}
+DspPreparationResult DspPreparationQueue::ApplyLatest(AudioPlayback &audio,
+                                                      std::uint32_t fade_frames) {
   auto &s = *implementation_;
-  if (!s.Owner())
+  if (!s.Owner() || fade_frames > MaximumDspFadeFrames)
     return {DspPreparationStatus::Invalid, 0, false};
   s.Collect();
   auto result = s.Poll(s.latest);
   if (result.status != DspPreparationStatus::Ready)
     return result;
   const auto found = s.Find(s.latest);
-  if (!audio.SetPreparedDspGraph(found->ticket->result)) {
+  if (!audio.SetPreparedDspGraph(found->ticket->result, fade_frames)) {
     result.status = DspPreparationStatus::Incompatible;
     return result;
   }

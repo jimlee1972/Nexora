@@ -3090,3 +3090,14 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > Four ZIP/source/recipe/JUnit/SDK/proof identities,60 selected hashes and nine actual six-source/
 > explicit-Core/no-reverse/stripping graphs independently verified. IR IO/crossfade/room sends,
 > HRTF/physical/RT/full V2-M9 stay open.
+
+
+> **Live prepared DSP graph crossfade — implementation prepared, native acceptance pending:**
+> Explicit1..1048576-frame same-sample linear transitions preserve graph/chain/bypass and new graph
+> histories using one32768-byte prefix buffer; current events target only the new graph. At most two
+> processor states remain, with busy fades refusing before transfer and Core Ready results retryable.
+> Owner cleanup releases retiring state after mixer/sink return, including consumed failed writes;
+> immediate/reset/clear/serial policies and retiring payload diagnostics are explicit. Planned analytic
+> partition/max/1024 allocation replay, warm delay-to-IR/ramp/tail/failure and real Core retry validation:
+> [contract](../../Tests/AudioPlayback/fade-validation.md). Seven-source graphs and native acceptance pending.
+> IR IO/room sends/HRTF/physical/RT/full V2-M9 remain open.

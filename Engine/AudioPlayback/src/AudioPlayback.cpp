@@ -1,4 +1,5 @@
 #include "Nexora/AudioPlayback/AudioPlayback.h"
+#include "Fade.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -31,6 +32,7 @@ struct AudioPlayback::Implementation final {
   std::uint64_t submitted{};
   std::unique_ptr<DspChain> dsp;
   std::unique_ptr<DspGraph> graph;
+  detail::GraphTransition transition;
   std::array<DspAutomationEvent, MaximumDspAutomationEvents> automation{};
   std::size_t automation_count{};
   Implementation(std::uint32_t sample_rate, std::uint32_t maximum, GameplayAudio::Limits limits)
@@ -229,6 +231,7 @@ bool AudioPlayback::SetDsp(std::span<const DspNode> nodes, DspLimits limits) {
   auto chain = DspChain::Create(s.rate, nodes, limits);
   if (!chain)
     return false;
+  s.transition.Clear();
   s.mixer.SetProcessor(
       [](void *context, float *samples, std::uint32_t frames, std::uint32_t rate) noexcept {
         auto &dsp = *static_cast<DspChain *>(context);
@@ -246,27 +249,39 @@ bool AudioPlayback::SetDspGraph(std::span<const DspGraphNode> nodes,
   return SetPreparedDspGraph(graph);
 }
 bool AudioPlayback::SetPreparedDspGraph(std::unique_ptr<DspGraph> &graph) noexcept {
+  return SetPreparedDspGraph(graph, 0);
+}
+bool AudioPlayback::SetPreparedDspGraph(std::unique_ptr<DspGraph> &graph,
+                                        std::uint32_t fade_frames) noexcept {
   auto &s = *implementation_;
-  if (!graph || graph->SampleRate() != s.rate || s.thread != std::this_thread::get_id())
+  if (!graph || graph->SampleRate() != s.rate || s.thread != std::this_thread::get_id() ||
+      fade_frames > MaximumDspFadeFrames || (fade_frames && s.transition.Active()))
     return false;
+  if (fade_frames)
+    s.transition.Begin(std::move(s.graph), std::move(s.dsp), fade_frames);
+  else
+    s.transition.Clear();
   s.mixer.SetProcessor(
       [](void *context, float *samples, std::uint32_t frames, std::uint32_t rate) noexcept {
         auto &owner = *static_cast<Implementation *>(context);
         return owner.graph && owner.graph->SampleRate() == rate &&
-               owner.graph->Process({samples, std::size_t(frames) * 2},
-                                    std::span(owner.automation).first(owner.automation_count));
+               owner.transition.Process(*owner.graph, {samples, std::size_t(frames) * 2},
+                                        std::span(owner.automation).first(owner.automation_count));
       },
       &s);
   s.graph = std::move(graph);
   s.dsp.reset();
   return true;
 }
+DspFadeInfo AudioPlayback::FadeInfo() const noexcept { return implementation_->transition.Info(); }
 void AudioPlayback::ClearDsp() noexcept {
   implementation_->mixer.SetProcessor(nullptr, nullptr);
+  implementation_->transition.Clear();
   implementation_->dsp.reset();
   implementation_->graph.reset();
 }
 void AudioPlayback::ResetDsp() noexcept {
+  implementation_->transition.Clear();
   if (implementation_->dsp)
     implementation_->dsp->Reset();
   if (implementation_->graph)
@@ -328,7 +343,10 @@ bool AudioPlayback::Pump(std::uint32_t frames, std::span<const DspAutomationEven
   std::ranges::copy(events, s.automation.begin());
   struct ClearEvents final {
     Implementation &owner;
-    ~ClearEvents() { owner.automation_count = 0; }
+    ~ClearEvents() {
+      owner.automation_count = 0;
+      owner.transition.Finish();
+    }
   } clear{s};
   const bool accepted = s.mixer.Pump(frames);
   s.Reap();

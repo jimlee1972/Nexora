@@ -3022,3 +3022,13 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 四組 ZIP／source／recipe／JUnit／SDK／proof、六十份選定雜湊與九組實際六來源／明確 Core 邊／
 > 無反向相依／可選裁切圖均已獨立核對。
 > IR IO／交叉淡化／房間 sends、HRTF／實機／即時與完整 V2-M9 保持開放。
+
+
+> **播放中預備 DSP 圖交叉淡化 — 已備妥實作，待原生驗收：**
+> 明確1..1048576幀線性逐樣本過渡，保留既有 graph／chain／bypass 與新圖歷史，只以固定
+>32768位元組複製舊處理器所需前綴；當前事件僅控制新圖。最多兩份處理狀態，忙碌淡化在轉移前
+> 拒絕且 Core Ready 可重試，舊狀態於混音／sink 返回後回收，包含輸出失敗消耗不重播；
+> 立即替換／重設／清除／serial 政策與 retiring payload 診斷均明確。規劃獨立分塊／最大範圍／
+>1024次配置探測、已暖 delay→IR／漸變／尾音／失敗及真實 Core 重試驗收，
+> 見 [契約](../../Tests/AudioPlayback/fade-validation.md)。七來源圖與原生驗收待執行。
+> IR IO／房間 sends／HRTF／實機／即時與完整 V2-M9 保持開放。
