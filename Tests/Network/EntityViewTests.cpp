@@ -270,9 +270,10 @@ void Limits() {
   malformed.back() = std::byte{0};
   malformed[0] = std::byte{};
   bool allocated = false;
+  const auto preflight_schema = Schema();
   allocation_failure_after = 0;
   try {
-    const auto result = DecodeEntityViewFrame(Schema(), malformed, out);
+    const auto result = DecodeEntityViewFrame(preflight_schema, malformed, out);
     allocation_failure_after = -1;
     Require(result != EntityViewError::None, "malformed preflight refuses");
   } catch (const std::bad_alloc &) {
