@@ -127,3 +127,51 @@ The [source-bound receipt](../../Tests/Hardening/audio-prepared-dsp-native-accep
 JUnit/SDK/proof identities and39 selected hashes, including all ten DSP inputs and nine actual
 configured two-source optional/no-reverse/stripping graphs. Physical sound/drivers/quality, general
 DSP graph/automation/spatialization and complete V2-M9 remain open.
+
+## Prepared branching and mixing graphs
+
+`DspGraph::Create(rate, nodes, edges, limits)` compiles one owning stereo DAG using the **same**
+prepared DSP kernel as the serial chain. Node IDs are unique1..UINT32_MAX-1; reserved source0 is the
+external post-mix stereo input and UINT32_MAX is the terminal output. Edges accept finite signed
+-16..16 gain, permitting polarity inversion. A direct input→output edge is an explicit dry bypass;
+zero-node graphs require that edge. Empty routing, unknown/reserved endpoint use, duplicate endpoint
+pairs, self-edges, cycles (even through delays), and nodes not both reachable from input and able
+to reach output reject. Zero-gain edges count structurally; no inaudibility optimization is inferred.
+Authored node/edge order is arbitrary. Kahn ordering breaks ties by original node ID; each destination's
+incoming edges are summed in source-ID order. Shared stateful nodes process **once** per interval,
+regardless of fanout. Internal Delay feedback stays its existing bounded node-local operation.
+
+Limits admit up to32 nodes,128 edges and16MiB aggregate double delay history (default4MiB). The
+logical scratch allocation is(nodeCount+2)×4096×2×sizeof(double): input, one output per node and the
+terminal sum,131072 bytes for bypass through2228224 bytes at32 nodes. Callers may lower node/edge/
+delay/scratch quotas within hard caps; node/edge maxima must remain positive. All topology, node
+metadata and aggregate quotas validate before allocating prepared DSP state/workspace. Buffers and
+compiled coefficients/edge gains are owned, so source spans may be destroyed immediately. Quotas
+are per prepared graph; node/vector/allocator overhead, old-plus-new replacement memory and existing
+PCM/native storage are additional. Standard preparation allocation exceptions propagate without
+publishing a replacement.
+
+`Process` retains the serial finite stereo1..4096-frame preflight and preserves samples/all DSP
+history on invalid input. It copies source to owned double scratch, sums incoming weighted buffers,
+then processes each compiled node once. Each node/mix boundary retains±1e6 saturation and tiny-value
+flush; **only** the final external output clips to[-1,1]. A downstream gain can therefore attenuate
+over-unity branches before clipping. Valid processing performs no allocation, locking or IO, calls no host code and takes
+O(frames×(nodes+edges)) bounded work. There is no
+latency, native scheduler or hard realtime certification. Reset clears all node histories; scratch
+need not be cleared because every used interval is overwritten. Canonical schedule and sums retain
+exact partition/permutation replay within the tested native build.
+
+`AudioPlayback::SetDspGraph` prepares then switches the existing pre-final-clip hook to its owned
+graph, retiring a previous chain/graph only after successful preparation. SetDsp replaces a graph
+with a fresh serial chain. ClearDsp/ResetDsp apply to the installed mode; DspNodes/DelayBytes report
+that mode, DspEdges is zero for serial/off and DspScratchBytes includes the prepared logical scratch
+(zero off,65536 for a chain). Voice positions, bus/event/resource authority, tail/failed-consumed-
+block/no-replay and output reopen contracts remain unchanged. This is one post-mix stereo source;
+named buses are not separately rerouted and no second mixer/voice store is created. All owner calls
+remain serialized and non-reentrant. Only prepared processing has the no-allocation/lock/IO contract;
+preparation/replacement/retirement and the existing Pump/sink remain owner-loop work.
+
+[Branching/mixing validation](../../Tests/AudioPlayback/dsp-graph-validation.md) is pending manual
+native acceptance. Existing two-source optional module/no-SDK/no-reverse dependency/C-Zig ABI remain
+unchanged; C++ consumers rebuild. Parameter automation, multiple external inputs, arbitrary cyclic
+feedback, convolution/reverb/spatial/HRTF, realtime scheduling, physical quality and full V2-M9 remain open.

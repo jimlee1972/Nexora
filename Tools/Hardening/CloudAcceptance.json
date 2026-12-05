@@ -140,7 +140,10 @@
         "runtime_text.paragraph_visual_navigation_limits",
         "audio_playback.dsp_signal",
         "audio_playback.dsp_limits",
-        "audio_playback.dsp_runtime"
+        "audio_playback.dsp_runtime",
+        "audio_playback.dsp_graph_signal",
+        "audio_playback.dsp_graph_limits",
+        "audio_playback.dsp_graph_runtime"
       ]
     },
     "headless": {

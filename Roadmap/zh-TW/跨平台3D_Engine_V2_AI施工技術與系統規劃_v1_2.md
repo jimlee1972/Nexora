@@ -2952,3 +2952,11 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 四組 ZIP／source／recipe／JUnit／SDK／proof、三十九份選定雜湊與實際九組雙來源／無反向相依／
 > 可選裁切 graph 均已獨立核對，見[契約與驗證](../../Tests/AudioPlayback/dsp-validation.md)。
 > 實機音質／驅動、即時排程、完整圖形／自動化／空間音效與完整 V2-M9 維持開放。
+
+> **預配置音訊 DSP 路由圖 — 待手動原生驗收：**
+> 既有雙來源可選 AudioPlayback 在串鏈與 ID 固定排序的立體聲 DAG 共用已配置節點核心；支援有號權重
+> 分支／合流／乾濕路徑，每節點每區間只推進一次，途中不做 float 裁切，處理時無配置／鎖定／IO。
+> 32節點／128連線／2228224 scratch byte／16MiB延遲、拓樸／可達性拒絕、擁有式串鏈↔圖替換及
+> 實際事件／匯流排／駐留／尾音／消耗失敗權責，已有獨立 scalar／1024步無配置重播、分塊／排列、
+> 界限與實際混音案例選入322項雲端驗收。九組雙來源可選 graph 與原生驗收待執行，見[驗證](../../Tests/AudioPlayback/dsp-graph-validation.md)。
+> 自動化／多輸入／卷積／空間音效、即時排程／實機音質及完整 V2-M9 維持開放。

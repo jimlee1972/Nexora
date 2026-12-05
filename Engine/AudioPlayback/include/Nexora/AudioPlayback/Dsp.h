@@ -61,4 +61,46 @@ private:
   explicit DspChain(std::unique_ptr<Implementation> implementation);
   std::unique_ptr<Implementation> implementation_;
 };
+inline constexpr std::uint32_t DspGraphInput = 0, DspGraphOutput = UINT32_MAX;
+inline constexpr std::size_t MaximumDspGraphEdges = 128,
+                             MaximumDspGraphScratchBytes = (DspChain::MaximumNodes + 2) *
+                                                           DspChain::MaximumFrames * 2 *
+                                                           sizeof(double);
+struct DspGraphNode final {
+  std::uint32_t id{}; // Neither reserved input nor output; unique within this graph.
+  DspNode processor{DspGain{}};
+};
+struct DspGraphEdge final {
+  std::uint32_t from{}, to{};
+  float gain{1}; // Signed routing gain, -16..16.
+};
+struct DspGraphLimits final {
+  std::size_t maximum_nodes{DspChain::MaximumNodes}, maximum_edges{MaximumDspGraphEdges},
+      maximum_delay_bytes{4U * 1024U * 1024U}, maximum_scratch_bytes{MaximumDspGraphScratchBytes};
+};
+// Prepared owning DAG. No graph cycles, even through delay processors. One shared stereo
+// input/output.
+class NEXORA_AUDIO_PLAYBACK_API DspGraph final {
+public:
+  ~DspGraph();
+  DspGraph(const DspGraph &) = delete;
+  DspGraph &operator=(const DspGraph &) = delete;
+  [[nodiscard]] static std::unique_ptr<DspGraph> Create(std::uint32_t sample_rate,
+                                                        std::span<const DspGraphNode> nodes,
+                                                        std::span<const DspGraphEdge> edges,
+                                                        DspGraphLimits limits = {});
+  // Same finite, in-place1..4096 stereo admission as DspChain; no allocation/locks/IO.
+  bool Process(std::span<float> stereo) noexcept;
+  void Reset() noexcept;
+  [[nodiscard]] std::uint32_t SampleRate() const noexcept;
+  [[nodiscard]] std::size_t NodeCount() const noexcept;
+  [[nodiscard]] std::size_t EdgeCount() const noexcept;
+  [[nodiscard]] std::size_t DelayBytes() const noexcept;
+  [[nodiscard]] std::size_t ScratchBytes() const noexcept;
+
+private:
+  struct Implementation;
+  explicit DspGraph(std::unique_ptr<Implementation> implementation);
+  std::unique_ptr<Implementation> implementation_;
+};
 } // namespace nexora::runtime::audio
