@@ -164,6 +164,26 @@ void Limits() {
           "valid boundary fixture");
   EntityViewFrame output{8, 9, {}};
   const auto saved = output;
+  const auto outer = EntityViewSnapshotSchema();
+  const auto wire = EncodeDeltaPacket(outer, EncodeDelta(outer, snapshot, nullptr));
+  EntityViewLimits exact_budget;
+  exact_budget.maximum_bytes = wire.size();
+  EntityViewFrame exact;
+  Snapshot exact_snapshot;
+  Require(DecodeEntityViewSnapshot(schema, snapshot, exact, exact_budget) ==
+                  EntityViewError::None &&
+              EncodeEntityViewSnapshot(schema, SmallView(), exact_snapshot, exact_budget) ==
+                  EntityViewError::None &&
+              exact_snapshot == snapshot,
+          "exact complete NDP1/full NDLT/PRSN wrapper budget accepted symmetrically");
+  --exact_budget.maximum_bytes;
+  Require(DecodeEntityViewSnapshot(schema, snapshot, output, exact_budget) ==
+                  EntityViewError::Capacity &&
+              output == saved &&
+              EncodeEntityViewSnapshot(schema, SmallView(), exact_snapshot, exact_budget) ==
+                  EntityViewError::Capacity &&
+              exact_snapshot == snapshot,
+          "one-byte-short full wrapper budget refuses both directions without publication");
   auto reject = [&](Snapshot bad, EntityViewError expected = EntityViewError::Malformed) {
     Require(DecodeEntityViewSnapshot(schema, bad, output) == expected && output == saved,
             "malformed wrapper refuses without output publication");

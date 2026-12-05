@@ -975,7 +975,7 @@ EntityViewError DecodeEntityViewSnapshot(const ReplicationSchema &schema, const 
       !snapshot.unknown_fields.empty())
     return EntityViewError::Malformed;
   std::array<const SnapshotField *, 65> fields{};
-  std::size_t full_bytes = DeltaWireHeaderBytes + 28; // NDP1 plus canonical PRSN header.
+  std::size_t full_bytes = DeltaWireHeaderBytes + 5 + 28; // NDP1/full NDLT/PRSN headers.
   for (const auto &field : snapshot.fields) {
     if (!field.id || field.id > 65 || fields[field.id - 1] || field.wire_type != WireType::Bytes)
       return EntityViewError::Malformed;
