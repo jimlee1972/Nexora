@@ -8139,3 +8139,10 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 各組均通過八組14來源／裁剪／無反向相依Graph。十份產物與296筆標準來源雜湊（94筆轉接輸入）、五筆控制
 > 雜湊及實際OpenSSL身分已獨立核對。Focused Windows／macOS範圍分列；既有線格式／相依／SDK需求不變。
 > 實機／正式環境／完整複製、反射政策／Dormancy／事件／多Client排程與無Renderer Runtime託管仍開放。
+
+
+> **擁有實體視圖串流的應用生命週期 — 待雲端驗收：**
+> 明確Network擁有者在借用Channel上組合EVS1／ACKed Stream／世代接收器與有界Raw／Event生命週期；
+> Consume／ACK與PumpViews應用准入分離，配置失敗保留Raw資料重試，完成後才以不拋出的Move發布事件。
+> [驗證](../../Tests/Network/entity-view-stream-validation.md)待已授權雲端驗收。Core-only14來源／線格式／相依不變；
+> World提交／正式環境／實機／完整複製、反射政策／多Client排程／無Renderer Runtime託管仍開放。

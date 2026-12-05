@@ -850,3 +850,59 @@ profile. Ten ZIP identities and296 canonical hashes(94 adapter inputs), plus fiv
 selected OpenSSL identities, independently checked in the
 [source-bound receipt](../../Tests/Hardening/entity-view-snapshot-native-acceptance-2026-12-05.json). Focused Windows/macOS scopes remain separate.
 Production/platform/physical/full replication remain open.
+
+## Owned entity-view stream application lifecycle
+
+EntityViewReplicationStream (EntityViewStream.h) owns a copied bounded inner schema, the existing
+EVS1 SnapshotReplicationStream, one EntityViewReceiver, a raw application retry slot and one owning
+event. It borrows an exclusively used ReliableMessageChannel that outlives it. Calls/destruction,
+channel use and source/output mutation are externally serialized; no worker, transport/clock/poll,
+callback, identity allocator, mutable World or server loop is introduced. Network remains14 sources
+and depends only on Core; existing wire/EVS1 formats and stable C ABI are unchanged.
+
+Construction bounds inner fields1..256 and names<=64 bytes before copying. View entities1..64 and
+history1..4096 retain the existing minimum-history rule. Effective view/full-wire bytes are
+min(view maximum_bytes, snapshot maximum_wire_bytes),106..65536, and must fit the borrowed channel;
+106 is the exact empty EVS1 full NDP1/NDLT/PRSN size. The outer schema needs65..256 fields, separate
+from the inner field budget. Existing2..8 TX,1..8 RX and effective2*wire..131072 retained-byte bounds
+remain enforced by the snapshot owner. Invalid configuration throws invalid_argument; standard
+allocation exceptions propagate before ownership publication. No schema/option fallback is inferred.
+
+Submit checks current borrowed-channel epoch, explicit view epoch and strictly newer nonzero frame
+before EVS1/stream admission. Only Accepted advances LastSubmitted. Typed/schema/quota/freshness
+refusal, Backpressure or allocation exception consumes no owner/channel admission or frame fence.
+AbandonPending delegates TX recovery only and preserves received application/raw/event work; late
+ACK cannot revive retired TX. Exposed byte/count/baseline/full diagnostics are scalar observations.
+
+Consume performs only decoder-baseline message admission and ACK/full-request handling. A returned
+SnapshotReady does not apply Current. The host explicitly calls PumpViews: it moves backend ready
+ownership into its raw retry slot, stages complete EVS1 decode/NEV1 and an owning event, then admits
+the generational receiver. Following receiver publication, only statically proven nonthrowing moves
+publish the event and clear raw retry storage. Allocation exceptions retain the same raw observation
+and preserve Current/history/event/channel/decoder baselines; retry PumpViews rather than Consume.
+No message is consumed or ACKed twice by this application retry.
+
+One untaken event makes PumpViews return Backpressure. The backend may independently retain one
+ready snapshot; a further data message returns existing Consume Backpressure and must be retained/
+retried exactly before later data. Control ACKs can progress while application events are held.
+Raw retry and published event slots are mutually exclusive, so at most one additional application
+observation plus the backend ready slot is retained. Baseline stores and host-held outputs/messages
+are separately bounded/owned; these logical quotas do not imply a process RSS or realtime guarantee.
+
+TakeEvent returns owning negotiated epoch/snapshot ID, conversion-vs-admission stage, detailed error,
+complete attempted view when decoded and owning spawn/update/departure changes. Conversion rejection
+has no decoded view; admission rejection preserves accepted Current/history. Events outlive later
+publication/reset/destruction. Borrowed Current expires only on accepted application publication,
+successful reset or destruction. A decoded-baseline ACK, accepted Current and actual Runtime World
+commit remain distinct. The host can hold an owning event while retrying its own World application;
+this stream never mutates ECS resources or rolls back decoder ACK for application refusal.
+
+Host resets the channel first, then calls Reset with that same strictly newer epoch. Reset clears
+TX/RX/ready/raw/event/application/history/submitted IDs and requires explicit renegotiation policy.
+Wrong reset preserves every owner-controlled state. A channel epoch mismatch fences Submit/Consume/
+PumpViews until reset; retained old events keep their original identities. Reset is an explicit drop
+of old work, not automatic recovery or process-restart authentication.
+
+[Owned entity view stream validation](../../Tests/Network/entity-view-stream-validation.md) awaits
+authorized manual cloud acceptance. Physical/platform/production/full replication, generic reflected
+policies, multi-client scheduling and renderer-free Runtime hosting remain open.

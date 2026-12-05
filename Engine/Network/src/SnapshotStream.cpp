@@ -1,4 +1,5 @@
 #include "Nexora/Network/SnapshotStream.h"
+#include "Nexora/Network/EntityViewStream.h"
 #include <algorithm>
 #include <array>
 #include <stdexcept>
@@ -269,5 +270,166 @@ std::size_t SnapshotReplicationStream::ReceiveBytes() const noexcept {
 }
 bool SnapshotReplicationStream::NeedsFullSnapshot() const noexcept {
   return implementation_->force_full || !implementation_->acknowledged;
+}
+namespace {
+EntityViewStreamOptions CheckedViewStreamOptions(EntityViewStreamOptions options) {
+  auto &view = options.views;
+  auto &snapshots = options.snapshots;
+  if (view.maximum_bytes < 40 || view.maximum_bytes > 65536 || !view.maximum_entities ||
+      view.maximum_entities > 64 || !view.maximum_fields || view.maximum_fields > 256 ||
+      view.maximum_history_indices < view.maximum_entities || view.maximum_history_indices > 4096 ||
+      snapshots.maximum_wire_bytes < 78 || snapshots.maximum_wire_bytes > 65536 ||
+      snapshots.maximum_fields < 65 || snapshots.maximum_fields > 256)
+    throw std::invalid_argument("invalid entity view stream bounds");
+  view.maximum_bytes = snapshots.maximum_wire_bytes =
+      std::min(view.maximum_bytes, snapshots.maximum_wire_bytes);
+  if (view.maximum_bytes < 106)
+    throw std::invalid_argument("entity view stream cannot fit empty EVS1");
+  return options;
+}
+ReplicationSchema CheckedViewStreamSchema(const ReplicationSchema &schema,
+                                          EntityViewLimits limits) {
+  if (!schema.IsValid() || schema.Fields().size() > limits.maximum_fields)
+    throw std::invalid_argument("invalid entity view stream schema");
+  for (const auto &field : schema.Fields())
+    if (field.name.size() > 64 || field.wire_type < WireType::Unsigned ||
+        field.wire_type > WireType::Bytes || field.compatibility > FieldCompatibility::Required)
+      throw std::invalid_argument("invalid entity view stream field");
+  return schema;
+}
+} // namespace
+struct EntityViewReplicationStream::Implementation final {
+  static_assert(std::is_nothrow_move_assignable_v<EntityViewChanges>);
+  static_assert(
+      std::is_nothrow_assignable_v<std::optional<Snapshot> &, std::optional<Snapshot> &&>);
+  static_assert(std::is_nothrow_assignable_v<std::optional<EntityViewStreamEvent> &,
+                                             EntityViewStreamEvent &&>);
+  static_assert(std::is_nothrow_move_constructible_v<std::optional<EntityViewStreamEvent>>);
+  EntityViewStreamOptions options;
+  ReplicationSchema schema;
+  ReliableMessageChannel &channel;
+  SnapshotReplicationStream snapshots;
+  EntityViewReceiver receiver;
+  std::optional<Snapshot> pending;
+  std::optional<EntityViewStreamEvent> event;
+  std::uint64_t last_submitted{};
+  Implementation(ReliableMessageChannel &c, const ReplicationSchema &s, EntityViewStreamOptions o)
+      : options(CheckedViewStreamOptions(o)), schema(CheckedViewStreamSchema(s, options.views)),
+        channel(c), snapshots(c, EntityViewSnapshotSchema(), options.snapshots),
+        receiver(schema, c.Epoch(), options.views) {}
+  bool Current() const noexcept { return channel.Epoch() == snapshots.Epoch(); }
+};
+EntityViewReplicationStream::EntityViewReplicationStream(ReliableMessageChannel &channel,
+                                                         const ReplicationSchema &schema,
+                                                         EntityViewStreamOptions options)
+    : implementation_(std::make_unique<Implementation>(channel, schema, options)) {}
+EntityViewReplicationStream::~EntityViewReplicationStream() = default;
+EntityViewSubmitResult EntityViewReplicationStream::Submit(const EntityViewFrame &view) {
+  auto &state = *implementation_;
+  if (!state.Current() || view.epoch != state.snapshots.Epoch())
+    return {SnapshotSubmitResult::EpochMismatch, EntityViewError::EpochMismatch};
+  if (!view.id)
+    return {SnapshotSubmitResult::InvalidSnapshot, EntityViewError::Malformed};
+  if (view.id <= state.last_submitted)
+    return {SnapshotSubmitResult::InvalidSnapshot, EntityViewError::StaleFrame};
+  Snapshot converted;
+  const auto error = EncodeEntityViewSnapshot(state.schema, view, converted, state.options.views);
+  if (error != EntityViewError::None)
+    return {SnapshotSubmitResult::InvalidSnapshot, error};
+  const auto status = state.snapshots.Submit(converted);
+  if (status == SnapshotSubmitResult::Accepted)
+    state.last_submitted = view.id;
+  return {status, status == SnapshotSubmitResult::InvalidSnapshot ? EntityViewError::Malformed
+                  : status == SnapshotSubmitResult::EpochMismatch ? EntityViewError::EpochMismatch
+                                                                  : EntityViewError::None};
+}
+SnapshotConsumeResult EntityViewReplicationStream::Consume(const ReliableMessage &message) {
+  return implementation_->snapshots.Consume(message);
+}
+EntityViewPumpResult EntityViewReplicationStream::PumpViews() {
+  auto &state = *implementation_;
+  if (!state.Current())
+    return EntityViewPumpResult::EpochMismatch;
+  if (state.event)
+    return EntityViewPumpResult::Backpressure;
+  if (!state.pending)
+    state.pending = state.snapshots.TakeReady();
+  if (!state.pending)
+    return EntityViewPumpResult::Empty;
+  EntityViewStreamEvent event;
+  event.epoch = state.snapshots.Epoch();
+  event.snapshot_id = state.pending->id;
+  event.error =
+      DecodeEntityViewSnapshot(state.schema, *state.pending, event.view, state.options.views);
+  if (event.error == EntityViewError::None) {
+    const auto wire = EncodeEntityViewFrame(state.schema, event.view, state.options.views);
+    if (wire.empty())
+      event.error = EntityViewError::Malformed;
+    else {
+      event.stage = EntityViewEventStage::Admission;
+      event.changes = state.receiver.Apply(wire);
+      event.error = event.changes.error;
+    }
+  }
+  if (event.stage == EntityViewEventStage::Conversion)
+    event.changes.error = event.error;
+  const bool accepted = event.error == EntityViewError::None;
+  // No throwing operations after receiver publication: owning event moves and raw reset only.
+  state.event = std::move(event);
+  state.pending.reset();
+  return accepted ? EntityViewPumpResult::Published : EntityViewPumpResult::Rejected;
+}
+std::optional<EntityViewStreamEvent> EntityViewReplicationStream::TakeEvent() noexcept {
+  auto &state = *implementation_;
+  auto event = std::move(state.event);
+  state.event.reset();
+  return event;
+}
+bool EntityViewReplicationStream::Reset(std::uint64_t epoch) noexcept {
+  auto &state = *implementation_;
+  if (epoch <= state.snapshots.Epoch() || epoch != state.channel.Epoch() ||
+      epoch <= state.receiver.Current().epoch)
+    return false;
+  if (!state.snapshots.Reset(epoch))
+    return false;
+  // Same bound epoch is maintained by this owner; the already checked strict reset cannot refuse.
+  (void)state.receiver.ResetEpoch(epoch);
+  state.pending.reset();
+  state.event.reset();
+  state.last_submitted = 0;
+  return true;
+}
+bool EntityViewReplicationStream::AbandonPending() noexcept {
+  return implementation_->snapshots.AbandonPending();
+}
+const EntityViewFrame &EntityViewReplicationStream::Current() const noexcept {
+  return implementation_->receiver.Current();
+}
+std::size_t EntityViewReplicationStream::HistoryIndices() const noexcept {
+  return implementation_->receiver.HistoryIndices();
+}
+std::uint64_t EntityViewReplicationStream::Epoch() const noexcept {
+  return implementation_->snapshots.Epoch();
+}
+std::uint64_t EntityViewReplicationStream::LastSubmitted() const noexcept {
+  return implementation_->last_submitted;
+}
+std::uint64_t EntityViewReplicationStream::AcknowledgedBaseline() const noexcept {
+  return implementation_->snapshots.AcknowledgedBaseline();
+}
+std::size_t EntityViewReplicationStream::PendingSnapshots() const noexcept {
+  return implementation_->snapshots.PendingSnapshots();
+}
+std::size_t EntityViewReplicationStream::TransmitBytes() const noexcept {
+  return implementation_->snapshots.TransmitBytes();
+}
+std::size_t EntityViewReplicationStream::ReceiveBytes() const noexcept {
+  return implementation_->snapshots.ReceiveBytes();
+}
+bool EntityViewReplicationStream::NeedsFullSnapshot() const noexcept {
+  return implementation_->snapshots.NeedsFullSnapshot();
+}
+bool EntityViewReplicationStream::HasPendingView() const noexcept {
+  return implementation_->pending.has_value();
 }
 } // namespace nexora::network
