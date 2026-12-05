@@ -1552,3 +1552,10 @@ references, independent IEEE754/FNV process bytes and real UDP/DTLS/two-process 
 four regular profiles proved stripping/no reverse edges. Ten ZIP and278 canonical hashes(76 owner
 inputs), plus five controls and configured OpenSSL identities, independently checked in the
 [source-bound receipt](../../Tests/Hardening/replicated-world-native-acceptance-2026-12-05.json). Headless/focused Windows/macOS scopes separate; production/platform/physical and complete scene replication remain open.
+
+The optional [replicated presentation interpolation buffer](../NetworkIntegration/README.md#replicated-pose-presentation-interpolation)
+uses owning SceneWorldPoses captures and exact network/local lifetimes to interpolate display TRS
+without writing this World. It requires explicit increasing host timestamps and capture of each new
+authoritative source frame, clamps retained history and snaps lifecycle/mirror discontinuities.
+[Validation](../../Tests/Runtime/replicated-interpolation-validation.md) is pending authorized manual
+cloud acceptance; Runtime dependencies, resources, renderer-free hosting and physical gates remain unchanged.

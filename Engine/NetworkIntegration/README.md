@@ -174,3 +174,45 @@ loss/retry/backpressure/old epoch/MTU assertions. All four regular profiles pass
 hashes(76 owner inputs), plus five controls and selected OpenSSL identities, independently checked
 in the [source-bound receipt](../../Tests/Hardening/replicated-world-native-acceptance-2026-12-05.json). Headless and focused Windows/macOS scopes remain separate. Production/platform/physical/full replication and renderer-free World
 hosting remain open.
+
+## Replicated pose presentation interpolation
+
+ReplicatedTransformInterpolation borrows one nonmovable ReplicatedTransformWorld for its lifetime.
+Destroy the buffer before its source and serialize all buffer operations/destruction with source
+mutation. Capture copies actual owning World poses and the exact network+local binding lifetime;
+no movable World storage pointer, opaque field bytes, resource or callback is retained. The fixed
+ring holds2..32 frames, each with at most64 TRS/binding values. Invalid options throw invalid_argument.
+One capture stages the complete source observation and pose vector before nonthrowing optional-frame
+move assignment/oldest eviction. Allocation refusal leaves history untouched and retryable.
+
+The host explicitly supplies timestamps in one agreed sample-time unit/namespace. The first may
+be0; later captures require both a newer accepted source frame ID and a strictly newer timestamp.
+Frame IDs are freshness values, not inferred clock units. No clock query, arrival-time assumption,
+worker, sleep or implicit capture occurs. Same/stale frames, repeated/backward timestamps and wrong
+epoch refuse without changing history. A changed source frame must be captured before Sample can
+return current presentation data. This prevents uncaptured departures/replacements from rendering
+old local lifetimes. After the host resets the source, ResetEpoch accepts only that same strictly
+newer epoch and clears the ring; timestamps may then start at0 again. Exhausted terminal timestamps
+need that fresh namespace; subtraction precedes floating-point interval conversion, without unsigned
+addition/overflow. Interpolation fractions use double precision.
+
+Sample returns an owning latest-membership pose set with epoch/frame fences and requested/bracket
+timestamps. It clamps outside retained history and never extrapolates. Position and same-sign scale
+use linear interpolation; rotation uses normalized shortest-arc quaternion SLERP, with hemisphere
+correction and a normalized-linear near-angle path. Missing bracket entity, generation replacement
+or different local handle (including same-generation re-entry) snaps the latest pose. Opposite scale
+signs across a bracket also snap latest rather than crossing singular zero. Departed entities never
+reappear from older frames. Empty latest membership yields an empty sample. These are presentation
+policies rather than historical world replay. No authoritative World/receiver/binding writes occur.
+
+Sampling allocation exceptions change no source/history state. Returned poses outlive source or
+buffer mutation/destruction but retain their historical epoch/frame/local-ID identity; consumers
+validate those fences when using delayed observations. Source and buffers remain caller-thread
+serialized. Ring metadata, at most32*64 copied TRS/bindings, source World snapshot temporaries and
+owning outputs add bounded memory; there is no hard RSS/no-allocation or physical render-rate claim.
+No new source/module/SDK/wire/Runtime/C ABI dependency is added; the bridge remains two sources,
+client-only, with unchanged headless/Dedicated stripping and Network/Runtime dependency directions.
+
+[Interpolation validation](../../Tests/Runtime/replicated-interpolation-validation.md) awaits authorized
+manual cloud acceptance. Extrapolation/prediction, historical rollback, resources/render submission,
+production/platform/physical and full replication acceptance remain open.

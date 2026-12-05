@@ -765,3 +765,9 @@ Headless/focused Windows/macOS scopes are separate; source/recipe/JUnit/SDK/ten 
 hashes(76 owner inputs)+five controls independently verified in the
 [source-bound receipt](../../Tests/Hardening/replicated-world-native-acceptance-2026-12-05.json).
 Generic reflected components, separate GameWorld application and renderer-free hosting remain open.
+
+The optional [replicated pose presentation timeline](../NetworkIntegration/README.md#replicated-pose-presentation-interpolation)
+adds copied bounded actual World captures and latest-lifetime lerp/SLERP sampling above the client
+transform owner. [Validation](../../Tests/Runtime/replicated-interpolation-validation.md) is pending
+manual cloud acceptance; Network acquires no Runtime or presentation dependency. Source authority
+is not rewound and extrapolation/historical rollback/render-device acceptance remain separate.

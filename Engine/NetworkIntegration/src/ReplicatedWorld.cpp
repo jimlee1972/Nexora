@@ -1,4 +1,4 @@
-#include "Nexora/NetworkIntegration/ReplicatedWorld.h"
+#include "Nexora/NetworkIntegration/ReplicatedInterpolation.h"
 #include <algorithm>
 #include <array>
 #include <bit>
@@ -203,5 +203,186 @@ const EntityViewFrame &ReplicatedTransformWorld::Current() const noexcept {
 }
 std::size_t ReplicatedTransformWorld::HistoryIndices() const noexcept {
   return implementation_->receiver.HistoryIndices();
+}
+namespace {
+const ReplicatedPose *FindPose(std::span<const ReplicatedPose> poses,
+                               ReplicatedEntityBinding binding) noexcept {
+  const auto found =
+      std::lower_bound(poses.begin(), poses.end(), binding.network,
+                       [](const auto &pose, auto id) { return Less(pose.binding.network, id); });
+  return found != poses.end() && found->binding == binding ? &*found : nullptr;
+}
+bool MirroredAcross(const runtime::Transform &a, const runtime::Transform &b) noexcept {
+  return std::signbit(a.sx) != std::signbit(b.sx) || std::signbit(a.sy) != std::signbit(b.sy) ||
+         std::signbit(a.sz) != std::signbit(b.sz);
+}
+std::optional<runtime::Transform> InterpolatePose(const runtime::Transform &a,
+                                                  const runtime::Transform &b, double t) noexcept {
+  if (t <= 0)
+    return a;
+  if (t >= 1)
+    return b;
+  std::array left{a.qx, a.qy, a.qz, a.qw}, right{b.qx, b.qy, b.qz, b.qw};
+  double dot = 0;
+  for (unsigned i = 0; i < 4; ++i)
+    dot += left[i] * right[i];
+  if (dot < 0) {
+    dot = -dot;
+    for (auto &value : right)
+      value = -value;
+  }
+  dot = std::clamp(dot, 0.0, 1.0);
+  std::array<double, 4> rotation{};
+  if (dot > 0.9995) {
+    for (unsigned i = 0; i < 4; ++i)
+      rotation[i] = std::lerp(left[i], right[i], t);
+  } else {
+    const auto angle = std::acos(dot), denominator = std::sin(angle);
+    const auto wa = std::sin((1 - t) * angle) / denominator, wb = std::sin(t * angle) / denominator;
+    for (unsigned i = 0; i < 4; ++i)
+      rotation[i] = wa * left[i] + wb * right[i];
+  }
+  return runtime::NormalizedTransform({std::lerp(a.x, b.x, t), std::lerp(a.y, b.y, t),
+                                       std::lerp(a.z, b.z, t), rotation[0], rotation[1],
+                                       rotation[2], rotation[3], std::lerp(a.sx, b.sx, t),
+                                       std::lerp(a.sy, b.sy, t), std::lerp(a.sz, b.sz, t)});
+}
+} // namespace
+struct ReplicatedTransformInterpolation::Implementation final {
+  struct Frame final {
+    std::uint64_t timestamp{}, id{};
+    std::vector<ReplicatedPose> poses;
+  };
+  static_assert(std::is_nothrow_assignable_v<std::optional<Frame> &, Frame &&>);
+  const ReplicatedTransformWorld *source;
+  std::uint64_t epoch;
+  std::size_t capacity, count{}, start{};
+  std::array<std::optional<Frame>, 32> frames;
+  Implementation(const ReplicatedTransformWorld &owner, ReplicatedInterpolationOptions options)
+      : source(&owner), epoch(owner.Current().epoch), capacity(options.maximum_frames) {
+    if (capacity < 2 || capacity > 32)
+      throw std::invalid_argument("invalid replicated interpolation capacity");
+  }
+  const Frame &At(std::size_t offset) const noexcept {
+    return *frames[(start + offset) % capacity];
+  }
+};
+ReplicatedTransformInterpolation::ReplicatedTransformInterpolation(
+    const ReplicatedTransformWorld &source, ReplicatedInterpolationOptions options)
+    : implementation_(std::make_unique<Implementation>(source, options)) {}
+ReplicatedTransformInterpolation::~ReplicatedTransformInterpolation() = default;
+ReplicatedInterpolationError ReplicatedTransformInterpolation::Capture(std::uint64_t timestamp) {
+  using Error = ReplicatedInterpolationError;
+  auto &state = *implementation_;
+  const auto &view = state.source->Current();
+  if (view.epoch != state.epoch)
+    return Error::EpochMismatch;
+  if (!view.id)
+    return Error::NoPublishedFrame;
+  if (state.count && view.id <= state.At(state.count - 1).id)
+    return Error::StaleFrame;
+  if (state.count && timestamp <= state.At(state.count - 1).timestamp)
+    return Error::InvalidTimestamp;
+  const auto bindings = state.source->Bindings();
+  if (bindings.size() != view.entities.size() || bindings.size() > 64)
+    return Error::InvalidSource;
+  const auto poses = state.source->World().SceneWorldPoses(state.source->Scene());
+  if (!poses || poses->size() != bindings.size())
+    return Error::InvalidSource;
+  Implementation::Frame frame{timestamp, view.id, {}};
+  frame.poses.reserve(bindings.size());
+  for (const auto &binding : bindings) {
+    const auto found = std::find_if(poses->begin(), poses->end(),
+                                    [&](const auto &pose) { return pose.id == binding.local; });
+    if (found == poses->end() || !ValidTransform(found->transform))
+      return Error::InvalidSource;
+    frame.poses.push_back({binding, found->transform});
+  }
+  // All potentially throwing work is above. Optional frame move-assignment is proven noexcept.
+  state.frames[(state.start + state.count) % state.capacity] = std::move(frame);
+  if (state.count == state.capacity)
+    state.start = (state.start + 1) % state.capacity;
+  else
+    ++state.count;
+  return Error::None;
+}
+ReplicatedPoseSample ReplicatedTransformInterpolation::Sample(std::uint64_t timestamp) const {
+  using Error = ReplicatedInterpolationError;
+  const auto &state = *implementation_;
+  ReplicatedPoseSample result;
+  result.epoch = state.epoch;
+  result.requested_timestamp = timestamp;
+  if (state.source->Current().epoch != state.epoch) {
+    result.error = Error::EpochMismatch;
+    return result;
+  }
+  if (!state.count) {
+    result.error = Error::NoFrames;
+    return result;
+  }
+  const auto &latest = state.At(state.count - 1);
+  result.frame = latest.id;
+  if (state.source->Current().id != latest.id) {
+    result.error = Error::SourceNotCaptured;
+    return result;
+  }
+  const auto *left = &state.At(0), *right = left;
+  if (timestamp <= left->timestamp)
+    result.clamped = timestamp < left->timestamp;
+  else if (timestamp >= latest.timestamp) {
+    left = right = &latest;
+    result.clamped = timestamp > latest.timestamp;
+  } else
+    for (std::size_t i = 1; i < state.count; ++i) {
+      right = &state.At(i);
+      if (timestamp <= right->timestamp) {
+        left = &state.At(i - 1);
+        break;
+      }
+    }
+  result.left_timestamp = left->timestamp;
+  result.right_timestamp = right->timestamp;
+  const double weight =
+      right->timestamp == left->timestamp
+          ? 0.0
+          : std::clamp(static_cast<double>(timestamp - left->timestamp) /
+                           static_cast<double>(right->timestamp - left->timestamp),
+                       0.0, 1.0);
+  result.entities.reserve(latest.poses.size());
+  for (const auto &current : latest.poses) {
+    const auto *a = FindPose(left->poses, current.binding),
+               *b = FindPose(right->poses, current.binding);
+    if (!a || !b || MirroredAcross(a->transform, b->transform)) {
+      result.entities.push_back(current);
+      ++result.snapped_entities;
+      continue;
+    }
+    const auto transform = InterpolatePose(a->transform, b->transform, weight);
+    if (!transform) {
+      result.error = Error::InvalidSource;
+      result.entities.clear();
+      return result;
+    }
+    result.entities.push_back({current.binding, *transform});
+  }
+  return result;
+}
+bool ReplicatedTransformInterpolation::ResetEpoch(std::uint64_t epoch) noexcept {
+  auto &state = *implementation_;
+  if (epoch <= state.epoch || epoch != state.source->Current().epoch)
+    return false;
+  for (auto &frame : state.frames)
+    frame.reset();
+  state.count = state.start = 0;
+  state.epoch = epoch;
+  return true;
+}
+ReplicatedInterpolationState ReplicatedTransformInterpolation::State() const noexcept {
+  const auto &state = *implementation_;
+  if (!state.count)
+    return {state.epoch, 0, 0, 0, 0, state.capacity};
+  return {state.epoch,           state.At(state.count - 1).id,
+          state.At(0).timestamp, state.At(state.count - 1).timestamp,
+          state.count,           state.capacity};
 }
 } // namespace nexora::network::integration

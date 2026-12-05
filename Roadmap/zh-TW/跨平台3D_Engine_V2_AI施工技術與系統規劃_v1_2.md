@@ -3350,3 +3350,10 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 相依Graph。十份產物與278筆標準來源雜湊（76筆擁有者輸入）、五筆控制雜湊及實際OpenSSL身分已獨立核對。
 > Headless／Focused Windows／macOS範圍分列。Network／Runtime相依方向維持獨立；其他GameWorld／資源／物理／
 > 音訊／階層／插值／無Renderer託管／正式環境／平台／實機／完整複製仍開放。
+
+
+> **複製姿態呈現插值 — 待雲端驗收：**
+> 明確有界實際World Capture加入最新本機生命週期的線性／Quaternion最短弧SLERP取樣、來源／時間戳／Epoch
+> 邊界、生命週期／鏡射跳接及有界歷史Clamp，不寫入權威World。七項Client模型／邊界／獨立數學／UDP／DTLS／
+> 雙程序及所有環境Graph裁剪已登錄。[驗證](../../Tests/Runtime/replicated-interpolation-validation.md)待已授權手動
+> 雲端驗收。Bridge來源數／相依／SDK／線格式不變；Render提交／外推／預測／歷史回滾／正式環境／實機／完整複製仍開放。
