@@ -7710,10 +7710,12 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 可選裁切 graph 均已獨立核對，見[驗證](../../Tests/AudioPlayback/dsp-graph-validation.md)。
 > 自動化／多輸入／卷積／空間音效、即時排程／實機音質及完整 V2-M9 維持開放。
 
-> **逐樣本 DSP 圖參數自動化 — 待手動原生驗收：**
+> **✅ 逐樣本 DSP 圖參數自動化 — Linux 參考已驗收：**
 > 既有已配置圖接受256筆有序區塊事件，調整增益／門檻／延遲濕度與回授／有號連線；有界1048576 frame
 > double 漸變可跨呼叫、從最後使用值中斷及明確取消／還原 authored 狀態。整批驗證先於 DSP／樣本
 > 變更及實際聲部游標消耗；固定暫存、已消耗輸出不重播及模式所有權保留事件／駐留權責。
 > 獨立 scalar／分塊／動態門檻／延遲／1024步無配置重播、完整事件與漸變界限及實際 PCM 失敗／重開
-> 案例選入328項雲端驗收；九組雙來源可選 graph 與驗收待執行，見[驗證](../../Tests/AudioPlayback/dsp-automation-validation.md)。
+> 案例已於 `27a15ebe` 手動 Action `47466303712` 通過328項，零選定跳過／失敗／錯誤。
+> 四組 ZIP／source／recipe／JUnit／SDK／proof、四十一份選定雜湊與實際九組雙來源／無反向相依／
+> 可選裁切 graph 均已獨立核對，見[驗證](../../Tests/AudioPlayback/dsp-automation-validation.md)。
 > 結構／濾波／Timeline／裝置自動化、卷積／空間音效／實機／即時排程與完整 V2-M9 維持開放。

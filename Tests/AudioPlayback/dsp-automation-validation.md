@@ -1,7 +1,15 @@
 # DSP graph automation validation
 
-Manual native acceptance is pending. No local native configure/build/CTest executed. The current
-recipe selects328 required executions:121 client/43 headless per linkage. Headless validates actual
+Selected Linux CPU reference accepted ✅ at `27a15ebe7efb2bfee3f74c882509aff729af441b` in
+[manual Action 47466303712](https://github.com/jimlee1972/Nexora/actions/runs/47466303712):328 required executions, zero selected skips/failures/errors.
+Both 121-case clients executed automation signal/limits/runtime and all prior serial/graph/mixer
+regressions; both 43-case headless profiles checked optional stripping without claiming native DSP.
+Four downloaded ZIP metadata digests, exact source/recipe/JUnit/SDK/proof identities and 41 selected
+hashes were independently verified, including all 12 automation inputs and nine actual two-source/
+no-reverse/optional-stripping graphs. [PR943](https://github.com/jimlee1972/Nexora/pull/943) merged
+as `8f5299009eba6974f05747e9d871b108bac8bd7f` with identical tested tree. The [source-bound receipt](../Hardening/audio-dsp-automation-native-acceptance-2026-12-05.json)
+retains original successful jobs and hashes. No local native configure/build/CTest executed.
+The current recipe selects328 required executions:121 client/43 headless per linkage. Headless validates actual
 nine two-source optional graphs without claiming native DSP computation.
 
 Signal cases compare step, linear ramp, interrupted target and partition-local events with an
@@ -24,6 +32,6 @@ replacement preserve authority and closed output never replays a staged event ba
 processor/reload, graph and queue/residency tests remain selected.
 
 Summaries retain graph/signal/limits/runtime proofs and12 automation input hashes. Four exact-source
-ZIP/recipe/JUnit/SDK/proof identities require independent verification before acceptance. Structural/
+ZIP/recipe/JUnit/SDK/proof identities were independently verified for this source. Structural/
 filter automation, Timeline/global/device clocks, multi-input/convolution/spatial, physical quality,
 realtime scheduling and full V2-M9 remain open. See the [contract](../../Engine/AudioPlayback/README.md#sample-accurate-graph-parameter-automation).

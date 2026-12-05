@@ -177,7 +177,7 @@ executions at `eddb21c5` in [manual Action 47463745918](https://github.com/jimle
 The [source-bound receipt](../../Tests/Hardening/audio-dsp-graph-native-acceptance-2026-12-05.json) retains four verified ZIP/source/recipe/
 JUnit/SDK/proof identities and40 selected hashes, including11 graph inputs and nine actual two-source
 optional/no-reverse/stripping graphs. The optional module still uses two sources and adds no SDK or
-reverse dependency. Stable C/Zig APIs and serialized formats stay unchanged; C++ consumers rebuild. Parameter automation, multiple external inputs, arbitrary cyclic
+reverse dependency. Stable C/Zig APIs and serialized formats stay unchanged; C++ consumers rebuild. Filter/structural automation, multiple external inputs, arbitrary cyclic
 feedback, convolution/reverb/spatial/HRTF, realtime scheduling, physical quality and full V2-M9 remain open.
 
 ## Sample-accurate graph parameter automation
@@ -222,7 +222,11 @@ ClearDsp and successful mode replacement retire the old controls. Invalid batche
 preserve current ramps, output, voices and resource authority. The full Pump/sink/retirement remains
 owner-loop work; only prepared processing has the no-allocation/lock/IO contract.
 
-[Automation validation](../../Tests/AudioPlayback/dsp-automation-validation.md) is pending manual native
-acceptance. Two-source optional/no-SDK/no-reverse/C-Zig contracts stay intact; C++ consumers rebuild.
+[Automation validation](../../Tests/AudioPlayback/dsp-automation-validation.md) passed ✅328 required
+executions at `27a15ebe` in [manual Action 47466303712](https://github.com/jimlee1972/Nexora/actions/runs/47466303712), zero selected skips/failures/errors.
+The [source-bound receipt](../../Tests/Hardening/audio-dsp-automation-native-acceptance-2026-12-05.json) retains four verified ZIP/source/recipe/
+JUnit/SDK/proof identities and41 selected hashes, including12 automation inputs and nine actual
+two-source optional/no-reverse/stripping graphs. The optional module adds no SDK or reverse
+dependency. Stable C/Zig APIs stay intact; C++ consumers rebuild.
 Filter/structural automation, multi-input/Timeline/device clocks, convolution/spatial/HRTF, physical
 quality, realtime scheduling and full V2-M9 remain open.
