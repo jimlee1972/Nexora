@@ -1333,5 +1333,25 @@
     "physical_clean_host": false,
     "native_OS_2x": false,
     "full_parent_accepted": false
+  },
+  "runtime_auxiliary_capacity_staging": {
+    "state": "static declaration split prepared; new-source Windows/full acceptance pending",
+    "task": "nexora-6t0.4.9",
+    "original_source": "6b8f59bd39354bc4de426ddba879abe54677e207",
+    "original_run": 47485095843,
+    "original_job": 145564928656,
+    "diagnostic": "MSVC C2487 at GameplayAudio.h31 AuxiliaryScratchBytes in exported GameplayAudio",
+    "header": "Engine/Runtime/include/Nexora/Runtime/GameplayAudio.h",
+    "before_sha256": "5422527c905c3bee27e3e526c1eb85835e11e3b731ff2adadeddcc021824670b",
+    "pending_after_sha256": "c3720f005fcd28bb32275ed38134d66d8c8a2ad4b56b91c0435b865348db4690",
+    "maximum_auxiliary_buses": 4,
+    "scratch_expression": "MaximumAuxiliaryBuses * 8192 * sizeof(float)",
+    "only_two_separate_constexpr_declarations": true,
+    "all_other_header_bytes_identical": true,
+    "class_export_and_types_and_initializer_expressions_preserved": true,
+    "no_warning_flag_or_test_oracle_changes": true,
+    "new_source_native_acceptance": false,
+    "original_failure_remains_failed": true,
+    "local_native_execution": false
   }
 }

@@ -402,3 +402,25 @@ before any push journal when shared main AAC code advanced. A separate latest co
 must pass its own complete184-case/full native validation, actual receipts and review before PR858
 delivery; at most two complete native producers may run concurrently. Original inputs/oracles/
 deadlines, failure histories, other claims and all visual/device/full-parent gates remain unchanged.
+
+
+## Pending MSVC GameplayAudio auxiliary declarations — 2026-12-05
+
+Original source `6b8f59bd39354bc4de426ddba879abe54677e207`, full manual
+[Build 47485095843](https://github.com/jimlee1972/Nexora/actions/runs/47485095843),
+failed [Windows mimalloc job 145564928656](https://github.com/jimlee1972/Nexora/actions/runs/47485095843/job/145564928656)
+during `GameplayAudio.cpp` compilation: MSVC C2487 identifies `AuxiliaryScratchBytes`
+at `GameplayAudio.h:31` inside the exported `GameplayAudio` class. The original
+`/W4 /WX` and Runtime export compile command is retained; the original failure stays failed.
+
+Task `nexora-6t0.4.9` prepares only two separate `static constexpr std::size_t`
+declarations. `MaximumAuxiliaryBuses = 4` and
+`AuxiliaryScratchBytes = MaximumAuxiliaryBuses * 8192 * sizeof(float)` remain exact;
+class export and every other header byte are unchanged. Formatting and exact block
+normalization are static evidence. No warning suppression, test predicate, timeout,
+algorithm, C/Zig wire table or running original source is changed.
+
+New-source Windows builds, the complete manual native gate, original platform controls,
+five read-only receipts, final documentation audit/reviews and own PR delivery remain
+pending. This staging note does not accept the failed producer, target-host native 2×,
+physical/image/clean-host/project-switch or full-parent requirements.
