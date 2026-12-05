@@ -284,5 +284,8 @@ owner-loop contract. Hosts own multi-controller coordination, device timing and 
 Camera/animation/event/nested/section/blend tracks, global A/V clocking, physical quality, realtime
 scheduling and full Timeline/V2-M9 acceptance remain open.
 
-[Timeline validation](../../Tests/AudioPlayback/timeline-validation.md): implementation and static
-checks prepared; current-source native acceptance pending manual cloud execution.
+[Timeline validation](../../Tests/AudioPlayback/timeline-validation.md) passed ✅334 required
+executions at `3dcd2344` in [manual Action 47469623193](https://github.com/jimlee1972/Nexora/actions/runs/47469623193), zero selected skips/failures/errors.
+The [source-bound receipt](../../Tests/Hardening/audio-timeline-native-acceptance-2026-12-05.json) retains four verified ZIP/source/recipe/
+JUnit/SDK/proof identities and46 selected hashes, including14 Timeline inputs and nine actual
+three-source optional/no-reverse/stripping graphs.

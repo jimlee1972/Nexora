@@ -3037,12 +3037,14 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > Structural/filter/Timeline/device automation, convolution/spatial/physical/RT and full V2-M9 remain open.
 
 
-> **Runtime Timeline to DSP playback — implementation prepared, native acceptance pending:**
+> **✅ Runtime Timeline to DSP playback — Linux reference accepted:**
 > The existing optional AudioPlayback module copies bounded scalar Timeline tracks into stable DSP
 > targets, with Play/Pause/Seek/Loop, interval-end sample evaluation, fixed256-event whole-block
 > admission and explicit nonloop final partial intervals. A mixed-consumption diagnostic commits
 > control time through failed output without replay; no physical/global clock or PCM seek is implied.
-> Pure Runtime curve lookup retains one interpolation authority. Planned cloud evidence covers real
+> Pure Runtime curve lookup retains one interpolation authority. Actual cloud evidence covers real
 > PCM, fractional keys, partitions/loops,1024 allocation probes, metadata quotas and reload ownership.
-> See [validation](../../Tests/AudioPlayback/timeline-validation.md). Native acceptance is pending;
+> Passed334 required executions at `3dcd2344` in manual Action `47469623193`, zero selected skips/failures/errors.
+> Four ZIP/source/recipe/JUnit/SDK/proof identities,46 selected hashes and nine actual three-source
+> optional/no-reverse/stripping graphs independently verified; see [validation](../../Tests/AudioPlayback/timeline-validation.md).
 > other Timeline tracks, nested/section/blend sequencing, device clocks, physical/RT and full V2-M9 remain open.

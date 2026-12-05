@@ -2974,10 +2974,12 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 結構／濾波／Timeline／裝置自動化、卷積／空間音效／實機／即時排程與完整 V2-M9 維持開放。
 
 
-> **Runtime Timeline 接入 DSP 播放 — 已備妥實作，待原生驗收：**
+> **✅ Runtime Timeline 接入 DSP 播放 — Linux 參考已驗收：**
 > 既有可選 AudioPlayback 模組複製有界純量 Timeline 軌並綁定穩定 DSP 目標，提供播放／暫停／
 > 跳轉／循環、區間末樣本取樣、固定256事件整批准入與非循環末段部分區塊。
 > 混音消耗診斷讓輸出失敗仍只提交一次控制時間，無重播；不代表實機／全域時鐘或 PCM 跳轉。
-> Runtime 純取樣維持單一插值權威；規劃雲端證據涵蓋真實 PCM、非整數鍵、分塊／循環、
+> Runtime 純取樣維持單一插值權威；實際雲端證據涵蓋真實 PCM、非整數鍵、分塊／循環、
 >1024次配置探測、metadata 上限與 reload 擁有權。見 [驗收](../../Tests/AudioPlayback/timeline-validation.md)。
-> 原生驗收待執行；其他 Timeline 軌、巢狀／區段／混合、裝置時鐘、實機／即時與完整 V2-M9 保持開放。
+> 已於 `3dcd2344` 手動 Action `47469623193` 通過334項，零選定跳過／失敗／錯誤。
+> 四組 ZIP／source／recipe／JUnit／SDK／proof、四十六份選定雜湊與實際九組三來源／無反向相依／
+> 可選裁切 graph 均已獨立核對；其他 Timeline 軌、巢狀／區段／混合、裝置時鐘、實機／即時與完整 V2-M9 保持開放。
