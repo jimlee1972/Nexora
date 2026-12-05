@@ -8021,3 +8021,16 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 雜湊與實際設定OpenSSL匯入Manifest／檔案／Header身分已獨立核對。Focused Windows／macOS回歸範圍另計。
 > 無新模組／SDK／Network來源數／Runtime／穩定C ABI變動；ACK／Dormancy／Interest／World擁有者、
 > 正式部署／平台／實機與完整網路仍開放。
+
+
+> **✅ 遠端確認的有界快照串流 — Linux雲端參考已驗收：**
+> 明確Core-only擁有者僅選擇收到NRA1確認的保留TX基準產生NDP1 Delta；有界RX淘汰以NRR1要求更新完整快照，
+> 基準缺失不發布結果。確認表示已解碼／保留，遊戲狀態套用仍由呼叫端負責。TX／RX各八份標準快照／128KiB、
+> 一份Ready擁有結果、配置後接納、明確放棄／延遲確認／單調ID與Channel先行Epoch重置維持有界生命週期。
+> [驗證](../../Tests/Network/snapshot-stream-validation.md) 已於 `ffd95447` 手動 [Action 47549747184](https://github.com/jimlee1972/Nexora/actions/runs/47549747184)
+> 通過774項必要執行（520一般＋254focused），零選取跳過／失敗／錯誤。四組Linux Client／Headless Link
+> 通過真實確認／Delta／未知欄位／淘汰／請求／恢復／雙向／Epoch、精確配額與TX／RX逐一配置失敗、獨立
+> Python／原生程序位元組及真實UDP／DTLS丟包／背壓／雙程序／延遲確認。八組實際設定Graph證明14份Network
+> 來源／裁剪／無反向相依；十份產物與242筆標準來源雜湊（36筆串流輸入）、五筆控制雜湊與實際設定OpenSSL
+> 匯入Manifest／檔案／Header身分已獨立核對。Focused Windows／macOS範圍另計。無新模組／SDK／穩定C ABI；
+> Entity／World／Interest／Dormancy擁有者、遊戲提交確認、正式部署／平台／實機與完整網路仍開放。
