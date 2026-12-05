@@ -385,11 +385,17 @@ single real motor and collision/time/event authority remain the existing contrac
 
 CharacterAnimationTransition forwards the policy through the same transaction. Both local source/
 target must loop; AnyState requires all possible source states to loop. Typed conditions, priority,
-reentry and selected-trigger commit retain their rules. Normalized exit gates use actual synchronized
-entry plus accumulated ready state time, including crossed cycles, instead of an overridden authored
-start. Palette/quota/motor/math refusal preserves state, trigger, effective entry, actor, all clocks/
+reentry and selected-trigger commit retain their rules. Normalized exit gates use actual accepted
+playback phase and a loop counter saturated beyond the maximum1024-cycle threshold, including the
+synchronized entry. They do not reconstruct playback from separately accumulated state time. Minimum
+residency keeps its existing elapsed-time clock. Palette/quota/motor/math refusal preserves state, trigger, effective entry, actor, all clocks/
 history and tick for retry. No module, new library/source, serialized program or stable C ABI change;
 public C++ consumers rebuild. Conditions remain numeric-ID based; optional sync compares bounded
-marker names. [Synchronized entry validation](../../Tests/Runtime/authored-sync-validation.md) is
-pending manual cloud acceptance. General continuous blend groups, gait quality/authoring/cook,
+marker names. [Synchronized entry validation](../../Tests/Runtime/authored-sync-validation.md) passed
+✅692 required executions at `2956c595` in [manual Action 47537166529](https://github.com/jimlee1972/Nexora/actions/runs/47537166529) (438 regular+254 focused),
+zero selected skips/failures/errors. Both Linux clients passed actual2048-tick clock/pose/root/event
+references, capacity, typed state/layer/motor/wall/refusal/effective exits; all four profiles retained
+eight actual nine-Animation/three-bridge-source graphs. Ten artifact identities and218 canonical
+hashes(28 sync inputs), plus five control hashes, independently verified in the
+[source-bound receipt](../../Tests/Hardening/animation-sync-native-acceptance-2026-12-05.json). Focused Windows/macOS scope is separate. General continuous blend groups, gait quality/authoring/cook,
 GPU sync, rotational warping, physical/production and full V2-M8 remain open.
