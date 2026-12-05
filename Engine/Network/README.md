@@ -745,5 +745,11 @@ history and change vectors are additional memory; no hard RSS/no-allocation/real
 All calls/destruction remain externally serialized. No module/SDK/Runtime/C ABI dependency changes;
 Network stays Core-only with14 sources.
 
-[Entity-view validation](../../Tests/Network/entity-view-validation.md) awaits authorized manual cloud
-acceptance. Production/platform/physical/full replication integration remains open.
+[Entity-view validation](../../Tests/Network/entity-view-validation.md) passed ✅874 required executions
+at `cb277054` in [manual Action 47564181510](https://github.com/jimlee1972/Nexora/actions/runs/47564181510) (620 regular+254 focused), zero selected skips/failures/errors.
+All four Linux link profiles passed actual selected-field codec/receiver/generation/high-water/
+re-entry/epoch/alias/boundary/provider/transaction/allocation rollback references, independent exact
+wire/process oracle and real UDP/DTLS/two-process complete-view transitions/loss/retry/backpressure.
+Eight14-source graphs, ten ZIP identities and268 canonical hashes(62 view inputs), plus five controls
+and configured OpenSSL identities, independently checked in the
+[source-bound receipt](../../Tests/Hardening/entity-view-native-acceptance-2026-12-05.json). Focused Windows/macOS scopes are separate. Production/platform/physical/full replication integration remains open.

@@ -1,8 +1,14 @@
 # Complete generational entity view validation
 
-Status: implementation/static checks complete; compiled/native cloud acceptance pending.
+Selected Linux cloud reference accepted ✅ at `cb2770545ad625303750c6bef54fecde8dad4dab` in
+[manual Action 47564181510](https://github.com/jimlee1972/Nexora/actions/runs/47564181510):620 regular+254 focused=874 required executions,
+zero selected skips/failures/errors. All four Linux link profiles passed every new entity-view case.
+Ten ZIP identities and268 canonical hashes(62 view inputs), plus five controls and configured OpenSSL
+manifest/file/header identity, independently checked in the
+[source-bound receipt](../Hardening/entity-view-native-acceptance-2026-12-05.json). Focused Windows/macOS scopes are separate;
+physical/platform/production/full replication remain open.
 
-Seven new cases are required in each Linux client/headless static/shared profile. Expected874
+Seven new cases are required in each Linux client/headless static/shared profile. Accepted874
 required executions:620 regular(221 client/89 headless per link mode)+254 focused regressions.
 Focused Windows/macOS scopes remain separate and do not execute the new entity-view receiver.
 
@@ -26,8 +32,8 @@ Focused Windows/macOS scopes remain separate and do not execute the new entity-v
 
 The collector rejects every selected skip/failure/error and missing actual proof. Existing graph,
 all prior regression gates and configured OpenSSL manifest/files/copied-header identities remain.
-Independent verification must bind source/recipe/jobs/ten ZIPs/JUnit/proofs and268 canonical hashes,
-including62 view inputs plus five controls. Final documentation requires three read-only audits.
+Independent verification bound source/recipe/jobs/ten ZIPs/JUnit/proofs and268 canonical hashes,
+including62 view inputs plus five controls. Final documentation is subject to three separate read-only audits.
 
 No local native builds/tests/packages. Complete views do not automatically mutate ECS or claim
 per-entity deltas, reflected-field policies, application commit, interpolation, production/platform/
