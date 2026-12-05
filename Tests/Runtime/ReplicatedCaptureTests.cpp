@@ -196,7 +196,7 @@ void Limits() {
   auto capture = [&](std::span<const runtime::Id> ids, const IInterestProvider &provider,
                      EntityViewLimits limits = {}) {
     return CaptureReplicatedTransformView(source.world, source.scene, source.mapping, ids, provider,
-                                          7, 1, 1, output);
+                                          7, 1, 1, output, limits);
   };
   Require(capture(std::array{source.child, source.child}, *interest).error ==
                   CaptureError::InvalidSource &&
