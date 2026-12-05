@@ -1,7 +1,14 @@
 # Runtime NavMesh revision replacement
 
-Native acceptance is pending. The two new Runtime suites execute in both selected Linux client
-link modes. Expected 666 required executions: 412 regular (163 client/43 headless per link mode)
+Selected Linux cloud reference accepted ✅ at `f72e2221dcb9e993a46f01e54d06b64d49e341f0` in
+[manual Action 47523416720](https://github.com/jimlee1972/Nexora/actions/runs/47523416720): 412 regular plus 254 retained focused regressions, 666 required
+executions, zero selected skips/failures/errors. Both Linux clients passed actual file/Core/Runtime/
+follower/query-epoch revision replacement and atomic refusal/failure/demand/256-catalog/32-resident/
+eight-work limits. All four regular profiles retained eight configured AI navigation/stripping
+and no-reverse-edge graphs. Ten downloaded artifact identities and 167 canonical source hashes
+(31 revision inputs) independently verified in the
+[source-bound receipt](../Hardening/navmesh-revisions-native-acceptance-2026-12-05.json). The two new Runtime suites execute in both selected Linux client
+link modes. Accepted 666 required executions: 412 regular (163 client/43 headless per link mode)
 plus254 retained focused CPU/GPU/offline Metal regressions. Four regular profiles retain eight
 actual configured AI navigation graphs. Focused Windows/macOS results do not exercise the new
 Runtime revision owner. No local native configure/build/test is run. Physical/production/full

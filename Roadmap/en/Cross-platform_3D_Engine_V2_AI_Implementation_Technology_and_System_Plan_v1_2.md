@@ -3286,12 +3286,15 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > navigation/action/production orchestration, GPU/physical/performance and full V2-M8 remain open.
 
 
-> **Runtime NavMesh tile revisions — manual cloud acceptance pending:**
+> **✅ Runtime NavMesh tile revisions — Linux cloud reference accepted:**
 > Fixed cell/tile-ID mappings now admit whole-batch strictly newer keys, mask old resident geometry
 > immediately and retain original pending keys for bounded cancellation/retirement/latest loading.
 > Existing two-operation/eight-work/32-resident budgets, failure epochs, source ownership and tick
-> fences remain. [Validation](../../Tests/Runtime/navmesh-revisions-validation.md) selects actual file/
-> Core/Runtime/follower/query-epoch, running/completed stale work, latest coalescing/failure recovery,
-> 256 catalog/eight saturated jobs/32 resident replacement cases in both Linux clients. Eight
-> configured graphs/headless stripping and focused regressions remain separate. NXNM/module/stable
+> fences remain. [Validation](../../Tests/Runtime/navmesh-revisions-validation.md) passed 666 required
+> executions at `f72e2221` in manual Action `47523416720` (412 regular + 254 focused), zero selected
+> skips/failures/errors. Both Linux clients passed actual file/Core/Runtime/follower/query-epoch,
+> running/completed stale work, latest coalescing/failure recovery and 256-catalog/eight-work/32-resident
+> replacement limits. Four regular profiles retained eight configured navigation/stripping graphs.
+> Ten artifact identities and 167 canonical source hashes (31 revision inputs) independently verified.
+> Focused Windows/macOS regressions do not execute this Runtime owner. NXNM/module/stable
 > ABI stays unchanged; global multi-tile/collision rollout, production/physical and full V2-M7 remain open.

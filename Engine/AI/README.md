@@ -441,5 +441,6 @@ The higher-level [Runtime revision owner](../AIIntegration/README.md#explicit-ru
 can explicitly advance fixed cell/tile-ID catalog revisions, immediately mask old geometry and
 retire/cancel/load replacements through the existing work budgets. This does not change the
 Core-only streamer, NXNM encoding, source cancellation or topology-generation APIs. Its
-[file/job/Runtime validation](../../Tests/Runtime/navmesh-revisions-validation.md) is pending;
+[file/job/Runtime validation](../../Tests/Runtime/navmesh-revisions-validation.md) passed ✅ 666 required executions
+at `f72e2221` in [manual Action 47523416720](https://github.com/jimlee1972/Nexora/actions/runs/47523416720) (two actual Linux revision-owner profiles);
 production/multi-tile rollout and full V2-M7 remain open.
