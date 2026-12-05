@@ -7,6 +7,7 @@
 #include <memory>
 
 namespace nexora::animation {
+class MotionFeatureBaker;
 struct MotionMatchingClip final {
   std::uint64_t id{};
   AnimationPoseStorage poses;
@@ -49,6 +50,11 @@ public:
             std::span<const math::Matrix4> inverse_bind, std::span<const MotionMatchingClip> clips,
             PoseSearchSchema schema, std::span<const PoseSample> samples,
             MotionMatchingConfig config = {}, math::Vector3 root_translation = {});
+  // Admit an owned baked/loaded table only with matching rig, pose bytes and root curves.
+  bool BindBaked(std::uint64_t generation, std::uint64_t skeleton,
+                 std::span<const std::int32_t> parents, std::span<const math::Matrix4> inverse_bind,
+                 std::span<const MotionMatchingClip> clips, const MotionFeatureBaker &features,
+                 MotionMatchingConfig config = {}, math::Vector3 root_translation = {});
   // First sample after Bind/Reset requires seconds==0. Accepted ticks strictly increase,
   // including across Reset/Bind; failure never consumes a tick or advances playback/history.
   [[nodiscard]] std::optional<MotionMatchingFrame> Update(const PoseQuery &query,

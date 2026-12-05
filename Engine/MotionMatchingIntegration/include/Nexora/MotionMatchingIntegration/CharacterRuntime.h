@@ -22,6 +22,10 @@ public:
             std::span<const math::Matrix4> inverse_bind, std::span<const MotionMatchingClip> clips,
             PoseSearchSchema schema, std::span<const PoseSample> samples,
             MotionMatchingConfig config = {}, math::Vector3 root_translation = {});
+  bool BindBaked(std::uint64_t generation, std::uint64_t skeleton,
+                 std::span<const std::int32_t> parents, std::span<const math::Matrix4> inverse_bind,
+                 std::span<const MotionMatchingClip> clips, const MotionFeatureBaker &features,
+                 MotionMatchingConfig config = {}, math::Vector3 root_translation = {});
   // Drops playback/history/motor, never accepted tick identity; next ready Tick requires zero time.
   void Reset() noexcept;
   // Strictly increasing accepted ticks; all refusal/exception paths preserve actor and owner.

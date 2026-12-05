@@ -14,14 +14,20 @@ struct MotionFeatureBakeLimits final {
   // Two complete pose/global-joint evaluations per output sample; excludes Bind/DB overhead.
   std::size_t maximum_joint_evaluations{2097152};
 };
+struct MotionFeaturePacketLimits final {
+  std::size_t maximum_bytes{67108864};
+  std::size_t maximum_samples{PoseDatabase::MaximumSamples};
+};
 
-// Allocating caller-thread CPU preparation. Owns output, never retains borrowed clip/rig inputs.
+// Allocating caller-thread CPU preparation. Owns output and copied rig/source metadata, no
+// borrowing.
 class NEXORA_MOTION_MATCHING_API MotionFeatureBaker final {
 public:
   static constexpr std::size_t MaximumClips = 32;
   static constexpr std::size_t MaximumJoints = 32;
   static constexpr std::size_t MaximumHorizons = 16;
   static constexpr std::size_t MaximumJointEvaluations = 8388608;
+  static constexpr std::size_t MaximumPacketBytes = 67108864;
   MotionFeatureBaker();
   ~MotionFeatureBaker();
   MotionFeatureBaker(const MotionFeatureBaker &) = delete;
@@ -38,6 +44,14 @@ public:
   [[nodiscard]] const MotionFeatureLayout *Layout() const noexcept;
   [[nodiscard]] std::uint64_t Fingerprint() const noexcept;
   [[nodiscard]] std::size_t JointEvaluations() const noexcept;
+  // NXMF1 owns rig/source compatibility metadata and the canonical table; no clip payloads.
+  // Failed decode preserves all previous state/views. Loaded data reports zero bake work.
+  [[nodiscard]] std::optional<std::vector<std::uint8_t>>
+  Encode(MotionFeaturePacketLimits limits = {}) const;
+  bool Load(std::span<const std::uint8_t> bytes, MotionFeaturePacketLimits limits = {});
+  [[nodiscard]] bool IsLoaded() const noexcept;
+  [[nodiscard]] bool MatchesSources(std::span<const std::int32_t> parents,
+                                    std::span<const MotionMatchingClip> clips) const noexcept;
   // Selected joints in Layout order and the same axes at both times. Each root origin is removed
   // independently; trajectory points already describe root-relative offsets at Layout horizons.
   // The host owns orientation, horizon/version semantics and actual observation cadence.

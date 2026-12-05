@@ -450,3 +450,10 @@ and macOS compilation/offline Metal passed separately. The
 [source-bound receipt](../../Tests/Hardening/compressed-root-native-acceptance-2026-12-05.json) retains ten independently verified artifact identities
 and 121 canonical source hashes (20 extraction inputs). Root rotation/rotational warping, reverse policy,
 authoring/cook, GPU root extraction, physical/performance and full V2-M8 remain open.
+
+
+`RootTranslationTrack::Fingerprint()` supplies canonical v1 little-endian FNV-1a64 identity of
+owned duration/keys (signed zero normalized), or0 when unbuilt. It allocates nothing and retains no
+source data; it uses the same caller serialization as the track. The optional higher-level
+[feature packet](../../Tests/MotionMatching/feature-packet-validation.md) uses it for compatibility,
+without changing NPS1, curve interpolation or adding authentication. New native acceptance is pending.

@@ -1,9 +1,21 @@
 #include "Nexora/MotionMatching/MotionMatching.h"
+#include "Nexora/MotionMatching/MotionFeatureBaker.h"
 #include <algorithm>
 #include <cmath>
 #include <limits>
 
 namespace nexora::animation {
+bool MotionMatchingRuntime::BindBaked(std::uint64_t generation, std::uint64_t skeleton,
+                                      std::span<const std::int32_t> parents,
+                                      std::span<const math::Matrix4> inverse_bind,
+                                      std::span<const MotionMatchingClip> clips,
+                                      const MotionFeatureBaker &features,
+                                      MotionMatchingConfig config, math::Vector3 root_translation) {
+  if (!features.Schema() || !features.MatchesSources(parents, clips))
+    return false;
+  return Bind(generation, skeleton, parents, inverse_bind, clips, *features.Schema(),
+              features.Samples(), config, root_translation);
+}
 namespace {
 bool ValidConfig(const MotionMatchingConfig &c) {
   const auto duration = [](double v) { return std::isfinite(v) && v >= 0 && v <= 60; };

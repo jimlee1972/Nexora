@@ -177,7 +177,11 @@
         "runtime.v2_m8_compressed_root_character",
         "animation.v2_m8_motion_feature_bake",
         "animation.v2_m8_motion_feature_bake_limits",
-        "runtime.v2_m8_motion_feature_character"
+        "runtime.v2_m8_motion_feature_character",
+        "animation.v2_m8_motion_feature_packet",
+        "animation.v2_m8_motion_feature_packet_limits",
+        "animation.v2_m8_motion_feature_packet_process",
+        "runtime.v2_m8_motion_feature_packet_character"
       ]
     },
     "headless": {

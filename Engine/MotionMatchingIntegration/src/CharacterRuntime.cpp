@@ -1,10 +1,23 @@
 #include "Nexora/MotionMatchingIntegration/CharacterRuntime.h"
+#include "Nexora/MotionMatching/MotionFeatureBaker.h"
 
 #include <cmath>
 #include <type_traits>
 #include <utility>
 
 namespace nexora::animation::integration {
+bool MotionMatchingCharacterRuntime::BindBaked(std::uint64_t generation, std::uint64_t skeleton,
+                                               std::span<const std::int32_t> parents,
+                                               std::span<const math::Matrix4> inverse_bind,
+                                               std::span<const MotionMatchingClip> clips,
+                                               const MotionFeatureBaker &features,
+                                               MotionMatchingConfig config,
+                                               math::Vector3 root_translation) {
+  if (!features.Schema() || !features.MatchesSources(parents, clips))
+    return false;
+  return Bind(generation, skeleton, parents, inverse_bind, clips, *features.Schema(),
+              features.Samples(), config, root_translation);
+}
 namespace {
 bool Finite(runtime::SimulationVector value) {
   return std::isfinite(value.x) && std::isfinite(value.y) && std::isfinite(value.z);
