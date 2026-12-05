@@ -3061,3 +3061,14 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 七十四份選定雜湊（十六份 auxiliary 輸入）與九組實際九來源／明確 Core 邊／無反向相依／可選裁切圖
 > 均已獨立核對；無新 SDK／模組／反向相依。
 > HRTF／漸進串流／aux 淡化／場景接線、實機音質／效能／即時與完整 V2-M9 保持開放。
+
+
+> **原生提交完成 Timeline — 已實作，待原生驗收：**
+> 預設 OFF 的明確嚴格准入，選用實際 Vulkan core1.2／KHR timeline semaphore、既有 D3D12 queue
+> fence 或 Metal shared event，提供相同 owned submission／RenderGraph 完成值。保留64槽有序擁有、
+> SubmitOwned 無隱含 CPU 完成等待、完成後 allocator 重用及先命令後圖像回收；計數器顯示原生來源／
+> signal／query／wait 請求，不宣稱重疊效能。
+> [原生／模型／圖案例](../../Tests/Renderer/native-timeline-validation.md) 已備妥（規劃372一般加148專項、520項）。
+> Vulkan／lavapipe、DX12／WARP 必須取得實際原生輸出；macOS C++／離線 Metal 與裝置驗收分開。
+> 無新 SDK／模組／反向相依或廣泛功能 gate；獨立 queues／families／GPU waits／aliasing、完整平行／
+> V2-M3／V2-GFX 及實機／Metal 裝置／效能 gate 保持開放。

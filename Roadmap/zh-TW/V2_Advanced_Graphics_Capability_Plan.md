@@ -1372,3 +1372,14 @@ SPIR-V、Metal 編譯配方與可攜語法檢查通過。先前磁碟滿載的�
 > ZIP／source／recipe／JUnit／SDK／Shader／native／model 證據。
 > 詳見[契約與原生驗收](../../Tests/Renderer/deferred-graph-validation.md)。實機／Metal 裝置、
 > 原生 Queue family／Timeline／Aliasing、效能與完整平行錄製／V2-GFX gate 仍開放。
+
+
+> **原生提交完成 Timeline — 已實作，待原生驗收：**
+> 預設 OFF 的明確嚴格准入，選用實際 Vulkan core1.2／KHR timeline semaphore、既有 D3D12 queue
+> fence 或 Metal shared event，提供相同 owned submission／RenderGraph 完成值。保留64槽有序擁有、
+> SubmitOwned 無隱含 CPU 完成等待、完成後 allocator 重用及先命令後圖像回收；計數器顯示原生來源／
+> signal／query／wait 請求，不宣稱重疊效能。
+> [原生／模型／圖案例](../../Tests/Renderer/native-timeline-validation.md) 已備妥（規劃372一般加148專項、520項）。
+> Vulkan／lavapipe、DX12／WARP 必須取得實際原生輸出；macOS C++／離線 Metal 與裝置驗收分開。
+> 無新 SDK／模組／反向相依或廣泛功能 gate；獨立 queues／families／GPU waits／aliasing、完整平行／
+> V2-M3／V2-GFX 及實機／Metal 裝置／效能 gate 保持開放。

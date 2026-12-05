@@ -41,7 +41,11 @@
         "renderer.owned_graph_gpu_driven",
         "gpu_skinning.additive_packet",
         "gpu_skinning.additive_native",
-        "gpu_skinning.additive_owned_native"
+        "gpu_skinning.additive_owned_native",
+        "renderer.native_timeline_model",
+        "renderer.native_timeline_native",
+        "renderer.native_timeline_graph",
+        "renderer.native_timeline_gpu_driven"
       ]
     },
     "metal-compile": {
@@ -68,7 +72,8 @@
         "renderer.owned_graph_model",
         "renderer.parallel_graph_recording",
         "renderer.graph_buffer_dependencies",
-        "gpu_skinning.additive_packet"
+        "gpu_skinning.additive_packet",
+        "renderer.native_timeline_model"
       ]
     }
   }
