@@ -1,8 +1,16 @@
 # Owned observed character runtime
 
-Native acceptance is pending. Expected 662 required executions: 408 regular (161 client/43 headless
-in both link modes), plus the unchanged 254 focused CPU/GPU/offline Metal regressions. The new
-runtime/limits execute in two regular Linux clients. Focused Windows/macOS profiles do not compile
+Selected Linux cloud reference accepted ✅ at `9f0fcaa97c7e0b199c34ce78e3437eae18d7b1df` in
+[manual Action 47518692637](https://github.com/jimlee1972/Nexora/actions/runs/47518692637): 408 regular plus 254 retained focused regressions, 662 required
+executions, zero selected skips/failures/errors. Both Linux clients passed actual loaded-table
+2048-frame owned observation/character/physics replay with independent scalar query/reference,
+automatic whole-state refusal/retry and lifecycle/512-joint limits. All four regular profiles
+retained twelve optional/one-source integration/stripping graphs. Ten downloaded artifact identities
+and 143 canonical source hashes (32 owner inputs) independently verified in the
+[source-bound receipt](../Hardening/observed-character-native-acceptance-2026-12-05.json).
+
+Each link mode ran 161 client/43 headless cases, plus 254 retained focused CPU/GPU/offline Metal
+regressions across six profiles. The new runtime/limits execute in two regular Linux clients. Focused Windows/macOS profiles do not compile
 or exercise this Runtime owner; their retained lower-level proofs have separate scope. No local
 native configure/build/test is run. Physical/device/performance, locomotion quality, navigation/action
 orchestration, GPU matching and full V2-M8 acceptance remain open.

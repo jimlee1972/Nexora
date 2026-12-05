@@ -3182,10 +3182,12 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 既有模組／格式／穩定 ABI 不變；朝向／品質、正式整合、GPU、實機／效能與完整 Motion Matching／V2-M8 仍開放。
 
 
-> **Motion Matching 觀測角色擁有式 Runtime — 待手動雲端驗收：**
+> **✅ Motion Matching 觀測角色擁有式 Runtime — Linux雲端參考已驗收：**
 > 既有可選整合模組將可見姿態觀測、查詢、播放／歷史、事件與實際 Root Motion Motor 以單一交易提交。
 > 明確 Seed／Reset、相容的觀測／播放間隔上限與獨立 Raw／Owned Clone，保留 Tick 邊界與來源釋放生命週期。
-> [驗證](../../Tests/MotionMatching/observed-character-validation.md) 選取兩組 Linux client2048幀獨立純量查詢／
-> 真實角色／物理回放，以及生命週期、真實Motor／事件配額失敗回復、同Tick重試與512關節上限；四組一般環境
-> 裁剪／十二組單來源整合Graph維持。Focused CPU／GPU／離線Metal回歸分開計算，不代表此Runtime擁有者執行。
+> [驗證](../../Tests/MotionMatching/observed-character-validation.md) 已於 `9f0fcaa9` 手動 Action `47518692637`
+> 通過662項必要執行（408一般＋254focused），零選取跳過／失敗／錯誤。兩組Linux client通過實際載入資料包／
+> 2048幀獨立純量查詢／擁有式角色／物理回放、生命週期／Seed／Tick／Clone／Reset／512關節，以及自動查詢／
+> Motor／事件配額失敗回復與同Tick重試。四組一般環境裁剪／十二組單來源整合Graph維持。十份產物身分與
+> 143筆標準來源雜湊（32筆角色輸入）已獨立核對。Focused CPU／GPU／離線Metal回歸分開計算，不代表此Runtime擁有者執行。
 > 格式／模組／穩定ABI不變；品質、導航／Action／正式協調、GPU、實機／效能與完整V2-M8仍開放。
