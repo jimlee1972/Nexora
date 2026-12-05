@@ -8198,10 +8198,18 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > world routing/portal/custom/accelerated index/production/platform/physical/full replication open.
 
 
-> **Complete generational entity views — cloud acceptance pending:**
+> **✅ Complete generational entity views — Linux cloud reference accepted:**
 > Explicit scoped field builder and schema-bound NEV1 complete view add owning atomic receiver
 > state/change lists, bounded generation high-water history, stale-frame/entity refusal and negotiated
-> epoch reset. Seven actual model/limits/independent-wire/UDP/DTLS/two-process cases are registered
-> in four Linux profiles. [Validation](../../Tests/Network/entity-view-validation.md) awaits authorized
-> manual cloud acceptance. Old codecs/wires/interfaces/module/source counts/SDK remain unchanged;
-> mutable ECS application/per-entity deltas/field policies/interpolation/production/physical/full replication stay open.
+> epoch reset; same-generation interest re-entry remains allowed. [Validation](../../Tests/Network/entity-view-validation.md)
+> passed874 required executions at `cb277054` in [manual Action 47564181510](https://github.com/jimlee1972/Nexora/actions/runs/47564181510)
+> (620 regular+254 focused), zero selected skips/failures/errors. All four Linux link profiles passed
+> actual canonical field/foreign/schema/identity/alias/bounds/provider/history/epoch/MAX references,
+> allocation-failure rollback, independent exact FNV/NEV1/PRSN process bytes and real UDP/DTLS/two-
+> process complete selected-field transitions, generation replacement/re-entry/stale refusal with
+> corrected same frame ID, fresh epoch2, loss/retry/backpressure/old channel epoch/1200-byte wire cap.
+> Eight14-source graphs, ten artifacts and268 canonical hashes(62 view inputs), plus five controls
+> and selected OpenSSL identities, independently verified. Focused Windows/macOS scopes separate.
+> Existing codecs/wires/interfaces/module/source counts/SDK/Runtime/C ABI unchanged; new NEV1 is
+> explicit. ECS mutation/per-entity deltas/field policies/interpolation/application commit/production/
+> platform/physical/full replication remain open.

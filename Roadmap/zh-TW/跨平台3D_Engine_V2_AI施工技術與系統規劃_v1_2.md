@@ -3326,8 +3326,14 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > Portal／自訂篩選／加速索引／正式環境／平台／實機／完整複製仍開放。
 
 
-> **完整世代實體視野 — 待雲端驗收：**
+> **✅ 完整世代實體視野 — Linux雲端參考已驗收：**
 > 明確限域欄位Builder與綁定Schema的NEV1完整視野加入擁有原子接收狀態／變更清單、有界世代上限紀錄、
-> 舊影格／舊實體拒絕及協商Epoch重設。七項實際模型／邊界／獨立線格式／UDP／DTLS／雙程序案例已加入四組
-> Linux環境。[驗證](../../Tests/Network/entity-view-validation.md)待已授權手動雲端驗收。舊Codec／線格式／介面／
-> 模組／來源數／SDK不變；可變ECS套用／逐實體Delta／欄位政策／插值／正式環境／實機／完整複製仍開放。
+> 舊影格／舊實體拒絕及協商Epoch重設；同世代Interest重新進入仍允許。
+> [驗證](../../Tests/Network/entity-view-validation.md)於 `cb277054` 手動 [Action 47564181510](https://github.com/jimlee1972/Nexora/actions/runs/47564181510) 通過874次必要執行
+> （620一般＋254Focused），必要案例零跳過／失敗／錯誤。四組Linux均通過實際標準欄位／未知欄位／Schema／
+> 身分／別名／邊界／Provider／History／Epoch／MAX參考、配置失敗交易回復、獨立精確FNV／NEV1／PRSN程序
+> 位元組及真實UDP／DTLS／雙程序完整限域欄位轉換、世代替換／重新進入／拒絕舊世代後同影格ID修正、
+> 新Epoch2／丟包／重傳／反壓／舊通道Epoch／1200-byte線格式上限。八組14來源Graph、十份產物與268筆標準
+> 來源雜湊（62筆視野輸入）、五筆控制雜湊及實際OpenSSL身分已獨立核對。Focused Windows／macOS範圍分列。
+> 舊Codec／線格式／介面／模組／來源數／SDK／Runtime／穩定C ABI不變；NEV1為明確新增格式。ECS套用／
+> 逐實體Delta／欄位政策／插值／應用提交／正式環境／平台／實機／完整複製仍開放。
