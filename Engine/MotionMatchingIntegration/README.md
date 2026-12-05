@@ -170,7 +170,16 @@ assets only. `MotionMatchingCharacterRuntime::Clone()` offers the raw character 
 Returned optional observation and character frames own data through later reset/rebind/teardown.
 
 [Owned transaction and actual character validation](../../Tests/MotionMatching/observed-character-validation.md)
-is pending manual cloud acceptance. All methods/destruction are caller-thread/non-reentrant and
+passed ✅ 662 required executions at `9f0fcaa9` in
+[manual Action 47518692637](https://github.com/jimlee1972/Nexora/actions/runs/47518692637), 408 regular plus 254 retained focused regressions,
+zero selected skips/failures/errors. Both Linux clients passed actual loaded-table 2048-frame owned
+observation/character/physics replay, independent scalar queries, whole-state rollback/same-tick
+recovery and lifecycle/512-joint limits. Four regular profiles retained twelve configured one-source
+integration/stripping graphs. Ten artifact identities and 143 canonical source hashes (32 owner
+inputs) independently verified in the [source-bound receipt](../../Tests/Hardening/observed-character-native-acceptance-2026-12-05.json).
+Focused CPU/GPU/offline Metal has separate scope and does not execute this Runtime owner.
+
+All methods/destruction are caller-thread/non-reentrant and
 externally serialized. Staging allocates/copies bounded rig/history/event data and performs existing
 search/collision work; no realtime latency, jobs, I/O, GPU or navigation/action orchestration claim.
 Formats, SDK/module graph and stable C ABI remain unchanged. Quality/physical/full V2-M8 remain open.

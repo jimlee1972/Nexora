@@ -268,5 +268,6 @@ The optional higher-level [owned observed character](../MotionMatchingIntegratio
 composes this observer with actual playback/motor in one staged transaction. It owns the prior visible
 pose/interval, accepts only desired horizons/tags per tick and publishes captures only after successful
 movement. The standalone observer/raw query APIs retain their contracts for custom consumers.
-[Owned character acceptance](../../Tests/MotionMatching/observed-character-validation.md) is pending;
+[Owned character acceptance](../../Tests/MotionMatching/observed-character-validation.md) passed ✅ 662 required executions
+at `9f0fcaa9` in [manual Action 47518692637](https://github.com/jimlee1972/Nexora/actions/runs/47518692637) (two actual Linux owner profiles);
 this adds no reverse dependency or format/SDK change.
