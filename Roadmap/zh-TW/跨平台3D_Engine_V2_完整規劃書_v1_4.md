@@ -7784,11 +7784,14 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > IR IO／房間 sends／HRTF／實機／即時與完整 V2-M9 保持開放。
 
 
-> **Core VFS 工作載入 WAV IR — 已實作，待原生驗收：**
+> **✅ Core VFS 工作載入 WAV IR — Linux 參考已驗收：**
 > 共用 Runtime WAV 中繼資料／PCM 解碼，保留 GameplayAudio 正規化與解碼前駐留准入；
 > optional AudioPlayback 在單一 Core 工作內讀取、解碼並準備精確取樣率單／雙聲道 IR。
 > 編碼預設1MiB／上限4MiB、65536影格與有限±16係數，使用共用尺寸的保守輸入／預備預算，
 > 沿用 latest／取消／過期／歷史與擁有執行緒明確套用／淡化。結果擁有資料，可在卸載後使用；
 > 失敗不改現有 DSP／輸出／游標。無新 codec SDK／模組；
-> [契約與原生案例](../../Tests/AudioPlayback/impulse-validation.md) 已備妥。
+> [契約與原生案例](../../Tests/AudioPlayback/impulse-validation.md) 已於 `52207bdd` 手動 Action
+> `47481636611` 通過364項，零選定跳過／失敗／錯誤。四組 ZIP／source／recipe／JUnit／SDK／proof、
+> 七十一份選定雜湊（十九份 IR 輸入）、九組實際八來源／明確 Core 邊／無反向相依／可選裁切圖
+> 及共用 Runtime WAV 來源存在性均已獨立核對。
 > 漸進長 IR 串流、房間 sends／HRTF、實機／即時／效能與完整 V2-M9 保持開放。

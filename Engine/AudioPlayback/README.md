@@ -572,6 +572,9 @@ stale/cancelled work stays charged until terminal. Core terminal synchronization
 map through existing Failed handling, with None if no specific read/decode error was reached.
 
 [Decode, VFS and real Core-job/mixer validation](../../Tests/AudioPlayback/impulse-validation.md)
-is authored; native acceptance is pending. This bounded whole-IR load does not implement progressive
+passed ✅364 required executions at `52207bdd` in [manual Action 47481636611](https://github.com/jimlee1972/Nexora/actions/runs/47481636611), zero selected
+skips/failures/errors. The [source-bound receipt](../../Tests/Hardening/audio-impulse-native-acceptance-2026-12-05.json) retains four verified
+ZIP/source/recipe/JUnit/SDK/proof identities and71 selected hashes, including19 IR inputs and nine
+actual eight-source/explicit-Core/no-reverse/stripping graphs with shared Runtime WAV source proof. This bounded whole-IR load does not implement progressive
 long-IR streaming, room sends, HRTF, realtime/latency guarantees, physical quality or full V2-M9.
 C++ consumers rebuild; stable gameplay C/Zig tables and serialized formats are unchanged.
