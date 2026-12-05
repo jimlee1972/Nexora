@@ -8047,3 +8047,11 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 248筆標準來源雜湊（42筆節流輸入）、五筆控制雜湊與實際設定OpenSSL匯入Manifest／檔案／Header已獨立
 > 核對。Focused Windows／macOS範圍另計。無新模組／SDK／來源數／Runtime／穩定C ABI；總流量／自適應壅塞／
 > 正式部署／平台／實機與完整網路仍開放。
+
+
+> **可選可靠Datagram自適應控制 — 待雲端驗收：**
+> 明確新Factory／介面加入有界ACK驅動視窗、定點RTT／Karn估算、固定最舊計時區間、已接受重傳退避與
+> 復原排空；舊Factory／Layout／基礎VTable／線格式／模組／SDK維持不變。實際Socket時序、獨立有理數／
+> 程序參考、節流UDP／DTLS／雙程序快照恢復及既有Gate已加入四組Linux環境。
+> [驗證](../../Tests/Network/datagram-congestion-validation.md)待已授權手動雲端執行；不宣稱實機／正式環境／
+> 完整網路驗收。
