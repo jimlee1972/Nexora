@@ -7909,3 +7909,17 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > selected canonical source hashes, including17 shared inputs, independently verified;
 > [validation](../../Tests/Renderer/texture-pool-validation.md) preserves the source-bound receipt.
 > No heap aliasing, separate queue/family/GPU wait, full parallel/performance or physical acceptance.
+
+
+> **✅ In-graph transient texture lifetime reuse — cloud reference accepted:**
+> Explicit deferred pooled reuse projects exact compatible logical intervals onto physical objects;
+> overlapping/late-read/imported lifetimes do not merge, unused IDs allocate nothing. First-use/ID
+> ordering is deterministic; execution-local barriers track each physical object's state/queue.
+> Physical recording conflicts split cohorts, independent objects retain worker admission, and each
+> physical lease returns/discards/quarantines only once. Defaults/compiled plans stay unchanged.
+> Model/native cases accepted at `0cece817` in manual Action `47497297227`:378 regular plus182 focused,560required,
+> zero selected skips/failures/errors. Four actual Vulkan/lavapipe and DX12/WARP profiles and two macOS
+> compilation/offline profiles passed. Ten ZIP/source/recipes/JUnit/SDK/shader/proof identities and106
+> selected canonical source hashes, including17 shared inputs, independently verified;
+> [validation](../../Tests/Renderer/transient-lifetime-validation.md) preserves the source-bound receipt.
+> This reuses the same texture object, not distinct-resource heap aliasing; fullGFX/queue/physical gates stay open.

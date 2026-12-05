@@ -798,3 +798,41 @@ the [source-bound receipt](../../Tests/Hardening/texture-pool-native-acceptance-
 JUnit/SDK/shader/proof identities and106 selected canonical hashes (17 shared inputs). This is compatible-object reuse after completion,
 with no heap aliasing, concurrent shared images, separate Queue/family/GPU waits or full GFX,
 physical/Metal GPU/performance acceptance.
+
+## In-graph transient texture lifetime reuse
+
+`ExecutionOptions::reuse_transient_lifetimes` is explicit, default false, and requires deferred
+execution with a non-null admitted texture pool. Pool descriptor/first-Graphics-RenderTarget-write/
+owner-thread admission applies to every used logical transient. The planner sorts by compiled
+first-use position then logical ID. It reuses the earliest compatible physical slot only when the
+previous interval ends strictly before the next begins; equal-pass/overlapping/late-reader intervals
+cannot share. Width/height/format must match exactly, labels are hints, imports never participate,
+and unused transients allocate nothing. Slot order is deterministic even when creation order differs
+from execution order. This policy changes physical object count rather than the logical graph IDs.
+
+Callbacks must completely declare every use and access a logical transient only during its declared
+interval; prior logical contents become unavailable after that interval. First writes replace old
+contents. An execution-local physical state/queue ledger rebuilds transient barriers, including
+cached ShaderRead→RenderTarget first use and later logical handoffs. Imported/buffer plans and the
+compiled graph remain immutable. Recording admission projects logical texture IDs to physical owners;
+physical conflicts split cohorts even when logical pass dependencies are otherwise independent.
+Disjoint physical objects retain existing worker admission. This can trade recording parallelism
+for lower physical object residency. CpuWait callback completion and admitted GpuOrdered submission
+semantics, failure/cancellation join/drain, facade teardown and owner-thread rules remain unchanged.
+
+The final execution owns only one lease per physical object. Collection returns each owner once;
+errors discard each owner once after healthy drain, and failed drains quarantine physical owners
+without duplicating leases for logical IDs. All owners remain held until the final graph completion,
+not returned to the pool at intermediate logical lifetime boundaries. Pool quotas charge physical
+objects; logical metadata remains ordinary graph memory. Statistics report acquired physical
+transient objects and planned extra reused lifetimes, independently from the pool's cache-hit/new-
+allocation counters. Default separate allocation and reuse can execute the same compiled graph.
+
+No SDK/module/dependency/stable C ABI change; rebuild C++ modules for appended options/statistics.
+[Model/native validation](../../Tests/Renderer/transient-lifetime-validation.md) passed ✅560 required executions at `0cece817` in
+[manual Action 47497297227](https://github.com/jimlee1972/Nexora/actions/runs/47497297227),378 regular plus182 focused, zero selected skips/failures/errors.
+Four actual Vulkan/lavapipe and DX12/WARP profiles and two macOS compilation/offline profiles passed;
+the [source-bound receipt](../../Tests/Hardening/transient-lifetime-native-acceptance-2026-12-05.json) retains ten verified ZIP/source/recipe/
+JUnit/SDK/shader/proof identities and106 selected canonical hashes (17 shared inputs). This reuses the same RHI texture object, not distinct resources sharing
+placed/native heaps. Heap aliasing barriers, independent queues/families/GPU waits, broad/full GFX,
+physical/Metal GPU/performance and native heap/VRAM budget acceptance remain separate.
