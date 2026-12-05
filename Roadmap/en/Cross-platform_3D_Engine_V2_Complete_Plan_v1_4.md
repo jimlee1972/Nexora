@@ -7870,13 +7870,14 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > physical acoustic quality/performance/RT/full V2-M9 stay open.
 
 
-> **Native submission completion timelines — implemented, native acceptance pending:**
+> **✅ Native submission completion timelines — cloud reference accepted:**
 > Explicit default-OFF strict admission selects real Vulkan core1.2/KHR timeline semaphore,
 > existing D3D12 queue fence or Metal shared event, feeding the same owned submission/RenderGraph
 > completion values. Ordered64-slot ownership, no implicit SubmitOwned CPU completion wait,
 > completed allocation reuse and graph-before-image retirement remain; counters expose native source/
 > signal/query/wait requests without claiming overlap. [Native/model/graph cases](../../Tests/Renderer/native-timeline-validation.md)
-> are authored (372regular+148focused=520 planned). Vulkan/lavapipe and DX12/WARP require actual
-> native output; macOS C++/offline Metal remains distinct from device acceptance. No new SDK/module/
+> passed520 required executions (372regular+148focused) at `a827acae` in manual Action `47488982421`,
+> zero selected skips/failures/errors. Ten ZIP/source/recipes/JUnit/SDK/shader/proof identities and106
+> canonical selected hashes, including17 shared timeline inputs, independently verified. Four Vulkan/lavapipe and DX12/WARP profiles executed actual native output; macOS C++/offline Metal remains distinct from device acceptance. No new SDK/module/
 > reverse dependency or broad feature gate. Separate queues/families/GPU waits/aliasing,
 > full parallel/V2-M3/V2-GFX and physical/Metal-device/performance gates stay open.
