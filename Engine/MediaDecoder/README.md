@@ -133,3 +133,59 @@ continuity, audio/video alignment, DASH audio adaptation, live/DRM, device clock
 passed both selected Linux client link modes at `b7c54844`; all four profiles passed configured
 SDK/stripping graphs (184 total required executions, zero skips/failures/errors).
 Physical/non-Linux and full production V2-M9 remain open.
+
+
+## Explicit multiplexed H264/AAC segments
+
+Av.h adds DecodeAvSegment and AvSegmentDecoder above the same memory-only input and software
+FFmpeg SDK. The existing single-video and single-audio entry points remain strict and still reject
+muxed input. The explicit new profile requires exactly one H264 video and one AAC-LC audio stream,
+in either stream order, without additional streams/attached pictures. Existing codec/pixel/rate/
+channel/extradata/container/packet/frame/PCM/cancellation limits apply independently. The module
+now has three sources; optional/headless/Shipping/SDK gates and dependency direction are unchanged.
+
+The bounded worker decodes two sequential memory-only demux passes, selecting one admitted track
+per pass, at most4096 total packets each (8192 across both). Both codec contexts close normally;
+there is no shared mutable demux cursor or implicit native worker thread. The same immutable
+initialized fragment is used for both. No URL/path/nested IO or stream-info probe is introduced.
+A complete owning pair publishes only after both decoders and shared timing validate. A failed
+second track, cancellation or timing error returns no video-only/audio-only publication. Standard
+allocation exceptions may propagate synchronously; worker exceptions become Unavailable.
+
+CpuAvSegment owns CpuVideoSegment and CpuAudioSegment with the exact original ticket identity/range,
+plus audio_presentation_time for the first PCM sample. The first emitted native presentation PTS of
+each track is measured with its actual stream time base. The earlier emitted PTS maps to ticket.start;
+video frame PTS and the separate PCM origin preserve their native relative offset. This uses emitted
+MOV/codec presentation time, not packet decode order or independently reset track clocks. Source
+clock magnitude must be at most1e9seconds and offsets must fit the <=60s authored ticket. Video PTS
+remain strictly increasing inside the interval; complete PCM including its leading offset must end
+within the interval plus one sample of rounding. Unrepresentable/out-of-range timing refuses.
+There is no offset trimming, silence padding, resampling or fabricated common start. Arbitrary
+encoder priming/edit lists, cross-segment gapless continuity and source-origin reconstruction remain
+outside this independent-fragment profile.
+
+AvDecodeLimits retains the existing64MiB RGBA/24MiB PCM per-track limits and adds a positive combined
+logical output-byte limit, maximum88MiB. Before video allocation its allowance is lowered to that
+combined limit; before audio allocation its allowance is lowered to the remaining bytes after
+video. No published/candidate content exceeds the combined allowance. Input copies, vector capacity,
+codec/parser/native allocation and allocator overhead remain additional; this is not a sandbox or
+hard native memory/deadline guarantee. Native calls are not forcibly interrupted.
+
+AvSegmentDecoder owns one copied-input Core job or one unconsumed complete pair. Begin refuses old
+epoch/busy/ready/worker-thread admission and preserves caller input/live state on stopped-pool
+submission refusal. Collect never waits; cancellation/strictly newer Reset wins even after completion
+before collection. Cancelled work keeps its slot until actual terminal collection. Workers capture
+only owning input/result/token, never the owner. Take returns owning data through owner/source
+teardown. All methods/getters/destruction are externally serialized caller-thread work. Retire jobs
+before unloading decoder/native code.
+
+The host explicitly schedules PCM at audio_presentation_time using its real output clock, supplies
+CPU/native textures for video, handles sample quantization, and submits video through the existing
+transport ticket/VideoPlayer contract. There is no device/audio/video clock or texture invention.
+On seek, synchronize the stream/decoder epoch and explicitly stop old PCM voices/retire resources;
+transport can reject old video tickets but does not own or automatically cancel caller audio voices.
+[Multiplexed A/V validation](../../Tests/MediaDecoder/muxed-av-validation.md) is pending manual cloud
+acceptance. New cases select both Linux clients and all four ten-graph/three-source stripping proofs;
+focused Windows/macOS regressions do not execute this new decoder. No new module/SDK, transport/
+Runtime reverse edge, stable C/Zig table or wire format change. Public C++ consumers rebuild.
+Device/production/DRM/live/gapless quality and full V2-M9 remain open.

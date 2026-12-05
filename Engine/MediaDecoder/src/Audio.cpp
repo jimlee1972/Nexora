@@ -1,5 +1,6 @@
 #include "Nexora/MediaDecoder/Audio.h"
 #include "SegmentInput.h"
+#include "TrackDecode.h"
 extern "C" {
 #include <libavcodec/avcodec.h>
 #include <libavutil/channel_layout.h>
@@ -44,8 +45,9 @@ constexpr int kAacLow = FF_PROFILE_AAC_LOW;
 #endif
 } // namespace
 
-AudioDecodeResult DecodeAudioSegment(const EncodedSegment &encoded, AudioDecodeLimits limits,
-                                     const core::CancellationToken &token) {
+AudioDecodeResult detail::DecodeAudioTrack(const EncodedSegment &encoded, AudioDecodeLimits limits,
+                                           const core::CancellationToken &token, bool multiplexed,
+                                           TrackTimestamp *origin) {
   if (!Limits(limits) || !Input(encoded))
     return {AudioDecodeError::InvalidInput};
   if (token.IsCancellationRequested())
@@ -60,9 +62,10 @@ AudioDecodeResult DecodeAudioSegment(const EncodedSegment &encoded, AudioDecodeL
   if (opened != detail::OpenError::None)
     return fail(opened == detail::OpenError::Container ? AudioDecodeError::Container
                                                        : AudioDecodeError::Unavailable);
-  if (n.format->nb_streams != 1)
+  const auto track = detail::SelectTrack(*n.format, false, multiplexed);
+  if (track < 0)
     return fail(AudioDecodeError::Unsupported);
-  const auto *stream = n.format->streams[0];
+  const auto *stream = n.format->streams[track];
   const auto *p = stream->codecpar;
   if (p->codec_type != AVMEDIA_TYPE_AUDIO || p->codec_id != AV_CODEC_ID_AAC ||
       p->extradata_size <= 0 || p->extradata_size > 65536 || stream->time_base.num <= 0 ||
@@ -173,9 +176,15 @@ AudioDecodeResult DecodeAudioSegment(const EncodedSegment &encoded, AudioDecodeL
     const auto read = av_read_frame(n.format, n.packet);
     if (read == AVERROR_EOF)
       break;
-    if (read < 0 || ++packets > 4096 || n.packet->stream_index != 0 || n.packet->size <= 0 ||
+    if (read < 0 || ++packets > 4096 || n.packet->size <= 0 ||
         static_cast<std::size_t>(n.packet->size) > MaximumSegmentBytes)
       return fail(AudioDecodeError::Codec);
+    if (n.packet->stream_index != track) {
+      if (!multiplexed || n.packet->stream_index < 0 || n.packet->stream_index >= 2)
+        return fail(AudioDecodeError::Codec);
+      av_packet_unref(n.packet);
+      continue;
+    }
     const auto sent = avcodec_send_packet(n.codec, n.packet);
     av_packet_unref(n.packet);
     if (sent < 0 || !drain())
@@ -187,7 +196,13 @@ AudioDecodeResult DecodeAudioSegment(const EncodedSegment &encoded, AudioDecodeL
     return fail(AudioDecodeError::Codec);
   if (token.IsCancellationRequested())
     return fail(AudioDecodeError::Cancelled);
+  if (origin)
+    *origin = {*first_pts, stream->time_base.num, stream->time_base.den};
   return {AudioDecodeError::None, std::move(output)};
+}
+AudioDecodeResult DecodeAudioSegment(const EncodedSegment &encoded, AudioDecodeLimits limits,
+                                     const core::CancellationToken &token) {
+  return detail::DecodeAudioTrack(encoded, limits, token, false, nullptr);
 }
 struct AudioSegmentDecoder::Implementation final {
   AudioDecodeLimits limits;

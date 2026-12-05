@@ -8067,3 +8067,17 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > identities and187 canonical source hashes(28 fade inputs), plus five control hashes, independently verified; focused Windows/macOS
 > regressions do not execute this owner. No module/SDK/C/Zig wire change; device/production acoustic
 > quality/realtime/scene integration/full V2-M9 remain open.
+
+
+> **Multiplexed H264/AAC CPU decode — manual cloud acceptance pending:**
+> Explicit paired memory-only decode admits exactly one video plus one audio stream in either order,
+> preserves relative emitted native PTS using a common earliest origin, and owns a separate PCM start.
+> Existing single-track entry points remain strict. Combined logical output<=88MiB is enforced before
+> each track allocates; second-track/timing/cancellation failures publish neither track. One Core job/
+> ready pair preserves stopped-pool admission, charged cancellation, epoch/reset and teardown rules.
+> [Validation](../../Tests/MediaDecoder/muxed-av-validation.md) selects both Linux clients' actual
+> opposite-offset/order muxed fixtures, independent ffprobe PTS/RGBA/PCM, combined/late failure limits,
+> Core lifecycle and actual HTTP/VideoPlayer/mixer sample-clock cases. Four regular profiles retain
+> ten actual three-source/SDK/stripping graphs; focused Windows/macOS regressions do not execute it.
+> No module/SDK/transport/Runtime reverse edge/stable C ABI change; physical/device clocks/DRM/live/
+> arbitrary priming/gapless continuity/production/full V2-M9 remain open.

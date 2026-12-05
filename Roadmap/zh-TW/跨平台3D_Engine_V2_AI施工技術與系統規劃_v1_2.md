@@ -3226,3 +3226,13 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 實際Core／VFS／WAV佇列重試。四組一般環境保留九組實際九來源／明確Core邊／無反向相依／可選裁剪Graph；
 > 十份產物身分、187筆標準來源雜湊（28筆漸變輸入）與五筆建置／控制雜湊已獨立核對。Focused Windows／
 > macOS未執行此擁有者。模組／SDK／C／Zig資料不變；裝置／正式聲學品質／即時排程／場景整合與完整V2-M9仍開放。
+
+
+> **複合 H264／AAC CPU 解碼 — 待手動雲端驗收：**
+> 明確成對記憶體解碼僅接納一軌影像與一軌音訊，支援兩種軌道順序；以實際輸出原生PTS中較早者為共同起點，
+> 保留兩軌時間差並擁有獨立PCM起始時間。既有單軌入口維持嚴格；各軌配置前限制合計邏輯輸出<=88MiB，第二軌／
+> 時間／取消失敗均不發布任何一軌。單一Core工作／Ready成對結果維持停池拒絕、取消計費、Epoch／Reset與生命週期。
+> [驗證](../../Tests/MediaDecoder/muxed-av-validation.md) 選取兩組Linux client相反時間差／順序的真實Mux片段、
+> 獨立ffprobe PTS／RGBA／PCM、合計與第二軌失敗上限、Core生命週期與實際HTTP／VideoPlayer／Mixer樣本時鐘。
+> 四組一般環境保留十組實際三來源／SDK／裁剪Graph；Focused Windows／macOS未執行此解碼器。模組／SDK／傳輸／
+> Runtime反向相依／穩定C ABI不變；實機／裝置時鐘／DRM／Live／任意Priming／無縫連續／正式部署與完整V2-M9仍開放。

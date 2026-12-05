@@ -40,4 +40,21 @@ if(NEXORA_ENABLE_MEDIA_DECODER)
     COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/HttpPipeline.py"
       --exe "$<TARGET_FILE:NexoraAudioDecoderTests>" --root "${nexora_audio_fixtures}" --audio)
   set_tests_properties(media_decoder.cpu_aac media_decoder.audio_jobs media_decoder.audio_http_mixer PROPERTIES TIMEOUT 45)
+  set(nexora_av_fixtures "${CMAKE_CURRENT_BINARY_DIR}/av-fixtures")
+  add_custom_command(OUTPUT "${nexora_av_fixtures}/manifest.json"
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/GenerateAvFixtures.py"
+      --output "${nexora_av_fixtures}" --ffmpeg "${NEXORA_DECODER_FFMPEG}" --ffprobe "${NEXORA_DECODER_FFPROBE}"
+    DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/GenerateAvFixtures.py" VERBATIM)
+  add_custom_target(NexoraAvDecoderFixtures DEPENDS "${nexora_av_fixtures}/manifest.json")
+  add_executable(NexoraAvDecoderTests AvTests.cpp)
+  target_link_libraries(NexoraAvDecoderTests PRIVATE Nexora::MediaDecoder Nexora::Runtime)
+  nexora_apply_defaults(NexoraAvDecoderTests)
+  add_dependencies(NexoraAvDecoderTests NexoraAvDecoderFixtures NexoraAudioDecoderFixtures NexoraDecoderFixtures)
+  add_test(NAME media_decoder.av_cpu COMMAND NexoraAvDecoderTests --cpu "${nexora_av_fixtures}")
+  add_test(NAME media_decoder.av_limits COMMAND NexoraAvDecoderTests --limits "${nexora_av_fixtures}")
+  add_test(NAME media_decoder.av_jobs COMMAND NexoraAvDecoderTests --jobs "${nexora_av_fixtures}")
+  add_test(NAME media_decoder.av_http_player_mixer
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/HttpPipeline.py"
+      --exe "$<TARGET_FILE:NexoraAvDecoderTests>" --root "${nexora_av_fixtures}" --av)
+  set_tests_properties(media_decoder.av_cpu media_decoder.av_limits media_decoder.av_jobs media_decoder.av_http_player_mixer PROPERTIES TIMEOUT 90)
 endif()
