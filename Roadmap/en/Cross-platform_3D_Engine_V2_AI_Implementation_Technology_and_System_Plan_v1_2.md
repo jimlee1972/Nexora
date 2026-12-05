@@ -3493,3 +3493,12 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > selected OpenSSL identities, independently verified. Headless/focused Windows/macOS scopes separate.
 > Network/Runtime dependency directions preserved; separate GameWorld/resources/physics/audio/
 > hierarchy/interpolation/renderer-free hosting/production/platform/physical/full replication remain open.
+
+
+> **Replicated pose presentation interpolation — cloud acceptance pending:**
+> Explicit bounded actual World captures add latest-local-lifetime linear/shortest-arc SLERP
+> sampling, source/timestamp/epoch fences, lifecycle/mirror snapping and clamped history without
+> authoritative writes. Seven client model/limits/independent-math/UDP/DTLS/two-process cases plus
+> all-profile graph/stripping checks are registered. [Validation](../../Tests/Runtime/replicated-interpolation-validation.md)
+> awaits authorized manual acceptance. Bridge source count/dependencies/SDK/wires unchanged;
+> render submission/extrapolation/prediction/historical rollback/production/physical/full replication remain open.

@@ -148,6 +148,31 @@ if(NEXORA_ENABLE_NETWORK_RUNTIME_BRIDGE)
     runtime.v2_m6_replicated_world_wire_process runtime.v2_m6_replicated_world_udp
     runtime.v2_m6_replicated_world_dtls runtime.v2_m6_replicated_world_udp_process
     runtime.v2_m6_replicated_world_dtls_process PROPERTIES TIMEOUT 60 SKIP_RETURN_CODE 77)
+  add_executable(NexoraReplicatedInterpolationTests ReplicatedInterpolationTests.cpp)
+  target_include_directories(NexoraReplicatedInterpolationTests PRIVATE "${PROJECT_SOURCE_DIR}/Tests/Network")
+  target_link_libraries(NexoraReplicatedInterpolationTests PRIVATE Nexora::NetworkIntegration)
+  nexora_apply_defaults(NexoraReplicatedInterpolationTests)
+  add_test(NAME runtime.v2_m6_replicated_interpolation COMMAND NexoraReplicatedInterpolationTests model)
+  add_test(NAME runtime.v2_m6_replicated_interpolation_limits COMMAND NexoraReplicatedInterpolationTests limits)
+  add_test(NAME runtime.v2_m6_replicated_interpolation_wire_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/ReplicatedInterpolationWireProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraReplicatedInterpolationTests>")
+  add_executable(NexoraReplicatedInterpolationNativeTests ReplicatedInterpolationNativeTests.cpp)
+  target_include_directories(NexoraReplicatedInterpolationNativeTests PRIVATE "${PROJECT_SOURCE_DIR}/Tests/Network")
+  target_link_libraries(NexoraReplicatedInterpolationNativeTests PRIVATE Nexora::NetworkIntegration)
+  nexora_apply_defaults(NexoraReplicatedInterpolationNativeTests)
+  add_test(NAME runtime.v2_m6_replicated_interpolation_udp COMMAND NexoraReplicatedInterpolationNativeTests udp)
+  add_test(NAME runtime.v2_m6_replicated_interpolation_dtls COMMAND NexoraReplicatedInterpolationNativeTests dtls)
+  add_test(NAME runtime.v2_m6_replicated_interpolation_udp_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/ReplicatedInterpolationProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraReplicatedInterpolationNativeTests>")
+  add_test(NAME runtime.v2_m6_replicated_interpolation_dtls_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/ReplicatedInterpolationProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraReplicatedInterpolationNativeTests>" --secure)
+  set_tests_properties(runtime.v2_m6_replicated_interpolation runtime.v2_m6_replicated_interpolation_limits
+    runtime.v2_m6_replicated_interpolation_wire_process runtime.v2_m6_replicated_interpolation_udp
+    runtime.v2_m6_replicated_interpolation_dtls runtime.v2_m6_replicated_interpolation_udp_process
+    runtime.v2_m6_replicated_interpolation_dtls_process PROPERTIES TIMEOUT 60 SKIP_RETURN_CODE 77)
   add_executable(NexoraCharacterPredictionTests CharacterPredictionTests.cpp)
   target_link_libraries(NexoraCharacterPredictionTests PRIVATE Nexora::NetworkIntegration)
   nexora_apply_defaults(NexoraCharacterPredictionTests)
