@@ -3,6 +3,7 @@
 #include "Nexora/Runtime/PresentationV2.h"
 
 #include "Nexora/AudioPlayback/Dsp.h"
+#include "Nexora/AudioPlayback/Spatial.h"
 namespace nexora::runtime::audio {
 // Owns both event residency and PCM voices. All calls/destruction are serialized on the
 // construction thread; sinks borrow samples synchronously and must never reenter this owner.
@@ -27,6 +28,12 @@ public:
   bool SetPaused(std::uint64_t voice, bool paused);
   bool SetGain(std::uint64_t voice, float gain);
   bool SetAttenuation(std::uint64_t voice, float attenuation);
+  // Copied host snapshots. Listener changes stage every active emitter before publication.
+  bool SetListener(const SpatialListener &listener);
+  [[nodiscard]] SpatialListener Listener() const noexcept;
+  bool SetSpatial(std::uint64_t voice, const SpatialEmitter &emitter);
+  bool ClearSpatial(std::uint64_t voice);
+  [[nodiscard]] std::optional<SpatialMix> Spatial(std::uint64_t voice) const noexcept;
   // Samples transmission now; does not retain the graph or automatically track its changes.
   bool SetRoomRoute(std::uint64_t voice, const presentation_v2::RoomAudioGraph &graph,
                     std::uint64_t source_room, std::uint64_t listener_room);

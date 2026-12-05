@@ -149,7 +149,10 @@
         "audio_playback.dsp_automation_runtime",
         "audio_playback.timeline_sampling",
         "audio_playback.timeline_limits",
-        "audio_playback.timeline_runtime"
+        "audio_playback.timeline_runtime",
+        "audio_playback.spatial_signal",
+        "audio_playback.spatial_limits",
+        "audio_playback.spatial_runtime"
       ]
     },
     "headless": {
