@@ -3256,3 +3256,13 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > identities/141 canonical source hashes (30 packet inputs) independently verified. Existing NPS1,
 > module boundaries and stable C ABI remain unchanged; production cook/authentication, GPU, quality,
 > physical/performance and full Motion Matching/V2-M8 stay open.
+
+
+> **Live Motion Matching query observations — manual cloud acceptance pending:**
+> Source-matched owned rig/layout/schema and actual local-TRS/global hierarchy observations now
+> pack measured root-relative joint velocities with caller desired horizons. Zero-time/reset and
+> nonrewinding capture ticks are explicit; owning query frames and independent Clone support staged
+> rollback with the existing character/motor. [Validation](../../Tests/MotionMatching/feature-observer-validation.md)
+> selects independent scalar hierarchy/1024-cadence/max512-rig and actual loaded-table2048-character
+> feedback/physics cases. Existing module/formats/stable ABI stay unchanged; orientation/quality,
+> production/GPU/physical/performance and full Motion Matching/V2-M8 remain open.

@@ -119,3 +119,18 @@ stripping/ten two-source matching/12 character graphs, and GPU regressions/offli
 separate. The [source-bound receipt](../../Tests/Hardening/motion-feature-packet-native-acceptance-2026-12-05.json) records ten artifact identities
 and 141 canonical hashes (30 packet inputs).
 Full Motion Matching and physical acceptance remain open.
+
+
+## Observed visible-pose queries
+
+The optional [MotionFeatureObserver](../MotionMatching/README.md#live-pose-observations-and-query-history)
+can pack actual corrected visible local poses before the existing Tick. The host clones the observer,
+captures a query on that clone, calls atomic character Tick, then publishes the clone only on success.
+A rejected motor/pose/query step therefore consumes neither actor nor observation tick/history.
+Streaming holds skip capture; explicit reset/teleport resets both owners and bootstraps zero time.
+Observation time describes the supplied pose pair, independently of the next playback interval.
+The host supplies model-space desired horizons, matching schema/generation and gameplay tags/yaw.
+No second actor/motor authority or automatic navigation/action handoff is added. Owning observation
+frames and the usual character frame survive producer/source teardown. Two-client actual loaded-table
+[2048-step feedback/physics validation](../../Tests/MotionMatching/feature-observer-validation.md)
+is pending manual cloud acceptance; broader quality/physical/full V2-M8 remain open.

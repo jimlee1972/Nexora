@@ -66,7 +66,9 @@
         "animation.v2_m8_motion_feature_bake_limits",
         "animation.v2_m8_motion_feature_packet",
         "animation.v2_m8_motion_feature_packet_limits",
-        "animation.v2_m8_motion_feature_packet_process"
+        "animation.v2_m8_motion_feature_packet_process",
+        "animation.v2_m8_motion_feature_observer",
+        "animation.v2_m8_motion_feature_observer_limits"
       ]
     },
     "metal-compile": {
@@ -105,7 +107,9 @@
         "animation.v2_m8_motion_feature_bake_limits",
         "animation.v2_m8_motion_feature_packet",
         "animation.v2_m8_motion_feature_packet_limits",
-        "animation.v2_m8_motion_feature_packet_process"
+        "animation.v2_m8_motion_feature_packet_process",
+        "animation.v2_m8_motion_feature_observer",
+        "animation.v2_m8_motion_feature_observer_limits"
       ]
     }
   }
