@@ -1434,10 +1434,12 @@ SPIR-V、Metal 編譯配方與可攜語法檢查通過。先前磁碟滿載的�
 > 完整 GFX／實機／效能 gate 維持開放。
 
 
-> **GPU 動畫原生 Compute 接線 — 已實作，待原生驗收：**
+> **✅ GPU 動畫原生 Compute 接線 — 雲端參考已驗收：**
 > Skinning、姿態取樣與 sampled／nlerp／additive 階層變形，僅在借用裝置明確啟用嚴格原生 Queue
 > 切換時使用真正 Compute list；預設 Graphics 路由、既有 Buffer 相依、結果擁有權回收與播放器時鐘
 > 交易性維持。正式 Dispatch 不新增 CPU 等待／讀回，後續 Graphics 消費沿用同一有序完成串流。
-> [驗證](../../Tests/GpuSkinning/native-compute-queue-validation.md) 擴充四組既有原生 CPU 比對／防護測試：
-> D3D12／WARP 必須實際執行，Vulkan 准入或明確拒絕不可用能力，macOS 僅編譯／離線。
+> [驗證](../../Tests/GpuSkinning/native-compute-queue-validation.md) 已於 `13b1fe78` 手動 Action `47503122898`
+> 通過 380 項一般加 212 項專項、合計 592 項，零選定跳過／失敗／錯誤。兩組 D3D12／WARP 實際執行四組 Compute CPU 比對／防護；
+> 2 組 Vulkan 明確拒絕不可用能力（僅能力證據），兩組 macOS 編譯／離線通過。
+> 十組產物身分與一百一十一份選定來源雜湊（十九份動畫輸入）已獨立核對。
 > 未變更 SDK／模組／ABI，無序重疊、不同 Family／Copy／Texture Compute、實機／Metal GPU／效能／完整 M8／GFX 維持開放。

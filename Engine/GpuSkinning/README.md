@@ -397,8 +397,10 @@ ordered device completion stream and actual native GPU handoff. Keep results and
 alive through every recorded/submitted consumer and collect owning submissions before device
 teardown. All operations remain externally caller-serialized and non-reentrant.
 
-[Queue routing validation](../../Tests/GpuSkinning/native-compute-queue-validation.md) is authored;
-manual native acceptance is pending. The cloud reference requires actual D3D12/WARP execution,
-Vulkan execution only when admitted or explicit unsupported refusal, and macOS compile/offline
-proof separately. This adds ordered Compute use; unordered overlap, distinct-family ownership,
+[Queue routing validation](../../Tests/GpuSkinning/native-compute-queue-validation.md) passed ✅ 592 required executions at `13b1fe78` in
+[manual Action 47503122898](https://github.com/jimlee1972/Nexora/actions/runs/47503122898), 380 regular plus 212 focused, zero selected skips/failures/errors.
+Both D3D12/WARP link modes executed four actual native Compute suites; 2 Vulkan profiles explicitly
+refused unavailable queues, and two macOS compile/offline profiles passed. The
+[source-bound receipt](../../Tests/Hardening/animation-compute-queue-native-acceptance-2026-12-05.json) retains ten independently verified artifact identities
+and 111 canonical source hashes (19 animation queue inputs). Unordered overlap, distinct-family ownership,
 copy queues, texture Compute, physical/Metal GPU/performance and full V2-M8/GFX remain open.

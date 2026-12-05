@@ -1,6 +1,16 @@
 # GPU animation native Compute queue validation
 
-Native acceptance is pending. Explicit `--native-queues` runs use the existing real CPU/native
+Selected cloud reference accepted ✅ at `13b1fe7828d98aef1d10744626b60d37bfde300a` in
+[manual Action 47503122898](https://github.com/jimlee1972/Nexora/actions/runs/47503122898): 380 regular plus 212 focused, 592 required executions, zero selected
+skips/failures/errors. Both Windows D3D12/WARP profiles executed all four suites on native Compute
+queues. 2 Vulkan profiles explicitly refused unavailable native queues (availability only);
+two macOS C++/ObjC++/offline Metal profiles passed compilation/models only. Ten artifact ZIP metadata
+digests, source/recipe/JUnit/SDK/shader/proof identities and 111 canonical source hashes (19 animation
+queue inputs) were independently verified. [PR #969](https://github.com/jimlee1972/Nexora/pull/969)
+merged as `7caf1bf87364073e01f060992d6e387417e256e3` with the identical tested tree. The [source-bound receipt](../Hardening/animation-compute-queue-native-acceptance-2026-12-05.json)
+preserves successful original job identities and separates execution from unsupported availability.
+
+Explicit `--native-queues` runs use the existing real CPU/native
 oracle and guard suites for SkinningPass, PoseSamplingPass, synchronized nlerp animation and
 additive animation. They require owned submission plus native timeline and strict native Queue
 admission. The ordinary default route is probed independently before enabling the feature.
