@@ -8009,3 +8009,11 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > Replication與獨立雙程序雙向／Epoch案例。十份產物身分與229筆標準來源雜湊（25筆訊息輸入）、五筆控制雜湊、
 > 實際設定OpenSSL匯入Manifest／檔案身分與複製Header內容雜湊已獨立核對。Focused GPU／離線Metal回歸另計。無新模組／
 > SDK／Runtime／穩定C ABI變動；正式Hosting／PKI／NAT／壅塞公平、主機／行動／實機與完整V2網路仍開放。
+
+
+> **有界Replication Delta封包 — 實作待手動雲端驗收：**
+> 標準未知欄位變更改用既有完整NDLT；未知資料相同則保留既有精簡位元組。可選38位元組NDP1綁定精確
+> Schema／ID，於擁有結果發布前預檢<=64KiB／256欄位。四組Linux已登錄獨立位元組／程序、真實UDP／
+> DTLS雙向Peer、精簡／完整未知欄位更新、基準過期／完整恢復與Epoch案例。
+> [驗證](../../Tests/Network/delta-packet-validation.md) 待手動執行；無新模組／SDK／穩定C ABI。
+> ACK／Dormancy／Interest／World整合、正式部署／平台／實機與完整網路仍開放。

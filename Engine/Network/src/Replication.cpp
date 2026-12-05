@@ -1,8 +1,10 @@
 #include "Nexora/Network/Replication.h"
 
 #include <algorithm>
+#include <array>
 #include <iterator>
 #include <limits>
+#include <ranges>
 #include <unordered_set>
 
 namespace nexora::network {
@@ -199,16 +201,27 @@ SnapshotError DecodeSnapshot(const ReplicationSchema &schema, std::span<const st
 
 DeltaPacket EncodeDelta(const ReplicationSchema &schema, const Snapshot &snapshot,
                         const Snapshot *baseline) {
-  DeltaPacket packet{snapshot.id, baseline ? baseline->id : 0, baseline == nullptr, {}};
-  Write(packet.bytes, kDeltaMagic);
-  Write(packet.bytes, static_cast<std::uint8_t>(packet.full_snapshot));
-  if (!baseline) {
-    auto full = EncodeSnapshot(schema, snapshot);
-    packet.bytes.insert(packet.bytes.end(), full.begin(), full.end());
+  auto full = [&] {
+    DeltaPacket packet{snapshot.id, 0, true, {}};
+    Write(packet.bytes, kDeltaMagic);
+    Write(packet.bytes, std::uint8_t{1});
+    auto bytes = EncodeSnapshot(schema, snapshot);
+    packet.bytes.insert(packet.bytes.end(), bytes.begin(), bytes.end());
     return packet;
-  }
+  };
+  if (!baseline)
+    return full();
   const auto fields = CanonicalFields(snapshot);
   const auto old_fields = CanonicalFields(*baseline);
+  // The legacy bitset addresses schema fields only. Preserve any changed foreign data by using
+  // its existing full representation, including fields supplied in either public input vector.
+  auto foreign = [&schema](const SnapshotField &field) { return schema.Find(field.id) == nullptr; };
+  if (!std::ranges::equal(fields | std::views::filter(foreign),
+                          old_fields | std::views::filter(foreign)))
+    return full();
+  DeltaPacket packet{snapshot.id, baseline->id, false, {}};
+  Write(packet.bytes, kDeltaMagic);
+  Write(packet.bytes, std::uint8_t{0});
   const auto bit_bytes = (schema.Fields().size() + 7) / 8;
   Write(packet.bytes, static_cast<std::uint16_t>(bit_bytes));
   const auto bit_offset = packet.bytes.size();
@@ -296,6 +309,148 @@ DeltaError DecodeDelta(const ReplicationSchema &schema, const DeltaPacket &packe
   }
   snapshot = std::move(decoded);
   return DeltaError::None;
+}
+
+namespace {
+constexpr std::uint32_t kDeltaWireMagic = 0x3150444e; // NDP1, canonical little endian.
+DeltaWireError WireSchema(const ReplicationSchema &schema, DeltaWireLimits limits) {
+  if (!limits.maximum_bytes || limits.maximum_bytes > 65536 || !limits.maximum_fields ||
+      limits.maximum_fields > 256)
+    return DeltaWireError::InvalidLimits;
+  if (!schema.IsValid())
+    return DeltaWireError::InvalidSchema;
+  if (schema.Fields().size() > limits.maximum_fields)
+    return DeltaWireError::Capacity;
+  for (const auto &field : schema.Fields())
+    if (field.wire_type < WireType::Unsigned || field.wire_type > WireType::Bytes ||
+        field.compatibility > FieldCompatibility::Required)
+      return DeltaWireError::InvalidSchema;
+  return DeltaWireError::None;
+}
+DeltaWireError WirePayload(const ReplicationSchema &schema, std::span<const std::byte> bytes,
+                           std::uint64_t snapshot, std::uint64_t baseline, DeltaWireLimits limits,
+                           bool &is_full) {
+  using Error = DeltaWireError;
+  std::size_t offset = 0;
+  std::uint32_t magic{};
+  std::uint8_t full{};
+  if (!snapshot || !Read(bytes, offset, magic) || magic != kDeltaMagic ||
+      !Read(bytes, offset, full) || full > 1 ||
+      (full ? baseline != 0 : !baseline || baseline == snapshot))
+    return Error::Malformed;
+  is_full = full != 0;
+  if (full) {
+    std::uint32_t schema_id{};
+    std::uint16_t version{}, count{};
+    std::uint64_t hash{}, id{};
+    if (!Read(bytes, offset, magic) || magic != kSnapshotMagic || !Read(bytes, offset, schema_id) ||
+        !Read(bytes, offset, version) || !Read(bytes, offset, hash) || !Read(bytes, offset, id) ||
+        !Read(bytes, offset, count))
+      return Error::Malformed;
+    if (schema_id != schema.ID() || version != schema.Version() || hash != schema.Hash())
+      return Error::WrongSchema;
+    if (id != snapshot)
+      return Error::Malformed;
+    if (count > limits.maximum_fields)
+      return Error::Capacity;
+    std::array<std::uint16_t, 256> seen{};
+    std::uint16_t previous = 0;
+    for (std::size_t index = 0; index < count; ++index) {
+      std::uint16_t field_id{};
+      std::uint8_t wire{};
+      std::uint32_t length{};
+      if (!Read(bytes, offset, field_id) || !field_id || field_id <= previous ||
+          !Read(bytes, offset, wire) || wire < 1 || wire > 3 || !Read(bytes, offset, length) ||
+          length > bytes.size() - offset)
+        return Error::Malformed;
+      const auto *known = schema.Find(field_id);
+      if (known && known->wire_type != static_cast<WireType>(wire))
+        return Error::Malformed;
+      previous = seen[index] = field_id;
+      offset += length;
+    }
+    for (const auto &field : schema.Fields())
+      if (field.compatibility == FieldCompatibility::Required &&
+          std::find(seen.begin(), seen.begin() + count, field.id) == seen.begin() + count)
+        return Error::Malformed;
+  } else {
+    std::uint16_t bit_bytes{};
+    const auto expected = (schema.Fields().size() + 7) / 8;
+    if (!Read(bytes, offset, bit_bytes) || bit_bytes != expected ||
+        bit_bytes > bytes.size() - offset)
+      return Error::Malformed;
+    const auto bits = bytes.subspan(offset, bit_bytes);
+    offset += bit_bytes;
+    const auto used = schema.Fields().size() % 8;
+    if (used && (std::to_integer<unsigned>(bits.back()) & (255U << used)))
+      return Error::Malformed;
+    for (std::size_t index = 0; index < schema.Fields().size(); ++index) {
+      if (!(std::to_integer<unsigned>(bits[index / 8]) & (1U << (index % 8))))
+        continue;
+      std::uint8_t present{};
+      if (!Read(bytes, offset, present) || present > 1 ||
+          (!present && schema.Fields()[index].compatibility == FieldCompatibility::Required))
+        return Error::Malformed;
+      if (present) {
+        std::uint32_t length{};
+        if (!Read(bytes, offset, length) || length > bytes.size() - offset)
+          return Error::Malformed;
+        offset += length;
+      }
+    }
+  }
+  return offset == bytes.size() ? Error::None : Error::Malformed;
+}
+} // namespace
+std::vector<std::byte> EncodeDeltaPacket(const ReplicationSchema &schema, const DeltaPacket &packet,
+                                         DeltaWireLimits limits) {
+  if (WireSchema(schema, limits) != DeltaWireError::None ||
+      limits.maximum_bytes < DeltaWireHeaderBytes ||
+      packet.bytes.size() > limits.maximum_bytes - DeltaWireHeaderBytes)
+    return {};
+  bool full = false;
+  if (WirePayload(schema, packet.bytes, packet.snapshot_id, packet.baseline_id, limits, full) !=
+          DeltaWireError::None ||
+      full != packet.full_snapshot)
+    return {};
+  std::vector<std::byte> result;
+  result.reserve(DeltaWireHeaderBytes + packet.bytes.size());
+  Write(result, kDeltaWireMagic);
+  Write(result, schema.ID());
+  Write(result, schema.Version());
+  Write(result, schema.Hash());
+  Write(result, packet.snapshot_id);
+  Write(result, packet.baseline_id);
+  Write(result, static_cast<std::uint32_t>(packet.bytes.size()));
+  result.insert(result.end(), packet.bytes.begin(), packet.bytes.end());
+  return result;
+}
+DeltaWireError DecodeDeltaPacket(const ReplicationSchema &schema, std::span<const std::byte> bytes,
+                                 DeltaPacket &packet, DeltaWireLimits limits) {
+  const auto error = WireSchema(schema, limits);
+  if (error != DeltaWireError::None)
+    return error;
+  if (bytes.size() > limits.maximum_bytes)
+    return DeltaWireError::Capacity;
+  std::size_t offset = 0;
+  std::uint32_t magic{}, schema_id{}, size{};
+  std::uint16_t version{};
+  std::uint64_t hash{}, snapshot{}, baseline{};
+  if (!Read(bytes, offset, magic) || magic != kDeltaWireMagic || !Read(bytes, offset, schema_id) ||
+      !Read(bytes, offset, version) || !Read(bytes, offset, hash) ||
+      !Read(bytes, offset, snapshot) || !Read(bytes, offset, baseline) ||
+      !Read(bytes, offset, size) || size != bytes.size() - offset)
+    return DeltaWireError::Malformed;
+  if (schema_id != schema.ID() || version != schema.Version() || hash != schema.Hash())
+    return DeltaWireError::WrongSchema;
+  const auto payload = bytes.subspan(offset);
+  bool full = false;
+  const auto validation = WirePayload(schema, payload, snapshot, baseline, limits, full);
+  if (validation != DeltaWireError::None)
+    return validation;
+  DeltaPacket decoded{snapshot, baseline, full, {payload.begin(), payload.end()}};
+  packet = std::move(decoded);
+  return DeltaWireError::None;
 }
 
 void BaselineStore::Insert(Snapshot snapshot) {
