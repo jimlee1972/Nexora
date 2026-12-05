@@ -1,12 +1,19 @@
 # NXMF1 portable motion feature packets
 
-Native acceptance is pending. This optional CPU reference format owns feature data and compatibility
+Selected cloud reference accepted ✅ at `58960fe6b0f368c6228e10c11aa66bee8e768207` in
+[manual Action 47512838567](https://github.com/jimlee1972/Nexora/actions/runs/47512838567): 398 regular plus 242 focused, 640 required executions, zero selected
+skips/failures/errors. Eight CPU profiles passed model/limits and independent separate-process
+file/264-byte Python CRC/FNV oracles. Both regular Linux clients passed loaded-table 2048 real
+character/physics replay. Headless stripping and ten two-source matching/12 character graphs passed
+all four regular profiles; existing GPU regressions/offline Metal remain separate. Ten downloaded
+artifact identities and 141 canonical source hashes (30 packet inputs) independently verified in the
+[source-bound receipt](../Hardening/motion-feature-packet-native-acceptance-2026-12-05.json). This optional CPU reference format owns feature data and compatibility
 metadata; it is not production asset cooking, authentication, motion quality, GPU or full V2-M8 acceptance.
 No local native configure/build/test was run. The manually initiated cloud recipes select model,
 limits and independent process suites in both regular Linux clients and six Linux/Windows/macOS
 focused profiles; both regular clients also select loaded-table/2048-step real character/physics replay.
 Headless keeps stripping Animation/PoseSearch/MotionMatching, while actual configured graph proofs
-retain the existing two-source module and no reverse dependencies. Expected total:640 executions
+retain the existing two-source module and no reverse dependencies. Accepted total: 640 executions
 (398 regular,200 focused native,42 focused macOS CPU/offline Metal). Metal device execution is excluded.
 
 ## Wire contract

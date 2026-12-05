@@ -7982,10 +7982,14 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > rotation/quality/training/GPU, physical/performance and full MotionMatching/V2-M8 remain open.
 
 
-> **Portable Motion Matching feature packets — manual cloud acceptance pending:**
+> **✅ Portable Motion Matching feature packets — cloud reference accepted:**
 > NXMF1 adds bounded versioned little-endian bytes, whole-packet CRC, canonical table fingerprint,
 > copied rig/source identities, transactional Load and source-matched BindBaked on playback/character.
-> [Validation](../../Tests/MotionMatching/feature-packet-validation.md) selects independent cross-process
-> file/byte/hash oracles,65536 records and loaded-table2048-character/physics replay. Existing NPS1,
+> [Validation](../../Tests/MotionMatching/feature-packet-validation.md) passed 640 required executions
+> at `58960fe6` in manual Action `47512838567` (398 regular + 242 focused), zero selected skips/failures/errors.
+> Eight CPU profiles passed independent separate-process file/byte/hash oracles and 65536 records; both Linux
+> clients passed loaded-table 2048-character/physics replay. Four regular profiles passed stripping and
+> ten two-source matching/12 character graphs; GPU regressions/offline Metal stayed separate. Ten artifact
+> identities/141 canonical source hashes (30 packet inputs) independently verified. Existing NPS1,
 > module boundaries and stable C ABI remain unchanged; production cook/authentication, GPU, quality,
-> physical/performance and full Motion Matching/V2-M8 stay open. No completed acceptance claim yet.
+> physical/performance and full Motion Matching/V2-M8 stay open.

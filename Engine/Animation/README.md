@@ -456,4 +456,5 @@ authoring/cook, GPU root extraction, physical/performance and full V2-M8 remain 
 owned duration/keys (signed zero normalized), or0 when unbuilt. It allocates nothing and retains no
 source data; it uses the same caller serialization as the track. The optional higher-level
 [feature packet](../../Tests/MotionMatching/feature-packet-validation.md) uses it for compatibility,
-without changing NPS1, curve interpolation or adding authentication. New native acceptance is pending.
+without changing NPS1, curve interpolation or adding authentication. Packet CPU/source/process regression passed ✅ 640 total required executions at `58960fe6`
+in [manual Action 47512838567](https://github.com/jimlee1972/Nexora/actions/runs/47512838567); device/performance and full V2-M8 remain open.
