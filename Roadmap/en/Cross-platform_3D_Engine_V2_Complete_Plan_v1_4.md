@@ -7827,3 +7827,44 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > Four ZIP/source/recipe/JUnit/SDK/proof identities,60 selected hashes and nine actual six-source/
 > explicit-Core/no-reverse/stripping graphs independently verified. IR IO/crossfade/room sends,
 > HRTF/physical/RT/full V2-M9 stay open.
+
+
+> **✅ Live prepared DSP graph crossfade — Linux reference accepted:**
+> Explicit1..1048576-frame same-sample linear transitions preserve graph/chain/bypass and new graph
+> histories using one32768-byte prefix buffer; current events target only the new graph. At most two
+> processor states remain, with busy fades refusing before transfer and Core Ready results retryable.
+> Owner cleanup releases retiring state after mixer/sink return, including consumed failed writes;
+> immediate/reset/clear/serial policies and retiring payload diagnostics are explicit. Actual analytic
+> partition/max/1024 allocation replay, warm delay-to-IR/ramp/tail/failure and real Core retry validation:
+> [contract](../../Tests/AudioPlayback/fade-validation.md). Passed358 required executions at `dc639925`
+> in manual Action `47478652446`, zero selected skips/failures/errors. Four ZIP/source/recipe/JUnit/SDK/proof
+> identities,63 selected hashes and nine actual seven-source/explicit-Core/no-reverse/stripping graphs
+> independently verified.
+> IR IO/room sends/HRTF/physical/RT/full V2-M9 remain open.
+
+
+> **✅ WAV IR assets through Core VFS jobs — Linux reference accepted:**
+> Shared Runtime WAV metadata/PCM decoding preserves normalized GameplayAudio residency admission;
+> optional AudioPlayback loads bounded exact-rate mono/stereo IR via one Core read/decode/FFT job.
+> Encoded1MiB default/4MiB hard cap,65536frames, finite±16 coefficients and conservative shared
+> input/prepared reservations reuse latest/cancel/stale/history and explicit owner apply/fade.
+> Owning results survive unmount; failures preserve current DSP/output/cursors. No codec SDK/new
+> module. [Contract and native cases](../../Tests/AudioPlayback/impulse-validation.md) passed364 required
+> executions at `52207bdd` in manual Action `47481636611`, zero selected skips/failures/errors. Four
+> ZIP/source/recipe/JUnit/SDK/proof identities,71 selected hashes (19 IR inputs), nine actual eight-source/
+> explicit-Core/no-reverse/stripping graphs and shared Runtime WAV source presence were independently verified.
+> Progressive long-IR streaming, room sends/HRTF, physical/RT/performance/full V2-M9 stay open.
+
+
+> **✅ Four auxiliary room-send returns — Linux reference accepted:**
+> Existing Runtime voices hold copied dry/four-send gains after shared bus/room/spatial gain; four
+> fixed131072byte send buffers feed owning prepared returns before master DSP/final clip. Slots0..3
+> use normalized graph outputs and explicit return0..16, advancing muted/zero-input tails. Aggregate
+>16MiB delay/64MiB IR/8912896byte scratch admission and strong owner/rate/pointer handoff reuse Core
+> Ready results via ApplyLatestAuxiliary. Reload keeps sends with voices and hooks with output;
+> failed consumed blocks never replay. [Contract/native cases](../../Tests/AudioPlayback/auxiliary-validation.md)
+> passed370 required executions at `871185aa` in manual Action `47483695762`, zero selected
+> skips/failures/errors. Four ZIP/source/recipe/JUnit/SDK/proof identities,74 selected hashes (16 auxiliary
+> inputs) and nine actual nine-source/explicit-Core/no-reverse/stripping graphs independently verified.
+> No new SDK/module/reverse edge. HRTF/progressive streaming/aux crossfade/scene wiring,
+> physical acoustic quality/performance/RT/full V2-M9 stay open.

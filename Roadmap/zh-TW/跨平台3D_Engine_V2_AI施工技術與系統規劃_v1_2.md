@@ -3022,3 +3022,42 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 四組 ZIP／source／recipe／JUnit／SDK／proof、六十份選定雜湊與九組實際六來源／明確 Core 邊／
 > 無反向相依／可選裁切圖均已獨立核對。
 > IR IO／交叉淡化／房間 sends、HRTF／實機／即時與完整 V2-M9 保持開放。
+
+
+> **✅ 播放中預備 DSP 圖交叉淡化 — Linux 參考已驗收：**
+> 明確1..1048576幀線性逐樣本過渡，保留既有 graph／chain／bypass 與新圖歷史，只以固定
+>32768位元組複製舊處理器所需前綴；當前事件僅控制新圖。最多兩份處理狀態，忙碌淡化在轉移前
+> 拒絕且 Core Ready 可重試，舊狀態於混音／sink 返回後回收，包含輸出失敗消耗不重播；
+> 立即替換／重設／清除／serial 政策與 retiring payload 診斷均明確。實際獨立分塊／最大範圍／
+>1024次配置探測、已暖 delay→IR／漸變／尾音／失敗及真實 Core 重試驗收，
+> 見 [契約](../../Tests/AudioPlayback/fade-validation.md)。
+> 已於 `dc639925` 手動 Action `47478652446` 通過358項，零選定跳過／失敗／錯誤。
+> 四組 ZIP／source／recipe／JUnit／SDK／proof、六十三份選定雜湊與九組實際七來源／明確 Core 邊／
+> 無反向相依／可選裁切圖均已獨立核對。
+> IR IO／房間 sends／HRTF／實機／即時與完整 V2-M9 保持開放。
+
+
+> **✅ Core VFS 工作載入 WAV IR — Linux 參考已驗收：**
+> 共用 Runtime WAV 中繼資料／PCM 解碼，保留 GameplayAudio 正規化與解碼前駐留准入；
+> optional AudioPlayback 在單一 Core 工作內讀取、解碼並準備精確取樣率單／雙聲道 IR。
+> 編碼預設1MiB／上限4MiB、65536影格與有限±16係數，使用共用尺寸的保守輸入／預備預算，
+> 沿用 latest／取消／過期／歷史與擁有執行緒明確套用／淡化。結果擁有資料，可在卸載後使用；
+> 失敗不改現有 DSP／輸出／游標。無新 codec SDK／模組；
+> [契約與原生案例](../../Tests/AudioPlayback/impulse-validation.md) 已於 `52207bdd` 手動 Action
+> `47481636611` 通過364項，零選定跳過／失敗／錯誤。四組 ZIP／source／recipe／JUnit／SDK／proof、
+> 七十一份選定雜湊（十九份 IR 輸入）、九組實際八來源／明確 Core 邊／無反向相依／可選裁切圖
+> 及共用 Runtime WAV 來源存在性均已獨立核對。
+> 漸進長 IR 串流、房間 sends／HRTF、實機／即時／效能與完整 V2-M9 保持開放。
+
+
+> **✅ 四路房間 auxiliary send／return — Linux 參考已驗收：**
+> 既有 Runtime 聲音保存 dry／四路 send 係數，在共用 bus／房間／空間化增益後分流；固定
+>131072位元組 send 緩衝供擁有的預備 return 圖，再進主 DSP／最終裁切。槽位0..3採正規化圖輸出
+> 與明確0..16 return 增益，靜音／零輸入仍推進尾音。總計16MiB delay／64MiB IR／8912896位元組
+> scratch 准入及擁有執行緒／取樣率／指標強保證，透過 ApplyLatestAuxiliary 沿用 Core Ready 結果。
+> reload 的 send 隨聲音、hook 隨輸出；失敗已消耗區間不重播。
+> [契約／原生案例](../../Tests/AudioPlayback/auxiliary-validation.md) 已於 `871185aa` 手動 Action
+> `47483695762` 通過370項，零選定跳過／失敗／錯誤。四組 ZIP／source／recipe／JUnit／SDK／proof、
+> 七十四份選定雜湊（十六份 auxiliary 輸入）與九組實際九來源／明確 Core 邊／無反向相依／可選裁切圖
+> 均已獨立核對；無新 SDK／模組／反向相依。
+> HRTF／漸進串流／aux 淡化／場景接線、實機音質／效能／即時與完整 V2-M9 保持開放。

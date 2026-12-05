@@ -475,3 +475,164 @@ passed ✅352 required executions at `d80ee0e4` in [manual Action 47476224837](h
 The [source-bound receipt](../../Tests/Hardening/audio-preparation-native-acceptance-2026-12-05.json) retains four verified ZIP/source/recipe/
 JUnit/SDK/proof identities and60 selected hashes, including15 preparation inputs and nine actual
 six-source/explicit-Core/no-reverse/stripping graphs. No local native configure/build/CTest executed.
+
+
+## Live prepared graph crossfade
+
+`SetPreparedDspGraph(graph,fade_frames)` adds an explicit transition overload; the existing one-argument
+method remains immediate. `DspPreparationQueue::ApplyLatest(audio,fade_frames)` uses the same handoff;
+its original overload remains immediate. The existing optional module has seven sources, including
+private `Fade.h/.cpp`, with no SDK/module/Core API/C ABI changes. C++ consumers rebuild.
+
+Zero frames explicitly replaces immediately. Nonzero1..1048576 frames moves the current graph,
+serial chain or bypass into one retiring slot and starts the new prepared graph at its exact owned
+state. Invalid frame count, empty pointer, rate/owner mismatch or an already active nonzero fade
+preserves the prepared pointer, live processors, histories and fade time. The old/new per-processor
+budgets remain independent: at most two admitted processor states plus fixed32768-byte float copy
+storage belong to one transition. Overlapping fades refuse before taking a third state. Prepared
+queue application reports Incompatible for active-fade/rate/owner refusal and retains Ready for
+retry; oversized queue fades return Invalid. No unbounded transition/retirement chain is created.
+
+Both processors consume the same raw mixer samples. Each returns its existing normalized[-1,1]
+output; source bypass uses its legacy final clamp. At fade sample k (zero-based), output is
+(1-(k+1)/N)×old+(k+1)/N×new, evaluated in double then converted to float. A one-frame fade is entirely
+new on that sample; the Nth sample and later samples use the new result exactly. Linear weights
+preserve identical normalized signals, with no equal-power correlated boost. Individual processors
+still apply their documented clipping, so this is not an unbounded linear-overdrive transfer claim.
+Block partitioning does not alter either processor schedule or fade weights.
+
+Only the retiring prefix min(frames,remaining) is copied into the owner's fixed buffer and processed
+by the old graph/chain; the new graph consumes the full interval. Current control events validate
+before mixer consumption and apply only to the installed new graph. The retiring graph receives no
+new events, retaining its existing parameters/ongoing ramps and sample history. Queries/cancel refer
+to the installed processor. No old state advances after its final fade sample. A completed transition
+retains ownership until the mixer/sink Pump returns, then the existing owner cleanup scope releases
+it, including failed consumed writes and return/exception cleanup. Processor callbacks allocate no
+C++ storage, take no locks/IO and do not free retiring processors. Full Pump/output/retirement remains
+owner-loop work, with externally serialized construction-thread calls and non-reentrant/nonthrowing
+sinks; no realtime scheduling claim is made.
+
+Fade progress follows mixed DSP intervals rather than successfully submitted/device frames or voice
+cursor time. Paused/completed sources still permit tail/fade advancement; missing output and invalid
+shapes/events advance neither state. A failed consumed sink advances the fade once and reopens at
+the next phase without replay. Natural voice/residency cleanup is independent of old convolution
+tails. ClearDsp, ResetDsp and successful serial replacement explicitly drop the retiring state;
+Reset then resets only the installed processor. Valid zero-frame replacement cancels an active fade.
+Invalid replacement leaves it intact. Graph replacement/crossfade never seeks or restarts voices.
+
+`FadeInfo()` returns frames/elapsed/source plus retiring node/delay/convolution/scratch payloads.
+Installed DspNodes/DelayBytes/ConvolutionBytes/ScratchBytes keep their existing current-only meanings.
+The separate copy-buffer scratch is32768 bytes even when inactive, since the owner retains fixed
+storage. Completed/cleared transitions report no retiring payload. These queries expose payloads,
+not allocator metadata, and permit the host to account for both admitted states during transitions.
+
+IR IO/asset streaming, room-specific sends, HRTF, physical audio quality, realtime scheduling and
+full V2-M9 remain open. [Fade validation](../../Tests/AudioPlayback/fade-validation.md) passed ✅358
+required executions at `dc639925` in [manual Action 47478652446](https://github.com/jimlee1972/Nexora/actions/runs/47478652446), zero selected skips/failures/errors.
+The [source-bound receipt](../../Tests/Hardening/audio-fade-native-acceptance-2026-12-05.json) retains four verified ZIP/source/recipe/
+JUnit/SDK/proof identities and63 selected hashes, including13 fade inputs and nine actual
+seven-source/explicit-Core/no-reverse/stripping graphs. No local native configure/build/CTest executed.
+
+
+## Bounded WAV impulse assets through Core VFS jobs
+
+`DecodeImpulseWave` and `ReadImpulseWave` produce owning exact-rate `DspConvolution` configurations.
+They share Runtime's borrowed `InspectWave` metadata/owning `CopySamples` parser with GameplayAudio;
+no codec SDK, second WAV parser, module or dependency is introduced. PCM16 and IEEE float32 RIFF-WAVE,
+mono or independent stereo,8000..192000Hz are supported. IR coefficients are finite±16 without
+normalization or resampling; wet is0..1. Frame/channel admission precedes sample allocation: default
+maximum65536 frames/two channels, callers may lower either. Encoded input defaults1MiB with hard4MiB
+cap (minimum44bytes); paths are1..1024bytes without ASCII controls/DEL, then Core owns virtual-path,
+mount/traversal/symlink validation. Unknown padded chunks/order are supported; duplicate fmt/data,
+truncation, malformed alignment/rate/length, partial frames and nonfinite/out-of-range samples reject.
+
+`ReadImpulseWave` performs one owning `VFS.ReadRange(path,0,encodedLimit+1)` snapshot, never a full-file
+read/map or metadata-then-read allocation. The extra byte detects oversized content even if files
+change. Read/decode are synchronous utilities and may allocate/block/throw; cancellation is checked
+before/after read and decode and before graph creation. Unsupported rate never resamples. Errors
+separate invalid request/path, missing/IO file, capacity, unsupported rate, invalid WAV and cancelled.
+
+`DspPreparationQueue::SubmitImpulse(files, request)` copies only the bounded URI/options and borrows
+Core VFS/pool; both services must outlive all submitted jobs, including after queue destruction. It
+runs read→decode→FFT preparation in one existing Core job; no IO/decode/FFT occurs on submission or
+application. No worker captures a queue/audio pointer. Mount/file contents resolve at worker read,
+so submission does not pin a file generation. Completed owning graph/IR survives file removal/unmount.
+Explicit owner `ApplyLatest` (immediate or existing bounded fade) is the only publication authority.
+Invalid/missing/cancelled/failed/stale work never touches output, voice cursors or current DSP.
+
+Allocation-free `InspectImpulseRequest` reserves worst-case encodedLimit+1, decoded float capacity,
+URI and logical node/edge bytes in the existing input ledger, and maximum IR payload plus one-node
+scratch in the prepared ledger. `DspConvolutionPayloadBytes` uses the same exact FFT sizing authority
+as preparation. Reservations are conservative even for tiny files, not live heap measurements;
+Core closure/control blocks, object/allocator overhead and replacement overlap are additional.
+Existing eight outstanding slots, latest-only Core-accepted supersession, cooperative cancellation,
+terminal cleanup and64 receipts apply across both submission modes. Unapplied Ready stays charged;
+stale/cancelled work stays charged until terminal. Core terminal synchronization publishes detailed
+`impulse_error`; Pending exposes None and history preserves terminal errors. Core/allocation exceptions
+map through existing Failed handling, with None if no specific read/decode error was reached.
+
+[Decode, VFS and real Core-job/mixer validation](../../Tests/AudioPlayback/impulse-validation.md)
+passed ✅364 required executions at `52207bdd` in [manual Action 47481636611](https://github.com/jimlee1972/Nexora/actions/runs/47481636611), zero selected
+skips/failures/errors. The [source-bound receipt](../../Tests/Hardening/audio-impulse-native-acceptance-2026-12-05.json) retains four verified
+ZIP/source/recipe/JUnit/SDK/proof identities and71 selected hashes, including19 IR inputs and nine
+actual eight-source/explicit-Core/no-reverse/stripping graphs with shared Runtime WAV source proof. This bounded whole-IR load does not implement progressive
+long-IR streaming, room sends, HRTF, realtime/latency guarantees, physical quality or full V2-M9.
+C++ consumers rebuild; stable gameplay C/Zig tables and serialized formats are unchanged.
+
+
+## Four auxiliary room-send returns
+
+The existing optional AudioPlayback module owns up to four independent prepared stereo return graphs.
+`SetVoiceSend(voice, GameplayAudio::VoiceSend)` copies dry0..1 and four send0..1 gains into the **same**
+Runtime voice. Defaults dry1/sends0 preserve legacy mixing. Existing event×bus×Master×attenuation
+and spatial channel/rate coefficients apply before this split, so `SetRoomRoute` uses its existing
+single sampled portal authority for dry **and** wet. Send gains never implicitly reduce dry. Hosts
+assign room IR/graphs to slots0..3; no geometry/room-ID map, bus hierarchy or second voice store is
+introduced. VoiceSends queries this same Runtime metadata; invalid/missing/wrong-owner calls refuse
+without changing route or cursor. Pause stops source input; existing return histories keep advancing.
+
+Runtime's four fixed8192-float send buffers cost131072bytes per mixer, separate from PCM residency
+and DSP scratch. Buffers are cleared and accumulated only when the auxiliary host hook is installed;
+AudioPlayback installs that hook only while a return graph exists. A route to an empty slot is silent;
+its dry setting remains explicit. The auxiliary hook receives borrowed dry/sends after voice sums
+and MixedFrames advance, before the existing master processor and final clipping. It must not throw,
+reenter or retain spans. Hook/context stay with the output owner on reload; voice send metadata
+copies/swaps with voices. Native device/output behavior and stable gameplay C/Zig tables do not change.
+
+`SetPreparedAuxiliaryGraph(slot, unique_ptr&)` transfers exact owning state, checks owner/rate/slot and
+aggregate quotas before taking the pointer, and does no FFT or file IO. Failure preserves both
+owners/histories; standard preparation exceptions happen before publication. At most four graphs
+are installed, up to128 total nodes. Rack-wide limits are16MiB delay,64MiB convolution and8912896bytes
+logical scratch (four maximum graph scratch buffers), additional to fixed send storage, master/fading
+processors, queued jobs, object/allocator overhead and old-plus-new caller replacement overlap.
+Per-graph existing limits also apply; rack quotas count installed state, not peak process memory.
+
+`DspPreparationQueue::ApplyLatestAuxiliary(audio, slot)` publishes the same newest Ready graph/IR
+result into a return instead of master. Invalid slots preserve Ready, owner/rate/aggregate refusal is
+Incompatible/retryable, and successful transfer releases existing reservation/history like master
+apply. The queue has one latest authority across both destinations, not separate request channels.
+Whole IR file loads use existing VFS/Core worker contracts and survive file unmount before apply.
+Return installation replaces immediately; this does not add auxiliary crossfade or tail migration.
+
+Each active graph processes its entire send interval in ascending slot order, including zero input
+and return gain0, preserving tail phase. Each return retains DspGraph's normalized[-1,1] output,
+then `SetAuxiliaryReturnGain`0..16 scales it into un-clipped dry before **master** DSP/final clipping.
+No return feeds another return and there is no implicit dry edge for absent graphs. Prepared callback
+processing has no allocation, locks, IO or retirement. The complete owner-loop Pump still reaps voices,
+submits to a possibly blocking sink and is not a realtime callback. Invalid Pump admission consumes
+nothing; after mixing, auxiliary/master/sink failure consumes its processed interval without replay
+or rollback, disables output and reaps completed voices. Later unprocessed stages need not advance.
+
+ClearAuxiliaryGraph drops that slot's state outside processing; ResetAuxiliaryGraph restores its
+existing graph's authored state/history. Both preserve send routes/return gain. ClearDsp/ResetDsp
+apply only to master and preserve independent returns. Output close/reopen also preserves returns;
+Stop/StopAll/asset removal do not erase tails. AuxiliaryUsage reports installed graph/node/payload/
+scratch plus constant send storage, not master/retiring/queued memory. New APIs require owner-thread
+serialization; C++ consumers rebuild. No new module, SDK or reverse dependency is added (nine sources).
+
+[Four-send scalar, limits and actual Core/VFS/IR mixing validation](../../Tests/AudioPlayback/auxiliary-validation.md)
+passed ✅370 required executions at `871185aa` in [manual Action 47483695762](https://github.com/jimlee1972/Nexora/actions/runs/47483695762), zero selected
+skips/failures/errors. The [source-bound receipt](../../Tests/Hardening/audio-auxiliary-native-acceptance-2026-12-05.json) retains four verified
+ZIP/source/recipe/JUnit/SDK/proof identities and74 selected hashes, including16 auxiliary inputs and nine
+actual nine-source/explicit-Core/no-reverse/stripping graphs. HRTF, progressive IR/audio streaming, auxiliary crossfade,
+physical acoustic quality, latency/realtime scheduling, scene integration and full V2-M9 remain open.

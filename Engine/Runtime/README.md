@@ -1493,3 +1493,41 @@ with the output owner. The optional AudioPlayback module owns prepared bounded s
 through this hook, without a Runtime reverse dependency or gameplay C/Zig ABI change. See the
 [processor contract](GameplayAudio.md#host-processor-before-final-clipping); physical audio and
 complete realtime/spatial DSP remain separate gates.
+
+
+## Shared borrowed WAV inspection
+
+`Nexora/Runtime/Wave.h` exposes `audio::InspectWave` with immutable borrowed encoded storage and
+owning `WavePcmView::CopySamples`. Keep source bytes alive/unchanged while using a view. Metadata
+inspection allocates nothing and validates exact RIFF size, padded chunks, unique fmt/data, PCM16
+or IEEE float32 mono/stereo,8000..192000Hz and complete aligned frames within caller's≤64MiB limit.
+Empty duplicate chunks also reject. CopySamples allocates owning float PCM, admits only finite values
+within its explicit positive≤16 bound and does not normalize/resample; allocation exceptions may
+propagate. GameplayAudio shares this parser, retains normalized±1 and checks decoded residency
+admission **before** copying PCM. Registration publication/error/C/Zig and reload ownership remain
+unchanged. Optional AudioPlayback uses an explicit±16 IR bound through Core VFS jobs; Runtime has
+no reverse dependency. The shared source is compiled with GameplayAudio even when AudioPlayback is
+OFF, and is omitted when Runtime is stripped. Native regression acceptance for this extraction is
+accepted ✅364 selected Linux executions at `52207bdd` in manual Action `47481636611`, zero selected
+skips/failures/errors; see [IR validation](../../Tests/AudioPlayback/impulse-validation.md).
+
+
+## Fixed host auxiliary sends
+
+C++ `VoiceSend` stores dry0..1 and four independent finite send0..1 gains on the existing voice;
+SetVoiceSend/VoiceSends require the owner thread and valid live identity. Defaults preserve dry audio.
+Resolved voice/bus/Master/spatial gain is applied once before dry/send splitting; routing does not
+rewind cursors or create voices/references. Four fixed8192-float buffers cost131072bytes per mixer,
+separate from decoded residency; only an installed AuxiliaryProcessor clears/accumulates them.
+Empty/unhandled sends are silent while explicit dry gain still applies.
+
+`SetAuxiliaryProcessor` borrows a no-throw/non-reentrant synchronous host hook/context. It receives
+mutable dry plus four frame-sized send spans after voice mixing and MixedFrames advance, before
+master Processor and final finite validation/clipping. Do not retain spans. False consumes mixed
+voices, disables output and skips master/sink; nonfinite final output also prevents sink invocation.
+Already processed state is never rolled back or replayed; later pipeline stages may not advance.
+Voice sends copy/swap on reload, but hook/context/buffers remain output-owned and fork omits the hook.
+Close/reopen preserves the hook; explicitly clear it before retiring its context. No C/Zig ABI or new
+Runtime dependency is added. Optional AudioPlayback owns bounded prepared room returns through this
+hook. [Native auxiliary validation](../../Tests/AudioPlayback/auxiliary-validation.md) passed ✅370 selected
+Linux executions at `871185aa` in manual Action `47483695762`, zero selected skips/failures/errors.

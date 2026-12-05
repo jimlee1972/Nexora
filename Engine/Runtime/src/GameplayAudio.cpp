@@ -1,5 +1,6 @@
 #include "Nexora/Runtime/GameplayAudio.h"
 #include "GameplayAudioQueue.h"
+#include "Nexora/Runtime/Wave.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -32,14 +33,6 @@ template <typename Function> Function LoadWaveFunction(HMODULE library, const ch
 }
 #endif
 bool ValidGain(float gain) { return std::isfinite(gain) && gain >= 0 && gain <= 16; }
-std::uint16_t U16(const std::byte *p) {
-  return static_cast<std::uint16_t>(std::to_integer<unsigned>(p[0]) |
-                                    (std::to_integer<unsigned>(p[1]) << 8));
-}
-std::uint32_t U32(const std::byte *p) {
-  return U16(p) | (static_cast<std::uint32_t>(U16(p + 2)) << 16);
-}
-bool Tag(const std::byte *p, const char *s) { return std::memcmp(p, s, 4) == 0; }
 } // namespace
 struct GameplayAudio::Impl {
   struct Residency {
@@ -70,6 +63,7 @@ struct GameplayAudio::Impl {
     bool loop{}, paused{};
     float gain{};
     VoiceRender render{};
+    VoiceSend send{};
   };
   Limits limits;
   const std::thread::id thread{std::this_thread::get_id()};
@@ -138,6 +132,9 @@ struct GameplayAudio::Impl {
   std::unordered_map<std::uint64_t, std::shared_ptr<const Sample>> assets;
   std::array<float, 4> gains{1, 1, 1, 1};
   std::array<float, 8192> mix{};
+  std::array<std::array<float, 8192>, MaximumAuxiliaryBuses> sends{};
+  AuxiliaryProcessor auxiliary_processor{};
+  void *auxiliary_context{};
   Processor processor{};
   void *processor_context{};
   Sink sink{};
@@ -368,66 +365,16 @@ bool GameplayAudio::RegisterPcm(std::uint64_t asset, std::uint32_t rate, std::ui
 }
 bool GameplayAudio::RegisterWave(std::uint64_t asset, std::span<const std::byte> bytes) {
   impl_->registration_result = -1;
-  if (!asset || bytes.size() > 64ULL * 1024 * 1024 || bytes.size() < 12 ||
-      !Tag(bytes.data(), "RIFF") || !Tag(bytes.data() + 8, "WAVE") ||
-      U32(bytes.data() + 4) != bytes.size() - 8)
+  if (!asset)
     return false;
-  std::span<const std::byte> fmt, data;
-  std::size_t offset = 12;
-  while (offset < bytes.size()) {
-    if (bytes.size() - offset < 8)
-      return false;
-    const auto size = U32(bytes.data() + offset + 4);
-    if (size > bytes.size() - offset - 8)
-      return false;
-    auto chunk = bytes.subspan(offset + 8, size);
-    if (Tag(bytes.data() + offset, "fmt ")) {
-      if (!fmt.empty())
-        return false;
-      fmt = chunk;
-    }
-    if (Tag(bytes.data() + offset, "data")) {
-      if (!data.empty())
-        return false;
-      data = chunk;
-    }
-    offset += 8 + static_cast<std::size_t>(size);
-    if (size & 1) {
-      if (offset == bytes.size())
-        return false;
-      ++offset;
-    }
-  }
-  if (fmt.size() < 16 || data.empty())
+  const auto view = audio::InspectWave(bytes);
+  if (!view || !impl_->Admit(asset, view->DecodedBytes()))
     return false;
-  const auto format = U16(fmt.data()), channels = U16(fmt.data() + 2), bits = U16(fmt.data() + 14);
-  const auto rate = U32(fmt.data() + 4);
-  if ((channels != 1 && channels != 2) ||
-      !((format == 1 && bits == 16) || (format == 3 && bits == 32)))
-    return false;
-  const auto alignment = static_cast<std::uint32_t>(channels * bits / 8);
-  if (U16(fmt.data() + 12) != alignment ||
-      static_cast<std::uint64_t>(rate) * alignment != U32(fmt.data() + 8) ||
-      data.size() % alignment)
-    return false;
-  if (rate < 8000 || rate > 192000 ||
-      !impl_->Admit(asset, data.size() / (bits / 8) * sizeof(float)))
-    return false;
-  std::vector<float> samples(data.size() / (bits / 8));
-  for (std::size_t i = 0; i < samples.size(); ++i) {
-    if (bits == 16) {
-      const auto n = U16(data.data() + i * 2);
-      samples[i] = static_cast<float>(n >= 32768 ? static_cast<int>(n) - 65536 : n) / 32768.f;
-    } else {
-      const auto n = U32(data.data() + i * 4);
-      std::memcpy(&samples[i], &n, 4);
-    }
-  }
-  if (!std::all_of(samples.begin(), samples.end(),
-                   [](float f) { return std::isfinite(f) && f >= -1 && f <= 1; }))
-    return false;
-  return impl_->Publish(asset, rate, channels, std::move(samples));
+  auto samples = view->CopySamples();
+  return samples &&
+         impl_->Publish(asset, view->SampleRate(), view->Channels(), std::move(*samples));
 }
+
 bool GameplayAudio::RemoveAsset(std::uint64_t asset) { return impl_->RemoveAsset(asset); }
 void GameplayAudio::SetProcessor(Processor processor, void *context) noexcept {
   impl_->processor = processor;
@@ -613,6 +560,31 @@ bool GameplayAudio::OpenDefaultOutput(std::string &error) {
   return false;
 #endif
 }
+void GameplayAudio::SetAuxiliaryProcessor(AuxiliaryProcessor processor, void *context) noexcept {
+  impl_->auxiliary_processor = processor;
+  impl_->auxiliary_context = context;
+}
+bool GameplayAudio::SetVoiceSend(std::uint64_t voice, VoiceSend send) noexcept {
+  auto &s = *impl_;
+  if (s.thread != std::this_thread::get_id() || !std::isfinite(send.dry) || send.dry < 0 ||
+      send.dry > 1 || !std::ranges::all_of(send.gains, [](float gain) {
+        return std::isfinite(gain) && gain >= 0 && gain <= 1;
+      }))
+    return false;
+  auto *v = s.Find(voice);
+  if (!v)
+    return false;
+  v->send = send;
+  return true;
+}
+std::optional<GameplayAudio::VoiceSend>
+GameplayAudio::VoiceSends(std::uint64_t voice) const noexcept {
+  const auto &s = *impl_;
+  if (s.thread != std::this_thread::get_id() || !voice)
+    return {};
+  const auto found = std::ranges::find(s.voices, voice, &Impl::Voice::id);
+  return found == s.voices.end() ? std::nullopt : std::optional{found->send};
+}
 bool GameplayAudio::SetVoiceRender(std::uint64_t voice, VoiceRender render) noexcept {
   auto &s = *impl_;
   if (s.thread != std::this_thread::get_id() || !std::isfinite(render.left) ||
@@ -630,6 +602,9 @@ bool GameplayAudio::Pump(std::uint32_t frames) {
   if (!s.sink || !frames || frames > 4096 || frames > UINT64_MAX - s.mixed_frames)
     return false;
   std::fill_n(s.mix.begin(), frames * 2, 0.f);
+  if (s.auxiliary_processor)
+    for (auto &send : s.sends)
+      std::fill_n(send.begin(), frames * 2, 0.F);
   for (auto &v : s.voices) {
     if (!v.id || v.paused)
       continue;
@@ -644,19 +619,27 @@ bool GameplayAudio::Pump(std::uint32_t frames) {
         v.cursor = std::fmod(v.cursor, static_cast<double>(count));
       }
       const auto index = static_cast<std::size_t>(v.cursor);
+      std::array<float, 2> rendered{};
       if (v.render.downmix) {
         const float mono =
             sample.channels == 1
                 ? sample.pcm[index]
                 : static_cast<float>((double(sample.pcm[index * 2]) + sample.pcm[index * 2 + 1]) *
                                      .5);
-        s.mix[frame * 2] += mono * gain * v.render.left;
-        s.mix[frame * 2 + 1] += mono * gain * v.render.right;
+        rendered = {mono * gain * v.render.left, mono * gain * v.render.right};
       } else {
         for (std::size_t channel = 0; channel < 2; ++channel)
-          s.mix[frame * 2 + channel] +=
+          rendered[channel] =
               sample.pcm[index * sample.channels + (sample.channels == 1 ? 0 : channel)] * gain *
               (channel == 0 ? v.render.left : v.render.right);
+      }
+      for (std::size_t channel = 0; channel < 2; ++channel) {
+        const auto at = frame * 2 + channel;
+        s.mix[at] += rendered[channel] * v.send.dry;
+        if (s.auxiliary_processor)
+          for (std::size_t bus = 0; bus < MaximumAuxiliaryBuses; ++bus)
+            if (v.send.gains[bus] != 0)
+              s.sends[bus][at] += rendered[channel] * v.send.gains[bus];
       }
       v.cursor += step;
     }
@@ -664,6 +647,15 @@ bool GameplayAudio::Pump(std::uint32_t frames) {
       v = {};
   }
   s.mixed_frames += frames;
+  if (s.auxiliary_processor) {
+    std::array<std::span<float>, MaximumAuxiliaryBuses> views;
+    for (std::size_t bus = 0; bus < MaximumAuxiliaryBuses; ++bus)
+      views[bus] = {s.sends[bus].data(), frames * 2};
+    if (!s.auxiliary_processor(s.auxiliary_context, {s.mix.data(), frames * 2}, views, s.rate)) {
+      CloseOutput();
+      return false;
+    }
+  }
   if (s.processor && !s.processor(s.processor_context, s.mix.data(), frames, s.rate)) {
     CloseOutput();
     return false;

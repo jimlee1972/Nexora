@@ -28,8 +28,10 @@ def verify(root, cmake, directory, options, enabled):
     assert f'NEXORA_ENABLE_AUDIO_PLAYBACK:BOOL={"ON" if enabled else "OFF"}\n' in cache
     def target(name):
         return json.loads((reply / names[name]['jsonFile']).read_text())
+    wave = [s for s in sources if s['file'].replace('\\', '/').endswith('/Engine/Runtime/src/Wave.cpp')]
+    assert len(wave) == (1 if 'NexoraRuntime' in names else 0)
     if enabled:
-        assert 'NexoraAudioPlayback' in names and set(own) == {'AudioPlayback.cpp','Dsp.cpp','Timeline.cpp','Spatial.cpp','Convolution.cpp','Preparation.cpp'} and len(own)==6
+        assert 'NexoraAudioPlayback' in names and set(own) == {'AudioPlayback.cpp','Dsp.cpp','Timeline.cpp','Spatial.cpp','Convolution.cpp','Preparation.cpp','Fade.cpp','Impulse.cpp','Auxiliary.cpp'} and len(own)==9
         t = target('NexoraAudioPlayback')
         deps = {d['id'] for d in t.get('dependencies', [])}
         assert names['NexoraRuntime']['id'] in deps and names['NexoraCore']['id'] in deps
@@ -39,7 +41,7 @@ def verify(root, cmake, directory, options, enabled):
         assert 'NexoraAudioPlayback' not in names and not own
     if '-DNEXORA_HEADLESS=ON' in options:
         assert not any(n in names for n in ['NexoraAudioPlayback', 'NexoraRuntime', 'NexoraRenderer', 'NexoraRHI'])
-    print(directory.name, 'PCM event playback enabled' if enabled else 'target/source stripped')
+    print(directory.name, int(enabled))  # Keep all proof lines within CTest's successful-output cap.
 
 
 def main():
@@ -63,13 +65,16 @@ def main():
         for name, options, enabled in cases:
             verify(args.root.resolve(), args.cmake, Path(temp) / name, options, enabled)
 
-    print('AUDIO_DSP_PREPARATION_PROFILES graphs=9 sources=6 core_jobs=1 no_reverse_edges=1 stripping=1')
-    print('AUDIO_CONVOLUTION_PROFILES graphs=9 sources=6 no_reverse_edges=1 stripping=1')
-    print('AUDIO_SPATIAL_PROFILES graphs=9 sources=6 no_reverse_edges=1 stripping=1')
-    print('AUDIO_TIMELINE_PROFILES graphs=9 sources=6 no_reverse_edges=1 stripping=1')
-    print('AUDIO_DSP_AUTOMATION_PROFILES graphs=9 sources=6 no_reverse_edges=1 stripping=1')
-    print('AUDIO_DSP_GRAPH_PROFILES graphs=9 sources=6 no_reverse_edges=1 stripping=1')
-    print('AUDIO_DSP_PROFILES graphs=9 sources=6 no_reverse_edges=1 stripping=1')
+    print('AUDIO_AUXILIARY_PROFILES graphs=9 sources=9 core_jobs=1 no_reverse_edges=1 stripping=1')
+    print('AUDIO_IMPULSE_PROFILES graphs=9 sources=9 runtime_wave=1 core_jobs=1 no_reverse_edges=1 stripping=1')
+    print('AUDIO_DSP_FADE_PROFILES graphs=9 sources=9 core_jobs=1 no_reverse_edges=1 stripping=1')
+    print('AUDIO_DSP_PREPARATION_PROFILES graphs=9 sources=9 core_jobs=1 no_reverse_edges=1 stripping=1')
+    print('AUDIO_CONVOLUTION_PROFILES graphs=9 sources=9 no_reverse_edges=1 stripping=1')
+    print('AUDIO_SPATIAL_PROFILES graphs=9 sources=9 no_reverse_edges=1 stripping=1')
+    print('AUDIO_TIMELINE_PROFILES graphs=9 sources=9 no_reverse_edges=1 stripping=1')
+    print('AUDIO_DSP_AUTOMATION_PROFILES graphs=9 sources=9 no_reverse_edges=1 stripping=1')
+    print('AUDIO_DSP_GRAPH_PROFILES graphs=9 sources=9 no_reverse_edges=1 stripping=1')
+    print('AUDIO_DSP_PROFILES graphs=9 sources=9 no_reverse_edges=1 stripping=1')
 
 
 if __name__ == '__main__':
