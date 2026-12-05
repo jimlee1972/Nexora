@@ -3284,3 +3284,14 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > remain. Ten artifact identities and 143 canonical source hashes (32 owner inputs) independently verified. Focused CPU/GPU/offline Metal regressions have separate
 > scope and do not execute this Runtime owner. Formats/module/stable ABI remain unchanged; quality,
 > navigation/action/production orchestration, GPU/physical/performance and full V2-M8 remain open.
+
+
+> **Runtime NavMesh tile revisions — manual cloud acceptance pending:**
+> Fixed cell/tile-ID mappings now admit whole-batch strictly newer keys, mask old resident geometry
+> immediately and retain original pending keys for bounded cancellation/retirement/latest loading.
+> Existing two-operation/eight-work/32-resident budgets, failure epochs, source ownership and tick
+> fences remain. [Validation](../../Tests/Runtime/navmesh-revisions-validation.md) selects actual file/
+> Core/Runtime/follower/query-epoch, running/completed stale work, latest coalescing/failure recovery,
+> 256 catalog/eight saturated jobs/32 resident replacement cases in both Linux clients. Eight
+> configured graphs/headless stripping and focused regressions remain separate. NXNM/module/stable
+> ABI stays unchanged; global multi-tile/collision rollout, production/physical and full V2-M7 remain open.

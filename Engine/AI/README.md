@@ -435,3 +435,11 @@ actual cook/file/Core/query/funnel validation
 [passed ✅ all four selected Linux profiles](../../Tests/NavMeshCook/recast-cook-validation.md)
 at `3a52d93d`; the 202-case matrix had zero skips/failures/errors.
 Multi-tile seams, dynamic obstacles, production cooking/authoring and full V2-M7 remain open.
+
+
+The higher-level [Runtime revision owner](../AIIntegration/README.md#explicit-runtime-tile-revision-replacement)
+can explicitly advance fixed cell/tile-ID catalog revisions, immediately mask old geometry and
+retire/cancel/load replacements through the existing work budgets. This does not change the
+Core-only streamer, NXNM encoding, source cancellation or topology-generation APIs. Its
+[file/job/Runtime validation](../../Tests/Runtime/navmesh-revisions-validation.md) is pending;
+production/multi-tile rollout and full V2-M7 remain open.

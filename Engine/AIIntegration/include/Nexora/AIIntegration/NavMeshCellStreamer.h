@@ -22,8 +22,13 @@ class NEXORA_AI_INTEGRATION_API NavMeshCellStreamer final {
 public:
   static constexpr std::size_t MaximumBindings = 256;
   explicit NavMeshCellStreamer(std::shared_ptr<const INavMeshTileSource> source);
-  // One immutable catalog per lifetime. Nonzero unique cells and tile IDs, valid cooked keys.
+  // One cell/tile-ID mapping per lifetime. Nonzero unique cells and tile IDs, valid cooked keys.
   bool BindCells(std::span<const NavMeshCellBinding> bindings);
+  // Whole-batch admission: known unique cells, unchanged tile IDs, strictly newer revisions.
+  // Immediately masks obsolete resident geometry; cancellation/retirement/loading stays budgeted
+  // by the next Synchronize. No I/O/jobs/topology rebuild/tick advancement here.
+  bool UpdateRevisions(std::span<const NavMeshCellBinding> replacements);
+  [[nodiscard]] std::optional<NavMeshTileKey> DesiredTile(runtime::large_world::Id cell) const;
   // Endpoint tiles must belong to the bound Runtime catalog. Explicit caller-budgeted rebuild.
   bool SetOffMeshLinks(std::span<const NavMeshOffMeshLink> links);
   // Bound-world, caller-budgeted overlay replacement outside Synchronize work-count limits.
@@ -55,6 +60,7 @@ private:
     NavMeshTileKey tile;
     NavMeshLoadId pending{};
     bool selected{}, failed{};
+    NavMeshTileKey requested{};
   };
   [[nodiscard]] bool TileReady(NavMeshTileId tile) const;
   NavMeshStreamer streamer_;
