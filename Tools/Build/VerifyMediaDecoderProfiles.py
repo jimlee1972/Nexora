@@ -29,7 +29,7 @@ def verify(root, cmake, directory, options, enabled):
     def target(name):
         return json.loads((reply / names[name]['jsonFile']).read_text())
     if enabled:
-        assert 'NexoraMediaDecoder' in names and sorted(own) == ['Audio.cpp', 'Decoder.cpp']
+        assert 'NexoraMediaDecoder' in names and sorted(own) == ['Audio.cpp', 'Av.cpp', 'Decoder.cpp']
         t = target('NexoraMediaDecoder')
         deps = {d['id'] for d in t.get('dependencies', [])}
         assert names['NexoraMediaStreaming']['id'] in deps
@@ -74,6 +74,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix='nexora-media-decoder-') as temp:
         for name, options, enabled in cases:
             verify(args.root.resolve(), args.cmake, Path(temp) / name, options, enabled)
+    print('MEDIA_AV_PROFILES graphs=10 sources=3 no_reverse_dependencies=1 stripping=1')
 
 
 if __name__ == '__main__':

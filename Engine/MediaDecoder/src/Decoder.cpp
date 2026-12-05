@@ -1,5 +1,6 @@
 #include "Nexora/MediaDecoder/Decoder.h"
 #include "SegmentInput.h"
+#include "TrackDecode.h"
 extern "C" {
 #include <libavcodec/avcodec.h>
 #include <libavformat/avformat.h>
@@ -44,8 +45,9 @@ bool Terminal(core::JobStatus s) {
 std::array<std::uint32_t, 4> DecoderLibraryVersions() noexcept {
   return {avformat_version(), avcodec_version(), avutil_version(), swscale_version()};
 }
-VideoDecodeResult DecodeVideoSegment(const EncodedSegment &encoded, VideoDecodeLimits limits,
-                                     const core::CancellationToken &token) {
+VideoDecodeResult detail::DecodeVideoTrack(const EncodedSegment &encoded, VideoDecodeLimits limits,
+                                           const core::CancellationToken &token, bool multiplexed,
+                                           TrackTimestamp *origin) {
   if (!Limits(limits) || !Input(encoded))
     return {VideoDecodeError::InvalidInput};
   if (token.IsCancellationRequested())
@@ -61,9 +63,10 @@ VideoDecodeResult DecodeVideoSegment(const EncodedSegment &encoded, VideoDecodeL
     return fail(opened == detail::OpenError::Container ? VideoDecodeError::Container
                                                        : VideoDecodeError::Unavailable);
   // mov's initialization carries the complete codec parameters; no unbounded stream-info probing.
-  if (n.format->nb_streams != 1)
+  const auto track = detail::SelectTrack(*n.format, true, multiplexed);
+  if (track < 0)
     return fail(VideoDecodeError::Unsupported);
-  const auto *stream = n.format->streams[0];
+  const auto *stream = n.format->streams[track];
   const auto *parameters = stream->codecpar;
   if (parameters->codec_type != AVMEDIA_TYPE_VIDEO || parameters->codec_id != AV_CODEC_ID_H264 ||
       parameters->extradata_size <= 0 || parameters->extradata_size > 65536 ||
@@ -175,16 +178,23 @@ VideoDecodeResult DecodeVideoSegment(const EncodedSegment &encoded, VideoDecodeL
       av_frame_unref(n.frame);
     }
   };
-  unsigned packets = 0;
+  unsigned packets = 0, selected_packets = 0;
   for (;;) {
     if (token.IsCancellationRequested())
       return fail(VideoDecodeError::Cancelled);
     const int read = av_read_frame(n.format, n.packet);
     if (read == AVERROR_EOF)
       break;
-    if (read < 0 || ++packets > 4096 || n.packet->stream_index != 0 || n.packet->size <= 0 ||
-        static_cast<std::size_t>(n.packet->size) > MaximumSegmentBytes ||
-        (packets == 1 && !(n.packet->flags & AV_PKT_FLAG_KEY)))
+    if (read < 0 || ++packets > 4096 || n.packet->size <= 0 ||
+        static_cast<std::size_t>(n.packet->size) > MaximumSegmentBytes)
+      return fail(VideoDecodeError::Codec);
+    if (n.packet->stream_index != track) {
+      if (!multiplexed || n.packet->stream_index < 0 || n.packet->stream_index >= 2)
+        return fail(VideoDecodeError::Codec);
+      av_packet_unref(n.packet);
+      continue;
+    }
+    if (++selected_packets == 1 && !(n.packet->flags & AV_PKT_FLAG_KEY))
       return fail(VideoDecodeError::Codec);
     const int sent = avcodec_send_packet(n.codec, n.packet);
     av_packet_unref(n.packet);
@@ -197,7 +207,13 @@ VideoDecodeResult DecodeVideoSegment(const EncodedSegment &encoded, VideoDecodeL
     return fail(VideoDecodeError::Codec);
   if (token.IsCancellationRequested())
     return fail(VideoDecodeError::Cancelled);
+  if (origin)
+    *origin = {*first_pts, stream->time_base.num, stream->time_base.den};
   return {VideoDecodeError::None, std::move(output)};
+}
+VideoDecodeResult DecodeVideoSegment(const EncodedSegment &encoded, VideoDecodeLimits limits,
+                                     const core::CancellationToken &token) {
+  return detail::DecodeVideoTrack(encoded, limits, token, false, nullptr);
 }
 struct VideoSegmentDecoder::Implementation final {
   VideoDecodeLimits limits;

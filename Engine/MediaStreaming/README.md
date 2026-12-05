@@ -130,3 +130,11 @@ uses the existing mixer. The transport remains codec-neutral and starts no audio
 Its ✅ [native worker/HTTP/mixer validation](../../Tests/MediaDecoder/audio-decoder-validation.md) passed
 both selected Linux client link modes;
 multiplexed A/V alignment, arbitrary encoder priming/gapless continuity and physical audio remain open.
+
+
+An explicit higher-level [multiplexed H264/AAC decoder](../MediaDecoder/README.md#explicit-multiplexed-h264aac-segments)
+now owns paired software decode and preserves a common emitted native PTS origin for both tracks.
+The generic byte/ticket transport and existing single-track decode contracts remain unchanged;
+hosts explicitly schedule PCM, supply video resources and coordinate seek/epoch cleanup.
+[Paired validation](../../Tests/MediaDecoder/muxed-av-validation.md) is pending manual Linux cloud
+acceptance; arbitrary priming/gapless continuity, physical devices and full V2-M9 remain open.
