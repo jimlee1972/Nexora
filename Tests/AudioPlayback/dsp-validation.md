@@ -1,7 +1,15 @@
 # Prepared audio DSP validation
 
-Manual native acceptance is pending. No local native configure/build/CTest or audio-device execution
-has run. The selected current cloud recipe requires316 executions:115 client and43 headless per
+Selected Linux CPU reference accepted ✅ at `a6c051ff93e6c39aec58cc841a41d6fd019cc4d1` in
+[manual Action 47461003127](https://github.com/jimlee1972/Nexora/actions/runs/47461003127):316 required executions, zero selected skips/failures/errors.
+Both 115-case clients executed signal/limits/runtime DSP and prior mixer/text/animation regressions;
+both 43-case headless profiles verified optional stripping without claiming native DSP execution.
+Four downloaded ZIP metadata digests, exact source/recipe/JUnit/SDK/proof identities and 39 selected
+hashes were independently verified, including all ten DSP inputs and nine actual two-source/
+no-reverse/optional-stripping graphs. [PR939](https://github.com/jimlee1972/Nexora/pull/939) merged
+as `61410e2e24bc1ea4d3121de98a629329c548532d` with identical tested tree. The [source-bound receipt](../Hardening/audio-prepared-dsp-native-acceptance-2026-12-05.json)
+retains original successful jobs and hashes. No local native/audio-device execution has run.
+The selected current cloud recipe requires316 executions:115 client and43 headless per
 Modular/Monolithic link mode; headless verifies optional source stripping and does not execute DSP.
 
 The signal case compares actual low/high-pass and peaking EQ impulse/step/wave samples to an
@@ -21,7 +29,7 @@ processors never reach the sink. Full earlier gameplay/mixer/queue/residency cas
 
 Nine configured optional/source/Presentation/Shipping/headless graphs must retain exactly two
 AudioPlayback sources and no Runtime reverse edge. Summaries retain graph/signal/limits/runtime
-markers and ten DSP source hashes. Four downloaded ZIP/source/recipe/JUnit/SDK/proof identities require
-independent verification before acceptance. No physical audibility/quality/driver, hard realtime,
+markers and ten DSP source hashes. Four downloaded ZIP/source/recipe/JUnit/SDK/proof identities were
+independently verified for this source. No physical audibility/quality/driver, hard realtime,
 branching/send/automation/spatial/HRTF or complete V2-M9 gate is inferred. See the
 [module contract](../../Engine/AudioPlayback/README.md#prepared-stereo-dsp-chains).

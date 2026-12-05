@@ -7690,10 +7690,12 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > private ICU／裁切 graph 均已獨立核對，見[契約與驗證](../../Tests/RuntimeTextLayout/visual-navigation-validation.md)。
 > GPU／顯示／OS IME、Rich 屬性／平台鍵盤政策及完整 V2-M9 維持開放。
 
-> **預配置音訊 DSP 串鏈 — 待手動原生驗收：**
+> **✅ 預配置音訊 DSP 串鏈 — Linux 參考已驗收：**
 > 既有可選 AudioPlayback 擁有有界立體聲增益、RBJ 低／高通與峰值 EQ、連動壓縮／限制器及回授延遲，
 > 接到實際多聲部加總後、最終裁切前。Process 先驗證完整輸入，不配置／鎖定／IO；配置留在處理之外。
 > 32節點／16MiB延遲／4096 frame、歷史／reset／尾音／已消耗失敗與 output 所有的 reload hook
 > 保留事件／駐留／匯流排權責。獨立訊號／傳遞函數、1024次無配置及實際混音／reload／界限案例
-> 已選入316項手動雲端驗收；九組雙來源可選 graph 與驗收待執行，見[契約與驗證](../../Tests/AudioPlayback/dsp-validation.md)。
+> 已於 `a6c051ff` 手動 Action `47461003127` 通過316項，零選定跳過／失敗／錯誤。
+> 四組 ZIP／source／recipe／JUnit／SDK／proof、三十九份選定雜湊與實際九組雙來源／無反向相依／
+> 可選裁切 graph 均已獨立核對，見[契約與驗證](../../Tests/AudioPlayback/dsp-validation.md)。
 > 實機音質／驅動、即時排程、完整圖形／自動化／空間音效與完整 V2-M9 維持開放。
