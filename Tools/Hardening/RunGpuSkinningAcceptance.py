@@ -257,6 +257,10 @@ def run(args):
             require(queue_graph == dict({'supported': 1, 'passes': 3, 'compute': 2, 'graphics': 1, 'gpu_waits': 1, 'cpu_oracle': 1, 'raw_waw': 1, 'indirect': 1, 'no_production_readback': 1, 'no_prefix_cpu_wait': 1, 'retired': 1},backend=backend), 'incomplete actual distinct-queue compute/indirect CPU oracle')
         else:
             require(sys.platform!='win32' and queue_native == queue_graph == {'supported': 0, 'backend': 2, 'strict_refusal': 1, 'default_off': 1, 'no_emulation': 1}, 'missing strict Vulkan unsupported queue refusal')
+    motion_bake_cpu = proof('animation.v2_m8_motion_feature_bake','MOTION_FEATURE_BAKE')
+    motion_bake_limits = proof('animation.v2_m8_motion_feature_bake_limits','MOTION_FEATURE_BAKE_LIMITS')
+    require(motion_bake_cpu == {'analytic': 1, 'hierarchy': 1, 'query_origin': 1, 'float_time': 1, 'canonical': 1, 'ownership': 1, 'tags': 1, 'loops': 1, 'nonloops': 1, 'one_frame': 1}, 'incomplete actual cross-platform CPU motion feature proof')
+    require(motion_bake_limits == {'samples65536': 1, 'joints32': 1, 'horizons16': 1, 'work_quota': 1, 'invalid_schema': 1, 'invalid_assets': 1, 'rollback': 1, 'overflow': 1, 'move': 1, 'clips32': 1}, 'incomplete actual cross-platform CPU motion feature capacity/refusal proof')
     animation_queues = None
     if args.role == 'native':
         animation_queues = {}
@@ -283,6 +287,9 @@ def run(args):
                'metal_gpu_executed': False, 'metal_shader_compiled_offline': args.role == 'metal-compile',
                'metal_sdk_version': metal_sdk_version, 'physical_performance_accepted': False, 'full_v2_accepted': False,
                'native': native, 'sdk': sdk, 'shader_artifacts': shaders,
+               'motion_feature_bake': {'model':motion_bake_cpu,'limits':motion_bake_limits,'native_cpu_executed':True,
+                   'character_cpu_executed':False,'physical_accepted':False,'full_m8_accepted':False,
+                   'source_sha256': {path:digest(ROOT/path) for path in ['Engine/MotionMatching/include/Nexora/MotionMatching/MotionFeatureBaker.h', 'Engine/MotionMatching/src/MotionFeatureBaker.cpp', 'Engine/MotionMatching/include/Nexora/MotionMatching/MotionMatching.h', 'Engine/MotionMatching/src/MotionMatching.cpp', 'Engine/MotionMatching/CMakeLists.txt', 'Engine/Animation/include/Nexora/Animation/CharacterPoseRuntime.h', 'Engine/Animation/src/CharacterPoseRuntime.cpp', 'Engine/Animation/include/Nexora/Animation/Pose.h', 'Engine/Animation/src/Pose.cpp', 'Engine/Animation/include/Nexora/Animation/RootTranslationTrack.h', 'Engine/Animation/src/RootTranslationTrack.cpp', 'Engine/PoseSearch/include/Nexora/PoseSearch/PoseSearch.h', 'Engine/PoseSearch/src/PoseSearch.cpp', 'Engine/PoseSearch/CMakeLists.txt', 'Engine/MotionMatchingIntegration/include/Nexora/MotionMatchingIntegration/CharacterRuntime.h', 'Engine/MotionMatchingIntegration/src/CharacterRuntime.cpp', 'Engine/MotionMatchingIntegration/CMakeLists.txt', 'Tests/MotionMatching/MotionFeatureBakerTests.cpp', 'Tests/MotionMatching/MotionFeatureCharacterTests.cpp', 'Tests/MotionMatching/CMakeLists.txt', 'Tools/Build/VerifyMotionMatchingProfiles.py', 'Tools/Build/VerifyMotionMatchingIntegrationProfiles.py', 'Tools/Hardening/RunCloudAcceptance.py', 'Tools/Hardening/CloudAcceptance.json', 'Config/Modules/modules.json', 'Tools/Hardening/RunGpuSkinningAcceptance.py', 'Tools/Hardening/GpuSkinningAcceptance.json', '.github/workflows/gpu-skinning.yml']}},
                'animation_native_queues': {'proofs':animation_queues,
                    'native_gpu_executed':bool(animation_queues and all(v['supported'] for v in animation_queues.values())),
                    'metal_device_accepted':False,'full_gfx_accepted':False,

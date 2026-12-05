@@ -46,6 +46,8 @@ def verify(root, cmake, directory, options, matching, bridge):
     for name in ['NexoraAnimation', 'NexoraPoseSearch']:
         if name in names:
             assert dependencies(name) == {names['NexoraFoundation']['id']}
+    matching_sources = [Path(s['file']).name for s in sources if '/Engine/MotionMatching/' in s['file'].replace('\\', '/')]
+    assert sorted(matching_sources) == (['MotionFeatureBaker.cpp', 'MotionMatching.cpp'] if matching else [])
     if matching:
         assert not {names[n]['id'] for n in ['NexoraRuntime', 'NexoraMotionMatchingIntegration',
                     'NexoraRenderer', 'NexoraRHI'] if n in names}.intersection(dependencies('NexoraMotionMatching'))

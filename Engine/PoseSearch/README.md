@@ -60,3 +60,13 @@ canonical database to select actual compressed playback with hold/improvement/ca
 inertial character output. PoseSearch remains Foundation-only; no reverse Animation/Runtime link is
 introduced. ✅ [Native composition validation](../../Tests/MotionMatching/motion-matching-validation.md)
 passed both selected Linux client link modes; production feature baking, continuous-pose matching and full Motion Matching stay open.
+
+
+The optional [MotionMatching CPU feature baker](../MotionMatching/README.md#bounded-cpu-feature-baking)
+now authors this existing table layout from compressed hierarchical poses and root-curve horizons.
+It removes both observation root origins before using the unchanged FeatureExtractor; the raw
+extractor's public semantics and Foundation-only dependency do not change. Canonical database
+ordering/weights/fingerprints and exact search remain this layer's authority. This adds no reverse
+MotionMatching/Animation dependency, cooked format or asset/layout authentication.
+[Feature-bake validation](../../Tests/MotionMatching/feature-bake-validation.md) awaits manual native
+acceptance; production feature cooking/quality and full Motion Matching remain open.
