@@ -128,7 +128,9 @@ std::unique_ptr<SkinnedMesh> SkinningPass::Dispatch(const PackedSkinning &packet
   const std::array<std::uint32_t, 4> unused{};
   for (unsigned n = 2; n < 4; ++n)
     device.WriteBuffer(work->buffers[n], 0, std::as_bytes(std::span(unused)));
-  auto commands = device.CreateCommandList(rhi::QueueType::Graphics);
+  auto commands = device.CreateCommandList(device.Capabilities().native_queue_handoffs_enabled
+                                               ? rhi::QueueType::Compute
+                                               : rhi::QueueType::Graphics);
   commands->BindPipeline(work->state->pipeline);
   for (unsigned n = 0; n < 4; ++n)
     commands->BindStorageBuffer(n, work->buffers[n]);

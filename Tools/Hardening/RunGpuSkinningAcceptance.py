@@ -257,12 +257,36 @@ def run(args):
             require(queue_graph == dict({'supported': 1, 'passes': 3, 'compute': 2, 'graphics': 1, 'gpu_waits': 1, 'cpu_oracle': 1, 'raw_waw': 1, 'indirect': 1, 'no_production_readback': 1, 'no_prefix_cpu_wait': 1, 'retired': 1},backend=backend), 'incomplete actual distinct-queue compute/indirect CPU oracle')
         else:
             require(sys.platform!='win32' and queue_native == queue_graph == {'supported': 0, 'backend': 2, 'strict_refusal': 1, 'default_off': 1, 'no_emulation': 1}, 'missing strict Vulkan unsupported queue refusal')
+    animation_queues = None
+    if args.role == 'native':
+        animation_queues = {}
+        for suite, name, prefix, oracle_keys, expected_compute, expected_graphics in [
+                (1, 'skinning', 'GPU_SKINNING_NATIVE', {'oracle_cases':7,'guard_cases':6}, 7, 6),
+                (2, 'pose', 'GPU_POSE_NATIVE', {'oracle_cases':40,'guard_cases':12}, 40, 12),
+                (3, 'sync', 'GPU_SYNC_NATIVE', {'frames':36,'successful_dispatches':180,'cpu_vertices':1,'failure_atomic':1,'ownership':1}, 36, 0),
+                (4, 'additive', 'GPU_ADDITIVE_NATIVE', {'chain_cases':58,'guard_cases':18,'five_stage':1,'endpoint_bits':1,'principal_pi':1,'cpu_vertices':1,'gpu_consumer':1}, 117, 18)]:
+            test = 'gpu_skinning.' + name + '_queues_native'
+            result = proof(test, 'GPU_ANIMATION_QUEUES')
+            require(result.get('suite') == suite and result.get('backend') == (1 if sys.platform=='win32' else 2) and
+                    result.get('supported') == queue_native['supported'], 'animation/native queue availability disagreement')
+            if result['supported']:
+                require(result['compute'] == expected_compute and result['graphics'] == expected_graphics and result['gpu_waits'] > 0 and
+                        all(result.get(k)==1 for k in ['no_submit_wait','retired','oracle_guards']), 'incomplete actual animation Compute queue/retirement proof')
+                oracle = proof(test, prefix)
+                require(oracle['software']==1 and all(oracle.get(k)==v for k,v in oracle_keys.items()), 'incomplete actual queued animation CPU oracle/guards')
+            else:
+                require(result == dict(suite=suite,supported=0,backend=2,strict_refusal=1,default_off=1,no_emulation=1), 'animation queues must strictly refuse unavailable native execution')
+            animation_queues[name] = result
     summary = {'schema_version': 1, 'source_sha': args.source_sha, 'recipe_sha256': digest(recipe_path),
                'role': args.role, 'host': sys.platform, 'link_mode': args.link_mode, 'tests': required,
                'status': 'passed_selected_current_source_profile', 'native_gpu_executed': native is not None,
                'metal_gpu_executed': False, 'metal_shader_compiled_offline': args.role == 'metal-compile',
                'metal_sdk_version': metal_sdk_version, 'physical_performance_accepted': False, 'full_v2_accepted': False,
                'native': native, 'sdk': sdk, 'shader_artifacts': shaders,
+               'animation_native_queues': {'proofs':animation_queues,
+                   'native_gpu_executed':bool(animation_queues and all(v['supported'] for v in animation_queues.values())),
+                   'metal_device_accepted':False,'full_gfx_accepted':False,
+                   'source_sha256': {path:digest(ROOT / path) for path in ['Engine/GpuSkinning/src/Skinning.cpp', 'Engine/GpuSkinning/src/PoseSampling.cpp', 'Engine/GpuSkinning/src/AnimatedSkinning.cpp', 'Engine/GpuSkinning/src/SynchronizedSkinning.cpp', 'Engine/GpuSkinning/src/AdditivePose.cpp', 'Engine/GpuSkinning/CMakeLists.txt', 'Tests/GpuSkinning/NativeQueueTestSupport.h', 'Tests/GpuSkinning/SkinningTests.cpp', 'Tests/GpuSkinning/PoseSamplingTests.cpp', 'Tests/GpuSkinning/SynchronizedSkinningTests.cpp', 'Tests/GpuSkinning/AdditivePoseTests.cpp', 'Tests/GpuSkinning/CMakeLists.txt', 'Tools/Hardening/RunGpuSkinningAcceptance.py', 'Tools/Hardening/GpuSkinningAcceptance.json', 'Engine/RHI/src/D3D12Device.cpp', 'Engine/RHI/src/VulkanDevice.cpp', 'Engine/RHI/src/MetalDevice.mm', 'Engine/RHI/include/Nexora/RHI/Device.h', 'Engine/RHI/include/Nexora/RHI/Types.h']}},
                'native_queue_handoffs': {'model':queue_model,'native':queue_native,'graph':queue_graph,
                    'native_gpu_executed':bool(queue_native and queue_native['supported']),'metal_device_accepted':False,'full_gfx_accepted':False,'separate_families_accepted':False,
                    'source_sha256': {path:digest(ROOT / path) for path in ['Engine/RHI/include/Nexora/RHI/Device.h', 'Engine/RHI/include/Nexora/RHI/Types.h', 'Engine/RHI/src/DeviceFactory.cpp', 'Engine/RHI/src/VulkanDevice.cpp', 'Engine/RHI/src/D3D12Device.cpp', 'Engine/RHI/src/MetalDevice.mm', 'Engine/RHI/src/OwnedCommandQueue.h', 'Engine/RHI/CMakeLists.txt', 'Engine/Renderer/include/Nexora/Renderer/RenderGraph.h', 'Engine/Renderer/src/RenderGraph.cpp', 'Tests/Renderer/OwnedSubmissionTests.cpp', 'Tests/Renderer/DeferredRenderGraphTests.cpp', 'Tests/Renderer/CMakeLists.txt', 'Config/Modules/modules.json', 'Tools/Hardening/RunCloudAcceptance.py', 'Tools/Hardening/RunGpuSkinningAcceptance.py', 'Tests/Renderer/GPUDrivenPipelineTests.cpp']}},
