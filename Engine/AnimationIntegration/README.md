@@ -347,5 +347,11 @@ and strict accepted ticks. Typed state machines reuse the same player catalog ra
 again per frame. Motor/palette/event refusal remains transactional and same-tick retry is supported.
 
 [Compressed-root native/character validation](../../Tests/Animation/compressed-root-validation.md)
-is authored; manual acceptance is pending. Rotational/production Motion Warping, reverse playback,
+passed ✅ 596 required executions at `3f511c21` in
+[manual Action 47505459492](https://github.com/jimlee1972/Nexora/actions/runs/47505459492), 384 regular plus 212 focused, zero selected skips/failures/errors.
+Both Linux clients executed actual extraction/character replay; both headless profiles retained
+Animation stripping and all four passed eight configured profile graphs. Existing GPU regressions
+and macOS compilation/offline Metal passed separately. The
+[source-bound receipt](../../Tests/Hardening/compressed-root-native-acceptance-2026-12-05.json) retains ten independently verified artifact identities
+and 121 canonical source hashes (20 extraction inputs). Rotational/production Motion Warping, reverse playback,
 authoring/cook, GPU root extraction, physical/performance and full V2-M8 remain open.

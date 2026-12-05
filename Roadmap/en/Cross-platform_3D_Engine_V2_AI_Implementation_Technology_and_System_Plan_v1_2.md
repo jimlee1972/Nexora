@@ -3215,13 +3215,16 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > overlap, distinct-family/copy/texture Compute, physical/Metal GPU/performance/full M8/GFX closure.
 
 
-> **Compressed root translation and authored character binding — implemented, native acceptance pending:**
+> **✅ Compressed root translation and authored character binding — cloud reference accepted:**
 > Explicit BuildFromPoseStorage extracts joint-zero quantized endpoint keys into the existing owned
 > translation track, including stationary one-frame clips. Authored clip source selection defaults
 > to SeparateTrack; explicit compressed extraction rejects ambiguous/unknown authority and stages
 > derived immutable tracks at Bind. Tick retains one actual motor/controller, yaw, in-place visuals,
 > incoming events, inertial history, streaming holds and same-tick rollback; state machines/clones
-> reuse the catalog. [Validation](../../Tests/Animation/compressed-root-validation.md) requires actual
-> quantized-byte and 2048-interval references, maximum samples, warp consumption and 2048 actual
-> character/physics ticks. No new SDK/module/dependency/stable ABI/format; root rotation, reverse/GPU,
+> reuse the catalog. [Validation](../../Tests/Animation/compressed-root-validation.md) passed 596 required executions at `3f511c21` in manual Action `47505459492`
+> (384 regular + 212 focused), zero selected skips/failures/errors. Both Linux clients executed
+> actual quantized-byte/2048-interval/max-sample/warp and 2048 character/physics proofs; headless retained
+> Animation stripping and all four regular profiles passed eight configured graphs. GPU regressions and
+> macOS compilation/offline Metal passed separately. Ten artifact identities and 121 canonical source hashes
+> (20 extraction inputs) independently verified. No new SDK/module/dependency/stable ABI/format; root rotation, reverse/GPU,
 > production cook/warping, physical/performance and full V2-M8 remain open.

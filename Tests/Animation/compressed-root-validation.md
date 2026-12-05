@@ -1,6 +1,16 @@
 # Compressed root translation and character acceptance
 
-Native acceptance is pending.
+Selected cloud reference accepted ✅ at `3f511c2129421e17c772d94747c4aca069b3e99f` in
+[manual Action 47505459492](https://github.com/jimlee1972/Nexora/actions/runs/47505459492): 384 regular plus 212 focused, 596 required executions, zero selected
+skips/failures/errors. Both Linux client link modes executed actual compressed root extraction and
+real character/physics replay. Both headless profiles retained Animation/bridge stripping; all four
+regular profiles passed eight configured source/dependency/stripping graphs. Six focused profiles
+retained actual Vulkan/DX12 GPU regressions and macOS C++/ObjC++/offline Metal compilation. New root
+extraction is accepted only on the selected Linux clients. Ten artifact ZIP metadata digests,
+source/recipe/JUnit/SDK/shader/proof identities and 121 canonical source hashes (20 extraction inputs)
+were independently verified. [PR #971](https://github.com/jimlee1972/Nexora/pull/971) merged as
+`2f63fb8d7b3b7a90c04f01868312d04a8b808189` with identical tested tree. The [source-bound receipt](../Hardening/compressed-root-native-acceptance-2026-12-05.json) preserves
+original successful job identities and separates root execution, stripping and GPU regression scope.
 
 - `animation.v2_m8_compressed_root_translation` independently decodes the NPS1 root translation
   bytes and compares 2048 unwrapped/split intervals with the owning track. It checks quantized
