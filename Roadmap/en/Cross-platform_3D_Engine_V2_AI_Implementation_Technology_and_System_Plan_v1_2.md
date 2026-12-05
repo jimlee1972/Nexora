@@ -3396,12 +3396,18 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > dormancy/interest/world owner, production/platform/physical/full networking remain open.
 
 
-> **Remote-confirmed bounded snapshot stream — implementation awaiting manual cloud acceptance:**
-> Explicit Core-only owner composes NDP1 with one borrowed reliable message channel, copied schema,
-> bounded TX/RX canonical snapshots and one owning ready result. Only received pending-record NRA1
-> selects a delta baseline; evicted RX data emits NRR1 and requests a newer full snapshot. Confirmed
-> baseline means decoded/retained, not game-state consumption. Staged admission/refusal, abandonment/
-> late ACK/monotonic ID and channel-first epoch reset remain explicit. Network grows to14 sources;
-> no new module/SDK/stable C ABI. [Validation](../../Tests/Network/snapshot-stream-validation.md) is
-> pending. Entity/interest/dormancy/world owner, production/platform/physical/full networking remain
-> open.
+> **✅ Remote-confirmed bounded snapshot stream — Linux cloud reference accepted:**
+> Explicit Core-only owner selects NDP1 deltas only against received NRA1-confirmed retained TX
+> baselines. Bounded RX eviction emits NRR1 and requests a newer full snapshot without publication.
+> ACK means decoded/retained before game-state consumption. TX/RX each8 canonical snapshots/128KiB,
+> one ready owner, staged allocation/admission, explicit abandonment/late-control/monotonic-ID and
+> channel-first epoch reset preserve bounded ownership. [Validation](../../Tests/Network/snapshot-stream-validation.md)
+> passed774 required executions at `ffd95447` in [manual Action 47549747184](https://github.com/jimlee1972/Nexora/actions/runs/47549747184)
+> (520 regular+254 focused), zero selected skips/failures/errors. All four Linux client/headless
+> link profiles passed actual ACK/delta/foreign/eviction/request/recovery/duplex/epoch references,
+> exact caps and TX/RX allocation-failure sweeps, independent Python/native process bytes and actual
+> UDP/DTLS loss/backpressure/two-process/late-ACK cases. Eight actual configured graphs prove14
+> Network sources/stripping/no reverse edges. Ten artifacts and242 canonical hashes(36 stream inputs),
+> plus five controls and configured OpenSSL manifest/file/header identities, independently verified.
+> Focused Windows/macOS scopes are separate. No new module/SDK/stable C ABI; entity/world/interest/
+> dormancy owner, game-state commit ACK, production/platform/physical/full networking remain open.
