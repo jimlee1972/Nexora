@@ -37,6 +37,9 @@ struct DeviceCreationOptions final {
   bool enable_owned_deferred_submission{};
   // Strict opt-in native completion timeline. Unavailable implementations refuse creation.
   bool enable_native_submission_timeline{};
+  // Strict opt-in ordered Graphics/Compute handoffs across distinct native queues.
+  // Requires explicit native timeline; Vulkan admits two queues of one graphics/compute family.
+  bool enable_native_queue_handoffs{};
 };
 struct DeviceDiagnostics final {
   std::uint64_t submitted_command_lists{};
@@ -79,6 +82,8 @@ struct DeviceDiagnostics final {
   NativeSubmissionTimeline native_submission_timeline{NativeSubmissionTimeline::None};
   std::uint64_t native_timeline_signals{}, native_timeline_queries{},
       native_timeline_wait_requests{};
+  std::uint64_t native_graphics_queue_submissions{}, native_compute_queue_submissions{},
+      native_queue_gpu_waits{};
 };
 class NEXORA_RHI_API CommandList {
 public:

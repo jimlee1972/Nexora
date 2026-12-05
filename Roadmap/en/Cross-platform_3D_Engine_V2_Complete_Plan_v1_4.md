@@ -7923,3 +7923,14 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > selected canonical source hashes, including17 shared inputs, independently verified;
 > [validation](../../Tests/Renderer/transient-lifetime-validation.md) preserves the source-bound receipt.
 > This reuses the same texture object, not distinct-resource heap aliasing; fullGFX/queue/physical gates stay open.
+
+
+> **Ordered native queue handoffs — implemented, native acceptance pending:**
+> Strict default-OFF mode requires native timeline. D3D12 Direct/Compute queues use actual GPU fence
+> waits with typed compute lists; Vulkan requests two graphics/compute queues of the same family or
+> explicitly refuses; Metal uses two queues and pre-reserved wait gates committed before recorded work.
+> Global completion stays an ordered prefix, including private operations/compute-last idle, owned
+> retirement and graph dependencies without intermediate CPU waits. Compute admits buffer work only;
+> defaults remain one queue. [Validation](../../Tests/Renderer/native-queue-validation.md) awaits manual
+> Action: actual software D3D12, Vulkan execution if available or explicit refusal, macOS compile/offline only.
+> No separate-family ownership, copy queue, unordered GPU overlap, heap aliasing/fullGFX/physical/performance acceptance.

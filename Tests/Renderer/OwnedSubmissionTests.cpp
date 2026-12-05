@@ -2,8 +2,10 @@
 #include "OwnedCommandQueue.h"
 
 #include <array>
+#include <cstdint>
 #include <iostream>
 #include <limits>
+#include <span>
 #include <stdexcept>
 #include <string_view>
 
@@ -126,6 +128,112 @@ void TimelineModel() {
   std::cout << "RHI_NATIVE_TIMELINE_MODEL default_off=1 validation_refuses=1 no_emulation=1 "
                "ownership_model=1\n";
 }
+void QueueModel() {
+  TimelineModel();
+  DeviceCreationOptions options;
+  Require(!options.enable_native_queue_handoffs, "native queue handoffs default off");
+  options.enable_native_queue_handoffs = true;
+  for (const auto backend : {Backend::Null, Backend::Vulkan, Backend::Direct3D12, Backend::Metal})
+    Reject([&] { (void)CreateDeviceWithOptions(backend, options); });
+  options.enable_native_submission_timeline = true;
+  Reject([&] { (void)CreateDeviceWithOptions(Backend::Null, options); });
+  auto validation = CreateValidationDevice();
+  Require(!validation->Capabilities().native_queue_handoffs_enabled &&
+              validation->Capabilities().native_queue_handoff_support ==
+                  CapabilitySupport::Unknown &&
+              validation->Diagnostics().native_queue_gpu_waits == 0,
+          "validation cannot emulate native queue handoffs");
+  std::cout << "RHI_NATIVE_QUEUE_MODEL default_off=1 requires_timeline=1 validation_refuses=1 "
+               "no_emulation=1 ownership_model=1\n";
+}
+int QueueNative() {
+#if defined(_WIN32)
+  constexpr auto backend = Backend::Direct3D12;
+#elif defined(__APPLE__)
+  constexpr auto backend = Backend::Metal;
+#else
+  constexpr auto backend = Backend::Vulkan;
+#endif
+  DeviceCreationOptions options;
+  options.enable_native_submission_timeline = true;
+  options.enable_owned_deferred_submission = true;
+  if constexpr (backend == Backend::Direct3D12)
+    options.d3d12_adapter_policy = D3D12AdapterPolicy::Software;
+  auto ordinary = CreateDeviceWithOptions(backend, options);
+  const auto support = ordinary->Capabilities().native_queue_handoff_support;
+  Require(support != CapabilitySupport::Unknown &&
+              !ordinary->Capabilities().native_queue_handoffs_enabled,
+          "native queue support is explicitly discovered while default routing remains off");
+  options.enable_native_queue_handoffs = true;
+  if (support != CapabilitySupport::Supported) {
+    Require(backend == Backend::Vulkan, "D3D12 software reference must execute two native queues");
+    Reject([&] { (void)CreateDeviceWithOptions(backend, options); });
+    std::cout << "RHI_NATIVE_QUEUE supported=0 backend=" << static_cast<unsigned>(backend)
+              << " strict_refusal=1 default_off=1 no_emulation=1\n";
+    return 0;
+  }
+  auto device = CreateDeviceWithOptions(backend, options);
+  Require(device->Capabilities().native_queue_handoffs_enabled &&
+              device->Capabilities().native_submission_timeline_enabled &&
+              !device->Capabilities().validation_only,
+          "actual strict native queue handoffs");
+  if constexpr (backend != Backend::Metal)
+    Require(device->Capabilities().software_device, "actual cloud software native queues");
+  std::uint64_t last{};
+  for (unsigned batch = 0; batch < 4; ++batch) {
+    const auto before = device->Diagnostics().native_timeline_wait_requests;
+    for (unsigned i = 0; i < 24; ++i) {
+      const auto queue = i % 2 ? QueueType::Compute : QueueType::Graphics;
+      const auto next = device->SubmitOwned(device->CreateCommandList(queue));
+      Require(next > last, "native queue stream submission values are monotonic");
+      last = next;
+    }
+    Require(device->Diagnostics().native_timeline_wait_requests == before &&
+                device->Diagnostics().synchronous_submission_waits == 0,
+            "native GPU queue waits turned into CPU submission waits");
+    device->WaitForSubmission(last);
+    Require(device->CompletedSubmissionValue() >= last &&
+                device->Diagnostics().owned_deferred_pending == 0,
+            "native queue prefix failed to retire after final completion");
+  }
+  const auto observed = device->Diagnostics();
+  Require(observed.owned_deferred_retirements == 96 &&
+              observed.native_graphics_queue_submissions == 48 &&
+              observed.native_compute_queue_submissions == 48 &&
+              observed.native_queue_gpu_waits == 95,
+          "actual alternating native queue/handshake counts");
+  Reject([&] { (void)device->CreateCommandList(QueueType::Copy); });
+  auto compute = device->CreateCommandList(QueueType::Compute);
+  Reject([&] { compute->BeginRendering({{}, 1, 1}); });
+  compute.reset();
+  Reject([&] { device->WaitForSubmission((std::numeric_limits<std::uint64_t>::max)()); });
+  (void)device->SubmitOwned(device->CreateCommandList(QueueType::Compute));
+  device->WaitIdle(); // The final user work is on the compute queue.
+  Require(device->Diagnostics().owned_deferred_retirements == 97 &&
+              device->Diagnostics().owned_deferred_pending == 0,
+          "compute-last native idle drain");
+  const auto buffer = device->CreateBuffer({4, "private graphics readback after compute stream"});
+  const std::uint32_t expected = 0xdecafbad;
+  device->WriteBuffer(buffer, 0, std::as_bytes(std::span{&expected, 1}));
+  std::uint32_t actual{};
+  device->ReadBufferForTesting(buffer, 0, std::as_writable_bytes(std::span{&actual, 1}));
+  Require(actual == expected && device->CompletedSubmissionValue() >= last,
+          "private graphics readback broke the ordered global completion prefix");
+  device->DestroyBuffer(buffer);
+  auto legacy = device->CreateCommandList(QueueType::Compute);
+  const auto complete = device->Submit(*legacy);
+  Require(device->CompletedSubmissionValue() >= complete &&
+              device->Diagnostics().synchronous_submission_waits == 1,
+          "ordinary synchronous compute submission lost native queue completion");
+  legacy.reset();
+  (void)device->SubmitOwned(device->CreateCommandList(QueueType::Compute));
+  device.reset(); // Drain a final compute owner before queue/timeline teardown.
+  std::cout << "RHI_NATIVE_QUEUE supported=1 backend=" << static_cast<unsigned>(backend)
+            << " lists=96 graphics=48 compute=48 gpu_waits=95 monotonic=1 retired=1 no_cpu_wait=1 "
+               "compute_idle=1 private_graphics=1 legacy=1 teardown=1 default_off=1\n";
+  return 0;
+}
+
 int Native(bool timeline = false) {
 #if defined(_WIN32)
   constexpr auto backend = Backend::Direct3D12;
@@ -252,6 +360,12 @@ int Native(bool timeline = false) {
 } // namespace
 int main(int argc, char **argv) {
   try {
+    if (argc == 2 && std::string_view(argv[1]) == "--queue-model") {
+      QueueModel();
+      return 0;
+    }
+    if (argc == 2 && std::string_view(argv[1]) == "--queues")
+      return QueueNative();
     if (argc == 2 && std::string_view(argv[1]) == "--native")
       return Native();
     if (argc == 2 && std::string_view(argv[1]) == "--timeline")

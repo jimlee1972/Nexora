@@ -703,10 +703,15 @@ nexora_apply_defaults(NexoraOwnedSubmissionTests)
 add_test(NAME renderer.owned_queue_model COMMAND NexoraOwnedSubmissionTests)
 set_tests_properties(renderer.owned_queue_model PROPERTIES TIMEOUT 60)
 add_test(NAME renderer.native_timeline_model COMMAND NexoraOwnedSubmissionTests --timeline-model)
+add_test(NAME renderer.native_queue_model COMMAND NexoraOwnedSubmissionTests --queue-model)
+set_tests_properties(renderer.native_queue_model PROPERTIES TIMEOUT 60)
 set_tests_properties(renderer.native_timeline_model PROPERTIES TIMEOUT 60)
 if(NEXORA_ENABLE_NATIVE_BACKENDS AND NEXORA_ENABLE_SLANG AND
    (WIN32 OR APPLE OR NEXORA_ENABLE_VULKAN_BACKEND))
   add_dependencies(NexoraOwnedSubmissionTests ${NEXORA_SLANG_ARTIFACT_TARGET})
+  add_test(NAME renderer.native_queue_native COMMAND NexoraOwnedSubmissionTests --queues)
+  set_tests_properties(renderer.native_queue_native PROPERTIES TIMEOUT 180
+    ENVIRONMENT "${timing_environment};NEXORA_REQUIRE_NATIVE_BACKENDS=1")
   add_test(NAME renderer.native_timeline_native COMMAND NexoraOwnedSubmissionTests --timeline)
   set_tests_properties(renderer.native_timeline_native PROPERTIES TIMEOUT 180
     ENVIRONMENT "${timing_environment};NEXORA_REQUIRE_NATIVE_BACKENDS=1")
@@ -749,6 +754,9 @@ endif()
 if(NEXORA_ENABLE_NATIVE_BACKENDS AND NEXORA_ENABLE_SLANG AND
    (WIN32 OR APPLE OR NEXORA_ENABLE_VULKAN_BACKEND))
   add_test(NAME renderer.native_timeline_gpu_driven COMMAND NexoraGPUDrivenTests --timeline-graph)
+  add_test(NAME renderer.native_queue_graph COMMAND NexoraGPUDrivenTests --queue-graph)
+  set_tests_properties(renderer.native_queue_graph PROPERTIES TIMEOUT 180
+    ENVIRONMENT "${timing_environment};NEXORA_REQUIRE_NATIVE_BACKENDS=1")
   add_test(NAME renderer.gpu_ordered_graph_gpu_driven COMMAND NexoraGPUDrivenTests --ordered-graph)
   set_tests_properties(renderer.gpu_ordered_graph_gpu_driven PROPERTIES TIMEOUT 180
     ENVIRONMENT "${timing_environment};NEXORA_REQUIRE_NATIVE_BACKENDS=1")

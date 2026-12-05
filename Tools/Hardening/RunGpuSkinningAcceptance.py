@@ -243,12 +243,29 @@ def run(args):
     if args.role == 'native':
         lifetime_native=proof('renderer.transient_lifetime_native','GRAPH_TRANSIENT_LIFETIME_NATIVE')
         require(lifetime_native == {'lists': 54, 'draws': 96, 'compared_bytes': 73728, 'allocations': 4, 'cache_hits': 4, 'logical': 64, 'reused': 56, 'physical': 2, 'conflict_fallback': 1, 'state': 1, 'pixels': 1, 'scratch': 1, 'default_off': 1, 'owner_retire': 1}, 'incomplete actual transient lifetime native pixel/state/resource proof')
+    queue_model=queue_native=queue_graph=None
+    if args.role in ['native','metal-compile']:
+        queue_model=proof('renderer.native_queue_model','RHI_NATIVE_QUEUE_MODEL')
+        require(queue_model == {'default_off': 1, 'requires_timeline': 1, 'validation_refuses': 1, 'no_emulation': 1, 'ownership_model': 1}, 'incomplete native queue default/refusal model')
+    if args.role == 'native':
+        queue_native=proof('renderer.native_queue_native','RHI_NATIVE_QUEUE')
+        queue_graph=proof('renderer.native_queue_graph','GRAPH_NATIVE_QUEUES')
+        require(queue_native['supported'] == queue_graph['supported'], 'native queue support disagreement')
+        if queue_native['supported']:
+            backend=1 if sys.platform=='win32' else 2
+            require(queue_native == dict({'supported': 1, 'lists': 96, 'graphics': 48, 'compute': 48, 'gpu_waits': 95, 'monotonic': 1, 'retired': 1, 'no_cpu_wait': 1, 'compute_idle': 1, 'private_graphics': 1, 'legacy': 1, 'teardown': 1, 'default_off': 1},backend=backend), 'incomplete actual queue timeline/prefix/lifetime proof')
+            require(queue_graph == dict({'supported': 1, 'passes': 3, 'compute': 2, 'graphics': 1, 'gpu_waits': 1, 'cpu_oracle': 1, 'raw_waw': 1, 'indirect': 1, 'no_production_readback': 1, 'no_prefix_cpu_wait': 1, 'retired': 1},backend=backend), 'incomplete actual distinct-queue compute/indirect CPU oracle')
+        else:
+            require(sys.platform!='win32' and queue_native == queue_graph == {'supported': 0, 'backend': 2, 'strict_refusal': 1, 'default_off': 1, 'no_emulation': 1}, 'missing strict Vulkan unsupported queue refusal')
     summary = {'schema_version': 1, 'source_sha': args.source_sha, 'recipe_sha256': digest(recipe_path),
                'role': args.role, 'host': sys.platform, 'link_mode': args.link_mode, 'tests': required,
                'status': 'passed_selected_current_source_profile', 'native_gpu_executed': native is not None,
                'metal_gpu_executed': False, 'metal_shader_compiled_offline': args.role == 'metal-compile',
                'metal_sdk_version': metal_sdk_version, 'physical_performance_accepted': False, 'full_v2_accepted': False,
                'native': native, 'sdk': sdk, 'shader_artifacts': shaders,
+               'native_queue_handoffs': {'model':queue_model,'native':queue_native,'graph':queue_graph,
+                   'native_gpu_executed':bool(queue_native and queue_native['supported']),'metal_device_accepted':False,'full_gfx_accepted':False,'separate_families_accepted':False,
+                   'source_sha256': {path:digest(ROOT / path) for path in ['Engine/RHI/include/Nexora/RHI/Device.h', 'Engine/RHI/include/Nexora/RHI/Types.h', 'Engine/RHI/src/DeviceFactory.cpp', 'Engine/RHI/src/VulkanDevice.cpp', 'Engine/RHI/src/D3D12Device.cpp', 'Engine/RHI/src/MetalDevice.mm', 'Engine/RHI/src/OwnedCommandQueue.h', 'Engine/RHI/CMakeLists.txt', 'Engine/Renderer/include/Nexora/Renderer/RenderGraph.h', 'Engine/Renderer/src/RenderGraph.cpp', 'Tests/Renderer/OwnedSubmissionTests.cpp', 'Tests/Renderer/DeferredRenderGraphTests.cpp', 'Tests/Renderer/CMakeLists.txt', 'Config/Modules/modules.json', 'Tools/Hardening/RunCloudAcceptance.py', 'Tools/Hardening/RunGpuSkinningAcceptance.py', 'Tests/Renderer/GPUDrivenPipelineTests.cpp']}},
                'transient_lifetimes': {'model':lifetime_model,'native':lifetime_native,
                    'native_gpu_executed':args.role=='native','metal_device_accepted':False,'full_gfx_accepted':False,
                    'source_sha256': {path:digest(ROOT / path) for path in ['Engine/RHI/include/Nexora/RHI/Device.h', 'Engine/RHI/include/Nexora/RHI/Types.h', 'Engine/RHI/src/DeviceFactory.cpp', 'Engine/RHI/src/VulkanDevice.cpp', 'Engine/RHI/src/D3D12Device.cpp', 'Engine/RHI/src/MetalDevice.mm', 'Engine/RHI/src/OwnedCommandQueue.h', 'Engine/RHI/CMakeLists.txt', 'Engine/Renderer/include/Nexora/Renderer/RenderGraph.h', 'Engine/Renderer/src/RenderGraph.cpp', 'Tests/Renderer/OwnedSubmissionTests.cpp', 'Tests/Renderer/DeferredRenderGraphTests.cpp', 'Tests/Renderer/CMakeLists.txt', 'Config/Modules/modules.json', 'Tools/Hardening/RunCloudAcceptance.py', 'Tools/Hardening/RunGpuSkinningAcceptance.py', 'Tests/Renderer/GPUDrivenPipelineTests.cpp']}},

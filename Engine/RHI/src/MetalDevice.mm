@@ -138,7 +138,9 @@ private:
   TextureSnapshot &SnapshotTexture(TextureHandle texture);
   std::unordered_map<std::uint64_t, TextureSnapshot> texture_snapshots_;
   MetalDevice &device_;
+  QueueType queue_type_{QueueType::Graphics};
   id<MTLCommandBuffer> command_buffer_{};
+  id<MTLCommandBuffer> handoff_gate_{};
   id<MTLRenderCommandEncoder> encoder_{};
   id<MTLComputeCommandEncoder> compute_encoder_{};
   bool rendering_{false};
@@ -187,6 +189,8 @@ public:
     else
       result.native_submission_timeline_support = CapabilitySupport::Unsupported;
     result.native_submission_timeline_enabled = timeline_enabled_;
+    result.native_queue_handoff_support = result.native_submission_timeline_support;
+    result.native_queue_handoffs_enabled = queue_handoffs_requested_ && timeline_enabled_;
     result.native_submission_timeline = timeline_enabled_
                                             ? NativeSubmissionTimeline::MetalSharedEvent
                                             : NativeSubmissionTimeline::None;
@@ -237,6 +241,9 @@ private:
 
   id<MTLDevice> device_{};
   id<MTLCommandQueue> queue_{};
+  id<MTLCommandQueue> compute_queue_{};
+  bool queue_handoffs_requested_{};
+  QueueType last_native_queue_{QueueType::Graphics};
   id<MTLLibrary> library_{};
   id<MTLLibrary> compute_library_{};
   bool canonical_compute_{};
@@ -264,6 +271,7 @@ private:
   struct Completion final {
     std::uint64_t value{};
     id<MTLCommandBuffer> buffer{};
+    id<MTLCommandBuffer> dependency{};
   };
   std::array<Completion, Device::MaximumOwnedSubmissions + 1> completions_{};
   detail::OwnedCommandQueue owned_commands_;
@@ -291,13 +299,25 @@ struct MetalDevice::BufferRecord final {
 MetalDevice::MetalDevice(const DeviceCreationOptions &options) {
   owned_deferred_enabled_ = options.enable_owned_deferred_submission;
   timeline_requested_ = options.enable_native_submission_timeline;
+  queue_handoffs_requested_ = options.enable_native_queue_handoffs;
   @autoreleasepool {
     device_ = MTLCreateSystemDefaultDevice();
     if (!device_)
       throw std::runtime_error("Metal has no default device");
-    queue_ = [device_ newCommandQueue];
+    queue_ =
+        queue_handoffs_requested_
+            ? [device_
+                  newCommandQueueWithMaxCommandBufferCount:2 *
+                                                           (Device::MaximumOwnedSubmissions + 1)]
+            : [device_ newCommandQueue];
     if (!queue_)
       throw std::runtime_error("Metal command queue creation failed");
+    if (queue_handoffs_requested_) {
+      compute_queue_ = [device_
+          newCommandQueueWithMaxCommandBufferCount:2 * (Device::MaximumOwnedSubmissions + 1)];
+      if (!compute_queue_ || compute_queue_ == queue_)
+        throw std::runtime_error("distinct native Metal queues were not created");
+    }
     if (@available(macOS 10.15, iOS 10.3, *))
       gpu_timing_supported_ = true;
     gpu_timing_enabled_ = options.enable_gpu_timing && gpu_timing_supported_;
@@ -682,12 +702,36 @@ std::uint64_t MetalDevice::SubmitInternal(CommandList &commands, bool wait) {
                                            [](const auto &entry) { return !entry.value; });
       Require(completion != completions_.end(), "native completion capacity exhausted");
       validated->Close();
+      const auto target_queue =
+          queue_handoffs_requested_ ? validated->queue_type_ : QueueType::Graphics;
+      id<MTLCommandBuffer> dependency = nil;
+      if (queue_handoffs_requested_ && submitted_submission_ &&
+          target_queue != last_native_queue_) {
+        dependency = validated->handoff_gate_;
+        if (!dependency)
+          throw std::runtime_error("Metal queue handoff command buffer creation failed");
+        if (@available(macOS 10.14, iOS 12.0, *))
+          [dependency encodeWaitForEvent:submission_timeline_ value:submitted_submission_];
+      }
       if (timeline_enabled_) {
         if (@available(macOS 10.14, iOS 12.0, *))
           [validated->command_buffer_ encodeSignalEvent:submission_timeline_
                                                   value:submitted_submission_ + 1];
       }
+      // Recorded work already has encoders. Commit a separate wait gate FIRST, on its destination
+      // queue; appending a wait to the recorded buffer would place it after the dependent work.
+      if (dependency) {
+        [dependency commit];
+        ++diagnostics_.native_queue_gpu_waits;
+      }
       [validated->command_buffer_ commit];
+      last_native_queue_ = target_queue;
+      if (queue_handoffs_requested_) {
+        if (target_queue == QueueType::Compute)
+          ++diagnostics_.native_compute_queue_submissions;
+        else
+          ++diagnostics_.native_graphics_queue_submissions;
+      }
       if (timeline_enabled_)
         ++diagnostics_.native_timeline_signals;
       for (const auto &entry : validated->texture_snapshots_) {
@@ -707,6 +751,8 @@ std::uint64_t MetalDevice::SubmitInternal(CommandList &commands, bool wait) {
       value = ++submitted_submission_;
       completion->value = value;
       completion->buffer = validated->command_buffer_;
+      completion->dependency = dependency;
+      validated->handoff_gate_ = nil;
     }
     if (wait) {
       {
@@ -785,10 +831,14 @@ std::uint64_t MetalDevice::PollCompletedLocked() const noexcept {
     if (at == completions_.end())
       break;
     const auto status = at->buffer.status;
-    if (status == MTLCommandBufferStatusCompleted && (!timeline_enabled_ || timeline_value >= next))
+    const auto dependency_status =
+        at->dependency ? at->dependency.status : MTLCommandBufferStatusCompleted;
+    if (status == MTLCommandBufferStatusCompleted &&
+        dependency_status == MTLCommandBufferStatusCompleted &&
+        (!timeline_enabled_ || timeline_value >= next))
       completed_submission_ = next;
     else {
-      if (status == MTLCommandBufferStatusError)
+      if (status == MTLCommandBufferStatusError || dependency_status == MTLCommandBufferStatusError)
         completion_failure_ = next;
       break;
     }
@@ -800,6 +850,7 @@ void MetalDevice::ReleaseCompletedLocked(std::uint64_t completed) {
   for (auto &entry : completions_)
     if (entry.value && entry.value <= completed) {
       entry.buffer = nil;
+      entry.dependency = nil;
       entry.value = 0;
     }
 }
@@ -888,9 +939,13 @@ void MetalDevice::WaitIdle() {
     {
       std::lock_guard lock{mutex_};
       for (const auto &entry : completions_)
-        if (entry.value && entry.buffer.status == MTLCommandBufferStatusError &&
-            (!completion_failure_ || entry.value < completion_failure_))
-          completion_failure_ = entry.value;
+        if (entry.value &&
+            (entry.buffer.status == MTLCommandBufferStatusError ||
+             (entry.dependency && entry.dependency.status == MTLCommandBufferStatusError))) {
+          failed = true;
+          if (!completion_failure_ || entry.value < completion_failure_)
+            completion_failure_ = entry.value;
+        }
       completed_submission_ = submitted_submission_;
       ReleaseCompletedLocked(completed_submission_);
     }
@@ -922,10 +977,19 @@ DeviceDiagnostics MetalDevice::Diagnostics() const noexcept {
   return result;
 }
 
-MetalCommandList::MetalCommandList(MetalDevice &device, QueueType queue) : device_(device) {
+MetalCommandList::MetalCommandList(MetalDevice &device, QueueType queue)
+    : device_(device), queue_type_(queue) {
   @autoreleasepool {
-    (void)queue;
-    command_buffer_ = [device_.queue_ commandBuffer];
+    id<MTLCommandQueue> native_queue =
+        device_.queue_handoffs_requested_ && queue == QueueType::Compute ? device_.compute_queue_
+                                                                         : device_.queue_;
+    if (device_.queue_handoffs_requested_) {
+      // Reserve the empty gate while allocating/recording, never when publishing owned work.
+      handoff_gate_ = [native_queue commandBuffer];
+      if (!handoff_gate_)
+        throw std::runtime_error("Metal queue handoff reservation failed");
+    }
+    command_buffer_ = [native_queue commandBuffer];
     if (!command_buffer_)
       throw std::runtime_error("Metal command buffer creation failed");
   }
@@ -962,6 +1026,8 @@ MetalCommandList::TextureSnapshot &MetalCommandList::SnapshotTexture(TextureHand
 }
 
 void MetalCommandList::Transition(const Barrier &barrier) {
+  if (device_.queue_handoffs_requested_ && queue_type_ == QueueType::Compute)
+    throw std::logic_error("native compute lists admit buffer compute only");
   @autoreleasepool {
     if (submitted_ || closed_)
       throw std::logic_error("cannot record a submitted command list");
@@ -1001,6 +1067,8 @@ void MetalCommandList::TransitionBuffer(const BufferBarrier &barrier) {
 }
 
 void MetalCommandList::BeginRendering(const RenderingInfo &info) {
+  if (device_.queue_handoffs_requested_ && queue_type_ == QueueType::Compute)
+    throw std::logic_error("native compute command lists cannot render");
   @autoreleasepool {
     if (submitted_ || closed_ || rendering_ || info.width == 0 || info.height == 0)
       throw std::logic_error("invalid Metal BeginRendering");
