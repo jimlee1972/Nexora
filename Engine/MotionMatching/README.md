@@ -254,4 +254,11 @@ copies a bound empty evaluator, evaluates at most512 joints and produces at most
 at most32 prior points. Clone copies bounded metadata/history, not the full table. Work allocates
 without jobs/waits/I/O/GPU or latency guarantees. Formats/module boundaries/stable C ABI are unchanged.
 [Independent observation/history and actual visible-pose character validation](../../Tests/MotionMatching/feature-observer-validation.md)
-is pending manual cloud acceptance; quality/production/physical/GPU/full V2-M8 remain open.
+passed ✅ 658 required executions at `7fcea7cb` in
+[manual Action 47515663604](https://github.com/jimlee1972/Nexora/actions/runs/47515663604), 404 regular plus 254 focused, zero selected skips/failures/errors.
+Eight CPU profiles passed observer models/limits; both regular Linux clients passed actual loaded-table
+2048 visible-pose feedback/character/physics replay and staged query/motor same-tick retry. All four
+regular profiles retained stripping and ten two-source matching/12 character graphs. GPU regressions/
+offline Metal remain separate. The [source-bound receipt](../../Tests/Hardening/motion-feature-observer-native-acceptance-2026-12-05.json) records ten
+artifact identities and 142 canonical hashes (31 observer inputs).
+Quality/production/physical/GPU/full V2-M8 remain open.

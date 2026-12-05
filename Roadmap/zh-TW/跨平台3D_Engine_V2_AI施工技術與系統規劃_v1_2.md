@@ -3170,9 +3170,13 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > GPU、品質、實機／效能與完整 Motion Matching／V2-M8 仍開放。
 
 
-> **Motion Matching 即時查詢觀測 — 待手動雲端驗收：**
+> **✅ Motion Matching 即時查詢觀測 — 雲端參考已驗收：**
 > 來源核對後擁有骨架／Layout／Schema，從實際 Local TRS／全域階層觀測產生根相對關節位置與實測速度，
 > 接上呼叫端期望軌跡。零時間／Reset 與不可倒退的觀測 tick 有明確政策；owning 查詢與獨立 Clone 可在
-> 角色／Motor 失敗時暫存後捨棄。[驗證](../../Tests/MotionMatching/feature-observer-validation.md) 選取獨立
-> 階層純量／1024 次變動觀測間隔／512 關節上限，及載入後2048次實際角色姿態回饋／物理比對。
+> 角色／Motor 失敗時暫存後捨棄。[驗證](../../Tests/MotionMatching/feature-observer-validation.md) 已於
+> `7fcea7cb` 手動 Action `47515663604` 通過658項必要執行（404一般＋254focused），零選取跳過／失敗／錯誤。
+> 八組CPU通過獨立階層純量／1024觀測間隔／512關節上限／歷史／Clone；兩組Linux client通過載入後
+> 2048次實際角色姿態回饋／物理、獨立查詢組合與暫存觀測／Motor失敗同tick重試。十份產物身分與
+> 142筆標準來源雜湊（31筆觀測輸入）已獨立核對；四組一般環境裁剪／十組雙來源Matching／十二組角色
+> graph維持，GPU回歸／離線Metal分開記錄。
 > 既有模組／格式／穩定 ABI 不變；朝向／品質、正式整合、GPU、實機／效能與完整 Motion Matching／V2-M8 仍開放。
