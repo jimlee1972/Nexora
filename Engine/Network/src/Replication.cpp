@@ -1,4 +1,4 @@
-#include "Nexora/Network/Replication.h"
+#include "Nexora/Network/InterestSnapshot.h"
 
 #include <algorithm>
 #include <array>
@@ -508,4 +508,85 @@ bool InterestManager::Contains(ConnectionID connection, NetworkEntityID entity) 
              found->second.active.end();
 }
 
+namespace {
+bool InterestPositionValid(const std::array<std::int64_t, 3> &position) noexcept {
+  return std::ranges::all_of(
+      position, [](auto value) { return value >= -1000000000LL && value <= 1000000000LL; });
+}
+class InterestSnapshot final : public IInterestProvider {
+public:
+  InterestSnapshot(std::vector<InterestEntity> entities, std::vector<InterestViewer> viewers)
+      : entities_(std::move(entities)), viewers_(std::move(viewers)) {}
+  InterestQuery Query(ConnectionID connection, std::size_t cursor,
+                      std::size_t max_work) const override {
+    if (!max_work || cursor > entities_.size())
+      return {{}, cursor, false};
+    const auto viewer = std::lower_bound(viewers_.begin(), viewers_.end(), connection,
+                                         [](const auto &v, auto id) { return v.connection < id; });
+    if (viewer == viewers_.end() || viewer->connection != connection)
+      return {{}, 0, true};
+    const auto count = std::min({max_work, std::size_t{64}, entities_.size() - cursor});
+    InterestQuery result{{}, cursor + count, cursor + count == entities_.size()};
+    result.entities.reserve(count);
+    for (std::size_t i = cursor; i < result.next_cursor; ++i)
+      if (Matches(entities_[i], *viewer))
+        result.entities.push_back(entities_[i].entity);
+    return result;
+  }
+
+private:
+  static bool Matches(const InterestEntity &e, const InterestViewer &v) noexcept {
+    if ((v.limit_zone && e.zone != v.zone) || (v.limit_team && e.team != v.team))
+      return false;
+    if ((v.include_owned && e.owner == v.connection) ||
+        std::binary_search(v.subscriptions.begin(), v.subscriptions.end(), e.entity, EntityLess))
+      return true;
+    // Each difference is at most2e9, its square at most4e18, and the3-axis sum at most12e18,
+    // strictly below UINT64_MAX. Bounds are validated before retaining this immutable snapshot.
+    std::uint64_t squared = 0;
+    for (unsigned axis = 0; axis < 3; ++axis) {
+      const auto difference = e.position[axis] - v.position[axis];
+      squared += static_cast<std::uint64_t>(difference * difference);
+    }
+    return squared <= v.radius * v.radius;
+  }
+  std::vector<InterestEntity> entities_;
+  std::vector<InterestViewer> viewers_;
+};
+} // namespace
+std::unique_ptr<IInterestProvider> CreateInterestSnapshot(std::span<const InterestEntity> entities,
+                                                          std::span<const InterestViewer> viewers) {
+  if (entities.size() > 4096 || viewers.size() > 64)
+    return {};
+  for (const auto &entity : entities)
+    if (!entity.entity.IsValid() || !InterestPositionValid(entity.position))
+      return {};
+  for (const auto &viewer : viewers) {
+    if (!viewer.connection || !InterestPositionValid(viewer.position) ||
+        viewer.radius > 2000000000ULL || viewer.subscriptions.size() > 64 ||
+        !std::ranges::all_of(viewer.subscriptions, [](auto id) { return id.IsValid(); }))
+      return {};
+  }
+  std::vector<InterestEntity> owned_entities(entities.begin(), entities.end());
+  std::vector<InterestViewer> owned_viewers(viewers.begin(), viewers.end());
+  std::sort(owned_entities.begin(), owned_entities.end(),
+            [](const auto &a, const auto &b) { return EntityLess(a.entity, b.entity); });
+  std::sort(owned_viewers.begin(), owned_viewers.end(),
+            [](const auto &a, const auto &b) { return a.connection < b.connection; });
+  if (std::adjacent_find(owned_entities.begin(), owned_entities.end(),
+                         [](const auto &a, const auto &b) {
+                           return a.entity.index == b.entity.index;
+                         }) != owned_entities.end() ||
+      std::adjacent_find(owned_viewers.begin(), owned_viewers.end(),
+                         [](const auto &a, const auto &b) {
+                           return a.connection == b.connection;
+                         }) != owned_viewers.end())
+    return {};
+  for (auto &viewer : owned_viewers) {
+    auto &ids = viewer.subscriptions;
+    std::sort(ids.begin(), ids.end(), EntityLess);
+    ids.erase(std::unique(ids.begin(), ids.end()), ids.end());
+  }
+  return std::make_unique<InterestSnapshot>(std::move(owned_entities), std::move(owned_viewers));
+}
 } // namespace nexora::network

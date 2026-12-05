@@ -115,6 +115,20 @@ add_test(NAME network.datagram_congestion_dtls_process
 set_tests_properties(network.datagram_congestion network.datagram_congestion_limits network.datagram_congestion_wire_process
   network.datagram_congestion_udp network.datagram_congestion_dtls network.datagram_congestion_udp_process network.datagram_congestion_dtls_process
   PROPERTIES TIMEOUT 50 SKIP_RETURN_CODE 77)
+add_executable(NexoraInterestSnapshotTests InterestSnapshotTests.cpp)
+target_link_libraries(NexoraInterestSnapshotTests PRIVATE Nexora::Network)
+nexora_apply_defaults(NexoraInterestSnapshotTests)
+add_test(NAME network.interest_snapshot COMMAND NexoraInterestSnapshotTests model)
+add_test(NAME network.interest_snapshot_limits COMMAND NexoraInterestSnapshotTests limits)
+add_test(NAME network.interest_snapshot_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/InterestSnapshotProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraInterestSnapshotTests>")
+add_executable(NexoraInterestSnapshotCompositionTests InterestSnapshotCompositionTests.cpp)
+target_link_libraries(NexoraInterestSnapshotCompositionTests PRIVATE Nexora::Network)
+nexora_apply_defaults(NexoraInterestSnapshotCompositionTests)
+add_test(NAME network.interest_snapshot_composition COMMAND NexoraInterestSnapshotCompositionTests)
+set_tests_properties(network.interest_snapshot network.interest_snapshot_limits
+  network.interest_snapshot_process network.interest_snapshot_composition PROPERTIES TIMEOUT 30)
 add_test(NAME build.network_integration_profiles
   COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/Tools/Build/VerifyNetworkIntegrationProfiles.py"
     --root "${PROJECT_SOURCE_DIR}" --cmake "${CMAKE_COMMAND}")

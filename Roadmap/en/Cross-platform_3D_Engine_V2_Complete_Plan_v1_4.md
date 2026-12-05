@@ -8180,3 +8180,12 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > canonical hashes(48 adaptive inputs), plus five controls and selected OpenSSL manifest/file/header
 > identities, independently verified. Focused Windows/macOS scopes are separate. Fast retransmit/
 > ECN/unreliable fairness/total-egress/production/platform/physical/full networking remain open.
+
+
+> **Owned spatial/subscription interest snapshots — cloud acceptance pending:**
+> Explicit copied immutable provider adds bounded distance, zone/team, subscription and ownership
+> candidate filtering; exact integer sphere and inspected cursor caps preserve per-connection
+> non-global/atomic scans. Four actual model/limits/independent-process/Connection-stream-dormancy
+> cases are selected in all four Linux profiles. [Validation](../../Tests/Network/interest-snapshot-validation.md)
+> awaits authorized manual acceptance. Old interfaces/module/source count/SDK/wire remain unchanged;
+> live world routing/portal/custom/accelerated index/production/platform/physical/full replication stay open.
