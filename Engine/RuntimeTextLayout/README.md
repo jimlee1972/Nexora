@@ -204,3 +204,40 @@ recipe/JUnit/SDK/font/proof identities and28 selected hashes, including all ten 
 Existing302-execution edit acceptance remains source-bound; the current presentation matrix selects
 306 cases and ten configured three-source layout graphs. Actual GPU/display/mobile/OS IME, visual
 keyboard policy, styled/rich preedit attributes, selection newline markers and complete V2-M9 stay open.
+
+## Visual caret navigation and retained native affinity
+
+`ParagraphPacket::ResolveCaret(byte, affinity)` centralizes the existing cluster-edge policy and
+returns an actual owned native stop. Invalid byte/continuation/affinity refuses. `MoveVisual(packet,
+move, extend)` supports physical Left/Right/Up/Down/LineLeft/LineRight on the current committed
+source. It uses finite, grapheme-safe native stops sorted by line/X/source byte/baseline and deduplicated
+by their complete tuple. Same-pixel distinct bytes and same-byte distinct visual edges remain separate,
+so zero-distance steps are possible. This deterministic bounded policy is not a complete platform
+keyboard/UAX caret policy; hosts map Home/End, input, focus and shortcuts themselves.
+
+The editor retains at most8192 native stops, with exact vector equality for geometry compatibility,
+and actual anchor/focus tuples. PlaceCaret retains its actual HitTest edge; shift movement preserves
+the logical anchor. Horizontal nonshift selection collapse chooses the requested visual end without
+another step. A logical caret inside a ligature first snaps to the requested exposed native edge.
+Vertical movement chooses nearest X on the adjacent line, with leftmost/lower-byte ties, preserving
+its original goal across short/empty lines. At outer lines it stays put. Physical line ends use that
+line's first/last ordered stop. Logical edits, SetSelection, Refresh, undo and committed IME clear
+retained geometry; active composition refuses navigation. Cancel preserves committed geometry.
+A changed exact stop vector resets sticky X and resolves anchor/focus from source using affinity.
+Hosts still choose the current viewport/density/layout packet; source equality is not a freshness token.
+
+Noncomposition Snapshot optionally owns the retained native focus; preedit never exports the old
+committed tuple. Presentation honors that focus only when its byte matches and the **exact tuple**
+exists in the newly shaped paragraph. Otherwise the shared resolver uses style affinity. Set
+`use_editor_caret=false` for an explicit style override. This makes clicked bidi/wrap sides render
+consistently while refusing stale geometry. Geometry cache staging allocates before publication;
+failed source, command, geometry, quota or composition admission preserves selection and cache.
+Navigation makes no TextEditBuffer or undo-history writes and retains no borrowed font/packet spans.
+C++ consumers must rebuild; stable C ABI, module/dependency and serialized formats are unchanged.
+
+[Visual navigation validation](../../Tests/RuntimeTextLayout/visual-navigation-validation.md) is pending
+manual native acceptance. The selected current recipe requires310 executions (112 client and43
+headless per link mode), including actual fonts/bidi/wrap/ligature/vertical/click/render tests and an
+independent1024-step visual-stop walk. Earlier302/306 receipts remain pinned to their tested sources.
+Physical/GPU/display/OS IME, rich preedit attributes, platform keyboard/accessibility policy and full
+V2-M9 remain open.

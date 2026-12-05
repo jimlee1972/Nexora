@@ -1,7 +1,6 @@
 #pragma once
 #include "Nexora/RuntimeTextLayout/Editor.h"
 namespace nexora::runtime::text::layout {
-enum class CaretAffinity : std::uint8_t { Upstream, Downstream };
 enum class EditDecorationKind : std::uint8_t { Selection, Composition, Caret };
 enum class EditPresentationError : std::uint8_t {
   None,
@@ -19,6 +18,7 @@ struct EditPresentationStyle final {
   std::size_t maximum_rectangles{4096};
   CaretAffinity affinity{CaretAffinity::Downstream};
   bool show_selection{true}, show_composition{true}, show_caret{true};
+  bool use_editor_caret{true}; // Retain an exact native clicked/navigated stop when still present.
 };
 struct EditDecorationRect final {
   EditDecorationKind kind{};

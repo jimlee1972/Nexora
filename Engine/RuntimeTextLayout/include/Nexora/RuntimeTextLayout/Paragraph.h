@@ -15,6 +15,7 @@ namespace nexora::runtime::text::layout {
 [[nodiscard]] NEXORA_RUNTIME_TEXT_LAYOUT_API std::array<std::uint8_t, 4>
 LayoutLibraryVersion() noexcept;
 enum class ParagraphDirection : std::uint8_t { Automatic, LeftToRight, RightToLeft };
+enum class CaretAffinity : std::uint8_t { Upstream, Downstream };
 enum class Alignment : std::uint8_t { Start, End, Left, Right, Center };
 struct FontSource final {
   std::span<const std::byte> bytes;
@@ -50,6 +51,7 @@ struct ParagraphCluster final {
 struct CaretStop final {
   std::uint32_t utf8_byte_offset{}, line{};
   float x{}, baseline_y{};
+  friend bool operator==(const CaretStop &, const CaretStop &) = default;
 };
 class NEXORA_RUNTIME_TEXT_LAYOUT_API ParagraphPacket final {
 public:
@@ -61,6 +63,9 @@ public:
   [[nodiscard]] std::span<const ParagraphCluster> Clusters() const noexcept { return clusters_; }
   [[nodiscard]] std::span<const CaretStop> Carets() const noexcept { return carets_; }
   [[nodiscard]] std::optional<CaretStop> HitTest(float x, float y) const noexcept;
+  [[nodiscard]] std::optional<CaretStop>
+  ResolveCaret(std::uint32_t byte,
+               CaretAffinity affinity = CaretAffinity::Downstream) const noexcept;
   [[nodiscard]] std::string_view Source() const noexcept { return source_; }
   [[nodiscard]] float Width() const noexcept { return width_; }
   [[nodiscard]] float Height() const noexcept { return height_; }
