@@ -101,7 +101,7 @@ def run(args):
         layer_limits=proof('runtime.v2_m8_authored_layer_limits','AUTHORED_LAYERS_LIMITS')
         require(all(layer_limits.get(k)==1 for k in ['layers16','joints512','samples1048576','metadata','commands','precision','transactional']), 'incomplete owned layer capacity/refusal proof')
     paragraph_edit_graph=proof('build.runtime_text_layout_profiles','PARAGRAPH_EDIT_PROFILES')
-    require(paragraph_edit_graph == {'graphs':10,'sources':2,'icu_private':1,'no_reverse_edges':1,'stripping':1}, 'incomplete actual paragraph editing optional graph proof')
+    require(paragraph_edit_graph == {'graphs':10,'sources':3,'icu_private':1,'no_reverse_edges':1,'stripping':1}, 'incomplete actual paragraph editing optional graph proof')
     paragraph_edit=paragraph_edit_limits=None
     if args.profile == 'client':
         paragraph_edit=proof('runtime_text.paragraph_editing','PARAGRAPH_EDIT')
@@ -110,6 +110,15 @@ def run(args):
         paragraph_edit_limits=proof('runtime_text.paragraph_editing_limits','PARAGRAPH_EDIT_LIMITS')
         require(all(paragraph_edit_limits.get(k)==1 for k in ['bytes4096','scalars1024','history64','utf8','controls','prospective_ime',
                 'foreign','transactional']), 'incomplete actual edit bound/refusal proof')
+    paragraph_view_graph=proof('build.runtime_text_layout_profiles','PARAGRAPH_EDIT_VIEW_PROFILES')
+    require(paragraph_view_graph == {'graphs':10,'sources':3,'icu_private':1,'no_reverse_edges':1,'stripping':1}, 'incomplete actual edit presentation graph proof')
+    paragraph_view=paragraph_view_limits=None
+    if args.profile == 'client':
+        paragraph_view=proof('runtime_text.paragraph_edit_view','PARAGRAPH_EDIT_VIEW')
+        require(all(paragraph_view.get(k)==1 for k in ['native_fonts','indexed_pixels','painter_order','scissor','bidi_gaps','affinity',
+                'ligature_edges','preedit_projection','source_unchanged','ownership']), 'incomplete actual edit presentation/pixel proof')
+        paragraph_view_limits=proof('runtime_text.paragraph_edit_view_limits','PARAGRAPH_EDIT_VIEW_LIMITS')
+        require(all(paragraph_view_limits.get(k)==1 for k in ['texture_ranges','styles','rectangles','native_failure','empty','clip','transactional']), 'incomplete actual presentation admission/refusal proof')
     gpu_additive_packet=None
     if args.profile == 'client':
         gpu_additive_packet=proof('gpu_skinning.additive_packet','GPU_ADDITIVE_PACKET')
@@ -121,6 +130,14 @@ def run(args):
                'tests': required, 'status': 'passed_selected_current_source_profile',
                'continuous_24h': False, 'full_v2_accepted': False,
                 'gpu_additive_packet':gpu_additive_packet,
+                'paragraph_edit_view': {'graph':paragraph_view_graph,'model':paragraph_view,'limits':paragraph_view_limits,
+                   'native_cpu_executed':args.profile=='client','physical_accepted':False,'full_m9_accepted':False,
+                   'source_sha256': {path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in [
+                       'Engine/RuntimeTextLayout/include/Nexora/RuntimeTextLayout/Presentation.h','Engine/RuntimeTextLayout/src/Presentation.cpp',
+                       'Engine/RuntimeTextLayout/include/Nexora/RuntimeTextLayout/Paragraph.h','Engine/RuntimeTextLayout/src/Paragraph.cpp',
+                       'Engine/RuntimeTextLayout/include/Nexora/RuntimeTextLayout/Editor.h','Engine/RuntimeTextLayout/src/Editor.cpp',
+                       'Engine/RuntimeTextLayout/CMakeLists.txt','Tests/RuntimeTextLayout/EditPresentationTests.cpp',
+                       'Tests/RuntimeTextLayout/CMakeLists.txt','Tools/Build/VerifyRuntimeTextLayoutProfiles.py']}},
                 'paragraph_editing': {'graph':paragraph_edit_graph,'model':paragraph_edit,'limits':paragraph_edit_limits,
                    'native_cpu_executed':args.profile=='client','physical_accepted':False,'full_m9_accepted':False,
                    'source_sha256': {path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in [

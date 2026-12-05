@@ -76,6 +76,19 @@ bool ParagraphTextEditor::Current() const noexcept {
   return buffer_.Composition() == composition_ &&
          buffer_.CompositionByteRange() == std::pair<std::size_t, std::size_t>{begin, end};
 }
+std::optional<ParagraphEditSnapshot> ParagraphTextEditor::Snapshot() const {
+  if (!Current())
+    return std::nullopt;
+  ParagraphEditSnapshot result{source_, selection_, std::nullopt};
+  if (composing_) {
+    const auto [begin, end] = std::minmax(selection_.anchor, selection_.focus);
+    result.text.replace(begin, end - begin, composition_);
+    const auto finish = begin + static_cast<std::uint32_t>(composition_.size());
+    result.preedit = ParagraphSelection{begin, finish};
+    result.selection = {finish, finish};
+  }
+  return result;
+}
 void ParagraphTextEditor::Accept(std::string text, std::vector<std::uint32_t> boundaries,
                                  std::vector<std::uint32_t> scalars, std::uint32_t caret) noexcept {
   const auto snapped = std::ranges::lower_bound(boundaries, caret);
