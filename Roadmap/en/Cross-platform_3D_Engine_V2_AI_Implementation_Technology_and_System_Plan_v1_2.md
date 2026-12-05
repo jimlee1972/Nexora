@@ -3512,11 +3512,20 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > estimation, extrapolation/prediction, historical rollback, production/platform/physical/full replication remain open.
 
 
-> **Authoritative transform view capture — cloud acceptance pending:**
-> Explicit active Play World/ServerEntityMap/local candidates now feed actual composed World TRS
-> into complete bounded Interest/NEV1 selection. Stage snapshots/typed fields before canonical owning
-> output publication; source/map/output remain unchanged on refusal or allocation exceptions.
-> Host owns identities/time/interest metadata; hierarchy is flattened with Runtime's documented
-> affine-origin/lossy-shear TRS policy. [Validation](../../Tests/Runtime/replicated-capture-validation.md)
-> awaits authorized cloud acceptance. Bridge/SDK/wires/dependencies unchanged; generic components,
-> renderer-free hosting/production/platform/physical/full replication remain open.
+> **✅ Authoritative transform view capture — Linux client reference accepted:**
+> Active Play World/ServerEntityMap/explicit local candidates feed actual hierarchy world TRS into
+> complete bounded Interest/NEV1 selection. Stage snapshots/codecs/views before nonthrowing owning
+> output replacement; refusal/allocation exceptions preserve source/map/output. Host owns identity/
+> time/interest metadata; parenting flattens using exact affine origins and documented lossy-shear TRS.
+> [Validation](../../Tests/Runtime/replicated-capture-validation.md) passed916 required executions at
+> `5549a8b7` in [manual Action 47573948211](https://github.com/jimlee1972/Nexora/actions/runs/47573948211) (662 regular+254 focused), zero selected skips/failures/errors.
+> Both client link profiles passed actual hierarchy/map/scoped/canonical/owning/generation/re-entry/
+> empty/remote World/presentation references, source/mapping/scene/candidate/selected/typed/byte/
+> provider/MAX bounds and complete allocation rollback; independent Python affine/rotation/mirror
+> IEEE754 process and real UDP/DTLS/two-process capture to remote World/midpoint retained opaque/
+> generation/stale/typed retry/loss/backpressure/epoch/MTU assertions. All four regular profiles proved
+> eight configured2-bridge-source/14-Network-source/stripping/no-reverse graphs. Ten ZIP identities
+> and290 canonical hashes(88 capture inputs), plus five controls and selected OpenSSL identities,
+> independently checked. Headless/focused Windows/macOS scopes separate; bridge/SDK/wires/dependencies
+> unchanged. Generic components/hierarchy/resources/physics authority, inferred interest coordinates,
+> scheduling, renderer-free hosting/production/platform/physical/full replication remain open.

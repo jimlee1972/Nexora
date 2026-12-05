@@ -3365,9 +3365,16 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 線格式不變；Render提交／時鐘估計／外推／預測／歷史回滾／正式環境／平台／實機／完整複製仍開放。
 
 
-> **權威Transform視圖擷取 — 待雲端驗收：**
-> 明確Active Play World／ServerEntityMap／本機候選清單把實際階層World TRS送入完整有界Interest／NEV1篩選。
-> 先準備姿態快照／具型別欄位再發布標準擁有式輸出；拒絕或配置例外不修改來源／映射／原輸出。
-> Host擁有識別／時間／Interest中繼資料；階層依既有精確仿射原點／Shear下近似TRS政策攤平。
-> [驗證](../../Tests/Runtime/replicated-capture-validation.md)待已授權雲端驗收。Bridge／SDK／線格式／相依不變；
-> 通用元件／無Renderer託管／正式環境／平台／實機／完整複製仍開放。
+> **✅ 權威Transform視圖擷取 — Linux Client參考已驗收：**
+> Active Play World／ServerEntityMap／明確本機候選把實際階層World TRS送入完整有界Interest／NEV1篩選。
+> 先準備姿態快照／Codec／視圖，再以不拋出的Move取代擁有式輸出；拒絕或配置例外不修改來源／映射／輸出。
+> Host擁有識別／時間／Interest中繼資料；階層依精確仿射原點與已記錄Shear下近似TRS政策攤平。
+> [驗證](../../Tests/Runtime/replicated-capture-validation.md)於 `5549a8b7` 手動 [Action 47573948211](https://github.com/jimlee1972/Nexora/actions/runs/47573948211) 通過916次必要執行
+> （662一般＋254Focused），必要案例零跳過／失敗／錯誤。兩組Client通過實際階層／映射／篩選／標準順序／
+> 擁有資料／世代／重新進入／空視圖／遠端World與插值、來源／映射／Scene／候選／選中／型別／位元組／
+> Provider／MAX邊界與完整配置失敗回復、獨立Python仿射／旋轉／鏡射IEEE754程序，以及真實UDP／DTLS／
+> 雙程序擷取至遠端World／中點參考，保留未知欄位／世代／舊資料／型別重試／丟包／反壓／Epoch／MTU斷言。
+> 四組一般環境均證明八組2-Bridge來源／14-Network來源／裁剪／無反向相依Graph。十份產物與290筆標準來源雜湊
+> （88筆擷取輸入）、五筆控制雜湊及實際OpenSSL身分已獨立核對。Headless／Focused Windows／macOS範圍分列。
+> Bridge／SDK／線格式／相依不變；通用元件／階層／資源／物理權威、推導Interest座標／排程、無Renderer託管／
+> 正式環境／平台／實機／完整複製仍開放。
