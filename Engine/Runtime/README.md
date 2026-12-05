@@ -1478,4 +1478,6 @@ borrows this same buffer, enforces paragraph UTF8/grapheme/source identity and b
 and stages text/caret/history together. Runtime has no ICU/layout dependency or reverse edge.
 Public C++ consumers must rebuild for the additive buffer layout; stable C ABI/serialized formats
 are unchanged. [Native range/paragraph/IME validation](../../Tests/RuntimeTextLayout/paragraph-editing-validation.md)
-is pending; full editing, actual OS IME/display/mobile and V2-M9 remain separate.
+passed ✅302 required executions at `1df33e3c` in [manual Action 47450762774](https://github.com/jimlee1972/Nexora/actions/runs/47450762774), zero selected skips/failures/errors,
+including the existing Input/UI/Localization regression in both clients. Full editing, actual
+OS IME/display/mobile and V2-M9 remain separate.

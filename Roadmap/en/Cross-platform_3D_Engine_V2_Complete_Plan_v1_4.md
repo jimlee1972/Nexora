@@ -7704,12 +7704,14 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > [contract and validation](../../Tests/Runtime/animation-transition-policy-validation.md). Recurring
 > phase windows, hierarchy/general blend/cook/editor, devices and full animation gates remain open.
 
-> **Runtime paragraph editing and IME bridge — implementation, native acceptance pending:**
+> **✅ Runtime paragraph editing and IME bridge — Linux reference accepted:**
 > Existing optional RuntimeTextLayout borrows the Runtime TextEditBuffer for actual grapheme-safe
 > selection/replacement/backspace/delete and codepoint-range IME single-undo commit/cancel. Exact
 > paragraph source identity gates native bidi/ligature/wrapped hits; source/maps/caret/history stage
 > together. Existing one-point insertion/history and no Runtime ICU/reverse edge remain. Actual
 > fonts/Unicode/IME/stale-source/teardown,512-step independent edit replay and4096-byte/1024-scalar/
-> 64-history bounds are authored;302 required manual cloud executions remain pending. See
+> 64-history bounds passed302 required cases at `1df33e3c` in manual Action `47450762774`,
+> zero selected skips/failures/errors. Four ZIP/source/recipe/JUnit/SDK/font/proof identities and25
+> selected hashes were independently verified; allfour ten actual two-source layout graphs passed. See
 > [contract and validation](../../Tests/RuntimeTextLayout/paragraph-editing-validation.md). Visual
 > affinity/selection/preedit rendering, rich styles, OS IME/devices and full V2-M9 remain open.
