@@ -9,6 +9,7 @@
 #include <limits>
 #include <new>
 #include <numbers>
+#include <source_location>
 #include <stdexcept>
 #include <string_view>
 #include <vector>
@@ -73,7 +74,11 @@ void Require(bool value, const char *message) {
   if (!value)
     throw std::runtime_error(message);
 }
-void Near(double a, double b, double tolerance = 2e-6) {
+void Near(double a, double b, double tolerance = 2e-6,
+          std::source_location where = std::source_location::current()) {
+  if (!std::isfinite(a) || !std::isfinite(b) || std::abs(a - b) >= tolerance)
+    std::cerr << "DSP sample line " << where.line() << ": actual=" << a << " expected=" << b
+              << " tolerance=" << tolerance << '\n';
   Require(std::isfinite(a) && std::isfinite(b) && std::abs(a - b) < tolerance,
           "independent DSP sample oracle");
 }
@@ -276,6 +281,9 @@ void Limits() {
   full[2] = DspDelay{280577};
   Require(!DspChain::Create(192000, full, {32, DspChain::MaximumDelayBytes}),
           "over aggregate hard quota refuses");
+  std::vector<float> maximum_block(DspChain::MaximumFrames * 2, .25F);
+  Require(maximum->Process(maximum_block) && maximum_block.size() == 8192,
+          "exact4096-frame block admitted at32-node cap");
   auto state = Chain({DspDelay{2, 1, .5F}}), reference = Chain({DspDelay{2, 1, .5F}});
   std::array<float, 2> seed{1, .5F}, seed_copy = seed;
   Require(state->Process(seed) && reference->Process(seed_copy), "seed actual delay state");
@@ -385,7 +393,7 @@ void Runtime() {
   const std::array<float, 6> original{1, 1, 1, 1, 1, 1};
   Require(owner.RegisterPcm(9, 48000, 1, original), "reload source");
   auto api = owner.Api();
-  const NexoraAudioPlayDesc desc{9, NEXORA_AUDIO_BUS_SFX, 0, 0};
+  const NexoraAudioPlayDesc desc{9, NEXORA_AUDIO_BUS_SFX, 0, 1};
   std::uint64_t voice{};
   Require(api.play(api.context, &desc, &voice) == 0, "actual core voice");
   auto branch = owner.ForkForReload();
