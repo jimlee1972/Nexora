@@ -420,6 +420,9 @@ void Runtime() {
 }
 } // namespace
 namespace audio_dsp_tests {
+void PreparationControl();
+void PreparationLimits();
+void PreparationRuntime();
 void ConvolutionSignal();
 void ConvolutionLimits();
 void ConvolutionRuntime();
@@ -439,7 +442,13 @@ void GraphRuntime();
 int main(int argc, char **argv) {
   try {
     const std::string_view mode = argc > 1 ? argv[1] : "signal";
-    if (mode == "convolution-signal")
+    if (mode == "preparation-control")
+      audio_dsp_tests::PreparationControl();
+    else if (mode == "preparation-limits")
+      audio_dsp_tests::PreparationLimits();
+    else if (mode == "preparation-runtime")
+      audio_dsp_tests::PreparationRuntime();
+    else if (mode == "convolution-signal")
       audio_dsp_tests::ConvolutionSignal();
     else if (mode == "convolution-limits")
       audio_dsp_tests::ConvolutionLimits();

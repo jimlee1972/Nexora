@@ -3009,3 +3009,13 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 四組 ZIP／source／recipe／JUnit／SDK／proof、五十三份選定雜湊與九組實際五來源／無反向相依／
 > 可選裁切圖均已獨立核對。
 > IR 串流／交叉淡化／房間 sends、HRTF／效能／實機／即時與完整 V2-M9 保持開放。
+
+
+> **Core Job DSP 圖／IR 準備 — 已備妥實作，待原生驗收：**
+> 既有可選 AudioPlayback 借用 Core JobSystem 準備複製且擁有的 DSP 圖／IR，以共用零配置
+> Inspect／Create 計畫統一准入與 footprint，最多八個在途請求、分離複製／預備額度。
+> 新請求成功接收才淘汰舊結果，取消／過期額度保留至 terminal 回收，保留64份有界終結紀錄；
+> 僅最新 Ready 在音訊擁有者執行緒明確套用，前後不推進聲部／輸出，不相容取樣率／執行緒可重試。
+> 規劃真實受閘門控制 Core worker／最新結果／取消／拆除、實際卷積 PCM 與1024次準備／套用
+> 驗收，見 [契約](../../Tests/AudioPlayback/preparation-validation.md)。六來源圖／明確 Core 邊及原生驗收待執行。
+> IR IO／交叉淡化／房間 sends、HRTF／實機／即時與完整 V2-M9 保持開放。

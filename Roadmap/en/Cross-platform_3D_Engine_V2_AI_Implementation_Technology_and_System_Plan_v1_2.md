@@ -3076,3 +3076,15 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > Four ZIP/source/recipe/JUnit/SDK/proof identities,53 selected hashes and nine actual five-source
 > optional/no-reverse/stripping graphs independently verified. IR streaming/crossfade/room sends,
 > HRTF/performance/physical/RT/full V2-M9 stay open.
+
+
+> **Core job DSP graph/IR preparation — implementation prepared, native acceptance pending:**
+> The existing optional AudioPlayback module borrows Core JobSystem for copied owning graph/IR
+> preparation, shared allocation-free Inspect/Create footprint admission, eight bounded outstanding
+> slots and separate copied/prepared reservations. New accepted requests supersede old results;
+> cancellation/stale charges last through terminal cleanup, with64 bounded receipts. Only newest
+> Ready state transfers on the audio owner thread, preserving voice/output until explicit apply;
+> incompatible rate/owner remains retryable. Planned real gated Core-worker/latest/cancel/teardown,
+> actual convolution PCM and1024 prepare/adopt replay validation: [contract](../../Tests/AudioPlayback/preparation-validation.md).
+> Six-source graphs with explicit Core edge and acceptance pending. IR IO/crossfade/room sends,
+> HRTF/physical/RT/full V2-M9 stay open.

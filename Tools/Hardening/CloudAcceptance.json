@@ -155,7 +155,10 @@
         "audio_playback.spatial_runtime",
         "audio_playback.convolution_signal",
         "audio_playback.convolution_limits",
-        "audio_playback.convolution_runtime"
+        "audio_playback.convolution_runtime",
+        "audio_playback.preparation_control",
+        "audio_playback.preparation_limits",
+        "audio_playback.preparation_runtime"
       ]
     },
     "headless": {

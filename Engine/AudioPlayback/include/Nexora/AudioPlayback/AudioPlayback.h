@@ -41,6 +41,9 @@ public:
   bool SetDsp(std::span<const DspNode> nodes, DspLimits limits = {});
   bool SetDspGraph(std::span<const DspGraphNode> nodes, std::span<const DspGraphEdge> edges,
                    DspGraphLimits limits = {});
+  // Transfer a completely prepared graph on this audio owner's construction thread. False
+  // preserves both owners (empty/mismatched rate/thread); success takes the exact state.
+  bool SetPreparedDspGraph(std::unique_ptr<DspGraph> &graph) noexcept;
   void ClearDsp() noexcept;
   void ResetDsp() noexcept;
   [[nodiscard]] std::size_t DspNodes() const noexcept;
