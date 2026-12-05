@@ -7866,7 +7866,7 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > passed370 required executions at `871185aa` in manual Action `47483695762`, zero selected
 > skips/failures/errors. Four ZIP/source/recipe/JUnit/SDK/proof identities,74 selected hashes (16 auxiliary
 > inputs) and nine actual nine-source/explicit-Core/no-reverse/stripping graphs independently verified.
-> No new SDK/module/reverse edge. HRTF/progressive streaming/aux crossfade/scene wiring,
+> No new SDK/module/reverse edge. HRTF/progressive streaming/scene wiring,
 > physical acoustic quality/performance/RT/full V2-M9 stay open.
 
 
@@ -8052,16 +8052,18 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > physics hosting, Jolt/historical rollback, non-Linux/physical/production/full V2-M6 remain open.
 
 
-> **Independent auxiliary return fades — manual cloud acceptance pending:**
+> **✅ Independent auxiliary return fades — Linux cloud reference accepted:**
 > Four prepared room returns independently interpolate same-send normalized old/new output before
 > return gain/master DSP; empty slots start from silence and master bypass remains unchanged.
 > Peak current+retiring128-node/16MiB-delay/64MiB-IR/8912896-byte-scratch bounds include retirement;
 > four fixed prefix buffers add131072bytes. Busy/invalid/quota refusal preserves prepared ownership
 > and Core Ready retry. Completed old graphs retire after mixer/sink return, including consumed
 > failed writes; reset/clear/immediate and per-slot/master independence are explicit.
-> [Validation](../../Tests/AudioPlayback/auxiliary-fade-validation.md) selects both Linux clients'
-> actual scalar/partition/silence/normalization/allocation/deletion timing, full rack overlap limits,
-> warm IR tails/failed-output phase and actual Core/VFS/WAV queued retries. Four regular profiles
-> retain nine actual nine-source/explicit-Core/no-reverse/stripping graphs; focused Windows/macOS
+> [Validation](../../Tests/AudioPlayback/auxiliary-fade-validation.md) passed678 required executions at `107fb2a5` in manual Action `47528971523`
+> (424 regular+254 focused), zero selected skips/failures/errors. Both Linux clients passed actual scalar/
+> bit-exact partitions/silence/normalization/allocation/deferred-deletion, full node/scratch/delay/IR
+> overlap quotas, warm tails/failed-output phase and actual Core/VFS/WAV queued retries. Four regular
+> profiles retained nine actual nine-source/explicit-Core/no-reverse/stripping graphs. Ten artifact
+> identities and187 canonical source hashes(28 fade inputs), plus five control hashes, independently verified; focused Windows/macOS
 > regressions do not execute this owner. No module/SDK/C/Zig wire change; device/production acoustic
 > quality/realtime/scene integration/full V2-M9 remain open.
