@@ -720,11 +720,16 @@ target_link_libraries(NexoraDeferredRenderGraphTests PRIVATE Nexora::Renderer)
 nexora_apply_defaults(NexoraDeferredRenderGraphTests)
 add_test(NAME renderer.owned_graph_model COMMAND NexoraDeferredRenderGraphTests)
 add_test(NAME renderer.gpu_ordered_graph_model COMMAND NexoraDeferredRenderGraphTests --ordered-model)
+add_test(NAME renderer.texture_pool_model COMMAND NexoraDeferredRenderGraphTests --pool-model)
+set_tests_properties(renderer.texture_pool_model PROPERTIES TIMEOUT 120)
 set_tests_properties(renderer.gpu_ordered_graph_model PROPERTIES TIMEOUT 120)
 set_tests_properties(renderer.owned_graph_model PROPERTIES TIMEOUT 120)
 if(NEXORA_ENABLE_NATIVE_BACKENDS AND NEXORA_ENABLE_SLANG AND
    (WIN32 OR APPLE OR NEXORA_ENABLE_VULKAN_BACKEND))
   add_dependencies(NexoraDeferredRenderGraphTests ${NEXORA_SLANG_ARTIFACT_TARGET})
+  add_test(NAME renderer.texture_pool_native COMMAND NexoraDeferredRenderGraphTests --pool)
+  set_tests_properties(renderer.texture_pool_native PROPERTIES TIMEOUT 180
+    ENVIRONMENT "${timing_environment};NEXORA_REQUIRE_NATIVE_BACKENDS=1")
   add_test(NAME renderer.gpu_ordered_graph_native COMMAND NexoraDeferredRenderGraphTests --ordered)
   set_tests_properties(renderer.gpu_ordered_graph_native PROPERTIES TIMEOUT 180
     ENVIRONMENT "${timing_environment};NEXORA_REQUIRE_NATIVE_BACKENDS=1")

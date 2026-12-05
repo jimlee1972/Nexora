@@ -48,7 +48,9 @@
         "renderer.native_timeline_gpu_driven",
         "renderer.gpu_ordered_graph_model",
         "renderer.gpu_ordered_graph_native",
-        "renderer.gpu_ordered_graph_gpu_driven"
+        "renderer.gpu_ordered_graph_gpu_driven",
+        "renderer.texture_pool_model",
+        "renderer.texture_pool_native"
       ]
     },
     "metal-compile": {
@@ -77,7 +79,8 @@
         "renderer.graph_buffer_dependencies",
         "gpu_skinning.additive_packet",
         "renderer.native_timeline_model",
-        "renderer.gpu_ordered_graph_model"
+        "renderer.gpu_ordered_graph_model",
+        "renderer.texture_pool_model"
       ]
     }
   }
