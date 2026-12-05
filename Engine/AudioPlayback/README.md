@@ -353,3 +353,59 @@ passed ✅340 required executions at `afaa251b` in [manual Action 47471545631](h
 skips/failures/errors. The [source-bound receipt](../../Tests/Hardening/audio-spatial-native-acceptance-2026-12-05.json) retains four verified
 ZIP/source/recipe/JUnit/SDK/proof identities and50 selected hashes, including12 spatial inputs and
 nine actual four-source optional/no-reverse/stripping graphs.
+
+
+## Prepared zero-latency impulse convolution
+
+`DspConvolution` extends the existing serial/DAG node variant with an owning mono or independent
+stereo impulse response. All C++ DSP consumers rebuild; existing variant alternatives/parameter
+numeric values and C/Zig service tables retain their meanings. The optional module has five sources,
+including private `Convolution.h/.cpp`; no new SDK/module or reverse dependency is introduced.
+
+Creation requires exact IR sample_rate==processor rate (8000..192000), channels1 or2, a nonempty
+complete interleaved impulse of1..65536 frames, every finite coefficient in[-16,16], wet in0..1.
+There is no implicit rate conversion, IR normalization, file IO or true cross-channel2×2 convolution.
+Mono coefficients apply independently to both input channels; stereo IR channels remain independent.
+The prepared owner copies the first64 taps and transforms the remaining64-frame partitions into
+128-point complex-double spectra; it retains no caller vector/span. Allocations/preparation can throw
+without publishing a replacement. Later source edits/destruction cannot change prepared response.
+
+Each sample combines a direct head FIR with the already prepared tail output at that sample index.
+A completed64-frame input interval computes the next tail interval via a frequency-domain delay
+line, fixed radix-2 FFT, inverse FFT and overlap-add. The tail's authored64-frame offset absorbs the
+FFT block interval, so there is zero added algorithmic latency, including nonaligned/arbitrary
+1..4096-frame Process/Pump calls. External block partitioning does not change arithmetic scheduling.
+No Process allocation, locks, file/device IO or lazy plan creation occurs. All state/plan/work buffers
+are prepared; Reset clears direct/input/spectral/overlap history while preserving IR/FFT plan.
+
+`maximum_convolution_bytes` appends to both DspLimits and DspGraphLimits: default16MiB, absolute64MiB,
+aggregate across all nodes. Zero disables convolution while permitting existing nodes. Admission
+checks all metadata and aggregate budgets before prepared state/workspace allocation. Payload is
+P×128×(channels+2)×sizeof(complex<double>)+10368 bytes on the accepted Linux reference, where
+P=ceil(max(IR_frames-64,0)/64). The fixed10368 includes five128-double arrays, two128-complex
+work arrays,64-complex twiddles and128-byte reversal entries. Maximum stereo response uses8390784
+bytes, mono6295680. This accounts for prepared buffer payload, excluding bounded node/vector/object/
+allocator metadata and caller-owned config storage. Delay and graph/chain scratch budgets remain
+separate. `ConvolutionBytes()` and AudioPlayback `DspConvolutionBytes()` expose the admitted payload;
+no hidden automatic IR cache exists. Existing node/edge/cycle/reachability and frame limits apply.
+
+Wet output is input×(1-wet)+convolution×wet, then the shared per-node±1e6 saturation/tiny flush;
+only the final processor output clips to[-1,1]. Tail spectra/overlap use double intermediates with
+bounded inputs/coefficients, preserving cancellation until the whole convolution result. This is
+not an unbounded linear-overdrive claim. At wet0 history still advances, so later wet control can
+reveal the appropriate existing tail. Post-voice completion tail pumping does not retain PCM assets.
+
+Appended `ConvolutionWet` controls use the existing0..1 step/ramp/interruption/cancel/reset machinery,
+with canonical node ID/to=0 and exact kind validation. DelayWet remains delay-only. Timeline accepts
+ConvolutionWet bindings through the existing sampled player, retaining one curve authority. Reset
+restores authored wet and clears the entire convolution history; cancel holds current wet without
+clearing history. Shared DAG fanout executes one convolution state once. Successful replacement/clear
+retires owned IR/history; invalid graphs/IR/budgets preserve the old owner and voices. Consumed failed
+sink intervals advance tail phase once and never replay on reopen, with existing MixedFrames versus
+successful SubmittedFrames behavior. Sinks must not throw/reenter. Calls/destruction remain serialized
+owner-loop work; only prepared processing has the allocation/lock/IO-free contract.
+
+IR asset cooking/streaming, live IR crossfade, room-derived reverb sends, HRTF datasets/interpolation,
+SIMD/longer/nonuniform FFT performance, physical audio quality, realtime scheduling and full V2-M9
+remain open. [Convolution validation](../../Tests/AudioPlayback/convolution-validation.md) is pending
+manual native acceptance; no local native configure/build/CTest executed.

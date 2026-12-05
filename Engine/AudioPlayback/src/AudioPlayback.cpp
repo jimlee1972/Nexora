@@ -274,6 +274,10 @@ std::size_t AudioPlayback::DspDelayBytes() const noexcept {
   const auto &s = *implementation_;
   return s.graph ? s.graph->DelayBytes() : s.dsp ? s.dsp->DelayBytes() : 0;
 }
+std::size_t AudioPlayback::DspConvolutionBytes() const noexcept {
+  const auto &s = *implementation_;
+  return s.graph ? s.graph->ConvolutionBytes() : s.dsp ? s.dsp->ConvolutionBytes() : 0;
+}
 std::size_t AudioPlayback::DspEdges() const noexcept {
   return implementation_->graph ? implementation_->graph->EdgeCount() : 0;
 }

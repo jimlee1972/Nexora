@@ -7799,3 +7799,14 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > Four ZIP/source/recipe/JUnit/SDK/proof identities,50 selected hashes and nine actual four-source
 > optional/no-reverse/stripping graphs independently verified. HRTF/convolution/geometric occlusion,
 > high-quality resampling/smoothing, multilistener/device clocks, physical/RT and full V2-M9 stay open.
+
+
+> **Zero-latency partitioned impulse convolution — implementation prepared, native acceptance pending:**
+> Existing serial/DAG DSP prepares copied exact-rate mono/independent-stereo1..65536-frame responses,
+> a64-tap direct head and128-point uniformly partitioned FFT tail. Arbitrary block sizes retain zero
+> added latency; aggregate16MiB-default/64MiB-max buffer payload is distinct from delay/scratch.
+> ConvolutionWet reuses step/ramp/cancel/reset and Runtime Timeline controls; owning replacement,
+> shared fanout, post-voice tails and failed-output/no-replay retain existing authority. Planned native
+> scalar FIR, FFT boundary/maximum response,1024 allocation replay and actual PCM/Timeline/failure
+> validation: [contract](../../Tests/AudioPlayback/convolution-validation.md). Five-source optional graphs
+> and acceptance pending. IR streaming/crossfade/room sends, HRTF/performance/physical/RT/full V2-M9 stay open.
