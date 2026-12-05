@@ -1397,3 +1397,12 @@ SPIR-V、Metal 編譯配方與可攜語法檢查通過。先前磁碟滿載的�
 > 兩組 macOS 編譯／離線 shader 已通過。十組 ZIP／source／recipes／JUnit／SDK／shader／proof
 > 與一百零六份選定雜湊（十七份共用輸入）已獨立核對；來源綁定 receipt 保留原始證據。
 > 獨立 Queue／family／GPU 等待／Aliasing、完整平行／效能與實機 gate 維持開放。
+
+
+> **依完成權杖回收的暫存紋理池 — 已實作，待原生驗收：**
+> 可選 deferred-only、owner thread 紋理池，依尺寸／格式精確重用 RGBA8／BGRA8，限制六十四張與邏輯位元組。
+> 首次 Graphics RenderTarget 寫入替換內容，依已保存的原生狀態修正本次執行的首次 barrier。
+> GPU 完成且 owner 回收命令後才歸還 lease；facade 提前銷毀、容量拒絕、失敗丟棄／排空失敗隔離與僅清理
+> 閒置資源的 Trim 保留生命週期。預設配置不變。模型與原生重複影格像素／快取／狀態
+> [驗證](../../Tests/Renderer/texture-pool-validation.md) 待手動 Action。
+> 不宣稱 heap Aliasing、獨立 Queue／family／GPU 等待、完整平行／效能或實機驗收。

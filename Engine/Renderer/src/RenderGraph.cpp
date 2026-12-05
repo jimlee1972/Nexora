@@ -2,11 +2,13 @@
 #include "Nexora/Core/Diagnostics.h"
 
 #include <algorithm>
+#include <array>
 #include <exception>
 #include <limits>
 #include <optional>
 #include <queue>
 #include <stdexcept>
+#include <thread>
 #include <unordered_set>
 
 namespace nexora::renderer {
@@ -15,6 +17,151 @@ std::uint64_t EdgeKey(std::size_t before, std::size_t after) {
   return (static_cast<std::uint64_t>(before) << 32U) | static_cast<std::uint64_t>(after);
 }
 } // namespace
+
+struct RenderGraphTexturePool::State final {
+  static constexpr std::size_t Capacity = 64;
+  struct Entry final {
+    rhi::TextureHandle handle;
+    std::uint32_t width{}, height{};
+    rhi::TextureFormat format{};
+    rhi::ResourceState state{rhi::ResourceState::Undefined};
+    rhi::QueueType queue{rhi::QueueType::Graphics};
+    bool leased{}, quarantined{};
+    std::uint64_t Bytes() const { return std::uint64_t(width) * height * 4; }
+  };
+  rhi::Device &device;
+  Limits limits;
+  const std::thread::id owner{std::this_thread::get_id()};
+  std::array<Entry, Capacity> entries{};
+  std::uint64_t bytes{}, created{}, hits{}, returned{}, discarded{};
+  bool closed{};
+  State(rhi::Device &d, Limits l) : device(d), limits(l) {
+    if (!l.maximum_textures || l.maximum_textures > Capacity || !l.maximum_bytes ||
+        l.maximum_bytes > 256U * 1024U * 1024U)
+      throw std::invalid_argument("invalid graph texture pool limits");
+  }
+  void CheckThread() const {
+    if (std::this_thread::get_id() != owner)
+      throw std::logic_error("graph texture pool requires its owner thread");
+  }
+  static void Validate(const rhi::TextureDescriptor &d) {
+    if (!d.width || !d.height || d.width > 16384 || d.height > 16384 ||
+        (d.format != rhi::TextureFormat::Rgba8Unorm &&
+         d.format != rhi::TextureFormat::Bgra8Unorm) ||
+        d.initial_state != rhi::ResourceState::Undefined)
+      throw std::invalid_argument("unsupported pooled transient descriptor");
+  }
+  bool Contains(rhi::TextureHandle handle) const {
+    return std::ranges::any_of(
+        entries, [&](const auto &e) { return e.handle.IsValid() && e.handle == handle; });
+  }
+  std::size_t Acquire(const rhi::TextureDescriptor &d) {
+    CheckThread();
+    Validate(d);
+    if (closed)
+      throw std::logic_error("graph texture pool closed");
+    for (std::size_t i = 0; i < entries.size(); ++i) {
+      auto &e = entries[i];
+      if (e.handle.IsValid() && !e.leased && e.width == d.width && e.height == d.height &&
+          e.format == d.format) {
+        e.leased = true;
+        ++hits;
+        return i;
+      }
+    }
+    const auto size = std::uint64_t(d.width) * d.height * 4;
+    const auto residents =
+        std::ranges::count_if(entries, [](const auto &e) { return e.handle.IsValid(); });
+    if (static_cast<std::size_t>(residents) >= limits.maximum_textures ||
+        size > limits.maximum_bytes - bytes)
+      throw std::length_error("graph texture pool capacity exhausted");
+    for (std::size_t i = 0; i < entries.size(); ++i)
+      if (!entries[i].handle.IsValid()) {
+        const auto handle = device.CreateTexture(d);
+        if (!handle.IsValid())
+          throw std::runtime_error("graph texture pool received invalid native texture");
+        entries[i] = {handle, d.width, d.height, d.format};
+        entries[i].leased = true;
+        bytes += size;
+        ++created;
+        return i;
+      }
+    throw std::logic_error("graph texture pool slot accounting");
+  }
+  void Destroy(std::size_t index) {
+    auto &e = entries[index];
+    device.DestroyTexture(e.handle); // Commit accounting only after successful native destruction.
+    bytes -= e.Bytes();
+    e = {};
+    ++discarded;
+  }
+  void Return(std::size_t index, rhi::ResourceState final_state, rhi::QueueType final_queue,
+              bool reusable) {
+    CheckThread();
+    auto &e = entries.at(index);
+    if (!e.handle.IsValid() || !e.leased || e.quarantined)
+      throw std::logic_error("invalid graph texture lease return");
+    if (closed || !reusable)
+      Destroy(index);
+    else {
+      e.state = final_state;
+      e.queue = final_queue;
+      e.leased = false;
+    }
+    ++returned;
+  }
+  std::size_t Trim() {
+    CheckThread();
+    std::size_t count{};
+    for (std::size_t i = 0; i < entries.size(); ++i)
+      if (entries[i].handle.IsValid() && !entries[i].leased) {
+        Destroy(i);
+        ++count;
+      }
+    return count;
+  }
+  ~State() {
+    if (owner == std::this_thread::get_id())
+      for (std::size_t i = 0; i < entries.size(); ++i)
+        if (entries[i].handle.IsValid() && !entries[i].leased)
+          try {
+            Destroy(i);
+          } catch (...) {
+            // Native device ownership retains failed destruction; never retry leased resources.
+          }
+  }
+};
+RenderGraphTexturePool::RenderGraphTexturePool(rhi::Device &device)
+    : RenderGraphTexturePool(device, Limits{}) {}
+RenderGraphTexturePool::RenderGraphTexturePool(rhi::Device &device, Limits limits)
+    : state_(std::make_shared<State>(device, limits)) {}
+RenderGraphTexturePool::~RenderGraphTexturePool() {
+  if (state_->owner == std::this_thread::get_id()) {
+    state_->closed = true;
+    try {
+      (void)state_->Trim();
+    } catch (...) {
+    }
+  }
+}
+RenderGraphTexturePool::Statistics RenderGraphTexturePool::GetStatistics() const {
+  state_->CheckThread();
+  Statistics s;
+  s.resident_bytes = state_->bytes;
+  s.created_textures = state_->created;
+  s.cache_hits = state_->hits;
+  s.returned_textures = state_->returned;
+  s.discarded_textures = state_->discarded;
+  for (const auto &e : state_->entries)
+    if (e.handle.IsValid()) {
+      ++s.resident_textures;
+      s.leased_textures += e.leased;
+      s.cached_textures += !e.leased;
+      s.quarantined_textures += e.quarantined;
+    }
+  return s;
+}
+std::size_t RenderGraphTexturePool::Trim() { return state_->Trim(); }
 
 GraphBuffer RenderGraph::ImportBuffer(rhi::BufferHandle buffer, rhi::BufferAccess initial_access,
                                       rhi::QueueType initial_queue) {
@@ -256,25 +403,42 @@ const char *RenderGraphCancelled::what() const noexcept {
 struct RenderGraphExecution::Implementation final {
   rhi::Device *device;
   std::vector<rhi::TextureHandle> transients;
+  std::shared_ptr<RenderGraphTexturePool::State> pool;
+  std::vector<std::size_t> pool_slots;
+  std::vector<rhi::ResourceState> final_states;
+  std::vector<rhi::QueueType> final_queues;
   std::uint64_t completion{};
-  bool released{};
-  Implementation(rhi::Device &owner, std::size_t texture_slots)
-      : device(&owner), transients(texture_slots) {}
+  bool released{}, reusable{};
+  Implementation(rhi::Device &owner, std::size_t texture_slots,
+                 std::shared_ptr<RenderGraphTexturePool::State> pooled = {})
+      : device(&owner), transients(texture_slots), pool(std::move(pooled)),
+        pool_slots(pool ? texture_slots : 0, RenderGraphTexturePool::State::Capacity),
+        final_states(pool ? texture_slots : 0), final_queues(pool ? texture_slots : 0) {}
   void ReleaseTextures() {
-    for (auto &texture : transients)
+    for (std::size_t i = 0; i < transients.size(); ++i) {
+      auto &texture = transients[i];
       if (texture.IsValid()) {
-        device->DestroyTexture(texture);
+        if (pool && pool_slots[i] != RenderGraphTexturePool::State::Capacity)
+          pool->Return(pool_slots[i], final_states[i], final_queues[i], reusable);
+        else
+          device->DestroyTexture(texture);
         texture = {};
       }
+    }
     released = true;
+    pool.reset();
     device = nullptr;
   }
   bool Ready() const noexcept {
+    if (!released && pool && pool->owner != std::this_thread::get_id())
+      return false;
     return released || !completion || device->CompletedSubmissionValue() >= completion;
   }
   bool Collect() {
     if (released)
       return true;
+    if (pool)
+      pool->CheckThread();
     if (!Ready())
       return false;
     device->CollectCompletedSubmissions();
@@ -284,6 +448,8 @@ struct RenderGraphExecution::Implementation final {
   void Wait() {
     if (released)
       return;
+    if (pool)
+      pool->CheckThread();
     if (completion)
       device->WaitForSubmission(completion);
     device->CollectCompletedSubmissions();
@@ -292,6 +458,8 @@ struct RenderGraphExecution::Implementation final {
   ~Implementation() {
     if (released)
       return;
+    if (pool && pool->owner != std::this_thread::get_id())
+      return; // Contract violation: keep leased native resources pinned, never drain off-thread.
     try {
       Wait();
     } catch (...) {
@@ -301,6 +469,10 @@ struct RenderGraphExecution::Implementation final {
       } catch (...) {
         // A failed drain cannot authorize destruction of in-flight textures. Native device
         // ownership retains them until host device-loss teardown; recovery is a separate scope.
+        if (pool && pool->owner == std::this_thread::get_id())
+          for (std::size_t i = 0; i < transients.size(); ++i)
+            if (transients[i].IsValid() && pool_slots[i] != RenderGraphTexturePool::State::Capacity)
+              pool->entries[pool_slots[i]].quarantined = true;
       }
     }
   }
@@ -364,6 +536,27 @@ RenderGraphExecution RenderGraph::ExecuteImpl(rhi::Device &device, const Executi
         }))
       throw std::invalid_argument("GPU ordered graph requires admitted Graphics/Compute queues");
   }
+  const auto pool = options.transient_pool ? options.transient_pool->state_ : nullptr;
+  if (pool) {
+    pool->CheckThread();
+    if (!deferred_submission || &pool->device != &device)
+      throw std::invalid_argument("graph texture pool requires deferred execution on its device");
+    for (std::size_t i = 0; i < textures_.size(); ++i) {
+      const auto &texture = textures_[i];
+      if (!texture.transient) {
+        if (pool->Contains(texture.imported))
+          throw std::invalid_argument("pooled texture cannot also be imported");
+      } else if (texture.first_use != std::numeric_limits<std::size_t>::max()) {
+        RenderGraphTexturePool::State::Validate(texture.descriptor);
+        const auto &first = passes_[execution_order_[texture.first_use]];
+        if (first.queue != rhi::QueueType::Graphics ||
+            std::ranges::none_of(first.writes, [i](const auto &use) {
+              return use.texture.id == i && use.state == rhi::ResourceState::RenderTarget;
+            }))
+          throw std::invalid_argument("pooled texture requires first Graphics RenderTarget write");
+      }
+    }
+  }
   statistics_.submitted_pass_count = 0;
   statistics_.deferred_pass_count = 0;
   statistics_.completed_pass_count = 0;
@@ -387,8 +580,10 @@ RenderGraphExecution RenderGraph::ExecuteImpl(rhi::Device &device, const Executi
   // Reserve the resource owner before native allocations or queue acceptance.
   auto deferred =
       deferred_submission
-          ? std::make_unique<RenderGraphExecution::Implementation>(device, textures_.size())
+          ? std::make_unique<RenderGraphExecution::Implementation>(device, textures_.size(), pool)
           : nullptr;
+  auto pooled_barriers = pool ? texture_barriers_ : decltype(texture_barriers_){};
+  const auto &execution_barriers = pool ? pooled_barriers : texture_barriers_;
   std::vector<rhi::TextureHandle> handles(textures_.size());
   const auto release_transients = [&] {
     if (deferred) {
@@ -405,9 +600,39 @@ RenderGraphExecution RenderGraph::ExecuteImpl(rhi::Device &device, const Executi
       // An unused transient has no lifetime and must not consume a GPU allocation.
       if (textures_[index].transient &&
           textures_[index].first_use != std::numeric_limits<std::size_t>::max()) {
-        handles[index] = device.CreateTexture(textures_[index].descriptor);
-        if (deferred)
-          deferred->transients[index] = handles[index];
+        if (pool) {
+          const auto slot = pool->Acquire(textures_[index].descriptor);
+          const auto &entry = pool->entries[slot];
+          handles[index] = entry.handle;
+          deferred->transients[index] = entry.handle;
+          deferred->pool_slots[index] = slot;
+          const auto first_pass = execution_order_[textures_[index].first_use];
+          auto &barriers = pooled_barriers[first_pass];
+          const auto barrier = std::ranges::find_if(
+              barriers, [index](const auto &b) { return b.texture.id == index; });
+          if (barrier == barriers.end())
+            throw std::logic_error("pooled first-write transition missing");
+          barrier->before = entry.state;
+          barrier->source_queue = entry.queue;
+          if (barrier->before == barrier->after &&
+              barrier->source_queue == barrier->destination_queue)
+            barriers.erase(barrier);
+          for (const auto pass_index : execution_order_) {
+            const auto &pass = passes_[pass_index];
+            const auto final = [&](const auto &use) {
+              if (use.texture.id == index) {
+                deferred->final_states[index] = use.state;
+                deferred->final_queues[index] = pass.queue;
+              }
+            };
+            std::ranges::for_each(pass.reads, final);
+            std::ranges::for_each(pass.writes, final);
+          }
+        } else {
+          handles[index] = device.CreateTexture(textures_[index].descriptor);
+          if (deferred)
+            deferred->transients[index] = handles[index];
+        }
       } else if (!textures_[index].transient) {
         handles[index] = textures_[index].imported;
       }
@@ -422,7 +647,7 @@ RenderGraphExecution RenderGraph::ExecuteImpl(rhi::Device &device, const Executi
     };
     const auto record = [&](std::size_t index, Recorded &result) {
       core::DiagnosticScope diagnostic_scope(passes_[index].name);
-      for (const auto &barrier : texture_barriers_[index]) {
+      for (const auto &barrier : execution_barriers[index]) {
         result.commands->Transition({handles[barrier.texture.id], barrier.before, barrier.after,
                                      barrier.source_queue, barrier.destination_queue});
         ++result.texture_barriers;
@@ -630,8 +855,10 @@ RenderGraphExecution RenderGraph::ExecuteImpl(rhi::Device &device, const Executi
       }
       order = end;
     }
-    if (deferred)
+    if (deferred) {
+      deferred->reusable = true;
       return RenderGraphExecution(std::move(deferred));
+    }
     device.WaitIdle();
     release_transients();
     return {};

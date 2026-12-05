@@ -229,12 +229,22 @@ def run(args):
         require(ordered_native == {'lists': 72, 'draws': 144, 'compared_bytes': 24576, 'no_prefix_wait': 1, 'serial_parallel': 1, 'actual_pixels': 1, 'graph_teardown': 1, 'transient_release': 1, 'default_sync': 1}, 'incomplete actual GPU ordered graph native')
         ordered_gpu_driven=proof('renderer.gpu_ordered_graph_gpu_driven','GRAPH_GPU_ORDERED_GPU_DRIVEN')
         require(ordered_gpu_driven == {'passes': 3, 'dispatches': 2, 'indirect': 1, 'cpu_oracle': 1, 'raw_waw': 1, 'logical_handoff': 1, 'no_production_readback': 1, 'no_prefix_wait': 1}, 'incomplete actual GPU ordered graph gpu_driven')
+    pool_model=pool_native=None
+    if args.role in ['native','metal-compile']:
+        pool_model=proof('renderer.texture_pool_model','GRAPH_TEXTURE_POOL_MODEL')
+        require(pool_model == {'cap64': 1, 'bytes': 1, 'exact_key': 1, 'pending_lease': 1, 'collect': 1, 'thread': 1, 'facade': 1, 'trim_retry': 1, 'errors': 1, 'quarantine': 1, 'admission': 1}, 'incomplete completed texture lease model')
+    if args.role == 'native':
+        pool_native=proof('renderer.texture_pool_native','GRAPH_TEXTURE_POOL_NATIVE')
+        require(pool_native == {'lists': 192, 'draws': 48, 'compared_bytes': 65536, 'allocations': 8, 'cache_hits': 56, 'states': 1, 'frame_pixels': 1, 'owner_collect': 1, 'trim': 1, 'no_prefix_wait': 1, 'default_off': 1}, 'incomplete actual pooled native pixels/lifetimes')
     summary = {'schema_version': 1, 'source_sha': args.source_sha, 'recipe_sha256': digest(recipe_path),
                'role': args.role, 'host': sys.platform, 'link_mode': args.link_mode, 'tests': required,
                'status': 'passed_selected_current_source_profile', 'native_gpu_executed': native is not None,
                'metal_gpu_executed': False, 'metal_shader_compiled_offline': args.role == 'metal-compile',
                'metal_sdk_version': metal_sdk_version, 'physical_performance_accepted': False, 'full_v2_accepted': False,
                'native': native, 'sdk': sdk, 'shader_artifacts': shaders,
+               'texture_pool': {'model':pool_model,'native':pool_native,
+                   'native_gpu_executed':args.role=='native','metal_device_accepted':False,'full_gfx_accepted':False,
+                   'source_sha256': {path:digest(ROOT / path) for path in ['Engine/RHI/include/Nexora/RHI/Device.h', 'Engine/RHI/include/Nexora/RHI/Types.h', 'Engine/RHI/src/DeviceFactory.cpp', 'Engine/RHI/src/VulkanDevice.cpp', 'Engine/RHI/src/D3D12Device.cpp', 'Engine/RHI/src/MetalDevice.mm', 'Engine/RHI/src/OwnedCommandQueue.h', 'Engine/RHI/CMakeLists.txt', 'Engine/Renderer/include/Nexora/Renderer/RenderGraph.h', 'Engine/Renderer/src/RenderGraph.cpp', 'Tests/Renderer/OwnedSubmissionTests.cpp', 'Tests/Renderer/DeferredRenderGraphTests.cpp', 'Tests/Renderer/CMakeLists.txt', 'Config/Modules/modules.json', 'Tools/Hardening/RunCloudAcceptance.py', 'Tools/Hardening/RunGpuSkinningAcceptance.py', 'Tests/Renderer/GPUDrivenPipelineTests.cpp']}},
                'gpu_ordered_graph': {'model':ordered_model,'native':ordered_native,'gpu_driven':ordered_gpu_driven,
                    'native_gpu_executed':args.role=='native','metal_device_accepted':False,'full_gfx_accepted':False,
                    'source_sha256': {path:digest(ROOT / path) for path in ['Engine/RHI/include/Nexora/RHI/Device.h', 'Engine/RHI/include/Nexora/RHI/Types.h', 'Engine/RHI/src/DeviceFactory.cpp', 'Engine/RHI/src/VulkanDevice.cpp', 'Engine/RHI/src/D3D12Device.cpp', 'Engine/RHI/src/MetalDevice.mm', 'Engine/RHI/src/OwnedCommandQueue.h', 'Engine/RHI/CMakeLists.txt', 'Engine/Renderer/include/Nexora/Renderer/RenderGraph.h', 'Engine/Renderer/src/RenderGraph.cpp', 'Tests/Renderer/OwnedSubmissionTests.cpp', 'Tests/Renderer/DeferredRenderGraphTests.cpp', 'Tests/Renderer/CMakeLists.txt', 'Config/Modules/modules.json', 'Tools/Hardening/RunCloudAcceptance.py', 'Tools/Hardening/RunGpuSkinningAcceptance.py', 'Tests/Renderer/GPUDrivenPipelineTests.cpp']}},

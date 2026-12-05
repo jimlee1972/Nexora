@@ -1531,3 +1531,13 @@ The deployment-isolation correction passes full Development224/224,zero failures
 > selected canonical source hashes, including17 shared inputs, independently verified;
 > [validation](../../Tests/Renderer/gpu-ordered-graph-validation.md) preserves the source-bound receipt.
 > Separate queues/families/GPU waits/aliasing, full parallel/performance and physical gates stay open.
+
+
+> **Completion-aware transient texture pool — implemented, native acceptance pending:**
+> Optional deferred-only owner-thread pool retains exact RGBA8/BGRA8 allocations under64-texture/
+> logical-byte quotas. A first Graphics RenderTarget write replaces contents; reused native state
+> patches execution-local first barriers. GPU completion plus owner command collection returns leases;
+> facade teardown, capacity refusal, failure discard/failed-drain quarantine and explicit idle-only
+> Trim preserve lifetime. Default allocations remain unchanged. Model and actual native repeated-frame
+> pixel/cache/state [validation](../../Tests/Renderer/texture-pool-validation.md) awaits manual Action.
+> No heap aliasing, separate queue/family/GPU wait, full parallel/performance or physical acceptance.

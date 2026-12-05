@@ -58,6 +58,36 @@ public:
   [[nodiscard]] NEXORA_RENDERER_API const char *what() const noexcept override;
 };
 
+// Caller-serialized on its construction thread. The borrowed healthy device must outlive the
+// facade AND every pending execution lease. Facade teardown never waits for leased resources.
+class NEXORA_RENDERER_API RenderGraphTexturePool final {
+public:
+  struct Limits final {
+    std::size_t maximum_textures{64};
+    // Logical RGBA/BGRA texel bytes, not native heap/driver allocation size.
+    std::uint64_t maximum_bytes{64U * 1024U * 1024U};
+  };
+  struct Statistics final {
+    std::size_t resident_textures{}, leased_textures{}, cached_textures{}, quarantined_textures{};
+    std::uint64_t resident_bytes{}, created_textures{}, cache_hits{}, returned_textures{},
+        discarded_textures{};
+  };
+  explicit RenderGraphTexturePool(rhi::Device &device);
+  RenderGraphTexturePool(rhi::Device &device, Limits limits);
+  ~RenderGraphTexturePool();
+  RenderGraphTexturePool(const RenderGraphTexturePool &) = delete;
+  RenderGraphTexturePool &operator=(const RenderGraphTexturePool &) = delete;
+  [[nodiscard]] Statistics GetStatistics() const;
+  // Explicitly destroys idle cached textures only. No eviction or GPU wait on acquisition.
+  std::size_t Trim();
+
+private:
+  struct State;
+  std::shared_ptr<State> state_;
+  friend class RenderGraph;
+  friend class RenderGraphExecution;
+};
+
 // Move-only final-cohort completion owner. The borrowed healthy device, imported assets and all
 // referenced pipelines must outlive pending execution; graph-created textures remain owned until
 // Wait/Collect/destruction.
@@ -112,6 +142,9 @@ public:
     // GPU results. Requires admitted single-native-queue ordering and at most64 used passes.
     // Capacity pressure refuses; no implicit CPU wait or synchronous fallback.
     DependencyCompletion dependency_completion{DependencyCompletion::CpuWait};
+    // Optional deferred-only pool. Undefined-initial RGBA8/BGRA8 transients must first be written
+    // as a Graphics RenderTarget. Exact dimensions/format match; debug names are hints only.
+    RenderGraphTexturePool *transient_pool{};
   };
   struct Statistics final {
     std::size_t pass_count{};

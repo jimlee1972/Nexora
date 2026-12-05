@@ -754,3 +754,44 @@ Four actual Vulkan/lavapipe and DX12/WARP profiles and two macOS compilation/off
 the [source-bound receipt](../../Tests/Hardening/gpu-ordered-graph-native-acceptance-2026-12-05.json) retains ten verified ZIP/source/recipe/
 JUnit/SDK/shader/proof identities and106 selected canonical hashes (17 shared inputs). Separate queues/families/GPU waits, aliasing, allocator/texture
 pooling, full parallel/performance and physical/Metal device acceptance remain open.
+
+## Completion-aware transient texture pool
+
+`ExecutionOptions::transient_pool` optionally borrows a `RenderGraphTexturePool` for ExecuteDeferred
+on that pool's exact device. The facade and execution completion methods are caller-serialized on
+the pool's construction thread. The healthy device outlives both facade and every pending execution
+lease. The facade is noncopyable/nonmovable; executions retain shared private state, not the facade,
+graph or callbacks. Pool teardown closes acquisition and destroys only idle textures without waiting;
+completed leases returning later are destroyed. Wrong-thread operations refuse before native work;
+violating destructor thread ownership pins native leases rather than draining them off-thread.
+
+Limits are1..64 textures and1..256MiB logical texel bytes (default64 textures/64MiB). This counts
+width*height*4, excludes native heap alignment/driver storage, and makes no VRAM-budget claim.
+Only Undefined-initial RGBA8/BGRA8, nonzero dimensions up to16384, are pooled. Exact width/height/
+format matches; debug names are allocation hints and do not affect reuse. First use must be a
+Graphics RenderTarget write that replaces previous contents; later declared states/queues are saved.
+Execution-local first barriers start from the saved physical state/queue. Compiled plans stay
+immutable. Callbacks must declare all resource state changes and leave the final declared state.
+Pool-owned handles are borrowed only inside callbacks: do not import, retain, mutate or destroy them.
+Same-pool imports are explicitly refused. An unused transient consumes no allocation or lease.
+
+Completion polling alone never returns a lease, even on fast GPUs. The execution owner must collect
+completed command objects before returning all graph leases. Pending and quarantined entries remain
+charged and cannot be reused or trimmed. Hits avoid native allocation; misses may allocate normally.
+Capacity pressure refuses without eviction, waiting or synchronous fallback. Explicit Trim destroys
+only idle entries, commits accounting after successful native destruction and permits retry. No
+allocation-free/realtime guarantee is made for graph execution, allocation or native destruction.
+
+Successful complete graphs return reusable final states. Recording/allocation/cancellation/submission
+failures retain existing join/drain behavior and discard acquired textures after a healthy drain,
+never cache uncertain states. If completion wait and fallback drain both fail, leases remain pinned
+and counted as quarantined until native device-loss teardown; this API offers no recovery/reuse of
+such entries. Failed native destruction retains the lease/accounting for owner retry. GPU writes
+already accepted are not rolled back. Collect/Wait/move/destruction retain their established owner
+lifetime; default null pool, synchronous Execute and both dependency modes preserve behavior.
+
+No SDK/module/dependency/stable C ABI changes; C++ modules must rebuild for the appended options and
+new exported class. [Model/native validation](../../Tests/Renderer/texture-pool-validation.md) is
+authored; manual native acceptance is pending. This is compatible-object reuse after completion,
+with no heap aliasing, concurrent shared images, separate Queue/family/GPU waits or full GFX,
+physical/Metal GPU/performance acceptance.
