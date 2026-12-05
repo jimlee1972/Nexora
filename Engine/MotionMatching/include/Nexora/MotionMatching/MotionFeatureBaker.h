@@ -18,8 +18,10 @@ struct MotionFeatureBakeLimits final {
 // Allocating caller-thread CPU preparation. Owns output, never retains borrowed clip/rig inputs.
 class NEXORA_MOTION_MATCHING_API MotionFeatureBaker final {
 public:
-  static constexpr std::size_t MaximumClips = 32, MaximumJoints = 32, MaximumHorizons = 16,
-                               MaximumJointEvaluations = 8388608;
+  static constexpr std::size_t MaximumClips = 32;
+  static constexpr std::size_t MaximumJoints = 32;
+  static constexpr std::size_t MaximumHorizons = 16;
+  static constexpr std::size_t MaximumJointEvaluations = 8388608;
   MotionFeatureBaker();
   ~MotionFeatureBaker();
   MotionFeatureBaker(const MotionFeatureBaker &) = delete;
