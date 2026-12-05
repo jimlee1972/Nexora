@@ -8086,9 +8086,14 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 逐實體Delta／欄位政策／插值／應用提交／正式環境／平台／實機／完整複製仍開放。
 
 
-> **擁有複製Transform的Runtime World — 待雲端驗收：**
+> **✅ 擁有複製Transform的Runtime World — Linux Client參考已驗收：**
 > 既有可選NetworkIntegration加入具型別80-byte TRS Schema與擁有的Active Play World；先準備實際Root生命週期／
-> SetTransforms／本機ID綁定，再准入NEV1接收器並以已證明不拋出的Move發布。七項Client模型／邊界／獨立線格式／
-> UDP／DTLS／雙程序及所有環境Graph裁剪案例已登錄。[驗證](../../Tests/Runtime/replicated-world-validation.md)待已授權
-> 手動雲端驗收。Network／Runtime相依方向維持獨立；反射資源／其他GameWorld套用／無Renderer託管／正式環境／
-> 實機／完整複製仍開放。
+> SetTransforms／本機ID綁定，再准入NEV1接收器並以已證明不拋出的Move發布。
+> [驗證](../../Tests/Runtime/replicated-world-validation.md)於 `37739bec` 手動 [Action 47567597476](https://github.com/jimlee1972/Nexora/actions/runs/47567597476) 通過888次必要執行
+> （634一般＋254Focused），必要案例零跳過／失敗／錯誤。兩組Client均通過實際World姿態／矩陣、正規化鏡射／
+> 非均勻TRS、獨立本機ID、世代／重新進入／舊資料／型別重試／未知欄位／Epoch／ID水位／別名／擁有資料、
+> 嚴格邊界與完整Apply／Reset配置失敗回復、獨立IEEE754／FNV程序位元組及真實UDP／DTLS／雙程序World發布，
+> 保留丟包／重傳／反壓／舊Epoch／MTU斷言。四組一般環境均證明八組2-Bridge來源／14-Network來源／裁剪／無反向
+> 相依Graph。十份產物與278筆標準來源雜湊（76筆擁有者輸入）、五筆控制雜湊及實際OpenSSL身分已獨立核對。
+> Headless／Focused Windows／macOS範圍分列。Network／Runtime相依方向維持獨立；其他GameWorld／資源／物理／
+> 音訊／階層／插值／無Renderer託管／正式環境／平台／實機／完整複製仍開放。

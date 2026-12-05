@@ -8215,10 +8215,18 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > platform/physical/full replication remain open.
 
 
-> **Owned replicated transform Runtime World — cloud acceptance pending:**
+> **✅ Owned replicated transform Runtime World — Linux client reference accepted:**
 > Existing optional NetworkIntegration adds a typed80-byte TRS schema and owned active Play World,
 > stages real root lifecycle/SetTransforms/local-ID bindings before NEV1 receiver admission and
-> publishes through proven nonthrowing moves. Seven client model/limits/independent-wire/UDP/DTLS/
-> two-process cases plus all-profile graph stripping are registered. [Validation](../../Tests/Runtime/replicated-world-validation.md)
-> awaits authorized manual acceptance. Network/Runtime dependency directions remain independent;
-> reflected resources/other GameWorld application/renderer-free hosting/production/physical/full replication stay open.
+> publishes through proven nonthrowing moves. [Validation](../../Tests/Runtime/replicated-world-validation.md)
+> passed888 required executions at `37739bec` in [manual Action 47567597476](https://github.com/jimlee1972/Nexora/actions/runs/47567597476)
+> (634 regular+254 focused), zero selected skips/failures/errors. Both client link profiles passed
+> actual World poses/matrices, normalized mirrored/nonuniform TRS, independent local handles,
+> generation/re-entry/stale/typed retry/opaque/epoch/watermark/alias/owning data, strict bounds and
+> complete Apply/Reset allocation rollback; independent IEEE754/FNV process bytes and actual UDP/
+> DTLS/two-process World publication retained loss/retry/backpressure/old epoch/MTU assertions.
+> All four regular profiles proved eight configured2-bridge-source/14-Network-source/stripping/no-
+> reverse graphs. Ten artifacts and278 canonical hashes(76 owner inputs), plus five controls and
+> selected OpenSSL identities, independently verified. Headless/focused Windows/macOS scopes separate.
+> Network/Runtime dependency directions preserved; separate GameWorld/resources/physics/audio/
+> hierarchy/interpolation/renderer-free hosting/production/platform/physical/full replication remain open.

@@ -164,6 +164,13 @@ transport polling, visual interpolation, gameplay events, component resources, p
 or mutation of a separate GameWorld occurs. World copies, typed vectors, duplicate decode and
 receiver/history/change staging are bounded additional memory; no hard RSS/no-allocation guarantee.
 
-[Replicated World validation](../../Tests/Runtime/replicated-world-validation.md) awaits authorized
-manual cloud acceptance. Production/platform/physical/full replication and renderer-free World
+[Replicated World validation](../../Tests/Runtime/replicated-world-validation.md) passed ✅888 required
+executions at `37739bec` in [manual Action 47567597476](https://github.com/jimlee1972/Nexora/actions/runs/47567597476) (634 regular+254 focused), zero selected skips/failures/errors.
+Both Linux client link profiles passed actual World poses/matrices/local-ID/generation/re-entry/
+typed retry/opaque/epoch/watermark/alias/owning references, strict transform bounds, allocation rollback
+and independent IEEE754/FNV process bytes, plus real UDP/DTLS/two-process World publication with
+loss/retry/backpressure/old epoch/MTU assertions. All four regular profiles passed eight configured
+2-bridge-source/14-Network-source/stripping/no-reverse graphs. Ten ZIP identities and278 canonical
+hashes(76 owner inputs), plus five controls and selected OpenSSL identities, independently checked
+in the [source-bound receipt](../../Tests/Hardening/replicated-world-native-acceptance-2026-12-05.json). Headless and focused Windows/macOS scopes remain separate. Production/platform/physical/full replication and renderer-free World
 hosting remain open.
