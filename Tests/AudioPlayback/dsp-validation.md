@@ -33,3 +33,9 @@ markers and ten DSP source hashes. Four downloaded ZIP/source/recipe/JUnit/SDK/p
 independently verified for this source. No physical audibility/quality/driver, hard realtime,
 branching/send/automation/spatial/HRTF or complete V2-M9 gate is inferred. See the
 [module contract](../../Engine/AudioPlayback/README.md#prepared-stereo-dsp-chains).
+
+The current [DSP routing graph reference](dsp-graph-validation.md) passed322 required executions at
+`eddb21c5` in manual Action47463745918, rerunning the serial DSP/mixer/reload/queue/residency cases
+with the shared prepared kernel and unchanged two-source optional graph. This historical receipt
+keeps its original source/scope; physical quality, general authoring/automation/spatialization and
+full V2-M9 remain open.
