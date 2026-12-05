@@ -156,7 +156,7 @@ void PriorityAndTypes() {
               machine.TriggerPending(102) == true && machine.TriggerPending(104) == true,
           "bootstrap ignores transitions and preserves triggers");
   auto selected = machine.Tick(actor, 2, .125, 0, world, controller);
-  Require(selected && selected->state == 50 && selected->transition == 39 &&
+  Require(selected && selected->state == 50 && selected->transition == std::uint64_t{39} &&
               selected->playback.events.size() == 1 && selected->playback.events[0].id == 501,
           "priority tie chooses lowest ID and incoming events");
   Require(machine.TriggerPending(102) == false && machine.TriggerPending(104) == true,
@@ -240,7 +240,8 @@ void GatesAndRestarts() {
             "minimum residence evaluates at beginning of ready tick");
   }
   auto ready = machine.Tick(actor, 3, 0, 0, world, controller);
-  Require(ready && ready->state == 20 && ready->transition == 1 && ready->state_seconds == 0,
+  Require(ready && ready->state == 20 && ready->transition == std::uint64_t{1} &&
+              ready->state_seconds == 0,
           "residence opens at next boundary");
   auto attack = Program();
   attack.initial_state = 50;
@@ -255,7 +256,8 @@ void GatesAndRestarts() {
               terminal->playback.events.size() == 2,
           "current clip reaches terminal before transition");
   auto leave = completion.Tick(fighting, 2, 0, 0, world, controller);
-  Require(leave && leave->state == 10 && leave->transition == 12 && leave->playback.events.empty(),
+  Require(leave && leave->state == 10 && leave->transition == std::uint64_t{12} &&
+              leave->playback.events.empty(),
           "completed gate selects next boundary without duplicate endpoint event");
   auto aliases = Program();
   aliases.transitions = {Edge(20, 10, 60, 0, {Trigger()}), Edge(21, 60, 60, 1, {Trigger(104)}),
@@ -272,7 +274,7 @@ void GatesAndRestarts() {
   Near(enter->playback.clip_seconds, .625);
   Require(sameClip.FireTrigger(104), "self edge trigger");
   auto repeat = sameClip.Tick(aliasActor, 2, .125, 0, world, controller);
-  Require(repeat && repeat->transition == 21 && repeat->playback.switched,
+  Require(repeat && repeat->transition == std::uint64_t{21} && repeat->playback.switched,
           "self edge is explicit reentry");
   Near(repeat->playback.clip_seconds, .625);
   auto cyclic = Program();
@@ -309,19 +311,20 @@ void HoldsResetAndOwnership() {
               machine.StateSeconds() == 0,
           "hold cannot apply root or external motion");
   auto resumed = machine.Tick(actor, 3, 0, 0, world, controller);
-  Require(resumed && resumed->transition == 9 && machine.TriggerPending(102) == false,
+  Require(resumed && resumed->transition == std::uint64_t{9} &&
+              machine.TriggerPending(102) == false,
           "resume accepts one desired edge and consumes trigger");
   machine.Reset();
-  Require(machine.CurrentState() == 10 && machine.StateSeconds() == 0 &&
+  Require(machine.CurrentState() == std::uint64_t{10} && machine.StateSeconds() == 0 &&
               machine.GetFloat(100) == 0 && machine.GetBool(101) == true &&
               machine.GetInteger(103) == 0 && machine.TriggerPending(102) == false &&
-              machine.LastTick() == 3,
+              machine.LastTick() == std::uint64_t{3},
           "reset restores typed defaults without reopening ticks");
   Require(!machine.Tick(actor, 4, .1, 0, world, controller) &&
               machine.Tick(actor, 4, 0, 0, world, controller).has_value(),
           "reset bootstrap");
   Require(!Bind(machine, Program(), Clips(), 1) && Bind(machine, Program(), Clips(), 2) &&
-              machine.LastTick() == 4,
+              machine.LastTick() == std::uint64_t{4},
           "rebind preserves ticks/generation monotonicity");
   Require(!machine.Tick(actor, 4, 0, 0, world, controller) &&
               machine.Tick(actor, 5, 0, 0, world, controller).has_value(),
@@ -334,7 +337,8 @@ void HoldsResetAndOwnership() {
               clone->Tick(clonedActor, 2, .125, 0, world, controller)->state == 50,
           "clone remains usable after source destruction/original reset");
   AuthoredCharacterStateMachine moved = std::move(*clone);
-  Require(clone->Generation() == 0 && !clone->CurrentState() && moved.CurrentState() == 50,
+  Require(clone->Generation() == 0 && !clone->CurrentState() &&
+              moved.CurrentState() == std::uint64_t{50},
           "safe moved-from graph owner");
 }
 void Rollback() {
@@ -382,8 +386,8 @@ void Rollback() {
         machine.Tick(actor, 3, mode == 2 ? .5 : .1, 0, world, controller, true,
                      mode == 3 ? SimulationVector{std::numeric_limits<double>::max(), 0, 0}
                                : SimulationVector{});
-    Require(!frame && SameState(actor, before) && machine.CurrentState() == 20 &&
-                machine.LastTick() == 2 && machine.TriggerPending(102) == true,
+    Require(!frame && SameState(actor, before) && machine.CurrentState() == std::uint64_t{20} &&
+                machine.LastTick() == std::uint64_t{2} && machine.TriggerPending(102) == true,
             "palette/quota/motor failure preserves graph/input trigger/actor/clock");
     Near(machine.StateSeconds(), .05);
     actor = safe;
@@ -586,7 +590,7 @@ void TransitionPolicy() {
               machine.StateSeconds() == .5,
           "hold freezes unwrapped exit progress and trigger");
   frame = machine.Tick(actor, 4, 0, 0, world, controller);
-  Require(frame && frame->transition == 1 && frame->state == 2 &&
+  Require(frame && frame->transition == std::uint64_t{1} && frame->state == 2 &&
               machine.TriggerPending(4) == false,
           "wrapped phase does not lose an already reached exit threshold");
   auto residencyProgram = p;
@@ -602,7 +606,7 @@ void TransitionPolicy() {
               residency.TriggerPending(4) == true,
           "reached normalized gate cannot bypass minimum residency");
   waiting = residency.Tick(residencyActor, 3, 0, 0, world, controller);
-  Require(waiting && waiting->state == 2 && waiting->transition == 1,
+  Require(waiting && waiting->state == 2 && waiting->transition == std::uint64_t{1},
           "both residency and playback gates open at the prior boundary");
   // Both entry offset and nonloop clamp apply, including completed-source admission.
   p = Small();
@@ -615,7 +619,7 @@ void TransitionPolicy() {
   Require(frame && frame->state == 1 && frame->playback.completed,
           "nonloop endpoint is sampled before exit");
   frame = machine.Tick(actor, 7, 0, 0, world, controller);
-  Require(frame && frame->state == 2 && frame->transition == 1,
+  Require(frame && frame->state == 2 && frame->transition == std::uint64_t{1},
           "completed nonloop normalized boundary");
   // A local edge can outrank a global one. At equal priority numeric edge ID decides.
   for (unsigned mode = 0; mode < 3; ++mode) {
@@ -690,7 +694,7 @@ void TransitionPolicy() {
   Require(reached && reached->state == 1 && !reached->transition,
           "one tick may cross1024 loops without an early transition");
   reached = cycles.Tick(cycleActor, 2, 0, 0, world, controller);
-  Require(reached && reached->state == 2 && reached->transition == 1,
+  Require(reached && reached->state == 2 && reached->transition == std::uint64_t{1},
           "all1024 crossed loops survive wrapped phase at next boundary");
   for (unsigned mode = 0; mode < 8; ++mode) {
     auto invalid = p;
@@ -712,7 +716,7 @@ void TransitionPolicy() {
     if (mode == 7)
       invalid.states[0].clip = 4; // Local nonloop cannot reach1024 cycles.
     Require(!Bind(limits, invalid, clips, 2) && limits.Generation() == 1 &&
-                limits.LastTick() == 0 && limits.TriggerPending(4) == true,
+                limits.LastTick() == std::uint64_t{0} && limits.TriggerPending(4) == true,
             "invalid policy preserves live owner");
   }
   // A global trigger with a reached exit gate must survive a real event-quota refusal.
@@ -745,13 +749,15 @@ void TransitionPolicy() {
   auto cloneActor = rollbackActor;
   const auto before = rollbackActor;
   Require(!rollback.Tick(rollbackActor, 2, .5, 0, world, controller, true, {}, active) &&
-              rollback.LastTick() == 1 && rollback.CurrentState() == 1 &&
-              rollback.TriggerPending(4) == true && SameState(before, rollbackActor),
+              rollback.LastTick() == std::uint64_t{1} &&
+              rollback.CurrentState() == std::uint64_t{1} && rollback.TriggerPending(4) == true &&
+              SameState(before, rollbackActor),
           "real incoming event quota preserves global gate/trigger/layers/actor/tick");
   auto recovered = rollback.Tick(rollbackActor, 2, .125, 0, world, controller, true, {}, active);
   auto expected = clone->Tick(cloneActor, 2, .125, 0, world, controller, true, {}, active);
-  Require(recovered && expected && recovered->state == 3 && recovered->transition == 1 &&
-              rollback.TriggerPending(4) == false && SameState(rollbackActor, cloneActor),
+  Require(recovered && expected && recovered->state == 3 &&
+              recovered->transition == std::uint64_t{1} && rollback.TriggerPending(4) == false &&
+              SameState(rollbackActor, cloneActor),
           "same tick retries global gated transition once");
   SameFrame(*recovered, *expected);
   Require(recovered->playback.layers == expected->playback.layers,
@@ -914,8 +920,8 @@ void Limits() {
       break;
     }
     Require(!Bind(machine, bad, clips, 2) && machine.Generation() == 1 &&
-                machine.CurrentState() == 1 && machine.LastTick() == 7 &&
-                machine.TriggerPending(4) == true,
+                machine.CurrentState() == std::uint64_t{1} &&
+                machine.LastTick() == std::uint64_t{7} && machine.TriggerPending(4) == true,
             "invalid program replacement preserves live graph/trigger/tick");
   }
   Require(!Bind(machine, base, {}, 2) && !machine.Bind(2, 0, Parents, Inverse(), clips, base),
@@ -941,7 +947,7 @@ void Limits() {
           "exact64 states/64 typed params/256 transitions/eight conditions");
   CharacterState maxActor;
   Require(maximum.Tick(maxActor, 0, 0, 0, world, controller).has_value() &&
-              maximum.Tick(maxActor, 1, 0, 0, world, controller)->transition == 2,
+              maximum.Tick(maxActor, 1, 0, 0, world, controller)->transition == std::uint64_t{2},
           "extreme priority compares without negation overflow");
   for (unsigned kind = 0; kind < 4; ++kind) {
     auto bad = capacity;
@@ -957,7 +963,8 @@ void Limits() {
   }
   auto clone = machine.Clone();
   machine.Reset();
-  Require(clone->TriggerPending(4) == true && clone->CurrentState() == 1 && clone->LastTick() == 7,
+  Require(clone->TriggerPending(4) == true && clone->CurrentState() == std::uint64_t{1} &&
+              clone->LastTick() == std::uint64_t{7},
           "clone mutable parameters/state independent");
   Require(machine.SetFloat(2, -0.0) && machine.GetFloat(2) == 0 &&
               !std::signbit(*machine.GetFloat(2)),

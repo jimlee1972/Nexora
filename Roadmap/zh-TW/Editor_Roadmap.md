@@ -1,5 +1,168 @@
 # Nexora 圖形化 Editor Roadmap
 
+### Owning paragraph presentation 整合：當前原生驗收待完成
+
+Main935／936新增擁有paragraph編輯顯示快照及CPU indexed selection／glyph／preedit／caret packet，保留實際native cluster幾何、bidi空隙與host surface／texture權限。上游6d58541a／手動47454913365獨立通過306項必要Linux執行（每種link mode各110 client／43 headless），無必要案例略過或失敗。四份原始報告核對十項實際三來源／private ICU／無反向相依／stripping graph與十個presentation輸入雜湊。兩組啟用client通過十項model／七項limit，涵蓋獨立native Latin／RTL量測與public indexed CPU取樣／tint／source-over像素、繪製次序／scissor、來源不變、preedit與擁有權／拒絕案例。Doc936的9f087233／手動47455966089通過38項唯讀guard及306個原始案例；28個Git輸入、附件中繼資料與功能／文件受測及合併tree一致。實際GPU／display／mobile／OS IME、影像附件檢視及完整M9仍未完成。
+
+自身43個optional預期常數型別及四個分開宣告容量直接繼承，沒有新增C++修改；對最新main的完整正規化核對保留數值、斷言、輸入、字串、class export、double exit上限1024、API及演算法。已凍結98b26c5a／完整47453242934保留已核對302項Cloud、三平台mimalloc、兩組Windows編譯步驟成功及Windows Vulkan實際編譯控制／原生導覽。Main更新後停止其PR推進，未執行過時來源的五項交付audit或更動來源。所有原始失敗保持分離且仍為失敗，包括原因未分類、原始2秒界限不變的29c macOS shader版本探測。
+
+此整合來源仍須完整26／23／3、Windows七案例pair／Mac shader實際成功、依序五項各55個guard原始收集、最終25項文件／當前head唯讀檢查、必要審查與最新main／head的自身PR858交付檢查。實體／影像／native2x／clean-host／project-switch／完整parent、流程6/9、Editor0/8及TwoD9/11均未改動；保留其他人的認領。
+
+### 當前 state／layer 整合：原生驗收待完成（2026-12-05）
+
+最新 main933／934保留已交付的typed state、masked layer clock、global transition／normalized exit及grapheme-safe paragraph／range IME編輯。已獨立核對paragraph來源1df33e3c的Linux302項執行及38項唯讀文件guard，包含十個輸入雜湊、兩組實際11項model／8項limit報告與四組十項graph／兩個來源／private ICU／無反向相依／stripping證據。上游參考證據不代表此Editor來源或實體／OS IME／完整M8／M9驗收通過。
+
+自身預防性可攜性修改只對12個authored-player、24個state／policy及7個layer的optional uint64預期常數明定型別，將四個匯出容量64／64／256／8分開宣告。保留原數值、斷言、輸入、字串、class export、新policy上限1024及演算法。不宣稱曾觀察到原始authored／state／layer Windows編譯失敗；當前來源Windows及完整原生驗證仍待完成。
+
+前一來源6dc／完整47435060074已完成26個工作：23成功、3個確切選用selector略過；main更新後未推進過時來源或執行其五項audit。原始29c／完整47440352441的macOS工作145416457815在build.shader_compile_workers失敗（526＝524通過＋一項原始font略過＋一項失敗）。原始slangc -v版本探測於shader編譯前回報通用bounded-process錯誤，未保留返回碼及輸出，原因仍未分類。原始2秒／輸出界限、輸入及腳本不變，未重跑或取消；兩份原始附件身分及digest均保留。後續Windows通過不代表該完整producer合格。精確原始紀錄見機器可讀checkpoint。
+
+當前來源完整26／23／3、依序五項各55個guard收集、最終25項文件／唯讀檢查、審查及自身PR858交付待完成。保留先前來源歷史、其他認領、流程6/9、Editor0/8及TwoD9/11。實際影像檢視、實體／nativeOS2x／clean-host／project-switch／完整parent仍未完成。
+
+### Authored character 整合：原生驗收待完成
+
+Main925／926新增由gameplay明確選擇的CPU clip owner，擁有不可變catalog、獨立可變clock／history，並以交易方式發布pose／root／events與實際motor。上游來源`026e1a3f`／手動47436143846的四份原始記錄獨立核對通過286項必要執行（每種link mode各100個client／43個headless）。兩組啟用的Linux client回報12項player與10項容量／擁有權控制，包含獨立quintic／完整TRS palette、motor／wall／yaw／events／holds／seek／reset、動態修正中的palette／motor／quota重試及1,024 tick解析replay。四組都通過八項graph／stripping設定、九個Animation／兩個bridge來源及無Runtime反向相依控制；九個原始輸入雜湊與Git一致。Doc926的00993ec1／手動47437463824通過38項唯讀guard及四份原始registry／286案例；已核對附件中繼資料與功能／文件受測及合併tree一致性。此處未檢視個別JUnit／SDK／binary／附件位元組。實體／非Linux／效能、自動state／graph／marker／additive／retarget／GPU／cook及完整M8仍未完成。
+
+自身可攜性調整只為新authored-player測試的12個optional uint64預期常數明定型別，保留所有原數值、斷言、輸入、字串及production位元組；依據原始9c9的unsigned optional MSVC警告案例，不宣稱已觀察到authored-player的Windows失敗。當前來源Windows編譯仍待實際驗證。已凍結6dc／完整47435060074保留已核對282項Cloud、Windows控制及三組mimalloc，main更新後停止其PR推進。當前來源完整26／23／3、五項各55個guard收集與最終25項文件／唯讀檢查／審查／PR858交付待完成。原始失敗、其他認領及流程6/9、Editor0/8、TwoD9/11均不變。
+
+### GPU additive pose 整合：原生驗收待完成
+
+Main923／924新增單層明確遮罩、相對參考姿勢的GPU additive路徑，保留原有nlerp位元組、可選模組邊界及資源／fence擁有權。上游來源`b1230c0a`／手動47430757783的十份原始記錄獨立核對通過282項一般及130項專項案例。四組Vulkan／lavapipe與DX12／WARP回報58案例五階段CPU姿勢／palette／normal／vertex oracle及18項原始輸入guard；原始driver另於回報成功前強制核對118份command的owned退役證據。兩組macOS僅編譯C++／ObjC++及離線Metal shader。27個選定輸入雜湊與Git checkout位元組一致，包含確定性的Windows CRLF。三項對應文件head的唯讀收集各通過38個guard，涵蓋十個原始工作／412次執行；附件ID、大小及雜湊與API中繼資料一致。此處未檢視個別JUnit／SDK／shader／binary／附件位元組。實體／Metal裝置／效能、多層additive、production state／event／history／cook／draw及完整M8／GFX仍未完成。
+
+前版來源`84c5ebc7`維持原生工作數為零且沒有dispatch journal：最新main檢查在送出Build前停止，另保留乾淨checkout。已凍結的原生來源4e4d／c413保持原樣。當前來源完整26／23／3、五項各55個guard收集及最終25項文件／唯讀檢查／審查／PR858交付待完成。原始失敗、其他認領及流程6/9、Editor0/8、TwoD9/11均不變。
+
+### Additive local pose 整合：原生驗收待完成
+
+已合入main921／922的Foundation-only擁有式AdditivePoseMixer，由caller提供frame、編寫順序與mask；原有API、NPS1位元組與穩定C ABI保持不變。上游來源、profile腳本及280項recipe輸入保留。來源504f588e／手動47423679904的四份原始記錄獨立核對通過280項執行（每種link mode各97個client／43個headless）；兩組啟用的Linux client回報獨立1,024案例matrix／Rodrigues oracle與實際360 tick角色／motor／rollback證據，四組都通過九來源／八設定Foundation及stripping控制。八個輸入雜湊與Git一致；headless移除additive程式碼，不據此驗收其他平台／GPU／裝置／效能／完整M8。未獨立檢視JUnit／SDK／binary／附件位元組；上游Doc922的53abeca2／手動47425766254已獨立核對38項唯讀guard及280項原始案例；保留原始記錄雜湊與audit上傳中繼資料，未檢視audit附件位元組。
+
+前版c413／完整47419723616維持已啟動、凍結來源，276項cloud、Windows控制／原生tour及三組mimalloc已核對；main更新後其推進停止，不能據此驗收新來源。兩輪既有原生工作保持原樣、最多兩輪限制維持。當前來源完整26／23／3、五項各55個guard收集與最終25項文件／唯讀檢查／審查／交付待完成。原始失敗、其他認領及流程6/9、Editor0/8、TwoD9/11均不變。
+
+### Deferred RenderGraph 整合：原生驗收待完成
+
+已合入main919／920的明確move-only ExecuteDeferred完成／暫存資源owner，保留一般Execute同步行為。上游程式、手動workflow與276項recipe輸入保持完整。來源0669544a／手動47415352226的十份原始記錄獨立核對通過276項一般及116項專項執行：四組Vulkan／DX12軟體原生profile各驗證72份graphics list／144次draw／24,576個比較位元組與完整Compute／WAW／Indirect CPU oracle；兩組macOS profile編譯實際ObjC++並離線驗證Metal。17個輸入雜湊依Git checkout核對，包含原始Windows CRLF；三份對應文件head的唯讀檢查中繼紀錄成功。未獨立檢視JUnit／SDK／shader／binary／附件位元組；實體／Metal裝置／一般原生queue-family／timeline／aliasing／效能及完整圖形父項仍未完成。
+
+前版4e4d／完整47414427266已啟動並凍結獨立來源，270項cloud、Windows控制／原生tour及Linux／Mac mimalloc已通過；main更新後來源檢查停止其推進，不能據此驗收新來源。當前來源完整26／23／3、五項各55個guard收集與最終25項文件／唯讀檢查／審查／交付待完成。原始失敗、其他認領及流程6/9、Editor0/8、TwoD9/11均不變。
+
+### Owning submission 整合：原生驗收待完成
+
+已合入main917／918的預設關閉擁有式原生提交路徑，保留新增RHI／GPU來源、原有同步預設及270項一般recipe。上游93fdb93c／手動47409071444的十份原始記錄獨立核對通過270項一般及90項專項執行。四組Linux／Windows軟體原生profile各驗證96份command list與擁有式skinning／pose／同步CPU oracle及退役控制；兩組macOS profile編譯實際ObjC++並離線驗證Metal。Git來源雜湊依原始Windows CRLF checkout位元組核對，未接受任意digest。三份對應文件head的唯讀檢查中繼紀錄成功。未獨立檢視JUnit／SDK／shader／binary／附件位元組；Metal實體裝置／實體／一般graph／queue-family／timeline／aliasing及完整圖形父項仍未完成。
+
+前版603b在main更新前未啟動原生工作（API0／無journal），原始程式與證據檢查點保留。已凍結0697／完整47397878940獨立執行，目前cloud260、三組mimalloc、macOS desktop516、ASan352／TSan335與雲端Windows控制／原生tour通過，不能據此驗收新來源。當前來源完整26／23／3、五項各55個guard收集與最終文件／審查／交付待完成。原始失敗、其他認領與流程6/9、Editor0/8、TwoD9/11均不變。
+
+### 最新 Clip Event 整合：原生驗收待完成
+
+已合入main915／916並保留其原生輸入：編寫的選取區間Clip Event封包及268項recipe保持不變。上游來源19de0903／手動47396559981的四組原始profile通過（每種link mode各91個client／43個headless）；已核對原始記錄、來源、recipe、案例、上傳中繼資料及文件檢查47400015300，未獨立檢視附件內marker／SDK位元組。前版0697／完整47397878940的cloud260、三組mimalloc345／334／325項及雲端Windows觀察控制／原生tour已通過，不能據此驗收新來源。
+
+原始8e7 Windows mimalloc工作145260817918仍保留失敗（334項：323通過／八項跳過／三項失敗）。唯讀reader47401419272通過64個guard，核對原始worker結束碼1／預期0、空stderr與stdout503-unavailable，清理後仍保留相同last-completed觀察。另有HLOD coordinator-unavailable與SignedLiveOps crypto_rejected原始記錄；transport／server根因與原始85fa／920原因仍未分類。未重跑或取消原生工作。新來源完整CI、五項收集與交付待完成；圖片／原生OS2x／實體／完整父項及里程碑不變。
+
+### Windows 狀態匯出失敗觀察 — 待驗證
+
+原始來源`1f57f188`／手動Build47378290770／工作145199554921未在原本五秒內取得新的Runtime匯出：showcase-lab.json不存在。失敗清理前的程序／請求狀態未保留，根因仍未分類。新增僅限失敗時的有界限觀察與既有手動Windows控制案例；原始輸入、斷言、時限與清理不變。首個8e7雲端觀察控制拒絕空值被當成仍存活狀態；現改為要求Boolean／Int32型別，保留原控制並增加空狀態／exit案例。當前來源的雲端控制／完整CI與交付待完成；原始失敗及實體／圖片／完整父項驗收保持未完成。[證據](../../Tools/Build/evidence/EditorWorkflow/Windows-Showcase-State-2026-12-04.md)。
+
+### 匯出導航容量：編譯修正待驗（2026-12-04）
+
+來源8a6e7984／完整47340060855的Windows mimalloc145065621334，在CTest前對同列第二個
+constexpr成員MaximumQueries發生MSVC C2487。兩個public size_t容量宣告已拆開，兩個64、
+類別匯出及所有budget不變；前一項NodeId預期值修正也仍待Windows實際驗收。新來源完整
+原生驗收尚未完成，原始失敗保持保留。[證據與限制](../../Tools/Build/evidence/EditorWorkflow/MSVC-Navigation-Limits-2026-12-04.md)。
+
+### 保留 Windows 編譯失敗；預期值型別修正待驗（2026-12-04）
+
+來源9c9b5b4d／完整47335208585的Windows mimalloc145048993372，在CTest前因optional
+unsigned NavNodeId對int預期值1026／1025發生MSVC C4389／C2220。只為相同兩個值明確
+指定型別，斷言與警告政策不變；新來源完整原生驗收仍待完成。原始worker失敗與實體／
+圖片／完整父項保持獨立。[失敗與修正範圍](../../Tools/Build/evidence/EditorWorkflow/MSVC-NavNode-2026-12-04.md)。
+✅ reader來源9c9b5b4d／唯讀47335807170通過64個guard，核對同一原始920附件的
+三份報告位元組；不執行原生測試，也不取代失敗producer的驗收。
+
+### 原始 macOS cook 失敗與有界限的唯讀診斷（2026-12-04）
+
+原始來源92016424／完整47321357973的macOS mimalloc145001777669，在未變動的worker
+retry-budget斷言發生KeyError `attempt`：317=310通過+6跳過+1失敗。✅ 收集來源86d63339／
+唯讀47325975956以既有55加8個診斷guard，核對原始2,941-byte ZIP與三份JSON雜湊。實際
+service資料列仍為attempt2／running；原始已完成CLI的狀態未保留，原因仍未分類。這不
+驗收失敗producer。有界限的test-only helper現保留一份已遮罩的最後完成觀測，供後續
+caller斷言失敗使用；新來源原生驗收仍待完成。原始輸入／斷言／逾時、無關失敗及實體／
+圖片／完整父項維持不變。[證據與限制](../../Tools/Production/distributed-cook-failure-inspection.md)。
+
+
+目前暫存整合包含原生Recast cook PR887／888／mainac8a20bc。原始來源3a52d93d與
+手動Cloud47317612351通過70+70+31+31=202項Linux限定案例；來源／recipe／必要集合、
+零跳過及上傳metadata吻合；功能／文件squash tree與當前文件audit47318890607一致。
+只涵蓋有界限、預設關閉的Recast→NXNM cook、實際SDK／agent／幾何／Core／streamed
+query案例及相依／裁切設定圖。Editor最新組合仍須自己的完整手動CI、原始收據及當前
+head審查。Root CMake組合保留原始worker／關閉註冊及逾時；上游加入40模組圖與手動
+Cloud SDK設定。Retarget來源2ca的原始完整47317021592繼續保留，194項cloud已核對；
+main前進後，舊promoter已在任何PR push前停止。舊失敗、圖片／原生OS2x／實體／完整
+父項仍未驗收。
+
+
+目前暫存整合包含translation-retargeting PR885／886／main2dba707f。原始來源d2ed047e
+與手動Cloud47311977574通過68+68+29+29=194項Linux限定案例；來源／recipe／集合、
+零跳過及上傳metadata吻合；功能／文件squash tree與當前文件唯讀audit47313162183一致。
+只驗收該來源有界限的明確translation retarget與實際壓縮姿態／motor／碰撞／hold／replay
+範圍。Editor新組合仍須完整手動CI、原始收據及當前head審查。舊traversal來源3f9de7f7
+原生執行為零：main在等待名額期間先前進，promotion待命程序已停止且未改動PR。
+保留兩個原始完整執行及所有舊失敗原因；圖片／原生OS2x／實體／非Linux／完整父項
+維持未驗收。
+
+
+目前暫存整合包含traversal-policy PR883／884／mainf73479bb。原始來源8d6dd242與手動
+Cloud47308755697通過67+67+29+29=192項Linux限定案例；來源／recipe／必要集合、零跳過
+及上傳metadata吻合，功能squash tree一致。只涵蓋每次查詢所擁有的能力／成本、不可變
+Core請求快照與Runtime具policy檢查的路徑消費；功能／文件squash tree與當前文件audit47310160867一致。Editor新
+組合仍須完整手動CI、原始收據及當前head審查。舊off-mesh候選bfc0fcf4原生執行為零：
+等待名額期間main先前進，未送出Build。保留兩個原始完整執行及所有失敗歷史；不推論
+圖片／原生OS2x／實體／非Linux動作執行或完整父項驗收。
+
+
+目前暫存整合包含PR881／882／main e3472193。原始來源7a43a067通過
+66+66+28+28=188項Linux限定案例；來源／recipe／集合、上傳metadata、功能／文件
+squash tree及當前文件audit47306057643吻合，只驗收具型別NavMesh表面／動作交接與
+Runtime駐留檢查。Editor新組合仍須完整手動CI、原始收據及當前head審查。保留GPU／
+funnel與AAC原始完整執行及各自來源；AAC的184項cloud已通過。不推論實體、非Linux／
+動作執行、圖片檢視、原生OS2x或完整父項驗收；下列較早整合段落保留歷史來源狀態。
+
+
+
+最新暫存整合包含PR871／872／main470b0734及可選RuntimeTextLayout。其他貢獻者的原始
+來源23af／run47280017991通過51+51+24+24=150項Linux限定測試，已核對完整recipe／集合、
+零跳過、上傳metadata、功能／文件squash tree及當前文件來源audit47281041776；只證明CPU
+段落功能。舊來源4aad的完整Build47269206108及五項依序唯讀檢查已成功；最新整合程式
+仍須自己的完整手動Build、原始收據檢視及當前來源審查後才能交付PR858。原生OS2x、
+圖片檢視、實體／乾淨主機、project-switch及完整父項仍未驗收，保留所有原始失敗。
+
+
+最新暫存來源也包含PR873／874／main2f43b438及可選AudioPlayback，並修改Runtime共用
+音訊事件邏輯。來源debff的四份原始記錄核對59+59+25+25=168項Linux限定測試；保留
+安裝階段取消及原始沿用成功工作的實際身分。這不驗收Editor整合來源。來源07828的
+150項cloud與三個mimalloc profile通過，原始完整run47283384670持續保留；最新168項
+整合的完整CI／收據／審查／交付仍待驗證。實體聲音、驅動、DSP、圖片／裝置／完整
+父項及所有原始失敗仍未驗收。
+
+
+後續暫存整合包含PR875／876／mainf3890c69：可選GpuSkinning及共用RHI／shader修改。
+來源2110的十個原始工作核對174項一般案例加28項限定案例，包含四個Vulkan／DX12軟體
+執行profile及兩個macOS離線Metal編譯profile；recipe／集合／上傳metadata及Windows
+CRLF檢出雜湊吻合，三項當前文件來源唯讀檢查成功。原始失敗／取消維持各自來源範圍。
+這不驗收Editor新組合、Metal裝置或實體／完整父項；最新一般recipe為61+61+26+26=174，
+當前來源完整CI／收據／審查仍待完成。
+
+
+GPU候選使用釋出名額前，PR877／878將main更新為c741d2d8，加入保留表面高度的NavMesh
+funnel及改變Runtime路徑consumer；來源／base檢查在任何GPU候選Build POST前停下。
+來源287b的四份原始記錄核對62+62+27+27=178項Linux案例，recipe／集合／零跳過與上傳
+metadata均吻合；功能／文件tree及當前文件audit47297942254一致。這僅支持該Linux
+表面／Runtime範圍；最新整合來源仍須完整CI／原始收據／審查，實體／非Linux／完整
+父項及所有原始失敗維持未驗收。
+
+
+最新暫存組合包含AAC PR879／880／main9e7b0a35。來源b7c54844的四份原始記錄核對
+65+65+27+27=184項Linux限定案例，recipe／集合／零跳過及上傳metadata吻合；功能／
+文件tree與當前文件audit47302165412一致，原始失敗47300088019保留。只驗收該來源
+有界限的AAC／worker／HTTP／PCM範圍；最新組合完整CI／收據／審查及實體／非Linux／
+完整父項仍待完成。原始078與F16完整執行各23工作成功／一項選擇器跳過；4a7b的178項
+cloud實際通過、完整原生仍執行，不能替代新的184項整合來源。
+
 ### 保留整合失敗；完整驗收待完成（2026-12-04）
 
 Source85fa 手動 Build47254790752 有必要的 Windows mimalloc worker 失敗：
@@ -18,6 +181,15 @@ PR858 保持草稿。已實作有大小上限的測試專用失敗紀錄與獨�
 後續PR865／866／main e6bbcc8f也已整合；已從來源b675原始紀錄核對122項Linux案例與
 原生合併樹，文件來源另有當前head的唯讀查驗。最新清單為40＋40＋21＋21＝122項。
 此送出前檢查點仍待新組合來源完整CI／收據／審查／交付；舊114項證據僅適用原來源。
+
+後續PR867／868／main3c63b923加入可選MotionMatching；來源4318的132項Linux實際證據
+僅適用該來源，新組合候選仍須自身完整手動CI（44＋44＋22＋22＝132）、原始收據及審查。
+另一隔離候選準備期間，來源4aad的既有完整CI與PR head保持不動；未新增父項驗收。
+
+後續預設OFF的MediaDecoder組合（main0c0207e3）已暫存；既有兩輪完整執行保持原狀。
+上游142項CPU證據不接受這個新組合。
+[最新暫存來源狀態](../../Tools/Build/evidence/EditorWorkflow/Native-Compiler-Close-2026-12-04.md#later-media-composition-staged-without-another-native-dispatch)
+仍保留完整驗證及畫面／裝置／完整父項未驗收的標註。
 
 ✅ Windows 測試專用紀錄來源888159ca 通過手動47262131760：原始正向worker案例、
 11項純測試與真實401／exit1控制均通過；暫存目錄清除後兩份收據仍可讀取。

@@ -22,6 +22,8 @@ class FailureEvidence:
         base = Path(base) if base else Path.cwd() / 'artifacts/distributed-cook-worker-failure'
         self.directory = base / f'case-{time.time_ns()}-{os.getpid()}'
         self.controlled = controlled
+        self._last_completed_worker = None
+        self._last_stopped_service = None
 
     def _token(self):
         path = self.fixture_root / 'token'
@@ -37,7 +39,7 @@ class FailureEvidence:
     def _redact(text, token):
         return LEASE.sub('<redacted-lease>', text.replace(token, '<redacted-token>'))
 
-    def _text(self, value, token, limit):
+    def _text(self, value, token, limit, *, extra_tokens=()):
         if token is None:
             return dict(available=False, reason='fixture token unavailable; stream omitted')
         if value is None:
@@ -52,7 +54,10 @@ class FailureEvidence:
             # Never emit a partial hex credential at the observation-prefix boundary,
             # even if earlier redactions shortened the eventual output considerably.
             prefix = re.sub(r'[0-9a-fA-F]+$', '<truncated-hex>', prefix)
-        text = self._redact(prefix, token).encode('utf-8', errors='replace')
+        prefix = self._redact(prefix, token)
+        for secret in extra_tokens:
+            prefix = prefix.replace(secret, '<redacted-token>')
+        text = prefix.encode('utf-8', errors='replace')
         bounded = text[:limit].decode('utf-8', errors='ignore')
         # Control-character escaping must not overflow the whole JSON report either.
         escaped = False
@@ -146,7 +151,68 @@ class FailureEvidence:
                           stderr=self._stream(process.stderr if process is not None else
                                               getattr(error, 'stderr', None), token))
 
+    def completed_worker(self, identity, expected_exit, process):
+        """Keep one bounded redacted observation; successful acceptance writes no report."""
+        token = self._token()
+        self._last_completed_worker = dict(
+            worker_id=self._text(identity, token, 64).get('text', '<omitted>'),
+            expected_exit=expected_exit, actual_exit=process.returncode,
+            subprocess_timeout_seconds=15, stdout=self._stream(process.stdout, token),
+            stderr=self._stream(process.stderr, token))
+
+    def stopped_service(self, program, token_file, process):
+        """Observe only the original stopped child; never drain a live pipe or write on success."""
+        self._last_stopped_service = dict(available=False, reason='stopped service observation unavailable')
+        try:
+            if program != 'DistributedBuild.py' or process.returncode is None:
+                return
+            token = self._token()
+            path = Path(token_file)
+            if (token is None or path.is_symlink() or not path.resolve().is_relative_to(self.fixture_root)
+                    or path.stat().st_size > 256):
+                return
+            service_token = path.read_text(encoding='ascii').strip()
+            if not re.fullmatch(r'[0-9a-fA-F]{64}', service_token):
+                return
+            if (type(process.pid) is not int or not 0 < process.pid < 2**32
+                    or type(process.returncode) is not int or not -2**31 <= process.returncode < 2**32):
+                return
+            descriptor = process.stderr.fileno()
+            os.set_blocking(descriptor, False)
+            data = bytearray()
+            # Preserve the existing redactor's lookahead, including its cut-hex protection.
+            limit = MAX_STREAM + 513
+            state = 'bounded'
+            while len(data) < limit:
+                try:
+                    chunk = os.read(descriptor, min(8192, limit - len(data)))
+                except BlockingIOError:
+                    state = 'would-block'
+                    break
+                if not chunk:
+                    state = 'eof'
+                    break
+                data.extend(chunk)
+            stream = (dict(available=False, reason='stopped service pipe would block; stream omitted')
+                      if state == 'would-block' else self._text(
+                          bytes(data), service_token, MAX_STREAM, extra_tokens=(token,)))
+            if state == 'bounded' and stream['available']:
+                stream['truncated'] = True
+            self._last_stopped_service = dict(
+                program=program, pid=process.pid, actual_exit=process.returncode,
+                snapshot_phase='after original service stop', monotonic_ns=time.monotonic_ns(),
+                read_state=state, stderr=stream)
+        except Exception as error:
+            self._last_stopped_service = dict(available=False, reason=type(error).__name__)
+
     def fixture(self, error):
         # Called after ordinary service teardown, while TemporaryDirectory still exists.
-        return self._save('fixture', error, snapshot_phase='after normal service teardown',
-                          queue_snapshots=self._queues(self._token()))
+        token = self._token()
+        fields = dict(snapshot_phase='after normal service teardown', queue_snapshots=self._queues(token))
+        if self._last_completed_worker is not None:
+            fields['last_completed_worker'] = self._last_completed_worker if token is not None else dict(
+                available=False, reason='fixture token unavailable; completed worker omitted')
+        if self._last_stopped_service is not None:
+            fields['last_stopped_service'] = self._last_stopped_service if token is not None else dict(
+                available=False, reason='fixture token unavailable; stopped service omitted')
+        return self._save('fixture', error, **fields)
