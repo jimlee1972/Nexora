@@ -74,7 +74,8 @@ class DatagramTransport final : public INetTransport {
 public:
   DatagramTransport(std::unique_ptr<IDatagramSocket> socket, SocketEndpoint peer,
                     DatagramTransportOptions options)
-      : socket_(std::move(socket)), peer_(std::move(peer)), options_(options) {}
+      : socket_(std::move(socket)), peer_(std::move(peer)), options_(options),
+        data_credit_milli_(options.burst_data_bytes * 1000) {}
   ~DatagramTransport() override { Close(); }
   bool Send(Packet packet) override {
     if (!IsOpen() || packet.payload.size() > MaximumDatagramPacketPayload ||
@@ -113,7 +114,9 @@ public:
     if (!clock_started_) {
       clock_started_ = true;
       last_received_ = last_ping_ = now_;
+      last_data_refill_ = now_;
     }
+    RefillData();
     SocketDatagram datagram;
     for (std::size_t count = 0; count < options_.max_datagrams_per_advance; ++count) {
       if (!socket_->Poll(datagram))
@@ -201,9 +204,16 @@ public:
         Close();
         return;
       }
+      const auto data_charge = static_cast<std::uint64_t>(at->bytes.size()) * 1000;
+      // Wait for the first eligible packet rather than letting small later packets consume its
+      // refill indefinitely. Neither waiting nor socket backpressure consumes retry attempts.
+      if (options_.data_bytes_per_second && data_charge > data_credit_milli_)
+        break;
       ++sent;
       if (!socket_->SendTo(peer_, at->bytes))
         break;
+      if (options_.data_bytes_per_second)
+        data_credit_milli_ -= data_charge;
       if (at->id == 0) {
         at = outgoing_.erase(at);
       } else {
@@ -234,6 +244,22 @@ public:
   bool IsOpen() const noexcept override { return open_ && socket_->IsOpen(); }
 
 private:
+  void RefillData() noexcept {
+    const auto rate = options_.data_bytes_per_second;
+    if (!rate)
+      return;
+    const auto room = options_.burst_data_bytes * 1000 - data_credit_milli_;
+    const auto elapsed = now_ - last_data_refill_;
+    last_data_refill_ = now_;
+    if (!room)
+      return;
+    // Credit units are1/1000 byte, so rate(bytes/s)*elapsed(ms) is exact even below1byte/ms.
+    // Compare against a bounded ceiling before multiplying an arbitrarily large elapsed clock.
+    if (elapsed >= (room + rate - 1) / rate)
+      data_credit_milli_ += room;
+    else
+      data_credit_milli_ += elapsed * rate;
+  }
   struct Outbound final {
     std::uint64_t id{};
     std::vector<std::byte> bytes;
@@ -248,6 +274,7 @@ private:
   std::map<std::uint64_t, Packet> reordered_;
   std::uint64_t next_send_{1}, next_receive_{1}, now_{};
   std::uint64_t last_received_{}, last_ping_{}, pending_ping_{}, next_ping_{1};
+  std::uint64_t data_credit_milli_{}, last_data_refill_{};
   bool open_{true}, clock_started_{};
 };
 } // namespace
@@ -255,6 +282,10 @@ std::unique_ptr<INetTransport> CreateDatagramTransport(std::unique_ptr<IDatagram
                                                        SocketEndpoint peer,
                                                        DatagramTransportOptions options) {
   const auto normalized = detail::NormalizeEndpoint(peer);
+  const bool unpaced = options.data_bytes_per_second == 0 && options.burst_data_bytes == 0;
+  const bool paced = options.data_bytes_per_second >= 1 &&
+                     options.data_bytes_per_second <= 16 * 1024 * 1024 &&
+                     options.burst_data_bytes >= 1024 && options.burst_data_bytes <= 1024 * 1024;
   if (!socket || !socket->IsOpen() || !normalized || normalized->port == 0 ||
       normalized->host == "0.0.0.0" || normalized->host == "::" ||
       options.max_queued_packets == 0 || options.max_queued_packets > 4096 ||
@@ -264,7 +295,7 @@ std::unique_ptr<INetTransport> CreateDatagramTransport(std::unique_ptr<IDatagram
       options.max_send_attempts > 10000 || options.heartbeat_milliseconds == 0 ||
       options.heartbeat_milliseconds > 60000 ||
       options.peer_timeout_milliseconds < options.heartbeat_milliseconds * 2 ||
-      options.peer_timeout_milliseconds > 3600000)
+      options.peer_timeout_milliseconds > 3600000 || (!unpaced && !paced))
     return {};
   return std::make_unique<DatagramTransport>(std::move(socket), *normalized, options);
 }

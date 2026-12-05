@@ -8034,3 +8034,11 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 來源／裁剪／無反向相依；十份產物與242筆標準來源雜湊（36筆串流輸入）、五筆控制雜湊與實際設定OpenSSL
 > 匯入Manifest／檔案／Header身分已獨立核對。Focused Windows／macOS範圍另計。無新模組／SDK／穩定C ABI；
 > Entity／World／Interest／Dormancy擁有者、遊戲提交確認、正式部署／平台／實機與完整網路仍開放。
+
+
+> **可選原生Data發送節流 — 實作待手動雲端驗收：**
+> 預設關閉的有界每秒位元組／突發量設定限制已接納NXD Data，包含傳輸封套與重傳。整數小數信用／飽和補充
+> 與第一個到期封包優先等待，確保預算／Socket等待不消耗嘗試次數或改動重傳時間。既有底層控制與DTLS額外
+> 流量另計。七組Linux新案例涵蓋獨立時序／配額／大整數程序參考及真實節流UDP／DTLS／雙程序快照恢復／
+> Epoch，並檢查所有明文Data寫入區間。[驗證](../../Tests/Network/datagram-pacing-validation.md) 待手動執行。
+> 無新模組／SDK／來源數／Runtime／穩定C ABI；總流量／自適應壅塞／正式部署／平台／實機與完整網路仍開放。

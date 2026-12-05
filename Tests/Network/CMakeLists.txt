@@ -71,6 +71,28 @@ add_test(NAME network.snapshot_stream_dtls_process
 set_tests_properties(network.snapshot_stream network.snapshot_stream_limits network.snapshot_stream_wire_process
   network.snapshot_stream_udp network.snapshot_stream_dtls network.snapshot_stream_udp_process network.snapshot_stream_dtls_process
   PROPERTIES TIMEOUT 50 SKIP_RETURN_CODE 77)
+add_executable(NexoraDatagramPacingTests DatagramPacingTests.cpp)
+target_link_libraries(NexoraDatagramPacingTests PRIVATE Nexora::Network)
+nexora_apply_defaults(NexoraDatagramPacingTests)
+add_test(NAME network.datagram_pacing COMMAND NexoraDatagramPacingTests model)
+add_test(NAME network.datagram_pacing_limits COMMAND NexoraDatagramPacingTests limits)
+add_test(NAME network.datagram_pacing_wire_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/DatagramPacingWireProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraDatagramPacingTests>")
+add_executable(NexoraDatagramPacingNativeTests DatagramPacingNativeTests.cpp)
+target_link_libraries(NexoraDatagramPacingNativeTests PRIVATE Nexora::Network)
+nexora_apply_defaults(NexoraDatagramPacingNativeTests)
+add_test(NAME network.datagram_pacing_udp COMMAND NexoraDatagramPacingNativeTests udp)
+add_test(NAME network.datagram_pacing_dtls COMMAND NexoraDatagramPacingNativeTests dtls)
+add_test(NAME network.datagram_pacing_udp_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/DatagramPacingProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraDatagramPacingNativeTests>")
+add_test(NAME network.datagram_pacing_dtls_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/DatagramPacingProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraDatagramPacingNativeTests>" --secure)
+set_tests_properties(network.datagram_pacing network.datagram_pacing_limits network.datagram_pacing_wire_process
+  network.datagram_pacing_udp network.datagram_pacing_dtls network.datagram_pacing_udp_process network.datagram_pacing_dtls_process
+  PROPERTIES TIMEOUT 50 SKIP_RETURN_CODE 77)
 add_test(NAME build.network_integration_profiles
   COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/Tools/Build/VerifyNetworkIntegrationProfiles.py"
     --root "${PROJECT_SOURCE_DIR}" --cmake "${CMAKE_COMMAND}")

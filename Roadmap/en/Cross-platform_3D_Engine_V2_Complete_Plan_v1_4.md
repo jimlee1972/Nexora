@@ -8148,3 +8148,14 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > plus five controls and configured OpenSSL manifest/file/header identities, independently verified.
 > Focused Windows/macOS scopes are separate. No new module/SDK/stable C ABI; entity/world/interest/
 > dormancy owner, game-state commit ACK, production/platform/physical/full networking remain open.
+
+
+> **Optional native Data pacing — implementation awaiting manual cloud acceptance:**
+> Default-disabled bounded byte-rate/burst options pace accepted NXD Data bytes, including transport
+> envelope and retransmissions. Integer fractional/saturating refill and first-eligible FIFO preserve
+> attempts/timestamps while waiting or blocked. Existing transport controls/DTLS overhead remain
+> separate. Seven new Linux cases cover independent schedules, limits, big-integer process oracle
+> and paced real UDP/DTLS/two-process snapshot recovery/epochs with all-interval Data witnesses.
+> [Validation](../../Tests/Network/datagram-pacing-validation.md) is pending. No new module/SDK/source
+> count/Runtime/stable C ABI; total-egress/adaptive congestion/production/platform/physical/full
+> networking remain open.

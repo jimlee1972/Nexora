@@ -14,6 +14,11 @@ struct DatagramTransportOptions final {
   std::uint32_t max_send_attempts{20};
   std::uint64_t heartbeat_milliseconds{1000};
   std::uint64_t peer_timeout_milliseconds{10000};
+  // Both0 disables data pacing. Otherwise1..16MiB/s and1024..1MiB burst. Charges accepted
+  // NXD Data bytes (28-byte envelope included), including retransmissions. ACK/heartbeat/close
+  // controls and DTLS handshake/record/IP overhead are separate from this data budget.
+  std::uint64_t data_bytes_per_second{};
+  std::uint64_t burst_data_bytes{};
 };
 
 // Owns a bound socket and one canonical numeric peer. Reliable packets have bounded ACK/retry
