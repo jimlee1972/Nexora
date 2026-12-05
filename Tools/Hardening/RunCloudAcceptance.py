@@ -153,6 +153,19 @@ def run(args):
         dsp_graph_runtime=proof('audio_playback.dsp_graph_runtime','AUDIO_DSP_GRAPH_RUNTIME')
         require(all(dsp_graph_runtime.get(k)==1 for k in ['actual_mixer','preclip','buses','residency','replacement','tail',
                 'failed_sink','no_replay','reset_clear']), 'incomplete actual DSP DAG playback proof')
+    automation_graph=proof('build.audio_playback_profiles','AUDIO_DSP_AUTOMATION_PROFILES')
+    require(automation_graph == {'graphs':9,'sources':2,'no_reverse_edges':1,'stripping':1}, 'incomplete actual DSP automation graph proof')
+    automation_signal=automation_limits=automation_runtime=None
+    if args.profile == 'client':
+        automation_signal=proof('audio_playback.dsp_automation_signal','AUDIO_DSP_AUTOMATION_SIGNAL')
+        require(all(automation_signal.get(k)==1 for k in ['steps','ramps','interruption','partition','simultaneous','signed_edges',
+                'thresholds','delay','cancel_reset','replay1024','no_allocation']), 'incomplete actual DSP automation sample proof')
+        automation_limits=proof('audio_playback.dsp_automation_limits','AUDIO_DSP_AUTOMATION_LIMITS')
+        require(all(automation_limits.get(k)==1 for k in ['metadata','events256','ramps1048576','frames4096','kind_range',
+                'sorted_unique','finite','transactional']), 'incomplete actual DSP automation admission proof')
+        automation_runtime=proof('audio_playback.dsp_automation_runtime','AUDIO_DSP_AUTOMATION_RUNTIME')
+        require(all(automation_runtime.get(k)==1 for k in ['actual_mixer','prevalidation','voice_cursor','consumed_failure','no_replay',
+                'residency','cancel_reset','mode','staged_lifetime']), 'incomplete actual DSP automation mixer proof')
     gpu_additive_packet=None
     if args.profile == 'client':
         gpu_additive_packet=proof('gpu_skinning.additive_packet','GPU_ADDITIVE_PACKET')
@@ -164,6 +177,14 @@ def run(args):
                'tests': required, 'status': 'passed_selected_current_source_profile',
                'continuous_24h': False, 'full_v2_accepted': False,
                 'gpu_additive_packet':gpu_additive_packet,
+                'audio_dsp_automation': {'graph':automation_graph,'signal':automation_signal,'limits':automation_limits,'runtime':automation_runtime,
+                   'native_cpu_executed':args.profile=='client','physical_accepted':False,'full_m9_accepted':False,
+                   'source_sha256': {path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in [
+                       'Engine/AudioPlayback/include/Nexora/AudioPlayback/Dsp.h','Engine/AudioPlayback/src/Dsp.cpp',
+                       'Engine/AudioPlayback/include/Nexora/AudioPlayback/AudioPlayback.h','Engine/AudioPlayback/src/AudioPlayback.cpp',
+                       'Engine/Runtime/include/Nexora/Runtime/GameplayAudio.h','Engine/Runtime/src/GameplayAudio.cpp',
+                       'Engine/AudioPlayback/CMakeLists.txt','Tests/AudioPlayback/DspTests.cpp','Tests/AudioPlayback/DspGraphTests.cpp','Tests/AudioPlayback/DspAutomationTests.cpp',
+                       'Tests/AudioPlayback/CMakeLists.txt','Tools/Build/VerifyAudioPlaybackProfiles.py']}},
                 'audio_dsp_graph': {'graph':dsp_graph_profiles,'signal':dsp_graph_signal,'limits':dsp_graph_limits,'runtime':dsp_graph_runtime,
                    'native_cpu_executed':args.profile=='client','physical_accepted':False,'full_m9_accepted':False,
                    'source_sha256': {path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in [

@@ -179,3 +179,50 @@ JUnit/SDK/proof identities and40 selected hashes, including11 graph inputs and n
 optional/no-reverse/stripping graphs. The optional module still uses two sources and adds no SDK or
 reverse dependency. Stable C/Zig APIs and serialized formats stay unchanged; C++ consumers rebuild. Parameter automation, multiple external inputs, arbitrary cyclic
 feedback, convolution/reverb/spatial/HRTF, realtime scheduling, physical quality and full V2-M9 remain open.
+
+## Sample-accurate graph parameter automation
+
+`DspGraph::Process(stereo, events)` adds block-relative events over the prepared graph; the original
+Process(stereo) overload and static fast path remain. Batches contain at most256 events in increasing
+(non-decreasing) frame order. Frames are0..blockFrames-1, blockFrames1..4096; simultaneous distinct
+targets are valid, but repeated targets on one frame reject. Targets identify a node/parameter with
+to=0, or EdgeGain with from=node/to matching an existing route. NodeGain requires a Gain node;
+Threshold requires Compressor/Limiter; DelayWet/DelayFeedback require Delay. Existing finite ranges
+apply: gain0..16, threshold0.0001..1, wet0..1, feedback0..0.95, signed edge gain-16..16. Wrong kind,
+unknown route/node, noncanonical target, invalid enum/range/frame/order/duplicate/quota rejects.
+Input finite/shape and the **whole** event batch validate before output, DSP history or ramp mutation.
+No structural, filter-coefficient, delay-length, sample-rate or allocation change is automated.
+
+Event values are float inputs evaluated in double parameter state. Ramp length0/1 is an immediate
+step before that frame. For N>1 up to1048576 frames, the first affected sample uses
+start+(target-start)/N and the Nth uses the exact target. Current parameter values advance once
+before processing each sample; unfinished ramps persist through future calls with empty batches.
+A replacement event starts from the **last used** value, superseding the previous ramp before its
+next advance. Simultaneous distinct events apply together. Scalar processing while controls are
+active retains the same canonical graph/kernel; otherwise the original block fast path executes.
+ParameterValue/ActiveRamps expose current state. CancelAutomation holds current values without
+clearing envelope/filter/delay history; Reset cancels ramps, restores authored node/edge parameters
+and clears DSP history. Configuration replacement also starts from newly authored values.
+
+Prepared processing, event preflight, queries/cancellation/reset allocate no C++ memory, lock or IO.
+Work includes bounded event-target lookup and same-frame collision checks (≤256 events), plus per-
+sample node/edge/ramp traversal; no latency or realtime scheduling guarantee follows. Ramps use a
+bounded integer progress ratio rather than accumulating increments. Source events are borrowed only
+for the synchronous call; no future event queue, global audio clock, OS callback or Timeline scheduler
+is introduced. Hosts map their timeline into each interval and serialize all calls without reentry.
+
+`AudioPlayback::Pump(frames, events)` supports an installed graph and checks the entire batch **before**
+consuming any voice cursor. It copies admitted metadata into a fixed256-event owner buffer, exposes
+only that call's batch to the existing graph hook and clears its count on return/exception. Empty
+batches retain ordinary chain/graph/off behavior; nonempty batches in serial/off mode reject. Missing
+output consumes neither controls nor voices. Once mixed, a failed sink consumes ramp/DSP/voice time
+without accepted-frame count or replay after reopen. DspParameterValue/DspActiveRamps and
+CancelDspAutomation forward only to the installed graph. ResetDsp restores authored control values;
+ClearDsp and successful mode replacement retire the old controls. Invalid batches or replacement
+preserve current ramps, output, voices and resource authority. The full Pump/sink/retirement remains
+owner-loop work; only prepared processing has the no-allocation/lock/IO contract.
+
+[Automation validation](../../Tests/AudioPlayback/dsp-automation-validation.md) is pending manual native
+acceptance. Two-source optional/no-SDK/no-reverse/C-Zig contracts stay intact; C++ consumers rebuild.
+Filter/structural automation, multi-input/Timeline/device clocks, convolution/spatial/HRTF, physical
+quality, realtime scheduling and full V2-M9 remain open.

@@ -46,6 +46,10 @@ public:
   void CloseOutput();
   // Reaps completed voices even after a failed write consumed a block. No replay on reopen.
   bool Pump(std::uint32_t frames);
+  bool Pump(std::uint32_t frames, std::span<const DspAutomationEvent> events);
+  void CancelDspAutomation() noexcept;
+  [[nodiscard]] std::size_t DspActiveRamps() const noexcept;
+  [[nodiscard]] std::optional<double> DspParameterValue(DspAutomationTarget target) const noexcept;
   [[nodiscard]] bool OutputAvailable() const;
   [[nodiscard]] bool Playing(std::uint64_t voice) const;
   [[nodiscard]] std::size_t ActiveVoices() const noexcept;
