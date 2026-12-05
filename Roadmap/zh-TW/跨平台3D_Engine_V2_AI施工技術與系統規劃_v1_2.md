@@ -3314,8 +3314,13 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 公平性／總出口節流／正式環境／平台／實機／完整網路仍開放。
 
 
-> **擁有空間／訂閱Interest快照 — 待雲端驗收：**
-> 明確複製不可變Provider加入有界距離、區域／隊伍、訂閱與所有權篩選；精確整數球體與已檢查候選游標
-> 上限保留各連線非全域／原子掃描。四項實際模型／邊界／獨立程序／Connection串流Dormancy案例已加入四組
-> Linux環境。[驗證](../../Tests/Network/interest-snapshot-validation.md)待已授權手動驗收；舊介面／模組／
-> 來源數／SDK／線格式不變。即時世界接線／Portal／自訂篩選／加速索引／正式環境／平台／實機／完整複製仍開放。
+> **✅ 擁有空間／訂閱Interest快照 — Linux雲端參考已驗收：**
+> 明確複製不可變Provider提供有界整數距離、先行區域／隊伍條件與訂閱／所有權聯集、標準世代ID及每次64個
+> 已檢查候選上限。同一擁有者完整掃描避免部分發布／來源混合；未知Viewer回傳空集合、不降級全域複製。
+> [驗證](../../Tests/Network/interest-snapshot-validation.md)於 `0e392f3a` 手動 [Action 47560582090](https://github.com/jimlee1972/Nexora/actions/runs/47560582090) 通過846次
+> 必要執行（592一般＋254Focused），必要案例零跳過／失敗／錯誤。四組Linux均通過實際Factory／邊界／
+> 無號幾何／游標／MAX參考、獨立大整數程序頁面及兩組Connection／訊息／快照限域接收端，組合實際Manager／
+> Dormancy／重新進入／Dirty／世代／遠端基準ACK／Epoch。聚合內容為Host撰寫測試資料，不是新正式世界Codec。
+> 八組14來源Graph、十份產物與262筆標準來源雜湊（56筆Interest輸入）、五筆控制雜湊與實際OpenSSL身分已
+> 獨立核對。Focused Windows／macOS範圍分列。介面／Layout／模組／來源數／SDK／線格式不變；即時世界接線／
+> Portal／自訂篩選／加速索引／正式環境／平台／實機／完整複製仍開放。

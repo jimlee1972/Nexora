@@ -684,7 +684,13 @@ chooses actual state payloads and coordinates epochs. No automatic mutable-world
 routing is added. Setup is bounded O(N log N); full queries scan candidates linearly, not a spatial
 tree or a realtime/no-allocation guarantee. Input, sorting, output and old/new owner storage add to RSS.
 
-[Interest snapshot validation](../../Tests/Network/interest-snapshot-validation.md) awaits authorized
-manual cloud acceptance. Network still has14 sources and depends only on Core; no SDK/module/
+[Interest snapshot validation](../../Tests/Network/interest-snapshot-validation.md) passed ✅846 required
+executions at `0e392f3a` in [manual Action 47560582090](https://github.com/jimlee1972/Nexora/actions/runs/47560582090) (592 regular+254 focused),
+zero selected skips/failures/errors. All four Linux link profiles passed exact factory/geometry/
+gates/ownership/subscription/copy/boundary/cursor/MAX references, independent bigint process pages
+and actual manager/Dormancy/generation/Connection/message/snapshot scoped aggregate/ACK/epoch tests.
+Eight14-source configured graphs, ten ZIP identities and262 canonical hashes(56 interest inputs),
+plus five controls and selected OpenSSL identities, were independently checked in the
+[source-bound receipt](../../Tests/Hardening/interest-snapshot-native-acceptance-2026-12-05.json). Focused Windows/macOS scopes are separate. Network still has14 sources and depends only on Core; no SDK/module/
 Runtime/wire/C ABI dependency change. Portal/custom predicates, live world updates, accelerated
 indices, production/platform/physical and full replication integration remain open.

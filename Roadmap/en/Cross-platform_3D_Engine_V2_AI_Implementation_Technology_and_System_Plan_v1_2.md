@@ -3445,10 +3445,17 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > ECN/unreliable fairness/total-egress/production/platform/physical/full networking remain open.
 
 
-> **Owned spatial/subscription interest snapshots — cloud acceptance pending:**
-> Explicit copied immutable provider adds bounded distance, zone/team, subscription and ownership
-> candidate filtering; exact integer sphere and inspected cursor caps preserve per-connection
-> non-global/atomic scans. Four actual model/limits/independent-process/Connection-stream-dormancy
-> cases are selected in all four Linux profiles. [Validation](../../Tests/Network/interest-snapshot-validation.md)
-> awaits authorized manual acceptance. Old interfaces/module/source count/SDK/wire remain unchanged;
-> live world routing/portal/custom/accelerated index/production/platform/physical/full replication stay open.
+> **✅ Owned spatial/subscription interest snapshots — Linux cloud reference accepted:**
+> Explicit copied immutable provider supplies bounded integer distance, mandatory enabled zone/team
+> gates and subscription/ownership union, canonical generational IDs and64 inspected candidates per
+> query. Same-owner complete manager scans prevent partial publication/source mixing; unknown viewer
+> is empty, never global. [Validation](../../Tests/Network/interest-snapshot-validation.md) passed846 required
+> executions at `0e392f3a` in [manual Action 47560582090](https://github.com/jimlee1972/Nexora/actions/runs/47560582090) (592 regular+254 focused),
+> zero selected skips/failures/errors. All four Linux link profiles passed actual factory/bounds/
+> unsigned geometry/cursor/MAX references, independent bigint process pages and two Connection/
+> message/snapshot scoped peer aggregates with actual manager/Dormancy/re-entry/dirty/generation/
+> retained remote ACK/epoch composition. Aggregate remains a host-authored test payload, not a new
+> production world codec. Eight14-source graphs, ten artifacts and262 canonical hashes(56 interest
+> inputs), plus five controls and selected OpenSSL identities, independently verified. Focused
+> Windows/macOS scopes separate. Interfaces/layouts/module/source counts/SDK/wires unchanged; live
+> world routing/portal/custom/accelerated index/production/platform/physical/full replication open.
