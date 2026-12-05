@@ -1,9 +1,15 @@
 # Live motion feature observations
 
-Native acceptance is pending. The manually initiated cloud recipes select two pure observer suites
+Selected cloud reference accepted ✅ at `7fcea7cbd12d5568d430d12240d6cffdcfc843b9` in
+[manual Action 47515663604](https://github.com/jimlee1972/Nexora/actions/runs/47515663604): 404 regular plus 254 focused, 658 required executions,
+zero selected skips/failures/errors. Eight CPU profiles passed independent hierarchy/1024-cadence,
+limits, history/refusal/clone proofs. Both regular Linux clients passed loaded-table 2048 real
+visible-pose feedback/character/physics replay with independent scalar queries and staged query/motor
+failure same-tick retry. Ten downloaded artifact identities and 142 canonical source hashes (31
+observer inputs) independently verified in the [source-bound receipt](../Hardening/motion-feature-observer-native-acceptance-2026-12-05.json). The manually initiated cloud recipes select two pure observer suites
 in both regular Linux clients and six Linux/Windows/macOS focused profiles. Both regular clients
 also select actual loaded-table/2048-character/physics feedback driven by observed visible pose
-queries. Expected658 required executions:404 regular (159client/43headless in each link mode),
+queries. Accepted 658 required executions:404 regular (159client/43headless in each link mode),
 254 focused (52native in four Linux/Windows profiles;23macOS CPU/offline Metal in two profiles).
 No local native configure/build/test is run; physical/Metal device, quality, realtime/performance,
 GPU matching, production cooking and full V2-M8 acceptance remain open.

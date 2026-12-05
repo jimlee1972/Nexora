@@ -7995,11 +7995,15 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > physical/performance and full Motion Matching/V2-M8 stay open.
 
 
-> **Live Motion Matching query observations — manual cloud acceptance pending:**
+> **✅ Live Motion Matching query observations — cloud reference accepted:**
 > Source-matched owned rig/layout/schema and actual local-TRS/global hierarchy observations now
 > pack measured root-relative joint velocities with caller desired horizons. Zero-time/reset and
 > nonrewinding capture ticks are explicit; owning query frames and independent Clone support staged
 > rollback with the existing character/motor. [Validation](../../Tests/MotionMatching/feature-observer-validation.md)
-> selects independent scalar hierarchy/1024-cadence/max512-rig and actual loaded-table2048-character
-> feedback/physics cases. Existing module/formats/stable ABI stay unchanged; orientation/quality,
+> passed 658 required executions at `7fcea7cb` in manual Action `47515663604` (404 regular + 254 focused),
+> zero selected skips/failures/errors. Eight CPU profiles passed independent hierarchy/1024-cadence/512-rig
+> limits/history/clone proofs; both Linux clients passed loaded-table 2048 actual character feedback/physics
+> replay, independent query packing and staged query/motor same-tick retry. Ten artifact identities and
+> 142 canonical source hashes (31 observer inputs) independently verified; four regular stripping/ten
+> two-source matching/12 character graphs retained. GPU regressions/offline Metal remained separate. Existing module/formats/stable ABI stay unchanged; orientation/quality,
 > production/GPU/physical/performance and full Motion Matching/V2-M8 remain open.
