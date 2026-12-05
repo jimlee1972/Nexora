@@ -1,5 +1,6 @@
 #pragma once
 #include "Nexora/AudioPlayback/AudioPlayback.h"
+#include "Nexora/AudioPlayback/Impulse.h"
 #include "Nexora/Core/JobSystem.h"
 namespace nexora::runtime::audio {
 enum class DspPreparationStatus : std::uint8_t {
@@ -20,6 +21,7 @@ struct DspPreparationResult final {
   DspPreparationStatus status{DspPreparationStatus::Unknown};
   std::uint64_t request{};
   bool prepared_on_worker{};
+  ImpulseReadError impulse_error{ImpulseReadError::None};
 };
 struct DspPreparationConfig final {
   std::size_t maximum_pending{8}, maximum_copied_bytes{16U * 1024U * 1024U},
@@ -30,7 +32,7 @@ struct DspPreparationStats final {
   std::uint64_t submitted{}, applied{}, superseded{}, cancelled{}, failed{}, unavailable{},
       capacity_refusals{};
 };
-// Borrowed Core pool must outlive this owner and its submitted jobs. No private threads.
+// Borrowed Core pool and VFS must outlive all submitted jobs. No private threads.
 // All calls/destruction serialized on construction thread, outside realtime callbacks.
 class NEXORA_AUDIO_PLAYBACK_API DspPreparationQueue final {
 public:
@@ -44,6 +46,8 @@ public:
   [[nodiscard]] DspPreparationResult Submit(std::uint32_t rate, std::span<const DspGraphNode> nodes,
                                             std::span<const DspGraphEdge> edges,
                                             DspGraphLimits limits = {});
+  [[nodiscard]] DspPreparationResult SubmitImpulse(const core::VirtualFileSystem &files,
+                                                   const DspImpulseRequest &request);
   [[nodiscard]] DspPreparationResult Poll(std::uint64_t request);
   [[nodiscard]] DspPreparationResult Wait(std::uint64_t request); // Explicit blocking owner call.
   [[nodiscard]] DspPreparationResult ApplyLatest(AudioPlayback &audio);

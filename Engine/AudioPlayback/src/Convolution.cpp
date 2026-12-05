@@ -4,9 +4,11 @@
 #include <numbers>
 namespace nexora::runtime::audio::detail {
 std::size_t Convolution::PayloadBytes(const DspConvolution &c) noexcept {
-  const auto frames = c.impulse.size() / c.channels;
+  return PayloadBytes(c.impulse.size() / c.channels, c.channels);
+}
+std::size_t Convolution::PayloadBytes(std::size_t frames, std::uint32_t channels) noexcept {
   const auto parts = frames > Block ? (frames - 1) / Block : 0;
-  return parts * Transform * (c.channels + 2) * sizeof(Complex) + 5 * Block * 2 * sizeof(double) +
+  return parts * Transform * (channels + 2) * sizeof(Complex) + 5 * Block * 2 * sizeof(double) +
          2 * Transform * sizeof(Complex) + Block * sizeof(Complex) +
          Transform * sizeof(std::uint8_t);
 }

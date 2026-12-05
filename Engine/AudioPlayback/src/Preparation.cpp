@@ -16,6 +16,12 @@ void Increment(std::uint64_t &value) noexcept {
 } // namespace
 struct DspPreparationQueue::Implementation final {
   struct Ticket final {
+    struct ImpulseSource final {
+      const core::VirtualFileSystem *files{};
+      DspImpulseRequest request;
+    };
+    std::optional<ImpulseSource> impulse;
+    ImpulseReadError impulse_error{ImpulseReadError::None};
     std::uint32_t rate{};
     DspGraphLimits limits;
     std::vector<DspGraphNode> nodes;
@@ -59,16 +65,68 @@ struct DspPreparationQueue::Implementation final {
   DspPreparationResult State(const Work &w) const {
     const auto status = w.job.Status(); // Core mutex publishes worker result writes.
     const bool terminal = Terminal(status);
+    const auto error = terminal ? w.ticket->impulse_error : ImpulseReadError::None;
     if (w.disposition != DspPreparationStatus::Pending)
-      return {w.disposition, w.id, terminal && w.ticket->worker};
+      return {w.disposition, w.id, terminal && w.ticket->worker, error};
     if (!terminal)
       return {DspPreparationStatus::Pending, w.id, false};
     if (status == core::JobStatus::Completed && w.ticket->result)
-      return {DspPreparationStatus::Ready, w.id, w.ticket->worker};
+      return {DspPreparationStatus::Ready, w.id, w.ticket->worker, error};
     return {status == core::JobStatus::Cancelled ? DspPreparationStatus::Cancelled
                                                  : DspPreparationStatus::Failed,
-            w.id, w.ticket->worker};
+            w.id, w.ticket->worker, error};
   }
+  DspPreparationResult Launch(Work next) {
+    core::JobDescriptor descriptor;
+    descriptor.debug_name =
+        next.ticket->impulse ? "Audio.LoadImpulseGraph" : "Audio.PrepareDspGraph";
+    descriptor.cancellation = next.cancellation.Token();
+    descriptor.function = [ticket = next.ticket,
+                           pool = &jobs](const core::CancellationToken &token) {
+      if (token.IsCancellationRequested())
+        return;
+      ticket->worker = pool->IsWorkerThread();
+      std::unique_ptr<DspGraph> graph;
+      if (ticket->impulse) {
+        const auto &source = *ticket->impulse;
+        auto loaded =
+            ReadImpulseWave(*source.files, source.request.virtual_path, source.request.read, token);
+        ticket->impulse_error = loaded.error;
+        if (!loaded.response || token.IsCancellationRequested())
+          return;
+        const std::array<DspGraphNode, 1> nodes{
+            {{source.request.node_id, std::move(*loaded.response)}}};
+        const std::array<DspGraphEdge, 2> edges{
+            {{0, source.request.node_id}, {source.request.node_id, DspGraphOutput}}};
+        graph = DspGraph::Create(source.request.read.sample_rate, nodes, edges,
+                                 source.request.graph_limits);
+      } else {
+        graph = DspGraph::Create(ticket->rate, ticket->nodes, ticket->edges, ticket->limits);
+      }
+      if (!token.IsCancellationRequested())
+        ticket->result = std::move(graph);
+    };
+    try {
+      next.job = jobs.Submit(std::move(descriptor));
+    } catch (const std::logic_error &) {
+      Increment(stats.unavailable);
+      return {DspPreparationStatus::Unavailable, 0, false};
+    }
+    for (auto &old : work)
+      if (old.disposition == DspPreparationStatus::Pending) {
+        old.disposition = DspPreparationStatus::Stale;
+        old.cancellation.Cancel();
+        Increment(stats.superseded);
+      }
+    latest = this->next++;
+    stats.copied_bytes += next.copied;
+    stats.prepared_bytes += next.prepared;
+    work.push_back(std::move(next));
+    stats.outstanding = work.size();
+    Increment(stats.submitted);
+    return {DspPreparationStatus::Submitted, latest, false};
+  }
+
   void Remember(DspPreparationResult result) noexcept {
     history[history_at] = result;
     history_at = (history_at + 1) % History;
@@ -142,38 +200,32 @@ DspPreparationResult DspPreparationQueue::Submit(std::uint32_t rate,
   next.ticket->limits = limits;
   next.ticket->nodes.assign(nodes.begin(), nodes.end());
   next.ticket->edges.assign(edges.begin(), edges.end());
-  core::JobDescriptor descriptor;
-  descriptor.debug_name = "Audio.PrepareDspGraph";
-  descriptor.cancellation = next.cancellation.Token();
-  descriptor.function = [ticket = next.ticket,
-                         pool = &s.jobs](const core::CancellationToken &token) {
-    if (token.IsCancellationRequested())
-      return;
-    ticket->worker = pool->IsWorkerThread();
-    auto graph = DspGraph::Create(ticket->rate, ticket->nodes, ticket->edges, ticket->limits);
-    if (!token.IsCancellationRequested())
-      ticket->result = std::move(graph);
-  };
-  try {
-    next.job = s.jobs.Submit(std::move(descriptor));
-  } catch (const std::logic_error &) {
-    Increment(s.stats.unavailable);
-    return {DspPreparationStatus::Unavailable, 0, false};
-  }
-  for (auto &old : s.work)
-    if (old.disposition == DspPreparationStatus::Pending) {
-      old.disposition = DspPreparationStatus::Stale;
-      old.cancellation.Cancel();
-      Increment(s.stats.superseded);
-    }
-  s.latest = s.next++;
-  s.stats.copied_bytes += copied;
-  s.stats.prepared_bytes += prepared;
-  s.work.push_back(std::move(next));
-  s.stats.outstanding = s.work.size();
-  Increment(s.stats.submitted);
-  return {DspPreparationStatus::Submitted, s.latest, false};
+  return s.Launch(std::move(next));
 }
+DspPreparationResult DspPreparationQueue::SubmitImpulse(const core::VirtualFileSystem &files,
+                                                        const DspImpulseRequest &request) {
+  auto &s = *implementation_;
+  if (!s.Owner() || s.next == UINT64_MAX)
+    return {DspPreparationStatus::Invalid, 0, false};
+  const auto footprint = InspectImpulseRequest(request);
+  if (!footprint)
+    return {DspPreparationStatus::Invalid, 0, false};
+  s.Collect();
+  if (s.work.size() == s.config.maximum_pending ||
+      footprint->input_bytes > s.config.maximum_copied_bytes - s.stats.copied_bytes ||
+      footprint->prepared_bytes > s.config.maximum_prepared_bytes - s.stats.prepared_bytes) {
+    Increment(s.stats.capacity_refusals);
+    return {DspPreparationStatus::Capacity, 0, false};
+  }
+  Implementation::Work next;
+  next.id = s.next;
+  next.copied = footprint->input_bytes;
+  next.prepared = footprint->prepared_bytes;
+  next.ticket = std::make_shared<Implementation::Ticket>();
+  next.ticket->impulse.emplace(Implementation::Ticket::ImpulseSource{&files, request});
+  return s.Launch(std::move(next));
+}
+
 DspPreparationResult DspPreparationQueue::Poll(std::uint64_t id) {
   auto &s = *implementation_;
   if (!s.Owner())

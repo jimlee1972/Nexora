@@ -1493,3 +1493,19 @@ with the output owner. The optional AudioPlayback module owns prepared bounded s
 through this hook, without a Runtime reverse dependency or gameplay C/Zig ABI change. See the
 [processor contract](GameplayAudio.md#host-processor-before-final-clipping); physical audio and
 complete realtime/spatial DSP remain separate gates.
+
+
+## Shared borrowed WAV inspection
+
+`Nexora/Runtime/Wave.h` exposes `audio::InspectWave` with immutable borrowed encoded storage and
+owning `WavePcmView::CopySamples`. Keep source bytes alive/unchanged while using a view. Metadata
+inspection allocates nothing and validates exact RIFF size, padded chunks, unique fmt/data, PCM16
+or IEEE float32 mono/stereo,8000..192000Hz and complete aligned frames within caller's≤64MiB limit.
+Empty duplicate chunks also reject. CopySamples allocates owning float PCM, admits only finite values
+within its explicit positive≤16 bound and does not normalize/resample; allocation exceptions may
+propagate. GameplayAudio shares this parser, retains normalized±1 and checks decoded residency
+admission **before** copying PCM. Registration publication/error/C/Zig and reload ownership remain
+unchanged. Optional AudioPlayback uses an explicit±16 IR bound through Core VFS jobs; Runtime has
+no reverse dependency. The shared source is compiled with GameplayAudio even when AudioPlayback is
+OFF, and is omitted when Runtime is stripped. Native regression acceptance for this extraction is
+pending; see [IR validation](../../Tests/AudioPlayback/impulse-validation.md).

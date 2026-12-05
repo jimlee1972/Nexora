@@ -250,6 +250,12 @@ struct PreparedNode final {
   }
 };
 } // namespace
+std::optional<std::size_t> DspConvolutionPayloadBytes(std::size_t frames,
+                                                      std::uint32_t channels) noexcept {
+  if (!frames || frames > MaximumDspImpulseFrames || (channels != 1 && channels != 2))
+    return {};
+  return detail::Convolution::PayloadBytes(frames, channels);
+}
 struct DspChain::Implementation final {
   std::uint32_t rate{};
   std::size_t delay_bytes{}, convolution_bytes{};
