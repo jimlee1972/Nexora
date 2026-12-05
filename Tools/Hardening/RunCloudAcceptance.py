@@ -245,12 +245,19 @@ def run(args):
         gpu_additive_packet=proof('gpu_skinning.additive_packet','GPU_ADDITIVE_PACKET')
         require(gpu_additive_packet == {'reference':1,'mask256':1,'ownership':1,'canonical':1,'bounds':1,'validation_refuses':1}, 'incomplete GPU additive packet proof')
     require(source() == args.source_sha, 'source changed during native tests')
+    ordered_model=ordered_native=ordered_gpu_driven=None
+    if args.profile == 'client':
+        ordered_model=proof('renderer.gpu_ordered_graph_model','GRAPH_GPU_ORDERED_MODEL')
+        require(ordered_model == {'cap64': 1, 'admission': 1, 'no_prefix_wait': 1, 'dependencies': 1, 'serial_parallel': 1, 'lifetime': 1, 'retry': 1, 'cancellation': 1, 'errors': 1, 'default_preserved': 1}, 'incomplete GPU ordered graph model')
     summary = {'schema_version': 1, 'profile': args.profile, 'source_sha': args.source_sha,
                'recipe_sha256': hashlib.sha256(recipe_path.read_bytes()).hexdigest(),
                'link_mode': args.link_mode, 'configuration': cache.get('CMAKE_BUILD_TYPE'),
                'tests': required, 'status': 'passed_selected_current_source_profile',
                'continuous_24h': False, 'full_v2_accepted': False,
                 'gpu_additive_packet':gpu_additive_packet,
+               'gpu_ordered_graph': {'model':ordered_model,'native':ordered_native,'gpu_driven':ordered_gpu_driven,
+                   'native_gpu_executed':False,'metal_device_accepted':False,'full_gfx_accepted':False,
+                   'source_sha256': {path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in ['Engine/RHI/include/Nexora/RHI/Device.h', 'Engine/RHI/include/Nexora/RHI/Types.h', 'Engine/RHI/src/DeviceFactory.cpp', 'Engine/RHI/src/VulkanDevice.cpp', 'Engine/RHI/src/D3D12Device.cpp', 'Engine/RHI/src/MetalDevice.mm', 'Engine/RHI/src/OwnedCommandQueue.h', 'Engine/RHI/CMakeLists.txt', 'Engine/Renderer/include/Nexora/Renderer/RenderGraph.h', 'Engine/Renderer/src/RenderGraph.cpp', 'Tests/Renderer/OwnedSubmissionTests.cpp', 'Tests/Renderer/DeferredRenderGraphTests.cpp', 'Tests/Renderer/CMakeLists.txt', 'Config/Modules/modules.json', 'Tools/Hardening/RunCloudAcceptance.py', 'Tools/Hardening/RunGpuSkinningAcceptance.py', 'Tests/Renderer/GPUDrivenPipelineTests.cpp']}},
                 'native_submission_timeline': {'model':timeline_model,'native':None,'graph':None,'gpu_driven':None,
                    'native_gpu_executed':False,'metal_device_accepted':False,'full_gfx_accepted':False,
                    'source_sha256': {path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in ['Engine/RHI/include/Nexora/RHI/Device.h', 'Engine/RHI/include/Nexora/RHI/Types.h', 'Engine/RHI/src/DeviceFactory.cpp', 'Engine/RHI/src/VulkanDevice.cpp', 'Engine/RHI/src/D3D12Device.cpp', 'Engine/RHI/src/MetalDevice.mm', 'Engine/RHI/src/OwnedCommandQueue.h', 'Engine/RHI/CMakeLists.txt', 'Engine/Renderer/include/Nexora/Renderer/RenderGraph.h', 'Engine/Renderer/src/RenderGraph.cpp', 'Tests/Renderer/OwnedSubmissionTests.cpp', 'Tests/Renderer/DeferredRenderGraphTests.cpp', 'Tests/Renderer/CMakeLists.txt', 'Config/Modules/modules.json', 'Tools/Hardening/RunCloudAcceptance.py', 'Tools/Hardening/RunGpuSkinningAcceptance.py', 'Tests/Renderer/GPUDrivenPipelineTests.cpp']}},

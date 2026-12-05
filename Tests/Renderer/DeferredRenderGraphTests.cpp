@@ -76,6 +76,7 @@ public:
   rhi::GraphicsDeviceCapabilities Capabilities() const noexcept override {
     auto c = inner->Capabilities();
     c.owned_deferred_submission_enabled = enabled;
+    c.gpu_ordered_owned_dependencies = ordered_enabled;
     c.independent_graphics_recording = true;
     return c;
   }
@@ -178,6 +179,7 @@ public:
   unsigned fail_wait{}, fail_idle{}, fail_collect{};
   rhi::TextureHandle last_created{};
   bool enabled{true}, unsafe_retirement{};
+  bool ordered_enabled{true};
   std::function<void()> on_submit;
 };
 struct Active final {
@@ -434,7 +436,134 @@ void Model() {
          "cap64=1\n";
 }
 
-std::vector<std::byte> NativeRun(bool deferred, bool parallel, bool timeline = false) {
+void OrderedModel() {
+  core::JobSystem jobs{4};
+  jobs.Start();
+  auto options = Parallel(jobs);
+  options.dependency_completion = RenderGraph::DependencyCompletion::GpuOrdered;
+  // Every predecessor is still pending when its dependent callback records. Exact64 boundary,
+  // graph teardown, move, nonblocking collection and final native completion authorize release.
+  for (const bool parallel : {false, true}) {
+    ModelDevice d;
+    RenderGraphExecution ticket;
+    {
+      RenderGraph g;
+      Fill(g, d, 64, [&](std::size_t) {
+        Require(d.completed == 0 && d.waits.empty(), "GPU ordered dependency forced CPU wait");
+      });
+      for (std::size_t i = 4; i < 64; ++i)
+        g.AddDependency(i - 4, i);
+      g.Compile();
+      auto selected = options;
+      if (!parallel)
+        selected.recording_mode = RenderGraph::RecordingMode::Serial;
+      ticket = g.ExecuteDeferred(d, selected);
+      const auto s = g.GetStatistics();
+      Require(s.submitted_pass_count == 64 && s.completed_pass_count == 0 &&
+                  s.deferred_pass_count == 64 && d.peak_pending == 64 && d.idle == 0 &&
+                  d.waits.empty(),
+              "bounded GPU ordered DAG accounting");
+    }
+    auto moved = std::move(ticket);
+    Require(!ticket.Submission() && !moved.Ready() && !moved.Collect() && d.destroyed == 0,
+            "pending ordered DAG retired before final completion");
+    d.completed = 63;
+    Require(!moved.Collect() && d.destroyed == 0, "prefix completion freed DAG transients");
+    d.completed = 64;
+    d.fail_collect = 1;
+    Reject([&] { (void)moved.Collect(); });
+    Require(d.destroyed == 0 && moved.Collect() && moved.Collect() && d.destroyed == 64 &&
+                d.retired == 64 && !d.unsafe_retirement && d.waits.empty(),
+            "completed ordered DAG collection retry/idempotence");
+  }
+  {
+    ModelDevice d;
+    RenderGraph first;
+    Fill(first, d, 64);
+    auto pending = first.ExecuteDeferred(d, options);
+    RenderGraph second;
+    Fill(second, d, 1);
+    Reject([&] { (void)second.ExecuteDeferred(d, options); });
+    Require(d.submitted.size() == 64 && d.destroyed == 1 && d.pending.empty() && d.waits.empty() &&
+                d.legacy == 0 && pending.Ready() && pending.Collect() && d.destroyed == 65 &&
+                !d.unsafe_retirement,
+            "shared device capacity pressure fell back, waited or lost the first owner");
+  }
+  // Admission failures happen before allocations/callbacks, even when fallback could succeed.
+  for (unsigned refusal = 0; refusal < 6; ++refusal) {
+    ModelDevice d;
+    RenderGraph g;
+    Fill(g, d, refusal == 2 ? 65 : 1);
+    auto invalid = options;
+    if (refusal == 0)
+      d.ordered_enabled = false;
+    if (refusal == 1)
+      d.enabled = false;
+    if (refusal == 3)
+      invalid.dependency_completion = static_cast<RenderGraph::DependencyCompletion>(255);
+    if (refusal == 4) {
+      RenderGraph::PassDescriptor copy;
+      copy.name = "unadmitted copy queue";
+      copy.queue = rhi::QueueType::Copy;
+      copy.execute = [](auto &, auto) {};
+      (void)g.AddPass(std::move(copy));
+      g.Compile();
+    }
+    Reject([&] {
+      if (refusal == 5)
+        g.Execute(d, invalid);
+      else
+        (void)g.ExecuteDeferred(d, invalid);
+    });
+    Require(d.created == 0 && d.callbacks == 0 && d.submitted.empty() && d.idle == 0 &&
+                d.waits.empty(),
+            "unadmitted ordered DAG performed work");
+  }
+  {
+    ModelDevice d;
+    RenderGraph g;
+    Fill(g, d, 4);
+    core::CancellationSource source;
+    auto selected = options;
+    selected.cancellation = source.Token();
+    source.Cancel();
+    Reject([&] { (void)g.ExecuteDeferred(d, selected); });
+    Require(d.created == 0 && d.idle == 0, "pre-cancelled ordered graph performed work");
+  }
+  // A callback/cancellation/partial submit failure after acceptance drains accepted prefixes.
+  for (unsigned failure = 0; failure < 4; ++failure) {
+    ModelDevice d;
+    RenderGraph g;
+    core::CancellationSource source;
+    auto selected = options;
+    selected.cancellation = source.Token();
+    Fill(g, d, 8, [&](std::size_t i) {
+      if (failure == 0 && i == 4)
+        throw std::runtime_error("ordered dependent callback failure");
+    });
+    for (std::size_t i = 0; i < 4; ++i)
+      g.AddDependency(i, i + 4);
+    g.Compile();
+    if (failure == 1)
+      d.on_submit = [&] { source.Cancel(); };
+    if (failure == 2)
+      d.fail_before = 5;
+    if (failure == 3)
+      d.fail_after = 5;
+    Reject([&] { (void)g.ExecuteDeferred(d, selected); });
+    Require(d.submitted.size() == (failure < 2    ? 4U
+                                   : failure == 2 ? 5U
+                                                  : 6U) &&
+                d.destroyed == 8 && d.pending.empty() && !d.unsafe_retirement && d.idle > 0,
+            "failed ordered DAG did not join/drain accepted prefix");
+  }
+  jobs.Stop();
+  std::cout << "GRAPH_GPU_ORDERED_MODEL cap64=1 admission=1 no_prefix_wait=1 dependencies=1 "
+               "serial_parallel=1 lifetime=1 retry=1 cancellation=1 errors=1 default_preserved=1\n";
+}
+
+std::vector<std::byte> NativeRun(bool deferred, bool parallel, bool timeline = false,
+                                 bool gpu_ordered = false) {
 #if defined(_WIN32)
   constexpr auto backend = rhi::Backend::Direct3D12;
 #elif defined(__APPLE__)
@@ -489,7 +618,9 @@ std::vector<std::byte> NativeRun(bool deferred, bool parallel, bool timeline = f
       (void)graph.AddPass(std::move(pass));
     }
     graph.Compile();
-    const auto options = parallel ? Parallel(jobs) : RenderGraph::ExecutionOptions{};
+    auto options = parallel ? Parallel(jobs) : RenderGraph::ExecutionOptions{};
+    if (gpu_ordered)
+      options.dependency_completion = RenderGraph::DependencyCompletion::GpuOrdered;
     if (deferred)
       ticket = graph.ExecuteDeferred(*device, options);
     else
@@ -500,11 +631,20 @@ std::vector<std::byte> NativeRun(bool deferred, bool parallel, bool timeline = f
               device->Diagnostics().draw_calls == 48,
           "actual two-scope draws with no production readback");
   if (deferred) {
-    Require(ticket.Submission() > 0 && statistics.deferred_pass_count == (parallel ? 4U : 1U) &&
-                statistics.completed_pass_count == (parallel ? 20U : 23U) &&
+    Require(ticket.Submission() > 0 &&
+                statistics.deferred_pass_count == (gpu_ordered ? 24U
+                                                   : parallel  ? 4U
+                                                               : 1U) &&
+                statistics.completed_pass_count == (gpu_ordered ? 0U
+                                                    : parallel  ? 20U
+                                                                : 23U) &&
                 device->Diagnostics().owned_deferred_submissions == 24 &&
                 device->Diagnostics().synchronous_submission_waits == 0,
             "actual graph submitted owned cohorts without synchronous Submit waits");
+    if (gpu_ordered)
+      Require(device->Capabilities().gpu_ordered_owned_dependencies &&
+                  device->Diagnostics().native_timeline_wait_requests == 0,
+              "GPU ordered graph performed an implicit native timeline wait");
     // These abandoned probes record no GPU work. They prove the graph-created images remain
     // valid after graph teardown, even when a fast software GPU already finished its last fence.
     for (auto target : transient) {
@@ -554,12 +694,18 @@ std::vector<std::byte> NativeRun(bool deferred, bool parallel, bool timeline = f
   device->DestroyPipeline(pipeline);
   return pixels;
 }
-void Native(bool timeline = false) {
+void Native(bool timeline = false, bool gpu_ordered = false) {
   const auto synchronous = NativeRun(false, false);
-  const auto serial_owned = NativeRun(true, false, timeline);
-  const auto parallel_owned = NativeRun(true, true, timeline);
+  const auto serial_owned = NativeRun(true, false, timeline, gpu_ordered);
+  const auto parallel_owned = NativeRun(true, true, timeline, gpu_ordered);
   Require(synchronous == serial_owned && synchronous == parallel_owned,
           "every actual owned graph pixel must match the ordinary synchronous native reference");
+  if (gpu_ordered) {
+    std::cout << "GRAPH_GPU_ORDERED_NATIVE lists=72 draws=144 compared_bytes=24576 "
+                 "no_prefix_wait=1 serial_parallel=1 actual_pixels=1 graph_teardown=1 "
+                 "transient_release=1 default_sync=1\n";
+    return;
+  }
   if (timeline) {
     std::cout << "GRAPH_NATIVE_TIMELINE lists=72 draws=144 compared_bytes=24576 same_authority=1 "
                  "owned_serial=1 owned_parallel=1 actual_pixels=1 graph_teardown=1 "
@@ -575,10 +721,15 @@ void Native(bool timeline = false) {
 int main(int argc, char **argv) {
   try {
     Require(argc == 1 || (argc == 2 && (std::string_view(argv[1]) == "--native" ||
-                                        std::string_view(argv[1]) == "--timeline")),
+                                        std::string_view(argv[1]) == "--timeline" ||
+                                        std::string_view(argv[1]) == "--ordered" ||
+                                        std::string_view(argv[1]) == "--ordered-model")),
             "known mode");
-    if (argc == 2)
-      Native(std::string_view(argv[1]) == "--timeline");
+    if (argc == 2 && std::string_view(argv[1]) == "--ordered-model") {
+      Model();
+      OrderedModel();
+    } else if (argc == 2)
+      Native(std::string_view(argv[1]) != "--native", std::string_view(argv[1]) == "--ordered");
     else
       Model();
   } catch (const std::exception &e) {

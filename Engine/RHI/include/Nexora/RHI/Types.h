@@ -94,6 +94,8 @@ struct GraphicsDeviceCapabilities final {
   CapabilitySupport native_submission_timeline_support{CapabilitySupport::Unknown};
   bool native_submission_timeline_enabled{};
   NativeSubmissionTimeline native_submission_timeline{NativeSubmissionTimeline::None};
+  // Graphics/Compute owned lists share one ordered native queue; no cross-queue guarantee.
+  bool gpu_ordered_owned_dependencies{};
 };
 struct GraphicsRequirements final {
   // {0, 0} means unused. Tierless features use {1, 0}; feedback may require {0, 9}.

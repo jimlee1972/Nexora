@@ -270,7 +270,8 @@ void TestDispatchPreconditionsOnVulkan() {
 }
 #endif
 void TestNativeComputeOnBackend(rhi::Backend backend, std::string_view label,
-                                bool owned_graph = false, bool timeline = false) {
+                                bool owned_graph = false, bool timeline = false,
+                                bool gpu_ordered = false) {
   const auto *required = std::getenv("NEXORA_REQUIRE_NATIVE_BACKENDS");
   const bool require_native = required && *required == '1';
   if (!rhi::IsBackendAvailable(backend)) {
@@ -433,13 +434,21 @@ void TestNativeComputeOnBackend(rhi::Backend backend, std::string_view label,
        {}});
   graph.Compile();
   if (owned_graph) {
-    auto execution = graph.ExecuteDeferred(*device);
+    renderer::RenderGraph::ExecutionOptions execution_options;
+    if (gpu_ordered)
+      execution_options.dependency_completion =
+          renderer::RenderGraph::DependencyCompletion::GpuOrdered;
+    auto execution = graph.ExecuteDeferred(*device, execution_options);
     Require(graph.GetStatistics().submitted_pass_count == 3 &&
-                graph.GetStatistics().completed_pass_count == 2 &&
-                graph.GetStatistics().deferred_pass_count == 1 &&
+                graph.GetStatistics().completed_pass_count == (gpu_ordered ? 0U : 2U) &&
+                graph.GetStatistics().deferred_pass_count == (gpu_ordered ? 3U : 1U) &&
                 device->Diagnostics().owned_deferred_submissions == 3 &&
                 device->Diagnostics().synchronous_submission_waits == 0,
             "actual compute/recompute/indirect graph used owned completion cohorts");
+    if (gpu_ordered)
+      Require(device->Capabilities().gpu_ordered_owned_dependencies &&
+                  device->Diagnostics().native_timeline_wait_requests == 0,
+              "GPU ordered compute/indirect graph performed implicit CPU timeline wait");
     execution.Wait();
     Require(device->Diagnostics().owned_deferred_retirements == 3 &&
                 device->Diagnostics().owned_deferred_pending == 0,
@@ -494,7 +503,10 @@ void TestNativeComputeOnBackend(rhi::Backend backend, std::string_view label,
   device->DestroyBuffer(indirect);
   device->DestroyBuffer(visible);
   device->DestroyBuffer(input);
-  if (timeline)
+  if (gpu_ordered)
+    std::cout << "GRAPH_GPU_ORDERED_GPU_DRIVEN passes=3 dispatches=2 indirect=1 cpu_oracle=1 "
+                 "raw_waw=1 logical_handoff=1 no_production_readback=1 no_prefix_wait=1\n";
+  else if (timeline)
     std::cout << "GRAPH_NATIVE_TIMELINE_GPU_DRIVEN passes=3 dispatches=2 indirect=1 cpu_oracle=1 "
                  "raw_waw=1 logical_handoff=1 no_production_readback=1 no_submit_wait=1 "
                  "native_timeline=1\n";
@@ -505,15 +517,17 @@ void TestNativeComputeOnBackend(rhi::Backend backend, std::string_view label,
 } // namespace
 int main(int argc, char **argv) {
   if (argc == 2 && (std::string_view(argv[1]) == "--owned-graph" ||
-                    std::string_view(argv[1]) == "--timeline-graph")) {
-    const bool timeline = std::string_view(argv[1]) == "--timeline-graph";
+                    std::string_view(argv[1]) == "--timeline-graph" ||
+                    std::string_view(argv[1]) == "--ordered-graph")) {
+    const bool timeline = std::string_view(argv[1]) != "--owned-graph";
+    const bool gpu_ordered = std::string_view(argv[1]) == "--ordered-graph";
     try {
 #if defined(_WIN32)
-      TestNativeComputeOnBackend(rhi::Backend::Direct3D12, "D3D12", true, timeline);
+      TestNativeComputeOnBackend(rhi::Backend::Direct3D12, "D3D12", true, timeline, gpu_ordered);
 #elif defined(__APPLE__)
-      TestNativeComputeOnBackend(rhi::Backend::Metal, "Metal", true, timeline);
+      TestNativeComputeOnBackend(rhi::Backend::Metal, "Metal", true, timeline, gpu_ordered);
 #else
-      TestNativeComputeOnBackend(rhi::Backend::Vulkan, "Vulkan", true, timeline);
+      TestNativeComputeOnBackend(rhi::Backend::Vulkan, "Vulkan", true, timeline, gpu_ordered);
 #endif
     } catch (const std::exception &error) {
       std::cerr << error.what() << '\n';
