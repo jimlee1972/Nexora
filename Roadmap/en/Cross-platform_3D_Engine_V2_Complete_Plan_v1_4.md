@@ -7856,12 +7856,15 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > Progressive long-IR streaming, room sends/HRTF, physical/RT/performance/full V2-M9 stay open.
 
 
-> **Four auxiliary room-send returns — implemented, native acceptance pending:**
+> **✅ Four auxiliary room-send returns — Linux reference accepted:**
 > Existing Runtime voices hold copied dry/four-send gains after shared bus/room/spatial gain; four
 > fixed131072byte send buffers feed owning prepared returns before master DSP/final clip. Slots0..3
 > use normalized graph outputs and explicit return0..16, advancing muted/zero-input tails. Aggregate
 >16MiB delay/64MiB IR/8912896byte scratch admission and strong owner/rate/pointer handoff reuse Core
 > Ready results via ApplyLatestAuxiliary. Reload keeps sends with voices and hooks with output;
 > failed consumed blocks never replay. [Contract/native cases](../../Tests/AudioPlayback/auxiliary-validation.md)
-> are authored; no new SDK/module/reverse edge. HRTF/progressive streaming/aux crossfade/scene wiring,
+> passed370 required executions at `871185aa` in manual Action `47483695762`, zero selected
+> skips/failures/errors. Four ZIP/source/recipe/JUnit/SDK/proof identities,74 selected hashes (16 auxiliary
+> inputs) and nine actual nine-source/explicit-Core/no-reverse/stripping graphs independently verified.
+> No new SDK/module/reverse edge. HRTF/progressive streaming/aux crossfade/scene wiring,
 > physical acoustic quality/performance/RT/full V2-M9 stay open.
