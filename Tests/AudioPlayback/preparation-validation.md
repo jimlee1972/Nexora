@@ -1,6 +1,13 @@
 # Core job DSP preparation validation
 
-Manual native acceptance is pending. No local native configure/build/CTest executed.
+Selected Linux CPU reference accepted ✅ at `d80ee0e483b5fae8ad35157c54fa7872759ce2f3` in
+[manual Action 47476224837](https://github.com/jimlee1972/Nexora/actions/runs/47476224837):352 required executions, zero selected skips/failures/errors.
+Both133-case clients executed preparation control/limits/runtime and all prior regressions; both43-case
+headless profiles checked optional stripping. Four ZIP metadata digests, source/recipe/JUnit/SDK/proof
+identities and60 selected hashes were independently verified, including15 preparation inputs and
+nine actual six-source/explicit-Core/no-reverse/stripping graphs. [PR951](https://github.com/jimlee1972/Nexora/pull/951)
+merged as `c11e7999941594e992d30fed298905ad5123baab` with identical tested tree. The [source-bound receipt](../Hardening/audio-preparation-native-acceptance-2026-12-05.json)
+retains original successful jobs and hashes. No local native configure/build/CTest executed.
 Three added cases in both client link modes retain346 previous executions:352 total (133 per
 client,43 per headless linkage). All previous convolution/spatial/Timeline/DSP regressions remain.
 
@@ -22,7 +29,7 @@ Nine actual optional/no-reverse/stripping graphs require six sources and an expl
 edge. Existing audio markers use six sources; historical receipts retain their original source
 counts. `audio_preparation` retains15 hashes, including scheduler/cancellation source identity and
 module graph; accepted union60 hashes. Four ZIP digests/source/recipe/JUnit-no-skip/raw proof/SDK
-identities require independent verification before acceptance. No private scheduler or SDK exists.
+identities were independently verified for this source. No private scheduler or SDK exists.
 
 Metadata copy and status/adoption are owner control work; only preparation is submitted to Core.
 Cancellation does not interrupt a running factory. This does not certify realtime scheduling,
