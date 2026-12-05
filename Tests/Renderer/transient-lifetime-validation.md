@@ -1,6 +1,12 @@
 # RenderGraph transient lifetime reuse validation
 
-Native acceptance is pending.
+Selected cloud reference accepted ✅ at `0cece817da040559637e0d47bb7a61af5bd45743` in
+[manual Action 47497297227](https://github.com/jimlee1972/Nexora/actions/runs/47497297227):378 regular plus182 focused,560 required executions, zero selected
+skips/failures/errors. Four actual Vulkan/lavapipe and DX12/WARP profiles and two macOS C++/ObjC++/
+offline Metal profiles passed. Ten ZIP metadata digests, exact source/recipes/JUnit/SDK/shader/proof
+identities and106 selected canonical source hashes (17 shared inputs) independently checked.
+[PR965](https://github.com/jimlee1972/Nexora/pull/965) merged as `7704d0e0d33c419178831ee125d1b91ad4a2508c` with identical tested tree.
+The [source-bound receipt](../Hardening/transient-lifetime-native-acceptance-2026-12-05.json) preserves ten original successful jobs and hashes.
 
 - `renderer.transient_lifetime_model`: original default-owned and pool models remain required.
   Eight disjoint logical lifetimes project to one physical owner; physical conflict admission prevents
