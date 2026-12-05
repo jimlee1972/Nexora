@@ -68,6 +68,16 @@ def run(args):
         additive_character = proof('runtime.v2_m8_additive_pose_layers', 'ADDITIVE_CHARACTER')
         require(all(additive_character.get(k) == 1 for k in ['palette','actual_motor','root_once','inertia_interrupt',
                 'streaming_hold','rollback','same_tick','replay360']), 'incomplete actual additive character/motor/history proof')
+    motion_bake_graph = proof('build.motion_matching_profiles','MOTION_FEATURE_PROFILES')
+    require(motion_bake_graph == {'graphs': 10, 'sources': 2, 'no_reverse_edges': 1, 'stripping': 1}, 'incomplete actual two-source optional feature-bake graph proof')
+    motion_bake = motion_bake_limits = motion_bake_character = None
+    if args.profile == 'client':
+        motion_bake = proof('animation.v2_m8_motion_feature_bake','MOTION_FEATURE_BAKE')
+        require(motion_bake == {'analytic': 1, 'hierarchy': 1, 'query_origin': 1, 'float_time': 1, 'canonical': 1, 'ownership': 1, 'tags': 1, 'loops': 1, 'nonloops': 1, 'one_frame': 1}, 'incomplete actual motion-feature model proof')
+        motion_bake_limits = proof('animation.v2_m8_motion_feature_bake_limits','MOTION_FEATURE_BAKE_LIMITS')
+        require(motion_bake_limits == {'samples65536': 1, 'joints32': 1, 'horizons16': 1, 'work_quota': 1, 'invalid_schema': 1, 'invalid_assets': 1, 'rollback': 1, 'overflow': 1, 'move': 1, 'clips32': 1}, 'incomplete actual motion-feature limits proof')
+        motion_bake_character = proof('runtime.v2_m8_motion_feature_character','MOTION_FEATURE_CHARACTER')
+        require(motion_bake_character == {'analytic_table': 1, 'matching': 1, 'replay2048': 1, 'actual_motor': 1, 'root_once': 1, 'events': 1, 'history': 1, 'streaming_hold': 1, 'collision': 1, 'no_error_replay': 1, 'source_lifetime': 1, 'query_rollback': 1, 'motor_rollback': 1, 'same_tick': 1}, 'incomplete actual motion-feature character proof')
     compressed_root = compressed_root_character = None
     if args.profile == 'client':
         compressed_root = proof('animation.v2_m8_compressed_root_translation', 'ANIMATION_COMPRESSED_ROOT')
@@ -357,6 +367,9 @@ def run(args):
                        'Engine/RuntimeTextLayout/include/Nexora/RuntimeTextLayout/Editor.h','Engine/RuntimeTextLayout/src/Editor.cpp',
                        'Engine/RuntimeTextLayout/CMakeLists.txt','Tests/RuntimeTextLayout/EditingTests.cpp',
                        'Tests/RuntimeTextLayout/CMakeLists.txt','Tools/Build/VerifyRuntimeTextLayoutProfiles.py']}},
+                'motion_feature_bake': {'graph':motion_bake_graph,'model':motion_bake,'limits':motion_bake_limits,'character':motion_bake_character,
+                   'native_cpu_executed':args.profile=='client','physical_accepted':False,'full_m8_accepted':False,
+                   'source_sha256': {path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in ['Engine/MotionMatching/include/Nexora/MotionMatching/MotionFeatureBaker.h', 'Engine/MotionMatching/src/MotionFeatureBaker.cpp', 'Engine/MotionMatching/include/Nexora/MotionMatching/MotionMatching.h', 'Engine/MotionMatching/src/MotionMatching.cpp', 'Engine/MotionMatching/CMakeLists.txt', 'Engine/Animation/include/Nexora/Animation/CharacterPoseRuntime.h', 'Engine/Animation/src/CharacterPoseRuntime.cpp', 'Engine/Animation/include/Nexora/Animation/Pose.h', 'Engine/Animation/src/Pose.cpp', 'Engine/Animation/include/Nexora/Animation/RootTranslationTrack.h', 'Engine/Animation/src/RootTranslationTrack.cpp', 'Engine/PoseSearch/include/Nexora/PoseSearch/PoseSearch.h', 'Engine/PoseSearch/src/PoseSearch.cpp', 'Engine/PoseSearch/CMakeLists.txt', 'Engine/MotionMatchingIntegration/include/Nexora/MotionMatchingIntegration/CharacterRuntime.h', 'Engine/MotionMatchingIntegration/src/CharacterRuntime.cpp', 'Engine/MotionMatchingIntegration/CMakeLists.txt', 'Tests/MotionMatching/MotionFeatureBakerTests.cpp', 'Tests/MotionMatching/MotionFeatureCharacterTests.cpp', 'Tests/MotionMatching/CMakeLists.txt', 'Tools/Build/VerifyMotionMatchingProfiles.py', 'Tools/Build/VerifyMotionMatchingIntegrationProfiles.py', 'Tools/Hardening/RunCloudAcceptance.py', 'Tools/Hardening/CloudAcceptance.json', 'Config/Modules/modules.json', 'Tools/Hardening/RunGpuSkinningAcceptance.py', 'Tools/Hardening/GpuSkinningAcceptance.json', '.github/workflows/gpu-skinning.yml']}},
                 'compressed_root_translation': {'graph':authored_graph,'model':compressed_root,'character':compressed_root_character,
                    'native_cpu_executed':args.profile=='client','character_cpu_executed':args.profile=='client',
                    'physical_accepted':False,'full_m8_accepted':False,

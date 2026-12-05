@@ -30,7 +30,7 @@ def verify(root, cmake, directory, options, enabled):
     def target(name):
         return json.loads((reply / names[name]['jsonFile']).read_text())
     if enabled:
-        assert 'NexoraMotionMatching' in names and own == ['MotionMatching.cpp']
+        assert 'NexoraMotionMatching' in names and sorted(own) == ['MotionFeatureBaker.cpp', 'MotionMatching.cpp']
         t = target('NexoraMotionMatching')
         deps = {d['id'] for d in t.get('dependencies', [])}
         assert {names[n]['id'] for n in ['NexoraAnimation', 'NexoraPoseSearch']}.issubset(deps)
@@ -71,6 +71,7 @@ def main():
         for name, options, enabled in cases:
             verify(args.root.resolve(), args.cmake, Path(temp) / name, options, enabled)
 
+    print('MOTION_FEATURE_PROFILES graphs=10 sources=2 no_reverse_edges=1 stripping=1')
 
 if __name__ == '__main__':
     main()

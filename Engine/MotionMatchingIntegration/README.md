@@ -76,3 +76,19 @@ relative cycle. There are no callbacks or side effects. The
 [268-execution event gate](../../Tests/Animation/clip-events-validation.md) passed ✅ at `19de0903`
 in [manual Action 47396559981](https://github.com/jimlee1972/Nexora/actions/runs/47396559981), zero selected skips/failures/errors; production
 state/graph/dispatcher/cook/catalogs, reverse events, GPU authority, devices/quality/full V2-M8 stay open.
+
+
+## Consuming a baked CPU table
+
+The optional MotionMatching feature baker produces the same owned schema/PoseSample inputs already
+accepted by this character owner. Bind copies those values and the original clip assets; source
+clips/baker/query construction buffers may be released afterward. Queries must use the same layout,
+axes, units, horizon semantics and schema version. Baking never moves an actor, owns gameplay tags,
+chooses yaw or adds a second root/event/clock authority. Existing streamed holds, inertial playback,
+real motor/collision, incoming event packets, rollback and same-tick retry remain unchanged.
+
+[Generated-feature character validation](../../Tests/MotionMatching/feature-bake-validation.md) is
+authored; manual acceptance is pending. The test compares the complete table with an independent
+NPS1-byte-derived analytic reference and drives actual matching/physics over2048 ticks, plus wall
+blocking/no error replay and query/motor refusal. Production cook/quality, physical performance,
+GPU/root-rotation profiles and full MotionMatching/V2-M8 remain open.

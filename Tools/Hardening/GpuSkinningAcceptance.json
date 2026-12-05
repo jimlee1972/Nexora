@@ -12,7 +12,9 @@
         "NEXORA_BUILD_SHOWCASE": "OFF",
         "NEXORA_HEADLESS": "OFF",
         "NEXORA_ENABLE_AI_RUNTIME_BRIDGE": "OFF",
-        "NEXORA_ENABLE_GAMEPLAY_SIMULATION": "OFF"
+        "NEXORA_ENABLE_GAMEPLAY_SIMULATION": "OFF",
+        "NEXORA_ENABLE_POSE_SEARCH": "ON",
+        "NEXORA_ENABLE_MOTION_MATCHING": "ON"
       },
       "tests": [
         "gpu_skinning.packet",
@@ -59,7 +61,9 @@
         "gpu_skinning.skinning_queues_native",
         "gpu_skinning.pose_queues_native",
         "gpu_skinning.sync_queues_native",
-        "gpu_skinning.additive_queues_native"
+        "gpu_skinning.additive_queues_native",
+        "animation.v2_m8_motion_feature_bake",
+        "animation.v2_m8_motion_feature_bake_limits"
       ]
     },
     "metal-compile": {
@@ -73,7 +77,9 @@
         "NEXORA_BUILD_SHOWCASE": "OFF",
         "NEXORA_HEADLESS": "OFF",
         "NEXORA_ENABLE_AI_RUNTIME_BRIDGE": "OFF",
-        "NEXORA_ENABLE_GAMEPLAY_SIMULATION": "OFF"
+        "NEXORA_ENABLE_GAMEPLAY_SIMULATION": "OFF",
+        "NEXORA_ENABLE_POSE_SEARCH": "ON",
+        "NEXORA_ENABLE_MOTION_MATCHING": "ON"
       },
       "tests": [
         "gpu_skinning.packet",
@@ -91,7 +97,9 @@
         "renderer.gpu_ordered_graph_model",
         "renderer.texture_pool_model",
         "renderer.transient_lifetime_model",
-        "renderer.native_queue_model"
+        "renderer.native_queue_model",
+        "animation.v2_m8_motion_feature_bake",
+        "animation.v2_m8_motion_feature_bake_limits"
       ]
     }
   }

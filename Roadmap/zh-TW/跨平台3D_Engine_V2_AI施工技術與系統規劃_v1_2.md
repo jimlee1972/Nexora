@@ -3145,3 +3145,13 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 四組一般 Profile 皆通過八組設定圖。GPU 回歸與 macOS 編譯／離線 Metal 獨立通過。
 > 十組產物身分與一百二十一份來源雜湊（二十份提取輸入）已獨立核對。無新增 SDK／模組／相依／穩定 ABI／格式；
 > 根旋轉、反向／GPU、正式 Cook／Warping、實機／效能與完整 V2-M8 維持開放。
+
+
+> **CPU Motion Matching 特徵烘焙 — 已實作，待原生驗收：**
+> 既有可選模組新增受限 CPU 烘焙器，將壓縮原地階層姿態、向後關節相對速度與 clamp／unwrap
+> Root 軌跡產生為既有加權 PoseDatabase。Layout／Schema／資料表交易式擁有；查詢分別移除各幀
+> Root 原點，float32 時間遵守播放邊界，來源／工作量上限拒絕時保留原資料與借用 View。
+> [驗證](../../Tests/MotionMatching/feature-bake-validation.md) 要求原始位元／解析比對、65536 筆資料、
+> 版面／運算量／溢位／來源限制、Linux／Windows／macOS CPU 執行、兩來源裁剪／無反向相依設定圖，
+> 以及 2048 次真實角色／碰撞 Tick。無新增 SDK／模組／穩定 ABI／Cook 格式；正式 Cook、
+> 旋轉／品質／訓練／GPU、實機／效能與完整 MotionMatching／V2-M8 維持開放。
