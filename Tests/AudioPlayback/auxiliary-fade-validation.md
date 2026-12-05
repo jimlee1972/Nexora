@@ -1,10 +1,22 @@
 # Independent auxiliary return fades
 
-Native acceptance is pending. Expected678 required executions:424 regular(168 client/44 headless
+Selected Linux cloud reference accepted ✅ at `107fb2a54de24fc5e6d63f0e660d7f8d5df3fd3a` in
+[manual Action 47528971523](https://github.com/jimlee1972/Nexora/actions/runs/47528971523):424 regular plus254 retained focused regressions,678 required
+executions, zero selected skips/failures/errors. Both Linux clients passed actual four-return
+scalar/bit-exact partition/silence/normalization/allocation/deferred deletion checks, full peak
+node/scratch/delay/IR refusal and recovery, warm Core/VFS/WAV IR tail/failure/reopen/Ready retries.
+Four regular profiles retained nine actual nine-source/explicit-Core/no-reverse/stripping graphs.
+Ten artifact identities and187 canonical source hashes(28 fade inputs) independently verified in the
+[source-bound receipt](../Hardening/auxiliary-fade-native-acceptance-2026-12-05.json). Accepted678 required executions:424 regular(168 client/44 headless
 per link mode) plus254 retained focused(52 native*4+23 macOS CPU/offline Metal*2). Both Linux clients
 execute the new fades; focused Windows/macOS regressions have separate scope. Four regular profiles
 retain nine actual nine-source/explicit-Core/no-reverse/stripping graphs. No local native execution.
 Physical/acoustic/production/realtime/scene integration and full V2-M9 remain open.
+
+The source-bound receipt additionally pins five build/control files, including root CMake and
+CloudIntegration provenance. The accepted integration includes the narrowly reviewed root-provenance
+[repair PR986](https://github.com/jimlee1972/Nexora/pull/986); rejected pre-build diagnostic runs are
+recorded separately and are not counted as native acceptance.
 
 ## Ownership and budgets
 
