@@ -7879,3 +7879,13 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 2 組 Vulkan 明確拒絕不可用能力（僅能力證據），兩組 macOS 編譯／離線通過。
 > 十組產物身分與一百一十一份選定來源雜湊（十九份動畫輸入）已獨立核對。
 > 未變更 SDK／模組／ABI，無序重疊、不同 Family／Copy／Texture Compute、實機／Metal GPU／效能／完整 M8／GFX 維持開放。
+
+
+> **壓縮 Root 平移提取與角色接線 — 已實作，待原生驗收：**
+> 明確 BuildFromPoseStorage 將第零關節的量化端點提取為既有 owning 平移曲線，單幀產生靜止曲線。
+> 角色 Clip 預設仍使用 SeparateTrack；明確選用壓縮提取時拒絕雙重／未知權限，於 Bind 暫存衍生的
+> 不可變曲線。Tick 沿用單一真實 Motor／Controller、Yaw、原地視覺、incoming events、慣性歷史、
+> 串流暫停與同 tick 失敗回復；狀態機／Clone 重用 Catalog。
+> [驗證](../../Tests/Animation/compressed-root-validation.md) 要求量化原始位元與 2048 區間獨立比對、
+> 完整 Sample 上限、既有 Warp 消費與 2048 次真實角色／碰撞 Tick。無新增 SDK／模組／相依／穩定 ABI／格式；
+> 根旋轉、反向／GPU、正式 Cook／Warping、實機／效能與完整 V2-M8 維持開放。

@@ -28,6 +28,28 @@ bool RootTranslationTrack::Build(double duration, std::span<const RootTranslatio
   return true;
 }
 
+bool RootTranslationTrack::BuildFromPoseStorage(double duration,
+                                                const AnimationPoseStorage &poses) {
+  if (!std::isfinite(duration) || duration < 1e-6 || duration > 86400 || !poses.JointCount() ||
+      !poses.FrameCount() || poses.FrameCount() > MaximumKeys)
+    return false;
+  std::vector<RootTranslationKey> keys;
+  keys.reserve(std::max<std::size_t>(2, poses.FrameCount()));
+  for (std::uint32_t frame = 0; frame < poses.FrameCount(); ++frame) {
+    const auto sampled = poses.Sample(frame);
+    if (!sampled || sampled->empty())
+      return false;
+    const double time = frame == 0 ? 0
+                        : frame + 1 == poses.FrameCount()
+                            ? duration
+                            : duration * (double(frame) / (poses.FrameCount() - 1));
+    keys.push_back({time, sampled->front().translation});
+  }
+  if (keys.size() == 1)
+    keys.push_back({duration, keys.front().translation});
+  return Build(duration, keys);
+}
+
 std::array<long double, 3> RootTranslationTrack::At(long double seconds) const {
   if (seconds <= 0)
     return Channels(keys_.front().translation);
