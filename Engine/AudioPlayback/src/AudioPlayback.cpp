@@ -1,4 +1,5 @@
 #include "Nexora/AudioPlayback/AudioPlayback.h"
+#include "Auxiliary.h"
 #include "Fade.h"
 #include <algorithm>
 #include <array>
@@ -33,11 +34,23 @@ struct AudioPlayback::Implementation final {
   std::unique_ptr<DspChain> dsp;
   std::unique_ptr<DspGraph> graph;
   detail::GraphTransition transition;
+  detail::AuxiliaryRack auxiliary;
   std::array<DspAutomationEvent, MaximumDspAutomationEvents> automation{};
   std::size_t automation_count{};
   Implementation(std::uint32_t sample_rate, std::uint32_t maximum, GameplayAudio::Limits limits)
       : events(maximum, residency), mixer(sample_rate, maximum, limits), rate(sample_rate) {
     voices.reserve(maximum);
+  }
+  void RefreshAuxiliary() noexcept {
+    if (auxiliary.Stats().graphs)
+      mixer.SetAuxiliaryProcessor(
+          [](void *p, std::span<float> dry, std::span<const std::span<float>> sends,
+             std::uint32_t rate) noexcept {
+            return static_cast<detail::AuxiliaryRack *>(p)->Process(dry, sends, rate);
+          },
+          &auxiliary);
+    else
+      mixer.SetAuxiliaryProcessor(nullptr, nullptr);
   }
   auto Find(std::uint64_t voice) { return std::ranges::find(voices, voice, &Voice::logical); }
   void Apply(const Voice &voice) {
@@ -74,6 +87,7 @@ AudioPlayback::AudioPlayback(std::uint32_t rate, std::uint32_t maximum,
   implementation_ = std::make_unique<Implementation>(rate, maximum, limits);
 }
 AudioPlayback::~AudioPlayback() {
+  implementation_->mixer.SetAuxiliaryProcessor(nullptr, nullptr);
   ClearDsp();
   StopAll();
 }
@@ -225,6 +239,47 @@ bool AudioPlayback::SetRoomRoute(std::uint64_t voice, const presentation_v2::Roo
   if (!source || !listener)
     return false;
   return SetAttenuation(voice, graph.Transmission(source, listener));
+}
+bool AudioPlayback::SetVoiceSend(std::uint64_t voice, GameplayAudio::VoiceSend send) noexcept {
+  auto &s = *implementation_;
+  if (s.thread != std::this_thread::get_id())
+    return false;
+  const auto found = s.Find(voice);
+  return found != s.voices.end() && s.mixer.SetVoiceSend(found->mixed, send);
+}
+std::optional<GameplayAudio::VoiceSend>
+AudioPlayback::VoiceSends(std::uint64_t voice) const noexcept {
+  const auto &s = *implementation_;
+  if (s.thread != std::this_thread::get_id())
+    return {};
+  const auto found = std::ranges::find(s.voices, voice, &Implementation::Voice::logical);
+  return found == s.voices.end() ? std::nullopt : s.mixer.VoiceSends(found->mixed);
+}
+bool AudioPlayback::SetPreparedAuxiliaryGraph(std::size_t slot,
+                                              std::unique_ptr<DspGraph> &graph) noexcept {
+  auto &s = *implementation_;
+  if (s.thread != std::this_thread::get_id() || !s.auxiliary.Install(slot, graph, s.rate))
+    return false;
+  s.RefreshAuxiliary();
+  return true;
+}
+bool AudioPlayback::SetAuxiliaryReturnGain(std::size_t slot, float gain) noexcept {
+  auto &s = *implementation_;
+  return s.thread == std::this_thread::get_id() && s.auxiliary.ReturnGain(slot, gain);
+}
+bool AudioPlayback::ClearAuxiliaryGraph(std::size_t slot) noexcept {
+  auto &s = *implementation_;
+  if (s.thread != std::this_thread::get_id() || !s.auxiliary.Clear(slot))
+    return false;
+  s.RefreshAuxiliary();
+  return true;
+}
+bool AudioPlayback::ResetAuxiliaryGraph(std::size_t slot) noexcept {
+  auto &s = *implementation_;
+  return s.thread == std::this_thread::get_id() && s.auxiliary.Reset(slot);
+}
+AuxiliaryStats AudioPlayback::AuxiliaryUsage() const noexcept {
+  return implementation_->auxiliary.Stats();
 }
 bool AudioPlayback::SetDsp(std::span<const DspNode> nodes, DspLimits limits) {
   auto &s = *implementation_;

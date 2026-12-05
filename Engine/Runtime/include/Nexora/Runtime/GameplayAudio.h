@@ -2,9 +2,11 @@
 #include "Nexora/Runtime/Api.h"
 #include "nexora/gameplay_audio.h"
 #include "nexora/gameplay_audio_state.h"
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <span>
 #include <string>
 
@@ -25,6 +27,20 @@ public:
   using Processor = bool (*)(void *, float *, std::uint32_t frames,
                              std::uint32_t sample_rate) noexcept;
   void SetProcessor(Processor processor, void *context) noexcept;
+  static constexpr std::size_t MaximumAuxiliaryBuses = 4,
+                               AuxiliaryScratchBytes = MaximumAuxiliaryBuses * 8192 * sizeof(float);
+  struct VoiceSend final {
+    float dry{1};
+    std::array<float, MaximumAuxiliaryBuses> gains{};
+  };
+  // Post voice/bus/spatial gain, before master processing/final clip. Metadata and samples
+  // are borrowed for this call; no reentry/throw. Send histories belong to the host context.
+  using AuxiliaryProcessor = bool (*)(void *, std::span<float> dry,
+                                      std::span<const std::span<float>> sends,
+                                      std::uint32_t sample_rate) noexcept;
+  void SetAuxiliaryProcessor(AuxiliaryProcessor processor, void *context) noexcept;
+  bool SetVoiceSend(std::uint64_t voice, VoiceSend send) noexcept;
+  [[nodiscard]] std::optional<VoiceSend> VoiceSends(std::uint64_t voice) const noexcept;
   struct VoiceRender final {
     bool downmix{};
     float left{1}, right{1};
@@ -63,7 +79,7 @@ public:
   // Unpublished owner-thread mixer branch: copies voice IDs/cursors, assets/generations,
   // gains, counters and budgets without opening/copying a native device or invoking a sink.
   // Playback may be staged against the source's output availability; Pump needs a real sink.
-  // Output processor/context are not copied; SwapReloadMixer keeps them with their output owner.
+  // Master/auxiliary processors and contexts are not copied; swaps keep them with the output owner.
   // Allocation may throw and leaves the source unchanged.
   [[nodiscard]] std::unique_ptr<GameplayAudio> ForkForReload() const;
   // Exchanges only mixer state with a related branch; native output stays with each owner.

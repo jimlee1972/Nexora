@@ -269,6 +269,25 @@ DspPreparationResult DspPreparationQueue::ApplyLatest(AudioPlayback &audio,
   s.Retire(std::size_t(found - s.work.begin()), result);
   return result;
 }
+DspPreparationResult DspPreparationQueue::ApplyLatestAuxiliary(AudioPlayback &audio,
+                                                               std::size_t slot) {
+  auto &s = *implementation_;
+  if (!s.Owner() || slot >= GameplayAudio::MaximumAuxiliaryBuses)
+    return {DspPreparationStatus::Invalid, 0, false};
+  s.Collect();
+  auto result = s.Poll(s.latest);
+  if (result.status != DspPreparationStatus::Ready)
+    return result;
+  const auto found = s.Find(s.latest);
+  if (!audio.SetPreparedAuxiliaryGraph(slot, found->ticket->result)) {
+    result.status = DspPreparationStatus::Incompatible;
+    return result;
+  }
+  result.status = DspPreparationStatus::Applied;
+  Increment(s.stats.applied);
+  s.Retire(std::size_t(found - s.work.begin()), result);
+  return result;
+}
 bool DspPreparationQueue::Cancel(std::uint64_t id) {
   auto &s = *implementation_;
   if (!s.Owner() || !id)

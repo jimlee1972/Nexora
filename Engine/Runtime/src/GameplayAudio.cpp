@@ -63,6 +63,7 @@ struct GameplayAudio::Impl {
     bool loop{}, paused{};
     float gain{};
     VoiceRender render{};
+    VoiceSend send{};
   };
   Limits limits;
   const std::thread::id thread{std::this_thread::get_id()};
@@ -131,6 +132,9 @@ struct GameplayAudio::Impl {
   std::unordered_map<std::uint64_t, std::shared_ptr<const Sample>> assets;
   std::array<float, 4> gains{1, 1, 1, 1};
   std::array<float, 8192> mix{};
+  std::array<std::array<float, 8192>, MaximumAuxiliaryBuses> sends{};
+  AuxiliaryProcessor auxiliary_processor{};
+  void *auxiliary_context{};
   Processor processor{};
   void *processor_context{};
   Sink sink{};
@@ -556,6 +560,31 @@ bool GameplayAudio::OpenDefaultOutput(std::string &error) {
   return false;
 #endif
 }
+void GameplayAudio::SetAuxiliaryProcessor(AuxiliaryProcessor processor, void *context) noexcept {
+  impl_->auxiliary_processor = processor;
+  impl_->auxiliary_context = context;
+}
+bool GameplayAudio::SetVoiceSend(std::uint64_t voice, VoiceSend send) noexcept {
+  auto &s = *impl_;
+  if (s.thread != std::this_thread::get_id() || !std::isfinite(send.dry) || send.dry < 0 ||
+      send.dry > 1 || !std::ranges::all_of(send.gains, [](float gain) {
+        return std::isfinite(gain) && gain >= 0 && gain <= 1;
+      }))
+    return false;
+  auto *v = s.Find(voice);
+  if (!v)
+    return false;
+  v->send = send;
+  return true;
+}
+std::optional<GameplayAudio::VoiceSend>
+GameplayAudio::VoiceSends(std::uint64_t voice) const noexcept {
+  const auto &s = *impl_;
+  if (s.thread != std::this_thread::get_id() || !voice)
+    return {};
+  const auto found = std::ranges::find(s.voices, voice, &Impl::Voice::id);
+  return found == s.voices.end() ? std::nullopt : std::optional{found->send};
+}
 bool GameplayAudio::SetVoiceRender(std::uint64_t voice, VoiceRender render) noexcept {
   auto &s = *impl_;
   if (s.thread != std::this_thread::get_id() || !std::isfinite(render.left) ||
@@ -573,6 +602,9 @@ bool GameplayAudio::Pump(std::uint32_t frames) {
   if (!s.sink || !frames || frames > 4096 || frames > UINT64_MAX - s.mixed_frames)
     return false;
   std::fill_n(s.mix.begin(), frames * 2, 0.f);
+  if (s.auxiliary_processor)
+    for (auto &send : s.sends)
+      std::fill_n(send.begin(), frames * 2, 0.F);
   for (auto &v : s.voices) {
     if (!v.id || v.paused)
       continue;
@@ -587,19 +619,27 @@ bool GameplayAudio::Pump(std::uint32_t frames) {
         v.cursor = std::fmod(v.cursor, static_cast<double>(count));
       }
       const auto index = static_cast<std::size_t>(v.cursor);
+      std::array<float, 2> rendered{};
       if (v.render.downmix) {
         const float mono =
             sample.channels == 1
                 ? sample.pcm[index]
                 : static_cast<float>((double(sample.pcm[index * 2]) + sample.pcm[index * 2 + 1]) *
                                      .5);
-        s.mix[frame * 2] += mono * gain * v.render.left;
-        s.mix[frame * 2 + 1] += mono * gain * v.render.right;
+        rendered = {mono * gain * v.render.left, mono * gain * v.render.right};
       } else {
         for (std::size_t channel = 0; channel < 2; ++channel)
-          s.mix[frame * 2 + channel] +=
+          rendered[channel] =
               sample.pcm[index * sample.channels + (sample.channels == 1 ? 0 : channel)] * gain *
               (channel == 0 ? v.render.left : v.render.right);
+      }
+      for (std::size_t channel = 0; channel < 2; ++channel) {
+        const auto at = frame * 2 + channel;
+        s.mix[at] += rendered[channel] * v.send.dry;
+        if (s.auxiliary_processor)
+          for (std::size_t bus = 0; bus < MaximumAuxiliaryBuses; ++bus)
+            if (v.send.gains[bus] != 0)
+              s.sends[bus][at] += rendered[channel] * v.send.gains[bus];
       }
       v.cursor += step;
     }
@@ -607,6 +647,15 @@ bool GameplayAudio::Pump(std::uint32_t frames) {
       v = {};
   }
   s.mixed_frames += frames;
+  if (s.auxiliary_processor) {
+    std::array<std::span<float>, MaximumAuxiliaryBuses> views;
+    for (std::size_t bus = 0; bus < MaximumAuxiliaryBuses; ++bus)
+      views[bus] = {s.sends[bus].data(), frames * 2};
+    if (!s.auxiliary_processor(s.auxiliary_context, {s.mix.data(), frames * 2}, views, s.rate)) {
+      CloseOutput();
+      return false;
+    }
+  }
   if (s.processor && !s.processor(s.processor_context, s.mix.data(), frames, s.rate)) {
     CloseOutput();
     return false;

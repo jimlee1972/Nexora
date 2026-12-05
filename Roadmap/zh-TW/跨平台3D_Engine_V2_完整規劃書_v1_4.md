@@ -7795,3 +7795,13 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 七十一份選定雜湊（十九份 IR 輸入）、九組實際八來源／明確 Core 邊／無反向相依／可選裁切圖
 > 及共用 Runtime WAV 來源存在性均已獨立核對。
 > 漸進長 IR 串流、房間 sends／HRTF、實機／即時／效能與完整 V2-M9 保持開放。
+
+
+> **四路房間 auxiliary send／return — 已實作，待原生驗收：**
+> 既有 Runtime 聲音保存 dry／四路 send 係數，在共用 bus／房間／空間化增益後分流；固定
+>131072位元組 send 緩衝供擁有的預備 return 圖，再進主 DSP／最終裁切。槽位0..3採正規化圖輸出
+> 與明確0..16 return 增益，靜音／零輸入仍推進尾音。總計16MiB delay／64MiB IR／8912896位元組
+> scratch 准入及擁有執行緒／取樣率／指標強保證，透過 ApplyLatestAuxiliary 沿用 Core Ready 結果。
+> reload 的 send 隨聲音、hook 隨輸出；失敗已消耗區間不重播。
+> [契約／原生案例](../../Tests/AudioPlayback/auxiliary-validation.md) 已備妥；無新 SDK／模組／反向相依。
+> HRTF／漸進串流／aux 淡化／場景接線、實機音質／效能／即時與完整 V2-M9 保持開放。
