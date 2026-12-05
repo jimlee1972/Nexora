@@ -17,12 +17,15 @@ struct AudioPlayback::Implementation final {
     std::uint64_t logical{}, mixed{};
     presentation::ResourceId resource{};
     float attenuation{1};
+    std::optional<SpatialEmitter> spatial{};
+    SpatialMix resolved{};
   };
   presentation::ResidencyTracker residency;
   presentation::AudioEngine events;
   GameplayAudio mixer;
   std::vector<Voice> voices;
   std::uint32_t rate;
+  SpatialListener listener;
   std::uint64_t submitted{};
   std::unique_ptr<DspChain> dsp;
   std::unique_ptr<DspGraph> graph;
@@ -38,6 +41,12 @@ struct AudioPlayback::Implementation final {
     if (api.set_gain(api.context, voice.mixed,
                      events.EffectiveGain(voice.logical) * voice.attenuation))
       throw std::logic_error("owned audio voice invariant violated");
+    const auto render = voice.spatial
+                            ? GameplayAudio::VoiceRender{true, voice.resolved.left,
+                                                         voice.resolved.right, voice.resolved.rate}
+                            : GameplayAudio::VoiceRender{};
+    if (!mixer.SetVoiceRender(voice.mixed, render))
+      throw std::logic_error("owned audio render invariant violated");
   }
   void Reap() {
     const auto api = mixer.Api();
@@ -154,6 +163,58 @@ bool AudioPlayback::SetAttenuation(std::uint64_t voice, float attenuation) {
   at->attenuation = attenuation;
   s.Apply(*at);
   return true;
+}
+bool AudioPlayback::SetListener(const SpatialListener &listener) {
+  auto &s = *implementation_;
+  if (!ResolveSpatial(listener, SpatialEmitter{}))
+    return false;
+  std::array<SpatialMix, 256> staged{};
+  for (std::size_t i = 0; i < s.voices.size(); ++i) {
+    if (!s.voices[i].spatial)
+      continue;
+    const auto resolved = ResolveSpatial(listener, *s.voices[i].spatial);
+    if (!resolved)
+      return false;
+    staged[i] = *resolved;
+  }
+  s.listener = listener;
+  for (std::size_t i = 0; i < s.voices.size(); ++i) {
+    auto &voice = s.voices[i];
+    if (!voice.spatial)
+      continue;
+    voice.resolved = staged[i];
+    s.Apply(voice);
+  }
+  return true;
+}
+SpatialListener AudioPlayback::Listener() const noexcept { return implementation_->listener; }
+bool AudioPlayback::SetSpatial(std::uint64_t id, const SpatialEmitter &emitter) {
+  auto &s = *implementation_;
+  auto voice = s.Find(id);
+  if (voice == s.voices.end())
+    return false;
+  const auto resolved = ResolveSpatial(s.listener, emitter);
+  if (!resolved)
+    return false;
+  voice->spatial = emitter;
+  voice->resolved = *resolved;
+  s.Apply(*voice);
+  return true;
+}
+bool AudioPlayback::ClearSpatial(std::uint64_t id) {
+  auto &s = *implementation_;
+  auto voice = s.Find(id);
+  if (voice == s.voices.end())
+    return false;
+  voice->spatial.reset();
+  voice->resolved = {};
+  s.Apply(*voice);
+  return true;
+}
+std::optional<SpatialMix> AudioPlayback::Spatial(std::uint64_t id) const noexcept {
+  const auto &s = *implementation_;
+  const auto voice = std::ranges::find(s.voices, id, &Implementation::Voice::logical);
+  return voice == s.voices.end() || !voice->spatial ? std::nullopt : std::optional{voice->resolved};
 }
 bool AudioPlayback::SetRoomRoute(std::uint64_t voice, const presentation_v2::RoomAudioGraph &graph,
                                  std::uint64_t source, std::uint64_t listener) {

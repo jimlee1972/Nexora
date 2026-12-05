@@ -289,3 +289,64 @@ executions at `3dcd2344` in [manual Action 47469623193](https://github.com/jimle
 The [source-bound receipt](../../Tests/Hardening/audio-timeline-native-acceptance-2026-12-05.json) retains four verified ZIP/source/recipe/
 JUnit/SDK/proof identities and46 selected hashes, including14 Timeline inputs and nine actual
 three-source optional/no-reverse/stripping graphs.
+
+
+## Bounded 3D spatial voice profiles
+
+`Spatial.h` adds pure `ResolveSpatial(listener,emitter)` and copied listener/emitter/mix values,
+using Foundation `math::Vector3`. This existing optional module now has four implementation sources;
+no SDK, new module, reverse dependency or C ABI change. C++ consumers rebuild. Listener position/
+velocity/orientation and emitter position/velocity/orientation are explicit host snapshots in meters
+and seconds; no World, transform, physics, room or device pointer is retained or automatically polled.
+
+Default listener +Z forward/+Y up gives +X right. Double intermediates normalize the listener
+forward/up and their cross product; nonorthogonal up is projected through that right basis.
+Directions must have length at least1e-6, components at most1e6, and normalized forward/up cross
+length at least1e-6. Position components are bounded to±1e9; velocity components to±10000; all inputs
+must be finite. Sound speed is1..10000 (default343). Coincident positions produce centered pan,
+unity distance/cone gain and unity Doppler, after complete metadata validation.
+
+For nonzero listener-to-source unit direction n, pan=clamp(dot(n,right),-1,1); equal-power channel
+weights are sqrt((1-pan)/2) and sqrt((1+pan)/2). Reference distance r is.001..1e6, maximum distance
+m must be greater than r and at most1e9, rolloff k is0..16. Distance gain is
+r/(r+k*(max(distance,r)-r)), with an explicit zero at/beyond m. Full cone angles obey
+0≤inner≤outer≤360 degrees; outer gain is0..1. The source-to-listener angle uses the normalized
+emitter forward, unity inside inner/2, outer gain at/beyond outer/2 and a linear angle blend between.
+Equal inner/outer angles select a hard edge. Defaults360/360/unity are omnidirectional.
+Resolved left/right include distance×cone exactly once; attenuation/pan/distance are diagnostic values.
+
+Doppler factor is0..8. Project listener/emitter velocities onto n, multiply by that factor, and clamp
+each radial speed to±0.9c. Playback rate is clamp((c+listener_radial)/(c+emitter_radial),.25,4).
+Factor zero disables Doppler. Coefficients are held until the host publishes another snapshot;
+there is no implied motion integration, control smoothing or speed-of-sound propagation delay.
+
+`SetSpatial(voice,emitter)` copies valid values and immediately resolves against the owned listener.
+`SetListener` stages all active spatial voices in fixed256-entry stack storage before publication;
+invalid metadata/identities leave every coefficient, cursor and owner snapshot unchanged. Query
+`Spatial(voice)` returns the last owning resolved value, or empty for a missing/nonspatial voice;
+`Listener()` returns a copy. `ClearSpatial` restores legacy channel routing/rate without seeking.
+Stop, natural completion and StopAll retire snapshots with existing voice/residency authority.
+All methods/destruction and audio owner access remain externally serialized, non-reentrant owner-loop
+work; sinks must not throw or reenter. Resolution/valid snapshot publication allocates no C++ storage,
+locks or IO. Full mixer Pump, device writes and retirement retain the existing owner-loop contract.
+
+The existing GameplayAudio C++ `VoiceRender` stores optional stereo-to-mono fold, bounded0..1
+channel coefficients and.25..4 cursor rate. Default rendering keeps the previous mono expansion/
+stereo samples and rate. Spatial stereo point sources explicitly average (L+R)/2 before both channel
+gains; center pan has -3dB per channel. This loses authored stereo width and preserves phase
+cancellation by design. The mixer retains nearest-neighbor sample-rate conversion: actual cursor
+step is source_rate/output_rate×rate. Pause preserves that cursor, and nonloop completion uses the
+adjusted step. Render settings copy/swap with the actual voice on reload; processors, output and
+mixed-frame diagnostics retain their existing owner rules. Low-level invalid render values refuse
+before cursor/coefficient mutation; no C/Zig service table extension occurs.
+
+Actual preclip mixing composes event/named-bus/Master×the existing manual-or-room scalar×spatial
+channel gain, then the shared postmix DSP and final clip. SetRoomRoute still samples its existing
+single attenuation authority, replacing SetAttenuation's scalar; it does not multiply a second
+hidden room value or update with listener motion. Failed output consumes the pitched voice interval
+once; reopen continues without replay. Device/global clocks and Timeline parameter time stay separate.
+
+HRTF/elevation or front/back filtering, convolution/reverb, automatic room/geometric occlusion,
+multilistener routing, high-quality pitch resampling, smoothing, physical quality/realtime scheduling
+and full V2-M9 remain open. [Spatial validation](../../Tests/AudioPlayback/spatial-validation.md)
+is pending manual native acceptance.
