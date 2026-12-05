@@ -6,7 +6,9 @@
 #include "Nexora/AudioPlayback/Spatial.h"
 namespace nexora::runtime::audio {
 inline constexpr std::uint32_t MaximumDspFadeFrames = 1048576;
-enum class DspFadeSource : std::uint8_t { None, Bypass, Chain, Graph };
+enum class DspFadeSource : std::uint8_t { None, Bypass, Chain, Graph, Silence };
+inline constexpr std::size_t MaximumAuxiliaryNodes =
+    GameplayAudio::MaximumAuxiliaryBuses * DspChain::MaximumNodes;
 inline constexpr std::size_t MaximumAuxiliaryDelayBytes = 16U * 1024U * 1024U,
                              MaximumAuxiliaryConvolutionBytes = 64U * 1024U * 1024U,
                              MaximumAuxiliaryScratchBytes =
@@ -14,6 +16,9 @@ inline constexpr std::size_t MaximumAuxiliaryDelayBytes = 16U * 1024U * 1024U,
 struct AuxiliaryStats final {
   std::size_t graphs{}, nodes{}, delay_bytes{}, convolution_bytes{}, scratch_bytes{},
       send_scratch_bytes{GameplayAudio::AuxiliaryScratchBytes};
+  std::size_t retiring_graphs{};
+  std::size_t fade_scratch_bytes{GameplayAudio::MaximumAuxiliaryBuses * DspChain::MaximumFrames *
+                                 2 * sizeof(float)};
 };
 struct DspFadeInfo final {
   std::uint32_t frames{}, elapsed{};
@@ -58,6 +63,11 @@ public:
   VoiceSends(std::uint64_t voice) const noexcept;
   // Four independent post-gain send returns, before master DSP; explicit owner handoff.
   bool SetPreparedAuxiliaryGraph(std::size_t slot, std::unique_ptr<DspGraph> &graph) noexcept;
+  // Independent per-slot fade; empty returns begin from silence. Peak retiring/current payload
+  // counts against the same rack quotas until owner cleanup after the mixer/sink returns.
+  bool SetPreparedAuxiliaryGraph(std::size_t slot, std::unique_ptr<DspGraph> &graph,
+                                 std::uint32_t fade_frames) noexcept;
+  [[nodiscard]] DspFadeInfo AuxiliaryFadeInfo(std::size_t slot) const noexcept;
   bool SetAuxiliaryReturnGain(std::size_t slot, float gain) noexcept;
   bool ClearAuxiliaryGraph(std::size_t slot) noexcept;
   bool ResetAuxiliaryGraph(std::size_t slot) noexcept;

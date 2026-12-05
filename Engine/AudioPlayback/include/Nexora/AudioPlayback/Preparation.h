@@ -53,6 +53,8 @@ public:
   [[nodiscard]] DspPreparationResult ApplyLatest(AudioPlayback &audio);
   [[nodiscard]] DspPreparationResult ApplyLatest(AudioPlayback &audio, std::uint32_t fade_frames);
   [[nodiscard]] DspPreparationResult ApplyLatestAuxiliary(AudioPlayback &audio, std::size_t slot);
+  [[nodiscard]] DspPreparationResult ApplyLatestAuxiliary(AudioPlayback &audio, std::size_t slot,
+                                                          std::uint32_t fade_frames);
   bool Cancel(std::uint64_t request);
   void Collect(); // Releases terminal discarded jobs; unapplied Ready remains charged.
   [[nodiscard]] std::uint64_t LatestRequest() const noexcept;

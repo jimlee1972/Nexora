@@ -612,7 +612,8 @@ result into a return instead of master. Invalid slots preserve Ready, owner/rate
 Incompatible/retryable, and successful transfer releases existing reservation/history like master
 apply. The queue has one latest authority across both destinations, not separate request channels.
 Whole IR file loads use existing VFS/Core worker contracts and survive file unmount before apply.
-Return installation replaces immediately; this does not add auxiliary crossfade or tail migration.
+The legacy two-argument installation replaces immediately; the explicit fade overload below keeps
+both states through a bounded transition without migrating histories.
 
 Each active graph processes its entire send interval in ascending slot order, including zero input
 and return gain0, preserving tail phase. Each return retains DspGraph's normalized[-1,1] output,
@@ -627,7 +628,8 @@ ClearAuxiliaryGraph drops that slot's state outside processing; ResetAuxiliaryGr
 existing graph's authored state/history. Both preserve send routes/return gain. ClearDsp/ResetDsp
 apply only to master and preserve independent returns. Output close/reopen also preserves returns;
 Stop/StopAll/asset removal do not erase tails. AuxiliaryUsage reports installed graph/node/payload/
-scratch plus constant send storage, not master/retiring/queued memory. New APIs require owner-thread
+scratch including retiring return graphs, plus constant send/fade storage; master and queued memory
+remain separate. New APIs require owner-thread
 serialization; C++ consumers rebuild. No new module, SDK or reverse dependency is added (nine sources).
 
 [Four-send scalar, limits and actual Core/VFS/IR mixing validation](../../Tests/AudioPlayback/auxiliary-validation.md)
@@ -636,3 +638,47 @@ skips/failures/errors. The [source-bound receipt](../../Tests/Hardening/audio-au
 ZIP/source/recipe/JUnit/SDK/proof identities and74 selected hashes, including16 auxiliary inputs and nine
 actual nine-source/explicit-Core/no-reverse/stripping graphs. HRTF, progressive IR/audio streaming, auxiliary crossfade,
 physical acoustic quality, latency/realtime scheduling, scene integration and full V2-M9 remain open.
+
+
+## Independent auxiliary return crossfades
+
+SetPreparedAuxiliaryGraph(slot, prepared, frames) adds a per-slot1..1048576-frame transition; zero
+retains the immediate replacement policy. Both graphs consume the same send samples while their
+independent histories advance; only the old prefix through fade completion is processed. The first
+blended sample uses alpha1/N and the Nth is exactly the new graph. Each graph normalizes output
+before interpolation, then return gain adds wet into un-clipped dry, before master DSP/final clipping.
+An empty slot uses explicit DspFadeSource::Silence; master no-processor transitions keep Bypass.
+Return gain0, paused/stopped voices and zero input still advance fade/tail time on accepted mixing.
+There is no graph history/tail migration, implicit scene mapping or additional audio clock.
+
+Four slots can fade independently, with one current and at most one retiring graph each. Positive
+requests while that slot is busy refuse before pointer transfer; other slots remain independent.
+Immediate install, ResetAuxiliaryGraph and ClearAuxiliaryGraph cancel that slot's fade outside
+processing. Reset preserves/reinitializes the current graph; Clear drops both. Routes/return gains
+persist. Master reset/clear do not affect return fades; return controls do not affect master.
+Invalid slot/rate/thread/count or insufficient aggregate capacity preserves pointer and live state.
+PreparationQueue.ApplyLatestAuxiliary(audio, slot, frames) uses the same newest Ready authority:
+invalid slot/count is Invalid without collecting; busy/rate/peak quota refusal is Incompatible and
+keeps Ready/reservation for retry. Existing two-argument queue/install symbols retain immediate use.
+
+AuxiliaryUsage.graphs counts installed current graphs (maximum4), retiring_graphs counts held old
+graphs (maximum4); nodes/delay/convolution/scratch include current plus retiring states. Peak totals
+must fit128 nodes,16MiB delay,64MiB convolution and8912896bytes graph scratch, including old storage
+until actual retirement. Candidate/prepared/queued/master/allocator/native memory is separate.
+Each slot has one fixed32768-byte prefix buffer,131072bytes total reported as fade_scratch_bytes;
+this is separate from graph scratch and the existing131072-byte send buffers. The nine-source
+optional module, Core prerequisite and no reverse Runtime edge remain unchanged.
+
+AuxiliaryFadeInfo(slot) exposes frames/elapsed/source and old node/payload amounts; invalid slots
+return an empty record. Completed old states stay alive through mixer and sink return. Pump owner
+cleanup then releases them, including a completed consumed block whose sink failed. Mixing a failed
+consumed interval is never replayed; closed/unaccepted/invalid intervals do not advance. Earlier
+processed slots can advance when later stages fail; unprocessed slots need not. Reset/clear/reopen
+remain explicit. Callback processing allocates/retires nothing, but the owner Pump includes cleanup,
+voice reaping and a possibly blocking sink and has no realtime/latency guarantee.
+
+All APIs remain construction-thread serialized and non-reentrant. No new module/SDK, Runtime mixer
+hook ownership, stable C/Zig table, serialized graph or physical device behavior changes. C++ clients
+rebuild for the additive enum/fields/APIs. [Auxiliary fade validation](../../Tests/AudioPlayback/auxiliary-fade-validation.md)
+is pending manual cloud acceptance; HRTF/progressive streaming/production acoustic quality/scene
+integration/physical devices and full V2-M9 remain open.

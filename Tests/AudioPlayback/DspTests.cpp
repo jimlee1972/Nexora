@@ -20,9 +20,15 @@
 namespace allocation_probe {
 thread_local bool active = false;
 thread_local std::size_t calls = 0;
+thread_local std::size_t frees = 0;
 void Record() noexcept {
   if (active)
     ++calls;
+}
+void Release(void *p) noexcept {
+  if (active && p)
+    ++frees;
+  std::free(p);
 }
 } // namespace allocation_probe
 void *operator new(std::size_t size) {
@@ -32,10 +38,10 @@ void *operator new(std::size_t size) {
   throw std::bad_alloc();
 }
 void *operator new[](std::size_t size) { return ::operator new(size); }
-void operator delete(void *p) noexcept { std::free(p); }
-void operator delete[](void *p) noexcept { std::free(p); }
-void operator delete(void *p, std::size_t) noexcept { std::free(p); }
-void operator delete[](void *p, std::size_t) noexcept { std::free(p); }
+void operator delete(void *p) noexcept { allocation_probe::Release(p); }
+void operator delete[](void *p) noexcept { allocation_probe::Release(p); }
+void operator delete(void *p, std::size_t) noexcept { allocation_probe::Release(p); }
+void operator delete[](void *p, std::size_t) noexcept { allocation_probe::Release(p); }
 void *operator new(std::size_t size, std::align_val_t align) {
   allocation_probe::Record();
   const auto a = static_cast<std::size_t>(align);
@@ -54,6 +60,8 @@ void *operator new[](std::size_t size, std::align_val_t align) {
   return ::operator new(size, align);
 }
 void operator delete(void *p, std::align_val_t) noexcept {
+  if (allocation_probe::active && p)
+    ++allocation_probe::frees;
 #if defined(_MSC_VER)
   _aligned_free(p);
 #else
@@ -420,6 +428,9 @@ void Runtime() {
 }
 } // namespace
 namespace audio_dsp_tests {
+void AuxiliaryFadeSignal();
+void AuxiliaryFadeLimits();
+void AuxiliaryFadeRuntime();
 void AuxiliarySignal();
 void AuxiliaryLimits();
 void AuxiliaryRuntime();
@@ -451,7 +462,13 @@ void GraphRuntime();
 int main(int argc, char **argv) {
   try {
     const std::string_view mode = argc > 1 ? argv[1] : "signal";
-    if (mode == "auxiliary-signal")
+    if (mode == "auxiliary-fade-signal")
+      audio_dsp_tests::AuxiliaryFadeSignal();
+    else if (mode == "auxiliary-fade-limits")
+      audio_dsp_tests::AuxiliaryFadeLimits();
+    else if (mode == "auxiliary-fade-runtime")
+      audio_dsp_tests::AuxiliaryFadeRuntime();
+    else if (mode == "auxiliary-signal")
       audio_dsp_tests::AuxiliarySignal();
     else if (mode == "auxiliary-limits")
       audio_dsp_tests::AuxiliaryLimits();

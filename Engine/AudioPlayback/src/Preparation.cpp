@@ -271,15 +271,21 @@ DspPreparationResult DspPreparationQueue::ApplyLatest(AudioPlayback &audio,
 }
 DspPreparationResult DspPreparationQueue::ApplyLatestAuxiliary(AudioPlayback &audio,
                                                                std::size_t slot) {
+  return ApplyLatestAuxiliary(audio, slot, 0);
+}
+DspPreparationResult DspPreparationQueue::ApplyLatestAuxiliary(AudioPlayback &audio,
+                                                               std::size_t slot,
+                                                               std::uint32_t fade_frames) {
   auto &s = *implementation_;
-  if (!s.Owner() || slot >= GameplayAudio::MaximumAuxiliaryBuses)
+  if (!s.Owner() || slot >= GameplayAudio::MaximumAuxiliaryBuses ||
+      fade_frames > MaximumDspFadeFrames)
     return {DspPreparationStatus::Invalid, 0, false};
   s.Collect();
   auto result = s.Poll(s.latest);
   if (result.status != DspPreparationStatus::Ready)
     return result;
   const auto found = s.Find(s.latest);
-  if (!audio.SetPreparedAuxiliaryGraph(slot, found->ticket->result)) {
+  if (!audio.SetPreparedAuxiliaryGraph(slot, found->ticket->result, fade_frames)) {
     result.status = DspPreparationStatus::Incompatible;
     return result;
   }

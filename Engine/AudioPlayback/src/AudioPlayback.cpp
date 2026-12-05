@@ -257,11 +257,19 @@ AudioPlayback::VoiceSends(std::uint64_t voice) const noexcept {
 }
 bool AudioPlayback::SetPreparedAuxiliaryGraph(std::size_t slot,
                                               std::unique_ptr<DspGraph> &graph) noexcept {
+  return SetPreparedAuxiliaryGraph(slot, graph, 0);
+}
+bool AudioPlayback::SetPreparedAuxiliaryGraph(std::size_t slot, std::unique_ptr<DspGraph> &graph,
+                                              std::uint32_t fade_frames) noexcept {
   auto &s = *implementation_;
-  if (s.thread != std::this_thread::get_id() || !s.auxiliary.Install(slot, graph, s.rate))
+  if (s.thread != std::this_thread::get_id() ||
+      !s.auxiliary.Install(slot, graph, s.rate, fade_frames))
     return false;
   s.RefreshAuxiliary();
   return true;
+}
+DspFadeInfo AudioPlayback::AuxiliaryFadeInfo(std::size_t slot) const noexcept {
+  return implementation_->auxiliary.FadeInfo(slot);
 }
 bool AudioPlayback::SetAuxiliaryReturnGain(std::size_t slot, float gain) noexcept {
   auto &s = *implementation_;
@@ -401,6 +409,7 @@ bool AudioPlayback::Pump(std::uint32_t frames, std::span<const DspAutomationEven
     ~ClearEvents() {
       owner.automation_count = 0;
       owner.transition.Finish();
+      owner.auxiliary.Finish();
     }
   } clear{s};
   const bool accepted = s.mixer.Pump(frames);

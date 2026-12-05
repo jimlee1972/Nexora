@@ -8050,3 +8050,18 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > and186 canonical source hashes(26 authority inputs) independently verified. Focused Windows/macOS cases
 > do not execute this owner. No transport/codec/module/stable ABI change; renderer-free authoritative
 > physics hosting, Jolt/historical rollback, non-Linux/physical/production/full V2-M6 remain open.
+
+
+> **Independent auxiliary return fades — manual cloud acceptance pending:**
+> Four prepared room returns independently interpolate same-send normalized old/new output before
+> return gain/master DSP; empty slots start from silence and master bypass remains unchanged.
+> Peak current+retiring128-node/16MiB-delay/64MiB-IR/8912896-byte-scratch bounds include retirement;
+> four fixed prefix buffers add131072bytes. Busy/invalid/quota refusal preserves prepared ownership
+> and Core Ready retry. Completed old graphs retire after mixer/sink return, including consumed
+> failed writes; reset/clear/immediate and per-slot/master independence are explicit.
+> [Validation](../../Tests/AudioPlayback/auxiliary-fade-validation.md) selects both Linux clients'
+> actual scalar/partition/silence/normalization/allocation/deletion timing, full rack overlap limits,
+> warm IR tails/failed-output phase and actual Core/VFS/WAV queued retries. Four regular profiles
+> retain nine actual nine-source/explicit-Core/no-reverse/stripping graphs; focused Windows/macOS
+> regressions do not execute this owner. No module/SDK/C/Zig wire change; device/production acoustic
+> quality/realtime/scene integration/full V2-M9 remain open.
