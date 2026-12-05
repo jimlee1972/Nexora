@@ -261,14 +261,17 @@ class Native:
         self.last_click = (hwnd, x, y)
         self.record("click_end", x=x, y=y, window=self.observe(hwnd))
 
-    def replace_text(self, hwnd, text):
+    def replace_text(self, hwnd, text, acknowledge):
         # Triple-click selects the single InputText line through the real widget. Send all
         # characters to that owned HWND; do not inject global keyboard input into another app.
         require(self.last_click[0] == hwnd, "No native field click to replace")
         self.record("replace_text_begin", text=text, window=self.observe(hwnd))
+        # Keep one bounded gesture; each phase must reach the owning Editor frame
+        # before typing. A posted message alone does not prove widget delivery.
+        deadline = time.monotonic() + 10
         time.sleep(.35)
         for _ in range(3):
-            self.click(*self.last_click)
+            self.click(*self.last_click, acknowledge=acknowledge, deadline=deadline)
             time.sleep(.04)
         time.sleep(.1)
         encoded = text.encode("utf-16-le")
@@ -484,9 +487,9 @@ def run(args):
         editor.open_settings()
         editor.click(11)
         editor.click(12)
-        native.replace_text(editor.hwnd, manifest)
+        native.replace_text(editor.hwnd, manifest, acknowledge=editor.state)
         editor.click(10)
-        native.replace_text(editor.hwnd, "Build/預覽 Game")
+        native.replace_text(editor.hwnd, "Build/預覽 Game", acknowledge=editor.state)
         editor.click(5)
         def saved():
             # Poll while the owning UI save is in progress, including Windows sharing locks.

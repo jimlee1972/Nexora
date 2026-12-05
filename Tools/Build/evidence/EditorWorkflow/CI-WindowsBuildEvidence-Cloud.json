@@ -337,5 +337,67 @@
     "archive_sha256": "f4f6b7e9570193cdafb173448f872e8640d4f640aa93720fc66622d2f817bfa5",
     "every_original_byte_retained": true,
     "current_test_outputs_unchanged": true
+  },
+  "post_merge_text_delivery_followup": {
+    "source": "6854d03ff995429dccc0d35ed1bebf6635ab5820",
+    "run": 47532353391,
+    "job": 145712285185,
+    "whole_run_conclusion": "failure",
+    "jobs_counts": {
+      "success": 21,
+      "skipped": 3,
+      "failure": 2
+    },
+    "windows_registry": {
+      "passed": 580,
+      "skipped": 1,
+      "failed": 1,
+      "not_run": 0
+    },
+    "windows_total": 582,
+    "failure": [
+      {
+        "position": 356,
+        "total": 582,
+        "case_id": 356,
+        "name": "editor.windows_build_workflow",
+        "status": "failed",
+        "seconds": 19.56,
+        "log_line": 8041
+      }
+    ],
+    "log_sha256": "1d9fba17c3bf235f31a0a00563b77b5b4f4f6497f16951a52daf86243796c680",
+    "observed_draft_manifest": "Scripts/project.Scripts/預覽 project.json",
+    "expected_manifest": "Scripts/預覽 project.json",
+    "settings_action_current_applied_true": true,
+    "cause_classified": false,
+    "original_retried_or_cancelled": false,
+    "source_hashes": {
+      "Tests/Editor/WindowsBuildWorkflow.py": {
+        "original_sha256": "c32d9608e6abdc92da884c2d703de814ad24cb12d8b498a37a9937e0815dde2a",
+        "latest_sha256": "c32d9608e6abdc92da884c2d703de814ad24cb12d8b498a37a9937e0815dde2a",
+        "unchanged": true
+      },
+      "Apps/Editor/main.cpp": {
+        "original_sha256": "0f5762ef5e7232066fc77ecd8966725573afacb639fc78e3150c2489cbb35fc4",
+        "latest_sha256": "0f5762ef5e7232066fc77ecd8966725573afacb639fc78e3150c2489cbb35fc4",
+        "unchanged": true
+      }
+    },
+    "other_claim_preserved": "nexora-whr.10",
+    "PR_merge_qualified": false,
+    "input_delivery_followup": {
+      "task": "nexora-6t0.4.11",
+      "status": "implementation and portable tests; hosted native pending",
+      "click_count": 3,
+      "common_gesture_deadline_seconds": 10,
+      "owning_frame_focus_pointer_press_release_acknowledged": true,
+      "on_missing_delivery": "raise before WM_CHAR, no retry",
+      "saved_and_draft_predicates_unchanged": true,
+      "save_wait_seconds": 10,
+      "native_CTest_timeout_seconds": 360,
+      "portable_tests": 9,
+      "original_cause_classified": false
+    }
   }
 }

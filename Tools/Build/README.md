@@ -1,5 +1,13 @@
 # Build CI routing
 
+Windows Showcase acceptance retains a bounded failure-only snapshot/process observation before
+cleanup. Only actual Boolean process states and Int32 exit codes are recorded; unavailable getters
+never become a running process or exit0. The original fresh-export reader, key order, deadlines, visual predicates and cleanup
+remain unchanged; success emits no diagnostic record. Existing manual Windows Vulkan acceptance
+also runs the owning reader/consumer fixture and the observation controls. The original missing
+Runtime export remains unclassified; implementation and exact-source validation status are kept
+in the [failure observation record](evidence/EditorWorkflow/Windows-Showcase-State-2026-12-04.md).
+
 The desktop and Linux-display artifact inventories include
 `artifacts/editor-packaged-source-interleaved/` and
 `artifacts/editor-native-source-process-scope/`. The existing native cases write interleaved

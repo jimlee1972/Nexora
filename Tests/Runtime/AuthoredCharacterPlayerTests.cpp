@@ -210,7 +210,7 @@ void HoldsAndSeek() {
           "zero-time hold without state selection");
   Require(!player.Tick(actor, {999}, 6, 0, 0, world, controller, false),
           "invalid command refuses even while held");
-  Require(player.Seek(.9) && player.LastTick() == 5 && !player.Seek(1),
+  Require(player.Seek(.9) && player.LastTick() == std::uint64_t{5} && !player.Seek(1),
           "seek retains accepted tick and validates loop interval");
   Require(!player.Tick(actor, {2}, 6, .1, 0, world, controller),
           "seek requires explicit zero-time bootstrap");
@@ -223,14 +223,16 @@ void HoldsAndSeek() {
           "resumed seek interval only");
   actor.position = {10, 0, 20};
   player.Reset();
-  Require(player.Generation() == 1 && player.LastTick() == 7 && !player.CurrentClip(),
+  Require(player.Generation() == 1 && player.LastTick() == std::uint64_t{7} &&
+              !player.CurrentClip(),
           "reset retains catalog and tick identity");
   Require(!player.Tick(actor, {3}, 8, .1, 0, world, controller), "reactivation bootstrap");
   Require(player.Tick(actor, {3}, 8, 0, 0, world, controller).has_value(),
           "reactivation zero-time");
   Near(actor.position.x, 10);
   Near(actor.position.z, 20);
-  Require(!Bind(player, clips, 1) && Bind(player, clips, 2) && player.LastTick() == 8,
+  Require(!Bind(player, clips, 1) && Bind(player, clips, 2) &&
+              player.LastTick() == std::uint64_t{8},
           "monotonic catalog generation and tick identity");
   Require(!player.Tick(actor, {1}, 8, 0, 0, world, controller) &&
               player.Tick(actor, {1}, 9, 0, 0, world, controller).has_value(),
@@ -289,7 +291,8 @@ void Failures() {
   auto expectedActor = actor;
   const auto oldActor = actor;
   Require(!player.Tick(actor, {4, 0, 0}, 3, .1, 0, world, controller) &&
-              SameState(actor, oldActor) && player.LastTick() == 2 && player.CurrentClip() == 2,
+              SameState(actor, oldActor) && player.LastTick() == std::uint64_t{2} &&
+              player.CurrentClip() == std::uint64_t{2},
           "palette failure preserves actor/selection/history/tick");
   auto recovered = player.Tick(actor, {2}, 3, .1, 0, world, controller),
        expected = reference->Tick(expectedActor, {2}, 3, .1, 0, world, controller);
@@ -302,7 +305,7 @@ void Failures() {
   const auto badActor = actor;
   Require(!player.Tick(actor, {2}, 4, .1, 0, world, controller, true,
                        {std::numeric_limits<double>::max(), 0, 0}) &&
-              SameState(actor, badActor) && player.LastTick() == 3,
+              SameState(actor, badActor) && player.LastTick() == std::uint64_t{3},
           "motor overflow preserves live animation and input actor");
   actor = expectedActor;
   recovered = player.Tick(actor, {2}, 4, .1, 0, world, controller);
@@ -329,7 +332,7 @@ void Failures() {
     if (invalidCase == 6)
       command.transition_seconds = std::numeric_limits<double>::infinity();
     Require(!player.Tick(actor, command, 5, seconds, yaw, world, controller) &&
-                SameState(actor, snapshot) && player.LastTick() == 4,
+                SameState(actor, snapshot) && player.LastTick() == std::uint64_t{4},
             "input refusal is transactional");
   }
   Require(!player.Tick(actor, {2}, 4, .1, 0, world, controller),
@@ -339,7 +342,7 @@ void Failures() {
   CharacterState quotaActor;
   Require(quota.Tick(quotaActor, {2}, 1, 0, 0, world, controller).has_value(), "quota bootstrap");
   Require(!quota.Tick(quotaActor, {2}, 2, 1, 0, world, controller) && quota.CurrentTime() == 0 &&
-              quota.LastTick() == 1 && quotaActor.position == SimulationVector{},
+              quota.LastTick() == std::uint64_t{1} && quotaActor.position == SimulationVector{},
           "quota rejects without truncation or clock/root publication");
   const auto retry = quota.Tick(quotaActor, {2}, 2, .25, 0, world, controller);
   Require(retry && retry->events.size() == 1 && retry->events[0].id == 11,
@@ -353,7 +356,7 @@ void Failures() {
           "late-phase bootstrap");
   Require(!precise.Tick(precisionActor, {8}, 2, std::numeric_limits<double>::denorm_min(), 0, world,
                         controller) &&
-              precise.LastTick() == 1,
+              precise.LastTick() == std::uint64_t{1},
           "lost positive clock increment refuses");
 }
 void Replay() {
@@ -456,8 +459,8 @@ void Limits() {
       ClipEventTrack moved;
       bad[0].events = moved;
     }
-    Require(!Bind(player, bad, 2) && player.Generation() == 1 && player.LastTick() == 9 &&
-                player.CurrentClip() == 2,
+    Require(!Bind(player, bad, 2) && player.Generation() == 1 &&
+                player.LastTick() == std::uint64_t{9} && player.CurrentClip() == std::uint64_t{2},
             "invalid replacement retains live state");
   }
   Require(!player.Bind(2, 0, Parents, Inverse(), clips) && !Bind(player, {}, 2),
@@ -472,7 +475,8 @@ void Limits() {
   Require(owned && owned->events.size() == 1 && owned->events[0].id == 11,
           "clone retains immutable clips/root/events independently");
   AuthoredCharacterPlayer moved = std::move(*clone);
-  Require(!clone->CurrentClip() && clone->Generation() == 0 && moved.CurrentClip() == 2,
+  Require(!clone->CurrentClip() && clone->Generation() == 0 &&
+              moved.CurrentClip() == std::uint64_t{2},
           "move transfers playback and leaves safe unbound owner");
   auto many = Clips();
   const auto small = many[1];

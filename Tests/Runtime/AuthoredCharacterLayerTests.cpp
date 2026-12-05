@@ -162,7 +162,7 @@ void ClocksAndHistory() {
   frame = player.Tick(actor, {1}, 10, 0, 0, world, controller, true, {}, commands);
   Require(frame.has_value(), "reactivation begins at requested start");
   Near(frame->layers[0].clip_seconds, 1.9);
-  Require(player.Seek(.5) && player.LastTick() == 10,
+  Require(player.Seek(.5) && player.LastTick() == std::uint64_t{10},
           "seek clears layer activity and retains ticks");
   frame = player.Tick(actor, {1}, 11, 0, 0, world, controller);
   Require(frame && frame->layers.empty(), "seek bootstrap has no hidden layer replay");
@@ -171,7 +171,8 @@ void ClocksAndHistory() {
   Require(frame && frame->layers.size() == 2, "reset accepts explicit fresh layers");
   auto clone = player.Clone();
   auto moved = std::move(player);
-  Require(!player.Generation() && moved.LastTick() == 12, "moved owner is safely unbound");
+  Require(!player.Generation() && moved.LastTick() == std::uint64_t{12},
+          "moved owner is safely unbound");
   auto cloneActor = actor;
   auto left = moved.Tick(actor, {1}, 13, .1, 0, world, controller, true, {}, commands);
   auto right = clone->Tick(cloneActor, {1}, 13, .1, 0, world, controller, true, {}, commands);
@@ -247,8 +248,8 @@ void FailureAndState() {
   const auto oldActor = actor;
   const std::array invalid{AuthoredLayerCommand{99, 0, 1}};
   Require(!machine.Tick(actor, 3, .5, 0, world, controller, true, {}, invalid) &&
-              machine.CurrentState() == 1 && machine.TriggerPending(10) == true &&
-              machine.LastTick() == 2 && SameActor(actor, oldActor),
+              machine.CurrentState() == std::uint64_t{1} && machine.TriggerPending(10) == true &&
+              machine.LastTick() == std::uint64_t{2} && SameActor(actor, oldActor),
           "layer palette refusal preserves selected trigger/state/history/actor/tick");
   // The selected transition resets the base to0. A full second would emit two events,
   // exceeding quota1. A .25s retry is valid and must retain the trigger and old layer clock.
@@ -259,7 +260,7 @@ void FailureAndState() {
   const auto overflowActor = actor;
   Require(!machine.Tick(actor, 3, .25, 0, world, controller, true,
                         {std::numeric_limits<double>::max(), 0, 0}, commands) &&
-              SameActor(actor, overflowActor) && machine.LastTick() == 2,
+              SameActor(actor, overflowActor) && machine.LastTick() == std::uint64_t{2},
           "motor overflow cannot commit staged layers");
   actor = oldActor;
   auto recovered = machine.Tick(actor, 3, .25, 0, world, controller, true, {}, commands);
@@ -425,7 +426,7 @@ void Limits() {
     const auto snapshot = actor;
     Require(!player.Tick(actor, {1}, 2, 0, 0, world, controller, false, {}, bad) &&
                 !player.Tick(actor, {1}, 2, 0, 0, world, controller, true, {}, bad) &&
-                player.LastTick() == 1 && SameActor(actor, snapshot),
+                player.LastTick() == std::uint64_t{1} && SameActor(actor, snapshot),
             "invalid active and held layer commands preserve tick and actor");
   }
   const std::array duplicate{commands[0], commands[0]};
@@ -474,7 +475,7 @@ void Limits() {
           "zero weight still owns its clock");
   Require(!precision.Tick(actor, {1}, 1, std::numeric_limits<double>::denorm_min(), 0, world,
                           controller, true, {}, commands) &&
-              precision.LastTick() == 0,
+              precision.LastTick() == std::uint64_t{0},
           "lost positive layer increment refuses without consuming tick");
 }
 } // namespace
