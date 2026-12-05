@@ -917,3 +917,34 @@ Ten ZIP identities and302 canonical hashes(100 owner inputs), plus five controls
 OpenSSL identities, independently checked in the
 [source-bound receipt](../../Tests/Hardening/entity-view-stream-native-acceptance-2026-12-05.json). Focused Windows/macOS scopes remain separate. Physical/platform/production/full replication, generic reflected
 policies, multi-client scheduling and renderer-free Runtime hosting remain open.
+
+## Explicit per-peer entity field policies
+
+`BuildPeerEntityView` in `EntityViewPolicy.h` synchronously borrows a complete source view, explicit
+policy table, complete ownership table and optional actually ACKed `PeerEntityView` baseline. The
+caller serializes all access and authenticates the nonzero viewer and ownership. Every schema field
+requires exactly one policy row (maximum256); missing/duplicate/foreign rules fail closed. OwnerOnly
+fields must be optional and are emitted only to the exact owner. Known field IDs in either source
+vector are canonicalized before filtering; unclassified foreign fields reject, including hidden ones.
+
+InitialOnly freezes value **or absence** for the same generation and confirmed visible membership.
+OwnerOnly+InitialOnly freezes only when this viewer was already owner in the baseline. Newly granted
+access seeds current private values/absence; loss removes them. Confirmed departure/re-entry and
+new generations start new initial lifetimes. Source, baseline and filtered complete output each obey
+64-entity/256-field/64KiB limits; frozen+current fields must fit together without truncation.
+
+`PeerEntityView` owns viewer, policy/schema fingerprint, canonical ownership and filtered frame.
+Only `.view` is sent through NEV1/EVS1. The fingerprint identifies a cache, never authenticates it.
+ACK0 requires a null baseline; otherwise viewer/fingerprint/epoch/exact acknowledged frame must match
+and precede the current frame. Host keeps a bounded cache of produced candidates after accepted
+Submit, chooses the actual stream `AcknowledgedBaseline`, and refuses a missing cache rather than
+substituting the latest unconfirmed candidate. Decoder ACK, view admission and actual World commit
+remain separate. Policy/schema changes need explicitly scoped fresh baselines/epochs.
+
+All inputs remain borrowed through return. Owning output publishes only after complete validation;
+refusal/allocation exceptions preserve prior output and inputs, including aliased output/baseline/
+ownership. Identical inputs retry. There is no retained state, callback, clock, worker, transport IO,
+stream ownership, automatic World mutation, wire/C ABI or dependency change.
+[Field policy validation](../../Tests/Network/entity-view-policy-validation.md) awaits
+manual cloud acceptance. Reflection/codegen, reliable event policy, multi-client scheduling,
+physical/production/full replication and renderer-free World hosting remain open.

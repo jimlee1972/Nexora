@@ -313,3 +313,16 @@ loss/MTU assertions. Eight configured14-source/stripping/no-reverse graphs passe
 Ten ZIP identities and302 canonical hashes(100 owner inputs), plus five controls and selected
 OpenSSL identities, independently checked in the
 [source-bound receipt](../../Tests/Hardening/entity-view-stream-native-acceptance-2026-12-05.json). Focused Windows/macOS scopes remain separate.
+
+## Explicit per-peer entity field policies
+
+The optional generic Network [field policy builder](../Network/README.md#explicit-per-peer-entity-field-policies)
+filters a captured complete view using explicit known-field/ownership rules and the exact actually
+ACKed per-viewer cache. OwnerOnly requires optional fields; InitialOnly freezes value or absence
+for confirmed membership/generation, and newly granted owner access reseeds private initial fields.
+Host owns authentication, bounded accepted-candidate cache and policy/epoch coordination. Only the
+filtered frame goes on wire; owning cache metadata/fingerprint is host-only and is not authentication.
+The builder is synchronous and stateless; aliased output/baseline and allocation refusal preserve
+prior publication. It neither commits Runtime World nor changes this module's dependencies.
+[Field policy validation](../../Tests/Network/entity-view-policy-validation.md) awaits
+manual cloud acceptance. Generic reflection/codegen and physical/production/full replication remain open.
