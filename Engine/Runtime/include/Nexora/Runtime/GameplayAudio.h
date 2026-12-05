@@ -25,6 +25,14 @@ public:
   using Processor = bool (*)(void *, float *, std::uint32_t frames,
                              std::uint32_t sample_rate) noexcept;
   void SetProcessor(Processor processor, void *context) noexcept;
+  struct VoiceRender final {
+    bool downmix{};
+    float left{1}, right{1};
+    double rate{1};
+  };
+  // C++ host-only coefficients, copied with voice state on reload. Invalid input preserves
+  // coefficients/cursor; downmix folds stereo to mono before channel gains. Owner thread only.
+  bool SetVoiceRender(std::uint64_t voice, VoiceRender render) noexcept;
   explicit GameplayAudio(std::uint32_t sample_rate = 48000, std::uint32_t maximum_voices = 64);
   GameplayAudio(std::uint32_t sample_rate, std::uint32_t maximum_voices, Limits limits);
   ~GameplayAudio();
@@ -47,6 +55,9 @@ public:
   // Mixes and submits up to 4096 stereo frames. No Zig callbacks or asset IO.
   // Failure disables output; play then returns unsupported until reconfigured.
   bool Pump(std::uint32_t frames);
+  // Mixed/consumed frames, including processor/sink failure. Not a device clock.
+  // Stays with the output owner on reload; new forks start at zero.
+  [[nodiscard]] std::uint64_t MixedFrames() const noexcept;
   [[nodiscard]] NexoraGameplayAudioApiV1 Api() noexcept;
   [[nodiscard]] NexoraGameplayAudioStateApiV1 StateApi() noexcept;
   // Unpublished owner-thread mixer branch: copies voice IDs/cursors, assets/generations,

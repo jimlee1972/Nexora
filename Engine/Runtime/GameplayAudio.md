@@ -32,6 +32,12 @@ required). Only a successfully configured sink permits playback. Missing library
 missing device, rejected format and write/recovery failures report unavailable
 output; a failed write disables the output until the host configures it again.
 Device-write failure consumes the mixed block rather than replaying it.
+`MixedFrames()` is a C++ mixed-consumption diagnostic: it advances after voice mixing even if the
+processor or sink subsequently fails. Missing output/invalid shapes/uint64 counter overflow refuse
+before consumption. Close/reopen preserves the count; a reload fork starts at zero, and reload swaps
+keep the count with each output owner. It is not a physical device or global A/V clock; C ABI tables
+and output/processor ownership stay unchanged. The optional AudioPlayback Timeline consumer uses
+only the same-call mixed delta to commit its own parameter cursor, including consumed failure.
 
 Linux loads the configured default device through `snd_config_update_r` and
 `snd_pcm_open_lconf`, with a private configuration tree and file-update record for
@@ -168,3 +174,17 @@ must outlive all future Pump calls until explicitly cleared or this mixer dies. 
 [AudioPlayback DSP chain](../AudioPlayback/README.md#prepared-stereo-dsp-chains) owns its prepared
 processor and clears the hook before retiring it. This does not make native submission or the entire
 owner-loop mixer realtime-safe; physical audio and full V2-M9 remain open.
+
+
+## Host voice render coefficients
+
+The C++ `VoiceRender`/`SetVoiceRender` entry copies per-voice stereo-fold,0..1 finite left/right
+coefficients and.25..4 finite double playback rate. Unknown voice/wrong thread/invalid coefficients
+refuse without changing cursor or settings. Defaults preserve legacy stereo/mono routing and rate;
+explicit downmix uses (L+R)/2 before channel coefficients. Cursor advance uses the existing nearest-
+neighbor source_rate/output_rate multiplied by the render rate. Pause retains cursor; looping and
+natural completion use the adjusted cursor. The complete render value copies with ForkForReload's
+voices and swaps with mixer state; output, processor/context and MixedFrames stay with their owners.
+The optional [AudioPlayback spatial consumer](../AudioPlayback/README.md#bounded-3d-spatial-voice-profiles)
+resolves 3D snapshots into these values. Runtime adds no SDK or reverse dependency and does not
+store scene/listener pointers. C/Zig service layouts stay unchanged; C++ clients rebuild.

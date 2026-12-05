@@ -69,6 +69,7 @@ struct GameplayAudio::Impl {
     std::uint32_t bus{};
     bool loop{}, paused{};
     float gain{};
+    VoiceRender render{};
   };
   Limits limits;
   const std::thread::id thread{std::this_thread::get_id()};
@@ -133,7 +134,7 @@ struct GameplayAudio::Impl {
   GameplayAudio *owner;
   std::uint32_t rate;
   std::vector<Voice> voices;
-  std::uint64_t next_id{1};
+  std::uint64_t next_id{1}, mixed_frames{};
   std::unordered_map<std::uint64_t, std::shared_ptr<const Sample>> assets;
   std::array<float, 4> gains{1, 1, 1, 1};
   std::array<float, 8192> mix{};
@@ -612,9 +613,21 @@ bool GameplayAudio::OpenDefaultOutput(std::string &error) {
   return false;
 #endif
 }
+bool GameplayAudio::SetVoiceRender(std::uint64_t voice, VoiceRender render) noexcept {
+  auto &s = *impl_;
+  if (s.thread != std::this_thread::get_id() || !std::isfinite(render.left) ||
+      !std::isfinite(render.right) || render.left < 0 || render.left > 1 || render.right < 0 ||
+      render.right > 1 || !std::isfinite(render.rate) || render.rate < .25 || render.rate > 4)
+    return false;
+  auto *v = s.Find(voice);
+  if (!v)
+    return false;
+  v->render = render;
+  return true;
+}
 bool GameplayAudio::Pump(std::uint32_t frames) {
   auto &s = *impl_;
-  if (!s.sink || !frames || frames > 4096)
+  if (!s.sink || !frames || frames > 4096 || frames > UINT64_MAX - s.mixed_frames)
     return false;
   std::fill_n(s.mix.begin(), frames * 2, 0.f);
   for (auto &v : s.voices) {
@@ -622,7 +635,7 @@ bool GameplayAudio::Pump(std::uint32_t frames) {
       continue;
     const auto &sample = *v.sample;
     const auto count = sample.pcm.size() / sample.channels;
-    const double step = static_cast<double>(sample.rate) / s.rate;
+    const double step = static_cast<double>(sample.rate) / s.rate * v.render.rate;
     const float gain = v.gain * s.gains[0] * s.gains[v.bus];
     for (std::uint32_t frame = 0; frame < frames; ++frame) {
       if (v.cursor >= static_cast<double>(count)) {
@@ -631,14 +644,26 @@ bool GameplayAudio::Pump(std::uint32_t frames) {
         v.cursor = std::fmod(v.cursor, static_cast<double>(count));
       }
       const auto index = static_cast<std::size_t>(v.cursor);
-      for (std::size_t channel = 0; channel < 2; ++channel)
-        s.mix[frame * 2 + channel] +=
-            sample.pcm[index * sample.channels + (sample.channels == 1 ? 0 : channel)] * gain;
+      if (v.render.downmix) {
+        const float mono =
+            sample.channels == 1
+                ? sample.pcm[index]
+                : static_cast<float>((double(sample.pcm[index * 2]) + sample.pcm[index * 2 + 1]) *
+                                     .5);
+        s.mix[frame * 2] += mono * gain * v.render.left;
+        s.mix[frame * 2 + 1] += mono * gain * v.render.right;
+      } else {
+        for (std::size_t channel = 0; channel < 2; ++channel)
+          s.mix[frame * 2 + channel] +=
+              sample.pcm[index * sample.channels + (sample.channels == 1 ? 0 : channel)] * gain *
+              (channel == 0 ? v.render.left : v.render.right);
+      }
       v.cursor += step;
     }
     if (!v.loop && v.cursor >= static_cast<double>(count))
       v = {};
   }
+  s.mixed_frames += frames;
   if (s.processor && !s.processor(s.processor_context, s.mix.data(), frames, s.rate)) {
     CloseOutput();
     return false;
@@ -656,6 +681,7 @@ bool GameplayAudio::Pump(std::uint32_t frames) {
   }
   return true;
 }
+std::uint64_t GameplayAudio::MixedFrames() const noexcept { return impl_->mixed_frames; }
 NexoraGameplayAudioStateApiV1 GameplayAudio::StateApi() noexcept {
   return {sizeof(NexoraGameplayAudioStateApiV1),
           1,

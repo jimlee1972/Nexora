@@ -230,3 +230,185 @@ two-source optional/no-reverse/stripping graphs. The optional module adds no SDK
 dependency. Stable C/Zig APIs stay intact; C++ consumers rebuild.
 Filter/structural automation, multi-input/Timeline/device clocks, convolution/spatial/HRTF, physical
 quality, realtime scheduling and full V2-M9 remain open.
+
+
+## Runtime Timeline control playback
+
+`Timeline.h` adds `DspTimelinePlayer` to this existing optional module (three implementation
+sources, no new SDK/module or reverse dependency). It copies the existing Runtime scalar `Timeline`
+and exact track-to-`DspAutomationTarget` identities. Source cursor changes, source destruction and
+binding vector edits cannot alter a prepared player; no engine pointers are stored in the clip.
+The source cursor is ignored. Standard allocation exceptions during preparation propagate without
+publishing a player. All methods/destruction, audio owner access and other controllers are externally
+serialized on the owner thread; sinks must not throw or reenter. C++ consumers rebuild, C ABI intact.
+
+Creation accepts8000..192000 Hz, positive duration through86400 seconds,1..64 tracks, up to8192 keys
+and1024 keys per track, with positive custom limits no greater than these caps. Every source track
+must map exactly once to a unique canonical DSP target. Names are opaque1..128-byte keys without
+ASCII controls/DEL. Authored values must fit the existing gain/threshold/wet/feedback/signed-edge
+ranges. Target node kind/actual route is checked against the passed audio owner's current graph
+before every mix; replacing a graph cannot silently redirect a missing/wrong-kind identity.
+
+A player starts paused at sample zero. `Play`, `Pause`, `Seek(frame)` and loop selection control
+only the parameter cursor. Seek does not move PCM voices, clear DSP tails or alter current values;
+the next consumed interval establishes the new controls. Nonloop seek to duration stops playback;
+loop seek to duration wraps to zero and resets the loop diagnostic. Pause does not implicitly pause
+voices pumped by another host controller. Completion refuses Play until seeking earlier.
+
+Each controlled sample uses Runtime `EvaluateAt(track,n/rate)` at the interval end, n=1..ceil(duration×rate),
+with time clamped to the authored duration. Preparation locates the first actual sample at-or-after
+each key by comparing n/rate, preserving sub-sample keys and held endpoints. Fixed block planning
+splits at those boundaries and loop seams; each span emits a first-sample step plus a ramp ending
+on the span's final sample. Endpoint values are floats and intermediate DSP ramps are doubles;
+partition comparisons allow2e-6 scalar error rather than requiring bitwise equality. Bound ramps
+finish within each interval, so pause/end leaves no hidden scheduled curve work. Existing unbound
+ramps remain the host's responsibility. Other audio pumps do not advance this player's cursor.
+
+`Pump(audio,1..4096)` preflights rate, output, the entire event batch, current graph and counters.
+At most256 events are staged without allocation; dense keys, many tracks or short loops can exceed
+that budget. Capacity refuses the whole interval and the host can retry a smaller block. Invalid,
+paused, completed, unavailable or capacity results consume no voices or control time. Nonloop final
+blocks consume min(requested,remaining) frames, reported explicitly in `DspTimelineStep`.
+
+The C++ `GameplayAudio::MixedFrames` diagnostic increments after actual voice mixing, before processor
+or sink failure. Overflow refuses before consumption. Close/reopen preserves it; a reload fork starts
+at zero, and swapping mixer state retains it with each output owner. `AudioPlayback` forwards this
+counter, SampleRate and read-only graph automation validation. The player commits its staged cursor
+only when that same Pump actually mixed the full interval. A failed consumed sink reports
+`ConsumedOutputFailure`, advances control time once and never replays the interval after reopen;
+SubmittedFrames still counts only successful writes. Neither counter is a physical/device/A-V clock.
+
+Prepared planning uses copied curves, fixed256-event storage and bounded sorting without C++
+allocation/locks/IO. Full mixer Pump, voice retirement and sink/device calls retain the existing
+owner-loop contract. Hosts own multi-controller coordination, device timing and other media seeks.
+Camera/animation/event/nested/section/blend tracks, global A/V clocking, physical quality, realtime
+scheduling and full Timeline/V2-M9 acceptance remain open.
+
+[Timeline validation](../../Tests/AudioPlayback/timeline-validation.md) passed ✅334 required
+executions at `3dcd2344` in [manual Action 47469623193](https://github.com/jimlee1972/Nexora/actions/runs/47469623193), zero selected skips/failures/errors.
+The [source-bound receipt](../../Tests/Hardening/audio-timeline-native-acceptance-2026-12-05.json) retains four verified ZIP/source/recipe/
+JUnit/SDK/proof identities and46 selected hashes, including14 Timeline inputs and nine actual
+three-source optional/no-reverse/stripping graphs.
+
+
+## Bounded 3D spatial voice profiles
+
+`Spatial.h` adds pure `ResolveSpatial(listener,emitter)` and copied listener/emitter/mix values,
+using Foundation `math::Vector3`. This existing optional module now has four implementation sources;
+no SDK, new module, reverse dependency or C ABI change. C++ consumers rebuild. Listener position/
+velocity/orientation and emitter position/velocity/orientation are explicit host snapshots in meters
+and seconds; no World, transform, physics, room or device pointer is retained or automatically polled.
+
+Default listener +Z forward/+Y up gives +X right. Double intermediates normalize the listener
+forward/up and their cross product; nonorthogonal up is projected through that right basis.
+Directions must have length at least1e-6, components at most1e6, and normalized forward/up cross
+length at least1e-6. Position components are bounded to±1e9; velocity components to±10000; all inputs
+must be finite. Sound speed is1..10000 (default343). Coincident positions produce centered pan,
+unity distance/cone gain and unity Doppler, after complete metadata validation.
+
+For nonzero listener-to-source unit direction n, pan=clamp(dot(n,right),-1,1); equal-power channel
+weights are sqrt((1-pan)/2) and sqrt((1+pan)/2). Reference distance r is.001..1e6, maximum distance
+m must be greater than r and at most1e9, rolloff k is0..16. Distance gain is
+r/(r+k*(max(distance,r)-r)), with an explicit zero at/beyond m. Full cone angles obey
+0≤inner≤outer≤360 degrees; outer gain is0..1. The source-to-listener angle uses the normalized
+emitter forward, unity inside inner/2, outer gain at/beyond outer/2 and a linear angle blend between.
+Equal inner/outer angles select a hard edge. Defaults360/360/unity are omnidirectional.
+Resolved left/right include distance×cone exactly once; attenuation/pan/distance are diagnostic values.
+
+Doppler factor is0..8. Project listener/emitter velocities onto n, multiply by that factor, and clamp
+each radial speed to±0.9c. Playback rate is clamp((c+listener_radial)/(c+emitter_radial),.25,4).
+Factor zero disables Doppler. Coefficients are held until the host publishes another snapshot;
+there is no implied motion integration, control smoothing or speed-of-sound propagation delay.
+
+`SetSpatial(voice,emitter)` copies valid values and immediately resolves against the owned listener.
+`SetListener` stages all active spatial voices in fixed256-entry stack storage before publication;
+invalid metadata/identities leave every coefficient, cursor and owner snapshot unchanged. Query
+`Spatial(voice)` returns the last owning resolved value, or empty for a missing/nonspatial voice;
+`Listener()` returns a copy. `ClearSpatial` restores legacy channel routing/rate without seeking.
+Stop, natural completion and StopAll retire snapshots with existing voice/residency authority.
+All methods/destruction and audio owner access remain externally serialized, non-reentrant owner-loop
+work; sinks must not throw or reenter. Resolution/valid snapshot publication allocates no C++ storage,
+locks or IO. Full mixer Pump, device writes and retirement retain the existing owner-loop contract.
+
+The existing GameplayAudio C++ `VoiceRender` stores optional stereo-to-mono fold, bounded0..1
+channel coefficients and.25..4 cursor rate. Default rendering keeps the previous mono expansion/
+stereo samples and rate. Spatial stereo point sources explicitly average (L+R)/2 before both channel
+gains; center pan has -3dB per channel. This loses authored stereo width and preserves phase
+cancellation by design. The mixer retains nearest-neighbor sample-rate conversion: actual cursor
+step is source_rate/output_rate×rate. Pause preserves that cursor, and nonloop completion uses the
+adjusted step. Render settings copy/swap with the actual voice on reload; processors, output and
+mixed-frame diagnostics retain their existing owner rules. Low-level invalid render values refuse
+before cursor/coefficient mutation; no C/Zig service table extension occurs.
+
+Actual preclip mixing composes event/named-bus/Master×the existing manual-or-room scalar×spatial
+channel gain, then the shared postmix DSP and final clip. SetRoomRoute still samples its existing
+single attenuation authority, replacing SetAttenuation's scalar; it does not multiply a second
+hidden room value or update with listener motion. Failed output consumes the pitched voice interval
+once; reopen continues without replay. Device/global clocks and Timeline parameter time stay separate.
+
+HRTF/elevation or front/back filtering, convolution/reverb, automatic room/geometric occlusion,
+multilistener routing, high-quality pitch resampling, smoothing, physical quality/realtime scheduling
+and full V2-M9 remain open. [Spatial validation](../../Tests/AudioPlayback/spatial-validation.md)
+passed ✅340 required executions at `afaa251b` in [manual Action 47471545631](https://github.com/jimlee1972/Nexora/actions/runs/47471545631), zero selected
+skips/failures/errors. The [source-bound receipt](../../Tests/Hardening/audio-spatial-native-acceptance-2026-12-05.json) retains four verified
+ZIP/source/recipe/JUnit/SDK/proof identities and50 selected hashes, including12 spatial inputs and
+nine actual four-source optional/no-reverse/stripping graphs.
+
+
+## Prepared zero-latency impulse convolution
+
+`DspConvolution` extends the existing serial/DAG node variant with an owning mono or independent
+stereo impulse response. All C++ DSP consumers rebuild; existing variant alternatives/parameter
+numeric values and C/Zig service tables retain their meanings. The optional module has five sources,
+including private `Convolution.h/.cpp`; no new SDK/module or reverse dependency is introduced.
+
+Creation requires exact IR sample_rate==processor rate (8000..192000), channels1 or2, a nonempty
+complete interleaved impulse of1..65536 frames, every finite coefficient in[-16,16], wet in0..1.
+There is no implicit rate conversion, IR normalization, file IO or true cross-channel2×2 convolution.
+Mono coefficients apply independently to both input channels; stereo IR channels remain independent.
+The prepared owner copies the first64 taps and transforms the remaining64-frame partitions into
+128-point complex-double spectra; it retains no caller vector/span. Allocations/preparation can throw
+without publishing a replacement. Later source edits/destruction cannot change prepared response.
+
+Each sample combines a direct head FIR with the already prepared tail output at that sample index.
+A completed64-frame input interval computes the next tail interval via a frequency-domain delay
+line, fixed radix-2 FFT, inverse FFT and overlap-add. The tail's authored64-frame offset absorbs the
+FFT block interval, so there is zero added algorithmic latency, including nonaligned/arbitrary
+1..4096-frame Process/Pump calls. External block partitioning does not change arithmetic scheduling.
+No Process allocation, locks, file/device IO or lazy plan creation occurs. All state/plan/work buffers
+are prepared; Reset clears direct/input/spectral/overlap history while preserving IR/FFT plan.
+
+`maximum_convolution_bytes` appends to both DspLimits and DspGraphLimits: default16MiB, absolute64MiB,
+aggregate across all nodes. Zero disables convolution while permitting existing nodes. Admission
+checks all metadata and aggregate budgets before prepared state/workspace allocation. Payload is
+P×128×(channels+2)×sizeof(complex<double>)+10368 bytes on the accepted Linux reference, where
+P=ceil(max(IR_frames-64,0)/64). The fixed10368 includes five128-double arrays, two128-complex
+work arrays,64-complex twiddles and128-byte reversal entries. Maximum stereo response uses8390784
+bytes, mono6295680. This accounts for prepared buffer payload, excluding bounded node/vector/object/
+allocator metadata and caller-owned config storage. Delay and graph/chain scratch budgets remain
+separate. `ConvolutionBytes()` and AudioPlayback `DspConvolutionBytes()` expose the admitted payload;
+no hidden automatic IR cache exists. Existing node/edge/cycle/reachability and frame limits apply.
+
+Wet output is input×(1-wet)+convolution×wet, then the shared per-node±1e6 saturation/tiny flush;
+only the final processor output clips to[-1,1]. Tail spectra/overlap use double intermediates with
+bounded inputs/coefficients, preserving cancellation until the whole convolution result. This is
+not an unbounded linear-overdrive claim. At wet0 history still advances, so later wet control can
+reveal the appropriate existing tail. Post-voice completion tail pumping does not retain PCM assets.
+
+Appended `ConvolutionWet` controls use the existing0..1 step/ramp/interruption/cancel/reset machinery,
+with canonical node ID/to=0 and exact kind validation. DelayWet remains delay-only. Timeline accepts
+ConvolutionWet bindings through the existing sampled player, retaining one curve authority. Reset
+restores authored wet and clears the entire convolution history; cancel holds current wet without
+clearing history. Shared DAG fanout executes one convolution state once. Successful replacement/clear
+retires owned IR/history; invalid graphs/IR/budgets preserve the old owner and voices. Consumed failed
+sink intervals advance tail phase once and never replay on reopen, with existing MixedFrames versus
+successful SubmittedFrames behavior. Sinks must not throw/reenter. Calls/destruction remain serialized
+owner-loop work; only prepared processing has the allocation/lock/IO-free contract.
+
+IR asset cooking/streaming, live IR crossfade, room-derived reverb sends, HRTF datasets/interpolation,
+SIMD/longer/nonuniform FFT performance, physical audio quality, realtime scheduling and full V2-M9
+remain open. [Convolution validation](../../Tests/AudioPlayback/convolution-validation.md) passed ✅346
+required executions at `e4f6d627` in [manual Action 47473740614](https://github.com/jimlee1972/Nexora/actions/runs/47473740614), zero selected skips/failures/errors.
+The [source-bound receipt](../../Tests/Hardening/audio-convolution-native-acceptance-2026-12-05.json) retains four verified ZIP/source/recipe/
+JUnit/SDK/proof identities and53 selected hashes, including12 convolution inputs and nine actual
+five-source optional/no-reverse/stripping graphs. No local native configure/build/CTest executed.

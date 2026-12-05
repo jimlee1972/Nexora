@@ -3,6 +3,7 @@
 #include "Nexora/Runtime/PresentationV2.h"
 
 #include "Nexora/AudioPlayback/Dsp.h"
+#include "Nexora/AudioPlayback/Spatial.h"
 namespace nexora::runtime::audio {
 // Owns both event residency and PCM voices. All calls/destruction are serialized on the
 // construction thread; sinks borrow samples synchronously and must never reenter this owner.
@@ -27,6 +28,12 @@ public:
   bool SetPaused(std::uint64_t voice, bool paused);
   bool SetGain(std::uint64_t voice, float gain);
   bool SetAttenuation(std::uint64_t voice, float attenuation);
+  // Copied host snapshots. Listener changes stage every active emitter before publication.
+  bool SetListener(const SpatialListener &listener);
+  [[nodiscard]] SpatialListener Listener() const noexcept;
+  bool SetSpatial(std::uint64_t voice, const SpatialEmitter &emitter);
+  bool ClearSpatial(std::uint64_t voice);
+  [[nodiscard]] std::optional<SpatialMix> Spatial(std::uint64_t voice) const noexcept;
   // Samples transmission now; does not retain the graph or automatically track its changes.
   bool SetRoomRoute(std::uint64_t voice, const presentation_v2::RoomAudioGraph &graph,
                     std::uint64_t source_room, std::uint64_t listener_room);
@@ -38,6 +45,7 @@ public:
   void ResetDsp() noexcept;
   [[nodiscard]] std::size_t DspNodes() const noexcept;
   [[nodiscard]] std::size_t DspDelayBytes() const noexcept;
+  [[nodiscard]] std::size_t DspConvolutionBytes() const noexcept;
   [[nodiscard]] std::size_t DspEdges() const noexcept; // Zero for a serial chain or no processor.
   [[nodiscard]] std::size_t DspScratchBytes() const noexcept;
   void SetOutput(GameplayAudio::Sink sink, void *context);
@@ -47,6 +55,11 @@ public:
   // Reaps completed voices even after a failed write consumed a block. No replay on reopen.
   bool Pump(std::uint32_t frames);
   bool Pump(std::uint32_t frames, std::span<const DspAutomationEvent> events);
+  [[nodiscard]] bool
+  ValidateDspAutomation(std::uint32_t frames,
+                        std::span<const DspAutomationEvent> events) const noexcept;
+  [[nodiscard]] std::uint32_t SampleRate() const noexcept;
+  [[nodiscard]] std::uint64_t MixedFrames() const noexcept;
   void CancelDspAutomation() noexcept;
   [[nodiscard]] std::size_t DspActiveRamps() const noexcept;
   [[nodiscard]] std::optional<double> DspParameterValue(DspAutomationTarget target) const noexcept;

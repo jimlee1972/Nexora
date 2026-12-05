@@ -3035,3 +3035,44 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > Four ZIP/source/recipe/JUnit/SDK/proof identities,41 selected hashes and nine actual two-source
 > optional/no-reverse/stripping graphs were independently verified. See [validation](../../Tests/AudioPlayback/dsp-automation-validation.md).
 > Structural/filter/Timeline/device automation, convolution/spatial/physical/RT and full V2-M9 remain open.
+
+
+> **✅ Runtime Timeline to DSP playback — Linux reference accepted:**
+> The existing optional AudioPlayback module copies bounded scalar Timeline tracks into stable DSP
+> targets, with Play/Pause/Seek/Loop, interval-end sample evaluation, fixed256-event whole-block
+> admission and explicit nonloop final partial intervals. A mixed-consumption diagnostic commits
+> control time through failed output without replay; no physical/global clock or PCM seek is implied.
+> Pure Runtime curve lookup retains one interpolation authority. Actual cloud evidence covers real
+> PCM, fractional keys, partitions/loops,1024 allocation probes, metadata quotas and reload ownership.
+> Passed334 required executions at `3dcd2344` in manual Action `47469623193`, zero selected skips/failures/errors.
+> Four ZIP/source/recipe/JUnit/SDK/proof identities,46 selected hashes and nine actual three-source
+> optional/no-reverse/stripping graphs independently verified; see [validation](../../Tests/AudioPlayback/timeline-validation.md).
+> other Timeline tracks, nested/section/blend sequencing, device clocks, physical/RT and full V2-M9 remain open.
+
+
+> **✅ Bounded 3D spatial voice profiles — Linux reference accepted:**
+> The existing optional AudioPlayback module owns listener/emitter snapshots and resolves normalized
+> listener orientation, equal-power pan, inverse-distance/hard-max/cone attenuation and clamped radial
+> Doppler into actual PCM voice channel gains and cursor rate. Explicit stereo point sources fold to
+> mono; Clear restores legacy stereo. All-voice listener changes stage256 bounded values; voice render
+> copies with reload state, composes existing event/manual-or-room gains and precedes shared DSP.
+> Actual cloud validation covers scalar geometry/rate oracles, actual PCM/failed-sink/cursor/reload,
+> metadata bounds and1024 allocation probes; see [validation](../../Tests/AudioPlayback/spatial-validation.md).
+> Passed340 required executions at `afaa251b` in manual Action `47471545631`, zero selected skips/failures/errors.
+> Four ZIP/source/recipe/JUnit/SDK/proof identities,50 selected hashes and nine actual four-source
+> optional/no-reverse/stripping graphs independently verified. HRTF/convolution/geometric occlusion,
+> high-quality resampling/smoothing, multilistener/device clocks, physical/RT and full V2-M9 stay open.
+
+
+> **✅ Zero-latency partitioned impulse convolution — Linux reference accepted:**
+> Existing serial/DAG DSP prepares copied exact-rate mono/independent-stereo1..65536-frame responses,
+> a64-tap direct head and128-point uniformly partitioned FFT tail. Arbitrary block sizes retain zero
+> added latency; aggregate16MiB-default/64MiB-max buffer payload is distinct from delay/scratch.
+> ConvolutionWet reuses step/ramp/cancel/reset and Runtime Timeline controls; owning replacement,
+> shared fanout, post-voice tails and failed-output/no-replay retain existing authority. Actual native
+> scalar FIR, FFT boundary/maximum response,1024 allocation replay and actual PCM/Timeline/failure
+> validation: [contract](../../Tests/AudioPlayback/convolution-validation.md). Five-source optional graphs
+> passed346 required executions at `e4f6d627` in manual Action `47473740614`, zero selected skips/failures/errors.
+> Four ZIP/source/recipe/JUnit/SDK/proof identities,53 selected hashes and nine actual five-source
+> optional/no-reverse/stripping graphs independently verified. IR streaming/crossfade/room sends,
+> HRTF/performance/physical/RT/full V2-M9 stay open.

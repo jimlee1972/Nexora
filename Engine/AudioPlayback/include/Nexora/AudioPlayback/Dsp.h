@@ -5,6 +5,7 @@
 #include <optional>
 #include <span>
 #include <variant>
+#include <vector>
 #if defined(NEXORA_AUDIO_PLAYBACK_STATIC)
 #define NEXORA_AUDIO_PLAYBACK_API
 #elif defined(_WIN32)
@@ -35,9 +36,18 @@ struct DspDelay final {
   std::uint32_t frames{4800};
   float wet{.5F}, feedback{.25F};
 };
-using DspNode = std::variant<DspGain, DspFilter, DspCompressor, DspLimiter, DspDelay>;
+inline constexpr std::size_t MaximumDspImpulseFrames = 65536,
+                             MaximumDspConvolutionBytes = 64U * 1024U * 1024U;
+struct DspConvolution final {
+  std::uint32_t sample_rate{48000}, channels{1};
+  std::vector<float> impulse; // Copied/prepared, mono or interleaved independent stereo.
+  float wet{1};
+};
+using DspNode =
+    std::variant<DspGain, DspFilter, DspCompressor, DspLimiter, DspDelay, DspConvolution>;
 struct DspLimits final {
-  std::size_t maximum_nodes{32}, maximum_delay_bytes{4U * 1024U * 1024U};
+  std::size_t maximum_nodes{32}, maximum_delay_bytes{4U * 1024U * 1024U},
+      maximum_convolution_bytes{16U * 1024U * 1024U};
 };
 // Prepared owning serial stereo graph. All methods/destruction externally serialized; no reentry.
 class NEXORA_AUDIO_PLAYBACK_API DspChain final {
@@ -55,6 +65,7 @@ public:
   void Reset() noexcept;
   [[nodiscard]] std::size_t NodeCount() const noexcept;
   [[nodiscard]] std::size_t DelayBytes() const noexcept;
+  [[nodiscard]] std::size_t ConvolutionBytes() const noexcept;
   [[nodiscard]] std::uint32_t SampleRate() const noexcept;
 
 private:
@@ -77,9 +88,17 @@ struct DspGraphEdge final {
 };
 struct DspGraphLimits final {
   std::size_t maximum_nodes{DspChain::MaximumNodes}, maximum_edges{MaximumDspGraphEdges},
-      maximum_delay_bytes{4U * 1024U * 1024U}, maximum_scratch_bytes{MaximumDspGraphScratchBytes};
+      maximum_delay_bytes{4U * 1024U * 1024U}, maximum_scratch_bytes{MaximumDspGraphScratchBytes},
+      maximum_convolution_bytes{16U * 1024U * 1024U};
 };
-enum class DspParameter : std::uint8_t { NodeGain, Threshold, DelayWet, DelayFeedback, EdgeGain };
+enum class DspParameter : std::uint8_t {
+  NodeGain,
+  Threshold,
+  DelayWet,
+  DelayFeedback,
+  EdgeGain,
+  ConvolutionWet
+};
 struct DspAutomationTarget final {
   std::uint32_t node{}, to{}; // Node ID; EdgeGain uses from=node/to, other parameters require to=0.
   DspParameter parameter{DspParameter::NodeGain};
@@ -117,6 +136,7 @@ public:
   [[nodiscard]] std::size_t NodeCount() const noexcept;
   [[nodiscard]] std::size_t EdgeCount() const noexcept;
   [[nodiscard]] std::size_t DelayBytes() const noexcept;
+  [[nodiscard]] std::size_t ConvolutionBytes() const noexcept;
   [[nodiscard]] std::size_t ScratchBytes() const noexcept;
 
 private:

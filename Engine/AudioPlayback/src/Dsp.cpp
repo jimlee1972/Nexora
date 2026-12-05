@@ -1,4 +1,5 @@
 #include "Nexora/AudioPlayback/Dsp.h"
+#include "Convolution.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -14,7 +15,8 @@ double Bounded(double value) noexcept {
   // Explicit overdrive saturation and tiny-state flush; not an unbounded linear transfer claim.
   return std::abs(value) < 1e-30 ? 0 : std::clamp(value, -1e6, 1e6);
 }
-bool Valid(const DspNode &node, std::uint32_t rate, std::size_t &delay_bytes) {
+bool Valid(const DspNode &node, std::uint32_t rate, std::size_t &delay_bytes,
+           std::size_t &convolution_bytes) {
   return std::visit(
       [&](const auto &config) {
         using T = std::decay_t<decltype(config)>;
@@ -31,7 +33,20 @@ bool Valid(const DspNode &node, std::uint32_t rate, std::size_t &delay_bytes) {
                  Range(config.attack_seconds, 0, 2) && Range(config.release_seconds, 0, 10);
         else if constexpr (std::is_same_v<T, DspLimiter>)
           return Range(config.threshold, .0001F, 1);
-        else {
+        else if constexpr (std::is_same_v<T, DspConvolution>) {
+          if (config.sample_rate != rate || (config.channels != 1 && config.channels != 2) ||
+              config.impulse.empty() || config.impulse.size() % config.channels ||
+              config.impulse.size() / config.channels > MaximumDspImpulseFrames ||
+              !Range(config.wet, 0, 1) || !std::ranges::all_of(config.impulse, [](float value) {
+                return Range(value, -16, 16);
+              }))
+            return false;
+          const auto bytes = detail::Convolution::PayloadBytes(config);
+          if (bytes > MaximumDspConvolutionBytes - convolution_bytes)
+            return false;
+          convolution_bytes += bytes;
+          return true;
+        } else {
           if (!config.frames || config.frames > 2U * rate || !Range(config.wet, 0, 1) ||
               !Range(config.feedback, 0, .95F))
             return false;
@@ -78,6 +93,7 @@ bool ControlRange(DspParameter parameter, float value) noexcept {
     return Range(value, 0, 16);
   case DspParameter::Threshold:
     return Range(value, .0001F, 1);
+  case DspParameter::ConvolutionWet:
   case DspParameter::DelayWet:
     return Range(value, 0, 1);
   case DspParameter::DelayFeedback:
@@ -87,13 +103,14 @@ bool ControlRange(DspParameter parameter, float value) noexcept {
   }
   return false;
 }
-enum class DspKind { Gain, Filter, Compressor, Limiter, Delay };
+enum class DspKind { Gain, Filter, Compressor, Limiter, Delay, Convolution };
 struct PreparedNode final {
   DspKind kind{};
   double gain{1}, threshold{1}, exponent{}, attack{}, release{}, envelope{}, wet{}, feedback{};
   double b0{1}, b1{}, b2{}, a1{}, a2{};
   std::array<double, 2> z1{}, z2{};
   std::vector<double> delay;
+  std::unique_ptr<detail::Convolution> convolution;
   std::size_t position{};
   std::array<Ramp, 4> ramps{};
   std::array<double, 4> initial{};
@@ -103,7 +120,8 @@ struct PreparedNode final {
     if (parameter == DspParameter::Threshold &&
         (kind == DspKind::Compressor || kind == DspKind::Limiter))
       return Control{&threshold, &ramps[1]};
-    if (parameter == DspParameter::DelayWet && kind == DspKind::Delay)
+    if ((parameter == DspParameter::DelayWet && kind == DspKind::Delay) ||
+        (parameter == DspParameter::ConvolutionWet && kind == DspKind::Convolution))
       return Control{&wet, &ramps[2]};
     if (parameter == DspParameter::DelayFeedback && kind == DspKind::Delay)
       return Control{&feedback, &ramps[3]};
@@ -158,6 +176,10 @@ struct PreparedNode final {
           } else if constexpr (std::is_same_v<T, DspLimiter>) {
             kind = DspKind::Limiter;
             threshold = c.threshold;
+          } else if constexpr (std::is_same_v<T, DspConvolution>) {
+            kind = DspKind::Convolution;
+            wet = c.wet;
+            convolution = std::make_unique<detail::Convolution>(c);
           } else {
             kind = DspKind::Delay;
             wet = c.wet;
@@ -170,6 +192,13 @@ struct PreparedNode final {
   }
   void Process(std::span<double> stereo) noexcept {
     for (std::size_t frame = 0; frame < stereo.size(); frame += 2) {
+      if (kind == DspKind::Convolution) {
+        const auto result = convolution->Tick(stereo[frame], stereo[frame + 1]);
+        for (std::size_t channel = 0; channel < 2; ++channel)
+          stereo[frame + channel] =
+              Bounded(stereo[frame + channel] * (1 - wet) + result[channel] * wet);
+        continue;
+      }
       if (kind == DspKind::Compressor || kind == DspKind::Limiter) {
         const double peak = std::max(std::abs(stereo[frame]), std::abs(stereo[frame + 1]));
         double factor = 1;
@@ -214,12 +243,14 @@ struct PreparedNode final {
     envelope = 0;
     position = 0;
     std::ranges::fill(delay, 0);
+    if (convolution)
+      convolution->Reset();
   }
 };
 } // namespace
 struct DspChain::Implementation final {
   std::uint32_t rate{};
-  std::size_t delay_bytes{};
+  std::size_t delay_bytes{}, convolution_bytes{};
   std::vector<PreparedNode> nodes;
   std::array<double, MaximumFrames * 2> scratch{};
 };
@@ -230,15 +261,19 @@ std::unique_ptr<DspChain> DspChain::Create(std::uint32_t rate, std::span<const D
                                            DspLimits limits) {
   if (rate < 8000 || rate > 192000 || !limits.maximum_nodes ||
       limits.maximum_nodes > MaximumNodes || configs.size() > limits.maximum_nodes ||
-      limits.maximum_delay_bytes > MaximumDelayBytes)
+      limits.maximum_delay_bytes > MaximumDelayBytes ||
+      limits.maximum_convolution_bytes > MaximumDspConvolutionBytes)
     return {};
-  std::size_t delay_bytes = 0;
+  std::size_t delay_bytes = 0, convolution_bytes = 0;
   for (const auto &config : configs)
-    if (!Valid(config, rate, delay_bytes) || delay_bytes > limits.maximum_delay_bytes)
+    if (!Valid(config, rate, delay_bytes, convolution_bytes) ||
+        delay_bytes > limits.maximum_delay_bytes ||
+        convolution_bytes > limits.maximum_convolution_bytes)
       return {};
   auto result = std::make_unique<Implementation>();
   result->rate = rate;
   result->delay_bytes = delay_bytes;
+  result->convolution_bytes = convolution_bytes;
   result->nodes.reserve(configs.size());
   for (const auto &config : configs)
     result->nodes.emplace_back(config, rate);
@@ -264,6 +299,9 @@ void DspChain::Reset() noexcept {
 }
 std::size_t DspChain::NodeCount() const noexcept { return implementation_->nodes.size(); }
 std::size_t DspChain::DelayBytes() const noexcept { return implementation_->delay_bytes; }
+std::size_t DspChain::ConvolutionBytes() const noexcept {
+  return implementation_->convolution_bytes;
+}
 std::uint32_t DspChain::SampleRate() const noexcept { return implementation_->rate; }
 struct DspGraph::Implementation final {
   static constexpr std::size_t Stride = DspChain::MaximumFrames * 2;
@@ -283,7 +321,7 @@ struct DspGraph::Implementation final {
         : slot(destination), first(begin), count(length), id(node_id), processor(config, rate) {}
   };
   std::uint32_t rate{};
-  std::size_t delay_bytes{}, output_slot{}, output_first{}, output_count{};
+  std::size_t delay_bytes{}, convolution_bytes{}, output_slot{}, output_first{}, output_count{};
   std::vector<Operation> operations;
   std::vector<Edge> edges;
   std::vector<double> workspace;
@@ -356,16 +394,19 @@ std::unique_ptr<DspGraph> DspGraph::Create(std::uint32_t rate,
       !limits.maximum_edges || limits.maximum_edges > MaximumDspGraphEdges || routing.empty() ||
       routing.size() > limits.maximum_edges ||
       limits.maximum_delay_bytes > DspChain::MaximumDelayBytes ||
-      limits.maximum_scratch_bytes > MaximumDspGraphScratchBytes)
+      limits.maximum_scratch_bytes > MaximumDspGraphScratchBytes ||
+      limits.maximum_convolution_bytes > MaximumDspConvolutionBytes)
     return {};
   const auto scratch_bytes = (count + 2) * Implementation::Stride * sizeof(double);
   if (scratch_bytes > limits.maximum_scratch_bytes)
     return {};
   std::array<std::uint32_t, DspChain::MaximumNodes> ids{};
-  std::size_t delay_bytes = 0;
+  std::size_t delay_bytes = 0, convolution_bytes = 0;
   for (std::size_t i = 0; i < count; ++i) {
     if (configs[i].id == DspGraphInput || configs[i].id == DspGraphOutput ||
-        !Valid(configs[i].processor, rate, delay_bytes) || delay_bytes > limits.maximum_delay_bytes)
+        !Valid(configs[i].processor, rate, delay_bytes, convolution_bytes) ||
+        delay_bytes > limits.maximum_delay_bytes ||
+        convolution_bytes > limits.maximum_convolution_bytes)
       return {};
     ids[i] = configs[i].id;
   }
@@ -438,6 +479,7 @@ std::unique_ptr<DspGraph> DspGraph::Create(std::uint32_t rate,
   auto result = std::make_unique<Implementation>();
   result->rate = rate;
   result->delay_bytes = delay_bytes;
+  result->convolution_bytes = convolution_bytes;
   result->output_slot = count + 1;
   result->workspace.resize(scratch_bytes / sizeof(double));
   result->edges.reserve(routing.size());
@@ -523,6 +565,9 @@ std::uint32_t DspGraph::SampleRate() const noexcept { return implementation_->ra
 std::size_t DspGraph::NodeCount() const noexcept { return implementation_->operations.size(); }
 std::size_t DspGraph::EdgeCount() const noexcept { return implementation_->edges.size(); }
 std::size_t DspGraph::DelayBytes() const noexcept { return implementation_->delay_bytes; }
+std::size_t DspGraph::ConvolutionBytes() const noexcept {
+  return implementation_->convolution_bytes;
+}
 std::size_t DspGraph::ScratchBytes() const noexcept {
   return implementation_->workspace.size() * sizeof(double);
 }

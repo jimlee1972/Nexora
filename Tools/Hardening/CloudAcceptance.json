@@ -146,7 +146,16 @@
         "audio_playback.dsp_graph_runtime",
         "audio_playback.dsp_automation_signal",
         "audio_playback.dsp_automation_limits",
-        "audio_playback.dsp_automation_runtime"
+        "audio_playback.dsp_automation_runtime",
+        "audio_playback.timeline_sampling",
+        "audio_playback.timeline_limits",
+        "audio_playback.timeline_runtime",
+        "audio_playback.spatial_signal",
+        "audio_playback.spatial_limits",
+        "audio_playback.spatial_runtime",
+        "audio_playback.convolution_signal",
+        "audio_playback.convolution_limits",
+        "audio_playback.convolution_runtime"
       ]
     },
     "headless": {

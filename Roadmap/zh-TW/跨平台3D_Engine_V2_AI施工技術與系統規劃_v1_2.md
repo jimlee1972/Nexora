@@ -2972,3 +2972,40 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 四組 ZIP／source／recipe／JUnit／SDK／proof、四十一份選定雜湊與實際九組雙來源／無反向相依／
 > 可選裁切 graph 均已獨立核對，見[驗證](../../Tests/AudioPlayback/dsp-automation-validation.md)。
 > 結構／濾波／Timeline／裝置自動化、卷積／空間音效／實機／即時排程與完整 V2-M9 維持開放。
+
+
+> **✅ Runtime Timeline 接入 DSP 播放 — Linux 參考已驗收：**
+> 既有可選 AudioPlayback 模組複製有界純量 Timeline 軌並綁定穩定 DSP 目標，提供播放／暫停／
+> 跳轉／循環、區間末樣本取樣、固定256事件整批准入與非循環末段部分區塊。
+> 混音消耗診斷讓輸出失敗仍只提交一次控制時間，無重播；不代表實機／全域時鐘或 PCM 跳轉。
+> Runtime 純取樣維持單一插值權威；實際雲端證據涵蓋真實 PCM、非整數鍵、分塊／循環、
+>1024次配置探測、metadata 上限與 reload 擁有權。見 [驗收](../../Tests/AudioPlayback/timeline-validation.md)。
+> 已於 `3dcd2344` 手動 Action `47469623193` 通過334項，零選定跳過／失敗／錯誤。
+> 四組 ZIP／source／recipe／JUnit／SDK／proof、四十六份選定雜湊與實際九組三來源／無反向相依／
+> 可選裁切 graph 均已獨立核對；其他 Timeline 軌、巢狀／區段／混合、裝置時鐘、實機／即時與完整 V2-M9 保持開放。
+
+
+> **✅ 有界 3D 空間聲部 profile — Linux 參考已驗收：**
+> 既有可選 AudioPlayback 模組擁有 listener／emitter 快照，將正規化方向、等功率聲像、
+> 反距離／最遠裁切／指向錐衰減與有界徑向 Doppler 接入真實 PCM 聲道增益與聲部游標速率。
+> 明確啟用的立體聲點音源先折成單聲道，Clear 恢復既有立體聲；listener 更新先暫存256份係數，
+> render 隨聲部 reload 複製／交換，沿用 event／手動或房間純量權威，於共享 DSP 之前混音。
+> 實際雲端驗收包含獨立幾何／速率 oracle、真實 PCM／失敗輸出／游標／reload、metadata 上限與
+>1024次配置探測；見 [驗收](../../Tests/AudioPlayback/spatial-validation.md)。
+> 已於 `afaa251b` 手動 Action `47471545631` 通過340項，零選定跳過／失敗／錯誤。
+> 四組 ZIP／source／recipe／JUnit／SDK／proof、五十份選定雜湊與九組實際四來源／無反向相依／
+> 可選裁切圖均已獨立核對。
+> HRTF／卷積／幾何遮蔽、高品質重取樣／平滑、多 listener／裝置時鐘、實機／即時與完整 V2-M9 保持開放。
+
+
+> **✅ 零延遲分段脈衝響應卷積 — Linux 參考已驗收：**
+> 既有 serial／DAG DSP 預備並擁有同取樣率單聲道或獨立立體聲1..65536幀 IR，
+> 以64 tap 直接 FIR 頭部加128點均勻分段 FFT 尾部，任意區塊維持零額外演算法延遲。
+> 總 buffer payload 預設16MiB／最高64MiB，與 delay／scratch 額度分離；ConvolutionWet 沿用
+> 步進／漸變／取消／重設及 Runtime Timeline，保留替換擁有權、共享 fanout、聲部結束後尾音與
+> 輸出失敗消耗不重播。實際原生獨立 FIR、FFT 邊界／完整最大 IR、1024次配置探測與真實 PCM／
+> Timeline／失敗驗收，見 [契約](../../Tests/AudioPlayback/convolution-validation.md)。
+> 已於 `e4f6d627` 手動 Action `47473740614` 通過346項，零選定跳過／失敗／錯誤。
+> 四組 ZIP／source／recipe／JUnit／SDK／proof、五十三份選定雜湊與九組實際五來源／無反向相依／
+> 可選裁切圖均已獨立核對。
+> IR 串流／交叉淡化／房間 sends、HRTF／效能／實機／即時與完整 V2-M9 保持開放。
