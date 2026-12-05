@@ -1,5 +1,6 @@
 #include "Nexora/AudioPlayback/AudioPlayback.h"
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <stdexcept>
 
@@ -25,6 +26,8 @@ struct AudioPlayback::Implementation final {
   std::uint64_t submitted{};
   std::unique_ptr<DspChain> dsp;
   std::unique_ptr<DspGraph> graph;
+  std::array<DspAutomationEvent, MaximumDspAutomationEvents> automation{};
+  std::size_t automation_count{};
   Implementation(std::uint32_t sample_rate, std::uint32_t maximum, GameplayAudio::Limits limits)
       : events(maximum, residency), mixer(sample_rate, maximum, limits), rate(sample_rate) {
     voices.reserve(maximum);
@@ -181,10 +184,12 @@ bool AudioPlayback::SetDspGraph(std::span<const DspGraphNode> nodes,
     return false;
   s.mixer.SetProcessor(
       [](void *context, float *samples, std::uint32_t frames, std::uint32_t rate) noexcept {
-        auto &dsp = *static_cast<DspGraph *>(context);
-        return dsp.SampleRate() == rate && dsp.Process({samples, std::size_t(frames) * 2});
+        auto &owner = *static_cast<Implementation *>(context);
+        return owner.graph && owner.graph->SampleRate() == rate &&
+               owner.graph->Process({samples, std::size_t(frames) * 2},
+                                    std::span(owner.automation).first(owner.automation_count));
       },
-      graph.get());
+      &s);
   s.graph = std::move(graph);
   s.dsp.reset();
   return true;
@@ -224,10 +229,28 @@ bool AudioPlayback::OpenDefaultOutput(std::string &error) {
   return implementation_->mixer.OpenDefaultOutput(error);
 }
 void AudioPlayback::CloseOutput() { implementation_->mixer.CloseOutput(); }
-bool AudioPlayback::Pump(std::uint32_t frames) {
+void AudioPlayback::CancelDspAutomation() noexcept {
+  if (implementation_->graph)
+    implementation_->graph->CancelAutomation();
+}
+std::size_t AudioPlayback::DspActiveRamps() const noexcept {
+  return implementation_->graph ? implementation_->graph->ActiveRamps() : 0;
+}
+std::optional<double> AudioPlayback::DspParameterValue(DspAutomationTarget target) const noexcept {
+  return implementation_->graph ? implementation_->graph->ParameterValue(target) : std::nullopt;
+}
+bool AudioPlayback::Pump(std::uint32_t frames) { return Pump(frames, {}); }
+bool AudioPlayback::Pump(std::uint32_t frames, std::span<const DspAutomationEvent> events) {
   auto &s = *implementation_;
-  if (!frames || frames > 4096 || frames > UINT64_MAX - s.submitted)
+  if (!frames || frames > 4096 || frames > UINT64_MAX - s.submitted ||
+      (!events.empty() && !s.graph) || (s.graph && !s.graph->ValidateAutomation(frames, events)))
     return false;
+  s.automation_count = events.size();
+  std::ranges::copy(events, s.automation.begin());
+  struct ClearEvents final {
+    Implementation &owner;
+    ~ClearEvents() { owner.automation_count = 0; }
+  } clear{s};
   const bool accepted = s.mixer.Pump(frames);
   s.Reap();
   if (accepted)

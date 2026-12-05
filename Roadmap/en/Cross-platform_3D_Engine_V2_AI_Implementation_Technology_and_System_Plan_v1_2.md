@@ -3023,3 +3023,13 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > Zero selected skips/failures/errors. Four ZIP/source/recipe/JUnit/SDK/proof identities,40 selected
 > hashes and nine actual two-source optional/no-reverse/stripping graphs were independently verified; see [validation](../../Tests/AudioPlayback/dsp-graph-validation.md).
 > Automation/multi-input/convolution/spatialization, realtime/physical quality and full V2-M9 stay open.
+
+> **Sample-accurate DSP graph automation — manual native acceptance pending:**
+> Existing prepared graphs accept256 ordered block events for gain/threshold/delay wet-feedback/
+> signed routing; bounded1048576-frame double ramps persist, interrupt from last-used values and
+> cancel/reset with explicit authored-state semantics. Whole-batch preflight precedes DSP/sample
+> mutation and real mixer voice consumption; fixed staging, consumed-output/no-replay and mode
+> ownership retain existing event/residency authority. Independent scalar/partition/dynamics/delay/
+>1024 no-allocation replay, full ramp/event bounds and actual PCM failure/reopen cases select328 cloud
+> executions; nine two-source optional graphs and acceptance pending. See [validation](../../Tests/AudioPlayback/dsp-automation-validation.md).
+> Structural/filter/Timeline/device automation, convolution/spatial/physical/RT and full V2-M9 remain open.

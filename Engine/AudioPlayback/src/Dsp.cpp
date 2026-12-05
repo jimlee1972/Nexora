@@ -44,6 +44,49 @@ bool Valid(const DspNode &node, std::uint32_t rate, std::size_t &delay_bytes) {
       },
       node);
 }
+struct Ramp final {
+  double start{}, target{};
+  std::uint32_t frames{}, elapsed{};
+  void Set(double &value, double destination, std::uint32_t duration) noexcept {
+    if (duration <= 1) {
+      value = destination;
+      *this = {};
+      return;
+    }
+    start = value;
+    target = destination;
+    frames = duration;
+    elapsed = 0;
+  }
+  void Advance(double &value) noexcept {
+    if (!frames)
+      return;
+    if (++elapsed == frames) {
+      value = target;
+      frames = 0;
+    } else
+      value = std::lerp(start, target, double(elapsed) / frames);
+  }
+};
+struct Control final {
+  double *value{};
+  Ramp *ramp{};
+};
+bool ControlRange(DspParameter parameter, float value) noexcept {
+  switch (parameter) {
+  case DspParameter::NodeGain:
+    return Range(value, 0, 16);
+  case DspParameter::Threshold:
+    return Range(value, .0001F, 1);
+  case DspParameter::DelayWet:
+    return Range(value, 0, 1);
+  case DspParameter::DelayFeedback:
+    return Range(value, 0, .95F);
+  case DspParameter::EdgeGain:
+    return Range(value, -16, 16);
+  }
+  return false;
+}
 enum class DspKind { Gain, Filter, Compressor, Limiter, Delay };
 struct PreparedNode final {
   DspKind kind{};
@@ -52,6 +95,26 @@ struct PreparedNode final {
   std::array<double, 2> z1{}, z2{};
   std::vector<double> delay;
   std::size_t position{};
+  std::array<Ramp, 4> ramps{};
+  std::array<double, 4> initial{};
+  std::optional<Control> Find(DspParameter parameter) noexcept {
+    if (parameter == DspParameter::NodeGain && kind == DspKind::Gain)
+      return Control{&gain, &ramps[0]};
+    if (parameter == DspParameter::Threshold &&
+        (kind == DspKind::Compressor || kind == DspKind::Limiter))
+      return Control{&threshold, &ramps[1]};
+    if (parameter == DspParameter::DelayWet && kind == DspKind::Delay)
+      return Control{&wet, &ramps[2]};
+    if (parameter == DspParameter::DelayFeedback && kind == DspKind::Delay)
+      return Control{&feedback, &ramps[3]};
+    return std::nullopt;
+  }
+  void Advance() noexcept {
+    ramps[0].Advance(gain);
+    ramps[1].Advance(threshold);
+    ramps[2].Advance(wet);
+    ramps[3].Advance(feedback);
+  }
   PreparedNode(const DspNode &config, std::uint32_t rate) {
     std::visit(
         [&](const auto &c) {
@@ -103,6 +166,7 @@ struct PreparedNode final {
           }
         },
         config);
+    initial = {gain, threshold, wet, feedback};
   }
   void Process(std::span<double> stereo) noexcept {
     for (std::size_t frame = 0; frame < stereo.size(); frame += 2) {
@@ -141,6 +205,11 @@ struct PreparedNode final {
     }
   }
   void Reset() noexcept {
+    gain = initial[0];
+    threshold = initial[1];
+    wet = initial[2];
+    feedback = initial[3];
+    ramps = {};
     z1 = z2 = {};
     envelope = 0;
     position = 0;
@@ -201,19 +270,50 @@ struct DspGraph::Implementation final {
   struct Edge final {
     std::size_t source{};
     double gain{};
+    std::uint32_t from{}, to{};
+    double initial_gain{};
+    Ramp ramp;
   };
   struct Operation final {
     std::size_t slot{}, first{}, count{};
+    std::uint32_t id{};
     PreparedNode processor;
     Operation(std::size_t destination, std::size_t begin, std::size_t length, const DspNode &config,
-              std::uint32_t rate)
-        : slot(destination), first(begin), count(length), processor(config, rate) {}
+              std::uint32_t rate, std::uint32_t node_id)
+        : slot(destination), first(begin), count(length), id(node_id), processor(config, rate) {}
   };
   std::uint32_t rate{};
   std::size_t delay_bytes{}, output_slot{}, output_first{}, output_count{};
   std::vector<Operation> operations;
   std::vector<Edge> edges;
   std::vector<double> workspace;
+  std::optional<Control> Find(DspAutomationTarget target) noexcept {
+    if (target.parameter == DspParameter::EdgeGain) {
+      for (auto &edge : edges)
+        if (edge.from == target.node && edge.to == target.to)
+          return Control{&edge.gain, &edge.ramp};
+    } else if (!target.to) {
+      for (auto &operation : operations)
+        if (operation.id == target.node)
+          return operation.processor.Find(target.parameter);
+    }
+    return std::nullopt;
+  }
+  std::size_t Active() const noexcept {
+    std::size_t result = 0;
+    for (const auto &operation : operations)
+      for (const auto &ramp : operation.processor.ramps)
+        result += ramp.frames != 0;
+    for (const auto &edge : edges)
+      result += edge.ramp.frames != 0;
+    return result;
+  }
+  void Advance() noexcept {
+    for (auto &operation : operations)
+      operation.processor.Advance();
+    for (auto &edge : edges)
+      edge.ramp.Advance(edge.gain);
+  }
   auto Buffer(std::size_t slot, std::size_t samples) noexcept {
     return std::span(workspace).subspan(slot * Stride, samples);
   }
@@ -228,6 +328,19 @@ struct DspGraph::Implementation final {
     }
     for (auto &value : output)
       value = Bounded(value);
+  }
+  void Run(std::span<float> stereo) noexcept {
+    auto input = Buffer(0, stereo.size());
+    for (std::size_t i = 0; i < stereo.size(); ++i)
+      input[i] = Bounded(stereo[i]);
+    for (auto &operation : operations) {
+      Mix(operation.slot, operation.first, operation.count, stereo.size());
+      operation.processor.Process(Buffer(operation.slot, stereo.size()));
+    }
+    Mix(output_slot, output_first, output_count, stereo.size());
+    const auto output = Buffer(output_slot, stereo.size());
+    for (std::size_t i = 0; i < stereo.size(); ++i)
+      stereo[i] = static_cast<float>(std::clamp(output[i], -1., 1.));
   }
 };
 DspGraph::DspGraph(std::unique_ptr<Implementation> implementation)
@@ -333,7 +446,7 @@ std::unique_ptr<DspGraph> DspGraph::Create(std::uint32_t rate,
     const auto first = result->edges.size();
     for (const auto &edge : canonical)
       if (edge.to == destination)
-        result->edges.push_back({slot(edge.from), edge.gain});
+        result->edges.push_back({slot(edge.from), edge.gain, edge.from, edge.to, edge.gain, {}});
     return first;
   };
   for (std::size_t i = 0; i < count; ++i) {
@@ -341,33 +454,70 @@ std::unique_ptr<DspGraph> DspGraph::Create(std::uint32_t rate,
     const auto first = incoming(id);
     const auto config = std::ranges::find(configs, id, &DspGraphNode::id);
     result->operations.emplace_back(slot(id), first, result->edges.size() - first,
-                                    config->processor, rate);
+                                    config->processor, rate, id);
   }
   result->output_first = incoming(DspGraphOutput);
   result->output_count = result->edges.size() - result->output_first;
   return std::unique_ptr<DspGraph>(new DspGraph(std::move(result)));
 }
-bool DspGraph::Process(std::span<float> stereo) noexcept {
+bool DspGraph::ValidateAutomation(std::uint32_t frames,
+                                  std::span<const DspAutomationEvent> events) const noexcept {
+  if (!frames || frames > DspChain::MaximumFrames || events.size() > MaximumDspAutomationEvents)
+    return false;
+  for (std::size_t i = 0; i < events.size(); ++i) {
+    const auto &event = events[i];
+    if (event.frame >= frames || event.ramp_frames > MaximumDspRampFrames ||
+        (i && event.frame < events[i - 1].frame) ||
+        !ControlRange(event.target.parameter, event.value) || !implementation_->Find(event.target))
+      return false;
+    for (std::size_t j = i; j > 0 && events[j - 1].frame == event.frame; --j)
+      if (events[j - 1].target == event.target)
+        return false;
+  }
+  return true;
+}
+std::optional<double> DspGraph::ParameterValue(DspAutomationTarget target) const noexcept {
+  const auto control = implementation_->Find(target);
+  return control ? std::optional<double>{*control->value} : std::nullopt;
+}
+std::size_t DspGraph::ActiveRamps() const noexcept { return implementation_->Active(); }
+void DspGraph::CancelAutomation() noexcept {
+  for (auto &operation : implementation_->operations)
+    operation.processor.ramps = {};
+  for (auto &edge : implementation_->edges)
+    edge.ramp = {};
+}
+bool DspGraph::Process(std::span<float> stereo) noexcept { return Process(stereo, {}); }
+bool DspGraph::Process(std::span<float> stereo,
+                       std::span<const DspAutomationEvent> events) noexcept {
   if (stereo.empty() || stereo.size() % 2 || stereo.size() > DspChain::MaximumFrames * 2 ||
-      !std::ranges::all_of(stereo, [](float value) { return std::isfinite(value); }))
+      !std::ranges::all_of(stereo, [](float value) { return std::isfinite(value); }) ||
+      !ValidateAutomation(static_cast<std::uint32_t>(stereo.size() / 2), events))
     return false;
   auto &s = *implementation_;
-  auto input = s.Buffer(0, stereo.size());
-  for (std::size_t i = 0; i < stereo.size(); ++i)
-    input[i] = Bounded(stereo[i]);
-  for (auto &operation : s.operations) {
-    s.Mix(operation.slot, operation.first, operation.count, stereo.size());
-    operation.processor.Process(s.Buffer(operation.slot, stereo.size()));
+  if (events.empty() && !s.Active()) {
+    s.Run(stereo);
+    return true;
   }
-  s.Mix(s.output_slot, s.output_first, s.output_count, stereo.size());
-  const auto output = s.Buffer(s.output_slot, stereo.size());
-  for (std::size_t i = 0; i < stereo.size(); ++i)
-    stereo[i] = static_cast<float>(std::clamp(output[i], -1., 1.));
+  std::size_t next = 0;
+  for (std::size_t frame = 0; frame < stereo.size() / 2; ++frame) {
+    while (next < events.size() && events[next].frame == frame) {
+      const auto &event = events[next++];
+      const auto control = s.Find(event.target); // All targets and ranges admitted before mutation.
+      control->ramp->Set(*control->value, event.value, event.ramp_frames);
+    }
+    s.Advance();
+    s.Run(stereo.subspan(frame * 2, 2));
+  }
   return true;
 }
 void DspGraph::Reset() noexcept {
   for (auto &operation : implementation_->operations)
     operation.processor.Reset();
+  for (auto &edge : implementation_->edges) {
+    edge.gain = edge.initial_gain;
+    edge.ramp = {};
+  }
 }
 std::uint32_t DspGraph::SampleRate() const noexcept { return implementation_->rate; }
 std::size_t DspGraph::NodeCount() const noexcept { return implementation_->operations.size(); }

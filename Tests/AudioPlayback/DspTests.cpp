@@ -420,6 +420,9 @@ void Runtime() {
 }
 } // namespace
 namespace audio_dsp_tests {
+void AutomationSignal();
+void AutomationLimits();
+void AutomationRuntime();
 void GraphSignal();
 void GraphLimits();
 void GraphRuntime();
@@ -427,7 +430,13 @@ void GraphRuntime();
 int main(int argc, char **argv) {
   try {
     const std::string_view mode = argc > 1 ? argv[1] : "signal";
-    if (mode == "graph-signal")
+    if (mode == "automation-signal")
+      audio_dsp_tests::AutomationSignal();
+    else if (mode == "automation-limits")
+      audio_dsp_tests::AutomationLimits();
+    else if (mode == "automation-runtime")
+      audio_dsp_tests::AutomationRuntime();
+    else if (mode == "graph-signal")
       audio_dsp_tests::GraphSignal();
     else if (mode == "graph-limits")
       audio_dsp_tests::GraphLimits();

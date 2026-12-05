@@ -143,7 +143,10 @@
         "audio_playback.dsp_runtime",
         "audio_playback.dsp_graph_signal",
         "audio_playback.dsp_graph_limits",
-        "audio_playback.dsp_graph_runtime"
+        "audio_playback.dsp_graph_runtime",
+        "audio_playback.dsp_automation_signal",
+        "audio_playback.dsp_automation_limits",
+        "audio_playback.dsp_automation_runtime"
       ]
     },
     "headless": {
