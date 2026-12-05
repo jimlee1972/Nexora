@@ -41,3 +41,9 @@ The [earlier150-case receipt](../Hardening/paragraph-native-acceptance-2026-12-0
 retains its own source/recipe. No local configure/build/CTest/native audio execution occurs.
 Physical sound, target driver/device recovery, DSP/spatialization, streaming codecs, production
 quality and full V2-M9 remain open.
+
+The current [prepared DSP reference](dsp-validation.md) passed316 required executions at
+`a6c051ff` in manual Action47461003127, rerunning these playback/mixer/queue/residency cases with
+the actual two-source optional graph and owned preclip processor. The historical168-execution
+receipt keeps its original source/scope. Physical audio, general DSP graphs/spatialization and
+full V2-M9 remain open.

@@ -3002,12 +3002,13 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > See [contract and validation](../../Tests/RuntimeTextLayout/visual-navigation-validation.md).
 > GPU/display/OS IME, rich attributes/platform keyboard policy and complete V2-M9 remain open.
 
-> **Prepared audio DSP chains — manual native acceptance pending:**
+> **✅ Prepared audio DSP chains — Linux reference accepted:**
 > Existing optional AudioPlayback prepares owned bounded stereo gain, RBJ low/high-pass/peaking EQ,
 > linked compressor/limiter and feedback delay, then processes real mixed voice sums before clipping.
 > Process preflights input and performs no allocation, locking or IO; preparation runs separately.
 >32 nodes/16MiB delay/4096 frames, history/reset/tail/consumed-failure and output-owned
 > reload hooks retain existing event/residency/bus authority. Actual independent signal/transfer,
->1024 no-allocation calls, limit and real mixer/reload cases are selected in316 manual cloud executions;
-> nine two-source optional graphs and acceptance remain pending. See [contract and validation](../../Tests/AudioPlayback/dsp-validation.md).
+>1024 no-allocation calls, limit and real mixer/reload cases passed316 required executions at `a6c051ff` in manual Action `47461003127`;
+> zero selected skips/failures/errors. Four ZIP/source/recipe/JUnit/SDK/proof identities,39 selected
+> hashes and nine actual two-source optional/no-reverse/stripping graphs were independently verified. See [contract and validation](../../Tests/AudioPlayback/dsp-validation.md).
 > Physical quality/drivers, realtime scheduling, general graphs/automation/spatialization and full V2-M9 remain open.

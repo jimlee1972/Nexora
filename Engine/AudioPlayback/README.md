@@ -84,8 +84,10 @@ branching/mix/send graph, authoring format, reverb, HRTF or spatializer is impli
 
 Rates are8000..192000 Hz; limits allow1..32 nodes (empty input is valid), up to16MiB aggregate delay
 storage (default4MiB, zero explicitly disallows delay). Delay quotas count stereo **double** history,
-not normalized PCM float assets, and are separate from GameplayAudio residency. Each delay is1..2×rate
-sample frames, wet0..1 and positive feedback0..0.95; the output is dry×(1-wet)+oldTap×wet, then the
+not normalized PCM float assets, and are separate from GameplayAudio residency. Quotas are per
+prepared chain; transactional replacement temporarily retains both old and new chains. Scratch,
+compiled nodes, allocator overhead and existing PCM/native memory are additional. Each delay is1..2×rate
+sample frames, wet0..1 and nonnegative feedback0..0.95; the output is dry×(1-wet)+oldTap×wet, then the
 ring stores dry+oldTap×feedback. Gain is0..16. RBJ low/high-pass and peaking EQ use20..0.45×rate Hz,
 Q0.1..20; only peaking admits nonzero EQ gain(-24..24dB). Filters use double transposed direct-form-II
 state independently per stereo channel. The linked compressor measures max(abs(L),abs(R)), smooths
@@ -119,6 +121,9 @@ the owner thread. SetDsp/ClearDsp and native/mixer retirement may allocate/free 
 prepared Process path has the no-allocation/lock/IO contract. The existing Pump owner loop still
 retires voices and calls a potentially blocking sink, so it is not upgraded to a realtime callback.
 Stable gameplay C/Zig APIs and serialized formats are unchanged; C++ consumers must relink/rebuild.
-[Signal, limits and actual mixing validation](../../Tests/AudioPlayback/dsp-validation.md) is pending
-manual native acceptance. Physical sound/drivers/quality, general DSP graph/automation/spatialization
-and complete V2-M9 remain open.
+[Signal, limits and actual mixing validation](../../Tests/AudioPlayback/dsp-validation.md) passed ✅316
+required executions at `a6c051ff` in [manual Action 47461003127](https://github.com/jimlee1972/Nexora/actions/runs/47461003127), zero selected skips/failures/errors.
+The [source-bound receipt](../../Tests/Hardening/audio-prepared-dsp-native-acceptance-2026-12-05.json) retains four verified ZIP/source/recipe/
+JUnit/SDK/proof identities and39 selected hashes, including all ten DSP inputs and nine actual
+configured two-source optional/no-reverse/stripping graphs. Physical sound/drivers/quality, general
+DSP graph/automation/spatialization and complete V2-M9 remain open.
