@@ -4,36 +4,6 @@
 #include <cstring>
 namespace nexora::runtime::text::layout {
 namespace {
-std::optional<CaretStop> Resolve(const ParagraphPacket &packet, std::uint32_t byte,
-                                 CaretAffinity affinity, float pixel_height) {
-  const auto edge = [&](const ParagraphCluster &cluster, bool leading) {
-    return CaretStop{leading ? cluster.utf8_begin : cluster.utf8_end, cluster.line,
-                     leading ? cluster.leading_x : cluster.trailing_x,
-                     packet.Lines()[cluster.line].y + pixel_height};
-  };
-  for (const auto &cluster : packet.Clusters()) {
-    if (affinity == CaretAffinity::Downstream && cluster.utf8_begin == byte)
-      return edge(cluster, true);
-    if (affinity == CaretAffinity::Upstream && cluster.utf8_end == byte)
-      return edge(cluster, false);
-  }
-  for (const auto &stop : packet.Carets())
-    if (stop.utf8_byte_offset == byte)
-      return stop;
-  for (const auto &cluster : packet.Clusters())
-    if (cluster.utf8_begin < byte && byte < cluster.utf8_end)
-      return edge(cluster, affinity == CaretAffinity::Upstream);
-  std::optional<CaretStop> best;
-  for (const auto &stop : packet.Carets()) {
-    const auto distance = [](std::uint32_t a, std::uint32_t b) { return a > b ? a - b : b - a; };
-    if (!best || distance(stop.utf8_byte_offset, byte) < distance(best->utf8_byte_offset, byte) ||
-        (distance(stop.utf8_byte_offset, byte) == distance(best->utf8_byte_offset, byte) &&
-         (affinity == CaretAffinity::Downstream ? stop.utf8_byte_offset > best->utf8_byte_offset
-                                                : stop.utf8_byte_offset < best->utf8_byte_offset)))
-      best = stop;
-  }
-  return best;
-}
 std::vector<EditDecorationRect> Intervals(const ParagraphPacket &packet,
                                           ParagraphSelection selection, EditDecorationKind kind,
                                           float line_height) {
@@ -151,8 +121,14 @@ struct EditViewBuilder final {
               text.error == TextError::None ? TextError::Shape : text.error};
     packet->snapshot_ = std::move(*snapshot);
     packet->paragraph_ = std::move(text.packet);
-    packet->caret_ = Resolve(*packet->paragraph_, packet->snapshot_.selection.focus, style.affinity,
-                             float(options.pixel_height));
+    packet->caret_ =
+        packet->paragraph_->ResolveCaret(packet->snapshot_.selection.focus, style.affinity);
+    const auto preferred = packet->snapshot_.preferred_caret;
+    if (style.use_editor_caret && preferred &&
+        preferred->utf8_byte_offset == packet->snapshot_.selection.focus &&
+        std::ranges::find(packet->paragraph_->Carets(), *preferred) !=
+            packet->paragraph_->Carets().end())
+      packet->caret_ = preferred;
     if (style.show_selection &&
         !Batch(Intervals(*packet->paragraph_, packet->snapshot_.selection,
                          EditDecorationKind::Selection, options.line_height),

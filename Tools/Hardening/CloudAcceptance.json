@@ -135,7 +135,9 @@
         "runtime_text.paragraph_editing_limits",
         "runtime.v1_m7_input_ui_localization",
         "runtime_text.paragraph_edit_view",
-        "runtime_text.paragraph_edit_view_limits"
+        "runtime_text.paragraph_edit_view_limits",
+        "runtime_text.paragraph_visual_navigation",
+        "runtime_text.paragraph_visual_navigation_limits"
       ]
     },
     "headless": {

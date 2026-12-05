@@ -119,6 +119,15 @@ def run(args):
                 'ligature_edges','preedit_projection','source_unchanged','ownership']), 'incomplete actual edit presentation/pixel proof')
         paragraph_view_limits=proof('runtime_text.paragraph_edit_view_limits','PARAGRAPH_EDIT_VIEW_LIMITS')
         require(all(paragraph_view_limits.get(k)==1 for k in ['texture_ranges','styles','rectangles','native_failure','empty','clip','transactional']), 'incomplete actual presentation admission/refusal proof')
+    paragraph_navigation_graph=proof('build.runtime_text_layout_profiles','PARAGRAPH_NAVIGATION_PROFILES')
+    require(paragraph_navigation_graph == {'graphs':10,'sources':3,'icu_private':1,'no_reverse_edges':1,'stripping':1}, 'incomplete actual native navigation graph proof')
+    paragraph_navigation=paragraph_navigation_limits=None
+    if args.profile == 'client':
+        paragraph_navigation=proof('runtime_text.paragraph_visual_navigation','PARAGRAPH_NAVIGATION')
+        require(all(paragraph_navigation.get(k)==1 for k in ['native_fonts','bidi','click_render','wrap','ligature','vertical',
+                'sticky_x','selection','geometry','ownership','replay1024']), 'incomplete actual visual native navigation proof')
+        paragraph_navigation_limits=proof('runtime_text.paragraph_visual_navigation_limits','PARAGRAPH_NAVIGATION_LIMITS')
+        require(all(paragraph_navigation_limits.get(k)==1 for k in ['commands','utf8','stale','ime','reset','stops8192','source1024','transactional']), 'incomplete actual navigation refusal/quota proof')
     gpu_additive_packet=None
     if args.profile == 'client':
         gpu_additive_packet=proof('gpu_skinning.additive_packet','GPU_ADDITIVE_PACKET')
@@ -130,6 +139,14 @@ def run(args):
                'tests': required, 'status': 'passed_selected_current_source_profile',
                'continuous_24h': False, 'full_v2_accepted': False,
                 'gpu_additive_packet':gpu_additive_packet,
+                'paragraph_navigation': {'graph':paragraph_navigation_graph,'model':paragraph_navigation,'limits':paragraph_navigation_limits,
+                   'native_cpu_executed':args.profile=='client','physical_accepted':False,'full_m9_accepted':False,
+                   'source_sha256': {path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in [
+                       'Engine/RuntimeTextLayout/include/Nexora/RuntimeTextLayout/Presentation.h','Engine/RuntimeTextLayout/src/Presentation.cpp',
+                       'Engine/RuntimeTextLayout/include/Nexora/RuntimeTextLayout/Paragraph.h','Engine/RuntimeTextLayout/src/Paragraph.cpp',
+                       'Engine/RuntimeTextLayout/include/Nexora/RuntimeTextLayout/Editor.h','Engine/RuntimeTextLayout/src/Editor.cpp',
+                       'Engine/RuntimeTextLayout/CMakeLists.txt','Tests/RuntimeTextLayout/NavigationTests.cpp',
+                       'Tests/RuntimeTextLayout/CMakeLists.txt','Tools/Build/VerifyRuntimeTextLayoutProfiles.py']}},
                 'paragraph_edit_view': {'graph':paragraph_view_graph,'model':paragraph_view,'limits':paragraph_view_limits,
                    'native_cpu_executed':args.profile=='client','physical_accepted':False,'full_m9_accepted':False,
                    'source_sha256': {path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in [
