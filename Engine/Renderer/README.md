@@ -858,7 +858,11 @@ gate on the destination queue before the already-recorded work. Native ownership
 buffers; no wait is appended after dependent encoders. This adds no worker submission or reentrant
 queue API and does not make resource mutation safe while assets are borrowed by pending work.
 
-[Model/native validation](../../Tests/Renderer/native-queue-validation.md) is authored; manual
-native acceptance is pending. Separate-family ownership, copy queues, unordered async GPU work,
+[Model/native validation](../../Tests/Renderer/native-queue-validation.md) passed ✅ 576 required executions at `44e8b597` in
+[manual Action 47501306686](https://github.com/jimlee1972/Nexora/actions/runs/47501306686), 380 regular plus 196 focused, zero selected skips/failures/errors.
+Both actual D3D12/WARP link profiles executed native queues; 2 Vulkan unavailable profiles
+explicitly refused (availability only), and macOS compilation/offline profiles passed. The
+[source-bound receipt](../../Tests/Hardening/native-queue-native-acceptance-2026-12-05.json) retains ten verified ZIP/source/recipe/JUnit/
+SDK/shader/proof identities and 106 canonical hashes (17 shared inputs). Separate-family ownership, copy queues, unordered async GPU work,
 heap aliasing, broad/full GFX and physical/Metal GPU/performance acceptance remain open. C++ modules
 rebuild for appended options/capabilities/diagnostics; no SDK/module/dependency/stable C ABI changes.

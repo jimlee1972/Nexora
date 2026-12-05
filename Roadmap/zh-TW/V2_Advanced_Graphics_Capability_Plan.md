@@ -1422,11 +1422,13 @@ SPIR-V、Metal 編譯配方與可攜語法檢查通過。先前磁碟滿載的�
 > 這是同一紋理物件的重用，不是不同資源共用 Heap；完整 GFX／獨立 Queue／實機 gate 維持開放。
 
 
-> **依序原生 Queue 切換 — 已實作，待原生驗收：**
+> **✅ 依序原生 Queue 切換 — 雲端參考已驗收：**
 > 嚴格預設關閉，要求原生 Timeline。D3D12 Direct／Compute Queue 以 GPU Fence 等待銜接並使用真正 Compute list；
 > Vulkan 僅准入同一 Graphics／Compute Family 的兩條 Queue，否則明確拒絕；Metal 使用兩條 Queue，事先保留
 > 等待命令，於已錄製工作前提交。全域完成維持有序前綴，涵蓋私人操作／Compute-last idle、owning 回收與
 > 圖相依，中途不轉為 CPU 等待。Compute 限 buffer 工作；預設仍為單 Queue。
-> [驗證](../../Tests/Renderer/native-queue-validation.md) 待手動 Action：D3D12 軟體裝置實際執行、Vulkan 有能力
-> 才執行／否則明確拒絕，macOS 僅編譯／離線驗證。不同 Family／Copy Queue／無序 GPU 重疊、Heap Aliasing／
+> [驗證](../../Tests/Renderer/native-queue-validation.md) 已於 `44e8b597` 手動 Action `47501306686`
+> 通過 380 項一般加 196 項專項、合計 576 項，零選定跳過／失敗／錯誤。兩組 D3D12／WARP 實際執行原生 Queue；
+> 2 組 Vulkan 明確拒絕不可用的第二條 Queue（僅能力證據），兩組 macOS 編譯／離線驗證通過。
+> 十組 ZIP／source／recipes／JUnit／SDK／shader／proof 與一百零六份選定雜湊（十七份共用輸入）已獨立核對。不同 Family／Copy Queue／無序 GPU 重疊、Heap Aliasing／
 > 完整 GFX／實機／效能 gate 維持開放。

@@ -3188,12 +3188,15 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > This reuses the same texture object, not distinct-resource heap aliasing; fullGFX/queue/physical gates stay open.
 
 
-> **Ordered native queue handoffs — implemented, native acceptance pending:**
+> **✅ Ordered native queue handoffs — cloud reference accepted:**
 > Strict default-OFF mode requires native timeline. D3D12 Direct/Compute queues use actual GPU fence
 > waits with typed compute lists; Vulkan requests two graphics/compute queues of the same family or
 > explicitly refuses; Metal uses two queues and pre-reserved wait gates committed before recorded work.
 > Global completion stays an ordered prefix, including private operations/compute-last idle, owned
 > retirement and graph dependencies without intermediate CPU waits. Compute admits buffer work only;
-> defaults remain one queue. [Validation](../../Tests/Renderer/native-queue-validation.md) awaits manual
-> Action: actual software D3D12, Vulkan execution if available or explicit refusal, macOS compile/offline only.
+> defaults remain one queue. [Validation](../../Tests/Renderer/native-queue-validation.md) passed 576 required at `44e8b597`
+> in manual Action `47501306686` (380 regular + 196 focused), zero selected skips/failures/errors. Both actual
+> D3D12/WARP link modes executed native queues; 2 Vulkan profiles explicitly refused unsupported
+> queues (availability only); two macOS compile/offline profiles passed. Ten ZIP/source/recipes/JUnit/SDK/
+> shader/proof identities and 106 canonical hashes (17 shared inputs) independently verified.
 > No separate-family ownership, copy queue, unordered GPU overlap, heap aliasing/fullGFX/physical/performance acceptance.
