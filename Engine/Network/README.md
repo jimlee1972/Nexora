@@ -545,3 +545,41 @@ Network has14 sources and still depends only on Core. Existing wire2/NXR1/NDP1/
 standalone codecs/Dormancy/interest/socket contracts and stable C ABI are unchanged. Entity/world/
 interest/dormancy integration, game-state commit ACK, production/platform/physical/full networking
 remain open.
+
+
+## Optional native datagram data pacing
+
+DatagramTransportOptions.data_bytes_per_second and burst_data_bytes both default to0, retaining
+the prior unpaced path. Enabled values require1..16777216 bytes/s and1024..1048576 burst bytes;
+partial/invalid settings reject the factory and consume its socket as before. Options are copied
+for the owner's lifetime. Public C++ consumers rebuild for the extended options layout; the
+stable C ABI, NXD/wire2/NXR1/NDP1 framing, queue bounds and module/SDK/source counts stay unchanged.
+
+The token bucket charges each successfully accepted NXD Data write, including its28-byte transport
+envelope and every retransmission. Connection handshake/application/replication-control packets
+inside Data also charge this budget. Socket refusal and waiting for credit consume no tokens or
+send attempts and do not change retry timestamps. The first eligible outgoing Data packet waits
+for sufficient credit, so smaller later packets cannot indefinitely consume its refill. Existing
+per-advance packet work and queue admission bounds still apply independently. Send admits to the
+bounded queue; it does not wait for tokens or acknowledge actual socket emission.
+
+The caller still drives Advance with a monotonically clamped millisecond clock. The bucket starts
+full when the backend first becomes ready and uses integer1/1000-byte credits, preserving fractional
+refills even below1 byte/ms. Refill compares bounded remaining capacity against elapsed time before
+multiplying, saturating safely even at UINT64_MAX; repeated/backward times mint no credit. Idle
+time never accumulates more than the burst. A terminal exhausted clock needs a fresh transport/
+clock namespace. No worker, sleep, new queue, callback or wall-clock query is added. All methods
+and destruction remain externally serialized.
+
+Transport ACK/Ping/Pong/Close stay unpaced and retain existing bounded receive/work/heartbeat
+behavior, allowing maintenance while Data is waiting. DTLS handshake traffic, encrypted record
+overhead and IP/UDP headers are additional. This is static Data shaping rather than a total-egress
+limit, adaptive congestion control, fairness across peers or a delivery deadline. Hosts provision
+rates/bursts and pump intervals compatible with Connection/reassembly/retry/peer timeouts; options
+do not silently retune those policies. Changing rates requires a new transport/session owner.
+
+[Pacing validation](../../Tests/Network/datagram-pacing-validation.md) is pending authorized manual
+cloud acceptance. Required cases include independent socket/schedule/capacity/clock/retry controls,
+Python big-integer process references and actual paced UDP/DTLS/two-process snapshot streams with
+all-interval plaintext Data witnesses. Physical/platform/production/adaptive-congestion and full
+V2 networking gates remain open.
