@@ -42,17 +42,19 @@ struct Program final {
                : std::optional{std::size_t(found - parameters.begin())};
   }
 };
-bool ExitReached(const Program &program, const Transition &edge, std::size_t state, double seconds,
-                 double entry_seconds) {
+bool ExitReached(const Program &program, const Transition &edge, std::size_t state,
+                 std::uint32_t cycles, double phase) {
   if (!edge.exit_normalized_time)
     return true;
   const auto &timing = program.timing[state];
-  // Use the same entry-plus-elapsed playback origin, without subtracting two rounded origins.
-  // A long-lived elapsed clock short-circuits; the remaining sum is bounded by the exit limit
-  // plus one clip duration. Loop crossings survive even when the sampled phase wraps to zero.
-  const double threshold = *edge.exit_normalized_time * timing.duration;
-  return (timing.looping || *edge.exit_normalized_time <= 1) &&
-         (seconds >= threshold || entry_seconds + seconds >= threshold);
+  if (!timing.looping)
+    return *edge.exit_normalized_time <= 1 && phase >= *edge.exit_normalized_time * timing.duration;
+  const double whole = std::floor(*edge.exit_normalized_time);
+  if (cycles != whole)
+    return cycles > whole;
+  // Compare the actual accepted playback phase, not a separately rounded elapsed-time sum.
+  // Saturated cycle counts still distinguish every admitted exit threshold through1024 loops.
+  return phase >= (*edge.exit_normalized_time - whole) * timing.duration;
 }
 bool Valid(Value &value) {
   if (value.valueless_by_exception())
@@ -124,13 +126,14 @@ struct AuthoredCharacterStateMachine::Implementation final {
   std::unique_ptr<AuthoredCharacterPlayer> player;
   std::vector<Value> values;
   std::size_t state{};
-  double seconds{}, entry_seconds{};
+  double seconds{};
+  std::uint32_t cycles{};
   bool visible{}, completed{};
   Implementation() = default;
   Implementation(const Implementation &other)
       : program(other.program), player(other.player->Clone()), values(other.values),
-        state(other.state), seconds(other.seconds), entry_seconds(other.entry_seconds),
-        visible(other.visible), completed(other.completed) {}
+        state(other.state), seconds(other.seconds), cycles(other.cycles), visible(other.visible),
+        completed(other.completed) {}
 };
 AuthoredCharacterStateMachine::AuthoredCharacterStateMachine() = default;
 AuthoredCharacterStateMachine::~AuthoredCharacterStateMachine() = default;
@@ -267,7 +270,7 @@ void AuthoredCharacterStateMachine::Reset() noexcept {
   state.player->Reset();
   state.state = state.program->initial;
   state.seconds = 0;
-  state.entry_seconds = 0;
+  state.cycles = 0;
   state.visible = state.completed = false;
   for (std::size_t i = 0; i < state.values.size(); ++i)
     state.values[i] = state.program->parameters[i].initial;
@@ -336,7 +339,8 @@ std::optional<CharacterAnimationStateFrame> AuthoredCharacterStateMachine::Tick(
     for (const auto &edge : next->program->transitions)
       if ((edge.any ? edge.reentry || edge.to != next->state : edge.from == next->state) &&
           next->seconds >= edge.minimum_seconds &&
-          ExitReached(*next->program, edge, next->state, next->seconds, next->entry_seconds) &&
+          ExitReached(*next->program, edge, next->state, next->cycles,
+                      next->player->CurrentTime()) &&
           (!edge.completed || next->completed) &&
           std::ranges::all_of(edge.conditions, [&](const auto &condition) {
             return Matches(condition, next->values);
@@ -358,13 +362,26 @@ std::optional<CharacterAnimationStateFrame> AuthoredCharacterStateMachine::Tick(
                                     selected ? selected->blend : 0.0, selected != nullptr,
                                     selected ? selected->synchronization : AuthoredClipSync::None};
   auto candidate = state;
+  const double previous_phase = next->player->CurrentTime();
   auto playback = next->player->Tick(candidate, command, tick, seconds, yaw, physics, controller,
                                      ground_ready, external_velocity, layers);
   if (!playback)
     return std::nullopt;
   if (playback->switched)
-    next->entry_seconds = playback->synchronization ? playback->synchronization->incoming_seconds
-                                                    : target.start_seconds;
+    next->cycles = 0;
+  if (ground_ready && next->program->timing[next->state].looping) {
+    const double begin = playback->switched ? (playback->synchronization
+                                                   ? playback->synchronization->incoming_seconds
+                                                   : target.start_seconds)
+                                            : previous_phase;
+    // Derive the Euclidean quotient from the same accepted end/remainder as the player.
+    // Per-tick end is bounded by duration+1s, so rounding recovers the integer quotient;
+    // the state counter saturates just beyond the largest configurable threshold.
+    const double crossed = std::round((begin + seconds - playback->clip_seconds) /
+                                      next->program->timing[next->state].duration);
+    next->cycles = static_cast<std::uint32_t>(
+        std::min(MaximumExitNormalizedTime + 1, static_cast<double>(next->cycles) + crossed));
+  }
   if (selected)
     for (const auto &condition : selected->conditions)
       if (auto *trigger =
