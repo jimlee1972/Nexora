@@ -1,6 +1,13 @@
 # Owned authoritative character Runtime
 
-Native acceptance is pending. Expected672 required executions:418 regular(165 client/44 headless
+Selected Linux cloud reference accepted ✅ at `e2cc8667dde6f5c1a63420b3ce0f0ebda8c1cddf` in
+[manual Action 47525400456](https://github.com/jimlee1972/Nexora/actions/runs/47525400456):418 regular plus254 retained focused regressions,672 required
+executions, zero selected skips/failures/errors. Both Linux clients passed2048-frame delayed
+prediction/raw motor replay, transactional admission/identity/numeric rollback limits and actual
+UDP/DTLS application duplicate/gap refusal with contiguous recovery. Four regular profiles retained
+eight configured optional/source-stripping/no-reverse graphs. Ten downloaded artifact identities
+and186 canonical source hashes(26 authority inputs) independently verified in the
+[source-bound receipt](../Hardening/character-authority-native-acceptance-2026-12-05.json). Accepted672 required executions:418 regular(165 client/44 headless
 per link mode) plus254 retained focused(52 native*4+23 macOS CPU/offline Metal*2). Both Linux client
 link modes execute the new authority; focused Windows/macOS regressions have separate scope.
 No local native configure/build/test is run. Physical/production/Jolt/historical rollback/full

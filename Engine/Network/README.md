@@ -383,5 +383,5 @@ The optional higher-level [owned character authority](../NetworkIntegration/READ
 now admits contiguous same-epoch commands at explicit host ticks, stages actual Runtime motor
 simulation, and owns correction publication for the existing prediction buffer. Transport/session
 security and NPC1/NPR1 encoding stay unchanged; Network retains its Runtime-independent boundary.
-[Authority validation](../../Tests/Runtime/character-authority-validation.md) is pending manual
-Linux cloud acceptance; production hosting and other platform/physical gates remain open.
+[Authority validation](../../Tests/Runtime/character-authority-validation.md) passed ✅672 required executions
+at `e2cc8667` in [manual Action 47525400456](https://github.com/jimlee1972/Nexora/actions/runs/47525400456) (two actual Linux authority profiles); production hosting and other platform/physical gates remain open.
