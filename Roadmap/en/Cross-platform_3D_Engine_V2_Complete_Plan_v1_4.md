@@ -8268,10 +8268,20 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > scheduling, renderer-free hosting/production/platform/physical/full replication remain open.
 
 
-> **Complete entity views over acknowledged snapshot deltas — cloud acceptance pending:**
-> Optional stateless EVS1 conversion adds canonical per-record slots with stable inner PRSN ID0,
-> explicit inner schema/Epoch metadata and outer frame restoration. Existing NDP1/remote-ACK stream
-> can omit unchanged records while retaining full recovery and application admission separation.
-> [Validation](../../Tests/Network/entity-view-snapshot-validation.md) awaits authorized cloud acceptance.
-> Network14-source/dependency/SDK/existing wire counts unchanged; per-field-in-record deltas,
-> persistent slots/reflected policies/scheduling/production/platform/physical/full replication remain open.
+> **✅ Complete entity views over acknowledged snapshot deltas — four Linux profiles accepted:**
+> Stateless EVS1 canonical record slots keep inner PRSN IDs0 and restore outer frame IDs, with exact
+> inner-schema/Epoch metadata; existing remote-ACK NDP1 stream omits unchanged records while full
+> recovery/application admission remain explicit. Membership can repack slots; no per-field-in-record
+> or persistent-slot policy is inferred. [Validation](../../Tests/Network/entity-view-snapshot-validation.md)
+> passed944 required executions at `9a56f2a2` in [manual Action 47577209419](https://github.com/jimlee1972/Nexora/actions/runs/47577209419) (690 regular+254 focused), zero selected skips/failures/errors.
+> All four Linux profiles passed actual ACKed channel/stream/generational receiver, canonical/ID0/
+> frame/owning/opaque and unchanged30KiB record exclusion;64 entities/65 outer fields/separate inner
+> quotas/exact and one-byte-short full NDP1/NDLT/PRSN budgets/structural allocation-free preflight/
+> MAX/full codec allocation rollback, independent Python FNV/PRSN/EVS1 bytes and real UDP/DTLS/two-
+> process baseline expiry/full-request/recovery/abandon/late ACK/epoch/backpressure/loss/MTU with
+> replacement/empty/re-entry/opaque views and application stale-generation rejection after baseline
+> decode/ACK. Eight configured14-source/stripping/no-reverse graphs passed per profile. Ten ZIPs and
+> 296 canonical hashes(94 adapter inputs), plus five controls and selected OpenSSL identities,
+> independently checked. Focused Windows/macOS scopes separate; existing wires/dependencies/SDK
+> requirements unchanged. Physical/production/full replication, reflected policies/dormancy/events/
+> multi-client scheduling and renderer-free Runtime hosting remain open.

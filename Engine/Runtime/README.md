@@ -1590,4 +1590,16 @@ The optional Network [entity-view Snapshot adapter](../Network/README.md#complet
 composes complete scoped views with acknowledged per-record deltas without adding Runtime dependencies
 or automatic World mutation. The host must decode/admit a complete view before explicit World application;
 a decoded-baseline ACK alone cannot commit Runtime state.
-[Validation](../../Tests/Network/entity-view-snapshot-validation.md) is pending authorized manual cloud acceptance.
+[Validation](../../Tests/Network/entity-view-snapshot-validation.md) passed ✅944 required executions at `9a56f2a2` in
+[manual Action 47577209419](https://github.com/jimlee1972/Nexora/actions/runs/47577209419) (690 regular+254 focused), zero selected skips/failures/errors.
+All four Linux regular profiles passed canonical EVS1/inner ID0/frame restore/owning/opaque/schema
+references, actual ACKed channel/stream/complete generational receiver and unchanged30KiB record
+exclusion,64 entities/65 outer fields/separate inner quotas, exact/one-byte-short full NDP1/NDLT/PRSN
+byte budgets, structural allocation-free preflight/MAX and complete encode/decode allocation rollback.
+Independent Python FNV/PRSN/EVS1 golden bytes and real UDP/DTLS/two-process remote-ACK/sparse/baseline
+expiry/full-request/recovery/abandon/late ACK/epoch/backpressure/loss/MTU references retained actual
+replacement/empty/re-entry/opaque views and stale-generation application rejection after stream
+baseline decode/ACK. Eight configured14-source/stripping/no-reverse graphs passed in every regular
+profile. Ten ZIP identities and296 canonical hashes(94 adapter inputs), plus five controls and
+selected OpenSSL identities, independently checked in the
+[source-bound receipt](../../Tests/Hardening/entity-view-snapshot-native-acceptance-2026-12-05.json). Focused Windows/macOS scopes remain separate.
