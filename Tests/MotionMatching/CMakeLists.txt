@@ -47,6 +47,13 @@ add_test(NAME build.motion_matching_integration_profiles
     --root "${PROJECT_SOURCE_DIR}" --cmake "${CMAKE_COMMAND}")
 set_tests_properties(build.motion_matching_integration_profiles PROPERTIES TIMEOUT 180)
 if(NEXORA_ENABLE_MOTION_MATCHING_RUNTIME_BRIDGE)
+  add_executable(NexoraObservedCharacterTests ObservedCharacterTests.cpp)
+  target_link_libraries(NexoraObservedCharacterTests PRIVATE Nexora::MotionMatchingIntegration)
+  nexora_apply_defaults(NexoraObservedCharacterTests)
+  add_test(NAME runtime.v2_m8_observed_character COMMAND NexoraObservedCharacterTests)
+  add_test(NAME runtime.v2_m8_observed_character_limits COMMAND NexoraObservedCharacterTests limits)
+  set_tests_properties(runtime.v2_m8_observed_character runtime.v2_m8_observed_character_limits
+    PROPERTIES TIMEOUT 120)
   add_executable(NexoraMotionFeatureCharacterTests MotionFeatureCharacterTests.cpp)
   target_link_libraries(NexoraMotionFeatureCharacterTests PRIVATE Nexora::MotionMatchingIntegration)
   nexora_apply_defaults(NexoraMotionFeatureCharacterTests)

@@ -141,3 +141,36 @@ regular profiles retained stripping and ten two-source matching/12 character gra
 offline Metal remain separate. The [source-bound receipt](../../Tests/Hardening/motion-feature-observer-native-acceptance-2026-12-05.json) records ten
 artifact identities and 142 canonical hashes (31 observer inputs).
 Quality/production/physical/GPU/full V2-M8 remain open.
+
+
+## Owned observation and character transaction
+
+`MotionMatchingObservedCharacterRuntime::Bind(..., features, observation_seed, ...)` composes the
+existing source-matched character and live observer into one owning runtime. The explicit seed is
+validated local TRS and an initial query hint, not an applied pose or actor placement. Bind copies
+all metadata/assets; source packets/clips/seed buffers may be released. Generation must increase.
+Config maximum_step_seconds is at most1; Tick accepts0 or1e-6..1s within that bound, so an accepted
+playback interval can always be consumed by the following observation. Bootstrap after Bind/Reset
+requires a ready zero-time Tick. Tick borrows actor/physics/controller only for the call.
+
+`Tick(state, trajectory_query, tick, seconds, yaw, ...)` stages independent observer and character
+snapshots, captures from the prior actual corrected visible pose (or seed) with the prior accepted
+ready interval, then runs the existing root-motion character/motor/collision. The new visible pose
+is copied before any publication. Query/history/playback/event/motor/actor/tick changes commit
+jointly only on success; refusal/allocation exceptions preserve everything for same-tick retry.
+The caller supplies model-space horizon offsets and required/forbidden tags; the runtime owns the
+observation history and its time interval. No second motor or transform authority is introduced.
+
+Holds ignore trajectory/tags, skip capture and freeze playback/visible interval, returning no
+observation; only the owner tick advances and motor velocity clears. Resume uses the preserved pose
+pair, without catch-up. Reset(seed) validates/stages both histories and requires zero bootstrap,
+retaining binding and tick fences. Successful Bind resets capture state but retains owner tick.
+Clone explicitly owns independent observation/playback/motor/visible/tick state, sharing immutable
+assets only. `MotionMatchingCharacterRuntime::Clone()` offers the raw character snapshot as well.
+Returned optional observation and character frames own data through later reset/rebind/teardown.
+
+[Owned transaction and actual character validation](../../Tests/MotionMatching/observed-character-validation.md)
+is pending manual cloud acceptance. All methods/destruction are caller-thread/non-reentrant and
+externally serialized. Staging allocates/copies bounded rig/history/event data and performs existing
+search/collision work; no realtime latency, jobs, I/O, GPU or navigation/action orchestration claim.
+Formats, SDK/module graph and stable C ABI remain unchanged. Quality/physical/full V2-M8 remain open.

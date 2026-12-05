@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Nexora/MotionMatching/MotionMatching.h"
+#include "Nexora/MotionMatching/MotionFeatureBaker.h"
 #include "Nexora/MotionMatchingIntegration/Api.h"
 #include "Nexora/Runtime/GameplaySimulation.h"
 
@@ -18,6 +18,8 @@ struct MotionMatchingCharacterFrame final {
 // No actor ownership, callbacks, I/O, jobs, GPU, event dispatch, gravity or automatic yaw policy.
 class NEXORA_MOTION_MATCHING_INTEGRATION_API MotionMatchingCharacterRuntime final {
 public:
+  // Independent playback/history/motor/visible/tick snapshot; shares only immutable clip assets.
+  [[nodiscard]] std::unique_ptr<MotionMatchingCharacterRuntime> Clone() const;
   bool Bind(std::uint64_t generation, std::uint64_t skeleton, std::span<const std::int32_t> parents,
             std::span<const math::Matrix4> inverse_bind, std::span<const MotionMatchingClip> clips,
             PoseSearchSchema schema, std::span<const PoseSample> samples,
@@ -47,5 +49,59 @@ private:
   std::optional<MotionMatchingFrame> visible_;
   std::optional<std::uint64_t> last_tick_;
   double maximum_step_seconds_{1};
+};
+
+struct MotionMatchingTrajectoryQuery final {
+  // Borrowed for this Tick only, in the bound layout's model-space future horizon order.
+  std::span<const FeaturePoint> trajectory;
+  std::uint64_t required_tags{}, forbidden_tags{};
+};
+struct MotionMatchingObservedCharacterFrame final {
+  MotionMatchingCharacterFrame character;
+  // Absent during holds. Otherwise owns features captured from the previous visible pose/seed.
+  std::optional<MotionFeatureObservation> observation;
+};
+
+// Owns observation/playback/motor composition; borrows actor/physics/controller only during Tick.
+class NEXORA_MOTION_MATCHING_INTEGRATION_API MotionMatchingObservedCharacterRuntime final {
+public:
+  MotionMatchingObservedCharacterRuntime();
+  ~MotionMatchingObservedCharacterRuntime();
+  MotionMatchingObservedCharacterRuntime(const MotionMatchingObservedCharacterRuntime &) = delete;
+  MotionMatchingObservedCharacterRuntime &
+  operator=(const MotionMatchingObservedCharacterRuntime &) = delete;
+  MotionMatchingObservedCharacterRuntime(MotionMatchingObservedCharacterRuntime &&) = delete;
+  MotionMatchingObservedCharacterRuntime &
+  operator=(MotionMatchingObservedCharacterRuntime &&) = delete;
+  [[nodiscard]] std::unique_ptr<MotionMatchingObservedCharacterRuntime> Clone() const;
+  // Source-matched baked/loaded data. Seed is a copied initial query hint, not an applied pose.
+  // Configured max step must be at most1s; ordinary asset/config/generation admission still
+  // applies.
+  bool Bind(std::uint64_t generation, std::uint64_t skeleton, std::span<const std::int32_t> parents,
+            std::span<const math::Matrix4> inverse_bind, std::span<const MotionMatchingClip> clips,
+            const MotionFeatureBaker &features, std::span<const JointPose> observation_seed,
+            MotionMatchingConfig config = {}, math::Vector3 root_translation = {});
+  // Replace the query seed and reset both histories. Failure preserves the full live state.
+  // Never changes the actor or rewinds accepted tick identity; bootstrap again at0s.
+  bool Reset(std::span<const JointPose> observation_seed);
+  // Accept0 or[1e-6,1]s within configured max step. First ready Tick after Bind/Reset requires0s.
+  // All observation/playback/motor/actor/tick changes publish together after successful movement.
+  // Holds ignore query and consume only owner ticks, preserving the previous visible pose interval.
+  [[nodiscard]] std::optional<MotionMatchingObservedCharacterFrame>
+  Tick(runtime::CharacterState &state, MotionMatchingTrajectoryQuery query, std::uint64_t tick,
+       double seconds, double yaw, const runtime::PhysicsWorld &physics,
+       const runtime::CharacterController &controller, bool ground_ready = true,
+       runtime::SimulationVector external_velocity = {});
+  [[nodiscard]] std::uint64_t Generation() const noexcept;
+  [[nodiscard]] std::optional<std::uint64_t> LastTick() const noexcept { return last_tick_; }
+  [[nodiscard]] std::optional<std::uint64_t> ObservationTick() const noexcept;
+  [[nodiscard]] bool HasObservation() const noexcept;
+  [[nodiscard]] std::optional<std::uint64_t> CurrentClip() const noexcept;
+  [[nodiscard]] double CurrentTime() const noexcept;
+
+private:
+  struct Implementation;
+  std::unique_ptr<Implementation> implementation_;
+  std::optional<std::uint64_t> last_tick_;
 };
 } // namespace nexora::animation::integration
