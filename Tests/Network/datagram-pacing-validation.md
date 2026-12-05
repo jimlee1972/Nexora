@@ -1,9 +1,16 @@
 # Optional native datagram Data pacing
 
-Implementation pending authorized manual cloud acceptance. Seven new required cases execute in
-all four Linux client/headless link profiles:203 client/71 headless per link mode,548 regular+254
-focused,802 required executions expected. Registration is not native acceptance. Retained focused
-Windows/macOS software-GPU/offline Metal scopes are separate; physical/full networking remain open.
+Selected Linux cloud reference accepted ✅ at `0c80e7b71e3a7bca3502270c14e7e5e21f579499` in
+[manual Action 47553533669](https://github.com/jimlee1972/Nexora/actions/runs/47553533669):548 regular(203 client/71 headless per link mode) plus254 focused
+(52 native*4+23 macOS CPU/offline Metal*2),802 required executions, zero selected skips/failures/errors.
+All four Linux profiles passed actual independent schedule/golden/fractional/retry/control/blocked/
+clock/MAX/bounds/work references, Python big-integer separate-process schedules and real paced
+UDP/DTLS/two-process snapshot recovery/epochs. Actual plaintext Data witnesses passed every
+contiguous interval at128KiB/s and2048-byte burst. Eight configured14-source/stripping/no-reverse
+graphs retained. Ten artifact identities and248 canonical hashes(42 pacing inputs), plus five
+controls and configured OpenSSL manifest/file/header identities, independently verified in the
+[source-bound receipt](../Hardening/datagram-pacing-native-acceptance-2026-12-05.json). Focused Windows/macOS scopes are
+separate; physical/platform/production/adaptive-congestion/full networking remain open.
 
 ## Contract
 

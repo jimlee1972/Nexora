@@ -3413,12 +3413,18 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > dormancy owner, game-state commit ACK, production/platform/physical/full networking remain open.
 
 
-> **Optional native Data pacing — implementation awaiting manual cloud acceptance:**
-> Default-disabled bounded byte-rate/burst options pace accepted NXD Data bytes, including transport
-> envelope and retransmissions. Integer fractional/saturating refill and first-eligible FIFO preserve
-> attempts/timestamps while waiting or blocked. Existing transport controls/DTLS overhead remain
-> separate. Seven new Linux cases cover independent schedules, limits, big-integer process oracle
-> and paced real UDP/DTLS/two-process snapshot recovery/epochs with all-interval Data witnesses.
-> [Validation](../../Tests/Network/datagram-pacing-validation.md) is pending. No new module/SDK/source
-> count/Runtime/stable C ABI; total-egress/adaptive congestion/production/platform/physical/full
-> networking remain open.
+> **✅ Optional native Data pacing — Linux cloud reference accepted:**
+> Default-disabled byte-rate/burst pacing charges accepted NXD Data envelope+body and retransmits,
+> with exact fractional/saturating clock refill and first-eligible FIFO. Waiting/blocked writes
+> preserve attempts/timestamps; low-level controls/DTLS/IP overhead remain separate.
+> [Validation](../../Tests/Network/datagram-pacing-validation.md) passed802 required executions at
+> `0c80e7b7` in [manual Action 47553533669](https://github.com/jimlee1972/Nexora/actions/runs/47553533669) (548 regular+254 focused),
+> zero selected skips/failures/errors. All four Linux link profiles passed independent socket/
+> golden/schedules/FIFO/fractional/retry/blocked/control/limits/clock/MAX/work references and Python
+> big-integer process oracle. Actual paced UDP/DTLS/two-process large snapshot streams retained
+> ACKed baselines/NRR/full recovery/foreign/abandon/late ACK/epochs/loss/backpressure; every accepted
+> plaintext Data interval obeyed128KiB/s+2048-byte burst. Eight14-source graphs, ten artifacts and
+> 248 canonical hashes(42 pacing inputs), plus five controls and configured OpenSSL manifest/file/
+> header identities, independently verified. Focused Windows/macOS scopes are separate. No new
+> module/SDK/source-count/Runtime/stable C ABI; total-egress/adaptive congestion/production/platform/
+> physical/full networking remain open.
