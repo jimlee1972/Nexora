@@ -387,7 +387,8 @@ void StateMotor() {
   auto cloneActor = actor;
   const auto old = actor;
   const std::array invalid{AuthoredLayerCommand{10, 0, 1}};
-  Require(!machine.Tick(actor, 2, .1, 0, world, controller, true, {}, invalid) &&
+  // Past the .2s inertial blend, the full finite local scales overflow the global palette.
+  Require(!machine.Tick(actor, 2, .25, 0, world, controller, true, {}, invalid) &&
               machine.TriggerPending(99) == true && machine.LastTick() == 1 &&
               SameActor(actor, old),
           "palette failure preserves pending synchronized entry");

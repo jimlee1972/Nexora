@@ -47,10 +47,12 @@ bool ExitReached(const Program &program, const Transition &edge, std::size_t sta
   if (!edge.exit_normalized_time)
     return true;
   const auto &timing = program.timing[state];
-  // All admitted factors are bounded. Compare elapsed seconds without dividing a potentially
-  // long-lived state clock, and without losing loop crossings when sampled phases wrap.
+  // Use the same entry-plus-elapsed playback origin, without subtracting two rounded origins.
+  // A long-lived elapsed clock short-circuits; the remaining sum is bounded by the exit limit
+  // plus one clip duration. Loop crossings survive even when the sampled phase wraps to zero.
+  const double threshold = *edge.exit_normalized_time * timing.duration;
   return (timing.looping || *edge.exit_normalized_time <= 1) &&
-         seconds >= *edge.exit_normalized_time * timing.duration - entry_seconds;
+         (seconds >= threshold || entry_seconds + seconds >= threshold);
 }
 bool Valid(Value &value) {
   if (value.valueless_by_exception())
