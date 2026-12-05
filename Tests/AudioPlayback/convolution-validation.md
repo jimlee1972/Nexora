@@ -1,6 +1,13 @@
 # Prepared partitioned convolution validation
 
-Manual native acceptance is pending. No local native configure/build/CTest executed.
+Selected Linux CPU reference accepted ✅ at `e4f6d62741d1df7edd491f0231cc2fb43d8865c9` in
+[manual Action 47473740614](https://github.com/jimlee1972/Nexora/actions/runs/47473740614):346 required executions, zero selected skips/failures/errors.
+Both130-case clients executed convolution signal/limits/runtime and all previous regressions;
+both43-case headless profiles checked optional stripping. Four ZIP metadata digests, source/recipe/
+JUnit/SDK/proof identities and53 selected hashes were independently verified, including12 convolution
+inputs and nine actual five-source/no-reverse/stripping graphs. [PR949](https://github.com/jimlee1972/Nexora/pull/949)
+merged as `50dac46130a83e3dfdb35c41a970e01561d66765` with identical tested tree. The [source-bound receipt](../Hardening/audio-convolution-native-acceptance-2026-12-05.json)
+retains original successful jobs and source hashes. No local native configure/build/CTest executed.
 The recipe retains340 previous required executions and adds three convolution cases in both client
 link modes:346 total (130 per client,43 per headless linkage).
 
@@ -20,7 +27,7 @@ Nine actual optional/no-reverse/stripping graphs require five owning sources. Al
 DSP/Timeline/spatial markers follow the new source count; historical accepted receipts retain their
 original counts. `audio_convolution` records12 input hashes including private FFT source/header;
 the accepted union is53 selected hashes. Source/recipe/JUnit-no-skip, raw proof markers, four ZIP
-metadata digests and actual SDK identities require independent verification before acceptance.
+metadata digests and actual SDK identities were independently verified for this source.
 
 This proves bounded CPU samples and lifetime/control semantics, not realtime performance/physical
 quality or a complete reverb authoring/IR asset system. No local native binaries or fixtures run.

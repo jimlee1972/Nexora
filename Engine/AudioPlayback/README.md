@@ -407,5 +407,8 @@ owner-loop work; only prepared processing has the allocation/lock/IO-free contra
 
 IR asset cooking/streaming, live IR crossfade, room-derived reverb sends, HRTF datasets/interpolation,
 SIMD/longer/nonuniform FFT performance, physical audio quality, realtime scheduling and full V2-M9
-remain open. [Convolution validation](../../Tests/AudioPlayback/convolution-validation.md) is pending
-manual native acceptance; no local native configure/build/CTest executed.
+remain open. [Convolution validation](../../Tests/AudioPlayback/convolution-validation.md) passed ✅346
+required executions at `e4f6d627` in [manual Action 47473740614](https://github.com/jimlee1972/Nexora/actions/runs/47473740614), zero selected skips/failures/errors.
+The [source-bound receipt](../../Tests/Hardening/audio-convolution-native-acceptance-2026-12-05.json) retains four verified ZIP/source/recipe/
+JUnit/SDK/proof identities and53 selected hashes, including12 convolution inputs and nine actual
+five-source optional/no-reverse/stripping graphs. No local native configure/build/CTest executed.
