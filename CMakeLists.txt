@@ -460,6 +460,12 @@ if(BUILD_TESTING)
     COMMAND "${Python3_EXECUTABLE}"
             "${CMAKE_CURRENT_SOURCE_DIR}/Tools/Production/TestDistributedBuild.py")
   set_tests_properties(build.distributed_cook_workers PROPERTIES TIMEOUT 60)
+  add_test(NAME build.distributed_cook_failure_evidence COMMAND "${Python3_EXECUTABLE}"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Tools/Production/TestDistributedBuildEvidence.py")
+  set_tests_properties(build.distributed_cook_failure_evidence PROPERTIES TIMEOUT 30)
+  add_test(NAME build.distributed_cook_failure_retention COMMAND "${Python3_EXECUTABLE}"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Tools/Production/TestDistributedBuildFailureRetention.py")
+  set_tests_properties(build.distributed_cook_failure_retention PROPERTIES TIMEOUT 60)
   add_test(NAME build.hlod_mesh_workers COMMAND "${Python3_EXECUTABLE}"
     "${CMAKE_CURRENT_SOURCE_DIR}/Tools/Production/TestProductionExecutors.py" hlod)
   add_test(NAME build.shader_compile_workers COMMAND "${Python3_EXECUTABLE}"

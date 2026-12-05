@@ -1,0 +1,188 @@
+#!/usr/bin/env python3
+"""Pure mock/SQLite guards; never starts a worker, service or cook command."""
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
+import json
+import os
+from pathlib import Path
+import sqlite3
+import subprocess
+import tempfile
+import unittest
+from unittest import mock
+
+from DistributedBuildFailureEvidence import FailureEvidence, MAX_REPORT, MAX_ROWS, MAX_STREAM
+import TestDistributedBuild as driver
+
+
+class EvidenceTests(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name)
+        self.fixture = self.root / 'fixture'
+        self.fixture.mkdir()
+        self.token = '0123456789abcdef' * 4
+        (self.fixture / 'token').write_text(self.token)
+        self.evidence = FailureEvidence(self.fixture, output=self.root / 'retained')
+        self.patch = mock.patch.object(driver, '_failure_evidence', self.evidence)
+        self.patch.start()
+        self.addCleanup(self.patch.stop)
+
+    def read(self, path):
+        self.assertIsNotNone(path)
+        data = path.read_bytes()
+        self.assertLessEqual(len(data), MAX_REPORT)
+        self.assertNotIn(self.token.encode(), data)
+        return json.loads(data)
+
+    def process(self, code=1, stdout='{}', stderr=''):
+        return subprocess.CompletedProcess([], code, stdout, stderr)
+
+    def test_actual_exit_redaction_and_source(self):
+        lease = 'f' * 32
+        process = self.process(stderr=self.token + ' ' + lease)
+        with mock.patch.dict(os.environ, GITHUB_SHA='a' * 40, GITHUB_RUN_ID='123',
+                             GITHUB_RUN_ATTEMPT='1'):
+            value = self.read(self.evidence.worker('worker-0', 0, process, AssertionError()))
+        self.assertEqual((value['expected_exit'], value['actual_exit']), (0, 1))
+        self.assertEqual(value['source_sha'], 'a' * 40)
+        self.assertEqual(value['stderr']['text'], '<redacted-token> <redacted-lease>')
+        self.assertFalse(value['original_acceptance_replaced'])
+
+    def test_utf8_and_credential_truncation_boundaries(self):
+        for text in ('漢' * MAX_STREAM, '\x00' * MAX_STREAM, 'x' * (MAX_STREAM - 20) + self.token,
+                     (self.token + ' ') * 900 + 'x' * 7960 + self.token + 'z' * MAX_STREAM):
+            stream = self.evidence._stream(text, self.token)
+            self.assertLessEqual(len(stream['text'].encode()), MAX_STREAM)
+            self.assertNotIn(self.token, stream['text'])
+        # Many early replacements shorten output: the observation prefix must not leak
+        # the start of a token cut at its own boundary.
+        prefix = (self.token + ' ') * 900
+        text = prefix + 'x' * (MAX_STREAM + 512 - len(prefix) - 20) + self.token + 'tail'
+        self.assertNotIn(self.token[:20], self.evidence._stream(text, self.token)['text'])
+        value = self.read(self.evidence.worker('worker', 0,
+                          self.process(stdout='\x00' * MAX_STREAM, stderr='漢' * MAX_STREAM), ValueError()))
+        self.assertTrue(value['stdout']['truncated'])
+
+    def test_missing_corrupt_or_symlink_token_omits_streams(self):
+        token = self.fixture / 'token'
+        for content in ('bad', ''):
+            token.write_text(content)
+            value = self.read(self.evidence.worker('worker', 0, self.process(stderr='private'), ValueError()))
+            self.assertFalse(value['stderr']['available'])
+            self.assertNotIn('private', json.dumps(value))
+        token.unlink()
+        try:
+            token.symlink_to(self.root / 'foreign-token')
+        except OSError:
+            pass  # Unprivileged Windows may forbid creation; missing-token guard still runs.
+        self.assertIsNone(self.evidence._token())
+
+    def test_queue_snapshot_is_bounded_public_and_read_only(self):
+        database = self.fixture / 'service/artifacts.sqlite3'
+        database.parent.mkdir()
+        with closing(sqlite3.connect(database)) as db, db:
+            db.execute('CREATE TABLE jobs(id,state,attempt,worker,deadline,address,error,request,lease)')
+            db.executemany('INSERT INTO jobs VALUES(?,?,?,?,?,?,?,?,?)',
+                           [(str(i), 'running', 1, self.token, 3.0, None, 'f' * 32,
+                             'private-payload', 'private-lease') for i in range(MAX_ROWS + 2)])
+        before = database.read_bytes()
+        value = self.read(self.evidence.fixture(AssertionError()))
+        self.assertEqual(database.read_bytes(), before)
+        queue = value['queue_snapshots'][0]
+        self.assertTrue(queue['truncated'])
+        self.assertEqual(len(queue['rows']), MAX_ROWS)
+        self.assertEqual(set(queue['rows'][0]), {'id', 'state', 'attempt', 'worker',
+                                              'deadline', 'address', 'error'})
+        self.assertNotIn('private-', json.dumps(value))
+        self.assertEqual(queue['rows'][0]['worker'], '<redacted-token>')
+        self.assertEqual({p.suffix for p in self.evidence.directory.iterdir()}, {'.json'})
+        database.unlink()  # Windows requires both writer and read-only observer handles closed.
+
+    def test_foreign_database_symlink_rejected(self):
+        foreign = self.root / 'foreign.sqlite3'
+        foreign.write_bytes(b'private')
+        path = self.fixture / 'service/artifacts.sqlite3'
+        path.parent.mkdir()
+        try:
+            path.symlink_to(foreign)
+        except OSError:
+            self.skipTest('OS denied creating the symlink fixture')
+        value = self.read(self.evidence.fixture(ValueError()))
+        self.assertEqual(value['queue_snapshots'][0]['snapshot_error_type'], 'ValueError')
+
+    def test_observer_errors_never_mask_original(self):
+        original = AssertionError('primary failure')
+        with mock.patch.object(driver.subprocess, 'run', side_effect=original) as run:
+            with mock.patch.object(self.evidence, 'worker', side_effect=OSError('retention failed')):
+                with self.assertRaises(AssertionError) as raised:
+                    driver.worker('http://127.0.0.1:1', self.fixture / 'token', 'worker')
+        self.assertIs(raised.exception, original)
+        run.assert_called_once()
+
+    def test_timeout_keeps_original_deadline_and_single_invocation(self):
+        original = subprocess.TimeoutExpired(['worker'], 15, output=b'partial', stderr=self.token.encode())
+        with mock.patch.object(driver.subprocess, 'run', side_effect=original) as run:
+            with self.assertRaises(subprocess.TimeoutExpired) as raised:
+                driver.worker('http://127.0.0.1:1', self.fixture / 'token', 'worker')
+        self.assertIs(raised.exception, original)
+        run.assert_called_once()
+        self.assertEqual(run.call_args.kwargs, dict(capture_output=True, text=True, timeout=15))
+        value = self.read(next(self.evidence.directory.glob('worker-*.json')))
+        self.assertIsNone(value['actual_exit'])
+        self.assertEqual(value['stdout']['text'], 'partial')
+
+    def test_success_has_no_diagnostic_side_effects_and_exit_oracle_unchanged(self):
+        with mock.patch.object(driver.subprocess, 'run', return_value=self.process(0, '{"state":"complete"}')):
+            self.assertEqual(driver.worker('http://127.0.0.1:1', self.fixture / 'token', 'worker'),
+                             {'state': 'complete'})
+        self.assertFalse(self.evidence.directory.exists())
+        with mock.patch.object(driver.subprocess, 'run', return_value=self.process()):
+            with self.assertRaisesRegex(AssertionError, '^unexpected independent worker exit$'):
+                driver.worker('http://127.0.0.1:1', self.fixture / 'token', 'worker')
+
+    def test_concurrent_records_survive_fixture_cleanup(self):
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            paths = list(pool.map(lambda identity: self.evidence.worker(identity, 0,
+                              self.process(stderr=identity), AssertionError()), ('first', 'second')))
+        (self.fixture / 'token').unlink()
+        self.fixture.rmdir()
+        self.assertEqual(len(set(paths)), 2)
+        values = [self.read(path) for path in paths]
+        self.assertEqual({v['worker_id'] for v in values}, {'first', 'second'})
+        for value in values:
+            self.assertEqual(value['stderr']['text'], value['worker_id'])
+
+    def test_main_retains_fixture_before_cleanup_and_restores_context(self):
+        original = AssertionError('original fixture failure')
+        roots = []
+        def fake_unit(root):
+            roots.append(root)
+            (root / 'token').write_text(self.token)
+            raise original
+        with mock.patch.object(driver, 'unit', side_effect=fake_unit), \
+             mock.patch.object(driver, 'processes') as processes, \
+             mock.patch.dict(os.environ, NEXORA_TEST_DISTRIBUTED_FAILURE_ROOT=str(self.root / 'main-evidence')):
+            with self.assertRaises(AssertionError) as raised:
+                driver.main()
+        self.assertIs(raised.exception, original)
+        processes.assert_not_called()
+        self.assertIs(driver._failure_evidence, self.evidence)
+        self.assertFalse(roots[0].exists())
+        value = self.read(next((self.root / 'main-evidence').glob('case-*/fixture-*.json')))
+        self.assertEqual(value['snapshot_phase'], 'after normal service teardown')
+
+    def test_output_io_and_stderr_errors_do_not_mask_exit_assertion(self):
+        blocked = self.root / 'blocked'
+        blocked.write_text('not a directory')
+        driver._failure_evidence = FailureEvidence(self.fixture, output=blocked)
+        with mock.patch.object(driver.subprocess, 'run', return_value=self.process()), \
+             mock.patch.object(driver, 'print', side_effect=OSError('closed stderr'), create=True):
+            with self.assertRaisesRegex(AssertionError, '^unexpected independent worker exit$'):
+                driver.worker('http://127.0.0.1:1', self.fixture / 'token', 'worker')
+        self.assertFalse(list(self.root.glob('*.tmp')))
+
+
+if __name__ == '__main__':
+    unittest.main()

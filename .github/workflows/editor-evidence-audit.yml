@@ -28,6 +28,7 @@ on:
           - windows-package
           - linux-workflow
           - linux-source-workflows
+          - linux-compiler-close
 permissions:
   contents: read
 concurrency:
@@ -48,6 +49,8 @@ jobs:
           python3 Tools/Build/TestAuditEditorPackageEvidence.py
           python3 Tools/Build/TestAuditEditorLinuxArtifactEvidence.py
           python3 Tools/Build/TestAuditEditorSourceWorkflowEvidence.py
+          python3 Tests/EditorImGui/NativeCompilerOwnershipTests.py
+          python3 Tools/Build/TestAuditEditorCompilerCloseEvidence.py
       - name: Audit original logs without rerunning tests
         if: inputs.evidence_artifact_id == ''
         env:
@@ -57,7 +60,7 @@ jobs:
           AUDIT_JOB_IDS: ${{ inputs.evidence_job_ids }}
         run: python3 Tools/Build/AuditEditorEvidence.py
       - name: Inspect original package bytes and JSON without executing binaries
-        if: inputs.evidence_artifact_id != '' && inputs.evidence_artifact_kind != 'linux-workflow' && inputs.evidence_artifact_kind != 'linux-source-workflows'
+        if: inputs.evidence_artifact_id != '' && inputs.evidence_artifact_kind != 'linux-workflow' && inputs.evidence_artifact_kind != 'linux-source-workflows' && inputs.evidence_artifact_kind != 'linux-compiler-close'
         env:
           GH_TOKEN: ${{ github.token }}
           AUDIT_RUN_ID: ${{ inputs.evidence_run_id }}
@@ -75,6 +78,15 @@ jobs:
           AUDIT_ARTIFACT_ID: ${{ inputs.evidence_artifact_id }}
           AUDIT_FULL_SOURCE_WORKFLOWS: ${{ inputs.evidence_artifact_kind == 'linux-source-workflows' && '1' || '0' }}
         run: python3 Tools/Build/AuditEditorLinuxArtifactEvidence.py
+      - name: Inspect native compiler-close receipt bytes without executing binaries
+        if: inputs.evidence_artifact_id != '' && inputs.evidence_artifact_kind == 'linux-compiler-close'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AUDIT_RUN_ID: ${{ inputs.evidence_run_id }}
+          AUDIT_SOURCE_SHA: ${{ inputs.evidence_source_sha }}
+          AUDIT_JOB_IDS: ${{ inputs.evidence_job_ids }}
+          AUDIT_ARTIFACT_ID: ${{ inputs.evidence_artifact_id }}
+        run: python3 Tools/Build/AuditEditorCompilerCloseEvidence.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:

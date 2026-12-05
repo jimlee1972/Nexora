@@ -664,6 +664,17 @@ fixture/evidence is private build output; a short smoke does not accept the requ
 Full immutable-head Cloud/Shipping/CI, actual 32 source replacements, cancellation/project-switch
 coverage and subsequent Sprite integration remain required; ED-WF-05 is not accepted.
 
+The independent `editor.linux_script_compiler_close` acceptance saves a newer valid script after
+initial dispatch, observes its actual configured Zig library compiler with PID/starttime/UID,
+executable, ancestry and frozen source fingerprint, then sends `WM_DELETE_WINDOW` without Stop.
+It requires native-close exit0, no late admission, expected authored/Scene bytes and a separate
+zero-leftover descendant receipt. Its new240s whole-case bound leaves the original SDK33 Stop-
+then-close/reimport/interleaved oracles unchanged. ✅ Source199d9fe focused run47238333063
+passes2/2; read-only audit47239677960 verifies both original JSON receipts and archive digest.
+✅ Later source3ab3 passes full manual Build47240155497 and five actual original-receipt/log
+audits, including native compiler-close in both Linux jobs. Its final base guard found new
+main52713653; latest integrated-source CI/delivery remain pending. See [the scoped record](../../Tools/Build/evidence/EditorWorkflow/Native-Compiler-Close-2026-12-04.md).
+
 ### Scoped ScriptProject compiler diagnostics
 
 The native owner also projects the existing `GameBuildProgress` diagnostics into owning

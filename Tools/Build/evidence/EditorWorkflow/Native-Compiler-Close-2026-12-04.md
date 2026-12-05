@@ -1,0 +1,164 @@
+# Native Editor close during SDK compilation
+
+## Preserved integration failure; diagnostic retention verified (2026-12-04)
+
+Prior PR858 source85fa has a mandatory Windows mimalloc worker failure in original full manual
+Build47254790752, attempt1 (313=304 passed+8 skipped+1 failed); original actual exit/streams
+were not retained, so cause remains unclassified. Original run/inputs/oracles/deadlines are preserved.
+✅ Separate test-only diagnostic source888159ca passes Windows manual47262131760: original
+positive worker fixture,11 pure guards and actual401/exit1 negative retention control. Two JSON
+reports survive fixture cleanup; upload artifact15807970294/1,187 bytes/SHA match actual metadata.
+The initial new mock-fixture cleanup failure at source2b8ab934/run47261900248 is preserved and
+fixed without changing production behavior. See [exact supporting evidence](../../../Production/distributed-worker-failure-evidence.json)
+and [failure/control scope](../../../Production/distributed-cook-acceptance.md#preserved-windows-failure-and-diagnostic-retention-2026-12-04).
+Original85fa full run is now terminal:21 successful jobs, one failed Windows mimalloc job plus
+its failed CI aggregate, and one expected optional skip. The prepared d655 source was never
+pushed to PR858 or dispatched: the actual-main guard found later PR863/864 and stopped first.
+Latest integration includes main3ec7dba2; exact-tree delivery and actual114 selected Linux cases
+at upstream source27ca were independently checked from four original logs/recipe/test sets and
+upload digests. The peer's original cancelled client dependency attempt remains preserved; its
+three successful first-attempt profiles keep their actual original execution timestamps. This
+upstream evidence does not accept the new combined source, other platforms or full V2.
+The current recipe requires38+38+19+19=114 cases. This earlier3ec checkpoint was superseded before dispatch by delivered PR865/866/main
+`e6bbcc8f`. The feature's exact sourceb675/merge644 tree and actual four original Linux logs
+verify40+40+21+21=122 required cases, zero skips, exact recipe/test sets and upload metadata.
+The documentation source's own read-only audit47268485743 and identical squash tree were checked;
+no peer PR was merged by this agent. Current recipe is122; earlier114 evidence stays source-bound.
+At this pre-dispatch checkpoint, the new combined source's full native CI, actual receipts,
+current-source review and PR858 delivery remain pending. Source3ab3 success
+below applies to that earlier source; no old failure or full Editor/ED-WF/physical/visual gate closes.
+
+Status: ✅ focused native close and original receipt inspection pass at source
+`199d9fe8faab8ef44ce09f47cb176d87c70191ff`. Final-source full Build, reviews and PR858 delivery
+were pending at that initial source. ✅ Subsequent source3ab3 full Build and five actual
+original-byte/log audits pass below. Latest-main52713653 integrated-source CI/PR858 delivery
+remain pending; no merge was performed. Synthetic guards alone do not certify a native run.
+
+`editor.linux_script_compiler_close` starts the real configured Editor/ScriptProject fixture,
+requires the initial admitted generation and its first dispatched Update, then saves generation1.
+It observes the actual configured Zig `build-lib` process consuming the newer canonical snapshot:
+PID/starttime/UID, executable, complete owning Editor ancestry, argv and source bytes are checked
+again immediately before `WM_DELETE_WINDOW`. A progress message is not compiler liveness.
+
+The case sends no F5 Stop before close. It requires `native-close`, Editor exit0 within15s,
+unchanged admission records, no generation1 dispatch, unchanged expected authored/Scene bytes,
+initial Stop/Destroy and the observed compiler's exit. A separate existing descendant supervisor
+must report original0/leftovers0/survivors0/exit0 without rescuing a passing case.
+The new whole-case bound is240s, covering the bounded initial compilation and close phases;
+the original SDK33/interleaved/reimport/control cases retain
+their inputs, oracles and deadlines.
+
+Receipts use `artifacts/editor-native-compiler-close/` and the separate
+`artifacts/editor-native-compiler-close-process-scope/`. They do not add a fifth record to the
+original four-source-process directory. Both full Linux upload inventories retain these paths.
+Failures retain the first error, streams, owning process context and regular project/state files.
+
+Explicit authorized manual diagnostics select `native_suite=compiler-close` in
+`twod-native-diagnostics.yml`; the default Editor and ray-input suites retain their prior tests.
+The two selected cases are `editor.native_compiler_ownership` and the native close case.
+After the original producer completes successfully, `editor-evidence-audit.yml` with
+`evidence_artifact_kind=linux-compiler-close` reads only the exact source/run/attempt/job/artifact
+and its two bounded JSON records. It verifies ZIP size/digest and the actual receipt fields,
+without executing archive contents. Full Build plus current-source full Linux archive/log checks
+and required reviews remain necessary for final delivery.
+
+Local pure guards: `python3 Tests/EditorImGui/NativeCompilerOwnershipTests.py` passes10 tests;
+`python3 Tools/Build/TestAuditEditorCompilerCloseEvidence.py` passes7 tests. Negative cases cover
+foreign/reused/dead/stopped PIDs, broken ancestry, wrong executable/source, stale observations,
+Stop/late admission, authored mutation, supervisor rescue, unsafe/partial/foreign archives and
+digest-before-inspection. These are synthetic observations, not a native-close acceptance.
+
+The baseline is merged main089846f4: PR853 delivers qualified source8c291 with identical tree,
+full manual Build47213065641 and three current-source audits47229184884/47229331359/47229438324.
+That baseline verifies the existing SDK33 Stop-then-close workflow; this new direct-close-while-
+compiling case is a separate acceptance. Image/nativeOS2x/physical/clean-host/full ED-WF parents
+and the original unclassified ray failure remain outside the accepted scope.
+
+
+Actual focused evidence — 2026-12-04
+
+✅ Manual [native run47238333063](https://github.com/jimlee1972/Nexora/actions/runs/47238333063),
+attempt1/job144723283836, succeeds with the complete two-case inventory: ownership0.12s and
+native close34.35s, total34.49s, zero failures/skips. The three unrelated diagnostic jobs are
+expected skipped selectors. This is a focused native result, not a full Build qualification.
+
+✅ Manual read-only [audit47239677960](https://github.com/jimlee1972/Nexora/actions/runs/47239677960),
+attempt1/job144727753495 at the same source, passes55 pure guards and actually reads artifact
+15790086120,17,348 bytes, SHA256
+`9523cf026d986879c61db7c92d1dd46f68e9fb6537e4ff62121c9d5c2b8eba7e`.
+It verifies the original two JSON members and exact producer/source/run/attempt/job identities.
+Text artifact15790937091 is3315 bytes; API and upload SHA256 agree:
+`fbb63aedd882b40254c8391d2e4023efae3956f1883230650e971fb1d6cebdd7`.
+The collector executes no native/archive code and renders no images.
+
+The actual owned chain has seven processes: Editor4435/start24452/UID1001 through CMake,
+Ninja, shell and CMake wrappers to configured Zig4614/start27806/UID1001. Zig `build-lib`
+consumes source1 SHA256 `79bde0a6bcd0ea0a34a4e1cb3dbb31bd2af97457dca2ddd2fa680c6aadeb6792`.
+The rechecked sample precedes native close by0.329265ms, within the original500ms bound;
+Editor exit follows close by131.563447ms, within the original15s bound. Actions are exactly
+launch Play → save generation1 → `WM_DELETE_WINDOW`. No F5/Stop is sent first.
+The initial code0/generation1 dispatch has ticks1; admissions stay exactly `[["1","1"]]`,
+generation1 never dispatches, exit is0/reason `native-close`, and the observed compiler is gone.
+All23 authored/Scene hashes match the expected post-save bytes; only `Scripts/game.zig` differs
+from the pre-save inventory. The independent subreaper receipt has original0/leftovers0/
+survivors0/exit0, no interruption/error and no supervisor rescue.
+
+See [the source-bound JSON record](Native-Compiler-Close-2026-12-04.json) for exact original
+receipt paths/hashes, actual observations and decoded-log hashes. Source199d's focused proof
+does not qualify a later source automatically. Full final-source manual Build and fresh actual
+Linux archive/log audits, then required reviews and expected-head delivery remain required.
+Live project-switch, rendered-image review, nativeOS2x, physical/clean-host and full ED-WF
+parents remain unaccepted; all original failures and other contributors' claims remain intact.
+
+
+Subsequent complete source3ab3; newer-main integration still required
+
+✅ Source `3ab3becc3c63d307ce8ae45aeee64ad3b56daedc`, tree
+`cbeb295b009aa97671e03c98f95e4358c71108d0`, passes full manual
+[Build47240155497](https://github.com/jimlee1972/Nexora/actions/runs/47240155497), original attempt1:
+23 jobs succeed and the optional native-2d selector is skipped. Complete registries are Linux616
+(615 passed/font skip), Editor303/303, Windows525 (524 passed/font skip) and macOS494 (493
+passed/font skip). All23 Linux scope records are original0/leftovers0/survivors0/exit0. Four
+cloud profiles pass88 required/zero skips at recipe76e899. All three mimalloc registries,
+ASan330 (320 passed/10 skips), TSan313 (310 passed/3 skips), five mandatory native Vulkan gates
+and the real17-byte expected-leak control pass. These are source3ab3 facts, not new-main evidence.
+
+| Actual read-only audit | Run | Successful attempt |
+| --- | --- | ---: |
+| editor-source | [47251535514](https://github.com/jimlee1972/Nexora/actions/runs/47251535514) | 1 |
+| desktop-source | [47251553692](https://github.com/jimlee1972/Nexora/actions/runs/47251553692) | 2 |
+| editor-close | [47251571191](https://github.com/jimlee1972/Nexora/actions/runs/47251571191) | 2 |
+| desktop-close | [47251589622](https://github.com/jimlee1972/Nexora/actions/runs/47251589622) | 1 |
+| native-logs | [47251609447](https://github.com/jimlee1972/Nexora/actions/runs/47251609447) | 1 |
+
+All five collectors pass55 pure guards. Each original Linux archive verifies8 original JSON/
+35 PNG byte hashes/four clean source scopes/SDK33/34 live generations/seven rejects/80-byte
+codec/obsolete-result discard/Stop cancellation and32 reimport cycles/70 publications/Build/
+reimport-only reopen. Each also verifies2 separate new compiler-close JSON records.
+Editor archive15800615109 is50,224,158 bytes, SHA256
+`e40b8fea4c9dcd76ce892eefa8db33977c2858c466a4b4345349a09fa3f1342f`;
+desktop archive15803265371 is249,352,845 bytes, SHA256
+`e805df4651bfd727ee7a840008071a3d45fe2fcf9b3be0e878ca5e054bd1ca52`.
+Every text artifact API size/digest matches its actual upload log; no collector executes native
+or archive code, or renders an image.
+
+Editor/desktop actual seven-process Editor→Zig chains have sample-to-close0.219634/0.214643ms
+and native close-to-exit76.330319/66.645293ms, within the unchanged500ms/15s bounds. Both
+have no F5/no late admission, unchanged expected23 authored/Scene hashes, source1 fingerprint
+79bde0a6 and clean original0/leftovers0/survivors0/exit0. Windows original ray cases and both
+native input probes pass; each probe has30 actual matching eight-word/32byte observations.
+This does not classify or repair the original09febe ray failure.
+
+The first attempts of desktop-source47251553692/editor-close47251571191 were replaced in
+GitHub's single pending concurrency slot before any job executed. Their cancelled attempt1/
+zero-job histories are preserved; only those exact read-only collectors were resumed sequentially
+at attempt2 with unchanged source/inputs. The original native producer was never rerun/cancelled.
+
+The final fresh base guard found other-owner PR859/860 delivered AnimationIntegration and
+Runtime changes as new main `527136533fc67f2d4891e418fe9b399246335120`. No merge request
+was sent for source3ab3. Its qualified worktree/commit/evidence stay frozen while a separate
+worktree integrates the new main. That integrated source requires its own current-head full
+manual Build, actual original Linux receipts/logs and review/main/head gates before PR858
+delivery. The upstream selected Linux94 receipt retains source88e806; it does not certify new
+integration or Windows/macOS/full Build. Image/nativeOS2x/physical/clean-host/project-switch/
+full ED-WF parents and other contributors' claims remain unaccepted and unchanged.

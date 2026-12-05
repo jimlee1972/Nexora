@@ -1,5 +1,42 @@
 # Nexora 2D Engine Roadmap
 
+### Preserved integration failure; full acceptance pending (2026-12-04)
+
+Source85fa manual Build47254790752 has a mandatory Windows mimalloc worker failure:
+313=304 passed+8 skipped+1 failed. Actual exit/streams were not retained by the old driver;
+cause remains unclassified. PR858 stays draft. Bounded test-only failure retention/control is
+implemented with11 local pure guards; hosted process acceptance passes at source888159ca below.
+Final integrated-source full CI remains pending. [Preserved failure and diagnostic scope](../../Tools/Production/distributed-cook-acceptance.md#preserved-windows-failure-and-diagnostic-retention-2026-12-04).
+Earlier source3ab3 success stays source-specific; original failures and all broader gates stay open.
+
+Earlier integration includes delivered PR863/864/main3ec7dba2. Its source27ca exact-tree
+merge and114 selected Linux cases were independently checked; the new combined source still
+requires full manual CI/actual receipts/reviews. Original85fa run is terminal:21 successful jobs,
+failed mimalloc plus failed aggregate, one expected skip. The d655 base guard stopped before
+any PR-head update or Build dispatch. That checkpoint’s cloud recipe requires38+38+19+19=114; earlier
+88/94/102-case evidence cannot accept that updated recipe.
+
+Subsequent PR865/866/main e6bbcc8f is also integrated. Actual sourceb675 logs verify122 selected
+Linux cases and the exact feature tree; its documentation has a current-head read-only audit.
+Current required sets are40+40+21+21=122. New combined-source full CI/receipt/review/delivery
+acceptance is pending at this pre-dispatch checkpoint; earlier114 evidence remains source-specific.
+
+✅ Windows test-only retention source888159ca passes manual47262131760: original positive
+worker fixture,11 pure guards and real401/exit1 control; two reports survive fixture cleanup.
+Artifact15807970294/1,187 bytes/upload SHA verified. This supporting diagnostic scope does not
+classify the original85fa failure or replace final integrated-source full CI/delivery. See
+[source-bound proof](../../Tools/Production/distributed-worker-failure-evidence.json).
+
+### Source3ab3 native workflow and compiler-close proof (2026-12-04)
+
+✅ Full manual Build47240155497 and five actual original-byte/log audits verify Linux616,
+Editor303/303, SDK33/seven rejects/reimport70/Build/reopen and both compiler-active native-close
+receipts. Each Linux archive verifies8 original JSON/35 PNG byte hashes plus2 new close JSON;
+all23 process-scope records are clean. [Source-bound evidence](../../Tools/Build/evidence/EditorWorkflow/Native-Compiler-Close-2026-12-04.md)
+keeps this unmerged source separate from new main52713653/PR859/860. Latest integrated-head CI
+and PR858 delivery are pending. Images/nativeOS2x/physical/clean-host/full ED-WF parents and
+original causes remain unaccepted; workflow6/9, Editor0/8, TwoD9/11 and other claims are unchanged.
+
 ### ED-WF-05 → ED-WF-08 → ED-WF-09: hosted sourcee1 review (2026-12-03)
 
 ✅ Original native SDK33/seven rejects/Stop cancellation, services five phases, reimport70,

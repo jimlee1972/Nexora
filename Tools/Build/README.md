@@ -452,15 +452,70 @@ read-only audit47083043732 passes ten tests and preserves those exact original c
 stay unaccepted. See [the ordered source-bound evidence](evidence/EditorWorkflow/ED-WF-05-08-09-Hosted-2026-12-03.md) and its JSON receipt for identities,
 original hashes and separate scopes.
 
+### Read-only Linux workflow artifact receipts
 
-The Windows lifecycle fixture also launches a separately built startup-blocked gameplay module.
-Its real start callback returns foreground focus to the owning Editor before sleeping, so the
-startup cancellation case does not attach input queues to a deliberately blocked child UI thread.
-Only a child-output entry marker admits the Stop gesture, within the existing 45-second
-first-launch observation allowance. The callback hold outlasts this allowance plus the Stop
-budget, so natural completion cannot satisfy cancellation. The original 15-second stop budget
-includes the single input gesture and complete Cancelled/process-tree drain, and neither callback
-return nor the two-presented-frame Ready report may occur. The temporary source is restored on every exit; the
-ordinary ready-state launch/close/Stop and source/artifact preservation cases still run afterward.
-`startup-stop.stderr.*` and the `startup_stop` receipt section retain separate observations.
-Native execution of this additional scenario remains pending an explicit manual Action.
+The manual **Editor Evidence Audit** entry also accepts `evidence_artifact_kind=linux-workflow`
+with an original artifact ID, exact source/run and one original job ID. The default artifact kind
+remains `windows-package`; leaving the artifact ID empty retains the original log reader.
+Only the completed successful manual Build's Linux desktop or dedicated Editor artifact contracts
+are accepted. The reader checks original repository/source/run/attempt/job/name and outer size/digest,
+then reads the timestamped interleaved receipt and exactly four source-process JSON receipts.
+Five successful replacements,13 source publications, recovery6, original counters/handles,
+rejections/finalizers and zero interrupted/leftover/surviving owned processes must remain complete.
+The original four cycle rows and six live observations are distinct from five replacements.
+
+Archive/path/JSON/resource/download guards are shared with the package reader. Original capture
+bytes are streamed only to verify the receipt's hashes; no images/binaries are executed, rendered
+or printed. Owned temporary archives are removed, and only bounded text evidence is uploaded.
+These four selected directory receipts do not replace the separate whole-job10/11 process-log
+observations. Synthetic guards alone establish no hosted/native/visual/physical acceptance;
+source-bound actual artifact inspection and final-head delivery qualification remain required.
+
+The initial collectors47108076331/47108213377 at c1f2a5d8 failed after checking the archives because they incorrectly
+required the reimport-only `saved_reopen_verified` field in an interleaved receipt. The original
+successful source7e producer remains unchanged. The corrected contract checks the actual shared
+publication count, preserved half-frame clock and failed-import retention; it does not claim a
+reopen observation for this scenario. Keep the failed collector separately from native acceptance.
+
+✅ Original7e Linux Editor/desktop artifact inspection passes at collector8d in audits47108621065
+and47108804080: four clean source-process receipts, five receipt hashes, interleaved5/13 and11
+capture byte hashes per archive. Original size/digest and collector text-artifact API/upload hashes
+agree. See [the immutable receipt evidence](evidence/EditorWorkflow/Linux-Artifact-Receipts-2026-12-03.md).
+Rendered-image/native2x/physical and full-parent gates remain unaccepted.
+
+The optional `linux-source-workflows` artifact kind additionally reads the original services,
+SDK reload and reimport receipts from the same two archive contracts. It requires five phases,
+33 replacements/34 live observations, seven rejects, obsolete-result discard, Stop cancellation,
+codec80, retired finalizers0..32 and stable native handles/counters. Reimport requires32 cycle
+rows,70 publications, Build verification and its own reopen flag. Additional capture bytes are
+hashed; unknown JSON fields and command logs are excluded from the bounded text report.
+✅ Actual reader4fac audits47123039273/47123616509 verify both original7e archives: SDK33, seven rejects, Stop, reimport70, five phases, eight JSON hashes and35 PNG byte hashes each.
+See [the full source record](evidence/EditorWorkflow/SDK33-Reimport70-Artifact-Receipts-2026-12-03.md); later-head CI and unaccepted image/device/parent gates remain separate.
+
+✅ The later delivered main payloaddc80 (qualified sourcee01) passes full Build47185374084 and
+read-only log audit47205324628: Linux614/Editor301 complete registries and10/11 zero-leftover
+process scopes. Its cloud recipe requires88 selected tests, all passing without skips. This is
+log/native qualification at that source; it does not inspect later reader archives or render images.
+See [the ordered source-bound record](evidence/EditorWorkflow/ED-WF-05-08-09-Hosted-2026-12-03.md).
+PR853 reader integration still requires its own current-source manual CI/artifact audits/reviews.
+
+### Native compiler-close receipt audit
+
+Explicit `evidence_artifact_kind=linux-compiler-close` reads one successful original full Linux
+artifact or the opt-in `native_suite=compiler-close` diagnostic artifact. The bounded reader
+checks exact producer/source/run/attempt/job/artifact identity and ZIP digest, actual compiler
+ancestry/source fingerprints, native-close exit0/no late admission, expected authored bytes and
+one separate zero-cleanup process scope. It emits two JSON hashes and text only; archive contents
+are never executed. Original Windows/log/basic/full-source modes keep their contracts.
+✅ Focused source199d9fe run47238333063 passes2/2; audit47239677960 passes55 pure guards
+and verifies the original17,348-byte archive/two JSON hashes. ✅ Later source3ab3 full
+Build47240155497 and five actual audits verify both full Linux original8JSON/35capture and new
+2JSON close contracts; latest-main52713653 integrated-source CI/PR858 delivery remain pending.
+See [native-close scope and source-bound acceptance](evidence/EditorWorkflow/Native-Compiler-Close-2026-12-04.md).
+
+✅ Reader source8c291 was delivered by PR853 as089846f4 after complete manual Build47213065641,
+three current-source audits47229184884/47229331359/47229438324 and31 final-head checks.
+Both original7e compatibility reads and actual current archives match their respective digests;
+current archives each verify8 JSON/35 captures/SDK33/reimport70. This delivery supersedes the
+previous pending PR853 reader-integration status; it does not accept native-close-while-compiling,
+rendered-image/nativeOS2x/physical/clean-host/full-parent gates or the unclassified ray cause.

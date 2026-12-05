@@ -1,13 +1,108 @@
 # Editor 腳本工作流程與 Sprite 整合交付計畫
 
-### Windows 啟動中 Stop 覆蓋 — 已實作，待手動驗收（2026-12-04）
+### 保留整合失敗；完整驗收待完成（2026-12-04）
 
-未結案的 `nexora-whr.10` 現新增獨立的實際 SDK Player 啟動流程：`gameplay.start`
-先把原生前景焦點交回所屬 Editor，經子程序 stderr 回報進入，再於兩次呈現的 Ready 回報前等待。
-單次實際 Stop 點擊必須在 15 秒內到達 Cancelled 並清空整棵程序樹，早於回呼返回及
-Player-ready；已發布封裝雜湊必須不變。原有就緒後 Stop、正常關閉、過期／取消、
-Unicode 設定與作者檔案檢查保留，另存啟動停止收據與原生輸入診斷。這僅是實作，
-不宣稱原生案例已通過；仍待 Windows／完整手動 CI，ED-WF 父項及平台里程碑不變。
+Source85fa 手動 Build47254790752 有必要的 Windows mimalloc worker 失敗：
+313項＝304通過＋8跳過＋1失敗。舊 driver 未保留實際退出碼／輸出，原因維持未判定；
+PR858 保持草稿。已實作有大小上限的測試專用失敗紀錄與獨立控制，11項本機純測試通過；
+雲端實際程序驗收已於下列來源888159ca通過；最終整合來源完整CI仍待完成。
+[原始失敗與診斷範圍](../../Tools/Production/distributed-cook-acceptance.md#preserved-windows-failure-and-diagnostic-retention-2026-12-04)。
+先前 source3ab3 成功僅適用該來源；原始失敗與所有完整父項仍未結案。
+
+先前整合包含已交付 PR863／864／main3ec7dba2；已獨立核對其來源27ca的合併樹及
+114項 Linux 選定案例，但新組合來源仍須自身完整手動CI／收據／審查。原85fa完整執行
+已結束：21工作成功、mimalloc與彙整失敗、一項預期跳過。d655的base檢查在更新PR
+或送出Build前即停止。該階段雲端清單為38＋38＋19＋19＝114項；舊88／94／102項證據
+不接受此更新清單。
+
+後續PR865／866／main e6bbcc8f也已整合；已從來源b675原始紀錄核對122項Linux案例與
+原生合併樹，文件來源另有當前head的唯讀查驗。最新清單為40＋40＋21＋21＝122項。
+此送出前檢查點仍待新組合來源完整CI／收據／審查／交付；舊114項證據僅適用原來源。
+
+✅ Windows 測試專用紀錄來源888159ca 通過手動47262131760：原始正向worker案例、
+11項純測試與真實401／exit1控制均通過；暫存目錄清除後兩份收據仍可讀取。
+附件15807970294／1,187位元組與上傳雜湊已核對。此支援範圍不判定原85fa失敗原因，
+也不取代最終整合來源完整CI／交付。詳見
+[對應來源證據](../../Tools/Production/distributed-worker-failure-evidence.json)。
+
+### 原生關閉完整來源已驗證；最新 main 整合待驗收（2026-12-04）
+
+✅ Source3ab3 完整手動 Build47240155497 共23工作成功／一項預期選用跳過；五個實際唯讀
+查驗各通過55項檢查。完整清單為 Linux616＝615通過／字型跳過、Editor303/303、
+Windows525＝524通過／字型跳過、macOS494＝493通過／字型跳過，全部23筆 Linux
+程序範圍紀錄乾淨。兩份附件各核對原有8份JSON／35張圖片位元組雜湊／SDK33／reimport70，
+另加兩份關閉JSON收據。真實擁有的 Zig 在關閉前仍存活；原生關閉76.33／66.65毫秒，
+不先按F5、沒有晚到接納、23份製作檔案符合預期，且沒有監督器強制清理。Cloud88項／零跳過、
+ASan／TSan 與三平台 mimalloc 完整清單通過。[精確對應來源紀錄](../../Tools/Build/evidence/EditorWorkflow/Native-Compiler-Close-2026-12-04.md)
+保留兩個初次零工作即被佇列取消的唯讀查驗，以及依序第2次執行成功的紀錄。
+
+最終 base 檢查發現其他認領者 PR859／860 已交付新 main52713653；source3ab3 未被合併。
+最新 main 整合須通過自身當前來源的完整手動CI／附件查驗後才能交付 PR858。原始失敗／其他
+認領、畫面／原生OS2x／實體／乾淨主機及完整 ED-WF 父項維持未驗收；流程6/9、Editor0/8、
+TwoD9/11 不變。
+
+### Linux 收據 reader 已交付與原生關閉後續（2026-12-04）
+
+✅ 已驗證 source8c291 經 PR853 以相同樹交付為089846f4。完整手動 Build47213065641
+共23工作成功／一項預期選用跳過；當前附件 audits47229184884／47229331359 及 log audit
+47229438324 各通過38項解析檢查。兩份 Linux 附件各核對8份JSON／35張圖片位元組雜湊、
+SDK33／reimport70 與原有四個乾淨程序範圍；完整清單為 Linux614＝613通過／字型跳過、
+Editor301/301、Windows525＝524通過／字型跳過、macOS494＝493通過／字型跳過，
+全部21個 Linux 程序範圍乾淨。Cloud88項／零跳過、ASan／TSan 與三平台 mimalloc 通過。
+原始09febe／c1失敗，以及尚未證實的畫面／原生OS2x／實體／乾淨主機／完整父項維持原狀。
+詳見[依序證據](../../Tools/Build/evidence/EditorWorkflow/ED-WF-05-08-09-Hosted-2026-12-03.md)。
+
+✅ Source199d9fe 通過獨立的「編譯器仍存活時原生關閉」驗收：手動 run47238333063
+共2/2通過、零跳過，原生案例34.35秒。唯讀 audit47239677960 通過55項檢查，實際核對
+原始17,348位元組附件／兩份JSON雜湊：真實擁有的 Zig／source1完整祖先、不先按F5、
+native-close約131.56毫秒後以0退出、admission／製作資料不變且程序範圍乾淨。最終來源
+完整CI與PR858交付仍待完成；專案切換及完整父項維持未驗收。原有SDK33 Stop後再關閉
+標準不變。
+詳見[範圍紀錄](../../Tools/Build/evidence/EditorWorkflow/Native-Compiler-Close-2026-12-04.md)。
+
+### 最新已交付原生來源與待驗證 reader 整合（2026-12-03）
+
+✅ Sourcee01 的完整 Build47185374084 與唯讀 log audit47205324628 成功；自身 PR856 已以
+相同已驗證樹合併為dc80。完整清單為 Linux614＝613通過／字型跳過、Editor301/301、
+Windows525＝524通過／字型跳過、macOS494＝493通過／字型跳過；十／十一個 Linux
+程序範圍都乾淨。四個 cloud profile 共88項／零跳過、ASan／TSan 與三平台 mimalloc 通過。
+僅驗收這些對應來源範圍；PR853 新 reader 整合仍待自身當前來源 CI／附件核對與交付。
+原始09febe／c1失敗、7e附件觀察、其他認領、原生2x／畫面／實體與完整 ED-WF 父項維持
+各自範圍。詳見[依序證據](../../Tools/Build/evidence/EditorWorkflow/ED-WF-05-08-09-Hosted-2026-12-03.md)。
+
+### 已驗證的診斷來源與待驗證 main 整合（2026-12-03）
+
+✅ Source2ab2 的完整 Build47159508141 成功：23個工作通過、一個預期選用跳過。唯讀
+log audit47183756548 核對 Linux613（612通過／字型跳過）、Editor301/301，以及十／十一個
+乾淨程序範圍；Windows524（523通過／字型跳過）包含原有 ray 案例與每個新探針30列
+實際輸入相符。macOS493、四個 cloud profile 共86項／零跳過、ASan／TSan 與三平台
+mimalloc 都通過。以上只適用 mainf91c 上的2ab2；後續 mainbd69 合入 PR855／857 的
+Runtime 導航與88項 cloud recipe，整合後來源仍須重新通過手動 CI 才可合併。根因、
+圖片／原生2x／實體／完整 ED-WF 父項與里程碑計數維持未完成／不變。
+詳見[來源綁定證據](../../Tools/Build/evidence/Renderer-Ray-Input-Readback-2026-12-03.md)。
+
+### 最終 source09febe 關卡與原生 ray 診斷（2026-12-03）
+
+✅ 唯讀 audit47150631218 已核對原始 source09febe 完整原生日誌清單：Linux desktop
+613項中612通過／一項字型跳過、獨立 Editor301/301，以及十／十一個乾淨程序範圍。
+原始完整 Build47127026154 仍**失敗**：Windows522項中520通過／一項字型跳過／一項
+ray失敗；21個工作通過、一個選用工作跳過，Windows與彙總失敗。PR853 的09febe來源仍不具合併資格。✅ 獨立診斷 source4ece7e11 的手動 run47158565788 通過六個案例，
+每種 barrier 模式30列實際原生輸入讀回皆相符；最終來源完整 CI 仍待完成，這不構成
+根因修復。詳見
+[來源綁定紀錄](../../Tools/Build/evidence/Renderer-Ray-Input-Readback-2026-12-03.md)。
+不推定此來源的封存狀態／圖片已檢視、原生2x、實體／乾淨主機或完整
+ED-WF-05 → ED-WF-08 → ED-WF-09 父項已驗收；**6/9**、**0/8**、**9/11** 維持不變。
+### 原始 source7e 附件收據（2026-12-03）
+
+✅ 原始7e完整來源收據已由reader4fac的47123039273／47123616509核對：SDK33次替換／
+34筆即時觀察／七種拒絕／過期結果丟棄／Stop，以及重新匯入32輪／70次發布／Build／
+重新開啟與五階段來源狀態。每份附件核對八份唯一JSON及35張截圖位元組雜湊；畫面／
+原生2x／實體及完整父項仍分開維持。詳見[完整來源觀察](../../Tools/Build/evidence/EditorWorkflow/SDK33-Reimport70-Artifact-Receipts-2026-12-03.md)。
+
+✅ 原始source7e Linux附件的位元組／收據檢視已由reader8d在47108621065及47108804080通過。
+每份附件核對四份乾淨的來源程序收據、交錯5次替換／13次發布、穩定counter／handle及11張
+截圖的位元組雜湊。初始c1收集器維持失敗；畫面／原生2x／實體及完整父項仍分開維持。
+詳見[原始附件收據](../../Tools/Build/evidence/EditorWorkflow/Linux-Artifact-Receipts-2026-12-03.md)。
 
 ### ✅ 對應來源 Editor 與診斷範圍已完成（2026-12-03）
 

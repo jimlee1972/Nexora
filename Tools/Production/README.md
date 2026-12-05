@@ -199,6 +199,29 @@ expiry, integrity and transactional quota rejection. See [worker acceptance](dis
 Full asset/compiler profiles, fleet deployment, retention administration and externally hosted
 HTTPS/SLO acceptance remain open; this does not close V2-M10.
 
+Test-only postmortems from `TestDistributedBuild.py` retain the actual expected/observed exit,
+15 s timeout and captured streams on failure, then re-raise the original exception. After ordinary
+service teardown and before fixture cleanup, a read-only SQLite snapshot includes at most32 public
+job rows per known fixture. Each stream is bounded to64 KiB including JSON escaping; each report
+is bounded to256 KiB. The fixture Bearer token and lease tokens are redacted; missing/invalid token
+files cause streams/state to be omitted. Token files, request/payload/lease columns and raw databases
+are never uploaded. Successful original acceptance writes no postmortem. Observation/I/O failures
+cannot replace the primary acceptance failure. Production service/executor behavior, retries,
+original inputs, two-worker concurrency,15 s subprocess timeout,3000 ms fixture lease and assertions
+are unchanged.
+
+JSON lives outside temporary fixtures under `artifacts/distributed-cook-worker-failure/` (override:
+`NEXORA_TEST_DISTRIBUTED_FAILURE_ROOT`). Desktop, mimalloc and sanitizer roles retain only this
+scoped JSON in separate artifacts. Pure guards are `build.distributed_cook_failure_evidence`;
+`build.distributed_cook_failure_retention` is a separate actual-process **expected negative control**:
+a wrong credential produces401/exit1, reaches the unchanged exit assertion, and proves that the two
+redacted reports survive fixture cleanup. It does not replace positive worker acceptance or identify
+an earlier failure's cause. Both new CTest cases follow the original worker case in registration.
+Manual `2D Native Regression Diagnostics`, `native_suite=cook-worker`, runs the original positive
+fixture first on Windows/Python3.15.2, then guards/control even after failure; the original step stays
+failed when it fails. See [source-bound worker evidence](distributed-cook-acceptance.md).
+
+
 
 ## CPU merged meshes and Slang workers
 

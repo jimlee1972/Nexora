@@ -1,0 +1,957 @@
+{
+  "status": "initial199d focused and subsequent3ab3 full manual/native/original-receipt scopes verified; latest-main52713653 integration/current-source CI/PR858 delivery pending",
+  "source_sha": "199d9fe8faab8ef44ce09f47cb176d87c70191ff",
+  "pr": 858,
+  "native": {
+    "run_id": 47238333063,
+    "job_id": 144723283836,
+    "attempt": 1,
+    "event": "workflow_dispatch",
+    "conclusion": "success",
+    "complete_cases": 2,
+    "passed": 2,
+    "skipped": 0,
+    "failures": 0,
+    "native_case_seconds": 34.35,
+    "total_seconds": 34.49,
+    "whole_case_timeout_seconds": 240,
+    "close_timeout_seconds": 15,
+    "sample_to_close_milliseconds": 0.329265,
+    "close_to_exit_milliseconds": 131.563447,
+    "decoded_job_log_sha256": "1e4be669adc21524a5032bf0461ad93321b202b56ed6508bb95c9903b6ae59b7"
+  },
+  "audit": {
+    "run_id": 47239677960,
+    "job_id": 144727753495,
+    "attempt": 1,
+    "conclusion": "success",
+    "pure_guards": 55,
+    "decoded_job_log_sha256": "75dc233c09404b3fcd1906fb6585854002024ee8d2c678dd9ccf8ce242a5e83a",
+    "text_artifact": {
+      "id": 15790937091,
+      "bytes": 3315,
+      "sha256": "fbb63aedd882b40254c8391d2e4023efae3956f1883230650e971fb1d6cebdd7"
+    },
+    "original_archive_inspection": {
+      "archive_bytes_inspected_in_collector": true,
+      "artifact_bytes": 17348,
+      "artifact_sha256": "9523cf026d986879c61db7c92d1dd46f68e9fb6537e4ff62121c9d5c2b8eba7e",
+      "audit_only": true,
+      "collector_source_sha": "199d9fe8faab8ef44ce09f47cb176d87c70191ff",
+      "download_errors": [],
+      "native_tests_executed": false,
+      "original_artifact_id": 15790086120,
+      "original_attempt": 1,
+      "original_job_conclusion": "success",
+      "original_job_id": 144723283836,
+      "original_run_conclusion": "success",
+      "original_run_id": 47238333063,
+      "original_source_sha": "199d9fe8faab8ef44ce09f47cb176d87c70191ff",
+      "process_scope": {
+        "cleanup_survivors": [],
+        "error": null,
+        "exit_code": 0,
+        "interrupted": null,
+        "leftover_descendants": [],
+        "name": "compiler-close",
+        "original_exit": 0,
+        "ownership": "Linux subreaper descendants; PID/starttime/UID checked per signal"
+      },
+      "receipt_observations": {
+        "actions": [
+          "launch-play",
+          "save-generation-1",
+          "WM_DELETE_WINDOW"
+        ],
+        "admissions_after_close": [
+          [
+            "1",
+            "1"
+          ]
+        ],
+        "admissions_before_close": [
+          [
+            "1",
+            "1"
+          ]
+        ],
+        "authored_after_close": {
+          ".nexora/scenes/Main.scene": "6853c49336de15d33d6875a4fc0cfeade3e4918db4e42987dc05bf427ef4b7e2",
+          "Content/Animation.nx2clip": "c48a4c2975611ee0096d03681b01406f6e05cecf01e874213bdefba5136cfff1",
+          "Content/Animation.nx2clip.meta": "0f1b6a3ec081215e5d1d2262e9adebe2aa15832798fd0fa90515648d68c9f8e6",
+          "Content/Color.nx2atlas": "6e0cab5487fc3ccba91db7bdefe4ed5b17b33cba3540cfc028c583620a897482",
+          "Content/Color.nx2atlas.meta": "cec5e22d41a1fb87a52c7cd3c108bfecf0da558d4976362109dc58fe8c6831b1",
+          "Content/Legacy.nx2clip": "820f15f34b277bf11365fa21459c338918b0631011fd34768a8a3447c467bb0c",
+          "Content/Legacy.nx2clip.meta": "26b9f3aa5993020bf4d7608d5a92b4fd6ce7818be02474aafe782ca87d66a924",
+          "Content/Other.nx2atlas": "9501bb538ff642e05d501c292395ac48945bd4a6862a8d685d1523bd70b07c45",
+          "Content/Other.nx2atlas.meta": "c9c82bca55db2ff1a86b3be32202faa710f870977423244b6c580755d665eac5",
+          "Content/Other.nx2sprite": "fe1fe3ee8f955a194027d9a0103c7d03c9f6ceafc53b4d6a6a1245446339ef57",
+          "Content/Other.nx2sprite.meta": "45d06a5481b84ef822574926268c6420be972f38beeb3027917deb4cbf27aa74",
+          "Content/Source.nx2sprite": "16b9c57fa36162107fbb568fa7a781f23d2baee3d1e59f9debb41e3dde2650a4",
+          "Content/Source.nx2sprite.meta": "34fcf3225d3fbf86a1bfabd5929db3dc9f5c7b061dc56e2f7c66627ef742a163",
+          "Content/Triangle.obj": "1f4f01899e25a85c903038f27ee0bdc05be15737690fdf33d3b80d0fd1dc9302",
+          "Content/Triangle.obj.meta": "8ad2ae522efeba2816f28b90648cbeed760e784d16c117a71d5470be1b336609",
+          "Content/Unselected.nx2clip": "446ff2ea4a058ddb598d7e90d58d70cf10a8a548c4eb26ae6e3ce0bf246a00bc",
+          "Content/Unselected.nx2clip.meta": "929168372549ed5d2dc87c5121970599cfc0afdd18cdadc9d664d3179b64cf5b",
+          "Level.scene": "6853c49336de15d33d6875a4fc0cfeade3e4918db4e42987dc05bf427ef4b7e2",
+          "Scripts/game.zig": "79bde0a6bcd0ea0a34a4e1cb3dbb31bd2af97457dca2ddd2fa680c6aadeb6792",
+          "Scripts/project.json": "03e006a95f2a35fb5e2cc22014db451e7eef848ad76c491ecf55ab4ee5d3eef6",
+          "Title.scene": "6853c49336de15d33d6875a4fc0cfeade3e4918db4e42987dc05bf427ef4b7e2",
+          "project.build.json": "dad6c7422ede2766b0619ce0f2e212b74c74c0ea1eec54df2ffdde97219041d8",
+          "project.nexora": "3730741e481c6863750139ea039f184a3772dad57a0446c53ad43a0a02bbb92d"
+        },
+        "authored_before_edit": {
+          ".nexora/scenes/Main.scene": "6853c49336de15d33d6875a4fc0cfeade3e4918db4e42987dc05bf427ef4b7e2",
+          "Content/Animation.nx2clip": "c48a4c2975611ee0096d03681b01406f6e05cecf01e874213bdefba5136cfff1",
+          "Content/Animation.nx2clip.meta": "0f1b6a3ec081215e5d1d2262e9adebe2aa15832798fd0fa90515648d68c9f8e6",
+          "Content/Color.nx2atlas": "6e0cab5487fc3ccba91db7bdefe4ed5b17b33cba3540cfc028c583620a897482",
+          "Content/Color.nx2atlas.meta": "cec5e22d41a1fb87a52c7cd3c108bfecf0da558d4976362109dc58fe8c6831b1",
+          "Content/Legacy.nx2clip": "820f15f34b277bf11365fa21459c338918b0631011fd34768a8a3447c467bb0c",
+          "Content/Legacy.nx2clip.meta": "26b9f3aa5993020bf4d7608d5a92b4fd6ce7818be02474aafe782ca87d66a924",
+          "Content/Other.nx2atlas": "9501bb538ff642e05d501c292395ac48945bd4a6862a8d685d1523bd70b07c45",
+          "Content/Other.nx2atlas.meta": "c9c82bca55db2ff1a86b3be32202faa710f870977423244b6c580755d665eac5",
+          "Content/Other.nx2sprite": "fe1fe3ee8f955a194027d9a0103c7d03c9f6ceafc53b4d6a6a1245446339ef57",
+          "Content/Other.nx2sprite.meta": "45d06a5481b84ef822574926268c6420be972f38beeb3027917deb4cbf27aa74",
+          "Content/Source.nx2sprite": "16b9c57fa36162107fbb568fa7a781f23d2baee3d1e59f9debb41e3dde2650a4",
+          "Content/Source.nx2sprite.meta": "34fcf3225d3fbf86a1bfabd5929db3dc9f5c7b061dc56e2f7c66627ef742a163",
+          "Content/Triangle.obj": "1f4f01899e25a85c903038f27ee0bdc05be15737690fdf33d3b80d0fd1dc9302",
+          "Content/Triangle.obj.meta": "8ad2ae522efeba2816f28b90648cbeed760e784d16c117a71d5470be1b336609",
+          "Content/Unselected.nx2clip": "446ff2ea4a058ddb598d7e90d58d70cf10a8a548c4eb26ae6e3ce0bf246a00bc",
+          "Content/Unselected.nx2clip.meta": "929168372549ed5d2dc87c5121970599cfc0afdd18cdadc9d664d3179b64cf5b",
+          "Level.scene": "6853c49336de15d33d6875a4fc0cfeade3e4918db4e42987dc05bf427ef4b7e2",
+          "Scripts/game.zig": "ec89b298f435224a57fe2afe1e932a2ce667114801840580752cdc177340214b",
+          "Scripts/project.json": "03e006a95f2a35fb5e2cc22014db451e7eef848ad76c491ecf55ab4ee5d3eef6",
+          "Title.scene": "6853c49336de15d33d6875a4fc0cfeade3e4918db4e42987dc05bf427ef4b7e2",
+          "project.build.json": "dad6c7422ede2766b0619ce0f2e212b74c74c0ea1eec54df2ffdde97219041d8",
+          "project.nexora": "3730741e481c6863750139ea039f184a3772dad57a0446c53ad43a0a02bbb92d"
+        },
+        "authored_expected": {
+          ".nexora/scenes/Main.scene": "6853c49336de15d33d6875a4fc0cfeade3e4918db4e42987dc05bf427ef4b7e2",
+          "Content/Animation.nx2clip": "c48a4c2975611ee0096d03681b01406f6e05cecf01e874213bdefba5136cfff1",
+          "Content/Animation.nx2clip.meta": "0f1b6a3ec081215e5d1d2262e9adebe2aa15832798fd0fa90515648d68c9f8e6",
+          "Content/Color.nx2atlas": "6e0cab5487fc3ccba91db7bdefe4ed5b17b33cba3540cfc028c583620a897482",
+          "Content/Color.nx2atlas.meta": "cec5e22d41a1fb87a52c7cd3c108bfecf0da558d4976362109dc58fe8c6831b1",
+          "Content/Legacy.nx2clip": "820f15f34b277bf11365fa21459c338918b0631011fd34768a8a3447c467bb0c",
+          "Content/Legacy.nx2clip.meta": "26b9f3aa5993020bf4d7608d5a92b4fd6ce7818be02474aafe782ca87d66a924",
+          "Content/Other.nx2atlas": "9501bb538ff642e05d501c292395ac48945bd4a6862a8d685d1523bd70b07c45",
+          "Content/Other.nx2atlas.meta": "c9c82bca55db2ff1a86b3be32202faa710f870977423244b6c580755d665eac5",
+          "Content/Other.nx2sprite": "fe1fe3ee8f955a194027d9a0103c7d03c9f6ceafc53b4d6a6a1245446339ef57",
+          "Content/Other.nx2sprite.meta": "45d06a5481b84ef822574926268c6420be972f38beeb3027917deb4cbf27aa74",
+          "Content/Source.nx2sprite": "16b9c57fa36162107fbb568fa7a781f23d2baee3d1e59f9debb41e3dde2650a4",
+          "Content/Source.nx2sprite.meta": "34fcf3225d3fbf86a1bfabd5929db3dc9f5c7b061dc56e2f7c66627ef742a163",
+          "Content/Triangle.obj": "1f4f01899e25a85c903038f27ee0bdc05be15737690fdf33d3b80d0fd1dc9302",
+          "Content/Triangle.obj.meta": "8ad2ae522efeba2816f28b90648cbeed760e784d16c117a71d5470be1b336609",
+          "Content/Unselected.nx2clip": "446ff2ea4a058ddb598d7e90d58d70cf10a8a548c4eb26ae6e3ce0bf246a00bc",
+          "Content/Unselected.nx2clip.meta": "929168372549ed5d2dc87c5121970599cfc0afdd18cdadc9d664d3179b64cf5b",
+          "Level.scene": "6853c49336de15d33d6875a4fc0cfeade3e4918db4e42987dc05bf427ef4b7e2",
+          "Scripts/game.zig": "79bde0a6bcd0ea0a34a4e1cb3dbb31bd2af97457dca2ddd2fa680c6aadeb6792",
+          "Scripts/project.json": "03e006a95f2a35fb5e2cc22014db451e7eef848ad76c491ecf55ab4ee5d3eef6",
+          "Title.scene": "6853c49336de15d33d6875a4fc0cfeade3e4918db4e42987dc05bf427ef4b7e2",
+          "project.build.json": "dad6c7422ede2766b0619ce0f2e212b74c74c0ea1eec54df2ffdde97219041d8",
+          "project.nexora": "3730741e481c6863750139ea039f184a3772dad57a0446c53ad43a0a02bbb92d"
+        },
+        "cleanup_errors": [],
+        "close_requested_monotonic_ns": 278099826739,
+        "compiler": {
+          "chain": [
+            {
+              "argv": [
+                "/home/runner/work/Nexora/Nexora/build/linux-development/Apps/Editor/NexoraEditor",
+                "--graphical",
+                "--native-scene-preview",
+                "--frames=100000",
+                "--play",
+                "--read-only",
+                "--project=/tmp/nexora-compiler-close-lec_zx1o/project 來源",
+                "--recent-projects=/tmp/nexora-compiler-close-lec_zx1o/recent"
+              ],
+              "executable": "/home/runner/work/Nexora/Nexora/build/linux-development/Apps/Editor/NexoraEditor",
+              "parent": 4430,
+              "pid": 4435,
+              "start": 24452,
+              "state": "R",
+              "uid": 1001
+            },
+            {
+              "argv": [
+                "/home/runner/work/_temp/5738d83f5980f89f399ddfa166fd6a43/cmake-4.5.1-linux-x86_64/bin/cmake",
+                "--build",
+                "/tmp/nexora-script-278010598524-0/compile",
+                "--target",
+                "GameModule"
+              ],
+              "executable": "/home/runner/work/_temp/5738d83f5980f89f399ddfa166fd6a43/cmake-4.5.1-linux-x86_64/bin/cmake",
+              "parent": 4435,
+              "pid": 4609,
+              "start": 27804,
+              "state": "S",
+              "uid": 1001
+            },
+            {
+              "argv": [
+                "/home/runner/work/_temp/5738d83f5980f89f399ddfa166fd6a43/ninja",
+                "GameModule"
+              ],
+              "executable": "/home/runner/work/_temp/5738d83f5980f89f399ddfa166fd6a43/ninja",
+              "parent": 4609,
+              "pid": 4610,
+              "start": 27805,
+              "state": "S",
+              "uid": 1001
+            },
+            {
+              "argv": [
+                "/bin/sh",
+                "-c",
+                "cd /tmp/nexora-script-278010598524-0/compile && /home/runner/work/_temp/5738d83f5980f89f399ddfa166fd6a43/cmake-4.5.1-linux-x86_64/bin/cmake -P /tmp/nexora-script-278010598524-0/compile/nexora-game-cb59bedd528d0ca918a509e853076daa9c8a4216e33c4c6de50c2665bf915187.cmake"
+              ],
+              "executable": "/usr/bin/dash",
+              "parent": 4610,
+              "pid": 4611,
+              "start": 27805,
+              "state": "S",
+              "uid": 1001
+            },
+            {
+              "argv": [
+                "/home/runner/work/_temp/5738d83f5980f89f399ddfa166fd6a43/cmake-4.5.1-linux-x86_64/bin/cmake",
+                "-P",
+                "/tmp/nexora-script-278010598524-0/compile/nexora-game-cb59bedd528d0ca918a509e853076daa9c8a4216e33c4c6de50c2665bf915187.cmake"
+              ],
+              "executable": "/home/runner/work/_temp/5738d83f5980f89f399ddfa166fd6a43/cmake-4.5.1-linux-x86_64/bin/cmake",
+              "parent": 4611,
+              "pid": 4612,
+              "start": 27805,
+              "state": "S",
+              "uid": 1001
+            },
+            {
+              "argv": [
+                "/home/runner/work/_temp/5738d83f5980f89f399ddfa166fd6a43/cmake-4.5.1-linux-x86_64/bin/cmake",
+                "-E",
+                "env",
+                "ZIG_GLOBAL_CACHE_DIR=/tmp/nexora-script-278010598524-0/compile/zig-global-cache",
+                "ZIG_LOCAL_CACHE_DIR=/tmp/nexora-script-278010598524-0/compile/zig-local-cache",
+                "/home/runner/work/_temp/1bbcbfe9-6028-4b5f-b0ab-7dedca1ae7b3/zig-x86_64-linux-0.17.1/zig",
+                "build-lib",
+                "-dynamic",
+                "-fcompiler-rt",
+                "--name",
+                "EditorCompilerClose",
+                "-femit-bin=/tmp/nexora-script-278010598524-0/compile/module/lib/libEditorCompilerClose.so",
+                "--dep",
+                "nexora",
+                "--dep",
+                "game",
+                "-OReleaseSafe",
+                "-Mroot=/tmp/nexora-script-278010598524-0/sdk/Tools/Zig/game_entry.zig",
+                "--dep",
+                "nexora",
+                "-OReleaseSafe",
+                "-Mgame=/tmp/nexora-script-278010598524-0/source/Scripts/game.zig",
+                "-OReleaseSafe",
+                "-Mnexora=/tmp/nexora-script-278010598524-0/sdk/Bindings/Zig/nexora.zig"
+              ],
+              "executable": "/home/runner/work/_temp/5738d83f5980f89f399ddfa166fd6a43/cmake-4.5.1-linux-x86_64/bin/cmake",
+              "parent": 4612,
+              "pid": 4613,
+              "start": 27805,
+              "state": "S",
+              "uid": 1001
+            },
+            {
+              "argv": [
+                "/home/runner/work/_temp/1bbcbfe9-6028-4b5f-b0ab-7dedca1ae7b3/zig-x86_64-linux-0.17.1/zig",
+                "build-lib",
+                "-dynamic",
+                "-fcompiler-rt",
+                "--name",
+                "EditorCompilerClose",
+                "-femit-bin=/tmp/nexora-script-278010598524-0/compile/module/lib/libEditorCompilerClose.so",
+                "--dep",
+                "nexora",
+                "--dep",
+                "game",
+                "-OReleaseSafe",
+                "-Mroot=/tmp/nexora-script-278010598524-0/sdk/Tools/Zig/game_entry.zig",
+                "--dep",
+                "nexora",
+                "-OReleaseSafe",
+                "-Mgame=/tmp/nexora-script-278010598524-0/source/Scripts/game.zig",
+                "-OReleaseSafe",
+                "-Mnexora=/tmp/nexora-script-278010598524-0/sdk/Bindings/Zig/nexora.zig"
+              ],
+              "executable": "/home/runner/work/_temp/1bbcbfe9-6028-4b5f-b0ab-7dedca1ae7b3/zig-x86_64-linux-0.17.1/zig",
+              "parent": 4613,
+              "pid": 4614,
+              "start": 27806,
+              "state": "S",
+              "uid": 1001
+            }
+          ],
+          "compiled_script_sha256": "79bde0a6bcd0ea0a34a4e1cb3dbb31bd2af97457dca2ddd2fa680c6aadeb6792",
+          "editor_executable": "/home/runner/work/Nexora/Nexora/build/linux-development/Apps/Editor/NexoraEditor",
+          "editor_identity": {
+            "argv": [
+              "/home/runner/work/Nexora/Nexora/build/linux-development/Apps/Editor/NexoraEditor",
+              "--graphical",
+              "--native-scene-preview",
+              "--frames=100000",
+              "--play",
+              "--read-only",
+              "--project=/tmp/nexora-compiler-close-lec_zx1o/project 來源",
+              "--recent-projects=/tmp/nexora-compiler-close-lec_zx1o/recent"
+            ],
+            "executable": "/home/runner/work/Nexora/Nexora/build/linux-development/Apps/Editor/NexoraEditor",
+            "parent": 4430,
+            "pid": 4435,
+            "start": 24452,
+            "state": "R",
+            "uid": 1001
+          },
+          "observed_monotonic_ns": 278099497474,
+          "zig_executable": "/home/runner/work/_temp/1bbcbfe9-6028-4b5f-b0ab-7dedca1ae7b3/zig-x86_64-linux-0.17.1/zig"
+        },
+        "compiler_live_after_editor_exit": false,
+        "editor_exit": 0,
+        "editor_exited_monotonic_ns": 278231390186,
+        "exit_reason": "native-close",
+        "initial_live": {
+          "accepted": 0,
+          "code": 0,
+          "generation": 1,
+          "ids": "2,3",
+          "pool": "1:0:1",
+          "scene": "1",
+          "ticks": 1
+        },
+        "late_generation_dispatched": false,
+        "passed": true,
+        "schema": 1,
+        "scope": "native Editor close while canonical SDK compiler alive"
+      },
+      "receipt_sha256": {
+        "artifacts/editor-native-compiler-close-process-scope/compiler-close-1796345321192769640-4429.json": "ff87121f37d5c06150688723ea5aef6471f38f59fa817c82dde15696832bb7be",
+        "artifacts/editor-native-compiler-close/compiler-close-1796345321249053950/receipt.json": "f0cf0a3dc1e8786893924ec4fd5456a344a60fdb3ea73b4c56596da38ba60e4b"
+      },
+      "rendered_images_inspected": false
+    }
+  },
+  "acceptance_limits": {
+    "final_source_full_build": false,
+    "merged_delivery": false,
+    "project_switch": false,
+    "rendered_images": false,
+    "native_os_2x": false,
+    "physical_device": false,
+    "clean_host": false,
+    "full_ed_wf_parents": false,
+    "original_ray_failure_cause_repaired": false
+  },
+  "qualified_full_source3ab3": {
+    "source": "3ab3becc3c63d307ce8ae45aeee64ad3b56daedc",
+    "qualified_tree": "cbeb295b009aa97671e03c98f95e4358c71108d0",
+    "full_manual_run": 47240155497,
+    "full_native_attempt": 1,
+    "full_jobs": 24,
+    "full_success": 23,
+    "expected_optional_skips": 1,
+    "archives": {
+      "editor-source": {
+        "id": 15800615109,
+        "bytes": 50224158,
+        "sha256": "e40b8fea4c9dcd76ce892eefa8db33977c2858c466a4b4345349a09fa3f1342f",
+        "old_JSON": 8,
+        "PNG_byte_hashes": 35,
+        "old_clean_scopes": 4,
+        "SDK_replacements": 33,
+        "SDK_live_generations": 34,
+        "rejected_candidates": 7,
+        "codec_bytes": 80,
+        "reimport_cycles": 32,
+        "reimport_publications": 70,
+        "Build_and_reopen": true
+      },
+      "desktop-source": {
+        "id": 15803265371,
+        "bytes": 249352845,
+        "sha256": "e805df4651bfd727ee7a840008071a3d45fe2fcf9b3be0e878ca5e054bd1ca52",
+        "old_JSON": 8,
+        "PNG_byte_hashes": 35,
+        "old_clean_scopes": 4,
+        "SDK_replacements": 33,
+        "SDK_live_generations": 34,
+        "rejected_candidates": 7,
+        "codec_bytes": 80,
+        "reimport_cycles": 32,
+        "reimport_publications": 70,
+        "Build_and_reopen": true
+      }
+    },
+    "close_receipts": {
+      "editor-close": {
+        "original_artifact": 15800615109,
+        "JSON": 2,
+        "receipt_hashes": {
+          "artifacts/editor-native-compiler-close-process-scope/compiler-close-1796350385221366999-28814.json": "ff87121f37d5c06150688723ea5aef6471f38f59fa817c82dde15696832bb7be",
+          "artifacts/editor-native-compiler-close/compiler-close-1796350385258202306/receipt.json": "31321aca72fdff06cc0386ecf4bdc6c5174e235824968614a6e4a4c5f99d26cd"
+        },
+        "sample_to_close_ms": 0.219634,
+        "close_to_exit_ms": 76.330319,
+        "authored_files": 23,
+        "compiler_chain_processes": 7,
+        "editor_identity": {
+          "pid": 28820,
+          "start": 423618,
+          "uid": 1001
+        },
+        "compiler_identity": {
+          "pid": 28950,
+          "start": 426216,
+          "uid": 1001
+        },
+        "compiled_script_sha256": "79bde0a6bcd0ea0a34a4e1cb3dbb31bd2af97457dca2ddd2fa680c6aadeb6792",
+        "no_F5": true,
+        "no_late_admission": true,
+        "clean_scope": true
+      },
+      "desktop-close": {
+        "original_artifact": 15803265371,
+        "JSON": 2,
+        "receipt_hashes": {
+          "artifacts/editor-native-compiler-close-process-scope/compiler-close-1796350876076376451-36447.json": "ff87121f37d5c06150688723ea5aef6471f38f59fa817c82dde15696832bb7be",
+          "artifacts/editor-native-compiler-close/compiler-close-1796350876113631407/receipt.json": "ea3c1f19e4d9739b2dd0a2aa75499ac9039bc6d3de3b82339e4cbed65b4b1e34"
+        },
+        "sample_to_close_ms": 0.214643,
+        "close_to_exit_ms": 66.645293,
+        "authored_files": 23,
+        "compiler_chain_processes": 7,
+        "editor_identity": {
+          "pid": 36453,
+          "start": 474651,
+          "uid": 1001
+        },
+        "compiler_identity": {
+          "pid": 36583,
+          "start": 477300,
+          "uid": 1001
+        },
+        "compiled_script_sha256": "79bde0a6bcd0ea0a34a4e1cb3dbb31bd2af97457dca2ddd2fa680c6aadeb6792",
+        "no_F5": true,
+        "no_late_admission": true,
+        "clean_scope": true
+      }
+    },
+    "audits": [
+      {
+        "label": "editor-source",
+        "run": 47251535514,
+        "attempt": 1,
+        "job": 144768227793,
+        "guards": 55,
+        "text_artifact_id": 15801900719,
+        "text_artifact_bytes": 6721,
+        "text_artifact_sha256": "13d66f8b6fd80b09c8b038e5dd167ed835877019ec4a575c5f75aaf700c7f258",
+        "decoded_log_sha256": "6547ae3db8efc003bc31e9fe5309c12e61ad40957cf584fa5f77a6cd5d8b639e"
+      },
+      {
+        "label": "desktop-source",
+        "run": 47251553692,
+        "attempt": 2,
+        "job": 144769727343,
+        "guards": 55,
+        "text_artifact_id": 15803500672,
+        "text_artifact_bytes": 6730,
+        "text_artifact_sha256": "77ab43c5c3c247f68ffa8646b2c678b01c90d4ef6bdf0b3f2d2da7c1579e0159",
+        "decoded_log_sha256": "207f0bdcff7c7dab580f9bad6001f76401094f57b68f402e6582d256cd220441"
+      },
+      {
+        "label": "editor-close",
+        "run": 47251571191,
+        "attempt": 2,
+        "job": 144770237280,
+        "guards": 55,
+        "text_artifact_id": 15803236122,
+        "text_artifact_bytes": 3319,
+        "text_artifact_sha256": "ff19eb4b8eb1f2cfc3d7150edf5f2099a8263e3a532e6241ae5340f36f531f44",
+        "decoded_log_sha256": "0cbfcbbc155489a117c57b81ab205334ebbdbc86604fecfe29ad3e02bc0d4271"
+      },
+      {
+        "label": "desktop-close",
+        "run": 47251589622,
+        "attempt": 1,
+        "job": 144768458238,
+        "guards": 55,
+        "text_artifact_id": 15801501369,
+        "text_artifact_bytes": 3325,
+        "text_artifact_sha256": "8d6fea092dd4d72a5af40f9771c53233802186225ff62ae0f46dfa9b749b71cb",
+        "decoded_log_sha256": "dd65de8f3380ac53096ee2b94c76b1e275e2830edf0076729d0d50b7a760cea0"
+      },
+      {
+        "label": "native-logs",
+        "run": 47251609447,
+        "attempt": 1,
+        "job": 144768796295,
+        "guards": 55,
+        "text_artifact_id": 15803415467,
+        "text_artifact_bytes": 1388776,
+        "text_artifact_sha256": "9091bec53a9551025147152044ae32399b4f0836eaf52e31c89670ce9e3637c3",
+        "decoded_log_sha256": "d5dd1d8014a0696e0389367a6b353139abc5cabd6de841ecb15d045db43da95e"
+      }
+    ],
+    "initial_readonly_cancellations": [
+      {
+        "label": "desktop-source",
+        "run": 47251553692,
+        "attempt": 1,
+        "conclusion": "cancelled",
+        "executed_jobs": 0,
+        "recovered_attempt": 2
+      },
+      {
+        "label": "editor-close",
+        "run": 47251571191,
+        "attempt": 1,
+        "conclusion": "cancelled",
+        "executed_jobs": 0,
+        "recovered_attempt": 2
+      }
+    ],
+    "original_native_rerun": false,
+    "rendered_images_inspected": false,
+    "native_OS_2x": false,
+    "physical_clean_host": false,
+    "full_EDWF_parents_accepted": false,
+    "original_ray_cause_repaired": false,
+    "native_registries": {
+      "desktop (ubuntu-latest, linux-development)": {
+        "total": 616,
+        "counts": {
+          "failed": 0,
+          "not_run": 0,
+          "passed": 615,
+          "skipped": 1
+        },
+        "clean_scope_records": 11
+      },
+      "Editor Linux display acceptance (Xvfb)": {
+        "total": 303,
+        "counts": {
+          "failed": 0,
+          "not_run": 0,
+          "passed": 303,
+          "skipped": 0
+        },
+        "clean_scope_records": 12
+      },
+      "desktop (windows-latest, windows-development)": {
+        "total": 525,
+        "counts": {
+          "failed": 0,
+          "not_run": 0,
+          "passed": 524,
+          "skipped": 1
+        },
+        "clean_scope_records": 0
+      }
+    },
+    "clean_Linux_scope_records": 23,
+    "state": "all source-bound full manual CI and five actual original-byte/log audits verified; final review/main/head gates and delivery pending",
+    "not_merged_reason": "Fresh final base guard observed main527136533fc67f2d4891e418fe9b399246335120 after other-owner PR859/860 delivery; no merge request was sent. Latest integrated source requires its own full manual CI and actual original receipts before PR858 delivery.",
+    "latest_main_for_new_qualification": "527136533fc67f2d4891e418fe9b399246335120",
+    "cloud": {
+      "source": "3ab3becc3c63d307ce8ae45aeee64ad3b56daedc",
+      "run": 47240155497,
+      "recipe_sha256": "76e89912714bdfb34d92d1fb716f06153dbf31535f2e656b86fb5aacc6104ee6",
+      "verified_profiles": 4,
+      "required_tests": 88,
+      "complete_four_profiles": true,
+      "skips": 0,
+      "continuous_24h": false,
+      "full_v2_accepted": false
+    },
+    "contract": {
+      "source": "3ab3becc3c63d307ce8ae45aeee64ad3b56daedc",
+      "run": 47240155497,
+      "job": 144729670276,
+      "decoded_log_sha256": "8627ab7875aa5f17321f3243e818be60e9abddf299186f8b8ce20e9b5af2eb70",
+      "decoded_log_bytes": 606822,
+      "presets": {
+        "ASan": {
+          "largest_registry": 330,
+          "largest_registry_complete": true,
+          "largest_registry_counts": {
+            "passed": 320,
+            "skipped": 10,
+            "failed": 0,
+            "not_run": 0
+          },
+          "skipped": [
+            {
+              "position": 12,
+              "total": 330,
+              "case_id": 12,
+              "name": "build.shader_compile_workers",
+              "status": "skipped",
+              "seconds": 0.07,
+              "log_line": 25
+            },
+            {
+              "position": 72,
+              "total": 330,
+              "case_id": 72,
+              "name": "window.x11_held_key_native",
+              "status": "skipped",
+              "seconds": 0.05,
+              "log_line": 145
+            },
+            {
+              "position": 103,
+              "total": 330,
+              "case_id": 103,
+              "name": "renderer.vulkan_texture_recording",
+              "status": "skipped",
+              "seconds": 0.02,
+              "log_line": 207
+            },
+            {
+              "position": 104,
+              "total": 330,
+              "case_id": 104,
+              "name": "renderer.vulkan_graphics_resource_reuse",
+              "status": "skipped",
+              "seconds": 0.02,
+              "log_line": 209
+            },
+            {
+              "position": 105,
+              "total": 330,
+              "case_id": 105,
+              "name": "renderer.vulkan_descriptor_isolation",
+              "status": "skipped",
+              "seconds": 0.02,
+              "log_line": 211
+            },
+            {
+              "position": 106,
+              "total": 330,
+              "case_id": 106,
+              "name": "renderer.vulkan_recording_gpu_timing",
+              "status": "skipped",
+              "seconds": 0.02,
+              "log_line": 213
+            },
+            {
+              "position": 107,
+              "total": 330,
+              "case_id": 107,
+              "name": "renderer.vulkan_recording_resource_reuse",
+              "status": "skipped",
+              "seconds": 0.02,
+              "log_line": 215
+            },
+            {
+              "position": 108,
+              "total": 330,
+              "case_id": 108,
+              "name": "renderer.vulkan_recording_benchmark",
+              "status": "skipped",
+              "seconds": 0.04,
+              "log_line": 217
+            },
+            {
+              "position": 109,
+              "total": 330,
+              "case_id": 109,
+              "name": "renderer.vulkan_recording_benchmark_reuse",
+              "status": "skipped",
+              "seconds": 0.04,
+              "log_line": 219
+            },
+            {
+              "position": 203,
+              "total": 330,
+              "case_id": 203,
+              "name": "twod.portable_font_bake",
+              "status": "skipped",
+              "seconds": 0.02,
+              "log_line": 407
+            }
+          ]
+        },
+        "TSan": {
+          "largest_registry": 313,
+          "largest_registry_complete": true,
+          "largest_registry_counts": {
+            "passed": 310,
+            "skipped": 3,
+            "failed": 0,
+            "not_run": 0
+          },
+          "skipped": [
+            {
+              "position": 12,
+              "total": 313,
+              "case_id": 12,
+              "name": "build.shader_compile_workers",
+              "status": "skipped",
+              "seconds": 0.07,
+              "log_line": 25
+            },
+            {
+              "position": 65,
+              "total": 313,
+              "case_id": 65,
+              "name": "window.x11_held_key_native",
+              "status": "skipped",
+              "seconds": 0.04,
+              "log_line": 131
+            },
+            {
+              "position": 187,
+              "total": 313,
+              "case_id": 187,
+              "name": "twod.portable_font_bake",
+              "status": "skipped",
+              "seconds": 0.02,
+              "log_line": 375
+            }
+          ]
+        }
+      },
+      "positive_control": {
+        "control_passed": true,
+        "expected_leak_bytes": 17,
+        "native_exit_code": 1,
+        "original_acceptance_replaced": false,
+        "physical_display_verified": false
+      },
+      "mandatory_native_vulkan_gates": [
+        {
+          "position": 64,
+          "total": 330,
+          "case_id": 64,
+          "name": "window_presentation.vulkan_scene",
+          "status": "passed",
+          "seconds": 0.81,
+          "log_line": 129
+        },
+        {
+          "position": 65,
+          "total": 330,
+          "case_id": 65,
+          "name": "window_presentation.vulkan_sanitizer_leak_control",
+          "status": "passed",
+          "seconds": 1.33,
+          "log_line": 131
+        },
+        {
+          "position": 66,
+          "total": 330,
+          "case_id": 66,
+          "name": "window_presentation.vulkan_pbr",
+          "status": "passed",
+          "seconds": 5.41,
+          "log_line": 133
+        },
+        {
+          "position": 67,
+          "total": 330,
+          "case_id": 67,
+          "name": "window_presentation.vulkan_scene_upload_reuse",
+          "status": "passed",
+          "seconds": 2.97,
+          "log_line": 135
+        },
+        {
+          "position": 68,
+          "total": 330,
+          "case_id": 68,
+          "name": "window_presentation.vulkan_swapchain",
+          "status": "passed",
+          "seconds": 2.48,
+          "log_line": 137
+        }
+      ]
+    },
+    "macOS": {
+      "source": "3ab3becc3c63d307ce8ae45aeee64ad3b56daedc",
+      "run": 47240155497,
+      "job": 144729670302,
+      "decoded_log_sha256": "682afe6f3c04f6457ae1638a28eb8841e11c2197c28c0184df986b106d196374",
+      "decoded_log_bytes": 1093680,
+      "largest_registry": 494,
+      "largest_registry_complete": true,
+      "largest_registry_counts": {
+        "passed": 493,
+        "skipped": 1,
+        "failed": 0,
+        "not_run": 0
+      },
+      "skipped": [
+        {
+          "position": 239,
+          "total": 494,
+          "case_id": 239,
+          "name": "twod.portable_font_bake",
+          "status": "skipped",
+          "seconds": 0.1,
+          "log_line": 5911
+        }
+      ]
+    },
+    "Windows": {
+      "source": "3ab3becc3c63d307ce8ae45aeee64ad3b56daedc",
+      "run": 47240155497,
+      "job": 144729670327,
+      "decoded_log_sha256": "cac0880bbc7ba26ae8acd933fc4977c24b080a0603e5b2af8667f1ba1df98fbf",
+      "decoded_log_bytes": 1277210,
+      "largest_registry": 525,
+      "largest_registry_complete": true,
+      "largest_registry_counts": {
+        "passed": 524,
+        "skipped": 1,
+        "failed": 0,
+        "not_run": 0
+      },
+      "skipped": [
+        {
+          "position": 264,
+          "total": 525,
+          "case_id": 264,
+          "name": "twod.portable_font_bake",
+          "status": "skipped",
+          "seconds": 0.06,
+          "log_line": 6992
+        }
+      ],
+      "main_ray_cases": [
+        {
+          "position": 159,
+          "total": 525,
+          "case_id": 159,
+          "name": "renderer.ray_tracing",
+          "status": "passed",
+          "seconds": 0.71,
+          "log_line": 5761
+        },
+        {
+          "position": 160,
+          "total": 525,
+          "case_id": 160,
+          "name": "renderer.ray_tracing_enhanced_barriers",
+          "status": "passed",
+          "seconds": 0.71,
+          "log_line": 5808
+        },
+        {
+          "position": 161,
+          "total": 525,
+          "case_id": 161,
+          "name": "renderer.ray_input_readback",
+          "status": "passed",
+          "seconds": 0.74,
+          "log_line": 5946
+        },
+        {
+          "position": 162,
+          "total": 525,
+          "case_id": 162,
+          "name": "renderer.ray_input_readback_enhanced_barriers",
+          "status": "passed",
+          "seconds": 0.73,
+          "log_line": 6084
+        }
+      ],
+      "native_input_readback": {
+        "matching_observations_each": 30,
+        "words_each": 8,
+        "bytes_each": 32,
+        "original_ray_failure_classified": false,
+        "original_ray_cause_repaired": false
+      }
+    }
+  },
+  "current_85fa_failure_and_separate_diagnostic": {
+    "status": "unqualified: mandatory Windows mimalloc worker failure at original PR858 source85fa",
+    "original_failure": {
+      "source": "85fa76a44435d2609f4f6b721c40c58d6aa7de30",
+      "run": 47254790752,
+      "attempt": 1,
+      "job": 144779441705,
+      "case": "build.distributed_cook_workers",
+      "registered": 313,
+      "passed": 304,
+      "skipped": 8,
+      "failed": 1,
+      "not_run": 0,
+      "seconds": 20.79,
+      "cause": "unclassified",
+      "decoded_log_bytes": 240181,
+      "decoded_log_sha256": "49957c6d6193f5a6c73b54270409aa0708914b48f0dcc6599756797602f1fd78"
+    },
+    "independent_diagnostic_source": "888159ca9b76778e8199809ab5c8b18311fc743a",
+    "independent_diagnostic_run": 47262131760,
+    "diagnostic_scope_passed": true,
+    "diagnostic_native_engine_acceptance": false,
+    "original_failure_cause": "unclassified",
+    "final_integrated_source_full_ci_accepted": false,
+    "pr858_delivered": false,
+    "latest_main_integrated_in_diagnostic_branch": "6915dd00e23f5d7834f593e66f5c094ad548db1c",
+    "diagnostic_record": "../../../../Tools/Production/distributed-worker-failure-evidence.json"
+  },
+  "latest_main3ec_integration_after_original_full_failure": {
+    "original_source": "85fa76a44435d2609f4f6b721c40c58d6aa7de30",
+    "original_full_run": 47254790752,
+    "attempt": 1,
+    "conclusion": "failure",
+    "job_counts": {
+      "success": 21,
+      "failure": 2,
+      "skipped": 1
+    },
+    "failed_jobs": [
+      {
+        "id": 144821176625,
+        "name": "CI result"
+      },
+      {
+        "id": 144779441705,
+        "name": "mimalloc backend (windows-development)"
+      }
+    ],
+    "original_native_rerun_or_cancel": false,
+    "previous_prepared_source": "d6555622e09d51630af98235328d462dbe7b66a5",
+    "previous_prepared_full_dispatched": false,
+    "previous_guard_stopped_before_pr_push": true,
+    "integrated_main": "3ec7dba2475b26a9e0e856449ad169845ed73bbc",
+    "upstream_feature_source": "27ca74852c49cabfb3e9fcf4554d4e853b0ed3d4",
+    "upstream_selected_linux_required": 114,
+    "new_integrated_source_accepted": false,
+    "required_current_recipe": "64b83147abce032122955c78888330ec18b360e5f63f44444f5dfac7ba868c00",
+    "original_worker_cause": "unclassified",
+    "recording_phase": "pre-dispatch integration checkpoint; later exact-source qualification is recorded on PR858 and immutable original run identities"
+  },
+  "latest_maine6_policy_jobs_pre_dispatch": {
+    "recording_phase": "pre-dispatch; exact-source qualification follows on PR858 and immutable full native and read-only runs",
+    "integrated_main": "e6bbcc8f6c43bb3945b024349edf2b5debd9cb41",
+    "feature_pr865_source": "b67594da70ab67fd1d9775d1e2c93fba2913c461",
+    "feature_merge": "644eaf5770bd96a1bd1b1ddd0e437279642ff6c5",
+    "feature_source_matches_merged_tree": true,
+    "upstream_linux_run": 47267666841,
+    "upstream_linux_required": 122,
+    "upstream_original_four_logs_recipe_exact_sets_upload_metadata_verified": true,
+    "docs_pr866_source": "dda9557cc347e9cd8ee4509defba98b03f8e3904",
+    "docs_head_manual_readonly_audit": 47268485743,
+    "docs_source_matches_merged_tree": true,
+    "current_required_recipe_sha256": "6a03cf8e1dc67f9b1d15e81a53e3a501ad8b1fa02ccc890682136e4c8cc13c84",
+    "current_required_client": 40,
+    "current_required_headless": 21,
+    "current_required_total": 122,
+    "new_combined_source_full_native_accepted": false,
+    "previous_fed862_candidate_dispatched": false,
+    "original85fa_failure_cause": "unclassified",
+    "original_native_rerun_or_cancelled": false,
+    "all_broader_gates_unchanged": true
+  }
+}
