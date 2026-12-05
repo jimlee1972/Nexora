@@ -723,3 +723,31 @@ accepted ✅ at `a827acae` in [manual Action 47488982421](https://github.com/jim
 (372 regular plus148 focused), zero selected skips/failures/errors. Four actual native Vulkan/DX12
 software profiles and two macOS compilation/offline profiles were independently verified; see the
 [source-bound receipt](../../Tests/Hardening/native-submission-timeline-native-acceptance-2026-12-05.json). Physical/Metal-device and full GFX gates remain open.
+
+## GPU ordered deferred dependencies
+
+`ExecutionOptions::dependency_completion = GpuOrdered` explicitly changes callback semantics:
+callbacks record commands only; they must not consume CPU-visible GPU results, read back, wait,
+mutate/destroy referenced assets or reenter submission. All recording jobs still join before ordered
+coordinator submission. The appended RHI `gpu_ordered_owned_dependencies` capability guarantees
+Graphics/Compute lists share one ordered native queue and accepted resource state is visible to the
+next recording list. Vulkan, D3D12 and Metal expose it only with owned submission enabled. Logical
+Compute/Graphics barriers still execute; this does not establish distinct native queues.
+
+Admission requires ExecuteDeferred, enabled owned submission, that capability, Graphics/Compute
+passes only, and at most64 passes. Invalid/unavailable modes refuse before allocation. A graph's
+accepted lists plus other pending device work share the existing64 slots: capacity pressure may
+refuse submission, with normal error drain; no successful execution inserts capacity waits or falls
+back synchronously. Every accepted pass is deferred in statistics. Pre-cancellation does no work;
+late cancellation/error joins workers and drains accepted prefixes before releasing transients.
+There is no rollback of already submitted GPU writes. The final execution owner retains the entire
+graph's transients until final completion and command collection; Collect is nonblocking, explicit
+Wait/destruction retains existing drain/quarantine semantics. The healthy device and all borrowed
+assets must outlive it. No pool/facade, callback or graph object is retained.
+
+Default CpuWait keeps completion-before-dependent-callback behavior; synchronous Execute and
+external-owner execution keep their contracts. This C++ options/capabilities change requires module
+rebuilds; stable C ABI, module dependencies and SDKs are unchanged. Source-bound model, native pixel
+and compute-to-indirect [validation](../../Tests/Renderer/gpu-ordered-graph-validation.md) is authored;
+manual native acceptance is pending. Separate queues/families/GPU waits, aliasing, allocator/texture
+pooling, full parallel/performance and physical/Metal device acceptance remain open.

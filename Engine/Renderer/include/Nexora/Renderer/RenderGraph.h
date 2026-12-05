@@ -100,6 +100,7 @@ public:
     bool allow_parallel_recording{false};
   };
   enum class RecordingMode : std::uint8_t { Serial, Parallel };
+  enum class DependencyCompletion : std::uint8_t { CpuWait, GpuOrdered };
   struct ExecutionOptions final {
     RecordingMode recording_mode{RecordingMode::Serial};
     // Borrowed, started pool. A coordinator from this same pool falls back to serial.
@@ -107,6 +108,10 @@ public:
     std::size_t max_parallel_passes{4};
     // Optional; observed before recording and before submitting an unsubmitted batch.
     core::CancellationToken cancellation{};
+    // Explicit deferred-only promise: callbacks record GPU work and do not consume completed
+    // GPU results. Requires admitted single-native-queue ordering and at most64 used passes.
+    // Capacity pressure refuses; no implicit CPU wait or synchronous fallback.
+    DependencyCompletion dependency_completion{DependencyCompletion::CpuWait};
   };
   struct Statistics final {
     std::size_t pass_count{};

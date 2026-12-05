@@ -1375,3 +1375,17 @@ including17 shared timeline inputs. Four actual Vulkan/lavapipe and DX12/WARP pr
 two macOS C++/ObjC++/offline Metal profiles passed. Automatic Vulkan selection was tested; KHR
 compatibility was not independently forced. Separate queues/families, GPU-to-GPU wait graphs, aliasing,
 full ParallelCommandRecording, Metal-device parity, physical performance and V2-GFX gates remain open.
+
+## Ordered owned dependency admission
+
+The appended `GraphicsDeviceCapabilities::gpu_ordered_owned_dependencies` is a narrow promise:
+Graphics/Compute SubmitOwned calls, serialized by their coordinator, execute on the same ordered
+native queue; after acceptance, the next list records against accepted logical resource revisions.
+Vulkan/D3D12/Metal enable this only with owned submission. Ordinary devices and the Validation
+backend do not advertise it. Copy is excluded. No broad GraphicsFeature gate is enabled. RenderGraph
+can opt in to GPU ordered dependencies without intermediate CPU completion waits, bounded by the
+shared64 pending slots; capacity refusal retains normal error/drain ownership. Imported assets,
+pipelines and device lifetime remain caller obligations until final completion/collection. Separate
+native queue/family transfers, timeline GPU waits and aliasing are not implied. See the
+[Renderer contract](../Renderer/README.md#gpu-ordered-deferred-dependencies) and
+[pending manual acceptance](../../Tests/Renderer/gpu-ordered-graph-validation.md).

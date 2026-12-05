@@ -3074,3 +3074,12 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 四組 Vulkan／lavapipe、DX12／WARP 已取得實際原生輸出；macOS C++／離線 Metal 與裝置驗收分開。
 > 無新 SDK／模組／反向相依或廣泛功能 gate；獨立 queues／families／GPU waits／aliasing、完整平行／
 > V2-M3／V2-GFX 及實機／Metal 裝置／效能 gate 保持開放。
+
+
+> **RenderGraph GPU 順序 DAG — 已實作，待原生驗收：**
+> 明確啟用的 deferred-only `GpuOrdered` 模式，僅限能力已准入、共用一條原生 Queue 的 Graphics／Compute。
+> 最多六十四個 pass 依相依順序錄製／提交，中途不等待 CPU 完成；預設 CpuWait callback 與同步 Execute 保留。
+> 容量不足拒絕；錯誤或取消會排空已接受工作後再釋放資源。最終 execution owner 先回收命令再釋放暫存紋理。
+> 模型、原生色彩像素與 compute→indirect CPU oracle 已備妥，
+> [驗證](../../Tests/Renderer/gpu-ordered-graph-validation.md) 待手動 Action。
+> 獨立 Queue／family／GPU 等待／Aliasing、完整平行／效能與實機 gate 維持開放。

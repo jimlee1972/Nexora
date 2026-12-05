@@ -607,6 +607,7 @@ VulkanDevice::VulkanDevice(const DeviceCreationOptions &options)
       timeline_requested_(options.enable_native_submission_timeline) {
   capabilities_.recording_resource_reuse_enabled = options.enable_recording_resource_reuse;
   capabilities_.owned_deferred_submission_enabled = options.enable_owned_deferred_submission;
+  capabilities_.gpu_ordered_owned_dependencies = options.enable_owned_deferred_submission;
   const auto *shader_path = std::getenv("NEXORA_SLANG_SPIRV_PATH");
   if (!shader_path || *shader_path == '\0')
     throw std::runtime_error("NEXORA_SLANG_SPIRV_PATH is required for the Vulkan backend");

@@ -220,12 +220,24 @@ def run(args):
     if args.role == 'native':
         timeline_gpu_driven=proof('renderer.native_timeline_gpu_driven','GRAPH_NATIVE_TIMELINE_GPU_DRIVEN')
         require(timeline_gpu_driven == {'passes': 3, 'dispatches': 2, 'indirect': 1, 'cpu_oracle': 1, 'raw_waw': 1, 'logical_handoff': 1, 'no_production_readback': 1, 'no_submit_wait': 1, 'native_timeline': 1}, 'incomplete actual native timeline compute-to-indirect consumer')
+    ordered_model=ordered_native=ordered_gpu_driven=None
+    if args.role in ['native','metal-compile']:
+        ordered_model=proof('renderer.gpu_ordered_graph_model','GRAPH_GPU_ORDERED_MODEL')
+        require(ordered_model == {'cap64': 1, 'admission': 1, 'no_prefix_wait': 1, 'dependencies': 1, 'serial_parallel': 1, 'lifetime': 1, 'retry': 1, 'cancellation': 1, 'errors': 1, 'default_preserved': 1}, 'incomplete GPU ordered graph model')
+    if args.role == 'native':
+        ordered_native=proof('renderer.gpu_ordered_graph_native','GRAPH_GPU_ORDERED_NATIVE')
+        require(ordered_native == {'lists': 72, 'draws': 144, 'compared_bytes': 24576, 'no_prefix_wait': 1, 'serial_parallel': 1, 'actual_pixels': 1, 'graph_teardown': 1, 'transient_release': 1, 'default_sync': 1}, 'incomplete actual GPU ordered graph native')
+        ordered_gpu_driven=proof('renderer.gpu_ordered_graph_gpu_driven','GRAPH_GPU_ORDERED_GPU_DRIVEN')
+        require(ordered_gpu_driven == {'passes': 3, 'dispatches': 2, 'indirect': 1, 'cpu_oracle': 1, 'raw_waw': 1, 'logical_handoff': 1, 'no_production_readback': 1, 'no_prefix_wait': 1}, 'incomplete actual GPU ordered graph gpu_driven')
     summary = {'schema_version': 1, 'source_sha': args.source_sha, 'recipe_sha256': digest(recipe_path),
                'role': args.role, 'host': sys.platform, 'link_mode': args.link_mode, 'tests': required,
                'status': 'passed_selected_current_source_profile', 'native_gpu_executed': native is not None,
                'metal_gpu_executed': False, 'metal_shader_compiled_offline': args.role == 'metal-compile',
                'metal_sdk_version': metal_sdk_version, 'physical_performance_accepted': False, 'full_v2_accepted': False,
                'native': native, 'sdk': sdk, 'shader_artifacts': shaders,
+               'gpu_ordered_graph': {'model':ordered_model,'native':ordered_native,'gpu_driven':ordered_gpu_driven,
+                   'native_gpu_executed':args.role=='native','metal_device_accepted':False,'full_gfx_accepted':False,
+                   'source_sha256': {path:digest(ROOT / path) for path in ['Engine/RHI/include/Nexora/RHI/Device.h', 'Engine/RHI/include/Nexora/RHI/Types.h', 'Engine/RHI/src/DeviceFactory.cpp', 'Engine/RHI/src/VulkanDevice.cpp', 'Engine/RHI/src/D3D12Device.cpp', 'Engine/RHI/src/MetalDevice.mm', 'Engine/RHI/src/OwnedCommandQueue.h', 'Engine/RHI/CMakeLists.txt', 'Engine/Renderer/include/Nexora/Renderer/RenderGraph.h', 'Engine/Renderer/src/RenderGraph.cpp', 'Tests/Renderer/OwnedSubmissionTests.cpp', 'Tests/Renderer/DeferredRenderGraphTests.cpp', 'Tests/Renderer/CMakeLists.txt', 'Config/Modules/modules.json', 'Tools/Hardening/RunCloudAcceptance.py', 'Tools/Hardening/RunGpuSkinningAcceptance.py', 'Tests/Renderer/GPUDrivenPipelineTests.cpp']}},
                'native_submission_timeline': {'model':timeline_model,'native':timeline_native,'graph':timeline_graph,'gpu_driven':timeline_gpu_driven,
                    'native_gpu_executed':args.role=='native','metal_device_accepted':False,'full_gfx_accepted':False,
                    'source_sha256': {path:digest(ROOT / path) for path in ['Engine/RHI/include/Nexora/RHI/Device.h', 'Engine/RHI/include/Nexora/RHI/Types.h', 'Engine/RHI/src/DeviceFactory.cpp', 'Engine/RHI/src/VulkanDevice.cpp', 'Engine/RHI/src/D3D12Device.cpp', 'Engine/RHI/src/MetalDevice.mm', 'Engine/RHI/src/OwnedCommandQueue.h', 'Engine/RHI/CMakeLists.txt', 'Engine/Renderer/include/Nexora/Renderer/RenderGraph.h', 'Engine/Renderer/src/RenderGraph.cpp', 'Tests/Renderer/OwnedSubmissionTests.cpp', 'Tests/Renderer/DeferredRenderGraphTests.cpp', 'Tests/Renderer/CMakeLists.txt', 'Config/Modules/modules.json', 'Tools/Hardening/RunCloudAcceptance.py', 'Tools/Hardening/RunGpuSkinningAcceptance.py', 'Tests/Renderer/GPUDrivenPipelineTests.cpp']}},

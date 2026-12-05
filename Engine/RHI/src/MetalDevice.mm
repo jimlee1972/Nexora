@@ -181,6 +181,7 @@ public:
     result.independent_graphics_recording = true;
     result.shared_buffer_read_recording = true;
     result.owned_deferred_submission_enabled = owned_deferred_enabled_;
+    result.gpu_ordered_owned_dependencies = owned_deferred_enabled_;
     if (@available(macOS 10.14, iOS 12.0, *))
       result.native_submission_timeline_support = CapabilitySupport::Supported;
     else

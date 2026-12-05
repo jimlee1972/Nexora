@@ -350,6 +350,20 @@ RenderGraphExecution RenderGraph::ExecuteImpl(rhi::Device &device, const Executi
     throw std::invalid_argument("parallel batch limit must be nonzero");
   if (deferred_submission && !device.Capabilities().owned_deferred_submission_enabled)
     throw std::logic_error("render graph owned deferred submission was not enabled");
+  if (options.dependency_completion != DependencyCompletion::CpuWait &&
+      options.dependency_completion != DependencyCompletion::GpuOrdered)
+    throw std::invalid_argument("invalid dependency completion mode");
+  const bool gpu_ordered = options.dependency_completion == DependencyCompletion::GpuOrdered;
+  if (gpu_ordered) {
+    if (!deferred_submission || !device.Capabilities().gpu_ordered_owned_dependencies)
+      throw std::logic_error("GPU ordered graph dependencies were not admitted");
+    if (execution_order_.size() > rhi::Device::MaximumOwnedSubmissions)
+      throw std::length_error("GPU ordered graph exceeds owned submission capacity");
+    if (std::ranges::any_of(passes_, [](const auto &pass) {
+          return pass.queue != rhi::QueueType::Graphics && pass.queue != rhi::QueueType::Compute;
+        }))
+      throw std::invalid_argument("GPU ordered graph requires admitted Graphics/Compute queues");
+  }
   statistics_.submitted_pass_count = 0;
   statistics_.deferred_pass_count = 0;
   statistics_.completed_pass_count = 0;
@@ -526,11 +540,11 @@ RenderGraphExecution RenderGraph::ExecuteImpl(rhi::Device &device, const Executi
         check_cancellation();
         try {
           const auto completion = submit(result);
-          if (!deferred || order + 1 < execution_order_.size()) {
+          if (!deferred || (!gpu_ordered && order + 1 < execution_order_.size())) {
             device.WaitForSubmission(completion);
             ++statistics_.completed_pass_count;
           } else {
-            statistics_.deferred_pass_count = 1;
+            ++statistics_.deferred_pass_count;
           }
         } catch (...) {
           device.WaitIdle();
@@ -601,12 +615,12 @@ RenderGraphExecution RenderGraph::ExecuteImpl(rhi::Device &device, const Executi
           }
         }
         if (deferred) {
-          if (end < execution_order_.size()) {
+          if (!gpu_ordered && end < execution_order_.size()) {
             // A dependent callback keeps the established completion-before-recording contract.
             device.WaitForSubmission(last);
             statistics_.completed_pass_count += count;
           } else {
-            statistics_.deferred_pass_count = count;
+            statistics_.deferred_pass_count += count;
           }
         }
       } catch (...) {

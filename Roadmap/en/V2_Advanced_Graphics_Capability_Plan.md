@@ -1517,3 +1517,13 @@ The deployment-isolation correction passes full Development224/224,zero failures
 > canonical selected hashes, including17 shared timeline inputs, independently verified. Four Vulkan/lavapipe and DX12/WARP profiles executed actual native output; macOS C++/offline Metal remains distinct from device acceptance. No new SDK/module/
 > reverse dependency or broad feature gate. Separate queues/families/GPU waits/aliasing,
 > full parallel/V2-M3/V2-GFX and physical/Metal-device/performance gates stay open.
+
+
+> **GPU ordered RenderGraph DAG — implemented, native acceptance pending:**
+> Explicit deferred-only `GpuOrdered` mode uses admitted Graphics/Compute lists on one native queue.
+> Up to64 passes record/submit dependencies without intermediate CPU completion waits; default
+> CpuWait callbacks and synchronous Execute remain unchanged. Capacity pressure refuses; error or
+> cancellation drains accepted work before resource release. Final execution owner collects commands
+> before transient textures. Model, actual native color pixels and compute-to-indirect CPU oracle are
+> authored; [validation](../../Tests/Renderer/gpu-ordered-graph-validation.md) pending manual Action.
+> Separate queues/families/GPU waits/aliasing, full parallel/performance and physical gates stay open.

@@ -689,6 +689,7 @@ public:
     if (SUCCEEDED(queue_->GetTimestampFrequency(&timestamp_frequency_)) && timestamp_frequency_)
       capabilities_.gpu_timing_support = CapabilitySupport::Supported;
     capabilities_.owned_deferred_submission_enabled = options.enable_owned_deferred_submission;
+    capabilities_.gpu_ordered_owned_dependencies = options.enable_owned_deferred_submission;
     capabilities_.native_submission_timeline_support = CapabilitySupport::Supported;
     capabilities_.native_submission_timeline_enabled = options.enable_native_submission_timeline;
     if (options.enable_native_submission_timeline) {

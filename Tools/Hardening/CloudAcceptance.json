@@ -168,7 +168,8 @@
         "audio_playback.auxiliary_signal",
         "audio_playback.auxiliary_limits",
         "audio_playback.auxiliary_runtime",
-        "renderer.native_timeline_model"
+        "renderer.native_timeline_model",
+        "renderer.gpu_ordered_graph_model"
       ]
     },
     "headless": {
