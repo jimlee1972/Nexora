@@ -689,6 +689,13 @@ public:
     if (SUCCEEDED(queue_->GetTimestampFrequency(&timestamp_frequency_)) && timestamp_frequency_)
       capabilities_.gpu_timing_support = CapabilitySupport::Supported;
     capabilities_.owned_deferred_submission_enabled = options.enable_owned_deferred_submission;
+    capabilities_.gpu_ordered_owned_dependencies = options.enable_owned_deferred_submission;
+    capabilities_.native_submission_timeline_support = CapabilitySupport::Supported;
+    capabilities_.native_submission_timeline_enabled = options.enable_native_submission_timeline;
+    if (options.enable_native_submission_timeline) {
+      capabilities_.native_submission_timeline = NativeSubmissionTimeline::D3D12Fence;
+      diagnostics_.native_submission_timeline = NativeSubmissionTimeline::D3D12Fence;
+    }
     capabilities_.gpu_timing_enabled =
         options.enable_gpu_timing &&
         capabilities_.gpu_timing_support == CapabilitySupport::Supported;
@@ -1487,6 +1494,8 @@ public:
 
   std::size_t CollectCompletedSubmissions() override {
     const auto completed = CompletedSubmissionValue();
+    if (timeline_failure_.load(std::memory_order_relaxed))
+      throw std::runtime_error("D3D12 submission timeline reports device removal");
     if (completed == UINT64_MAX)
       throw std::runtime_error("D3D12 device removed during owned submission");
     const auto retired =
@@ -1505,6 +1514,8 @@ public:
     std::chrono::steady_clock::time_point submitted_at{};
     {
       std::lock_guard lock{mutex_};
+      Require(!timeline_failure_.load(std::memory_order_relaxed),
+              "submission timeline requires device recovery");
       Require(validated != nullptr, "command list belongs to another device");
       Require(validated->BelongsTo(*this), "command list belongs to another device");
       Require(validated->IsClosed(), "cannot submit an open command list");
@@ -1553,7 +1564,9 @@ public:
       }
 #endif
       Require(!owned_commands_.Poisoned(), "submission queue requires idle drain");
-      Require(next_fence_ != UINT64_MAX, "submission value exhausted");
+      Require(next_fence_ != UINT64_MAX && (!capabilities_.native_submission_timeline_enabled ||
+                                            next_fence_ < UINT64_MAX - 1),
+              "submission value exhausted");
       if (fence_->GetCompletedValue() == UINT64_MAX)
         throw std::runtime_error("D3D12 device removed before submission");
       validated->Close();
@@ -1602,6 +1615,8 @@ public:
       diagnostics_.indirect_draw_calls += validated->IndirectDraws();
       fence_value = ++next_fence_;
       Check(queue_->Signal(fence_.Get(), fence_value), "ID3D12CommandQueue::Signal");
+      if (capabilities_.native_submission_timeline_enabled)
+        timeline_signals_.fetch_add(1, std::memory_order_relaxed);
     }
     if (wait) {
       {
@@ -1621,7 +1636,19 @@ public:
   }
 
   std::uint64_t CompletedSubmissionValue() const noexcept override {
-    return fence_ ? fence_->GetCompletedValue() : 0;
+    const auto value = fence_ ? fence_->GetCompletedValue() : 0;
+    if (!capabilities_.native_submission_timeline_enabled)
+      return value;
+    timeline_queries_.fetch_add(1, std::memory_order_relaxed);
+    if (value == UINT64_MAX)
+      timeline_failure_.store(true, std::memory_order_relaxed);
+    if (timeline_failure_.load(std::memory_order_relaxed))
+      return timeline_last_good_.load(std::memory_order_relaxed);
+    auto previous = timeline_last_good_.load(std::memory_order_relaxed);
+    while (previous < value &&
+           !timeline_last_good_.compare_exchange_weak(previous, value, std::memory_order_relaxed)) {
+    }
+    return (std::max)(previous, value);
   }
 
   void WaitForSubmission(std::uint64_t value) override {
@@ -1646,9 +1673,13 @@ public:
     std::uint64_t fence_value{};
     {
       std::lock_guard lock{mutex_};
-      Require(next_fence_ != UINT64_MAX, "submission value exhausted");
+      Require(next_fence_ != UINT64_MAX && (!capabilities_.native_submission_timeline_enabled ||
+                                            next_fence_ < UINT64_MAX - 1),
+              "submission value exhausted");
       fence_value = ++next_fence_;
       Check(queue_->Signal(fence_.Get(), fence_value), "ID3D12CommandQueue::Signal");
+      if (capabilities_.native_submission_timeline_enabled)
+        timeline_signals_.fetch_add(1, std::memory_order_relaxed);
     }
     WaitForFence(fence_value);
     const auto retired = owned_commands_.Drain([this](CommandList &commands, std::uint64_t value) {
@@ -1661,7 +1692,11 @@ public:
 
   [[nodiscard]] DeviceDiagnostics Diagnostics() const noexcept override {
     std::lock_guard lock{mutex_};
-    return diagnostics_;
+    auto result = diagnostics_;
+    result.native_timeline_queries = timeline_queries_.load(std::memory_order_relaxed);
+    result.native_timeline_signals = timeline_signals_.load(std::memory_order_relaxed);
+    result.native_timeline_wait_requests = timeline_waits_.load(std::memory_order_relaxed);
+    return result;
   }
 
   PipelineRecord &ValidatePipeline(PipelineHandle pipeline) {
@@ -1791,6 +1826,8 @@ private:
   }
 
   void WaitForFence(std::uint64_t value) {
+    if (capabilities_.native_submission_timeline_enabled && value)
+      timeline_waits_.fetch_add(1, std::memory_order_relaxed);
     const auto completed = fence_->GetCompletedValue();
     if (completed == UINT64_MAX)
       throw std::runtime_error("D3D12 fence reports device removal");
@@ -1880,6 +1917,9 @@ private:
 #endif
   std::unordered_map<std::uint64_t, BufferRecord> buffers_;
   DeviceDiagnostics diagnostics_;
+  std::atomic<std::uint64_t> timeline_signals_{}, timeline_waits_{};
+  mutable std::atomic<std::uint64_t> timeline_queries_{}, timeline_last_good_{};
+  mutable std::atomic<bool> timeline_failure_{};
   detail::OwnedCommandQueue owned_commands_;
 
   friend class D3D12CommandList;

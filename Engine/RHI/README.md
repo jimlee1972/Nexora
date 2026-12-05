@@ -1322,3 +1322,73 @@ No capability tier, backend, queue or stable C ABI is added. See the
 [composition contract](../GpuSkinning/README.md#bounded-single-layer-gpu-additive-composition) and
 [accepted412-execution cloud reference](../../Tests/GpuSkinning/additive-pose-validation.md). Full graphics and physical
 acceptance remain open.
+
+
+## Opt-in native submission completion timelines
+
+`DeviceCreationOptions::enable_native_submission_timeline` defaults OFF and independently selects
+native completion for ordinary synchronous Submit and explicitly admitted SubmitOwned. Requesting
+an unavailable mode throws; validation/Null refuses before creating work. No native/emulated or
+legacy fallback is silently selected. Capability support/enabled plus `NativeSubmissionTimeline`
+source distinguish None, VulkanSemaphore, D3D12Fence and MetalSharedEvent. Existing broad parallel
+feature admission remains unchanged; this is the existing single native queue/completion authority.
+All C++ modules rebuild together; no gameplay C/Zig or shader ABI is changed.
+
+Vulkan preserves default Vulkan1.1/fences. Requested mode negotiates loader/core1.2 when available,
+or Vulkan1.1 plus KHR_timeline_semaphore; supported feature discovery prefers compatible devices
+and explicitly enables that feature before creation. One device-owned timeline semaphore begins
+at0 and signals the accepted monotonic submission value through actual QueueSubmit. Counter polling
+uses GetSemaphoreCounterValue and explicit positive WaitForSubmission uses WaitSemaphores, including
+already completed values. No CPU completion wait is added to SubmitOwned. Immediate upload/readback
+fences remain separate. Unsupported initialization and semaphore/function failure unwind a guarded
+completed backend owner. Feature-selection/core-object creation failures release their instance/
+created core handles. No extra Vulkan SDK or mandatory baseline API bump is introduced.
+
+D3D12 already uses its actual direct-queue fence; the option explicitly exposes that same authority,
+not another fence/model. Values may be sparse due to private upload/idle operations. Requested mode
+queries the native fence and preserves the last good value on device-removal sentinel while retaining
+pending ownership and refusing further collection; the host must recreate a removed device. Metal
+requested mode owns an actual MTLSharedEvent, encoded after all list encoders before commit. Counter
+polling additionally requires retained command-buffer successful completion, so an event observation
+alone never authorizes early native allocation release. Explicit waits retain native command-buffer
+wait/error handling; no listener thread/notification callback is introduced. Metal GPU behavior remains
+unaccepted without actual device evidence; macOS C++/ObjC++/offline shader compilation is separate.
+
+Existing65 completion records/64 owned entries, pre-accept snapshot/identity/closed-list checks,
+ordered retirement, native timing, optional allocator reuse, accepted-uncertain pinning, explicit
+healthy idle drain and device-loss host responsibility remain. Timeline lifetime covers native drain
+and all submitted lists; callers continue to own referenced assets/device through completion. The
+existing coordinator must serialize submission/poll/wait/resource mutation/destruction; independent
+recording retains its prior restrictions. There are no new public semaphore handles or worker callbacks.
+
+Diagnostics identify the selected native source plus signal, query and explicit wait **requests**.
+A request can complete immediately and counters do not measure blocking, overlap, GPU performance
+or cross-queue synchronization. D3D12 query/wait counters are atomic for existing independent record
+queries. RenderGraph ExecuteDeferred consumes these same values and collects commands before transient
+image release, without a second graph timeline or changed borrowed-asset policy.
+
+[Native timeline/model/graph validation](../../Tests/Renderer/native-timeline-validation.md) passed ✅520
+required executions at `a827acae` in [manual Action 47488982421](https://github.com/jimlee1972/Nexora/actions/runs/47488982421),372 regular plus148 focused,
+zero selected skips/failures/errors. The [source-bound receipt](../../Tests/Hardening/native-submission-timeline-native-acceptance-2026-12-05.json) retains
+ten verified ZIP/source/recipes/JUnit/SDK/shader/proof identities and106 canonical selected hashes,
+including17 shared timeline inputs. Four actual Vulkan/lavapipe and DX12/WARP profiles passed;
+two macOS C++/ObjC++/offline Metal profiles passed. Automatic Vulkan selection was tested; KHR
+compatibility was not independently forced. Separate queues/families, GPU-to-GPU wait graphs, aliasing,
+full ParallelCommandRecording, Metal-device parity, physical performance and V2-GFX gates remain open.
+
+## Ordered owned dependency admission
+
+The appended `GraphicsDeviceCapabilities::gpu_ordered_owned_dependencies` is a narrow promise:
+Graphics/Compute SubmitOwned calls, serialized by their coordinator, execute on the same ordered
+native queue; after acceptance, the next list records against accepted logical resource revisions.
+Vulkan/D3D12/Metal enable this only with owned submission. Ordinary devices and the Validation
+backend do not advertise it. Copy is excluded. No broad GraphicsFeature gate is enabled. RenderGraph
+can opt in to GPU ordered dependencies without intermediate CPU completion waits, bounded by the
+shared64 pending slots; capacity refusal retains normal error/drain ownership. Imported assets,
+pipelines and device lifetime remain caller obligations until final completion/collection. Separate
+native queue/family transfers, timeline GPU waits and aliasing are not implied. See the
+[Renderer contract](../Renderer/README.md#gpu-ordered-deferred-dependencies) and
+[accepted cloud reference](../../Tests/Renderer/gpu-ordered-graph-validation.md): ✅536 required
+executions at `353a296d` in [manual Action 47491653160](https://github.com/jimlee1972/Nexora/actions/runs/47491653160),374 regular plus162 focused,
+zero selected skips/failures/errors; four actual native Vulkan/DX12 software profiles and two macOS
+compilation/offline profiles. The [receipt](../../Tests/Hardening/gpu-ordered-graph-native-acceptance-2026-12-05.json) retains original evidence.

@@ -236,17 +236,38 @@ def run(args):
         require(all(auxiliary_limits.get(k)==1 for k in ['metadata', 'slots4', 'rate_thread', 'strong_transfer', 'aggregate_delay', 'aggregate_ir', 'scratch', 'retry', 'no_consume']), 'incomplete actual auxiliary limits proof')
         auxiliary_runtime=proof('audio_playback.auxiliary_runtime','AUDIO_AUXILIARY_RUNTIME')
         require(all(auxiliary_runtime.get(k)==1 for k in ['core_worker', 'vfs_to_return', 'ready_retry', 'actual_pcm', 'tail', 'muted_advance', 'pause', 'reset_clear', 'failure_no_replay', 'reload', 'callback_failure']), 'incomplete actual auxiliary runtime proof')
+    timeline_model=None
+    if args.profile == 'client':
+        timeline_model=proof('renderer.native_timeline_model','RHI_NATIVE_TIMELINE_MODEL')
+        require(timeline_model == {'default_off': 1, 'validation_refuses': 1, 'no_emulation': 1, 'ownership_model': 1}, 'incomplete native timeline default/refusal/ownership model')
     gpu_additive_packet=None
     if args.profile == 'client':
         gpu_additive_packet=proof('gpu_skinning.additive_packet','GPU_ADDITIVE_PACKET')
         require(gpu_additive_packet == {'reference':1,'mask256':1,'ownership':1,'canonical':1,'bounds':1,'validation_refuses':1}, 'incomplete GPU additive packet proof')
     require(source() == args.source_sha, 'source changed during native tests')
+    ordered_model=ordered_native=ordered_gpu_driven=None
+    if args.profile == 'client':
+        ordered_model=proof('renderer.gpu_ordered_graph_model','GRAPH_GPU_ORDERED_MODEL')
+        require(ordered_model == {'cap64': 1, 'admission': 1, 'no_prefix_wait': 1, 'dependencies': 1, 'serial_parallel': 1, 'lifetime': 1, 'retry': 1, 'cancellation': 1, 'errors': 1, 'default_preserved': 1}, 'incomplete GPU ordered graph model')
+    pool_model=pool_native=None
+    if args.profile == 'client':
+        pool_model=proof('renderer.texture_pool_model','GRAPH_TEXTURE_POOL_MODEL')
+        require(pool_model == {'cap64': 1, 'bytes': 1, 'exact_key': 1, 'pending_lease': 1, 'collect': 1, 'thread': 1, 'facade': 1, 'trim_retry': 1, 'errors': 1, 'quarantine': 1, 'admission': 1}, 'incomplete completed texture lease model')
     summary = {'schema_version': 1, 'profile': args.profile, 'source_sha': args.source_sha,
                'recipe_sha256': hashlib.sha256(recipe_path.read_bytes()).hexdigest(),
                'link_mode': args.link_mode, 'configuration': cache.get('CMAKE_BUILD_TYPE'),
                'tests': required, 'status': 'passed_selected_current_source_profile',
                'continuous_24h': False, 'full_v2_accepted': False,
                 'gpu_additive_packet':gpu_additive_packet,
+               'texture_pool': {'model':pool_model,'native':pool_native,
+                   'native_gpu_executed':False,'metal_device_accepted':False,'full_gfx_accepted':False,
+                   'source_sha256': {path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in ['Engine/RHI/include/Nexora/RHI/Device.h', 'Engine/RHI/include/Nexora/RHI/Types.h', 'Engine/RHI/src/DeviceFactory.cpp', 'Engine/RHI/src/VulkanDevice.cpp', 'Engine/RHI/src/D3D12Device.cpp', 'Engine/RHI/src/MetalDevice.mm', 'Engine/RHI/src/OwnedCommandQueue.h', 'Engine/RHI/CMakeLists.txt', 'Engine/Renderer/include/Nexora/Renderer/RenderGraph.h', 'Engine/Renderer/src/RenderGraph.cpp', 'Tests/Renderer/OwnedSubmissionTests.cpp', 'Tests/Renderer/DeferredRenderGraphTests.cpp', 'Tests/Renderer/CMakeLists.txt', 'Config/Modules/modules.json', 'Tools/Hardening/RunCloudAcceptance.py', 'Tools/Hardening/RunGpuSkinningAcceptance.py', 'Tests/Renderer/GPUDrivenPipelineTests.cpp']}},
+               'gpu_ordered_graph': {'model':ordered_model,'native':ordered_native,'gpu_driven':ordered_gpu_driven,
+                   'native_gpu_executed':False,'metal_device_accepted':False,'full_gfx_accepted':False,
+                   'source_sha256': {path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in ['Engine/RHI/include/Nexora/RHI/Device.h', 'Engine/RHI/include/Nexora/RHI/Types.h', 'Engine/RHI/src/DeviceFactory.cpp', 'Engine/RHI/src/VulkanDevice.cpp', 'Engine/RHI/src/D3D12Device.cpp', 'Engine/RHI/src/MetalDevice.mm', 'Engine/RHI/src/OwnedCommandQueue.h', 'Engine/RHI/CMakeLists.txt', 'Engine/Renderer/include/Nexora/Renderer/RenderGraph.h', 'Engine/Renderer/src/RenderGraph.cpp', 'Tests/Renderer/OwnedSubmissionTests.cpp', 'Tests/Renderer/DeferredRenderGraphTests.cpp', 'Tests/Renderer/CMakeLists.txt', 'Config/Modules/modules.json', 'Tools/Hardening/RunCloudAcceptance.py', 'Tools/Hardening/RunGpuSkinningAcceptance.py', 'Tests/Renderer/GPUDrivenPipelineTests.cpp']}},
+                'native_submission_timeline': {'model':timeline_model,'native':None,'graph':None,'gpu_driven':None,
+                   'native_gpu_executed':False,'metal_device_accepted':False,'full_gfx_accepted':False,
+                   'source_sha256': {path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in ['Engine/RHI/include/Nexora/RHI/Device.h', 'Engine/RHI/include/Nexora/RHI/Types.h', 'Engine/RHI/src/DeviceFactory.cpp', 'Engine/RHI/src/VulkanDevice.cpp', 'Engine/RHI/src/D3D12Device.cpp', 'Engine/RHI/src/MetalDevice.mm', 'Engine/RHI/src/OwnedCommandQueue.h', 'Engine/RHI/CMakeLists.txt', 'Engine/Renderer/include/Nexora/Renderer/RenderGraph.h', 'Engine/Renderer/src/RenderGraph.cpp', 'Tests/Renderer/OwnedSubmissionTests.cpp', 'Tests/Renderer/DeferredRenderGraphTests.cpp', 'Tests/Renderer/CMakeLists.txt', 'Config/Modules/modules.json', 'Tools/Hardening/RunCloudAcceptance.py', 'Tools/Hardening/RunGpuSkinningAcceptance.py', 'Tests/Renderer/GPUDrivenPipelineTests.cpp']}},
                 'audio_auxiliary': {'graph':auxiliary_graph,'signal':auxiliary_signal,'limits':auxiliary_limits,'runtime':auxiliary_runtime,
                    'native_cpu_executed':args.profile=='client','physical_accepted':False,'full_m9_accepted':False,
                    'source_sha256': {path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in ['Engine/AudioPlayback/src/Auxiliary.h', 'Engine/AudioPlayback/src/Auxiliary.cpp', 'Engine/AudioPlayback/include/Nexora/AudioPlayback/AudioPlayback.h', 'Engine/AudioPlayback/src/AudioPlayback.cpp', 'Engine/AudioPlayback/include/Nexora/AudioPlayback/Preparation.h', 'Engine/AudioPlayback/src/Preparation.cpp', 'Engine/Runtime/include/Nexora/Runtime/GameplayAudio.h', 'Engine/Runtime/src/GameplayAudio.cpp', 'Engine/AudioPlayback/include/Nexora/AudioPlayback/Dsp.h', 'Engine/AudioPlayback/src/Dsp.cpp', 'Engine/AudioPlayback/CMakeLists.txt', 'Config/Modules/modules.json', 'Tests/AudioPlayback/AuxiliaryTests.cpp', 'Tests/AudioPlayback/DspTests.cpp', 'Tests/AudioPlayback/CMakeLists.txt', 'Tools/Build/VerifyAudioPlaybackProfiles.py']}},

@@ -171,6 +171,7 @@ class MetalDevice final : public Device {
 public:
   explicit MetalDevice(const DeviceCreationOptions &options);
   ~MetalDevice() override;
+  void InitializeNativeTimeline();
 
   Backend GetBackend() const noexcept override { return Backend::Metal; }
   GraphicsDeviceCapabilities Capabilities() const noexcept override {
@@ -180,6 +181,15 @@ public:
     result.independent_graphics_recording = true;
     result.shared_buffer_read_recording = true;
     result.owned_deferred_submission_enabled = owned_deferred_enabled_;
+    result.gpu_ordered_owned_dependencies = owned_deferred_enabled_;
+    if (@available(macOS 10.14, iOS 12.0, *))
+      result.native_submission_timeline_support = CapabilitySupport::Supported;
+    else
+      result.native_submission_timeline_support = CapabilitySupport::Unsupported;
+    result.native_submission_timeline_enabled = timeline_enabled_;
+    result.native_submission_timeline = timeline_enabled_
+                                            ? NativeSubmissionTimeline::MetalSharedEvent
+                                            : NativeSubmissionTimeline::None;
     result.gpu_timing_support =
         gpu_timing_supported_ ? CapabilitySupport::Supported : CapabilitySupport::Unsupported;
     result.gpu_timing_enabled = gpu_timing_enabled_;
@@ -248,6 +258,9 @@ private:
   mutable std::uint64_t completed_submission_{};
   mutable std::uint64_t completion_failure_{};
   bool owned_deferred_enabled_{};
+  bool timeline_requested_{}, timeline_enabled_{};
+  id<MTLSharedEvent> submission_timeline_{};
+  mutable std::uint64_t timeline_queries_{};
   struct Completion final {
     std::uint64_t value{};
     id<MTLCommandBuffer> buffer{};
@@ -277,6 +290,7 @@ struct MetalDevice::BufferRecord final {
 
 MetalDevice::MetalDevice(const DeviceCreationOptions &options) {
   owned_deferred_enabled_ = options.enable_owned_deferred_submission;
+  timeline_requested_ = options.enable_native_submission_timeline;
   @autoreleasepool {
     device_ = MTLCreateSystemDefaultDevice();
     if (!device_)
@@ -294,6 +308,22 @@ MetalDevice::MetalDevice(const DeviceCreationOptions &options) {
                                 0.0F, 0.0F, 1.0F, 0.0F, 0.0F, 0.0F, 0.0F, 1.0F};
     std::memcpy(uniform_buffer_.contents, identity, sizeof(identity));
     LoadShaderLibrary();
+  }
+}
+
+void MetalDevice::InitializeNativeTimeline() {
+  if (!timeline_requested_)
+    return;
+  @autoreleasepool {
+    if (@available(macOS 10.14, iOS 12.0, *)) {
+      auto event = [device_ newSharedEvent];
+      if (!event)
+        throw std::runtime_error("Metal shared submission event creation failed");
+      submission_timeline_ = event;
+      timeline_enabled_ = true;
+      diagnostics_.native_submission_timeline = NativeSubmissionTimeline::MetalSharedEvent;
+    } else
+      throw std::runtime_error("Metal native submission timeline is unsupported");
   }
 }
 
@@ -652,7 +682,14 @@ std::uint64_t MetalDevice::SubmitInternal(CommandList &commands, bool wait) {
                                            [](const auto &entry) { return !entry.value; });
       Require(completion != completions_.end(), "native completion capacity exhausted");
       validated->Close();
+      if (timeline_enabled_) {
+        if (@available(macOS 10.14, iOS 12.0, *))
+          [validated->command_buffer_ encodeSignalEvent:submission_timeline_
+                                                  value:submitted_submission_ + 1];
+      }
       [validated->command_buffer_ commit];
+      if (timeline_enabled_)
+        ++diagnostics_.native_timeline_signals;
       for (const auto &entry : validated->texture_snapshots_) {
         auto &texture = textures_.at(entry.first);
         texture.logical_state = entry.second.state;
@@ -733,6 +770,12 @@ void MetalDevice::FinishSubmission(MetalCommandList &commands, std::uint64_t val
 }
 
 std::uint64_t MetalDevice::PollCompletedLocked() const noexcept {
+  std::uint64_t timeline_value{};
+  if (timeline_enabled_) {
+    ++timeline_queries_;
+    if (@available(macOS 10.14, iOS 12.0, *))
+      timeline_value = submission_timeline_.signaledValue;
+  }
   for (;;) {
     if (completed_submission_ == submitted_submission_)
       break;
@@ -742,7 +785,7 @@ std::uint64_t MetalDevice::PollCompletedLocked() const noexcept {
     if (at == completions_.end())
       break;
     const auto status = at->buffer.status;
-    if (status == MTLCommandBufferStatusCompleted)
+    if (status == MTLCommandBufferStatusCompleted && (!timeline_enabled_ || timeline_value >= next))
       completed_submission_ = next;
     else {
       if (status == MTLCommandBufferStatusError)
@@ -792,6 +835,8 @@ void MetalDevice::WaitForSubmission(std::uint64_t value) {
     {
       std::lock_guard lock{mutex_};
       Require(value <= submitted_submission_, "waiting for an unknown Metal submission");
+      if (timeline_enabled_ && value)
+        ++diagnostics_.native_timeline_wait_requests;
       PollCompletedLocked();
       for (const auto &entry : completions_)
         if (entry.value > completed_submission_ && entry.value <= value)
@@ -872,7 +917,9 @@ MetalDevice::~MetalDevice() {
 
 DeviceDiagnostics MetalDevice::Diagnostics() const noexcept {
   std::lock_guard lock{mutex_};
-  return diagnostics_;
+  auto result = diagnostics_;
+  result.native_timeline_queries = timeline_queries_;
+  return result;
 }
 
 MetalCommandList::MetalCommandList(MetalDevice &device, QueueType queue) : device_(device) {
@@ -1187,6 +1234,8 @@ void MetalCommandList::Close() {
 } // namespace
 
 std::unique_ptr<Device> CreateMetalDevice(const DeviceCreationOptions &options) {
-  return std::make_unique<MetalDevice>(options);
+  auto device = std::make_unique<MetalDevice>(options);
+  device->InitializeNativeTimeline();
+  return device;
 }
 } // namespace nexora::rhi

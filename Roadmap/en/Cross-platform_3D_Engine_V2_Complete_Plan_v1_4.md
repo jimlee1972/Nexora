@@ -7868,3 +7868,44 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > inputs) and nine actual nine-source/explicit-Core/no-reverse/stripping graphs independently verified.
 > No new SDK/module/reverse edge. HRTF/progressive streaming/aux crossfade/scene wiring,
 > physical acoustic quality/performance/RT/full V2-M9 stay open.
+
+
+> **✅ Native submission completion timelines — cloud reference accepted:**
+> Explicit default-OFF strict admission selects real Vulkan core1.2/KHR timeline semaphore,
+> existing D3D12 queue fence or Metal shared event, feeding the same owned submission/RenderGraph
+> completion values. Ordered64-slot ownership, no implicit SubmitOwned CPU completion wait,
+> completed allocation reuse and graph-before-image retirement remain; counters expose native source/
+> signal/query/wait requests without claiming overlap. [Native/model/graph cases](../../Tests/Renderer/native-timeline-validation.md)
+> passed520 required executions (372regular+148focused) at `a827acae` in manual Action `47488982421`,
+> zero selected skips/failures/errors. Ten ZIP/source/recipes/JUnit/SDK/shader/proof identities and106
+> canonical selected hashes, including17 shared timeline inputs, independently verified. Four Vulkan/lavapipe and DX12/WARP profiles executed actual native output; macOS C++/offline Metal remains distinct from device acceptance. No new SDK/module/
+> reverse dependency or broad feature gate. Separate queues/families/GPU waits/aliasing,
+> full parallel/V2-M3/V2-GFX and physical/Metal-device/performance gates stay open.
+
+
+> **✅ GPU ordered RenderGraph DAG — cloud reference accepted:**
+> Explicit deferred-only `GpuOrdered` mode uses admitted Graphics/Compute lists on one native queue.
+> Up to64 passes record/submit dependencies without intermediate CPU completion waits; default
+> CpuWait callbacks and synchronous Execute remain unchanged. Capacity pressure refuses; error or
+> cancellation drains accepted work before resource release. Final execution owner collects commands
+> before transient textures. Model, actual native color pixels and compute-to-indirect CPU oracle are
+> accepted at `353a296d` in manual Action `47491653160`:374 regular plus162 focused,536required,
+> zero selected skips/failures/errors. Four actual Vulkan/lavapipe and DX12/WARP profiles and two macOS
+> compilation/offline profiles passed. Ten ZIP/source/recipes/JUnit/SDK/shader/proof identities and106
+> selected canonical source hashes, including17 shared inputs, independently verified;
+> [validation](../../Tests/Renderer/gpu-ordered-graph-validation.md) preserves the source-bound receipt.
+> Separate queues/families/GPU waits/aliasing, full parallel/performance and physical gates stay open.
+
+
+> **✅ Completion-aware transient texture pool — cloud reference accepted:**
+> Optional deferred-only owner-thread pool retains exact RGBA8/BGRA8 allocations under64-texture/
+> logical-byte quotas. A first Graphics RenderTarget write replaces contents; reused native state
+> patches execution-local first barriers. GPU completion plus owner command collection returns leases;
+> facade teardown, capacity refusal, failure discard/failed-drain quarantine and explicit idle-only
+> Trim preserve lifetime. Default allocations remain unchanged. Model and actual native repeated-frame
+> pixel/cache/state accepted at `7ad04fb7` in manual Action `47494490358`:376 regular plus172 focused,548required,
+> zero selected skips/failures/errors. Four actual Vulkan/lavapipe and DX12/WARP profiles and two macOS
+> compilation/offline profiles passed. Ten ZIP/source/recipes/JUnit/SDK/shader/proof identities and106
+> selected canonical source hashes, including17 shared inputs, independently verified;
+> [validation](../../Tests/Renderer/texture-pool-validation.md) preserves the source-bound receipt.
+> No heap aliasing, separate queue/family/GPU wait, full parallel/performance or physical acceptance.

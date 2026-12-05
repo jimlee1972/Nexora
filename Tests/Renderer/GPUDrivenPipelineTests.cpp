@@ -270,7 +270,8 @@ void TestDispatchPreconditionsOnVulkan() {
 }
 #endif
 void TestNativeComputeOnBackend(rhi::Backend backend, std::string_view label,
-                                bool owned_graph = false) {
+                                bool owned_graph = false, bool timeline = false,
+                                bool gpu_ordered = false) {
   const auto *required = std::getenv("NEXORA_REQUIRE_NATIVE_BACKENDS");
   const bool require_native = required && *required == '1';
   if (!rhi::IsBackendAvailable(backend)) {
@@ -296,6 +297,7 @@ void TestNativeComputeOnBackend(rhi::Backend backend, std::string_view label,
   }
   rhi::DeviceCreationOptions options;
   options.enable_owned_deferred_submission = owned_graph;
+  options.enable_native_submission_timeline = timeline;
   if (owned_graph && backend == rhi::Backend::Direct3D12)
     options.d3d12_adapter_policy = rhi::D3D12AdapterPolicy::Software;
   auto device =
@@ -305,6 +307,15 @@ void TestNativeComputeOnBackend(rhi::Backend backend, std::string_view label,
                 device->Capabilities().owned_deferred_submission_enabled &&
                 (backend == rhi::Backend::Metal || device->Capabilities().software_device),
             "actual explicitly admitted native owned GPU-driven graph");
+  if (timeline) {
+    const auto expected =
+        backend == rhi::Backend::Vulkan       ? rhi::NativeSubmissionTimeline::VulkanSemaphore
+        : backend == rhi::Backend::Direct3D12 ? rhi::NativeSubmissionTimeline::D3D12Fence
+                                              : rhi::NativeSubmissionTimeline::MetalSharedEvent;
+    Require(owned_graph && device->Capabilities().native_submission_timeline_enabled &&
+                device->Capabilities().native_submission_timeline == expected,
+            "GPU-driven consumer requires exact actual native timeline source");
+  }
   GPUSceneReferenceSnapshot scene;
   scene.objects = {Object(8, {0, 0, 0.2F}, 0.05F, 8, 2),  Object(2, {0.2F, 0, 0.2F}, 0.05F, 8, 2),
                    Object(7, {0, 0, 0.8F}, 0.05F, 3, 1),  Object(4, {2, 0, 0.2F}, 0.05F, 5, 0),
@@ -423,13 +434,21 @@ void TestNativeComputeOnBackend(rhi::Backend backend, std::string_view label,
        {}});
   graph.Compile();
   if (owned_graph) {
-    auto execution = graph.ExecuteDeferred(*device);
+    renderer::RenderGraph::ExecutionOptions execution_options;
+    if (gpu_ordered)
+      execution_options.dependency_completion =
+          renderer::RenderGraph::DependencyCompletion::GpuOrdered;
+    auto execution = graph.ExecuteDeferred(*device, execution_options);
     Require(graph.GetStatistics().submitted_pass_count == 3 &&
-                graph.GetStatistics().completed_pass_count == 2 &&
-                graph.GetStatistics().deferred_pass_count == 1 &&
+                graph.GetStatistics().completed_pass_count == (gpu_ordered ? 0U : 2U) &&
+                graph.GetStatistics().deferred_pass_count == (gpu_ordered ? 3U : 1U) &&
                 device->Diagnostics().owned_deferred_submissions == 3 &&
                 device->Diagnostics().synchronous_submission_waits == 0,
             "actual compute/recompute/indirect graph used owned completion cohorts");
+    if (gpu_ordered)
+      Require(device->Capabilities().gpu_ordered_owned_dependencies &&
+                  device->Diagnostics().native_timeline_wait_requests == 0,
+              "GPU ordered compute/indirect graph performed implicit CPU timeline wait");
     execution.Wait();
     Require(device->Diagnostics().owned_deferred_retirements == 3 &&
                 device->Diagnostics().owned_deferred_pending == 0,
@@ -471,6 +490,12 @@ void TestNativeComputeOnBackend(rhi::Backend backend, std::string_view label,
   Require(device->Diagnostics().indirect_draw_calls == 1,
           std::string(label) +
               " RenderGraph graphics pass consumes the compute stage before indirect drawing");
+  if (timeline) {
+    const auto observed = device->Diagnostics();
+    Require(observed.native_timeline_signals >= 3 && observed.native_timeline_queries > 0 &&
+                observed.native_timeline_wait_requests > 0,
+            "actual compute-to-indirect consumer uses native timeline signal/query/wait");
+  }
   device->DestroyTexture(target);
   device->DestroyPipeline(graphics_pipeline);
   device->DestroyPipeline(pipeline);
@@ -478,20 +503,31 @@ void TestNativeComputeOnBackend(rhi::Backend backend, std::string_view label,
   device->DestroyBuffer(indirect);
   device->DestroyBuffer(visible);
   device->DestroyBuffer(input);
-  if (owned_graph)
+  if (gpu_ordered)
+    std::cout << "GRAPH_GPU_ORDERED_GPU_DRIVEN passes=3 dispatches=2 indirect=1 cpu_oracle=1 "
+                 "raw_waw=1 logical_handoff=1 no_production_readback=1 no_prefix_wait=1\n";
+  else if (timeline)
+    std::cout << "GRAPH_NATIVE_TIMELINE_GPU_DRIVEN passes=3 dispatches=2 indirect=1 cpu_oracle=1 "
+                 "raw_waw=1 logical_handoff=1 no_production_readback=1 no_submit_wait=1 "
+                 "native_timeline=1\n";
+  else if (owned_graph)
     std::cout << "GRAPH_OWNED_GPU_DRIVEN passes=3 dispatches=2 indirect=1 cpu_oracle=1 raw_waw=1 "
                  "logical_handoff=1 no_production_readback=1 no_submit_wait=1\n";
 }
 } // namespace
 int main(int argc, char **argv) {
-  if (argc == 2 && std::string_view(argv[1]) == "--owned-graph") {
+  if (argc == 2 && (std::string_view(argv[1]) == "--owned-graph" ||
+                    std::string_view(argv[1]) == "--timeline-graph" ||
+                    std::string_view(argv[1]) == "--ordered-graph")) {
+    const bool timeline = std::string_view(argv[1]) != "--owned-graph";
+    const bool gpu_ordered = std::string_view(argv[1]) == "--ordered-graph";
     try {
 #if defined(_WIN32)
-      TestNativeComputeOnBackend(rhi::Backend::Direct3D12, "D3D12", true);
+      TestNativeComputeOnBackend(rhi::Backend::Direct3D12, "D3D12", true, timeline, gpu_ordered);
 #elif defined(__APPLE__)
-      TestNativeComputeOnBackend(rhi::Backend::Metal, "Metal", true);
+      TestNativeComputeOnBackend(rhi::Backend::Metal, "Metal", true, timeline, gpu_ordered);
 #else
-      TestNativeComputeOnBackend(rhi::Backend::Vulkan, "Vulkan", true);
+      TestNativeComputeOnBackend(rhi::Backend::Vulkan, "Vulkan", true, timeline, gpu_ordered);
 #endif
     } catch (const std::exception &error) {
       std::cerr << error.what() << '\n';

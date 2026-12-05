@@ -47,6 +47,8 @@ std::unique_ptr<Device> CreateDeviceWithOptions(Backend backend,
   }
   if (options.enable_d3d12_preview_runtime && backend != Backend::Direct3D12)
     throw std::invalid_argument("preview runtime is D3D12-only");
+  if (options.enable_native_submission_timeline && backend == Backend::Null)
+    throw std::invalid_argument("native submission timelines require a native backend");
   const auto create = [&]() -> std::unique_ptr<Device> {
     switch (backend) {
     case Backend::Null:
@@ -62,6 +64,8 @@ std::unique_ptr<Device> CreateDeviceWithOptions(Backend backend,
   };
   auto device = create();
   const auto caps = device->Capabilities();
+  if (options.enable_native_submission_timeline && !caps.native_submission_timeline_enabled)
+    throw std::runtime_error("requested native submission timeline is unavailable");
   constexpr std::array names{"Null", "Direct3D12", "Vulkan", "Metal"};
   core::SetDiagnosticMetadata("renderer.backend", names[static_cast<unsigned>(backend)]);
   core::SetDiagnosticMetadata("gpu.vendor_id", caps.vendor_id);

@@ -706,3 +706,95 @@ executions at `0669544a` in [manual Action 47415352226](https://github.com/jimle
 skips/failures/errors. The [source-bound receipt](../../Tests/Hardening/deferred-rendergraph-native-acceptance-2026-12-04.json) retains ten successful
 jobs,17 selected input hashes and independently verified artifact/native/model identities. Full feature admission, multiple native queues/families,
 aliasing, physical/Metal-device execution, performance and full V2-GFX gates remain open.
+
+
+### Native submission timeline completion
+
+ExecuteDeferred and its move-only completion owner use Device's existing submission values when the
+new explicit native completion mode is requested. Vulkan timeline semaphore/D3D12 queue fence/Metal
+shared event are backend authorities, without another RenderGraph counter/fence or resource owner.
+Prior cohorts still explicitly wait before successor callbacks; the final cohort remains device-owned
+until collection. Native strict admission preserves validation refusal and does not enable broad
+parallel/multi-queue features. Borrowed resources and coordinator serialization retain the existing
+[RHI contract](../RHI/README.md#opt-in-native-submission-completion-timelines).
+
+[Actual reference pixel/lifetime validation](../../Tests/Renderer/native-timeline-validation.md) is
+accepted ✅ at `a827acae` in [manual Action 47488982421](https://github.com/jimlee1972/Nexora/actions/runs/47488982421):520 required executions
+(372 regular plus148 focused), zero selected skips/failures/errors. Four actual native Vulkan/DX12
+software profiles and two macOS compilation/offline profiles were independently verified; see the
+[source-bound receipt](../../Tests/Hardening/native-submission-timeline-native-acceptance-2026-12-05.json). Physical/Metal-device and full GFX gates remain open.
+
+## GPU ordered deferred dependencies
+
+`ExecutionOptions::dependency_completion = GpuOrdered` explicitly changes callback semantics:
+callbacks record commands only; they must not consume CPU-visible GPU results, read back, wait,
+mutate/destroy referenced assets or reenter submission. All recording jobs still join before ordered
+coordinator submission. The appended RHI `gpu_ordered_owned_dependencies` capability guarantees
+Graphics/Compute lists share one ordered native queue and accepted resource state is visible to the
+next recording list. Vulkan, D3D12 and Metal expose it only with owned submission enabled. Logical
+Compute/Graphics barriers still execute; this does not establish distinct native queues.
+
+Admission requires ExecuteDeferred, enabled owned submission, that capability, Graphics/Compute
+passes only, and at most64 passes. Invalid/unavailable modes refuse before allocation. A graph's
+accepted lists plus other pending device work share the existing64 slots: capacity pressure may
+refuse submission, with normal error drain; no successful execution inserts capacity waits or falls
+back synchronously. Every accepted pass is deferred in statistics. Pre-cancellation does no work;
+late cancellation/error joins workers and drains accepted prefixes before releasing transients.
+There is no rollback of already submitted GPU writes. The final execution owner retains the entire
+graph's transients until final completion and command collection; Collect is nonblocking, explicit
+Wait/destruction retains existing drain/quarantine semantics. The healthy device and all borrowed
+assets must outlive it. No pool/facade, callback or graph object is retained.
+
+Default CpuWait keeps completion-before-dependent-callback behavior; synchronous Execute and
+external-owner execution keep their contracts. This C++ options/capabilities change requires module
+rebuilds; stable C ABI, module dependencies and SDKs are unchanged. Source-bound model, native pixel
+and compute-to-indirect [validation](../../Tests/Renderer/gpu-ordered-graph-validation.md) passed ✅536 required executions at `353a296d` in
+[manual Action 47491653160](https://github.com/jimlee1972/Nexora/actions/runs/47491653160),374 regular plus162 focused, zero selected skips/failures/errors.
+Four actual Vulkan/lavapipe and DX12/WARP profiles and two macOS compilation/offline profiles passed;
+the [source-bound receipt](../../Tests/Hardening/gpu-ordered-graph-native-acceptance-2026-12-05.json) retains ten verified ZIP/source/recipe/
+JUnit/SDK/shader/proof identities and106 selected canonical hashes (17 shared inputs). Separate queues/families/GPU waits, aliasing, allocator/texture
+pooling, full parallel/performance and physical/Metal device acceptance remain open.
+
+## Completion-aware transient texture pool
+
+`ExecutionOptions::transient_pool` optionally borrows a `RenderGraphTexturePool` for ExecuteDeferred
+on that pool's exact device. The facade and execution completion methods are caller-serialized on
+the pool's construction thread. The healthy device outlives both facade and every pending execution
+lease. The facade is noncopyable/nonmovable; executions retain shared private state, not the facade,
+graph or callbacks. Pool teardown closes acquisition and destroys only idle textures without waiting;
+completed leases returning later are destroyed. Wrong-thread operations refuse before native work;
+violating destructor thread ownership pins native leases rather than draining them off-thread.
+
+Limits are1..64 textures and1..256MiB logical texel bytes (default64 textures/64MiB). This counts
+width*height*4, excludes native heap alignment/driver storage, and makes no VRAM-budget claim.
+Only Undefined-initial RGBA8/BGRA8, nonzero dimensions up to16384, are pooled. Exact width/height/
+format matches; debug names are allocation hints and do not affect reuse. First use must be a
+Graphics RenderTarget write that replaces previous contents; later declared states/queues are saved.
+Execution-local first barriers start from the saved physical state/queue. Compiled plans stay
+immutable. Callbacks must declare all resource state changes and leave the final declared state.
+Pool-owned handles are borrowed only inside callbacks: do not import, retain, mutate or destroy them.
+Same-pool imports are explicitly refused. An unused transient consumes no allocation or lease.
+
+Completion polling alone never returns a lease, even on fast GPUs. The execution owner must collect
+completed command objects before returning all graph leases. Pending and quarantined entries remain
+charged and cannot be reused or trimmed. Hits avoid native allocation; misses may allocate normally.
+Capacity pressure refuses without eviction, waiting or synchronous fallback. Explicit Trim destroys
+only idle entries, commits accounting after successful native destruction and permits retry. No
+allocation-free/realtime guarantee is made for graph execution, allocation or native destruction.
+
+Successful complete graphs return reusable final states. Recording/allocation/cancellation/submission
+failures retain existing join/drain behavior and discard acquired textures after a healthy drain,
+never cache uncertain states. If completion wait and fallback drain both fail, leases remain pinned
+and counted as quarantined until native device-loss teardown; this API offers no recovery/reuse of
+such entries. Failed native destruction retains the lease/accounting for owner retry. GPU writes
+already accepted are not rolled back. Collect/Wait/move/destruction retain their established owner
+lifetime; default null pool, synchronous Execute and both dependency modes preserve behavior.
+
+No SDK/module/dependency/stable C ABI changes; C++ modules must rebuild for the appended options and
+new exported class. [Model/native validation](../../Tests/Renderer/texture-pool-validation.md) passed ✅548 required executions at `7ad04fb7` in
+[manual Action 47494490358](https://github.com/jimlee1972/Nexora/actions/runs/47494490358),376 regular plus172 focused, zero selected skips/failures/errors.
+Four actual Vulkan/lavapipe and DX12/WARP profiles and two macOS compilation/offline profiles passed;
+the [source-bound receipt](../../Tests/Hardening/texture-pool-native-acceptance-2026-12-05.json) retains ten verified ZIP/source/recipe/
+JUnit/SDK/shader/proof identities and106 selected canonical hashes (17 shared inputs). This is compatible-object reuse after completion,
+with no heap aliasing, concurrent shared images, separate Queue/family/GPU waits or full GFX,
+physical/Metal GPU/performance acceptance.
