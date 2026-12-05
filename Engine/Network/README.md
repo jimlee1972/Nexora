@@ -768,6 +768,15 @@ Generic reflected components, separate GameWorld application and renderer-free h
 
 The optional [replicated pose presentation timeline](../NetworkIntegration/README.md#replicated-pose-presentation-interpolation)
 adds copied bounded actual World captures and latest-lifetime lerp/SLERP sampling above the client
-transform owner. [Validation](../../Tests/Runtime/replicated-interpolation-validation.md) is pending
-manual cloud acceptance; Network acquires no Runtime or presentation dependency. Source authority
+transform owner. [Validation](../../Tests/Runtime/replicated-interpolation-validation.md) passed ✅902 required executions at `95a452bb` in
+[manual Action 47571040079](https://github.com/jimlee1972/Nexora/actions/runs/47571040079) (648 regular+254 focused), zero selected skips/failures/errors.
+Both Linux client link profiles passed actual World capture, analytic lerp/shortest-arc SLERP,
+latest generation/local lifetime, re-entry/mirror snap, clamp/no extrapolation, epoch/time/MAX and
+owning/allocation rollback cases; independent Python math process and real UDP/DTLS/two-process
+World/capture/midpoint references retained authority/generation/typed retry/opaque/loss/backpressure/
+old epoch/MTU assertions. All four regular profiles proved eight configured2-bridge-source/14-Network-
+source/stripping/no-reverse graphs. Ten ZIP identities and284 canonical hashes(82 interpolation
+inputs), plus five controls and selected OpenSSL identities, independently checked in the
+[source-bound receipt](../../Tests/Hardening/replicated-interpolation-native-acceptance-2026-12-05.json). Headless and focused Windows/macOS scopes remain separate.
+Network acquires no Runtime or presentation dependency. Source authority
 is not rewound and extrapolation/historical rollback/render-device acceptance remain separate.
