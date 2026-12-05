@@ -633,8 +633,14 @@ scheduled interval, oldest ID, queued versus in-flight count, peaks, samples, AC
 Close releases queued/flight state and retains historical values. At an exhausted terminal clock,
 continued progress needs a fresh transport/clock namespace.
 
-[Adaptive validation](../../Tests/Network/datagram-congestion-validation.md) is pending manually
-initiated cloud acceptance. This bounded reliable control does not provide TCP/QUIC interoperability,
+[Adaptive validation](../../Tests/Network/datagram-congestion-validation.md) passed ✅830 required
+executions at `e46e32bd` in [manual Action 47558222342](https://github.com/jimlee1972/Nexora/actions/runs/47558222342) (576 regular+254 focused),
+zero selected skips/failures/errors. All four Linux link profiles passed independent exact state/
+wire/rational/big-integer process references and real paced UDP/DTLS/two-peer snapshot recovery,
+loss/Karn/RTT/window/epoch and Data interval witnesses. Eight14-source configured graphs, ten ZIP
+identities and254 canonical hashes(48 adaptive inputs), plus five controls and selected OpenSSL
+identities, were independently checked in the [source-bound receipt](../../Tests/Hardening/datagram-congestion-native-acceptance-2026-12-05.json).
+Focused Windows/macOS scopes are separate. This bounded reliable control does not provide TCP/QUIC interoperability,
 fast retransmit, ECN, unreliable traffic fairness, total-egress limits, cross-peer fairness or a
 realtime delivery guarantee. DTLS record/IP/UDP overhead and handshake traffic remain additional.
 Other-platform/physical/production/full networking gates remain open.

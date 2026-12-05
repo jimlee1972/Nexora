@@ -3430,10 +3430,16 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > physical/full networking remain open.
 
 
-> **Optional adaptive reliable datagram control — cloud acceptance pending:**
-> Explicit new factory/interface adds bounded ACK-driven windows, fixed-point RTT/Karn estimates,
-> captured oldest timers, accepted-retry backoff and recovery drain; old factory/layout/base vtable/
-> wire/module/SDK remain unchanged. Actual socket traces, independent rational/process references,
-> paced UDP/DTLS/two-process snapshot recovery and all previous gates are registered in four Linux
-> profiles. [Validation](../../Tests/Network/datagram-congestion-validation.md) awaits the authorized
-> manual cloud run. No physical/production/full networking acceptance is claimed.
+> **✅ Optional adaptive reliable datagram control — Linux cloud reference accepted:**
+> Explicit new factory/interface adds bounded ACK-driven windows, fixed-point RTT/Karn estimation,
+> captured oldest timers, accepted-retry backoff and recovery drain. Existing factory/options
+> layout/base vtable/wires/module/SDK remain unchanged; static Data pacing composes independently.
+> [Validation](../../Tests/Network/datagram-congestion-validation.md) passed830 required executions
+> at `e46e32bd` in [manual Action 47558222342](https://github.com/jimlee1972/Nexora/actions/runs/47558222342) (576 regular+254 focused),
+> zero selected skips/failures/errors. All four Linux link profiles passed exact socket state/wire/
+> rational/big-integer process references, boundaries/clock/MAX/selective ACK and real paced UDP/
+> DTLS/two-peer snapshot NRR/full recovery/foreign/abandon/late ACK/epoch/loss/Karn/RTT/window cases,
+> with every-contiguous-interval Data witnesses. Eight14-source graphs, ten artifacts and254
+> canonical hashes(48 adaptive inputs), plus five controls and selected OpenSSL manifest/file/header
+> identities, independently verified. Focused Windows/macOS scopes are separate. Fast retransmit/
+> ECN/unreliable fairness/total-egress/production/platform/physical/full networking remain open.
