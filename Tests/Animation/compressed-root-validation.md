@@ -7,7 +7,8 @@ Native acceptance is pending.
   endpoints, joint-zero selection, source/copy/move independence, stationary one-frame clips,
   4096 frames, 512 joints and the complete 1,048,576-sample source budget, both duration edges,
   one-million-cycle seams, transactional refusals, float displacement overflow, and the existing
-  translation-warp consumer. Required in both client/headless link modes.
+  translation-warp consumer. Required in both client link modes; headless retains its existing
+  Animation/bridge stripping and configured graph proofs.
 - `runtime.v2_m8_compressed_root_character` compares 2048 actual physics/motor/playback ticks with
   an independently supplied existing separate-track catalog. It covers clip switching/restart,
   inertial interruption, looping/nonlooping, incoming events, streamed holds, yaw, source/catalog

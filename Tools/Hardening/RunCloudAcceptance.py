@@ -68,10 +68,10 @@ def run(args):
         additive_character = proof('runtime.v2_m8_additive_pose_layers', 'ADDITIVE_CHARACTER')
         require(all(additive_character.get(k) == 1 for k in ['palette','actual_motor','root_once','inertia_interrupt',
                 'streaming_hold','rollback','same_tick','replay360']), 'incomplete actual additive character/motor/history proof')
-    compressed_root = proof('animation.v2_m8_compressed_root_translation', 'ANIMATION_COMPRESSED_ROOT')
-    require(compressed_root == {'keys4096': 1, 'max_samples': 1, 'one_frame': 1, 'joint_zero': 1, 'quantized': 1, 'loops': 1, 'ownership': 1, 'rollback': 1, 'overflow': 1, 'replay2048': 1, 'warp_consumer': 1}, 'incomplete actual compressed root extraction/reference/limits proof')
-    compressed_root_character = None
+    compressed_root = compressed_root_character = None
     if args.profile == 'client':
+        compressed_root = proof('animation.v2_m8_compressed_root_translation', 'ANIMATION_COMPRESSED_ROOT')
+        require(compressed_root == {'keys4096': 1, 'one_frame': 1, 'joint_zero': 1, 'quantized': 1, 'loops': 1, 'ownership': 1, 'rollback': 1, 'overflow': 1, 'replay2048': 1, 'max_samples': 1, 'warp_consumer': 1}, 'incomplete actual compressed root extraction/reference/limits proof')
         compressed_root_character = proof('runtime.v2_m8_compressed_root_character', 'CHARACTER_COMPRESSED_ROOT')
         require(compressed_root_character == {'replay2048': 1, 'extracted': 1, 'actual_motor': 1, 'root_once': 1, 'yaw': 1, 'events': 1, 'interruption': 1, 'streaming_hold': 1, 'collision': 1, 'ownership': 1, 'clone': 1, 'rollback': 1, 'same_tick': 1, 'seek': 1, 'one_frame': 1, 'default_off': 1, 'state_machine': 1}, 'incomplete actual compressed-root character motor/history/failure proof')
     authored_graph=proof('build.animation_profiles','ANIMATION_AUTHORED_PROFILES')
@@ -357,8 +357,8 @@ def run(args):
                        'Engine/RuntimeTextLayout/include/Nexora/RuntimeTextLayout/Editor.h','Engine/RuntimeTextLayout/src/Editor.cpp',
                        'Engine/RuntimeTextLayout/CMakeLists.txt','Tests/RuntimeTextLayout/EditingTests.cpp',
                        'Tests/RuntimeTextLayout/CMakeLists.txt','Tools/Build/VerifyRuntimeTextLayoutProfiles.py']}},
-                'compressed_root_translation': {'model':compressed_root,'character':compressed_root_character,
-                   'native_cpu_executed':True,'character_cpu_executed':args.profile=='client',
+                'compressed_root_translation': {'graph':authored_graph,'model':compressed_root,'character':compressed_root_character,
+                   'native_cpu_executed':args.profile=='client','character_cpu_executed':args.profile=='client',
                    'physical_accepted':False,'full_m8_accepted':False,
                    'source_sha256': {path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in ['Engine/Animation/include/Nexora/Animation/Pose.h', 'Engine/Animation/src/Pose.cpp', 'Engine/Animation/include/Nexora/Animation/RootTranslationTrack.h', 'Engine/Animation/src/RootTranslationTrack.cpp', 'Engine/Animation/include/Nexora/Animation/RootTranslationWarp.h', 'Engine/Animation/src/RootTranslationWarp.cpp', 'Engine/Animation/CMakeLists.txt', 'Engine/AnimationIntegration/include/Nexora/AnimationIntegration/AuthoredCharacterPlayer.h', 'Engine/AnimationIntegration/src/AuthoredCharacterPlayer.cpp', 'Engine/AnimationIntegration/include/Nexora/AnimationIntegration/AuthoredCharacterStateMachine.h', 'Engine/AnimationIntegration/src/AuthoredCharacterStateMachine.cpp', 'Engine/AnimationIntegration/CMakeLists.txt', 'Tests/Animation/CompressedRootTranslationTests.cpp', 'Tests/Animation/CMakeLists.txt', 'Tests/Runtime/CompressedRootCharacterTests.cpp', 'Tests/Runtime/CMakeLists.txt', 'Tools/Build/VerifyAnimationProfiles.py', 'Tools/Hardening/RunCloudAcceptance.py', 'Tools/Hardening/CloudAcceptance.json', 'Config/Modules/modules.json']}},
                 'authored_layers': {'graph':layer_graph,'model':layer_model,'limits':layer_limits,
