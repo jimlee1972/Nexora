@@ -785,4 +785,14 @@ The optional [authoritative transform capture](../NetworkIntegration/README.md#a
 resolves real Runtime scene poses through ServerEntityMap and explicit local candidates before the
 existing complete Interest/NEV1 selection. It does not mutate or allocate network identities, infer
 interest coordinates, own scheduling or add a Runtime dependency to Network.
-[Validation](../../Tests/Runtime/replicated-capture-validation.md) is pending manual cloud acceptance.
+[Validation](../../Tests/Runtime/replicated-capture-validation.md) passed ✅916 required executions at `5549a8b7` in
+[manual Action 47573948211](https://github.com/jimlee1972/Nexora/actions/runs/47573948211) (662 regular+254 focused), zero selected skips/failures/errors.
+Both Linux client link profiles passed actual World/server map/hierarchy/scoped capture, canonical/
+owning/generation/re-entry/empty and remote World/presentation references, source/mapping/scene/
+candidate/selected/typed/byte/provider/MAX bounds and complete allocation rollback. Independent
+Python affine/rotation/mirror IEEE754 process references and real UDP/DTLS/two-process source World
+capture to remote World/midpoint retained typed/opaque/generation/stale/retry/loss/backpressure/
+epoch/MTU assertions. All four regular profiles proved eight configured2-bridge-source/14-Network-
+source/stripping/no-reverse graphs. Ten ZIP identities and290 canonical hashes(88 capture inputs),
+plus five controls and selected OpenSSL identities, independently checked in the
+[source-bound receipt](../../Tests/Hardening/replicated-capture-native-acceptance-2026-12-05.json). Headless/focused Windows/macOS scopes remain separate.
