@@ -126,6 +126,9 @@ bool AuthoredCharacterPlayer::Bind(std::uint64_t generation, std::uint64_t skele
     if (!clip.id || !std::isfinite(clip.duration) || clip.duration < 1e-6 ||
         clip.duration > 86400 || clip.poses.JointCount() != parents.size() ||
         !clip.poses.FrameCount() || (clip.root && clip.root->Duration() != clip.duration) ||
+        (clip.root_source != AuthoredRootSource::SeparateTrack &&
+         clip.root_source != AuthoredRootSource::CompressedPoseTranslation) ||
+        (clip.root_source == AuthoredRootSource::CompressedPoseTranslation && clip.root) ||
         (clip.events &&
          (clip.events->Duration() != clip.duration || clip.events->Looping() != clip.looping)))
       return false;
@@ -148,6 +151,14 @@ bool AuthoredCharacterPlayer::Bind(std::uint64_t generation, std::uint64_t skele
   if (std::ranges::adjacent_find(catalog->clips, {}, &AuthoredCharacterClip::id) !=
       catalog->clips.end())
     return false;
+  for (auto &clip : catalog->clips) {
+    if (clip.root_source != AuthoredRootSource::CompressedPoseTranslation)
+      continue;
+    RootTranslationTrack root;
+    if (!root.BuildFromPoseStorage(clip.duration, clip.poses))
+      return false;
+    clip.root = std::move(root);
+  }
   std::vector<AdditivePoseLayer> additive;
   for (const auto &layer : layers) {
     if (!std::isfinite(layer.duration) || layer.duration < 1e-6 || layer.duration > 86400 ||

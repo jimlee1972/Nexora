@@ -3,6 +3,11 @@ add_test(NAME build.animation_profiles
   COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/Tools/Build/VerifyAnimationProfiles.py"
     --root "${PROJECT_SOURCE_DIR}" --cmake "${CMAKE_COMMAND}")
 if(NEXORA_ENABLE_ANIMATION_V2)
+  add_executable(NexoraCompressedRootTranslationTests CompressedRootTranslationTests.cpp)
+  target_link_libraries(NexoraCompressedRootTranslationTests PRIVATE Nexora::Animation)
+  nexora_apply_defaults(NexoraCompressedRootTranslationTests)
+  add_test(NAME animation.v2_m8_compressed_root_translation COMMAND NexoraCompressedRootTranslationTests)
+  set_tests_properties(animation.v2_m8_compressed_root_translation PROPERTIES TIMEOUT 120)
   add_executable(NexoraAdditivePoseTests AdditivePoseTests.cpp)
   target_link_libraries(NexoraAdditivePoseTests PRIVATE Nexora::Animation)
   nexora_apply_defaults(NexoraAdditivePoseTests)

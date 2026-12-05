@@ -107,7 +107,7 @@ requires a strictly increasing nonzero catalog generation and copies1..64 unique
 compressed clips sharing the bound1..512 joint order. Aggregate samples are at most1,048,576;
 aggregate authored event keys are at most65,536. Clip durations are finite1e-6..86400 seconds.
 Optional root/event tracks must match that exact duration; event looping must also match. Missing
-root means zero displacement and missing events means an empty packet. Skeleton identity, units,
+root under the default SeparateTrack source means zero displacement; missing events means an empty packet. Skeleton identity, units,
 hierarchy/inverse-bind correctness and pose/root/event correspondence remain authoring assertions.
 Invalid Bind preserves the entire old playback; allocation exceptions propagate before publication.
 
@@ -319,3 +319,33 @@ exact1,024-cycle crossings, global ordering/reentry/gates, quota/layer retry and
 state/root/pose replay passed both clients. This adds no module,
 feature, dependency, stable C ABI, normalized recurring phase window, hierarchical graph, general
 blend tree or compiler/cook/editor/device/full-animation acceptance.
+
+
+## Explicit compressed root source for authored playback
+
+`AuthoredCharacterClip::root_source` defaults to SeparateTrack, preserving optional authored root
+curves and in-place playback when no curve is supplied. Explicit CompressedPoseTranslation requires
+`root=nullopt`; unknown source values and two simultaneously supplied root authorities refuse Bind.
+The player's candidate immutable catalog derives a private joint-zero translation track through
+Animation's BuildFromPoseStorage at Bind, after ordinary pose/hierarchy/duration/budget checks.
+Failed extraction/catalog admission leaves the previous generation, clocks, motor, history, events,
+layers and accepted tick unchanged; allocations propagate before publication. The source option
+is not an implicit fallback for a missing/malformed authored curve.
+
+Derived tracks use the same duration as compressed visual sampling and are owned/shared with the
+immutable catalog, so caller bytes and original players may die while clones keep working. Existing
+sample and clip limits bound preparation; extraction decodes the admitted frames/joints synchronously
+and may allocate. The frame source field changes the C++ clip layout; rebuild consumers. No stable
+C ABI, cooked format, module, dependency, feature option or SDK is added.
+
+Tick still samples only the incoming accepted root/event interval, yaw-rotates displacement once
+and submits it through the real CharacterMotor/controller. Collision may block movement without
+replaying its error. Visual root translation stays locked in place, inertial correction and additive
+layers gain no root authority, and no root rotation is extracted. Streaming holds freeze source
+time, position/history and events without catch-up; seek/restart/reset retain zero-time bootstrap
+and strict accepted ticks. Typed state machines reuse the same player catalog rather than extracting
+again per frame. Motor/palette/event refusal remains transactional and same-tick retry is supported.
+
+[Compressed-root native/character validation](../../Tests/Animation/compressed-root-validation.md)
+is authored; manual acceptance is pending. Rotational/production Motion Warping, reverse playback,
+authoring/cook, GPU root extraction, physical/performance and full V2-M8 remain open.

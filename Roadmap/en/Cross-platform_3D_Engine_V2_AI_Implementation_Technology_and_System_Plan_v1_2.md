@@ -3213,3 +3213,15 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > 2 Vulkan profiles explicitly refused unavailable queues (availability only); two macOS compile/offline profiles passed.
 > Ten artifact identities and 111 canonical source hashes (19 animation inputs) independently verified. No SDK/module/ABI change or unordered
 > overlap, distinct-family/copy/texture Compute, physical/Metal GPU/performance/full M8/GFX closure.
+
+
+> **Compressed root translation and authored character binding — implemented, native acceptance pending:**
+> Explicit BuildFromPoseStorage extracts joint-zero quantized endpoint keys into the existing owned
+> translation track, including stationary one-frame clips. Authored clip source selection defaults
+> to SeparateTrack; explicit compressed extraction rejects ambiguous/unknown authority and stages
+> derived immutable tracks at Bind. Tick retains one actual motor/controller, yaw, in-place visuals,
+> incoming events, inertial history, streaming holds and same-tick rollback; state machines/clones
+> reuse the catalog. [Validation](../../Tests/Animation/compressed-root-validation.md) requires actual
+> quantized-byte and 2048-interval references, maximum samples, warp consumption and 2048 actual
+> character/physics ticks. No new SDK/module/dependency/stable ABI/format; root rotation, reverse/GPU,
+> production cook/warping, physical/performance and full V2-M8 remain open.

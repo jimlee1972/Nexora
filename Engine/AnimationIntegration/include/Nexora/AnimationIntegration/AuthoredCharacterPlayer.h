@@ -11,6 +11,7 @@
 #include <vector>
 
 namespace nexora::animation::integration {
+enum class AuthoredRootSource : std::uint8_t { SeparateTrack, CompressedPoseTranslation };
 struct AuthoredCharacterClip final {
   std::uint64_t id{};
   double duration{};
@@ -18,6 +19,9 @@ struct AuthoredCharacterClip final {
   AnimationPoseStorage poses;
   std::optional<RootTranslationTrack> root;
   std::optional<ClipEventTrack> events;
+  // Default missing separate track stays in place. Compressed extraction requires root=nullopt;
+  // the immutable catalog derives its own joint-zero translation track during successful Bind.
+  AuthoredRootSource root_source{AuthoredRootSource::SeparateTrack};
 };
 struct AuthoredClipCommand final {
   std::uint64_t clip{};
