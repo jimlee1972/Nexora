@@ -1455,3 +1455,29 @@ dependency and dispatches no gameplay callback. The
 [268-execution event gate](../../Tests/Animation/clip-events-validation.md) passed ✅ at `19de0903`
 in [manual Action 47396559981](https://github.com/jimlee1972/Nexora/actions/runs/47396559981), zero selected skips/failures/errors. Production
 state/graph/dispatcher/cook/catalogs, devices and full V2-M8 remain open.
+
+## Transactional text range replacement and IME
+
+TextEditBuffer's additive ReplaceRange/BeginCompositionRange index original **codepoints** and
+admit an explicit1..64 recent-undo limit (default32). ReplaceRange validates both ends and UTF8,
+stages replacement plus bounded history, then publishes together. An unchanged replacement creates
+no record but may trim prior history to the admitted bound. Range composition reserves selected
+source bytes without modifying committed text; updates only change validated preedit, Commit
+replaces that range once with one undo record, and CancelComposition drops preedit without text/
+history changes. Undo and range edits refuse while composing, preventing stale composition ranges
+after history traversal. Composing/CompositionByteRange/UndoDepth are owning-thread diagnostics.
+
+The existing one-point BeginComposition remains insertion with its legacy uncapped history policy;
+no global byte/scalar/grapheme or font requirement is added here. Commit now prepares replacement
+text before recording undo, so allocation failure cannot leave an orphan undo record. Bounded
+history copies and every potentially throwing allocation precede publication; standard allocation
+exceptions propagate. Calls require external serialization; no callbacks/jobs/I/O are introduced.
+
+The optional higher-level [RuntimeTextLayout editor](../RuntimeTextLayout/README.md#grapheme-safe-editing-over-the-runtime-buffer)
+borrows this same buffer, enforces paragraph UTF8/grapheme/source identity and bounded edit policy,
+and stages text/caret/history together. Runtime has no ICU/layout dependency or reverse edge.
+Public C++ consumers must rebuild for the additive buffer layout; stable C ABI/serialized formats
+are unchanged. [Native range/paragraph/IME validation](../../Tests/RuntimeTextLayout/paragraph-editing-validation.md)
+passed ✅302 required executions at `1df33e3c` in [manual Action 47450762774](https://github.com/jimlee1972/Nexora/actions/runs/47450762774), zero selected skips/failures/errors,
+including the existing Input/UI/Localization regression in both clients. Full editing, actual
+OS IME/display/mobile and V2-M9 remain separate.

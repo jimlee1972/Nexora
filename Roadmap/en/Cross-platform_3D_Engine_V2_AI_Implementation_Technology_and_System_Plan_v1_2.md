@@ -2926,3 +2926,55 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > See [contract and validation](../../Tests/Runtime/authored-character-player-validation.md).
 > Automatic state conditions/graphs, marker/additive/retarget/GPU adapters, authoring/cook,
 > physical/performance and full V2-M8 remain open.
+
+
+> **✅ Typed automatic character states Linux reference accepted (2026-12-04):**
+> The existing optional bridge compiles numeric-ID states/transitions and Bool/Float/Int64/Trigger
+> conditions around the accepted authored player. Priority/ID ordering, one edge per ready boundary,
+> residency/nonloop completion gates and same-clip/self reentry retain actual pose/root/events/motor
+> authority. Trigger consumption and state publication commit only after whole tick success;
+> holds/bootstrap/failure preserve pending inputs and strict generation/tick/clone contracts.
+> Actual64/64/256/8 graph budgets, numeric extremes, rollback/collision and1,024-tick independent
+> state/explicit-player/root/event replay passed290 required cases at `ab8faf22` in manual
+> Action `47440406468`, zero selected skips/failures/errors. Four ZIP/source/recipe/JUnit/SDK/proof
+> identities, all twelve selected hashes and eight actual three-source bridge/stripping graphs were
+> independently verified. See [contract and validation](../../Tests/Runtime/authored-state-machine-validation.md).
+> Blend/hierarchical graphs, normalized exit phases, marker/additive/retarget/GPU/compiler/cook/editor,
+> physical/performance/non-Linux and full V1/V2 animation gates remain open.
+
+> **✅ Authored character masked layer clocks — Linux reference accepted:**
+> The existing optional player/state bridge owns up to16 compressed reference/mask layers with
+> independent loop/nonloop clocks, explicit active weights/restarts and authored composition order.
+> Layered incoming/prehistory sampling precedes visible inertial correction and CPU palettes; base
+> root/events retain one real motor authority. Holds/seek/reset/clone and palette/event/motor refusal
+> stage clocks/history/actor/state/Trigger commit together. Analytic TRS/quintic/matrix, actual wall,
+> same-tick recovery and1,024-step independent replay plus16/512/shared1,048,576 bounds passed.
+> Manual Action `47444105479` at `482f399a` passed all294 required cases, zero selected skips/
+> failures/errors. Four ZIP/source/recipe/JUnit/SDK/proof identities and15 selected hashes were
+> independently verified, including actual eight three-source bridge/stripping graphs. See
+> [contract and validation](../../Tests/Runtime/authored-character-layers-validation.md). GPU/marker/
+> general blend graph/cook/editor, devices/performance and full animation gates remain open.
+
+> **✅ Any-state interruption and normalized exit policy — Linux reference accepted:**
+> Explicit global/local edges share deterministic priority/ID order; global self-reentry is opt-in.
+> Prior ready-boundary exit gates use unwrapped source progress including entry offsets, preserving
+> multiple loop crossings up to1,024 cycles; nonloops clamp. Bootstrap/holds and transactional
+> Trigger/state/layer/player/motor publication retain existing contracts. Exact boundaries/wrap/
+> ordering/reentry/metadata, real quota/layer retry and1,024-step independent state/root/pose replay
+> passed296 required cases at `60206570` in manual Action `47446689290`, zero selected skips/
+> failures/errors. Four ZIP/source/recipe/JUnit/SDK/proof identities and15 selected hashes were
+> independently verified, including all eight state inputs and actual eight bridge graphs. See
+> [contract and validation](../../Tests/Runtime/animation-transition-policy-validation.md). Recurring
+> phase windows, hierarchy/general blend/cook/editor, devices and full animation gates remain open.
+
+> **✅ Runtime paragraph editing and IME bridge — Linux reference accepted:**
+> Existing optional RuntimeTextLayout borrows the Runtime TextEditBuffer for actual grapheme-safe
+> selection/replacement/backspace/delete and codepoint-range IME single-undo commit/cancel. Exact
+> paragraph source identity gates native bidi/ligature/wrapped hits; source/maps/caret/history stage
+> together. Existing one-point insertion/history and no Runtime ICU/reverse edge remain. Actual
+> fonts/Unicode/IME/stale-source/teardown,512-step independent edit replay and4096-byte/1024-scalar/
+> 64-history bounds passed302 required cases at `1df33e3c` in manual Action `47450762774`,
+> zero selected skips/failures/errors. Four ZIP/source/recipe/JUnit/SDK/font/proof identities and25
+> selected hashes were independently verified; allfour ten actual two-source layout graphs passed. See
+> [contract and validation](../../Tests/RuntimeTextLayout/paragraph-editing-validation.md). Visual
+> affinity/selection/preedit rendering, rich styles, OS IME/devices and full V2-M9 remain open.

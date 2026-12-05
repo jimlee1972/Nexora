@@ -7625,3 +7625,48 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 四組 ZIP／source／recipe／JUnit／SDK／proof 與九份來源雜湊均已獨立核對。詳見[契約與驗證](../../Tests/Runtime/authored-character-player-validation.md)。
 > 自動狀態條件／graph、marker／additive／retarget／GPU adapter、美術製作／cook、實機／效能
 > 與完整 V2-M8 維持未完成。
+
+
+> **✅ 具型別自動角色狀態 Linux 參考已驗收（2026-12-04）：**
+> 現有可選 bridge 在已驗收的 authored player 外編譯數字 ID 狀態／切換及 Bool／Float／Int64／
+> Trigger 條件。優先權／ID 排序、每個 ready 邊界最多一次切換、停留時間／非循環完成 gate、
+> 同 clip／self reentry 維持實際姿態／root／事件／motor 權責。僅完整 tick 成功才消耗 Trigger 並
+> 提交狀態；暫停／bootstrap／失敗保留待處理輸入與嚴格世代／tick／clone 契約。
+> 實際64／64／256／8 graph 上限、數值極值、回滾／碰撞與1,024 tick 獨立狀態／明確 player／
+> root／事件重播已於 `ab8faf22` 手動 Action `47440406468` 通過290項，零選定跳過／失敗／錯誤。
+> 四組 ZIP／source／recipe／JUnit／SDK／proof、十二份選定雜湊與八組實際三來源 bridge／裁切
+> graph 均已獨立核對。
+> 詳見[契約與驗證](../../Tests/Runtime/authored-state-machine-validation.md)。Blend／階層 graph、
+> normalized exit phase、marker／additive／retarget／GPU／compiler／cook／editor、實機／效能／
+> 非 Linux 與完整 V1／V2 動畫 gate 維持未完成。
+
+> **✅ 角色動畫遮罩加法層時鐘 — Linux 參考已驗收：**
+> 現有可選播放器／狀態機 bridge 擁有最多16個壓縮姿態／參考姿態／遮罩層，獨立循環／非循環時鐘、
+> 明確啟用權重／重啟及作者指定合成順序。分層目標與前史取樣先於視覺慣性修正及 CPU 骨骼矩陣；
+> 主動畫根運動／事件仍只經一次真實角色馬達。Hold／Seek／Reset／Clone，以及矩陣／事件配額／馬達
+> 拒絕皆共同暫存層時鐘、歷史、角色、狀態與 Trigger 提交。實際解析 TRS／五次曲線／矩陣、真實牆面、
+> 同 tick 重試及1,024步獨立重播，以及16層／512關節／共用1,048,576樣本界限均通過。
+> `482f399a` 手動 Action `47444105479` 通過全部294項，零選定跳過／失敗／錯誤。
+> 四組 ZIP／source／recipe／JUnit／SDK／proof、十五份選定雜湊與八組實際三來源 bridge／裁切
+> graph 均已獨立核對；見[契約與驗證](../../Tests/Runtime/authored-character-layers-validation.md)。
+> GPU／標記同步／完整混合圖／Cook／Editor、裝置／效能及完整動畫 gate 維持開放。
+
+> **✅ 全域狀態中斷與正規化退出政策 — Linux 參考已驗收：**
+> 明確全域／局部轉場共用確定性優先序／ID 排序，全域自我重入須明確啟用。退出 gate 於先前已接受的
+> ready 邊界，以包含進入偏移的未包裹來源進度判定，保留最多1,024循環的跨越；非循環於終點截停。
+> Bootstrap／Hold，以及 Trigger／狀態／加法層／播放器／馬達共同提交契約維持。實際精確邊界／
+> 跨循環／排序／重入／錯誤資料、真實配額／加法層重試及1,024步獨立狀態／根運動／姿態重播；
+> 已於 `60206570` 手動 Action `47446689290` 通過全部296項，零選定跳過／失敗／錯誤。
+> 四組 ZIP／source／recipe／JUnit／SDK／proof、十五份選定雜湊（含八份 state input）與實際
+> 八組 bridge／裁切 graph 均已獨立核對；見[契約與驗證](../../Tests/Runtime/animation-transition-policy-validation.md)。
+> 週期相位視窗、階層／完整混合圖／Cook／Editor、裝置與完整動畫 gate 維持開放。
+
+> **✅ Runtime 段落編輯與 IME bridge — Linux 參考已驗收：**
+> 現有可選 RuntimeTextLayout 借用 Runtime TextEditBuffer，整合字素安全的選取／替換／前後刪除，
+> 及 codepoint 範圍 IME 單次 undo 提交／取消。精確段落來源比對限制真實雙向／連字／換行點選；
+> 來源／邊界／游標／歷史共同暫存提交。保留單點插入／歷史與 Runtime 無 ICU／反向相依契約。
+> 實際真實字型／Unicode／IME／過期來源／解構、512步獨立編輯重播及4096 byte／1024 scalar／
+> 64筆歷史界限已於 `1df33e3c` 手動 Action `47450762774` 通過全部302項，零選定跳過／失敗／錯誤。
+> 四組 ZIP／source／recipe／JUnit／SDK／font／proof、二十五份選定雜湊與實際十組雙來源 layout
+> graph 均已獨立核對，見[契約與驗證](../../Tests/RuntimeTextLayout/paragraph-editing-validation.md)。
+> 視覺游標親和／選取與預編輯繪製、Rich Style、OS IME／裝置及完整 V2-M9 維持開放。

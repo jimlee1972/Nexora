@@ -1,5 +1,6 @@
 #include "Nexora/AnimationIntegration/AuthoredCharacterPlayer.h"
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <type_traits>
 #include <utility>
@@ -24,15 +25,67 @@ std::optional<std::vector<JointPose>> Sample(const AuthoredCharacterClip &clip, 
   return clip.poses.Sample((Phase(clip, seconds) / clip.duration) *
                            double(clip.poses.FrameCount() - 1));
 }
+struct LayerInfo final {
+  std::uint64_t id{};
+  double duration{};
+  bool looping{};
+  std::uint32_t frames{};
+};
+struct LayerState final {
+  double time{};
+  float weight{};
+  bool active{};
+};
 struct Catalog final {
   std::uint64_t generation{}, skeleton{};
   std::vector<AuthoredCharacterClip> clips;
+  std::vector<LayerInfo> layers;
+  AdditivePoseMixer mixer;
   AuthoredCharacterConfig config;
   const AuthoredCharacterClip *Find(std::uint64_t id) const {
     const auto found = std::ranges::lower_bound(clips, id, {}, &AuthoredCharacterClip::id);
     return found == clips.end() || found->id != id ? nullptr : &*found;
   }
 };
+double Phase(const LayerInfo &layer, double time) {
+  if (!layer.looping)
+    return std::clamp(time, 0.0, layer.duration);
+  double result = std::fmod(time, layer.duration);
+  if (result < 0)
+    result += layer.duration;
+  return result >= layer.duration ? 0 : result;
+}
+std::optional<std::vector<JointPose>> Target(const Catalog &catalog,
+                                             const AuthoredCharacterClip &clip, double time,
+                                             std::span<const LayerState> layers, double offset) {
+  auto base = Sample(clip, time);
+  if (!base)
+    return std::nullopt;
+  std::array<AdditivePoseSample, AuthoredCharacterPlayer::MaximumLayers> samples{};
+  std::size_t count = 0;
+  for (std::size_t i = 0; i < layers.size(); ++i) {
+    if (!layers[i].active)
+      continue;
+    const auto &info = catalog.layers[i];
+    samples[count++] = {
+        info.id, (Phase(info, layers[i].time + offset) / info.duration) * double(info.frames - 1),
+        layers[i].weight};
+  }
+  if (!count)
+    return base;
+  return catalog.mixer.Evaluate(catalog.skeleton, *base, std::span(samples).first(count));
+}
+std::vector<AuthoredLayerFrame> LayerFrames(const Catalog &catalog,
+                                            std::span<const LayerState> layers) {
+  std::vector<AuthoredLayerFrame> output;
+  for (std::size_t i = 0; i < layers.size(); ++i)
+    if (layers[i].active) {
+      const auto &info = catalog.layers[i];
+      output.push_back({info.id, layers[i].time, layers[i].weight,
+                        !info.looping && layers[i].time == info.duration});
+    }
+  return output;
+}
 static_assert(std::is_nothrow_copy_assignable_v<runtime::CharacterState>);
 static_assert(std::is_nothrow_move_constructible_v<AuthoredCharacterFrame>);
 } // namespace
@@ -44,6 +97,7 @@ struct AuthoredCharacterPlayer::Implementation final {
   std::optional<std::uint64_t> last_tick;
   std::uint64_t clip{};
   double time{}, history_seconds{};
+  std::vector<LayerState> layers;
 };
 AuthoredCharacterPlayer::AuthoredCharacterPlayer() = default;
 AuthoredCharacterPlayer::~AuthoredCharacterPlayer() = default;
@@ -60,11 +114,12 @@ bool AuthoredCharacterPlayer::Bind(std::uint64_t generation, std::uint64_t skele
                                    std::span<const std::int32_t> parents,
                                    std::span<const math::Matrix4> inverse_bind,
                                    std::span<const AuthoredCharacterClip> clips,
-                                   AuthoredCharacterConfig config, math::Vector3 root_translation) {
+                                   AuthoredCharacterConfig config, math::Vector3 root_translation,
+                                   std::span<const AuthoredCharacterLayer> layers) {
   if (!generation || generation <= Generation() || clips.empty() || clips.size() > MaximumClips ||
-      !std::isfinite(config.maximum_step_seconds) || config.maximum_step_seconds < 1e-6 ||
-      config.maximum_step_seconds > 1 || !config.maximum_events ||
-      config.maximum_events > ClipEventTrack::MaximumEvents)
+      layers.size() > MaximumLayers || !std::isfinite(config.maximum_step_seconds) ||
+      config.maximum_step_seconds < 1e-6 || config.maximum_step_seconds > 1 ||
+      !config.maximum_events || config.maximum_events > ClipEventTrack::MaximumEvents)
     return false;
   std::size_t samples = 0, keys = 0;
   for (const auto &clip : clips) {
@@ -93,6 +148,23 @@ bool AuthoredCharacterPlayer::Bind(std::uint64_t generation, std::uint64_t skele
   if (std::ranges::adjacent_find(catalog->clips, {}, &AuthoredCharacterClip::id) !=
       catalog->clips.end())
     return false;
+  std::vector<AdditivePoseLayer> additive;
+  for (const auto &layer : layers) {
+    if (!std::isfinite(layer.duration) || layer.duration < 1e-6 || layer.duration > 86400 ||
+        layer.additive.poses.JointCount() != parents.size())
+      return false;
+    const auto count =
+        std::size_t(layer.additive.poses.JointCount()) * layer.additive.poses.FrameCount();
+    if (count > MaximumSamples - samples)
+      return false;
+    samples += count;
+    additive.push_back(layer.additive);
+    catalog->layers.push_back(
+        {layer.additive.id, layer.duration, layer.looping, layer.additive.poses.FrameCount()});
+  }
+  if (!additive.empty() && !catalog->mixer.Bind(skeleton, additive))
+    return false;
+  next->layers.resize(layers.size());
   catalog->generation = generation;
   catalog->skeleton = skeleton;
   catalog->config = config;
@@ -104,6 +176,7 @@ bool AuthoredCharacterPlayer::Bind(std::uint64_t generation, std::uint64_t skele
 void AuthoredCharacterPlayer::Reset() noexcept {
   if (!implementation_)
     return;
+  std::ranges::fill(implementation_->layers, LayerState{});
   implementation_->pose.ResetHistory();
   implementation_->motor = {};
   implementation_->visible.reset();
@@ -116,6 +189,7 @@ bool AuthoredCharacterPlayer::Seek(double clip_seconds) {
   const auto *clip = implementation_->catalog->Find(implementation_->clip);
   if (!clip || !Time(*clip, clip_seconds))
     return false;
+  std::ranges::fill(implementation_->layers, LayerState{});
   implementation_->pose.ResetHistory();
   implementation_->motor = {};
   implementation_->visible.reset();
@@ -136,13 +210,12 @@ double AuthoredCharacterPlayer::CurrentTime() const noexcept {
 std::optional<std::uint64_t> AuthoredCharacterPlayer::LastTick() const noexcept {
   return implementation_ ? implementation_->last_tick : std::nullopt;
 }
-std::optional<AuthoredCharacterFrame>
-AuthoredCharacterPlayer::Tick(runtime::CharacterState &state, const AuthoredClipCommand &command,
-                              std::uint64_t tick, double seconds, double yaw,
-                              const runtime::PhysicsWorld &physics,
-                              const runtime::CharacterController &controller, bool ground_ready,
-                              runtime::SimulationVector external_velocity) {
-  if (!implementation_ || !std::isfinite(seconds) || seconds < 0 ||
+std::optional<AuthoredCharacterFrame> AuthoredCharacterPlayer::Tick(
+    runtime::CharacterState &state, const AuthoredClipCommand &command, std::uint64_t tick,
+    double seconds, double yaw, const runtime::PhysicsWorld &physics,
+    const runtime::CharacterController &controller, bool ground_ready,
+    runtime::SimulationVector external_velocity, std::span<const AuthoredLayerCommand> layers) {
+  if (!implementation_ || layers.size() > MaximumLayers || !std::isfinite(seconds) || seconds < 0 ||
       seconds > implementation_->catalog->config.maximum_step_seconds || !std::isfinite(yaw) ||
       !Finite(state.position) || !Finite(state.velocity) || !Finite(external_velocity) ||
       (LastTick() && tick <= *LastTick()) ||
@@ -153,6 +226,22 @@ AuthoredCharacterPlayer::Tick(runtime::CharacterState &state, const AuthoredClip
   const auto *selected = implementation_->catalog->Find(command.clip);
   if (!selected || !Time(*selected, command.start_seconds))
     return std::nullopt;
+  std::array<const AuthoredLayerCommand *, MaximumLayers> commands{};
+  for (const auto &command_layer : layers) {
+    const auto &infos = implementation_->catalog->layers;
+    const auto found = std::ranges::find(infos, command_layer.layer, &LayerInfo::id);
+    if (found == infos.end() || !std::isfinite(command_layer.start_seconds) ||
+        command_layer.start_seconds < 0 ||
+        (found->looping ? command_layer.start_seconds >= found->duration
+                        : command_layer.start_seconds > found->duration) ||
+        !std::isfinite(command_layer.weight) || command_layer.weight < 0 ||
+        command_layer.weight > 1)
+      return std::nullopt;
+    const auto index = std::size_t(found - infos.begin());
+    if (commands[index])
+      return std::nullopt;
+    commands[index] = &command_layer;
+  }
   auto next = std::make_unique<Implementation>(*implementation_);
   auto candidate = state;
   if (!ground_ready) {
@@ -164,6 +253,7 @@ AuthoredCharacterPlayer::Tick(runtime::CharacterState &state, const AuthoredClip
     const auto *current = next->catalog->Find(next->clip);
     output.completed = !current->looping && next->time == current->duration;
     output.streaming_pending = true;
+    output.layers = LayerFrames(*next->catalog, next->layers);
     candidate.velocity = {};
     next->motor = {};
     output.movement = controller.Move(candidate, {}, physics, false);
@@ -172,15 +262,33 @@ AuthoredCharacterPlayer::Tick(runtime::CharacterState &state, const AuthoredClip
     state = candidate;
     return output;
   }
+  for (std::size_t i = 0; i < next->layers.size(); ++i) {
+    auto &layer = next->layers[i];
+    const auto *input = commands[i];
+    if (!input) {
+      layer = {};
+      continue;
+    }
+    if (!layer.active || input->restart)
+      layer.time = input->start_seconds;
+    layer.active = true;
+    layer.weight = input->weight;
+    const auto &info = next->catalog->layers[i];
+    const double end =
+        info.looping ? layer.time + seconds : std::min(info.duration, layer.time + seconds);
+    if (!std::isfinite(end) || (seconds > 0 && layer.time < info.duration && end <= layer.time))
+      return std::nullopt;
+  }
   const bool switched = next->clip != command.clip || command.restart;
   if (switched) {
     next->time = command.start_seconds;
     next->clip = command.clip;
     if (next->visible && command.transition_seconds > 0) {
-      const auto target = Sample(*selected, next->time);
+      const auto target = Target(*next->catalog, *selected, next->time, next->layers, 0);
       std::optional<std::vector<JointPose>> previous;
       if (next->history_seconds > 0 && next->pose.HasVelocityHistory())
-        previous = Sample(*selected, next->time - next->history_seconds);
+        previous = Target(*next->catalog, *selected, next->time - next->history_seconds,
+                          next->layers, -next->history_seconds);
       if (!target ||
           ((next->history_seconds > 0 && next->pose.HasVelocityHistory()) && !previous) ||
           !next->pose.BeginTransition(next->catalog->skeleton, *target,
@@ -197,7 +305,7 @@ AuthoredCharacterPlayer::Tick(runtime::CharacterState &state, const AuthoredClip
       selected->looping ? next->time + seconds : std::min(selected->duration, next->time + seconds);
   if (!std::isfinite(end) || (seconds > 0 && next->time < selected->duration && end <= next->time))
     return std::nullopt;
-  auto target = Sample(*selected, end);
+  auto target = Target(*next->catalog, *selected, end, next->layers, seconds);
   if (!target)
     return std::nullopt;
   auto pose = next->pose.Update(next->catalog->skeleton, *target, seconds);
@@ -239,7 +347,12 @@ AuthoredCharacterPlayer::Tick(runtime::CharacterState &state, const AuthoredClip
                                 std::move(events),
                                 switched,
                                 !selected->looping && end == selected->duration,
-                                false};
+                                false,
+                                {}};
+  for (std::size_t i = 0; i < next->layers.size(); ++i)
+    if (next->layers[i].active)
+      next->layers[i].time = Phase(next->catalog->layers[i], next->layers[i].time + seconds);
+  output.layers = LayerFrames(*next->catalog, next->layers);
   next->visible = output.pose;
   if (seconds > 0)
     next->history_seconds = seconds;

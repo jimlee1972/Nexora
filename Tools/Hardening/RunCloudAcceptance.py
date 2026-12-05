@@ -69,7 +69,7 @@ def run(args):
         require(all(additive_character.get(k) == 1 for k in ['palette','actual_motor','root_once','inertia_interrupt',
                 'streaming_hold','rollback','same_tick','replay360']), 'incomplete actual additive character/motor/history proof')
     authored_graph=proof('build.animation_profiles','ANIMATION_AUTHORED_PROFILES')
-    require(authored_graph == {'graphs':8,'animation_sources':9,'bridge_sources':2,'foundation_only':1,'no_reverse_edges':1,'stripping':1}, 'incomplete authored player graph/source/stripping proof')
+    require(authored_graph == {'graphs':8,'animation_sources':9,'bridge_sources':3,'foundation_only':1,'no_reverse_edges':1,'stripping':1}, 'incomplete authored player graph/source/stripping proof')
     authored_player=authored_limits=None
     if args.profile == 'client':
         authored_player=proof('runtime.v2_m8_authored_character_player','AUTHORED_CHARACTER')
@@ -78,6 +78,38 @@ def run(args):
         authored_limits=proof('runtime.v2_m8_authored_character_limits','AUTHORED_CHARACTER_LIMITS')
         require(all(authored_limits.get(k)==1 for k in ['clips64','joints512','samples1048576','event_keys65536','metadata',
                 'ownership','clone','move','generation','transactional']), 'incomplete owning authored catalog capacity/refusal proof')
+    state_graph=proof('build.animation_profiles','ANIMATION_STATE_PROFILES')
+    require(state_graph == {'graphs':8,'animation_sources':9,'bridge_sources':3,'foundation_only':1,'no_reverse_edges':1,'stripping':1}, 'incomplete typed state machine graph/source proof')
+    state_model=state_limits=state_policy=None
+    if args.profile == 'client':
+        state_model=proof('runtime.v2_m8_animation_state_machine','ANIMATION_STATE')
+        require(all(state_model.get(k)==1 for k in ['typed','int64','priority','conditions','trigger_commit','boundary','reentry',
+                'hold_reset','actual_motor','rollback','same_tick','replay1024']), 'incomplete actual typed state/trigger/motor/replay proof')
+        state_limits=proof('runtime.v2_m8_animation_state_limits','ANIMATION_STATE_LIMITS')
+        require(all(state_limits.get(k)==1 for k in ['states64','params64','transitions256','conditions8','metadata','ownership',
+                'clone','generation','priorities','transactional']), 'incomplete state program ownership/capacity proof')
+        state_policy=proof('runtime.v2_m8_animation_transition_policy','ANIMATION_TRANSITION_POLICY')
+        require(all(state_policy.get(k)==1 for k in ['global','ordering','reentry','normalized','loop_wrap','nonloop_clamp',
+                'boundary_hold','metadata','rollback_layers','same_tick','replay1024']), 'incomplete actual transition policy proof')
+    layer_graph=proof('build.animation_profiles','ANIMATION_LAYER_PROFILES')
+    require(layer_graph == {'graphs':8,'animation_sources':9,'bridge_sources':3,'foundation_only':1,'no_reverse_edges':1,'stripping':1}, 'incomplete authored layer graph/source proof')
+    layer_model=layer_limits=None
+    if args.profile == 'client':
+        layer_model=proof('runtime.v2_m8_authored_character_layers','AUTHORED_LAYERS')
+        require(all(layer_model.get(k)==1 for k in ['clocks','masks','composition','full_trs','history_interrupt','hold_seek_reset',
+                'state_triggers','actual_motor','root_events_once','rollback','same_tick','clone_move','replay1024']), 'incomplete actual layered player/state/history/motor proof')
+        layer_limits=proof('runtime.v2_m8_authored_layer_limits','AUTHORED_LAYERS_LIMITS')
+        require(all(layer_limits.get(k)==1 for k in ['layers16','joints512','samples1048576','metadata','commands','precision','transactional']), 'incomplete owned layer capacity/refusal proof')
+    paragraph_edit_graph=proof('build.runtime_text_layout_profiles','PARAGRAPH_EDIT_PROFILES')
+    require(paragraph_edit_graph == {'graphs':10,'sources':2,'icu_private':1,'no_reverse_edges':1,'stripping':1}, 'incomplete actual paragraph editing optional graph proof')
+    paragraph_edit=paragraph_edit_limits=None
+    if args.profile == 'client':
+        paragraph_edit=proof('runtime_text.paragraph_editing','PARAGRAPH_EDIT')
+        require(all(paragraph_edit.get(k)==1 for k in ['native_packets','bidi_ligature','graphemes','selection','logical_movement',
+                'ime_range','cancel','undo','stale_source','ownership','replay512']), 'incomplete actual native paragraph edit/IME proof')
+        paragraph_edit_limits=proof('runtime_text.paragraph_editing_limits','PARAGRAPH_EDIT_LIMITS')
+        require(all(paragraph_edit_limits.get(k)==1 for k in ['bytes4096','scalars1024','history64','utf8','controls','prospective_ime',
+                'foreign','transactional']), 'incomplete actual edit bound/refusal proof')
     gpu_additive_packet=None
     if args.profile == 'client':
         gpu_additive_packet=proof('gpu_skinning.additive_packet','GPU_ADDITIVE_PACKET')
@@ -89,7 +121,32 @@ def run(args):
                'tests': required, 'status': 'passed_selected_current_source_profile',
                'continuous_24h': False, 'full_v2_accepted': False,
                 'gpu_additive_packet':gpu_additive_packet,
-               'authored_character': {'graph':authored_graph,'player':authored_player,'limits':authored_limits,
+                'paragraph_editing': {'graph':paragraph_edit_graph,'model':paragraph_edit,'limits':paragraph_edit_limits,
+                   'native_cpu_executed':args.profile=='client','physical_accepted':False,'full_m9_accepted':False,
+                   'source_sha256': {path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in [
+                       'Engine/Runtime/include/Nexora/Runtime/InputUi.h','Engine/Runtime/src/InputUi.cpp',
+                       'Engine/RuntimeTextLayout/include/Nexora/RuntimeTextLayout/Paragraph.h','Engine/RuntimeTextLayout/src/Paragraph.cpp',
+                       'Engine/RuntimeTextLayout/include/Nexora/RuntimeTextLayout/Editor.h','Engine/RuntimeTextLayout/src/Editor.cpp',
+                       'Engine/RuntimeTextLayout/CMakeLists.txt','Tests/RuntimeTextLayout/EditingTests.cpp',
+                       'Tests/RuntimeTextLayout/CMakeLists.txt','Tools/Build/VerifyRuntimeTextLayoutProfiles.py']}},
+                'authored_layers': {'graph':layer_graph,'model':layer_model,'limits':layer_limits,
+                   'native_cpu_executed':args.profile=='client','physical_accepted':False,'full_m8_accepted':False,
+                   'source_sha256': {path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in [
+                       'Engine/AnimationIntegration/include/Nexora/AnimationIntegration/AuthoredCharacterPlayer.h',
+                       'Engine/AnimationIntegration/src/AuthoredCharacterPlayer.cpp',
+                       'Engine/AnimationIntegration/include/Nexora/AnimationIntegration/AuthoredCharacterStateMachine.h',
+                       'Engine/AnimationIntegration/src/AuthoredCharacterStateMachine.cpp',
+                       'Engine/Animation/include/Nexora/Animation/AdditivePose.h','Engine/Animation/src/AdditivePose.cpp',
+                       'Tests/Runtime/AuthoredCharacterLayerTests.cpp','Tests/Runtime/CMakeLists.txt','Tools/Build/VerifyAnimationProfiles.py']}},
+                'animation_state': {'graph':state_graph,'model':state_model,'limits':state_limits,'policy':state_policy,
+                   'native_cpu_executed':args.profile=='client','physical_accepted':False,'full_m8_accepted':False,
+                   'source_sha256': {path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in [
+                       'Engine/AnimationIntegration/include/Nexora/AnimationIntegration/AuthoredCharacterStateMachine.h',
+                       'Engine/AnimationIntegration/src/AuthoredCharacterStateMachine.cpp',
+                       'Engine/AnimationIntegration/include/Nexora/AnimationIntegration/AuthoredCharacterPlayer.h',
+                       'Engine/AnimationIntegration/src/AuthoredCharacterPlayer.cpp','Engine/AnimationIntegration/CMakeLists.txt',
+                       'Tests/Runtime/AuthoredCharacterStateMachineTests.cpp','Tests/Runtime/CMakeLists.txt','Tools/Build/VerifyAnimationProfiles.py']}},
+               'authored_character': {'graph' :authored_graph,'player':authored_player,'limits':authored_limits,
                    'native_cpu_executed':args.profile=='client','physical_accepted':False,'full_m8_accepted':False,
                    'source_sha256': {path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in [
                        'Engine/AnimationIntegration/include/Nexora/AnimationIntegration/AuthoredCharacterPlayer.h',

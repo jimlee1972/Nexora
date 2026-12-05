@@ -1,5 +1,15 @@
 # Editor 腳本工作流程與 Sprite 整合交付計畫
 
+### 當前 state／layer 整合：原生驗收待完成（2026-12-05）
+
+最新 main933／934保留已交付的typed state、masked layer clock、global transition／normalized exit及grapheme-safe paragraph／range IME編輯。已獨立核對paragraph來源1df33e3c的Linux302項執行及38項唯讀文件guard，包含十個輸入雜湊、兩組實際11項model／8項limit報告與四組十項graph／兩個來源／private ICU／無反向相依／stripping證據。上游參考證據不代表此Editor來源或實體／OS IME／完整M8／M9驗收通過。
+
+自身預防性可攜性修改只對12個authored-player、24個state／policy及7個layer的optional uint64預期常數明定型別，將四個匯出容量64／64／256／8分開宣告。保留原數值、斷言、輸入、字串、class export、新policy上限1024及演算法。不宣稱曾觀察到原始authored／state／layer Windows編譯失敗；當前來源Windows及完整原生驗證仍待完成。
+
+前一來源6dc／完整47435060074已完成26個工作：23成功、3個確切選用selector略過；main更新後未推進過時來源或執行其五項audit。原始29c／完整47440352441的macOS工作145416457815在build.shader_compile_workers失敗（526＝524通過＋一項原始font略過＋一項失敗）。原始slangc -v版本探測於shader編譯前回報通用bounded-process錯誤，未保留返回碼及輸出，原因仍未分類。原始2秒／輸出界限、輸入及腳本不變，未重跑或取消；兩份原始附件身分及digest均保留。後續Windows通過不代表該完整producer合格。精確原始紀錄見機器可讀checkpoint。
+
+當前來源完整26／23／3、依序五項各55個guard收集、最終25項文件／唯讀檢查、審查及自身PR858交付待完成。保留先前來源歷史、其他認領、流程6/9、Editor0/8及TwoD9/11。實際影像檢視、實體／nativeOS2x／clean-host／project-switch／完整parent仍未完成。
+
 ### Authored character 整合：原生驗收待完成
 
 Main925／926新增由gameplay明確選擇的CPU clip owner，擁有不可變catalog、獨立可變clock／history，並以交易方式發布pose／root／events與實際motor。上游來源`026e1a3f`／手動47436143846的四份原始記錄獨立核對通過286項必要執行（每種link mode各100個client／43個headless）。兩組啟用的Linux client回報12項player與10項容量／擁有權控制，包含獨立quintic／完整TRS palette、motor／wall／yaw／events／holds／seek／reset、動態修正中的palette／motor／quota重試及1,024 tick解析replay。四組都通過八項graph／stripping設定、九個Animation／兩個bridge來源及無Runtime反向相依控制；九個原始輸入雜湊與Git一致。Doc926的00993ec1／手動47437463824通過38項唯讀guard及四份原始registry／286案例；已核對附件中繼資料與功能／文件受測及合併tree一致性。此處未檢視個別JUnit／SDK／binary／附件位元組。實體／非Linux／效能、自動state／graph／marker／additive／retarget／GPU／cook及完整M8仍未完成。

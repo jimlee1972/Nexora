@@ -172,3 +172,150 @@ executions at `026e1a3f` in [manual Action 47436143846](https://github.com/jimle
 recipe/JUnit/SDK/proof identities and nine selected input hashes.
 Physical platforms, automatic graph/state conditions, retarget/additive/sync adapters, GPU/history
 integration, content authoring/cook and complete V2-M8 remain open.
+
+## Typed automatic character state transitions
+
+`AuthoredCharacterStateMachine` wraps the existing AuthoredCharacterPlayer in the same optional
+module. Bind owns a numeric-ID CharacterAnimationProgram:1..64 states,0..64 parameters,0..256
+transitions and0..8 AND conditions per transition. Each state maps to an admitted authored clip
+and valid entry time. IDs are nonzero/unique within each table; input order does not select winners.
+Bind canonicalizes tables, resolves state/parameter IDs to indices and sorts edges by descending
+signed priority then ascending transition ID, without negating extreme priorities. Conditions
+perform no runtime string/name lookup, callbacks or graph-object interpretation. Clip/catalog
+admission, increasing generation and skeleton/pose/root/event assertions remain the player's contract.
+
+Parameter values are a closed variant of Bool, finite double Float, exact signed Int64 or a Trigger
+latch. Setters/getters require an existing matching type; no Bool/numeric or Float/Int coercion occurs.
+NaN/infinity refuses without replacing old input; Float signed zero canonicalizes. Int64 compares
+exactly beyond2^53 and at both extrema without subtraction or conversion to double. Bool conditions
+allow Equal/NotEqual; Float/Int64 allow six ordinary relational operators without epsilon. Trigger
+conditions require Triggered and an unarmed tag. Threshold variants must match parameter types.
+Authored Trigger defaults must be unarmed. FireTrigger coalesces repeated fires into one pending
+latch; ResetTrigger explicitly clears it. This is not a counted event queue.
+
+At a ready tick boundary after bootstrap, eligible edges originate in the current state, meet their
+finite minimum_state_seconds in[0,86400], satisfy optional prior nonloop completion and all typed
+conditions. Requiring completion of a looping source is rejected at Bind. Completion and minimum
+residency inspect the **previous accepted** sample/elapsed time; there is no intra-tick split or
+look-ahead. The first eligible sorted edge wins. At most one edge applies per ready tick, including
+zero-time ticks; unconditional cycles cannot create an unbounded evaluation loop. Newly entered
+states may transition only at a later tick. A chosen edge restarts its target clip at the authored
+entry even for aliases or self edges, using blend_seconds in[0,60] and the existing visible inertial
+history policy. Incoming root/events and collision authority remain entirely with the player.
+
+Only after the complete player/pose/root/events/motor tick succeeds are the new state, elapsed
+residency, playback, actor and participating Trigger latches published. Triggers referenced by the
+chosen edge consume; other pending triggers remain armed, including those on eligible losing edges.
+No transition means no trigger consumption. Repeated fires while armed do not accumulate. Palette,
+event-quota, motor, invalid-tick/math or allocation failure preserves all state, typed inputs,
+triggers, actor, clip clock and visual history. The same unconsumed tick can retry with valid inputs.
+Setters before a tick are explicit accepted host inputs; a refused tick does not undo those setters.
+
+First Bind/Reset/rebind needs the player's ready zero-time bootstrap. Bootstrap samples the initial
+state but evaluates no edges and consumes no triggers. A streaming hold consumes its tick and clears
+motor velocity while freezing graph state, residency, clip time and visual history; pending inputs/
+triggers stay available for resume. Ready state_seconds includes the full accepted Tick delta since
+entry; holds do not accrue it. Nonfinite or precision-lost positive residency increments refuse.
+Reset restores authored parameter defaults/initial state and clears trigger/history while retaining
+catalog generation and accepted tick identity. Rebind also preserves ticks and requires a newer
+generation. External actor teleport and parameter updates remain explicit host decisions.
+
+Clone shares only private immutable compiled tables/catalogs; parameters, latches, player/history,
+motor and state time copy independently. Move leaves a safe unbound source. All owner/actor mutation
+requires external serialization. Bind/Clone/Tick allocate and may propagate standard exceptions
+before publication; Tick stages O(parameters+joints) mutable copies and scans at most256×8 conditions.
+No allocation-free realtime claim, new module dependency, feature option, GPU authority or stable
+C ABI is introduced. Owning CharacterAnimationStateFrame reports state/residency/selected edge plus
+the existing already-applied playback packet. Event callbacks remain host-dispatched after success.
+
+[Typed state/native validation](../../Tests/Runtime/authored-state-machine-validation.md) passed ✅290
+required executions at `ab8faf22` in [manual Action 47440406468](https://github.com/jimlee1972/Nexora/actions/runs/47440406468), zero selected skips/failures/
+errors. The [source-bound receipt](../../Tests/Hardening/typed-character-state-native-acceptance-2026-12-04.json) retains four independently verified
+ZIP/source/recipe/JUnit/SDK/proof identities and twelve selected input hashes. Blend trees, hierarchical/any-state graphs, normalized exit phases,
+marker/additive/retarget/GPU adapters, graph compiler/serialization/cook/editor, non-Linux/physical/
+performance and full V1/V2 animation milestones remain open.
+
+## Owned masked additive layer clocks
+
+AuthoredCharacterPlayer Bind optionally owns0..16 AuthoredCharacterLayer entries in **authored
+composition order**, each with an AdditivePoseLayer compressed clip, copied reference/mask and
+finite1e-6..86400 second loop/nonloop duration. IDs are nonzero and unique within the layer table;
+base clip IDs are a separate namespace. Skeleton/joint order must match the bound base catalog.
+The shared base-plus-layer compressed sample budget is1,048,576 across all clips/layers;1..512
+joints, masks, references and TRS admission retain AdditivePoseMixer's contract. Catalog metadata
+and mixer payload are immutable and shared only among clones; per-owner layer clocks/weights/
+activity/history remain independent. Invalid Bind preserves the old generation and complete owner.
+
+The optional final Tick span supplies the complete active layer set of0..16 unique numeric IDs,
+finite weight[0,1], valid start time and explicit restart. Missing entries deactivate immediately;
+reactivation/restart begins at start_seconds and otherwise retains the previous accepted clock.
+All start fields validate even when unchanged/held. Commands may arrive in any order; composition
+and owning output always follow Bind order. Zero weight remains active and advances its clock.
+No implicit fade or layer-change transition is introduced: gameplay supplies smooth weight changes
+if needed. Base clip selection does not reset active layer clocks. Loop phases wrap; nonloops
+clamp/hold their terminal poses/completed flags. A positive increment lost to precision refuses.
+
+Layers compose sampled parent-local translation/rotation/scale before CharacterPoseRuntime's
+existing visible inertial correction and hierarchy/inverse-bind palette. During a base transition,
+incoming target and backward velocity reference sample **all current layers** at their own current
+clock and previous visible interval, using current weights, loop wrapping/nonloop clamping. A
+restart or activation changes the target immediately; base transition_seconds controls correction
+only when the base switches/restarts. No outgoing layer/clip is resampled as a new authority.
+Layers have no root tracks, events, actor mutation or motor authority. Their visual root translation
+is removed by the existing in-place pose consumer; base root/events still describe only the
+accepted incoming base interval and root motion goes once through the real collision motor.
+
+A streaming hold validates commands but freezes old active set/weights/clocks, visible correction
+and base events/root; new requests are not queued. Resume advances only its own accepted interval.
+Seek and Reset clear active layers and visual history while retaining generation/accepted tick,
+and require the existing zero-time bootstrap. Tick stages all layer clocks/output allocations,
+pose/palette, base event packet, actor/motor and history before committing. Any quota, numeric,
+palette/motor, invalid-tick or allocation refusal preserves all of them for same-tick retry.
+AuthoredCharacterStateMachine forwards the same Bind/Tick layer spans; selected state and Trigger
+latches commit only after the complete layered player succeeds. Its graph does not infer layer
+weights or activation. Returned AuthoredCharacterFrame.layers is an owning diagnostic packet.
+
+No new module, feature option, dependency or stable C ABI is introduced. Caller-thread/external
+serialization and bounded allocating Tick/Clone contracts remain unchanged. [Authored layer validation](../../Tests/Runtime/authored-character-layers-validation.md) passed ✅294
+required executions at `482f399a` in [manual Action 47444105479](https://github.com/jimlee1972/Nexora/actions/runs/47444105479), zero selected skips/failures/errors.
+The [source-bound receipt](../../Tests/Hardening/authored-layer-clocks-native-acceptance-2026-12-04.json) retains four independently verified ZIP/source/
+recipe/JUnit/SDK/proof identities and15 selected hashes, including all nine layer inputs. GPU/multiple
+GPU layers, marker synchronization, general blend graph, authoring/cook, realtime allocation,
+physical/performance and full animation milestones remain open.
+
+## Any-state interruption and normalized exit gates
+
+CharacterAnimationTransition adds an explicit State/AnyState scope. State remains the default,
+requires an existing from ID, and retains legacy local self-transition behavior. AnyState requires
+from=0 and can originate in any current state; its target cannot be the current state unless
+allow_any_state_reentry is true. Setting that reentry flag on a local edge, a nonzero AnyState
+source or an unknown scope refuses Bind. Local/global edges share the same descending signed
+priority then ascending edge-ID order; global scope has no hidden priority. Only an accepted
+winner consumes participating triggers, and an ignored global self edge consumes nothing.
+
+Optional exit_normalized_time is a finite threshold in[0,1024] on unwrapped source playback since
+entry, including authored start_seconds. Looping states can cross multiple cycles in one accepted
+tick; crossing a loop seam never loses reached progress. Once reached, the gate remains open until
+state exit/reentry/reset. It is a minimum playback-progress gate, not a recurring narrow phase
+window. Local nonloops admit at most1 and clamp at completion. A global gate above1 is ineligible
+while the current source is nonlooping; its other looping sources remain valid. Global completed
+checks similarly inspect actual current playback, so loops cannot fabricate completion. Residency
+and typed conditions remain AND requirements. Comparison uses bounded duration×threshold minus
+entry offset against elapsed time, avoiding division overflow on a long-lived state clock.
+
+All gates inspect the previous accepted sample/residency at a ready boundary. The crossing tick
+samples its current source before the next tick can select an edge; there is no look-ahead or
+intra-tick split. Bootstrap evaluates no edge; holds freeze progress and pending triggers. At most
+one edge still applies, including unconditional global/self cycles at zero time. Clone/rebind/
+reset, layer clocks, visible inertial history, incoming base root/events, real motor and all-or-
+nothing actor/state/Trigger publication retain the existing owner contract. Allocation or native
+pose/event/motor refusal cannot consume an exit or pending transition; same-tick retry is valid.
+
+[Transition policy validation](../../Tests/Runtime/animation-transition-policy-validation.md) passed ✅296
+required executions at `60206570` in [manual Action 47446689290](https://github.com/jimlee1972/Nexora/actions/runs/47446689290), zero selected skips/failures/errors.
+The [source-bound receipt](../../Tests/Hardening/animation-transition-policy-native-acceptance-2026-12-04.json) retains four independently verified ZIP/source/
+recipe/JUnit/SDK/proof identities and15 selected hashes, including all eight state inputs. Actual
+exact1,024-cycle crossings, global ordering/reentry/gates, quota/layer retry and1,024-step scalar
+state/root/pose replay passed both clients. This adds no module,
+feature, dependency, stable C ABI, normalized recurring phase window, hierarchical graph, general
+blend tree or compiler/cook/editor/device/full-animation acceptance.

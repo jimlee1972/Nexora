@@ -51,7 +51,7 @@ def verify(root: Path, cmake: str, directory: Path, options: list[str], enabled:
     if f"NEXORA_ENABLE_ANIMATION_RUNTIME_BRIDGE:BOOL={expected_flag}\n" not in cache:
         raise RuntimeError(f"{directory.name}: incorrect bridge feature state")
     if bridge_enabled:
-        if bridge_name not in by_name or {Path(e["file"]).name for e in bridge_sources} != {"WarpedCharacterRuntime.cpp","AuthoredCharacterPlayer.cpp"}:
+        if bridge_name not in by_name or {Path(e["file"]).name for e in bridge_sources} != {"WarpedCharacterRuntime.cpp","AuthoredCharacterPlayer.cpp","AuthoredCharacterStateMachine.cpp"}:
             raise RuntimeError(f"{directory.name}: enabled bridge target/source missing")
         bridge = json.loads((reply / by_name[bridge_name]["jsonFile"]).read_text())
         dependencies = {entry["id"] for entry in bridge.get("dependencies", [])}
@@ -89,7 +89,9 @@ def main() -> None:
             verify(args.root.resolve(), args.cmake, Path(temporary) / name, options, enabled,
                    bridge_enabled)
 
-    print('ANIMATION_AUTHORED_PROFILES graphs=8 animation_sources=9 bridge_sources=2 foundation_only=1 no_reverse_edges=1 stripping=1')
+    print('ANIMATION_LAYER_PROFILES graphs=8 animation_sources=9 bridge_sources=3 foundation_only=1 no_reverse_edges=1 stripping=1')
+    print('ANIMATION_STATE_PROFILES graphs=8 animation_sources=9 bridge_sources=3 foundation_only=1 no_reverse_edges=1 stripping=1')
+    print('ANIMATION_AUTHORED_PROFILES graphs=8 animation_sources=9 bridge_sources=3 foundation_only=1 no_reverse_edges=1 stripping=1')
     print('ANIMATION_EVENT_PROFILES graphs=8 sources=9 foundation_only=1 stripping=1')
     print('ANIMATION_ADDITIVE_PROFILES graphs=8 sources=9 foundation_only=1 stripping=1')
 

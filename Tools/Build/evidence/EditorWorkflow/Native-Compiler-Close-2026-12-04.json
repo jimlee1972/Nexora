@@ -1192,5 +1192,108 @@
     "rendered_images_inspected": false,
     "native_OS_2x": false,
     "full_parent_accepted": false
+  },
+  "state_layer_latest_main_pre_dispatch": {
+    "state": "latest state/layer/policy/paragraph integration; own current-source native qualification pending",
+    "expected_main": "9333883d4ddee5002fec185006f5075bafd1444f",
+    "latest_upstream_delivery_proof": "editor-paragraph-editing-upstream933-934-delivery-proof.json",
+    "latest_upstream_native_source": "1df33e3c0b1e42fdb988624acdd091a135777a1f",
+    "latest_upstream_native_run": 47450762774,
+    "latest_upstream_regular_cases": 302,
+    "latest_upstream_documentation_source": "6bfd062a35f02ff02ce177902cdeba88a2667209",
+    "latest_upstream_documentation_audit": 47451941950,
+    "upstream_documentation_guards": 38,
+    "recipe_sha256": "c65b6a58091a6496c711dc78fb716b386cf86597bef20a318e4d27f2996ea055",
+    "own_typed_expected_literals": {
+      "authored_player": 12,
+      "typed_state_and_policy": 24,
+      "authored_layers": 7
+    },
+    "own_separate_exported_capacity_declarations": 4,
+    "all_original_values_predicates_inputs_strings_algorithms_exports_and_capacity_values_preserved": true,
+    "original_state_layer_or_player_Windows_failure_observed": false,
+    "current_Windows_native_validation_pending": true,
+    "preceding_6dc_full": {
+      "run": 47435060074,
+      "status": "success",
+      "jobs": 26,
+      "success": 23,
+      "optional_skip": 3,
+      "obsolete_source_not_promoted": true
+    },
+    "original_29c_macOS_failure": {
+      "source": "29c61122da713036dc1b570060066c9767d82f71",
+      "run": 47440352441,
+      "attempt": 1,
+      "job": 145416457815,
+      "registry": 526,
+      "counts": {
+        "passed": 524,
+        "skipped": 1,
+        "failed": 1,
+        "not_run": 0
+      },
+      "actual_failed_case": {
+        "position": 14,
+        "total": 526,
+        "case_id": 14,
+        "name": "build.shader_compile_workers",
+        "status": "failed",
+        "seconds": 2.58,
+        "log_line": 2176
+      },
+      "actual_skip": [
+        {
+          "position": 271,
+          "total": 526,
+          "case_id": 271,
+          "name": "twod.portable_font_bake",
+          "status": "skipped",
+          "seconds": 0.11,
+          "log_line": 6338
+        }
+      ],
+      "actual_call": "ExecutorRegistry -> SlangCompiler.__init__ -> bounded_process([slangc, -v], output_limit=4096, combine_stderr=True)",
+      "original_version_probe_timeout_seconds": 2,
+      "original_stderr_cap_bytes": 16384,
+      "actual_error": "executor failed, exceeded its output bound or timed out",
+      "native_subprocess_exit_code_retained": false,
+      "native_subprocess_stdout_stderr_retained": false,
+      "nonzero_vs_overflow_vs_deadline_vs_drain_cause_classified": false,
+      "shader_work_or_compilation_started_in_this_failed_case": false,
+      "whole_native_producer_accepted": false,
+      "original_failure_remains_failed": true,
+      "original_program_inputs_oracles_deadlines_retry_flags_unchanged": true,
+      "production_executor_and_test_exact_original_920_hashes": {
+        "Tools/Production/ProductionExecutors.py": "982fb19c9757d00db27c6dfcc7ab4a6d06ffcfa34e9051021be7a0f2a8e2c9bd",
+        "Tools/Production/TestProductionExecutors.py": "c03e2d6f5fc4fcca73c70430c9b059982f3e5c8d18475bbf94e12c54fdc7df29"
+      },
+      "checked_uploads": [
+        {
+          "id": 15900846265,
+          "name": "showcase-macos-development-package-evidence",
+          "bytes": 30335463,
+          "sha256": "0c686469cab08fcb85b67573d2f6b5bfb6040601f3c228a1c0db55ab0d05ee0d"
+        },
+        {
+          "id": 15900851245,
+          "name": "distributed-cook-desktop-macos-development-47440352441-1",
+          "bytes": 1330,
+          "sha256": "b215d8a28938f0c5abddbf86cc43b1ed58d9e86bda4b068ff81cbb9ebfd1775f"
+        }
+      ],
+      "decoded_log_sha256": "cf175b6551d8deb0e5c34cf55bf02bf94c029c4e21cabaea59682908cafec2a0",
+      "original_artifact_payloads_inspected": false,
+      "local_native_execution": false,
+      "native_rerun_or_cancel": false
+    },
+    "new_source_full_dispatched": false,
+    "current_source_native_qualified": false,
+    "local_native_execution": false,
+    "artifact_payloads_inspected": false,
+    "physical_clean_host": false,
+    "rendered_images_inspected": false,
+    "native_OS_2x": false,
+    "full_parent_accepted": false
   }
 }
