@@ -22,6 +22,7 @@ struct Transition final {
   bool completed{};
   bool any{}, reentry{};
   std::optional<double> exit_normalized_time;
+  AuthoredClipSync synchronization{AuthoredClipSync::None};
 };
 struct StateTiming final {
   double duration{};
@@ -42,15 +43,18 @@ struct Program final {
   }
 };
 bool ExitReached(const Program &program, const Transition &edge, std::size_t state,
-                 double seconds) {
+                 std::uint32_t cycles, double phase) {
   if (!edge.exit_normalized_time)
     return true;
   const auto &timing = program.timing[state];
-  // All admitted factors are bounded. Compare elapsed seconds without dividing a potentially
-  // long-lived state clock, and without losing loop crossings when sampled phases wrap.
-  return (timing.looping || *edge.exit_normalized_time <= 1) &&
-         seconds >=
-             *edge.exit_normalized_time * timing.duration - program.states[state].start_seconds;
+  if (!timing.looping)
+    return *edge.exit_normalized_time <= 1 && phase >= *edge.exit_normalized_time * timing.duration;
+  const double whole = std::floor(*edge.exit_normalized_time);
+  if (cycles != whole)
+    return cycles > whole;
+  // Compare the actual accepted playback phase, not a separately rounded elapsed-time sum.
+  // Saturated cycle counts still distinguish every admitted exit threshold through1024 loops.
+  return phase >= (*edge.exit_normalized_time - whole) * timing.duration;
 }
 bool Valid(Value &value) {
   if (value.valueless_by_exception())
@@ -123,11 +127,12 @@ struct AuthoredCharacterStateMachine::Implementation final {
   std::vector<Value> values;
   std::size_t state{};
   double seconds{};
+  std::uint32_t cycles{};
   bool visible{}, completed{};
   Implementation() = default;
   Implementation(const Implementation &other)
       : program(other.program), player(other.player->Clone()), values(other.values),
-        state(other.state), seconds(other.seconds), visible(other.visible),
+        state(other.state), seconds(other.seconds), cycles(other.cycles), visible(other.visible),
         completed(other.completed) {}
 };
 AuthoredCharacterStateMachine::AuthoredCharacterStateMachine() = default;
@@ -202,6 +207,12 @@ bool AuthoredCharacterStateMachine::Bind(
           *edge.exit_normalized_time > MaximumExitNormalizedTime ||
           (!any && !program->timing[*from].looping && *edge.exit_normalized_time > 1))))
       return false;
+    if (edge.synchronization > AuthoredClipSync::MarkersOrPhase ||
+        (edge.synchronization != AuthoredClipSync::None &&
+         (!program->timing[*to].looping ||
+          (any ? std::ranges::any_of(program->timing, [](const auto &t) { return !t.looping; })
+               : !program->timing[*from].looping))))
+      return false;
     Transition transition{edge.id,
                           from.value_or(0),
                           *to,
@@ -212,7 +223,8 @@ bool AuthoredCharacterStateMachine::Bind(
                           edge.require_completed,
                           any,
                           edge.allow_any_state_reentry,
-                          edge.exit_normalized_time};
+                          edge.exit_normalized_time,
+                          edge.synchronization};
     for (const auto &test : edge.conditions) {
       const auto parameter = program->Parameter(test.parameter);
       auto value = test.value;
@@ -258,6 +270,7 @@ void AuthoredCharacterStateMachine::Reset() noexcept {
   state.player->Reset();
   state.state = state.program->initial;
   state.seconds = 0;
+  state.cycles = 0;
   state.visible = state.completed = false;
   for (std::size_t i = 0; i < state.values.size(); ++i)
     state.values[i] = state.program->parameters[i].initial;
@@ -326,7 +339,8 @@ std::optional<CharacterAnimationStateFrame> AuthoredCharacterStateMachine::Tick(
     for (const auto &edge : next->program->transitions)
       if ((edge.any ? edge.reentry || edge.to != next->state : edge.from == next->state) &&
           next->seconds >= edge.minimum_seconds &&
-          ExitReached(*next->program, edge, next->state, next->seconds) &&
+          ExitReached(*next->program, edge, next->state, next->cycles,
+                      next->player->CurrentTime()) &&
           (!edge.completed || next->completed) &&
           std::ranges::all_of(edge.conditions, [&](const auto &condition) {
             return Matches(condition, next->values);
@@ -345,12 +359,29 @@ std::optional<CharacterAnimationStateFrame> AuthoredCharacterStateMachine::Tick(
     return std::nullopt;
   const auto &target = next->program->states[next->state];
   const AuthoredClipCommand command{target.clip, target.start_seconds,
-                                    selected ? selected->blend : 0.0, selected != nullptr};
+                                    selected ? selected->blend : 0.0, selected != nullptr,
+                                    selected ? selected->synchronization : AuthoredClipSync::None};
   auto candidate = state;
+  const double previous_phase = next->player->CurrentTime();
   auto playback = next->player->Tick(candidate, command, tick, seconds, yaw, physics, controller,
                                      ground_ready, external_velocity, layers);
   if (!playback)
     return std::nullopt;
+  if (playback->switched)
+    next->cycles = 0;
+  if (ground_ready && next->program->timing[next->state].looping) {
+    const double begin = playback->switched ? (playback->synchronization
+                                                   ? playback->synchronization->incoming_seconds
+                                                   : target.start_seconds)
+                                            : previous_phase;
+    // Derive the Euclidean quotient from the same accepted end/remainder as the player.
+    // Per-tick end is bounded by duration+1s, so rounding recovers the integer quotient;
+    // the state counter saturates just beyond the largest configurable threshold.
+    const double crossed = std::round((begin + seconds - playback->clip_seconds) /
+                                      next->program->timing[next->state].duration);
+    next->cycles = static_cast<std::uint32_t>(
+        std::min(MaximumExitNormalizedTime + 1, static_cast<double>(next->cycles) + crossed));
+  }
   if (selected)
     for (const auto &condition : selected->conditions)
       if (auto *trigger =

@@ -355,3 +355,41 @@ and macOS compilation/offline Metal passed separately. The
 [source-bound receipt](../../Tests/Hardening/compressed-root-native-acceptance-2026-12-05.json) retains ten independently verified artifact identities
 and 121 canonical source hashes (20 extraction inputs). Rotational/production Motion Warping, reverse playback,
 authoring/cook, GPU root extraction, physical/performance and full V2-M8 remain open.
+
+
+## Explicit marker-synchronized transition entry
+
+AuthoredCharacterClip owns optional sync_markers at Bind: empty or2..256 uniquely named markers,
+strictly increasing finite times in a looping clip and1..64 bytes per nonempty name. Nonloops require
+empty arrays. Exact byte identity is used, with no Unicode normalization or gait/authoring inference.
+The existing64-clip bound caps logical name bytes at1MiB; input/catalog/validation copies, string/
+vector capacity and allocator overhead are additional. Existing SyncGroup validates the bounded
+catalog; invalid metadata or allocation exceptions preserve the old generation/history/ticks.
+
+AuthoredClipCommand.synchronization defaults to None. NormalizedPhase or MarkersOrPhase requires
+an already bootstrapped outgoing loop and incoming loop. Only an actual switch or restart maps the
+prior accepted outgoing phase to the incoming entry, using real SyncGroup cyclic marker intervals
+and normalized fallback. NormalizedPhase ignores markers; same-clip restart retains its current
+phase. Authored start_seconds still validates but is overridden at that entry. Stable same-clip
+commands do not repeatedly map or synchronize speed. This adds no persistent sync leader, visual
+weight-driven root selection, simultaneous locomotion blend or automatic group selection.
+
+The incoming pose, inertial target/prehistory, root and events all use the mapped start; skipped
+roots/events and outgoing-clock advancement are not emitted. Masked layer clocks retain their own
+existing cadence. The owning optional frame synchronization diagnostic reports outgoing clip/time,
+incoming time and actual marker-versus-fallback selection only for accepted explicit entries.
+Streaming holds freeze clocks/history and emit no entry; resubmit the desired command on resume.
+Reset/Seek need ordinary zero-time bootstrap before a new synchronized entry. Caller-thread external
+serialization, immutable shared catalog/independent clones, bounded allocation-before-publication,
+single real motor and collision/time/event authority remain the existing contracts.
+
+CharacterAnimationTransition forwards the policy through the same transaction. Both local source/
+target must loop; AnyState requires all possible source states to loop. Typed conditions, priority,
+reentry and selected-trigger commit retain their rules. Normalized exit gates use actual synchronized
+entry plus accumulated ready state time, including crossed cycles, instead of an overridden authored
+start. Palette/quota/motor/math refusal preserves state, trigger, effective entry, actor, all clocks/
+history and tick for retry. No module, new library/source, serialized program or stable C ABI change;
+public C++ consumers rebuild. Conditions remain numeric-ID based; optional sync compares bounded
+marker names. [Synchronized entry validation](../../Tests/Runtime/authored-sync-validation.md) is
+pending manual cloud acceptance. General continuous blend groups, gait quality/authoring/cook,
+GPU sync, rotational warping, physical/production and full V2-M8 remain open.

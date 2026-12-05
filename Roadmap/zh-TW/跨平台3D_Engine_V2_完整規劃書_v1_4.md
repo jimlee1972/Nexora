@@ -7985,3 +7985,14 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > Mixer樣本時鐘。四組一般環境通過十組實際三來源／SDK／裁剪／無反向相依Graph；十份產物身分與212筆標準
 > 來源雜湊（35筆AV輸入）、五筆控制雜湊已獨立核對。Focused Windows／macOS未執行此解碼器。模組／SDK／傳輸／
 > Runtime反向相依／穩定C ABI不變；實機／裝置時鐘／DRM／Live／任意Priming／無縫連續／正式部署與完整V2-M9仍開放。
+
+
+> **角色動畫Marker同步切入 — 待手動雲端驗收：**
+> 可選且有界的複製循環標記與明確NormalizedPhase／MarkersOrPhase僅於切換／重啟，以實際SyncGroup將前次
+> 已接受的來源相位映射至新片段；姿態／慣性前史／Root／事件共用此起點，不補發略過Root或事件、不持續鎖速。
+> Typed本地／AnyState轉移驗證循環前提，Normalized退出門檻使用實際切入時間。Hold／Trigger／Layer／歷史／
+> Actor／Tick與Palette／配額／Motor失敗均維持交易。[驗證](../../Tests/Runtime/authored-sync-validation.md)
+> 選取兩組Linux client循環／Fallback／獨立2048Tick參考、精確64*256*64上限與實際狀態／Motor／Layer／牆／
+> 回滾／退出門檻案例；四組環境保留八組實際九Animation／三Bridge來源裁剪／無反向相依Graph。Focused
+> Windows／macOS範圍另計。模組／SDK／來源數／穩定C ABI不變；持續群組混合／步態品質／Authoring／Cook／
+> GPU同步／旋轉Warp／實機／正式部署與完整V2-M8仍開放。
