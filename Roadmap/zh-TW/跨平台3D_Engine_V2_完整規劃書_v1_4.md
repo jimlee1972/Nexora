@@ -7960,3 +7960,14 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 預測／原始Motor回放、交易失敗／同Tick回復／識別上限與實際UDP／DTLS應用層重播／跳號拒絕與連續回復。
 > 四組一般環境保留八組可選／裁剪Graph；十份產物身分與186筆標準來源雜湊（26筆權威輸入）已獨立核對。Focused Windows／macOS未執行此擁有者。傳輸／編碼／模組／穩定ABI不變；
 > 無渲染權威物理Host、Jolt／歷史Rollback、非Linux／實機／正式部署與完整V2-M6仍未完成。
+
+
+> **四路 auxiliary return 獨立漸變 — 待手動雲端驗收：**
+> 四路準備完成的房間Return各自以相同Send混合正規化前後圖輸出，再套Return Gain／主DSP；空Slot從靜音
+> 漸入，主DSP的Bypass不變。新舊圖重疊含回收前用量必須符合128節點／16MiB延遲／64MiB IR／8912896位元組
+> Scratch上限；四份固定Prefix另計131072位元組。忙碌／無效／配額拒絕保留指標與Core Ready結果供重試。
+> 舊圖完成後僅於Mixer／Sink返回才回收，包含已消耗但輸出失敗的區間；明確Reset／Clear／立即替換與各Slot／
+> 主DSP互不影響。[驗證](../../Tests/AudioPlayback/auxiliary-fade-validation.md) 選取兩組Linux client純量／
+> 分塊／靜音／正規化／配置與刪除時機、滿Rack重疊上限、溫IR尾音／失敗輸出相位與實際Core／VFS／WAV
+> 佇列重試。四組一般環境維持九組實際九來源／明確Core邊／無反向相依／可選裁剪Graph；Focused Windows／
+> macOS未執行此擁有者。模組／SDK／C／Zig資料不變；裝置／正式聲學品質／即時排程／場景整合與完整V2-M9仍開放。

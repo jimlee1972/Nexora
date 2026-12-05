@@ -3,11 +3,12 @@
 #include <cmath>
 namespace nexora::runtime::audio::detail {
 void GraphTransition::Begin(std::unique_ptr<DspGraph> graph, std::unique_ptr<DspChain> chain,
-                            std::uint32_t frames) noexcept {
+                            std::uint32_t frames, bool previous_silence) noexcept {
   Clear();
   previous_graph_ = std::move(graph);
   previous_chain_ = std::move(chain);
   frames_ = frames;
+  previous_silence_ = previous_silence;
 }
 bool GraphTransition::Process(DspGraph &current, std::span<float> stereo,
                               std::span<const DspAutomationEvent> events) noexcept {
@@ -26,7 +27,7 @@ bool GraphTransition::Process(DspGraph &current, std::span<float> stereo,
       return false;
   } else
     for (auto &v : previous)
-      v = std::clamp(v, -1.F, 1.F);
+      v = previous_silence_ ? 0.F : std::clamp(v, -1.F, 1.F);
   for (std::size_t frame = 0; frame < count; ++frame) {
     const double alpha = double(++elapsed_) / frames_;
     for (std::size_t channel = 0; channel < 2; ++channel) {
@@ -43,9 +44,10 @@ DspFadeInfo GraphTransition::Info() const noexcept {
   result.scratch_bytes = sizeof(input_);
   if (!frames_)
     return result;
-  result.source = previous_graph_   ? DspFadeSource::Graph
-                  : previous_chain_ ? DspFadeSource::Chain
-                                    : DspFadeSource::Bypass;
+  result.source = previous_graph_     ? DspFadeSource::Graph
+                  : previous_chain_   ? DspFadeSource::Chain
+                  : previous_silence_ ? DspFadeSource::Silence
+                                      : DspFadeSource::Bypass;
   if (previous_graph_) {
     result.retiring_nodes = previous_graph_->NodeCount();
     result.retiring_delay_bytes = previous_graph_->DelayBytes();
@@ -67,5 +69,6 @@ void GraphTransition::Clear() noexcept {
   previous_graph_.reset();
   previous_chain_.reset();
   frames_ = elapsed_ = 0;
+  previous_silence_ = false;
 }
 } // namespace nexora::runtime::audio::detail
