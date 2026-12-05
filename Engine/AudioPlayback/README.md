@@ -471,4 +471,7 @@ output and processor-context lifetimes remain unchanged. Old output continues un
 
 IR file cooking/IO streaming, crossfading live graphs, room-specific sends, HRTF, physical quality,
 realtime scheduling and full V2-M9 remain open. [Preparation validation](../../Tests/AudioPlayback/preparation-validation.md)
-is pending manual native acceptance. No local native configure/build/CTest executed.
+passed ✅352 required executions at `d80ee0e4` in [manual Action 47476224837](https://github.com/jimlee1972/Nexora/actions/runs/47476224837), zero selected skips/failures/errors.
+The [source-bound receipt](../../Tests/Hardening/audio-preparation-native-acceptance-2026-12-05.json) retains four verified ZIP/source/recipe/
+JUnit/SDK/proof identities and60 selected hashes, including15 preparation inputs and nine actual
+six-source/explicit-Core/no-reverse/stripping graphs. No local native configure/build/CTest executed.
