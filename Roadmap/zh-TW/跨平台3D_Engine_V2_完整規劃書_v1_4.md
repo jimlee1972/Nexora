@@ -8125,3 +8125,10 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > （88筆擷取輸入）、五筆控制雜湊及實際OpenSSL身分已獨立核對。Headless／Focused Windows／macOS範圍分列。
 > Bridge／SDK／線格式／相依不變；通用元件／階層／資源／物理權威、推導Interest座標／排程、無Renderer託管／
 > 正式環境／平台／實機／完整複製仍開放。
+
+
+> **完整實體視圖接入已確認Snapshot Delta — 待雲端驗收：**
+> 可選無狀態EVS1轉接加入標準實體紀錄Slot、固定內層PRSN ID0、明確Schema／Epoch中繼資料與外層影格還原。
+> 既有NDP1／遠端ACK串流可省略未變更紀錄，保留完整恢復及應用准入分離。
+> [驗證](../../Tests/Network/entity-view-snapshot-validation.md)待已授權雲端驗收。Network14來源／相依／SDK／既有
+> 線格式維持不變；實體內逐欄位Delta／持久Slot／反射政策／排程／正式環境／平台／實機／完整複製仍開放。

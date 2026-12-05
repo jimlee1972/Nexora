@@ -71,6 +71,28 @@ add_test(NAME network.snapshot_stream_dtls_process
 set_tests_properties(network.snapshot_stream network.snapshot_stream_limits network.snapshot_stream_wire_process
   network.snapshot_stream_udp network.snapshot_stream_dtls network.snapshot_stream_udp_process network.snapshot_stream_dtls_process
   PROPERTIES TIMEOUT 50 SKIP_RETURN_CODE 77)
+add_executable(NexoraEntityViewSnapshotTests EntityViewSnapshotTests.cpp)
+target_link_libraries(NexoraEntityViewSnapshotTests PRIVATE Nexora::Network)
+nexora_apply_defaults(NexoraEntityViewSnapshotTests)
+add_test(NAME network.entity_view_snapshot COMMAND NexoraEntityViewSnapshotTests model)
+add_test(NAME network.entity_view_snapshot_limits COMMAND NexoraEntityViewSnapshotTests limits)
+add_test(NAME network.entity_view_snapshot_wire_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/EntityViewSnapshotWireProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraEntityViewSnapshotTests>")
+add_executable(NexoraEntityViewSnapshotNativeTests EntityViewSnapshotNativeTests.cpp)
+target_link_libraries(NexoraEntityViewSnapshotNativeTests PRIVATE Nexora::Network)
+nexora_apply_defaults(NexoraEntityViewSnapshotNativeTests)
+add_test(NAME network.entity_view_snapshot_udp COMMAND NexoraEntityViewSnapshotNativeTests udp)
+add_test(NAME network.entity_view_snapshot_dtls COMMAND NexoraEntityViewSnapshotNativeTests dtls)
+add_test(NAME network.entity_view_snapshot_udp_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/EntityViewSnapshotProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraEntityViewSnapshotNativeTests>")
+add_test(NAME network.entity_view_snapshot_dtls_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/EntityViewSnapshotProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraEntityViewSnapshotNativeTests>" --secure)
+set_tests_properties(network.entity_view_snapshot network.entity_view_snapshot_limits network.entity_view_snapshot_wire_process
+  network.entity_view_snapshot_udp network.entity_view_snapshot_dtls network.entity_view_snapshot_udp_process network.entity_view_snapshot_dtls_process
+  PROPERTIES TIMEOUT 50 SKIP_RETURN_CODE 77)
 add_executable(NexoraDatagramPacingTests DatagramPacingTests.cpp)
 target_link_libraries(NexoraDatagramPacingTests PRIVATE Nexora::Network)
 nexora_apply_defaults(NexoraDatagramPacingTests)

@@ -796,3 +796,45 @@ epoch/MTU assertions. All four regular profiles proved eight configured2-bridge-
 source/stripping/no-reverse graphs. Ten ZIP identities and290 canonical hashes(88 capture inputs),
 plus five controls and selected OpenSSL identities, independently checked in the
 [source-bound receipt](../../Tests/Hardening/replicated-capture-native-acceptance-2026-12-05.json). Headless/focused Windows/macOS scopes remain separate.
+
+## Complete entity views over acknowledged snapshot deltas
+
+EntityViewSnapshot.h adds an explicit stateless EVS1 conversion between complete generational
+EntityViewFrame values and the existing SnapshotReplicationStream/NDP1 path. EntityViewSnapshotSchema
+is fixed schema0x31535645/version1: optional Bytes fields1..64 are canonical ascending-network-index
+slots, and required Bytes65 is28-byte metadata (EVS1 magic, exact inner schema ID/version/hash,
+nonzero epoch and uint16 entity count). Outer Snapshot.id is the nonzero view frame ID. Each record
+contains uint32 index/generation followed by canonical inner-schema PRSN with ID0. Decode restores
+the outer frame ID into all nested PRSN bodies before the existing complete NEV1 decoder runs.
+
+Unchanged complete entity records keep identical bytes across frames. The existing acknowledged
+stream can send only changed record slots/removals; unchanged30KiB records need not be resent.
+Membership insertion/removal may repack canonical slots and resend later records. This is stateless
+per-record sparseness, not persistent slot assignment or per-field deltas inside one record. Inner
+unknown fields remain byte-exact opaque data, including type changes/empty payloads; outer unknown
+fields are refused. Existing NEV1/PRSN/NDLT/NDP1/NXR1/NXD/wire2 formats remain unchanged.
+
+Encode validates/canonicalizes a complete bounded view and requires both NEV1 and the full NDP1
+wrapper to fit EntityViewLimits.maximum_bytes (up to65536); it never truncates membership. A raw
+NEV1 near its byte limit may not fit this extra wrapper. maximum_entities stays1..64 and each inner
+record uses maximum_fields1..256. The outer stream separately needs a field budget>=65, even for
+fewer live slots. Metadata/count/slot/type/order/schema/epoch/inner-ID0/required-field/byte preflight
+runs before Decode allocates payload copies. Missing/duplicate/surplus/sparse slots, stale-shaped
+record IDs, malformed nested bodies or mismatched inner schema refuse. Generation freshness itself
+still belongs to EntityViewReceiver. Both conversions stage all allocation before owning output
+publication; refusal/exception preserves previous output and const input. Standard exceptions propagate.
+
+Hosts negotiate the exact inner schema/epoch, serialize conversion/source/output access, and retain
+explicit stream/channel/Connection routing, polling, clock, retry and application publication. The
+converter owns no baseline, history, transport, World, task or callback. It does not select epochs,
+assign identities or ACK packets. Stream ACK still means retained decoded outer Snapshot, not valid
+inner application content or World commit; the explicit generational receiver may reject a stale
+entity after the stream has decoded/retained/ACKed its snapshot. Hosts handle that refusal and may
+request recovery/disconnect using their existing policy. No rejected application state is published.
+
+The renderer-free Network/Core dependency closure and14 implementation sources remain. Retained
+snapshots, complete views, wire copies, schema, staging and outputs are additional bounded logical
+storage, not a hard RSS/realtime/no-allocation claim. No reflection field-policy generation, reliable
+gameplay-event owner, dormancy scheduler, multi-client fan-out or automatic Runtime integration is
+introduced. [Entity view snapshot validation](../../Tests/Network/entity-view-snapshot-validation.md)
+awaits authorized manual cloud acceptance; production/platform/physical/full replication remain open.
