@@ -349,4 +349,7 @@ once; reopen continues without replay. Device/global clocks and Timeline paramet
 HRTF/elevation or front/back filtering, convolution/reverb, automatic room/geometric occlusion,
 multilistener routing, high-quality pitch resampling, smoothing, physical quality/realtime scheduling
 and full V2-M9 remain open. [Spatial validation](../../Tests/AudioPlayback/spatial-validation.md)
-is pending manual native acceptance.
+passed ✅340 required executions at `afaa251b` in [manual Action 47471545631](https://github.com/jimlee1972/Nexora/actions/runs/47471545631), zero selected
+skips/failures/errors. The [source-bound receipt](../../Tests/Hardening/audio-spatial-native-acceptance-2026-12-05.json) retains four verified
+ZIP/source/recipe/JUnit/SDK/proof identities and50 selected hashes, including12 spatial inputs and
+nine actual four-source optional/no-reverse/stripping graphs.

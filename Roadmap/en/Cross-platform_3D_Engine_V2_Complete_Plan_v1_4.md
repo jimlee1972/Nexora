@@ -7787,13 +7787,15 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > other Timeline tracks, nested/section/blend sequencing, device clocks, physical/RT and full V2-M9 remain open.
 
 
-> **Bounded 3D spatial voice profiles — implementation prepared, native acceptance pending:**
+> **✅ Bounded 3D spatial voice profiles — Linux reference accepted:**
 > The existing optional AudioPlayback module owns listener/emitter snapshots and resolves normalized
 > listener orientation, equal-power pan, inverse-distance/hard-max/cone attenuation and clamped radial
 > Doppler into actual PCM voice channel gains and cursor rate. Explicit stereo point sources fold to
 > mono; Clear restores legacy stereo. All-voice listener changes stage256 bounded values; voice render
 > copies with reload state, composes existing event/manual-or-room gains and precedes shared DSP.
-> Planned cloud validation covers scalar geometry/rate oracles, actual PCM/failed-sink/cursor/reload,
+> Actual cloud validation covers scalar geometry/rate oracles, actual PCM/failed-sink/cursor/reload,
 > metadata bounds and1024 allocation probes; see [validation](../../Tests/AudioPlayback/spatial-validation.md).
-> Four-source optional graphs and native acceptance pending. HRTF/convolution/geometric occlusion,
+> Passed340 required executions at `afaa251b` in manual Action `47471545631`, zero selected skips/failures/errors.
+> Four ZIP/source/recipe/JUnit/SDK/proof identities,50 selected hashes and nine actual four-source
+> optional/no-reverse/stripping graphs independently verified. HRTF/convolution/geometric occlusion,
 > high-quality resampling/smoothing, multilistener/device clocks, physical/RT and full V2-M9 stay open.
