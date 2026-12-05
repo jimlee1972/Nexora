@@ -3380,8 +3380,15 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 正式環境／平台／實機／完整複製仍開放。
 
 
-> **完整實體視圖接入已確認Snapshot Delta — 待雲端驗收：**
-> 可選無狀態EVS1轉接加入標準實體紀錄Slot、固定內層PRSN ID0、明確Schema／Epoch中繼資料與外層影格還原。
-> 既有NDP1／遠端ACK串流可省略未變更紀錄，保留完整恢復及應用准入分離。
-> [驗證](../../Tests/Network/entity-view-snapshot-validation.md)待已授權雲端驗收。Network14來源／相依／SDK／既有
-> 線格式維持不變；實體內逐欄位Delta／持久Slot／反射政策／排程／正式環境／平台／實機／完整複製仍開放。
+> **✅ 完整實體視圖接入已確認Snapshot Delta — 四組Linux參考已驗收：**
+> 無狀態EVS1標準紀錄Slot保留內層PRSN ID0並還原外層影格，攜帶精確Schema／Epoch中繼資料；既有遠端ACK／
+> NDP1串流省略未變更紀錄，完整恢復與應用准入維持明確。成員變更可能重排Slot；不宣稱實體內逐欄位Delta
+> 或持久Slot政策。[驗證](../../Tests/Network/entity-view-snapshot-validation.md)於 `9a56f2a2` 手動 [Action 47577209419](https://github.com/jimlee1972/Nexora/actions/runs/47577209419) 通過944次必要執行
+> （690一般＋254Focused），必要案例零跳過／失敗／錯誤。四組Linux皆通過實際ACKed Channel／Stream／
+> 世代接收器、標準順序／ID0／影格／擁有資料／未知欄位與省略未變更30KiB紀錄、64實體／65外層欄位／獨立
+> 內層額度／完整NDP1／NDLT／PRSN恰好符合與少一位元組預算、結構無配置預檢／MAX／完整Codec配置失敗回復、
+> 獨立Python FNV／PRSN／EVS1位元組及真實UDP／DTLS／雙程序基準淘汰／Full Request／恢復／Abandon／
+> 舊ACK／Epoch／反壓／丟包／MTU，保留替換／空視圖／重新進入／未知欄位及基準Decode／ACK後應用拒絕舊世代。
+> 各組均通過八組14來源／裁剪／無反向相依Graph。十份產物與296筆標準來源雜湊（94筆轉接輸入）、五筆控制
+> 雜湊及實際OpenSSL身分已獨立核對。Focused Windows／macOS範圍分列；既有線格式／相依／SDK需求不變。
+> 實機／正式環境／完整複製、反射政策／Dormancy／事件／多Client排程與無Renderer Runtime託管仍開放。

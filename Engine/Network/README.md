@@ -836,5 +836,17 @@ The renderer-free Network/Core dependency closure and14 implementation sources r
 snapshots, complete views, wire copies, schema, staging and outputs are additional bounded logical
 storage, not a hard RSS/realtime/no-allocation claim. No reflection field-policy generation, reliable
 gameplay-event owner, dormancy scheduler, multi-client fan-out or automatic Runtime integration is
-introduced. [Entity view snapshot validation](../../Tests/Network/entity-view-snapshot-validation.md)
-awaits authorized manual cloud acceptance; production/platform/physical/full replication remain open.
+introduced. [Entity view snapshot validation](../../Tests/Network/entity-view-snapshot-validation.md) passed ✅944 required executions at `9a56f2a2` in
+[manual Action 47577209419](https://github.com/jimlee1972/Nexora/actions/runs/47577209419) (690 regular+254 focused), zero selected skips/failures/errors.
+All four Linux regular profiles passed canonical EVS1/inner ID0/frame restore/owning/opaque/schema
+references, actual ACKed channel/stream/complete generational receiver and unchanged30KiB record
+exclusion,64 entities/65 outer fields/separate inner quotas, exact/one-byte-short full NDP1/NDLT/PRSN
+byte budgets, structural allocation-free preflight/MAX and complete encode/decode allocation rollback.
+Independent Python FNV/PRSN/EVS1 golden bytes and real UDP/DTLS/two-process remote-ACK/sparse/baseline
+expiry/full-request/recovery/abandon/late ACK/epoch/backpressure/loss/MTU references retained actual
+replacement/empty/re-entry/opaque views and stale-generation application rejection after stream
+baseline decode/ACK. Eight configured14-source/stripping/no-reverse graphs passed in every regular
+profile. Ten ZIP identities and296 canonical hashes(94 adapter inputs), plus five controls and
+selected OpenSSL identities, independently checked in the
+[source-bound receipt](../../Tests/Hardening/entity-view-snapshot-native-acceptance-2026-12-05.json). Focused Windows/macOS scopes remain separate.
+Production/platform/physical/full replication remain open.
