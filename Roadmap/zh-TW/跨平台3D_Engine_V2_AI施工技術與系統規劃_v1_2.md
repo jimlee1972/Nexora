@@ -2998,11 +2998,14 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > HRTF／卷積／幾何遮蔽、高品質重取樣／平滑、多 listener／裝置時鐘、實機／即時與完整 V2-M9 保持開放。
 
 
-> **零延遲分段脈衝響應卷積 — 已備妥實作，待原生驗收：**
+> **✅ 零延遲分段脈衝響應卷積 — Linux 參考已驗收：**
 > 既有 serial／DAG DSP 預備並擁有同取樣率單聲道或獨立立體聲1..65536幀 IR，
 > 以64 tap 直接 FIR 頭部加128點均勻分段 FFT 尾部，任意區塊維持零額外演算法延遲。
 > 總 buffer payload 預設16MiB／最高64MiB，與 delay／scratch 額度分離；ConvolutionWet 沿用
 > 步進／漸變／取消／重設及 Runtime Timeline，保留替換擁有權、共享 fanout、聲部結束後尾音與
-> 輸出失敗消耗不重播。規劃原生獨立 FIR、FFT 邊界／完整最大 IR、1024次配置探測與真實 PCM／
-> Timeline／失敗驗收，見 [契約](../../Tests/AudioPlayback/convolution-validation.md)。五來源可選圖及驗收待執行。
+> 輸出失敗消耗不重播。實際原生獨立 FIR、FFT 邊界／完整最大 IR、1024次配置探測與真實 PCM／
+> Timeline／失敗驗收，見 [契約](../../Tests/AudioPlayback/convolution-validation.md)。
+> 已於 `e4f6d627` 手動 Action `47473740614` 通過346項，零選定跳過／失敗／錯誤。
+> 四組 ZIP／source／recipe／JUnit／SDK／proof、五十三份選定雜湊與九組實際五來源／無反向相依／
+> 可選裁切圖均已獨立核對。
 > IR 串流／交叉淡化／房間 sends、HRTF／效能／實機／即時與完整 V2-M9 保持開放。
