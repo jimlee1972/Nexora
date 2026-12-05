@@ -1,52 +1,15 @@
 # Editor script workflow and Sprite integration delivery
 
-### Latest delivered native source and pending reader integration (2026-12-03)
+### Windows startup Stop coverage — implementation awaiting manual acceptance (2026-12-04)
 
-✅ Sourcee01 full Build47185374084 and read-only log audit47205324628 succeed; own PR856 is
-merged asdc80 with an identical qualified tree. Linux614=613 passed/font skip, Editor301/301,
-Windows525=524 passed/font skip and macOS494=493 passed/font skip are complete; ten/eleven
-Linux process scopes are clean. Four cloud profiles88/zero skips, ASan/TSan and three mimalloc
-jobs pass. Only these source-bound scopes are accepted; PR853's new reader integration still
-needs its own current-source CI/artifact audits and delivery. Original09febe/c1 failures, original7e
-archive observations, other owners, native2x/images/physical and full ED-WF parents retain their
-stated scope. See [ordered evidence](../../Tools/Build/evidence/EditorWorkflow/ED-WF-05-08-09-Hosted-2026-12-03.md).
-
-### Verified diagnostic source and pending main integration (2026-12-03)
-
-✅ Source2ab2 full Build47159508141 succeeds:23 jobs and one expected optional skip. Read-only
-log audit47183756548 verifies Linux613 (612 passed/font skip), Editor301/301 and ten/eleven clean
-process scopes; Windows524 (523 passed/font skip) includes both original ray cases and30 actual
-matching input rows per new probe. macOS493, all four cloud profiles86/zero skips, ASan/TSan and
-three mimalloc jobs pass. These results apply to2ab2 at mainf91c. Later mainbd69 integrates
-PR855/857 Runtime navigation and an88-case cloud recipe; the combined source still needs fresh
-manual CI before merge. Root cause, images/native2x/physical/full ED-WF parents and milestone
-counts stay open/unchanged. See [source-bound evidence](../../Tools/Build/evidence/Renderer-Ray-Input-Readback-2026-12-03.md).
-
-### Final source09febe gate and native ray diagnostic (2026-12-03)
-
-✅ Read-only audit47150631218 verifies the original source09febe complete native log inventories:
-Linux desktop612 passed/one font skip/613, dedicated Editor301/301, and ten/eleven clean process
-scopes. Original full Build47127026154 still **fails**: Windows520 passed/one font skip/one ray
-failure out of522;21 jobs passed, one optional job skipped, Windows and aggregate failed.
-PR853 remains draft and unqualified. ✅ Separate diagnostic source4ece7e11 manual run47158565788
-passes six cases and30 matching actual native input rows per barrier mode; final-source full CI
-remains pending. This does not establish a root-cause repair. See the
-[source-bound record](../../Tools/Build/evidence/Renderer-Ray-Input-Readback-2026-12-03.md).
-No archived-state/image inspection at this source, native2x, physical/clean-host or full
-ED-WF-05 → ED-WF-08 → ED-WF-09 parent acceptance is inferred; **6/9**, **0/8**, **9/11** remain unchanged.
-### Original source7e archive receipts (2026-12-03)
-
-✅ Original7e full source receipts are verified by reader4fac audits47123039273/47123616509:
-SDK33 replacements/34 live observations/seven rejects/obsolete discard/Stop, reimport32 cycles/
-70 publications/Build/reopen and five source phases. Each archive retains eight unique JSON
-hashes and35 capture byte hashes; image/native2x/physical/full-parent gates remain separate.
-See [full source observations](../../Tools/Build/evidence/EditorWorkflow/SDK33-Reimport70-Artifact-Receipts-2026-12-03.md).
-
-✅ Original source7e Linux artifact byte/receipt inspection passes at reader8d in audits
-47108621065 and47108804080. Each archive verifies four clean source-process receipts,
-interleaved5 replacements/13 publications, stable counters/handles and11 capture byte hashes.
-The initial c1 collectors remain failed; image/native2x/physical/full-parent acceptance is separate.
-See [the original artifact receipts](../../Tools/Build/evidence/EditorWorkflow/Linux-Artifact-Receipts-2026-12-03.md).
+The open `nexora-whr.10` followup now adds a separate real SDK-built Player run whose
+`gameplay.start` hands native foreground focus back to its owning Editor, reports entry through
+child stderr and waits before its two-presented-frame Ready report. One actual Stop click must reach Cancelled
+and drain the complete process tree within 15 seconds, before callback return or Player-ready;
+published package hashes must remain unchanged. The original ready-state Stop, normal close,
+stale/cancel, Unicode settings and authored-file checks remain. A separate startup receipt and
+native-input diagnostics are retained. This is implementation, not a passing native result:
+manual Windows/full CI remains required. ED-WF parent/platform milestones remain unchanged.
 
 ### ✅ Completed source-bound Editor and diagnostic scopes (2026-12-03)
 
