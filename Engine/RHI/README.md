@@ -1435,8 +1435,12 @@ failed gate/work status remains an error and cannot authorize reuse as successfu
 Diagnostics count actual admitted Graphics/Compute user submissions and enqueued GPU waits, not
 stalls or overlap; CPU timeline wait requests stay distinct. Existing preaccept snapshot checks,
 uncertain-owner pinning, healthy idle drain, query failure retention and host-owned device recovery
-remain. [Validation](../../Tests/Renderer/native-queue-validation.md) awaits manual Action. The
-planned cloud reference requires actual D3D12 software execution; Vulkan executes only when admitted,
+remain. [Validation](../../Tests/Renderer/native-queue-validation.md) passed ✅ 576 required executions at
+`44e8b597` in [manual Action 47501306686](https://github.com/jimlee1972/Nexora/actions/runs/47501306686), 380 regular plus 196 focused, zero selected
+skips/failures/errors. Both D3D12/WARP link modes executed native queues; 2 Vulkan
+profiles explicitly refused unavailable queues, and macOS compilation/offline profiles passed.
+The [receipt](../../Tests/Hardening/native-queue-native-acceptance-2026-12-05.json) retains original source-bound evidence. The
+accepted cloud reference includes actual D3D12 software execution; Vulkan executes only when admitted,
 otherwise strict refusal is evidence of availability only; macOS C++/ObjC++/offline Metal is separate
 from GPU device acceptance. No broad GraphicsFeature gate, different-family/copy/unordered queue,
 heap aliasing, physical/performance/full GFX or recovery completion is claimed.

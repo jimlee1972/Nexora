@@ -1,6 +1,14 @@
 # Ordered native Graphics/Compute queue validation
 
-Native acceptance is pending.
+Selected cloud reference accepted ✅ at `44e8b5978a7d2e64d8f2a5284eecf7318ddaab3c` in
+[manual Action 47501306686](https://github.com/jimlee1972/Nexora/actions/runs/47501306686): 380 regular plus 196 focused, 576 required executions, zero selected
+skips/failures/errors. 2 native queue execution profiles and 2 explicit Vulkan
+availability-refusal profiles are recorded separately; both D3D12/WARP link modes executed real
+Direct/Compute queues. Two macOS C++/ObjC++/offline Metal profiles passed compilation/models only.
+Ten ZIP metadata digests, exact source/recipes/JUnit/SDK/shader/proof identities and 106 selected
+canonical source hashes (17 shared inputs) independently checked. [PR967](https://github.com/jimlee1972/Nexora/pull/967)
+merged as `6998073d3546c579ca8841810c9e51fc2bca8df4` with identical tested tree. The [source-bound receipt](../Hardening/native-queue-native-acceptance-2026-12-05.json)
+preserves original successful jobs/hashes and separates execution from unsupported availability.
 
 - `renderer.native_queue_model`: retained ownership/timeline models, explicit default-OFF option,
   native-timeline prerequisite before backend work and strict Validation refusal with zero fake
