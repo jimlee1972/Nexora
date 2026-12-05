@@ -719,4 +719,7 @@ parallel/multi-queue features. Borrowed resources and coordinator serialization 
 [RHI contract](../RHI/README.md#opt-in-native-submission-completion-timelines).
 
 [Actual reference pixel/lifetime validation](../../Tests/Renderer/native-timeline-validation.md) is
-prepared; manual native acceptance pending. Physical/Metal-device and full GFX gates remain open.
+accepted ✅ at `a827acae` in [manual Action 47488982421](https://github.com/jimlee1972/Nexora/actions/runs/47488982421):520 required executions
+(372 regular plus148 focused), zero selected skips/failures/errors. Four actual native Vulkan/DX12
+software profiles and two macOS compilation/offline profiles were independently verified; see the
+[source-bound receipt](../../Tests/Hardening/native-submission-timeline-native-acceptance-2026-12-05.json). Physical/Metal-device and full GFX gates remain open.

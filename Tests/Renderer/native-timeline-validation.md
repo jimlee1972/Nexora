@@ -1,6 +1,13 @@
 # Native submission completion timeline validation
 
-Native acceptance is pending. No local native configure/build/CTest runs. The authorized manual
+Selected cloud reference accepted ✅ at `a827acae9027b3664a19192281a1dabb99f1e24b` in
+[manual Action 47488982421](https://github.com/jimlee1972/Nexora/actions/runs/47488982421):372 regular plus148 focused,520 required executions, zero selected
+skips/failures/errors. Four actual Vulkan/lavapipe and DX12/WARP profiles and two macOS C++/ObjC++/
+offline Metal profiles passed. Ten ZIP metadata digests, exact source/recipes/JUnit/SDK/shader/proof
+identities and106 selected canonical source hashes (17 shared timeline inputs) independently checked.
+[PR959](https://github.com/jimlee1972/Nexora/pull/959) merged as `ddb9aeb076b1c80f0decec88420fe1f7a007c1b7` with identical tested tree.
+The [source-bound receipt](../Hardening/native-submission-timeline-native-acceptance-2026-12-05.json) preserves ten original successful jobs and hashes.
+Automatic Vulkan timeline selection was tested; KHR compatibility was not separately forced. No local native configure/build/CTest runs. The authorized manual
 cloud-integration Action must also select `gpu_skinning=true` to run the existing focused backend
 caller. Required registry:372 regular cases (143client43headless/link) plus148 focused cases
 (31native×Vulkan/DX12×two link modes and12macOS compilation/model cases×two modes),520 total.

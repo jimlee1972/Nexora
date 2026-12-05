@@ -1367,6 +1367,11 @@ or cross-queue synchronization. D3D12 query/wait counters are atomic for existin
 queries. RenderGraph ExecuteDeferred consumes these same values and collects commands before transient
 image release, without a second graph timeline or changed borrowed-asset policy.
 
-[Native timeline/model/graph validation](../../Tests/Renderer/native-timeline-validation.md) is authored;
-manual native acceptance is pending. Separate queues/families, GPU-to-GPU wait graphs, aliasing,
+[Native timeline/model/graph validation](../../Tests/Renderer/native-timeline-validation.md) passed ✅520
+required executions at `a827acae` in [manual Action 47488982421](https://github.com/jimlee1972/Nexora/actions/runs/47488982421),372 regular plus148 focused,
+zero selected skips/failures/errors. The [source-bound receipt](../../Tests/Hardening/native-submission-timeline-native-acceptance-2026-12-05.json) retains
+ten verified ZIP/source/recipes/JUnit/SDK/shader/proof identities and106 canonical selected hashes,
+including17 shared timeline inputs. Four actual Vulkan/lavapipe and DX12/WARP profiles passed;
+two macOS C++/ObjC++/offline Metal profiles passed. Automatic Vulkan selection was tested; KHR
+compatibility was not independently forced. Separate queues/families, GPU-to-GPU wait graphs, aliasing,
 full ParallelCommandRecording, Metal-device parity, physical performance and V2-GFX gates remain open.
