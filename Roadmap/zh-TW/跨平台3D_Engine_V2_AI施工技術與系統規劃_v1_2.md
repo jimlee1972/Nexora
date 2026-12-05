@@ -3250,3 +3250,13 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > Layer／牆／回滾／有效退出門檻；四組環境保留八組實際九Animation／三Bridge來源裁剪／無反向相依Graph。
 > 十份產物身分與218筆標準來源雜湊（28筆Sync輸入）、五筆控制雜湊已獨立核對。Focused Windows／macOS範圍另計。模組／SDK／來源數／穩定C ABI不變；持續群組混合／步態品質／Authoring／Cook／
 > GPU同步／旋轉Warp／實機／正式部署與完整V2-M8仍開放。
+
+
+> **有界大型可靠應用訊息 — 待手動雲端驗收：**
+> 明確Core-only Network擁有者將<=64KiB訊息以單一借用可靠Connection通道分成<=934位元組內容，使用標準
+> NXR1 Epoch／ID／Total／Offset封套。TX／RX各八Slot／128KiB，RX預留完整組裝大小，TX保留至最後分片接納。
+> Host明確推進時鐘／路由／背壓重試；固定前綴逾時、重複／間隙／Epoch拒絕與完整擁有結果發布維持有界狀態。
+> 既有Wire2／Socket／診斷契約不變。[驗證](../../Tests/Network/message-channel-validation.md) 選取四組Linux
+> Client／Headless Link環境的精確71分片參考／配額／時鐘／生命週期、真實UDP／DTLS丟包／背壓／大型Replication、
+> 獨立雙程序雙向／Epoch案例與實際設定OpenSSL檔案／Header來源。Focused GPU／離線Metal回歸另計。無新模組／
+> SDK／Runtime／穩定C ABI變動；正式Hosting／PKI／NAT／壅塞公平、主機／行動／實機與完整V2網路仍開放。

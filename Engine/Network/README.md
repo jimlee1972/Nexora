@@ -385,3 +385,54 @@ simulation, and owns correction publication for the existing prediction buffer. 
 security and NPC1/NPR1 encoding stay unchanged; Network retains its Runtime-independent boundary.
 [Authority validation](../../Tests/Runtime/character-authority-validation.md) passed ✅672 required executions
 at `e2cc8667` in [manual Action 47525400456](https://github.com/jimlee1972/Nexora/actions/runs/47525400456) (two actual Linux authority profiles); production hosting and other platform/physical gates remain open.
+
+
+## Bounded reliable application messages
+
+`MessageChannel.h` adds explicitly used ReliableMessageChannel over one borrowed Connection and an
+exclusive ReliableOrdered application channel(default3). No Connection/socket ownership, polling,
+thread, timeout callback, automatic routing or transport replacement occurs. The host drives the
+Connection, advances this channel's monotonic millisecond clock and routes incoming Packet values.
+Consume borrows a const Packet; Backpressure requires keeping it and retrying before later packets
+on that channel after taking ready output. OtherChannel traffic stays with the host dispatcher.
+
+The independent NXR1 envelope is28 little-endian bytes: four magic/version bytes, uint64 application
+epoch, uint64 message ID, uint32 total and uint32 offset. At most934 content bytes per fragment fit
+alongside the existing34-byte Connection header within the996-byte native packet payload. Exact
+full nonfinal fragments, aligned offsets, consistent totals and contiguous prefixes are required.
+An empty message has one header-only packet. Existing Connection wire2 and diagnostics framing are
+unchanged. These checks are framing/resource admission; UDP is unauthenticated and this adds no
+checksum/signature or delivery/congestion protocol beyond the borrowed reliable transport.
+
+Options lower positive hard limits:64KiB/message,8 messages/128KiB TX bodies and8 slots/128KiB RX
+ready plus one fully reserved assembly. The byte budget must fit one maximum-sized message. Empty
+messages still charge slots. PumpSends admits at most32 fragments(default;1..64) and retains the
+whole TX charge until its final Connection admission; that does not acknowledge remote processing.
+Queue copies content before changing IDs. RX reserves the entire declared body before allocating;
+completion allocates the ready slot before changing a retained prefix and moves complete owning
+content only. Refusals preserve owned queues/content; standard allocation exceptions may propagate
+before publication. Native/host queues, copies/capacity/allocator overhead are additional; there is
+no hard RSS, realtime or throughput guarantee. All calls/destruction are externally serialized.
+
+Consume ignores identical existing prefixes and completed/expired old IDs, rejects conflicting
+bytes/gaps/future IDs and mismatched totals, and never renews a deadline on duplicates. Only explicit
+Advance changes time; Consume needs an initialized clock and live Connection. The fixed first-prefix
+timeout(default5s;1..60000ms) discards one partial body/charge and advances its expected ID, so later
+messages can resume. Backward clocks refuse. Elapsed subtraction never adds an overflowing deadline;
+a UINT64_MAX clock needs a fresh coordinated epoch/owner to continue. Expiry is an explicit lossy
+application policy even though the underlying packet channel is reliable.
+
+Reset requires a strictly newer nonzero application epoch and clears TX/RX/partial content, IDs,
+clock and expiry count, without driving/resetting Connection. Hosts coordinate this on reconnect
+or owner replacement and must not reuse prior namespaces. Mismatched packet epochs refuse before
+allocation. IDs never wrap; exhausted IDs need a fresh epoch, and exhausted epoch requires a new
+session/namespace. TakeReady returns owning epoch/ID/content surviving source mutation, reset or
+owner destruction; destruction closes no Connection. No new SDK/module/Runtime dependency/stable
+C ABI change; Network now has13 sources and public C++ consumers rebuild.
+
+[Large-message validation](../../Tests/Network/message-channel-validation.md) is pending manual
+cloud acceptance. The four Linux client/headless link profiles select actual Connection/golden
+framing/capacity/epoch/ownership, native UDP/DTLS loss/backpressure/replication and two-process duplex
+cases, with configured OpenSSL imported-file/header provenance. Retained native GPU/offline Metal
+regressions have separate scope. Hosted production, key/PKI/NAT/congestion/fairness, console/mobile/
+physical devices and complete V2 networking remain open.

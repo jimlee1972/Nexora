@@ -58,6 +58,31 @@ def run(args):
         lines = [line for line in (case.findtext('system-out') or '').splitlines() if line.startswith(prefix + ' ')]
         require(len(lines) == 1, 'missing actual additive proof: ' + name)
         return {k:int(v) for k,v in (field.split('=',1) for field in lines[0].split()[1:])}
+    require(any(c.get('name')=='network.v2_m5_headless_dependency' for c in cases), 'missing actual headless network dependency gate')
+    message_model=proof('network.message_channel','NETWORK_MESSAGE_MODEL')
+    require(message_model == {'actual_connection': 1, 'golden': 1, 'fragments71': 1, 'mtu': 1, 'pump32': 1, 'copied': 1, 'full_charge': 1, 'empty': 1, 'duplicates': 1, 'routing': 1, 'reconnect': 1, 'epoch': 1, 'ownership': 1}, 'incomplete actual reliable message model proof')
+    message_limits=proof('network.message_channel_limits','NETWORK_MESSAGE_LIMITS')
+    require(message_limits == {'framing': 1, 'gaps': 1, 'prefix_rollback': 1, 'bytes128k': 1, 'slots8': 1, 'empty': 1, 'timeout': 1, 'duplicates_no_renew': 1, 'clock': 1, 'epoch_max': 1, 'tx_backpressure': 1, 'constructor': 1}, 'incomplete actual reliable message limits proof')
+    message_udp=proof('network.message_channel_udp','NETWORK_MESSAGE_NATIVE')
+    require(message_udp == {'udp': 1, 'dtls': 0, 'actual_socket': 1, 'duplex': 1, 'large64k': 1, 'replication': 1, 'backpressure': 1, 'epoch2': 1, 'old_epoch': 1, 'loss': 1, 'empty': 1}, 'incomplete actual reliable message udp proof')
+    message_udp_process=proof('network.message_channel_udp_process','NETWORK_MESSAGE_PROCESS')
+    require(message_udp_process == {'udp': 1, 'dtls': 0, 'peers2': 1, 'duplex': 1, 'large64k': 1, 'replication': 1, 'backpressure': 1, 'epoch2': 1, 'old_epoch': 1, 'empty': 1}, 'incomplete actual reliable message udp_process proof')
+    message_dtls=proof('network.message_channel_dtls','NETWORK_MESSAGE_NATIVE')
+    require(message_dtls == {'udp': 0, 'dtls': 1, 'actual_socket': 1, 'duplex': 1, 'large64k': 1, 'replication': 1, 'backpressure': 1, 'epoch2': 1, 'old_epoch': 1, 'loss': 1, 'empty': 1}, 'incomplete actual reliable message dtls proof')
+    message_dtls_process=proof('network.message_channel_dtls_process','NETWORK_MESSAGE_PROCESS')
+    require(message_dtls_process == {'udp': 0, 'dtls': 1, 'peers2': 1, 'duplex': 1, 'large64k': 1, 'replication': 1, 'backpressure': 1, 'epoch2': 1, 'old_epoch': 1, 'empty': 1}, 'incomplete actual reliable message dtls_process proof')
+    message_manifest_path=build/'Engine/Network/NativeDtlsSdk-Development.json'
+    message_manifest_raw=message_manifest_path.read_bytes()
+    message_manifest=json.loads(message_manifest_raw)
+    require(message_manifest['configuration']=='Development', 'wrong configured network SDK identity')
+    message_sdk={'manifest_sha256':hashlib.sha256(message_manifest_raw).hexdigest(),'files':{}}
+    for label,path in [('ssl',Path(message_manifest['ssl'])),('crypto',Path(message_manifest['crypto'])),('header',Path(message_manifest['include'])/'openssl/opensslv.h')]:
+        require(path.is_file() and 0<path.stat().st_size<128*1024*1024,'missing or unbounded configured network SDK file')
+        raw=path.read_bytes()
+        message_sdk['files'][label]={'path':str(path),'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}
+        if label=='header':(output/'message-channel-opensslv.h').write_bytes(raw)
+    (output/'message-channel-sdk.json').write_text(json.dumps(message_sdk,indent=2)+'\n')
+    print('NETWORK_MESSAGE_SDK '+json.dumps(message_sdk,sort_keys=True),flush=True)
     additive_graph = proof('build.animation_profiles', 'ANIMATION_ADDITIVE_PROFILES')
     require(additive_graph == {'graphs':8,'sources':9,'foundation_only':1,'stripping':1}, 'incomplete actual nine-source Animation graph evidence')
     additive_model = additive_character = None
@@ -445,6 +470,8 @@ def run(args):
                        'Engine/RuntimeTextLayout/include/Nexora/RuntimeTextLayout/Editor.h','Engine/RuntimeTextLayout/src/Editor.cpp',
                        'Engine/RuntimeTextLayout/CMakeLists.txt','Tests/RuntimeTextLayout/EditingTests.cpp',
                        'Tests/RuntimeTextLayout/CMakeLists.txt','Tools/Build/VerifyRuntimeTextLayoutProfiles.py']}},
+                'message_channel': {'model':message_model,'limits':message_limits,'udp':message_udp,'udp_process':message_udp_process,'dtls':message_dtls,'dtls_process':message_dtls_process,'sdk':message_sdk,'native_network_executed':True,'headless_dependency_test_passed':True,'physical_accepted':False,'production_accepted':False,'full_m5_accepted':False,
+                   'source_sha256': {path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in ['Engine/Network/include/Nexora/Network/MessageChannel.h', 'Engine/Network/src/MessageChannel.cpp', 'Engine/Network/CMakeLists.txt', 'Engine/Network/include/Nexora/Network/Transport.h', 'Engine/Network/src/Transport.cpp', 'Engine/Network/include/Nexora/Network/DatagramTransport.h', 'Engine/Network/src/DatagramTransport.cpp', 'Engine/Network/include/Nexora/Network/SocketProvider.h', 'Engine/Network/src/SocketProvider.cpp', 'Engine/Network/src/NativeSocketProvider.cpp', 'Engine/Network/src/DtlsSocket.cpp', 'Engine/Network/src/NetworkInternal.h', 'Engine/Network/include/Nexora/Network/Replication.h', 'Engine/Network/src/Replication.cpp', 'Tests/Network/MessageChannelTestData.h', 'Tests/Network/MessageChannelTests.cpp', 'Tests/Network/MessageChannelNativeTests.cpp', 'Tests/Network/MessageChannelProcessTests.py', 'Tests/Network/NativeProcessTests.py', 'Tests/Network/CMakeLists.txt', 'Tests/Network/VerifyHeadlessDependency.py', 'Config/Modules/modules.json', 'Tools/Hardening/RunCloudAcceptance.py', 'Tools/Hardening/CloudAcceptance.json', '.github/workflows/cloud-integration.yml']}},
                 'authored_sync': {'graph':sync_graph,'clocks':sync_clocks,'limits':sync_limits,'state':sync_state,'native_cpu_executed':args.profile=='client','physical_accepted':False,'full_m8_accepted':False,
                    'source_sha256': {path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in ['Engine/Animation/include/Nexora/Animation/SyncGroup.h', 'Engine/Animation/include/Nexora/Animation/Pose.h', 'Engine/Animation/include/Nexora/Animation/CharacterPoseRuntime.h', 'Engine/Animation/include/Nexora/Animation/InertialBlend.h', 'Engine/Animation/include/Nexora/Animation/RootTranslationTrack.h', 'Engine/Animation/include/Nexora/Animation/ClipEvents.h', 'Engine/Animation/include/Nexora/Animation/AdditivePose.h', 'Engine/Animation/src/SyncGroup.cpp', 'Engine/Animation/src/Pose.cpp', 'Engine/Animation/src/CharacterPoseRuntime.cpp', 'Engine/Animation/src/InertialBlend.cpp', 'Engine/Animation/src/RootTranslationTrack.cpp', 'Engine/Animation/src/ClipEvents.cpp', 'Engine/Animation/src/AdditivePose.cpp', 'Engine/Animation/CMakeLists.txt', 'Engine/AnimationIntegration/include/Nexora/AnimationIntegration/AuthoredCharacterPlayer.h', 'Engine/AnimationIntegration/src/AuthoredCharacterPlayer.cpp', 'Engine/AnimationIntegration/include/Nexora/AnimationIntegration/AuthoredCharacterStateMachine.h', 'Engine/AnimationIntegration/src/AuthoredCharacterStateMachine.cpp', 'Engine/AnimationIntegration/CMakeLists.txt', 'Engine/Runtime/include/Nexora/Runtime/GameplaySimulation.h', 'Engine/Runtime/src/GameplaySimulation.cpp', 'Tests/Runtime/AuthoredCharacterSyncTests.cpp', 'Tests/Runtime/CMakeLists.txt', 'Tools/Build/VerifyAnimationProfiles.py', 'Tools/Hardening/RunCloudAcceptance.py', 'Tools/Hardening/CloudAcceptance.json', 'Config/Modules/modules.json']}},
                 'media_av': {'graph':media_av_graph,'cpu':media_av_cpu,'limits':media_av_limits,'jobs':media_av_jobs,'http':media_av_http,'native_cpu_executed':args.profile=='client','physical_accepted':False,'full_m9_accepted':False,

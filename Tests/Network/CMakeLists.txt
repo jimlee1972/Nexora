@@ -8,6 +8,25 @@ add_test(NAME network.v2_m6_replication_interest COMMAND NexoraNetworkTests)
 add_test(NAME network.v2_m6_dormancy COMMAND NexoraNetworkTests)
 add_test(NAME network.v2_m6_prediction_replay COMMAND NexoraNetworkTests)
 add_test(NAME network.server_runtime_contract COMMAND NexoraNetworkTests)
+add_executable(NexoraMessageChannelTests MessageChannelTests.cpp)
+target_link_libraries(NexoraMessageChannelTests PRIVATE Nexora::Network)
+nexora_apply_defaults(NexoraMessageChannelTests)
+add_test(NAME network.message_channel COMMAND NexoraMessageChannelTests model)
+add_test(NAME network.message_channel_limits COMMAND NexoraMessageChannelTests limits)
+add_executable(NexoraMessageChannelNativeTests MessageChannelNativeTests.cpp)
+target_link_libraries(NexoraMessageChannelNativeTests PRIVATE Nexora::Network)
+nexora_apply_defaults(NexoraMessageChannelNativeTests)
+add_test(NAME network.message_channel_udp COMMAND NexoraMessageChannelNativeTests udp)
+add_test(NAME network.message_channel_dtls COMMAND NexoraMessageChannelNativeTests dtls)
+add_test(NAME network.message_channel_udp_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/MessageChannelProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraMessageChannelNativeTests>")
+add_test(NAME network.message_channel_dtls_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/MessageChannelProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraMessageChannelNativeTests>" --secure)
+set_tests_properties(network.message_channel network.message_channel_limits network.message_channel_udp
+  network.message_channel_dtls network.message_channel_udp_process network.message_channel_dtls_process
+  PROPERTIES TIMEOUT 50 SKIP_RETURN_CODE 77)
 add_test(NAME build.network_integration_profiles
   COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/Tools/Build/VerifyNetworkIntegrationProfiles.py"
     --root "${PROJECT_SOURCE_DIR}" --cmake "${CMAKE_COMMAND}")
