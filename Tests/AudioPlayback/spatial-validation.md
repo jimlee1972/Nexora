@@ -1,6 +1,13 @@
 # Bounded 3D spatial playback validation
 
-Manual native acceptance is pending. No local native configure/build/CTest executed.
+Selected Linux CPU reference accepted ✅ at `afaa251bb59906854bc87404e3410daa044e3e03` in
+[manual Action 47471545631](https://github.com/jimlee1972/Nexora/actions/runs/47471545631):340 required executions, zero selected skips/failures/errors.
+Both127-case clients executed spatial signal/limits/runtime and all previous regressions; both43-case
+headless profiles checked optional stripping. Four ZIP metadata digests, exact source/recipe/JUnit/
+SDK/proof identities and50 selected hashes were independently verified, including12 spatial inputs
+and nine actual four-source/no-reverse/stripping graphs. [PR947](https://github.com/jimlee1972/Nexora/pull/947)
+merged as `21a63f8281e3b938d4f2cfc4decde7422558b19c` with identical tested tree. The [source-bound receipt](../Hardening/audio-spatial-native-acceptance-2026-12-05.json)
+retains original successful jobs and source hashes. No local native configure/build/CTest executed.
 The cloud recipe retains all334 prior required executions and adds spatial signal/limits/runtime
 in both client link modes:340 executions (127 per client,43 per headless linkage).
 
@@ -21,7 +28,7 @@ presentation/headless/shipping stripping and no reverse Runtime edge. Existing D
 Timeline markers follow current source counts; pinned earlier receipts retain original counts.
 `audio_spatial` retains12 source hashes, including unchanged shared Math.h; the accepted union is50.
 Exact source/recipe, four ZIP metadata digests, JUnit no-skip, original native markers, SDK identities
-and source hashes require independent verification before acceptance.
+and source hashes were independently verified for this source.
 
 This is a bounded stereo point-source reference, with held snapshot controls and nearest-neighbor
 rate conversion. HRTF, reverb/geometry, multilistener, physical quality, high-quality resampling,

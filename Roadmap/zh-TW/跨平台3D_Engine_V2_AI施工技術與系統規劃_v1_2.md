@@ -2985,11 +2985,14 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 可選裁切 graph 均已獨立核對；其他 Timeline 軌、巢狀／區段／混合、裝置時鐘、實機／即時與完整 V2-M9 保持開放。
 
 
-> **有界 3D 空間聲部 profile — 已備妥實作，待原生驗收：**
+> **✅ 有界 3D 空間聲部 profile — Linux 參考已驗收：**
 > 既有可選 AudioPlayback 模組擁有 listener／emitter 快照，將正規化方向、等功率聲像、
 > 反距離／最遠裁切／指向錐衰減與有界徑向 Doppler 接入真實 PCM 聲道增益與聲部游標速率。
 > 明確啟用的立體聲點音源先折成單聲道，Clear 恢復既有立體聲；listener 更新先暫存256份係數，
 > render 隨聲部 reload 複製／交換，沿用 event／手動或房間純量權威，於共享 DSP 之前混音。
-> 規劃雲端驗收包含獨立幾何／速率 oracle、真實 PCM／失敗輸出／游標／reload、metadata 上限與
->1024次配置探測；見 [驗收](../../Tests/AudioPlayback/spatial-validation.md)。四來源可選圖及原生驗收待執行。
+> 實際雲端驗收包含獨立幾何／速率 oracle、真實 PCM／失敗輸出／游標／reload、metadata 上限與
+>1024次配置探測；見 [驗收](../../Tests/AudioPlayback/spatial-validation.md)。
+> 已於 `afaa251b` 手動 Action `47471545631` 通過340項，零選定跳過／失敗／錯誤。
+> 四組 ZIP／source／recipe／JUnit／SDK／proof、五十份選定雜湊與九組實際四來源／無反向相依／
+> 可選裁切圖均已獨立核對。
 > HRTF／卷積／幾何遮蔽、高品質重取樣／平滑、多 listener／裝置時鐘、實機／即時與完整 V2-M9 保持開放。
