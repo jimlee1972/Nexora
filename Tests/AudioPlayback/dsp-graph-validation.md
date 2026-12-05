@@ -1,7 +1,15 @@
 # Prepared DSP graph validation
 
-Manual native acceptance is pending. No local native configure/build/CTest executed. The current
-recipe requires322 executions:118 client and43 headless per Modular/Monolithic link mode. Headless
+Selected Linux CPU reference accepted ✅ at `eddb21c564fe82f627639d05be6038dd4deaa40b` in
+[manual Action 47463745918](https://github.com/jimlee1972/Nexora/actions/runs/47463745918):322 required executions, zero selected skips/failures/errors.
+Both 118-case clients executed native graph signal/limits/runtime and all prior serial DSP/mixer
+regressions; both 43-case headless profiles checked optional stripping without claiming native DSP.
+Four downloaded ZIP metadata digests, exact source/recipe/JUnit/SDK/proof identities and 40 selected
+hashes were independently verified, including all 11 graph inputs and nine actual two-source/
+no-reverse/optional-stripping graphs. [PR941](https://github.com/jimlee1972/Nexora/pull/941) merged
+as `34a323e32518fa082cf35dadcfccbe2370e360d1` with identical tested tree. The [source-bound receipt](../Hardening/audio-dsp-graph-native-acceptance-2026-12-05.json)
+retains original successful jobs and hashes. No local native configure/build/CTest executed.
+The current recipe requires322 executions:118 client and43 headless per Modular/Monolithic link mode. Headless
 executes the nine actual optional/stripping graphs, without claiming native DSP processing.
 
 Signal cases compare dry/wet fanout through one shared feedback delay against an independent scalar
@@ -24,7 +32,7 @@ replay. Reset/Clear and graph↔chain replacement retain authority and retire th
 All earlier serial DSP/mixer/reload/queue/residency cases remain required.
 
 Summaries retain graph/signal/limits/runtime proofs and11 graph input hashes, including the shared
-kernel and original tests. Four ZIP/source/recipe/JUnit/SDK/proof identities require independent
-verification before acceptance. General DSP authoring/automation/multi-input/convolution/spatial,
+kernel and original tests. Four ZIP/source/recipe/JUnit/SDK/proof identities were independently
+verified for this source. General DSP authoring/automation/multi-input/convolution/spatial,
 physical sound/quality, hard realtime and full V2-M9 remain open. See the
 [module contract](../../Engine/AudioPlayback/README.md#prepared-branching-and-mixing-graphs).

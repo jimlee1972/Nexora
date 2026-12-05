@@ -131,7 +131,8 @@ DSP graph/automation/spatialization and complete V2-M9 remain open.
 ## Prepared branching and mixing graphs
 
 `DspGraph::Create(rate, nodes, edges, limits)` compiles one owning stereo DAG using the **same**
-prepared DSP kernel as the serial chain. Node IDs are unique1..UINT32_MAX-1; reserved source0 is the
+prepared DSP kernel as the serial chain. Graph calls, queries and destruction require external
+serialization and no reentry. Node IDs are unique1..UINT32_MAX-1; reserved source0 is the
 external post-mix stereo input and UINT32_MAX is the terminal output. Edges accept finite signed
 -16..16 gain, permitting polarity inversion. A direct input→output edge is an explicit dry bypass;
 zero-node graphs require that edge. Empty routing, unknown/reserved endpoint use, duplicate endpoint
@@ -163,7 +164,7 @@ exact partition/permutation replay within the tested native build.
 
 `AudioPlayback::SetDspGraph` prepares then switches the existing pre-final-clip hook to its owned
 graph, retiring a previous chain/graph only after successful preparation. SetDsp replaces a graph
-with a fresh serial chain. ClearDsp/ResetDsp apply to the installed mode; DspNodes/DelayBytes report
+with a fresh serial chain. ClearDsp/ResetDsp apply to the installed mode; DspNodes/DspDelayBytes report
 that mode, DspEdges is zero for serial/off and DspScratchBytes includes the prepared logical scratch
 (zero off,65536 for a chain). Voice positions, bus/event/resource authority, tail/failed-consumed-
 block/no-replay and output reopen contracts remain unchanged. This is one post-mix stereo source;
@@ -171,7 +172,10 @@ named buses are not separately rerouted and no second mixer/voice store is creat
 remain serialized and non-reentrant. Only prepared processing has the no-allocation/lock/IO contract;
 preparation/replacement/retirement and the existing Pump/sink remain owner-loop work.
 
-[Branching/mixing validation](../../Tests/AudioPlayback/dsp-graph-validation.md) is pending manual
-native acceptance. Existing two-source optional module/no-SDK/no-reverse dependency/C-Zig ABI remain
-unchanged; C++ consumers rebuild. Parameter automation, multiple external inputs, arbitrary cyclic
+[Branching/mixing validation](../../Tests/AudioPlayback/dsp-graph-validation.md) passed ✅322 required
+executions at `eddb21c5` in [manual Action 47463745918](https://github.com/jimlee1972/Nexora/actions/runs/47463745918), zero selected skips/failures/errors.
+The [source-bound receipt](../../Tests/Hardening/audio-dsp-graph-native-acceptance-2026-12-05.json) retains four verified ZIP/source/recipe/
+JUnit/SDK/proof identities and40 selected hashes, including11 graph inputs and nine actual two-source
+optional/no-reverse/stripping graphs. The optional module still uses two sources and adds no SDK or
+reverse dependency. Stable C/Zig APIs and serialized formats stay unchanged; C++ consumers rebuild. Parameter automation, multiple external inputs, arbitrary cyclic
 feedback, convolution/reverb/spatial/HRTF, realtime scheduling, physical quality and full V2-M9 remain open.
