@@ -1,12 +1,60 @@
 #include "Nexora/MotionMatching/MotionFeatureBaker.h"
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cmath>
 #include <limits>
 #include <utility>
 
 namespace nexora::animation {
 namespace {
+struct SourceStamp final {
+  std::uint64_t id{};
+  double duration{};
+  std::uint64_t poses{}, root{};
+  bool looping{};
+};
+std::uint64_t PoseHash(const AnimationPoseStorage &poses) noexcept {
+  std::uint64_t hash = 14695981039346656037ULL;
+  for (const auto byte : poses.Bytes()) {
+    hash ^= byte;
+    hash *= 1099511628211ULL;
+  }
+  return hash;
+}
+std::uint32_t PacketCrc(std::span<const std::uint8_t> bytes) noexcept {
+  std::uint32_t crc = 0xffffffffU;
+  for (std::size_t i = 0; i < bytes.size(); ++i) {
+    crc ^= i >= 16 && i < 20 ? 0 : bytes[i];
+    for (unsigned bit = 0; bit < 8; ++bit)
+      crc = (crc >> 1) ^ (0xedb88320U & (0U - (crc & 1U)));
+  }
+  return ~crc;
+}
+void Put(std::vector<std::uint8_t> &bytes, std::uint64_t value, unsigned count) {
+  for (unsigned i = 0; i < count; ++i)
+    bytes.push_back(std::uint8_t(value >> (8 * i)));
+}
+void PutFloat(std::vector<std::uint8_t> &bytes, float value) {
+  Put(bytes, std::bit_cast<std::uint32_t>(value == 0 ? 0.F : value), 4);
+}
+// Every read follows the exact checked header/payload size equation in Load.
+struct PacketReader final {
+  std::span<const std::uint8_t> bytes;
+  std::size_t at{};
+  std::uint64_t Get(unsigned count) {
+    std::uint64_t value = 0;
+    for (unsigned i = 0; i < count; ++i)
+      value |= std::uint64_t(bytes[at++]) << (8 * i);
+    return value;
+  }
+  float Float() { return std::bit_cast<float>(std::uint32_t(Get(4))); }
+};
+std::uint64_t PacketSize(std::size_t rig, std::size_t clips, std::size_t joints,
+                         std::size_t horizons, std::size_t dimensions, std::size_t samples) {
+  return 64ULL + 4ULL * rig + 40ULL * clips + 4ULL * joints + 4ULL * horizons + 4ULL * dimensions +
+         samples * (20ULL + 4ULL * dimensions);
+}
 bool ValidLayout(const MotionFeatureLayout &layout, std::size_t joints,
                  const PoseSearchSchema &schema) {
   if (layout.joints.empty() || layout.joints.size() > MotionFeatureBaker::MaximumJoints ||
@@ -92,6 +140,9 @@ struct MotionFeatureBaker::Implementation final {
   PoseSearchSchema schema;
   PoseDatabase database;
   std::size_t joint_evaluations{};
+  std::vector<std::int32_t> parents;
+  std::vector<SourceStamp> sources;
+  bool loaded{};
 };
 MotionFeatureBaker::MotionFeatureBaker() = default;
 MotionFeatureBaker::~MotionFeatureBaker() = default;
@@ -182,6 +233,11 @@ bool MotionFeatureBaker::Build(std::span<const std::int32_t> parents,
   if (!next->database.Build(next->schema, baked))
     return false;
   next->joint_evaluations = samples * 2 * parents.size();
+  next->parents.assign(parents.begin(), parents.end());
+  for (const auto &clip : clips)
+    next->sources.push_back({clip.id, clip.root_translation.Duration(), PoseHash(clip.poses),
+                             clip.root_translation.Fingerprint(), clip.looping});
+  std::ranges::sort(next->sources, {}, &SourceStamp::id);
   implementation_ = std::move(next);
   return true;
 }
@@ -199,6 +255,175 @@ std::uint64_t MotionFeatureBaker::Fingerprint() const noexcept {
 }
 std::size_t MotionFeatureBaker::JointEvaluations() const noexcept {
   return implementation_ ? implementation_->joint_evaluations : 0;
+}
+bool MotionFeatureBaker::IsLoaded() const noexcept {
+  return implementation_ && implementation_->loaded;
+}
+bool MotionFeatureBaker::MatchesSources(std::span<const std::int32_t> parents,
+                                        std::span<const MotionMatchingClip> clips) const noexcept {
+  if (!implementation_ || !std::ranges::equal(parents, implementation_->parents) ||
+      clips.size() != implementation_->sources.size())
+    return false;
+  std::size_t bytes = 0;
+  for (std::size_t i = 0; i < clips.size(); ++i) {
+    const auto &clip = clips[i];
+    for (std::size_t j = 0; j < i; ++j)
+      if (clips[j].id == clip.id)
+        return false;
+    if (clip.poses.JointCount() != parents.size() || !clip.poses.FrameCount() ||
+        clip.root_translation.KeyCount() < 2 ||
+        clip.poses.Bytes().size() > MaximumPacketBytes - bytes)
+      return false;
+    bytes += clip.poses.Bytes().size();
+  }
+  for (const auto &clip : clips) {
+    const auto found = std::ranges::find(implementation_->sources, clip.id, &SourceStamp::id);
+    if (found == implementation_->sources.end() || found->looping != clip.looping ||
+        found->duration != clip.root_translation.Duration() ||
+        found->poses != PoseHash(clip.poses) || found->root != clip.root_translation.Fingerprint())
+      return false;
+  }
+  return true;
+}
+std::optional<std::vector<std::uint8_t>>
+MotionFeatureBaker::Encode(MotionFeaturePacketLimits limits) const {
+  if (!implementation_ || !limits.maximum_bytes || limits.maximum_bytes > MaximumPacketBytes ||
+      !limits.maximum_samples || limits.maximum_samples > PoseDatabase::MaximumSamples ||
+      Samples().size() > limits.maximum_samples)
+    return std::nullopt;
+  const auto &data = *implementation_;
+  const auto size = PacketSize(data.parents.size(), data.sources.size(), data.layout.joints.size(),
+                               data.layout.trajectory_seconds.size(), data.schema.weights.size(),
+                               Samples().size());
+  if (size > limits.maximum_bytes)
+    return std::nullopt;
+  std::vector<std::uint8_t> bytes;
+  bytes.reserve(std::size_t(size));
+  Put(bytes, 0x464d584e, 4);
+  Put(bytes, 1, 4);
+  Put(bytes, size, 8);
+  Put(bytes, 0, 4); // Whole-packet CRC field is zero during calculation.
+  Put(bytes, 0, 4);
+  for (const auto count : {data.parents.size(), data.sources.size(), data.layout.joints.size(),
+                           data.layout.trajectory_seconds.size()})
+    Put(bytes, count, 4);
+  Put(bytes, data.schema.version, 4);
+  Put(bytes, Samples().size(), 4);
+  PutFloat(bytes, data.layout.derivative_seconds);
+  Put(bytes, data.schema.weights.size(), 4);
+  Put(bytes, Fingerprint(), 8);
+  for (const auto parent : data.parents)
+    Put(bytes, std::bit_cast<std::uint32_t>(parent), 4);
+  for (const auto &source : data.sources) {
+    Put(bytes, source.id, 8);
+    Put(bytes, std::bit_cast<std::uint64_t>(source.duration), 8);
+    Put(bytes, source.poses, 8);
+    Put(bytes, source.root, 8);
+    Put(bytes, source.looping ? 1 : 0, 4);
+    Put(bytes, 0, 4);
+  }
+  for (const auto joint : data.layout.joints)
+    Put(bytes, joint, 4);
+  for (const auto horizon : data.layout.trajectory_seconds)
+    PutFloat(bytes, horizon);
+  for (const auto weight : data.schema.weights)
+    PutFloat(bytes, weight);
+  for (const auto &sample : Samples()) {
+    Put(bytes, sample.clip, 8);
+    PutFloat(bytes, sample.time);
+    Put(bytes, sample.tags, 8);
+    for (const auto feature : sample.features)
+      PutFloat(bytes, feature);
+  }
+  const auto crc = PacketCrc(bytes);
+  for (unsigned i = 0; i < 4; ++i)
+    bytes[16 + i] = std::uint8_t(crc >> (8 * i));
+  return bytes;
+}
+bool MotionFeatureBaker::Load(std::span<const std::uint8_t> bytes,
+                              MotionFeaturePacketLimits limits) {
+  if (!limits.maximum_bytes || limits.maximum_bytes > MaximumPacketBytes ||
+      !limits.maximum_samples || limits.maximum_samples > PoseDatabase::MaximumSamples ||
+      bytes.size() < 64 || bytes.size() > limits.maximum_bytes)
+    return false;
+  PacketReader reader{bytes};
+  if (reader.Get(4) != 0x464d584e || reader.Get(4) != 1 || reader.Get(8) != bytes.size())
+    return false;
+  const auto crc = reader.Get(4);
+  if (reader.Get(4) != 0)
+    return false;
+  const auto rig = reader.Get(4), clips = reader.Get(4), joints = reader.Get(4),
+             horizons = reader.Get(4), version = reader.Get(4), samples = reader.Get(4);
+  const auto derivative = reader.Float();
+  const auto dimensions = reader.Get(4), fingerprint = reader.Get(8);
+  if (!rig || rig > AnimationPoseStorage::MaximumJoints || !clips || clips > MaximumClips ||
+      !joints || joints > MaximumJoints || horizons > MaximumHorizons || !version || !samples ||
+      samples > limits.maximum_samples || dimensions != joints * 6 + horizons * 3 ||
+      PacketSize(rig, clips, joints, horizons, dimensions, samples) != bytes.size() ||
+      PacketCrc(bytes) != crc)
+    return false;
+  auto next = std::make_unique<Implementation>();
+  next->parents.reserve(std::size_t(rig));
+  for (std::size_t i = 0; i < rig; ++i) {
+    const auto parent = std::bit_cast<std::int32_t>(std::uint32_t(reader.Get(4)));
+    if ((i == 0 && parent != -1) || (i != 0 && (parent < 0 || std::size_t(parent) >= i)))
+      return false;
+    next->parents.push_back(parent);
+  }
+  for (std::size_t i = 0; i < clips; ++i) {
+    SourceStamp source;
+    source.id = reader.Get(8);
+    source.duration = std::bit_cast<double>(reader.Get(8));
+    source.poses = reader.Get(8);
+    source.root = reader.Get(8);
+    const auto looping = reader.Get(4), reserved = reader.Get(4);
+    if (!source.id || (i && source.id <= next->sources.back().id) ||
+        !std::isfinite(source.duration) || source.duration < 1e-6 || source.duration > 86400 ||
+        looping > 1 || reserved)
+      return false;
+    source.looping = looping != 0;
+    next->sources.push_back(source);
+  }
+  next->layout.joints.clear();
+  next->layout.trajectory_seconds.clear();
+  next->layout.derivative_seconds = derivative;
+  for (std::size_t i = 0; i < joints; ++i)
+    next->layout.joints.push_back(std::uint32_t(reader.Get(4)));
+  for (std::size_t i = 0; i < horizons; ++i)
+    next->layout.trajectory_seconds.push_back(reader.Float());
+  next->schema.version = std::uint32_t(version);
+  for (std::size_t i = 0; i < dimensions; ++i)
+    next->schema.weights.push_back(reader.Float());
+  if (!ValidLayout(next->layout, std::size_t(rig), next->schema))
+    return false;
+  std::array<bool, MaximumClips> used{};
+  std::vector<PoseSample> table;
+  table.reserve(std::size_t(samples));
+  for (std::size_t i = 0; i < samples; ++i) {
+    PoseSample sample;
+    sample.clip = reader.Get(8);
+    sample.time = reader.Float();
+    sample.tags = reader.Get(8);
+    const auto source = std::ranges::find(next->sources, sample.clip, &SourceStamp::id);
+    if (source == next->sources.end() || !std::isfinite(sample.time) || sample.time < 0 ||
+        double(sample.time) > source->duration ||
+        (source->looping && double(sample.time) == source->duration))
+      return false;
+    used[std::size_t(source - next->sources.begin())] = true;
+    for (std::size_t j = 0; j < dimensions; ++j)
+      sample.features.push_back(reader.Float());
+    table.push_back(std::move(sample));
+  }
+  if (std::find(used.begin(), used.begin() + std::ptrdiff_t(clips), false) !=
+          used.begin() + std::ptrdiff_t(clips) ||
+      !next->database.Build(next->schema, table) || next->database.Fingerprint() != fingerprint)
+    return false;
+  for (auto &weight : next->schema.weights)
+    if (weight == 0)
+      weight = 0;
+  next->loaded = true;
+  implementation_ = std::move(next);
+  return true;
 }
 std::optional<std::vector<float>>
 MotionFeatureBaker::ExtractQueryFeatures(std::span<const FeaturePoint> positions,

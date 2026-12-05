@@ -63,7 +63,10 @@
         "gpu_skinning.sync_queues_native",
         "gpu_skinning.additive_queues_native",
         "animation.v2_m8_motion_feature_bake",
-        "animation.v2_m8_motion_feature_bake_limits"
+        "animation.v2_m8_motion_feature_bake_limits",
+        "animation.v2_m8_motion_feature_packet",
+        "animation.v2_m8_motion_feature_packet_limits",
+        "animation.v2_m8_motion_feature_packet_process"
       ]
     },
     "metal-compile": {
@@ -99,7 +102,10 @@
         "renderer.transient_lifetime_model",
         "renderer.native_queue_model",
         "animation.v2_m8_motion_feature_bake",
-        "animation.v2_m8_motion_feature_bake_limits"
+        "animation.v2_m8_motion_feature_bake_limits",
+        "animation.v2_m8_motion_feature_packet",
+        "animation.v2_m8_motion_feature_packet_limits",
+        "animation.v2_m8_motion_feature_packet_process"
       ]
     }
   }

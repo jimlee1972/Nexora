@@ -167,9 +167,10 @@ Rig validation, root queries, allocations, database copying/sorting and caller s
 Temporary pose/matrix vectors and staged/new/previous tables coexist. Build is allocating caller-
 thread preparation with no jobs, callbacks, I/O, waits or GPU. Failed admission/evaluation or an
 allocation exception preserves the entire old owner and its borrowed views. Successful Build
-replaces layout/schema/data; moves leave an unbound source. No clip/rig bytes are retained.
+replaces layout/schema/data and copied rig/source compatibility metadata; moves leave an unbound
+source. No compressed pose payloads, root keys, event tracks or borrowed rig/clip buffers are retained.
 
-Samples/Schema/Layout borrow immutable output through the next successful Build, move or destruction.
+Samples/Schema/Layout borrow immutable output through the next successful Build/Load, move or destruction.
 ExtractQueryFeatures checks layout counts and finite1e-6..1-second observation intervals, removes
 **each observation's own root origin**, then uses the same feature extractor. Thus whole-actor
 translation does not become joint-relative velocity. The host maps both observations into the same
@@ -188,3 +189,34 @@ GPU regressions/offline Metal remain separate. The
 canonical source hashes (28 feature inputs). Production feature cooking/asset formats,
 orientation/rotation features, quality/training, GPU baking/search, physical/performance and full
 Motion Matching/V2-M8 remain open.
+
+
+## Portable feature packets and source admission
+
+`Encode(limits)` returns owning NXMF1 bytes; `Load(bytes, limits)` stages a fully validated owned
+layout/schema/table with copied rig/source descriptors. The [packet contract and validation](../../Tests/MotionMatching/feature-packet-validation.md)
+define little-endian fields and whole-packet CRC32. No filesystem, SDK or automatic cook is introduced.
+Limits are1..64MiB and1..65536 samples; lowering either is supported, raising hard bounds refuses.
+Decode checks counts/exact size before allocation, validates hierarchy/layout/schema/source/time rules,
+rebuilds the canonical PoseDatabase and checks its fingerprint. Unknown versions, trailing bytes,
+malformed data and exhausted bounds refuse atomically. Allocation exceptions propagate before
+publication; failed Load preserves prior views and provenance. `IsLoaded()` identifies successful
+Load, whose `JointEvaluations()` is zero. No claimed bake work is serialized; a subsequent successful
+Build restores actual endpoint work provenance.
+
+Build copies parent indices and sorted source descriptors: ID, duration, looping, FNV-1a64 of complete
+NPS1 bytes and RootTranslationTrack::Fingerprint() of canonical curve keys/duration. These bounded
+byte/key scans are additional to the endpoint work quota. `MatchesSources` compares parent metadata
+and source sets independent of input clip order, rejects duplicate IDs and bounds source pose bytes
+to64MiB before hashing. It allocates nothing and shares the external caller serialization contract.
+Compatibility fingerprints/CRC detect accidental mismatch/corruption without authentication or
+asset signing. Load alone cannot verify actual source correspondence.
+
+`MotionMatchingRuntime::BindBaked(..., clips, features, ...)` requires Schema and matching sources
+before the existing owning Bind. The optional character owner exposes the same admission. Baked
+and loaded tables are supported; failure preserves generations/ticks/playback/motor state. Existing
+raw Bind retains its prior authoring assertions. Events do not contribute feature values/source
+fingerprints; ordinary Bind still validates them. Inverse binds/root reference, semantic joint names,
+coordinates, layout/query/schema meaning and locomotion quality remain host responsibilities.
+Bind copies inputs and may outlive both packet and clips. NXMF1 is a new optional format; NPS1,
+PoseDatabase encoding, module graph and stable C ABI are unchanged. Native acceptance is pending.

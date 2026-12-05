@@ -30,6 +30,8 @@ public:
                                                           bool looping) const;
   [[nodiscard]] double Duration() const noexcept { return keys_.empty() ? 0 : duration_; }
   [[nodiscard]] std::size_t KeyCount() const noexcept { return keys_.size(); }
+  // Canonical v1 little-endian FNV-1a identity of duration/keys; source compatibility, not signing.
+  [[nodiscard]] std::uint64_t Fingerprint() const noexcept;
 
 private:
   [[nodiscard]] std::array<long double, 3> At(long double seconds) const;

@@ -98,3 +98,17 @@ canonical source hashes (28 feature inputs). The test compares the complete tabl
 NPS1-byte-derived analytic reference and drives actual matching/physics over 2048 ticks, plus wall
 blocking/no error replay and query/motor refusal. Production cook/quality, physical performance,
 GPU/root-rotation profiles and full MotionMatching/V2-M8 remain open.
+
+
+## Source-matched baked packet admission
+
+`BindBaked(..., clips, features, ...)` first requires the optional
+[MotionFeatureBaker source metadata](../MotionMatching/README.md#portable-feature-packets-and-source-admission)
+to match rig parents and actual pose/root/duration/loop assets, then calls the existing owning Bind.
+It accepts baked and loaded NXMF1 tables. Failed compatibility/admission preserves generation,
+last accepted tick, playback/history and motor state. Successful binding retains the same single
+root-motion authority and copies all inputs; clips/packet owners can be destroyed. Events remain
+validated by ordinary Bind and are intentionally independent of feature source stamps. All methods
+remain allocating caller-thread work, externally serialized, with no implicit file I/O or jobs.
+[Loaded-table character/physics validation](../../Tests/MotionMatching/feature-packet-validation.md)
+is pending manual cloud acceptance; full Motion Matching and physical acceptance remain open.

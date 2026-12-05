@@ -8,6 +8,7 @@
 #include <limits>
 #include <numbers>
 #include <stdexcept>
+#include <string_view>
 #include <utility>
 using namespace nexora;
 using namespace nexora::animation;
@@ -98,7 +99,7 @@ void Same(const MotionMatchingCharacterFrame &a, const MotionMatchingCharacterFr
               a.animation.pose.root_motion.z == 0,
           "baking adds no second root-motion authority");
 }
-void Run() {
+void Run(bool packet) {
   auto clips = Clips();
   const auto reference = Reference(clips);
   const std::array<std::int32_t, 2> parents{-1, 0};
@@ -110,6 +111,15 @@ void Run() {
   Require(baker->Build(parents, clips, layout, schema, tags) &&
               std::ranges::equal(baker->Samples(), reference),
           "full generated table equals independent NPS1-channel analytic table");
+  if (packet) {
+    const auto bytes = baker->Encode();
+    Require(bool(bytes), "character packet encode");
+    auto loaded = std::make_unique<MotionFeatureBaker>();
+    Require(loaded->Load(*bytes) && loaded->IsLoaded() && !loaded->JointEvaluations() &&
+                std::ranges::equal(loaded->Samples(), reference),
+            "character loaded table");
+    baker = std::move(loaded);
+  }
   std::vector<PoseSample> queries(baker->Samples().begin(), baker->Samples().end());
   MotionMatchingConfig config;
   config.search_interval_seconds = 0;
@@ -118,9 +128,18 @@ void Run() {
   config.continuation_window_seconds = 0;
   config.transition_seconds = .1;
   MotionMatchingCharacterRuntime baked, manual;
-  Require(baked.Bind(1, 77, parents, inverse, clips, *baker->Schema(), baker->Samples(), config) &&
+  Require((packet ? baked.BindBaked(1, 77, parents, inverse, clips, *baker, config)
+                  : baked.Bind(1, 77, parents, inverse, clips, *baker->Schema(), baker->Samples(),
+                               config)) &&
               manual.Bind(1, 77, parents, inverse, clips, schema, reference, config),
           "actual character consumes generated data");
+  if (packet) {
+    auto wrong = clips;
+    wrong[0].looping = false;
+    Require(!baked.BindBaked(2, 77, parents, inverse, wrong, *baker, config) &&
+                baked.Generation() == 1 && !baked.LastTick(),
+            "changed source packet preserves character admission");
+  }
   clips.clear();
   baker.reset();
   PhysicsWorld world;
@@ -187,15 +206,16 @@ void Run() {
   const auto resumed = step(4002, .125, 0);
   Near(actor.position.x - start.x, resumed.world_root_motion.x);
   std::cout
-      << "MOTION_FEATURE_CHARACTER analytic_table=1 matching=1 replay2048=1 actual_motor=1 "
+      << (packet ? "MOTION_FEATURE_PACKET_CHARACTER " : "MOTION_FEATURE_CHARACTER ")
+      << "analytic_table=1 matching=1 replay2048=1 actual_motor=1 "
          "root_once=1 "
          "events=1 history=1 streaming_hold=1 collision=1 no_error_replay=1 source_lifetime=1 "
          "query_rollback=1 motor_rollback=1 same_tick=1\n";
 }
 } // namespace
-int main() {
+int main(int argc, char **argv) {
   try {
-    Run();
+    Run(argc > 1 && std::string_view(argv[1]) == "packet");
   } catch (const std::exception &e) {
     std::cerr << e.what() << '\n';
     return 1;
