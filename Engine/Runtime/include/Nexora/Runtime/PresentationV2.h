@@ -33,6 +33,9 @@ public:
   [[nodiscard]] double Time() const noexcept { return time_; }
   [[nodiscard]] double Duration() const noexcept { return duration_; }
   [[nodiscard]] std::optional<float> Evaluate(std::string_view binding) const noexcept;
+  [[nodiscard]] std::optional<float> EvaluateAt(std::string_view binding,
+                                                double time) const noexcept;
+  [[nodiscard]] std::span<const TimelineTrack> Tracks() const noexcept { return tracks_; }
 
 private:
   double duration_{};
@@ -77,12 +80,13 @@ struct LayoutBox final {
   UIElementId id{};
   Rect rect{};
 };
+[[nodiscard]] NEXORA_RUNTIME_API std::vector<LayoutBox> ResolveFlex(Rect container,
+                                                                    std::span<const FlexItem> items,
+                                                                    FlexDirection direction,
+                                                                    float gap = 0.0F);
 [[nodiscard]] NEXORA_RUNTIME_API std::vector<LayoutBox>
-ResolveFlex(Rect container, std::span<const FlexItem> items, FlexDirection direction,
-            float gap = 0.0F);
-[[nodiscard]] NEXORA_RUNTIME_API std::vector<LayoutBox>
-ResolveGrid(Rect container, std::size_t columns, std::size_t rows,
-            std::span<const GridItem> items, float column_gap = 0.0F, float row_gap = 0.0F);
+ResolveGrid(Rect container, std::size_t columns, std::size_t rows, std::span<const GridItem> items,
+            float column_gap = 0.0F, float row_gap = 0.0F);
 
 struct RichTextSpan final {
   std::string value;
@@ -121,8 +125,7 @@ class NEXORA_RUNTIME_API StyleSheet final {
 public:
   bool SetRule(std::string style_class, Style style);
   [[nodiscard]] ResolvedStyle Resolve(std::span<const std::string> classes,
-                                      const Style &inline_style,
-                                      const Theme &theme) const;
+                                      const Style &inline_style, const Theme &theme) const;
 
 private:
   std::unordered_map<std::string, Style> rules_;
@@ -169,8 +172,7 @@ ProjectSurfacePointer(const SurfaceRay &ray, const SurfaceVertex &a, const Surfa
 class NEXORA_RUNTIME_API RoomAudioGraph final {
 public:
   bool AddPortal(std::uint64_t room_a, std::uint64_t room_b, float transmission);
-  [[nodiscard]] float Transmission(std::uint64_t source_room,
-                                   std::uint64_t listener_room) const;
+  [[nodiscard]] float Transmission(std::uint64_t source_room, std::uint64_t listener_room) const;
 
 private:
   struct Portal final {

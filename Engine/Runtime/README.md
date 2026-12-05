@@ -1085,7 +1085,12 @@ module discovery remain open.
 ## V2-M9 Timeline, UI, Audio, and Media portable foundation
 
 `PresentationV2.h` builds on the existing V1 UI and presentation contracts. `Timeline` owns
-deterministic keyed tracks with clamped scrub/seek and interpolation; `CameraRig` resolves weighted
+deterministic keyed tracks with clamped scrub/seek and interpolation. `Tracks()` borrows read-only
+metadata until mutation/destruction; `EvaluateAt(binding,time)` is a pure finite/clamped lookup,
+using double interpolation to avoid overflowing finite float endpoints. Evaluate keeps the existing
+cursor behavior. The optional [AudioPlayback Timeline consumer](../AudioPlayback/README.md#runtime-timeline-control-playback)
+copies these curves into bounded DSP sample-control playback; Runtime stores no audio dependency.
+Other multisystem Timeline tracks and a device/global clock remain open. `CameraRig` resolves weighted
 layers at the highest active priority. Flex and grid layout return owning `LayoutBox` values using
 the existing logical `Rect` coordinate system. `RichText` resolves localization-key spans through
 the existing `LocalizationTable`, and `StyleSheet` plus `Theme` provide deterministic class-order

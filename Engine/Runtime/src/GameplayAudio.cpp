@@ -133,7 +133,7 @@ struct GameplayAudio::Impl {
   GameplayAudio *owner;
   std::uint32_t rate;
   std::vector<Voice> voices;
-  std::uint64_t next_id{1};
+  std::uint64_t next_id{1}, mixed_frames{};
   std::unordered_map<std::uint64_t, std::shared_ptr<const Sample>> assets;
   std::array<float, 4> gains{1, 1, 1, 1};
   std::array<float, 8192> mix{};
@@ -614,7 +614,7 @@ bool GameplayAudio::OpenDefaultOutput(std::string &error) {
 }
 bool GameplayAudio::Pump(std::uint32_t frames) {
   auto &s = *impl_;
-  if (!s.sink || !frames || frames > 4096)
+  if (!s.sink || !frames || frames > 4096 || frames > UINT64_MAX - s.mixed_frames)
     return false;
   std::fill_n(s.mix.begin(), frames * 2, 0.f);
   for (auto &v : s.voices) {
@@ -639,6 +639,7 @@ bool GameplayAudio::Pump(std::uint32_t frames) {
     if (!v.loop && v.cursor >= static_cast<double>(count))
       v = {};
   }
+  s.mixed_frames += frames;
   if (s.processor && !s.processor(s.processor_context, s.mix.data(), frames, s.rate)) {
     CloseOutput();
     return false;
@@ -656,6 +657,7 @@ bool GameplayAudio::Pump(std::uint32_t frames) {
   }
   return true;
 }
+std::uint64_t GameplayAudio::MixedFrames() const noexcept { return impl_->mixed_frames; }
 NexoraGameplayAudioStateApiV1 GameplayAudio::StateApi() noexcept {
   return {sizeof(NexoraGameplayAudioStateApiV1),
           1,
