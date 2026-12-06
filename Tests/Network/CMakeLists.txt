@@ -181,6 +181,28 @@ add_test(NAME network.peer_view_stream_dtls_process
 set_tests_properties(network.peer_view_stream network.peer_view_stream_limits network.peer_view_stream_wire_process
   network.peer_view_stream_udp network.peer_view_stream_dtls network.peer_view_stream_udp_process network.peer_view_stream_dtls_process
   PROPERTIES TIMEOUT 50 SKIP_RETURN_CODE 77)
+add_executable(NexoraEntityViewFanoutTests EntityViewFanoutTests.cpp)
+target_link_libraries(NexoraEntityViewFanoutTests PRIVATE Nexora::Network)
+nexora_apply_defaults(NexoraEntityViewFanoutTests)
+add_test(NAME network.entity_view_fanout COMMAND NexoraEntityViewFanoutTests model)
+add_test(NAME network.entity_view_fanout_limits COMMAND NexoraEntityViewFanoutTests limits)
+add_test(NAME network.entity_view_fanout_wire_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/EntityViewFanoutWireProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraEntityViewFanoutTests>")
+add_executable(NexoraEntityViewFanoutNativeTests EntityViewFanoutNativeTests.cpp)
+target_link_libraries(NexoraEntityViewFanoutNativeTests PRIVATE Nexora::Network)
+nexora_apply_defaults(NexoraEntityViewFanoutNativeTests)
+add_test(NAME network.entity_view_fanout_udp COMMAND NexoraEntityViewFanoutNativeTests udp)
+add_test(NAME network.entity_view_fanout_dtls COMMAND NexoraEntityViewFanoutNativeTests dtls)
+add_test(NAME network.entity_view_fanout_udp_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/EntityViewFanoutProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraEntityViewFanoutNativeTests>")
+add_test(NAME network.entity_view_fanout_dtls_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/EntityViewFanoutProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraEntityViewFanoutNativeTests>" --secure)
+set_tests_properties(network.entity_view_fanout network.entity_view_fanout_limits network.entity_view_fanout_wire_process
+  network.entity_view_fanout_udp network.entity_view_fanout_dtls network.entity_view_fanout_udp_process network.entity_view_fanout_dtls_process
+  PROPERTIES TIMEOUT 50 SKIP_RETURN_CODE 77)
 add_executable(NexoraDatagramPacingTests DatagramPacingTests.cpp)
 target_link_libraries(NexoraDatagramPacingTests PRIVATE Nexora::Network)
 nexora_apply_defaults(NexoraDatagramPacingTests)

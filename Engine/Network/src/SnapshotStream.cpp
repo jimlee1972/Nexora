@@ -1,4 +1,5 @@
 #include "Nexora/Network/SnapshotStream.h"
+#include "Nexora/Network/EntityViewFanout.h"
 #include "Nexora/Network/EntityViewStream.h"
 #include "Nexora/Network/PeerEntityViewStream.h"
 #include <algorithm>
@@ -618,4 +619,178 @@ bool PeerEntityViewReplicationStream::NeedsFullSnapshot() const noexcept {
 bool PeerEntityViewReplicationStream::HasPendingView() const noexcept {
   return implementation_->stream.HasPendingView();
 }
+namespace {
+FanoutBeginResult FanoutShape(const EntityViewFanoutOffer &offer, std::size_t &charge) {
+  using Result = FanoutBeginResult;
+  if (!offer.peer || !offer.source || !offer.source->epoch || !offer.source->id)
+    return Result::InvalidOffer;
+  const auto &view = *offer.source;
+  if (view.entities.size() > 64 || offer.ownership.size() > 64)
+    return Result::Capacity;
+  if (view.entities.size() != offer.ownership.size())
+    return Result::InvalidOffer;
+  std::array<const EntityViewRecord *, 64> records{};
+  std::array<const EntityViewOwnership *, 64> owners{};
+  std::size_t bytes = 40;
+  for (std::size_t i = 0; i < view.entities.size(); ++i) {
+    const auto &record = view.entities[i];
+    if (!record.entity.IsValid() || !offer.ownership[i].entity.IsValid())
+      return Result::InvalidOffer;
+    records[i] = &record;
+    owners[i] = &offer.ownership[i];
+    if (record.fields.size() > 256 || record.unknown_fields.size() > 256 - record.fields.size())
+      return Result::Capacity;
+    if (bytes > 65536 - 40)
+      return Result::Capacity;
+    bytes += 12 + 28;
+    std::array<std::uint16_t, 256> fields{};
+    std::size_t count = 0;
+    for (const auto *values : {&record.fields, &record.unknown_fields})
+      for (const auto &field : *values) {
+        if (!field.id || field.wire_type < WireType::Unsigned || field.wire_type > WireType::Bytes)
+          return Result::InvalidOffer;
+        fields[count++] = field.id;
+        if (bytes > 65536 - 7 || field.payload.size() > 65536 - bytes - 7)
+          return Result::Capacity;
+        bytes += 7 + field.payload.size();
+      }
+    std::sort(fields.begin(), fields.begin() + count);
+    if (std::adjacent_find(fields.begin(), fields.begin() + count) != fields.begin() + count)
+      return Result::InvalidOffer;
+  }
+  const auto count = view.entities.size();
+  std::sort(records.begin(), records.begin() + count,
+            [](auto a, auto b) { return a->entity.index < b->entity.index; });
+  std::sort(owners.begin(), owners.begin() + count,
+            [](auto a, auto b) { return a->entity.index < b->entity.index; });
+  for (std::size_t i = 0; i < count; ++i)
+    if (records[i]->entity != owners[i]->entity ||
+        (i && records[i - 1]->entity.index == records[i]->entity.index))
+      return Result::InvalidOffer;
+  charge = bytes + 16 + 16 * count;
+  return Result::Accepted;
+}
+} // namespace
+struct EntityViewFanout::Implementation final {
+  struct Pending final {
+    PeerEntityViewReplicationStream *peer{};
+    std::uint64_t viewer{};
+    EntityViewFrame source;
+    std::vector<EntityViewOwnership> ownership;
+    std::size_t charge{};
+    std::uint32_t attempts{};
+    bool done{};
+  };
+  static_assert(std::is_nothrow_move_assignable_v<std::vector<Pending>>);
+  static_assert(std::is_nothrow_copy_assignable_v<EntityViewFanoutEvent>);
+  static_assert(std::is_nothrow_move_constructible_v<std::optional<EntityViewFanoutEvent>>);
+  static_assert(std::is_nothrow_destructible_v<Pending>);
+  static_assert(std::is_nothrow_assignable_v<std::optional<EntityViewFanoutEvent> &,
+                                             EntityViewFanoutEvent &&>);
+  EntityViewFanoutOptions options;
+  std::vector<Pending> pending;
+  std::optional<EntityViewFanoutEvent> event;
+  std::uint64_t cycle{};
+  std::size_t remaining{}, bytes{}, cursor{};
+  explicit Implementation(EntityViewFanoutOptions o) : options(o) {
+    if (!o.maximum_offers || o.maximum_offers > 64 || o.maximum_source_bytes < 56 ||
+        o.maximum_source_bytes > 4260864 || !o.maximum_attempts || o.maximum_attempts > 65535)
+      throw std::invalid_argument("invalid entity view fanout bounds");
+  }
+};
+EntityViewFanout::EntityViewFanout(EntityViewFanoutOptions options)
+    : implementation_(std::make_unique<Implementation>(options)) {}
+EntityViewFanout::~EntityViewFanout() = default;
+FanoutBeginResult EntityViewFanout::Begin(std::uint64_t cycle,
+                                          std::span<const EntityViewFanoutOffer> offers) {
+  auto &s = *implementation_;
+  if (s.remaining || s.event)
+    return FanoutBeginResult::Busy;
+  if (!cycle || cycle <= s.cycle)
+    return FanoutBeginResult::InvalidCycle;
+  if (offers.empty())
+    return FanoutBeginResult::InvalidOffer;
+  if (offers.size() > s.options.maximum_offers)
+    return FanoutBeginResult::Capacity;
+  std::array<std::size_t, 64> charges{};
+  std::size_t bytes = 0;
+  for (std::size_t i = 0; i < offers.size(); ++i) {
+    const auto result = FanoutShape(offers[i], charges[i]);
+    if (result != FanoutBeginResult::Accepted)
+      return result;
+    for (std::size_t prior = 0; prior < i; ++prior)
+      if (offers[prior].peer == offers[i].peer ||
+          offers[prior].peer->Viewer() == offers[i].peer->Viewer())
+        return FanoutBeginResult::InvalidOffer;
+    if (charges[i] > s.options.maximum_source_bytes - bytes)
+      return FanoutBeginResult::Capacity;
+    bytes += charges[i];
+  }
+  std::vector<Implementation::Pending> pending;
+  pending.reserve(offers.size());
+  for (std::size_t i = 0; i < offers.size(); ++i)
+    pending.push_back({offers[i].peer,
+                       offers[i].peer->Viewer(),
+                       *offers[i].source,
+                       {offers[i].ownership.begin(), offers[i].ownership.end()},
+                       charges[i]});
+  // All source copying completed; publish only nonthrowing vector/primitive moves.
+  s.pending = std::move(pending);
+  s.cycle = cycle;
+  s.remaining = offers.size();
+  s.bytes = bytes;
+  s.cursor = 0;
+  return FanoutBeginResult::Accepted;
+}
+FanoutPumpResult EntityViewFanout::Pump() {
+  auto &s = *implementation_;
+  if (s.event)
+    return FanoutPumpResult::Backpressure;
+  if (!s.remaining)
+    return FanoutPumpResult::Empty;
+  std::size_t at = s.cursor;
+  while (s.pending[at].done)
+    at = (at + 1) % s.pending.size();
+  auto &pending = s.pending[at];
+  EntityViewFanoutEvent event{s.cycle,           pending.viewer,        pending.source.epoch,
+                              pending.source.id, pending.peer->Epoch(), pending.attempts + 1};
+  event.result = pending.peer->Submit(pending.source, pending.ownership);
+  event.retry = event.result.status == SnapshotSubmitResult::Backpressure &&
+                event.attempt < s.options.maximum_attempts;
+  // Peer admission has returned. Everything below is scalar, destruction or statically proven
+  // nonthrowing event publication; no later allocation can strand an admitted target.
+  pending.attempts = event.attempt;
+  s.cursor = (at + 1) % s.pending.size();
+  if (!event.retry) {
+    pending.done = true;
+    pending.source.entities.clear();
+    pending.ownership.clear();
+    s.bytes -= pending.charge;
+    --s.remaining;
+  }
+  s.event = std::move(event);
+  if (!s.remaining) {
+    s.pending.clear();
+    s.cursor = 0;
+  }
+  return FanoutPumpResult::Published;
+}
+std::optional<EntityViewFanoutEvent> EntityViewFanout::TakeEvent() noexcept {
+  auto &s = *implementation_;
+  auto event = std::move(s.event);
+  s.event.reset();
+  return event;
+}
+bool EntityViewFanout::Cancel() noexcept {
+  auto &s = *implementation_;
+  if (!s.remaining)
+    return false;
+  s.pending.clear();
+  s.remaining = s.bytes = s.cursor = 0;
+  return true;
+}
+std::uint64_t EntityViewFanout::LastCycle() const noexcept { return implementation_->cycle; }
+std::size_t EntityViewFanout::Remaining() const noexcept { return implementation_->remaining; }
+std::size_t EntityViewFanout::SourceBytes() const noexcept { return implementation_->bytes; }
+bool EntityViewFanout::HasEvent() const noexcept { return implementation_->event.has_value(); }
 } // namespace nexora::network

@@ -385,3 +385,16 @@ stale fragments/backpressure/loss/MTU/unchanged30KiB sparse exclusion and bounde
 Eight14-source/stripping/no-reverse graphs per profile; ten ZIPs and320 canonical hashes(118 owner
 inputs), five controls and OpenSSL identities independently checked in the
 [source-bound receipt](../../Tests/Hardening/peer-view-stream-native-acceptance-2026-12-06.json). Focused Windows/macOS scopes remain separate. Multi-client scheduling/codegen and physical/production/full replication remain open.
+
+## Bounded fair entity view fanout
+
+The optional generic Network [fanout scheduler](../Network/README.md#bounded-fair-entity-view-fanout)
+copies bounded already-scoped source/ownership offers and borrows distinct per-peer policy owners.
+Each caller-driven Pump attempts one recipient; backpressure rotates, completed peers are skipped,
+and finite retries/exhaustion/one held owning event/cancellation are explicit. Source copies freeze
+retries, and per-peer ACKs/epochs still govern real admission. All allocating staging precedes
+nonthrowing cursor/event/accounting publication; accepted peers remain committed across later
+exceptions/cancellation. Host owns Interest/authentication/IO/clocks and World publication. This
+adds no Runtime dependency or implicit global tick, source capture, World mutation or router hosting.
+[Fanout validation](../../Tests/Network/entity-view-fanout-validation.md) awaits
+manual cloud acceptance. Global scheduling/World hosting/physical/production/full replication remain open.
