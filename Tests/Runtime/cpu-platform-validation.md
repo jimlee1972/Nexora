@@ -62,3 +62,11 @@ function bodies from optional AssetPipeline.cpp to always-built Runtime.cpp. The
 bodies/hash results, public declarations/layouts, all remaining file bytes and stripped asset
 feature are preserved. No asset I/O, new source/module or dependency is enabled. The full next
 source must rerun all1556executions; this diagnostic remains a failed run, not acceptance.
+
+
+The next e2804cd6/run47675445744 links the actual asset-stripped Windows Runtime DLL, then
+MSVC diagnoses C2487 in the exported AuthoredCharacterStateMachine constant group. Split the
+four static constexpr size_t declarations individually, preserving values64/64/256/8, class
+export and every other header byte. Audit all Animation/AnimationIntegration static constexpr
+statements: this was the sole remaining comma-separated declaration. Keep the diagnostic and
+require the complete final-head matrix; never suppress C2487 or /W4 /WX.
