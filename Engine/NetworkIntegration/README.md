@@ -827,11 +827,30 @@ implementation extends existing SnapshotStream.cpp, with no new module/dependenc
 Full method/function reflection-codegen, request/reply, unreliable/rate/hosting/non-Linux/physical/
 production/full RPC and replication gates remain open.
 
-[RPC dispatch validation](../../Tests/Network/rpc-dispatch-validation.md) awaits manual cloud evidence:
-seven cases/all4nativeLinux,1310 required executions(1056 regular+254 focused),383 canonical hashes/
-188 domain inputs/five controls. Reuse actual Clang-generated Boolean/UTF8 parameter codecs and
-retained compiler/header/reflection witnesses. Independent registry/schema goldens,512 duplex handled
-calls, direction/owner denial+retry/contract mismatch, bounds/four allocation paths/noalloc Take/
-ACK backpressure/owning epochs,768 independent Python nested RPC/FNV/PRSN/NRE1/NRC1 rows and actual
-UDP/DTLS/two OS peers/commit-reset barriers/typed args/loss-pressure-MTU/private stdin PSK required.
-No local configure/compiler/codegen/native execution; focused Windows/macOS scopes remain separate.
+[RPC dispatch validation](../../Tests/Network/rpc-dispatch-validation.md) passed ✅1310 required executions at `4e29cfef` in
+[manual Action 47627490586](https://github.com/jimlee1972/Nexora/actions/runs/47627490586):1056 regular+254 focused, zero selected skips/failures/errors.
+All4nativeLinux compiled actual Clang-generated Boolean/UTF8 argument codecs into RPC consumers;
+shared actual compiler/header/reflection/source witnesses independently verified with the retained
+GeneratedText domain. Independent literal registry/schema identities,512 duplex typed-decoded/handled
+calls, multiple methods/directions/default ownership denial+same-input retry, explicit Take versus
+Commit/exact ACK, noalloc logical source caps/Take/registry-role-ownership-nested preflight, immutable
+copied registry/owning stamps across reset and zero emitted optional parameters passed. Constructor/
+Submit/Consume/Commit full allocation sweeps preserve source/registry/call/fences/charges/channel and
+exact retry;64 methods/1024 fields/names/options/typed-contract mismatch/same-schema fence, malformed
+nested identity/schema/type/count/order, exact125-byte minimum, retained logical TX byte charges
+post-fragmentation, ACK queue pressure/retry/ACK progress while call untaken and terminal identities
+passed. Host explicitly rejected malformed generated Boolean before simulated effects, confirming
+schema/shape dispatch does not substitute typed semantic validation. Separate compiled process matched
+768 independent Python registry-FNV/schema/nested PRSN/NRE1/NRC1/full parameter+ACK rows, four methods/
+two sender roles/full unsigned identities-target generations/large-empty-zero args/opaque and actual
+generated typed decode. Actual UDP/DTLS/two OS peers passed independent complete call/registry/method/
+target/parameter bytes and generated typed values, real owner denial+trusted retry/duplex50,000-byte-
+empty/application commit-reset-ready barriers/old epochs/owning/actual loss-pressure-MTU/private fresh
+stdin PSK. Ten ZIP/source/recipe/jobs/JUnit/logs/SDK/retained-new proofs and383 canonical hashes
+(188 inputs)/five controls independently checked in the [source-bound receipt](../../Tests/Hardening/rpc-dispatch-native-acceptance-2026-12-06.json). Network14
+Core-only/eight source-stripping/no-reverse graphs unchanged. Native Linux fixture scope; focused
+Windows/macOS separate. No local configure/compiler/codegen/native execution. Host owns auth/routing/
+rates/typed binding agreement/schema migration/current generation-ownership/effects/IO and fresh
+coordinated epochs on reconnect/dispatcher-registry replacement. No callbacks/workers/World writes;
+full method-function codegen/request-reply/unreliable-timeout/rate-hosting/non-Linux/physical/
+production/full RPC-replication remain open.

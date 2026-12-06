@@ -8545,21 +8545,27 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > dependencies/C ABI/PRSN/World effects. Host owns auth/effects/IO; broader types-attributes/PredictionState/
 > RPC/non-Linux/physical/production/full replication open.
 
-> **Reliable RPC method dispatch — cloud acceptance pending:**
-> RpcDispatchStream copies immutable bounded1..64 methods/roles/direction/owner requirement/nonzero
-> typed argument-contract/schema; <=1024 total fields, names<=64. Canonical FNV registry/owning call
-> stamp fences contracts and argument limits, not auth/negotiation; local role/pending resource caps
-> excluded. Existing NRE1/PRSN/NRC1 carry fixed RPC1schema method/registry/nested current argument PRSN,
-> explicit host Take/typed decode/current generation-ownership/effects/Commit. Source and receive
-> stage before existing reliable admission, no-throw publish; refusal/exception/ACK pressure retains
-> complete state for retry without repeated effects. Noalloc structural/direction/ownership/registry
-> preflight, owning params across reset, independent ACK progress while call untaken; fresh coordinated
-> epoch required on reconnect/dispatcher-registry replacement. No callbacks/IO/workers/World writes.
-> [Validation](../../Tests/Network/rpc-dispatch-validation.md) awaits manual evidence:512 duplex handled
-> calls/actual Clang Boolean-UTF8 args, independent registry/schema goldens,64methods/1024fields/bounds/
-> noalloc/four allocation paths/strong state/ACK retry/terminal fences,768 independent Python nested
-> RPC/FNV/PRSN/NRE1/NRC1 rows, UDP/DTLS/two OS peers/owner denial-retry/complete typed params/commit-reset
-> barriers/old epochs/loss-pressure-MTU. Seven cases/all4Linux,1310 executions(1056 regular+254 focused),
-> 383 canonical hashes/188 inputs/five controls. Network14 Core-only/no-reverse/stripping unchanged;
-> no modules/dependencies/C ABI/old-wire changes. Full method-function codegen/request-reply/
-> unreliable-timeout/rate-hosting/non-Linux/physical/production/fullRPC-replication remain open.
+> **✅ Reliable RPC method dispatch — four Linux profiles accepted:**
+> RpcDispatchStream owns bounded immutable sorted method/direction/ownership/typed-contract/schema
+> registry and role, canonical FNV consistency fence and owning stamped calls over existing NRE1/
+> PRSN/NRC1. Source/receive stage before reliable admission, then no-throw publish; noalloc structural/
+> role/ownership/registry/parameter preflight, explicit host Take/typed decode/current generation-
+> ownership/effects/Commit/exact remote ACK, retry without repeated effects. ACK can progress while
+> call untaken; owning params/stamps survive reset. Fresh coordinated epoch on reconnect/dispatcher-
+> registry replacement, not auth/automatic negotiation; no callbacks/IO/workers/World writes.
+> [Validation](../../Tests/Network/rpc-dispatch-validation.md) at `4e29cfef` passed1310 required
+> executions in [manual Action 47627490586](https://github.com/jimlee1972/Nexora/actions/runs/47627490586) (1056 regular+254 focused), zero selected skips/failures/errors.
+> All4Linux real Clang Boolean-UTF8 args/independent registry-schema goldens/512 duplex typed handled
+> calls/multi-method-direction/default owner denial+retry/contract mismatch/64methods1024fields/quotas/
+> noalloc/four allocation paths/strong state/exact ACK queue retry/ACK while untaken/terminal fences,
+> 768 independent Python nested RPC/FNV/PRSN/NRE1/NRC1/full parameter+ACK rows and actual UDP/DTLS/
+> two OS peers passed full registry-method-target-param values/owner denial-retry/typed decode/
+> duplex50,000-byte-empty/commit-reset-ready barriers/old epochs/owning/loss-pressure-MTU/private stdin
+> PSK. Explicit host typed rejection before effects remains required beyond generic schema/shape checks.
+> Ten ZIP/source/recipe/jobs/JUnit/logs/SDK/retained-new proofs and383 canonical hashes(188 inputs)/five
+> controls independently verified in the [receipt](../../Tests/Hardening/rpc-dispatch-native-acceptance-2026-12-06.json); shared actual Clang/header/reflection
+> identities retained. Network14 Core-only/eight stripping/no-reverse unchanged, no dependencies/
+> C ABI/old format/World effects. Native Linux fixture scope; focused Windows/macOS separate. Host
+> owns binding agreement/schema migration/auth/rates/current ownership-generation/effects/IO; full
+> method-function codegen/request-reply/unreliable-timeout/rate-hosting/non-Linux/physical/production/
+> full RPC-replication remain open.
