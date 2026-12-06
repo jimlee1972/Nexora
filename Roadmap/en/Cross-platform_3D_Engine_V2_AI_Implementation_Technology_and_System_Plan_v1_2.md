@@ -3617,3 +3617,14 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > checked. Focused Windows/macOS scopes separate; wires/dependencies unchanged. Host owns IO/clocks/
 > authentication/migration. Multi-client/codegen/reliable events/World hosting/physical/production/
 > full replication remain open.
+
+> **Bounded fair multi-peer entity view fanout — cloud acceptance pending:**
+> Caller-driven scheduler freezes bounded already-scoped source/ownership offers for1..64 distinct
+> peer policy owners. One attempt/Pump, round-robin backpressure, finite retries/owning event gate/
+> cancellation and monotonic cycle fences are explicit. All source staging precedes publication;
+> after peer Submit only nonthrowing accounting/event/drop remains. Earlier admissions stay committed.
+> [Validation](../../Tests/Network/entity-view-fanout-validation.md) awaits four Linux profiles, independent
+> scheduling/charge/attempt/epoch process reference and real UDP/DTLS/two clients/three OS peers.
+> Host owns Interest/authentication/IO/clocks/World commit; wires/dependencies unchanged. Global tick/
+> byte scheduling, large-world capture, single-port hosting/codegen/reliable events/physical/production/
+> full replication remain open.

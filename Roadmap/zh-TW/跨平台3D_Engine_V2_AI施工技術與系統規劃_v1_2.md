@@ -3443,3 +3443,11 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 丟包／MTU與有界快取不變量。各組八組14來源／裁剪／無反向相依Graph、十份產物、320筆標準來源雜湊
 > （118筆擁有者輸入）、五筆控制與OpenSSL身分已獨立核對。Focused Windows／macOS範圍分列，線格式／相依
 > 不變；Host負責認證／IO／時鐘／遷移。多Client／產生器／可靠事件／World託管／實機／正式環境／完整複製仍開放。
+
+> **有界公平多接收者實體視圖排程 — 待雲端驗收：**
+> 呼叫端驅動排程器保存1..64個不同Peer政策擁有者的有界已篩選來源／所有權。每次Pump只嘗試一個目標，
+> 反壓輪替、有限重試、擁有式事件反壓、取消與單調Cycle明確；先完成來源配置，再發布工作，Peer Submit後
+> 只剩無例外計費／事件／移除。先前成功准入不回復。[驗證](../../Tests/Network/entity-view-fanout-validation.md)
+> 待四組Linux、獨立排程／計費／重試／Epoch程序參考與真實UDP／DTLS／雙Client／三OS程序。
+> Host負責Interest／認證／IO／時鐘／World提交，線格式／相依不變。全域Tick／位元組排程、大世界擷取、
+> 單Port託管／產生器／可靠事件／實機／正式環境／完整複製仍開放。

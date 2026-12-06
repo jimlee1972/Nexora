@@ -1046,3 +1046,42 @@ Eight14-source/stripping/no-reverse graphs per profile; ten ZIPs and320 canonica
 inputs), five controls and OpenSSL identities independently checked in the
 [source-bound receipt](../../Tests/Hardening/peer-view-stream-native-acceptance-2026-12-06.json). Focused Windows/macOS scopes remain separate. Multi-client scheduling, reflected codecs, reliable events, renderer-free
 World hosting and physical/production/full replication remain open.
+
+## Bounded fair entity view fanout
+
+`EntityViewFanout` owns one bounded cycle of already-scoped source frames and ownership rows, while
+borrowing1..64 distinct nonmovable per-peer policy streams/viewers. Host owns source/Interest selection,
+authentication, peer lifetime and caller-driven IO/clocks/pumping. Options cap offers1..64, logical
+source bytes56..4260864(default262144) and attempts1..65535(default64). No worker, callback, global
+tick/byte scheduler, automatic World mutation, wire/C ABI or module dependency change is introduced.
+
+Begin requires an idle scheduler with no held event and a nonzero strictly increasing cycle ID.
+It preflights per-source64 entities/256 fields/64KiB, unique active indices/field IDs, valid shapes and
+complete matching ownership before copying payloads. Unique peer pointers/viewers prevent duplicate
+admission. Logical source charge is NEV1 bytes+16 identity tags+16 per ownership row; aggregate must
+fit without truncation. All source/ownership copies stage before nonthrowing cycle publication.
+Refusal/allocation exceptions preserve prior scheduler and peer admission. Source spans need not
+outlive Begin; raw sources remain frozen during later retries. Schema/policy semantics stay explicit
+per-peer Submit results at Pump rather than silently applying a different codec/interest policy.
+
+Pump attempts at most one pending target, rotating after backpressure and skipping completed ones.
+One held owning scalar event backpressures with no work; host drains it before another attempt.
+Events carry cycle/viewer/source epoch-frame/actual peer epoch/attempt/result/retry, outliving both
+scheduler and target. Backpressure below the attempt cap stays pending; acceptance, refusal or final
+exhaustion releases that source charge. Exhaustion is a terminal observable backpressure result,
+not silent indefinite retention. Retry describes publication time; cancellation preserves held events.
+
+All throwing peer Submit work precedes scheduler cursor/attempt/accounting/event changes. Following
+peer admission, only proven nonthrowing publication/destruction/scalars remain. Exceptions retry the
+same pending target/source without consuming an attempt; earlier accepted peers stay committed.
+This is deliberately per-target atomicity, not a cross-peer transaction. Host may Consume/Reset peers
+between Pump calls; stale source epochs are terminal visible refusals. Competing direct Submit can
+similarly produce stale-frame refusal. Peers outlive their active offers, until terminal result,
+Cancel or scheduler destruction; completed targets are never accessed again.
+
+Cancel drops pending data/references and retains the last cycle fence plus any held owning event.
+Already admitted peer/channel data is unaffected. New cycles wait for the held event to be taken;
+cycle IDs never wrap. Source budgets exclude peer/backend/caller storage and allocator/RSS overhead.
+[Fanout validation](../../Tests/Network/entity-view-fanout-validation.md) awaits
+manual cloud acceptance. Large-world Interest capture, global scheduling, single-port router hosting,
+codegen/reliable events/World hosting and physical/production/full replication remain open.
