@@ -3775,3 +3775,13 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 工作JUnit日誌SDK精確證據共享編譯器身分418標準43領域雜湊五來源控制於[收據](../../Tests/Hardening/transform-retarget-native-acceptance-2026-12-06.json)核實。
 > 無本機Configure編譯Codegen原生執行，無SDK模組相依穩定C ABI NPS1佈局變更；須外部序列化，
 > 不保證並行原子記憶體。SE3角向物理Graph Cook GPU非Linux實機正式環境完整V2-M8與父任務仍開放。
+
+> **編排動畫旋轉根運動 — 待雲端驗收：**
+> 明確TickOriented將None／獨立曲線／壓縮根旋轉來源接入既有選片重播Marker進場事件中斷與Additive，
+> 只消耗新選片實際區間Local-right旋轉一次，視覺歷史前剝除根旋轉；平移仍由明確Yaw與Motor碰撞決定。
+> 零時間Bootstrap固定播放入口類型，Seek Reset Bind保留Tick Fence後須新零樣本。Hold零時間朝向位元
+> 不變，無排隊選片或牆鐘追補；可配置暫存Owner Actor朝向事件Palette Layer，配額數值配置失敗全回滾。
+> [驗證](../../Tests/Runtime/authored-rotation-validation.md)待1436次手動執行（1182一般＋254Focused）：
+> 2048實際Motor World回放、完整Bind Tick配置掃描與1024獨立矩陣原始NPS1事件情境9216觀測；420標準
+> 45領域雜湊五來源控制與全部舊證據，Headless僅相依圖。C++ Clip Frame消費端須重編；穩定C ABI NPS1
+> Animation數學模組圖不變。非Linux此入口實機正式環境自動Graph Cook GPU完整V2-M8與父任務仍開放。
