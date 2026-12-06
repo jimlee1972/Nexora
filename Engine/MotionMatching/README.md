@@ -366,6 +366,6 @@ newer bind, zero bootstrap, strict ticks, independent Clone and owning output su
 All calls remain synchronous, externally serialized, without callbacks/jobs/I/O/GPU or persistent
 World/entity borrows. Pure selector/Animation math/Runtime writer/module graph/root CMake remain.
 
-Implementation is pending the authorized manual cloud acceptance. Previous source123 World acceptance
+Native cloud validation passed ✅ at `fd75c391` in [manual Action 47693449727](https://github.com/jimlee1972/Nexora/actions/runs/47693449727): 1,646 required executions (1,212 regular + 398 focused + 36 Monolithic faults), 13 successful selected jobs, zero selected skips/failures/errors. Thirteen source-bound ZIPs, all new/retained exact proofs, recipes, JUnit/registries/logs, SDK/compiler identities and 441 canonical hashes (95 oriented-observation inputs) independently verified. See the [source-bound receipt](../../Tests/Hardening/oriented-observation-native-acceptance-2026-12-06.json). Previous source123 World acceptance
 and earlier legacy feature acceptance stay scoped to their receipts. Non-root/general production,
 GPU/quality/performance/physical/full M8/GFX and parent remain open; physical acceptance stays skipped.

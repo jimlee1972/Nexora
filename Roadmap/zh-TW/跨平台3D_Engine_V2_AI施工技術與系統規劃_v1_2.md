@@ -3862,12 +3862,19 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 朝向觀察回饋、非根節點、DLL／dylib 配置攔截、GPU／實機／品質／效能／完整 M8／GFX 與父任務
 > 維持開放；整體進度不變。
 
-
-> **根旋轉中立特徵與朝向觀察——實作待手動驗收（2026-12-06）：**
-> 明確的根旋轉中立特徵烘焙／觀察接到實際朝向觀察式角色與根節點 World 交易；先驗證原始
-> 根四元數，再中立化階層位置／速度的根旋轉。保留前次可見姿態間隔、hold、雙重 fence 與
-> 完整失敗回復。新增 NXMF v2／flags1 記錄模式；保留舊 v1／flags0 精確輸出／解碼及原有錯誤
-> 版本／旗標組合拒絕。C++ layout 使用端須重建；純搜尋／數學／Runtime writer／C ABI／NPS1／
-> 戳記／模組不變。[驗收說明](../../Tests/MotionMatching/oriented-observation-validation.md)規劃13個
-> 手動工作、1,646次必要執行；目前來源尚待原生驗收。非根節點／一般正式整合／GPU／品質／
-> 效能／實機／完整 M8／GFX／父任務維持開放。
+> **✅ 根旋轉中立特徵與朝向觀察——雲端參考驗收通過（2026-12-06）：**
+> 明確的根旋轉中立烘焙與先驗證原始根四元數的階層觀察，接到實際朝向觀察式角色及根節點
+> World 交易。保留前次可見間隔、unit／style／mode 防護、hold 查詢略過、雙重 tick fence 與
+> 完整狀態重試；所有外層可見姿態／擁有式輸出準備先於最後 World 寫入。保留舊 NXMF v1／flags0
+> 精確位元組；明確 v2／flags1 記錄新模式，未知／錯誤組合／CRC／數量／來源拒絕維持交易性。
+> C++ layout 使用端須重建；數值表 FNV 不代表模式或認證。純搜尋／Animation 數學／Runtime writer／
+> C ABI／NPS1／來源戳記／模組不變。[驗收說明](../../Tests/MotionMatching/oriented-observation-validation.md)
+> 於 `fd75c391` 的[手動 Action 47693449727](https://github.com/jimlee1972/Nexora/actions/runs/47693449727)通過1,646次必要執行（一般1,212＋聚焦398＋
+> Monolithic 配置失敗36），13個選定工作無略過／失敗／錯誤。13份 ZIP／來源／recipe／JUnit／
+> registry／log／SDK／編譯器身分、所有新舊精確證明與441份 canonical 雜湊（特徵／owner95份輸入）
+> 均獨立核對。原生控制涵蓋2,048個啟用混合情境；實際 observed-TickWorld 獨立程序核對1,024組
+> 輸入／11,264筆觀察，含 raw-NPS1／v1-v2 封包 CRC-FNV／階層特徵／有限差分／精確純量搜尋／
+> 根矩陣／完整 palette／World。ready／hold 完整配置掃描各要求正核心計數與至少三次更晚
+> World 失敗。見[來源收據](../../Tests/Hardening/oriented-observation-native-acceptance-2026-12-06.json)。
+> 非根節點／一般正式整合／GPU／品質／效能／實機／DLL-dylib 配置攔截／完整 M8／GFX／父任務
+> 維持開放；整體進度不變。
