@@ -1,4 +1,5 @@
 #include "EntityViewFanoutTestData.h"
+#include "Nexora/Network/DatagramRouter.h"
 #include <iostream>
 #include <random>
 #include <string>
@@ -64,16 +65,18 @@ struct Link final {
   bool server;
   unsigned slot;
   bool ready{}, released{}, finish{}, finished{}, ready_sent{}, finish_sent{};
+  bool routed{}, probe{}, probe_sent{}, probe_ack{};
   std::vector<ReliableMessage> held;
   unsigned views{};
   std::optional<ReliableMessage> pending;
   std::optional<Packet> packet;
   bool queue_pressure{};
-  Link(std::unique_ptr<INetTransport> t, LossSocket *w, bool s, unsigned i)
+  Link(std::unique_ptr<INetTransport> t, LossSocket *w, bool s, unsigned i,
+       bool shared_port = false)
       : transport(std::move(t)), wire(w),
         connection(*transport, {1, "entity-view-fanout-native"}, s), channel(connection),
         owner(channel, QuantizedSchema(), Rules(), s ? (i == 0 ? 7 : 8) : 99, FanoutPeerOptions()),
-        server(s), slot(i) {
+        server(s), slot(i), routed(shared_port) {
     held.reserve(2);
     if (!s)
       Require(connection.Connect(), "fanout client connection proposal");
@@ -139,6 +142,8 @@ struct Link final {
           ready = true;
         else if (value == 4)
           finished = true;
+        else if (value == 6 && routed && slot == 1)
+          probe_ack = true;
         else
           Require(false, "unexpected client control");
       } else if (value == 2) {
@@ -146,7 +151,10 @@ struct Link final {
         released = true;
       } else if (value == 3)
         finish = true;
-      else
+      else if (value == 5 && routed && slot == 1) {
+        Require(finish && finish_sent, "surviving route probe follows complete fanout");
+        probe = true;
+      } else
         Require(false, "unexpected server control");
       return true;
     }
@@ -208,9 +216,13 @@ struct Link final {
               "complete multi-recipient source progression");
       finish_sent = Control(4);
     }
+    if (!server && probe && !probe_sent)
+      probe_sent = Control(6);
     channel.PumpSends();
   }
-  bool Done() const { return !server && finish && finish_sent; }
+  bool Done() const {
+    return !server && finish && finish_sent && (!routed || slot == 0 || probe_sent);
+  }
 };
 struct Server final {
   Link &first, &second;
@@ -315,30 +327,76 @@ void Drain(Link &link) {
     std::this_thread::sleep_for(std::chrono::milliseconds{1});
   }
 }
-void Native(bool secure) {
+std::unique_ptr<DatagramRouter> SharedRouter() {
+  DatagramRouterOptions options;
+  options.max_peers = 2;
+  options.max_packets_per_peer = 8;
+  options.max_queued_packets = 16;
+  options.max_queued_bytes = 16 * 1200;
+  options.max_datagrams_per_pump = 4;
+  auto router = CreateDatagramRouter(Bound(), options);
+  Require(router && router->IsOpen() && router->LocalEndpoint(), "one owned physical server port");
+  return router;
+}
+void CheckRouter(const DatagramRouter &router) {
+  const auto stats = router.Statistics();
+  Require(stats.peers == 2 && stats.sent && stats.routed && stats.received >= stats.routed &&
+              stats.queued_packets <= 16 && stats.queued_bytes <= 16 * 1200,
+          "actual two-peer shared-port IO and bounded retained queues");
+}
+// Closing one admitted transport must not close the physical port or the other route.
+// A fresh actual request/reply after that close proves more than a cached IsOpen observation.
+void RetireFirst(DatagramRouter &router, Link &first, Link &second) {
+  first.transport->Close();
+  Require(router.IsOpen() && router.Statistics().peers == 1 && !first.wire->IsOpen() &&
+              second.wire->IsOpen() && second.connection.State() == ConnectionState::Connected,
+          "closing one child releases exactly its route");
+}
+void CloseParent(DatagramRouter &router, Link &second) {
+  Require(second.probe_ack, "surviving peer completed new actual request/reply");
+  router.Close();
+  const auto stats = router.Statistics();
+  Require(!router.IsOpen() && !second.wire->IsOpen() && stats.peers == 0 &&
+              stats.queued_packets == 0 && stats.queued_bytes == 0,
+          "parent closes remaining child and retires all owning queues");
+}
+void RouterProof() {
+  std::cout << "FANOUT_ROUTER_OK port_count=1 peers2=1 explicit_pump=1 close_child=1 "
+               "surviving_peer=1 parent_close=1\n";
+}
+void Native(bool secure, bool routed) {
   std::array<std::unique_ptr<Link>, 2> sources, clients;
+  auto router = routed ? SharedRouter() : nullptr;
   for (unsigned i = 0; i < 2; ++i) {
-    auto server = std::make_unique<LossSocket>(Bound()),
-         client = std::make_unique<LossSocket>(Bound());
+    auto client = std::make_unique<LossSocket>(Bound());
+    const auto ce = *client->LocalEndpoint();
+    auto child = routed ? router->OpenPeer(ce) : Bound();
+    Require(bool(child), "explicit server socket admission");
+    auto server = std::make_unique<LossSocket>(std::move(child));
+    Require(server->IsOpen(), "explicit server route admitted");
     auto *sw = server.get(), *cw = client.get();
-    const auto se = *server->LocalEndpoint(), ce = *client->LocalEndpoint();
+    const auto se = *server->LocalEndpoint();
+    if (routed)
+      Require(se == *router->LocalEndpoint(), "each server child uses the same physical endpoint");
     const auto key = RandomKey();
-    sources[i] =
-        std::make_unique<Link>(Transport(std::move(server), ce, secure, true, key), sw, true, i);
-    clients[i] =
-        std::make_unique<Link>(Transport(std::move(client), se, secure, false, key), cw, false, i);
+    sources[i] = std::make_unique<Link>(Transport(std::move(server), ce, secure, true, key), sw,
+                                        true, i, routed);
+    clients[i] = std::make_unique<Link>(Transport(std::move(client), se, secure, false, key), cw,
+                                        false, i, routed);
   }
   Server server(*sources[0], *sources[1]);
   Until(
       [&] {
         const auto now = Now();
+        if (router)
+          router->Pump(now);
         for (auto &s : sources)
           s->Step(now);
         for (auto &c : clients)
           c->Step(now);
         server.Step();
       },
-      [&] { return server.Done() && clients[0]->Done() && clients[1]->Done(); },
+      [&] { return server.Done() && clients[0]->Done() && (routed || clients[1]->Done()); },
       "native two-client fair fanout completion", 15000);
   server.Verify();
   Require(sources[0]->queue_pressure && sources[1]->queue_pressure,
@@ -347,15 +405,45 @@ void Native(bool secure) {
     Require(link->wire->dropped && link->wire->maximum_wire <= 1200, "server actual loss/MTU");
   for (const auto &link : clients)
     Require(link->wire->dropped && link->wire->maximum_wire <= 1200, "client actual loss/MTU");
-  std::cout << "NETWORK_ENTITY_VIEW_FANOUT_NATIVE udp=" << !secure << " dtls=" << secure
+  if (router) {
+    CheckRouter(*router);
+    RetireFirst(*router, *sources[0], *sources[1]);
+    bool sent = false;
+    Until(
+        [&] {
+          const auto now = Now();
+          router->Pump(now);
+          sources[1]->Step(now);
+          clients[1]->Step(now);
+          if (!sent)
+            sent = sources[1]->Control(5);
+        },
+        [&] { return sent && sources[1]->probe_ack && clients[1]->Done(); },
+        "remaining routed peer progresses after other route closes", 5000);
+    CloseParent(*router, *sources[1]);
+    RouterProof();
+  }
+  std::cout << (routed ? "NETWORK_ENTITY_VIEW_FANOUT_ROUTED_NATIVE"
+                       : "NETWORK_ENTITY_VIEW_FANOUT_NATIVE")
+            << " udp=" << !secure << " dtls=" << secure
             << " actual_socket=1 viewers2=1 round_robin=1 blocked_other=1 frozen_source=1 "
-               "actual_ack=1 private_initial=1 quantized=1 sparse=1 loss=1 backpressure=1 mtu=1\n";
+               "actual_ack=1 private_initial=1 quantized=1 sparse=1 loss=1 backpressure=1 mtu=1";
+  if (routed)
+    std::cout
+        << " port_count=1 peers2=1 explicit_pump=1 close_child=1 surviving_peer=1 parent_close=1";
+  std::cout << '\n';
 }
-int ServerProcess(bool secure) {
-  std::array<std::unique_ptr<LossSocket>, 2> sockets{std::make_unique<LossSocket>(Bound()),
-                                                     std::make_unique<LossSocket>(Bound())};
-  std::cout << sockets[0]->LocalEndpoint()->port << ' ' << sockets[1]->LocalEndpoint()->port
-            << std::endl;
+int ServerProcess(bool secure, bool routed) {
+  auto router = routed ? SharedRouter() : nullptr;
+  std::array<std::unique_ptr<LossSocket>, 2> sockets;
+  if (routed)
+    std::cout << router->LocalEndpoint()->port << ' ' << router->LocalEndpoint()->port << std::endl;
+  else {
+    for (auto &socket : sockets)
+      socket = std::make_unique<LossSocket>(Bound());
+    std::cout << sockets[0]->LocalEndpoint()->port << ' ' << sockets[1]->LocalEndpoint()->port
+              << std::endl;
+  }
   unsigned first = 0, second = 0;
   Require(bool(std::cin >> first >> second) && first && first <= 65535 && second && second <= 65535,
           "two private peer endpoints");
@@ -363,16 +451,23 @@ int ServerProcess(bool secure) {
   const std::array<unsigned, 2> ports{first, second};
   std::array<std::unique_ptr<Link>, 2> links;
   for (unsigned i = 0; i < 2; ++i) {
+    const SocketEndpoint peer{"127.0.0.1", static_cast<std::uint16_t>(ports[i])};
+    if (routed) {
+      auto child = router->OpenPeer(peer);
+      Require(child && child->LocalEndpoint() == router->LocalEndpoint(),
+              "two explicitly admitted peers share one server endpoint");
+      sockets[i] = std::make_unique<LossSocket>(std::move(child));
+    }
     auto *wire = sockets[i].get();
-    links[i] = std::make_unique<Link>(Transport(std::move(sockets[i]),
-                                                {"127.0.0.1", static_cast<std::uint16_t>(ports[i])},
-                                                secure, true, keys[i]),
-                                      wire, true, i);
+    links[i] = std::make_unique<Link>(Transport(std::move(sockets[i]), peer, secure, true, keys[i]),
+                                      wire, true, i, routed);
   }
   Server server(*links[0], *links[1]);
   Until(
       [&] {
         const auto now = Now();
+        if (router)
+          router->Pump(now);
         links[0]->Step(now);
         links[1]->Step(now);
         server.Step();
@@ -383,12 +478,30 @@ int ServerProcess(bool secure) {
           "three-process server queue pressure");
   for (const auto &link : links)
     Require(link->wire->dropped && link->wire->maximum_wire <= 1200, "process server loss/MTU");
-  Drain(*links[0]);
-  Drain(*links[1]);
+  if (router) {
+    CheckRouter(*router);
+    RetireFirst(*router, *links[0], *links[1]);
+    bool sent = false;
+    Until(
+        [&] {
+          const auto now = Now();
+          router->Pump(now);
+          links[1]->Step(now);
+          if (!sent)
+            sent = links[1]->Control(5);
+        },
+        [&] { return sent && links[1]->probe_ack; },
+        "process surviving peer request/reply after child close", 5000);
+    CloseParent(*router, *links[1]);
+    RouterProof();
+  } else {
+    Drain(*links[0]);
+    Drain(*links[1]);
+  }
   std::cout << "FANOUT_SERVER_OK fair_other=1 blocked=1 retry=1 complete=1\n";
   return 0;
 }
-int ClientProcess(unsigned slot, unsigned port, bool secure) {
+int ClientProcess(unsigned slot, unsigned port, bool secure, bool routed) {
   Require(slot < 2 && port && port <= 65535, "client endpoint role");
   auto socket = std::make_unique<LossSocket>(Bound());
   auto *wire = socket.get();
@@ -396,7 +509,7 @@ int ClientProcess(unsigned slot, unsigned port, bool secure) {
   const auto key = ReadKey();
   Link client(Transport(std::move(socket), {"127.0.0.1", static_cast<std::uint16_t>(port)}, secure,
                         false, key),
-              wire, false, slot);
+              wire, false, slot, routed);
   Until([&] { client.Step(Now()); }, [&] { return client.Done(); },
         "three-process client fanout completion", 20000);
   Require(client.views == (slot == 0 ? 3U : 2U) && wire->dropped && wire->maximum_wire <= 1200,
@@ -410,17 +523,18 @@ int main(int argc, char **argv) {
   try {
     const std::string_view mode = argc > 1 ? argv[1] : "udp";
     const bool secure = mode == "dtls" || (argc > 2 && std::string_view(argv[2]) == "dtls");
+    const bool routed = std::string_view(argv[argc - 1]) == "--shared-port";
     if (secure && !DtlsBackendAvailable())
       return 77;
     if (mode == "--server")
-      return ServerProcess(secure);
+      return ServerProcess(secure, routed);
     if (mode == "--client") {
-      Require(argc == 5, "client process arguments");
+      Require(argc == (routed ? 6 : 5), "client process arguments");
       return ClientProcess(static_cast<unsigned>(std::stoul(argv[3])),
-                           static_cast<unsigned>(std::stoul(argv[4])), secure);
+                           static_cast<unsigned>(std::stoul(argv[4])), secure, routed);
     }
     Require(mode == "udp" || mode == "dtls", "native fanout mode");
-    Native(secure);
+    Native(secure, routed);
     return 0;
   } catch (const std::exception &e) {
     std::cerr << e.what() << '\n';

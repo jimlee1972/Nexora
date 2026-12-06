@@ -3458,3 +3458,12 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > OpenSSL身分已獨立核對。Focused Windows／macOS範圍分列，線格式／相依不變；Host負責Interest／認證／
 > IO／時鐘／World提交。全域Tick／位元組排程／大世界擷取／單Port託管／產生器／可靠事件／World託管／
 > 實機／正式環境／完整複製仍開放。
+
+> **單埠公平實體視圖排程 — 待雲端驗收：**
+> 既有Router與兩組獨立UDP／DTLS／Connection／RMC／逐接收者政策擁有者，透過明確主機接線
+> 共用一個實體服務端埠並驅動公平排程。四項新增原生／三程序案例保留暫停解碼ACK時其他接收者
+> 先完成、凍結來源依實際ACK重試、獨立私有／Initial／量化／30KiB稀疏參考及逐路遺失／佇列壓力／MTU。
+> 關閉一路後須由存活連線完成新的請求／回覆；關閉父層回收所有佇列。各路新鮮PSK僅經stdin與有界期限。
+> [驗證](../../Tests/Network/routed-fanout-validation.md)待手動雲端證據；預期1100次執行（846一般＋254Focused）、
+>328個標準來源雜湊／126個此範圍輸入／五項控制。無新增API／相依／wire；實機／正式交付／完整複製
+> 及自動主機服務仍開放。主機負責明確准入／工作階段／IO／時鐘／來源與World發布。
