@@ -3677,3 +3677,18 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > effect/commit ordering, source retention/recovery/IO/clocks/session. RMC/transport bounded expiry/
 > failure contracts remain; no automatic resubmission or durable cross-crash exactly-once claim.
 > Codegen/ReliableEvent authorization/World hosting/durable/physical/production/full replication open.
+
+> **Generated typed replication codecs — cloud acceptance pending:**
+> Existing actual Clang metadata plus explicit stable-ID bindings generate compiled C++20 state/event
+> Schema/Policies/direct-member adapters for public aggregate int64/uint64/byte vectors. Bounded exact
+> keys/types/retired IDs/tokens/include paths/policies/quantization validate before one-file atomic
+> output; normalized ordering/digests avoid absolute path/time drift. Owning unknown fields and
+> per-ID optional absence survive typed/wire round trips, including real ACK-baseline privacy/initial
+> absence. Wire schema ID/version/hash, byte/count/range/padding and allocation rollback remain strict.
+> [Validation](../../Tests/Network/generated-replication-validation.md) awaits manual evidence.
+> Expected1156 executions(902 regular+254 focused),344 canonical hashes/142 domain inputs/five
+> controls; actual Clang/header compile/determinism/invalid-manifest/atomic-failure,768 independent
+> Python wire/hash rows and real generated UDP/DTLS reliable events/two OS peers/commit-reset barriers/
+> loss/queue/MTU. Capture selected Clang driver/header/reflection hashes, not full toolchain pinning.
+> No runtime reflection member traversal/new dependencies/C ABI/existing wire changes; full type/
+> attribute/PredictionState/RPC/migration/World hosting/physical/production/full replication remain open.
