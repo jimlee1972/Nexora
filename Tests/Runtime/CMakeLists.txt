@@ -284,6 +284,26 @@ if(NEXORA_ENABLE_ANIMATION_RUNTIME_BRIDGE)
   nexora_apply_defaults(NexoraAdditiveCharacterRuntimeTests)
   add_test(NAME runtime.v2_m8_additive_pose_layers COMMAND NexoraAdditiveCharacterRuntimeTests)
   set_tests_properties(runtime.v2_m8_additive_pose_layers PROPERTIES TIMEOUT 60)
+  add_executable(NexoraRotationRetargetTests RotationRetargetTests.cpp)
+  target_link_libraries(NexoraRotationRetargetTests PRIVATE Nexora::AnimationIntegration)
+  nexora_apply_defaults(NexoraRotationRetargetTests)
+  add_test(NAME runtime.v2_m8_rotation_retarget COMMAND NexoraRotationRetargetTests model)
+  add_test(NAME runtime.v2_m8_rotation_retarget_limits COMMAND NexoraRotationRetargetTests limits)
+  add_test(NAME runtime.v2_m8_rotation_retarget_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/RotationRetargetProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraRotationRetargetTests>")
+  set_tests_properties(runtime.v2_m8_rotation_retarget runtime.v2_m8_rotation_retarget_limits
+    runtime.v2_m8_rotation_retarget_process PROPERTIES TIMEOUT 120)
+  add_executable(NexoraOrientedCharacterTests OrientedCharacterTests.cpp)
+  target_link_libraries(NexoraOrientedCharacterTests PRIVATE Nexora::AnimationIntegration)
+  nexora_apply_defaults(NexoraOrientedCharacterTests)
+  add_test(NAME runtime.v2_m8_oriented_character COMMAND NexoraOrientedCharacterTests model)
+  add_test(NAME runtime.v2_m8_oriented_character_limits COMMAND NexoraOrientedCharacterTests limits)
+  add_test(NAME runtime.v2_m8_oriented_character_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/OrientedCharacterProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraOrientedCharacterTests>")
+  set_tests_properties(runtime.v2_m8_oriented_character runtime.v2_m8_oriented_character_limits
+    runtime.v2_m8_oriented_character_process PROPERTIES TIMEOUT 120)
   add_executable(NexoraWarpedCharacterRuntimeTests WarpedCharacterRuntimeTests.cpp)
   target_link_libraries(NexoraWarpedCharacterRuntimeTests PRIVATE Nexora::AnimationIntegration)
   nexora_apply_defaults(NexoraWarpedCharacterRuntimeTests)

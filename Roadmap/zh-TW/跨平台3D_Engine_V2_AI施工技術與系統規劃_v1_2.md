@@ -3638,3 +3638,107 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > Windows macOS Focused分開。Network14來源Core-only八剝除無反向相依／模組依賴C ABI舊格式不變，
 > 無本機Configure／編譯／Codegen／原生執行。完整函式AST標記探索／自動效果綁定／請求回覆／不可靠
 > 逾時／速率Hosting／非Linux／實機／正式環境／完整RPC複製仍開放。
+
+> **✅ 可靠RPC公平扇出 — 四組Linux已驗收：**
+> RpcFanout完整無配置預檢再暫存複製各Peer固定呼叫，每次明確Pump最多輪替Submit一次，只對壅塞
+> 有界重試／其餘終止；唯一借用Peer與不具認證意義標籤、遞增Cycle、自有純量事件／無配置Take、
+> Begin及Submit例外完整狀態、Cancel保留已發布事件Cycle與已接受Peer工作。遠端ACK仍各Peer獨立，
+> 無隱含回呼IO認證型別／目前世代擁有權／效果Commit，主機負責生命週期。
+> [驗證](../../Tests/Network/rpc-fanout-validation.md)於 `226ccb4b` 手動
+> [Action 47634685559](https://github.com/jimlee1972/Nexora/actions/runs/47634685559) 通過1366次必要執行（1112一般＋254Focused），必要案例零跳過／失敗／錯誤。
+> 四組Linux實際型別壅塞Peer公平性／其他Peer先完成／固定原始資料待精確ACK重試／修改輸入不影響／
+> 256輪另512次完整型別處理／已持事件無配置Take／Epoch、64Offer與4MiB精確額度／有界次數／取消／
+> 終止拒絕／兩項配置路徑完整狀態與精確重試／終值識別通過。獨立編譯程序吻合768組Python批次排程
+> 額度次數取消事件帳本／完整u64識別／FNV Registry Schema／接受的完整巢狀PRSN NRE1 NRC1封包ACK。
+> 實際單伺服器埠UDP DTLS兩客戶端三OS程序通過明確接納及Router Pump／完整Registry方法Epoch ID
+> 目標參數／實際產生型別解碼／暫停第一Peer解碼ACK／另一Peer先完成／固定資料待精確ACK重試／
+> 明確效果Commit。四筆對外呼叫處理並實際ACK後關閉子0，剩餘子1仍完成新C2S RPC／預設擁有權拒絕
+> 原樣信任重試／型別效果Commit精確ACK，再關閉父並回收子及佇列；真實遺失壓力MTU／每連線新鮮
+> 私有stdin PSK／較早完成暫存訊息先於新就緒訊息的決定性檢查已通過。十ZIP來源配方Jobs JUnit Logs
+> SDK既有新增proof／共用實際Clang身分與395標準雜湊（200輸入）五控制已獨立核對於[收據](../../Tests/Hardening/rpc-fanout-native-acceptance-2026-12-06.json)。
+> Network14來源Core-only八剝除無反向相依／模組依賴C ABI舊格式不變，無本機Configure編譯Codegen原生
+> 執行；案例僅Linux，Windows macOS Focused分開。完整全域Hosting／函式AST標記／請求回覆／非Linux
+> ／實機／正式環境／完整RPC複製與父任務仍開放。
+
+> **✅ 呼叫端時鐘RPC接收額度 — 四組Linux已驗收：**
+> 複製不可變總量／各方法呼叫位元組額度最多65範圍，舊建構子無限制／登錄線路舊列舉不變；完整預檢
+> 後無配置RateLimited，僅可靠接收成功扣一次，拒絕例外ACK舊呼叫不扣。呼叫端遞增毫秒時鐘／整數
+> 小數／MAX防溢位／自有狀態／新Epoch重設；主機保留完整輸入依序重試且持續處理ACK，型別拒絕仍扣。
+> 無隱含IO執行緒認證效果Commit。[驗證](../../Tests/Network/rpc-admission-validation.md)於
+> `02294af7` [手動Action 47639369254](https://github.com/jimlee1972/Nexora/actions/runs/47639369254)通過1394次必要執行（1140一般＋254Focused），零必要
+> 跳過失敗錯誤。512次真實產生型別呼叫／完整封包精確範圍扣款／擁有權原樣重試／舊呼叫ACK不扣／
+> 明確Commit／MAX與Epoch、65範圍上下界／333-334ms小數／位元組邊界／未列方法／額度耗盡且持有
+> 呼叫時雙向ACK／型別拒絕仍扣／預檢優先／兩項配置失敗完整狀態重試通過。768組獨立Python有理數
+> 額度模型2304筆精確狀態時鐘整數小數計數待確認義務／FNV Registry及PRSN-NRE1-NRC1封包實際ACK，
+> 實際編譯Channel型別處理吻合，含倒退相同MAX與永久超額。實際UDP DTLS兩OS程序／雙向50000空
+> 參數／主機Commit釋放障壁／Epoch2／預設擁有權拒絕可信原樣重試／呼叫端時鐘／遺失壓力MTU私有
+> PSK／有界完整Data暫存且ACK獨立前進通過。十ZIP來源Recipe工作JUnit日誌SDK共享實際Clang全部
+> 新舊證據與401標準雜湊（206輸入）五控制於[收據](../../Tests/Hardening/rpc-admission-native-acceptance-2026-12-06.json)獨立核實；Network14個Core-only來源
+> 八剝除無反向相依C ABI Codegen身分不變。無本機Configure編譯Codegen原生執行；原生案例限Linux，
+> Windows macOS Focused另列。完整全域Hosting函式AST請求回覆非Linux實機正式環境完整RPC與父任務仍開放。
+
+> **✅ 根旋轉軌跡 — Linux Client已驗收：**
+> RootRotationTrack擁有2至4096正規化規範四元數Keys，或實際壓縮姿態Joint0端點／單幀靜止曲線；
+> 暫存Build與複製配置失敗完整回滾、自有複製、Move清空來源。不可變無配置最短弧區間Delta消除Q0，
+> 依序組合不可交換循環旋轉，最多百萬循環／兩搜尋20冪次步驟／規範FNV無新格式。主機負責時鐘
+> 座標目前朝向一次套用與可見根旋轉移除，無隱含Actor Motor SE3 Warp GPU。
+> [驗證](../../Tests/Animation/root-rotation-validation.md)於 `a36b573d`
+> [手動Action 47641863751](https://github.com/jimlee1972/Nexora/actions/runs/47641863751)通過1400次（1146一般＋254Focused），必要案例零跳過失敗錯誤。
+> 兩組Linux Client通過2048解析旋轉及不可交換切分／量化NPS1參考區間／百萬循環／實際Joint0
+> 來源不變／自有複製Move指紋單幀、4096Keys與1,048,576壓縮樣本上限／最短最長duration／上下界
+> 無配置取樣／規範巨大四元數／三項完整配置失敗回滾。1024組編譯程序吻合獨立Python三階矩陣
+> Rodrigues插值整數矩陣冪次絕對朝向區間／完整四元數與拒絕／NPS1識別幀Joint長度與有號根係數
+> ／規範自訂Keys FNV，含不可交換循環百萬循環與相同負數反向超界時鐘。保留Animation9來源
+> Foundation-only／Bridge3／八實際剝除相依圖；Headless僅相依圖。十ZIP來源Recipe工作JUnit日誌
+> SDK全部新舊精確證據共享編譯器身分與404標準雜湊（23輸入）五控制於[收據](../../Tests/Hardening/root-rotation-native-acceptance-2026-12-06.json)核實。
+> 無本機Configure編譯Codegen原生執行、無新SDK模組相依C ABI NPS1。Runtime朝向可見根整合／SE3
+> 目標Rotation Warp／GPU反向圈數／非Linux實機正式環境完整V2-M8與父任務仍開放。
+
+> **✅ 固定根旋轉目標視窗 — Linux Client已驗收：**
+> RootRotationWarp擁有固定軌跡視窗／正規化世界端點，最短規範左修正Smoothstep路徑於截止對齊目標，
+> 消去視窗外修正並保留精確原始局部前後增量／不重播目標修正／邊界新增角速度零。不可變無配置有界
+> 取樣、暫存Bind與複製配置失敗完整回滾、自有複製Move清空來源／來源雜湊不含目標視窗；主機掌管
+> 世界朝向Anchor時鐘一次套用可見根移除SE3碰撞速度。[驗證](../../Tests/Animation/rotation-warp-validation.md)
+> 於 `72651d85` [手動Action 47644806452](https://github.com/jimlee1972/Nexora/actions/runs/47644806452)通過1406次（1152一般＋254Focused），零必要跳過失敗錯誤。
+> 兩組Linux Client通過2048不可交換切分目標／精確視窗外增量／邊界角速度／固定自有來源複製Move／
+> 零修正半圈／實際壓縮根；界限無配置Bind複製兩配置路徑完整回滾4096Keys百萬循環巨大四元數極小
+> 視窗。1024組編譯程序吻合獨立三階矩陣Rodrigues插值整數矩陣冪次左路徑世界目標完整四元數拒絕／
+> 精確視窗外值中繼資料FNV原始NPS1參考。保留Animation9來源Foundation-only／Bridge3／八實際剝除
+> 無反向相依圖；Headless僅相依圖。十ZIP來源Recipe工作JUnit日誌SDK全部新舊精確證據共享編譯器
+> 身分與407標準雜湊（26輸入）五控制於[收據](../../Tests/Hardening/rotation-warp-native-acceptance-2026-12-06.json)核實。無本機Configure編譯Codegen原生執行，
+> 無新SDK模組相依C ABI NPS1；無隱含Actor世界Motor變更／動態Retarget事件IO工作GPU。Runtime
+> 朝向可見根整合／SE3動態Retarget GPU非Linux實機正式環境完整V2-M8與父任務仍開放。
+
+> **✅ 角色朝向Runtime整合 — Linux Client已驗收：**
+> OrientedCharacterRuntime整合既有角色Motor／姿態歷史與固定根旋轉Warp，世界朝向一次套用並鎖定
+> 可見局部根旋轉。所有可能失敗工作於既有Tick前暫存，成功後僅無例外Frame／朝向發佈；配置失敗
+> 或拒絕保留Actor朝向歷史時鐘Tick並可同Tick重試，不額外整份複製Owner。Hold消耗Tick但凍結姿態
+> 時鐘朝向清除速度不追補，零時間精確保留朝向；轉場中斷根移除Seek重綁Fence平移專用Retarget。
+> 主機另外明確發佈World變換並保留Scale，此為獨立交易；Y-up膠囊維持原樣，碰撞限制平移時旋轉
+> 仍依時鐘前進。[驗證](../../Tests/Runtime/oriented-character-validation.md)於 `ad96a66a`
+> [手動Action 47649358340](https://github.com/jimlee1972/Nexora/actions/runs/47649358340)通過1412次（1158一般＋254Focused），零必要跳過失敗錯誤。兩組Linux
+> Client通過2048實際壓縮姿態Warp Motor地板World回放／可見根鎖定自有Palette複製Move／Hold零時
+> 轉場中斷Fence碰撞；512關節界限原始根與Unit檢查矩陣Motor溢位完整Bind Tick轉場複製配置失敗
+> 全狀態回滾同Tick重試。1024編譯程序4096觀測吻合獨立矩陣Rodrigues整數冪次原始NPS1根係數／
+> 子TRS完整Palette實際Motor Hold時鐘截止目標完整含Scale World矩陣參考。保留Animation9來源
+> Foundation-only／Bridge3／八剝除無反向相依圖；Headless僅相依圖。十ZIP來源Recipe工作JUnit日誌
+> SDK全部新舊精確證據共享編譯器身分與412標準雜湊（37輸入）五來源控制於[收據](../../Tests/Hardening/oriented-character-native-acceptance-2026-12-06.json)核實。
+> 無本機Configure編譯Codegen原生執行，無新SDK模組相依C ABI NPS1；旋轉Retarget／SE3角向物理／
+> 正式Graph Cook GPU非Linux實機正式環境完整V2-M8與父任務仍開放。
+
+
+> **✅ 旋轉目標播放中更新 — Linux Client已驗收：**
+> 明確RootRotationWarp Retarget從實際世界朝向重設剩餘視窗，保留來源與原截止時間；最短左修正不立即
+> 跳轉同時鐘最新目標無配置Noexcept完整綁定回滾較早時域退役Bind恢復來源。Runtime驗證目前Unit朝向
+> 而不變更Actor平移歷史Tick時鐘World；Hold零時精確朝向不追補Seek重綁Fence保留。僅C0連續，新修正
+> 角速度從零開始；主機掌管Anchor頻率速度，平移旋轉更新與World發佈為獨立交易。
+> [驗證](../../Tests/Runtime/rotation-retarget-validation.md)於 `08a39758` [手動Action 47652071617](https://github.com/jimlee1972/Nexora/actions/runs/47652071617)
+> 通過1418次（1164一般＋254Focused），零必要跳過失敗錯誤；兩組Linux Client通過2048實際壓縮Motor
+> World回放不可交換目標無跳轉原截止精確視窗後增量根鎖定Hold最新目標零時；無效界限完整綁定無配置
+> 4096Keys百萬循環巨大四元數極小視窗Unit檢查Tick完整配置失敗回滾同Tick重試退役Seek重綁Bootstrap。
+> 1024編譯程序7168觀測吻合獨立矩陣Rodrigues整數冪次重設路徑原始NPS1根子TRS完整CPU Palette／
+> 實際Motor完整含Scale World參考。保留Animation9來源Foundation-only／Bridge3／八剝除圖全部舊證據；
+> Headless僅相依圖。十ZIP來源Recipe工作JUnit日誌SDK新舊精確證據共享編譯器身分與414標準39領域
+> 雜湊五來源控制於[收據](../../Tests/Hardening/rotation-retarget-native-acceptance-2026-12-06.json)核實。無本機Configure編譯Codegen原生執行，無新SDK模組相依C ABI
+> NPS1；C++消費端須重編擴充Warp佈局。角速度連續SE3角向物理Graph Cook GPU非Linux實機正式環境
+> 完整V2-M8與父任務仍開放。

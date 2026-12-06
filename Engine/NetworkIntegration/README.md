@@ -921,3 +921,135 @@ Linux only; focused Windows/macOS separate. Host explicitly owns auth/routing/cu
 generation/effects/Commit/schema-version agreement/fresh coordinated epochs. No callback/implicit
 queue/effects/ACK. Full function AST/attribute discovery/automatic effect binding/request-reply/
 unreliable-timeout/rate hosting/non-Linux/physical/production/full RPC-replication remain open.
+
+## Fair reliable RPC fanout
+
+`RpcFanout` owns bounded frozen per-peer RpcCall sources and caller-thread fair admission above
+existing RpcDispatchStream. Options require1..64 offers,125..4194304 logical source bytes and
+1..65535 attempts. Each nonempty Begin cycle is a strictly increasing nonzero uint64 and requires
+idle/no held event. Host supplies unique nonmovable borrowed stream pointers and unique nonzero
+opaque peer tags; tags do not authenticate or select routes. Serialize input/peer/scheduler access.
+The host keeps each peer alive until that offer completes or Cancel releases it.
+
+Before any allocation/copy, bound the entire batch: nonnull peers/sources, nonzero call epoch/ID/
+registry/method, valid generational target, argument Snapshot ID equal to call ID,<=256 known+opaque
+fields with unique nonzero IDs/valid wire types, canonical PRSN charge28+7perfield+payload<=65439.
+Full logical RPC wire charge is that amount+97,125..65536 per offer. Sum must fit the configured
+source budget. Bounds/duplicates/cycle/busy refusal changes no scheduler/peer/channel state.
+Then deep-copy every source into a staged vector before no-throw batch publication; caller source
+mutation/destruction cannot affect retries. Logical caps exclude allocator/RSS/temporary/peer/RMC/
+transport costs. Per-peer method/schema/typed semantics/direction/options/epoch/registry and actual
+queue admission remain explicit peer Submit results at Pump; typed decoding remains host-owned.
+
+Pump attempts at most one unfinished peer, round-robin past completed entries. Backpressure alone
+retries while attempt<maximum_attempts; every other result and exhausted Backpressure finish that
+offer. Exactly one held owning scalar metadata event gates further work/new batches. It contains
+cycle/tag/frozen epoch-ID-registry-target-method/current peer epoch/attempt/result/retry; no source
+pointer or parameter span. TakeEvent moves without allocation. A failed Submit allocation preserves
+this attempt/cursor/frozen source/event/peer/channel; accepted earlier peers remain committed.
+After Submit returns, only statically proven no-throw event publication/scalar/destruction remains.
+An accepted/terminal offer immediately drops its borrowed peer and source charge. Acceptance means
+queued RPC admission, not remote typed handling or ACK; existing exact per-peer ACK obligations remain.
+
+Cancel drops pending data/references only, preserves cycle fence and any held event(whose retry bit
+records publication time), and leaves already admitted peer/channel obligations untouched. Host may
+Consume/Reset borrowed peers between pumps; frozen call epoch/registry guards report stale refusals
+without automatic rewriting/retry. No cross-peer transaction, auth/routing/ownership decisions,
+callbacks/IO/clocks/workers/current target checks/effects/Commit/remote ACK are implicit. Existing
+Network14 Core-only/eight source-stripping/no-reverse graphs/dependencies/C ABI/NRE1-PRSN-NRC1 remain
+unchanged. Implementation extends existing SnapshotStream.cpp.
+
+[RPC fanout validation](../../Tests/Network/rpc-fanout-validation.md) passed ✅1366 required executions at `226ccb4b` in
+[manual Action 47634685559](https://github.com/jimlee1972/Nexora/actions/runs/47634685559):1112 regular+254 focused, zero selected skips/failures/errors.
+All4nativeLinux compiled actual retained Clang-generated typed registry/codecs into both consumers;
+shared actual compiler/header/reflection/fixture/binding and OpenSSL SDK identities verified.
+Actual blocked-peer fairness with two uncommitted source obligations, other peer full typed handling/
+Commit/exact actual ACK before first retry, large frozen source surviving input mutation and512
+additional typed deliveries in256 cycles passed. Whole owning parameter/wire checks, independent
+peer ACKs, held owning metadata/noalloc Take and stale captured epoch refusal after host reset passed.
+All noalloc batch refusal/unique peers-tags/field bounds/structural checks/125..65536 exact charges/
+configured budget,64 actual owners/exact4MiB source copies, finite Backpressure attempts, Cancel
+preserving held event/fence/admitted work and terminal method/direction/registry/epoch refusals passed.
+Both Begin/Pump actual allocation sweeps preserve whole source/scheduler/attempt-cursor/peer/channel
+and exact retry; terminal unsigned cycle/tag and noalloc cleanup passed. Separate compiled process
+matched768 independent batch scenarios: Python round-robin/skip-done/finite-attempt/frozen charge-
+release/cancel/owning event/full unsigned ledger, separately authored FNV registry/schema/complete
+typed arguments/nested PRSN/NRE1/NRC1 accepted wire+ACK, large-empty-opaque params and actual typed
+consumers. Actual shared single server port/UDP-DTLS/two clients/three OS peers passed explicit
+numeric admission/router pumping/fresh per-link private stdin PSKs, full independent registry-method-
+epoch-ID-target-parameter bytes/actual typed decode. Paused client0 decode-ACK allows client1 complete
+first; exact frozen retry waits actual per-peer ACK, host effects/Commit explicit, complete input/raw
+fragment retained under pressure. All4 outbound calls fully handled/remotely ACKed before child0
+closure; child1 then completed a fresh actual C2S RPC/default ownership denial+trusted same-input
+retry/typed host effects-Commit/exact remote ACK before parent invalidated the remaining child and
+retired owning queues. Actual loss/queue pressure/MTU and deterministic loopback/RMC older completed
+message before newly ready message on release passed without a sleep-based value/order oracle.
+Ten ZIP/source/recipe/jobs/JUnit/logs/SDK/all retained-new proofs and395 canonical hashes(200 inputs)/
+five source controls verified in the [source-bound receipt](../../Tests/Hardening/rpc-fanout-native-acceptance-2026-12-06.json). Network14 Core-only/eight
+stripping/no-reverse/dependencies/C ABI/NRE1-PRSN-NRC1 unchanged. No local configure/compiler/codegen/
+native execution. Native fixtures Linux only; focused Windows/macOS separate. Host owns auth/routes/
+current target-generation-ownership/typed handling/effects/Commit/epochs/lifetimes/IO. No implicit
+callbacks/IO/effects/ACK or cross-peer transaction. Full global hosting/function AST/attributes/
+requestreply/nonLinux/physical/production/full RPC-replication and parent remain open.
+
+## Caller-clock RPC receive admission
+
+RpcDispatchStream retains its old four-argument constructor symbol and unlimited default. An
+additive five-argument constructor copies/sorts immutable RpcAdmissionRule entries: method0 is
+this peer's aggregate, nonzero scopes must be registered methods; absent scopes are unlimited.
+At most65 unique scopes(aggregate+64methods), calls per_second/burst1..65535, bytes per_second
+1..4194304/burst125..4194304. Preflight all bounds/scopes/duplicates before rule copy. Local
+policy is excluded from the existing registry hash; C ABI, NRE1/PRSN/NRC1, generated bindings,
+old enum values, Network14 Core-only/eight source-stripping/no-reverse graphs remain unchanged.
+
+New RateLimited is appended to RpcConsumeResult. Canonical outer identity/registry/method/role/
+trusted ownership/nested schema preflight precedes a nonallocating aggregate+method eligibility
+check, before decoded allocation. Charge one call and the full complete NRE1 message bytes to
+both applicable scopes once, only after the existing reliable event receive succeeds. Refusal
+or allocation failure changes no admission clock/credits/fractions/counters, stream/channel or
+caller-owned input. ACKs, stale calls and pending-commit handling keep existing behavior without
+quota accounting. Caller retains the same complete rate-limited message for ordered retry; do
+not discard it or block control ACK draining behind it. A message larger than a configured byte
+burst never becomes eligible; host chooses an explicit rejection/disconnection/reset policy.
+
+AdvanceAdmissionClock(milliseconds) is explicit, monotonic, noexcept and allocation-free: backward
+returns false unchanged, equal is a no-op; it reads no system clock and never advances channel/
+transport IO. Integer thousandths retain fractional credit; clipping a full bucket drops excess.
+Saturation precedes multiplication to handle uint64 MAX elapsed without overflow or floating point.
+AdmissionRules is immutable borrowed storage for the stream lifetime; AdmissionState is an owning
+optional scalar snapshot with remaining whole/fractional credit and saturating epoch-local admitted
+call/byte counters. Serialize stream/clock/input access. Successful strictly newer channel-first
+Reset refills bursts and clears fractions/clock/counters; failed Reset preserves all state.
+
+Admission is not typed application acceptance. Host still TakeCall, decodes generated parameters,
+checks live target generation/ownership, applies or intentionally rejects effects once, then Commit;
+ACK pressure retries Commit without replaying effects. Typed rejection after admission consumes
+credit; no refund. No callbacks, automatic IO/workers, authentication, global listener/transport
+policing or request/reply behavior is added.
+
+[Receive admission validation](../../Tests/Network/rpc-admission-validation.md) passed ✅1394 required executions at `02294af7` in
+[manual Action 47639369254](https://github.com/jimlee1972/Nexora/actions/runs/47639369254):1140 regular+254 focused, zero selected skips/failures/errors.
+All4nativeLinux compiled retained actual Clang-generated typed bindings into both new consumers;
+shared actual compiler/header/reflection/fixture/binding and OpenSSL SDK identities verified.
+512 actual typed calls passed independent full nested wire/aggregate-method full-byte charges,
+noalloc quota refusals/default ownership denial/same-input retry/stale and ACK no charge/explicit
+host Take-decode-Commit-actual ACK, clock-only refill/MAX saturation/owning snapshots/epoch reset.
+65 copied scopes/extreme valid rates-bursts/all bounds/fraction333-334ms/byte-ceiling boundaries/
+unlisted-method independence/duplex ACK with exhausted held call/typed rejection charged/preflight
+priority and both complete constructor/receive allocation-failure sweeps passed with whole input/
+channel/stream/quota-clock-counter strong retry.768 independent Python Fraction scenarios matched
+2304 exact observations of whole-thousandth credits/counters/status/pending obligations/equal-
+backward-MAX caller clocks/permanently oversized calls/full independently authored FNV schemas-
+registry/nested PRSN-NRE1-NRC1 bytes+actual ACK through compiled paired channels/typed consumers.
+Actual UDP-DTLS duplex/two OS peers/50000-empty typed args/default-owner denial/trusted same-input
+retry/host commit-release barriers/owning old calls/epoch2 reset-ready/loss-pressure-MTU/fresh
+private stdin PSKs passed caller-clock rate-limited retries; bounded complete Data staging drains
+control ACKs independently. Host remains responsible for ordered complete-input retention, current
+target-generation/ownership/typed handling/effects or intentional rejection once and explicit Commit;
+typed rejection never refunds admission. Ten ZIP/source/recipe/jobs/JUnit/logs/SDK/all retained-new
+proofs and401 canonical hashes(206 inputs)/five source controls independently verified in the
+[source-bound receipt](../../Tests/Hardening/rpc-admission-native-acceptance-2026-12-06.json). Network14 Core-only/eight stripping/no-reverse/dependencies/
+C ABI/old constructor/old enum values/registry/NRE1-PRSN-NRC1/codegen identities unchanged. No local
+configure/compiler/codegen/native execution. Native fixtures Linux; focused Windows/macOS separate.
+No global listener/transport policing/auth/implicit IO/clocks/workers/callbacks/effects/ACK. Full global
+hosting/function AST/attributes/requestreply/nonLinux/physical/production/full RPC and parent open.

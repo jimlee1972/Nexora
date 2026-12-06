@@ -196,7 +196,7 @@ synchronized and has no advancing cursor, transform mutation, callbacks or I/O. 
 remain frozen until a successful rebind; the caller owns interruption continuity and resets.
 Feed its world delta through the same bootstrapped character consumer/motor path. The ideal
 uncollided trajectory reaches the target; collision-limited actual movement remains authoritative.
-Rotation-track warping, moving-target tracking, collision adaptation, compressed root rotation extraction,
+Rotation-track warping, moving-target tracking, collision adaptation, character root-rotation integration,
 production graph/event/cook integration and complete Motion Warping acceptance remain open.
 
 `RootTranslationWarp::Retarget(seconds, actual_world_position, new_world_target)` explicitly
@@ -458,3 +458,246 @@ source data; it uses the same caller serialization as the track. The optional hi
 [feature packet](../../Tests/MotionMatching/feature-packet-validation.md) uses it for compatibility,
 without changing NPS1, curve interpolation or adding authentication. Packet CPU/source/process regression passed ✅ 640 total required executions at `58960fe6`
 in [manual Action 47512838567](https://github.com/jimlee1972/Nexora/actions/runs/47512838567); device/performance and full V2-M8 remain open.
+
+## Authored and compressed root rotation tracks
+
+RootRotationTrack owns2..4096 copied RootRotationKey entries with strictly increasing finite times
+from exactly0 to duration1e-6..86400seconds. Finite quaternions with norm>1e-12 are normalized in
+double precision, rounded to float, then canonicalized by first nonzero W/Z/Y/X positive with
+positive zeros. Adjacent keys interpolate along the shortest arc; exact half-turn ties follow that
+canonical key hemisphere. Build and copy assignment stage ownership before publication; invalid
+input or allocation failure preserves the previous complete track. Move between distinct objects leaves an unbound source.
+Fingerprint hashes version1/duration/count/canonical normalized time-quaternion bytes in little-
+endian FNV-1a; source identity only, without new NPS1 serialization/signing/cooking/ABI promises.
+
+BuildFromPoseStorage synchronously samples joint0 at each actual uniform compressed frame endpoint;
+one frame produces stationary keys0/duration. It preserves the input NPS1 and owns its extracted
+curve across source replacement/destruction. Bind-time decoding/allocation may visit up to1,048,576
+samples; do not perform it on a latency-sensitive tick. Invalid source/duration or failure preserves
+the previous binding. Animation keeps its existing9sources/Foundation-only dependencies; no module,
+SDK, reverse dependency, stable C ABI or NPS1 change. Implementation extends RootTranslationTrack.cpp.
+
+Delta(begin,end,looping) is an allocation-free immutable unit quaternion, expressed for local right
+multiplication: next_orientation=current_orientation*delta. With S(t)=inverse(Q0)*Q(t) and
+C=S(duration), its unwrapped orientation is Q0*C^cycle*S(phase). Delta removes the initial authored
+orientation and composes noncommuting cycles in order: inverse(S(begin))*C^crossed_cycles*S(end).
+Times must be finite/nonnegative/monotonic; nonloops end<=duration and loops end<=duration*1,000,000.
+Equal admitted times yield identity. Two key searches and at most20 binary-power steps bound work
+independently of crossed cycles. Output orientation does not retain spin winding/angular velocity.
+Copy/move/invalid/noexcept sampling and canonical signed-zero/large quaternion policies are explicit.
+
+Host serializes mutation/sampling and owns world-axis conversion, root-motion clocks, seeks,
+teleports, character current orientation/scale and once-only application. No automatic actor mutation,
+visual root-rotation stripping, translation rotation/SE3 composition, collision response, event/
+state authority, target-rotation warping, IO/callbacks/jobs or GPU upload is inferred. Applying the
+extracted rotation while retaining the same visible root rotation can double-apply it; the host must
+explicitly choose its in-place pose/orientation policy. Existing translation-only consumers remain.
+
+[Root rotation validation](../../Tests/Animation/root-rotation-validation.md) passed ✅1400 required executions at `a36b573d` in
+[manual Action 47641863751](https://github.com/jimlee1972/Nexora/actions/runs/47641863751):1146regular+254focused, zero selected skips/failures/errors.
+Both Linux client link modes passed3new native cases:2048analytic yaw intervals,2048noncommuting
+split/ordered-cycle compositions, million-cycle endpoint,2048independent raw signed NPS1 quaternion
+interval references/actual compressed joint0/source bytes unchanged/owning copy-move/fingerprint/
+single-frame stationary curves. Limits passed4096keys/maximum1,048,576compressed samples/minmax
+duration/million cycles/invalid-time-quaternion-norm bounds/noalloc refusal-sampling-fingerprint,
+post-rounding canonical hemisphere/signed zeros/huge quaternion normalization, complete Build/
+extraction/copy assignment allocation sweeps preserving whole source/duration/fingerprint/delta.
+1024compiled-producer scenarios matched independent Python3x3rotation matrices/Rodrigues shortest-
+arc interpolation/integer matrix powers/absolute orientation intervals, noncommuting axes/loop seams/
+million cycles/equal-negative-reversed-overlimit clocks, unit canonical full quaternion/null refusal,
+raw NPS1 magic-version-joint-frame-totalbytes/signed root coefficients and independently authored
+canonical normalized float-key FNV identities. Animation9Foundation-only sources/bridge3/eight actual
+target/source stripping/no-reverse graphs remain; headless native scope is graph/stripping only.
+Ten ZIP metadata/digests/source/recipes/jobs/JUnit/logs/SDK/all retained-new exact proofs/shared
+actual compiler identities and404canonical hashes(23inputs)/five source controls independently
+verified in the [source-bound receipt](../../Tests/Hardening/root-rotation-native-acceptance-2026-12-06.json). No new SDK/module/dependency/stable C ABI/NPS1.
+No local configure/compiler/codegen/native execution. Root-rotation native scope is Linux clients;
+Windows/macOS focused regressions are separate. Host owns clock/axes/current orientation/once-only
+apply/in-place visible-root policy; no actor/motor/world mutation, translation-SE3/target warp,
+collision/events/IO/jobs/GPU implicit. Runtime orientation/visual-root integration/rotation warping/
+SE3/GPU/reverse/winding/nonLinux/physical/production/full V2-M8 and parent remain open.
+
+## Frozen root rotation target windows
+
+RootRotationWarp optionally owns a copied RootRotationTrack and a fixed positive-length unwrapped
+window[B,E]. Both endpoints must lie in the inherited nonloop/million-cycle clock domain. The host
+supplies world_start/world_target orientations for those window endpoints, finite norm>1e-12;
+double normalization accepts large finite float coefficients without overflow. Bind validates all
+input and samples before source copy, then publishes only no-throw moves/scalars. Invalid input or
+allocation failure preserves the entire previous source/window/correction. Copy owns its source;
+move between distinct objects leaves the old owner unbound. Serialize mutation/sampling externally.
+
+Let A(t)=source.Delta(0,t), with authored initial orientation removed. Freeze the shortest canonical
+left correction L=A(B)*inverse(world_start)*world_target*inverse(A(E)). Sample the orientation path
+P(t)=Slerp(identity,L,w(t))*A(t), w=u*u*(3-2*u), u=clamp((t-B)/(E-B),0,1). Delta(begin,end) returns
+inverse(P(begin))*P(end) as a local right-multiplied unit quaternion; the window-end orientation is
+world_target when world_start truly corresponds to B. A left correction is required: wholly before/
+after the window it cancels from local deltas, so these intervals delegate the exact authored delta
+without replaying correction. Smoothstep adds zero correction angular velocity at the two edges;
+authored key velocity discontinuities, acceleration/jerk and host speed limits are unaffected.
+
+Sampling is immutable/noexcept/allocation-free, with two source samples/at most40 binary-power
+steps independent of crossed cycles. Inherited finite nonnegative monotonic time bounds apply;
+equal valid times yield identity, unbound/moved-from/invalid intervals yield nullopt. WindowBegin/
+WindowEnd return0 when unbound; SourceFingerprint owns no borrowed views and identifies only the
+source curve, excluding window/target, so it is not a complete binding identity or authentication.
+Targets remain frozen between explicit Bind/Retarget calls; see the active target rebasing contract
+below for retired clocks and the C0-only continuity policy.
+
+The host owns current world orientation/anchor correspondence/clock/seek/teleport/once-only apply,
+visual root-rotation stripping, scale/axis conversion and collision policy. No actor/world/motor
+mutation, translation SE3 coupling, events/selection, angular speed limit, automatic retargeting,
+IO/jobs/callbacks/GPU or target tracking is inferred. The standalone track remains unchanged.
+Animation keeps9Foundation-only sources/bridge3/eight target-source stripping/no-reverse graphs;
+implementation extends existing RootTranslationTrack.cpp, no SDK/module/C ABI/NPS1 changes.
+
+[Rotation warp validation](../../Tests/Animation/rotation-warp-validation.md) passed ✅1406 required executions at `72651d85` in
+[manual Action 47644806452](https://github.com/jimlee1972/Nexora/actions/runs/47644806452):1152regular+254focused, zero selected skips/failures/errors.
+Both Linux clients passed3new cases:2048noncommuting interval/split compositions, world deadline
+target alignment, exact authored before/after increments/no target replay, vanishing added edge
+angular velocity, frozen source after caller replacement/owning copy-move/identity-halfturn/actual
+compressed root rotations. Limits passed noalloc source-window-quaternion-clock refusals/metadata-
+sampling, complete Bind/copy allocation sweeps preserving whole source-window-correction responses,
+huge finite quaternion norms/4096keys/million-cycle window/smallest positive double window.
+1024compiled-producer scenarios matched independent Python3x3matrices/Rodrigues/integer powers/
+left-correction path inverse-interval oracle, full unit canonical quaternion/null results/world
+endpoint target/exact outside quaternion values/binding metadata/independent canonical-key FNV/raw
+NPS1 magic-version-joint-frame-length-signed root coefficients, including invalid bindings/zero
+targets/equal-negative-reversed-overlimit clocks/singleframe/million-cycle halfturn. Animation9
+Foundation-only sources/bridge3/eight actual stripping/no-reverse graphs retained; headless checks
+graph/stripping only. Ten ZIP/source/recipes/jobs/JUnit/logs/SDK/all retained-new exact proofs/shared
+compiler identities and407canonical hashes(26inputs)/five controls independently verified in the
+[source-bound receipt](../../Tests/Hardening/rotation-warp-native-acceptance-2026-12-06.json). No local configure/compiler/codegen/native execution, no new
+SDK/module/dependencies/C ABI/NPS1. Native warp scope Linux clients; Windows/macOS focused separate.
+Host owns current orientation/anchor correspondence/clock/once-only apply/visible-root stripping/
+SE3-collision-speed policy; no actor-world-motor mutation/automatic retarget/events/IO/jobs/GPU.
+Runtime orientation/visible-root integration/SE3/dynamic retarget/GPU/nonLinux/physical/production/
+full V2-M8 and parent remain open.
+
+## Oriented character runtime with one-time root rotation
+
+OrientedCharacterRuntime optionally composes the existing WarpedCharacterRuntime with an owned
+RootRotationWarp and normalized reference local root quaternion. Bind stages copied sources,
+skeleton/reference/history reset before publishing; invalid input/allocation failure preserves the
+old owner. Accepted tick identity survives Bind and Seek. Curves/poses/skeleton/units/world anchors
+must correspond by host assertion. Copy owns all history/curves; clone matching CharacterState and
+world orientation separately. Strong copy assignment stages a complete owner. Move between distinct
+objects resets source metadata to unbound(Time0/no LastTick). No actor/orientation storage is retained.
+
+Tick takes host-owned CharacterState and finite unit world quaternion(norm within1e-5). It computes
+candidate clip time/rotation interval/canonical positive-time orientation and bounded<=512 copied
+pose input before the existing Tick's final fallible gate. Original raw root quaternion must be
+finite/nonzero before replacing only its local rotation with the bound reference; other TRS/schema/
+matrices still validate through the existing pose consumer. Incoming and previous transition targets
+use that same stripping policy, so visible-root rotation/history never reapply the authored turn.
+Child pose/inertial residuals/scales/palette remain ordinary CPU output. The old primitive/APIs stay.
+
+After the existing motor/pose/actor Tick succeeds, only statically proven no-throw frame moves,
+scalar orientation publication and optional return remain. Validation/allocation failure preserves
+actor/orientation/pose-motor history/clock/tick; retry may reuse the same tick. This is all-or-nothing
+caller-thread publication, not concurrent atomic memory: serialize all owner/actor/orientation access.
+No whole owner/4096-key source copy is introduced per Tick. Successful positive ready ticks right-
+multiply the root rotation exactly once; output world_rotation matches the host orientation and
+root_rotation is consumed metadata, not a second application command. Translation root motion is
+also already applied by the existing motor. World axes/yaw of translation are not rotated again.
+
+Bootstrap and post-seek/rebind require a zero-second Tick. Zero-time updates preserve actor and
+orientation exactly; missing collision streaming consumes a tick but freezes clip time/visible
+pose/orientation, clears velocity and accumulates no catch-up turn. Seek validates both source
+clock domains but never teleports or realigns world placement/orientation. Host owns anchor
+correspondence after seeking/teleport. RetargetTranslation explicitly changes only the copied
+translation window using actual actor position; rotation stays frozen. BeginTransition retains the
+existing visible interruption/velocity history policy with a constant local root rotation.
+
+The controller's Y-up capsule is unchanged. Collision limits translation while accepted rotation
+continues on its own authored clock; no angular rigid-body collision, SE3 coupling, dynamic rotation
+retargeting, gravity/events/state selection, GPU/IO/jobs or World mutation is implicit. The explicit
+World SetTransforms reference publishes resolved position/orientation while preserving scale; it is
+a separate host transaction, not part of Tick rollback. Existing9Foundation-only Animation sources/
+3bridge sources/eight stripping/no-reverse graphs/C ABI/NPS1 remain. Implementation extends
+WarpedCharacterRuntime.cpp without a new module/SDK/dependency.
+
+[Oriented character validation](../../Tests/Runtime/oriented-character-validation.md) passed ✅1412 required executions at `ad96a66a` in
+[manual Action 47649358340](https://github.com/jimlee1972/Nexora/actions/runs/47649358340):1158regular+254focused, zero selected skips/failures/errors.
+Both Linux clients passed3new cases:2048actual compressed pose/translation-rotation warp/motor-floor
+ticks, independent raw NPS1 root yaw/translation references, once-applied world orientation and
+visible root-in-place matrices, owning palettes/copy-move/streaming hold/no catch-up/zero-time/
+transition-interruption/seek-rebind fences, actual wall and explicit World publication preserving
+position/quaternion/scale. Limits passed512joints/513refusal, invalid-unit/raw-root/matrix-overflow/
+actual motor-overflow rollback, complete Bind/Tick/transition/copy allocation sweeps with whole
+actor/orientation/history/clock/fence rollback and same-tick retry matching pristine owner,
+normalized root reference/translation-only retarget/lost positive clock increments.
+1024compiled-producer scenarios4096observations matched independent Python3x3matrices/Rodrigues/
+integer-power root path and raw NPS1 root coefficients/child TRS decoder: consumed interval delta/
+world orientation, root-in-place/full child CPU skinning palettes, analytic actual-motor positions/
+hold clocks/tick IDs/exact zero-time/deadline targets/full scaled actual World matrices.
+Animation9Foundation-only sources/bridge3/eight actual stripping/no-reverse graphs retained;
+headless graph/stripping only. Ten ZIP/source/recipes/jobs/JUnit/logs/SDK/all retained-new exact
+proofs/shared compiler identities and412canonical hashes(37inputs)/five source controls verified
+in the [source-bound receipt](../../Tests/Hardening/oriented-character-native-acceptance-2026-12-06.json). No local configure/compiler/codegen/native execution;
+no new SDK/module/dependency/stable C ABI/NPS1. Native oriented-character scope Linux clients;
+Windows/macOS focused regressions are separate. Host serializes state, owns matching actor/
+orientation copies, anchor/seek placement and explicit World publication as a separate transaction.
+Y-up capsule unchanged; collision-limited translation and accepted rotation remain independent.
+Rotation retarget/SE3/angular physics/production graph-cook/GPU/nonLinux/physical/production/full
+V2-M8 and parent remain open.
+
+
+## Explicit active rotation target rebasing
+
+RootRotationWarp::Retarget(seconds, actual_world_orientation, world_target) explicitly rebases
+the remaining window, retaining the owned source and original deadline. Require a bound track,
+finite clock at/after the latest window start and before its deadline, and finite quaternions of
+norm>1e-12; normalize safely in double. Let A(t)=source.Delta(0,t). Recompute the shortest canonical
+LEFT correction L=A(seconds)*inverse(actual_world_orientation)*world_target*inverse(A(deadline)).
+The new smoothstep correction starts at identity, so there is no immediate turn; future local
+right-multiplied deltas reach the copied target at the original deadline when host anchor/axis/
+units assertions hold. Repeated same-clock calls replace the target; no queued corrections accrue.
+
+All validation and math precede scalar publication. Retarget is noexcept/allocation-free and never
+copies the owned source keys; refusal preserves the whole binding. WindowBegin and MinimumTime
+become seconds; WindowEnd and source-only fingerprint remain unchanged. Earlier Delta intervals,
+including equal retired times, are refused. Bind resets MinimumTime to0 and restores the original
+source domain; copies own the rebased binding and moved-from instances remain unbound. C++ consumers
+must rebuild for the extended class layout; the stable C ABI/NPS1/module graph remain unchanged.
+
+OrientedCharacterRuntime::RetargetRotation(actual_unit_world_orientation, target) applies this
+policy at its current accepted Time. Current orientation must be finite/unit within1e-5; target
+uses the primitive normalization contract. No actor/orientation, translation warp, tick, clock,
+motor/visible pose/inertial history or World state is mutated. Retarget may replace the latest
+target while StreamingPending at frozen Time; holds/zero-time updates preserve exact orientation
+and resume without catch-up. Earlier Seek fails before altering history; Bind restores the source
+clock domain while retaining the accepted tick fence and zero-time bootstrap requirement.
+
+This provides C0 orientation continuity. Added angular correction starts from zero velocity after
+each successful rebase; prior correction angular velocity is not preserved. Hosts own angular
+velocity/acceleration/speed policy, target cadence/current-orientation correspondence/teleports and
+external serialization. Translation and rotation Retarget calls are separate transactions. The
+Y-up collision capsule remains unchanged, collision-limited translation is independent, and World
+publication remains an explicit separate host transaction. No angular collision/SE3, automatic
+tracking, graph/event/cook, GPU, IO/jobs, non-Linux/physical/production/full V2-M8 acceptance implied.
+
+[Rotation retarget validation](../../Tests/Runtime/rotation-retarget-validation.md) passed ✅1418 required executions at `08a39758` in
+[manual Action 47652071617](https://github.com/jimlee1972/Nexora/actions/runs/47652071617):1164regular+254focused, zero selected skips/failures/errors.
+Both Linux clients passed3new cases:2048actual compressed pose/warp/motor-floor/World replays,
+noncommuting sources/no immediate turn/original deadline/retired clocks/exact authored post-window
+increments/source identity/owning copy-move/held clock/same-clock latest target/zero-time/no catch-up/
+root-in-place palettes/scale preservation. Limits passed invalid-unbound-expired-retrograde clocks/
+quaternions preserving the whole binding, noalloc primitive and unit-current wrapper/4096keys/
+millioncycles/huge finite norms/smallest positive remaining window, complete retargeted Tick
+allocation sweeps preserving actor/orientation/pose history/clock/tick/rebased binding and same-tick
+retry, retired Seek/rebind tick fence/zero bootstrap.1024compiled producer scenarios7168observations
+matched independent3x3matrices/Rodrigues/integer powers/rebased LEFT path/raw NPS1 root coefficients/
+child quantized TRS: consumed local deltas/world orientation/latest target/deadline/authored post
+increments/hold clocks/tick IDs/exact zero-time/actual motor positions/root-in-place/full child CPU
+palettes/full actual scaled World matrices. Existing Animation9Foundation-only sources/bridge3/
+eight stripping graphs/old proofs remain; headless graph only. Ten ZIP/source/recipes/jobs/JUnit/
+logs/SDK/all retained-new exact proofs/shared compiler identities and414canonical hashes(39inputs)/
+five source controls verified in [source-bound receipt](../../Tests/Hardening/rotation-retarget-native-acceptance-2026-12-06.json). No local configure/compiler/
+codegen/native execution; no SDK/module/dependency/stable C ABI/NPS1 change. C++ consumers rebuild
+the extended warp layout. Native retarget scope Linux clients; Windows/macOS focused separate.
+C0 orientation continuity only: added angular correction restarts at zero velocity, prior correction
+velocity is not preserved. Host owns actual-orientation correspondence/anchors/cadence/speed and
+external serialization; translation/rotation retarget and World publication are separate transactions.
+Y-up capsule unchanged. Angular velocity continuity/SE3/angular physics/production graph-cook/GPU/
+nonLinux/physical/production/full V2-M8 and parent remain open.

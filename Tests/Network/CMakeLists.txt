@@ -480,6 +480,58 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT CMAKE_CROSSCOMPILING)
   set_tests_properties(network.rpc_dispatch network.rpc_dispatch_limits network.rpc_dispatch_wire_process
     network.rpc_dispatch_udp network.rpc_dispatch_dtls network.rpc_dispatch_udp_process network.rpc_dispatch_dtls_process
     PROPERTIES TIMEOUT 60 SKIP_RETURN_CODE 77)
+  add_executable(NexoraRpcAdmissionTests RpcAdmissionTests.cpp)
+  target_link_libraries(NexoraRpcAdmissionTests PRIVATE Nexora::Network)
+  nexora_apply_defaults(NexoraRpcAdmissionTests)
+  add_dependencies(NexoraRpcAdmissionTests NexoraGeneratedRpcCodecs NexoraGeneratedTextCodecs)
+  target_include_directories(NexoraRpcAdmissionTests PRIVATE "${NEXORA_GENERATED_RPC_DIR}" "${NEXORA_GENERATED_TEXT_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}")
+  add_test(NAME network.rpc_admission COMMAND NexoraRpcAdmissionTests model)
+  add_test(NAME network.rpc_admission_limits COMMAND NexoraRpcAdmissionTests limits)
+  add_test(NAME network.rpc_admission_wire_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/RpcAdmissionWireProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraRpcAdmissionTests>")
+  add_executable(NexoraRpcAdmissionNativeTests RpcAdmissionNativeTests.cpp)
+  target_link_libraries(NexoraRpcAdmissionNativeTests PRIVATE Nexora::Network)
+  nexora_apply_defaults(NexoraRpcAdmissionNativeTests)
+  add_dependencies(NexoraRpcAdmissionNativeTests NexoraGeneratedRpcCodecs NexoraGeneratedTextCodecs)
+  target_include_directories(NexoraRpcAdmissionNativeTests PRIVATE "${NEXORA_GENERATED_RPC_DIR}" "${NEXORA_GENERATED_TEXT_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}")
+  add_test(NAME network.rpc_admission_udp COMMAND NexoraRpcAdmissionNativeTests udp)
+  add_test(NAME network.rpc_admission_dtls COMMAND NexoraRpcAdmissionNativeTests dtls)
+  add_test(NAME network.rpc_admission_udp_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/RpcAdmissionProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraRpcAdmissionNativeTests>")
+  add_test(NAME network.rpc_admission_dtls_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/RpcAdmissionProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraRpcAdmissionNativeTests>" --secure)
+  set_tests_properties(network.rpc_admission network.rpc_admission_limits network.rpc_admission_wire_process
+    network.rpc_admission_udp network.rpc_admission_dtls network.rpc_admission_udp_process network.rpc_admission_dtls_process
+    PROPERTIES TIMEOUT 60 SKIP_RETURN_CODE 77)
+  add_executable(NexoraRpcFanoutTests RpcFanoutTests.cpp)
+  target_link_libraries(NexoraRpcFanoutTests PRIVATE Nexora::Network)
+  nexora_apply_defaults(NexoraRpcFanoutTests)
+  add_dependencies(NexoraRpcFanoutTests NexoraGeneratedRpcCodecs NexoraGeneratedTextCodecs)
+  target_include_directories(NexoraRpcFanoutTests PRIVATE "${NEXORA_GENERATED_RPC_DIR}" "${NEXORA_GENERATED_TEXT_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}")
+  add_test(NAME network.rpc_fanout COMMAND NexoraRpcFanoutTests model)
+  add_test(NAME network.rpc_fanout_limits COMMAND NexoraRpcFanoutTests limits)
+  add_test(NAME network.rpc_fanout_wire_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/RpcFanoutWireProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraRpcFanoutTests>")
+  add_executable(NexoraRpcFanoutNativeTests RpcFanoutNativeTests.cpp)
+  target_link_libraries(NexoraRpcFanoutNativeTests PRIVATE Nexora::Network)
+  nexora_apply_defaults(NexoraRpcFanoutNativeTests)
+  add_dependencies(NexoraRpcFanoutNativeTests NexoraGeneratedRpcCodecs NexoraGeneratedTextCodecs)
+  target_include_directories(NexoraRpcFanoutNativeTests PRIVATE "${NEXORA_GENERATED_RPC_DIR}" "${NEXORA_GENERATED_TEXT_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}")
+  add_test(NAME network.rpc_fanout_udp COMMAND NexoraRpcFanoutNativeTests udp)
+  add_test(NAME network.rpc_fanout_dtls COMMAND NexoraRpcFanoutNativeTests dtls)
+  add_test(NAME network.rpc_fanout_udp_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/RpcFanoutProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraRpcFanoutNativeTests>")
+  add_test(NAME network.rpc_fanout_dtls_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/RpcFanoutProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraRpcFanoutNativeTests>" --secure)
+  set_tests_properties(network.rpc_fanout network.rpc_fanout_limits network.rpc_fanout_wire_process
+    network.rpc_fanout_udp network.rpc_fanout_dtls network.rpc_fanout_udp_process network.rpc_fanout_dtls_process
+    PROPERTIES TIMEOUT 60 SKIP_RETURN_CODE 77)
   add_executable(NexoraFloatingQuantizedTests FloatingQuantizedTests.cpp)
   target_link_libraries(NexoraFloatingQuantizedTests PRIVATE Nexora::Network)
   nexora_apply_defaults(NexoraFloatingQuantizedTests)

@@ -3859,3 +3859,141 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > separate. Network14 Core-only/eight stripping/no reverse/dependencies/C ABI/NRE1-PRSN-NRC1 unchanged.
 > No local configure/compiler/codegen/native execution. Full function AST/attributes/automatic effect
 > binding/requestreply/unreliable-timeout/rate hosting/nonLinux/physical/production/full RPC-replication open.
+
+> **✅ Fair reliable RPC fanout — four Linux profiles accepted:**
+> RpcFanout owns bounded frozen per-peer calls after noalloc whole-batch preflight and staged copy,
+> one round-robin Submit per explicit Pump/finite Backpressure-only retry/terminal refusal. Unique
+> borrowed streams/opaque tags, monotonic cycle, held owning scalar event/noalloc Take, strong Begin/
+> Submit exception state; Cancel retains held metadata/cycle/admitted peer work. Exact remote ACK
+> remains per-peer, no callbacks/IO/auth/typed handling/live generation-ownership/effects/Commit
+> implicit; host owns lifetimes. [Validation](../../Tests/Network/rpc-fanout-validation.md) at
+> `226ccb4b` passed1366 required executions in [manual Action 47634685559](https://github.com/jimlee1972/Nexora/actions/runs/47634685559)
+> (1112regular+254focused), zero selected skips/failures/errors. All4Linux actual typed blocked-peer
+> fairness/other peer complete before frozen retry/exact actual ACK/input mutation/512additional
+> full typed calls in256cycles/held events/noalloc Take/epoch fence,64offers4MiB/exact charges/finite
+> attempts/cancel/terminal refusals/both allocation paths-whole state retry/terminal IDs passed.
+> Separate compiled process matched768 independent Python batch scheduling-charge-attempt-cancel-
+> metadata ledgers/full u64 identities/FNV registry-schema/full accepted nested PRSN-NRE1-NRC1+ACK.
+> Actual single server port/UDP-DTLS/two clients/three OS peers passed explicit admission-routerpump/
+> full independent registry-method-epochID-target-params/actual generated typed decode/paused first
+> decode-ACK/other peer completion/frozen exact-ACK retry/explicit host effects-Commit. After4 outbound
+> calls handled/remotely ACKed, close child0 then fresh actual C2S RPC/default ownership denial-
+> trusted retry/typed effects-Commit-exact ACK on survivor, parent close retires remaining child/
+> queues; loss-pressure-MTU/private per-link stdin PSKs and deterministic earlier-held versus newer
+> ready message order passed. Ten ZIP/source/recipe/jobs/JUnit/logs/SDK/retained-new proofs/shared
+> actual Clang identities and395 canonical hashes(200inputs)/five controls verified in the
+> [receipt](../../Tests/Hardening/rpc-fanout-native-acceptance-2026-12-06.json). Network14 Core-only/eight stripping/no-reverse/dependencies/C ABI/oldwire
+> unchanged. No local configure/compiler/codegen/native execution; native fixtures Linux only,
+> focused Windows/macOS separate. Full global hosting/function AST/attributes/requestreply/nonLinux/
+> physical/production/full RPC-replication and parent remain open.
+
+> **✅ Caller-clock RPC receive admission — four Linux profiles accepted:**
+> Immutable copied aggregate/method call-byte rules(65scopes), old constructor unlimited/registry-
+> wire-old enums unchanged. Full preflight then noalloc RateLimited; charge once after reliable
+> receive only, never on refusal/exception/ACK/stale. Caller-clock monotonic milliseconds/integer
+> fractions/MAX overflow-safe saturation, owning state/new-epoch reset; host retains ordered full
+> input and drains ACKs, typed rejection stays charged. No implicit IO/workers/auth/effects/Commit.
+> [Validation](../../Tests/Network/rpc-admission-validation.md) at `02294af7` passed1394
+> executions in [manual Action 47639369254](https://github.com/jimlee1972/Nexora/actions/runs/47639369254)(1140regular+254focused), zero selected skips/failures/
+> errors.512 actual generated typed calls/full wire/exact scoped charges/ownership/same-input retry/
+> stale-ACK nocharge/explicit host Commit/MAX/epoch;65scopes/bounds/fraction333-334ms/byte ceiling/
+> unlisted methods/duplex ACK with exhausted held call/typed rejection charged/preflight priority/
+> both allocation sweeps-whole state retry passed.768 independent Python Fraction scenarios/2304
+> exact status-clock-credits-fractions-counters-pending/full FNV-registry PRSN-NRE1-NRC1 wire+actual
+> ACK observations passed through compiled real channels/typed consumers, including backward/equal/
+> MAX/oversized calls. Actual UDP-DTLS/two OS peers/duplex50000-empty/host commit-release barriers/
+> epoch2/default-owner denial/trusted retained retry/caller-clock/loss-pressure-MTU/private PSKs/
+> bounded complete Data plus independent ACK drain passed. Ten ZIP/source/recipe/jobs/JUnit/logs/
+> SDK/shared actual Clang identities/all retained-new proofs/401 canonical hashes(206inputs)/five
+> controls verified in [receipt](../../Tests/Hardening/rpc-admission-native-acceptance-2026-12-06.json). Network14 Core-only/eight stripping/no-reverse/C ABI/
+> codegen identities unchanged. No local configure/compiler/codegen/native execution. Native scope
+> Linux; focused Windows/macOS separate. Full global hosting/functionAST/requestreply/nonLinux/
+> physical/production/full RPC and parent remain open.
+
+> **✅ Root rotation tracks — Linux client profiles accepted:**
+> RootRotationTrack owns2..4096normalized canonical quaternion keys or actual compressed joint0
+> endpoints/singleframe curve; staged Build/copy strong rollback/owning copies/move-unbound source.
+> Immutable noalloc shortest-arc interval Delta removes Q0 and orders noncommuting cycle powers,
+> <=million cycles/two key searches/20binary-power steps; canonical FNV/no format change. Host owns
+> clocks/axes/current orientation/once-only apply/visible root stripping; no actor/motor/SE3/warp/GPU.
+> [Validation](../../Tests/Animation/root-rotation-validation.md) at `a36b573d` passed1400
+> required executions in [manual Action 47641863751](https://github.com/jimlee1972/Nexora/actions/runs/47641863751)(1146regular+254focused), zero selected
+> skips/failures/errors. Both Linux clients passed2048analytic/noncommuting split/quantized NPS1
+> reference intervals/million-cycle endpoint/actual joint0/source unchanged/owning copy-move/
+> fingerprints/singleframe.4096keys/max1,048,576compressed samples/minmax duration/bounds/noalloc/
+> canonical/huge norm/three full allocation paths rollback passed.1024compiled scenarios matched
+> independent Python3x3Rodrigues interpolation/integer matrix powers/absolute interval oracle/full
+> quaternion-null statuses/NPS1header-frame-joint-size/signed root decode/canonical authored-key FNV,
+> including noncommuting cycles/million/equal-negative-reversed-overlimit clocks. Animation9sources/
+> Foundation-only/bridge3/eight actual stripping graphs retained; headless graph scope only. Ten ZIP/
+> source/recipes/jobs/JUnit/logs/SDK/new-retained exact proofs/shared compiler identities and404
+> canonical hashes(23inputs)/five controls verified in [receipt](../../Tests/Hardening/root-rotation-native-acceptance-2026-12-06.json). No local configure/
+> compiler/codegen/native execution, no new SDK/module/dependencies/C ABI/NPS1. Runtime orientation/
+> visual-root integration/SE3-targetrotation-warp/GPU/reverse/winding/nonLinux/physical/production/
+> full V2-M8 and parent remain open.
+
+> **✅ Frozen root rotation target windows — Linux clients accepted:**
+> RootRotationWarp owns source/window/frozen normalized world endpoints. Shortest canonical LEFT
+> smoothstep correction aligns deadline target and cancels outside, preserving exact original local
+> pre-post increments/no replay/zero added edge angular velocity. Immutable noalloc bounded sampling,
+> staged Bind/copy strong rollback/owning copies/moved-from refusal/source-only fingerprint. Host
+> owns world orientation/anchor/clock/once-only apply/visible-root stripping/SE3-collision-speed.
+> [Validation](../../Tests/Animation/rotation-warp-validation.md) at `72651d85` passed1406
+> required executions in [manual Action 47644806452](https://github.com/jimlee1972/Nexora/actions/runs/47644806452)(1152regular+254focused), zero selected skips/
+> failures/errors. Both Linux clients passed2048noncommuting split/target/exact outside increments/
+> edge velocity/frozen source/copy-move/identity-halfturn/compressed roots; bounds-noalloc/Bind-copy
+> allocation sweeps/whole state retry/4096keys/millioncycles/huge quaternion norms/tiny window.
+> 1024compiled scenarios matched independent3x3Rodrigues/integer matrix powers/left-path/worldtarget/
+> full quaternion-null/exact outside/metadata/FNV/raw NPS1 oracles. Animation9Foundation-only
+> sources/bridge3/eight actual stripping/no-reverse graphs retained; headless graph scope only.
+> Ten ZIP/source/recipes/jobs/JUnit/logs/SDK/new-retained exact proofs/shared compiler identities/
+> 407canonical hashes(26inputs)/five controls verified in [receipt](../../Tests/Hardening/rotation-warp-native-acceptance-2026-12-06.json). No local configure/
+> compiler/codegen/native execution; no SDK/module/dependency/C ABI/NPS1 change. No actor-world-motor
+> mutation/automatic retarget/events/IO/jobs/GPU. Runtime orientation/visible-root integration/SE3/
+> dynamic retarget/GPU/nonLinux/physical/production/full V2-M8 and parent remain open.
+
+> **✅ Oriented character runtime — Linux clients accepted:**
+> OrientedCharacterRuntime owns the existing character motor/pose history plus frozen rotation warp.
+> Apply root rotation once to host orientation and lock visible root rotation; stage all fallible
+> work before existing Tick, then only no-throw frame/orientation publication. Whole actor/rotation/
+> pose-clock-tick rollback and same-tick retry; no full owner clone per Tick. Hold consumes tick,
+> freezes clock-pose-orientation/clears velocity/no catch-up; zero time preserves exact orientation.
+> Transition/interruption root stripping, seek/rebind fences, translation-only retarget, owning
+> copy/move. Host explicitly publishes World transforms preserving scale as a separate transaction;
+> the Y-up capsule stays unchanged and rotation advances independently of collision-limited motion.
+> [Validation](../../Tests/Runtime/oriented-character-validation.md) at `ad96a66a` passed1412
+> executions in [manual Action 47649358340](https://github.com/jimlee1972/Nexora/actions/runs/47649358340)(1158regular+254focused), zero selected skips/failures/
+> errors. Both Linux clients passed2048actual compressed pose/motor-floor/warp/World replay, root
+> locking/owning palettes/hold-zero-transition-fences/collision,512joint bounds/invalid-unit-rawroot/
+> matrix-motor overflow/complete Bind-Tick-transition-copy allocation sweeps/whole state retry.
+> 1024compiled scenarios4096observations matched independent matrix-Rodrigues/integer-power/raw NPS1
+> root and child TRS/full palettes/actual motor/hold clock/deadline/full scaled World matrix oracle.
+> Animation9Foundation-only sources/bridge3/eight stripping-no-reverse graphs retained; headless is
+> graph only. Ten ZIP/source/recipes/jobs/JUnit/logs/SDK/new-retained exact proofs/shared compiler
+> identities/412canonical hashes(37inputs)/five source controls verified in [receipt](../../Tests/Hardening/oriented-character-native-acceptance-2026-12-06.json).
+> No local configure/compiler/codegen/native execution; no SDK/module/dependency/C ABI/NPS1 change.
+> Rotation retarget/SE3/angular physics/production graph-cook/GPU/nonLinux/physical/production/full
+> V2-M8 and parent remain open.
+
+
+> **✅ Active rotation retarget — Linux clients accepted:**
+> Explicit RootRotationWarp Retarget rebases from actual world orientation, retaining source and
+> original deadline; shortest LEFT correction/no immediate turn/latest same-clock target, noalloc/
+> noexcept/whole binding rollback, retired clocks/Bind restores domain. Runtime RetargetRotation
+> validates current unit orientation without actor/translation/history/tick/clock/World mutation;
+> holds/zero-time exact orientation and resume without catch-up, Seek/rebind fences retained.
+> C0 continuity only: correction angular velocity restarts zero. Host owns correspondence/cadence/
+> anchors/speed; translation and rotation retarget/World publication remain separate transactions.
+> [Validation](../../Tests/Runtime/rotation-retarget-validation.md) at `08a39758` passed1418
+> executions in [manual Action 47652071617](https://github.com/jimlee1972/Nexora/actions/runs/47652071617)(1164regular+254focused), zero selected skips/failures/
+> errors. Both Linux clients passed2048actual compressed motor/World replays/noncommuting targets/
+> no snap/deadline/exact post increments/root locking/holds-latest-zero-time; invalid/full-binding
+> noalloc4096keys/millioncycles/huge quaternion/tinywindow/unit wrapper/retargeted Tick allocation
+> sweeps/full state retry/retired Seek/rebind bootstrap.1024compiled scenarios7168observations match
+> independent matrix/Rodrigues/integer-power/rebased path/raw NPS1 root-child/full CPU palette/actual
+> motor/full scaled World oracles. Animation9Foundation-only sources/bridge3/eight stripping graphs/
+> all old proofs retained; headless graph only. Ten ZIP/source/recipes/jobs/JUnit/logs/SDK/new-retained
+> exact proofs/shared compiler identities/414canonical39domain hashes/five source controls verified
+> in [receipt](../../Tests/Hardening/rotation-retarget-native-acceptance-2026-12-06.json). No local configure/compiler/codegen/native execution or new SDK/module/
+> dependency/C ABI/NPS1. C++ consumers rebuild extended warp layout. Angular velocity continuity/
+> SE3/angular physics/graph-cook/GPU/nonLinux/physical/production/full V2-M8 and parent remain open.
