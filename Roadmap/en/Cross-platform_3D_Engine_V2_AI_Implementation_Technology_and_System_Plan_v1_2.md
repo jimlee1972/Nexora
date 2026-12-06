@@ -3703,16 +3703,22 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > output fixes it and that run is excluded. No dependency/C ABI/existing wire change. Broader type/
 > attribute/PredictionState/RPC/migration/World hosting/physical/production/full replication open.
 
-> **Finite floating replication codecs — cloud acceptance pending:**
-> Existing real Clang/direct-member generator adds float32/float64/float32x3 for float/double/array3.
+> **✅ Finite floating replication codecs — four Linux profiles accepted:**
+> Actual Clang/direct-member generator supports float32/float64/float32x3 for float/double/array3.
 > Fixed Bytes4/8/12 preserve exact finite IEEE754 bits/signed zero/subnormals/endpoints; integer
-> exponent validation refuses NaN/Infinity before incoming conversion and whole-vector publication.
+> exponent checks refuse NaN/Infinity before incoming conversion and whole-vector publication.
 > No floating arithmetic/quantization/new wire type. Existing ownership/absence/policy/limits/strong
 > four-entry output/allocation/alias contracts apply. Host explicitly migrates schema and agrees
-> binding ContractHash; Bytes schema hash alone does not identify typed semantics.
-> [Validation](../../Tests/Network/floating-replication-validation.md) awaits manual evidence:
-> seven cases/all4Linux,1184 executions(930 regular+254 focused),351 canonical hashes/149 inputs/five
-> controls, actual Clang/header/reflection identity,768 independent Python integer-bit wire rows,
-> unsafe/float quantization/type/atomic-output refusal and actual UDP/DTLS reliable event/two OS
-> peers/commit-reset barriers/old epoch/loss/pressure/MTU. No dependencies/C ABI/World effects;
-> float quantization/other types/PredictionState/RPC/physical/production/full replication stay open.
+> binding ContractHash; Bytes schema hash alone cannot identify typed semantics.
+> [Validation](../../Tests/Network/floating-replication-validation.md) passed1184 required executions at
+> `1856810b` in [manual Action 47608458579](https://github.com/jimlee1972/Nexora/actions/runs/47608458579) (930 regular+254 focused), zero selected skips/failures/errors.
+> All4Linux compiled real generated headers,768 independent Python integer-bit wire rows, actual
+> renamed-source/reordered-spec byte reproduction/unsafe-float quantization-type/atomic-output faults,
+> NaN/Infinity/all vector components/exact lengths and four allocation sweeps passed. Actual UDP/DTLS
+> reliable events/two OS peers passed independent complete bytes+generated bit-exact typed values,
+> duplex50,000-byte/empty/commit-reset barriers/old epoch/loss/queue/MTU/fresh stdin PSK. Ten ZIP/JUnit/SDK/
+> all retained-new proofs and351 canonical hashes(149 inputs)/five controls independently checked
+> in the [receipt](../../Tests/Hardening/floating-replication-native-acceptance-2026-12-06.json). Actual Clang driver/header/reflection identities matched to source/
+> JUnit/artifacts, not full toolchain pinning. Eight14-source/Core-only/stripping/no-reverse graphs
+> unchanged. Native Linux fixture scope; focused Windows/macOS separate. No dependencies/C ABI/
+> World effects; float quantization/other types/PredictionState/RPC/physical/production/full replication open.

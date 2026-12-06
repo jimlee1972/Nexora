@@ -482,6 +482,18 @@ requires explicit schema ID/version migration and host contract agreement. Runti
 control, float quantization, other type families/PredictionState/RPC, production/full replication
 and physical acceptance remain open.
 
-[Floating replication validation](../../Tests/Network/floating-replication-validation.md) awaits
-manual cloud acceptance. Actual Clang/reflection/generated header provenance and native tests run
+[Floating replication validation](../../Tests/Network/floating-replication-validation.md) passed ✅1184 required executions at `1856810b` in
+[manual Action 47608458579](https://github.com/jimlee1972/Nexora/actions/runs/47608458579):930 regular+254 focused, zero selected skips/failures/errors.
+All four Linux profiles ran real Clang generation/compiled consumers, independent schema/policy/hash/
+finite scalar-vector bits, signed zero/subnormal/endpoints, optional absence/opaque/actual ACK privacy
+and initial absence, aliases and all four allocation sweeps. NaN/Infinity/bad vector components and
+fixed4/8/12 lengths refuse with old output preserved. Native process matched768 independent Python
+integer-bit FNV/PRSN/presence/opaque rows, renamed-source/reordered-spec byte reproduction and unsafe/
+float quantization/type/atomic-publication refusal. Actual UDP/DTLS reliable events/two OS peers passed
+complete independent bytes and generated bit-exact typed decode, duplex50,000-byte/empty, commit-reset
+barriers/old epoch/loss/queue/MTU/fresh stdin PSK. Ten ZIP/JUnit/SDK/all retained-new proofs and351
+canonical hashes(149 domain inputs), five controls independently checked in the
+[source-bound receipt](../../Tests/Hardening/floating-replication-native-acceptance-2026-12-06.json). Actual Clang driver/header/reflection identities agree with
+source/JUnit/artifact witnesses; not full compiler/shared-library pinning. Eight14-source/Core-only/
+stripping/no-reverse graphs unchanged. Native Linux scope, focused Windows/macOS scopes separate. Actual Clang/reflection/generated header provenance and native tests run
 only in native Linux manual Actions; no new dependencies, C ABI, Network sources or reverse edges.
