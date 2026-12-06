@@ -8906,13 +8906,22 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > Observed oriented feedback, non-root publication, DLL/dylib fault interception, GPU/physical/quality/
 > performance/full M8/GFX and parent remain open; overall progress unchanged.
 
-
-> **Root-neutral oriented Motion Matching observation — implementation pending manual acceptance (2026-12-06):**
-> Explicit root-neutral feature baking/observation now pairs with actual oriented observed character
-> and root World transactions. A checked raw root quaternion is neutralized before hierarchical
-> positions/velocities; previous visible intervals, holds, both fences and full failure recovery remain.
-> New NXMF v2/flags1 carries the mode; exact legacy v1/flags0 output/decoding and old malformed-pair
-> refusals remain. C++ layout consumers must rebuild; pure selector/math/Runtime writer/C ABI/NPS1/
-> stamps/modules remain. [Validation](../../Tests/MotionMatching/oriented-observation-validation.md)
-> plans1,646 required executions in13 manual jobs; current-source native acceptance is pending.
-> Non-root/general production/GPU/quality/performance/physical/full M8/GFX/parent remain open.
+> **✅ Root-neutral oriented Motion Matching observation — cloud reference accepted (2026-12-06):**
+> Explicit root-neutral baking and raw-root-validated hierarchical observation now feed actual oriented
+> observed character and root World transactions. The preceding visible interval, unit/style/mode guards,
+> held query bypass, both tick fences and strong full-state retry remain. All outer visible/owning output
+> preparation precedes the final World write. Default legacy NXMF v1/flags0 bytes stay exact; explicit
+> v2/flags1 carries the new mode while unknown/malformed pairs/CRC/count/source inputs reject strongly.
+> Rebuild C++ consumers for the layout descriptor field; numeric table FNV is not a mode/authentication
+> identity. Pure selector/Animation math/Runtime writer/C ABI/NPS1/source stamps/modules remain.
+> [Validation](../../Tests/MotionMatching/oriented-observation-validation.md) passed 1,646 required executions
+> (1,212 regular + 398 focused + 36 Monolithic faults) at `fd75c391` in [manual Action 47693449727](https://github.com/jimlee1972/Nexora/actions/runs/47693449727),
+> zero selected skips/failures/errors in13 jobs. Thirteen ZIP/source/recipe/JUnit/registry/log/SDK/compiler
+> identities, all exact old/new proofs and 441 canonical hashes (95 feature/owner inputs) independently
+> verified. Native explicit controls cover 2,048 active-blend scenarios; a separate actual observed-TickWorld
+> producer checks1,024 inputs/11,264 observations against raw-NPS1/v1-v2-packet CRC-FNV/hierarchical-feature/
+> finite-difference/exact-scalar-search/root-matrix/full-palette/World oracles. Ready and held counted
+> aggregate sweeps each require positive core allocations and at least three late World faults.
+> See [receipt](../../Tests/Hardening/oriented-observation-native-acceptance-2026-12-06.json).
+> Non-root/general production/GPU/quality/performance/physical/DLL-dylib interception/full M8/GFX/parent
+> remain open; overall progress unchanged.

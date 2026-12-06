@@ -1,7 +1,6 @@
 # Root-neutral oriented observation validation
 
-Status: implementation pending explicitly authorized manual cloud Action. No local configure,
-compiler/build, CTest, codegen, native/GPU/device execution or packaging has been performed.
+Native cloud validation passed ✅ at `fd75c391` in [manual Action 47693449727](https://github.com/jimlee1972/Nexora/actions/runs/47693449727): 1,646 required executions (1,212 regular + 398 focused + 36 Monolithic faults), 13 successful selected jobs, zero selected skips/failures/errors. Thirteen source-bound ZIPs, all new/retained exact proofs, recipes, JUnit/registries/logs, SDK/compiler identities and 441 canonical hashes (95 oriented-observation inputs) independently verified. See the [source-bound receipt](../../Tests/Hardening/oriented-observation-native-acceptance-2026-12-06.json). No local configure/build/CTest/codegen/native execution was used.
 
 Root-neutral MotionFeatureLayout is explicit and default OFF. Baker and observer remove only valid
 root quaternion rotation before actual hierarchical joint positions and finite differences. Existing
@@ -21,7 +20,7 @@ reset/bind preserve fences and zero bootstrap. Scene/observer/character/actor/q/
 remain unchanged on refusal/allocation failure and support same-tick retry. Host access is serialized;
 translation yaw, model-space desired trajectory and unit host orientation stay explicit.
 
-## Planned native evidence
+## Accepted native evidence
 
 - `runtime.v2_m8_oriented_observation`:2,048 observed/oriented/World versus explicit observer + raw
   oriented character + manual World controls with active interrupted blends, real loaded v2 tables,
@@ -50,6 +49,6 @@ profiles (401 client +205 headless per link:1,212), six focused profiles (76 eac
 software,47 each macOS C++/offline Metal:398) and three Monolithic fault profiles (12 each:36).
 Total:1,646 required executions. Every prior required case/exact proof remains. Acceptance requires
 one immutable source, matching13 ZIP/recipes/JUnit/registry/log/SDK/compiler identities, zero selected
-skips/failures/errors and independent old/new proof verification before merge. Source receipt,
+skips/failures/errors and independent old/new proof verification before merge; these checks passed for this source. Source receipt,
 synchronized module/roadmap contracts and four frozen-document read-only audits follow separately.
 Physical/quality/GPU/production/general non-root/full M8/GFX/parent acceptance remains open.
