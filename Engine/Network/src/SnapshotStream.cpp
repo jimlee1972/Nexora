@@ -4,6 +4,7 @@
 #include "Nexora/Network/PeerEntityViewStream.h"
 #include "Nexora/Network/ReliableEntityEvents.h"
 #include "Nexora/Network/RpcDispatch.h"
+#include "Nexora/Network/RpcFanout.h"
 #include <algorithm>
 #include <array>
 #include <stdexcept>
@@ -1383,4 +1384,149 @@ std::size_t RpcDispatchStream::ReceiveBytes() const noexcept {
   return implementation_->events.ReceiveBytes();
 }
 bool RpcDispatchStream::HasCall() const noexcept { return implementation_->call.has_value(); }
+
+namespace {
+RpcFanoutOptions CheckedRpcFanoutOptions(RpcFanoutOptions o) {
+  if (!o.maximum_offers || o.maximum_offers > 64 || o.maximum_source_bytes < 125 ||
+      o.maximum_source_bytes > 4194304 || !o.maximum_attempts || o.maximum_attempts > 65535)
+    throw std::invalid_argument("invalid RPC fanout bounds");
+  return o;
+}
+RpcFanoutBeginResult RpcOfferShape(const RpcFanoutOffer &offer, std::size_t &charge) {
+  if (!offer.peer || !offer.peer_id || !offer.source)
+    return RpcFanoutBeginResult::InvalidOffer;
+  const auto &call = *offer.source;
+  if (!call.epoch || !call.id || !call.registry || !call.method || !call.target.IsValid() ||
+      call.arguments.id != call.id)
+    return RpcFanoutBeginResult::InvalidOffer;
+  if (!Bounded(call.arguments, 256, 65439, charge))
+    return RpcFanoutBeginResult::Capacity;
+  std::array<std::uint16_t, 256> ids{};
+  std::size_t count = 0;
+  for (const auto *fields : {&call.arguments.fields, &call.arguments.unknown_fields})
+    for (const auto &field : *fields) {
+      if (!field.id || field.wire_type < WireType::Unsigned || field.wire_type > WireType::Bytes)
+        return RpcFanoutBeginResult::InvalidOffer;
+      ids[count++] = field.id;
+    }
+  std::sort(ids.begin(), ids.begin() + count);
+  if (std::adjacent_find(ids.begin(), ids.begin() + count) != ids.begin() + count)
+    return RpcFanoutBeginResult::InvalidOffer;
+  charge += 97;
+  return RpcFanoutBeginResult::Accepted;
+}
+} // namespace
+struct RpcFanout::Implementation final {
+  struct Pending final {
+    RpcDispatchStream *peer{};
+    ConnectionID peer_id{};
+    RpcCall source;
+    std::size_t charge{};
+    std::uint32_t attempts{};
+    bool done{};
+  };
+  static_assert(std::is_nothrow_move_assignable_v<std::vector<Pending>> &&
+                std::is_nothrow_default_constructible_v<RpcCall> &&
+                std::is_nothrow_move_assignable_v<RpcCall> &&
+                std::is_nothrow_destructible_v<Pending> &&
+                std::is_nothrow_assignable_v<std::optional<RpcFanoutEvent> &, RpcFanoutEvent &&> &&
+                std::is_nothrow_move_constructible_v<std::optional<RpcFanoutEvent>>);
+  const RpcFanoutOptions options;
+  std::vector<Pending> pending;
+  std::optional<RpcFanoutEvent> event;
+  std::uint64_t cycle{};
+  std::size_t remaining{}, bytes{}, cursor{};
+  explicit Implementation(RpcFanoutOptions o) : options(o) {}
+};
+RpcFanout::RpcFanout(RpcFanoutOptions o)
+    : implementation_(std::make_unique<Implementation>(CheckedRpcFanoutOptions(o))) {}
+RpcFanout::~RpcFanout() = default;
+RpcFanoutBeginResult RpcFanout::Begin(std::uint64_t cycle, std::span<const RpcFanoutOffer> offers) {
+  auto &s = *implementation_;
+  if (s.remaining || s.event)
+    return RpcFanoutBeginResult::Busy;
+  if (!cycle || cycle <= s.cycle)
+    return RpcFanoutBeginResult::InvalidCycle;
+  if (offers.empty())
+    return RpcFanoutBeginResult::InvalidOffer;
+  if (offers.size() > s.options.maximum_offers)
+    return RpcFanoutBeginResult::Capacity;
+  std::array<std::size_t, 64> charges{};
+  std::size_t bytes = 0;
+  for (std::size_t i = 0; i < offers.size(); ++i) {
+    const auto result = RpcOfferShape(offers[i], charges[i]);
+    if (result != RpcFanoutBeginResult::Accepted)
+      return result;
+    for (std::size_t prior = 0; prior < i; ++prior)
+      if (offers[prior].peer == offers[i].peer || offers[prior].peer_id == offers[i].peer_id)
+        return RpcFanoutBeginResult::InvalidOffer;
+    if (charges[i] > s.options.maximum_source_bytes - bytes)
+      return RpcFanoutBeginResult::Capacity;
+    bytes += charges[i];
+  }
+  std::vector<Implementation::Pending> pending;
+  pending.reserve(offers.size());
+  for (std::size_t i = 0; i < offers.size(); ++i)
+    pending.push_back({offers[i].peer, offers[i].peer_id, *offers[i].source, charges[i]});
+  s.pending = std::move(pending);
+  s.cycle = cycle;
+  s.remaining = offers.size();
+  s.bytes = bytes;
+  s.cursor = 0;
+  return RpcFanoutBeginResult::Accepted;
+}
+RpcFanoutPumpResult RpcFanout::Pump() {
+  auto &s = *implementation_;
+  if (s.event)
+    return RpcFanoutPumpResult::Backpressure;
+  if (!s.remaining)
+    return RpcFanoutPumpResult::Empty;
+  std::size_t at = s.cursor;
+  while (s.pending[at].done)
+    at = (at + 1) % s.pending.size();
+  auto &pending = s.pending[at];
+  const auto &call = pending.source;
+  RpcFanoutEvent event{s.cycle,     pending.peer_id, call.epoch,
+                       call.id,     call.registry,   pending.peer->Epoch(),
+                       call.target, call.method,     pending.attempts + 1};
+  event.result = pending.peer->Submit(call);
+  event.retry =
+      event.result == RpcSubmitResult::Backpressure && event.attempt < s.options.maximum_attempts;
+  // Admission has returned: only statically proven no-throw publication, scalar changes and
+  // destruction remain. No later allocation can strand an admitted target.
+  pending.attempts = event.attempt;
+  s.cursor = (at + 1) % s.pending.size();
+  if (!event.retry) {
+    pending.done = true;
+    pending.source = {};
+    pending.peer = nullptr;
+    s.bytes -= pending.charge;
+    --s.remaining;
+  }
+  s.event = std::move(event);
+  if (!s.remaining) {
+    s.pending.clear();
+    s.cursor = 0;
+  }
+  return RpcFanoutPumpResult::Published;
+}
+std::optional<RpcFanoutEvent> RpcFanout::TakeEvent() noexcept {
+  auto &s = *implementation_;
+  auto event = std::move(s.event);
+  s.event.reset();
+  return event;
+}
+bool RpcFanout::Cancel() noexcept {
+  auto &s = *implementation_;
+  if (!s.remaining)
+    return false;
+  s.pending.clear();
+  s.remaining = s.bytes = s.cursor = 0;
+  return true;
+}
+const RpcFanoutOptions &RpcFanout::Options() const noexcept { return implementation_->options; }
+std::uint64_t RpcFanout::LastCycle() const noexcept { return implementation_->cycle; }
+std::size_t RpcFanout::Remaining() const noexcept { return implementation_->remaining; }
+std::size_t RpcFanout::SourceBytes() const noexcept { return implementation_->bytes; }
+bool RpcFanout::HasEvent() const noexcept { return implementation_->event.has_value(); }
 } // namespace nexora::network

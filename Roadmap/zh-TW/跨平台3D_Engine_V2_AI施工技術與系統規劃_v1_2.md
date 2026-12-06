@@ -3638,3 +3638,15 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > Windows macOS Focused分開。Network14來源Core-only八剝除無反向相依／模組依賴C ABI舊格式不變，
 > 無本機Configure／編譯／Codegen／原生執行。完整函式AST標記探索／自動效果綁定／請求回覆／不可靠
 > 逾時／速率Hosting／非Linux／實機／正式環境／完整RPC複製仍開放。
+
+> **可靠RPC公平扇出 — 待雲端驗收：**
+> RpcFanout先無配置完整預檢再擁有各連線固定呼叫，每次明確Pump最多輪替嘗試一個Submit；唯一借用
+> Peer／不具認證意義的主機標籤、遞增Cycle、有界壅塞重試／終止拒絕、自有純量事件／無配置Take、
+> Begin及Submit配置失敗完整回滾、Cancel保留已發布事件及Cycle與已接受工作。遠端ACK仍各Peer獨立，
+> 無隱含回呼IO認證擁有權效果Commit，主機負責生命週期／目前世代／路由／型別處理；Network14來源
+> Core-only八剝除無反向相依不變。[驗證](../../Tests/Network/rpc-fanout-validation.md)須1366次（1112一般
+> ＋254Focused）、395標準雜湊／200輸入／五控制：512次真實型別處理、64Offer與4MiB額度／精確位元組
+> ／有界次數／配置回滾取消Epoch、768組獨立批次排程額度帳本與完整接受封包ACK，及實際單埠UDP與
+> DTLS兩客戶端三OS程序／暫停Peer公平性／固定原始資料重試／完整型別參數／明確Commit／子連線關閉
+> 後新RPC的預設擁有權拒絕原樣重試／父關閉／遺失壓力MTU／私有stdin PSK／接收順序。無本機Configure
+> 編譯Codegen原生執行；完整全域Hosting／函式AST／請求回覆／非Linux／實機／正式環境／完整RPC仍開放。
