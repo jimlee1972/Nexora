@@ -8459,3 +8459,16 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > JUnit/artifacts, not full toolchain pinning. Eight14-source/Core-only/stripping/no-reverse graphs
 > unchanged. Native Linux fixture scope; focused Windows/macOS separate. No dependencies/C ABI/
 > World effects; float quantization/other types/PredictionState/RPC/physical/production/full replication open.
+
+> **Exact finite floating quantization — cloud acceptance pending:**
+> Explicit Network float/double/vector3 Bytes codecs use integer endpoints within exact binary32/64
+> integer ranges and1..24/1..53-bit codes. Bounded fixed integer rationals avoid FP arithmetic/modes/
+> wide compiler intrinsics: normalized ties-greater encoding, IEEE nearest-even reconstruction,
+> subnormal sources/positive quantized zero/constant code0. Exact LE component bytes/padding and
+> finite/range/schema/options errors preserve outputs, one encoder allocation/noalloc whole decode.
+> Host agrees options/type/order and migrates schema IDs/versions; Bytes hash does not include options.
+> [Validation](../../Tests/Network/floating-quantization-validation.md) awaits manual evidence:
+> seven cases/all4Linux,1212 executions(958 regular+254 focused),357 canonical hashes/155 inputs/five
+> controls,768 independent Python Fraction/IEEE-bit/wire rows and actual UDP/DTLS reliable events/
+> two OS peers/typed decode/commit-reset barriers/old epochs/loss-pressure-MTU. No dependencies/
+> C ABI/wire changes; generated float quantization/physics/physical/production/full replication open.

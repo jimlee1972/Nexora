@@ -1,8 +1,10 @@
 #include "Nexora/Network/EntityView.h"
 #include "Nexora/Network/EntityViewPolicy.h"
 #include "Nexora/Network/EntityViewSnapshot.h"
+#include "Nexora/Network/FloatingQuantization.h"
 #include "Nexora/Network/InterestSnapshot.h"
 #include "Nexora/Network/QuantizedReplication.h"
+#include <bit>
 #include <stdexcept>
 #include <type_traits>
 
@@ -1280,5 +1282,275 @@ QuantizedFieldError DecodeQuantizedField(const ReplicationSchema &schema,
                            : q.maximum - static_cast<std::int64_t>(span - delta);
   output = decoded;
   return QuantizedFieldError::None;
+}
+namespace {
+// 1280 fixed bits cover the largest admitted exact binary64 source denominator (2^1074),
+// endpoint span (2^54), code product (2^53), and every 64-bit division trial (<2^1192).
+// Bounds are checked before this internal arithmetic. All operations are allocation-free.
+struct FloatWide final {
+  std::array<std::uint64_t, 20> words{};
+  explicit FloatWide(std::uint64_t value = 0) noexcept { words[0] = value; }
+  int Compare(const FloatWide &other) const noexcept {
+    for (std::size_t n = words.size(); n-- > 0;)
+      if (words[n] != other.words[n])
+        return words[n] < other.words[n] ? -1 : 1;
+    return 0;
+  }
+  unsigned Bits() const noexcept {
+    for (std::size_t n = words.size(); n-- > 0;)
+      if (words[n])
+        return static_cast<unsigned>(64 * n + std::bit_width(words[n]));
+    return 0;
+  }
+  FloatWide Shift(unsigned bits) const noexcept {
+    FloatWide result;
+    const auto whole = bits / 64, part = bits % 64;
+    for (std::size_t n = 0; n < words.size(); ++n)
+      if (n + whole < words.size()) {
+        result.words[n + whole] |= words[n] << part;
+        if (part && n + whole + 1 < words.size())
+          result.words[n + whole + 1] |= words[n] >> (64 - part);
+      }
+    return result;
+  }
+  FloatWide Add(const FloatWide &other) const noexcept {
+    FloatWide result;
+    std::uint64_t carry = 0;
+    for (std::size_t n = 0; n < words.size(); ++n) {
+      const auto first = words[n] + other.words[n];
+      const auto second = first + carry;
+      carry = (first < words[n]) || (second < first);
+      result.words[n] = second;
+    }
+    return result;
+  }
+  FloatWide Subtract(const FloatWide &other) const noexcept {
+    FloatWide result;
+    std::uint64_t borrow = 0;
+    for (std::size_t n = 0; n < words.size(); ++n) {
+      const auto first = words[n] - other.words[n];
+      const auto second = first - borrow;
+      borrow = (words[n] < other.words[n]) || (first < borrow);
+      result.words[n] = second;
+    }
+    return result;
+  }
+  FloatWide Multiply(std::uint64_t factor) const noexcept {
+    FloatWide result;
+    for (unsigned n = 0; n < 64; ++n)
+      if ((factor >> n) & 1U)
+        result = result.Add(Shift(n));
+    return result;
+  }
+};
+std::uint64_t FloatDivideRounded(FloatWide numerator, const FloatWide &denominator,
+                                 bool even) noexcept {
+  std::uint64_t quotient = 0;
+  for (unsigned n = 64; n-- > 0;) {
+    const auto part = denominator.Shift(n);
+    if (numerator.Compare(part) >= 0) {
+      numerator = numerator.Subtract(part);
+      quotient |= std::uint64_t{1} << n;
+    }
+  }
+  const auto half = numerator.Compare(denominator.Subtract(numerator));
+  return quotient + (half > 0 || (half == 0 && (!even || (quotient & 1U))));
+}
+template <class T> struct FloatFormat final {
+  using Word = std::conditional_t<std::is_same_v<T, float>, std::uint32_t, std::uint64_t>;
+  static constexpr unsigned Fraction = std::is_same_v<T, float> ? 23 : 52, Precision = Fraction + 1;
+  static constexpr int Bias = std::is_same_v<T, float> ? 127 : 1023;
+  static constexpr Word Sign = Word{1} << (sizeof(Word) * 8 - 1),
+                        Mantissa = (Word{1} << Fraction) - 1;
+  static constexpr Word Exponent =
+      std::is_same_v<T, float> ? Word{0x7f800000U} : static_cast<Word>(0x7ff0000000000000ULL);
+  static_assert(std::is_same_v<T, float> || std::is_same_v<T, double>);
+  static_assert(sizeof(T) == sizeof(Word) && std::numeric_limits<T>::is_iec559 &&
+                std::numeric_limits<T>::radix == 2 && std::numeric_limits<T>::digits == Precision &&
+                std::numeric_limits<T>::max_exponent == Bias + 1);
+  static bool Valid(const FloatingQuantization &q) noexcept {
+    constexpr auto limit = std::int64_t{1} << Precision;
+    return q.bits && q.bits <= Precision && q.minimum <= q.maximum && q.minimum >= -limit &&
+           q.maximum <= limit;
+  }
+  static Word Integer(std::int64_t value) noexcept {
+    if (!value)
+      return 0;
+    const bool negative = value < 0;
+    const auto magnitude = static_cast<std::uint64_t>(negative ? -value : value);
+    const auto power = std::bit_width(magnitude) - 1;
+    const auto significand =
+        power > Fraction ? magnitude >> (power - Fraction) : magnitude << (Fraction - power);
+    return (negative ? Sign : 0) | (static_cast<Word>(power + Bias) << Fraction) |
+           (static_cast<Word>(significand) & Mantissa);
+  }
+  static Word Ordered(Word bits) noexcept {
+    return bits & Sign ? static_cast<Word>(~bits) : static_cast<Word>(bits ^ Sign);
+  }
+  static bool Code(const T &value, const FloatingQuantization &q, std::uint64_t &output) noexcept {
+    auto bits = std::bit_cast<Word>(value);
+    if ((bits & Exponent) == Exponent)
+      return false;
+    if (!(bits & ~Sign))
+      bits = 0; // Both source zero signs denote the same quantized number.
+    if (Ordered(bits) < Ordered(Integer(q.minimum)) || Ordered(bits) > Ordered(Integer(q.maximum)))
+      return false;
+    if (q.minimum == q.maximum) {
+      output = 0;
+      return true;
+    }
+    const auto raw_exponent = static_cast<int>((bits & Exponent) >> Fraction);
+    const auto mantissa = static_cast<std::uint64_t>(bits & Mantissa) |
+                          (raw_exponent ? (std::uint64_t{1} << Fraction) : 0);
+    const int exponent =
+        (raw_exponent ? raw_exponent - Bias : 1 - Bias) - static_cast<int>(Fraction);
+    const auto shift = static_cast<unsigned>(std::max(0, -exponent));
+    const auto absolute = FloatWide(mantissa).Shift(static_cast<unsigned>(std::max(0, exponent)));
+    FloatWide distance;
+    if (q.minimum < 0) {
+      const auto minimum = FloatWide(static_cast<std::uint64_t>(-q.minimum)).Shift(shift);
+      distance = (bits & Sign) ? minimum.Subtract(absolute) : minimum.Add(absolute);
+    } else
+      distance = absolute.Subtract(FloatWide(static_cast<std::uint64_t>(q.minimum)).Shift(shift));
+    const auto span = static_cast<std::uint64_t>(q.maximum) - static_cast<std::uint64_t>(q.minimum);
+    const auto levels = (std::uint64_t{1} << q.bits) - 1;
+    output = FloatDivideRounded(distance.Multiply(levels), FloatWide(span).Shift(shift), false);
+    return true;
+  }
+  static Word Reconstruct(std::uint64_t code, const FloatingQuantization &q) noexcept {
+    if (q.minimum == q.maximum)
+      return Integer(q.minimum);
+    const auto levels = (std::uint64_t{1} << q.bits) - 1;
+    const auto span = static_cast<std::uint64_t>(q.maximum) - static_cast<std::uint64_t>(q.minimum);
+    auto numerator = FloatWide(code).Multiply(span);
+    bool negative = false;
+    if (q.minimum < 0) {
+      const auto minimum = FloatWide(static_cast<std::uint64_t>(-q.minimum)).Multiply(levels);
+      negative = numerator.Compare(minimum) < 0;
+      numerator = negative ? minimum.Subtract(numerator) : numerator.Subtract(minimum);
+    } else
+      numerator = numerator.Add(FloatWide(static_cast<std::uint64_t>(q.minimum)).Multiply(levels));
+    if (!numerator.Bits())
+      return 0;
+    auto denominator = FloatWide(levels);
+    int power = static_cast<int>(numerator.Bits()) - static_cast<int>(denominator.Bits());
+    if (power >= 0) {
+      if (numerator.Compare(denominator.Shift(static_cast<unsigned>(power))) < 0)
+        --power;
+    } else if (numerator.Shift(static_cast<unsigned>(-power)).Compare(denominator) < 0)
+      --power;
+    const auto shift = static_cast<int>(Fraction) - power;
+    if (shift >= 0)
+      numerator = numerator.Shift(static_cast<unsigned>(shift));
+    else
+      denominator = denominator.Shift(static_cast<unsigned>(-shift));
+    auto significand = FloatDivideRounded(numerator, denominator, true);
+    if (significand == (std::uint64_t{1} << Precision)) {
+      significand >>= 1;
+      ++power;
+    }
+    // Integer endpoints/code widths bound every nonzero result to [2^-53,2^53], hence normal.
+    return (negative ? Sign : 0) | (static_cast<Word>(power + Bias) << Fraction) |
+           (static_cast<Word>(significand) & Mantissa);
+  }
+};
+template <class T>
+using FloatComponent = std::conditional_t<std::is_same_v<T, std::array<float, 3>>, float, T>;
+template <class T>
+constexpr unsigned FloatComponents = std::is_same_v<T, std::array<float, 3>> ? 3 : 1;
+template <class T> const FloatComponent<T> &FloatAt(const T &v, unsigned n) noexcept {
+  if constexpr (FloatComponents<T> == 3)
+    return v[n];
+  else {
+    (void)n;
+    return v;
+  }
+}
+template <class T> FloatComponent<T> &FloatAt(T &v, unsigned n) noexcept {
+  if constexpr (FloatComponents<T> == 3)
+    return v[n];
+  else {
+    (void)n;
+    return v;
+  }
+}
+template <class T>
+QuantizedFieldError EncodeFloatField(const ReplicationSchema &schema, std::uint16_t id,
+                                     const FloatingQuantization &q, const T &value,
+                                     SnapshotField &output) {
+  using Format = FloatFormat<FloatComponent<T>>;
+  if (!schema.IsValid() || !Format::Valid(q))
+    return QuantizedFieldError::InvalidSchema;
+  const auto *field = schema.Find(id);
+  if (!field || field->wire_type != WireType::Bytes)
+    return QuantizedFieldError::InvalidField;
+  std::array<std::uint64_t, FloatComponents<T>> codes{};
+  for (unsigned n = 0; n < codes.size(); ++n)
+    if (!Format::Code(FloatAt<T>(value, n), q, codes[n]))
+      return QuantizedFieldError::OutOfRange;
+  const auto bytes = (q.bits + 7U) / 8U;
+  SnapshotField staged{id, WireType::Bytes, std::vector<std::byte>(bytes * codes.size())};
+  for (unsigned n = 0; n < codes.size(); ++n)
+    for (unsigned b = 0; b < bytes; ++b)
+      staged.payload[n * bytes + b] = static_cast<std::byte>((codes[n] >> (8 * b)) & 255U);
+  static_assert(std::is_nothrow_move_assignable_v<SnapshotField>);
+  output = std::move(staged);
+  return QuantizedFieldError::None;
+}
+template <class T>
+QuantizedFieldError DecodeFloatField(const ReplicationSchema &schema, const SnapshotField &field,
+                                     const FloatingQuantization &q, T &output) noexcept {
+  using Format = FloatFormat<FloatComponent<T>>;
+  if (!schema.IsValid() || !Format::Valid(q))
+    return QuantizedFieldError::InvalidSchema;
+  const auto *definition = schema.Find(field.id);
+  if (!definition || definition->wire_type != WireType::Bytes)
+    return QuantizedFieldError::InvalidField;
+  const auto bytes = (q.bits + 7U) / 8U;
+  const auto levels = (std::uint64_t{1} << q.bits) - 1;
+  if (field.wire_type != WireType::Bytes || field.payload.size() != bytes * FloatComponents<T>)
+    return QuantizedFieldError::Malformed;
+  T staged{};
+  for (unsigned n = 0; n < FloatComponents<T>; ++n) {
+    std::uint64_t code = 0;
+    for (unsigned b = 0; b < bytes; ++b)
+      code |= std::to_integer<std::uint64_t>(field.payload[n * bytes + b]) << (8 * b);
+    if (code > levels || (q.minimum == q.maximum && code))
+      return QuantizedFieldError::Malformed;
+    FloatAt<T>(staged, n) = std::bit_cast<FloatComponent<T>>(Format::Reconstruct(code, q));
+  }
+  static_assert(std::is_nothrow_copy_assignable_v<T>);
+  output = staged;
+  return QuantizedFieldError::None;
+}
+} // namespace
+QuantizedFieldError EncodeFloatingQuantizedField(const ReplicationSchema &s, std::uint16_t id,
+                                                 const FloatingQuantization &q, const float &v,
+                                                 SnapshotField &out) {
+  return EncodeFloatField(s, id, q, v, out);
+}
+QuantizedFieldError EncodeFloatingQuantizedField(const ReplicationSchema &s, std::uint16_t id,
+                                                 const FloatingQuantization &q, const double &v,
+                                                 SnapshotField &out) {
+  return EncodeFloatField(s, id, q, v, out);
+}
+QuantizedFieldError EncodeFloatingQuantizedField(const ReplicationSchema &s, std::uint16_t id,
+                                                 const FloatingQuantization &q,
+                                                 const std::array<float, 3> &v,
+                                                 SnapshotField &out) {
+  return EncodeFloatField(s, id, q, v, out);
+}
+QuantizedFieldError DecodeFloatingQuantizedField(const ReplicationSchema &s, const SnapshotField &f,
+                                                 const FloatingQuantization &q, float &out) {
+  return DecodeFloatField(s, f, q, out);
+}
+QuantizedFieldError DecodeFloatingQuantizedField(const ReplicationSchema &s, const SnapshotField &f,
+                                                 const FloatingQuantization &q, double &out) {
+  return DecodeFloatField(s, f, q, out);
+}
+QuantizedFieldError DecodeFloatingQuantizedField(const ReplicationSchema &s, const SnapshotField &f,
+                                                 const FloatingQuantization &q,
+                                                 std::array<float, 3> &out) {
+  return DecodeFloatField(s, f, q, out);
 }
 } // namespace nexora::network
