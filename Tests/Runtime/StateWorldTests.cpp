@@ -476,11 +476,25 @@ void Model() {
                            collision->playback.movement.requested_motion.x,
           "graph keeps real translation collision authority");
   RotationNear(rotation, *Track(clips[0]).Delta(0, 1, true));
-  const auto actual = wall_destination.world.FindEntity(wall_destination.root)->transform;
+  auto actual = wall_destination.world.FindEntity(wall_destination.root)->transform;
   Require(actual.x == blocked.position.x && actual.y == blocked.position.y &&
-              actual.z == blocked.position.z && blocked.position.z > 0 &&
-              collision->playback.world_root_motion.z == 0,
-          "publish resolved collision/external velocity, never requested displacement");
+              actual.z == blocked.position.z && collision->playback.world_root_motion.z == 0,
+          "publish resolved collision position, never requested displacement");
+  Near(collision->playback.movement.requested_motion.z, .1);
+  // The existing bounded controller cancels all horizontal motion at an unsteppable wall.
+  // Independently witness accepted external velocity against the unobstructed floor world.
+  const auto previous = blocked.position;
+  const auto external =
+      wall_owner.TickWorld(wall_destination.world, wall_destination.root, blocked, rotation, 3,
+                           .125, 0, physics, controller, true, {0, 0, .2});
+  Require(external && external->playback.world_root_motion.z == 0,
+          "external velocity remains separate from authored root metadata");
+  Near(blocked.position.z - previous.z, .025);
+  Near(external->playback.movement.actual_motion.z, .025);
+  actual = wall_destination.world.FindEntity(wall_destination.root)->transform;
+  Require(actual.x == blocked.position.x && actual.y == blocked.position.y &&
+              actual.z == blocked.position.z,
+          "publish accepted external velocity from resolved actor position");
   Require(actual.sx == 2 && actual.sy == 3 && actual.sz == -4,
           "visual scale never rescales motor motion");
   std::cout << "STATE_WORLD_MODEL replay2048=1 explicit_publication=1 root_entity=1 actual_motor=1 "
