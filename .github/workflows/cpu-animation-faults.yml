@@ -44,7 +44,8 @@ jobs:
           -DNEXORA_LINK_MODE=Monolithic -DNEXORA_ENABLE_ANIMATION_V2=ON
           -DNEXORA_ENABLE_ANIMATION_RUNTIME_BRIDGE=ON -DNEXORA_ENABLE_GAMEPLAY_SIMULATION=ON
           -DNEXORA_ENABLE_NATIVE_BACKENDS=OFF -DNEXORA_ENABLE_VULKAN_BACKEND=OFF -DNEXORA_ENABLE_SLANG=OFF
-          -DNEXORA_ENABLE_GPU_SKINNING=OFF -DNEXORA_ENABLE_POSE_SEARCH=OFF -DNEXORA_ENABLE_MOTION_MATCHING=OFF
+          -DNEXORA_ENABLE_GPU_SKINNING=OFF -DNEXORA_ENABLE_POSE_SEARCH=ON -DNEXORA_ENABLE_MOTION_MATCHING=ON
+          -DNEXORA_ENABLE_MOTION_MATCHING_RUNTIME_BRIDGE=ON
           -DNEXORA_ENABLE_EDITOR=OFF -DNEXORA_ENABLE_EDITOR_SDK=OFF -DNEXORA_ENABLE_2D=OFF
           -DNEXORA_ENABLE_ZIG_GAMEPLAY=OFF -DNEXORA_BUILD_SHOWCASE=OFF -DNEXORA_ENABLE_MIMALLOC=OFF
           -DNEXORA_ENABLE_WINDOW_PRESENTATION=OFF -DNEXORA_ENABLE_SCENE_RENDERING=OFF
@@ -59,6 +60,7 @@ jobs:
           cmake --build "$FAULT_BUILD" --target NexoraRootRotationTests NexoraRotationWarpTests
           NexoraOrientedCharacterTests NexoraRotationRetargetTests NexoraContinuousRotationTests
           NexoraTransformRetargetTests NexoraAuthoredRotationTests NexoraStateRotationTests NexoraStateWorldTests
+          NexoraMatchedRotationTests
       - name: Require actual bad allocation rollback and retry evidence
         shell: bash
         run: >-

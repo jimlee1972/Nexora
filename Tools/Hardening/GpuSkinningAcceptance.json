@@ -15,7 +15,8 @@
         "NEXORA_ENABLE_GAMEPLAY_SIMULATION": "ON",
         "NEXORA_ENABLE_POSE_SEARCH": "ON",
         "NEXORA_ENABLE_MOTION_MATCHING": "ON",
-        "NEXORA_ENABLE_ANIMATION_RUNTIME_BRIDGE": "ON"
+        "NEXORA_ENABLE_ANIMATION_RUNTIME_BRIDGE": "ON",
+        "NEXORA_ENABLE_MOTION_MATCHING_RUNTIME_BRIDGE": "ON"
       },
       "tests": [
         "gpu_skinning.packet",
@@ -87,7 +88,9 @@
         "runtime.v2_m8_state_rotation",
         "runtime.v2_m8_state_rotation_process",
         "runtime.v2_m8_state_world",
-        "runtime.v2_m8_state_world_process"
+        "runtime.v2_m8_state_world_process",
+        "runtime.v2_m8_matched_rotation",
+        "runtime.v2_m8_matched_rotation_process"
       ]
     },
     "metal-compile": {
@@ -104,7 +107,8 @@
         "NEXORA_ENABLE_GAMEPLAY_SIMULATION": "ON",
         "NEXORA_ENABLE_POSE_SEARCH": "ON",
         "NEXORA_ENABLE_MOTION_MATCHING": "ON",
-        "NEXORA_ENABLE_ANIMATION_RUNTIME_BRIDGE": "ON"
+        "NEXORA_ENABLE_ANIMATION_RUNTIME_BRIDGE": "ON",
+        "NEXORA_ENABLE_MOTION_MATCHING_RUNTIME_BRIDGE": "ON"
       },
       "tests": [
         "gpu_skinning.packet",
@@ -147,7 +151,9 @@
         "runtime.v2_m8_state_rotation",
         "runtime.v2_m8_state_rotation_process",
         "runtime.v2_m8_state_world",
-        "runtime.v2_m8_state_world_process"
+        "runtime.v2_m8_state_world_process",
+        "runtime.v2_m8_matched_rotation",
+        "runtime.v2_m8_matched_rotation_process"
       ]
     }
   },
@@ -587,6 +593,64 @@
           "scene_lifecycle": 1,
           "root_publication": 1
         }
+      },
+      "runtime.v2_m8_matched_rotation": {
+        "prefix": "MATCHED_ROTATION_MODEL",
+        "expected": {
+          "replay2048": 1,
+          "selected_interval": 1,
+          "pure_character": 1,
+          "loop": 1,
+          "clamp": 1,
+          "endpoint_once": 1,
+          "forced_switch": 1,
+          "no_prefix": 1,
+          "interruption": 1,
+          "root_stripped": 1,
+          "full_palette": 1,
+          "actual_motor": 1,
+          "explicit_yaw": 1,
+          "collision": 1,
+          "hold": 1,
+          "zero": 1,
+          "no_catchup": 1,
+          "clone": 1,
+          "owning": 1,
+          "reset_fence": 1,
+          "rebind_fence": 1,
+          "baked": 1,
+          "source_stamp": 1,
+          "legacy": 1,
+          "observed_guard": 1
+        }
+      },
+      "runtime.v2_m8_matched_rotation_process": {
+        "prefix": "MATCHED_ROTATION_PROCESS",
+        "expected": {
+          "separate_process": 1,
+          "vectors1024": 1,
+          "observations11264": 1,
+          "scalar_search": 1,
+          "raw_nps1": 1,
+          "matrix_oracle": 1,
+          "noncommuting": 1,
+          "selected_interval": 1,
+          "loop": 1,
+          "clamp": 1,
+          "endpoint_once": 1,
+          "forced_switch": 1,
+          "no_prefix": 1,
+          "zero": 1,
+          "hold_clock": 1,
+          "events": 1,
+          "actual_motor": 1,
+          "explicit_yaw": 1,
+          "external_velocity": 1,
+          "root_stripped": 1,
+          "full_palette": 1,
+          "manual_world": 1,
+          "scale_preserved": 1
+        }
       }
     },
     "source_files": [
@@ -626,6 +690,17 @@
       "Engine/AnimationIntegration/src/WarpedCharacterRuntime.cpp",
       "Engine/Foundation/include/Nexora/Foundation/Api.h",
       "Engine/Foundation/include/Nexora/Math/Math.h",
+      "Engine/MotionMatching/CMakeLists.txt",
+      "Engine/MotionMatching/include/Nexora/MotionMatching/MotionFeatureBaker.h",
+      "Engine/MotionMatching/include/Nexora/MotionMatching/MotionMatching.h",
+      "Engine/MotionMatching/src/MotionFeatureBaker.cpp",
+      "Engine/MotionMatching/src/MotionMatching.cpp",
+      "Engine/MotionMatchingIntegration/CMakeLists.txt",
+      "Engine/MotionMatchingIntegration/include/Nexora/MotionMatchingIntegration/CharacterRuntime.h",
+      "Engine/MotionMatchingIntegration/src/CharacterRuntime.cpp",
+      "Engine/PoseSearch/CMakeLists.txt",
+      "Engine/PoseSearch/include/Nexora/PoseSearch/PoseSearch.h",
+      "Engine/PoseSearch/src/PoseSearch.cpp",
       "Engine/Runtime/include/Nexora/Runtime/AssetPipeline.h",
       "Engine/Runtime/include/Nexora/Runtime/GameplayAudio.h",
       "Engine/Runtime/include/Nexora/Runtime/GameplaySimulation.h",
@@ -640,6 +715,9 @@
       "Tests/Animation/RootRotationTests.cpp",
       "Tests/Animation/RotationWarpProcessTests.py",
       "Tests/Animation/RotationWarpTests.cpp",
+      "Tests/MotionMatching/CMakeLists.txt",
+      "Tests/MotionMatching/MatchedRotationProcessTests.py",
+      "Tests/MotionMatching/MatchedRotationTests.cpp",
       "Tests/Runtime/AuthoredRotationProcessTests.py",
       "Tests/Runtime/AuthoredRotationTests.cpp",
       "Tests/Runtime/CMakeLists.txt",
@@ -657,6 +735,8 @@
       "Tests/Runtime/TransformRetargetProcessTests.py",
       "Tests/Runtime/TransformRetargetTests.cpp",
       "Tools/Build/VerifyAnimationProfiles.py",
+      "Tools/Build/VerifyMotionMatchingIntegrationProfiles.py",
+      "Tools/Build/VerifyMotionMatchingProfiles.py",
       "Tools/Hardening/CloudAcceptance.json",
       "Tools/Hardening/GpuSkinningAcceptance.json",
       "Tools/Hardening/RunCloudAcceptance.py",

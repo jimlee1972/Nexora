@@ -18,7 +18,10 @@
         "NEXORA_ENABLE_2D": "OFF",
         "NEXORA_BUILD_SHOWCASE": "OFF",
         "NEXORA_ENABLE_NETWORK": "OFF",
-        "NEXORA_ENABLE_MIMALLOC": "OFF"
+        "NEXORA_ENABLE_MIMALLOC": "OFF",
+        "NEXORA_ENABLE_POSE_SEARCH": "ON",
+        "NEXORA_ENABLE_MOTION_MATCHING": "ON",
+        "NEXORA_ENABLE_MOTION_MATCHING_RUNTIME_BRIDGE": "ON"
       },
       "tests": [
         "animation.v2_m8_root_rotation_limits",
@@ -29,7 +32,8 @@
         "runtime.v2_m8_transform_retarget_limits",
         "runtime.v2_m8_authored_rotation_limits",
         "runtime.v2_m8_state_rotation_limits",
-        "runtime.v2_m8_state_world_limits"
+        "runtime.v2_m8_state_world_limits",
+        "runtime.v2_m8_matched_rotation_limits"
       ]
     }
   },
@@ -212,6 +216,27 @@
         "reset_fence": 1,
         "rebind_fence": 1
       }
+    },
+    "runtime.v2_m8_matched_rotation_limits": {
+      "prefix": "MATCHED_ROTATION_LIMITS",
+      "expected": {
+        "unit_preflight": 1,
+        "style_guard": 1,
+        "source_guard": 1,
+        "keys4096": 1,
+        "bind_allocation": 1,
+        "pure_allocation": 1,
+        "character_allocation": 1,
+        "counted_interception": 1,
+        "whole_state": 1,
+        "same_tick_retry": 1,
+        "query_guard": 1,
+        "motor_overflow": 1,
+        "event_quota": 1,
+        "hold_query": 1,
+        "history": 1,
+        "generation": 1
+      }
     }
   },
   "source_files": [
@@ -253,6 +278,17 @@
     "Engine/AnimationIntegration/src/WarpedCharacterRuntime.cpp",
     "Engine/Foundation/include/Nexora/Foundation/Api.h",
     "Engine/Foundation/include/Nexora/Math/Math.h",
+    "Engine/MotionMatching/CMakeLists.txt",
+    "Engine/MotionMatching/include/Nexora/MotionMatching/MotionFeatureBaker.h",
+    "Engine/MotionMatching/include/Nexora/MotionMatching/MotionMatching.h",
+    "Engine/MotionMatching/src/MotionFeatureBaker.cpp",
+    "Engine/MotionMatching/src/MotionMatching.cpp",
+    "Engine/MotionMatchingIntegration/CMakeLists.txt",
+    "Engine/MotionMatchingIntegration/include/Nexora/MotionMatchingIntegration/CharacterRuntime.h",
+    "Engine/MotionMatchingIntegration/src/CharacterRuntime.cpp",
+    "Engine/PoseSearch/CMakeLists.txt",
+    "Engine/PoseSearch/include/Nexora/PoseSearch/PoseSearch.h",
+    "Engine/PoseSearch/src/PoseSearch.cpp",
     "Engine/Runtime/include/Nexora/Runtime/AssetPipeline.h",
     "Engine/Runtime/include/Nexora/Runtime/GameplayAudio.h",
     "Engine/Runtime/include/Nexora/Runtime/GameplaySimulation.h",
@@ -267,6 +303,9 @@
     "Tests/Animation/RootRotationTests.cpp",
     "Tests/Animation/RotationWarpProcessTests.py",
     "Tests/Animation/RotationWarpTests.cpp",
+    "Tests/MotionMatching/CMakeLists.txt",
+    "Tests/MotionMatching/MatchedRotationProcessTests.py",
+    "Tests/MotionMatching/MatchedRotationTests.cpp",
     "Tests/Runtime/AuthoredRotationProcessTests.py",
     "Tests/Runtime/AuthoredRotationTests.cpp",
     "Tests/Runtime/CMakeLists.txt",
@@ -284,6 +323,8 @@
     "Tests/Runtime/TransformRetargetProcessTests.py",
     "Tests/Runtime/TransformRetargetTests.cpp",
     "Tools/Build/VerifyAnimationProfiles.py",
+    "Tools/Build/VerifyMotionMatchingIntegrationProfiles.py",
+    "Tools/Build/VerifyMotionMatchingProfiles.py",
     "Tools/Hardening/CloudAcceptance.json",
     "Tools/Hardening/CpuAnimationFaultAcceptance.json",
     "Tools/Hardening/GpuSkinningAcceptance.json",

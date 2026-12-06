@@ -119,12 +119,13 @@ jobs:
           -DNEXORA_ENABLE_AI_RUNTIME_BRIDGE=OFF -DNEXORA_ENABLE_GAMEPLAY_SIMULATION=ON -DNEXORA_ENABLE_ANIMATION_RUNTIME_BRIDGE=ON -DNEXORA_ENABLE_PRESENTATION=OFF
           -DNEXORA_ENABLE_LARGE_WORLD=OFF -DNEXORA_ENABLE_PLATFORM=OFF -DNEXORA_ENABLE_SHIPPING=OFF
           -DNEXORA_ENABLE_POSE_SEARCH=ON -DNEXORA_ENABLE_MOTION_MATCHING=ON -DNEXORA_ENABLE_CRYPTOGRAPHY=OFF
+          -DNEXORA_ENABLE_MOTION_MATCHING_RUNTIME_BRIDGE=ON
           -DNEXORA_FEATURE_EXAMPLE_PLUGIN=OFF -DNEXORA_FEATURE_API_SAMPLES=OFF
       - name: Compile the reference and selected native regressions
         shell: bash
         run: |
           set -euo pipefail
-          cmake --build "$SKINNING_BUILD" --target NexoraRootRotationTests NexoraRotationWarpTests NexoraOrientedCharacterTests NexoraRotationRetargetTests NexoraContinuousRotationTests NexoraTransformRetargetTests NexoraAuthoredRotationTests NexoraStateRotationTests NexoraStateWorldTests
+          cmake --build "$SKINNING_BUILD" --target NexoraRootRotationTests NexoraRotationWarpTests NexoraOrientedCharacterTests NexoraRotationRetargetTests NexoraContinuousRotationTests NexoraTransformRetargetTests NexoraAuthoredRotationTests NexoraStateRotationTests NexoraStateWorldTests NexoraMatchedRotationTests
           if [ "$SKINNING_ROLE" = native ]; then
             cmake --build "$SKINNING_BUILD" --target NexoraMotionFeatureObserverTests NexoraMotionFeaturePacketTests NexoraMotionFeatureBakerTests NexoraDeferredRenderGraphTests NexoraParallelRenderGraphTests NexoraRenderGraphBufferTests NexoraOwnedSubmissionTests NexoraGpuSkinningTests NexoraPoseSamplingTests NexoraAnimatedSkinningTests NexoraPoseBlendingTests NexoraSynchronizedSkinningTests NexoraAdditivePoseGpuTests NexoraRendererTests NexoraModernComputeFallbackTests NexoraGPUDrivenTests
           else

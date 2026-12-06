@@ -57,7 +57,8 @@ client link modes exercise compressed playback/selection/interrupted history, st
 actual collision, single root authority, same-tick failure recovery and independently referenced
 1,000-tick replay. All four regular profiles require12 actual configured optional/prerequisite/
 Shipping/headless graph proofs (260 required executions total). Devices, production graph/event/
-cook/catalogs, root rotation/warping, GPU matching/quality and full MotionMatching/V2-M8 remain open.
+cook/catalogs, general root warping, GPU matching/quality and full MotionMatching/V2-M8 remain open.
+The opt-in selected root rotation extension below awaits its own manual acceptance.
 
 
 ## Transactional authored event packets
@@ -183,3 +184,28 @@ All methods/destruction are caller-thread/non-reentrant and
 externally serialized. Staging allocates/copies bounded rig/history/event data and performs existing
 search/collision work; no realtime latency, jobs, I/O, GPU or navigation/action orchestration claim.
 Formats, SDK/module graph and stable C ABI remain unchanged. Quality/physical/full V2-M8 remain open.
+
+
+## Opt-in selected Motion Matching root rotation
+
+The [selected-rotation contract and validation](../../Tests/MotionMatching/matched-rotation-validation.md)
+adds default-false `MotionMatchingConfig::extract_root_rotation`. Bind copies compressed root rotations
+into immutable bounded RootRotationTracks; `UpdateOriented` returns only the selected incoming local-right
+interval and strips visual root rotation before transition/history/palette evaluation. The character
+`TickOriented` applies it once to a finite unit host quaternion, with explicit yaw and actual collision
+retaining independent translation authority. Zero, streaming hold and repeated clamped endpoints preserve
+host quaternion bits. All fallible owning output preparation precedes actor/q/playback/motor/tick publication;
+query/quota/math/allocation refusal supports same-tick retry. Reset/Bind keep tick fences and zero bootstrap.
+Legacy signatures/default config retain visual-root behavior and reject mixed styles. The observed consumer
+rejects this config until an explicit oriented observation contract exists. Query feature semantics remain
+caller-authored; no automatic heading conversion is inferred.
+
+Public C++ config/frame and nested frame/owner sizes change; rebuild C++ consumers together. Stable C ABI,
+NPS1/NXMF1 formats/source stamps, Animation/math, module edges and root CMake remain unchanged. Existing
+source stamps include compressed root quaternion bytes. The new mode inherits RootRotationTrack limits;
+all inputs are owned, clones share only immutable bound data, and all calls remain synchronous, externally
+serialized caller-thread work. No jobs, I/O, callbacks or GPU authority is added.
+
+Native validation is pending the authorized manual Action. Physical/Metal device/quality/performance,
+observed oriented feedback, transactional MotionMatching World publication and full Motion Matching/M8
+remain open; explicit host World publication in the process fixture is only a consumer witness.

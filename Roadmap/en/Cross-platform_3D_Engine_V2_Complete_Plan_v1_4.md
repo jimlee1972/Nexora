@@ -8873,3 +8873,15 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > Engine/fixtures/oracles/warnings/API/layout/module graph unchanged; no local native execution.
 > Ordinary global-new paths only; NonLinux Modular/DLL/dylib/all allocator paths/physical/
 > production/general graph-cook-GPU/full V2-M8 and parent remain open.
+
+
+> **Selected Motion Matching root rotation — implementation pending manual acceptance (2026-12-06):**
+> Explicit default-OFF compressed root extraction returns the selected incoming local-right interval and
+> strips visual root rotation before history/palettes. An oriented actual character/motor consumer stages
+> actor/q/playback/tick publication; zero/hold/clamped endpoints do not replay rotation. Legacy mode and
+> source-matched NXMF1 stay compatible; C++ config/frame/nested owner layouts require a consumer rebuild.
+> [Validation](../../Tests/MotionMatching/matched-rotation-validation.md) plans13 manually selected jobs,
+> 1,604 required executions; no current-source native acceptance is claimed yet. Independent raw-NPS1/
+> scalar-search/matrix/actual-motor/full-palette/manual-World witnesses cover the new CPU path. DLL/dylib
+> fault interposition, observed oriented feedback, transactional MotionMatching World publication,
+> GPU matching, devices/quality/performance and full M8/GFX/parent remain open; overall progress is unchanged.

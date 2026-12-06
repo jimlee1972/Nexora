@@ -38,12 +38,26 @@ public:
        double yaw, const runtime::PhysicsWorld &physics,
        const runtime::CharacterController &controller, bool ground_ready = true,
        runtime::SimulationVector external_velocity = {});
+  // Requires extract_root_rotation at Bind and a finite unit host orientation (norm within1e-5).
+  // Selected incoming local-right delta applies once; visual root rotation is stripped before
+  // history/palette work. Explicit yaw remains the independent translation/motor authority.
+  // Actor/orientation/playback/history/tick publish together after all fallible preparation.
+  [[nodiscard]] std::optional<MotionMatchingCharacterFrame>
+  TickOriented(runtime::CharacterState &state, math::Quaternion &world_orientation,
+               const PoseQuery &query, std::uint64_t tick, double seconds, double yaw,
+               const runtime::PhysicsWorld &physics, const runtime::CharacterController &controller,
+               bool ground_ready = true, runtime::SimulationVector external_velocity = {});
   [[nodiscard]] std::uint64_t Generation() const noexcept;
   [[nodiscard]] std::optional<std::uint64_t> LastTick() const noexcept { return last_tick_; }
   [[nodiscard]] std::optional<std::uint64_t> CurrentClip() const noexcept;
   [[nodiscard]] double CurrentTime() const noexcept;
 
 private:
+  [[nodiscard]] std::optional<MotionMatchingCharacterFrame>
+  TickImpl(runtime::CharacterState &state, math::Quaternion *orientation, const PoseQuery &query,
+           std::uint64_t tick, double seconds, double yaw, const runtime::PhysicsWorld &physics,
+           const runtime::CharacterController &controller, bool ground_ready,
+           runtime::SimulationVector external_velocity);
   std::unique_ptr<MotionMatchingRuntime> playback_;
   runtime::StandardCharacterMotor motor_;
   std::optional<MotionMatchingFrame> visible_;

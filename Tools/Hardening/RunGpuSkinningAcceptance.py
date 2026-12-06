@@ -189,12 +189,13 @@ def run(args):
             command = next(test['command'] for test in registry['tests'] if test['name'] == name)
             binary = Path(command[0]).resolve(strict=True)
             binaries[name] = dict(name=binary.name, sha256=digest(binary))
-    require(len(cpu_proofs) == 18 and len(binaries) == 9, 'incomplete CPU animation runtime registry')
+    require(len(cpu_proofs) == 20 and len(binaries) == 10, 'incomplete CPU animation runtime registry')
     cpu_animation_runtime = dict(proofs=cpu_proofs, binaries=binaries,
         native_cpu_executed=True, character_cpu_executed=True,
         allocation_faults_accepted=False, physical_accepted=False, full_m8_accepted=False,
         features={name:cache[name] for name in ['NEXORA_ENABLE_ANIMATION_V2',
-            'NEXORA_ENABLE_ANIMATION_RUNTIME_BRIDGE', 'NEXORA_ENABLE_GAMEPLAY_SIMULATION']},
+            'NEXORA_ENABLE_ANIMATION_RUNTIME_BRIDGE', 'NEXORA_ENABLE_GAMEPLAY_SIMULATION',
+            'NEXORA_ENABLE_MOTION_MATCHING_RUNTIME_BRIDGE']},
         compiler=cpu_compiler_identity(build, cache),
         source_sha256={path:digest(ROOT / path) for path in cpu_recipe['source_files']})
     (output / 'cpu-animation-registry.json').write_text(json.dumps(registry, indent=2) + '\n')
