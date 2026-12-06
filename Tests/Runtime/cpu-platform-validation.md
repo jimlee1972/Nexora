@@ -1,6 +1,11 @@
 # Hosted CPU animation Runtime validation
 
-Status: implementation/static preparation complete; manual compiled/native cloud acceptance pending.
+Status: ✅ Linux/Windows/macOS CPU model/process acceptance passed at `e309b5ed4aa200803264149a5d97d145440e15ad` in
+[manual Action 47676011714](https://github.com/jimlee1972/Nexora/actions/runs/47676011714):1556required executions(1194regular+362focused), no selected skips/failures/errors.
+Ten ZIP/source/recipes/jobs/JUnit/raw logs/SDK/new-retained exact proofs and actual compiler
+metadata/identities independently checked in [receipt](../../Tests/Hardening/cpu-platform-native-acceptance-2026-12-06.json),432canonical71domain hashes,
+five source controls. Six focused CPU profiles passed18cases each; allocation-fault acceptance
+remains Linux-only. Physical and full V2-M8/parent gates stay open.
 
 The focused manual GPU reference workflow previously disabled Gameplay Simulation, stripping the
 AnimationIntegration consumer. It now explicitly enables both features and builds nine existing
@@ -20,7 +25,7 @@ is required for these CPU cases; existing software GPU/offline Metal cases retai
 | StateWorld | Transactional root World publication, actual root/child affine and sibling metadata |
 
 Each producer contributes its existing model and independent separate-process case:18per profile,
-108new executions over six profiles. Expected total1556=1194regular+362focused; focused native
+108new executions over six profiles. Accepted total1556=1194regular+362focused; focused native
 70per Linux/Windows link profile, offline-Metal41per macOS link profile. All previous52/23focused
 cases, regular Linux392client/205headless per link, limit/allocation sweeps and eight stripping
 graphs remain required. New profiles never run a fake allocation limit case or relabel skipped
@@ -29,10 +34,10 @@ allocations. Non-Linux allocation-fault acceptance remains open.
 
 The collector requires exact no-skip JUnit/registry/proof sets,71CPU domain source hashes, actual
 configured C++ compiler ID/version and version probe/driver hash, and nine native producer hashes.
-The receipt must retain all ten source-bound artifacts/recipes/jobs/JUnit/raw logs/SDK/old proofs,
+The source-bound receipt retains all ten source-bound artifacts/recipes/jobs/JUnit/raw logs/SDK/old proofs,
 new native CPU proofs and canonical LF or documented Windows checkout hashes. No local configure,
-compiler, CTest, fixture generation or packaging. After actual acceptance, update four contracts
-and paired roadmaps, then audit original logs at the final documentation head before docs merge.
+compiler, CTest, fixture generation or packaging. Four contracts and paired roadmaps record this
+acceptance; read-only audits inspect original logs at the final documentation head before merge.
 
 Process models use their existing bounded zero visual blends; native controls separately cover
 active history/interruption/additive paths. Root World publication is root-only, externally
@@ -52,7 +57,7 @@ The exact existing [PR988](https://github.com/jimlee1972/Nexora/pull/988) Gamepl
 split (source16aac112, header SHA256 c3720f005fcd28bb32275ed38134d66d8c8a2ad4b56b91c0435b865348db4690)
 is integrated for the actual Windows DLL build. Types/expressions/export/all other header bytes
 remain exact; its original Beads claim/PR is untouched. The diagnostic run is not acceptance;
-full corrected-source cloud regression and independent artifact verification remain required.
+the full corrected-source cloud regression and independent artifact verification passed.
 
 
 The corrected a3b29af7/run47674789640 passed both macOS profiles and Windows Monolithic, then
@@ -60,13 +65,14 @@ Windows Modular reached actual Runtime DLL linking and exposed two unavailable a
 symbols with Asset Pipeline OFF. Move only the unchanged AssetUuidHash and ResidentKeyHash
 function bodies from optional AssetPipeline.cpp to always-built Runtime.cpp. The two source
 bodies/hash results, public declarations/layouts, all remaining file bytes and stripped asset
-feature are preserved. No asset I/O, new source/module or dependency is enabled. The full next
-source must rerun all1556executions; this diagnostic remains a failed run, not acceptance.
+feature are preserved. No asset I/O, new source/module or dependency is enabled. The final corrected
+source passed all1556executions; this diagnostic remains a failed run, not acceptance.
 
 
 The next e2804cd6/run47675445744 links the actual asset-stripped Windows Runtime DLL, then
 MSVC diagnoses C2487 in the exported AuthoredCharacterStateMachine constant group. Split the
 four static constexpr size_t declarations individually, preserving values64/64/256/8, class
 export and every other header byte. Audit all Animation/AnimationIntegration static constexpr
-statements: this was the sole remaining comma-separated declaration. Keep the diagnostic and
-require the complete final-head matrix; never suppress C2487 or /W4 /WX.
+statements found this sole remaining comma-separated declaration. All three diagnostic failures
+are retained; the final source/run at the top passed the complete matrix without suppressing
+C2487, /W4 /WX, test oracles or publication guarantees.

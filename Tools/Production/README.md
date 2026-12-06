@@ -1462,18 +1462,24 @@ uses independent scalar graph/raw NPS1/matrix/motor/palette/World references. Mo
 active interruption/additive history, streaming holds, zero transitions, actual collision and
 publication ownership; process scenarios retain their documented visual-blend limits.
 
-[CPU platform validation](../../Tests/Runtime/cpu-platform-validation.md) awaits manual cloud
-acceptance:108additional executions across six focused profiles,1556total(1194regular+362focused).
-All earlier52native/23offline-Metal cases and regular Linux limit/allocation sweeps remain required.
-Executable operator-new injection does not establish DLL/dylib allocation interception on other
-platforms, so these18cases do not certify non-Linux allocation faults. Exact proof maps,71domain
-source hashes, configured/actual C++ compiler identity and native producer hashes are retained.
-Portable publication constructs owning optional results before the final actor/World gate, then
-uses statically nothrow optional moves/frame assignment. Public API/layout/ownership/error guarantees
-remain unchanged; no local configure/compiler/native
-execution. Non-Linux fault injection, physical performance, production graph/cook/catalogs,
-nonroot World publication, GPU authority/full V2-M8 and broad parent acceptance remain open.
-
-Two unchanged asset-key hash bodies now live in always-built Runtime.cpp, so the existing
-GameWorld containers also link in a Windows Runtime DLL with Asset Pipeline stripped.
-The optional asset implementation remains stripped; no resource I/O or new dependency is added.
+[CPU platform validation](../../Tests/Runtime/cpu-platform-validation.md) passed ✅1556 required
+executions at `e309b5ed` in [manual Action 47676011714](https://github.com/jimlee1972/Nexora/actions/runs/47676011714):1194regular+362focused,
+zero selected skips/failures/errors. All six Linux/Windows/macOS Modular/Monolithic focused profiles
+passed18new CPU model/independent-process cases(108additionalexecutions), alongside every earlier
+native software GPU/offline Apple Metal gate. Regular Linux limit/allocation sweeps/whole graph-
+Scene rollback/same-tick retry and eight stripping graphs remain accepted. Exact18CPU proof maps,
+71domain/432canonical source hashes, native registry, actual C++ compiler metadata/probe/driver
+identity, nine producer identities and all ten ZIP/source/recipes/jobs/JUnit/logs/SDK/new-retained
+proofs/shared compiler evidence independently verified in [receipt](../../Tests/Hardening/cpu-platform-native-acceptance-2026-12-06.json). Compiler/producer
+hashes are measured runner identities, not a fully pinned or independently rebuilt toolchain.
+Three diagnostic runs47673899966/47674789640/47675445744 are retained; final corrected-head
+acceptance passed. Portability
+prepares owning optional results before final actor/World gates, then only statically nothrow
+optional moves/frame assignment; no extra graph Clone/World copy or changed public layouts/APIs.
+Four unchanged state-machine constexpr limits use individual MSVC-safe declarations.
+Exact existing PR988 GameplayAudio declaration split is attributed; its original claim stays open.
+Two unchanged asset-key hash bodies move to always-built Runtime source, allowing the actual
+Windows DLL to link with Asset Pipeline OFF; no optional asset implementation/resource I/O enabled.
+No local configure/compiler/codegen/native execution. NonLinux allocation-fault interception,
+physical performance, production graph/cook/catalogs, nonroot World publication, GPU authority/
+full V2-M8 and broad parent remain open.
