@@ -8415,17 +8415,27 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > failure contracts remain; no automatic resubmission or durable cross-crash exactly-once claim.
 > Codegen/ReliableEvent authorization/World hosting/durable/physical/production/full replication open.
 
-> **Generated typed replication codecs — cloud acceptance pending:**
-> Existing actual Clang metadata plus explicit stable-ID bindings generate compiled C++20 state/event
-> Schema/Policies/direct-member adapters for public aggregate int64/uint64/byte vectors. Bounded exact
-> keys/types/retired IDs/tokens/include paths/policies/quantization validate before one-file atomic
-> output; normalized ordering/digests avoid absolute path/time drift. Owning unknown fields and
-> per-ID optional absence survive typed/wire round trips, including real ACK-baseline privacy/initial
-> absence. Wire schema ID/version/hash, byte/count/range/padding and allocation rollback remain strict.
-> [Validation](../../Tests/Network/generated-replication-validation.md) awaits manual evidence.
-> Expected1156 executions(902 regular+254 focused),344 canonical hashes/142 domain inputs/five
-> controls; actual Clang/header compile/determinism/invalid-manifest/atomic-failure,768 independent
-> Python wire/hash rows and real generated UDP/DTLS reliable events/two OS peers/commit-reset barriers/
-> loss/queue/MTU. Capture selected Clang driver/header/reflection hashes, not full toolchain pinning.
-> No runtime reflection member traversal/new dependencies/C ABI/existing wire changes; full type/
-> attribute/PredictionState/RPC/migration/World hosting/physical/production/full replication remain open.
+> **✅ Generated typed replication codecs — four Linux profiles accepted:**
+> Existing real Clang canonical metadata plus explicit stable-ID bindings emit compiled C++20
+> Schema/Policies/FieldIDs/Kind/ContractHash and direct-member state/event adapters for supported
+> public aggregates. Immutable numeric schema tables replace runtime reflection member traversal.
+> Exact bounded keys/types/live-retired IDs/tokens/include paths/policies/quantization validate before
+> deterministic one-file atomic output; versioned normalized contracts avoid absolute path/order/time
+> drift. Compiler asserts supported nonstatic addressable member types and nothrow aggregate moves.
+> Owning unknown values/per-ID optional absence/raw signed-unsigned64/quantization/required fields
+> survive typed/wire round trips and actual ACK-baseline privacy/initial absence. Exact wire schema,
+> quotas/aliases/full four-entry-point allocation rollback preserve outputs. ContractHash is host
+> metadata, not wire/auth/automatic negotiation; schema migration/agreement remain explicit.
+> [Validation](../../Tests/Network/generated-replication-validation.md) passed1156 required executions at
+> `65a7bf0d` in [manual Action 47605135823](https://github.com/jimlee1972/Nexora/actions/runs/47605135823) (902 regular+254 focused), zero selected skips/failures/errors.
+> Native process matched768 independent Python FNV/PRSN/presence/unknown rows; real renamed-source/
+> reordered-spec output, unsafe/invalid/retired manifest/JSON and actual atomic replacement faults
+> passed. Actual generated UDP/DTLS reliable events/two OS peers passed independent full source+typed
+> reconstruction/commit-reset barriers/old epoch/loss/queue/MTU/fresh stdin PSK. Ten ZIPs/JUnit/SDK/
+> all retained-new proofs and344 canonical hashes(142 inputs), five controls independently checked
+> in the [receipt](../../Tests/Hardening/generated-replication-native-acceptance-2026-12-06.json). Actual selected Clang driver/header/reflection hashes retained and
+> matched to source/JUnit/artifacts; not full toolchain pinning. Eight14-source/Core-only/stripping/
+> no-reverse graphs unchanged; native Linux fixtures only, focused Windows/macOS scopes separate.
+> Initial diagnostic47604654415 failed generated guard indentation under unchanged -Werror; braced
+> output fixes it and that run is excluded. No dependency/C ABI/existing wire change. Broader type/
+> attribute/PredictionState/RPC/migration/World hosting/physical/production/full replication open.

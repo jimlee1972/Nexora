@@ -3493,14 +3493,22 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 有界過期／失敗契約，無自動重送或跨崩潰持久Exactly-once宣稱。Codegen／ReliableEvent授權／World
 > 主機／持久恢復／實機／正式環境／完整複製仍開放。
 
-> **產生式型別複製編解碼器 — 待雲端驗收：**
-> 既有實際Clang中繼資料與明確固定ID綁定，產生並編譯C++20公開aggregate的int64／uint64／位元組
-> 向量Schema／Policies／直接成員編解碼器。精確key／型別／退役ID／Token／include路徑／政策／量化
-> 驗證後才單檔原子發布；排序與契約雜湊不受絕對路徑／時間影響。自有未知欄位與逐ID optional缺席
-> 往返保留，包含實際ACK基準的隱私與Initial缺席；wire精確Schema-ID-Version-Hash／位元組數量／
-> 範圍／padding／配置失敗回滾。[驗證](../../Tests/Network/generated-replication-validation.md)待手動證據；
-> 預期1156次執行（902一般＋254Focused）、344個標準雜湊／142項此範圍輸入／五項控制。涵蓋實際Clang
-> 與標頭編譯／順序一致／畸形綁定／原子發布失敗、768筆獨立Python wire雜湊參考及實際產生式UDP／DTLS
-> 可靠事件／兩OS程序／提交與重設屏障／遺失／佇列／MTU。保留Clang驅動／標頭／反射雜湊，不宣稱完整
-> toolchain鎖定；無執行期反射成員走訪／新增相依／C ABI／既有wire變更。完整型別／屬性／PredictionState／
-> RPC／遷移／World主機／實機／正式環境／完整複製仍開放。
+> **✅ 產生式型別複製編解碼器 — 四組Linux已驗收：**
+> 實際Clang標準中繼資料與明確固定ID綁定，產生並編譯C++20 Schema／Policies／FieldIDs／Kind／
+> ContractHash及公開aggregate直接成員state／event編解碼器；使用不可變數字Schema表，無執行期
+> 反射成員走訪。有界精確keys／型別／有效與退役ID／Token／include路徑／政策／量化驗證後，才排序
+> 並單檔原子發布；版本化契約不受絕對路徑／順序／時間影響，編譯器確認非static可定址成員與精確型別／
+> 無例外aggregate移動。自有未知值／逐ID optional缺席／signed與unsigned64／量化／必要欄位可往返，
+> 實際ACK政策保留隱私與Initial缺席；精確wire Schema／配額／別名／四入口完整配置回滾保護輸出。
+> ContractHash屬主機中繼資料，無wire／認證／自動協商；版本遷移與契約一致仍明確處理。
+> [驗證](../../Tests/Network/generated-replication-validation.md)於 `65a7bf0d` 手動
+> [Action 47605135823](https://github.com/jimlee1972/Nexora/actions/runs/47605135823) 通過1156次必要執行（902一般＋254Focused），必要案例零跳過／失敗／錯誤。
+> 原生程序符合768筆獨立Python FNV／PRSN／缺席／未知欄位參考；實際搬移來源與重排規格一致、
+> 危險／畸形／退役綁定與JSON拒絕、真實原子替換失敗保留舊輸出。實際產生式UDP／DTLS可靠事件／
+> 兩OS程序通過完整獨立來源與型別重建／提交與重設屏障／舊Epoch／遺失／佇列／MTU／新鮮stdin PSK。
+> 十份ZIP／JUnit／SDK／所有既有與新增proof及344個標準雜湊（142項輸入）／五項控制已獨立核對
+> 於[收據](../../Tests/Hardening/generated-replication-native-acceptance-2026-12-06.json)，並將實際Clang驅動／標頭／反射雜湊對上來源／JUnit／產物；不宣稱完整toolchain鎖定。
+> 每組八項14來源／Core-only／剝除／無反向相依圖不變；參考測試僅原生Linux，Windows／macOS Focused分開。
+> 初始診斷47604654415在既有-Werror下有產生guard縮排錯誤，以明確大括號修正且該次不納入驗收。
+> 無新增相依／C ABI／既有wire變更；完整型別／屬性／PredictionState／RPC／遷移／World主機／實機／
+> 正式環境／完整複製仍開放。

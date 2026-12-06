@@ -1,8 +1,14 @@
 # Generated typed replication validation
 
-Status: implementation/static checks complete; compiled/native cloud acceptance pending.
+Status: ✅ Accepted at `65a7bf0d340810ddcc70e3d2318a6f32c669b1da` in
+[manual Action 47605135823](https://github.com/jimlee1972/Nexora/actions/runs/47605135823):902 regular+254 focused=1156 required executions,
+zero selected skips/failures/errors. All four Linux profiles passed all seven generated codec cases
+plus retained legacy cases. Ten ZIP/JUnit/SDK/Clang/header/reflection/source/proof identities,
+344 canonical hashes/142 domain inputs/five controls independently checked in the
+[source-bound receipt](../../Tests/Hardening/generated-replication-native-acceptance-2026-12-06.json). No local generation/compiler/native execution.
+Physical/production/full replication remain open.
 
-Seven new cases run in all four Linux regular profiles. Expected1156 required executions:
+Seven new cases run in all four Linux regular profiles. Accepted1156 required executions:
 902 regular(302 client/149 headless per link mode)+254 focused. Retained eight14-source/Core-only/
 stripping/no-reverse graphs and all prior exact proofs remain required. Focused Windows/macOS scopes
 remain separate. No local configure/compiler/codegen/native execution; only static checks locally.
@@ -25,7 +31,7 @@ remain separate. No local configure/compiler/codegen/native execution; only stat
   old complete event/commit epoch refusal, actual source ACKs/loss/queue pressure/MTU. Two OS peers
   use fresh stdin PSK and bounded startup/global40s execution; no fixture cache substitutes codecs.
 
-Collector must reject missing proofs/selected skips/failures/errors. Independent verification binds
+Collector rejected missing proofs/selected skips/failures/errors. Independent verification bound
 ten ZIP metadata digests/source/recipe/jobs/JUnit/logs/OpenSSL+Clang driver/generated header/reflection
 witnesses/all retained-new proofs,344 canonical source hashes/142 generator inputs plus five
 acceptance controls. Final documentation requires three sequential read-only audits.
