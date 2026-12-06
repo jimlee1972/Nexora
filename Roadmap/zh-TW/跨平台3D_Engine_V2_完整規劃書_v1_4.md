@@ -8523,12 +8523,17 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 無本機Configure編譯Codegen原生執行，無SDK模組相依穩定C ABI NPS1佈局變更；須外部序列化，
 > 不保證並行原子記憶體。SE3角向物理Graph Cook GPU非Linux實機正式環境完整V2-M8與父任務仍開放。
 
-> **編排動畫旋轉根運動 — 待雲端驗收：**
-> 明確TickOriented將None／獨立曲線／壓縮根旋轉來源接入既有選片重播Marker進場事件中斷與Additive，
-> 只消耗新選片實際區間Local-right旋轉一次，視覺歷史前剝除根旋轉；平移仍由明確Yaw與Motor碰撞決定。
-> 零時間Bootstrap固定播放入口類型，Seek Reset Bind保留Tick Fence後須新零樣本。Hold零時間朝向位元
-> 不變，無排隊選片或牆鐘追補；可配置暫存Owner Actor朝向事件Palette Layer，配額數值配置失敗全回滾。
-> [驗證](../../Tests/Runtime/authored-rotation-validation.md)待1436次手動執行（1182一般＋254Focused）：
-> 2048實際Motor World回放、完整Bind Tick配置掃描與1024獨立矩陣原始NPS1事件情境9216觀測；420標準
-> 45領域雜湊五來源控制與全部舊證據，Headless僅相依圖。C++ Clip Frame消費端須重編；穩定C ABI NPS1
-> Animation數學模組圖不變。非Linux此入口實機正式環境自動Graph Cook GPU完整V2-M8與父任務仍開放。
+> **✅ 編排動畫旋轉根運動 — Linux Client已驗收：**
+> 明確TickOriented把自有None獨立曲線壓縮根旋轉接入新選片實際區間、重播Marker進場事件中斷與
+> Additive；視覺歷史前根旋轉固定Identity，平移Yaw與Motor碰撞仍獨立。零Bootstrap固定入口風格，
+> Seek Reset Bind保留Tick Fence後須新零樣本。Hold零時間朝向位元舊選片時鐘不變無追補，非循環
+> 端點只消耗一次。可配置暫存Owner Actor朝向事件Palette Layer，拒絕失敗全狀態重試。
+> [驗證](../../Tests/Runtime/authored-rotation-validation.md)於 `9e526538` 的
+> [手動Action 47662719009](https://github.com/jimlee1972/Nexora/actions/runs/47662719009)通過1436次（1182一般＋254Focused），零必要跳過失敗錯誤；2048實際
+> 壓縮獨立來源Motor World循環端點中斷Clone Hold零時間Marker Additive碰撞Scale回放，4096Frame
+> 單位風格配額Motor檢查完整Bind Tick配置掃描。1024編譯情境9216觀測吻合獨立矩陣內插整數冪非單位
+> 來源起點原始NPS1事件枚舉明確Yaw平移完整Palette含Scale實際World。十ZIP來源Recipe工作JUnit
+> 日誌SDK精確證據共享編譯器身分420標準45領域雜湊五控制於[收據](../../Tests/Hardening/authored-rotation-native-acceptance-2026-12-06.json)核實。保留全部舊證據
+> Animation9來源Foundation-only Bridge3八剝除圖；Headless僅相依圖。無本機Configure編譯Codegen
+> 原生執行；C++ Clip Frame消費端須重編，穩定C ABI NPS1 Animation數學模組圖不變。非Linux此入口
+> 實機正式環境自動Graph Cook GPU完整V2-M8與父任務仍開放。

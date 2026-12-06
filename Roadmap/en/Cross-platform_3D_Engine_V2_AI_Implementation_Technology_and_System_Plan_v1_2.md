@@ -4043,16 +4043,22 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > concurrent atomic-memory promise. SE3/angular physics/graph-cook/GPU/nonLinux/physical/production/
 > full V2-M8 and parent remain open.
 
-> **Authored rotation playback — cloud acceptance pending:**
-> Explicit TickOriented adds owned None/separate/compressed catalog rotation sources to existing
-> selection/restart/marker entry/events/visual interruption/additive playback. Consumes only the
-> incoming accepted local-right interval once, strips root rotation before visible history,
-> preserves explicit yaw translation/motor collision authority. Style fixed after zero bootstrap;
-> Seek/Reset/Bind retain tick fence and reopen it only with a new zero sample. Holds/zero exact
-> quaternion/no queued selection/no catch-up. Allocating staged owner/actor/quaternion/events/
-> palettes/layers keeps whole state on quota/math/allocation refusal. [Validation](../../Tests/Runtime/authored-rotation-validation.md)
-> awaits1436manual executions(1182regular+254focused):2048actual motor/World replays, full Bind/Tick
-> fault sweeps and1024independent matrix/raw-NPS1/event scenarios9216observations.420canonical45domain
-> hashes/five controls/all prior proofs; headless graph only. C++ clip/frame consumers rebuild;
+> **✅ Authored rotation playback — Linux clients accepted:**
+> Explicit TickOriented consumes owned None/separate/compressed catalog rotation through selected
+> incoming clip intervals/restart/marker entry/events/visual interruption/additive playback. Root
+> rotation strips to identity before pose history; explicit yaw translation/motor collision stays
+> independent. Style fixed after zero bootstrap until Seek/Reset/Bind; tick fence survives. Holds/
+> zero preserve quaternion bits, old selection/clock and no catch-up; nonloop endpoint applies once.
+> Staged owner/actor/quaternion/events/palettes/layers may allocate, whole-state retry on refusal.
+> [Validation](../../Tests/Runtime/authored-rotation-validation.md) at `9e526538` passed1436
+> executions in [manual Action 47662719009](https://github.com/jimlee1972/Nexora/actions/runs/47662719009)(1182regular+254focused), zero selected skips/failures/
+> errors.2048actual compressed/separate motor/World replays, loops/endpoint/interruption/clones/
+> hold/zero/marker/additive/collision/scales;4096frame bound/unit/style/quota/motor guards/full Bind/
+> Tick fault sweeps.1024compiled scenarios9216observations match independent matrix interpolation/
+> integer powers/nonidentity origin/raw NPS1/event enumeration/explicit-yaw positions/full palettes/
+> actual scaled World. Ten ZIP/source/recipes/jobs/JUnit/logs/SDK/exact proofs/shared compiler
+> identities/420canonical45domain hashes/five controls verified in [receipt](../../Tests/Hardening/authored-rotation-native-acceptance-2026-12-06.json). All old
+> proofs/Animation9Foundation-only sources/bridge3/eight stripping graphs retained; headless graph
+> only. No local configure/compiler/codegen/native execution. C++ clip/frame consumers rebuild;
 > stable C ABI/NPS1/Animation math/module graph unchanged. NonLinux oriented/physical/production/
 > automatic graph-cook/GPU/full V2-M8 and parent remain open.

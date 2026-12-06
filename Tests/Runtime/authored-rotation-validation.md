@@ -1,8 +1,13 @@
 # Authored rotation playback validation
 
-Status: implementation/static checks complete; manual compiled/native cloud acceptance pending.
+Status: ✅ Linux clients accepted at `9e5265384bfeed048d5679b21adf4ebb980b3e63` in
+[manual Action 47662719009](https://github.com/jimlee1972/Nexora/actions/runs/47662719009):1182regular+254focused=1436required executions,
+zero selected skips/failures/errors. Ten ZIP/source/recipes/jobs/JUnit/logs/SDK/new-retained exact
+proofs/shared compiler identities/420canonical45domain hashes/five source controls independently
+verified in [source-bound receipt](../../Tests/Hardening/authored-rotation-native-acceptance-2026-12-06.json). Headless graph/stripping only; physical and full
+V2-M8 acceptance remain open.
 
-Three new cases/both Linux client link modes. Expected1436required executions:
+Three new cases/both Linux client link modes. Accepted1436required executions:
 1182regular(386client/205headless per link)+254focused; zero selected skips/failures/errors.
 420canonical45domain hashes/five controls. Headless graph/stripping only; all prior proofs/
 Animation9Foundation-only sources/bridge3/eight graphs/C ABI/NPS1/modules retained.
@@ -20,7 +25,7 @@ Animation9Foundation-only sources/bridge3/eight graphs/C ABI/NPS1/modules retain
   palettes and complete scaled actual World matrices. No production quaternion products imported.
 
 Ten ZIP/source/recipe/jobs/JUnit/logs/SDK/new-retained exact proofs/shared compiler identities and
-420canonical45domain hashes/five source controls require independent verification before source
+420canonical45domain hashes/five source controls passed independent verification before source
 merge; receipt/contracts/paired roadmaps then three read-only final-document-head audits.
 No local configure/compiler/codegen/native execution. TickOriented is allocating caller-thread
 composition and does not mutate World. Translation yaw is explicit and independent of quaternion;
