@@ -723,14 +723,31 @@ No callback/function-pointer serialization/World write/implicit IO/workers/autom
 request-reply/timeouts/persistence/durable exactly-once. Existing Network14 Core-only/eight stripping/
 no-reverse graphs/dependencies/C ABI/NRE1-PRSN-NRC1 unchanged. Generated output is not committed.
 
-[Generated RPC validation](../../Tests/Network/generated-rpc-validation.md) awaits manual cloud evidence:
-seven cases/all4nativeLinux,1338 required executions(1084regular+254focused),389 canonical hashes/
-194 domain inputs/five controls. Actual Clang-generated registry/header and both native consumers,
-independent complete typed-contract/schema/registry literals,512 explicitly handled duplex calls,
-source/incoming binding and identity guards/noalloc refusal/owning outputs/two allocation sweeps,
-64methods1024fields/manifest mutations/version-options migrations/determinism/four legacy headers/
-atomic publication,768 independent Python nested RPC/FNV/PRSN/NRE1/NRC1/full typed parameter+ACK rows,
-actual UDP-DTLS/two OS peers/owner denial-trusted retry/loss-pressure-MTU/commit-reset-ready barriers
-required. No local configure/compiler/codegen/native execution. Native fixture scope Linux; focused
-Windows/macOS separate. Full function AST/attribute discovery/automatic effect binding/request-reply/
+[Generated RPC validation](../../Tests/Network/generated-rpc-validation.md) passed ✅1338 required executions at `b882d014` in
+[manual Action 47630951650](https://github.com/jimlee1972/Nexora/actions/runs/47630951650):1084 regular+254 focused, zero selected skips/failures/errors.
+All4nativeLinux actual Clang generated the registry/typed wrappers and codecs compiled into both
+consumers, including methods named RpcCall/std with fully qualified runtime/standard types; actual
+driver/version/bytes/hash/header/reflection/fixture/binding witnesses independently
+verified, shared compiler/reflection/fixture identities match retained GeneratedText. Four prior
+accepted generated headers reproduced byte-for-byte. Independent literal complete typed-contract/
+schema/registry references,512 duplex explicitly handled calls/generated Prepare-Decode/real channels/
+full nested wire/exact ACK/owner denial-trusted retry/owning noalloc Take/two event codecs/exact empty
+UTF8/old owning call refusal after fresh epoch passed. Full identity/descriptor noalloc refusals,
+source UTF8/capacity/canonical Boolean semantics, both actual allocation sweeps with different prior
+sentinel outputs/whole stream-channel unchanged/exact retry and no implicit queue/direction gate
+passed. Actual codegen64methods1024fields bounds/rejected65methods1088fields/exact manifest/scalars/
+unsafe collisions, independent canonical SHA-256 typed contracts/version-options migration beyond
+same Bytes schema, reordered methods-bindings-metadata/renamed source/determinism/atomic publication
+faults/bounded JSON passed. Separate compiled process matched768 independent Python complete typed-
+contract/FNV/schema/registry/nested PRSN/NRE1/NRC1/full parameter+ACK rows, multiple methods/two roles/
+full unsigned identities-target generations/large-empty-opaque and actual generated typed wrappers.
+Actual UDP/DTLS/two OS peers passed full independent owning call/registry-method-target-param/typed
+values, real ownership refusal+retry/duplex50,000-byte-empty/application commit-reset-ready barriers/
+old epochs/owning/actual ACK/loss-pressure-MTU/fresh private stdin PSK. Ten ZIP/source/recipe/jobs/
+JUnit/logs/SDK/retained-new proofs and389 canonical hashes(194 inputs)/five source controls verified
+in the [source-bound receipt](../../Tests/Hardening/generated-rpc-native-acceptance-2026-12-06.json). Network14 Core-only/eight stripping/no-reverse/dependencies/
+C ABI/NRE1-PRSN-NRC1 unchanged. No local configure/compiler/codegen/native execution. Native fixtures
+Linux only; focused Windows/macOS separate. Host explicitly owns auth/routing/current ownership-
+generation/effects/Commit/schema-version agreement/fresh coordinated epochs. No callback/implicit
+queue/effects/ACK. Full function AST/attribute discovery/automatic effect binding/request-reply/
 unreliable-timeout/rate hosting/non-Linux/physical/production/full RPC-replication remain open.

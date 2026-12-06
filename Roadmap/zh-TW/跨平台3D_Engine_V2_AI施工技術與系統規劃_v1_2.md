@@ -3618,13 +3618,23 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 效果IO；完整方法函式Codegen／請求回覆／不可靠逾時／速率Hosting／非Linux／實機／正式環境／完整RPC
 > 複製仍開放。
 
-> **RPC型別綁定產生 — 待雲端驗收：**
-> 明確可選rpc_registry設定從實際Clang事件Codec產生有界排序不可變方法表及直接型別Prepare／Decode。
-> 完整正規化Codec／相對標頭與明確版本經SHA-256取前8位元組小端序一致性契約，涵蓋一般Bytes Schema雜湊
-> 以外的語意選項；完整描述／目前Epoch Registry ID目標檢查、擁有暫存與強輸出保證，無隱含佇列／效果／
-> 回呼／ACK。未啟用時舊產生標頭不變，主機負責認證／目前世代擁有權／效果Commit與協調新Epoch。
-> [驗證](../../Tests/Network/generated-rpc-validation.md)須1338次（1084一般＋254Focused）、389標準雜湊／
-> 194輸入／五控制：四組Linux實際編譯方法表／512次雙向處理／768筆獨立Python巢狀完整封包ACK／
-> 64方法1024欄位設定／識別語意拒絕／配置回滾／版本選項／決定性／四份舊標頭／原子輸出／實際UDP與
-> DTLS兩OS程序。無本機Configure／編譯／Codegen／原生執行；完整方法函式AST標記探索／請求回覆／
-> 速率Hosting／非Linux／實機／正式環境／完整RPC複製仍開放。
+> **✅ RPC型別綁定產生 — 四組Linux已驗收：**
+> 明確可選rpc_registry從實際Clang事件Codec產生有界排序不可變方法表與直接型別Prepare／Decode；
+> 完整正規化Codec／相對標頭／明確版本經SHA-256取前8位元組小端序型別一致性契約，涵蓋Bytes Schema
+> 雜湊以外語意選項。完整描述及目前Epoch Registry ID方法目標檢查／擁有暫存強輸出，無隱含佇列認證
+> 效果回呼ACK；主機仍須明確處理目前世代擁有權／效果Commit／協調新Epoch。未啟用模型及四份舊實際
+> 編譯產生標頭位元組不變。[驗證](../../Tests/Network/generated-rpc-validation.md)於 `b882d014` 手動
+> [Action 47630951650](https://github.com/jimlee1972/Nexora/actions/runs/47630951650) 通過1338次必要執行（1084一般＋254Focused），必要案例零跳過／失敗／錯誤。
+> 四組Linux實際編譯方法表型別消費者（含RpcCall與std名稱遮蔽）／獨立型別契約Schema Registry參考／
+> 512次雙向明確處理／真實
+> 巢狀封包精確ACK／擁有權拒絕原樣重試／無配置Take／兩事件Codec空UTF8／自有舊呼叫拒絕／識別描述
+> 檢查／標準Boolean與UTF8容量／兩項配置路徑不同舊輸出／完整Stream Channel回滾重試／無隱含佇列
+> 方向門檻；實際Codegen64方法1024欄位／嚴格設定突變／同Bytes Schema以外版本選項契約變更／決定性
+> 改名來源／四份舊標頭／原子輸出、768筆獨立Python型別契約FNV Schema Registry巢狀PRSN NRE1 NRC1
+> 完整參數ACK，及實際UDP DTLS兩OS程序通過完整Registry方法目標參數型別值／擁有權拒絕重試／雙向
+> 50,000位元組與空內容／提交重設就緒屏障／舊Epoch自有狀態精確ACK／遺失壓力MTU／新鮮私有stdin PSK。
+> 十份ZIP來源配方Jobs JUnit Logs SDK既有新增proof／實際Clang身分與389標準雜湊（194輸入）五控制
+> 已獨立核對於[收據](../../Tests/Hardening/generated-rpc-native-acceptance-2026-12-06.json)；共用編譯器反射來源身分與GeneratedText一致。原生案例僅Linux，
+> Windows macOS Focused分開。Network14來源Core-only八剝除無反向相依／模組依賴C ABI舊格式不變，
+> 無本機Configure／編譯／Codegen／原生執行。完整函式AST標記探索／自動效果綁定／請求回覆／不可靠
+> 逾時／速率Hosting／非Linux／實機／正式環境／完整RPC複製仍開放。
