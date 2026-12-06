@@ -56,16 +56,16 @@ void Policy(unsigned viewer) {
     Snapshot snapshot;
     Require(AvatarCodec::Encode(value, snapshot) == GeneratedCodecResult::None,
             "actual bool/UTF8 policy source");
-    Require(sender.Submit({1, n + 1, {{{7, 1}, snapshot.fields, {}}}}, owners).status ==
-                    SnapshotSubmitResult::Accepted &&
+    const EntityViewFrame frame{1, n + 1, {{{7, 1}, snapshot.fields, {}}}};
+    Require(sender.Submit(frame, owners).status == SnapshotSubmitResult::Accepted &&
                 receiver.Consume(p.Transfer()) == SnapshotConsumeResult::SnapshotReady &&
                 receiver.PumpViews() == EntityViewPumpResult::Published,
             "actual scoped generated view");
     const auto event = receiver.TakeEvent();
     Require(event && event->view.entities.size() == 1, "owning typed view");
     AvatarCodec::Value decoded;
-    Require(AvatarCodec::Decode({n + 1, event->view.entities[0].fields, {}}, decoded) ==
-                    GeneratedCodecResult::None &&
+    const Snapshot scoped{n + 1, event->view.entities[0].fields, {}};
+    Require(AvatarCodec::Decode(scoped, decoded) == GeneratedCodecResult::None &&
                 decoded.value.active == value.value.active &&
                 decoded.present == std::array<bool, 4>{true, viewer == 7, false, true} &&
                 decoded.value.private_label == (viewer == 7 ? value.value.private_label : "") &&
