@@ -3444,10 +3444,17 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > （118筆擁有者輸入）、五筆控制與OpenSSL身分已獨立核對。Focused Windows／macOS範圍分列，線格式／相依
 > 不變；Host負責認證／IO／時鐘／遷移。多Client／產生器／可靠事件／World託管／實機／正式環境／完整複製仍開放。
 
-> **有界公平多接收者實體視圖排程 — 待雲端驗收：**
-> 呼叫端驅動排程器保存1..64個不同Peer政策擁有者的有界已篩選來源／所有權。每次Pump只嘗試一個目標，
-> 反壓輪替、有限重試、擁有式事件反壓、取消與單調Cycle明確；先完成來源配置，再發布工作，Peer Submit後
-> 只剩無例外計費／事件／移除。先前成功准入不回復。[驗證](../../Tests/Network/entity-view-fanout-validation.md)
-> 待四組Linux、獨立排程／計費／重試／Epoch程序參考與真實UDP／DTLS／雙Client／三OS程序。
-> Host負責Interest／認證／IO／時鐘／World提交，線格式／相依不變。全域Tick／位元組排程、大世界擷取、
-> 單Port託管／產生器／可靠事件／實機／正式環境／完整複製仍開放。
+> **✅ 有界公平多接收者實體視圖排程 — 四組Linux參考已驗收：**
+> 呼叫端驅動排程器先完成1..64個不同Peer的有界已篩選來源／所有權複製，再每次Pump只嘗試一個目標。
+> 反壓輪替／有限重試／擁有式事件反壓／取消／不回繞Cycle明確；Peer Submit後只剩無例外計費／事件／移除，
+> 先前成功准入不回復。[驗證](../../Tests/Network/entity-view-fanout-validation.md)於 `80e73579` 手動
+> [Action 47594857465](https://github.com/jimlee1972/Nexora/actions/runs/47594857465) 通過1084次必要執行（830一般＋254Focused），必要案例零跳過／失敗／錯誤。
+> 四組Linux通過雙Peer公平／固定來源／實際ACK釋放／事件反壓／取消／初始政策、64目標／位元組／結構／
+> 語意／Epoch／MAX／選項及完整Begin／Pump配置失敗，包含部分准入與後端Channel回復；獨立Python排程／
+> 計費／有限重試／固定Frame／取消／Epoch／MAX程序紀錄一致。真實UDP／DTLS Server／雙借用Channel／
+> 雙Client／三OS程序證明暫停解碼ACK時其他Peer仍先完成，釋放實際ACK後再重試固定來源；完整私有／初始／
+> 量化代碼／還原、30KiB省略／佇列反壓／丟包／MTU及獨立每Link標準輸入PSK均通過。
+> 各組八組14來源／裁剪／無反向相依Graph、十份產物、326筆標準來源雜湊（124筆Fanout輸入）、五筆控制與
+> OpenSSL身分已獨立核對。Focused Windows／macOS範圍分列，線格式／相依不變；Host負責Interest／認證／
+> IO／時鐘／World提交。全域Tick／位元組排程／大世界擷取／單Port託管／產生器／可靠事件／World託管／
+> 實機／正式環境／完整複製仍開放。

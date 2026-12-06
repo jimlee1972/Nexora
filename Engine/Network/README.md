@@ -1082,6 +1082,17 @@ Cancel or scheduler destruction; completed targets are never accessed again.
 Cancel drops pending data/references and retains the last cycle fence plus any held owning event.
 Already admitted peer/channel data is unaffected. New cycles wait for the held event to be taken;
 cycle IDs never wrap. Source budgets exclude peer/backend/caller storage and allocator/RSS overhead.
-[Fanout validation](../../Tests/Network/entity-view-fanout-validation.md) awaits
-manual cloud acceptance. Large-world Interest capture, global scheduling, single-port router hosting,
+[Fanout validation](../../Tests/Network/entity-view-fanout-validation.md) passed ✅1084 required executions at `80e73579` in
+[manual Action 47594857465](https://github.com/jimlee1972/Nexora/actions/runs/47594857465) (830 regular+254 focused), zero selected skips/failures/errors.
+Four Linux profiles passed actual two-peer round-robin/backpressure/frozen-source/ACK release/owning
+ event/cancel/initial-policy references,64-target/source-byte/shape/semantic/epoch/MAX/options bounds,
+full Begin/Pump allocation sweeps including partial-admission/backend-channel rollback, and separate
+native process observations versus an independent Python scheduling/charge/finite-attempt/frozen-
+frame/cancel/epoch/MAX ledger. Real UDP/DTLS server with two borrowed channels/two clients and three
+OS peers proved peer1 completes while peer0 decode/ACK is paused, then peer0 retries the exact frozen
+source after actual ACK release. Independent complete private/initial/quantized code/reconstruction,
+unchanged30KiB sparse exclusion, real queue pressure/loss/MTU and fresh per-link stdin PSKs passed.
+Eight14-source/stripping/no-reverse graphs per profile; ten ZIPs and326 canonical hashes(124 fanout
+inputs), five controls and OpenSSL identities independently checked in the
+[source-bound receipt](../../Tests/Hardening/entity-view-fanout-native-acceptance-2026-12-06.json). Focused Windows/macOS scopes remain separate. Large-world Interest capture, global scheduling, single-port router hosting,
 codegen/reliable events/World hosting and physical/production/full replication remain open.
