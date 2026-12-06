@@ -1,6 +1,6 @@
 # Owning self-play environment jobs validation
 
-Native acceptance is pending. No local configure, compiler, build, CTest or model generation was run.
+✅ Selected Linux native acceptance passed. No local configure, compiler, build, CTest or model generation was run.
 This foundation keeps V2-M7 and distributed training open; physical validation is deferred.
 
 `SelfPlayEnvironmentJobs` transfers one independent environment into Core workers, preserving an
@@ -30,8 +30,23 @@ The manual Linux matrix requires four new cases in each Modular/Monolithic clien
 profiles, Core dependency, reverse-edge exclusion, optional inference stripping and renderer-free
 headless graphs. This configuration test runs only in the manual Action.
 
-The planned13 selected jobs cover1674 executions:1240 regular cases (411 client and209 headless per
+The13 successful selected jobs cover1674 executions:1240 regular cases (411 client and209 headless per
 link mode),398 retained focused cases and36 retained Monolithic allocation-fault cases. The four new
 cases execute only in the four Linux regular profiles. Other host/focus/GPU scopes retain their
 previous evidence boundaries. The logical quotas do not bound arbitrary provider internals, guarantee
 forced interruption, rollback simulations or imply a production/distributed trainer.
+
+## Source-bound acceptance
+
+Selected Linux native acceptance passed ✅ at `c5797d9baf11098a9c606f0f526436abfcac3749` in manual
+[run 47710262206](https://github.com/jimlee1972/Nexora/actions/runs/47710262206):1,674 required executions
+(1,240 regular +398 retained focused +36 retained Monolithic faults),13 selected successful jobs.
+All13 ZIP/source/recipe/JUnit/registry/raw-log/SDK/compiler identities and old/new proofs were
+independently verified. The [receipt](../../Tests/Hardening/self-play-jobs-native-acceptance-2026-12-06.json) retains460 canonical source hashes,24 domain inputs
+and five acceptance controls. The four new cases passed in all four Linux regular profiles;
+other host/GPU/fault scopes retain their existing boundaries. Physical/non-Linux new API/production/
+distributed training/full V2-M7 remain open.
+
+The owning environment feature was accepted by the original source run. Four subsequent frozen
+read-only audit groups verify that original run and its jobs/registries/raw-log digests before the
+documentation PR merges; they do not rebuild or broaden the native scope.
