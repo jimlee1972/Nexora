@@ -1,8 +1,13 @@
 # Generated floating quantization validation
 
-Status: implementation/static checks complete; manual compiled/native cloud acceptance pending.
+Status: ✅ Accepted at `ead377938e74e467843089736248cb183cc0b538` in
+[manual Action 47614411888](https://github.com/jimlee1972/Nexora/actions/runs/47614411888):986 regular+254 focused=1240 required executions,
+zero selected skips/failures/errors. All4Linux passed seven new cases and retained legacy gates.
+Ten ZIP/JUnit/SDK/Clang/header/reflection/source/recipe/retained-new proof identities,364 canonical
+hashes/162 domain inputs/five controls independently checked in the [source-bound receipt](../../Tests/Hardening/generated-quantized-native-acceptance-2026-12-06.json).
+No local configure/compiler/codegen/native execution. Physical/production/full replication stay open.
 
-Seven cases run in all four Linux profiles. Expected1240 required executions:
+Seven cases run in all four Linux profiles. Accepted1240 required executions:
 986 regular(323 client/170 headless per link)+254 focused, zero selected skips/failures/errors.
 Retain all exact prior proofs and eight14-source/Core-only/stripping/no-reverse graphs. Focused
 Windows/macOS scopes remain separate. No local configure/compiler/codegen/native execution.
@@ -25,7 +30,7 @@ Windows/macOS scopes remain separate. No local configure/compiler/codegen/native
   ACK/loss-pressure-MTU/fresh stdin PSK. No hand-authored codec substitutes generated member paths.
 
 Ten ZIP/source/recipe/jobs/JUnit/logs/SDK/retained-new proofs and364 canonical hashes(162 domain
-inputs)/five controls require independent verification. Actual selected Clang driver/header/
+inputs)/five controls passed independent verification. Actual selected Clang driver/header/
 reflection identities are retained, not full toolchain pinning. Final documentation needs three
 sequential read-only evidence audits at its final head.
 

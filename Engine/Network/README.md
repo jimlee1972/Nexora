@@ -1261,7 +1261,7 @@ target authorization, event effect/commit ordering, clocks/IO and World publicat
 identifies typed binding semantics as host metadata, not authentication or wire negotiation;
 Bytes schema hash alone cannot distinguish opaque and floating codecs. Adopting a typed codec
 requires explicit schema ID/version migration and host contract agreement. Runtime FP environment
-control, generated floating quantization, other type families/PredictionState/RPC, production/full replication
+control, other type families/PredictionState/RPC, production/full replication
 and physical acceptance remain open.
 
 [Floating replication validation](../../Tests/Network/floating-replication-validation.md) passed ✅1184 required executions at `1856810b` in
@@ -1351,8 +1351,19 @@ policy attribute discovery, World effects, IO/clocks or dependencies/C ABI/wire 
 Network remains14 sources/Core-only. Full attribute/type families/PredictionState/physics/arbitrary
 real endpoints/production/physical/full replication gates remain open.
 
-[Generated quantized validation](../../Tests/Network/generated-quantized-validation.md) awaits manual
-cloud evidence: seven cases/all4Linux,1240 executions(986 regular+254 focused),364 canonical hashes/
-162 domain inputs/five controls. Actual Clang/header/reflection identities, independent Fraction
-wire768 rows, legacy compiled-header digests and actual generated UDP/DTLS reliable events/two OS
-peers remain required. Native Linux fixtures only; focused Windows/macOS scopes separate.
+[Generated quantized validation](../../Tests/Network/generated-quantized-validation.md) passed ✅1240 required executions at `ead37793` in
+[manual Action 47614411888](https://github.com/jimlee1972/Nexora/actions/runs/47614411888):986 regular+254 focused, zero selected skips/failures/errors.
+All4Linux real Clang-generated headers compiled and passed independent schemas/IDs/policy/contract/
+Fraction code and IEEE reconstruction, actual ACK privacy/InitialOnly absence/opaque/optional values,
+all3 noalloc source validators/every floating family generated pre-payload range refusal, exact byte
+limits/padding/aliases/all four allocation sweeps. Compiled process matched768 independent Python
+Fraction/IEEE-bit/FNV/PRSN/presence rows. Real renamed-source/reordered specs/unsafe-bounded manifests/
+atomic failure, explicit option-vs-schema contract identity/no implicit opt-in and both prior accepted
+integer/raw-finite compiled-header SHA256 values passed after fresh real reflection. Actual generated
+UDP/DTLS reliable events/two OS peers passed complete independent code bytes and typed reconstruction,
+duplex50,000-byte/empty/commit-reset barriers/old epochs/actual ACK/loss-pressure-MTU/fresh stdin PSK.
+Ten ZIP/JUnit/SDK/all retained-new proofs and364 canonical source hashes(162 domain inputs), five
+controls independently checked in the [source-bound receipt](../../Tests/Hardening/generated-quantized-native-acceptance-2026-12-06.json). Actual selected Clang driver/
+header/reflection hashes matched source/JUnit/artifacts, not full compiler/shared-library pinning.
+Eight14-source/Core-only/stripping/no-reverse graphs unchanged. Native Linux new fixture scope;
+focused Windows/macOS separate. No local configure/compiler/codegen/native execution.
