@@ -8979,3 +8979,17 @@ See [scope and accepted evidence](../../Tests/AI/self-play-jobs-validation.md).
 Distributed training, production deployment and full V2-M7 remain open.
 
 ✅ Source `c5797d9baf11098a9c606f0f526436abfcac3749` passed manual run `47710262206`:1,674 cases across13 selected jobs, including all four Linux regular profiles for this API. The [receipt](../../Tests/Hardening/self-play-jobs-native-acceptance-2026-12-06.json) preserves460 canonical hashes/24 domain inputs/five controls and independently verified13 artifacts. Other hosts, production, physical devices and distributed training remain separate gates.
+
+
+## Owning asynchronous self-play orchestration — native acceptance pending
+
+The Core-only coordinator owns a distinct policy and environment job adapter per world, bounds
+registered worlds/actual charged jobs/per-host-tick round-robin service, and holds each policy
+capture tick until ready before later environment dispatch. Cancel suppresses data while retaining
+charges through actual retirement; explicit terminal/truncated/failure states never restart/replay.
+A narrow nonblocking policy retirement observation preserves existing epochs/evaluation/layouts.
+Ordinary Tick allocation exceptions consume their host tick and may leave earlier work committed;
+later-tick recovery is explicit. Synchronous controls, independent process scalar/phase/budget oracles
+and real CPU ONNX multi-world loops are registered for four Linux regular profiles.
+See [scope and pending evidence](../../Tests/AI/self-play-orchestration-validation.md).
+Physical/non-Linux new API, distributed training, production and full V2-M7 remain open.

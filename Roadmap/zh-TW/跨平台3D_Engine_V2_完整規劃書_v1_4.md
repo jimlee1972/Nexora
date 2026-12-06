@@ -8685,3 +8685,15 @@ Worker 擁有輸入與結果並保留來源 epoch／tick；取消會抑制遲到
 分散式訓練、正式部署與完整 V2-M7 仍開放。
 
 ✅ 來源 `c5797d9baf11098a9c606f0f526436abfcac3749` 通過手動 run `47710262206`：13個所選工作共1,674案例，含此 API 的四組 Linux 一般 profile。[收據](../../Tests/Hardening/self-play-jobs-native-acceptance-2026-12-06.json) 保留460個標準來源 hash／24項領域輸入／五項控制，以及13份獨立核對的產物。其他主機、正式部署、實機與分散式訓練仍為獨立 gate。
+
+
+## 非同步 Self-play 多世界協調 — 待原生驗收
+
+只依賴 Core 的協調器逐世界擁有獨立策略／環境工作接口，限制註冊世界、實際尚未回收工作與
+每個 host tick 的輪替服務數；策略輸入時間固定保留到推論完成，再以較晚時間提交環境步進。
+取消立即抑制資料，但直到真正回收才釋放工作名額；終止／截斷／失敗狀態不會自動重設或重放。
+新增非阻塞策略回收觀察接口，不變更既有 epoch／推論演算法／layout。一般 Tick 配置例外會
+消耗 host tick 並可能保留先前已提交工作，明列較晚 tick 接續規則。已登錄四組 Linux 一般
+profile 的同步控制、獨立程序純量／phase／預算 oracle 與真實 CPU ONNX 多世界迴圈。
+詳見[範圍與待驗收證據](../../Tests/AI/self-play-orchestration-validation.md)。
+實機／非 Linux 新 API、分散式訓練、正式部署與完整 V2-M7 仍開放。

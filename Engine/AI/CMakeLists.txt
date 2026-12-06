@@ -1,5 +1,5 @@
 include(NexoraTarget)
-add_library(NexoraAI ${NEXORA_MODULE_LIBRARY_TYPE} src/AI.cpp src/NavMeshStreaming.cpp src/NavMeshFunnel.cpp src/NavMeshRoutes.cpp src/NavMeshBlockers.cpp src/Traversal.cpp src/PolicyJobs.cpp src/SelfPlayJobs.cpp)
+add_library(NexoraAI ${NEXORA_MODULE_LIBRARY_TYPE} src/AI.cpp src/NavMeshStreaming.cpp src/NavMeshFunnel.cpp src/NavMeshRoutes.cpp src/NavMeshBlockers.cpp src/Traversal.cpp src/PolicyJobs.cpp src/SelfPlayJobs.cpp src/SelfPlayOrchestration.cpp)
 add_library(Nexora::AI ALIAS NexoraAI)
 target_include_directories(NexoraAI PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
 target_link_libraries(NexoraAI PUBLIC Nexora::Core)

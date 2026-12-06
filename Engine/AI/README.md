@@ -497,3 +497,64 @@ independently verified. The [receipt](../../Tests/Hardening/self-play-jobs-nativ
 and five acceptance controls. The four new cases passed in all four Linux regular profiles;
 other host/GPU/fault scopes retain their existing boundaries. Physical/non-Linux new API/production/
 distributed training/full V2-M7 remain open.
+
+
+## Owning asynchronous self-play orchestration
+
+`SelfPlayJobOrchestrator` (`Nexora/AI/SelfPlayOrchestration.h`) owns independent one-episode
+worlds. Each registration consumes a unique environment and a distinct synchronous policy provider;
+it builds an owned `SelfPlayEnvironmentJobs` and `JobPolicyRuntime` on the borrowed Core pool.
+All public calls, including Stats/getters, are externally serialized on one caller thread and
+non-reentrant. Same-pool workers refuse construction/mutations/snapshot copies. Environment callbacks
+and provider Evaluate run only on workers; immutable provider identity getters retain the existing
+caller/worker binding contract. The pool outlives calls; drain it before unloading any provider,
+environment or AI code. Destruction cancels adapters without waiting; retiring captures own callbacks.
+Provider/environment destruction can occur on either caller or worker and has no affinity guarantee.
+
+There are1–64 registered worlds,1–maximum_worlds nonterminal worlds serviced per strictly increasing
+host tick, and1–maximum_worlds charged jobs across this coordinator. Defaults are32/4/4. A round-robin
+cursor advances over scanned registrations; terminal worlds are skipped. Each serviced world makes
+at most one phase transition/submission, so per-tick submissions also fit the service budget. Queued,
+running and completed-uncollected jobs, including cancelled policy retirement, all retain charges.
+These budgets cover this coordinator, not other users of the pool. All registrations and per-world
+frame/action/observation storage also retain their independent capacity/ownership bounds; snapshots
+copy owning data into caller storage. Neither per-world logical quotas nor job counts sandbox provider
+internals, arbitrary retained caller copies, native allocation or execution time.
+
+IDs increase without reuse after successful admission. Failed Add consumes candidates but preserves
+registrations and the next ID. Seeds match the legacy SplitMix64 base/world derivation. Every world
+uses one episode epoch1; Completed/Truncated/Failed/Cancelled worlds are explicitly retired before
+capacity is reused. No automatic reset, fallback, cached action replay, trainer, service transport or
+model deployment is introduced. The existing borrowed synchronous coordinator remains available.
+
+PendingReset → Resetting → AwaitingPolicy → Inferring → ReadyStep → Stepping phases make progress
+without waiting. A policy observation retains its initial decision tick while polling; later host
+service ticks cannot cancel a slow inference merely by advancing its clock. The last accepted policy
+source tick describes the latest decision (which may still be awaiting its step). Frame source ticks
+describe the environment's accepted reset/step submission; completion time never replaces either.
+Ready actions are private owning vectors and cannot cross worlds, even with identical agent IDs and
+model identities. Stopped environment submission retains pending reset/actions for a later host tick.
+Stopped policy submission retries the same held observation/capture tick. A synchronous provider must
+finish with Ready/Unavailable/Invalid: Deferred without an active job is a typed PolicyInvalid failure.
+Native policy errors fail only that world, without fallback. Environment errors forward the original
+typed error and suppress frame data. Done is Completed; the configured maximum step is Truncated with
+the final valid nonterminal frame. Neither condition silently restarts simulation.
+
+Cancel suppresses frames/actions immediately and requests both adapters' cancellation. Registration
+and outstanding charges stay until actual terminal collection/reaping; Retire refuses active or
+cancelling worlds. An idle cancellation also passes through Cancelling before terminal service.
+`JobPolicyRuntime::ReapRetired()` releases only terminal cancelled/replaced tickets, returns the count,
+and changes no epoch/tick/model or evaluation state. It refuses same-pool workers with zero.
+This narrow observation method adds no fields or change to existing evaluation/reset algorithms.
+
+Tick consumes its host clock and advances service/cursor bookkeeping before potentially allocating
+work. Duplicate/backward ticks refuse before allocation/collection. An allocation exception can
+leave earlier worlds' submissions or phase publications committed and charged: inspect snapshots/
+Stats and continue at a later tick. There is no whole-tick rollback or same-tick retry contract.
+Admission allocation failure separately preserves ID/registration state. User callbacks retain their
+trusted-resource/exception contracts; cancellation cannot undo a simulation or force native return.
+
+Compiled/native acceptance is pending for this source. See
+[validation and planned evidence](../../Tests/AI/self-play-orchestration-validation.md).
+AI remains Core-only; inference is optional host/test integration. Physical/non-Linux new API,
+production deployment, distributed training and full V2-M7 remain open.

@@ -29,6 +29,9 @@ public:
   bool Bind(std::unique_ptr<IPolicyRuntime> provider, std::uint64_t epoch);
   // Cancel/drop this epoch's work and invalidate common caches without rewinding accepted ticks.
   bool Reset(std::uint64_t epoch);
+  // Nonblocking release of terminal cancelled/replaced work; never evaluates or changes epochs.
+  // Returns the released count; same-pool workers refuse with zero and preserve all work.
+  std::size_t ReapRetired();
   [[nodiscard]] const char *PolicyId() const noexcept override;
   [[nodiscard]] std::uint64_t PolicyVersion() const noexcept override;
   // A clock is mandatory for this adapter: legacy unstamped Evaluate returns Invalid.
