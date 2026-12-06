@@ -566,7 +566,8 @@ void Limits() {
       e.transform.sx = 0;
       in[1].root_entity = e.id;
     }
-    const auto snapshot = bad.world.SaveScene(bad.scene) + bad.world.SaveScene(bad.scene2);
+    const auto snapshot =
+        std::array{bad.world.SaveScene(bad.scene), bad.world.SaveScene(bad.scene2)};
     allocation_failure_after = 0;
     const auto rejected =
         owner.UpdateWorld(bad.world, in, seconds, f.jobs, f.physics, f.controller, 1);
@@ -574,7 +575,7 @@ void Limits() {
     Require(
         !rejected && !owner.LastTick() && owner.RetainedQueries() == 0 &&
             owner.QueryStats().submitted == 0 && SameActors(actors, before) &&
-            bad.world.SaveScene(bad.scene) + bad.world.SaveScene(bad.scene2) == snapshot,
+            std::array{bad.world.SaveScene(bad.scene), bad.world.SaveScene(bad.scene2)} == snapshot,
         "whole-batch noalloc association/parameter validation before collection and actor writes");
   }
   // Capacity boundary and old queued tickets stay bounded under actual new World entry point.
@@ -603,14 +604,14 @@ void Limits() {
   auto duplicate_root = in;
   duplicate_root[63].root_entity = duplicate_root[0].root_entity;
   const auto scene_snapshot =
-      world.world.SaveScene(world.scene) + world.world.SaveScene(world.scene2);
+      std::array{world.world.SaveScene(world.scene), world.world.SaveScene(world.scene2)};
   allocation_failure_after = 0;
   const auto uncollected = many.UpdateWorld(world.world, std::span(duplicate_root).first(64), .1,
                                             f.jobs, f.physics, f.controller, 2);
   allocation_failure_after = -1;
   Require(!uncollected && many.LastTick() == 1 && many.RetainedQueries() == 64 &&
               many.QueryStats().completed == 0 &&
-              world.world.SaveScene(world.scene) + world.world.SaveScene(world.scene2) ==
+              std::array{world.world.SaveScene(world.scene), world.world.SaveScene(world.scene2)} ==
                   scene_snapshot,
           "late invalid association refuses before collecting a real completed worker result");
   for (bool ready : {true, false}) {
