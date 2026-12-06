@@ -466,7 +466,7 @@ from exactly0 to duration1e-6..86400seconds. Finite quaternions with norm>1e-12 
 double precision, rounded to float, then canonicalized by first nonzero W/Z/Y/X positive with
 positive zeros. Adjacent keys interpolate along the shortest arc; exact half-turn ties follow that
 canonical key hemisphere. Build and copy assignment stage ownership before publication; invalid
-input or allocation failure preserves the previous complete track. Move leaves an unbound source.
+input or allocation failure preserves the previous complete track. Move between distinct objects leaves an unbound source.
 Fingerprint hashes version1/duration/count/canonical normalized time-quaternion bytes in little-
 endian FNV-1a; source identity only, without new NPS1 serialization/signing/cooking/ABI promises.
 
@@ -493,14 +493,26 @@ state authority, target-rotation warping, IO/callbacks/jobs or GPU upload is inf
 extracted rotation while retaining the same visible root rotation can double-apply it; the host must
 explicitly choose its in-place pose/orientation policy. Existing translation-only consumers remain.
 
-[Root rotation validation](../../Tests/Animation/root-rotation-validation.md) awaits manual cloud
-acceptance:3newcases in both Linux client link modes,1400required executions(1146regular+254focused),
-404canonical hashes/23domain inputs/five controls. Analytic yaw/2048intervals/noncommuting split-
-composition/MAX cycles, independent raw signed NPS1 quaternion references/2048samples/joint0/
-owning copy-move/fingerprints/singleframe,4096keys/maximum compressed samples/extreme bounds/noalloc
-refusal-sampling/canonicalization and complete Build/extraction/copy allocation fault sweeps required.
-1024separate compiled-producer scenarios compare independent rotation-matrix interpolation/powers/
-intervals, raw NPS1 identities/canonical authored fingerprints/full quaternion output/clock refusals.
-All retained cloud and focused proofs/eight graph/source-stripping boundaries remain required. No
-local configure/compiler/codegen/native execution. Runtime orientation/in-place pose/rotation warp/
-SE3/GPU/reverse/winding/production/nonLinux/physical/full V2-M8 and parent remain open.
+[Root rotation validation](../../Tests/Animation/root-rotation-validation.md) passed ✅1400 required executions at `a36b573d` in
+[manual Action 47641863751](https://github.com/jimlee1972/Nexora/actions/runs/47641863751):1146regular+254focused, zero selected skips/failures/errors.
+Both Linux client link modes passed3new native cases:2048analytic yaw intervals,2048noncommuting
+split/ordered-cycle compositions, million-cycle endpoint,2048independent raw signed NPS1 quaternion
+interval references/actual compressed joint0/source bytes unchanged/owning copy-move/fingerprint/
+single-frame stationary curves. Limits passed4096keys/maximum1,048,576compressed samples/minmax
+duration/million cycles/invalid-time-quaternion-norm bounds/noalloc refusal-sampling-fingerprint,
+post-rounding canonical hemisphere/signed zeros/huge quaternion normalization, complete Build/
+extraction/copy assignment allocation sweeps preserving whole source/duration/fingerprint/delta.
+1024compiled-producer scenarios matched independent Python3x3rotation matrices/Rodrigues shortest-
+arc interpolation/integer matrix powers/absolute orientation intervals, noncommuting axes/loop seams/
+million cycles/equal-negative-reversed-overlimit clocks, unit canonical full quaternion/null refusal,
+raw NPS1 magic-version-joint-frame-totalbytes/signed root coefficients and independently authored
+canonical normalized float-key FNV identities. Animation9Foundation-only sources/bridge3/eight actual
+target/source stripping/no-reverse graphs remain; headless native scope is graph/stripping only.
+Ten ZIP metadata/digests/source/recipes/jobs/JUnit/logs/SDK/all retained-new exact proofs/shared
+actual compiler identities and404canonical hashes(23inputs)/five source controls independently
+verified in the [source-bound receipt](../../Tests/Hardening/root-rotation-native-acceptance-2026-12-06.json). No new SDK/module/dependency/stable C ABI/NPS1.
+No local configure/compiler/codegen/native execution. Root-rotation native scope is Linux clients;
+Windows/macOS focused regressions are separate. Host owns clock/axes/current orientation/once-only
+apply/in-place visible-root policy; no actor/motor/world mutation, translation-SE3/target warp,
+collision/events/IO/jobs/GPU implicit. Runtime orientation/visual-root integration/rotation warping/
+SE3/GPU/reverse/winding/nonLinux/physical/production/full V2-M8 and parent remain open.

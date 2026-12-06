@@ -8647,17 +8647,24 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > Linux; focused Windows/macOS separate. Full global hosting/functionAST/requestreply/nonLinux/
 > physical/production/full RPC and parent remain open.
 
-> **Root rotation tracks — cloud acceptance pending:**
-> RootRotationTrack owns2..4096 normalized canonical quaternion keys or extracts actual compressed
-> joint0 endpoints/single-frame stationary curve. Build/copy allocation failure preserves old state;
-> move unbinds source. Immutable noalloc local right-multiplied interval Delta removes authored Q0,
-> shortest-arc interpolates and correctly composes noncommuting cycle powers, at most1,000,000cycles/
-> two searches/20power steps; canonical fingerprint/no new format. Host owns clocks/world conversion/
-> current orientation/once-only apply/visual root stripping; no motor/SE3/warping/GPU implicit.
-> [Validation](../../Tests/Animation/root-rotation-validation.md) requires1400executions(1146regular+
-> 254focused),404canonical hashes/23inputs/five controls:2048analytic and noncommuting split/quantized
-> NPS1 references,4096keys/max compressed samples/singleframe/bounds/canonical/noalloc/three allocation
-> paths-whole-state rollback,1024independent matrix/full-value process scenarios. Animation9sources/
-> Foundation-only/bridge3/eight graphs retained. No local configure/compiler/codegen/native execution;
-> runtime orientation/visual-root integration/rotation warp/SE3/GPU/reverse/winding/nonLinux/physical/
-> production/full V2-M8 and parent remain open.
+> **✅ Root rotation tracks — Linux client profiles accepted:**
+> RootRotationTrack owns2..4096normalized canonical quaternion keys or actual compressed joint0
+> endpoints/singleframe curve; staged Build/copy strong rollback/owning copies/move-unbound source.
+> Immutable noalloc shortest-arc interval Delta removes Q0 and orders noncommuting cycle powers,
+> <=million cycles/two key searches/20binary-power steps; canonical FNV/no format change. Host owns
+> clocks/axes/current orientation/once-only apply/visible root stripping; no actor/motor/SE3/warp/GPU.
+> [Validation](../../Tests/Animation/root-rotation-validation.md) at `a36b573d` passed1400
+> required executions in [manual Action 47641863751](https://github.com/jimlee1972/Nexora/actions/runs/47641863751)(1146regular+254focused), zero selected
+> skips/failures/errors. Both Linux clients passed2048analytic/noncommuting split/quantized NPS1
+> reference intervals/million-cycle endpoint/actual joint0/source unchanged/owning copy-move/
+> fingerprints/singleframe.4096keys/max1,048,576compressed samples/minmax duration/bounds/noalloc/
+> canonical/huge norm/three full allocation paths rollback passed.1024compiled scenarios matched
+> independent Python3x3Rodrigues interpolation/integer matrix powers/absolute interval oracle/full
+> quaternion-null statuses/NPS1header-frame-joint-size/signed root decode/canonical authored-key FNV,
+> including noncommuting cycles/million/equal-negative-reversed-overlimit clocks. Animation9sources/
+> Foundation-only/bridge3/eight actual stripping graphs retained; headless graph scope only. Ten ZIP/
+> source/recipes/jobs/JUnit/logs/SDK/new-retained exact proofs/shared compiler identities and404
+> canonical hashes(23inputs)/five controls verified in [receipt](../../Tests/Hardening/root-rotation-native-acceptance-2026-12-06.json). No local configure/
+> compiler/codegen/native execution, no new SDK/module/dependencies/C ABI/NPS1. Runtime orientation/
+> visual-root integration/SE3-targetrotation-warp/GPU/reverse/winding/nonLinux/physical/production/
+> full V2-M8 and parent remain open.

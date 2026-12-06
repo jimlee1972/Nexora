@@ -3677,14 +3677,19 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 八剝除無反向相依C ABI Codegen身分不變。無本機Configure編譯Codegen原生執行；原生案例限Linux，
 > Windows macOS Focused另列。完整全域Hosting函式AST請求回覆非Linux實機正式環境完整RPC與父任務仍開放。
 
-> **根旋轉軌跡 — 待雲端驗收：**
-> RootRotationTrack擁有2至4096個正規化規範四元數Key，或擷取實際壓縮姿態Joint0端點／單幀靜止
-> 曲線；Build與複製配置失敗保留舊狀態，Move清空來源。不可變無配置區間Delta供目前局部朝向右乘，
-> 消除原始Q0，最短弧插值且依序組合不可交換的循環旋轉，最多百萬循環／兩次搜尋與20次冪次步驟；
-> 規範雜湊無新格式。主機負責時鐘座標轉換目前朝向一次套用與可見根旋轉移除，無隱含Motor或SE3／
-> Warping或GPU。[驗證](../../Tests/Animation/root-rotation-validation.md)須1400次（1146一般＋254Focused）
-> ／404標準雜湊／23輸入／五控制：2048解析旋轉與不可交換切分／NPS1量化參考，4096Keys與壓縮樣本
-> 上限／單幀／上下界規範無配置／三項配置路徑完整回滾，1024組獨立矩陣完整輸出程序驗證。保留
-> Animation9來源Foundation-only／Bridge3／八剝除相依圖；無本機Configure編譯Codegen原生執行。
-> Runtime朝向及可見根旋轉整合／Rotation Warp／SE3／GPU反向圈數／非Linux實機正式環境完整V2-M8
-> 與父任務仍開放。
+> **✅ 根旋轉軌跡 — Linux Client已驗收：**
+> RootRotationTrack擁有2至4096正規化規範四元數Keys，或實際壓縮姿態Joint0端點／單幀靜止曲線；
+> 暫存Build與複製配置失敗完整回滾、自有複製、Move清空來源。不可變無配置最短弧區間Delta消除Q0，
+> 依序組合不可交換循環旋轉，最多百萬循環／兩搜尋20冪次步驟／規範FNV無新格式。主機負責時鐘
+> 座標目前朝向一次套用與可見根旋轉移除，無隱含Actor Motor SE3 Warp GPU。
+> [驗證](../../Tests/Animation/root-rotation-validation.md)於 `a36b573d`
+> [手動Action 47641863751](https://github.com/jimlee1972/Nexora/actions/runs/47641863751)通過1400次（1146一般＋254Focused），必要案例零跳過失敗錯誤。
+> 兩組Linux Client通過2048解析旋轉及不可交換切分／量化NPS1參考區間／百萬循環／實際Joint0
+> 來源不變／自有複製Move指紋單幀、4096Keys與1,048,576壓縮樣本上限／最短最長duration／上下界
+> 無配置取樣／規範巨大四元數／三項完整配置失敗回滾。1024組編譯程序吻合獨立Python三階矩陣
+> Rodrigues插值整數矩陣冪次絕對朝向區間／完整四元數與拒絕／NPS1識別幀Joint長度與有號根係數
+> ／規範自訂Keys FNV，含不可交換循環百萬循環與相同負數反向超界時鐘。保留Animation9來源
+> Foundation-only／Bridge3／八實際剝除相依圖；Headless僅相依圖。十ZIP來源Recipe工作JUnit日誌
+> SDK全部新舊精確證據共享編譯器身分與404標準雜湊（23輸入）五控制於[收據](../../Tests/Hardening/root-rotation-native-acceptance-2026-12-06.json)核實。
+> 無本機Configure編譯Codegen原生執行、無新SDK模組相依C ABI NPS1。Runtime朝向可見根整合／SE3
+> 目標Rotation Warp／GPU反向圈數／非Linux實機正式環境完整V2-M8與父任務仍開放。
