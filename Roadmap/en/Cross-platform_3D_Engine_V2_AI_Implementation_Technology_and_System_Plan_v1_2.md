@@ -3784,3 +3784,20 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > eight stripping graphs unchanged; native Linux fixture scope, focused Windows/macOS separate.
 > No new modules/dependencies/C ABI/wire/World effects. Renderer-free dedicated/Jolt/historical rollback/
 > root-external authority/non-Linux/physical/production/full M6 stay open.
+
+> **Generated Boolean/UTF-8 members — cloud acceptance pending:**
+> Canonical reflection explicitly binds bool/std::string through boolean/utf8 wires to existing
+> Bytes schemas. Boolean exact0/1 byte; UTF-8 maximum_bytes0..65536, whole-wire charge/required and
+> present-empty/false/optional absence/owning opaque/state policy contracts retained. Shared noalloc
+> scalar validation rejects overlong/lone/truncated/surrogate/above10FFFF; valid NUL/BOM/noncharacters/
+> combining forms preserve bytes, no normalization/rendering. Encode preflights present strings before
+> payload allocation; incoming strings and complete four-entry typed outputs stage before publication.
+> Existing generated contracts/header bytes unchanged; host agrees bindings/types/options and migrates
+> schema IDs/versions, not Bytes hash negotiation. [Validation](../../Tests/Network/generated-text-validation.md)
+> awaits real Clang/header/provenance/all Unicode scalars/malformed bool-UTF8/noalloc/allocation/aliases,
+> 768 independent Python UTF8/FNV/PRSN rows/three legacy accepted compiled-header digests/atomic failure,
+> generated UDP/DTLS/two OS peers/complete typed bytes/commit-reset barriers/old epochs/loss-pressure-MTU.
+> Seven cases/all4Linux,1282 executions(1028 regular+254 focused),377 canonical hashes/182 inputs/five
+> controls. Network14 Core-only/no-reverse/stripping unchanged; no dependencies/C ABI/PRSN/World effects.
+> Host owns auth/effects/IO; broader types-attributes/PredictionState/RPC/non-Linux/physical/production/
+> full replication remain open.

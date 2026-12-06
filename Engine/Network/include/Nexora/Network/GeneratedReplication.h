@@ -6,6 +6,7 @@
 #include <array>
 #include <bit>
 #include <limits>
+#include <string>
 #include <string_view>
 #include <type_traits>
 #include <utility>
@@ -80,6 +81,73 @@ inline bool Scalar(const SnapshotField &field, std::uint64_t &output) noexcept {
   for (unsigned n = 0; n < 8; ++n)
     value |= std::to_integer<std::uint64_t>(field.payload[n]) << (8 * n);
   output = value;
+  return true;
+}
+// UTF-8 wire validation is scalar-based and byte preserving. NUL/BOM/noncharacters are valid;
+// no normalization, locale, allocation, Foundation text services or external state is involved.
+inline bool ValidUtf8(std::string_view text) noexcept {
+  std::size_t at = 0;
+  while (at < text.size()) {
+    const auto lead = static_cast<unsigned char>(text[at++]);
+    if (lead <= 0x7fU)
+      continue;
+    unsigned count{}, scalar{}, minimum{};
+    if (lead >= 0xc2U && lead <= 0xdfU) {
+      count = 1;
+      scalar = lead & 0x1fU;
+      minimum = 0x80U;
+    } else if (lead >= 0xe0U && lead <= 0xefU) {
+      count = 2;
+      scalar = lead & 0x0fU;
+      minimum = 0x800U;
+    } else if (lead >= 0xf0U && lead <= 0xf4U) {
+      count = 3;
+      scalar = lead & 7U;
+      minimum = 0x10000U;
+    } else {
+      return false;
+    }
+    if (text.size() - at < count)
+      return false;
+    for (unsigned n = 0; n < count; ++n) {
+      const auto byte = static_cast<unsigned char>(text[at++]);
+      if ((byte & 0xc0U) != 0x80U)
+        return false;
+      scalar = (scalar << 6) | (byte & 0x3fU);
+    }
+    if (scalar < minimum || scalar > 0x10ffffU || (scalar >= 0xd800U && scalar <= 0xdfffU))
+      return false;
+  }
+  return true;
+}
+inline SnapshotField Boolean(std::uint16_t id, bool value) {
+  return {id, WireType::Bytes, {value ? std::byte{1} : std::byte{0}}};
+}
+inline bool Boolean(const SnapshotField &field, bool &output) noexcept {
+  if (field.wire_type != WireType::Bytes || field.payload.size() != 1 ||
+      std::to_integer<unsigned>(field.payload[0]) > 1)
+    return false;
+  output = field.payload[0] == std::byte{1};
+  return true;
+}
+// The generated encoder validates capacity/UTF-8 before calling this allocating primitive.
+inline SnapshotField Utf8(std::uint16_t id, std::string_view text) {
+  SnapshotField result{id, WireType::Bytes, std::vector<std::byte>(text.size())};
+  for (std::size_t n = 0; n < text.size(); ++n)
+    result.payload[n] = static_cast<std::byte>(static_cast<unsigned char>(text[n]));
+  return result;
+}
+inline bool Utf8(const SnapshotField &field, std::string &output) {
+  if (field.wire_type != WireType::Bytes)
+    return false;
+  const auto text = field.payload.empty()
+                        ? std::string_view{}
+                        : std::string_view{reinterpret_cast<const char *>(field.payload.data()),
+                                           field.payload.size()};
+  if (!ValidUtf8(text))
+    return false;
+  std::string staged(text);
+  output = std::move(staged);
   return true;
 }
 inline std::uint64_t Read(std::span<const std::byte> bytes, std::size_t at,
