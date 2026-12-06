@@ -1,8 +1,13 @@
 # Transactional character World publication validation
 
-Status: implementation/static checks complete; manual compiled/native cloud acceptance pending.
+Status: ✅ Linux clients accepted at `9a6464647ace904f1f3f1d4bee6bff821370d0b6` in
+[manual Action 47670622378](https://github.com/jimlee1972/Nexora/actions/runs/47670622378):1194regular+254focused=1448required executions,
+zero selected skips/failures/errors. Ten ZIP/source/recipes/jobs/JUnit/logs/SDK/new-retained exact
+proofs/shared compiler identities/424canonical49domain hashes/five source controls independently
+verified in [source-bound receipt](../../Tests/Hardening/state-world-native-acceptance-2026-12-06.json). Headless graph/stripping only; physical and full
+V2-M8 acceptance remain open.
 
-Three new cases/both Linux client link modes. Expected1448required executions:
+Three new cases/both Linux client link modes. Accepted1448required executions:
 1194regular(392client/205headless per link)+254focused; zero selected skips/failures/errors.
 424canonical49domain hashes/five controls. Headless graph/stripping only; all prior proofs/
 Animation9Foundation-only sources/bridge3/eight graphs/C ABI/public layouts/modules retained.
@@ -26,7 +31,7 @@ Animation9Foundation-only sources/bridge3/eight graphs/C ABI/public layouts/modu
   publisher. Zero visual blends here; native controls separately cover active interruption/layers.
 
 Ten ZIP/source/recipe/jobs/JUnit/logs/SDK/new-retained exact proofs/shared compiler identities and
-424canonical49domain hashes/five source controls require independent verification before source
+424canonical49domain hashes/five source controls passed independent verification before source
 merge; receipt/contracts/paired roadmaps then three read-only final-document-head audits.
 No local configure/compiler/codegen/native execution. Root-only caller-thread transaction, not
 concurrent atomic memory. World/entity-to-actor association and serialization remain host-owned;

@@ -999,13 +999,29 @@ World; this is not concurrent atomic memory. The allocating O(graph+joints+scene
 does not claim noalloc/realtime execution. Runtime/World writer/player/Animation math/public data
 layouts/stable C ABI/modules/bridge3 sources/eight stripping graphs are unchanged.
 
-[Character World validation](../../Tests/Runtime/state-world-validation.md) awaits manual
-cloud acceptance:3new Linux client cases,1448required executions(1194regular+254focused),
-424canonical49domain hashes/five controls.2048graph vs explicit-publication motor/World replays with
-root/child affine/sentinel/scale/marker-layer-clone-hold-zero/real wall and external velocity; full
-allocation sweeps including final World allocation witnesses/whole Scene rollback/same-tick retry,
-late Unloading/unit-ID-parent-TRS/quota-motor-style/reset-rebind guards.1024independent scalar graph/
-raw NPS1/matrix-cycle/event/trigger/residency/full palettes/root-child affine World/sibling metadata
-scenarios10240observations. All prior proofs retained; headless graph only. No local configure/
-compiler/codegen/native execution. Nonroot/nonLinux World adapter/physical/production/general graph-
-cook/GPU/full V2-M8 and parent remain open.
+[Character World validation](../../Tests/Runtime/state-world-validation.md) passed ✅1448 required executions at `9a646464` in
+[manual Action 47670622378](https://github.com/jimlee1972/Nexora/actions/runs/47670622378):1194regular+254focused, zero selected skips/failures/errors.
+Both Linux clients passed3new cases:2048graph versus explicit-publication actual motor/Play World
+replays; root/child exact affine/sibling metadata/full scene snapshots/mirrored nonuniform scale/
+stale initial visual placement/marker-layer-clone-hold-zero/interruption/AnyState/reset fences.
+Real wall/external velocity publish actual resolved actor position without scaling or replaying
+requested motion. Limits passed unit/ID/parent/TRS/unbound/unloaded noalloc guards, exhaustive
+transition allocation sweeps/whole Scene-graph-latch-actor-quaternion-history-clock-tick rollback/
+same-tick retry. Counted control TickOriented allocations witness at least3failures at the final
+World gate after full graph preparation. Late Unloading retains old publication; an explicit live
+destination retries that same tick. Quota/motor/style/reset-rebind/shared-oriented-style guards pass.
+1024compiled scenarios10240observations match independent scalar graph/trigger/residency/raw NPS1/
+matrix interpolation-cycle/event/explicit-yaw actual motor/full CPU palettes/full root World/child
+local TRS/exact descendant affine including mirrored nonuniform shear/sibling TRS-components/active
+lifecycle references. Producer uses TickWorld only, no separate publisher. Process zero visual
+blends; native controls cover active interruption/additive history. No production quaternion
+products imported. All old proofs/Animation9Foundation-only sources/bridge3/eight stripping graphs
+retained; headless graph only. Ten ZIP/source/recipes/jobs/JUnit/logs/SDK/new-retained exact proofs/
+shared compiler identities/424canonical49domain hashes/five source controls verified in
+[receipt](../../Tests/Hardening/state-world-native-acceptance-2026-12-06.json). No local configure/compiler/codegen/native execution. Existing one graph/
+player staging and strong World writer suffice; no extra graph Clone/World copy/stored World borrow.
+Root-only caller-thread transaction needs external serialization and host identity association;
+World normalizes quaternion representation while zero/hold host bits and exact scene scale survive.
+Legacy signatures/public layouts/typed core/Runtime writer/player/Animation math/module graph/C ABI
+unchanged. Nonroot/nonLinux adapter/physical/production/general graph-cook/GPU/full V2-M8 and parent
+remain open.
