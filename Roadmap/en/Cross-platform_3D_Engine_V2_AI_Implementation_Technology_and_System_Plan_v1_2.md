@@ -4123,3 +4123,13 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > OFF and no resource I/O/new dependency is enabled.
 > No local compiled execution. NonLinux allocation faults/nonroot World/physical/production/
 > general graph-cook-GPU/full V2-M8 and parent remain open.
+
+
+> **Monolithic CPU allocation faults — cloud acceptance pending:**
+> A manual-only Linux/Windows/macOS CPU workflow statically links nine existing producers and
+> requires9actual allocation/limit/whole-state rollback/same-tick retry cases per host. StateWorld
+> counts positive core allocations and at least3late World failures after full graph preparation.
+> Adds27executions; expected1583(1194regular+362focused+27faults), retaining all old1556cases.
+> No Engine/fixture/oracle/warning/module/API changes. Exact9proofs/75domain435canonical hashes/
+> compiler identities/registry/JUnit/raw logs await [acceptance](../../Tests/Runtime/cpu-fault-validation.md).
+> DLL/dylib/all allocator paths/physical/production/full V2-M8 and parent remain open.

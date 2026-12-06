@@ -3835,3 +3835,12 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 兩個純雜湊原樣移至常駐Runtime，Windows DLL保持Asset Pipeline關閉，不啟用資源IO或新相依。
 > 無本機編譯執行；非Linux配置失敗／非根World／實機／正式內容／一般Graph Cook GPU／完整
 > V2-M8與父任務仍開放。
+
+
+> **Monolithic CPU 配置失敗 — 待雲端驗收：**
+> 僅手動Linux／Windows／macOS CPU工作將九個既有產生器及引擎靜態連結，每平台要求9項真實
+> 配置／界限／完整狀態回滾與同Tick重試；StateWorld核對正數核心配置與圖準備後至少3個World
+> 配置失敗。新增27次，預計1583次（1194一般＋362Focused＋27Faults），保留全部舊1556次。
+> 無引擎Fixture Oracle警告模組API變更；精確9證據／75領域435標準雜湊／編譯器身分／註冊表／
+> JUnit原始日誌待[驗收](../../Tests/Runtime/cpu-fault-validation.md)；DLL／dylib／全部配置途徑／
+> 實機／正式內容／完整V2-M8及父任務仍開放。

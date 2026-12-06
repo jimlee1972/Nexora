@@ -1,0 +1,72 @@
+name: CPU Animation Fault Reference
+on:
+  workflow_dispatch:
+  workflow_call:
+permissions:
+  contents: read
+concurrency:
+  group: cpu-animation-faults-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  faults:
+    if: github.event_name == 'workflow_dispatch'
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [linux, windows, macos]
+        include:
+          - platform: linux
+            os: ubuntu-latest
+          - platform: windows
+            os: windows-latest
+          - platform: macos
+            os: macos-latest
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      FAULT_BUILD: build/cpu-faults-${{ matrix.platform }}
+      CMAKE_BUILD_PARALLEL_LEVEL: 2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: lukka/get-cmake@latest
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: ilammy/msvc-dev-cmd@v1
+        if: runner.os == 'Windows'
+      - name: Configure monolithic CPU allocation interception
+        shell: bash
+        run: >-
+          cmake -S . -B "$FAULT_BUILD" -G Ninja -DCMAKE_BUILD_TYPE=Development
+          -DNEXORA_LINK_MODE=Monolithic -DNEXORA_ENABLE_ANIMATION_V2=ON
+          -DNEXORA_ENABLE_ANIMATION_RUNTIME_BRIDGE=ON -DNEXORA_ENABLE_GAMEPLAY_SIMULATION=ON
+          -DNEXORA_ENABLE_NATIVE_BACKENDS=OFF -DNEXORA_ENABLE_VULKAN_BACKEND=OFF -DNEXORA_ENABLE_SLANG=OFF
+          -DNEXORA_ENABLE_GPU_SKINNING=OFF -DNEXORA_ENABLE_POSE_SEARCH=OFF -DNEXORA_ENABLE_MOTION_MATCHING=OFF
+          -DNEXORA_ENABLE_EDITOR=OFF -DNEXORA_ENABLE_EDITOR_SDK=OFF -DNEXORA_ENABLE_2D=OFF
+          -DNEXORA_ENABLE_ZIG_GAMEPLAY=OFF -DNEXORA_BUILD_SHOWCASE=OFF -DNEXORA_ENABLE_MIMALLOC=OFF
+          -DNEXORA_ENABLE_WINDOW_PRESENTATION=OFF -DNEXORA_ENABLE_SCENE_RENDERING=OFF
+          -DNEXORA_ENABLE_ASSET_PIPELINE=OFF -DNEXORA_ENABLE_PRESENTATION=OFF
+          -DNEXORA_ENABLE_NETWORK=OFF -DNEXORA_ENABLE_DEDICATED_SERVER=OFF -DNEXORA_ENABLE_CRYPTOGRAPHY=OFF
+          -DNEXORA_ENABLE_AI_RUNTIME_BRIDGE=OFF -DNEXORA_ENABLE_LARGE_WORLD=OFF
+          -DNEXORA_ENABLE_PLATFORM=OFF -DNEXORA_ENABLE_SHIPPING=OFF
+          -DNEXORA_FEATURE_EXAMPLE_PLUGIN=OFF -DNEXORA_FEATURE_API_SAMPLES=OFF
+      - name: Build existing allocation fault producers
+        shell: bash
+        run: >-
+          cmake --build "$FAULT_BUILD" --target NexoraRootRotationTests NexoraRotationWarpTests
+          NexoraOrientedCharacterTests NexoraRotationRetargetTests NexoraContinuousRotationTests
+          NexoraTransformRetargetTests NexoraAuthoredRotationTests NexoraStateRotationTests NexoraStateWorldTests
+      - name: Require actual bad allocation rollback and retry evidence
+        shell: bash
+        run: >-
+          python3 Tools/Hardening/RunCpuAnimationFaultAcceptance.py --build "$FAULT_BUILD"
+          --source-sha '${{ github.sha }}' --platform '${{ matrix.platform }}'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cpu-animation-faults-${{ matrix.platform }}-Monolithic
+          path: ${{ env.FAULT_BUILD }}/cpu-fault-acceptance/
+          if-no-files-found: error
