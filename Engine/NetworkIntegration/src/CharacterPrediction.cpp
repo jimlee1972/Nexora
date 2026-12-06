@@ -1,9 +1,12 @@
 #include "Nexora/NetworkIntegration/CharacterPrediction.h"
+#include "Nexora/NetworkIntegration/CharacterReplicationSession.h"
 
 #include <bit>
 #include <cmath>
 #include <limits>
+#include <stdexcept>
 #include <type_traits>
+#include <utility>
 
 namespace nexora::network::integration {
 namespace {
@@ -123,6 +126,21 @@ std::optional<CharacterCorrection> CharacterAuthorityRuntime::Snapshot() const n
   return CharacterCorrection{epoch_, server_tick_, accepted_, revision_, state_};
 }
 
+CharacterPredictionBuffer::CharacterPredictionBuffer(const CharacterPredictionBuffer &other)
+    : state_(other.state_), epoch_(other.epoch_), server_tick_(other.server_tick_),
+      revision_(other.revision_), next_sequence_(other.next_sequence_),
+      acknowledged_(other.acknowledged_), seconds_(other.seconds_), capacity_(other.capacity_) {
+  pending_.reserve(capacity_);
+  pending_.assign(other.pending_.begin(), other.pending_.end());
+}
+CharacterPredictionBuffer &
+CharacterPredictionBuffer::operator=(const CharacterPredictionBuffer &other) {
+  if (this != &other) {
+    CharacterPredictionBuffer staged(other);
+    *this = std::move(staged);
+  }
+  return *this;
+}
 bool CharacterPredictionBuffer::Bind(std::uint64_t epoch, runtime::CharacterState initial,
                                      std::uint64_t revision, double seconds, std::size_t capacity) {
   if (epoch == 0 || epoch <= epoch_ || revision == 0 || !Valid(initial) || !ValidSeconds(seconds) ||
@@ -259,5 +277,278 @@ std::optional<CharacterCorrection> DecodeCharacterCorrection(std::span<const std
   c.state.ground = static_cast<runtime::CharacterGroundState>(ground);
   c.state.crouched = crouched != 0;
   return Valid(c) ? std::optional{c} : std::nullopt;
+}
+struct CharacterReplicationSession::Implementation final {
+  ReliableMessageChannel &channel;
+  const CharacterSessionRole role;
+  const CharacterSessionOptions options;
+  CharacterPredictionBuffer prediction;
+  CharacterAuthorityRuntime authority;
+  std::optional<CharacterCommand> command;
+  std::optional<CharacterCorrection> correction;
+  std::optional<CharacterSessionEvent> event;
+  std::uint64_t epoch{}, revision{};
+  InputSequence submitted{};
+  Implementation(ReliableMessageChannel &c, CharacterSessionRole r, CharacterSessionOptions o)
+      : channel(c), role(r), options(o) {}
+  CharacterSessionResult Context() const noexcept {
+    if (!epoch)
+      return CharacterSessionResult::InvalidState;
+    return channel.Epoch() == epoch ? CharacterSessionResult::Accepted
+                                    : CharacterSessionResult::EpochMismatch;
+  }
+};
+namespace {
+static_assert(std::is_nothrow_move_assignable_v<CharacterPredictionBuffer>);
+static_assert(std::is_nothrow_move_assignable_v<CharacterAuthorityRuntime>);
+static_assert(std::is_nothrow_copy_constructible_v<CharacterSessionEvent> &&
+              std::is_nothrow_move_assignable_v<std::optional<CharacterSessionEvent>>);
+CharacterSessionEvent PredictedEvent(CharacterSessionEventKind kind,
+                                     const CharacterPredictionFrame &frame) noexcept {
+  CharacterSessionEvent e;
+  e.kind = kind;
+  e.epoch = frame.command.epoch;
+  e.command = frame.command;
+  e.state = frame.state;
+  e.movement = frame.movement;
+  return e;
+}
+CharacterSessionEvent CorrectionEvent(CharacterSessionEventKind kind,
+                                      const CharacterCorrection &correction) noexcept {
+  CharacterSessionEvent e;
+  e.kind = kind;
+  e.epoch = correction.epoch;
+  e.correction = correction;
+  e.state = correction.state;
+  return e;
+}
+} // namespace
+CharacterReplicationSession::CharacterReplicationSession(ReliableMessageChannel &channel,
+                                                         CharacterSessionRole role,
+                                                         CharacterSessionOptions options) {
+  if ((role != CharacterSessionRole::Client && role != CharacterSessionRole::Server) ||
+      !options.maximum_pending ||
+      options.maximum_pending > CharacterPredictionBuffer::MaximumPending ||
+      !ValidSeconds(options.fixed_seconds) || channel.MaximumMessageBytes() < 96)
+    throw std::invalid_argument("invalid character session role/options/channel capacity");
+  implementation_ = std::make_unique<Implementation>(channel, role, options);
+}
+CharacterReplicationSession::~CharacterReplicationSession() = default;
+bool CharacterReplicationSession::Bind(std::uint64_t epoch, runtime::CharacterState initial,
+                                       std::uint64_t revision) {
+  auto &s = *implementation_;
+  if (!epoch || epoch <= s.epoch || epoch <= s.channel.Epoch())
+    return false;
+  CharacterPredictionBuffer prediction;
+  CharacterAuthorityRuntime authority;
+  if (s.role == CharacterSessionRole::Client) {
+    if (!prediction.Bind(epoch, initial, revision, s.options.fixed_seconds,
+                         s.options.maximum_pending))
+      return false;
+  } else if (!authority.Bind(epoch, initial, revision, s.options.fixed_seconds))
+    return false;
+  // All allocations/validation precede the channel reset. Every following publication is
+  // nonthrowing.
+  if (!s.channel.Reset(epoch))
+    return false;
+  s.prediction = std::move(prediction);
+  s.authority = std::move(authority);
+  s.command.reset();
+  s.correction.reset();
+  s.event.reset();
+  s.epoch = epoch;
+  s.revision = revision;
+  s.submitted = 0;
+  return true;
+}
+CharacterSessionResult CharacterReplicationSession::Submit(
+    double x, double z, std::uint32_t flags, const runtime::PhysicsWorld &physics,
+    const runtime::CharacterController &controller, std::uint64_t revision, bool ready) {
+  auto &s = *implementation_;
+  if (s.role != CharacterSessionRole::Client)
+    return CharacterSessionResult::InvalidState;
+  if (const auto context = s.Context(); context != CharacterSessionResult::Accepted)
+    return context;
+  if (s.event || s.prediction.Pending().size() >= s.options.maximum_pending)
+    return CharacterSessionResult::Backpressure;
+  if (s.submitted >= std::numeric_limits<InputSequence>::max() - 1 ||
+      !Valid(CharacterCommand{s.epoch, s.submitted + 1, x, z, flags}))
+    return CharacterSessionResult::Rejected;
+  CharacterPredictionBuffer staged(s.prediction);
+  const auto frame = staged.Push(x, z, flags, physics, controller, revision, ready);
+  if (!frame)
+    return CharacterSessionResult::Rejected;
+  auto event = PredictedEvent(CharacterSessionEventKind::Predicted, *frame);
+  const auto wire = EncodeCharacterCommand(frame->command);
+  if (wire.empty())
+    return CharacterSessionResult::Rejected;
+  if (!s.channel.Queue(wire))
+    return CharacterSessionResult::Backpressure;
+  s.prediction = std::move(staged);
+  s.submitted = frame->command.sequence;
+  s.event = std::move(event);
+  return CharacterSessionResult::Accepted;
+}
+CharacterSessionResult CharacterReplicationSession::Consume(const ReliableMessage &message) {
+  auto &s = *implementation_;
+  if (const auto context = s.Context(); context != CharacterSessionResult::Accepted)
+    return context;
+  if (message.epoch != s.epoch)
+    return CharacterSessionResult::EpochMismatch;
+  if (!message.id)
+    return CharacterSessionResult::Rejected;
+  if (s.role == CharacterSessionRole::Server) {
+    const auto command = DecodeCharacterCommand(message.bytes);
+    if (!command)
+      return CharacterSessionResult::Rejected;
+    if (command->epoch != s.epoch)
+      return CharacterSessionResult::EpochMismatch;
+    if (command->sequence <= s.authority.LastAccepted())
+      return CharacterSessionResult::Stale;
+    if (s.command)
+      return CharacterSessionResult::Backpressure;
+    if (command->sequence != s.authority.LastAccepted() + 1)
+      return CharacterSessionResult::Rejected;
+    s.command = *command;
+  } else {
+    const auto correction = DecodeCharacterCorrection(message.bytes);
+    if (!correction)
+      return CharacterSessionResult::Rejected;
+    if (correction->epoch != s.epoch)
+      return CharacterSessionResult::EpochMismatch;
+    if (correction->acknowledged_sequence > s.submitted)
+      return CharacterSessionResult::Rejected;
+    if (correction->server_tick <= s.prediction.LastServerTick() ||
+        correction->acknowledged_sequence < s.prediction.LastAcknowledged() ||
+        correction->collision_revision < s.revision)
+      return CharacterSessionResult::Stale;
+    if (s.correction)
+      return CharacterSessionResult::Backpressure;
+    s.correction = *correction;
+  }
+  return CharacterSessionResult::Accepted;
+}
+CharacterSessionResult
+CharacterReplicationSession::ApplyCommand(std::uint64_t tick, const runtime::PhysicsWorld &physics,
+                                          const runtime::CharacterController &controller,
+                                          std::uint64_t revision, bool ready) {
+  auto &s = *implementation_;
+  if (s.role != CharacterSessionRole::Server)
+    return CharacterSessionResult::InvalidState;
+  if (const auto context = s.Context(); context != CharacterSessionResult::Accepted)
+    return context;
+  if (s.event)
+    return CharacterSessionResult::Backpressure;
+  if (!s.command)
+    return CharacterSessionResult::NoPending;
+  auto staged = s.authority;
+  const auto frame = staged.Apply(*s.command, tick, physics, controller, revision, ready);
+  if (!frame)
+    return CharacterSessionResult::Rejected;
+  auto event = PredictedEvent(CharacterSessionEventKind::AuthorityApplied, frame->simulation);
+  event.correction = frame->correction;
+  const auto wire = EncodeCharacterCorrection(frame->correction);
+  if (wire.empty())
+    return CharacterSessionResult::Rejected;
+  if (!s.channel.Queue(wire))
+    return CharacterSessionResult::Backpressure;
+  s.authority = std::move(staged);
+  s.revision = frame->correction.collision_revision;
+  s.command.reset();
+  s.event = std::move(event);
+  return CharacterSessionResult::Accepted;
+}
+CharacterSessionResult CharacterReplicationSession::Publish(std::uint64_t tick,
+                                                            std::uint64_t revision) {
+  auto &s = *implementation_;
+  if (s.role != CharacterSessionRole::Server)
+    return CharacterSessionResult::InvalidState;
+  if (const auto context = s.Context(); context != CharacterSessionResult::Accepted)
+    return context;
+  if (s.event)
+    return CharacterSessionResult::Backpressure;
+  auto staged = s.authority;
+  const auto correction = staged.Publish(tick, revision);
+  if (!correction)
+    return CharacterSessionResult::Rejected;
+  auto event = CorrectionEvent(CharacterSessionEventKind::Heartbeat, *correction);
+  const auto wire = EncodeCharacterCorrection(*correction);
+  if (wire.empty())
+    return CharacterSessionResult::Rejected;
+  if (!s.channel.Queue(wire))
+    return CharacterSessionResult::Backpressure;
+  s.authority = std::move(staged);
+  s.revision = correction->collision_revision;
+  s.event = std::move(event);
+  return CharacterSessionResult::Accepted;
+}
+CharacterSessionResult
+CharacterReplicationSession::ApplyCorrection(const runtime::PhysicsWorld &physics,
+                                             const runtime::CharacterController &controller,
+                                             std::uint64_t revision, bool ready) {
+  auto &s = *implementation_;
+  if (s.role != CharacterSessionRole::Client)
+    return CharacterSessionResult::InvalidState;
+  if (const auto context = s.Context(); context != CharacterSessionResult::Accepted)
+    return context;
+  if (s.event)
+    return CharacterSessionResult::Backpressure;
+  if (!s.correction)
+    return CharacterSessionResult::NoPending;
+  auto event = CorrectionEvent(CharacterSessionEventKind::CorrectionApplied, *s.correction);
+  if (!s.prediction.Reconcile(*s.correction, physics, controller, revision, ready))
+    return CharacterSessionResult::Rejected;
+  event.state = s.prediction.State();
+  s.revision = s.correction->collision_revision;
+  s.correction.reset();
+  s.event = std::move(event);
+  return CharacterSessionResult::Accepted;
+}
+std::optional<CharacterSessionEvent> CharacterReplicationSession::TakeEvent() noexcept {
+  auto &s = *implementation_;
+  auto event = s.event;
+  s.event.reset();
+  return event;
+}
+bool CharacterReplicationSession::HasEvent() const noexcept {
+  return implementation_->event.has_value();
+}
+bool CharacterReplicationSession::HasPendingWork() const noexcept {
+  return implementation_->command.has_value() || implementation_->correction.has_value();
+}
+CharacterSessionRole CharacterReplicationSession::Role() const noexcept {
+  return implementation_->role;
+}
+std::uint64_t CharacterReplicationSession::Epoch() const noexcept { return implementation_->epoch; }
+std::uint64_t CharacterReplicationSession::CollisionRevision() const noexcept {
+  return implementation_->revision;
+}
+InputSequence CharacterReplicationSession::LastInputSequence() const noexcept {
+  const auto &s = *implementation_;
+  return s.role == CharacterSessionRole::Client ? s.submitted : s.authority.LastAccepted();
+}
+InputSequence CharacterReplicationSession::LastAcknowledged() const noexcept {
+  const auto &s = *implementation_;
+  return s.role == CharacterSessionRole::Client ? s.prediction.LastAcknowledged()
+                                                : s.authority.LastAccepted();
+}
+std::uint64_t CharacterReplicationSession::LastServerTick() const noexcept {
+  const auto &s = *implementation_;
+  return s.role == CharacterSessionRole::Client ? s.prediction.LastServerTick()
+                                                : s.authority.LastServerTick();
+}
+const runtime::CharacterState &CharacterReplicationSession::State() const noexcept {
+  const auto &s = *implementation_;
+  return s.role == CharacterSessionRole::Client ? s.prediction.State() : s.authority.State();
+}
+std::span<const PendingCharacterCommand>
+CharacterReplicationSession::PendingInputs() const noexcept {
+  const auto &s = *implementation_;
+  return s.role == CharacterSessionRole::Client ? s.prediction.Pending()
+                                                : std::span<const PendingCharacterCommand>{};
+}
+std::optional<CharacterCorrection> CharacterReplicationSession::AuthoritySnapshot() const noexcept {
+  const auto &s = *implementation_;
+  return s.role == CharacterSessionRole::Server ? s.authority.Snapshot() : std::nullopt;
 }
 } // namespace nexora::network::integration

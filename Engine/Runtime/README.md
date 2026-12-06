@@ -1954,3 +1954,57 @@ controls independently checked in the [source-bound receipt](../../Tests/Hardeni
 header/reflection hashes matched source/JUnit/artifacts, not full compiler/shared-library pinning.
 Eight14-source/Core-only/stripping/no-reverse graphs unchanged. Native Linux new fixture scope;
 focused Windows/macOS separate. No local configure/compiler/codegen/native execution.
+
+## Reliable character replication session
+
+`CharacterReplicationSession` is an optional caller-thread, noncopyable/nonmovable owner for one
+client predictor or server authority on one exclusively routed borrowed ReliableMessageChannel.
+The channel/Connection outlive it. Role and options are immutable; invalid role, pending capacity
+outside1..1024, nonfinite/fixed step outside[1e-6,1] or maximum message below96 bytes throws
+invalid_argument before construction. No command/world/controller pointers are retained.
+Network remains14 Core-only sources; this bridge still has two implementation sources with no
+reverse dependency. Existing headless/Dedicated/explicit-OFF stripping remains intact. The portable
+CharacterController belongs to client Runtime: this is a CPU physics reference, not newly
+renderer-free dedicated authority. No new module, dependency, C ABI or wire format.
+
+Bind requires an epoch strictly newer than both owner and channel, valid complete initial state and
+nonzero revision. It stages bounded client history allocation before resetting the channel; all
+subsequent owner publication is nonthrowing. Success clears history, queued packets, pending work,
+event and channel clock, while retaining Connection. Host negotiates peer epochs/reconnect/reset
+barriers and advances the channel clock again. Outer message and inner NPC1/NPR1 epochs must both
+match. Epochs are freshness identities, not authentication. Changing the channel independently
+causes EpochMismatch until an explicit still-newer Bind; it is outside exclusive routing ownership.
+
+Client Submit stages a complete predictor copy, actual motor step and existing42-byte NPC1 before
+RMC.Queue. Only queue admission publishes sequence/history/state and one owning Predicted event.
+Server Consume decodes/stores exactly the next contiguous command without simulation; ApplyCommand
+stages authority, actual motor and96-byte NPR1 before queue admission, then publishes authority/
+tick/ack/revision and AuthorityApplied event. Publish follows the same gate for an initial/idle
+heartbeat with unchanged input ack and no simulation; it can coexist with a pending command.
+Queue refusal or allocation exception preserves live state, fences, replay history and pending work.
+CharacterPredictionBuffer value copies reserve the configured history capacity, with strong copy
+assignment and noexcept moves, so staged prediction cannot silently shrink its bounded reservation.
+
+Client Consume stores one fresh correction for a known submitted ack without replay; ApplyCorrection
+explicitly replays pending input against the supplied current immutable snapshot/revision, preserving
+original streaming holds and applying current readiness. Invalid replay/revision/allocation failure
+retains both correction and live state/history for retry. All successful state transitions expose
+one owning typed event. Its local state includes replay, while correction.state retains the received
+or published authority state. A held event gates Submit/Apply/Publish until allocation-free TakeEvent;
+Consume may independently fill one pending-work slot. Backpressure requires retaining/retrying the
+same complete message before later ordered messages. Decode/store performs no allocations. Events
+are observations, not World/gameplay effect commits or remote application acknowledgements.
+Server LastAcknowledged means input included in a locally queued correction; client means a locally
+applied correction ack. State/PendingInputs are borrowed until successful mutation/destruction;
+all taken events/corrections own complete state across subsequent updates and epoch reset.
+
+Host owns authenticated peer-character routing, rates/budgets, fixed scheduling/ticks/controller
+agreement, trustworthy current collision snapshots/revisions/readiness, Connection IO/channel clocks,
+external World/effects and visual smoothing. No worker, implicit polling, waits, historical/dynamic
+world rollback, Jolt rigid-body snapshot, root-motion/external-force authority or disconnect/reset
+policy is added. Non-Linux/platform determinism/physical/production/full M6 remain open.
+
+[Character session validation](../../Tests/Runtime/character-session-validation.md) awaits manual
+cloud acceptance: seven native Linux client cases,1254 required executions(1000 regular+254 focused),
+175 domain inputs/370 canonical hashes/five controls. Headless records graph evidence and false
+native execution flags. No local configure/compiler/native execution.
