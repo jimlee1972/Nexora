@@ -1464,10 +1464,26 @@ migrates schema IDs/versions on adoption/change; generated members do not use ru
 Network stays14 Core-only sources, with no new module/dependency/C ABI/PRSN format/World effects or
 IO. Broader type-attributes/PredictionState/RPC/production/physical/full replication remain open.
 
-[Generated text validation](../../Tests/Network/generated-text-validation.md) awaits manual cloud
-acceptance: seven native Linux cases/all4profiles,1282 required executions(1028 regular+254 focused),
-377 canonical hashes/182 domain inputs/five controls. Actual Clang/header/reflection witnesses,
-all scalar values, malformed Boolean/UTF-8/noalloc/strong allocation/aliases,768 independent Python
-UTF8/FNV/PRSN rows, three prior accepted generated header digests and actual generated UDP/DTLS
-reliable events/two OS peers/commit-reset barriers/owning typed bytes/loss-pressure-MTU required.
-No local configure/compiler/codegen/native execution; focused Windows/macOS scopes separate.
+[Generated text validation](../../Tests/Network/generated-text-validation.md) passed ✅1282 required executions at `58303f64` in
+[manual Action 47622632039](https://github.com/jimlee1972/Nexora/actions/runs/47622632039):1028 regular+254 focused, zero selected skips/failures/errors.
+All4Linux real Clang-generated Boolean/UTF8/zero-capacity headers compiled into both consumers.
+Independent schemas/IDs/policy/kind/contract/complete typed bytes, all1,112,064 valid Unicode scalars,
+NUL/BOM/noncharacters/combining preservation, present-empty/false versus absence/opaque, actual remote
+ACK privacy/InitialOnly absence and aliases passed. All noncanonical Boolean bytes/lengths and UTF-8
+lone/truncated/overlong/surrogate/above10FFFF, quotas/exact schema/required/unknown collision/zero-capacity
+refusals preserve output. Immediate allocation denial confirms every present string source preflights
+before payloads and malformed incoming primitive validation allocates nothing; valid string allocation
+and all four generated entrypoint allocation sweeps retain whole source/output and exact retry.
+Compiled process matched768 independent Python strictUTF8/FNV/PRSN/full typed/presence/opaque rows.
+Fresh real reflection/renamed sources/reordered specs reproduced compiled headers and all three prior
+accepted integer/raw-finite/quantized header digests. Text quota changes ContractHash while Bytes
+schemas remain equal; bounded invalid spec/JSON/type/options/keys/retired-ID/tokens/path and real atomic
+output failure passed. Actual generated UDP/DTLS reliable events/two OS peers passed complete independent
+payload and typed Boolean/UTF8 bytes, duplex50,000-byte/empty/commit-reset barriers/old epoch/owning/
+actual ACK/loss-pressure-MTU/fresh private stdin PSK. Ten ZIP/source/recipe/jobs/JUnit/logs/SDK/retained-
+new proofs and377 canonical hashes(182 inputs)/five controls independently checked in the
+[source-bound receipt](../../Tests/Hardening/generated-text-native-acceptance-2026-12-06.json). Actual selected Clang driver/header/reflection identities matched
+source/JUnit/artifacts, not full toolchain pinning. Network14 Core-only/eight stripping/no-reverse
+unchanged. Native Linux fixture scope; focused Windows/macOS separate. No local configure/compiler/
+codegen/native execution. Host owns binding/type/options agreement/schema migration/auth/effects/IO;
+broader types-attributes/PredictionState/RPC/non-Linux/physical/production/full replication remain open.

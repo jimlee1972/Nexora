@@ -3785,19 +3785,25 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > No new modules/dependencies/C ABI/wire/World effects. Renderer-free dedicated/Jolt/historical rollback/
 > root-external authority/non-Linux/physical/production/full M6 stay open.
 
-> **Generated Boolean/UTF-8 members — cloud acceptance pending:**
-> Canonical reflection explicitly binds bool/std::string through boolean/utf8 wires to existing
-> Bytes schemas. Boolean exact0/1 byte; UTF-8 maximum_bytes0..65536, whole-wire charge/required and
-> present-empty/false/optional absence/owning opaque/state policy contracts retained. Shared noalloc
-> scalar validation rejects overlong/lone/truncated/surrogate/above10FFFF; valid NUL/BOM/noncharacters/
-> combining forms preserve bytes, no normalization/rendering. Encode preflights present strings before
-> payload allocation; incoming strings and complete four-entry typed outputs stage before publication.
-> Existing generated contracts/header bytes unchanged; host agrees bindings/types/options and migrates
-> schema IDs/versions, not Bytes hash negotiation. [Validation](../../Tests/Network/generated-text-validation.md)
-> awaits real Clang/header/provenance/all Unicode scalars/malformed bool-UTF8/noalloc/allocation/aliases,
-> 768 independent Python UTF8/FNV/PRSN rows/three legacy accepted compiled-header digests/atomic failure,
-> generated UDP/DTLS/two OS peers/complete typed bytes/commit-reset barriers/old epochs/loss-pressure-MTU.
-> Seven cases/all4Linux,1282 executions(1028 regular+254 focused),377 canonical hashes/182 inputs/five
-> controls. Network14 Core-only/no-reverse/stripping unchanged; no dependencies/C ABI/PRSN/World effects.
-> Host owns auth/effects/IO; broader types-attributes/PredictionState/RPC/non-Linux/physical/production/
-> full replication remain open.
+> **✅ Generated Boolean/UTF-8 members — four Linux profiles accepted:**
+> Canonical reflection explicitly binds bool/std::string through boolean/utf8 to existing Bytes
+> schemas. Boolean exact0/1 byte, UTF8 maximum_bytes0..65536/whole-wire limits, present-empty/false
+> versus absence/required/opaque/policies retained. Shared noalloc scalar validation rejects invalid
+> overlong/lone/truncated/surrogate/above10FFFF; valid NUL/BOM/noncharacters/combining bytes unchanged,
+> no normalization/rendering. All present source strings preflight before payload allocation;
+> primitive strings and whole four-entry typed outputs stage before publication. Existing generated
+> contracts/header bytes unchanged; host agrees bindings/types/options and migrates schema IDs/versions.
+> [Validation](../../Tests/Network/generated-text-validation.md) at `58303f64` passed1282 required
+> executions in [manual Action 47622632039](https://github.com/jimlee1972/Nexora/actions/runs/47622632039) (1028 regular+254 focused), zero selected skips/failures/errors.
+> All4Linux real Clang/header/provenance/1,112,064 scalar values/malformed Boolean-UTF8/quotas/noalloc/
+> string allocation/all four entrypoint strong outputs/aliases/actual remote ACK privacy-initial absence,
+> 768 independent Python UTF8/FNV/PRSN/full typed rows/three prior accepted compiled-header digests/
+> renamed-reordered specs/contract identity/invalid manifests/atomic publication passed. Actual generated
+> UDP/DTLS reliable events/two OS peers passed complete independent payload+typed bytes/duplex50,000-byte/
+> empty/commit-reset barriers/old epoch/owning/actual ACK/loss-pressure-MTU/fresh private stdin PSK.
+> Ten ZIP/source/recipe/jobs/JUnit/logs/SDK/retained-new proofs and377 canonical hashes(182 inputs)/five
+> controls independently checked in the [receipt](../../Tests/Hardening/generated-text-native-acceptance-2026-12-06.json); selected actual Clang/header/reflection
+> identities match source/JUnit/artifacts, not full toolchain pinning. Network14 Core-only/eight
+> stripping/no-reverse unchanged; native Linux fixture scope, focused Windows/macOS separate. No
+> dependencies/C ABI/PRSN/World effects. Host owns auth/effects/IO; broader types-attributes/PredictionState/
+> RPC/non-Linux/physical/production/full replication open.
