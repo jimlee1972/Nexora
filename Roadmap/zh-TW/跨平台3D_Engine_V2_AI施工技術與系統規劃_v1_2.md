@@ -3709,15 +3709,19 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 無新SDK模組相依C ABI NPS1；無隱含Actor世界Motor變更／動態Retarget事件IO工作GPU。Runtime
 > 朝向可見根整合／SE3動態Retarget GPU非Linux實機正式環境完整V2-M8與父任務仍開放。
 
-> **角色朝向Runtime整合 — 待雲端驗收：**
-> OrientedCharacterRuntime組合實際位移Motor姿態Owner與固定旋轉Warp，對主機單位朝向只套用一次
-> 根增量，先驗證原始根四元數再將可見目標與歷史根旋轉固定到參考值。所有旋轉數學／姿態準備在
-> 既有Tick最後可能失敗關卡之前，其後僅不拋例外Move與朝向純量發布；Actor朝向歷史時鐘Tick完整
-> 回滾與同Tick重試／零時間初始化／Seek-Rebind識別障壁／串流暫停不追補／可見中斷／明確僅位移
-> Retarget。Y-up膠囊不變；World發布另由主機明確執行並保留縮放。無每Tick完整Owner軌跡複製／SE3
-> 角碰撞旋轉Retarget GPU。[驗證](../../Tests/Runtime/oriented-character-validation.md)須1412次（1158一般
-> ＋254Focused）／412標準雜湊／37輸入／五控制：2048次真實壓縮Motor World回放／根一次／原地Palette
-> ／縮放碰撞自有複製生命週期／暫停零時間中斷識別，512骨架／單位原始根／矩陣Motor界限／四配置
-> 路徑完整回滾重試；1024組獨立NPS1矩陣完整Palette縮放World位移程序4096筆觀察。保留Animation9
-> Foundation-only／Bridge3／八相依圖，無本機Configure編譯Codegen原生執行，Headless僅相依圖。
-> SE3旋轉Retarget角物理Graph Cook GPU非Linux實機正式環境完整V2-M8與父任務仍開放。
+> **✅ 角色朝向Runtime整合 — Linux Client已驗收：**
+> OrientedCharacterRuntime整合既有角色Motor／姿態歷史與固定根旋轉Warp，世界朝向一次套用並鎖定
+> 可見局部根旋轉。所有可能失敗工作於既有Tick前暫存，成功後僅無例外Frame／朝向發佈；配置失敗
+> 或拒絕保留Actor朝向歷史時鐘Tick並可同Tick重試，不額外整份複製Owner。Hold消耗Tick但凍結姿態
+> 時鐘朝向清除速度不追補，零時間精確保留朝向；轉場中斷根移除Seek重綁Fence平移專用Retarget。
+> 主機另外明確發佈World變換並保留Scale，此為獨立交易；Y-up膠囊維持原樣，碰撞限制平移時旋轉
+> 仍依時鐘前進。[驗證](../../Tests/Runtime/oriented-character-validation.md)於 `ad96a66a`
+> [手動Action 47649358340](https://github.com/jimlee1972/Nexora/actions/runs/47649358340)通過1412次（1158一般＋254Focused），零必要跳過失敗錯誤。兩組Linux
+> Client通過2048實際壓縮姿態Warp Motor地板World回放／可見根鎖定自有Palette複製Move／Hold零時
+> 轉場中斷Fence碰撞；512關節界限原始根與Unit檢查矩陣Motor溢位完整Bind Tick轉場複製配置失敗
+> 全狀態回滾同Tick重試。1024編譯程序4096觀測吻合獨立矩陣Rodrigues整數冪次原始NPS1根係數／
+> 子TRS完整Palette實際Motor Hold時鐘截止目標完整含Scale World矩陣參考。保留Animation9來源
+> Foundation-only／Bridge3／八剝除無反向相依圖；Headless僅相依圖。十ZIP來源Recipe工作JUnit日誌
+> SDK全部新舊精確證據共享編譯器身分與412標準雜湊（37輸入）五來源控制於[收據](../../Tests/Hardening/oriented-character-native-acceptance-2026-12-06.json)核實。
+> 無本機Configure編譯Codegen原生執行，無新SDK模組相依C ABI NPS1；旋轉Retarget／SE3角向物理／
+> 正式Graph Cook GPU非Linux實機正式環境完整V2-M8與父任務仍開放。

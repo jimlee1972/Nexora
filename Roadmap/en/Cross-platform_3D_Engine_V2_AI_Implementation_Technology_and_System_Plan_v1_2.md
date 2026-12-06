@@ -3952,19 +3952,25 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > mutation/automatic retarget/events/IO/jobs/GPU. Runtime orientation/visible-root integration/SE3/
 > dynamic retarget/GPU/nonLinux/physical/production/full V2-M8 and parent remain open.
 
-> **Oriented character runtime — cloud acceptance pending:**
-> OrientedCharacterRuntime composes the actual translation motor/pose owner and frozen rotation
-> warp, applying one local root delta to host unit orientation while stripping valid raw root
-> rotation from visible targets/history. Stage math/pose before the existing Tick's final fallible
-> gate; only no-throw moves/scalar orientation publication afterward. Actor/orientation/history/
-> clock/tick rollback/same-tick retry; zero bootstrap, seek-rebind fence, hold without catch-up,
-> visible interruption, explicit position-only retarget. Y-up capsule unchanged; World publication
-> is explicit/separate and preserves scale. No per-Tick whole owner/source clone/SE3/angular physics/
-> rotation retarget/GPU implicit. [Validation](../../Tests/Runtime/oriented-character-validation.md)
-> requires1412executions(1158regular+254focused)/412canonical hashes/37inputs/five controls:2048
-> actual compressed-motor-World replay/root once/in-place palette/scale/collision/clone-lifetime/
-> hold-zero-interruption/fences,512joints/unit-raw root/matrix-motor bounds/four allocation paths-
-> whole state retry;1024independent NPS1/matrix/full palette/scaled World/motion scenarios4096rows.
-> Animation9Foundation-only/bridge3/eight graphs retained. No local configure/compiler/codegen/native
-> execution; headless graph only. SE3/rotation retarget/angular physics/graph-cook/GPU/nonLinux/
-> physical/production/full V2-M8 and parent remain open.
+> **✅ Oriented character runtime — Linux clients accepted:**
+> OrientedCharacterRuntime owns the existing character motor/pose history plus frozen rotation warp.
+> Apply root rotation once to host orientation and lock visible root rotation; stage all fallible
+> work before existing Tick, then only no-throw frame/orientation publication. Whole actor/rotation/
+> pose-clock-tick rollback and same-tick retry; no full owner clone per Tick. Hold consumes tick,
+> freezes clock-pose-orientation/clears velocity/no catch-up; zero time preserves exact orientation.
+> Transition/interruption root stripping, seek/rebind fences, translation-only retarget, owning
+> copy/move. Host explicitly publishes World transforms preserving scale as a separate transaction;
+> the Y-up capsule stays unchanged and rotation advances independently of collision-limited motion.
+> [Validation](../../Tests/Runtime/oriented-character-validation.md) at `ad96a66a` passed1412
+> executions in [manual Action 47649358340](https://github.com/jimlee1972/Nexora/actions/runs/47649358340)(1158regular+254focused), zero selected skips/failures/
+> errors. Both Linux clients passed2048actual compressed pose/motor-floor/warp/World replay, root
+> locking/owning palettes/hold-zero-transition-fences/collision,512joint bounds/invalid-unit-rawroot/
+> matrix-motor overflow/complete Bind-Tick-transition-copy allocation sweeps/whole state retry.
+> 1024compiled scenarios4096observations matched independent matrix-Rodrigues/integer-power/raw NPS1
+> root and child TRS/full palettes/actual motor/hold clock/deadline/full scaled World matrix oracle.
+> Animation9Foundation-only sources/bridge3/eight stripping-no-reverse graphs retained; headless is
+> graph only. Ten ZIP/source/recipes/jobs/JUnit/logs/SDK/new-retained exact proofs/shared compiler
+> identities/412canonical hashes(37inputs)/five source controls verified in [receipt](../../Tests/Hardening/oriented-character-native-acceptance-2026-12-06.json).
+> No local configure/compiler/codegen/native execution; no SDK/module/dependency/C ABI/NPS1 change.
+> Rotation retarget/SE3/angular physics/production graph-cook/GPU/nonLinux/physical/production/full
+> V2-M8 and parent remain open.

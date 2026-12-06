@@ -2519,13 +2519,27 @@ a separate host transaction, not part of Tick rollback. Existing9Foundation-only
 3bridge sources/eight stripping/no-reverse graphs/C ABI/NPS1 remain. Implementation extends
 WarpedCharacterRuntime.cpp without a new module/SDK/dependency.
 
-[Oriented character validation](../../Tests/Runtime/oriented-character-validation.md) awaits manual
-cloud acceptance:3newcases/bothLinuxclients,1412required executions(1158regular+254focused),
-412canonical hashes/37domain inputs/five controls.2048actual compressed pose/rotation/translation/
-motor/floor/World replay, visible root locking, child palettes, world scale/collision/owning clone-
-move/hold-zero-interruption/seek-rebind fences;512joint/invalid-unit/raw-root/matrix-motor overflow,
-complete Bind/Tick/transition/copy allocation sweeps/whole-state same-tick retry/reference root/
-position-only retarget/lost-clock bounds.1024independent Python matrix/raw NPS1/motor/hold-clock/
-full child palette/full scaled World matrix scenarios(4096observations). All old proofs remain.
-No local configure/compiler/codegen/native execution. Headless graph/stripping only; rotation
-retarget/SE3/angular physics/production graph-cook/GPU/nonLinux/physical/full V2-M8/parent open.
+[Oriented character validation](../../Tests/Runtime/oriented-character-validation.md) passed ✅1412 required executions at `ad96a66a` in
+[manual Action 47649358340](https://github.com/jimlee1972/Nexora/actions/runs/47649358340):1158regular+254focused, zero selected skips/failures/errors.
+Both Linux clients passed3new cases:2048actual compressed pose/translation-rotation warp/motor-floor
+ticks, independent raw NPS1 root yaw/translation references, once-applied world orientation and
+visible root-in-place matrices, owning palettes/copy-move/streaming hold/no catch-up/zero-time/
+transition-interruption/seek-rebind fences, actual wall and explicit World publication preserving
+position/quaternion/scale. Limits passed512joints/513refusal, invalid-unit/raw-root/matrix-overflow/
+actual motor-overflow rollback, complete Bind/Tick/transition/copy allocation sweeps with whole
+actor/orientation/history/clock/fence rollback and same-tick retry matching pristine owner,
+normalized root reference/translation-only retarget/lost positive clock increments.
+1024compiled-producer scenarios4096observations matched independent Python3x3matrices/Rodrigues/
+integer-power root path and raw NPS1 root coefficients/child TRS decoder: consumed interval delta/
+world orientation, root-in-place/full child CPU skinning palettes, analytic actual-motor positions/
+hold clocks/tick IDs/exact zero-time/deadline targets/full scaled actual World matrices.
+Animation9Foundation-only sources/bridge3/eight actual stripping/no-reverse graphs retained;
+headless graph/stripping only. Ten ZIP/source/recipes/jobs/JUnit/logs/SDK/all retained-new exact
+proofs/shared compiler identities and412canonical hashes(37inputs)/five source controls verified
+in the [source-bound receipt](../../Tests/Hardening/oriented-character-native-acceptance-2026-12-06.json). No local configure/compiler/codegen/native execution;
+no new SDK/module/dependency/stable C ABI/NPS1. Native oriented-character scope Linux clients;
+Windows/macOS focused regressions are separate. Host serializes state, owns matching actor/
+orientation copies, anchor/seek placement and explicit World publication as a separate transaction.
+Y-up capsule unchanged; collision-limited translation and accepted rotation remain independent.
+Rotation retarget/SE3/angular physics/production graph-cook/GPU/nonLinux/physical/production/full
+V2-M8 and parent remain open.
