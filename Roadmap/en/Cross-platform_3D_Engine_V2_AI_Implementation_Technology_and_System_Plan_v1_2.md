@@ -3859,3 +3859,18 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > separate. Network14 Core-only/eight stripping/no reverse/dependencies/C ABI/NRE1-PRSN-NRC1 unchanged.
 > No local configure/compiler/codegen/native execution. Full function AST/attributes/automatic effect
 > binding/requestreply/unreliable-timeout/rate hosting/nonLinux/physical/production/full RPC-replication open.
+
+> **Fair reliable RPC fanout — cloud acceptance pending:**
+> RpcFanout copies bounded frozen per-peer calls after noalloc whole-batch preflight, then performs
+> one round-robin Submit per explicit Pump. Unique borrowed peers/opaque tags, monotonic cycle,
+> finite Backpressure retries/terminal refusals, held owning scalar event/noalloc Take, strong staged
+> Begin/Submit failure and Cancel retaining held metadata/cycle/admitted work. Exact per-peer remote
+> ACK remains authoritative; no callbacks/IO/auth/ownership/effects/Commit implicit. Host owns lifetimes/
+> live target checks/routing/typed handling; Network14 Core-only/eight stripping/no-reverse unchanged.
+> [Validation](../../Tests/Network/rpc-fanout-validation.md) requires1366 executions(1112regular+
+> 254focused),395 canonical hashes/200 inputs/five controls:512actual typed calls,64offers4MiB/
+> exact charge/finite attempts/allocations/cancel/epoch/768independent batch-ledger/full acceptedwire-
+> ACK scenarios, actual single-port UDP-DTLS/two clients/three OS peers/paused-peer fairness/frozen
+> retry/typed params/explicit commit/default-owner denial-trusted survivor RPC/child-parent closure/
+> loss-pressure-MTU/private stdin PSKs/deferred order. No local configure/compiler/codegen/native
+> execution; full global hosting/functionAST/requestreply/nonLinux/physical/production/full RPC open.

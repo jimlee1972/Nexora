@@ -751,3 +751,54 @@ Linux only; focused Windows/macOS separate. Host explicitly owns auth/routing/cu
 generation/effects/Commit/schema-version agreement/fresh coordinated epochs. No callback/implicit
 queue/effects/ACK. Full function AST/attribute discovery/automatic effect binding/request-reply/
 unreliable-timeout/rate hosting/non-Linux/physical/production/full RPC-replication remain open.
+
+## Fair reliable RPC fanout
+
+`RpcFanout` owns bounded frozen per-peer RpcCall sources and caller-thread fair admission above
+existing RpcDispatchStream. Options require1..64 offers,125..4194304 logical source bytes and
+1..65535 attempts. Each nonempty Begin cycle is a strictly increasing nonzero uint64 and requires
+idle/no held event. Host supplies unique nonmovable borrowed stream pointers and unique nonzero
+opaque peer tags; tags do not authenticate or select routes. Serialize input/peer/scheduler access.
+The host keeps each peer alive until that offer completes or Cancel releases it.
+
+Before any allocation/copy, bound the entire batch: nonnull peers/sources, nonzero call epoch/ID/
+registry/method, valid generational target, argument Snapshot ID equal to call ID,<=256 known+opaque
+fields with unique nonzero IDs/valid wire types, canonical PRSN charge28+7perfield+payload<=65439.
+Full logical RPC wire charge is that amount+97,125..65536 per offer. Sum must fit the configured
+source budget. Bounds/duplicates/cycle/busy refusal changes no scheduler/peer/channel state.
+Then deep-copy every source into a staged vector before no-throw batch publication; caller source
+mutation/destruction cannot affect retries. Logical caps exclude allocator/RSS/temporary/peer/RMC/
+transport costs. Per-peer method/schema/typed semantics/direction/options/epoch/registry and actual
+queue admission remain explicit peer Submit results at Pump; typed decoding remains host-owned.
+
+Pump attempts at most one unfinished peer, round-robin past completed entries. Backpressure alone
+retries while attempt<maximum_attempts; every other result and exhausted Backpressure finish that
+offer. Exactly one held owning scalar metadata event gates further work/new batches. It contains
+cycle/tag/frozen epoch-ID-registry-target-method/current peer epoch/attempt/result/retry; no source
+pointer or parameter span. TakeEvent moves without allocation. A failed Submit allocation preserves
+this attempt/cursor/frozen source/event/peer/channel; accepted earlier peers remain committed.
+After Submit returns, only statically proven no-throw event publication/scalar/destruction remains.
+An accepted/terminal offer immediately drops its borrowed peer and source charge. Acceptance means
+queued RPC admission, not remote typed handling or ACK; existing exact per-peer ACK obligations remain.
+
+Cancel drops pending data/references only, preserves cycle fence and any held event(whose retry bit
+records publication time), and leaves already admitted peer/channel obligations untouched. Host may
+Consume/Reset borrowed peers between pumps; frozen call epoch/registry guards report stale refusals
+without automatic rewriting/retry. No cross-peer transaction, auth/routing/ownership decisions,
+callbacks/IO/clocks/workers/current target checks/effects/Commit/remote ACK are implicit. Existing
+Network14 Core-only/eight source-stripping/no-reverse graphs/dependencies/C ABI/NRE1-PRSN-NRC1 remain
+unchanged. Implementation extends existing SnapshotStream.cpp.
+
+[RPC fanout validation](../../Tests/Network/rpc-fanout-validation.md) awaits manual cloud evidence:
+seven cases/all4nativeLinux,1366 required executions(1112regular+254focused),395 canonical hashes/
+200 domain inputs/five controls. Real generated typed bindings/shared compiler-SDK identities,
+blocked-peer fairness/frozen full params/exact independent ACK/512handled calls/held events/noalloc
+Take/cancel/epoch-terminal refusals/bounds64offers4MiB/exact per-call wire charges,
+both Begin/Pump allocation sweeps/strong state;768 independent batch scenarios/full scheduling-charge-
+finite-attempt-cancel ledger/accepted nested PRSN-NRE1-NRC1 bytes/ACK and actual shared-port UDP-DTLS/
+two clients/three OS peers/per-link fresh stdin PSKs/loss-pressure-MTU/paused-first decode-ACK/
+other-peer completion/frozen retry/explicit host commits/deferred receive order/child close/new actual
+survivor RPC with default ownership denial+trusted retry/parent closure required. No local configure/
+compiler/codegen/native execution. Native fixture scope Linux; focused Windows/macOS separate. Full
+global hosting/function AST/attributes/requestreply/nonLinux/physical/production/full RPC-replication
+and parent remain open.
