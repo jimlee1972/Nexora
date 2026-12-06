@@ -34,3 +34,9 @@ Host owns explicit binding IDs/retirement history/schema migration/peer and targ
 event effect/commit ordering/IO/clocks/World publication. Generated fields require supported public
 aggregates; no automatic Clang attribute policy discovery, full type families, PredictionState/RPC,
 production migration/durable recovery/physical/full replication acceptance.
+
+The reference generated fixtures are native Linux test targets. Non-Linux and cross builds retain
+their existing targets; no implicit Clang dependency is added there. Consumers explicitly provision
+Clang when invoking reflection/codegen. Generated early-return guards use braces under unchanged
+compiler warning/error settings. Initial diagnostic Action47604654415 reached real generation but
+failed GCC misleading-indentation errors; none of that run is accepted as final evidence.

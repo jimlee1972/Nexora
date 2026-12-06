@@ -168,7 +168,10 @@ def emit_codec(codec,digest):
             lines.append(value+'='+('std::bit_cast<std::int64_t>(value)' if f['wire']=='signed' else 'value')+';')
         lines.append('break;}')
     lines += ['default:return GeneratedCodecResult::InvalidSnapshot;}}staged.unknown=std::move(snapshot.unknown_fields);output=std::move(staged);return GeneratedCodecResult::None;}', '};']
-    return '\n'.join(lines)
+    # Brace every emitted early-return guard; adjacent staged statements must remain
+    # unambiguous under the consumer's normal -Werror warning policy.
+    text='\n'.join(lines)
+    return re.sub(r'\bif\(([^;\n]*?)\)return ([A-Za-z_][A-Za-z0-9_:]*);',r'if(\1){return \2;}',text)
 
 def generate(metadata,bindings):
     model=normalize(metadata,bindings);digest=hashlib.sha256(canonical(model)).hexdigest()

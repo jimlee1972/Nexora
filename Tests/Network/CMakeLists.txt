@@ -203,56 +203,58 @@ add_test(NAME network.entity_view_fanout_dtls_process
 set_tests_properties(network.entity_view_fanout network.entity_view_fanout_limits network.entity_view_fanout_wire_process
   network.entity_view_fanout_udp network.entity_view_fanout_dtls network.entity_view_fanout_udp_process network.entity_view_fanout_dtls_process
   PROPERTIES TIMEOUT 50 SKIP_RETURN_CODE 77)
-set(NEXORA_GENERATED_REPLICATION_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated-replication")
-set(NEXORA_GENERATED_REPLICATION_HEADER "${NEXORA_GENERATED_REPLICATION_DIR}/GeneratedReplicationFixtureCodecs.h")
-add_custom_command(OUTPUT "${NEXORA_GENERATED_REPLICATION_HEADER}" "${NEXORA_GENERATED_REPLICATION_DIR}/reflection.json"
-  COMMAND "${CMAKE_COMMAND}" -E make_directory "${NEXORA_GENERATED_REPLICATION_DIR}"
-  COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/Tools/Production/NexoraTool.py"
-    reflect "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedReplicationFixture.h"
-    --output "${NEXORA_GENERATED_REPLICATION_DIR}/reflection.json" --clang clang++
-  COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/Tools/Production/ReplicationCodegen.py"
-    --reflection "${NEXORA_GENERATED_REPLICATION_DIR}/reflection.json"
-    --bindings "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedReplicationBindings.json"
-    --output "${NEXORA_GENERATED_REPLICATION_HEADER}"
-  DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedReplicationFixture.h"
-    "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedReplicationBindings.json"
-    "${PROJECT_SOURCE_DIR}/Tools/Production/NexoraTool.py"
-    "${PROJECT_SOURCE_DIR}/Tools/Production/ReplicationCodegen.py"
-  VERBATIM)
-add_custom_target(NexoraGeneratedReplicationCodecs DEPENDS "${NEXORA_GENERATED_REPLICATION_HEADER}")
-add_executable(NexoraGeneratedReplicationTests GeneratedReplicationTests.cpp)
-target_link_libraries(NexoraGeneratedReplicationTests PRIVATE Nexora::Network)
-nexora_apply_defaults(NexoraGeneratedReplicationTests)
-add_dependencies(NexoraGeneratedReplicationTests NexoraGeneratedReplicationCodecs)
-target_include_directories(NexoraGeneratedReplicationTests PRIVATE "${NEXORA_GENERATED_REPLICATION_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}")
-add_test(NAME network.generated_replication COMMAND NexoraGeneratedReplicationTests model)
-add_test(NAME network.generated_replication_limits COMMAND NexoraGeneratedReplicationTests limits)
-add_test(NAME network.generated_replication_wire_process
-  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedReplicationWireProcessTests.py"
-    --exe "$<TARGET_FILE:NexoraGeneratedReplicationTests>"
-    --generator "${PROJECT_SOURCE_DIR}/Tools/Production/ReplicationCodegen.py"
-    --reflect-tool "${PROJECT_SOURCE_DIR}/Tools/Production/NexoraTool.py"
-    --fixture "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedReplicationFixture.h"
-    --bindings "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedReplicationBindings.json"
-    --generated-header "${NEXORA_GENERATED_REPLICATION_HEADER}"
-    --reflection "${NEXORA_GENERATED_REPLICATION_DIR}/reflection.json"
-    --provenance "${NEXORA_GENERATED_REPLICATION_DIR}/clang-identity.json")
-add_executable(NexoraGeneratedReplicationNativeTests GeneratedReplicationNativeTests.cpp)
-target_link_libraries(NexoraGeneratedReplicationNativeTests PRIVATE Nexora::Network)
-nexora_apply_defaults(NexoraGeneratedReplicationNativeTests)
-add_dependencies(NexoraGeneratedReplicationNativeTests NexoraGeneratedReplicationCodecs)
-target_include_directories(NexoraGeneratedReplicationNativeTests PRIVATE "${NEXORA_GENERATED_REPLICATION_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}")
-add_test(NAME network.generated_replication_udp COMMAND NexoraGeneratedReplicationNativeTests udp)
-add_test(NAME network.generated_replication_dtls COMMAND NexoraGeneratedReplicationNativeTests dtls)
-add_test(NAME network.generated_replication_udp_process
-  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedReplicationProcessTests.py"
-    --exe "$<TARGET_FILE:NexoraGeneratedReplicationNativeTests>")
-add_test(NAME network.generated_replication_dtls_process
-  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedReplicationProcessTests.py"
-    --exe "$<TARGET_FILE:NexoraGeneratedReplicationNativeTests>" --secure)
-set_tests_properties(network.generated_replication network.generated_replication_limits network.generated_replication_wire_process
-  network.generated_replication_udp network.generated_replication_dtls network.generated_replication_udp_process network.generated_replication_dtls_process
-  PROPERTIES TIMEOUT 50 SKIP_RETURN_CODE 77)
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT CMAKE_CROSSCOMPILING)
+  set(NEXORA_GENERATED_REPLICATION_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated-replication")
+  set(NEXORA_GENERATED_REPLICATION_HEADER "${NEXORA_GENERATED_REPLICATION_DIR}/GeneratedReplicationFixtureCodecs.h")
+  add_custom_command(OUTPUT "${NEXORA_GENERATED_REPLICATION_HEADER}" "${NEXORA_GENERATED_REPLICATION_DIR}/reflection.json"
+    COMMAND "${CMAKE_COMMAND}" -E make_directory "${NEXORA_GENERATED_REPLICATION_DIR}"
+    COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/Tools/Production/NexoraTool.py"
+      reflect "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedReplicationFixture.h"
+      --output "${NEXORA_GENERATED_REPLICATION_DIR}/reflection.json" --clang clang++
+    COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/Tools/Production/ReplicationCodegen.py"
+      --reflection "${NEXORA_GENERATED_REPLICATION_DIR}/reflection.json"
+      --bindings "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedReplicationBindings.json"
+      --output "${NEXORA_GENERATED_REPLICATION_HEADER}"
+    DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedReplicationFixture.h"
+      "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedReplicationBindings.json"
+      "${PROJECT_SOURCE_DIR}/Tools/Production/NexoraTool.py"
+      "${PROJECT_SOURCE_DIR}/Tools/Production/ReplicationCodegen.py"
+    VERBATIM)
+  add_custom_target(NexoraGeneratedReplicationCodecs DEPENDS "${NEXORA_GENERATED_REPLICATION_HEADER}")
+  add_executable(NexoraGeneratedReplicationTests GeneratedReplicationTests.cpp)
+  target_link_libraries(NexoraGeneratedReplicationTests PRIVATE Nexora::Network)
+  nexora_apply_defaults(NexoraGeneratedReplicationTests)
+  add_dependencies(NexoraGeneratedReplicationTests NexoraGeneratedReplicationCodecs)
+  target_include_directories(NexoraGeneratedReplicationTests PRIVATE "${NEXORA_GENERATED_REPLICATION_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}")
+  add_test(NAME network.generated_replication COMMAND NexoraGeneratedReplicationTests model)
+  add_test(NAME network.generated_replication_limits COMMAND NexoraGeneratedReplicationTests limits)
+  add_test(NAME network.generated_replication_wire_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedReplicationWireProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraGeneratedReplicationTests>"
+      --generator "${PROJECT_SOURCE_DIR}/Tools/Production/ReplicationCodegen.py"
+      --reflect-tool "${PROJECT_SOURCE_DIR}/Tools/Production/NexoraTool.py"
+      --fixture "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedReplicationFixture.h"
+      --bindings "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedReplicationBindings.json"
+      --generated-header "${NEXORA_GENERATED_REPLICATION_HEADER}"
+      --reflection "${NEXORA_GENERATED_REPLICATION_DIR}/reflection.json"
+      --provenance "${NEXORA_GENERATED_REPLICATION_DIR}/clang-identity.json")
+  add_executable(NexoraGeneratedReplicationNativeTests GeneratedReplicationNativeTests.cpp)
+  target_link_libraries(NexoraGeneratedReplicationNativeTests PRIVATE Nexora::Network)
+  nexora_apply_defaults(NexoraGeneratedReplicationNativeTests)
+  add_dependencies(NexoraGeneratedReplicationNativeTests NexoraGeneratedReplicationCodecs)
+  target_include_directories(NexoraGeneratedReplicationNativeTests PRIVATE "${NEXORA_GENERATED_REPLICATION_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}")
+  add_test(NAME network.generated_replication_udp COMMAND NexoraGeneratedReplicationNativeTests udp)
+  add_test(NAME network.generated_replication_dtls COMMAND NexoraGeneratedReplicationNativeTests dtls)
+  add_test(NAME network.generated_replication_udp_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedReplicationProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraGeneratedReplicationNativeTests>")
+  add_test(NAME network.generated_replication_dtls_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedReplicationProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraGeneratedReplicationNativeTests>" --secure)
+  set_tests_properties(network.generated_replication network.generated_replication_limits network.generated_replication_wire_process
+    network.generated_replication_udp network.generated_replication_dtls network.generated_replication_udp_process network.generated_replication_dtls_process
+    PROPERTIES TIMEOUT 50 SKIP_RETURN_CODE 77)
+endif()
 add_executable(NexoraReliableEntityEventTests ReliableEntityEventTests.cpp)
 target_link_libraries(NexoraReliableEntityEventTests PRIVATE Nexora::Network)
 nexora_apply_defaults(NexoraReliableEntityEventTests)
