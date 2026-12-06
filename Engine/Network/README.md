@@ -1487,3 +1487,72 @@ source/JUnit/artifacts, not full toolchain pinning. Network14 Core-only/eight st
 unchanged. Native Linux fixture scope; focused Windows/macOS separate. No local configure/compiler/
 codegen/native execution. Host owns binding/type/options agreement/schema migration/auth/effects/IO;
 broader types-attributes/PredictionState/RPC/non-Linux/physical/production/full replication remain open.
+
+## Reliable RPC method dispatch
+
+`RpcDispatchStream` adds caller-thread method routing above existing reliable entity events, over
+one exclusively borrowed RMC/Connection that outlives the noncopyable/nonmovable dispatcher. It
+copies/sorts immutable1..64 method definitions: unique nonzero uint16 ID, ClientToServer/ServerToClient/
+Both direction, explicit requires_ownership, nonzero host-assigned64-bit argument_contract and valid
+argument schema. Bound options and every descriptor before copying: per-schema<=configured1..256
+fields/names<=64 bytes, total<=1024 fields. Invalid role/options/definitions throw without changing
+the borrowed channel. Methods/options are immutable borrowed views until dispatcher destruction.
+
+RegistryHash is canonical FNV over RPC1/version1, argument byte/field limits and sorted method IDs/
+direction/ownership/argument-contract/schema ID/version/hash. Local Client/Server role and pending
+resource caps are excluded, so complementary peers with different local resource budgets agree.
+The host explicitly versions argument_contract for actual typed bindings/options: Bytes schema
+hash alone cannot distinguish Boolean/UTF8/quantization semantics. This consistency fingerprint is
+not authentication, automatic negotiation or cryptographic collision resistance. An owning RpcCall
+contains epoch/ID/registry/method/generational target/parameter Snapshot. Submit rejects a mismatched
+registry stamp before encoding, including a captured call from a different contract.
+
+New calls reuse unchanged NRE1/PRSN/NRC1 framing. Fixed RPC1 schema0x31435052/v1 has exactly three
+required fields: method1U64, registry2U64, arguments3Bytes containing canonical exact current argument
+PRSN. Nested/outer snapshot IDs equal NRE1/call ID; RMC message IDs are independent. Envelope overhead
+is97 bytes plus nested PRSN. Options bound wire125..65536<=RMC, arguments28..wire-97(default60000),
+argument fields1..256(default256), pending calls1..8(default8), pending bytes wire..524288(default131072).
+Required/type/count/duplicate/byte checks and logical pending caps precede parameter serialization;
+source/envelope stages before the existing event admission gate. Only accepted queueing publishes
+source IDs/full-wire charges. Each source obligation persists until its exact remote application
+ACK, even after RMC fragmentation completes; newer ACKs do not silently evict older calls.
+
+Consume performs allocation-free NRE/RPC envelope/registry/method/remote-direction/trusted ownership/
+bounded nested TLV/schema/id/required preflight. sender_owns_target defaults false; host supplies its
+current authoritative decision after binding the authenticated peer and target. It stages owning
+arguments before the existing event Consume last fallible gate, then transfers the outer event and
+publishes the complete RpcCall without throwing. Refusal/exception preserves state/fences/charges/
+call/channel. Structurally valid stale IDs discard before parameter decoding, without redelivery or
+new ACK. New data backpressures while one application commit is pending, even after TakeCall;
+unaccepted complete data must be retained/retried in order. ACK traffic can still retire local TX
+while an incoming call remains untaken. Rejected unauthorized/malformed outstanding TX is never
+silently acknowledged: host explicitly retries, disconnects or coordinates reset per its policy.
+
+TakeCall moves owning parameters without allocation, does not run a callback or ACK, and preserves
+the epoch/ID obligation. The generic layer checks schema/shape, not generated typed value semantics;
+host must explicitly select/decode the registered typed codec and recheck current target generation/
+ownership immediately before effects. Host handles a call once(applied or intentionally rejected),
+then Commit(epoch,id). Commit before host Take refuses. ACK queue refusal/exception retains the exact
+identity for retry without repeating effects. No handler result/request-reply/cancellation/timeout/
+rate scheduler, implicit IO/clocks/workers, native function-pointer deserialization, World writes,
+persistence or durable/cross-crash exactly-once behavior. Logical charges exclude RMC/transport/
+decoded outputs/temporary copies/allocator/RSS overhead.
+
+Strictly newer channel-first Reset clears both-direction obligations/call/ID fences/channel clock,
+retaining immutable registry. Taken calls own parameters and registry identity across reset/destruction.
+Reconnect, dispatcher or registry replacement requires a fresh coordinated epoch before reuse;
+NRC1 ACKs identify epoch+ID without a registry field. Host owns authenticated routing, rates,
+controller/application scheduling, current ownership/generation, binding agreement/schema migration,
+IO/clocks/effects and reconnect policy. Network stays14 sources/Core-only/no reverse dependency;
+implementation extends existing SnapshotStream.cpp, with no new module/dependency/C ABI/old-wire change.
+Full method/function reflection-codegen, request/reply, unreliable/rate/hosting/non-Linux/physical/
+production/full RPC and replication gates remain open.
+
+[RPC dispatch validation](../../Tests/Network/rpc-dispatch-validation.md) awaits manual cloud evidence:
+seven cases/all4nativeLinux,1310 required executions(1056 regular+254 focused),383 canonical hashes/
+188 domain inputs/five controls. Reuse actual Clang-generated Boolean/UTF8 parameter codecs and
+retained compiler/header/reflection witnesses. Independent registry/schema goldens,512 duplex handled
+calls, direction/owner denial+retry/contract mismatch, bounds/four allocation paths/noalloc Take/
+ACK backpressure/owning epochs,768 independent Python nested RPC/FNV/PRSN/NRE1/NRC1 rows and actual
+UDP/DTLS/two OS peers/commit-reset barriers/typed args/loss-pressure-MTU/private stdin PSK required.
+No local configure/compiler/codegen/native execution; focused Windows/macOS scopes remain separate.

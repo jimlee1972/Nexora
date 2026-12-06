@@ -404,6 +404,32 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT CMAKE_CROSSCOMPILING)
   set_tests_properties(network.generated_text network.generated_text_limits network.generated_text_wire_process
     network.generated_text_udp network.generated_text_dtls network.generated_text_udp_process network.generated_text_dtls_process
     PROPERTIES TIMEOUT 50 SKIP_RETURN_CODE 77)
+  add_executable(NexoraRpcDispatchTests RpcDispatchTests.cpp)
+  target_link_libraries(NexoraRpcDispatchTests PRIVATE Nexora::Network)
+  nexora_apply_defaults(NexoraRpcDispatchTests)
+  add_dependencies(NexoraRpcDispatchTests NexoraGeneratedTextCodecs)
+  target_include_directories(NexoraRpcDispatchTests PRIVATE "${NEXORA_GENERATED_TEXT_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}")
+  add_test(NAME network.rpc_dispatch COMMAND NexoraRpcDispatchTests model)
+  add_test(NAME network.rpc_dispatch_limits COMMAND NexoraRpcDispatchTests limits)
+  add_test(NAME network.rpc_dispatch_wire_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/RpcDispatchWireProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraRpcDispatchTests>")
+  add_executable(NexoraRpcDispatchNativeTests RpcDispatchNativeTests.cpp)
+  target_link_libraries(NexoraRpcDispatchNativeTests PRIVATE Nexora::Network)
+  nexora_apply_defaults(NexoraRpcDispatchNativeTests)
+  add_dependencies(NexoraRpcDispatchNativeTests NexoraGeneratedTextCodecs)
+  target_include_directories(NexoraRpcDispatchNativeTests PRIVATE "${NEXORA_GENERATED_TEXT_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}")
+  add_test(NAME network.rpc_dispatch_udp COMMAND NexoraRpcDispatchNativeTests udp)
+  add_test(NAME network.rpc_dispatch_dtls COMMAND NexoraRpcDispatchNativeTests dtls)
+  add_test(NAME network.rpc_dispatch_udp_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/RpcDispatchProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraRpcDispatchNativeTests>")
+  add_test(NAME network.rpc_dispatch_dtls_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/RpcDispatchProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraRpcDispatchNativeTests>" --secure)
+  set_tests_properties(network.rpc_dispatch network.rpc_dispatch_limits network.rpc_dispatch_wire_process
+    network.rpc_dispatch_udp network.rpc_dispatch_dtls network.rpc_dispatch_udp_process network.rpc_dispatch_dtls_process
+    PROPERTIES TIMEOUT 60 SKIP_RETURN_CODE 77)
   add_executable(NexoraFloatingQuantizedTests FloatingQuantizedTests.cpp)
   target_link_libraries(NexoraFloatingQuantizedTests PRIVATE Nexora::Network)
   nexora_apply_defaults(NexoraFloatingQuantizedTests)
