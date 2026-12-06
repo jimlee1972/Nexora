@@ -8713,18 +8713,24 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > V2-M8 and parent remain open.
 
 
-> **Active rotation retarget — cloud acceptance pending:**
-> Explicit RootRotationWarp Retarget rebases from actual world orientation, retaining the source
-> and original deadline; shortest LEFT correction/no immediate turn, same-clock latest target,
-> no allocation/noexcept/strong refusal, retired earlier sampling times/Bind restores domain.
-> OrientedCharacterRuntime RetargetRotation validates unit current orientation and preserves actor,
-> translation, pose history/tick/clock/World. Frozen-time holds accept latest target without catch-up;
-> seek/rebind fences remain. C0 continuity only: added angular velocity restarts at zero; host owns
-> velocity/speed/cadence/anchors, separate translation/rotation transactions and World publication.
-> [Validation](../../Tests/Runtime/rotation-retarget-validation.md) awaits1418required executions
-> (1164regular+254focused),414canonical39domain hashes/five controls.2048actual compressed character
-> replays; noalloc4096keys/millioncycles/bounds/whole state rollback;1024independent matrix/raw NPS1/
-> complete palettes/actual motor/scaled World scenarios7168observations. Existing9Animation sources/
-> Foundation-only/bridge3/eight stripping graphs and all old proofs remain. No local configure/
-> compiler/codegen/native execution. Angular velocity continuity/SE3/angular physics/graph-cook/GPU/
-> nonLinux/physical/production/full V2-M8 and parent remain open.
+> **✅ Active rotation retarget — Linux clients accepted:**
+> Explicit RootRotationWarp Retarget rebases from actual world orientation, retaining source and
+> original deadline; shortest LEFT correction/no immediate turn/latest same-clock target, noalloc/
+> noexcept/whole binding rollback, retired clocks/Bind restores domain. Runtime RetargetRotation
+> validates current unit orientation without actor/translation/history/tick/clock/World mutation;
+> holds/zero-time exact orientation and resume without catch-up, Seek/rebind fences retained.
+> C0 continuity only: correction angular velocity restarts zero. Host owns correspondence/cadence/
+> anchors/speed; translation and rotation retarget/World publication remain separate transactions.
+> [Validation](../../Tests/Runtime/rotation-retarget-validation.md) at `08a39758` passed1418
+> executions in [manual Action 47652071617](https://github.com/jimlee1972/Nexora/actions/runs/47652071617)(1164regular+254focused), zero selected skips/failures/
+> errors. Both Linux clients passed2048actual compressed motor/World replays/noncommuting targets/
+> no snap/deadline/exact post increments/root locking/holds-latest-zero-time; invalid/full-binding
+> noalloc4096keys/millioncycles/huge quaternion/tinywindow/unit wrapper/retargeted Tick allocation
+> sweeps/full state retry/retired Seek/rebind bootstrap.1024compiled scenarios7168observations match
+> independent matrix/Rodrigues/integer-power/rebased path/raw NPS1 root-child/full CPU palette/actual
+> motor/full scaled World oracles. Animation9Foundation-only sources/bridge3/eight stripping graphs/
+> all old proofs retained; headless graph only. Ten ZIP/source/recipes/jobs/JUnit/logs/SDK/new-retained
+> exact proofs/shared compiler identities/414canonical39domain hashes/five source controls verified
+> in [receipt](../../Tests/Hardening/rotation-retarget-native-acceptance-2026-12-06.json). No local configure/compiler/codegen/native execution or new SDK/module/
+> dependency/C ABI/NPS1. C++ consumers rebuild extended warp layout. Angular velocity continuity/
+> SE3/angular physics/graph-cook/GPU/nonLinux/physical/production/full V2-M8 and parent remain open.

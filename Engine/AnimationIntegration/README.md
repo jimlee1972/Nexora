@@ -617,12 +617,27 @@ Y-up collision capsule remains unchanged, collision-limited translation is indep
 publication remains an explicit separate host transaction. No angular collision/SE3, automatic
 tracking, graph/event/cook, GPU, IO/jobs, non-Linux/physical/production/full V2-M8 acceptance implied.
 
-[Rotation retarget validation](../../Tests/Runtime/rotation-retarget-validation.md) awaits manual
-cloud acceptance:3new cases/both Linux clients,1418required executions(1164regular+254focused),
-414canonical hashes/39domain inputs/five source controls.2048actual compressed pose/motor/World
-replays with no immediate turn/original deadline/hold/same-clock latest target/exact post increments;
-invalid and retired clocks/quaternions/full-binding rollback/noalloc4096keys/millioncycles/huge
-quaternions/tiny window/retargeted Tick allocation sweeps/same-tick retry/seek-rebind fences.
-1024independent matrix/raw NPS1 root-child/full CPU palette/motor/scaled World scenarios7168
-observations. Animation9Foundation-only sources/bridge3/eight stripping graphs and all old proofs
-remain. No local configure/compiler/codegen/native execution; complete gates/parent stay open.
+[Rotation retarget validation](../../Tests/Runtime/rotation-retarget-validation.md) passed ✅1418 required executions at `08a39758` in
+[manual Action 47652071617](https://github.com/jimlee1972/Nexora/actions/runs/47652071617):1164regular+254focused, zero selected skips/failures/errors.
+Both Linux clients passed3new cases:2048actual compressed pose/warp/motor-floor/World replays,
+noncommuting sources/no immediate turn/original deadline/retired clocks/exact authored post-window
+increments/source identity/owning copy-move/held clock/same-clock latest target/zero-time/no catch-up/
+root-in-place palettes/scale preservation. Limits passed invalid-unbound-expired-retrograde clocks/
+quaternions preserving the whole binding, noalloc primitive and unit-current wrapper/4096keys/
+millioncycles/huge finite norms/smallest positive remaining window, complete retargeted Tick
+allocation sweeps preserving actor/orientation/pose history/clock/tick/rebased binding and same-tick
+retry, retired Seek/rebind tick fence/zero bootstrap.1024compiled producer scenarios7168observations
+matched independent3x3matrices/Rodrigues/integer powers/rebased LEFT path/raw NPS1 root coefficients/
+child quantized TRS: consumed local deltas/world orientation/latest target/deadline/authored post
+increments/hold clocks/tick IDs/exact zero-time/actual motor positions/root-in-place/full child CPU
+palettes/full actual scaled World matrices. Existing Animation9Foundation-only sources/bridge3/
+eight stripping graphs/old proofs remain; headless graph only. Ten ZIP/source/recipes/jobs/JUnit/
+logs/SDK/all retained-new exact proofs/shared compiler identities and414canonical hashes(39inputs)/
+five source controls verified in [source-bound receipt](../../Tests/Hardening/rotation-retarget-native-acceptance-2026-12-06.json). No local configure/compiler/
+codegen/native execution; no SDK/module/dependency/stable C ABI/NPS1 change. C++ consumers rebuild
+the extended warp layout. Native retarget scope Linux clients; Windows/macOS focused separate.
+C0 orientation continuity only: added angular correction restarts at zero velocity, prior correction
+velocity is not preserved. Host owns actual-orientation correspondence/anchors/cadence/speed and
+external serialization; translation/rotation retarget and World publication are separate transactions.
+Y-up capsule unchanged. Angular velocity continuity/SE3/angular physics/production graph-cook/GPU/
+nonLinux/physical/production/full V2-M8 and parent remain open.
