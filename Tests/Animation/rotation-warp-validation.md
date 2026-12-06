@@ -1,8 +1,15 @@
 # Frozen root rotation target window validation
 
-Status: implementation/static checks complete; manual compiled/native cloud acceptance pending.
+Status: ✅ Accepted at `72651d85da411a5f5b210e6b4cd545084e5396bd` in
+[manual Action 47644806452](https://github.com/jimlee1972/Nexora/actions/runs/47644806452):1152regular+254focused=1406 required executions,
+zero selected skips/failures/errors. Both Linux client link modes passed3new cases; headless is
+graph/stripping only. Ten ZIP/source/recipe/jobs/JUnit/logs/SDK/new-retained exact proofs/shared
+compiler identities/407canonical hashes/26domain inputs/five source controls independently
+verified in [source-bound receipt](../../Tests/Hardening/rotation-warp-native-acceptance-2026-12-06.json). No local configure/compiler/codegen/native execution.
+Runtime orientation/visible-root integration/SE3/dynamic retarget/GPU/nonLinux/physical/production/
+full V2-M8 remain open.
 
-Three new cases in both Linux client link modes; expected1406required executions:
+Three new cases in both Linux client link modes; accepted1406required executions:
 1152regular(371client/205headless per link)+254focused, zero selected skips/failures/errors.
 Animation9Foundation-only sources/bridge3/eight real target-source stripping graphs remain unchanged;
 headless validates graph/stripping only. All retained exact cloud/focused proof requirements stay.
@@ -24,7 +31,7 @@ headless validates graph/stripping only. All retained exact cloud/focused proof 
   stationary single frame/million-cycle half-turn windows. No production implementation imported.
 
 Ten ZIP/source/recipe/jobs/JUnit/logs/SDK/new-retained proofs/shared compiler identities,
-407canonical hashes/26domain inputs/five controls require independent verification before source
+407canonical hashes/26domain inputs/five controls passed independent verification before source
 merge; receipt/paired roadmaps then three read-only final-documentation-head audits. No local
 configure/compiler/codegen/native execution. This is a frozen rotation primitive, without actor/
 world orientation or visible-root stripping/SE3/collision/dynamic target/IO/jobs/GPU policy.

@@ -3932,17 +3932,22 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > visual-root integration/SE3-targetrotation-warp/GPU/reverse/winding/nonLinux/physical/production/
 > full V2-M8 and parent remain open.
 
-> **Frozen root rotation target windows — cloud acceptance pending:**
-> RootRotationWarp copies an admitted source/window and normalized world endpoint orientations.
-> Shortest canonical left correction/smoothstep path aligns deadline target; local interval delta
-> cancels correction outside the window and delegates exact authored pre-post increments. Zero
-> added edge angular velocity, immutable noalloc bounded sampling, staged Bind/copy strong rollback,
-> owning copy/move-unbound/metadata(source identity excludes target-window). No actor/motor/visual
-> root stripping/translationSE3/collision/speed/IO/jobs/GPU/dynamic target implicit. Animation9sources/
-> Foundation-only/bridge3/eight graphs retained. [Validation](../../Tests/Animation/rotation-warp-validation.md)
-> requires1406executions(1152regular+254focused)/407canonical hashes/26inputs/five controls:2048
-> noncommuting splits/target/exact outside increments/edge velocity/frozen ownership/compressed
-> roots, limits/noalloc/two allocation sweeps/4096keys/millioncycles/tiny window;1024independent
-> matrix/Rodrigues/left correction/world-target/full output/metadata/FNV/raw NPS1 process cases.
-> No local configure/compiler/codegen/native execution. Runtime orientation/visible-root integration/
-> SE3/dynamic retarget/GPU/nonLinux/physical/production/full V2-M8 and parent remain open.
+> **✅ Frozen root rotation target windows — Linux clients accepted:**
+> RootRotationWarp owns source/window/frozen normalized world endpoints. Shortest canonical LEFT
+> smoothstep correction aligns deadline target and cancels outside, preserving exact original local
+> pre-post increments/no replay/zero added edge angular velocity. Immutable noalloc bounded sampling,
+> staged Bind/copy strong rollback/owning copies/moved-from refusal/source-only fingerprint. Host
+> owns world orientation/anchor/clock/once-only apply/visible-root stripping/SE3-collision-speed.
+> [Validation](../../Tests/Animation/rotation-warp-validation.md) at `72651d85` passed1406
+> required executions in [manual Action 47644806452](https://github.com/jimlee1972/Nexora/actions/runs/47644806452)(1152regular+254focused), zero selected skips/
+> failures/errors. Both Linux clients passed2048noncommuting split/target/exact outside increments/
+> edge velocity/frozen source/copy-move/identity-halfturn/compressed roots; bounds-noalloc/Bind-copy
+> allocation sweeps/whole state retry/4096keys/millioncycles/huge quaternion norms/tiny window.
+> 1024compiled scenarios matched independent3x3Rodrigues/integer matrix powers/left-path/worldtarget/
+> full quaternion-null/exact outside/metadata/FNV/raw NPS1 oracles. Animation9Foundation-only
+> sources/bridge3/eight actual stripping/no-reverse graphs retained; headless graph scope only.
+> Ten ZIP/source/recipes/jobs/JUnit/logs/SDK/new-retained exact proofs/shared compiler identities/
+> 407canonical hashes(26inputs)/five controls verified in [receipt](../../Tests/Hardening/rotation-warp-native-acceptance-2026-12-06.json). No local configure/
+> compiler/codegen/native execution; no SDK/module/dependency/C ABI/NPS1 change. No actor-world-motor
+> mutation/automatic retarget/events/IO/jobs/GPU. Runtime orientation/visible-root integration/SE3/
+> dynamic retarget/GPU/nonLinux/physical/production/full V2-M8 and parent remain open.
