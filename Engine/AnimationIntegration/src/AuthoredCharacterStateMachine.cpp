@@ -5,6 +5,12 @@
 #include <utility>
 namespace nexora::animation::integration {
 namespace {
+bool UnitOrientation(math::Quaternion q) noexcept {
+  return std::isfinite(q.x) && std::isfinite(q.y) && std::isfinite(q.z) && std::isfinite(q.w) &&
+         std::abs(std::hypot(std::hypot(double(q.x), double(q.y)),
+                             std::hypot(double(q.z), double(q.w))) -
+                  1) <= 1e-5;
+}
 using Value = CharacterAnimationValue;
 using Compare = CharacterAnimationCompare;
 using Scope = CharacterAnimationTransitionScope;
@@ -120,6 +126,7 @@ bool Set(const Program &program, std::vector<Value> &values, std::uint64_t id, T
 static_assert(std::is_nothrow_move_constructible_v<CharacterAnimationStateFrame>);
 static_assert(std::is_nothrow_copy_assignable_v<Value>);
 static_assert(std::is_nothrow_copy_assignable_v<runtime::CharacterState>);
+static_assert(std::is_nothrow_copy_assignable_v<math::Quaternion>);
 } // namespace
 struct AuthoredCharacterStateMachine::Implementation final {
   std::shared_ptr<const Program> program;
@@ -331,7 +338,24 @@ std::optional<CharacterAnimationStateFrame> AuthoredCharacterStateMachine::Tick(
     const runtime::PhysicsWorld &physics, const runtime::CharacterController &controller,
     bool ground_ready, runtime::SimulationVector external_velocity,
     std::span<const AuthoredLayerCommand> layers) {
-  if (!implementation_ || !std::isfinite(seconds) || seconds < 0)
+  return TickImpl(state, nullptr, tick, seconds, yaw, physics, controller, ground_ready,
+                  external_velocity, layers);
+}
+std::optional<CharacterAnimationStateFrame> AuthoredCharacterStateMachine::TickOriented(
+    runtime::CharacterState &state, math::Quaternion &orientation, std::uint64_t tick,
+    double seconds, double yaw, const runtime::PhysicsWorld &physics,
+    const runtime::CharacterController &controller, bool ground_ready,
+    runtime::SimulationVector external_velocity, std::span<const AuthoredLayerCommand> layers) {
+  return TickImpl(state, &orientation, tick, seconds, yaw, physics, controller, ground_ready,
+                  external_velocity, layers);
+}
+std::optional<CharacterAnimationStateFrame> AuthoredCharacterStateMachine::TickImpl(
+    runtime::CharacterState &state, math::Quaternion *orientation, std::uint64_t tick,
+    double seconds, double yaw, const runtime::PhysicsWorld &physics,
+    const runtime::CharacterController &controller, bool ground_ready,
+    runtime::SimulationVector external_velocity, std::span<const AuthoredLayerCommand> layers) {
+  if (!implementation_ || !std::isfinite(seconds) || seconds < 0 ||
+      (orientation && !UnitOrientation(*orientation)))
     return std::nullopt;
   auto next = std::make_unique<Implementation>(*implementation_);
   const Transition *selected = nullptr;
@@ -362,9 +386,14 @@ std::optional<CharacterAnimationStateFrame> AuthoredCharacterStateMachine::Tick(
                                     selected ? selected->blend : 0.0, selected != nullptr,
                                     selected ? selected->synchronization : AuthoredClipSync::None};
   auto candidate = state;
+  auto candidate_orientation = orientation ? *orientation : math::Quaternion{};
   const double previous_phase = next->player->CurrentTime();
-  auto playback = next->player->Tick(candidate, command, tick, seconds, yaw, physics, controller,
-                                     ground_ready, external_velocity, layers);
+  auto playback = orientation
+                      ? next->player->TickOriented(candidate, candidate_orientation, command, tick,
+                                                   seconds, yaw, physics, controller, ground_ready,
+                                                   external_velocity, layers)
+                      : next->player->Tick(candidate, command, tick, seconds, yaw, physics,
+                                           controller, ground_ready, external_velocity, layers);
   if (!playback)
     return std::nullopt;
   if (playback->switched)
@@ -395,6 +424,8 @@ std::optional<CharacterAnimationStateFrame> AuthoredCharacterStateMachine::Tick(
                                       std::move(*playback)};
   implementation_ = std::move(next);
   state = candidate;
+  if (orientation)
+    *orientation = candidate_orientation;
   return output;
 }
 } // namespace nexora::animation::integration

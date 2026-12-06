@@ -887,3 +887,55 @@ palettes/layers before no-throw publication and may allocate. Actual world orien
 translation yaw remains explicit and independent, World publication separate. C++ clip/frame
 consumers rebuild; stable C ABI/NPS1/Animation math/module graph unchanged. NonLinux oriented/
 physical/production/automatic graph-cook/GPU/full V2-M8 and parent remain open.
+
+
+## Oriented typed character state playback
+
+AuthoredCharacterStateMachine::TickOriented explicitly borrows the actual host unit world quaternion
+and routes the existing typed state decisions through AuthoredCharacterPlayer::TickOriented. Its
+finite norm must be within1e-5 of one; invalid orientation refuses before allocation or edge
+evaluation. State/transition/residency, cycle count, typed inputs/participating Trigger latches,
+player history, actor and orientation publish only after the complete playback frame succeeds.
+The player receives staged actor/quaternion values, never the host orientation directly. Invalid
+clock/style/source/TRS/quota/motor work or allocation exception preserves the entire previous
+graph/playback/actor/orientation/tick, and a valid retry may use that same unconsumed tick.
+
+The deterministic typed priority/ID rules, exact Int64 comparisons, one transition per ready tick,
+minimum residency/prior completion/normalized exit-cycle checks and marker entry semantics stay
+unchanged. Only Trigger conditions on the successfully chosen edge consume; an eligible losing
+AnyState edge leaves its latch pending. Ready zero-time transitions may commit state/triggers but
+preserve host quaternion bits and consume identity root rotation. Bootstrap evaluates no edges.
+Holds consume their tick, freeze state/residency/cycles/clip/pose/orientation, retain all latches,
+clear motor velocity and return empty root/events; no queued transition or wall-time catch-up.
+
+Selected incoming clips retain the player's owned None/separate/compressed rotation sources,
+local-right interval authority/root stripping, loop/nonloop endpoint policy, marker synchronization,
+additive clocks and visual interruption history. Gameplay rotation does not blend outgoing clips.
+Translation still uses explicit caller-supplied yaw/external velocity and the actual Y-up character
+motor/controller. Collision can block translation while rotation advances. No implicit quaternion-
+to-yaw/SE3/angular-physics or second root application is introduced; returned playback root values
+are already-consumed diagnostics. World transform publication and preserved scale remain explicit
+host work, separate from the graph transaction.
+
+Legacy Tick keeps its signature and default behavior. Player style remains fixed after readyzero
+bootstrap; mixing legacy/oriented entries refuses without graph/trigger/actor mutation. The state
+machine exposes style reset through Reset or newer-generation Bind, retaining accepted tick fences
+and requiring a new readyzero sample. Reset restores authored defaults/initial state and clears
+triggers/history. Clone owns independent mutable graph/player/latch/history snapshots while sharing
+only immutable tables/catalogs; orientation is host-owned, not stored or borrowed beyond the call.
+
+Bind/Clone/Tick remain allocating synchronous caller-thread work with external serialization, no
+jobs/callbacks/I/O/waits/GPU. No new source format/module/dependency/feature option/public data layout/
+stable C ABI change. Animation math, existing player implementation, bridge3 source composition and
+eight stripping graphs stay unchanged; this adds no general graph compiler/serialization/cook.
+
+[Oriented state validation](../../Tests/Runtime/state-rotation-validation.md) awaits manual
+cloud acceptance:3new Linux client cases,1442required executions(1188regular+254focused),
+422canonical47domain hashes/five controls.2048typed graph vs explicit-player compressed/separate
+motor/World replays with priority/exact Int64/minimum residency/normalized exit/marker/losing trigger/
+AnyState reentry/completion/zero/hold/interruption/clones/additive/wall/scales/reset fences; complete
+transition allocation sweeps/unit preflight/quota-motor-style full rollback/same-tick retry.1024
+independent scalar-graph/raw-NPS1/matrix-cycle/event/trigger/residency/palette/yaw/motor/full actual
+World scenarios10240observations. All prior proofs retained; headless graph only. No local configure/
+compiler/codegen/native execution. NonLinux oriented-state/physical/production/general graph-cook/
+GPU/full V2-M8 and parent remain open.

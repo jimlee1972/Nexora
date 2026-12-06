@@ -93,12 +93,25 @@ public:
        const runtime::PhysicsWorld &physics, const runtime::CharacterController &controller,
        bool ground_ready = true, runtime::SimulationVector external_velocity = {},
        std::span<const AuthoredLayerCommand> layers = {});
+  // Same typed decisions, with explicit host-owned orientation and oriented player authority.
+  // State/triggers/actor/orientation publish together after the full playback tick succeeds.
+  [[nodiscard]] std::optional<CharacterAnimationStateFrame>
+  TickOriented(runtime::CharacterState &state, math::Quaternion &world_orientation,
+               std::uint64_t tick, double seconds, double yaw, const runtime::PhysicsWorld &physics,
+               const runtime::CharacterController &controller, bool ground_ready = true,
+               runtime::SimulationVector external_velocity = {},
+               std::span<const AuthoredLayerCommand> layers = {});
   [[nodiscard]] std::uint64_t Generation() const noexcept;
   [[nodiscard]] std::optional<std::uint64_t> CurrentState() const noexcept;
   [[nodiscard]] double StateSeconds() const noexcept;
   [[nodiscard]] std::optional<std::uint64_t> LastTick() const noexcept;
 
 private:
+  [[nodiscard]] std::optional<CharacterAnimationStateFrame>
+  TickImpl(runtime::CharacterState &, math::Quaternion *, std::uint64_t tick, double seconds,
+           double yaw, const runtime::PhysicsWorld &, const runtime::CharacterController &,
+           bool ground_ready, runtime::SimulationVector external_velocity,
+           std::span<const AuthoredLayerCommand>);
   struct Implementation;
   std::unique_ptr<Implementation> implementation_;
 };
