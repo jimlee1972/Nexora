@@ -3744,14 +3744,18 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 完整V2-M8與父任務仍開放。
 
 
-> **旋轉目標更新角速度連續 — 待雲端驗收：**
-> 明確RetargetContinuous／Runtime RetargetRotationContinuous透過Lie-Hermite與SO3右Jacobian繼承
-> 修正Body角速度，保留來源原截止時間MinimumTime自有資料；無配置Noexcept完整綁定回滾，先算時間
-> 比率避免極小視窗中間速度溢位。Bind／原Retarget保留零切線C0政策；不變更Actor平移歷史時鐘Tick
-> World，Hold保留Clip時鐘導數不累積牆鐘追補。[驗證](../../Tests/Runtime/continuous-rotation-validation.md)
-> 待1424次必要執行（1170一般＋254Focused）416標準41領域雜湊五控制；2048實際角色回放不可交換軸
-> 單側角速率C0反例極小角半圈、無配置4096Keys百萬循環Subnormal比率同時鐘4096次／中途取樣完整
-> 回滾同Tick重試；1024獨立矩陣數值導數原始NPS1完整Palette Motor含Scale World共7168觀測。保留
-> 全部既有證據Animation9來源Foundation-only／Bridge3／八剝除圖C ABI NPS1；C++消費端須重編佈局。
-> 無本機Configure編譯Codegen原生執行；連續保證限修正Clip時間，來源Key速度跳變暫停傳送超越目標
-> 軌跡速度加速度Jerk圈數政策SE3角向物理Graph Cook GPU非Linux實機正式環境完整V2-M8與父任務仍開放。
+> **✅ 旋轉目標更新角速度連續 — Linux Client已驗收：**
+> 明確RetargetContinuous／Runtime接線使用Lie-Hermite、SO3右Jacobian與小角級數繼承修正Body角速度，
+> 先算時間比率避免Subnormal視窗中間速度溢位；保留原截止來源MinimumTime自有資料，無配置Noexcept
+> 完整綁定回滾，Bind／原Retarget重設零切線C0。Actor朝向平移歷史Tick時鐘World維持不變，Hold保留
+> Clip導數而無牆鐘追補。[驗證](../../Tests/Runtime/continuous-rotation-validation.md)於 `0f286770`
+> [手動Action 47655681968](https://github.com/jimlee1972/Nexora/actions/runs/47655681968)通過1424次（1170一般＋254Focused），零必要跳過失敗錯誤；兩組Linux
+> Client通過2048實際壓縮角色Motor World回放／不可交換軸單側角速率C0反例極小角半圈；無配置4096Keys
+> 百萬循環Subnormal比率同時鐘4096次C0-Bind重設／中途取樣完整回滾Tick全狀態切線配置重試。1024
+> 編譯程序7168觀測吻合獨立矩陣四階Body數值導數Rodrigues原始NPS1根子TRS完整Palette Motor含Scale
+> World參考，無Production Jacobian四元數乘法匯入。保留全部舊證據Animation9來源Foundation-only／
+> Bridge3／八剝除圖；Headless僅相依圖。十ZIP來源Recipe工作JUnit日誌SDK新舊精確證據共享編譯器身分
+> 與416標準41領域雜湊五來源控制於[收據](../../Tests/Hardening/continuous-rotation-native-acceptance-2026-12-06.json)核實。無本機Configure編譯Codegen原生執行，無新
+> SDK模組相依穩定C ABI NPS1變更；C++消費端須重編佈局。連續保證限修正Clip時間及來源平滑Anchor
+> 連續時的請求根角速率；Key速度跳變暫停傳送超越目標速度加速度Jerk圈數政策SE3角向物理Graph Cook
+> GPU非Linux實機正式環境完整V2-M8與父任務仍開放。
