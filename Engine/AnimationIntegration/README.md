@@ -513,3 +513,57 @@ Host owns current orientation/anchor correspondence/clock/once-only apply/visibl
 SE3-collision-speed policy; no actor-world-motor mutation/automatic retarget/events/IO/jobs/GPU.
 Runtime orientation/visible-root integration/SE3/dynamic retarget/GPU/nonLinux/physical/production/
 full V2-M8 and parent remain open.
+
+## Oriented character runtime with one-time root rotation
+
+OrientedCharacterRuntime optionally composes the existing WarpedCharacterRuntime with an owned
+RootRotationWarp and normalized reference local root quaternion. Bind stages copied sources,
+skeleton/reference/history reset before publishing; invalid input/allocation failure preserves the
+old owner. Accepted tick identity survives Bind and Seek. Curves/poses/skeleton/units/world anchors
+must correspond by host assertion. Copy owns all history/curves; clone matching CharacterState and
+world orientation separately. Strong copy assignment stages a complete owner. Move between distinct
+objects resets source metadata to unbound(Time0/no LastTick). No actor/orientation storage is retained.
+
+Tick takes host-owned CharacterState and finite unit world quaternion(norm within1e-5). It computes
+candidate clip time/rotation interval/canonical positive-time orientation and bounded<=512 copied
+pose input before the existing Tick's final fallible gate. Original raw root quaternion must be
+finite/nonzero before replacing only its local rotation with the bound reference; other TRS/schema/
+matrices still validate through the existing pose consumer. Incoming and previous transition targets
+use that same stripping policy, so visible-root rotation/history never reapply the authored turn.
+Child pose/inertial residuals/scales/palette remain ordinary CPU output. The old primitive/APIs stay.
+
+After the existing motor/pose/actor Tick succeeds, only statically proven no-throw frame moves,
+scalar orientation publication and optional return remain. Validation/allocation failure preserves
+actor/orientation/pose-motor history/clock/tick; retry may reuse the same tick. This is all-or-nothing
+caller-thread publication, not concurrent atomic memory: serialize all owner/actor/orientation access.
+No whole owner/4096-key source copy is introduced per Tick. Successful positive ready ticks right-
+multiply the root rotation exactly once; output world_rotation matches the host orientation and
+root_rotation is consumed metadata, not a second application command. Translation root motion is
+also already applied by the existing motor. World axes/yaw of translation are not rotated again.
+
+Bootstrap and post-seek/rebind require a zero-second Tick. Zero-time updates preserve actor and
+orientation exactly; missing collision streaming consumes a tick but freezes clip time/visible
+pose/orientation, clears velocity and accumulates no catch-up turn. Seek validates both source
+clock domains but never teleports or realigns world placement/orientation. Host owns anchor
+correspondence after seeking/teleport. RetargetTranslation explicitly changes only the copied
+translation window using actual actor position; rotation stays frozen. BeginTransition retains the
+existing visible interruption/velocity history policy with a constant local root rotation.
+
+The controller's Y-up capsule is unchanged. Collision limits translation while accepted rotation
+continues on its own authored clock; no angular rigid-body collision, SE3 coupling, dynamic rotation
+retargeting, gravity/events/state selection, GPU/IO/jobs or World mutation is implicit. The explicit
+World SetTransforms reference publishes resolved position/orientation while preserving scale; it is
+a separate host transaction, not part of Tick rollback. Existing9Foundation-only Animation sources/
+3bridge sources/eight stripping/no-reverse graphs/C ABI/NPS1 remain. Implementation extends
+WarpedCharacterRuntime.cpp without a new module/SDK/dependency.
+
+[Oriented character validation](../../Tests/Runtime/oriented-character-validation.md) awaits manual
+cloud acceptance:3newcases/bothLinuxclients,1412required executions(1158regular+254focused),
+412canonical hashes/37domain inputs/five controls.2048actual compressed pose/rotation/translation/
+motor/floor/World replay, visible root locking, child palettes, world scale/collision/owning clone-
+move/hold-zero-interruption/seek-rebind fences;512joint/invalid-unit/raw-root/matrix-motor overflow,
+complete Bind/Tick/transition/copy allocation sweeps/whole-state same-tick retry/reference root/
+position-only retarget/lost-clock bounds.1024independent Python matrix/raw NPS1/motor/hold-clock/
+full child palette/full scaled World matrix scenarios(4096observations). All old proofs remain.
+No local configure/compiler/codegen/native execution. Headless graph/stripping only; rotation
+retarget/SE3/angular physics/production graph-cook/GPU/nonLinux/physical/full V2-M8/parent open.
