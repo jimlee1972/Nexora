@@ -1,0 +1,42 @@
+# Hosted CPU animation Runtime validation
+
+Status: implementation/static preparation complete; manual compiled/native cloud acceptance pending.
+
+The focused manual GPU reference workflow previously disabled Gameplay Simulation, stripping the
+AnimationIntegration consumer. It now explicitly enables both features and builds nine existing
+CPU producers on Linux, Windows and macOS, in Modular and Monolithic linkage. No native GPU/device
+is required for these CPU cases; existing software GPU/offline Metal cases retain their own scope.
+
+| Existing producer | Model/process coverage |
+| --- | --- |
+| RootRotation | Canonical owned tracks, raw compressed NPS1, noncommuting matrix interval oracle |
+| RotationWarp | Frozen source, left correction, target windows and exact outside intervals |
+| OrientedCharacter | One root authority, compressed CPU pose, actual collision and full palette |
+| RotationRetarget | C0 retarget, unchanged deadline, latest target and independent matrix reference |
+| ContinuousRotation | C1 body correction rate, Lie-Hermite and numerical matrix derivative |
+| TransformRetarget | Paired translation/rotation transaction, independent deadlines and motor |
+| AuthoredRotation | Selected compressed/separate root rotation, stripping, events and transitions |
+| StateRotation | Typed scalar graph, priority/residency/markers/triggers, actual motor/World |
+| StateWorld | Transactional root World publication, actual root/child affine and sibling metadata |
+
+Each producer contributes its existing model and independent separate-process case:18per profile,
+108new executions over six profiles. Expected total1556=1194regular+362focused; focused native
+70per Linux/Windows link profile, offline-Metal41per macOS link profile. All previous52/23focused
+cases, regular Linux392client/205headless per link, limit/allocation sweeps and eight stripping
+graphs remain required. New profiles never run a fake allocation limit case or relabel skipped
+tests as passed: executable operator-new hooks cannot by themselves certify non-Linux DLL/dylib
+allocations. Non-Linux allocation-fault acceptance remains open.
+
+The collector requires exact no-skip JUnit/registry/proof sets,67CPU domain source hashes, actual
+configured C++ compiler ID/version and version probe/driver hash, and nine native producer hashes.
+The receipt must retain all ten source-bound artifacts/recipes/jobs/JUnit/raw logs/SDK/old proofs,
+new native CPU proofs and canonical LF or documented Windows checkout hashes. No local configure,
+compiler, CTest, fixture generation or packaging. After actual acceptance, update four contracts
+and paired roadmaps, then audit original logs at the final documentation head before docs merge.
+
+Process models use their existing bounded zero visual blends; native controls separately cover
+active history/interruption/additive paths. Root World publication is root-only, externally
+serialized and host identity-associated. Actual position/orientation and preserved scale remain
+the publication authority; descendant matrices include nonuniform mirrored shear. Physical GPU,
+mobile heat, production animation graphs/cook/catalogs, nonroot adapters, general allocation fault
+interception, GPU matching/authority, full V2-M8 and broad parent acceptance remain open.
