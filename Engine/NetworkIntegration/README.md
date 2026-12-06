@@ -336,3 +336,15 @@ backpressure/loss/MTU. Eight configured14-source/stripping/no-reverse graphs pas
 Ten ZIP identities and308 canonical hashes(106 policy inputs), plus five controls and selected
 OpenSSL identities, independently checked in the
 [source-bound receipt](../../Tests/Hardening/entity-view-policy-native-acceptance-2026-12-05.json). Focused Windows/macOS scopes remain separate. Generic reflection/codegen and physical/production/full replication remain open.
+
+## Explicit integer quantized replication fields
+
+The optional generic Network [quantized scalar codec](../Network/README.md#explicit-integer-quantized-replication-fields)
+executes known Signed/Unsigned integer metadata with explicit int64 bounds and1..63-bit little-endian
+codes. Nearest rounding chooses greater values on ties; invalid range/field/type/padding refuses.
+Full signed intervals avoid floating point/wide compiler intrinsics. The host explicitly encodes
+before policy/stream submission and decodes accepted fields; owning encoder output and scalar decode
+publish only on success, with allocation rollback and allocation-free decode. No World mutation,
+automatic typed field adapter, wire or module dependency change is introduced.
+[Quantized field validation](../../Tests/Network/quantized-fields-validation.md) awaits
+manual cloud acceptance. Float/vector/codegen and physical/production/full replication remain open.

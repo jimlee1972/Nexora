@@ -3418,3 +3418,11 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 各組通過八組14來源／裁剪／無反向相依Graph；十份產物與308筆標準來源雜湊（106筆政策輸入）、五筆控制
 > 與OpenSSL身分已獨立核對。Focused Windows／macOS範圍分列；線格式／相依不變。
 > 反射／產生器／可靠事件／多Client排程／World提交／實機／正式環境／完整複製／無Renderer託管仍開放。
+
+> **明確整數量化複製欄位執行 — 待雲端驗收：**
+> 無狀態明確啟用的Signed／Unsigned數值Codec執行1..63位元／int64範圍資料，嚴格範圍與LE／Padding／常數
+> 正規性，最近值捨入平手取較大值。完整有號區間採可攜精確整數運算，不用浮點／寬整數指令；編碼配置失敗
+> 回復與無配置解碼保護舊輸出。Host明確組合個別接收者政策／實際ACK視圖串流及欄位還原。
+> [驗證](../../Tests/Network/quantized-fields-validation.md)待四組Linux、8192筆Python大整數參考及真實UDP／DTLS／
+> 雙程序；線格式／Hash／未知欄位轉送／相依不變。浮點／向量／產生器／World轉接、多Client排程、實機／
+> 正式環境／完整複製仍開放。

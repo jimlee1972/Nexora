@@ -958,3 +958,29 @@ Ten ZIP identities and308 canonical hashes(106 policy inputs), plus five control
 OpenSSL identities, independently checked in the
 [source-bound receipt](../../Tests/Hardening/entity-view-policy-native-acceptance-2026-12-05.json). Focused Windows/macOS scopes remain separate. Reflection/codegen, reliable event policy, multi-client scheduling,
 physical/production/full replication and renderer-free World hosting remain open.
+
+## Explicit integer quantized replication fields
+
+`EncodeQuantizedField` / `DecodeQuantizedField` in `QuantizedReplication.h` execute optional integer
+quantization metadata for a known Signed/Unsigned schema field. The host opts in explicitly; generic
+PRSN/NDLT/NDP1/NEV1/EVS1 codecs keep their existing opaque payload and relay behavior. Numeric bounds
+are int64, bits1..63; Unsigned additionally requires nonnegative minimum. Unsupported/missing field
+metadata refuses. Out-of-range input refuses without implicit clamp.
+
+Code is nearest `(value-minimum)*(2^bits-1)/(maximum-minimum)`; ties choose the greater value.
+Reconstruction is `minimum+nearest(code*(maximum-minimum)/(2^bits-1))`. A constant interval accepts
+only code0 and reconstructs its endpoint. The payload uses exactly ceil(bits/8) little-endian bytes
+(maximum8), including zero unused high bits. Wrong ID/type/length/padding/noncanonical constant
+refuses. Portable bounded integer arithmetic supports the full INT64_MIN..INT64_MAX interval without
+floating point or compiler-specific128-bit arithmetic. This is deliberately lossy when code levels
+cannot represent every integer; the host chooses bounds/precision and owns schema/session identity.
+
+Inputs are synchronously borrowed, outputs caller-serialized. Encode stages at most8 allocated
+payload bytes before a proven nonthrowing owning field move; refusal/allocation exceptions preserve
+old output and identical inputs retry. Decode allocates nothing and only publishes its scalar on
+success. No retained cache, callback, worker, clock, transport IO, reflection traversal or World writes.
+Host may quantize before per-peer field policy and owned ACKed view submission, then explicitly decode
+accepted view fields. No automatic World field application or changed wire/ABI/dependency contract.
+[Quantized field validation](../../Tests/Network/quantized-fields-validation.md) awaits
+manual cloud acceptance. Float/vector codecs, reflection/codegen, physical/production/full replication
+and multi-client scheduling remain open.

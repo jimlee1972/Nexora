@@ -8320,3 +8320,13 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > five controls and OpenSSL identities independently checked. Focused Windows/macOS scopes separate;
 > existing wires/dependencies unchanged. Reflection/codegen, reliable events, multi-client scheduling,
 > World commit, physical/production/full replication and renderer-free Runtime hosting remain open.
+
+> **Explicit integer quantized replication field execution — cloud acceptance pending:**
+> Stateless opt-in known Signed/Unsigned numeric codec executes1..63-bit/int64-bounded metadata,
+> strict range and exact LE/padding/constant canonicality; nearest ties choose greater values.
+> Full signed interval uses portable exact integer arithmetic, no float/wide intrinsic. Encoder
+> strong allocation rollback and allocation-free decode preserve output; host explicitly composes
+> per-peer policy/actual-ACK view stream and typed field reconstruction. [Validation](../../Tests/Network/quantized-fields-validation.md)
+> awaits four Linux profiles,8192-row Python bigint reference and real UDP/DTLS/two-process tests.
+> Existing wires/hash/opaque relay/dependencies unchanged. Float/vector/codegen/World adapters,
+> multi-client scheduling and physical/production/full replication remain open.
