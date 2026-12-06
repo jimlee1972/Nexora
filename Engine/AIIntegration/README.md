@@ -268,8 +268,8 @@ World transform contract, including full inherited affine matrices.
 
 This is synchronous caller-thread work with the existing bounded navigation allocations plus one
 ordinary World publication. No World clone, added module/source edge, worker, callback, I/O, physics
-mutation or persistent actor/destination borrow is added. The goal coordinator still uses its existing
-per-agent Tick; no batch transaction or automatic coordinator entity mapping is implied. Existing
+mutation or persistent actor/destination borrow is added. The legacy coordinator Update retains per-agent Tick; opt-in UpdateWorld associations and
+publication are scoped separately below. Batch atomicity and automatic entity mapping remain open. Existing
 actor/World-origin, model/root-pivot and movement authority conventions remain host responsibilities.
 Public owner/frame data layouts, C ABI and NXNM/source formats remain unchanged.
 
@@ -318,7 +318,7 @@ query snapshots/results only. Calls remain synchronous and externally serialized
 and module code keep their existing retirement contracts. C ABI/NXNM and AI/Runtime/Core/follower
 algorithms stay unchanged.
 
-Implementation is pending the authorized manual cloud acceptance. See
+Native cloud validation passed ✅ at `f6fd85be` in [manual Action 47704062129](https://github.com/jimlee1972/Nexora/actions/runs/47704062129): 1,658 required executions (1,224 regular + 398 retained focused + 36 retained Monolithic faults), 13 successful selected jobs, zero selected skips/failures/errors. All thirteen ZIP/source/recipe/JUnit/registry/log/SDK/compiler identities and every old/new exact proof independently verified, preserving 445 canonical code hashes (38 goal/World inputs). See the [source-bound receipt](../../Tests/Hardening/navigation-goals-world-native-acceptance-2026-12-06.json). See
 [validation](../../Tests/Runtime/navigation-goals-world-validation.md). New navigation-owner cases
 execute only in selected Linux client Modular/Monolithic profiles. Retained Windows/macOS CPU-
 animation/GPU/offlineMetal/fault profiles keep their own scopes. Physical/non-Linux navigation-owner/
