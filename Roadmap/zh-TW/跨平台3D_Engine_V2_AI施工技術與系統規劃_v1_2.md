@@ -3561,3 +3561,16 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 八項14來源／Core-only／剝除／無反向相依圖不變，參考測試僅原生Linux、Windows／macOS Focused分開。
 > 無新增相依／C ABI／wire／World效果；完整型別屬性／政策探索／PredictionState／物理／任意實數端點／
 > 實機／正式環境／完整複製仍開放。
+
+> **可靠角色複製Session — 待雲端驗收：**
+> 可選、呼叫執行緒CharacterReplicationSession擁有單一預測器／權威，獨占借用RMC，角色／步長／
+> 1..1024容量不可變，分別保留一個待處理輸入或修正與自有事件。先暫存用戶端預測／伺服器模擬或
+> 閒置修正，Queue接受後才無例外發布；拒絕／配置失敗保留完整狀態／歷史／識別／工作供重試。
+> 明確接收／套用、保留容量的值複製、無配置取事件／解碼、已知ACK與目前世界重播、嚴格新於自身及
+> 通道的Bind／內外Epoch與主機協調重設沿用NPC1／NPR1位元組。Network14來源Core-only／Bridge2來源／
+> 無反向相依／剝除不變，Headless僅圖形證據且原生Session旗標為假。
+> [驗證](../../Tests/Runtime/character-session-validation.md)待手動證據：2048步延遲實際通道／原始馬達，
+> 所有配置交易失敗掃描、768筆獨立整數位元wire、實際UDP／DTLS／兩OS程序／雙世代／心跳／遺失壓力
+> MTU／自有狀態。七個Linux Client案例，1254次（1000一般＋254Focused），175項領域輸入／370標準
+> 雜湊／五項控制。主機負責已認證路由／速率／Tick／設定／目前快照版本與就緒／IO時鐘／World效果。
+> 無Renderer專用物理／Jolt／歷史Rollback／Root及外力權威／非Linux／實機／正式環境／完整M6仍開放。

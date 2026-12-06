@@ -215,6 +215,34 @@ if(NEXORA_ENABLE_NETWORK_RUNTIME_BRIDGE)
   add_test(NAME runtime.v2_m6_character_authority_limits COMMAND NexoraCharacterAuthorityTests limits)
   set_tests_properties(runtime.v2_m6_character_authority runtime.v2_m6_character_authority_limits
     PROPERTIES TIMEOUT 90)
+  if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT CMAKE_CROSSCOMPILING)
+    add_executable(NexoraCharacterSessionTests CharacterSessionTests.cpp)
+    target_link_libraries(NexoraCharacterSessionTests PRIVATE Nexora::NetworkIntegration)
+    target_include_directories(NexoraCharacterSessionTests PRIVATE "${PROJECT_SOURCE_DIR}/Tests/Network")
+    nexora_apply_defaults(NexoraCharacterSessionTests)
+    add_executable(NexoraCharacterSessionNativeTests CharacterSessionNativeTests.cpp)
+    target_link_libraries(NexoraCharacterSessionNativeTests PRIVATE Nexora::NetworkIntegration)
+    target_include_directories(NexoraCharacterSessionNativeTests PRIVATE "${PROJECT_SOURCE_DIR}/Tests/Network")
+    nexora_apply_defaults(NexoraCharacterSessionNativeTests)
+    add_test(NAME runtime.v2_m6_character_session COMMAND NexoraCharacterSessionTests)
+    add_test(NAME runtime.v2_m6_character_session_limits COMMAND NexoraCharacterSessionTests limits)
+    add_test(NAME runtime.v2_m6_character_session_wire_process
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/CharacterSessionWireProcessTests.py"
+        --exe "$<TARGET_FILE:NexoraCharacterSessionTests>")
+    add_test(NAME runtime.v2_m6_character_session_udp COMMAND NexoraCharacterSessionNativeTests udp)
+    add_test(NAME runtime.v2_m6_character_session_dtls COMMAND NexoraCharacterSessionNativeTests dtls)
+    add_test(NAME runtime.v2_m6_character_session_udp_process
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/CharacterSessionProcessTests.py"
+        --exe "$<TARGET_FILE:NexoraCharacterSessionNativeTests>")
+    add_test(NAME runtime.v2_m6_character_session_dtls_process
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/CharacterSessionProcessTests.py"
+        --exe "$<TARGET_FILE:NexoraCharacterSessionNativeTests>" --secure)
+    set_tests_properties(runtime.v2_m6_character_session runtime.v2_m6_character_session_limits
+      runtime.v2_m6_character_session_wire_process runtime.v2_m6_character_session_udp
+      runtime.v2_m6_character_session_dtls runtime.v2_m6_character_session_udp_process
+      runtime.v2_m6_character_session_dtls_process PROPERTIES TIMEOUT 60 SKIP_RETURN_CODE 77)
+  endif()
+
 endif()
 
 if(NEXORA_ENABLE_ANIMATION_RUNTIME_BRIDGE)

@@ -3762,3 +3762,19 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > artifacts, not full toolchain pinning. Eight14-source/Core-only/stripping/no-reverse graphs unchanged.
 > Native Linux fixture scope; focused Windows/macOS separate. No dependencies/C ABI/wire/World effects;
 > full type-attributes/policy discovery/PredictionState/physics/arbitrary real bounds/physical/production/full replication open.
+
+> **Reliable character replication session — cloud acceptance pending:**
+> Optional caller-thread CharacterReplicationSession owns one predictor/authority and exclusively
+> borrows RMC, immutable role/step/capacity1..1024, one pending input/correction and owning event.
+> Stage client prediction/server simulation or idle correction before Queue, then publish without
+> throwing; refusal/allocation failure retains complete state/history/fences/work for retry. Explicit
+> receive/apply, bounded copy reservations, noalloc TakeEvent/decode, known-ack/current-world replay,
+> strictly newer owner+channel Bind/outer-inner epoch checks and coordinated host reset retain NPC1/
+> NPR1 bytes. Network14 Core-only/bridge2/no-reverse/stripping unchanged; headless graph only and false
+> native session flags. [Validation](../../Tests/Runtime/character-session-validation.md) awaits manual
+> evidence:2048 delayed actual-channel/raw-motor steps, all allocating transaction sweeps,768 independent
+> integer-bit wire rows, actual UDP/DTLS/two OS peers/two epochs/heartbeat/loss-pressure-MTU/owning state.
+> Seven client Linux cases,1254 executions(1000 regular+254 focused),175 domain inputs/370 canonical
+> hashes/five controls. Host owns authenticated routing/rates/ticks/config/current snapshots/revisions/
+> readiness/IO/clocks/World effects. Renderer-free dedicated/Jolt/historical rollback/root-external
+> authority/non-Linux/physical/production/full M6 remain open.
