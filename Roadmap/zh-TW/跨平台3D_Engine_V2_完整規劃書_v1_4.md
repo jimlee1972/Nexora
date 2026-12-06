@@ -8508,14 +8508,17 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > GPU非Linux實機正式環境完整V2-M8與父任務仍開放。
 
 
-> **平移與旋轉目標整合更新 — 待雲端驗收：**
-> 明確Runtime RetargetTransform僅複製旋轉Warp並準備連續更新，再以既有平移Retarget為最後可能失敗
-> 步驟，成功後無例外發佈旋轉；任一拒絕或配置失敗保留整組綁定切線歷史時鐘Tick，不複製姿態Owner
-> 或增加每Tick來源複製。保留請求修正導數與各自原期限，共同期限Anchor為主機綁定約定；Hold凍結
-> 時間接受最新整組，不立即移動轉向或追補，World發佈與物理仍獨立。[驗證](../../Tests/Runtime/transform-retarget-validation.md)
-> 待1430次必要執行（1176一般＋254Focused）418標準43領域雜湊五控制；2048實際壓縮角色Motor World
-> 回放，早期Scalar旋轉時鐘檢查、後期平移溢位到期、獨立期限兩來源配置失敗完整狀態回滾同時鐘重試；
-> 1024獨立向量Hermite矩陣Body數值導數原始NPS1完整Palette已消費位移Motor含Scale World共7168觀測。
-> 保留舊API佈局C ABI NPS1／Animation9來源Foundation-only／Bridge3／八剝除圖與全部既有證據；無本機
-> Configure編譯Codegen原生執行。SE3角向物理速度政策Graph Cook GPU非Linux實機正式環境完整V2-M8
-> 與父任務仍開放。
+> **✅ 平移與旋轉目標整合更新 — Linux Client已驗收：**
+> RetargetTransform於呼叫端序列化執行緒整組發布平移與連續旋轉目標。先配置有界旋轉來源暫存，
+> 既有平移更新為最後可失敗關卡，之後僅No-throw旋轉Move；配置失敗、平移溢位或到期保留兩組
+> 舊綁定切線歷史時鐘Tick。早期純量單位朝向旋轉時鐘檢查無配置，整體Setter可配置；各自原截止
+> 與請求修正速度不變，共同截止由Host保證。無立即移動Actor朝向或發布World。
+> [驗證](../../Tests/Runtime/transform-retarget-validation.md)於 `af189155` 的
+> [手動Action 47659387307](https://github.com/jimlee1972/Nexora/actions/runs/47659387307)通過1430次（1176一般＋254Focused），零必要跳過失敗錯誤。兩組
+> Client通過2048實際壓縮角色Motor World回放、Hold最新整組零時間無追補退休Seek碰撞根剝除Scale；
+> 雙來源與Tick完整配置掃描全狀態重試各自原截止。1024編譯程序7168觀測吻合獨立向量Hermite、
+> 矩陣Body數值導數Lie-Hermite、原始NPS1完整Palette消耗位移含Scale實際World參考。保留全部
+> 舊證據Animation9來源Foundation-only／Bridge3／八剝除圖；Headless僅相依圖。十ZIP來源Recipe
+> 工作JUnit日誌SDK精確證據共享編譯器身分418標準43領域雜湊五來源控制於[收據](../../Tests/Hardening/transform-retarget-native-acceptance-2026-12-06.json)核實。
+> 無本機Configure編譯Codegen原生執行，無SDK模組相依穩定C ABI NPS1佈局變更；須外部序列化，
+> 不保證並行原子記憶體。SE3角向物理Graph Cook GPU非Linux實機正式環境完整V2-M8與父任務仍開放。

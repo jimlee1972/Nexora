@@ -4022,18 +4022,23 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > SE3/angular physics/graph-cook/GPU/nonLinux/physical/production/full V2-M8 and parent remain open.
 
 
-> **Transactional transform retarget — cloud acceptance pending:**
-> Explicit Runtime RetargetTransform prepares only a copied rotation warp/continuous rebase before
-> the existing translation Retarget LAST fallible gate, then no-throw rotation publication. Whole
-> pair/tangent/history/clock/tick rollback on either refusal/allocation; no pose owner/per-Tick clone.
-> Requested correction derivatives and each original deadline remain; common deadline/anchors are
-> host assertions. Holds keep latest pair at frozen time, no immediate movement/turn/catch-up; World
-> publication/physics stay separate. [Validation](../../Tests/Runtime/transform-retarget-validation.md)
-> awaits1430required executions(1176regular+254focused),418canonical43domain hashes/five controls.
-> 2048actual compressed character/motor/World replays, early scalar/rotation-clock guards, late
-> translation overflow/expiry, independent deadlines/two-source allocation sweeps/full state retry;
-> 1024independent vector Hermite/numerical matrix-body derivative/raw NPS1/full palette/consumed
-> motion/motor/scaled World scenarios7168observations. Existing APIs/layouts/C ABI/NPS1/9Animation
-> Foundation-only sources/bridge3/eight graphs/all old proofs retained. No local configure/compiler/
-> codegen/native execution. SE3/angular physics/speed-policy/graph-cook/GPU/nonLinux/physical/
-> production/full V2-M8 and parent remain open.
+> **✅ Transactional transform retarget — Linux clients accepted:**
+> RetargetTransform publishes the translation and continuous-rotation target pair together on
+> the serialized caller thread. Bounded rotation-source preparation precedes the last fallible
+> translation gate and no-throw rotation move; failed allocation/late position overflow or expiry
+> preserves both old bindings/tangents/history/clock/tick. Early scalar/unit/rotation-clock guards
+> allocate nothing; the whole setter may allocate. Each original deadline and requested correction
+> velocity survives; a common deadline is a host assertion. No immediate host state movement or
+> World publication. [Validation](../../Tests/Runtime/transform-retarget-validation.md) at
+> `af189155` passed1430 executions in [manual Action 47659387307](https://github.com/jimlee1972/Nexora/actions/runs/47659387307)(1176regular+254focused),
+> zero selected skips/failures/errors. Both clients passed2048actual compressed motor/World replays,
+> holds/latest pair/zero-time/no catch-up/retired seeks/collision/root stripping/scales; two-source
+> and Tick allocation sweeps/whole-state retry/independent deadlines.1024compiled scenarios7168
+> observations match independent vector Hermite/matrix BODY-derivative Lie-Hermite/raw NPS1/full
+> palettes/consumed motion/full scaled actual World oracles. All prior proofs/Animation9Foundation-
+> only sources/bridge3/eight stripping graphs retained; headless graph only. Ten ZIP/source/recipes/
+> jobs/JUnit/logs/SDK/exact proofs/shared compiler identities/418canonical43domain hashes/five source
+> controls verified in [receipt](../../Tests/Hardening/transform-retarget-native-acceptance-2026-12-06.json). No local configure/compiler/codegen/native execution
+> or SDK/module/dependency/stable C ABI/NPS1/layout change. External serialization required; no
+> concurrent atomic-memory promise. SE3/angular physics/graph-cook/GPU/nonLinux/physical/production/
+> full V2-M8 and parent remain open.

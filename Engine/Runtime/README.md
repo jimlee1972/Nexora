@@ -2704,13 +2704,25 @@ The Y-up capsule, source-key jumps, requested-vs-actual velocity policy, oversho
 jerk/winding and external synchronization remain host-owned. No angular physics/SE3, automatic
 tracking/graph/event/cook/GPU/IO/jobs or full V2-M8 acceptance is implied.
 
-[Transform retarget validation](../../Tests/Runtime/transform-retarget-validation.md) awaits manual
-cloud acceptance:3new Linux client cases,1430required executions(1176regular+254focused),
-418canonical43domain hashes/five controls.2048actual compressed motor/floor/World pair replays,
-root stripping/latest held pair/zero-time/no catch-up/owning/retired seeks/scale/collision authority;
-early scalar guards, late translation overflow/expiry after rotation preparation, independent
-deadlines, complete two-source allocation sweeps/both-binding rollback/same-clock retry/full Tick
-allocation retry/seek-rebind-bootstrap fences.1024independent vector-Hermite/numerical matrix BODY
-derivative/raw NPS1/full palettes/consumed motion/motor/scaled World scenarios7168observations.
-All old proofs/Animation9Foundation-only sources/bridge3/eight graphs/C ABI/NPS1/modules remain.
-No local configure/compiler/codegen/native execution; nonLinux/physical/full gates/parent stay open.
+[Transform retarget validation](../../Tests/Runtime/transform-retarget-validation.md) passed ✅1430 required executions at `af189155` in
+[manual Action 47659387307](https://github.com/jimlee1972/Nexora/actions/runs/47659387307):1176regular+254focused, zero selected skips/failures/errors.
+Both Linux clients passed3new cases:2048actual compressed character/motor/World replays;
+whole-pair publication/no immediate movement/original deadlines/hold/latest-pair/zero-time/
+no catch-up/retired seeks/owning clones/root-in-place/full palettes/scales/exact authored post.
+Real wall preserves collision authority independently of orientation. Limits passed early
+finite-unit-rotation-clock guards, late position overflow/expiry after rotation preparation,
+independent component deadlines, complete two-source allocation sweeps/whole old binding and
+tangent rollback/same-clock retry, full Tick allocation retry/history-clock-tick/bootstrap fences.
+1024compiled producer scenarios7168observations matched independent double-vector Hermite and
+fourth-order matrix BODY-derivative Lie-Hermite references/raw NPS1/full CPU palettes/consumed
+motion/full scaled actual World matrices. All old proofs/Animation9Foundation-only sources/
+bridge3/eight stripping graphs retained; headless graph only. Ten ZIP/source/recipes/jobs/JUnit/
+logs/SDK/new-retained exact proofs/shared compiler identities/418canonical43domain hashes/five
+source controls verified in [receipt](../../Tests/Hardening/transform-retarget-native-acceptance-2026-12-06.json). No local configure/compiler/codegen/native
+execution or SDK/module/dependency/stable C ABI/NPS1/layout change. The setter may allocate
+bounded source copies: rotation is staged, existing strong translation retarget is the last
+fallible gate, then rotation publishes by no-throw move. Caller-thread transaction requires
+external serialization; it is not concurrent atomic memory. Each component retains its own
+deadline and requested correction velocity; a common deadline is a host binding assertion.
+Actual state/orientation remain host-owned, World publication separate. SE3/angular physics/
+graph-cook/GPU/nonLinux/physical/production/full V2-M8 and parent remain open.
