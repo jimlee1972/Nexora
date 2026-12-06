@@ -300,7 +300,10 @@ void CancellationAndLifetime() {
   jobs.Start();
   auto blocker = std::make_shared<Gate>();
   ReleaseGuard guard{blocker};
-  auto h = jobs.Submit({[blocker](const auto &) { blocker->Block(); }});
+  auto h = jobs.Submit({[blocker](const auto &) { blocker->Block(); },
+                        nexora::core::JobPriority::Normal,
+                        {},
+                        "SelfPlayFixture.Blocker"});
   Started(blocker);
   auto probe = std::make_shared<Probe>();
   SelfPlayEnvironmentJobs queued(jobs, std::make_unique<Environment>(probe));
@@ -471,7 +474,10 @@ void Limits() {
     Finish(jobs, trial);
     auto gate = std::make_shared<Gate>();
     ReleaseGuard guard{gate};
-    auto h = jobs.Submit({[gate](const auto &) { gate->Block(); }});
+    auto h = jobs.Submit({[gate](const auto &) { gate->Block(); },
+                          nexora::core::JobPriority::Normal,
+                          {},
+                          "SelfPlayFixture.Allocation"});
     Started(gate);
     bool threw = false, admitted = false;
     fail_after = allowance;
@@ -510,15 +516,20 @@ void Limits() {
   SelfPlayEnvironmentJobs worker(jobs, std::make_unique<Environment>(std::make_shared<Probe>()));
   bool refused = false;
   auto h = jobs.Submit({[&](const auto &) {
-    bool ctor = false;
-    try {
-      SelfPlayEnvironmentJobs bad(jobs, std::make_unique<Environment>(std::make_shared<Probe>()));
-    } catch (const std::invalid_argument &) {
-      ctor = true;
-    }
-    refused = ctor && !worker.BeginReset(0, 1, 0) && !worker.BeginStep(actions, 1, 1) &&
-              !worker.Collect() && !worker.Take() && !worker.Cancel();
-  }});
+                          bool ctor = false;
+                          try {
+                            SelfPlayEnvironmentJobs bad(
+                                jobs, std::make_unique<Environment>(std::make_shared<Probe>()));
+                          } catch (const std::invalid_argument &) {
+                            ctor = true;
+                          }
+                          refused = ctor && !worker.BeginReset(0, 1, 0) &&
+                                    !worker.BeginStep(actions, 1, 1) && !worker.Collect() &&
+                                    !worker.Take() && !worker.Cancel();
+                        },
+                        nexora::core::JobPriority::Normal,
+                        {},
+                        "SelfPlayFixture.WorkerRefusal"});
   jobs.Wait(h);
   Require(refused, "same-pool worker refusal");
   std::cout
