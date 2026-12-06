@@ -1,6 +1,10 @@
 # Monolithic CPU animation allocation fault validation
 
-Status: implementation/static preparation complete; manual compiled/native cloud acceptance pending.
+Status: ✅ Hosted Linux/Windows/macOS Monolithic allocation fault suites accepted at `810bde0f8425080bbd62777467717095e9fac27c`
+in [manual Action 47678759290](https://github.com/jimlee1972/Nexora/actions/runs/47678759290):1583required executions(1194regular+362focused+27faults),
+zero selected skips/failures/errors. All13ZIP/source/recipe/JUnit/log/SDK/new-retained proofs,
+435canonical75domain hashes/five source controls independently verified in
+[receipt](../../Tests/Hardening/cpu-fault-native-acceptance-2026-12-06.json). Non-Linux Modular/DLL/dylib and physical/full parent gates remain open.
 
 The hosted CPU model/process gate does not by itself certify allocation interception across
 Windows DLLs or macOS dylibs. This manual CPU-only profile explicitly uses Monolithic linkage
@@ -28,7 +32,7 @@ This is an observable interception witness for the tested C++ allocation paths, 
 every malloc/aligned/system/standard-library-internal allocation across an OS can be intercepted.
 
 Three Linux/Windows/macOS Monolithic jobs run9cases each,27new executions. The existing cloud
-GPU option also calls the CPU-only workflow. Expected1583=1194regular+362focused+27faults;
+GPU option also calls the CPU-only workflow. Accepted1583=1194regular+362focused+27faults;
 all existing ten jobs1556cases, source stripping, ordinary CPU models/processes, real software
 GPU and offline Apple Metal proofs retain their exact independent gates. The new jobs require
 no Slang/native GPU/device, editor, network or optional asset implementation. Runtime/Animation
@@ -37,9 +41,9 @@ engine sources, public layouts/C ABI, fixtures, warning policy and oracles remai
 The collector requires a clean immutable source, actual configured Monolithic/cache/host,
 exact9case no-skip registry/JUnit/proof set, nine producer identities, real C++ compiler identity
 and75domain source hashes. All13source-bound ZIPs/recipes/jobs/JUnit/log/SDK/new-retained proofs,
-435canonical source hashes and source controls need independent verification before acceptance.
-Compiler/producer hashes are measured runner identities, not a fully pinned toolchain. After
-acceptance, update four contracts and paired roadmaps, then audit original logs at the final
+435canonical source hashes and source controls passed independent verification before acceptance.
+Compiler/producer hashes are measured runner identities, not a fully pinned toolchain. Four
+contracts and paired roadmaps record acceptance; original logs are audited at the final
 documentation head in four read-only groups before documentation merge. No local configure,
 compiler/CTest/codegen/native execution. Non-Linux Modular allocator interception, physical/
 production/general animation graph/cook/GPU authority/full V2-M8 and parent remain open.
