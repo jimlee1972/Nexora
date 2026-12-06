@@ -3,6 +3,16 @@ add_test(NAME build.animation_profiles
   COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/Tools/Build/VerifyAnimationProfiles.py"
     --root "${PROJECT_SOURCE_DIR}" --cmake "${CMAKE_COMMAND}")
 if(NEXORA_ENABLE_ANIMATION_V2)
+  add_executable(NexoraRotationWarpTests RotationWarpTests.cpp)
+  target_link_libraries(NexoraRotationWarpTests PRIVATE Nexora::Animation)
+  nexora_apply_defaults(NexoraRotationWarpTests)
+  add_test(NAME animation.v2_m8_rotation_warp COMMAND NexoraRotationWarpTests model)
+  add_test(NAME animation.v2_m8_rotation_warp_limits COMMAND NexoraRotationWarpTests limits)
+  add_test(NAME animation.v2_m8_rotation_warp_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/RotationWarpProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraRotationWarpTests>")
+  set_tests_properties(animation.v2_m8_rotation_warp animation.v2_m8_rotation_warp_limits
+    animation.v2_m8_rotation_warp_process PROPERTIES TIMEOUT 120)
   add_executable(NexoraRootRotationTests RootRotationTests.cpp)
   target_link_libraries(NexoraRootRotationTests PRIVATE Nexora::Animation)
   nexora_apply_defaults(NexoraRootRotationTests)

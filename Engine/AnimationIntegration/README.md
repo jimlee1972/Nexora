@@ -457,3 +457,47 @@ Windows/macOS focused regressions are separate. Host owns clock/axes/current ori
 apply/in-place visible-root policy; no actor/motor/world mutation, translation-SE3/target warp,
 collision/events/IO/jobs/GPU implicit. Runtime orientation/visual-root integration/rotation warping/
 SE3/GPU/reverse/winding/nonLinux/physical/production/full V2-M8 and parent remain open.
+
+## Frozen root rotation target windows
+
+RootRotationWarp optionally owns a copied RootRotationTrack and a fixed positive-length unwrapped
+window[B,E]. Both endpoints must lie in the inherited nonloop/million-cycle clock domain. The host
+supplies world_start/world_target orientations for those window endpoints, finite norm>1e-12;
+double normalization accepts large finite float coefficients without overflow. Bind validates all
+input and samples before source copy, then publishes only no-throw moves/scalars. Invalid input or
+allocation failure preserves the entire previous source/window/correction. Copy owns its source;
+move between distinct objects leaves the old owner unbound. Serialize mutation/sampling externally.
+
+Let A(t)=source.Delta(0,t), with authored initial orientation removed. Freeze the shortest canonical
+left correction L=A(B)*inverse(world_start)*world_target*inverse(A(E)). Sample the orientation path
+P(t)=Slerp(identity,L,w(t))*A(t), w=u*u*(3-2*u), u=clamp((t-B)/(E-B),0,1). Delta(begin,end) returns
+inverse(P(begin))*P(end) as a local right-multiplied unit quaternion; the window-end orientation is
+world_target when world_start truly corresponds to B. A left correction is required: wholly before/
+after the window it cancels from local deltas, so these intervals delegate the exact authored delta
+without replaying correction. Smoothstep adds zero correction angular velocity at the two edges;
+authored key velocity discontinuities, acceleration/jerk and host speed limits are unaffected.
+
+Sampling is immutable/noexcept/allocation-free, with two source samples/at most40 binary-power
+steps independent of crossed cycles. Inherited finite nonnegative monotonic time bounds apply;
+equal valid times yield identity, unbound/moved-from/invalid intervals yield nullopt. WindowBegin/
+WindowEnd return0 when unbound; SourceFingerprint owns no borrowed views and identifies only the
+source curve, excluding window/target, so it is not a complete binding identity or authentication.
+Targets remain frozen until Bind; rebinding has no automatic continuity or moving-target policy.
+
+The host owns current world orientation/anchor correspondence/clock/seek/teleport/once-only apply,
+visual root-rotation stripping, scale/axis conversion and collision policy. No actor/world/motor
+mutation, translation SE3 coupling, events/selection, angular speed limit, automatic retargeting,
+IO/jobs/callbacks/GPU or target tracking is inferred. The standalone track remains unchanged.
+Animation keeps9Foundation-only sources/bridge3/eight target-source stripping/no-reverse graphs;
+implementation extends existing RootTranslationTrack.cpp, no SDK/module/C ABI/NPS1 changes.
+
+[Rotation warp validation](../../Tests/Animation/rotation-warp-validation.md) awaits manual cloud
+acceptance:3newcases/bothLinuxclients,1406required executions(1152regular+254focused),407canonical
+hashes/26domain inputs/five controls.2048noncommuting split/endpoint-target/exact pre-post increments/
+edge added velocity/frozen source/owning copy-move/halfturn/actual compressed roots; bounds/noalloc/
+whole Bind-copy allocation rollback/huge quaternion norms/4096keys/millioncycles/subnormal window.
+1024compiled-producer scenarios require independent Python3x3matrix/Rodrigues/left-path-correction/
+world-target/full quaternion/matrix/refusal/metadata/source-FNV/raw NPS1 comparisons, plus exact
+outside-window deltas. Every prior cloud/focused proof remains. No local configure/compiler/codegen/
+native execution. Native scope Linux clients, headless graph/stripping only; runtime orientation/
+visible-root integration/SE3/dynamic retarget/GPU/nonLinux/physical/production/full V2-M8/parent open.

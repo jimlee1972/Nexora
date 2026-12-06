@@ -3931,3 +3931,18 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > compiler/codegen/native execution, no new SDK/module/dependencies/C ABI/NPS1. Runtime orientation/
 > visual-root integration/SE3-targetrotation-warp/GPU/reverse/winding/nonLinux/physical/production/
 > full V2-M8 and parent remain open.
+
+> **Frozen root rotation target windows — cloud acceptance pending:**
+> RootRotationWarp copies an admitted source/window and normalized world endpoint orientations.
+> Shortest canonical left correction/smoothstep path aligns deadline target; local interval delta
+> cancels correction outside the window and delegates exact authored pre-post increments. Zero
+> added edge angular velocity, immutable noalloc bounded sampling, staged Bind/copy strong rollback,
+> owning copy/move-unbound/metadata(source identity excludes target-window). No actor/motor/visual
+> root stripping/translationSE3/collision/speed/IO/jobs/GPU/dynamic target implicit. Animation9sources/
+> Foundation-only/bridge3/eight graphs retained. [Validation](../../Tests/Animation/rotation-warp-validation.md)
+> requires1406executions(1152regular+254focused)/407canonical hashes/26inputs/five controls:2048
+> noncommuting splits/target/exact outside increments/edge velocity/frozen ownership/compressed
+> roots, limits/noalloc/two allocation sweeps/4096keys/millioncycles/tiny window;1024independent
+> matrix/Rodrigues/left correction/world-target/full output/metadata/FNV/raw NPS1 process cases.
+> No local configure/compiler/codegen/native execution. Runtime orientation/visible-root integration/
+> SE3/dynamic retarget/GPU/nonLinux/physical/production/full V2-M8 and parent remain open.

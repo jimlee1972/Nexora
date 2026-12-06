@@ -1,5 +1,6 @@
 #include "Nexora/Animation/RootTranslationTrack.h"
 #include "Nexora/Animation/RootRotationTrack.h"
+#include "Nexora/Animation/RootRotationWarp.h"
 
 #include <algorithm>
 #include <bit>
@@ -297,5 +298,81 @@ std::uint64_t RootRotationTrack::Fingerprint() const noexcept {
       integer(std::bit_cast<std::uint32_t>(v), 4);
   }
   return hash;
+}
+namespace {
+std::optional<RootQuaternion> WarpOrientation(math::Quaternion value) noexcept {
+  const auto q = RotationChannels(value);
+  if (!std::all_of(q.begin(), q.end(), [](double v) { return std::isfinite(v); }) ||
+      std::hypot(std::hypot(q[0], q[1]), std::hypot(q[2], q[3])) <= 1e-12)
+    return std::nullopt;
+  return RotationUnit(q);
+}
+} // namespace
+bool RootRotationWarp::Bind(const RootRotationTrack &source, double begin, double end, bool looping,
+                            math::Quaternion world_start, math::Quaternion world_target) {
+  if (!std::isfinite(begin) || !std::isfinite(end) || begin < 0 || end <= begin)
+    return false;
+  const auto start = WarpOrientation(world_start), target = WarpOrientation(world_target);
+  const auto a = source.Delta(0, begin, looping), b = source.Delta(0, end, looping);
+  if (!start || !target || !a || !b)
+    return false;
+  // W(t)=world_start*inverse(A(begin))*P(t), P(t)=correction(t)*A(t).
+  // A left correction is essential: after the window it cancels from local interval deltas.
+  auto correction = RotationProduct(
+      RotationProduct(RotationProduct(RotationUnit(RotationChannels(*a)), RotationInverse(*start)),
+                      *target),
+      RotationInverse(RotationUnit(RotationChannels(*b))));
+  for (unsigned n : {3U, 2U, 1U, 0U}) {
+    if (correction[n] == 0)
+      continue;
+    if (correction[n] < 0)
+      for (auto &v : correction)
+        v = -v;
+    break;
+  }
+  const double sine = std::hypot(std::hypot(correction[0], correction[1]), correction[2]);
+  const double angle = 2 * std::atan2(sine, correction[3]);
+  std::array<double, 3> axis{1, 0, 0};
+  if (sine > 0)
+    for (unsigned n = 0; n < 3; ++n)
+      axis[n] = correction[n] / sine;
+  auto owned = source; // Last fallible operation; scalar/move publication below cannot throw.
+  track_ = std::move(owned);
+  axis_ = axis;
+  angle_ = angle;
+  begin_ = begin;
+  end_ = end;
+  looping_ = looping;
+  return true;
+}
+std::optional<std::array<double, 4>> RootRotationWarp::Path(double seconds) const noexcept {
+  const auto authored = track_.Delta(0, seconds, looping_);
+  if (!authored)
+    return std::nullopt;
+  double weight = 0;
+  if (seconds >= end_)
+    weight = 1;
+  else if (seconds > begin_) {
+    const double u = (seconds - begin_) / (end_ - begin_);
+    weight = u * u * (3 - 2 * u);
+  }
+  const double half = angle_ * weight / 2, sine = std::sin(half);
+  return RotationProduct({axis_[0] * sine, axis_[1] * sine, axis_[2] * sine, std::cos(half)},
+                         RotationUnit(RotationChannels(*authored)));
+}
+std::optional<math::Quaternion> RootRotationWarp::Delta(double begin, double end) const noexcept {
+  if (!track_.Duration() || !std::isfinite(begin) || !std::isfinite(end) || begin < 0 ||
+      end < begin ||
+      static_cast<long double>(end) > static_cast<long double>(track_.Duration()) *
+                                          (looping_ ? RootRotationTrack::MaximumCycles : 1))
+    return std::nullopt;
+  if (begin == end)
+    return math::Quaternion{};
+  if (end <= begin_ || begin >= end_)
+    return track_.Delta(begin, end, looping_);
+  const auto a = Path(begin), b = Path(end);
+  if (!a || !b)
+    return std::nullopt;
+  return RotationCanonical(RotationProduct(RotationInverse(*a), *b));
 }
 } // namespace nexora::animation

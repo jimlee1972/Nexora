@@ -3693,3 +3693,15 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > SDK全部新舊精確證據共享編譯器身分與404標準雜湊（23輸入）五控制於[收據](../../Tests/Hardening/root-rotation-native-acceptance-2026-12-06.json)核實。
 > 無本機Configure編譯Codegen原生執行、無新SDK模組相依C ABI NPS1。Runtime朝向可見根整合／SE3
 > 目標Rotation Warp／GPU反向圈數／非Linux實機正式環境完整V2-M8與父任務仍開放。
+
+> **固定根旋轉目標視窗 — 待雲端驗收：**
+> RootRotationWarp複製合法軌跡與時間視窗／正規化世界端點朝向；最短規範左側旋轉修正搭配Smoothstep
+> 路徑於截止時對齊目標，局部區間增量消去視窗外修正並回傳精確原始前後增量。邊界新增角速度為零，
+> 不可變無配置有界取樣／暫存Bind與複製失敗完整回滾／自有複製Move清空來源／來源雜湊不含目標視窗。
+> 無隱含Actor Motor可見根旋轉移除／平移SE3碰撞速度限制IO工作GPU動態追蹤；保留Animation9來源
+> Foundation-only／Bridge3／八相依圖。[驗證](../../Tests/Animation/rotation-warp-validation.md)須1406次
+> （1152一般＋254Focused）／407標準雜湊／26輸入／五控制：2048不可交換切分／目標／精確視窗外
+> 增量／邊界角速度／固定自有來源壓縮根，界限無配置兩項配置回滾4096Keys百萬循環極小視窗；1024組
+> 獨立矩陣Rodrigues左修正世界目標完整輸出拒絕中繼資料FNV與原始NPS1程序比較。無本機Configure
+> 編譯Codegen原生執行；Runtime朝向可見根整合／SE3動態Retarget GPU非Linux實機正式環境完整V2-M8
+> 與父任務仍開放。
