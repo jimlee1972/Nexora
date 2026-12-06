@@ -1,8 +1,14 @@
 # Generated Boolean and UTF-8 validation
 
-Status: implementation/static checks complete; manual compiled/native cloud acceptance pending.
+Status: ✅ Accepted at `58303f64a756df2357ebbf561df6be4115e2ce63` in
+[manual Action 47622632039](https://github.com/jimlee1972/Nexora/actions/runs/47622632039):1028 regular+254 focused=1282 required executions,
+zero selected skips/failures/errors. All4Linux passed seven new cases and retained legacy gates.
+Ten ZIP/source/recipe/jobs/JUnit/logs/SDK/Clang/header/reflection/retained-new proof identities,
+377 canonical hashes/182 domain inputs/five controls independently verified in the
+[source-bound receipt](../../Tests/Hardening/generated-text-native-acceptance-2026-12-06.json). No local configure/compiler/codegen/native execution.
+Physical/production/non-Linux/full replication stay open.
 
-Seven new cases run in all four native Linux profiles. Expected1282 required executions:
+Seven new cases run in all four native Linux profiles. Accepted1282 required executions:
 1028 regular(337 client/177 headless per link)+254 focused, zero selected skips/failures/errors.
 Retain exact prior proofs, Network14 Core-only/eight optional source-stripping/no-reverse graphs.
 Focused Windows/macOS scopes separate. No local configure/compiler/codegen/native execution.
@@ -28,7 +34,7 @@ Focused Windows/macOS scopes separate. No local configure/compiler/codegen/nativ
   owning lifetime/actual ACK/loss-pressure-MTU/fresh private stdin PSK. No hand-authored member codec.
 
 Ten ZIP/source/recipe/jobs/JUnit/logs/SDK/retained-new proofs,377 canonical hashes/182 inputs/five
-controls and actual selected Clang/header/reflection identities require independent verification.
+controls and actual selected Clang/header/reflection identities passed independent verification.
 Final documentation requires three sequential read-only audits at its final head.
 
 Host owns matching bindings/types/options/schema migration/auth/World effects/IO. UTF-8 validation

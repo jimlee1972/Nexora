@@ -3580,16 +3580,20 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > Windows／macOS Focused分開。無新增模組相依／C ABI／wire／World效果；無Renderer專用物理／Jolt／
 > 歷史Rollback／Root外力權威／非Linux／實機／正式環境／完整M6仍開放。
 
-> **產生式Boolean／UTF-8成員 — 待雲端驗收：**
-> 標準反射明確以boolean／utf8綁定bool／std::string至既有Bytes Schema。Boolean恰為0或1單位元組，
-> UTF-8需maximum_bytes0..65536，整體wire計費／必填與存在空字串、false、可選缺席、自有未知欄位及
-> 狀態政策契約沿用。共用無配置Scalar驗證拒絕過長編碼／孤立或截斷續接／Surrogate／超過10FFFF，合法
-> NUL／BOM／非字元／組合形式保留位元組，不進行正規化或繪製。來源所有存在字串於payload配置前預檢；
-> 接收字串與四入口完整型別輸出先暫存再發布。既有產生式契約／標頭位元組不變；主機確認綁定型別選項並
-> 遷移Schema ID／版本，Bytes雜湊不自動協商。[驗證](../../Tests/Network/generated-text-validation.md)待實際
-> Clang／編譯標頭／身分／所有Unicode Scalar／畸形bool與UTF8／無配置／配置回滾／別名、768筆獨立Python
-> UTF8／FNV／PRSN／三種既有已驗收編譯標頭雜湊／原子失敗、產生式UDP／DTLS／兩OS程序／完整型別
-> 位元組／提交重設屏障／舊Epoch／遺失壓力MTU。七案例／四組Linux，1282次（1028一般＋254Focused），
-> 377標準雜湊／182項輸入／五項控制。Network14來源Core-only／無反向相依／剝除不變，無新增相依／
-> C ABI／PRSN／World效果；主機負責認證效果IO。完整型別屬性／PredictionState／RPC／非Linux／實機／
-> 正式環境／完整複製仍開放。
+> **✅ 產生式Boolean／UTF-8成員 — 四組Linux已驗收：**
+> 標準反射明確以boolean／utf8綁定bool／std::string至既有Bytes Schema，Boolean恰為0或1單位元組，
+> UTF8需maximum_bytes0..65536／整體wire計費；存在空字串、false、缺席、必填、自有未知欄位及政策沿用。
+> 無配置Scalar驗證拒絕過長編碼／孤立截斷續接／Surrogate／超出10FFFF；合法NUL／BOM／非字元／組合
+> 位元組不變，不正規化或繪製。所有存在字串於payload配置前預檢，字串與四入口完整型別輸出先暫存再
+> 發布；既有產生式契約／標頭位元組不變，主機確認綁定型別選項並遷移Schema ID／版本。
+> [驗證](../../Tests/Network/generated-text-validation.md)於 `58303f64` 手動
+> [Action 47622632039](https://github.com/jimlee1972/Nexora/actions/runs/47622632039) 通過1282次必要執行（1028一般＋254Focused），必要案例零跳過／失敗／錯誤。
+> 四組Linux實際Clang／編譯標頭／身分、1,112,064個Scalar／畸形Boolean與UTF8／額度／無配置預檢／字串
+> 配置與四入口完整輸出回滾／別名／實際遠端ACK隱私與初始缺席、768筆獨立Python UTF8／FNV／PRSN完整
+> 型別、三種既有已驗收編譯標頭雜湊／搬移重排／契約區別／畸形規格／原子發布皆通過。實際產生式UDP／
+> DTLS可靠事件／兩OS程序通過完整獨立payload與型別位元組／雙向50,000位元組與空事件／提交重設屏障／
+> 舊Epoch／自有狀態／實際ACK／遺失壓力MTU／新鮮私有stdin PSK。十份ZIP／來源配方／Jobs／JUnit／Logs／
+> SDK／既有新增proof與377標準雜湊（182輸入）／五項控制已獨立核對於[收據](../../Tests/Hardening/generated-text-native-acceptance-2026-12-06.json)；Clang驅動／
+> 標頭／反射身分符合來源／JUnit／產物，不宣稱完整toolchain鎖定。Network14來源Core-only／八項剝除／
+> 無反向相依不變，參考測試僅原生Linux，Windows／macOS Focused分開。無新增相依／C ABI／PRSN／World
+> 效果，主機負責認證效果IO；完整型別屬性／PredictionState／RPC／非Linux／實機／正式環境／完整複製仍開放。
