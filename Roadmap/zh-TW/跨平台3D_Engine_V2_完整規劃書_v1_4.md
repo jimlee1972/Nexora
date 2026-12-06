@@ -8177,3 +8177,11 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 十份產物、314筆標準來源雜湊（112筆Codec輸入）、五筆控制及OpenSSL身分已獨立核對。
 > Focused Windows／macOS範圍分列；線格式／Hash／未知欄位轉送／相依不變。浮點／向量／產生器／World轉接／
 > 多Client排程／實機／正式環境／完整複製仍開放。
+
+> **擁有式個別接收者欄位政策／ACK視圖串流 — 待雲端驗收：**
+> 正式程式擁有者把固定Viewer／複製Schema政策與實際ACK候選資料及視圖串流接合；先完成完整篩選／計費，
+> 後端Accepted後才以預留無例外移動發布快取。有界2..8名額／獨立邏輯位元組、實際ACK淘汰、Abandon／
+> 舊ACK／Full恢復及嚴格協調Reset保持快取與Fences一致；應用事件／World提交分離。
+> [驗證](../../Tests/Network/peer-view-stream-validation.md)待四組Linux、獨立快取／計費／初始值程序參考及真實
+> 量化UDP／DTLS／雙程序擁有者；線格式／相依不變。Host負責認證／IO／時鐘／遷移；多Client／產生器／
+> 可靠事件／World託管／實機／正式環境／完整複製仍開放。

@@ -159,6 +159,28 @@ add_test(NAME network.quantized_field_dtls_process
 set_tests_properties(network.quantized_field network.quantized_field_limits network.quantized_field_wire_process
   network.quantized_field_udp network.quantized_field_dtls network.quantized_field_udp_process network.quantized_field_dtls_process
   PROPERTIES TIMEOUT 50 SKIP_RETURN_CODE 77)
+add_executable(NexoraPeerViewStreamTests PeerViewStreamTests.cpp)
+target_link_libraries(NexoraPeerViewStreamTests PRIVATE Nexora::Network)
+nexora_apply_defaults(NexoraPeerViewStreamTests)
+add_test(NAME network.peer_view_stream COMMAND NexoraPeerViewStreamTests model)
+add_test(NAME network.peer_view_stream_limits COMMAND NexoraPeerViewStreamTests limits)
+add_test(NAME network.peer_view_stream_wire_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/PeerViewStreamWireProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraPeerViewStreamTests>")
+add_executable(NexoraPeerViewStreamNativeTests PeerViewStreamNativeTests.cpp)
+target_link_libraries(NexoraPeerViewStreamNativeTests PRIVATE Nexora::Network)
+nexora_apply_defaults(NexoraPeerViewStreamNativeTests)
+add_test(NAME network.peer_view_stream_udp COMMAND NexoraPeerViewStreamNativeTests udp)
+add_test(NAME network.peer_view_stream_dtls COMMAND NexoraPeerViewStreamNativeTests dtls)
+add_test(NAME network.peer_view_stream_udp_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/PeerViewStreamProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraPeerViewStreamNativeTests>")
+add_test(NAME network.peer_view_stream_dtls_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/PeerViewStreamProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraPeerViewStreamNativeTests>" --secure)
+set_tests_properties(network.peer_view_stream network.peer_view_stream_limits network.peer_view_stream_wire_process
+  network.peer_view_stream_udp network.peer_view_stream_dtls network.peer_view_stream_udp_process network.peer_view_stream_dtls_process
+  PROPERTIES TIMEOUT 50 SKIP_RETURN_CODE 77)
 add_executable(NexoraDatagramPacingTests DatagramPacingTests.cpp)
 target_link_libraries(NexoraDatagramPacingTests PRIVATE Nexora::Network)
 nexora_apply_defaults(NexoraDatagramPacingTests)
