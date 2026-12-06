@@ -10,6 +10,16 @@ struct FloatingQuantization final {
   std::uint8_t bits{};
   friend bool operator==(const FloatingQuantization &, const FloatingQuantization &) = default;
 };
+// Allocation-free source/schema/options preflight, sharing the encoder's exact integer checks.
+// No output or retained state. Generated codecs use this before allocating any field payload.
+[[nodiscard]] NEXORA_NETWORK_API QuantizedFieldError ValidateFloatingQuantizedField(
+    const ReplicationSchema &, std::uint16_t, const FloatingQuantization &, const float &) noexcept;
+[[nodiscard]] NEXORA_NETWORK_API QuantizedFieldError
+ValidateFloatingQuantizedField(const ReplicationSchema &, std::uint16_t,
+                               const FloatingQuantization &, const double &) noexcept;
+[[nodiscard]] NEXORA_NETWORK_API QuantizedFieldError
+ValidateFloatingQuantizedField(const ReplicationSchema &, std::uint16_t,
+                               const FloatingQuantization &, const std::array<float, 3> &) noexcept;
 // Known Bytes field only. Finite in-range input: nearest((value-min)*levels/(max-min)),
 // levels=2^bits-1, ties greater. No clamp. Exact integer rational arithmetic, no FP environment
 // dependency or compiler-specific wide integers. Constants accept only their endpoint/code0.

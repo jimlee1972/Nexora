@@ -304,6 +304,56 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT CMAKE_CROSSCOMPILING)
   set_tests_properties(network.floating_replication network.floating_replication_limits network.floating_replication_wire_process
     network.floating_replication_udp network.floating_replication_dtls network.floating_replication_udp_process network.floating_replication_dtls_process
     PROPERTIES TIMEOUT 50 SKIP_RETURN_CODE 77)
+  set(NEXORA_GENERATED_QUANTIZED_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated-quantized")
+  set(NEXORA_GENERATED_QUANTIZED_HEADER "${NEXORA_GENERATED_QUANTIZED_DIR}/GeneratedQuantizedFixtureCodecs.h")
+  add_custom_command(OUTPUT "${NEXORA_GENERATED_QUANTIZED_HEADER}" "${NEXORA_GENERATED_QUANTIZED_DIR}/reflection.json"
+    COMMAND "${CMAKE_COMMAND}" -E make_directory "${NEXORA_GENERATED_QUANTIZED_DIR}"
+    COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/Tools/Production/NexoraTool.py"
+      reflect "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedQuantizedFixture.h"
+      --output "${NEXORA_GENERATED_QUANTIZED_DIR}/reflection.json" --clang clang++
+    COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/Tools/Production/ReplicationCodegen.py"
+      --reflection "${NEXORA_GENERATED_QUANTIZED_DIR}/reflection.json"
+      --bindings "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedQuantizedBindings.json"
+      --output "${NEXORA_GENERATED_QUANTIZED_HEADER}"
+    DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedQuantizedFixture.h"
+      "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedQuantizedBindings.json"
+      "${PROJECT_SOURCE_DIR}/Tools/Production/NexoraTool.py"
+      "${PROJECT_SOURCE_DIR}/Tools/Production/ReplicationCodegen.py"
+    VERBATIM)
+  add_custom_target(NexoraGeneratedQuantizedCodecs DEPENDS "${NEXORA_GENERATED_QUANTIZED_HEADER}")
+  add_executable(NexoraGeneratedQuantizedTests GeneratedQuantizedTests.cpp)
+  target_link_libraries(NexoraGeneratedQuantizedTests PRIVATE Nexora::Network)
+  nexora_apply_defaults(NexoraGeneratedQuantizedTests)
+  add_dependencies(NexoraGeneratedQuantizedTests NexoraGeneratedQuantizedCodecs)
+  target_include_directories(NexoraGeneratedQuantizedTests PRIVATE "${NEXORA_GENERATED_QUANTIZED_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}")
+  add_test(NAME network.generated_quantized COMMAND NexoraGeneratedQuantizedTests model)
+  add_test(NAME network.generated_quantized_limits COMMAND NexoraGeneratedQuantizedTests limits)
+  add_test(NAME network.generated_quantized_wire_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedQuantizedWireProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraGeneratedQuantizedTests>"
+      --generator "${PROJECT_SOURCE_DIR}/Tools/Production/ReplicationCodegen.py"
+      --reflect-tool "${PROJECT_SOURCE_DIR}/Tools/Production/NexoraTool.py"
+      --fixture "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedQuantizedFixture.h"
+      --bindings "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedQuantizedBindings.json"
+      --generated-header "${NEXORA_GENERATED_QUANTIZED_HEADER}"
+      --reflection "${NEXORA_GENERATED_QUANTIZED_DIR}/reflection.json"
+      --provenance "${NEXORA_GENERATED_QUANTIZED_DIR}/clang-identity.json")
+  add_executable(NexoraGeneratedQuantizedNativeTests GeneratedQuantizedNativeTests.cpp)
+  target_link_libraries(NexoraGeneratedQuantizedNativeTests PRIVATE Nexora::Network)
+  nexora_apply_defaults(NexoraGeneratedQuantizedNativeTests)
+  add_dependencies(NexoraGeneratedQuantizedNativeTests NexoraGeneratedQuantizedCodecs)
+  target_include_directories(NexoraGeneratedQuantizedNativeTests PRIVATE "${NEXORA_GENERATED_QUANTIZED_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}")
+  add_test(NAME network.generated_quantized_udp COMMAND NexoraGeneratedQuantizedNativeTests udp)
+  add_test(NAME network.generated_quantized_dtls COMMAND NexoraGeneratedQuantizedNativeTests dtls)
+  add_test(NAME network.generated_quantized_udp_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedQuantizedProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraGeneratedQuantizedNativeTests>")
+  add_test(NAME network.generated_quantized_dtls_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedQuantizedProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraGeneratedQuantizedNativeTests>" --secure)
+  set_tests_properties(network.generated_quantized network.generated_quantized_limits network.generated_quantized_wire_process
+    network.generated_quantized_udp network.generated_quantized_dtls network.generated_quantized_udp_process network.generated_quantized_dtls_process
+    PROPERTIES TIMEOUT 50 SKIP_RETURN_CODE 77)
   add_executable(NexoraFloatingQuantizedTests FloatingQuantizedTests.cpp)
   target_link_libraries(NexoraFloatingQuantizedTests PRIVATE Nexora::Network)
   nexora_apply_defaults(NexoraFloatingQuantizedTests)

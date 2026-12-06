@@ -1,0 +1,117 @@
+{
+  "schema_version": 1,
+  "header": "GeneratedQuantizedFixture.h",
+  "codecs": [
+    {
+      "name": "QuantizedMotionCodec",
+      "type": "GeneratedQuantizedMotion",
+      "cpp_type": "GeneratedQuantizedMotion",
+      "schema_id": 827410259,
+      "version": 1,
+      "kind": "state",
+      "reserved_field_ids": [
+        5
+      ],
+      "fields": [
+        {
+          "member": "label",
+          "id": 15,
+          "wire": "bytes",
+          "compatibility": "optional",
+          "maximum_bytes": 1024
+        },
+        {
+          "member": "time",
+          "id": 12,
+          "wire": "float64",
+          "compatibility": "optional",
+          "initial_only": true,
+          "floating_quantization": {
+            "minimum": -1024,
+            "maximum": 1024,
+            "bits": 17
+          }
+        },
+        {
+          "member": "position",
+          "id": 4,
+          "wire": "float32x3",
+          "compatibility": "required",
+          "floating_quantization": {
+            "minimum": -16,
+            "maximum": 16,
+            "bits": 13
+          }
+        },
+        {
+          "member": "phase",
+          "id": 9,
+          "wire": "float32",
+          "compatibility": "optional",
+          "owner_only": true,
+          "floating_quantization": {
+            "minimum": -16,
+            "maximum": 16,
+            "bits": 9
+          }
+        }
+      ]
+    },
+    {
+      "name": "QuantizedActionCodec",
+      "type": "GeneratedQuantizedAction",
+      "cpp_type": "GeneratedQuantizedAction",
+      "schema_id": 827410245,
+      "version": 1,
+      "kind": "event",
+      "fields": [
+        {
+          "member": "body",
+          "id": 1,
+          "wire": "bytes",
+          "compatibility": "required",
+          "maximum_bytes": 60000
+        },
+        {
+          "member": "sequence",
+          "id": 2,
+          "wire": "unsigned",
+          "compatibility": "optional"
+        },
+        {
+          "member": "intensity",
+          "id": 3,
+          "wire": "float32",
+          "compatibility": "optional",
+          "floating_quantization": {
+            "minimum": -16,
+            "maximum": 16,
+            "bits": 9
+          }
+        },
+        {
+          "member": "stamp",
+          "id": 4,
+          "wire": "float64",
+          "compatibility": "optional",
+          "floating_quantization": {
+            "minimum": -1024,
+            "maximum": 1024,
+            "bits": 17
+          }
+        },
+        {
+          "member": "impulse",
+          "id": 5,
+          "wire": "float32x3",
+          "compatibility": "optional",
+          "floating_quantization": {
+            "minimum": -16,
+            "maximum": 16,
+            "bits": 13
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -8477,3 +8477,20 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > in the [receipt](../../Tests/Hardening/floating-quantization-native-acceptance-2026-12-06.json). Eight14-source/Core-only/stripping/no-reverse graphs unchanged. Native
 > Linux new fixture scope; focused Windows/macOS separate. No dependencies/C ABI/wire changes;
 > generated floating quantization/arbitrary real endpoints/physics/physical/production/full replication open.
+
+> **Generated floating quantization bindings — cloud acceptance pending:**
+> Canonical reflection bindings explicitly opt float32/float64/float32x3 into floating_quantization.
+> Exact integer endpoints/1..24-or53 bits/constants match accepted standalone rational codecs;
+> unsupported keys/types/ranges/widths refuse before atomic output. Existing integer quantization
+> stays integer-only; unopted normalized contracts/header bytes/raw behavior remain unchanged.
+> Generated actual member paths share noalloc noexcept source preflight before field payloads,
+> precise byte charge/encode/decode, lossy Fraction/IEEE reconstruction, owning opaque/presence/
+> policies and four-entry output/alias/allocation contracts. Options change ContractHash, not Bytes
+> schema hash; host explicitly agrees bindings/options/type and migrates schema IDs/versions.
+> [Validation](../../Tests/Network/generated-quantized-validation.md) awaits manual evidence:
+> actual Clang/compiled header/provenance,768 independent Python Fraction wire rows, prior accepted
+> compiled-header digests/invalid-spec/atomic failures and generated UDP/DTLS reliable event/two OS
+> peers/typed decode/commit-reset barriers/old epochs/loss-pressure-MTU. Seven cases/all4Linux,
+> 1240 executions(986 regular+254 focused),364 canonical hashes/162 inputs/five controls. No new
+> dependencies/C ABI/wire/World effects; full type-attributes/PredictionState/physics/physical/
+> production/full replication and arbitrary real endpoints remain open.

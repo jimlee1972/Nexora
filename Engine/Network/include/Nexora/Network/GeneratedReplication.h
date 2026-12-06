@@ -1,5 +1,6 @@
 #pragma once
 #include "Nexora/Network/EntityViewPolicy.h"
+#include "Nexora/Network/FloatingQuantization.h"
 #include "Nexora/Network/QuantizedReplication.h"
 #include <algorithm>
 #include <array>
