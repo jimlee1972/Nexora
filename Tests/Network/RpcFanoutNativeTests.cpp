@@ -386,13 +386,6 @@ std::array<std::byte, 32> ReadKey() {
     k[i] = static_cast<std::byte>((hex(text[2 * i]) << 4) | hex(text[2 * i + 1]));
   return k;
 }
-void Drain(Host &h) {
-  const auto until = Now() + 250;
-  while (Now() < until) {
-    h.connection.Tick(Now());
-    std::this_thread::sleep_for(std::chrono::milliseconds{1});
-  }
-}
 std::unique_ptr<DatagramRouter> Router() {
   DatagramRouterOptions options;
   options.max_peers = 2;
