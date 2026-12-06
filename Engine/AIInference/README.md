@@ -88,4 +88,13 @@ capture clock until ready, applies owning common actions through environment job
 charged work across its registrations. Sessions/model schema and environment semantics remain host
 choices; no reverse AI dependency, shared mutable session, fallback trainer or distributed service is
 added. Cancellation retains actual work charges through nonblocking retirement. Native acceptance
-of this new coordinator is pending; see [scope](../../Tests/AI/self-play-orchestration-validation.md).
+of this new coordinator passed ✅ in all four selected Linux regular profiles; see [scope](../../Tests/AI/self-play-orchestration-validation.md).
+
+Selected Linux orchestration acceptance passed ✅ at `b815ea8a57e7b9cd37bc390b775b31b3084d667f` in manual
+[run 47715332710](https://github.com/jimlee1972/Nexora/actions/runs/47715332710):1,690 required executions
+(1,256 regular +398 retained focused +36 retained Monolithic faults),13 selected successful jobs.
+All13 ZIP/source/recipe/JUnit/registry/raw-log/SDK/compiler identities and old/new proofs were
+independently verified. The [receipt](../../Tests/Hardening/self-play-orchestration-native-acceptance-2026-12-06.json) retains464 canonical source hashes,28 domain inputs
+and five controls, plus the prior environment-job receipt by exact hash. The four new cases passed
+in all four Linux regular profiles. Retained other host/GPU/offline Metal/fault scopes are separate.
+Physical/non-Linux new API/production/distributed training/full V2-M7 remain open.
