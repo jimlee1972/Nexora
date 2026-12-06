@@ -342,7 +342,7 @@ std::unique_ptr<INetTransport> Transport(std::unique_ptr<IDatagramSocket> socket
   Require(bool(result), "bounded actual native transport");
   return result;
 }
-using quantized_native::Host;
+using peer_stream_native::Host;
 void Native(bool secure) {
   auto a = std::make_unique<LossSocket>(Bound()), b = std::make_unique<LossSocket>(Bound());
   auto *wire_a = a.get();
