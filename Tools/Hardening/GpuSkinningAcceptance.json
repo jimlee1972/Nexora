@@ -90,7 +90,9 @@
         "runtime.v2_m8_state_world",
         "runtime.v2_m8_state_world_process",
         "runtime.v2_m8_matched_rotation",
-        "runtime.v2_m8_matched_rotation_process"
+        "runtime.v2_m8_matched_rotation_process",
+        "runtime.v2_m8_matched_world",
+        "runtime.v2_m8_matched_world_process"
       ]
     },
     "metal-compile": {
@@ -153,7 +155,9 @@
         "runtime.v2_m8_state_world",
         "runtime.v2_m8_state_world_process",
         "runtime.v2_m8_matched_rotation",
-        "runtime.v2_m8_matched_rotation_process"
+        "runtime.v2_m8_matched_rotation_process",
+        "runtime.v2_m8_matched_world",
+        "runtime.v2_m8_matched_world_process"
       ]
     }
   },
@@ -651,6 +655,70 @@
           "manual_world": 1,
           "scale_preserved": 1
         }
+      },
+      "runtime.v2_m8_matched_world": {
+        "prefix": "MATCHED_WORLD_MODEL",
+        "expected": {
+          "replay2048": 1,
+          "explicit_publication": 1,
+          "actual_motor": 1,
+          "resolved_world": 1,
+          "external_velocity": 1,
+          "scale_preserved": 1,
+          "child_affine": 1,
+          "hierarchy": 1,
+          "sentinel": 1,
+          "selected_interval": 1,
+          "forced_switch": 1,
+          "loop": 1,
+          "clamp": 1,
+          "endpoint_once": 1,
+          "interruption": 1,
+          "events": 1,
+          "root_stripped": 1,
+          "full_palette": 1,
+          "hold": 1,
+          "zero": 1,
+          "no_catchup": 1,
+          "clone": 1,
+          "owning": 1,
+          "collision": 1,
+          "reset_fence": 1,
+          "rebind_fence": 1
+        }
+      },
+      "runtime.v2_m8_matched_world_process": {
+        "prefix": "MATCHED_WORLD_PROCESS",
+        "expected": {
+          "separate_process": 1,
+          "vectors1024": 1,
+          "observations11264": 1,
+          "scalar_search": 1,
+          "raw_nps1": 1,
+          "matrix_oracle": 1,
+          "noncommuting": 1,
+          "selected_interval": 1,
+          "loop": 1,
+          "clamp": 1,
+          "endpoint_once": 1,
+          "forced_switch": 1,
+          "no_prefix": 1,
+          "zero": 1,
+          "hold_clock": 1,
+          "events": 1,
+          "actual_motor": 1,
+          "explicit_yaw": 1,
+          "external_velocity": 1,
+          "root_stripped": 1,
+          "full_palette": 1,
+          "world_publication": 1,
+          "scale_preserved": 1,
+          "child_affine": 1,
+          "child_local": 1,
+          "hierarchy": 1,
+          "sentinel": 1,
+          "scene_lifecycle": 1
+        }
       }
     },
     "source_files": [
@@ -718,6 +786,8 @@
       "Tests/MotionMatching/CMakeLists.txt",
       "Tests/MotionMatching/MatchedRotationProcessTests.py",
       "Tests/MotionMatching/MatchedRotationTests.cpp",
+      "Tests/MotionMatching/MatchedWorldProcessTests.py",
+      "Tests/MotionMatching/MatchedWorldTests.cpp",
       "Tests/Runtime/AuthoredRotationProcessTests.py",
       "Tests/Runtime/AuthoredRotationTests.cpp",
       "Tests/Runtime/CMakeLists.txt",

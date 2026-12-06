@@ -4136,3 +4136,14 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > Engine/fixtures/oracles/warnings/API/layout/module graph unchanged; no local native execution.
 > Ordinary global-new paths only; NonLinux Modular/DLL/dylib/all allocator paths/physical/
 > production/general graph-cook-GPU/full V2-M8 and parent remain open.
+
+
+> **Transactional Motion Matching World publication — implementation pending manual acceptance (2026-12-06):**
+> A root-only TickWorld entry stages actual collision-resolved actor position, orientation and playback,
+> then uses existing World.SetTransforms as the last fallible gate on ready and held paths. Failed World
+> allocation/lifecycle admission preserves scene/owner/actor/q/history/clock/tick; same-tick retries remain.
+> Scale, child local/hierarchy/sentinel and exact descendant affine are retained. Public layouts, pure
+> selector/math, C ABI/packets/source stamps and module graph remain unchanged; rebuild the C++ bridge.
+> [Validation](../../Tests/MotionMatching/matched-world-validation.md) plans 1,625 required executions
+> in13 manual jobs; no current-source native acceptance is claimed. Observed oriented feedback,
+> non-root/GPU/physical/quality/full M8/GFX and parent remain open; overall progress unchanged.

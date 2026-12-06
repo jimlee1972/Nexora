@@ -8888,3 +8888,14 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > frame/nested owner layouts require rebuilding consumers. See [receipt](../../Tests/Hardening/matched-rotation-native-acceptance-2026-12-06.json).
 > DLL/dylib fault interposition, observed oriented feedback, transactional MotionMatching World publication,
 > GPU matching, devices/quality/performance and full M8/GFX/parent remain open; overall progress unchanged.
+
+
+> **Transactional Motion Matching World publication — implementation pending manual acceptance (2026-12-06):**
+> A root-only TickWorld entry stages actual collision-resolved actor position, orientation and playback,
+> then uses existing World.SetTransforms as the last fallible gate on ready and held paths. Failed World
+> allocation/lifecycle admission preserves scene/owner/actor/q/history/clock/tick; same-tick retries remain.
+> Scale, child local/hierarchy/sentinel and exact descendant affine are retained. Public layouts, pure
+> selector/math, C ABI/packets/source stamps and module graph remain unchanged; rebuild the C++ bridge.
+> [Validation](../../Tests/MotionMatching/matched-world-validation.md) plans 1,625 required executions
+> in13 manual jobs; no current-source native acceptance is claimed. Observed oriented feedback,
+> non-root/GPU/physical/quality/full M8/GFX and parent remain open; overall progress unchanged.
