@@ -1378,7 +1378,7 @@ template <class T> struct FloatFormat final {
       return 0;
     const bool negative = value < 0;
     const auto magnitude = static_cast<std::uint64_t>(negative ? -value : value);
-    const auto power = std::bit_width(magnitude) - 1;
+    const auto power = static_cast<unsigned>(std::bit_width(magnitude) - 1);
     const auto significand =
         power > Fraction ? magnitude >> (power - Fraction) : magnitude << (Fraction - power);
     return (negative ? Sign : 0) | (static_cast<Word>(power + Bias) << Fraction) |
