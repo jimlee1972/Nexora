@@ -1,8 +1,14 @@
 # Caller-clock RPC receive admission validation
 
-Status: implementation/static checks complete; manual compiled/native cloud acceptance pending.
+Status: ✅ Accepted at `02294af72ab71a460846084db6516f11582752b6` in
+[manual Action 47639369254](https://github.com/jimlee1972/Nexora/actions/runs/47639369254):1140regular+254focused=1394 required executions,
+zero selected skips/failures/errors. Seven new cases/all4nativeLinux and all retained gates passed.
+Ten ZIP/source/recipe/jobs/JUnit/logs/SDK/shared actual Clang identities/all retained-new proofs,
+401 canonical hashes/206 domain inputs/five source controls independently verified in the
+[source-bound receipt](../../Tests/Hardening/rpc-admission-native-acceptance-2026-12-06.json). No local configure/compiler/codegen/native execution.
+Full global hosting/function AST/attributes/requestreply/nonLinux/physical/production/full RPC open.
 
-Seven cases in all four native Linux profiles; expected1394 required executions:
+Seven cases in all four native Linux profiles; accepted1394 required executions:
 1140regular(365client/205headless per link)+254focused, zero selected skips/failures/errors.
 All retained exact proofs, Network14 Core-only/eight stripping/no-reverse graphs, actual shared
 Clang-generated bindings/compiler/header/reflection identities and OpenSSL SDK receipts required.

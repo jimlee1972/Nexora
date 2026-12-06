@@ -8624,17 +8624,25 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > focused Windows/macOS separate. Full global hosting/function AST/attributes/requestreply/nonLinux/
 > physical/production/full RPC-replication and parent remain open.
 
-> **Caller-clock RPC receive admission — cloud acceptance pending:**
-> Additive copied immutable aggregate/method call-byte rules(65scopes); old constructor unlimited,
-> registry/wire/old enums unchanged. Full preflight then noalloc RateLimited; charge once only after
-> successful reliable receive, never on refusal/exception/ACK/stale; host retains complete input for
-> ordered retry and drains ACKs. Explicit monotonic millisecond clock/integer fractional refill/
-> overflow-safe MAX saturation; owning state and newer-epoch refill/reset. Typed host rejection
-> remains charged; no implicit effects/auth/Commit/IO/workers. Network14 Core-only/eight graphs.
-> [Validation](../../Tests/Network/rpc-admission-validation.md) requires1394 executions(1140regular+
-> 254focused),401 canonical hashes/206 inputs/five controls:512actual typed calls,65scopes/fraction-
-> byte-ceil/MAX/noalloc/constructor-receive allocation sweeps/ACK progress,768independent rational
-> scenarios/2304 full PRSN-NRE1-NRC1 observations, actual UDP-DTLS/two OS peers/duplex large-empty/
-> epoch2/caller-clock/same-input retry/default owner denial/loss-pressure-MTU/private PSKs. Shared
-> actual Clang and SDK proofs retained. No local configure/compiler/codegen/native execution.
-> Full global hosting/functionAST/requestreply/nonLinux/physical/production/full RPC remain open.
+> **✅ Caller-clock RPC receive admission — four Linux profiles accepted:**
+> Immutable copied aggregate/method call-byte rules(65scopes), old constructor unlimited/registry-
+> wire-old enums unchanged. Full preflight then noalloc RateLimited; charge once after reliable
+> receive only, never on refusal/exception/ACK/stale. Caller-clock monotonic milliseconds/integer
+> fractions/MAX overflow-safe saturation, owning state/new-epoch reset; host retains ordered full
+> input and drains ACKs, typed rejection stays charged. No implicit IO/workers/auth/effects/Commit.
+> [Validation](../../Tests/Network/rpc-admission-validation.md) at `02294af7` passed1394
+> executions in [manual Action 47639369254](https://github.com/jimlee1972/Nexora/actions/runs/47639369254)(1140regular+254focused), zero selected skips/failures/
+> errors.512 actual generated typed calls/full wire/exact scoped charges/ownership/same-input retry/
+> stale-ACK nocharge/explicit host Commit/MAX/epoch;65scopes/bounds/fraction333-334ms/byte ceiling/
+> unlisted methods/duplex ACK with exhausted held call/typed rejection charged/preflight priority/
+> both allocation sweeps-whole state retry passed.768 independent Python Fraction scenarios/2304
+> exact status-clock-credits-fractions-counters-pending/full FNV-registry PRSN-NRE1-NRC1 wire+actual
+> ACK observations passed through compiled real channels/typed consumers, including backward/equal/
+> MAX/oversized calls. Actual UDP-DTLS/two OS peers/duplex50000-empty/host commit-release barriers/
+> epoch2/default-owner denial/trusted retained retry/caller-clock/loss-pressure-MTU/private PSKs/
+> bounded complete Data plus independent ACK drain passed. Ten ZIP/source/recipe/jobs/JUnit/logs/
+> SDK/shared actual Clang identities/all retained-new proofs/401 canonical hashes(206inputs)/five
+> controls verified in [receipt](../../Tests/Hardening/rpc-admission-native-acceptance-2026-12-06.json). Network14 Core-only/eight stripping/no-reverse/C ABI/
+> codegen identities unchanged. No local configure/compiler/codegen/native execution. Native scope
+> Linux; focused Windows/macOS separate. Full global hosting/functionAST/requestreply/nonLinux/
+> physical/production/full RPC and parent remain open.

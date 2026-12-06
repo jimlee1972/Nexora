@@ -1027,13 +1027,29 @@ ACK pressure retries Commit without replaying effects. Typed rejection after adm
 credit; no refund. No callbacks, automatic IO/workers, authentication, global listener/transport
 policing or request/reply behavior is added.
 
-[Receive admission validation](../../Tests/Network/rpc-admission-validation.md) awaits manual cloud
-acceptance: seven new cases/all4nativeLinux;1394 executions(1140regular+254focused),401 canonical
-hashes/206 domain inputs/five controls.512 actual generated typed calls,65 scopes/limit-fraction-
-ceil-MAX boundaries/noalloc refusals/strong constructor-receive allocation sweeps/ACK progress,
-768 independent rational-token scenarios/2304 full wire-ACK observations, real UDP-DTLS duplex/
-two OS peers/large-empty arguments/epoch2/caller-clock same-input retry/default owner denial/loss/
-pressure/MTU/private stdin PSKs. Existing shared actual Clang/compiler-header-reflection identity
-and SDK proofs retained. No local configure/compiler/codegen/native execution. Native fixture scope
-Linux; focused Windows/macOS are separate. Full global hosting/function AST/attributes/requestreply/
-nonLinux/physical/production/full RPC-replication and parent remain open.
+[Receive admission validation](../../Tests/Network/rpc-admission-validation.md) passed ✅1394 required executions at `02294af7` in
+[manual Action 47639369254](https://github.com/jimlee1972/Nexora/actions/runs/47639369254):1140 regular+254 focused, zero selected skips/failures/errors.
+All4nativeLinux compiled retained actual Clang-generated typed bindings into both new consumers;
+shared actual compiler/header/reflection/fixture/binding and OpenSSL SDK identities verified.
+512 actual typed calls passed independent full nested wire/aggregate-method full-byte charges,
+noalloc quota refusals/default ownership denial/same-input retry/stale and ACK no charge/explicit
+host Take-decode-Commit-actual ACK, clock-only refill/MAX saturation/owning snapshots/epoch reset.
+65 copied scopes/extreme valid rates-bursts/all bounds/fraction333-334ms/byte-ceiling boundaries/
+unlisted-method independence/duplex ACK with exhausted held call/typed rejection charged/preflight
+priority and both complete constructor/receive allocation-failure sweeps passed with whole input/
+channel/stream/quota-clock-counter strong retry.768 independent Python Fraction scenarios matched
+2304 exact observations of whole-thousandth credits/counters/status/pending obligations/equal-
+backward-MAX caller clocks/permanently oversized calls/full independently authored FNV schemas-
+registry/nested PRSN-NRE1-NRC1 bytes+actual ACK through compiled paired channels/typed consumers.
+Actual UDP-DTLS duplex/two OS peers/50000-empty typed args/default-owner denial/trusted same-input
+retry/host commit-release barriers/owning old calls/epoch2 reset-ready/loss-pressure-MTU/fresh
+private stdin PSKs passed caller-clock rate-limited retries; bounded complete Data staging drains
+control ACKs independently. Host remains responsible for ordered complete-input retention, current
+target-generation/ownership/typed handling/effects or intentional rejection once and explicit Commit;
+typed rejection never refunds admission. Ten ZIP/source/recipe/jobs/JUnit/logs/SDK/all retained-new
+proofs and401 canonical hashes(206 inputs)/five source controls independently verified in the
+[source-bound receipt](../../Tests/Hardening/rpc-admission-native-acceptance-2026-12-06.json). Network14 Core-only/eight stripping/no-reverse/dependencies/
+C ABI/old constructor/old enum values/registry/NRE1-PRSN-NRC1/codegen identities unchanged. No local
+configure/compiler/codegen/native execution. Native fixtures Linux; focused Windows/macOS separate.
+No global listener/transport policing/auth/implicit IO/clocks/workers/callbacks/effects/ACK. Full global
+hosting/function AST/attributes/requestreply/nonLinux/physical/production/full RPC and parent open.
