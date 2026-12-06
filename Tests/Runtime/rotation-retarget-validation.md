@@ -1,8 +1,15 @@
 # Active rotation retarget validation
 
-Status: implementation/static checks complete; manual compiled/native cloud acceptance pending.
+Status: ✅ Accepted at `08a39758fb1ced8dd75037cd0280416ad88d7266` in
+[manual Action 47652071617](https://github.com/jimlee1972/Nexora/actions/runs/47652071617):1164regular+254focused=1418required executions,
+zero selected skips/failures/errors. Both Linux client link modes passed3new cases; headless is
+graph/stripping only. Ten ZIP/source/recipe/jobs/JUnit/logs/SDK/new-retained exact proofs/shared
+compiler identities/414canonical hashes/39domain inputs/five source controls independently
+verified in [source-bound receipt](../../Tests/Hardening/rotation-retarget-native-acceptance-2026-12-06.json). No local configure/compiler/codegen/native execution.
+C0-only continuity; angular velocity continuity/SE3/angular physics/graph-cook/GPU/nonLinux/
+physical/production/full V2-M8 remain open.
 
-Three new cases/both Linux client link modes. Expected1418required executions:
+Three new cases/both Linux client link modes. Accepted1418required executions:
 1164regular(377client/205headless per link)+254focused; zero selected skips/failures/errors.
 Headless validates existing graph/stripping only; Animation9Foundation-only sources/bridge3/eight
 graphs/C ABI/NPS1/module dependencies remain. C++ consumers rebuild for the added minimum clock.
@@ -23,7 +30,7 @@ graphs/C ABI/NPS1/module dependencies remain. C++ consumers rebuild for the adde
   quaternion product or warp implementation is imported.
 
 Ten ZIP/source/recipes/jobs/JUnit/logs/SDK/all new-retained exact proofs/shared compiler identities,
-414canonical hashes/39domain inputs/five source controls require independent verification before
+414canonical hashes/39domain inputs/five source controls passed independent verification before
 source merge; receipt/contracts/paired roadmaps then three read-only final-document-head audits.
 No local configure/compiler/codegen/native execution. Host owns current-orientation correspondence,
 external serialization/cadence/speed/seek anchors and separate World publication. Retarget gives

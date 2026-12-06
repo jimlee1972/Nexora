@@ -3727,14 +3727,18 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 正式Graph Cook GPU非Linux實機正式環境完整V2-M8與父任務仍開放。
 
 
-> **旋轉目標播放中更新 — 待雲端驗收：**
-> 明確RootRotationWarp Retarget從實際世界朝向重設剩餘視窗，保留自有來源與原截止時間；最短左修正
-> 不立即跳轉、同時鐘最新目標、無配置Noexcept拒絕保留完整綁定、較早取樣退役／Bind恢復來源時域。
-> OrientedCharacterRuntime RetargetRotation驗證目前Unit朝向，保留Actor平移姿態歷史Tick時鐘World；
-> Hold凍結時間接受最新目標不追補，Seek重綁Fence保留。僅C0朝向連續，新修正角速度從零開始；主機
-> 掌管速度限制頻率Anchor，平移旋轉更新與World發佈為獨立交易。[驗證](../../Tests/Runtime/rotation-retarget-validation.md)
-> 待1418次必要執行（1164一般＋254Focused）、414標準39領域雜湊五控制；2048實際壓縮角色回放、
-> 無配置4096Keys百萬循環界限完整狀態回滾、1024獨立矩陣原始NPS1完整Palette Motor含Scale World
-> 參考共7168觀測。保留Animation9來源Foundation-only／Bridge3／八剝除圖與全部既有證據；無本機
-> Configure編譯Codegen原生執行。角速度連續SE3角向物理Graph Cook GPU非Linux實機正式環境完整
-> V2-M8與父任務仍開放。
+> **✅ 旋轉目標播放中更新 — Linux Client已驗收：**
+> 明確RootRotationWarp Retarget從實際世界朝向重設剩餘視窗，保留來源與原截止時間；最短左修正不立即
+> 跳轉同時鐘最新目標無配置Noexcept完整綁定回滾較早時域退役Bind恢復來源。Runtime驗證目前Unit朝向
+> 而不變更Actor平移歷史Tick時鐘World；Hold零時精確朝向不追補Seek重綁Fence保留。僅C0連續，新修正
+> 角速度從零開始；主機掌管Anchor頻率速度，平移旋轉更新與World發佈為獨立交易。
+> [驗證](../../Tests/Runtime/rotation-retarget-validation.md)於 `08a39758` [手動Action 47652071617](https://github.com/jimlee1972/Nexora/actions/runs/47652071617)
+> 通過1418次（1164一般＋254Focused），零必要跳過失敗錯誤；兩組Linux Client通過2048實際壓縮Motor
+> World回放不可交換目標無跳轉原截止精確視窗後增量根鎖定Hold最新目標零時；無效界限完整綁定無配置
+> 4096Keys百萬循環巨大四元數極小視窗Unit檢查Tick完整配置失敗回滾同Tick重試退役Seek重綁Bootstrap。
+> 1024編譯程序7168觀測吻合獨立矩陣Rodrigues整數冪次重設路徑原始NPS1根子TRS完整CPU Palette／
+> 實際Motor完整含Scale World參考。保留Animation9來源Foundation-only／Bridge3／八剝除圖全部舊證據；
+> Headless僅相依圖。十ZIP來源Recipe工作JUnit日誌SDK新舊精確證據共享編譯器身分與414標準39領域
+> 雜湊五來源控制於[收據](../../Tests/Hardening/rotation-retarget-native-acceptance-2026-12-06.json)核實。無本機Configure編譯Codegen原生執行，無新SDK模組相依C ABI
+> NPS1；C++消費端須重編擴充Warp佈局。角速度連續SE3角向物理Graph Cook GPU非Linux實機正式環境
+> 完整V2-M8與父任務仍開放。
