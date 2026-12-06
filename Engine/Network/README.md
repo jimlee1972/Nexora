@@ -981,6 +981,19 @@ old output and identical inputs retry. Decode allocates nothing and only publish
 success. No retained cache, callback, worker, clock, transport IO, reflection traversal or World writes.
 Host may quantize before per-peer field policy and owned ACKed view submission, then explicitly decode
 accepted view fields. No automatic World field application or changed wire/ABI/dependency contract.
-[Quantized field validation](../../Tests/Network/quantized-fields-validation.md) awaits
-manual cloud acceptance. Float/vector codecs, reflection/codegen, physical/production/full replication
+[Quantized field validation](../../Tests/Network/quantized-fields-validation.md) passed ✅1028 required executions at `49b516c1` in
+[manual Action 47586846212](https://github.com/jimlee1972/Nexora/actions/runs/47586846212) (774 regular+254 focused), zero selected skips/failures/errors.
+All four Linux profiles passed actual integer golden/signed/endpoints/ties/full-int64/all63 widths/
+8193-input monotonic/constant/schema/wire/range/padding/strong-output/encoder-allocation and noalloc-
+decode references. A separate native process matched8192 independent Python bigint input/code-byte/
+reconstruction/error rows. Actual quantized fields composed per-viewer policies/ACKed owned streams,
+UDP/DTLS/two OS peers and independent full-view code/reconstruction tables, preserving unchanged30KiB
+sparse exclusion/baseline expiry/full recovery/abandon/lateACK/app rejection/epoch/stale fragments/
+backpressure/loss/MTU. Eight14-source/stripping/no-reverse graphs passed per profile. Ten ZIP identities
+and314 canonical hashes(112 codec inputs), five controls and selected OpenSSL identities independently
+checked in the [source-bound receipt](../../Tests/Hardening/quantized-fields-native-acceptance-2026-12-06.json). Focused Windows/macOS scopes remain separate. Float/vector codecs, reflection/codegen, physical/production/full replication
 and multi-client scheduling remain open.
+
+Adopting this codec for an existing raw payload field requires an explicit schema ID/version
+migration and agreement at both endpoints. Metadata hashes alone cannot distinguish a raw payload
+from a quantized code with the same length; this helper cannot negotiate that selection.

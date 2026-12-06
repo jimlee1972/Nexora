@@ -8166,10 +8166,14 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 與OpenSSL身分已獨立核對。Focused Windows／macOS範圍分列；線格式／相依不變。
 > 反射／產生器／可靠事件／多Client排程／World提交／實機／正式環境／完整複製／無Renderer託管仍開放。
 
-> **明確整數量化複製欄位執行 — 待雲端驗收：**
-> 無狀態明確啟用的Signed／Unsigned數值Codec執行1..63位元／int64範圍資料，嚴格範圍與LE／Padding／常數
-> 正規性，最近值捨入平手取較大值。完整有號區間採可攜精確整數運算，不用浮點／寬整數指令；編碼配置失敗
-> 回復與無配置解碼保護舊輸出。Host明確組合個別接收者政策／實際ACK視圖串流及欄位還原。
-> [驗證](../../Tests/Network/quantized-fields-validation.md)待四組Linux、8192筆Python大整數參考及真實UDP／DTLS／
-> 雙程序；線格式／Hash／未知欄位轉送／相依不變。浮點／向量／產生器／World轉接、多Client排程、實機／
-> 正式環境／完整複製仍開放。
+> **✅ 明確整數量化複製欄位執行 — 四組Linux參考已驗收：**
+> 明確啟用的Signed／Unsigned純量Codec執行int64範圍／1..63位元資料，嚴格範圍／LE／Padding／常數正規性，
+> 最近值捨入平手取較大值。可攜精確整數縮放涵蓋完整有號區間；編碼配置失敗回復與無配置解碼保護輸出。
+> [驗證](../../Tests/Network/quantized-fields-validation.md)於 `49b516c1` 手動 [Action 47586846212](https://github.com/jimlee1972/Nexora/actions/runs/47586846212) 通過1028次必要執行
+> （774一般＋254Focused），必要案例零跳過／失敗／錯誤。四組Linux通過Golden／端點／平手／完整int64／
+> 全63位寬／8193筆單調性／格式與配置失敗、8192筆獨立Python大整數程序位元組／還原／錯誤參考，以及實際
+> 政策／ACK擁有式串流／UDP／DTLS／雙程序代碼與還原比對；保留未變更30KiB省略／基準淘汰／Full恢復／
+> Abandon／舊ACK／應用拒絕／Epoch／舊片段／反壓／丟包／MTU。各組八組14來源／裁剪／無反向相依Graph、
+> 十份產物、314筆標準來源雜湊（112筆Codec輸入）、五筆控制及OpenSSL身分已獨立核對。
+> Focused Windows／macOS範圍分列；線格式／Hash／未知欄位轉送／相依不變。浮點／向量／產生器／World轉接／
+> 多Client排程／實機／正式環境／完整複製仍開放。
