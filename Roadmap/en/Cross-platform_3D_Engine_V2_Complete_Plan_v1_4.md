@@ -8736,18 +8736,24 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > SE3/angular physics/graph-cook/GPU/nonLinux/physical/production/full V2-M8 and parent remain open.
 
 
-> **Continuous rotation retarget — cloud acceptance pending:**
-> Explicit RetargetContinuous/Runtime RetargetRotationContinuous inherit correction BODY angular
-> velocity through Lie-Hermite logs and the SO3 right Jacobian, retaining original deadline/source/
-> minimum-clock ownership. Noalloc/noexcept/whole-binding rollback; ratio-first tangent handles tiny
-> windows. Bind/ordinary Retarget retain zero-tangent/C0 behavior. Host actor/translation/history/
-> clock/tick/World are unchanged; holds preserve clip-clock derivative without wall-time catch-up.
-> [Validation](../../Tests/Runtime/continuous-rotation-validation.md) awaits1424required executions
-> (1170regular+254focused),416canonical41domain hashes/five controls.2048actual character replays/
-> noncommuting one-sided angular-rate/C0 control/tiny-halfturns, noalloc4096keys/millioncycles/
-> subnormal ratio/sameclock4096/whole midpoint-state retry;1024independent matrix numerical-derivative/
-> raw NPS1/full palettes/motor/scaled World scenarios7168observations. All prior proofs/9Animation
-> Foundation-only sources/bridge3/eight stripping graphs/C ABI/NPS1 remain; C++ consumers rebuild.
-> No local configure/compiler/codegen/native execution. Continuity is in correction clip time;
-> authored key jumps/pause/teleports, trajectory overshoot/speed-acceleration-jerk/winding policy,
+> **✅ Continuous rotation retarget — Linux clients accepted:**
+> Explicit RetargetContinuous/Runtime seam inherits correction BODY angular velocity using a
+> Lie-Hermite log/right Jacobian/stable small-angle series. Ratio-first tangent avoids intermediate
+> velocity overflow in subnormal windows, retaining original deadline/source/minimum clock/owning
+> copies. Noalloc/noexcept/whole binding rollback; Bind/ordinary Retarget reset to zero-tangent/C0.
+> Host actor/orientation/translation/history/tick/clock/World remain unchanged, held clip derivative
+> resumes without wall-time catch-up. [Validation](../../Tests/Runtime/continuous-rotation-validation.md)
+> at `0f286770` passed1424 executions in [manual Action 47655681968](https://github.com/jimlee1972/Nexora/actions/runs/47655681968)(1170regular+254focused),
+> zero selected skips/failures/errors. Both Linux clients passed2048actual compressed character/
+> motor/World replays, noncommuting one-sided angular rates/C0 control/tiny-halfturns; noalloc4096keys/
+> millioncycles/subnormal velocity ratio/sameclock4096/C0-Bind reset/midpoint binding rollback/full
+> Tick state-tangent allocation retry.1024compiled scenarios7168observations match independent
+> matrix fourth-order BODY derivatives/Rodrigues/raw NPS1 root-child/full palettes/motor/scaled World
+> oracles, no production Jacobian/quaternion imports. All prior proofs/Animation9Foundation-only
+> sources/bridge3/eight stripping graphs retained; headless graph only. Ten ZIP/source/recipes/jobs/
+> JUnit/logs/SDK/new-retained exact proofs/shared compiler identities/416canonical41domain hashes/
+> five controls verified in [receipt](../../Tests/Hardening/continuous-rotation-native-acceptance-2026-12-06.json). No local configure/compiler/codegen/native
+> execution or new SDK/module/dependency/stable C ABI/NPS1; C++ consumers rebuild extended layout.
+> Continuity covers correction clip time and authored-smooth requested root rates with continuous
+> anchors. Source key jumps/pause-resume/teleports/overshoot/speed-acceleration-jerk/winding policy/
 > SE3/angular physics/graph-cook/GPU/nonLinux/physical/production/full V2-M8 and parent remain open.

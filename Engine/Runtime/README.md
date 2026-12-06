@@ -2643,13 +2643,28 @@ acceleration/jerk limit or winding guarantee is added. The Y-up capsule is uncha
 retarget and explicit World publication remain separate transactions. No automatic target tracker,
 graph/event/cook/GPU/IO/jobs or physical/production/full V2-M8 acceptance is inferred.
 
-[Continuous rotation validation](../../Tests/Runtime/continuous-rotation-validation.md) awaits manual
-cloud acceptance:3new Linux client cases,1424required executions(1170regular+254focused),
-416canonical41domain hashes/five controls.2048actual compressed character/motor/World replays;
-one-sided endpoint angular-rate extrapolation/noncommuting repeated axes/C0 negative control/
-tiny angles/halfturns, noalloc4096keys/millioncycles/subnormal velocity ratio/4096same-clock updates,
-whole-binding midpoint rollback/old C0-Bind resets/complete Tick allocation retry.1024independent
-matrix/raw NPS1/root-child/full palette/motor/scaled World scenarios7168observations; inherited
-tangents use fourth-order numerical matrix derivatives, not production Jacobians/quaternions.
-All old proofs/Animation9Foundation-only sources/bridge3/eight stripping graphs/C ABI/NPS1 remain.
-No local configure/compiler/codegen/native execution; nonLinux/physical/full gates/parent stay open.
+[Continuous rotation validation](../../Tests/Runtime/continuous-rotation-validation.md) passed ✅1424 required executions at `0f286770` in
+[manual Action 47655681968](https://github.com/jimlee1972/Nexora/actions/runs/47655681968):1170regular+254focused, zero selected skips/failures/errors.
+Both Linux clients passed3new cases: independent one-sided endpoint angular-rate extrapolation/
+repeated noncommuting axes/right-Jacobian cases/C0 negative control/tiny-angle and halfturn rates;
+2048actual compressed pose/warps/motor-floor/World replays, original deadline/retired clocks/source
+identity/owning clones/hold/latest sameclock/zero-time/no catch-up/root-in-place palettes/scales.
+Limits passed noalloc/noexcept4096keys/millioncycles/huge quaternion norms/smallest window/nonzero
+inherited correction rate in subnormal duration using ratio-first preparation,4096same-clock
+updates/old C0-Bind resets/invalid clock-unit-quaternion midpoint and endpoint binding rollback/
+complete retargeted Tick allocation sweeps/whole actor-orientation-history-clock-tick-tangent retry/
+seek-rebind-bootstrap fences.1024compiled producer scenarios7168observations matched independent
+3x3Rodrigues/fourth-order numerical matrix BODY derivatives/raw NPS1 root coefficients and child
+TRS: inherited tangents/full interval-world paths/deadline/authored post increments/hold clocks/
+tick IDs/exact zero-time/motor positions/root-in-place/full child CPU palettes/full scaled actual
+World matrices. The reference imports no production Jacobian or quaternion products.
+All old proofs/Animation9Foundation-only sources/bridge3/eight stripping graphs retained; headless
+graph only. Ten ZIP/source/recipes/jobs/JUnit/logs/SDK/new-retained exact proofs/shared compiler
+identities/416canonical41domain hashes/five source controls verified in [receipt](../../Tests/Hardening/continuous-rotation-native-acceptance-2026-12-06.json).
+No local configure/compiler/codegen/native execution or new SDK/module/dependency/stable C ABI/
+NPS1. C++ consumers rebuild the extended layout. Native continuous-rotation scope Linux clients;
+Windows/macOS focused separate. Correction body angular velocity is continuous in clip time; full
+requested root rate requires authored-smooth source and continuous host anchors. Source key jumps,
+pause/resume/teleports/overshoot/speed-acceleration-jerk/winding/SE3/angular physics/graph-cook/GPU/
+nonLinux/physical/production/full V2-M8 and parent remain open. Host state, Y-up capsule, separate
+translation retarget and explicit World publication retain their existing contracts.
