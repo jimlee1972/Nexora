@@ -8945,15 +8945,24 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > regressions do not certify navigation owner there. Coordinator batch transactions, action/root-motion
 > orchestration, physical/non-Linux navigation-owner/production/full V2-M7/GFX/parent remain open.
 
-
-> **Navigation goals to World roots — implementation pending manual acceptance:**
-> An opt-in UpdateWorld supplies a per-call agent/actor/root association and validates the whole
-> bounded distinct parentless/TRS batch before allocating storage, collection or mutation. The
-> unchanged asynchronous goal pipeline routes each follower through accepted TickWorld. Late per-agent
-> rejection preserves that actor/root/follower movement state while shared queries, other agents and
-> coordinator tick may advance; later-tick retry and ordinary partial-batch exceptions remain explicit.
-> Legacy layouts/Update decisions/budgets/stripping/modules/C ABI/NXNM stay. Planned actual-file/Core/
-> physics controls,64-agent admission, counted prepared ready/held World failures and256-input/6144-
-> observation scalar/query/affine process references are scoped in [validation](../../Tests/Runtime/navigation-goals-world-validation.md).
-> Native acceptance is pending; physical/non-Linux navigation-owner/production/action/root-motion/
-> whole-batch atomicity/full V2-M7/GFX/parent remain open. Overall milestone progress is unchanged.
+> **✅ Navigation goals to World roots — Linux cloud reference accepted (2026-12-06):**
+> Opt-in UpdateWorld validates complete per-call distinct agent/actor/parentless valid-TRS root
+> associations before allocating batch storage, collection or mutation. Existing async goals,
+> deny-all-action surfaces, budgets/coalescing/cancellation/omission/failure latches/dispatch order
+> remain; each included follower uses accepted TickWorld. Late Rejected preserves that actor/root/
+> follower movement state while shared work, other agents and coordinator clock may advance.
+> Later-tick retry and ordinary partial-batch exceptions remain explicit; prepared no-request
+> single-agent allocation tests are scoped evidence. Legacy input/frame/owner layouts, AI/Runtime/
+> Core/follower algorithms, C ABI/NXNM/modules stay. [Validation](../../Tests/Runtime/navigation-goals-world-validation.md)
+> passed1,658 required executions (1,224 regular+398 retained focused+36 retained Monolithic faults)
+> at `f6fd85be` in [manual Action 47704062129](https://github.com/jimlee1972/Nexora/actions/runs/47704062129),13 successful selected jobs, zero selected
+> skips/failures/errors. All13 ZIP/source/recipe/JUnit/registry/log/SDK/compiler identities, every
+> exact old/new proof and445canonical hashes (38 goal/World inputs) independently verified.
+> Native256two-agent16-frame legacyUpdate/manualWorld controls, actual files/Core/physics/gated
+> cancellation,64-agent noalloc admission, prepared ready/held>=3lateWorld faults and two-scene
+> partial rejection/later-tick recovery passed both Linux clients. Independent actual-producer
+>256inputs/6144observations check scheduling/counters/scalar floor-wall/holds and full2root-child
+> affine/local/sentinel/lifecycle. See [receipt](../../Tests/Hardening/navigation-goals-world-native-acceptance-2026-12-06.json).
+> Retained other host/GPU/offlineMetal/fault profiles do not certify navigation owner there.
+> Physical/non-Linux owner/production/action-rootmotion/batch atomicity/full V2-M7/GFX/parent remain
+> open; overall milestone progress unchanged.

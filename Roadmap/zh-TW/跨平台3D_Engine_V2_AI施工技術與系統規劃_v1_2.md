@@ -3895,14 +3895,20 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > Metal／失敗回復回歸不代表其導航 owner 已驗收。coordinator 批次交易、action／root-motion
 > 協調、實機／非 Linux 導航 owner／正式品質／完整 V2-M7／GFX／父任務維持開放。
 
-
-> **導航目標接到 World 根節點——實作待手動驗收：**
-> 選用 UpdateWorld 逐次提供 agent／角色／根節點對應；整批有界、互異、父節點為空且有效 TRS
-> 的檢查先於配置、收集或任何變更。保留既有非同步目標管線，逐角色呼叫已驗收的 TickWorld。
-> 後段單一角色拒絕保留其 actor／root／follower 移動狀態；共享查詢、其他角色與 coordinator tick
-> 可以前進，明列較晚 tick 重試與一般部分批次例外規則。舊 layout／Update 決策／預算／裁除／
-> 模組／C ABI／NXNM 不變。規劃實際檔案／Core／碰撞控制、64角色輸入、準備完成 ready／hold
-> World 配置失敗掃描及256組輸入／6144筆觀察的獨立純量／查詢／affine 程序核對，見
-> [驗收說明](../../Tests/Runtime/navigation-goals-world-validation.md)。原生驗收待執行；實機／非 Linux
-> 導航 owner／正式品質／action-root-motion／整批原子性／完整 V2-M7／GFX／父任務仍開放，
-> 整體里程碑進度不變。
+> **✅ 導航目標接到 World 根節點——Linux 雲端參考已驗收（2026-12-06）：**
+> 選用 UpdateWorld 先檢查完整逐次對應：互異 agent／角色／父節點為空且有效 TRS 的根節點，
+> 先於配置批次儲存／收集／變更。保留既有非同步目標、deny-all-action 曲面、預算／合併／取消／
+> 缺席／失敗閂鎖／dispatch 順序，逐角色呼叫已驗收 TickWorld。後段 Rejected 保留該 actor／root／
+> follower 移動狀態，共享工作、其他角色與 coordinator tick 可前進；明列較晚 tick 重試與一般
+> 部分批次例外。準備完成且無新舊請求的單角色配置測試僅屬限定證據。舊 input／frame／owner
+> layout、AI／Runtime／Core／follower 演算法、C ABI／NXNM／模組不變。
+> [驗收說明](../../Tests/Runtime/navigation-goals-world-validation.md)於 `f6fd85be` 的
+> [手動 Action 47704062129](https://github.com/jimlee1972/Nexora/actions/runs/47704062129)通過1,658次必要執行（一般1,224＋保留聚焦398＋保留 Monolithic
+> 配置失敗36），13個選定工作無略過／失敗／錯誤。13份 ZIP／來源／recipe／JUnit／registry／log／
+> SDK／編譯器身分、新舊精確證明及445份 canonical 雜湊（goal／World38份輸入）均獨立核對。
+> 兩組 Linux client 通過256組雙角色16-frame 舊 Update／明確 World 控制、實際檔案／Core／碰撞／
+> 閘控取消、64角色 noalloc 輸入，以及準備完成 ready／hold 各至少三次更晚 World 失敗與雙場景
+> 部分拒絕／較晚 tick 回復。獨立實際 producer256組輸入／6144筆觀察核對排程／計數／純量地板牆／
+> hold／雙根與子 affine／local／sentinel／生命週期。見[來源收據](../../Tests/Hardening/navigation-goals-world-native-acceptance-2026-12-06.json)。
+> 保留其他主機／GPU／離線 Metal／失敗回復回歸不代表其導航 owner 已驗收；實機／非 Linux owner／
+> 正式品質／action-rootmotion／整批原子性／完整 V2-M7／GFX／父任務維持開放，整體進度不變。

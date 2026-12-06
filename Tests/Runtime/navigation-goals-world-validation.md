@@ -1,7 +1,6 @@
 # Navigation goal coordinator World validation
 
-Status: implementation pending authorized manual cloud execution. No local configure/compiler/
-build/CTest/codegen/native execution is used.
+Native cloud validation passed ✅ at `f6fd85be` in [manual Action 47704062129](https://github.com/jimlee1972/Nexora/actions/runs/47704062129): 1,658 required executions (1,224 regular + 398 retained focused + 36 retained Monolithic faults), 13 successful selected jobs, zero selected skips/failures/errors. All thirteen ZIP/source/recipe/JUnit/registry/log/SDK/compiler identities and every old/new exact proof independently verified, preserving 445 canonical code hashes (38 goal/World inputs). See the [source-bound receipt](../../Tests/Hardening/navigation-goals-world-native-acceptance-2026-12-06.json). No local configure/compiler/build/CTest/codegen/native execution was used.
 
 The optional coordinator explicitly accepts one World root per included agent. The complete valid/
 distinct association batch preflights before allocation/collection; actual per-agent follower/World
@@ -9,7 +8,7 @@ publication retains the original coordinator's shared-query and partial-batch ex
 A late Rejected agent preserves its movement state while other agents and coordinator clock can
 advance. See the [contract](../../Engine/AIIntegration/README.md#navigation-goal-coordinator-world-associations).
 
-## Planned native evidence
+## Accepted native evidence
 
 - Actual NXNM files/Runtime demand/Core source and query jobs/physics with256 two-agent16-frame
   scenarios compare complete UpdateWorld results and two scenes against legacy Update plus explicit
@@ -29,9 +28,9 @@ advance. See the [contract](../../Engine/AIIntegration/README.md#navigation-goal
   motor intervals, held velocity/ground state/no catch-up and independent per-root/child affine matrices,
   mirrored scale/local/sentinel/hierarchy/components/lifecycle.
 
-Manual Cloud Integration must preserve all prior tests/proofs and13 selected jobs:1224 regular
+Manual Cloud Integration preserved all prior tests/proofs and13 selected jobs:1224 regular
 (407 client+205 headless per link mode),398 retained focused and36 retained Monolithic allocation
 faults, total1658. The three new owner cases run in both Linux clients; all other host profiles keep
-previous scopes and do not certify this navigation API there. A source-bound receipt plus four frozen
-read-only source/job/registry/raw-log audits gate accepted documentation merging. Physical/production/
+previous scopes and do not certify this navigation API there. The source-bound receipt retains exact native provenance; four frozen read-only
+source/job/registry/raw-log audits gate accepted documentation merging. Physical/production/
 non-Linux navigation owner/full M7/GFX/parent remain open.
