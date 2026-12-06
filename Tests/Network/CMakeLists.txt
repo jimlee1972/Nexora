@@ -137,6 +137,28 @@ add_test(NAME network.entity_view_policy_dtls_process
 set_tests_properties(network.entity_view_policy network.entity_view_policy_limits network.entity_view_policy_wire_process
   network.entity_view_policy_udp network.entity_view_policy_dtls network.entity_view_policy_udp_process network.entity_view_policy_dtls_process
   PROPERTIES TIMEOUT 50 SKIP_RETURN_CODE 77)
+add_executable(NexoraQuantizedFieldTests QuantizedFieldTests.cpp)
+target_link_libraries(NexoraQuantizedFieldTests PRIVATE Nexora::Network)
+nexora_apply_defaults(NexoraQuantizedFieldTests)
+add_test(NAME network.quantized_field COMMAND NexoraQuantizedFieldTests model)
+add_test(NAME network.quantized_field_limits COMMAND NexoraQuantizedFieldTests limits)
+add_test(NAME network.quantized_field_wire_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/QuantizedFieldWireProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraQuantizedFieldTests>")
+add_executable(NexoraQuantizedFieldNativeTests QuantizedFieldNativeTests.cpp)
+target_link_libraries(NexoraQuantizedFieldNativeTests PRIVATE Nexora::Network)
+nexora_apply_defaults(NexoraQuantizedFieldNativeTests)
+add_test(NAME network.quantized_field_udp COMMAND NexoraQuantizedFieldNativeTests udp)
+add_test(NAME network.quantized_field_dtls COMMAND NexoraQuantizedFieldNativeTests dtls)
+add_test(NAME network.quantized_field_udp_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/QuantizedFieldProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraQuantizedFieldNativeTests>")
+add_test(NAME network.quantized_field_dtls_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/QuantizedFieldProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraQuantizedFieldNativeTests>" --secure)
+set_tests_properties(network.quantized_field network.quantized_field_limits network.quantized_field_wire_process
+  network.quantized_field_udp network.quantized_field_dtls network.quantized_field_udp_process network.quantized_field_dtls_process
+  PROPERTIES TIMEOUT 50 SKIP_RETURN_CODE 77)
 add_executable(NexoraDatagramPacingTests DatagramPacingTests.cpp)
 target_link_libraries(NexoraDatagramPacingTests PRIVATE Nexora::Network)
 nexora_apply_defaults(NexoraDatagramPacingTests)

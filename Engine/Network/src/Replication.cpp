@@ -2,6 +2,7 @@
 #include "Nexora/Network/EntityViewPolicy.h"
 #include "Nexora/Network/EntityViewSnapshot.h"
 #include "Nexora/Network/InterestSnapshot.h"
+#include "Nexora/Network/QuantizedReplication.h"
 #include <stdexcept>
 #include <type_traits>
 
@@ -1191,5 +1192,93 @@ EntityViewPolicyResult BuildPeerEntityView(const ReplicationSchema &schema,
   static_assert(std::is_nothrow_move_assignable_v<PeerEntityView>);
   output = std::move(candidate);
   return {};
+}
+namespace {
+const ReplicationField *QuantizedDefinition(const ReplicationSchema &schema, std::uint16_t id) {
+  const auto *field = schema.Find(id);
+  if (!field || !field->quantization ||
+      (field->wire_type != WireType::Unsigned && field->wire_type != WireType::Signed))
+    return nullptr;
+  const auto &q = *field->quantization;
+  if (!q.bits || q.bits > 63 || q.minimum > q.maximum ||
+      (field->wire_type == WireType::Unsigned && q.minimum < 0))
+    return nullptr;
+  return field;
+}
+// Exact nearest(a*b/divisor), a<=divisor. Quotient<=b; remainder always<divisor.
+// Each bit doubles the partial product then adds a; subtraction avoids all carry overflow,
+// including divisor=UINT64_MAX. No floating point or platform-specific wide integers.
+std::uint64_t QuantizedScale(std::uint64_t a, std::uint64_t b, std::uint64_t divisor) {
+  if (!a || !b)
+    return 0;
+  if (a == divisor)
+    return b;
+  std::uint64_t quotient = 0, remainder = 0;
+  for (unsigned bit = 64; bit-- > 0;) {
+    std::uint64_t carry = 0;
+    if (remainder >= divisor - remainder) {
+      remainder -= divisor - remainder;
+      carry = 1;
+    } else
+      remainder += remainder;
+    if ((b >> bit) & 1U) {
+      if (remainder >= divisor - a) {
+        remainder -= divisor - a;
+        ++carry;
+      } else
+        remainder += a;
+    }
+    quotient = quotient * 2 + carry;
+  }
+  return quotient + (remainder >= divisor - remainder);
+}
+} // namespace
+QuantizedFieldError EncodeQuantizedField(const ReplicationSchema &schema, std::uint16_t id,
+                                         std::int64_t value, SnapshotField &output) {
+  if (!schema.IsValid())
+    return QuantizedFieldError::InvalidSchema;
+  const auto *field = QuantizedDefinition(schema, id);
+  if (!field)
+    return QuantizedFieldError::InvalidField;
+  const auto &q = *field->quantization;
+  if (value < q.minimum || value > q.maximum)
+    return QuantizedFieldError::OutOfRange;
+  const auto span = static_cast<std::uint64_t>(q.maximum) - static_cast<std::uint64_t>(q.minimum);
+  const auto delta = static_cast<std::uint64_t>(value) - static_cast<std::uint64_t>(q.minimum);
+  const auto levels = (std::uint64_t{1} << q.bits) - 1;
+  const auto code = span ? QuantizedScale(delta, levels, span) : 0;
+  SnapshotField encoded{id, field->wire_type, {}};
+  encoded.payload.resize((q.bits + 7) / 8);
+  for (std::size_t i = 0; i < encoded.payload.size(); ++i)
+    encoded.payload[i] = static_cast<std::byte>((code >> (8 * i)) & 255U);
+  static_assert(std::is_nothrow_move_assignable_v<SnapshotField>);
+  output = std::move(encoded);
+  return QuantizedFieldError::None;
+}
+QuantizedFieldError DecodeQuantizedField(const ReplicationSchema &schema,
+                                         const SnapshotField &input, std::int64_t &output) {
+  if (!schema.IsValid())
+    return QuantizedFieldError::InvalidSchema;
+  const auto *field = QuantizedDefinition(schema, input.id);
+  if (!field)
+    return QuantizedFieldError::InvalidField;
+  const auto &q = *field->quantization;
+  if (input.wire_type != field->wire_type || input.payload.size() != (q.bits + 7U) / 8U)
+    return QuantizedFieldError::Malformed;
+  std::uint64_t code = 0;
+  for (std::size_t i = 0; i < input.payload.size(); ++i)
+    code |= std::uint64_t(std::to_integer<unsigned>(input.payload[i])) << (8 * i);
+  const auto levels = (std::uint64_t{1} << q.bits) - 1;
+  const auto span = static_cast<std::uint64_t>(q.maximum) - static_cast<std::uint64_t>(q.minimum);
+  if (code > levels || (!span && code))
+    return QuantizedFieldError::Malformed;
+  const auto delta = span ? QuantizedScale(code, span, levels) : 0;
+  // The first form cannot overflow the ordered interval. Large unsigned offsets imply
+  // a negative minimum; the remaining distance from maximum then fits positive int64.
+  const auto decoded = delta <= static_cast<std::uint64_t>(std::numeric_limits<std::int64_t>::max())
+                           ? q.minimum + static_cast<std::int64_t>(delta)
+                           : q.maximum - static_cast<std::int64_t>(span - delta);
+  output = decoded;
+  return QuantizedFieldError::None;
 }
 } // namespace nexora::network
