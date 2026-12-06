@@ -3526,7 +3526,7 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 提交與重設屏障／舊Epoch／遺失／佇列／MTU／新鮮stdin PSK。十份ZIP／JUnit／SDK／所有既有與新增proof
 > 及351個標準雜湊（149項輸入）／五項控制已獨立核對於[收據](../../Tests/Hardening/floating-replication-native-acceptance-2026-12-06.json)；實際Clang驅動／標頭／反射身分
 > 符合來源／JUnit／產物，不宣稱完整toolchain鎖定。八項14來源／Core-only／剝除／無反向相依圖不變。
-> 參考測試僅原生Linux，Windows／macOS Focused分開；無新增相依／C ABI／World效果。產生式浮點量化／其他型別／
+> 參考測試僅原生Linux，Windows／macOS Focused分開；無新增相依／C ABI／World效果。其他型別／
 > PredictionState／RPC／實機／正式環境／完整複製仍開放。
 
 > **✅ 精確有限浮點量化 — 四組Linux已驗收：**
@@ -3541,18 +3541,23 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 位元組及實際精確型別解碼、雙向50,000位元組與空內容／提交重設屏障／舊Epoch／遺失壓力MTU／新鮮stdin PSK。
 > 十份ZIP／JUnit／SDK／既有與新增proof及357個標準雜湊（155項輸入）／五項控制已獨立核對於
 > [收據](../../Tests/Hardening/floating-quantization-native-acceptance-2026-12-06.json)。八項14來源／Core-only／剝除／無反向相依圖不變；新參考測試僅原生Linux，Windows／
-> macOS Focused分開。無新增相依／C ABI／wire變更；產生式浮點量化／任意實數端點／物理／實機／正式環境／
+> macOS Focused分開。無新增相依／C ABI／wire變更；任意實數端點／物理／實機／正式環境／
 > 完整複製仍開放。
 
-> **產生式浮點量化綁定 — 待雲端驗收：**
-> 標準反射綁定明確以floating_quantization選用float32／float64／float32x3量化，精確整數端點／
-> 1..24或53位元／常數沿用已驗收有理數編解碼器，危險key／型別／範圍／精度於原子發布前拒絕。
-> 舊quantization維持整數用途，未選用時標準契約／標頭位元組／raw行為不變。產生式實際成員路徑
-> 共用無配置noexcept來源預檢，在欄位payload配置前拒絕錯誤，精確計費／編解碼與Fraction／IEEE有損
-> 還原沿用自有未知欄位／缺席／政策／四入口輸出、別名與配置回滾。選項改變ContractHash而非Bytes
-> Schema雜湊；主機明確確認綁定／選項／型別並遷移Schema ID／Version。
-> [驗證](../../Tests/Network/generated-quantized-validation.md)待手動證據：實際Clang／編譯標頭／身分，
-> 768筆獨立Python Fraction wire參考、既有已驗收標頭雜湊／畸形規格／原子失敗及產生式UDP／DTLS
-> 可靠事件／兩OS程序／型別解碼／提交重設屏障／舊Epoch／遺失壓力MTU。七案例／四組Linux，1240次
-> 執行（986一般＋254Focused），364個標準雜湊／162項輸入／五項控制。無新增相依／C ABI／wire／World
-> 效果；完整型別屬性／PredictionState／物理／實機／正式環境／完整複製及任意實數端點仍開放。
+> **✅ 產生式浮點量化綁定 — 四組Linux已驗收：**
+> 標準反射明確以floating_quantization綁定float32／float64／float32x3，精確整數端點／1..24或53
+> 位元／常數沿用已驗收有理數編解碼器。危險key／型別／範圍／精度於原子發布前拒絕，舊quantization
+> 維持整數用途，未選用時標準契約／標頭位元組不變。實際產生式成員共用無配置noexcept來源預檢，於
+> payload配置前拒絕錯誤，沿用精確計費／編解碼／自有未知欄位／缺席／實際ACK政策／四入口輸出別名配置
+> 回滾。有損量化沿用精確有理數捨入，選項改變ContractHash而非Bytes Schema；主機明確確認綁定並遷移ID／版本。
+> [驗證](../../Tests/Network/generated-quantized-validation.md)於 `ead37793` 手動
+> [Action 47614411888](https://github.com/jimlee1972/Nexora/actions/runs/47614411888) 通過1240次必要執行（986一般＋254Focused），必要案例零跳過／失敗／錯誤。
+> 四組Linux實際Clang／編譯標頭／身分、768筆獨立Python Fraction／IEEE位元／FNV／PRSN、真實反射後
+> 符合既有整數與raw浮點已驗收標頭雜湊、搬移重排／畸形規格／原子失敗／契約區別／不隱含選用、三種
+> 無配置預檢與範圍拒絕／四入口配置回滾／別名皆通過。實際產生式UDP／DTLS可靠事件／兩OS程序通過完整
+> 獨立代碼位元組與型別還原／雙向50,000位元組與空內容／提交重設屏障／舊Epoch／實際ACK／遺失壓力MTU／
+> 新鮮stdin PSK。十份ZIP／JUnit／SDK／既有新增proof與364個標準雜湊（162項輸入）／五項控制已獨立核對
+> 於[收據](../../Tests/Hardening/generated-quantized-native-acceptance-2026-12-06.json)；Clang驅動／標頭／反射身分符合來源／JUnit／產物，不宣稱完整toolchain鎖定。
+> 八項14來源／Core-only／剝除／無反向相依圖不變，參考測試僅原生Linux、Windows／macOS Focused分開。
+> 無新增相依／C ABI／wire／World效果；完整型別屬性／政策探索／PredictionState／物理／任意實數端點／
+> 實機／正式環境／完整複製仍開放。

@@ -3721,7 +3721,7 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > in the [receipt](../../Tests/Hardening/floating-replication-native-acceptance-2026-12-06.json). Actual Clang driver/header/reflection identities matched to source/
 > JUnit/artifacts, not full toolchain pinning. Eight14-source/Core-only/stripping/no-reverse graphs
 > unchanged. Native Linux fixture scope; focused Windows/macOS separate. No dependencies/C ABI/
-> World effects; generated float quantization/other types/PredictionState/RPC/physical/production/full replication open.
+> World effects; other types/PredictionState/RPC/physical/production/full replication open.
 
 > **✅ Exact finite floating quantization — four Linux profiles accepted:**
 > Explicit Network float/double/vector3 Bytes codecs use integer endpoints within exact binary32/64
@@ -3739,21 +3739,26 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > JUnit/SDK/retained-new proofs and357 canonical hashes(155 inputs)/five controls independently checked
 > in the [receipt](../../Tests/Hardening/floating-quantization-native-acceptance-2026-12-06.json). Eight14-source/Core-only/stripping/no-reverse graphs unchanged. Native
 > Linux new fixture scope; focused Windows/macOS separate. No dependencies/C ABI/wire changes;
-> generated floating quantization/arbitrary real endpoints/physics/physical/production/full replication open.
+> arbitrary real endpoints/physics/physical/production/full replication open.
 
-> **Generated floating quantization bindings — cloud acceptance pending:**
-> Canonical reflection bindings explicitly opt float32/float64/float32x3 into floating_quantization.
-> Exact integer endpoints/1..24-or53 bits/constants match accepted standalone rational codecs;
-> unsupported keys/types/ranges/widths refuse before atomic output. Existing integer quantization
-> stays integer-only; unopted normalized contracts/header bytes/raw behavior remain unchanged.
-> Generated actual member paths share noalloc noexcept source preflight before field payloads,
-> precise byte charge/encode/decode, lossy Fraction/IEEE reconstruction, owning opaque/presence/
-> policies and four-entry output/alias/allocation contracts. Options change ContractHash, not Bytes
-> schema hash; host explicitly agrees bindings/options/type and migrates schema IDs/versions.
-> [Validation](../../Tests/Network/generated-quantized-validation.md) awaits manual evidence:
-> actual Clang/compiled header/provenance,768 independent Python Fraction wire rows, prior accepted
-> compiled-header digests/invalid-spec/atomic failures and generated UDP/DTLS reliable event/two OS
-> peers/typed decode/commit-reset barriers/old epochs/loss-pressure-MTU. Seven cases/all4Linux,
-> 1240 executions(986 regular+254 focused),364 canonical hashes/162 inputs/five controls. No new
-> dependencies/C ABI/wire/World effects; full type-attributes/PredictionState/physics/physical/
-> production/full replication and arbitrary real endpoints remain open.
+> **✅ Generated floating quantization bindings — four Linux profiles accepted:**
+> Canonical reflection explicitly binds float32/float64/float32x3 floating_quantization with exact
+> integer endpoints/1..24-or53 bits/constants. Unsupported keys/types/ranges/widths refuse before
+> atomic output; integer quantization remains integer-only, unopted contracts/header bytes unchanged.
+> Actual generated members share noalloc noexcept source preflight before payload allocation and
+> precise byte charge/exact codec/owning opaque/presence/actual ACK policy/four-entry output-alias-
+> allocation contracts. Quantized reconstruction is lossy with accepted rational rounding. Options
+> change ContractHash, not ordinary Bytes schemas; host agrees bindings/options and migrates IDs/versions.
+> [Validation](../../Tests/Network/generated-quantized-validation.md) passed1240 required executions at
+> `ead37793` in [manual Action 47614411888](https://github.com/jimlee1972/Nexora/actions/runs/47614411888) (986 regular+254 focused), zero selected skips/failures/errors.
+> All4Linux real Clang/header compile/provenance,768 independent Python Fraction/IEEE-bit/FNV/PRSN
+> rows, prior accepted integer/raw-finite compiled-header digests after real reflection, renamed/
+> reordered specs/invalid inputs/atomic failure/contract identity/no implicit opt-in and all3 noalloc
+> validators/range refusal/four allocation sweeps/aliases passed. Actual generated UDP/DTLS reliable
+> events/two OS peers passed independent complete code bytes+typed reconstruction/duplex50,000-byte/
+> empty/commit-reset barriers/old epochs/actual ACK/loss-pressure-MTU/fresh stdin PSK. Ten ZIP/JUnit/
+> SDK/retained-new proofs and364 canonical hashes(162 inputs)/five controls independently checked
+> in the [receipt](../../Tests/Hardening/generated-quantized-native-acceptance-2026-12-06.json); actual Clang driver/header/reflection identities matched source/JUnit/
+> artifacts, not full toolchain pinning. Eight14-source/Core-only/stripping/no-reverse graphs unchanged.
+> Native Linux fixture scope; focused Windows/macOS separate. No dependencies/C ABI/wire/World effects;
+> full type-attributes/policy discovery/PredictionState/physics/arbitrary real bounds/physical/production/full replication open.
