@@ -4083,3 +4083,17 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > Legacy signature/public layouts/typed decision-cycle-trigger logic/Animation math/Runtime/existing
 > player/module graph/C ABI unchanged. NonLinux oriented-state/physical/production/general graph-cook/
 > GPU/full V2-M8 and parent remain open.
+
+> **Transactional character World publication — cloud acceptance pending:**
+> Explicit TickWorld stages oriented graph/player/actor/quaternion and publishes one validated root
+> Entity transform through existing strong World::SetTransforms as LAST fallible gate. Preserves
+> exact scale/child-local/sibling metadata and actual resolved position; zero/hold can synchronize
+> stale visuals without actor motion. Failure/late Unloading/allocation retains whole Scene/graph/
+> triggers/history/actor/quaternion/tick, same-tick retry. No extra graph Clone/World copy or retained
+> World borrow; external serialization/association/root-only limits apply. [Validation](../../Tests/Runtime/state-world-validation.md)
+> awaits1448manual executions(1194regular+254focused):2048motor/World/control replays, full lateWorld
+> allocation/lifecycle/Scene rollback sweeps and1024independent graph/NPS1/root-child affine/event
+> scenarios10240observations.424canonical49domain hashes/five controls/all old proofs; headless graph
+> only. Legacy signatures/public layouts/Runtime writer/player/Animation math/C ABI/module graph
+> unchanged. Nonroot/nonLinux adapter/physical/production/general graph-cook/GPU/full V2-M8 and
+> parent remain open.

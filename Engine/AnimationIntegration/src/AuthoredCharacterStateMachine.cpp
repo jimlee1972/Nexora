@@ -1,4 +1,5 @@
 #include "Nexora/AnimationIntegration/AuthoredCharacterStateMachine.h"
+#include "Nexora/Runtime/Runtime.h"
 #include <algorithm>
 #include <cmath>
 #include <type_traits>
@@ -124,6 +125,8 @@ bool Set(const Program &program, std::vector<Value> &values, std::uint64_t id, T
   return true;
 }
 static_assert(std::is_nothrow_move_constructible_v<CharacterAnimationStateFrame>);
+static_assert(std::is_nothrow_constructible_v<std::optional<CharacterAnimationStateFrame>,
+                                              CharacterAnimationStateFrame &&>);
 static_assert(std::is_nothrow_copy_assignable_v<Value>);
 static_assert(std::is_nothrow_copy_assignable_v<runtime::CharacterState>);
 static_assert(std::is_nothrow_copy_assignable_v<math::Quaternion>);
@@ -349,14 +352,32 @@ std::optional<CharacterAnimationStateFrame> AuthoredCharacterStateMachine::TickO
   return TickImpl(state, &orientation, tick, seconds, yaw, physics, controller, ground_ready,
                   external_velocity, layers);
 }
+std::optional<CharacterAnimationStateFrame> AuthoredCharacterStateMachine::TickWorld(
+    runtime::World &world, std::uint64_t root_entity, runtime::CharacterState &state,
+    math::Quaternion &orientation, std::uint64_t tick, double seconds, double yaw,
+    const runtime::PhysicsWorld &physics, const runtime::CharacterController &controller,
+    bool ground_ready, runtime::SimulationVector external_velocity,
+    std::span<const AuthoredLayerCommand> layers) {
+  return TickImpl(state, &orientation, tick, seconds, yaw, physics, controller, ground_ready,
+                  external_velocity, layers, &world, root_entity);
+}
 std::optional<CharacterAnimationStateFrame> AuthoredCharacterStateMachine::TickImpl(
     runtime::CharacterState &state, math::Quaternion *orientation, std::uint64_t tick,
     double seconds, double yaw, const runtime::PhysicsWorld &physics,
     const runtime::CharacterController &controller, bool ground_ready,
-    runtime::SimulationVector external_velocity, std::span<const AuthoredLayerCommand> layers) {
+    runtime::SimulationVector external_velocity, std::span<const AuthoredLayerCommand> layers,
+    runtime::World *world, std::uint64_t root_entity) {
   if (!implementation_ || !std::isfinite(seconds) || seconds < 0 ||
       (orientation && !UnitOrientation(*orientation)))
     return std::nullopt;
+  std::optional<runtime::Transform> world_pose;
+  if (world) {
+    const auto *entity = world->FindEntity(root_entity);
+    if (!orientation || !root_entity || !entity || entity->parent ||
+        !runtime::IsValidTransform(entity->transform))
+      return std::nullopt;
+    world_pose = entity->transform; // Copy before staging; retain no World vector borrow.
+  }
   auto next = std::make_unique<Implementation>(*implementation_);
   const Transition *selected = nullptr;
   if (ground_ready && next->visible) {
@@ -422,6 +443,18 @@ std::optional<CharacterAnimationStateFrame> AuthoredCharacterStateMachine::TickI
   CharacterAnimationStateFrame output{target.id, elapsed,
                                       selected ? std::optional{selected->id} : std::nullopt,
                                       std::move(*playback)};
+  if (world) {
+    auto transform = runtime::WithPosition(*world_pose, candidate.position.x, candidate.position.y,
+                                           candidate.position.z);
+    transform.qx = candidate_orientation.x;
+    transform.qy = candidate_orientation.y;
+    transform.qz = candidate_orientation.z;
+    transform.qw = candidate_orientation.w;
+    // LAST fallible gate. Existing World publication is strong on refusal/exception; afterward
+    // only statically no-throw owner/actor/orientation publication and owning return remain.
+    if (!world->SetTransforms(std::array{runtime::TransformWrite{root_entity, transform}}))
+      return std::nullopt;
+  }
   implementation_ = std::move(next);
   state = candidate;
   if (orientation)

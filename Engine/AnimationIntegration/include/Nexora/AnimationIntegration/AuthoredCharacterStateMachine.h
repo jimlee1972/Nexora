@@ -1,6 +1,9 @@
 #pragma once
 #include "Nexora/AnimationIntegration/AuthoredCharacterPlayer.h"
 #include <variant>
+namespace nexora::runtime {
+class World;
+}
 namespace nexora::animation::integration {
 struct CharacterAnimationTrigger final {
   bool pending{};
@@ -101,6 +104,14 @@ public:
                const runtime::CharacterController &controller, bool ground_ready = true,
                runtime::SimulationVector external_velocity = {},
                std::span<const AuthoredLayerCommand> layers = {});
+  // Oriented playback plus one root Entity transform as a caller-thread transaction.
+  // Preserves destination scale; World publication is the final fallible gate.
+  [[nodiscard]] std::optional<CharacterAnimationStateFrame>
+  TickWorld(runtime::World &world, std::uint64_t root_entity, runtime::CharacterState &state,
+            math::Quaternion &world_orientation, std::uint64_t tick, double seconds, double yaw,
+            const runtime::PhysicsWorld &physics, const runtime::CharacterController &controller,
+            bool ground_ready = true, runtime::SimulationVector external_velocity = {},
+            std::span<const AuthoredLayerCommand> layers = {});
   [[nodiscard]] std::uint64_t Generation() const noexcept;
   [[nodiscard]] std::optional<std::uint64_t> CurrentState() const noexcept;
   [[nodiscard]] double StateSeconds() const noexcept;
@@ -111,7 +122,8 @@ private:
   TickImpl(runtime::CharacterState &, math::Quaternion *, std::uint64_t tick, double seconds,
            double yaw, const runtime::PhysicsWorld &, const runtime::CharacterController &,
            bool ground_ready, runtime::SimulationVector external_velocity,
-           std::span<const AuthoredLayerCommand>);
+           std::span<const AuthoredLayerCommand>, runtime::World *world = nullptr,
+           std::uint64_t root_entity = 0);
   struct Implementation;
   std::unique_ptr<Implementation> implementation_;
 };
