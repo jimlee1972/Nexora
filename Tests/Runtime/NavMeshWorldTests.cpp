@@ -1,4 +1,5 @@
 #include "Nexora/AIIntegration/NavMeshCharacterFollower.h"
+#include "Nexora/Math/Math.h"
 #include "Nexora/Runtime/Runtime.h"
 #include <algorithm>
 #include <array>
