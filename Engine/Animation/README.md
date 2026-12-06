@@ -196,7 +196,7 @@ synchronized and has no advancing cursor, transform mutation, callbacks or I/O. 
 remain frozen until a successful rebind; the caller owns interruption continuity and resets.
 Feed its world delta through the same bootstrapped character consumer/motor path. The ideal
 uncollided trajectory reaches the target; collision-limited actual movement remains authoritative.
-Rotation-track warping, moving-target tracking, collision adaptation, compressed root rotation extraction,
+Rotation-track warping, moving-target tracking, collision adaptation, character root-rotation integration,
 production graph/event/cook integration and complete Motion Warping acceptance remain open.
 
 `RootTranslationWarp::Retarget(seconds, actual_world_position, new_world_target)` explicitly
@@ -458,3 +458,49 @@ source data; it uses the same caller serialization as the track. The optional hi
 [feature packet](../../Tests/MotionMatching/feature-packet-validation.md) uses it for compatibility,
 without changing NPS1, curve interpolation or adding authentication. Packet CPU/source/process regression passed ✅ 640 total required executions at `58960fe6`
 in [manual Action 47512838567](https://github.com/jimlee1972/Nexora/actions/runs/47512838567); device/performance and full V2-M8 remain open.
+
+## Authored and compressed root rotation tracks
+
+RootRotationTrack owns2..4096 copied RootRotationKey entries with strictly increasing finite times
+from exactly0 to duration1e-6..86400seconds. Finite quaternions with norm>1e-12 are normalized in
+double precision, rounded to float, then canonicalized by first nonzero W/Z/Y/X positive with
+positive zeros. Adjacent keys interpolate along the shortest arc; exact half-turn ties follow that
+canonical key hemisphere. Build and copy assignment stage ownership before publication; invalid
+input or allocation failure preserves the previous complete track. Move leaves an unbound source.
+Fingerprint hashes version1/duration/count/canonical normalized time-quaternion bytes in little-
+endian FNV-1a; source identity only, without new NPS1 serialization/signing/cooking/ABI promises.
+
+BuildFromPoseStorage synchronously samples joint0 at each actual uniform compressed frame endpoint;
+one frame produces stationary keys0/duration. It preserves the input NPS1 and owns its extracted
+curve across source replacement/destruction. Bind-time decoding/allocation may visit up to1,048,576
+samples; do not perform it on a latency-sensitive tick. Invalid source/duration or failure preserves
+the previous binding. Animation keeps its existing9sources/Foundation-only dependencies; no module,
+SDK, reverse dependency, stable C ABI or NPS1 change. Implementation extends RootTranslationTrack.cpp.
+
+Delta(begin,end,looping) is an allocation-free immutable unit quaternion, expressed for local right
+multiplication: next_orientation=current_orientation*delta. With S(t)=inverse(Q0)*Q(t) and
+C=S(duration), its unwrapped orientation is Q0*C^cycle*S(phase). Delta removes the initial authored
+orientation and composes noncommuting cycles in order: inverse(S(begin))*C^crossed_cycles*S(end).
+Times must be finite/nonnegative/monotonic; nonloops end<=duration and loops end<=duration*1,000,000.
+Equal admitted times yield identity. Two key searches and at most20 binary-power steps bound work
+independently of crossed cycles. Output orientation does not retain spin winding/angular velocity.
+Copy/move/invalid/noexcept sampling and canonical signed-zero/large quaternion policies are explicit.
+
+Host serializes mutation/sampling and owns world-axis conversion, root-motion clocks, seeks,
+teleports, character current orientation/scale and once-only application. No automatic actor mutation,
+visual root-rotation stripping, translation rotation/SE3 composition, collision response, event/
+state authority, target-rotation warping, IO/callbacks/jobs or GPU upload is inferred. Applying the
+extracted rotation while retaining the same visible root rotation can double-apply it; the host must
+explicitly choose its in-place pose/orientation policy. Existing translation-only consumers remain.
+
+[Root rotation validation](../../Tests/Animation/root-rotation-validation.md) awaits manual cloud
+acceptance:3newcases in both Linux client link modes,1400required executions(1146regular+254focused),
+404canonical hashes/23domain inputs/five controls. Analytic yaw/2048intervals/noncommuting split-
+composition/MAX cycles, independent raw signed NPS1 quaternion references/2048samples/joint0/
+owning copy-move/fingerprints/singleframe,4096keys/maximum compressed samples/extreme bounds/noalloc
+refusal-sampling/canonicalization and complete Build/extraction/copy allocation fault sweeps required.
+1024separate compiled-producer scenarios compare independent rotation-matrix interpolation/powers/
+intervals, raw NPS1 identities/canonical authored fingerprints/full quaternion output/clock refusals.
+All retained cloud and focused proofs/eight graph/source-stripping boundaries remain required. No
+local configure/compiler/codegen/native execution. Runtime orientation/in-place pose/rotation warp/
+SE3/GPU/reverse/winding/production/nonLinux/physical/full V2-M8 and parent remain open.

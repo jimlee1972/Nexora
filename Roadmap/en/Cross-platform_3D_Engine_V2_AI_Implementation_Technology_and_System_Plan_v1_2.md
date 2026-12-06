@@ -3909,3 +3909,18 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > codegen identities unchanged. No local configure/compiler/codegen/native execution. Native scope
 > Linux; focused Windows/macOS separate. Full global hosting/functionAST/requestreply/nonLinux/
 > physical/production/full RPC and parent remain open.
+
+> **Root rotation tracks — cloud acceptance pending:**
+> RootRotationTrack owns2..4096 normalized canonical quaternion keys or extracts actual compressed
+> joint0 endpoints/single-frame stationary curve. Build/copy allocation failure preserves old state;
+> move unbinds source. Immutable noalloc local right-multiplied interval Delta removes authored Q0,
+> shortest-arc interpolates and correctly composes noncommuting cycle powers, at most1,000,000cycles/
+> two searches/20power steps; canonical fingerprint/no new format. Host owns clocks/world conversion/
+> current orientation/once-only apply/visual root stripping; no motor/SE3/warping/GPU implicit.
+> [Validation](../../Tests/Animation/root-rotation-validation.md) requires1400executions(1146regular+
+> 254focused),404canonical hashes/23inputs/five controls:2048analytic and noncommuting split/quantized
+> NPS1 references,4096keys/max compressed samples/singleframe/bounds/canonical/noalloc/three allocation
+> paths-whole-state rollback,1024independent matrix/full-value process scenarios. Animation9sources/
+> Foundation-only/bridge3/eight graphs retained. No local configure/compiler/codegen/native execution;
+> runtime orientation/visual-root integration/rotation warp/SE3/GPU/reverse/winding/nonLinux/physical/
+> production/full V2-M8 and parent remain open.

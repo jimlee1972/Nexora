@@ -8423,3 +8423,15 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 新舊證據與401標準雜湊（206輸入）五控制於[收據](../../Tests/Hardening/rpc-admission-native-acceptance-2026-12-06.json)獨立核實；Network14個Core-only來源
 > 八剝除無反向相依C ABI Codegen身分不變。無本機Configure編譯Codegen原生執行；原生案例限Linux，
 > Windows macOS Focused另列。完整全域Hosting函式AST請求回覆非Linux實機正式環境完整RPC與父任務仍開放。
+
+> **根旋轉軌跡 — 待雲端驗收：**
+> RootRotationTrack擁有2至4096個正規化規範四元數Key，或擷取實際壓縮姿態Joint0端點／單幀靜止
+> 曲線；Build與複製配置失敗保留舊狀態，Move清空來源。不可變無配置區間Delta供目前局部朝向右乘，
+> 消除原始Q0，最短弧插值且依序組合不可交換的循環旋轉，最多百萬循環／兩次搜尋與20次冪次步驟；
+> 規範雜湊無新格式。主機負責時鐘座標轉換目前朝向一次套用與可見根旋轉移除，無隱含Motor或SE3／
+> Warping或GPU。[驗證](../../Tests/Animation/root-rotation-validation.md)須1400次（1146一般＋254Focused）
+> ／404標準雜湊／23輸入／五控制：2048解析旋轉與不可交換切分／NPS1量化參考，4096Keys與壓縮樣本
+> 上限／單幀／上下界規範無配置／三項配置路徑完整回滾，1024組獨立矩陣完整輸出程序驗證。保留
+> Animation9來源Foundation-only／Bridge3／八剝除相依圖；無本機Configure編譯Codegen原生執行。
+> Runtime朝向及可見根旋轉整合／Rotation Warp／SE3／GPU反向圈數／非Linux實機正式環境完整V2-M8
+> 與父任務仍開放。
