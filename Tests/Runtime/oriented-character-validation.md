@@ -1,8 +1,15 @@
 # Oriented character runtime validation
 
-Status: implementation/static checks complete; manual compiled/native cloud acceptance pending.
+Status: ✅ Accepted at `ad96a66aecf27331d56b21de8f46c5e68bb3c64a` in
+[manual Action 47649358340](https://github.com/jimlee1972/Nexora/actions/runs/47649358340):1158regular+254focused=1412 required executions,
+zero selected skips/failures/errors. Both Linux client link modes passed3new cases; headless is
+graph/stripping only. Ten ZIP/source/recipe/jobs/JUnit/logs/SDK/new-retained exact proofs/shared
+compiler identities/412canonical hashes/37domain inputs/five source controls independently
+verified in [source-bound receipt](../../Tests/Hardening/oriented-character-native-acceptance-2026-12-06.json). No local configure/compiler/codegen/native execution.
+Rotation retarget/SE3/angular physics/production graph-cook/GPU/nonLinux/physical/production/full
+V2-M8 remain open.
 
-Three new cases/both Linux client link modes. Expected1412required executions:
+Three new cases/both Linux client link modes. Accepted1412required executions:
 1158regular(374client/205headless per link)+254focused; zero selected skips/failures/errors.
 Animation9Foundation-only/bridge3/eight actual stripping/no-reverse graphs and every old proof stay.
 Headless validates graph/stripping only. No new SDK/module/dependency/stable C ABI/NPS1 changes.
@@ -25,7 +32,7 @@ Headless validates graph/stripping only. No new SDK/module/dependency/stable C A
   Scene publication is explicit host code after Tick, not an atomic part of the owner transaction.
 
 Ten ZIP/source/recipe/jobs/JUnit/logs/SDK/new-retained exact proofs/shared compiler identities,
-412canonical hashes/37domain inputs/five controls require independent verification before source
+412canonical hashes/37domain inputs/five controls passed independent verification before source
 merge; receipt/paired roadmaps then three read-only final-documentation-head audits. No local
 configure/compiler/codegen/native execution. Host serializes all state and owns actor lifetime,
 anchors/seek placement/World publication. Y-up capsule stays unchanged; no SE3/angular collision/
