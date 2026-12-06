@@ -1,8 +1,13 @@
 # Transactional transform retarget validation
 
-Status: implementation/static checks complete; manual compiled/native cloud acceptance pending.
+Status: ✅ Linux clients accepted at `af189155fa28936470cfd644daebf4661514b801` in
+[manual Action 47659387307](https://github.com/jimlee1972/Nexora/actions/runs/47659387307):1176regular+254focused=1430required executions,
+zero selected skips/failures/errors. Ten ZIP/source/recipes/jobs/JUnit/logs/SDK/new-retained exact
+proofs/shared compiler identities/418canonical43domain hashes/five source controls independently
+verified in [source-bound receipt](../../Tests/Hardening/transform-retarget-native-acceptance-2026-12-06.json). Headless graph/stripping only; physical and full
+V2-M8 acceptance remain open.
 
-Three new cases/both Linux client link modes. Expected1430required executions:
+Three new cases/both Linux client link modes. Accepted1430required executions:
 1176regular(383client/205headless per link)+254focused; zero selected skips/failures/errors.
 418canonical43domain hashes/five controls. Headless graph/stripping only; all prior proofs/
 Animation9Foundation-only sources/bridge3/eight graphs/C ABI/NPS1/modules/layouts retained.
@@ -23,7 +28,7 @@ Animation9Foundation-only sources/bridge3/eight graphs/C ABI/NPS1/modules/layout
   post increments/hold clocks/zero-time/full CPU palettes/full scaled actual World matrices.
 
 Ten ZIP/source/recipe/jobs/JUnit/logs/SDK/new-retained exact proofs/shared compiler identities and
-418canonical43domain hashes/five source controls require independent verification before source
+418canonical43domain hashes/five source controls passed independent verification before source
 merge; receipt/contracts/paired roadmaps then three read-only final-document-head audits.
 No local configure/compiler/codegen/native execution. RetargetTransform allocates bounded source
 copies and propagates allocation exceptions before publication. It is a caller-thread transaction,
