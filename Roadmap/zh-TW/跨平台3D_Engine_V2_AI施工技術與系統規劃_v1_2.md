@@ -3407,10 +3407,14 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > Focused Windows／macOS範圍分列；既有線格式／相依／SDK需求不變。World提交／實機／正式環境／完整複製、
 > 反射政策／多Client排程／無Renderer Runtime託管仍開放。
 
-> **明確OwnerOnly／ACK基準InitialOnly欄位政策 — 待雲端驗收：**
-> 無狀態Network建構器要求完整已知欄位政策與所有權資料；可選OwnerOnly只傳給確切Viewer，InitialOnly固定
-> 已確認成員／世代的值或缺席，新取得擁有權時重建私有初始欄位。Host負責認證與有界候選快取；基準必須
-> 符合實際ACK／Viewer／Schema與政策／Epoch，不得使用未確認Submit。完整來源／基準／合併輸出配額與
-> 別名／配置失敗回復保護既有發布。[驗證](../../Tests/Network/entity-view-policy-validation.md)待四組Linux、
-> 獨立Python指紋／狀態參考與真實UDP／DTLS／雙程序串流測試；既有線格式／相依不變。
-> 反射／產生器／可靠事件／多Client排程／World提交／實機／正式環境／完整複製與託管伺服器仍開放。
+> **✅ 明確OwnerOnly／ACK基準InitialOnly欄位政策 — 四組Linux參考已驗收：**
+> 無狀態完整已知欄位政策／所有權建構器只向確切Viewer傳送可選OwnerOnly，固定已確認成員／世代的
+> InitialOnly值或缺席，新取得私有權時重建、失去權限時移除。基準須符合實際ACK／Viewer／Schema政策／
+> Epoch，拒絕未確認候選；Host負責認證與有界快取，快取中繼資料不傳送、指紋不是認證。完整來源／基準／合併
+> 輸出配額與完整別名／配置失敗回復已通過。[驗證](../../Tests/Network/entity-view-policy-validation.md)於
+> `cd538520` 手動 [Action 47584434458](https://github.com/jimlee1972/Nexora/actions/runs/47584434458) 通過1000次必要執行（746一般＋254Focused），必要案例零跳過／失敗／錯誤。
+> 四組Linux均通過獨立Python欄位／缺席／權限／指紋及真實UDP／DTLS／雙程序實際ACK快取視圖，保留省略
+> 未變更30KiB紀錄／基準淘汰／Full恢復／Abandon／舊ACK／應用拒絕／Epoch／舊片段／反壓／丟包／MTU。
+> 各組通過八組14來源／裁剪／無反向相依Graph；十份產物與308筆標準來源雜湊（106筆政策輸入）、五筆控制
+> 與OpenSSL身分已獨立核對。Focused Windows／macOS範圍分列；線格式／相依不變。
+> 反射／產生器／可靠事件／多Client排程／World提交／實機／正式環境／完整複製／無Renderer託管仍開放。
