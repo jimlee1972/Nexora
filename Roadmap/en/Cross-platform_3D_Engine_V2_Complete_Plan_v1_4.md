@@ -8392,3 +8392,16 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > cookies/key/PKI/NAT/discovery/migration, large-world capture/global scheduling/codegen/reliable
 > events/World hosting/physical/production/full replication remain open. Initial diagnostic
 > Action47596927105 failed one original UDP receiver-order case and is excluded from accepted evidence.
+
+> **Reliable entity events with explicit application commit — cloud acceptance pending:**
+> Bounded typed NRE1 event owner borrows an exclusive RMC and copies checked schema. Submit stages
+> owning exact-schema bytes before reserved metadata admission; logical TX charges remain until
+> exact NRC1 application commit ACK, with individual eviction. One owning RX Take never ACKs or
+> frees commit obligation; host applies once then retries explicit Commit(epoch,id) on queue failure.
+> Old taken epochs cannot commit same-ID new events. Strict channel-first Reset invalidates session
+> obligations; no automatic World effects/persistence/durable exactly-once claim/dependencies.
+> [Validation](../../Tests/Network/reliable-entity-events-validation.md) awaits manual evidence.
+> Expected1128 executions(874 regular+254 focused),334 canonical hashes/132 domain inputs/five
+> controls. Full bounded allocation/owning/byte/schema/epoch/MAX/independent Python wire+malformed
+> oracle and actual UDP/DTLS duplex50KiB/commit barrier/reset barrier/loss/queue/MTU/two OS peers.
+> Codegen/ReliableEvent authorization/World hosting/durable/physical/production/full replication open.

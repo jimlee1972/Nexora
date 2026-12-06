@@ -444,3 +444,19 @@ when a release control overtakes not-yet-queued fragments. A deterministic actua
 regression stages full source0, holds it, releases, then supplies source1 before a separate drain;
 both complete independent references and source order must pass. No sleep-based ordering assumption
 or weakened value oracle is used. This check precedes every native and process server sequence.
+
+## Reliable entity events with explicit application commit
+
+The optional generic Network [typed event owner](../Network/README.md#reliable-entity-events-with-explicit-application-commit)
+uses one exclusively borrowed RMC application channel and copied bounded schema. Host supplies
+explicit epoch/strict source IDs/generational target/canonical snapshot payload and owns scope,
+authentication/target validity/World effects/IO/clocks. NRE1 data and exact NRC1 application commit
+ACKs are separate from existing state wires. Submit stages serialization before nonthrowing reserved
+metadata admission; exact ACKs release only their admitted source. One owning RX event transfers
+via allocation-free Take; taking never ACKs. Host applies once then retries Commit(epoch,id) on
+ACK queue pressure/exception without reapplying. Old taken events cannot commit a new session's
+same ID. Strict channel-first epoch Reset is the only explicit obligation invalidation. No auto
+World publication, persistence/durable exactly-once claim, workers or dependency/C ABI changes.
+[Reliable entity event validation](../../Tests/Network/reliable-entity-events-validation.md) awaits
+manual cloud acceptance. Codegen/event authorization/durable recovery/World hosting/production/
+physical/full replication remain open.

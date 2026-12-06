@@ -1131,3 +1131,53 @@ when a release control overtakes not-yet-queued fragments. A deterministic actua
 regression stages full source0, holds it, releases, then supplies source1 before a separate drain;
 both complete independent references and source order must pass. No sleep-based ordering assumption
 or weakened value oracle is used. This check precedes every native and process server sequence.
+
+## Reliable entity events with explicit application commit
+
+`ReliableEntityEventStream` owns a bounded checked schema, reserved pending TX metadata and one RX
+event/commit identity over an exclusive borrowed ReliableMessageChannel. Host serializes access,
+authenticates/scopes generational targets and owns IO/clocks/application effects. A channel cannot
+also belong to a snapshot/policy stream: hosts use separate explicitly routed RMC application
+channels. No callbacks, workers, automatic retries/timeouts, persistence or World mutation occur.
+
+Submit requires matching bound epoch, nonzero strictly increasing event IDs(gaps allowed), valid
+NetworkEntityID and payload.id equal to event ID. Source field/count/byte/required/known-type/foreign-
+type/duplicate validation precedes bounded canonical PRSN serialization and channel admission.
+Owning NRE1 bytes stage before admission; reserved scalar metadata publication afterward cannot
+throw. Queue refusal/allocation exceptions preserve stream fence/pending charge/backend/input.
+TX obligations retain logical full event-wire charges until exact remote application commit ACKs,
+even after RMC transfers fragments. ACK of a newer event never evicts an older pending event.
+
+NRE1 is32 canonical little-endian header bytes:magic4/epoch8/eventID8/target index4/generation4/
+PRSN byte length4, then exact PRSN schema ID/version/hash and matching snapshot ID. New IDs accept
+only within configured60..65536 total wire bytes/1..256 fields; defaults65536/256. Schema names<=64
+and fields fit limits before copying. TX options allow1..8 pending events(default8), total logical
+outstanding wire..524288 bytes(default131072); wire must also fit the borrowed RMC. Invalid options/
+schema throw. TLV counts/lengths preflight before decode allocations. Foreign well-formed fields
+remain owning opaque values; source serialization sorts canonical IDs. No implicit quantized codec.
+
+Consume publishes one owning typed event without ACK. TakeEvent moves it to the host, retains the
+pending epoch/ID/charge and performs no allocation. New event data backpressures until Commit;
+structurally valid stale IDs discard before payload decoding, never redeliver or re-ACK. Host keeps
+unaccepted complete input and retries it before taking later event data. Host may still explicitly
+route separate control traffic. Exact-current-schema refusal/allocation failure preserves RX state.
+
+Commit(epoch,id) is valid only for the taken pending event. Host applies effects once, then retries
+Commit if ACK queueing refuses/throws; it must not reapply effects. Only successful ACK admission
+publishes LastCommitted and frees RX obligation. NRC1 is exactly20 bytes:magic4/epoch8/eventID8.
+Only an exact admitted pending source ACK retires its charge; future/duplicate/unadmitted ACKs do no
+work. LastAcknowledged is the maximum observed ACK, not cumulative eviction. No ACK before Take.
+Explicit epoch prevents an old taken event from committing the same ID in a new session.
+
+Strictly newer channel-first Reset clears both-direction obligations/events/ID fences and RMC clock.
+Taken owning values survive reset/destruction. Never silently abandon an individual event. Host
+coordinates reconnection/schema/session migration, retains sources if its recovery policy needs
+resubmission and decides target generation/application validity. ReliableOrdered/RMC retain their
+bounded delivery/expiry/failure contracts; outstanding uncommitted events remain observable until
+explicit reset. This is not durable or cross-crash exactly-once execution. Charges exclude RMC/
+transport/caller storage and allocator/RSS overhead, including payload already transferred to caller.
+Existing state wires/C ABI/module dependencies/Network14-source graph remain unchanged.
+
+[Reliable entity event validation](../../Tests/Network/reliable-entity-events-validation.md) awaits
+manual cloud acceptance. Reflection/codegen/ReliableEvent authorization policy, World hosting,
+production/durable delivery and physical/full replication acceptance remain open.
