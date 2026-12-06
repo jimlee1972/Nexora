@@ -224,6 +224,11 @@ bool OrientedCharacterRuntime::RetargetRotation(math::Quaternion orientation,
                                                 math::Quaternion target) noexcept {
   return OrientedUnit(orientation, true) && rotation_.Retarget(Time(), orientation, target);
 }
+bool OrientedCharacterRuntime::RetargetRotationContinuous(math::Quaternion orientation,
+                                                          math::Quaternion target) noexcept {
+  return OrientedUnit(orientation, true) &&
+         rotation_.RetargetContinuous(Time(), orientation, target);
+}
 bool OrientedCharacterRuntime::BeginTransition(std::span<const JointPose> target,
                                                std::span<const JointPose> previous_target,
                                                double duration) {

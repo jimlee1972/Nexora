@@ -2603,3 +2603,53 @@ velocity is not preserved. Host owns actual-orientation correspondence/anchors/c
 external serialization; translation/rotation retarget and World publication are separate transactions.
 Y-up capsule unchanged. Angular velocity continuity/SE3/angular physics/production graph-cook/GPU/
 nonLinux/physical/production/full V2-M8 and parent remain open.
+
+
+## Correction angular velocity across rotation retargets
+
+RootRotationWarp::RetargetContinuous explicitly preserves the correction BODY angular velocity at
+the accepted clip clock, retaining the source and original deadline. RootRotationWarp::Retarget
+continues providing its existing C0 reset policy; Bind and C0 Retarget discard any inherited tangent.
+Zero-tangent samples retain the existing frozen path. Source-only fingerprint/retired MinimumTime/
+clock bounds/owning copies/moved-from refusal remain; C++ consumers rebuild the extended layout.
+
+For normalized remaining time u, the correction log is
+r(u)=axis*angle*u*u*(3-2*u)+tangent*u*(1-u)*(1-u). The endpoint log stays shortest/canonical, while
+the Hermite trajectory may overshoot it. The old correction body derivative is Jr(r)*dr/du, where theta=length(r) and
+Jr(r)*v=v-a*(r cross v)+b*r cross(r cross v), a=(1-cos(theta))/theta^2,
+b=(theta-sin(theta))/theta^3. Stable small-angle series avoid cancellation. New tangent equals the
+remaining/old duration ratio times that derivative: form the ratio first instead of manufacturing
+an overflowing absolute velocity for tiny windows. The old and new correction body velocities
+agree at the rebase; its deadline derivative is zero. Repeated noncommuting target changes require
+the right Jacobian, rather than preserving a log-coordinate derivative.
+
+RetargetContinuous is noexcept/allocation-free, with bounded source sampling and constant scalar
+math, no owning source copy. Validate bound clock at/after latest window begin/before original
+deadline and finite endpoint quaternions norm>1e-12; normalize in double. Prepare endpoint/tangent
+math before scalar publication. Invalid requests retain the entire old binding, including its
+interior samples/tangent/minimum clock. Copies own the tangent; Bind restores the original domain.
+Authored intervals after the deadline remain exact and never replay the target correction.
+
+OrientedCharacterRuntime::RetargetRotationContinuous applies this policy at its accepted Time,
+requiring unit current orientation(norm within1e-5). It changes no actor/orientation, translation,
+tick, clock, pose/motor/inertial history or World. Streaming holds freeze placement/clip time and
+accept the latest target; the clip-clock derivative is retained, no wall-clock catch-up accrues.
+Zero-time updates preserve exact orientation and seek/rebind tick/bootstrap fences remain.
+
+Continuity concerns the requested correction in clip time. Full requested rotation is continuous
+in velocity when the authored source and host anchor are themselves continuous at that clock;
+source-key velocity jumps, pause/resume/teleport and collision policy remain host-owned. No speed,
+acceleration/jerk limit or winding guarantee is added. The Y-up capsule is unchanged; translation
+retarget and explicit World publication remain separate transactions. No automatic target tracker,
+graph/event/cook/GPU/IO/jobs or physical/production/full V2-M8 acceptance is inferred.
+
+[Continuous rotation validation](../../Tests/Runtime/continuous-rotation-validation.md) awaits manual
+cloud acceptance:3new Linux client cases,1424required executions(1170regular+254focused),
+416canonical41domain hashes/five controls.2048actual compressed character/motor/World replays;
+one-sided endpoint angular-rate extrapolation/noncommuting repeated axes/C0 negative control/
+tiny angles/halfturns, noalloc4096keys/millioncycles/subnormal velocity ratio/4096same-clock updates,
+whole-binding midpoint rollback/old C0-Bind resets/complete Tick allocation retry.1024independent
+matrix/raw NPS1/root-child/full palette/motor/scaled World scenarios7168observations; inherited
+tangents use fourth-order numerical matrix derivatives, not production Jacobians/quaternions.
+All old proofs/Animation9Foundation-only sources/bridge3/eight stripping graphs/C ABI/NPS1 remain.
+No local configure/compiler/codegen/native execution; nonLinux/physical/full gates/parent stay open.

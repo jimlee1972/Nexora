@@ -23,8 +23,15 @@ public:
   // angular velocity/speed policy and correspondence of world_start to seconds.
   bool Retarget(double seconds, math::Quaternion world_start,
                 math::Quaternion world_target) noexcept;
+  // Opt-in Lie-Hermite correction: retain its body angular velocity at seconds and use zero
+  // correction velocity at the original deadline. No allocation/source copy; same clock/domain/
+  // refusal rules as Retarget. Source-key velocity discontinuities and host speed policy remain.
+  // Bind and ordinary Retarget discard the inherited tangent and retain their C0 behavior.
+  bool RetargetContinuous(double seconds, math::Quaternion world_start,
+                          math::Quaternion world_target) noexcept;
   // Local right-multiplied unit delta, equal valid times identity; inherits track clock bounds.
-  // Left-side shortest-arc correction uses smoothstep, zero added angular velocity at its edges.
+  // Bind/C0 correction uses smoothstep; continuous rebasing retains a Lie-Hermite start tangent.
+  // All corrections reach zero added angular velocity at the deadline.
   // Intervals wholly before/after the window return the exact original track delta, without
   // replaying correction. Two source samples/at most40 binary-power steps; noexcept/no allocation.
   // Host owns current orientation, once-only apply, visible root stripping and collision policy.
@@ -41,6 +48,7 @@ private:
   [[nodiscard]] std::optional<std::array<double, 4>> Path(double seconds) const noexcept;
   RootRotationTrack track_;
   std::array<double, 3> axis_{1, 0, 0};
+  std::array<double, 3> tangent_{};
   double angle_{}, begin_{}, end_{}, minimum_time_{};
   bool looping_{};
 };

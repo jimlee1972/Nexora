@@ -3997,3 +3997,20 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > in [receipt](../../Tests/Hardening/rotation-retarget-native-acceptance-2026-12-06.json). No local configure/compiler/codegen/native execution or new SDK/module/
 > dependency/C ABI/NPS1. C++ consumers rebuild extended warp layout. Angular velocity continuity/
 > SE3/angular physics/graph-cook/GPU/nonLinux/physical/production/full V2-M8 and parent remain open.
+
+
+> **Continuous rotation retarget — cloud acceptance pending:**
+> Explicit RetargetContinuous/Runtime RetargetRotationContinuous inherit correction BODY angular
+> velocity through Lie-Hermite logs and the SO3 right Jacobian, retaining original deadline/source/
+> minimum-clock ownership. Noalloc/noexcept/whole-binding rollback; ratio-first tangent handles tiny
+> windows. Bind/ordinary Retarget retain zero-tangent/C0 behavior. Host actor/translation/history/
+> clock/tick/World are unchanged; holds preserve clip-clock derivative without wall-time catch-up.
+> [Validation](../../Tests/Runtime/continuous-rotation-validation.md) awaits1424required executions
+> (1170regular+254focused),416canonical41domain hashes/five controls.2048actual character replays/
+> noncommuting one-sided angular-rate/C0 control/tiny-halfturns, noalloc4096keys/millioncycles/
+> subnormal ratio/sameclock4096/whole midpoint-state retry;1024independent matrix numerical-derivative/
+> raw NPS1/full palettes/motor/scaled World scenarios7168observations. All prior proofs/9Animation
+> Foundation-only sources/bridge3/eight stripping graphs/C ABI/NPS1 remain; C++ consumers rebuild.
+> No local configure/compiler/codegen/native execution. Continuity is in correction clip time;
+> authored key jumps/pause/teleports, trajectory overshoot/speed-acceleration-jerk/winding policy,
+> SE3/angular physics/graph-cook/GPU/nonLinux/physical/production/full V2-M8 and parent remain open.
