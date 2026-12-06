@@ -1,8 +1,13 @@
 # Explicit integer quantized replication field validation
 
-Status: implementation/static checks complete; compiled/native cloud acceptance pending.
+Selected Linux four-profile reference accepted ✅ at `49b516c182e6be923e5edf5b3dfa60dceb75c4db` in
+[manual Action 47586846212](https://github.com/jimlee1972/Nexora/actions/runs/47586846212):774 regular+254 focused=1028 required executions,
+zero selected skips/failures/errors. Ten ZIP identities and314 canonical hashes(112 codec inputs),
+plus five controls and selected OpenSSL identities, independently checked in the
+[source-bound receipt](../Hardening/quantized-fields-native-acceptance-2026-12-06.json). Focused Windows/macOS scopes separate;
+physical/platform/production/full replication remain open.
 
-Seven new cases run in all four Linux regular profiles. Expected1028 required executions:
+Seven new cases run in all four Linux regular profiles. Accepted1028 required executions:
 774 regular(270 client/117 headless per link mode)+254 focused regressions. Each regular profile
 requires retained eight14-source/stripping/no-reverse Network graphs. Focused Windows/macOS scopes
 remain separate from this owner's CPU/network execution.
@@ -24,9 +29,9 @@ remain separate from this owner's CPU/network execution.
   exclusion/ACKed baseline expiry/full recovery/abandon/lateACK/app-generation rejection/epochs/
   stale fragments/backpressure/loss/MTU assertions remain required.
 
-Collector rejects selected skips/failures/errors and missing proofs. Independent verification must
-bind source/recipe/jobs/ten ZIPs/JUnit/SDK/proofs and314 canonical hashes including112 codec inputs
-plus five controls. All prior gates remain required. Final docs require three read-only evidence audits.
+Collector rejects selected skips/failures/errors and missing proofs. Independent verification
+bound source/recipe/jobs/ten ZIPs/JUnit/SDK/proofs and314 canonical hashes including112 codec inputs
+plus five controls. All prior gates remain required. Final docs are subject to three separate read-only evidence audits.
 
 Only explicit integer scalar helpers are accepted in this scope. Host owns bounds/precision/schema/
 session/policy/World application. Existing generic payload/unknown-relay/schema hashes/wire and module

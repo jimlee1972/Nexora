@@ -8321,12 +8321,18 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > existing wires/dependencies unchanged. Reflection/codegen, reliable events, multi-client scheduling,
 > World commit, physical/production/full replication and renderer-free Runtime hosting remain open.
 
-> **Explicit integer quantized replication field execution — cloud acceptance pending:**
-> Stateless opt-in known Signed/Unsigned numeric codec executes1..63-bit/int64-bounded metadata,
-> strict range and exact LE/padding/constant canonicality; nearest ties choose greater values.
-> Full signed interval uses portable exact integer arithmetic, no float/wide intrinsic. Encoder
-> strong allocation rollback and allocation-free decode preserve output; host explicitly composes
-> per-peer policy/actual-ACK view stream and typed field reconstruction. [Validation](../../Tests/Network/quantized-fields-validation.md)
-> awaits four Linux profiles,8192-row Python bigint reference and real UDP/DTLS/two-process tests.
-> Existing wires/hash/opaque relay/dependencies unchanged. Float/vector/codegen/World adapters,
-> multi-client scheduling and physical/production/full replication remain open.
+> **✅ Explicit integer quantized replication field execution — four Linux profiles accepted:**
+> Opt-in known Signed/Unsigned scalar codec executes int64-bounded1..63-bit metadata with strict
+> range/LE/padding/constant canonicality and nearest ties toward greater values. Portable exact
+> integer scaling supports full signed intervals; encoder strong allocation rollback and noalloc
+> decode preserve output. [Validation](../../Tests/Network/quantized-fields-validation.md) passed1028 required executions
+> at `49b516c1` in [manual Action 47586846212](https://github.com/jimlee1972/Nexora/actions/runs/47586846212) (774 regular+254 focused), zero selected skips/failures/errors.
+> Four Linux profiles passed golden/endpoints/ties/full-int64/all63width/8193-input monotonic and
+> malformed/allocation references,8192-row independent Python bigint process byte/reconstruction/
+> error oracle and actual policy/ACKed owned stream/UDP/DTLS/two-peer code/reconstruction references.
+> Unchanged30KiB sparse exclusion/baseline expiry/full recovery/abandon/lateACK/app rejection/epoch/
+> stale fragments/backpressure/loss/MTU retained. Eight14-source/stripping/no-reverse graphs per
+> profile; ten ZIPs,314 canonical hashes(112 codec inputs), five controls and OpenSSL identities
+> independently checked. Focused Windows/macOS scopes separate; existing wires/hash/opaque relay/
+> dependencies unchanged. Float/vector/codegen/World adapters/multi-client scheduling and physical/
+> production/full replication remain open.
