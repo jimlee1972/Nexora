@@ -27,7 +27,7 @@ graphs remain required. New profiles never run a fake allocation limit case or r
 tests as passed: executable operator-new hooks cannot by themselves certify non-Linux DLL/dylib
 allocations. Non-Linux allocation-fault acceptance remains open.
 
-The collector requires exact no-skip JUnit/registry/proof sets,69CPU domain source hashes, actual
+The collector requires exact no-skip JUnit/registry/proof sets,71CPU domain source hashes, actual
 configured C++ compiler ID/version and version probe/driver hash, and nine native producer hashes.
 The receipt must retain all ten source-bound artifacts/recipes/jobs/JUnit/raw logs/SDK/old proofs,
 new native CPU proofs and canonical LF or documented Windows checkout hashes. No local configure,
@@ -53,3 +53,12 @@ split (source16aac112, header SHA256 c3720f005fcd28bb32275ed38134d66d8c8a2ad4b56
 is integrated for the actual Windows DLL build. Types/expressions/export/all other header bytes
 remain exact; its original Beads claim/PR is untouched. The diagnostic run is not acceptance;
 full corrected-source cloud regression and independent artifact verification remain required.
+
+
+The corrected a3b29af7/run47674789640 passed both macOS profiles and Windows Monolithic, then
+Windows Modular reached actual Runtime DLL linking and exposed two unavailable asset-key hash
+symbols with Asset Pipeline OFF. Move only the unchanged AssetUuidHash and ResidentKeyHash
+function bodies from optional AssetPipeline.cpp to always-built Runtime.cpp. The two source
+bodies/hash results, public declarations/layouts, all remaining file bytes and stripped asset
+feature are preserved. No asset I/O, new source/module or dependency is enabled. The full next
+source must rerun all1556executions; this diagnostic remains a failed run, not acceptance.

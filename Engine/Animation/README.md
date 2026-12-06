@@ -1042,10 +1042,14 @@ publication ownership; process scenarios retain their documented visual-blend li
 acceptance:108additional executions across six focused profiles,1556total(1194regular+362focused).
 All earlier52native/23offline-Metal cases and regular Linux limit/allocation sweeps remain required.
 Executable operator-new injection does not establish DLL/dylib allocation interception on other
-platforms, so these18cases do not certify non-Linux allocation faults. Exact proof maps,69domain
+platforms, so these18cases do not certify non-Linux allocation faults. Exact proof maps,71domain
 source hashes, configured/actual C++ compiler identity and native producer hashes are retained.
 Portable publication constructs owning optional results before the final actor/World gate, then
 uses statically nothrow optional moves/frame assignment. Public API/layout/ownership/error guarantees
 remain unchanged; no local configure/compiler/native
 execution. Non-Linux fault injection, physical performance, production graph/cook/catalogs,
 nonroot World publication, GPU authority/full V2-M8 and broad parent acceptance remain open.
+
+Two unchanged asset-key hash bodies now live in always-built Runtime.cpp, so the existing
+GameWorld containers also link in a Windows Runtime DLL with Asset Pipeline stripped.
+The optional asset implementation remains stripped; no resource I/O or new dependency is added.

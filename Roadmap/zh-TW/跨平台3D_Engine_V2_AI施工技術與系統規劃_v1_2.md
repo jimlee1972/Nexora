@@ -3828,6 +3828,6 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > Simulation／AnimationIntegration，編譯九個原生產生器，執行18個模型與獨立程序案例，涵蓋
 > 根旋轉／Warp／朝向角色／C0-C1與成對Transform重定向／Authored狀態播放／World整組發布；
 > 新增108次，預計1556次（1194一般＋362Focused）。原有52原生／23離線Metal證據及一般Linux
-> 配置失敗掃描均保留；須核實精確證據圖、69領域來源雜湊、編譯器與產生器身分。
+> 配置失敗掃描均保留；須核實精確證據圖、71領域來源雜湊、編譯器與產生器身分。
 > [手動證據](../../Tests/Runtime/cpu-platform-validation.md)完成前不宣稱平台通過；非Linux配置
 > 攔截、實機、正式內容、完整V2-M8及父任務仍開放。
