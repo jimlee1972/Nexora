@@ -8799,3 +8799,16 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > only. No local configure/compiler/codegen/native execution. C++ clip/frame consumers rebuild;
 > stable C ABI/NPS1/Animation math/module graph unchanged. NonLinux oriented/physical/production/
 > automatic graph-cook/GPU/full V2-M8 and parent remain open.
+
+> **Oriented typed state playback — cloud acceptance pending:**
+> Explicit state-machine TickOriented stages actual host quaternion through existing typed graph/
+> player work. Only complete success publishes state/residency/cycles/participating triggers/actor/
+> orientation. Unit preflight before allocation; quota/motor/style/allocation refusal keeps the full
+> previous graph/history and same-tick retry. Priority/exact Int64/minimum residency/normalized exit/
+> marker/AnyState/completion/hold/zero semantics and explicit yaw/motor/root stripping remain.
+> [Validation](../../Tests/Runtime/state-rotation-validation.md) awaits1442manual executions
+> (1188regular+254focused):2048graph-vs-explicit-player motor/World replays/full allocation sweeps
+> and1024independent scalar-graph/matrix/raw-NPS1/event scenarios10240observations.422canonical47domain
+> hashes/five controls/all old proofs; headless graph only. Legacy signature/public layouts/C ABI/
+> modules/Animation math/existing player implementation unchanged. NonLinux oriented-state/physical/
+> production/general graph-cook/GPU/full V2-M8 and parent remain open.

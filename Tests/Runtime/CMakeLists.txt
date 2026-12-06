@@ -284,6 +284,16 @@ if(NEXORA_ENABLE_ANIMATION_RUNTIME_BRIDGE)
   nexora_apply_defaults(NexoraAdditiveCharacterRuntimeTests)
   add_test(NAME runtime.v2_m8_additive_pose_layers COMMAND NexoraAdditiveCharacterRuntimeTests)
   set_tests_properties(runtime.v2_m8_additive_pose_layers PROPERTIES TIMEOUT 60)
+  add_executable(NexoraStateRotationTests StateRotationTests.cpp)
+  target_link_libraries(NexoraStateRotationTests PRIVATE Nexora::AnimationIntegration)
+  nexora_apply_defaults(NexoraStateRotationTests)
+  add_test(NAME runtime.v2_m8_state_rotation COMMAND NexoraStateRotationTests model)
+  add_test(NAME runtime.v2_m8_state_rotation_limits COMMAND NexoraStateRotationTests limits)
+  add_test(NAME runtime.v2_m8_state_rotation_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/StateRotationProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraStateRotationTests>")
+  set_tests_properties(runtime.v2_m8_state_rotation runtime.v2_m8_state_rotation_limits
+    runtime.v2_m8_state_rotation_process PROPERTIES TIMEOUT 120)
   add_executable(NexoraAuthoredRotationTests AuthoredRotationTests.cpp)
   target_link_libraries(NexoraAuthoredRotationTests PRIVATE Nexora::AnimationIntegration)
   nexora_apply_defaults(NexoraAuthoredRotationTests)

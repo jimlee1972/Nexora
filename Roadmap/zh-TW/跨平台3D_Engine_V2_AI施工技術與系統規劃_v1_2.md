@@ -3790,3 +3790,13 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > Animation9來源Foundation-only Bridge3八剝除圖；Headless僅相依圖。無本機Configure編譯Codegen
 > 原生執行；C++ Clip Frame消費端須重編，穩定C ABI NPS1 Animation數學模組圖不變。非Linux此入口
 > 實機正式環境自動Graph Cook GPU完整V2-M8與父任務仍開放。
+
+> **狀態機旋轉根運動 — 待雲端驗收：**
+> 明確狀態機TickOriented暫存實際Host朝向，既有型別圖Player完整成功後才一起發布狀態停留循環
+> 參與Trigger Actor與朝向。單位朝向配置前檢查；配額Motor風格配置拒絕保留全圖歷史同Tick可重試。
+> 優先序精確Int64最低停留正規化退出Marker AnyState完成Hold零時間與明確Yaw碰撞根剝除語意不變。
+> [驗證](../../Tests/Runtime/state-rotation-validation.md)待1442次手動執行（1188一般＋254Focused）：
+> 2048圖對明確Player Motor World回放完整配置掃描與1024獨立純量圖矩陣原始NPS1事件情境10240
+> 觀測；422標準47領域雜湊五來源控制全部舊證據，Headless僅相依圖。原入口公開佈局C ABI模組
+> Animation數學既有Player實作不變；非Linux此狀態入口實機正式環境一般Graph Cook GPU完整V2-M8
+> 與父任務仍開放。
