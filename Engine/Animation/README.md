@@ -1111,6 +1111,6 @@ source stamps include compressed root quaternion bytes. The new mode inherits Ro
 all inputs are owned, clones share only immutable bound data, and all calls remain synchronous, externally
 serialized caller-thread work. No jobs, I/O, callbacks or GPU authority is added.
 
-Native validation is pending the authorized manual Action. Physical/Metal device/quality/performance,
+Native cloud validation passed ✅ at `0cb5e90c` in [manual Action 47683816580](https://github.com/jimlee1972/Nexora/actions/runs/47683816580): 1,604 required executions (1,200 regular + 374 focused + 30 Monolithic faults), 13 successful selected jobs, zero selected skips/failures/errors. Thirteen source-bound ZIPs, all new/retained exact proof maps, recipes, JUnit/registries/logs, SDK/compiler identities and 437 canonical hashes (91 selected-rotation inputs) were independently verified. See the [source-bound receipt](../../Tests/Hardening/matched-rotation-native-acceptance-2026-12-06.json). Physical/Metal device/quality/performance,
 observed oriented feedback, transactional MotionMatching World publication and full Motion Matching/M8
 remain open; explicit host World publication in the process fixture is only a consumer witness.

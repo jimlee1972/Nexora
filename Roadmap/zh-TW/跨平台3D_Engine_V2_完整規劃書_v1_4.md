@@ -8594,13 +8594,16 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 僅一般global-new途徑，非Linux Modular／DLL／dylib／全部配置途徑／實機／正式內容／一般
 > Graph Cook GPU／完整V2-M8及父任務仍開放。
 
-
-> **Motion Matching 選定根旋轉——實作待手動驗收（2026-12-06）：**
-> 預設關閉的壓縮根旋轉擷取只回傳選定 incoming 區間的 local-right 差量，並在歷史／palette
-> 計算前清除視覺根旋轉。實際角色／motor 的朝向入口暫存 actor／q／播放／tick 後共同發佈；
-> 零時間、串流 hold 與非循環終點不重播旋轉。舊模式及來源相符 NXMF1 保留；C++ config／frame
-> 與巢狀 owner 佈局改變，使用端須一起重建。[驗收說明](../../Tests/MotionMatching/matched-rotation-validation.md)
-> 規劃13個手動選定工作、1,604次必要執行；尚未宣稱目前來源原生驗收通過。獨立 raw-NPS1／
-> 純量搜尋／矩陣／實際 motor／完整 palette／手動 World 發佈驗證新 CPU 路徑。DLL／dylib 配置
-> 攔截、朝向觀察回饋、Motion Matching 交易式 World 發佈、GPU matching、實機／品質／效能及
-> 完整 M8／GFX／父任務維持開放；整體進度不變。
+> **✅ Motion Matching 選定根旋轉——雲端參考驗收通過（2026-12-06）：**
+> 預設關閉的壓縮根旋轉擷取只回傳選定 incoming 區間 local-right 差量，並在中斷混合歷史／palette
+> 前清除視覺根旋轉。實際角色／motor 暫存 actor／q／時鐘後共同發佈，保留零時間／hold／終點
+> 朝向位元與失敗同 tick 重試。[驗收說明](../../Tests/MotionMatching/matched-rotation-validation.md)於
+> `0cb5e90c` 的[手動 Action 47683816580](https://github.com/jimlee1972/Nexora/actions/runs/47683816580)通過1,604次必要執行（一般1,200＋聚焦374＋
+> Monolithic 配置失敗30），13個選定工作無略過／失敗／錯誤。13份 ZIP／來源／recipe／JUnit／
+> registry／log／SDK／編譯器身分、所有新舊精確證明與437份 canonical 雜湊（選定旋轉91份輸入）
+> 均獨立核對。raw-NPS1／純量搜尋／矩陣循環／完整 palette／實際 motor／手動 World 程序核對
+> 11,264筆觀察；原生控制回放涵蓋2,048情境及啟用中的中斷混合。舊預設、穩定 C ABI、NPS1／NXMF1／
+> 來源戳記、搜尋政策與模組相依保留；C++ config／frame／巢狀 owner 佈局改變，使用端須一起重建。
+> 見[來源收據](../../Tests/Hardening/matched-rotation-native-acceptance-2026-12-06.json)。DLL／dylib 配置攔截、
+> 朝向觀察回饋、Motion Matching 交易式 World 發佈、GPU matching、實機／品質／效能及完整 M8／GFX／
+> 父任務維持開放；整體進度不變。

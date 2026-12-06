@@ -8874,14 +8874,17 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > Ordinary global-new paths only; NonLinux Modular/DLL/dylib/all allocator paths/physical/
 > production/general graph-cook-GPU/full V2-M8 and parent remain open.
 
-
-> **Selected Motion Matching root rotation — implementation pending manual acceptance (2026-12-06):**
-> Explicit default-OFF compressed root extraction returns the selected incoming local-right interval and
-> strips visual root rotation before history/palettes. An oriented actual character/motor consumer stages
-> actor/q/playback/tick publication; zero/hold/clamped endpoints do not replay rotation. Legacy mode and
-> source-matched NXMF1 stay compatible; C++ config/frame/nested owner layouts require a consumer rebuild.
-> [Validation](../../Tests/MotionMatching/matched-rotation-validation.md) plans13 manually selected jobs,
-> 1,604 required executions; no current-source native acceptance is claimed yet. Independent raw-NPS1/
-> scalar-search/matrix/actual-motor/full-palette/manual-World witnesses cover the new CPU path. DLL/dylib
-> fault interposition, observed oriented feedback, transactional MotionMatching World publication,
-> GPU matching, devices/quality/performance and full M8/GFX/parent remain open; overall progress is unchanged.
+> **✅ Selected Motion Matching root rotation — cloud reference accepted (2026-12-06):**
+> Default-OFF compressed root extraction emits only the selected incoming local-right interval; visual
+> root rotation is stripped before interrupted history/palettes. Actual oriented character/motor playback
+> stages actor/q/clock publication with zero/hold/endpoint-bit preservation and same-tick fault recovery.
+> [Validation](../../Tests/MotionMatching/matched-rotation-validation.md) passed 1,604 required executions
+> (1,200 regular + 374 focused + 30 Monolithic faults) at `0cb5e90c` in [manual Action 47683816580](https://github.com/jimlee1972/Nexora/actions/runs/47683816580),
+> zero selected skips/failures/errors across 13 jobs. Thirteen ZIP/source/recipe/JUnit/registry/log/SDK/compiler
+> identities, all exact old/new proofs and 437 canonical hashes (91 selected-rotation inputs) independently
+> verified. Independent raw-NPS1/scalar-search/matrix-cycle/full-palette/actual-motor/manual-World process
+> checks 11,264 observations; native control replays cover 2,048 scenarios and active transitions. Legacy/default
+> mode, stable C ABI, NPS1/NXMF1/source stamps, selection policy and module edges remain; changed C++ config/
+> frame/nested owner layouts require rebuilding consumers. See [receipt](../../Tests/Hardening/matched-rotation-native-acceptance-2026-12-06.json).
+> DLL/dylib fault interposition, observed oriented feedback, transactional MotionMatching World publication,
+> GPU matching, devices/quality/performance and full M8/GFX/parent remain open; overall progress unchanged.
