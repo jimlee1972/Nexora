@@ -8259,3 +8259,14 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 初始診斷47604654415在既有-Werror下有產生guard縮排錯誤，以明確大括號修正且該次不納入驗收。
 > 無新增相依／C ABI／既有wire變更；完整型別／屬性／PredictionState／RPC／遷移／World主機／實機／
 > 正式環境／完整複製仍開放。
+
+> **有限浮點複製編解碼器 — 待雲端驗收：**
+> 既有實際Clang／直接成員產生器新增float32／float64／float32x3，對應float／double／array3。
+> 固定Bytes4／8／12保留IEEE754有限值精確位元／正負零／次正規數／端點；整數指數驗證於輸入轉換與
+> 整組向量發布前拒絕NaN／Infinity，無浮點運算／量化／新增WireType。沿用自有未知欄位／缺席／政策／
+> 配額／四入口輸出與配置失敗回滾／別名契約；主機明確遷移Schema並確認ContractHash，Bytes Schema雜湊
+> 不足以識別型別語意。[驗證](../../Tests/Network/floating-replication-validation.md)待手動證據：七案例／
+> 四組Linux、1184次執行（930一般＋254Focused）、351個標準雜湊／149項輸入／五項控制，實際Clang／標頭／
+> 反射身分、768筆獨立Python整數位元wire參考、危險／浮點量化／型別／原子輸出拒絕，及實際UDP／DTLS
+> 可靠事件／兩OS程序／提交與重設屏障／舊Epoch／遺失／壓力／MTU。無新增相依／C ABI／World效果；
+> 浮點量化／其他型別／PredictionState／RPC／實機／正式環境／完整複製仍開放。

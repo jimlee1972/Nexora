@@ -415,8 +415,8 @@ schemas and direct member/switch code. JSON wires signed/unsigned/bytes must mat
 spelling. Bytes need maximum_bytes0..65536. Numeric quantization has ordered int64 bounds/bits1..63;
 unsigned minimum cannot be negative. OwnerOnly requires optional fields. state codecs emit complete
 OwnerOnly/InitialOnly policy tables; event kind forbids these per-field privacy flags because event
-authorization remains explicit at the host. Unsupported PredictionState/float/vector/RPC families
-refuse instead of producing incomplete codecs. Migration/version negotiation and retired ID history
+authorization remains explicit at the host. Additional finite floating scalar/three-vector bindings are specified below. Unsupported
+PredictionState/other vector/RPC families refuse instead of producing incomplete codecs. Migration/version negotiation and retired ID history
 are maintained by the host/binding author, not automatically discovered.
 
 Output is a deterministic ASCII C++20 header, max4MiB. Selected codecs and numeric field IDs sort
@@ -457,3 +457,31 @@ their existing targets; no implicit Clang dependency is added there. Consumers e
 Clang when invoking reflection/codegen. Generated early-return guards use braces under unchanged
 compiler warning/error settings. Initial diagnostic Action47604654415 reached real generation but
 failed GCC misleading-indentation errors; none of that run is accepted as final evidence.
+
+## Finite floating replication codecs
+
+The generated codec supports explicit `float32`, `float64`, `float32x3` bindings for public
+aggregate `float`, `double`, `std::array<float,3>` members. IEEE754 binary32/binary64 support is
+checked at compilation. Fixed existing Bytes fields carry4/8/12 canonical little-endian bytes;
+no new WireType or packet format. Finite representations preserve exact bits, including signed
+zero, subnormals and finite endpoints. Integer-bit exponent checks reject NaN/infinity on encode
+and before constructing incoming values. All three vector components validate before publication;
+no floating arithmetic, rounding, clamp or floating quantization. Per-field quantization and
+maximum_bytes on these fixed numeric types refuse in the binding manifest. Existing integer
+bindings and semantics remain unchanged. Unsupported vector sizes/element types still refuse.
+
+The existing256-field/64KiB bounds, owning unknown values, per-ID optional absence, actual ACK
+OwnerOnly/InitialOnly policies and all four staged output/alias/allocation contracts apply.
+Absent optional members decode to positive zero and stay absent; latent nonfinite source values
+in absent fields are ignored. Immutable code/schema/policy tables own no runtime source spans or
+reflection metadata. Caller serializes access and owns binding agreement/schema migration, peer/
+target authorization, event effect/commit ordering, clocks/IO and World publication. ContractHash
+identifies typed binding semantics as host metadata, not authentication or wire negotiation;
+Bytes schema hash alone cannot distinguish opaque and floating codecs. Adopting a typed codec
+requires explicit schema ID/version migration and host contract agreement. Runtime FP environment
+control, float quantization, other type families/PredictionState/RPC, production/full replication
+and physical acceptance remain open.
+
+[Floating replication validation](../../Tests/Network/floating-replication-validation.md) awaits
+manual cloud acceptance. Actual Clang/reflection/generated header provenance and native tests run
+only in native Linux manual Actions; no new dependencies, C ABI, Network sources or reverse edges.

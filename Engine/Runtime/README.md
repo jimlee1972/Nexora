@@ -1825,3 +1825,31 @@ ContractHash covers the versioned generator/binding semantics and is host metada
 field, authentication or implicit negotiation. Adopting/changing typed codec, byte/presence/policy
 semantics against existing raw fields requires explicit schema ID/version migration and host
 agreement; the ordinary schema hash alone cannot establish that agreement.
+
+## Finite floating replication codecs
+
+The generated codec supports explicit `float32`, `float64`, `float32x3` bindings for public
+aggregate `float`, `double`, `std::array<float,3>` members. IEEE754 binary32/binary64 support is
+checked at compilation. Fixed existing Bytes fields carry4/8/12 canonical little-endian bytes;
+no new WireType or packet format. Finite representations preserve exact bits, including signed
+zero, subnormals and finite endpoints. Integer-bit exponent checks reject NaN/infinity on encode
+and before constructing incoming values. All three vector components validate before publication;
+no floating arithmetic, rounding, clamp or floating quantization. Per-field quantization and
+maximum_bytes on these fixed numeric types refuse in the binding manifest. Existing integer
+bindings and semantics remain unchanged. Unsupported vector sizes/element types still refuse.
+
+The existing256-field/64KiB bounds, owning unknown values, per-ID optional absence, actual ACK
+OwnerOnly/InitialOnly policies and all four staged output/alias/allocation contracts apply.
+Absent optional members decode to positive zero and stay absent; latent nonfinite source values
+in absent fields are ignored. Immutable code/schema/policy tables own no runtime source spans or
+reflection metadata. Caller serializes access and owns binding agreement/schema migration, peer/
+target authorization, event effect/commit ordering, clocks/IO and World publication. ContractHash
+identifies typed binding semantics as host metadata, not authentication or wire negotiation;
+Bytes schema hash alone cannot distinguish opaque and floating codecs. Adopting a typed codec
+requires explicit schema ID/version migration and host contract agreement. Runtime FP environment
+control, float quantization, other type families/PredictionState/RPC, production/full replication
+and physical acceptance remain open.
+
+[Floating replication validation](../../Tests/Network/floating-replication-validation.md) awaits
+manual cloud acceptance. Actual Clang/reflection/generated header provenance and native tests run
+only in native Linux manual Actions; no new dependencies, C ABI, Network sources or reverse edges.
