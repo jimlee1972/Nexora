@@ -69,5 +69,14 @@ The host collects a policy result at its capture tick before submitting the orde
 the environment session. Policy and environment epochs are explicit host identities; neither adapter
 implicitly resets the other. Environment cancellation/failure requires a newer environment reset
 because simulation mutations cannot be rolled back. AI does not acquire an inference dependency.
-Actual CPU model → policy job → environment job acceptance is pending for this source; see
-[the new loop and bounded validation](../../Tests/AI/self-play-jobs-validation.md).
+Actual CPU model → policy job → environment job acceptance passed ✅ in all four selected Linux
+regular profiles. See [the loop and bounded validation](../../Tests/AI/self-play-jobs-validation.md).
+
+Selected Linux native acceptance passed ✅ at `c5797d9baf11098a9c606f0f526436abfcac3749` in manual
+[run 47710262206](https://github.com/jimlee1972/Nexora/actions/runs/47710262206):1,674 required executions
+(1,240 regular +398 retained focused +36 retained Monolithic faults),13 selected successful jobs.
+All13 ZIP/source/recipe/JUnit/registry/raw-log/SDK/compiler identities and old/new proofs were
+independently verified. The [receipt](../../Tests/Hardening/self-play-jobs-native-acceptance-2026-12-06.json) retains460 canonical source hashes,24 domain inputs
+and five acceptance controls. The four new cases passed in all four Linux regular profiles;
+other host/GPU/fault scopes retain their existing boundaries. Physical/non-Linux new API/production/
+distributed training/full V2-M7 remain open.

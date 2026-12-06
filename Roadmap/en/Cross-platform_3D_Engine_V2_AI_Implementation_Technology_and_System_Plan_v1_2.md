@@ -4216,12 +4216,14 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > open; overall milestone progress unchanged.
 
 
-## Owning self-play environment jobs — native acceptance pending
+## ✅ Owning self-play environment jobs — selected Linux accepted
 
 A new Core-only `SelfPlayEnvironmentJobs` owns one environment and one charged reset/step result
 slot. Worker-owned inputs/results retain source epoch/tick, cancellation suppresses late output,
 and mutated/failed/cancelled simulations require a newer reset. Independent synchronous controls,
 process scalar oracles and a real ONNX policy-job → environment-job loop are registered for the
-four Linux regular profiles. No local native execution or physical acceptance is claimed.
-See [scope and pending evidence](../../Tests/AI/self-play-jobs-validation.md).
+four Linux regular profiles and passed. No local native execution or physical acceptance is claimed.
+See [scope and accepted evidence](../../Tests/AI/self-play-jobs-validation.md).
 Distributed training, production deployment and full V2-M7 remain open.
+
+✅ Source `c5797d9baf11098a9c606f0f526436abfcac3749` passed manual run `47710262206`:1,674 cases across13 selected jobs, including all four Linux regular profiles for this API. The [receipt](../../Tests/Hardening/self-play-jobs-native-acceptance-2026-12-06.json) preserves460 canonical hashes/24 domain inputs/five controls and independently verified13 artifacts. Other hosts, production, physical devices and distributed training remain separate gates.
