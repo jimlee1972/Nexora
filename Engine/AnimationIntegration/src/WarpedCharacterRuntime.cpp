@@ -229,6 +229,26 @@ bool OrientedCharacterRuntime::RetargetRotationContinuous(math::Quaternion orien
   return OrientedUnit(orientation, true) &&
          rotation_.RetargetContinuous(Time(), orientation, target);
 }
+bool OrientedCharacterRuntime::RetargetTransform(const runtime::CharacterState &state,
+                                                 math::Quaternion orientation,
+                                                 runtime::SimulationVector position,
+                                                 math::Quaternion rotation) {
+  const double seconds = Time();
+  if (!Finite(state.position) || !Finite(position) || !OrientedUnit(orientation, true) ||
+      !OrientedUnit(rotation) || seconds < rotation_.WindowBegin() ||
+      seconds >= rotation_.WindowEnd() || !rotation_.Delta(seconds, seconds))
+    return false;
+  auto staged = rotation_; // Copy only bounded rotation source data, not the pose/motor owner.
+  if (!staged.RetargetContinuous(seconds, orientation, rotation))
+    return false;
+  // Existing translation rebase is the LAST fallible gate and preserves its old binding on
+  // refusal/exception. After its success the statically no-throw rotation move completes
+  // publication.
+  if (!owner_.Retarget(state, position))
+    return false;
+  rotation_ = std::move(staged);
+  return true;
+}
 bool OrientedCharacterRuntime::BeginTransition(std::span<const JointPose> target,
                                                std::span<const JointPose> previous_target,
                                                double duration) {
