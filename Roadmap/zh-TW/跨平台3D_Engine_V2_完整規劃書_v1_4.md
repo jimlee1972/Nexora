@@ -8570,11 +8570,15 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 環境一般Graph Cook GPU完整V2-M8與父任務仍開放。
 
 
-> **雲端 CPU 動畫 Runtime — 待雲端驗收：**
-> 既有 Focused Linux／Windows／macOS 的 Modular／Monolithic 工作明確啟用 Gameplay
-> Simulation／AnimationIntegration，編譯九個原生產生器，執行18個模型與獨立程序案例，涵蓋
-> 根旋轉／Warp／朝向角色／C0-C1與成對Transform重定向／Authored狀態播放／World整組發布；
-> 新增108次，預計1556次（1194一般＋362Focused）。原有52原生／23離線Metal證據及一般Linux
-> 配置失敗掃描均保留；須核實精確證據圖、71領域來源雜湊、編譯器與產生器身分。
-> [手動證據](../../Tests/Runtime/cpu-platform-validation.md)完成前不宣稱平台通過；非Linux配置
-> 攔截、實機、正式內容、完整V2-M8及父任務仍開放。
+> **✅ 雲端 CPU 動畫 Runtime — Linux／Windows／macOS 模型已驗收：**
+> 六組Focused Modular／Monolithic各通過18個既有CPU模型／獨立程序案例，九個根旋轉／Warp／
+> 朝向角色／重定向／Authored狀態／World產生器，新增108次；`e309b5ed` 的
+> [手動驗收](https://github.com/jimlee1972/Nexora/actions/runs/47676011714)通過1556次（1194一般＋362Focused），零必要跳過失敗錯誤。
+> 原52原生／23離線Metal證據、一般Linux配置掃描／整Scene圖回滾／同Tick重試與八剝除圖保留。
+> 十ZIP來源Recipe工作JUnit原始日誌SDK新舊精確證據、原生註冊表、實際編譯器中繼資料探測與
+> 產生器身分、432標準71領域雜湊五控制於[收據](../../Tests/Hardening/cpu-platform-native-acceptance-2026-12-06.json)核實；量測身分不代表完整釘選工具鏈。
+> 三輪診斷失敗保留，最終修正完整來源通過；最後Actor／World關卡前備妥owning optional，
+> 成功後僅靜態NoThrow搬移賦值，公開API佈局不變。整合註明既有PR988音訊宣告修補，原認領不變。
+> 兩個純雜湊原樣移至常駐Runtime，Windows DLL保持Asset Pipeline關閉，不啟用資源IO或新相依。
+> 無本機編譯執行；非Linux配置失敗／非根World／實機／正式內容／一般Graph Cook GPU／完整
+> V2-M8與父任務仍開放。

@@ -4107,12 +4107,19 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > V2-M8 and parent remain open.
 
 
-> **Hosted CPU animation Runtime — cloud acceptance pending:**
-> Existing focused Linux/Windows/macOS Modular/Monolithic jobs explicitly enable Gameplay
-> Simulation/AnimationIntegration and compile nine native producers.18model/independent-process
-> cases cover root rotation/warp/oriented owner/C0-C1 and paired transform retarget/authored-state
-> playback/transactional root World, adding108executions; expected1556(1194regular+362focused).
-> Existing52native/23offline-Metal proofs and regular Linux allocation sweeps stay required.
-> Exact proof maps/71domain source hashes/compiler identities/producer hashes must be verified;
-> no platform acceptance until [manual evidence](../../Tests/Runtime/cpu-platform-validation.md).
-> NonLinux allocation interception/physical/production/full V2-M8 and parent remain open.
+> **✅ Hosted CPU animation Runtime — Linux/Windows/macOS models accepted:**
+> All six focused Modular/Monolithic profiles passed18existing CPU model/process cases each,
+> nine root-rotation/warp/oriented-owner/retarget/authored-state/World producers,108additional
+> executions. [Manual validation](https://github.com/jimlee1972/Nexora/actions/runs/47676011714) at `e309b5ed` passed1556(1194regular+362focused),
+> zero selected skips/failures/errors. Existing52native/23offline-Metal cases and regular Linux
+> allocation sweeps/whole Scene-graph rollback/same-tick retry/eight stripping graphs retained.
+> Ten ZIP/source/recipes/jobs/JUnit/raw logs/SDK/new-retained exact proofs/native registry/compiler
+> metadata-probe/producer identities/432canonical71domain hashes/five controls verified in
+> [receipt](../../Tests/Hardening/cpu-platform-native-acceptance-2026-12-06.json); measured tool identities do not certify a fully pinned compiler toolchain.
+> All three diagnostic failures preserved; final corrected head passes. Portable owning optional preparation
+> precedes final actor/World gates, then statically nothrow moves/assignment; public APIs/layouts
+> retained. Exact existing PR988 GameplayAudio declaration split attributed, original claim open.
+> Two unchanged pure hash bodies move to always-built Runtime; Windows DLL keeps Asset Pipeline
+> OFF and no resource I/O/new dependency is enabled.
+> No local compiled execution. NonLinux allocation faults/nonroot World/physical/production/
+> general graph-cook-GPU/full V2-M8 and parent remain open.
