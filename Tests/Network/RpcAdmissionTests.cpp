@@ -217,7 +217,8 @@ void Limits() {
           "elapsed fractions accumulate without idle bank");
   // Byte refill is independent of call credits and charges full NRE1/RPC/nested PRSN bytes.
   Pair plain(std::span<const RpcAdmissionRule>{});
-  auto small1 = Call(1, 1, 0, false, plain.client), small2 = Call(2, 1, 0, false, plain.client);
+  // ID2 has a longer UTF-8 text field; size the first body so its full wire burst covers both.
+  auto small1 = Call(1, 1, 16, false, plain.client), small2 = Call(2, 1, 0, false, plain.client);
   const auto cost1 = ReferenceWire(small1).size(), cost2 = ReferenceWire(small2).size();
   Require(cost2 <= cost1, "independent fixture byte boundary");
   const std::array byte_rules{
