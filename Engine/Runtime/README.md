@@ -2453,13 +2453,25 @@ IO/jobs/callbacks/GPU or target tracking is inferred. The standalone track remai
 Animation keeps9Foundation-only sources/bridge3/eight target-source stripping/no-reverse graphs;
 implementation extends existing RootTranslationTrack.cpp, no SDK/module/C ABI/NPS1 changes.
 
-[Rotation warp validation](../../Tests/Animation/rotation-warp-validation.md) awaits manual cloud
-acceptance:3newcases/bothLinuxclients,1406required executions(1152regular+254focused),407canonical
-hashes/26domain inputs/five controls.2048noncommuting split/endpoint-target/exact pre-post increments/
-edge added velocity/frozen source/owning copy-move/halfturn/actual compressed roots; bounds/noalloc/
-whole Bind-copy allocation rollback/huge quaternion norms/4096keys/millioncycles/subnormal window.
-1024compiled-producer scenarios require independent Python3x3matrix/Rodrigues/left-path-correction/
-world-target/full quaternion/matrix/refusal/metadata/source-FNV/raw NPS1 comparisons, plus exact
-outside-window deltas. Every prior cloud/focused proof remains. No local configure/compiler/codegen/
-native execution. Native scope Linux clients, headless graph/stripping only; runtime orientation/
-visible-root integration/SE3/dynamic retarget/GPU/nonLinux/physical/production/full V2-M8/parent open.
+[Rotation warp validation](../../Tests/Animation/rotation-warp-validation.md) passed ✅1406 required executions at `72651d85` in
+[manual Action 47644806452](https://github.com/jimlee1972/Nexora/actions/runs/47644806452):1152regular+254focused, zero selected skips/failures/errors.
+Both Linux clients passed3new cases:2048noncommuting interval/split compositions, world deadline
+target alignment, exact authored before/after increments/no target replay, vanishing added edge
+angular velocity, frozen source after caller replacement/owning copy-move/identity-halfturn/actual
+compressed root rotations. Limits passed noalloc source-window-quaternion-clock refusals/metadata-
+sampling, complete Bind/copy allocation sweeps preserving whole source-window-correction responses,
+huge finite quaternion norms/4096keys/million-cycle window/smallest positive double window.
+1024compiled-producer scenarios matched independent Python3x3matrices/Rodrigues/integer powers/
+left-correction path inverse-interval oracle, full unit canonical quaternion/null results/world
+endpoint target/exact outside quaternion values/binding metadata/independent canonical-key FNV/raw
+NPS1 magic-version-joint-frame-length-signed root coefficients, including invalid bindings/zero
+targets/equal-negative-reversed-overlimit clocks/singleframe/million-cycle halfturn. Animation9
+Foundation-only sources/bridge3/eight actual stripping/no-reverse graphs retained; headless checks
+graph/stripping only. Ten ZIP/source/recipes/jobs/JUnit/logs/SDK/all retained-new exact proofs/shared
+compiler identities and407canonical hashes(26inputs)/five controls independently verified in the
+[source-bound receipt](../../Tests/Hardening/rotation-warp-native-acceptance-2026-12-06.json). No local configure/compiler/codegen/native execution, no new
+SDK/module/dependencies/C ABI/NPS1. Native warp scope Linux clients; Windows/macOS focused separate.
+Host owns current orientation/anchor correspondence/clock/once-only apply/visible-root stripping/
+SE3-collision-speed policy; no actor-world-motor mutation/automatic retarget/events/IO/jobs/GPU.
+Runtime orientation/visible-root integration/SE3/dynamic retarget/GPU/nonLinux/physical/production/
+full V2-M8 and parent remain open.

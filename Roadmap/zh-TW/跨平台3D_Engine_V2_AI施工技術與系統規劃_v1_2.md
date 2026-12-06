@@ -3694,14 +3694,17 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 無本機Configure編譯Codegen原生執行、無新SDK模組相依C ABI NPS1。Runtime朝向可見根整合／SE3
 > 目標Rotation Warp／GPU反向圈數／非Linux實機正式環境完整V2-M8與父任務仍開放。
 
-> **固定根旋轉目標視窗 — 待雲端驗收：**
-> RootRotationWarp複製合法軌跡與時間視窗／正規化世界端點朝向；最短規範左側旋轉修正搭配Smoothstep
-> 路徑於截止時對齊目標，局部區間增量消去視窗外修正並回傳精確原始前後增量。邊界新增角速度為零，
-> 不可變無配置有界取樣／暫存Bind與複製失敗完整回滾／自有複製Move清空來源／來源雜湊不含目標視窗。
-> 無隱含Actor Motor可見根旋轉移除／平移SE3碰撞速度限制IO工作GPU動態追蹤；保留Animation9來源
-> Foundation-only／Bridge3／八相依圖。[驗證](../../Tests/Animation/rotation-warp-validation.md)須1406次
-> （1152一般＋254Focused）／407標準雜湊／26輸入／五控制：2048不可交換切分／目標／精確視窗外
-> 增量／邊界角速度／固定自有來源壓縮根，界限無配置兩項配置回滾4096Keys百萬循環極小視窗；1024組
-> 獨立矩陣Rodrigues左修正世界目標完整輸出拒絕中繼資料FNV與原始NPS1程序比較。無本機Configure
-> 編譯Codegen原生執行；Runtime朝向可見根整合／SE3動態Retarget GPU非Linux實機正式環境完整V2-M8
-> 與父任務仍開放。
+> **✅ 固定根旋轉目標視窗 — Linux Client已驗收：**
+> RootRotationWarp擁有固定軌跡視窗／正規化世界端點，最短規範左修正Smoothstep路徑於截止對齊目標，
+> 消去視窗外修正並保留精確原始局部前後增量／不重播目標修正／邊界新增角速度零。不可變無配置有界
+> 取樣、暫存Bind與複製配置失敗完整回滾、自有複製Move清空來源／來源雜湊不含目標視窗；主機掌管
+> 世界朝向Anchor時鐘一次套用可見根移除SE3碰撞速度。[驗證](../../Tests/Animation/rotation-warp-validation.md)
+> 於 `72651d85` [手動Action 47644806452](https://github.com/jimlee1972/Nexora/actions/runs/47644806452)通過1406次（1152一般＋254Focused），零必要跳過失敗錯誤。
+> 兩組Linux Client通過2048不可交換切分目標／精確視窗外增量／邊界角速度／固定自有來源複製Move／
+> 零修正半圈／實際壓縮根；界限無配置Bind複製兩配置路徑完整回滾4096Keys百萬循環巨大四元數極小
+> 視窗。1024組編譯程序吻合獨立三階矩陣Rodrigues插值整數矩陣冪次左路徑世界目標完整四元數拒絕／
+> 精確視窗外值中繼資料FNV原始NPS1參考。保留Animation9來源Foundation-only／Bridge3／八實際剝除
+> 無反向相依圖；Headless僅相依圖。十ZIP來源Recipe工作JUnit日誌SDK全部新舊精確證據共享編譯器
+> 身分與407標準雜湊（26輸入）五控制於[收據](../../Tests/Hardening/rotation-warp-native-acceptance-2026-12-06.json)核實。無本機Configure編譯Codegen原生執行，
+> 無新SDK模組相依C ABI NPS1；無隱含Actor世界Motor變更／動態Retarget事件IO工作GPU。Runtime
+> 朝向可見根整合／SE3動態Retarget GPU非Linux實機正式環境完整V2-M8與父任務仍開放。
