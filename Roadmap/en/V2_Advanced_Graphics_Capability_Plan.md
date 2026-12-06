@@ -1664,13 +1664,19 @@ The deployment-isolation correction passes full Development224/224,zero failures
 > DLL/dylib fault interposition, observed oriented feedback, transactional MotionMatching World publication,
 > GPU matching, devices/quality/performance and full M8/GFX/parent remain open; overall progress unchanged.
 
-
-> **Transactional Motion Matching World publication — implementation pending manual acceptance (2026-12-06):**
-> A root-only TickWorld entry stages actual collision-resolved actor position, orientation and playback,
-> then uses existing World.SetTransforms as the last fallible gate on ready and held paths. Failed World
-> allocation/lifecycle admission preserves scene/owner/actor/q/history/clock/tick; same-tick retries remain.
-> Scale, child local/hierarchy/sentinel and exact descendant affine are retained. Public layouts, pure
-> selector/math, C ABI/packets/source stamps and module graph remain unchanged; rebuild the C++ bridge.
-> [Validation](../../Tests/MotionMatching/matched-world-validation.md) plans 1,625 required executions
-> in13 manual jobs; no current-source native acceptance is claimed. Observed oriented feedback,
-> non-root/GPU/physical/quality/full M8/GFX and parent remain open; overall progress unchanged.
+> **✅ Transactional Motion Matching World publication — cloud reference accepted (2026-12-06):**
+> Root-only TickWorld stages actual collision-resolved actor position, orientation, playback/history and
+> owning outputs, then uses existing World.SetTransforms as the final fallible gate on ready and hold
+> paths. Counted exhaustive fault sweeps require positive actual non-World core allocations and at least
+> three later World failures per path; scene/owner/actor/q/history/clock/tick rollback and same-tick retry
+> passed. Scale, child locals/hierarchy/sentinel/lifecycle and exact descendant affine including shear
+> are retained. [Validation](../../Tests/MotionMatching/matched-world-validation.md) passed 1,625 required
+> executions (1,206 regular + 386 focused + 33 Monolithic faults) at `666e602a` in [manual Action 47687285152](https://github.com/jimlee1972/Nexora/actions/runs/47687285152),
+> zero selected skips/failures/errors in13 jobs. Thirteen ZIP/source/recipe/JUnit/registry/log/SDK/compiler
+> identities, all old/new exact proofs and 439 canonical hashes (93 World-publication inputs) independently
+> verified. Native controls cover 2,048 scenarios; an actual TickWorld-only independent raw-NPS1/scalar-
+> search/matrix-cycle/root-child-affine process checks 1,024 inputs/11,264 observations. Public layouts,
+> pure selector/math/Runtime writer, C ABI/packets/source stamps and module graph remain; link a matching
+> rebuilt C++ bridge. See [receipt](../../Tests/Hardening/matched-world-native-acceptance-2026-12-06.json).
+> Observed oriented feedback, non-root publication, DLL/dylib fault interception, GPU/physical/quality/
+> performance/full M8/GFX and parent remain open; overall progress unchanged.

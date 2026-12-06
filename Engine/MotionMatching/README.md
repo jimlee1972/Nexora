@@ -325,7 +325,7 @@ callback, job, persistent World pointer or GPU work is introduced. Public layout
 NPS1/NXMF1/source stamps, pure selection/math, module dependencies and root CMake remain unchanged.
 The additive C++ entry point requires linking a matching rebuilt bridge.
 
-Native validation is pending the authorized manual cloud Action. Existing selected-rotation acceptance
+Native cloud validation passed ✅ at `666e602a` in [manual Action 47687285152](https://github.com/jimlee1972/Nexora/actions/runs/47687285152): 1,625 required executions (1,206 regular + 386 focused + 33 Monolithic faults), 13 successful selected jobs, zero selected skips/failures/errors. Thirteen source-bound ZIPs, all new/retained exact proofs, recipes, JUnit/registries/logs, SDK/compiler identities and 439 canonical hashes (93 World-publication inputs) were independently verified. See the [source-bound receipt](../../Tests/Hardening/matched-world-native-acceptance-2026-12-06.json). Existing selected-rotation acceptance
 at `0cb5e90c` remains scoped to that source; its manual World fixture was not this transactional method.
 Observed oriented feedback, non-root publication, physical/quality/performance/GPU matching and full
 M8/GFX/parent remain open. Physical acceptance continues to be skipped by user instruction.
