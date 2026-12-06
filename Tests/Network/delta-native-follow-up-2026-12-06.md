@@ -85,3 +85,5 @@ conditions are observed directly; older DD runtime failure causes remain unclass
 original full continues without rerun/cancellation and cannot qualify this repair. These two
 runtime source hashes require a separate reviewed override category and current-source native
 acceptance, additional to eight prior portability and the two-plus-two fixture corrections.
+
+✅ Focused source-bound compiler/transport scope only: [manual47657169029](https://github.com/jimlee1972/Nexora/actions/runs/47657169029) at `c0803d2a5c827caf984a1b8cf80bcfa553058de0` compiled SnapshotStream.cpp and Replication.cpp in six Linux/macOS/Windows Modular/Monolithic profiles. All six passed22 required Core/transport cases and50 unchanged UDP repeats each (432 total, no selected skips/failures). Six original job sources/upload identities/digests and proof markers were independently checked; artifact ZIP/JUnit bytes were not independently read. This proves the observed compiler corrections within that scope, without accepting the original failed7db producer, full event-model runtime, current-main Editor or parent milestones.

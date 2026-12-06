@@ -897,3 +897,5 @@ Windows 設定輸入送達補強（`nexora-6t0.4.11`）：保留原始 source685
 靜態整合補強（`nexora-6t0.4.14`）：兩個較新的 SnapshotStream／EntityView wire 程序 fixture，在既有原始協定模式明確設定 Windows 二進位 stdin／stdout；獨立位元組與錯誤輸入 oracle、model／limits 模式及期限保留。這兩個程序串流雜湊與八項可攜性、兩項 delta fixture 雜湊分開追蹤，原生驗收仍待完成。詳見[原生執行前檢查點](../../Tests/Network/delta-native-follow-up-2026-12-06.md)。
 
 Runtime 編譯補強（`nexora-6t0.4.15`／`.16`）：原始7db／manual47654247818 在macOS的optional事件noexcept trait及Windows旗標打包C4805／C2220失敗。五個noexcept守門與六個自有值發布點改用已證明不拋例外的事件移動操作；無號運算元保留四個原始旗標位元組。既有staging／rollback、測試、界限、期限、警告政策與舊失敗範圍保留。兩個runtime來源雜湊與八項可攜性、兩項delta及兩項程序fixture雜湊分開追蹤，原生驗收仍待完成。詳見[原生執行前檢查點](../../Tests/Network/delta-native-follow-up-2026-12-06.md)。
+
+✅ 限定runtime編譯驗收（`nexora-6t0.4.15`／`.16`）：sourcec0803d2a／manual47657169029在Linux／macOS／Windows六組連結profile編譯兩個修正後的Network來源，並通過432項限定Core／transport執行（每組22案例＋50次原期限UDP重複），無限定跳過或失敗。當前主線完整Editor、完整事件模型與最終文件驗收仍待完成，原始7db失敗保持失敗。詳見[限定來源檢查點](../../Tests/Network/delta-native-follow-up-2026-12-06.md)。

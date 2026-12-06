@@ -1793,3 +1793,5 @@ No API/ABI/wire/limits/deadline or warning policy changes. These two runtime sou
 are separate from eight prior portability, two delta fixture and two raw-process stream hashes.
 Native acceptance is pending; original failures remain recorded. See the
 [pre-native checkpoint](../../Tests/Network/delta-native-follow-up-2026-12-06.md).
+
+✅ Scoped compiler/transport acceptance at `c0803d2a` in [manual47657169029](https://github.com/jimlee1972/Nexora/actions/runs/47657169029): both changed source objects compile in all six Linux/macOS/Windows Modular/Monolithic profiles. Each passes22 required Core/transport cases plus50 unchanged UDP repeats (432 selected executions, zero selected skips/failures). Original upload identities/digests were checked; individual ZIP/JUnit bytes were not independently read. Complete Snapshot/RPC event-model and integrated Editor validation remain pending.
