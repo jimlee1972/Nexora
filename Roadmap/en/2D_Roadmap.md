@@ -1,5 +1,36 @@
 # Nexora 2D Engine Roadmap
 
+### Exported navigation capacities: compile repair pending (2026-12-04)
+
+Source8a6e7984/full47340060855 Windows mimalloc145065621334 fails before CTest with MSVC
+C2487 for the second comma-declared constexpr member MaximumQueries. The two public size_t
+capacity declarations are now separate; both64 values, class export and all budgets are unchanged.
+The earlier NodeId expectation repair also awaits actual Windows qualification. New-source full
+native acceptance remains pending; originals are preserved. [Evidence and limits](../../Tools/Build/evidence/EditorWorkflow/MSVC-Navigation-Limits-2026-12-04.md).
+
+### Preserved Windows compile failure; typed-expectation repair pending (2026-12-04)
+
+Source9c9b5b4d/full47335208585 Windows mimalloc145048993372 fails before CTest:
+MSVC C4389/C2220 for optional unsigned NavNodeId versus int expectations1026/1025.
+The same two expected values are now explicitly typed; predicates and warning policy are unchanged.
+New-source complete native acceptance remains pending. Original worker failures and physical/image/
+full-parent gates remain separate. [Failure and repair scope](../../Tools/Build/evidence/EditorWorkflow/MSVC-NavNode-2026-12-04.md).
+✅ Independent reader source9c9b5b4d/read-only47335807170 passed64 guards and verified the
+same original920 three-report artifact bytes; it executes no native test and does not replace a failed producer.
+
+### Original macOS cook failure and bounded read-only diagnosis (2026-12-04)
+
+Original source92016424/full47321357973 macOS mimalloc145001777669 fails the unchanged worker
+retry-budget assertion with KeyError `attempt`:317=310passed+6skipped+1failed. ✅ Collector
+source86d63339/read-only47325975956 verified the original2,941-byte ZIP and three JSON hashes,
+with55 existing plus8 diagnostic guards. The actual service row remains running at attempt2;
+the original completed CLI status was not retained, so cause remains unclassified. This does
+not qualify that failed producer. The bounded test-only helper now retains one redacted last
+completed observation for later caller assertions; new-source native acceptance remains pending.
+Original inputs/assertions/deadlines, unrelated failures and all physical/image/full-parent gates
+remain unchanged. [Evidence and limits](../../Tools/Production/distributed-cook-failure-inspection.md).
+
+
 ### Preserved integration failure; full acceptance pending (2026-12-04)
 
 Source85fa manual Build47254790752 has a mandatory Windows mimalloc worker failure:
@@ -20,6 +51,16 @@ Subsequent PR865/866/main e6bbcc8f is also integrated. Actual sourceb675 logs ve
 Linux cases and the exact feature tree; its documentation has a current-head read-only audit.
 Current required sets are40+40+21+21=122. New combined-source full CI/receipt/review/delivery
 acceptance is pending at this pre-dispatch checkpoint; earlier114 evidence remains source-specific.
+
+Later delivered PR867/868/main3c63b923 adds optional MotionMatching. Source4318’s actual132-case
+Linux receipt remains scoped to that source; the new combined candidate requires its own complete
+manual CI (44+44+22+22=132), original receipts and review. Source4aad’s running full CI/PR head
+are preserved while this separate candidate is prepared. No new parent milestone is accepted.
+
+A later default-OFF MediaDecoder composition (main0c0207e3) is staged; the two existing full
+runs remain intact. Its142-case peer CPU proof does not accept the new combined candidate.
+[Latest staged-source status](../../Tools/Build/evidence/EditorWorkflow/Native-Compiler-Close-2026-12-04.md#later-media-composition-staged-without-another-native-dispatch)
+retains pending full validation and all visual/device/full-parent gates.
 
 ✅ Windows test-only retention source888159ca passes manual47262131760: original positive
 worker fixture,11 pure guards and real401/exit1 control; two reports survive fixture cleanup.

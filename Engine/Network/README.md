@@ -1774,3 +1774,22 @@ C ABI/old constructor/old enum values/registry/NRE1-PRSN-NRC1/codegen identities
 configure/compiler/codegen/native execution. Native fixtures Linux; focused Windows/macOS separate.
 No global listener/transport policing/auth/implicit IO/clocks/workers/callbacks/effects/ACK. Full global
 hosting/function AST/attributes/requestreply/nonLinux/physical/production/full RPC and parent open.
+
+The [pending native fixture follow-up](../../Tests/Network/delta-native-follow-up-2026-12-06.md)
+retains one owning encoded input across admission refusal and uses exact binary Windows
+wire-process streams. Original macOS/Windows integration failures remain recorded and
+unclassified; this adds no runtime contract change or current-source native acceptance.
+
+## Pending native runtime portability follow-up (2026-12-06)
+
+Original source7db03b56/manual47654247818 retains macOS optional-value assignment trait
+failures and Windows C4805/C2220 in the policy fingerprint packer. A private owning-value
+publisher now requires nonthrowing T move construction, move assignment and destruction;
+it assigns an engaged value or emplaces a disengaged one. Six final publication sites and
+five explicit noexcept guards use that operation without relying on optional's converting
+assignment annotations. Existing staging, admission, allocation rollback and lifetime contracts
+remain. Policy booleans are explicitly unsigned before packing the same four0..3 bytes.
+No API/ABI/wire/limits/deadline or warning policy changes. These two runtime source hashes
+are separate from eight prior portability, two delta fixture and two raw-process stream hashes.
+Native acceptance is pending; original failures remain recorded. See the
+[pre-native checkpoint](../../Tests/Network/delta-native-follow-up-2026-12-06.md).
