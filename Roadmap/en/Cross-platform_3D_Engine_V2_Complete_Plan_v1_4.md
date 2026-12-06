@@ -8393,15 +8393,24 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > events/World hosting/physical/production/full replication remain open. Initial diagnostic
 > Action47596927105 failed one original UDP receiver-order case and is excluded from accepted evidence.
 
-> **Reliable entity events with explicit application commit — cloud acceptance pending:**
-> Bounded typed NRE1 event owner borrows an exclusive RMC and copies checked schema. Submit stages
-> owning exact-schema bytes before reserved metadata admission; logical TX charges remain until
-> exact NRC1 application commit ACK, with individual eviction. One owning RX Take never ACKs or
-> frees commit obligation; host applies once then retries explicit Commit(epoch,id) on queue failure.
-> Old taken epochs cannot commit same-ID new events. Strict channel-first Reset invalidates session
-> obligations; no automatic World effects/persistence/durable exactly-once claim/dependencies.
-> [Validation](../../Tests/Network/reliable-entity-events-validation.md) awaits manual evidence.
-> Expected1128 executions(874 regular+254 focused),334 canonical hashes/132 domain inputs/five
-> controls. Full bounded allocation/owning/byte/schema/epoch/MAX/independent Python wire+malformed
-> oracle and actual UDP/DTLS duplex50KiB/commit barrier/reset barrier/loss/queue/MTU/two OS peers.
+> **✅ Reliable entity events with explicit application commit — four Linux profiles accepted:**
+> ReliableEntityEventStream owns bounded checked schema/reserved TX metadata/one RX event identity
+> over an exclusive borrowed RMC. NRE1 exact-schema data stages before nonthrowing metadata admission;
+> only exact NRC1 application commit ACK evicts its pending source/charge, never cumulative eviction.
+> Owning allocation-free Take neither ACKs nor frees obligation. Host applies once then retries
+> Commit(epoch,id) after ACK pressure/exception; old taken events cannot commit a new session's same
+> ID. Strict channel-first epoch Reset explicitly invalidates obligations, with owning values intact.
+> [Validation](../../Tests/Network/reliable-entity-events-validation.md) passed1128 required executions at
+> `5a2b1ab8` in [manual Action 47600491905](https://github.com/jimlee1972/Nexora/actions/runs/47600491905) (874 regular+254 focused), zero selected skips/failures/errors.
+> All4Linux complete values/opaque/required/type/byte-count/strict schema-version-hash/target/length/
+> epochs/MAX/lifetime/individual ACK and full constructor-Submit-Consume-Commit allocation rollback,
+> noalloc Take. Separate native process matched768 independent Python FNV/NRE1/PRSN/NRC1 bytes/commit
+> rows plus malformed identity/schema/state oracle. Real UDP/DTLS duplex50KiB/empty-body/two OS peers
+> passed actual commit/reset-ready barriers/old complete event+commit epoch refusal/epoch2/loss/
+> queue pressure/MTU/fresh stdin PSK. Eight14-source/Core-only/stripping/no-reverse graphs unchanged.
+> Ten ZIPs/JUnit/SDK/all retained-new proofs and334 canonical hashes(132 event inputs), five controls
+> independently checked in the [receipt](../../Tests/Hardening/reliable-entity-events-native-acceptance-2026-12-06.json). Focused Windows/macOS scopes separate.
+> Existing state wires/C ABI/dependencies unchanged; host owns target authorization/generation,
+> effect/commit ordering, source retention/recovery/IO/clocks/session. RMC/transport bounded expiry/
+> failure contracts remain; no automatic resubmission or durable cross-crash exactly-once claim.
 > Codegen/ReliableEvent authorization/World hosting/durable/physical/production/full replication open.
