@@ -1278,3 +1278,36 @@ canonical hashes(149 domain inputs), five controls independently checked in the
 source/JUnit/artifact witnesses; not full compiler/shared-library pinning. Eight14-source/Core-only/
 stripping/no-reverse graphs unchanged. Native Linux scope, focused Windows/macOS scopes separate. Actual Clang/reflection/generated header provenance and native tests run
 only in native Linux manual Actions; no new dependencies, C ABI, Network sources or reverse edges.
+
+## Exact finite floating quantization
+
+`FloatingQuantization.h` adds explicit stateless `EncodeFloatingQuantizedField` /
+`DecodeFloatingQuantizedField` overloads for float/double/array<float,3> and known Bytes schema
+fields. Integer endpoints stay within[-2^24,2^24] for binary32/vector or[-2^53,2^53] for binary64;
+code bits1..24/1..53 respectively. Finite source values outside the ordered interval refuse,
+without clamp. Integer-bit ordering and bounded1280-bit stack arithmetic compute the exact rational
+normalized code, nearest with ties toward greater values; subnormal source values participate
+exactly. Reconstruction rounds the exact endpoint/code rational to IEEE nearest-even. Quantized
+zero is canonical positive zero; constant intervals use only code0. No floating arithmetic,
+rounding-mode dependence or compiler-specific128-bit operations occur.
+
+Payloads contain exactly ceil(bits/8) little-endian bytes per component with zero unused high bits,
+XYZ order for vector3 (max7 scalar/9 vector bytes). Wrong schema/options/field/wire/length/padding/
+constant codes refuse. Inputs are synchronously borrowed, outputs caller-serialized; encoder stages
+one owning payload allocation before nonthrowing move, and errors/allocation exceptions preserve
+old output. Decoder allocates nothing and publishes only a complete scalar/vector. No cache,
+callback, worker, clocks, transport IO or World effects. Generic codecs and integer/raw finite
+codecs retain their formats/semantics; Network remains14 sources/Core-only, no new dependency/C ABI.
+
+Options are explicit host metadata, absent from ordinary Bytes schema hashes and packet negotiation.
+Host must establish identical options/type/order, migrate schema ID/version when adopting/changing
+semantics, authorize peer/target, and own event effects/commit/IO/World publication. A matching Bytes
+schema hash alone cannot identify floating quantization agreement. This leaf does not enable
+floating quantization in generated binding manifests; those still refuse quantization. Automatic
+codegen/policy discovery, arbitrary real endpoints/other vector types, physics and production/
+physical/full replication gates remain open.
+
+[Floating quantization validation](../../Tests/Network/floating-quantization-validation.md) awaits
+manual cloud evidence. Seven cases run in all4Linux profiles; expected1212 executions(958 regular+
+254 focused),357 canonical hashes/155 domain inputs/five controls. Existing proofs and native Linux
+scope remain required, with focused Windows/macOS evidence separate.

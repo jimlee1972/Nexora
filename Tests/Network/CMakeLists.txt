@@ -304,6 +304,28 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT CMAKE_CROSSCOMPILING)
   set_tests_properties(network.floating_replication network.floating_replication_limits network.floating_replication_wire_process
     network.floating_replication_udp network.floating_replication_dtls network.floating_replication_udp_process network.floating_replication_dtls_process
     PROPERTIES TIMEOUT 50 SKIP_RETURN_CODE 77)
+  add_executable(NexoraFloatingQuantizedTests FloatingQuantizedTests.cpp)
+  target_link_libraries(NexoraFloatingQuantizedTests PRIVATE Nexora::Network)
+  nexora_apply_defaults(NexoraFloatingQuantizedTests)
+  add_test(NAME network.floating_quantized COMMAND NexoraFloatingQuantizedTests model)
+  add_test(NAME network.floating_quantized_limits COMMAND NexoraFloatingQuantizedTests limits)
+  add_test(NAME network.floating_quantized_wire_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/FloatingQuantizedWireProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraFloatingQuantizedTests>")
+  add_executable(NexoraFloatingQuantizedNativeTests FloatingQuantizedNativeTests.cpp)
+  target_link_libraries(NexoraFloatingQuantizedNativeTests PRIVATE Nexora::Network)
+  nexora_apply_defaults(NexoraFloatingQuantizedNativeTests)
+  add_test(NAME network.floating_quantized_udp COMMAND NexoraFloatingQuantizedNativeTests udp)
+  add_test(NAME network.floating_quantized_dtls COMMAND NexoraFloatingQuantizedNativeTests dtls)
+  add_test(NAME network.floating_quantized_udp_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/FloatingQuantizedProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraFloatingQuantizedNativeTests>")
+  add_test(NAME network.floating_quantized_dtls_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/FloatingQuantizedProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraFloatingQuantizedNativeTests>" --secure)
+  set_tests_properties(network.floating_quantized network.floating_quantized_limits network.floating_quantized_wire_process
+    network.floating_quantized_udp network.floating_quantized_dtls network.floating_quantized_udp_process network.floating_quantized_dtls_process
+    PROPERTIES TIMEOUT 50 SKIP_RETURN_CODE 77)
 endif()
 add_executable(NexoraReliableEntityEventTests ReliableEntityEventTests.cpp)
 target_link_libraries(NexoraReliableEntityEventTests PRIVATE Nexora::Network)
