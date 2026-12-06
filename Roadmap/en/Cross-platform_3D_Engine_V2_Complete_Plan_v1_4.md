@@ -8544,3 +8544,22 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > stripping/no-reverse unchanged; native Linux fixture scope, focused Windows/macOS separate. No
 > dependencies/C ABI/PRSN/World effects. Host owns auth/effects/IO; broader types-attributes/PredictionState/
 > RPC/non-Linux/physical/production/full replication open.
+
+> **Reliable RPC method dispatch — cloud acceptance pending:**
+> RpcDispatchStream copies immutable bounded1..64 methods/roles/direction/owner requirement/nonzero
+> typed argument-contract/schema; <=1024 total fields, names<=64. Canonical FNV registry/owning call
+> stamp fences contracts and argument limits, not auth/negotiation; local role/pending resource caps
+> excluded. Existing NRE1/PRSN/NRC1 carry fixed RPC1schema method/registry/nested current argument PRSN,
+> explicit host Take/typed decode/current generation-ownership/effects/Commit. Source and receive
+> stage before existing reliable admission, no-throw publish; refusal/exception/ACK pressure retains
+> complete state for retry without repeated effects. Noalloc structural/direction/ownership/registry
+> preflight, owning params across reset, independent ACK progress while call untaken; fresh coordinated
+> epoch required on reconnect/dispatcher-registry replacement. No callbacks/IO/workers/World writes.
+> [Validation](../../Tests/Network/rpc-dispatch-validation.md) awaits manual evidence:512 duplex handled
+> calls/actual Clang Boolean-UTF8 args, independent registry/schema goldens,64methods/1024fields/bounds/
+> noalloc/four allocation paths/strong state/ACK retry/terminal fences,768 independent Python nested
+> RPC/FNV/PRSN/NRE1/NRC1 rows, UDP/DTLS/two OS peers/owner denial-retry/complete typed params/commit-reset
+> barriers/old epochs/loss-pressure-MTU. Seven cases/all4Linux,1310 executions(1056 regular+254 focused),
+> 383 canonical hashes/188 inputs/five controls. Network14 Core-only/no-reverse/stripping unchanged;
+> no modules/dependencies/C ABI/old-wire changes. Full method-function codegen/request-reply/
+> unreliable-timeout/rate-hosting/non-Linux/physical/production/fullRPC-replication remain open.

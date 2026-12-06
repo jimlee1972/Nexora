@@ -3,6 +3,7 @@
 #include "Nexora/Network/EntityViewStream.h"
 #include "Nexora/Network/PeerEntityViewStream.h"
 #include "Nexora/Network/ReliableEntityEvents.h"
+#include "Nexora/Network/RpcDispatch.h"
 #include <algorithm>
 #include <array>
 #include <stdexcept>
@@ -1039,4 +1040,347 @@ std::size_t ReliableEntityEventStream::ReceiveBytes() const noexcept {
 bool ReliableEntityEventStream::HasEvent() const noexcept {
   return implementation_->event.has_value();
 }
+} // namespace nexora::network
+
+namespace nexora::network {
+const ReplicationSchema &RpcEnvelopeSchema() {
+  static const ReplicationSchema schema{
+      0x31435052,
+      1,
+      {{1, WireType::Unsigned, FieldCompatibility::Required, {}, "method"},
+       {2, WireType::Unsigned, FieldCompatibility::Required, {}, "registry"},
+       {3, WireType::Bytes, FieldCompatibility::Required, {}, "arguments"}}};
+  return schema;
+}
+namespace {
+RpcOptions CheckedRpcOptions(const ReliableMessageChannel &channel, RpcRole role, RpcOptions o) {
+  if ((role != RpcRole::Client && role != RpcRole::Server) || o.maximum_wire_bytes < 125 ||
+      o.maximum_wire_bytes > 65536 || o.maximum_wire_bytes > channel.MaximumMessageBytes() ||
+      o.maximum_argument_bytes < 28 || o.maximum_argument_bytes > o.maximum_wire_bytes - 97 ||
+      !o.maximum_argument_fields || o.maximum_argument_fields > 256 || !o.maximum_pending_calls ||
+      o.maximum_pending_calls > 8 || o.maximum_pending_bytes < o.maximum_wire_bytes ||
+      o.maximum_pending_bytes > 524288)
+    throw std::invalid_argument("invalid RPC role/options/channel capacity");
+  return o;
+}
+std::vector<RpcMethod> CheckedRpcMethods(std::span<const RpcMethod> methods, std::size_t fields) {
+  if (methods.empty() || methods.size() > 64)
+    throw std::invalid_argument("invalid RPC method count");
+  std::array<const RpcMethod *, 64> sorted{};
+  std::size_t total = 0;
+  for (std::size_t n = 0; n < methods.size(); ++n) {
+    const auto &method = methods[n];
+    if (!method.id || !method.argument_contract ||
+        method.direction < RpcDirection::ClientToServer || method.direction > RpcDirection::Both ||
+        !method.arguments.IsValid() || method.arguments.Fields().size() > fields ||
+        method.arguments.Fields().size() > 1024 - total)
+      throw std::invalid_argument("invalid RPC method/schema/registry capacity");
+    total += method.arguments.Fields().size();
+    for (const auto &field : method.arguments.Fields())
+      if (field.name.size() > 64 || field.wire_type < WireType::Unsigned ||
+          field.wire_type > WireType::Bytes || field.compatibility > FieldCompatibility::Required)
+        throw std::invalid_argument("invalid RPC argument field");
+    sorted[n] = &method;
+  }
+  std::sort(sorted.begin(), sorted.begin() + methods.size(),
+            [](const auto *a, const auto *b) { return a->id < b->id; });
+  for (std::size_t n = 1; n < methods.size(); ++n)
+    if (sorted[n - 1]->id == sorted[n]->id)
+      throw std::invalid_argument("duplicate RPC method");
+  std::vector<RpcMethod> owned;
+  owned.reserve(methods.size());
+  for (std::size_t n = 0; n < methods.size(); ++n)
+    owned.push_back(*sorted[n]);
+  return owned;
+}
+std::uint64_t RpcRegistryHash(std::span<const RpcMethod> methods, const RpcOptions &o) noexcept {
+  std::uint64_t hash = 14695981039346656037ULL;
+  auto append = [&](std::uint64_t value, unsigned bytes) {
+    for (unsigned n = 0; n < bytes; ++n) {
+      hash ^= (value >> (8 * n)) & 255U;
+      hash *= 1099511628211ULL;
+    }
+  };
+  append(0x31435052, 4);
+  append(1, 2);
+  append(o.maximum_argument_bytes, 4);
+  append(o.maximum_argument_fields, 2);
+  append(methods.size(), 2);
+  for (const auto &method : methods) {
+    append(method.id, 2);
+    append(static_cast<unsigned>(method.direction), 1);
+    append(method.requires_ownership ? 1U : 0U, 1);
+    append(method.argument_contract, 8);
+    append(method.arguments.ID(), 4);
+    append(method.arguments.Version(), 2);
+    append(method.arguments.Hash(), 8);
+  }
+  return hash;
+}
+bool RpcAllowed(RpcDirection direction, RpcRole sender) noexcept {
+  return direction == RpcDirection::Both ||
+         (sender == RpcRole::Client && direction == RpcDirection::ClientToServer) ||
+         (sender == RpcRole::Server && direction == RpcDirection::ServerToClient);
+}
+RpcConsumeResult RpcResult(EntityEventConsumeResult r) noexcept {
+  switch (r) {
+  case EntityEventConsumeResult::EventReady:
+    return RpcConsumeResult::CallReady;
+  case EntityEventConsumeResult::Acknowledged:
+    return RpcConsumeResult::Acknowledged;
+  case EntityEventConsumeResult::IgnoredAcknowledgement:
+    return RpcConsumeResult::IgnoredAcknowledgement;
+  case EntityEventConsumeResult::StaleEvent:
+    return RpcConsumeResult::StaleCall;
+  case EntityEventConsumeResult::Backpressure:
+    return RpcConsumeResult::Backpressure;
+  case EntityEventConsumeResult::Malformed:
+    return RpcConsumeResult::Malformed;
+  case EntityEventConsumeResult::PayloadRejected:
+    return RpcConsumeResult::ArgumentsRejected;
+  case EntityEventConsumeResult::EpochMismatch:
+    return RpcConsumeResult::EpochMismatch;
+  }
+  return RpcConsumeResult::Malformed;
+}
+SnapshotField RpcUnsigned(std::uint16_t id, std::uint64_t value) {
+  SnapshotField field{id, WireType::Unsigned, std::vector<std::byte>(8)};
+  EventPut(field.payload, 0, value, 8);
+  return field;
+}
+struct RpcEnvelope final {
+  std::uint16_t method{};
+  std::uint64_t registry{};
+  std::span<const std::byte> arguments;
+};
+bool RpcEnvelopeBytes(std::span<const std::byte> bytes, std::uint64_t id,
+                      const ReplicationSchema &schema, RpcEnvelope &out) noexcept {
+  if (bytes.size() < 93 || EventGet(bytes, 0, 4) != 0x4e535250 ||
+      EventGet(bytes, 4, 4) != schema.ID() || EventGet(bytes, 8, 2) != schema.Version() ||
+      EventGet(bytes, 10, 8) != schema.Hash() || EventGet(bytes, 18, 8) != id ||
+      EventGet(bytes, 26, 2) != 3)
+    return false;
+  // Canonical fixed TLVs1/2 each have an8-byte unsigned payload; TLV3 contains nested PRSN.
+  for (std::size_t n = 0; n < 2; ++n) {
+    const auto at = 28 + 15 * n;
+    if (EventGet(bytes, at, 2) != n + 1 || EventGet(bytes, at + 2, 1) != 1 ||
+        EventGet(bytes, at + 3, 4) != 8)
+      return false;
+  }
+  const auto method = EventGet(bytes, 35, 8);
+  if (!method || method > 65535 || EventGet(bytes, 58, 2) != 3 || EventGet(bytes, 60, 1) != 3 ||
+      EventGet(bytes, 61, 4) != bytes.size() - 65)
+    return false;
+  out = {static_cast<std::uint16_t>(method), EventGet(bytes, 50, 8), bytes.subspan(65)};
+  return true;
+}
+bool RpcArgumentBytes(const ReplicationSchema &schema, std::span<const std::byte> bytes,
+                      std::uint64_t id, const RpcOptions &o) noexcept {
+  if (bytes.size() < 28 || bytes.size() > o.maximum_argument_bytes ||
+      EventGet(bytes, 0, 4) != 0x4e535250 || EventGet(bytes, 4, 4) != schema.ID() ||
+      EventGet(bytes, 8, 2) != schema.Version() || EventGet(bytes, 10, 8) != schema.Hash() ||
+      EventGet(bytes, 18, 8) != id || EventGet(bytes, 26, 2) > o.maximum_argument_fields)
+    return false;
+  const auto declared = EventGet(bytes, 26, 2);
+  std::array<std::uint16_t, 256> ids{};
+  std::size_t count = 0, at = 28;
+  std::uint16_t previous = 0;
+  while (at < bytes.size()) {
+    if (bytes.size() - at < 7 || count >= declared)
+      return false;
+    const auto field_id = EventGet(bytes, at, 2), type = EventGet(bytes, at + 2, 1),
+               length = EventGet(bytes, at + 3, 4);
+    if (!field_id || field_id <= previous || type < 1 || type > 3)
+      return false;
+    const auto *field = schema.Find(static_cast<std::uint16_t>(field_id));
+    if (field && static_cast<unsigned>(field->wire_type) != type)
+      return false;
+    previous = static_cast<std::uint16_t>(field_id);
+    ids[count++] = previous;
+    at += 7;
+    if (length > bytes.size() - at)
+      return false;
+    at += static_cast<std::size_t>(length);
+  }
+  if (count != declared)
+    return false;
+  for (const auto &field : schema.Fields())
+    if (field.compatibility == FieldCompatibility::Required &&
+        !std::binary_search(ids.begin(), ids.begin() + count, field.id))
+      return false;
+  return true;
+}
+} // namespace
+struct RpcDispatchStream::Implementation final {
+  ReliableMessageChannel &channel;
+  const RpcRole role;
+  const RpcOptions options;
+  const std::vector<RpcMethod> methods;
+  const std::uint64_t registry;
+  ReliableEntityEventStream events;
+  std::optional<RpcCall> call;
+  Implementation(ReliableMessageChannel &c, RpcRole r, RpcOptions o, std::vector<RpcMethod> m)
+      : channel(c), role(r), options(o), methods(std::move(m)),
+        registry(RpcRegistryHash(methods, o)),
+        events(c, RpcEnvelopeSchema(),
+               {o.maximum_wire_bytes, 3, o.maximum_pending_calls, o.maximum_pending_bytes}) {}
+};
+RpcDispatchStream::RpcDispatchStream(ReliableMessageChannel &channel, RpcRole role,
+                                     std::span<const RpcMethod> methods, RpcOptions options) {
+  const auto checked = CheckedRpcOptions(channel, role, options);
+  auto owned = CheckedRpcMethods(methods, checked.maximum_argument_fields);
+  implementation_ = std::make_unique<Implementation>(channel, role, checked, std::move(owned));
+}
+RpcDispatchStream::~RpcDispatchStream() = default;
+RpcSubmitResult RpcDispatchStream::Submit(const RpcCall &call) {
+  auto &s = *implementation_;
+  if (call.epoch != s.events.Epoch() || s.channel.Epoch() != s.events.Epoch())
+    return RpcSubmitResult::EpochMismatch;
+  if (call.registry != s.registry)
+    return RpcSubmitResult::WrongRegistry;
+  const auto *method = FindMethod(call.method);
+  if (!method)
+    return RpcSubmitResult::UnknownMethod;
+  if (!RpcAllowed(method->direction, s.role))
+    return RpcSubmitResult::DirectionDenied;
+  std::size_t charge{};
+  if (!call.id || call.id <= s.events.LastSubmitted() || !call.target.IsValid() ||
+      call.arguments.id != call.id ||
+      !Bounded(call.arguments, s.options.maximum_argument_fields, s.options.maximum_argument_bytes,
+               charge) ||
+      !ValidEventFields(method->arguments, call.arguments))
+    return RpcSubmitResult::InvalidCall;
+  if (s.events.PendingEvents() >= s.options.maximum_pending_calls ||
+      charge + 97 > s.options.maximum_pending_bytes - s.events.TransmitBytes())
+    return RpcSubmitResult::Backpressure;
+  auto arguments = EncodeSnapshot(method->arguments, call.arguments);
+  if (arguments.empty() || arguments.size() != charge)
+    return RpcSubmitResult::InvalidCall;
+  Snapshot envelope{call.id, {}, {}};
+  envelope.fields.reserve(3);
+  envelope.fields.push_back(RpcUnsigned(1, call.method));
+  envelope.fields.push_back(RpcUnsigned(2, s.registry));
+  envelope.fields.push_back({3, WireType::Bytes, std::move(arguments)});
+  const ReliableEntityEvent event{call.epoch, call.id, call.target, std::move(envelope)};
+  const auto result = s.events.Submit(event);
+  if (result == EntityEventSubmitResult::Accepted)
+    return RpcSubmitResult::Accepted;
+  if (result == EntityEventSubmitResult::Backpressure)
+    return RpcSubmitResult::Backpressure;
+  if (result == EntityEventSubmitResult::EpochMismatch)
+    return RpcSubmitResult::EpochMismatch;
+  return RpcSubmitResult::InvalidCall;
+}
+RpcConsumeResult RpcDispatchStream::Consume(const ReliableMessage &message, bool owns) {
+  auto &s = *implementation_;
+  if (message.epoch != s.events.Epoch() || s.channel.Epoch() != s.events.Epoch())
+    return RpcConsumeResult::EpochMismatch;
+  if (!message.id)
+    return RpcConsumeResult::Malformed;
+  const std::span<const std::byte> bytes(message.bytes);
+  if (!Magic(bytes, EventMagic))
+    return RpcResult(s.events.Consume(message));
+  if (bytes.size() < 60 || bytes.size() > s.options.maximum_wire_bytes ||
+      EventGet(bytes, 28, 4) != bytes.size() - 32 || !EventGet(bytes, 12, 8))
+    return RpcConsumeResult::Malformed;
+  if (EventGet(bytes, 4, 8) != s.events.Epoch())
+    return RpcConsumeResult::EpochMismatch;
+  const auto id = EventGet(bytes, 12, 8);
+  const NetworkEntityID target{static_cast<std::uint32_t>(EventGet(bytes, 20, 4)),
+                               static_cast<std::uint32_t>(EventGet(bytes, 24, 4))};
+  if (!target.IsValid())
+    return RpcConsumeResult::Malformed;
+  if (id <= s.events.LastReceived() || s.events.PendingCommit())
+    return RpcResult(s.events.Consume(message));
+  RpcEnvelope envelope;
+  if (!RpcEnvelopeBytes(bytes.subspan(32), id, RpcEnvelopeSchema(), envelope))
+    return RpcConsumeResult::Malformed;
+  if (envelope.registry != s.registry)
+    return RpcConsumeResult::WrongRegistry;
+  const auto *method = FindMethod(envelope.method);
+  if (!method)
+    return RpcConsumeResult::UnknownMethod;
+  const auto remote = s.role == RpcRole::Client ? RpcRole::Server : RpcRole::Client;
+  if (!RpcAllowed(method->direction, remote))
+    return RpcConsumeResult::DirectionDenied;
+  if (method->requires_ownership && !owns)
+    return RpcConsumeResult::OwnershipDenied;
+  if (!RpcArgumentBytes(method->arguments, envelope.arguments, id, s.options))
+    return RpcConsumeResult::ArgumentsRejected;
+  Snapshot arguments;
+  if (DecodeSnapshot(method->arguments, envelope.arguments, arguments) != SnapshotError::None ||
+      arguments.id != id)
+    return RpcConsumeResult::ArgumentsRejected;
+  RpcCall staged{s.events.Epoch(), id, s.registry, envelope.method, target, std::move(arguments)};
+  const auto result = s.events.Consume(message);
+  if (result != EntityEventConsumeResult::EventReady)
+    return RpcResult(result);
+  // Reliable admission is the last fallible operation. The wrapper owns the decoded arguments;
+  // discard the outer event without exposing an early host Commit before TakeCall below.
+  static_assert(std::is_nothrow_move_constructible_v<RpcCall> &&
+                std::is_nothrow_assignable_v<std::optional<RpcCall> &, RpcCall &&>);
+  (void)s.events.TakeEvent();
+  s.call = std::move(staged);
+  return RpcConsumeResult::CallReady;
+}
+std::optional<RpcCall> RpcDispatchStream::TakeCall() noexcept {
+  auto &s = *implementation_;
+  auto call = std::move(s.call);
+  s.call.reset();
+  return call;
+}
+EntityEventCommitResult RpcDispatchStream::Commit(std::uint64_t epoch, std::uint64_t id) {
+  auto &s = *implementation_;
+  if (epoch != s.events.Epoch() || s.channel.Epoch() != s.events.Epoch())
+    return EntityEventCommitResult::EpochMismatch;
+  if (s.call)
+    return EntityEventCommitResult::InvalidState;
+  return s.events.Commit(epoch, id);
+}
+bool RpcDispatchStream::Reset(std::uint64_t epoch) noexcept {
+  auto &s = *implementation_;
+  if (!s.events.Reset(epoch))
+    return false;
+  s.call.reset();
+  return true;
+}
+RpcRole RpcDispatchStream::Role() const noexcept { return implementation_->role; }
+std::uint64_t RpcDispatchStream::RegistryHash() const noexcept { return implementation_->registry; }
+std::span<const RpcMethod> RpcDispatchStream::Methods() const noexcept {
+  return implementation_->methods;
+}
+const RpcMethod *RpcDispatchStream::FindMethod(std::uint16_t id) const noexcept {
+  const auto &methods = implementation_->methods;
+  const auto found =
+      std::lower_bound(methods.begin(), methods.end(), id,
+                       [](const auto &method, auto value) { return method.id < value; });
+  return found != methods.end() && found->id == id ? &*found : nullptr;
+}
+const RpcOptions &RpcDispatchStream::Options() const noexcept { return implementation_->options; }
+std::uint64_t RpcDispatchStream::Epoch() const noexcept { return implementation_->events.Epoch(); }
+std::uint64_t RpcDispatchStream::LastSubmitted() const noexcept {
+  return implementation_->events.LastSubmitted();
+}
+std::uint64_t RpcDispatchStream::LastReceived() const noexcept {
+  return implementation_->events.LastReceived();
+}
+std::uint64_t RpcDispatchStream::LastCommitted() const noexcept {
+  return implementation_->events.LastCommitted();
+}
+std::uint64_t RpcDispatchStream::LastAcknowledged() const noexcept {
+  return implementation_->events.LastAcknowledged();
+}
+std::uint64_t RpcDispatchStream::PendingCommit() const noexcept {
+  return implementation_->events.PendingCommit();
+}
+std::size_t RpcDispatchStream::PendingCalls() const noexcept {
+  return implementation_->events.PendingEvents();
+}
+std::size_t RpcDispatchStream::TransmitBytes() const noexcept {
+  return implementation_->events.TransmitBytes();
+}
+std::size_t RpcDispatchStream::ReceiveBytes() const noexcept {
+  return implementation_->events.ReceiveBytes();
+}
+bool RpcDispatchStream::HasCall() const noexcept { return implementation_->call.has_value(); }
 } // namespace nexora::network

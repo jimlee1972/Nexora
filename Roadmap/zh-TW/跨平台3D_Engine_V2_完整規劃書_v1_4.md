@@ -8344,3 +8344,19 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 標頭／反射身分符合來源／JUnit／產物，不宣稱完整toolchain鎖定。Network14來源Core-only／八項剝除／
 > 無反向相依不變，參考測試僅原生Linux，Windows／macOS Focused分開。無新增相依／C ABI／PRSN／World
 > 效果，主機負責認證效果IO；完整型別屬性／PredictionState／RPC／非Linux／實機／正式環境／完整複製仍開放。
+
+> **可靠RPC方法派送 — 待雲端驗收：**
+> RpcDispatchStream複製不可變且有界1..64方法／角色方向／擁有權需求／非零型別參數契約與Schema，
+> 總欄位<=1024、名稱<=64。標準FNV Registry與自有呼叫戳記防止契約及參數額度不一致，非認證或協商，
+> 不含本機角色及待處理資源上限。既有NRE1／PRSN／NRC1承載固定RPC1Schema的方法／Registry／巢狀
+> 目前參數PRSN，明確由主機取出、型別解碼、重新確認目前世代擁有權、處理效果並Commit。來源與接收先
+> 暫存再進入既有可靠接受閘門，無例外發布；拒絕／配置失敗／ACK壓力完整保留狀態重試而不重做效果。
+> 無配置結構、方向、擁有權與Registry預檢，參數自有跨重設，未取呼叫時ACK仍可前進；重連／更換
+> Dispatcher或Registry須協調新Epoch。無自動回呼／IO／工作者／World寫入。
+> [驗證](../../Tests/Network/rpc-dispatch-validation.md)待手動證據：512次雙向處理／實際Clang Boolean與
+> UTF8參數、獨立Registry／Schema參考、64方法／1024欄位／額度／無配置／四項配置回滾／ACK重試／
+> 終值識別、768筆獨立Python巢狀RPC／FNV／PRSN／NRE1／NRC1、UDP／DTLS／兩OS程序／擁有權拒絕
+> 原樣重試／完整型別參數／提交重設屏障／舊Epoch／遺失壓力MTU。七案例／四組Linux，1310次
+> （1056一般＋254Focused），383標準雜湊／188項輸入／五項控制。Network14來源Core-only／無反向相依／
+> 剝除不變，無新增模組相依／C ABI／舊wire。完整方法函式Codegen／請求回覆／不可靠與逾時／速率
+> Hosting／非Linux／實機／正式環境／完整RPC複製仍開放。
