@@ -3636,3 +3636,18 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > separate; wires/dependencies unchanged. Host owns Interest/authentication/IO/clocks/World commit.
 > Global tick/byte scheduling/large-world capture/single-port hosting/codegen/reliable events/World
 > hosting/physical/production/full replication remain open.
+
+> **Shared-port fair entity view fanout — cloud acceptance pending:**
+> Existing router + two independent UDP/DTLS/Connection/RMC/peer policy owners now compose with
+> explicit fair fanout over one physical server port. Four new native/three-process cases retain
+> paused-peer fairness, frozen actual-ACK retry, independent private/initial/quantized/30KiB sparse
+> references and per-link loss/queue pressure/MTU. Closing one route requires a fresh surviving-peer
+> request/reply; parent close retires all queues. Fresh per-link stdin PSKs and bounded execution.
+> [Validation](../../Tests/Network/routed-fanout-validation.md) awaits manual cloud evidence.
+>1100 expected executions(846 regular+254 focused),328 canonical hashes/126 domain inputs/five
+> controls. No new API/dependencies/wire; physical/production/full replication and automatic hosting
+> remain open. Host owns explicit admission/session/IO/clock/source/World publication.
+> Receive deferral also drains older completed owning messages before newly ready sources after
+> release; a deterministic actual loopback/RMC two-source regression retains complete value/order
+> oracles. The initial diagnostic Action47596927105 failed one original unshared UDP case; none of
+> that run is accepted as final evidence. Full current-source cloud validation remains pending.

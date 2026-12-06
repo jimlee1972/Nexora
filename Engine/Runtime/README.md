@@ -1717,3 +1717,31 @@ unchanged30KiB sparse exclusion, real queue pressure/loss/MTU and fresh per-link
 Eight14-source/stripping/no-reverse graphs per profile; ten ZIPs and326 canonical hashes(124 fanout
 inputs), five controls and OpenSSL identities independently checked in the
 [source-bound receipt](../../Tests/Hardening/entity-view-fanout-native-acceptance-2026-12-06.json). Focused Windows/macOS scopes remain separate. Global scheduling/World hosting/physical/production/full replication remain open.
+
+## Shared-port fair entity view fanout
+
+The explicit host composition connects [DatagramRouter](../Network/README.md#shared-port-datagram-routing)
+to two independent UDP/DTLS transports, Connections, reliable channels and per-viewer policy streams,
+then drives `EntityViewFanout`. The router owns the one physical bound server socket; host admits
+both numeric client endpoints, pumps the router before advancing peer clocks and supplies independent
+PSKs for DTLS. Distinct per-peer ACKs, queues, policies and source lifetimes remain authoritative.
+No implicit listener, automatic admission, authentication change, shared ACK, World mutation or new
+wire/C ABI/module dependency is introduced. Existing caller-serialized lifetime rules apply.
+
+Four extra cases retain the original unshared host cases. They pause one receiver's decode/ACK,
+prove the other completes first on the same server port, then retry the frozen source against the
+released actual ACK. Complete independent private/initial/quantized and30KiB sparse references,
+per-link loss/queue pressure/MTU and three OS peers with fresh per-link stdin PSKs remain required.
+After full fanout, closing the first child must leave exactly one live route and the physical port;
+the second completes a new actual request/reply. Parent close invalidates that remaining child and
+retires all packet/payload counters. Host owns endpoint/session/IO/clock and source publication.
+[Shared-port fanout validation](../../Tests/Network/routed-fanout-validation.md) awaits
+manual cloud acceptance. Automatic listener/cookie/key/PKI/NAT/discovery/migration, large-world
+capture/global scheduling/codegen/reliable events/World hosting/physical/production/full replication
+remain open. This validates explicit composition of existing production owners, not a new host API.
+
+The receive fixture drains older completed owning messages before applying newly ready messages
+when a release control overtakes not-yet-queued fragments. A deterministic actual loopback/RMC
+regression stages full source0, holds it, releases, then supplies source1 before a separate drain;
+both complete independent references and source order must pass. No sleep-based ordering assumption
+or weakened value oracle is used. This check precedes every native and process server sequence.
