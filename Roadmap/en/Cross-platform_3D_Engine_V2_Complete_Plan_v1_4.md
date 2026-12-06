@@ -8597,17 +8597,29 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > No local configure/compiler/codegen/native execution. Full function AST/attributes/automatic effect
 > binding/requestreply/unreliable-timeout/rate hosting/nonLinux/physical/production/full RPC-replication open.
 
-> **Fair reliable RPC fanout — cloud acceptance pending:**
-> RpcFanout copies bounded frozen per-peer calls after noalloc whole-batch preflight, then performs
-> one round-robin Submit per explicit Pump. Unique borrowed peers/opaque tags, monotonic cycle,
-> finite Backpressure retries/terminal refusals, held owning scalar event/noalloc Take, strong staged
-> Begin/Submit failure and Cancel retaining held metadata/cycle/admitted work. Exact per-peer remote
-> ACK remains authoritative; no callbacks/IO/auth/ownership/effects/Commit implicit. Host owns lifetimes/
-> live target checks/routing/typed handling; Network14 Core-only/eight stripping/no-reverse unchanged.
-> [Validation](../../Tests/Network/rpc-fanout-validation.md) requires1366 executions(1112regular+
-> 254focused),395 canonical hashes/200 inputs/five controls:512actual typed calls,64offers4MiB/
-> exact charge/finite attempts/allocations/cancel/epoch/768independent batch-ledger/full acceptedwire-
-> ACK scenarios, actual single-port UDP-DTLS/two clients/three OS peers/paused-peer fairness/frozen
-> retry/typed params/explicit commit/default-owner denial-trusted survivor RPC/child-parent closure/
-> loss-pressure-MTU/private stdin PSKs/deferred order. No local configure/compiler/codegen/native
-> execution; full global hosting/functionAST/requestreply/nonLinux/physical/production/full RPC open.
+> **✅ Fair reliable RPC fanout — four Linux profiles accepted:**
+> RpcFanout owns bounded frozen per-peer calls after noalloc whole-batch preflight and staged copy,
+> one round-robin Submit per explicit Pump/finite Backpressure-only retry/terminal refusal. Unique
+> borrowed streams/opaque tags, monotonic cycle, held owning scalar event/noalloc Take, strong Begin/
+> Submit exception state; Cancel retains held metadata/cycle/admitted peer work. Exact remote ACK
+> remains per-peer, no callbacks/IO/auth/typed handling/live generation-ownership/effects/Commit
+> implicit; host owns lifetimes. [Validation](../../Tests/Network/rpc-fanout-validation.md) at
+> `226ccb4b` passed1366 required executions in [manual Action 47634685559](https://github.com/jimlee1972/Nexora/actions/runs/47634685559)
+> (1112regular+254focused), zero selected skips/failures/errors. All4Linux actual typed blocked-peer
+> fairness/other peer complete before frozen retry/exact actual ACK/input mutation/512additional
+> full typed calls in256cycles/held events/noalloc Take/epoch fence,64offers4MiB/exact charges/finite
+> attempts/cancel/terminal refusals/both allocation paths-whole state retry/terminal IDs passed.
+> Separate compiled process matched768 independent Python batch scheduling-charge-attempt-cancel-
+> metadata ledgers/full u64 identities/FNV registry-schema/full accepted nested PRSN-NRE1-NRC1+ACK.
+> Actual single server port/UDP-DTLS/two clients/three OS peers passed explicit admission-routerpump/
+> full independent registry-method-epochID-target-params/actual generated typed decode/paused first
+> decode-ACK/other peer completion/frozen exact-ACK retry/explicit host effects-Commit. After4 outbound
+> calls handled/remotely ACKed, close child0 then fresh actual C2S RPC/default ownership denial-
+> trusted retry/typed effects-Commit-exact ACK on survivor, parent close retires remaining child/
+> queues; loss-pressure-MTU/private per-link stdin PSKs and deterministic earlier-held versus newer
+> ready message order passed. Ten ZIP/source/recipe/jobs/JUnit/logs/SDK/retained-new proofs/shared
+> actual Clang identities and395 canonical hashes(200inputs)/five controls verified in the
+> [receipt](../../Tests/Hardening/rpc-fanout-native-acceptance-2026-12-06.json). Network14 Core-only/eight stripping/no-reverse/dependencies/C ABI/oldwire
+> unchanged. No local configure/compiler/codegen/native execution; native fixtures Linux only,
+> focused Windows/macOS separate. Full global hosting/function AST/attributes/requestreply/nonLinux/
+> physical/production/full RPC-replication and parent remain open.

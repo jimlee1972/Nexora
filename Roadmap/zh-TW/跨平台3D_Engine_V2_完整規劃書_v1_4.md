@@ -8386,14 +8386,23 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 無本機Configure／編譯／Codegen／原生執行。完整函式AST標記探索／自動效果綁定／請求回覆／不可靠
 > 逾時／速率Hosting／非Linux／實機／正式環境／完整RPC複製仍開放。
 
-> **可靠RPC公平扇出 — 待雲端驗收：**
-> RpcFanout先無配置完整預檢再擁有各連線固定呼叫，每次明確Pump最多輪替嘗試一個Submit；唯一借用
-> Peer／不具認證意義的主機標籤、遞增Cycle、有界壅塞重試／終止拒絕、自有純量事件／無配置Take、
-> Begin及Submit配置失敗完整回滾、Cancel保留已發布事件及Cycle與已接受工作。遠端ACK仍各Peer獨立，
-> 無隱含回呼IO認證擁有權效果Commit，主機負責生命週期／目前世代／路由／型別處理；Network14來源
-> Core-only八剝除無反向相依不變。[驗證](../../Tests/Network/rpc-fanout-validation.md)須1366次（1112一般
-> ＋254Focused）、395標準雜湊／200輸入／五控制：512次真實型別處理、64Offer與4MiB額度／精確位元組
-> ／有界次數／配置回滾取消Epoch、768組獨立批次排程額度帳本與完整接受封包ACK，及實際單埠UDP與
-> DTLS兩客戶端三OS程序／暫停Peer公平性／固定原始資料重試／完整型別參數／明確Commit／子連線關閉
-> 後新RPC的預設擁有權拒絕原樣重試／父關閉／遺失壓力MTU／私有stdin PSK／接收順序。無本機Configure
-> 編譯Codegen原生執行；完整全域Hosting／函式AST／請求回覆／非Linux／實機／正式環境／完整RPC仍開放。
+> **✅ 可靠RPC公平扇出 — 四組Linux已驗收：**
+> RpcFanout完整無配置預檢再暫存複製各Peer固定呼叫，每次明確Pump最多輪替Submit一次，只對壅塞
+> 有界重試／其餘終止；唯一借用Peer與不具認證意義標籤、遞增Cycle、自有純量事件／無配置Take、
+> Begin及Submit例外完整狀態、Cancel保留已發布事件Cycle與已接受Peer工作。遠端ACK仍各Peer獨立，
+> 無隱含回呼IO認證型別／目前世代擁有權／效果Commit，主機負責生命週期。
+> [驗證](../../Tests/Network/rpc-fanout-validation.md)於 `226ccb4b` 手動
+> [Action 47634685559](https://github.com/jimlee1972/Nexora/actions/runs/47634685559) 通過1366次必要執行（1112一般＋254Focused），必要案例零跳過／失敗／錯誤。
+> 四組Linux實際型別壅塞Peer公平性／其他Peer先完成／固定原始資料待精確ACK重試／修改輸入不影響／
+> 256輪另512次完整型別處理／已持事件無配置Take／Epoch、64Offer與4MiB精確額度／有界次數／取消／
+> 終止拒絕／兩項配置路徑完整狀態與精確重試／終值識別通過。獨立編譯程序吻合768組Python批次排程
+> 額度次數取消事件帳本／完整u64識別／FNV Registry Schema／接受的完整巢狀PRSN NRE1 NRC1封包ACK。
+> 實際單伺服器埠UDP DTLS兩客戶端三OS程序通過明確接納及Router Pump／完整Registry方法Epoch ID
+> 目標參數／實際產生型別解碼／暫停第一Peer解碼ACK／另一Peer先完成／固定資料待精確ACK重試／
+> 明確效果Commit。四筆對外呼叫處理並實際ACK後關閉子0，剩餘子1仍完成新C2S RPC／預設擁有權拒絕
+> 原樣信任重試／型別效果Commit精確ACK，再關閉父並回收子及佇列；真實遺失壓力MTU／每連線新鮮
+> 私有stdin PSK／較早完成暫存訊息先於新就緒訊息的決定性檢查已通過。十ZIP來源配方Jobs JUnit Logs
+> SDK既有新增proof／共用實際Clang身分與395標準雜湊（200輸入）五控制已獨立核對於[收據](../../Tests/Hardening/rpc-fanout-native-acceptance-2026-12-06.json)。
+> Network14來源Core-only八剝除無反向相依／模組依賴C ABI舊格式不變，無本機Configure編譯Codegen原生
+> 執行；案例僅Linux，Windows macOS Focused分開。完整全域Hosting／函式AST標記／請求回覆／非Linux
+> ／實機／正式環境／完整RPC複製與父任務仍開放。

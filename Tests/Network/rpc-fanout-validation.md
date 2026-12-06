@@ -1,8 +1,15 @@
 # Fair reliable RPC fanout validation
 
-Status: implementation/static checks complete; manual compiled/native cloud acceptance pending.
+Status: ✅ Accepted at `226ccb4b1f5fce309d31dd807310ad5327542178` in
+[manual Action 47634685559](https://github.com/jimlee1972/Nexora/actions/runs/47634685559):1112regular+254focused=1366 required executions,
+zero selected skips/failures/errors. All4nativeLinux passed seven new cases and every retained gate.
+Ten ZIP/source/recipe/jobs/JUnit/logs/SDK/shared actual Clang identities/all retained-new proofs,
+395 canonical hashes/200 domain inputs/five source controls independently verified in the
+[source-bound receipt](../../Tests/Hardening/rpc-fanout-native-acceptance-2026-12-06.json). No local configure/compiler/codegen/native execution.
+Full global hosting/function AST/attributes/requestreply/nonLinux/physical/production/full
+RPC-replication remain open.
 
-Seven cases run in all four native Linux profiles. Expected1366 required executions:
+Seven cases run in all four native Linux profiles. Accepted1366 required executions:
 1112 regular(358 client/198 headless per link)+254 focused, zero selected skips/failures/errors.
 Network14 Core-only/eight stripping/no-reverse graphs and every exact prior proof remain required.
 Both consumers compile the existing actual Clang-generated typed RPC registry/codecs; share retained
@@ -36,7 +43,7 @@ GeneratedRpc compiler/header/reflection/source identity and exact OpenSSL SDK re
   parameters/Commit must precede newer values. No sleep-based ordering oracle or implicit callbacks.
 
 Ten ZIP/source/recipe/jobs/JUnit/logs/SDK/retained-new proofs/shared actual Clang identities,
-395 canonical hashes/200 inputs/five controls require independent verification; final documentation
+395 canonical hashes/200 inputs/five controls passed independent verification; final documentation
 requires three sequential read-only audits at its final head. No local configure/compiler/codegen/
 native execution. Full global hosting/function AST/attributes/requestreply/nonLinux/physical/
 production/full RPC-replication and parent remain open.

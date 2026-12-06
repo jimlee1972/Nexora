@@ -1680,16 +1680,35 @@ callbacks/IO/clocks/workers/current target checks/effects/Commit/remote ACK are 
 Network14 Core-only/eight source-stripping/no-reverse graphs/dependencies/C ABI/NRE1-PRSN-NRC1 remain
 unchanged. Implementation extends existing SnapshotStream.cpp.
 
-[RPC fanout validation](../../Tests/Network/rpc-fanout-validation.md) awaits manual cloud evidence:
-seven cases/all4nativeLinux,1366 required executions(1112regular+254focused),395 canonical hashes/
-200 domain inputs/five controls. Real generated typed bindings/shared compiler-SDK identities,
-blocked-peer fairness/frozen full params/exact independent ACK/512handled calls/held events/noalloc
-Take/cancel/epoch-terminal refusals/bounds64offers4MiB/exact per-call wire charges,
-both Begin/Pump allocation sweeps/strong state;768 independent batch scenarios/full scheduling-charge-
-finite-attempt-cancel ledger/accepted nested PRSN-NRE1-NRC1 bytes/ACK and actual shared-port UDP-DTLS/
-two clients/three OS peers/per-link fresh stdin PSKs/loss-pressure-MTU/paused-first decode-ACK/
-other-peer completion/frozen retry/explicit host commits/deferred receive order/child close/new actual
-survivor RPC with default ownership denial+trusted retry/parent closure required. No local configure/
-compiler/codegen/native execution. Native fixture scope Linux; focused Windows/macOS separate. Full
-global hosting/function AST/attributes/requestreply/nonLinux/physical/production/full RPC-replication
-and parent remain open.
+[RPC fanout validation](../../Tests/Network/rpc-fanout-validation.md) passed ✅1366 required executions at `226ccb4b` in
+[manual Action 47634685559](https://github.com/jimlee1972/Nexora/actions/runs/47634685559):1112 regular+254 focused, zero selected skips/failures/errors.
+All4nativeLinux compiled actual retained Clang-generated typed registry/codecs into both consumers;
+shared actual compiler/header/reflection/fixture/binding and OpenSSL SDK identities verified.
+Actual blocked-peer fairness with two uncommitted source obligations, other peer full typed handling/
+Commit/exact actual ACK before first retry, large frozen source surviving input mutation and512
+additional typed deliveries in256 cycles passed. Whole owning parameter/wire checks, independent
+peer ACKs, held owning metadata/noalloc Take and stale captured epoch refusal after host reset passed.
+All noalloc batch refusal/unique peers-tags/field bounds/structural checks/125..65536 exact charges/
+configured budget,64 actual owners/exact4MiB source copies, finite Backpressure attempts, Cancel
+preserving held event/fence/admitted work and terminal method/direction/registry/epoch refusals passed.
+Both Begin/Pump actual allocation sweeps preserve whole source/scheduler/attempt-cursor/peer/channel
+and exact retry; terminal unsigned cycle/tag and noalloc cleanup passed. Separate compiled process
+matched768 independent batch scenarios: Python round-robin/skip-done/finite-attempt/frozen charge-
+release/cancel/owning event/full unsigned ledger, separately authored FNV registry/schema/complete
+typed arguments/nested PRSN/NRE1/NRC1 accepted wire+ACK, large-empty-opaque params and actual typed
+consumers. Actual shared single server port/UDP-DTLS/two clients/three OS peers passed explicit
+numeric admission/router pumping/fresh per-link private stdin PSKs, full independent registry-method-
+epoch-ID-target-parameter bytes/actual typed decode. Paused client0 decode-ACK allows client1 complete
+first; exact frozen retry waits actual per-peer ACK, host effects/Commit explicit, complete input/raw
+fragment retained under pressure. All4 outbound calls fully handled/remotely ACKed before child0
+closure; child1 then completed a fresh actual C2S RPC/default ownership denial+trusted same-input
+retry/typed host effects-Commit/exact remote ACK before parent invalidated the remaining child and
+retired owning queues. Actual loss/queue pressure/MTU and deterministic loopback/RMC older completed
+message before newly ready message on release passed without a sleep-based value/order oracle.
+Ten ZIP/source/recipe/jobs/JUnit/logs/SDK/all retained-new proofs and395 canonical hashes(200 inputs)/
+five source controls verified in the [source-bound receipt](../../Tests/Hardening/rpc-fanout-native-acceptance-2026-12-06.json). Network14 Core-only/eight
+stripping/no-reverse/dependencies/C ABI/NRE1-PRSN-NRC1 unchanged. No local configure/compiler/codegen/
+native execution. Native fixtures Linux only; focused Windows/macOS separate. Host owns auth/routes/
+current target-generation-ownership/typed handling/effects/Commit/epochs/lifetimes/IO. No implicit
+callbacks/IO/effects/ACK or cross-peer transaction. Full global hosting/function AST/attributes/
+requestreply/nonLinux/physical/production/full RPC-replication and parent remain open.
