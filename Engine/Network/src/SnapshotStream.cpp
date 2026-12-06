@@ -1,5 +1,6 @@
 #include "Nexora/Network/SnapshotStream.h"
 #include "Nexora/Network/EntityViewStream.h"
+#include "Nexora/Network/PeerEntityViewStream.h"
 #include <algorithm>
 #include <array>
 #include <stdexcept>
@@ -431,5 +432,190 @@ bool EntityViewReplicationStream::NeedsFullSnapshot() const noexcept {
 }
 bool EntityViewReplicationStream::HasPendingView() const noexcept {
   return implementation_->pending.has_value();
+}
+namespace {
+PeerEntityViewStreamOptions CheckedPeerOptions(PeerEntityViewStreamOptions options,
+                                               ConnectionID viewer) {
+  if (!viewer)
+    throw std::invalid_argument("invalid policy viewer");
+  options.stream = CheckedViewStreamOptions(options.stream);
+  const auto maximum_charge =
+      options.stream.views.maximum_bytes + 16 + 16 * options.stream.views.maximum_entities;
+  if (options.maximum_policy_bytes < 2 * maximum_charge || options.maximum_policy_bytes > 262144)
+    throw std::invalid_argument("invalid policy metadata budget");
+  return options;
+}
+std::vector<EntityViewFieldPolicy>
+CheckedPeerPolicies(const ReplicationSchema &schema,
+                    std::span<const EntityViewFieldPolicy> policies, ConnectionID viewer,
+                    std::uint64_t epoch, EntityViewLimits limits) {
+  PeerEntityView checked;
+  if (BuildPeerEntityView(schema, {epoch, 1, {}}, {}, policies, viewer, 0, nullptr, checked, limits)
+          .error != EntityViewPolicyError::None)
+    throw std::invalid_argument("invalid complete peer field policies");
+  return {policies.begin(), policies.end()};
+}
+// Input is the complete canonical known-field output of BuildPeerEntityView. No allocation,
+// traversal outside existing64-entity/256-field/64KiB bounds or allocator/RSS accounting.
+std::size_t PeerCharge(const PeerEntityView &candidate) noexcept {
+  std::size_t charge = 16 + 40 + 16 * candidate.ownership.size();
+  for (const auto &record : candidate.view.entities) {
+    charge += 12 + 28;
+    for (const auto &field : record.fields)
+      charge += 7 + field.payload.size();
+  }
+  return charge;
+}
+} // namespace
+struct PeerEntityViewReplicationStream::Implementation final {
+  struct Retained final {
+    PeerEntityView profile;
+    std::size_t charge{};
+  };
+  static_assert(std::is_nothrow_move_constructible_v<Retained> &&
+                std::is_nothrow_move_assignable_v<Retained>);
+  PeerEntityViewStreamOptions options;
+  ReplicationSchema schema;
+  std::vector<EntityViewFieldPolicy> policies;
+  const ConnectionID viewer;
+  ReliableMessageChannel &channel;
+  EntityViewReplicationStream stream;
+  std::vector<Retained> retained;
+  std::size_t bytes{};
+  Implementation(ReliableMessageChannel &c, const ReplicationSchema &s,
+                 std::span<const EntityViewFieldPolicy> p, ConnectionID v,
+                 PeerEntityViewStreamOptions o)
+      : options(CheckedPeerOptions(o, v)), schema(CheckedViewStreamSchema(s, options.stream.views)),
+        policies(CheckedPeerPolicies(schema, p, v, c.Epoch(), options.stream.views)), viewer(v),
+        channel(c), stream(c, schema, options.stream) {
+    retained.reserve(options.stream.snapshots.maximum_transmit_snapshots);
+  }
+  const PeerEntityView *Confirmed() const noexcept {
+    const auto ack = stream.AcknowledgedBaseline();
+    const auto found = std::find_if(retained.begin(), retained.end(),
+                                    [&](const auto &r) { return r.profile.view.id == ack; });
+    return found == retained.end() ? nullptr : &found->profile;
+  }
+  void Prune(bool abandon) noexcept {
+    const auto ack = stream.AcknowledgedBaseline();
+    std::erase_if(retained, [&](const auto &record) {
+      if (abandon ? record.profile.view.id != ack : record.profile.view.id < ack) {
+        bytes -= record.charge;
+        return true;
+      }
+      return false;
+    });
+  }
+};
+PeerEntityViewReplicationStream::PeerEntityViewReplicationStream(
+    ReliableMessageChannel &channel, const ReplicationSchema &schema,
+    std::span<const EntityViewFieldPolicy> policies, ConnectionID viewer,
+    PeerEntityViewStreamOptions options)
+    : implementation_(
+          std::make_unique<Implementation>(channel, schema, policies, viewer, options)) {}
+PeerEntityViewReplicationStream::~PeerEntityViewReplicationStream() = default;
+PeerEntityViewSubmitResult
+PeerEntityViewReplicationStream::Submit(const EntityViewFrame &source,
+                                        std::span<const EntityViewOwnership> ownership) {
+  auto &state = *implementation_;
+  if (state.channel.Epoch() != state.stream.Epoch() || source.epoch != state.stream.Epoch())
+    return {SnapshotSubmitResult::EpochMismatch, {}, EntityViewError::EpochMismatch};
+  if (!source.id || source.id <= state.stream.LastSubmitted())
+    return {SnapshotSubmitResult::InvalidSnapshot,
+            {},
+            source.id ? EntityViewError::StaleFrame : EntityViewError::Malformed};
+  if (state.retained.size() >= state.options.stream.snapshots.maximum_transmit_snapshots)
+    return {SnapshotSubmitResult::Backpressure};
+  const auto ack = state.stream.AcknowledgedBaseline();
+  const auto *confirmed = state.Confirmed();
+  if (ack && !confirmed)
+    return {SnapshotSubmitResult::InvalidSnapshot, {EntityViewPolicyError::InvalidBaseline}};
+  PeerEntityView candidate;
+  const auto policy =
+      BuildPeerEntityView(state.schema, source, ownership, state.policies, state.viewer, ack,
+                          confirmed, candidate, state.options.stream.views);
+  if (policy.error != EntityViewPolicyError::None)
+    return {SnapshotSubmitResult::InvalidSnapshot, policy};
+  const auto charge = PeerCharge(candidate);
+  if (charge > state.options.maximum_policy_bytes - state.bytes)
+    return {SnapshotSubmitResult::Backpressure};
+  const auto submitted = state.stream.Submit(candidate.view);
+  if (submitted.status == SnapshotSubmitResult::Accepted) {
+    // Reserved slot and proven nonthrowing record move: backend admission cannot be followed
+    // by an allocation exception or partial policy-cache publication.
+    state.retained.push_back({std::move(candidate), charge});
+    state.bytes += charge;
+  }
+  return {submitted.status, {}, submitted.error};
+}
+SnapshotConsumeResult PeerEntityViewReplicationStream::Consume(const ReliableMessage &message) {
+  auto &state = *implementation_;
+  const auto result = state.stream.Consume(message);
+  if (result == SnapshotConsumeResult::Acknowledged)
+    state.Prune(false);
+  return result;
+}
+EntityViewPumpResult PeerEntityViewReplicationStream::PumpViews() {
+  return implementation_->stream.PumpViews();
+}
+std::optional<EntityViewStreamEvent> PeerEntityViewReplicationStream::TakeEvent() noexcept {
+  return implementation_->stream.TakeEvent();
+}
+bool PeerEntityViewReplicationStream::Reset(std::uint64_t epoch) noexcept {
+  auto &state = *implementation_;
+  if (!state.stream.Reset(epoch))
+    return false;
+  state.retained.clear();
+  state.bytes = 0;
+  return true;
+}
+bool PeerEntityViewReplicationStream::AbandonPending() noexcept {
+  auto &state = *implementation_;
+  if (!state.stream.AbandonPending())
+    return false;
+  state.Prune(true);
+  return true;
+}
+const PeerEntityView *PeerEntityViewReplicationStream::AcknowledgedView() const noexcept {
+  return implementation_->Confirmed();
+}
+ConnectionID PeerEntityViewReplicationStream::Viewer() const noexcept {
+  return implementation_->viewer;
+}
+std::size_t PeerEntityViewReplicationStream::PolicySnapshots() const noexcept {
+  return implementation_->retained.size();
+}
+std::size_t PeerEntityViewReplicationStream::PolicyBytes() const noexcept {
+  return implementation_->bytes;
+}
+const EntityViewFrame &PeerEntityViewReplicationStream::Current() const noexcept {
+  return implementation_->stream.Current();
+}
+std::size_t PeerEntityViewReplicationStream::HistoryIndices() const noexcept {
+  return implementation_->stream.HistoryIndices();
+}
+std::uint64_t PeerEntityViewReplicationStream::Epoch() const noexcept {
+  return implementation_->stream.Epoch();
+}
+std::uint64_t PeerEntityViewReplicationStream::LastSubmitted() const noexcept {
+  return implementation_->stream.LastSubmitted();
+}
+std::uint64_t PeerEntityViewReplicationStream::AcknowledgedBaseline() const noexcept {
+  return implementation_->stream.AcknowledgedBaseline();
+}
+std::size_t PeerEntityViewReplicationStream::PendingSnapshots() const noexcept {
+  return implementation_->stream.PendingSnapshots();
+}
+std::size_t PeerEntityViewReplicationStream::TransmitBytes() const noexcept {
+  return implementation_->stream.TransmitBytes();
+}
+std::size_t PeerEntityViewReplicationStream::ReceiveBytes() const noexcept {
+  return implementation_->stream.ReceiveBytes();
+}
+bool PeerEntityViewReplicationStream::NeedsFullSnapshot() const noexcept {
+  return implementation_->stream.NeedsFullSnapshot();
+}
+bool PeerEntityViewReplicationStream::HasPendingView() const noexcept {
+  return implementation_->stream.HasPendingView();
 }
 } // namespace nexora::network

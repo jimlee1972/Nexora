@@ -361,3 +361,16 @@ checked in the [source-bound receipt](../../Tests/Hardening/quantized-fields-nat
 Adopting this codec for an existing raw payload field requires an explicit schema ID/version
 migration and agreement at both endpoints. Metadata hashes alone cannot distinguish a raw payload
 from a quantized code with the same length; this helper cannot negotiate that selection.
+
+## Owned per-peer policy view stream
+
+The optional generic Network [per-peer policy stream owner](../Network/README.md#owned-per-peer-policy-view-stream)
+retains copied schema/policies, fixed host-authenticated viewer and bounded accepted-candidate metadata
+above the owned view stream. Submit internally binds the actual ACK; policy/filter/charge staging
+precedes backend admission and reserved nonthrowing cache publication. ACK pruning, slot/byte
+backpressure, full recovery/Abandon and coordinated Reset keep cache/backend/channel fences aligned.
+Borrowed confirmed metadata and owning application events have separate lifetimes; decoder ACK/data
+admission/World commit remain separate. Host owns IO/clocks/authentication/migration, without a new
+Runtime dependency or automatic World mutation.
+[Peer policy stream validation](../../Tests/Network/peer-view-stream-validation.md) awaits
+manual cloud acceptance. Multi-client scheduling/codegen and physical/production/full replication remain open.

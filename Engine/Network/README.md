@@ -997,3 +997,41 @@ and multi-client scheduling remain open.
 Adopting this codec for an existing raw payload field requires an explicit schema ID/version
 migration and agreement at both endpoints. Metadata hashes alone cannot distinguish a raw payload
 from a quantized code with the same length; this helper cannot negotiate that selection.
+
+## Owned per-peer policy view stream
+
+`PeerEntityViewReplicationStream` in `PeerEntityViewStream.h` owns copied bounded schema and explicit
+field policies, an immutable nonzero viewer, `EntityViewReplicationStream` and a reserved candidate
+metadata cache. Host authenticates/binds viewer and ownership, exclusively lends one RMC for the
+owner lifetime and serializes calls/destruction/source access. It still drives IO/clocks/pumping;
+there is no callback, worker, implicit World commit, wire/C ABI or dependency change.
+
+Submit accepts a complete source view and ownership table, internally selecting only the actual
+stream ACK and its retained `PeerEntityView`. No unconfirmed baseline or mutable backend is exposed.
+It stages complete field-policy filtering and logical charge before backend Submit; only Accepted
+publishes metadata through a reserved, proven nonthrowing move. Slot/byte backpressure, invalid
+source/policy/epoch/ID and allocation exceptions preserve cache/backend/channel/source fences.
+Actual ACK retires older candidate metadata without allocation, preserving later unacknowledged work.
+
+Cache entry count matches the backend TX cap2..8, including its confirmed baseline. The separate
+logical policy budget is at most262144 bytes (default262144), at least two effective maximum charges:
+`2*(effective_view_maximum_bytes+16+16*maximum_entities)`. Each retained charge is canonical NEV1 bytes
+plus16 viewer/fingerprint identity bytes and16 per ownership row. Schema/policy copies, backend
+TX/RX/event/raw storage, caller-held outputs and allocator/RSS overhead remain separately bounded.
+ACK pruning releases exact charges. No implicit eviction of unacknowledged candidates occurs.
+
+`AcknowledgedView` borrows only the actual confirmed candidate, null before ACK; its epoch remains
+observable across channel mismatch until successful Reset. The borrow expires on accepted Submit,
+ACK, AbandonPending, Reset or destruction. Viewer/schema/policy remain fixed; host performs explicit
+schema/policy/session migration by coordinated epoch/channel ownership changes. Fingerprints identify
+metadata and never authenticate a peer. Only the filtered view is wire data; cache metadata is host-only.
+
+Consume keeps existing exact-message retry/decoder-ACK semantics. PumpViews and owning events remain
+separate from ACK and actual World publication, including event/ready backpressure and raw allocation
+retry. AbandonPending retires only unacknowledged metadata/TX and forces full wire recovery, preserving
+confirmed policy lifetime/source fence/RX/application/events. Already queued messages remain channel-
+owned and late retired ACKs cannot revive metadata. Channel-first same newer Reset explicitly clears
+both caches/application/history/work/fences; wrong resets preserve all owner-controlled publication.
+[Peer policy stream validation](../../Tests/Network/peer-view-stream-validation.md) awaits
+manual cloud acceptance. Multi-client scheduling, reflected codecs, reliable events, renderer-free
+World hosting and physical/production/full replication remain open.

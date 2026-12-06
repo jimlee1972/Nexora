@@ -8336,3 +8336,13 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > independently checked. Focused Windows/macOS scopes separate; existing wires/hash/opaque relay/
 > dependencies unchanged. Float/vector/codegen/World adapters/multi-client scheduling and physical/
 > production/full replication remain open.
+
+> **Owned per-peer field-policy/ACK view stream — cloud acceptance pending:**
+> Production owner binds fixed viewer/copied schema/policies to actual-ACK candidate metadata and
+> owned view stream. Complete filter/charge staging precedes backend admission; reserved nonthrowing
+> metadata publication follows Accepted. Bounded2..8 slots/separate logical bytes, actual ACK pruning,
+> Abandon/lateACK/full recovery and strict coordinated Reset keep caches/fences aligned. Application
+> events/World commit stay separate. [Validation](../../Tests/Network/peer-view-stream-validation.md) awaits
+> four Linux profiles, independent cache/charge/initial-value process reference and real quantized
+> UDP/DTLS/two-process owner tests. Wires/dependencies unchanged; host owns authentication/IO/clocks/
+> migration. Multi-client/codegen/reliable events/World hosting/physical/production/full replication open.
