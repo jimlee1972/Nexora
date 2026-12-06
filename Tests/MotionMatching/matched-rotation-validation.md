@@ -1,7 +1,6 @@
 # Selected Motion Matching root rotation validation
 
-Status: pending explicitly authorized manual cloud execution. No local configure, native build,
-CTest, GPU/device run or packaging has been performed for this change.
+Native cloud validation passed ✅ at `0cb5e90c` in [manual Action 47683816580](https://github.com/jimlee1972/Nexora/actions/runs/47683816580): 1,604 required executions (1,200 regular + 374 focused + 30 Monolithic faults), 13 successful selected jobs, zero selected skips/failures/errors. Thirteen source-bound ZIPs, all new/retained exact proof maps, recipes, JUnit/registries/logs, SDK/compiler identities and 437 canonical hashes (91 selected-rotation inputs) were independently verified. See the [source-bound receipt](../../Tests/Hardening/matched-rotation-native-acceptance-2026-12-06.json). No local configure/build/CTest/codegen/native execution was used.
 
 The optional existing MotionMatching/Runtime bridge gains default-OFF `extract_root_rotation`,
 `UpdateOriented` metadata and `MotionMatchingCharacterRuntime::TickOriented`. Bind derives owned,
@@ -24,7 +23,7 @@ are unchanged. Existing stamps already cover compressed root quaternion bytes; B
 requires matching sources. Root extraction adds existing 4,096-key/duration/cycle bounds only to
 explicit oriented mode. Caller-authored query feature axes/layout/quality remain assertions.
 
-## Planned native evidence
+## Accepted native evidence
 
 - `runtime.v2_m8_matched_rotation`: 2,048 actual character/pure-runtime/motor-control replays with
   active interrupted transitions, full palettes, loops/clamps/endpoint-once, forced tag switches,
@@ -44,11 +43,11 @@ explicit oriented mode. Caller-authored query feature axes/layout/quality remain
   MotionMatching does not gain a transactional World publication method.
 
 Manual `cloud-integration.yml` with existing `gpu_skinning=true` selects four regular Linux profiles
-(395 client +205 headless per link mode:1,200), six focused profiles (72 each Linux/Windows native
-software,43 each macOS C++/offline Metal:374) and three Monolithic fault profiles (10 each:30).
-Total:1,604 required executions in13 jobs. Previous required cases and exact proof maps remain.
+(395 client +205 headless per link mode: 1,200), six focused profiles (72 each Linux/Windows native
+software,43 each macOS C++/offline Metal: 374) and three Monolithic fault profiles (10 each: 30).
+Total: 1,604 required executions in 13 jobs. Previous required cases and exact proof maps remain.
 All artifacts must match one immutable source, recipes, native registry/JUnit/logs and actual
-compiler/SDK identities, with zero selected skips/failures/errors, before source acceptance/merge.
+compiler/SDK identities, with zero selected skips/failures/errors, before source acceptance/merge; these checks passed for this source.
 
 No Metal device, physical quality/performance, GPU matching, observed oriented feature feedback,
 transactional MotionMatching World publisher, production catalog/training or full V2-M8/GFX/parent
