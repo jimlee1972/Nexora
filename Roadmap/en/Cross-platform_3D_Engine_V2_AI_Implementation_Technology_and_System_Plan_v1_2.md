@@ -3637,17 +3637,21 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > Global tick/byte scheduling/large-world capture/single-port hosting/codegen/reliable events/World
 > hosting/physical/production/full replication remain open.
 
-> **Shared-port fair entity view fanout — cloud acceptance pending:**
-> Existing router + two independent UDP/DTLS/Connection/RMC/peer policy owners now compose with
-> explicit fair fanout over one physical server port. Four new native/three-process cases retain
-> paused-peer fairness, frozen actual-ACK retry, independent private/initial/quantized/30KiB sparse
-> references and per-link loss/queue pressure/MTU. Closing one route requires a fresh surviving-peer
-> request/reply; parent close retires all queues. Fresh per-link stdin PSKs and bounded execution.
-> [Validation](../../Tests/Network/routed-fanout-validation.md) awaits manual cloud evidence.
->1100 expected executions(846 regular+254 focused),328 canonical hashes/126 domain inputs/five
-> controls. No new API/dependencies/wire; physical/production/full replication and automatic hosting
-> remain open. Host owns explicit admission/session/IO/clock/source/World publication.
-> Receive deferral also drains older completed owning messages before newly ready sources after
-> release; a deterministic actual loopback/RMC two-source regression retains complete value/order
-> oracles. The initial diagnostic Action47596927105 failed one original unshared UDP case; none of
-> that run is accepted as final evidence. Full current-source cloud validation remains pending.
+> **✅ Shared-port fair entity view fanout — four Linux profiles accepted:**
+> Production DatagramRouter/two independent UDP/DTLS/Connection/RMC/peer policy owners compose
+> with explicit fair fanout over one physical server port; no new host API/wire/dependency.
+> Four added native/three-process cases retain paused-peer fairness, frozen actual-ACK retry,
+> independent complete private/initial/quantized/30KiB sparse references and per-link queue pressure/
+> loss/MTU/fresh stdin PSKs. Closing child0 leaves one route; a fresh actual child1 request/reply
+> succeeds before parent close invalidates the last child and retires exact live queue counters.
+> [Validation](../../Tests/Network/routed-fanout-validation.md) passed1100 required executions at
+> `1ea966e2` in [manual Action 47597817720](https://github.com/jimlee1972/Nexora/actions/runs/47597817720) (846 regular+254 focused), zero selected skips/failures/errors.
+> Deterministic actual loopback/RMC release ordering first drains completed old source0 before
+> newly ready source1, preserving complete independent values. Original unshared cases and
+> eight14-source/Core-only/stripping/no-reverse graphs remain required.
+> Ten ZIPs/JUnit/SDK/all retained proofs and328 canonical source hashes(126 domain inputs), five
+> controls independently verified in the [receipt](../../Tests/Hardening/routed-fanout-native-acceptance-2026-12-06.json). Focused Windows/macOS scopes separate.
+> Host owns endpoint/session/authentication/IO/clocks/source/World publication. Automatic listener/
+> cookies/key/PKI/NAT/discovery/migration, large-world capture/global scheduling/codegen/reliable
+> events/World hosting/physical/production/full replication remain open. Initial diagnostic
+> Action47596927105 failed one original UDP receiver-order case and is excluded from accepted evidence.

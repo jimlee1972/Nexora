@@ -3459,14 +3459,18 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > IO／時鐘／World提交。全域Tick／位元組排程／大世界擷取／單Port託管／產生器／可靠事件／World託管／
 > 實機／正式環境／完整複製仍開放。
 
-> **單埠公平實體視圖排程 — 待雲端驗收：**
-> 既有Router與兩組獨立UDP／DTLS／Connection／RMC／逐接收者政策擁有者，透過明確主機接線
-> 共用一個實體服務端埠並驅動公平排程。四項新增原生／三程序案例保留暫停解碼ACK時其他接收者
-> 先完成、凍結來源依實際ACK重試、獨立私有／Initial／量化／30KiB稀疏參考及逐路遺失／佇列壓力／MTU。
-> 關閉一路後須由存活連線完成新的請求／回覆；關閉父層回收所有佇列。各路新鮮PSK僅經stdin與有界期限。
-> [驗證](../../Tests/Network/routed-fanout-validation.md)待手動雲端證據；預期1100次執行（846一般＋254Focused）、
->328個標準來源雜湊／126個此範圍輸入／五項控制。無新增API／相依／wire；實機／正式交付／完整複製
-> 及自動主機服務仍開放。主機負責明確准入／工作階段／IO／時鐘／來源與World發布。
-> 接收暫存先套用較舊已完成訊息再處理解除暫停後新來源；實際loopback／RMC雙來源確定性回歸
-> 保留完整內容與順序比對。初始診斷Action47596927105有一項原先非共埠UDP失敗，該次不作最終
-> 驗收證據；完整當前來源雲端驗證仍待執行。
+> **✅ 單埠公平實體視圖排程 — 四組Linux已驗收：**
+> 正式DatagramRouter與兩組獨立UDP／DTLS／Connection／RMC／逐接收者政策擁有者，明確接線共用一個
+> 實體服務端埠並驅動公平排程；無新增主機API／wire／相依。四項新增原生／三程序案例保留暫停解碼
+> ACK時其他接收者先完成、凍結來源依實際ACK重試、完整獨立私有／Initial／量化／30KiB稀疏參考及
+> 逐路佇列壓力／遺失／MTU／新鮮stdin PSK。關閉child0僅釋放一路；child1完成新的實際請求／回覆後，
+> 父層關閉使剩餘child失效並回收精確存活佇列計數。
+> [驗證](../../Tests/Network/routed-fanout-validation.md)於 `1ea966e2` 手動
+> [Action 47597817720](https://github.com/jimlee1972/Nexora/actions/runs/47597817720) 通過1100次必要執行（846一般＋254Focused），必要案例零跳過／失敗／錯誤。
+> 確定性實際loopback／RMC解除暫停順序回歸先排空舊來源0，再處理新來源1，保留完整獨立內容比對。
+> 保留原先非共埠案例及每組八項14來源／Core-only／剝除／無反向相依圖；十份ZIP／JUnit／SDK／所有
+> 既有proof及328個標準來源雜湊（126個此範圍輸入）／五項控制已獨立核對於[收據](../../Tests/Hardening/routed-fanout-native-acceptance-2026-12-06.json)。
+> Windows／macOS Focused範圍分開；主機負責端點／工作階段／認證／IO／時鐘／來源與World發布。
+> 自動listener／cookie／金鑰／PKI／NAT／探索／遷移、大世界擷取／全域排程／codegen／可靠事件／
+> World主機／實機／正式交付／完整複製仍開放。初始診斷Action47596927105有一項原先UDP接收順序
+> 案例失敗，不納入驗收證據。

@@ -1114,8 +1114,15 @@ per-link loss/queue pressure/MTU and three OS peers with fresh per-link stdin PS
 After full fanout, closing the first child must leave exactly one live route and the physical port;
 the second completes a new actual request/reply. Parent close invalidates that remaining child and
 retires all packet/payload counters. Host owns endpoint/session/IO/clock and source publication.
-[Shared-port fanout validation](../../Tests/Network/routed-fanout-validation.md) awaits
-manual cloud acceptance. Automatic listener/cookie/key/PKI/NAT/discovery/migration, large-world
+[Shared-port fanout validation](../../Tests/Network/routed-fanout-validation.md) passed ✅1100 required executions at `1ea966e2` in
+[manual Action 47597817720](https://github.com/jimlee1972/Nexora/actions/runs/47597817720) (846 regular+254 focused), zero selected skips/failures/errors.
+All four Linux profiles passed actual shared-port UDP/DTLS, two distinct clients/three OS processes,
+paused-peer fairness and frozen actual-ACK retry with complete private/initial/quantized/30KiB sparse
+references, real per-link queue pressure/loss/MTU and fresh per-link stdin PSKs. Closing child0 retained
+one live route; child1 completed a new actual request/reply before parent closure retired all queues.
+Ten ZIPs/JUnit/SDK/all prior proofs and328 canonical source hashes(126 domain inputs), five controls
+independently verified in the [source-bound receipt](../../Tests/Hardening/routed-fanout-native-acceptance-2026-12-06.json). Eight14-source/Core-only/stripping/
+no-reverse graphs and original unshared cases remain required. Focused Windows/macOS scopes separate. Automatic listener/cookie/key/PKI/NAT/discovery/migration, large-world
 capture/global scheduling/codegen/reliable events/World hosting/physical/production/full replication
 remain open. This validates explicit composition of existing production owners, not a new host API.
 
