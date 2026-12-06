@@ -38,6 +38,13 @@ public:
   // Opt-in correction angular-velocity continuity; the same unit-current/ownership/clock rules.
   bool RetargetRotationContinuous(math::Quaternion world_orientation,
                                   math::Quaternion world_target) noexcept;
+  // Update both target windows in one caller-thread transaction, preserving requested correction
+  // derivatives. Each original deadline remains; a common deadline is a host binding assertion.
+  // Copies bounded source data, never pose/motor history. Allocation exceptions propagate before
+  // publication; refusal/exception preserves both bindings and host actor/orientation/history/tick.
+  bool RetargetTransform(const runtime::CharacterState &, math::Quaternion world_orientation,
+                         runtime::SimulationVector world_target,
+                         math::Quaternion world_target_rotation);
   bool BeginTransition(std::span<const JointPose> target,
                        std::span<const JointPose> previous_target, double duration);
   // Unit finite world orientation (norm within1e-5). Stage rotation/stripped target before the

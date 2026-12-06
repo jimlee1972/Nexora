@@ -8506,3 +8506,16 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > SDK模組相依穩定C ABI NPS1變更；C++消費端須重編佈局。連續保證限修正Clip時間及來源平滑Anchor
 > 連續時的請求根角速率；Key速度跳變暫停傳送超越目標速度加速度Jerk圈數政策SE3角向物理Graph Cook
 > GPU非Linux實機正式環境完整V2-M8與父任務仍開放。
+
+
+> **平移與旋轉目標整合更新 — 待雲端驗收：**
+> 明確Runtime RetargetTransform僅複製旋轉Warp並準備連續更新，再以既有平移Retarget為最後可能失敗
+> 步驟，成功後無例外發佈旋轉；任一拒絕或配置失敗保留整組綁定切線歷史時鐘Tick，不複製姿態Owner
+> 或增加每Tick來源複製。保留請求修正導數與各自原期限，共同期限Anchor為主機綁定約定；Hold凍結
+> 時間接受最新整組，不立即移動轉向或追補，World發佈與物理仍獨立。[驗證](../../Tests/Runtime/transform-retarget-validation.md)
+> 待1430次必要執行（1176一般＋254Focused）418標準43領域雜湊五控制；2048實際壓縮角色Motor World
+> 回放，早期Scalar旋轉時鐘檢查、後期平移溢位到期、獨立期限兩來源配置失敗完整狀態回滾同時鐘重試；
+> 1024獨立向量Hermite矩陣Body數值導數原始NPS1完整Palette已消費位移Motor含Scale World共7168觀測。
+> 保留舊API佈局C ABI NPS1／Animation9來源Foundation-only／Bridge3／八剝除圖與全部既有證據；無本機
+> Configure編譯Codegen原生執行。SE3角向物理速度政策Graph Cook GPU非Linux實機正式環境完整V2-M8
+> 與父任務仍開放。

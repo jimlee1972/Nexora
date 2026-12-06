@@ -706,3 +706,49 @@ requested root rate requires authored-smooth source and continuous host anchors.
 pause/resume/teleports/overshoot/speed-acceleration-jerk/winding/SE3/angular physics/graph-cook/GPU/
 nonLinux/physical/production/full V2-M8 and parent remain open. Host state, Y-up capsule, separate
 translation retarget and explicit World publication retain their existing contracts.
+
+
+## Transactional translation and rotation target updates
+
+OrientedCharacterRuntime::RetargetTransform(actual_state, actual_world_orientation, world_position,
+world_rotation) replaces both remaining targets in one caller-thread transaction. It preserves
+requested translation correction velocity and rotation correction BODY angular velocity through
+the existing Hermite and continuous Lie-Hermite policies. Each warp keeps its original deadline;
+a shared interaction deadline/curve-pose-axis-unit/actual-state correspondence is a host binding
+assertion. The new API adds no implicit SE3 coupling or second rotation of world translation.
+
+Preflight finite actual/target positions, unit current orientation(norm within1e-5), finite target
+quaternion norm>1e-12 and the active rotation clock/minimum/deadline before allocation. Copy only
+the bounded owned rotation warp, prepare its continuous rebase, then call the existing strong
+translation Retarget as the LAST fallible gate. After position publication, a statically no-throw
+rotation move finishes the pair. Do not clone the whole pose/motor owner or add a per-Tick source
+copy. This is serialized caller-thread all-or-nothing publication, not concurrent atomic memory.
+
+RetargetTransform may allocate bounded rotation and translation source copies; it is not noexcept.
+Allocation exceptions propagate before publication. Later translation-domain/finite-float endpoint
+refusals may follow allocation. Every refusal/exception retains both bindings, tangents, minimum
+clocks, accepted tick and pose/motor/inertial history. Retry may use the same clock/tick. Early
+scalar/rotation-clock refusals do not allocate. Actual CharacterState/current orientation are
+borrowed only for the call and never mutated or stored. World publication remains a separate host
+transaction. Existing individual component APIs and class layouts remain unchanged.
+
+StreamingPending freezes pose/time/placement, clears velocity and permits replacing the latest
+target pair at that frozen clip clock; no wall-time catch-up or queued correction accrues. Zero
+time preserves exact placement/orientation. Successful rebase retires earlier Seek clocks; Bind
+restores its supplied domains while retaining accepted tick identity/zero-time bootstrap policy.
+Collision still resolves translation and can prevent reaching its target; accepted rotation keeps
+its own clock. Neither deadline extends, and no collision error is replayed or teleported away.
+The Y-up capsule, source-key jumps, requested-vs-actual velocity policy, overshoot/speed/acceleration/
+jerk/winding and external synchronization remain host-owned. No angular physics/SE3, automatic
+tracking/graph/event/cook/GPU/IO/jobs or full V2-M8 acceptance is implied.
+
+[Transform retarget validation](../../Tests/Runtime/transform-retarget-validation.md) awaits manual
+cloud acceptance:3new Linux client cases,1430required executions(1176regular+254focused),
+418canonical43domain hashes/five controls.2048actual compressed motor/floor/World pair replays,
+root stripping/latest held pair/zero-time/no catch-up/owning/retired seeks/scale/collision authority;
+early scalar guards, late translation overflow/expiry after rotation preparation, independent
+deadlines, complete two-source allocation sweeps/both-binding rollback/same-clock retry/full Tick
+allocation retry/seek-rebind-bootstrap fences.1024independent vector-Hermite/numerical matrix BODY
+derivative/raw NPS1/full palettes/consumed motion/motor/scaled World scenarios7168observations.
+All old proofs/Animation9Foundation-only sources/bridge3/eight graphs/C ABI/NPS1/modules remain.
+No local configure/compiler/codegen/native execution; nonLinux/physical/full gates/parent stay open.

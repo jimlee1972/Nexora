@@ -4020,3 +4020,20 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > Continuity covers correction clip time and authored-smooth requested root rates with continuous
 > anchors. Source key jumps/pause-resume/teleports/overshoot/speed-acceleration-jerk/winding policy/
 > SE3/angular physics/graph-cook/GPU/nonLinux/physical/production/full V2-M8 and parent remain open.
+
+
+> **Transactional transform retarget — cloud acceptance pending:**
+> Explicit Runtime RetargetTransform prepares only a copied rotation warp/continuous rebase before
+> the existing translation Retarget LAST fallible gate, then no-throw rotation publication. Whole
+> pair/tangent/history/clock/tick rollback on either refusal/allocation; no pose owner/per-Tick clone.
+> Requested correction derivatives and each original deadline remain; common deadline/anchors are
+> host assertions. Holds keep latest pair at frozen time, no immediate movement/turn/catch-up; World
+> publication/physics stay separate. [Validation](../../Tests/Runtime/transform-retarget-validation.md)
+> awaits1430required executions(1176regular+254focused),418canonical43domain hashes/five controls.
+> 2048actual compressed character/motor/World replays, early scalar/rotation-clock guards, late
+> translation overflow/expiry, independent deadlines/two-source allocation sweeps/full state retry;
+> 1024independent vector Hermite/numerical matrix-body derivative/raw NPS1/full palette/consumed
+> motion/motor/scaled World scenarios7168observations. Existing APIs/layouts/C ABI/NPS1/9Animation
+> Foundation-only sources/bridge3/eight graphs/all old proofs retained. No local configure/compiler/
+> codegen/native execution. SE3/angular physics/speed-policy/graph-cook/GPU/nonLinux/physical/
+> production/full V2-M8 and parent remain open.
