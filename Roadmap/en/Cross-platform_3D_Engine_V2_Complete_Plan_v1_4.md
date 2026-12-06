@@ -8337,12 +8337,20 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > dependencies unchanged. Float/vector/codegen/World adapters/multi-client scheduling and physical/
 > production/full replication remain open.
 
-> **Owned per-peer field-policy/ACK view stream — cloud acceptance pending:**
-> Production owner binds fixed viewer/copied schema/policies to actual-ACK candidate metadata and
-> owned view stream. Complete filter/charge staging precedes backend admission; reserved nonthrowing
-> metadata publication follows Accepted. Bounded2..8 slots/separate logical bytes, actual ACK pruning,
-> Abandon/lateACK/full recovery and strict coordinated Reset keep caches/fences aligned. Application
-> events/World commit stay separate. [Validation](../../Tests/Network/peer-view-stream-validation.md) awaits
-> four Linux profiles, independent cache/charge/initial-value process reference and real quantized
-> UDP/DTLS/two-process owner tests. Wires/dependencies unchanged; host owns authentication/IO/clocks/
-> migration. Multi-client/codegen/reliable events/World hosting/physical/production/full replication open.
+> **✅ Owned per-peer field-policy/ACK view stream — four Linux profiles accepted:**
+> Production owner binds fixed viewer/copied schema/policies to internally selected actual ACK
+> candidate cache and owned view stream. Complete filtering/charge staging precedes backend Submit;
+> Accepted publishes reserved nonthrowing metadata moves.2..8 slots/separate logical bytes, actual
+> ACK pruning/Abandon/lateACK/full recovery/strict Reset keep caches/fences aligned, with application
+> events/World commit separate. [Validation](../../Tests/Network/peer-view-stream-validation.md) passed1056 required
+> executions at `df458c07` in [manual Action 47590233754](https://github.com/jimlee1972/Nexora/actions/runs/47590233754) (802 regular+254 focused), zero selected skips/failures/errors.
+> Four Linux profiles passed actual cache/ACK/batch/slot/byte/charge/release/abandon/lateACK/reset/
+> event lifetime/application backpressure/copy/constructor/default-deny/epoch/MAX and full Submit
+> allocation/backend-channel rollback. Independent Python cache/charge/initial-value process and
+> actual quantized per-viewer UDP/DTLS/two-peer production owner retained30KiB sparse exclusion/
+> baseline expiry/full recovery/abandon/lateACK/app rejection/epochs/stale fragments/backpressure/
+> loss/MTU and bounded cache invariants. Eight14-source/stripping/no-reverse graphs per profile;
+> ten ZIPs,320 canonical hashes(118 owner inputs), five controls and OpenSSL identities independently
+> checked. Focused Windows/macOS scopes separate; wires/dependencies unchanged. Host owns IO/clocks/
+> authentication/migration. Multi-client/codegen/reliable events/World hosting/physical/production/
+> full replication remain open.

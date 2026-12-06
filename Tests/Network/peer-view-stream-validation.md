@@ -1,8 +1,13 @@
 # Owned per-peer policy view stream validation
 
-Status: implementation/static checks complete; compiled/native cloud acceptance pending.
+Selected Linux four-profile reference accepted ✅ at `df458c07d05246ae34ee3938f5401343dd44e187` in
+[manual Action 47590233754](https://github.com/jimlee1972/Nexora/actions/runs/47590233754):802 regular+254 focused=1056 required executions,
+zero selected skips/failures/errors. Ten ZIP identities and320 canonical hashes(118 owner inputs),
+plus five controls and selected OpenSSL identities, independently checked in the
+[source-bound receipt](../Hardening/peer-view-stream-native-acceptance-2026-12-06.json). Focused Windows/macOS scopes separate;
+physical/platform/production/full replication remain open.
 
-Seven new cases run in all four Linux regular profiles. Expected1056 required executions:
+Seven new cases run in all four Linux regular profiles. Accepted1056 required executions:
 802 regular(277 client/124 headless per link mode)+254 focused regressions. Each regular profile
 requires retained eight14-source/stripping/no-reverse Network graphs. Focused Windows/macOS scopes
 remain separate from this owner's CPU/network execution.
@@ -24,9 +29,9 @@ remain separate from this owner's CPU/network execution.
   actual ACK/baseline expiry/full recovery/abandon/lateACK/app-generation rejection/epochs/stale
   fragments/backpressure/loss/MTU/unchanged30KiB sparse exclusion and production cache invariants.
 
-Collector rejects selected skips/failures/errors and missing proofs. Independent verification must
-bind source/recipe/jobs/ten ZIPs/JUnit/SDK/proofs and320 canonical hashes including118 owner inputs
-plus five controls. All prior gates remain required. Final docs require three read-only evidence audits.
+Collector rejects selected skips/failures/errors and missing proofs. Independent verification
+bound source/recipe/jobs/ten ZIPs/JUnit/SDK/proofs and320 canonical hashes including118 owner inputs
+plus five controls. All prior gates remain required. Final docs are subject to three separate read-only evidence audits.
 
 Host owns authentication/ownership/IO/clocks/pumping/schema-policy migration/World publication.
 Candidate logical charges and2..8 slots include confirmed metadata;262144-byte maximum is separate

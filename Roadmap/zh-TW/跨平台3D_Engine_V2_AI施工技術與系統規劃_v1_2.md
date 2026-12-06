@@ -3431,10 +3431,15 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > Focused Windows／macOS範圍分列；線格式／Hash／未知欄位轉送／相依不變。浮點／向量／產生器／World轉接／
 > 多Client排程／實機／正式環境／完整複製仍開放。
 
-> **擁有式個別接收者欄位政策／ACK視圖串流 — 待雲端驗收：**
-> 正式程式擁有者把固定Viewer／複製Schema政策與實際ACK候選資料及視圖串流接合；先完成完整篩選／計費，
-> 後端Accepted後才以預留無例外移動發布快取。有界2..8名額／獨立邏輯位元組、實際ACK淘汰、Abandon／
-> 舊ACK／Full恢復及嚴格協調Reset保持快取與Fences一致；應用事件／World提交分離。
-> [驗證](../../Tests/Network/peer-view-stream-validation.md)待四組Linux、獨立快取／計費／初始值程序參考及真實
-> 量化UDP／DTLS／雙程序擁有者；線格式／相依不變。Host負責認證／IO／時鐘／遷移；多Client／產生器／
-> 可靠事件／World託管／實機／正式環境／完整複製仍開放。
+> **✅ 擁有式個別接收者欄位政策／ACK視圖串流 — 四組Linux參考已驗收：**
+> 正式程式擁有者將固定Viewer／複製Schema政策接到內部實際ACK候選快取與擁有式視圖串流，先完成篩選／
+> 計費，後端Accepted後才以預留無例外移動發布快取。2..8名額／獨立邏輯位元組、ACK淘汰／Abandon／舊ACK／
+> Full恢復／嚴格Reset保持快取與Fences一致，應用事件／World提交分離。
+> [驗證](../../Tests/Network/peer-view-stream-validation.md)於 `df458c07` 手動 [Action 47590233754](https://github.com/jimlee1972/Nexora/actions/runs/47590233754) 通過1056次必要執行
+> （802一般＋254Focused），必要案例零跳過／失敗／錯誤。四組Linux通過實際快取／ACK／批次／名額／位元組／
+> 計費／釋放／Abandon／舊ACK／Reset／事件生命週期／應用反壓／輸入複製／建構／預設拒絕／Epoch／MAX及
+> 完整Submit配置失敗／後端Channel回復；獨立Python快取／計費／初始值程序與真實量化個別接收者UDP／DTLS／
+> 雙程序正式擁有者保留30KiB省略／基準淘汰／Full恢復／Abandon／舊ACK／應用拒絕／Epoch／舊片段／反壓／
+> 丟包／MTU與有界快取不變量。各組八組14來源／裁剪／無反向相依Graph、十份產物、320筆標準來源雜湊
+> （118筆擁有者輸入）、五筆控制與OpenSSL身分已獨立核對。Focused Windows／macOS範圍分列，線格式／相依
+> 不變；Host負責認證／IO／時鐘／遷移。多Client／產生器／可靠事件／World託管／實機／正式環境／完整複製仍開放。

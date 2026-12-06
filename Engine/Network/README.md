@@ -1032,6 +1032,17 @@ retry. AbandonPending retires only unacknowledged metadata/TX and forces full wi
 confirmed policy lifetime/source fence/RX/application/events. Already queued messages remain channel-
 owned and late retired ACKs cannot revive metadata. Channel-first same newer Reset explicitly clears
 both caches/application/history/work/fences; wrong resets preserve all owner-controlled publication.
-[Peer policy stream validation](../../Tests/Network/peer-view-stream-validation.md) awaits
-manual cloud acceptance. Multi-client scheduling, reflected codecs, reliable events, renderer-free
+[Peer policy stream validation](../../Tests/Network/peer-view-stream-validation.md) passed ✅1056 required executions at `df458c07` in
+[manual Action 47590233754](https://github.com/jimlee1972/Nexora/actions/runs/47590233754) (802 regular+254 focused), zero selected skips/failures/errors.
+All four Linux profiles passed actual owned policy cache/ACK/unconfirmed batches/slot and byte quotas/
+exact charges/ACK release/Abandon/lateACK/reset/application backpressure/owning events/schema-policy
+copies/constructor/default-deny/epoch/MAX references and full Submit allocation sweeps preserving
+metadata/backend/channel admission/fences before reserved nonthrowing cache publication. A separate
+native process matched independent Python cache/charge/initial-value transitions. Real UDP/DTLS/two
+OS peers replaced fixture-managed metadata caches with this owner and retained actual quantized
+per-viewer code/reconstruction/ACK/baseline expiry/full recovery/abandon/lateACK/app rejection/epochs/
+stale fragments/backpressure/loss/MTU/unchanged30KiB sparse exclusion and bounded cache invariants.
+Eight14-source/stripping/no-reverse graphs per profile; ten ZIPs and320 canonical hashes(118 owner
+inputs), five controls and OpenSSL identities independently checked in the
+[source-bound receipt](../../Tests/Hardening/peer-view-stream-native-acceptance-2026-12-06.json). Focused Windows/macOS scopes remain separate. Multi-client scheduling, reflected codecs, reliable events, renderer-free
 World hosting and physical/production/full replication remain open.
