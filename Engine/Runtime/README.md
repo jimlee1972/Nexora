@@ -1847,7 +1847,7 @@ target authorization, event effect/commit ordering, clocks/IO and World publicat
 identifies typed binding semantics as host metadata, not authentication or wire negotiation;
 Bytes schema hash alone cannot distinguish opaque and floating codecs. Adopting a typed codec
 requires explicit schema ID/version migration and host contract agreement. Runtime FP environment
-control, float quantization, other type families/PredictionState/RPC, production/full replication
+control, generated floating quantization, other type families/PredictionState/RPC, production/full replication
 and physical acceptance remain open.
 
 [Floating replication validation](../../Tests/Network/floating-replication-validation.md) passed ✅1184 required executions at `1856810b` in
@@ -1894,7 +1894,16 @@ floating quantization in generated binding manifests; those still refuse quantiz
 codegen/policy discovery, arbitrary real endpoints/other vector types, physics and production/
 physical/full replication gates remain open.
 
-[Floating quantization validation](../../Tests/Network/floating-quantization-validation.md) awaits
-manual cloud evidence. Seven cases run in all4Linux profiles; expected1212 executions(958 regular+
-254 focused),357 canonical hashes/155 domain inputs/five controls. Existing proofs and native Linux
-scope remain required, with focused Windows/macOS evidence separate.
+[Floating quantization validation](../../Tests/Network/floating-quantization-validation.md) passed ✅1212 required executions at `b44a27b8` in
+[manual Action 47611456744](https://github.com/jimlee1972/Nexora/actions/runs/47611456744):958 regular+254 focused, zero selected skips/failures/errors.
+All4Linux profiles passed independent scalar/vector exact codes and Fraction-authored IEEE-bit
+reconstruction, all24/53 widths/full endpoints/ties/8193 monotonic inputs/constants/subnormals/
+positive quantized zero, bounds/schema/options/malformed/vector-atomic/one encoder allocation/
+noalloc decoder strong output. Separate process matched768 independent Python Fraction/IEEE-bit/
+FNV/PRSN rows across full exact integer bounds/all widths/random ranges/constants. Actual UDP/DTLS
+reliable events/two OS peers passed complete independent encoded references and actual bit-exact typed
+reconstruction, duplex50,000-byte/empty/application commit-reset barriers/old epoch/loss-pressure-MTU/
+fresh stdin PSK. Ten ZIP/JUnit/SDK/all retained-new proofs and357 canonical source hashes(155 domain
+inputs), five controls independently checked in the [source-bound receipt](../../Tests/Hardening/floating-quantization-native-acceptance-2026-12-06.json). Eight14-source/
+Core-only/stripping/no-reverse graphs unchanged. Native Linux new fixture scope; focused Windows/
+macOS evidence separate. No local configure/compiler/native execution.
