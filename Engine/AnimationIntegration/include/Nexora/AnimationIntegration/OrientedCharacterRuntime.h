@@ -35,6 +35,9 @@ public:
   // Preserves deadline, tick/pose/translation/actor state; earlier seeks are retired. No allocation
   // or immediate orientation mutation. Added angular correction restarts from zero velocity.
   bool RetargetRotation(math::Quaternion world_orientation, math::Quaternion world_target) noexcept;
+  // Opt-in correction angular-velocity continuity; the same unit-current/ownership/clock rules.
+  bool RetargetRotationContinuous(math::Quaternion world_orientation,
+                                  math::Quaternion world_target) noexcept;
   bool BeginTransition(std::span<const JointPose> target,
                        std::span<const JointPose> previous_target, double duration);
   // Unit finite world orientation (norm within1e-5). Stage rotation/stripped target before the

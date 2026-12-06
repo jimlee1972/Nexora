@@ -311,6 +311,39 @@ struct WarpRotationCorrection final {
   std::array<double, 3> axis;
   double angle;
 };
+using RotationVector = std::array<double, 3>;
+RotationVector RotationCross(RotationVector a, RotationVector b) noexcept {
+  return {a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]};
+}
+RotationVector RotationHermiteLog(RotationVector axis, double angle, RotationVector tangent,
+                                  double u) noexcept {
+  const double weight = u * u * (3 - 2 * u), velocity = u * (1 - u) * (1 - u);
+  RotationVector value{};
+  for (unsigned n = 0; n < 3; ++n)
+    value[n] = axis[n] * angle * weight + tangent[n] * velocity;
+  return value;
+}
+RotationVector RotationHermiteDerivative(RotationVector axis, double angle, RotationVector tangent,
+                                         double u) noexcept {
+  RotationVector value{};
+  for (unsigned n = 0; n < 3; ++n)
+    value[n] = axis[n] * angle * (6 * u * (1 - u)) + tangent[n] * ((1 - u) * (1 - 3 * u));
+  return value;
+}
+RotationVector RotationRightJacobian(RotationVector log, RotationVector derivative) noexcept {
+  const double theta = std::hypot(std::hypot(log[0], log[1]), log[2]), square = theta * theta;
+  // J_r(log) maps log derivatives to correction BODY angular velocity. Omitting it would
+  // incorrectly preserve a coordinate derivative when consecutive target axes do not commute.
+  const double a =
+      theta < 1e-4 ? .5 - square / 24 + square * square / 720 : (1 - std::cos(theta)) / square;
+  const double b = theta < 1e-4 ? 1. / 6 - square / 120 + square * square / 5040
+                                : (theta - std::sin(theta)) / (square * theta);
+  const auto first = RotationCross(log, derivative), second = RotationCross(log, first);
+  RotationVector result{};
+  for (unsigned n = 0; n < 3; ++n)
+    result[n] = derivative[n] - a * first[n] + b * second[n];
+  return result;
+}
 std::optional<WarpRotationCorrection> RotationCorrection(const RootRotationTrack &source,
                                                          double begin, double end, bool looping,
                                                          math::Quaternion world_start,
@@ -358,6 +391,7 @@ bool RootRotationWarp::Bind(const RootRotationTrack &source, double begin, doubl
   end_ = end;
   looping_ = looping;
   minimum_time_ = 0;
+  tangent_ = {};
   return true;
 }
 bool RootRotationWarp::Retarget(double seconds, math::Quaternion world_start,
@@ -374,12 +408,52 @@ bool RootRotationWarp::Retarget(double seconds, math::Quaternion world_start,
   angle_ = correction->angle;
   begin_ = seconds;
   minimum_time_ = seconds;
+  tangent_ = {};
+  return true;
+}
+bool RootRotationWarp::RetargetContinuous(double seconds, math::Quaternion world_start,
+                                          math::Quaternion world_target) noexcept {
+  if (!track_.Duration() || !std::isfinite(seconds) || seconds < begin_ ||
+      seconds < minimum_time_ || seconds >= end_)
+    return false;
+  const auto correction =
+      RotationCorrection(track_, seconds, end_, looping_, world_start, world_target);
+  if (!correction)
+    return false;
+  const double duration = end_ - begin_, u = (seconds - begin_) / duration;
+  const auto log = RotationHermiteLog(axis_, angle_, tangent_, u);
+  const auto derivative = RotationHermiteDerivative(axis_, angle_, tangent_, u);
+  auto tangent = RotationRightJacobian(log, derivative);
+  // Form the duration ratio first: avoid manufacturing an overflowing velocity for a tiny
+  // remaining window. Source/world anchors cancel, leaving the old correction body velocity.
+  const double ratio = (end_ - seconds) / duration;
+  for (auto &v : tangent) {
+    v *= ratio;
+    if (!std::isfinite(v))
+      return false;
+  }
+  axis_ = correction->axis;
+  angle_ = correction->angle;
+  tangent_ = tangent;
+  begin_ = seconds;
+  minimum_time_ = seconds;
   return true;
 }
 std::optional<std::array<double, 4>> RootRotationWarp::Path(double seconds) const noexcept {
   const auto authored = track_.Delta(0, seconds, looping_);
   if (!authored)
     return std::nullopt;
+  if (std::any_of(tangent_.begin(), tangent_.end(), [](double v) { return v != 0; })) {
+    const double u = seconds >= end_     ? 1
+                     : seconds <= begin_ ? 0
+                                         : (seconds - begin_) / (end_ - begin_);
+    const auto log = RotationHermiteLog(axis_, angle_, tangent_, u);
+    const double theta = std::hypot(std::hypot(log[0], log[1]), log[2]), square = theta * theta;
+    const double scale =
+        theta < 1e-6 ? .5 - square / 48 + square * square / 3840 : std::sin(theta / 2) / theta;
+    return RotationProduct({log[0] * scale, log[1] * scale, log[2] * scale, std::cos(theta / 2)},
+                           RotationUnit(RotationChannels(*authored)));
+  }
   double weight = 0;
   if (seconds >= end_)
     weight = 1;

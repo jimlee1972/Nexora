@@ -8489,3 +8489,16 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 雜湊五來源控制於[收據](../../Tests/Hardening/rotation-retarget-native-acceptance-2026-12-06.json)核實。無本機Configure編譯Codegen原生執行，無新SDK模組相依C ABI
 > NPS1；C++消費端須重編擴充Warp佈局。角速度連續SE3角向物理Graph Cook GPU非Linux實機正式環境
 > 完整V2-M8與父任務仍開放。
+
+
+> **旋轉目標更新角速度連續 — 待雲端驗收：**
+> 明確RetargetContinuous／Runtime RetargetRotationContinuous透過Lie-Hermite與SO3右Jacobian繼承
+> 修正Body角速度，保留來源原截止時間MinimumTime自有資料；無配置Noexcept完整綁定回滾，先算時間
+> 比率避免極小視窗中間速度溢位。Bind／原Retarget保留零切線C0政策；不變更Actor平移歷史時鐘Tick
+> World，Hold保留Clip時鐘導數不累積牆鐘追補。[驗證](../../Tests/Runtime/continuous-rotation-validation.md)
+> 待1424次必要執行（1170一般＋254Focused）416標準41領域雜湊五控制；2048實際角色回放不可交換軸
+> 單側角速率C0反例極小角半圈、無配置4096Keys百萬循環Subnormal比率同時鐘4096次／中途取樣完整
+> 回滾同Tick重試；1024獨立矩陣數值導數原始NPS1完整Palette Motor含Scale World共7168觀測。保留
+> 全部既有證據Animation9來源Foundation-only／Bridge3／八剝除圖C ABI NPS1；C++消費端須重編佈局。
+> 無本機Configure編譯Codegen原生執行；連續保證限修正Clip時間，來源Key速度跳變暫停傳送超越目標
+> 軌跡速度加速度Jerk圈數政策SE3角向物理Graph Cook GPU非Linux實機正式環境完整V2-M8與父任務仍開放。
