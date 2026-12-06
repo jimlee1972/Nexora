@@ -125,8 +125,7 @@ bool Set(const Program &program, std::vector<Value> &values, std::uint64_t id, T
   return true;
 }
 static_assert(std::is_nothrow_move_constructible_v<CharacterAnimationStateFrame>);
-static_assert(std::is_nothrow_constructible_v<std::optional<CharacterAnimationStateFrame>,
-                                              CharacterAnimationStateFrame &&>);
+static_assert(std::is_nothrow_move_constructible_v<std::optional<CharacterAnimationStateFrame>>);
 static_assert(std::is_nothrow_copy_assignable_v<Value>);
 static_assert(std::is_nothrow_copy_assignable_v<runtime::CharacterState>);
 static_assert(std::is_nothrow_copy_assignable_v<math::Quaternion>);
@@ -440,9 +439,10 @@ std::optional<CharacterAnimationStateFrame> AuthoredCharacterStateMachine::TickI
   next->seconds = elapsed;
   next->visible = true;
   next->completed = playback->completed;
-  CharacterAnimationStateFrame output{target.id, elapsed,
-                                      selected ? std::optional{selected->id} : std::nullopt,
-                                      std::move(*playback)};
+  // Finish the optional's potentially throwing value constructor before World/graph publication.
+  std::optional<CharacterAnimationStateFrame> output{CharacterAnimationStateFrame{
+      target.id, elapsed, selected ? std::optional{selected->id} : std::nullopt,
+      std::move(*playback)}};
   if (world) {
     auto transform = runtime::WithPosition(*world_pose, candidate.position.x, candidate.position.y,
                                            candidate.position.z);

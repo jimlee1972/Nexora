@@ -8568,3 +8568,13 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > Foundation-only Bridge3八剝除圖保留，Headless僅相依圖；無本機Configure編譯Codegen原生執行。
 > 原入口佈局型別核心Runtime寫入Player Animation數學模組C ABI不變；非根非Linux接線實機正式
 > 環境一般Graph Cook GPU完整V2-M8與父任務仍開放。
+
+
+> **雲端 CPU 動畫 Runtime — 待雲端驗收：**
+> 既有 Focused Linux／Windows／macOS 的 Modular／Monolithic 工作明確啟用 Gameplay
+> Simulation／AnimationIntegration，編譯九個原生產生器，執行18個模型與獨立程序案例，涵蓋
+> 根旋轉／Warp／朝向角色／C0-C1與成對Transform重定向／Authored狀態播放／World整組發布；
+> 新增108次，預計1556次（1194一般＋362Focused）。原有52原生／23離線Metal證據及一般Linux
+> 配置失敗掃描均保留；須核實精確證據圖、71領域來源雜湊、編譯器與產生器身分。
+> [手動證據](../../Tests/Runtime/cpu-platform-validation.md)完成前不宣稱平台通過；非Linux配置
+> 攔截、實機、正式內容、完整V2-M8及父任務仍開放。

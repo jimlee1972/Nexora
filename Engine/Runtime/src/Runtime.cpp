@@ -1,5 +1,6 @@
 #include "Nexora/Runtime/Runtime.h"
 #include "Nexora/Renderer/FramePipeline.h"
+#include "Nexora/Runtime/AssetPipeline.h"
 
 #include <algorithm>
 #include <cmath>
@@ -15,6 +16,17 @@
 #include <utility>
 
 namespace nexora::runtime {
+
+// GameWorld owns asset-keyed containers even when the optional asset pipeline is stripped.
+// Their pure hash operations must remain linkable without importing the asset implementation.
+std::size_t AssetUuidHash::operator()(const AssetUuid &id) const noexcept {
+  return static_cast<std::size_t>(
+      id.high ^ (id.low + 0x9e3779b97f4a7c15ULL + (id.high << 6U) + (id.high >> 2U)));
+}
+std::size_t
+AssetGenerationStore::ResidentKeyHash::operator()(const ResidentKey &key) const noexcept {
+  return AssetUuidHash{}(key.id) ^ static_cast<std::size_t>(key.generation);
+}
 
 namespace {
 // No put area bypasses these checks: both formatted characters and bulk strings validate their
