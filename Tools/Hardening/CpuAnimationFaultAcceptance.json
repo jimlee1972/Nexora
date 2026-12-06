@@ -33,7 +33,8 @@
         "runtime.v2_m8_authored_rotation_limits",
         "runtime.v2_m8_state_rotation_limits",
         "runtime.v2_m8_state_world_limits",
-        "runtime.v2_m8_matched_rotation_limits"
+        "runtime.v2_m8_matched_rotation_limits",
+        "runtime.v2_m8_matched_world_limits"
       ]
     }
   },
@@ -237,6 +238,29 @@
         "history": 1,
         "generation": 1
       }
+    },
+    "runtime.v2_m8_matched_world_limits": {
+      "prefix": "MATCHED_WORLD_LIMITS",
+      "expected": {
+        "destination_preflight": 1,
+        "unit_preflight": 1,
+        "parent_guard": 1,
+        "invalid_trs": 1,
+        "full_allocation": 1,
+        "counted_core": 1,
+        "late_world_allocation": 1,
+        "whole_scene": 1,
+        "whole_owner": 1,
+        "same_tick_retry": 1,
+        "unloading": 1,
+        "unloaded": 1,
+        "query_guard": 1,
+        "hold_query": 1,
+        "hold_world_rollback": 1,
+        "hold_allocation": 1,
+        "motor_overflow": 1,
+        "event_quota": 1
+      }
     }
   },
   "source_files": [
@@ -306,6 +330,8 @@
     "Tests/MotionMatching/CMakeLists.txt",
     "Tests/MotionMatching/MatchedRotationProcessTests.py",
     "Tests/MotionMatching/MatchedRotationTests.cpp",
+    "Tests/MotionMatching/MatchedWorldProcessTests.py",
+    "Tests/MotionMatching/MatchedWorldTests.cpp",
     "Tests/Runtime/AuthoredRotationProcessTests.py",
     "Tests/Runtime/AuthoredRotationTests.cpp",
     "Tests/Runtime/CMakeLists.txt",

@@ -60,7 +60,7 @@ jobs:
           cmake --build "$FAULT_BUILD" --target NexoraRootRotationTests NexoraRotationWarpTests
           NexoraOrientedCharacterTests NexoraRotationRetargetTests NexoraContinuousRotationTests
           NexoraTransformRetargetTests NexoraAuthoredRotationTests NexoraStateRotationTests NexoraStateWorldTests
-          NexoraMatchedRotationTests
+          NexoraMatchedRotationTests NexoraMatchedWorldTests
       - name: Require actual bad allocation rollback and retry evidence
         shell: bash
         run: >-

@@ -3846,3 +3846,13 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > [收據](../../Tests/Hardening/cpu-fault-native-acceptance-2026-12-06.json)核實。引擎Fixture Oracle警告API佈局模組圖不變，無本機原生執行；
 > 僅一般global-new途徑，非Linux Modular／DLL／dylib／全部配置途徑／實機／正式內容／一般
 > Graph Cook GPU／完整V2-M8及父任務仍開放。
+
+
+> **Motion Matching 交易式 World 發佈——實作待手動驗收（2026-12-06）：**
+> 限根節點的 TickWorld 暫存實際碰撞解算後 actor 位置、朝向與播放，於 ready／hold 路徑皆將
+> 既有 World.SetTransforms 放在最後可能失敗的步驟。World 配置／生命週期拒絕會保留場景／
+> owner／actor／q／歷史／時鐘／tick，允許同 tick 重試。保留縮放、子節點局部姿態／階層／
+> sibling 與完整後代 affine。公開佈局、純搜尋／數學、C ABI／封包／來源戳記及模組圖保留；
+> C++ bridge 須重建。[驗收說明](../../Tests/MotionMatching/matched-world-validation.md)規劃13個
+> 手動工作、1,625次必要執行；尚未宣稱目前來源原生驗收通過。朝向觀察回饋、非根節點／GPU／
+> 實機／品質／完整 M8／GFX 與父任務維持開放；整體進度不變。

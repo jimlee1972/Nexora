@@ -125,7 +125,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          cmake --build "$SKINNING_BUILD" --target NexoraRootRotationTests NexoraRotationWarpTests NexoraOrientedCharacterTests NexoraRotationRetargetTests NexoraContinuousRotationTests NexoraTransformRetargetTests NexoraAuthoredRotationTests NexoraStateRotationTests NexoraStateWorldTests NexoraMatchedRotationTests
+          cmake --build "$SKINNING_BUILD" --target NexoraRootRotationTests NexoraRotationWarpTests NexoraOrientedCharacterTests NexoraRotationRetargetTests NexoraContinuousRotationTests NexoraTransformRetargetTests NexoraAuthoredRotationTests NexoraStateRotationTests NexoraStateWorldTests NexoraMatchedRotationTests NexoraMatchedWorldTests
           if [ "$SKINNING_ROLE" = native ]; then
             cmake --build "$SKINNING_BUILD" --target NexoraMotionFeatureObserverTests NexoraMotionFeaturePacketTests NexoraMotionFeatureBakerTests NexoraDeferredRenderGraphTests NexoraParallelRenderGraphTests NexoraRenderGraphBufferTests NexoraOwnedSubmissionTests NexoraGpuSkinningTests NexoraPoseSamplingTests NexoraAnimatedSkinningTests NexoraPoseBlendingTests NexoraSynchronizedSkinningTests NexoraAdditivePoseGpuTests NexoraRendererTests NexoraModernComputeFallbackTests NexoraGPUDrivenTests
           else

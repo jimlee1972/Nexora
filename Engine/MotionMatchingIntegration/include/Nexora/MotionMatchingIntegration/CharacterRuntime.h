@@ -4,6 +4,9 @@
 #include "Nexora/MotionMatchingIntegration/Api.h"
 #include "Nexora/Runtime/GameplaySimulation.h"
 
+namespace nexora::runtime {
+class World;
+}
 namespace nexora::animation::integration {
 struct MotionMatchingCharacterFrame final {
   std::uint64_t tick{};
@@ -47,6 +50,15 @@ public:
                const PoseQuery &query, std::uint64_t tick, double seconds, double yaw,
                const runtime::PhysicsWorld &physics, const runtime::CharacterController &controller,
                bool ground_ready = true, runtime::SimulationVector external_velocity = {});
+  // Same oriented playback plus one parentless entity transform in a caller-thread transaction.
+  // Retains destination scale; the existing strong World publication is the final fallible gate.
+  // Host serializes World/actor/owner access and owns their association and lifetimes.
+  [[nodiscard]] std::optional<MotionMatchingCharacterFrame>
+  TickWorld(runtime::World &world, std::uint64_t root_entity, runtime::CharacterState &state,
+            math::Quaternion &world_orientation, const PoseQuery &query, std::uint64_t tick,
+            double seconds, double yaw, const runtime::PhysicsWorld &physics,
+            const runtime::CharacterController &controller, bool ground_ready = true,
+            runtime::SimulationVector external_velocity = {});
   [[nodiscard]] std::uint64_t Generation() const noexcept;
   [[nodiscard]] std::optional<std::uint64_t> LastTick() const noexcept { return last_tick_; }
   [[nodiscard]] std::optional<std::uint64_t> CurrentClip() const noexcept;
@@ -57,7 +69,8 @@ private:
   TickImpl(runtime::CharacterState &state, math::Quaternion *orientation, const PoseQuery &query,
            std::uint64_t tick, double seconds, double yaw, const runtime::PhysicsWorld &physics,
            const runtime::CharacterController &controller, bool ground_ready,
-           runtime::SimulationVector external_velocity);
+           runtime::SimulationVector external_velocity, runtime::World *world = nullptr,
+           std::uint64_t root_entity = 0);
   std::unique_ptr<MotionMatchingRuntime> playback_;
   runtime::StandardCharacterMotor motor_;
   std::optional<MotionMatchingFrame> visible_;

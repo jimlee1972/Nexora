@@ -1,6 +1,8 @@
 #include "Nexora/MotionMatchingIntegration/CharacterRuntime.h"
 #include "Nexora/MotionMatching/MotionFeatureBaker.h"
+#include "Nexora/Runtime/Runtime.h"
 
+#include <array>
 #include <cmath>
 #include <type_traits>
 #include <utility>
@@ -105,7 +107,7 @@ std::optional<MotionMatchingCharacterFrame> MotionMatchingCharacterRuntime::Tick
     runtime::CharacterState &state, math::Quaternion *orientation, const PoseQuery &query,
     std::uint64_t tick, double seconds, double yaw, const runtime::PhysicsWorld &physics,
     const runtime::CharacterController &controller, bool ground_ready,
-    runtime::SimulationVector external_velocity) {
+    runtime::SimulationVector external_velocity, runtime::World *world, std::uint64_t root_entity) {
   const auto unit =
       orientation ? UnitRotation(*orientation, true) : std::optional{math::Quaternion{}};
   if (!playback_ || (last_tick_ && tick <= *last_tick_) || !std::isfinite(seconds) || seconds < 0 ||
@@ -114,8 +116,27 @@ std::optional<MotionMatchingCharacterFrame> MotionMatchingCharacterRuntime::Tick
       !Finite(state.velocity) || !Finite(external_velocity) ||
       (!visible_ && (!ground_ready || seconds != 0)))
     return std::nullopt;
+  std::optional<runtime::Transform> world_pose;
+  if (world) {
+    const auto *entity = world->FindEntity(root_entity);
+    if (!orientation || !root_entity || !entity || entity->parent ||
+        !runtime::IsValidTransform(entity->transform))
+      return std::nullopt;
+    world_pose = entity->transform; // Retain no entity/vector borrow across staging or publication.
+  }
   auto candidate = state;
   auto candidate_orientation = orientation ? *orientation : math::Quaternion{};
+  const auto publish_world = [&] {
+    if (!world)
+      return true;
+    auto transform = runtime::WithPosition(*world_pose, candidate.position.x, candidate.position.y,
+                                           candidate.position.z);
+    transform.qx = candidate_orientation.x;
+    transform.qy = candidate_orientation.y;
+    transform.qz = candidate_orientation.z;
+    transform.qw = candidate_orientation.w;
+    return world->SetTransforms(std::array{runtime::TransformWrite{root_entity, transform}});
+  };
   if (!ground_ready) {
     std::optional<MotionMatchingCharacterFrame> output{
         MotionMatchingCharacterFrame{tick, *visible_, {}, {}, true}};
@@ -125,6 +146,9 @@ std::optional<MotionMatchingCharacterFrame> MotionMatchingCharacterRuntime::Tick
     output->animation.searched = output->animation.switched = false;
     candidate.velocity = {};
     output->movement = controller.Move(candidate, {}, physics, false);
+    // LAST fallible gate, including holds. No owner/actor/tick has been published yet.
+    if (!publish_world())
+      return std::nullopt;
     state = candidate;
     motor_ = {};
     last_tick_ = tick;
@@ -164,6 +188,10 @@ std::optional<MotionMatchingCharacterFrame> MotionMatchingCharacterRuntime::Tick
       MotionMatchingCharacterFrame{tick, std::move(*animation), world_delta, movement, false}};
   // Allocate the retained snapshot before publishing playback, actor, motor or accepted tick.
   std::optional<MotionMatchingFrame> visible{output->animation};
+  // Existing World publication is strong on refusal/exception. Only no-throw moves/assignments
+  // and the prepared optional return follow; do not add any allocation after this gate.
+  if (!publish_world())
+    return std::nullopt;
   playback_ = std::move(playback);
   visible_ = std::move(visible);
   motor_ = motor;
@@ -172,6 +200,15 @@ std::optional<MotionMatchingCharacterFrame> MotionMatchingCharacterRuntime::Tick
     *orientation = candidate_orientation;
   last_tick_ = tick;
   return output;
+}
+std::optional<MotionMatchingCharacterFrame> MotionMatchingCharacterRuntime::TickWorld(
+    runtime::World &world, std::uint64_t root_entity, runtime::CharacterState &state,
+    math::Quaternion &orientation, const PoseQuery &query, std::uint64_t tick, double seconds,
+    double yaw, const runtime::PhysicsWorld &physics,
+    const runtime::CharacterController &controller, bool ground_ready,
+    runtime::SimulationVector external_velocity) {
+  return TickImpl(state, &orientation, query, tick, seconds, yaw, physics, controller, ground_ready,
+                  external_velocity, &world, root_entity);
 }
 
 struct MotionMatchingObservedCharacterRuntime::Implementation final {
