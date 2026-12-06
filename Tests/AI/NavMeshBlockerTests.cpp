@@ -109,7 +109,8 @@ void CandidateLocation() {
   stacked.triangles.push_back({3, 4, 5});
   Require(layers.Publish(stacked), "candidate height ordering source");
   const std::array floors{NavNodeId{1026}, NavNodeId{1025}};
-  Require(layers.Locate({1, .4, 1}, floors) == 1026 && layers.Locate({1, .25, 1}, floors) == 1025,
+  Require(layers.Locate({1, .4, 1}, floors) == NavNodeId{1026} &&
+              layers.Locate({1, .25, 1}, floors) == NavNodeId{1025},
           "candidate nearest-height then stable-ID ties preserve stacked surfaces");
 }
 void WalkingIdentityAndRollback() {

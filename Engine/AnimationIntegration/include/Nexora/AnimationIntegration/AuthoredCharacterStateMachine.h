@@ -62,8 +62,10 @@ struct CharacterAnimationStateFrame final {
 // Editor object, jobs, I/O or GPU authority.
 class NEXORA_ANIMATION_INTEGRATION_API AuthoredCharacterStateMachine final {
 public:
-  static constexpr std::size_t MaximumStates = 64, MaximumParameters = 64, MaximumTransitions = 256,
-                               MaximumConditions = 8;
+  static constexpr std::size_t MaximumStates = 64;
+  static constexpr std::size_t MaximumParameters = 64;
+  static constexpr std::size_t MaximumTransitions = 256;
+  static constexpr std::size_t MaximumConditions = 8;
   static constexpr double MaximumExitNormalizedTime = 1024;
   AuthoredCharacterStateMachine();
   ~AuthoredCharacterStateMachine();

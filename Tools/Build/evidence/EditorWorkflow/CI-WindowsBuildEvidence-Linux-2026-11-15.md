@@ -74,3 +74,23 @@ records source hashes, scopes and commands. Shipping deliberately disables the E
 invalid graphical Shipping request was rejected at configure and retained separately. The corrected
 Shipping and separate Development test-free graphical gates pass.
 Immutable-head hosted Windows native receipts and the uploaded artifact remain required before merge.
+
+## Owned text delivery follow-up (2026-12-06)
+
+Source `6854d03ff995429dccc0d35ed1bebf6635ab5820` / manual Build
+[47532353391](https://github.com/jimlee1972/Nexora/actions/runs/47532353391) failed:
+21 jobs succeeded, three original optional selections skipped, and Windows desktop plus
+the aggregate failed. Original Windows job `145712285185` ran 582 cases: 580 passed,
+one existing font skip and `editor.windows_build_workflow` failed in 19.56 seconds.
+The delivered/applied Save reported `Scripts/project.Scripts/預覽 project.json` instead
+of `Scripts/預覽 project.json`. The original failure and its unclassified cause are retained
+in the [machine receipt](CI-WindowsBuildEvidence-Cloud.json); no retry or cancellation occurred.
+
+Task `nexora-6t0.4.11` now makes all three selection clicks wait for the owning Editor's
+actual focus, pointer, press and release observations under one ten-second gesture deadline.
+Missing delivery stops before UTF-16 input, without retrying the gesture or injecting global keys.
+The original three-click count, exact Unicode draft/saved predicates, ten-second Save wait
+and 360-second native case timeout remain. Nine portable tests pass, including rejection
+of missing release delivery before any character and of a foreign HWND. This is input-delivery
+hardening, not proof of the earlier selection/focus cause. New-source Windows/native and
+full integration acceptance remain pending; the broader `nexora-whr.10` claim stays open.

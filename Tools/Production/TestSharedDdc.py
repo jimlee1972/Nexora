@@ -35,7 +35,7 @@ def stop_service(process):
 
 
 @contextmanager
-def service(root, token_file, *extra, program="SharedDdc.py", prefix=()):
+def service(root, token_file, *extra, program="SharedDdc.py", prefix=(), after_stop=None):
     process = subprocess.Popen(
         [sys.executable, str(DIRECTORY / program), *prefix, "--root", str(root),
          "--token-file", str(token_file), *extra],
@@ -57,6 +57,11 @@ def service(root, token_file, *extra, program="SharedDdc.py", prefix=()):
         yield f"http://127.0.0.1:{info['port']}", info["port"]
     finally:
         stop_service(process)
+        if after_stop is not None and 'info' in locals():
+            try:
+                after_stop(program, token_file, process)
+            except Exception:
+                pass  # Diagnostics cannot replace the original assertion or teardown.
         process.stdout.close()
         process.stderr.close()
 

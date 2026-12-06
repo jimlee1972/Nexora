@@ -150,17 +150,45 @@ class EvidenceTests(unittest.TestCase):
         native.events, native.last_click = [], (42, 10, 20)
         native.observe = lambda hwnd: {"hwnd": hwnd}
         clicks, messages = [], []
-        native.click = lambda *args: clicks.append(args)
+        native.click = lambda *args, **kwargs: clicks.append((args, kwargs))
         native.post = lambda *args: messages.append(args)
+        acknowledge = lambda: {"frame": "10"}
         text = "Scripts/預覽 🙂.json"
         with patch("WindowsBuildWorkflow.time.sleep"):
-            native.replace_text(42, text)
-        self.assertEqual(clicks, [(42, 10, 20)] * 3)
+            native.replace_text(42, text, acknowledge=acknowledge)
+        self.assertEqual([args for args, _ in clicks], [(42, 10, 20)] * 3)
+        self.assertTrue(all(kwargs["acknowledge"] is acknowledge for _, kwargs in clicks))
+        self.assertEqual(len({kwargs["deadline"] for _, kwargs in clicks}), 1)
         encoded = text.encode("utf-16-le")
         self.assertEqual(messages, [(42, 0x102, int.from_bytes(encoded[i:i + 2], "little"))
                                     for i in range(0, len(encoded), 2)])
         self.assertEqual([row["kind"] for row in native.events], ["replace_text_begin", "replace_text_end"])
         self.assertEqual(native.events[0]["text"], text)
+
+
+    def test_text_is_not_posted_when_selection_delivery_fails(self):
+        native = Native.__new__(Native)
+        native.events, native.last_click = [], (42, 10, 20)
+        native.observe = lambda hwnd: {"hwnd": hwnd}
+        messages, clicks = [], []
+        def click(*args, **kwargs):
+            clicks.append(args)
+            if len(clicks) == 2:
+                raise RuntimeError("Editor did not observe native mouse release")
+        native.click = click
+        native.post = lambda *args: messages.append(args)
+        with patch("WindowsBuildWorkflow.time.sleep"):
+            with self.assertRaisesRegex(RuntimeError, "mouse release"):
+                native.replace_text(42, "預覽", acknowledge=lambda: {})
+        self.assertEqual(len(clicks), 2)
+        self.assertEqual(messages, [])
+        self.assertEqual([x["kind"] for x in native.events], ["replace_text_begin"])
+
+    def test_text_replacement_rejects_a_different_window(self):
+        native = Native.__new__(Native)
+        native.last_click = (43, 10, 20)
+        with self.assertRaisesRegex(RuntimeError, "No native field click"):
+            native.replace_text(42, "預覽", acknowledge=lambda: {})
 
 
 if __name__ == "__main__":
