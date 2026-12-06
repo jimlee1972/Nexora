@@ -1,8 +1,14 @@
 # Reliable RPC dispatch validation
 
-Status: implementation/static checks complete; manual compiled/native cloud acceptance pending.
+Status: ✅ Accepted at `4e29cfefc19fe64c769e00f5dfa5e2fd74c215d6` in
+[manual Action 47627490586](https://github.com/jimlee1972/Nexora/actions/runs/47627490586):1056 regular+254 focused=1310 required executions,
+zero selected skips/failures/errors. All4nativeLinux passed seven new cases and retained legacy gates.
+Ten ZIP/source/recipe/jobs/JUnit/logs/SDK/actual Clang/header/reflection/retained-new proof identities,
+383 canonical hashes/188 domain inputs/five controls independently verified in the
+[source-bound receipt](../../Tests/Hardening/rpc-dispatch-native-acceptance-2026-12-06.json). No local configure/compiler/codegen/native execution.
+Full method-function codegen/request-reply/non-Linux/physical/production/full RPC-replication open.
 
-Seven cases run in all four native Linux profiles. Expected1310 required executions:
+Seven cases run in all four native Linux profiles. Accepted1310 required executions:
 1056 regular(344 client/184 headless per link)+254 focused, zero selected skips/failures/errors.
 Network14 Core-only/eight stripping/no-reverse graphs and every exact prior proof remain required.
 Actual Clang-generated Boolean/UTF8 argument codecs compile into both RPC consumers, sharing retained
@@ -33,7 +39,7 @@ No local configure/compiler/codegen/native execution.
   application retry; second-epoch source waits for coordinated peer reset-ready barrier.
 
 Ten ZIP/source/recipe/jobs/JUnit/logs/SDK/retained-new proofs/Clang identities,383 canonical hashes/
-188 inputs/five controls require independent verification; final documentation requires three
+188 inputs/five controls passed independent verification; final documentation requires three
 sequential read-only audits at its final head.
 
 Generic RPC does not implicitly execute a function or validate generated value semantics. Host
