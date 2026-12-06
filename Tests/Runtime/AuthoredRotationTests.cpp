@@ -165,7 +165,7 @@ void InPlace(const AuthoredCharacterFrame &f) {
           "one root authority");
   const math::Matrix4 identity;
   for (unsigned n = 0; n < 16; ++n)
-    Near(f.pose.skinning_matrices[0][n], identity[n]);
+    Near(f.pose.skinning_matrices[0][n], identity.values[n]);
 }
 void Publish(World &w, Id id, const CharacterState &a, math::Quaternion q) {
   auto t = WithPosition(w.FindEntity(id)->transform, a.position.x, a.position.y, a.position.z);
@@ -508,9 +508,9 @@ void Wire() {
                 << ',' << f->world_root_motion.z << "],\"root_joint\":";
       Quad(f->pose.joints[0].rotation);
       std::cout << ",\"root_palette\":";
-      Matrix(f->pose.skinning_matrices[0].values);
+      Matrix(f->pose.skinning_matrices[0]);
       std::cout << ",\"child_palette\":";
-      Matrix(f->pose.skinning_matrices[1].values);
+      Matrix(f->pose.skinning_matrices[1]);
       std::cout << ",\"world_matrix\":";
       Matrix(*matrix);
       std::cout << ",\"hold\":" << f->streaming_pending << ",\"completed\":" << f->completed
