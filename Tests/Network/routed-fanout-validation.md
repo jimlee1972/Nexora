@@ -1,10 +1,15 @@
 # Shared-port fair entity view fanout validation
 
-Status: integration/static checks complete; compiled/native cloud acceptance pending.
+Status: ✅ Accepted at `1ea966e20842feab24e4f789f4593acc4c7d7ffa` in
+[manual Action 47597817720](https://github.com/jimlee1972/Nexora/actions/runs/47597817720):846 regular+254 focused=1100 required executions,
+zero selected skips/failures/errors. All four Linux profiles passed all four shared-port cases plus
+all retained original unshared/legacy cases. Ten ZIP/JUnit/SDK/source/proof identities,328 canonical
+hashes/126 domain inputs/five controls independently checked in the [source-bound receipt](../../Tests/Hardening/routed-fanout-native-acceptance-2026-12-06.json).
+No local native execution. Physical/production/full replication remain open.
 
 Four additional required cases run in all four Linux regular profiles:
 `network.entity_view_fanout_routed_udp`, `_dtls`, `_udp_process`, `_dtls_process`.
-Expected1100 required executions:846 regular(288 client/135 headless per link mode)+254 focused.
+Accepted1100 required executions:846 regular(288 client/135 headless per link mode)+254 focused.
 Original fanout cases and every prior proof remain required. Eight14-source/Core-only/stripping/
 no-reverse graphs remain unchanged. No new dependency, wire, C ABI or production owner API.
 
@@ -23,7 +28,7 @@ no-reverse graphs remain unchanged. No new dependency, wire, C ABI or production
   ports, server completion and each client's full source progression. Fresh32-byte per-link PSKs
   travel through stdin only. Bounded startup, overall40s execution and cleanup remain unchanged.
 
-Collector must reject missing proofs/selected skips/failures/errors. Independent verification binds
+Collector rejected missing proofs/selected skips/failures/errors. Independent verification bound
 actual source/recipe/jobs/ten ZIP metadata digests/JUnit/raw logs/OpenSSL and328 canonical hashes,
 including126 routed fanout inputs plus five acceptance controls. Final evidence needs three
 sequential read-only audits at the final documentation head. Focused Windows/macOS scopes remain
