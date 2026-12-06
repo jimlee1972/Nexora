@@ -1,6 +1,7 @@
 #pragma once
 #include "Nexora/Animation/CharacterPoseRuntime.h"
 #include "Nexora/Animation/ClipEvents.h"
+#include "Nexora/Animation/RootRotationTrack.h"
 #include "Nexora/Animation/RootTranslationTrack.h"
 #include "Nexora/MotionMatching/Api.h"
 #include "Nexora/PoseSearch/PoseSearch.h"
@@ -23,6 +24,9 @@ struct MotionMatchingConfig final {
   double transition_seconds{0.15};
   double maximum_step_seconds{1};
   std::size_t maximum_events_per_update{256};
+  // Explicitly extract selected incoming root rotation from copied compressed poses.
+  // Use UpdateOriented/TickOriented; the legacy translation-only entry points refuse this mode.
+  bool extract_root_rotation{};
 };
 struct MotionMatchingFrame final {
   std::uint64_t tick{}, generation{}, database_fingerprint{}, clip{};
@@ -34,6 +38,9 @@ struct MotionMatchingFrame final {
   math::Vector3 clip_displacement{};
   // Authored interval data only; host gameplay owns dispatch and consumption identity.
   std::vector<ClipEventOccurrence> events;
+  // Selected clip-local right delta; visual root rotation is identity in oriented mode.
+  // The pure runtime returns metadata only; an oriented character consumer applies it once.
+  math::Quaternion root_rotation{};
 };
 // Single-caller synchronous owner; optional composition above Foundation-only Animation/PoseSearch.
 class NEXORA_MOTION_MATCHING_API MotionMatchingRuntime final {
@@ -59,6 +66,9 @@ public:
   // including across Reset/Bind; failure never consumes a tick or advances playback/history.
   [[nodiscard]] std::optional<MotionMatchingFrame> Update(const PoseQuery &query,
                                                           std::uint64_t tick, double seconds);
+  [[nodiscard]] std::optional<MotionMatchingFrame>
+  UpdateOriented(const PoseQuery &query, std::uint64_t tick, double seconds);
+  [[nodiscard]] bool RootRotationEnabled() const noexcept;
   void Reset() noexcept;
   [[nodiscard]] std::uint64_t Generation() const noexcept;
   [[nodiscard]] std::optional<std::uint64_t> LastTick() const noexcept;
@@ -66,6 +76,8 @@ public:
   [[nodiscard]] double CurrentTime() const noexcept;
 
 private:
+  [[nodiscard]] std::optional<MotionMatchingFrame>
+  UpdateImpl(const PoseQuery &query, std::uint64_t tick, double seconds, bool oriented);
   struct Implementation;
   std::unique_ptr<Implementation> implementation_;
 };

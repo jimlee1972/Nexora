@@ -22,7 +22,8 @@ must be strictly below it to avoid duplicate seam identities. Schema/features, s
 axes, trajectory horizons, metadata tags, loop seam quality, skeleton/pose compatibility and curve
 correspondence are trusted authoring assertions. Database fingerprints identify canonical feature
 data, not pose/curve bytes or security signatures; generation scopes the full owned asset set.
-No file loading/cooking, feature baking, root orientation, learned matching or asset signing is inferred.
+No file loading/cooking, automatic query orientation, learned matching or asset signing is inferred.
+Opt-in selected root orientation is specified below.
 
 `Update(query, tick, seconds)` returns an owning MotionMatchingFrame. First Update after successful
 Bind or Reset must have zero seconds to bootstrap a pose without dropping movement. Successful
@@ -271,3 +272,28 @@ movement. The standalone observer/raw query APIs retain their contracts for cust
 [Owned character acceptance](../../Tests/MotionMatching/observed-character-validation.md) passed ✅ 662 required executions
 at `9f0fcaa9` in [manual Action 47518692637](https://github.com/jimlee1972/Nexora/actions/runs/47518692637) (two actual Linux owner profiles);
 this adds no reverse dependency or format/SDK change.
+
+
+## Opt-in selected Motion Matching root rotation
+
+The [selected-rotation contract and validation](../../Tests/MotionMatching/matched-rotation-validation.md)
+adds default-false `MotionMatchingConfig::extract_root_rotation`. Bind copies compressed root rotations
+into immutable bounded RootRotationTracks; `UpdateOriented` returns only the selected incoming local-right
+interval and strips visual root rotation before transition/history/palette evaluation. The character
+`TickOriented` applies it once to a finite unit host quaternion, with explicit yaw and actual collision
+retaining independent translation authority. Zero, streaming hold and repeated clamped endpoints preserve
+host quaternion bits. All fallible owning output preparation precedes actor/q/playback/motor/tick publication;
+query/quota/math/allocation refusal supports same-tick retry. Reset/Bind keep tick fences and zero bootstrap.
+Legacy signatures/default config retain visual-root behavior and reject mixed styles. The observed consumer
+rejects this config until an explicit oriented observation contract exists. Query feature semantics remain
+caller-authored; no automatic heading conversion is inferred.
+
+Public C++ config/frame and nested frame/owner sizes change; rebuild C++ consumers together. Stable C ABI,
+NPS1/NXMF1 formats/source stamps, Animation/math, module edges and root CMake remain unchanged. Existing
+source stamps include compressed root quaternion bytes. The new mode inherits RootRotationTrack limits;
+all inputs are owned, clones share only immutable bound data, and all calls remain synchronous, externally
+serialized caller-thread work. No jobs, I/O, callbacks or GPU authority is added.
+
+Native validation is pending the authorized manual Action. Physical/Metal device/quality/performance,
+observed oriented feedback, transactional MotionMatching World publication and full Motion Matching/M8
+remain open; explicit host World publication in the process fixture is only a consumer witness.

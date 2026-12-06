@@ -8593,3 +8593,14 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > [收據](../../Tests/Hardening/cpu-fault-native-acceptance-2026-12-06.json)核實。引擎Fixture Oracle警告API佈局模組圖不變，無本機原生執行；
 > 僅一般global-new途徑，非Linux Modular／DLL／dylib／全部配置途徑／實機／正式內容／一般
 > Graph Cook GPU／完整V2-M8及父任務仍開放。
+
+
+> **Motion Matching 選定根旋轉——實作待手動驗收（2026-12-06）：**
+> 預設關閉的壓縮根旋轉擷取只回傳選定 incoming 區間的 local-right 差量，並在歷史／palette
+> 計算前清除視覺根旋轉。實際角色／motor 的朝向入口暫存 actor／q／播放／tick 後共同發佈；
+> 零時間、串流 hold 與非循環終點不重播旋轉。舊模式及來源相符 NXMF1 保留；C++ config／frame
+> 與巢狀 owner 佈局改變，使用端須一起重建。[驗收說明](../../Tests/MotionMatching/matched-rotation-validation.md)
+> 規劃13個手動選定工作、1,604次必要執行；尚未宣稱目前來源原生驗收通過。獨立 raw-NPS1／
+> 純量搜尋／矩陣／實際 motor／完整 palette／手動 World 發佈驗證新 CPU 路徑。DLL／dylib 配置
+> 攔截、朝向觀察回饋、Motion Matching 交易式 World 發佈、GPU matching、實機／品質／效能及
+> 完整 M8／GFX／父任務維持開放；整體進度不變。
