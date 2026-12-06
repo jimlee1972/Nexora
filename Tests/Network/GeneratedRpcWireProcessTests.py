@@ -184,5 +184,5 @@ version=subprocess.check_output([str(driver),'--version'],text=True).splitlines(
 assert tool.read(Path(a.reflection))==metadata
 provenance=dict(driver_path=str(driver),driver_bytes=len(driver_bytes),driver_sha256=hashlib.sha256(driver_bytes).hexdigest(),version=version,header_sha256=hashlib.sha256(generated).hexdigest(),reflection_sha256=hashlib.sha256(Path(a.reflection).read_bytes()).hexdigest(),fixture_sha256=hashlib.sha256(Path(a.fixture).read_bytes()).hexdigest(),bindings_sha256=hashlib.sha256(Path(a.bindings).read_bytes()).hexdigest(),codegen_executed=True,clang_reflection_executed=True)
 Path(a.provenance).write_text(json.dumps(provenance,sort_keys=True)+'\n')
-print('NETWORK_GENERATED_RPC_CLANG '+json.dumps(provenance,sort_keys=True))
+print('NETWORK_GENERATED_RPC_CLANG '+hashlib.sha256(Path(a.provenance).read_bytes()).hexdigest())
 print('NETWORK_GENERATED_RPC_PROCESS clang_metadata=1 compiled_header=1 deterministic=1 bounded_manifest=1 methods64=1 fields1024=1 safe_tokens=1 atomic_output=1 independent_bytes=1 typed_contract=1 registry_fnv=1 nested_prsn=1 nre1=1 nrc1=1 vectors768=1 methods4=1 directions2=1 full_identity=1 generated_arguments=1 typed_binding=1 exact_ack=1 binding_version=1 semantic_options=1 legacy_bytes=1')

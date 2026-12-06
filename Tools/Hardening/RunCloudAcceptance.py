@@ -111,7 +111,7 @@ def run(args):
     require(len(driver_raw)==generated_rpc_clang['driver_bytes'] and hashlib.sha256(driver_raw).hexdigest()==generated_rpc_clang['driver_sha256'],'Clang driver identity changed')
     generated_rpc_case=next(c for c in cases if c.get('name')=='network.generated_rpc_wire_process')
     generated_rpc_lines=[line for line in (generated_rpc_case.findtext('system-out') or '').splitlines() if line.startswith('NETWORK_GENERATED_RPC_CLANG ')]
-    require(len(generated_rpc_lines)==1 and json.loads(generated_rpc_lines[0].split(' ',1)[1])==generated_rpc_clang,'compiler witness missing or changed')
+    require(len(generated_rpc_lines)==1 and generated_rpc_lines[0].split(' ',1)[1]==hashlib.sha256(generated_rpc_clang_raw).hexdigest(),'compiler witness missing or changed')
     for file,digest,name in [(generated_rpc_dir/'GeneratedRpcFixtureCodecs.h',generated_rpc_clang['header_sha256'],'generated-rpc.hpp'),(generated_rpc_dir/'reflection.json',generated_rpc_clang['reflection_sha256'],'generated-rpc-reflection.json')]:
         require(file.is_file() and 0<file.stat().st_size<=4*1024*1024,'missing or unbounded floating evidence')
         raw=file.read_bytes();require(hashlib.sha256(raw).hexdigest()==digest,'floating evidence digest mismatch');(output/name).write_bytes(raw)
