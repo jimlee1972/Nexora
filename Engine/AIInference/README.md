@@ -80,3 +80,12 @@ independently verified. The [receipt](../../Tests/Hardening/self-play-jobs-nativ
 and five acceptance controls. The four new cases passed in all four Linux regular profiles;
 other host/GPU/fault scopes retain their existing boundaries. Physical/non-Linux new API/production/
 distributed training/full V2-M7 remain open.
+
+
+The [owning asynchronous multi-world coordinator](../AI/README.md#owning-asynchronous-self-play-orchestration)
+can own a distinct CPU ONNX session per environment through JobPolicyRuntime. It holds the policy
+capture clock until ready, applies owning common actions through environment jobs, and bounds actual
+charged work across its registrations. Sessions/model schema and environment semantics remain host
+choices; no reverse AI dependency, shared mutable session, fallback trainer or distributed service is
+added. Cancellation retains actual work charges through nonblocking retirement. Native acceptance
+of this new coordinator is pending; see [scope](../../Tests/AI/self-play-orchestration-validation.md).
