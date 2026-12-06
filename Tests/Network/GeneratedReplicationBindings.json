@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "header": "GeneratedReplicationFixture.h",
+  "codecs": [
+    {
+      "name": "AvatarCodec",
+      "type": "GeneratedAvatar",
+      "cpp_type": "GeneratedAvatar",
+      "schema_id": 827867713,
+      "version": 1,
+      "kind": "state",
+      "reserved_field_ids": [
+        5
+      ],
+      "fields": [
+        {
+          "member": "label",
+          "id": 12,
+          "wire": "bytes",
+          "compatibility": "optional",
+          "initial_only": true,
+          "maximum_bytes": 1024
+        },
+        {
+          "member": "position",
+          "id": 4,
+          "wire": "signed",
+          "compatibility": "required"
+        },
+        {
+          "member": "tick",
+          "id": 9,
+          "wire": "unsigned",
+          "compatibility": "optional",
+          "owner_only": true,
+          "quantization": {
+            "minimum": 0,
+            "maximum": 1000,
+            "bits": 10
+          }
+        }
+      ]
+    },
+    {
+      "name": "ActionCodec",
+      "type": "GeneratedAction",
+      "cpp_type": "GeneratedAction",
+      "schema_id": 827867717,
+      "version": 1,
+      "kind": "event",
+      "fields": [
+        {
+          "member": "strength",
+          "id": 3,
+          "wire": "signed",
+          "compatibility": "optional",
+          "quantization": {
+            "minimum": -100,
+            "maximum": 100,
+            "bits": 7
+          }
+        },
+        {
+          "member": "body",
+          "id": 1,
+          "wire": "bytes",
+          "compatibility": "required",
+          "maximum_bytes": 60000
+        },
+        {
+          "member": "sequence",
+          "id": 2,
+          "wire": "unsigned",
+          "compatibility": "optional"
+        }
+      ]
+    }
+  ]
+}

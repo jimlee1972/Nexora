@@ -396,3 +396,52 @@ Numeric Shared DDC/distributed-worker service binding does not perform reverse D
 address supplies HTTP server metadata directly, so startup readiness is independent of ambient
 resolver availability. The existing ten-second readiness and authenticated process/lease checks
 remain unchanged; acceptance injects a failing resolver to enforce this property.
+
+## Generated typed replication codecs
+
+`ReplicationCodegen.py --reflection <metadata.json> --bindings <bindings.json> --output <codec.hpp>`
+consumes the existing `NexoraTool.py reflect` schema_version1/nexora-clang-ast-v1 format and an
+explicit binding document. Clang metadata supplies complete record/member names and types; binding
+IDs, compatibility, policy, kind and byte/quantization bounds are authoritative, never inferred from
+source declaration order. Inputs cap1MiB each,256 reflected records/256 fields each,16 selected codecs,
+256 live and256 explicitly retired IDs per codec,64-character ASCII identifiers/256-character C++
+type and relative .h/.hpp include paths. Codecs must end in `Codec`. Every selected record field has
+one exact binding. IDs are explicit nonzero uint16; retired IDs cannot be assigned. Schema IDs are
+unique nonzero uint32 and versions nonzero uint16. Exact JSON keys/scalar types/duplicate keys/member
+and ID collisions/unsafe C++ tokens/include traversal/unsupported source types refuse before output.
+
+Selected public C++ aggregates support int64_t/uint64_t and vector<byte>, using immutable Network
+schemas and direct member/switch code. JSON wires signed/unsigned/bytes must match canonical reflected
+spelling. Bytes need maximum_bytes0..65536. Numeric quantization has ordered int64 bounds/bits1..63;
+unsigned minimum cannot be negative. OwnerOnly requires optional fields. state codecs emit complete
+OwnerOnly/InitialOnly policy tables; event kind forbids these per-field privacy flags because event
+authorization remains explicit at the host. Unsupported PredictionState/float/vector/RPC families
+refuse instead of producing incomplete codecs. Migration/version negotiation and retired ID history
+are maintained by the host/binding author, not automatically discovered.
+
+Output is a deterministic ASCII C++20 header, max4MiB. Selected codecs and numeric field IDs sort
+before a normalized contract digest; metadata/binding order and absolute workspace/source filenames/
+timestamps do not change bytes. The explicit relative include path remains a semantic input. C++
+member access/compiler constraints validate the chosen cpp_type, exact scalar/vector member types
+and nonstatic addressable data members, and require a public aggregate with
+nothrow default construction/move assignment. Publication stages the complete header, then atomically
+replaces one output in its directory; failure preserves the previous output and removes temporary
+files. This is one-file atomic publication, not a multi-file transaction. Generated build output is
+not committed. Codegen/compiler execution follows manual-only build policy.
+
+[Generated replication validation](../../Tests/Network/generated-replication-validation.md) awaits
+manual cloud acceptance. The gate records the actual selected Clang driver path/version/size/hash,
+canonical reflection bytes and generated header bytes. Driver evidence does not pin the complete
+compiler/shared-library toolchain. Broader type/attribute/codegen migration/production/physical/full
+replication acceptance remains open.
+
+ContractHash covers the versioned generator/binding semantics and is host metadata, not a PRSN wire
+field, authentication or implicit negotiation. Adopting/changing typed codec, byte/presence/policy
+semantics against existing raw fields requires explicit schema ID/version migration and host
+agreement; the ordinary schema hash alone cannot establish that agreement.
+
+The reference generated fixtures are native Linux test targets. Non-Linux and cross builds retain
+their existing targets; no implicit Clang dependency is added there. Consumers explicitly provision
+Clang when invoking reflection/codegen. Generated early-return guards use braces under unchanged
+compiler warning/error settings. Initial diagnostic Action47604654415 reached real generation but
+failed GCC misleading-indentation errors; none of that run is accepted as final evidence.

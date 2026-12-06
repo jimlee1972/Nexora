@@ -3492,3 +3492,15 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 主機負責目標授權／世代／效果與提交順序／來源保留與恢復／IO／時鐘／工作階段；RMC與Transport保留
 > 有界過期／失敗契約，無自動重送或跨崩潰持久Exactly-once宣稱。Codegen／ReliableEvent授權／World
 > 主機／持久恢復／實機／正式環境／完整複製仍開放。
+
+> **產生式型別複製編解碼器 — 待雲端驗收：**
+> 既有實際Clang中繼資料與明確固定ID綁定，產生並編譯C++20公開aggregate的int64／uint64／位元組
+> 向量Schema／Policies／直接成員編解碼器。精確key／型別／退役ID／Token／include路徑／政策／量化
+> 驗證後才單檔原子發布；排序與契約雜湊不受絕對路徑／時間影響。自有未知欄位與逐ID optional缺席
+> 往返保留，包含實際ACK基準的隱私與Initial缺席；wire精確Schema-ID-Version-Hash／位元組數量／
+> 範圍／padding／配置失敗回滾。[驗證](../../Tests/Network/generated-replication-validation.md)待手動證據；
+> 預期1156次執行（902一般＋254Focused）、344個標準雜湊／142項此範圍輸入／五項控制。涵蓋實際Clang
+> 與標頭編譯／順序一致／畸形綁定／原子發布失敗、768筆獨立Python wire雜湊參考及實際產生式UDP／DTLS
+> 可靠事件／兩OS程序／提交與重設屏障／遺失／佇列／MTU。保留Clang驅動／標頭／反射雜湊，不宣稱完整
+> toolchain鎖定；無執行期反射成員走訪／新增相依／C ABI／既有wire變更。完整型別／屬性／PredictionState／
+> RPC／遷移／World主機／實機／正式環境／完整複製仍開放。

@@ -1778,3 +1778,38 @@ Ten ZIPs/JUnit/SDK/all retained-new proofs,334 canonical source hashes(132 event
 independently verified in the [source-bound receipt](../../Tests/Hardening/reliable-entity-events-native-acceptance-2026-12-06.json). Eight14-source/Core-only/stripping/
 no-reverse graphs remain required. Focused Windows/macOS scopes separate. Codegen/event authorization/durable recovery/World hosting/production/
 physical/full replication remain open.
+
+## Generated typed replication codecs
+
+[ReplicationCodegen](../../Tools/Production/README.md#generated-typed-replication-codecs) connects
+canonical Clang metadata and explicit stable field-ID bindings to compiled C++20 state/event
+adapters. Generated Schema/Policies/FieldIDs/Kind/ContractHash are immutable; Value owns source ID,
+typed fields, per-ID optional presence and opaque foreign fields. Presence ordinals follow sorted
+FieldIDs, not declaration order. Absent optional members decode to zero/empty and remain absent on
+re-encode, preserving ACK-baseline InitialOnly absence. Unknown IDs never impersonate known members.
+Host binds actual schemas/peers/targets and owns migration/authorization/World effects/IO/clocks.
+
+Encode/EncodeWire and Decode/DecodeWire stage bounded outputs before nonthrowing move publication.
+Errors/allocation exceptions preserve prior output; wire spans and outputs may alias typed byte
+storage. Limits cap256 total known+foreign fields/64KiB canonical PRSN, with explicit per-byte-field
+caps and integer quantization range checks. Raw signed/unsigned64 use canonical LE8; quantized
+integers use the existing exact codec, with malformed length/padding refused. Owning unknown fields
+survive canonical wire round trips. DecodeWire requires exact schema ID/version/hash; Decode of an
+already bound Snapshot validates its fields under the chosen schema (Snapshot has no schema header).
+No input spans or runtime Clang metadata are retained. Generated direct-member/switch paths use the
+existing immutable numeric schema table, no slow runtime reflection member traversal.
+
+Generated state policy tables compose with actual per-peer owned ACK streams, including OwnerOnly
+and InitialOnly value/absence. Event adapters encode typed payloads for the existing explicit
+application-commit event owner; event scope/authorization and effects remain host decisions. No
+implicit packet routing, World writes, dependency/C ABI or existing wire change. Network remains14
+sources/Core-only; generated headers live only in the build tree. These are bounded public aggregate
+integer/byte adapters, not all reflection attributes/type families or production migration tooling.
+[Generated replication validation](../../Tests/Network/generated-replication-validation.md) awaits
+manual cloud acceptance. Broader type/PredictionState/RPC/codegen migration/World hosting/physical/
+production/full replication remain open.
+
+ContractHash covers the versioned generator/binding semantics and is host metadata, not a PRSN wire
+field, authentication or implicit negotiation. Adopting/changing typed codec, byte/presence/policy
+semantics against existing raw fields requires explicit schema ID/version migration and host
+agreement; the ordinary schema hash alone cannot establish that agreement.
