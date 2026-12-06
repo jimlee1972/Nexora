@@ -4063,15 +4063,23 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > stable C ABI/NPS1/Animation math/module graph unchanged. NonLinux oriented/physical/production/
 > automatic graph-cook/GPU/full V2-M8 and parent remain open.
 
-> **Oriented typed state playback — cloud acceptance pending:**
-> Explicit state-machine TickOriented stages actual host quaternion through existing typed graph/
-> player work. Only complete success publishes state/residency/cycles/participating triggers/actor/
-> orientation. Unit preflight before allocation; quota/motor/style/allocation refusal keeps the full
-> previous graph/history and same-tick retry. Priority/exact Int64/minimum residency/normalized exit/
-> marker/AnyState/completion/hold/zero semantics and explicit yaw/motor/root stripping remain.
-> [Validation](../../Tests/Runtime/state-rotation-validation.md) awaits1442manual executions
-> (1188regular+254focused):2048graph-vs-explicit-player motor/World replays/full allocation sweeps
-> and1024independent scalar-graph/matrix/raw-NPS1/event scenarios10240observations.422canonical47domain
-> hashes/five controls/all old proofs; headless graph only. Legacy signature/public layouts/C ABI/
-> modules/Animation math/existing player implementation unchanged. NonLinux oriented-state/physical/
-> production/general graph-cook/GPU/full V2-M8 and parent remain open.
+> **✅ Oriented typed state playback — Linux clients accepted:**
+> Explicit state-machine TickOriented stages actual unit host quaternion with graph/player work;
+> only complete success publishes state/residency/cycles/participating triggers/actor/orientation.
+> Unit preflight allocates nothing; quota/motor/style/allocation refusal retains whole state/history
+> and same-tick retry. Typed priority/ID/exact Int64/minimum residency/normalized exit/marker/AnyState/
+> prior completion/hold/zero and explicit yaw/motor/root stripping retain their contracts.
+> [Validation](../../Tests/Runtime/state-rotation-validation.md) at `7ac65e5b` passed1442
+> executions in [manual Action 47665898177](https://github.com/jimlee1972/Nexora/actions/runs/47665898177)(1188regular+254focused), zero selected skips/failures/
+> errors.2048graph-versus-explicit-player compressed/separate motor/World replays/losing triggers/
+> self reentry/interruption/clones/additive/collision/scales, full graph/player marker-transition
+> allocation sweeps/unit/quota/motor/style/reset-rebind fences.1024compiled scenarios10240observations
+> match independent scalar graph decisions/residency/trigger latches and matrix-cycle/raw NPS1/event/
+> explicit-yaw motor/full palettes/full actual scaled World oracles. Process zero visual blends;
+> native controls cover active interruption/additive history. Ten ZIP/source/recipes/jobs/JUnit/logs/
+> SDK/exact proofs/shared compiler identities/422canonical47domain hashes/five controls verified in
+> [receipt](../../Tests/Hardening/state-rotation-native-acceptance-2026-12-06.json). All old proofs/Animation9Foundation-only sources/bridge3/eight stripping
+> graphs retained; headless graph only. No local configure/compiler/codegen/native execution.
+> Legacy signature/public layouts/typed decision-cycle-trigger logic/Animation math/Runtime/existing
+> player/module graph/C ABI unchanged. NonLinux oriented-state/physical/production/general graph-cook/
+> GPU/full V2-M8 and parent remain open.

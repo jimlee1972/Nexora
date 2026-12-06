@@ -3791,12 +3791,17 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 原生執行；C++ Clip Frame消費端須重編，穩定C ABI NPS1 Animation數學模組圖不變。非Linux此入口
 > 實機正式環境自動Graph Cook GPU完整V2-M8與父任務仍開放。
 
-> **狀態機旋轉根運動 — 待雲端驗收：**
-> 明確狀態機TickOriented暫存實際Host朝向，既有型別圖Player完整成功後才一起發布狀態停留循環
-> 參與Trigger Actor與朝向。單位朝向配置前檢查；配額Motor風格配置拒絕保留全圖歷史同Tick可重試。
-> 優先序精確Int64最低停留正規化退出Marker AnyState完成Hold零時間與明確Yaw碰撞根剝除語意不變。
-> [驗證](../../Tests/Runtime/state-rotation-validation.md)待1442次手動執行（1188一般＋254Focused）：
-> 2048圖對明確Player Motor World回放完整配置掃描與1024獨立純量圖矩陣原始NPS1事件情境10240
-> 觀測；422標準47領域雜湊五來源控制全部舊證據，Headless僅相依圖。原入口公開佈局C ABI模組
-> Animation數學既有Player實作不變；非Linux此狀態入口實機正式環境一般Graph Cook GPU完整V2-M8
-> 與父任務仍開放。
+> **✅ 狀態機旋轉根運動 — Linux Client已驗收：**
+> 明確狀態機TickOriented先檢查單位Host朝向並暫存，完整圖Player成功後才一起發布狀態停留循環
+> 參與Trigger Actor朝向。單位朝向前檢查無配置；配額Motor風格配置拒絕保留全狀態歷史同Tick重試。
+> 優先序ID精確Int64最低停留正規化退出Marker AnyState前次完成Hold零時間明確Yaw碰撞根剝除不變。
+> [驗證](../../Tests/Runtime/state-rotation-validation.md)於 `7ac65e5b` 的
+> [手動Action 47665898177](https://github.com/jimlee1972/Nexora/actions/runs/47665898177)通過1442次（1188一般＋254Focused），零必要跳過失敗錯誤；2048圖對
+> 明確Player壓縮獨立來源Motor World回放、落選Trigger自重入中斷Clone Additive碰撞Scale與完整圖
+> Player Marker過場配置掃描單位配額Motor風格Reset Rebind Fence。1024編譯情境10240觀測吻合獨立
+> 純量圖決策停留Trigger鎖存矩陣循環原始NPS1事件明確Yaw Motor完整Palette含Scale實際World；
+> 程序測零視覺混合，原生對照驗證活動中斷Additive歷史。十ZIP來源Recipe工作JUnit日誌SDK精確證據
+> 共享編譯器身分422標準47領域雜湊五控制於[收據](../../Tests/Hardening/state-rotation-native-acceptance-2026-12-06.json)核實；全部舊證據Animation9來源
+> Foundation-only Bridge3八剝除圖保留，Headless僅相依圖。無本機Configure編譯Codegen原生執行。
+> 原入口公開佈局型別決策循環Trigger邏輯Animation數學Runtime既有Player模組圖C ABI不變；非Linux
+> 此狀態入口實機正式環境一般Graph Cook GPU完整V2-M8與父任務仍開放。

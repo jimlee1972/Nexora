@@ -2831,13 +2831,26 @@ jobs/callbacks/I/O/waits/GPU. No new source format/module/dependency/feature opt
 stable C ABI change. Animation math, existing player implementation, bridge3 source composition and
 eight stripping graphs stay unchanged; this adds no general graph compiler/serialization/cook.
 
-[Oriented state validation](../../Tests/Runtime/state-rotation-validation.md) awaits manual
-cloud acceptance:3new Linux client cases,1442required executions(1188regular+254focused),
-422canonical47domain hashes/five controls.2048typed graph vs explicit-player compressed/separate
-motor/World replays with priority/exact Int64/minimum residency/normalized exit/marker/losing trigger/
-AnyState reentry/completion/zero/hold/interruption/clones/additive/wall/scales/reset fences; complete
-transition allocation sweeps/unit preflight/quota-motor-style full rollback/same-tick retry.1024
-independent scalar-graph/raw-NPS1/matrix-cycle/event/trigger/residency/palette/yaw/motor/full actual
-World scenarios10240observations. All prior proofs retained; headless graph only. No local configure/
-compiler/codegen/native execution. NonLinux oriented-state/physical/production/general graph-cook/
-GPU/full V2-M8 and parent remain open.
+[Oriented state validation](../../Tests/Runtime/state-rotation-validation.md) passed ✅1442 required executions at `7ac65e5b` in
+[manual Action 47665898177](https://github.com/jimlee1972/Nexora/actions/runs/47665898177):1188regular+254focused, zero selected skips/failures/errors.
+Both Linux clients passed3new cases:2048typed graph versus explicit-player compressed/separate
+source replays with actual motor/World; exact Int64/priority/minimum residency/normalized exit/
+marker entry/participating and losing triggers/AnyState reentry/completion/zero/hold/no catch-up/
+interruption/clones/additive/root stripping/scales/reset fences. Real wall preserves translation
+collision authority independently of orientation. Limits passed unit/unbound noalloc guards,
+complete graph/player marker-transition allocation sweeps/typed-input-latch-history-quaternion-
+actor-state-clock-tick rollback/same-tick retry, late quota/motor refusal/style/reset-rebind fences/
+moves.1024compiled scenarios10240observations matched independent scalar graph predicates/priority/
+residency/normalized exits/marker entry/trigger latches/completion and raw NPS1/matrix interpolation/
+integer-cycle powers/separate noncommuting rotation/event enumeration/explicit-yaw actual motor/
+full CPU palettes/full actual scaled World references. Process uses zero visual blends; native
+explicit-player controls cover active interruptions/additive history. No production quaternion
+products imported. All old proofs/Animation9Foundation-only sources/bridge3/eight stripping graphs
+retained; headless graph only. Ten ZIP/source/recipes/jobs/JUnit/logs/SDK/new-retained exact proofs/
+shared compiler identities/422canonical47domain hashes/five source controls verified in
+[receipt](../../Tests/Hardening/state-rotation-native-acceptance-2026-12-06.json). No local configure/compiler/codegen/native execution. Unit orientation
+preflights before allocation; staged graph/player actor/quaternion publishes only with full success.
+Caller serialization/allocating history copies remain; World publication separate, translation yaw
+explicit. Legacy signature/public data layouts/typed decision-cycle-trigger logic/Animation math/
+Runtime/existing player implementation/module graph/C ABI unchanged. NonLinux oriented-state/
+physical/production/general graph-cook/GPU/full V2-M8 and parent remain open.
