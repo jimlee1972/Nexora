@@ -3,6 +3,16 @@ add_test(NAME build.animation_profiles
   COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/Tools/Build/VerifyAnimationProfiles.py"
     --root "${PROJECT_SOURCE_DIR}" --cmake "${CMAKE_COMMAND}")
 if(NEXORA_ENABLE_ANIMATION_V2)
+  add_executable(NexoraRootRotationTests RootRotationTests.cpp)
+  target_link_libraries(NexoraRootRotationTests PRIVATE Nexora::Animation)
+  nexora_apply_defaults(NexoraRootRotationTests)
+  add_test(NAME animation.v2_m8_root_rotation COMMAND NexoraRootRotationTests model)
+  add_test(NAME animation.v2_m8_root_rotation_limits COMMAND NexoraRootRotationTests limits)
+  add_test(NAME animation.v2_m8_root_rotation_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/RootRotationProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraRootRotationTests>")
+  set_tests_properties(animation.v2_m8_root_rotation animation.v2_m8_root_rotation_limits
+    animation.v2_m8_root_rotation_process PROPERTIES TIMEOUT 120)
   add_executable(NexoraCompressedRootTranslationTests CompressedRootTranslationTests.cpp)
   target_link_libraries(NexoraCompressedRootTranslationTests PRIVATE Nexora::Animation)
   nexora_apply_defaults(NexoraCompressedRootTranslationTests)
