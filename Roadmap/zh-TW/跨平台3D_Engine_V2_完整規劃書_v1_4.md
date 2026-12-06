@@ -8406,3 +8406,15 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > Network14來源Core-only八剝除無反向相依／模組依賴C ABI舊格式不變，無本機Configure編譯Codegen原生
 > 執行；案例僅Linux，Windows macOS Focused分開。完整全域Hosting／函式AST標記／請求回覆／非Linux
 > ／實機／正式環境／完整RPC複製與父任務仍開放。
+
+> **呼叫端時鐘RPC接收額度 — 待雲端驗收：**
+> 新增複製且不可變的總量／各方法呼叫與位元組額度，最多65範圍；舊建構子維持無額度限制，登錄雜湊／
+> 線路／舊列舉值不變。完整預檢後無配置RateLimited，僅可靠接收成功後扣一次，拒絕配置失敗ACK及舊
+> 呼叫均不扣；主機保留完整輸入依序重試且持續處理ACK。明確遞增毫秒時鐘／整數小數補充／MAX防溢位
+> ／自有狀態快照／新Epoch補滿重設；型別處理拒絕仍扣額度，無隱含效果認證Commit或IO工作執行緒。
+> Network14個Core-only來源與八剝除相依圖不變。[驗證](../../Tests/Network/rpc-admission-validation.md)
+> 須1394次（1140一般＋254Focused）、401標準雜湊／206輸入／五控制：512次真實型別呼叫、65範圍／小數
+> 與位元組邊界／MAX／無配置拒絕／建構接收配置失敗回滾／ACK前進、768組獨立有理數額度模型與2304筆
+> 完整PRSN-NRE1-NRC1封包ACK，實際UDP-DTLS兩OS程序雙向大型空參數／Epoch2／呼叫端時鐘原樣重試／
+> 預設擁有權拒絕／遺失壓力MTU私有PSK。保留實際Clang與SDK證據；無本機Configure編譯Codegen原生
+> 執行。完整全域Hosting／函式AST／請求回覆／非Linux／實機／正式環境／完整RPC仍開放。
