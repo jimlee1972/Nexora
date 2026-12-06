@@ -1376,3 +1376,60 @@ Caller serialization/allocating history copies remain; World publication separat
 explicit. Legacy signature/public data layouts/typed decision-cycle-trigger logic/Animation math/
 Runtime/existing player implementation/module graph/C ABI unchanged. NonLinux oriented-state/
 physical/production/general graph-cook/GPU/full V2-M8 and parent remain open.
+
+
+## Transactional character root World publication
+
+AuthoredCharacterStateMachine::TickWorld explicitly composes oriented graph/player/actual motor
+work with one World root Entity transform write. World/root ID/actual actor and unit world quaternion
+are borrowed only for this call; no mapping or World vector pointer is retained. Destination must
+exist, have parent0 and satisfy current World TRS validation. Invalid/unbound/zero-missing ID/parented
+destination/corrupt TRS/unit quaternion refuses before allocation. Parented local-to-world or shear
+decomposition is outside this entry; the host owns World/entity/actor association and serialization
+with lifecycle/hierarchy mutation.
+
+The destination transform is copied on the stack before staging. Its exact per-axis scale is
+preserved, including negative/nonuniform values. Supplied actual actor position and world orientation
+are authoritative for publication; prior destination position/orientation need not match them.
+An accepted zero/held sample can therefore synchronize stale visual placement without moving the
+actor or advancing the clip. World normalizes its double quaternion representation by its existing
+policy; zero/hold host quaternion bits remain exact. Scale never implicitly rescales capsule shape,
+root displacement or external velocity. Only the root transform changes; child local TRS/components,
+hierarchy and siblings stay untouched, while descendant world matrices inherit exact affine motion.
+
+TickWorld reuses the existing one graph/player mutable staging path, without another graph Clone
+or any World copy. Owning pose/events/layers/output and next graph residency/cycles/trigger states
+prepare first. Existing strong World::SetTransforms is the LAST fallible gate; after it succeeds,
+only statically no-throw graph/actor/orientation publication and owning frame return remain. World
+false/exception retains the whole previous graph, typed inputs/latches, history/clock/tick, actor,
+orientation and World. Same-tick retry is valid. Scene Unloading can refuse at that final gate even
+after complete playback preparation. Such refusal does not consume a hold tick, clear host velocity,
+spend triggers or advance graph state; external lifecycle changes already requested by the host are
+not undone. Unloaded/missing destinations refuse at preflight.
+
+Actual collision-resolved position, including accepted external velocity, is published. Requested
+root motion/error is never teleported, replayed or applied again. Translation yaw remains explicit,
+orientation local-right root authority/stripping stays with the existing player. Returned root/event
+packets are owning outputs of already-applied motion; event callbacks remain host-dispatched only
+after accepting the returned frame. This adds no SE3/angular physics, automatic yaw/scale conversion,
+callbacks/jobs/I/O/GPU, general graph compiler/cook or new source/scene wire format.
+
+Legacy Tick/TickOriented retain their signatures and separate-publication contracts. TickWorld and
+TickOriented share the existing oriented playback style; legacy/oriented style changes still need
+Reset/newer Bind and a fresh readyzero bootstrap, retaining accepted tick fences. Clone shares only
+immutable tables/catalogs and owns independent mutable graph/player/history; it can publish to an
+independent host-supplied World. Caller serialization is required across graph/actor/quaternion and
+World; this is not concurrent atomic memory. The allocating O(graph+joints+scene entities) reference
+does not claim noalloc/realtime execution. Runtime/World writer/player/Animation math/public data
+layouts/stable C ABI/modules/bridge3 sources/eight stripping graphs are unchanged.
+
+[Character World validation](../../Tests/Runtime/state-world-validation.md) awaits manual
+cloud acceptance:3new Linux client cases,1448required executions(1194regular+254focused),
+424canonical49domain hashes/five controls.2048graph vs explicit-publication motor/World replays with
+root/child affine/sentinel/scale/marker-layer-clone-hold-zero/real wall and external velocity; full
+allocation sweeps including final World allocation witnesses/whole Scene rollback/same-tick retry,
+late Unloading/unit-ID-parent-TRS/quota-motor-style/reset-rebind guards.1024independent scalar graph/
+raw NPS1/matrix-cycle/event/trigger/residency/full palettes/root-child affine World/sibling metadata
+scenarios10240observations. All prior proofs retained; headless graph only. No local configure/
+compiler/codegen/native execution. Nonroot/nonLinux World adapter/physical/production/general graph-
+cook/GPU/full V2-M8 and parent remain open.

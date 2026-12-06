@@ -3805,3 +3805,14 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > Foundation-only Bridge3八剝除圖保留，Headless僅相依圖。無本機Configure編譯Codegen原生執行。
 > 原入口公開佈局型別決策循環Trigger邏輯Animation數學Runtime既有Player模組圖C ABI不變；非Linux
 > 此狀態入口實機正式環境一般Graph Cook GPU完整V2-M8與父任務仍開放。
+
+> **角色與 World 整組發布 — 待雲端驗收：**
+> 明確TickWorld暫存朝向圖Player Actor與四元數，既有強World::SetTransforms為最後可失敗關卡，
+> 發布經驗證根Entity，保留Scale子節點Local與兄弟資料，使用實際碰撞位移；零時間Hold可同步
+> 過期視覺但不移動Actor。失敗晚期Unloading配置拒絕保留全Scene圖Trigger歷史Actor朝向Tick，
+> 同Tick重試；無額外Graph Clone或World複製存借用，需外部序列化對應且限根節點。
+> [驗證](../../Tests/Runtime/state-world-validation.md)待1448次手動執行（1194一般＋254Focused）：
+> 2048Motor World對照回放完整晚期World配置生命週期Scene回滾掃描，1024獨立圖NPS1根子Affine
+> 事件情境10240觀測；424標準49領域雜湊五來源控制全部舊證據，Headless僅相依圖。原入口公開
+> 佈局Runtime寫入Player Animation數學C ABI模組圖不變；非根非Linux接線實機正式環境一般Graph
+> Cook GPU完整V2-M8與父任務仍開放。
