@@ -2,6 +2,7 @@
 #include "Nexora/Network/EntityViewFanout.h"
 #include "Nexora/Network/EntityViewStream.h"
 #include "Nexora/Network/PeerEntityViewStream.h"
+#include "Nexora/Network/ReliableEntityEvents.h"
 #include <algorithm>
 #include <array>
 #include <stdexcept>
@@ -793,4 +794,249 @@ std::uint64_t EntityViewFanout::LastCycle() const noexcept { return implementati
 std::size_t EntityViewFanout::Remaining() const noexcept { return implementation_->remaining; }
 std::size_t EntityViewFanout::SourceBytes() const noexcept { return implementation_->bytes; }
 bool EntityViewFanout::HasEvent() const noexcept { return implementation_->event.has_value(); }
+} // namespace nexora::network
+
+namespace nexora::network {
+namespace {
+constexpr std::array EventMagic{std::byte{'N'}, std::byte{'R'}, std::byte{'E'}, std::byte{'1'}};
+constexpr std::array EventCommitMagic{std::byte{'N'}, std::byte{'R'}, std::byte{'C'},
+                                      std::byte{'1'}};
+void EventPut(std::span<std::byte> bytes, std::size_t offset, std::uint64_t value,
+              unsigned count) noexcept {
+  for (unsigned n = 0; n < count; ++n)
+    bytes[offset + n] = static_cast<std::byte>((value >> (8 * n)) & 255U);
+}
+std::uint64_t EventGet(std::span<const std::byte> bytes, std::size_t offset,
+                       unsigned count) noexcept {
+  std::uint64_t value = 0;
+  for (unsigned n = 0; n < count; ++n)
+    value |= std::to_integer<std::uint64_t>(bytes[offset + n]) << (8 * n);
+  return value;
+}
+ReliableEntityEventOptions CheckedEventOptions(ReliableEntityEventOptions o,
+                                               const ReliableMessageChannel &channel) {
+  if (o.maximum_wire_bytes < 60 || o.maximum_wire_bytes > 65536 ||
+      o.maximum_wire_bytes > channel.MaximumMessageBytes() || !o.maximum_fields ||
+      o.maximum_fields > 256 || !o.maximum_pending_events || o.maximum_pending_events > 8 ||
+      o.maximum_pending_bytes < o.maximum_wire_bytes || o.maximum_pending_bytes > 524288)
+    throw std::invalid_argument("invalid reliable entity event bounds");
+  return o;
+}
+ReplicationSchema CheckedEventSchema(const ReplicationSchema &schema, std::size_t fields) {
+  if (!schema.IsValid() || schema.Fields().size() > fields)
+    throw std::invalid_argument("invalid reliable entity event schema");
+  for (const auto &field : schema.Fields())
+    if (field.name.size() > 64 || field.wire_type < WireType::Unsigned ||
+        field.wire_type > WireType::Bytes || field.compatibility > FieldCompatibility::Required)
+      throw std::invalid_argument("invalid reliable entity event field");
+  return schema;
+}
+bool ValidEventFields(const ReplicationSchema &schema, const Snapshot &snapshot) {
+  std::array<std::uint16_t, 256> ids{};
+  std::size_t count = 0;
+  for (const auto *values : {&snapshot.fields, &snapshot.unknown_fields})
+    for (const auto &field : *values) {
+      if (!field.id || field.wire_type < WireType::Unsigned || field.wire_type > WireType::Bytes)
+        return false;
+      if (const auto *known = schema.Find(field.id); known && known->wire_type != field.wire_type)
+        return false;
+      ids[count++] = field.id;
+    }
+  std::sort(ids.begin(), ids.begin() + count);
+  if (std::adjacent_find(ids.begin(), ids.begin() + count) != ids.begin() + count)
+    return false;
+  for (const auto &field : schema.Fields())
+    if (field.compatibility == FieldCompatibility::Required &&
+        !std::binary_search(ids.begin(), ids.begin() + count, field.id))
+      return false;
+  return true;
+}
+} // namespace
+struct ReliableEntityEventStream::Implementation final {
+  struct Pending final {
+    std::uint64_t id;
+    std::size_t bytes;
+  };
+  static_assert(std::is_nothrow_move_constructible_v<ReliableEntityEvent>);
+  static_assert(
+      std::is_nothrow_assignable_v<std::optional<ReliableEntityEvent> &, ReliableEntityEvent &&>);
+  static_assert(std::is_nothrow_move_assignable_v<Pending> &&
+                std::is_nothrow_destructible_v<Pending>);
+  ReliableMessageChannel &channel;
+  ReliableEntityEventOptions options;
+  ReplicationSchema schema;
+  std::vector<Pending> pending;
+  std::optional<ReliableEntityEvent> event;
+  std::uint64_t epoch, submitted{}, received{}, committed{}, acknowledged{}, commit_id{};
+  std::size_t tx_bytes{}, rx_bytes{};
+  Implementation(ReliableMessageChannel &c, const ReplicationSchema &s,
+                 ReliableEntityEventOptions o)
+      : channel(c), options(CheckedEventOptions(o, c)),
+        schema(CheckedEventSchema(s, options.maximum_fields)), epoch(c.Epoch()) {
+    pending.reserve(options.maximum_pending_events);
+  }
+};
+ReliableEntityEventStream::ReliableEntityEventStream(ReliableMessageChannel &channel,
+                                                     const ReplicationSchema &schema,
+                                                     ReliableEntityEventOptions options)
+    : implementation_(std::make_unique<Implementation>(channel, schema, options)) {}
+ReliableEntityEventStream::~ReliableEntityEventStream() = default;
+EntityEventSubmitResult ReliableEntityEventStream::Submit(const ReliableEntityEvent &event) {
+  using Result = EntityEventSubmitResult;
+  auto &s = *implementation_;
+  if (event.epoch != s.epoch || s.channel.Epoch() != s.epoch)
+    return Result::EpochMismatch;
+  std::size_t payload_bytes = 0;
+  if (!event.id || event.id <= s.submitted || event.payload.id != event.id ||
+      !event.target.IsValid() ||
+      !Bounded(event.payload, s.options.maximum_fields, s.options.maximum_wire_bytes - 32,
+               payload_bytes) ||
+      !ValidEventFields(s.schema, event.payload))
+    return Result::InvalidEvent;
+  if (s.pending.size() >= s.options.maximum_pending_events ||
+      payload_bytes + 32 > s.options.maximum_pending_bytes - s.tx_bytes)
+    return Result::Backpressure;
+  const auto payload = EncodeSnapshot(s.schema, event.payload);
+  if (payload.empty() || payload.size() != payload_bytes)
+    return Result::InvalidEvent;
+  std::vector<std::byte> wire(32 + payload.size());
+  std::copy(EventMagic.begin(), EventMagic.end(), wire.begin());
+  EventPut(wire, 4, s.epoch, 8);
+  EventPut(wire, 12, event.id, 8);
+  EventPut(wire, 20, event.target.index, 4);
+  EventPut(wire, 24, event.target.generation, 4);
+  EventPut(wire, 28, payload.size(), 4);
+  std::copy(payload.begin(), payload.end(), wire.begin() + 32);
+  if (!s.channel.Queue(wire))
+    return Result::Backpressure;
+  // Reserved scalar metadata only; no throwing operation follows channel publication.
+  s.pending.push_back({event.id, wire.size()});
+  s.tx_bytes += wire.size();
+  s.submitted = event.id;
+  return Result::Accepted;
+}
+EntityEventConsumeResult ReliableEntityEventStream::Consume(const ReliableMessage &message) {
+  using Result = EntityEventConsumeResult;
+  auto &s = *implementation_;
+  if (message.epoch != s.epoch || s.channel.Epoch() != s.epoch)
+    return Result::EpochMismatch;
+  const std::span<const std::byte> bytes(message.bytes);
+  if (Magic(bytes, EventCommitMagic)) {
+    if (bytes.size() != 20 || !EventGet(bytes, 12, 8))
+      return Result::Malformed;
+    if (EventGet(bytes, 4, 8) != s.epoch)
+      return Result::EpochMismatch;
+    const auto id = EventGet(bytes, 12, 8);
+    const auto found =
+        std::find_if(s.pending.begin(), s.pending.end(), [&](const auto &p) { return p.id == id; });
+    if (found == s.pending.end())
+      return Result::IgnoredAcknowledgement;
+    s.tx_bytes -= found->bytes;
+    s.pending.erase(found);
+    s.acknowledged = std::max(s.acknowledged, id);
+    return Result::Acknowledged;
+  }
+  if (!Magic(bytes, EventMagic) || bytes.size() < 60 ||
+      bytes.size() > s.options.maximum_wire_bytes || EventGet(bytes, 28, 4) != bytes.size() - 32 ||
+      !EventGet(bytes, 12, 8))
+    return Result::Malformed;
+  if (EventGet(bytes, 4, 8) != s.epoch)
+    return Result::EpochMismatch;
+  const auto id = EventGet(bytes, 12, 8);
+  const NetworkEntityID target{static_cast<std::uint32_t>(EventGet(bytes, 20, 4)),
+                               static_cast<std::uint32_t>(EventGet(bytes, 24, 4))};
+  if (!target.IsValid())
+    return Result::Malformed;
+  if (id <= s.received)
+    return Result::StaleEvent;
+  if (s.commit_id)
+    return Result::Backpressure;
+  // Preflight PRSN field/payload shape before the standalone decoder can allocate.
+  const auto payload = bytes.subspan(32);
+  if (payload.size() < 28 || EventGet(payload, 26, 2) > s.options.maximum_fields ||
+      EventGet(payload, 4, 4) != s.schema.ID() || EventGet(payload, 8, 2) != s.schema.Version() ||
+      EventGet(payload, 10, 8) != s.schema.Hash())
+    return Result::PayloadRejected;
+  std::size_t cursor = 28, count = 0;
+  while (cursor < payload.size()) {
+    if (payload.size() - cursor < 7 || ++count > s.options.maximum_fields)
+      return Result::PayloadRejected;
+    const auto length = EventGet(payload, cursor + 3, 4);
+    cursor += 7;
+    if (length > payload.size() - cursor)
+      return Result::PayloadRejected;
+    cursor += static_cast<std::size_t>(length);
+  }
+  Snapshot decoded;
+  if (DecodeSnapshot(s.schema, payload, decoded) != SnapshotError::None || decoded.id != id)
+    return Result::PayloadRejected;
+  ReliableEntityEvent event{s.epoch, id, target, std::move(decoded)};
+  s.event = std::move(event);
+  s.received = s.commit_id = id;
+  s.rx_bytes = bytes.size();
+  return Result::EventReady;
+}
+std::optional<ReliableEntityEvent> ReliableEntityEventStream::TakeEvent() noexcept {
+  auto &s = *implementation_;
+  auto result = std::move(s.event);
+  s.event.reset();
+  return result;
+}
+EntityEventCommitResult ReliableEntityEventStream::Commit(std::uint64_t epoch, std::uint64_t id) {
+  using Result = EntityEventCommitResult;
+  auto &s = *implementation_;
+  if (epoch != s.epoch || s.channel.Epoch() != s.epoch)
+    return Result::EpochMismatch;
+  if (!id || id != s.commit_id || s.event)
+    return Result::InvalidState;
+  std::array<std::byte, 20> wire{};
+  std::copy(EventCommitMagic.begin(), EventCommitMagic.end(), wire.begin());
+  EventPut(wire, 4, s.epoch, 8);
+  EventPut(wire, 12, id, 8);
+  if (!s.channel.Queue(wire))
+    return Result::Backpressure;
+  s.committed = id;
+  s.commit_id = 0;
+  s.rx_bytes = 0;
+  return Result::Accepted;
+}
+bool ReliableEntityEventStream::Reset(std::uint64_t epoch) noexcept {
+  auto &s = *implementation_;
+  if (epoch <= s.epoch || !s.channel.Reset(epoch))
+    return false;
+  s.pending.clear();
+  s.event.reset();
+  s.epoch = epoch;
+  s.submitted = s.received = s.committed = s.acknowledged = s.commit_id = 0;
+  s.tx_bytes = s.rx_bytes = 0;
+  return true;
+}
+std::uint64_t ReliableEntityEventStream::Epoch() const noexcept { return implementation_->epoch; }
+std::uint64_t ReliableEntityEventStream::LastSubmitted() const noexcept {
+  return implementation_->submitted;
+}
+std::uint64_t ReliableEntityEventStream::LastReceived() const noexcept {
+  return implementation_->received;
+}
+std::uint64_t ReliableEntityEventStream::LastCommitted() const noexcept {
+  return implementation_->committed;
+}
+std::uint64_t ReliableEntityEventStream::LastAcknowledged() const noexcept {
+  return implementation_->acknowledged;
+}
+std::uint64_t ReliableEntityEventStream::PendingCommit() const noexcept {
+  return implementation_->commit_id;
+}
+std::size_t ReliableEntityEventStream::PendingEvents() const noexcept {
+  return implementation_->pending.size();
+}
+std::size_t ReliableEntityEventStream::TransmitBytes() const noexcept {
+  return implementation_->tx_bytes;
+}
+std::size_t ReliableEntityEventStream::ReceiveBytes() const noexcept {
+  return implementation_->rx_bytes;
+}
+bool ReliableEntityEventStream::HasEvent() const noexcept {
+  return implementation_->event.has_value();
+}
 } // namespace nexora::network

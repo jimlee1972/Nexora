@@ -8221,3 +8221,14 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 自動listener／cookie／金鑰／PKI／NAT／探索／遷移、大世界擷取／全域排程／codegen／可靠事件／
 > World主機／實機／正式交付／完整複製仍開放。初始診斷Action47596927105有一項原先UDP接收順序
 > 案例失敗，不納入驗收證據。
+
+> **可靠實體事件與明確應用提交 — 待雲端驗收：**
+> 有界型別NRE1事件擁有者借用專屬RMC並複製受檢Schema。Submit先暫存自有精確Schema位元組再發布
+> 預留TX中繼資料；邏輯來源費用保留至精確NRC1應用提交ACK且僅逐ID回收。單一自有RX事件Take不會
+> ACK或釋放提交責任；主機只套用一次，排隊失敗時重試Commit(epoch,id)。舊自有事件不能提交新工作階段
+> 的相同ID。嚴格channel-first Reset明確失效工作階段責任；無自動World效果／持久Exactly-once宣稱／新相依。
+> [驗證](../../Tests/Network/reliable-entity-events-validation.md)待手動證據；預期1128次執行（874一般＋254Focused）、
+>334個標準來源雜湊／132項此範圍輸入／五項控制。涵蓋完整配置失敗回滾／自有值／位元組／Schema／
+> Epoch／MAX／獨立Python位元組與畸形資料Oracle及實際UDP／DTLS雙向50KiB／提交與重設屏障／
+> 遺失／佇列壓力／MTU／兩個OS程序。Codegen／ReliableEvent授權／World主機／持久恢復／實機／
+> 正式環境／完整複製仍開放。

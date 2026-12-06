@@ -203,6 +203,28 @@ add_test(NAME network.entity_view_fanout_dtls_process
 set_tests_properties(network.entity_view_fanout network.entity_view_fanout_limits network.entity_view_fanout_wire_process
   network.entity_view_fanout_udp network.entity_view_fanout_dtls network.entity_view_fanout_udp_process network.entity_view_fanout_dtls_process
   PROPERTIES TIMEOUT 50 SKIP_RETURN_CODE 77)
+add_executable(NexoraReliableEntityEventTests ReliableEntityEventTests.cpp)
+target_link_libraries(NexoraReliableEntityEventTests PRIVATE Nexora::Network)
+nexora_apply_defaults(NexoraReliableEntityEventTests)
+add_test(NAME network.reliable_entity_event COMMAND NexoraReliableEntityEventTests model)
+add_test(NAME network.reliable_entity_event_limits COMMAND NexoraReliableEntityEventTests limits)
+add_test(NAME network.reliable_entity_event_wire_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/ReliableEntityEventWireProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraReliableEntityEventTests>")
+add_executable(NexoraReliableEntityEventNativeTests ReliableEntityEventNativeTests.cpp)
+target_link_libraries(NexoraReliableEntityEventNativeTests PRIVATE Nexora::Network)
+nexora_apply_defaults(NexoraReliableEntityEventNativeTests)
+add_test(NAME network.reliable_entity_event_udp COMMAND NexoraReliableEntityEventNativeTests udp)
+add_test(NAME network.reliable_entity_event_dtls COMMAND NexoraReliableEntityEventNativeTests dtls)
+add_test(NAME network.reliable_entity_event_udp_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/ReliableEntityEventProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraReliableEntityEventNativeTests>")
+add_test(NAME network.reliable_entity_event_dtls_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/ReliableEntityEventProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraReliableEntityEventNativeTests>" --secure)
+set_tests_properties(network.reliable_entity_event network.reliable_entity_event_limits network.reliable_entity_event_wire_process
+  network.reliable_entity_event_udp network.reliable_entity_event_dtls network.reliable_entity_event_udp_process network.reliable_entity_event_dtls_process
+  PROPERTIES TIMEOUT 50 SKIP_RETURN_CODE 77)
 add_test(NAME network.entity_view_fanout_routed_udp
   COMMAND NexoraEntityViewFanoutNativeTests udp --shared-port)
 add_test(NAME network.entity_view_fanout_routed_dtls
