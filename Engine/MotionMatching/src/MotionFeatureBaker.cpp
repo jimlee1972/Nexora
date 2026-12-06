@@ -4,6 +4,7 @@
 #include <bit>
 #include <cmath>
 #include <limits>
+#include <type_traits>
 #include <utility>
 
 namespace nexora::animation {
@@ -90,12 +91,16 @@ double Phase(double time, double duration, bool looping) {
 }
 std::optional<std::vector<FeaturePoint>> Points(CharacterPoseRuntime &evaluator,
                                                 const MotionMatchingClip &clip, double time,
-                                                std::span<const std::uint32_t> selected) {
+                                                std::span<const std::uint32_t> selected,
+                                                bool strip_root_rotation) {
   const auto duration = clip.root_translation.Duration();
-  const auto poses = clip.poses.Sample(Phase(time, duration, clip.looping) / duration *
-                                       (clip.poses.FrameCount() - 1));
+  auto poses = clip.poses.Sample(Phase(time, duration, clip.looping) / duration *
+                                 (clip.poses.FrameCount() - 1));
   if (!poses)
     return std::nullopt;
+  // Sample owns validated NPS1 poses; this changes only the feature evaluation's root basis.
+  if (strip_root_rotation)
+    poses->front().rotation = {};
   const auto frame = evaluator.Update(1, *poses, 0);
   if (!frame)
     return std::nullopt;
@@ -203,9 +208,9 @@ bool MotionFeatureBaker::Build(std::span<const std::int32_t> parents,
       if (!std::isfinite(time) || time < 0 || time <= previous_time)
         return false;
       previous_time = time;
-      const auto now = Points(evaluator, clip, time, layout.joints);
-      const auto old =
-          Points(evaluator, clip, double(time) - layout.derivative_seconds, layout.joints);
+      const auto now = Points(evaluator, clip, time, layout.joints, layout.strip_root_rotation);
+      const auto old = Points(evaluator, clip, double(time) - layout.derivative_seconds,
+                              layout.joints, layout.strip_root_rotation);
       if (!now || !old)
         return false;
       std::vector<FeaturePoint> trajectory;
@@ -300,10 +305,10 @@ MotionFeatureBaker::Encode(MotionFeaturePacketLimits limits) const {
   std::vector<std::uint8_t> bytes;
   bytes.reserve(std::size_t(size));
   Put(bytes, 0x464d584e, 4);
-  Put(bytes, 1, 4);
+  Put(bytes, data.layout.strip_root_rotation ? 2 : 1, 4);
   Put(bytes, size, 8);
   Put(bytes, 0, 4); // Whole-packet CRC field is zero during calculation.
-  Put(bytes, 0, 4);
+  Put(bytes, data.layout.strip_root_rotation ? 1 : 0, 4);
   for (const auto count : {data.parents.size(), data.sources.size(), data.layout.joints.size(),
                            data.layout.trajectory_seconds.size()})
     Put(bytes, count, 4);
@@ -347,10 +352,15 @@ bool MotionFeatureBaker::Load(std::span<const std::uint8_t> bytes,
       bytes.size() < 64 || bytes.size() > limits.maximum_bytes)
     return false;
   PacketReader reader{bytes};
-  if (reader.Get(4) != 0x464d584e || reader.Get(4) != 1 || reader.Get(8) != bytes.size())
+  if (reader.Get(4) != 0x464d584e)
+    return false;
+  const auto packet_version = reader.Get(4);
+  if ((packet_version != 1 && packet_version != 2) || reader.Get(8) != bytes.size())
     return false;
   const auto crc = reader.Get(4);
-  if (reader.Get(4) != 0)
+  const auto flags = reader.Get(4);
+  // Preserve rejection of old format1/reserved1 and mutated version2/flags0 packets.
+  if ((packet_version == 1 && flags != 0) || (packet_version == 2 && flags != 1))
     return false;
   const auto rig = reader.Get(4), clips = reader.Get(4), joints = reader.Get(4),
              horizons = reader.Get(4), version = reader.Get(4), samples = reader.Get(4);
@@ -387,6 +397,7 @@ bool MotionFeatureBaker::Load(std::span<const std::uint8_t> bytes,
   next->layout.joints.clear();
   next->layout.trajectory_seconds.clear();
   next->layout.derivative_seconds = derivative;
+  next->layout.strip_root_rotation = packet_version == 2;
   for (std::size_t i = 0; i < joints; ++i)
     next->layout.joints.push_back(std::uint32_t(reader.Get(4)));
   for (std::size_t i = 0; i < horizons; ++i)
@@ -439,12 +450,14 @@ MotionFeatureBaker::ExtractQueryFeatures(std::span<const FeaturePoint> positions
 struct MotionFeatureObserver::Implementation final {
   std::uint64_t generation{};
   std::uint32_t schema_version{};
+  std::size_t joint_count{};
   MotionFeatureLayout layout;
   // Bound immutable identity-inverse-bind evaluator, copied per capture; no persistent pose
   // history.
   CharacterPoseRuntime evaluator;
   std::vector<FeaturePoint> previous;
 };
+static_assert(std::is_nothrow_move_constructible_v<std::optional<MotionFeatureObservation>>);
 MotionFeatureObserver::MotionFeatureObserver() = default;
 MotionFeatureObserver::~MotionFeatureObserver() = default;
 std::unique_ptr<MotionFeatureObserver> MotionFeatureObserver::Clone() const {
@@ -466,6 +479,7 @@ bool MotionFeatureObserver::Bind(std::uint64_t generation, std::span<const std::
     return false;
   next->generation = generation;
   next->schema_version = features.Schema()->version;
+  next->joint_count = parents.size();
   next->layout = *features.Layout();
   implementation_ = std::move(next);
   return true;
@@ -490,10 +504,26 @@ MotionFeatureObserver::Observe(std::span<const JointPose> local_poses,
   if (!implementation_ || (last_tick_ && tick <= *last_tick_) || !std::isfinite(seconds) ||
       seconds < 0 || seconds > 1 || (seconds > 0 && seconds < 1e-6) ||
       (!HasObservation() && seconds != 0) ||
-      trajectory.size() != implementation_->layout.trajectory_seconds.size())
+      trajectory.size() != implementation_->layout.trajectory_seconds.size() ||
+      local_poses.size() != implementation_->joint_count)
     return std::nullopt;
+  if (implementation_->layout.strip_root_rotation) {
+    // Validate the raw root before neutralizing it; never sanitize an invalid caller pose.
+    const auto q = local_poses.front().rotation;
+    if (!std::isfinite(q.x) || !std::isfinite(q.y) || !std::isfinite(q.z) || !std::isfinite(q.w) ||
+        std::hypot(std::hypot(double(q.x), double(q.y)), std::hypot(double(q.z), double(q.w))) <=
+            1e-12)
+      return std::nullopt;
+  }
   auto evaluator = implementation_->evaluator;
-  const auto frame = evaluator.Update(1, local_poses, 0);
+  std::vector<JointPose> neutral;
+  auto evaluated = local_poses;
+  if (implementation_->layout.strip_root_rotation) {
+    neutral.assign(local_poses.begin(), local_poses.end());
+    neutral.front().rotation = {};
+    evaluated = neutral;
+  }
+  const auto frame = evaluator.Update(1, evaluated, 0);
   if (!frame)
     return std::nullopt;
   std::vector<FeaturePoint> points;
@@ -508,8 +538,8 @@ MotionFeatureObserver::Observe(std::span<const JointPose> local_poses,
       trajectory);
   if (!features)
     return std::nullopt;
-  MotionFeatureObservation result{Generation(), tick, implementation_->schema_version,
-                                  std::move(*features)};
+  std::optional<MotionFeatureObservation> result{MotionFeatureObservation{
+      Generation(), tick, implementation_->schema_version, std::move(*features)}};
   implementation_->previous = std::move(points);
   last_tick_ = tick;
   return result;

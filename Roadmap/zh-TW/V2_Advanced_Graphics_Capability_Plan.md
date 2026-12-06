@@ -1532,3 +1532,13 @@ SPIR-V、Metal 編譯配方與可攜語法檢查通過。先前磁碟滿載的�
 > 來源戳記及模組圖保留；C++ bridge 須連結對應重建版本。見[來源收據](../../Tests/Hardening/matched-world-native-acceptance-2026-12-06.json)。
 > 朝向觀察回饋、非根節點、DLL／dylib 配置攔截、GPU／實機／品質／效能／完整 M8／GFX 與父任務
 > 維持開放；整體進度不變。
+
+
+> **根旋轉中立特徵與朝向觀察——實作待手動驗收（2026-12-06）：**
+> 明確的根旋轉中立特徵烘焙／觀察接到實際朝向觀察式角色與根節點 World 交易；先驗證原始
+> 根四元數，再中立化階層位置／速度的根旋轉。保留前次可見姿態間隔、hold、雙重 fence 與
+> 完整失敗回復。新增 NXMF v2／flags1 記錄模式；保留舊 v1／flags0 精確輸出／解碼及原有錯誤
+> 版本／旗標組合拒絕。C++ layout 使用端須重建；純搜尋／數學／Runtime writer／C ABI／NPS1／
+> 戳記／模組不變。[驗收說明](../../Tests/MotionMatching/oriented-observation-validation.md)規劃13個
+> 手動工作、1,646次必要執行；目前來源尚待原生驗收。非根節點／一般正式整合／GPU／品質／
+> 效能／實機／完整 M8／GFX／父任務維持開放。

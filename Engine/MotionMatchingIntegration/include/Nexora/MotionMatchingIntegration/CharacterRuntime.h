@@ -103,7 +103,7 @@ public:
   [[nodiscard]] std::unique_ptr<MotionMatchingObservedCharacterRuntime> Clone() const;
   // Source-matched baked/loaded data. Seed is a copied initial query hint, not an applied pose.
   // Configured max step must be at most1s; ordinary asset/config/generation admission still
-  // applies.
+  // applies. extract_root_rotation must equal the loaded/baked layout's strip_root_rotation.
   bool Bind(std::uint64_t generation, std::uint64_t skeleton, std::span<const std::int32_t> parents,
             std::span<const math::Matrix4> inverse_bind, std::span<const MotionMatchingClip> clips,
             const MotionFeatureBaker &features, std::span<const JointPose> observation_seed,
@@ -119,6 +119,22 @@ public:
        double seconds, double yaw, const runtime::PhysicsWorld &physics,
        const runtime::CharacterController &controller, bool ground_ready = true,
        runtime::SimulationVector external_velocity = {});
+  // Requires a root-neutral feature layout paired with extract_root_rotation at Bind.
+  // Uses the preceding visible pose/interval to observe the same neutral feature space as baking.
+  // A finite unit host orientation is borrowed only during this call and published once.
+  [[nodiscard]] std::optional<MotionMatchingObservedCharacterFrame>
+  TickOriented(runtime::CharacterState &state, math::Quaternion &world_orientation,
+               MotionMatchingTrajectoryQuery query, std::uint64_t tick, double seconds, double yaw,
+               const runtime::PhysicsWorld &physics, const runtime::CharacterController &controller,
+               bool ground_ready = true, runtime::SimulationVector external_velocity = {});
+  // Adds one parentless World root to the same observer/character/actor/q/tick transaction.
+  // World publication follows all observer, visible-pose and owning optional preparation.
+  [[nodiscard]] std::optional<MotionMatchingObservedCharacterFrame>
+  TickWorld(runtime::World &world, std::uint64_t root_entity, runtime::CharacterState &state,
+            math::Quaternion &world_orientation, MotionMatchingTrajectoryQuery query,
+            std::uint64_t tick, double seconds, double yaw, const runtime::PhysicsWorld &physics,
+            const runtime::CharacterController &controller, bool ground_ready = true,
+            runtime::SimulationVector external_velocity = {});
   [[nodiscard]] std::uint64_t Generation() const noexcept;
   [[nodiscard]] std::optional<std::uint64_t> LastTick() const noexcept { return last_tick_; }
   [[nodiscard]] std::optional<std::uint64_t> ObservationTick() const noexcept;
@@ -127,6 +143,12 @@ public:
   [[nodiscard]] double CurrentTime() const noexcept;
 
 private:
+  [[nodiscard]] std::optional<MotionMatchingObservedCharacterFrame>
+  TickImpl(runtime::CharacterState &state, math::Quaternion *orientation,
+           MotionMatchingTrajectoryQuery query, std::uint64_t tick, double seconds, double yaw,
+           const runtime::PhysicsWorld &physics, const runtime::CharacterController &controller,
+           bool ground_ready, runtime::SimulationVector external_velocity,
+           runtime::World *world = nullptr, std::uint64_t root_entity = 0);
   struct Implementation;
   std::unique_ptr<Implementation> implementation_;
   std::optional<std::uint64_t> last_tick_;
