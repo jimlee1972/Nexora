@@ -27,7 +27,7 @@ graphs remain required. New profiles never run a fake allocation limit case or r
 tests as passed: executable operator-new hooks cannot by themselves certify non-Linux DLL/dylib
 allocations. Non-Linux allocation-fault acceptance remains open.
 
-The collector requires exact no-skip JUnit/registry/proof sets,67CPU domain source hashes, actual
+The collector requires exact no-skip JUnit/registry/proof sets,69CPU domain source hashes, actual
 configured C++ compiler ID/version and version probe/driver hash, and nine native producer hashes.
 The receipt must retain all ten source-bound artifacts/recipes/jobs/JUnit/raw logs/SDK/old proofs,
 new native CPU proofs and canonical LF or documented Windows checkout hashes. No local configure,
@@ -40,3 +40,16 @@ serialized and host identity-associated. Actual position/orientation and preserv
 the publication authority; descendant matrices include nonuniform mirrored shear. Physical GPU,
 mobile heat, production animation graphs/cook/catalogs, nonroot adapters, general allocation fault
 interception, GPU matching/authority, full V2-M8 and broad parent acceptance remain open.
+
+
+The first manual source98a63267/run47673899966 exposed actual portability errors. libc++ does
+not declare optional<T> forwarding value construction noexcept: both oriented Tick and typed
+state/World Tick now prepare owning optionals before the last actor/World publication gate and
+require nothrow optional move construction plus frame assignment after publication. No guarantee
+or warning is suppressed; state/world rollback, fields, outputs and native oracles stay unchanged.
+The ContinuousRotation limit fixture renames only a shadowed local target for MSVC /W4 /WX.
+The exact existing [PR988](https://github.com/jimlee1972/Nexora/pull/988) GameplayAudio capacity
+split (source16aac112, header SHA256 c3720f005fcd28bb32275ed38134d66d8c8a2ad4b56b91c0435b865348db4690)
+is integrated for the actual Windows DLL build. Types/expressions/export/all other header bytes
+remain exact; its original Beads claim/PR is untouched. The diagnostic run is not acceptance;
+full corrected-source cloud regression and independent artifact verification remain required.

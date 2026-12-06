@@ -492,18 +492,18 @@ void Limits() {
   for (unsigned n = 0; n < 4; ++n) {
     auto trial = owner;
     auto invalid = q;
-    auto target = Axis(1, .4);
+    auto invalid_target = Axis(1, .4);
     if (n == 0)
       invalid = {0, 0, 0, 2};
     if (n == 1)
       invalid = {0, 0, 0, 0};
     if (n == 2)
-      target = {0, 0, 0, 0};
+      invalid_target = {0, 0, 0, 0};
     if (n == 3)
-      target.x = std::numeric_limits<float>::infinity();
+      invalid_target.x = std::numeric_limits<float>::infinity();
     const auto old_actor = actor;
     allocation_failure_after = 0;
-    const bool ok = trial.RetargetRotationContinuous(invalid, target);
+    const bool ok = trial.RetargetRotationContinuous(invalid, invalid_target);
     allocation_failure_after = -1;
     Require(!ok && SameActor(actor, old_actor) && trial.Time() == .25 && trial.LastTick() == 2,
             "unit wrapper refusal/noalloc");

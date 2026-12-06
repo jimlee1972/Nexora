@@ -164,8 +164,8 @@ static_assert(std::is_nothrow_move_assignable_v<RootRotationWarp>);
 static_assert(std::is_nothrow_copy_assignable_v<math::Quaternion>);
 static_assert(std::is_nothrow_move_constructible_v<WarpedCharacterFrame>);
 static_assert(std::is_nothrow_move_constructible_v<OrientedCharacterFrame>);
-static_assert(std::is_nothrow_constructible_v<std::optional<OrientedCharacterFrame>,
-                                              OrientedCharacterFrame &&>);
+static_assert(std::is_nothrow_move_assignable_v<WarpedCharacterFrame>);
+static_assert(std::is_nothrow_move_constructible_v<std::optional<OrientedCharacterFrame>>);
 } // namespace
 OrientedCharacterRuntime::OrientedCharacterRuntime(OrientedCharacterRuntime &&other) noexcept
     : owner_(std::move(other.owner_)), rotation_(std::move(other.rotation_)),
@@ -292,13 +292,17 @@ OrientedCharacterRuntime::Tick(runtime::CharacterState &state, math::Quaternion 
   auto stripped = OrientedTargets(target, root_reference_);
   if (!stripped)
     return std::nullopt;
+  // Value construction need not be declared noexcept by the standard library. Prepare the
+  // optional before the actor gate; afterward only nothrow assignment/optional moves remain.
+  std::optional<OrientedCharacterFrame> output{
+      OrientedCharacterFrame{{}, output_orientation, *delta}};
   auto frame = owner_.Tick(state, *stripped, seconds, physics, controller, tick, ground_ready,
                            external_velocity);
   if (!frame)
     return std::nullopt;
   // Last fallible gate has returned. No math/refusal/allocation remains after actor publication.
-  OrientedCharacterFrame output{std::move(*frame), output_orientation, *delta};
+  output->character = std::move(*frame);
   orientation = output_orientation;
-  return std::optional<OrientedCharacterFrame>{std::move(output)};
+  return output;
 }
 } // namespace nexora::animation::integration
