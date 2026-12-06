@@ -1834,8 +1834,9 @@ checked at compilation. Fixed existing Bytes fields carry4/8/12 canonical little
 no new WireType or packet format. Finite representations preserve exact bits, including signed
 zero, subnormals and finite endpoints. Integer-bit exponent checks reject NaN/infinity on encode
 and before constructing incoming values. All three vector components validate before publication;
-no floating arithmetic, rounding, clamp or floating quantization. Per-field quantization and
-maximum_bytes on these fixed numeric types refuse in the binding manifest. Existing integer
+raw finite fields perform no rounding or clamp. The integer-only quantization key and
+maximum_bytes on these fixed numeric types still refuse; explicit floating_quantization
+opt-in is described below. Existing integer
 bindings and semantics remain unchanged. Unsupported vector sizes/element types still refuse.
 
 The existing256-field/64KiB bounds, owning unknown values, per-ID optional absence, actual ACK
@@ -1889,8 +1890,8 @@ codecs retain their formats/semantics; Network remains14 sources/Core-only, no n
 Options are explicit host metadata, absent from ordinary Bytes schema hashes and packet negotiation.
 Host must establish identical options/type/order, migrate schema ID/version when adopting/changing
 semantics, authorize peer/target, and own event effects/commit/IO/World publication. A matching Bytes
-schema hash alone cannot identify floating quantization agreement. This leaf does not enable
-floating quantization in generated binding manifests; those still refuse quantization. Automatic
+schema hash alone cannot identify floating quantization agreement. Explicit generated bindings
+can opt in through floating_quantization as described below; integer quantization remains distinct. Automatic
 codegen/policy discovery, arbitrary real endpoints/other vector types, physics and production/
 physical/full replication gates remain open.
 
@@ -1907,3 +1908,38 @@ fresh stdin PSK. Ten ZIP/JUnit/SDK/all retained-new proofs and357 canonical sour
 inputs), five controls independently checked in the [source-bound receipt](../../Tests/Hardening/floating-quantization-native-acceptance-2026-12-06.json). Eight14-source/
 Core-only/stripping/no-reverse graphs unchanged. Native Linux new fixture scope; focused Windows/
 macOS evidence separate. No local configure/compiler/native execution.
+
+## Generated floating quantization bindings
+
+The canonical reflection generator accepts an explicit `floating_quantization` field object with
+exact integer `minimum`, `maximum`, `bits` for float32/float64/float32x3 members. Bounds and precision
+match the accepted standalone floating codec: exact binary32/vector integer endpoints within
+[-2^24,2^24],1..24 code bits; binary64 within[-2^53,2^53],1..53 bits. Ordered constants are valid.
+Non-floating fields, null/extra/wrong scalar keys, reversed/out-of-range endpoints and unsupported
+widths refuse before atomic output. The existing integer `quantization` key remains integer-only;
+no implicit raw-to-quantized opt-in or maximum_bytes on fixed numeric fields. Unopted fields omit
+the new normalized key, preserving prior contract/header bytes and wire behavior.
+
+Generated direct members invoke the shared exact integer floating encoder/decoder, charge actual
+per-component code bytes, and retain sorted stable IDs, complete policies, owning opaque fields,
+per-ID optional absence/default positive zero and all four staged output/alias/allocation contracts.
+Three noexcept allocation-free `ValidateFloatingQuantizedField` overloads share the encoder's exact
+schema/options/source checks and integer code preparation. Generated Encode preflights every present
+quantized scalar/vector before allocating any field payload; optional latent bad values are ignored.
+Validation retains no inputs or state. Encode then recomputes codes into owning staged payloads;
+no saved preparation ticket or cache. Decode publishes only the whole staged typed value. Quantized
+reconstruction is intentionally lossy, with normalized ties-greater codes, IEEE nearest-even values
+and canonical positive quantized zero. Existing raw finite codecs preserve bits when not opted in.
+
+Floating options participate in normalized ContractHash as host metadata; ordinary Bytes schema
+hash/PRSN fields do not include them. Host must explicitly agree identical bindings/type/order/options
+and migrate schema IDs/versions when adopting/changing semantics. No automatic negotiation/auth,
+policy attribute discovery, World effects, IO/clocks or dependencies/C ABI/wire formats are added.
+Network remains14 sources/Core-only. Full attribute/type families/PredictionState/physics/arbitrary
+real endpoints/production/physical/full replication gates remain open.
+
+[Generated quantized validation](../../Tests/Network/generated-quantized-validation.md) awaits manual
+cloud evidence: seven cases/all4Linux,1240 executions(986 regular+254 focused),364 canonical hashes/
+162 domain inputs/five controls. Actual Clang/header/reflection identities, independent Fraction
+wire768 rows, legacy compiled-header digests and actual generated UDP/DTLS reliable events/two OS
+peers remain required. Native Linux fixtures only; focused Windows/macOS scopes separate.

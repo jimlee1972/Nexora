@@ -71,7 +71,7 @@ def normalize(metadata,bindings):
         retired=[integer(v,1,65535) for v in reserved];need(len(set(retired))==len(retired),'duplicate retired IDs')
         fields=[];ids=set();members=set()
         for field in codec['fields']:
-            exact(field,('member','id','wire','compatibility'),('owner_only','initial_only','quantization','maximum_bytes'))
+            exact(field,('member','id','wire','compatibility'),('owner_only','initial_only','quantization','maximum_bytes','floating_quantization'))
             member=identifier(field['member']);identity=integer(field['id'],1,65535)
             need(member in records[record] and member not in members and identity not in ids and identity not in retired,'unknown/duplicate member or live/retired ID')
             wire=field['wire'];need(type(wire) is str and wire in ('signed','unsigned','bytes','float32','float64','float32x3') and TYPES.get(records[record][member])==wire,'unsupported or mismatched reflected type')
@@ -85,10 +85,20 @@ def normalize(metadata,bindings):
                 minimum=integer(quant['minimum'],-(1<<63),(1<<63)-1);maximum=integer(quant['maximum'],-(1<<63),(1<<63)-1);bits=integer(quant['bits'],1,63)
                 need(wire in ('signed','unsigned') and minimum<=maximum and (wire!='unsigned' or minimum>=0),'invalid integer quantization')
                 quant=dict(minimum=minimum,maximum=maximum,bits=bits)
+            floating_quantization=None
+            if 'floating_quantization' in field:
+                need(wire in ('float32','float64','float32x3'),'floating quantization requires floating type')
+                floating_quantization=field['floating_quantization'];exact(floating_quantization,('minimum','maximum','bits'))
+                precision=53 if wire=='float64' else 24;limit=1<<precision
+                minimum=integer(floating_quantization['minimum'],-limit,limit);maximum=integer(floating_quantization['maximum'],-limit,limit);bits=integer(floating_quantization['bits'],1,precision)
+                need(minimum<=maximum,'invalid floating interval')
+                floating_quantization=dict(minimum=minimum,maximum=maximum,bits=bits)
             maximum_bytes=0
             if wire=='bytes':maximum_bytes=integer(field.get('maximum_bytes'),0,65536)
             else:need('maximum_bytes' not in field,'byte bound on numeric field')
-            fields.append(dict(member=member,id=identity,wire=wire,compatibility=compatibility,owner_only=owner,initial_only=initial,quantization=quant,maximum_bytes=maximum_bytes))
+            normalized_field=dict(member=member,id=identity,wire=wire,compatibility=compatibility,owner_only=owner,initial_only=initial,quantization=quant,maximum_bytes=maximum_bytes)
+            if floating_quantization is not None:normalized_field['floating_quantization']=floating_quantization
+            fields.append(normalized_field)
             ids.add(identity);members.add(member)
         need(members==set(records[record]),'every reflected field needs an explicit binding')
         output.append(dict(name=name,type=record,cpp_type=cpp,schema_id=schema_id,version=version,kind=codec['kind'],fields=sorted(fields,key=lambda f:f['id']),reserved_field_ids=sorted(retired)))
@@ -97,6 +107,8 @@ def normalize(metadata,bindings):
 
 def i64(value):
     return 'std::numeric_limits<std::int64_t>::min()' if value==-(1<<63) else 'std::int64_t{'+str(value)+'}'
+
+def floating_options(q):return 'FloatingQuantization{'+i64(q['minimum'])+','+i64(q['maximum'])+','+str(q['bits'])+'}'
 
 def emit_codec(codec,digest):
     fields=codec['fields'];name=codec['name'];n=len(fields);wire={'signed':'Signed','unsigned':'Unsigned','bytes':'Bytes','float32':'Bytes','float64':'Bytes','float32x3':'Bytes'}
@@ -124,11 +136,15 @@ def emit_codec(codec,digest):
       'if(!source.id)return GeneratedCodecResult::InvalidValue;',
       '(void)Schema();std::size_t bytes=28,present=0;']
     for k,f in enumerate(fields):
-        value='source.value.'+f['member'];q=f['quantization']
+        value='source.value.'+f['member'];q=f['quantization'];fq=f.get('floating_quantization')
         if f['compatibility']=='required':lines.append(f'if(!source.present[{k}])return GeneratedCodecResult::InvalidValue;')
         lines.append(f'if(source.present[{k}]){{++present;')
         if f['wire']=='bytes':lines.append(f'if({value}.size()>{f["maximum_bytes"]}U)return GeneratedCodecResult::Capacity;')
-        if f['wire'].startswith('float'):lines.append(f'if(!generated_detail::Finite({value}))return GeneratedCodecResult::OutOfRange;')
+        if fq:
+            lines += [f'const auto checked=ValidateFloatingQuantizedField(Schema(),{f["id"]},{floating_options(fq)},{value});',
+                      'if(checked==QuantizedFieldError::OutOfRange)return GeneratedCodecResult::OutOfRange;',
+                      'if(checked!=QuantizedFieldError::None)return GeneratedCodecResult::InvalidValue;']
+        elif f['wire'].startswith('float'):lines.append(f'if(!generated_detail::Finite({value}))return GeneratedCodecResult::OutOfRange;')
         if q:
             checks=[]
             if f['wire']=='unsigned':
@@ -138,14 +154,20 @@ def emit_codec(codec,digest):
                 if q['minimum']>-(1<<63):checks.append(f'{value}<{i64(q["minimum"])}')
                 if q['maximum']<(1<<63)-1:checks.append(f'{value}>{i64(q["maximum"])}')
             if checks:lines.append('if('+"||".join(checks)+')return GeneratedCodecResult::OutOfRange;')
-        size=value+'.size()' if f['wire']=='bytes' else str((q['bits']+7)//8 if q else {'float32':4,'float64':8,'float32x3':12}.get(f['wire'],8))+'U'
+        if f['wire']=='bytes':size=value+'.size()'
+        elif fq:size=str(((fq['bits']+7)//8)*(3 if f['wire']=='float32x3' else 1))+'U'
+        else:size=str((q['bits']+7)//8 if q else {'float32':4,'float64':8,'float32x3':12}.get(f['wire'],8))+'U'
         lines.append(f'if(!generated_detail::Charge(bytes,{size}))return GeneratedCodecResult::Capacity;}}')
     lines += ['if(!generated_detail::Foreign(source.unknown,FieldIDs,present,bytes))return GeneratedCodecResult::InvalidValue;',
       'Snapshot staged{source.id,{},{}};staged.fields.reserve(present);']
     for k,f in enumerate(fields):
-        value='source.value.'+f['member'];q=f['quantization'];identity=f['id']
+        value='source.value.'+f['member'];q=f['quantization'];fq=f.get('floating_quantization');identity=f['id']
         lines.append(f'if(source.present[{k}]){{')
-        if q:
+        if fq:
+            lines += [f'SnapshotField field;const auto result=EncodeFloatingQuantizedField(Schema(),{identity},{floating_options(fq)},{value},field);',
+                      'if(result==QuantizedFieldError::OutOfRange)return GeneratedCodecResult::OutOfRange;',
+                      'if(result!=QuantizedFieldError::None)return GeneratedCodecResult::InvalidValue;staged.fields.push_back(std::move(field));']
+        elif q:
             lines += [f'SnapshotField field;const auto result=EncodeQuantizedField(Schema(),{identity},static_cast<std::int64_t>({value}),field);',
                       'if(result!=QuantizedFieldError::None)return GeneratedCodecResult::InvalidValue;staged.fields.push_back(std::move(field));']
         elif f['wire'].startswith('float'):lines.append(f'staged.fields.push_back(generated_detail::Floating({identity},{value}));')
@@ -159,9 +181,11 @@ def emit_codec(codec,digest):
     for f in fields:lines.append('staged.value.'+f['member']+'={};')
     lines.append('for(const auto& field:snapshot.fields){switch(field.id){')
     for k,f in enumerate(fields):
-        value='staged.value.'+f['member'];q=f['quantization']
+        value='staged.value.'+f['member'];q=f['quantization'];fq=f.get('floating_quantization')
         lines.append(f'case {f["id"]}:{{staged.present[{k}]=true;')
-        if q:
+        if fq:
+            lines.append(f'if(DecodeFloatingQuantizedField(Schema(),field,{floating_options(fq)},{value})!=QuantizedFieldError::None)return GeneratedCodecResult::InvalidSnapshot;')
+        elif q:
             lines.append('std::int64_t value{};if(DecodeQuantizedField(Schema(),field,value)!=QuantizedFieldError::None)return GeneratedCodecResult::InvalidSnapshot;')
             lines.append(value+'='+('static_cast<std::uint64_t>(value)' if f['wire']=='unsigned' else 'value')+';')
         elif f['wire'].startswith('float'):lines.append(f'if(!generated_detail::Floating(field,{value}))return GeneratedCodecResult::InvalidSnapshot;')

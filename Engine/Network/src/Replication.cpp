@@ -1475,19 +1475,28 @@ template <class T> FloatComponent<T> &FloatAt(T &v, unsigned n) noexcept {
   }
 }
 template <class T>
-QuantizedFieldError EncodeFloatField(const ReplicationSchema &schema, std::uint16_t id,
-                                     const FloatingQuantization &q, const T &value,
-                                     SnapshotField &output) {
+QuantizedFieldError
+PrepareFloatCodes(const ReplicationSchema &schema, std::uint16_t id, const FloatingQuantization &q,
+                  const T &value, std::array<std::uint64_t, FloatComponents<T>> &codes) noexcept {
   using Format = FloatFormat<FloatComponent<T>>;
   if (!schema.IsValid() || !Format::Valid(q))
     return QuantizedFieldError::InvalidSchema;
   const auto *field = schema.Find(id);
   if (!field || field->wire_type != WireType::Bytes)
     return QuantizedFieldError::InvalidField;
-  std::array<std::uint64_t, FloatComponents<T>> codes{};
   for (unsigned n = 0; n < codes.size(); ++n)
     if (!Format::Code(FloatAt<T>(value, n), q, codes[n]))
       return QuantizedFieldError::OutOfRange;
+  return QuantizedFieldError::None;
+}
+template <class T>
+QuantizedFieldError EncodeFloatField(const ReplicationSchema &schema, std::uint16_t id,
+                                     const FloatingQuantization &q, const T &value,
+                                     SnapshotField &output) {
+  std::array<std::uint64_t, FloatComponents<T>> codes{};
+  if (const auto result = PrepareFloatCodes(schema, id, q, value, codes);
+      result != QuantizedFieldError::None)
+    return result;
   const auto bytes = (q.bits + 7U) / 8U;
   SnapshotField staged{id, WireType::Bytes, std::vector<std::byte>(bytes * codes.size())};
   for (unsigned n = 0; n < codes.size(); ++n)
@@ -1524,6 +1533,24 @@ QuantizedFieldError DecodeFloatField(const ReplicationSchema &schema, const Snap
   return QuantizedFieldError::None;
 }
 } // namespace
+QuantizedFieldError ValidateFloatingQuantizedField(const ReplicationSchema &s, std::uint16_t id,
+                                                   const FloatingQuantization &q,
+                                                   const float &v) noexcept {
+  std::array<std::uint64_t, 1> codes{};
+  return PrepareFloatCodes(s, id, q, v, codes);
+}
+QuantizedFieldError ValidateFloatingQuantizedField(const ReplicationSchema &s, std::uint16_t id,
+                                                   const FloatingQuantization &q,
+                                                   const double &v) noexcept {
+  std::array<std::uint64_t, 1> codes{};
+  return PrepareFloatCodes(s, id, q, v, codes);
+}
+QuantizedFieldError ValidateFloatingQuantizedField(const ReplicationSchema &s, std::uint16_t id,
+                                                   const FloatingQuantization &q,
+                                                   const std::array<float, 3> &v) noexcept {
+  std::array<std::uint64_t, 3> codes{};
+  return PrepareFloatCodes(s, id, q, v, codes);
+}
 QuantizedFieldError EncodeFloatingQuantizedField(const ReplicationSchema &s, std::uint16_t id,
                                                  const FloatingQuantization &q, const float &v,
                                                  SnapshotField &out) {

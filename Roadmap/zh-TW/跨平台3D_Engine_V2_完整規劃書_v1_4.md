@@ -8290,3 +8290,16 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > [收據](../../Tests/Hardening/floating-quantization-native-acceptance-2026-12-06.json)。八項14來源／Core-only／剝除／無反向相依圖不變；新參考測試僅原生Linux，Windows／
 > macOS Focused分開。無新增相依／C ABI／wire變更；產生式浮點量化／任意實數端點／物理／實機／正式環境／
 > 完整複製仍開放。
+
+> **產生式浮點量化綁定 — 待雲端驗收：**
+> 標準反射綁定明確以floating_quantization選用float32／float64／float32x3量化，精確整數端點／
+> 1..24或53位元／常數沿用已驗收有理數編解碼器，危險key／型別／範圍／精度於原子發布前拒絕。
+> 舊quantization維持整數用途，未選用時標準契約／標頭位元組／raw行為不變。產生式實際成員路徑
+> 共用無配置noexcept來源預檢，在欄位payload配置前拒絕錯誤，精確計費／編解碼與Fraction／IEEE有損
+> 還原沿用自有未知欄位／缺席／政策／四入口輸出、別名與配置回滾。選項改變ContractHash而非Bytes
+> Schema雜湊；主機明確確認綁定／選項／型別並遷移Schema ID／Version。
+> [驗證](../../Tests/Network/generated-quantized-validation.md)待手動證據：實際Clang／編譯標頭／身分，
+> 768筆獨立Python Fraction wire參考、既有已驗收標頭雜湊／畸形規格／原子失敗及產生式UDP／DTLS
+> 可靠事件／兩OS程序／型別解碼／提交重設屏障／舊Epoch／遺失壓力MTU。七案例／四組Linux，1240次
+> 執行（986一般＋254Focused），364個標準雜湊／162項輸入／五項控制。無新增相依／C ABI／wire／World
+> 效果；完整型別屬性／PredictionState／物理／實機／正式環境／完整複製及任意實數端點仍開放。
