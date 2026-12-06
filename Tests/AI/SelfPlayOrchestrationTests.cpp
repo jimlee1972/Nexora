@@ -575,8 +575,9 @@ void AdmissionAndAllocations() {
   for (unsigned i = 0; i < 64; ++i)
     Require(Add(full, std::make_shared<Probe>()) == i + 1, "actual64world capacity");
   auto p = std::make_shared<Probe>();
-  Require(!full.AddWorld(std::make_unique<Environment>(p), std::make_unique<Policy>(p)) &&
-              p->environments == 0 && p->policies == 0,
+  const auto rejected =
+      full.AddWorld(std::make_unique<Environment>(p), std::make_unique<Policy>(p));
+  Require(!rejected && p->environments == 0 && p->policies == 0,
           "capacity rejection consumes candidates");
   Require(!full.Retire(1) && !full.Cancel(999) && !full.Snapshot(999),
           "unknown/active lifecycle guards");
