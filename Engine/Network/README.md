@@ -1435,3 +1435,39 @@ Core-only/bridge2/no-reverse/eight stripping graphs unchanged. Native Linux fixt
 Windows/macOS separate. No local configure/compiler/native execution. Host owns authenticated
 routing/rates/ticks/config/current snapshots/revisions/readiness/IO/clocks/World effects; renderer-free
 dedicated/Jolt/historical rollback/root-external authority/non-Linux/physical/production/full M6 open.
+
+## Generated Boolean and UTF-8 members
+
+Canonical reflection bindings additionally accept exact public `bool`/`std::string` members with
+explicit JSON wires `boolean`/`utf8`. Both map to existing Bytes schema fields. Boolean has exactly
+one canonical byte0 or1; every other value/length refuses before publishing typed output. UTF-8
+requires maximum_bytes0..65536 (a byte bound, not character count); field and whole-wire limits both
+apply. Empty text can be present, independently of optional absence. Required presence, OwnerOnly/
+InitialOnly state policies, event host authorization, owning unknown fields and four staged output/
+alias/allocation contracts remain unchanged. Numeric/floating quantization on either family,
+maximum_bytes on Boolean and mismatched/unsupported reflected string families refuse before atomic
+header output. No implicit mapping from string to arbitrary raw bytes.
+
+Shared allocation-free `generated_detail::ValidUtf8` validates complete Unicode scalar sequences:
+reject lone/truncated continuations, overlong forms, surrogate encodings and values aboveU+10FFFF.
+It preserves every valid byte, including embedded NUL, BOM, combining forms and noncharacters; no
+normalization, grapheme segmentation, locale or text rendering. Encoding preflights capacity and all
+present UTF-8 source fields before any field payload allocation; absent latent bad strings are
+ignored. Decoder validates the complete incoming string before allocating/staging its owning string,
+then moves without throwing. Primitive failure/allocation preserves the old destination; generated
+Decode still stages the whole aggregate before publication. Unknown opaque Bytes remain opaque.
+
+Contracts/digests and generated output for existing integer/raw finite/quantized bindings remain
+unchanged. New type/byte-limit semantics participate in ContractHash host metadata, not ordinary
+Bytes schema hash or automatic wire negotiation. Host agrees identical bindings/types/options and
+migrates schema IDs/versions on adoption/change; generated members do not use runtime reflection.
+Network stays14 Core-only sources, with no new module/dependency/C ABI/PRSN format/World effects or
+IO. Broader type-attributes/PredictionState/RPC/production/physical/full replication remain open.
+
+[Generated text validation](../../Tests/Network/generated-text-validation.md) awaits manual cloud
+acceptance: seven native Linux cases/all4profiles,1282 required executions(1028 regular+254 focused),
+377 canonical hashes/182 domain inputs/five controls. Actual Clang/header/reflection witnesses,
+all scalar values, malformed Boolean/UTF-8/noalloc/strong allocation/aliases,768 independent Python
+UTF8/FNV/PRSN rows, three prior accepted generated header digests and actual generated UDP/DTLS
+reliable events/two OS peers/commit-reset barriers/owning typed bytes/loss-pressure-MTU required.
+No local configure/compiler/codegen/native execution; focused Windows/macOS scopes separate.

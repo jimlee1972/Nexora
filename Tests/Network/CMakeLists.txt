@@ -354,6 +354,56 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT CMAKE_CROSSCOMPILING)
   set_tests_properties(network.generated_quantized network.generated_quantized_limits network.generated_quantized_wire_process
     network.generated_quantized_udp network.generated_quantized_dtls network.generated_quantized_udp_process network.generated_quantized_dtls_process
     PROPERTIES TIMEOUT 50 SKIP_RETURN_CODE 77)
+  set(NEXORA_GENERATED_TEXT_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated-text")
+  set(NEXORA_GENERATED_TEXT_HEADER "${NEXORA_GENERATED_TEXT_DIR}/GeneratedTextFixtureCodecs.h")
+  add_custom_command(OUTPUT "${NEXORA_GENERATED_TEXT_HEADER}" "${NEXORA_GENERATED_TEXT_DIR}/reflection.json"
+    COMMAND "${CMAKE_COMMAND}" -E make_directory "${NEXORA_GENERATED_TEXT_DIR}"
+    COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/Tools/Production/NexoraTool.py"
+      reflect "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedTextFixture.h"
+      --output "${NEXORA_GENERATED_TEXT_DIR}/reflection.json" --clang clang++
+    COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/Tools/Production/ReplicationCodegen.py"
+      --reflection "${NEXORA_GENERATED_TEXT_DIR}/reflection.json"
+      --bindings "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedTextBindings.json"
+      --output "${NEXORA_GENERATED_TEXT_HEADER}"
+    DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedTextFixture.h"
+      "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedTextBindings.json"
+      "${PROJECT_SOURCE_DIR}/Tools/Production/NexoraTool.py"
+      "${PROJECT_SOURCE_DIR}/Tools/Production/ReplicationCodegen.py"
+    VERBATIM)
+  add_custom_target(NexoraGeneratedTextCodecs DEPENDS "${NEXORA_GENERATED_TEXT_HEADER}")
+  add_executable(NexoraGeneratedTextTests GeneratedTextTests.cpp)
+  target_link_libraries(NexoraGeneratedTextTests PRIVATE Nexora::Network)
+  nexora_apply_defaults(NexoraGeneratedTextTests)
+  add_dependencies(NexoraGeneratedTextTests NexoraGeneratedTextCodecs)
+  target_include_directories(NexoraGeneratedTextTests PRIVATE "${NEXORA_GENERATED_TEXT_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}")
+  add_test(NAME network.generated_text COMMAND NexoraGeneratedTextTests model)
+  add_test(NAME network.generated_text_limits COMMAND NexoraGeneratedTextTests limits)
+  add_test(NAME network.generated_text_wire_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedTextWireProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraGeneratedTextTests>"
+      --generator "${PROJECT_SOURCE_DIR}/Tools/Production/ReplicationCodegen.py"
+      --reflect-tool "${PROJECT_SOURCE_DIR}/Tools/Production/NexoraTool.py"
+      --fixture "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedTextFixture.h"
+      --bindings "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedTextBindings.json"
+      --generated-header "${NEXORA_GENERATED_TEXT_HEADER}"
+      --reflection "${NEXORA_GENERATED_TEXT_DIR}/reflection.json"
+      --provenance "${NEXORA_GENERATED_TEXT_DIR}/clang-identity.json")
+  add_executable(NexoraGeneratedTextNativeTests GeneratedTextNativeTests.cpp)
+  target_link_libraries(NexoraGeneratedTextNativeTests PRIVATE Nexora::Network)
+  nexora_apply_defaults(NexoraGeneratedTextNativeTests)
+  add_dependencies(NexoraGeneratedTextNativeTests NexoraGeneratedTextCodecs)
+  target_include_directories(NexoraGeneratedTextNativeTests PRIVATE "${NEXORA_GENERATED_TEXT_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}")
+  add_test(NAME network.generated_text_udp COMMAND NexoraGeneratedTextNativeTests udp)
+  add_test(NAME network.generated_text_dtls COMMAND NexoraGeneratedTextNativeTests dtls)
+  add_test(NAME network.generated_text_udp_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedTextProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraGeneratedTextNativeTests>")
+  add_test(NAME network.generated_text_dtls_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedTextProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraGeneratedTextNativeTests>" --secure)
+  set_tests_properties(network.generated_text network.generated_text_limits network.generated_text_wire_process
+    network.generated_text_udp network.generated_text_dtls network.generated_text_udp_process network.generated_text_dtls_process
+    PROPERTIES TIMEOUT 50 SKIP_RETURN_CODE 77)
   add_executable(NexoraFloatingQuantizedTests FloatingQuantizedTests.cpp)
   target_link_libraries(NexoraFloatingQuantizedTests PRIVATE Nexora::Network)
   nexora_apply_defaults(NexoraFloatingQuantizedTests)

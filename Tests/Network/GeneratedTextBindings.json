@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "header": "GeneratedTextFixture.h",
+  "codecs": [
+    {
+      "name": "TextAvatarCodec",
+      "type": "GeneratedTextAvatar",
+      "cpp_type": "GeneratedTextAvatar",
+      "schema_id": 827872339,
+      "version": 1,
+      "kind": "state",
+      "reserved_field_ids": [
+        5
+      ],
+      "fields": [
+        {
+          "member": "active",
+          "id": 4,
+          "wire": "boolean",
+          "compatibility": "required"
+        },
+        {
+          "member": "private_label",
+          "id": 9,
+          "wire": "utf8",
+          "compatibility": "optional",
+          "owner_only": true,
+          "maximum_bytes": 1024
+        },
+        {
+          "member": "initial_label",
+          "id": 12,
+          "wire": "utf8",
+          "compatibility": "optional",
+          "initial_only": true,
+          "maximum_bytes": 1024
+        },
+        {
+          "member": "label",
+          "id": 15,
+          "wire": "utf8",
+          "compatibility": "optional",
+          "maximum_bytes": 1024
+        }
+      ]
+    },
+    {
+      "name": "TextActionCodec",
+      "type": "GeneratedTextAction",
+      "cpp_type": "GeneratedTextAction",
+      "schema_id": 827872325,
+      "version": 1,
+      "kind": "event",
+      "fields": [
+        {
+          "member": "body",
+          "id": 1,
+          "wire": "bytes",
+          "compatibility": "required",
+          "maximum_bytes": 60000
+        },
+        {
+          "member": "sequence",
+          "id": 2,
+          "wire": "unsigned",
+          "compatibility": "optional"
+        },
+        {
+          "member": "enabled",
+          "id": 3,
+          "wire": "boolean",
+          "compatibility": "optional"
+        },
+        {
+          "member": "text",
+          "id": 4,
+          "wire": "utf8",
+          "compatibility": "optional",
+          "maximum_bytes": 4096
+        }
+      ]
+    },
+    {
+      "name": "EmptyTextCodec",
+      "type": "GeneratedEmptyText",
+      "cpp_type": "GeneratedEmptyText",
+      "schema_id": 827872304,
+      "version": 1,
+      "kind": "state",
+      "fields": [
+        {
+          "member": "text",
+          "id": 1,
+          "wire": "utf8",
+          "compatibility": "required",
+          "maximum_bytes": 0
+        }
+      ]
+    }
+  ]
+}

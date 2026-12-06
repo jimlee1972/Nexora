@@ -8326,3 +8326,17 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > Network14來源Core-only／Bridge2來源／無反向相依／八項剝除圖不變，參考測試僅原生Linux，
 > Windows／macOS Focused分開。無新增模組相依／C ABI／wire／World效果；無Renderer專用物理／Jolt／
 > 歷史Rollback／Root外力權威／非Linux／實機／正式環境／完整M6仍開放。
+
+> **產生式Boolean／UTF-8成員 — 待雲端驗收：**
+> 標準反射明確以boolean／utf8綁定bool／std::string至既有Bytes Schema。Boolean恰為0或1單位元組，
+> UTF-8需maximum_bytes0..65536，整體wire計費／必填與存在空字串、false、可選缺席、自有未知欄位及
+> 狀態政策契約沿用。共用無配置Scalar驗證拒絕過長編碼／孤立或截斷續接／Surrogate／超過10FFFF，合法
+> NUL／BOM／非字元／組合形式保留位元組，不進行正規化或繪製。來源所有存在字串於payload配置前預檢；
+> 接收字串與四入口完整型別輸出先暫存再發布。既有產生式契約／標頭位元組不變；主機確認綁定型別選項並
+> 遷移Schema ID／版本，Bytes雜湊不自動協商。[驗證](../../Tests/Network/generated-text-validation.md)待實際
+> Clang／編譯標頭／身分／所有Unicode Scalar／畸形bool與UTF8／無配置／配置回滾／別名、768筆獨立Python
+> UTF8／FNV／PRSN／三種既有已驗收編譯標頭雜湊／原子失敗、產生式UDP／DTLS／兩OS程序／完整型別
+> 位元組／提交重設屏障／舊Epoch／遺失壓力MTU。七案例／四組Linux，1282次（1028一般＋254Focused），
+> 377標準雜湊／182項輸入／五項控制。Network14來源Core-only／無反向相依／剝除不變，無新增相依／
+> C ABI／PRSN／World效果；主機負責認證效果IO。完整型別屬性／PredictionState／RPC／非Linux／實機／
+> 正式環境／完整複製仍開放。
