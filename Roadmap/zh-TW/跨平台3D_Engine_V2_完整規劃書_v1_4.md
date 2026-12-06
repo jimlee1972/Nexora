@@ -8673,3 +8673,13 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > hold／雙根與子 affine／local／sentinel／生命週期。見[來源收據](../../Tests/Hardening/navigation-goals-world-native-acceptance-2026-12-06.json)。
 > 保留其他主機／GPU／離線 Metal／失敗回復回歸不代表其導航 owner 已驗收；實機／非 Linux owner／
 > 正式品質／action-rootmotion／整批原子性／完整 V2-M7／GFX／父任務維持開放，整體進度不變。
+
+
+## Self-play 環境背景工作 — 待原生驗收
+
+新增只依賴 Core 的 `SelfPlayEnvironmentJobs`，獨占單一環境與一個 reset／step 結果名額。
+Worker 擁有輸入與結果並保留來源 epoch／tick；取消會抑制遲到輸出，環境已變動、失敗或取消後
+須以較新的 epoch 重設。已登錄四組 Linux 一般 profile 的獨立同步對照、跨程序純量 oracle，
+以及真實 ONNX 策略工作 → 環境工作迴圈，尚未宣稱本機原生執行或實機驗收。
+詳見[範圍與待驗收證據](../../Tests/AI/self-play-jobs-validation.md)。
+分散式訓練、正式部署與完整 V2-M7 仍開放。

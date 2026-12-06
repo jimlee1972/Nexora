@@ -4214,3 +4214,14 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > Retained other host/GPU/offlineMetal/fault profiles do not certify navigation owner there.
 > Physical/non-Linux owner/production/action-rootmotion/batch atomicity/full V2-M7/GFX/parent remain
 > open; overall milestone progress unchanged.
+
+
+## Owning self-play environment jobs — native acceptance pending
+
+A new Core-only `SelfPlayEnvironmentJobs` owns one environment and one charged reset/step result
+slot. Worker-owned inputs/results retain source epoch/tick, cancellation suppresses late output,
+and mutated/failed/cancelled simulations require a newer reset. Independent synchronous controls,
+process scalar oracles and a real ONNX policy-job → environment-job loop are registered for the
+four Linux regular profiles. No local native execution or physical acceptance is claimed.
+See [scope and pending evidence](../../Tests/AI/self-play-jobs-validation.md).
+Distributed training, production deployment and full V2-M7 remain open.

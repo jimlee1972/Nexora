@@ -61,3 +61,13 @@ can exclusively own this synchronous session for background execution. Only the 
 session; observations/model ownership survive the owner and late results retain their capture tick.
 Epoch reset and bounded retirement suppress cancelled/replaced outputs without forcibly interrupting
 ONNX. ✅ Actual job tests passed in all four selected Linux profiles; see [native acceptance](../../Tests/AI/policy-jobs-validation.md).
+
+
+The owning [self-play environment job adapter](../AI/README.md#background-self-play-environment-execution)
+can consume copied common actions from `JobPolicyRuntime` on the same host-managed Core pool.
+The host collects a policy result at its capture tick before submitting the ordered action batch to
+the environment session. Policy and environment epochs are explicit host identities; neither adapter
+implicitly resets the other. Environment cancellation/failure requires a newer environment reset
+because simulation mutations cannot be rolled back. AI does not acquire an inference dependency.
+Actual CPU model → policy job → environment job acceptance is pending for this source; see
+[the new loop and bounded validation](../../Tests/AI/self-play-jobs-validation.md).

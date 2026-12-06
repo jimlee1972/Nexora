@@ -49,6 +49,16 @@ nexora_apply_defaults(NexoraPolicyJobsTests)
 add_test(NAME ai.policy_jobs COMMAND NexoraPolicyJobsTests)
 set_tests_properties(ai.policy_jobs PROPERTIES TIMEOUT 45)
 
+add_executable(NexoraSelfPlayJobsTests SelfPlayJobsTests.cpp)
+target_link_libraries(NexoraSelfPlayJobsTests PRIVATE Nexora::AI)
+nexora_apply_defaults(NexoraSelfPlayJobsTests)
+add_test(NAME ai.self_play_jobs COMMAND NexoraSelfPlayJobsTests)
+add_test(NAME ai.self_play_jobs_limits COMMAND NexoraSelfPlayJobsTests limits)
+add_test(NAME ai.self_play_jobs_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/SelfPlayJobsProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraSelfPlayJobsTests>")
+set_tests_properties(ai.self_play_jobs ai.self_play_jobs_limits ai.self_play_jobs_process PROPERTIES TIMEOUT 150)
+
 if(NEXORA_ENABLE_AI_ONNX)
   set(nexora_onnx_fixtures "${CMAKE_CURRENT_BINARY_DIR}/onnx-policy-models")
   add_custom_command(OUTPUT "${nexora_onnx_fixtures}/manifest.json"
@@ -56,6 +66,11 @@ if(NEXORA_ENABLE_AI_ONNX)
       --output "${nexora_onnx_fixtures}"
     DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/GenerateOnnxPolicies.py" VERBATIM)
   add_custom_target(NexoraOnnxPolicyFixtures DEPENDS "${nexora_onnx_fixtures}/manifest.json")
+  target_link_libraries(NexoraSelfPlayJobsTests PRIVATE Nexora::AIInference)
+  target_compile_definitions(NexoraSelfPlayJobsTests PRIVATE NEXORA_TEST_SELF_PLAY_ONNX=1)
+  add_dependencies(NexoraSelfPlayJobsTests NexoraOnnxPolicyFixtures)
+  add_test(NAME ai.self_play_jobs_onnx COMMAND NexoraSelfPlayJobsTests --onnx "${nexora_onnx_fixtures}")
+  set_tests_properties(ai.self_play_jobs_onnx PROPERTIES TIMEOUT 150)
   add_executable(NexoraOnnxPolicyTests OnnxPolicyTests.cpp)
   target_link_libraries(NexoraOnnxPolicyTests PRIVATE Nexora::AIInference)
   nexora_apply_defaults(NexoraOnnxPolicyTests)
