@@ -1417,7 +1417,21 @@ external World/effects and visual smoothing. No worker, implicit polling, waits,
 world rollback, Jolt rigid-body snapshot, root-motion/external-force authority or disconnect/reset
 policy is added. Non-Linux/platform determinism/physical/production/full M6 remain open.
 
-[Character session validation](../../Tests/Runtime/character-session-validation.md) awaits manual
-cloud acceptance: seven native Linux client cases,1254 required executions(1000 regular+254 focused),
-175 domain inputs/370 canonical hashes/five controls. Headless records graph evidence and false
-native execution flags. No local configure/compiler/native execution.
+[Character session validation](../../Tests/Runtime/character-session-validation.md) passed ✅1254 required executions at `3132673e` in
+[manual Action 47619427044](https://github.com/jimlee1972/Nexora/actions/runs/47619427044):1000 regular+254 focused, zero selected skips/failures/errors.
+Native Linux client Modular/Monolithic passed seven new cases:2048 delayed actual-channel steps
+against independent raw floor-wall motor/jump/crouch/streaming/readiness replay; all five allocating
+publication paths exhausted failure sweeps with complete state/history/fences/work/event/channel/
+borrowed-view retention and exact retry; bounded event/work/history/queue pressure, noalloc consume/
+event transfer, reserved predictor copies and malformed/role/epoch/ack/tick/revision/terminal guards.
+Independent Python integer-bit oracle matched768 complete NPC1/NPR1 actual-channel rows, signed-zero/
+subnormal/full unsigned/six ground/eight flags/full state/heartbeat-with-pending. Actual numeric UDP/
+DTLS and two OS peers passed128 inputs in two epochs, raw motor authority/client replay, initial
+heartbeat, retained messages/reset-ready barrier/inner-outer stale epochs/owning state/actual loss/
+pressure/MTU/fresh private stdin PSK. Headless only graph evidence with false native session flags.
+Ten ZIP/source/recipe/jobs/JUnit/logs/SDK/all retained-new proofs and370 canonical hashes(175 domain
+inputs)/five controls independently checked in the [source-bound receipt](../../Tests/Hardening/character-session-native-acceptance-2026-12-06.json). Network14
+Core-only/bridge2/no-reverse/eight stripping graphs unchanged. Native Linux fixture scope; focused
+Windows/macOS separate. No local configure/compiler/native execution. Host owns authenticated
+routing/rates/ticks/config/current snapshots/revisions/readiness/IO/clocks/World effects; renderer-free
+dedicated/Jolt/historical rollback/root-external authority/non-Linux/physical/production/full M6 open.

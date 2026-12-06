@@ -1,8 +1,14 @@
 # Reliable character replication session validation
 
-Status: implementation/static checks complete; manual compiled/native cloud acceptance pending.
+Status: ✅ Accepted at `3132673e31e9527ba637870b10f65bffc8428ac1` in
+[manual Action 47619427044](https://github.com/jimlee1972/Nexora/actions/runs/47619427044):1000 regular+254 focused=1254 required executions,
+zero selected skips/failures/errors. Two native Linux client profiles passed seven new cases;
+headless only graph evidence, native session flags false. Ten ZIP/source/recipe/jobs/JUnit/logs/SDK/
+retained-new proofs and370 canonical hashes/175 domain inputs/five controls independently checked
+in the [source-bound receipt](../../Tests/Hardening/character-session-native-acceptance-2026-12-06.json). No local configure/compiler/native execution.
+Physical/production/renderer-free dedicated/historical rollback/full M6 remain open.
 
-Seven cases run in native Linux client Modular/Monolithic profiles. Expected1254 required executions:
+Seven cases run in native Linux client Modular/Monolithic profiles. Accepted1254 required executions:
 1000 regular(330 client/170 headless per link)+254 retained focused, zero selected skips/failures/errors.
 Headless only verifies optional source-stripping/Core-only/no-reverse graphs and reports false native
 session execution. Network14/NetworkIntegration2 sources remain unchanged. No local configure/build,
@@ -28,7 +34,7 @@ compiler or native test execution. Windows/macOS focused scopes remain separate.
   ready barrier. Old complete and relabeled-inner-epoch messages refuse; owning state survives reset.
 
 Ten ZIP metadata/source/recipe/jobs/JUnit/logs/SDK/retained-new proofs and370 canonical hashes
-(175 session inputs)/five controls require independent verification. Final documentation requires
+(175 session inputs)/five controls passed independent verification. Final documentation requires
 three sequential read-only audits at its final head. Source and receipt retain headless false flags.
 
 Host owns authenticated routing/rates/ticks/config/current snapshots/revisions/readiness/IO/clocks/

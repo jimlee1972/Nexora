@@ -8309,15 +8309,20 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 無新增相依／C ABI／wire／World效果；完整型別屬性／政策探索／PredictionState／物理／任意實數端點／
 > 實機／正式環境／完整複製仍開放。
 
-> **可靠角色複製Session — 待雲端驗收：**
-> 可選、呼叫執行緒CharacterReplicationSession擁有單一預測器／權威，獨占借用RMC，角色／步長／
-> 1..1024容量不可變，分別保留一個待處理輸入或修正與自有事件。先暫存用戶端預測／伺服器模擬或
-> 閒置修正，Queue接受後才無例外發布；拒絕／配置失敗保留完整狀態／歷史／識別／工作供重試。
-> 明確接收／套用、保留容量的值複製、無配置取事件／解碼、已知ACK與目前世界重播、嚴格新於自身及
-> 通道的Bind／內外Epoch與主機協調重設沿用NPC1／NPR1位元組。Network14來源Core-only／Bridge2來源／
-> 無反向相依／剝除不變，Headless僅圖形證據且原生Session旗標為假。
-> [驗證](../../Tests/Runtime/character-session-validation.md)待手動證據：2048步延遲實際通道／原始馬達，
-> 所有配置交易失敗掃描、768筆獨立整數位元wire、實際UDP／DTLS／兩OS程序／雙世代／心跳／遺失壓力
-> MTU／自有狀態。七個Linux Client案例，1254次（1000一般＋254Focused），175項領域輸入／370標準
-> 雜湊／五項控制。主機負責已認證路由／速率／Tick／設定／目前快照版本與就緒／IO時鐘／World效果。
-> 無Renderer專用物理／Jolt／歷史Rollback／Root及外力權威／非Linux／實機／正式環境／完整M6仍開放。
+> **✅ 可靠角色複製Session — Linux Client已驗收：**
+> 可選、呼叫執行緒、不可移動CharacterReplicationSession擁有單一預測器／權威並獨占借用RMC，
+> 角色／步長／1..1024容量不可變，分別保留一個待處理工作與自有事件。預測／權威／心跳先暫存，
+> Queue接受後無例外發布；失敗完整保留狀態／歷史／識別／工作／通道供重試。明確接收套用／目前世界
+> 重播、保留容量複製／無配置解碼取事件、初始同ACK心跳、嚴格新於自身與通道Bind／內外Epoch沿用
+> NPC1／NPR1。主機負責已認證路由／速率／Tick設定／目前快照版本就緒／IO時鐘／World效果。
+> [驗證](../../Tests/Runtime/character-session-validation.md)於 `3132673e` 手動
+> [Action 47619427044](https://github.com/jimlee1972/Nexora/actions/runs/47619427044) 通過1254次必要執行（1000一般＋254Focused），必要案例零跳過／失敗／錯誤。
+> 兩組Linux Client通過2048步延遲實際通道／原始馬達地板牆面跳躍蹲姿串流就緒重播、五項配置發布
+> 掃描／完整回滾與原樣重試／無配置解碼取事件／保留容量複製、768筆獨立整數位元完整NPC1／NPR1／
+> 負零與次正規／完整識別與狀態／六種地面／八種旗標／心跳保留工作。實際UDP／DTLS／兩OS程序通過
+> 128輸入／雙世代、完整獨立權威與重播、初始心跳／保留訊息／重設就緒屏障／內外舊Epoch／自有狀態／
+> 遺失壓力MTU／新鮮私有stdin PSK。Headless僅圖形證據，原生旗標為假。十份ZIP／來源配方／Jobs／
+> JUnit／Logs／SDK／既有新增proof與370標準雜湊（175輸入）／五項控制已獨立核對於[收據](../../Tests/Hardening/character-session-native-acceptance-2026-12-06.json)。
+> Network14來源Core-only／Bridge2來源／無反向相依／八項剝除圖不變，參考測試僅原生Linux，
+> Windows／macOS Focused分開。無新增模組相依／C ABI／wire／World效果；無Renderer專用物理／Jolt／
+> 歷史Rollback／Root外力權威／非Linux／實機／正式環境／完整M6仍開放。
