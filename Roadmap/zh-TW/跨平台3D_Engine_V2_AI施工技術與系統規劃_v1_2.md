@@ -3894,3 +3894,15 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 生命週期。見[來源收據](../../Tests/Hardening/navmesh-world-native-acceptance-2026-12-06.json)。保留 Windows／macOS CPU-animation／GPU／離線
 > Metal／失敗回復回歸不代表其導航 owner 已驗收。coordinator 批次交易、action／root-motion
 > 協調、實機／非 Linux 導航 owner／正式品質／完整 V2-M7／GFX／父任務維持開放。
+
+
+> **導航目標接到 World 根節點——實作待手動驗收：**
+> 選用 UpdateWorld 逐次提供 agent／角色／根節點對應；整批有界、互異、父節點為空且有效 TRS
+> 的檢查先於配置、收集或任何變更。保留既有非同步目標管線，逐角色呼叫已驗收的 TickWorld。
+> 後段單一角色拒絕保留其 actor／root／follower 移動狀態；共享查詢、其他角色與 coordinator tick
+> 可以前進，明列較晚 tick 重試與一般部分批次例外規則。舊 layout／Update 決策／預算／裁除／
+> 模組／C ABI／NXNM 不變。規劃實際檔案／Core／碰撞控制、64角色輸入、準備完成 ready／hold
+> World 配置失敗掃描及256組輸入／6144筆觀察的獨立純量／查詢／affine 程序核對，見
+> [驗收說明](../../Tests/Runtime/navigation-goals-world-validation.md)。原生驗收待執行；實機／非 Linux
+> 導航 owner／正式品質／action-root-motion／整批原子性／完整 V2-M7／GFX／父任務仍開放，
+> 整體里程碑進度不變。

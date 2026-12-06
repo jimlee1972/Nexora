@@ -4192,3 +4192,16 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > See [receipt](../../Tests/Hardening/navmesh-world-native-acceptance-2026-12-06.json). Retained Windows/macOS CPU-animation/GPU/offlineMetal/fault
 > regressions do not certify navigation owner there. Coordinator batch transactions, action/root-motion
 > orchestration, physical/non-Linux navigation-owner/production/full V2-M7/GFX/parent remain open.
+
+
+> **Navigation goals to World roots — implementation pending manual acceptance:**
+> An opt-in UpdateWorld supplies a per-call agent/actor/root association and validates the whole
+> bounded distinct parentless/TRS batch before allocating storage, collection or mutation. The
+> unchanged asynchronous goal pipeline routes each follower through accepted TickWorld. Late per-agent
+> rejection preserves that actor/root/follower movement state while shared queries, other agents and
+> coordinator tick may advance; later-tick retry and ordinary partial-batch exceptions remain explicit.
+> Legacy layouts/Update decisions/budgets/stripping/modules/C ABI/NXNM stay. Planned actual-file/Core/
+> physics controls,64-agent admission, counted prepared ready/held World failures and256-input/6144-
+> observation scalar/query/affine process references are scoped in [validation](../../Tests/Runtime/navigation-goals-world-validation.md).
+> Native acceptance is pending; physical/non-Linux navigation-owner/production/action/root-motion/
+> whole-batch atomicity/full V2-M7/GFX/parent remain open. Overall milestone progress is unchanged.
