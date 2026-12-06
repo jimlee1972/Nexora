@@ -8553,13 +8553,18 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 原入口公開佈局型別決策循環Trigger邏輯Animation數學Runtime既有Player模組圖C ABI不變；非Linux
 > 此狀態入口實機正式環境一般Graph Cook GPU完整V2-M8與父任務仍開放。
 
-> **角色與 World 整組發布 — 待雲端驗收：**
-> 明確TickWorld暫存朝向圖Player Actor與四元數，既有強World::SetTransforms為最後可失敗關卡，
-> 發布經驗證根Entity，保留Scale子節點Local與兄弟資料，使用實際碰撞位移；零時間Hold可同步
-> 過期視覺但不移動Actor。失敗晚期Unloading配置拒絕保留全Scene圖Trigger歷史Actor朝向Tick，
-> 同Tick重試；無額外Graph Clone或World複製存借用，需外部序列化對應且限根節點。
-> [驗證](../../Tests/Runtime/state-world-validation.md)待1448次手動執行（1194一般＋254Focused）：
-> 2048Motor World對照回放完整晚期World配置生命週期Scene回滾掃描，1024獨立圖NPS1根子Affine
-> 事件情境10240觀測；424標準49領域雜湊五來源控制全部舊證據，Headless僅相依圖。原入口公開
-> 佈局Runtime寫入Player Animation數學C ABI模組圖不變；非根非Linux接線實機正式環境一般Graph
-> Cook GPU完整V2-M8與父任務仍開放。
+> **✅ 角色與 World 整組發布 — Linux Client已驗收：**
+> TickWorld暫存朝向圖Player Actor四元數，既有強World::SetTransforms單根寫入為最後可失敗關卡，
+> 成功後才No-throw提交；保留Scale子Local兄弟資料，發布實際碰撞位移，零時間Hold可同步過期視覺。
+> 拒絕晚期Unloading配置失敗保留全Scene圖鎖存歷史Actor朝向Tick，同Tick重試。無額外Graph Clone
+> World複製存借用；限根且Host對應序列化。[驗證](../../Tests/Runtime/state-world-validation.md)
+> 於 `9a646464` 的[手動Action 47670622378](https://github.com/jimlee1972/Nexora/actions/runs/47670622378)通過1448次（1194一般＋254Focused），零必要跳過
+> 失敗錯誤；2048Motor Play World對照根子Affine Sentinel Scale全Scene Marker Layer Clone Hold
+> 零時間真牆外力速度回放，完整配置掃描由對照配置計數證實至少3次最終World關卡失敗後全回滾同Tick
+> 重試，晚期生命週期單位ID父TRS配額Motor風格Fence。1024編譯情境10240觀測吻合獨立圖NPS1矩陣
+> 循環事件Trigger停留完整Palette根子含Shear Affine World兄弟TRS元件活動生命週期；程序只調用
+> TickWorld無另行發布，零視覺混合由原生活動歷史對照補足。十ZIP來源Recipe工作JUnit日誌SDK精確
+> 證據共享編譯器身分424標準49領域雜湊五控制於[收據](../../Tests/Hardening/state-world-native-acceptance-2026-12-06.json)核實。全部舊證據Animation9來源
+> Foundation-only Bridge3八剝除圖保留，Headless僅相依圖；無本機Configure編譯Codegen原生執行。
+> 原入口佈局型別核心Runtime寫入Player Animation數學模組C ABI不變；非根非Linux接線實機正式
+> 環境一般Graph Cook GPU完整V2-M8與父任務仍開放。

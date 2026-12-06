@@ -4084,16 +4084,24 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > player/module graph/C ABI unchanged. NonLinux oriented-state/physical/production/general graph-cook/
 > GPU/full V2-M8 and parent remain open.
 
-> **Transactional character World publication — cloud acceptance pending:**
-> Explicit TickWorld stages oriented graph/player/actor/quaternion and publishes one validated root
-> Entity transform through existing strong World::SetTransforms as LAST fallible gate. Preserves
-> exact scale/child-local/sibling metadata and actual resolved position; zero/hold can synchronize
-> stale visuals without actor motion. Failure/late Unloading/allocation retains whole Scene/graph/
-> triggers/history/actor/quaternion/tick, same-tick retry. No extra graph Clone/World copy or retained
-> World borrow; external serialization/association/root-only limits apply. [Validation](../../Tests/Runtime/state-world-validation.md)
-> awaits1448manual executions(1194regular+254focused):2048motor/World/control replays, full lateWorld
-> allocation/lifecycle/Scene rollback sweeps and1024independent graph/NPS1/root-child affine/event
-> scenarios10240observations.424canonical49domain hashes/five controls/all old proofs; headless graph
-> only. Legacy signatures/public layouts/Runtime writer/player/Animation math/C ABI/module graph
-> unchanged. Nonroot/nonLinux adapter/physical/production/general graph-cook/GPU/full V2-M8 and
-> parent remain open.
+> **✅ Transactional character World publication — Linux clients accepted:**
+> TickWorld stages oriented graph/player/actor/quaternion, then existing strong World::SetTransforms
+> single-root write is the LAST fallible gate before no-throw publication. Preserves exact scale/
+> child-local/sibling metadata and actual resolved position; zero/hold can synchronize stale visuals.
+> False/late Unloading/allocation retains whole Scene/graph/latches/history/actor/quaternion/tick,
+> same-tick retry. No extra graph Clone/World copy/stored borrow; root-only serialized host mapping.
+> [Validation](../../Tests/Runtime/state-world-validation.md) at `9a646464` passed1448 executions
+> in [manual Action 47670622378](https://github.com/jimlee1972/Nexora/actions/runs/47670622378)(1194regular+254focused), zero selected skips/failures/errors.
+> 2048actual motor/Play World/explicit-publication replays/full root-child affine/sentinel/scales/
+> scene snapshots/marker-layer-clones-hold-zero/real wall/external velocity; exhaustive allocation
+> sweeps witness at least3final World-stage failures after counted graph preparation, whole Scene/
+> graph rollback and same-tick retry; late lifecycle/unit-ID-parent-TRS/quota-motor-style/fences.
+> 1024compiled scenarios10240observations match independent graph/NPS1/matrix-cycle/event/trigger/
+> residency/full palettes/root-child affine including shear/sibling TRS-components/active lifecycle.
+> Producer only TickWorld, no separate publisher; process zero visual blends/native active history.
+> Ten ZIP/source/recipes/jobs/JUnit/logs/SDK/exact proofs/shared compiler identities/424canonical49domain
+> hashes/five controls verified in [receipt](../../Tests/Hardening/state-world-native-acceptance-2026-12-06.json). All old proofs/Animation9Foundation-only
+> sources/bridge3/eight stripping graphs retained; headless graph only. No local configure/compiler/
+> codegen/native execution. Legacy signatures/layouts/typed core/Runtime writer/player/Animation math/
+> modules/C ABI unchanged. Nonroot/nonLinux adapter/physical/production/general graph-cook/GPU/full
+> V2-M8 and parent remain open.
