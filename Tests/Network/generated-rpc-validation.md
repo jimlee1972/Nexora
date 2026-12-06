@@ -1,8 +1,15 @@
 # Generated typed RPC bindings validation
 
-Status: implementation/static checks complete; manual compiled/native cloud acceptance pending.
+Status: ✅ Accepted at `b882d014a9d2f9d9553b0c59403cd575a07a3e72` in
+[manual Action 47630951650](https://github.com/jimlee1972/Nexora/actions/runs/47630951650):1084regular+254focused=1338 required executions,
+zero selected skips/failures/errors. All4nativeLinux passed seven new cases and every retained gate.
+Ten ZIP/source/recipe/jobs/JUnit/logs/SDK/actual Clang/header/reflection and retained-new proof identities,
+389 canonical hashes/194 domain inputs/five source controls independently verified in the
+[source-bound receipt](../../Tests/Hardening/generated-rpc-native-acceptance-2026-12-06.json). No local configure/compiler/codegen/native execution.
+Full function AST/attributes/automatic effect binding/requestreply/nonLinux/physical/production/full
+RPC-replication remain open.
 
-Seven cases run in all four native Linux profiles. Expected1338 required executions:
+Seven cases run in all four native Linux profiles. Accepted1338 required executions:
 1084 regular(351 client/191 headless per link)+254 focused, zero selected skips/failures/errors.
 Network14 Core-only/eight stripping/no-reverse graphs and every exact prior proof remain required.
 Actual Clang generates the new registry/typed wrappers and codecs from GeneratedTextFixture.h and
@@ -36,7 +43,7 @@ CTest's1024-byte output limit; the collector verifies that digest and retains th
   explicit host commit and reset-ready barriers/old epochs. No implicit callbacks or World effects.
 
 Ten ZIP/source/recipe/jobs/JUnit/logs/SDK/retained-new proofs/actual Clang identities,389 canonical hashes/
-194 inputs/five controls require independent verification; final documentation requires three
+194 inputs/five controls passed independent verification; final documentation requires three
 sequential read-only audits at its final head. No local configure/compiler/codegen/native execution.
 Full function AST/attribute discovery/automatic effect binding/requestreply/unreliable-timeout/rate
 hosting/nonLinux/physical/production/full RPC-replication and parent stay open.

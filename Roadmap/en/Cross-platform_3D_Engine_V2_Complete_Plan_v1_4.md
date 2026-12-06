@@ -8570,16 +8570,29 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > method-function codegen/request-reply/unreliable-timeout/rate-hosting/non-Linux/physical/production/
 > full RPC-replication remain open.
 
-> **Generated typed RPC bindings — cloud acceptance pending:**
-> Optional explicit rpc_registry emits bounded sorted immutable method definitions and direct typed
-> Prepare/Decode over selected real Clang event codecs. Versioned complete normalized codec/header
-> SHA-256-truncated64 typed consistency contract covers semantic options beyond generic Bytes hash;
-> full descriptor/current epoch-registry-ID-target fences, owning staged strong outputs, no implicit
-> queue/effects/callback/ACK. Unopted generated headers unchanged; host owns auth/current generation-
-> ownership/effects/Commit/fresh coordinated epoch. [Validation](../../Tests/Network/generated-rpc-validation.md)
-> requires1338 executions(1084regular+254focused),389 canonical hashes/194 inputs/five controls:
-> all4Linux actual compiled registry/512duplex handled calls/768independent Python nestedwire+ACK/
-> manifest64methods1024fields/identity-semantic guards/allocations/version-options/determinism/four
-> legacy headers/atomic output/actual UDP-DTLS-twoOSpeers. No local configure/compiler/codegen/native
-> execution. Full method-function AST/attributes/requestreply/rate hosting/nonLinux/physical/production/
-> full RPC-replication open.
+> **✅ Generated typed RPC bindings — four Linux profiles accepted:**
+> Optional explicit rpc_registry generates bounded immutable sorted method definitions and direct
+> typed Prepare/Decode over selected real Clang event codecs; versioned complete normalized codec/
+> header SHA-256 first8bytesLE typed consistency contract covers options beyond Bytes schema hash.
+> Full descriptor/current epoch-registry-ID-method-target checks/staged owning strong outputs,
+> no implicit queue/auth/effects/callback/ACK; host current ownership-generation/effects/Commit/fresh
+> coordinated epoch remain explicit. Unopted models/four prior compiled generated headers unchanged.
+> [Validation](../../Tests/Network/generated-rpc-validation.md) at `b882d014` passed1338 required
+> executions in [manual Action 47630951650](https://github.com/jimlee1972/Nexora/actions/runs/47630951650) (1084regular+254focused), zero selected skips/failures/errors.
+> All4Linux actual compiled registry/typed consumers including RpcCall/std method-name shadowing,
+> independent typed-contract-schema-registry
+> literals/512duplex handledcalls/real nested wire-exact ACK/owner denial-trusted retry/noalloc Take/
+> two event codecs-exact emptyUTF8/owning stale refusal/identity-descriptor guards/canonical Boolean/
+> UTF8-capacity/two allocation paths with different sentinel outputs/strong whole stream-channel/
+> exact retry/no implicit queue-direction gate passed. Actual codegen64methods1024fields/strict
+> manifest/mutations/version-options migration beyond same Bytes schema/determinism-renamed source/
+> four legacy headers/atomic publication,768independent Python typedcontract-FNV-schema-registry-
+> nested PRSN-NRE1-NRC1/full parameterACK rows and actual UDP-DTLS/two OS peers passed complete
+> independent registry-method-target-param typed values/ownership refusal-retry/duplex50,000-byte-
+> empty/commit-reset-ready barriers/old epochs/owning/ACK/loss-pressure-MTU/fresh private stdin PSK.
+> Ten ZIP/source/recipe/jobs/JUnit/logs/SDK/retained-new proofs/actual Clang identities and389 canonical
+> hashes(194 inputs)/five controls verified in the [receipt](../../Tests/Hardening/generated-rpc-native-acceptance-2026-12-06.json). Shared compiler/reflection/
+> fixture identities agree with GeneratedText; native fixtures Linux only, focused Windows/macOS
+> separate. Network14 Core-only/eight stripping/no reverse/dependencies/C ABI/NRE1-PRSN-NRC1 unchanged.
+> No local configure/compiler/codegen/native execution. Full function AST/attributes/automatic effect
+> binding/requestreply/unreliable-timeout/rate hosting/nonLinux/physical/production/full RPC-replication open.
