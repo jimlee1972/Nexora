@@ -241,3 +241,43 @@ Native cloud validation passed ✅ at `666e602a` in [manual Action 47687285152](
 at `0cb5e90c` remains scoped to that source; its manual World fixture was not this transactional method.
 Observed oriented feedback, non-root publication, physical/quality/performance/GPU matching and full
 M8/GFX/parent remain open. Physical acceptance continues to be skipped by user instruction.
+
+
+## Root-neutral observed Motion Matching
+
+The [oriented observation contract and validation](../../Tests/MotionMatching/oriented-observation-validation.md)
+adds default-false `MotionFeatureLayout::strip_root_rotation`. The baker and observer evaluate the
+same hierarchical joint positions/velocities with only a validated root quaternion replaced by
+identity. Root translation/scale, other joints, selected-joint ordering, finite differences and
+caller-supplied model-space trajectory horizons retain their existing validation/meaning. Raw root
+quaternions must be finite with norm above1e-12 before neutralization; invalid input is never hidden.
+The existing two full rig endpoint evaluations per baked record and work quotas remain.
+
+Default authored-root tables still encode exact legacy NXMF v1/flags0 bytes. Neutral tables explicitly
+encode NXMF v2/flags1 using the same64-byte header and bounded payload equation. Load requires exactly
+one of those pairs; unknown versions/flags, legacy reserved1, mutated v2/flags0, CRC/size/layout/source
+errors refuse transactionally. Old readers safely refuse v2. Numeric PoseDatabase FNV/schema/sample
+identity remains unchanged and does not authenticate the mode; packet bytes/variant identify layout
+semantics and outer content verification remains responsible for authenticity. NPS1/source-stamp
+algorithms and stable C ABI remain unchanged. The new C++ layout descriptor field requires rebuilding
+C++ consumers even where padding happens to preserve its size.
+
+Observed Bind requires root extraction to equal the baked/loaded layout mode before allocation.
+`TickOriented` and `TickWorld` compose observation of the preceding visible pose over its retained
+interval with actual selected playback/root rotation/motor work. Supplied unit host orientation and
+explicit translation yaw retain independent authority; desired trajectories already use the bound
+neutral model axes. No world-to-query heading conversion, rotation feature column or SE(3) physics
+is inferred. Legacy Tick remains available with authored-root mode; cross-style calls refuse.
+
+The existing two-level observer/character staging is retained. Visible pose/interval and the owning
+optional result finish before the last fallible World.SetTransforms; inner TickWorld is deliberately
+not used because it would publish before outer preparation. Ready or held World/allocation/query/
+quota/motor failure preserves scene/observer/character/actor/q/history/clock/both fences. Holds ignore
+invalid query, freeze observation/visible interval and clear root/events without catch-up. Seed reset,
+newer bind, zero bootstrap, strict ticks, independent Clone and owning output survive source teardown.
+All calls remain synchronous, externally serialized, without callbacks/jobs/I/O/GPU or persistent
+World/entity borrows. Pure selector/Animation math/Runtime writer/module graph/root CMake remain.
+
+Implementation is pending the authorized manual cloud acceptance. Previous source123 World acceptance
+and earlier legacy feature acceptance stay scoped to their receipts. Non-root/general production,
+GPU/quality/performance/physical/full M8/GFX and parent remain open; physical acceptance stays skipped.

@@ -1680,3 +1680,14 @@ The deployment-isolation correction passes full Development224/224,zero failures
 > rebuilt C++ bridge. See [receipt](../../Tests/Hardening/matched-world-native-acceptance-2026-12-06.json).
 > Observed oriented feedback, non-root publication, DLL/dylib fault interception, GPU/physical/quality/
 > performance/full M8/GFX and parent remain open; overall progress unchanged.
+
+
+> **Root-neutral oriented Motion Matching observation — implementation pending manual acceptance (2026-12-06):**
+> Explicit root-neutral feature baking/observation now pairs with actual oriented observed character
+> and root World transactions. A checked raw root quaternion is neutralized before hierarchical
+> positions/velocities; previous visible intervals, holds, both fences and full failure recovery remain.
+> New NXMF v2/flags1 carries the mode; exact legacy v1/flags0 output/decoding and old malformed-pair
+> refusals remain. C++ layout consumers must rebuild; pure selector/math/Runtime writer/C ABI/NPS1/
+> stamps/modules remain. [Validation](../../Tests/MotionMatching/oriented-observation-validation.md)
+> plans1,646 required executions in13 manual jobs; current-source native acceptance is pending.
+> Non-root/general production/GPU/quality/performance/physical/full M8/GFX/parent remain open.

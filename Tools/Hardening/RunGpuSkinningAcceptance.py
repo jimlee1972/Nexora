@@ -189,7 +189,7 @@ def run(args):
             command = next(test['command'] for test in registry['tests'] if test['name'] == name)
             binary = Path(command[0]).resolve(strict=True)
             binaries[name] = dict(name=binary.name, sha256=digest(binary))
-    require(len(cpu_proofs) == 22 and len(binaries) == 11, 'incomplete CPU animation runtime registry')
+    require(len(cpu_proofs) == 24 and len(binaries) == 12, 'incomplete CPU animation runtime registry')
     cpu_animation_runtime = dict(proofs=cpu_proofs, binaries=binaries,
         native_cpu_executed=True, character_cpu_executed=True,
         allocation_faults_accepted=False, physical_accepted=False, full_m8_accepted=False,

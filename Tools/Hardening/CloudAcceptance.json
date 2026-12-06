@@ -423,7 +423,10 @@
         "runtime.v2_m8_matched_rotation_process",
         "runtime.v2_m8_matched_world",
         "runtime.v2_m8_matched_world_limits",
-        "runtime.v2_m8_matched_world_process"
+        "runtime.v2_m8_matched_world_process",
+        "runtime.v2_m8_oriented_observation",
+        "runtime.v2_m8_oriented_observation_limits",
+        "runtime.v2_m8_oriented_observation_process"
       ]
     },
     "headless": {

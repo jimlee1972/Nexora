@@ -39,7 +39,7 @@ def run(args):
     (output / 'registry.json').write_text(json.dumps(registry,indent=2)+'\n')
     registered = [test['name'] for test in registry['tests']]
     required = profile['tests']
-    require(len(required) == 11 and all(registered.count(name) == 1 for name in required),
+    require(len(required) == 12 and all(registered.count(name) == 1 for name in required),
             'missing/duplicate required monolithic fault case')
     require(registered.count('runtime.v1_m5_feature_strip') == 1 and
             'runtime.v1_m5_asset_pipeline' not in registered, 'asset implementation must be stripped')

@@ -235,7 +235,8 @@ bool ValidSeed(std::span<const std::int32_t> parents, std::span<const JointPose>
   const std::vector<math::Matrix4> identity(parents.size());
   return evaluator.Bind(1, parents, identity) && bool(evaluator.Update(1, seed, 0));
 }
-static_assert(std::is_nothrow_move_constructible_v<MotionMatchingObservedCharacterFrame>);
+static_assert(
+    std::is_nothrow_move_constructible_v<std::optional<MotionMatchingObservedCharacterFrame>>);
 } // namespace
 MotionMatchingObservedCharacterRuntime::MotionMatchingObservedCharacterRuntime() = default;
 MotionMatchingObservedCharacterRuntime::~MotionMatchingObservedCharacterRuntime() = default;
@@ -253,7 +254,7 @@ bool MotionMatchingObservedCharacterRuntime::Bind(
     const MotionFeatureBaker &features, std::span<const JointPose> observation_seed,
     MotionMatchingConfig config, math::Vector3 root_translation) {
   if (!generation || generation <= Generation() || config.maximum_step_seconds > 1 ||
-      config.extract_root_rotation)
+      !features.Layout() || config.extract_root_rotation != features.Layout()->strip_root_rotation)
     return false;
   auto next = std::make_unique<Implementation>();
   next->character = std::make_unique<MotionMatchingCharacterRuntime>();
@@ -301,9 +302,48 @@ std::optional<MotionMatchingObservedCharacterFrame> MotionMatchingObservedCharac
     double seconds, double yaw, const runtime::PhysicsWorld &physics,
     const runtime::CharacterController &controller, bool ground_ready,
     runtime::SimulationVector external_velocity) {
+  return TickImpl(state, nullptr, query, tick, seconds, yaw, physics, controller, ground_ready,
+                  external_velocity);
+}
+std::optional<MotionMatchingObservedCharacterFrame>
+MotionMatchingObservedCharacterRuntime::TickOriented(
+    runtime::CharacterState &state, math::Quaternion &orientation,
+    MotionMatchingTrajectoryQuery query, std::uint64_t tick, double seconds, double yaw,
+    const runtime::PhysicsWorld &physics, const runtime::CharacterController &controller,
+    bool ground_ready, runtime::SimulationVector external_velocity) {
+  return TickImpl(state, &orientation, query, tick, seconds, yaw, physics, controller, ground_ready,
+                  external_velocity);
+}
+std::optional<MotionMatchingObservedCharacterFrame>
+MotionMatchingObservedCharacterRuntime::TickWorld(
+    runtime::World &world, std::uint64_t root_entity, runtime::CharacterState &state,
+    math::Quaternion &orientation, MotionMatchingTrajectoryQuery query, std::uint64_t tick,
+    double seconds, double yaw, const runtime::PhysicsWorld &physics,
+    const runtime::CharacterController &controller, bool ground_ready,
+    runtime::SimulationVector external_velocity) {
+  return TickImpl(state, &orientation, query, tick, seconds, yaw, physics, controller, ground_ready,
+                  external_velocity, &world, root_entity);
+}
+std::optional<MotionMatchingObservedCharacterFrame>
+MotionMatchingObservedCharacterRuntime::TickImpl(
+    runtime::CharacterState &state, math::Quaternion *orientation,
+    MotionMatchingTrajectoryQuery query, std::uint64_t tick, double seconds, double yaw,
+    const runtime::PhysicsWorld &physics, const runtime::CharacterController &controller,
+    bool ground_ready, runtime::SimulationVector external_velocity, runtime::World *world,
+    std::uint64_t root_entity) {
   if (!implementation_ || (last_tick_ && tick <= *last_tick_) || !std::isfinite(seconds) ||
-      seconds < 0 || seconds > 1 || (seconds > 0 && seconds < 1e-6))
+      seconds < 0 || seconds > 1 || (seconds > 0 && seconds < 1e-6) ||
+      implementation_->observer->Layout()->strip_root_rotation != (orientation != nullptr) ||
+      (orientation && !UnitRotation(*orientation, true)))
     return std::nullopt;
+  std::optional<runtime::Transform> world_pose;
+  if (world) {
+    const auto *entity = world->FindEntity(root_entity);
+    if (!orientation || !root_entity || !entity || entity->parent ||
+        !runtime::IsValidTransform(entity->transform))
+      return std::nullopt;
+    world_pose = entity->transform;
+  }
   auto next = implementation_->Clone();
   std::optional<MotionFeatureObservation> observation;
   PoseQuery features{0, {}};
@@ -315,17 +355,37 @@ std::optional<MotionMatchingObservedCharacterFrame> MotionMatchingObservedCharac
     features = observation->Query(query.required_tags, query.forbidden_tags);
   }
   auto candidate = state;
-  auto frame = next->character->Tick(candidate, features, tick, seconds, yaw, physics, controller,
-                                     ground_ready, external_velocity);
+  auto candidate_orientation = orientation ? *orientation : math::Quaternion{};
+  // Use inner oriented playback only. Its TickWorld would publish before outer fallible work.
+  auto frame =
+      orientation
+          ? next->character->TickOriented(candidate, candidate_orientation, features, tick, seconds,
+                                          yaw, physics, controller, ground_ready, external_velocity)
+          : next->character->Tick(candidate, features, tick, seconds, yaw, physics, controller,
+                                  ground_ready, external_velocity);
   if (!frame)
     return std::nullopt;
   if (ground_ready) {
     next->visible_pose = frame->animation.pose.joints;
     next->visible_seconds = seconds;
   }
-  MotionMatchingObservedCharacterFrame output{std::move(*frame), std::move(observation)};
+  std::optional<MotionMatchingObservedCharacterFrame> output{
+      MotionMatchingObservedCharacterFrame{std::move(*frame), std::move(observation)}};
+  if (world) {
+    auto transform = runtime::WithPosition(*world_pose, candidate.position.x, candidate.position.y,
+                                           candidate.position.z);
+    transform.qx = candidate_orientation.x;
+    transform.qy = candidate_orientation.y;
+    transform.qz = candidate_orientation.z;
+    transform.qw = candidate_orientation.w;
+    // LAST fallible gate after both levels of staging, visible-pose copy and owning return.
+    if (!world->SetTransforms(std::array{runtime::TransformWrite{root_entity, transform}}))
+      return std::nullopt;
+  }
   implementation_ = std::move(next);
   state = candidate;
+  if (orientation)
+    *orientation = candidate_orientation;
   last_tick_ = tick;
   return output;
 }

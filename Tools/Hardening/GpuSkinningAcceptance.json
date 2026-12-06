@@ -92,7 +92,9 @@
         "runtime.v2_m8_matched_rotation",
         "runtime.v2_m8_matched_rotation_process",
         "runtime.v2_m8_matched_world",
-        "runtime.v2_m8_matched_world_process"
+        "runtime.v2_m8_matched_world_process",
+        "runtime.v2_m8_oriented_observation",
+        "runtime.v2_m8_oriented_observation_process"
       ]
     },
     "metal-compile": {
@@ -157,7 +159,9 @@
         "runtime.v2_m8_matched_rotation",
         "runtime.v2_m8_matched_rotation_process",
         "runtime.v2_m8_matched_world",
-        "runtime.v2_m8_matched_world_process"
+        "runtime.v2_m8_matched_world_process",
+        "runtime.v2_m8_oriented_observation",
+        "runtime.v2_m8_oriented_observation_process"
       ]
     }
   },
@@ -719,6 +723,84 @@
           "sentinel": 1,
           "scene_lifecycle": 1
         }
+      },
+      "runtime.v2_m8_oriented_observation": {
+        "prefix": "ORIENTED_OBSERVATION_MODEL",
+        "expected": {
+          "replay2048": 1,
+          "actual_observer": 1,
+          "raw_character": 1,
+          "loaded_v2": 1,
+          "neutral_features": 1,
+          "previous_visible": 1,
+          "interval": 1,
+          "forced_switch": 1,
+          "interruption": 1,
+          "root_stripped": 1,
+          "full_palette": 1,
+          "actual_motor": 1,
+          "explicit_yaw": 1,
+          "external_velocity": 1,
+          "world_transaction": 1,
+          "scale_preserved": 1,
+          "child_affine": 1,
+          "sentinel": 1,
+          "hold_query": 1,
+          "zero": 1,
+          "endpoint_once": 1,
+          "no_catchup": 1,
+          "clone": 1,
+          "owning": 1,
+          "reset_fences": 1,
+          "rebind_fence": 1,
+          "packet_modes": 1,
+          "legacy": 1,
+          "source_stamp": 1,
+          "teardown": 1
+        }
+      },
+      "runtime.v2_m8_oriented_observation_process": {
+        "prefix": "ORIENTED_OBSERVATION_PROCESS",
+        "expected": {
+          "separate_process": 1,
+          "vectors1024": 1,
+          "observations11264": 1,
+          "raw_nps1": 1,
+          "packet_v2": 1,
+          "legacy_v1": 1,
+          "packet_crc": 1,
+          "table_fnv": 1,
+          "source_fnv": 1,
+          "hierarchical_features": 1,
+          "root_neutral": 1,
+          "finite_difference": 1,
+          "previous_visible": 1,
+          "scalar_search": 1,
+          "matrix_oracle": 1,
+          "noncommuting": 1,
+          "selected_interval": 1,
+          "loop": 1,
+          "clamp": 1,
+          "endpoint_once": 1,
+          "forced_switch": 1,
+          "no_prefix": 1,
+          "zero": 1,
+          "hold_clock": 1,
+          "held_query": 1,
+          "events": 1,
+          "actual_motor": 1,
+          "explicit_yaw": 1,
+          "external_velocity": 1,
+          "full_palette": 1,
+          "root_stripped": 1,
+          "world_transaction": 1,
+          "scale_preserved": 1,
+          "child_affine": 1,
+          "child_local": 1,
+          "hierarchy": 1,
+          "sentinel": 1,
+          "scene_lifecycle": 1
+        }
       }
     },
     "source_files": [
@@ -788,6 +870,8 @@
       "Tests/MotionMatching/MatchedRotationTests.cpp",
       "Tests/MotionMatching/MatchedWorldProcessTests.py",
       "Tests/MotionMatching/MatchedWorldTests.cpp",
+      "Tests/MotionMatching/OrientedObservationProcessTests.py",
+      "Tests/MotionMatching/OrientedObservationTests.cpp",
       "Tests/Runtime/AuthoredRotationProcessTests.py",
       "Tests/Runtime/AuthoredRotationTests.cpp",
       "Tests/Runtime/CMakeLists.txt",

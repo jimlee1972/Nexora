@@ -8,6 +8,9 @@ struct MotionFeatureLayout final {
   // Strictly increasing future seconds. Root offsets clamp for nonloops and unwrap for loops.
   std::vector<float> trajectory_seconds{.2F, .4F, .6F};
   float derivative_seconds{1.F / 60};
+  // Neutralize validated root rotation before hierarchical feature positions/velocities.
+  // Explicit NXMF format2/flags1; default false retains exact legacy format1 output.
+  bool strip_root_rotation{};
 };
 struct MotionFeatureBakeLimits final {
   std::size_t maximum_samples{PoseDatabase::MaximumSamples};
@@ -44,7 +47,8 @@ public:
   [[nodiscard]] const MotionFeatureLayout *Layout() const noexcept;
   [[nodiscard]] std::uint64_t Fingerprint() const noexcept;
   [[nodiscard]] std::size_t JointEvaluations() const noexcept;
-  // NXMF1 owns rig/source compatibility metadata and the canonical table; no clip payloads.
+  // NXMF v1 (authored root) / v2 (neutral root) owns rig/source metadata and the canonical table.
+  // No clip payloads. Legacy default v1 bytes remain unchanged; old readers reject v2.
   // Failed decode preserves all previous state/views. Loaded data reports zero bake work.
   [[nodiscard]] std::optional<std::vector<std::uint8_t>>
   Encode(MotionFeaturePacketLimits limits = {}) const;
@@ -54,7 +58,8 @@ public:
                                     std::span<const MotionMatchingClip> clips) const noexcept;
   // Selected joints in Layout order and the same axes at both times. Each root origin is removed
   // independently; trajectory points already describe root-relative offsets at Layout horizons.
-  // The host owns orientation, horizon/version semantics and actual observation cadence.
+  // Positions must already use the bound root basis; this raw point API cannot rotate a pose.
+  // The host owns horizon/version semantics and actual observation cadence.
   [[nodiscard]] std::optional<std::vector<float>>
   ExtractQueryFeatures(std::span<const FeaturePoint> positions,
                        std::span<const FeaturePoint> previous_positions, float seconds,
@@ -97,6 +102,9 @@ public:
   // First capture after Bind/Reset requires0s; later intervals are0 or[1e-6,1]s.
   // Zero-time capture emits zero velocity and replaces the baseline for the next positive interval.
   // Local poses share model axes; desired root-relative offsets correspond to Layout horizons.
+  // A root-neutral layout validates the raw root quaternion before setting only its rotation to
+  // identity for feature evaluation. Root translation/scale and every other component still
+  // validate.
   [[nodiscard]] std::optional<MotionFeatureObservation>
   Observe(std::span<const JointPose> local_poses, std::span<const FeaturePoint> trajectory,
           std::uint64_t tick, double seconds);
