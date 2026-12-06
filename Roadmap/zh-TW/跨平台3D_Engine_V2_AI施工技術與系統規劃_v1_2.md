@@ -3617,3 +3617,14 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 原生Linux，Windows／macOS Focused分開。主機負責綁定協議Schema遷移、認證速率、目前世代擁有權、
 > 效果IO；完整方法函式Codegen／請求回覆／不可靠逾時／速率Hosting／非Linux／實機／正式環境／完整RPC
 > 複製仍開放。
+
+> **RPC型別綁定產生 — 待雲端驗收：**
+> 明確可選rpc_registry設定從實際Clang事件Codec產生有界排序不可變方法表及直接型別Prepare／Decode。
+> 完整正規化Codec／相對標頭與明確版本經SHA-256取前8位元組小端序一致性契約，涵蓋一般Bytes Schema雜湊
+> 以外的語意選項；完整描述／目前Epoch Registry ID目標檢查、擁有暫存與強輸出保證，無隱含佇列／效果／
+> 回呼／ACK。未啟用時舊產生標頭不變，主機負責認證／目前世代擁有權／效果Commit與協調新Epoch。
+> [驗證](../../Tests/Network/generated-rpc-validation.md)須1338次（1084一般＋254Focused）、389標準雜湊／
+> 194輸入／五控制：四組Linux實際編譯方法表／512次雙向處理／768筆獨立Python巢狀完整封包ACK／
+> 64方法1024欄位設定／識別語意拒絕／配置回滾／版本選項／決定性／四份舊標頭／原子輸出／實際UDP與
+> DTLS兩OS程序。無本機Configure／編譯／Codegen／原生執行；完整方法函式AST標記探索／請求回覆／
+> 速率Hosting／非Linux／實機／正式環境／完整RPC複製仍開放。

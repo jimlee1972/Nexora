@@ -2162,3 +2162,53 @@ rates/typed binding agreement/schema migration/current generation-ownership/effe
 coordinated epochs on reconnect/dispatcher-registry replacement. No callbacks/workers/World writes;
 full method-function codegen/request-reply/unreliable-timeout/rate-hosting/non-Linux/physical/
 production/full RPC-replication remain open.
+
+## Generated typed RPC bindings
+
+The optional exact `rpc_registry` object in ReplicationCodegen bindings has a safe unique name
+ending in RpcRegistry, explicit binding_version1..uint32MAX and1..64 methods. Each method has a
+unique nonzero uint16 ID/safe nested name, selected event codec name, client_to_server/
+server_to_client/both direction and required boolean requires_ownership. Codec/static member/
+registry-name collisions, implicit callbacks/timeouts/unknown keys/invalid scalars/duplicate IDs
+and names refuse before publication. Sum of argument schema fields across methods is<=1024.
+Unopted normalized models/generated headers remain byte-for-byte unchanged.
+
+Each argument_contract is the first8 SHA-256 bytes interpreted little-endian(nonzero required)
+of canonical sorted compact ASCII JSON+newline: generator nexora-rpc-binding-v1, binding_version,
+relative header and the complete normalized selected codec including types, IDs, required/optional,
+policy, retired IDs and byte/integer/floating quantization options. Methods sharing one codec/version
+share its typed argument contract; dispatch registry separately fences method ID/direction/ownership.
+Version or typed options changes alter the contract even when generic Bytes schema hash is unchanged.
+This consistency identity is not authentication/cryptographic collision proof/automatic negotiation.
+The host agrees versions and coordinates fresh epochs on reconnect/registry replacement.
+
+Generated registry Methods() returns a borrowed immutable static sorted span until process teardown;
+first initialization may allocate/copy schemas and throw, with normal C++ static initialization retry.
+The dispatcher still copies/bounds these definitions. Each nested method exposes Id/Direction/
+RequiresOwnership/ArgumentContract/Codec and direct Matches/Prepare/Decode functions. After schema
+warmup, matching checks are allocation-free and compare the full descriptor/schema ID/version/hash.
+Prepare requires nonzero bound epoch/ID/valid target, matching method, then actual typed Codec::Encode;
+it stages owning RpcCall stamped with current stream epoch/registry and publishes by no-throw move.
+It does not queue, enforce call direction/ownership, execute effects, mutate stream/channel or ACK.
+Decode requires current epoch/registry/ID/method/valid target/equal argument Snapshot ID and matching
+method before actual typed Codec::Decode; typed semantic errors and exceptions preserve the previous
+output. Malformed identities refuse before decoding/allocation. Successful values own their data.
+
+The host explicitly Submits prepared calls, authenticates/routes peers and supplies current ownership
+to dispatcher Consume. It Takes a call, selects generated typed Decode, rechecks live target generation
+and ownership, applies or intentionally rejects once, then Commits/retries ACK without repeated effects.
+No callback/function-pointer serialization/World write/implicit IO/workers/automatic method discovery,
+request-reply/timeouts/persistence/durable exactly-once. Existing Network14 Core-only/eight stripping/
+no-reverse graphs/dependencies/C ABI/NRE1-PRSN-NRC1 unchanged. Generated output is not committed.
+
+[Generated RPC validation](../../Tests/Network/generated-rpc-validation.md) awaits manual cloud evidence:
+seven cases/all4nativeLinux,1338 required executions(1084regular+254focused),389 canonical hashes/
+194 domain inputs/five controls. Actual Clang-generated registry/header and both native consumers,
+independent complete typed-contract/schema/registry literals,512 explicitly handled duplex calls,
+source/incoming binding and identity guards/noalloc refusal/owning outputs/two allocation sweeps,
+64methods1024fields/manifest mutations/version-options migrations/determinism/four legacy headers/
+atomic publication,768 independent Python nested RPC/FNV/PRSN/NRE1/NRC1/full typed parameter+ACK rows,
+actual UDP-DTLS/two OS peers/owner denial-trusted retry/loss-pressure-MTU/commit-reset-ready barriers
+required. No local configure/compiler/codegen/native execution. Native fixture scope Linux; focused
+Windows/macOS separate. Full function AST/attribute discovery/automatic effect binding/request-reply/
+unreliable-timeout/rate hosting/non-Linux/physical/production/full RPC-replication remain open.

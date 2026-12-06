@@ -404,6 +404,56 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT CMAKE_CROSSCOMPILING)
   set_tests_properties(network.generated_text network.generated_text_limits network.generated_text_wire_process
     network.generated_text_udp network.generated_text_dtls network.generated_text_udp_process network.generated_text_dtls_process
     PROPERTIES TIMEOUT 50 SKIP_RETURN_CODE 77)
+  set(NEXORA_GENERATED_RPC_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated-rpc")
+  set(NEXORA_GENERATED_RPC_HEADER "${NEXORA_GENERATED_RPC_DIR}/GeneratedRpcFixtureCodecs.h")
+  add_custom_command(OUTPUT "${NEXORA_GENERATED_RPC_HEADER}" "${NEXORA_GENERATED_RPC_DIR}/reflection.json"
+    COMMAND "${CMAKE_COMMAND}" -E make_directory "${NEXORA_GENERATED_RPC_DIR}"
+    COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/Tools/Production/NexoraTool.py"
+      reflect "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedTextFixture.h"
+      --output "${NEXORA_GENERATED_RPC_DIR}/reflection.json" --clang clang++
+    COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/Tools/Production/ReplicationCodegen.py"
+      --reflection "${NEXORA_GENERATED_RPC_DIR}/reflection.json"
+      --bindings "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedRpcBindings.json"
+      --output "${NEXORA_GENERATED_RPC_HEADER}"
+    DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedTextFixture.h"
+      "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedRpcBindings.json"
+      "${PROJECT_SOURCE_DIR}/Tools/Production/NexoraTool.py"
+      "${PROJECT_SOURCE_DIR}/Tools/Production/ReplicationCodegen.py"
+    VERBATIM)
+  add_custom_target(NexoraGeneratedRpcCodecs DEPENDS "${NEXORA_GENERATED_RPC_HEADER}")
+  add_executable(NexoraGeneratedRpcTests GeneratedRpcTests.cpp)
+  target_link_libraries(NexoraGeneratedRpcTests PRIVATE Nexora::Network)
+  nexora_apply_defaults(NexoraGeneratedRpcTests)
+  add_dependencies(NexoraGeneratedRpcTests NexoraGeneratedRpcCodecs NexoraGeneratedTextCodecs)
+  target_include_directories(NexoraGeneratedRpcTests PRIVATE "${NEXORA_GENERATED_RPC_DIR}" "${NEXORA_GENERATED_TEXT_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}")
+  add_test(NAME network.generated_rpc COMMAND NexoraGeneratedRpcTests model)
+  add_test(NAME network.generated_rpc_limits COMMAND NexoraGeneratedRpcTests limits)
+  add_test(NAME network.generated_rpc_wire_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedRpcWireProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraGeneratedRpcTests>"
+      --generator "${PROJECT_SOURCE_DIR}/Tools/Production/ReplicationCodegen.py"
+      --reflect-tool "${PROJECT_SOURCE_DIR}/Tools/Production/NexoraTool.py"
+      --fixture "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedTextFixture.h"
+      --bindings "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedRpcBindings.json"
+      --generated-header "${NEXORA_GENERATED_RPC_HEADER}"
+      --reflection "${NEXORA_GENERATED_RPC_DIR}/reflection.json"
+      --provenance "${NEXORA_GENERATED_RPC_DIR}/clang-identity.json")
+  add_executable(NexoraGeneratedRpcNativeTests GeneratedRpcNativeTests.cpp)
+  target_link_libraries(NexoraGeneratedRpcNativeTests PRIVATE Nexora::Network)
+  nexora_apply_defaults(NexoraGeneratedRpcNativeTests)
+  add_dependencies(NexoraGeneratedRpcNativeTests NexoraGeneratedRpcCodecs NexoraGeneratedTextCodecs)
+  target_include_directories(NexoraGeneratedRpcNativeTests PRIVATE "${NEXORA_GENERATED_RPC_DIR}" "${NEXORA_GENERATED_TEXT_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}")
+  add_test(NAME network.generated_rpc_udp COMMAND NexoraGeneratedRpcNativeTests udp)
+  add_test(NAME network.generated_rpc_dtls COMMAND NexoraGeneratedRpcNativeTests dtls)
+  add_test(NAME network.generated_rpc_udp_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedRpcProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraGeneratedRpcNativeTests>")
+  add_test(NAME network.generated_rpc_dtls_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedRpcProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraGeneratedRpcNativeTests>" --secure)
+  set_tests_properties(network.generated_rpc network.generated_rpc_limits network.generated_rpc_wire_process
+    network.generated_rpc_udp network.generated_rpc_dtls network.generated_rpc_udp_process network.generated_rpc_dtls_process
+    PROPERTIES TIMEOUT 60 SKIP_RETURN_CODE 77)
   add_executable(NexoraRpcDispatchTests RpcDispatchTests.cpp)
   target_link_libraries(NexoraRpcDispatchTests PRIVATE Nexora::Network)
   nexora_apply_defaults(NexoraRpcDispatchTests)
