@@ -8639,3 +8639,14 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > World 失敗。見[來源收據](../../Tests/Hardening/oriented-observation-native-acceptance-2026-12-06.json)。
 > 非根節點／一般正式整合／GPU／品質／效能／實機／DLL-dylib 配置攔截／完整 M8／GFX／父任務
 > 維持開放；整體進度不變。
+
+
+> **NavMesh 跟隨角色／World 交易——實作待手動驗收：**
+> 選用 TickWorld 先準備既有曲面跟隨決策、實際碰撞落點角色、motor、face cursor、tick 與擁有式
+> frame，最後才經既有 World.SetTransforms 寫入。父節點為空的目的節點／TRS 檢查先於配置工作；
+> 保留旋轉／縮放、子節點 affine 與無關場景資料契約，ready／hold 失敗均可相同 tick 重試。
+> 舊 Tick、coordinator 行為、AI／Runtime 邊界、C ABI／NXNM 與 owner layout 不變。
+> 規劃實際檔案／Core／碰撞控制涵蓋2,048個情境、ready／hold 計數後段 World 配置失敗、L形轉角／
+> 到達／過期／需求暫停，以及1,024組輸入／10,240筆觀察的獨立純量與完整 affine 程序核對。
+> 見[驗收說明](../../Tests/Runtime/navmesh-world-validation.md)。原生驗收待執行，不宣稱已完成 gate
+> 或整體里程碑進展。實機／非 Linux 導航 owner／正式品質／完整 V2-M7／GFX／父任務維持開放。

@@ -94,6 +94,16 @@ if(NEXORA_ENABLE_AI_RUNTIME_BRIDGE)
   nexora_apply_defaults(NexoraAIIntentAdapterTests)
   add_test(NAME runtime.v2_m7_ai_character_intent_bridge COMMAND NexoraAIIntentAdapterTests)
   if(NEXORA_ENABLE_LARGE_WORLD)
+    add_executable(NexoraNavMeshWorldTests NavMeshWorldTests.cpp)
+    target_link_libraries(NexoraNavMeshWorldTests PRIVATE Nexora::AIIntegration)
+    nexora_apply_defaults(NexoraNavMeshWorldTests)
+    add_test(NAME runtime.v2_m7_navmesh_world COMMAND NexoraNavMeshWorldTests)
+    add_test(NAME runtime.v2_m7_navmesh_world_limits COMMAND NexoraNavMeshWorldTests limits)
+    add_test(NAME runtime.v2_m7_navmesh_world_process
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/NavMeshWorldProcessTests.py"
+        --exe "$<TARGET_FILE:NexoraNavMeshWorldTests>")
+    set_tests_properties(runtime.v2_m7_navmesh_world runtime.v2_m7_navmesh_world_limits
+      runtime.v2_m7_navmesh_world_process PROPERTIES TIMEOUT 240)
     add_executable(NexoraNavMeshRevisionTests NavMeshRevisionTests.cpp)
     target_link_libraries(NexoraNavMeshRevisionTests PRIVATE Nexora::AIIntegration)
     nexora_apply_defaults(NexoraNavMeshRevisionTests)

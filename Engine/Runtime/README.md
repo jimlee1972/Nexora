@@ -3063,3 +3063,37 @@ World/entity borrows. Pure selector/Animation math/Runtime writer/module graph/r
 Native cloud validation passed ✅ at `fd75c391` in [manual Action 47693449727](https://github.com/jimlee1972/Nexora/actions/runs/47693449727): 1,646 required executions (1,212 regular + 398 focused + 36 Monolithic faults), 13 successful selected jobs, zero selected skips/failures/errors. Thirteen source-bound ZIPs, all new/retained exact proofs, recipes, JUnit/registries/logs, SDK/compiler identities and 441 canonical hashes (95 oriented-observation inputs) independently verified. See the [source-bound receipt](../../Tests/Hardening/oriented-observation-native-acceptance-2026-12-06.json). Previous source123 World acceptance
 and earlier legacy feature acceptance stay scoped to their receipts. Non-root/general production,
 GPU/quality/performance/physical/full M8/GFX and parent remain open; physical acceptance stays skipped.
+
+
+## Transactional NavMesh follower World publication
+
+`NavMeshCharacterFollower::TickWorld(world, root_entity, actor, seconds, physics, controller,
+tick, settings, collision_ready)` adds one parentless World root to the existing surface follower
+transaction. The destination must exist and have a valid TRS before any allocating navigation or
+motor work. It retains destination rotation and scale and writes the collision-resolved feet
+position, including a valid hold. The host owns the actor/entity association, coordinate agreement,
+scene lifetime and serialized access to navigation, actor, owner and World. No entity/World borrow
+is retained; no orientation/yaw/root-motion authority is inferred.
+
+Legacy Tick and TickWorld share the exact corridor/funnel/step/motor decisions. Candidate actor,
+motor, face cursor, accepted tick and owning optional frame prepare before the existing strong
+World.SetTransforms call, the last fallible gate. Refusal or allocation exception keeps the entire
+scene, actor (including old velocity), motor, corridor cursor and tick unchanged; the same tick can
+be retried. Successful publication is followed only by nonthrowing assignments/return. This applies
+to Idle, NeedsPath, Arrived, Paused, WaitingForCollision and Blocked as well as normal following.
+Holds retain existing velocity/streaming rules and do not accumulate skipped motion. Destination
+rotation/nonuniform or mirrored scale, children, unrelated siblings and components keep the existing
+World transform contract, including full inherited affine matrices.
+
+This is synchronous caller-thread work with the existing bounded navigation allocations plus one
+ordinary World publication. No World clone, added module/source edge, worker, callback, I/O, physics
+mutation or persistent actor/destination borrow is added. The goal coordinator still uses its existing
+per-agent Tick; no batch transaction or automatic coordinator entity mapping is implied. Existing
+actor/World-origin, model/root-pivot and movement authority conventions remain host responsibilities.
+Public owner/frame data layouts, C ABI and NXNM/source formats remain unchanged.
+
+Implementation is pending the authorized manual cloud acceptance. See
+[validation](../../Tests/Runtime/navmesh-world-validation.md). The new owner cases run on the two
+selected Linux client link modes; retained Windows/macOS CPU-animation regressions do not execute
+this navigation API. Production navigation/avoidance/action/root-motion orchestration, non-Linux
+navigation-owner/device acceptance, physical performance and full V2-M7/parent remain open.

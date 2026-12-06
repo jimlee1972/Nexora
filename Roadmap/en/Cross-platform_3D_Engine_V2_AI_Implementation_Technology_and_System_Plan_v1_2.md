@@ -4173,3 +4173,16 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > See [receipt](../../Tests/Hardening/oriented-observation-native-acceptance-2026-12-06.json).
 > Non-root/general production/GPU/quality/performance/physical/DLL-dylib interception/full M8/GFX/parent
 > remain open; overall progress unchanged.
+
+
+> **NavMesh follower/World transaction — implementation pending manual acceptance:**
+> An opt-in TickWorld stages existing surface-follower decisions, actual collision-resolved actor,
+> motor, face cursor, tick and owning frame before the final existing World.SetTransforms gate.
+> Parentless destination/TRS admission precedes allocating work. Rotation/scale, child affine and
+> unrelated scene data retain their contracts; all ready/held failures permit same-tick retry.
+> Legacy Tick, coordinator behavior, AI/Runtime source boundaries, C ABI/NXNM and owner layouts stay.
+> Planned actual-file/Core/physics controls cover 2,048 scenarios, counted ready/held late World faults,
+> L-shaped corner/arrival/stale/demand holds, and 1,024-input/10,240-observation independent scalar/
+> full-affine process checks. See [validation](../../Tests/Runtime/navmesh-world-validation.md).
+> Native acceptance is pending; no completed gate or overall milestone progress is claimed.
+> Physical/non-Linux navigation-owner/production/full V2-M7/GFX/parent remain open.
