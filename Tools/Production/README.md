@@ -429,8 +429,20 @@ replaces one output in its directory; failure preserves the previous output and 
 files. This is one-file atomic publication, not a multi-file transaction. Generated build output is
 not committed. Codegen/compiler execution follows manual-only build policy.
 
-[Generated replication validation](../../Tests/Network/generated-replication-validation.md) awaits
-manual cloud acceptance. The gate records the actual selected Clang driver path/version/size/hash,
+[Generated replication validation](../../Tests/Network/generated-replication-validation.md) passed ✅1156 required executions at `65a7bf0d` in
+[manual Action 47605135823](https://github.com/jimlee1972/Nexora/actions/runs/47605135823) (902 regular+254 focused), zero selected skips/failures/errors.
+All four Linux profiles ran real Clang metadata/generation and compiled both consumers, validating
+independent schema/policy/IDs/typed integer-byte-quantized/opaque/optional-absence/actual privacy and
+ACK-initial absence, aliases and full four-entry-point allocation rollback. Native process matched
+768 independent Python FNV/PRSN/typed/presence rows and real renamed-source/reordered-spec byte
+reproduction, bounded invalid manifest/JSON/type/retired-ID/token/path and atomic-publication faults.
+Generated actual UDP/DTLS reliable events/two OS peers passed independent full payload and typed
+reconstruction/commit-reset barriers/old epoch/loss/queue/MTU/fresh stdin PSK. Ten ZIPs/JUnit/SDK/all
+retained-new proofs and344 canonical hashes(142 generator inputs), five controls independently
+verified in the [source-bound receipt](../../Tests/Hardening/generated-replication-native-acceptance-2026-12-06.json). Captured actual Clang driver/version/size/hash,
+reflection and compiled-header bytes agree with source/JUnit/artifact witnesses; this is not full
+toolchain pinning. Eight14-source/Core-only/stripping/no-reverse graphs unchanged. Focused Windows/
+macOS scopes separate; reference fixtures are native Linux only. The gate records the actual selected Clang driver path/version/size/hash,
 canonical reflection bytes and generated header bytes. Driver evidence does not pin the complete
 compiler/shared-library toolchain. Broader type/attribute/codegen migration/production/physical/full
 replication acceptance remains open.
