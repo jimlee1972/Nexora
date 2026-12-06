@@ -254,6 +254,56 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT CMAKE_CROSSCOMPILING)
   set_tests_properties(network.generated_replication network.generated_replication_limits network.generated_replication_wire_process
     network.generated_replication_udp network.generated_replication_dtls network.generated_replication_udp_process network.generated_replication_dtls_process
     PROPERTIES TIMEOUT 50 SKIP_RETURN_CODE 77)
+  set(NEXORA_FLOATING_REPLICATION_DIR "${CMAKE_CURRENT_BINARY_DIR}/floating-replication")
+  set(NEXORA_FLOATING_REPLICATION_HEADER "${NEXORA_FLOATING_REPLICATION_DIR}/FloatingReplicationFixtureCodecs.h")
+  add_custom_command(OUTPUT "${NEXORA_FLOATING_REPLICATION_HEADER}" "${NEXORA_FLOATING_REPLICATION_DIR}/reflection.json"
+    COMMAND "${CMAKE_COMMAND}" -E make_directory "${NEXORA_FLOATING_REPLICATION_DIR}"
+    COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/Tools/Production/NexoraTool.py"
+      reflect "${CMAKE_CURRENT_SOURCE_DIR}/FloatingReplicationFixture.h"
+      --output "${NEXORA_FLOATING_REPLICATION_DIR}/reflection.json" --clang clang++
+    COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/Tools/Production/ReplicationCodegen.py"
+      --reflection "${NEXORA_FLOATING_REPLICATION_DIR}/reflection.json"
+      --bindings "${CMAKE_CURRENT_SOURCE_DIR}/FloatingReplicationBindings.json"
+      --output "${NEXORA_FLOATING_REPLICATION_HEADER}"
+    DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/FloatingReplicationFixture.h"
+      "${CMAKE_CURRENT_SOURCE_DIR}/FloatingReplicationBindings.json"
+      "${PROJECT_SOURCE_DIR}/Tools/Production/NexoraTool.py"
+      "${PROJECT_SOURCE_DIR}/Tools/Production/ReplicationCodegen.py"
+    VERBATIM)
+  add_custom_target(NexoraFloatingReplicationCodecs DEPENDS "${NEXORA_FLOATING_REPLICATION_HEADER}")
+  add_executable(NexoraFloatingReplicationTests FloatingReplicationTests.cpp)
+  target_link_libraries(NexoraFloatingReplicationTests PRIVATE Nexora::Network)
+  nexora_apply_defaults(NexoraFloatingReplicationTests)
+  add_dependencies(NexoraFloatingReplicationTests NexoraFloatingReplicationCodecs)
+  target_include_directories(NexoraFloatingReplicationTests PRIVATE "${NEXORA_FLOATING_REPLICATION_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}")
+  add_test(NAME network.floating_replication COMMAND NexoraFloatingReplicationTests model)
+  add_test(NAME network.floating_replication_limits COMMAND NexoraFloatingReplicationTests limits)
+  add_test(NAME network.floating_replication_wire_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/FloatingReplicationWireProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraFloatingReplicationTests>"
+      --generator "${PROJECT_SOURCE_DIR}/Tools/Production/ReplicationCodegen.py"
+      --reflect-tool "${PROJECT_SOURCE_DIR}/Tools/Production/NexoraTool.py"
+      --fixture "${CMAKE_CURRENT_SOURCE_DIR}/FloatingReplicationFixture.h"
+      --bindings "${CMAKE_CURRENT_SOURCE_DIR}/FloatingReplicationBindings.json"
+      --generated-header "${NEXORA_FLOATING_REPLICATION_HEADER}"
+      --reflection "${NEXORA_FLOATING_REPLICATION_DIR}/reflection.json"
+      --provenance "${NEXORA_FLOATING_REPLICATION_DIR}/clang-identity.json")
+  add_executable(NexoraFloatingReplicationNativeTests FloatingReplicationNativeTests.cpp)
+  target_link_libraries(NexoraFloatingReplicationNativeTests PRIVATE Nexora::Network)
+  nexora_apply_defaults(NexoraFloatingReplicationNativeTests)
+  add_dependencies(NexoraFloatingReplicationNativeTests NexoraFloatingReplicationCodecs)
+  target_include_directories(NexoraFloatingReplicationNativeTests PRIVATE "${NEXORA_FLOATING_REPLICATION_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}")
+  add_test(NAME network.floating_replication_udp COMMAND NexoraFloatingReplicationNativeTests udp)
+  add_test(NAME network.floating_replication_dtls COMMAND NexoraFloatingReplicationNativeTests dtls)
+  add_test(NAME network.floating_replication_udp_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/FloatingReplicationProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraFloatingReplicationNativeTests>")
+  add_test(NAME network.floating_replication_dtls_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/FloatingReplicationProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraFloatingReplicationNativeTests>" --secure)
+  set_tests_properties(network.floating_replication network.floating_replication_limits network.floating_replication_wire_process
+    network.floating_replication_udp network.floating_replication_dtls network.floating_replication_udp_process network.floating_replication_dtls_process
+    PROPERTIES TIMEOUT 50 SKIP_RETURN_CODE 77)
 endif()
 add_executable(NexoraReliableEntityEventTests ReliableEntityEventTests.cpp)
 target_link_libraries(NexoraReliableEntityEventTests PRIVATE Nexora::Network)

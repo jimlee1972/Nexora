@@ -12,7 +12,7 @@ import tempfile
 MAX_INPUT=1024*1024
 MAX_OUTPUT=4*1024*1024
 KEYWORDS=set(('alignas alignof and and_eq asm atomic_cancel atomic_commit atomic_noexcept auto bitand bitor bool break case catch char char8_t char16_t char32_t class compl concept const consteval constexpr constinit const_cast continue co_await co_return co_yield decltype default delete do double dynamic_cast else enum explicit export extern false float for friend goto if inline int long mutable namespace new noexcept not not_eq nullptr operator or or_eq private protected public reflexpr register reinterpret_cast requires return short signed sizeof static static_assert static_cast struct switch synchronized template this thread_local throw true try typedef typeid typename union unsigned using virtual void volatile wchar_t while xor xor_eq').split())
-TYPES={'int64_t':'signed','std::int64_t':'signed','uint64_t':'unsigned','std::uint64_t':'unsigned','std::vector<std::byte>':'bytes'}
+TYPES={'int64_t':'signed','std::int64_t':'signed','uint64_t':'unsigned','std::uint64_t':'unsigned','std::vector<std::byte>':'bytes','float':'float32','double':'float64','std::array<float,3>':'float32x3'}
 
 def need(ok,message):
     if not ok:raise ValueError(message)
@@ -74,7 +74,7 @@ def normalize(metadata,bindings):
             exact(field,('member','id','wire','compatibility'),('owner_only','initial_only','quantization','maximum_bytes'))
             member=identifier(field['member']);identity=integer(field['id'],1,65535)
             need(member in records[record] and member not in members and identity not in ids and identity not in retired,'unknown/duplicate member or live/retired ID')
-            wire=field['wire'];need(type(wire) is str and wire in ('signed','unsigned','bytes') and TYPES.get(records[record][member])==wire,'unsupported or mismatched reflected type')
+            wire=field['wire'];need(type(wire) is str and wire in ('signed','unsigned','bytes','float32','float64','float32x3') and TYPES.get(records[record][member])==wire,'unsupported or mismatched reflected type')
             compatibility=field['compatibility'];need(compatibility in ('required','optional'),'unsupported compatibility')
             owner=boolean(field.get('owner_only',False));initial=boolean(field.get('initial_only',False))
             need(not owner or compatibility=='optional','OwnerOnly must be optional')
@@ -83,7 +83,7 @@ def normalize(metadata,bindings):
             if 'quantization' in field:
                 exact(quant,('minimum','maximum','bits'))
                 minimum=integer(quant['minimum'],-(1<<63),(1<<63)-1);maximum=integer(quant['maximum'],-(1<<63),(1<<63)-1);bits=integer(quant['bits'],1,63)
-                need(wire!='bytes' and minimum<=maximum and (wire!='unsigned' or minimum>=0),'invalid integer quantization')
+                need(wire in ('signed','unsigned') and minimum<=maximum and (wire!='unsigned' or minimum>=0),'invalid integer quantization')
                 quant=dict(minimum=minimum,maximum=maximum,bits=bits)
             maximum_bytes=0
             if wire=='bytes':maximum_bytes=integer(field.get('maximum_bytes'),0,65536)
@@ -99,7 +99,7 @@ def i64(value):
     return 'std::numeric_limits<std::int64_t>::min()' if value==-(1<<63) else 'std::int64_t{'+str(value)+'}'
 
 def emit_codec(codec,digest):
-    fields=codec['fields'];name=codec['name'];n=len(fields);wire={'signed':'Signed','unsigned':'Unsigned','bytes':'Bytes'}
+    fields=codec['fields'];name=codec['name'];n=len(fields);wire={'signed':'Signed','unsigned':'Unsigned','bytes':'Bytes','float32':'Bytes','float64':'Bytes','float32x3':'Bytes'}
     lines=[f'struct {name} final {{',f'using Type = {codec["cpp_type"]};',
       'static_assert(std::is_aggregate_v<Type> && std::is_nothrow_default_constructible_v<Type> && std::is_nothrow_move_assignable_v<Type>);',
       f'static constexpr GeneratedReplicationKind Kind = GeneratedReplicationKind::{codec["kind"].title()};',
@@ -113,7 +113,7 @@ def emit_codec(codec,digest):
       'static const ReplicationSchema& Schema() {',f'static const ReplicationSchema schema{{{codec["schema_id"]}U,{codec["version"]},{{']
     assertions=[]
     for f in fields:
-        cpp={'signed':'std::int64_t','unsigned':'std::uint64_t','bytes':'std::vector<std::byte>'}[f['wire']]
+        cpp={'signed':'std::int64_t','unsigned':'std::uint64_t','bytes':'std::vector<std::byte>','float32':'float','float64':'double','float32x3':'std::array<float,3>'}[f['wire']]
         assertions.append(f'static_assert(std::is_member_object_pointer_v<decltype(&Type::{f["member"]})> && std::is_same_v<decltype(Type::{f["member"]}),{cpp}>);')
     lines[2:2]=assertions
     for f in fields:
@@ -128,6 +128,7 @@ def emit_codec(codec,digest):
         if f['compatibility']=='required':lines.append(f'if(!source.present[{k}])return GeneratedCodecResult::InvalidValue;')
         lines.append(f'if(source.present[{k}]){{++present;')
         if f['wire']=='bytes':lines.append(f'if({value}.size()>{f["maximum_bytes"]}U)return GeneratedCodecResult::Capacity;')
+        if f['wire'].startswith('float'):lines.append(f'if(!generated_detail::Finite({value}))return GeneratedCodecResult::OutOfRange;')
         if q:
             checks=[]
             if f['wire']=='unsigned':
@@ -137,7 +138,7 @@ def emit_codec(codec,digest):
                 if q['minimum']>-(1<<63):checks.append(f'{value}<{i64(q["minimum"])}')
                 if q['maximum']<(1<<63)-1:checks.append(f'{value}>{i64(q["maximum"])}')
             if checks:lines.append('if('+"||".join(checks)+')return GeneratedCodecResult::OutOfRange;')
-        size=value+'.size()' if f['wire']=='bytes' else str((q['bits']+7)//8 if q else 8)+'U'
+        size=value+'.size()' if f['wire']=='bytes' else str((q['bits']+7)//8 if q else {'float32':4,'float64':8,'float32x3':12}.get(f['wire'],8))+'U'
         lines.append(f'if(!generated_detail::Charge(bytes,{size}))return GeneratedCodecResult::Capacity;}}')
     lines += ['if(!generated_detail::Foreign(source.unknown,FieldIDs,present,bytes))return GeneratedCodecResult::InvalidValue;',
       'Snapshot staged{source.id,{},{}};staged.fields.reserve(present);']
@@ -147,6 +148,7 @@ def emit_codec(codec,digest):
         if q:
             lines += [f'SnapshotField field;const auto result=EncodeQuantizedField(Schema(),{identity},static_cast<std::int64_t>({value}),field);',
                       'if(result!=QuantizedFieldError::None)return GeneratedCodecResult::InvalidValue;staged.fields.push_back(std::move(field));']
+        elif f['wire'].startswith('float'):lines.append(f'staged.fields.push_back(generated_detail::Floating({identity},{value}));')
         elif f['wire']=='bytes':lines.append(f'staged.fields.push_back(SnapshotField{{{identity},WireType::Bytes,{value}}});')
         else:lines.append(f'staged.fields.push_back(generated_detail::Scalar({identity},WireType::{wire[f["wire"]]},static_cast<std::uint64_t>({value})));')
         lines.append('}')
@@ -162,6 +164,7 @@ def emit_codec(codec,digest):
         if q:
             lines.append('std::int64_t value{};if(DecodeQuantizedField(Schema(),field,value)!=QuantizedFieldError::None)return GeneratedCodecResult::InvalidSnapshot;')
             lines.append(value+'='+('static_cast<std::uint64_t>(value)' if f['wire']=='unsigned' else 'value')+';')
+        elif f['wire'].startswith('float'):lines.append(f'if(!generated_detail::Floating(field,{value}))return GeneratedCodecResult::InvalidSnapshot;')
         elif f['wire']=='bytes':lines.append(f'if(field.payload.size()>{f["maximum_bytes"]}U)return GeneratedCodecResult::Capacity;{value}=field.payload;')
         else:
             lines.append('std::uint64_t value{};if(!generated_detail::Scalar(field,value))return GeneratedCodecResult::InvalidSnapshot;')

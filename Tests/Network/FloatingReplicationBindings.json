@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "header": "FloatingReplicationFixture.h",
+  "codecs": [
+    {
+      "name": "FloatingMotionCodec",
+      "type": "FloatingMotion",
+      "cpp_type": "FloatingMotion",
+      "schema_id": 826692430,
+      "version": 1,
+      "kind": "state",
+      "reserved_field_ids": [
+        5
+      ],
+      "fields": [
+        {
+          "member": "label",
+          "id": 15,
+          "wire": "bytes",
+          "compatibility": "optional",
+          "maximum_bytes": 1024
+        },
+        {
+          "member": "time",
+          "id": 12,
+          "wire": "float64",
+          "compatibility": "optional",
+          "initial_only": true
+        },
+        {
+          "member": "position",
+          "id": 4,
+          "wire": "float32x3",
+          "compatibility": "required"
+        },
+        {
+          "member": "phase",
+          "id": 9,
+          "wire": "float32",
+          "compatibility": "optional",
+          "owner_only": true
+        }
+      ]
+    },
+    {
+      "name": "FloatingActionCodec",
+      "type": "FloatingAction",
+      "cpp_type": "FloatingAction",
+      "schema_id": 826688846,
+      "version": 1,
+      "kind": "event",
+      "fields": [
+        {
+          "member": "body",
+          "id": 1,
+          "wire": "bytes",
+          "compatibility": "required",
+          "maximum_bytes": 60000
+        },
+        {
+          "member": "sequence",
+          "id": 2,
+          "wire": "unsigned",
+          "compatibility": "optional"
+        },
+        {
+          "member": "intensity",
+          "id": 3,
+          "wire": "float32",
+          "compatibility": "optional"
+        },
+        {
+          "member": "stamp",
+          "id": 4,
+          "wire": "float64",
+          "compatibility": "optional"
+        },
+        {
+          "member": "impulse",
+          "id": 5,
+          "wire": "float32x3",
+          "compatibility": "optional"
+        }
+      ]
+    }
+  ]
+}

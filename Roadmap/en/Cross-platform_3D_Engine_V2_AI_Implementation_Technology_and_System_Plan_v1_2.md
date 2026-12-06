@@ -3702,3 +3702,17 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > Initial diagnostic47604654415 failed generated guard indentation under unchanged -Werror; braced
 > output fixes it and that run is excluded. No dependency/C ABI/existing wire change. Broader type/
 > attribute/PredictionState/RPC/migration/World hosting/physical/production/full replication open.
+
+> **Finite floating replication codecs — cloud acceptance pending:**
+> Existing real Clang/direct-member generator adds float32/float64/float32x3 for float/double/array3.
+> Fixed Bytes4/8/12 preserve exact finite IEEE754 bits/signed zero/subnormals/endpoints; integer
+> exponent validation refuses NaN/Infinity before incoming conversion and whole-vector publication.
+> No floating arithmetic/quantization/new wire type. Existing ownership/absence/policy/limits/strong
+> four-entry output/allocation/alias contracts apply. Host explicitly migrates schema and agrees
+> binding ContractHash; Bytes schema hash alone does not identify typed semantics.
+> [Validation](../../Tests/Network/floating-replication-validation.md) awaits manual evidence:
+> seven cases/all4Linux,1184 executions(930 regular+254 focused),351 canonical hashes/149 inputs/five
+> controls, actual Clang/header/reflection identity,768 independent Python integer-bit wire rows,
+> unsafe/float quantization/type/atomic-output refusal and actual UDP/DTLS reliable event/two OS
+> peers/commit-reset barriers/old epoch/loss/pressure/MTU. No dependencies/C ABI/World effects;
+> float quantization/other types/PredictionState/RPC/physical/production/full replication stay open.

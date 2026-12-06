@@ -88,6 +88,71 @@ inline std::uint64_t Read(std::span<const std::byte> bytes, std::size_t at,
     value |= std::to_integer<std::uint64_t>(bytes[at + n]) << (8 * n);
   return value;
 }
+// Validate the exponent as integer bits before constructing an incoming floating value.
+// No arithmetic, canonicalization or host floating-point environment is involved.
+template <class T>
+using FloatingWord = std::conditional_t<std::is_same_v<T, float>, std::uint32_t, std::uint64_t>;
+template <class T> inline bool FiniteWord(FloatingWord<T> bits) noexcept {
+  static_assert(std::is_same_v<T, float> || std::is_same_v<T, double>);
+  static_assert(std::numeric_limits<T>::is_iec559 && std::numeric_limits<T>::radix == 2);
+  static_assert(sizeof(T) == sizeof(FloatingWord<T>));
+  static_assert(std::numeric_limits<T>::digits == (std::is_same_v<T, float> ? 24 : 53));
+  static_assert(std::numeric_limits<T>::max_exponent == (std::is_same_v<T, float> ? 128 : 1024));
+  constexpr auto mask = [] {
+    if constexpr (std::is_same_v<T, float>)
+      return std::uint32_t{0x7f800000U};
+    else
+      return std::uint64_t{0x7ff0000000000000ULL};
+  }();
+  return (bits & mask) != mask;
+}
+template <class T> inline bool Finite(const T &value) noexcept {
+  if constexpr (std::is_same_v<T, std::array<float, 3>>) {
+    for (const auto &component : value)
+      if (!Finite(component))
+        return false;
+    return true;
+  } else
+    return FiniteWord<T>(std::bit_cast<FloatingWord<T>>(value));
+}
+// Generated callers preflight Finite before allocation. Preserve all finite bit patterns.
+template <class T> inline SnapshotField Floating(std::uint16_t id, const T &value) {
+  SnapshotField result{id, WireType::Bytes, std::vector<std::byte>(sizeof(T))};
+  auto write = [&](auto bits, std::size_t at) {
+    for (unsigned n = 0; n < sizeof(bits); ++n)
+      result.payload[at + n] = static_cast<std::byte>((bits >> (8 * n)) & 255U);
+  };
+  if constexpr (std::is_same_v<T, std::array<float, 3>>) {
+    static_assert(sizeof(T) == 12);
+    for (unsigned n = 0; n < 3; ++n)
+      write(std::bit_cast<std::uint32_t>(value[n]), 4 * n);
+  } else
+    write(std::bit_cast<FloatingWord<T>>(value), 0);
+  return result;
+}
+template <class T> inline bool Floating(const SnapshotField &field, T &output) noexcept {
+  if (field.wire_type != WireType::Bytes || field.payload.size() != sizeof(T))
+    return false;
+  T staged{};
+  if constexpr (std::is_same_v<T, std::array<float, 3>>) {
+    static_assert(sizeof(T) == 12);
+    std::array<std::uint32_t, 3> bits{};
+    for (unsigned n = 0; n < 3; ++n) {
+      bits[n] = static_cast<std::uint32_t>(Read(field.payload, 4 * n, 4));
+      if (!FiniteWord<float>(bits[n]))
+        return false;
+    }
+    for (unsigned n = 0; n < 3; ++n)
+      staged[n] = std::bit_cast<float>(bits[n]);
+  } else {
+    const auto bits = static_cast<FloatingWord<T>>(Read(field.payload, 0, sizeof(T)));
+    if (!FiniteWord<T>(bits))
+      return false;
+    staged = std::bit_cast<T>(bits);
+  }
+  output = staged;
+  return true;
+}
 inline GeneratedCodecResult WireBounds(const ReplicationSchema &schema,
                                        std::span<const std::byte> bytes) noexcept {
   if (bytes.size() > MaximumBytes)
