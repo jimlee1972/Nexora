@@ -1765,6 +1765,16 @@ via allocation-free Take; taking never ACKs. Host applies once then retries Comm
 ACK queue pressure/exception without reapplying. Old taken events cannot commit a new session's
 same ID. Strict channel-first epoch Reset is the only explicit obligation invalidation. No auto
 World publication, persistence/durable exactly-once claim, workers or dependency/C ABI changes.
-[Reliable entity event validation](../../Tests/Network/reliable-entity-events-validation.md) awaits
-manual cloud acceptance. Codegen/event authorization/durable recovery/World hosting/production/
+[Reliable entity event validation](../../Tests/Network/reliable-entity-events-validation.md) passed ✅1128 required executions at `5a2b1ab8` in
+[manual Action 47600491905](https://github.com/jimlee1972/Nexora/actions/runs/47600491905) (874 regular+254 focused), zero selected skips/failures/errors.
+All four Linux profiles passed application commit versus Take/reassembly/transport ACK, individual
+pending-ID eviction/byte and slot caps/required-opaque/type/strict schema-version-hash/target/length/
+epoch/MAX/owning lifetime and full constructor/Submit/Consume/Commit allocation rollback, noalloc
+Take. Native process matched768 independent Python FNV/NRE1/PRSN/NRC1 byte and commit rows plus
+malformed identity/schema refusal/state corpus. Actual UDP/DTLS duplex50KiB/empty events and two
+OS peers passed explicit host commit/reset-ready barriers, exact ACK/owning opaque references/old
+complete event and old commit epoch refusal/epoch2/loss/queue pressure/MTU/fresh stdin PSK.
+Ten ZIPs/JUnit/SDK/all retained-new proofs,334 canonical source hashes(132 event inputs), five controls
+independently verified in the [source-bound receipt](../../Tests/Hardening/reliable-entity-events-native-acceptance-2026-12-06.json). Eight14-source/Core-only/stripping/
+no-reverse graphs remain required. Focused Windows/macOS scopes separate. Codegen/event authorization/durable recovery/World hosting/production/
 physical/full replication remain open.

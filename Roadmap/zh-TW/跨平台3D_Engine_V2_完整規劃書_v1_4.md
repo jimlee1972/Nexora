@@ -8222,13 +8222,20 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > World主機／實機／正式交付／完整複製仍開放。初始診斷Action47596927105有一項原先UDP接收順序
 > 案例失敗，不納入驗收證據。
 
-> **可靠實體事件與明確應用提交 — 待雲端驗收：**
-> 有界型別NRE1事件擁有者借用專屬RMC並複製受檢Schema。Submit先暫存自有精確Schema位元組再發布
-> 預留TX中繼資料；邏輯來源費用保留至精確NRC1應用提交ACK且僅逐ID回收。單一自有RX事件Take不會
-> ACK或釋放提交責任；主機只套用一次，排隊失敗時重試Commit(epoch,id)。舊自有事件不能提交新工作階段
-> 的相同ID。嚴格channel-first Reset明確失效工作階段責任；無自動World效果／持久Exactly-once宣稱／新相依。
-> [驗證](../../Tests/Network/reliable-entity-events-validation.md)待手動證據；預期1128次執行（874一般＋254Focused）、
->334個標準來源雜湊／132項此範圍輸入／五項控制。涵蓋完整配置失敗回滾／自有值／位元組／Schema／
-> Epoch／MAX／獨立Python位元組與畸形資料Oracle及實際UDP／DTLS雙向50KiB／提交與重設屏障／
-> 遺失／佇列壓力／MTU／兩個OS程序。Codegen／ReliableEvent授權／World主機／持久恢復／實機／
-> 正式環境／完整複製仍開放。
+> **✅ 可靠實體事件與明確應用提交 — 四組Linux已驗收：**
+> ReliableEntityEventStream借用專屬RMC並擁有有界受檢Schema／預留TX中繼資料／單一RX事件身分。
+> 精確Schema的NRE1資料先暫存再無例外發布中繼資料；僅精確NRC1應用提交ACK逐ID回收來源與費用，
+> 不累積回收。無配置Take轉移自有事件但不ACK或釋放責任；主機只套用一次，ACK壓力／例外後重試
+> Commit(epoch,id)，舊事件不能提交新工作階段相同ID。嚴格channel-first Epoch Reset明確失效責任，
+> 已轉移的自有值仍有效。[驗證](../../Tests/Network/reliable-entity-events-validation.md)於 `5a2b1ab8` 手動
+> [Action 47600491905](https://github.com/jimlee1972/Nexora/actions/runs/47600491905) 通過1128次必要執行（874一般＋254Focused），必要案例零跳過／失敗／錯誤。
+> 四組Linux涵蓋完整內容／Opaque／必要欄位／型別／位元組與數量／精確Schema-Version-Hash／目標／
+> 長度／Epoch／MAX／生命週期／逐ACK與完整constructor-Submit-Consume-Commit配置失敗回滾／無配置Take。
+> 獨立原生程序符合768筆Python FNV／NRE1／PRSN／NRC1位元組與提交參考及畸形身分／Schema／狀態Oracle。
+> 實際UDP／DTLS雙向50KiB與空Body／兩OS程序通過提交與重設就緒屏障／舊完整事件與提交Epoch拒絕／
+> Epoch2／遺失／佇列壓力／MTU／新鮮stdin PSK；每組八項14來源／Core-only／剝除／無反向相依圖維持。
+> 十份ZIP／JUnit／SDK／所有既有與新增proof及334個標準雜湊（132項事件輸入）／五項控制已獨立核對
+> 於[收據](../../Tests/Hardening/reliable-entity-events-native-acceptance-2026-12-06.json)。Windows／macOS Focused範圍分開；既有狀態wire／C ABI／相依不變。
+> 主機負責目標授權／世代／效果與提交順序／來源保留與恢復／IO／時鐘／工作階段；RMC與Transport保留
+> 有界過期／失敗契約，無自動重送或跨崩潰持久Exactly-once宣稱。Codegen／ReliableEvent授權／World
+> 主機／持久恢復／實機／正式環境／完整複製仍開放。

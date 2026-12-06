@@ -1178,6 +1178,16 @@ explicit reset. This is not durable or cross-crash exactly-once execution. Charg
 transport/caller storage and allocator/RSS overhead, including payload already transferred to caller.
 Existing state wires/C ABI/module dependencies/Network14-source graph remain unchanged.
 
-[Reliable entity event validation](../../Tests/Network/reliable-entity-events-validation.md) awaits
-manual cloud acceptance. Reflection/codegen/ReliableEvent authorization policy, World hosting,
+[Reliable entity event validation](../../Tests/Network/reliable-entity-events-validation.md) passed ✅1128 required executions at `5a2b1ab8` in
+[manual Action 47600491905](https://github.com/jimlee1972/Nexora/actions/runs/47600491905) (874 regular+254 focused), zero selected skips/failures/errors.
+All four Linux profiles passed application commit versus Take/reassembly/transport ACK, individual
+pending-ID eviction/byte and slot caps/required-opaque/type/strict schema-version-hash/target/length/
+epoch/MAX/owning lifetime and full constructor/Submit/Consume/Commit allocation rollback, noalloc
+Take. Native process matched768 independent Python FNV/NRE1/PRSN/NRC1 byte and commit rows plus
+malformed identity/schema refusal/state corpus. Actual UDP/DTLS duplex50KiB/empty events and two
+OS peers passed explicit host commit/reset-ready barriers, exact ACK/owning opaque references/old
+complete event and old commit epoch refusal/epoch2/loss/queue pressure/MTU/fresh stdin PSK.
+Ten ZIPs/JUnit/SDK/all retained-new proofs,334 canonical source hashes(132 event inputs), five controls
+independently verified in the [source-bound receipt](../../Tests/Hardening/reliable-entity-events-native-acceptance-2026-12-06.json). Eight14-source/Core-only/stripping/
+no-reverse graphs remain required. Focused Windows/macOS scopes separate. Reflection/codegen/ReliableEvent authorization policy, World hosting,
 production/durable delivery and physical/full replication acceptance remain open.
