@@ -3092,7 +3092,7 @@ per-agent Tick; no batch transaction or automatic coordinator entity mapping is 
 actor/World-origin, model/root-pivot and movement authority conventions remain host responsibilities.
 Public owner/frame data layouts, C ABI and NXNM/source formats remain unchanged.
 
-Implementation is pending the authorized manual cloud acceptance. See
+Native cloud validation passed ✅ at `353b8241` in [manual Action 47698296235](https://github.com/jimlee1972/Nexora/actions/runs/47698296235): 1,652 required executions (1,218 regular + 398 retained focused + 36 retained Monolithic faults), 13 successful selected jobs, zero selected skips/failures/errors. All thirteen ZIP/source/recipe/JUnit/registry/log/SDK/compiler identities and every old/new exact proof were independently verified, preserving 443 canonical code hashes (36 navigation-owner inputs). See the [source-bound receipt](../../Tests/Hardening/navmesh-world-native-acceptance-2026-12-06.json). See
 [validation](../../Tests/Runtime/navmesh-world-validation.md). The new owner cases run on the two
 selected Linux client link modes; retained Windows/macOS CPU-animation regressions do not execute
 this navigation API. Production navigation/avoidance/action/root-motion orchestration, non-Linux

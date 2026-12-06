@@ -3879,13 +3879,18 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 非根節點／一般正式整合／GPU／品質／效能／實機／DLL-dylib 配置攔截／完整 M8／GFX／父任務
 > 維持開放；整體進度不變。
 
-
-> **NavMesh 跟隨角色／World 交易——實作待手動驗收：**
-> 選用 TickWorld 先準備既有曲面跟隨決策、實際碰撞落點角色、motor、face cursor、tick 與擁有式
-> frame，最後才經既有 World.SetTransforms 寫入。父節點為空的目的節點／TRS 檢查先於配置工作；
-> 保留旋轉／縮放、子節點 affine 與無關場景資料契約，ready／hold 失敗均可相同 tick 重試。
-> 舊 Tick、coordinator 行為、AI／Runtime 邊界、C ABI／NXNM 與 owner layout 不變。
-> 規劃實際檔案／Core／碰撞控制涵蓋2,048個情境、ready／hold 計數後段 World 配置失敗、L形轉角／
-> 到達／過期／需求暫停，以及1,024組輸入／10,240筆觀察的獨立純量與完整 affine 程序核對。
-> 見[驗收說明](../../Tests/Runtime/navmesh-world-validation.md)。原生驗收待執行，不宣稱已完成 gate
-> 或整體里程碑進展。實機／非 Linux 導航 owner／正式品質／完整 V2-M7／GFX／父任務維持開放。
+> **✅ NavMesh 跟隨角色／World 交易——Linux 雲端參考已驗收（2026-12-06）：**
+> 選用 TickWorld 先準備既有曲面跟隨決策、實際碰撞落點角色／motor／cursor、擁有式 frame 與
+> tick，最後才經 strong World.SetTransforms 寫入。父節點為空且有效 TRS 的目的節點檢查先於配置；
+> 保留旋轉／縮放／完整子節點 affine／無關場景資料，ready／hold 拒絕可完整相同 tick 重試。
+> 舊 Tick／coordinator、AI／Runtime 邊界、owner／frame layout、C ABI／NXNM 與移動權威不變。
+> [驗收說明](../../Tests/Runtime/navmesh-world-validation.md)於 `353b8241` 的
+> [手動 Action 47698296235](https://github.com/jimlee1972/Nexora/actions/runs/47698296235)通過1,652次必要執行（一般1,218＋保留聚焦398＋保留 Monolithic
+> 配置失敗36），13個選定工作無略過／失敗／錯誤。13份 ZIP／來源／recipe／JUnit／registry／log／
+> SDK／編譯器身分、新舊精確證明與443份 canonical 雜湊（導航 owner36份輸入）均獨立核對。
+> 兩組 Linux client 涵蓋2,048個實際檔案／Core／碰撞明確發布控制、L形轉角／到達／需求／過期
+> 暫停；ready／hold 計數配置掃描各至少三次更晚 World 失敗。獨立程序1,024組輸入／10,240筆
+> 觀察核對獨立純量地板／牆碰撞與根／子 affine 矩陣、鏡像縮放／local／sentinel／階層／元件／
+> 生命週期。見[來源收據](../../Tests/Hardening/navmesh-world-native-acceptance-2026-12-06.json)。保留 Windows／macOS CPU-animation／GPU／離線
+> Metal／失敗回復回歸不代表其導航 owner 已驗收。coordinator 批次交易、action／root-motion
+> 協調、實機／非 Linux 導航 owner／正式品質／完整 V2-M7／GFX／父任務維持開放。
