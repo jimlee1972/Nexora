@@ -3618,13 +3618,21 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > authentication/migration. Multi-client/codegen/reliable events/World hosting/physical/production/
 > full replication remain open.
 
-> **Bounded fair multi-peer entity view fanout — cloud acceptance pending:**
-> Caller-driven scheduler freezes bounded already-scoped source/ownership offers for1..64 distinct
-> peer policy owners. One attempt/Pump, round-robin backpressure, finite retries/owning event gate/
-> cancellation and monotonic cycle fences are explicit. All source staging precedes publication;
-> after peer Submit only nonthrowing accounting/event/drop remains. Earlier admissions stay committed.
-> [Validation](../../Tests/Network/entity-view-fanout-validation.md) awaits four Linux profiles, independent
-> scheduling/charge/attempt/epoch process reference and real UDP/DTLS/two clients/three OS peers.
-> Host owns Interest/authentication/IO/clocks/World commit; wires/dependencies unchanged. Global tick/
-> byte scheduling, large-world capture, single-port hosting/codegen/reliable events/physical/production/
-> full replication remain open.
+> **✅ Bounded fair multi-peer entity view fanout — four Linux profiles accepted:**
+> Caller-driven scheduler stages owning bounded already-scoped source/ownership copies for1..64
+> distinct peers, then one target/Pump. Round-robin backpressure/finite attempts/owning event gate/
+> cancellation/nonwrapping cycles are explicit; after peer Submit only nonthrowing accounting/event/
+> drop remains. Previously admitted peers stay committed. [Validation](../../Tests/Network/entity-view-fanout-validation.md)
+> passed1084 required executions at `80e73579` in [manual Action 47594857465](https://github.com/jimlee1972/Nexora/actions/runs/47594857465) (830 regular+254 focused), zero selected skips/failures/errors.
+> Four Linux profiles passed two-peer fairness/frozen sources/actual ACK release/event gate/cancel/
+> initial policy,64-target/byte/shape/semantic/epoch/MAX/options and complete Begin/Pump allocation
+> sweeps including partial-admission/backend-channel rollback. Independent Python scheduling/charge/
+> finite-attempt/frozen-frame/cancel/epoch/MAX process ledger matched. Real UDP/DTLS server/two
+> borrowed channels/two clients/three OS peers proved other-peer completion during paused decode/
+> ACK and frozen retry after actual ACK release, with independent complete private/initial/quantized
+> code/reconstruction/30KiB sparse exclusion/queue pressure/loss/MTU/fresh per-link stdin PSKs.
+> Eight14-source/stripping/no-reverse graphs per profile; ten ZIPs,326 canonical hashes(124 fanout
+> inputs), five controls and OpenSSL identities independently checked. Focused Windows/macOS scopes
+> separate; wires/dependencies unchanged. Host owns Interest/authentication/IO/clocks/World commit.
+> Global tick/byte scheduling/large-world capture/single-port hosting/codegen/reliable events/World
+> hosting/physical/production/full replication remain open.
