@@ -4174,15 +4174,21 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > Non-root/general production/GPU/quality/performance/physical/DLL-dylib interception/full M8/GFX/parent
 > remain open; overall progress unchanged.
 
-
-> **NavMesh follower/World transaction — implementation pending manual acceptance:**
-> An opt-in TickWorld stages existing surface-follower decisions, actual collision-resolved actor,
-> motor, face cursor, tick and owning frame before the final existing World.SetTransforms gate.
-> Parentless destination/TRS admission precedes allocating work. Rotation/scale, child affine and
-> unrelated scene data retain their contracts; all ready/held failures permit same-tick retry.
-> Legacy Tick, coordinator behavior, AI/Runtime source boundaries, C ABI/NXNM and owner layouts stay.
-> Planned actual-file/Core/physics controls cover 2,048 scenarios, counted ready/held late World faults,
-> L-shaped corner/arrival/stale/demand holds, and 1,024-input/10,240-observation independent scalar/
-> full-affine process checks. See [validation](../../Tests/Runtime/navmesh-world-validation.md).
-> Native acceptance is pending; no completed gate or overall milestone progress is claimed.
-> Physical/non-Linux navigation-owner/production/full V2-M7/GFX/parent remain open.
+> **✅ NavMesh follower/World transaction — Linux cloud reference accepted (2026-12-06):**
+> Opt-in TickWorld stages existing surface-follower decisions, collision-resolved actor/motor/cursor,
+> owning frame and tick before the final strong World.SetTransforms gate. Parentless valid-TRS
+> admission precedes allocating work. It retains rotation/scale/full child affine/unrelated scene
+> data and all ready/held refusal paths allow complete same-tick retry. Legacy Tick/coordinator,
+> AI/Runtime source boundaries, owner/frame layouts, C ABI/NXNM and movement authority remain.
+> [Validation](../../Tests/Runtime/navmesh-world-validation.md) passed 1,652 required executions
+> (1,218 regular + 398 retained focused + 36 retained Monolithic faults) at `353b8241` in
+> [manual Action 47698296235](https://github.com/jimlee1972/Nexora/actions/runs/47698296235), 13 successful selected jobs, zero selected skips/failures/errors.
+> All13 ZIP/source/recipe/JUnit/registry/log/SDK/compiler identities, exact old/new proofs and
+> 443 canonical hashes (36 navigation-owner inputs) independently verified. Two Linux clients cover
+> 2,048 actual-file/Core/physics explicit-publication controls, L-shaped corner/arrival/demand/stale
+> holds and counted ready/held allocation sweeps with at least three late World faults per path.
+> Separate-process1,024 inputs/10,240 observations check independent scalar floor/wall movement and
+> root/child affine matrices, mirrored scale/local/sentinel/hierarchy/components/lifecycle.
+> See [receipt](../../Tests/Hardening/navmesh-world-native-acceptance-2026-12-06.json). Retained Windows/macOS CPU-animation/GPU/offlineMetal/fault
+> regressions do not certify navigation owner there. Coordinator batch transactions, action/root-motion
+> orchestration, physical/non-Linux navigation-owner/production/full V2-M7/GFX/parent remain open.
