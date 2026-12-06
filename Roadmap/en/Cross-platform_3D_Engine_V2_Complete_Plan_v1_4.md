@@ -8779,3 +8779,17 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > or SDK/module/dependency/stable C ABI/NPS1/layout change. External serialization required; no
 > concurrent atomic-memory promise. SE3/angular physics/graph-cook/GPU/nonLinux/physical/production/
 > full V2-M8 and parent remain open.
+
+> **Authored rotation playback — cloud acceptance pending:**
+> Explicit TickOriented adds owned None/separate/compressed catalog rotation sources to existing
+> selection/restart/marker entry/events/visual interruption/additive playback. Consumes only the
+> incoming accepted local-right interval once, strips root rotation before visible history,
+> preserves explicit yaw translation/motor collision authority. Style fixed after zero bootstrap;
+> Seek/Reset/Bind retain tick fence and reopen it only with a new zero sample. Holds/zero exact
+> quaternion/no queued selection/no catch-up. Allocating staged owner/actor/quaternion/events/
+> palettes/layers keeps whole state on quota/math/allocation refusal. [Validation](../../Tests/Runtime/authored-rotation-validation.md)
+> awaits1436manual executions(1182regular+254focused):2048actual motor/World replays, full Bind/Tick
+> fault sweeps and1024independent matrix/raw-NPS1/event scenarios9216observations.420canonical45domain
+> hashes/five controls/all prior proofs; headless graph only. C++ clip/frame consumers rebuild;
+> stable C ABI/NPS1/Animation math/module graph unchanged. NonLinux oriented/physical/production/
+> automatic graph-cook/GPU/full V2-M8 and parent remain open.

@@ -824,3 +824,55 @@ external serialization; it is not concurrent atomic memory. Each component retai
 deadline and requested correction velocity; a common deadline is a host binding assertion.
 Actual state/orientation remain host-owned, World publication separate. SE3/angular physics/
 graph-cook/GPU/nonLinux/physical/production/full V2-M8 and parent remain open.
+
+
+## Authored clip rotation authority
+
+AuthoredCharacterClip optionally selects AuthoredRootRotationSource::None (default, no track),
+SeparateTrack (required exact-duration RootRotationTrack), or CompressedPoseRotation (no input
+track, derive joint-zero keys during Bind). Invalid enum/source combinations, mismatched duration
+or more than4096 compressed frames refuse the whole binding. Separate tracks retain the existing
+2..4096-key bound. Catalog rotation sources are owned and immutable/shared by Clone; original
+clips may be destroyed. Existing aggregate sample/event limits remain. Source/pose/rig/units and
+trajectory correspondence remain host authoring assertions, not an inferred asset-cook format.
+
+Explicit TickOriented borrows the actual host unit world quaternion (norm within1e-5), consumes
+the selected incoming interval's local-right RootRotationTrack delta once and returns root_rotation
+as already-consumed diagnostic. Switch/restart/marker entry uses the incoming accepted start;
+outgoing rotations do not crossfade into gameplay authority. Loops compose complete source cycles,
+nonloops clamp and apply their endpoint once. Visual root rotation is validated then locked to
+identity before pose sampling/history/inertial transition targets, including previous target
+samples and additive output. Child TRS and full CPU palettes retain existing visual correction.
+
+Translation still uses the explicit caller-supplied Y-up yaw and actual StandardCharacterMotor/
+controller with external velocity. The world quaternion never implicitly changes translation yaw
+or rotates the translation twice. Collision can limit position while orientation progresses; no
+SE3/angular physics or automatic tracking is inferred. The host publishes actual World position/
+orientation separately and preserves its scale. Actor and orientation are borrowed only for Tick;
+there is no stored reference, callback, job, I/O, wait, GPU or reverse module dependency.
+
+Legacy Tick keeps its public signature and default no-rotation behavior. It refuses a selected
+rotation-enabled clip so rotation authority cannot silently disappear. A ready zero-time bootstrap
+fixes legacy/oriented playback style until Seek/Reset/Bind; mixing entries refuses without consuming
+the tick. These operations retain accepted tick identity and require a fresh ready zero sample.
+Oriented playback with None produces no gameplay rotation but still strips visual root rotation.
+Zero-time and held updates preserve host quaternion bits and return identity rotation. Holds keep
+old selection/pose/clock, empty root/events and clear motor velocity; requested switches are only
+validated, never queued. Resume consumes its new interval with no wall-time catch-up.
+
+Tick stages mutable owner, actor, orientation, events, palettes/layers and retained visible output
+before publication. Invalid source/clock/quota/TRS/palette/motor math or allocation exceptions keep
+the complete prior owner, correction/history, actor/quaternion and tick. Same-tick retry is valid.
+The existing synchronous path may allocate; no realtime/noalloc claim. Caller serialization remains
+required. New C++ clip/frame fields require consumers to rebuild; stable C ABI/NPS1/module graph,
+Foundation-only Animation math, bridge3 sources/eight stripping graphs remain unchanged.
+
+[Authored rotation validation](../../Tests/Runtime/authored-rotation-validation.md) awaits manual
+cloud acceptance:3new Linux client cases,1436required executions(1182regular+254focused),
+420canonical45domain hashes/five controls.2048actual compressed/separate selected-root motor/World
+replays with loop/nonloop endpoint/interruption/clones/hold/zero/marker/additive/collision/scale;
+source/unit/style/bootstrap/quota/motor guards and complete Bind/Tick allocation sweeps with whole
+state rollback/same-tick retry/fences.1024independent raw NPS1/matrix interpolation-cycle powers/
+event interval/full palettes/yaw translation/full actual scaled World scenarios9216observations.
+All prior proofs retained; headless graph only. No local configure/compiler/codegen/native execution.
+NonLinux oriented/physical/production/automatic graph-cook/GPU/full V2-M8 and parent remain open.
