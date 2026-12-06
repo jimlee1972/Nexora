@@ -1,5 +1,8 @@
 #include "Nexora/AIIntegration/NavMeshCharacterNavigation.h"
 
+#include "Nexora/Runtime/Runtime.h"
+
+#include <array>
 #include <cmath>
 #include <limits>
 #include <set>
@@ -87,9 +90,49 @@ NavMeshCharacterNavigation::Update(std::span<const NavMeshAgentInput> inputs, do
                                    core::JobSystem &jobs, const runtime::PhysicsWorld &physics,
                                    const runtime::CharacterController &controller,
                                    std::uint64_t tick) {
+  return UpdateImpl(inputs, seconds, jobs, physics, controller, tick, nullptr, {});
+}
+std::optional<NavMeshNavigationFrame> NavMeshCharacterNavigation::UpdateWorld(
+    runtime::World &world, std::span<const NavMeshWorldAgentInput> inputs, double seconds,
+    core::JobSystem &jobs, const runtime::PhysicsWorld &physics,
+    const runtime::CharacterController &controller, std::uint64_t tick) {
+  if (inputs.size() > MaximumAgents)
+    return {};
+  std::array<NavMeshAgentInput, MaximumAgents> agents;
+  std::array<std::uint64_t, MaximumAgents> roots;
+  for (std::size_t i = 0; i < inputs.size(); ++i) {
+    const auto &input = inputs[i];
+    agents[i] = {input.agent, input.character, input.settings, input.collision_ready};
+    roots[i] = input.root_entity;
+  }
+  return UpdateImpl(std::span(agents).first(inputs.size()), seconds, jobs, physics, controller,
+                    tick, &world, std::span(roots).first(inputs.size()));
+}
+std::optional<NavMeshNavigationFrame> NavMeshCharacterNavigation::UpdateImpl(
+    std::span<const NavMeshAgentInput> inputs, double seconds, core::JobSystem &jobs,
+    const runtime::PhysicsWorld &physics, const runtime::CharacterController &controller,
+    std::uint64_t tick, runtime::World *world, std::span<const std::uint64_t> roots) {
   if (inputs.size() > MaximumAgents || !std::isfinite(seconds) || seconds <= 0 || seconds > .25 ||
       jobs.WorkerCount() == 0 || (pool_ && pool_ != &jobs) || (last_tick_ && tick <= *last_tick_))
     return {};
+  if (world) {
+    if (roots.size() != inputs.size())
+      return {};
+    // Bounded quadratic admission uses no storage, so even a late invalid association refuses
+    // before batch allocation, old result collection, omitted-agent cancellation or actor writes.
+    for (std::size_t i = 0; i < inputs.size(); ++i) {
+      const auto &input = inputs[i];
+      if (!input.character || !agents_.contains(input.agent) || !Valid(input) || !roots[i])
+        return {};
+      const auto *entity = world->FindEntity(roots[i]);
+      if (!entity || entity->parent || !runtime::IsValidTransform(entity->transform))
+        return {};
+      for (std::size_t j = 0; j < i; ++j)
+        if (input.agent == inputs[j].agent || input.character == inputs[j].character ||
+            roots[i] == roots[j])
+          return {};
+    }
+  }
   std::map<AgentId, const NavMeshAgentInput *> batch;
   std::set<const runtime::CharacterState *> characters;
   for (const auto &input : inputs)
@@ -132,7 +175,8 @@ NavMeshCharacterNavigation::Update(std::span<const NavMeshAgentInput> inputs, do
                           : NavMeshAgentStatus::Failed;
     }
   }
-  for (const auto &input : inputs) {
+  for (std::size_t index = 0; index < inputs.size(); ++index) {
+    const auto &input = inputs[index];
     auto &agent = agents_.at(input.agent);
     std::optional<Key> key;
     if (agent.goal) {
@@ -148,8 +192,11 @@ NavMeshCharacterNavigation::Update(std::span<const NavMeshAgentInput> inputs, do
       if (ticket.key != *key)
         Reset(agent);
     }
-    const auto follow = agent.follower.Tick(*input.character, seconds, physics, controller, tick,
-                                            input.settings, input.collision_ready);
+    const auto follow =
+        world ? agent.follower.TickWorld(*world, roots[index], *input.character, seconds, physics,
+                                         controller, tick, input.settings, input.collision_ready)
+              : agent.follower.Tick(*input.character, seconds, physics, controller, tick,
+                                    input.settings, input.collision_ready);
     NavMeshAgentFrame out{input.agent, NavMeshAgentStatus::Idle, {}};
     if (!follow) {
       out.status = NavMeshAgentStatus::Rejected;

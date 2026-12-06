@@ -3097,3 +3097,48 @@ Native cloud validation passed ✅ at `353b8241` in [manual Action 47698296235](
 selected Linux client link modes; retained Windows/macOS CPU-animation regressions do not execute
 this navigation API. Production navigation/avoidance/action/root-motion orchestration, non-Linux
 navigation-owner/device acceptance, physical performance and full V2-M7/parent remain open.
+
+
+## Navigation goal coordinator World associations
+
+`NavMeshCharacterNavigation::UpdateWorld(world, span<NavMeshWorldAgentInput>, seconds, jobs,
+physics, controller, tick)` explicitly pairs each registered agent/borrowed character with one
+parentless World root for this call. The new input contains agent, character, root_entity, settings
+and collision_ready; legacy input/frame/owner layouts remain unchanged. Root IDs are not derived
+from agent IDs and no association/World/actor borrow is retained. The host owns matching units,
+feet/root pivots, association continuity, lifetimes and serialized navigation/actor/World access.
+
+At most64 inputs project into fixed stack arrays. After ordinary tick/time/pool guards, World mode
+checks the complete batch before allocating map/set/frame storage or collecting old jobs: registered
+valid agents, finite/bounded actor/settings, distinct agents/actors/nonzero root IDs, existing
+parentless roots and valid TRS. Invalid admission returns nullopt without collection, omitted-agent
+cancellation, actor/World or coordinator-clock mutation. The root/actor duplicate scan is bounded
+quadratic work; World lookup and existing navigation work retain their own caller costs.
+
+The existing nonblocking Update pipeline then runs unchanged: missing agents suspend, old snapshots
+collect, latest goals coalesce, only deny-all-action surface paths adopt, failure latches and query/
+retained-ticket budgets remain, and dispatch follows actor processing. Each included follower uses
+TickWorld, including planning/idle/navigation/readiness holds, preserving root rotation/scale and
+full child affine/unrelated scene data. A late per-agent World refusal reports Rejected and preserves
+that actor/root/follower movement state. Other agents and shared query collection/adoption/cancellation
+may already have advanced; an accepted frame consumes the coordinator tick even when one agent is
+Rejected. Retry that refused interval on a later coordinator tick with valid host association.
+
+This is per-agent publication, not a whole-batch transaction. Ordinary allocation exceptions retain
+existing partial-batch semantics: earlier actors/roots or query state can already be committed even
+without a returned frame or advanced coordinator LastTick. The host reconciles actual per-agent work
+and attempted ticks; there is no general same-frame allocation retry guarantee. The exhaustive
+single-agent prepared-following tests below specifically have no new/retained requests, so all counted
+allocations precede follower publication; their retry result does not expand the general contract.
+
+No World/owner clone, internal wait/thread, callback, source I/O, physics mutation, new module edge,
+action/root-motion authority or automatic entity lifecycle is added. Workers own existing immutable
+query snapshots/results only. Calls remain synchronous and externally serialized; the pool/nav owner
+and module code keep their existing retirement contracts. C ABI/NXNM and AI/Runtime/Core/follower
+algorithms stay unchanged.
+
+Implementation is pending the authorized manual cloud acceptance. See
+[validation](../../Tests/Runtime/navigation-goals-world-validation.md). New navigation-owner cases
+execute only in selected Linux client Modular/Monolithic profiles. Retained Windows/macOS CPU-
+animation/GPU/offlineMetal/fault profiles keep their own scopes. Physical/non-Linux navigation-owner/
+production/action-root-motion orchestration/full V2-M7/GFX/parent remain open.

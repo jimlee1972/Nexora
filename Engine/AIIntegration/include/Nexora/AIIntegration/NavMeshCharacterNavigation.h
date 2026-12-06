@@ -18,6 +18,14 @@ struct NavMeshAgentInput final {
   NavMeshFollowSettings settings{};
   bool collision_ready{true};
 };
+// Explicit association for one UpdateWorld call; legacy input/owner/frame layouts stay unchanged.
+struct NavMeshWorldAgentInput final {
+  AgentId agent{};
+  runtime::CharacterState *character{};
+  std::uint64_t root_entity{};
+  NavMeshFollowSettings settings{};
+  bool collision_ready{true};
+};
 struct NavMeshAgentFrame final {
   AgentId agent{};
   NavMeshAgentStatus status{NavMeshAgentStatus::Idle};
@@ -47,6 +55,15 @@ public:
   Update(std::span<const NavMeshAgentInput> agents, double seconds, core::JobSystem &jobs,
          const runtime::PhysicsWorld &physics, const runtime::CharacterController &controller,
          std::uint64_t tick);
+  // Preflight the complete distinct parentless-root/actor batch before allocation/collection.
+  // Per-agent follower publication is atomic; shared queries and other agents are not rolled back.
+  // Late World refusal reports Rejected and consumes the coordinator tick; retry on a later tick.
+  // Ordinary allocation exceptions retain existing partial-batch semantics. No World borrow
+  // persists.
+  [[nodiscard]] std::optional<NavMeshNavigationFrame>
+  UpdateWorld(runtime::World &world, std::span<const NavMeshWorldAgentInput> agents, double seconds,
+              core::JobSystem &jobs, const runtime::PhysicsWorld &physics,
+              const runtime::CharacterController &controller, std::uint64_t tick);
   [[nodiscard]] std::size_t AgentCount() const noexcept { return agents_.size(); }
   [[nodiscard]] std::size_t RetainedQueries() const noexcept { return tickets_.size(); }
   [[nodiscard]] const NavigationSchedulerStats &QueryStats() const noexcept {
@@ -55,6 +72,11 @@ public:
   [[nodiscard]] std::optional<std::uint64_t> LastTick() const noexcept { return last_tick_; }
 
 private:
+  [[nodiscard]] std::optional<NavMeshNavigationFrame>
+  UpdateImpl(std::span<const NavMeshAgentInput> agents, double seconds, core::JobSystem &jobs,
+             const runtime::PhysicsWorld &physics, const runtime::CharacterController &controller,
+             std::uint64_t tick, runtime::World *world,
+             std::span<const std::uint64_t> root_entities);
   struct Key final {
     NavNodeId start{}, end{};
     std::uint64_t generation{};
