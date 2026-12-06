@@ -131,26 +131,26 @@ def normalize(metadata,bindings):
 
 def emit_rpc(rpc):
     directions={'client_to_server':'ClientToServer','server_to_client':'ServerToClient','both':'Both'}
-    lines=[f'struct {rpc["name"]} final {{',f'static constexpr std::uint32_t BindingVersion = {rpc["binding_version"]}U;']
+    lines=[f'struct {rpc["name"]} final {{',f'static constexpr ::std::uint32_t BindingVersion = {rpc["binding_version"]}U;']
     for method in rpc['methods']:
         lines += [f'struct {method["name"]} final {{',f'using Codec = {method["codec"]};',
-          f'static constexpr std::uint16_t Id = {method["id"]};',
-          f'static constexpr RpcDirection Direction = RpcDirection::{directions[method["direction"]]};',
+          f'static constexpr ::std::uint16_t Id = {method["id"]};',
+          f'static constexpr ::nexora::network::RpcDirection Direction = ::nexora::network::RpcDirection::{directions[method["direction"]]};',
           f'static constexpr bool RequiresOwnership = {str(method["requires_ownership"]).lower()};',
-          f'static constexpr std::uint64_t ArgumentContract = {method["argument_contract"]}ULL;',
-          'static bool Matches(const RpcDispatchStream& stream) {',
+          f'static constexpr ::std::uint64_t ArgumentContract = {method["argument_contract"]}ULL;',
+          'static bool Matches(const ::nexora::network::RpcDispatchStream& stream) {',
           'const auto* method=stream.FindMethod(Id);const auto& schema=Codec::Schema();',
           'return method && method->direction==Direction && method->requires_ownership==RequiresOwnership && method->argument_contract==ArgumentContract && method->arguments.ID()==schema.ID() && method->arguments.Version()==schema.Version() && method->arguments.Hash()==schema.Hash();}',
-          'static GeneratedCodecResult Prepare(const RpcDispatchStream& stream, NetworkEntityID target, const Codec::Value& source, RpcCall& output) {',
-          'if(!stream.Epoch() || !source.id || !target.IsValid() || !Matches(stream)){return GeneratedCodecResult::InvalidValue;}',
-          'Snapshot arguments;const auto result=Codec::Encode(source,arguments);if(result!=GeneratedCodecResult::None){return result;}',
-          'RpcCall staged{stream.Epoch(),source.id,stream.RegistryHash(),Id,target,std::move(arguments)};',
-          'static_assert(std::is_nothrow_move_assignable_v<RpcCall>);output=std::move(staged);return GeneratedCodecResult::None;}',
-          'static GeneratedCodecResult Decode(const RpcDispatchStream& stream, const RpcCall& source, Codec::Value& output) {',
-          'if(!stream.Epoch() || source.epoch!=stream.Epoch() || !source.id || source.registry!=stream.RegistryHash() || source.method!=Id || !source.target.IsValid() || source.arguments.id!=source.id || !Matches(stream)){return GeneratedCodecResult::InvalidSnapshot;}',
+          'static ::nexora::network::GeneratedCodecResult Prepare(const ::nexora::network::RpcDispatchStream& stream, ::nexora::network::NetworkEntityID target, const Codec::Value& source, ::nexora::network::RpcCall& output) {',
+          'if(!stream.Epoch() || !source.id || !target.IsValid() || !Matches(stream)){return ::nexora::network::GeneratedCodecResult::InvalidValue;}',
+          '::nexora::network::Snapshot arguments;const auto result=Codec::Encode(source,arguments);if(result!=::nexora::network::GeneratedCodecResult::None){return result;}',
+          '::nexora::network::RpcCall staged{stream.Epoch(),source.id,stream.RegistryHash(),Id,target,::std::move(arguments)};',
+          'static_assert(::std::is_nothrow_move_assignable_v<::nexora::network::RpcCall>);output=::std::move(staged);return ::nexora::network::GeneratedCodecResult::None;}',
+          'static ::nexora::network::GeneratedCodecResult Decode(const ::nexora::network::RpcDispatchStream& stream, const ::nexora::network::RpcCall& source, Codec::Value& output) {',
+          'if(!stream.Epoch() || source.epoch!=stream.Epoch() || !source.id || source.registry!=stream.RegistryHash() || source.method!=Id || !source.target.IsValid() || source.arguments.id!=source.id || !Matches(stream)){return ::nexora::network::GeneratedCodecResult::InvalidSnapshot;}',
           'return Codec::Decode(source.arguments,output);}', '};']
-    lines += [f'static std::span<const RpcMethod> Methods() {{',
-      f'static const std::array<RpcMethod,{len(rpc["methods"])}> methods{{{{']
+    lines += [f'static ::std::span<const ::nexora::network::RpcMethod> Methods() {{',
+      f'static const ::std::array<::nexora::network::RpcMethod,{len(rpc["methods"])}> methods{{{{']
     for method in rpc['methods']:
         name=method['name'];lines.append('{'+f'{name}::Id,{name}::Direction,{name}::RequiresOwnership,{name}::ArgumentContract,{name}::Codec::Schema()'+'},')
     lines += ['}};return methods;}','};']

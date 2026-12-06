@@ -61,7 +61,7 @@
     "binding_version": 1,
     "methods": [
       {
-        "name": "BothWays",
+        "name": "RpcCall",
         "id": 31,
         "codec": "RpcActionCodec",
         "direction": "both",
@@ -82,7 +82,7 @@
         "requires_ownership": false
       },
       {
-        "name": "FromServer",
+        "name": "std",
         "id": 12,
         "codec": "RpcActionCodec",
         "direction": "server_to_client",

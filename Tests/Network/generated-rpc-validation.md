@@ -9,6 +9,8 @@ Actual Clang generates the new registry/typed wrappers and codecs from Generated
 GeneratedRpcBindings.json, compiled into both consumers. Capture actual driver/version/bytes/hash,
 header/reflection/fixture/binding identities and compare shared compiler/source reflection to the
 retained GeneratedText domain. Four prior accepted generated header digests must remain unchanged.
+Compiled methods named RpcCall and std exercise runtime-type and namespace shadowing; emitted
+runtime/standard types use absolute qualifications.
 The process emits the SHA-256 of its complete compiler identity file, keeping the JUnit proof below
 CTest's1024-byte output limit; the collector verifies that digest and retains the full identity file.
 

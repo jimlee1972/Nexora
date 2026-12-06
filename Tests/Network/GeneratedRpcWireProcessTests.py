@@ -83,7 +83,7 @@ with tempfile.TemporaryDirectory() as directory:
     # Exact64 method boundary, unique explicit IDs and static registry ordering.
     large=copy.deepcopy(bindings);large['rpc_registry']['methods']=[dict(name='Method'+str(i),id=i,codec='RpcActionCodec',direction='both',requires_ownership=False) for i in range(1,65)]
     large_model=tool.normalize(metadata,large);assert len(large_model['rpc_registry']['methods'])==64
-    assert b'std::array<RpcMethod,64>' in tool.generate(metadata,large)
+    assert b'::std::array<::nexora::network::RpcMethod,64>' in tool.generate(metadata,large)
     # Full1024 copied field boundary; repeated codecs are counted once per actual method.
     expanded=copy.deepcopy(metadata);record=next(t for t in expanded['types'] if t['name']=='GeneratedTextAction')
     record['fields']=[dict(name='f'+str(i),type='std::uint64_t') for i in range(17)]

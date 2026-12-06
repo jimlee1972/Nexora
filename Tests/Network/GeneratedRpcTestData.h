@@ -36,9 +36,9 @@ inline GeneratedCodecResult Prepare(const RpcDispatchStream &stream, std::uint16
   case 11:
     return RegistryType::FromClient::Prepare(stream, target, source, output);
   case 12:
-    return RegistryType::FromServer::Prepare(stream, target, source, output);
+    return RegistryType::std::Prepare(stream, target, source, output);
   case 31:
-    return RegistryType::BothWays::Prepare(stream, target, source, output);
+    return RegistryType::RpcCall::Prepare(stream, target, source, output);
   default:
     return GeneratedCodecResult::InvalidValue;
   }
@@ -49,9 +49,9 @@ inline GeneratedCodecResult Decode(const RpcDispatchStream &stream, const RpcCal
   case 11:
     return RegistryType::FromClient::Decode(stream, source, output);
   case 12:
-    return RegistryType::FromServer::Decode(stream, source, output);
+    return RegistryType::std::Decode(stream, source, output);
   case 31:
-    return RegistryType::BothWays::Decode(stream, source, output);
+    return RegistryType::RpcCall::Decode(stream, source, output);
   default:
     return GeneratedCodecResult::InvalidSnapshot;
   }

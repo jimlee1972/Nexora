@@ -237,7 +237,7 @@ void Limits() {
   // Generated helpers frame/check typed values; direction and ownership remain dispatcher/host
   // gates.
   RpcCall opposite;
-  Require(RegistryType::FromServer::Prepare(p.client, {7, 1}, source, opposite) ==
+  Require(RegistryType::std::Prepare(p.client, {7, 1}, source, opposite) ==
                   GeneratedCodecResult::None &&
               p.client.Submit(opposite) == RpcSubmitResult::DirectionDenied &&
               !p.client.PendingCalls(),
