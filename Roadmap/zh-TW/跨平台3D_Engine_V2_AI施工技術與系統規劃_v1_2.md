@@ -3708,3 +3708,16 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 身分與407標準雜湊（26輸入）五控制於[收據](../../Tests/Hardening/rotation-warp-native-acceptance-2026-12-06.json)核實。無本機Configure編譯Codegen原生執行，
 > 無新SDK模組相依C ABI NPS1；無隱含Actor世界Motor變更／動態Retarget事件IO工作GPU。Runtime
 > 朝向可見根整合／SE3動態Retarget GPU非Linux實機正式環境完整V2-M8與父任務仍開放。
+
+> **角色朝向Runtime整合 — 待雲端驗收：**
+> OrientedCharacterRuntime組合實際位移Motor姿態Owner與固定旋轉Warp，對主機單位朝向只套用一次
+> 根增量，先驗證原始根四元數再將可見目標與歷史根旋轉固定到參考值。所有旋轉數學／姿態準備在
+> 既有Tick最後可能失敗關卡之前，其後僅不拋例外Move與朝向純量發布；Actor朝向歷史時鐘Tick完整
+> 回滾與同Tick重試／零時間初始化／Seek-Rebind識別障壁／串流暫停不追補／可見中斷／明確僅位移
+> Retarget。Y-up膠囊不變；World發布另由主機明確執行並保留縮放。無每Tick完整Owner軌跡複製／SE3
+> 角碰撞旋轉Retarget GPU。[驗證](../../Tests/Runtime/oriented-character-validation.md)須1412次（1158一般
+> ＋254Focused）／412標準雜湊／37輸入／五控制：2048次真實壓縮Motor World回放／根一次／原地Palette
+> ／縮放碰撞自有複製生命週期／暫停零時間中斷識別，512骨架／單位原始根／矩陣Motor界限／四配置
+> 路徑完整回滾重試；1024組獨立NPS1矩陣完整Palette縮放World位移程序4096筆觀察。保留Animation9
+> Foundation-only／Bridge3／八相依圖，無本機Configure編譯Codegen原生執行，Headless僅相依圖。
+> SE3旋轉Retarget角物理Graph Cook GPU非Linux實機正式環境完整V2-M8與父任務仍開放。

@@ -8688,3 +8688,20 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > compiler/codegen/native execution; no SDK/module/dependency/C ABI/NPS1 change. No actor-world-motor
 > mutation/automatic retarget/events/IO/jobs/GPU. Runtime orientation/visible-root integration/SE3/
 > dynamic retarget/GPU/nonLinux/physical/production/full V2-M8 and parent remain open.
+
+> **Oriented character runtime — cloud acceptance pending:**
+> OrientedCharacterRuntime composes the actual translation motor/pose owner and frozen rotation
+> warp, applying one local root delta to host unit orientation while stripping valid raw root
+> rotation from visible targets/history. Stage math/pose before the existing Tick's final fallible
+> gate; only no-throw moves/scalar orientation publication afterward. Actor/orientation/history/
+> clock/tick rollback/same-tick retry; zero bootstrap, seek-rebind fence, hold without catch-up,
+> visible interruption, explicit position-only retarget. Y-up capsule unchanged; World publication
+> is explicit/separate and preserves scale. No per-Tick whole owner/source clone/SE3/angular physics/
+> rotation retarget/GPU implicit. [Validation](../../Tests/Runtime/oriented-character-validation.md)
+> requires1412executions(1158regular+254focused)/412canonical hashes/37inputs/five controls:2048
+> actual compressed-motor-World replay/root once/in-place palette/scale/collision/clone-lifetime/
+> hold-zero-interruption/fences,512joints/unit-raw root/matrix-motor bounds/four allocation paths-
+> whole state retry;1024independent NPS1/matrix/full palette/scaled World/motion scenarios4096rows.
+> Animation9Foundation-only/bridge3/eight graphs retained. No local configure/compiler/codegen/native
+> execution; headless graph only. SE3/rotation retarget/angular physics/graph-cook/GPU/nonLinux/
+> physical/production/full V2-M8 and parent remain open.
