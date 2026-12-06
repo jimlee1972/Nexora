@@ -3513,13 +3513,18 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 無新增相依／C ABI／既有wire變更；完整型別／屬性／PredictionState／RPC／遷移／World主機／實機／
 > 正式環境／完整複製仍開放。
 
-> **有限浮點複製編解碼器 — 待雲端驗收：**
-> 既有實際Clang／直接成員產生器新增float32／float64／float32x3，對應float／double／array3。
-> 固定Bytes4／8／12保留IEEE754有限值精確位元／正負零／次正規數／端點；整數指數驗證於輸入轉換與
-> 整組向量發布前拒絕NaN／Infinity，無浮點運算／量化／新增WireType。沿用自有未知欄位／缺席／政策／
-> 配額／四入口輸出與配置失敗回滾／別名契約；主機明確遷移Schema並確認ContractHash，Bytes Schema雜湊
-> 不足以識別型別語意。[驗證](../../Tests/Network/floating-replication-validation.md)待手動證據：七案例／
-> 四組Linux、1184次執行（930一般＋254Focused）、351個標準雜湊／149項輸入／五項控制，實際Clang／標頭／
-> 反射身分、768筆獨立Python整數位元wire參考、危險／浮點量化／型別／原子輸出拒絕，及實際UDP／DTLS
-> 可靠事件／兩OS程序／提交與重設屏障／舊Epoch／遺失／壓力／MTU。無新增相依／C ABI／World效果；
-> 浮點量化／其他型別／PredictionState／RPC／實機／正式環境／完整複製仍開放。
+> **✅ 有限浮點複製編解碼器 — 四組Linux已驗收：**
+> 實際Clang／直接成員產生器支援float32／float64／float32x3，對應float／double／array3。固定Bytes4／
+> 8／12保留IEEE754有限值精確位元／正負零／次正規數／端點；整數指數驗證於輸入轉換與整組向量發布前
+> 拒絕NaN／Infinity，無浮點運算／量化／新增WireType。沿用自有未知欄位／缺席／政策／配額／四入口輸出
+> 與配置失敗回滾／別名契約；主機明確遷移Schema並確認ContractHash，Bytes Schema雜湊不足以識別型別語意。
+> [驗證](../../Tests/Network/floating-replication-validation.md)於 `1856810b` 手動
+> [Action 47608458579](https://github.com/jimlee1972/Nexora/actions/runs/47608458579) 通過1184次必要執行（930一般＋254Focused），必要案例零跳過／失敗／錯誤。
+> 四組Linux編譯實際產生標頭、768筆獨立Python整數位元wire參考、實際搬移來源與重排規格一致、危險／
+> 浮點量化／型別／原子發布失敗、NaN／Infinity／所有向量分量／精確長度及四入口配置回滾皆通過。
+> 實際UDP／DTLS可靠事件／兩OS程序通過完整獨立位元組與產生式精確型別位元、雙向50,000位元組與空內容／
+> 提交與重設屏障／舊Epoch／遺失／佇列／MTU／新鮮stdin PSK。十份ZIP／JUnit／SDK／所有既有與新增proof
+> 及351個標準雜湊（149項輸入）／五項控制已獨立核對於[收據](../../Tests/Hardening/floating-replication-native-acceptance-2026-12-06.json)；實際Clang驅動／標頭／反射身分
+> 符合來源／JUnit／產物，不宣稱完整toolchain鎖定。八項14來源／Core-only／剝除／無反向相依圖不變。
+> 參考測試僅原生Linux，Windows／macOS Focused分開；無新增相依／C ABI／World效果。浮點量化／其他型別／
+> PredictionState／RPC／實機／正式環境／完整複製仍開放。

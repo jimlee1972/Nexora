@@ -1,8 +1,13 @@
 # Finite floating replication validation
 
-Status: implementation/static checks complete; manual compiled/native cloud acceptance pending.
+Status: ✅ Accepted at `1856810baf9d6ac538110d94adb7003e4f4083eb` in
+[manual Action 47608458579](https://github.com/jimlee1972/Nexora/actions/runs/47608458579):930 regular+254 focused=1184 required executions,
+zero selected skips/failures/errors. All four Linux profiles passed all seven new cases and retained
+legacy gates. Ten ZIP/JUnit/SDK/Clang/header/reflection/source/proof identities,351 canonical hashes/
+149 domain inputs/five controls independently checked in the [source-bound receipt](../../Tests/Hardening/floating-replication-native-acceptance-2026-12-06.json).
+No local codegen/compiler/native execution. Physical/production/full replication remain open.
 
-Seven cases run in all four Linux profiles. Expected1184 required executions:
+Seven cases run in all four Linux profiles. Accepted1184 required executions:
 930 regular(309 client/156 headless per link)+254 focused, with zero selected skips/failures/errors.
 All prior exact proofs and eight14-source/Core-only/stripping/no-reverse graphs remain required.
 Focused Windows/macOS scopes are separate. No local codegen/compiler/native execution.
@@ -26,7 +31,7 @@ Focused Windows/macOS scopes are separate. No local codegen/compiler/native exec
   readiness barriers, old epoch refusal, actual ACK/loss/backpressure/MTU and fresh stdin PSK.
 
 Ten ZIP metadata digests/source/recipe/jobs/JUnit/logs/SDK/all old and new proofs,351 canonical
-source hashes(149 domain inputs) and five controls require independent verification. Final docs
+source hashes(149 domain inputs) and five controls passed independent verification. Final docs
 require three sequential read-only audits at the final documentation head.
 
 Supported public finite types only; no new wire types, dependencies, C ABI or World effects.
