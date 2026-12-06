@@ -3287,3 +3287,354 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 來源／裁剪／無反向相依；十份產物與242筆標準來源雜湊（36筆串流輸入）、五筆控制雜湊與實際設定OpenSSL
 > 匯入Manifest／檔案／Header身分已獨立核對。Focused Windows／macOS範圍另計。無新模組／SDK／穩定C ABI；
 > Entity／World／Interest／Dormancy擁有者、遊戲提交確認、正式部署／平台／實機與完整網路仍開放。
+
+
+> **✅ 可選原生Data發送節流 — Linux雲端參考已驗收：**
+> 預設關閉的每秒位元組／突發量限制已接納NXD Data封套／內容與重傳；整數小數信用／飽和補充與第一個到期
+> 封包優先等待，確保預算／Socket等待不消耗嘗試次數或改動重傳時間。底層控制與DTLS／IP額外流量另計。
+> [驗證](../../Tests/Network/datagram-pacing-validation.md) 已於 `0c80e7b7` 手動 [Action 47553533669](https://github.com/jimlee1972/Nexora/actions/runs/47553533669)
+> 通過802項必要執行（548一般＋254focused），零選取跳過／失敗／錯誤。四組Linux Link通過獨立Socket／
+> 位元組／時序／FIFO／小數／重傳／拒寫／控制／配額／時鐘／MAX／工作上限與Python大整數程序參考。
+> 真實節流UDP／DTLS／雙程序大型快照保留ACK基準／NRR／完整恢復／未知欄位／放棄／延遲確認／Epoch／
+> 丟包／背壓，所有已接納明文Data區間符合128KiB/s與2048位元組突發量。八組14來源Graph、十份產物、
+> 248筆標準來源雜湊（42筆節流輸入）、五筆控制雜湊與實際設定OpenSSL匯入Manifest／檔案／Header已獨立
+> 核對。Focused Windows／macOS範圍另計。無新模組／SDK／來源數／Runtime／穩定C ABI；總流量／自適應壅塞／
+> 正式部署／平台／實機與完整網路仍開放。
+
+
+> **✅ 可選可靠Datagram自適應控制 — Linux雲端參考已驗收：**
+> 明確新Factory／介面加入有界ACK驅動視窗、定點RTT／Karn估算、固定最舊計時區間、已接受重傳退避與
+> 復原排空。舊Factory／Options Layout／基礎VTable／線格式／模組／SDK維持不變；既有Data節流共同運作。
+> [驗證](../../Tests/Network/datagram-congestion-validation.md) 已於 `e46e32bd` 手動 [Action 47558222342](https://github.com/jimlee1972/Nexora/actions/runs/47558222342)
+> 通過830次必要執行（576一般＋254Focused），必要案例零跳過／失敗／錯誤。四組Linux均通過精確Socket
+> 狀態／線格式／獨立有理數／大整數程序參考、邊界／時鐘／MAX／選擇性ACK與真實節流UDP／DTLS／雙程序
+> 快照NRR／完整恢復／未知欄位／放棄／延遲確認／Epoch／丟包／Karn／RTT／視窗及全部連續區間Data證人。
+> 八組14來源Graph、十份產物與254筆標準來源雜湊（48筆自適應輸入）、五筆控制雜湊及實際OpenSSL匯入
+> Manifest／檔案／Header身分已獨立核對。Focused Windows／macOS範圍分列；快速重傳／ECN／不可靠流量
+> 公平性／總出口節流／正式環境／平台／實機／完整網路仍開放。
+
+
+> **✅ 擁有空間／訂閱Interest快照 — Linux雲端參考已驗收：**
+> 明確複製不可變Provider提供有界整數距離、先行區域／隊伍條件與訂閱／所有權聯集、標準世代ID及每次64個
+> 已檢查候選上限。同一擁有者完整掃描避免部分發布／來源混合；未知Viewer回傳空集合、不降級全域複製。
+> [驗證](../../Tests/Network/interest-snapshot-validation.md)於 `0e392f3a` 手動 [Action 47560582090](https://github.com/jimlee1972/Nexora/actions/runs/47560582090) 通過846次
+> 必要執行（592一般＋254Focused），必要案例零跳過／失敗／錯誤。四組Linux均通過實際Factory／邊界／
+> 無號幾何／游標／MAX參考、獨立大整數程序頁面及兩組Connection／訊息／快照限域接收端，組合實際Manager／
+> Dormancy／重新進入／Dirty／世代／遠端基準ACK／Epoch。聚合內容為Host撰寫測試資料，不是新正式世界Codec。
+> 八組14來源Graph、十份產物與262筆標準來源雜湊（56筆Interest輸入）、五筆控制雜湊與實際OpenSSL身分已
+> 獨立核對。Focused Windows／macOS範圍分列。介面／Layout／模組／來源數／SDK／線格式不變；即時世界接線／
+> Portal／自訂篩選／加速索引／正式環境／平台／實機／完整複製仍開放。
+
+
+> **✅ 完整世代實體視野 — Linux雲端參考已驗收：**
+> 明確限域欄位Builder與綁定Schema的NEV1完整視野加入擁有原子接收狀態／變更清單、有界世代上限紀錄、
+> 舊影格／舊實體拒絕及協商Epoch重設；同世代Interest重新進入仍允許。
+> [驗證](../../Tests/Network/entity-view-validation.md)於 `cb277054` 手動 [Action 47564181510](https://github.com/jimlee1972/Nexora/actions/runs/47564181510) 通過874次必要執行
+> （620一般＋254Focused），必要案例零跳過／失敗／錯誤。四組Linux均通過實際標準欄位／未知欄位／Schema／
+> 身分／別名／邊界／Provider／History／Epoch／MAX參考、配置失敗交易回復、獨立精確FNV／NEV1／PRSN程序
+> 位元組及真實UDP／DTLS／雙程序完整限域欄位轉換、世代替換／重新進入／拒絕舊世代後同影格ID修正、
+> 新Epoch2／丟包／重傳／反壓／舊通道Epoch／1200-byte線格式上限。八組14來源Graph、十份產物與268筆標準
+> 來源雜湊（62筆視野輸入）、五筆控制雜湊及實際OpenSSL身分已獨立核對。Focused Windows／macOS範圍分列。
+> 舊Codec／線格式／介面／模組／來源數／SDK／Runtime／穩定C ABI不變；NEV1為明確新增格式。ECS套用／
+> 逐實體Delta／欄位政策／插值／應用提交／正式環境／平台／實機／完整複製仍開放。
+
+
+> **✅ 擁有複製Transform的Runtime World — Linux Client參考已驗收：**
+> 既有可選NetworkIntegration加入具型別80-byte TRS Schema與擁有的Active Play World；先準備實際Root生命週期／
+> SetTransforms／本機ID綁定，再准入NEV1接收器並以已證明不拋出的Move發布。
+> [驗證](../../Tests/Runtime/replicated-world-validation.md)於 `37739bec` 手動 [Action 47567597476](https://github.com/jimlee1972/Nexora/actions/runs/47567597476) 通過888次必要執行
+> （634一般＋254Focused），必要案例零跳過／失敗／錯誤。兩組Client均通過實際World姿態／矩陣、正規化鏡射／
+> 非均勻TRS、獨立本機ID、世代／重新進入／舊資料／型別重試／未知欄位／Epoch／ID水位／別名／擁有資料、
+> 嚴格邊界與完整Apply／Reset配置失敗回復、獨立IEEE754／FNV程序位元組及真實UDP／DTLS／雙程序World發布，
+> 保留丟包／重傳／反壓／舊Epoch／MTU斷言。四組一般環境均證明八組2-Bridge來源／14-Network來源／裁剪／無反向
+> 相依Graph。十份產物與278筆標準來源雜湊（76筆擁有者輸入）、五筆控制雜湊及實際OpenSSL身分已獨立核對。
+> Headless／Focused Windows／macOS範圍分列。Network／Runtime相依方向維持獨立；其他GameWorld／資源／物理／
+> 音訊／階層／插值／無Renderer託管／正式環境／平台／實機／完整複製仍開放。
+
+
+> **✅ 複製姿態呈現插值 — Linux Client參考已驗收：**
+> 明確固定2至32影格Capture複製實際World姿態與精確網路／本機生命週期，完成配置後才以不拋出的操作淘汰／發布。
+> 最新成員的擁有式取樣採歷史Clamp、位置／縮放線性插值與正規化Quaternion最短弧SLERP；生命週期／鏡射中斷
+> 跳至最新姿態。來源／Epoch／時間戳邊界拒絕不合法資料，不寫入權威World。
+> [驗證](../../Tests/Runtime/replicated-interpolation-validation.md)於 `95a452bb` 手動 [Action 47571040079](https://github.com/jimlee1972/Nexora/actions/runs/47571040079) 通過902次必要執行
+> （648一般＋254Focused），必要案例零跳過／失敗／錯誤。兩組Client通過實際World／數學／生命週期／Epoch／
+> 時間戳／MAX／擁有資料／配置失敗回復、獨立Python數學程序及真實UDP／DTLS／雙程序Capture／中點參考，
+> 保留世代／型別重試／未知欄位／丟包／反壓／舊Epoch／MTU斷言。四組一般環境均證明八組2-Bridge來源／
+> 14-Network來源／裁剪／無反向相依Graph。十份產物與284筆標準來源雜湊（82筆插值輸入）、五筆控制雜湊及
+> 實際OpenSSL身分已獨立核對。Headless／Focused Windows／macOS範圍分列。Bridge來源數／相依／SDK／
+> 線格式不變；Render提交／時鐘估計／外推／預測／歷史回滾／正式環境／平台／實機／完整複製仍開放。
+
+
+> **✅ 權威Transform視圖擷取 — Linux Client參考已驗收：**
+> Active Play World／ServerEntityMap／明確本機候選把實際階層World TRS送入完整有界Interest／NEV1篩選。
+> 先準備姿態快照／Codec／視圖，再以不拋出的Move取代擁有式輸出；拒絕或配置例外不修改來源／映射／輸出。
+> Host擁有識別／時間／Interest中繼資料；階層依精確仿射原點與已記錄Shear下近似TRS政策攤平。
+> [驗證](../../Tests/Runtime/replicated-capture-validation.md)於 `5549a8b7` 手動 [Action 47573948211](https://github.com/jimlee1972/Nexora/actions/runs/47573948211) 通過916次必要執行
+> （662一般＋254Focused），必要案例零跳過／失敗／錯誤。兩組Client通過實際階層／映射／篩選／標準順序／
+> 擁有資料／世代／重新進入／空視圖／遠端World與插值、來源／映射／Scene／候選／選中／型別／位元組／
+> Provider／MAX邊界與完整配置失敗回復、獨立Python仿射／旋轉／鏡射IEEE754程序，以及真實UDP／DTLS／
+> 雙程序擷取至遠端World／中點參考，保留未知欄位／世代／舊資料／型別重試／丟包／反壓／Epoch／MTU斷言。
+> 四組一般環境均證明八組2-Bridge來源／14-Network來源／裁剪／無反向相依Graph。十份產物與290筆標準來源雜湊
+> （88筆擷取輸入）、五筆控制雜湊及實際OpenSSL身分已獨立核對。Headless／Focused Windows／macOS範圍分列。
+> Bridge／SDK／線格式／相依不變；通用元件／階層／資源／物理權威、推導Interest座標／排程、無Renderer託管／
+> 正式環境／平台／實機／完整複製仍開放。
+
+
+> **✅ 完整實體視圖接入已確認Snapshot Delta — 四組Linux參考已驗收：**
+> 無狀態EVS1標準紀錄Slot保留內層PRSN ID0並還原外層影格，攜帶精確Schema／Epoch中繼資料；既有遠端ACK／
+> NDP1串流省略未變更紀錄，完整恢復與應用准入維持明確。成員變更可能重排Slot；不宣稱實體內逐欄位Delta
+> 或持久Slot政策。[驗證](../../Tests/Network/entity-view-snapshot-validation.md)於 `9a56f2a2` 手動 [Action 47577209419](https://github.com/jimlee1972/Nexora/actions/runs/47577209419) 通過944次必要執行
+> （690一般＋254Focused），必要案例零跳過／失敗／錯誤。四組Linux皆通過實際ACKed Channel／Stream／
+> 世代接收器、標準順序／ID0／影格／擁有資料／未知欄位與省略未變更30KiB紀錄、64實體／65外層欄位／獨立
+> 內層額度／完整NDP1／NDLT／PRSN恰好符合與少一位元組預算、結構無配置預檢／MAX／完整Codec配置失敗回復、
+> 獨立Python FNV／PRSN／EVS1位元組及真實UDP／DTLS／雙程序基準淘汰／Full Request／恢復／Abandon／
+> 舊ACK／Epoch／反壓／丟包／MTU，保留替換／空視圖／重新進入／未知欄位及基準Decode／ACK後應用拒絕舊世代。
+> 各組均通過八組14來源／裁剪／無反向相依Graph。十份產物與296筆標準來源雜湊（94筆轉接輸入）、五筆控制
+> 雜湊及實際OpenSSL身分已獨立核對。Focused Windows／macOS範圍分列；既有線格式／相依／SDK需求不變。
+> 實機／正式環境／完整複製、反射政策／Dormancy／事件／多Client排程與無Renderer Runtime託管仍開放。
+
+
+> **✅ 擁有實體視圖串流的應用生命週期 — 四組Linux參考已驗收：**
+> 明確Network擁有者在借用專用Channel上組合EVS1／ACKed Stream／世代接收器；Consume／ACK與PumpViews應用
+> 准入分離，先完成配置工作再發布接收器／事件，保留Raw資料重試並提供有界擁有式Epoch／視圖／變更／錯誤事件。
+> [驗證](../../Tests/Network/entity-view-stream-validation.md)於 `1cbce9e3` 手動 [Action 47580442924](https://github.com/jimlee1972/Nexora/actions/runs/47580442924) 通過972次必要執行
+> （718一般＋254Focused），必要案例零跳過／失敗／錯誤。四組Linux皆通過實際ACK／應用分離、事件／後端／
+> 同訊息反壓重試、世代／空視圖／重新進入／未知欄位／重設／生命週期、Codec／准入拒絕、有效106／Schema／
+> 欄位／數量／來源／MAX與完整Submit／Pump配置失敗回復／Raw重試、獨立Python事件／歷史狀態程序及真實UDP／
+> DTLS／雙程序擁有者事件，保留省略未變更30KiB紀錄／已ACK基準淘汰／Full Request／恢復／Abandon／舊ACK／
+> 應用世代拒絕／Epoch／舊片段／反壓／丟包／MTU。各組均通過八組14來源／Core-only／裁剪／無反向相依Graph。
+> 十份產物與302筆標準來源雜湊（100筆擁有者輸入）、五筆控制雜湊及實際OpenSSL身分已獨立核對。
+> Focused Windows／macOS範圍分列；既有線格式／相依／SDK需求不變。World提交／實機／正式環境／完整複製、
+> 反射政策／多Client排程／無Renderer Runtime託管仍開放。
+
+> **✅ 明確OwnerOnly／ACK基準InitialOnly欄位政策 — 四組Linux參考已驗收：**
+> 無狀態完整已知欄位政策／所有權建構器只向確切Viewer傳送可選OwnerOnly，固定已確認成員／世代的
+> InitialOnly值或缺席，新取得私有權時重建、失去權限時移除。基準須符合實際ACK／Viewer／Schema政策／
+> Epoch，拒絕未確認候選；Host負責認證與有界快取，快取中繼資料不傳送、指紋不是認證。完整來源／基準／合併
+> 輸出配額與完整別名／配置失敗回復已通過。[驗證](../../Tests/Network/entity-view-policy-validation.md)於
+> `cd538520` 手動 [Action 47584434458](https://github.com/jimlee1972/Nexora/actions/runs/47584434458) 通過1000次必要執行（746一般＋254Focused），必要案例零跳過／失敗／錯誤。
+> 四組Linux均通過獨立Python欄位／缺席／權限／指紋及真實UDP／DTLS／雙程序實際ACK快取視圖，保留省略
+> 未變更30KiB紀錄／基準淘汰／Full恢復／Abandon／舊ACK／應用拒絕／Epoch／舊片段／反壓／丟包／MTU。
+> 各組通過八組14來源／裁剪／無反向相依Graph；十份產物與308筆標準來源雜湊（106筆政策輸入）、五筆控制
+> 與OpenSSL身分已獨立核對。Focused Windows／macOS範圍分列；線格式／相依不變。
+> 反射／產生器／可靠事件／多Client排程／World提交／實機／正式環境／完整複製／無Renderer託管仍開放。
+
+> **✅ 明確整數量化複製欄位執行 — 四組Linux參考已驗收：**
+> 明確啟用的Signed／Unsigned純量Codec執行int64範圍／1..63位元資料，嚴格範圍／LE／Padding／常數正規性，
+> 最近值捨入平手取較大值。可攜精確整數縮放涵蓋完整有號區間；編碼配置失敗回復與無配置解碼保護輸出。
+> [驗證](../../Tests/Network/quantized-fields-validation.md)於 `49b516c1` 手動 [Action 47586846212](https://github.com/jimlee1972/Nexora/actions/runs/47586846212) 通過1028次必要執行
+> （774一般＋254Focused），必要案例零跳過／失敗／錯誤。四組Linux通過Golden／端點／平手／完整int64／
+> 全63位寬／8193筆單調性／格式與配置失敗、8192筆獨立Python大整數程序位元組／還原／錯誤參考，以及實際
+> 政策／ACK擁有式串流／UDP／DTLS／雙程序代碼與還原比對；保留未變更30KiB省略／基準淘汰／Full恢復／
+> Abandon／舊ACK／應用拒絕／Epoch／舊片段／反壓／丟包／MTU。各組八組14來源／裁剪／無反向相依Graph、
+> 十份產物、314筆標準來源雜湊（112筆Codec輸入）、五筆控制及OpenSSL身分已獨立核對。
+> Focused Windows／macOS範圍分列；線格式／Hash／未知欄位轉送／相依不變。浮點／向量／產生器／World轉接／
+> 多Client排程／實機／正式環境／完整複製仍開放。
+
+> **✅ 擁有式個別接收者欄位政策／ACK視圖串流 — 四組Linux參考已驗收：**
+> 正式程式擁有者將固定Viewer／複製Schema政策接到內部實際ACK候選快取與擁有式視圖串流，先完成篩選／
+> 計費，後端Accepted後才以預留無例外移動發布快取。2..8名額／獨立邏輯位元組、ACK淘汰／Abandon／舊ACK／
+> Full恢復／嚴格Reset保持快取與Fences一致，應用事件／World提交分離。
+> [驗證](../../Tests/Network/peer-view-stream-validation.md)於 `df458c07` 手動 [Action 47590233754](https://github.com/jimlee1972/Nexora/actions/runs/47590233754) 通過1056次必要執行
+> （802一般＋254Focused），必要案例零跳過／失敗／錯誤。四組Linux通過實際快取／ACK／批次／名額／位元組／
+> 計費／釋放／Abandon／舊ACK／Reset／事件生命週期／應用反壓／輸入複製／建構／預設拒絕／Epoch／MAX及
+> 完整Submit配置失敗／後端Channel回復；獨立Python快取／計費／初始值程序與真實量化個別接收者UDP／DTLS／
+> 雙程序正式擁有者保留30KiB省略／基準淘汰／Full恢復／Abandon／舊ACK／應用拒絕／Epoch／舊片段／反壓／
+> 丟包／MTU與有界快取不變量。各組八組14來源／裁剪／無反向相依Graph、十份產物、320筆標準來源雜湊
+> （118筆擁有者輸入）、五筆控制與OpenSSL身分已獨立核對。Focused Windows／macOS範圍分列，線格式／相依
+> 不變；Host負責認證／IO／時鐘／遷移。多Client／產生器／可靠事件／World託管／實機／正式環境／完整複製仍開放。
+
+> **✅ 有界公平多接收者實體視圖排程 — 四組Linux參考已驗收：**
+> 呼叫端驅動排程器先完成1..64個不同Peer的有界已篩選來源／所有權複製，再每次Pump只嘗試一個目標。
+> 反壓輪替／有限重試／擁有式事件反壓／取消／不回繞Cycle明確；Peer Submit後只剩無例外計費／事件／移除，
+> 先前成功准入不回復。[驗證](../../Tests/Network/entity-view-fanout-validation.md)於 `80e73579` 手動
+> [Action 47594857465](https://github.com/jimlee1972/Nexora/actions/runs/47594857465) 通過1084次必要執行（830一般＋254Focused），必要案例零跳過／失敗／錯誤。
+> 四組Linux通過雙Peer公平／固定來源／實際ACK釋放／事件反壓／取消／初始政策、64目標／位元組／結構／
+> 語意／Epoch／MAX／選項及完整Begin／Pump配置失敗，包含部分准入與後端Channel回復；獨立Python排程／
+> 計費／有限重試／固定Frame／取消／Epoch／MAX程序紀錄一致。真實UDP／DTLS Server／雙借用Channel／
+> 雙Client／三OS程序證明暫停解碼ACK時其他Peer仍先完成，釋放實際ACK後再重試固定來源；完整私有／初始／
+> 量化代碼／還原、30KiB省略／佇列反壓／丟包／MTU及獨立每Link標準輸入PSK均通過。
+> 各組八組14來源／裁剪／無反向相依Graph、十份產物、326筆標準來源雜湊（124筆Fanout輸入）、五筆控制與
+> OpenSSL身分已獨立核對。Focused Windows／macOS範圍分列，線格式／相依不變；Host負責Interest／認證／
+> IO／時鐘／World提交。全域Tick／位元組排程／大世界擷取／單Port託管／產生器／可靠事件／World託管／
+> 實機／正式環境／完整複製仍開放。
+
+> **✅ 單埠公平實體視圖排程 — 四組Linux已驗收：**
+> 正式DatagramRouter與兩組獨立UDP／DTLS／Connection／RMC／逐接收者政策擁有者，明確接線共用一個
+> 實體服務端埠並驅動公平排程；無新增主機API／wire／相依。四項新增原生／三程序案例保留暫停解碼
+> ACK時其他接收者先完成、凍結來源依實際ACK重試、完整獨立私有／Initial／量化／30KiB稀疏參考及
+> 逐路佇列壓力／遺失／MTU／新鮮stdin PSK。關閉child0僅釋放一路；child1完成新的實際請求／回覆後，
+> 父層關閉使剩餘child失效並回收精確存活佇列計數。
+> [驗證](../../Tests/Network/routed-fanout-validation.md)於 `1ea966e2` 手動
+> [Action 47597817720](https://github.com/jimlee1972/Nexora/actions/runs/47597817720) 通過1100次必要執行（846一般＋254Focused），必要案例零跳過／失敗／錯誤。
+> 確定性實際loopback／RMC解除暫停順序回歸先排空舊來源0，再處理新來源1，保留完整獨立內容比對。
+> 保留原先非共埠案例及每組八項14來源／Core-only／剝除／無反向相依圖；十份ZIP／JUnit／SDK／所有
+> 既有proof及328個標準來源雜湊（126個此範圍輸入）／五項控制已獨立核對於[收據](../../Tests/Hardening/routed-fanout-native-acceptance-2026-12-06.json)。
+> Windows／macOS Focused範圍分開；主機負責端點／工作階段／認證／IO／時鐘／來源與World發布。
+> 自動listener／cookie／金鑰／PKI／NAT／探索／遷移、大世界擷取／全域排程／codegen／可靠事件／
+> World主機／實機／正式交付／完整複製仍開放。初始診斷Action47596927105有一項原先UDP接收順序
+> 案例失敗，不納入驗收證據。
+
+> **✅ 可靠實體事件與明確應用提交 — 四組Linux已驗收：**
+> ReliableEntityEventStream借用專屬RMC並擁有有界受檢Schema／預留TX中繼資料／單一RX事件身分。
+> 精確Schema的NRE1資料先暫存再無例外發布中繼資料；僅精確NRC1應用提交ACK逐ID回收來源與費用，
+> 不累積回收。無配置Take轉移自有事件但不ACK或釋放責任；主機只套用一次，ACK壓力／例外後重試
+> Commit(epoch,id)，舊事件不能提交新工作階段相同ID。嚴格channel-first Epoch Reset明確失效責任，
+> 已轉移的自有值仍有效。[驗證](../../Tests/Network/reliable-entity-events-validation.md)於 `5a2b1ab8` 手動
+> [Action 47600491905](https://github.com/jimlee1972/Nexora/actions/runs/47600491905) 通過1128次必要執行（874一般＋254Focused），必要案例零跳過／失敗／錯誤。
+> 四組Linux涵蓋完整內容／Opaque／必要欄位／型別／位元組與數量／精確Schema-Version-Hash／目標／
+> 長度／Epoch／MAX／生命週期／逐ACK與完整constructor-Submit-Consume-Commit配置失敗回滾／無配置Take。
+> 獨立原生程序符合768筆Python FNV／NRE1／PRSN／NRC1位元組與提交參考及畸形身分／Schema／狀態Oracle。
+> 實際UDP／DTLS雙向50KiB與空Body／兩OS程序通過提交與重設就緒屏障／舊完整事件與提交Epoch拒絕／
+> Epoch2／遺失／佇列壓力／MTU／新鮮stdin PSK；每組八項14來源／Core-only／剝除／無反向相依圖維持。
+> 十份ZIP／JUnit／SDK／所有既有與新增proof及334個標準雜湊（132項事件輸入）／五項控制已獨立核對
+> 於[收據](../../Tests/Hardening/reliable-entity-events-native-acceptance-2026-12-06.json)。Windows／macOS Focused範圍分開；既有狀態wire／C ABI／相依不變。
+> 主機負責目標授權／世代／效果與提交順序／來源保留與恢復／IO／時鐘／工作階段；RMC與Transport保留
+> 有界過期／失敗契約，無自動重送或跨崩潰持久Exactly-once宣稱。Codegen／ReliableEvent授權／World
+> 主機／持久恢復／實機／正式環境／完整複製仍開放。
+
+> **✅ 產生式型別複製編解碼器 — 四組Linux已驗收：**
+> 實際Clang標準中繼資料與明確固定ID綁定，產生並編譯C++20 Schema／Policies／FieldIDs／Kind／
+> ContractHash及公開aggregate直接成員state／event編解碼器；使用不可變數字Schema表，無執行期
+> 反射成員走訪。有界精確keys／型別／有效與退役ID／Token／include路徑／政策／量化驗證後，才排序
+> 並單檔原子發布；版本化契約不受絕對路徑／順序／時間影響，編譯器確認非static可定址成員與精確型別／
+> 無例外aggregate移動。自有未知值／逐ID optional缺席／signed與unsigned64／量化／必要欄位可往返，
+> 實際ACK政策保留隱私與Initial缺席；精確wire Schema／配額／別名／四入口完整配置回滾保護輸出。
+> ContractHash屬主機中繼資料，無wire／認證／自動協商；版本遷移與契約一致仍明確處理。
+> [驗證](../../Tests/Network/generated-replication-validation.md)於 `65a7bf0d` 手動
+> [Action 47605135823](https://github.com/jimlee1972/Nexora/actions/runs/47605135823) 通過1156次必要執行（902一般＋254Focused），必要案例零跳過／失敗／錯誤。
+> 原生程序符合768筆獨立Python FNV／PRSN／缺席／未知欄位參考；實際搬移來源與重排規格一致、
+> 危險／畸形／退役綁定與JSON拒絕、真實原子替換失敗保留舊輸出。實際產生式UDP／DTLS可靠事件／
+> 兩OS程序通過完整獨立來源與型別重建／提交與重設屏障／舊Epoch／遺失／佇列／MTU／新鮮stdin PSK。
+> 十份ZIP／JUnit／SDK／所有既有與新增proof及344個標準雜湊（142項輸入）／五項控制已獨立核對
+> 於[收據](../../Tests/Hardening/generated-replication-native-acceptance-2026-12-06.json)，並將實際Clang驅動／標頭／反射雜湊對上來源／JUnit／產物；不宣稱完整toolchain鎖定。
+> 每組八項14來源／Core-only／剝除／無反向相依圖不變；參考測試僅原生Linux，Windows／macOS Focused分開。
+> 初始診斷47604654415在既有-Werror下有產生guard縮排錯誤，以明確大括號修正且該次不納入驗收。
+> 無新增相依／C ABI／既有wire變更；完整型別／屬性／PredictionState／RPC／遷移／World主機／實機／
+> 正式環境／完整複製仍開放。
+
+> **✅ 有限浮點複製編解碼器 — 四組Linux已驗收：**
+> 實際Clang／直接成員產生器支援float32／float64／float32x3，對應float／double／array3。固定Bytes4／
+> 8／12保留IEEE754有限值精確位元／正負零／次正規數／端點；整數指數驗證於輸入轉換與整組向量發布前
+> 拒絕NaN／Infinity，無浮點運算／量化／新增WireType。沿用自有未知欄位／缺席／政策／配額／四入口輸出
+> 與配置失敗回滾／別名契約；主機明確遷移Schema並確認ContractHash，Bytes Schema雜湊不足以識別型別語意。
+> [驗證](../../Tests/Network/floating-replication-validation.md)於 `1856810b` 手動
+> [Action 47608458579](https://github.com/jimlee1972/Nexora/actions/runs/47608458579) 通過1184次必要執行（930一般＋254Focused），必要案例零跳過／失敗／錯誤。
+> 四組Linux編譯實際產生標頭、768筆獨立Python整數位元wire參考、實際搬移來源與重排規格一致、危險／
+> 浮點量化／型別／原子發布失敗、NaN／Infinity／所有向量分量／精確長度及四入口配置回滾皆通過。
+> 實際UDP／DTLS可靠事件／兩OS程序通過完整獨立位元組與產生式精確型別位元、雙向50,000位元組與空內容／
+> 提交與重設屏障／舊Epoch／遺失／佇列／MTU／新鮮stdin PSK。十份ZIP／JUnit／SDK／所有既有與新增proof
+> 及351個標準雜湊（149項輸入）／五項控制已獨立核對於[收據](../../Tests/Hardening/floating-replication-native-acceptance-2026-12-06.json)；實際Clang驅動／標頭／反射身分
+> 符合來源／JUnit／產物，不宣稱完整toolchain鎖定。八項14來源／Core-only／剝除／無反向相依圖不變。
+> 參考測試僅原生Linux，Windows／macOS Focused分開；無新增相依／C ABI／World效果。其他型別／
+> PredictionState／RPC／實機／正式環境／完整複製仍開放。
+
+> **✅ 精確有限浮點量化 — 四組Linux已驗收：**
+> 明確Network float／double／vector3 Bytes編解碼器採二進位32／64可精確表示整數端點與1..24／1..53
+> 位元代碼。固定整數有理數避免浮點運算／模式／編譯器寬整數，正規化編碼半值向較大代碼，IEEE
+> nearest-even重建，支援次正規輸入／量化正零／常數僅code0。精確LE分量位元組／padding與有限值／範圍／
+> Schema／選項錯誤保留輸出，編碼單次配置與解碼無配置整組發布。主機確認選項／型別／順序並遷移
+> Schema ID／Version，Bytes雜湊不包含選項。[驗證](../../Tests/Network/floating-quantization-validation.md)
+> 於 `b44a27b8` 手動[Action 47611456744](https://github.com/jimlee1972/Nexora/actions/runs/47611456744) 通過1212次必要執行（958一般＋254Focused），必要案例零跳過／失敗／錯誤。
+> 全部24／53精度／端點／半值／8193筆單調參考／常數／次正規數／零／輸出回滾與768筆獨立Python
+> Fraction／IEEE位元／FNV／PRSN純量向量參考皆通過。實際UDP／DTLS可靠事件／兩OS程序通過完整獨立
+> 位元組及實際精確型別解碼、雙向50,000位元組與空內容／提交重設屏障／舊Epoch／遺失壓力MTU／新鮮stdin PSK。
+> 十份ZIP／JUnit／SDK／既有與新增proof及357個標準雜湊（155項輸入）／五項控制已獨立核對於
+> [收據](../../Tests/Hardening/floating-quantization-native-acceptance-2026-12-06.json)。八項14來源／Core-only／剝除／無反向相依圖不變；新參考測試僅原生Linux，Windows／
+> macOS Focused分開。無新增相依／C ABI／wire變更；任意實數端點／物理／實機／正式環境／
+> 完整複製仍開放。
+
+> **✅ 產生式浮點量化綁定 — 四組Linux已驗收：**
+> 標準反射明確以floating_quantization綁定float32／float64／float32x3，精確整數端點／1..24或53
+> 位元／常數沿用已驗收有理數編解碼器。危險key／型別／範圍／精度於原子發布前拒絕，舊quantization
+> 維持整數用途，未選用時標準契約／標頭位元組不變。實際產生式成員共用無配置noexcept來源預檢，於
+> payload配置前拒絕錯誤，沿用精確計費／編解碼／自有未知欄位／缺席／實際ACK政策／四入口輸出別名配置
+> 回滾。有損量化沿用精確有理數捨入，選項改變ContractHash而非Bytes Schema；主機明確確認綁定並遷移ID／版本。
+> [驗證](../../Tests/Network/generated-quantized-validation.md)於 `ead37793` 手動
+> [Action 47614411888](https://github.com/jimlee1972/Nexora/actions/runs/47614411888) 通過1240次必要執行（986一般＋254Focused），必要案例零跳過／失敗／錯誤。
+> 四組Linux實際Clang／編譯標頭／身分、768筆獨立Python Fraction／IEEE位元／FNV／PRSN、真實反射後
+> 符合既有整數與raw浮點已驗收標頭雜湊、搬移重排／畸形規格／原子失敗／契約區別／不隱含選用、三種
+> 無配置預檢與範圍拒絕／四入口配置回滾／別名皆通過。實際產生式UDP／DTLS可靠事件／兩OS程序通過完整
+> 獨立代碼位元組與型別還原／雙向50,000位元組與空內容／提交重設屏障／舊Epoch／實際ACK／遺失壓力MTU／
+> 新鮮stdin PSK。十份ZIP／JUnit／SDK／既有新增proof與364個標準雜湊（162項輸入）／五項控制已獨立核對
+> 於[收據](../../Tests/Hardening/generated-quantized-native-acceptance-2026-12-06.json)；Clang驅動／標頭／反射身分符合來源／JUnit／產物，不宣稱完整toolchain鎖定。
+> 八項14來源／Core-only／剝除／無反向相依圖不變，參考測試僅原生Linux、Windows／macOS Focused分開。
+> 無新增相依／C ABI／wire／World效果；完整型別屬性／政策探索／PredictionState／物理／任意實數端點／
+> 實機／正式環境／完整複製仍開放。
+
+> **✅ 可靠角色複製Session — Linux Client已驗收：**
+> 可選、呼叫執行緒、不可移動CharacterReplicationSession擁有單一預測器／權威並獨占借用RMC，
+> 角色／步長／1..1024容量不可變，分別保留一個待處理工作與自有事件。預測／權威／心跳先暫存，
+> Queue接受後無例外發布；失敗完整保留狀態／歷史／識別／工作／通道供重試。明確接收套用／目前世界
+> 重播、保留容量複製／無配置解碼取事件、初始同ACK心跳、嚴格新於自身與通道Bind／內外Epoch沿用
+> NPC1／NPR1。主機負責已認證路由／速率／Tick設定／目前快照版本就緒／IO時鐘／World效果。
+> [驗證](../../Tests/Runtime/character-session-validation.md)於 `3132673e` 手動
+> [Action 47619427044](https://github.com/jimlee1972/Nexora/actions/runs/47619427044) 通過1254次必要執行（1000一般＋254Focused），必要案例零跳過／失敗／錯誤。
+> 兩組Linux Client通過2048步延遲實際通道／原始馬達地板牆面跳躍蹲姿串流就緒重播、五項配置發布
+> 掃描／完整回滾與原樣重試／無配置解碼取事件／保留容量複製、768筆獨立整數位元完整NPC1／NPR1／
+> 負零與次正規／完整識別與狀態／六種地面／八種旗標／心跳保留工作。實際UDP／DTLS／兩OS程序通過
+> 128輸入／雙世代、完整獨立權威與重播、初始心跳／保留訊息／重設就緒屏障／內外舊Epoch／自有狀態／
+> 遺失壓力MTU／新鮮私有stdin PSK。Headless僅圖形證據，原生旗標為假。十份ZIP／來源配方／Jobs／
+> JUnit／Logs／SDK／既有新增proof與370標準雜湊（175輸入）／五項控制已獨立核對於[收據](../../Tests/Hardening/character-session-native-acceptance-2026-12-06.json)。
+> Network14來源Core-only／Bridge2來源／無反向相依／八項剝除圖不變，參考測試僅原生Linux，
+> Windows／macOS Focused分開。無新增模組相依／C ABI／wire／World效果；無Renderer專用物理／Jolt／
+> 歷史Rollback／Root外力權威／非Linux／實機／正式環境／完整M6仍開放。
+
+> **✅ 產生式Boolean／UTF-8成員 — 四組Linux已驗收：**
+> 標準反射明確以boolean／utf8綁定bool／std::string至既有Bytes Schema，Boolean恰為0或1單位元組，
+> UTF8需maximum_bytes0..65536／整體wire計費；存在空字串、false、缺席、必填、自有未知欄位及政策沿用。
+> 無配置Scalar驗證拒絕過長編碼／孤立截斷續接／Surrogate／超出10FFFF；合法NUL／BOM／非字元／組合
+> 位元組不變，不正規化或繪製。所有存在字串於payload配置前預檢，字串與四入口完整型別輸出先暫存再
+> 發布；既有產生式契約／標頭位元組不變，主機確認綁定型別選項並遷移Schema ID／版本。
+> [驗證](../../Tests/Network/generated-text-validation.md)於 `58303f64` 手動
+> [Action 47622632039](https://github.com/jimlee1972/Nexora/actions/runs/47622632039) 通過1282次必要執行（1028一般＋254Focused），必要案例零跳過／失敗／錯誤。
+> 四組Linux實際Clang／編譯標頭／身分、1,112,064個Scalar／畸形Boolean與UTF8／額度／無配置預檢／字串
+> 配置與四入口完整輸出回滾／別名／實際遠端ACK隱私與初始缺席、768筆獨立Python UTF8／FNV／PRSN完整
+> 型別、三種既有已驗收編譯標頭雜湊／搬移重排／契約區別／畸形規格／原子發布皆通過。實際產生式UDP／
+> DTLS可靠事件／兩OS程序通過完整獨立payload與型別位元組／雙向50,000位元組與空事件／提交重設屏障／
+> 舊Epoch／自有狀態／實際ACK／遺失壓力MTU／新鮮私有stdin PSK。十份ZIP／來源配方／Jobs／JUnit／Logs／
+> SDK／既有新增proof與377標準雜湊（182輸入）／五項控制已獨立核對於[收據](../../Tests/Hardening/generated-text-native-acceptance-2026-12-06.json)；Clang驅動／
+> 標頭／反射身分符合來源／JUnit／產物，不宣稱完整toolchain鎖定。Network14來源Core-only／八項剝除／
+> 無反向相依不變，參考測試僅原生Linux，Windows／macOS Focused分開。無新增相依／C ABI／PRSN／World
+> 效果，主機負責認證效果IO；完整型別屬性／PredictionState／RPC／非Linux／實機／正式環境／完整複製仍開放。
+
+> **✅ 可靠RPC方法派送 — 四組Linux已驗收：**
+> RpcDispatchStream擁有有界不可變排序方法／方向／擁有權／型別契約與Schema Registry及本機角色，
+> 標準FNV一致性戳記與自有呼叫沿用NRE1／PRSN／NRC1。來源與接收先暫存再可靠接受，無例外發布；
+> 無配置結構角色擁有權Registry參數預檢，明確由主機取出、型別解碼、重查目前世代擁有權、效果處理、
+> Commit及精確遠端ACK；失敗原樣重試而不重做效果。未取呼叫時ACK仍可前進，自有參數戳記跨重設存活。
+> 重連／更換Dispatcher或Registry須協調新Epoch，非自動認證協商，無回呼／IO／工作者／World寫入。
+> [驗證](../../Tests/Network/rpc-dispatch-validation.md)於 `4e29cfef` 手動
+> [Action 47627490586](https://github.com/jimlee1972/Nexora/actions/runs/47627490586) 通過1310次必要執行（1056一般＋254Focused），必要案例零跳過／失敗／錯誤。
+> 四組Linux實際Clang Boolean與UTF8參數／獨立Registry與Schema參考／512次雙向型別處理／多方法方向／
+> 預設擁有權拒絕原樣重試／契約不符／64方法1024欄位／額度／無配置／四項配置回滾／完整狀態／精確ACK
+> 佇列重試／未取呼叫時ACK／終值識別、768筆獨立Python巢狀RPC／FNV／PRSN／NRE1／NRC1完整參數ACK，
+> 及實際UDP／DTLS／兩OS程序通過完整Registry方法目標參數／擁有權拒絕重試／型別解碼／雙向50,000
+> 位元組與空內容／提交重設就緒屏障／舊Epoch／自有狀態／遺失壓力MTU／新鮮私有stdin PSK。一般Schema
+> 結構檢查不取代主機效果前的型別語意拒絕。十份ZIP／來源配方／Jobs／JUnit／Logs／SDK／既有新增proof
+> 與383標準雜湊（188輸入）／五項控制已獨立核對於[收據](../../Tests/Hardening/rpc-dispatch-native-acceptance-2026-12-06.json)，保留共用實際Clang／標頭／反射身分。
+> Network14來源Core-only／八項剝除／無反向相依不變，無新增相依／C ABI／舊格式／World效果，參考僅
+> 原生Linux，Windows／macOS Focused分開。主機負責綁定協議Schema遷移、認證速率、目前世代擁有權、
+> 效果IO；完整方法函式Codegen／請求回覆／不可靠逾時／速率Hosting／非Linux／實機／正式環境／完整RPC
+> 複製仍開放。
+
+> **✅ RPC型別綁定產生 — 四組Linux已驗收：**
+> 明確可選rpc_registry從實際Clang事件Codec產生有界排序不可變方法表與直接型別Prepare／Decode；
+> 完整正規化Codec／相對標頭／明確版本經SHA-256取前8位元組小端序型別一致性契約，涵蓋Bytes Schema
+> 雜湊以外語意選項。完整描述及目前Epoch Registry ID方法目標檢查／擁有暫存強輸出，無隱含佇列認證
+> 效果回呼ACK；主機仍須明確處理目前世代擁有權／效果Commit／協調新Epoch。未啟用模型及四份舊實際
+> 編譯產生標頭位元組不變。[驗證](../../Tests/Network/generated-rpc-validation.md)於 `b882d014` 手動
+> [Action 47630951650](https://github.com/jimlee1972/Nexora/actions/runs/47630951650) 通過1338次必要執行（1084一般＋254Focused），必要案例零跳過／失敗／錯誤。
+> 四組Linux實際編譯方法表型別消費者（含RpcCall與std名稱遮蔽）／獨立型別契約Schema Registry參考／
+> 512次雙向明確處理／真實
+> 巢狀封包精確ACK／擁有權拒絕原樣重試／無配置Take／兩事件Codec空UTF8／自有舊呼叫拒絕／識別描述
+> 檢查／標準Boolean與UTF8容量／兩項配置路徑不同舊輸出／完整Stream Channel回滾重試／無隱含佇列
+> 方向門檻；實際Codegen64方法1024欄位／嚴格設定突變／同Bytes Schema以外版本選項契約變更／決定性
+> 改名來源／四份舊標頭／原子輸出、768筆獨立Python型別契約FNV Schema Registry巢狀PRSN NRE1 NRC1
+> 完整參數ACK，及實際UDP DTLS兩OS程序通過完整Registry方法目標參數型別值／擁有權拒絕重試／雙向
+> 50,000位元組與空內容／提交重設就緒屏障／舊Epoch自有狀態精確ACK／遺失壓力MTU／新鮮私有stdin PSK。
+> 十份ZIP來源配方Jobs JUnit Logs SDK既有新增proof／實際Clang身分與389標準雜湊（194輸入）五控制
+> 已獨立核對於[收據](../../Tests/Hardening/generated-rpc-native-acceptance-2026-12-06.json)；共用編譯器反射來源身分與GeneratedText一致。原生案例僅Linux，
+> Windows macOS Focused分開。Network14來源Core-only八剝除無反向相依／模組依賴C ABI舊格式不變，
+> 無本機Configure／編譯／Codegen／原生執行。完整函式AST標記探索／自動效果綁定／請求回覆／不可靠
+> 逾時／速率Hosting／非Linux／實機／正式環境／完整RPC複製仍開放。

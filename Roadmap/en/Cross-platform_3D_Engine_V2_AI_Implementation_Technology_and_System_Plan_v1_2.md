@@ -3411,3 +3411,451 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > plus five controls and configured OpenSSL manifest/file/header identities, independently verified.
 > Focused Windows/macOS scopes are separate. No new module/SDK/stable C ABI; entity/world/interest/
 > dormancy owner, game-state commit ACK, production/platform/physical/full networking remain open.
+
+
+> **✅ Optional native Data pacing — Linux cloud reference accepted:**
+> Default-disabled byte-rate/burst pacing charges accepted NXD Data envelope+body and retransmits,
+> with exact fractional/saturating clock refill and first-eligible FIFO. Waiting/blocked writes
+> preserve attempts/timestamps; low-level controls/DTLS/IP overhead remain separate.
+> [Validation](../../Tests/Network/datagram-pacing-validation.md) passed802 required executions at
+> `0c80e7b7` in [manual Action 47553533669](https://github.com/jimlee1972/Nexora/actions/runs/47553533669) (548 regular+254 focused),
+> zero selected skips/failures/errors. All four Linux link profiles passed independent socket/
+> golden/schedules/FIFO/fractional/retry/blocked/control/limits/clock/MAX/work references and Python
+> big-integer process oracle. Actual paced UDP/DTLS/two-process large snapshot streams retained
+> ACKed baselines/NRR/full recovery/foreign/abandon/late ACK/epochs/loss/backpressure; every accepted
+> plaintext Data interval obeyed128KiB/s+2048-byte burst. Eight14-source graphs, ten artifacts and
+> 248 canonical hashes(42 pacing inputs), plus five controls and configured OpenSSL manifest/file/
+> header identities, independently verified. Focused Windows/macOS scopes are separate. No new
+> module/SDK/source-count/Runtime/stable C ABI; total-egress/adaptive congestion/production/platform/
+> physical/full networking remain open.
+
+
+> **✅ Optional adaptive reliable datagram control — Linux cloud reference accepted:**
+> Explicit new factory/interface adds bounded ACK-driven windows, fixed-point RTT/Karn estimation,
+> captured oldest timers, accepted-retry backoff and recovery drain. Existing factory/options
+> layout/base vtable/wires/module/SDK remain unchanged; static Data pacing composes independently.
+> [Validation](../../Tests/Network/datagram-congestion-validation.md) passed830 required executions
+> at `e46e32bd` in [manual Action 47558222342](https://github.com/jimlee1972/Nexora/actions/runs/47558222342) (576 regular+254 focused),
+> zero selected skips/failures/errors. All four Linux link profiles passed exact socket state/wire/
+> rational/big-integer process references, boundaries/clock/MAX/selective ACK and real paced UDP/
+> DTLS/two-peer snapshot NRR/full recovery/foreign/abandon/late ACK/epoch/loss/Karn/RTT/window cases,
+> with every-contiguous-interval Data witnesses. Eight14-source graphs, ten artifacts and254
+> canonical hashes(48 adaptive inputs), plus five controls and selected OpenSSL manifest/file/header
+> identities, independently verified. Focused Windows/macOS scopes are separate. Fast retransmit/
+> ECN/unreliable fairness/total-egress/production/platform/physical/full networking remain open.
+
+
+> **✅ Owned spatial/subscription interest snapshots — Linux cloud reference accepted:**
+> Explicit copied immutable provider supplies bounded integer distance, mandatory enabled zone/team
+> gates and subscription/ownership union, canonical generational IDs and64 inspected candidates per
+> query. Same-owner complete manager scans prevent partial publication/source mixing; unknown viewer
+> is empty, never global. [Validation](../../Tests/Network/interest-snapshot-validation.md) passed846 required
+> executions at `0e392f3a` in [manual Action 47560582090](https://github.com/jimlee1972/Nexora/actions/runs/47560582090) (592 regular+254 focused),
+> zero selected skips/failures/errors. All four Linux link profiles passed actual factory/bounds/
+> unsigned geometry/cursor/MAX references, independent bigint process pages and two Connection/
+> message/snapshot scoped peer aggregates with actual manager/Dormancy/re-entry/dirty/generation/
+> retained remote ACK/epoch composition. Aggregate remains a host-authored test payload, not a new
+> production world codec. Eight14-source graphs, ten artifacts and262 canonical hashes(56 interest
+> inputs), plus five controls and selected OpenSSL identities, independently verified. Focused
+> Windows/macOS scopes separate. Interfaces/layouts/module/source counts/SDK/wires unchanged; live
+> world routing/portal/custom/accelerated index/production/platform/physical/full replication open.
+
+
+> **✅ Complete generational entity views — Linux cloud reference accepted:**
+> Explicit scoped field builder and schema-bound NEV1 complete view add owning atomic receiver
+> state/change lists, bounded generation high-water history, stale-frame/entity refusal and negotiated
+> epoch reset; same-generation interest re-entry remains allowed. [Validation](../../Tests/Network/entity-view-validation.md)
+> passed874 required executions at `cb277054` in [manual Action 47564181510](https://github.com/jimlee1972/Nexora/actions/runs/47564181510)
+> (620 regular+254 focused), zero selected skips/failures/errors. All four Linux link profiles passed
+> actual canonical field/foreign/schema/identity/alias/bounds/provider/history/epoch/MAX references,
+> allocation-failure rollback, independent exact FNV/NEV1/PRSN process bytes and real UDP/DTLS/two-
+> process complete selected-field transitions, generation replacement/re-entry/stale refusal with
+> corrected same frame ID, fresh epoch2, loss/retry/backpressure/old channel epoch/1200-byte wire cap.
+> Eight14-source graphs, ten artifacts and268 canonical hashes(62 view inputs), plus five controls
+> and selected OpenSSL identities, independently verified. Focused Windows/macOS scopes separate.
+> Existing codecs/wires/interfaces/module/source counts/SDK/Runtime/C ABI unchanged; new NEV1 is
+> explicit. ECS mutation/per-entity deltas/field policies/interpolation/application commit/production/
+> platform/physical/full replication remain open.
+
+
+> **✅ Owned replicated transform Runtime World — Linux client reference accepted:**
+> Existing optional NetworkIntegration adds a typed80-byte TRS schema and owned active Play World,
+> stages real root lifecycle/SetTransforms/local-ID bindings before NEV1 receiver admission and
+> publishes through proven nonthrowing moves. [Validation](../../Tests/Runtime/replicated-world-validation.md)
+> passed888 required executions at `37739bec` in [manual Action 47567597476](https://github.com/jimlee1972/Nexora/actions/runs/47567597476)
+> (634 regular+254 focused), zero selected skips/failures/errors. Both client link profiles passed
+> actual World poses/matrices, normalized mirrored/nonuniform TRS, independent local handles,
+> generation/re-entry/stale/typed retry/opaque/epoch/watermark/alias/owning data, strict bounds and
+> complete Apply/Reset allocation rollback; independent IEEE754/FNV process bytes and actual UDP/
+> DTLS/two-process World publication retained loss/retry/backpressure/old epoch/MTU assertions.
+> All four regular profiles proved eight configured2-bridge-source/14-Network-source/stripping/no-
+> reverse graphs. Ten artifacts and278 canonical hashes(76 owner inputs), plus five controls and
+> selected OpenSSL identities, independently verified. Headless/focused Windows/macOS scopes separate.
+> Network/Runtime dependency directions preserved; separate GameWorld/resources/physics/audio/
+> hierarchy/interpolation/renderer-free hosting/production/platform/physical/full replication remain open.
+
+
+> **✅ Replicated pose presentation interpolation — Linux client reference accepted:**
+> Explicit fixed2..32-frame captures copy actual World poses and exact network/local lifetimes;
+> complete allocations precede nonthrowing eviction/publication. Latest-membership owning sampling
+> clamps history, lerps position/scale and uses normalized shortest-arc quaternion SLERP; lifecycle/
+> mirror discontinuities snap latest. Changed source/epoch/time fences refuse without authority writes.
+> [Validation](../../Tests/Runtime/replicated-interpolation-validation.md) passed902 required executions
+> at `95a452bb` in [manual Action 47571040079](https://github.com/jimlee1972/Nexora/actions/runs/47571040079) (648 regular+254 focused), zero selected skips/failures/errors.
+> Both client link profiles passed actual World/analytic/lifecycle/epoch/time/MAX/owning/allocation
+> rollback cases, independent Python math process and actual UDP/DTLS/two-process capture/midpoint
+> references, retaining generation/typed retry/opaque/loss/backpressure/old epoch/MTU assertions.
+> All four regular profiles proved eight configured2-bridge-source/14-Network-source/stripping/no-
+> reverse graphs. Ten ZIP identities and284 canonical hashes(82 interpolation inputs), plus five
+> controls and selected OpenSSL identities, independently checked. Headless/focused Windows/macOS
+> scopes separate. Bridge source count/dependencies/SDK/wires unchanged; render submission, clock
+> estimation, extrapolation/prediction, historical rollback, production/platform/physical/full replication remain open.
+
+
+> **✅ Authoritative transform view capture — Linux client reference accepted:**
+> Active Play World/ServerEntityMap/explicit local candidates feed actual hierarchy world TRS into
+> complete bounded Interest/NEV1 selection. Stage snapshots/codecs/views before nonthrowing owning
+> output replacement; refusal/allocation exceptions preserve source/map/output. Host owns identity/
+> time/interest metadata; parenting flattens using exact affine origins and documented lossy-shear TRS.
+> [Validation](../../Tests/Runtime/replicated-capture-validation.md) passed916 required executions at
+> `5549a8b7` in [manual Action 47573948211](https://github.com/jimlee1972/Nexora/actions/runs/47573948211) (662 regular+254 focused), zero selected skips/failures/errors.
+> Both client link profiles passed actual hierarchy/map/scoped/canonical/owning/generation/re-entry/
+> empty/remote World/presentation references, source/mapping/scene/candidate/selected/typed/byte/
+> provider/MAX bounds and complete allocation rollback; independent Python affine/rotation/mirror
+> IEEE754 process and real UDP/DTLS/two-process capture to remote World/midpoint retained opaque/
+> generation/stale/typed retry/loss/backpressure/epoch/MTU assertions. All four regular profiles proved
+> eight configured2-bridge-source/14-Network-source/stripping/no-reverse graphs. Ten ZIP identities
+> and290 canonical hashes(88 capture inputs), plus five controls and selected OpenSSL identities,
+> independently checked. Headless/focused Windows/macOS scopes separate; bridge/SDK/wires/dependencies
+> unchanged. Generic components/hierarchy/resources/physics authority, inferred interest coordinates,
+> scheduling, renderer-free hosting/production/platform/physical/full replication remain open.
+
+
+> **✅ Complete entity views over acknowledged snapshot deltas — four Linux profiles accepted:**
+> Stateless EVS1 canonical record slots keep inner PRSN IDs0 and restore outer frame IDs, with exact
+> inner-schema/Epoch metadata; existing remote-ACK NDP1 stream omits unchanged records while full
+> recovery/application admission remain explicit. Membership can repack slots; no per-field-in-record
+> or persistent-slot policy is inferred. [Validation](../../Tests/Network/entity-view-snapshot-validation.md)
+> passed944 required executions at `9a56f2a2` in [manual Action 47577209419](https://github.com/jimlee1972/Nexora/actions/runs/47577209419) (690 regular+254 focused), zero selected skips/failures/errors.
+> All four Linux profiles passed actual ACKed channel/stream/generational receiver, canonical/ID0/
+> frame/owning/opaque and unchanged30KiB record exclusion;64 entities/65 outer fields/separate inner
+> quotas/exact and one-byte-short full NDP1/NDLT/PRSN budgets/structural allocation-free preflight/
+> MAX/full codec allocation rollback, independent Python FNV/PRSN/EVS1 bytes and real UDP/DTLS/two-
+> process baseline expiry/full-request/recovery/abandon/late ACK/epoch/backpressure/loss/MTU with
+> replacement/empty/re-entry/opaque views and application stale-generation rejection after baseline
+> decode/ACK. Eight configured14-source/stripping/no-reverse graphs passed per profile. Ten ZIPs and
+> 296 canonical hashes(94 adapter inputs), plus five controls and selected OpenSSL identities,
+> independently checked. Focused Windows/macOS scopes separate; existing wires/dependencies/SDK
+> requirements unchanged. Physical/production/full replication, reflected policies/dormancy/events/
+> multi-client scheduling and renderer-free Runtime hosting remain open.
+
+
+> **✅ Owned entity-view stream application lifecycle — four Linux profiles accepted:**
+> Explicit Network owner composes EVS1/ACKed stream/generational receiver over one borrowed exclusive
+> channel. Consume/ACK and PumpViews application admission remain separate; complete allocating work
+> stages before receiver/event publication, with raw observation retry and bounded owning epoch/view/
+> changes/error events. [Validation](../../Tests/Network/entity-view-stream-validation.md) passed972
+> required executions at `1cbce9e3` in [manual Action 47580442924](https://github.com/jimlee1972/Nexora/actions/runs/47580442924) (718 regular+254 focused), zero selected skips/failures/errors.
+> All four Linux profiles passed actual ACK/application separation, event/backend/same-message
+> backpressure, generation/empty/re-entry/opaque/reset/lifetime references, codec/admission rejection,
+> effective106/schema/field/count/source/MAX and complete Submit/Pump allocation rollback/raw retry;
+> independent Python event/history state process and real UDP/DTLS/two-peer owner events retained
+> unchanged30KiB sparse exclusion/ACKed baseline expiry/full request/recovery/abandon/late ACK/app
+> generation rejection/epoch/stale fragments/backpressure/loss/MTU. Eight configured14-source/Core-
+> only/stripping/no-reverse graphs passed per profile. Ten ZIPs and302 canonical hashes(100 owner
+> inputs), five controls and selected OpenSSL identities independently checked. Focused Windows/
+> macOS scopes separate; existing wires/dependencies/SDK requirements unchanged. World commit,
+> physical/production/full replication/reflected policies/multi-client scheduling/renderer-free
+> Runtime hosting remain open.
+
+> **✅ Explicit OwnerOnly / ACK-baseline InitialOnly field policy — four Linux profiles accepted:**
+> Stateless complete known-field policy and ownership metadata builder filters optional OwnerOnly to
+> exact viewer, freezes InitialOnly value/absence across confirmed membership/generation, reseeds new
+> private grants and removes lost access. Exact actual ACK/viewer/schema-policy/epoch baseline refuses
+> unconfirmed candidates. Host authenticates/retains bounded candidates; metadata is not wire and
+> fingerprint is not authentication. Complete source/baseline/combined-output bounds and full alias/
+> allocation rollback passed. [Validation](../../Tests/Network/entity-view-policy-validation.md) passed1000
+> required executions at `cd538520` in [manual Action 47584434458](https://github.com/jimlee1972/Nexora/actions/runs/47584434458) (746 regular+254 focused), zero selected skips/failures/errors.
+> Four Linux profiles passed independent Python field/absence/role/fingerprint and actual UDP/DTLS/
+> two-process ACK-selected cached views with unchanged30KiB sparse exclusion/baseline expiry/full
+> recovery/abandon/lateACK/app rejection/epoch/stale fragments/backpressure/loss/MTU. Eight14-source/
+> stripping/no-reverse graphs passed per profile. Ten ZIPs and308 canonical hashes(106 policy inputs),
+> five controls and OpenSSL identities independently checked. Focused Windows/macOS scopes separate;
+> existing wires/dependencies unchanged. Reflection/codegen, reliable events, multi-client scheduling,
+> World commit, physical/production/full replication and renderer-free Runtime hosting remain open.
+
+> **✅ Explicit integer quantized replication field execution — four Linux profiles accepted:**
+> Opt-in known Signed/Unsigned scalar codec executes int64-bounded1..63-bit metadata with strict
+> range/LE/padding/constant canonicality and nearest ties toward greater values. Portable exact
+> integer scaling supports full signed intervals; encoder strong allocation rollback and noalloc
+> decode preserve output. [Validation](../../Tests/Network/quantized-fields-validation.md) passed1028 required executions
+> at `49b516c1` in [manual Action 47586846212](https://github.com/jimlee1972/Nexora/actions/runs/47586846212) (774 regular+254 focused), zero selected skips/failures/errors.
+> Four Linux profiles passed golden/endpoints/ties/full-int64/all63width/8193-input monotonic and
+> malformed/allocation references,8192-row independent Python bigint process byte/reconstruction/
+> error oracle and actual policy/ACKed owned stream/UDP/DTLS/two-peer code/reconstruction references.
+> Unchanged30KiB sparse exclusion/baseline expiry/full recovery/abandon/lateACK/app rejection/epoch/
+> stale fragments/backpressure/loss/MTU retained. Eight14-source/stripping/no-reverse graphs per
+> profile; ten ZIPs,314 canonical hashes(112 codec inputs), five controls and OpenSSL identities
+> independently checked. Focused Windows/macOS scopes separate; existing wires/hash/opaque relay/
+> dependencies unchanged. Float/vector/codegen/World adapters/multi-client scheduling and physical/
+> production/full replication remain open.
+
+> **✅ Owned per-peer field-policy/ACK view stream — four Linux profiles accepted:**
+> Production owner binds fixed viewer/copied schema/policies to internally selected actual ACK
+> candidate cache and owned view stream. Complete filtering/charge staging precedes backend Submit;
+> Accepted publishes reserved nonthrowing metadata moves.2..8 slots/separate logical bytes, actual
+> ACK pruning/Abandon/lateACK/full recovery/strict Reset keep caches/fences aligned, with application
+> events/World commit separate. [Validation](../../Tests/Network/peer-view-stream-validation.md) passed1056 required
+> executions at `df458c07` in [manual Action 47590233754](https://github.com/jimlee1972/Nexora/actions/runs/47590233754) (802 regular+254 focused), zero selected skips/failures/errors.
+> Four Linux profiles passed actual cache/ACK/batch/slot/byte/charge/release/abandon/lateACK/reset/
+> event lifetime/application backpressure/copy/constructor/default-deny/epoch/MAX and full Submit
+> allocation/backend-channel rollback. Independent Python cache/charge/initial-value process and
+> actual quantized per-viewer UDP/DTLS/two-peer production owner retained30KiB sparse exclusion/
+> baseline expiry/full recovery/abandon/lateACK/app rejection/epochs/stale fragments/backpressure/
+> loss/MTU and bounded cache invariants. Eight14-source/stripping/no-reverse graphs per profile;
+> ten ZIPs,320 canonical hashes(118 owner inputs), five controls and OpenSSL identities independently
+> checked. Focused Windows/macOS scopes separate; wires/dependencies unchanged. Host owns IO/clocks/
+> authentication/migration. Multi-client/codegen/reliable events/World hosting/physical/production/
+> full replication remain open.
+
+> **✅ Bounded fair multi-peer entity view fanout — four Linux profiles accepted:**
+> Caller-driven scheduler stages owning bounded already-scoped source/ownership copies for1..64
+> distinct peers, then one target/Pump. Round-robin backpressure/finite attempts/owning event gate/
+> cancellation/nonwrapping cycles are explicit; after peer Submit only nonthrowing accounting/event/
+> drop remains. Previously admitted peers stay committed. [Validation](../../Tests/Network/entity-view-fanout-validation.md)
+> passed1084 required executions at `80e73579` in [manual Action 47594857465](https://github.com/jimlee1972/Nexora/actions/runs/47594857465) (830 regular+254 focused), zero selected skips/failures/errors.
+> Four Linux profiles passed two-peer fairness/frozen sources/actual ACK release/event gate/cancel/
+> initial policy,64-target/byte/shape/semantic/epoch/MAX/options and complete Begin/Pump allocation
+> sweeps including partial-admission/backend-channel rollback. Independent Python scheduling/charge/
+> finite-attempt/frozen-frame/cancel/epoch/MAX process ledger matched. Real UDP/DTLS server/two
+> borrowed channels/two clients/three OS peers proved other-peer completion during paused decode/
+> ACK and frozen retry after actual ACK release, with independent complete private/initial/quantized
+> code/reconstruction/30KiB sparse exclusion/queue pressure/loss/MTU/fresh per-link stdin PSKs.
+> Eight14-source/stripping/no-reverse graphs per profile; ten ZIPs,326 canonical hashes(124 fanout
+> inputs), five controls and OpenSSL identities independently checked. Focused Windows/macOS scopes
+> separate; wires/dependencies unchanged. Host owns Interest/authentication/IO/clocks/World commit.
+> Global tick/byte scheduling/large-world capture/single-port hosting/codegen/reliable events/World
+> hosting/physical/production/full replication remain open.
+
+> **✅ Shared-port fair entity view fanout — four Linux profiles accepted:**
+> Production DatagramRouter/two independent UDP/DTLS/Connection/RMC/peer policy owners compose
+> with explicit fair fanout over one physical server port; no new host API/wire/dependency.
+> Four added native/three-process cases retain paused-peer fairness, frozen actual-ACK retry,
+> independent complete private/initial/quantized/30KiB sparse references and per-link queue pressure/
+> loss/MTU/fresh stdin PSKs. Closing child0 leaves one route; a fresh actual child1 request/reply
+> succeeds before parent close invalidates the last child and retires exact live queue counters.
+> [Validation](../../Tests/Network/routed-fanout-validation.md) passed1100 required executions at
+> `1ea966e2` in [manual Action 47597817720](https://github.com/jimlee1972/Nexora/actions/runs/47597817720) (846 regular+254 focused), zero selected skips/failures/errors.
+> Deterministic actual loopback/RMC release ordering first drains completed old source0 before
+> newly ready source1, preserving complete independent values. Original unshared cases and
+> eight14-source/Core-only/stripping/no-reverse graphs remain required.
+> Ten ZIPs/JUnit/SDK/all retained proofs and328 canonical source hashes(126 domain inputs), five
+> controls independently verified in the [receipt](../../Tests/Hardening/routed-fanout-native-acceptance-2026-12-06.json). Focused Windows/macOS scopes separate.
+> Host owns endpoint/session/authentication/IO/clocks/source/World publication. Automatic listener/
+> cookies/key/PKI/NAT/discovery/migration, large-world capture/global scheduling/codegen/reliable
+> events/World hosting/physical/production/full replication remain open. Initial diagnostic
+> Action47596927105 failed one original UDP receiver-order case and is excluded from accepted evidence.
+
+> **✅ Reliable entity events with explicit application commit — four Linux profiles accepted:**
+> ReliableEntityEventStream owns bounded checked schema/reserved TX metadata/one RX event identity
+> over an exclusive borrowed RMC. NRE1 exact-schema data stages before nonthrowing metadata admission;
+> only exact NRC1 application commit ACK evicts its pending source/charge, never cumulative eviction.
+> Owning allocation-free Take neither ACKs nor frees obligation. Host applies once then retries
+> Commit(epoch,id) after ACK pressure/exception; old taken events cannot commit a new session's same
+> ID. Strict channel-first epoch Reset explicitly invalidates obligations, with owning values intact.
+> [Validation](../../Tests/Network/reliable-entity-events-validation.md) passed1128 required executions at
+> `5a2b1ab8` in [manual Action 47600491905](https://github.com/jimlee1972/Nexora/actions/runs/47600491905) (874 regular+254 focused), zero selected skips/failures/errors.
+> All4Linux complete values/opaque/required/type/byte-count/strict schema-version-hash/target/length/
+> epochs/MAX/lifetime/individual ACK and full constructor-Submit-Consume-Commit allocation rollback,
+> noalloc Take. Separate native process matched768 independent Python FNV/NRE1/PRSN/NRC1 bytes/commit
+> rows plus malformed identity/schema/state oracle. Real UDP/DTLS duplex50KiB/empty-body/two OS peers
+> passed actual commit/reset-ready barriers/old complete event+commit epoch refusal/epoch2/loss/
+> queue pressure/MTU/fresh stdin PSK. Eight14-source/Core-only/stripping/no-reverse graphs unchanged.
+> Ten ZIPs/JUnit/SDK/all retained-new proofs and334 canonical hashes(132 event inputs), five controls
+> independently checked in the [receipt](../../Tests/Hardening/reliable-entity-events-native-acceptance-2026-12-06.json). Focused Windows/macOS scopes separate.
+> Existing state wires/C ABI/dependencies unchanged; host owns target authorization/generation,
+> effect/commit ordering, source retention/recovery/IO/clocks/session. RMC/transport bounded expiry/
+> failure contracts remain; no automatic resubmission or durable cross-crash exactly-once claim.
+> Codegen/ReliableEvent authorization/World hosting/durable/physical/production/full replication open.
+
+> **✅ Generated typed replication codecs — four Linux profiles accepted:**
+> Existing real Clang canonical metadata plus explicit stable-ID bindings emit compiled C++20
+> Schema/Policies/FieldIDs/Kind/ContractHash and direct-member state/event adapters for supported
+> public aggregates. Immutable numeric schema tables replace runtime reflection member traversal.
+> Exact bounded keys/types/live-retired IDs/tokens/include paths/policies/quantization validate before
+> deterministic one-file atomic output; versioned normalized contracts avoid absolute path/order/time
+> drift. Compiler asserts supported nonstatic addressable member types and nothrow aggregate moves.
+> Owning unknown values/per-ID optional absence/raw signed-unsigned64/quantization/required fields
+> survive typed/wire round trips and actual ACK-baseline privacy/initial absence. Exact wire schema,
+> quotas/aliases/full four-entry-point allocation rollback preserve outputs. ContractHash is host
+> metadata, not wire/auth/automatic negotiation; schema migration/agreement remain explicit.
+> [Validation](../../Tests/Network/generated-replication-validation.md) passed1156 required executions at
+> `65a7bf0d` in [manual Action 47605135823](https://github.com/jimlee1972/Nexora/actions/runs/47605135823) (902 regular+254 focused), zero selected skips/failures/errors.
+> Native process matched768 independent Python FNV/PRSN/presence/unknown rows; real renamed-source/
+> reordered-spec output, unsafe/invalid/retired manifest/JSON and actual atomic replacement faults
+> passed. Actual generated UDP/DTLS reliable events/two OS peers passed independent full source+typed
+> reconstruction/commit-reset barriers/old epoch/loss/queue/MTU/fresh stdin PSK. Ten ZIPs/JUnit/SDK/
+> all retained-new proofs and344 canonical hashes(142 inputs), five controls independently checked
+> in the [receipt](../../Tests/Hardening/generated-replication-native-acceptance-2026-12-06.json). Actual selected Clang driver/header/reflection hashes retained and
+> matched to source/JUnit/artifacts; not full toolchain pinning. Eight14-source/Core-only/stripping/
+> no-reverse graphs unchanged; native Linux fixtures only, focused Windows/macOS scopes separate.
+> Initial diagnostic47604654415 failed generated guard indentation under unchanged -Werror; braced
+> output fixes it and that run is excluded. No dependency/C ABI/existing wire change. Broader type/
+> attribute/PredictionState/RPC/migration/World hosting/physical/production/full replication open.
+
+> **✅ Finite floating replication codecs — four Linux profiles accepted:**
+> Actual Clang/direct-member generator supports float32/float64/float32x3 for float/double/array3.
+> Fixed Bytes4/8/12 preserve exact finite IEEE754 bits/signed zero/subnormals/endpoints; integer
+> exponent checks refuse NaN/Infinity before incoming conversion and whole-vector publication.
+> No floating arithmetic/quantization/new wire type. Existing ownership/absence/policy/limits/strong
+> four-entry output/allocation/alias contracts apply. Host explicitly migrates schema and agrees
+> binding ContractHash; Bytes schema hash alone cannot identify typed semantics.
+> [Validation](../../Tests/Network/floating-replication-validation.md) passed1184 required executions at
+> `1856810b` in [manual Action 47608458579](https://github.com/jimlee1972/Nexora/actions/runs/47608458579) (930 regular+254 focused), zero selected skips/failures/errors.
+> All4Linux compiled real generated headers,768 independent Python integer-bit wire rows, actual
+> renamed-source/reordered-spec byte reproduction/unsafe-float quantization-type/atomic-output faults,
+> NaN/Infinity/all vector components/exact lengths and four allocation sweeps passed. Actual UDP/DTLS
+> reliable events/two OS peers passed independent complete bytes+generated bit-exact typed values,
+> duplex50,000-byte/empty/commit-reset barriers/old epoch/loss/queue/MTU/fresh stdin PSK. Ten ZIP/JUnit/SDK/
+> all retained-new proofs and351 canonical hashes(149 inputs)/five controls independently checked
+> in the [receipt](../../Tests/Hardening/floating-replication-native-acceptance-2026-12-06.json). Actual Clang driver/header/reflection identities matched to source/
+> JUnit/artifacts, not full toolchain pinning. Eight14-source/Core-only/stripping/no-reverse graphs
+> unchanged. Native Linux fixture scope; focused Windows/macOS separate. No dependencies/C ABI/
+> World effects; other types/PredictionState/RPC/physical/production/full replication open.
+
+> **✅ Exact finite floating quantization — four Linux profiles accepted:**
+> Explicit Network float/double/vector3 Bytes codecs use integer endpoints within exact binary32/64
+> integer ranges and1..24/1..53-bit codes. Fixed integer rationals avoid FP arithmetic/modes/wide
+> compiler intrinsics: normalized ties-greater encoding, IEEE nearest-even reconstruction, subnormal
+> sources/positive quantized zero/constant code0. Exact LE component bytes/padding and finite/range/
+> schema/options errors preserve outputs, one encoder allocation/noalloc whole decode. Host agrees
+> options/type/order and migrates schema IDs/versions; Bytes hash does not include options.
+> [Validation](../../Tests/Network/floating-quantization-validation.md) passed1212 required executions at
+> `b44a27b8` in [manual Action 47611456744](https://github.com/jimlee1972/Nexora/actions/runs/47611456744) (958 regular+254 focused), zero selected skips/failures/errors.
+> All24/53 widths/full endpoints/ties/8193 monotonic references/constants/subnormals/zero/strong-output
+> and768 independent Python Fraction/IEEE-bit/FNV/PRSN scalar-vector rows passed. Actual UDP/DTLS
+> reliable events/two OS peers passed complete independent bytes plus actual bit-exact typed decode,
+> duplex50,000-byte/empty/commit-reset barriers/old epochs/loss-pressure-MTU/fresh stdin PSK. Ten ZIP/
+> JUnit/SDK/retained-new proofs and357 canonical hashes(155 inputs)/five controls independently checked
+> in the [receipt](../../Tests/Hardening/floating-quantization-native-acceptance-2026-12-06.json). Eight14-source/Core-only/stripping/no-reverse graphs unchanged. Native
+> Linux new fixture scope; focused Windows/macOS separate. No dependencies/C ABI/wire changes;
+> arbitrary real endpoints/physics/physical/production/full replication open.
+
+> **✅ Generated floating quantization bindings — four Linux profiles accepted:**
+> Canonical reflection explicitly binds float32/float64/float32x3 floating_quantization with exact
+> integer endpoints/1..24-or53 bits/constants. Unsupported keys/types/ranges/widths refuse before
+> atomic output; integer quantization remains integer-only, unopted contracts/header bytes unchanged.
+> Actual generated members share noalloc noexcept source preflight before payload allocation and
+> precise byte charge/exact codec/owning opaque/presence/actual ACK policy/four-entry output-alias-
+> allocation contracts. Quantized reconstruction is lossy with accepted rational rounding. Options
+> change ContractHash, not ordinary Bytes schemas; host agrees bindings/options and migrates IDs/versions.
+> [Validation](../../Tests/Network/generated-quantized-validation.md) passed1240 required executions at
+> `ead37793` in [manual Action 47614411888](https://github.com/jimlee1972/Nexora/actions/runs/47614411888) (986 regular+254 focused), zero selected skips/failures/errors.
+> All4Linux real Clang/header compile/provenance,768 independent Python Fraction/IEEE-bit/FNV/PRSN
+> rows, prior accepted integer/raw-finite compiled-header digests after real reflection, renamed/
+> reordered specs/invalid inputs/atomic failure/contract identity/no implicit opt-in and all3 noalloc
+> validators/range refusal/four allocation sweeps/aliases passed. Actual generated UDP/DTLS reliable
+> events/two OS peers passed independent complete code bytes+typed reconstruction/duplex50,000-byte/
+> empty/commit-reset barriers/old epochs/actual ACK/loss-pressure-MTU/fresh stdin PSK. Ten ZIP/JUnit/
+> SDK/retained-new proofs and364 canonical hashes(162 inputs)/five controls independently checked
+> in the [receipt](../../Tests/Hardening/generated-quantized-native-acceptance-2026-12-06.json); actual Clang driver/header/reflection identities matched source/JUnit/
+> artifacts, not full toolchain pinning. Eight14-source/Core-only/stripping/no-reverse graphs unchanged.
+> Native Linux fixture scope; focused Windows/macOS separate. No dependencies/C ABI/wire/World effects;
+> full type-attributes/policy discovery/PredictionState/physics/arbitrary real bounds/physical/production/full replication open.
+
+> **✅ Reliable character replication session — Linux client accepted:**
+> Optional caller-thread nonmovable CharacterReplicationSession owns one predictor/authority and
+> exclusively borrows RMC, immutable role/step/history1..1024, one pending work and owning event.
+> Prediction/authority/heartbeat stages before Queue then no-throw publication; all failure paths
+> preserve state/history/fences/work/channel for retry. Explicit receive/apply/current-world replay,
+> reserved predictor copies/noalloc consume-TakeEvent, initial/same-ack heartbeat and strictly newer
+> owner-plus-channel Bind/outer-inner epoch guards preserve NPC1/NPR1. Host handles authenticated
+> routing/rates/ticks/config/current snapshots/revisions/readiness/IO/clocks/World effects.
+> [Validation](../../Tests/Runtime/character-session-validation.md) at `3132673e` passed1254 required
+> executions in [manual Action 47619427044](https://github.com/jimlee1972/Nexora/actions/runs/47619427044) (1000 regular+254 focused), zero selected skips/failures/errors.
+> Two Linux client profiles passed2048 delayed actual-channel/raw-motor floor-wall/jump/crouch/streaming
+> steps, all five publication allocation sweeps/complete rollback and exact retry/noalloc/copy capacity,
+> 768 independent integer-bit complete NPC1/NPR1 rows/signed zero/subnormal/full identities/six ground/
+> eight flags/heartbeat pending. Actual UDP/DTLS/two OS peers passed128 inputs/two epochs, independent
+> full authority/replay, initial heartbeat/retained messages/reset-ready barrier/stale inner-outer epoch/
+> owning state/loss-pressure-MTU/fresh private stdin PSK. Headless graph only, native flags false.
+> Ten ZIP/source/recipe/jobs/JUnit/logs/SDK/retained-new proofs and370 canonical hashes(175 inputs)/five
+> controls independently checked in the [receipt](../../Tests/Hardening/character-session-native-acceptance-2026-12-06.json). Network14 Core-only/bridge2/no-reverse/
+> eight stripping graphs unchanged; native Linux fixture scope, focused Windows/macOS separate.
+> No new modules/dependencies/C ABI/wire/World effects. Renderer-free dedicated/Jolt/historical rollback/
+> root-external authority/non-Linux/physical/production/full M6 stay open.
+
+> **✅ Generated Boolean/UTF-8 members — four Linux profiles accepted:**
+> Canonical reflection explicitly binds bool/std::string through boolean/utf8 to existing Bytes
+> schemas. Boolean exact0/1 byte, UTF8 maximum_bytes0..65536/whole-wire limits, present-empty/false
+> versus absence/required/opaque/policies retained. Shared noalloc scalar validation rejects invalid
+> overlong/lone/truncated/surrogate/above10FFFF; valid NUL/BOM/noncharacters/combining bytes unchanged,
+> no normalization/rendering. All present source strings preflight before payload allocation;
+> primitive strings and whole four-entry typed outputs stage before publication. Existing generated
+> contracts/header bytes unchanged; host agrees bindings/types/options and migrates schema IDs/versions.
+> [Validation](../../Tests/Network/generated-text-validation.md) at `58303f64` passed1282 required
+> executions in [manual Action 47622632039](https://github.com/jimlee1972/Nexora/actions/runs/47622632039) (1028 regular+254 focused), zero selected skips/failures/errors.
+> All4Linux real Clang/header/provenance/1,112,064 scalar values/malformed Boolean-UTF8/quotas/noalloc/
+> string allocation/all four entrypoint strong outputs/aliases/actual remote ACK privacy-initial absence,
+> 768 independent Python UTF8/FNV/PRSN/full typed rows/three prior accepted compiled-header digests/
+> renamed-reordered specs/contract identity/invalid manifests/atomic publication passed. Actual generated
+> UDP/DTLS reliable events/two OS peers passed complete independent payload+typed bytes/duplex50,000-byte/
+> empty/commit-reset barriers/old epoch/owning/actual ACK/loss-pressure-MTU/fresh private stdin PSK.
+> Ten ZIP/source/recipe/jobs/JUnit/logs/SDK/retained-new proofs and377 canonical hashes(182 inputs)/five
+> controls independently checked in the [receipt](../../Tests/Hardening/generated-text-native-acceptance-2026-12-06.json); selected actual Clang/header/reflection
+> identities match source/JUnit/artifacts, not full toolchain pinning. Network14 Core-only/eight
+> stripping/no-reverse unchanged; native Linux fixture scope, focused Windows/macOS separate. No
+> dependencies/C ABI/PRSN/World effects. Host owns auth/effects/IO; broader types-attributes/PredictionState/
+> RPC/non-Linux/physical/production/full replication open.
+
+> **✅ Reliable RPC method dispatch — four Linux profiles accepted:**
+> RpcDispatchStream owns bounded immutable sorted method/direction/ownership/typed-contract/schema
+> registry and role, canonical FNV consistency fence and owning stamped calls over existing NRE1/
+> PRSN/NRC1. Source/receive stage before reliable admission, then no-throw publish; noalloc structural/
+> role/ownership/registry/parameter preflight, explicit host Take/typed decode/current generation-
+> ownership/effects/Commit/exact remote ACK, retry without repeated effects. ACK can progress while
+> call untaken; owning params/stamps survive reset. Fresh coordinated epoch on reconnect/dispatcher-
+> registry replacement, not auth/automatic negotiation; no callbacks/IO/workers/World writes.
+> [Validation](../../Tests/Network/rpc-dispatch-validation.md) at `4e29cfef` passed1310 required
+> executions in [manual Action 47627490586](https://github.com/jimlee1972/Nexora/actions/runs/47627490586) (1056 regular+254 focused), zero selected skips/failures/errors.
+> All4Linux real Clang Boolean-UTF8 args/independent registry-schema goldens/512 duplex typed handled
+> calls/multi-method-direction/default owner denial+retry/contract mismatch/64methods1024fields/quotas/
+> noalloc/four allocation paths/strong state/exact ACK queue retry/ACK while untaken/terminal fences,
+> 768 independent Python nested RPC/FNV/PRSN/NRE1/NRC1/full parameter+ACK rows and actual UDP/DTLS/
+> two OS peers passed full registry-method-target-param values/owner denial-retry/typed decode/
+> duplex50,000-byte-empty/commit-reset-ready barriers/old epochs/owning/loss-pressure-MTU/private stdin
+> PSK. Explicit host typed rejection before effects remains required beyond generic schema/shape checks.
+> Ten ZIP/source/recipe/jobs/JUnit/logs/SDK/retained-new proofs and383 canonical hashes(188 inputs)/five
+> controls independently verified in the [receipt](../../Tests/Hardening/rpc-dispatch-native-acceptance-2026-12-06.json); shared actual Clang/header/reflection
+> identities retained. Network14 Core-only/eight stripping/no-reverse unchanged, no dependencies/
+> C ABI/old format/World effects. Native Linux fixture scope; focused Windows/macOS separate. Host
+> owns binding agreement/schema migration/auth/rates/current ownership-generation/effects/IO; full
+> method-function codegen/request-reply/unreliable-timeout/rate-hosting/non-Linux/physical/production/
+> full RPC-replication remain open.
+
+> **✅ Generated typed RPC bindings — four Linux profiles accepted:**
+> Optional explicit rpc_registry generates bounded immutable sorted method definitions and direct
+> typed Prepare/Decode over selected real Clang event codecs; versioned complete normalized codec/
+> header SHA-256 first8bytesLE typed consistency contract covers options beyond Bytes schema hash.
+> Full descriptor/current epoch-registry-ID-method-target checks/staged owning strong outputs,
+> no implicit queue/auth/effects/callback/ACK; host current ownership-generation/effects/Commit/fresh
+> coordinated epoch remain explicit. Unopted models/four prior compiled generated headers unchanged.
+> [Validation](../../Tests/Network/generated-rpc-validation.md) at `b882d014` passed1338 required
+> executions in [manual Action 47630951650](https://github.com/jimlee1972/Nexora/actions/runs/47630951650) (1084regular+254focused), zero selected skips/failures/errors.
+> All4Linux actual compiled registry/typed consumers including RpcCall/std method-name shadowing,
+> independent typed-contract-schema-registry
+> literals/512duplex handledcalls/real nested wire-exact ACK/owner denial-trusted retry/noalloc Take/
+> two event codecs-exact emptyUTF8/owning stale refusal/identity-descriptor guards/canonical Boolean/
+> UTF8-capacity/two allocation paths with different sentinel outputs/strong whole stream-channel/
+> exact retry/no implicit queue-direction gate passed. Actual codegen64methods1024fields/strict
+> manifest/mutations/version-options migration beyond same Bytes schema/determinism-renamed source/
+> four legacy headers/atomic publication,768independent Python typedcontract-FNV-schema-registry-
+> nested PRSN-NRE1-NRC1/full parameterACK rows and actual UDP-DTLS/two OS peers passed complete
+> independent registry-method-target-param typed values/ownership refusal-retry/duplex50,000-byte-
+> empty/commit-reset-ready barriers/old epochs/owning/ACK/loss-pressure-MTU/fresh private stdin PSK.
+> Ten ZIP/source/recipe/jobs/JUnit/logs/SDK/retained-new proofs/actual Clang identities and389 canonical
+> hashes(194 inputs)/five controls verified in the [receipt](../../Tests/Hardening/generated-rpc-native-acceptance-2026-12-06.json). Shared compiler/reflection/
+> fixture identities agree with GeneratedText; native fixtures Linux only, focused Windows/macOS
+> separate. Network14 Core-only/eight stripping/no reverse/dependencies/C ABI/NRE1-PRSN-NRC1 unchanged.
+> No local configure/compiler/codegen/native execution. Full function AST/attributes/automatic effect
+> binding/requestreply/unreliable-timeout/rate hosting/nonLinux/physical/production/full RPC-replication open.

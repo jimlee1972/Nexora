@@ -73,6 +73,12 @@ SimulateCharacterCommand(runtime::CharacterState state, const CharacterCommand &
 class NEXORA_NETWORK_INTEGRATION_API CharacterPredictionBuffer final {
 public:
   static constexpr std::size_t MaximumPending = 1024;
+  CharacterPredictionBuffer() = default;
+  // Copies reserve the same bounded history capacity; failed copy assignment preserves the target.
+  CharacterPredictionBuffer(const CharacterPredictionBuffer &);
+  CharacterPredictionBuffer &operator=(const CharacterPredictionBuffer &);
+  CharacterPredictionBuffer(CharacterPredictionBuffer &&) noexcept = default;
+  CharacterPredictionBuffer &operator=(CharacterPredictionBuffer &&) noexcept = default;
   // A successful rebind requires a strictly newer nonzero application session epoch.
   bool Bind(std::uint64_t epoch, runtime::CharacterState initial, std::uint64_t collision_revision,
             double fixed_seconds = 1.0 / 60.0, std::size_t capacity = 256);

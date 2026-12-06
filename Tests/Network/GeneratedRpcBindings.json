@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "header": "GeneratedTextFixture.h",
+  "codecs": [
+    {
+      "name": "RpcActionCodec",
+      "type": "GeneratedTextAction",
+      "cpp_type": "GeneratedTextAction",
+      "schema_id": 827872325,
+      "version": 1,
+      "kind": "event",
+      "fields": [
+        {
+          "member": "body",
+          "id": 1,
+          "wire": "bytes",
+          "compatibility": "required",
+          "maximum_bytes": 60000
+        },
+        {
+          "member": "sequence",
+          "id": 2,
+          "wire": "unsigned",
+          "compatibility": "optional"
+        },
+        {
+          "member": "enabled",
+          "id": 3,
+          "wire": "boolean",
+          "compatibility": "optional"
+        },
+        {
+          "member": "text",
+          "id": 4,
+          "wire": "utf8",
+          "compatibility": "optional",
+          "maximum_bytes": 4096
+        }
+      ]
+    },
+    {
+      "name": "RpcEmptyCodec",
+      "type": "GeneratedEmptyText",
+      "cpp_type": "GeneratedEmptyText",
+      "schema_id": 827872304,
+      "version": 1,
+      "kind": "event",
+      "fields": [
+        {
+          "member": "text",
+          "id": 1,
+          "wire": "utf8",
+          "compatibility": "required",
+          "maximum_bytes": 0
+        }
+      ]
+    }
+  ],
+  "rpc_registry": {
+    "name": "TextRpcRegistry",
+    "binding_version": 1,
+    "methods": [
+      {
+        "name": "RpcCall",
+        "id": 31,
+        "codec": "RpcActionCodec",
+        "direction": "both",
+        "requires_ownership": false
+      },
+      {
+        "name": "FromClient",
+        "id": 11,
+        "codec": "RpcActionCodec",
+        "direction": "client_to_server",
+        "requires_ownership": true
+      },
+      {
+        "name": "Empty",
+        "id": 21,
+        "codec": "RpcEmptyCodec",
+        "direction": "both",
+        "requires_ownership": false
+      },
+      {
+        "name": "std",
+        "id": 12,
+        "codec": "RpcActionCodec",
+        "direction": "server_to_client",
+        "requires_ownership": false
+      }
+    ]
+  }
+}

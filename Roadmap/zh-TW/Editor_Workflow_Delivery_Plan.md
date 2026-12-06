@@ -893,3 +893,5 @@ Vulkan 原生像素及 Shipping 建置通過。✅ 六項實作已有 Linux 驗�
 Windows 設定輸入送達補強（`nexora-6t0.4.11`）：保留原始 source685／Build47532353391 因腳本路徑前綴重複而失敗的 Save 結果。三次選取點擊現在逐次確認所屬 Editor frame 的焦點、游標、按下與放開；九項純 Python 測試通過。精確 Unicode 草稿／存檔斷言及原生期限保留。當前來源原生驗收與原始原因仍未證實，不新增里程碑完成標記。詳見[來源證據](../../Tools/Build/evidence/EditorWorkflow/CI-WindowsBuildEvidence-Linux-2026-11-15.md#owned-text-delivery-follow-up-2026-12-06)。
 
 當前整合來源 `dd15b952`／[Build47547600820](https://github.com/jimlee1972/Nexora/actions/runs/47547600820) 保留 macOS、Windows delta DTLS 與 Windows 獨立 wire 程序的實際失敗。Fixture 補強 `nexora-6t0.4.12`／`.13` 分別保留單一自有編碼輸入以重試入列，並讓 Windows 程序使用二進位標準串流；兩項原生驗證仍待完成，原始原因維持未分類。詳見[修正範圍與原始結果](../../Tests/Network/delta-native-follow-up-2026-12-06.md)。本次修改不新增 ED-WF-05／08／09 或 PR988 完整交付的完成標記。
+
+靜態整合補強（`nexora-6t0.4.14`）：兩個較新的 SnapshotStream／EntityView wire 程序 fixture，在既有原始協定模式明確設定 Windows 二進位 stdin／stdout；獨立位元組與錯誤輸入 oracle、model／limits 模式及期限保留。這兩個程序串流雜湊與八項可攜性、兩項 delta fixture 雜湊分開追蹤，原生驗收仍待完成。詳見[原生執行前檢查點](../../Tests/Network/delta-native-follow-up-2026-12-06.md)。

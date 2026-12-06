@@ -71,6 +71,553 @@ add_test(NAME network.snapshot_stream_dtls_process
 set_tests_properties(network.snapshot_stream network.snapshot_stream_limits network.snapshot_stream_wire_process
   network.snapshot_stream_udp network.snapshot_stream_dtls network.snapshot_stream_udp_process network.snapshot_stream_dtls_process
   PROPERTIES TIMEOUT 50 SKIP_RETURN_CODE 77)
+add_executable(NexoraEntityViewSnapshotTests EntityViewSnapshotTests.cpp)
+target_link_libraries(NexoraEntityViewSnapshotTests PRIVATE Nexora::Network)
+nexora_apply_defaults(NexoraEntityViewSnapshotTests)
+add_test(NAME network.entity_view_snapshot COMMAND NexoraEntityViewSnapshotTests model)
+add_test(NAME network.entity_view_snapshot_limits COMMAND NexoraEntityViewSnapshotTests limits)
+add_test(NAME network.entity_view_snapshot_wire_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/EntityViewSnapshotWireProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraEntityViewSnapshotTests>")
+add_executable(NexoraEntityViewSnapshotNativeTests EntityViewSnapshotNativeTests.cpp)
+target_link_libraries(NexoraEntityViewSnapshotNativeTests PRIVATE Nexora::Network)
+nexora_apply_defaults(NexoraEntityViewSnapshotNativeTests)
+add_test(NAME network.entity_view_snapshot_udp COMMAND NexoraEntityViewSnapshotNativeTests udp)
+add_test(NAME network.entity_view_snapshot_dtls COMMAND NexoraEntityViewSnapshotNativeTests dtls)
+add_test(NAME network.entity_view_snapshot_udp_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/EntityViewSnapshotProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraEntityViewSnapshotNativeTests>")
+add_test(NAME network.entity_view_snapshot_dtls_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/EntityViewSnapshotProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraEntityViewSnapshotNativeTests>" --secure)
+set_tests_properties(network.entity_view_snapshot network.entity_view_snapshot_limits network.entity_view_snapshot_wire_process
+  network.entity_view_snapshot_udp network.entity_view_snapshot_dtls network.entity_view_snapshot_udp_process network.entity_view_snapshot_dtls_process
+  PROPERTIES TIMEOUT 50 SKIP_RETURN_CODE 77)
+add_executable(NexoraEntityViewStreamTests EntityViewStreamTests.cpp)
+target_link_libraries(NexoraEntityViewStreamTests PRIVATE Nexora::Network)
+nexora_apply_defaults(NexoraEntityViewStreamTests)
+add_test(NAME network.entity_view_stream COMMAND NexoraEntityViewStreamTests model)
+add_test(NAME network.entity_view_stream_limits COMMAND NexoraEntityViewStreamTests limits)
+add_test(NAME network.entity_view_stream_wire_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/EntityViewStreamWireProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraEntityViewStreamTests>")
+add_executable(NexoraEntityViewStreamNativeTests EntityViewStreamNativeTests.cpp)
+target_link_libraries(NexoraEntityViewStreamNativeTests PRIVATE Nexora::Network)
+nexora_apply_defaults(NexoraEntityViewStreamNativeTests)
+add_test(NAME network.entity_view_stream_udp COMMAND NexoraEntityViewStreamNativeTests udp)
+add_test(NAME network.entity_view_stream_dtls COMMAND NexoraEntityViewStreamNativeTests dtls)
+add_test(NAME network.entity_view_stream_udp_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/EntityViewStreamProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraEntityViewStreamNativeTests>")
+add_test(NAME network.entity_view_stream_dtls_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/EntityViewStreamProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraEntityViewStreamNativeTests>" --secure)
+set_tests_properties(network.entity_view_stream network.entity_view_stream_limits network.entity_view_stream_wire_process
+  network.entity_view_stream_udp network.entity_view_stream_dtls network.entity_view_stream_udp_process network.entity_view_stream_dtls_process
+  PROPERTIES TIMEOUT 50 SKIP_RETURN_CODE 77)
+add_executable(NexoraEntityViewPolicyTests EntityViewPolicyTests.cpp)
+target_link_libraries(NexoraEntityViewPolicyTests PRIVATE Nexora::Network)
+nexora_apply_defaults(NexoraEntityViewPolicyTests)
+add_test(NAME network.entity_view_policy COMMAND NexoraEntityViewPolicyTests model)
+add_test(NAME network.entity_view_policy_limits COMMAND NexoraEntityViewPolicyTests limits)
+add_test(NAME network.entity_view_policy_wire_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/EntityViewPolicyWireProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraEntityViewPolicyTests>")
+add_executable(NexoraEntityViewPolicyNativeTests EntityViewPolicyNativeTests.cpp)
+target_link_libraries(NexoraEntityViewPolicyNativeTests PRIVATE Nexora::Network)
+nexora_apply_defaults(NexoraEntityViewPolicyNativeTests)
+add_test(NAME network.entity_view_policy_udp COMMAND NexoraEntityViewPolicyNativeTests udp)
+add_test(NAME network.entity_view_policy_dtls COMMAND NexoraEntityViewPolicyNativeTests dtls)
+add_test(NAME network.entity_view_policy_udp_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/EntityViewPolicyProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraEntityViewPolicyNativeTests>")
+add_test(NAME network.entity_view_policy_dtls_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/EntityViewPolicyProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraEntityViewPolicyNativeTests>" --secure)
+set_tests_properties(network.entity_view_policy network.entity_view_policy_limits network.entity_view_policy_wire_process
+  network.entity_view_policy_udp network.entity_view_policy_dtls network.entity_view_policy_udp_process network.entity_view_policy_dtls_process
+  PROPERTIES TIMEOUT 50 SKIP_RETURN_CODE 77)
+add_executable(NexoraQuantizedFieldTests QuantizedFieldTests.cpp)
+target_link_libraries(NexoraQuantizedFieldTests PRIVATE Nexora::Network)
+nexora_apply_defaults(NexoraQuantizedFieldTests)
+add_test(NAME network.quantized_field COMMAND NexoraQuantizedFieldTests model)
+add_test(NAME network.quantized_field_limits COMMAND NexoraQuantizedFieldTests limits)
+add_test(NAME network.quantized_field_wire_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/QuantizedFieldWireProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraQuantizedFieldTests>")
+add_executable(NexoraQuantizedFieldNativeTests QuantizedFieldNativeTests.cpp)
+target_link_libraries(NexoraQuantizedFieldNativeTests PRIVATE Nexora::Network)
+nexora_apply_defaults(NexoraQuantizedFieldNativeTests)
+add_test(NAME network.quantized_field_udp COMMAND NexoraQuantizedFieldNativeTests udp)
+add_test(NAME network.quantized_field_dtls COMMAND NexoraQuantizedFieldNativeTests dtls)
+add_test(NAME network.quantized_field_udp_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/QuantizedFieldProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraQuantizedFieldNativeTests>")
+add_test(NAME network.quantized_field_dtls_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/QuantizedFieldProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraQuantizedFieldNativeTests>" --secure)
+set_tests_properties(network.quantized_field network.quantized_field_limits network.quantized_field_wire_process
+  network.quantized_field_udp network.quantized_field_dtls network.quantized_field_udp_process network.quantized_field_dtls_process
+  PROPERTIES TIMEOUT 50 SKIP_RETURN_CODE 77)
+add_executable(NexoraPeerViewStreamTests PeerViewStreamTests.cpp)
+target_link_libraries(NexoraPeerViewStreamTests PRIVATE Nexora::Network)
+nexora_apply_defaults(NexoraPeerViewStreamTests)
+add_test(NAME network.peer_view_stream COMMAND NexoraPeerViewStreamTests model)
+add_test(NAME network.peer_view_stream_limits COMMAND NexoraPeerViewStreamTests limits)
+add_test(NAME network.peer_view_stream_wire_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/PeerViewStreamWireProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraPeerViewStreamTests>")
+add_executable(NexoraPeerViewStreamNativeTests PeerViewStreamNativeTests.cpp)
+target_link_libraries(NexoraPeerViewStreamNativeTests PRIVATE Nexora::Network)
+nexora_apply_defaults(NexoraPeerViewStreamNativeTests)
+add_test(NAME network.peer_view_stream_udp COMMAND NexoraPeerViewStreamNativeTests udp)
+add_test(NAME network.peer_view_stream_dtls COMMAND NexoraPeerViewStreamNativeTests dtls)
+add_test(NAME network.peer_view_stream_udp_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/PeerViewStreamProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraPeerViewStreamNativeTests>")
+add_test(NAME network.peer_view_stream_dtls_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/PeerViewStreamProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraPeerViewStreamNativeTests>" --secure)
+set_tests_properties(network.peer_view_stream network.peer_view_stream_limits network.peer_view_stream_wire_process
+  network.peer_view_stream_udp network.peer_view_stream_dtls network.peer_view_stream_udp_process network.peer_view_stream_dtls_process
+  PROPERTIES TIMEOUT 50 SKIP_RETURN_CODE 77)
+add_executable(NexoraEntityViewFanoutTests EntityViewFanoutTests.cpp)
+target_link_libraries(NexoraEntityViewFanoutTests PRIVATE Nexora::Network)
+nexora_apply_defaults(NexoraEntityViewFanoutTests)
+add_test(NAME network.entity_view_fanout COMMAND NexoraEntityViewFanoutTests model)
+add_test(NAME network.entity_view_fanout_limits COMMAND NexoraEntityViewFanoutTests limits)
+add_test(NAME network.entity_view_fanout_wire_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/EntityViewFanoutWireProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraEntityViewFanoutTests>")
+add_executable(NexoraEntityViewFanoutNativeTests EntityViewFanoutNativeTests.cpp)
+target_link_libraries(NexoraEntityViewFanoutNativeTests PRIVATE Nexora::Network)
+nexora_apply_defaults(NexoraEntityViewFanoutNativeTests)
+add_test(NAME network.entity_view_fanout_udp COMMAND NexoraEntityViewFanoutNativeTests udp)
+add_test(NAME network.entity_view_fanout_dtls COMMAND NexoraEntityViewFanoutNativeTests dtls)
+add_test(NAME network.entity_view_fanout_udp_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/EntityViewFanoutProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraEntityViewFanoutNativeTests>")
+add_test(NAME network.entity_view_fanout_dtls_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/EntityViewFanoutProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraEntityViewFanoutNativeTests>" --secure)
+set_tests_properties(network.entity_view_fanout network.entity_view_fanout_limits network.entity_view_fanout_wire_process
+  network.entity_view_fanout_udp network.entity_view_fanout_dtls network.entity_view_fanout_udp_process network.entity_view_fanout_dtls_process
+  PROPERTIES TIMEOUT 50 SKIP_RETURN_CODE 77)
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT CMAKE_CROSSCOMPILING)
+  set(NEXORA_GENERATED_REPLICATION_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated-replication")
+  set(NEXORA_GENERATED_REPLICATION_HEADER "${NEXORA_GENERATED_REPLICATION_DIR}/GeneratedReplicationFixtureCodecs.h")
+  add_custom_command(OUTPUT "${NEXORA_GENERATED_REPLICATION_HEADER}" "${NEXORA_GENERATED_REPLICATION_DIR}/reflection.json"
+    COMMAND "${CMAKE_COMMAND}" -E make_directory "${NEXORA_GENERATED_REPLICATION_DIR}"
+    COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/Tools/Production/NexoraTool.py"
+      reflect "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedReplicationFixture.h"
+      --output "${NEXORA_GENERATED_REPLICATION_DIR}/reflection.json" --clang clang++
+    COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/Tools/Production/ReplicationCodegen.py"
+      --reflection "${NEXORA_GENERATED_REPLICATION_DIR}/reflection.json"
+      --bindings "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedReplicationBindings.json"
+      --output "${NEXORA_GENERATED_REPLICATION_HEADER}"
+    DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedReplicationFixture.h"
+      "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedReplicationBindings.json"
+      "${PROJECT_SOURCE_DIR}/Tools/Production/NexoraTool.py"
+      "${PROJECT_SOURCE_DIR}/Tools/Production/ReplicationCodegen.py"
+    VERBATIM)
+  add_custom_target(NexoraGeneratedReplicationCodecs DEPENDS "${NEXORA_GENERATED_REPLICATION_HEADER}")
+  add_executable(NexoraGeneratedReplicationTests GeneratedReplicationTests.cpp)
+  target_link_libraries(NexoraGeneratedReplicationTests PRIVATE Nexora::Network)
+  nexora_apply_defaults(NexoraGeneratedReplicationTests)
+  add_dependencies(NexoraGeneratedReplicationTests NexoraGeneratedReplicationCodecs)
+  target_include_directories(NexoraGeneratedReplicationTests PRIVATE "${NEXORA_GENERATED_REPLICATION_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}")
+  add_test(NAME network.generated_replication COMMAND NexoraGeneratedReplicationTests model)
+  add_test(NAME network.generated_replication_limits COMMAND NexoraGeneratedReplicationTests limits)
+  add_test(NAME network.generated_replication_wire_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedReplicationWireProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraGeneratedReplicationTests>"
+      --generator "${PROJECT_SOURCE_DIR}/Tools/Production/ReplicationCodegen.py"
+      --reflect-tool "${PROJECT_SOURCE_DIR}/Tools/Production/NexoraTool.py"
+      --fixture "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedReplicationFixture.h"
+      --bindings "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedReplicationBindings.json"
+      --generated-header "${NEXORA_GENERATED_REPLICATION_HEADER}"
+      --reflection "${NEXORA_GENERATED_REPLICATION_DIR}/reflection.json"
+      --provenance "${NEXORA_GENERATED_REPLICATION_DIR}/clang-identity.json")
+  add_executable(NexoraGeneratedReplicationNativeTests GeneratedReplicationNativeTests.cpp)
+  target_link_libraries(NexoraGeneratedReplicationNativeTests PRIVATE Nexora::Network)
+  nexora_apply_defaults(NexoraGeneratedReplicationNativeTests)
+  add_dependencies(NexoraGeneratedReplicationNativeTests NexoraGeneratedReplicationCodecs)
+  target_include_directories(NexoraGeneratedReplicationNativeTests PRIVATE "${NEXORA_GENERATED_REPLICATION_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}")
+  add_test(NAME network.generated_replication_udp COMMAND NexoraGeneratedReplicationNativeTests udp)
+  add_test(NAME network.generated_replication_dtls COMMAND NexoraGeneratedReplicationNativeTests dtls)
+  add_test(NAME network.generated_replication_udp_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedReplicationProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraGeneratedReplicationNativeTests>")
+  add_test(NAME network.generated_replication_dtls_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedReplicationProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraGeneratedReplicationNativeTests>" --secure)
+  set_tests_properties(network.generated_replication network.generated_replication_limits network.generated_replication_wire_process
+    network.generated_replication_udp network.generated_replication_dtls network.generated_replication_udp_process network.generated_replication_dtls_process
+    PROPERTIES TIMEOUT 50 SKIP_RETURN_CODE 77)
+  set(NEXORA_FLOATING_REPLICATION_DIR "${CMAKE_CURRENT_BINARY_DIR}/floating-replication")
+  set(NEXORA_FLOATING_REPLICATION_HEADER "${NEXORA_FLOATING_REPLICATION_DIR}/FloatingReplicationFixtureCodecs.h")
+  add_custom_command(OUTPUT "${NEXORA_FLOATING_REPLICATION_HEADER}" "${NEXORA_FLOATING_REPLICATION_DIR}/reflection.json"
+    COMMAND "${CMAKE_COMMAND}" -E make_directory "${NEXORA_FLOATING_REPLICATION_DIR}"
+    COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/Tools/Production/NexoraTool.py"
+      reflect "${CMAKE_CURRENT_SOURCE_DIR}/FloatingReplicationFixture.h"
+      --output "${NEXORA_FLOATING_REPLICATION_DIR}/reflection.json" --clang clang++
+    COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/Tools/Production/ReplicationCodegen.py"
+      --reflection "${NEXORA_FLOATING_REPLICATION_DIR}/reflection.json"
+      --bindings "${CMAKE_CURRENT_SOURCE_DIR}/FloatingReplicationBindings.json"
+      --output "${NEXORA_FLOATING_REPLICATION_HEADER}"
+    DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/FloatingReplicationFixture.h"
+      "${CMAKE_CURRENT_SOURCE_DIR}/FloatingReplicationBindings.json"
+      "${PROJECT_SOURCE_DIR}/Tools/Production/NexoraTool.py"
+      "${PROJECT_SOURCE_DIR}/Tools/Production/ReplicationCodegen.py"
+    VERBATIM)
+  add_custom_target(NexoraFloatingReplicationCodecs DEPENDS "${NEXORA_FLOATING_REPLICATION_HEADER}")
+  add_executable(NexoraFloatingReplicationTests FloatingReplicationTests.cpp)
+  target_link_libraries(NexoraFloatingReplicationTests PRIVATE Nexora::Network)
+  nexora_apply_defaults(NexoraFloatingReplicationTests)
+  add_dependencies(NexoraFloatingReplicationTests NexoraFloatingReplicationCodecs)
+  target_include_directories(NexoraFloatingReplicationTests PRIVATE "${NEXORA_FLOATING_REPLICATION_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}")
+  add_test(NAME network.floating_replication COMMAND NexoraFloatingReplicationTests model)
+  add_test(NAME network.floating_replication_limits COMMAND NexoraFloatingReplicationTests limits)
+  add_test(NAME network.floating_replication_wire_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/FloatingReplicationWireProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraFloatingReplicationTests>"
+      --generator "${PROJECT_SOURCE_DIR}/Tools/Production/ReplicationCodegen.py"
+      --reflect-tool "${PROJECT_SOURCE_DIR}/Tools/Production/NexoraTool.py"
+      --fixture "${CMAKE_CURRENT_SOURCE_DIR}/FloatingReplicationFixture.h"
+      --bindings "${CMAKE_CURRENT_SOURCE_DIR}/FloatingReplicationBindings.json"
+      --generated-header "${NEXORA_FLOATING_REPLICATION_HEADER}"
+      --reflection "${NEXORA_FLOATING_REPLICATION_DIR}/reflection.json"
+      --provenance "${NEXORA_FLOATING_REPLICATION_DIR}/clang-identity.json")
+  add_executable(NexoraFloatingReplicationNativeTests FloatingReplicationNativeTests.cpp)
+  target_link_libraries(NexoraFloatingReplicationNativeTests PRIVATE Nexora::Network)
+  nexora_apply_defaults(NexoraFloatingReplicationNativeTests)
+  add_dependencies(NexoraFloatingReplicationNativeTests NexoraFloatingReplicationCodecs)
+  target_include_directories(NexoraFloatingReplicationNativeTests PRIVATE "${NEXORA_FLOATING_REPLICATION_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}")
+  add_test(NAME network.floating_replication_udp COMMAND NexoraFloatingReplicationNativeTests udp)
+  add_test(NAME network.floating_replication_dtls COMMAND NexoraFloatingReplicationNativeTests dtls)
+  add_test(NAME network.floating_replication_udp_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/FloatingReplicationProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraFloatingReplicationNativeTests>")
+  add_test(NAME network.floating_replication_dtls_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/FloatingReplicationProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraFloatingReplicationNativeTests>" --secure)
+  set_tests_properties(network.floating_replication network.floating_replication_limits network.floating_replication_wire_process
+    network.floating_replication_udp network.floating_replication_dtls network.floating_replication_udp_process network.floating_replication_dtls_process
+    PROPERTIES TIMEOUT 50 SKIP_RETURN_CODE 77)
+  set(NEXORA_GENERATED_QUANTIZED_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated-quantized")
+  set(NEXORA_GENERATED_QUANTIZED_HEADER "${NEXORA_GENERATED_QUANTIZED_DIR}/GeneratedQuantizedFixtureCodecs.h")
+  add_custom_command(OUTPUT "${NEXORA_GENERATED_QUANTIZED_HEADER}" "${NEXORA_GENERATED_QUANTIZED_DIR}/reflection.json"
+    COMMAND "${CMAKE_COMMAND}" -E make_directory "${NEXORA_GENERATED_QUANTIZED_DIR}"
+    COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/Tools/Production/NexoraTool.py"
+      reflect "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedQuantizedFixture.h"
+      --output "${NEXORA_GENERATED_QUANTIZED_DIR}/reflection.json" --clang clang++
+    COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/Tools/Production/ReplicationCodegen.py"
+      --reflection "${NEXORA_GENERATED_QUANTIZED_DIR}/reflection.json"
+      --bindings "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedQuantizedBindings.json"
+      --output "${NEXORA_GENERATED_QUANTIZED_HEADER}"
+    DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedQuantizedFixture.h"
+      "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedQuantizedBindings.json"
+      "${PROJECT_SOURCE_DIR}/Tools/Production/NexoraTool.py"
+      "${PROJECT_SOURCE_DIR}/Tools/Production/ReplicationCodegen.py"
+    VERBATIM)
+  add_custom_target(NexoraGeneratedQuantizedCodecs DEPENDS "${NEXORA_GENERATED_QUANTIZED_HEADER}")
+  add_executable(NexoraGeneratedQuantizedTests GeneratedQuantizedTests.cpp)
+  target_link_libraries(NexoraGeneratedQuantizedTests PRIVATE Nexora::Network)
+  nexora_apply_defaults(NexoraGeneratedQuantizedTests)
+  add_dependencies(NexoraGeneratedQuantizedTests NexoraGeneratedQuantizedCodecs)
+  target_include_directories(NexoraGeneratedQuantizedTests PRIVATE "${NEXORA_GENERATED_QUANTIZED_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}")
+  add_test(NAME network.generated_quantized COMMAND NexoraGeneratedQuantizedTests model)
+  add_test(NAME network.generated_quantized_limits COMMAND NexoraGeneratedQuantizedTests limits)
+  add_test(NAME network.generated_quantized_wire_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedQuantizedWireProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraGeneratedQuantizedTests>"
+      --generator "${PROJECT_SOURCE_DIR}/Tools/Production/ReplicationCodegen.py"
+      --reflect-tool "${PROJECT_SOURCE_DIR}/Tools/Production/NexoraTool.py"
+      --fixture "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedQuantizedFixture.h"
+      --bindings "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedQuantizedBindings.json"
+      --generated-header "${NEXORA_GENERATED_QUANTIZED_HEADER}"
+      --reflection "${NEXORA_GENERATED_QUANTIZED_DIR}/reflection.json"
+      --provenance "${NEXORA_GENERATED_QUANTIZED_DIR}/clang-identity.json")
+  add_executable(NexoraGeneratedQuantizedNativeTests GeneratedQuantizedNativeTests.cpp)
+  target_link_libraries(NexoraGeneratedQuantizedNativeTests PRIVATE Nexora::Network)
+  nexora_apply_defaults(NexoraGeneratedQuantizedNativeTests)
+  add_dependencies(NexoraGeneratedQuantizedNativeTests NexoraGeneratedQuantizedCodecs)
+  target_include_directories(NexoraGeneratedQuantizedNativeTests PRIVATE "${NEXORA_GENERATED_QUANTIZED_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}")
+  add_test(NAME network.generated_quantized_udp COMMAND NexoraGeneratedQuantizedNativeTests udp)
+  add_test(NAME network.generated_quantized_dtls COMMAND NexoraGeneratedQuantizedNativeTests dtls)
+  add_test(NAME network.generated_quantized_udp_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedQuantizedProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraGeneratedQuantizedNativeTests>")
+  add_test(NAME network.generated_quantized_dtls_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedQuantizedProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraGeneratedQuantizedNativeTests>" --secure)
+  set_tests_properties(network.generated_quantized network.generated_quantized_limits network.generated_quantized_wire_process
+    network.generated_quantized_udp network.generated_quantized_dtls network.generated_quantized_udp_process network.generated_quantized_dtls_process
+    PROPERTIES TIMEOUT 50 SKIP_RETURN_CODE 77)
+  set(NEXORA_GENERATED_TEXT_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated-text")
+  set(NEXORA_GENERATED_TEXT_HEADER "${NEXORA_GENERATED_TEXT_DIR}/GeneratedTextFixtureCodecs.h")
+  add_custom_command(OUTPUT "${NEXORA_GENERATED_TEXT_HEADER}" "${NEXORA_GENERATED_TEXT_DIR}/reflection.json"
+    COMMAND "${CMAKE_COMMAND}" -E make_directory "${NEXORA_GENERATED_TEXT_DIR}"
+    COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/Tools/Production/NexoraTool.py"
+      reflect "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedTextFixture.h"
+      --output "${NEXORA_GENERATED_TEXT_DIR}/reflection.json" --clang clang++
+    COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/Tools/Production/ReplicationCodegen.py"
+      --reflection "${NEXORA_GENERATED_TEXT_DIR}/reflection.json"
+      --bindings "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedTextBindings.json"
+      --output "${NEXORA_GENERATED_TEXT_HEADER}"
+    DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedTextFixture.h"
+      "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedTextBindings.json"
+      "${PROJECT_SOURCE_DIR}/Tools/Production/NexoraTool.py"
+      "${PROJECT_SOURCE_DIR}/Tools/Production/ReplicationCodegen.py"
+    VERBATIM)
+  add_custom_target(NexoraGeneratedTextCodecs DEPENDS "${NEXORA_GENERATED_TEXT_HEADER}")
+  add_executable(NexoraGeneratedTextTests GeneratedTextTests.cpp)
+  target_link_libraries(NexoraGeneratedTextTests PRIVATE Nexora::Network)
+  nexora_apply_defaults(NexoraGeneratedTextTests)
+  add_dependencies(NexoraGeneratedTextTests NexoraGeneratedTextCodecs)
+  target_include_directories(NexoraGeneratedTextTests PRIVATE "${NEXORA_GENERATED_TEXT_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}")
+  add_test(NAME network.generated_text COMMAND NexoraGeneratedTextTests model)
+  add_test(NAME network.generated_text_limits COMMAND NexoraGeneratedTextTests limits)
+  add_test(NAME network.generated_text_wire_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedTextWireProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraGeneratedTextTests>"
+      --generator "${PROJECT_SOURCE_DIR}/Tools/Production/ReplicationCodegen.py"
+      --reflect-tool "${PROJECT_SOURCE_DIR}/Tools/Production/NexoraTool.py"
+      --fixture "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedTextFixture.h"
+      --bindings "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedTextBindings.json"
+      --generated-header "${NEXORA_GENERATED_TEXT_HEADER}"
+      --reflection "${NEXORA_GENERATED_TEXT_DIR}/reflection.json"
+      --provenance "${NEXORA_GENERATED_TEXT_DIR}/clang-identity.json")
+  add_executable(NexoraGeneratedTextNativeTests GeneratedTextNativeTests.cpp)
+  target_link_libraries(NexoraGeneratedTextNativeTests PRIVATE Nexora::Network)
+  nexora_apply_defaults(NexoraGeneratedTextNativeTests)
+  add_dependencies(NexoraGeneratedTextNativeTests NexoraGeneratedTextCodecs)
+  target_include_directories(NexoraGeneratedTextNativeTests PRIVATE "${NEXORA_GENERATED_TEXT_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}")
+  add_test(NAME network.generated_text_udp COMMAND NexoraGeneratedTextNativeTests udp)
+  add_test(NAME network.generated_text_dtls COMMAND NexoraGeneratedTextNativeTests dtls)
+  add_test(NAME network.generated_text_udp_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedTextProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraGeneratedTextNativeTests>")
+  add_test(NAME network.generated_text_dtls_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedTextProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraGeneratedTextNativeTests>" --secure)
+  set_tests_properties(network.generated_text network.generated_text_limits network.generated_text_wire_process
+    network.generated_text_udp network.generated_text_dtls network.generated_text_udp_process network.generated_text_dtls_process
+    PROPERTIES TIMEOUT 50 SKIP_RETURN_CODE 77)
+  set(NEXORA_GENERATED_RPC_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated-rpc")
+  set(NEXORA_GENERATED_RPC_HEADER "${NEXORA_GENERATED_RPC_DIR}/GeneratedRpcFixtureCodecs.h")
+  add_custom_command(OUTPUT "${NEXORA_GENERATED_RPC_HEADER}" "${NEXORA_GENERATED_RPC_DIR}/reflection.json"
+    COMMAND "${CMAKE_COMMAND}" -E make_directory "${NEXORA_GENERATED_RPC_DIR}"
+    COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/Tools/Production/NexoraTool.py"
+      reflect "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedTextFixture.h"
+      --output "${NEXORA_GENERATED_RPC_DIR}/reflection.json" --clang clang++
+    COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/Tools/Production/ReplicationCodegen.py"
+      --reflection "${NEXORA_GENERATED_RPC_DIR}/reflection.json"
+      --bindings "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedRpcBindings.json"
+      --output "${NEXORA_GENERATED_RPC_HEADER}"
+    DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedTextFixture.h"
+      "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedRpcBindings.json"
+      "${PROJECT_SOURCE_DIR}/Tools/Production/NexoraTool.py"
+      "${PROJECT_SOURCE_DIR}/Tools/Production/ReplicationCodegen.py"
+    VERBATIM)
+  add_custom_target(NexoraGeneratedRpcCodecs DEPENDS "${NEXORA_GENERATED_RPC_HEADER}")
+  add_executable(NexoraGeneratedRpcTests GeneratedRpcTests.cpp)
+  target_link_libraries(NexoraGeneratedRpcTests PRIVATE Nexora::Network)
+  nexora_apply_defaults(NexoraGeneratedRpcTests)
+  add_dependencies(NexoraGeneratedRpcTests NexoraGeneratedRpcCodecs NexoraGeneratedTextCodecs)
+  target_include_directories(NexoraGeneratedRpcTests PRIVATE "${NEXORA_GENERATED_RPC_DIR}" "${NEXORA_GENERATED_TEXT_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}")
+  add_test(NAME network.generated_rpc COMMAND NexoraGeneratedRpcTests model)
+  add_test(NAME network.generated_rpc_limits COMMAND NexoraGeneratedRpcTests limits)
+  add_test(NAME network.generated_rpc_wire_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedRpcWireProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraGeneratedRpcTests>"
+      --generator "${PROJECT_SOURCE_DIR}/Tools/Production/ReplicationCodegen.py"
+      --reflect-tool "${PROJECT_SOURCE_DIR}/Tools/Production/NexoraTool.py"
+      --fixture "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedTextFixture.h"
+      --bindings "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedRpcBindings.json"
+      --generated-header "${NEXORA_GENERATED_RPC_HEADER}"
+      --reflection "${NEXORA_GENERATED_RPC_DIR}/reflection.json"
+      --provenance "${NEXORA_GENERATED_RPC_DIR}/clang-identity.json")
+  add_executable(NexoraGeneratedRpcNativeTests GeneratedRpcNativeTests.cpp)
+  target_link_libraries(NexoraGeneratedRpcNativeTests PRIVATE Nexora::Network)
+  nexora_apply_defaults(NexoraGeneratedRpcNativeTests)
+  add_dependencies(NexoraGeneratedRpcNativeTests NexoraGeneratedRpcCodecs NexoraGeneratedTextCodecs)
+  target_include_directories(NexoraGeneratedRpcNativeTests PRIVATE "${NEXORA_GENERATED_RPC_DIR}" "${NEXORA_GENERATED_TEXT_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}")
+  add_test(NAME network.generated_rpc_udp COMMAND NexoraGeneratedRpcNativeTests udp)
+  add_test(NAME network.generated_rpc_dtls COMMAND NexoraGeneratedRpcNativeTests dtls)
+  add_test(NAME network.generated_rpc_udp_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedRpcProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraGeneratedRpcNativeTests>")
+  add_test(NAME network.generated_rpc_dtls_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/GeneratedRpcProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraGeneratedRpcNativeTests>" --secure)
+  set_tests_properties(network.generated_rpc network.generated_rpc_limits network.generated_rpc_wire_process
+    network.generated_rpc_udp network.generated_rpc_dtls network.generated_rpc_udp_process network.generated_rpc_dtls_process
+    PROPERTIES TIMEOUT 60 SKIP_RETURN_CODE 77)
+  add_executable(NexoraRpcDispatchTests RpcDispatchTests.cpp)
+  target_link_libraries(NexoraRpcDispatchTests PRIVATE Nexora::Network)
+  nexora_apply_defaults(NexoraRpcDispatchTests)
+  add_dependencies(NexoraRpcDispatchTests NexoraGeneratedTextCodecs)
+  target_include_directories(NexoraRpcDispatchTests PRIVATE "${NEXORA_GENERATED_TEXT_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}")
+  add_test(NAME network.rpc_dispatch COMMAND NexoraRpcDispatchTests model)
+  add_test(NAME network.rpc_dispatch_limits COMMAND NexoraRpcDispatchTests limits)
+  add_test(NAME network.rpc_dispatch_wire_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/RpcDispatchWireProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraRpcDispatchTests>")
+  add_executable(NexoraRpcDispatchNativeTests RpcDispatchNativeTests.cpp)
+  target_link_libraries(NexoraRpcDispatchNativeTests PRIVATE Nexora::Network)
+  nexora_apply_defaults(NexoraRpcDispatchNativeTests)
+  add_dependencies(NexoraRpcDispatchNativeTests NexoraGeneratedTextCodecs)
+  target_include_directories(NexoraRpcDispatchNativeTests PRIVATE "${NEXORA_GENERATED_TEXT_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}")
+  add_test(NAME network.rpc_dispatch_udp COMMAND NexoraRpcDispatchNativeTests udp)
+  add_test(NAME network.rpc_dispatch_dtls COMMAND NexoraRpcDispatchNativeTests dtls)
+  add_test(NAME network.rpc_dispatch_udp_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/RpcDispatchProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraRpcDispatchNativeTests>")
+  add_test(NAME network.rpc_dispatch_dtls_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/RpcDispatchProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraRpcDispatchNativeTests>" --secure)
+  set_tests_properties(network.rpc_dispatch network.rpc_dispatch_limits network.rpc_dispatch_wire_process
+    network.rpc_dispatch_udp network.rpc_dispatch_dtls network.rpc_dispatch_udp_process network.rpc_dispatch_dtls_process
+    PROPERTIES TIMEOUT 60 SKIP_RETURN_CODE 77)
+  add_executable(NexoraFloatingQuantizedTests FloatingQuantizedTests.cpp)
+  target_link_libraries(NexoraFloatingQuantizedTests PRIVATE Nexora::Network)
+  nexora_apply_defaults(NexoraFloatingQuantizedTests)
+  add_test(NAME network.floating_quantized COMMAND NexoraFloatingQuantizedTests model)
+  add_test(NAME network.floating_quantized_limits COMMAND NexoraFloatingQuantizedTests limits)
+  add_test(NAME network.floating_quantized_wire_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/FloatingQuantizedWireProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraFloatingQuantizedTests>")
+  add_executable(NexoraFloatingQuantizedNativeTests FloatingQuantizedNativeTests.cpp)
+  target_link_libraries(NexoraFloatingQuantizedNativeTests PRIVATE Nexora::Network)
+  nexora_apply_defaults(NexoraFloatingQuantizedNativeTests)
+  add_test(NAME network.floating_quantized_udp COMMAND NexoraFloatingQuantizedNativeTests udp)
+  add_test(NAME network.floating_quantized_dtls COMMAND NexoraFloatingQuantizedNativeTests dtls)
+  add_test(NAME network.floating_quantized_udp_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/FloatingQuantizedProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraFloatingQuantizedNativeTests>")
+  add_test(NAME network.floating_quantized_dtls_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/FloatingQuantizedProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraFloatingQuantizedNativeTests>" --secure)
+  set_tests_properties(network.floating_quantized network.floating_quantized_limits network.floating_quantized_wire_process
+    network.floating_quantized_udp network.floating_quantized_dtls network.floating_quantized_udp_process network.floating_quantized_dtls_process
+    PROPERTIES TIMEOUT 50 SKIP_RETURN_CODE 77)
+endif()
+add_executable(NexoraReliableEntityEventTests ReliableEntityEventTests.cpp)
+target_link_libraries(NexoraReliableEntityEventTests PRIVATE Nexora::Network)
+nexora_apply_defaults(NexoraReliableEntityEventTests)
+add_test(NAME network.reliable_entity_event COMMAND NexoraReliableEntityEventTests model)
+add_test(NAME network.reliable_entity_event_limits COMMAND NexoraReliableEntityEventTests limits)
+add_test(NAME network.reliable_entity_event_wire_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/ReliableEntityEventWireProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraReliableEntityEventTests>")
+add_executable(NexoraReliableEntityEventNativeTests ReliableEntityEventNativeTests.cpp)
+target_link_libraries(NexoraReliableEntityEventNativeTests PRIVATE Nexora::Network)
+nexora_apply_defaults(NexoraReliableEntityEventNativeTests)
+add_test(NAME network.reliable_entity_event_udp COMMAND NexoraReliableEntityEventNativeTests udp)
+add_test(NAME network.reliable_entity_event_dtls COMMAND NexoraReliableEntityEventNativeTests dtls)
+add_test(NAME network.reliable_entity_event_udp_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/ReliableEntityEventProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraReliableEntityEventNativeTests>")
+add_test(NAME network.reliable_entity_event_dtls_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/ReliableEntityEventProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraReliableEntityEventNativeTests>" --secure)
+set_tests_properties(network.reliable_entity_event network.reliable_entity_event_limits network.reliable_entity_event_wire_process
+  network.reliable_entity_event_udp network.reliable_entity_event_dtls network.reliable_entity_event_udp_process network.reliable_entity_event_dtls_process
+  PROPERTIES TIMEOUT 50 SKIP_RETURN_CODE 77)
+add_test(NAME network.entity_view_fanout_routed_udp
+  COMMAND NexoraEntityViewFanoutNativeTests udp --shared-port)
+add_test(NAME network.entity_view_fanout_routed_dtls
+  COMMAND NexoraEntityViewFanoutNativeTests dtls --shared-port)
+add_test(NAME network.entity_view_fanout_routed_udp_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/EntityViewFanoutProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraEntityViewFanoutNativeTests>" --shared-port)
+add_test(NAME network.entity_view_fanout_routed_dtls_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/EntityViewFanoutProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraEntityViewFanoutNativeTests>" --shared-port --secure)
+set_tests_properties(network.entity_view_fanout_routed_udp network.entity_view_fanout_routed_dtls
+  network.entity_view_fanout_routed_udp_process network.entity_view_fanout_routed_dtls_process
+  PROPERTIES TIMEOUT 50 SKIP_RETURN_CODE 77)
+add_executable(NexoraDatagramPacingTests DatagramPacingTests.cpp)
+target_link_libraries(NexoraDatagramPacingTests PRIVATE Nexora::Network)
+nexora_apply_defaults(NexoraDatagramPacingTests)
+add_test(NAME network.datagram_pacing COMMAND NexoraDatagramPacingTests model)
+add_test(NAME network.datagram_pacing_limits COMMAND NexoraDatagramPacingTests limits)
+add_test(NAME network.datagram_pacing_wire_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/DatagramPacingWireProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraDatagramPacingTests>")
+add_executable(NexoraDatagramPacingNativeTests DatagramPacingNativeTests.cpp)
+target_link_libraries(NexoraDatagramPacingNativeTests PRIVATE Nexora::Network)
+nexora_apply_defaults(NexoraDatagramPacingNativeTests)
+add_test(NAME network.datagram_pacing_udp COMMAND NexoraDatagramPacingNativeTests udp)
+add_test(NAME network.datagram_pacing_dtls COMMAND NexoraDatagramPacingNativeTests dtls)
+add_test(NAME network.datagram_pacing_udp_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/DatagramPacingProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraDatagramPacingNativeTests>")
+add_test(NAME network.datagram_pacing_dtls_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/DatagramPacingProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraDatagramPacingNativeTests>" --secure)
+set_tests_properties(network.datagram_pacing network.datagram_pacing_limits network.datagram_pacing_wire_process
+  network.datagram_pacing_udp network.datagram_pacing_dtls network.datagram_pacing_udp_process network.datagram_pacing_dtls_process
+  PROPERTIES TIMEOUT 50 SKIP_RETURN_CODE 77)
+add_executable(NexoraDatagramCongestionTests DatagramCongestionTests.cpp)
+target_link_libraries(NexoraDatagramCongestionTests PRIVATE Nexora::Network)
+nexora_apply_defaults(NexoraDatagramCongestionTests)
+add_test(NAME network.datagram_congestion COMMAND NexoraDatagramCongestionTests model)
+add_test(NAME network.datagram_congestion_limits COMMAND NexoraDatagramCongestionTests limits)
+add_test(NAME network.datagram_congestion_wire_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/DatagramCongestionWireProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraDatagramCongestionTests>")
+add_executable(NexoraDatagramCongestionNativeTests DatagramCongestionNativeTests.cpp)
+target_link_libraries(NexoraDatagramCongestionNativeTests PRIVATE Nexora::Network)
+nexora_apply_defaults(NexoraDatagramCongestionNativeTests)
+add_test(NAME network.datagram_congestion_udp COMMAND NexoraDatagramCongestionNativeTests udp)
+add_test(NAME network.datagram_congestion_dtls COMMAND NexoraDatagramCongestionNativeTests dtls)
+add_test(NAME network.datagram_congestion_udp_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/DatagramCongestionProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraDatagramCongestionNativeTests>")
+add_test(NAME network.datagram_congestion_dtls_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/DatagramCongestionProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraDatagramCongestionNativeTests>" --secure)
+set_tests_properties(network.datagram_congestion network.datagram_congestion_limits network.datagram_congestion_wire_process
+  network.datagram_congestion_udp network.datagram_congestion_dtls network.datagram_congestion_udp_process network.datagram_congestion_dtls_process
+  PROPERTIES TIMEOUT 50 SKIP_RETURN_CODE 77)
+add_executable(NexoraEntityViewTests EntityViewTests.cpp)
+target_link_libraries(NexoraEntityViewTests PRIVATE Nexora::Network)
+nexora_apply_defaults(NexoraEntityViewTests)
+add_test(NAME network.entity_view COMMAND NexoraEntityViewTests model)
+add_test(NAME network.entity_view_limits COMMAND NexoraEntityViewTests limits)
+add_test(NAME network.entity_view_wire_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/EntityViewWireProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraEntityViewTests>")
+add_executable(NexoraEntityViewNativeTests EntityViewNativeTests.cpp)
+target_link_libraries(NexoraEntityViewNativeTests PRIVATE Nexora::Network)
+nexora_apply_defaults(NexoraEntityViewNativeTests)
+add_test(NAME network.entity_view_udp COMMAND NexoraEntityViewNativeTests udp)
+add_test(NAME network.entity_view_dtls COMMAND NexoraEntityViewNativeTests dtls)
+add_test(NAME network.entity_view_udp_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/EntityViewProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraEntityViewNativeTests>")
+add_test(NAME network.entity_view_dtls_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/EntityViewProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraEntityViewNativeTests>" --secure)
+set_tests_properties(network.entity_view network.entity_view_limits network.entity_view_wire_process
+  network.entity_view_udp network.entity_view_dtls network.entity_view_udp_process network.entity_view_dtls_process
+  PROPERTIES TIMEOUT 50 SKIP_RETURN_CODE 77)
+add_executable(NexoraInterestSnapshotTests InterestSnapshotTests.cpp)
+target_link_libraries(NexoraInterestSnapshotTests PRIVATE Nexora::Network)
+nexora_apply_defaults(NexoraInterestSnapshotTests)
+add_test(NAME network.interest_snapshot COMMAND NexoraInterestSnapshotTests model)
+add_test(NAME network.interest_snapshot_limits COMMAND NexoraInterestSnapshotTests limits)
+add_test(NAME network.interest_snapshot_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/InterestSnapshotProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraInterestSnapshotTests>")
+add_executable(NexoraInterestSnapshotCompositionTests InterestSnapshotCompositionTests.cpp)
+target_link_libraries(NexoraInterestSnapshotCompositionTests PRIVATE Nexora::Network)
+nexora_apply_defaults(NexoraInterestSnapshotCompositionTests)
+add_test(NAME network.interest_snapshot_composition COMMAND NexoraInterestSnapshotCompositionTests)
+set_tests_properties(network.interest_snapshot network.interest_snapshot_limits
+  network.interest_snapshot_process network.interest_snapshot_composition PROPERTIES TIMEOUT 30)
 add_test(NAME build.network_integration_profiles
   COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/Tools/Build/VerifyNetworkIntegrationProfiles.py"
     --root "${PROJECT_SOURCE_DIR}" --cmake "${CMAKE_COMMAND}")

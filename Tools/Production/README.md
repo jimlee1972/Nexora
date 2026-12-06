@@ -396,3 +396,358 @@ Numeric Shared DDC/distributed-worker service binding does not perform reverse D
 address supplies HTTP server metadata directly, so startup readiness is independent of ambient
 resolver availability. The existing ten-second readiness and authenticated process/lease checks
 remain unchanged; acceptance injects a failing resolver to enforce this property.
+
+## Generated typed replication codecs
+
+`ReplicationCodegen.py --reflection <metadata.json> --bindings <bindings.json> --output <codec.hpp>`
+consumes the existing `NexoraTool.py reflect` schema_version1/nexora-clang-ast-v1 format and an
+explicit binding document. Clang metadata supplies complete record/member names and types; binding
+IDs, compatibility, policy, kind and byte/quantization bounds are authoritative, never inferred from
+source declaration order. Inputs cap1MiB each,256 reflected records/256 fields each,16 selected codecs,
+256 live and256 explicitly retired IDs per codec,64-character ASCII identifiers/256-character C++
+type and relative .h/.hpp include paths. Codecs must end in `Codec`. Every selected record field has
+one exact binding. IDs are explicit nonzero uint16; retired IDs cannot be assigned. Schema IDs are
+unique nonzero uint32 and versions nonzero uint16. Exact JSON keys/scalar types/duplicate keys/member
+and ID collisions/unsafe C++ tokens/include traversal/unsupported source types refuse before output.
+
+Selected public C++ aggregates support int64_t/uint64_t and vector<byte>, using immutable Network
+schemas and direct member/switch code. JSON wires signed/unsigned/bytes must match canonical reflected
+spelling. Bytes need maximum_bytes0..65536. Numeric quantization has ordered int64 bounds/bits1..63;
+unsigned minimum cannot be negative. OwnerOnly requires optional fields. state codecs emit complete
+OwnerOnly/InitialOnly policy tables; event kind forbids these per-field privacy flags because event
+authorization remains explicit at the host. Additional finite floating scalar/three-vector bindings are specified below. Unsupported
+PredictionState/other vector/RPC families refuse instead of producing incomplete codecs. Migration/version negotiation and retired ID history
+are maintained by the host/binding author, not automatically discovered.
+
+Output is a deterministic ASCII C++20 header, max4MiB. Selected codecs and numeric field IDs sort
+before a normalized contract digest; metadata/binding order and absolute workspace/source filenames/
+timestamps do not change bytes. The explicit relative include path remains a semantic input. C++
+member access/compiler constraints validate the chosen cpp_type, exact scalar/vector member types
+and nonstatic addressable data members, and require a public aggregate with
+nothrow default construction/move assignment. Publication stages the complete header, then atomically
+replaces one output in its directory; failure preserves the previous output and removes temporary
+files. This is one-file atomic publication, not a multi-file transaction. Generated build output is
+not committed. Codegen/compiler execution follows manual-only build policy.
+
+[Generated replication validation](../../Tests/Network/generated-replication-validation.md) passed ✅1156 required executions at `65a7bf0d` in
+[manual Action 47605135823](https://github.com/jimlee1972/Nexora/actions/runs/47605135823) (902 regular+254 focused), zero selected skips/failures/errors.
+All four Linux profiles ran real Clang metadata/generation and compiled both consumers, validating
+independent schema/policy/IDs/typed integer-byte-quantized/opaque/optional-absence/actual privacy and
+ACK-initial absence, aliases and full four-entry-point allocation rollback. Native process matched
+768 independent Python FNV/PRSN/typed/presence rows and real renamed-source/reordered-spec byte
+reproduction, bounded invalid manifest/JSON/type/retired-ID/token/path and atomic-publication faults.
+Generated actual UDP/DTLS reliable events/two OS peers passed independent full payload and typed
+reconstruction/commit-reset barriers/old epoch/loss/queue/MTU/fresh stdin PSK. Ten ZIPs/JUnit/SDK/all
+retained-new proofs and344 canonical hashes(142 generator inputs), five controls independently
+verified in the [source-bound receipt](../../Tests/Hardening/generated-replication-native-acceptance-2026-12-06.json). Captured actual Clang driver/version/size/hash,
+reflection and compiled-header bytes agree with source/JUnit/artifact witnesses; this is not full
+toolchain pinning. Eight14-source/Core-only/stripping/no-reverse graphs unchanged. Focused Windows/
+macOS scopes separate; reference fixtures are native Linux only. The gate records the actual selected Clang driver path/version/size/hash,
+canonical reflection bytes and generated header bytes. Driver evidence does not pin the complete
+compiler/shared-library toolchain. Broader type/attribute/codegen migration/production/physical/full
+replication acceptance remains open.
+
+ContractHash covers the versioned generator/binding semantics and is host metadata, not a PRSN wire
+field, authentication or implicit negotiation. Adopting/changing typed codec, byte/presence/policy
+semantics against existing raw fields requires explicit schema ID/version migration and host
+agreement; the ordinary schema hash alone cannot establish that agreement.
+
+The reference generated fixtures are native Linux test targets. Non-Linux and cross builds retain
+their existing targets; no implicit Clang dependency is added there. Consumers explicitly provision
+Clang when invoking reflection/codegen. Generated early-return guards use braces under unchanged
+compiler warning/error settings. Initial diagnostic Action47604654415 reached real generation but
+failed GCC misleading-indentation errors; none of that run is accepted as final evidence.
+
+## Finite floating replication codecs
+
+The generated codec supports explicit `float32`, `float64`, `float32x3` bindings for public
+aggregate `float`, `double`, `std::array<float,3>` members. IEEE754 binary32/binary64 support is
+checked at compilation. Fixed existing Bytes fields carry4/8/12 canonical little-endian bytes;
+no new WireType or packet format. Finite representations preserve exact bits, including signed
+zero, subnormals and finite endpoints. Integer-bit exponent checks reject NaN/infinity on encode
+and before constructing incoming values. All three vector components validate before publication;
+raw finite fields perform no rounding or clamp. The integer-only quantization key and
+maximum_bytes on these fixed numeric types still refuse; explicit floating_quantization
+opt-in is described below. Existing integer
+bindings and semantics remain unchanged. Unsupported vector sizes/element types still refuse.
+
+The existing256-field/64KiB bounds, owning unknown values, per-ID optional absence, actual ACK
+OwnerOnly/InitialOnly policies and all four staged output/alias/allocation contracts apply.
+Absent optional members decode to positive zero and stay absent; latent nonfinite source values
+in absent fields are ignored. Immutable code/schema/policy tables own no runtime source spans or
+reflection metadata. Caller serializes access and owns binding agreement/schema migration, peer/
+target authorization, event effect/commit ordering, clocks/IO and World publication. ContractHash
+identifies typed binding semantics as host metadata, not authentication or wire negotiation;
+Bytes schema hash alone cannot distinguish opaque and floating codecs. Adopting a typed codec
+requires explicit schema ID/version migration and host contract agreement. Runtime FP environment
+control, other type families/PredictionState/RPC, production/full replication
+and physical acceptance remain open.
+
+[Floating replication validation](../../Tests/Network/floating-replication-validation.md) passed ✅1184 required executions at `1856810b` in
+[manual Action 47608458579](https://github.com/jimlee1972/Nexora/actions/runs/47608458579):930 regular+254 focused, zero selected skips/failures/errors.
+All four Linux profiles ran real Clang generation/compiled consumers, independent schema/policy/hash/
+finite scalar-vector bits, signed zero/subnormal/endpoints, optional absence/opaque/actual ACK privacy
+and initial absence, aliases and all four allocation sweeps. NaN/Infinity/bad vector components and
+fixed4/8/12 lengths refuse with old output preserved. Native process matched768 independent Python
+integer-bit FNV/PRSN/presence/opaque rows, renamed-source/reordered-spec byte reproduction and unsafe/
+float quantization/type/atomic-publication refusal. Actual UDP/DTLS reliable events/two OS peers passed
+complete independent bytes and generated bit-exact typed decode, duplex50,000-byte/empty, commit-reset
+barriers/old epoch/loss/queue/MTU/fresh stdin PSK. Ten ZIP/JUnit/SDK/all retained-new proofs and351
+canonical hashes(149 domain inputs), five controls independently checked in the
+[source-bound receipt](../../Tests/Hardening/floating-replication-native-acceptance-2026-12-06.json). Actual Clang driver/header/reflection identities agree with
+source/JUnit/artifact witnesses; not full compiler/shared-library pinning. Eight14-source/Core-only/
+stripping/no-reverse graphs unchanged. Native Linux scope, focused Windows/macOS scopes separate. Actual Clang/reflection/generated header provenance and native tests run
+only in native Linux manual Actions; no new dependencies, C ABI, Network sources or reverse edges.
+
+## Generated floating quantization bindings
+
+The canonical reflection generator accepts an explicit `floating_quantization` field object with
+exact integer `minimum`, `maximum`, `bits` for float32/float64/float32x3 members. Bounds and precision
+match the accepted standalone floating codec: exact binary32/vector integer endpoints within
+[-2^24,2^24],1..24 code bits; binary64 within[-2^53,2^53],1..53 bits. Ordered constants are valid.
+Non-floating fields, null/extra/wrong scalar keys, reversed/out-of-range endpoints and unsupported
+widths refuse before atomic output. The existing integer `quantization` key remains integer-only;
+no implicit raw-to-quantized opt-in or maximum_bytes on fixed numeric fields. Unopted fields omit
+the new normalized key, preserving prior contract/header bytes and wire behavior.
+
+Generated direct members invoke the shared exact integer floating encoder/decoder, charge actual
+per-component code bytes, and retain sorted stable IDs, complete policies, owning opaque fields,
+per-ID optional absence/default positive zero and all four staged output/alias/allocation contracts.
+Three noexcept allocation-free `ValidateFloatingQuantizedField` overloads share the encoder's exact
+schema/options/source checks and integer code preparation. Generated Encode preflights every present
+quantized scalar/vector before allocating any field payload; optional latent bad values are ignored.
+Validation retains no inputs or state. Encode then recomputes codes into owning staged payloads;
+no saved preparation ticket or cache. Decode publishes only the whole staged typed value. Quantized
+reconstruction is intentionally lossy, with normalized ties-greater codes, IEEE nearest-even values
+and canonical positive quantized zero. Existing raw finite codecs preserve bits when not opted in.
+
+Floating options participate in normalized ContractHash as host metadata; ordinary Bytes schema
+hash/PRSN fields do not include them. Host must explicitly agree identical bindings/type/order/options
+and migrate schema IDs/versions when adopting/changing semantics. No automatic negotiation/auth,
+policy attribute discovery, World effects, IO/clocks or dependencies/C ABI/wire formats are added.
+Network remains14 sources/Core-only. Full attribute/type families/PredictionState/physics/arbitrary
+real endpoints/production/physical/full replication gates remain open.
+
+[Generated quantized validation](../../Tests/Network/generated-quantized-validation.md) passed ✅1240 required executions at `ead37793` in
+[manual Action 47614411888](https://github.com/jimlee1972/Nexora/actions/runs/47614411888):986 regular+254 focused, zero selected skips/failures/errors.
+All4Linux real Clang-generated headers compiled and passed independent schemas/IDs/policy/contract/
+Fraction code and IEEE reconstruction, actual ACK privacy/InitialOnly absence/opaque/optional values,
+all3 noalloc source validators/every floating family generated pre-payload range refusal, exact byte
+limits/padding/aliases/all four allocation sweeps. Compiled process matched768 independent Python
+Fraction/IEEE-bit/FNV/PRSN/presence rows. Real renamed-source/reordered specs/unsafe-bounded manifests/
+atomic failure, explicit option-vs-schema contract identity/no implicit opt-in and both prior accepted
+integer/raw-finite compiled-header SHA256 values passed after fresh real reflection. Actual generated
+UDP/DTLS reliable events/two OS peers passed complete independent code bytes and typed reconstruction,
+duplex50,000-byte/empty/commit-reset barriers/old epochs/actual ACK/loss-pressure-MTU/fresh stdin PSK.
+Ten ZIP/JUnit/SDK/all retained-new proofs and364 canonical source hashes(162 domain inputs), five
+controls independently checked in the [source-bound receipt](../../Tests/Hardening/generated-quantized-native-acceptance-2026-12-06.json). Actual selected Clang driver/
+header/reflection hashes matched source/JUnit/artifacts, not full compiler/shared-library pinning.
+Eight14-source/Core-only/stripping/no-reverse graphs unchanged. Native Linux new fixture scope;
+focused Windows/macOS separate. No local configure/compiler/codegen/native execution.
+
+## Generated Boolean and UTF-8 members
+
+Canonical reflection bindings additionally accept exact public `bool`/`std::string` members with
+explicit JSON wires `boolean`/`utf8`. Both map to existing Bytes schema fields. Boolean has exactly
+one canonical byte0 or1; every other value/length refuses before publishing typed output. UTF-8
+requires maximum_bytes0..65536 (a byte bound, not character count); field and whole-wire limits both
+apply. Empty text can be present, independently of optional absence. Required presence, OwnerOnly/
+InitialOnly state policies, event host authorization, owning unknown fields and four staged output/
+alias/allocation contracts remain unchanged. Numeric/floating quantization on either family,
+maximum_bytes on Boolean and mismatched/unsupported reflected string families refuse before atomic
+header output. No implicit mapping from string to arbitrary raw bytes.
+
+Shared allocation-free `generated_detail::ValidUtf8` validates complete Unicode scalar sequences:
+reject lone/truncated continuations, overlong forms, surrogate encodings and values aboveU+10FFFF.
+It preserves every valid byte, including embedded NUL, BOM, combining forms and noncharacters; no
+normalization, grapheme segmentation, locale or text rendering. Encoding preflights capacity and all
+present UTF-8 source fields before any field payload allocation; absent latent bad strings are
+ignored. Decoder validates the complete incoming string before allocating/staging its owning string,
+then moves without throwing. Primitive failure/allocation preserves the old destination; generated
+Decode still stages the whole aggregate before publication. Unknown opaque Bytes remain opaque.
+
+Contracts/digests and generated output for existing integer/raw finite/quantized bindings remain
+unchanged. New type/byte-limit semantics participate in ContractHash host metadata, not ordinary
+Bytes schema hash or automatic wire negotiation. Host agrees identical bindings/types/options and
+migrates schema IDs/versions on adoption/change; generated members do not use runtime reflection.
+Network stays14 Core-only sources, with no new module/dependency/C ABI/PRSN format/World effects or
+IO. Broader type-attributes/PredictionState/RPC/production/physical/full replication remain open.
+
+[Generated text validation](../../Tests/Network/generated-text-validation.md) passed ✅1282 required executions at `58303f64` in
+[manual Action 47622632039](https://github.com/jimlee1972/Nexora/actions/runs/47622632039):1028 regular+254 focused, zero selected skips/failures/errors.
+All4Linux real Clang-generated Boolean/UTF8/zero-capacity headers compiled into both consumers.
+Independent schemas/IDs/policy/kind/contract/complete typed bytes, all1,112,064 valid Unicode scalars,
+NUL/BOM/noncharacters/combining preservation, present-empty/false versus absence/opaque, actual remote
+ACK privacy/InitialOnly absence and aliases passed. All noncanonical Boolean bytes/lengths and UTF-8
+lone/truncated/overlong/surrogate/above10FFFF, quotas/exact schema/required/unknown collision/zero-capacity
+refusals preserve output. Immediate allocation denial confirms every present string source preflights
+before payloads and malformed incoming primitive validation allocates nothing; valid string allocation
+and all four generated entrypoint allocation sweeps retain whole source/output and exact retry.
+Compiled process matched768 independent Python strictUTF8/FNV/PRSN/full typed/presence/opaque rows.
+Fresh real reflection/renamed sources/reordered specs reproduced compiled headers and all three prior
+accepted integer/raw-finite/quantized header digests. Text quota changes ContractHash while Bytes
+schemas remain equal; bounded invalid spec/JSON/type/options/keys/retired-ID/tokens/path and real atomic
+output failure passed. Actual generated UDP/DTLS reliable events/two OS peers passed complete independent
+payload and typed Boolean/UTF8 bytes, duplex50,000-byte/empty/commit-reset barriers/old epoch/owning/
+actual ACK/loss-pressure-MTU/fresh private stdin PSK. Ten ZIP/source/recipe/jobs/JUnit/logs/SDK/retained-
+new proofs and377 canonical hashes(182 inputs)/five controls independently checked in the
+[source-bound receipt](../../Tests/Hardening/generated-text-native-acceptance-2026-12-06.json). Actual selected Clang driver/header/reflection identities matched
+source/JUnit/artifacts, not full toolchain pinning. Network14 Core-only/eight stripping/no-reverse
+unchanged. Native Linux fixture scope; focused Windows/macOS separate. No local configure/compiler/
+codegen/native execution. Host owns binding/type/options agreement/schema migration/auth/effects/IO;
+broader types-attributes/PredictionState/RPC/non-Linux/physical/production/full replication remain open.
+
+## Reliable RPC method dispatch
+
+`RpcDispatchStream` adds caller-thread method routing above existing reliable entity events, over
+one exclusively borrowed RMC/Connection that outlives the noncopyable/nonmovable dispatcher. It
+copies/sorts immutable1..64 method definitions: unique nonzero uint16 ID, ClientToServer/ServerToClient/
+Both direction, explicit requires_ownership, nonzero host-assigned64-bit argument_contract and valid
+argument schema. Bound options and every descriptor before copying: per-schema<=configured1..256
+fields/names<=64 bytes, total<=1024 fields. Invalid role/options/definitions throw without changing
+the borrowed channel. Methods/options are immutable borrowed views until dispatcher destruction.
+
+RegistryHash is canonical FNV over RPC1/version1, argument byte/field limits and sorted method IDs/
+direction/ownership/argument-contract/schema ID/version/hash. Local Client/Server role and pending
+resource caps are excluded, so complementary peers with different local resource budgets agree.
+The host explicitly versions argument_contract for actual typed bindings/options: Bytes schema
+hash alone cannot distinguish Boolean/UTF8/quantization semantics. This consistency fingerprint is
+not authentication, automatic negotiation or cryptographic collision resistance. An owning RpcCall
+contains epoch/ID/registry/method/generational target/parameter Snapshot. Submit rejects a mismatched
+registry stamp before encoding, including a captured call from a different contract.
+
+New calls reuse unchanged NRE1/PRSN/NRC1 framing. Fixed RPC1 schema0x31435052/v1 has exactly three
+required fields: method1U64, registry2U64, arguments3Bytes containing canonical exact current argument
+PRSN. Nested/outer snapshot IDs equal NRE1/call ID; RMC message IDs are independent. Envelope overhead
+is97 bytes plus nested PRSN. Options bound wire125..65536<=RMC, arguments28..wire-97(default60000),
+argument fields1..256(default256), pending calls1..8(default8), pending bytes wire..524288(default131072).
+Required/type/count/duplicate/byte checks and logical pending caps precede parameter serialization;
+source/envelope stages before the existing event admission gate. Only accepted queueing publishes
+source IDs/full-wire charges. Each source obligation persists until its exact remote application
+ACK, even after RMC fragmentation completes; newer ACKs do not silently evict older calls.
+
+Consume performs allocation-free NRE/RPC envelope/registry/method/remote-direction/trusted ownership/
+bounded nested TLV/schema/id/required preflight. sender_owns_target defaults false; host supplies its
+current authoritative decision after binding the authenticated peer and target. It stages owning
+arguments before the existing event Consume last fallible gate, then transfers the outer event and
+publishes the complete RpcCall without throwing. Refusal/exception preserves state/fences/charges/
+call/channel. Structurally valid stale IDs discard before parameter decoding, without redelivery or
+new ACK. New data backpressures while one application commit is pending, even after TakeCall;
+unaccepted complete data must be retained/retried in order. ACK traffic can still retire local TX
+while an incoming call remains untaken. Rejected unauthorized/malformed outstanding TX is never
+silently acknowledged: host explicitly retries, disconnects or coordinates reset per its policy.
+
+TakeCall moves owning parameters without allocation, does not run a callback or ACK, and preserves
+the epoch/ID obligation. The generic layer checks schema/shape, not generated typed value semantics;
+host must explicitly select/decode the registered typed codec and recheck current target generation/
+ownership immediately before effects. Host handles a call once(applied or intentionally rejected),
+then Commit(epoch,id). Commit before host Take refuses. ACK queue refusal/exception retains the exact
+identity for retry without repeating effects. No handler result/request-reply/cancellation/timeout/
+rate scheduler, implicit IO/clocks/workers, native function-pointer deserialization, World writes,
+persistence or durable/cross-crash exactly-once behavior. Logical charges exclude RMC/transport/
+decoded outputs/temporary copies/allocator/RSS overhead.
+
+Strictly newer channel-first Reset clears both-direction obligations/call/ID fences/channel clock,
+retaining immutable registry. Taken calls own parameters and registry identity across reset/destruction.
+Reconnect, dispatcher or registry replacement requires a fresh coordinated epoch before reuse;
+NRC1 ACKs identify epoch+ID without a registry field. Host owns authenticated routing, rates,
+controller/application scheduling, current ownership/generation, binding agreement/schema migration,
+IO/clocks/effects and reconnect policy. Network stays14 sources/Core-only/no reverse dependency;
+implementation extends existing SnapshotStream.cpp, with no new module/dependency/C ABI/old-wire change.
+Full method/function reflection-codegen, request/reply, unreliable/rate/hosting/non-Linux/physical/
+production/full RPC and replication gates remain open.
+
+[RPC dispatch validation](../../Tests/Network/rpc-dispatch-validation.md) passed ✅1310 required executions at `4e29cfef` in
+[manual Action 47627490586](https://github.com/jimlee1972/Nexora/actions/runs/47627490586):1056 regular+254 focused, zero selected skips/failures/errors.
+All4nativeLinux compiled actual Clang-generated Boolean/UTF8 argument codecs into RPC consumers;
+shared actual compiler/header/reflection/source witnesses independently verified with the retained
+GeneratedText domain. Independent literal registry/schema identities,512 duplex typed-decoded/handled
+calls, multiple methods/directions/default ownership denial+same-input retry, explicit Take versus
+Commit/exact ACK, noalloc logical source caps/Take/registry-role-ownership-nested preflight, immutable
+copied registry/owning stamps across reset and zero emitted optional parameters passed. Constructor/
+Submit/Consume/Commit full allocation sweeps preserve source/registry/call/fences/charges/channel and
+exact retry;64 methods/1024 fields/names/options/typed-contract mismatch/same-schema fence, malformed
+nested identity/schema/type/count/order, exact125-byte minimum, retained logical TX byte charges
+post-fragmentation, ACK queue pressure/retry/ACK progress while call untaken and terminal identities
+passed. Host explicitly rejected malformed generated Boolean before simulated effects, confirming
+schema/shape dispatch does not substitute typed semantic validation. Separate compiled process matched
+768 independent Python registry-FNV/schema/nested PRSN/NRE1/NRC1/full parameter+ACK rows, four methods/
+two sender roles/full unsigned identities-target generations/large-empty-zero args/opaque and actual
+generated typed decode. Actual UDP/DTLS/two OS peers passed independent complete call/registry/method/
+target/parameter bytes and generated typed values, real owner denial+trusted retry/duplex50,000-byte-
+empty/application commit-reset-ready barriers/old epochs/owning/actual loss-pressure-MTU/private fresh
+stdin PSK. Ten ZIP/source/recipe/jobs/JUnit/logs/SDK/retained-new proofs and383 canonical hashes
+(188 inputs)/five controls independently checked in the [source-bound receipt](../../Tests/Hardening/rpc-dispatch-native-acceptance-2026-12-06.json). Network14
+Core-only/eight source-stripping/no-reverse graphs unchanged. Native Linux fixture scope; focused
+Windows/macOS separate. No local configure/compiler/codegen/native execution. Host owns auth/routing/
+rates/typed binding agreement/schema migration/current generation-ownership/effects/IO and fresh
+coordinated epochs on reconnect/dispatcher-registry replacement. No callbacks/workers/World writes;
+full method-function codegen/request-reply/unreliable-timeout/rate-hosting/non-Linux/physical/
+production/full RPC-replication remain open.
+
+## Generated typed RPC bindings
+
+The optional exact `rpc_registry` object in ReplicationCodegen bindings has a safe unique name
+ending in RpcRegistry, explicit binding_version1..uint32MAX and1..64 methods. Each method has a
+unique nonzero uint16 ID/safe nested name, selected event codec name, client_to_server/
+server_to_client/both direction and required boolean requires_ownership. Codec/static member/
+registry-name collisions, implicit callbacks/timeouts/unknown keys/invalid scalars/duplicate IDs
+and names refuse before publication. Sum of argument schema fields across methods is<=1024.
+Unopted normalized models/generated headers remain byte-for-byte unchanged.
+
+Each argument_contract is the first8 SHA-256 bytes interpreted little-endian(nonzero required)
+of canonical sorted compact ASCII JSON+newline: generator nexora-rpc-binding-v1, binding_version,
+relative header and the complete normalized selected codec including types, IDs, required/optional,
+policy, retired IDs and byte/integer/floating quantization options. Methods sharing one codec/version
+share its typed argument contract; dispatch registry separately fences method ID/direction/ownership.
+Version or typed options changes alter the contract even when generic Bytes schema hash is unchanged.
+This consistency identity is not authentication/cryptographic collision proof/automatic negotiation.
+The host agrees versions and coordinates fresh epochs on reconnect/registry replacement.
+
+Generated registry Methods() returns a borrowed immutable static sorted span until process teardown;
+first initialization may allocate/copy schemas and throw, with normal C++ static initialization retry.
+The dispatcher still copies/bounds these definitions. Each nested method exposes Id/Direction/
+RequiresOwnership/ArgumentContract/Codec and direct Matches/Prepare/Decode functions. After schema
+warmup, matching checks are allocation-free and compare the full descriptor/schema ID/version/hash.
+Prepare requires nonzero bound epoch/ID/valid target, matching method, then actual typed Codec::Encode;
+it stages owning RpcCall stamped with current stream epoch/registry and publishes by no-throw move.
+It does not queue, enforce call direction/ownership, execute effects, mutate stream/channel or ACK.
+Decode requires current epoch/registry/ID/method/valid target/equal argument Snapshot ID and matching
+method before actual typed Codec::Decode; typed semantic errors and exceptions preserve the previous
+output. Malformed identities refuse before decoding/allocation. Successful values own their data.
+
+The host explicitly Submits prepared calls, authenticates/routes peers and supplies current ownership
+to dispatcher Consume. It Takes a call, selects generated typed Decode, rechecks live target generation
+and ownership, applies or intentionally rejects once, then Commits/retries ACK without repeated effects.
+No callback/function-pointer serialization/World write/implicit IO/workers/automatic method discovery,
+request-reply/timeouts/persistence/durable exactly-once. Existing Network14 Core-only/eight stripping/
+no-reverse graphs/dependencies/C ABI/NRE1-PRSN-NRC1 unchanged. Generated output is not committed.
+
+[Generated RPC validation](../../Tests/Network/generated-rpc-validation.md) passed ✅1338 required executions at `b882d014` in
+[manual Action 47630951650](https://github.com/jimlee1972/Nexora/actions/runs/47630951650):1084 regular+254 focused, zero selected skips/failures/errors.
+All4nativeLinux actual Clang generated the registry/typed wrappers and codecs compiled into both
+consumers, including methods named RpcCall/std with fully qualified runtime/standard types; actual
+driver/version/bytes/hash/header/reflection/fixture/binding witnesses independently
+verified, shared compiler/reflection/fixture identities match retained GeneratedText. Four prior
+accepted generated headers reproduced byte-for-byte. Independent literal complete typed-contract/
+schema/registry references,512 duplex explicitly handled calls/generated Prepare-Decode/real channels/
+full nested wire/exact ACK/owner denial-trusted retry/owning noalloc Take/two event codecs/exact empty
+UTF8/old owning call refusal after fresh epoch passed. Full identity/descriptor noalloc refusals,
+source UTF8/capacity/canonical Boolean semantics, both actual allocation sweeps with different prior
+sentinel outputs/whole stream-channel unchanged/exact retry and no implicit queue/direction gate
+passed. Actual codegen64methods1024fields bounds/rejected65methods1088fields/exact manifest/scalars/
+unsafe collisions, independent canonical SHA-256 typed contracts/version-options migration beyond
+same Bytes schema, reordered methods-bindings-metadata/renamed source/determinism/atomic publication
+faults/bounded JSON passed. Separate compiled process matched768 independent Python complete typed-
+contract/FNV/schema/registry/nested PRSN/NRE1/NRC1/full parameter+ACK rows, multiple methods/two roles/
+full unsigned identities-target generations/large-empty-opaque and actual generated typed wrappers.
+Actual UDP/DTLS/two OS peers passed full independent owning call/registry-method-target-param/typed
+values, real ownership refusal+retry/duplex50,000-byte-empty/application commit-reset-ready barriers/
+old epochs/owning/actual ACK/loss-pressure-MTU/fresh private stdin PSK. Ten ZIP/source/recipe/jobs/
+JUnit/logs/SDK/retained-new proofs and389 canonical hashes(194 inputs)/five source controls verified
+in the [source-bound receipt](../../Tests/Hardening/generated-rpc-native-acceptance-2026-12-06.json). Network14 Core-only/eight stripping/no-reverse/dependencies/
+C ABI/NRE1-PRSN-NRC1 unchanged. No local configure/compiler/codegen/native execution. Native fixtures
+Linux only; focused Windows/macOS separate. Host explicitly owns auth/routing/current ownership-
+generation/effects/Commit/schema-version agreement/fresh coordinated epochs. No callback/implicit
+queue/effects/ACK. Full function AST/attribute discovery/automatic effect binding/request-reply/
+unreliable-timeout/rate hosting/non-Linux/physical/production/full RPC-replication remain open.

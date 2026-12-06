@@ -1,4 +1,7 @@
-# Delta native fixture follow-up (acceptance pending)
+# Delta native fixture follow-up (pre-native checkpoint)
+
+This note preserves the pre-native staging observations. Final source-qualified delivery
+status is recorded in the [Editor compiler-close evidence](../../Tools/Build/evidence/EditorWorkflow/Native-Compiler-Close-2026-12-04.md).
 
 Original source `dd15b952a10e85360bf957eb63a6c424bc0a185c`,
 [manual Build 47547600820](https://github.com/jimlee1972/Nexora/actions/runs/47547600820),
@@ -41,10 +44,23 @@ set, exact byte comparisons and process deadlines remain unchanged. The original
 retain the differing decoder output bytes, so this correction does not retrospectively prove
 the original failure cause. Windows native validation remains pending.
 
+## Additional exact process protocols (`nexora-6t0.4.14`)
+
+Integration review of main `589a6c28` found the same stream-mode contract in the newer
+SnapshotStream and EntityView fixtures. Their independent Python subprocess tests send raw
+binary controls/envelopes and compare exact LF replies. Windows `--emit-control`/
+`--consume-control` and `--emit`/`--decode` modes respectively now check binary stdin/stdout;
+ordinary model/limits modes are unchanged. All prior code tokens, allocation-failure controls,
+native assertions, Python byte oracles, malformed inputs and deadlines remain. Two formatter-only
+declaration wraps have no semantic change. These are two separately tracked process-stream
+corrections, additional to the two delta fixture repairs. No new native failure is asserted from
+this static finding; native acceptance remains pending.
+
 ## Delivery gate
 
-These two fixture repairs are separate from the eight existing C++ portability corrections.
-They require separately reviewed canonical source hashes in the cloud model guards. The prior
+The two delta fixture repairs and two additional process-stream corrections are tracked
+separately from the eight existing C++ portability corrections. Each category requires exact
+reviewed canonical source hashes in the cloud model guards. The prior
 [Linux delta acceptance](delta-packet-validation.md) keeps its original source and scope.
 Editor ED-WF-05/08/09, complete current-source native acceptance, document receipt audits,
 physical/attachment/native 2x checks and parent milestones remain open where not independently

@@ -27,7 +27,7 @@ def verify(root, cmake, directory, options, enabled):
     flag = 'ON' if enabled else 'OFF'
     assert f'NEXORA_ENABLE_NETWORK_RUNTIME_BRIDGE:BOOL={flag}\n' in (directory / 'CMakeCache.txt').read_text()
     if enabled:
-        assert name in by_name and own == ['CharacterPrediction.cpp']
+        assert name in by_name and sorted(own) == ['CharacterPrediction.cpp','ReplicatedWorld.cpp']
         target = json.loads((reply / by_name[name]['jsonFile']).read_text())
         expected = 'STATIC_LIBRARY' if '-DNEXORA_LINK_MODE=Monolithic' in options else 'SHARED_LIBRARY'
         assert target['type'] == expected
@@ -75,6 +75,7 @@ def main():
         for name, options, enabled in cases:
             verify(args.root.resolve(), args.cmake, Path(temp) / name, options, enabled)
     print('CHARACTER_AUTHORITY_PROFILES graphs=8 source_stripping=1 no_reverse_dependencies=1')
+    print('REPLICATED_TRANSFORM_WORLD_PROFILES graphs=8 bridge_sources=2 network_sources=14 stripping=1 no_reverse_dependencies=1')
     print('SNAPSHOT_STREAM_PROFILES graphs=8 sources=14 source_stripping=1 no_reverse_dependencies=1')
 
 
