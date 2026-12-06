@@ -54,7 +54,7 @@ def normalize(metadata,bindings):
             need(member not in members and type(field['type']) is str and len(field['type'])<=256,'invalid reflection field')
             members[member]=re.sub(r'\s+','',field['type'])
         records[name]=members
-    exact(bindings,('schema_version','header','codecs'))
+    exact(bindings,('schema_version','header','codecs'),('rpc_registry',))
     need(type(bindings['schema_version']) is int and bindings['schema_version']==1,'unsupported binding format')
     header=bindings['header']
     need(type(header) is str and len(header)<=256 and re.fullmatch(r'[A-Za-z0-9_./-]+',header) and not header.startswith('/') and all(part not in ('','.','..') for part in header.split('/')) and PurePosixPath(header).suffix in ('.h','.hpp'),'invalid relative include path')
@@ -103,7 +103,58 @@ def normalize(metadata,bindings):
         need(members==set(records[record]),'every reflected field needs an explicit binding')
         output.append(dict(name=name,type=record,cpp_type=cpp,schema_id=schema_id,version=version,kind=codec['kind'],fields=sorted(fields,key=lambda f:f['id']),reserved_field_ids=sorted(retired)))
         symbols.add(name);schema_ids.add(schema_id);bound_records.add(record)
-    return dict(schema_version=1,generator='nexora-replication-codegen-v1',header=header,codecs=sorted(output,key=lambda c:c['name']))
+    model=dict(schema_version=1,generator='nexora-replication-codegen-v1',header=header,codecs=sorted(output,key=lambda c:c['name']))
+    # Keep unopted models and emitted legacy headers byte-for-byte unchanged.
+    if 'rpc_registry' in bindings:
+        rpc=bindings['rpc_registry'];exact(rpc,('name','binding_version','methods'))
+        name=identifier(rpc['name']);need(name.endswith('RpcRegistry') and name not in symbols,'invalid RPC registry name')
+        version=integer(rpc['binding_version'],1,0xffffffff)
+        need(type(rpc['methods']) is list and 0<len(rpc['methods'])<=64,'unbounded RPC method count')
+        codecs={c['name']:c for c in model['codecs']};methods=[];ids=set();names=set();total_fields=0
+        for method in rpc['methods']:
+            exact(method,('name','id','codec','direction','requires_ownership'))
+            member=identifier(method['name']);identity=integer(method['id'],1,65535)
+            need(member not in ('Methods','BindingVersion','Codec','Id','Direction','RequiresOwnership','ArgumentContract','Matches','Prepare','Decode',name) and member not in symbols and member not in names and identity not in ids,'duplicate or reserved RPC method')
+            codec=method['codec'];need(type(codec) is str and codec in codecs and codecs[codec]['kind']=='event','RPC arguments require a selected event codec')
+            direction=method['direction'];need(type(direction) is str and direction in ('client_to_server','server_to_client','both'),'invalid RPC direction')
+            owner=boolean(method['requires_ownership'])
+            total_fields+=len(codecs[codec]['fields']);need(total_fields<=1024,'unbounded RPC registry fields')
+            # Bind the full typed codec contract, including byte/quantization semantics which
+            # the generic Bytes schema hash cannot express. This is a consistency fence.
+            descriptor=dict(generator='nexora-rpc-binding-v1',binding_version=version,header=header,codec=codecs[codec])
+            contract=int.from_bytes(hashlib.sha256(canonical(descriptor)).digest()[:8],'little')
+            need(contract!=0,'zero RPC argument contract; choose a new binding version')
+            methods.append(dict(name=member,id=identity,codec=codec,direction=direction,requires_ownership=owner,argument_contract=contract))
+            ids.add(identity);names.add(member)
+        model['rpc_registry']=dict(name=name,binding_version=version,methods=sorted(methods,key=lambda m:m['id']))
+    return model
+
+def emit_rpc(rpc):
+    directions={'client_to_server':'ClientToServer','server_to_client':'ServerToClient','both':'Both'}
+    lines=[f'struct {rpc["name"]} final {{',f'static constexpr ::std::uint32_t BindingVersion = {rpc["binding_version"]}U;']
+    for method in rpc['methods']:
+        lines += [f'struct {method["name"]} final {{',f'using Codec = {method["codec"]};',
+          f'static constexpr ::std::uint16_t Id = {method["id"]};',
+          f'static constexpr ::nexora::network::RpcDirection Direction = ::nexora::network::RpcDirection::{directions[method["direction"]]};',
+          f'static constexpr bool RequiresOwnership = {str(method["requires_ownership"]).lower()};',
+          f'static constexpr ::std::uint64_t ArgumentContract = {method["argument_contract"]}ULL;',
+          'static bool Matches(const ::nexora::network::RpcDispatchStream& stream) {',
+          'const auto* method=stream.FindMethod(Id);const auto& schema=Codec::Schema();',
+          'return method && method->direction==Direction && method->requires_ownership==RequiresOwnership && method->argument_contract==ArgumentContract && method->arguments.ID()==schema.ID() && method->arguments.Version()==schema.Version() && method->arguments.Hash()==schema.Hash();}',
+          'static ::nexora::network::GeneratedCodecResult Prepare(const ::nexora::network::RpcDispatchStream& stream, ::nexora::network::NetworkEntityID target, const Codec::Value& source, ::nexora::network::RpcCall& output) {',
+          'if(!stream.Epoch() || !source.id || !target.IsValid() || !Matches(stream)){return ::nexora::network::GeneratedCodecResult::InvalidValue;}',
+          '::nexora::network::Snapshot arguments;const auto result=Codec::Encode(source,arguments);if(result!=::nexora::network::GeneratedCodecResult::None){return result;}',
+          '::nexora::network::RpcCall staged{stream.Epoch(),source.id,stream.RegistryHash(),Id,target,::std::move(arguments)};',
+          'static_assert(::std::is_nothrow_move_assignable_v<::nexora::network::RpcCall>);output=::std::move(staged);return ::nexora::network::GeneratedCodecResult::None;}',
+          'static ::nexora::network::GeneratedCodecResult Decode(const ::nexora::network::RpcDispatchStream& stream, const ::nexora::network::RpcCall& source, Codec::Value& output) {',
+          'if(!stream.Epoch() || source.epoch!=stream.Epoch() || !source.id || source.registry!=stream.RegistryHash() || source.method!=Id || !source.target.IsValid() || source.arguments.id!=source.id || !Matches(stream)){return ::nexora::network::GeneratedCodecResult::InvalidSnapshot;}',
+          'return Codec::Decode(source.arguments,output);}', '};']
+    lines += [f'static ::std::span<const ::nexora::network::RpcMethod> Methods() {{',
+      f'static const ::std::array<::nexora::network::RpcMethod,{len(rpc["methods"])}> methods{{{{']
+    for method in rpc['methods']:
+        name=method['name'];lines.append('{'+f'{name}::Id,{name}::Direction,{name}::RequiresOwnership,{name}::ArgumentContract,{name}::Codec::Schema()'+'},')
+    lines += ['}};return methods;}','};']
+    return '\n'.join(lines)
 
 def i64(value):
     return 'std::numeric_limits<std::int64_t>::min()' if value==-(1<<63) else 'std::int64_t{'+str(value)+'}'
@@ -209,7 +260,10 @@ def emit_codec(codec,digest):
 def generate(metadata,bindings):
     model=normalize(metadata,bindings);digest=hashlib.sha256(canonical(model)).hexdigest()
     text='// Generated by nexora-replication-codegen-v1. Do not edit.\n#pragma once\n#include "Nexora/Network/GeneratedReplication.h"\n#include "'+model['header']+'"\nnamespace nexora::network::generated {\n'
+    if 'rpc_registry' in model:
+        text=text.replace('namespace nexora::network::generated {\n','#include "Nexora/Network/RpcDispatch.h"\nnamespace nexora::network::generated {\n')
     text+='\n'.join(emit_codec(codec,digest) for codec in model['codecs'])
+    if 'rpc_registry' in model:text+='\n'+emit_rpc(model['rpc_registry'])
     text+='\n} // namespace nexora::network::generated\n'
     encoded=text.encode('ascii');need(len(encoded)<=MAX_OUTPUT,'generated output exceeds bound')
     return encoded

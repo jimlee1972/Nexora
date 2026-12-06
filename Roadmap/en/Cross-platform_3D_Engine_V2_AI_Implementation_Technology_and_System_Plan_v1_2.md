@@ -3832,3 +3832,17 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > owns binding agreement/schema migration/auth/rates/current ownership-generation/effects/IO; full
 > method-function codegen/request-reply/unreliable-timeout/rate-hosting/non-Linux/physical/production/
 > full RPC-replication remain open.
+
+> **Generated typed RPC bindings — cloud acceptance pending:**
+> Optional explicit rpc_registry emits bounded sorted immutable method definitions and direct typed
+> Prepare/Decode over selected real Clang event codecs. Versioned complete normalized codec/header
+> SHA-256-truncated64 typed consistency contract covers semantic options beyond generic Bytes hash;
+> full descriptor/current epoch-registry-ID-target fences, owning staged strong outputs, no implicit
+> queue/effects/callback/ACK. Unopted generated headers unchanged; host owns auth/current generation-
+> ownership/effects/Commit/fresh coordinated epoch. [Validation](../../Tests/Network/generated-rpc-validation.md)
+> requires1338 executions(1084regular+254focused),389 canonical hashes/194 inputs/five controls:
+> all4Linux actual compiled registry/512duplex handled calls/768independent Python nestedwire+ACK/
+> manifest64methods1024fields/identity-semantic guards/allocations/version-options/determinism/four
+> legacy headers/atomic output/actual UDP-DTLS-twoOSpeers. No local configure/compiler/codegen/native
+> execution. Full method-function AST/attributes/requestreply/rate hosting/nonLinux/physical/production/
+> full RPC-replication open.
