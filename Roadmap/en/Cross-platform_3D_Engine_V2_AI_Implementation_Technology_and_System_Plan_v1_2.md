@@ -4105,3 +4105,14 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > codegen/native execution. Legacy signatures/layouts/typed core/Runtime writer/player/Animation math/
 > modules/C ABI unchanged. Nonroot/nonLinux adapter/physical/production/general graph-cook/GPU/full
 > V2-M8 and parent remain open.
+
+
+> **Hosted CPU animation Runtime — cloud acceptance pending:**
+> Existing focused Linux/Windows/macOS Modular/Monolithic jobs explicitly enable Gameplay
+> Simulation/AnimationIntegration and compile nine native producers.18model/independent-process
+> cases cover root rotation/warp/oriented owner/C0-C1 and paired transform retarget/authored-state
+> playback/transactional root World, adding108executions; expected1556(1194regular+362focused).
+> Existing52native/23offline-Metal proofs and regular Linux allocation sweeps stay required.
+> Exact proof maps/71domain source hashes/compiler identities/producer hashes must be verified;
+> no platform acceptance until [manual evidence](../../Tests/Runtime/cpu-platform-validation.md).
+> NonLinux allocation interception/physical/production/full V2-M8 and parent remain open.

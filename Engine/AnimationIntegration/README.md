@@ -965,3 +965,31 @@ World normalizes quaternion representation while zero/hold host bits and exact s
 Legacy signatures/public layouts/typed core/Runtime writer/player/Animation math/module graph/C ABI
 unchanged. Nonroot/nonLinux adapter/physical/production/general graph-cook/GPU/full V2-M8 and parent
 remain open.
+
+
+## Hosted CPU animation Runtime acceptance
+
+The existing manually initiated [focused Action](../../.github/workflows/gpu-skinning.yml)
+now explicitly enables Gameplay Simulation and AnimationIntegration in its Linux/Windows/macOS
+Modular/Monolithic profiles. Nine existing native producers run18model/process cases for root
+rotation, rotation warp, oriented character ownership, C0/C1 rotation retarget, paired transform
+retarget, authored/state oriented playback and transactional root World publication. Each process
+uses independent scalar graph/raw NPS1/matrix/motor/palette/World references. Model controls cover
+active interruption/additive history, streaming holds, zero transitions, actual collision and
+publication ownership; process scenarios retain their documented visual-blend limits.
+
+[CPU platform validation](../../Tests/Runtime/cpu-platform-validation.md) awaits manual cloud
+acceptance:108additional executions across six focused profiles,1556total(1194regular+362focused).
+All earlier52native/23offline-Metal cases and regular Linux limit/allocation sweeps remain required.
+Executable operator-new injection does not establish DLL/dylib allocation interception on other
+platforms, so these18cases do not certify non-Linux allocation faults. Exact proof maps,71domain
+source hashes, configured/actual C++ compiler identity and native producer hashes are retained.
+Portable publication constructs owning optional results before the final actor/World gate, then
+uses statically nothrow optional moves/frame assignment. Public API/layout/ownership/error guarantees
+remain unchanged; no local configure/compiler/native
+execution. Non-Linux fault injection, physical performance, production graph/cook/catalogs,
+nonroot World publication, GPU authority/full V2-M8 and broad parent acceptance remain open.
+
+Two unchanged asset-key hash bodies now live in always-built Runtime.cpp, so the existing
+GameWorld containers also link in a Windows Runtime DLL with Asset Pipeline stripped.
+The optional asset implementation remains stripped; no resource I/O or new dependency is added.
