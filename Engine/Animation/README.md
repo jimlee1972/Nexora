@@ -1059,3 +1059,25 @@ Windows DLL to link with Asset Pipeline OFF; no optional asset implementation/re
 No local configure/compiler/codegen/native execution. NonLinux allocation-fault interception,
 physical performance, production graph/cook/catalogs, nonroot World publication, GPU authority/
 full V2-M8 and broad parent remain open.
+
+
+## Monolithic CPU allocation fault acceptance
+
+The [manual CPU fault reference](../../.github/workflows/cpu-animation-faults.yml) statically links
+the existing nine producers with Animation/AnimationIntegration/Runtime on Linux, Windows and
+macOS. Its9existing limit cases require actual bad_alloc handling and full actor/orientation/
+graph/trigger/history/World rollback plus same-tick retry. StateWorld independently counts positive
+control TickOriented allocations and requires at least3final World-stage allocation failures after
+full graph preparation; global-new injection must actually reach the statically linked engines.
+Root ownership, size/quota/clock/unit/style/seek-rebind/late lifecycle refusals remain unchanged.
+
+[Monolithic fault validation](../../Tests/Runtime/cpu-fault-validation.md) awaits manual cloud
+acceptance:27new executions(9per host), expected1583=1194regular+362focused+27faults. The existing
+manual cloud GPU option also calls this CPU-only workflow; no push/PR/schedule build is introduced.
+All previous10jobs1556cases, Linux allocation sweeps and platform CPU model/process/GPU/offline
+Metal proofs stay required. Exact9reviewed limit proof maps/75domain435canonical source hashes,
+actual compiler metadata/probe/producer identities/registry/JUnit/logs must be independently checked.
+No Engine/native fixture/API/layout/math/module/dependency/warning/oracle changes or local native
+execution. This tests ordinary C++ global-new paths in Monolithic builds only; DLL/dylib allocator
+interception, arbitrary malloc/aligned/system allocations, physical/production/full V2-M8 and
+broad parent acceptance remain open.
