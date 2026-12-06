@@ -43,7 +43,7 @@ try:
     output,error=server.communicate(timeout=budget(30));assert server.returncode==0,error
     assert 'FANOUT_SERVER_OK fair_other=1 blocked=1 retry=1 complete=1' in output
     if a.shared_port:
-        assert 'FANOUT_ROUTER_OK port_count=1 peers2=1 explicit_pump=1 close_child=1 surviving_peer=1 parent_close=1' in output
+        assert 'FANOUT_ROUTER_OK port_count=1 peers2=1 explicit_pump=1 close_child=1 surviving_peer=1 parent_close=1 deferred_order=1' in output
     for slot,child in enumerate(clients):
         output,error=child.communicate(timeout=budget(10));assert child.returncode==0,error
         assert 'FANOUT_CLIENT_OK slot='+str(slot)+' views='+str(3 if slot==0 else 2) in output
@@ -54,4 +54,4 @@ except Exception:
         try:child.communicate(timeout=2)
         except Exception:pass
     raise
-print(('NETWORK_ENTITY_VIEW_FANOUT_ROUTED_NATIVE_PROCESS' if a.shared_port else 'NETWORK_ENTITY_VIEW_FANOUT_NATIVE_PROCESS')+' udp='+str(int(not a.secure))+' dtls='+str(int(a.secure))+' peers3=1 viewers2=1 round_robin=1 blocked_other=1 frozen_source=1 actual_ack=1 private_initial=1 quantized=1 sparse=1 loss=1 backpressure=1 mtu=1'+(' port_count=1 peers2=1 explicit_pump=1 close_child=1 surviving_peer=1 parent_close=1' if a.shared_port else ''))
+print(('NETWORK_ENTITY_VIEW_FANOUT_ROUTED_NATIVE_PROCESS' if a.shared_port else 'NETWORK_ENTITY_VIEW_FANOUT_NATIVE_PROCESS')+' udp='+str(int(not a.secure))+' dtls='+str(int(a.secure))+' peers3=1 viewers2=1 round_robin=1 blocked_other=1 frozen_source=1 actual_ack=1 private_initial=1 quantized=1 sparse=1 loss=1 backpressure=1 mtu=1'+(' port_count=1 peers2=1 explicit_pump=1 close_child=1 surviving_peer=1 parent_close=1 deferred_order=1' if a.shared_port else ''))

@@ -3647,3 +3647,7 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 >1100 expected executions(846 regular+254 focused),328 canonical hashes/126 domain inputs/five
 > controls. No new API/dependencies/wire; physical/production/full replication and automatic hosting
 > remain open. Host owns explicit admission/session/IO/clock/source/World publication.
+> Receive deferral also drains older completed owning messages before newly ready sources after
+> release; a deterministic actual loopback/RMC two-source regression retains complete value/order
+> oracles. The initial diagnostic Action47596927105 failed one original unshared UDP case; none of
+> that run is accepted as final evidence. Full current-source cloud validation remains pending.

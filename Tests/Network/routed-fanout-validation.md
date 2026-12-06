@@ -33,3 +33,9 @@ Host owns numeric endpoint admission, authentication/session lifetimes, IO/clock
 publication. Automatic listener/DTLS cookies/key/PKI/NAT/discovery/migration, large-world capture,
 global scheduling/reflection/codegen/reliable events/World hosting/physical/production/full replication
 remain open.
+
+The receive fixture drains older completed owning messages before applying newly ready messages
+when a release control overtakes not-yet-queued fragments. A deterministic actual loopback/RMC
+regression stages full source0, holds it, releases, then supplies source1 before a separate drain;
+both complete independent references and source order must pass. No sleep-based ordering assumption
+or weakened value oracle is used. This check precedes every native and process server sequence.

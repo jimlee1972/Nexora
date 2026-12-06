@@ -8214,3 +8214,6 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > [驗證](../../Tests/Network/routed-fanout-validation.md)待手動雲端證據；預期1100次執行（846一般＋254Focused）、
 >328個標準來源雜湊／126個此範圍輸入／五項控制。無新增API／相依／wire；實機／正式交付／完整複製
 > 及自動主機服務仍開放。主機負責明確准入／工作階段／IO／時鐘／來源與World發布。
+> 接收暫存先套用較舊已完成訊息再處理解除暫停後新來源；實際loopback／RMC雙來源確定性回歸
+> 保留完整內容與順序比對。初始診斷Action47596927105有一項原先非共埠UDP失敗，該次不作最終
+> 驗收證據；完整當前來源雲端驗證仍待執行。

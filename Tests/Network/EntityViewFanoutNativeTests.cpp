@@ -91,6 +91,17 @@ struct Link final {
       held.push_back(message);
       return true;
     }
+    FlushHeld();
+    return ApplyMessage(message);
+  }
+  void FlushHeld() {
+    if (!server && released && !held.empty()) {
+      for (const auto &message : held)
+        Require(ApplyMessage(message), "paused source application retry");
+      held.clear();
+    }
+  }
+  bool ApplyMessage(const ReliableMessage &message) {
     if (!server) {
       DeltaPacket decoded;
       Require(DecodeDeltaPacket(EntityViewSnapshotSchema(), message.bytes, decoded) ==
@@ -198,16 +209,14 @@ struct Link final {
         break;
       }
     }
+    // A release control can overtake fragments not yet queued by the sender's RMC.
+    // Apply previously completed owning messages before taking any newly completed one.
+    FlushHeld();
     while (auto next = channel.TakeReady()) {
       if (!Message(*next)) {
         pending = std::move(*next);
         return;
       }
-    }
-    if (!server && released && !held.empty()) {
-      for (const auto &message : held)
-        Require(Message(message), "paused source application retry");
-      held.clear();
     }
     if (!server && !ready_sent)
       ready_sent = Control(1);
@@ -362,9 +371,62 @@ void CloseParent(DatagramRouter &router, Link &second) {
 }
 void RouterProof() {
   std::cout << "FANOUT_ROUTER_OK port_count=1 peers2=1 explicit_pump=1 close_child=1 "
-               "surviving_peer=1 parent_close=1\n";
+               "surviving_peer=1 parent_close=1 deferred_order=1\n";
+}
+void DeferredReceiveOrder() {
+  auto transports = CreateLoopbackTransportPair();
+  // This check drives only the explicit connections/channels and Message, never Link::Step.
+  Link client(std::move(transports.client), nullptr, false, 0);
+  Connection server(*transports.server, {1, "entity-view-fanout-native"}, true);
+  Until(
+      [&] {
+        const auto now = Now();
+        server.Tick(now);
+        client.connection.Tick(now);
+      },
+      [&] {
+        return server.State() == ConnectionState::Connected &&
+               client.connection.State() == ConnectionState::Connected;
+      },
+      "deterministic deferred receive connection", 1000);
+  ReliableMessageChannel channel(server);
+  PeerEntityViewReplicationStream sender(channel, QuantizedSchema(), Rules(), 7,
+                                         FanoutPeerOptions());
+  auto receive = [&](unsigned index) {
+    const auto source = QuantizedSource(index, true);
+    Require(sender.Submit(source, Owners(source, index)).status == SnapshotSubmitResult::Accepted,
+            "actual unconfirmed source for deferred ordering");
+    std::optional<ReliableMessage> message;
+    Until(
+        [&] {
+          const auto now = Now();
+          server.Tick(now);
+          client.connection.Tick(now);
+          Require(channel.Advance(now) && client.channel.Advance(now), "deferred receive clocks");
+          channel.PumpSends();
+          Packet packet;
+          while (client.connection.Poll(packet)) {
+            const auto result = client.channel.Consume(packet);
+            Require(result == MessageConsumeResult::Accepted ||
+                        result == MessageConsumeResult::Complete ||
+                        result == MessageConsumeResult::Ignored,
+                    "actual deferred source fragments");
+          }
+          message = client.channel.TakeReady();
+        },
+        [&] { return bool(message); }, "actual owning deferred source", 1000);
+    return std::move(*message);
+  };
+  auto first = receive(0), second = receive(1);
+  Require(client.Message(first) && client.held.size() == 1 && client.views == 0,
+          "first complete source paused without decode or ACK");
+  client.released = true;
+  Require(client.Message(second) && client.held.empty() && client.views == 2 &&
+              client.owner.Current() == FanoutExpected(1, 0),
+          "old completed source precedes newly ready source after release");
 }
 void Native(bool secure, bool routed) {
+  DeferredReceiveOrder();
   std::array<std::unique_ptr<Link>, 2> sources, clients;
   auto router = routed ? SharedRouter() : nullptr;
   for (unsigned i = 0; i < 2; ++i) {
@@ -429,11 +491,12 @@ void Native(bool secure, bool routed) {
             << " actual_socket=1 viewers2=1 round_robin=1 blocked_other=1 frozen_source=1 "
                "actual_ack=1 private_initial=1 quantized=1 sparse=1 loss=1 backpressure=1 mtu=1";
   if (routed)
-    std::cout
-        << " port_count=1 peers2=1 explicit_pump=1 close_child=1 surviving_peer=1 parent_close=1";
+    std::cout << " port_count=1 peers2=1 explicit_pump=1 close_child=1 surviving_peer=1 "
+                 "parent_close=1 deferred_order=1";
   std::cout << '\n';
 }
 int ServerProcess(bool secure, bool routed) {
+  DeferredReceiveOrder();
   auto router = routed ? SharedRouter() : nullptr;
   std::array<std::unique_ptr<LossSocket>, 2> sockets;
   if (routed)
