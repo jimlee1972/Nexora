@@ -807,12 +807,23 @@ The existing synchronous path may allocate; no realtime/noalloc claim. Caller se
 required. New C++ clip/frame fields require consumers to rebuild; stable C ABI/NPS1/module graph,
 Foundation-only Animation math, bridge3 sources/eight stripping graphs remain unchanged.
 
-[Authored rotation validation](../../Tests/Runtime/authored-rotation-validation.md) awaits manual
-cloud acceptance:3new Linux client cases,1436required executions(1182regular+254focused),
-420canonical45domain hashes/five controls.2048actual compressed/separate selected-root motor/World
-replays with loop/nonloop endpoint/interruption/clones/hold/zero/marker/additive/collision/scale;
-source/unit/style/bootstrap/quota/motor guards and complete Bind/Tick allocation sweeps with whole
-state rollback/same-tick retry/fences.1024independent raw NPS1/matrix interpolation-cycle powers/
-event interval/full palettes/yaw translation/full actual scaled World scenarios9216observations.
-All prior proofs retained; headless graph only. No local configure/compiler/codegen/native execution.
-NonLinux oriented/physical/production/automatic graph-cook/GPU/full V2-M8 and parent remain open.
+[Authored rotation validation](../../Tests/Runtime/authored-rotation-validation.md) passed ✅1436 required executions at `9e526538` in
+[manual Action 47662719009](https://github.com/jimlee1972/Nexora/actions/runs/47662719009):1182regular+254focused, zero selected skips/failures/errors.
+Both Linux clients passed3new cases:2048actual compressed/separate source character/motor/World
+replays covering selected incoming interval/loop composition/nonloop endpoint once/interruption/
+clones/hold/zero/no catch-up/root stripping/marker entry/additive/collision/scales/seek fences.
+Limits passed source admission/4096frame boundary/unit preflight/style epoch/bootstrap, complete
+Bind and transition Tick allocation sweeps/whole-state history-event-orientation rollback/same-tick
+retry, event quota/motor overflow/reset-rebind fences/moves.1024compiled producer scenarios9216
+observations matched independent matrix interpolation/integer powers with nonidentity clip origin,
+raw NPS1 root-child TRS/separate noncommuting source/selected switch-restart-loop-clamp/event interval
+enumeration/explicit yaw translation/actual motor/full CPU palettes/full scaled actual World.
+No production quaternion products imported. All old proofs/Animation9Foundation-only sources/
+bridge3/eight stripping graphs retained; headless graph only. Ten ZIP/source/recipes/jobs/JUnit/
+logs/SDK/new-retained exact proofs/shared compiler identities/420canonical45domain hashes/five
+source controls verified in [receipt](../../Tests/Hardening/authored-rotation-native-acceptance-2026-12-06.json). No local configure/compiler/codegen/native
+execution. Catalog sources are immutable/shared; Tick stages mutable owner/actor/quaternion/events/
+palettes/layers before no-throw publication and may allocate. Actual world orientation is host-owned,
+translation yaw remains explicit and independent, World publication separate. C++ clip/frame
+consumers rebuild; stable C ABI/NPS1/Animation math/module graph unchanged. NonLinux oriented/
+physical/production/automatic graph-cook/GPU/full V2-M8 and parent remain open.
