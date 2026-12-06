@@ -1,6 +1,6 @@
 # Owning asynchronous self-play orchestration validation
 
-Status: implementation pending authorized manual cloud acceptance. No local configure/compiler/
+✅ Status: selected Linux orchestration accepted in authorized manual cloud acceptance. No local configure/compiler/
 build/CTest or model generation is run. Physical acceptance is deferred; full V2-M7 remains open.
 
 The Core-only coordinator owns separate policy/environment adapters and budgets registered worlds,
@@ -35,9 +35,24 @@ Four new cases are required in every Linux client/headless Modular/Monolithic re
 profiles with the retained Core-only/headless/optional-inference graph checks. The configuration test
 and real fixture generation run only in the manual Action.
 
-The planned13 selected jobs cover1690 cases:1256 regular (415 client+213 headless per link mode),
+The13 successful selected jobs cover1690 cases:1256 regular (415 client+213 headless per link mode),
 398 retained focused and36 retained Monolithic fault cases. New cases execute only in four Linux
 regular profiles; other hosts/GPU/offline Metal/fault scopes retain their prior evidence boundaries.
 All previous cases/proofs remain required. A source-bound receipt and four frozen read-only original-
 job/registry/raw-log audits gate accepted documentation. No production/distributed trainer, simulation
 rollback, arbitrary provider resource/deadline, physical/non-Linux new API or full-milestone claim.
+
+## Source-bound acceptance
+
+Selected Linux orchestration acceptance passed ✅ at `b815ea8a57e7b9cd37bc390b775b31b3084d667f` in manual
+[run 47715332710](https://github.com/jimlee1972/Nexora/actions/runs/47715332710):1,690 required executions
+(1,256 regular +398 retained focused +36 retained Monolithic faults),13 selected successful jobs.
+All13 ZIP/source/recipe/JUnit/registry/raw-log/SDK/compiler identities and old/new proofs were
+independently verified. The [receipt](../../Tests/Hardening/self-play-orchestration-native-acceptance-2026-12-06.json) retains464 canonical source hashes,28 domain inputs
+and five controls, plus the prior environment-job receipt by exact hash. The four new cases passed
+in all four Linux regular profiles. Retained other host/GPU/offline Metal/fault scopes are separate.
+Physical/non-Linux new API/production/distributed training/full V2-M7 remain open.
+
+Four frozen read-only audit groups verify the original successful source/run/jobs, exact required
+registries and raw-log SHA256 digests before documentation merging. They do not rebuild or broaden
+the original native scope.

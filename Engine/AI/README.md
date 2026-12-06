@@ -554,7 +554,14 @@ Stats and continue at a later tick. There is no whole-tick rollback or same-tick
 Admission allocation failure separately preserves ID/registration state. User callbacks retain their
 trusted-resource/exception contracts; cancellation cannot undo a simulation or force native return.
 
-Compiled/native acceptance is pending for this source. See
-[validation and planned evidence](../../Tests/AI/self-play-orchestration-validation.md).
+Selected Linux orchestration acceptance passed ✅ at `b815ea8a57e7b9cd37bc390b775b31b3084d667f` in manual
+[run 47715332710](https://github.com/jimlee1972/Nexora/actions/runs/47715332710):1,690 required executions
+(1,256 regular +398 retained focused +36 retained Monolithic faults),13 selected successful jobs.
+All13 ZIP/source/recipe/JUnit/registry/raw-log/SDK/compiler identities and old/new proofs were
+independently verified. The [receipt](../../Tests/Hardening/self-play-orchestration-native-acceptance-2026-12-06.json) retains464 canonical source hashes,28 domain inputs
+and five controls, plus the prior environment-job receipt by exact hash. The four new cases passed
+in all four Linux regular profiles. Retained other host/GPU/offline Metal/fault scopes are separate.
+Physical/non-Linux new API/production/distributed training/full V2-M7 remain open. See
+[validation and accepted evidence](../../Tests/AI/self-play-orchestration-validation.md).
 AI remains Core-only; inference is optional host/test integration. Physical/non-Linux new API,
 production deployment, distributed training and full V2-M7 remain open.
