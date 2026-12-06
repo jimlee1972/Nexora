@@ -7,6 +7,7 @@
 #include "Nexora/Network/RpcFanout.h"
 #include <algorithm>
 #include <array>
+#include <limits>
 #include <stdexcept>
 #include <type_traits>
 #include <utility>
@@ -1212,25 +1213,118 @@ bool RpcArgumentBytes(const ReplicationSchema &schema, std::span<const std::byte
   return true;
 }
 } // namespace
+namespace {
+std::vector<RpcAdmissionRule> CheckedRpcAdmissionRules(std::span<const RpcMethod> methods,
+                                                       std::span<const RpcAdmissionRule> rules) {
+  if (rules.size() > 65)
+    throw std::invalid_argument("unbounded RPC admission rules");
+  if (rules.empty())
+    return {};
+  for (std::size_t n = 0; n < rules.size(); ++n) {
+    const auto &rule = rules[n];
+    if (!rule.calls.per_second || rule.calls.per_second > 65535 || !rule.calls.burst ||
+        rule.calls.burst > 65535 || !rule.bytes.per_second || rule.bytes.per_second > 4194304 ||
+        rule.bytes.burst < 125 || rule.bytes.burst > 4194304)
+      throw std::invalid_argument("invalid RPC admission rate");
+    if (rule.method && std::none_of(methods.begin(), methods.end(),
+                                    [&](const auto &method) { return method.id == rule.method; }))
+      throw std::invalid_argument("unregistered RPC admission method");
+    for (std::size_t prior = 0; prior < n; ++prior)
+      if (rules[prior].method == rule.method)
+        throw std::invalid_argument("duplicate RPC admission scope");
+  }
+  std::vector<RpcAdmissionRule> owned(rules.begin(), rules.end());
+  std::sort(owned.begin(), owned.end(),
+            [](const auto &a, const auto &b) { return a.method < b.method; });
+  return owned;
+}
+void RpcRefill(RpcAdmissionRate rate, std::uint32_t &credits, std::uint16_t &fraction,
+               std::uint64_t elapsed) noexcept {
+  if (credits == rate.burst) {
+    fraction = 0;
+    return;
+  }
+  const auto debt = (std::uint64_t{rate.burst} - credits) * 1000 - fraction;
+  const auto needed = (debt + rate.per_second - 1) / rate.per_second;
+  if (elapsed >= needed) {
+    credits = rate.burst;
+    fraction = 0;
+    return;
+  }
+  // elapsed<ceil(debt/rate), so this product+fraction is below missing*1000<=4194304000.
+  const auto scaled = elapsed * rate.per_second + fraction;
+  credits += static_cast<std::uint32_t>(scaled / 1000);
+  fraction = static_cast<std::uint16_t>(scaled % 1000);
+}
+std::uint64_t RpcSaturatingAdd(std::uint64_t value, std::uint64_t increment) noexcept {
+  const auto maximum = std::numeric_limits<std::uint64_t>::max();
+  return increment > maximum - value ? maximum : value + increment;
+}
+} // namespace
 struct RpcDispatchStream::Implementation final {
   ReliableMessageChannel &channel;
   const RpcRole role;
   const RpcOptions options;
   const std::vector<RpcMethod> methods;
   const std::uint64_t registry;
+  const std::vector<RpcAdmissionRule> rules;
+  std::array<RpcAdmissionState, 65> admission{};
+  std::uint64_t admission_clock{};
   ReliableEntityEventStream events;
   std::optional<RpcCall> call;
-  Implementation(ReliableMessageChannel &c, RpcRole r, RpcOptions o, std::vector<RpcMethod> m)
+  Implementation(ReliableMessageChannel &c, RpcRole r, RpcOptions o, std::vector<RpcMethod> m,
+                 std::vector<RpcAdmissionRule> rates)
       : channel(c), role(r), options(o), methods(std::move(m)),
-        registry(RpcRegistryHash(methods, o)),
+        registry(RpcRegistryHash(methods, o)), rules(std::move(rates)),
         events(c, RpcEnvelopeSchema(),
-               {o.maximum_wire_bytes, 3, o.maximum_pending_calls, o.maximum_pending_bytes}) {}
+               {o.maximum_wire_bytes, 3, o.maximum_pending_calls, o.maximum_pending_bytes}) {
+    ResetAdmission();
+  }
+  std::size_t RuleIndex(std::uint16_t method) const noexcept {
+    const auto found =
+        std::lower_bound(rules.begin(), rules.end(), method,
+                         [](const auto &rule, auto value) { return rule.method < value; });
+    return found != rules.end() && found->method == method
+               ? static_cast<std::size_t>(found - rules.begin())
+               : rules.size();
+  }
+  void ResetAdmission() noexcept {
+    admission_clock = 0;
+    for (std::size_t n = 0; n < rules.size(); ++n)
+      admission[n] = {rules[n].method, rules[n].calls.burst, rules[n].bytes.burst, 0, 0, 0, 0};
+  }
+  bool CanAdmit(std::uint16_t method, std::size_t bytes) const noexcept {
+    for (const auto scope : {std::uint16_t{0}, method}) {
+      const auto n = RuleIndex(scope);
+      if (n < rules.size() && (!admission[n].call_credits || admission[n].byte_credits < bytes))
+        return false;
+    }
+    return true;
+  }
+  void Debit(std::uint16_t method, std::size_t bytes) noexcept {
+    for (const auto scope : {std::uint16_t{0}, method}) {
+      const auto n = RuleIndex(scope);
+      if (n == rules.size())
+        continue;
+      auto &state = admission[n];
+      --state.call_credits;
+      state.byte_credits -= static_cast<std::uint32_t>(bytes);
+      state.admitted_calls = RpcSaturatingAdd(state.admitted_calls, 1);
+      state.admitted_bytes = RpcSaturatingAdd(state.admitted_bytes, bytes);
+    }
+  }
 };
 RpcDispatchStream::RpcDispatchStream(ReliableMessageChannel &channel, RpcRole role,
-                                     std::span<const RpcMethod> methods, RpcOptions options) {
+                                     std::span<const RpcMethod> methods, RpcOptions options)
+    : RpcDispatchStream(channel, role, methods, options, {}) {}
+RpcDispatchStream::RpcDispatchStream(ReliableMessageChannel &channel, RpcRole role,
+                                     std::span<const RpcMethod> methods, RpcOptions options,
+                                     std::span<const RpcAdmissionRule> rules) {
   const auto checked = CheckedRpcOptions(channel, role, options);
   auto owned = CheckedRpcMethods(methods, checked.maximum_argument_fields);
-  implementation_ = std::make_unique<Implementation>(channel, role, checked, std::move(owned));
+  auto rates = CheckedRpcAdmissionRules(owned, rules);
+  implementation_ =
+      std::make_unique<Implementation>(channel, role, checked, std::move(owned), std::move(rates));
 }
 RpcDispatchStream::~RpcDispatchStream() = default;
 RpcSubmitResult RpcDispatchStream::Submit(const RpcCall &call) {
@@ -1308,6 +1402,8 @@ RpcConsumeResult RpcDispatchStream::Consume(const ReliableMessage &message, bool
     return RpcConsumeResult::OwnershipDenied;
   if (!RpcArgumentBytes(method->arguments, envelope.arguments, id, s.options))
     return RpcConsumeResult::ArgumentsRejected;
+  if (!s.CanAdmit(envelope.method, bytes.size()))
+    return RpcConsumeResult::RateLimited;
   Snapshot arguments;
   if (DecodeSnapshot(method->arguments, envelope.arguments, arguments) != SnapshotError::None ||
       arguments.id != id)
@@ -1322,6 +1418,7 @@ RpcConsumeResult RpcDispatchStream::Consume(const ReliableMessage &message, bool
                 std::is_nothrow_assignable_v<std::optional<RpcCall> &, RpcCall &&>);
   (void)s.events.TakeEvent();
   s.call = std::move(staged);
+  s.Debit(envelope.method, bytes.size());
   return RpcConsumeResult::CallReady;
 }
 std::optional<RpcCall> RpcDispatchStream::TakeCall() noexcept {
@@ -1343,7 +1440,35 @@ bool RpcDispatchStream::Reset(std::uint64_t epoch) noexcept {
   if (!s.events.Reset(epoch))
     return false;
   s.call.reset();
+  s.ResetAdmission();
   return true;
+}
+bool RpcDispatchStream::AdvanceAdmissionClock(std::uint64_t milliseconds) noexcept {
+  auto &s = *implementation_;
+  if (milliseconds < s.admission_clock)
+    return false;
+  const auto elapsed = milliseconds - s.admission_clock;
+  if (!elapsed)
+    return true;
+  for (std::size_t n = 0; n < s.rules.size(); ++n) {
+    auto &state = s.admission[n];
+    RpcRefill(s.rules[n].calls, state.call_credits, state.call_fraction, elapsed);
+    RpcRefill(s.rules[n].bytes, state.byte_credits, state.byte_fraction, elapsed);
+  }
+  s.admission_clock = milliseconds;
+  return true;
+}
+std::uint64_t RpcDispatchStream::AdmissionClock() const noexcept {
+  return implementation_->admission_clock;
+}
+std::span<const RpcAdmissionRule> RpcDispatchStream::AdmissionRules() const noexcept {
+  return implementation_->rules;
+}
+std::optional<RpcAdmissionState>
+RpcDispatchStream::AdmissionState(std::uint16_t method) const noexcept {
+  const auto &s = *implementation_;
+  const auto index = s.RuleIndex(method);
+  return index == s.rules.size() ? std::nullopt : std::optional{s.admission[index]};
 }
 RpcRole RpcDispatchStream::Role() const noexcept { return implementation_->role; }
 std::uint64_t RpcDispatchStream::RegistryHash() const noexcept { return implementation_->registry; }

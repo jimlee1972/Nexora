@@ -1712,3 +1712,49 @@ native execution. Native fixtures Linux only; focused Windows/macOS separate. Ho
 current target-generation-ownership/typed handling/effects/Commit/epochs/lifetimes/IO. No implicit
 callbacks/IO/effects/ACK or cross-peer transaction. Full global hosting/function AST/attributes/
 requestreply/nonLinux/physical/production/full RPC-replication and parent remain open.
+
+## Caller-clock RPC receive admission
+
+RpcDispatchStream retains its old four-argument constructor symbol and unlimited default. An
+additive five-argument constructor copies/sorts immutable RpcAdmissionRule entries: method0 is
+this peer's aggregate, nonzero scopes must be registered methods; absent scopes are unlimited.
+At most65 unique scopes(aggregate+64methods), calls per_second/burst1..65535, bytes per_second
+1..4194304/burst125..4194304. Preflight all bounds/scopes/duplicates before rule copy. Local
+policy is excluded from the existing registry hash; C ABI, NRE1/PRSN/NRC1, generated bindings,
+old enum values, Network14 Core-only/eight source-stripping/no-reverse graphs remain unchanged.
+
+New RateLimited is appended to RpcConsumeResult. Canonical outer identity/registry/method/role/
+trusted ownership/nested schema preflight precedes a nonallocating aggregate+method eligibility
+check, before decoded allocation. Charge one call and the full complete NRE1 message bytes to
+both applicable scopes once, only after the existing reliable event receive succeeds. Refusal
+or allocation failure changes no admission clock/credits/fractions/counters, stream/channel or
+caller-owned input. ACKs, stale calls and pending-commit handling keep existing behavior without
+quota accounting. Caller retains the same complete rate-limited message for ordered retry; do
+not discard it or block control ACK draining behind it. A message larger than a configured byte
+burst never becomes eligible; host chooses an explicit rejection/disconnection/reset policy.
+
+AdvanceAdmissionClock(milliseconds) is explicit, monotonic, noexcept and allocation-free: backward
+returns false unchanged, equal is a no-op; it reads no system clock and never advances channel/
+transport IO. Integer thousandths retain fractional credit; clipping a full bucket drops excess.
+Saturation precedes multiplication to handle uint64 MAX elapsed without overflow or floating point.
+AdmissionRules is immutable borrowed storage for the stream lifetime; AdmissionState is an owning
+optional scalar snapshot with remaining whole/fractional credit and saturating epoch-local admitted
+call/byte counters. Serialize stream/clock/input access. Successful strictly newer channel-first
+Reset refills bursts and clears fractions/clock/counters; failed Reset preserves all state.
+
+Admission is not typed application acceptance. Host still TakeCall, decodes generated parameters,
+checks live target generation/ownership, applies or intentionally rejects effects once, then Commit;
+ACK pressure retries Commit without replaying effects. Typed rejection after admission consumes
+credit; no refund. No callbacks, automatic IO/workers, authentication, global listener/transport
+policing or request/reply behavior is added.
+
+[Receive admission validation](../../Tests/Network/rpc-admission-validation.md) awaits manual cloud
+acceptance: seven new cases/all4nativeLinux;1394 executions(1140regular+254focused),401 canonical
+hashes/206 domain inputs/five controls.512 actual generated typed calls,65 scopes/limit-fraction-
+ceil-MAX boundaries/noalloc refusals/strong constructor-receive allocation sweeps/ACK progress,
+768 independent rational-token scenarios/2304 full wire-ACK observations, real UDP-DTLS duplex/
+two OS peers/large-empty arguments/epoch2/caller-clock same-input retry/default owner denial/loss/
+pressure/MTU/private stdin PSKs. Existing shared actual Clang/compiler-header-reflection identity
+and SDK proofs retained. No local configure/compiler/codegen/native execution. Native fixture scope
+Linux; focused Windows/macOS are separate. Full global hosting/function AST/attributes/requestreply/
+nonLinux/physical/production/full RPC-replication and parent remain open.

@@ -3886,3 +3886,18 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > unchanged. No local configure/compiler/codegen/native execution; native fixtures Linux only,
 > focused Windows/macOS separate. Full global hosting/function AST/attributes/requestreply/nonLinux/
 > physical/production/full RPC-replication and parent remain open.
+
+> **Caller-clock RPC receive admission — cloud acceptance pending:**
+> Additive copied immutable aggregate/method call-byte rules(65scopes); old constructor unlimited,
+> registry/wire/old enums unchanged. Full preflight then noalloc RateLimited; charge once only after
+> successful reliable receive, never on refusal/exception/ACK/stale; host retains complete input for
+> ordered retry and drains ACKs. Explicit monotonic millisecond clock/integer fractional refill/
+> overflow-safe MAX saturation; owning state and newer-epoch refill/reset. Typed host rejection
+> remains charged; no implicit effects/auth/Commit/IO/workers. Network14 Core-only/eight graphs.
+> [Validation](../../Tests/Network/rpc-admission-validation.md) requires1394 executions(1140regular+
+> 254focused),401 canonical hashes/206 inputs/five controls:512actual typed calls,65scopes/fraction-
+> byte-ceil/MAX/noalloc/constructor-receive allocation sweeps/ACK progress,768independent rational
+> scenarios/2304 full PRSN-NRE1-NRC1 observations, actual UDP-DTLS/two OS peers/duplex large-empty/
+> epoch2/caller-clock/same-input retry/default owner denial/loss-pressure-MTU/private PSKs. Shared
+> actual Clang and SDK proofs retained. No local configure/compiler/codegen/native execution.
+> Full global hosting/functionAST/requestreply/nonLinux/physical/production/full RPC remain open.
