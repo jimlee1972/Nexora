@@ -3660,14 +3660,19 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 執行；案例僅Linux，Windows macOS Focused分開。完整全域Hosting／函式AST標記／請求回覆／非Linux
 > ／實機／正式環境／完整RPC複製與父任務仍開放。
 
-> **呼叫端時鐘RPC接收額度 — 待雲端驗收：**
-> 新增複製且不可變的總量／各方法呼叫與位元組額度，最多65範圍；舊建構子維持無額度限制，登錄雜湊／
-> 線路／舊列舉值不變。完整預檢後無配置RateLimited，僅可靠接收成功後扣一次，拒絕配置失敗ACK及舊
-> 呼叫均不扣；主機保留完整輸入依序重試且持續處理ACK。明確遞增毫秒時鐘／整數小數補充／MAX防溢位
-> ／自有狀態快照／新Epoch補滿重設；型別處理拒絕仍扣額度，無隱含效果認證Commit或IO工作執行緒。
-> Network14個Core-only來源與八剝除相依圖不變。[驗證](../../Tests/Network/rpc-admission-validation.md)
-> 須1394次（1140一般＋254Focused）、401標準雜湊／206輸入／五控制：512次真實型別呼叫、65範圍／小數
-> 與位元組邊界／MAX／無配置拒絕／建構接收配置失敗回滾／ACK前進、768組獨立有理數額度模型與2304筆
-> 完整PRSN-NRE1-NRC1封包ACK，實際UDP-DTLS兩OS程序雙向大型空參數／Epoch2／呼叫端時鐘原樣重試／
-> 預設擁有權拒絕／遺失壓力MTU私有PSK。保留實際Clang與SDK證據；無本機Configure編譯Codegen原生
-> 執行。完整全域Hosting／函式AST／請求回覆／非Linux／實機／正式環境／完整RPC仍開放。
+> **✅ 呼叫端時鐘RPC接收額度 — 四組Linux已驗收：**
+> 複製不可變總量／各方法呼叫位元組額度最多65範圍，舊建構子無限制／登錄線路舊列舉不變；完整預檢
+> 後無配置RateLimited，僅可靠接收成功扣一次，拒絕例外ACK舊呼叫不扣。呼叫端遞增毫秒時鐘／整數
+> 小數／MAX防溢位／自有狀態／新Epoch重設；主機保留完整輸入依序重試且持續處理ACK，型別拒絕仍扣。
+> 無隱含IO執行緒認證效果Commit。[驗證](../../Tests/Network/rpc-admission-validation.md)於
+> `02294af7` [手動Action 47639369254](https://github.com/jimlee1972/Nexora/actions/runs/47639369254)通過1394次必要執行（1140一般＋254Focused），零必要
+> 跳過失敗錯誤。512次真實產生型別呼叫／完整封包精確範圍扣款／擁有權原樣重試／舊呼叫ACK不扣／
+> 明確Commit／MAX與Epoch、65範圍上下界／333-334ms小數／位元組邊界／未列方法／額度耗盡且持有
+> 呼叫時雙向ACK／型別拒絕仍扣／預檢優先／兩項配置失敗完整狀態重試通過。768組獨立Python有理數
+> 額度模型2304筆精確狀態時鐘整數小數計數待確認義務／FNV Registry及PRSN-NRE1-NRC1封包實際ACK，
+> 實際編譯Channel型別處理吻合，含倒退相同MAX與永久超額。實際UDP DTLS兩OS程序／雙向50000空
+> 參數／主機Commit釋放障壁／Epoch2／預設擁有權拒絕可信原樣重試／呼叫端時鐘／遺失壓力MTU私有
+> PSK／有界完整Data暫存且ACK獨立前進通過。十ZIP來源Recipe工作JUnit日誌SDK共享實際Clang全部
+> 新舊證據與401標準雜湊（206輸入）五控制於[收據](../../Tests/Hardening/rpc-admission-native-acceptance-2026-12-06.json)獨立核實；Network14個Core-only來源
+> 八剝除無反向相依C ABI Codegen身分不變。無本機Configure編譯Codegen原生執行；原生案例限Linux，
+> Windows macOS Focused另列。完整全域Hosting函式AST請求回覆非Linux實機正式環境完整RPC與父任務仍開放。
