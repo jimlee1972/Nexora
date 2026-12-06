@@ -8472,3 +8472,16 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > SDK全部新舊精確證據共享編譯器身分與412標準雜湊（37輸入）五來源控制於[收據](../../Tests/Hardening/oriented-character-native-acceptance-2026-12-06.json)核實。
 > 無本機Configure編譯Codegen原生執行，無新SDK模組相依C ABI NPS1；旋轉Retarget／SE3角向物理／
 > 正式Graph Cook GPU非Linux實機正式環境完整V2-M8與父任務仍開放。
+
+
+> **旋轉目標播放中更新 — 待雲端驗收：**
+> 明確RootRotationWarp Retarget從實際世界朝向重設剩餘視窗，保留自有來源與原截止時間；最短左修正
+> 不立即跳轉、同時鐘最新目標、無配置Noexcept拒絕保留完整綁定、較早取樣退役／Bind恢復來源時域。
+> OrientedCharacterRuntime RetargetRotation驗證目前Unit朝向，保留Actor平移姿態歷史Tick時鐘World；
+> Hold凍結時間接受最新目標不追補，Seek重綁Fence保留。僅C0朝向連續，新修正角速度從零開始；主機
+> 掌管速度限制頻率Anchor，平移旋轉更新與World發佈為獨立交易。[驗證](../../Tests/Runtime/rotation-retarget-validation.md)
+> 待1418次必要執行（1164一般＋254Focused）、414標準39領域雜湊五控制；2048實際壓縮角色回放、
+> 無配置4096Keys百萬循環界限完整狀態回滾、1024獨立矩陣原始NPS1完整Palette Motor含Scale World
+> 參考共7168觀測。保留Animation9來源Foundation-only／Bridge3／八剝除圖與全部既有證據；無本機
+> Configure編譯Codegen原生執行。角速度連續SE3角向物理Graph Cook GPU非Linux實機正式環境完整
+> V2-M8與父任務仍開放。

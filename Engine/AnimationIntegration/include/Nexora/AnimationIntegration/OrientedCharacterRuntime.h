@@ -31,6 +31,10 @@ public:
   // the host owns teleport/seek placement and correspondence to the frozen world anchors.
   bool Seek(double clip_seconds);
   bool RetargetTranslation(const runtime::CharacterState &, runtime::SimulationVector world_target);
+  // Explicitly replace the rotation target at Time(), using the host's actual unit orientation.
+  // Preserves deadline, tick/pose/translation/actor state; earlier seeks are retired. No allocation
+  // or immediate orientation mutation. Added angular correction restarts from zero velocity.
+  bool RetargetRotation(math::Quaternion world_orientation, math::Quaternion world_target) noexcept;
   bool BeginTransition(std::span<const JointPose> target,
                        std::span<const JointPose> previous_target, double duration);
   // Unit finite world orientation (norm within1e-5). Stage rotation/stripped target before the

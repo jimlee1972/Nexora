@@ -220,6 +220,10 @@ bool OrientedCharacterRuntime::RetargetTranslation(const runtime::CharacterState
                                                    runtime::SimulationVector target) {
   return owner_.Retarget(state, target);
 }
+bool OrientedCharacterRuntime::RetargetRotation(math::Quaternion orientation,
+                                                math::Quaternion target) noexcept {
+  return OrientedUnit(orientation, true) && rotation_.Retarget(Time(), orientation, target);
+}
 bool OrientedCharacterRuntime::BeginTransition(std::span<const JointPose> target,
                                                std::span<const JointPose> previous_target,
                                                double duration) {

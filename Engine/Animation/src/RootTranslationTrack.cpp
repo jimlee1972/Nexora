@@ -307,15 +307,18 @@ std::optional<RootQuaternion> WarpOrientation(math::Quaternion value) noexcept {
     return std::nullopt;
   return RotationUnit(q);
 }
-} // namespace
-bool RootRotationWarp::Bind(const RootRotationTrack &source, double begin, double end, bool looping,
-                            math::Quaternion world_start, math::Quaternion world_target) {
-  if (!std::isfinite(begin) || !std::isfinite(end) || begin < 0 || end <= begin)
-    return false;
+struct WarpRotationCorrection final {
+  std::array<double, 3> axis;
+  double angle;
+};
+std::optional<WarpRotationCorrection> RotationCorrection(const RootRotationTrack &source,
+                                                         double begin, double end, bool looping,
+                                                         math::Quaternion world_start,
+                                                         math::Quaternion world_target) noexcept {
   const auto start = WarpOrientation(world_start), target = WarpOrientation(world_target);
   const auto a = source.Delta(0, begin, looping), b = source.Delta(0, end, looping);
   if (!start || !target || !a || !b)
-    return false;
+    return std::nullopt;
   // W(t)=world_start*inverse(A(begin))*P(t), P(t)=correction(t)*A(t).
   // A left correction is essential: after the window it cancels from local interval deltas.
   auto correction = RotationProduct(
@@ -336,13 +339,41 @@ bool RootRotationWarp::Bind(const RootRotationTrack &source, double begin, doubl
   if (sine > 0)
     for (unsigned n = 0; n < 3; ++n)
       axis[n] = correction[n] / sine;
+  return WarpRotationCorrection{axis, angle};
+}
+} // namespace
+bool RootRotationWarp::Bind(const RootRotationTrack &source, double begin, double end, bool looping,
+                            math::Quaternion world_start, math::Quaternion world_target) {
+  if (!std::isfinite(begin) || !std::isfinite(end) || begin < 0 || end <= begin)
+    return false;
+  const auto correction =
+      RotationCorrection(source, begin, end, looping, world_start, world_target);
+  if (!correction)
+    return false;
   auto owned = source; // Last fallible operation; scalar/move publication below cannot throw.
   track_ = std::move(owned);
-  axis_ = axis;
-  angle_ = angle;
+  axis_ = correction->axis;
+  angle_ = correction->angle;
   begin_ = begin;
   end_ = end;
   looping_ = looping;
+  minimum_time_ = 0;
+  return true;
+}
+bool RootRotationWarp::Retarget(double seconds, math::Quaternion world_start,
+                                math::Quaternion world_target) noexcept {
+  if (!track_.Duration() || !std::isfinite(seconds) || seconds < begin_ ||
+      seconds < minimum_time_ || seconds >= end_)
+    return false;
+  const auto correction =
+      RotationCorrection(track_, seconds, end_, looping_, world_start, world_target);
+  if (!correction)
+    return false;
+  // Source remains owned in place. All validation/math precedes no-throw scalar publication.
+  axis_ = correction->axis;
+  angle_ = correction->angle;
+  begin_ = seconds;
+  minimum_time_ = seconds;
   return true;
 }
 std::optional<std::array<double, 4>> RootRotationWarp::Path(double seconds) const noexcept {
@@ -361,8 +392,8 @@ std::optional<std::array<double, 4>> RootRotationWarp::Path(double seconds) cons
                          RotationUnit(RotationChannels(*authored)));
 }
 std::optional<math::Quaternion> RootRotationWarp::Delta(double begin, double end) const noexcept {
-  if (!track_.Duration() || !std::isfinite(begin) || !std::isfinite(end) || begin < 0 ||
-      end < begin ||
+  if (!track_.Duration() || !std::isfinite(begin) || !std::isfinite(end) || begin < minimum_time_ ||
+      begin < 0 || end < begin ||
       static_cast<long double>(end) > static_cast<long double>(track_.Duration()) *
                                           (looping_ ? RootRotationTrack::MaximumCycles : 1))
     return std::nullopt;

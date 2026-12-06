@@ -2543,3 +2543,48 @@ orientation copies, anchor/seek placement and explicit World publication as a se
 Y-up capsule unchanged; collision-limited translation and accepted rotation remain independent.
 Rotation retarget/SE3/angular physics/production graph-cook/GPU/nonLinux/physical/production/full
 V2-M8 and parent remain open.
+
+
+## Explicit active rotation target rebasing
+
+RootRotationWarp::Retarget(seconds, actual_world_orientation, world_target) explicitly rebases
+the remaining window, retaining the owned source and original deadline. Require a bound track,
+finite clock at/after the latest window start and before its deadline, and finite quaternions of
+norm>1e-12; normalize safely in double. Let A(t)=source.Delta(0,t). Recompute the shortest canonical
+LEFT correction L=A(seconds)*inverse(actual_world_orientation)*world_target*inverse(A(deadline)).
+The new smoothstep correction starts at identity, so there is no immediate turn; future local
+right-multiplied deltas reach the copied target at the original deadline when host anchor/axis/
+units assertions hold. Repeated same-clock calls replace the target; no queued corrections accrue.
+
+All validation and math precede scalar publication. Retarget is noexcept/allocation-free and never
+copies the owned source keys; refusal preserves the whole binding. WindowBegin and MinimumTime
+become seconds; WindowEnd and source-only fingerprint remain unchanged. Earlier Delta intervals,
+including equal retired times, are refused. Bind resets MinimumTime to0 and restores the original
+source domain; copies own the rebased binding and moved-from instances remain unbound. C++ consumers
+must rebuild for the extended class layout; the stable C ABI/NPS1/module graph remain unchanged.
+
+OrientedCharacterRuntime::RetargetRotation(actual_unit_world_orientation, target) applies this
+policy at its current accepted Time. Current orientation must be finite/unit within1e-5; target
+uses the primitive normalization contract. No actor/orientation, translation warp, tick, clock,
+motor/visible pose/inertial history or World state is mutated. Retarget may replace the latest
+target while StreamingPending at frozen Time; holds/zero-time updates preserve exact orientation
+and resume without catch-up. Earlier Seek fails before altering history; Bind restores the source
+clock domain while retaining the accepted tick fence and zero-time bootstrap requirement.
+
+This provides C0 orientation continuity. Added angular correction starts from zero velocity after
+each successful rebase; prior correction angular velocity is not preserved. Hosts own angular
+velocity/acceleration/speed policy, target cadence/current-orientation correspondence/teleports and
+external serialization. Translation and rotation Retarget calls are separate transactions. The
+Y-up collision capsule remains unchanged, collision-limited translation is independent, and World
+publication remains an explicit separate host transaction. No angular collision/SE3, automatic
+tracking, graph/event/cook, GPU, IO/jobs, non-Linux/physical/production/full V2-M8 acceptance implied.
+
+[Rotation retarget validation](../../Tests/Runtime/rotation-retarget-validation.md) awaits manual
+cloud acceptance:3new cases/both Linux clients,1418required executions(1164regular+254focused),
+414canonical hashes/39domain inputs/five source controls.2048actual compressed pose/motor/World
+replays with no immediate turn/original deadline/hold/same-clock latest target/exact post increments;
+invalid and retired clocks/quaternions/full-binding rollback/noalloc4096keys/millioncycles/huge
+quaternions/tiny window/retargeted Tick allocation sweeps/same-tick retry/seek-rebind fences.
+1024independent matrix/raw NPS1 root-child/full CPU palette/motor/scaled World scenarios7168
+observations. Animation9Foundation-only sources/bridge3/eight stripping graphs and all old proofs
+remain. No local configure/compiler/codegen/native execution; complete gates/parent stay open.
