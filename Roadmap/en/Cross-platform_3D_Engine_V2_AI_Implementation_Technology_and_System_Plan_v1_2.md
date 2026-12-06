@@ -3721,17 +3721,22 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > in the [receipt](../../Tests/Hardening/floating-replication-native-acceptance-2026-12-06.json). Actual Clang driver/header/reflection identities matched to source/
 > JUnit/artifacts, not full toolchain pinning. Eight14-source/Core-only/stripping/no-reverse graphs
 > unchanged. Native Linux fixture scope; focused Windows/macOS separate. No dependencies/C ABI/
-> World effects; float quantization/other types/PredictionState/RPC/physical/production/full replication open.
+> World effects; generated float quantization/other types/PredictionState/RPC/physical/production/full replication open.
 
-> **Exact finite floating quantization — cloud acceptance pending:**
+> **✅ Exact finite floating quantization — four Linux profiles accepted:**
 > Explicit Network float/double/vector3 Bytes codecs use integer endpoints within exact binary32/64
-> integer ranges and1..24/1..53-bit codes. Bounded fixed integer rationals avoid FP arithmetic/modes/
-> wide compiler intrinsics: normalized ties-greater encoding, IEEE nearest-even reconstruction,
-> subnormal sources/positive quantized zero/constant code0. Exact LE component bytes/padding and
-> finite/range/schema/options errors preserve outputs, one encoder allocation/noalloc whole decode.
-> Host agrees options/type/order and migrates schema IDs/versions; Bytes hash does not include options.
-> [Validation](../../Tests/Network/floating-quantization-validation.md) awaits manual evidence:
-> seven cases/all4Linux,1212 executions(958 regular+254 focused),357 canonical hashes/155 inputs/five
-> controls,768 independent Python Fraction/IEEE-bit/wire rows and actual UDP/DTLS reliable events/
-> two OS peers/typed decode/commit-reset barriers/old epochs/loss-pressure-MTU. No dependencies/
-> C ABI/wire changes; generated float quantization/physics/physical/production/full replication open.
+> integer ranges and1..24/1..53-bit codes. Fixed integer rationals avoid FP arithmetic/modes/wide
+> compiler intrinsics: normalized ties-greater encoding, IEEE nearest-even reconstruction, subnormal
+> sources/positive quantized zero/constant code0. Exact LE component bytes/padding and finite/range/
+> schema/options errors preserve outputs, one encoder allocation/noalloc whole decode. Host agrees
+> options/type/order and migrates schema IDs/versions; Bytes hash does not include options.
+> [Validation](../../Tests/Network/floating-quantization-validation.md) passed1212 required executions at
+> `b44a27b8` in [manual Action 47611456744](https://github.com/jimlee1972/Nexora/actions/runs/47611456744) (958 regular+254 focused), zero selected skips/failures/errors.
+> All24/53 widths/full endpoints/ties/8193 monotonic references/constants/subnormals/zero/strong-output
+> and768 independent Python Fraction/IEEE-bit/FNV/PRSN scalar-vector rows passed. Actual UDP/DTLS
+> reliable events/two OS peers passed complete independent bytes plus actual bit-exact typed decode,
+> duplex50,000-byte/empty/commit-reset barriers/old epochs/loss-pressure-MTU/fresh stdin PSK. Ten ZIP/
+> JUnit/SDK/retained-new proofs and357 canonical hashes(155 inputs)/five controls independently checked
+> in the [receipt](../../Tests/Hardening/floating-quantization-native-acceptance-2026-12-06.json). Eight14-source/Core-only/stripping/no-reverse graphs unchanged. Native
+> Linux new fixture scope; focused Windows/macOS separate. No dependencies/C ABI/wire changes;
+> generated floating quantization/arbitrary real endpoints/physics/physical/production/full replication open.

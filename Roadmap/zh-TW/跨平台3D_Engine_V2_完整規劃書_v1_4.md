@@ -8273,16 +8273,20 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 提交與重設屏障／舊Epoch／遺失／佇列／MTU／新鮮stdin PSK。十份ZIP／JUnit／SDK／所有既有與新增proof
 > 及351個標準雜湊（149項輸入）／五項控制已獨立核對於[收據](../../Tests/Hardening/floating-replication-native-acceptance-2026-12-06.json)；實際Clang驅動／標頭／反射身分
 > 符合來源／JUnit／產物，不宣稱完整toolchain鎖定。八項14來源／Core-only／剝除／無反向相依圖不變。
-> 參考測試僅原生Linux，Windows／macOS Focused分開；無新增相依／C ABI／World效果。浮點量化／其他型別／
+> 參考測試僅原生Linux，Windows／macOS Focused分開；無新增相依／C ABI／World效果。產生式浮點量化／其他型別／
 > PredictionState／RPC／實機／正式環境／完整複製仍開放。
 
-> **精確有限浮點量化 — 待雲端驗收：**
-> 明確Network float／double／vector3 Bytes編解碼器採二進位32／64可精確表示的整數端點與1..24／
-> 1..53位元代碼。有界固定整數有理數避免浮點運算／模式／編譯器寬整數，正規化編碼半值向較大代碼，
-> IEEE nearest-even重建，支援次正規輸入／量化正零／常數僅code0。精確LE分量位元組／padding與有限值／
-> 範圍／Schema／選項錯誤保留輸出；編碼單次配置與解碼無配置、整組發布。主機確認選項／型別／順序並
-> 遷移Schema ID／Version，Bytes雜湊不包含選項。[驗證](../../Tests/Network/floating-quantization-validation.md)
-> 待手動證據：七案例／四組Linux、1212次執行（958一般＋254Focused）、357個標準雜湊／155項輸入／五項
-> 控制、768筆獨立Python Fraction／IEEE位元／wire參考與實際UDP／DTLS可靠事件／兩OS程序／型別解碼／
-> 提交重設屏障／舊Epoch／遺失壓力MTU。無新增相依／C ABI／wire變更；產生式浮點量化／物理／實機／
-> 正式環境／完整複製仍開放。
+> **✅ 精確有限浮點量化 — 四組Linux已驗收：**
+> 明確Network float／double／vector3 Bytes編解碼器採二進位32／64可精確表示整數端點與1..24／1..53
+> 位元代碼。固定整數有理數避免浮點運算／模式／編譯器寬整數，正規化編碼半值向較大代碼，IEEE
+> nearest-even重建，支援次正規輸入／量化正零／常數僅code0。精確LE分量位元組／padding與有限值／範圍／
+> Schema／選項錯誤保留輸出，編碼單次配置與解碼無配置整組發布。主機確認選項／型別／順序並遷移
+> Schema ID／Version，Bytes雜湊不包含選項。[驗證](../../Tests/Network/floating-quantization-validation.md)
+> 於 `b44a27b8` 手動[Action 47611456744](https://github.com/jimlee1972/Nexora/actions/runs/47611456744) 通過1212次必要執行（958一般＋254Focused），必要案例零跳過／失敗／錯誤。
+> 全部24／53精度／端點／半值／8193筆單調參考／常數／次正規數／零／輸出回滾與768筆獨立Python
+> Fraction／IEEE位元／FNV／PRSN純量向量參考皆通過。實際UDP／DTLS可靠事件／兩OS程序通過完整獨立
+> 位元組及實際精確型別解碼、雙向50,000位元組與空內容／提交重設屏障／舊Epoch／遺失壓力MTU／新鮮stdin PSK。
+> 十份ZIP／JUnit／SDK／既有與新增proof及357個標準雜湊（155項輸入）／五項控制已獨立核對於
+> [收據](../../Tests/Hardening/floating-quantization-native-acceptance-2026-12-06.json)。八項14來源／Core-only／剝除／無反向相依圖不變；新參考測試僅原生Linux，Windows／
+> macOS Focused分開。無新增相依／C ABI／wire變更；產生式浮點量化／任意實數端點／物理／實機／正式環境／
+> 完整複製仍開放。
