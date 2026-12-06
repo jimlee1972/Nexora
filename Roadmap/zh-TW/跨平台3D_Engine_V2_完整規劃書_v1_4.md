@@ -8584,10 +8584,12 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > V2-M8與父任務仍開放。
 
 
-> **Monolithic CPU 配置失敗 — 待雲端驗收：**
-> 僅手動Linux／Windows／macOS CPU工作將九個既有產生器及引擎靜態連結，每平台要求9項真實
-> 配置／界限／完整狀態回滾與同Tick重試；StateWorld核對正數核心配置與圖準備後至少3個World
-> 配置失敗。新增27次，預計1583次（1194一般＋362Focused＋27Faults），保留全部舊1556次。
-> 無引擎Fixture Oracle警告模組API變更；精確9證據／75領域435標準雜湊／編譯器身分／註冊表／
-> JUnit原始日誌待[驗收](../../Tests/Runtime/cpu-fault-validation.md)；DLL／dylib／全部配置途徑／
-> 實機／正式內容／完整V2-M8及父任務仍開放。
+> **✅ Monolithic CPU 配置失敗 — Linux／Windows／macOS 已驗收：**
+> 三平台Monolithic各通過9項既有界限／配置／完整狀態回滾與同Tick重試案例，新增27次；
+> `810bde0f` 的[手動Action 47678759290](https://github.com/jimlee1972/Nexora/actions/runs/47678759290)通過1583次（1194一般＋362Focused＋27Faults），
+> 零必要跳過失敗錯誤，原1556次全部保留。StateWorld要求正數核心配置及圖準備後至少3個最後
+> World配置失敗，保留完整Scene圖Actor朝向歷史Tick並同Tick復原。精確9證據圖／13ZIP來源
+> Recipe工作JUnit原始日誌SDK新舊證據／編譯器中繼資料／435標準75領域雜湊五控制於
+> [收據](../../Tests/Hardening/cpu-fault-native-acceptance-2026-12-06.json)核實。引擎Fixture Oracle警告API佈局模組圖不變，無本機原生執行；
+> 僅一般global-new途徑，非Linux Modular／DLL／dylib／全部配置途徑／實機／正式內容／一般
+> Graph Cook GPU／完整V2-M8及父任務仍開放。

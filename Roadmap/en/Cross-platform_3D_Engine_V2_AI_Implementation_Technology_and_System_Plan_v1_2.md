@@ -4125,11 +4125,14 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > general graph-cook-GPU/full V2-M8 and parent remain open.
 
 
-> **Monolithic CPU allocation faults — cloud acceptance pending:**
-> A manual-only Linux/Windows/macOS CPU workflow statically links nine existing producers and
-> requires9actual allocation/limit/whole-state rollback/same-tick retry cases per host. StateWorld
-> counts positive core allocations and at least3late World failures after full graph preparation.
-> Adds27executions; expected1583(1194regular+362focused+27faults), retaining all old1556cases.
-> No Engine/fixture/oracle/warning/module/API changes. Exact9proofs/75domain435canonical hashes/
-> compiler identities/registry/JUnit/raw logs await [acceptance](../../Tests/Runtime/cpu-fault-validation.md).
-> DLL/dylib/all allocator paths/physical/production/full V2-M8 and parent remain open.
+> **✅ Monolithic CPU allocation faults — Linux/Windows/macOS accepted:**
+> All3host Monolithic profiles passed9existing limit/allocation/whole-state rollback/same-tick
+> retry suites each;27new executions. [Manual Action 47678759290](https://github.com/jimlee1972/Nexora/actions/runs/47678759290) at `810bde0f` passed1583
+> (1194regular+362focused+27faults), zero selected skips/failures/errors; all old1556cases retained.
+> StateWorld requires positive core allocations and at least3final-World failures after graph
+> preparation, complete Scene/graph/actor/q/history/tick preservation and same-tick recovery.
+> Exact9proof maps/13ZIPs/source-recipes/jobs/JUnit/raw logs/SDK/new-retained proofs/compiler
+> metadata/435canonical75domain hashes/five controls verified in [receipt](../../Tests/Hardening/cpu-fault-native-acceptance-2026-12-06.json).
+> Engine/fixtures/oracles/warnings/API/layout/module graph unchanged; no local native execution.
+> Ordinary global-new paths only; NonLinux Modular/DLL/dylib/all allocator paths/physical/
+> production/general graph-cook-GPU/full V2-M8 and parent remain open.

@@ -1011,13 +1011,21 @@ control TickOriented allocations and requires at least3final World-stage allocat
 full graph preparation; global-new injection must actually reach the statically linked engines.
 Root ownership, size/quota/clock/unit/style/seek-rebind/late lifecycle refusals remain unchanged.
 
-[Monolithic fault validation](../../Tests/Runtime/cpu-fault-validation.md) awaits manual cloud
-acceptance:27new executions(9per host), expected1583=1194regular+362focused+27faults. The existing
-manual cloud GPU option also calls this CPU-only workflow; no push/PR/schedule build is introduced.
-All previous10jobs1556cases, Linux allocation sweeps and platform CPU model/process/GPU/offline
-Metal proofs stay required. Exact9reviewed limit proof maps/75domain435canonical source hashes,
-actual compiler metadata/probe/producer identities/registry/JUnit/logs must be independently checked.
-No Engine/native fixture/API/layout/math/module/dependency/warning/oracle changes or local native
-execution. This tests ordinary C++ global-new paths in Monolithic builds only; DLL/dylib allocator
-interception, arbitrary malloc/aligned/system allocations, physical/production/full V2-M8 and
-broad parent acceptance remain open.
+[Monolithic fault validation](../../Tests/Runtime/cpu-fault-validation.md) passed ✅1583 required
+executions at `810bde0f` in [manual Action 47678759290](https://github.com/jimlee1972/Nexora/actions/runs/47678759290):1194regular+362focused+27faults,
+zero selected skips/failures/errors. Three Linux/Windows/macOS Monolithic CPU profiles passed all9
+existing allocation/limit suites each, preserving actor/q/graph/triggers/history/whole Scene/tick
+on refusal or bad_alloc and retrying the same tick. StateWorld counts positive control allocations
+and requires at least3late final-World allocation failures after full graph preparation. Root
+source/bind/copy/extraction, oriented owner/motor/matrix, C0-C1 and paired transform retarget,
+authored catalogs/style/quota/seek, typed graph marker/latches and late Unloading remain covered.
+All previous ten jobs1556cases/stripping/CPU models-processes/actual software GPU/offline Apple
+Metal/SDK/compiler/proof gates retained. Thirteen ZIP/source/recipes/jobs/JUnit/logs/new-retained
+exact proofs/435canonical75domain hashes/five source controls independently verified in
+[receipt](../../Tests/Hardening/cpu-fault-native-acceptance-2026-12-06.json). Actual Monolithic/cache/host/asset stripping, nine producer identities,
+real C++ compiler probe/raw metadata/driver identity and no-skip registries match. Measured tool
+identities are not a fully pinned or independently rebuilt toolchain. No Engine/native fixture/
+API/layout/math/module/dependency/warning/oracle changes, no local configure/compiler/native
+execution. Scope is ordinary C++ global-new paths in these Monolithic profiles. NonLinux Modular
+DLL/dylib interception, arbitrary malloc/aligned/system allocations, physical/production/general
+animation graph-cook-GPU/full V2-M8 and broad parent remain open.
