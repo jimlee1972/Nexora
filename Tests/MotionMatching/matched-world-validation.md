@@ -1,7 +1,6 @@
 # Transactional Motion Matching World validation
 
-Status: implementation pending explicitly authorized manual cloud execution. No local configure,
-compiler/build, CTest, codegen, GPU/device execution or packaging has been performed for this change.
+Native cloud validation passed ✅ at `666e602a` in [manual Action 47687285152](https://github.com/jimlee1972/Nexora/actions/runs/47687285152): 1,625 required executions (1,206 regular + 386 focused + 33 Monolithic faults), 13 successful selected jobs, zero selected skips/failures/errors. Thirteen source-bound ZIPs, all new/retained exact proofs, recipes, JUnit/registries/logs, SDK/compiler identities and 439 canonical hashes (93 World-publication inputs) were independently verified. See the [source-bound receipt](../../Tests/Hardening/matched-world-native-acceptance-2026-12-06.json). No local configure/build/CTest/codegen/native execution was used.
 
 `MotionMatchingCharacterRuntime::TickWorld` stages the existing one oriented playback clone, actual
 motor, actor/quaternion and owning outputs, then submits one parentless root Transform through the
@@ -17,7 +16,7 @@ and object association/lifetimes; link a matching rebuilt bridge. General non-ro
 observed oriented feature feedback, physical angular collision/SE(3), GPU/quality and full M8/GFX/
 parent acceptance remain outside this scope. Existing scoped source122 acceptance is retained.
 
-## Planned native evidence
+## Accepted native evidence
 
 - `runtime.v2_m8_matched_world`: 2,048 actual TickWorld versus explicit oriented-character/World
   publication controls. Full scene, root-child affine, local/sentinel/hierarchy/lifecycle, palette,
@@ -41,6 +40,6 @@ profiles (398 client +205 headless per link mode:1,206), six focused profiles (7
 native software,45 each macOS C++/offline Metal:386), and three Monolithic fault profiles (11 each:33).
 Total:1,625 required executions. All previous cases and exact proof maps remain. Source acceptance
 requires one immutable source plus matching ZIP/recipes/JUnit/registry/log/compiler/SDK identities,
-zero selected skips/failures/errors, and independent old/new proof verification before merge.
+zero selected skips/failures/errors, and independent old/new proof verification before merge; these checks passed for this source.
 Subsequent source receipt, synchronized contracts/roadmaps and four read-only frozen-document audits
-will record acceptance without adding native test executions. Physical acceptance remains skipped.
+record this acceptance without adding native test executions. Physical acceptance remains skipped.
