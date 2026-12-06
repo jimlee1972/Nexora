@@ -8500,18 +8500,24 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > Native Linux fixture scope; focused Windows/macOS separate. No dependencies/C ABI/wire/World effects;
 > full type-attributes/policy discovery/PredictionState/physics/arbitrary real bounds/physical/production/full replication open.
 
-> **Reliable character replication session — cloud acceptance pending:**
-> Optional caller-thread CharacterReplicationSession owns one predictor/authority and exclusively
-> borrows RMC, immutable role/step/capacity1..1024, one pending input/correction and owning event.
-> Stage client prediction/server simulation or idle correction before Queue, then publish without
-> throwing; refusal/allocation failure retains complete state/history/fences/work for retry. Explicit
-> receive/apply, bounded copy reservations, noalloc TakeEvent/decode, known-ack/current-world replay,
-> strictly newer owner+channel Bind/outer-inner epoch checks and coordinated host reset retain NPC1/
-> NPR1 bytes. Network14 Core-only/bridge2/no-reverse/stripping unchanged; headless graph only and false
-> native session flags. [Validation](../../Tests/Runtime/character-session-validation.md) awaits manual
-> evidence:2048 delayed actual-channel/raw-motor steps, all allocating transaction sweeps,768 independent
-> integer-bit wire rows, actual UDP/DTLS/two OS peers/two epochs/heartbeat/loss-pressure-MTU/owning state.
-> Seven client Linux cases,1254 executions(1000 regular+254 focused),175 domain inputs/370 canonical
-> hashes/five controls. Host owns authenticated routing/rates/ticks/config/current snapshots/revisions/
-> readiness/IO/clocks/World effects. Renderer-free dedicated/Jolt/historical rollback/root-external
-> authority/non-Linux/physical/production/full M6 remain open.
+> **✅ Reliable character replication session — Linux client accepted:**
+> Optional caller-thread nonmovable CharacterReplicationSession owns one predictor/authority and
+> exclusively borrows RMC, immutable role/step/history1..1024, one pending work and owning event.
+> Prediction/authority/heartbeat stages before Queue then no-throw publication; all failure paths
+> preserve state/history/fences/work/channel for retry. Explicit receive/apply/current-world replay,
+> reserved predictor copies/noalloc consume-TakeEvent, initial/same-ack heartbeat and strictly newer
+> owner-plus-channel Bind/outer-inner epoch guards preserve NPC1/NPR1. Host handles authenticated
+> routing/rates/ticks/config/current snapshots/revisions/readiness/IO/clocks/World effects.
+> [Validation](../../Tests/Runtime/character-session-validation.md) at `3132673e` passed1254 required
+> executions in [manual Action 47619427044](https://github.com/jimlee1972/Nexora/actions/runs/47619427044) (1000 regular+254 focused), zero selected skips/failures/errors.
+> Two Linux client profiles passed2048 delayed actual-channel/raw-motor floor-wall/jump/crouch/streaming
+> steps, all five publication allocation sweeps/complete rollback and exact retry/noalloc/copy capacity,
+> 768 independent integer-bit complete NPC1/NPR1 rows/signed zero/subnormal/full identities/six ground/
+> eight flags/heartbeat pending. Actual UDP/DTLS/two OS peers passed128 inputs/two epochs, independent
+> full authority/replay, initial heartbeat/retained messages/reset-ready barrier/stale inner-outer epoch/
+> owning state/loss-pressure-MTU/fresh private stdin PSK. Headless graph only, native flags false.
+> Ten ZIP/source/recipe/jobs/JUnit/logs/SDK/retained-new proofs and370 canonical hashes(175 inputs)/five
+> controls independently checked in the [receipt](../../Tests/Hardening/character-session-native-acceptance-2026-12-06.json). Network14 Core-only/bridge2/no-reverse/
+> eight stripping graphs unchanged; native Linux fixture scope, focused Windows/macOS separate.
+> No new modules/dependencies/C ABI/wire/World effects. Renderer-free dedicated/Jolt/historical rollback/
+> root-external authority/non-Linux/physical/production/full M6 stay open.
