@@ -36,8 +36,12 @@ def verify(root, cmake, sdk, directory, options, enabled):
     else:
         assert name not in names and not own
     ai = json.loads((reply / names['NexoraAI']['jsonFile']).read_text())
+    environment_sources = [s for s in sources
+                           if s['file'].replace('\\', '/').endswith('/Engine/AI/src/SelfPlayJobs.cpp')]
+    assert len(environment_sources) == 1, 'owning environment jobs must compile in every AI profile'
     dependencies = {d['id'] for d in ai.get('dependencies', [])}
-    assert not {names[n]['id'] for n in (name, 'NexoraRuntime', 'NexoraRenderer') if n in names}.intersection(dependencies)
+    assert names['NexoraCore']['id'] in dependencies
+    assert not {names[n]['id'] for n in (name, 'NexoraRuntime', 'NexoraRenderer', 'NexoraRHI') if n in names}.intersection(dependencies)
     if '-DNEXORA_HEADLESS=ON' in options:
         assert not any(n in names for n in ('NexoraRuntime', 'NexoraRenderer', 'NexoraRHI'))
     print(directory.name, 'CPU inference enabled' if enabled else 'target/source stripped')
@@ -69,6 +73,7 @@ def main():
             capture_output=True, text=True, check=False)
         assert missing.returncode != 0 and 'explicit ONNX Runtime SDK root' in missing.stderr
         print('missing-sdk: enabled backend refused without SDK')
+    print('SELF_PLAY_JOBS_PROFILES graphs8=1 environment_source=1 core_dependency=1 no_reverse_edges=1 headless=1 optional_onnx=1')
 
 
 if __name__ == '__main__':

@@ -432,7 +432,11 @@
         "runtime.v2_m8_matched_world_process",
         "runtime.v2_m8_oriented_observation",
         "runtime.v2_m8_oriented_observation_limits",
-        "runtime.v2_m8_oriented_observation_process"
+        "runtime.v2_m8_oriented_observation_process",
+        "ai.self_play_jobs",
+        "ai.self_play_jobs_limits",
+        "ai.self_play_jobs_process",
+        "ai.self_play_jobs_onnx"
       ]
     },
     "headless": {
@@ -658,7 +662,11 @@
         "network.datagram_router_process",
         "build.motion_matching_integration_profiles",
         "build.animation_profiles",
-        "build.network_integration_profiles"
+        "build.network_integration_profiles",
+        "ai.self_play_jobs",
+        "ai.self_play_jobs_limits",
+        "ai.self_play_jobs_process",
+        "ai.self_play_jobs_onnx"
       ]
     }
   }

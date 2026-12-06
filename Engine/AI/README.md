@@ -444,3 +444,49 @@ Core-only streamer, NXNM encoding, source cancellation or topology-generation AP
 [file/job/Runtime validation](../../Tests/Runtime/navmesh-revisions-validation.md) passed ✅ 666 required executions
 at `f72e2221` in [manual Action 47523416720](https://github.com/jimlee1972/Nexora/actions/runs/47523416720) (two actual Linux revision-owner profiles);
 production/multi-tile rollout and full V2-M7 remain open.
+
+## Background self-play environment execution
+
+`SelfPlayEnvironmentJobs` (`Nexora/AI/SelfPlayJobs.h`) exclusively owns one
+`ISelfPlayEnvironment` and submits reset/step calls to a borrowed Core `JobSystem`.
+The pool must outlive calls. All public calls, including getters, are externally serialized on
+one caller thread and are non-reentrant; mutating calls from that pool's workers are refused.
+Construction consumes the candidate even on failure. Environment callbacks run only on workers;
+workers capture an owned environment/bridge envelope, copied actions, result ticket and cancellation
+state, never the adapter or caller buffers. Destruction requests cancellation without waiting.
+The host drains its pool before unloading environment/AI code; environment destruction can occur
+on either the caller or retiring worker and has no thread-affinity guarantee.
+
+One slot includes queued, running and terminal-uncollected work, or an unconsumed ready result.
+`Collect` is nonblocking and collects once; `Take` transfers owning observation/reward vectors.
+There is no pending queue or automatic resubmission. Coordinate independent sessions and the shared
+pool budget explicitly. `BeginReset(seed, epoch, source_tick)` copies the full64-bit seed and
+requires a newer nonzero epoch. Every accepted submission has a strictly increasing tick; failed
+admission or submission preserves the slot, epoch and tick so that the same tick can be retried.
+`BeginStep` requires the exact current epoch, the last successful nonterminal frame's ordered
+action count and finite common action fields (nonnegative speed and known movement mode).
+The host owns action/agent/schema correspondence. Source ticks describe submission, never completion.
+
+`NeedsReset` is true initially and while work is pending. A successful nonterminal collection
+clears it unless the configured step limit has been reached. Cancelled, failed, malformed,
+capacity-rejected, terminal or step-limited results require a fresh newer-epoch reset.
+Cancellation wins over success and worker exceptions, including completed-before-collection and
+ready-before-take data; active work remains charged until terminal collection. Cancellation cannot
+roll back an environment mutation, interrupt a native callback or restore a prior simulation.
+An idle cancellation also invalidates the prepared state. Errors carry no frame.
+
+Bounds are1–1024 agents,1–256 values per observation,1–4MiB logical frame bytes and1–1,000,000
+steps. Defaults are128 agents,256 dimensions,1MiB and100,000 steps. Logical bytes count agent IDs,
+float values and double rewards, excluding containers/provider allocations. Successful frames have
+expected step, unique nonzero agent IDs, nonempty finite observations and one finite reward per row;
+only a terminal frame may have zero rows. Environment false returns become `Environment`, exceptions
+become `WorkerFailed`, output violations become `InvalidOutput` or `Capacity`. Allocation failures
+before submission propagate without advancing owner fences; callback/worker allocation failures
+become failed results. Quotas validate returned data, not arbitrary provider work or allocation.
+Trusted environments remain responsible for their own resource cost and thread/lifetime discipline.
+
+The synchronous `SelfPlayBridge` and borrowed `SelfPlayBatchOrchestrator` retain their contracts.
+This adapter provides environment execution, with no trainer, distributed transport, global service,
+model deployment or world cloning. AI still depends only on Core. Optional actual ONNX integration
+is in the test/host layer. See [validation scope](../../Tests/AI/self-play-jobs-validation.md);
+compiled/native acceptance is pending for this source.
