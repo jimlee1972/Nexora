@@ -8995,3 +8995,18 @@ See [scope and accepted evidence](../../Tests/AI/self-play-orchestration-validat
 Physical/non-Linux new API, distributed training, production and full V2-M7 remain open.
 
 ✅ Source `b815ea8a57e7b9cd37bc390b775b31b3084d667f` passed manual run `47715332710`:1,690 cases across13 selected jobs. The [receipt](../../Tests/Hardening/self-play-orchestration-native-acceptance-2026-12-06.json) preserves464 canonical hashes/28 domain inputs/five controls, all13 independently verified artifacts and the prior environment-job receipt. The new coordinator is accepted only in four Linux regular profiles; retained other-host scopes, physical devices, distributed training, production and full V2-M7 remain separate gates.
+
+
+## Owning self-play experience handoff — native acceptance pending
+
+Optional recording retains one owning reset/step record per world: exact before observations/applied
+common actions/actual resulting frame and rewards, cached policy identity and three logical source
+clocks. Unconsumed data pauses its world and terminal retirement. Allocation failures after native
+collection retain the result/actions and old snapshot for later-tick delivery without callback replay;
+quota failure is explicit. Default OFF flow remains; appended C++ config requires consumer rebuilds.
+NXSP v1 adds bounded explicit LE/IEEE framing, whole-packet CRC and allocation-free complete decode
+preflight before owning output. It supplies no transport/authentication/session ordering/reward mapping
+or trainer. Synchronous/default controls, delayed consumers/counted publication faults, independent
+3414-packet phase/scalar/CRC oracle plus decoder goldens/negatives and real CPU ONNX data loops are
+registered for four Linux regular profiles. See [scope](../../Tests/AI/self-play-experience-validation.md).
+Physical/non-Linux new API, production/distributed training and full V2-M7 remain open.

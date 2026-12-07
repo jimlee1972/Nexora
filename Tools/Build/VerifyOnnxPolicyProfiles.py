@@ -42,6 +42,9 @@ def verify(root, cmake, sdk, directory, options, enabled):
     orchestration_sources = [s for s in sources
                              if s['file'].replace('\\', '/').endswith('/Engine/AI/src/SelfPlayOrchestration.cpp')]
     assert len(orchestration_sources) == 1, 'owning orchestration must compile in every AI profile'
+    experience_sources = [s for s in sources
+                          if s['file'].replace('\\', '/').endswith('/Engine/AI/src/SelfPlayExperience.cpp')]
+    assert len(experience_sources) == 1, 'owning experience codec must be present in every AI profile'
     dependencies = {d['id'] for d in ai.get('dependencies', [])}
     assert names['NexoraCore']['id'] in dependencies
     assert not {names[n]['id'] for n in (name, 'NexoraRuntime', 'NexoraRenderer', 'NexoraRHI') if n in names}.intersection(dependencies)
@@ -78,6 +81,7 @@ def main():
         print('missing-sdk: enabled backend refused without SDK')
     print('SELF_PLAY_JOBS_PROFILES graphs8=1 environment_source=1 core_dependency=1 no_reverse_edges=1 headless=1 optional_onnx=1')
     print('SELF_PLAY_ORCHESTRATION_PROFILES graphs8=1 coordinator_source=1 core_dependency=1 no_reverse_edges=1 headless=1 optional_onnx=1')
+    print('SELF_PLAY_EXPERIENCE_PROFILES graphs8=1 experience_source=1 core_dependency=1 no_reverse_edges=1 headless=1 optional_onnx=1')
 
 
 if __name__ == '__main__':

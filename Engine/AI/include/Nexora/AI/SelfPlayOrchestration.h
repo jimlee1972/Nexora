@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Nexora/AI/SelfPlayJobs.h"
+#include "Nexora/AI/SelfPlayExperience.h"
 
 namespace nexora::ai {
 struct SelfPlayOrchestrationConfig final {
@@ -9,6 +9,7 @@ struct SelfPlayOrchestrationConfig final {
   std::size_t maximum_inflight_jobs{4};
   std::uint64_t base_seed{};
   SelfPlayJobLimits environment{};
+  SelfPlayRecordingConfig recording{};
 };
 enum class SelfPlayJobWorldPhase : std::uint8_t {
   PendingReset,
@@ -28,7 +29,8 @@ enum class SelfPlayJobWorldError : std::uint8_t {
   Environment,
   PolicyInvalid,
   PolicyUnavailable,
-  Cancelled
+  Cancelled,
+  RecordingCapacity
 };
 struct SelfPlayJobWorldSnapshot final {
   SelfPlayWorldId id{};
@@ -68,6 +70,9 @@ public:
   bool Cancel(SelfPlayWorldId world);
   bool Retire(SelfPlayWorldId world);
   [[nodiscard]] std::optional<SelfPlayJobWorldSnapshot> Snapshot(SelfPlayWorldId world) const;
+  // Opt-in, one owning reset/step record per world. Unconsumed data pauses new work and terminal
+  // retirement; cancellation discards it. Taking data does not advance the simulation clock.
+  [[nodiscard]] std::optional<SelfPlayExperience> TakeExperience(SelfPlayWorldId world);
   [[nodiscard]] SelfPlayOrchestrationStats Stats() const noexcept;
 
 private:

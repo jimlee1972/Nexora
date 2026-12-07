@@ -8699,3 +8699,16 @@ profile 的同步控制、獨立程序純量／phase／預算 oracle 與真實 C
 實機／非 Linux 新 API、分散式訓練、正式部署與完整 V2-M7 仍開放。
 
 ✅ 來源 `b815ea8a57e7b9cd37bc390b775b31b3084d667f` 通過手動 run `47715332710`：13個所選工作共1,690案例。[收據](../../Tests/Hardening/self-play-orchestration-native-acceptance-2026-12-06.json) 保留464個標準來源 hash／28項領域輸入／五項控制、13份獨立核對產物與前一環境工作收據。新協調器僅驗收四組 Linux 一般 profile；其他主機既有範圍、實機、分散式訓練、正式部署與完整 V2-M7 仍為獨立 gate。
+
+
+## Self-play 逐步資料交接 — 待原生驗收
+
+可選紀錄逐世界保留一份獨占 reset／step 資料，包含先前觀測、實際套用動作、真實結果與獎勵、
+快取策略識別及三種邏輯來源時間；未取走資料會暫停該世界與終止回收。原生收集後的配置失敗
+保留結果／動作與舊 snapshot，較晚 tick 僅重試資料交付，不重放 callback；超額為明確失敗。
+預設 OFF 流程保留，新增 C++ 設定須重編消費端。NXSP v1 提供有界 LE／IEEE 格式、整包 CRC
+與完整免配置解碼預檢，再建立獨占輸出；不提供傳輸／認證／session 排序／獎勵重映射或 trainer。
+已登錄四組 Linux 一般 profile 的同步／預設控制、慢速消費者／計數配置失敗、獨立3414封包的
+phase／純量／CRC oracle、解碼正反例與真實 CPU ONNX 資料迴圈。
+詳見[範圍](../../Tests/AI/self-play-experience-validation.md)。
+實機／非 Linux 新 API、正式／分散式訓練與完整 V2-M7 仍開放。
