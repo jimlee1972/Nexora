@@ -8716,12 +8716,14 @@ phase／純量／CRC oracle、解碼正反例與真實 CPU ONNX 資料迴圈且�
 ✅ 來源 `0416c3d1460ce92f1fc380285b6d6fe7faf55ede` 通過手動 run `47721889445`：13個所選工作共1,706案例。[收據](../../Tests/Hardening/self-play-experience-native-acceptance-2026-12-07.json) 保留468個標準來源 hash／32項領域輸入／五項控制、13份獨立核對產物與前一協調器收據。新增 C++ 設定須重編。新資料交接／codec 僅驗收四組 Linux 一般 profile；其他主機、實機、正式／分散式訓練、Shipping trainer 裁除與完整 V2-M7 仍為獨立 gate。
 
 
-## Self-play 明確多回合重用 — 原生驗收待執行
+## ✅ Self-play 明確多回合重用 — 所選 Linux 已驗收
 
 BeginEpisode 僅允許已終結、實際工作全數退場且持有資料已取走的 world 開始下一回合。
 保留 world／環境／CPU Session，以呼叫端指定 seed 與嚴格較新且非保留的 epoch 清除舊快取，
 持續沿用 host／提交時鐘。接納階段無配置、callback 或模型重綁；後續 Tick 在既有公平與實際
 工作上限內重設環境。預設仍單回合，公開資料／NXSP／enum／模組相依不變。重複回合原生控制、
 獨立6,912封包程序 oracle、取消／失敗／時鐘邊界，以及48個實際 CPU Session 各重用四回合
-均待手動驗收。詳見[範圍](../../Tests/AI/self-play-episodes-validation.md)。
+均已通過所選 Linux 手動驗收。詳見[範圍](../../Tests/AI/self-play-episodes-validation.md)。
 實機／非Linux新介面／production／分散式訓練與完整 V2-M7 持續開放。
+
+✅ 來源 `f1f43601eb71d59c5941d6cc59f4d8baca00d8b2` 通過手動 run `47725709668`：13個所選工作共1,722案例。[收據](../../Tests/Hardening/self-play-episodes-native-acceptance-2026-12-07.json) 保留470個標準來源 hash／34項領域輸入／五項控制、13份獨立核對產物與前一資料交接收據。明確多回合重用保留現有公開資料布局／預設行為／NXSP；新介面僅驗收四組 Linux 一般 profile。其他主機、實機、正式／分散式訓練、Shipping trainer 裁除與完整 V2-M7 仍為獨立 gate。
