@@ -108,4 +108,15 @@ collection retry delivery from the same owning result without rerunning ONNX or 
 NXSP v1 packets retain owning values; the host owns policy schema/session/agent/reward meaning and
 transport authentication. This adds no reverse AI dependency, trainer, signing or model deployment.
 The appended C++ recording configuration requires consumer rebuilds; recording defaults OFF.
-Native acceptance of the new data handoff is pending; see [scope](../../Tests/AI/self-play-experience-validation.md).
+Native acceptance of the new data handoff passed ✅ in all four selected Linux regular profiles; see [scope](../../Tests/AI/self-play-experience-validation.md).
+
+Selected Linux experience acceptance passed ✅ at `0416c3d1460ce92f1fc380285b6d6fe7faf55ede` in manual
+[run 47721889445](https://github.com/jimlee1972/Nexora/actions/runs/47721889445):1,706 required executions
+(1,272 regular +398 retained focused +36 retained Monolithic faults),13 selected successful jobs.
+All13 ZIP/source/recipe/JUnit/registry/raw-log/SDK/compiler identities and old/new proofs were
+independently verified. The [receipt](../../Tests/Hardening/self-play-experience-native-acceptance-2026-12-07.json) retains468 canonical source hashes,32 domain inputs
+and five controls, plus the prior orchestration receipt by exact hash. The four new cases passed in
+all four Linux regular profiles. C++ consumers must rebuild for the appended config; the exact
+default pipeline/snapshot-stats-phase layouts and stable C ABI remain as scoped above.
+Retained other host/GPU/offline Metal/fault scopes, physical/non-Linux new API, production/distributed
+training, Shipping trainer stripping and full V2-M7 remain separate gates.

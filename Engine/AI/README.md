@@ -620,5 +620,14 @@ replay protection. No I/O, transport, global session identity, cross-record orde
 reward remapping, universal learner tensor layout or model deployment is supplied. Before/after agent
 sets may differ; the host owns agent lifecycle/reward/session/schema meaning and authenticated transport.
 
-Compiled/native acceptance is pending. See [validation](../../Tests/AI/self-play-experience-validation.md).
+Selected Linux experience acceptance passed ✅ at `0416c3d1460ce92f1fc380285b6d6fe7faf55ede` in manual
+[run 47721889445](https://github.com/jimlee1972/Nexora/actions/runs/47721889445):1,706 required executions
+(1,272 regular +398 retained focused +36 retained Monolithic faults),13 selected successful jobs.
+All13 ZIP/source/recipe/JUnit/registry/raw-log/SDK/compiler identities and old/new proofs were
+independently verified. The [receipt](../../Tests/Hardening/self-play-experience-native-acceptance-2026-12-07.json) retains468 canonical source hashes,32 domain inputs
+and five controls, plus the prior orchestration receipt by exact hash. The four new cases passed in
+all four Linux regular profiles. C++ consumers must rebuild for the appended config; the exact
+default pipeline/snapshot-stats-phase layouts and stable C ABI remain as scoped above.
+Retained other host/GPU/offline Metal/fault scopes, physical/non-Linux new API, production/distributed
+training, Shipping trainer stripping and full V2-M7 remain separate gates. See [validation](../../Tests/AI/self-play-experience-validation.md).
 Physical/non-Linux new API, production/distributed training and full V2-M7 remain open.
