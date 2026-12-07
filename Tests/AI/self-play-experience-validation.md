@@ -1,6 +1,6 @@
 # Owning self-play experience validation
 
-Status: implementation pending authorized manual cloud acceptance. No local configure/compiler/
+✅ Status: selected Linux experience handoff accepted in authorized manual cloud acceptance. No local configure/compiler/
 build/CTest or model generation is run. Physical acceptance is deferred; full V2-M7 remains open.
 
 The opt-in recorder produces one owning reset/step event per world and applies consumer backpressure.
@@ -52,7 +52,7 @@ immutable throughout. Invalid packets return nullopt; allocation exceptions may 
 corruption detection, not authentication/session/replay protection or cross-record sequence validation.
 The host owns agent lifecycle, reward/schema/learner meaning, session namespace and secure transport.
 
-## Planned cloud evidence
+## Accepted cloud evidence
 
 - `ai.self_play_experience`:256 three-world cohorts/3840 reset+step records compare recorded versus
   default snapshots/phase/work counters and full synchronous bridge controls, exact before/action/
@@ -79,9 +79,26 @@ The retained eight actual configured ONNX graph profiles additionally require th
 source, Core-only dependency, optional inference and headless boundaries. Real fixture generation and
 these configuration/native tests run only in the manual Action. All old cases/proofs stay required.
 
-The planned13 selected jobs cover1706 cases:1272 regular (419 client+217 headless per link mode),398
+The13 successful selected jobs cover1706 cases:1272 regular (419 client+217 headless per link mode),398
 retained focused and36 retained Monolithic faults. New cases execute only in four Linux regular
 profiles; other host/GPU/offline Metal/fault scopes retain their prior boundaries. A source-bound
 receipt and four frozen original-job/registry/raw-log audits gate accepted documentation. This is
 owning data delivery/framing, with no trainer, I/O, transport, learner quality, production/distributed
 service, physical/non-Linux new API, Shipping trainer stripping or full-milestone acceptance.
+
+## Source-bound acceptance
+
+Selected Linux experience acceptance passed ✅ at `0416c3d1460ce92f1fc380285b6d6fe7faf55ede` in manual
+[run 47721889445](https://github.com/jimlee1972/Nexora/actions/runs/47721889445):1,706 required executions
+(1,272 regular +398 retained focused +36 retained Monolithic faults),13 selected successful jobs.
+All13 ZIP/source/recipe/JUnit/registry/raw-log/SDK/compiler identities and old/new proofs were
+independently verified. The [receipt](../../Tests/Hardening/self-play-experience-native-acceptance-2026-12-07.json) retains468 canonical source hashes,32 domain inputs
+and five controls, plus the prior orchestration receipt by exact hash. The four new cases passed in
+all four Linux regular profiles. C++ consumers must rebuild for the appended config; the exact
+default pipeline/snapshot-stats-phase layouts and stable C ABI remain as scoped above.
+Retained other host/GPU/offline Metal/fault scopes, physical/non-Linux new API, production/distributed
+training, Shipping trainer stripping and full V2-M7 remain separate gates.
+
+Four frozen read-only audit groups verify original successful source/run/jobs, exact required
+registries and raw-log SHA256 digests before documentation merging. They do not rebuild or broaden
+the original native scope.
