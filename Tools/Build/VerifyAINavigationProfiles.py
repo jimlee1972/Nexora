@@ -25,7 +25,19 @@ def verify(root, cmake, directory, options, bridge, navigation):
     header = (root / 'Engine/AI/include/Nexora/AI/NavMeshStreaming.h').read_text()
     assert ''.join(header.split()).count('boolApplyTiles(std::span<constNavMeshTile>updates,std::span<constNavMeshTileId>removals={});') == 2
     ai = json.loads((reply / by_name['NexoraAI']['jsonFile']).read_text())
-    assert {d['id'] for d in ai.get('dependencies', [])} == {by_name['NexoraCore']['id']}
+    modules = {m['name']: m['dependencies'] for m in
+               json.loads((root / 'Config/Modules/modules.json').read_text())['modules']}
+    assert modules['AI'] == ['Core']
+    # Codemodel also lists PUBLIC transitive targets, such as Core's Foundation dependency.
+    closure, pending = set(), list(modules['AI'])
+    while pending:
+        module = pending.pop()
+        if module not in closure:
+            closure.add(module)
+            pending.extend(modules[module])
+    allowed = {by_name['Nexora' + m]['id'] for m in closure if 'Nexora' + m in by_name}
+    dependencies = {d['id'] for d in ai.get('dependencies', [])}
+    assert by_name['NexoraCore']['id'] in dependencies and dependencies <= allowed, (dependencies, allowed)
     own = sorted(Path(s['file']).name for s in sources
                  if '/Engine/AIIntegration/' in s['file'].replace('\\', '/'))
     name = 'NexoraAIIntegration'
