@@ -534,6 +534,9 @@ Windows 封裝工作流程。
 Sanitizer、封裝、證據與發佈要求。一般 PR 合併等待編譯及必要審查／保護，完整驗收另行要求；
 專項驗證、封裝與發佈仍維持手動。靜態流程回歸不代表原生或實體主機驗收，當前來源須有
 實際 hosted 結果才能記錄通過。見 [CI 用法](../../Tools/Build/README.md)。
+首次 PR run47739263530 的 Linux 通過，但既有 Network 的 libc++ optional trait 與
+MSVC 布林／整數位元運算警告未通過。最小型別／trait 修正保留執行及 wire 行為，
+原始失敗保留；修正後來源仍待自身編譯結果。
 
 ✅ 獨立 Windows Editor package 工作流程與可攜式回歸測試已實作僅含 Editor 的
 Development／DX12 ZIP 建置，包含選用的 OpenSSL 執行檔與授權。工作流程

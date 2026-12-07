@@ -21,6 +21,13 @@ Existing GitHub branch protection is not changed or bypassed.
 Static policy regressions: `python3 Tools/Build/TestWorkflowSeparation.py`. Native execution of
 the revised workflows must be reported separately from passing static checks.
 
+The first compile-only run47739263530 passed Linux and exposed existing Network portability
+errors on macOS and Windows. Optional event guarantees now inspect standard optional move
+assignment instead of libc++'s unannotated converting assignment; policy fingerprint flags
+explicitly convert both booleans before bit operations for MSVC. These are compile-time/type
+repairs: event publication, encoded policy bytes and strict compiler diagnostics remain intact.
+That original failed run is retained; the repaired source needs its own hosted compilation.
+
 The desktop and Linux-display artifact inventories include
 `artifacts/editor-packaged-source-interleaved/` and
 `artifacts/editor-native-source-process-scope/`. The existing native cases write interleaved
