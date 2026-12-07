@@ -120,3 +120,12 @@ all four Linux regular profiles. C++ consumers must rebuild for the appended con
 default pipeline/snapshot-stats-phase layouts and stable C ABI remain as scoped above.
 Retained other host/GPU/offline Metal/fault scopes, physical/non-Linux new API, production/distributed
 training, Shipping trainer stripping and full V2-M7 remain separate gates.
+
+
+Optional [explicit episode reuse](../AI/README.md#explicit-self-play-episode-reuse) retains each
+world's existing owned CPU ONNX provider/session across new environment resets. BeginEpisode changes
+the common policy epoch/cache and supplied environment seed without rebinding or invoking inference;
+later actual jobs retain strict input clocks and emit the same common actions and owning experiences.
+Providers with private recurrent state retain responsibility for their own reuse semantics. This
+does not add a provider reset hook, learned-quality claim, model deployment or reverse AI edge.
+Native acceptance of repeated-session inference is pending; see [scope](../../Tests/AI/self-play-episodes-validation.md).

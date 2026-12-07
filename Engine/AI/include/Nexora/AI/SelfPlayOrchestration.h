@@ -47,7 +47,7 @@ struct SelfPlayOrchestrationStats final {
   std::optional<std::uint64_t> last_tick;
 };
 
-// Caller-thread-only, externally serialized, non-reentrant; owns independent one-episode worlds.
+// Caller-thread-only, externally serialized, non-reentrant; owns independent worlds.
 // Each world has its own owned synchronous policy provider and environment job adapter.
 // The pool outlives calls; the host drains all work before unloading provider/environment/AI code.
 class NEXORA_AI_API SelfPlayJobOrchestrator final {
@@ -62,6 +62,11 @@ public:
   [[nodiscard]] std::optional<SelfPlayWorldId>
   AddWorld(std::unique_ptr<ISelfPlayEnvironment> environment,
            std::unique_ptr<IPolicyRuntime> policy);
+  // Explicit reuse of a terminal, quiescent world after all experiences have been consumed.
+  // Epoch must exceed the world's episode and policy invalidation fence; UINT64_MAX is reserved
+  // for invalidation. Retains world/provider/environment and all accepted clocks. No allocation,
+  // callbacks, submission, automatic reset or policy-private state reset occurs here.
+  bool BeginEpisode(SelfPlayWorldId world, std::uint64_t seed, std::uint64_t epoch);
   // Consume a strictly newer host tick before service. No wait, fallback, automatic reset or
   // replay. Exceptions can leave prior phase/job publications; inspect snapshots and use a later
   // tick.
