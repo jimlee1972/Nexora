@@ -27,6 +27,10 @@ assignment instead of libc++'s unannotated converting assignment; policy fingerp
 explicitly convert both booleans before bit operations for MSVC. These are compile-time/type
 repairs: event publication, encoded policy bytes and strict compiler diagnostics remain intact.
 That original failed run is retained; the repaired source needs its own hosted compilation.
+Run47740107833 then reached the same optional trait in the interpolation bridge and an MSVC
+exported-class comma-separated constexpr declaration in AIIntegration. Apply the same optional
+move trait and separate the two constant declarations without changing names, values or layout.
+These original failures remain retained; no current-source acceptance is inferred.
 
 The desktop and Linux-display artifact inventories include
 `artifacts/editor-packaged-source-interleaved/` and

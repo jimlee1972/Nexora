@@ -537,6 +537,8 @@ Sanitizer、封裝、證據與發佈要求。一般 PR 合併等待編譯及必�
 首次 PR run47739263530 的 Linux 通過，但既有 Network 的 libc++ optional trait 與
 MSVC 布林／整數位元運算警告未通過。最小型別／trait 修正保留執行及 wire 行為，
 原始失敗保留；修正後來源仍待自身編譯結果。
+後續編譯再遇到插值模組相同的 optional trait 與 AI 匯出類別的成對 constexpr 宣告；
+沿用相同 trait 修正並拆開宣告，保留既有行為。
 
 ✅ 獨立 Windows Editor package 工作流程與可攜式回歸測試已實作僅含 Editor 的
 Development／DX12 ZIP 建置，包含選用的 OpenSSL 執行檔與授權。工作流程

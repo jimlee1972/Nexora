@@ -595,6 +595,8 @@ pending until an actual hosted result is available. See [CI usage](../../Tools/B
 The first PR run47739263530 passed Linux but rejected existing Network libc++ optional traits
 and an MSVC bool/integer bit-operation warning. Minimal type/trait repairs retain runtime and
 wire behavior; repaired-source compilation remains pending, with the original failure retained.
+A subsequent run exposed the same interpolation optional trait and an exported AI class's paired
+constexpr declaration on MSVC; the same trait repair and separate declarations preserve behavior.
 
 ✅ A dedicated Windows Editor package workflow and portable admission regressions implement an
 Editor-only Development/DX12 ZIP build, including the selected OpenSSL runtime and licenses. The workflow
