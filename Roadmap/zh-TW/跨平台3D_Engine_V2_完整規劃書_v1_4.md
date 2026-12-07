@@ -8752,3 +8752,15 @@ ApplyTiles 將最多32項更新／32項已駐留卸載組成有界最終集合�
 版本協調、正式／非Linux新介面、實機與完整 V2-M7 持續開放。
 
 ✅ 來源 `4bb379c979ef55ff2bd435c91ef715812e93209a` 通過手動 run `47736183538`：13個所選工作共1,754案例。[收據](../../Tests/Hardening/navmesh-batch-native-acceptance-2026-12-07.json) 保留482個標準來源 hash／27項領域輸入／五項控制、13份獨立核對產物與前一策略替換收據。原始批次僅驗收四組 Linux 一般 profile；舊 API／布局／NXNM／Runtime owner 不變。Runtime cell 批次與內容／碰撞 rollout、正式／其他主機新介面、實機及完整 V2-M7 仍為獨立 gate。
+
+
+## Runtime prepared NavMesh 批次採納 — 已撰寫實作，待驗收
+
+選配 cell owner 新增 ApplyPreparedTiles，接受1–32個已映射、已選取且完全符合 desired key
+的 prepared tiles。保留其他 pending 的容量預留，一次發布拓撲／generation；失敗保留舊幾何、
+採納條件、失敗／取消及 frame 狀態。成功後才取消受影響讀取，原 pending 身分與配額仍待一般
+收集流程回收。host 須先同步真實 Runtime residency／occupied pins，並保留碰撞權限；
+未加入自動內容／碰撞版本交易。詳見[約定與已撰寫案例](../../Tests/Runtime/navmesh-prepared-batch-validation.md)。
+PR 編譯僅做 compile／link 並關閉測試。新增原生測試／完整驗證為 NOT RUN，等待明確手動執行
+要求；歷史 raw-batch 證據不驗收此 Runtime API。內容／碰撞一致 rollout、正式／其他主機新
+介面、實機／目標 GPU 及完整 V2-M7／父任務仍開放；整體里程碑進度不變。

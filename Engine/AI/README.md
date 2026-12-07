@@ -793,3 +793,10 @@ other host/GPU/offline Metal/fault scopes, Runtime prepared-batch adoption, cohe
 rollout, production/non-Linux new API, physical devices and full V2-M7 remain separate gates. See [validation](../../Tests/AI/navmesh-batch-validation.md).
 Runtime batch adoption, coherent content/collision rollout, production/non-Linux new API, physical
 devices and full V2-M7 remain open.
+
+The later optional Runtime owner now has an explicit admission-preserving `ApplyPreparedTiles`
+entry point above this unchanged raw primitive. Its mapped/selected/current-key and pending-capacity
+gates are described in the [integration contract](../AIIntegration/README.md#prepared-runtime-cell-tile-batches).
+Implementation is authored, with [native acceptance pending](../../Tests/Runtime/navmesh-prepared-batch-validation.md).
+The raw-batch receipt above remains bound to its historical source; it does not certify the new owner
+API, coherent Runtime content/collision rollout or full V2-M7.

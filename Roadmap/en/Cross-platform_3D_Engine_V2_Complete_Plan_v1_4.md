@@ -9054,3 +9054,17 @@ Existing Runtime cell owner batch adoption/content-collision rollout, production
 physical devices and full V2-M7 remain open.
 
 ✅ Source `4bb379c979ef55ff2bd435c91ef715812e93209a` passed manual run `47736183538`:1,754 cases across13 selected jobs. The [receipt](../../Tests/Hardening/navmesh-batch-native-acceptance-2026-12-07.json) retains482 canonical hashes/27 domain inputs/five controls, all13 independently verified artifacts and the prior policy-replacement receipt. Raw batch acceptance covers four Linux regular profiles only; old APIs/layouts/NXNM/Runtime owner are unchanged. Runtime cell-batch/content-collision rollout, production/other-host new API, physical devices and full V2-M7 remain separate gates.
+
+
+## Prepared Runtime NavMesh batch adoption — implementation authored, acceptance pending
+
+The optional cell owner now exposes ApplyPreparedTiles for1–32 mapped, selected, exact desired
+keys. It preserves pending capacity reservations and publishes one topology/generation; failed
+adoption preserves old geometry, gates, failure/cancellation and frame state. Success cancels
+affected reads only after commit, retaining original pending charges until ordinary collection.
+The host synchronizes actual Runtime residency/pins first and retains collision authority; no
+automatic content/collision version transaction is added. See the [contract and authored cases](../../Tests/Runtime/navmesh-prepared-batch-validation.md).
+PR compilation is compile/link only with tests disabled. New native tests/full validation remain
+NOT RUN pending an explicit manual request; historical raw-batch evidence does not accept this
+Runtime API. Coherent content/collision rollout, production/non-Linux new API, physical/target GPU
+and full V2-M7/parent remain open; overall milestone progress is unchanged.
