@@ -1,6 +1,6 @@
 # Explicit self-play episode reuse validation
 
-Status: implementation pending authorized manual cloud acceptance. Physical acceptance is deferred;
+✅ Status: selected Linux explicit episode reuse accepted in authorized manual cloud acceptance. Physical acceptance is deferred;
 full V2-M7 remains open. No local configure/compiler/build/CTest/model code generation is executed.
 
 See the [ownership, lifetime, epoch, clock and refusal contract](../../Engine/AI/README.md#explicit-self-play-episode-reuse).
@@ -38,10 +38,27 @@ Provider-private recurrent state is not reset by the common epoch operation.
 
 The existing eight actual configured graph cases additionally check the exported episode API in the
 Core-only coordinator and retain headless/optional ONNX boundaries. No module/SDK edge is added.
-All previous tests and exact proof dictionaries remain mandatory. Planned acceptance is13 selected
-manual jobs/1,722 executions:1,288 regular (423 client+221 headless per link mode),398 retained focused,
+All previous tests and exact proof dictionaries remain mandatory. Accepted13 selected manual jobs covered1,722 executions:1,288 regular (423 client+221 headless per link mode),398 retained focused,
 36 retained Monolithic faults. New cases run only in four Linux regular profiles; retained other
 host/GPU/offline Metal/fault scopes do not certify this API on those platforms. A source-bound receipt
 and four original-job registry/raw-log audits gate accepted documentation. Production/distributed
 training, provider-private reset, model rollout, physical devices, non-Linux new API, Shipping trainer
 stripping and full V2-M7 remain separate gates.
+
+## Source-bound acceptance
+
+Selected Linux explicit episode reuse passed ✅ at `f1f43601eb71d59c5941d6cc59f4d8baca00d8b2` in manual
+[run 47725709668](https://github.com/jimlee1972/Nexora/actions/runs/47725709668):1,722 required executions
+(1,288 regular +398 retained focused +36 retained Monolithic faults),13 selected successful jobs.
+All13 ZIP/source/recipe/JUnit/registry/raw-log/SDK/compiler identities and all old/new exact proofs
+were independently verified. The [receipt](../../Tests/Hardening/self-play-episodes-native-acceptance-2026-12-07.json) retains470 canonical source hashes,34 domain
+inputs and five controls, plus the prior experience receipt by exact hash. The four new cases passed
+in all four Linux regular profiles, including48 actual CPU ONNX sessions each reused across four
+episodes. Current public data layouts, old enum ordinals, NXSPv1 and stable C ABI are unchanged;
+the default one-episode pipeline is preserved. Retained other host/GPU/offline Metal/fault scopes,
+physical/non-Linux new API, production/distributed training, Shipping trainer stripping and full
+V2-M7 remain separate gates.
+
+Four frozen read-only audit groups verify original successful source/run/jobs, exact required
+registries and raw-log SHA256 digests before documentation merging. They do not rebuild or broaden
+the original native scope.

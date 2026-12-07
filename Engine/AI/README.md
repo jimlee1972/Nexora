@@ -669,5 +669,15 @@ outside this method. No public data layout, old phase/error ordinal, NXSPv1 byte
 module edge or optional-inference boundary changes. Existing clients remain one-episode unless
 they call BeginEpisode. No new Shipping trainer-stripping claim is made.
 
-Compiled/native acceptance is pending; see [validation](../../Tests/AI/self-play-episodes-validation.md).
+Selected Linux explicit episode reuse passed ✅ at `f1f43601eb71d59c5941d6cc59f4d8baca00d8b2` in manual
+[run 47725709668](https://github.com/jimlee1972/Nexora/actions/runs/47725709668):1,722 required executions
+(1,288 regular +398 retained focused +36 retained Monolithic faults),13 selected successful jobs.
+All13 ZIP/source/recipe/JUnit/registry/raw-log/SDK/compiler identities and all old/new exact proofs
+were independently verified. The [receipt](../../Tests/Hardening/self-play-episodes-native-acceptance-2026-12-07.json) retains470 canonical source hashes,34 domain
+inputs and five controls, plus the prior experience receipt by exact hash. The four new cases passed
+in all four Linux regular profiles, including48 actual CPU ONNX sessions each reused across four
+episodes. Current public data layouts, old enum ordinals, NXSPv1 and stable C ABI are unchanged;
+the default one-episode pipeline is preserved. Retained other host/GPU/offline Metal/fault scopes,
+physical/non-Linux new API, production/distributed training, Shipping trainer stripping and full
+V2-M7 remain separate gates. see [validation](../../Tests/AI/self-play-episodes-validation.md).
 Physical/non-Linux new API, production/distributed training and full V2-M7 remain open.

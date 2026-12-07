@@ -4262,7 +4262,7 @@ Physical/non-Linux new API, production/distributed training and full V2-M7 remai
 ✅ Source `0416c3d1460ce92f1fc380285b6d6fe7faf55ede` passed manual run `47721889445`:1,706 cases across13 selected jobs. The [receipt](../../Tests/Hardening/self-play-experience-native-acceptance-2026-12-07.json) retains468 canonical hashes/32 domain inputs/five controls, all13 independently verified artifacts and the prior orchestration receipt. The appended C++ config requires rebuilds. New experience/codec acceptance covers only four Linux regular profiles; other hosts, physical devices, production/distributed training, Shipping trainer stripping and full V2-M7 remain separate gates.
 
 
-## Explicit self-play episode reuse — native acceptance pending
+## ✅ Explicit self-play episode reuse — selected Linux accepted
 
 Explicit BeginEpisode reuses terminal quiescent worlds only after all owning data is consumed.
 Keep world/environment/CPU session identity, publish the exact caller seed and a strictly newer
@@ -4270,5 +4270,7 @@ nonreserved epoch, invalidate old common caches without rewinding host/submissio
 allocation/callback/rebinding occurs at admission; next Tick resets under the existing fair actual
 work caps. Defaults remain one-episode; no public data/NXSP/enum/module edge changes. Native repeated
 controls, independent6,912-packet process oracle, bounds/cancellation/failure/clock gates and48 real
-CPU sessions reused across four episodes are pending manual acceptance. See [scope](../../Tests/AI/self-play-episodes-validation.md).
+CPU sessions reused across four episodes passed selected Linux manual acceptance. See [scope](../../Tests/AI/self-play-episodes-validation.md).
 Physical/non-Linux new API, production/distributed training and full V2-M7 remain open.
+
+✅ Source `f1f43601eb71d59c5941d6cc59f4d8baca00d8b2` passed manual run `47725709668`:1,722 cases across13 selected jobs. The [receipt](../../Tests/Hardening/self-play-episodes-native-acceptance-2026-12-07.json) preserves470 canonical hashes/34 domain inputs/five controls, all13 independently verified artifacts and the prior experience receipt. Explicit reuse preserves current public data layouts/default behavior/NXSP; new API acceptance covers four Linux regular profiles only. Other hosts, physical devices, production/distributed training, Shipping trainer stripping and full V2-M7 remain separate gates.
