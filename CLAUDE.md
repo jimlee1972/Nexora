@@ -9,18 +9,22 @@ Node + Component 編輯流程搭配 data-oriented runtime 儲存。Zig 是 gamep
 
 ## Build 與驗證
 
-依使用者 2026-12-02 指示，Editor／SDK／CLI 與相關建置、封裝、發佈全部改為
-GitHub Actions 手動執行。不得因修改程式、commit、push、tag、PR 或環境啟動而自行執行
+依使用者 2026-12-07 指示，PR 自動透過 `pr-compile.yml` 編譯與連結 Windows／Linux／macOS，
+設定 `BUILD_TESTING=OFF`，只檢查編譯。完整測試／驗收／打包保留於獨立手動
+**Full Validation**（`build.yml`）；其餘 Editor／SDK／CLI 封裝、發佈仍為手動。
+除上述 PR 自動編譯外，不得因修改程式、commit、push、tag、PR 或環境啟動而自行執行
 本機 CMake configure/build、CTest、封裝或 `gh workflow run`。修改需求不代表啟動建置授權。
-可執行相關靜態檢查；編譯與原生驗收須標示待手動執行，不得虛報通過。
+可執行相關靜態檢查；PR 編譯依實際 hosted 結果回報，其餘原生驗收須標示待手動執行，不得虛報通過。
 保留 Actions 與 Editor 專案 Build/Play 所需的底層腳本及 CLI。
 
-所有入口只保留 `workflow_dispatch`；可重用工作流程只能由手動入口呼叫。
-commit／push／PR 的既有授權仍有效，但合併須等待當前版本適用的手動 CI 成功。
+`pr-compile.yml` 允許 `pull_request` 與手動入口，其餘入口只保留 `workflow_dispatch`；
+可重用驗證流程只能由手動入口呼叫。commit／push／PR 的既有授權仍有效；一般 PR 合併須等待
+當前版本 PR 編譯成功與必要審查／保護通過。完整驗證另行手動執行，不再是一般 PR 的合併條件；
+發佈仍要求原本相同來源的完整手動驗證。
 自己的 PR 在當前來源適用的 CI 與必要審查通過後，自動 squash merge，不再詢問合併確認。
 僅在已確認必要檢查保護可阻止提早合併時啟用 GitHub auto-merge；否則等待檢查通過、
 重新核對 head SHA 後自動合併。缺少手動建置授權時只詢問建置，不重複詢問合併授權。
-詳細規則見 [AGENTS.md](AGENTS.md#manual-build-policy-2026-12-02)。
+詳細規則見 [AGENTS.md](AGENTS.md#pr-compilation-and-separate-full-validation-2026-12-07)。
 `CMakeUserPresets.json` 是機器本地 SDK override，不要提交或依賴它存在。
 
 ## 架構約束

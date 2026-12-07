@@ -1,4 +1,4 @@
-name: Build
+name: Full Validation
 on:
   workflow_dispatch:
 concurrency:
@@ -33,6 +33,8 @@ jobs:
         run: |
           python3 Tools/Build/TestWorkflowPermissions.py
           python3 Tools/Build/WorkflowPermissions.py
+      - name: Test compile-only PR workflow separation
+        run: python3 Tools/Build/TestWorkflowSeparation.py
       - name: Test documentation routing
         run: python3 Tools/Build/TestDocumentationCI.py
       - name: Validate changed documentation and select build scope
