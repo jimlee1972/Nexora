@@ -141,3 +141,14 @@ episodes. Current public data layouts, old enum ordinals, NXSPv1 and stable C AB
 the default one-episode pipeline is preserved. Retained other host/GPU/offline Metal/fault scopes,
 physical/non-Linux new API, production/distributed training, Shipping trainer stripping and full
 V2-M7 remain separate gates.
+
+
+Optional [episode-boundary policy replacement](../AI/README.md#episode-boundary-policy-replacement)
+accepts a host-prepared new CPU policy/session through the coordinator's four-argument BeginEpisode.
+The old session stays usable if binding fails; a successful quiescent binding releases its ownership
+before later environment/policy jobs. Same ID/version with changed weights still uses the new model
+and epoch; new identity/version metadata is recorded exactly when provided. The unchanged retaining
+overload can reuse that replacement in subsequent episodes. Session/model creation is still explicit
+host work; CpuPolicy itself remains immutable. No download/signing/deployment, GPU provider, universal
+recurrent reset, trained-quality or reverse AI edge is added. Native replacement acceptance is pending;
+see [scope](../../Tests/AI/self-play-policy-validation.md).

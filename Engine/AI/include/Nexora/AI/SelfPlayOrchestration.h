@@ -67,6 +67,13 @@ public:
   // for invalidation. Retains world/provider/environment and all accepted clocks. No allocation,
   // callbacks, submission, automatic reset or policy-private state reset occurs here.
   bool BeginEpisode(SelfPlayWorldId world, std::uint64_t seed, std::uint64_t epoch);
+  // Same admission fences, with an explicitly owned replacement policy. The supplied candidate is
+  // consumed on every outcome. Binding may allocate; rejection/exception preserves the old binding
+  // and snapshot. Candidate identity getters/destruction retain the provider contract; admission
+  // never evaluates a policy, resets the environment or submits work. Candidate/session creation
+  // and synchronous provider destruction costs remain the host's responsibility.
+  bool BeginEpisode(SelfPlayWorldId world, std::uint64_t seed, std::uint64_t epoch,
+                    std::unique_ptr<IPolicyRuntime> policy);
   // Consume a strictly newer host tick before service. No wait, fallback, automatic reset or
   // replay. Exceptions can leave prior phase/job publications; inspect snapshots and use a later
   // tick.

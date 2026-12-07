@@ -635,7 +635,7 @@ Physical/non-Linux new API, production/distributed training and full V2-M7 remai
 
 ## Explicit self-play episode reuse
 
-`SelfPlayJobOrchestrator::BeginEpisode(world, seed, epoch)` explicitly reuses a registered terminal
+The three-argument `SelfPlayJobOrchestrator::BeginEpisode(world, seed, epoch)` reuses a terminal
 world. Completed, Truncated, Failed or Cancelled is required, with no actual charged environment/
 policy/retired work and no unconsumed experience or privately staged result. Running, pending and
 Cancelling worlds refuse; collect/reap cancellation on a later host tick first. Take the final
@@ -680,4 +680,47 @@ episodes. Current public data layouts, old enum ordinals, NXSPv1 and stable C AB
 the default one-episode pipeline is preserved. Retained other host/GPU/offline Metal/fault scopes,
 physical/non-Linux new API, production/distributed training, Shipping trainer stripping and full
 V2-M7 remain separate gates. See [validation](../../Tests/AI/self-play-episodes-validation.md).
+Physical/non-Linux new API, production/distributed training and full V2-M7 remain open.
+
+
+## Episode-boundary policy replacement
+
+The four-argument `BeginEpisode(world, seed, epoch, owned_policy)` explicitly replaces an owned
+policy and begins the next episode together. It takes a host-prepared unique synchronous provider;
+the candidate is consumed/destroyed on every refusal or exception, as in AddWorld/JobPolicyRuntime
+Bind. Prepare expensive providers/ONNX sessions before admission and budget identity copying, model
+ownership allocation and synchronous old/candidate destruction on the calling thread. This method
+may allocate, unlike the existing three-argument retaining overload, which remains unchanged.
+
+The exact existing episode gates apply before binding: known terminal world, no actual environment/
+active/retired policy charges, no unconsumed experience or privately staged result, a nonzero epoch
+strictly above both the episode and policy invalidation fence, no reserved epochMAX or exhausted
+host clock. Same-pool workers refuse before candidate identity access. Premature/fence refusal does
+not call candidate identity getters or evaluation and preserves all old data; candidate destruction
+still runs. Provider getters and destruction retain their existing ownership/threading contracts.
+All calls remain externally serialized/caller-thread-only and non-reentrant.
+
+JobPolicyRuntime Bind stages the immutable policy ID/version and owned model before changing the
+live binding. False admission or allocation exceptions leave the old provider, world snapshot,
+seed/epoch, error/frame/source stamps, counters and buffered data unchanged. A failed candidate can
+be followed by the existing nonallocating retaining overload at the same requested new epoch; the
+old provider still executes. On successful Bind, old quiescent provider ownership retires and only
+nonthrowing output clearing/metadata publication remains: same world/environment, exact host seed
+and epoch, clean PendingReset. No Evaluate, environment Reset or job submission occurs at admission;
+actual later Tick work keeps its fair service/cap, worker-only callbacks and stopped-pool retries.
+Neither accepted host/environment/policy clocks nor world IDs are rewound/reused.
+
+Replacement can deliberately use the same policy ID/version with different behavior: the new bind
+serial and epoch isolate work/common caches, while recorded actions must come from the newly bound
+provider. Later distinct ID/version values are captured in reset/step experiences and NXSP packets.
+Owning records already taken from old episodes retain their old identity/data through replacements
+and teardown. Replacing a provider does not change NXSPv1, layouts, old enum ordinals, stable C ABI,
+the Core-only module graph or optional inference boundary. The retaining overload continues to keep
+provider-private state; the replacement overload uses the caller's new provider state. Neither adds
+automatic model lookup/signing/download/rollout, a universal recurrent-state reset, trainer/transport
+or learner-quality guarantee. Trusted provider construction/execution/destruction costs are not
+sandboxed by these admission gates. Production model deployment and Shipping trainer stripping
+remain separate work.
+
+Compiled/native acceptance is pending. See [validation](../../Tests/AI/self-play-policy-validation.md).
 Physical/non-Linux new API, production/distributed training and full V2-M7 remain open.

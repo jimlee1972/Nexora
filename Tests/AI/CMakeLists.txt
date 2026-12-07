@@ -89,6 +89,16 @@ add_test(NAME ai.self_play_episodes_process
     --exe "$<TARGET_FILE:NexoraSelfPlayEpisodesTests>")
 set_tests_properties(ai.self_play_episodes ai.self_play_episodes_limits ai.self_play_episodes_process PROPERTIES TIMEOUT 240)
 
+add_executable(NexoraSelfPlayPolicyTests SelfPlayPolicyTests.cpp)
+target_link_libraries(NexoraSelfPlayPolicyTests PRIVATE Nexora::AI)
+nexora_apply_defaults(NexoraSelfPlayPolicyTests)
+add_test(NAME ai.self_play_policy_replacement COMMAND NexoraSelfPlayPolicyTests)
+add_test(NAME ai.self_play_policy_replacement_limits COMMAND NexoraSelfPlayPolicyTests limits)
+add_test(NAME ai.self_play_policy_replacement_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/SelfPlayPolicyProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraSelfPlayPolicyTests>")
+set_tests_properties(ai.self_play_policy_replacement ai.self_play_policy_replacement_limits ai.self_play_policy_replacement_process PROPERTIES TIMEOUT 240)
+
 if(NEXORA_ENABLE_AI_ONNX)
   set(nexora_onnx_fixtures "${CMAKE_CURRENT_BINARY_DIR}/onnx-policy-models")
   add_custom_command(OUTPUT "${nexora_onnx_fixtures}/manifest.json"
@@ -96,6 +106,11 @@ if(NEXORA_ENABLE_AI_ONNX)
       --output "${nexora_onnx_fixtures}"
     DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/GenerateOnnxPolicies.py" VERBATIM)
   add_custom_target(NexoraOnnxPolicyFixtures DEPENDS "${nexora_onnx_fixtures}/manifest.json")
+  target_link_libraries(NexoraSelfPlayPolicyTests PRIVATE Nexora::AIInference)
+  target_compile_definitions(NexoraSelfPlayPolicyTests PRIVATE NEXORA_TEST_SELF_PLAY_ONNX=1)
+  add_dependencies(NexoraSelfPlayPolicyTests NexoraOnnxPolicyFixtures)
+  add_test(NAME ai.self_play_policy_replacement_onnx COMMAND NexoraSelfPlayPolicyTests --onnx "${nexora_onnx_fixtures}")
+  set_tests_properties(ai.self_play_policy_replacement_onnx PROPERTIES TIMEOUT 240)
   target_link_libraries(NexoraSelfPlayEpisodesTests PRIVATE Nexora::AIInference)
   target_compile_definitions(NexoraSelfPlayEpisodesTests PRIVATE NEXORA_TEST_SELF_PLAY_ONNX=1)
   add_dependencies(NexoraSelfPlayEpisodesTests NexoraOnnxPolicyFixtures)

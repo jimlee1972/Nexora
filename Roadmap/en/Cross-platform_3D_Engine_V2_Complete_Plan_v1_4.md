@@ -9026,3 +9026,15 @@ CPU sessions reused across four episodes passed selected Linux manual acceptance
 Physical/non-Linux new API, production/distributed training and full V2-M7 remain open.
 
 ✅ Source `f1f43601eb71d59c5941d6cc59f4d8baca00d8b2` passed manual run `47725709668`:1,722 cases across13 selected jobs. The [receipt](../../Tests/Hardening/self-play-episodes-native-acceptance-2026-12-07.json) preserves470 canonical hashes/34 domain inputs/five controls, all13 independently verified artifacts and the prior experience receipt. Explicit reuse preserves current public data layouts/default behavior/NXSP; new API acceptance covers four Linux regular profiles only. Other hosts, physical devices, production/distributed training, Shipping trainer stripping and full V2-M7 remain separate gates.
+
+
+## Episode-boundary self-play policy replacement — native acceptance pending
+
+The four-argument BeginEpisode consumes a host-prepared owned policy only at a terminal quiescent,
+data-consumed boundary. Prepare fallible binding before seed/epoch/PendingReset publication; failure
+retains the old usable binding and complete world state. Same ID/version with changed weights must
+use new actions and epochs, with later changed identity/version recorded exactly. Keep the existing
+retaining API/default/layouts/NXSP/graph unchanged. Native controls, counted Bind allocation faults,
+independent6,912-packet process oracle and two actual CPU ONNX weight models are pending manual
+acceptance. See [scope](../../Tests/AI/self-play-policy-validation.md). Physical/non-Linux new API,
+production model deployment, distributed training and full V2-M7 remain open.

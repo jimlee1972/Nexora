@@ -448,7 +448,11 @@
         "ai.self_play_episodes",
         "ai.self_play_episodes_limits",
         "ai.self_play_episodes_process",
-        "ai.self_play_episodes_onnx"
+        "ai.self_play_episodes_onnx",
+        "ai.self_play_policy_replacement",
+        "ai.self_play_policy_replacement_limits",
+        "ai.self_play_policy_replacement_process",
+        "ai.self_play_policy_replacement_onnx"
       ]
     },
     "headless": {
@@ -690,7 +694,11 @@
         "ai.self_play_episodes",
         "ai.self_play_episodes_limits",
         "ai.self_play_episodes_process",
-        "ai.self_play_episodes_onnx"
+        "ai.self_play_episodes_onnx",
+        "ai.self_play_policy_replacement",
+        "ai.self_play_policy_replacement_limits",
+        "ai.self_play_policy_replacement_process",
+        "ai.self_play_policy_replacement_onnx"
       ]
     }
   }

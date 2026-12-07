@@ -288,6 +288,33 @@ bool SelfPlayJobOrchestrator::BeginEpisode(SelfPlayWorldId id, std::uint64_t see
   slot.snapshot.phase = SelfPlayJobWorldPhase::PendingReset;
   return true;
 }
+bool SelfPlayJobOrchestrator::BeginEpisode(SelfPlayWorldId id, std::uint64_t seed,
+                                           std::uint64_t epoch,
+                                           std::unique_ptr<IPolicyRuntime> policy) {
+  auto &s = *implementation_;
+  if (s.jobs.IsWorkerThread() || !policy || !epoch ||
+      epoch == std::numeric_limits<std::uint64_t>::max() ||
+      s.stats.last_tick == std::numeric_limits<std::uint64_t>::max())
+    return false;
+  const auto found = s.Find(id);
+  if (found == s.slots.end())
+    return false;
+  auto &slot = **found;
+  if (!Terminal(slot.snapshot.phase) || slot.Charged() || slot.experience || slot.collected ||
+      epoch <= slot.snapshot.epoch || epoch <= slot.policy.Epoch())
+    return false;
+  // Bind stages identity and ownership before changing the live model. The quiescent old model
+  // and complete world snapshot survive failure; all subsequent publication is nonthrowing.
+  if (!slot.policy.Bind(std::move(policy), epoch))
+    return false;
+  slot.ClearOutput();
+  slot.snapshot.seed = seed;
+  slot.snapshot.epoch = epoch;
+  slot.snapshot.error = SelfPlayJobWorldError::None;
+  slot.snapshot.environment_error = SelfPlayJobError::None;
+  slot.snapshot.phase = SelfPlayJobWorldPhase::PendingReset;
+  return true;
+}
 bool SelfPlayJobOrchestrator::Tick(std::uint64_t tick) {
   auto &s = *implementation_;
   if (s.jobs.IsWorkerThread() || (s.stats.last_tick && tick <= *s.stats.last_tick))
