@@ -709,18 +709,33 @@ nonthrowing output clearing/metadata publication remains: same world/environment
 and epoch, clean PendingReset. No Evaluate, environment Reset or job submission occurs at admission;
 actual later Tick work keeps its fair service/cap, worker-only callbacks and stopped-pool retries.
 Neither accepted host/environment/policy clocks nor world IDs are rewound/reused.
+Binding validates provider identity/ownership; compatibility with an environment-specific observation/
+action schema is checked by later jobs and can still produce the existing typed policy/environment
+failure. No environment is evaluated speculatively during admission.
 
-Replacement can deliberately use the same policy ID/version with different behavior: the new bind
-serial and epoch isolate work/common caches, while recorded actions must come from the newly bound
+Cache isolation also applies when the host reuses a policy ID/version with different behavior:
+the new bind serial and epoch isolate work/common caches, while recorded actions come from the newly bound
 provider. Later distinct ID/version values are captured in reset/step experiences and NXSP packets.
 Owning records already taken from old episodes retain their old identity/data through replacements
-and teardown. Replacing a provider does not change NXSPv1, layouts, old enum ordinals, stable C ABI,
-the Core-only module graph or optional inference boundary. The retaining overload continues to keep
+and teardown. The host remains responsible for mapping declared identities/epochs to actual models
+and observation/action schemas. Replacing a provider does not change NXSPv1, layouts, old enum ordinals,
+stable C ABI, the Core-only module graph or optional inference boundary. The retaining overload keeps
 provider-private state; the replacement overload uses the caller's new provider state. Neither adds
 automatic model lookup/signing/download/rollout, a universal recurrent-state reset, trainer/transport
 or learner-quality guarantee. Trusted provider construction/execution/destruction costs are not
 sandboxed by these admission gates. Production model deployment and Shipping trainer stripping
 remain separate work.
 
-Compiled/native acceptance is pending. See [validation](../../Tests/AI/self-play-policy-validation.md).
+Selected Linux episode-boundary policy replacement passed ✅ at `c0daaf0fd9c9b4b55b611409c08d9f0ff24bdf64` in manual
+[run 47729426990](https://github.com/jimlee1972/Nexora/actions/runs/47729426990):1,738 required executions
+(1,304 regular +398 retained focused +36 retained Monolithic faults),13 selected successful jobs.
+All13 ZIP/source/recipe/JUnit/registry/raw-log/SDK/compiler identities and all old/new exact proofs
+were independently verified. The [receipt](../../Tests/Hardening/self-play-policy-native-acceptance-2026-12-07.json) preserves472 canonical source hashes,36 domain
+inputs and five controls, plus the prior episode-reuse receipt by exact hash. Four new cases passed
+in all four Linux regular profiles, including144 actual CPU ONNX sessions using two distinct weight
+models, same-ID/version replacement, retaining that replacement and later changed ID/version.
+The old retaining API/pipeline, public data layouts/old enum ordinals/NXSPv1/stable C ABI remain
+unchanged. Retained other host/GPU/offline Metal/fault scopes, physical/non-Linux new API, production
+model provisioning/signing/deployment, distributed training, Shipping trainer stripping and full
+V2-M7 remain separate gates. See [validation](../../Tests/AI/self-play-policy-validation.md).
 Physical/non-Linux new API, production/distributed training and full V2-M7 remain open.

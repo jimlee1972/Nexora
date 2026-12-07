@@ -1,6 +1,7 @@
 # Episode-boundary policy replacement validation
 
-Status: implementation pending authorized manual cloud acceptance. Physical acceptance is deferred;
+✅ Status: selected Linux episode-boundary policy replacement accepted in authorized manual cloud acceptance.
+Physical acceptance is deferred;
 full V2-M7 remains open. No local configure/compiler/build/CTest/model code generation is executed.
 
 See the [ownership, allocation, failure, threading and epoch contract](../../Engine/AI/README.md#episode-boundary-policy-replacement).
@@ -44,9 +45,28 @@ No automatic model deployment, provider-private reset, data layout, NXSPv1 or mo
 
 The existing eight actual configured graph profiles require both retaining and replacement APIs
 while preserving Core-only/headless/optional inference boundaries. All old tests and exact proof
-dictionaries stay mandatory. Planned acceptance is13 selected manual jobs/1,738 executions:1,304
+dictionaries stay mandatory. All13 selected manual jobs passed1,738 executions:1,304
 regular (427 client+225 headless per link mode),398 retained focused and36 retained Monolithic faults.
 New cases execute only in four Linux regular profiles. Retained other host/GPU/offline Metal/fault
 scopes, non-Linux new API, physical devices, production model provisioning/signing/deployment,
 distributed training, Shipping trainer stripping and full V2-M7 remain separate gates. Source-bound
 receipt and four original-job/registry/raw-log audits gate accepted documentation.
+
+## Source-bound acceptance
+
+Selected Linux episode-boundary policy replacement passed ✅ at `c0daaf0fd9c9b4b55b611409c08d9f0ff24bdf64` in manual
+[run 47729426990](https://github.com/jimlee1972/Nexora/actions/runs/47729426990):1,738 required executions
+(1,304 regular +398 retained focused +36 retained Monolithic faults),13 selected successful jobs.
+All13 ZIP/source/recipe/JUnit/registry/raw-log/SDK/compiler identities and all old/new exact proofs
+were independently verified. The [receipt](../../Tests/Hardening/self-play-policy-native-acceptance-2026-12-07.json) preserves472 canonical source hashes,36 domain
+inputs and five controls, plus the prior episode-reuse receipt by exact hash. Four new cases passed
+in all four Linux regular profiles, including144 actual CPU ONNX sessions using two distinct weight
+models, same-ID/version replacement, retaining that replacement and later changed ID/version.
+The old retaining API/pipeline, public data layouts/old enum ordinals/NXSPv1/stable C ABI remain
+unchanged. Retained other host/GPU/offline Metal/fault scopes, physical/non-Linux new API, production
+model provisioning/signing/deployment, distributed training, Shipping trainer stripping and full
+V2-M7 remain separate gates.
+
+Four frozen read-only audit groups verify original successful source/run/jobs, exact required
+registries and raw-log SHA256 digests before documentation merging. They do not rebuild or broaden
+the original native scope.
