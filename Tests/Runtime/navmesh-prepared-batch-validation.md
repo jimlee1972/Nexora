@@ -11,6 +11,9 @@ synchronizes actual Runtime residency/pins, and explicitly calls UpdateRevisions
 Selection is a snapshot: changes to the manager require another successful Synchronize before this
 API may be used for the changed demand. The host serializes calls and retains source/module/pool
 lifetimes. No collision readiness, content authenticity or content/collision transaction is inferred.
+Existing resident revisions must be strictly older than their prepared replacements; unchanged ready
+tiles must be omitted. The existing raw revision fence cannot be bypassed with different geometry
+under the same key.
 
 Other selected current-key pending requests reserve capacity alongside physical residents. Prepared
 updates cannot consume their slots. An affected pending reservation is counted once, and old physical

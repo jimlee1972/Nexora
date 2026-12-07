@@ -31,6 +31,7 @@ public:
   // Explicit caller-budgeted atomic publication of 1..32 prepared current desired tiles.
   // Every tile must be mapped and selected by the last accepted Synchronize. Other current
   // pending tiles retain their capacity reservations. Failure/exception preserves all state;
+  // already resident equal/newer revisions refuse as in the raw transaction.
   // success cancels affected reads but retains their charges until ordinary collection.
   // Does not advance desired revisions, tick or Metrics, or assert collision readiness.
   bool ApplyPreparedTiles(std::span<const NavMeshTile> updates);

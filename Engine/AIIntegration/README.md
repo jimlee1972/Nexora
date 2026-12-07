@@ -357,6 +357,8 @@ Synchronize, and every key must equal that cell's current desired key. Before in
 synchronizes actual Runtime residency/occupied pins and explicitly updates desired revisions when
 needed. Selection is the last accepted snapshot; changed manager demand requires another successful
 Synchronize. Inputs are borrowed immutable values only for the call and are not retained.
+The raw resident revision fence still applies: an equal/newer resident revision rejects the whole
+batch. Exclude unchanged ready tiles rather than replacing geometry under an unchanged key.
 
 Physical residents plus other selected current-key pending reservations must still fit 32 tiles.
 Affected pending reservations count only once; obsolete physical residents remain charged until

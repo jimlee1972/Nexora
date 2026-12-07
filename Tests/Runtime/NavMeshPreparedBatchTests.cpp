@@ -274,6 +274,10 @@ void Limits() {
               !f.source->cancelled[1] && !f.source->cancelled[2],
           "whole structural rejection preserves pending reads and frame");
   Require(f.nav.ApplyPreparedTiles(Tiles(32)), "full 32-tile prepared publication");
+  const auto full_generation = f.nav.Mesh().World().Generation();
+  Require(!f.nav.ApplyPreparedTiles(Tiles(1)) &&
+              f.nav.Mesh().World().Generation() == full_generation && f.nav.IsReady(1),
+          "equal resident key cannot replace geometry or bypass the raw revision fence");
   f.Drain();
   f.source->hold = true;
   for (unsigned id = 33; id <= 36; ++id)
