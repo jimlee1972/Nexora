@@ -69,6 +69,16 @@ add_test(NAME ai.self_play_orchestration_process
     --exe "$<TARGET_FILE:NexoraSelfPlayOrchestrationTests>")
 set_tests_properties(ai.self_play_orchestration ai.self_play_orchestration_limits ai.self_play_orchestration_process PROPERTIES TIMEOUT 180)
 
+add_executable(NexoraSelfPlayExperienceTests SelfPlayExperienceTests.cpp)
+target_link_libraries(NexoraSelfPlayExperienceTests PRIVATE Nexora::AI)
+nexora_apply_defaults(NexoraSelfPlayExperienceTests)
+add_test(NAME ai.self_play_experience COMMAND NexoraSelfPlayExperienceTests)
+add_test(NAME ai.self_play_experience_limits COMMAND NexoraSelfPlayExperienceTests limits)
+add_test(NAME ai.self_play_experience_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/SelfPlayExperienceProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraSelfPlayExperienceTests>")
+set_tests_properties(ai.self_play_experience ai.self_play_experience_limits ai.self_play_experience_process PROPERTIES TIMEOUT 180)
+
 if(NEXORA_ENABLE_AI_ONNX)
   set(nexora_onnx_fixtures "${CMAKE_CURRENT_BINARY_DIR}/onnx-policy-models")
   add_custom_command(OUTPUT "${nexora_onnx_fixtures}/manifest.json"
@@ -86,6 +96,11 @@ if(NEXORA_ENABLE_AI_ONNX)
   add_dependencies(NexoraSelfPlayOrchestrationTests NexoraOnnxPolicyFixtures)
   add_test(NAME ai.self_play_orchestration_onnx COMMAND NexoraSelfPlayOrchestrationTests --onnx "${nexora_onnx_fixtures}")
   set_tests_properties(ai.self_play_orchestration_onnx PROPERTIES TIMEOUT 180)
+  target_link_libraries(NexoraSelfPlayExperienceTests PRIVATE Nexora::AIInference)
+  target_compile_definitions(NexoraSelfPlayExperienceTests PRIVATE NEXORA_TEST_SELF_PLAY_ONNX=1)
+  add_dependencies(NexoraSelfPlayExperienceTests NexoraOnnxPolicyFixtures)
+  add_test(NAME ai.self_play_experience_onnx COMMAND NexoraSelfPlayExperienceTests --onnx "${nexora_onnx_fixtures}")
+  set_tests_properties(ai.self_play_experience_onnx PROPERTIES TIMEOUT 180)
   add_executable(NexoraOnnxPolicyTests OnnxPolicyTests.cpp)
   target_link_libraries(NexoraOnnxPolicyTests PRIVATE Nexora::AIInference)
   nexora_apply_defaults(NexoraOnnxPolicyTests)

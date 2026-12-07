@@ -98,3 +98,14 @@ independently verified. The [receipt](../../Tests/Hardening/self-play-orchestrat
 and five controls, plus the prior environment-job receipt by exact hash. The four new cases passed
 in all four Linux regular profiles. Retained other host/GPU/offline Metal/fault scopes are separate.
 Physical/non-Linux new API/production/distributed training/full V2-M7 remain open.
+
+
+Optional [self-play experience recording](../AI/README.md#owning-self-play-experience-delivery)
+exports exact applied common actions from each owned CPU policy job with the preceding observations,
+actual environment result/rewards, cached policy identity/version and three logical source clocks.
+An unconsumed record pauses its own world before another inference. Copies failing after native
+collection retry delivery from the same owning result without rerunning ONNX or simulation.
+NXSP v1 packets retain owning values; the host owns policy schema/session/agent/reward meaning and
+transport authentication. This adds no reverse AI dependency, trainer, signing or model deployment.
+The appended C++ recording configuration requires consumer rebuilds; recording defaults OFF.
+Native acceptance of the new data handoff is pending; see [scope](../../Tests/AI/self-play-experience-validation.md).

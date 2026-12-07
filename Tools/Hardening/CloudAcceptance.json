@@ -440,7 +440,11 @@
         "ai.self_play_orchestration",
         "ai.self_play_orchestration_limits",
         "ai.self_play_orchestration_process",
-        "ai.self_play_orchestration_onnx"
+        "ai.self_play_orchestration_onnx",
+        "ai.self_play_experience",
+        "ai.self_play_experience_limits",
+        "ai.self_play_experience_process",
+        "ai.self_play_experience_onnx"
       ]
     },
     "headless": {
@@ -674,7 +678,11 @@
         "ai.self_play_orchestration",
         "ai.self_play_orchestration_limits",
         "ai.self_play_orchestration_process",
-        "ai.self_play_orchestration_onnx"
+        "ai.self_play_orchestration_onnx",
+        "ai.self_play_experience",
+        "ai.self_play_experience_limits",
+        "ai.self_play_experience_process",
+        "ai.self_play_experience_onnx"
       ]
     }
   }

@@ -565,3 +565,60 @@ Physical/non-Linux new API/production/distributed training/full V2-M7 remain ope
 [validation and accepted evidence](../../Tests/AI/self-play-orchestration-validation.md).
 AI remains Core-only; inference is optional host/test integration. Physical/non-Linux new API,
 production deployment, distributed training and full V2-M7 remain open.
+
+
+## Owning self-play experience delivery
+
+`SelfPlayOrchestrationConfig::recording` appends an opt-in `SelfPlayRecordingConfig`; recording is
+OFF by default. C++ consumers must rebuild for the expanded config. Existing snapshot/stats layouts,
+phase/error ordinals and stable C ABI remain; RecordingCapacity appends an error value. The complete
+accepted default phase/clock/action-clearing pipeline is retained. This keeps the existing AI module
+availability/Core-only dependency; it does not add a trainer module or claim Shipping trainer stripping.
+
+When enabled, each world retains at most one owning `SelfPlayExperience` until
+`TakeExperience(world)` transfers it. Unconsumed data pauses that world before new work, including
+policy evaluation. Other worlds retain independent round-robin service and actual Core work budgets.
+A terminal world's Retire refuses until its final record is consumed. Taking data changes no host tick
+or simulation state. Accepted nonterminal cancellation drops ready/staged records and snapshots while
+actual outstanding jobs remain charged. Existing terminal Cancel refusal remains: take-and-discard a
+final record before Retire when the consumer no longer needs it. Destruction drops owned data and
+retains the existing no-wait callback/code-retirement contract. Take is caller-thread-only and refuses
+same-pool workers before copying/consuming anything; returned vectors/strings survive all owners.
+
+Reset records contain the actual initial resulting frame with no invented prior observation/action
+or prior clocks. Step records retain ordered before observations, exact applied common AIAction values,
+actual after observations/rewards/done and explicit truncation. Metadata includes per-owner world ID,
+seed, episode epoch and cached immutable policy ID/version. Observation source tick is the accepted
+environment submission that produced the prior frame, policy source tick is its held decision input
+clock, and environment source tick is the accepted submission producing the new frame. These are
+logical source clocks, not native completion time or a measured sensor/device timestamp. For steps,
+observation < policy < environment; data delivery retries never rewrite those stamps.
+
+Collection first moves the owning native result into private staging. All experience copies and
+validation precede no-throw experience/snapshot publication. If allocation fails after collection,
+that completed result and the applied actions remain owned; the old snapshot is preserved and the
+consumed host tick cannot replay. A later tick retries delivery without recollecting or invoking
+simulation/policy callbacks. Other worlds may already have advanced; no whole-tick rollback is added.
+RecordingCapacity is an explicit failed-world outcome with no frame/record when encoded output is
+invalid or exceeds the configured quota. Failure/cancellation does not undo an environment mutation.
+Environment/policy failures retain their existing typed states and do not invent success records.
+
+The published encoded-byte quota defaults to2MiB and, when enabled, must be1–8MiB. It is not a bound
+on provider/native work, STL staging/allocator overhead, copies retained by callers or total process
+memory. Record construction may allocate before discovering an over-quota result. One pending record
+and one temporarily staged collected result remain bounded per registered world, and no new jobs or
+queues are introduced. The host owns consumption cadence, memory budgets and trusted callbacks.
+
+`SelfPlayExperienceEncodedSize`, EncodeSelfPlayExperience and DecodeSelfPlayExperience implement the
+[canonical NXSP v1 tooling packet](../../Tests/AI/self-play-experience-validation.md#nxsp-v1-layout).
+The synchronous decoder validates the complete bounded packet without output allocation, then builds
+an owning result in a second pass. Invalid/over-limit data returns nullopt; standard allocation
+exceptions propagate without partial caller publication. Input must remain immutable through the call.
+Finite IEEE bits, opaque policy bytes and common action semantics are preserved; binary layouts never
+serialize C++ padding or native endianness. CRC32 detects corruption and provides no authentication or
+replay protection. No I/O, transport, global session identity, cross-record ordering/deduplication,
+reward remapping, universal learner tensor layout or model deployment is supplied. Before/after agent
+sets may differ; the host owns agent lifecycle/reward/session/schema meaning and authenticated transport.
+
+Compiled/native acceptance is pending. See [validation](../../Tests/AI/self-play-experience-validation.md).
+Physical/non-Linux new API, production/distributed training and full V2-M7 remain open.

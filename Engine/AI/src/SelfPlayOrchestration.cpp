@@ -25,7 +25,10 @@ bool Valid(SelfPlayOrchestrationConfig c) {
          c.maximum_inflight_jobs <= c.maximum_worlds && e.maximum_agents &&
          e.maximum_agents <= 1024 && e.maximum_dimensions && e.maximum_dimensions <= 256 &&
          e.maximum_frame_bytes && e.maximum_frame_bytes <= 4U * 1024U * 1024U && e.maximum_steps &&
-         e.maximum_steps <= 1000000;
+         e.maximum_steps <= 1000000 &&
+         (!c.recording.enabled ||
+          (c.recording.maximum_experience_bytes &&
+           c.recording.maximum_experience_bytes <= SelfPlayExperienceMaximumBytes));
 }
 PolicyJobConfig PolicyConfig(SelfPlayJobLimits limits) {
   return {limits.maximum_agents, limits.maximum_dimensions, 1, 0};
@@ -39,6 +42,8 @@ struct SelfPlayJobOrchestrator::Implementation final {
     JobPolicyRuntime policy;
     std::vector<AIAction> actions;
     std::optional<std::uint64_t> decision_tick;
+    std::optional<SelfPlayJobResult> collected;
+    std::optional<SelfPlayExperience> experience;
     Slot(core::JobSystem &jobs, SelfPlayWorldId id, std::uint64_t seed,
          std::unique_ptr<ISelfPlayEnvironment> env, SelfPlayJobLimits limits)
         : environment(jobs, std::move(env), limits), policy(jobs, PolicyConfig(limits)) {
@@ -54,6 +59,8 @@ struct SelfPlayJobOrchestrator::Implementation final {
       snapshot.frame.reset();
       snapshot.frame_source_tick.reset();
       snapshot.policy_source_tick.reset();
+      collected.reset();
+      experience.reset();
     }
     void Fail(SelfPlayJobWorldError error,
               SelfPlayJobError environment_error = SelfPlayJobError::None) {
@@ -66,6 +73,8 @@ struct SelfPlayJobOrchestrator::Implementation final {
     }
   };
   static_assert(std::is_nothrow_move_assignable_v<std::optional<SelfPlayFrame>>);
+  static_assert(std::is_nothrow_move_assignable_v<std::optional<SelfPlayJobResult>>);
+  static_assert(std::is_nothrow_move_constructible_v<SelfPlayExperience>);
   core::JobSystem &jobs;
   const SelfPlayOrchestrationConfig config;
   std::vector<std::unique_ptr<Slot>> slots;
@@ -87,7 +96,52 @@ struct SelfPlayJobOrchestrator::Implementation final {
       count += slot->Charged();
     return count;
   }
+  void PublishRecorded(Slot &slot) {
+    auto &s = slot.snapshot;
+    const auto &result = slot.collected;
+    if (!result || result->error != SelfPlayJobError::None || !result->frame) {
+      slot.Fail(SelfPlayJobWorldError::Environment,
+                result ? result->error : SelfPlayJobError::WorkerFailed);
+      return;
+    }
+    // All fallible copying/validation precedes event and snapshot publication. The actual
+    // collected result and applied actions remain owned by the slot through exceptions.
+    SelfPlayExperience experience;
+    experience.operation = result->operation;
+    experience.world = s.id;
+    experience.epoch = result->epoch;
+    experience.seed = s.seed;
+    experience.policy_id = slot.policy.PolicyId();
+    experience.policy_version = slot.policy.PolicyVersion();
+    experience.environment_source_tick = result->source_tick;
+    experience.after = *result->frame;
+    experience.truncated = !experience.after.done && slot.environment.NeedsReset();
+    if (result->operation == SelfPlayJobOperation::Step) {
+      experience.observation_source_tick = s.frame_source_tick;
+      experience.policy_source_tick = s.policy_source_tick;
+      experience.before = s.frame->observations;
+      experience.actions = slot.actions;
+    }
+    const auto bytes = SelfPlayExperienceEncodedSize(experience);
+    if (!bytes || *bytes > config.recording.maximum_experience_bytes) {
+      slot.Fail(SelfPlayJobWorldError::RecordingCapacity);
+      return;
+    }
+    slot.experience.emplace(std::move(experience));
+    s.frame = std::move(slot.collected->frame);
+    s.frame_source_tick = result->source_tick;
+    slot.collected.reset();
+    slot.decision_tick.reset();
+    slot.actions.clear();
+    if (s.frame->done || slot.environment.NeedsReset()) {
+      s.phase = s.frame->done ? SelfPlayJobWorldPhase::Completed : SelfPlayJobWorldPhase::Truncated;
+      slot.policy.Reset(2);
+    } else
+      s.phase = SelfPlayJobWorldPhase::AwaitingPolicy;
+  }
   void Service(Slot &slot, std::uint64_t now) {
+    if (config.recording.enabled && slot.experience)
+      return;
     auto &s = slot.snapshot;
     switch (s.phase) {
     case SelfPlayJobWorldPhase::PendingReset:
@@ -98,6 +152,16 @@ struct SelfPlayJobOrchestrator::Implementation final {
       return;
     case SelfPlayJobWorldPhase::Resetting:
     case SelfPlayJobWorldPhase::Stepping: {
+      if (config.recording.enabled) {
+        if (!slot.collected) {
+          if (!slot.environment.Collect())
+            return;
+          ++stats.collected_last_tick;
+          slot.collected = slot.environment.Take();
+        }
+        PublishRecorded(slot);
+        return;
+      }
       if (!slot.environment.Collect())
         return;
       ++stats.collected_last_tick;
@@ -157,7 +221,8 @@ struct SelfPlayJobOrchestrator::Implementation final {
           slot.environment.BeginStep(slot.actions, 1, now)) {
         s.phase = SelfPlayJobWorldPhase::Stepping;
         ++stats.submitted_last_tick;
-        slot.actions.clear();
+        if (!config.recording.enabled)
+          slot.actions.clear();
       }
       return;
     case SelfPlayJobWorldPhase::Cancelling:
@@ -238,7 +303,8 @@ bool SelfPlayJobOrchestrator::Retire(SelfPlayWorldId id) {
   if (s.jobs.IsWorkerThread())
     return false;
   const auto found = s.Find(id);
-  if (found == s.slots.end() || !Terminal((*found)->snapshot.phase) || (*found)->Charged())
+  if (found == s.slots.end() || !Terminal((*found)->snapshot.phase) || (*found)->Charged() ||
+      (*found)->experience || (*found)->collected)
     return false;
   const auto index = std::size_t(std::distance(s.slots.cbegin(), found));
   s.slots.erase(found);
@@ -268,5 +334,16 @@ SelfPlayOrchestrationStats SelfPlayJobOrchestrator::Stats() const noexcept {
   for (const auto &slot : s.slots)
     result.terminal_worlds += Terminal(slot->snapshot.phase) ? 1U : 0U;
   return result;
+}
+std::optional<SelfPlayExperience> SelfPlayJobOrchestrator::TakeExperience(SelfPlayWorldId id) {
+  auto &s = *implementation_;
+  if (s.jobs.IsWorkerThread())
+    return {};
+  const auto found = s.Find(id);
+  if (found == s.slots.end() || !(*found)->experience)
+    return {};
+  auto output = std::move((*found)->experience);
+  (*found)->experience.reset();
+  return output;
 }
 } // namespace nexora::ai
