@@ -39,7 +39,8 @@ struct NavMeshNavigationFrame final {
 // No source synchronization, blocking wait, synchronous search, action execution or physics write.
 class NEXORA_AI_INTEGRATION_API NavMeshCharacterNavigation final {
 public:
-  static constexpr std::size_t MaximumAgents = 64, MaximumQueries = 64;
+  static constexpr std::size_t MaximumAgents = 64;
+  static constexpr std::size_t MaximumQueries = 64;
   explicit NavMeshCharacterNavigation(const NavMeshCellStreamer &navigation,
                                       std::size_t query_budget = 8);
   ~NavMeshCharacterNavigation();

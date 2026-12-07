@@ -305,11 +305,12 @@ ReplicationSchema CheckedViewStreamSchema(const ReplicationSchema &schema,
 }
 } // namespace
 struct EntityViewReplicationStream::Implementation final {
+  // optional's move assignment guarantees no-throw value construction/assignment. libc++ does
+  // not annotate the equivalent converting operator=(T&&), so inspect the move operation.
   static_assert(std::is_nothrow_move_assignable_v<EntityViewChanges>);
   static_assert(
       std::is_nothrow_assignable_v<std::optional<Snapshot> &, std::optional<Snapshot> &&>);
-  static_assert(std::is_nothrow_assignable_v<std::optional<EntityViewStreamEvent> &,
-                                             EntityViewStreamEvent &&>);
+  static_assert(std::is_nothrow_move_assignable_v<std::optional<EntityViewStreamEvent>>);
   static_assert(std::is_nothrow_move_constructible_v<std::optional<EntityViewStreamEvent>>);
   EntityViewStreamOptions options;
   ReplicationSchema schema;
@@ -689,8 +690,7 @@ struct EntityViewFanout::Implementation final {
   static_assert(std::is_nothrow_copy_assignable_v<EntityViewFanoutEvent>);
   static_assert(std::is_nothrow_move_constructible_v<std::optional<EntityViewFanoutEvent>>);
   static_assert(std::is_nothrow_destructible_v<Pending>);
-  static_assert(std::is_nothrow_assignable_v<std::optional<EntityViewFanoutEvent> &,
-                                             EntityViewFanoutEvent &&>);
+  static_assert(std::is_nothrow_move_assignable_v<std::optional<EntityViewFanoutEvent>>);
   EntityViewFanoutOptions options;
   std::vector<Pending> pending;
   std::optional<EntityViewFanoutEvent> event;
@@ -861,8 +861,7 @@ struct ReliableEntityEventStream::Implementation final {
     std::size_t bytes;
   };
   static_assert(std::is_nothrow_move_constructible_v<ReliableEntityEvent>);
-  static_assert(
-      std::is_nothrow_assignable_v<std::optional<ReliableEntityEvent> &, ReliableEntityEvent &&>);
+  static_assert(std::is_nothrow_move_assignable_v<std::optional<ReliableEntityEvent>>);
   static_assert(std::is_nothrow_move_assignable_v<Pending> &&
                 std::is_nothrow_destructible_v<Pending>);
   ReliableMessageChannel &channel;
@@ -1415,7 +1414,7 @@ RpcConsumeResult RpcDispatchStream::Consume(const ReliableMessage &message, bool
   // Reliable admission is the last fallible operation. The wrapper owns the decoded arguments;
   // discard the outer event without exposing an early host Commit before TakeCall below.
   static_assert(std::is_nothrow_move_constructible_v<RpcCall> &&
-                std::is_nothrow_assignable_v<std::optional<RpcCall> &, RpcCall &&>);
+                std::is_nothrow_move_assignable_v<std::optional<RpcCall>>);
   (void)s.events.TakeEvent();
   s.call = std::move(staged);
   s.Debit(envelope.method, bytes.size());
@@ -1554,7 +1553,7 @@ struct RpcFanout::Implementation final {
                 std::is_nothrow_default_constructible_v<RpcCall> &&
                 std::is_nothrow_move_assignable_v<RpcCall> &&
                 std::is_nothrow_destructible_v<Pending> &&
-                std::is_nothrow_assignable_v<std::optional<RpcFanoutEvent> &, RpcFanoutEvent &&> &&
+                std::is_nothrow_move_assignable_v<std::optional<RpcFanoutEvent>> &&
                 std::is_nothrow_move_constructible_v<std::optional<RpcFanoutEvent>>);
   const RpcFanoutOptions options;
   std::vector<Pending> pending;

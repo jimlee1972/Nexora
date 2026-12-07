@@ -529,8 +529,16 @@ shader feature（[證據](../../Tools/Build/evidence/EditorEDM0-VulkanValidation
 Windows 封裝工作流程。
 參閱[本機驗證快照](../../Tools/Build/evidence/Release-Packaging-2026-12-02.md)。
 
-所有建置／封裝／發佈入口均改為手動；建立 tag 或推送分支不會啟動建置。
-此次觸發政策修改的編譯驗證須待使用者手動執行 Actions。
+依 2026-12-07 的 PR 政策，新增三平台純編譯／連結的 **PR Compile**，關閉測試。
+原完整 Build 改名為獨立手動 **Full Validation**（保留 `build.yml`），保留原生測試、
+Sanitizer、封裝、證據與發佈要求。一般 PR 合併等待編譯及必要審查／保護，完整驗收另行要求；
+專項驗證、封裝與發佈仍維持手動。靜態流程回歸不代表原生或實體主機驗收，當前來源須有
+實際 hosted 結果才能記錄通過。見 [CI 用法](../../Tools/Build/README.md)。
+首次 PR run47739263530 的 Linux 通過，但既有 Network 的 libc++ optional trait 與
+MSVC 布林／整數位元運算警告未通過。最小型別／trait 修正保留執行及 wire 行為，
+原始失敗保留；修正後來源仍待自身編譯結果。
+後續編譯再遇到插值模組相同的 optional trait 與 AI 匯出類別的成對 constexpr 宣告；
+沿用相同 trait 修正並拆開宣告，保留既有行為。
 
 ✅ 獨立 Windows Editor package 工作流程與可攜式回歸測試已實作僅含 Editor 的
 Development／DX12 ZIP 建置，包含選用的 OpenSSL 執行檔與授權。工作流程
