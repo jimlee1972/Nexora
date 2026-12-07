@@ -679,5 +679,5 @@ in all four Linux regular profiles, including48 actual CPU ONNX sessions each re
 episodes. Current public data layouts, old enum ordinals, NXSPv1 and stable C ABI are unchanged;
 the default one-episode pipeline is preserved. Retained other host/GPU/offline Metal/fault scopes,
 physical/non-Linux new API, production/distributed training, Shipping trainer stripping and full
-V2-M7 remain separate gates. see [validation](../../Tests/AI/self-play-episodes-validation.md).
+V2-M7 remain separate gates. See [validation](../../Tests/AI/self-play-episodes-validation.md).
 Physical/non-Linux new API, production/distributed training and full V2-M7 remain open.

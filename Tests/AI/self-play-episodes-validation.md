@@ -1,6 +1,7 @@
 # Explicit self-play episode reuse validation
 
-✅ Status: selected Linux explicit episode reuse accepted in authorized manual cloud acceptance. Physical acceptance is deferred;
+✅ Status: selected Linux explicit episode reuse accepted in authorized manual cloud acceptance.
+Physical acceptance is deferred;
 full V2-M7 remains open. No local configure/compiler/build/CTest/model code generation is executed.
 
 See the [ownership, lifetime, epoch, clock and refusal contract](../../Engine/AI/README.md#explicit-self-play-episode-reuse).
@@ -38,7 +39,8 @@ Provider-private recurrent state is not reset by the common epoch operation.
 
 The existing eight actual configured graph cases additionally check the exported episode API in the
 Core-only coordinator and retain headless/optional ONNX boundaries. No module/SDK edge is added.
-All previous tests and exact proof dictionaries remain mandatory. Accepted13 selected manual jobs covered1,722 executions:1,288 regular (423 client+221 headless per link mode),398 retained focused,
+All previous tests and exact proof dictionaries remain mandatory. All13 selected manual jobs passed
+1,722 executions:1,288 regular (423 client+221 headless per link mode),398 retained focused,
 36 retained Monolithic faults. New cases run only in four Linux regular profiles; retained other
 host/GPU/offline Metal/fault scopes do not certify this API on those platforms. A source-bound receipt
 and four original-job registry/raw-log audits gate accepted documentation. Production/distributed
