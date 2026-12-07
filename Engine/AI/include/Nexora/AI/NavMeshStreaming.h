@@ -82,6 +82,12 @@ public:
   // Synchronous bounded rebuild on the caller, atomic publication. No automatic eviction.
   bool Publish(NavMeshTile tile);
   bool Unload(NavMeshTileId tile);
+  // Explicit synchronous transaction: at most32 updates and32 resident removals, disjoint unique
+  // IDs, strictly newer resident revisions and at most32 final residents. Nonempty input required.
+  // Inputs are borrowed/immutable only through the call. Structural refusal does not allocate;
+  // geometry/copy/rebuild may allocate. False/exception preserves the entire old mesh/generation.
+  bool ApplyTiles(std::span<const NavMeshTile> updates,
+                  std::span<const NavMeshTileId> removals = {});
   // Atomic replacement; dormant until both endpoint tiles are resident. An identical catalog
   // is a no-op. Invalid loaded endpoints preserve graph/catalog/generation.
   bool SetOffMeshLinks(std::span<const NavMeshOffMeshLink> links);
@@ -165,6 +171,11 @@ public:
   [[nodiscard]] NavMeshLoadId Request(NavMeshTileKey key);
   bool Cancel(NavMeshLoadId id);
   bool Unload(NavMeshTileId tile);
+  // Commit the raw mesh transaction first, then cancel all affected loads, including newer keys
+  // and completed-uncollected work. Failure preserves cancellation and work/result/clock/ID state.
+  // Cancelled work stays charged until Collect; no source read, submission or wait occurs here.
+  bool ApplyTiles(std::span<const NavMeshTile> updates,
+                  std::span<const NavMeshTileId> removals = {});
   bool SetOffMeshLinks(std::span<const NavMeshOffMeshLink> links) {
     return mesh_.SetOffMeshLinks(links);
   }

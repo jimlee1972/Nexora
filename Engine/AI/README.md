@@ -739,3 +739,47 @@ unchanged. Retained other host/GPU/offline Metal/fault scopes, physical/non-Linu
 model provisioning/signing/deployment, distributed training, Shipping trainer stripping and full
 V2-M7 remain separate gates. See [validation](../../Tests/AI/self-play-policy-validation.md).
 Physical/non-Linux new API, production/distributed training and full V2-M7 remain open.
+
+
+## Atomic raw NavMesh tile batches
+
+`StreamedNavMesh::ApplyTiles(updates, removals)` explicitly composes a final resident set and publishes
+its topology once. At most32 update tiles and32 removal IDs are accepted, with at least one operation.
+Update IDs must be valid/unique and disjoint from removals. Existing resident updates require strictly
+newer revisions; removal IDs must be unique existing residents. The final set must contain at most32
+tiles. Removing and re-adding one ID within the same transaction is rejected, so this cannot bypass a
+resident revision fence. An explicitly unloaded ID can later use the existing host-chosen reload policy;
+this is not a signed anti-rollback history. MAX resident revision is final without wrapping.
+
+The whole structural/key/revision/final-capacity preflight allocates nothing. Ordinary per-tile geometry
+validation may allocate, as before. The caller then pays bounded tile copying and one full graph/
+portal/active-link rebuild. Candidate removals precede insertions, allowing a32-old/32-new region swap
+at full capacity. False geometry/seam/link-endpoint/topology/generation validation or allocation exceptions
+preserve the complete old resident set, revisions, nodes, portals, catalogs and generation. Borrowed
+update/removal spans remain immutable through the call and are never retained or partially moved.
+The same inputs can retry after failure. A success advances the existing world generation exactly once,
+even with equal counts. No intermediate per-tile graph is published. Existing off-mesh and blocker
+catalogs persist and validate against the final set; unloaded link endpoints become dormant as before.
+
+`NavMeshStreamer::ApplyTiles` first commits that mesh transaction, then uses only nonthrowing
+cancellation to suppress every affected work key, including newer revisions and completed-uncollected
+results. Explicit batch intent overrides those pending reads; unaffected IDs continue independently.
+Failure leaves all cancellation/work/result/ID/clock state untouched. Cancelled work retains its
+tracking slot until ordinary terminal Collect, including queued/running work. Existing eight-work,
+64-result and two-dispatch/two-collect limits remain; no eager retirement, source read, job submission,
+wait, auto-eviction or synthetic per-tile Loaded events are added. Historical owning results stay
+historical; callers compare keys/current generation before using old reports. A batch removal requires
+a resident ID; the existing Unload API still handles pending-only cancellation.
+
+All calls remain externally serialized caller work. World object identity persists; successful topology
+publication invalidates old node borrows and generation-stamped path adoption. Existing scheduler
+workers keep their immutable old world snapshots and publish Stale against the new generation; new
+queries resolve the updated exact portals/funnel. This adds no background batch preparation or runtime
+cell/pin/collision coordination. The Runtime cell owner still loads/publishes its selected keys separately.
+Legacy single-tile APIs, old algorithms/fields/layouts, NXNM v1, stable C ABI, Core-only dependency and
+optional Runtime integration boundaries remain unchanged. Synchronous validation/copy/rebuild time and
+retained caller copies remain host budgets, not a frame-time or process-memory guarantee.
+
+Compiled/native acceptance is pending. See [validation](../../Tests/AI/navmesh-batch-validation.md).
+Runtime batch adoption, coherent content/collision rollout, production/non-Linux new API, physical
+devices and full V2-M7 remain open.

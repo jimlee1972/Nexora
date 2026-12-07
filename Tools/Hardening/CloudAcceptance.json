@@ -452,7 +452,11 @@
         "ai.self_play_policy_replacement",
         "ai.self_play_policy_replacement_limits",
         "ai.self_play_policy_replacement_process",
-        "ai.self_play_policy_replacement_onnx"
+        "ai.self_play_policy_replacement_onnx",
+        "ai.navmesh_batch",
+        "ai.navmesh_batch_limits",
+        "ai.navmesh_batch_jobs",
+        "ai.navmesh_batch_process"
       ]
     },
     "headless": {
@@ -698,7 +702,11 @@
         "ai.self_play_policy_replacement",
         "ai.self_play_policy_replacement_limits",
         "ai.self_play_policy_replacement_process",
-        "ai.self_play_policy_replacement_onnx"
+        "ai.self_play_policy_replacement_onnx",
+        "ai.navmesh_batch",
+        "ai.navmesh_batch_limits",
+        "ai.navmesh_batch_jobs",
+        "ai.navmesh_batch_process"
       ]
     }
   }

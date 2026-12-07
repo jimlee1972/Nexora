@@ -16,6 +16,17 @@ nexora_apply_defaults(NexoraNavMeshStreamingTests)
 add_test(NAME ai.navmesh_streaming COMMAND NexoraNavMeshStreamingTests)
 set_tests_properties(ai.navmesh_streaming PROPERTIES TIMEOUT 45)
 
+add_executable(NexoraNavMeshBatchTests NavMeshBatchTests.cpp)
+target_link_libraries(NexoraNavMeshBatchTests PRIVATE Nexora::AI)
+nexora_apply_defaults(NexoraNavMeshBatchTests)
+add_test(NAME ai.navmesh_batch COMMAND NexoraNavMeshBatchTests)
+add_test(NAME ai.navmesh_batch_limits COMMAND NexoraNavMeshBatchTests limits)
+add_test(NAME ai.navmesh_batch_jobs COMMAND NexoraNavMeshBatchTests jobs)
+add_test(NAME ai.navmesh_batch_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/NavMeshBatchProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraNavMeshBatchTests>")
+set_tests_properties(ai.navmesh_batch ai.navmesh_batch_limits ai.navmesh_batch_jobs ai.navmesh_batch_process PROPERTIES TIMEOUT 180)
+
 add_executable(NexoraNavMeshFunnelTests NavMeshFunnelTests.cpp)
 target_link_libraries(NexoraNavMeshFunnelTests PRIVATE Nexora::AI)
 nexora_apply_defaults(NexoraNavMeshFunnelTests)

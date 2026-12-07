@@ -9040,3 +9040,15 @@ manual acceptance. See [scope](../../Tests/AI/self-play-policy-validation.md). P
 production model deployment, distributed training and full V2-M7 remain open.
 
 ✅ Source `c0daaf0fd9c9b4b55b611409c08d9f0ff24bdf64` passed manual run `47729426990`:1,738 cases across13 selected jobs. The [receipt](../../Tests/Hardening/self-play-policy-native-acceptance-2026-12-07.json) preserves472 canonical hashes/36 domain inputs/five controls, all13 independently verified artifacts and the prior episode-reuse receipt. New policy replacement is accepted only in four Linux regular profiles; old retaining API/default/layouts/NXSP remain unchanged. Physical/other-host new API, production model deployment, distributed training, Shipping trainer stripping and full V2-M7 remain separate gates.
+
+
+## Atomic raw NavMesh tile batches — native acceptance pending
+
+Explicit ApplyTiles composes up to32 updates/32 resident removals into one bounded final set and
+publishes one topology/generation. Structural preflight is nonallocating; geometry/copy/rebuild
+failures preserve old residents/portals/catalogs. The streamer cancels affected old/newer work only
+after success, retaining charges and unaffected work/clock/history. Native seam relocation,
+full-capacity/fault/scheduler/file/lifetime controls and an independent2,048-snapshot triangle-edge
+oracle are pending manual acceptance. See [scope](../../Tests/AI/navmesh-batch-validation.md).
+Existing Runtime cell owner batch adoption/content-collision rollout, production/non-Linux new API,
+physical devices and full V2-M7 remain open.

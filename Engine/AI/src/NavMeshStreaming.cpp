@@ -204,6 +204,43 @@ bool StreamedNavMesh::Unload(NavMeshTileId tile) {
   replacement.erase(tile);
   return Replace(std::move(replacement), links_, blockers_);
 }
+bool StreamedNavMesh::ApplyTiles(std::span<const NavMeshTile> updates,
+                                 std::span<const NavMeshTileId> removals) {
+  if ((updates.empty() && removals.empty()) || updates.size() > MaximumResidentNavTiles ||
+      removals.size() > MaximumResidentNavTiles)
+    return false;
+  for (std::size_t i = 0; i < removals.size(); ++i) {
+    if (!tiles_.contains(removals[i]))
+      return false;
+    for (std::size_t j = 0; j < i; ++j)
+      if (removals[j] == removals[i])
+        return false;
+  }
+  auto count = tiles_.size() - removals.size();
+  for (std::size_t i = 0; i < updates.size(); ++i) {
+    const auto key = updates[i].key;
+    const auto old = tiles_.find(key.id);
+    if (!ValidKey(key) || (old != tiles_.end() && old->second.key.revision >= key.revision) ||
+        std::ranges::find(removals, key.id) != removals.end())
+      return false;
+    for (std::size_t j = 0; j < i; ++j)
+      if (updates[j].key.id == key.id)
+        return false;
+    count += old == tiles_.end() ? 1U : 0U;
+  }
+  if (count > MaximumResidentNavTiles)
+    return false;
+  for (const auto &tile : updates)
+    if (!ValidTile(tile))
+      return false;
+  // Build the final resident set without exposing intermediate seams or transient over-capacity.
+  auto replacement = tiles_;
+  for (const auto id : removals)
+    replacement.erase(id);
+  for (const auto &tile : updates)
+    replacement.insert_or_assign(tile.key.id, tile);
+  return Replace(std::move(replacement), links_, blockers_);
+}
 bool StreamedNavMesh::SetOffMeshLinks(std::span<const NavMeshOffMeshLink> links) {
   if (links.size() > MaximumOffMeshLinks)
     return false;
@@ -486,6 +523,22 @@ bool NavMeshStreamer::Unload(NavMeshTileId tile) {
       cancelled = true;
     }
   return resident || cancelled;
+}
+bool NavMeshStreamer::ApplyTiles(std::span<const NavMeshTile> updates,
+                                 std::span<const NavMeshTileId> removals) {
+  if (!mesh_.ApplyTiles(updates, removals))
+    return false;
+  // Cancellation is nonthrowing and begins only after complete mesh publication. Keep every
+  // tracking/charge slot until ordinary terminal collection; historical results remain owning.
+  for (const auto &work : work_)
+    if (!work->cancelled &&
+        (std::ranges::any_of(updates,
+                             [&](const auto &tile) { return tile.key.id == work->key.id; }) ||
+         std::ranges::find(removals, work->key.id) != removals.end())) {
+      work->cancelled = true;
+      work->cancellation.Cancel();
+    }
+  return true;
 }
 std::size_t NavMeshStreamer::Dispatch(core::JobSystem &jobs, std::uint64_t tick) {
   if (dispatch_tick_ && tick < *dispatch_tick_)

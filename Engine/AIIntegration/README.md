@@ -323,3 +323,16 @@ Native cloud validation passed ✅ at `f6fd85be` in [manual Action 47704062129](
 execute only in selected Linux client Modular/Monolithic profiles. Retained Windows/macOS CPU-
 animation/GPU/offlineMetal/fault profiles keep their own scopes. Physical/non-Linux navigation-owner/
 production/action-root-motion orchestration/full V2-M7/GFX/parent remain open.
+
+
+## Raw mesh batch boundary
+
+Core AI now has an explicit [raw multi-tile transaction](../AI/README.md#atomic-raw-navmesh-tile-batches)
+for a host-owned StreamedNavMesh/NavMeshStreamer. It publishes an already prepared final tile set once
+and cancels affected old reads only after success. This cell owner continues to use its existing
+desired-key/residency/pin/mapped/selected/ready gates and independent bounded publications; no batch
+adoption API or new mutable Mesh escape is introduced here. Raw batch acceptance does not certify
+atomic Runtime content/collision versions or permit bypassing cell admission. The current UpdateRevisions,
+Synchronize, follower and World association contracts remain unchanged. See
+[validation scope](../../Tests/AI/navmesh-batch-validation.md); production cell-batch rollout/full M7
+remain open.
