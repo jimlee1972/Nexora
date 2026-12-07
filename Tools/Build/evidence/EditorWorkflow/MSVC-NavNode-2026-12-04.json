@@ -1,0 +1,28 @@
+{
+  "original_source": "9c9b5b4dd61c0d5b8d5152ede317f5f3c55e7bb4",
+  "original_run": 47335208585,
+  "attempt": 1,
+  "original_job": 145048993372,
+  "original_job_role": "mimalloc backend (windows-development)",
+  "original_job_conclusion": "failure",
+  "original_full_conclusion_at_observation": null,
+  "phase": "compile before CTest",
+  "original_CTest_registry_executed": 0,
+  "compiler": "MSVC14.52.37025",
+  "error": "C2220 /WX on C4389 signed/unsigned comparison in optional equality",
+  "instantiation": "Tests/AI/NavMeshBlockerTests.cpp:112",
+  "NavNodeId": "std::uint32_t",
+  "expected_values": [
+    1026,
+    1025
+  ],
+  "repair": "Type the same two expected constants as NavNodeId; preserve every predicate and warning flag",
+  "decoded_log_bytes": 114345,
+  "decoded_log_sha256": "626506a142a583a7b7b9700a5b7be419ea9d6dc393c9c9f4181774596cdc7082",
+  "new_source_native_qualification": "pending explicit-authorized full manual Action",
+  "original_native_rerun_or_cancel": false,
+  "original85fa_and920_worker_causes_classified": false,
+  "full_parent_accepted": false,
+  "physical_native_OS2x_rendered_images_clean_host_accepted": false,
+  "beads_task": "nexora-6t0.4.2"
+}

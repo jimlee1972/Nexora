@@ -1,5 +1,32 @@
 # V2 進階圖形能力計畫
 
+### 匯出導航容量：編譯修正待驗（2026-12-04）
+
+來源8a6e7984／完整47340060855的Windows mimalloc145065621334，在CTest前對同列第二個
+constexpr成員MaximumQueries發生MSVC C2487。兩個public size_t容量宣告已拆開，兩個64、
+類別匯出及所有budget不變；前一項NodeId預期值修正也仍待Windows實際驗收。新來源完整
+原生驗收尚未完成，原始失敗保持保留。[證據與限制](../../Tools/Build/evidence/EditorWorkflow/MSVC-Navigation-Limits-2026-12-04.md)。
+
+### 保留 Windows 編譯失敗；預期值型別修正待驗（2026-12-04）
+
+來源9c9b5b4d／完整47335208585的Windows mimalloc145048993372，在CTest前因optional
+unsigned NavNodeId對int預期值1026／1025發生MSVC C4389／C2220。只為相同兩個值明確
+指定型別，斷言與警告政策不變；新來源完整原生驗收仍待完成。原始worker失敗與實體／
+圖片／完整父項保持獨立。[失敗與修正範圍](../../Tools/Build/evidence/EditorWorkflow/MSVC-NavNode-2026-12-04.md)。
+✅ reader來源9c9b5b4d／唯讀47335807170通過64個guard，核對同一原始920附件的
+三份報告位元組；不執行原生測試，也不取代失敗producer的驗收。
+
+### 原始 macOS cook 失敗與有界限的唯讀診斷（2026-12-04）
+
+原始來源92016424／完整47321357973的macOS mimalloc145001777669，在未變動的worker
+retry-budget斷言發生KeyError `attempt`：317=310通過+6跳過+1失敗。✅ 收集來源86d63339／
+唯讀47325975956以既有55加8個診斷guard，核對原始2,941-byte ZIP與三份JSON雜湊。實際
+service資料列仍為attempt2／running；原始已完成CLI的狀態未保留，原因仍未分類。這不
+驗收失敗producer。有界限的test-only helper現保留一份已遮罩的最後完成觀測，供後續
+caller斷言失敗使用；新來源原生驗收仍待完成。原始輸入／斷言／逾時、無關失敗及實體／
+圖片／完整父項維持不變。[證據與限制](../../Tools/Production/distributed-cook-failure-inspection.md)。
+
+
 ### 保留整合失敗；完整驗收待完成（2026-12-04）
 
 Source85fa 手動 Build47254790752 有必要的 Windows mimalloc worker 失敗：
@@ -25,6 +52,15 @@ PR858 保持草稿。已實作有大小上限的測試專用失敗紀錄與獨�
 後續PR865／866／main e6bbcc8f也已整合；已從來源b675原始紀錄核對122項Linux案例與
 原生合併樹，文件來源另有當前head的唯讀查驗。最新清單為40＋40＋21＋21＝122項。
 此送出前檢查點仍待新組合來源完整CI／收據／審查／交付；舊114項證據僅適用原來源。
+
+後續PR867／868／main3c63b923加入可選MotionMatching；來源4318的132項Linux實際證據
+僅適用該來源，新組合候選仍須自身完整手動CI（44＋44＋22＋22＝132）、原始收據及審查。
+另一隔離候選準備期間，來源4aad的既有完整CI與PR head保持不動；未新增父項驗收。
+
+後續預設OFF的MediaDecoder組合（main0c0207e3）已暫存；既有兩輪完整執行保持原狀。
+上游142項CPU證據不接受這個新組合。
+[最新暫存來源狀態](../../Tools/Build/evidence/EditorWorkflow/Native-Compiler-Close-2026-12-04.md#later-media-composition-staged-without-another-native-dispatch)
+仍保留完整驗證及畫面／裝置／完整父項未驗收的標註。
 
 ✅ Windows 測試專用紀錄來源888159ca 通過手動47262131760：原始正向worker案例、
 11項純測試與真實401／exit1控制均通過；暫存目錄清除後兩份收據仍可讀取。

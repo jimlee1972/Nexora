@@ -4,6 +4,11 @@
 #include <limits>
 #include <new>
 #include <string_view>
+#if defined(_WIN32)
+#include <cstdio>
+#include <fcntl.h>
+#include <io.h>
+#endif
 namespace {
 long allocation_failure_after = -1;
 }
@@ -11,7 +16,8 @@ long allocation_failure_after = -1;
 #if defined(__GNUC__)
 __attribute__((visibility("default")))
 #endif
-void *operator new(std::size_t size) {
+void *
+operator new(std::size_t size) {
   if (allocation_failure_after == 0) {
     allocation_failure_after = -1;
     throw std::bad_alloc();
@@ -322,6 +328,14 @@ void Decode() {
 int main(int argc, char **argv) {
   try {
     const std::string_view mode = argc > 1 ? argv[1] : "model";
+#if defined(_WIN32)
+    if (mode == "--emit" || mode == "--decode") {
+      // The subprocess protocol requires exact binary envelopes and LF replies.
+      Require(_setmode(_fileno(stdin), _O_BINARY) != -1 &&
+                  _setmode(_fileno(stdout), _O_BINARY) != -1,
+              "binary entity view process standard streams");
+    }
+#endif
     if (mode == "model")
       Model();
     else if (mode == "limits")

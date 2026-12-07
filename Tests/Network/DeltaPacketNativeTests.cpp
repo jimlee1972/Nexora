@@ -87,12 +87,20 @@ public:
     }
     if (phase == 1 || stale_sent) {
       while (queued < (phase == 1 ? 12U : 2U)) {
-        auto input = Wire(queued, source_server, phase);
+        // Backpressure does not change this message's index, role or epoch. Keep one
+        // owning encoded input until admission rather than rebuilding its large
+        // canonical snapshots on every native polling step.
+        if (!pending_input) {
+          pending_input = Wire(queued, source_server, phase);
+          ++wire_builds;
+        }
+        auto &input = *pending_input;
         Require(!input.empty(), "bounded delta wire construction");
         if (!channel.Queue(input))
           break;
         ++queued;
         input.clear();
+        pending_input.reset();
       }
     }
     const bool work = channel.QueuedMessages() != 0;
@@ -104,6 +112,24 @@ public:
   bool Done() const { return phase == 2 && final_sent && peer_final; }
   bool Backpressure() const { return backpressure; }
   bool StaleObserved() const { return stale_received; }
+  void ObserveFailure(const char *role) const {
+    // Owned scalar state only: no keys, peer addresses or packet bytes.
+    std::cerr << "NETWORK_DELTA_FAILURE role=" << role
+              << " state=" << static_cast<unsigned>(connection.State())
+              << " rejection=" << static_cast<unsigned>(connection.Rejection())
+              << " phase=" << phase << " queued=" << queued << " received=" << received
+              << " outgoing_messages=" << channel.QueuedMessages()
+              << " outgoing_bytes=" << channel.QueuedBytes()
+              << " buffered_bytes=" << channel.BufferedBytes()
+              << " ready_messages=" << channel.ReadyMessages()
+              << " assembly=" << channel.HasAssembly() << " expired=" << channel.ExpiredMessages()
+              << " pending_packet=" << pending.has_value()
+              << " pending_input_bytes=" << (pending_input ? pending_input->size() : 0)
+              << " wire_builds=" << wire_builds << " ready_sent=" << ready_sent
+              << " peer_ready=" << peer_ready << " stale_sent=" << stale_sent
+              << " stale_received=" << stale_received << " final_sent=" << final_sent
+              << " peer_final=" << peer_final << '\n';
+  }
 
 private:
   bool Route(const Packet &p, std::uint64_t now) {
@@ -170,6 +196,8 @@ private:
   bool ready_sent{}, peer_ready{}, stale_sent{}, stale_received{}, final_sent{}, peer_final{},
       backpressure{};
   std::optional<Packet> pending;
+  std::optional<std::vector<std::byte>> pending_input;
+  std::size_t wire_builds{};
   BaselineStore baselines{2};
   std::size_t missing{}, decoded{};
 };
@@ -199,12 +227,18 @@ void Native(bool secure) {
       "native mutual session handshake");
   wire_a->loss = wire_b->loss = true;
   Host left(client, false), right(server, true);
-  Until(
-      [&] {
-        left.Step(Now());
-        right.Step(Now());
-      },
-      [&] { return left.Done() && right.Done(); }, "large duplex/native epoch barrier");
+  try {
+    Until(
+        [&] {
+          left.Step(Now());
+          right.Step(Now());
+        },
+        [&] { return left.Done() && right.Done(); }, "large duplex/native epoch barrier");
+  } catch (...) {
+    left.ObserveFailure("left");
+    right.ObserveFailure("right");
+    throw;
+  }
   Require(left.Backpressure() && right.Backpressure() && left.StaleObserved() &&
               right.StaleObserved() && wire_a->dropped && wire_b->dropped &&
               wire_a->maximum_wire <= 1200 && wire_b->maximum_wire <= 1200,
@@ -241,8 +275,13 @@ int Peer(bool server, bool secure) {
         [&] { return connection.State() == ConnectionState::Connected; },
         "process mutual Connection session");
   Host host(connection, server);
-  Until([&] { host.Step(Now()); }, [&] { return host.Done(); },
-        "process large duplex/replication/epoch exchange");
+  try {
+    Until([&] { host.Step(Now()); }, [&] { return host.Done(); },
+          "process large duplex/replication/epoch exchange");
+  } catch (...) {
+    host.ObserveFailure(server ? "server" : "client");
+    throw;
+  }
   Require(host.Backpressure() && host.StaleObserved(), "process bounded admission and stale epoch");
   // Give the already-admitted final control time to leave its bounded native queue before close.
   const auto end = Now() + 250;

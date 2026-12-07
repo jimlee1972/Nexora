@@ -158,15 +158,16 @@ void CollisionAndRefusal() {
     } else {
       bad[0].poses = {};
     }
-    Require(!Bind(player, bad, 2) && player.Generation() == 1 && player.LastTick() == 6 &&
-                player.CurrentTime() == .625 && actor.position == saved.position,
+    Require(!Bind(player, bad, 2) && player.Generation() == 1 &&
+                player.LastTick() == std::uint64_t{6} && player.CurrentTime() == .625 &&
+                actor.position == saved.position,
             "ambiguous/unknown/empty extraction refuses without publishing the catalog");
   }
   actor.position.x = std::numeric_limits<double>::max();
   const auto invalidActor = actor;
   Require(!player.Tick(actor, {1}, 7, .125, 0, world, controller, true,
                        {std::numeric_limits<double>::max(), 0, 0}) &&
-              actor.position == invalidActor.position && player.LastTick() == 6,
+              actor.position == invalidActor.position && player.LastTick() == std::uint64_t{6},
           "actual motor refusal keeps extracted playback and tick unchanged");
   actor = saved;
   Require(player.Tick(actor, {1}, 7, .125, 0, world, controller).has_value(),

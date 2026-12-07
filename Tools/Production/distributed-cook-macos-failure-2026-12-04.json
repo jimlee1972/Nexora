@@ -1,0 +1,365 @@
+{
+  "schema_version": 1,
+  "original_native_failure": {
+    "source_sha": "9201642452d107da868ef49eceded954c0689384",
+    "run": 47321357973,
+    "attempt": 1,
+    "job": 145001777669,
+    "case": "build.distributed_cook_workers",
+    "registered": 317,
+    "passed": 310,
+    "skipped": 6,
+    "failed": 1,
+    "seconds": 6.06,
+    "exception": "KeyError: 'attempt'",
+    "cause": "unclassified",
+    "original_native_rerun_or_cancelled": false
+  },
+  "actual_readonly_inspection": {
+    "collector_source": "86d63339f05d6ddd702694d30b3bf35ba082f496",
+    "run": 47325975956,
+    "job": 145017114389,
+    "attempt": 1,
+    "original_source": "9201642452d107da868ef49eceded954c0689384",
+    "original_run": 47321357973,
+    "original_job": 145001777669,
+    "original_artifact": 15834236821,
+    "original_zip_bytes": 2941,
+    "original_zip_sha256": "27d48373e81716e64f9f6c887bc395d2b886bf3dee14430b5e9256cf279e93b1",
+    "guard_count": 63,
+    "actual_report_count": 3,
+    "original_failure_fixture_sha256": "cac2c207fe952082b9f488cda0fe321dc4ffb191956f34958b2f461f1dc96da7",
+    "service_failed_work_snapshot": {
+      "address": "",
+      "attempt": 2,
+      "deadline": 325112,
+      "error": "",
+      "id": "8fb26a3e639dc507f2fbfec2214bd5d06727f74b18c602d754a2325f27999222",
+      "state": "running",
+      "worker": "failing-importer"
+    },
+    "typed_worker_result_not_retained": true,
+    "cause": "unclassified; public durable state alone does not identify missing worker result/status/transport phase",
+    "native_tests_executed": false,
+    "original_acceptance_passed": false,
+    "original_native_rerun_or_cancel": false,
+    "text_artifact": {
+      "id": 15837179740,
+      "bytes": 2518,
+      "sha256": "sha256:11f9f85f6a6c6d108134e133ecb1a00af483855bc0ba969aee8133e0a1825862"
+    },
+    "decoded_log_sha256": "2c861c90a394f3f6207a4bac8d3ad4b0a4de3765697b48769e5b999859b94df7",
+    "observed_at": "2026-12-04T11:47:55.040439+00:00"
+  },
+  "inspected_original_reports": [
+    {
+      "bytes": 4605,
+      "member": "case-1796382404905201000-7730/fixture-23753-1796382410852208000.json",
+      "report": {
+        "controlled_negative": false,
+        "controller_pid": 7730,
+        "exception_type": "KeyError",
+        "monotonic_ns": 321193419833,
+        "original_acceptance_replaced": false,
+        "platform": "darwin",
+        "python": [
+          3,
+          15,
+          2
+        ],
+        "queue_snapshots": [
+          {
+            "fixture": "service",
+            "rows": [
+              {
+                "address": "sha256:3a22eb26586bacd2cb3c41bf1b44bbbf681e53d8acc20df93dcd2e8c61d1a0d8",
+                "attempt": 1,
+                "deadline": 0,
+                "error": "",
+                "id": "31cf63742ad2dcea01ce4cae7e81fd0ac469caea9cc3fb7482d332b9a120dbb3",
+                "state": "complete",
+                "worker": "process-1"
+              },
+              {
+                "address": "sha256:d084e67648a4937668ab2a093d3c68992866baa7f1159681497dc1578bd12971",
+                "attempt": 1,
+                "deadline": 0,
+                "error": "",
+                "id": "5ad35d3b0eaa24e2a842e7e0c1284b947218c9f9ff5f934e5fa5ea26d067b3d8",
+                "state": "complete",
+                "worker": "process-0"
+              },
+              {
+                "address": "sha256:1446ac25f1e18a063c4d65f61552dcb764688f3fd7a0c509e499f743f0313b11",
+                "attempt": 2,
+                "deadline": 0,
+                "error": "",
+                "id": "6ab3deeb8e46deb0e51a50db53a97eb0a58dcee7af8403899a141be1823cf4cb",
+                "state": "complete",
+                "worker": "after-server-restart"
+              },
+              {
+                "address": "",
+                "attempt": 2,
+                "deadline": 325112,
+                "error": "",
+                "id": "8fb26a3e639dc507f2fbfec2214bd5d06727f74b18c602d754a2325f27999222",
+                "state": "running",
+                "worker": "failing-importer"
+              },
+              {
+                "address": "sha256:105549e70e40d0460f656795a50c63da83529970f5f41836fa1b420545ebe5a4",
+                "attempt": 2,
+                "deadline": 0,
+                "error": "",
+                "id": "b43e034dc6a4e09f3c97b95864be6cd3685c93ceb2c6794e5ca418cca3f5bb00",
+                "state": "complete",
+                "worker": "recovery"
+              }
+            ],
+            "truncated": false
+          },
+          {
+            "fixture": "unit",
+            "rows": [
+              {
+                "address": "",
+                "attempt": 1,
+                "deadline": 0,
+                "error": "",
+                "id": "0777c702b38bcf029a4c0fedc90c72d53119eca3f012bfbe5872e12052131835",
+                "state": "cancelled",
+                "worker": ""
+              },
+              {
+                "address": "",
+                "attempt": 1,
+                "deadline": 0,
+                "error": "lease_expired",
+                "id": "15aecaf9227b18de761ba6d45dd94608ec0f8a105f31b3762ae893835cbf8cbe",
+                "state": "cancelled",
+                "worker": ""
+              },
+              {
+                "address": "",
+                "attempt": 1,
+                "deadline": 0,
+                "error": "",
+                "id": "174ea3364b6930721303fab183fe3cfe5803ee58121ac091ab186dcb074d1839",
+                "state": "cancelled",
+                "worker": ""
+              },
+              {
+                "address": "",
+                "attempt": 2,
+                "deadline": 0,
+                "error": "execution_failed",
+                "id": "1b6b70df2bb02c86a693630ce10fc81d5fe9e7079de71be9ae3c53223a25d1a5",
+                "state": "failed",
+                "worker": ""
+              },
+              {
+                "address": "",
+                "attempt": 1,
+                "deadline": 0,
+                "error": "",
+                "id": "32b92fd8bc126f0267e7b8ed6de4496c7ba3c09329b6376326cb4847398cadc4",
+                "state": "cancelled",
+                "worker": ""
+              },
+              {
+                "address": "",
+                "attempt": 1,
+                "deadline": 0,
+                "error": "",
+                "id": "7b8dc7ff67103d5c995252acb6741cfd2e51db23dfed17f3d801b071b827d6f2",
+                "state": "cancelled",
+                "worker": ""
+              },
+              {
+                "address": "",
+                "attempt": 1,
+                "deadline": 0,
+                "error": "",
+                "id": "8066bfaa27c25939c8266267b3545d4a245880624a5d49c7289df4c62da60968",
+                "state": "cancelled",
+                "worker": ""
+              },
+              {
+                "address": "sha256:f6a214f7a5fcda0c2cee9660b7fc29f5649e3c68aad48e20e950137c98913a68",
+                "attempt": 1,
+                "deadline": 0,
+                "error": "",
+                "id": "a4f40f4f331bc43c8c95127df74973d24d62a6e708184f1da79d534b109bf7ea",
+                "state": "complete",
+                "worker": "worker-0"
+              },
+              {
+                "address": "",
+                "attempt": 2,
+                "deadline": 0,
+                "error": "",
+                "id": "c403ca02aaa00d7f5dd9eb194e26335f2c521f75551b49e2275a73a55c1e681e",
+                "state": "cancelled",
+                "worker": ""
+              },
+              {
+                "address": "",
+                "attempt": 2,
+                "deadline": 0,
+                "error": "lease_expired",
+                "id": "c8bd0d809187ad7e58d9fec93504122a95cfee8b60aea0934ecb700d4e9596ac",
+                "state": "failed",
+                "worker": ""
+              },
+              {
+                "address": "",
+                "attempt": 1,
+                "deadline": 0,
+                "error": "",
+                "id": "cedd78c86c434797fa24bc2abe3078eaca1972a60992d32722e8c44d0dc56851",
+                "state": "cancelled",
+                "worker": ""
+              },
+              {
+                "address": "",
+                "attempt": 1,
+                "deadline": 0,
+                "error": "",
+                "id": "e798d537212f22144a74ed97d3ef92fa09fc32688410e4a4f95638c2da154694",
+                "state": "cancelled",
+                "worker": ""
+              },
+              {
+                "address": "",
+                "attempt": 1,
+                "deadline": 0,
+                "error": "",
+                "id": "ee93a773fa3437b022f4ef5e34a9e35a8fc83319974062cd9f9d927b3f2b64de",
+                "state": "cancelled",
+                "worker": ""
+              }
+            ],
+            "truncated": false
+          },
+          {
+            "fixture": "quota",
+            "rows": [
+              {
+                "address": "",
+                "attempt": 1,
+                "deadline": 321039,
+                "error": "",
+                "id": "a4f40f4f331bc43c8c95127df74973d24d62a6e708184f1da79d534b109bf7ea",
+                "state": "running",
+                "worker": "quota-worker"
+              }
+            ],
+            "truncated": false
+          },
+          {
+            "fixture": "large",
+            "rows": [],
+            "truncated": false
+          },
+          {
+            "fixture": "collision",
+            "rows": [
+              {
+                "address": "",
+                "attempt": 1,
+                "deadline": 321047,
+                "error": "",
+                "id": "a4f40f4f331bc43c8c95127df74973d24d62a6e708184f1da79d534b109bf7ea",
+                "state": "running",
+                "worker": "collision-worker"
+              }
+            ],
+            "truncated": false
+          }
+        ],
+        "run_attempt": "1",
+        "run_id": "47321357973",
+        "schema": 1,
+        "scope": "distributed cook acceptance failure postmortem",
+        "snapshot_phase": "after normal service teardown",
+        "source_sha": "9201642452d107da868ef49eceded954c0689384",
+        "stage": "fixture"
+      },
+      "sha256": "cac2c207fe952082b9f488cda0fe321dc4ffb191956f34958b2f461f1dc96da7"
+    },
+    {
+      "bytes": 526,
+      "member": "case-1796382411182608000-7789/fixture-24203-1796382411319183000.json",
+      "report": {
+        "controlled_negative": true,
+        "controller_pid": 7789,
+        "exception_type": "AssertionError",
+        "monotonic_ns": 321660448750,
+        "original_acceptance_replaced": false,
+        "platform": "darwin",
+        "python": [
+          3,
+          15,
+          2
+        ],
+        "queue_snapshots": [
+          {
+            "fixture": "service",
+            "rows": [],
+            "truncated": false
+          }
+        ],
+        "run_attempt": "1",
+        "run_id": "47321357973",
+        "schema": 1,
+        "scope": "distributed cook acceptance failure postmortem",
+        "snapshot_phase": "after normal service teardown",
+        "source_sha": "9201642452d107da868ef49eceded954c0689384",
+        "stage": "fixture"
+      },
+      "sha256": "fec946ba6d9d242545fa97999bf83569f21c1d2a9185b6232d6977d6223d6863"
+    },
+    {
+      "bytes": 680,
+      "member": "case-1796382411182608000-7789/worker-24203-1796382411317744000.json",
+      "report": {
+        "actual_exit": 1,
+        "controlled_negative": true,
+        "controller_pid": 7789,
+        "exception_type": "AssertionError",
+        "expected_exit": 0,
+        "monotonic_ns": 321658907958,
+        "original_acceptance_replaced": false,
+        "platform": "darwin",
+        "python": [
+          3,
+          15,
+          2
+        ],
+        "run_attempt": "1",
+        "run_id": "47321357973",
+        "schema": 1,
+        "scope": "distributed cook acceptance failure postmortem",
+        "source_sha": "9201642452d107da868ef49eceded954c0689384",
+        "stage": "worker",
+        "stderr": {
+          "available": true,
+          "text": "",
+          "truncated": false
+        },
+        "stdout": {
+          "available": true,
+          "text": "{\"state\": \"unavailable\", \"status\": 401}\n",
+          "truncated": false
+        },
+        "subprocess_timeout_seconds": 15,
+        "worker_id": "expected-auth-refusal"
+      },
+      "sha256": "ae601baeb1edf92a7ba9cf8ded824c3f423e272e5a8e2de453839f3920391da7"
+    }
+  ],
+  "original_acceptance_passed": false,
+  "new_completed_worker_observation_native_acceptance": "pending explicit current-source manual Build",
+  "physical_native_OS_2x_rendered_images_or_full_parents_accepted": false
+}

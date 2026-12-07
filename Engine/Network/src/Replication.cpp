@@ -1138,7 +1138,7 @@ EntityViewPolicyResult BuildPeerEntityView(const ReplicationSchema &schema,
     HashValue(fingerprint, schema.Fields()[i].id);
     HashByte(fingerprint,
              static_cast<std::uint8_t>(static_cast<unsigned>(rules[i]->owner_only) |
-                                       (static_cast<unsigned>(rules[i]->initial_only) << 1)));
+                                       (static_cast<unsigned>(rules[i]->initial_only) << 1U)));
   }
   PeerEntityView candidate;
   candidate.viewer = viewer;

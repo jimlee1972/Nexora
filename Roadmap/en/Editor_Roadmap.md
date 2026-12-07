@@ -1,5 +1,183 @@
 # Nexora Graphical Editor Roadmap
 
+### Owning paragraph presentation integration — current native acceptance pending
+
+Main935/936 adds owning paragraph edit display snapshots and CPU indexed selection/glyph/preedit/caret packets, preserving real native cluster geometry, bidi gaps and host surface/texture authority. Upstream6d58541a/manual47454913365 independently passes306 required Linux executions (110 client/43 headless per linkage), zero required skips/failures. Four original reports verify ten actual three-source/private-ICU/no-reverse/stripping graphs and ten exact presentation input hashes. Both enabled clients pass ten model/seven limits flags, including independent native Latin/RTL metrics and public indexed CPU sampling/tint/source-over pixels, painter order/scissor, source immutability, preedit and ownership/refusal cases. Doc936/head9f087233/manual47455966089 passes38 read-only guards covering all306 original cases;28 selected Git inputs, upload metadata and tested/merged feature/document trees match. Actual GPU/display/mobile/OS IME, image payload inspection and full M9 remain open.
+
+Own43 optional expected literal types and four separately declared capacities are inherited without further C++ changes; exact new-main normalization preserves all values, predicates, inputs, strings, class export, double exit limit1024, API and algorithms. Frozen98b26c5a/full47453242934 retains verified302 Cloud, all three mimalloc registries, both Windows build-step successes and actual Windows Vulkan compiled controls/native tour. Main advance stopped its promoter; no obsolete five-audit delivery or source mutation. All original failures, including unclassified29c macOS shader version probe with its original2-second bound, remain separate and failed.
+
+This integrated source still requires full26/23/3, actual Windows seven-case pair/Mac shader success, five sequential55-guard original collectors, strict25-path final documents/current-head audit, necessary reviews and fresh main/head ownPR858 delivery guards. Physical/image/native2x/clean-host/project-switch/full-parent gates and workflow6/9, Editor0/8, TwoD9/11 remain unchanged; other actors claims are preserved.
+
+### Current state/layer integration — native acceptance pending (2026-12-05)
+
+Latest main933/934 retains the delivered typed states, masked layer clocks, global transitions/normalized exit gates and grapheme-safe paragraph/range IME editing. Original Linux302 execution logs and the38-guard read-only documentation audit for paragraph source1df33e3c are verified independently, including all ten input hashes, both actual11-model/8-limit reports and all four ten-graph/two-source/private-ICU/no-reverse/stripping proofs. Upstream reference evidence does not qualify this Editor source or physical/OS IME/full M8/M9 acceptance.
+
+Own preventive portability changes align12 authored-player,24 state/policy and7 layer optional uint64 expected constants and split four exported capacities64/64/256/8 into separate declarations. Original values, predicates, inputs, strings, class export, new policy limit1024 and algorithms remain unchanged. No original authored/state/layer Windows compiler failure is claimed. Current-source Windows/full native verification is pending.
+
+Preceding6dc/full47435060074 completed26 jobs:23 success and3 exact optional selector skips, but main advanced and no obsolete promotion/five audits were run. Original29c/full47440352441 macOS job145416457815 failed build.shader_compile_workers (526=524 pass+one original font skip+one failure). The original slangc -v probe raised the generic bounded-process error before shader compilation; exit and output were not retained, so cause remains unclassified. The original2-second/output limits, inputs and scripts are unchanged; no rerun/cancel. Both original upload identities/digests remain retained. Later Windows passes do not accept that producer. See the machine-readable checkpoint for exact original records.
+
+Current-source full26/23/3, five sequential55-guard collectors, strict25-path final documentation/audit, reviews and ownPR858 delivery remain pending. Preserve all prior source-bound histories, other claims, workflow6/9, Editor0/8 and TwoD9/11. Rendered-image, physical/nativeOS2x/clean-host/project-switch/full-parent gates remain open.
+
+### Authored character integration — native acceptance pending
+
+Main925/926 adds an explicit gameplay-selected CPU clip owner with an immutable catalog, independent mutable clock/history and transactional pose/root/events/actual motor publication. Upstream source `026e1a3f` / manual47436143846 independently passes 286 required executions from four original logs (100 client/43 headless per link mode). Both enabled Linux clients report 12 player and 10 capacity/ownership guards, including independent quintic/full-TRS palettes, motor/wall/yaw/events/holds/seek/reset, active-correction palette/motor/quota retries and 1,024-tick analytic replay. All four report eight graph/stripping configurations with nine Animation/two bridge sources and no reverse Runtime link. Nine original input hashes match Git. Doc926/head00993ec1/manual47437463824 passes 38 read-only guards and all four original registries/286 cases; actual upload metadata and identical tested/merged feature/document trees are checked. Individual JUnit/SDK/binary/archive payload bytes were not inspected here. Physical/non-Linux/performance, automatic state/graph/marker/additive/retarget/GPU/cook and full M8 remain open.
+
+Own scoped portability adaptation types only 12 optional uint64 expected literals in the new authored-player tests. Every original value, predicate, input, string and production byte is preserved; this follows the original9c9 unsigned-optional MSVC warning precedent and does not claim an observed authored-player Windows failure. Actual current-source Windows compilation remains pending. Frozen6dc/full47435060074 retains verified282 Cloud, Windows controls and three mimalloc profiles; main advance stopped its promoter. Current-source full26/23/3, five55-guard collectors and final25-path documentation/audit/review/PR858 delivery remain pending. Original failures, other claims and workflow6/9, Editor0/8, TwoD9/11 are unchanged.
+
+### GPU additive pose integration — native acceptance pending
+
+Main923/924 adds one explicit masked reference-relative GPU additive layer while preserving legacy nlerp bytes, optional module boundaries and resource/fence ownership. Upstream source `b1230c0a` / manual47430757783 independently passes 282 regular plus 130 focused cases from ten original logs. Four Vulkan/lavapipe and DX12/WARP profiles report the 58-case five-stage CPU pose/palette/normal/vertex oracle and 18 raw guards; the exact original driver also enforces the separate 118-command owned-retirement proof before reporting success. Two macOS profiles compile C++/ObjC++ and Metal shaders offline. All 27 selected input hashes match Git checkout bytes, including deterministic Windows CRLF. Three exact-document-head read-only collectors pass 38 guards each and cover the ten original jobs / 412 executions; original upload IDs, sizes and digests match API metadata. Individual JUnit/SDK/shader/binary/archive payload bytes were not inspected here. Physical/Metal-device/performance, multiple additive layers, production state/event/history/cook/draw and full M8/GFX remain open.
+
+Preceding source `84c5ebc7` has zero native runs and no dispatch journal: its fresh-main guard stopped before sending a Build request. It is preserved in a separate clean checkout. Frozen native sources4e4d/c413 remain unchanged. Current-source full26/23/3, five55-guard collectors and the final25-path documentation/audit/review/PR858 delivery remain pending. Original failures, other claims and workflow6/9, Editor0/8, TwoD9/11 are unchanged.
+
+### Additive local pose integration — native acceptance pending
+
+Main921/922 adds an owning Foundation-only AdditivePoseMixer with caller-supplied frames, authored layer order and masks; prior APIs, NPS1 bytes and stable C ABI remain unchanged. All upstream source, profile scripts and280-case recipe inputs are preserved. Exact504f588e/manual47423679904 independently passes280 selected executions from four original logs (97 client/43 headless per link mode). Both enabled Linux clients report the independent1,024-case matrix/Rodrigues oracle and actual360-tick character/motor/rollback proof; all four report nine-source/eight-configuration Foundation/stripping guards. Eight input hashes match Git. Headless strips additive code; no other-platform/GPU/device/performance/full-M8 claim follows. Individual JUnit/SDK/binary/archive bytes were not independently inspected here; upstream Doc922 at53abeca2/manual47425766254 independently passes38 read-only guards and all280 exact original cases. Its original raw-log digests and audit upload metadata are retained; audit archive payload bytes were not inspected here.
+
+Precedingc413/full47419723616 stays accepted/frozen with276 cloud, Windows controls/native tours and three mimalloc profiles verified. Its promoter stopped after main advanced; these old-source positives do not qualify this new source. Both existing full producers are preserved and max-two capacity remains strict. Current-source full26/23/3, five55-guard collectors and final25-path documentation/audit/review/delivery remain pending. Original failures, other claims and workflow6/9, Editor0/8, TwoD9/11 stay unchanged.
+
+### Deferred RenderGraph integration — native acceptance pending
+
+Main919/920 adds an explicit move-only ExecuteDeferred completion/transient owner while keeping ordinary Execute synchronous. All upstream code, manual workflow and276-case recipe inputs remain intact. Exact0669544a/manual47415352226 independently passes276 regular plus116 focused executions from ten original logs: four actual Vulkan/DX12 software profiles each verify72 graphics lists/144 draws/24,576 compared bytes and the full Compute/WAW/Indirect CPU oracle; two macOS profiles compile actual ObjC++/Metal offline. All17 input hashes match exact Git checkout text, including original Windows CRLF. Three exact-document-head read-only audit metadata receipts succeed. Individual JUnit/SDK/shader/binary/archive bytes were not independently inspected here; physical/Metal-device/general native queue-family/timeline/aliasing/performance/full graphics gates remain open.
+
+Preceding4e4d/full47414427266 is accepted and frozen on its own source, with270 cloud cases, Windows controls/native tours and Linux/Mac mimalloc profiles passing; its source/main guard stopped promotion after main advanced. These results cannot qualify this new source. Current-source full26/23/3, five55-guard collectors and final25-path documentation/audit/review/delivery remain pending. Original failures, other claims and workflow6/9, Editor0/8, TwoD9/11 stay unchanged.
+
+### Owned-submission integration — native acceptance pending
+
+Main917/918 is composed with its default-off owning native submission path, preserving all new RHI/GPU source, original synchronous defaults and the270-case regular recipe. Upstream93fdb93c/manual47409071444 independently passes270 regular plus90 focused executions from ten original logs. Four Linux/Windows software-native profiles verify96 command lists each and owned skinning/pose/synchronized CPU-oracle/retirement guards; two macOS profiles compile actual ObjC++/Metal offline. Exact Git source hashes account for original Windows CRLF text checkout; no arbitrary digest is accepted. Three exact-document-head read-only audit metadata receipts succeed. Individual JUnit/SDK/shader/binary/archive bytes were not independently inspected here, and Metal-device/physical/general graph/queue-family/timeline/aliasing/full graphics gates stay open.
+
+Preceding603b was never dispatched (API0/no journal) before main advanced; its code/evidence checkpoint remains preserved. Frozen0697/full47397878940 continues independently with cloud260, three mimalloc registries, macOS desktop516, ASan352/TSan335 and hosted Windows controls/native tours passing. These do not qualify this new source. Current-source full26/23/3, five55-guard collectors and final documentation/review/delivery remain pending. Original failures, all other claims, workflow6/9, Editor0/8 and TwoD9/11 remain unchanged.
+
+### Latest clip-event integration — native acceptance pending
+
+Main915/916 is composed without changing its native inputs: authored selected-interval Clip Event packets and the268-case recipe remain intact. Upstream source19de0903/manual47396559981 passes all four original profiles (91 client/43 headless per link mode); exact log/source/recipe/case/upload metadata and documentation audit47400015300 are checked here, while individual archive/marker/SDK payload bytes are not independently inspected. Prior frozen0697/full47397878940 has cloud260, three mimalloc registries345/334/325 and hosted Windows observer controls/native tours passing; these do not qualify this new source.
+
+Original8e7 Windows mimalloc job145260817918 remains failed (334 cases:323 passed/eight skipped/three failed). Read-only reader47401419272 passes64 guards and verifies the original worker exit1/expected0, empty stderr and stdout503-unavailable, with the same last-completed observation retained after teardown. The separate HLOD coordinator-unavailable and SignedLiveOps crypto_rejected traces remain preserved; transport/server cause and original85fa/920 causes are unclassified. No original native rerun or cancellation. New-source full CI, five collectors and delivery remain pending; visual/nativeOS2x/physical/full-parent gates and milestones are unchanged.
+
+### Windows state-export failure observation — pending
+
+Original source`1f57f188`/manual Build47378290770/job145199554921 failed the original five-second fresh Runtime export: showcase-lab.json was absent. Its pre-cleanup process/request state was not retained; the cause remains unclassified. Bounded failure-only context and controls extend the existing manual Windows fixture, preserving all original input/oracles/deadlines/cleanup. The first8e7 hosted observer control rejected a null getter being labeled running; the observer now requires typed Boolean/Int32 values while preserving that control and adding null-state/exit cases. Current-source hosted controls/full CI and delivery remain pending; original failed producers and physical/visual/full-parent gates stay open. [Evidence](../../Tools/Build/evidence/EditorWorkflow/Windows-Showcase-State-2026-12-04.md).
+
+### Exported navigation capacities: compile repair pending (2026-12-04)
+
+Source8a6e7984/full47340060855 Windows mimalloc145065621334 fails before CTest with MSVC
+C2487 for the second comma-declared constexpr member MaximumQueries. The two public size_t
+capacity declarations are now separate; both64 values, class export and all budgets are unchanged.
+The earlier NodeId expectation repair also awaits actual Windows qualification. New-source full
+native acceptance remains pending; originals are preserved. [Evidence and limits](../../Tools/Build/evidence/EditorWorkflow/MSVC-Navigation-Limits-2026-12-04.md).
+
+### Preserved Windows compile failure; typed-expectation repair pending (2026-12-04)
+
+Source9c9b5b4d/full47335208585 Windows mimalloc145048993372 fails before CTest:
+MSVC C4389/C2220 for optional unsigned NavNodeId versus int expectations1026/1025.
+The same two expected values are now explicitly typed; predicates and warning policy are unchanged.
+New-source complete native acceptance remains pending. Original worker failures and physical/image/
+full-parent gates remain separate. [Failure and repair scope](../../Tools/Build/evidence/EditorWorkflow/MSVC-NavNode-2026-12-04.md).
+✅ Independent reader source9c9b5b4d/read-only47335807170 passed64 guards and verified the
+same original920 three-report artifact bytes; it executes no native test and does not replace a failed producer.
+
+### Original macOS cook failure and bounded read-only diagnosis (2026-12-04)
+
+Original source92016424/full47321357973 macOS mimalloc145001777669 fails the unchanged worker
+retry-budget assertion with KeyError `attempt`:317=310passed+6skipped+1failed. ✅ Collector
+source86d63339/read-only47325975956 verified the original2,941-byte ZIP and three JSON hashes,
+with55 existing plus8 diagnostic guards. The actual service row remains running at attempt2;
+the original completed CLI status was not retained, so cause remains unclassified. This does
+not qualify that failed producer. The bounded test-only helper now retains one redacted last
+completed observation for later caller assertions; new-source native acceptance remains pending.
+Original inputs/assertions/deadlines, unrelated failures and all physical/image/full-parent gates
+remain unchanged. [Evidence and limits](../../Tools/Production/distributed-cook-failure-inspection.md).
+
+
+Current staged integration includes native Recast cook PR887/888/mainac8a20bc. Original
+source3a52d93d/manual Cloud47317612351 passes70+70+31+31=202 selected Linux cases; exact
+source/recipe/required sets, zero skips and upload metadata match. Feature/doc squash trees and
+current-doc-head audit47318890607 match. This covers bounded default-OFF Recast→NXNM cooking,
+actual SDK/agent/geometry/Core/streamed-query cases and configured dependency/stripping graphs.
+The latest combined Editor source still requires its own complete manual CI, original receipts
+and current-head review. Root CMake composition retains original worker/close registrations and
+timeouts; upstream adds a40-module graph and manual Cloud SDK configuration. Retarget source2ca
+continues original full47317021592 with verified194 cloud cases; its old promoter stopped before
+any PR push when main advanced. No old failure, image/nativeOS2x/physical/full-parent gate closes.
+
+
+Current staged integration includes translation-retargeting PR885/886/main2dba707f. Original
+sourced2ed047e/manual Cloud47311977574 passes68+68+29+29=194 selected Linux cases; exact
+source/recipe/test sets, zero skips and upload metadata match. Feature/doc squash trees and
+current-doc-head read-only audit47313162183 match. This accepts that source's explicit bounded
+translation retarget, actual compressed-pose/motor/collision/hold/replay scope only. The combined
+Editor source still requires full manual CI, original receipts and current-head review. Earlier
+traversal source3f9de7f7 has zero native runs: main advanced before its slot dispatched, and its
+promotion standby stopped without mutation. Preserve both original active full runs and all old
+failure causes; image/nativeOS2x/physical/non-Linux/full-parent gates remain unaccepted.
+
+
+Current staged integration includes traversal-policy PR883/884/mainf73479bb. Its exact source8d6dd242
+and original manual Cloud47308755697 pass67+67+29+29=192 selected Linux cases; source/recipe/
+required test sets, zero skips and upload metadata match, and the feature squash tree is identical.
+It covers owning per-query abilities/costs, immutable Core request snapshots and policy-aware
+Runtime route consumption only. Feature/doc squash trees and current-doc-head audit47310160867 match. The new combined Editor source still requires full manual CI, original receipts and
+current-head review. Earlier off-mesh candidatebfc0fcf4 has zero native runs: main advanced before
+its waiting slot could dispatch. Preserve both original active full runs and every failure history;
+no image/nativeOS2x/physical/non-Linux action execution or full-parent acceptance is inferred.
+
+
+Current staged integration includes PR881/882/main e3472193. Its original source7a43a067
+passes66+66+28+28=188 selected Linux cases; exact source/recipe/test sets, upload metadata,
+feature/doc squash trees and current-doc-head audit47306057643 match. This covers typed
+NavMesh surface/action handoffs and Runtime residency checks only. The combined Editor source
+still needs full manual CI, original receipts and current-head review. Original GPU/funnel and
+AAC full runs remain intact at their own sources; AAC cloud184 has passed. No physical,
+non-Linux/action execution, image inspection, native OS2x or full-parent acceptance is inferred.
+The earlier integration paragraphs below retain historical source-specific status.
+
+
+
+Latest staged integration includes PR871/872/main470b0734 and optional RuntimeTextLayout. The
+peer's original source23af/run47280017991 passes51+51+24+24=150 selected Linux cases with
+exact recipe/test sets, zero skips and verified upload metadata; feature/doc squash trees and
+current-doc-head audit47281041776 match. This is CPU paragraph evidence only. Source4aad's
+full Build47269206108 and five sequential read-only collectors have now succeeded at that
+older source. The latest combined code still requires its own complete manual Build, original
+receipt inspection and current-source review before PR858 delivery. Native OS2x, rendered-image,
+physical/clean-host, project-switch and full-parent gates remain open; original failures are preserved.
+
+
+Latest staged source also includes PR873/874/main2f43b438 and optional AudioPlayback, including
+changes to Runtime's shared audio event authority. Peer sourcedebff's original four logs verify
+59+59+25+25=168 selected Linux cases; cancelled installation-only attempts and original carried
+successes retain their actual identities. This does not qualify the combined Editor source.
+Source07828's original150 cloud cases and all three mimalloc profiles pass; its full native run
+47283384670 remains intact. Latest168-case full CI/receipts/review/delivery are pending. Physical
+sound, drivers, DSP, visual/device/full-parent gates and all original failures remain unaccepted.
+
+
+A later staged integration includes PR875/876/mainf3890c69: optional GpuSkinning and shared
+RHI/shader changes. Peer source2110's ten original jobs verify174 regular plus28 focused cases,
+with four Vulkan/DX12 software profiles and two macOS offline Metal compile profiles; exact
+recipes/sets/upload metadata and Windows CRLF checkout hashes match. Its three current-doc-head
+read-only audits pass. Original failure/cancellation histories remain source-bound. This does not
+qualify the new combined Editor source, Metal device execution or physical/full-parent gates.
+The latest regular recipe requires61+61+26+26=174; current-source full CI/receipts/review are pending.
+
+
+Before the GPU candidate could use a free native slot, PR877/878 advanced main toc741d2d8 with
+surface-preserving NavMesh funnel resolution and a changed Runtime path consumer. The source
+and base guard stopped before any GPU-candidate Build POST. Peer source287b's four original
+logs verify62+62+27+27=178 Linux cases, exact recipe/sets, zero skips and upload metadata;
+feature/doc trees and current-doc-head audit47297942254 match. This supports that bounded
+Linux surface/Runtime scope. The latest combined source still needs full CI, original receipts
+and review; physical/non-Linux/full-parent gates and original failure histories remain open.
+
+
+The latest staged composition includes AAC PR879/880/main9e7b0a35. Peer sourceb7c54844's
+four original logs verify65+65+27+27=184 selected Linux cases, exact recipe/test sets, zero skips
+and upload metadata; feature/doc trees and current-doc-head audit47302165412 match. Its original
+failed47300088019 remains preserved. This accepts that source's bounded AAC/worker/HTTP/PCM scope;
+latest combined-source full CI/receipt/review and physical/non-Linux/full-parent gates stay pending.
+Original078 andF16 full runs each succeed23 jobs/one selector skip. Actual4a7b cloud178 passes,
+while its native full continues; it is not substituted for the new184-case combined source.
+
 ### Preserved integration failure; full acceptance pending (2026-12-04)
 
 Source85fa manual Build47254790752 has a mandatory Windows mimalloc worker failure:
@@ -20,6 +198,16 @@ Subsequent PR865/866/main e6bbcc8f is also integrated. Actual sourceb675 logs ve
 Linux cases and the exact feature tree; its documentation has a current-head read-only audit.
 Current required sets are40+40+21+21=122. New combined-source full CI/receipt/review/delivery
 acceptance is pending at this pre-dispatch checkpoint; earlier114 evidence remains source-specific.
+
+Later delivered PR867/868/main3c63b923 adds optional MotionMatching. Source4318’s actual132-case
+Linux receipt remains scoped to that source; the new combined candidate requires its own complete
+manual CI (44+44+22+22=132), original receipts and review. Source4aad’s running full CI/PR head
+are preserved while this separate candidate is prepared. No new parent milestone is accepted.
+
+A later default-OFF MediaDecoder composition (main0c0207e3) is staged; the two existing full
+runs remain intact. Its142-case peer CPU proof does not accept the new combined candidate.
+[Latest staged-source status](../../Tools/Build/evidence/EditorWorkflow/Native-Compiler-Close-2026-12-04.md#later-media-composition-staged-without-another-native-dispatch)
+retains pending full validation and all visual/device/full-parent gates.
 
 ✅ Windows test-only retention source888159ca passes manual47262131760: original positive
 worker fixture,11 pure guards and real401/exit1 control; two reports survive fixture cleanup.
@@ -3223,3 +3411,5 @@ Scope is configured3D Play; image/native2x/physical/full parent gates remain sep
 ✅ Source7e unfiltered Linux desktop144161396487 passes612 tests plus one portable-font skip/613, zero failures/not-run; cooked-product passes4.35s. Current-source audit47096730595 preserves the complete registry and original hash; all10 desktop process receipts are0/0/0/0. Original e1/b17 causes remain unknown.
 
 ✅ Own [PR851](https://github.com/jimlee1972/Nexora/pull/851) is squash-merged as `e747081f81983e6ed290d415627f61fa0026dfc1`. The delivered tree exactly matches qualified7e; native execution records retain their original7e source identity. All30 current-head checks and fresh review/base/head guards passed before automatic merge, without another confirmation.
+
+Windows settings input-delivery follow-up (`nexora-6t0.4.11`): original source685 / Build47532353391 retains a failed Windows Save with a duplicated script-manifest prefix. Three selection clicks now require owning-frame focus/pointer/press/release delivery; nine portable tests pass. Exact draft/saved Unicode predicates and native deadlines remain. Current-source native acceptance and the original cause remain unproven; no milestone completion is added. See [source-bound evidence](../../Tools/Build/evidence/EditorWorkflow/CI-WindowsBuildEvidence-Linux-2026-11-15.md#owned-text-delivery-follow-up-2026-12-06).

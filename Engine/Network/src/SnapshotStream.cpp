@@ -13,6 +13,17 @@
 #include <utility>
 namespace nexora::network {
 namespace {
+// Publish only through the event's proven move operations. Some standard libraries do not
+// annotate optional's converting assignment noexcept even when these operations cannot throw.
+// emplace performs only T's move construction; the engaged path performs only move assignment.
+template <class T> void PublishOwnedValue(std::optional<T> &destination, T &&value) noexcept {
+  static_assert(std::is_nothrow_move_constructible_v<T> && std::is_nothrow_move_assignable_v<T> &&
+                std::is_nothrow_destructible_v<T>);
+  if (destination)
+    *destination = std::move(value);
+  else
+    destination.emplace(std::move(value));
+}
 constexpr std::array AckMagic{std::byte{'N'}, std::byte{'R'}, std::byte{'A'}, std::byte{'1'}};
 constexpr std::array RequestMagic{std::byte{'N'}, std::byte{'R'}, std::byte{'R'}, std::byte{'1'}};
 constexpr std::array DataMagic{std::byte{'N'}, std::byte{'D'}, std::byte{'P'}, std::byte{'1'}};
@@ -222,7 +233,7 @@ SnapshotConsumeResult SnapshotReplicationStream::Consume(const ReliableMessage &
   }
   s.rx.push_back({std::move(decoded), charge});
   s.rx_bytes += charge;
-  s.ready = std::move(ready);
+  PublishOwnedValue(s.ready, std::move(ready));
   s.last_received = packet.snapshot_id;
   return Result::SnapshotReady;
 }
@@ -310,7 +321,8 @@ struct EntityViewReplicationStream::Implementation final {
   static_assert(std::is_nothrow_move_assignable_v<EntityViewChanges>);
   static_assert(
       std::is_nothrow_assignable_v<std::optional<Snapshot> &, std::optional<Snapshot> &&>);
-  static_assert(std::is_nothrow_move_assignable_v<std::optional<EntityViewStreamEvent>>);
+  static_assert(noexcept(PublishOwnedValue(std::declval<std::optional<EntityViewStreamEvent> &>(),
+                                           std::declval<EntityViewStreamEvent &&>())));
   static_assert(std::is_nothrow_move_constructible_v<std::optional<EntityViewStreamEvent>>);
   EntityViewStreamOptions options;
   ReplicationSchema schema;
@@ -382,7 +394,7 @@ EntityViewPumpResult EntityViewReplicationStream::PumpViews() {
     event.changes.error = event.error;
   const bool accepted = event.error == EntityViewError::None;
   // No throwing operations after receiver publication: owning event moves and raw reset only.
-  state.event = std::move(event);
+  PublishOwnedValue(state.event, std::move(event));
   state.pending.reset();
   return accepted ? EntityViewPumpResult::Published : EntityViewPumpResult::Rejected;
 }
@@ -690,7 +702,8 @@ struct EntityViewFanout::Implementation final {
   static_assert(std::is_nothrow_copy_assignable_v<EntityViewFanoutEvent>);
   static_assert(std::is_nothrow_move_constructible_v<std::optional<EntityViewFanoutEvent>>);
   static_assert(std::is_nothrow_destructible_v<Pending>);
-  static_assert(std::is_nothrow_move_assignable_v<std::optional<EntityViewFanoutEvent>>);
+  static_assert(noexcept(PublishOwnedValue(std::declval<std::optional<EntityViewFanoutEvent> &>(),
+                                           std::declval<EntityViewFanoutEvent &&>())));
   EntityViewFanoutOptions options;
   std::vector<Pending> pending;
   std::optional<EntityViewFanoutEvent> event;
@@ -772,7 +785,7 @@ FanoutPumpResult EntityViewFanout::Pump() {
     s.bytes -= pending.charge;
     --s.remaining;
   }
-  s.event = std::move(event);
+  PublishOwnedValue(s.event, std::move(event));
   if (!s.remaining) {
     s.pending.clear();
     s.cursor = 0;
@@ -861,7 +874,8 @@ struct ReliableEntityEventStream::Implementation final {
     std::size_t bytes;
   };
   static_assert(std::is_nothrow_move_constructible_v<ReliableEntityEvent>);
-  static_assert(std::is_nothrow_move_assignable_v<std::optional<ReliableEntityEvent>>);
+  static_assert(noexcept(PublishOwnedValue(std::declval<std::optional<ReliableEntityEvent> &>(),
+                                           std::declval<ReliableEntityEvent &&>())));
   static_assert(std::is_nothrow_move_assignable_v<Pending> &&
                 std::is_nothrow_destructible_v<Pending>);
   ReliableMessageChannel &channel;
@@ -973,7 +987,7 @@ EntityEventConsumeResult ReliableEntityEventStream::Consume(const ReliableMessag
   if (DecodeSnapshot(s.schema, payload, decoded) != SnapshotError::None || decoded.id != id)
     return Result::PayloadRejected;
   ReliableEntityEvent event{s.epoch, id, target, std::move(decoded)};
-  s.event = std::move(event);
+  PublishOwnedValue(s.event, std::move(event));
   s.received = s.commit_id = id;
   s.rx_bytes = bytes.size();
   return Result::EventReady;
@@ -1414,9 +1428,10 @@ RpcConsumeResult RpcDispatchStream::Consume(const ReliableMessage &message, bool
   // Reliable admission is the last fallible operation. The wrapper owns the decoded arguments;
   // discard the outer event without exposing an early host Commit before TakeCall below.
   static_assert(std::is_nothrow_move_constructible_v<RpcCall> &&
-                std::is_nothrow_move_assignable_v<std::optional<RpcCall>>);
+                noexcept(PublishOwnedValue(std::declval<std::optional<RpcCall> &>(),
+                                           std::declval<RpcCall &&>())));
   (void)s.events.TakeEvent();
-  s.call = std::move(staged);
+  PublishOwnedValue(s.call, std::move(staged));
   s.Debit(envelope.method, bytes.size());
   return RpcConsumeResult::CallReady;
 }
@@ -1553,7 +1568,8 @@ struct RpcFanout::Implementation final {
                 std::is_nothrow_default_constructible_v<RpcCall> &&
                 std::is_nothrow_move_assignable_v<RpcCall> &&
                 std::is_nothrow_destructible_v<Pending> &&
-                std::is_nothrow_move_assignable_v<std::optional<RpcFanoutEvent>> &&
+                noexcept(PublishOwnedValue(std::declval<std::optional<RpcFanoutEvent> &>(),
+                                           std::declval<RpcFanoutEvent &&>())) &&
                 std::is_nothrow_move_constructible_v<std::optional<RpcFanoutEvent>>);
   const RpcFanoutOptions options;
   std::vector<Pending> pending;
@@ -1627,7 +1643,7 @@ RpcFanoutPumpResult RpcFanout::Pump() {
     s.bytes -= pending.charge;
     --s.remaining;
   }
-  s.event = std::move(event);
+  PublishOwnedValue(s.event, std::move(event));
   if (!s.remaining) {
     s.pending.clear();
     s.cursor = 0;
