@@ -8729,12 +8729,14 @@ BeginEpisode 僅允許已終結、實際工作全數退場且持有資料已取�
 ✅ 來源 `f1f43601eb71d59c5941d6cc59f4d8baca00d8b2` 通過手動 run `47725709668`：13個所選工作共1,722案例。[收據](../../Tests/Hardening/self-play-episodes-native-acceptance-2026-12-07.json) 保留470個標準來源 hash／34項領域輸入／五項控制、13份獨立核對產物與前一資料交接收據。明確多回合重用保留現有公開資料布局／預設行為／NXSP；新介面僅驗收四組 Linux 一般 profile。其他主機、實機、正式／分散式訓練、Shipping trainer 裁除與完整 V2-M7 仍為獨立 gate。
 
 
-## Self-play 回合交界策略替換 — 待原生驗收
+## ✅ Self-play 回合交界策略替換 — 所選 Linux 已驗收
 
 四參數 BeginEpisode 僅在 world 已終結、實際工作退場且持有資料已取走後，接納呼叫端準備的
 新策略；任何結果均消耗候選所有權。綁定配置與驗證先於 seed／epoch／PendingReset 發布，
 失敗保留原策略與完整世界狀態。同 ID／版本但權重不同仍須採用新動作與 epoch，後續新身分／
 版本也會精確寫入紀錄。既有保留策略 API、預設／布局／NXSP／相依不變。原生控制、綁定配置
-失敗注入、獨立6,912封包程序 oracle 與兩份實際 CPU ONNX 權重模型均待手動驗收；詳見
+失敗注入、獨立6,912封包程序 oracle 與兩份實際 CPU ONNX 權重模型均已通過所選 Linux 手動驗收；詳見
 [範圍](../../Tests/AI/self-play-policy-validation.md)。實機／非Linux新介面／正式模型部署／
 分散式訓練與完整 V2-M7 持續開放。
+
+✅ 來源 `c0daaf0fd9c9b4b55b611409c08d9f0ff24bdf64` 通過手動 run `47729426990`：13個所選工作共1,738案例。[收據](../../Tests/Hardening/self-play-policy-native-acceptance-2026-12-07.json) 保留472個標準來源 hash／36項領域輸入／五項控制、13份獨立核對產物與前一回合重用收據。新策略替換僅驗收四組 Linux 一般 profile；既有保留策略 API／預設／布局／NXSP 不變。實機／其他主機新介面／正式模型部署／分散式訓練／Shipping trainer 裁除與完整 V2-M7 仍為獨立 gate。

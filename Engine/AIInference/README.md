@@ -150,5 +150,19 @@ before later environment/policy jobs. Same ID/version with changed weights still
 and epoch; new identity/version metadata is recorded exactly when provided. The unchanged retaining
 overload can reuse that replacement in subsequent episodes. Session/model creation is still explicit
 host work; CpuPolicy itself remains immutable. No download/signing/deployment, GPU provider, universal
-recurrent reset, trained-quality or reverse AI edge is added. Native replacement acceptance is pending;
+recurrent reset, trained-quality or reverse AI edge is added. Native replacement acceptance passed ✅
+in all four selected Linux regular profiles;
 see [scope](../../Tests/AI/self-play-policy-validation.md).
+
+Selected Linux episode-boundary policy replacement passed ✅ at `c0daaf0fd9c9b4b55b611409c08d9f0ff24bdf64` in manual
+[run 47729426990](https://github.com/jimlee1972/Nexora/actions/runs/47729426990):1,738 required executions
+(1,304 regular +398 retained focused +36 retained Monolithic faults),13 selected successful jobs.
+All13 ZIP/source/recipe/JUnit/registry/raw-log/SDK/compiler identities and all old/new exact proofs
+were independently verified. The [receipt](../../Tests/Hardening/self-play-policy-native-acceptance-2026-12-07.json) preserves472 canonical source hashes,36 domain
+inputs and five controls, plus the prior episode-reuse receipt by exact hash. Four new cases passed
+in all four Linux regular profiles, including144 actual CPU ONNX sessions using two distinct weight
+models, same-ID/version replacement, retaining that replacement and later changed ID/version.
+The old retaining API/pipeline, public data layouts/old enum ordinals/NXSPv1/stable C ABI remain
+unchanged. Retained other host/GPU/offline Metal/fault scopes, physical/non-Linux new API, production
+model provisioning/signing/deployment, distributed training, Shipping trainer stripping and full
+V2-M7 remain separate gates.
