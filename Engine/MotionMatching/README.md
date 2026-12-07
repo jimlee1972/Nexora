@@ -22,7 +22,8 @@ must be strictly below it to avoid duplicate seam identities. Schema/features, s
 axes, trajectory horizons, metadata tags, loop seam quality, skeleton/pose compatibility and curve
 correspondence are trusted authoring assertions. Database fingerprints identify canonical feature
 data, not pose/curve bytes or security signatures; generation scopes the full owned asset set.
-No file loading/cooking, feature baking, root orientation, learned matching or asset signing is inferred.
+No file loading/cooking, automatic query orientation, learned matching or asset signing is inferred.
+Opt-in selected root orientation is specified below.
 
 `Update(query, tick, seconds)` returns an owning MotionMatchingFrame. First Update after successful
 Bind or Reset must have zero seconds to bootstrap a pose without dropping movement. Successful
@@ -271,3 +272,100 @@ movement. The standalone observer/raw query APIs retain their contracts for cust
 [Owned character acceptance](../../Tests/MotionMatching/observed-character-validation.md) passed ✅ 662 required executions
 at `9f0fcaa9` in [manual Action 47518692637](https://github.com/jimlee1972/Nexora/actions/runs/47518692637) (two actual Linux owner profiles);
 this adds no reverse dependency or format/SDK change.
+
+
+## Opt-in selected Motion Matching root rotation
+
+The [selected-rotation contract and validation](../../Tests/MotionMatching/matched-rotation-validation.md)
+adds default-false `MotionMatchingConfig::extract_root_rotation`. Bind copies compressed root rotations
+into immutable bounded RootRotationTracks; `UpdateOriented` returns only the selected incoming local-right
+interval and strips visual root rotation before transition/history/palette evaluation. The character
+`TickOriented` applies it once to a finite unit host quaternion, with explicit yaw and actual collision
+retaining independent translation authority. Zero, streaming hold and repeated clamped endpoints preserve
+host quaternion bits. All fallible owning output preparation precedes actor/q/playback/motor/tick publication;
+query/quota/math/allocation refusal supports same-tick retry. Reset/Bind keep tick fences and zero bootstrap.
+Legacy signatures/default config retain visual-root behavior and reject mixed styles. The observed consumer
+rejects this config until an explicit oriented observation contract exists. Query feature semantics remain
+caller-authored; no automatic heading conversion is inferred.
+
+Public C++ config/frame and nested frame/owner sizes change; rebuild C++ consumers together. Stable C ABI,
+NPS1/NXMF1 formats/source stamps, Animation/math, module edges and root CMake remain unchanged. Existing
+source stamps include compressed root quaternion bytes. The new mode inherits RootRotationTrack limits;
+all inputs are owned, clones share only immutable bound data, and all calls remain synchronous, externally
+serialized caller-thread work. No jobs, I/O, callbacks or GPU authority is added.
+
+Native cloud validation passed ✅ at `0cb5e90c` in [manual Action 47683816580](https://github.com/jimlee1972/Nexora/actions/runs/47683816580): 1,604 required executions (1,200 regular + 374 focused + 30 Monolithic faults), 13 successful selected jobs, zero selected skips/failures/errors. Thirteen source-bound ZIPs, all new/retained exact proof maps, recipes, JUnit/registries/logs, SDK/compiler identities and 437 canonical hashes (91 selected-rotation inputs) were independently verified. See the [source-bound receipt](../../Tests/Hardening/matched-rotation-native-acceptance-2026-12-06.json). Physical/Metal device/quality/performance,
+observed oriented feedback, transactional MotionMatching World publication and full Motion Matching/M8
+remain open; explicit host World publication in the process fixture is only a consumer witness.
+
+
+## Transactional Motion Matching World publication
+
+The [MotionMatching World integration](../../Tests/MotionMatching/matched-world-validation.md)
+adds `MotionMatchingCharacterRuntime::TickWorld` to the existing optional Runtime bridge. It uses
+oriented playback and an explicitly supplied World/root entity, actor, unit host quaternion and query.
+The destination must exist, be parentless and have valid TRS. Preflight copies its transform without
+retaining any entity/vector borrow. Actor position after actual collision and the accepted host
+orientation replace only root position/rotation; destination scale, hierarchy, child local TRS,
+sibling components and scene lifecycle are preserved. World keeps its existing normalized quaternion
+representation; zero/hold/clamped-endpoint host quaternion bits remain untouched.
+
+The same one playback clone, output/visible snapshots and motor staging are reused. Both ready and
+streaming-hold paths prepare all fallible output work before existing `World::SetTransforms`, the last
+fallible gate. Only no-throw owner/actor/q/tick publication and prepared optional return follow. World
+lifecycle refusal or allocation failure preserves World plus owner/actor/q/history/clock/tick, allowing
+the same tick to retry against an explicitly supplied live destination. Holds ignore the query and
+freeze playback; a failed held World write must also preserve the old actor velocity/tick.
+
+The host serializes owner/actor/World/physics access and owns their association and lifetimes. This is
+a synchronous caller-thread transaction, not memory-atomic publication, physical angular collision,
+SE(3) coupling or automatic yaw/navigation. Only parentless roots are supported; children use the
+existing exact World affine resolution, including shear. No World clone, second root authority,
+callback, job, persistent World pointer or GPU work is introduced. Public layouts, stable C ABI,
+NPS1/NXMF1/source stamps, pure selection/math, module dependencies and root CMake remain unchanged.
+The additive C++ entry point requires linking a matching rebuilt bridge.
+
+Native cloud validation passed ✅ at `666e602a` in [manual Action 47687285152](https://github.com/jimlee1972/Nexora/actions/runs/47687285152): 1,625 required executions (1,206 regular + 386 focused + 33 Monolithic faults), 13 successful selected jobs, zero selected skips/failures/errors. Thirteen source-bound ZIPs, all new/retained exact proofs, recipes, JUnit/registries/logs, SDK/compiler identities and 439 canonical hashes (93 World-publication inputs) were independently verified. See the [source-bound receipt](../../Tests/Hardening/matched-world-native-acceptance-2026-12-06.json). Existing selected-rotation acceptance
+at `0cb5e90c` remains scoped to that source; its manual World fixture was not this transactional method.
+Observed oriented feedback, non-root publication, physical/quality/performance/GPU matching and full
+M8/GFX/parent remain open. Physical acceptance continues to be skipped by user instruction.
+
+
+## Root-neutral observed Motion Matching
+
+The [oriented observation contract and validation](../../Tests/MotionMatching/oriented-observation-validation.md)
+adds default-false `MotionFeatureLayout::strip_root_rotation`. The baker and observer evaluate the
+same hierarchical joint positions/velocities with only a validated root quaternion replaced by
+identity. Root translation/scale, other joints, selected-joint ordering, finite differences and
+caller-supplied model-space trajectory horizons retain their existing validation/meaning. Raw root
+quaternions must be finite with norm above1e-12 before neutralization; invalid input is never hidden.
+The existing two full rig endpoint evaluations per baked record and work quotas remain.
+
+Default authored-root tables still encode exact legacy NXMF v1/flags0 bytes. Neutral tables explicitly
+encode NXMF v2/flags1 using the same64-byte header and bounded payload equation. Load requires exactly
+one of those pairs; unknown versions/flags, legacy reserved1, mutated v2/flags0, CRC/size/layout/source
+errors refuse transactionally. Old readers safely refuse v2. Numeric PoseDatabase FNV/schema/sample
+identity remains unchanged and does not authenticate the mode; packet bytes/variant identify layout
+semantics and outer content verification remains responsible for authenticity. NPS1/source-stamp
+algorithms and stable C ABI remain unchanged. The new C++ layout descriptor field requires rebuilding
+C++ consumers even where padding happens to preserve its size.
+
+Observed Bind requires root extraction to equal the baked/loaded layout mode before allocation.
+`TickOriented` and `TickWorld` compose observation of the preceding visible pose over its retained
+interval with actual selected playback/root rotation/motor work. Supplied unit host orientation and
+explicit translation yaw retain independent authority; desired trajectories already use the bound
+neutral model axes. No world-to-query heading conversion, rotation feature column or SE(3) physics
+is inferred. Legacy Tick remains available with authored-root mode; cross-style calls refuse.
+
+The existing two-level observer/character staging is retained. Visible pose/interval and the owning
+optional result finish before the last fallible World.SetTransforms; inner TickWorld is deliberately
+not used because it would publish before outer preparation. Ready or held World/allocation/query/
+quota/motor failure preserves scene/observer/character/actor/q/history/clock/both fences. Holds ignore
+invalid query, freeze observation/visible interval and clear root/events without catch-up. Seed reset,
+newer bind, zero bootstrap, strict ticks, independent Clone and owning output survive source teardown.
+All calls remain synchronous, externally serialized, without callbacks/jobs/I/O/GPU or persistent
+World/entity borrows. Pure selector/Animation math/Runtime writer/module graph/root CMake remain.
+
+Native cloud validation passed ✅ at `fd75c391` in [manual Action 47693449727](https://github.com/jimlee1972/Nexora/actions/runs/47693449727): 1,646 required executions (1,212 regular + 398 focused + 36 Monolithic faults), 13 successful selected jobs, zero selected skips/failures/errors. Thirteen source-bound ZIPs, all new/retained exact proofs, recipes, JUnit/registries/logs, SDK/compiler identities and 441 canonical hashes (95 oriented-observation inputs) independently verified. See the [source-bound receipt](../../Tests/Hardening/oriented-observation-native-acceptance-2026-12-06.json). Previous source123 World acceptance
+and earlier legacy feature acceptance stay scoped to their receipts. Non-root/general production,
+GPU/quality/performance/physical/full M8/GFX and parent remain open; physical acceptance stays skipped.

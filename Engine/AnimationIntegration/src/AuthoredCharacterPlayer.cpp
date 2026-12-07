@@ -6,6 +6,41 @@
 #include <utility>
 namespace nexora::animation::integration {
 namespace {
+std::optional<math::Quaternion> PlaybackUnit(math::Quaternion q,
+                                             bool require_unit = false) noexcept {
+  std::array<double, 4> channels{q.x, q.y, q.z, q.w};
+  if (!std::isfinite(q.x) || !std::isfinite(q.y) || !std::isfinite(q.z) || !std::isfinite(q.w))
+    return std::nullopt;
+  const double norm =
+      std::hypot(std::hypot(channels[0], channels[1]), std::hypot(channels[2], channels[3]));
+  if (norm <= 1e-12 || (require_unit && std::abs(norm - 1) > 1e-5))
+    return std::nullopt;
+  std::array<float, 4> values{};
+  for (unsigned n = 0; n < 4; ++n)
+    values[n] = static_cast<float>(channels[n] / norm);
+  for (unsigned n : {3U, 2U, 1U, 0U}) {
+    if (values[n] == 0)
+      continue;
+    if (values[n] < 0)
+      for (auto &v : values)
+        v = -v;
+    break;
+  }
+  for (auto &v : values)
+    if (v == 0)
+      v = 0;
+  return math::Quaternion{values[0], values[1], values[2], values[3]};
+}
+std::optional<math::Quaternion> PlaybackProduct(math::Quaternion a, math::Quaternion b) noexcept {
+  return PlaybackUnit({static_cast<float>(double(a.w) * b.x + double(a.x) * b.w +
+                                          double(a.y) * b.z - double(a.z) * b.y),
+                       static_cast<float>(double(a.w) * b.y - double(a.x) * b.z +
+                                          double(a.y) * b.w + double(a.z) * b.x),
+                       static_cast<float>(double(a.w) * b.z + double(a.x) * b.y -
+                                          double(a.y) * b.x + double(a.z) * b.w),
+                       static_cast<float>(double(a.w) * b.w - double(a.x) * b.x -
+                                          double(a.y) * b.y - double(a.z) * b.z)});
+}
 bool Finite(runtime::SimulationVector v) {
   return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z);
 }
@@ -83,7 +118,8 @@ double Phase(const LayerInfo &layer, double time) {
 }
 std::optional<std::vector<JointPose>> Target(const Catalog &catalog,
                                              const AuthoredCharacterClip &clip, double time,
-                                             std::span<const LayerState> layers, double offset) {
+                                             std::span<const LayerState> layers, double offset,
+                                             bool oriented) {
   auto base = Sample(clip, time);
   if (!base)
     return std::nullopt;
@@ -97,9 +133,16 @@ std::optional<std::vector<JointPose>> Target(const Catalog &catalog,
         info.id, (Phase(info, layers[i].time + offset) / info.duration) * double(info.frames - 1),
         layers[i].weight};
   }
-  if (!count)
-    return base;
-  return catalog.mixer.Evaluate(catalog.skeleton, *base, std::span(samples).first(count));
+  auto output =
+      count ? catalog.mixer.Evaluate(catalog.skeleton, *base, std::span(samples).first(count))
+            : std::move(base);
+  if (output && oriented) {
+    // Validate before stripping: malformed authored rotation must not become valid by overwrite.
+    if (output->empty() || !PlaybackUnit(output->front().rotation))
+      return std::nullopt;
+    output->front().rotation = {};
+  }
+  return output;
 }
 std::vector<AuthoredLayerFrame> LayerFrames(const Catalog &catalog,
                                             std::span<const LayerState> layers) {
@@ -114,6 +157,7 @@ std::vector<AuthoredLayerFrame> LayerFrames(const Catalog &catalog,
 }
 static_assert(std::is_nothrow_copy_assignable_v<runtime::CharacterState>);
 static_assert(std::is_nothrow_move_constructible_v<AuthoredCharacterFrame>);
+static_assert(std::is_nothrow_copy_assignable_v<math::Quaternion>);
 } // namespace
 struct AuthoredCharacterPlayer::Implementation final {
   std::shared_ptr<const Catalog> catalog;
@@ -123,6 +167,7 @@ struct AuthoredCharacterPlayer::Implementation final {
   std::optional<std::uint64_t> last_tick;
   std::uint64_t clip{};
   double time{}, history_seconds{};
+  bool oriented{};
   std::vector<LayerState> layers;
 };
 AuthoredCharacterPlayer::AuthoredCharacterPlayer() = default;
@@ -157,6 +202,10 @@ bool AuthoredCharacterPlayer::Bind(std::uint64_t generation, std::uint64_t skele
         (clip.root_source != AuthoredRootSource::SeparateTrack &&
          clip.root_source != AuthoredRootSource::CompressedPoseTranslation) ||
         (clip.root_source == AuthoredRootSource::CompressedPoseTranslation && clip.root) ||
+        clip.rotation_source > AuthoredRootRotationSource::CompressedPoseRotation ||
+        (clip.rotation_source == AuthoredRootRotationSource::SeparateTrack
+             ? (!clip.root_rotation || clip.root_rotation->Duration() != clip.duration)
+             : clip.root_rotation.has_value()) ||
         clip.sync_markers.size() > MaximumSyncMarkers ||
         (!clip.looping && !clip.sync_markers.empty()) ||
         (clip.events &&
@@ -189,12 +238,18 @@ bool AuthoredCharacterPlayer::Bind(std::uint64_t generation, std::uint64_t skele
       catalog->clips.end())
     return false;
   for (auto &clip : catalog->clips) {
-    if (clip.root_source != AuthoredRootSource::CompressedPoseTranslation)
-      continue;
-    RootTranslationTrack root;
-    if (!root.BuildFromPoseStorage(clip.duration, clip.poses))
-      return false;
-    clip.root = std::move(root);
+    if (clip.root_source == AuthoredRootSource::CompressedPoseTranslation) {
+      RootTranslationTrack root;
+      if (!root.BuildFromPoseStorage(clip.duration, clip.poses))
+        return false;
+      clip.root = std::move(root);
+    }
+    if (clip.rotation_source == AuthoredRootRotationSource::CompressedPoseRotation) {
+      RootRotationTrack rotation;
+      if (!rotation.BuildFromPoseStorage(clip.duration, clip.poses))
+        return false;
+      clip.root_rotation = std::move(rotation);
+    }
   }
   std::vector<AdditivePoseLayer> additive;
   for (const auto &layer : layers) {
@@ -263,7 +318,27 @@ std::optional<AuthoredCharacterFrame> AuthoredCharacterPlayer::Tick(
     double seconds, double yaw, const runtime::PhysicsWorld &physics,
     const runtime::CharacterController &controller, bool ground_ready,
     runtime::SimulationVector external_velocity, std::span<const AuthoredLayerCommand> layers) {
-  if (!implementation_ || layers.size() > MaximumLayers || !std::isfinite(seconds) || seconds < 0 ||
+  return TickImpl(state, nullptr, command, tick, seconds, yaw, physics, controller, ground_ready,
+                  external_velocity, layers);
+}
+std::optional<AuthoredCharacterFrame> AuthoredCharacterPlayer::TickOriented(
+    runtime::CharacterState &state, math::Quaternion &orientation,
+    const AuthoredClipCommand &command, std::uint64_t tick, double seconds, double yaw,
+    const runtime::PhysicsWorld &physics, const runtime::CharacterController &controller,
+    bool ground_ready, runtime::SimulationVector external_velocity,
+    std::span<const AuthoredLayerCommand> layers) {
+  return TickImpl(state, &orientation, command, tick, seconds, yaw, physics, controller,
+                  ground_ready, external_velocity, layers);
+}
+std::optional<AuthoredCharacterFrame>
+AuthoredCharacterPlayer::TickImpl(runtime::CharacterState &state, math::Quaternion *orientation,
+                                  const AuthoredClipCommand &command, std::uint64_t tick,
+                                  double seconds, double yaw, const runtime::PhysicsWorld &physics,
+                                  const runtime::CharacterController &controller, bool ground_ready,
+                                  runtime::SimulationVector external_velocity,
+                                  std::span<const AuthoredLayerCommand> layers) {
+  if ((orientation && !PlaybackUnit(*orientation, true)) || !implementation_ ||
+      layers.size() > MaximumLayers || !std::isfinite(seconds) || seconds < 0 ||
       seconds > implementation_->catalog->config.maximum_step_seconds || !std::isfinite(yaw) ||
       !Finite(state.position) || !Finite(state.velocity) || !Finite(external_velocity) ||
       (LastTick() && tick <= *LastTick()) ||
@@ -272,7 +347,9 @@ std::optional<AuthoredCharacterFrame> AuthoredCharacterPlayer::Tick(
       command.transition_seconds > 60 || command.synchronization > AuthoredClipSync::MarkersOrPhase)
     return std::nullopt;
   const auto *selected = implementation_->catalog->Find(command.clip);
-  if (!selected || !Time(*selected, command.start_seconds))
+  if (!selected || !Time(*selected, command.start_seconds) ||
+      (!orientation && selected->root_rotation) ||
+      (implementation_->visible && implementation_->oriented != (orientation != nullptr)))
     return std::nullopt;
   if (command.synchronization != AuthoredClipSync::None &&
       (!selected->looping || !implementation_->visible ||
@@ -296,6 +373,8 @@ std::optional<AuthoredCharacterFrame> AuthoredCharacterPlayer::Tick(
   }
   auto next = std::make_unique<Implementation>(*implementation_);
   auto candidate = state;
+  auto candidate_orientation = orientation ? *orientation : math::Quaternion{};
+  next->oriented = orientation != nullptr;
   if (!ground_ready) {
     AuthoredCharacterFrame output;
     output.tick = tick;
@@ -345,11 +424,12 @@ std::optional<AuthoredCharacterFrame> AuthoredCharacterPlayer::Tick(
       next->time = synchronization->incoming_seconds;
     next->clip = command.clip;
     if (next->visible && command.transition_seconds > 0) {
-      const auto target = Target(*next->catalog, *selected, next->time, next->layers, 0);
+      const auto target =
+          Target(*next->catalog, *selected, next->time, next->layers, 0, orientation != nullptr);
       std::optional<std::vector<JointPose>> previous;
       if (next->history_seconds > 0 && next->pose.HasVelocityHistory())
         previous = Target(*next->catalog, *selected, next->time - next->history_seconds,
-                          next->layers, -next->history_seconds);
+                          next->layers, -next->history_seconds, orientation != nullptr);
       if (!target ||
           ((next->history_seconds > 0 && next->pose.HasVelocityHistory()) && !previous) ||
           !next->pose.BeginTransition(next->catalog->skeleton, *target,
@@ -366,7 +446,8 @@ std::optional<AuthoredCharacterFrame> AuthoredCharacterPlayer::Tick(
       selected->looping ? next->time + seconds : std::min(selected->duration, next->time + seconds);
   if (!std::isfinite(end) || (seconds > 0 && next->time < selected->duration && end <= next->time))
     return std::nullopt;
-  auto target = Target(*next->catalog, *selected, end, next->layers, seconds);
+  auto target =
+      Target(*next->catalog, *selected, end, next->layers, seconds, orientation != nullptr);
   if (!target)
     return std::nullopt;
   auto pose = next->pose.Update(next->catalog->skeleton, *target, seconds);
@@ -386,6 +467,17 @@ std::optional<AuthoredCharacterFrame> AuthoredCharacterPlayer::Tick(
     if (!occurrences)
       return std::nullopt;
     events = std::move(*occurrences);
+  }
+  math::Quaternion root_rotation{};
+  if (orientation && selected->root_rotation && seconds > 0 && end > next->time) {
+    const auto rotation = selected->root_rotation->Delta(next->time, end, selected->looping);
+    if (!rotation)
+      return std::nullopt;
+    const auto product = PlaybackProduct(*orientation, *rotation);
+    if (!product)
+      return std::nullopt;
+    candidate_orientation = *product;
+    root_rotation = *rotation;
   }
   const double cosine = std::cos(yaw), sine = std::sin(yaw);
   runtime::SimulationVector world_delta{cosine * delta.x + sine * delta.z, delta.y,
@@ -415,6 +507,7 @@ std::optional<AuthoredCharacterFrame> AuthoredCharacterPlayer::Tick(
       next->layers[i].time = Phase(next->catalog->layers[i], next->layers[i].time + seconds);
   output.layers = LayerFrames(*next->catalog, next->layers);
   output.synchronization = synchronization;
+  output.root_rotation = root_rotation;
   next->visible = output.pose;
   if (seconds > 0)
     next->history_seconds = seconds;
@@ -422,6 +515,8 @@ std::optional<AuthoredCharacterFrame> AuthoredCharacterPlayer::Tick(
   next->last_tick = tick;
   implementation_ = std::move(next);
   state = candidate;
+  if (orientation)
+    *orientation = candidate_orientation;
   return output;
 }
 } // namespace nexora::animation::integration

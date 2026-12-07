@@ -3,6 +3,9 @@
 #include "Nexora/AIIntegration/NavMeshCellStreamer.h"
 #include "Nexora/Runtime/GameplaySimulation.h"
 
+namespace nexora::runtime {
+class World;
+}
 namespace nexora::ai::integration {
 enum class NavMeshFollowStatus {
   Idle,
@@ -41,11 +44,22 @@ public:
   Tick(runtime::CharacterState &state, double seconds, const runtime::PhysicsWorld &physics,
        const runtime::CharacterController &controller, std::uint64_t tick,
        NavMeshFollowSettings settings = {}, bool collision_ready = true);
+  // Same follower/motor decisions plus one parentless World root in a single transaction.
+  // Retains destination rotation and scale; World publication is the last fallible operation.
+  // Host serializes actor/navigation/World access and owns their association and lifetimes.
+  [[nodiscard]] std::optional<NavMeshFollowFrame>
+  TickWorld(runtime::World &world, std::uint64_t root_entity, runtime::CharacterState &state,
+            double seconds, const runtime::PhysicsWorld &physics,
+            const runtime::CharacterController &controller, std::uint64_t tick,
+            NavMeshFollowSettings settings = {}, bool collision_ready = true);
   [[nodiscard]] std::optional<std::uint64_t> LastTick() const noexcept { return last_tick_; }
 
 private:
-  NavMeshFollowFrame Hold(runtime::CharacterState &state, std::uint64_t tick,
-                          NavMeshFollowStatus status);
+  [[nodiscard]] std::optional<NavMeshFollowFrame>
+  TickImpl(runtime::CharacterState &state, double seconds, const runtime::PhysicsWorld &physics,
+           const runtime::CharacterController &controller, std::uint64_t tick,
+           NavMeshFollowSettings settings, bool collision_ready, runtime::World *world,
+           std::uint64_t root_entity);
   const NavMeshCellStreamer &navigation_;
   std::optional<NavigationPath> path_;
   Vec3 goal_{};

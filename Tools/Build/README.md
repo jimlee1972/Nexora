@@ -1,4 +1,36 @@
-# Build CI routing
+# PR compilation and full validation
+
+**PR Compile** (`pr-compile.yml`) runs automatically for pull requests targeting `main` and
+can also be started manually. It configures, compiles and links the Windows/Linux/macOS
+Development profiles, including the graphical Editor, native ProjectPlayer, Zig gameplay and
+Slang shaders. `BUILD_TESTING=OFF` excludes test binaries and test-only interfaces. It executes
+no test suite, documentation audit, sanitizer acceptance, packaging or artifact upload.
+Every PR, including documentation-only PRs, gets the same three compile jobs; there is no path
+filter or documentation route. `PR compile result` succeeds only when every compile job succeeds,
+and rejects failure, cancellation and skipping. Superseded runs for the same PR are cancelled.
+
+**Actions > Full Validation > Run workflow** runs the existing complete cross-platform pipeline
+at the chosen ref: documentation/workflow checks, CTest, native Editor/display acceptance,
+sanitizers, Shipping/package checks and cloud integration. The workflow remains `build.yml`,
+with the existing job/artifact identities, so release gates and historical evidence still resolve
+the same producer. Standalone focused/native/audit Actions remain available for their named scopes.
+Audits inspect retained evidence and do not rerun native tests. Full validation is independent of
+routine PR merging; release/publication still requires successful exact-source manual validation.
+Existing GitHub branch protection is not changed or bypassed.
+
+Static policy regressions: `python3 Tools/Build/TestWorkflowSeparation.py`. Native execution of
+the revised workflows must be reported separately from passing static checks.
+
+The first compile-only run47739263530 passed Linux and exposed existing Network portability
+errors on macOS and Windows. Optional event guarantees now inspect standard optional move
+assignment instead of libc++'s unannotated converting assignment; policy fingerprint flags
+explicitly convert both booleans before bit operations for MSVC. These are compile-time/type
+repairs: event publication, encoded policy bytes and strict compiler diagnostics remain intact.
+That original failed run is retained; the repaired source needs its own hosted compilation.
+Run47740107833 then reached the same optional trait in the interpolation bridge and an MSVC
+exported-class comma-separated constexpr declaration in AIIntegration. Apply the same optional
+move trait and separate the two constant declarations without changing names, values or layout.
+These original failures remain retained; no current-source acceptance is inferred.
 
 Windows Showcase acceptance retains a bounded failure-only snapshot/process observation before
 cleanup. Only actual Boolean process states and Int32 exit codes are recorded; unavailable getters
@@ -32,7 +64,7 @@ that separate source is recorded explicitly. Artifact inspection, full current-h
 The existing manual **2D Native Regression Diagnostics** entry also builds the controls fixture,
 requires all seven Linux cases (the prior six plus Sprite feedback layout), and uploads Atlas/Clip
 outputs. Its Windows cases are unchanged. This focused run supplies only its selected scope;
-the applicable full Build still gates merging.
+full acceptance is independent of routine PR compilation.
 
 The focused Linux job additionally builds the cooked-product host/compiler and requires the
 original `twod.cooked_product_native` case separately after the seven Editor cases. Its report
@@ -121,12 +153,14 @@ the unchanged full Editor suite.
 
 ## Manual build and release control
 
-All build workflow entry points are manual-only. Pushes, tags, PRs, merges and environment startup
-never launch a repository build. Agents must not invoke local builds or dispatch Actions without
+PR compilation is the only automatic build entry. Full validation, focused tests/audits and
+build/package/publication entries remain manual-only; pushes, tags, merges and environment startup
+do not launch them. Agents must not invoke local builds or dispatch Actions without
 an explicit request to run them. Existing build/packaging scripts remain the implementation used
 by Actions; Editor project Build/Play remains an explicit user action.
 
-Use **Actions > Build > Run workflow** for full cross-platform validation at the selected ref.
+Use **Actions > Full Validation > Run workflow** for full cross-platform validation at the selected ref.
+Historical references to full Build below refer to this unchanged `build.yml` producer.
 **Windows 2D SDK** builds and verifies a candidate; **Publish tested Windows 2D SDK** takes an
 existing `sdk-2d-windows-x64-vMAJOR.MINOR.PATCH` tag and promotes its tested bytes. Publication
 requires the latest manual candidate and full Build at the tagged SHA to have completed
@@ -136,13 +170,13 @@ Creating a tag or recovery branch does not start anything.
 **Actions > Release > Run workflow** accepts `platform`: `all` (default), `windows-x64`,
 `linux-x64` or `macos-arm64`. Only selected Shipping/Full Showcase packages are built.
 An empty `release_tag` uploads artifacts only. An existing `vMAJOR.MINOR.PATCH[-suffix]` tag
-at the run's exact SHA requests a draft containing only selected platform assets. Run **Build**
+at the run's exact SHA requests a draft containing only selected platform assets. Run **Full Validation**
 manually at that SHA first; its latest run must succeed before draft creation. Drafts require
 separate publication by a person.
 
 For a downloadable standalone Editor, use **Editor Release**, currently Windows x64 DX12.
 An empty `release_tag` produces an artifact. For a draft, first create an
-`editor-vMAJOR.MINOR.PATCH[-suffix]` tag, manually run **Build** at its SHA and require the latest
+`editor-vMAJOR.MINOR.PATCH[-suffix]` tag, manually run **Full Validation** at its SHA and require the latest
 run to succeed. Select that tag and supply it as `release_tag`. The workflow calls
 **Windows Editor package** under the same manual event, including extracted ZIP startup and
 Build/Play verification. See [Editor download instructions](../Editor/README.md#editor-release-download).
@@ -240,7 +274,7 @@ Debug assertions, UBSan diagnostics and stack-probe instrumentation retain Zig's
 - PRs compare the merge base with their head; ordinary pushes compare before/after commits. A new
   topic branch compares against the default branch. A new default branch uses full CI.
 - Git rename detection is disabled, so renaming code to Markdown cannot hide the old code path.
-- Routing supports historical event fixtures, but no push/tag/PR event starts a workflow.
+- Routing supports historical event fixtures; only the separate PR Compile workflow starts on PRs.
 
 The documentation validator checks UTF-8, nonempty content, final newlines, closed fenced blocks,
 and the existence of local Markdown links/images in changed files, using a pinned CommonMark parser
@@ -252,8 +286,8 @@ translation equivalence. When the comparison is unavailable,
 changed-document validation is unavailable and full CI is required.
 
 Existing build check names remain available as skipped checks on documentation-only changes.
-`CI result` is the stable aggregate check to use for branch protection; this change does not edit
-repository protection settings. The whole workflow is not filtered with `paths-ignore`, avoiding
+`CI result` aggregates the manual Full Validation; `PR compile result` aggregates PR compilation.
+This change does not edit repository protection settings. The whole workflow is not filtered with `paths-ignore`, avoiding
 required workflow checks left pending by an omitted run.
 
 ## Local validation
@@ -290,8 +324,10 @@ cleanup error handling are unchanged; cleanup failures still fail the tests.
 permission 與 ED-M0 清單維持原樣。可執行 `node Tools/Build/tests/editor-ci-cleanup.test.cjs`
 驗證八個 guard case。
 
-`Build` 對 push 與 PR 持續啟動。先使用完整 Git diff 判斷範圍，驗證變動的 Markdown，再選擇
-純文件或完整建置／測試／封裝。純 `.md` 可走文件路線，但 `.github/`、`Tests/`、`Content/`、
+`PR Compile` 對送往 main 的 PR 自動執行三平台編譯與連結，關閉測試，不執行文件檢查、
+CTest、驗收或封裝。`Full Validation`（保留 `build.yml`）須由 Actions 手動啟動，執行原本
+完整文件／建置／測試／封裝。以下文件差異分類僅是保留的工具規則；手動入口一律選完整範圍。
+純 `.md` 可走文件路線，但 `.github/`、`Tests/`、`Content/`、
 `AGENTS.md`、`CLAUDE.md`、其他副檔名、混合變更、未知／空白比較與 tag 都保留完整 CI。
 新 topic branch 與 default branch 比較；PR 使用 merge base。停用 rename detection，避免
 程式改名成 `.md` 後漏掉完整驗證。
@@ -304,7 +340,7 @@ permission 與 ED-M0 清單維持原樣。可執行 `node Tools/Build/tests/edit
 
 `CI result` 固定回報結果，分類失敗或應執行工作失敗／取消皆會失敗。既有建置工作在純文件
 變更時呈現 skipped。可將 `CI result` 作為 branch protection 的彙總檢查；本變更不修改
-保護設定。Release 不變，tag 仍要求完整 Build。
+保護設定。Release 維持手動，發佈仍要求相同來源的完整手動 Full Validation；tag 不會觸發建置。
 
 Routing test 的短期 Git fixture 在第一個 commit 前以自己的 local config 關閉自動
 maintenance／GC，避免 detached housekeeping 超出 fixture lifetime 並與嚴格 cleanup 競爭。
@@ -444,7 +480,7 @@ messages consistent. The state-export C# writer is compiled
 as `NexoraShowcaseStateExportFixture` during test-host build; the functional test loads its DLL,
 retaining its twenty-second outer bound and five-second incomplete-publication check without
 including cold Roslyn compilation in that budget.
-Focused diagnostics supplement the full Build workflow; merge still requires applicable full CI
+Focused diagnostics supplement Full Validation; routine PR merging requires successful PR compilation
 at the current source. This entry is dispatched only on an explicit user request.
 
 ### ✅ Later source-bound diagnostic and Editor evidence

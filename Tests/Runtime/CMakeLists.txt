@@ -94,6 +94,38 @@ if(NEXORA_ENABLE_AI_RUNTIME_BRIDGE)
   nexora_apply_defaults(NexoraAIIntentAdapterTests)
   add_test(NAME runtime.v2_m7_ai_character_intent_bridge COMMAND NexoraAIIntentAdapterTests)
   if(NEXORA_ENABLE_LARGE_WORLD)
+    add_executable(NexoraNavMeshPreparedBatchTests NavMeshPreparedBatchTests.cpp)
+    target_link_libraries(NexoraNavMeshPreparedBatchTests PRIVATE Nexora::AIIntegration)
+    nexora_apply_defaults(NexoraNavMeshPreparedBatchTests)
+    add_test(NAME runtime.v2_m7_navmesh_prepared_batch COMMAND NexoraNavMeshPreparedBatchTests)
+    add_test(NAME runtime.v2_m7_navmesh_prepared_batch_limits COMMAND NexoraNavMeshPreparedBatchTests limits)
+    set_tests_properties(runtime.v2_m7_navmesh_prepared_batch runtime.v2_m7_navmesh_prepared_batch_limits
+      PROPERTIES TIMEOUT 120)
+    # This allocator-interception proof is scoped to the Linux manual client profiles.
+    if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+      add_test(NAME runtime.v2_m7_navmesh_prepared_batch_faults COMMAND NexoraNavMeshPreparedBatchTests faults)
+      set_tests_properties(runtime.v2_m7_navmesh_prepared_batch_faults PROPERTIES TIMEOUT 120)
+    endif()
+    add_executable(NexoraGoalWorldTests GoalWorldTests.cpp)
+    target_link_libraries(NexoraGoalWorldTests PRIVATE Nexora::AIIntegration)
+    nexora_apply_defaults(NexoraGoalWorldTests)
+    add_test(NAME runtime.v2_m7_goal_world COMMAND NexoraGoalWorldTests)
+    add_test(NAME runtime.v2_m7_goal_world_limits COMMAND NexoraGoalWorldTests limits)
+    add_test(NAME runtime.v2_m7_goal_world_process
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/GoalWorldProcessTests.py"
+        --exe "$<TARGET_FILE:NexoraGoalWorldTests>")
+    set_tests_properties(runtime.v2_m7_goal_world runtime.v2_m7_goal_world_limits
+      runtime.v2_m7_goal_world_process PROPERTIES TIMEOUT 240)
+    add_executable(NexoraNavMeshWorldTests NavMeshWorldTests.cpp)
+    target_link_libraries(NexoraNavMeshWorldTests PRIVATE Nexora::AIIntegration)
+    nexora_apply_defaults(NexoraNavMeshWorldTests)
+    add_test(NAME runtime.v2_m7_navmesh_world COMMAND NexoraNavMeshWorldTests)
+    add_test(NAME runtime.v2_m7_navmesh_world_limits COMMAND NexoraNavMeshWorldTests limits)
+    add_test(NAME runtime.v2_m7_navmesh_world_process
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/NavMeshWorldProcessTests.py"
+        --exe "$<TARGET_FILE:NexoraNavMeshWorldTests>")
+    set_tests_properties(runtime.v2_m7_navmesh_world runtime.v2_m7_navmesh_world_limits
+      runtime.v2_m7_navmesh_world_process PROPERTIES TIMEOUT 240)
     add_executable(NexoraNavMeshRevisionTests NavMeshRevisionTests.cpp)
     target_link_libraries(NexoraNavMeshRevisionTests PRIVATE Nexora::AIIntegration)
     nexora_apply_defaults(NexoraNavMeshRevisionTests)
@@ -284,6 +316,56 @@ if(NEXORA_ENABLE_ANIMATION_RUNTIME_BRIDGE)
   nexora_apply_defaults(NexoraAdditiveCharacterRuntimeTests)
   add_test(NAME runtime.v2_m8_additive_pose_layers COMMAND NexoraAdditiveCharacterRuntimeTests)
   set_tests_properties(runtime.v2_m8_additive_pose_layers PROPERTIES TIMEOUT 60)
+  add_executable(NexoraStateWorldTests StateWorldTests.cpp)
+  target_link_libraries(NexoraStateWorldTests PRIVATE Nexora::AnimationIntegration)
+  nexora_apply_defaults(NexoraStateWorldTests)
+  add_test(NAME runtime.v2_m8_state_world COMMAND NexoraStateWorldTests model)
+  add_test(NAME runtime.v2_m8_state_world_limits COMMAND NexoraStateWorldTests limits)
+  add_test(NAME runtime.v2_m8_state_world_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/StateWorldProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraStateWorldTests>")
+  set_tests_properties(runtime.v2_m8_state_world runtime.v2_m8_state_world_limits
+    runtime.v2_m8_state_world_process PROPERTIES TIMEOUT 120)
+  add_executable(NexoraStateRotationTests StateRotationTests.cpp)
+  target_link_libraries(NexoraStateRotationTests PRIVATE Nexora::AnimationIntegration)
+  nexora_apply_defaults(NexoraStateRotationTests)
+  add_test(NAME runtime.v2_m8_state_rotation COMMAND NexoraStateRotationTests model)
+  add_test(NAME runtime.v2_m8_state_rotation_limits COMMAND NexoraStateRotationTests limits)
+  add_test(NAME runtime.v2_m8_state_rotation_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/StateRotationProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraStateRotationTests>")
+  set_tests_properties(runtime.v2_m8_state_rotation runtime.v2_m8_state_rotation_limits
+    runtime.v2_m8_state_rotation_process PROPERTIES TIMEOUT 120)
+  add_executable(NexoraAuthoredRotationTests AuthoredRotationTests.cpp)
+  target_link_libraries(NexoraAuthoredRotationTests PRIVATE Nexora::AnimationIntegration)
+  nexora_apply_defaults(NexoraAuthoredRotationTests)
+  add_test(NAME runtime.v2_m8_authored_rotation COMMAND NexoraAuthoredRotationTests model)
+  add_test(NAME runtime.v2_m8_authored_rotation_limits COMMAND NexoraAuthoredRotationTests limits)
+  add_test(NAME runtime.v2_m8_authored_rotation_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/AuthoredRotationProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraAuthoredRotationTests>")
+  set_tests_properties(runtime.v2_m8_authored_rotation runtime.v2_m8_authored_rotation_limits
+    runtime.v2_m8_authored_rotation_process PROPERTIES TIMEOUT 120)
+  add_executable(NexoraTransformRetargetTests TransformRetargetTests.cpp)
+  target_link_libraries(NexoraTransformRetargetTests PRIVATE Nexora::AnimationIntegration)
+  nexora_apply_defaults(NexoraTransformRetargetTests)
+  add_test(NAME runtime.v2_m8_transform_retarget COMMAND NexoraTransformRetargetTests model)
+  add_test(NAME runtime.v2_m8_transform_retarget_limits COMMAND NexoraTransformRetargetTests limits)
+  add_test(NAME runtime.v2_m8_transform_retarget_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/TransformRetargetProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraTransformRetargetTests>")
+  set_tests_properties(runtime.v2_m8_transform_retarget runtime.v2_m8_transform_retarget_limits
+    runtime.v2_m8_transform_retarget_process PROPERTIES TIMEOUT 120)
+  add_executable(NexoraContinuousRotationTests ContinuousRotationTests.cpp)
+  target_link_libraries(NexoraContinuousRotationTests PRIVATE Nexora::AnimationIntegration)
+  nexora_apply_defaults(NexoraContinuousRotationTests)
+  add_test(NAME runtime.v2_m8_continuous_rotation COMMAND NexoraContinuousRotationTests model)
+  add_test(NAME runtime.v2_m8_continuous_rotation_limits COMMAND NexoraContinuousRotationTests limits)
+  add_test(NAME runtime.v2_m8_continuous_rotation_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/ContinuousRotationProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraContinuousRotationTests>")
+  set_tests_properties(runtime.v2_m8_continuous_rotation runtime.v2_m8_continuous_rotation_limits
+    runtime.v2_m8_continuous_rotation_process PROPERTIES TIMEOUT 120)
   add_executable(NexoraRotationRetargetTests RotationRetargetTests.cpp)
   target_link_libraries(NexoraRotationRetargetTests PRIVATE Nexora::AnimationIntegration)
   nexora_apply_defaults(NexoraRotationRetargetTests)

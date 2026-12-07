@@ -3997,3 +3997,322 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > in [receipt](../../Tests/Hardening/rotation-retarget-native-acceptance-2026-12-06.json). No local configure/compiler/codegen/native execution or new SDK/module/
 > dependency/C ABI/NPS1. C++ consumers rebuild extended warp layout. Angular velocity continuity/
 > SE3/angular physics/graph-cook/GPU/nonLinux/physical/production/full V2-M8 and parent remain open.
+
+
+> **✅ Continuous rotation retarget — Linux clients accepted:**
+> Explicit RetargetContinuous/Runtime seam inherits correction BODY angular velocity using a
+> Lie-Hermite log/right Jacobian/stable small-angle series. Ratio-first tangent avoids intermediate
+> velocity overflow in subnormal windows, retaining original deadline/source/minimum clock/owning
+> copies. Noalloc/noexcept/whole binding rollback; Bind/ordinary Retarget reset to zero-tangent/C0.
+> Host actor/orientation/translation/history/tick/clock/World remain unchanged, held clip derivative
+> resumes without wall-time catch-up. [Validation](../../Tests/Runtime/continuous-rotation-validation.md)
+> at `0f286770` passed1424 executions in [manual Action 47655681968](https://github.com/jimlee1972/Nexora/actions/runs/47655681968)(1170regular+254focused),
+> zero selected skips/failures/errors. Both Linux clients passed2048actual compressed character/
+> motor/World replays, noncommuting one-sided angular rates/C0 control/tiny-halfturns; noalloc4096keys/
+> millioncycles/subnormal velocity ratio/sameclock4096/C0-Bind reset/midpoint binding rollback/full
+> Tick state-tangent allocation retry.1024compiled scenarios7168observations match independent
+> matrix fourth-order BODY derivatives/Rodrigues/raw NPS1 root-child/full palettes/motor/scaled World
+> oracles, no production Jacobian/quaternion imports. All prior proofs/Animation9Foundation-only
+> sources/bridge3/eight stripping graphs retained; headless graph only. Ten ZIP/source/recipes/jobs/
+> JUnit/logs/SDK/new-retained exact proofs/shared compiler identities/416canonical41domain hashes/
+> five controls verified in [receipt](../../Tests/Hardening/continuous-rotation-native-acceptance-2026-12-06.json). No local configure/compiler/codegen/native
+> execution or new SDK/module/dependency/stable C ABI/NPS1; C++ consumers rebuild extended layout.
+> Continuity covers correction clip time and authored-smooth requested root rates with continuous
+> anchors. Source key jumps/pause-resume/teleports/overshoot/speed-acceleration-jerk/winding policy/
+> SE3/angular physics/graph-cook/GPU/nonLinux/physical/production/full V2-M8 and parent remain open.
+
+
+> **✅ Transactional transform retarget — Linux clients accepted:**
+> RetargetTransform publishes the translation and continuous-rotation target pair together on
+> the serialized caller thread. Bounded rotation-source preparation precedes the last fallible
+> translation gate and no-throw rotation move; failed allocation/late position overflow or expiry
+> preserves both old bindings/tangents/history/clock/tick. Early scalar/unit/rotation-clock guards
+> allocate nothing; the whole setter may allocate. Each original deadline and requested correction
+> velocity survives; a common deadline is a host assertion. No immediate host state movement or
+> World publication. [Validation](../../Tests/Runtime/transform-retarget-validation.md) at
+> `af189155` passed1430 executions in [manual Action 47659387307](https://github.com/jimlee1972/Nexora/actions/runs/47659387307)(1176regular+254focused),
+> zero selected skips/failures/errors. Both clients passed2048actual compressed motor/World replays,
+> holds/latest pair/zero-time/no catch-up/retired seeks/collision/root stripping/scales; two-source
+> and Tick allocation sweeps/whole-state retry/independent deadlines.1024compiled scenarios7168
+> observations match independent vector Hermite/matrix BODY-derivative Lie-Hermite/raw NPS1/full
+> palettes/consumed motion/full scaled actual World oracles. All prior proofs/Animation9Foundation-
+> only sources/bridge3/eight stripping graphs retained; headless graph only. Ten ZIP/source/recipes/
+> jobs/JUnit/logs/SDK/exact proofs/shared compiler identities/418canonical43domain hashes/five source
+> controls verified in [receipt](../../Tests/Hardening/transform-retarget-native-acceptance-2026-12-06.json). No local configure/compiler/codegen/native execution
+> or SDK/module/dependency/stable C ABI/NPS1/layout change. External serialization required; no
+> concurrent atomic-memory promise. SE3/angular physics/graph-cook/GPU/nonLinux/physical/production/
+> full V2-M8 and parent remain open.
+
+> **✅ Authored rotation playback — Linux clients accepted:**
+> Explicit TickOriented consumes owned None/separate/compressed catalog rotation through selected
+> incoming clip intervals/restart/marker entry/events/visual interruption/additive playback. Root
+> rotation strips to identity before pose history; explicit yaw translation/motor collision stays
+> independent. Style fixed after zero bootstrap until Seek/Reset/Bind; tick fence survives. Holds/
+> zero preserve quaternion bits, old selection/clock and no catch-up; nonloop endpoint applies once.
+> Staged owner/actor/quaternion/events/palettes/layers may allocate, whole-state retry on refusal.
+> [Validation](../../Tests/Runtime/authored-rotation-validation.md) at `9e526538` passed1436
+> executions in [manual Action 47662719009](https://github.com/jimlee1972/Nexora/actions/runs/47662719009)(1182regular+254focused), zero selected skips/failures/
+> errors.2048actual compressed/separate motor/World replays, loops/endpoint/interruption/clones/
+> hold/zero/marker/additive/collision/scales;4096frame bound/unit/style/quota/motor guards/full Bind/
+> Tick fault sweeps.1024compiled scenarios9216observations match independent matrix interpolation/
+> integer powers/nonidentity origin/raw NPS1/event enumeration/explicit-yaw positions/full palettes/
+> actual scaled World. Ten ZIP/source/recipes/jobs/JUnit/logs/SDK/exact proofs/shared compiler
+> identities/420canonical45domain hashes/five controls verified in [receipt](../../Tests/Hardening/authored-rotation-native-acceptance-2026-12-06.json). All old
+> proofs/Animation9Foundation-only sources/bridge3/eight stripping graphs retained; headless graph
+> only. No local configure/compiler/codegen/native execution. C++ clip/frame consumers rebuild;
+> stable C ABI/NPS1/Animation math/module graph unchanged. NonLinux oriented/physical/production/
+> automatic graph-cook/GPU/full V2-M8 and parent remain open.
+
+> **✅ Oriented typed state playback — Linux clients accepted:**
+> Explicit state-machine TickOriented stages actual unit host quaternion with graph/player work;
+> only complete success publishes state/residency/cycles/participating triggers/actor/orientation.
+> Unit preflight allocates nothing; quota/motor/style/allocation refusal retains whole state/history
+> and same-tick retry. Typed priority/ID/exact Int64/minimum residency/normalized exit/marker/AnyState/
+> prior completion/hold/zero and explicit yaw/motor/root stripping retain their contracts.
+> [Validation](../../Tests/Runtime/state-rotation-validation.md) at `7ac65e5b` passed1442
+> executions in [manual Action 47665898177](https://github.com/jimlee1972/Nexora/actions/runs/47665898177)(1188regular+254focused), zero selected skips/failures/
+> errors.2048graph-versus-explicit-player compressed/separate motor/World replays/losing triggers/
+> self reentry/interruption/clones/additive/collision/scales, full graph/player marker-transition
+> allocation sweeps/unit/quota/motor/style/reset-rebind fences.1024compiled scenarios10240observations
+> match independent scalar graph decisions/residency/trigger latches and matrix-cycle/raw NPS1/event/
+> explicit-yaw motor/full palettes/full actual scaled World oracles. Process zero visual blends;
+> native controls cover active interruption/additive history. Ten ZIP/source/recipes/jobs/JUnit/logs/
+> SDK/exact proofs/shared compiler identities/422canonical47domain hashes/five controls verified in
+> [receipt](../../Tests/Hardening/state-rotation-native-acceptance-2026-12-06.json). All old proofs/Animation9Foundation-only sources/bridge3/eight stripping
+> graphs retained; headless graph only. No local configure/compiler/codegen/native execution.
+> Legacy signature/public layouts/typed decision-cycle-trigger logic/Animation math/Runtime/existing
+> player/module graph/C ABI unchanged. NonLinux oriented-state/physical/production/general graph-cook/
+> GPU/full V2-M8 and parent remain open.
+
+> **✅ Transactional character World publication — Linux clients accepted:**
+> TickWorld stages oriented graph/player/actor/quaternion, then existing strong World::SetTransforms
+> single-root write is the LAST fallible gate before no-throw publication. Preserves exact scale/
+> child-local/sibling metadata and actual resolved position; zero/hold can synchronize stale visuals.
+> False/late Unloading/allocation retains whole Scene/graph/latches/history/actor/quaternion/tick,
+> same-tick retry. No extra graph Clone/World copy/stored borrow; root-only serialized host mapping.
+> [Validation](../../Tests/Runtime/state-world-validation.md) at `9a646464` passed1448 executions
+> in [manual Action 47670622378](https://github.com/jimlee1972/Nexora/actions/runs/47670622378)(1194regular+254focused), zero selected skips/failures/errors.
+> 2048actual motor/Play World/explicit-publication replays/full root-child affine/sentinel/scales/
+> scene snapshots/marker-layer-clones-hold-zero/real wall/external velocity; exhaustive allocation
+> sweeps witness at least3final World-stage failures after counted graph preparation, whole Scene/
+> graph rollback and same-tick retry; late lifecycle/unit-ID-parent-TRS/quota-motor-style/fences.
+> 1024compiled scenarios10240observations match independent graph/NPS1/matrix-cycle/event/trigger/
+> residency/full palettes/root-child affine including shear/sibling TRS-components/active lifecycle.
+> Producer only TickWorld, no separate publisher; process zero visual blends/native active history.
+> Ten ZIP/source/recipes/jobs/JUnit/logs/SDK/exact proofs/shared compiler identities/424canonical49domain
+> hashes/five controls verified in [receipt](../../Tests/Hardening/state-world-native-acceptance-2026-12-06.json). All old proofs/Animation9Foundation-only
+> sources/bridge3/eight stripping graphs retained; headless graph only. No local configure/compiler/
+> codegen/native execution. Legacy signatures/layouts/typed core/Runtime writer/player/Animation math/
+> modules/C ABI unchanged. Nonroot/nonLinux adapter/physical/production/general graph-cook/GPU/full
+> V2-M8 and parent remain open.
+
+
+> **✅ Hosted CPU animation Runtime — Linux/Windows/macOS models accepted:**
+> All six focused Modular/Monolithic profiles passed18existing CPU model/process cases each,
+> nine root-rotation/warp/oriented-owner/retarget/authored-state/World producers,108additional
+> executions. [Manual validation](https://github.com/jimlee1972/Nexora/actions/runs/47676011714) at `e309b5ed` passed1556(1194regular+362focused),
+> zero selected skips/failures/errors. Existing52native/23offline-Metal cases and regular Linux
+> allocation sweeps/whole Scene-graph rollback/same-tick retry/eight stripping graphs retained.
+> Ten ZIP/source/recipes/jobs/JUnit/raw logs/SDK/new-retained exact proofs/native registry/compiler
+> metadata-probe/producer identities/432canonical71domain hashes/five controls verified in
+> [receipt](../../Tests/Hardening/cpu-platform-native-acceptance-2026-12-06.json); measured tool identities do not certify a fully pinned compiler toolchain.
+> All three diagnostic failures preserved; final corrected head passes. Portable owning optional preparation
+> precedes final actor/World gates, then statically nothrow moves/assignment; public APIs/layouts
+> retained. Exact existing PR988 GameplayAudio declaration split attributed, original claim open.
+> Two unchanged pure hash bodies move to always-built Runtime; Windows DLL keeps Asset Pipeline
+> OFF and no resource I/O/new dependency is enabled.
+> No local compiled execution. NonLinux allocation faults/nonroot World/physical/production/
+> general graph-cook-GPU/full V2-M8 and parent remain open.
+
+
+> **✅ Monolithic CPU allocation faults — Linux/Windows/macOS accepted:**
+> All3host Monolithic profiles passed9existing limit/allocation/whole-state rollback/same-tick
+> retry suites each;27new executions. [Manual Action 47678759290](https://github.com/jimlee1972/Nexora/actions/runs/47678759290) at `810bde0f` passed1583
+> (1194regular+362focused+27faults), zero selected skips/failures/errors; all old1556cases retained.
+> StateWorld requires positive core allocations and at least3final-World failures after graph
+> preparation, complete Scene/graph/actor/q/history/tick preservation and same-tick recovery.
+> Exact9proof maps/13ZIPs/source-recipes/jobs/JUnit/raw logs/SDK/new-retained proofs/compiler
+> metadata/435canonical75domain hashes/five controls verified in [receipt](../../Tests/Hardening/cpu-fault-native-acceptance-2026-12-06.json).
+> Engine/fixtures/oracles/warnings/API/layout/module graph unchanged; no local native execution.
+> Ordinary global-new paths only; NonLinux Modular/DLL/dylib/all allocator paths/physical/
+> production/general graph-cook-GPU/full V2-M8 and parent remain open.
+
+> **✅ Transactional Motion Matching World publication — cloud reference accepted (2026-12-06):**
+> Root-only TickWorld stages actual collision-resolved actor position, orientation, playback/history and
+> owning outputs, then uses existing World.SetTransforms as the final fallible gate on ready and hold
+> paths. Counted exhaustive fault sweeps require positive actual non-World core allocations and at least
+> three later World failures per path; scene/owner/actor/q/history/clock/tick rollback and same-tick retry
+> passed. Scale, child locals/hierarchy/sentinel/lifecycle and exact descendant affine including shear
+> are retained. [Validation](../../Tests/MotionMatching/matched-world-validation.md) passed 1,625 required
+> executions (1,206 regular + 386 focused + 33 Monolithic faults) at `666e602a` in [manual Action 47687285152](https://github.com/jimlee1972/Nexora/actions/runs/47687285152),
+> zero selected skips/failures/errors in13 jobs. Thirteen ZIP/source/recipe/JUnit/registry/log/SDK/compiler
+> identities, all old/new exact proofs and 439 canonical hashes (93 World-publication inputs) independently
+> verified. Native controls cover 2,048 scenarios; an actual TickWorld-only independent raw-NPS1/scalar-
+> search/matrix-cycle/root-child-affine process checks 1,024 inputs/11,264 observations. Public layouts,
+> pure selector/math/Runtime writer, C ABI/packets/source stamps and module graph remain; link a matching
+> rebuilt C++ bridge. See [receipt](../../Tests/Hardening/matched-world-native-acceptance-2026-12-06.json).
+> Observed oriented feedback, non-root publication, DLL/dylib fault interception, GPU/physical/quality/
+> performance/full M8/GFX and parent remain open; overall progress unchanged.
+
+> **✅ Root-neutral oriented Motion Matching observation — cloud reference accepted (2026-12-06):**
+> Explicit root-neutral baking and raw-root-validated hierarchical observation now feed actual oriented
+> observed character and root World transactions. The preceding visible interval, unit/style/mode guards,
+> held query bypass, both tick fences and strong full-state retry remain. All outer visible/owning output
+> preparation precedes the final World write. Default legacy NXMF v1/flags0 bytes stay exact; explicit
+> v2/flags1 carries the new mode while unknown/malformed pairs/CRC/count/source inputs reject strongly.
+> Rebuild C++ consumers for the layout descriptor field; numeric table FNV is not a mode/authentication
+> identity. Pure selector/Animation math/Runtime writer/C ABI/NPS1/source stamps/modules remain.
+> [Validation](../../Tests/MotionMatching/oriented-observation-validation.md) passed 1,646 required executions
+> (1,212 regular + 398 focused + 36 Monolithic faults) at `fd75c391` in [manual Action 47693449727](https://github.com/jimlee1972/Nexora/actions/runs/47693449727),
+> zero selected skips/failures/errors in13 jobs. Thirteen ZIP/source/recipe/JUnit/registry/log/SDK/compiler
+> identities, all exact old/new proofs and 441 canonical hashes (95 feature/owner inputs) independently
+> verified. Native explicit controls cover 2,048 active-blend scenarios; a separate actual observed-TickWorld
+> producer checks1,024 inputs/11,264 observations against raw-NPS1/v1-v2-packet CRC-FNV/hierarchical-feature/
+> finite-difference/exact-scalar-search/root-matrix/full-palette/World oracles. Ready and held counted
+> aggregate sweeps each require positive core allocations and at least three late World faults.
+> See [receipt](../../Tests/Hardening/oriented-observation-native-acceptance-2026-12-06.json).
+> Non-root/general production/GPU/quality/performance/physical/DLL-dylib interception/full M8/GFX/parent
+> remain open; overall progress unchanged.
+
+> **✅ NavMesh follower/World transaction — Linux cloud reference accepted (2026-12-06):**
+> Opt-in TickWorld stages existing surface-follower decisions, collision-resolved actor/motor/cursor,
+> owning frame and tick before the final strong World.SetTransforms gate. Parentless valid-TRS
+> admission precedes allocating work. It retains rotation/scale/full child affine/unrelated scene
+> data and all ready/held refusal paths allow complete same-tick retry. Legacy Tick/coordinator,
+> AI/Runtime source boundaries, owner/frame layouts, C ABI/NXNM and movement authority remain.
+> [Validation](../../Tests/Runtime/navmesh-world-validation.md) passed 1,652 required executions
+> (1,218 regular + 398 retained focused + 36 retained Monolithic faults) at `353b8241` in
+> [manual Action 47698296235](https://github.com/jimlee1972/Nexora/actions/runs/47698296235), 13 successful selected jobs, zero selected skips/failures/errors.
+> All13 ZIP/source/recipe/JUnit/registry/log/SDK/compiler identities, exact old/new proofs and
+> 443 canonical hashes (36 navigation-owner inputs) independently verified. Two Linux clients cover
+> 2,048 actual-file/Core/physics explicit-publication controls, L-shaped corner/arrival/demand/stale
+> holds and counted ready/held allocation sweeps with at least three late World faults per path.
+> Separate-process1,024 inputs/10,240 observations check independent scalar floor/wall movement and
+> root/child affine matrices, mirrored scale/local/sentinel/hierarchy/components/lifecycle.
+> See [receipt](../../Tests/Hardening/navmesh-world-native-acceptance-2026-12-06.json). Retained Windows/macOS CPU-animation/GPU/offlineMetal/fault
+> regressions do not certify navigation owner there. Coordinator batch transactions, action/root-motion
+> orchestration, physical/non-Linux navigation-owner/production/full V2-M7/GFX/parent remain open.
+
+> **✅ Navigation goals to World roots — Linux cloud reference accepted (2026-12-06):**
+> Opt-in UpdateWorld validates complete per-call distinct agent/actor/parentless valid-TRS root
+> associations before allocating batch storage, collection or mutation. Existing async goals,
+> deny-all-action surfaces, budgets/coalescing/cancellation/omission/failure latches/dispatch order
+> remain; each included follower uses accepted TickWorld. Late Rejected preserves that actor/root/
+> follower movement state while shared work, other agents and coordinator clock may advance.
+> Later-tick retry and ordinary partial-batch exceptions remain explicit; prepared no-request
+> single-agent allocation tests are scoped evidence. Legacy input/frame/owner layouts, AI/Runtime/
+> Core/follower algorithms, C ABI/NXNM/modules stay. [Validation](../../Tests/Runtime/navigation-goals-world-validation.md)
+> passed1,658 required executions (1,224 regular+398 retained focused+36 retained Monolithic faults)
+> at `f6fd85be` in [manual Action 47704062129](https://github.com/jimlee1972/Nexora/actions/runs/47704062129),13 successful selected jobs, zero selected
+> skips/failures/errors. All13 ZIP/source/recipe/JUnit/registry/log/SDK/compiler identities, every
+> exact old/new proof and445canonical hashes (38 goal/World inputs) independently verified.
+> Native256two-agent16-frame legacyUpdate/manualWorld controls, actual files/Core/physics/gated
+> cancellation,64-agent noalloc admission, prepared ready/held>=3lateWorld faults and two-scene
+> partial rejection/later-tick recovery passed both Linux clients. Independent actual-producer
+>256inputs/6144observations check scheduling/counters/scalar floor-wall/holds and full2root-child
+> affine/local/sentinel/lifecycle. See [receipt](../../Tests/Hardening/navigation-goals-world-native-acceptance-2026-12-06.json).
+> Retained other host/GPU/offlineMetal/fault profiles do not certify navigation owner there.
+> Physical/non-Linux owner/production/action-rootmotion/batch atomicity/full V2-M7/GFX/parent remain
+> open; overall milestone progress unchanged.
+
+
+## ✅ Owning self-play environment jobs — selected Linux accepted
+
+A new Core-only `SelfPlayEnvironmentJobs` owns one environment and one charged reset/step result
+slot. Worker-owned inputs/results retain source epoch/tick, cancellation suppresses late output,
+and mutated/failed/cancelled simulations require a newer reset. Independent synchronous controls,
+process scalar oracles and a real ONNX policy-job → environment-job loop are registered for the
+four Linux regular profiles and passed. No local native execution or physical acceptance is claimed.
+See [scope and accepted evidence](../../Tests/AI/self-play-jobs-validation.md).
+Distributed training, production deployment and full V2-M7 remain open.
+
+✅ Source `c5797d9baf11098a9c606f0f526436abfcac3749` passed manual run `47710262206`:1,674 cases across13 selected jobs, including all four Linux regular profiles for this API. The [receipt](../../Tests/Hardening/self-play-jobs-native-acceptance-2026-12-06.json) preserves460 canonical hashes/24 domain inputs/five controls and independently verified13 artifacts. Other hosts, production, physical devices and distributed training remain separate gates.
+
+
+## ✅ Owning asynchronous self-play orchestration — selected Linux accepted
+
+The Core-only coordinator owns a distinct policy and environment job adapter per world, bounds
+registered worlds/actual charged jobs/per-host-tick round-robin service, and holds each policy
+capture tick until ready before later environment dispatch. Cancel suppresses data while retaining
+charges through actual retirement; explicit terminal/truncated/failure states never restart/replay.
+A narrow nonblocking policy retirement observation preserves existing epochs/evaluation/layouts.
+Ordinary Tick allocation exceptions consume their host tick and may leave earlier work committed;
+later-tick recovery is explicit. Synchronous controls, independent process scalar/phase/budget oracles
+and real CPU ONNX multi-world loops passed in all four Linux regular profiles.
+See [scope and accepted evidence](../../Tests/AI/self-play-orchestration-validation.md).
+Physical/non-Linux new API, distributed training, production and full V2-M7 remain open.
+
+✅ Source `b815ea8a57e7b9cd37bc390b775b31b3084d667f` passed manual run `47715332710`:1,690 cases across13 selected jobs. The [receipt](../../Tests/Hardening/self-play-orchestration-native-acceptance-2026-12-06.json) preserves464 canonical hashes/28 domain inputs/five controls, all13 independently verified artifacts and the prior environment-job receipt. The new coordinator is accepted only in four Linux regular profiles; retained other-host scopes, physical devices, distributed training, production and full V2-M7 remain separate gates.
+
+
+## ✅ Owning self-play experience handoff — selected Linux accepted
+
+Optional recording retains one owning reset/step record per world: exact before observations/applied
+common actions/actual resulting frame and rewards, cached policy identity and three logical source
+clocks. Unconsumed data pauses its world and terminal retirement. Allocation failures after native
+collection retain the result/actions and old snapshot for later-tick delivery without callback replay;
+quota failure is explicit. Default OFF flow remains; appended C++ config requires consumer rebuilds.
+NXSP v1 adds bounded explicit LE/IEEE framing, whole-packet CRC and allocation-free complete decode
+preflight before owning output. It supplies no transport/authentication/session ordering/reward mapping
+or trainer. Synchronous/default controls, delayed consumers/counted publication faults, independent
+3414-packet phase/scalar/CRC oracle plus decoder goldens/negatives and real CPU ONNX data loops are
+passed in four Linux regular profiles. See [scope](../../Tests/AI/self-play-experience-validation.md).
+Physical/non-Linux new API, production/distributed training and full V2-M7 remain open.
+
+✅ Source `0416c3d1460ce92f1fc380285b6d6fe7faf55ede` passed manual run `47721889445`:1,706 cases across13 selected jobs. The [receipt](../../Tests/Hardening/self-play-experience-native-acceptance-2026-12-07.json) retains468 canonical hashes/32 domain inputs/five controls, all13 independently verified artifacts and the prior orchestration receipt. The appended C++ config requires rebuilds. New experience/codec acceptance covers only four Linux regular profiles; other hosts, physical devices, production/distributed training, Shipping trainer stripping and full V2-M7 remain separate gates.
+
+
+## ✅ Explicit self-play episode reuse — selected Linux accepted
+
+Explicit BeginEpisode reuses terminal quiescent worlds only after all owning data is consumed.
+Keep world/environment/CPU session identity, publish the exact caller seed and a strictly newer
+nonreserved epoch, invalidate old common caches without rewinding host/submission clocks. No
+allocation/callback/rebinding occurs at admission; next Tick resets under the existing fair actual
+work caps. Defaults remain one-episode; no public data/NXSP/enum/module edge changes. Native repeated
+controls, independent6,912-packet process oracle, bounds/cancellation/failure/clock gates and48 real
+CPU sessions reused across four episodes passed selected Linux manual acceptance. See [scope](../../Tests/AI/self-play-episodes-validation.md).
+Physical/non-Linux new API, production/distributed training and full V2-M7 remain open.
+
+✅ Source `f1f43601eb71d59c5941d6cc59f4d8baca00d8b2` passed manual run `47725709668`:1,722 cases across13 selected jobs. The [receipt](../../Tests/Hardening/self-play-episodes-native-acceptance-2026-12-07.json) preserves470 canonical hashes/34 domain inputs/five controls, all13 independently verified artifacts and the prior experience receipt. Explicit reuse preserves current public data layouts/default behavior/NXSP; new API acceptance covers four Linux regular profiles only. Other hosts, physical devices, production/distributed training, Shipping trainer stripping and full V2-M7 remain separate gates.
+
+
+## ✅ Episode-boundary self-play policy replacement — selected Linux accepted
+
+The four-argument BeginEpisode consumes a host-prepared owned policy only at a terminal quiescent,
+data-consumed boundary. Prepare fallible binding before seed/epoch/PendingReset publication; failure
+retains the old usable binding and complete world state. Same ID/version with changed weights must
+use new actions and epochs, with later changed identity/version recorded exactly. Keep the existing
+retaining API/default/layouts/NXSP/graph unchanged. Native controls, counted Bind allocation faults,
+independent6,912-packet process oracle and two actual CPU ONNX weight models passed selected Linux
+manual acceptance. See [scope](../../Tests/AI/self-play-policy-validation.md). Physical/non-Linux new API,
+production model deployment, distributed training and full V2-M7 remain open.
+
+✅ Source `c0daaf0fd9c9b4b55b611409c08d9f0ff24bdf64` passed manual run `47729426990`:1,738 cases across13 selected jobs. The [receipt](../../Tests/Hardening/self-play-policy-native-acceptance-2026-12-07.json) preserves472 canonical hashes/36 domain inputs/five controls, all13 independently verified artifacts and the prior episode-reuse receipt. New policy replacement is accepted only in four Linux regular profiles; old retaining API/default/layouts/NXSP remain unchanged. Physical/other-host new API, production model deployment, distributed training, Shipping trainer stripping and full V2-M7 remain separate gates.
+
+
+## ✅ Atomic raw NavMesh tile batches — selected Linux accepted
+
+Explicit ApplyTiles composes up to32 updates/32 resident removals into one bounded final set and
+publishes one topology/generation. Structural preflight is nonallocating; geometry/copy/rebuild
+failures preserve old residents/portals/catalogs. The streamer cancels affected old/newer work only
+after success, retaining charges and unaffected work/clock/history. Native seam relocation,
+full-capacity/fault/scheduler/file/lifetime controls and an independent2,048-snapshot triangle-edge
+oracle passed selected Linux manual acceptance. See [scope](../../Tests/AI/navmesh-batch-validation.md).
+Existing Runtime cell owner batch adoption/content-collision rollout, production/non-Linux new API,
+physical devices and full V2-M7 remain open.
+
+✅ Source `4bb379c979ef55ff2bd435c91ef715812e93209a` passed manual run `47736183538`:1,754 cases across13 selected jobs. The [receipt](../../Tests/Hardening/navmesh-batch-native-acceptance-2026-12-07.json) retains482 canonical hashes/27 domain inputs/five controls, all13 independently verified artifacts and the prior policy-replacement receipt. Raw batch acceptance covers four Linux regular profiles only; old APIs/layouts/NXNM/Runtime owner are unchanged. Runtime cell-batch/content-collision rollout, production/other-host new API, physical devices and full V2-M7 remain separate gates.
+
+
+## Prepared Runtime NavMesh batch adoption — implementation authored, acceptance pending
+
+The optional cell owner now exposes ApplyPreparedTiles for1–32 mapped, selected, exact desired
+keys. It preserves pending capacity reservations and publishes one topology/generation; failed
+adoption preserves old geometry, gates, failure/cancellation and frame state. Success cancels
+affected reads only after commit, retaining original pending charges until ordinary collection.
+The host synchronizes actual Runtime residency/pins first and retains collision authority; no
+automatic content/collision version transaction is added. See the [contract and authored cases](../../Tests/Runtime/navmesh-prepared-batch-validation.md).
+PR compilation is compile/link only with tests disabled. New native tests/full validation remain
+NOT RUN pending an explicit manual request; historical raw-batch evidence does not accept this
+Runtime API. Coherent content/collision rollout, production/non-Linux new API, physical/target GPU
+and full V2-M7/parent remain open; overall milestone progress is unchanged.

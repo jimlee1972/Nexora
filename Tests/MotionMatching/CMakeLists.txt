@@ -47,6 +47,36 @@ add_test(NAME build.motion_matching_integration_profiles
     --root "${PROJECT_SOURCE_DIR}" --cmake "${CMAKE_COMMAND}")
 set_tests_properties(build.motion_matching_integration_profiles PROPERTIES TIMEOUT 180)
 if(NEXORA_ENABLE_MOTION_MATCHING_RUNTIME_BRIDGE)
+  add_executable(NexoraOrientedObservationTests OrientedObservationTests.cpp)
+  target_link_libraries(NexoraOrientedObservationTests PRIVATE Nexora::MotionMatchingIntegration)
+  nexora_apply_defaults(NexoraOrientedObservationTests)
+  add_test(NAME runtime.v2_m8_oriented_observation COMMAND NexoraOrientedObservationTests model)
+  add_test(NAME runtime.v2_m8_oriented_observation_limits COMMAND NexoraOrientedObservationTests limits)
+  add_test(NAME runtime.v2_m8_oriented_observation_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/OrientedObservationProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraOrientedObservationTests>")
+  set_tests_properties(runtime.v2_m8_oriented_observation runtime.v2_m8_oriented_observation_limits
+    runtime.v2_m8_oriented_observation_process PROPERTIES TIMEOUT 240)
+  add_executable(NexoraMatchedWorldTests MatchedWorldTests.cpp)
+  target_link_libraries(NexoraMatchedWorldTests PRIVATE Nexora::MotionMatchingIntegration)
+  nexora_apply_defaults(NexoraMatchedWorldTests)
+  add_test(NAME runtime.v2_m8_matched_world COMMAND NexoraMatchedWorldTests model)
+  add_test(NAME runtime.v2_m8_matched_world_limits COMMAND NexoraMatchedWorldTests limits)
+  add_test(NAME runtime.v2_m8_matched_world_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/MatchedWorldProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraMatchedWorldTests>")
+  set_tests_properties(runtime.v2_m8_matched_world runtime.v2_m8_matched_world_limits
+    runtime.v2_m8_matched_world_process PROPERTIES TIMEOUT 180)
+  add_executable(NexoraMatchedRotationTests MatchedRotationTests.cpp)
+  target_link_libraries(NexoraMatchedRotationTests PRIVATE Nexora::MotionMatchingIntegration)
+  nexora_apply_defaults(NexoraMatchedRotationTests)
+  add_test(NAME runtime.v2_m8_matched_rotation COMMAND NexoraMatchedRotationTests model)
+  add_test(NAME runtime.v2_m8_matched_rotation_limits COMMAND NexoraMatchedRotationTests limits)
+  add_test(NAME runtime.v2_m8_matched_rotation_process
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/MatchedRotationProcessTests.py"
+      --exe "$<TARGET_FILE:NexoraMatchedRotationTests>")
+  set_tests_properties(runtime.v2_m8_matched_rotation runtime.v2_m8_matched_rotation_limits
+    runtime.v2_m8_matched_rotation_process PROPERTIES TIMEOUT 180)
   add_executable(NexoraObservedCharacterTests ObservedCharacterTests.cpp)
   target_link_libraries(NexoraObservedCharacterTests PRIVATE Nexora::MotionMatchingIntegration)
   nexora_apply_defaults(NexoraObservedCharacterTests)

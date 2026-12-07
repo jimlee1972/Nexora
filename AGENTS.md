@@ -7,11 +7,14 @@
 
 ## Required validation
 
-Builds, compiled tests and Editor/SDK/CLI packaging run only through manually initiated GitHub
-Actions. Do not automatically run local CMake configure/build, CTest or packaging commands, or
+PR compilation is the sole automatic build exception: `pr-compile.yml` compiles and links
+Windows/Linux/macOS code for pull requests, with tests disabled and no packaging or acceptance.
+All other builds, compiled tests and Editor/SDK/CLI packaging run only through manually initiated
+GitHub Actions. Do not automatically run local CMake configure/build, CTest or packaging commands, or
 `gh workflow run`, after code changes, commits, pushes, tags, PR updates or environment startup.
 A request to change code/workflows is not a request to start a build. Run relevant static checks;
-report compiled/native validation as pending until the user explicitly requests a manual run.
+report PR compilation from actual hosted results and other compiled/native validation as pending
+until the user explicitly requests a manual run.
 Keep underlying build scripts and CLI entry points needed by Actions and Editor game-building.
 Do not claim platform validation without actual evidence.
 
@@ -154,8 +157,27 @@ build/package/publish workflows must be manual-only (`workflow_dispatch`). Reusa
 may run only under a manually initiated caller. No push, tag, PR, schedule, workflow_run or
 repository_dispatch build triggers. Do not add startup/configure or debugger pre-launch builds.
 This narrows the standing PR automation authorization: commit/push/PR remain authorized after
-applicable static checks, but never launch builds automatically or merge without the applicable
-successful manually initiated CI at the current source. Do not bypass checks or branch protection.
+applicable static checks, but never dispatch additional builds automatically. Under the
+2026-12-07 PR policy below,
+merge requires successful current-head PR compilation and required reviews; full-validation
+success remains mandatory for release/publication and for any explicitly requested acceptance.
+Do not bypass checks or branch protection.
 The user reaffirmed automatic own-PR merging on 2026-12-02. A manual-build request and merge
 authorization are separate: request missing build authorization only; do not ask for another
 merge confirmation after the authorized manual CI and required reviews pass at the current head.
+
+## PR compilation and separate full validation (2026-12-07)
+
+The user's later instruction supersedes the manual-only PR trigger and full-validation merge
+requirement above. Pull requests to `main` automatically run **PR Compile** (`pr-compile.yml`):
+configure, compile and link the three desktop Development profiles with `BUILD_TESTING=OFF`.
+PR checks do not execute tests, documentation audits, sanitizer runs, packaging or native acceptance.
+The stable aggregate is `PR compile result`; failure, cancellation or skipped compilation fails it.
+
+**Full Validation** retains `build.yml` and all its existing test, sanitizer, native display,
+package and evidence jobs as a separate manual Action. Focused validation/audit and publication
+entries remain manual. Full validation is independent of the routine PR merge gate; release and
+publication still require their existing successful exact-source manual full-validation gates.
+Own-PR merging still waits for successful current-head PR compilation, required reviews and all
+configured GitHub protection gates. Never alter protection to bypass an existing requirement.
+Local native builds and extra manual dispatches still require an explicit user run request.

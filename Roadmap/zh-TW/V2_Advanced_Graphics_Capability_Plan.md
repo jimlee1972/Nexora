@@ -1539,3 +1539,49 @@ SPIR-V、Metal 編譯配方與可攜語法檢查通過。先前磁碟滿載的�
 > 2 組 Vulkan 明確拒絕不可用能力（僅能力證據），兩組 macOS 編譯／離線通過。
 > 十組產物身分與一百一十一份選定來源雜湊（十九份動畫輸入）已獨立核對。
 > 未變更 SDK／模組／ABI，無序重疊、不同 Family／Copy／Texture Compute、實機／Metal GPU／效能／完整 M8／GFX 維持開放。
+
+> **✅ Motion Matching 選定根旋轉——雲端參考驗收通過（2026-12-06）：**
+> 預設關閉的壓縮根旋轉擷取只回傳選定 incoming 區間 local-right 差量，並在中斷混合歷史／palette
+> 前清除視覺根旋轉。實際角色／motor 暫存 actor／q／時鐘後共同發佈，保留零時間／hold／終點
+> 朝向位元與失敗同 tick 重試。[驗收說明](../../Tests/MotionMatching/matched-rotation-validation.md)於
+> `0cb5e90c` 的[手動 Action 47683816580](https://github.com/jimlee1972/Nexora/actions/runs/47683816580)通過1,604次必要執行（一般1,200＋聚焦374＋
+> Monolithic 配置失敗30），13個選定工作無略過／失敗／錯誤。13份 ZIP／來源／recipe／JUnit／
+> registry／log／SDK／編譯器身分、所有新舊精確證明與437份 canonical 雜湊（選定旋轉91份輸入）
+> 均獨立核對。raw-NPS1／純量搜尋／矩陣循環／完整 palette／實際 motor／手動 World 程序核對
+> 11,264筆觀察；原生控制回放涵蓋2,048情境及啟用中的中斷混合。舊預設、穩定 C ABI、NPS1／NXMF1／
+> 來源戳記、搜尋政策與模組相依保留；C++ config／frame／巢狀 owner 佈局改變，使用端須一起重建。
+> 見[來源收據](../../Tests/Hardening/matched-rotation-native-acceptance-2026-12-06.json)。DLL／dylib 配置攔截、
+> 朝向觀察回饋、Motion Matching 交易式 World 發佈、GPU matching、實機／品質／效能及完整 M8／GFX／
+> 父任務維持開放；整體進度不變。
+
+> **✅ Motion Matching 交易式 World 發佈——雲端參考驗收通過（2026-12-06）：**
+> 限根節點 TickWorld 暫存實際碰撞解算後 actor 位置、朝向、播放／歷史與輸出，再於 ready／hold
+> 路徑將既有 World.SetTransforms 放在最後可能失敗的步驟。完整配置失敗掃描要求正的實際非 World
+> 核心配置計數，且兩路徑各至少三次更晚的 World 失敗；場景／owner／actor／q／歷史／時鐘／tick
+> 回復與同 tick 重試通過。保留縮放、子節點局部姿態／階層／sibling／生命週期與含 shear 的完整
+> 後代 affine。[驗收說明](../../Tests/MotionMatching/matched-world-validation.md)於 `666e602a` 的
+> [手動 Action 47687285152](https://github.com/jimlee1972/Nexora/actions/runs/47687285152)通過1,625次必要執行（一般1,206＋聚焦386＋Monolithic 配置失敗33），
+> 13個選定工作無略過／失敗／錯誤。13份 ZIP／來源／recipe／JUnit／registry／log／SDK／編譯器
+> 身分、所有新舊精確證明與439份 canonical 雜湊（World 發佈93份輸入）均獨立核對。原生控制
+> 涵蓋2,048情境；只呼叫實際 TickWorld 的 raw-NPS1／純量搜尋／矩陣循環／root-child affine
+> 獨立程序核對1,024組輸入／11,264筆觀察。公開佈局、純搜尋／數學／Runtime writer、C ABI／封包／
+> 來源戳記及模組圖保留；C++ bridge 須連結對應重建版本。見[來源收據](../../Tests/Hardening/matched-world-native-acceptance-2026-12-06.json)。
+> 朝向觀察回饋、非根節點、DLL／dylib 配置攔截、GPU／實機／品質／效能／完整 M8／GFX 與父任務
+> 維持開放；整體進度不變。
+
+> **✅ 根旋轉中立特徵與朝向觀察——雲端參考驗收通過（2026-12-06）：**
+> 明確的根旋轉中立烘焙與先驗證原始根四元數的階層觀察，接到實際朝向觀察式角色及根節點
+> World 交易。保留前次可見間隔、unit／style／mode 防護、hold 查詢略過、雙重 tick fence 與
+> 完整狀態重試；所有外層可見姿態／擁有式輸出準備先於最後 World 寫入。保留舊 NXMF v1／flags0
+> 精確位元組；明確 v2／flags1 記錄新模式，未知／錯誤組合／CRC／數量／來源拒絕維持交易性。
+> C++ layout 使用端須重建；數值表 FNV 不代表模式或認證。純搜尋／Animation 數學／Runtime writer／
+> C ABI／NPS1／來源戳記／模組不變。[驗收說明](../../Tests/MotionMatching/oriented-observation-validation.md)
+> 於 `fd75c391` 的[手動 Action 47693449727](https://github.com/jimlee1972/Nexora/actions/runs/47693449727)通過1,646次必要執行（一般1,212＋聚焦398＋
+> Monolithic 配置失敗36），13個選定工作無略過／失敗／錯誤。13份 ZIP／來源／recipe／JUnit／
+> registry／log／SDK／編譯器身分、所有新舊精確證明與441份 canonical 雜湊（特徵／owner95份輸入）
+> 均獨立核對。原生控制涵蓋2,048個啟用混合情境；實際 observed-TickWorld 獨立程序核對1,024組
+> 輸入／11,264筆觀察，含 raw-NPS1／v1-v2 封包 CRC-FNV／階層特徵／有限差分／精確純量搜尋／
+> 根矩陣／完整 palette／World。ready／hold 完整配置掃描各要求正核心計數與至少三次更晚
+> World 失敗。見[來源收據](../../Tests/Hardening/oriented-observation-native-acceptance-2026-12-06.json)。
+> 非根節點／一般正式整合／GPU／品質／效能／實機／DLL-dylib 配置攔截／完整 M8／GFX／父任務
+> 維持開放；整體進度不變。

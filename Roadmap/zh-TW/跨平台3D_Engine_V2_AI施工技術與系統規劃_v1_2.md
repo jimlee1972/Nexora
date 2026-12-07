@@ -3742,3 +3742,264 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 雜湊五來源控制於[收據](../../Tests/Hardening/rotation-retarget-native-acceptance-2026-12-06.json)核實。無本機Configure編譯Codegen原生執行，無新SDK模組相依C ABI
 > NPS1；C++消費端須重編擴充Warp佈局。角速度連續SE3角向物理Graph Cook GPU非Linux實機正式環境
 > 完整V2-M8與父任務仍開放。
+
+
+> **✅ 旋轉目標更新角速度連續 — Linux Client已驗收：**
+> 明確RetargetContinuous／Runtime接線使用Lie-Hermite、SO3右Jacobian與小角級數繼承修正Body角速度，
+> 先算時間比率避免Subnormal視窗中間速度溢位；保留原截止來源MinimumTime自有資料，無配置Noexcept
+> 完整綁定回滾，Bind／原Retarget重設零切線C0。Actor朝向平移歷史Tick時鐘World維持不變，Hold保留
+> Clip導數而無牆鐘追補。[驗證](../../Tests/Runtime/continuous-rotation-validation.md)於 `0f286770`
+> [手動Action 47655681968](https://github.com/jimlee1972/Nexora/actions/runs/47655681968)通過1424次（1170一般＋254Focused），零必要跳過失敗錯誤；兩組Linux
+> Client通過2048實際壓縮角色Motor World回放／不可交換軸單側角速率C0反例極小角半圈；無配置4096Keys
+> 百萬循環Subnormal比率同時鐘4096次C0-Bind重設／中途取樣完整回滾Tick全狀態切線配置重試。1024
+> 編譯程序7168觀測吻合獨立矩陣四階Body數值導數Rodrigues原始NPS1根子TRS完整Palette Motor含Scale
+> World參考，無Production Jacobian四元數乘法匯入。保留全部舊證據Animation9來源Foundation-only／
+> Bridge3／八剝除圖；Headless僅相依圖。十ZIP來源Recipe工作JUnit日誌SDK新舊精確證據共享編譯器身分
+> 與416標準41領域雜湊五來源控制於[收據](../../Tests/Hardening/continuous-rotation-native-acceptance-2026-12-06.json)核實。無本機Configure編譯Codegen原生執行，無新
+> SDK模組相依穩定C ABI NPS1變更；C++消費端須重編佈局。連續保證限修正Clip時間及來源平滑Anchor
+> 連續時的請求根角速率；Key速度跳變暫停傳送超越目標速度加速度Jerk圈數政策SE3角向物理Graph Cook
+> GPU非Linux實機正式環境完整V2-M8與父任務仍開放。
+
+
+> **✅ 平移與旋轉目標整合更新 — Linux Client已驗收：**
+> RetargetTransform於呼叫端序列化執行緒整組發布平移與連續旋轉目標。先配置有界旋轉來源暫存，
+> 既有平移更新為最後可失敗關卡，之後僅No-throw旋轉Move；配置失敗、平移溢位或到期保留兩組
+> 舊綁定切線歷史時鐘Tick。早期純量單位朝向旋轉時鐘檢查無配置，整體Setter可配置；各自原截止
+> 與請求修正速度不變，共同截止由Host保證。無立即移動Actor朝向或發布World。
+> [驗證](../../Tests/Runtime/transform-retarget-validation.md)於 `af189155` 的
+> [手動Action 47659387307](https://github.com/jimlee1972/Nexora/actions/runs/47659387307)通過1430次（1176一般＋254Focused），零必要跳過失敗錯誤。兩組
+> Client通過2048實際壓縮角色Motor World回放、Hold最新整組零時間無追補退休Seek碰撞根剝除Scale；
+> 雙來源與Tick完整配置掃描全狀態重試各自原截止。1024編譯程序7168觀測吻合獨立向量Hermite、
+> 矩陣Body數值導數Lie-Hermite、原始NPS1完整Palette消耗位移含Scale實際World參考。保留全部
+> 舊證據Animation9來源Foundation-only／Bridge3／八剝除圖；Headless僅相依圖。十ZIP來源Recipe
+> 工作JUnit日誌SDK精確證據共享編譯器身分418標準43領域雜湊五來源控制於[收據](../../Tests/Hardening/transform-retarget-native-acceptance-2026-12-06.json)核實。
+> 無本機Configure編譯Codegen原生執行，無SDK模組相依穩定C ABI NPS1佈局變更；須外部序列化，
+> 不保證並行原子記憶體。SE3角向物理Graph Cook GPU非Linux實機正式環境完整V2-M8與父任務仍開放。
+
+> **✅ 編排動畫旋轉根運動 — Linux Client已驗收：**
+> 明確TickOriented把自有None獨立曲線壓縮根旋轉接入新選片實際區間、重播Marker進場事件中斷與
+> Additive；視覺歷史前根旋轉固定Identity，平移Yaw與Motor碰撞仍獨立。零Bootstrap固定入口風格，
+> Seek Reset Bind保留Tick Fence後須新零樣本。Hold零時間朝向位元舊選片時鐘不變無追補，非循環
+> 端點只消耗一次。可配置暫存Owner Actor朝向事件Palette Layer，拒絕失敗全狀態重試。
+> [驗證](../../Tests/Runtime/authored-rotation-validation.md)於 `9e526538` 的
+> [手動Action 47662719009](https://github.com/jimlee1972/Nexora/actions/runs/47662719009)通過1436次（1182一般＋254Focused），零必要跳過失敗錯誤；2048實際
+> 壓縮獨立來源Motor World循環端點中斷Clone Hold零時間Marker Additive碰撞Scale回放，4096Frame
+> 單位風格配額Motor檢查完整Bind Tick配置掃描。1024編譯情境9216觀測吻合獨立矩陣內插整數冪非單位
+> 來源起點原始NPS1事件枚舉明確Yaw平移完整Palette含Scale實際World。十ZIP來源Recipe工作JUnit
+> 日誌SDK精確證據共享編譯器身分420標準45領域雜湊五控制於[收據](../../Tests/Hardening/authored-rotation-native-acceptance-2026-12-06.json)核實。保留全部舊證據
+> Animation9來源Foundation-only Bridge3八剝除圖；Headless僅相依圖。無本機Configure編譯Codegen
+> 原生執行；C++ Clip Frame消費端須重編，穩定C ABI NPS1 Animation數學模組圖不變。非Linux此入口
+> 實機正式環境自動Graph Cook GPU完整V2-M8與父任務仍開放。
+
+> **✅ 狀態機旋轉根運動 — Linux Client已驗收：**
+> 明確狀態機TickOriented先檢查單位Host朝向並暫存，完整圖Player成功後才一起發布狀態停留循環
+> 參與Trigger Actor朝向。單位朝向前檢查無配置；配額Motor風格配置拒絕保留全狀態歷史同Tick重試。
+> 優先序ID精確Int64最低停留正規化退出Marker AnyState前次完成Hold零時間明確Yaw碰撞根剝除不變。
+> [驗證](../../Tests/Runtime/state-rotation-validation.md)於 `7ac65e5b` 的
+> [手動Action 47665898177](https://github.com/jimlee1972/Nexora/actions/runs/47665898177)通過1442次（1188一般＋254Focused），零必要跳過失敗錯誤；2048圖對
+> 明確Player壓縮獨立來源Motor World回放、落選Trigger自重入中斷Clone Additive碰撞Scale與完整圖
+> Player Marker過場配置掃描單位配額Motor風格Reset Rebind Fence。1024編譯情境10240觀測吻合獨立
+> 純量圖決策停留Trigger鎖存矩陣循環原始NPS1事件明確Yaw Motor完整Palette含Scale實際World；
+> 程序測零視覺混合，原生對照驗證活動中斷Additive歷史。十ZIP來源Recipe工作JUnit日誌SDK精確證據
+> 共享編譯器身分422標準47領域雜湊五控制於[收據](../../Tests/Hardening/state-rotation-native-acceptance-2026-12-06.json)核實；全部舊證據Animation9來源
+> Foundation-only Bridge3八剝除圖保留，Headless僅相依圖。無本機Configure編譯Codegen原生執行。
+> 原入口公開佈局型別決策循環Trigger邏輯Animation數學Runtime既有Player模組圖C ABI不變；非Linux
+> 此狀態入口實機正式環境一般Graph Cook GPU完整V2-M8與父任務仍開放。
+
+> **✅ 角色與 World 整組發布 — Linux Client已驗收：**
+> TickWorld暫存朝向圖Player Actor四元數，既有強World::SetTransforms單根寫入為最後可失敗關卡，
+> 成功後才No-throw提交；保留Scale子Local兄弟資料，發布實際碰撞位移，零時間Hold可同步過期視覺。
+> 拒絕晚期Unloading配置失敗保留全Scene圖鎖存歷史Actor朝向Tick，同Tick重試。無額外Graph Clone
+> World複製存借用；限根且Host對應序列化。[驗證](../../Tests/Runtime/state-world-validation.md)
+> 於 `9a646464` 的[手動Action 47670622378](https://github.com/jimlee1972/Nexora/actions/runs/47670622378)通過1448次（1194一般＋254Focused），零必要跳過
+> 失敗錯誤；2048Motor Play World對照根子Affine Sentinel Scale全Scene Marker Layer Clone Hold
+> 零時間真牆外力速度回放，完整配置掃描由對照配置計數證實至少3次最終World關卡失敗後全回滾同Tick
+> 重試，晚期生命週期單位ID父TRS配額Motor風格Fence。1024編譯情境10240觀測吻合獨立圖NPS1矩陣
+> 循環事件Trigger停留完整Palette根子含Shear Affine World兄弟TRS元件活動生命週期；程序只調用
+> TickWorld無另行發布，零視覺混合由原生活動歷史對照補足。十ZIP來源Recipe工作JUnit日誌SDK精確
+> 證據共享編譯器身分424標準49領域雜湊五控制於[收據](../../Tests/Hardening/state-world-native-acceptance-2026-12-06.json)核實。全部舊證據Animation9來源
+> Foundation-only Bridge3八剝除圖保留，Headless僅相依圖；無本機Configure編譯Codegen原生執行。
+> 原入口佈局型別核心Runtime寫入Player Animation數學模組C ABI不變；非根非Linux接線實機正式
+> 環境一般Graph Cook GPU完整V2-M8與父任務仍開放。
+
+
+> **✅ 雲端 CPU 動畫 Runtime — Linux／Windows／macOS 模型已驗收：**
+> 六組Focused Modular／Monolithic各通過18個既有CPU模型／獨立程序案例，九個根旋轉／Warp／
+> 朝向角色／重定向／Authored狀態／World產生器，新增108次；`e309b5ed` 的
+> [手動驗收](https://github.com/jimlee1972/Nexora/actions/runs/47676011714)通過1556次（1194一般＋362Focused），零必要跳過失敗錯誤。
+> 原52原生／23離線Metal證據、一般Linux配置掃描／整Scene圖回滾／同Tick重試與八剝除圖保留。
+> 十ZIP來源Recipe工作JUnit原始日誌SDK新舊精確證據、原生註冊表、實際編譯器中繼資料探測與
+> 產生器身分、432標準71領域雜湊五控制於[收據](../../Tests/Hardening/cpu-platform-native-acceptance-2026-12-06.json)核實；量測身分不代表完整釘選工具鏈。
+> 三輪診斷失敗保留，最終修正完整來源通過；最後Actor／World關卡前備妥owning optional，
+> 成功後僅靜態NoThrow搬移賦值，公開API佈局不變。整合註明既有PR988音訊宣告修補，原認領不變。
+> 兩個純雜湊原樣移至常駐Runtime，Windows DLL保持Asset Pipeline關閉，不啟用資源IO或新相依。
+> 無本機編譯執行；非Linux配置失敗／非根World／實機／正式內容／一般Graph Cook GPU／完整
+> V2-M8與父任務仍開放。
+
+
+> **✅ Monolithic CPU 配置失敗 — Linux／Windows／macOS 已驗收：**
+> 三平台Monolithic各通過9項既有界限／配置／完整狀態回滾與同Tick重試案例，新增27次；
+> `810bde0f` 的[手動Action 47678759290](https://github.com/jimlee1972/Nexora/actions/runs/47678759290)通過1583次（1194一般＋362Focused＋27Faults），
+> 零必要跳過失敗錯誤，原1556次全部保留。StateWorld要求正數核心配置及圖準備後至少3個最後
+> World配置失敗，保留完整Scene圖Actor朝向歷史Tick並同Tick復原。精確9證據圖／13ZIP來源
+> Recipe工作JUnit原始日誌SDK新舊證據／編譯器中繼資料／435標準75領域雜湊五控制於
+> [收據](../../Tests/Hardening/cpu-fault-native-acceptance-2026-12-06.json)核實。引擎Fixture Oracle警告API佈局模組圖不變，無本機原生執行；
+> 僅一般global-new途徑，非Linux Modular／DLL／dylib／全部配置途徑／實機／正式內容／一般
+> Graph Cook GPU／完整V2-M8及父任務仍開放。
+
+> **✅ Motion Matching 交易式 World 發佈——雲端參考驗收通過（2026-12-06）：**
+> 限根節點 TickWorld 暫存實際碰撞解算後 actor 位置、朝向、播放／歷史與輸出，再於 ready／hold
+> 路徑將既有 World.SetTransforms 放在最後可能失敗的步驟。完整配置失敗掃描要求正的實際非 World
+> 核心配置計數，且兩路徑各至少三次更晚的 World 失敗；場景／owner／actor／q／歷史／時鐘／tick
+> 回復與同 tick 重試通過。保留縮放、子節點局部姿態／階層／sibling／生命週期與含 shear 的完整
+> 後代 affine。[驗收說明](../../Tests/MotionMatching/matched-world-validation.md)於 `666e602a` 的
+> [手動 Action 47687285152](https://github.com/jimlee1972/Nexora/actions/runs/47687285152)通過1,625次必要執行（一般1,206＋聚焦386＋Monolithic 配置失敗33），
+> 13個選定工作無略過／失敗／錯誤。13份 ZIP／來源／recipe／JUnit／registry／log／SDK／編譯器
+> 身分、所有新舊精確證明與439份 canonical 雜湊（World 發佈93份輸入）均獨立核對。原生控制
+> 涵蓋2,048情境；只呼叫實際 TickWorld 的 raw-NPS1／純量搜尋／矩陣循環／root-child affine
+> 獨立程序核對1,024組輸入／11,264筆觀察。公開佈局、純搜尋／數學／Runtime writer、C ABI／封包／
+> 來源戳記及模組圖保留；C++ bridge 須連結對應重建版本。見[來源收據](../../Tests/Hardening/matched-world-native-acceptance-2026-12-06.json)。
+> 朝向觀察回饋、非根節點、DLL／dylib 配置攔截、GPU／實機／品質／效能／完整 M8／GFX 與父任務
+> 維持開放；整體進度不變。
+
+> **✅ 根旋轉中立特徵與朝向觀察——雲端參考驗收通過（2026-12-06）：**
+> 明確的根旋轉中立烘焙與先驗證原始根四元數的階層觀察，接到實際朝向觀察式角色及根節點
+> World 交易。保留前次可見間隔、unit／style／mode 防護、hold 查詢略過、雙重 tick fence 與
+> 完整狀態重試；所有外層可見姿態／擁有式輸出準備先於最後 World 寫入。保留舊 NXMF v1／flags0
+> 精確位元組；明確 v2／flags1 記錄新模式，未知／錯誤組合／CRC／數量／來源拒絕維持交易性。
+> C++ layout 使用端須重建；數值表 FNV 不代表模式或認證。純搜尋／Animation 數學／Runtime writer／
+> C ABI／NPS1／來源戳記／模組不變。[驗收說明](../../Tests/MotionMatching/oriented-observation-validation.md)
+> 於 `fd75c391` 的[手動 Action 47693449727](https://github.com/jimlee1972/Nexora/actions/runs/47693449727)通過1,646次必要執行（一般1,212＋聚焦398＋
+> Monolithic 配置失敗36），13個選定工作無略過／失敗／錯誤。13份 ZIP／來源／recipe／JUnit／
+> registry／log／SDK／編譯器身分、所有新舊精確證明與441份 canonical 雜湊（特徵／owner95份輸入）
+> 均獨立核對。原生控制涵蓋2,048個啟用混合情境；實際 observed-TickWorld 獨立程序核對1,024組
+> 輸入／11,264筆觀察，含 raw-NPS1／v1-v2 封包 CRC-FNV／階層特徵／有限差分／精確純量搜尋／
+> 根矩陣／完整 palette／World。ready／hold 完整配置掃描各要求正核心計數與至少三次更晚
+> World 失敗。見[來源收據](../../Tests/Hardening/oriented-observation-native-acceptance-2026-12-06.json)。
+> 非根節點／一般正式整合／GPU／品質／效能／實機／DLL-dylib 配置攔截／完整 M8／GFX／父任務
+> 維持開放；整體進度不變。
+
+> **✅ NavMesh 跟隨角色／World 交易——Linux 雲端參考已驗收（2026-12-06）：**
+> 選用 TickWorld 先準備既有曲面跟隨決策、實際碰撞落點角色／motor／cursor、擁有式 frame 與
+> tick，最後才經 strong World.SetTransforms 寫入。父節點為空且有效 TRS 的目的節點檢查先於配置；
+> 保留旋轉／縮放／完整子節點 affine／無關場景資料，ready／hold 拒絕可完整相同 tick 重試。
+> 舊 Tick／coordinator、AI／Runtime 邊界、owner／frame layout、C ABI／NXNM 與移動權威不變。
+> [驗收說明](../../Tests/Runtime/navmesh-world-validation.md)於 `353b8241` 的
+> [手動 Action 47698296235](https://github.com/jimlee1972/Nexora/actions/runs/47698296235)通過1,652次必要執行（一般1,218＋保留聚焦398＋保留 Monolithic
+> 配置失敗36），13個選定工作無略過／失敗／錯誤。13份 ZIP／來源／recipe／JUnit／registry／log／
+> SDK／編譯器身分、新舊精確證明與443份 canonical 雜湊（導航 owner36份輸入）均獨立核對。
+> 兩組 Linux client 涵蓋2,048個實際檔案／Core／碰撞明確發布控制、L形轉角／到達／需求／過期
+> 暫停；ready／hold 計數配置掃描各至少三次更晚 World 失敗。獨立程序1,024組輸入／10,240筆
+> 觀察核對獨立純量地板／牆碰撞與根／子 affine 矩陣、鏡像縮放／local／sentinel／階層／元件／
+> 生命週期。見[來源收據](../../Tests/Hardening/navmesh-world-native-acceptance-2026-12-06.json)。保留 Windows／macOS CPU-animation／GPU／離線
+> Metal／失敗回復回歸不代表其導航 owner 已驗收。coordinator 批次交易、action／root-motion
+> 協調、實機／非 Linux 導航 owner／正式品質／完整 V2-M7／GFX／父任務維持開放。
+
+> **✅ 導航目標接到 World 根節點——Linux 雲端參考已驗收（2026-12-06）：**
+> 選用 UpdateWorld 先檢查完整逐次對應：互異 agent／角色／父節點為空且有效 TRS 的根節點，
+> 先於配置批次儲存／收集／變更。保留既有非同步目標、deny-all-action 曲面、預算／合併／取消／
+> 缺席／失敗閂鎖／dispatch 順序，逐角色呼叫已驗收 TickWorld。後段 Rejected 保留該 actor／root／
+> follower 移動狀態，共享工作、其他角色與 coordinator tick 可前進；明列較晚 tick 重試與一般
+> 部分批次例外。準備完成且無新舊請求的單角色配置測試僅屬限定證據。舊 input／frame／owner
+> layout、AI／Runtime／Core／follower 演算法、C ABI／NXNM／模組不變。
+> [驗收說明](../../Tests/Runtime/navigation-goals-world-validation.md)於 `f6fd85be` 的
+> [手動 Action 47704062129](https://github.com/jimlee1972/Nexora/actions/runs/47704062129)通過1,658次必要執行（一般1,224＋保留聚焦398＋保留 Monolithic
+> 配置失敗36），13個選定工作無略過／失敗／錯誤。13份 ZIP／來源／recipe／JUnit／registry／log／
+> SDK／編譯器身分、新舊精確證明及445份 canonical 雜湊（goal／World38份輸入）均獨立核對。
+> 兩組 Linux client 通過256組雙角色16-frame 舊 Update／明確 World 控制、實際檔案／Core／碰撞／
+> 閘控取消、64角色 noalloc 輸入，以及準備完成 ready／hold 各至少三次更晚 World 失敗與雙場景
+> 部分拒絕／較晚 tick 回復。獨立實際 producer256組輸入／6144筆觀察核對排程／計數／純量地板牆／
+> hold／雙根與子 affine／local／sentinel／生命週期。見[來源收據](../../Tests/Hardening/navigation-goals-world-native-acceptance-2026-12-06.json)。
+> 保留其他主機／GPU／離線 Metal／失敗回復回歸不代表其導航 owner 已驗收；實機／非 Linux owner／
+> 正式品質／action-rootmotion／整批原子性／完整 V2-M7／GFX／父任務維持開放，整體進度不變。
+
+
+## ✅ Self-play 環境背景工作 — 所選 Linux 已驗收
+
+新增只依賴 Core 的 `SelfPlayEnvironmentJobs`，獨占單一環境與一個 reset／step 結果名額。
+Worker 擁有輸入與結果並保留來源 epoch／tick；取消會抑制遲到輸出，環境已變動、失敗或取消後
+須以較新的 epoch 重設。已登錄四組 Linux 一般 profile 的獨立同步對照、跨程序純量 oracle，
+以及真實 ONNX 策略工作 → 環境工作迴圈且已通過；未宣稱本機原生執行或實機驗收。
+詳見[範圍與已驗收證據](../../Tests/AI/self-play-jobs-validation.md)。
+分散式訓練、正式部署與完整 V2-M7 仍開放。
+
+✅ 來源 `c5797d9baf11098a9c606f0f526436abfcac3749` 通過手動 run `47710262206`：13個所選工作共1,674案例，含此 API 的四組 Linux 一般 profile。[收據](../../Tests/Hardening/self-play-jobs-native-acceptance-2026-12-06.json) 保留460個標準來源 hash／24項領域輸入／五項控制，以及13份獨立核對的產物。其他主機、正式部署、實機與分散式訓練仍為獨立 gate。
+
+
+## ✅ 非同步 Self-play 多世界協調 — 所選 Linux 已驗收
+
+只依賴 Core 的協調器逐世界擁有獨立策略／環境工作接口，限制註冊世界、實際尚未回收工作與
+每個 host tick 的輪替服務數；策略輸入時間固定保留到推論完成，再以較晚時間提交環境步進。
+取消立即抑制資料，但直到真正回收才釋放工作名額；終止／截斷／失敗狀態不會自動重設或重放。
+新增非阻塞策略回收觀察接口，不變更既有 epoch／推論演算法／layout。一般 Tick 配置例外會
+消耗 host tick 並可能保留先前已提交工作，明列較晚 tick 接續規則。已登錄四組 Linux 一般
+profile 的同步控制、獨立程序純量／phase／預算 oracle 與真實 CPU ONNX 多世界迴圈且已通過。
+詳見[範圍與已驗收證據](../../Tests/AI/self-play-orchestration-validation.md)。
+實機／非 Linux 新 API、分散式訓練、正式部署與完整 V2-M7 仍開放。
+
+✅ 來源 `b815ea8a57e7b9cd37bc390b775b31b3084d667f` 通過手動 run `47715332710`：13個所選工作共1,690案例。[收據](../../Tests/Hardening/self-play-orchestration-native-acceptance-2026-12-06.json) 保留464個標準來源 hash／28項領域輸入／五項控制、13份獨立核對產物與前一環境工作收據。新協調器僅驗收四組 Linux 一般 profile；其他主機既有範圍、實機、分散式訓練、正式部署與完整 V2-M7 仍為獨立 gate。
+
+
+## ✅ Self-play 逐步資料交接 — 所選 Linux 已驗收
+
+可選紀錄逐世界保留一份獨占 reset／step 資料，包含先前觀測、實際套用動作、真實結果與獎勵、
+快取策略識別及三種邏輯來源時間；未取走資料會暫停該世界與終止回收。原生收集後的配置失敗
+保留結果／動作與舊 snapshot，較晚 tick 僅重試資料交付，不重放 callback；超額為明確失敗。
+預設 OFF 流程保留，新增 C++ 設定須重編消費端。NXSP v1 提供有界 LE／IEEE 格式、整包 CRC
+與完整免配置解碼預檢，再建立獨占輸出；不提供傳輸／認證／session 排序／獎勵重映射或 trainer。
+已登錄四組 Linux 一般 profile 的同步／預設控制、慢速消費者／計數配置失敗、獨立3414封包的
+phase／純量／CRC oracle、解碼正反例與真實 CPU ONNX 資料迴圈且已通過。
+詳見[範圍](../../Tests/AI/self-play-experience-validation.md)。
+實機／非 Linux 新 API、正式／分散式訓練與完整 V2-M7 仍開放。
+
+✅ 來源 `0416c3d1460ce92f1fc380285b6d6fe7faf55ede` 通過手動 run `47721889445`：13個所選工作共1,706案例。[收據](../../Tests/Hardening/self-play-experience-native-acceptance-2026-12-07.json) 保留468個標準來源 hash／32項領域輸入／五項控制、13份獨立核對產物與前一協調器收據。新增 C++ 設定須重編。新資料交接／codec 僅驗收四組 Linux 一般 profile；其他主機、實機、正式／分散式訓練、Shipping trainer 裁除與完整 V2-M7 仍為獨立 gate。
+
+
+## ✅ Self-play 明確多回合重用 — 所選 Linux 已驗收
+
+BeginEpisode 僅允許已終結、實際工作全數退場且持有資料已取走的 world 開始下一回合。
+保留 world／環境／CPU Session，以呼叫端指定 seed 與嚴格較新且非保留的 epoch 清除舊快取，
+持續沿用 host／提交時鐘。接納階段無配置、callback 或模型重綁；後續 Tick 在既有公平與實際
+工作上限內重設環境。預設仍單回合，公開資料／NXSP／enum／模組相依不變。重複回合原生控制、
+獨立6,912封包程序 oracle、取消／失敗／時鐘邊界，以及48個實際 CPU Session 各重用四回合
+均已通過所選 Linux 手動驗收。詳見[範圍](../../Tests/AI/self-play-episodes-validation.md)。
+實機／非Linux新介面／production／分散式訓練與完整 V2-M7 持續開放。
+
+✅ 來源 `f1f43601eb71d59c5941d6cc59f4d8baca00d8b2` 通過手動 run `47725709668`：13個所選工作共1,722案例。[收據](../../Tests/Hardening/self-play-episodes-native-acceptance-2026-12-07.json) 保留470個標準來源 hash／34項領域輸入／五項控制、13份獨立核對產物與前一資料交接收據。明確多回合重用保留現有公開資料布局／預設行為／NXSP；新介面僅驗收四組 Linux 一般 profile。其他主機、實機、正式／分散式訓練、Shipping trainer 裁除與完整 V2-M7 仍為獨立 gate。
+
+
+## ✅ Self-play 回合交界策略替換 — 所選 Linux 已驗收
+
+四參數 BeginEpisode 僅在 world 已終結、實際工作退場且持有資料已取走後，接納呼叫端準備的
+新策略；任何結果均消耗候選所有權。綁定配置與驗證先於 seed／epoch／PendingReset 發布，
+失敗保留原策略與完整世界狀態。同 ID／版本但權重不同仍須採用新動作與 epoch，後續新身分／
+版本也會精確寫入紀錄。既有保留策略 API、預設／布局／NXSP／相依不變。原生控制、綁定配置
+失敗注入、獨立6,912封包程序 oracle 與兩份實際 CPU ONNX 權重模型均已通過所選 Linux 手動驗收；詳見
+[範圍](../../Tests/AI/self-play-policy-validation.md)。實機／非Linux新介面／正式模型部署／
+分散式訓練與完整 V2-M7 持續開放。
+
+✅ 來源 `c0daaf0fd9c9b4b55b611409c08d9f0ff24bdf64` 通過手動 run `47729426990`：13個所選工作共1,738案例。[收據](../../Tests/Hardening/self-play-policy-native-acceptance-2026-12-07.json) 保留472個標準來源 hash／36項領域輸入／五項控制、13份獨立核對產物與前一回合重用收據。新策略替換僅驗收四組 Linux 一般 profile；既有保留策略 API／預設／布局／NXSP 不變。實機／其他主機新介面／正式模型部署／分散式訓練／Shipping trainer 裁除與完整 V2-M7 仍為獨立 gate。
+
+
+## ✅ 原始 NavMesh 多 tile 原子批次 — 所選 Linux 已驗收
+
+ApplyTiles 將最多32項更新／32項已駐留卸載組成有界最終集合，僅發布一次拓撲與 generation。
+結構前檢不配置；幾何／複製／重建失敗保留舊駐留、portal 與 catalog。Streamer 成功後才取消
+受影響的舊／較新讀取，維持實際工作占用與其他讀取／時鐘／歷史。接縫搬移、滿容量／配置失敗／
+排程快照／檔案／生命週期控制及獨立2,048筆拓撲快照 oracle 均已通過所選 Linux 手動驗收；詳見
+[範圍](../../Tests/AI/navmesh-batch-validation.md)。既有 Runtime cell owner 批次採納／內容與碰撞
+版本協調、正式／非Linux新介面、實機與完整 V2-M7 持續開放。
+
+✅ 來源 `4bb379c979ef55ff2bd435c91ef715812e93209a` 通過手動 run `47736183538`：13個所選工作共1,754案例。[收據](../../Tests/Hardening/navmesh-batch-native-acceptance-2026-12-07.json) 保留482個標準來源 hash／27項領域輸入／五項控制、13份獨立核對產物與前一策略替換收據。原始批次僅驗收四組 Linux 一般 profile；舊 API／布局／NXNM／Runtime owner 不變。Runtime cell 批次與內容／碰撞 rollout、正式／其他主機新介面、實機及完整 V2-M7 仍為獨立 gate。
+
+
+## Runtime prepared NavMesh 批次採納 — 已撰寫實作，待驗收
+
+選配 cell owner 新增 ApplyPreparedTiles，接受1–32個已映射、已選取且完全符合 desired key
+的 prepared tiles。保留其他 pending 的容量預留，一次發布拓撲／generation；失敗保留舊幾何、
+採納條件、失敗／取消及 frame 狀態。成功後才取消受影響讀取，原 pending 身分與配額仍待一般
+收集流程回收。host 須先同步真實 Runtime residency／occupied pins，並保留碰撞權限；
+未加入自動內容／碰撞版本交易。詳見[約定與已撰寫案例](../../Tests/Runtime/navmesh-prepared-batch-validation.md)。
+PR 編譯僅做 compile／link 並關閉測試。新增原生測試／完整驗證為 NOT RUN，等待明確手動執行
+要求；歷史 raw-batch 證據不驗收此 Runtime API。內容／碰撞一致 rollout、正式／其他主機新
+介面、實機／目標 GPU 及完整 V2-M7／父任務仍開放；整體里程碑進度不變。

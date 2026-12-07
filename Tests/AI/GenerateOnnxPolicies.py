@@ -7,7 +7,8 @@ import onnx
 from onnx import TensorProto, helper, numpy_helper
 
 
-def projection(batch='agents', width=2, actions=3, nan=False, extra_input=False, extra_output=False):
+def projection(batch='agents', width=2, actions=3, nan=False, extra_input=False, extra_output=False,
+               inverted=False):
     weights = np.zeros((width, actions), dtype=np.float32)
     weights[0, 1] = 2
     weights[1, 1] = -1
@@ -16,6 +17,8 @@ def projection(batch='agents', width=2, actions=3, nan=False, extra_input=False,
         weights[1, 2] = 2
     if nan:
         weights[:] = np.nan
+    if inverted:
+        weights = -weights
     inputs = [helper.make_tensor_value_info('observations', TensorProto.FLOAT, [batch, width])]
     if extra_input:
         inputs.append(helper.make_tensor_value_info('unused', TensorProto.FLOAT, [batch, width]))
@@ -37,6 +40,7 @@ def generate(directory):
               'wrong-width':projection(width=3), 'wrong-actions':projection(actions=2),
               'nan-scores':projection(nan=True), 'two-inputs':projection(extra_input=True),
               'two-outputs':projection(extra_output=True)}
+    graphs['valid-inverted'] = projection(inverted=True)
     graphs['input-int64'] = helper.make_graph(
         [helper.make_node('Identity', ['observations'], ['scores'])], 'integer-policy',
         [helper.make_tensor_value_info('observations', TensorProto.INT64, ['agents', 2])],

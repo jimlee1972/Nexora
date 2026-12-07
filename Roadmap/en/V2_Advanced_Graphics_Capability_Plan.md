@@ -1689,3 +1689,55 @@ The deployment-isolation correction passes full Development224/224,zero failures
 > 2 Vulkan profiles explicitly refused unavailable queues (availability only); two macOS compile/offline profiles passed.
 > Ten artifact identities and 111 canonical source hashes (19 animation inputs) independently verified. No SDK/module/ABI change or unordered
 > overlap, distinct-family/copy/texture Compute, physical/Metal GPU/performance/full M8/GFX closure.
+
+> **✅ Selected Motion Matching root rotation — cloud reference accepted (2026-12-06):**
+> Default-OFF compressed root extraction emits only the selected incoming local-right interval; visual
+> root rotation is stripped before interrupted history/palettes. Actual oriented character/motor playback
+> stages actor/q/clock publication with zero/hold/endpoint-bit preservation and same-tick fault recovery.
+> [Validation](../../Tests/MotionMatching/matched-rotation-validation.md) passed 1,604 required executions
+> (1,200 regular + 374 focused + 30 Monolithic faults) at `0cb5e90c` in [manual Action 47683816580](https://github.com/jimlee1972/Nexora/actions/runs/47683816580),
+> zero selected skips/failures/errors across 13 jobs. Thirteen ZIP/source/recipe/JUnit/registry/log/SDK/compiler
+> identities, all exact old/new proofs and 437 canonical hashes (91 selected-rotation inputs) independently
+> verified. Independent raw-NPS1/scalar-search/matrix-cycle/full-palette/actual-motor/manual-World process
+> checks 11,264 observations; native control replays cover 2,048 scenarios and active transitions. Legacy/default
+> mode, stable C ABI, NPS1/NXMF1/source stamps, selection policy and module edges remain; changed C++ config/
+> frame/nested owner layouts require rebuilding consumers. See [receipt](../../Tests/Hardening/matched-rotation-native-acceptance-2026-12-06.json).
+> DLL/dylib fault interposition, observed oriented feedback, transactional MotionMatching World publication,
+> GPU matching, devices/quality/performance and full M8/GFX/parent remain open; overall progress unchanged.
+
+> **✅ Transactional Motion Matching World publication — cloud reference accepted (2026-12-06):**
+> Root-only TickWorld stages actual collision-resolved actor position, orientation, playback/history and
+> owning outputs, then uses existing World.SetTransforms as the final fallible gate on ready and hold
+> paths. Counted exhaustive fault sweeps require positive actual non-World core allocations and at least
+> three later World failures per path; scene/owner/actor/q/history/clock/tick rollback and same-tick retry
+> passed. Scale, child locals/hierarchy/sentinel/lifecycle and exact descendant affine including shear
+> are retained. [Validation](../../Tests/MotionMatching/matched-world-validation.md) passed 1,625 required
+> executions (1,206 regular + 386 focused + 33 Monolithic faults) at `666e602a` in [manual Action 47687285152](https://github.com/jimlee1972/Nexora/actions/runs/47687285152),
+> zero selected skips/failures/errors in13 jobs. Thirteen ZIP/source/recipe/JUnit/registry/log/SDK/compiler
+> identities, all old/new exact proofs and 439 canonical hashes (93 World-publication inputs) independently
+> verified. Native controls cover 2,048 scenarios; an actual TickWorld-only independent raw-NPS1/scalar-
+> search/matrix-cycle/root-child-affine process checks 1,024 inputs/11,264 observations. Public layouts,
+> pure selector/math/Runtime writer, C ABI/packets/source stamps and module graph remain; link a matching
+> rebuilt C++ bridge. See [receipt](../../Tests/Hardening/matched-world-native-acceptance-2026-12-06.json).
+> Observed oriented feedback, non-root publication, DLL/dylib fault interception, GPU/physical/quality/
+> performance/full M8/GFX and parent remain open; overall progress unchanged.
+
+> **✅ Root-neutral oriented Motion Matching observation — cloud reference accepted (2026-12-06):**
+> Explicit root-neutral baking and raw-root-validated hierarchical observation now feed actual oriented
+> observed character and root World transactions. The preceding visible interval, unit/style/mode guards,
+> held query bypass, both tick fences and strong full-state retry remain. All outer visible/owning output
+> preparation precedes the final World write. Default legacy NXMF v1/flags0 bytes stay exact; explicit
+> v2/flags1 carries the new mode while unknown/malformed pairs/CRC/count/source inputs reject strongly.
+> Rebuild C++ consumers for the layout descriptor field; numeric table FNV is not a mode/authentication
+> identity. Pure selector/Animation math/Runtime writer/C ABI/NPS1/source stamps/modules remain.
+> [Validation](../../Tests/MotionMatching/oriented-observation-validation.md) passed 1,646 required executions
+> (1,212 regular + 398 focused + 36 Monolithic faults) at `fd75c391` in [manual Action 47693449727](https://github.com/jimlee1972/Nexora/actions/runs/47693449727),
+> zero selected skips/failures/errors in13 jobs. Thirteen ZIP/source/recipe/JUnit/registry/log/SDK/compiler
+> identities, all exact old/new proofs and 441 canonical hashes (95 feature/owner inputs) independently
+> verified. Native explicit controls cover 2,048 active-blend scenarios; a separate actual observed-TickWorld
+> producer checks1,024 inputs/11,264 observations against raw-NPS1/v1-v2-packet CRC-FNV/hierarchical-feature/
+> finite-difference/exact-scalar-search/root-matrix/full-palette/World oracles. Ready and held counted
+> aggregate sweeps each require positive core allocations and at least three late World faults.
+> See [receipt](../../Tests/Hardening/oriented-observation-native-acceptance-2026-12-06.json).
+> Non-root/general production/GPU/quality/performance/physical/DLL-dylib interception/full M8/GFX/parent
+> remain open; overall progress unchanged.

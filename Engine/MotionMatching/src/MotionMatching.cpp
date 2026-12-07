@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <type_traits>
 
 namespace nexora::animation {
 bool MotionMatchingRuntime::BindBaked(std::uint64_t generation, std::uint64_t skeleton,
@@ -34,16 +35,26 @@ double Phase(double time, double duration) {
   const double phase = std::fmod(time, duration);
   return phase < 0 ? phase + duration : phase == 0 ? 0 : phase;
 }
-std::optional<std::vector<JointPose>> Sample(const MotionMatchingClip &clip, double time) {
+std::optional<std::vector<JointPose>> Sample(const MotionMatchingClip &clip, double time,
+                                             bool strip_rotation) {
   const double duration = clip.root_translation.Duration();
   const double phase = clip.looping ? Phase(time, duration) : std::clamp(time, 0.0, duration);
-  return clip.poses.Sample(phase / duration * (clip.poses.FrameCount() - 1));
+  auto target = clip.poses.Sample(phase / duration * (clip.poses.FrameCount() - 1));
+  if (strip_rotation) {
+    if (!target || target->empty())
+      return std::nullopt;
+    target->front().rotation = {};
+  }
+  return target;
 }
+static_assert(std::is_nothrow_move_assignable_v<CharacterPoseRuntime>);
+static_assert(std::is_nothrow_move_constructible_v<std::optional<MotionMatchingFrame>>);
 } // namespace
 struct MotionMatchingRuntime::Implementation final {
   struct Clip final {
     MotionMatchingClip asset;
     std::size_t first{}, end{};
+    RootRotationTrack rotation{};
   };
   struct Data final {
     std::uint64_t generation{}, skeleton{};
@@ -141,8 +152,13 @@ bool MotionMatchingRuntime::Bind(std::uint64_t generation, std::uint64_t skeleto
   data->generation = generation;
   data->skeleton = skeleton;
   data->config = config;
-  for (const auto &clip : clips)
-    data->clips.push_back({clip});
+  for (const auto &clip : clips) {
+    Implementation::Clip owned{clip};
+    if (config.extract_root_rotation &&
+        !owned.rotation.BuildFromPoseStorage(clip.root_translation.Duration(), clip.poses))
+      return false;
+    data->clips.push_back(std::move(owned));
+  }
   std::ranges::sort(data->clips, {}, [](const auto &c) { return c.asset.id; });
   for (std::size_t i = 1; i < data->clips.size(); ++i)
     if (data->clips[i - 1].asset.id == data->clips[i].asset.id)
@@ -171,10 +187,20 @@ bool MotionMatchingRuntime::Bind(std::uint64_t generation, std::uint64_t skeleto
 }
 std::optional<MotionMatchingFrame>
 MotionMatchingRuntime::Update(const PoseQuery &query, std::uint64_t tick, double seconds) {
+  return UpdateImpl(query, tick, seconds, false);
+}
+std::optional<MotionMatchingFrame>
+MotionMatchingRuntime::UpdateOriented(const PoseQuery &query, std::uint64_t tick, double seconds) {
+  return UpdateImpl(query, tick, seconds, true);
+}
+std::optional<MotionMatchingFrame> MotionMatchingRuntime::UpdateImpl(const PoseQuery &query,
+                                                                     std::uint64_t tick,
+                                                                     double seconds,
+                                                                     bool oriented) {
   auto &s = *implementation_;
-  if (!s.data || (s.tick && tick <= *s.tick) || !std::isfinite(seconds) || seconds < 0 ||
-      seconds > s.data->config.maximum_step_seconds || (!s.cursor && seconds != 0) ||
-      !Implementation::ValidQuery(*s.data, query))
+  if (!s.data || s.data->config.extract_root_rotation != oriented || (s.tick && tick <= *s.tick) ||
+      !std::isfinite(seconds) || seconds < 0 || seconds > s.data->config.maximum_step_seconds ||
+      (!s.cursor && seconds != 0) || !Implementation::ValidQuery(*s.data, query))
     return std::nullopt;
   const auto &d = *s.data;
   const auto &config = d.config;
@@ -208,13 +234,13 @@ MotionMatchingRuntime::Update(const PoseQuery &query, std::uint64_t tick, double
       cursor.clip = selected;
       cursor.time = best->time;
       cursor.since_switch = 0;
-      auto target = Sample(found->asset, cursor.time);
+      auto target = Sample(found->asset, cursor.time, oriented);
       if (!target)
         return std::nullopt;
       std::vector<JointPose> previous;
       if (staged.HasVelocityHistory() && cursor.previous_step > 0 &&
           (found->asset.looping || cursor.time >= cursor.previous_step)) {
-        auto old = Sample(found->asset, cursor.time - cursor.previous_step);
+        auto old = Sample(found->asset, cursor.time - cursor.previous_step, oriented);
         if (!old)
           return std::nullopt;
         previous = std::move(*old);
@@ -232,8 +258,11 @@ MotionMatchingRuntime::Update(const PoseQuery &query, std::uint64_t tick, double
                          ? cursor.time + seconds
                          : std::min(cursor.time + seconds, clip.root_translation.Duration());
   auto displacement = clip.root_translation.Displacement(cursor.time, end, clip.looping);
-  auto target = Sample(clip, end);
-  if (!displacement || !target)
+  auto target = Sample(clip, end, oriented);
+  const auto rotation = oriented
+                            ? d.clips[cursor.clip].rotation.Delta(cursor.time, end, clip.looping)
+                            : std::optional{math::Quaternion{}};
+  if (!displacement || !target || !rotation)
     return std::nullopt;
   auto events = clip.events
                     ? clip.events->Collect(cursor.time, end, config.maximum_events_per_update)
@@ -248,18 +277,10 @@ MotionMatchingRuntime::Update(const PoseQuery &query, std::uint64_t tick, double
   cursor.since_switch = std::min(60.0, cursor.since_switch + seconds);
   if (seconds > 0)
     cursor.previous_step = seconds;
-  MotionMatchingFrame result{tick,
-                             d.generation,
-                             d.database.Fingerprint(),
-                             clip.id,
-                             cursor.time,
-                             d.database.Samples()[anchor].time,
-                             cost,
-                             searched,
-                             switched,
-                             std::move(*pose),
-                             *displacement,
-                             std::move(*events)};
+  std::optional<MotionMatchingFrame> result{
+      MotionMatchingFrame{tick, d.generation, d.database.Fingerprint(), clip.id, cursor.time,
+                          d.database.Samples()[anchor].time, cost, searched, switched,
+                          std::move(*pose), *displacement, std::move(*events), *rotation}};
   s.pose = std::move(staged);
   s.cursor = cursor;
   s.tick = tick;
@@ -271,6 +292,9 @@ void MotionMatchingRuntime::Reset() noexcept {
 }
 std::uint64_t MotionMatchingRuntime::Generation() const noexcept {
   return implementation_->data ? implementation_->data->generation : 0;
+}
+bool MotionMatchingRuntime::RootRotationEnabled() const noexcept {
+  return implementation_->data && implementation_->data->config.extract_root_rotation;
 }
 std::optional<std::uint64_t> MotionMatchingRuntime::LastTick() const noexcept {
   return implementation_->tick;

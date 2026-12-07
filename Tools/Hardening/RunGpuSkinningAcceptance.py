@@ -28,10 +28,39 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def cpu_compiler_identity(build, cache):
+    metadata = list((build / 'CMakeFiles').glob('*/CMakeCXXCompiler.cmake'))
+    require(len(metadata) == 1, 'missing/ambiguous actual C++ compiler metadata')
+    text = metadata[0].read_text()
+    values = {}
+    for name in ['CMAKE_CXX_COMPILER_ID', 'CMAKE_CXX_COMPILER_VERSION']:
+        matches = re.findall(r'set\(' + name + r' "([^"\n]+)"\)', text)
+        require(len(matches) == 1, 'missing actual compiler field: ' + name)
+        values[name] = matches[0]
+    compiler = Path(cache['CMAKE_CXX_COMPILER']).resolve(strict=True)
+    probe = subprocess.run([str(compiler)] + ([] if sys.platform == 'win32' else ['--version']),
+                           capture_output=True, text=True, timeout=30)
+    require(probe.returncode in ([0, 2] if sys.platform == 'win32' else [0]),
+            'actual C++ compiler identity probe failed')
+    version = probe.stdout + probe.stderr
+    vendor = {'GNU': 'Free Software Foundation', 'Clang': 'clang',
+              'AppleClang': 'Apple clang', 'MSVC': 'Microsoft'}
+    identity = values['CMAKE_CXX_COMPILER_ID']
+    require(identity in vendor and vendor[identity] in version and
+            '.'.join(values['CMAKE_CXX_COMPILER_VERSION'].split('.')[:2]) in version,
+            'actual compiler probe disagrees with configured compiler identity/version')
+    (build / 'skinning-acceptance/cpu-compiler.cmake').write_bytes(metadata[0].read_bytes())
+    return dict(id=identity, version=values['CMAKE_CXX_COMPILER_VERSION'],
+                driver=compiler.name, driver_sha256=digest(compiler),
+                metadata_sha256=digest(metadata[0]), probe_exit=probe.returncode,
+                probe=version.strip())
+
+
 def run(args):
     clean_source(args.source_sha)
     recipe_path = ROOT / 'Tools/Hardening/GpuSkinningAcceptance.json'
-    recipe = json.loads(recipe_path.read_text())['profiles'][args.role]
+    complete_recipe = json.loads(recipe_path.read_text())
+    recipe = complete_recipe['profiles'][args.role]
     build = args.build.resolve(strict=True)
     cache = {}
     for line in (build / 'CMakeCache.txt').read_text().splitlines():
@@ -149,6 +178,27 @@ def run(args):
         lines = [line for line in (case.findtext('system-out') or '').splitlines() if line.startswith(prefix + ' ')]
         require(len(lines) == 1, 'missing owned retirement proof: ' + name)
         return {k:int(v) for k,v in (field.split('=',1) for field in lines[0].split()[1:])}
+    cpu_recipe = complete_recipe['cpu_animation_runtime']
+    cpu_proofs = {}
+    binaries = {}
+    for name, specification in cpu_recipe['proofs'].items():
+        actual = proof(name, specification['prefix'])
+        require(actual == specification['expected'], 'incomplete CPU animation runtime proof: ' + name)
+        cpu_proofs[name] = actual
+        if not name.endswith('_process'):
+            command = next(test['command'] for test in registry['tests'] if test['name'] == name)
+            binary = Path(command[0]).resolve(strict=True)
+            binaries[name] = dict(name=binary.name, sha256=digest(binary))
+    require(len(cpu_proofs) == 24 and len(binaries) == 12, 'incomplete CPU animation runtime registry')
+    cpu_animation_runtime = dict(proofs=cpu_proofs, binaries=binaries,
+        native_cpu_executed=True, character_cpu_executed=True,
+        allocation_faults_accepted=False, physical_accepted=False, full_m8_accepted=False,
+        features={name:cache[name] for name in ['NEXORA_ENABLE_ANIMATION_V2',
+            'NEXORA_ENABLE_ANIMATION_RUNTIME_BRIDGE', 'NEXORA_ENABLE_GAMEPLAY_SIMULATION',
+            'NEXORA_ENABLE_MOTION_MATCHING_RUNTIME_BRIDGE']},
+        compiler=cpu_compiler_identity(build, cache),
+        source_sha256={path:digest(ROOT / path) for path in cpu_recipe['source_files']})
+    (output / 'cpu-animation-registry.json').write_text(json.dumps(registry, indent=2) + '\n')
     additive_packet=proof('gpu_skinning.additive_packet','GPU_ADDITIVE_PACKET')
     require(additive_packet == {'reference':1,'mask256':1,'ownership':1,'canonical':1,'bounds':1,'validation_refuses':1}, 'incomplete additive packet proof')
     additive_native=additive_owned=None
@@ -297,6 +347,7 @@ def run(args):
                'metal_gpu_executed': False, 'metal_shader_compiled_offline': args.role == 'metal-compile',
                'metal_sdk_version': metal_sdk_version, 'physical_performance_accepted': False, 'full_v2_accepted': False,
                'native': native, 'sdk': sdk, 'shader_artifacts': shaders,
+               'cpu_animation_runtime': cpu_animation_runtime,
                'motion_feature_observer': {'model':observer_model,'limits':observer_limits,'character':None,'native_cpu_executed':True,'character_cpu_executed':False,'physical_accepted':False,'full_m8_accepted':False,
                    'source_sha256': {path:digest(ROOT/path) for path in ['Engine/MotionMatching/include/Nexora/MotionMatching/MotionFeatureBaker.h', 'Engine/MotionMatching/src/MotionFeatureBaker.cpp', 'Engine/MotionMatching/include/Nexora/MotionMatching/MotionMatching.h', 'Engine/MotionMatching/src/MotionMatching.cpp', 'Engine/MotionMatching/CMakeLists.txt', 'Engine/Animation/include/Nexora/Animation/CharacterPoseRuntime.h', 'Engine/Animation/src/CharacterPoseRuntime.cpp', 'Engine/Animation/include/Nexora/Animation/Pose.h', 'Engine/Animation/src/Pose.cpp', 'Engine/Animation/include/Nexora/Animation/RootTranslationTrack.h', 'Engine/Animation/src/RootTranslationTrack.cpp', 'Engine/PoseSearch/include/Nexora/PoseSearch/PoseSearch.h', 'Engine/PoseSearch/src/PoseSearch.cpp', 'Engine/PoseSearch/CMakeLists.txt', 'Engine/MotionMatchingIntegration/include/Nexora/MotionMatchingIntegration/CharacterRuntime.h', 'Engine/MotionMatchingIntegration/src/CharacterRuntime.cpp', 'Engine/MotionMatchingIntegration/CMakeLists.txt', 'Tests/MotionMatching/MotionFeatureBakerTests.cpp', 'Tests/MotionMatching/MotionFeatureCharacterTests.cpp', 'Tests/MotionMatching/CMakeLists.txt', 'Tools/Build/VerifyMotionMatchingProfiles.py', 'Tools/Build/VerifyMotionMatchingIntegrationProfiles.py', 'Tools/Hardening/RunCloudAcceptance.py', 'Tools/Hardening/CloudAcceptance.json', 'Config/Modules/modules.json', 'Tools/Hardening/RunGpuSkinningAcceptance.py', 'Tools/Hardening/GpuSkinningAcceptance.json', '.github/workflows/gpu-skinning.yml', 'Tests/MotionMatching/MotionFeaturePacketTests.cpp', 'Tools/Build/VerifyMotionFeaturePacket.py', 'Tests/MotionMatching/MotionFeatureObserverTests.cpp']}},
                 'motion_feature_packet': {'model':packet_model,'limits':packet_limits,'process':packet_process,'character':None,'native_cpu_executed':True,'character_cpu_executed':False,'physical_accepted':False,'full_m8_accepted':False,

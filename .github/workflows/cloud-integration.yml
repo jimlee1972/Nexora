@@ -7,7 +7,7 @@ on:
         type: boolean
         default: false
       gpu_skinning:
-        description: Also run native GPU skinning and offline Metal reference acceptance
+        description: Also run native GPU, offline Metal and monolithic CPU animation fault acceptance
         type: boolean
         default: false
       native_2d_diagnostics:
@@ -214,3 +214,7 @@ jobs:
   native-network:
     if: github.event_name == 'workflow_dispatch' && inputs.native_network && !inputs.native_2d_diagnostics
     uses: ./.github/workflows/native-network.yml
+
+  cpu-animation-faults:
+    if: github.event_name == 'workflow_dispatch' && inputs.gpu_skinning && !inputs.native_2d_diagnostics
+    uses: ./.github/workflows/cpu-animation-faults.yml

@@ -2,6 +2,7 @@
 #include "Nexora/Animation/AdditivePose.h"
 #include "Nexora/Animation/CharacterPoseRuntime.h"
 #include "Nexora/Animation/ClipEvents.h"
+#include "Nexora/Animation/RootRotationTrack.h"
 #include "Nexora/Animation/RootTranslationTrack.h"
 #include "Nexora/Animation/SyncGroup.h"
 #include "Nexora/AnimationIntegration/Api.h"
@@ -13,6 +14,11 @@
 
 namespace nexora::animation::integration {
 enum class AuthoredRootSource : std::uint8_t { SeparateTrack, CompressedPoseTranslation };
+enum class AuthoredRootRotationSource : std::uint8_t {
+  None,
+  SeparateTrack,
+  CompressedPoseRotation
+};
 struct AuthoredCharacterClip final {
   std::uint64_t id{};
   double duration{};
@@ -25,6 +31,10 @@ struct AuthoredCharacterClip final {
   AuthoredRootSource root_source{AuthoredRootSource::SeparateTrack};
   // Optional looping entry markers, copied at Bind. Empty layouts use normalized fallback.
   std::vector<SyncMarker> sync_markers{};
+  // None requires no track; SeparateTrack requires an exact-duration owned track.
+  // CompressedPoseRotation requires no input track and derives joint-zero keys at Bind.
+  std::optional<RootRotationTrack> root_rotation{};
+  AuthoredRootRotationSource rotation_source{AuthoredRootRotationSource::None};
 };
 enum class AuthoredClipSync : std::uint8_t { None, NormalizedPhase, MarkersOrPhase };
 struct AuthoredClipCommand final {
@@ -79,6 +89,8 @@ struct AuthoredCharacterFrame final {
   std::vector<AuthoredLayerFrame> layers;
   // Only an accepted explicitly synchronized entry emits this owning diagnostic.
   std::optional<AuthoredSyncEntry> synchronization{};
+  // Local-right interval rotation already applied by TickOriented; identity on legacy/hold/zero.
+  math::Quaternion root_rotation{};
 };
 
 // Explicit gameplay-selected CPU clip owner. Caller-thread only; actor/physics stay host-owned.
@@ -114,12 +126,26 @@ public:
        const runtime::CharacterController &controller, bool ground_ready = true,
        runtime::SimulationVector external_velocity = {},
        std::span<const AuthoredLayerCommand> layers = {});
+  // Explicit rotation authority; strips local root rotation to identity before visual history.
+  // Host orientation must be unit. Translation still uses explicit yaw, independently of rotation.
+  // Playback style cannot change after bootstrap without Seek/Reset/Bind and a new zero sample.
+  [[nodiscard]] std::optional<AuthoredCharacterFrame>
+  TickOriented(runtime::CharacterState &state, math::Quaternion &world_orientation,
+               const AuthoredClipCommand &command, std::uint64_t tick, double seconds, double yaw,
+               const runtime::PhysicsWorld &physics, const runtime::CharacterController &controller,
+               bool ground_ready = true, runtime::SimulationVector external_velocity = {},
+               std::span<const AuthoredLayerCommand> layers = {});
   [[nodiscard]] std::uint64_t Generation() const noexcept;
   [[nodiscard]] std::optional<std::uint64_t> CurrentClip() const noexcept;
   [[nodiscard]] double CurrentTime() const noexcept;
   [[nodiscard]] std::optional<std::uint64_t> LastTick() const noexcept;
 
 private:
+  [[nodiscard]] std::optional<AuthoredCharacterFrame>
+  TickImpl(runtime::CharacterState &, math::Quaternion *, const AuthoredClipCommand &,
+           std::uint64_t tick, double seconds, double yaw, const runtime::PhysicsWorld &,
+           const runtime::CharacterController &, bool ground_ready,
+           runtime::SimulationVector external_velocity, std::span<const AuthoredLayerCommand>);
   struct Implementation;
   std::unique_ptr<Implementation> implementation_;
 };

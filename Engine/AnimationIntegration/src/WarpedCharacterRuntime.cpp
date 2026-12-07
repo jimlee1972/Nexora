@@ -164,8 +164,8 @@ static_assert(std::is_nothrow_move_assignable_v<RootRotationWarp>);
 static_assert(std::is_nothrow_copy_assignable_v<math::Quaternion>);
 static_assert(std::is_nothrow_move_constructible_v<WarpedCharacterFrame>);
 static_assert(std::is_nothrow_move_constructible_v<OrientedCharacterFrame>);
-static_assert(std::is_nothrow_constructible_v<std::optional<OrientedCharacterFrame>,
-                                              OrientedCharacterFrame &&>);
+static_assert(std::is_nothrow_move_assignable_v<WarpedCharacterFrame>);
+static_assert(std::is_nothrow_move_constructible_v<std::optional<OrientedCharacterFrame>>);
 } // namespace
 OrientedCharacterRuntime::OrientedCharacterRuntime(OrientedCharacterRuntime &&other) noexcept
     : owner_(std::move(other.owner_)), rotation_(std::move(other.rotation_)),
@@ -224,6 +224,31 @@ bool OrientedCharacterRuntime::RetargetRotation(math::Quaternion orientation,
                                                 math::Quaternion target) noexcept {
   return OrientedUnit(orientation, true) && rotation_.Retarget(Time(), orientation, target);
 }
+bool OrientedCharacterRuntime::RetargetRotationContinuous(math::Quaternion orientation,
+                                                          math::Quaternion target) noexcept {
+  return OrientedUnit(orientation, true) &&
+         rotation_.RetargetContinuous(Time(), orientation, target);
+}
+bool OrientedCharacterRuntime::RetargetTransform(const runtime::CharacterState &state,
+                                                 math::Quaternion orientation,
+                                                 runtime::SimulationVector position,
+                                                 math::Quaternion rotation) {
+  const double seconds = Time();
+  if (!Finite(state.position) || !Finite(position) || !OrientedUnit(orientation, true) ||
+      !OrientedUnit(rotation) || seconds < rotation_.WindowBegin() ||
+      seconds >= rotation_.WindowEnd() || !rotation_.Delta(seconds, seconds))
+    return false;
+  auto staged = rotation_; // Copy only bounded rotation source data, not the pose/motor owner.
+  if (!staged.RetargetContinuous(seconds, orientation, rotation))
+    return false;
+  // Existing translation rebase is the LAST fallible gate and preserves its old binding on
+  // refusal/exception. After its success the statically no-throw rotation move completes
+  // publication.
+  if (!owner_.Retarget(state, position))
+    return false;
+  rotation_ = std::move(staged);
+  return true;
+}
 bool OrientedCharacterRuntime::BeginTransition(std::span<const JointPose> target,
                                                std::span<const JointPose> previous_target,
                                                double duration) {
@@ -267,13 +292,17 @@ OrientedCharacterRuntime::Tick(runtime::CharacterState &state, math::Quaternion 
   auto stripped = OrientedTargets(target, root_reference_);
   if (!stripped)
     return std::nullopt;
+  // Value construction need not be declared noexcept by the standard library. Prepare the
+  // optional before the actor gate; afterward only nothrow assignment/optional moves remain.
+  std::optional<OrientedCharacterFrame> output{
+      OrientedCharacterFrame{{}, output_orientation, *delta}};
   auto frame = owner_.Tick(state, *stripped, seconds, physics, controller, tick, ground_ready,
                            external_velocity);
   if (!frame)
     return std::nullopt;
   // Last fallible gate has returned. No math/refusal/allocation remains after actor publication.
-  OrientedCharacterFrame output{std::move(*frame), output_orientation, *delta};
+  output->character = std::move(*frame);
   orientation = output_orientation;
-  return std::optional<OrientedCharacterFrame>{std::move(output)};
+  return output;
 }
 } // namespace nexora::animation::integration

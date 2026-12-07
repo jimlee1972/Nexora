@@ -2603,3 +2603,556 @@ velocity is not preserved. Host owns actual-orientation correspondence/anchors/c
 external serialization; translation/rotation retarget and World publication are separate transactions.
 Y-up capsule unchanged. Angular velocity continuity/SE3/angular physics/production graph-cook/GPU/
 nonLinux/physical/production/full V2-M8 and parent remain open.
+
+
+## Correction angular velocity across rotation retargets
+
+RootRotationWarp::RetargetContinuous explicitly preserves the correction BODY angular velocity at
+the accepted clip clock, retaining the source and original deadline. RootRotationWarp::Retarget
+continues providing its existing C0 reset policy; Bind and C0 Retarget discard any inherited tangent.
+Zero-tangent samples retain the existing frozen path. Source-only fingerprint/retired MinimumTime/
+clock bounds/owning copies/moved-from refusal remain; C++ consumers rebuild the extended layout.
+
+For normalized remaining time u, the correction log is
+r(u)=axis*angle*u*u*(3-2*u)+tangent*u*(1-u)*(1-u). The endpoint log stays shortest/canonical, while
+the Hermite trajectory may overshoot it. The old correction body derivative is Jr(r)*dr/du, where theta=length(r) and
+Jr(r)*v=v-a*(r cross v)+b*r cross(r cross v), a=(1-cos(theta))/theta^2,
+b=(theta-sin(theta))/theta^3. Stable small-angle series avoid cancellation. New tangent equals the
+remaining/old duration ratio times that derivative: form the ratio first instead of manufacturing
+an overflowing absolute velocity for tiny windows. The old and new correction body velocities
+agree at the rebase; its deadline derivative is zero. Repeated noncommuting target changes require
+the right Jacobian, rather than preserving a log-coordinate derivative.
+
+RetargetContinuous is noexcept/allocation-free, with bounded source sampling and constant scalar
+math, no owning source copy. Validate bound clock at/after latest window begin/before original
+deadline and finite endpoint quaternions norm>1e-12; normalize in double. Prepare endpoint/tangent
+math before scalar publication. Invalid requests retain the entire old binding, including its
+interior samples/tangent/minimum clock. Copies own the tangent; Bind restores the original domain.
+Authored intervals after the deadline remain exact and never replay the target correction.
+
+OrientedCharacterRuntime::RetargetRotationContinuous applies this policy at its accepted Time,
+requiring unit current orientation(norm within1e-5). It changes no actor/orientation, translation,
+tick, clock, pose/motor/inertial history or World. Streaming holds freeze placement/clip time and
+accept the latest target; the clip-clock derivative is retained, no wall-clock catch-up accrues.
+Zero-time updates preserve exact orientation and seek/rebind tick/bootstrap fences remain.
+
+Continuity concerns the requested correction in clip time. Full requested rotation is continuous
+in velocity when the authored source and host anchor are themselves continuous at that clock;
+source-key velocity jumps, pause/resume/teleport and collision policy remain host-owned. No speed,
+acceleration/jerk limit or winding guarantee is added. The Y-up capsule is unchanged; translation
+retarget and explicit World publication remain separate transactions. No automatic target tracker,
+graph/event/cook/GPU/IO/jobs or physical/production/full V2-M8 acceptance is inferred.
+
+[Continuous rotation validation](../../Tests/Runtime/continuous-rotation-validation.md) passed ✅1424 required executions at `0f286770` in
+[manual Action 47655681968](https://github.com/jimlee1972/Nexora/actions/runs/47655681968):1170regular+254focused, zero selected skips/failures/errors.
+Both Linux clients passed3new cases: independent one-sided endpoint angular-rate extrapolation/
+repeated noncommuting axes/right-Jacobian cases/C0 negative control/tiny-angle and halfturn rates;
+2048actual compressed pose/warps/motor-floor/World replays, original deadline/retired clocks/source
+identity/owning clones/hold/latest sameclock/zero-time/no catch-up/root-in-place palettes/scales.
+Limits passed noalloc/noexcept4096keys/millioncycles/huge quaternion norms/smallest window/nonzero
+inherited correction rate in subnormal duration using ratio-first preparation,4096same-clock
+updates/old C0-Bind resets/invalid clock-unit-quaternion midpoint and endpoint binding rollback/
+complete retargeted Tick allocation sweeps/whole actor-orientation-history-clock-tick-tangent retry/
+seek-rebind-bootstrap fences.1024compiled producer scenarios7168observations matched independent
+3x3Rodrigues/fourth-order numerical matrix BODY derivatives/raw NPS1 root coefficients and child
+TRS: inherited tangents/full interval-world paths/deadline/authored post increments/hold clocks/
+tick IDs/exact zero-time/motor positions/root-in-place/full child CPU palettes/full scaled actual
+World matrices. The reference imports no production Jacobian or quaternion products.
+All old proofs/Animation9Foundation-only sources/bridge3/eight stripping graphs retained; headless
+graph only. Ten ZIP/source/recipes/jobs/JUnit/logs/SDK/new-retained exact proofs/shared compiler
+identities/416canonical41domain hashes/five source controls verified in [receipt](../../Tests/Hardening/continuous-rotation-native-acceptance-2026-12-06.json).
+No local configure/compiler/codegen/native execution or new SDK/module/dependency/stable C ABI/
+NPS1. C++ consumers rebuild the extended layout. Native continuous-rotation scope Linux clients;
+Windows/macOS focused separate. Correction body angular velocity is continuous in clip time; full
+requested root rate requires authored-smooth source and continuous host anchors. Source key jumps,
+pause/resume/teleports/overshoot/speed-acceleration-jerk/winding/SE3/angular physics/graph-cook/GPU/
+nonLinux/physical/production/full V2-M8 and parent remain open. Host state, Y-up capsule, separate
+translation retarget and explicit World publication retain their existing contracts.
+
+
+## Transactional translation and rotation target updates
+
+OrientedCharacterRuntime::RetargetTransform(actual_state, actual_world_orientation, world_position,
+world_rotation) replaces both remaining targets in one caller-thread transaction. It preserves
+requested translation correction velocity and rotation correction BODY angular velocity through
+the existing Hermite and continuous Lie-Hermite policies. Each warp keeps its original deadline;
+a shared interaction deadline/curve-pose-axis-unit/actual-state correspondence is a host binding
+assertion. The new API adds no implicit SE3 coupling or second rotation of world translation.
+
+Preflight finite actual/target positions, unit current orientation(norm within1e-5), finite target
+quaternion norm>1e-12 and the active rotation clock/minimum/deadline before allocation. Copy only
+the bounded owned rotation warp, prepare its continuous rebase, then call the existing strong
+translation Retarget as the LAST fallible gate. After position publication, a statically no-throw
+rotation move finishes the pair. Do not clone the whole pose/motor owner or add a per-Tick source
+copy. This is serialized caller-thread all-or-nothing publication, not concurrent atomic memory.
+
+RetargetTransform may allocate bounded rotation and translation source copies; it is not noexcept.
+Allocation exceptions propagate before publication. Later translation-domain/finite-float endpoint
+refusals may follow allocation. Every refusal/exception retains both bindings, tangents, minimum
+clocks, accepted tick and pose/motor/inertial history. Retry may use the same clock/tick. Early
+scalar/rotation-clock refusals do not allocate. Actual CharacterState/current orientation are
+borrowed only for the call and never mutated or stored. World publication remains a separate host
+transaction. Existing individual component APIs and class layouts remain unchanged.
+
+StreamingPending freezes pose/time/placement, clears velocity and permits replacing the latest
+target pair at that frozen clip clock; no wall-time catch-up or queued correction accrues. Zero
+time preserves exact placement/orientation. Successful rebase retires earlier Seek clocks; Bind
+restores its supplied domains while retaining accepted tick identity/zero-time bootstrap policy.
+Collision still resolves translation and can prevent reaching its target; accepted rotation keeps
+its own clock. Neither deadline extends, and no collision error is replayed or teleported away.
+The Y-up capsule, source-key jumps, requested-vs-actual velocity policy, overshoot/speed/acceleration/
+jerk/winding and external synchronization remain host-owned. No angular physics/SE3, automatic
+tracking/graph/event/cook/GPU/IO/jobs or full V2-M8 acceptance is implied.
+
+[Transform retarget validation](../../Tests/Runtime/transform-retarget-validation.md) passed ✅1430 required executions at `af189155` in
+[manual Action 47659387307](https://github.com/jimlee1972/Nexora/actions/runs/47659387307):1176regular+254focused, zero selected skips/failures/errors.
+Both Linux clients passed3new cases:2048actual compressed character/motor/World replays;
+whole-pair publication/no immediate movement/original deadlines/hold/latest-pair/zero-time/
+no catch-up/retired seeks/owning clones/root-in-place/full palettes/scales/exact authored post.
+Real wall preserves collision authority independently of orientation. Limits passed early
+finite-unit-rotation-clock guards, late position overflow/expiry after rotation preparation,
+independent component deadlines, complete two-source allocation sweeps/whole old binding and
+tangent rollback/same-clock retry, full Tick allocation retry/history-clock-tick/bootstrap fences.
+1024compiled producer scenarios7168observations matched independent double-vector Hermite and
+fourth-order matrix BODY-derivative Lie-Hermite references/raw NPS1/full CPU palettes/consumed
+motion/full scaled actual World matrices. All old proofs/Animation9Foundation-only sources/
+bridge3/eight stripping graphs retained; headless graph only. Ten ZIP/source/recipes/jobs/JUnit/
+logs/SDK/new-retained exact proofs/shared compiler identities/418canonical43domain hashes/five
+source controls verified in [receipt](../../Tests/Hardening/transform-retarget-native-acceptance-2026-12-06.json). No local configure/compiler/codegen/native
+execution or SDK/module/dependency/stable C ABI/NPS1/layout change. The setter may allocate
+bounded source copies: rotation is staged, existing strong translation retarget is the last
+fallible gate, then rotation publishes by no-throw move. Caller-thread transaction requires
+external serialization; it is not concurrent atomic memory. Each component retains its own
+deadline and requested correction velocity; a common deadline is a host binding assertion.
+Actual state/orientation remain host-owned, World publication separate. SE3/angular physics/
+graph-cook/GPU/nonLinux/physical/production/full V2-M8 and parent remain open.
+
+
+## Authored clip rotation authority
+
+AuthoredCharacterClip optionally selects AuthoredRootRotationSource::None (default, no track),
+SeparateTrack (required exact-duration RootRotationTrack), or CompressedPoseRotation (no input
+track, derive joint-zero keys during Bind). Invalid enum/source combinations, mismatched duration
+or more than4096 compressed frames refuse the whole binding. Separate tracks retain the existing
+2..4096-key bound. Catalog rotation sources are owned and immutable/shared by Clone; original
+clips may be destroyed. Existing aggregate sample/event limits remain. Source/pose/rig/units and
+trajectory correspondence remain host authoring assertions, not an inferred asset-cook format.
+
+Explicit TickOriented borrows the actual host unit world quaternion (norm within1e-5), consumes
+the selected incoming interval's local-right RootRotationTrack delta once and returns root_rotation
+as already-consumed diagnostic. Switch/restart/marker entry uses the incoming accepted start;
+outgoing rotations do not crossfade into gameplay authority. Loops compose complete source cycles,
+nonloops clamp and apply their endpoint once. Visual root rotation is validated then locked to
+identity before pose sampling/history/inertial transition targets, including previous target
+samples and additive output. Child TRS and full CPU palettes retain existing visual correction.
+
+Translation still uses the explicit caller-supplied Y-up yaw and actual StandardCharacterMotor/
+controller with external velocity. The world quaternion never implicitly changes translation yaw
+or rotates the translation twice. Collision can limit position while orientation progresses; no
+SE3/angular physics or automatic tracking is inferred. The host publishes actual World position/
+orientation separately and preserves its scale. Actor and orientation are borrowed only for Tick;
+there is no stored reference, callback, job, I/O, wait, GPU or reverse module dependency.
+
+Legacy Tick keeps its public signature and default no-rotation behavior. It refuses a selected
+rotation-enabled clip so rotation authority cannot silently disappear. A ready zero-time bootstrap
+fixes legacy/oriented playback style until Seek/Reset/Bind; mixing entries refuses without consuming
+the tick. These operations retain accepted tick identity and require a fresh ready zero sample.
+Oriented playback with None produces no gameplay rotation but still strips visual root rotation.
+Zero-time and held updates preserve host quaternion bits and return identity rotation. Holds keep
+old selection/pose/clock, empty root/events and clear motor velocity; requested switches are only
+validated, never queued. Resume consumes its new interval with no wall-time catch-up.
+
+Tick stages mutable owner, actor, orientation, events, palettes/layers and retained visible output
+before publication. Invalid source/clock/quota/TRS/palette/motor math or allocation exceptions keep
+the complete prior owner, correction/history, actor/quaternion and tick. Same-tick retry is valid.
+The existing synchronous path may allocate; no realtime/noalloc claim. Caller serialization remains
+required. New C++ clip/frame fields require consumers to rebuild; stable C ABI/NPS1/module graph,
+Foundation-only Animation math, bridge3 sources/eight stripping graphs remain unchanged.
+
+[Authored rotation validation](../../Tests/Runtime/authored-rotation-validation.md) passed ✅1436 required executions at `9e526538` in
+[manual Action 47662719009](https://github.com/jimlee1972/Nexora/actions/runs/47662719009):1182regular+254focused, zero selected skips/failures/errors.
+Both Linux clients passed3new cases:2048actual compressed/separate source character/motor/World
+replays covering selected incoming interval/loop composition/nonloop endpoint once/interruption/
+clones/hold/zero/no catch-up/root stripping/marker entry/additive/collision/scales/seek fences.
+Limits passed source admission/4096frame boundary/unit preflight/style epoch/bootstrap, complete
+Bind and transition Tick allocation sweeps/whole-state history-event-orientation rollback/same-tick
+retry, event quota/motor overflow/reset-rebind fences/moves.1024compiled producer scenarios9216
+observations matched independent matrix interpolation/integer powers with nonidentity clip origin,
+raw NPS1 root-child TRS/separate noncommuting source/selected switch-restart-loop-clamp/event interval
+enumeration/explicit yaw translation/actual motor/full CPU palettes/full scaled actual World.
+No production quaternion products imported. All old proofs/Animation9Foundation-only sources/
+bridge3/eight stripping graphs retained; headless graph only. Ten ZIP/source/recipes/jobs/JUnit/
+logs/SDK/new-retained exact proofs/shared compiler identities/420canonical45domain hashes/five
+source controls verified in [receipt](../../Tests/Hardening/authored-rotation-native-acceptance-2026-12-06.json). No local configure/compiler/codegen/native
+execution. Catalog sources are immutable/shared; Tick stages mutable owner/actor/quaternion/events/
+palettes/layers before no-throw publication and may allocate. Actual world orientation is host-owned,
+translation yaw remains explicit and independent, World publication separate. C++ clip/frame
+consumers rebuild; stable C ABI/NPS1/Animation math/module graph unchanged. NonLinux oriented/
+physical/production/automatic graph-cook/GPU/full V2-M8 and parent remain open.
+
+
+## Oriented typed character state playback
+
+AuthoredCharacterStateMachine::TickOriented explicitly borrows the actual host unit world quaternion
+and routes the existing typed state decisions through AuthoredCharacterPlayer::TickOriented. Its
+finite norm must be within1e-5 of one; invalid orientation refuses before allocation or edge
+evaluation. State/transition/residency, cycle count, typed inputs/participating Trigger latches,
+player history, actor and orientation publish only after the complete playback frame succeeds.
+The player receives staged actor/quaternion values, never the host orientation directly. Invalid
+clock/style/source/TRS/quota/motor work or allocation exception preserves the entire previous
+graph/playback/actor/orientation/tick, and a valid retry may use that same unconsumed tick.
+
+The deterministic typed priority/ID rules, exact Int64 comparisons, one transition per ready tick,
+minimum residency/prior completion/normalized exit-cycle checks and marker entry semantics stay
+unchanged. Only Trigger conditions on the successfully chosen edge consume; an eligible losing
+AnyState edge leaves its latch pending. Ready zero-time transitions may commit state/triggers but
+preserve host quaternion bits and consume identity root rotation. Bootstrap evaluates no edges.
+Holds consume their tick, freeze state/residency/cycles/clip/pose/orientation, retain all latches,
+clear motor velocity and return empty root/events; no queued transition or wall-time catch-up.
+
+Selected incoming clips retain the player's owned None/separate/compressed rotation sources,
+local-right interval authority/root stripping, loop/nonloop endpoint policy, marker synchronization,
+additive clocks and visual interruption history. Gameplay rotation does not blend outgoing clips.
+Translation still uses explicit caller-supplied yaw/external velocity and the actual Y-up character
+motor/controller. Collision can block translation while rotation advances. No implicit quaternion-
+to-yaw/SE3/angular-physics or second root application is introduced; returned playback root values
+are already-consumed diagnostics. World transform publication and preserved scale remain explicit
+host work, separate from the graph transaction.
+
+Legacy Tick keeps its signature and default behavior. Player style remains fixed after readyzero
+bootstrap; mixing legacy/oriented entries refuses without graph/trigger/actor mutation. The state
+machine exposes style reset through Reset or newer-generation Bind, retaining accepted tick fences
+and requiring a new readyzero sample. Reset restores authored defaults/initial state and clears
+triggers/history. Clone owns independent mutable graph/player/latch/history snapshots while sharing
+only immutable tables/catalogs; orientation is host-owned, not stored or borrowed beyond the call.
+
+Bind/Clone/Tick remain allocating synchronous caller-thread work with external serialization, no
+jobs/callbacks/I/O/waits/GPU. No new source format/module/dependency/feature option/public data layout/
+stable C ABI change. Animation math, existing player implementation, bridge3 source composition and
+eight stripping graphs stay unchanged; this adds no general graph compiler/serialization/cook.
+
+[Oriented state validation](../../Tests/Runtime/state-rotation-validation.md) passed ✅1442 required executions at `7ac65e5b` in
+[manual Action 47665898177](https://github.com/jimlee1972/Nexora/actions/runs/47665898177):1188regular+254focused, zero selected skips/failures/errors.
+Both Linux clients passed3new cases:2048typed graph versus explicit-player compressed/separate
+source replays with actual motor/World; exact Int64/priority/minimum residency/normalized exit/
+marker entry/participating and losing triggers/AnyState reentry/completion/zero/hold/no catch-up/
+interruption/clones/additive/root stripping/scales/reset fences. Real wall preserves translation
+collision authority independently of orientation. Limits passed unit/unbound noalloc guards,
+complete graph/player marker-transition allocation sweeps/typed-input-latch-history-quaternion-
+actor-state-clock-tick rollback/same-tick retry, late quota/motor refusal/style/reset-rebind fences/
+moves.1024compiled scenarios10240observations matched independent scalar graph predicates/priority/
+residency/normalized exits/marker entry/trigger latches/completion and raw NPS1/matrix interpolation/
+integer-cycle powers/separate noncommuting rotation/event enumeration/explicit-yaw actual motor/
+full CPU palettes/full actual scaled World references. Process uses zero visual blends; native
+explicit-player controls cover active interruptions/additive history. No production quaternion
+products imported. All old proofs/Animation9Foundation-only sources/bridge3/eight stripping graphs
+retained; headless graph only. Ten ZIP/source/recipes/jobs/JUnit/logs/SDK/new-retained exact proofs/
+shared compiler identities/422canonical47domain hashes/five source controls verified in
+[receipt](../../Tests/Hardening/state-rotation-native-acceptance-2026-12-06.json). No local configure/compiler/codegen/native execution. Unit orientation
+preflights before allocation; staged graph/player actor/quaternion publishes only with full success.
+Caller serialization/allocating history copies remain; World publication separate, translation yaw
+explicit. Legacy signature/public data layouts/typed decision-cycle-trigger logic/Animation math/
+Runtime/existing player implementation/module graph/C ABI unchanged. NonLinux oriented-state/
+physical/production/general graph-cook/GPU/full V2-M8 and parent remain open.
+
+
+## Transactional character root World publication
+
+AuthoredCharacterStateMachine::TickWorld explicitly composes oriented graph/player/actual motor
+work with one World root Entity transform write. World/root ID/actual actor and unit world quaternion
+are borrowed only for this call; no mapping or World vector pointer is retained. Destination must
+exist, have parent0 and satisfy current World TRS validation. Invalid/unbound/zero-missing ID/parented
+destination/corrupt TRS/unit quaternion refuses before allocation. Parented local-to-world or shear
+decomposition is outside this entry; the host owns World/entity/actor association and serialization
+with lifecycle/hierarchy mutation.
+
+The destination transform is copied on the stack before staging. Its exact per-axis scale is
+preserved, including negative/nonuniform values. Supplied actual actor position and world orientation
+are authoritative for publication; prior destination position/orientation need not match them.
+An accepted zero/held sample can therefore synchronize stale visual placement without moving the
+actor or advancing the clip. World normalizes its double quaternion representation by its existing
+policy; zero/hold host quaternion bits remain exact. Scale never implicitly rescales capsule shape,
+root displacement or external velocity. Only the root transform changes; child local TRS/components,
+hierarchy and siblings stay untouched, while descendant world matrices inherit exact affine motion.
+
+TickWorld reuses the existing one graph/player mutable staging path, without another graph Clone
+or any World copy. Owning pose/events/layers/output and next graph residency/cycles/trigger states
+prepare first. Existing strong World::SetTransforms is the LAST fallible gate; after it succeeds,
+only statically no-throw graph/actor/orientation publication and owning frame return remain. World
+false/exception retains the whole previous graph, typed inputs/latches, history/clock/tick, actor,
+orientation and World. Same-tick retry is valid. Scene Unloading can refuse at that final gate even
+after complete playback preparation. Such refusal does not consume a hold tick, clear host velocity,
+spend triggers or advance graph state; external lifecycle changes already requested by the host are
+not undone. Unloaded/missing destinations refuse at preflight.
+
+Actual collision-resolved position, including accepted external velocity, is published. Requested
+root motion/error is never teleported, replayed or applied again. Translation yaw remains explicit,
+orientation local-right root authority/stripping stays with the existing player. Returned root/event
+packets are owning outputs of already-applied motion; event callbacks remain host-dispatched only
+after accepting the returned frame. This adds no SE3/angular physics, automatic yaw/scale conversion,
+callbacks/jobs/I/O/GPU, general graph compiler/cook or new source/scene wire format.
+
+Legacy Tick/TickOriented retain their signatures and separate-publication contracts. TickWorld and
+TickOriented share the existing oriented playback style; legacy/oriented style changes still need
+Reset/newer Bind and a fresh readyzero bootstrap, retaining accepted tick fences. Clone shares only
+immutable tables/catalogs and owns independent mutable graph/player/history; it can publish to an
+independent host-supplied World. Caller serialization is required across graph/actor/quaternion and
+World; this is not concurrent atomic memory. The allocating O(graph+joints+scene entities) reference
+does not claim noalloc/realtime execution. Runtime/World writer/player/Animation math/public data
+layouts/stable C ABI/modules/bridge3 sources/eight stripping graphs are unchanged.
+
+[Character World validation](../../Tests/Runtime/state-world-validation.md) passed ✅1448 required executions at `9a646464` in
+[manual Action 47670622378](https://github.com/jimlee1972/Nexora/actions/runs/47670622378):1194regular+254focused, zero selected skips/failures/errors.
+Both Linux clients passed3new cases:2048graph versus explicit-publication actual motor/Play World
+replays; root/child exact affine/sibling metadata/full scene snapshots/mirrored nonuniform scale/
+stale initial visual placement/marker-layer-clone-hold-zero/interruption/AnyState/reset fences.
+Real wall/external velocity publish actual resolved actor position without scaling or replaying
+requested motion. Limits passed unit/ID/parent/TRS/unbound/unloaded noalloc guards, exhaustive
+transition allocation sweeps/whole Scene-graph-latch-actor-quaternion-history-clock-tick rollback/
+same-tick retry. Counted control TickOriented allocations witness at least3failures at the final
+World gate after full graph preparation. Late Unloading retains old publication; an explicit live
+destination retries that same tick. Quota/motor/style/reset-rebind/shared-oriented-style guards pass.
+1024compiled scenarios10240observations match independent scalar graph/trigger/residency/raw NPS1/
+matrix interpolation-cycle/event/explicit-yaw actual motor/full CPU palettes/full root World/child
+local TRS/exact descendant affine including mirrored nonuniform shear/sibling TRS-components/active
+lifecycle references. Producer uses TickWorld only, no separate publisher. Process zero visual
+blends; native controls cover active interruption/additive history. No production quaternion
+products imported. All old proofs/Animation9Foundation-only sources/bridge3/eight stripping graphs
+retained; headless graph only. Ten ZIP/source/recipes/jobs/JUnit/logs/SDK/new-retained exact proofs/
+shared compiler identities/424canonical49domain hashes/five source controls verified in
+[receipt](../../Tests/Hardening/state-world-native-acceptance-2026-12-06.json). No local configure/compiler/codegen/native execution. Existing one graph/
+player staging and strong World writer suffice; no extra graph Clone/World copy/stored World borrow.
+Root-only caller-thread transaction needs external serialization and host identity association;
+World normalizes quaternion representation while zero/hold host bits and exact scene scale survive.
+Legacy signatures/public layouts/typed core/Runtime writer/player/Animation math/module graph/C ABI
+unchanged. Nonroot/nonLinux adapter/physical/production/general graph-cook/GPU/full V2-M8 and parent
+remain open.
+
+
+## Hosted CPU animation Runtime acceptance
+
+The existing manually initiated [focused Action](../../.github/workflows/gpu-skinning.yml)
+now explicitly enables Gameplay Simulation and AnimationIntegration in its Linux/Windows/macOS
+Modular/Monolithic profiles. Nine existing native producers run18model/process cases for root
+rotation, rotation warp, oriented character ownership, C0/C1 rotation retarget, paired transform
+retarget, authored/state oriented playback and transactional root World publication. Each process
+uses independent scalar graph/raw NPS1/matrix/motor/palette/World references. Model controls cover
+active interruption/additive history, streaming holds, zero transitions, actual collision and
+publication ownership; process scenarios retain their documented visual-blend limits.
+
+[CPU platform validation](../../Tests/Runtime/cpu-platform-validation.md) passed ✅1556 required
+executions at `e309b5ed` in [manual Action 47676011714](https://github.com/jimlee1972/Nexora/actions/runs/47676011714):1194regular+362focused,
+zero selected skips/failures/errors. All six Linux/Windows/macOS Modular/Monolithic focused profiles
+passed18new CPU model/independent-process cases(108additionalexecutions), alongside every earlier
+native software GPU/offline Apple Metal gate. Regular Linux limit/allocation sweeps/whole graph-
+Scene rollback/same-tick retry and eight stripping graphs remain accepted. Exact18CPU proof maps,
+71domain/432canonical source hashes, native registry, actual C++ compiler metadata/probe/driver
+identity, nine producer identities and all ten ZIP/source/recipes/jobs/JUnit/logs/SDK/new-retained
+proofs/shared compiler evidence independently verified in [receipt](../../Tests/Hardening/cpu-platform-native-acceptance-2026-12-06.json). Compiler/producer
+hashes are measured runner identities, not a fully pinned or independently rebuilt toolchain.
+Three diagnostic runs47673899966/47674789640/47675445744 are retained; final corrected-head
+acceptance passed. Portability
+prepares owning optional results before final actor/World gates, then only statically nothrow
+optional moves/frame assignment; no extra graph Clone/World copy or changed public layouts/APIs.
+Four unchanged state-machine constexpr limits use individual MSVC-safe declarations.
+Exact existing PR988 GameplayAudio declaration split is attributed; its original claim stays open.
+Two unchanged asset-key hash bodies move to always-built Runtime source, allowing the actual
+Windows DLL to link with Asset Pipeline OFF; no optional asset implementation/resource I/O enabled.
+No local configure/compiler/codegen/native execution. NonLinux allocation-fault interception,
+physical performance, production graph/cook/catalogs, nonroot World publication, GPU authority/
+full V2-M8 and broad parent remain open.
+
+
+## Monolithic CPU allocation fault acceptance
+
+The [manual CPU fault reference](../../.github/workflows/cpu-animation-faults.yml) statically links
+the existing nine producers with Animation/AnimationIntegration/Runtime on Linux, Windows and
+macOS. Its9existing limit cases require actual bad_alloc handling and full actor/orientation/
+graph/trigger/history/World rollback plus same-tick retry. StateWorld independently counts positive
+control TickOriented allocations and requires at least3final World-stage allocation failures after
+full graph preparation; global-new injection must actually reach the statically linked engines.
+Root ownership, size/quota/clock/unit/style/seek-rebind/late lifecycle refusals remain unchanged.
+
+[Monolithic fault validation](../../Tests/Runtime/cpu-fault-validation.md) passed ✅1583 required
+executions at `810bde0f` in [manual Action 47678759290](https://github.com/jimlee1972/Nexora/actions/runs/47678759290):1194regular+362focused+27faults,
+zero selected skips/failures/errors. Three Linux/Windows/macOS Monolithic CPU profiles passed all9
+existing allocation/limit suites each, preserving actor/q/graph/triggers/history/whole Scene/tick
+on refusal or bad_alloc and retrying the same tick. StateWorld counts positive control allocations
+and requires at least3late final-World allocation failures after full graph preparation. Root
+source/bind/copy/extraction, oriented owner/motor/matrix, C0-C1 and paired transform retarget,
+authored catalogs/style/quota/seek, typed graph marker/latches and late Unloading remain covered.
+All previous ten jobs1556cases/stripping/CPU models-processes/actual software GPU/offline Apple
+Metal/SDK/compiler/proof gates retained. Thirteen ZIP/source/recipes/jobs/JUnit/logs/new-retained
+exact proofs/435canonical75domain hashes/five source controls independently verified in
+[receipt](../../Tests/Hardening/cpu-fault-native-acceptance-2026-12-06.json). Actual Monolithic/cache/host/asset stripping, nine producer identities,
+real C++ compiler probe/raw metadata/driver identity and no-skip registries match. Measured tool
+identities are not a fully pinned or independently rebuilt toolchain. No Engine/native fixture/
+API/layout/math/module/dependency/warning/oracle changes, no local configure/compiler/native
+execution. Scope is ordinary C++ global-new paths in these Monolithic profiles. NonLinux Modular
+DLL/dylib interception, arbitrary malloc/aligned/system allocations, physical/production/general
+animation graph-cook-GPU/full V2-M8 and broad parent remain open.
+
+
+## Transactional Motion Matching World publication
+
+The [MotionMatching World integration](../../Tests/MotionMatching/matched-world-validation.md)
+adds `MotionMatchingCharacterRuntime::TickWorld` to the existing optional Runtime bridge. It uses
+oriented playback and an explicitly supplied World/root entity, actor, unit host quaternion and query.
+The destination must exist, be parentless and have valid TRS. Preflight copies its transform without
+retaining any entity/vector borrow. Actor position after actual collision and the accepted host
+orientation replace only root position/rotation; destination scale, hierarchy, child local TRS,
+sibling components and scene lifecycle are preserved. World keeps its existing normalized quaternion
+representation; zero/hold/clamped-endpoint host quaternion bits remain untouched.
+
+The same one playback clone, output/visible snapshots and motor staging are reused. Both ready and
+streaming-hold paths prepare all fallible output work before existing `World::SetTransforms`, the last
+fallible gate. Only no-throw owner/actor/q/tick publication and prepared optional return follow. World
+lifecycle refusal or allocation failure preserves World plus owner/actor/q/history/clock/tick, allowing
+the same tick to retry against an explicitly supplied live destination. Holds ignore the query and
+freeze playback; a failed held World write must also preserve the old actor velocity/tick.
+
+The host serializes owner/actor/World/physics access and owns their association and lifetimes. This is
+a synchronous caller-thread transaction, not memory-atomic publication, physical angular collision,
+SE(3) coupling or automatic yaw/navigation. Only parentless roots are supported; children use the
+existing exact World affine resolution, including shear. No World clone, second root authority,
+callback, job, persistent World pointer or GPU work is introduced. Public layouts, stable C ABI,
+NPS1/NXMF1/source stamps, pure selection/math, module dependencies and root CMake remain unchanged.
+The additive C++ entry point requires linking a matching rebuilt bridge.
+
+Native cloud validation passed ✅ at `666e602a` in [manual Action 47687285152](https://github.com/jimlee1972/Nexora/actions/runs/47687285152): 1,625 required executions (1,206 regular + 386 focused + 33 Monolithic faults), 13 successful selected jobs, zero selected skips/failures/errors. Thirteen source-bound ZIPs, all new/retained exact proofs, recipes, JUnit/registries/logs, SDK/compiler identities and 439 canonical hashes (93 World-publication inputs) were independently verified. See the [source-bound receipt](../../Tests/Hardening/matched-world-native-acceptance-2026-12-06.json). Existing selected-rotation acceptance
+at `0cb5e90c` remains scoped to that source; its manual World fixture was not this transactional method.
+Observed oriented feedback, non-root publication, physical/quality/performance/GPU matching and full
+M8/GFX/parent remain open. Physical acceptance continues to be skipped by user instruction.
+
+
+## Root-neutral observed Motion Matching
+
+The [oriented observation contract and validation](../../Tests/MotionMatching/oriented-observation-validation.md)
+adds default-false `MotionFeatureLayout::strip_root_rotation`. The baker and observer evaluate the
+same hierarchical joint positions/velocities with only a validated root quaternion replaced by
+identity. Root translation/scale, other joints, selected-joint ordering, finite differences and
+caller-supplied model-space trajectory horizons retain their existing validation/meaning. Raw root
+quaternions must be finite with norm above1e-12 before neutralization; invalid input is never hidden.
+The existing two full rig endpoint evaluations per baked record and work quotas remain.
+
+Default authored-root tables still encode exact legacy NXMF v1/flags0 bytes. Neutral tables explicitly
+encode NXMF v2/flags1 using the same64-byte header and bounded payload equation. Load requires exactly
+one of those pairs; unknown versions/flags, legacy reserved1, mutated v2/flags0, CRC/size/layout/source
+errors refuse transactionally. Old readers safely refuse v2. Numeric PoseDatabase FNV/schema/sample
+identity remains unchanged and does not authenticate the mode; packet bytes/variant identify layout
+semantics and outer content verification remains responsible for authenticity. NPS1/source-stamp
+algorithms and stable C ABI remain unchanged. The new C++ layout descriptor field requires rebuilding
+C++ consumers even where padding happens to preserve its size.
+
+Observed Bind requires root extraction to equal the baked/loaded layout mode before allocation.
+`TickOriented` and `TickWorld` compose observation of the preceding visible pose over its retained
+interval with actual selected playback/root rotation/motor work. Supplied unit host orientation and
+explicit translation yaw retain independent authority; desired trajectories already use the bound
+neutral model axes. No world-to-query heading conversion, rotation feature column or SE(3) physics
+is inferred. Legacy Tick remains available with authored-root mode; cross-style calls refuse.
+
+The existing two-level observer/character staging is retained. Visible pose/interval and the owning
+optional result finish before the last fallible World.SetTransforms; inner TickWorld is deliberately
+not used because it would publish before outer preparation. Ready or held World/allocation/query/
+quota/motor failure preserves scene/observer/character/actor/q/history/clock/both fences. Holds ignore
+invalid query, freeze observation/visible interval and clear root/events without catch-up. Seed reset,
+newer bind, zero bootstrap, strict ticks, independent Clone and owning output survive source teardown.
+All calls remain synchronous, externally serialized, without callbacks/jobs/I/O/GPU or persistent
+World/entity borrows. Pure selector/Animation math/Runtime writer/module graph/root CMake remain.
+
+Native cloud validation passed ✅ at `fd75c391` in [manual Action 47693449727](https://github.com/jimlee1972/Nexora/actions/runs/47693449727): 1,646 required executions (1,212 regular + 398 focused + 36 Monolithic faults), 13 successful selected jobs, zero selected skips/failures/errors. Thirteen source-bound ZIPs, all new/retained exact proofs, recipes, JUnit/registries/logs, SDK/compiler identities and 441 canonical hashes (95 oriented-observation inputs) independently verified. See the [source-bound receipt](../../Tests/Hardening/oriented-observation-native-acceptance-2026-12-06.json). Previous source123 World acceptance
+and earlier legacy feature acceptance stay scoped to their receipts. Non-root/general production,
+GPU/quality/performance/physical/full M8/GFX and parent remain open; physical acceptance stays skipped.
+
+
+## Transactional NavMesh follower World publication
+
+`NavMeshCharacterFollower::TickWorld(world, root_entity, actor, seconds, physics, controller,
+tick, settings, collision_ready)` adds one parentless World root to the existing surface follower
+transaction. The destination must exist and have a valid TRS before any allocating navigation or
+motor work. It retains destination rotation and scale and writes the collision-resolved feet
+position, including a valid hold. The host owns the actor/entity association, coordinate agreement,
+scene lifetime and serialized access to navigation, actor, owner and World. No entity/World borrow
+is retained; no orientation/yaw/root-motion authority is inferred.
+
+Legacy Tick and TickWorld share the exact corridor/funnel/step/motor decisions. Candidate actor,
+motor, face cursor, accepted tick and owning optional frame prepare before the existing strong
+World.SetTransforms call, the last fallible gate. Refusal or allocation exception keeps the entire
+scene, actor (including old velocity), motor, corridor cursor and tick unchanged; the same tick can
+be retried. Successful publication is followed only by nonthrowing assignments/return. This applies
+to Idle, NeedsPath, Arrived, Paused, WaitingForCollision and Blocked as well as normal following.
+Holds retain existing velocity/streaming rules and do not accumulate skipped motion. Destination
+rotation/nonuniform or mirrored scale, children, unrelated siblings and components keep the existing
+World transform contract, including full inherited affine matrices.
+
+This is synchronous caller-thread work with the existing bounded navigation allocations plus one
+ordinary World publication. No World clone, added module/source edge, worker, callback, I/O, physics
+mutation or persistent actor/destination borrow is added. The legacy coordinator Update retains per-agent Tick; opt-in UpdateWorld associations and
+publication are scoped separately below. Batch atomicity and automatic entity mapping remain open. Existing
+actor/World-origin, model/root-pivot and movement authority conventions remain host responsibilities.
+Public owner/frame data layouts, C ABI and NXNM/source formats remain unchanged.
+
+Native cloud validation passed ✅ at `353b8241` in [manual Action 47698296235](https://github.com/jimlee1972/Nexora/actions/runs/47698296235): 1,652 required executions (1,218 regular + 398 retained focused + 36 retained Monolithic faults), 13 successful selected jobs, zero selected skips/failures/errors. All thirteen ZIP/source/recipe/JUnit/registry/log/SDK/compiler identities and every old/new exact proof were independently verified, preserving 443 canonical code hashes (36 navigation-owner inputs). See the [source-bound receipt](../../Tests/Hardening/navmesh-world-native-acceptance-2026-12-06.json). See
+[validation](../../Tests/Runtime/navmesh-world-validation.md). The new owner cases run on the two
+selected Linux client link modes; retained Windows/macOS CPU-animation regressions do not execute
+this navigation API. Production navigation/avoidance/action/root-motion orchestration, non-Linux
+navigation-owner/device acceptance, physical performance and full V2-M7/parent remain open.
+
+
+## Navigation goal coordinator World associations
+
+`NavMeshCharacterNavigation::UpdateWorld(world, span<NavMeshWorldAgentInput>, seconds, jobs,
+physics, controller, tick)` explicitly pairs each registered agent/borrowed character with one
+parentless World root for this call. The new input contains agent, character, root_entity, settings
+and collision_ready; legacy input/frame/owner layouts remain unchanged. Root IDs are not derived
+from agent IDs and no association/World/actor borrow is retained. The host owns matching units,
+feet/root pivots, association continuity, lifetimes and serialized navigation/actor/World access.
+
+At most64 inputs project into fixed stack arrays. After ordinary tick/time/pool guards, World mode
+checks the complete batch before allocating map/set/frame storage or collecting old jobs: registered
+valid agents, finite/bounded actor/settings, distinct agents/actors/nonzero root IDs, existing
+parentless roots and valid TRS. Invalid admission returns nullopt without collection, omitted-agent
+cancellation, actor/World or coordinator-clock mutation. The root/actor duplicate scan is bounded
+quadratic work; World lookup and existing navigation work retain their own caller costs.
+
+The existing nonblocking Update pipeline then runs unchanged: missing agents suspend, old snapshots
+collect, latest goals coalesce, only deny-all-action surface paths adopt, failure latches and query/
+retained-ticket budgets remain, and dispatch follows actor processing. Each included follower uses
+TickWorld, including planning/idle/navigation/readiness holds, preserving root rotation/scale and
+full child affine/unrelated scene data. A late per-agent World refusal reports Rejected and preserves
+that actor/root/follower movement state. Other agents and shared query collection/adoption/cancellation
+may already have advanced; an accepted frame consumes the coordinator tick even when one agent is
+Rejected. Retry that refused interval on a later coordinator tick with valid host association.
+
+This is per-agent publication, not a whole-batch transaction. Ordinary allocation exceptions retain
+existing partial-batch semantics: earlier actors/roots or query state can already be committed even
+without a returned frame or advanced coordinator LastTick. The host reconciles actual per-agent work
+and attempted ticks; there is no general same-frame allocation retry guarantee. The exhaustive
+single-agent prepared-following tests below specifically have no new/retained requests, so all counted
+allocations precede follower publication; their retry result does not expand the general contract.
+
+No World/owner clone, internal wait/thread, callback, source I/O, physics mutation, new module edge,
+action/root-motion authority or automatic entity lifecycle is added. Workers own existing immutable
+query snapshots/results only. Calls remain synchronous and externally serialized; the pool/nav owner
+and module code keep their existing retirement contracts. C ABI/NXNM and AI/Runtime/Core/follower
+algorithms stay unchanged.
+
+Native cloud validation passed ✅ at `f6fd85be` in [manual Action 47704062129](https://github.com/jimlee1972/Nexora/actions/runs/47704062129): 1,658 required executions (1,224 regular + 398 retained focused + 36 retained Monolithic faults), 13 successful selected jobs, zero selected skips/failures/errors. All thirteen ZIP/source/recipe/JUnit/registry/log/SDK/compiler identities and every old/new exact proof independently verified, preserving 445 canonical code hashes (38 goal/World inputs). See the [source-bound receipt](../../Tests/Hardening/navigation-goals-world-native-acceptance-2026-12-06.json). See
+[validation](../../Tests/Runtime/navigation-goals-world-validation.md). New navigation-owner cases
+execute only in selected Linux client Modular/Monolithic profiles. Retained Windows/macOS CPU-
+animation/GPU/offlineMetal/fault profiles keep their own scopes. Physical/non-Linux navigation-owner/
+production/action-root-motion orchestration/full V2-M7/GFX/parent remain open.
+
+## Prepared Runtime NavMesh batch admission
+
+The optional AIIntegration cell owner now exposes explicit `ApplyPreparedTiles` for up to 32
+already prepared current desired keys selected by its last accepted Synchronize. It preserves
+Runtime residency/occupied-pin admission and pending capacity reservations while publishing one
+mesh generation. Failed adoption retains topology, cancellation, failure and clock state; successful
+adoption cancels only affected reads and retains their charged identities until ordinary collection.
+Live readiness changes immediately; frame Metrics is unchanged until Synchronize. The host must
+synchronize changed Runtime demand first and continues to own all collision/content coordination.
+No automatic physics publication or Runtime-to-AI dependency is introduced. See the
+[contract](../AIIntegration/README.md#prepared-runtime-cell-tile-batches) and
+[authored tests / pending native acceptance](../../Tests/Runtime/navmesh-prepared-batch-validation.md).
+Historical native receipts do not certify this API; full V2-M7 and parent acceptance remain open.

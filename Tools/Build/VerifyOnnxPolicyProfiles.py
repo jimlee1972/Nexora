@@ -36,8 +36,21 @@ def verify(root, cmake, sdk, directory, options, enabled):
     else:
         assert name not in names and not own
     ai = json.loads((reply / names['NexoraAI']['jsonFile']).read_text())
+    environment_sources = [s for s in sources
+                           if s['file'].replace('\\', '/').endswith('/Engine/AI/src/SelfPlayJobs.cpp')]
+    assert len(environment_sources) == 1, 'owning environment jobs must compile in every AI profile'
+    orchestration_sources = [s for s in sources
+                             if s['file'].replace('\\', '/').endswith('/Engine/AI/src/SelfPlayOrchestration.cpp')]
+    assert len(orchestration_sources) == 1, 'owning orchestration must compile in every AI profile'
+    episode_header = (root / 'Engine/AI/include/Nexora/AI/SelfPlayOrchestration.h').read_text()
+    assert 'bool BeginEpisode(SelfPlayWorldId world, std::uint64_t seed, std::uint64_t epoch);' in episode_header
+    assert 'boolBeginEpisode(SelfPlayWorldIdworld,std::uint64_tseed,std::uint64_tepoch,std::unique_ptr<IPolicyRuntime>policy);' in ''.join(episode_header.split())
+    experience_sources = [s for s in sources
+                          if s['file'].replace('\\', '/').endswith('/Engine/AI/src/SelfPlayExperience.cpp')]
+    assert len(experience_sources) == 1, 'owning experience codec must be present in every AI profile'
     dependencies = {d['id'] for d in ai.get('dependencies', [])}
-    assert not {names[n]['id'] for n in (name, 'NexoraRuntime', 'NexoraRenderer') if n in names}.intersection(dependencies)
+    assert names['NexoraCore']['id'] in dependencies
+    assert not {names[n]['id'] for n in (name, 'NexoraRuntime', 'NexoraRenderer', 'NexoraRHI') if n in names}.intersection(dependencies)
     if '-DNEXORA_HEADLESS=ON' in options:
         assert not any(n in names for n in ('NexoraRuntime', 'NexoraRenderer', 'NexoraRHI'))
     print(directory.name, 'CPU inference enabled' if enabled else 'target/source stripped')
@@ -69,6 +82,11 @@ def main():
             capture_output=True, text=True, check=False)
         assert missing.returncode != 0 and 'explicit ONNX Runtime SDK root' in missing.stderr
         print('missing-sdk: enabled backend refused without SDK')
+    print('SELF_PLAY_JOBS_PROFILES graphs8=1 environment_source=1 core_dependency=1 no_reverse_edges=1 headless=1 optional_onnx=1')
+    print('SELF_PLAY_ORCHESTRATION_PROFILES graphs8=1 coordinator_source=1 core_dependency=1 no_reverse_edges=1 headless=1 optional_onnx=1')
+    print('SELF_PLAY_EXPERIENCE_PROFILES graphs8=1 experience_source=1 core_dependency=1 no_reverse_edges=1 headless=1 optional_onnx=1')
+    print('SELF_PLAY_EPISODES_PROFILES graphs8=1 coordinator_source=1 episode_api=1 core_dependency=1 no_reverse_edges=1 headless=1 optional_onnx=1')
+    print('SELF_PLAY_POLICY_PROFILES graphs8=1 coordinator_source=1 replacement_api=1 retained_api=1 core_dependency=1 no_reverse_edges=1 headless=1 optional_onnx=1')
 
 
 if __name__ == '__main__':

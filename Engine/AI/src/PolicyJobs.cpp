@@ -192,6 +192,14 @@ bool JobPolicyRuntime::Reset(std::uint64_t epoch) {
 const char *JobPolicyRuntime::PolicyId() const noexcept {
   return implementation_->model ? implementation_->model->id.c_str() : "";
 }
+std::size_t JobPolicyRuntime::ReapRetired() {
+  auto &s = *implementation_;
+  if (s.jobs.IsWorkerThread())
+    return 0;
+  const auto before = s.retired.size();
+  s.Reap();
+  return before - s.retired.size();
+}
 std::uint64_t JobPolicyRuntime::PolicyVersion() const noexcept {
   return implementation_->model ? implementation_->model->version : 0;
 }

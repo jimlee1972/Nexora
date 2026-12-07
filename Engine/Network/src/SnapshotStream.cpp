@@ -316,6 +316,8 @@ ReplicationSchema CheckedViewStreamSchema(const ReplicationSchema &schema,
 }
 } // namespace
 struct EntityViewReplicationStream::Implementation final {
+  // optional's move assignment guarantees no-throw value construction/assignment. libc++ does
+  // not annotate the equivalent converting operator=(T&&), so inspect the move operation.
   static_assert(std::is_nothrow_move_assignable_v<EntityViewChanges>);
   static_assert(
       std::is_nothrow_assignable_v<std::optional<Snapshot> &, std::optional<Snapshot> &&>);

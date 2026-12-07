@@ -444,3 +444,359 @@ Core-only streamer, NXNM encoding, source cancellation or topology-generation AP
 [file/job/Runtime validation](../../Tests/Runtime/navmesh-revisions-validation.md) passed ✅ 666 required executions
 at `f72e2221` in [manual Action 47523416720](https://github.com/jimlee1972/Nexora/actions/runs/47523416720) (two actual Linux revision-owner profiles);
 production/multi-tile rollout and full V2-M7 remain open.
+
+## Background self-play environment execution
+
+`SelfPlayEnvironmentJobs` (`Nexora/AI/SelfPlayJobs.h`) exclusively owns one
+`ISelfPlayEnvironment` and submits reset/step calls to a borrowed Core `JobSystem`.
+The pool must outlive calls. All public calls, including getters, are externally serialized on
+one caller thread and are non-reentrant; mutating calls from that pool's workers are refused.
+Construction consumes the candidate even on failure. Environment callbacks run only on workers;
+workers capture an owned environment/bridge envelope, copied actions, result ticket and cancellation
+state, never the adapter or caller buffers. Destruction requests cancellation without waiting.
+The host drains its pool before unloading environment/AI code; environment destruction can occur
+on either the caller or retiring worker and has no thread-affinity guarantee.
+
+One slot includes queued, running and terminal-uncollected work, or an unconsumed ready result.
+`Collect` is nonblocking and collects once; `Take` transfers owning observation/reward vectors.
+There is no pending queue or automatic resubmission. Coordinate independent sessions and the shared
+pool budget explicitly. `BeginReset(seed, epoch, source_tick)` copies the full64-bit seed and
+requires a newer nonzero epoch. Every accepted submission has a strictly increasing tick; failed
+admission or submission preserves the slot, epoch and tick so that the same tick can be retried.
+`BeginStep` requires the exact current epoch, the last successful nonterminal frame's ordered
+action count and finite common action fields (nonnegative speed and known movement mode).
+The host owns action/agent/schema correspondence. Source ticks describe submission, never completion.
+
+`NeedsReset` is true initially and while work is pending. A successful nonterminal collection
+clears it unless the configured step limit has been reached. Cancelled, failed, malformed,
+capacity-rejected, terminal or step-limited results require a fresh newer-epoch reset.
+Cancellation wins over success and worker exceptions, including completed-before-collection and
+ready-before-take data; active work remains charged until terminal collection. Cancellation cannot
+roll back an environment mutation, interrupt a native callback or restore a prior simulation.
+An idle cancellation also invalidates the prepared state. Errors carry no frame.
+
+Bounds are1–1024 agents,1–256 values per observation,1–4MiB logical frame bytes and1–1,000,000
+steps. Defaults are128 agents,256 dimensions,1MiB and100,000 steps. Logical bytes count agent IDs,
+float values and double rewards, excluding containers/provider allocations. Successful frames have
+expected step, unique nonzero agent IDs, nonempty finite observations and one finite reward per row;
+only a terminal frame may have zero rows. Environment false returns become `Environment`, exceptions
+become `WorkerFailed`, output violations become `InvalidOutput` or `Capacity`. Allocation failures
+before submission propagate without advancing owner fences; callback/worker allocation failures
+become failed results. Quotas validate returned data, not arbitrary provider work or allocation.
+Trusted environments remain responsible for their own resource cost and thread/lifetime discipline.
+
+The synchronous `SelfPlayBridge` and borrowed `SelfPlayBatchOrchestrator` retain their contracts.
+This adapter provides environment execution, with no trainer, distributed transport, global service,
+model deployment or world cloning. AI still depends only on Core. Optional actual ONNX integration
+is in the test/host layer. See [validation scope](../../Tests/AI/self-play-jobs-validation.md);
+Selected Linux native acceptance passed ✅ at `c5797d9baf11098a9c606f0f526436abfcac3749` in manual
+[run 47710262206](https://github.com/jimlee1972/Nexora/actions/runs/47710262206):1,674 required executions
+(1,240 regular +398 retained focused +36 retained Monolithic faults),13 selected successful jobs.
+All13 ZIP/source/recipe/JUnit/registry/raw-log/SDK/compiler identities and old/new proofs were
+independently verified. The [receipt](../../Tests/Hardening/self-play-jobs-native-acceptance-2026-12-06.json) retains460 canonical source hashes,24 domain inputs
+and five acceptance controls. The four new cases passed in all four Linux regular profiles;
+other host/GPU/fault scopes retain their existing boundaries. Physical/non-Linux new API/production/
+distributed training/full V2-M7 remain open.
+
+
+## Owning asynchronous self-play orchestration
+
+`SelfPlayJobOrchestrator` (`Nexora/AI/SelfPlayOrchestration.h`) owns independent
+worlds, initially one episode each. Each registration consumes a unique environment and a distinct synchronous policy provider;
+it builds an owned `SelfPlayEnvironmentJobs` and `JobPolicyRuntime` on the borrowed Core pool.
+All public calls, including Stats/getters, are externally serialized on one caller thread and
+non-reentrant. Same-pool workers refuse construction/mutations/snapshot copies. Environment callbacks
+and provider Evaluate run only on workers; immutable provider identity getters retain the existing
+caller/worker binding contract. The pool outlives calls; drain it before unloading any provider,
+environment or AI code. Destruction cancels adapters without waiting; retiring captures own callbacks.
+Provider/environment destruction can occur on either caller or worker and has no affinity guarantee.
+
+There are1–64 registered worlds,1–maximum_worlds nonterminal worlds serviced per strictly increasing
+host tick, and1–maximum_worlds charged jobs across this coordinator. Defaults are32/4/4. A round-robin
+cursor advances over scanned registrations; terminal worlds are skipped. Each serviced world makes
+at most one phase transition/submission, so per-tick submissions also fit the service budget. Queued,
+running and completed-uncollected jobs, including cancelled policy retirement, all retain charges.
+These budgets cover this coordinator, not other users of the pool. All registrations and per-world
+frame/action/observation storage also retain their independent capacity/ownership bounds; snapshots
+copy owning data into caller storage. Neither per-world logical quotas nor job counts sandbox provider
+internals, arbitrary retained caller copies, native allocation or execution time.
+
+IDs increase without reuse after successful admission. Failed Add consumes candidates but preserves
+registrations and the next ID. Seeds match the legacy SplitMix64 base/world derivation. Each world
+starts at episode epoch1. Terminal worlds may be explicitly retired or, through the opt-in
+[episode reuse API](#explicit-self-play-episode-reuse), restarted after quiescence and data consumption. No automatic reset, fallback, cached action replay, trainer, service transport or
+model deployment is introduced. The existing borrowed synchronous coordinator remains available.
+
+PendingReset → Resetting → AwaitingPolicy → Inferring → ReadyStep → Stepping phases make progress
+without waiting. A policy observation retains its initial decision tick while polling; later host
+service ticks cannot cancel a slow inference merely by advancing its clock. The last accepted policy
+source tick describes the latest decision (which may still be awaiting its step). Frame source ticks
+describe the environment's accepted reset/step submission; completion time never replaces either.
+Ready actions are private owning vectors and cannot cross worlds, even with identical agent IDs and
+model identities. Stopped environment submission retains pending reset/actions for a later host tick.
+Stopped policy submission retries the same held observation/capture tick. A synchronous provider must
+finish with Ready/Unavailable/Invalid: Deferred without an active job is a typed PolicyInvalid failure.
+Native policy errors fail only that world, without fallback. Environment errors forward the original
+typed error and suppress frame data. Done is Completed; the configured maximum step is Truncated with
+the final valid nonterminal frame. Neither condition silently restarts simulation.
+
+Cancel suppresses frames/actions immediately and requests both adapters' cancellation. Registration
+and outstanding charges stay until actual terminal collection/reaping; Retire refuses active or
+cancelling worlds. An idle cancellation also passes through Cancelling before terminal service.
+`JobPolicyRuntime::ReapRetired()` releases only terminal cancelled/replaced tickets, returns the count,
+and changes no epoch/tick/model or evaluation state. It refuses same-pool workers with zero.
+This narrow observation method adds no fields or change to existing evaluation/reset algorithms.
+
+Tick consumes its host clock and advances service/cursor bookkeeping before potentially allocating
+work. Duplicate/backward ticks refuse before allocation/collection. An allocation exception can
+leave earlier worlds' submissions or phase publications committed and charged: inspect snapshots/
+Stats and continue at a later tick. There is no whole-tick rollback or same-tick retry contract.
+Admission allocation failure separately preserves ID/registration state. User callbacks retain their
+trusted-resource/exception contracts; cancellation cannot undo a simulation or force native return.
+
+Selected Linux orchestration acceptance passed ✅ at `b815ea8a57e7b9cd37bc390b775b31b3084d667f` in manual
+[run 47715332710](https://github.com/jimlee1972/Nexora/actions/runs/47715332710):1,690 required executions
+(1,256 regular +398 retained focused +36 retained Monolithic faults),13 selected successful jobs.
+All13 ZIP/source/recipe/JUnit/registry/raw-log/SDK/compiler identities and old/new proofs were
+independently verified. The [receipt](../../Tests/Hardening/self-play-orchestration-native-acceptance-2026-12-06.json) retains464 canonical source hashes,28 domain inputs
+and five controls, plus the prior environment-job receipt by exact hash. The four new cases passed
+in all four Linux regular profiles. Retained other host/GPU/offline Metal/fault scopes are separate.
+Physical/non-Linux new API/production/distributed training/full V2-M7 remain open. See
+[validation and accepted evidence](../../Tests/AI/self-play-orchestration-validation.md).
+AI remains Core-only; inference is optional host/test integration. Physical/non-Linux new API,
+production deployment, distributed training and full V2-M7 remain open.
+
+
+## Owning self-play experience delivery
+
+`SelfPlayOrchestrationConfig::recording` appends an opt-in `SelfPlayRecordingConfig`; recording is
+OFF by default. C++ consumers must rebuild for the expanded config. Existing snapshot/stats layouts,
+phase/error ordinals and stable C ABI remain; RecordingCapacity appends an error value. The complete
+accepted default phase/clock/action-clearing pipeline is retained. This keeps the existing AI module
+availability/Core-only dependency; it does not add a trainer module or claim Shipping trainer stripping.
+
+When enabled, each world retains at most one owning `SelfPlayExperience` until
+`TakeExperience(world)` transfers it. Unconsumed data pauses that world before new work, including
+policy evaluation. Other worlds retain independent round-robin service and actual Core work budgets.
+A terminal world's Retire refuses until its final record is consumed. Taking data changes no host tick
+or simulation state. Accepted nonterminal cancellation drops ready/staged records and snapshots while
+actual outstanding jobs remain charged. Existing terminal Cancel refusal remains: take-and-discard a
+final record before Retire when the consumer no longer needs it. Destruction drops owned data and
+retains the existing no-wait callback/code-retirement contract. Take is caller-thread-only and refuses
+same-pool workers before copying/consuming anything; returned vectors/strings survive all owners.
+
+Reset records contain the actual initial resulting frame with no invented prior observation/action
+or prior clocks. Step records retain ordered before observations, exact applied common AIAction values,
+actual after observations/rewards/done and explicit truncation. Metadata includes per-owner world ID,
+seed, episode epoch and cached immutable policy ID/version. Observation source tick is the accepted
+environment submission that produced the prior frame, policy source tick is its held decision input
+clock, and environment source tick is the accepted submission producing the new frame. These are
+logical source clocks, not native completion time or a measured sensor/device timestamp. For steps,
+observation < policy < environment; data delivery retries never rewrite those stamps.
+
+Collection first moves the owning native result into private staging. All experience copies and
+validation precede no-throw experience/snapshot publication. If allocation fails after collection,
+that completed result and the applied actions remain owned; the old snapshot is preserved and the
+consumed host tick cannot replay. A later tick retries delivery without recollecting or invoking
+simulation/policy callbacks. Other worlds may already have advanced; no whole-tick rollback is added.
+RecordingCapacity is an explicit failed-world outcome with no frame/record when encoded output is
+invalid or exceeds the configured quota. Failure/cancellation does not undo an environment mutation.
+Environment/policy failures retain their existing typed states and do not invent success records.
+
+The published encoded-byte quota defaults to2MiB and, when enabled, must be1–8MiB. It is not a bound
+on provider/native work, STL staging/allocator overhead, copies retained by callers or total process
+memory. Record construction may allocate before discovering an over-quota result. One pending record
+and one temporarily staged collected result remain bounded per registered world, and no new jobs or
+queues are introduced. The host owns consumption cadence, memory budgets and trusted callbacks.
+
+`SelfPlayExperienceEncodedSize`, EncodeSelfPlayExperience and DecodeSelfPlayExperience implement the
+[canonical NXSP v1 tooling packet](../../Tests/AI/self-play-experience-validation.md#nxsp-v1-layout).
+The synchronous decoder validates the complete bounded packet without output allocation, then builds
+an owning result in a second pass. Invalid/over-limit data returns nullopt; standard allocation
+exceptions propagate without partial caller publication. Input must remain immutable through the call.
+Finite IEEE bits, opaque policy bytes and common action semantics are preserved; binary layouts never
+serialize C++ padding or native endianness. CRC32 detects corruption and provides no authentication or
+replay protection. No I/O, transport, global session identity, cross-record ordering/deduplication,
+reward remapping, universal learner tensor layout or model deployment is supplied. Before/after agent
+sets may differ; the host owns agent lifecycle/reward/session/schema meaning and authenticated transport.
+
+Selected Linux experience acceptance passed ✅ at `0416c3d1460ce92f1fc380285b6d6fe7faf55ede` in manual
+[run 47721889445](https://github.com/jimlee1972/Nexora/actions/runs/47721889445):1,706 required executions
+(1,272 regular +398 retained focused +36 retained Monolithic faults),13 selected successful jobs.
+All13 ZIP/source/recipe/JUnit/registry/raw-log/SDK/compiler identities and old/new proofs were
+independently verified. The [receipt](../../Tests/Hardening/self-play-experience-native-acceptance-2026-12-07.json) retains468 canonical source hashes,32 domain inputs
+and five controls, plus the prior orchestration receipt by exact hash. The four new cases passed in
+all four Linux regular profiles. C++ consumers must rebuild for the appended config; the exact
+default pipeline/snapshot-stats-phase layouts and stable C ABI remain as scoped above.
+Retained other host/GPU/offline Metal/fault scopes, physical/non-Linux new API, production/distributed
+training, Shipping trainer stripping and full V2-M7 remain separate gates. See [validation](../../Tests/AI/self-play-experience-validation.md).
+Physical/non-Linux new API, production/distributed training and full V2-M7 remain open.
+
+
+## Explicit self-play episode reuse
+
+The three-argument `SelfPlayJobOrchestrator::BeginEpisode(world, seed, epoch)` reuses a terminal
+world. Completed, Truncated, Failed or Cancelled is required, with no actual charged environment/
+policy/retired work and no unconsumed experience or privately staged result. Running, pending and
+Cancelling worlds refuse; collect/reap cancellation on a later host tick first. Take the final
+experience even when discarding it before requesting reuse. No callbacks, allocations, native work
+submission, model binding or new world ID occurs in BeginEpisode. Every refusal preserves snapshot,
+registration, source fences, counters and buffered data. Same-pool workers refuse before mutation.
+Calls retain the existing externally serialized caller-thread/non-reentrant contract.
+
+The host supplies the exact next seed and an epoch strictly greater than both the current episode
+and its policy invalidation fence. Terminal/failure/cancellation invalidates policy work with
+episode+1, so epoch1 normally requires at least epoch3 next; skipping epochs is allowed. Epoch0 and
+UINT64_MAX are refused: MAX is reserved for invalidation of the maximum usable episode MAX−1.
+Exhausted epochs never wrap and the terminal world may still retire. The initial AddWorld seed and
+epoch1 behavior are unchanged. The seed is copied as supplied for later episodes; no implicit seed
+derivation, episode counter, auto-restart, fallback or policy action replay is added.
+
+Admission invalidates common policy caches and clears old frame/action/error/source metadata, then
+publishes PendingReset with the same world ID, owned environment and owned synchronous policy
+provider. Tick subsequently submits its actual environment Reset under the existing fair service/
+in-flight caps; a stopped pool leaves PendingReset until a later tick succeeds. Accepted coordinator,
+environment and policy input/submission clocks are never rewound. Duplicate/backward host ticks
+continue to refuse, and an owner whose accepted host clock has reached MAX refuses BeginEpisode.
+Source ticks in new experiences therefore come from the new actual reset/decisions/steps while old
+owning records remain valid. This adds no whole-tick transaction or rollback of provider mutation.
+
+Environment Reset defines its new simulation state. Policy epoch invalidation does not call a
+provider-private reset hook, recreate an ONNX session or erase arbitrary provider-private recurrent
+state; the host must choose a provider whose reuse semantics fit its environment. Model replacement,
+trainer/service transport, multi-process identity, cross-record ordering and learner policy remain
+outside this method. No public data layout, old phase/error ordinal, NXSPv1 bytes, stable C ABI,
+module edge or optional-inference boundary changes. Existing clients remain one-episode unless
+they call BeginEpisode. No new Shipping trainer-stripping claim is made.
+
+Selected Linux explicit episode reuse passed ✅ at `f1f43601eb71d59c5941d6cc59f4d8baca00d8b2` in manual
+[run 47725709668](https://github.com/jimlee1972/Nexora/actions/runs/47725709668):1,722 required executions
+(1,288 regular +398 retained focused +36 retained Monolithic faults),13 selected successful jobs.
+All13 ZIP/source/recipe/JUnit/registry/raw-log/SDK/compiler identities and all old/new exact proofs
+were independently verified. The [receipt](../../Tests/Hardening/self-play-episodes-native-acceptance-2026-12-07.json) retains470 canonical source hashes,34 domain
+inputs and five controls, plus the prior experience receipt by exact hash. The four new cases passed
+in all four Linux regular profiles, including48 actual CPU ONNX sessions each reused across four
+episodes. Current public data layouts, old enum ordinals, NXSPv1 and stable C ABI are unchanged;
+the default one-episode pipeline is preserved. Retained other host/GPU/offline Metal/fault scopes,
+physical/non-Linux new API, production/distributed training, Shipping trainer stripping and full
+V2-M7 remain separate gates. See [validation](../../Tests/AI/self-play-episodes-validation.md).
+Physical/non-Linux new API, production/distributed training and full V2-M7 remain open.
+
+
+## Episode-boundary policy replacement
+
+The four-argument `BeginEpisode(world, seed, epoch, owned_policy)` explicitly replaces an owned
+policy and begins the next episode together. It takes a host-prepared unique synchronous provider;
+the candidate is consumed/destroyed on every refusal or exception, as in AddWorld/JobPolicyRuntime
+Bind. Prepare expensive providers/ONNX sessions before admission and budget identity copying, model
+ownership allocation and synchronous old/candidate destruction on the calling thread. This method
+may allocate, unlike the existing three-argument retaining overload, which remains unchanged.
+
+The exact existing episode gates apply before binding: known terminal world, no actual environment/
+active/retired policy charges, no unconsumed experience or privately staged result, a nonzero epoch
+strictly above both the episode and policy invalidation fence, no reserved epochMAX or exhausted
+host clock. Same-pool workers refuse before candidate identity access. Premature/fence refusal does
+not call candidate identity getters or evaluation and preserves all old data; candidate destruction
+still runs. Provider getters and destruction retain their existing ownership/threading contracts.
+All calls remain externally serialized/caller-thread-only and non-reentrant.
+
+JobPolicyRuntime Bind stages the immutable policy ID/version and owned model before changing the
+live binding. False admission or allocation exceptions leave the old provider, world snapshot,
+seed/epoch, error/frame/source stamps, counters and buffered data unchanged. A failed candidate can
+be followed by the existing nonallocating retaining overload at the same requested new epoch; the
+old provider still executes. On successful Bind, old quiescent provider ownership retires and only
+nonthrowing output clearing/metadata publication remains: same world/environment, exact host seed
+and epoch, clean PendingReset. No Evaluate, environment Reset or job submission occurs at admission;
+actual later Tick work keeps its fair service/cap, worker-only callbacks and stopped-pool retries.
+Neither accepted host/environment/policy clocks nor world IDs are rewound/reused.
+Binding validates provider identity/ownership; compatibility with an environment-specific observation/
+action schema is checked by later jobs and can still produce the existing typed policy/environment
+failure. No environment is evaluated speculatively during admission.
+
+Cache isolation also applies when the host reuses a policy ID/version with different behavior:
+the new bind serial and epoch isolate work/common caches, while recorded actions come from the newly bound
+provider. Later distinct ID/version values are captured in reset/step experiences and NXSP packets.
+Owning records already taken from old episodes retain their old identity/data through replacements
+and teardown. The host remains responsible for mapping declared identities/epochs to actual models
+and observation/action schemas. Replacing a provider does not change NXSPv1, layouts, old enum ordinals,
+stable C ABI, the Core-only module graph or optional inference boundary. The retaining overload keeps
+provider-private state; the replacement overload uses the caller's new provider state. Neither adds
+automatic model lookup/signing/download/rollout, a universal recurrent-state reset, trainer/transport
+or learner-quality guarantee. Trusted provider construction/execution/destruction costs are not
+sandboxed by these admission gates. Production model deployment and Shipping trainer stripping
+remain separate work.
+
+Selected Linux episode-boundary policy replacement passed ✅ at `c0daaf0fd9c9b4b55b611409c08d9f0ff24bdf64` in manual
+[run 47729426990](https://github.com/jimlee1972/Nexora/actions/runs/47729426990):1,738 required executions
+(1,304 regular +398 retained focused +36 retained Monolithic faults),13 selected successful jobs.
+All13 ZIP/source/recipe/JUnit/registry/raw-log/SDK/compiler identities and all old/new exact proofs
+were independently verified. The [receipt](../../Tests/Hardening/self-play-policy-native-acceptance-2026-12-07.json) preserves472 canonical source hashes,36 domain
+inputs and five controls, plus the prior episode-reuse receipt by exact hash. Four new cases passed
+in all four Linux regular profiles, including144 actual CPU ONNX sessions using two distinct weight
+models, same-ID/version replacement, retaining that replacement and later changed ID/version.
+The old retaining API/pipeline, public data layouts/old enum ordinals/NXSPv1/stable C ABI remain
+unchanged. Retained other host/GPU/offline Metal/fault scopes, physical/non-Linux new API, production
+model provisioning/signing/deployment, distributed training, Shipping trainer stripping and full
+V2-M7 remain separate gates. See [validation](../../Tests/AI/self-play-policy-validation.md).
+Physical/non-Linux new API, production/distributed training and full V2-M7 remain open.
+
+
+## Atomic raw NavMesh tile batches
+
+`StreamedNavMesh::ApplyTiles(updates, removals)` explicitly composes a final resident set and publishes
+its topology once. At most32 update tiles and32 removal IDs are accepted, with at least one operation.
+Update IDs must be valid/unique and disjoint from removals. Existing resident updates require strictly
+newer revisions; removal IDs must be unique existing residents. The final set must contain at most32
+tiles. Removing and re-adding one ID within the same transaction is rejected, so this cannot bypass a
+resident revision fence. An explicitly unloaded ID can later use the existing host-chosen reload policy;
+this is not a signed anti-rollback history. MAX resident revision is final without wrapping.
+
+The whole structural/key/revision/final-capacity preflight allocates nothing. Ordinary per-tile geometry
+validation may allocate, as before. The caller then pays bounded tile copying and one full graph/
+portal/active-link rebuild. Candidate removals precede insertions, allowing a32-old/32-new region swap
+at full capacity. False geometry/seam/link-endpoint/topology/generation validation or allocation exceptions
+preserve the complete old resident set, revisions, nodes, portals, catalogs and generation. Borrowed
+update/removal spans remain immutable through the call and are never retained or partially moved.
+The same inputs can retry after failure. A success advances the existing world generation exactly once,
+even with equal counts. No intermediate per-tile graph is published. Existing off-mesh and blocker
+catalogs persist and validate against the final set; unloaded link endpoints become dormant as before.
+
+`NavMeshStreamer::ApplyTiles` first commits that mesh transaction, then uses only nonthrowing
+cancellation to suppress every affected work key, including newer revisions and completed-uncollected
+results. Explicit batch intent overrides those pending reads; unaffected IDs continue independently.
+Failure leaves all cancellation/work/result/ID/clock state untouched. Cancelled work retains its
+tracking slot until ordinary terminal Collect, including queued/running work. Existing eight-work,
+64-result and two-dispatch/two-collect limits remain; no eager retirement, source read, job submission,
+wait, auto-eviction or synthetic per-tile Loaded events are added. Historical owning results stay
+historical; callers compare keys/current generation before using old reports. A batch removal requires
+a resident ID; the existing Unload API still handles pending-only cancellation.
+
+All calls remain externally serialized caller work. World object identity persists; successful topology
+publication invalidates old node borrows and generation-stamped path adoption. Existing scheduler
+workers keep their immutable old world snapshots and publish Stale against the new generation; new
+queries resolve the updated exact portals/funnel. This adds no background batch preparation or runtime
+cell/pin/collision coordination. The Runtime cell owner still loads/publishes its selected keys separately.
+Legacy single-tile APIs, old algorithms/fields/layouts, NXNM v1, stable C ABI, Core-only dependency and
+optional Runtime integration boundaries remain unchanged. Synchronous validation/copy/rebuild time and
+retained caller copies remain host budgets, not a frame-time or process-memory guarantee.
+
+Selected Linux raw NavMesh batch acceptance passed ✅ at `4bb379c979ef55ff2bd435c91ef715812e93209a` in manual
+[run 47736183538](https://github.com/jimlee1972/Nexora/actions/runs/47736183538): 1,754 required executions
+(1,320 regular + 398 retained focused + 36 retained Monolithic faults), 13 selected successful jobs.
+All 13 ZIP/source/recipe/JUnit/registry/raw-log/SDK/compiler identities and all old/new exact proofs
+were independently verified. The [receipt](../../Tests/Hardening/navmesh-batch-native-acceptance-2026-12-07.json) retains 482 canonical source hashes, 27 domain
+inputs and five controls, plus the prior policy-replacement receipt by exact hash. Four new cases
+passed in all four Linux regular profiles: atomic seam/capacity changes, counted allocation rollback,
+actual file/Core cancellation/snapshot/lifetime gates and an independent 2,048-snapshot topology oracle.
+Old algorithms/data layouts/NXNM/stable C ABI and Runtime cell owner code remain unchanged. Retained
+other host/GPU/offline Metal/fault scopes, Runtime prepared-batch adoption, coherent content/collision
+rollout, production/non-Linux new API, physical devices and full V2-M7 remain separate gates. See [validation](../../Tests/AI/navmesh-batch-validation.md).
+Runtime batch adoption, coherent content/collision rollout, production/non-Linux new API, physical
+devices and full V2-M7 remain open.
+
+The later optional Runtime owner now has an explicit admission-preserving `ApplyPreparedTiles`
+entry point above this unchanged raw primitive. Its mapped/selected/current-key and pending-capacity
+gates are described in the [integration contract](../AIIntegration/README.md#prepared-runtime-cell-tile-batches).
+Implementation is authored, with [native acceptance pending](../../Tests/Runtime/navmesh-prepared-batch-validation.md).
+The raw-batch receipt above remains bound to its historical source; it does not certify the new owner
+API, coherent Runtime content/collision rollout or full V2-M7.

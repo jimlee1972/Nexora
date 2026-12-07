@@ -61,3 +61,108 @@ can exclusively own this synchronous session for background execution. Only the 
 session; observations/model ownership survive the owner and late results retain their capture tick.
 Epoch reset and bounded retirement suppress cancelled/replaced outputs without forcibly interrupting
 ONNX. ✅ Actual job tests passed in all four selected Linux profiles; see [native acceptance](../../Tests/AI/policy-jobs-validation.md).
+
+
+The owning [self-play environment job adapter](../AI/README.md#background-self-play-environment-execution)
+can consume copied common actions from `JobPolicyRuntime` on the same host-managed Core pool.
+The host collects a policy result at its capture tick before submitting the ordered action batch to
+the environment session. Policy and environment epochs are explicit host identities; neither adapter
+implicitly resets the other. Environment cancellation/failure requires a newer environment reset
+because simulation mutations cannot be rolled back. AI does not acquire an inference dependency.
+Actual CPU model → policy job → environment job acceptance passed ✅ in all four selected Linux
+regular profiles. See [the loop and bounded validation](../../Tests/AI/self-play-jobs-validation.md).
+
+Selected Linux native acceptance passed ✅ at `c5797d9baf11098a9c606f0f526436abfcac3749` in manual
+[run 47710262206](https://github.com/jimlee1972/Nexora/actions/runs/47710262206):1,674 required executions
+(1,240 regular +398 retained focused +36 retained Monolithic faults),13 selected successful jobs.
+All13 ZIP/source/recipe/JUnit/registry/raw-log/SDK/compiler identities and old/new proofs were
+independently verified. The [receipt](../../Tests/Hardening/self-play-jobs-native-acceptance-2026-12-06.json) retains460 canonical source hashes,24 domain inputs
+and five acceptance controls. The four new cases passed in all four Linux regular profiles;
+other host/GPU/fault scopes retain their existing boundaries. Physical/non-Linux new API/production/
+distributed training/full V2-M7 remain open.
+
+
+The [owning asynchronous multi-world coordinator](../AI/README.md#owning-asynchronous-self-play-orchestration)
+can own a distinct CPU ONNX session per environment through JobPolicyRuntime. It holds the policy
+capture clock until ready, applies owning common actions through environment jobs, and bounds actual
+charged work across its registrations. Sessions/model schema and environment semantics remain host
+choices; no reverse AI dependency, shared mutable session, fallback trainer or distributed service is
+added. Cancellation retains actual work charges through nonblocking retirement. Native acceptance
+of this new coordinator passed ✅ in all four selected Linux regular profiles; see [scope](../../Tests/AI/self-play-orchestration-validation.md).
+
+Selected Linux orchestration acceptance passed ✅ at `b815ea8a57e7b9cd37bc390b775b31b3084d667f` in manual
+[run 47715332710](https://github.com/jimlee1972/Nexora/actions/runs/47715332710):1,690 required executions
+(1,256 regular +398 retained focused +36 retained Monolithic faults),13 selected successful jobs.
+All13 ZIP/source/recipe/JUnit/registry/raw-log/SDK/compiler identities and old/new proofs were
+independently verified. The [receipt](../../Tests/Hardening/self-play-orchestration-native-acceptance-2026-12-06.json) retains464 canonical source hashes,28 domain inputs
+and five controls, plus the prior environment-job receipt by exact hash. The four new cases passed
+in all four Linux regular profiles. Retained other host/GPU/offline Metal/fault scopes are separate.
+Physical/non-Linux new API/production/distributed training/full V2-M7 remain open.
+
+
+Optional [self-play experience recording](../AI/README.md#owning-self-play-experience-delivery)
+exports exact applied common actions from each owned CPU policy job with the preceding observations,
+actual environment result/rewards, cached policy identity/version and three logical source clocks.
+An unconsumed record pauses its own world before another inference. Copies failing after native
+collection retry delivery from the same owning result without rerunning ONNX or simulation.
+NXSP v1 packets retain owning values; the host owns policy schema/session/agent/reward meaning and
+transport authentication. This adds no reverse AI dependency, trainer, signing or model deployment.
+The appended C++ recording configuration requires consumer rebuilds; recording defaults OFF.
+Native acceptance of the new data handoff passed ✅ in all four selected Linux regular profiles; see [scope](../../Tests/AI/self-play-experience-validation.md).
+
+Selected Linux experience acceptance passed ✅ at `0416c3d1460ce92f1fc380285b6d6fe7faf55ede` in manual
+[run 47721889445](https://github.com/jimlee1972/Nexora/actions/runs/47721889445):1,706 required executions
+(1,272 regular +398 retained focused +36 retained Monolithic faults),13 selected successful jobs.
+All13 ZIP/source/recipe/JUnit/registry/raw-log/SDK/compiler identities and old/new proofs were
+independently verified. The [receipt](../../Tests/Hardening/self-play-experience-native-acceptance-2026-12-07.json) retains468 canonical source hashes,32 domain inputs
+and five controls, plus the prior orchestration receipt by exact hash. The four new cases passed in
+all four Linux regular profiles. C++ consumers must rebuild for the appended config; the exact
+default pipeline/snapshot-stats-phase layouts and stable C ABI remain as scoped above.
+Retained other host/GPU/offline Metal/fault scopes, physical/non-Linux new API, production/distributed
+training, Shipping trainer stripping and full V2-M7 remain separate gates.
+
+
+Optional [explicit episode reuse](../AI/README.md#explicit-self-play-episode-reuse) retains each
+world's existing owned CPU ONNX provider/session across new environment resets. BeginEpisode changes
+the common policy epoch/cache and supplied environment seed without rebinding or invoking inference;
+later actual jobs retain strict input clocks and emit the same common actions and owning experiences.
+Providers with private recurrent state retain responsibility for their own reuse semantics. This
+does not add a provider reset hook, learned-quality claim, model deployment or reverse AI edge.
+Native repeated-session inference passed ✅ in all four selected Linux regular profiles; see [scope](../../Tests/AI/self-play-episodes-validation.md).
+
+Selected Linux explicit episode reuse passed ✅ at `f1f43601eb71d59c5941d6cc59f4d8baca00d8b2` in manual
+[run 47725709668](https://github.com/jimlee1972/Nexora/actions/runs/47725709668):1,722 required executions
+(1,288 regular +398 retained focused +36 retained Monolithic faults),13 selected successful jobs.
+All13 ZIP/source/recipe/JUnit/registry/raw-log/SDK/compiler identities and all old/new exact proofs
+were independently verified. The [receipt](../../Tests/Hardening/self-play-episodes-native-acceptance-2026-12-07.json) retains470 canonical source hashes,34 domain
+inputs and five controls, plus the prior experience receipt by exact hash. The four new cases passed
+in all four Linux regular profiles, including48 actual CPU ONNX sessions each reused across four
+episodes. Current public data layouts, old enum ordinals, NXSPv1 and stable C ABI are unchanged;
+the default one-episode pipeline is preserved. Retained other host/GPU/offline Metal/fault scopes,
+physical/non-Linux new API, production/distributed training, Shipping trainer stripping and full
+V2-M7 remain separate gates.
+
+
+Optional [episode-boundary policy replacement](../AI/README.md#episode-boundary-policy-replacement)
+accepts a host-prepared new CPU policy/session through the coordinator's four-argument BeginEpisode.
+The old session stays usable if binding fails; a successful quiescent binding releases its ownership
+before later environment/policy jobs. Same ID/version with changed weights still uses the new model
+and epoch; new identity/version metadata is recorded exactly when provided. The unchanged retaining
+overload can reuse that replacement in subsequent episodes. Session/model creation is still explicit
+host work; CpuPolicy itself remains immutable. No download/signing/deployment, GPU provider, universal
+recurrent reset, trained-quality or reverse AI edge is added. Native replacement acceptance passed ✅
+in all four selected Linux regular profiles;
+see [scope](../../Tests/AI/self-play-policy-validation.md).
+
+Selected Linux episode-boundary policy replacement passed ✅ at `c0daaf0fd9c9b4b55b611409c08d9f0ff24bdf64` in manual
+[run 47729426990](https://github.com/jimlee1972/Nexora/actions/runs/47729426990):1,738 required executions
+(1,304 regular +398 retained focused +36 retained Monolithic faults),13 selected successful jobs.
+All13 ZIP/source/recipe/JUnit/registry/raw-log/SDK/compiler identities and all old/new exact proofs
+were independently verified. The [receipt](../../Tests/Hardening/self-play-policy-native-acceptance-2026-12-07.json) preserves472 canonical source hashes,36 domain
+inputs and five controls, plus the prior episode-reuse receipt by exact hash. Four new cases passed
+in all four Linux regular profiles, including144 actual CPU ONNX sessions using two distinct weight
+models, same-ID/version replacement, retaining that replacement and later changed ID/version.
+The old retaining API/pipeline, public data layouts/old enum ordinals/NXSPv1/stable C ABI remain
+unchanged. Retained other host/GPU/offline Metal/fault scopes, physical/non-Linux new API, production
+model provisioning/signing/deployment, distributed training, Shipping trainer stripping and full
+V2-M7 remain separate gates.

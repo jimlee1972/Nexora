@@ -254,7 +254,7 @@ struct ReplicatedTransformInterpolation::Implementation final {
     std::uint64_t timestamp{}, id{};
     std::vector<ReplicatedPose> poses;
   };
-  static_assert(std::is_nothrow_assignable_v<std::optional<Frame> &, Frame &&>);
+  static_assert(std::is_nothrow_move_assignable_v<std::optional<Frame>>);
   const ReplicatedTransformWorld *source;
   std::uint64_t epoch;
   std::size_t capacity, count{}, start{};

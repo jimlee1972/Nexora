@@ -244,3 +244,141 @@ actual revision replacement and bounded failure/retirement limits; four regular 
 eight configured navigation graphs. Ten artifact identities and 167 canonical source hashes
 (31 revision inputs) independently verified in the [source-bound receipt](../../Tests/Hardening/navmesh-revisions-native-acceptance-2026-12-05.json).
 Focused Windows/macOS regressions do not execute this owner; production/multi-tile atomic rollout/physical/full V2-M7 remain open.
+
+
+## Transactional NavMesh follower World publication
+
+`NavMeshCharacterFollower::TickWorld(world, root_entity, actor, seconds, physics, controller,
+tick, settings, collision_ready)` adds one parentless World root to the existing surface follower
+transaction. The destination must exist and have a valid TRS before any allocating navigation or
+motor work. It retains destination rotation and scale and writes the collision-resolved feet
+position, including a valid hold. The host owns the actor/entity association, coordinate agreement,
+scene lifetime and serialized access to navigation, actor, owner and World. No entity/World borrow
+is retained; no orientation/yaw/root-motion authority is inferred.
+
+Legacy Tick and TickWorld share the exact corridor/funnel/step/motor decisions. Candidate actor,
+motor, face cursor, accepted tick and owning optional frame prepare before the existing strong
+World.SetTransforms call, the last fallible gate. Refusal or allocation exception keeps the entire
+scene, actor (including old velocity), motor, corridor cursor and tick unchanged; the same tick can
+be retried. Successful publication is followed only by nonthrowing assignments/return. This applies
+to Idle, NeedsPath, Arrived, Paused, WaitingForCollision and Blocked as well as normal following.
+Holds retain existing velocity/streaming rules and do not accumulate skipped motion. Destination
+rotation/nonuniform or mirrored scale, children, unrelated siblings and components keep the existing
+World transform contract, including full inherited affine matrices.
+
+This is synchronous caller-thread work with the existing bounded navigation allocations plus one
+ordinary World publication. No World clone, added module/source edge, worker, callback, I/O, physics
+mutation or persistent actor/destination borrow is added. The legacy coordinator Update retains per-agent Tick; opt-in UpdateWorld associations and
+publication are scoped separately below. Batch atomicity and automatic entity mapping remain open. Existing
+actor/World-origin, model/root-pivot and movement authority conventions remain host responsibilities.
+Public owner/frame data layouts, C ABI and NXNM/source formats remain unchanged.
+
+Native cloud validation passed ✅ at `353b8241` in [manual Action 47698296235](https://github.com/jimlee1972/Nexora/actions/runs/47698296235): 1,652 required executions (1,218 regular + 398 retained focused + 36 retained Monolithic faults), 13 successful selected jobs, zero selected skips/failures/errors. All thirteen ZIP/source/recipe/JUnit/registry/log/SDK/compiler identities and every old/new exact proof were independently verified, preserving 443 canonical code hashes (36 navigation-owner inputs). See the [source-bound receipt](../../Tests/Hardening/navmesh-world-native-acceptance-2026-12-06.json). See
+[validation](../../Tests/Runtime/navmesh-world-validation.md). The new owner cases run on the two
+selected Linux client link modes; retained Windows/macOS CPU-animation regressions do not execute
+this navigation API. Production navigation/avoidance/action/root-motion orchestration, non-Linux
+navigation-owner/device acceptance, physical performance and full V2-M7/parent remain open.
+
+
+## Navigation goal coordinator World associations
+
+`NavMeshCharacterNavigation::UpdateWorld(world, span<NavMeshWorldAgentInput>, seconds, jobs,
+physics, controller, tick)` explicitly pairs each registered agent/borrowed character with one
+parentless World root for this call. The new input contains agent, character, root_entity, settings
+and collision_ready; legacy input/frame/owner layouts remain unchanged. Root IDs are not derived
+from agent IDs and no association/World/actor borrow is retained. The host owns matching units,
+feet/root pivots, association continuity, lifetimes and serialized navigation/actor/World access.
+
+At most64 inputs project into fixed stack arrays. After ordinary tick/time/pool guards, World mode
+checks the complete batch before allocating map/set/frame storage or collecting old jobs: registered
+valid agents, finite/bounded actor/settings, distinct agents/actors/nonzero root IDs, existing
+parentless roots and valid TRS. Invalid admission returns nullopt without collection, omitted-agent
+cancellation, actor/World or coordinator-clock mutation. The root/actor duplicate scan is bounded
+quadratic work; World lookup and existing navigation work retain their own caller costs.
+
+The existing nonblocking Update pipeline then runs unchanged: missing agents suspend, old snapshots
+collect, latest goals coalesce, only deny-all-action surface paths adopt, failure latches and query/
+retained-ticket budgets remain, and dispatch follows actor processing. Each included follower uses
+TickWorld, including planning/idle/navigation/readiness holds, preserving root rotation/scale and
+full child affine/unrelated scene data. A late per-agent World refusal reports Rejected and preserves
+that actor/root/follower movement state. Other agents and shared query collection/adoption/cancellation
+may already have advanced; an accepted frame consumes the coordinator tick even when one agent is
+Rejected. Retry that refused interval on a later coordinator tick with valid host association.
+
+This is per-agent publication, not a whole-batch transaction. Ordinary allocation exceptions retain
+existing partial-batch semantics: earlier actors/roots or query state can already be committed even
+without a returned frame or advanced coordinator LastTick. The host reconciles actual per-agent work
+and attempted ticks; there is no general same-frame allocation retry guarantee. The exhaustive
+single-agent prepared-following tests below specifically have no new/retained requests, so all counted
+allocations precede follower publication; their retry result does not expand the general contract.
+
+No World/owner clone, internal wait/thread, callback, source I/O, physics mutation, new module edge,
+action/root-motion authority or automatic entity lifecycle is added. Workers own existing immutable
+query snapshots/results only. Calls remain synchronous and externally serialized; the pool/nav owner
+and module code keep their existing retirement contracts. C ABI/NXNM and AI/Runtime/Core/follower
+algorithms stay unchanged.
+
+Native cloud validation passed ✅ at `f6fd85be` in [manual Action 47704062129](https://github.com/jimlee1972/Nexora/actions/runs/47704062129): 1,658 required executions (1,224 regular + 398 retained focused + 36 retained Monolithic faults), 13 successful selected jobs, zero selected skips/failures/errors. All thirteen ZIP/source/recipe/JUnit/registry/log/SDK/compiler identities and every old/new exact proof independently verified, preserving 445 canonical code hashes (38 goal/World inputs). See the [source-bound receipt](../../Tests/Hardening/navigation-goals-world-native-acceptance-2026-12-06.json). See
+[validation](../../Tests/Runtime/navigation-goals-world-validation.md). New navigation-owner cases
+execute only in selected Linux client Modular/Monolithic profiles. Retained Windows/macOS CPU-
+animation/GPU/offlineMetal/fault profiles keep their own scopes. Physical/non-Linux navigation-owner/
+production/action-root-motion orchestration/full V2-M7/GFX/parent remain open.
+
+
+## Raw mesh batch boundary
+
+Core AI now has an explicit [raw multi-tile transaction](../AI/README.md#atomic-raw-navmesh-tile-batches)
+for a host-owned StreamedNavMesh/NavMeshStreamer. It publishes an already prepared final tile set once
+and cancels affected old reads only after success. This cell owner continues to use its existing
+desired-key/residency/pin/mapped/selected/ready gates and independent bounded publications; no batch
+adoption API or new mutable Mesh escape is introduced here. Raw batch acceptance does not certify
+atomic Runtime content/collision versions or permit bypassing cell admission. The current UpdateRevisions,
+Synchronize, follower and World association contracts remain unchanged. See
+[validation scope](../../Tests/AI/navmesh-batch-validation.md); production cell-batch rollout/full M7
+remain open.
+
+Selected Linux raw NavMesh batch acceptance passed ✅ at `4bb379c979ef55ff2bd435c91ef715812e93209a` in manual
+[run 47736183538](https://github.com/jimlee1972/Nexora/actions/runs/47736183538): 1,754 required executions
+(1,320 regular + 398 retained focused + 36 retained Monolithic faults), 13 selected successful jobs.
+All 13 ZIP/source/recipe/JUnit/registry/raw-log/SDK/compiler identities and all old/new exact proofs
+were independently verified. The [receipt](../../Tests/Hardening/navmesh-batch-native-acceptance-2026-12-07.json) retains 482 canonical source hashes, 27 domain
+inputs and five controls, plus the prior policy-replacement receipt by exact hash. Four new cases
+passed in all four Linux regular profiles: atomic seam/capacity changes, counted allocation rollback,
+actual file/Core cancellation/snapshot/lifetime gates and an independent 2,048-snapshot topology oracle.
+Old algorithms/data layouts/NXNM/stable C ABI and Runtime cell owner code remain unchanged. Retained
+other host/GPU/offline Metal/fault scopes, Runtime prepared-batch adoption, coherent content/collision
+rollout, production/non-Linux new API, physical devices and full V2-M7 remain separate gates.
+
+## Prepared Runtime cell tile batches
+
+`ApplyPreparedTiles(updates)` now provides explicit atomic adoption of 1–32 already prepared tiles
+through this owner's admission gates. Every ID must map to a bound cell selected by the last accepted
+Synchronize, and every key must equal that cell's current desired key. Before invoking it, the host
+synchronizes actual Runtime residency/occupied pins and explicitly updates desired revisions when
+needed. Selection is the last accepted snapshot; changed manager demand requires another successful
+Synchronize. Inputs are borrowed immutable values only for the call and are not retained.
+The raw resident revision fence still applies: an equal/newer resident revision rejects the whole
+batch. Exclude unchanged ready tiles rather than replacing geometry under an unchanged key.
+
+Physical residents plus other selected current-key pending reservations must still fit 32 tiles.
+Affected pending reservations count only once; obsolete physical residents remain charged until
+bounded retirement. Structural admission allocates nothing. Existing raw geometry/copy/rebuild may
+allocate; false or an exception preserves mesh/generation, desired/requested keys, failure latches,
+read cancellation, tracking, tick and Metrics. Success commits one topology, cancels affected reads
+through the existing streamer, then clears affected failure latches using only scalar assignments.
+Original pending identities/charges remain until ordinary terminal collection, including uncooperative
+late workers. Unaffected requests remain live. IsReady/IsFailed update immediately; Metrics remains
+the last accepted Synchronize snapshot. The next normal frame reconciles those observations.
+
+This is caller-budgeted synchronous work outside Synchronize's two-publication limit. There is no
+implicit revision/catalog change, removal, source read, job submission, wait, callback or collision
+publication. Use UpdateRevisions explicitly before prepared replacement; until successful adoption,
+its desired-key gates mask old physical residents. Success advances one generation, invalidating old
+paths, follower corridors and query results. Existing blocker/off-mesh catalogs and core-only AI /
+Runtime dependency boundaries persist. No data member, NXNM format or stable C ABI changes.
+
+Implementation and [manual regression cases](../../Tests/Runtime/navmesh-prepared-batch-validation.md)
+are authored; compiled/native acceptance is pending explicit manual validation. The earlier raw-batch
+section and receipt describe the historical source before this API. PR compile success alone cannot
+accept the new tests or Runtime content/collision coordination. Coherent content/collision rollout,
+production/non-Linux new API, physical-device and full V2-M7 acceptance remain open.

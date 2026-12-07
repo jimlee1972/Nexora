@@ -90,10 +90,6 @@ std::string AssetUuid::ToString() const {
   return raw.substr(0, 8) + "-" + raw.substr(8, 4) + "-" + raw.substr(12, 4) + "-" +
          raw.substr(16, 4) + "-" + raw.substr(20);
 }
-std::size_t AssetUuidHash::operator()(const AssetUuid &id) const noexcept {
-  return static_cast<std::size_t>(
-      id.high ^ (id.low + 0x9e3779b97f4a7c15ULL + (id.high << 6U) + (id.high >> 2U)));
-}
 bool ImporterRegistry::Register(std::string extension, Importer importer) {
   if (extension.empty() || !importer)
     return false;
@@ -258,10 +254,6 @@ bool BundleBuilder::ValidateDependencyDag(const std::vector<BundleManifest> &man
     if (!visit(name))
       return false;
   return true;
-}
-std::size_t
-AssetGenerationStore::ResidentKeyHash::operator()(const ResidentKey &key) const noexcept {
-  return AssetUuidHash{}(key.id) ^ static_cast<std::size_t>(key.generation);
 }
 bool AssetGenerationStore::Stage(std::vector<Bundle> bundles) {
   if (bundles.empty())

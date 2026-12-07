@@ -21,6 +21,23 @@ def verify(root, cmake, directory, options, bridge, navigation):
     model = json.loads((reply / index['reply']['codemodel-v2']['jsonFile']).read_text())
     by_name = {t['name']: t for t in model['configurations'][0]['targets']}
     sources = json.loads((directory / 'compile_commands.json').read_text())
+    assert len([s for s in sources if s['file'].replace('\\', '/').endswith('/Engine/AI/src/NavMeshStreaming.cpp')]) == 1
+    header = (root / 'Engine/AI/include/Nexora/AI/NavMeshStreaming.h').read_text()
+    assert ''.join(header.split()).count('boolApplyTiles(std::span<constNavMeshTile>updates,std::span<constNavMeshTileId>removals={});') == 2
+    ai = json.loads((reply / by_name['NexoraAI']['jsonFile']).read_text())
+    modules = {m['name']: m['dependencies'] for m in
+               json.loads((root / 'Config/Modules/modules.json').read_text())['modules']}
+    assert modules['AI'] == ['Core']
+    # Codemodel also lists PUBLIC transitive targets, such as Core's Foundation dependency.
+    closure, pending = set(), list(modules['AI'])
+    while pending:
+        module = pending.pop()
+        if module not in closure:
+            closure.add(module)
+            pending.extend(modules[module])
+    allowed = {by_name['Nexora' + m]['id'] for m in closure if 'Nexora' + m in by_name}
+    dependencies = {d['id'] for d in ai.get('dependencies', [])}
+    assert by_name['NexoraCore']['id'] in dependencies and dependencies <= allowed, (dependencies, allowed)
     own = sorted(Path(s['file']).name for s in sources
                  if '/Engine/AIIntegration/' in s['file'].replace('\\', '/'))
     name = 'NexoraAIIntegration'
@@ -66,6 +83,7 @@ def main():
         for name, options, bridge, navigation in cases:
             verify(args.root.resolve(), args.cmake, Path(temp) / name, options, bridge, navigation)
     print('AI_NAVIGATION_PROFILES graphs=8 source_stripping=1 no_reverse_dependencies=1')
+    print('NAVMESH_BATCH_PROFILES graphs8=1 streaming_source=1 transaction_apis2=1 core_only=1 headless=1 no_reverse_dependencies=1')
 
 
 if __name__ == '__main__':

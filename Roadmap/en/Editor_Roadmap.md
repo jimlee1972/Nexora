@@ -773,9 +773,18 @@ clean-host acceptance remain open. Workflow syntax/portable checks do not establ
 release pass; each downloadable version must pass the called Windows packaging workflow.
 See the [local verification snapshot](../../Tools/Build/evidence/Release-Packaging-2026-12-02.md).
 
-All repository build/package/publish entry points are manual-only; creating tags or pushing
-branches does not start builds. Compiled verification of this trigger-policy revision is pending
-a user-initiated Actions run.
+The 2026-12-07 PR policy adds compile/link-only **PR Compile** for the three desktop profiles,
+with testing disabled. The former full Build is now the independent manual **Full Validation**
+(`build.yml`), retaining native tests, sanitizers, packaging, evidence and release requirements.
+Routine PR merging waits for compilation and required reviews/protection; full acceptance is
+requested separately. Focused validation, packaging and publication stay manual. Static workflow
+regressions do not establish native or physical-host acceptance; current-source execution remains
+pending until an actual hosted result is available. See [CI usage](../../Tools/Build/README.md).
+The first PR run47739263530 passed Linux but rejected existing Network libc++ optional traits
+and an MSVC bool/integer bit-operation warning. Minimal type/trait repairs retain runtime and
+wire behavior; repaired-source compilation remains pending, with the original failure retained.
+A subsequent run exposed the same interpolation optional trait and an exported AI class's paired
+constexpr declaration on MSVC; the same trait repair and separate declarations preserve behavior.
 
 ✅ A dedicated Windows Editor package workflow and portable admission regressions implement an
 Editor-only Development/DX12 ZIP build, including the selected OpenSSL runtime and licenses. The workflow
