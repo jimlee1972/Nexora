@@ -8740,3 +8740,13 @@ BeginEpisode 僅允許已終結、實際工作全數退場且持有資料已取�
 分散式訓練與完整 V2-M7 持續開放。
 
 ✅ 來源 `c0daaf0fd9c9b4b55b611409c08d9f0ff24bdf64` 通過手動 run `47729426990`：13個所選工作共1,738案例。[收據](../../Tests/Hardening/self-play-policy-native-acceptance-2026-12-07.json) 保留472個標準來源 hash／36項領域輸入／五項控制、13份獨立核對產物與前一回合重用收據。新策略替換僅驗收四組 Linux 一般 profile；既有保留策略 API／預設／布局／NXSP 不變。實機／其他主機新介面／正式模型部署／分散式訓練／Shipping trainer 裁除與完整 V2-M7 仍為獨立 gate。
+
+
+## 原始 NavMesh 多 tile 原子批次 — 待原生驗收
+
+ApplyTiles 將最多32項更新／32項已駐留卸載組成有界最終集合，僅發布一次拓撲與 generation。
+結構前檢不配置；幾何／複製／重建失敗保留舊駐留、portal 與 catalog。Streamer 成功後才取消
+受影響的舊／較新讀取，維持實際工作占用與其他讀取／時鐘／歷史。接縫搬移、滿容量／配置失敗／
+排程快照／檔案／生命週期控制及獨立2,048筆拓撲快照 oracle 均待手動驗收；詳見
+[範圍](../../Tests/AI/navmesh-batch-validation.md)。既有 Runtime cell owner 批次採納／內容與碰撞
+版本協調、正式／非Linux新介面、實機與完整 V2-M7 持續開放。
