@@ -780,6 +780,16 @@ Legacy single-tile APIs, old algorithms/fields/layouts, NXNM v1, stable C ABI, C
 optional Runtime integration boundaries remain unchanged. Synchronous validation/copy/rebuild time and
 retained caller copies remain host budgets, not a frame-time or process-memory guarantee.
 
-Compiled/native acceptance is pending. See [validation](../../Tests/AI/navmesh-batch-validation.md).
+Selected Linux raw NavMesh batch acceptance passed ✅ at `4bb379c979ef55ff2bd435c91ef715812e93209a` in manual
+[run 47736183538](https://github.com/jimlee1972/Nexora/actions/runs/47736183538): 1,754 required executions
+(1,320 regular + 398 retained focused + 36 retained Monolithic faults), 13 selected successful jobs.
+All 13 ZIP/source/recipe/JUnit/registry/raw-log/SDK/compiler identities and all old/new exact proofs
+were independently verified. The [receipt](../../Tests/Hardening/navmesh-batch-native-acceptance-2026-12-07.json) retains 482 canonical source hashes, 27 domain
+inputs and five controls, plus the prior policy-replacement receipt by exact hash. Four new cases
+passed in all four Linux regular profiles: atomic seam/capacity changes, counted allocation rollback,
+actual file/Core cancellation/snapshot/lifetime gates and an independent 2,048-snapshot topology oracle.
+Old algorithms/data layouts/NXNM/stable C ABI and Runtime cell owner code remain unchanged. Retained
+other host/GPU/offline Metal/fault scopes, Runtime prepared-batch adoption, coherent content/collision
+rollout, production/non-Linux new API, physical devices and full V2-M7 remain separate gates. See [validation](../../Tests/AI/navmesh-batch-validation.md).
 Runtime batch adoption, coherent content/collision rollout, production/non-Linux new API, physical
 devices and full V2-M7 remain open.

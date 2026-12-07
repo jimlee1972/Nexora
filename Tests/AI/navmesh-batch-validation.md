@@ -1,7 +1,7 @@
 # Atomic raw NavMesh tile batch validation
 
-Status: implementation pending authorized manual cloud acceptance. Physical acceptance is deferred;
-full V2-M7 remains open. No local configure/compiler/build/CTest/code generation is executed.
+✅ Status: selected Linux raw NavMesh batch accepted in authorized manual cloud acceptance.
+Physical acceptance is deferred; full V2-M7 remains open. No local configure/compiler/build/CTest/code generation is executed.
 
 See the [mesh/streamer ownership, atomicity, bounds and cancellation contract](../../Engine/AI/README.md#atomic-raw-navmesh-tile-batches).
 The API is an explicit caller-budgeted final resident-set transaction, with32 updates/32 removals,
@@ -44,9 +44,27 @@ batch adoption remains separate; raw Mesh does not bypass existing owner admissi
 
 Eight actual configured navigation graphs require both raw batch APIs and the Core-only streamer
 source/dependency/headless/optional Runtime boundaries. All old tests and proof dictionaries remain
-required. Planned acceptance is13 selected manual jobs/1,754 executions:1,320 regular (431 client+229
-headless per link mode),398 retained focused and36 retained Monolithic faults. New cases run only in
+required. All 13 selected manual jobs passed 1,754 executions: 1,320 regular (431 client + 229
+headless per link mode), 398 retained focused and 36 retained Monolithic faults. New cases run only in
 four Linux regular profiles; other host/GPU/offline Metal/fault scopes retain prior acceptance.
 Source-bound receipt and four original-job/registry/raw-log audits gate accepted documentation.
 Runtime prepared-batch adoption, world-partition/content/collision version coordination, production
 navigation, non-Linux new API, physical devices and full V2-M7 remain separate gates.
+
+## Source-bound acceptance
+
+Selected Linux raw NavMesh batch acceptance passed ✅ at `4bb379c979ef55ff2bd435c91ef715812e93209a` in manual
+[run 47736183538](https://github.com/jimlee1972/Nexora/actions/runs/47736183538): 1,754 required executions
+(1,320 regular + 398 retained focused + 36 retained Monolithic faults), 13 selected successful jobs.
+All 13 ZIP/source/recipe/JUnit/registry/raw-log/SDK/compiler identities and all old/new exact proofs
+were independently verified. The [receipt](../../Tests/Hardening/navmesh-batch-native-acceptance-2026-12-07.json) retains 482 canonical source hashes, 27 domain
+inputs and five controls, plus the prior policy-replacement receipt by exact hash. Four new cases
+passed in all four Linux regular profiles: atomic seam/capacity changes, counted allocation rollback,
+actual file/Core cancellation/snapshot/lifetime gates and an independent 2,048-snapshot topology oracle.
+Old algorithms/data layouts/NXNM/stable C ABI and Runtime cell owner code remain unchanged. Retained
+other host/GPU/offline Metal/fault scopes, Runtime prepared-batch adoption, coherent content/collision
+rollout, production/non-Linux new API, physical devices and full V2-M7 remain separate gates.
+
+Four frozen read-only audit groups verify original successful source/run/jobs, exact required
+registries and raw-log SHA256 digests before documentation merging. They do not rebuild or broaden
+the original native scope.
