@@ -2,6 +2,7 @@
 #include "Nexora/AI/PolicyJobs.h"
 
 #include <algorithm>
+#include <limits>
 #include <stdexcept>
 #include <type_traits>
 #include <utility>
@@ -65,7 +66,7 @@ struct SelfPlayJobOrchestrator::Implementation final {
     void Fail(SelfPlayJobWorldError error,
               SelfPlayJobError environment_error = SelfPlayJobError::None) {
       // Only called after collection or failed dispatch: no active policy or environment work.
-      policy.Reset(2);
+      policy.Reset(snapshot.epoch + 1);
       ClearOutput();
       snapshot.error = error;
       snapshot.environment_error = environment_error;
@@ -135,7 +136,7 @@ struct SelfPlayJobOrchestrator::Implementation final {
     slot.actions.clear();
     if (s.frame->done || slot.environment.NeedsReset()) {
       s.phase = s.frame->done ? SelfPlayJobWorldPhase::Completed : SelfPlayJobWorldPhase::Truncated;
-      slot.policy.Reset(2);
+      slot.policy.Reset(s.epoch + 1);
     } else
       s.phase = SelfPlayJobWorldPhase::AwaitingPolicy;
   }
@@ -145,7 +146,8 @@ struct SelfPlayJobOrchestrator::Implementation final {
     auto &s = slot.snapshot;
     switch (s.phase) {
     case SelfPlayJobWorldPhase::PendingReset:
-      if (Charged() < config.maximum_inflight_jobs && slot.environment.BeginReset(s.seed, 1, now)) {
+      if (Charged() < config.maximum_inflight_jobs &&
+          slot.environment.BeginReset(s.seed, s.epoch, now)) {
         s.phase = SelfPlayJobWorldPhase::Resetting;
         ++stats.submitted_last_tick;
       }
@@ -178,7 +180,7 @@ struct SelfPlayJobOrchestrator::Implementation final {
       if (s.frame->done || slot.environment.NeedsReset()) {
         s.phase =
             s.frame->done ? SelfPlayJobWorldPhase::Completed : SelfPlayJobWorldPhase::Truncated;
-        slot.policy.Reset(2);
+        slot.policy.Reset(s.epoch + 1);
       } else
         s.phase = SelfPlayJobWorldPhase::AwaitingPolicy;
       return;
@@ -204,7 +206,7 @@ struct SelfPlayJobOrchestrator::Implementation final {
                  slot.policy.Stats().unavailable_submissions != unavailable) {
         // The pool was unavailable. Keep the original observation/capture clock for retry.
         s.phase = SelfPlayJobWorldPhase::AwaitingPolicy;
-      } else if (result.status == PolicyEvaluationStatus::Ready && result.epoch == 1 &&
+      } else if (result.status == PolicyEvaluationStatus::Ready && result.epoch == s.epoch &&
                  result.source_tick == slot.decision_tick &&
                  actions.size() == s.frame->observations.size()) {
         slot.actions = std::move(actions);
@@ -218,7 +220,7 @@ struct SelfPlayJobOrchestrator::Implementation final {
     }
     case SelfPlayJobWorldPhase::ReadyStep:
       if (Charged() < config.maximum_inflight_jobs &&
-          slot.environment.BeginStep(slot.actions, 1, now)) {
+          slot.environment.BeginStep(slot.actions, s.epoch, now)) {
         s.phase = SelfPlayJobWorldPhase::Stepping;
         ++stats.submitted_last_tick;
         if (!config.recording.enabled)
@@ -261,6 +263,31 @@ SelfPlayJobOrchestrator::AddWorld(std::unique_ptr<ISelfPlayEnvironment> environm
   ++s.next_id;
   return id;
 }
+bool SelfPlayJobOrchestrator::BeginEpisode(SelfPlayWorldId id, std::uint64_t seed,
+                                           std::uint64_t epoch) {
+  auto &s = *implementation_;
+  if (s.jobs.IsWorkerThread() || !epoch || epoch == std::numeric_limits<std::uint64_t>::max() ||
+      s.stats.last_tick == std::numeric_limits<std::uint64_t>::max())
+    return false;
+  const auto found = s.Find(id);
+  if (found == s.slots.end())
+    return false;
+  auto &slot = **found;
+  if (!Terminal(slot.snapshot.phase) || slot.Charged() || slot.experience || slot.collected ||
+      epoch <= slot.snapshot.epoch || epoch <= slot.policy.Epoch())
+    return false;
+  // Quiescence makes policy reset nonallocating and callback-free. Publish only after admission;
+  // environment reset runs later under the existing strict host/submission clock and job budgets.
+  if (!slot.policy.Reset(epoch))
+    return false;
+  slot.ClearOutput();
+  slot.snapshot.seed = seed;
+  slot.snapshot.epoch = epoch;
+  slot.snapshot.error = SelfPlayJobWorldError::None;
+  slot.snapshot.environment_error = SelfPlayJobError::None;
+  slot.snapshot.phase = SelfPlayJobWorldPhase::PendingReset;
+  return true;
+}
 bool SelfPlayJobOrchestrator::Tick(std::uint64_t tick) {
   auto &s = *implementation_;
   if (s.jobs.IsWorkerThread() || (s.stats.last_tick && tick <= *s.stats.last_tick))
@@ -289,7 +316,7 @@ bool SelfPlayJobOrchestrator::Cancel(SelfPlayWorldId id) {
   auto &slot = **found;
   if (slot.snapshot.phase == SelfPlayJobWorldPhase::Cancelling)
     return true;
-  if (!slot.policy.Reset(2))
+  if (!slot.policy.Reset(slot.snapshot.epoch + 1))
     return false;
   slot.environment.Cancel();
   slot.ClearOutput();

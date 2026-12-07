@@ -79,6 +79,16 @@ add_test(NAME ai.self_play_experience_process
     --exe "$<TARGET_FILE:NexoraSelfPlayExperienceTests>")
 set_tests_properties(ai.self_play_experience ai.self_play_experience_limits ai.self_play_experience_process PROPERTIES TIMEOUT 180)
 
+add_executable(NexoraSelfPlayEpisodesTests SelfPlayEpisodesTests.cpp)
+target_link_libraries(NexoraSelfPlayEpisodesTests PRIVATE Nexora::AI)
+nexora_apply_defaults(NexoraSelfPlayEpisodesTests)
+add_test(NAME ai.self_play_episodes COMMAND NexoraSelfPlayEpisodesTests)
+add_test(NAME ai.self_play_episodes_limits COMMAND NexoraSelfPlayEpisodesTests limits)
+add_test(NAME ai.self_play_episodes_process
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/SelfPlayEpisodesProcessTests.py"
+    --exe "$<TARGET_FILE:NexoraSelfPlayEpisodesTests>")
+set_tests_properties(ai.self_play_episodes ai.self_play_episodes_limits ai.self_play_episodes_process PROPERTIES TIMEOUT 240)
+
 if(NEXORA_ENABLE_AI_ONNX)
   set(nexora_onnx_fixtures "${CMAKE_CURRENT_BINARY_DIR}/onnx-policy-models")
   add_custom_command(OUTPUT "${nexora_onnx_fixtures}/manifest.json"
@@ -86,6 +96,11 @@ if(NEXORA_ENABLE_AI_ONNX)
       --output "${nexora_onnx_fixtures}"
     DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/GenerateOnnxPolicies.py" VERBATIM)
   add_custom_target(NexoraOnnxPolicyFixtures DEPENDS "${nexora_onnx_fixtures}/manifest.json")
+  target_link_libraries(NexoraSelfPlayEpisodesTests PRIVATE Nexora::AIInference)
+  target_compile_definitions(NexoraSelfPlayEpisodesTests PRIVATE NEXORA_TEST_SELF_PLAY_ONNX=1)
+  add_dependencies(NexoraSelfPlayEpisodesTests NexoraOnnxPolicyFixtures)
+  add_test(NAME ai.self_play_episodes_onnx COMMAND NexoraSelfPlayEpisodesTests --onnx "${nexora_onnx_fixtures}")
+  set_tests_properties(ai.self_play_episodes_onnx PROPERTIES TIMEOUT 240)
   target_link_libraries(NexoraSelfPlayJobsTests PRIVATE Nexora::AIInference)
   target_compile_definitions(NexoraSelfPlayJobsTests PRIVATE NEXORA_TEST_SELF_PLAY_ONNX=1)
   add_dependencies(NexoraSelfPlayJobsTests NexoraOnnxPolicyFixtures)

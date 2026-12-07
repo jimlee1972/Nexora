@@ -501,8 +501,8 @@ distributed training/full V2-M7 remain open.
 
 ## Owning asynchronous self-play orchestration
 
-`SelfPlayJobOrchestrator` (`Nexora/AI/SelfPlayOrchestration.h`) owns independent one-episode
-worlds. Each registration consumes a unique environment and a distinct synchronous policy provider;
+`SelfPlayJobOrchestrator` (`Nexora/AI/SelfPlayOrchestration.h`) owns independent
+worlds, initially one episode each. Each registration consumes a unique environment and a distinct synchronous policy provider;
 it builds an owned `SelfPlayEnvironmentJobs` and `JobPolicyRuntime` on the borrowed Core pool.
 All public calls, including Stats/getters, are externally serialized on one caller thread and
 non-reentrant. Same-pool workers refuse construction/mutations/snapshot copies. Environment callbacks
@@ -522,9 +522,9 @@ copy owning data into caller storage. Neither per-world logical quotas nor job c
 internals, arbitrary retained caller copies, native allocation or execution time.
 
 IDs increase without reuse after successful admission. Failed Add consumes candidates but preserves
-registrations and the next ID. Seeds match the legacy SplitMix64 base/world derivation. Every world
-uses one episode epoch1; Completed/Truncated/Failed/Cancelled worlds are explicitly retired before
-capacity is reused. No automatic reset, fallback, cached action replay, trainer, service transport or
+registrations and the next ID. Seeds match the legacy SplitMix64 base/world derivation. Each world
+starts at episode epoch1. Terminal worlds may be explicitly retired or, through the opt-in
+[episode reuse API](#explicit-self-play-episode-reuse), restarted after quiescence and data consumption. No automatic reset, fallback, cached action replay, trainer, service transport or
 model deployment is introduced. The existing borrowed synchronous coordinator remains available.
 
 PendingReset → Resetting → AwaitingPolicy → Inferring → ReadyStep → Stepping phases make progress
@@ -630,4 +630,44 @@ all four Linux regular profiles. C++ consumers must rebuild for the appended con
 default pipeline/snapshot-stats-phase layouts and stable C ABI remain as scoped above.
 Retained other host/GPU/offline Metal/fault scopes, physical/non-Linux new API, production/distributed
 training, Shipping trainer stripping and full V2-M7 remain separate gates. See [validation](../../Tests/AI/self-play-experience-validation.md).
+Physical/non-Linux new API, production/distributed training and full V2-M7 remain open.
+
+
+## Explicit self-play episode reuse
+
+`SelfPlayJobOrchestrator::BeginEpisode(world, seed, epoch)` explicitly reuses a registered terminal
+world. Completed, Truncated, Failed or Cancelled is required, with no actual charged environment/
+policy/retired work and no unconsumed experience or privately staged result. Running, pending and
+Cancelling worlds refuse; collect/reap cancellation on a later host tick first. Take the final
+experience even when discarding it before requesting reuse. No callbacks, allocations, native work
+submission, model binding or new world ID occurs in BeginEpisode. Every refusal preserves snapshot,
+registration, source fences, counters and buffered data. Same-pool workers refuse before mutation.
+Calls retain the existing externally serialized caller-thread/non-reentrant contract.
+
+The host supplies the exact next seed and an epoch strictly greater than both the current episode
+and its policy invalidation fence. Terminal/failure/cancellation invalidates policy work with
+episode+1, so epoch1 normally requires at least epoch3 next; skipping epochs is allowed. Epoch0 and
+UINT64_MAX are refused: MAX is reserved for invalidation of the maximum usable episode MAX−1.
+Exhausted epochs never wrap and the terminal world may still retire. The initial AddWorld seed and
+epoch1 behavior are unchanged. The seed is copied as supplied for later episodes; no implicit seed
+derivation, episode counter, auto-restart, fallback or policy action replay is added.
+
+Admission invalidates common policy caches and clears old frame/action/error/source metadata, then
+publishes PendingReset with the same world ID, owned environment and owned synchronous policy
+provider. Tick subsequently submits its actual environment Reset under the existing fair service/
+in-flight caps; a stopped pool leaves PendingReset until a later tick succeeds. Accepted coordinator,
+environment and policy input/submission clocks are never rewound. Duplicate/backward host ticks
+continue to refuse, and an owner whose accepted host clock has reached MAX refuses BeginEpisode.
+Source ticks in new experiences therefore come from the new actual reset/decisions/steps while old
+owning records remain valid. This adds no whole-tick transaction or rollback of provider mutation.
+
+Environment Reset defines its new simulation state. Policy epoch invalidation does not call a
+provider-private reset hook, recreate an ONNX session or erase arbitrary provider-private recurrent
+state; the host must choose a provider whose reuse semantics fit its environment. Model replacement,
+trainer/service transport, multi-process identity, cross-record ordering and learner policy remain
+outside this method. No public data layout, old phase/error ordinal, NXSPv1 bytes, stable C ABI,
+module edge or optional-inference boundary changes. Existing clients remain one-episode unless
+they call BeginEpisode. No new Shipping trainer-stripping claim is made.
+
+Compiled/native acceptance is pending; see [validation](../../Tests/AI/self-play-episodes-validation.md).
 Physical/non-Linux new API, production/distributed training and full V2-M7 remain open.
