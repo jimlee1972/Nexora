@@ -348,3 +348,35 @@ actual file/Core cancellation/snapshot/lifetime gates and an independent 2,048-s
 Old algorithms/data layouts/NXNM/stable C ABI and Runtime cell owner code remain unchanged. Retained
 other host/GPU/offline Metal/fault scopes, Runtime prepared-batch adoption, coherent content/collision
 rollout, production/non-Linux new API, physical devices and full V2-M7 remain separate gates.
+
+## Prepared Runtime cell tile batches
+
+`ApplyPreparedTiles(updates)` now provides explicit atomic adoption of 1–32 already prepared tiles
+through this owner's admission gates. Every ID must map to a bound cell selected by the last accepted
+Synchronize, and every key must equal that cell's current desired key. Before invoking it, the host
+synchronizes actual Runtime residency/occupied pins and explicitly updates desired revisions when
+needed. Selection is the last accepted snapshot; changed manager demand requires another successful
+Synchronize. Inputs are borrowed immutable values only for the call and are not retained.
+
+Physical residents plus other selected current-key pending reservations must still fit 32 tiles.
+Affected pending reservations count only once; obsolete physical residents remain charged until
+bounded retirement. Structural admission allocates nothing. Existing raw geometry/copy/rebuild may
+allocate; false or an exception preserves mesh/generation, desired/requested keys, failure latches,
+read cancellation, tracking, tick and Metrics. Success commits one topology, cancels affected reads
+through the existing streamer, then clears affected failure latches using only scalar assignments.
+Original pending identities/charges remain until ordinary terminal collection, including uncooperative
+late workers. Unaffected requests remain live. IsReady/IsFailed update immediately; Metrics remains
+the last accepted Synchronize snapshot. The next normal frame reconciles those observations.
+
+This is caller-budgeted synchronous work outside Synchronize's two-publication limit. There is no
+implicit revision/catalog change, removal, source read, job submission, wait, callback or collision
+publication. Use UpdateRevisions explicitly before prepared replacement; until successful adoption,
+its desired-key gates mask old physical residents. Success advances one generation, invalidating old
+paths, follower corridors and query results. Existing blocker/off-mesh catalogs and core-only AI /
+Runtime dependency boundaries persist. No data member, NXNM format or stable C ABI changes.
+
+Implementation and [manual regression cases](../../Tests/Runtime/navmesh-prepared-batch-validation.md)
+are authored; compiled/native acceptance is pending explicit manual validation. The earlier raw-batch
+section and receipt describe the historical source before this API. PR compile success alone cannot
+accept the new tests or Runtime content/collision coordination. Coherent content/collision rollout,
+production/non-Linux new API, physical-device and full V2-M7 acceptance remain open.

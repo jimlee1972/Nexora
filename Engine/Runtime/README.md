@@ -3142,3 +3142,17 @@ Native cloud validation passed ✅ at `f6fd85be` in [manual Action 47704062129](
 execute only in selected Linux client Modular/Monolithic profiles. Retained Windows/macOS CPU-
 animation/GPU/offlineMetal/fault profiles keep their own scopes. Physical/non-Linux navigation-owner/
 production/action-root-motion orchestration/full V2-M7/GFX/parent remain open.
+
+## Prepared Runtime NavMesh batch admission
+
+The optional AIIntegration cell owner now exposes explicit `ApplyPreparedTiles` for up to 32
+already prepared current desired keys selected by its last accepted Synchronize. It preserves
+Runtime residency/occupied-pin admission and pending capacity reservations while publishing one
+mesh generation. Failed adoption retains topology, cancellation, failure and clock state; successful
+adoption cancels only affected reads and retains their charged identities until ordinary collection.
+Live readiness changes immediately; frame Metrics is unchanged until Synchronize. The host must
+synchronize changed Runtime demand first and continues to own all collision/content coordination.
+No automatic physics publication or Runtime-to-AI dependency is introduced. See the
+[contract](../AIIntegration/README.md#prepared-runtime-cell-tile-batches) and
+[authored tests / pending native acceptance](../../Tests/Runtime/navmesh-prepared-batch-validation.md).
+Historical native receipts do not certify this API; full V2-M7 and parent acceptance remain open.

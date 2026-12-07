@@ -50,6 +50,39 @@ bool NavMeshCellStreamer::UpdateRevisions(std::span<const NavMeshCellBinding> re
   }
   return true;
 }
+bool NavMeshCellStreamer::ApplyPreparedTiles(std::span<const NavMeshTile> updates) {
+  if (updates.empty() || updates.size() > MaximumResidentNavTiles)
+    return false;
+  std::array<Cell *, MaximumResidentNavTiles> targets{};
+  std::size_t reserved = Mesh().ResidentCount();
+  for (const auto &[id, cell] : cells_) {
+    (void)id;
+    if (cell.selected && cell.pending && cell.requested == cell.tile &&
+        !Mesh().Resident(cell.tile.id))
+      ++reserved;
+  }
+  for (std::size_t i = 0; i < updates.size(); ++i) {
+    const auto binding = tile_cells_.find(updates[i].key.id);
+    if (binding == tile_cells_.end())
+      return false;
+    auto &cell = cells_.at(binding->second);
+    if (!cell.selected || updates[i].key != cell.tile)
+      return false;
+    targets[i] = &cell;
+    for (std::size_t j = 0; j < i; ++j)
+      if (targets[j] == targets[i])
+        return false;
+    if (!Mesh().Resident(cell.tile.id) && !(cell.pending && cell.requested == cell.tile))
+      ++reserved;
+  }
+  if (reserved > MaximumResidentNavTiles || !streamer_.ApplyTiles(updates, {}))
+    return false;
+  // Publication and affected-read cancellation have succeeded. Scalar changes cannot throw.
+  // Keep pending/requested identities until bounded Collect drains even uncooperative workers.
+  for (std::size_t i = 0; i < updates.size(); ++i)
+    targets[i]->failed = false;
+  return true;
+}
 std::optional<NavMeshTileKey> NavMeshCellStreamer::DesiredTile(runtime::large_world::Id id) const {
   const auto cell = cells_.find(id);
   return cell == cells_.end() ? std::nullopt : std::optional{cell->second.tile};
