@@ -173,6 +173,8 @@ struct UiDrawCommand final {
   // Atlas sample rectangle (min U/V, max U/V), including half-texel inset when slicing.
   std::array<float, 4> sampleBounds{0, 0, 1, 1};
   std::shared_ptr<const SpriteMaskStack> spriteMask{};
+  // PrepareSpriteDraws consumes this opt-in only for world packets using quad instancing.
+  bool indexedMesh{};
 };
 
 struct UiTextureUpload final {

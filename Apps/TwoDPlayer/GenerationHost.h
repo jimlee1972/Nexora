@@ -207,6 +207,8 @@ private:
     ServiceGate<NexoraTwoDAnimatorApiV1> animator_gate;
     ServiceGate<NexoraTwoDMaskApiV1> mask_gate;
     ServiceGate<NexoraMeshFxApiV1> mesh_gate, shared_mesh_gate;
+    ServiceGate<NexoraMeshFxInstanceApiV1> mesh_instance_gate;
+    NexoraMeshFxInstanceApiV1 mesh_instances{};
     MeshFxFrame mesh;
     NexoraMeshFxApiV1 mesh_api{}, shared_mesh_api{};
     ServiceGate<NexoraPhysics2DApiV1> physics_gate;
@@ -222,7 +224,8 @@ private:
         : values(std::move(state)), admission{phase, owner.stats_}, services(admission),
           twod_gate(admission, true, this), source_gate(admission, true),
           render_gate(admission, true), animator_gate(admission, true), mask_gate(admission, true),
-          mesh_gate(admission), shared_mesh_gate(admission), physics_gate(admission, true),
+          mesh_gate(admission), shared_mesh_gate(admission), mesh_instance_gate(admission),
+          physics_gate(admission, true),
           context{values->World(),
                   values->Bridge(),
                   values->Sprites() ? values->Sprites()->SceneId() : 0,
@@ -266,6 +269,7 @@ private:
                                            sizeof(mask_api)) != 0)
         return false;
       masks = GuardService(mask_gate, mask_api);
+      mesh_instances = GuardService(mesh_instance_gate, mesh.Instances());
       mesh_api = GuardService(mesh_gate, mesh.Api());
       shared_mesh_api = GuardService(shared_mesh_gate, mesh.Api<true>());
 #if defined(NEXORA_HAS_PHYSICS_2D)
@@ -298,6 +302,14 @@ private:
           return NEXORA_GAMEPLAY_ERROR_LIFECYCLE;
         if (version != 1)
           return NEXORA_GAMEPLAY_ERROR_UNSUPPORTED;
+        if (kind == NEXORA_2D_EXTENSION_MESH_FX_INSTANCES) {
+          if (!output)
+            return NEXORA_GAMEPLAY_ERROR_INVALID_ARGUMENT;
+          if (capacity < sizeof(owner->mesh_instances))
+            return NEXORA_GAMEPLAY_ERROR_UNSUPPORTED;
+          std::memcpy(output, &owner->mesh_instances, sizeof(owner->mesh_instances));
+          return NEXORA_GAMEPLAY_OK;
+        }
         if (kind == NEXORA_2D_EXTENSION_MESH_FX ||
             kind == NEXORA_2D_EXTENSION_MESH_FX_SHARED_DEPTH) {
           const auto &api =

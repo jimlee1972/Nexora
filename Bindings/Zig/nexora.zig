@@ -496,3 +496,42 @@ fn meshFxExtension(twod: TwoDApiV1, kind: u64) ?MeshFxApi {
     if (api.struct_size < @sizeOf(MeshFxApi) or api.abi_version != 1 or api.context == null or api.submit == null) return null;
     return api;
 }
+
+pub const mesh_fx = @import("mesh_fx.zig");
+
+pub const MeshFxInstance = extern struct {
+    draw: MeshFxDraw,
+    normals: ?[*]const f32 = null,
+    normal_count: u32 = 0,
+    translation: [3]f32 = .{ 0, 0, 0 },
+    rotation: [4]f32 = .{ 0, 0, 0, 1 },
+    scale: f32 = 1,
+    light: [3]f32 = .{ 0, 0, 0 },
+    ambient: f32 = 0.35,
+    emission: [4]f32 = .{ 0, 0, 0, 0 },
+    flags: u32 = 0,
+
+    pub const unlit: u32 = 1;
+    pub const independent: u32 = 2;
+};
+
+pub const MeshFxInstanceApi = extern struct {
+    struct_size: u32 = 0,
+    abi_version: u32 = 0,
+    context: ?*anyopaque = null,
+    submit: ?*const fn (?*anyopaque, ?[*]const MeshFxInstance, u32) callconv(.c) i32 = null,
+
+    pub fn replace(self: MeshFxInstanceApi, instances: []const MeshFxInstance) bool {
+        const send = self.submit orelse return false;
+        return instances.len <= 1024 and send(self.context, instances.ptr, @intCast(instances.len)) == 0;
+    }
+};
+
+pub fn getMeshFxInstances(twod: TwoDApiV1) ?MeshFxInstanceApi {
+    if (twod.struct_size < twod_v1_extension_size or twod.abi_version != 1) return null;
+    const get = twod.get_extension_api orelse return null;
+    var api = MeshFxInstanceApi{};
+    if (get(twod.context, 7, 1, &api, @sizeOf(MeshFxInstanceApi)) != 0) return null;
+    if (api.struct_size < @sizeOf(MeshFxInstanceApi) or api.abi_version != 1 or api.context == null or api.submit == null) return null;
+    return api;
+}

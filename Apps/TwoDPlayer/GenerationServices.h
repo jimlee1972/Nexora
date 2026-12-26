@@ -86,6 +86,10 @@ private:
   return result;                                                                                   \
   }
 
+NEXORA_PLAYER_SERVICE_BEGIN(NexoraMeshFxInstanceApiV1)
+NEXORA_PLAYER_SERVICE_FIELD(submit)
+NEXORA_PLAYER_SERVICE_END
+
 NEXORA_PLAYER_SERVICE_BEGIN(NexoraMeshFxApiV1)
 NEXORA_PLAYER_SERVICE_FIELD(submit)
 NEXORA_PLAYER_SERVICE_END

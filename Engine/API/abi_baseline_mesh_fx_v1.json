@@ -3,12 +3,17 @@
   "extension_version": 1,
   "extension_kind": 5,
   "shared_depth_extension_kind": 6,
+  "instance_extension_kind": 7,
   "structures": {
+    "NexoraMeshFxInstanceV1": ["draw", "normals", "normal_count", "translation", "rotation", "scale", "light", "ambient", "emission", "flags"],
+    "NexoraMeshFxInstanceApiV1": ["struct_size", "abi_version", "context", "submit"],
     "NexoraMeshFxVertexV1": ["x", "y", "z", "u", "v", "rgba"],
     "NexoraMeshFxDrawV1": ["atlas_high", "atlas_low", "region", "layer", "order", "sort_y", "vertices", "vertex_count"],
     "NexoraMeshFxApiV1": ["struct_size", "abi_version", "context", "submit"]
   },
   "zig_names": {
+    "NexoraMeshFxInstanceV1": "MeshFxInstance",
+    "NexoraMeshFxInstanceApiV1": "MeshFxInstanceApi",
     "NexoraMeshFxVertexV1": "MeshFxVertex",
     "NexoraMeshFxDrawV1": "MeshFxDraw",
     "NexoraMeshFxApiV1": "MeshFxApi"

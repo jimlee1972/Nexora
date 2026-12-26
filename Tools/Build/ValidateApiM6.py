@@ -93,7 +93,8 @@ sprite_masks = json.loads((root / "Engine/API/abi_baseline_sprite_mask_v1.json")
 structures.update(sprite_masks["structures"])
 services["zig_names"].update(sprite_masks["zig_names"])
 mesh_fx = json.loads((root / "Engine/API/abi_baseline_mesh_fx_v1.json").read_text(encoding="utf-8"))
-for suffix, key in (("", "extension_kind"), ("_SHARED_DEPTH", "shared_depth_extension_kind")):
+for suffix, key in (("", "extension_kind"), ("_SHARED_DEPTH", "shared_depth_extension_kind"),
+                    ("_INSTANCES", "instance_extension_kind")):
     macro = f"NEXORA_2D_EXTENSION_MESH_FX{suffix}"
     if not re.search(rf"^#define\s+{macro}\s+UINT64_C\({mesh_fx[key]}\)$", header, re.MULTILINE):
         raise SystemExit(f"Mesh FX extension kind differs from baseline: {macro}")

@@ -114,3 +114,7 @@ atlas boundaries. Both replace the same Player frame. Call `api.replace(draws)`
 during variable Update on the gameplay thread. The host copies vertex lists before
 returning and clears them at the next Update. A rejected replacement returns false
 and preserves the current frame. See [the animated geometry example](../../Engine/TwoD/GameplayEffects.md#world-mesh-effects-in-twodplayer).
+
+`nx.getMeshFxInstances(twod)` negotiates extension 7 for local meshes, quaternion
+poses, vertex normals and emission. `nx.mesh_fx` supplies caller-owned geometry
+builders and a [simulation-driven calibration](../../Engine/TwoD/GameplayEffects.md#calibration-without-an-authoring-tool).

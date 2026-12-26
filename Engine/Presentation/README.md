@@ -31,9 +31,12 @@ This shares the native texture cache, sampling, blending, target and synchroniza
 
 `PrepareSpriteDraws` owns geometry/instance/command bytes but borrows texture pixel spans until
 submission returns. It checks finite coordinates, extents, triangle ranges, clips, texture aliases
-and aggregate budgets before dispatch. Instanced mode requires six-index affine Quads with uniform
-tint and rectangular UVs; malformed inputs reject atomically rather than falling back to altered
-geometry. Up to 100,000 Sprite records are accepted per packet. `ValidateSpriteInstances` checks
+and aggregate budgets before dispatch. In instanced mode, world commands explicitly
+marked `indexedMesh` keep their indexed geometry. Preparation copies only the referenced
+vertices, bounds the expanded packet and consumes the flag. Commands stay in order with
+one lighting style per world batch. Unmarked world commands still require six-index
+affine quads with uniform tint and rectangular UVs. Malformed input rejects the packet.
+C++ consumers must rebuild for the appended command field. The gameplay ABI is unchanged. Up to 100,000 Sprite records are accepted per packet. `ValidateSpriteInstances` checks
 bounded finite records and overflow-safe command ranges before native uploads/recording. Instance
 commands require six generated vertices and zero legacy offsets; legacy commands require zero
 firstInstance. There are no new native handles in public headers. C++ consumers must rebuild;

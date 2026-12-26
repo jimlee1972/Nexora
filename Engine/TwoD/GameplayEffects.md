@@ -227,8 +227,8 @@ fn blade(api: nx.MeshFxApi, high: u64, low: u64, region: u32, angle: f32) bool {
 - Optional extension 6 (`NexoraGetMeshFxSharedDepthV1` or `nx.getMeshFxSharedDepth`)
   sorts consecutive draws together when layer, order and ground anchor match exactly.
   Different atlas regions and textures are supported. Each cut piece retains its
-  original material. An intervening sprite, different sorting group, mask or lighting
-  breaks the group. Both extensions replace the same frame. Call only one per Update.
+  original material. An intervening sprite, different sorting group or mask
+  breaks the group. Extensions 5, 6 and 7 replace the same frame. Use one per Update.
   This is geometric ordering without a GPU depth buffer.
 - Groups or individual draws over 512 triangles use stable mean depth (Z minus camera Y). The same
   fallback applies within a partition at 24 levels, with a degenerate or edge-on
@@ -238,8 +238,8 @@ fn blade(api: nx.MeshFxApi, high: u64, low: u64, region: u32, angle: f32) bool {
 - The limit is 1,024 draws and 49,152 vertices total, in complete triangles.
   Existing frame limits (including 64 atlases and 100,000 instances) still apply.
   If adding the list would exceed the instance limit, the Player omits the entire list.
-  Visible meshes select indexed geometry for the world frame, including the linear
-  path. Frames without visible meshes keep quad instancing.
+  Mesh batches retain indexed triangles. Adjacent sprite batches use GPU quad
+  instancing in both standard and linear paths, even with the same texture.
 
 To draw two intersecting effects on different atlases, use the same ground anchor
 for both. Their vertices still use absolute XYZ coordinates. On older hosts this
@@ -255,3 +255,66 @@ fn submitPair(twod: nx.TwoDApiV1, a: nx.MeshFxDraw, b: nx.MeshFxDraw) bool {
     return api.replace(&.{ a, second });
 }
 ```
+
+### Posed geometry and materials
+
+The standalone Player exposes optional extension 7 through `NexoraGetMeshFxInstancesV1`
+and `nx.getMeshFxInstances(twod)`. It uses the same owner-thread gate, frame lifetime,
+budgets, atomic replacement and shared ordering as extension 6. Old hosts return
+unsupported. Existing descriptors for extensions 5 and 6 retain their original strides.
+
+- Reuse one local triangle buffer in several descriptors. Each instance counts
+  its vertices against the frame budget. The host transforms and copies geometry
+  on the CPU before returning. No persistent mesh handle or release call is needed.
+- Supply a positive uniform scale, nonzero XYZW quaternion and XYZ translation.
+  Rotation follows scale. Translation follows rotation. C callers must initialize
+  scale and quaternion W to one for identity. Zig supplies these defaults.
+  `draw.sort_y` is the absolute ground anchor, independent of model size and height.
+- Null normals select flat face shading by winding. For smooth shading supply three
+  local floats per vertex in the same order. Set `normal_count` to the number of
+  XYZ triples, or zero for null normals. Explicit normals must be finite and
+  nonzero. A world direction toward the light enables diffuse vertex shading with
+  an ambient floor in [0,1]. A zero direction preserves vertex colors. Alpha stays
+  unchanged. `unlit` skips scene lights and shadows. `independent` breaks depth grouping.
+- A positive emission intensity requires a bilinear atlas. Linear rendering uses
+  the same region's red channel as the mask and multiplies by linear RGB and
+  intensity. Enable the existing HD2D service and bloom separately for a halo.
+  Standard rendering keeps the base texture and vertex shading. Both paths use
+  straight-alpha blending without writing transparent fragments to a depth buffer.
+- Mesh positions and poses apply to the current Update. HD2D global lights and
+  bloom configuration retain their existing next-frame publication timing.
+  Calculate hit centers and warning radii from the same gameplay snapshot as the
+  meshes. No renderer callback changes collision or damage.
+
+### Calibration without an authoring tool
+
+[Zig geometry helpers](../../Bindings/Zig/mesh_fx.zig) write into caller-provided
+storage. `Arc.write` generates a closed ring, sector or folded surface. `ribbon`
+connects pairs of edge points with interpolated alpha. `Snapshot.submit` accepts
+up to eight blade poses and 33 trail samples. The calibration below takes a
+normalized simulation phase, an existing filtered atlas region and a world center.
+
+```zig
+fn calibration(twod: nx.TwoDApiV1, region: nx.mesh_fx.Region, center: [3]f32,
+               phase: f32, reduced: bool) !bool {
+    const api = nx.getMeshFxInstances(twod) orelse return false;
+    var scratch = nx.mesh_fx.Calibration{};
+    var sample = try scratch.sample(center, 3, phase);
+    sample.reduced = reduced;
+    sample.glow = true;
+    return sample.submit(api, region, region);
+}
+```
+
+The scratch object owns the sample until the next call. Copy the phase from simulation
+time and hold it constant during pause. At phase 0.25 the centers lie three world units
+above and below the anchor. At phase 1 both return to it. Change camera rotation, zoom
+and actor size while checking the projected ground circle. The reduced variant keeps
+the same boundary and positions while removing the trail, glow and extra folds.
+Submit an empty list or omit submission after a scene change.
+
+Pending native checks include `twod.mesh_fx` and `gameplay.zig_sprite_source_wire_layout`.
+Compare standard and HD2D frames with meshes before and after an instanced actor,
+cross-atlas clipping, HUD composition, pause, scene changes and reduced quality.
+The sample is engine calibration geometry. Game-specific event wiring and art live
+in the consuming project.

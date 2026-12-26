@@ -143,3 +143,9 @@ of a crossing. Large or complex partitions fall back to mean depth. Optional ext
 also orders equal-key draws across atlases. Verify texture changes on both sides
 of a crossing, sprite and sorting group boundaries, and legacy extension 5 behavior.
 There is no shared GPU depth buffer.
+
+Extension 7 adds reusable local geometry, quaternion poses, directional shading
+and atlas-masked emission. Mesh commands and instanced sprite commands now coexist.
+The [calibration fixture](../../Engine/TwoD/GameplayEffects.md#calibration-without-an-authoring-tool)
+covers folded geometry, split orbits, return, trails and an invariant warning radius.
+Runtime image comparison, timing and native C++/Zig tests remain pending.

@@ -717,6 +717,7 @@ std::optional<SpriteFrame> ExtractSprites(std::span<const SpriteInstance> instan
     const Atlas *atlas;
     const Region *region;
     std::uint64_t texture;
+    Nexora::Presentation::TwoDLightingStyle style;
     bool visible{};
   };
   std::vector<MeshMaterial> materials;
@@ -820,9 +821,10 @@ std::optional<SpriteFrame> ExtractSprites(std::span<const SpriteInstance> instan
       color |= static_cast<std::uint32_t>(std::lround(s.color[i] * 255)) << (8 * i);
     const auto finishPrimitive = [&](const Projected &p, const std::array<float, 4> &sampleBounds,
                                      std::uint32_t offset, std::uint32_t count,
-                                     std::uint64_t textureId) {
-      if (!frame.batches.empty() && frame.batches.back().textureId == textureId &&
-          frame.lightingStyles.back() == lighting &&
+                                     std::uint64_t textureId,
+                                     const Nexora::Presentation::TwoDLightingStyle &style) {
+      if (!frame.batches.empty() && frame.batches.back().indexedMesh == bool(item->mesh) &&
+          frame.batches.back().textureId == textureId && frame.lightingStyles.back() == style &&
           frame.batches.back().sampleBounds == sampleBounds &&
           frame.batches.back().spriteMask == spriteMask)
         frame.batches.back().elementCount += count;
@@ -830,9 +832,10 @@ std::optional<SpriteFrame> ExtractSprites(std::span<const SpriteInstance> instan
         if (frame.batches.size() >= 65536)
           return false;
         frame.batches.push_back({0, 0, camera.width, camera.height, textureId, count, offset, 0});
+        frame.batches.back().indexedMesh = bool(item->mesh);
         frame.batches.back().sampleBounds = sampleBounds;
         frame.batches.back().spriteMask = spriteMask;
-        frame.lightingStyles.push_back(lighting);
+        frame.lightingStyles.push_back(style);
       }
       frame.statistics.coveredPixels +=
           (std::min(p.maximumX, double(camera.width)) - std::max(p.minimumX, 0.0)) *
@@ -845,18 +848,27 @@ std::optional<SpriteFrame> ExtractSprites(std::span<const SpriteInstance> instan
       const auto addMesh = [&](const Item &source, const Atlas &image, const Region &area,
                                std::uint64_t texture) {
         const auto index = materials.size();
-        materials.push_back({&image, &area, texture});
+        auto style = source.lighting;
+        if (style.emission[3] > 0) {
+          if (image.nearest)
+            return false;
+          style.emissionTexture = texture;
+          style.emissionUv = {1, 1, 0, 0};
+        }
+        materials.push_back({&image, &area, texture, style});
         for (const auto &triangle : *source.mesh)
           faces.push_back({triangle, index});
+        return true;
       };
       faces.reserve(item->mesh->size());
-      addMesh(*item, atlas, *region, spriteTexture);
+      if (!addMesh(*item, atlas, *region, spriteTexture))
+        return {};
       while (item->meshDepthGroup && cursor < ordered.size()) {
         const auto *next = ordered[cursor];
         if (!next->mesh || next->meshDepthGroup != item->meshDepthGroup ||
             next->sprite.layer != s.layer || next->sprite.order != s.order || next->y != item->y ||
             next->sprite.render.sortingGroup != s.render.sortingGroup ||
-            next->lighting != lighting || maskFor(next) != spriteMask)
+            maskFor(next) != spriteMask)
           break;
         ++cursor;
         const auto *other = bind(next->sprite.atlas);
@@ -869,7 +881,8 @@ std::optional<SpriteFrame> ExtractSprites(std::span<const SpriteInstance> instan
         const auto *area = other->atlas->Find(next->sprite.region);
         if (!area)
           return {};
-        addMesh(*next, *other->atlas, *area, other->texture);
+        if (!addMesh(*next, *other->atlas, *area, other->texture))
+          return {};
       }
       for (const auto &face : detail::OrderMeshFaces(faces, sine, cosine)) {
         auto &material = materials[face.source];
@@ -898,7 +911,7 @@ std::optional<SpriteFrame> ExtractSprites(std::span<const SpriteInstance> instan
           frame.indices.push_back(static_cast<std::uint32_t>(frame.vertices.size()));
           frame.vertices.push_back(p.vertices[i]);
         }
-        if (!finishPrimitive(p, {0, 0, 1, 1}, offset, 3, material.texture))
+        if (!finishPrimitive(p, {0, 0, 1, 1}, offset, 3, material.texture, material.style))
           return {};
       }
       for (const auto &material : materials) {
@@ -937,7 +950,7 @@ std::optional<SpriteFrame> ExtractSprites(std::span<const SpriteInstance> instan
       frame.vertices.insert(frame.vertices.end(), p.vertices.begin(), p.vertices.end());
       for (const auto index : {0U, 1U, 2U, 0U, 2U, 3U})
         frame.indices.push_back(base + index);
-      return finishPrimitive(p, sampleBounds, offset, 6, spriteTexture);
+      return finishPrimitive(p, sampleBounds, offset, 6, spriteTexture, lighting);
     };
     bool visible = false;
     if (!item->draw) {
@@ -1006,7 +1019,7 @@ SpriteFrame::Draw(Nexora::Presentation::RenderSurface &surface,
                   const Nexora::Presentation::UiDrawData &overlay, std::uint32_t background) const {
   auto uploads = Uploads();
   return surface.DrawSprites({vertices, std::as_bytes(std::span(indices)), batches, uploads, true},
-                             overlay, !hasMesh, background);
+                             overlay, true, background);
 }
 Nexora::Presentation::SurfaceStatus
 SpriteFrame::DrawLinear(Nexora::Presentation::RenderSurface &surface,
@@ -1025,7 +1038,7 @@ SpriteFrame::DrawLinear(Nexora::Presentation::RenderSurface &surface,
   const TwoDLighting lighting{uniforms, styles, edges, effectsRevision};
   auto uploads = Uploads();
   return surface.DrawSpritesLinear(
-      {vertices, std::as_bytes(std::span(indices)), batches, uploads, true}, overlay, !hasMesh,
+      {vertices, std::as_bytes(std::span(indices)), batches, uploads, true}, overlay, true,
       background, viewport, &lighting);
 }
 std::optional<Bytes> SpriteScene::Snapshot() const {

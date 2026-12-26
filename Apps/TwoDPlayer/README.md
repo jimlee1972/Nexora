@@ -456,6 +456,8 @@ See [the shared wire contract](../../Engine/TwoD/README.md#packaged-authored-2d-
 ### World-space effects
 
 During variable Update the standalone Player accepts independent mesh draws through
-extension 5 or shared depth ordering across matching draws through extension 6.
+extension 5, shared ordering through extension 6, or posed meshes with surface
+lighting through extension 7. All three write to the same frame. Submit the
+current simulation snapshot even while paused. An empty frame clears the effects.
 See [world mesh effects](../../Engine/TwoD/GameplayEffects.md#world-mesh-effects-in-twodplayer)
 for the Zig example, camera convention, frame limits and transparency ordering.

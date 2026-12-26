@@ -20,6 +20,21 @@ static_assert([] {
          forward.rgba == reverse.rgba;
 }());
 
+// A quarter-turn with uniform scale must lift world-space anchors exactly once.
+// Directional light must preserve alpha, even on an unlit back face.
+static_assert([] {
+  using Pose = nexora::player::detail::MeshFxPose;
+  constexpr Pose pose{{0, 2, 0, 0, -2, 0, 0, 0, 0, 0, 2, 0, 3, 4, 1, 1}, {0, 0, 1}, .25};
+  constexpr twod::MeshFxTriangles::value_type face{
+      {{0, 0, 0, 0, 0, 0}, {1, 0, 0, 0, 0, 0}, {0, 1, 0, 0, 0, 0}}};
+  constexpr auto normal = Pose::FaceNormal(face);
+  NexoraMeshFxVertexV1 v{1, 0, 1, .5F, 1, 0x80ffffff};
+  if (!pose.Apply(v, normal, 1) || v.x != 3 || v.y != 6 || v.z != 3 || v.u != .5F || v.v != 1 ||
+      v.rgba != 0x80ffffff)
+    return false;
+  return pose.Apply(v, {0, 0, -1}, 1) && v.rgba == 0x80404040;
+}());
+
 void CheckOrdering() {
   using Triangle = twod::MeshFxTriangles::value_type;
   const Triangle ground{
@@ -120,11 +135,20 @@ int main() {
             result->vertices[3].position[1] == 30 && result->vertices[3].uv[0] == .5F,
         "depth, height and atlas mapping before actor");
   auto uploads = result->Uploads();
-  Check(bool(Nexora::Presentation::PrepareSpriteDraws({result->vertices,
-                                                       std::as_bytes(std::span(result->indices)),
-                                                       result->batches, uploads, true},
-                                                      {}, 100, 100, !result->hasMesh)),
-        "mixed packet");
+  auto prepared = Nexora::Presentation::PrepareSpriteDraws(
+      {result->vertices, std::as_bytes(std::span(result->indices)), result->batches, uploads, true},
+      {}, 100, 100, true);
+  Check(prepared && prepared->commands.size() == 3 && prepared->spriteInstances.size() == 1 &&
+            prepared->vertices.size() == 10 && prepared->indices.size() == 12 &&
+            prepared->commands[1].indexOffset == 6 && prepared->commands[1].elementCount == 6 &&
+            prepared->commands[2].instanceCount == 1 && prepared->vertices[4].color == 0xff00ff00,
+        "same texture keeps mesh indices and instanced actor separate");
+  auto damaged = result->batches;
+  damaged[0].indexedMesh = false;
+  Check(!Nexora::Presentation::PrepareSpriteDraws(
+            {result->vertices, std::as_bytes(std::span(result->indices)), damaged, uploads, true},
+            {}, 100, 100, true),
+        "unmarked triangles cannot silently bypass quad checks");
   auto rotated = camera;
   rotated.rotationRadians = 1.57079633F;
   result = twod::ExtractSprites(instances, rotated, resolve);
@@ -172,6 +196,76 @@ int main() {
             result->vertices[0].uv[0] == .25F && result->vertices[3].uv[0] == .5F &&
             result->vertices[6].uv[0] == result->vertices[1].uv[0],
         "cross-atlas split preserves region UV, batch order and per-draw counts");
+  detail::ServiceGate<NexoraMeshFxInstanceApiV1> instanceGate(admission);
+  const auto posed = detail::GuardService(instanceGate, frame.Instances());
+  NexoraMeshFxInstanceV1 batch[2]{};
+  for (unsigned i = 0; i < 2; ++i) {
+    batch[i].draw = pair[i];
+    batch[i].scale = 1;
+    batch[i].rotation[3] = 1;
+  }
+  batch[1].emission[2] = 1;
+  batch[1].emission[3] = 2;
+  batch[1].flags = NEXORA_MESH_FX_UNLIT;
+  frame.Begin(resolve);
+  Check(posed.submit(posed.context, batch, 2) == 0, "instance material pair");
+  batch[1].scale = 0;
+  Check(posed.submit(posed.context, batch, 2) == -1, "invalid pose preserves prior pair");
+  batch[1].scale = 1;
+  second->nearest = true;
+  Check(posed.submit(posed.context, batch, 2) == -1, "filtered emission required");
+  second->nearest = false;
+  frame.End();
+  std::vector<twod::SpriteInstance> posedItems;
+  uint64_t seq = 0;
+  frame.Append(posedItems, seq);
+  result = twod::ExtractSprites(posedItems, camera, resolve);
+  Check(result && result->lightingStyles.size() == 3 &&
+            result->lightingStyles.front().emissionTexture == 8 &&
+            result->lightingStyles.front().emission[3] == 2 &&
+            result->lightingStyles.front().receiveLight == 0 &&
+            result->lightingStyles.front() == result->lightingStyles.back() &&
+            !result->lightingStyles[1].emissionTexture,
+        "split pieces preserve different lighting and emission");
+  batch[1] = batch[0];
+  batch[1].translation[0] = 2;
+  batch[1].scale = 2;
+  batch[1].rotation[2] = 1;
+  batch[1].rotation[3] = 0;
+  batch[1].light[2] = 1;
+  batch[1].ambient = .5F;
+  batch[1].flags = NEXORA_MESH_FX_INDEPENDENT;
+  float normals[] = {0, 0, -1, 0, 0, -1, 0, 0, -1};
+  batch[1].normals = normals;
+  batch[1].normal_count = 3;
+  frame.Begin(resolve);
+  Check(posed.submit(posed.context, batch, 2) == 0, "reuse local vertices with a second pose");
+  batch[1].normal_count = 2;
+  Check(posed.submit(posed.context, batch, 2) == -1, "short normal array");
+  batch[1].normal_count = 3;
+  normals[2] = 0;
+  Check(posed.submit(posed.context, batch, 2) == -1, "zero normal rejected");
+  frame.End();
+  posedItems.clear();
+  frame.Append(posedItems, seq);
+  Check(posedItems.size() == 2 && !posedItems.back().meshDepthGroup &&
+            posedItems.front().mesh->front()[0].x == 0 &&
+            posedItems.back().mesh->front()[0].x == 2 &&
+            posedItems.back().mesh->front()[1].x == 0 &&
+            posedItems.back().mesh->front()[0].rgba == 0xff008000,
+        "local transforms, normals and copied colors");
+  result = twod::ExtractSprites(posedItems, camera, resolve);
+  Check(result && result->vertices[3].position[0] == 70, "anchor aligned at reference zoom");
+  auto zoomed = camera;
+  zoomed.verticalSize = 20;
+  result = twod::ExtractSprites(posedItems, zoomed, resolve);
+  Check(result && result->vertices[3].position[0] == 60, "zoom follows the world hit center");
+  frame.Begin(resolve);
+  Check(posed.submit(posed.context, nullptr, 0) == 0, "clear before scene change");
+  frame.End();
+  posedItems.clear();
+  frame.Append(posedItems, seq);
+  Check(posedItems.empty(), "no retained scene geometry");
   auto between = together;
   between[1].id = 3;
   between.push_back(actor);
@@ -179,6 +273,15 @@ int main() {
   result = twod::ExtractSprites(between, camera, resolve);
   Check(result && result->vertices.size() == 10 && result->vertices[3].color == 0xffffffff,
         "intervening actor stops shared depth");
+  uploads = result->Uploads();
+  prepared = Nexora::Presentation::PrepareSpriteDraws(
+      {result->vertices, std::as_bytes(std::span(result->indices)), result->batches, uploads, true},
+      {}, 100, 100, true);
+  Check(prepared && prepared->commands.size() == 4 && prepared->commands[1].elementCount == 3 &&
+            prepared->commands[2].instanceCount == 1 && prepared->commands[3].indexOffset == 9 &&
+            prepared->commands[3].textureId == 8 && prepared->vertices.size() == 10 &&
+            prepared->commands.size() == 1 + result->lightingStyles.size(),
+        "mesh / actor / mesh order survives packet compaction");
   const twod::SortingGroup groups[] = {{11}, {12}};
   const twod::SortingGroupMember members[] = {{1, 11}, {2, 12}};
   result = twod::ExtractSprites(together, camera, resolve, {}, twod::SpriteSorting{groups, members},

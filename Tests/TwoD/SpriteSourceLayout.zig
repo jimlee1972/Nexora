@@ -17,6 +17,8 @@ test "source wires and both optional suffixes match C without changing legacy st
         .{ nx.MeshFxVertex, c.NexoraMeshFxVertexV1 },
         .{ nx.MeshFxDraw, c.NexoraMeshFxDrawV1 },
         .{ nx.MeshFxApi, c.NexoraMeshFxApiV1 },
+        .{ nx.MeshFxInstance, c.NexoraMeshFxInstanceV1 },
+        .{ nx.MeshFxInstanceApi, c.NexoraMeshFxInstanceApiV1 },
         .{ nx.mask2d.Api, c.NexoraTwoDMaskApiV1 },
         .{ nx.animator2d.Target, c.NexoraTwoDAnimatorTargetV1 },
         .{ nx.animator2d.Value, c.NexoraTwoDAnimatorValueV1 },
@@ -106,6 +108,7 @@ test "render helper guards both older prefixes before reading optional registry"
         const legacy = nx.TwoDApiV1{ .struct_size = prefix, .get_extension_api = forbiddenExtension };
         try std.testing.expect(nx.getTwoDRender(legacy) == null);
         try std.testing.expect(nx.getPhysics2D(legacy) == null);
+        try std.testing.expect(nx.getMeshFxInstances(legacy) == null);
         try std.testing.expect(nx.getMeshFx(legacy) == null);
         try std.testing.expect(nx.getMeshFxSharedDepth(legacy) == null);
     }
@@ -123,8 +126,79 @@ fn recordMeshKind(ctx: ?*anyopaque, kind: u64, version: u32, _: ?*anyopaque, cap
 test "optional mesh ordering queries distinct kinds and handles unsupported hosts" {
     var requested: u64 = 0;
     const twod = nx.TwoDApiV1{ .context = &requested, .get_extension_api = recordMeshKind };
+    try std.testing.expect(nx.getMeshFxInstances(twod) == null);
+    try std.testing.expectEqual(@as(u64, 7), requested);
     try std.testing.expect(nx.getMeshFxSharedDepth(twod) == null);
     try std.testing.expectEqual(@as(u64, 6), requested);
     try std.testing.expect(nx.getMeshFx(twod) == null);
     try std.testing.expectEqual(@as(u64, 5), requested);
+}
+
+test "ring closes, a folded sector fits exact storage and ribbon respects its budget" {
+    const fx = nx.mesh_fx;
+    var points: [48]nx.MeshFxVertex = undefined;
+    const ring = try (fx.Arc{ .inner = 1, .outer = 2 }).write(&points, 8);
+    try std.testing.expect(ring[0].x == ring[47].x and ring[0].y == ring[47].y and ring[47].u == 1);
+    const fan = try (fx.Arc{ .inner = 0, .outer = 2, .sweep = 1.5, .fold_height = 0.25 }).write(points[0..12], 4);
+    try std.testing.expect(fan.len == 12 and fan[2].z == 0.25 and fan[5].z == 0);
+    const edges = [_]fx.Edge{
+        .{ .left = .{ 0, 0, 0 }, .right = .{ 1, 0, 0 } },
+        .{ .left = .{ 0, 2, 1 }, .right = .{ 1, 2, 1 }, .rgba = 0x00ffffff },
+    };
+    try std.testing.expectError(error.Capacity, fx.ribbon(points[0..5], &edges));
+    const trail = try fx.ribbon(&points, &edges);
+    try std.testing.expect(trail.len == 6 and trail[5].z == 1 and trail[5].rgba == 0x00ffffff);
+}
+
+const MeshCapture = struct {
+    ring: [192]nx.MeshFxVertex = undefined,
+    center: [3]f32 = undefined,
+    rotation: [4]f32 = undefined,
+    count: u32 = 0,
+    detail: u32 = 0,
+
+    fn capture(ctx: ?*anyopaque, ptr: ?[*]const nx.MeshFxInstance, n: u32) callconv(.c) i32 {
+        const self: *MeshCapture = @ptrCast(@alignCast(ctx.?));
+        const draws = ptr orelse return -1;
+        if (n < 3 or draws[0].draw.vertex_count != self.ring.len or draws[1].draw.vertices != draws[2].draw.vertices) return -1;
+        @memcpy(&self.ring, draws[0].draw.vertices[0..self.ring.len]);
+        self.count = n;
+        self.detail = draws[1].draw.vertex_count;
+        self.center = draws[0].translation;
+        self.rotation = draws[1].rotation;
+        return 0;
+    }
+};
+
+test "paused split blades reuse one mesh and reduced detail keeps the hit boundary" {
+    const fx = nx.mesh_fx;
+    var capture = MeshCapture{};
+    const api = nx.MeshFxInstanceApi{ .context = &capture, .submit = MeshCapture.capture };
+    const region = fx.Region{ .high = 1, .low = 2, .id = 1 };
+    const blades = [_]fx.Snapshot.Blade{
+        .{ .center = .{ 3, 4, 0 }, .turn = 0.7, .flip = 1 },
+        .{ .center = .{ -3, 4, 0 }, .turn = -0.7, .flip = 2 },
+    };
+    var sample = fx.Snapshot{ .impact = .{ 2, 3, 0 }, .radius = 4, .blades = &blades };
+    try std.testing.expect(try sample.submit(api, region, region));
+    const before = capture;
+    try std.testing.expect(try sample.submit(api, region, region));
+    try std.testing.expectEqualDeep(before, capture);
+    sample.reduced = true;
+    try std.testing.expect(try sample.submit(api, region, region));
+    try std.testing.expect(capture.detail < before.detail and capture.count == before.count);
+    try std.testing.expectEqualDeep(before.ring, capture.ring);
+    try std.testing.expectEqualDeep(sample.impact, capture.center);
+}
+
+test "simulation phase drives orbit, separation and return without a wall clock" {
+    var fixture = nx.mesh_fx.Calibration{};
+    const origin = nx.mesh_fx.Point{ 1, 2, 0 };
+    const quarter = try fixture.sample(origin, 3, 0.25);
+    try std.testing.expectApproxEqAbs(@as(f32, 5), quarter.blades[0].center[1], 0.00001);
+    try std.testing.expectApproxEqAbs(@as(f32, -1), quarter.blades[1].center[1], 0.00001);
+    const returned = try fixture.sample(origin, 3, 1);
+    try std.testing.expectEqualDeep(origin, returned.blades[0].center);
+    try std.testing.expectEqualDeep(origin, returned.blades[1].center);
+    try std.testing.expectError(error.InvalidGeometry, fixture.sample(origin, 3, -1));
 }

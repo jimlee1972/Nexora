@@ -81,6 +81,24 @@ PrepareSpriteDraws(const UiDrawData &sprites, const UiDrawData &overlay, std::ui
     }
     if (instanceQuads && packet == &sprites) {
       for (auto command : packet->commands) {
+        if (command.indexedMesh) {
+          // Only upload the referenced mesh data. Quads stay compact on either side.
+          // Input ranges may overlap, so bound the expanded packet independently.
+          if (command.elementCount > 1000000 - result.vertices.size() ||
+              command.elementCount > 2000000 - result.indices.size())
+            return std::nullopt;
+          const auto start = command.indexOffset;
+          command.indexOffset = static_cast<std::uint32_t>(result.indices.size());
+          for (std::size_t i = start; i < start + command.elementCount; ++i) {
+            const auto index = std::int64_t(indices[i]) + command.vertexOffset;
+            result.indices.push_back(static_cast<std::uint32_t>(result.vertices.size()));
+            result.vertices.push_back(packet->vertices[static_cast<std::size_t>(index)]);
+          }
+          command.vertexOffset = 0;
+          command.indexedMesh = false;
+          result.commands.push_back(command);
+          continue;
+        }
         if (command.elementCount % 6)
           return std::nullopt;
         command.firstInstance = static_cast<std::uint32_t>(result.spriteInstances.size());

@@ -1645,6 +1645,15 @@
       "determinism": "Finite typed values; priority descending then transition ID ascending; trigger consumption only for chosen edges. Exit thresholds split deltas; 64 state transitions and 65536 frame boundaries per advance. Failed advances preserve Sprite, clocks, trigger state, events and outputs."
     },
     {
+      "name": "NexoraMeshFxInstanceApiV1.submit",
+      "since": "ABI 3 optional Mesh FX Instances V1",
+      "ownership": "Generation-owned context. Descriptors, local vertices and optional normals are borrowed until return. Host owns transformed geometry for the frame.",
+      "nullability": "Nonempty arrays and context required. Null normals use face normals. Empty submission clears.",
+      "threading": "Active owner thread in variable Update only.",
+      "errors": "0 success, -1 invalid geometry, transform, material, atlas or budget, -2 unsupported phase, -3 lifecycle or thread. Failure preserves the last valid frame submission.",
+      "determinism": "Replaces the same frame as kinds 5 and 6. Same draw and vertex budgets, shared ordering unless independent, no host clock. Emission requires linear output and a filtered atlas."
+    },
+    {
       "name": "NexoraMeshFxApiV1.submit",
       "since": "ABI 3 optional Mesh FX V1",
       "ownership": "Generation-owned context. Draws and triangle lists are borrowed and copied before return.",
