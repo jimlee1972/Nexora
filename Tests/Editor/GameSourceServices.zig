@@ -199,9 +199,9 @@ pub const Game = struct {
         }
         if (self.pending != 0) {
             const state = try self.scenes.status(self.pending);
-            if (state.state == @intFromEnum(nx.scene.State.failed) or
-                state.state == @intFromEnum(nx.scene.State.cancelled)) return error.SceneFailed;
-            if (state.state == @intFromEnum(nx.scene.State.applied)) {
+            if (state.state == @backingInt(nx.scene.State.failed) or
+                state.state == @backingInt(nx.scene.State.cancelled)) return error.SceneFailed;
+            if (state.state == @backingInt(nx.scene.State.applied)) {
                 self.pending = 0;
                 self.phase = self.next_phase;
                 self.primary = try self.scenes.active();

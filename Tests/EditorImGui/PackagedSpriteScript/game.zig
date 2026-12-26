@@ -13,8 +13,8 @@ pub const Game = struct {
         const scenes = try context.scenes();
         if (self.request != 0) {
             const result = try scenes.status(self.request);
-            if (result.state == @intFromEnum(nx.scene.State.failed)) return error.SceneRejected;
-            if (result.state != @intFromEnum(nx.scene.State.applied)) return;
+            if (result.state == @backingInt(nx.scene.State.failed)) return error.SceneRejected;
+            if (result.state != @backingInt(nx.scene.State.applied)) return;
             self.request = 0;
             self.seconds = 0;
             self.stage += 1;

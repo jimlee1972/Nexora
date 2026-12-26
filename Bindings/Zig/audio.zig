@@ -10,7 +10,7 @@ pub const Result = enum(i32) {
 pub const Bus = enum(u32) { master = 0, music = 1, sfx = 2 };
 pub const PlayDesc = extern struct {
     asset: u64,
-    bus: u32 = @intFromEnum(Bus.sfx),
+    bus: u32 = @backingInt(Bus.sfx),
     loop: u32 = 0,
     gain: f32 = 1,
 };
@@ -36,47 +36,47 @@ pub const Api = extern struct {
     }
     /// Returns an opaque voice ID only on success. Music and SFX are playable buses.
     pub fn playSound(self: *const Api, asset: u64, bus: Bus, looping: bool, gain: f32, voice: *u64) i32 {
-        if (!self.valid() or bus == .master) return @intFromEnum(Result.invalid_argument);
-        const desc = PlayDesc{ .asset = asset, .bus = @intFromEnum(bus), .loop = @intFromBool(looping), .gain = gain };
+        if (!self.valid() or bus == .master) return @backingInt(Result.invalid_argument);
+        const desc = PlayDesc{ .asset = asset, .bus = @backingInt(bus), .loop = @intFromBool(looping), .gain = gain };
         return self.play.?(self.context, &desc, voice);
     }
     pub fn stopVoice(self: *const Api, voice: u64) i32 {
-        if (!self.valid()) return @intFromEnum(Result.invalid_argument);
+        if (!self.valid()) return @backingInt(Result.invalid_argument);
         return self.stop.?(self.context, voice);
     }
     pub fn pauseVoice(self: *const Api, voice: u64, paused: bool) i32 {
-        if (!self.valid()) return @intFromEnum(Result.invalid_argument);
+        if (!self.valid()) return @backingInt(Result.invalid_argument);
         return self.set_paused.?(self.context, voice, @intFromBool(paused));
     }
     pub fn setVoiceGain(self: *const Api, voice: u64, gain: f32) i32 {
-        if (!self.valid()) return @intFromEnum(Result.invalid_argument);
+        if (!self.valid()) return @backingInt(Result.invalid_argument);
         return self.set_gain.?(self.context, voice, gain);
     }
     pub fn setBusGain(self: *const Api, bus: Bus, gain: f32) i32 {
-        if (!self.valid()) return @intFromEnum(Result.invalid_argument);
-        return self.set_bus_gain.?(self.context, @intFromEnum(bus), gain);
+        if (!self.valid()) return @backingInt(Result.invalid_argument);
+        return self.set_bus_gain.?(self.context, @backingInt(bus), gain);
     }
     /// Includes paused voices; completed/stale IDs report zero without an error.
     pub fn isPlaying(self: *const Api, voice: u64, output: *u32) i32 {
-        if (!self.valid()) return @intFromEnum(Result.invalid_argument);
+        if (!self.valid()) return @backingInt(Result.invalid_argument);
         return self.is_playing.?(self.context, voice, output);
     }
     pub fn outputAvailable(self: *const Api, output: *u32) i32 {
-        if (!self.valid()) return @intFromEnum(Result.invalid_argument);
+        if (!self.valid()) return @backingInt(Result.invalid_argument);
         return self.output_available.?(self.context, output);
     }
     pub fn stopAll(self: *const Api) i32 {
-        if (!self.valid()) return @intFromEnum(Result.invalid_argument);
+        if (!self.valid()) return @backingInt(Result.invalid_argument);
         return self.stop_all.?(self.context);
     }
     /// Copies decoded samples into host storage. Suitable for @embedFile WAV bytes.
     /// Maximum encoded payload 64 MiB; existing voices retain their sample data.
     pub fn registerWave(self: *const Api, asset: u64, bytes: []const u8) i32 {
-        if (!self.valid() or bytes.len == 0 or bytes.len > 64 * 1024 * 1024) return @intFromEnum(Result.invalid_argument);
+        if (!self.valid() or bytes.len == 0 or bytes.len > 64 * 1024 * 1024) return @backingInt(Result.invalid_argument);
         return self.register_wave.?(self.context, asset, bytes.ptr, @intCast(bytes.len));
     }
     pub fn removeAsset(self: *const Api, asset: u64) i32 {
-        if (!self.valid()) return @intFromEnum(Result.invalid_argument);
+        if (!self.valid()) return @backingInt(Result.invalid_argument);
         return self.remove_asset.?(self.context, asset);
     }
 };

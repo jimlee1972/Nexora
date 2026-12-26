@@ -18,8 +18,8 @@ pub const State = struct {
     pub fn update(self: *State, context: *const nx.game.Context) !void {
         if (self.complete) return;
         const status = try self.api.status(self.request);
-        if (status.state == @intFromEnum(nx.scene.State.queued)) return;
-        if (status.state != @intFromEnum(nx.scene.State.applied)) return error.SceneRequestFailed;
+        if (status.state == @backingInt(nx.scene.State.queued)) return;
+        if (status.state != @backingInt(nx.scene.State.applied)) return error.SceneRequestFailed;
         switch (self.phase) {
             0 => {
                 if (status.scene <= self.previous) return error.RecycledSceneId;

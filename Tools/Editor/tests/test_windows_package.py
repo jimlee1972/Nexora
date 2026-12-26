@@ -11,7 +11,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from PackageWindowsEditor import (dependency_closure, relocated_environment, stage_game_build_runtime,
                                   require_gui_subsystem, require_package_inventory, digest,
-                                  verify_script_reload)
+                                  require_game_zig, verify_script_reload)
 
 
 class Dependencies(unittest.TestCase):
@@ -162,7 +162,16 @@ class Dependencies(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 dependency_closure(editor, root, lambda p: graph[p.name])
 
-    def test_private_game_host_and_tools_relocate_without_development_paths(self):
+    @patch('PackageWindowsEditor.subprocess.run')
+    def test_editor_rejects_other_compilers(self, run):
+        for version in ('0.16.0', '0.17.1-dev', ''):
+            run.return_value.stdout = version
+            with self.assertRaisesRegex(RuntimeError, 'require Zig'):
+                require_game_zig(Path('zig.exe'))
+
+    @patch('PackageWindowsEditor.subprocess.run')
+    def test_private_game_host_and_tools_relocate_without_development_paths(self, run):
+        run.return_value.stdout = "0.17.1\r\n"
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             source, package, redist = root / 'source', root / 'package', root / 'redist'
@@ -184,6 +193,8 @@ class Dependencies(unittest.TestCase):
             profile = (package / 'Runtime/GameRuntime.profile').read_text()
             self.assertEqual(profile, 'NEXORA_GAME_RUNTIME_1\nplayer=Player.exe\nruntime=NexoraCore.dll\n')
             self.assertEqual(result['runtime_files'], 2)
+            self.assertEqual(result['zig_version'], '0.17.1')
+            self.assertEqual(run.call_args.args[0], [str(package / 'Tools/zig/zig.exe'), 'version'])
             self.assertTrue((package / 'Runtime/Player.exe').is_file())
             self.assertTrue((package / 'Tools/zig/lib/std/resource.zig').is_file())
             self.assertTrue((package / 'licenses/game-build-tools/Zig-MIT.txt').is_file())

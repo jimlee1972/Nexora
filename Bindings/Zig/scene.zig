@@ -56,7 +56,7 @@ pub const Api = extern struct {
     pub fn load(self: *const Api, id: Id, mode: Mode, persistent: bool) Error!u64 {
         if (!self.valid()) return error.Unsupported;
         var request: u64 = 0;
-        try check(self.request_load.?(self.context, id.high, id.low, @intFromEnum(mode), @intFromBool(persistent), &request));
+        try check(self.request_load.?(self.context, id.high, id.low, @backingInt(mode), @intFromBool(persistent), &request));
         return request;
     }
     pub fn loadPath(self: *const Api, path: []const u8, mode: Mode, persistent: bool) Error!u64 {

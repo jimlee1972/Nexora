@@ -20,7 +20,7 @@ pub fn SceneGame(comptime interval: u32, comptime transitions: u32) type {
             const scenes = try context.scenes();
             if (self.request != 0) {
                 const status = try scenes.status(self.request);
-                if (status.state == @intFromEnum(nx.scene.State.failed)) {
+                if (status.state == @backingInt(nx.scene.State.failed)) {
                     const retained = try scenes.info(try scenes.active());
                     if (self.stage != 0 or retained.scene != self.initial or retained.camera != self.initial_camera or retained.asset_low != 2)
                         return error.FailureChangedLiveScene;
@@ -29,7 +29,7 @@ pub fn SceneGame(comptime interval: u32, comptime transitions: u32) type {
                     self.ticks = 0;
                     context.log("scene fixture rejected with startup/camera retained", .{});
                 } else {
-                    if (status.state != @intFromEnum(nx.scene.State.applied)) return;
+                    if (status.state != @backingInt(nx.scene.State.applied)) return;
                     self.request = 0;
                     self.stage += 1;
                     self.ticks = 0;

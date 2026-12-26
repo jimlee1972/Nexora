@@ -154,7 +154,9 @@ The packaging command optionally accepts `--game-runtime-profile`, `--cmake-root
 native game host and flat dependency profile privately under Runtime, and executable-relative
 CMake/Ninja/Zig under Tools. Compiler standard libraries and CMake modules are required tool data;
 no Nexora or game source checkout, examples, or extra 2D applications are copied. Each distribution's
-licenses remain included. The Windows delivery workflow supplies all five paths, pins Zig 0.17.1,
+licenses remain included. The packager checks the staged compiler with `zig version` and records
+`game_build_tools.zig_version` in `build-info.json`. Only Zig 0.17.1 is accepted.
+The Windows delivery workflow supplies all five paths, pins Zig 0.17.1,
 CMake 3.31.6 and Ninja 1.12.1, and builds the native ProjectPlayer. Editor-only mode remains an
 optional packaging utility; it is not the complete Editor delivery contract.
 The graphical and CLI build paths resolve the same installed profile/tools; a CLI build may omit

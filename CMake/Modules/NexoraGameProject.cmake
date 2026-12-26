@@ -75,8 +75,20 @@ function(nexora_add_game_module target)
   set(environment "${CMAKE_COMMAND}" -E env
     "ZIG_GLOBAL_CACHE_DIR=${CMAKE_BINARY_DIR}/zig-global-cache"
     "ZIG_LOCAL_CACHE_DIR=${CMAKE_BINARY_DIR}/zig-local-cache")
+  # Validate the selected executable on every build, even after tool replacement.
+  string(SHA256 command_id "${target}")
+  set(command_script "${CMAKE_CURRENT_BINARY_DIR}/nexora-game-${command_id}.cmake")
+  file(WRITE "${command_script}" "# Engine-owned private game build commands.\n")
+  _nexora_game_argument(compiler "${GAME_ZIG}")
+  file(APPEND "${command_script}" "execute_process(COMMAND ${compiler} version\n")
+  file(APPEND "${command_script}" [=[  RESULT_VARIABLE status OUTPUT_VARIABLE version
+  OUTPUT_STRIP_TRAILING_WHITESPACE TIMEOUT 15)
+if(NOT "${status}" STREQUAL "0" OR NOT "${version}" STREQUAL "0.17.1")
+  message(FATAL_ERROR "Game scripts require Zig 0.17.1 (reported '${version}', status ${status})")
+endif()
+]=])
   if(APPLE)
-    # Reuse the established Zig 0.14 macOS host-linker workaround.
+    # Use the macOS host linker for the module and test runners.
     find_package(Python3 REQUIRED COMPONENTS Interpreter)
     find_program(NEXORA_GAME_HOST_CXX NAMES clang++ REQUIRED)
     file(MAKE_DIRECTORY "${GAME_OUTPUT}/lib")
@@ -85,6 +97,7 @@ function(nexora_add_game_module target)
       "-Mgame=${script_path}" "-Mnexora=${sdk_root}/Bindings/Zig/nexora.zig")
     set(test_runner "${sdk_root}/Tools/Build/RunZigTestWithHostLinker.py")
     add_custom_target(${target}
+      COMMAND "${CMAKE_COMMAND}" -P "${command_script}"
       COMMAND ${environment} "${GAME_ZIG}" build-obj -OReleaseSafe
         -fPIC -fcompiler-rt -fno-stack-check -mcpu=baseline ${module_args}
         "-femit-bin=${GAME_OUTPUT}/module.o"
@@ -124,9 +137,6 @@ function(nexora_add_game_module target)
   # Joining all three expanded SDK commands can make Ninja emit a UTF-8 .bat file. cmd.exe
   # then interprets its Unicode working-directory line through the active code page. Keep the
   # Ninja command short; execute each native argv vector directly through CMake instead.
-  string(SHA256 command_id "${target}")
-  set(command_script "${CMAKE_CURRENT_BINARY_DIR}/nexora-game-${command_id}.cmake")
-  file(WRITE "${command_script}" "# Engine-owned private game build commands.\n")
   _nexora_game_append_command("${command_script}" ${environment} "${GAME_ZIG}"
     build-lib -dynamic -fcompiler-rt --name "${module_name}"
     "-femit-bin=${module_file}" ${module_args_ReleaseSafe})

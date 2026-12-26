@@ -7,7 +7,9 @@ trusted host toolchain and physical temporary parent outside the authored projec
 materializes the canonical embedded SDK in a private operation; no scene capture/cooking or engine
 checkout is required. Game Build uses this same entry with its remaining combined byte/file budget,
 then carries the script baselines into its existing final publication guard and external records.
-There is one CMake/Zig compiler path for installed Build and Editor Play coordination.
+Installed Build and Editor Play share the CMake/Zig compiler path. Before each module build,
+the adapter checks the selected compiler's `zig version` output against **0.17.1**. An unavailable
+or incompatible compiler stops the operation before compiling scripts or publishing the module.
 Game publication staging retains its output-filesystem ownership for atomic replacement. If that
 staging is inside the authored project, its nested script compiler instead uses the canonical system
 temporary directory and copies the verified library back; compiler sources/tools stay outside the project.

@@ -32,25 +32,25 @@ pub const Api = extern struct {
     }
     /// Keys: 1..64 ASCII alphanumeric/_/-. Host enforces configured payload bound.
     pub fn saveSlot(self: *const Api, key: []const u8, schema: u32, payload: []const u8) i32 {
-        if (!self.valid() or key.len > 64 or payload.len > 0xffffffff) return @intFromEnum(Result.invalid_argument);
+        if (!self.valid() or key.len > 64 or payload.len > 0xffffffff) return @backingInt(Result.invalid_argument);
         return self.save.?(self.context, key.ptr, @intCast(key.len), schema, payload.ptr, @intCast(payload.len));
     }
     /// Validates checksum and scope before returning required size and gameplay schema.
     pub fn probe(self: *const Api, key: []const u8, info: *Info) i32 {
-        if (!self.valid() or key.len > 64) return @intFromEnum(Result.invalid_argument);
+        if (!self.valid() or key.len > 64) return @backingInt(Result.invalid_argument);
         return self.load.?(self.context, key.ptr, @intCast(key.len), null, 0, info);
     }
     /// Errors preserve both payload and info; probe first when allocating a buffer.
     pub fn loadSlot(self: *const Api, key: []const u8, payload: []u8, info: *Info) i32 {
-        if (!self.valid() or key.len > 64 or payload.len > 0xffffffff) return @intFromEnum(Result.invalid_argument);
+        if (!self.valid() or key.len > 64 or payload.len > 0xffffffff) return @backingInt(Result.invalid_argument);
         return self.load.?(self.context, key.ptr, @intCast(key.len), payload.ptr, @intCast(payload.len), info);
     }
     pub fn removeSlot(self: *const Api, key: []const u8) i32 {
-        if (!self.valid() or key.len > 64) return @intFromEnum(Result.invalid_argument);
+        if (!self.valid() or key.len > 64) return @backingInt(Result.invalid_argument);
         return self.remove.?(self.context, key.ptr, @intCast(key.len));
     }
     pub fn slotExists(self: *const Api, key: []const u8, output: *u32) i32 {
-        if (!self.valid() or key.len > 64) return @intFromEnum(Result.invalid_argument);
+        if (!self.valid() or key.len > 64) return @backingInt(Result.invalid_argument);
         return self.exists.?(self.context, key.ptr, @intCast(key.len), output);
     }
 };
@@ -61,7 +61,7 @@ test "invalid service preserves outputs and all helpers reject" {
     var info: Info = .{ .schema_version = 42 };
     var bytes = [_]u8{17};
     var exists: u32 = 99;
-    const invalid = @intFromEnum(Result.invalid_argument);
+    const invalid = @backingInt(Result.invalid_argument);
     try std.testing.expectEqual(invalid, api.saveSlot("run", 1, &bytes));
     try std.testing.expectEqual(invalid, api.probe("run", &info));
     try std.testing.expectEqual(invalid, api.loadSlot("run", &bytes, &info));

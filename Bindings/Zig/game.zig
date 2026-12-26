@@ -175,7 +175,7 @@ pub fn Module(comptime Game: type) type {
             initialized: bool = false,
             restored: bool = false,
         };
-        const owner_tag = @intFromEnum(nx.AllocationOwner.gameplay_state);
+        const owner_tag = @backingInt(nx.AllocationOwner.gameplay_state);
 
         fn instance(pointer: ?*anyopaque) *Instance {
             // Only the host calls these callbacks after successful create and before destroy.

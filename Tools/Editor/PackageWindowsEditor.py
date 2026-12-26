@@ -76,6 +76,15 @@ def dependency_closure(editor, redist, reader=imports, openssl_root=None):
     return list(found.values())
 
 
+def require_game_zig(executable):
+    probe = subprocess.run([str(executable), 'version'], capture_output=True, text=True,
+                           timeout=15, check=True)
+    version = probe.stdout.rstrip()
+    if version != '0.17.1':
+        raise RuntimeError(f'Editor game builds require Zig 0.17.1, got {version!r}')
+    return version
+
+
 def stage_game_build_runtime(package, profile, redist, cmake_root, ninja, zig_root, ninja_license,
                              reader=imports):
     """Install the private game host and compiler resources; never copy an engine checkout."""
@@ -127,6 +136,7 @@ def stage_game_build_runtime(package, profile, redist, cmake_root, ninja, zig_ro
     zig.mkdir()
     shutil.copy2(zig_root / 'zig.exe', zig / 'zig.exe')
     shutil.copytree(zig_root / 'lib', zig / 'lib')
+    zig_version = require_game_zig(zig / 'zig.exe')
     licenses = package / 'licenses/game-build-tools'
     licenses.mkdir(parents=True)
     shutil.copy2(zig_root / 'LICENSE', licenses / 'Zig-MIT.txt')
@@ -136,7 +146,7 @@ def stage_game_build_runtime(package, profile, redist, cmake_root, ninja, zig_ro
         raise RuntimeError('CMake distribution copyright notices are missing')
     shutil.copytree(cmake_root / 'doc', licenses / 'CMake')
     return {'runtime_files': len(found), 'cmake': 'Tools/cmake/bin/cmake.exe',
-            'ninja': 'Tools/ninja.exe', 'zig': 'Tools/zig/zig.exe',
+            'ninja': 'Tools/ninja.exe', 'zig': 'Tools/zig/zig.exe', 'zig_version': zig_version,
             'resources': 'Compiler standard libraries and CMake modules; no Nexora/game source checkout'}
 
 

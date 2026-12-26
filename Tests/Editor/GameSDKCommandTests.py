@@ -94,11 +94,16 @@ set(stub [=[import json,sys
 with open("calls.jsonl","a",encoding="utf-8") as out:
     out.write(json.dumps(sys.argv)+"\\n")
 ]=])
+file(WRITE "${CMAKE_BINARY_DIR}/version" "print('0.17.1')")
 file(WRITE "${CMAKE_BINARY_DIR}/build-lib" "${stub}")
 file(WRITE "${CMAKE_BINARY_DIR}/test" "${stub}")
 nexora_add_game_module(run PROJECT "${CMAKE_SOURCE_DIR}/project.json"
   OUTPUT "${CMAKE_BINARY_DIR}/output" ZIG "${tool}")
 '''
+        _, rejected, failure = self.run_project(body.replace("print('0.17.1')", "print('0.16.0')"), {})
+        self.assertNotEqual(failure.returncode, 0)
+        self.assertIn('Game scripts require Zig 0.17.1', failure.stdout + failure.stderr)
+        self.assertFalse((rejected / 'calls.jsonl').exists())
         _, build, result = self.run_project(body, {})
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         calls = [json.loads(line) for line in
