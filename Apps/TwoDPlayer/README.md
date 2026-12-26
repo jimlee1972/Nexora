@@ -474,7 +474,9 @@ staged package. These operations are manual. Each mode accepts `--host` and `--p
 
 - `validate` invokes `--validate-project`. The player parses the package, admits startup assets,
   scenes, fonts and audio and checks catalog paths before returning without loading gameplay.
-  Deferred payload decoding still requires a request.
+  Deferred payload decoding still requires a request. Windows named-game validation and
+  automation flags suppress the startup error dialog even for malformed packages. Check
+  the exit status and diagnostic log. Interactive startup retains the dialog.
 - `run`, `benchmark`, `record` and `replay` accept `--frames` from 1 to 100000. A game may read
   a supplied 1–4096 byte `--fixture` from schema 1 slot `nx_fixture` in a fresh save directory.
   `--scenario` labels evidence. Game code owns the fixture format and workload.

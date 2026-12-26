@@ -2,6 +2,8 @@
 
 ### 單機 2D 整合待原生驗收
 
+Windows 專案驗證與自動化參數會抑制啟動失敗對話框，讓命令列工具取得退出碼。互動啟動仍保留對話框。
+
 [Player](../../Apps/TwoDPlayer/README.md#offline-runtime-checks) 新增逐幀紀錄、DX12 截圖、
 鍵盤重播、隔離存檔、寫入互斥、可選語音容錯與中日文多行排版。
 [素材工具](../../Tools/TwoD/README.md#atlas-pages-and-runtime-checks) 保留原尺寸分頁。

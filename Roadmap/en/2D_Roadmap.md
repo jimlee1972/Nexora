@@ -2,6 +2,8 @@
 
 ### Standalone 2D integration pending native acceptance
 
+Windows diagnostic arguments, including standalone project validation, now suppress the startup error dialog so automation can collect the exit code. Interactive launches retain the dialog.
+
 The [Player](../../Apps/TwoDPlayer/README.md#offline-runtime-checks) adds per-present traces,
 DX12 capture, keyboard replay, isolated saves, writer exclusion, optional voice admission and
 multiline CJK layout. [Asset preparation](../../Tools/TwoD/README.md#atlas-pages-and-runtime-checks)

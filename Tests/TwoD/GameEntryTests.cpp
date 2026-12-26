@@ -2,6 +2,13 @@
 #include <iostream>
 
 int main() try {
+  for (const auto flag : {"--validate-project", "--frames", "--report", "--trace", "--capture-tick",
+                          "--capture-rgba", "--fixture", "--keys", "--record-keys"})
+    if (!nexora::player::IsDiagnosticArgument(flag))
+      throw std::runtime_error("diagnostics could show a modal dialog");
+  for (const auto flag : {"--project", "--run-2d-project", "--interactive", "game.nx2game"})
+    if (nexora::player::IsDiagnosticArgument(flag))
+      throw std::runtime_error("interactive startup lost error reporting");
   const auto root = std::filesystem::temp_directory_path() / "game with spaces";
   const auto exe = root / "ExampleGame";
   const auto path = (root / "game.nx2game").u8string();

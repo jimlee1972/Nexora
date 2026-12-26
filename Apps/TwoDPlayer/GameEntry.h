@@ -2,9 +2,17 @@
 #include <filesystem>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace nexora::player {
+// Automation must receive a process exit status even when project parsing fails.
+inline bool IsDiagnosticArgument(std::string_view value) noexcept {
+  return value == "--validate-project" || value == "--frames" || value == "--report" ||
+         value == "--trace" || value == "--capture-tick" || value == "--capture-rgba" ||
+         value == "--fixture" || value == "--keys" || value == "--record-keys";
+}
+
 // Explicit diagnostic project selection retains the normal Player CLI contract.
 inline std::vector<std::string> GameArguments(const std::filesystem::path &executable,
                                               std::vector<std::string> arguments,
