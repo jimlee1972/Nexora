@@ -206,9 +206,9 @@ private:
     ServiceGate<NexoraTwoDRenderApiV1> render_gate;
     ServiceGate<NexoraTwoDAnimatorApiV1> animator_gate;
     ServiceGate<NexoraTwoDMaskApiV1> mask_gate;
-    ServiceGate<NexoraMeshFxApiV1> mesh_gate;
+    ServiceGate<NexoraMeshFxApiV1> mesh_gate, shared_mesh_gate;
     MeshFxFrame mesh;
-    NexoraMeshFxApiV1 mesh_api{};
+    NexoraMeshFxApiV1 mesh_api{}, shared_mesh_api{};
     ServiceGate<NexoraPhysics2DApiV1> physics_gate;
     NexoraTwoDApiV1 twod_api{};
     NexoraTwoDSourceApiV1 sources{};
@@ -222,7 +222,7 @@ private:
         : values(std::move(state)), admission{phase, owner.stats_}, services(admission),
           twod_gate(admission, true, this), source_gate(admission, true),
           render_gate(admission, true), animator_gate(admission, true), mask_gate(admission, true),
-          mesh_gate(admission), physics_gate(admission, true),
+          mesh_gate(admission), shared_mesh_gate(admission), physics_gate(admission, true),
           context{values->World(),
                   values->Bridge(),
                   values->Sprites() ? values->Sprites()->SceneId() : 0,
@@ -267,6 +267,7 @@ private:
         return false;
       masks = GuardService(mask_gate, mask_api);
       mesh_api = GuardService(mesh_gate, mesh.Api());
+      shared_mesh_api = GuardService(shared_mesh_gate, mesh.Api<true>());
 #if defined(NEXORA_HAS_PHYSICS_2D)
       NexoraPhysics2DApiV1 physics_api{};
       if (values->Bridge().GetExtensionApi(NEXORA_2D_EXTENSION_PHYSICS, 1, &physics_api,
@@ -297,12 +298,15 @@ private:
           return NEXORA_GAMEPLAY_ERROR_LIFECYCLE;
         if (version != 1)
           return NEXORA_GAMEPLAY_ERROR_UNSUPPORTED;
-        if (kind == NEXORA_2D_EXTENSION_MESH_FX) {
+        if (kind == NEXORA_2D_EXTENSION_MESH_FX ||
+            kind == NEXORA_2D_EXTENSION_MESH_FX_SHARED_DEPTH) {
+          const auto &api =
+              kind == NEXORA_2D_EXTENSION_MESH_FX ? owner->mesh_api : owner->shared_mesh_api;
           if (!output)
             return NEXORA_GAMEPLAY_ERROR_INVALID_ARGUMENT;
-          if (capacity < sizeof(owner->mesh_api))
+          if (capacity < sizeof(api))
             return NEXORA_GAMEPLAY_ERROR_UNSUPPORTED;
-          std::memcpy(output, &owner->mesh_api, sizeof(owner->mesh_api));
+          std::memcpy(output, &api, sizeof(api));
           return NEXORA_GAMEPLAY_OK;
         }
         if (kind == NEXORA_2D_EXTENSION_MASK) {

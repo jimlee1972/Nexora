@@ -108,7 +108,9 @@ The negotiated effects API, optional diagnostics/debug-map suffixes and reusable
 
 ## Optional world mesh effects
 
-Use `nx.getMeshFx(twod)` in the standalone 2D Player. Call `api.replace(draws)`
+Use `nx.getMeshFx(twod)` for independent effects or `nx.getMeshFxSharedDepth(twod)`
+to order intersecting draws with identical layer, order and ground anchor across
+atlas boundaries. Both replace the same Player frame. Call `api.replace(draws)`
 during variable Update on the gameplay thread. The host copies vertex lists before
 returning and clears them at the next Update. A rejected replacement returns false
 and preserves the current frame. See [the animated geometry example](../../Engine/TwoD/GameplayEffects.md#world-mesh-effects-in-twodplayer).

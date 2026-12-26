@@ -106,8 +106,25 @@ test "render helper guards both older prefixes before reading optional registry"
         const legacy = nx.TwoDApiV1{ .struct_size = prefix, .get_extension_api = forbiddenExtension };
         try std.testing.expect(nx.getTwoDRender(legacy) == null);
         try std.testing.expect(nx.getPhysics2D(legacy) == null);
+        try std.testing.expect(nx.getMeshFx(legacy) == null);
+        try std.testing.expect(nx.getMeshFxSharedDepth(legacy) == null);
     }
     try std.testing.expect(nx.getTwoDRender(.{}) == null);
     try std.testing.expectEqual(@as(usize, 24), @sizeOf(nx.TwoDRenderSettingsV1));
     try std.testing.expectEqual(@as(usize, 16), @sizeOf(nx.TwoDSortingGroupV1));
+}
+
+fn recordMeshKind(ctx: ?*anyopaque, kind: u64, version: u32, _: ?*anyopaque, capacity: u32) callconv(.c) i32 {
+    const requested: *u64 = @ptrCast(@alignCast(ctx.?));
+    if (version == 1 and capacity == @sizeOf(nx.MeshFxApi)) requested.* = kind;
+    return -2;
+}
+
+test "optional mesh ordering queries distinct kinds and handles unsupported hosts" {
+    var requested: u64 = 0;
+    const twod = nx.TwoDApiV1{ .context = &requested, .get_extension_api = recordMeshKind };
+    try std.testing.expect(nx.getMeshFxSharedDepth(twod) == null);
+    try std.testing.expectEqual(@as(u64, 6), requested);
+    try std.testing.expect(nx.getMeshFx(twod) == null);
+    try std.testing.expectEqual(@as(u64, 5), requested);
 }

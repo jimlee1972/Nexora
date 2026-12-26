@@ -5,6 +5,9 @@
 extern "C" {
 #endif
 #define NEXORA_2D_EXTENSION_MESH_FX UINT64_C(5)
+/* Same table and frame as kind 5. Consecutive draws with identical layer, order
+   and sort_y share triangle ordering. Coplanar faces retain submission order. */
+#define NEXORA_2D_EXTENSION_MESH_FX_SHARED_DEPTH UINT64_C(6)
 #define NEXORA_MESH_FX_MAX_DRAWS 1024u
 #define NEXORA_MESH_FX_MAX_VERTICES 49152u
 

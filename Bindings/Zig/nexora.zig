@@ -480,10 +480,19 @@ pub const MeshFxApi = extern struct {
 };
 
 pub fn getMeshFx(twod: TwoDApiV1) ?MeshFxApi {
+    return meshFxExtension(twod, 5);
+}
+
+/// Submit consecutive equal-key draws as a single transparent depth group.
+pub fn getMeshFxSharedDepth(twod: TwoDApiV1) ?MeshFxApi {
+    return meshFxExtension(twod, 6);
+}
+
+fn meshFxExtension(twod: TwoDApiV1, kind: u64) ?MeshFxApi {
     if (twod.struct_size < twod_v1_extension_size or twod.abi_version != 1) return null;
     const get = twod.get_extension_api orelse return null;
     var api = MeshFxApi{};
-    if (get(twod.context, 5, 1, &api, @sizeOf(MeshFxApi)) != 0) return null;
+    if (get(twod.context, kind, 1, &api, @sizeOf(MeshFxApi)) != 0) return null;
     if (api.struct_size < @sizeOf(MeshFxApi) or api.abi_version != 1 or api.context == null or api.submit == null) return null;
     return api;
 }

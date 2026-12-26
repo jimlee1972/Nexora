@@ -1651,7 +1651,7 @@
       "nullability": "Context and vertices are required. Draws may be null for zero count.",
       "threading": "Active owner thread during variable Update only.",
       "errors": "0 success, -1 invalid descriptor, budget or atlas, -2 unsupported generation phase, -3 lifecycle or thread violation. Failure preserves prior submission.",
-      "determinism": "Replace one frame, up to 1024 draws and 49152 vertices. Stable camera depth within each layer/order/Y sorted draw."
+      "determinism": "Replace one frame, up to 1024 draws and 49152 vertices. Kind 5 orders each draw independently. Kind 6 orders consecutive equal layer/order/Y draws together. Both replace the same frame. Coplanar faces retain submission order."
     },
     {
       "name": "NexoraTwoDMaskApiV1.set_mask",

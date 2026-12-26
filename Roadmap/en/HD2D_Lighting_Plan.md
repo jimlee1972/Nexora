@@ -139,5 +139,7 @@ adds transient XYZ triangle lists to the sorted 2D world before HUD composition.
 Verify mixed geometry and sprite-only frames in both standard and linear output,
 including camera rotation, height, actor overlap and frame clearing. Also check crossing
 transparent faces within one draw. Bounded plane splitting preserves the two sides
-of a crossing. Large or complex partitions fall back to mean depth. Separate draws
-still follow 2D order without a shared depth buffer.
+of a crossing. Large or complex partitions fall back to mean depth. Optional extension 6
+also orders equal-key draws across atlases. Verify texture changes on both sides
+of a crossing, sprite and sorting group boundaries, and legacy extension 5 behavior.
+There is no shared GPU depth buffer.

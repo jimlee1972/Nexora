@@ -366,6 +366,17 @@ static inline int32_t NexoraGetMeshFxV1(const NexoraTwoDApiV1 *parent, NexoraMes
                                    sizeof(*output));
 }
 
+static inline int32_t NexoraGetMeshFxSharedDepthV1(const NexoraTwoDApiV1 *parent,
+                                                   NexoraMeshFxApiV1 *output) {
+  if (!parent || !output)
+    return NEXORA_GAMEPLAY_ERROR_INVALID_ARGUMENT;
+  if (parent->struct_size < NEXORA_2D_API_V1_EXTENSION_SIZE ||
+      parent->abi_version != NEXORA_2D_API_VERSION || !parent->get_extension_api)
+    return NEXORA_GAMEPLAY_ERROR_UNSUPPORTED;
+  return parent->get_extension_api(parent->context, NEXORA_2D_EXTENSION_MESH_FX_SHARED_DEPTH, 1,
+                                   output, sizeof(*output));
+}
+
 static inline int32_t NexoraGetTwoDMaskV1(const NexoraTwoDApiV1 *parent,
                                           NexoraTwoDMaskApiV1 *output) {
   if (!parent || !output)

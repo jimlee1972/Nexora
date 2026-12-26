@@ -455,6 +455,7 @@ See [the shared wire contract](../../Engine/TwoD/README.md#packaged-authored-2d-
 
 ### World-space effects
 
-The standalone Player exposes optional 2D extension 5 during variable Update.
+During variable Update the standalone Player accepts independent mesh draws through
+extension 5 or shared depth ordering across matching draws through extension 6.
 See [world mesh effects](../../Engine/TwoD/GameplayEffects.md#world-mesh-effects-in-twodplayer)
 for the Zig example, camera convention, frame limits and transparency ordering.

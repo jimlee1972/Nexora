@@ -20,17 +20,17 @@ public:
       instances.back().id = ++identity;
     }
   }
-  NexoraMeshFxApiV1 Api() noexcept {
+  template <bool SharedDepth = false> NexoraMeshFxApiV1 Api() noexcept {
     return {sizeof(NexoraMeshFxApiV1), 1, this,
             [](void *context, const NexoraMeshFxDrawV1 *draws, uint32_t count) -> int32_t {
-              return static_cast<MeshFxFrame *>(context)->Submit(draws, count);
+              return static_cast<MeshFxFrame *>(context)->Submit(draws, count, SharedDepth);
             }};
   }
 
 private:
   const twod::AtlasResolver *resolver_{};
   std::vector<twod::SpriteInstance> draws_;
-  int32_t Submit(const NexoraMeshFxDrawV1 *draws, uint32_t count) {
+  int32_t Submit(const NexoraMeshFxDrawV1 *draws, uint32_t count, bool sharedDepth) {
     if (!resolver_)
       return NEXORA_GAMEPLAY_ERROR_LIFECYCLE;
     if (count > NEXORA_MESH_FX_MAX_DRAWS || (count && !draws))
@@ -50,6 +50,11 @@ private:
       item.sprite.layer = d.layer;
       item.sprite.order = d.order;
       item.sprite.sortY = true;
+      if (sharedDepth) {
+        const bool continues = i && d.layer == draws[i - 1].layer &&
+                               d.order == draws[i - 1].order && d.sort_y == draws[i - 1].sort_y;
+        item.meshDepthGroup = continues ? next[i - 1].meshDepthGroup : i + 1;
+      }
       item.matrix = runtime::ToMatrix(runtime::WithPosition({}, 0, d.sort_y, 0));
       if (!twod::ValidateSprite(item.sprite))
         return NEXORA_GAMEPLAY_ERROR_INVALID_ARGUMENT;

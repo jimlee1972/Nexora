@@ -219,19 +219,39 @@ fn blade(api: nx.MeshFxApi, high: u64, low: u64, region: u32, angle: f32) bool {
 - Each draw uses one atlas region. UV runs from 0 to 1 between texel centers
   with V increasing downward. Vertex color is straight alpha in `0xAABBGGRR`.
 - Layer, order, descending ground `sort_y` and stable frame ID place each draw
-  among sprites before the HUD. For intersecting translucent faces, put the triangles in
-  the same draw. A binary space partition splits faces along triangle planes
+  among sprites before the HUD. A binary space partition splits translucent faces along triangle planes
   and draws the far side, coplanar faces in submission order, then the near side.
   Generated edges interpolate world positions, UV and straight RGBA.
-  Split an effect into separate draws to straddle an actor. Different draws
-  retain their 2D order and do not share a depth buffer.
-- Draws over 512 triangles use stable mean depth (Z minus camera Y). The same
+  Extension 5 orders each draw independently. To straddle an actor use distinct
+  order values or ground anchors.
+- Optional extension 6 (`NexoraGetMeshFxSharedDepthV1` or `nx.getMeshFxSharedDepth`)
+  sorts consecutive draws together when layer, order and ground anchor match exactly.
+  Different atlas regions and textures are supported. Each cut piece retains its
+  original material. An intervening sprite, different sorting group, mask or lighting
+  breaks the group. Both extensions replace the same frame. Call only one per Update.
+  This is geometric ordering without a GPU depth buffer.
+- Groups or individual draws over 512 triangles use stable mean depth (Z minus camera Y). The same
   fallback applies within a partition at 24 levels, with a degenerate or edge-on
-  plane, or after exhausting the draw's split budget (one split per input
-  triangle, pooled across the draw). These cases can show approximate overlap.
+  plane, or after exhausting the group's split budget (one split per input
+  triangle, pooled across the group). These cases can show approximate overlap.
   The output contains at most three times the input triangle count.
 - The limit is 1,024 draws and 49,152 vertices total, in complete triangles.
   Existing frame limits (including 64 atlases and 100,000 instances) still apply.
   If adding the list would exceed the instance limit, the Player omits the entire list.
   Visible meshes select indexed geometry for the world frame, including the linear
   path. Frames without visible meshes keep quad instancing.
+
+To draw two intersecting effects on different atlases, use the same ground anchor
+for both. Their vertices still use absolute XYZ coordinates. On older hosts this
+example keeps the two effects in submission order.
+
+```zig
+fn submitPair(twod: nx.TwoDApiV1, a: nx.MeshFxDraw, b: nx.MeshFxDraw) bool {
+    const api = nx.getMeshFxSharedDepth(twod) orelse (nx.getMeshFx(twod) orelse return false);
+    var second = b;
+    second.layer = a.layer;
+    second.order = a.order;
+    second.sort_y = a.sort_y;
+    return api.replace(&.{ a, second });
+}
+```

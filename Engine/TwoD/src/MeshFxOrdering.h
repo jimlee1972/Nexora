@@ -9,6 +9,13 @@ namespace meshfx {
 using Vertex = NexoraMeshFxVertexV1;
 using Triangle = MeshFxTriangles::value_type;
 
+// Region-local UVs remain attached to their original draw through every partition.
+struct Face {
+  Triangle vertices;
+  std::size_t source{};
+};
+using Faces = std::vector<Face>;
+
 struct Plane {
   double x, y, z;
   Vertex origin;
@@ -41,8 +48,9 @@ constexpr Vertex Intersect(const Vertex &a, const Vertex &b, double da, double d
 }
 
 // A triangle cut by one plane produces a triangle and either a triangle or a quad.
-constexpr void Split(const Triangle &triangle, const std::array<double, 3> &distance,
-                     MeshFxTriangles &negative, MeshFxTriangles &positive) {
+constexpr void Split(const Face &face, const std::array<double, 3> &distance, Faces &negative,
+                     Faces &positive) {
+  const auto &triangle = face.vertices;
   std::array<Vertex, 4> left{}, right{};
   std::size_t l = 0, r = 0;
   for (std::size_t i = 0; i < 3; ++i) {
@@ -57,36 +65,36 @@ constexpr void Split(const Triangle &triangle, const std::array<double, 3> &dist
     }
   }
   for (std::size_t i = 2; i < l; ++i)
-    negative.push_back({left[0], left[i - 1], left[i]});
+    negative.push_back({{left[0], left[i - 1], left[i]}, face.source});
   for (std::size_t i = 2; i < r; ++i)
-    positive.push_back({right[0], right[i - 1], right[i]});
+    positive.push_back({{right[0], right[i - 1], right[i]}, face.source});
 }
 
 struct Ordering {
   double sine, cosine;
   std::size_t splits;
-  MeshFxTriangles output{};
+  Faces output{};
 
-  void ByDepth(const MeshFxTriangles &input) {
-    struct Face {
+  void ByDepth(const Faces &input) {
+    struct Key {
       double depth;
-      const Triangle *triangle;
+      const Face *triangle;
     };
-    std::vector<Face> faces;
+    std::vector<Key> faces;
     faces.reserve(input.size());
     for (const auto &triangle : input) {
       double depth = 0;
-      for (const auto &v : triangle)
+      for (const auto &v : triangle.vertices)
         depth += v.z + sine * v.x - cosine * v.y;
       faces.push_back({depth, &triangle});
     }
     std::stable_sort(faces.begin(), faces.end(),
-                     [](const Face &a, const Face &b) { return a.depth < b.depth; });
+                     [](const Key &a, const Key &b) { return a.depth < b.depth; });
     for (const auto &face : faces)
       output.push_back(*face.triangle);
   }
 
-  void Visit(const MeshFxTriangles &input, unsigned level) {
+  void Visit(const Faces &input, unsigned level) {
     if (input.size() < 2) {
       if (!input.empty())
         output.push_back(input.front());
@@ -96,7 +104,7 @@ struct Ordering {
       return ByDepth(input);
 
     const auto &pivot = input[(input.size() - 1) / 2];
-    const auto plane = Through(pivot);
+    const auto plane = Through(pivot.vertices);
     // Camera XY rotation followed by lifting screen Y by Z leaves this ray
     // toward the viewer. The sign selects traversal order for either winding.
     const double facing = plane.x * sine - plane.y * cosine + plane.z;
@@ -104,12 +112,12 @@ struct Ordering {
     if (std::abs(facing) <= norm * 1e-8)
       return ByDepth(input);
 
-    MeshFxTriangles negative, positive, coplanar;
+    Faces negative, positive, coplanar;
     for (const auto &triangle : input) {
       std::array<double, 3> distance{};
       if (&triangle != &pivot) {
         for (std::size_t i = 0; i < 3; ++i) {
-          const auto d = plane.Distance(triangle[i]);
+          const auto d = plane.Distance(triangle.vertices[i]);
           distance[i] = std::abs(d) <= norm * 1e-7 ? 0 : d;
         }
       }
@@ -135,8 +143,8 @@ struct Ordering {
 };
 } // namespace meshfx
 
-inline MeshFxTriangles OrderMeshFaces(const MeshFxTriangles &input, double sine, double cosine) {
-  // Each split adds at most two triangles. Bound the entire draw to three times its input.
+inline meshfx::Faces OrderMeshFaces(const meshfx::Faces &input, double sine, double cosine) {
+  // Each split adds at most two triangles. Bound the entire group to three times its input.
   meshfx::Ordering order{sine, cosine, input.size()};
   order.output.reserve(input.size());
   order.Visit(input, 0);

@@ -134,6 +134,8 @@ struct SpriteInstance final {
   Nexora::Presentation::TwoDLightingStyle lighting{};
   std::optional<EmissionSource> emission{};
   std::shared_ptr<const MeshFxTriangles> mesh{};
+  // Zero keeps independent draws. Only adjacent meshes with matching sort keys can share depth.
+  std::uint32_t meshDepthGroup{};
 };
 // Explicit frame-local groups: a group is one sortable unit in its parent. Members
 // retain their own layer/order/Y keys inside that unit. IDs have separate namespaces.

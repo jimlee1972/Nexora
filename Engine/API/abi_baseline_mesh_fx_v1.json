@@ -2,6 +2,7 @@
   "major": 3,
   "extension_version": 1,
   "extension_kind": 5,
+  "shared_depth_extension_kind": 6,
   "structures": {
     "NexoraMeshFxVertexV1": ["x", "y", "z", "u", "v", "rgba"],
     "NexoraMeshFxDrawV1": ["atlas_high", "atlas_low", "region", "layer", "order", "sort_y", "vertices", "vertex_count"],

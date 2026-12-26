@@ -499,6 +499,7 @@ std::optional<SpriteFrame> ExtractSprites(std::span<const SpriteInstance> instan
     std::size_t rank;
     DrawState *draw;
     std::shared_ptr<const MeshFxTriangles> mesh;
+    std::uint32_t meshDepthGroup;
   };
   std::vector<Item> items;
   items.reserve(instances.size());
@@ -560,7 +561,8 @@ std::optional<SpriteFrame> ExtractSprites(std::span<const SpriteInstance> instan
     if (sprite.visible && sprite.color[3] > 0)
       items.push_back({instance.id, sprite, instance.matrix,
                        sprite.sortY ? -instance.matrix[13] : 0, instance.localQuad,
-                       instance.lighting, instance.emission, ids.size() - 1, draw, instance.mesh});
+                       instance.lighting, instance.emission, ids.size() - 1, draw, instance.mesh,
+                       instance.meshDepthGroup});
   }
   if (matchedDraws != drawSettings.size())
     return std::nullopt;
@@ -585,6 +587,16 @@ std::optional<SpriteFrame> ExtractSprites(std::span<const SpriteInstance> instan
       return std::nullopt;
     for (auto &item : items)
       item.rank = (*ranks)[item.rank];
+    // Explicit frame memberships take precedence over stored sprite settings.
+    if (std::any_of(items.begin(), items.end(),
+                    [](const Item &i) { return i.meshDepthGroup != 0; })) {
+      std::unordered_map<std::uint64_t, std::uint64_t> membership;
+      for (const auto &member : members)
+        membership.emplace(member.instance, member.group);
+      for (auto &item : items)
+        if (item.meshDepthGroup)
+          item.sprite.render.sortingGroup = membership[item.id];
+    }
   }
   SpriteFrame frame;
   frame.statistics.input = instances.size();
@@ -699,12 +711,26 @@ std::optional<SpriteFrame> ExtractSprites(std::span<const SpriteInstance> instan
   frame.indices.reserve(preparedQuads * 6);
   const double scale = double(camera.height) / camera.verticalSize,
                cosine = std::cos(camera.rotationRadians), sine = std::sin(camera.rotationRadians);
-  for (const auto *item : ordered) {
-    const auto &s = item->sprite;
+  // Atlas objects are retained by the frame. The binding vector may grow during
+  // resolution, so store values and pointers into the immutable atlas only.
+  struct MeshMaterial {
+    const Atlas *atlas;
+    const Region *region;
+    std::uint64_t texture;
+    bool visible{};
+  };
+  std::vector<MeshMaterial> materials;
+  detail::meshfx::Faces faces;
+  const auto maskFor = [&](const Item *item) {
     const auto maskMember = maskPlan->members.find(item->id);
-    const auto spriteMask = maskMember != maskPlan->members.end() && maskMember->second != SIZE_MAX
-                                ? (*maskStacks)[maskMember->second]
-                                : std::shared_ptr<const Nexora::Presentation::SpriteMaskStack>{};
+    return maskMember != maskPlan->members.end() && maskMember->second != SIZE_MAX
+               ? (*maskStacks)[maskMember->second]
+               : std::shared_ptr<const Nexora::Presentation::SpriteMaskStack>{};
+  };
+  for (std::size_t cursor = 0; cursor < ordered.size();) {
+    const auto *item = ordered[cursor++];
+    const auto &s = item->sprite;
+    const auto spriteMask = maskFor(item);
     const auto &matrix = item->matrix;
     struct Projected {
       std::array<Nexora::Presentation::UiVertex, 4> vertices{};
@@ -760,7 +786,7 @@ std::optional<SpriteFrame> ExtractSprites(std::span<const SpriteInstance> instan
       continue;
     }
     const auto &binding = *resolvedBinding;
-    const auto textureId = binding.texture;
+    const auto spriteTexture = binding.texture;
     const auto &atlas = *binding.atlas;
     const auto *region = atlas.Find(s.region);
     if (!region)
@@ -793,7 +819,8 @@ std::optional<SpriteFrame> ExtractSprites(std::span<const SpriteInstance> instan
     for (unsigned i = 0; i < 4; ++i)
       color |= static_cast<std::uint32_t>(std::lround(s.color[i] * 255)) << (8 * i);
     const auto finishPrimitive = [&](const Projected &p, const std::array<float, 4> &sampleBounds,
-                                     std::uint32_t offset, std::uint32_t count) {
+                                     std::uint32_t offset, std::uint32_t count,
+                                     std::uint64_t textureId) {
       if (!frame.batches.empty() && frame.batches.back().textureId == textureId &&
           frame.lightingStyles.back() == lighting &&
           frame.batches.back().sampleBounds == sampleBounds &&
@@ -813,17 +840,49 @@ std::optional<SpriteFrame> ExtractSprites(std::span<const SpriteInstance> instan
       return true;
     };
     if (item->mesh) {
-      bool visible = false;
-      for (const auto &triangle : detail::OrderMeshFaces(*item->mesh, sine, cosine)) {
+      materials.clear();
+      faces.clear();
+      const auto addMesh = [&](const Item &source, const Atlas &image, const Region &area,
+                               std::uint64_t texture) {
+        const auto index = materials.size();
+        materials.push_back({&image, &area, texture});
+        for (const auto &triangle : *source.mesh)
+          faces.push_back({triangle, index});
+      };
+      faces.reserve(item->mesh->size());
+      addMesh(*item, atlas, *region, spriteTexture);
+      while (item->meshDepthGroup && cursor < ordered.size()) {
+        const auto *next = ordered[cursor];
+        if (!next->mesh || next->meshDepthGroup != item->meshDepthGroup ||
+            next->sprite.layer != s.layer || next->sprite.order != s.order || next->y != item->y ||
+            next->sprite.render.sortingGroup != s.render.sortingGroup ||
+            next->lighting != lighting || maskFor(next) != spriteMask)
+          break;
+        ++cursor;
+        const auto *other = bind(next->sprite.atlas);
+        if (invalidBinding)
+          return {};
+        if (!other) {
+          ++frame.statistics.unavailable;
+          continue;
+        }
+        const auto *area = other->atlas->Find(next->sprite.region);
+        if (!area)
+          return {};
+        addMesh(*next, *other->atlas, *area, other->texture);
+      }
+      for (const auto &face : detail::OrderMeshFaces(faces, sine, cosine)) {
+        auto &material = materials[face.source];
+        const auto &area = *material.region;
         Projected p;
         for (std::size_t i = 0; i < 3; ++i) {
-          const auto &v = triangle[i];
+          const auto &v = face.vertices[i];
           if (!projectPoint(p, i, double(v.x) - camera.center.x, double(v.y) - camera.center.y,
                             v.z))
             return {};
           auto &out = p.vertices[i];
-          out.uv[0] = (region->x + .5F + v.u * (region->width - 1)) / atlas.width;
-          out.uv[1] = (region->y + .5F + v.v * (region->height - 1)) / atlas.height;
+          out.uv[0] = (area.x + .5F + v.u * (area.width - 1)) / material.atlas->width;
+          out.uv[1] = (area.y + .5F + v.v * (area.height - 1)) / material.atlas->height;
           out.color = v.rgba;
         }
         if (outside(p))
@@ -832,20 +891,22 @@ std::optional<SpriteFrame> ExtractSprites(std::span<const SpriteInstance> instan
         if (p.minimumX < -1e12 || p.minimumY < -1e12 || p.maximumX > 1e12 - 16384 ||
             p.maximumY > 1e12 - 16384)
           continue;
-        visible = true;
+        material.visible = true;
         frame.hasMesh = true;
         const auto offset = static_cast<std::uint32_t>(frame.indices.size());
         for (std::size_t i = 0; i < 3; ++i) {
           frame.indices.push_back(static_cast<std::uint32_t>(frame.vertices.size()));
           frame.vertices.push_back(p.vertices[i]);
         }
-        if (!finishPrimitive(p, {0, 0, 1, 1}, offset, 3))
+        if (!finishPrimitive(p, {0, 0, 1, 1}, offset, 3, material.texture))
           return {};
       }
-      if (visible)
-        ++frame.statistics.visible;
-      else
-        ++frame.statistics.culled;
+      for (const auto &material : materials) {
+        if (material.visible)
+          ++frame.statistics.visible;
+        else
+          ++frame.statistics.culled;
+      }
       continue;
     }
     const auto emit = [&](Projected p, const SpritePatch &patch) {
@@ -876,7 +937,7 @@ std::optional<SpriteFrame> ExtractSprites(std::span<const SpriteInstance> instan
       frame.vertices.insert(frame.vertices.end(), p.vertices.begin(), p.vertices.end());
       for (const auto index : {0U, 1U, 2U, 0U, 2U, 3U})
         frame.indices.push_back(base + index);
-      return finishPrimitive(p, sampleBounds, offset, 6);
+      return finishPrimitive(p, sampleBounds, offset, 6, spriteTexture);
     };
     bool visible = false;
     if (!item->draw) {
