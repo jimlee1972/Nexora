@@ -7,6 +7,7 @@
 #include <map>
 #include <stdexcept>
 #include <thread>
+#include <variant>
 
 namespace nexora::twod {
 namespace {
@@ -28,13 +29,15 @@ struct GameplayAssets::State final {
   std::map<std::uint64_t, Request> requests;
   std::uint64_t next{1}, reserved{}, limit{}, peak{}, current{}, current_bytes{};
   bool abandoned{}, stopped{};
-  std::future<Bytes> pending;
+  using Decoded = std::variant<std::monostate, Bytes, Atlas, Clip, SpriteAsset>;
+  std::future<Decoded> pending;
   State(GameplayContent &c, std::vector<GameplayAssetFile> files, Reader read, std::uint64_t size)
       : content(c), catalog(std::move(files)), reader(std::move(read)), limit(size) {
     if (!reader || catalog.size() > 4096 || !limit || limit > 128 * 1024 * 1024)
       throw std::invalid_argument("Asset catalog capacity");
     for (const auto &f : catalog)
-      if (f.kind < 1 || f.kind > NEXORA_ASSET_CATALOG_SPRITE_SOURCE || !f.bytes ||
+      if (f.kind < 1 || f.kind > NEXORA_ASSET_CATALOG_SPRITE_SOURCE ||
+          (f.missingVoice ? (f.kind != NEXORA_ASSET_CATALOG_OPAQUE || f.bytes != 0) : !f.bytes) ||
           f.bytes > FileLimit || f.path.empty() || f.path.size() > 1024)
         throw std::invalid_argument("Asset catalog entry");
   }
@@ -72,6 +75,8 @@ struct GameplayAssets::State final {
       if (!out)
         return Invalid;
       if (index >= s.catalog.size() || s.requests.size() >= 64 || !s.next)
+        return Missing;
+      if (s.catalog[index].missingVoice)
         return Missing;
       const auto size = s.catalog[index].bytes;
       if (size > s.limit || s.reserved > s.limit - size)
@@ -157,51 +162,44 @@ struct GameplayAssets::State final {
       return Ok;
     });
   }
-  int Publish(Request &r, Bytes bytes) {
-    const auto &f = catalog[r.state.catalog_index];
+  static Decoded Prepare(const GameplayAssetFile &f, Bytes bytes) {
     if (bytes.size() != f.bytes)
-      return Invalid;
-    if (f.kind == 3) {
-      r.bytes = std::move(bytes);
-      return Ok;
-    }
+      return {};
+    if (f.kind == NEXORA_ASSET_CATALOG_OPAQUE)
+      return bytes;
     const auto blob = runtime::AssetCooker::Deserialize(bytes);
-    if (!blob || blob->type != (f.kind == 1   ? "sprite_atlas"
-                                : f.kind == 2 ? "sprite_clip"
-                                              : "sprite_source"))
-      return Invalid;
-    // Catalog loads never replace somebody else's active UUID, including preload assets.
-    NexoraGameplayContentApiV1 api{};
-    api.struct_size = sizeof(api);
-    if (content.GetApi(&api) != Ok)
-      return Lifecycle;
-    NexoraContentAsset description{};
-    if (api.describe_asset(api.context, blob->id.high, blob->id.low, &description) == Ok)
-      return Missing;
-    if (f.kind == 1) {
-      const auto decoded = DecodeAtlas(blob->payload);
-      if (!decoded || decoded->id != blob->id || !blob->dependencies.empty())
-        return Invalid;
-    } else if (f.kind == 2) {
-      const auto decoded = DecodeClip(blob->payload);
-      if (!decoded || decoded->id != blob->id || blob->dependencies != ClipDependencies(*decoded))
-        return Invalid;
-    } else {
-      const auto decoded = DecodeSpriteAsset(blob->payload);
-      if (!decoded || decoded->id != blob->id ||
-          blob->dependencies != std::vector<AssetId>{decoded->atlas})
-        return Invalid;
-      NexoraGameplaySpriteContentApiV1 sources{};
-      sources.struct_size = sizeof(sources);
-      if (content.GetSpriteApi(&sources) != Ok)
-        return Lifecycle;
-      return sources.register_sprite_source(sources.context, blob->payload.data(),
-                                            blob->payload.size(), &r.state.high, &r.state.low);
+    if (!blob)
+      return {};
+    Bytes{}.swap(bytes);
+    if (f.kind == NEXORA_ASSET_CATALOG_ATLAS && blob->type == "sprite_atlas") {
+      auto decoded = DecodeAtlas(blob->payload);
+      if (decoded && decoded->id == blob->id && blob->dependencies.empty())
+        return std::move(*decoded);
+    } else if (f.kind == NEXORA_ASSET_CATALOG_CLIP && blob->type == "sprite_clip") {
+      auto decoded = DecodeClip(blob->payload);
+      if (decoded && decoded->id == blob->id && blob->dependencies == ClipDependencies(*decoded))
+        return std::move(*decoded);
+    } else if (f.kind == NEXORA_ASSET_CATALOG_SPRITE_SOURCE && blob->type == "sprite_source") {
+      auto decoded = DecodeSpriteAsset(blob->payload);
+      if (decoded && decoded->id == blob->id &&
+          blob->dependencies == std::vector<AssetId>{decoded->atlas})
+        return std::move(*decoded);
     }
-    const auto call = f.kind == 1 ? api.register_atlas : api.register_clip;
-    const auto result =
-        call(api.context, blob->payload.data(), blob->payload.size(), &r.state.high, &r.state.low);
-    return result;
+    return {};
+  }
+  int Publish(Request &r, Decoded value) {
+    return std::visit(
+        [&](auto &&decoded) -> int {
+          using T = std::remove_cvref_t<decltype(decoded)>;
+          if constexpr (std::is_same_v<T, std::monostate>)
+            return Invalid;
+          else if constexpr (std::is_same_v<T, Bytes>) {
+            r.bytes = std::move(decoded);
+            return Ok;
+          } else
+            return content.Publish(std::move(decoded), &r.state.high, &r.state.low);
+        },
+        std::move(value));
   }
   void Tick() {
     if (thread != std::this_thread::get_id())
@@ -240,7 +238,8 @@ struct GameplayAssets::State final {
         continue;
       try {
         const auto file = catalog[r.state.catalog_index];
-        pending = std::async(std::launch::async, [read = reader, file] { return read(file); });
+        pending = std::async(std::launch::async,
+                             [read = reader, file] { return Prepare(file, read(file)); });
         current = ticket;
         current_bytes = r.reservation;
         r.state.phase = NEXORA_ASSET_LOADING;

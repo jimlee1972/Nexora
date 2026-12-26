@@ -18,15 +18,22 @@ pub const Line = struct {
     muted: bool = false,
     paused: bool = false,
     phase: Phase = .idle,
+    repair_needed: bool = false,
     /// Explicit replay starts from the beginning. Null/missing/corrupt/oversized lines use subtitles.
     pub fn start(self: *Line, index: ?u32) void {
         self.cancel();
+        self.repair_needed = false;
         self.phase = .fallback;
         const catalog = index orelse return;
         var entry = assets.CatalogEntry{};
         if (self.asset == 0 or !self.sound.valid() or !self.control.valid() or !self.files.valid() or
             self.files.describe_catalog.?(self.files.context, catalog, &entry) != 0 or entry.kind != 3 or
-            entry.file_bytes > self.buffer.len or self.files.requestLoad(catalog, &self.ticket) != 0) return;
+            entry.file_bytes > self.buffer.len) return;
+        if (entry.file_bytes == 0) {
+            self.repair_needed = true;
+            return;
+        }
+        if (self.files.requestLoad(catalog, &self.ticket) != 0) return;
         self.phase = .loading;
     }
     pub fn cancel(self: *Line) void {
@@ -53,6 +60,7 @@ pub const Line = struct {
             var state = assets.LoadState{};
             if (self.files.readState(self.ticket, &state) != 0 or state.phase == assets.failed) {
                 self.cancel();
+                self.repair_needed = true;
                 self.phase = .fallback;
                 return;
             }
@@ -63,6 +71,7 @@ pub const Line = struct {
                 self.registered = true;
             _ = self.files.releaseRequest(self.ticket);
             self.ticket = 0;
+            self.repair_needed = !self.registered;
             if (!self.registered or self.control.playVoice(self.asset, if (self.muted) 0 else self.gain, &self.voice) != 0) {
                 self.cancel();
                 self.phase = .fallback;

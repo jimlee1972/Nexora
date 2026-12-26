@@ -26,7 +26,7 @@ inline void RequireProject(bool value, const char *message) {
 struct ProjectAsset final {
   std::string kind, path;
   std::uint64_t id{};
-  bool deferred{};
+  bool deferred{}, optionalVoice{};
 };
 struct ProjectScene final {
   std::string path, file;
@@ -44,7 +44,7 @@ struct GameProject final {
   uint32_t pool_instances{1024};
   uint32_t width{640}, height{480};
   bool borderless{}, resizable{true};
-  std::filesystem::path File(std::string_view value) const {
+  std::filesystem::path File(std::string_view value, bool allowMissing = false) const {
     RequireProject(
         std::all_of(value.begin(), value.end(), [](unsigned char c) { return c >= 32 && c < 127; }),
         "packaged relative paths must use portable ASCII names");
@@ -61,7 +61,11 @@ struct GameProject final {
       RequireProject(!std::filesystem::is_symlink(std::filesystem::symlink_status(path)),
                      "project symlinks are not admitted");
     }
-    RequireProject(std::filesystem::is_regular_file(path), "project file is missing");
+    if (allowMissing &&
+        std::filesystem::symlink_status(path).type() == std::filesystem::file_type::not_found)
+      return path;
+    if (!std::filesystem::is_regular_file(path))
+      throw std::runtime_error("project file is missing: " + std::string(value));
     return path;
   }
   static GameProject Load(const std::filesystem::path &manifest) {
@@ -150,10 +154,11 @@ struct GameProject final {
                        "invalid tile atlas identity");
       } else if (key == "atlas" || key == "clip" || key == "sprite" || key == "wave" ||
                  key == "font" || key == "deferred_atlas" || key == "deferred_clip" ||
-                 key == "deferred_sprite" || key == "deferred_blob") {
+                 key == "deferred_sprite" || key == "deferred_blob" || key == "optional_voice") {
         ProjectAsset asset;
-        asset.deferred = key.starts_with("deferred_");
-        asset.kind = asset.deferred ? key.substr(9) : key;
+        asset.optionalVoice = key == "optional_voice";
+        asset.deferred = asset.optionalVoice || key.starts_with("deferred_");
+        asset.kind = asset.optionalVoice ? "blob" : asset.deferred ? key.substr(9) : key;
         if (key == "wave" || key == "font") {
           RequireProject(bool(row >> asset.id) && asset.id && (key != "font" || asset.id <= 32) &&
                              ids.emplace(key, asset.id).second,
@@ -162,7 +167,7 @@ struct GameProject final {
         RequireProject(bool(row >> std::quoted(asset.path)) && !(row >> trailing) &&
                            paths.insert(asset.path).second && result.assets.size() < 4096,
                        "invalid or duplicate project asset");
-        result.File(asset.path);
+        result.File(asset.path, asset.optionalVoice);
         result.assets.push_back(std::move(asset));
       } else {
         RequireProject(fields.insert(key).second && bool(row >> std::quoted(value)) &&

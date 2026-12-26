@@ -390,11 +390,14 @@ def export(descriptor, runtime, output, compiler=None, allow_development=False, 
         for index, entry in enumerate(assets):
             if not isinstance(entry, dict):
                 raise ValueError('asset descriptor must be an object')
-            if set(entry) - {'kind', 'path', 'id', 'preload'}:
+            if set(entry) - {'kind', 'path', 'id', 'preload', 'optional_voice'}:
                 raise ValueError('unknown asset field')
             kind = entry['kind']
             if kind not in ('atlas', 'clip', 'sprite', 'wave', 'font', 'blob') or entry['path'] in paths:
                 raise ValueError('invalid or duplicate asset')
+            optional_voice = entry.get('optional_voice', False)
+            if type(optional_voice) is not bool or (optional_voice and kind != 'blob'):
+                raise ValueError('optional_voice requires a deferred blob')
             paths.add(entry['path'])
             source = local(descriptor.parent, entry['path'])
             preload = entry.get('preload', kind != 'blob')
@@ -429,7 +432,7 @@ def export(descriptor, runtime, output, compiler=None, allow_development=False, 
                 raise ValueError('cooked asset exceeds per-file 64 MiB limit')
             if preload:
                 preload_targets.append(target)
-            manifest_kind = kind if preload else 'deferred_' + kind
+            manifest_kind = 'optional_voice' if optional_voice else kind if preload else 'deferred_' + kind
             lines.append(f'{manifest_kind} {prefix}{quote("assets/" + target.name)}')
         if sum(path.stat().st_size for path in preload_targets) > 64 * 1024 * 1024:
             raise ValueError('cooked assets exceed 64 MiB')

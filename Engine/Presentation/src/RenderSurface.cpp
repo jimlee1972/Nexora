@@ -97,6 +97,11 @@ SurfaceStatus RenderSurface::CompositeScene() {
                                       : state_->surface->CompositeScene();
 }
 
+std::vector<std::byte> RenderSurface::PresentRgba8() {
+  if (!state_ || state_->destroyed)
+    return {};
+  return state_->surface->PresentRgba8();
+}
 SurfaceStatus RenderSurface::EndFrame() {
   return !state_ || state_->destroyed ? SurfaceStatus::SurfaceLost : state_->surface->Present();
 }

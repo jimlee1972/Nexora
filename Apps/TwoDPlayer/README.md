@@ -155,7 +155,10 @@ Default storage is `%LOCALAPPDATA%/Nexora/Games/game-<id>/saves` on Windows and
 `$XDG_DATA_HOME/Nexora/Games/game-<id>/saves` (or `$HOME/.local/share/...`) on Linux.
 `--save-directory PATH` overrides it. IDs are 1..128 lower-case ASCII letters/digits/dot/underscore/
 hyphen, with alphanumeric ends. Prefixing the directory avoids Windows reserved device names.
-Use one dedicated directory/writer per project; simultaneous instances are not coordinated.
+Each Player holds an exclusive OS lease on `.nexora-writer.lock` for the storage lifetime.
+A second cooperating Player fails before starting gameplay. The OS releases the lease on exit
+or crash. Leave the file in place across starts. Use a local filesystem with locking support.
+Independent tools that write saves directly must honor the same protocol.
 The game chooses its save slots/schema and when to commit, including before exit. The host never
 serializes live entity IDs, pool handles or hot-reload memory as a permanent game save. Existing
 storage checks scope/schema envelope/integrity and atomically commits; corrupt state is not
@@ -461,3 +464,43 @@ lighting through extension 7. All three write to the same frame. Submit the
 current simulation snapshot even while paused. An empty frame clears the effects.
 See [world mesh effects](../../Engine/TwoD/GameplayEffects.md#world-mesh-effects-in-twodplayer)
 for the Zig example, camera convention, frame limits and transparency ordering.
+
+
+## Offline runtime checks
+
+Use [RuntimeCheck.py](../../Tools/TwoD/RuntimeCheck.py) from a matching SDK with an already
+staged package. These operations are manual. Each mode accepts `--host` and `--project` except
+`compare`. Execution modes require a fresh `--output` directory and run DX12 with fixed steps.
+
+- `validate` invokes `--validate-project`. The player parses the package, admits startup assets,
+  scenes, fonts and audio and checks catalog paths before returning without loading gameplay.
+  Deferred payload decoding still requires a request.
+- `run`, `benchmark`, `record` and `replay` accept `--frames` from 1 to 100000. A game may read
+  a supplied 1–4096 byte `--fixture` from schema 1 slot `nx_fixture` in a fresh save directory.
+  `--scenario` labels evidence. Game code owns the fixture format and workload.
+- `record` captures only focused game-window keyboard events. `replay --keys keys.txt`
+  submits sorted lines of one-based tick, numeric Window key and down bit. Both exclude
+  gamepad and pointer events and reject interrupted or incomplete runs. Emit one
+  `NX_STATE tick fields...` log per step for state comparison with `--baseline DIRECTORY`.
+  Recordings may contain sensitive key input. Keep raw traces local.
+- `capture --tick N` reads the actual DX12 back buffer before presenting it once. The output
+  includes RGBA8 PNG and the tick, presented frame and dimensions. Capture stalls the queue.
+  `compare A.png B.png --tolerance 0` reports first differing pixel, count and maximum channel
+  error. Both images must be noninterlaced RGBA8 within 4096 per side and 4194304 pixels.
+- `benchmark` collects raw submissions and joins completed GPU milliseconds by submission
+  number in `frames.csv`. Missing results remain empty, including the in-flight tail.
+  `metrics.json` reports sample count, p95, p99 and peak frame. CPU wall time covers the
+  host loop before present, including acquisition waits. Present interval includes intervening
+  work. Read and save times measure storage calls. RSS measures working set on Windows.
+  DXGI local usage is process memory on the selected adapter. Texture bytes are registry
+  estimates. Visible and submitted instances count sprites, not gameplay enemies.
+
+A blob with `optional_voice: true` must exist when exporting. If absent at startup, the Player
+keeps its position, warns in the title and log, and reports `missing_optional_voices`. A
+dialogue line falls back to subtitles and exposes `repair_needed` for localized game UI.
+An intentionally unvoiced line needs no repair. Required files still fail admission.
+
+Multi-line label and button rectangles use glyph advances and CJK punctuation rules when
+at least two lines fit. A single line keeps clipping behavior. Controls wholly outside the
+logical canvas and zero-area controls are excluded from focus. Pointer hit testing intersects
+the same logical canvas before DPI conversion.

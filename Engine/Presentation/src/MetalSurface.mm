@@ -170,6 +170,7 @@ public:
       [commands_ commit];
       timingSequences_[frame_] =
           !gpuTimingEnabled_ || timingSequence_ == UINT64_MAX ? 0 : ++timingSequence_;
+      diagnostics_.lastSubmission = gpuTimingEnabled_ ? timingSequence_ : 0;
       inflight_[frame_] = commands_;
       commands_ = nil;
       drawable_ = nil;

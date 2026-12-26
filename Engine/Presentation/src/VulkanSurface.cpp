@@ -1244,6 +1244,7 @@ public:
       return SurfaceStatus::DeviceLost;
     frame.timingSequence =
         !gpuTimingEnabled_ || timingSequence_ == UINT64_MAX ? 0 : ++timingSequence_;
+    diagnostics_.lastSubmission = gpuTimingEnabled_ ? timingSequence_ : 0;
     VkPresentInfoKHR present{};
     present.sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR;
     present.waitSemaphoreCount = 1;

@@ -9,6 +9,7 @@ struct GameplayAssetFile final {
   std::uint32_t kind{};
   std::uint64_t bytes{};
   std::string path;
+  bool missingVoice{};
 };
 // A single background reader, bounded reservations and owner-thread publication. The reader
 // must be thread-safe, return exactly the catalog byte length and enforce its package root.
@@ -21,7 +22,7 @@ public:
   GameplayAssets(const GameplayAssets &) = delete;
   GameplayAssets &operator=(const GameplayAssets &) = delete;
   [[nodiscard]] int32_t GetApi(NexoraGameplayAssetsApiV1 *) noexcept;
-  void Tick();     // Nonblocking IO poll, then synchronous cooked validation/publication.
+  void Tick(); // Poll worker read/decode, then publish against current owner-thread dependencies.
   void Shutdown(); // Join/discard reads before shutting down borrowed IO services.
 
 private:

@@ -141,40 +141,43 @@ struct GameplayContent::State final {
           DecodeAtlas({static_cast<const std::byte *>(data), static_cast<std::size_t>(length)});
       if (!atlas)
         return Invalid;
-      const auto key = Identity(atlas->id);
-      const auto old = s.entries.find(key);
-      if (old != s.entries.end() && !old->second.atlas)
+      return Install(s, &*atlas, high, low);
+    });
+  }
+  static int Install(State &s, Atlas *atlas, std::uint64_t *high, std::uint64_t *low) {
+    const auto key = Identity(atlas->id);
+    const auto old = s.entries.find(key);
+    if (old != s.entries.end() && !old->second.atlas)
+      return Invalid;
+    for (const auto &[_, entry] : s.entries) {
+      if (entry.clip && entry.clip->atlas == atlas->id)
+        for (const auto &frame : entry.clip->frames)
+          if (!atlas->Find(frame.region))
+            return Invalid;
+      if (entry.sprite && entry.sprite->atlas == atlas->id && !Compatible(*entry.sprite, *atlas))
         return Invalid;
-      for (const auto &[_, entry] : s.entries) {
-        if (entry.clip && entry.clip->atlas == atlas->id)
-          for (const auto &frame : entry.clip->frames)
-            if (!atlas->Find(frame.region))
-              return Invalid;
-        if (entry.sprite && entry.sprite->atlas == atlas->id && !Compatible(*entry.sprite, *atlas))
-          return Invalid;
-      }
-      if (old != s.entries.end() && Same(*old->second.atlas, *atlas)) {
-        *high = key.first;
-        *low = key.second;
-        return Ok;
-      }
-      const auto size = atlas->rgba.size() + atlas->regions.size() * sizeof(Region);
-      if (!s.Budget(key, size))
-        return Missing;
-      s.PrepareRetirement(old == s.entries.end() ? nullptr : &old->second);
-      auto owner = std::make_shared<const Atlas>(std::move(*atlas));
-      const auto texture = TextureId();
-      if (!texture)
-        return Missing;
-      const auto previous = old == s.entries.end() ? 0 : old->second.bytes;
-      if (old != s.entries.end())
-        s.Retire(old->second);
-      s.entries.insert_or_assign(key, Entry{std::move(owner), {}, texture, size, {}});
-      s.bytes = s.bytes - previous + size;
+    }
+    if (old != s.entries.end() && Same(*old->second.atlas, *atlas)) {
       *high = key.first;
       *low = key.second;
       return Ok;
-    });
+    }
+    const auto size = atlas->rgba.size() + atlas->regions.size() * sizeof(Region);
+    if (!s.Budget(key, size))
+      return Missing;
+    s.PrepareRetirement(old == s.entries.end() ? nullptr : &old->second);
+    auto owner = std::make_shared<const Atlas>(std::move(*atlas));
+    const auto texture = TextureId();
+    if (!texture)
+      return Missing;
+    const auto previous = old == s.entries.end() ? 0 : old->second.bytes;
+    if (old != s.entries.end())
+      s.Retire(old->second);
+    s.entries.insert_or_assign(key, Entry{std::move(owner), {}, texture, size, {}});
+    s.bytes = s.bytes - previous + size;
+    *high = key.first;
+    *low = key.second;
+    return Ok;
   }
   static int ClipBytes(void *ctx, const void *data, std::uint64_t length, std::uint64_t *high,
                        std::uint64_t *low) noexcept {
@@ -185,40 +188,43 @@ struct GameplayContent::State final {
           DecodeClip({static_cast<const std::byte *>(data), static_cast<std::size_t>(length)});
       if (!clip)
         return Invalid;
-      const auto key = Identity(clip->id);
-      const auto old = s.entries.find(key);
-      if (old != s.entries.end() && !old->second.clip)
-        return Invalid;
-      if (ClipUsesSources(*clip)) {
-        for (const auto dependency : ClipDependencies(*clip)) {
-          const auto source = s.entries.find(Identity(dependency));
-          if (source == s.entries.end() || !source->second.sprite)
-            return Missing;
-        }
-      } else {
-        const auto dependency = s.entries.find(Identity(clip->atlas));
-        if (dependency == s.entries.end() || !dependency->second.atlas)
-          return Missing;
-        for (const auto &frame : clip->frames)
-          if (!dependency->second.atlas->Find(frame.region))
-            return Invalid;
-      }
-      std::size_t size = clip->frames.size() * sizeof(AnimationFrame);
-      for (const auto &frame : clip->frames)
-        size += frame.event.size();
-      if (!s.Budget(key, size))
-        return Missing;
-      const auto previous = old == s.entries.end() ? 0 : old->second.bytes;
-      s.PrepareRetirement(old == s.entries.end() ? nullptr : &old->second);
-      auto owner = std::make_shared<const Clip>(std::move(*clip));
-      if (old != s.entries.end())
-        s.Retire(old->second);
-      s.entries.insert_or_assign(key, Entry{{}, std::move(owner), 0, size, {}});
-      s.bytes = s.bytes - previous + size;
-      *high = key.first;
-      *low = key.second;
-      return Ok;
+      return Install(s, &*clip, high, low);
     });
+  }
+  static int Install(State &s, Clip *clip, std::uint64_t *high, std::uint64_t *low) {
+    const auto key = Identity(clip->id);
+    const auto old = s.entries.find(key);
+    if (old != s.entries.end() && !old->second.clip)
+      return Invalid;
+    if (ClipUsesSources(*clip)) {
+      for (const auto dependency : ClipDependencies(*clip)) {
+        const auto source = s.entries.find(Identity(dependency));
+        if (source == s.entries.end() || !source->second.sprite)
+          return Missing;
+      }
+    } else {
+      const auto dependency = s.entries.find(Identity(clip->atlas));
+      if (dependency == s.entries.end() || !dependency->second.atlas)
+        return Missing;
+      for (const auto &frame : clip->frames)
+        if (!dependency->second.atlas->Find(frame.region))
+          return Invalid;
+    }
+    std::size_t size = clip->frames.size() * sizeof(AnimationFrame);
+    for (const auto &frame : clip->frames)
+      size += frame.event.size();
+    if (!s.Budget(key, size))
+      return Missing;
+    const auto previous = old == s.entries.end() ? 0 : old->second.bytes;
+    s.PrepareRetirement(old == s.entries.end() ? nullptr : &old->second);
+    auto owner = std::make_shared<const Clip>(std::move(*clip));
+    if (old != s.entries.end())
+      s.Retire(old->second);
+    s.entries.insert_or_assign(key, Entry{{}, std::move(owner), 0, size, {}});
+    s.bytes = s.bytes - previous + size;
+    *high = key.first;
+    *low = key.second;
+    return Ok;
   }
   static int SpriteBytes(void *ctx, const void *data, std::uint64_t length, std::uint64_t *high,
                          std::uint64_t *low) noexcept {
@@ -229,34 +235,37 @@ struct GameplayContent::State final {
           {static_cast<const std::byte *>(data), static_cast<std::size_t>(length)});
       if (!sprite)
         return Invalid;
-      const auto key = Identity(sprite->id);
-      const auto old = s.entries.find(key);
-      if (old != s.entries.end() && !old->second.sprite)
-        return Invalid;
-      const auto dependency = s.entries.find(Identity(sprite->atlas));
-      if (dependency == s.entries.end() || !dependency->second.atlas)
-        return Missing;
-      if (!Compatible(*sprite, *dependency->second.atlas))
-        return Invalid;
-      if (old != s.entries.end() && *old->second.sprite == *sprite) {
-        *high = key.first;
-        *low = key.second;
-        return Ok;
-      }
-      const auto size = sizeof(SpriteAsset);
-      if (!s.Budget(key, size))
-        return Missing;
-      s.PrepareRetirement(old == s.entries.end() ? nullptr : &old->second);
-      auto owner = std::make_shared<const SpriteAsset>(std::move(*sprite));
-      const auto previous = old == s.entries.end() ? 0 : old->second.bytes;
-      if (old != s.entries.end())
-        s.Retire(old->second);
-      s.entries.insert_or_assign(key, Entry{{}, {}, 0, size, std::move(owner)});
-      s.bytes = s.bytes - previous + size;
+      return Install(s, &*sprite, high, low);
+    });
+  }
+  static int Install(State &s, SpriteAsset *sprite, std::uint64_t *high, std::uint64_t *low) {
+    const auto key = Identity(sprite->id);
+    const auto old = s.entries.find(key);
+    if (old != s.entries.end() && !old->second.sprite)
+      return Invalid;
+    const auto dependency = s.entries.find(Identity(sprite->atlas));
+    if (dependency == s.entries.end() || !dependency->second.atlas)
+      return Missing;
+    if (!Compatible(*sprite, *dependency->second.atlas))
+      return Invalid;
+    if (old != s.entries.end() && *old->second.sprite == *sprite) {
       *high = key.first;
       *low = key.second;
       return Ok;
-    });
+    }
+    const auto size = sizeof(SpriteAsset);
+    if (!s.Budget(key, size))
+      return Missing;
+    s.PrepareRetirement(old == s.entries.end() ? nullptr : &old->second);
+    auto owner = std::make_shared<const SpriteAsset>(std::move(*sprite));
+    const auto previous = old == s.entries.end() ? 0 : old->second.bytes;
+    if (old != s.entries.end())
+      s.Retire(old->second);
+    s.entries.insert_or_assign(key, Entry{{}, {}, 0, size, std::move(owner)});
+    s.bytes = s.bytes - previous + size;
+    *high = key.first;
+    *low = key.second;
+    return Ok;
   }
   static int List(void *ctx, NexoraContentAsset *assets, std::uint32_t capacity,
                   std::uint32_t *count) noexcept {
@@ -389,5 +398,27 @@ std::vector<std::uint64_t> GameplayContent::CollectRetiredTextures() {
     return true;
   });
   return textures;
+}
+int GameplayContent::Publish(Atlas &&asset, std::uint64_t *high, std::uint64_t *low) noexcept {
+  return State::Call(state_.get(), [&](State &s) {
+    if (s.entries.contains(Identity(asset.id)))
+      return Missing;
+    return State::Install(s, &asset, high, low);
+  });
+}
+int GameplayContent::Publish(Clip &&asset, std::uint64_t *high, std::uint64_t *low) noexcept {
+  return State::Call(state_.get(), [&](State &s) {
+    if (s.entries.contains(Identity(asset.id)))
+      return Missing;
+    return State::Install(s, &asset, high, low);
+  });
+}
+int GameplayContent::Publish(SpriteAsset &&asset, std::uint64_t *high,
+                             std::uint64_t *low) noexcept {
+  return State::Call(state_.get(), [&](State &s) {
+    if (s.entries.contains(Identity(asset.id)))
+      return Missing;
+    return State::Install(s, &asset, high, low);
+  });
 }
 } // namespace nexora::twod

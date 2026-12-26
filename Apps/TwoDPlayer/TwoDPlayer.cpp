@@ -1,4 +1,5 @@
 #include "TwoDPlayer.h"
+#include "FrameTrace.h"
 #include "GenerationHost.h"
 #include "Nexora/Core/Diagnostics.h"
 #include "Nexora/Core/Engine.h"
@@ -18,6 +19,7 @@
 #include "Nexora/TwoD/GameplayUi.h"
 #include "Nexora/TwoD/SceneSession.h"
 #include "Project.h"
+#include "SaveLease.h"
 #include "TwoDValidation.h"
 #include "UiInputGate.h"
 #include <algorithm>
@@ -203,13 +205,23 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
     unsigned audioOpenAttempts{}, audioOpenSuccesses{}, audioPumpFailures{};
     auto backend = Nexora::Presentation::SurfaceBackend::Automatic;
     unsigned frames = 60;
+    std::string traceFile, captureFile, fixtureFile, keyFile, recordFile;
+    struct KeyChange {
+      unsigned tick, key, down;
+    };
+    std::vector<KeyChange> changes;
+    std::size_t nextChange{};
+    unsigned captureTick{}, simulationTick{};
+    bool captured{}, validateOnly{};
     std::set<std::string_view> options;
     std::string report, library, saveDirectory, validationPackage, projectFile;
     for (int i = 1; i < argc; ++i) {
       const std::string_view arg(argv[i]);
       Check(options.insert(arg == "--run-2d-project" ? "--project" : arg).second,
             "duplicate argument");
-      if (arg == "--native")
+      if (arg == "--validate-project")
+        validateOnly = true;
+      else if (arg == "--native")
         native = true;
       else if (arg == "--gpu-timing")
         gpuTiming = true;
@@ -231,10 +243,27 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
         native = interactive = true;
       } else if (arg == "--require-movement")
         requireMovement = true;
-      else if ((arg == "--frames" || arg == "--report" || arg == "--module" ||
-                arg == "--save-directory" || arg == "--validation-package" || arg == "--project" ||
-                arg == "--run-2d-project") &&
-               i + 1 < argc) {
+      else if (arg == "--fixture" && i + 1 < argc)
+        fixtureFile = argv[++i];
+      else if (arg == "--record-keys" && i + 1 < argc)
+        recordFile = argv[++i];
+      else if (arg == "--keys" && i + 1 < argc)
+        keyFile = argv[++i];
+      else if (arg == "--trace" && i + 1 < argc) {
+        traceFile = argv[++i];
+        gpuTiming = native = true;
+      } else if (arg == "--capture-rgba" && i + 1 < argc) {
+        captureFile = argv[++i];
+        native = true;
+      } else if (arg == "--capture-tick" && i + 1 < argc) {
+        const std::string_view value(argv[++i]);
+        const auto parsed = std::from_chars(value.data(), value.data() + value.size(), captureTick);
+        Check(parsed.ec == std::errc{} && parsed.ptr == value.data() + value.size() && captureTick,
+              "invalid capture tick");
+      } else if ((arg == "--frames" || arg == "--report" || arg == "--module" ||
+                  arg == "--save-directory" || arg == "--validation-package" ||
+                  arg == "--project" || arg == "--run-2d-project") &&
+                 i + 1 < argc) {
         const std::string_view value(argv[++i]);
         if (arg == "--project" || arg == "--run-2d-project") {
           Check(projectFile.empty(), "duplicate project argument");
@@ -275,6 +304,47 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
           "explicit backend requires native presentation");
     Check(builtin || project.has_value(), "standalone player requires --project MANIFEST");
     Check(frames || interactive, "zero frames requires interactive mode");
+    Check(!options.contains("--trace") || !traceFile.empty(), "empty trace filename");
+    Check(!options.contains("--keys") || !keyFile.empty(), "empty keyboard script");
+    Check(!options.contains("--fixture") || !fixtureFile.empty(), "empty fixture filename");
+    Check(!options.contains("--capture-rgba") || !captureFile.empty(), "empty capture filename");
+    Check(bool(captureTick) == !captureFile.empty() && captureTick <= frames,
+          "capture requires a tick, output and sufficient finite frames");
+    Check(!validateOnly || (project && options.size() == 2), "validation only accepts a project");
+    const bool replay = !keyFile.empty();
+    const bool recording = options.contains("--record-keys");
+    Check(!recording || (native && !replay && !recordFile.empty()),
+          "recording requires native keyboard input");
+    std::ofstream recorded;
+    unsigned recordedCount{};
+    if (replay || recording || !fixtureFile.empty()) {
+      Check(project && frames && !interactive && !saveDirectory.empty(),
+            "scenario requires finite project and isolated saves");
+      Check(std::filesystem::create_directory(GamePath(saveDirectory)),
+            "scenario requires fresh save directory");
+    }
+    if (recording)
+      recorded = FreshOutput(GamePath(recordFile));
+    if (replay) {
+      std::ifstream script(GamePath(keyFile));
+      Check(bool(script), "cannot open keyboard script");
+      std::string line;
+      while (std::getline(script, line)) {
+        KeyChange change{};
+        std::istringstream row(line);
+        std::string extra;
+        Check(bool(row >> change.tick >> change.key >> change.down) && !(row >> extra) &&
+                  change.tick && change.tick <= frames && change.down <= 1 &&
+                  changes.size() < 100000 &&
+                  (changes.empty() || change.tick >= changes.back().tick),
+              "invalid keyboard script");
+        changes.push_back(change);
+      }
+      Check(script.eof(), "keyboard script read failure");
+    }
+    nexora::player::FrameTrace trace;
+    if (!traceFile.empty())
+      trace.Open(nexora::player::GamePath(traceFile));
     core::Engine engine;
     core::EngineConfiguration configuration;
     configuration.worker_count = 2;
@@ -494,11 +564,20 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
           Check(ui.RegisterFont(nexora::player::ReadGameFont(readProjectAsset(asset), asset.id)),
                 "project font admission");
       }
+    unsigned missingVoices{};
     std::vector<twod::GameplayAssetFile> catalog;
     if (project)
       for (const auto &asset : project->assets)
         if (asset.deferred) {
-          const auto size = std::filesystem::file_size(project->File(asset.path));
+          const auto path = project->File(asset.path, asset.optionalVoice);
+          if (asset.optionalVoice && !std::filesystem::exists(path)) {
+            std::cerr << "Missing optional voice at catalog index " << catalog.size()
+                      << ". Repair the voice pack. Subtitles remain available.\n";
+            ++missingVoices;
+            catalog.push_back({NEXORA_ASSET_CATALOG_OPAQUE, 0, asset.path, true});
+            continue;
+          }
+          const auto size = std::filesystem::file_size(path);
           Check(size && size <= 64ULL * 1024 * 1024, "deferred asset file budget");
           const auto kind = asset.kind == "atlas"    ? NEXORA_ASSET_CATALOG_ATLAS
                             : asset.kind == "clip"   ? NEXORA_ASSET_CATALOG_CLIP
@@ -525,6 +604,10 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
     services.assets.struct_size = sizeof(services.assets);
     services.assets.abi_version = 1;
     Check(assets.GetApi(&services.assets) == 0, "asset service negotiation");
+    if (validateOnly) {
+      std::cout << "{\"valid\":true,\"missing_optional_voices\":" << missingVoices << "}\n";
+      return 0;
+    }
     services.content = contentApi;
     services.sprite_content.struct_size = sizeof(services.sprite_content);
     Check(content.GetSpriteApi(&services.sprite_content) == 0, "Sprite source service negotiation");
@@ -568,15 +651,26 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
     services.ui_draw.struct_size = sizeof(services.ui_draw);
     services.ui_draw.abi_version = 1;
     Check(ui.GetDrawApi(&services.ui_draw) == 0, "UI draw service negotiation");
+    std::optional<nexora::player::SaveLease> saveLease;
     std::unique_ptr<runtime::GameplayStorage> storage;
     if (!saveDirectory.empty() || project) {
       const auto directory = saveDirectory.empty() ? runtime::UserGameplaySaveDirectory(project->id)
                                                    : nexora::player::GamePath(saveDirectory);
+      saveLease.emplace(directory);
       storage = std::make_unique<runtime::GameplayStorage>(directory, project ? project->id
                                                                               : "nexora.zig.twod");
       services.storage.struct_size = sizeof(services.storage);
       services.storage.abi_version = 1;
       Check(storage->GetApi(services.storage) == 0, "storage service negotiation");
+      if (!fixtureFile.empty()) {
+        std::ifstream file(GamePath(fixtureFile), std::ios::binary);
+        std::array<char, 4097> bytes{};
+        file.read(bytes.data(), bytes.size());
+        Check(file.eof() && !file.bad() && file.gcount() > 0 && file.gcount() <= 4096 &&
+                  services.storage.save(services.storage.context, "nx_fixture", 10, 1, bytes.data(),
+                                        static_cast<uint32_t>(file.gcount())) == 0,
+              "fixture initialization");
+      }
     }
     if (validation) {
       Check(ui.RegisterFont(twod_validation::Font()), "validation raster font");
@@ -604,6 +698,8 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
               "validation device audio play");
       }
     }
+    if (missingVoices && project)
+      project->title += " [Voice pack incomplete - repair required]";
     Nexora::Presentation::RenderSurfaceResult surface;
     if (native) {
       Nexora::Presentation::RenderSurfaceDescriptor d;
@@ -733,8 +829,13 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
     nexora::player::UiInputGate uiGate;
     uint32_t previousGamepadMask{};
     for (unsigned frame = 0; !frames || frame < frames; ++frame) {
+      const auto startFrame = std::chrono::steady_clock::now();
+      const double saveBefore = storage ? storage->SaveMilliseconds() : 0;
+      const double readBefore = storage ? storage->ReadMilliseconds() : 0;
       const auto effectsState = effects.BeginFrame();
+      const auto publishStart = std::chrono::steady_clock::now();
       assets.Tick();
+      const auto published = std::chrono::steady_clock::now();
       const auto retiredContent = content.CollectRetiredTextures();
       if (native && !retiredContent.empty())
         Check(surface.surface->ReleaseSpriteTextures(retiredContent) ==
@@ -808,6 +909,8 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
           }
           // Restore routing at the state transition, before any later key in this batch.
           Check(input.SetFocused(focused && !minimized && !suspended), "event input routing");
+          if (replay || (recording && event.type != Nexora::Window::WindowEventType::Key))
+            continue;
           if (event.type == Nexora::Window::WindowEventType::Pointer) {
             uiInput.pointer_x = static_cast<float>(event.value0);
             uiInput.pointer_y = static_cast<float>(event.value1);
@@ -835,6 +938,11 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
           if (event.type == Nexora::Window::WindowEventType::Key && event.value0 >= 0 &&
               static_cast<std::size_t>(event.value0) < keys.size())
             if (focused) {
+              if (recording) {
+                Check(++recordedCount <= 100000, "keyboard recording capacity");
+                recorded << simulationTick + 1 << ' ' << event.value0 << ' '
+                         << (event.value1 ? 1 : 0) << '\n';
+              }
               if (event.value1)
                 ++keyPresses;
               keys[static_cast<std::size_t>(event.value0)] = event.value1 != 0;
@@ -852,8 +960,9 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
         }
         Check(!canPresent || status == Nexora::Presentation::SurfaceStatus::Ready,
               "surface acquire");
-        (void)nexora::player::UiInputGate::PollGamepads(input, focused && !minimized && !suspended,
-                                                        [&] { return gamepads.Poll(input); });
+        if (!replay && !recording)
+          (void)nexora::player::UiInputGate::PollGamepads(
+              input, focused && !minimized && !suspended, [&] { return gamepads.Poll(input); });
         const auto connected = gamepads.ConnectedMask();
         interruptedBatch |= connected != previousGamepadMask; // Reconnect also needs fresh release.
         previousGamepadMask = connected;
@@ -873,6 +982,16 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
         if (!foreground)
           keys.fill(false);
         // Apply() suppresses UI for this batch; keep fresh post-focus gameplay controls intact.
+      }
+      if (replay || recording) {
+        Check(focused && !suspended && !minimized && canPresent, "replay interrupted");
+        while (nextChange < changes.size() && changes[nextChange].tick == simulationTick + 1) {
+          const auto change = changes[nextChange++];
+          Check(change.key < keys.size() && input.Submit(0, NEXORA_INPUT_DEVICE_KEYBOARD, 0,
+                                                         change.key, change.down ? 1.F : 0.F),
+                "replay key");
+          keys[change.key] = change.down != 0;
+        }
       }
       if (!native)
         updateDisplay();
@@ -917,6 +1036,7 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
       auto ticks = step.Advance(delta);
       Check(bool(ticks), "fixed step");
       for (uint64_t i = 0; i < ticks->steps; ++i) {
+        ++simulationTick;
         if (module.SupportsFixedUpdate())
           Check(module.FixedUpdate(step.StepSeconds()), "gameplay fixed update");
         world().EndFrame();
@@ -1108,7 +1228,19 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
           drawStatus = extracted->Draw(*surface.surface, overlay.DrawData(), background);
         }
         Check(drawStatus == Nexora::Presentation::SurfaceStatus::Ready, "native Sprite draw");
-        const auto presented = surface.surface->EndFrame();
+        const auto beforePresent = std::chrono::steady_clock::now();
+        auto presented = Nexora::Presentation::SurfaceStatus::Ready;
+        if (captureTick && !captured && simulationTick == captureTick) {
+          const auto pixels = surface.surface->PresentRgba8();
+          Check(!pixels.empty() && pixels.size() == std::size_t(width) * height * 4,
+                "DX12 frame capture failed");
+          auto file = nexora::player::FreshOutput(nexora::player::GamePath(captureFile));
+          file << width << ' ' << height << ' ' << simulationTick << ' ' << rendered + 1 << '\n';
+          file.write(reinterpret_cast<const char *>(pixels.data()), pixels.size());
+          file.close();
+          captured = true;
+        } else
+          presented = surface.surface->EndFrame();
         // A window request during module update can invalidate the acquired image. The next
         // BeginFrame consumes its new extent; never count an unpresented frame as delivered.
         Check(presented == Nexora::Presentation::SurfaceStatus::Ready ||
@@ -1118,6 +1250,17 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
               "native present");
         if (presented == Nexora::Presentation::SurfaceStatus::Ready)
           ++rendered;
+        if (!traceFile.empty() && presented == Nexora::Presentation::SurfaceStatus::Ready) {
+          const auto finished = std::chrono::steady_clock::now();
+          NexoraAssetUsageV1 usage{};
+          usage.struct_size = sizeof(usage);
+          Check(services.assets.get_usage(services.assets.context, &usage) == 0,
+                "trace asset usage");
+          trace.Record(rendered, simulationTick, startFrame, publishStart, published, beforePresent,
+                       finished, storage ? storage->ReadMilliseconds() - readBefore : 0,
+                       storage ? storage->SaveMilliseconds() - saveBefore : 0, instances.size(),
+                       visible, usage, surface.surface->Diagnostics());
+        }
       }
       if (project && wantsAudio && !audioOutput && now >= nextAudioAttempt) {
         std::string reason;
@@ -1153,6 +1296,13 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
       if (interactive && frames)
         std::this_thread::sleep_for(std::chrono::milliseconds(2));
     }
+    Check(!captureTick || captured, "capture tick was not presented");
+    if (recording)
+      recorded.close();
+    Check(!(replay || recording) || (nextChange == changes.size() && simulationTick == frames &&
+                                     (!native || rendered == frames)),
+          "replay incomplete");
+    trace.Close();
     auto transform = world().WorldTransform(entity);
     if (project && !transform)
       transform = runtime::Transform{};
@@ -1267,6 +1417,7 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
         ",\"validation_package\":" + (validation ? "true" : "false") +
         ",\"resumed\":" + (resumed ? "true" : "false") +
         ",\"initial_x\":" + std::to_string(initialX) +
+        ",\"missing_optional_voices\":" + std::to_string(missingVoices) +
         ",\"ui_frames\":" + std::to_string(uiFrames) + ",\"ui_saves\":" + std::to_string(uiSaves) +
         ",\"ui_opens\":" + std::to_string(uiOpens) +
         ",\"cooked_reloads\":" + std::to_string(assetReloads) +

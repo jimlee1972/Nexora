@@ -23,7 +23,12 @@ public:
   // Caller initializes struct_size >= sizeof(V1), abi_version == 1. Failure preserves table.
   [[nodiscard]] std::int32_t GetApi(NexoraStorageApiV1 &output) noexcept;
 
+  double ReadMilliseconds() const noexcept { return readMs_; }
+  double SaveMilliseconds() const noexcept { return saveMs_; }
+
 private:
+  mutable double readMs_{};
+  double saveMs_{};
   std::filesystem::path root_;
   std::string scope_;
   std::uint32_t max_payload_;

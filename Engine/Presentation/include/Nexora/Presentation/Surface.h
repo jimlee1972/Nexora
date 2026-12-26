@@ -129,6 +129,8 @@ struct SurfaceDiagnostics final {
   // Actual attachment transfer, not the requested presentation color space. Linear UI colors
   // need one hardware sRGB encode here; legacy UNORM UI targets need display-encoded colors.
   bool uiTargetEncodesSrgb = false;
+  std::uint64_t lastSubmission{};
+  std::optional<std::uint64_t> localVideoBytes;
 };
 
 struct UiVertex final {
@@ -742,6 +744,8 @@ public:
   // offscreen draw must be composited once before UI/Present; direct scene callers need no copy.
   virtual SurfaceStatus CompositeScene() { return SurfaceStatus::Unsupported; }
   virtual SurfaceStatus Present() = 0;
+  // Consumes the acquired frame on success. Empty means unsupported or fatal capture failure.
+  virtual std::vector<std::byte> PresentRgba8() { return {}; }
   [[nodiscard]] virtual SurfaceDiagnostics Diagnostics() const noexcept = 0;
   // Waits for submitted GPU work and releases all swapchain resources. Idempotent and render-thread
   // only.

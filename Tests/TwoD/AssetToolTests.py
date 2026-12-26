@@ -17,6 +17,19 @@ def chunk(kind, data):
     return struct.pack('>I', len(data))+kind+data+struct.pack('>I', zlib.crc32(kind+data))
 
 def main():
+    for count, side in [(16, 512), (64, 256)]:
+        regions = [dict(id=i*2+1, rect=[0, 0, side, side]) for i in range(count)]
+        pages = assets.plan_pages(regions)
+        assert len(pages) == 2 and assets.plan_pages(regions[::-1]) == pages
+        assert [rid for page in pages for rid in page['ids']] == [r['id'] for r in regions]
+        assert all(p['rgba_bytes'] == p['width']*p['height']*4 <= 16777216 for p in pages)
+    for invalid in ([dict(id=1, rect=[0, 0, 4096, 1])], regions[:1]*2):
+        try:
+            assets.plan_pages(invalid)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError('invalid page was accepted')
     compiler = Path(sys.argv[1])
     with tempfile.TemporaryDirectory() as temp:
         root = Path(temp)/"assets 陰陽"

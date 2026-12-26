@@ -1,4 +1,5 @@
 #include "Project.h"
+#include "SaveLease.h"
 #include <chrono>
 #include <iostream>
 
@@ -15,6 +16,19 @@ void U32(twod::Bytes &bytes, std::uint32_t value) {
 void Float(twod::Bytes &bytes, float value) { U32(bytes, std::bit_cast<std::uint32_t>(value)); }
 void Run(const std::filesystem::path &root) {
   std::filesystem::create_directories(root);
+  {
+    player::SaveLease first(root);
+    bool rejected{};
+    try {
+      player::SaveLease second(root);
+    } catch (const std::runtime_error &) {
+      rejected = true;
+    }
+    Check(rejected, "duplicate save writer");
+  }
+  {
+    player::SaveLease reacquired(root);
+  }
   const auto module = root / "gameplay.dll";
   {
     std::ofstream output(module);
@@ -35,6 +49,10 @@ void Run(const std::filesystem::path &root) {
   Check(load(base).width == 640 && load(base).height == 480, "legacy display default");
   Check(load(base).pool_instances == 1024 && load(base).content_limits.assets == 256,
         "legacy asset capacities");
+  const auto partial = load(base + "optional_voice \"absent.wav\"\n");
+  Check(partial.assets.size() == 1 && partial.assets.front().optionalVoice &&
+            partial.assets.front().deferred,
+        "optional voice must preserve its catalog slot");
   const auto configured = load(base + "capacity 512 100663296 134217728 67108864 4096\n"
                                       "deferred_atlas \"gameplay.dll\"\n");
   Check(configured.pool_instances == 4096 && configured.assets.size() == 1 &&

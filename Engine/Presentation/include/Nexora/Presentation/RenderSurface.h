@@ -79,6 +79,7 @@ public:
   [[nodiscard]] bool SupportsBoundedSceneViews() const noexcept;
   [[nodiscard]] SurfaceStatus CompositeScene();
   [[nodiscard]] SurfaceStatus EndFrame();
+  [[nodiscard]] std::vector<std::byte> PresentRgba8();
   [[nodiscard]] bool CloseRequested() const noexcept;
   // Cancels a user close request while the native window still exists. A destroyed window cannot
   // be revived; callers should stop rendering when this returns false.

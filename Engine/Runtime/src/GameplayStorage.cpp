@@ -1,5 +1,16 @@
 #include "Nexora/Runtime/GameplayStorage.h"
 #include <algorithm>
+#include <chrono>
+namespace {
+struct StorageInterval {
+  double &total;
+  std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now();
+  ~StorageInterval() {
+    total +=
+        std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+  }
+};
+} // namespace
 #include <array>
 #include <cstdio>
 #include <cstdlib>
@@ -140,6 +151,7 @@ std::int32_t GameplayStorage::Read(const char *key, std::uint32_t size,
   const auto check = Check(key, size);
   if (check != NEXORA_STORAGE_OK)
     return check;
+  StorageInterval interval{readMs_};
   const auto path = root_ / (std::string(key, size) + ".nxsav");
   if (!std::filesystem::exists(std::filesystem::symlink_status(path)))
     return NEXORA_STORAGE_NOT_FOUND;
@@ -178,6 +190,7 @@ std::int32_t GameplayStorage::Save(void *context, const char *key, std::uint32_t
     const auto check = self.Check(key, size);
     if (check != NEXORA_STORAGE_OK)
       return check;
+    StorageInterval interval{self.saveMs_};
     if (data_size > self.max_payload_)
       return NEXORA_STORAGE_LIMIT_EXCEEDED;
     std::filesystem::create_directories(self.root_);

@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <stdexcept>
+#include <string_view>
 #include <thread>
 #include <unordered_map>
 #include <unordered_set>
@@ -60,6 +61,44 @@ const GameplayUiGlyph *Glyph(const GameplayUiFont &font, std::uint32_t cp) {
       std::lower_bound(font.glyphs.begin(), font.glyphs.end(), cp,
                        [](const auto &g, auto value) { return g.codepoint < value; });
   return found != font.glyphs.end() && found->codepoint == cp ? &*found : nullptr;
+}
+// Use the same advances as Text. Keep opening punctuation with the next
+// glyph and closing punctuation with the previous one where the width permits.
+bool BreakBetween(char32_t left, char32_t right) {
+  constexpr std::u32string_view opening = U"([<{“‘（［｛〈《「『【〔";
+  constexpr std::u32string_view closing =
+      U")]}>.,!?:;%”’、。！？：；，．）］｝〉》」』】〕ーぁぃぅぇぉっゃゅょァィゥェォッャュョ";
+  if (opening.find(left) != opening.npos || closing.find(right) != closing.npos ||
+      (right >= 0x300 && right <= 0x36f) || right == 0x3099 || right == 0x309a)
+    return false;
+  return left == ' ' || left == '-' || left >= 0x3000 || right >= 0x3000;
+}
+std::vector<std::uint32_t> Wrap(const GameplayUiFont &font, float scale, float width,
+                                const std::vector<std::uint32_t> &cp) {
+  std::vector<std::uint32_t> result;
+  std::size_t start = 0;
+  while (start < cp.size()) {
+    float used = 0;
+    auto i = start, last = start;
+    for (; i < cp.size() && cp[i] != '\n'; ++i) {
+      if (i > start && BreakBetween(cp[i - 1], cp[i]))
+        last = i;
+      used += Glyph(font, cp[i])->advance * scale;
+      if (i > start && used > width)
+        break;
+    }
+    const bool overflow = i < cp.size() && cp[i] != '\n';
+    const auto stop = overflow && last > start ? last : i;
+    result.insert(result.end(), cp.begin() + start, cp.begin() + stop);
+    if (stop == cp.size())
+      break;
+    result.push_back('\n');
+    start = stop + (overflow ? 0 : 1);
+    if (overflow)
+      while (start < cp.size() && cp[start] == ' ')
+        ++start;
+  }
+  return result;
 }
 } // namespace
 Nexora::Presentation::UiDrawData GameplayUiFrame::DrawData() const noexcept {
@@ -290,11 +329,15 @@ struct GameplayUi::State final {
         std::find(s.current.begin(), s.current.end(), id) != s.current.end())
       return Invalid;
     s.current.push_back(id);
+    // Off-screen and empty controls cannot be clicked or take controller focus.
+    enabled = enabled && rect.width > 0 && rect.height > 0 && rect.x < s.width &&
+              rect.y < s.height && rect.x + rect.width > 0 && rect.y + rect.height > 0;
     if (enabled)
       s.focusable.push_back(id);
     std::uint32_t flags = 0;
     if (enabled && s.input.focused) {
-      const bool hovered = Inside(rect, s.input.pointer_x, s.input.pointer_y);
+      const bool hovered = Inside(rect, s.input.pointer_x, s.input.pointer_y) &&
+                           Inside({0, 0, s.width, s.height}, s.input.pointer_x, s.input.pointer_y);
       if (hovered)
         flags |= NEXORA_UI_HOVERED;
       if (hovered && s.input.pointer_pressed) {
@@ -389,7 +432,10 @@ struct GameplayUi::State final {
     const auto &font = *fonts[static_cast<std::size_t>(handle - 1)];
     const float scale = size / font.pixel_size;
     float x = rect.x, y = rect.y;
-    for (auto code : cp) {
+    const bool multiline = rect.height >= 2 * font.line_height * scale;
+    const auto wrapped =
+        multiline ? Wrap(font, scale, rect.width, cp) : std::vector<std::uint32_t>{};
+    for (auto code : multiline ? wrapped : cp) {
       if (code == '\n') {
         x = rect.x;
         y += font.line_height * scale;

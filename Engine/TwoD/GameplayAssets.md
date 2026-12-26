@@ -17,20 +17,20 @@ cooked Sprite source (`sprite_source`, `.nx2sprite` schema 1 payload). C names t
 content registry kind 3. No existing table, descriptor stride or kind value changes. The standalone
 Player exposes only deferred entries, in descriptor order. Preloaded entries are not catalog
 indices. Paths never cross this C ABI. The trusted host reader enforces package containment,
-rechecks file size and performs a bounded read of exactly the declared length (1..64 MiB).
+rechecks file size and performs a bounded read of 1 byte through 64 MiB. A missing
+optional voice is a zero-length kind-3 placeholder. Its index stays stable and request returns
+`UNSUPPORTED` without allocating a ticket or reserving memory.
 
 `request` reserves its full file length and returns a monotonically increasing, nonzero ticket.
 At most 64 requests and 64 MiB of default reservations exist simultaneously. A full queue/budget
 returns `UNSUPPORTED` without publishing a ticket. Requests progress QUEUED → LOADING → READY or
 FAILED. `poll` only copies state; call success does not mean asset success. Check phase/result.
-IO completion is nondeterministic. There is one background reader; no gameplay callback runs on
-it. The host's owner-thread `Tick` polls without waiting for IO, then synchronously verifies the
-cooked hash/type/UUID/dependency metadata and publishes through Content V1 or the separate
-Sprite source registration table. Sources require container/payload UUID equality and exactly
-one dependency matching their Atlas. Registry admission checks the live Atlas region and trim
-dimensions. Decode/hash work
-can consume owner-thread time: this is loading-screen/chapter IO, not a guaranteed frame-time
-streamer. A legacy Clip or source requires its Atlas to be ready first; a source Clip requires all
+IO completion is nondeterministic. One worker reads, verifies the cooked hash, type, UUID and
+dependency list, and decodes Atlas, Clip or Sprite data into private storage. No gameplay
+callbacks run there. The owner polls the future in `Tick`, rejects occupied IDs and rechecks
+live dependencies, trim dimensions, regions and registry budgets before moving the result
+into the registry. Cancelling a request discards its result. Publication, texture upload and
+retirement can still cost time on the owner thread. A legacy Clip or source requires its Atlas to be ready first; a source Clip requires all
 its sources first. Source Clips require exact sorted, unique source dependency edges in the cooked
 container. No implicit dependency loads occur.
 Requesting a source before its Atlas fails with `UNSUPPORTED` and publishes no source. Load the

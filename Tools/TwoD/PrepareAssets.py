@@ -176,6 +176,43 @@ def images(manifest, root):
             if len(output) > 1024 or sum(map(len, output)) > MAX-64: raise ValueError('source budget')
     return output
 
+def plan_pages(regions):
+    """Match PackAtlas shelf order and extrusion, keeping original region IDs."""
+    if not 1 <= len(regions) <= 1024:
+        raise ValueError("region budget")
+    sizes = {}
+    for region in regions:
+        rid = integer(region['id'], 1, 2**32-1)
+        x, y, w, h = (integer(v, 0, 4096) for v in region['rect'])
+        if rid in sizes or not w or not h or x+w > 4096 or y+h > 4096:
+            raise ValueError("invalid or duplicate region " + str(rid))
+        sizes[rid] = w+2, h+2
+
+    def pack(ids):
+        cells = [sizes[i] for i in ids]
+        best = None
+        if sum(w*h for w, h in cells) <= 4194304:
+            for width in range(max(w for w, h in cells), 4097):
+                x = y = row = 0
+                for w, h in cells:
+                    if x+w > width:
+                        y += row
+                        x = row = 0
+                    row = max(row, h)
+                    x += w
+                height = y+row
+                candidate = (width*height, abs(width-height), width, height)
+                if height <= 4096 and candidate[0] <= 4194304 and (best is None or candidate < best):
+                    best = candidate
+        if best:
+            return [dict(ids=ids, width=best[2], height=best[3], rgba_bytes=4*best[0])]
+        if len(ids) == 1:
+            raise ValueError(f"region {ids[0]} exceeds page budget with extrusion")
+        mid = len(ids)//2
+        return pack(ids[:mid]) + pack(ids[mid:])
+    return pack(sorted(sizes))
+
+
 def compile_manifest(manifest, root, compiler, output):
     root = root.resolve(strict=True)
     kind = manifest['type']
@@ -236,10 +273,22 @@ def compile_manifest(manifest, root, compiler, output):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('manifest', type=Path)
-    p.add_argument('--compiler', required=True, type=Path)
-    p.add_argument('--output', required=True, type=Path)
+    p.add_argument('--compiler', type=Path)
+    p.add_argument('--output', type=Path)
+    p.add_argument('--plan', action='store_true')
     args = p.parse_args()
     manifest = json.loads(bounded(args.manifest))
+    if args.plan:
+        if manifest['type'] != 'atlas':
+            p.error('--plan requires an atlas')
+        regions = []
+        for part in images(manifest, args.manifest.resolve().parent):
+            rid, w, h = struct.unpack_from('<III', part)
+            regions.append(dict(id=rid, rect=[0, 0, w, h]))
+        print(json.dumps(plan_pages(regions)))
+        return
+    if not args.compiler or not args.output:
+        p.error('compilation requires --compiler and --output')
     compile_manifest(manifest, args.manifest.resolve().parent, args.compiler.resolve(), args.output.resolve())
 
 if __name__ == '__main__':

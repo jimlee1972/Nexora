@@ -84,8 +84,10 @@ void Portable() {
   auto corrupted = cooked;
   corrupted.back() ^= std::byte{1};
   std::array<twod::Bytes, 3> data{cooked, corrupted, twod::Bytes(13, std::byte{77})};
-  std::vector<twod::GameplayAssetFile> files{
-      {1, data[0].size(), "0"}, {1, data[1].size(), "1"}, {3, data[2].size(), "2"}};
+  std::vector<twod::GameplayAssetFile> files{{1, data[0].size(), "0"},
+                                             {1, data[1].size(), "1"},
+                                             {3, data[2].size(), "2"},
+                                             {3, 0, "missing", true}};
   twod::GameplayContent content;
   const auto thread = std::this_thread::get_id();
   twod::GameplayAssets assets(content, files, [&](const auto &f) {
@@ -95,6 +97,10 @@ void Portable() {
   auto api = Api(assets);
   Prefixes(api);
   std::uint64_t ticket = 999;
+  NexoraAssetCatalogEntryV1 missing{};
+  missing.struct_size = sizeof(missing);
+  assert(api.describe_catalog(api.context, 3, &missing) == 0 && missing.file_bytes == 0);
+  assert(api.request(api.context, 3, &ticket) == -2 && ticket == 999 && Usage(api).requests == 0);
   assert(api.request(api.context, 99, &ticket) == -2 && ticket == 999);
   assert(api.request(api.context, 0, &ticket) == 0);
   auto state = Wait(assets, api, ticket);

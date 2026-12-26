@@ -1,5 +1,13 @@
 # Nexora 2D 引擎 Roadmap
 
+### 單機 2D 整合待原生驗收
+
+[Player](../../Apps/TwoDPlayer/README.md#offline-runtime-checks) 新增逐幀紀錄、DX12 截圖、
+鍵盤重播、隔離存檔、寫入互斥、可選語音容錯與中日文多行排版。
+[素材工具](../../Tools/TwoD/README.md#atlas-pages-and-runtime-checks) 保留原尺寸分頁。
+[延後載入](../../Engine/TwoD/GameplayAssets.md) 將驗證與解碼移到背景執行緒。
+目前僅做原始碼靜態檢查，原生建置、目標裝置、跨程序復原、正式遊戲場景與 SDK 發布仍待驗收。
+
 ### 匯出導航容量：編譯修正待驗（2026-12-04）
 
 來源8a6e7984／完整47340060855的Windows mimalloc145065621334，在CTest前對同列第二個

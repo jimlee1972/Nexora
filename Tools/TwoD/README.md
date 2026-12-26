@@ -462,3 +462,16 @@ read-only audit47083043732 passes ten tests and preserves those exact original c
 ✅ Full7e Build47079959707 succeeds:23 jobs/one expected optional skip; native2x/images/physical/full parents
 stay unaccepted. See [the ordered source-bound evidence](../Build/evidence/EditorWorkflow/ED-WF-05-08-09-Hosted-2026-12-03.md) and its JSON receipt for identities,
 original hashes and separate scopes.
+
+## Atlas pages and runtime checks
+
+`PrepareAssets.py atlas.json --plan` reads the same PNG selections as packing and prints
+deterministic page IDs, extents and RGBA byte estimates. `plan_pages(regions)` sorts unique
+IDs and bisects overflowing selections, including one-pixel gutters on all edges. A single
+oversized region is rejected. Compile each page with its own stable UUID and listed width.
+Bind each Sprite to its page and original region. Use source UUIDs for all frames of a
+multi-page Clip. Preserve frame order, seconds, events, authored size, pivot and PPU.
+The plan does not guarantee a complete package fits registry or simultaneous residency limits.
+
+See [offline runtime checks](../../Apps/TwoDPlayer/README.md#offline-runtime-checks) for
+validation, DX12 capture, keyboard replay and per-presentation analysis.

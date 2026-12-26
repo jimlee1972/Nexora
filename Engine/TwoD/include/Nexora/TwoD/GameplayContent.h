@@ -30,6 +30,11 @@ public:
   [[nodiscard]] std::vector<std::uint64_t> CollectRetiredTextures();
 
 private:
+  friend class GameplayAssets;
+  // Only the validated background catalog decoder may bypass the byte decoders.
+  int Publish(Atlas &&, std::uint64_t *, std::uint64_t *) noexcept;
+  int Publish(Clip &&, std::uint64_t *, std::uint64_t *) noexcept;
+  int Publish(SpriteAsset &&, std::uint64_t *, std::uint64_t *) noexcept;
   struct State;
   std::unique_ptr<State> state_;
 };

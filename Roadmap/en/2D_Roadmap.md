@@ -1,5 +1,14 @@
 # Nexora 2D Engine Roadmap
 
+### Standalone 2D integration pending native acceptance
+
+The [Player](../../Apps/TwoDPlayer/README.md#offline-runtime-checks) adds per-present traces,
+DX12 capture, keyboard replay, isolated saves, writer exclusion, optional voice admission and
+multiline CJK layout. [Asset preparation](../../Tools/TwoD/README.md#atlas-pages-and-runtime-checks)
+plans full-resolution pages. [Deferred IO](../../Engine/TwoD/GameplayAssets.md) moves verification
+and decoding to the worker. Static source checks only. Native builds, device validation,
+cross-process recovery, game-specific scene evidence and SDK publication remain pending.
+
 ### Exported navigation capacities: compile repair pending (2026-12-04)
 
 Source8a6e7984/full47340060855 Windows mimalloc145065621334 fails before CTest with MSVC

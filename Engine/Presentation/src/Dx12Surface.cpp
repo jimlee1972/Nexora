@@ -87,6 +87,7 @@ public:
       D3D12CreateDevice(adapter.Get(), D3D_FEATURE_LEVEL_11_0, IID_PPV_ARGS(&device_));
     }
     if (device_ && adapter) {
+      adapter.As(&memoryAdapter_);
       DXGI_ADAPTER_DESC1 desc{};
       if (SUCCEEDED(adapter->GetDesc1(&desc))) {
         auto &identity = diagnostics_.device;
@@ -289,6 +290,7 @@ public:
       timingSubmittedAt_[frame_] = std::chrono::steady_clock::now();
     timingSequences_[frame_] =
         !gpuTimingEnabled_ || timingSequence_ == UINT64_MAX ? 0 : ++timingSequence_;
+    diagnostics_.lastSubmission = gpuTimingEnabled_ ? timingSequence_ : 0;
     ID3D12CommandList *l[] = {commands_.Get()};
     queue_->ExecuteCommandLists(1, l);
     auto hr = swapchain_->Present(
@@ -1021,6 +1023,10 @@ public:
   }
   SurfaceDiagnostics Diagnostics() const noexcept override {
     auto result = diagnostics_;
+    DXGI_QUERY_VIDEO_MEMORY_INFO info{};
+    if (gpuTimingEnabled_ && memoryAdapter_ &&
+        SUCCEEDED(memoryAdapter_->QueryVideoMemoryInfo(0, DXGI_MEMORY_SEGMENT_GROUP_LOCAL, &info)))
+      result.localVideoBytes = info.CurrentUsage;
     result.twoDTextureCount = uiTextures_.size();
     return result;
   }
@@ -1161,8 +1167,9 @@ public:
   }
 
 #if defined(NEXORA_DX12_UI_TESTING)
-  // Native test-only staging readback; consumes/presents this acquired UI frame.
-  std::vector<std::byte> PresentUiPixelsForTesting() {
+  std::vector<std::byte> PresentUiPixelsForTesting() { return PresentRgba8(); }
+#endif
+  std::vector<std::byte> PresentRgba8() override {
     if (!OnThread() || !acquired_ || (!uiDrawn_ && !(sceneDrawn_ && !sceneOffscreen_)))
       return {};
     const auto sourceDesc = buffers_[frame_]->GetDesc();
@@ -1218,7 +1225,6 @@ public:
     staging->Unmap(0, &written);
     return pixels;
   }
-#endif
 
 private:
   void InitializeGpuTiming() {
@@ -2177,6 +2183,7 @@ private:
   SurfaceDiagnostics diagnostics_{};
   detail::SceneGeometryResidency<Dx12MeshAllocation> meshResidency_;
   detail::MeshResidencyBindings meshBindings_{};
+  ComPtr<IDXGIAdapter3> memoryAdapter_;
   ComPtr<IDXGIFactory6> factory_;
   ComPtr<ID3D12Device> device_;
   ComPtr<ID3D12CommandQueue> queue_;

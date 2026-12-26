@@ -84,7 +84,7 @@ def package(args):
     for directory in ('Bindings/Zig', 'Tools/Zig'):
         shutil.copytree(ROOT / directory, root / directory, ignore=shutil.ignore_patterns('__pycache__', '.zig-cache', 'zig-out'))
     for name in ('CMake/Modules/NexoraGameProject.cmake', 'Tools/TwoD/ExportGame.py',
-                 'Tools/TwoD/PrepareAssets.py', 'Tools/TwoD/PrepareEmission.py',
+                 'Tools/TwoD/PrepareAssets.py', 'Tools/TwoD/RuntimeCheck.py', 'Tools/TwoD/PrepareEmission.py',
                  'Tools/TwoD/StageHD2D.py', 'Tools/SDK/SDK.py', 'Tools/SDK/README.md'):
         target = root / name
         target.parent.mkdir(parents=True, exist_ok=True)

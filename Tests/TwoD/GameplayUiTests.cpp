@@ -143,6 +143,20 @@ void ReloadUi() {
   }
 }
 int main() {
+  {
+    twod::GameplayUi owner;
+    auto font = Font();
+    font.glyphs.push_back({0x3002, 16, 0, 0, 16, 16, 0, 0, 1, 1});
+    assert(owner.RegisterFont(font));
+    auto api = Api(owner);
+    assert(api.begin_frame(api.context, 100, 100) == 0);
+    const char text[] = "\xE4\xB8\xAD\xE4\xB8\xAD\xE3\x80\x82";
+    assert(api.text(api.context, 1, 16, {0, 0, 32, 32}, text, 9, 0xffffffff) == 0);
+    assert(api.end_frame(api.context) == 0);
+    const auto frame = owner.Frame();
+    assert(frame.vertices.size() == 12 && frame.vertices[4].position[1] == 16 &&
+           frame.vertices[8].position[0] == 16);
+  }
   ReloadUi();
   RegistrationWire();
   twod::GameplayUiFrame retained;
