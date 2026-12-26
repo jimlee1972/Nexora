@@ -219,9 +219,17 @@ fn blade(api: nx.MeshFxApi, high: u64, low: u64, region: u32, angle: f32) bool {
 - Each draw uses one atlas region. UV runs from 0 to 1 between texel centers
   with V increasing downward. Vertex color is straight alpha in `0xAABBGGRR`.
 - Layer, order, descending ground `sort_y` and stable frame ID place each draw
-  among sprites before the HUD. Faces within a draw sort back to front by mean
-  Z minus camera Y. Split effects into different draws to straddle an actor.
-  There is no depth buffer for intersecting faces or perspective camera.
+  among sprites before the HUD. For intersecting translucent faces, put the triangles in
+  the same draw. A binary space partition splits faces along triangle planes
+  and draws the far side, coplanar faces in submission order, then the near side.
+  Generated edges interpolate world positions, UV and straight RGBA.
+  Split an effect into separate draws to straddle an actor. Different draws
+  retain their 2D order and do not share a depth buffer.
+- Draws over 512 triangles use stable mean depth (Z minus camera Y). The same
+  fallback applies within a partition at 24 levels, with a degenerate or edge-on
+  plane, or after exhausting the draw's split budget (one split per input
+  triangle, pooled across the draw). These cases can show approximate overlap.
+  The output contains at most three times the input triangle count.
 - The limit is 1,024 draws and 49,152 vertices total, in complete triangles.
   Existing frame limits (including 64 atlases and 100,000 instances) still apply.
   If adding the list would exceed the instance limit, the Player omits the entire list.

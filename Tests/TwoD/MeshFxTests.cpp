@@ -1,5 +1,6 @@
 #include "../../Apps/TwoDPlayer/GenerationServices.h"
 #include "../../Apps/TwoDPlayer/MeshFx.h"
+#include "../../Engine/TwoD/src/MeshFxOrdering.h"
 #include <limits>
 #include <stdexcept>
 
@@ -9,9 +10,52 @@ void Check(bool condition, const char *message) {
   if (!condition)
     throw std::runtime_error(message);
 }
+// Both windings must produce the same seam, including alpha.
+static_assert([] {
+  constexpr NexoraMeshFxVertexV1 a{-1, 0, -1, 0, 0, 0}, b{1, 0, 1, 1, 1, 0xffffffff};
+  const auto forward = twod::detail::meshfx::Intersect(a, b, -1, 1);
+  const auto reverse = twod::detail::meshfx::Intersect(b, a, 1, -1);
+  return forward.x == 0 && forward.z == 0 && forward.u == .5F && forward.v == .5F &&
+         forward.rgba == 0x80808080 && forward.x == reverse.x && forward.u == reverse.u &&
+         forward.rgba == reverse.rgba;
+}());
+
+void CheckOrdering() {
+  using Triangle = twod::MeshFxTriangles::value_type;
+  const Triangle ground{
+      {{-2, -2, 0, 0, 0, 0xff0000ff}, {2, -2, 0, 1, 0, 0xff0000ff}, {0, 2, 0, 0, 1, 0xff0000ff}}};
+  const Triangle crossing{
+      {{-1, 0, -1, 0, 0, 0}, {1, 0, 1, 1, 1, 0xffffffff}, {0, 1, 0, 0, 1, 0xff00ff00}}};
+  for (auto plane : {ground, Triangle{ground[2], ground[1], ground[0]}}) {
+    const auto ordered = twod::detail::OrderMeshFaces({plane, crossing}, 0, 1);
+    Check(ordered.size() == 3 && ordered[1][0].rgba == 0xff0000ff, "plane between cut pieces");
+    Check(ordered.front()[0].z == -1 && ordered.back()[1].z == 1, "far and near sides");
+    for (const auto &cut : {ordered.front()[1], ordered.back()[0]})
+      Check(cut.x == 0 && cut.z == 0 && cut.u == .5F && cut.v == .5F && cut.rgba == 0x80808080,
+            "shared edge interpolates all channels");
+  }
+  auto tilted = crossing;
+  tilted[2].z = 1;
+  auto pieces = twod::detail::OrderMeshFaces({ground, tilted}, 0, 1);
+  Check(pieces.size() == 4 && pieces[1][0].rgba == 0xff0000ff, "triangulate clipped quad");
+  auto flat = ground;
+  flat[0].rgba = 7;
+  auto same = twod::detail::OrderMeshFaces({ground, flat}, 0, 1);
+  Check(same.size() == 2 && same.back()[0].rgba == 7, "coplanar submission order");
+  twod::MeshFxTriangles large(513, ground);
+  for (auto &v : large.front())
+    v.z = 2;
+  auto fallback = twod::detail::OrderMeshFaces(large, 0, 1);
+  Check(fallback.size() == large.size() && fallback.back()[0].z == 2, "bounded depth fallback");
+  twod::detail::meshfx::Ordering limited{0, 1, 1};
+  limited.Visit({crossing, ground, tilted}, 0);
+  Check(limited.output.size() == 3 && limited.splits == 0,
+        "discard incomplete partition on exhaustion");
+}
 } // namespace
 
 int main() {
+  CheckOrdering();
   auto atlas = std::make_shared<twod::Atlas>();
   atlas->id = {1, 2};
   atlas->width = atlas->height = 3;
@@ -75,6 +119,17 @@ int main() {
   distant.center.x = 100;
   result = twod::ExtractSprites(instances, distant, resolve);
   Check(result && !result->hasMesh && result->statistics.culled == 2, "cull complete mesh");
+  auto crossing = std::make_shared<twod::MeshFxTriangles>(*instances.back().mesh);
+  (*crossing)[0][0].z = -1;
+  (*crossing)[0][1].z = 1;
+  (*crossing)[0][2].z = 0;
+  std::swap(crossing->front(), crossing->back());
+  auto mixed = instances;
+  mixed.back().mesh = crossing;
+  result = twod::ExtractSprites(mixed, camera, resolve);
+  Check(result && result->vertices.size() == 13 && result->indices.size() == 15 &&
+            result->vertices[3].color == 0xff00ff00 && result->vertices[9].color == 0xffffffff,
+        "split geometry stays inside the draw's sprite ordering slot");
   instances.back().sprite.layer = 1;
   result = twod::ExtractSprites(instances, camera, resolve);
   Check(result && result->vertices[4].color == 0xff00ff00, "layer overrides Y");

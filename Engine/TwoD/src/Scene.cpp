@@ -1,5 +1,6 @@
 #include "Nexora/TwoD/Scene.h"
 #include "MaskPlan.h"
+#include "MeshFxOrdering.h"
 #include "RenderState.h"
 #include "Sorting.h"
 #include "SpriteGeometry.h"
@@ -812,27 +813,11 @@ std::optional<SpriteFrame> ExtractSprites(std::span<const SpriteInstance> instan
       return true;
     };
     if (item->mesh) {
-      // The projection looks along camera Y minus height. Sort transparent faces
-      // within one world draw, preserving submission order for coplanar faces.
-      struct Face {
-        double depth;
-        const std::array<NexoraMeshFxVertexV1, 3> *triangle;
-      };
-      std::vector<Face> faces;
-      faces.reserve(item->mesh->size());
-      for (const auto &triangle : *item->mesh) {
-        double depth = 0;
-        for (const auto &v : triangle)
-          depth += v.z + sine * v.x - cosine * v.y;
-        faces.push_back({depth, &triangle});
-      }
-      std::stable_sort(faces.begin(), faces.end(),
-                       [](const Face &a, const Face &b) { return a.depth < b.depth; });
       bool visible = false;
-      for (const auto &face : faces) {
+      for (const auto &triangle : detail::OrderMeshFaces(*item->mesh, sine, cosine)) {
         Projected p;
         for (std::size_t i = 0; i < 3; ++i) {
-          const auto &v = (*face.triangle)[i];
+          const auto &v = triangle[i];
           if (!projectPoint(p, i, double(v.x) - camera.center.x, double(v.y) - camera.center.y,
                             v.z))
             return {};

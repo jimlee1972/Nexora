@@ -137,5 +137,7 @@ Beads nexora-m6m.7 is CLOSED; accepted engineering7/7. Epic nexora-m6m and HD2D-
 Implementation pending native validation. [Mesh FX V1](../../Engine/TwoD/GameplayEffects.md#world-mesh-effects-in-twodplayer)
 adds transient XYZ triangle lists to the sorted 2D world before HUD composition.
 Verify mixed geometry and sprite-only frames in both standard and linear output,
-including camera rotation, height, actor overlap and frame clearing. Intersecting
-surfaces have no per-pixel depth test.
+including camera rotation, height, actor overlap and frame clearing. Also check crossing
+transparent faces within one draw. Bounded plane splitting preserves the two sides
+of a crossing. Large or complex partitions fall back to mean depth. Separate draws
+still follow 2D order without a shared depth buffer.

@@ -137,4 +137,5 @@ Beads nexora-m6m.7 已 CLOSED；工程7/7。主工單 nexora-m6m 與 HD2D-PC 仍
 已實作，待原生驗證。[Mesh FX V1](../../Engine/TwoD/GameplayEffects.md#world-mesh-effects-in-twodplayer)
 讓逐幀提交的 XYZ 三角形與 2D 場景共同排序，最後再疊加 HUD。
 一般與線性輸出都須驗證混合畫面、純 Sprite 畫面、相機旋轉、高度、角色遮擋及換幀清除。
-相交表面尚無逐像素深度測試。
+同一筆繪製內的透明三角形可沿平面切割，須驗證交線兩側的遮擋與貼圖連續性。
+超過切割預算或過於複雜的網格改用平均深度排序。不同筆繪製仍按 2D 順序疊加，沒有共用深度緩衝。
