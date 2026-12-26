@@ -71,4 +71,4 @@ Integration preserves that concise root README exactly, records this supporting 
 and module/evidence documents, and leaves the Pose Search implementation unchanged. The integrated
 Linux Development configure/build/full CTest gate passes 104/104 in 127.87 seconds; the integrated
 `linux-shipping` configure/build also passes. These local integration results do not substitute
-for the PR's current integration-head hosted checks.
+for hosted checks on the integrated revision.

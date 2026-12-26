@@ -65,7 +65,7 @@ work/gcc13/sync-group-tests
 
 The full local gate, Monolithic selected gates, and ASan/UBSan above passed again after the fixture
 change. The initial failing workflow is not acceptance evidence; hosted CI must pass the corrected
-PR head before merge.
+revision before acceptance.
 
 ## First main integration
 

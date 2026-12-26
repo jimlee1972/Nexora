@@ -2,7 +2,7 @@
 
 Implementation prepared on main0c1e2a7f, 2026-12-02. **Runtime acceptance has not run.**
 The current AGENTS.md required-validation/manual-build policy permits static checks and authorized
-commit/push/PR, while builds and native/compiled acceptance require an explicit user-requested
+commit/push, while builds and native/compiled acceptance require an explicit user-requested
 manual GitHub Action. No local configure/build/CTest/packaging or Action dispatch was performed
 for this implementation. This is a reviewable reference implementation, not production acceptance.
 

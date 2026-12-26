@@ -90,5 +90,5 @@ work/gcc13/trs-graph-tests
 
 The compiler/front end is GCC 13.3; linking uses the host GCC 14 standard library runtime.
 
-Hosted cross-platform CI results belong in the PR.
+Record hosted cross-platform CI results with the tested revision.
 No local Windows/macOS/mobile or physical-GPU validation is claimed.

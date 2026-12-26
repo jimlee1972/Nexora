@@ -1107,7 +1107,7 @@ source-animation reload and complete native/platform acceptance remain separate.
 
 HD2D-03 preparation integrates flat point lights and live identity styles into the generic Player. Vulkan oracle/compatibility tests are local evidence; all-backend acceptance remains pending and engineering credit stays with Beads.
 
-HD2D-04 preparation adds native angular shadow compute with a 52-frame independent CPU pixel oracle; full Linux Development/Shipping passed locally. Windows/Metal CI and dependent PR acceptance remain pending. [Evidence](../../Engine/TwoD/evidence/HD2D-04-Linux-2026-10-31.md).
+HD2D-04 preparation adds native angular shadow compute with a 52-frame independent CPU pixel oracle; full Linux Development/Shipping passed locally. Windows/Metal CI and dependent validation remain pending. [Evidence](../../Engine/TwoD/evidence/HD2D-04-Linux-2026-10-31.md).
 
 HD2D-05 preparation adds companion linear masks, ordered emission and <=5-level selective bloom, with asset/export/lifetime tests. Acceptance remains pending; [evidence](../../Engine/TwoD/evidence/HD2D-05-Linux-2026-10-31.md).
 
@@ -1530,7 +1530,7 @@ remain unchanged/open; independently owned standalone reload claims are preserve
 See [execution evidence](../../Tools/Build/evidence/EditorWorkflow/ED-WF-AtlasClip-Linux-2026-11-16.md)
 and the [source/acceptance receipt](../../Tools/Build/evidence/EditorWorkflow/ED-WF-AtlasClip-Linux-2026-11-16.json).
 
-PR review followup covers maximum Clip closure cost, usable choices despite unrelated broken
+Review followup covers maximum Clip closure cost, usable choices despite unrelated broken
 sources and slice selection across ID sorting/history; see the [review record](../../Tools/Build/evidence/EditorWorkflow/ED-WF-AtlasClip-Review-Linux-2026-11-16.md).
 
 

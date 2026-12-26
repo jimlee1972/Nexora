@@ -49,4 +49,4 @@ distributed training/full V2-M7 remain open.
 
 The owning environment feature was accepted by the original source run. Four subsequent frozen
 read-only audit groups verify that original run and its jobs/registries/raw-log digests before the
-documentation PR merges; they do not rebuild or broaden the native scope.
+documentation update. They do not rebuild or broaden the native scope.

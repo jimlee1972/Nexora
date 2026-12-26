@@ -1034,7 +1034,7 @@ Vulkan Compute 專項通過。精確浮點模式下，Slang Library6972bytes／S
 放棄生命週期及 Enhanced／Legacy 比對仍待完成；通用 AS Update／Compaction、Shadow／Reflection／
 AO、DXR1.2、SER、實機預算及完整驗收維持開放。
 
-下一個自己的 PR 整合 Work Graph 與 Ray Recipe，兩者共用 Library Admission 與原生 Program
+下一次變更整合 Work Graph 與 Ray Recipe，兩者共用 Library Admission 與原生 Program
 Ownership。整合來源 Development Configure／Build 與完整 CTest **219/219** 通過，零失敗／略過
 （134.55s），契約／Profile 專項 **9/9**（0.31s）與 Shipping Minimal／Monolithic LTO 通過。
 Xvfb 下 Khronos Object／Synchronization Validation **17/17** 通過（9.41s），確認37次 Layer 插入，
@@ -1061,7 +1061,7 @@ VRS2 Image 與實機預算維持開放。
 
 目前 Hosted D3D12 獨立查詢為 RT1.1、Mesh1.0、VRS1.0、Feedback1.0、Work Graph1.0、SM6.8，
 可繼續實作相容路徑，尚不代表其執行驗收或 RT1.2／SM6.9／6.10／SER。Node／Ray 來源由632head
-改接 Squash 後，受測樹完全相同（`99bf21beb28b15a99d9010a9e0d8c4f6f3c27577`）；下一個 PR 不重複
+改接 Squash 後，受測樹完全相同（`99bf21beb28b15a99d9010a9e0d8c4f6f3c27577`）；下一次變更不重複
 既有 Tessellation／Mesh／VRS／Barrier 提交。
 
 ## V2-GFX-4 有界 Min-mip Feedback 施工狀態

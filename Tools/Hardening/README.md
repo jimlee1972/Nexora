@@ -97,7 +97,7 @@ tests. Job/host cancellation before complete evidence fails; starting again requ
 Runner availability is **not verified**: the read-only repository runner-list API returned HTTP 403
 (`Resource not accessible by integration`). No runner configuration or paid resource was changed.
 A repository administrator must provide/confirm the labeled persistent runner before a 24h request
-can execute. Existing authorization for commits/PRs does not authorize starting builds or the soak.
+can execute. Existing authorization for commits and pushes does not authorize starting builds or the soak.
 
 This [combined candidate](CloudIntegration.md) contains pinned PR831–836 sources. The continuous
 harness still exercises the AI/Core/Network workload above, while a separate actual NavMesh-to-DTLS-

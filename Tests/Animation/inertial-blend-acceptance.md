@@ -92,5 +92,5 @@ work/gcc13/root/usr/bin/x86_64-linux-gnu-g++-13 -std=c++20 -Wall -Wextra -Wpedan
 work/gcc13/inertia-tests
 ```
 
-Result: compiled and passed. Hosted CI results belong in the PR; no local Windows/macOS/mobile
+Result: compiled and passed. Record hosted CI results with the tested revision. No local Windows/macOS/mobile
 or physical-GPU validation claimed.

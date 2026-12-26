@@ -48,7 +48,7 @@ Every profile records exact source/recipe/binary identity, five actual source ha
 compile commands proving mimalloc/OpenSSL routes, SDK header/library and mimalloc tag/commit hashes,
 headless target closure, all51 exact JUnit/log pairs and measured diagnostic JSON. Source and binary
 must remain unchanged; skipped/failed/errored required cases refuse acceptance. The applicable
-regular regressions and independent original-job audits are required before own PR merging.
+regular regressions and independent original-job audits are required before acceptance.
 
 Windows, physical devices, long-term/real-world network quality, listener/key/PKI/NAT lifecycle,
 physics prediction, hosted production and full V2-M5/M6/M12 gates remain open.

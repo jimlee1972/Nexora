@@ -39,7 +39,7 @@ Static checks performed:
 - `git diff --check` and inspection of the complete change, including untracked additions.
 - Local Markdown target checks in changed documentation.
 
-Runtime checks to request via the manual Build workflow at the exact PR SHA: compiled Network/Core
+Runtime checks to request via the manual Build workflow at the exact commit SHA: compiled Network/Core
 headless tests with OPENSSL enabled, the three new cases above, existing native/session-epoch cases,
 and cross-platform compilation. The current workflow can select its supported test presets. Do not
 run configure/build/CTest locally or dispatch an Action automatically from these instructions.

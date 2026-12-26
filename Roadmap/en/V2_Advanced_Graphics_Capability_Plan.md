@@ -1132,7 +1132,7 @@ and1/64 rays. Native SDK helper syntax passes with warnings-as-errors. Windows A
 dispatch, stale/abandoned lifetimes and enhanced/legacy parity remain pending. General AS update/
 compaction, shadow/reflection/AO integration, DXR1.2, SER and physical/full acceptance remain open.
 
-The next own PR integrates the Work Graph and ray recipes because they share library admission
+The next change integrates the Work Graph and ray recipes because they share library admission
 and native program ownership. On that combined source, Development configure/build and full CTest
 pass **219/219**, zero failures/skips (134.55s), focused contracts/profile tests **9/9** (0.31s), and
 Shipping Minimal/Monolithic LTO passes. Khronos object/synchronization validation with Xvfb passes
@@ -1164,7 +1164,7 @@ The current hosted D3D12 query independently reports RT1.1, mesh1.0, VRS1.0, fee
 Work Graph1.0 and SM6.8. This supports implementing compatible remaining paths; it does not
 certify their execution or admit RT1.2, SM6.9/6.10 or SER. The Node/Ray source rebase from632head
 onto its squash has an identical tested tree (`99bf21beb28b15a99d9010a9e0d8c4f6f3c27577`);
-no pending Tessellation/mesh/VRS/barrier commits are duplicated in the next PR.
+no pending Tessellation/mesh/VRS/barrier commits are duplicated in the next change.
 
 ## V2-GFX-4 bounded min-mip feedback construction status
 

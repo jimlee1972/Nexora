@@ -2,7 +2,7 @@
 
 Status: **NOT RUN / NOT ACCEPTED** on the current Linux implementation host. Cross-compilation
 or a passing headless consumer is not evidence of Windows native rendering or physical input.
-Run this procedure against the exact PR head; retain commit, tool versions, GPU/backend, Windows
+Run this procedure against the exact source revision; retain commit, tool versions, GPU/backend, Windows
 build, display resolution/scaling, report JSON, console output, screenshots and operator results.
 
 ## Build and package
