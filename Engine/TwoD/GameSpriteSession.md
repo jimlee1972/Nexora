@@ -172,7 +172,7 @@ can retire on the next relevant Content reimport. Direct `PrepareSources` caller
 their complete live closure; omitting a still-used pool binding rejects the update. A missing,
 corrupt or unsafe required source still retains the complete last-good generation.
 
-✅ [Linux live Clip/dependency acceptance](evidence/LiveClip-Linux-2026-12-02/acceptance.md) records core 302/302, final graphical targets 5/5, Shipping and native pixel scope. Hosted CI/PR delivery remains separate.
+✅ [Linux live Clip/dependency acceptance](evidence/LiveClip-Linux-2026-12-02/acceptance.md) records core 302/302, final graphical targets 5/5, Shipping and native pixel scope. Hosted CI validation remains separate.
 
 
 ## Advanced authored metadata

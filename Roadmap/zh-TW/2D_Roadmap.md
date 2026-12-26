@@ -99,7 +99,7 @@ GUI Build／搬移範圍，僅在對應來源紀錄標註 ✅。未發布覆蓋�
 比例、暫停／速度與 World／API／pool 身分；不重播跳過的事件。原生提交、過期、缺檔或容量
 失敗均保留上一代。存活的 gameplay 綁定仍作為相依根。場景 catalog／Build Settings 根及
 Editor／TwoD／實體驗收判定不變。Linux 核心 **302/302**、最終圖形主機檢查 **5/5**、
-Monolithic Shipping 與實際最佳化 Shipping consumers 通過；精確來源 CI／PR 交付仍待完成。
+Monolithic Shipping 與實際最佳化 Shipping consumers 通過；精確來源 CI 驗證仍待完成。
 詳見[驗收與範圍](../../Engine/TwoD/evidence/LiveClip-Linux-2026-12-02/acceptance.md)及
 [所有權契約](../../Engine/TwoD/GameSpriteSession.md#source-and-atlas-reimport)。
 
@@ -523,7 +523,7 @@ CPU／幀節奏 follow-up 為 `nexora-j4q.2`。
 ✅ 獨立 Monolithic Development Studio 通過合成存檔／重開與另一程序唯讀重開。使用者確認
 四分頁／文字／預覽及 Add sprite → Save → Open；新雜湊由獨立重開保持一致。原版按關閉鍵退出碼
 為 1，已以兩行工具修正，在原生事件泵送後重查 CloseRequested。重建後由使用者關閉，退出碼 0、
-無殘留 Studio 程序且文件不變。`twod.cloud_native` 補上 Linux 原生關閉回歸，交由完整 PR CI 驗證。
+無殘留 Studio 程序且文件不變。`twod.cloud_native` 補上 Linux 原生關閉回歸，交由完整手動 CI 驗證。
 這是獨立製作工具證據，不代表完整 M7 通過。
 
 [目前封裝 VM 證據](../../Engine/TwoD/evidence/Windows-VirtualBox-Current-2026-10-16/acceptance.md)
@@ -704,7 +704,7 @@ FX-6100／GTX 960 保持原六種混合負載與 10k 物件案例，DX12 兩輪�
 Vulkan 兩輪各 4/6、5/6 符合原 30 FPS／尖峰預算；四個程序退出碼皆為 0。
 24 列的可見／剔除數、批次、覆蓋、查詢命中與採樣數和最佳化前一致，沒有降低負載或放寬門檻。
 [原始證據與前後比較](../../Engine/TwoD/evidence/Windows-M6-SharedPath-2026-10-18/acceptance.md)
-保留來源 patch／雜湊、CPU／GPU／幀時間與記憶體。完整 Linux／原生像素 gate 另由最終 PR CI 驗證。
+保留來源 patch／雜湊、CPU／GPU／幀時間與記憶體。完整 Linux／原生像素 gate 另由最終手動 CI 驗證。
 
 這是共用引擎改善與目前開發機篩檢；未完成最低產品規格、整合 UI／VFX、配置／VRAM、
 逐幀 trace 與持續運行驗收。**M6 NOT ACCEPTED、9/11（82%）、P0 6/8** 不變。
@@ -722,7 +722,7 @@ FX-6100／GTX 960 實機篩檢通過 **23/24**：Vulkan 兩輪皆為 6/6；每�
 全部資料列的可見／剔除數、batch、覆蓋率、查詢命中及 GPU sample 與前輪相同。
 本機 MSVC Development 完整建置與 Shipping 建置通過；相關測試 31/31，無略過。
 [證據](../../Engine/TwoD/evidence/Windows-M6-VulkanPacing-2026-10-18/acceptance.md) 保留完整結果、執行檔／來源雜湊、process memory，以及獨立逐幀／render-only 診斷。
-完整 Linux／native pixel 與其他 hosted gate 由最終 PR CI 記錄。
+完整 Linux／native pixel 與其他 hosted gate 由最終手動 CI 記錄。
 
 DX12 為 6/6、5/6。第二輪 10k sparse 的 p99 為 21.55 ms，但最大值 72.36 ms，超過原訂
 66.67 ms 尖峰上限。此失敗完整保留並持續追蹤；Vulkan 原三組 p99 超標已由本輪篩檢消除。

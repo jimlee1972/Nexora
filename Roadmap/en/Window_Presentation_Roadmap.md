@@ -190,7 +190,7 @@ images; fence-protected uploads/timestamps follow the descriptor's bounded frame
 two-image VSync and public C++/C/Zig layouts are unchanged. Initial SUBOPTIMAL extent recovery and
 partial allocation cleanup have native regression coverage. Full local MSVC Development/Shipping,
 native lifecycle/fault tests and both six-case Vulkan physical 2D repeats pass.
-[Evidence](../../Engine/TwoD/evidence/Windows-M6-VulkanPacing-2026-10-18/acceptance.md) separates per-frame diagnostics, formal screening and final PR CI.
+[Evidence](../../Engine/TwoD/evidence/Windows-M6-VulkanPacing-2026-10-18/acceptance.md) separates per-frame diagnostics, formal screening and final CI.
 This does not accept unrelated Showcase visual budgets, input-to-display latency, arbitrary GPU-heavy
 throughput, production minimum-PC/soak or clean-host gates.
 That prior mixed screen recorded 23/24, including a retained DX12 sparse maximum of 72.36 ms above 66.67 ms.

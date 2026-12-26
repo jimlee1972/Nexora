@@ -444,7 +444,7 @@ missing resources and texture-type aliases. `O` compares IBL/direct light and re
 nine-room interaction, all fixed shots and exact PBR/IBL comparison restoration pass. Three retained
 lavapipe runs measured 35–37 FPS; physical performance remains open.
 [Evidence](../../Apps/Showcase/evidence/VIS-M1-Linux-IBL-2026-10-05/acceptance.md).
-Native Windows/Metal execution is required through PR CI. Targets remain RGBA8; floating HDR
+Native Windows/Metal execution is required through manual CI. Targets remain RGBA8; floating HDR
 composition and final VIS-M1 material acceptance remain open. Milestone progress stays 1/7.
 
 ## 16. VIS-M1 floating HDR composition (2026-10-05)
@@ -457,7 +457,7 @@ metadata identifies RGBA16F and ShaderRead without exposing resources or silentl
 RHI triangle allocation. Public C++ consumers rebuild; stable C/Zig and NXAB remain compatible.
 
 ✅ Linux Development full gate: 95/95 without skips. Native Windows DX12 and Metal pixel oracles,
-Windows Vulkan package replay and Shipping packaging require the exact PR head CI before milestone
+Windows Vulkan package replay and Shipping packaging require the exact-source CI before milestone
 acceptance. Evidence is retained under `Apps/Showcase/evidence/VIS-M1-Linux-HDR-2026-10-05`.
 This slice does not accept bloom, final art, physical visuals or the GTX 960 budget. VIS-M1 remains
 open until cross-platform acceptance; milestone progress is still 1/7.

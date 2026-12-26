@@ -23,7 +23,7 @@ Historical accepted core evidence remains available for [SortingGroup extraction
 and [nearest Sprite drawing](../../Engine/TwoD/evidence/SpriteDrawing-Linux-2026-12-02/acceptance.md).
 Those earlier scopes are superseded by this integration, and do not alone close the six features.
 UI nine-slice is separate from Sprite Sliced/Tiled. Scissor rectangles are separate from alpha
-masks. Sprite state transitions do not imply skeletal blending. Delivery PR/CI remains pending
+masks. Sprite state transitions do not imply skeletal blending. Delivery validation remains pending
 until actual applicable checks pass; no unrelated milestone is promoted.
 
 [Linux acceptance and recovery receipts](../../Engine/TwoD/evidence/Advanced2D-Linux-2026-12-02/acceptance.md) cover all six implementations. The latest main requires explicitly requested manual Actions; compiled/native manual CI and source-specific acceptance are tracked in [PR #841](https://github.com/jimlee1972/Nexora/pull/841); no merge is permitted before applicable checks pass.

@@ -9064,7 +9064,7 @@ adoption preserves old geometry, gates, failure/cancellation and frame state. Su
 affected reads only after commit, retaining original pending charges until ordinary collection.
 The host synchronizes actual Runtime residency/pins first and retains collision authority; no
 automatic content/collision version transaction is added. See the [contract and authored cases](../../Tests/Runtime/navmesh-prepared-batch-validation.md).
-PR compilation is compile/link only with tests disabled. New native tests/full validation remain
+New native tests/full validation remain
 NOT RUN pending an explicit manual request; historical raw-batch evidence does not accept this
 Runtime API. Coherent content/collision rollout, production/non-Linux new API, physical/target GPU
 and full V2-M7/parent remain open; overall milestone progress is unchanged.

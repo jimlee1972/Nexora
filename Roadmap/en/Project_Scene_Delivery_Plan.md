@@ -208,7 +208,7 @@ do not claim this work accepts every 2D/physics/plugin format or the full Editor
 | 5 | Integrated validation and Editor delivery | Evidence, CI, merged source and runnable Windows Editor-only ZIP | ✅ Accepted; final acceptance record |
 
 Implement in this dependency order on one feature branch; record phase evidence in the relevant
-contracts/roadmaps and Beads. A planning PR can establish the contract without accepting a phase.
+contracts/roadmaps and Beads. A plan can establish the contract without accepting a phase.
 Preserve unrelated claims and historical additive-editor/StaticView acceptance records.
 
 ## 7. Acceptance fixture and gates
@@ -244,5 +244,5 @@ cmake --build --preset linux-shipping
 Also run relevant C/Zig ABI, optional-feature stripping, native display and Windows tests. Retain
 exact source/tool identities, package hashes, commands, logs and the original failed attempts.
 Hosted Linux/Windows, this developer PC, VM and independent clean host remain distinct evidence.
-Create/update the agent's PR and merge only after applicable exact-head CI succeeds. Green checks
+Green checks
 mark only evidence-backed completed scope; these requirements alone mark no implementation complete.

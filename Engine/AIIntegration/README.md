@@ -379,6 +379,6 @@ Runtime dependency boundaries persist. No data member, NXNM format or stable C A
 
 Implementation and [manual regression cases](../../Tests/Runtime/navmesh-prepared-batch-validation.md)
 are authored; compiled/native acceptance is pending explicit manual validation. The earlier raw-batch
-section and receipt describe the historical source before this API. PR compile success alone cannot
+section and receipt describe the historical source before this API. Compilation success alone cannot
 accept the new tests or Runtime content/collision coordination. Coherent content/collision rollout,
 production/non-Linux new API, physical-device and full V2-M7 acceptance remain open.

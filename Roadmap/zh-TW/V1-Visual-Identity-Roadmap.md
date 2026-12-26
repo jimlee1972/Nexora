@@ -436,7 +436,7 @@ converter 與 derived hash 均保留。各 cooked 浮點資產相依於同一 ve
 九房間互動、固定鏡頭與精確 PBR／IBL 比較還原通過。三次保留 lavapipe 基準約 35–37 FPS；
 實體效能仍待驗收。
 [Evidence](../../Apps/Showcase/evidence/VIS-M1-Linux-IBL-2026-10-05/acceptance.md).
-Windows／Metal 原生執行由 PR CI 驗證。target 仍為 RGBA8；浮點 HDR 合成與最終 VIS-M1
+Windows／Metal 原生執行由手動 CI 驗證。target 仍為 RGBA8；浮點 HDR 合成與最終 VIS-M1
 材質驗收仍開放。里程碑維持 1/7。
 
 ## 16. VIS-M1 浮點 HDR 合成（2026-10-05）
@@ -448,7 +448,7 @@ Windows／Metal 原生執行由 PR CI 驗證。target 仍為 RGBA8；浮點 HDR 
 C／Zig 與 NXAB 保持相容。
 
 ✅ Linux Development 全套 95/95、無 skip。Windows DX12／Metal 原生像素、Windows Vulkan 套件重播與
-Shipping 套件須以 PR 精確 head 的 CI 通過後才驗收里程碑。證據保留於
+Shipping 套件須以 精確來源 的 CI 通過後才驗收里程碑。證據保留於
 `Apps/Showcase/evidence/VIS-M1-Linux-HDR-2026-10-05`。這批不代表 bloom、最終美術、實體畫面或 GTX 960
 效能通過；VIS-M1 等待跨平台驗收，進度仍為 1/7。
 

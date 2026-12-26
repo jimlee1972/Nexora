@@ -21,7 +21,7 @@
 保留先前已驗收的 [SortingGroup 擷取證據](../../Engine/TwoD/evidence/SortingGroups-Linux-2026-12-02/acceptance.md)
 及 [nearest Sprite 繪製證據](../../Engine/TwoD/evidence/SpriteDrawing-Linux-2026-12-02/acceptance.md)。
 本整合取代其較早範圍，不能只靠核心證據關閉六項功能。UI 九宮格不等於 Sprite Sliced／Tiled；
-矩形裁切不等於 alpha 遮罩；Sprite 狀態轉換不宣稱骨架混合。交付 PR／CI 必須等實際適用
+矩形裁切不等於 alpha 遮罩；Sprite 狀態轉換不宣稱骨架混合。交付驗證 必須等實際適用
 檢查通過；不因此提高無關里程碑完成度。
 
 [Linux 驗收及重跑紀錄](../../Engine/TwoD/evidence/Advanced2D-Linux-2026-12-02/acceptance.md) 涵蓋六項實作。最新 main 要求明確指定手動 Actions；編譯／原生手動 CI 與各版本驗收於 [PR #841](https://github.com/jimlee1972/Nexora/pull/841) 追蹤，適用檢查通過前不得合併。

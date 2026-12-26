@@ -1,21 +1,11 @@
-# PR compilation and full validation
-
-**PR Compile** (`pr-compile.yml`) runs automatically for pull requests targeting `main` and
-can also be started manually. It configures, compiles and links the Windows/Linux/macOS
-Development profiles, including the graphical Editor, native ProjectPlayer, Zig gameplay and
-Slang shaders. `BUILD_TESTING=OFF` excludes test binaries and test-only interfaces. It executes
-no test suite, documentation audit, sanitizer acceptance, packaging or artifact upload.
-Every PR, including documentation-only PRs, gets the same three compile jobs; there is no path
-filter or documentation route. `PR compile result` succeeds only when every compile job succeeds,
-and rejects failure, cancellation and skipping. Superseded runs for the same PR are cancelled.
+# Manual validation
 
 **Actions > Full Validation > Run workflow** runs the existing complete cross-platform pipeline
 at the chosen ref: documentation/workflow checks, CTest, native Editor/display acceptance,
 sanitizers, Shipping/package checks and cloud integration. The workflow remains `build.yml`,
 with the existing job/artifact identities, so release gates and historical evidence still resolve
 the same producer. Standalone focused/native/audit Actions remain available for their named scopes.
-Audits inspect retained evidence and do not rerun native tests. Full validation is independent of
-routine PR merging; release/publication still requires successful exact-source manual validation.
+Audits inspect retained evidence without rerunning native tests. Releases require successful manual validation of the exact source.
 Existing GitHub branch protection is not changed or bypassed.
 
 Static policy regressions: `python3 Tools/Build/TestWorkflowSeparation.py`. Native execution of
@@ -64,7 +54,7 @@ that separate source is recorded explicitly. Artifact inspection, full current-h
 The existing manual **2D Native Regression Diagnostics** entry also builds the controls fixture,
 requires all seven Linux cases (the prior six plus Sprite feedback layout), and uploads Atlas/Clip
 outputs. Its Windows cases are unchanged. This focused run supplies only its selected scope;
-full acceptance is independent of routine PR compilation.
+full acceptance requires a separate run.
 
 The focused Linux job additionally builds the cooked-product host/compiler and requires the
 original `twod.cooked_product_native` case separately after the seven Editor cases. Its report
@@ -120,7 +110,7 @@ Build47047103906 at the same source has since completed successfully:23 successf
 expected optional diagnostics skip, Linux611/one font skip/612 and dedicated Editor300/300.
 ✅ Corrected collectore4efa40d audit47064388741 verifies both original Linux logs and its ten tests,
 actually exercising the raw-control opt-in path. Exact source/timing/hash records and the retained
-failed collector are in the linked scope. Final own PR-head full CI, native2x and image/physical
+failed collector are in the linked scope. Final full CI, native2x and image/physical
 gates remain separate; audit success never replaces native execution.
 
 Static checks use pinned PyYAML6.0.3 from `documentation-requirements.txt`:
@@ -138,7 +128,7 @@ repository-default token configuration are outside its scope; hosted CI remains 
 rerunning tests. It preserves Editor299/299 and the full desktop's608 passed/one skipped/one
 failed among610, including the unknown resize/movement predicate. Original log digests, source
 hashes and separate collector identity are in [the ordered ED-WF review](evidence/EditorWorkflow/ED-WF-05-08-09-Hosted-2026-12-03.md).
-Audit success and earlier native passes do not qualify the later PR head for merging.
+Audit success and earlier native passes do not qualify the later revision for release.
 
 ✅ A separate read-only audit47033314639 at collector `e38b7cdf` recovers published main48c's
 original Editor299/299 and Linux609 passed/one skipped/610, zero failures. Its overall Build still
@@ -153,7 +143,7 @@ the unchanged full Editor suite.
 
 ## Manual build and release control
 
-PR compilation is the only automatic build entry. Full validation, focused tests/audits and
+Full validation, focused tests/audits and
 build/package/publication entries remain manual-only; pushes, tags, merges and environment startup
 do not launch them. Agents must not invoke local builds or dispatch Actions without
 an explicit request to run them. Existing build/packaging scripts remain the implementation used
@@ -271,10 +261,9 @@ Debug assertions, UBSan diagnostics and stack-probe instrumentation retain Zig's
 - All changed paths must end in `.md` (case insensitive).
 - `.github/`, `Tests/`, `Content/`, `AGENTS.md`, and `CLAUDE.md` require full CI even when Markdown.
 - Any other file type, a mixed change, an empty/unknown comparison, or a version tag requires full CI.
-- PRs compare the merge base with their head; ordinary pushes compare before/after commits. A new
+- Ordinary pushes compare before/after commits. A new
   topic branch compares against the default branch. A new default branch uses full CI.
 - Git rename detection is disabled, so renaming code to Markdown cannot hide the old code path.
-- Routing supports historical event fixtures; only the separate PR Compile workflow starts on PRs.
 
 The documentation validator checks UTF-8, nonempty content, final newlines, closed fenced blocks,
 and the existence of local Markdown links/images in changed files, using a pinned CommonMark parser
@@ -286,7 +275,7 @@ translation equivalence. When the comparison is unavailable,
 changed-document validation is unavailable and full CI is required.
 
 Existing build check names remain available as skipped checks on documentation-only changes.
-`CI result` aggregates the manual Full Validation; `PR compile result` aggregates PR compilation.
+`CI result` aggregates manual Full Validation.
 This change does not edit repository protection settings. The whole workflow is not filtered with `paths-ignore`, avoiding
 required workflow checks left pending by an omitted run.
 
@@ -294,7 +283,7 @@ required workflow checks left pending by an omitted run.
 
 For the exact cloud Editor branches listed in `editor-ci-cleanup.cjs`, change detection cancels
 only queued/running `build.yml` runs from superseded heads in this repository. It rereads the
-branch before each cancellation and stops when the head changes. Current-head push and PR runs,
+branch before each cancellation and stops when the head changes. Current-head push runs,
 main, foreign repositories and unlisted branches remain eligible for their complete CI gates.
 Cleanup errors are warnings; they never override build acceptance. The existing actions-write
 permission and legacy ED-M0 allowlist remain unchanged. The current roadmap group additionally
@@ -306,7 +295,6 @@ its own cleanup branch, never a wildcard or arbitrary future branch. Run the gua
 ```bash
 python3 -m pip install --requirement Tools/Build/documentation-requirements.txt
 python3 Tools/Build/TestDocumentationCI.py
-python3 Tools/Build/DocumentationCI.py --event /path/to/event.json --event-name pull_request
 ```
 
 The scripts use Git and pinned `markdown-it-py`/`mdurl` packages. Workflow changes themselves require full CI.
@@ -319,17 +307,16 @@ cleanup error handling are unchanged; cleanup failures still fail the tests.
 ## 繁體中文
 
 `editor-ci-cleanup.cjs` 只對明列的本次雲端 Editor branch 清理本 repo 舊 head 的 queued／running
-`build.yml` run。每次取消前重新讀取 branch；head 推進即停止。當前 head 的 push／PR run、main、
+`build.yml` run。每次取消前重新讀取 branch；head 推進即停止。當前 head 的 push run、main、
 其他 repo 與未列 branch 均保留完整 CI。清理失敗僅回報 warning，不取代驗收；既有 actions-write
 permission 與 ED-M0 清單維持原樣。可執行 `node Tools/Build/tests/editor-ci-cleanup.test.cjs`
 驗證八個 guard case。
 
-`PR Compile` 對送往 main 的 PR 自動執行三平台編譯與連結，關閉測試，不執行文件檢查、
-CTest、驗收或封裝。`Full Validation`（保留 `build.yml`）須由 Actions 手動啟動，執行原本
+`Full Validation`（保留 `build.yml`）須由 Actions 手動啟動，執行原本
 完整文件／建置／測試／封裝。以下文件差異分類僅是保留的工具規則；手動入口一律選完整範圍。
 純 `.md` 可走文件路線，但 `.github/`、`Tests/`、`Content/`、
 `AGENTS.md`、`CLAUDE.md`、其他副檔名、混合變更、未知／空白比較與 tag 都保留完整 CI。
-新 topic branch 與 default branch 比較；PR 使用 merge base。停用 rename detection，避免
+新 topic branch 與 default branch 比較。停用 rename detection，避免
 程式改名成 `.md` 後漏掉完整驗證。
 
 文件檢查涵蓋 UTF-8、非空內容、檔尾換行、code fence 與本地 link／image 路徑存在；使用
@@ -435,7 +422,7 @@ schema-1 JSONL，階段輸出位於個別量測 frame 之外。CTest 的 `--outp
 
 The exact session-owned `feat/twod-cooked-services` branch uses the existing stale-run cleanup
 with a separate one-branch allowlist. Only repository-owner runs at superseded SHAs are eligible;
-current-head push/PR runs, contributor actors, forks, other branches and a branch that advances
+current-head push runs, contributor actors, forks, other branches and a branch that advances
 during inspection are retained. This does not change required checks or general branch policies.
 
 ## Testing option initialization
@@ -480,8 +467,7 @@ messages consistent. The state-export C# writer is compiled
 as `NexoraShowcaseStateExportFixture` during test-host build; the functional test loads its DLL,
 retaining its twenty-second outer bound and five-second incomplete-publication check without
 including cold Roslyn compilation in that budget.
-Focused diagnostics supplement Full Validation; routine PR merging requires successful PR compilation
-at the current source. This entry is dispatched only on an explicit user request.
+Focused diagnostics supplement Full Validation and require an explicit user request.
 
 ### ✅ Later source-bound diagnostic and Editor evidence
 

@@ -65,5 +65,5 @@ blender --background --python-exit-code 1 --python Arts/ShowcaseScene/scripts/re
 上述重建命令輸出到 `build/`，方便先比對目前保存的草稿。
 
 本機 Blender 驗證詳見 [validation.json](evidence/validation.json)。
-儲存庫的 Linux configure/build/ctest 由 PR 的既有 Build workflow 執行，
-實際結果以該 PR 的 Checks 為準；本機 Windows 渲染不能代替 Linux 引擎驗證。
+儲存庫的 Linux configure/build/ctest 由手動 Build workflow 執行，
+實際結果以該次執行的結果 為準；本機 Windows 渲染不能代替 Linux 引擎驗證。

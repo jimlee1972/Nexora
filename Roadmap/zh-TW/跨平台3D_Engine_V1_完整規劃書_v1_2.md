@@ -715,7 +715,7 @@ C. AI 不得只靠靜態推論視為完成：
 
 ### AI 合併前強制 Gate
 
-所有 AI 產出 PR 必須依影響範圍通過：
+所有 AI 產出 變更 必須依影響範圍通過：
 
 基礎 Gate：
 - clang-format
@@ -1405,7 +1405,7 @@ Comment 解釋「為什麼」，不是重述程式碼。
 
 ### 4.25 Static Analysis / CI Gate
 
-每個 PR 至少執行：
+每個 變更 至少執行：
 
 ```text
 clang-format --check
@@ -11182,7 +11182,7 @@ Minimal Build 用於確認 Optional Module 沒有偷偷形成硬依賴。
 執行層級：
 
 ```text
-PR
+變更
 → Representative Profile + dependency failure checks
 
 Nightly / Scheduled
@@ -19107,7 +19107,7 @@ CI：
 Feature / Module Stripping Build Matrix：
 
 ```text
-PR CI
+手動 CI
 → Representative Default Profile
 → Stripping dependency validation
 → Disabled + detected dependency must fail
@@ -19137,7 +19137,7 @@ Max / Full Feature Profile 用於驗證：
 - Module Registration / ABI / Build Order 正確
 - Feature 組合沒有因 Stripping Define 而產生編譯缺口
 
-不要求每個 PR 跑完整 Feature 組合矩陣；PR 使用代表性 Profile，Minimal / Max Profile 至少定期在 Nightly / Scheduled CI 執行。實際頻率依 CI 成本與歷史失敗率調整。
+不要求每個 變更 跑完整 Feature 組合矩陣；變更 使用代表性 Profile，Minimal / Max Profile 至少定期在 Nightly / Scheduled CI 執行。實際頻率依 CI 成本與歷史失敗率調整。
 
 iOS：
 - 至少做編譯驗證
@@ -22582,7 +22582,7 @@ Primary Goal
 
 ### Session Contract
 
-一個 AI Session / PR 原則：
+一個 AI Session / 變更 原則：
 
 ```text
 Primary Goal
@@ -22648,7 +22648,7 @@ Soft Signal
 
 ### Cross-module Change
 
-避免單一 AI PR 無明確理由同時大幅修改：
+避免單一 AI 變更 無明確理由同時大幅修改：
 
 ```text
 RHI
@@ -23879,7 +23879,7 @@ incorrect cross-config cache reuse
 
 ### CI Matrix
 
-PR Gate：
+變更 Gate：
 
 ```text
 Representative Matrix
@@ -23911,7 +23911,7 @@ Sanitizer Profile
 
 ### Time Budget
 
-PR feedback latency 應持續監控，但：
+變更 feedback latency 應持續監控，但：
 
 ```text
 15–20 minutes
@@ -28056,7 +28056,7 @@ CI 不是開發完成後的最後驗證工具，而是架構防護牆。
 CI 執行層級：
 
 ```text
-PR
+變更
 → Representative Profile
 → Fast Architecture Gates
 
@@ -28550,7 +28550,7 @@ Native WebView is not UIRenderItem / UI Batch / RenderGraph UI Pass
 No Stencil Mask / 3D Depth / arbitrary Canvas interleaving for Native Overlay
 
 Stripping CI Matrix:
-PR representative profile
+變更 representative profile
 Nightly Minimal + Max/Full Feature profiles
 Release platform/shipping matrix
 

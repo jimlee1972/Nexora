@@ -715,7 +715,7 @@ The above items must be validated through physical devices or corresponding plat
 
 ### Mandatory Gates Before AI Merge
 
-All AI-generated PRs must pass the following according to their scope of impact:
+All AI-generated changes must pass the following according to their scope of impact:
 
 Basic Gate:
 - clang-format
@@ -1404,7 +1404,7 @@ Humans and AI must not independently use another format.
 
 ### 4.25 Static Analysis / CI Gate
 
-Each PR must run at least:
+Each change must run at least:
 
 ```text
 clang-format --check
@@ -11149,7 +11149,7 @@ This matrix must be incorporated into the actual Pipeline of “45. Automated Te
 Execution levels:
 
 ```text
-PR
+change
 → Representative Profile + dependency failure checks
 
 Nightly / Scheduled
@@ -19052,7 +19052,7 @@ CI:
 Feature / Module Stripping Build Matrix:
 
 ```text
-PR CI
+Manual CI
 → Representative Default Profile
 → Stripping dependency validation
 → Disabled + detected dependency must fail
@@ -19082,7 +19082,7 @@ The Max / Full Feature Profile is used to verify:
 - Module Registration / ABI / Build Order are correct.
 - Feature combinations do not produce compilation gaps due to Stripping Defines.
 
-It is not required to run the complete Feature combination matrix for every PR; PRs use representative Profiles, while Minimal / Max Profiles must be run regularly in Nightly / Scheduled CI at minimum. The actual frequency is adjusted according to CI cost and historical failure rate.
+It is not required to run the complete Feature combination matrix for every change; changes use representative Profiles, while Minimal / Max Profiles must be run regularly in Nightly / Scheduled CI at minimum. The actual frequency is adjusted according to CI cost and historical failure rate.
 
 iOS:
 - At minimum, perform compilation verification.
@@ -22511,7 +22511,7 @@ A simple fixed Diff Line Count is not used as the primary Hard Limit.
 
 ### Session Contract
 
-For one AI Session / PR, in principle:
+For one AI Session / change, in principle:
 
 ```text
 Primary Goal
@@ -22577,7 +22577,7 @@ For example:
 
 ### Cross-module Change
 
-Avoid having a single AI PR substantially modify all of the following simultaneously without a clear reason:
+Avoid having a single AI change substantially modify all of the following simultaneously without a clear reason:
 
 ```text
 RHI
@@ -23790,7 +23790,7 @@ incorrect cross-config cache reuse
 
 ### CI Matrix
 
-PR Gate:
+Validation gate:
 
 ```text
 Representative Matrix
@@ -23822,7 +23822,7 @@ Sanitizer Profile
 
 ### Time Budget
 
-PR feedback latency should be continuously monitored, but:
+Validation feedback latency should be continuously monitored, but:
 
 ```text
 15–20 minutes
@@ -27953,7 +27953,7 @@ Includes:
 CI execution levels:
 
 ```text
-PR
+change
 → Representative Profile
 → Fast Architecture Gates
 
@@ -28446,7 +28446,7 @@ Native WebView is not UIRenderItem / UI Batch / RenderGraph UI Pass
 No Stencil Mask / 3D Depth / arbitrary Canvas interleaving for Native Overlay
 
 Stripping CI Matrix:
-PR representative profile
+Representative validation profile
 Nightly Minimal + Max/Full Feature profiles
 Release platform/shipping matrix
 

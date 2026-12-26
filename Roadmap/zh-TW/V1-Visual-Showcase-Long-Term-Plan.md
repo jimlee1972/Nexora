@@ -558,7 +558,7 @@ CTest（Development 73/73、mimalloc 63/63）與 Shipping 隔離副本八房間 
 [Metal 紀錄](../../Apps/Showcase/evidence/V1-Metal-Hosted-CI-2026-10-04/acceptance.md) 驗收；完整真實輸入／導覽與實體截圖仍為目標主機 gate。
 `macos-showcase-shipping` 與 Development package evidence 會重定位 Engine install name 並作 ad-hoc signing。
 
-Release 與一般 PR Build job 現會準備 Linux/Full、macOS/Full 套件，並分開原生與 headless 證據。
+Release 與手動 Build job 現會準備 Linux/Full、macOS/Full 套件，並分開原生與 headless 證據。
 Draft release 會附上通過 Build run 的桌面 CTest log。✅ 擴充流程已通過測試 tag `v0.0.0-rc.3`；
 [release 證據](../../Apps/Showcase/evidence/V1-Desktop-Tag-RC3-2026-10-04/acceptance.md) 核對 16 個 draft 附件與平台／checksum／CTest scope。
 V1 最終驗收仍因實體／乾淨 Mac 主機與完整互動／導覽 gate 維持 PENDING。原生媒體／WebView 與其他 GPU／驅動覆蓋維持既有邊界。

@@ -188,7 +188,7 @@ request／status helper。不更改 V3 `load_scene` 語意或既有 ABI offset�
 | 5 | 整合驗證與 Editor 交付 | 證據、CI、已合併原始碼及可執行 Windows Editor-only ZIP | ✅ 已驗收；最終驗收紀錄 |
 
 在同一個功能分支依相依順序實作，將階段證據記在相關契約／roadmap 與 Beads。
-規劃 PR 可以先建立契約，不代表任何實作階段通過。保留其他人的 claim，以及歷史 additive-editor／
+規劃文件 可以先建立契約，不代表任何實作階段通過。保留其他人的 claim，以及歷史 additive-editor／
 StaticView 驗收記錄。
 
 ## 7. 驗收專案與 gates
@@ -223,5 +223,5 @@ cmake --build --preset linux-shipping
 
 另執行相關 C／Zig ABI、optional-feature stripping、native display 與 Windows 測試。
 保存精確來源／工具身分、套件 hash、命令、log 與原始失敗嘗試。Hosted Linux／Windows、此開發機、
-VM 與獨立乾淨主機的證據分開。建立／更新本 agent 的 PR，僅在適用的 exact-head CI 成功後合併。
+VM 與獨立乾淨主機的證據分開。
 只有具證據的完成範圍能標示綠色勾；這份需求規劃本身不代表任何實作完成。

@@ -560,7 +560,7 @@ Shipping eight-room smoke are accepted in the [Metal record](../../Apps/Showcase
 Full real-input/tour and physical screenshots remain target-host gates. `macos-showcase-shipping`
 and Development package evidence use relocated Engine install names and ad-hoc signing.
 
-Release and ordinary PR Build jobs now prepare Linux/Full and macOS/Full archives and isolate native
+Release and manual Build jobs now prepare Linux/Full and macOS/Full archives and isolate native
 verification from headless evidence. Draft releases include desktop CTest logs from the passing Build
 run. ✅ The expanded workflow passes test tag `v0.0.0-rc.3`; [release evidence](../../Apps/Showcase/evidence/V1-Desktop-Tag-RC3-2026-10-04/acceptance.md)
 verifies 16 draft attachments and their platform/checksum/CTest scope. V1 final acceptance stays PENDING

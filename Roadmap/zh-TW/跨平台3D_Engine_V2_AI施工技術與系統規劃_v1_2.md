@@ -4000,6 +4000,6 @@ ApplyTiles 將最多32項更新／32項已駐留卸載組成有界最終集合�
 採納條件、失敗／取消及 frame 狀態。成功後才取消受影響讀取，原 pending 身分與配額仍待一般
 收集流程回收。host 須先同步真實 Runtime residency／occupied pins，並保留碰撞權限；
 未加入自動內容／碰撞版本交易。詳見[約定與已撰寫案例](../../Tests/Runtime/navmesh-prepared-batch-validation.md)。
-PR 編譯僅做 compile／link 並關閉測試。新增原生測試／完整驗證為 NOT RUN，等待明確手動執行
+新增原生測試／完整驗證為 NOT RUN，等待明確手動執行
 要求；歷史 raw-batch 證據不驗收此 Runtime API。內容／碰撞一致 rollout、正式／其他主機新
 介面、實機／目標 GPU 及完整 V2-M7／父任務仍開放；整體里程碑進度不變。

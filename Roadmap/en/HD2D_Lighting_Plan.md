@@ -39,7 +39,7 @@ Native DX12/Vulkan/Metal readbacks compare a CPU oracle with fixed documented to
 
 Windows/macOS native evidence comes from their CI hosts; unexecuted checks are not PASS. Engineering acceptance is not formal product acceptance. The separate PC gate requires i5-8400/GTX 1050 Ti/8GB, formal art/input and sustained frame timing, currently NOT_RUN. Existing SP-01–07 and M6/M7 remain unchanged.
 
-Merge this plan first, then dependent stage PRs. Squash merge only after applicable local and current-head CI passes; update both roadmaps, Beads and evidence each time. Preserve source/commit/PR/test traceability and never publish private hardware identifiers.
+Follow stage dependencies and update both roadmaps, Beads and evidence each time. Preserve source/commit/test traceability and never publish private hardware identifiers.
 
 References: [2D roadmap](2D_Roadmap.md), [color and existing fallback](../../Engine/TwoD/ColorAndFallback.md).
 
@@ -47,7 +47,7 @@ References: [2D roadmap](2D_Roadmap.md), [color and existing fallback](../../Eng
 
 Statuses below describe each attempt at the time; the table above is the current snapshot. All failures/retries remain retained.
 
-HD2D-01 delivers negotiation, Zig wrappers and owning snapshots only. Native capability defaults to zero and Player registration is pending; no rendered effect is claimed. Applicable CI success gates this PR merge.
+HD2D-01 delivers negotiation, Zig wrappers and owning snapshots only. Native capability defaults to zero and Player registration is pending; no rendered effect is claimed.
 
 HD2D-01: [PR #734](https://github.com/jimlee1972/Nexora/pull/734), squash `3628a62e`, all 41 current-head checks passed. One existing Windows VM timeout was retained and passed on retry without assertion changes. HD2D-02 does not increase accepted progress until native backend gates pass.
 
@@ -55,7 +55,7 @@ HD2D-02: [Linux evidence](../../Engine/TwoD/evidence/HD2D-02-Linux-2026-10-31.md
 
 HD2D-03: [local evidence](../../Engine/TwoD/evidence/HD2D-03-Linux-2026-10-31.md); IN_PROGRESS.
 
-HD2D-04 local preparation: GPU angular shadow maps and independent CPU oracle; [evidence](../../Engine/TwoD/evidence/HD2D-04-Linux-2026-10-31.md). IN_PROGRESS; no acceptance credit before dependent PR/native CI.
+HD2D-04 local preparation: GPU angular shadow maps and independent CPU oracle; [evidence](../../Engine/TwoD/evidence/HD2D-04-Linux-2026-10-31.md). IN_PROGRESS; no acceptance credit before native CI.
 
 HD2D-05: [local evidence](../../Engine/TwoD/evidence/HD2D-05-Linux-2026-10-31.md); IN_PROGRESS.
 

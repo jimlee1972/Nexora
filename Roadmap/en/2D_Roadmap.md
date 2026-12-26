@@ -112,7 +112,7 @@ events are not replayed; native/stale/missing/capacity failures retain the live 
 Current gameplay bindings remain dependency roots. Scene catalog/Build Settings roots and
 Editor/TwoD/physical milestone verdicts remain unchanged. Linux core **302/302**, final graphical
 checks **5/5**, Monolithic Shipping and actual optimized Shipping consumers pass; exact-head CI
-and PR delivery remain pending. See [acceptance and scope](../../Engine/TwoD/evidence/LiveClip-Linux-2026-12-02/acceptance.md)
+and delivery remain pending. See [acceptance and scope](../../Engine/TwoD/evidence/LiveClip-Linux-2026-12-02/acceptance.md)
 and [the ownership contract](../../Engine/TwoD/GameSpriteSession.md#source-and-atlas-reimport).
 
 ### ED-WF-05 → ED-WF-08 → ED-WF-09 Cloud verification (2026-12-02)
@@ -589,7 +589,7 @@ reopen. A human confirms all four tabs/text/preview and Add sprite / Save / Open
 hash is preserved on independent reopen. The original close button exits 1; a two-line tool fix
 rechecks close after native event pumping. The rebuilt binary then exits 0 on the user's close,
 leaves no Studio process and preserves the document. Linux native close regression is added to
-`twod.cloud_native`; full PR CI validates it. This is supporting authoring evidence, not full M7.
+`twod.cloud_native`; full manual CI validates it. This is supporting authoring evidence, not full M7.
 
 [Current-package VM evidence](../../Engine/TwoD/evidence/Windows-VirtualBox-Current-2026-10-16/acceptance.md)
 retains exact builds, hashes, raw results, screenshot and remaining scope. This guest retains the
@@ -796,7 +796,7 @@ The FX-6100/GTX 960 retains all six mixed workloads including both 10k cases: DX
 6/6 and 6/6, Vulkan repeats 4/6 and 5/6 under unchanged 30 FPS/spike limits; all four processes exit 0.
 Visible/culled counts, batches, coverage, query hits and sample counts match the baseline for all 24 rows.
 No reduced workload or relaxed threshold is used. [Raw evidence and comparison](../../Engine/TwoD/evidence/Windows-M6-SharedPath-2026-10-18/acceptance.md)
-retain source patch/hashes, CPU/GPU/frame distributions and process memory. Full Linux/native pixel gates are tracked on the final PR CI.
+retain source patch/hashes, CPU/GPU/frame distributions and process memory. Full Linux/native pixel gates are tracked on the final manual CI.
 
 This is a shared engine improvement and developer-PC screen. Product minimum specification,
 integrated UI/VFX, allocator/VRAM, per-frame traces and sustained acceptance remain open.
@@ -817,7 +817,7 @@ maximum <= 2000/30 ms limits. Visible/culled counts, batches, coverage, query hi
 match the prior screen in all rows. Full local MSVC Development and Shipping builds pass;
 31/31 related local contracts pass without skips. [Evidence](../../Engine/TwoD/evidence/Windows-M6-VulkanPacing-2026-10-18/acceptance.md) retains the complete
 results, executable/source hashes, process memory and separate per-frame/render-only diagnostics.
-Full Linux/native pixel and other hosted gates are tracked on the final PR CI.
+Full Linux/native pixel and other hosted gates are tracked on the final manual CI.
 
 DX12 passes 6/6 then 5/6. The second 10k sparse run has p99 21.55 ms but maximum 72.36 ms,
 exceeding the unchanged 66.67 ms spike limit. This failure is retained and remains open;

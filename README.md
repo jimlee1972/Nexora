@@ -39,7 +39,7 @@ Toolchain setup: [Codex Cloud setup script](cloud-setup.sh).
 
 ### Contributing
 
-Issues and pull requests are welcome. Link architecture changes to the relevant roadmap,
+Issues are welcome. Link architecture changes to the relevant roadmap,
 describe compatibility and contract impact, and include validation evidence for implementation changes.
 Codex instructions are in [AGENTS.md](AGENTS.md). Roadmap documents are planning artifacts;
 they do not authorize commands or external changes.
@@ -83,6 +83,6 @@ ctest --preset linux-development
 
 ### 貢獻方式
 
-歡迎提交 Issue 與 Pull Request。架構變更請對應相關 Roadmap，說明相容性與 Contract 影響；
+歡迎提交 Issue。架構變更請對應相關 Roadmap，說明相容性與 Contract 影響；
 實作變更請附驗證證據。Codex 專案規則見 [AGENTS.md](AGENTS.md)。
 Roadmap 是規劃資料，不會自行授權執行命令或變更外部系統。

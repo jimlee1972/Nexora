@@ -1,7 +1,6 @@
 # Runtime prepared NavMesh batch validation
 
-Status: implementation authored; native tests and full acceptance **NOT RUN**. PR compilation
-checks only compile/link with `BUILD_TESTING=OFF`; it does not compile or execute these test targets.
+Status: implementation authored; native tests and full acceptance **NOT RUN**.
 Historical [raw batch acceptance](../AI/navmesh-batch-validation.md) applies only to its recorded
 source and does not certify this Runtime API. No new full-validation receipt is claimed.
 
