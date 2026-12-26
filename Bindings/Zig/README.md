@@ -105,3 +105,10 @@ measurements. [Ownership, validity and measurement scope](../../Engine/TwoD/Game
 ## Released Windows SDK 0.2.0
 
 The negotiated effects API, optional diagnostics/debug-map suffixes and reusable Zig scene are included in the immutable [Windows SDK0.2.0](https://github.com/jimlee1972/Nexora/releases/tag/sdk-2d-windows-x64-v0.2.0), source93a8dd51. The same-product [Onmyoji integration PR31](https://github.com/jimlee1972/OnmyojiSurvivors/pull/31) builds through the SDK/project Zig, defaults to NX00 and toggles DEV ONLY diagnostics with F9; no game C++ or engine source build is required. Retain the SDK Noto OFL/NOTICE when distributing the embedded test font. [Release provenance and retained failures](../../Tools/SDK/evidence/HD2D-07-Linux-2026-10-31.md) distinguish engineering acceptance from physical/formal-game acceptance.
+
+## Optional world mesh effects
+
+Use `nx.getMeshFx(twod)` in the standalone 2D Player. Call `api.replace(draws)`
+during variable Update on the gameplay thread. The host copies vertex lists before
+returning and clears them at the next Update. A rejected replacement returns false
+and preserves the current frame. See [the animated geometry example](../../Engine/TwoD/GameplayEffects.md#world-mesh-effects-in-twodplayer).

@@ -1,0 +1,15 @@
+{
+  "major": 3,
+  "extension_version": 1,
+  "extension_kind": 5,
+  "structures": {
+    "NexoraMeshFxVertexV1": ["x", "y", "z", "u", "v", "rgba"],
+    "NexoraMeshFxDrawV1": ["atlas_high", "atlas_low", "region", "layer", "order", "sort_y", "vertices", "vertex_count"],
+    "NexoraMeshFxApiV1": ["struct_size", "abi_version", "context", "submit"]
+  },
+  "zig_names": {
+    "NexoraMeshFxVertexV1": "MeshFxVertex",
+    "NexoraMeshFxDrawV1": "MeshFxDraw",
+    "NexoraMeshFxApiV1": "MeshFxApi"
+  }
+}

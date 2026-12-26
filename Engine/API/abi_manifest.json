@@ -1645,6 +1645,15 @@
       "determinism": "Finite typed values; priority descending then transition ID ascending; trigger consumption only for chosen edges. Exit thresholds split deltas; 64 state transitions and 65536 frame boundaries per advance. Failed advances preserve Sprite, clocks, trigger state, events and outputs."
     },
     {
+      "name": "NexoraMeshFxApiV1.submit",
+      "since": "ABI 3 optional Mesh FX V1",
+      "ownership": "Generation-owned context. Draws and triangle lists are borrowed and copied before return.",
+      "nullability": "Context and vertices are required. Draws may be null for zero count.",
+      "threading": "Active owner thread during variable Update only.",
+      "errors": "0 success, -1 invalid descriptor, budget or atlas, -2 unsupported generation phase, -3 lifecycle or thread violation. Failure preserves prior submission.",
+      "determinism": "Replace one frame, up to 1024 draws and 49152 vertices. Stable camera depth within each layer/order/Y sorted draw."
+    },
+    {
       "name": "NexoraTwoDMaskApiV1.set_mask",
       "since": "ABI 3 optional Sprite Mask V1",
       "ownership": "Generation-owned context; descriptors and arrays borrowed during call, copied into host scene/pool metadata. Caller owns outputs. Immutable Sprite sources and Atlases are retained by frames.",

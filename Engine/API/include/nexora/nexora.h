@@ -10,6 +10,7 @@
  * not reorder, remove, or change the meaning of existing fields.
  */
 #include "gameplay_animator2d.h"
+#include "gameplay_mesh_fx.h"
 #include "gameplay_physics2d.h"
 #include "gameplay_services.h"
 #include "gameplay_sprite_mask.h"
@@ -353,6 +354,16 @@ static inline int32_t NexoraGetTwoDRenderV1(const NexoraTwoDApiV1 *api,
     return NEXORA_GAMEPLAY_ERROR_UNSUPPORTED;
   return api->get_extension_api(api->context, NEXORA_2D_EXTENSION_RENDER, 1, render,
                                 render->struct_size);
+}
+
+static inline int32_t NexoraGetMeshFxV1(const NexoraTwoDApiV1 *parent, NexoraMeshFxApiV1 *output) {
+  if (!parent || !output)
+    return NEXORA_GAMEPLAY_ERROR_INVALID_ARGUMENT;
+  if (parent->struct_size < NEXORA_2D_API_V1_EXTENSION_SIZE ||
+      parent->abi_version != NEXORA_2D_API_VERSION || !parent->get_extension_api)
+    return NEXORA_GAMEPLAY_ERROR_UNSUPPORTED;
+  return parent->get_extension_api(parent->context, NEXORA_2D_EXTENSION_MESH_FX, 1, output,
+                                   sizeof(*output));
 }
 
 static inline int32_t NexoraGetTwoDMaskV1(const NexoraTwoDApiV1 *parent,

@@ -446,3 +446,44 @@ pub fn getMask2D(twod: TwoDApiV1) ?mask2d.Api {
     if (get(twod.context, mask2d.extension_kind, 1, &api, @sizeOf(mask2d.Api)) != 0 or !api.valid()) return null;
     return api;
 }
+
+pub const MeshFxVertex = extern struct {
+    x: f32,
+    y: f32,
+    z: f32,
+    u: f32,
+    v: f32,
+    rgba: u32 = 0xffffffff,
+};
+
+pub const MeshFxDraw = extern struct {
+    atlas_high: u64,
+    atlas_low: u64,
+    region: u32,
+    layer: i32 = 0,
+    order: i32 = 0,
+    sort_y: f32 = 0,
+    vertices: [*]const MeshFxVertex,
+    vertex_count: u32,
+};
+
+pub const MeshFxApi = extern struct {
+    struct_size: u32 = 0,
+    abi_version: u32 = 0,
+    context: ?*anyopaque = null,
+    submit: ?*const fn (?*anyopaque, ?[*]const MeshFxDraw, u32) callconv(.c) i32 = null,
+
+    pub fn replace(self: MeshFxApi, draws: []const MeshFxDraw) bool {
+        const send = self.submit orelse return false;
+        return draws.len <= 1024 and send(self.context, draws.ptr, @intCast(draws.len)) == 0;
+    }
+};
+
+pub fn getMeshFx(twod: TwoDApiV1) ?MeshFxApi {
+    if (twod.struct_size < twod_v1_extension_size or twod.abi_version != 1) return null;
+    const get = twod.get_extension_api orelse return null;
+    var api = MeshFxApi{};
+    if (get(twod.context, 5, 1, &api, @sizeOf(MeshFxApi)) != 0) return null;
+    if (api.struct_size < @sizeOf(MeshFxApi) or api.abi_version != 1 or api.context == null or api.submit == null) return null;
+    return api;
+}

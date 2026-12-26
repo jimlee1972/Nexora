@@ -9,6 +9,8 @@
 #if defined(NEXORA_HAS_PHYSICS_2D)
 #include "Nexora/Physics2D/Codec.h"
 #endif
+#include "nexora/gameplay_mesh_fx.h"
+#include <array>
 #include <functional>
 #include <map>
 #include <memory>
@@ -67,6 +69,7 @@ struct NEXORA_2D_API SpriteFrame final {
   std::vector<AtlasBinding> retainedAtlases;
   std::vector<Nexora::Presentation::TwoDLightingStyle> lightingStyles;
   FrameStatistics statistics;
+  bool hasMesh{};
   [[nodiscard]] std::vector<Nexora::Presentation::UiTextureUpload> Uploads() const;
   void OffsetViewport(std::uint32_t x, std::uint32_t y);
   [[nodiscard]] Nexora::Presentation::SurfaceStatus
@@ -114,6 +117,12 @@ struct EmissionSource final {
   std::array<float, 3> color{1, 1, 1};
   float intensity{};
 };
+inline bool ValidMeshVertex(const NexoraMeshFxVertexV1 &v) noexcept {
+  const auto coordinate = [](float value) { return value >= -1e12F && value <= 1e12F; };
+  return coordinate(v.x) && coordinate(v.y) && coordinate(v.z) && v.u >= 0 && v.u <= 1 &&
+         v.v >= 0 && v.v <= 1;
+}
+using MeshFxTriangles = std::vector<std::array<NexoraMeshFxVertexV1, 3>>;
 struct SpriteInstance final {
   std::uint64_t id{};
   Sprite sprite;
@@ -124,6 +133,7 @@ struct SpriteInstance final {
   // Associated before sorting; never resolved through the resulting batch/array index.
   Nexora::Presentation::TwoDLightingStyle lighting{};
   std::optional<EmissionSource> emission{};
+  std::shared_ptr<const MeshFxTriangles> mesh{};
 };
 // Explicit frame-local groups: a group is one sortable unit in its parent. Members
 // retain their own layer/order/Y keys inside that unit. IDs have separate namespaces.

@@ -131,3 +131,11 @@ Game PR31 first68af9fa8 PR/push runs41191107578/41191084107 retained zero-owner 
 Game PR31/f404f59d accepted after both final-head Windows runs41192048648(PR)/41192045465(push) succeeded: managed Zig cold build with native toolchains denied, actual released SDK source/hash/inventory, offline changed-script rebuild, two600-tick NX00 processes/hash, two native F9/RETIRED cycles, final zero effect owners/balanced allocations/normal exit and intentional-failure preservation. Direct tree diff confirms every Game/Tools/CI/README/HD2D-evidence path matches testedbe8a5a5b; latest-main enemy12/13 art and its demand document were additionally preserved. First failures/retries remain retained.
 
 Beads nexora-m6m.7 is CLOSED; accepted engineering7/7. Epic nexora-m6m and HD2D-PC remain OPEN/NOT_RUN. The game still defaults to NX00; BuildWindows.bat consumes the published SDK/project Zig without an engine checkout, and F9 opens DEV ONLY diagnostics. Formal art/combat, physical controls, clean-host acceptance and target i5-8400/GTX1050Ti/8GB sustained60FPS are not accepted. SP01–07 and M6/M7 history remains unchanged.
+
+### World mesh effects in TwoDPlayer
+
+Implementation pending native validation. [Mesh FX V1](../../Engine/TwoD/GameplayEffects.md#world-mesh-effects-in-twodplayer)
+adds transient XYZ triangle lists to the sorted 2D world before HUD composition.
+Verify mixed geometry and sprite-only frames in both standard and linear output,
+including camera rotation, height, actor overlap and frame clearing. Intersecting
+surfaces have no per-pixel depth test.

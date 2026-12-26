@@ -131,3 +131,10 @@ HD2D-07 發布重試：PR740 已合併93a8dd51，與測試樹一致；41項檢�
 遊戲 PR31／f404f59d 在最終be8a5a5b 的 Windows PR41192048648／push41192045465 全數成功後合併：專案 Zig／拒絕原生工具鏈的冷建置、正式 SDK 來源與 SHA／完整 inventory、離線修改重建、兩個600 tick NX00程序與固定 hash、兩次原生 F9／RETIRED 確認、最終零資源／配置平衡／正常退出，以及故意失敗時保留原套件。直接樹差異確認 Game／Tools／CI／README／HD2D 證據與測試提交相同；僅額外保留最新 main 的敵人12／13美術及需求文件。首輪失敗與重試均保留。
 
 Beads nexora-m6m.7 已 CLOSED；工程7/7。主工單 nexora-m6m 與 HD2D-PC 仍為 OPEN／NOT_RUN。遊戲預設 NX00；BuildWindows.bat 使用正式 SDK／專案 Zig、不需引擎 checkout，F9 開啟 DEV ONLY 診斷。正式美術／戰鬥、實體輸入、乾淨主機及 i5-8400／GTX1050Ti／8GB 長時間60FPS 尚未驗收。SP01～07、M6／M7 歷史判定不變。
+
+### TwoDPlayer 世界空間網格特效
+
+已實作，待原生驗證。[Mesh FX V1](../../Engine/TwoD/GameplayEffects.md#world-mesh-effects-in-twodplayer)
+讓逐幀提交的 XYZ 三角形與 2D 場景共同排序，最後再疊加 HUD。
+一般與線性輸出都須驗證混合畫面、純 Sprite 畫面、相機旋轉、高度、角色遮擋及換幀清除。
+相交表面尚無逐像素深度測試。

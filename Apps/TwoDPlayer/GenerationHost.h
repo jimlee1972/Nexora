@@ -1,6 +1,7 @@
 #pragma once
 
 #include "GenerationServices.h"
+#include "MeshFx.h"
 #include "Nexora/Runtime/GameplayModuleHost.h"
 #include "Nexora/TwoD/GameplayGeneration.h"
 #include <atomic>
@@ -63,6 +64,7 @@ public:
     exposed_ = true;
     return factory_(active_->context);
   }
+  MeshFxFrame &MeshEffects() noexcept { return active_->mesh; }
   [[nodiscard]] twod::GameplayGeneration &Values() noexcept { return *active_->values; }
   [[nodiscard]] PlayerContext &Context() noexcept { return active_->context; }
   [[nodiscard]] const GenerationServiceStats &ServiceStats() const noexcept { return stats_; }
@@ -204,6 +206,9 @@ private:
     ServiceGate<NexoraTwoDRenderApiV1> render_gate;
     ServiceGate<NexoraTwoDAnimatorApiV1> animator_gate;
     ServiceGate<NexoraTwoDMaskApiV1> mask_gate;
+    ServiceGate<NexoraMeshFxApiV1> mesh_gate;
+    MeshFxFrame mesh;
+    NexoraMeshFxApiV1 mesh_api{};
     ServiceGate<NexoraPhysics2DApiV1> physics_gate;
     NexoraTwoDApiV1 twod_api{};
     NexoraTwoDSourceApiV1 sources{};
@@ -217,7 +222,7 @@ private:
         : values(std::move(state)), admission{phase, owner.stats_}, services(admission),
           twod_gate(admission, true, this), source_gate(admission, true),
           render_gate(admission, true), animator_gate(admission, true), mask_gate(admission, true),
-          physics_gate(admission, true),
+          mesh_gate(admission), physics_gate(admission, true),
           context{values->World(),
                   values->Bridge(),
                   values->Sprites() ? values->Sprites()->SceneId() : 0,
@@ -261,6 +266,7 @@ private:
                                            sizeof(mask_api)) != 0)
         return false;
       masks = GuardService(mask_gate, mask_api);
+      mesh_api = GuardService(mesh_gate, mesh.Api());
 #if defined(NEXORA_HAS_PHYSICS_2D)
       NexoraPhysics2DApiV1 physics_api{};
       if (values->Bridge().GetExtensionApi(NEXORA_2D_EXTENSION_PHYSICS, 1, &physics_api,
@@ -291,6 +297,14 @@ private:
           return NEXORA_GAMEPLAY_ERROR_LIFECYCLE;
         if (version != 1)
           return NEXORA_GAMEPLAY_ERROR_UNSUPPORTED;
+        if (kind == NEXORA_2D_EXTENSION_MESH_FX) {
+          if (!output)
+            return NEXORA_GAMEPLAY_ERROR_INVALID_ARGUMENT;
+          if (capacity < sizeof(owner->mesh_api))
+            return NEXORA_GAMEPLAY_ERROR_UNSUPPORTED;
+          std::memcpy(output, &owner->mesh_api, sizeof(owner->mesh_api));
+          return NEXORA_GAMEPLAY_OK;
+        }
         if (kind == NEXORA_2D_EXTENSION_MASK) {
           if (!output)
             return NEXORA_GAMEPLAY_ERROR_INVALID_ARGUMENT;

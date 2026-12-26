@@ -366,6 +366,11 @@ endif()
 add_test(NAME twod.sdk_portable_pe COMMAND "${Python3_EXECUTABLE}"
   -m unittest discover -s "${PROJECT_SOURCE_DIR}/Tools/SDK/tests" -v)
 
+add_executable(NexoraMeshFxTests MeshFxTests.cpp)
+target_link_libraries(NexoraMeshFxTests PRIVATE Nexora::TwoD)
+nexora_apply_defaults(NexoraMeshFxTests)
+add_test(NAME twod.mesh_fx COMMAND NexoraMeshFxTests)
+
 add_executable(NexoraGameplayEffectsTests GameplayEffectsTests.cpp)
 target_link_libraries(NexoraGameplayEffectsTests PRIVATE Nexora::TwoD)
 nexora_apply_defaults(NexoraGameplayEffectsTests)

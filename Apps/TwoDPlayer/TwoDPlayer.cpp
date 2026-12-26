@@ -922,7 +922,10 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
         world().EndFrame();
         Check(bridge().AdvanceSimulation(step.StepSeconds()), "2D simulation fixed update");
       }
-      Check(module.Update(delta), "Zig variable update");
+      generations.MeshEffects().Begin(resolver);
+      const bool updated = module.Update(delta);
+      generations.MeshEffects().End();
+      Check(updated, "Zig variable update");
       if (!project && frames && frame == frames / 2) {
         const bool replaced = library.empty()
                                   ? (builtin && generations.Reload(module, builtin))
@@ -1070,6 +1073,7 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
       } else if (hasTiles) {
         appendTiles(tiles());
       }
+      generations.MeshEffects().Append(instances, identity);
       const auto sorting = twod::CollectFrameSorting(metadata, world(), identities);
       const auto masks = twod::CollectFrameMasks(metadata, world(), identities, instances);
       Check(bool(masks), "combined Sprite-mask hierarchy");

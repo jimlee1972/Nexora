@@ -185,3 +185,45 @@ The debug pass does not change public Sprite wires or use the 3D renderer.
 ## Released consumer path
 
 Immutable Windows SDK0.2.0/source93a8dd51 delivers this independently negotiated contract, its optional completed-frame diagnostics and Zig diagnostic controls; original services/Sprite prefixes and default-off legacy rendering remain unchanged. [Game PR31](https://github.com/jimlee1972/OnmyojiSurvivors/pull/31) validates same-product native F9 transitions and completion-based retirement using those existing APIs. No API extension was needed for the game integration. [SDK receipt](../../Tools/SDK/evidence/HD2D-07-Linux-2026-10-31.md) records the exact published archive/hash, source-free consumer, native readbacks and failures/retries; physical/formal-game gates remain separate.
+
+## World mesh effects in TwoDPlayer
+
+Query optional 2D extension 5, version 1, with `NexoraGetMeshFxV1` or Zig
+`getMeshFx`. Hosts without the extension can continue using sprites. During each
+variable Update submit the complete list once. The active generation copies it
+immediately. A successful replacement supersedes the preceding list, an empty
+list clears it, and invalid input preserves the previous successful call in that
+Update. The next Update starts empty. Keep animation time and simulation in gameplay.
+
+The following Zig example rotates a vertical textured blade around its ground
+anchor. Supply an existing atlas region and advance the angle in radians.
+
+```zig
+fn blade(api: nx.MeshFxApi, high: u64, low: u64, region: u32, angle: f32) bool {
+    const dx = @cos(angle);
+    const dy = @sin(angle);
+    const vertices = [_]nx.MeshFxVertex{
+        .{ .x = -dx, .y = -dy, .z = 0, .u = 0, .v = 1 },
+        .{ .x = dx, .y = dy, .z = 0, .u = 1, .v = 1 },
+        .{ .x = 0, .y = 0, .z = 2, .u = 0.5, .v = 0, .rgba = 0x80ffffff },
+    };
+    return api.replace(&.{.{
+        .atlas_high = high, .atlas_low = low, .region = region,
+        .vertices = &vertices, .vertex_count = vertices.len,
+    }});
+}
+```
+
+- Use world XY and height Z. The camera rotates XY, then adds Z to camera Y
+  before applying the same orthographic scale as sprites. At Z zero both paths align.
+- Each draw uses one atlas region. UV runs from 0 to 1 between texel centers
+  with V increasing downward. Vertex color is straight alpha in `0xAABBGGRR`.
+- Layer, order, descending ground `sort_y` and stable frame ID place each draw
+  among sprites before the HUD. Faces within a draw sort back to front by mean
+  Z minus camera Y. Split effects into different draws to straddle an actor.
+  There is no depth buffer for intersecting faces or perspective camera.
+- The limit is 1,024 draws and 49,152 vertices total, in complete triangles.
+  Existing frame limits (including 64 atlases and 100,000 instances) still apply.
+  If adding the list would exceed the instance limit, the Player omits the entire list.
+  Visible meshes select indexed geometry for the world frame, including the linear
+  path. Frames without visible meshes keep quad instancing.

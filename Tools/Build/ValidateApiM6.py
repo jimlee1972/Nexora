@@ -92,6 +92,9 @@ services["zig_names"].update(animator2d["zig_names"])
 sprite_masks = json.loads((root / "Engine/API/abi_baseline_sprite_mask_v1.json").read_text(encoding="utf-8"))
 structures.update(sprite_masks["structures"])
 services["zig_names"].update(sprite_masks["zig_names"])
+mesh_fx = json.loads((root / "Engine/API/abi_baseline_mesh_fx_v1.json").read_text(encoding="utf-8"))
+structures.update(mesh_fx["structures"])
+services["zig_names"].update(mesh_fx["zig_names"])
 for structure, expected_fields in structures.items():
     match = re.search(rf"typedef struct {structure} \{{(.*?)\}} {structure};", header, re.DOTALL)
     if match is None:

@@ -452,3 +452,9 @@ documents or file assets require identical encoded metadata; conflicts reject st
 source-free documents and all C/Zig tables remain compatible. The existing global capacity and
 retirement budgets apply. Source paths and authoring files are unnecessary after export/relocation.
 See [the shared wire contract](../../Engine/TwoD/README.md#packaged-authored-2d-scenes).
+
+### World-space effects
+
+The standalone Player exposes optional 2D extension 5 during variable Update.
+See [world mesh effects](../../Engine/TwoD/GameplayEffects.md#world-mesh-effects-in-twodplayer)
+for the Zig example, camera convention, frame limits and transparency ordering.

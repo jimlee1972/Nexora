@@ -497,16 +497,28 @@ std::optional<SpriteFrame> ExtractSprites(std::span<const SpriteInstance> instan
     std::optional<EmissionSource> emission;
     std::size_t rank;
     DrawState *draw;
+    std::shared_ptr<const MeshFxTriangles> mesh;
   };
   std::vector<Item> items;
   items.reserve(instances.size());
   std::vector<std::uint64_t> ids;
   ids.reserve(instances.size());
+  std::size_t remainingTriangles = NEXORA_MESH_FX_MAX_VERTICES / 3;
   for (const auto &instance : instances) {
     storedGroups |= instance.sprite.render.sortingGroup != 0;
     if (!instance.id || !ValidateSprite(instance.sprite) || instance.lighting.receiveLight > 1 ||
         instance.lighting.receiveShadow > 1 || instance.lighting.reserved)
       return std::nullopt;
+    if (instance.mesh) {
+      if (instance.mesh->empty() || instance.mesh->size() > remainingTriangles ||
+          instance.localQuad || instance.emission || instance.sprite.source ||
+          instance.sprite.flipX || instance.sprite.flipY)
+        return std::nullopt;
+      remainingTriangles -= instance.mesh->size();
+      for (const auto &triangle : *instance.mesh)
+        if (!std::all_of(triangle.begin(), triangle.end(), ValidMeshVertex))
+          return std::nullopt;
+    }
     if (instance.emission) {
       const auto &e = *instance.emission;
       if ((!e.atlas.high && !e.atlas.low) || !e.region || !std::isfinite(e.intensity) ||
@@ -547,7 +559,7 @@ std::optional<SpriteFrame> ExtractSprites(std::span<const SpriteInstance> instan
     if (sprite.visible && sprite.color[3] > 0)
       items.push_back({instance.id, sprite, instance.matrix,
                        sprite.sortY ? -instance.matrix[13] : 0, instance.localQuad,
-                       instance.lighting, instance.emission, ids.size() - 1, draw});
+                       instance.lighting, instance.emission, ids.size() - 1, draw, instance.mesh});
   }
   if (matchedDraws != drawSettings.size())
     return std::nullopt;
@@ -697,6 +709,22 @@ std::optional<SpriteFrame> ExtractSprites(std::span<const SpriteInstance> instan
       std::array<Nexora::Presentation::UiVertex, 4> vertices{};
       double minimumX = INFINITY, minimumY = INFINITY, maximumX = -INFINITY, maximumY = -INFINITY;
     };
+    const auto projectPoint = [&](Projected &result, std::size_t i, double wx, double wy,
+                                  double z) {
+      const double px = (cosine * wx + sine * wy) * scale + double(camera.width) / 2;
+      const double py = -(-sine * wx + cosine * wy + z) * scale + double(camera.height) / 2;
+      if (!std::isfinite(px) || !std::isfinite(py) ||
+          std::abs(px) > std::numeric_limits<float>::max() ||
+          std::abs(py) > std::numeric_limits<float>::max())
+        return false;
+      result.vertices[i].position[0] = static_cast<float>(px);
+      result.vertices[i].position[1] = static_cast<float>(py);
+      result.minimumX = std::min(result.minimumX, px);
+      result.maximumX = std::max(result.maximumX, px);
+      result.minimumY = std::min(result.minimumY, py);
+      result.maximumY = std::max(result.maximumY, py);
+      return true;
+    };
     const auto project = [&](std::optional<SpriteLocalQuad> local) -> std::optional<Projected> {
       Projected result;
       for (std::size_t i = 0; i < 4; ++i) {
@@ -707,18 +735,8 @@ std::optional<SpriteFrame> ExtractSprites(std::span<const SpriteInstance> instan
                                : (top ? 1 : 0) * double(s.size.y) - double(s.pivot.y) * s.size.y;
         const double wx = matrix[0] * x + matrix[4] * y + matrix[12] - camera.center.x;
         const double wy = matrix[1] * x + matrix[5] * y + matrix[13] - camera.center.y;
-        const double px = (cosine * wx + sine * wy) * scale + double(camera.width) / 2;
-        const double py = -(-sine * wx + cosine * wy) * scale + double(camera.height) / 2;
-        if (!std::isfinite(px) || !std::isfinite(py) ||
-            std::abs(px) > std::numeric_limits<float>::max() ||
-            std::abs(py) > std::numeric_limits<float>::max())
+        if (!projectPoint(result, i, wx, wy, 0))
           return {};
-        result.vertices[i].position[0] = static_cast<float>(px);
-        result.vertices[i].position[1] = static_cast<float>(py);
-        result.minimumX = std::min(result.minimumX, px);
-        result.maximumX = std::max(result.maximumX, px);
-        result.minimumY = std::min(result.minimumY, py);
-        result.maximumY = std::max(result.maximumY, py);
       }
       return result;
     };
@@ -729,7 +747,7 @@ std::optional<SpriteFrame> ExtractSprites(std::span<const SpriteInstance> instan
     auto coarse = project(item->localQuad);
     if (!coarse)
       return {};
-    if (outside(*coarse)) {
+    if (!item->mesh && outside(*coarse)) {
       ++frame.statistics.culled;
       continue;
     }
@@ -773,6 +791,78 @@ std::optional<SpriteFrame> ExtractSprites(std::span<const SpriteInstance> instan
     std::uint32_t color = 0;
     for (unsigned i = 0; i < 4; ++i)
       color |= static_cast<std::uint32_t>(std::lround(s.color[i] * 255)) << (8 * i);
+    const auto finishPrimitive = [&](const Projected &p, const std::array<float, 4> &sampleBounds,
+                                     std::uint32_t offset, std::uint32_t count) {
+      if (!frame.batches.empty() && frame.batches.back().textureId == textureId &&
+          frame.lightingStyles.back() == lighting &&
+          frame.batches.back().sampleBounds == sampleBounds &&
+          frame.batches.back().spriteMask == spriteMask)
+        frame.batches.back().elementCount += count;
+      else {
+        if (frame.batches.size() >= 65536)
+          return false;
+        frame.batches.push_back({0, 0, camera.width, camera.height, textureId, count, offset, 0});
+        frame.batches.back().sampleBounds = sampleBounds;
+        frame.batches.back().spriteMask = spriteMask;
+        frame.lightingStyles.push_back(lighting);
+      }
+      frame.statistics.coveredPixels +=
+          (std::min(p.maximumX, double(camera.width)) - std::max(p.minimumX, 0.0)) *
+          (std::min(p.maximumY, double(camera.height)) - std::max(p.minimumY, 0.0));
+      return true;
+    };
+    if (item->mesh) {
+      // The projection looks along camera Y minus height. Sort transparent faces
+      // within one world draw, preserving submission order for coplanar faces.
+      struct Face {
+        double depth;
+        const std::array<NexoraMeshFxVertexV1, 3> *triangle;
+      };
+      std::vector<Face> faces;
+      faces.reserve(item->mesh->size());
+      for (const auto &triangle : *item->mesh) {
+        double depth = 0;
+        for (const auto &v : triangle)
+          depth += v.z + sine * v.x - cosine * v.y;
+        faces.push_back({depth, &triangle});
+      }
+      std::stable_sort(faces.begin(), faces.end(),
+                       [](const Face &a, const Face &b) { return a.depth < b.depth; });
+      bool visible = false;
+      for (const auto &face : faces) {
+        Projected p;
+        for (std::size_t i = 0; i < 3; ++i) {
+          const auto &v = (*face.triangle)[i];
+          if (!projectPoint(p, i, double(v.x) - camera.center.x, double(v.y) - camera.center.y,
+                            v.z))
+            return {};
+          auto &out = p.vertices[i];
+          out.uv[0] = (region->x + .5F + v.u * (region->width - 1)) / atlas.width;
+          out.uv[1] = (region->y + .5F + v.v * (region->height - 1)) / atlas.height;
+          out.color = v.rgba;
+        }
+        if (outside(p))
+          continue;
+        // The presentation packet has a 1e12 coordinate limit, including viewport offset.
+        if (p.minimumX < -1e12 || p.minimumY < -1e12 || p.maximumX > 1e12 - 16384 ||
+            p.maximumY > 1e12 - 16384)
+          continue;
+        visible = true;
+        frame.hasMesh = true;
+        const auto offset = static_cast<std::uint32_t>(frame.indices.size());
+        for (std::size_t i = 0; i < 3; ++i) {
+          frame.indices.push_back(static_cast<std::uint32_t>(frame.vertices.size()));
+          frame.vertices.push_back(p.vertices[i]);
+        }
+        if (!finishPrimitive(p, {0, 0, 1, 1}, offset, 3))
+          return {};
+      }
+      if (visible)
+        ++frame.statistics.visible;
+      else
+        ++frame.statistics.culled;
+      continue;
+    }
     const auto emit = [&](Projected p, const SpritePatch &patch) {
       std::array<float, 4> sampleBounds{0, 0, 1, 1};
       if (item->draw && !atlas.nearest) {
@@ -801,23 +891,7 @@ std::optional<SpriteFrame> ExtractSprites(std::span<const SpriteInstance> instan
       frame.vertices.insert(frame.vertices.end(), p.vertices.begin(), p.vertices.end());
       for (const auto index : {0U, 1U, 2U, 0U, 2U, 3U})
         frame.indices.push_back(base + index);
-      if (!frame.batches.empty() && frame.batches.back().textureId == textureId &&
-          frame.lightingStyles.back() == lighting &&
-          frame.batches.back().sampleBounds == sampleBounds &&
-          frame.batches.back().spriteMask == spriteMask)
-        frame.batches.back().elementCount += 6;
-      else {
-        if (frame.batches.size() >= 65536)
-          return false;
-        frame.batches.push_back({0, 0, camera.width, camera.height, textureId, 6, offset, 0});
-        frame.batches.back().sampleBounds = sampleBounds;
-        frame.batches.back().spriteMask = spriteMask;
-        frame.lightingStyles.push_back(lighting);
-      }
-      frame.statistics.coveredPixels +=
-          (std::min(p.maximumX, double(camera.width)) - std::max(p.minimumX, 0.0)) *
-          (std::min(p.maximumY, double(camera.height)) - std::max(p.minimumY, 0.0));
-      return true;
+      return finishPrimitive(p, sampleBounds, offset, 6);
     };
     bool visible = false;
     if (!item->draw) {
@@ -886,7 +960,7 @@ SpriteFrame::Draw(Nexora::Presentation::RenderSurface &surface,
                   const Nexora::Presentation::UiDrawData &overlay, std::uint32_t background) const {
   auto uploads = Uploads();
   return surface.DrawSprites({vertices, std::as_bytes(std::span(indices)), batches, uploads, true},
-                             overlay, true, background);
+                             overlay, !hasMesh, background);
 }
 Nexora::Presentation::SurfaceStatus
 SpriteFrame::DrawLinear(Nexora::Presentation::RenderSurface &surface,
@@ -905,7 +979,7 @@ SpriteFrame::DrawLinear(Nexora::Presentation::RenderSurface &surface,
   const TwoDLighting lighting{uniforms, styles, edges, effectsRevision};
   auto uploads = Uploads();
   return surface.DrawSpritesLinear(
-      {vertices, std::as_bytes(std::span(indices)), batches, uploads, true}, overlay, true,
+      {vertices, std::as_bytes(std::span(indices)), batches, uploads, true}, overlay, !hasMesh,
       background, viewport, &lighting);
 }
 std::optional<Bytes> SpriteScene::Snapshot() const {
