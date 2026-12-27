@@ -1,12 +1,10 @@
-name: PR Compile
+name: Desktop Compile
 on:
-  pull_request:
-    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: pr-compile-${{ github.event.pull_request.number || github.ref }}
+  group: desktop-compile-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -89,7 +87,7 @@ jobs:
         run: cmake --build --preset ${{ matrix.preset }}
 
   compile-result:
-    name: PR compile result
+    name: Desktop compile result
     if: always()
     needs: compile
     runs-on: ubuntu-latest

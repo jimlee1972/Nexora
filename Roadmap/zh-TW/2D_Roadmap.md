@@ -41,7 +41,7 @@ caller斷言失敗使用；新來源原生驗收仍待完成。原始輸入／�
 
 Source85fa 手動 Build47254790752 有必要的 Windows mimalloc worker 失敗：
 313項＝304通過＋8跳過＋1失敗。舊 driver 未保留實際退出碼／輸出，原因維持未判定；
-PR858 保持草稿。已實作有大小上限的測試專用失敗紀錄與獨立控制，11項本機純測試通過；
+PR858 當時仍為草稿。已實作有大小上限的測試專用失敗紀錄與獨立控制，11項本機純測試通過；
 雲端實際程序驗收已於下列來源888159ca通過；最終整合來源完整CI仍待完成。
 [原始失敗與診斷範圍](../../Tools/Production/distributed-cook-acceptance.md#preserved-windows-failure-and-diagnostic-retention-2026-12-04)。
 先前 source3ab3 成功僅適用該來源；原始失敗與所有完整父項仍未結案。
@@ -77,7 +77,7 @@ PR858 保持草稿。已實作有大小上限的測試專用失敗紀錄與獨�
 Editor303/303、SDK33／七次拒絕／reimport70／Build／重開，以及兩份編譯器存活時關閉的
 原生收據。兩份 Linux 附件各核對原有8份JSON／35張PNG位元組雜湊，另加2份關閉JSON；
 全部23筆程序範圍紀錄乾淨。[對應來源證據](../../Tools/Build/evidence/EditorWorkflow/Native-Compiler-Close-2026-12-04.md)
-將此未合併來源與新 main52713653／PR859／860 分開。最新整合提交CI與PR858交付仍待完成；
+將此未合併來源與新 main52713653／PR859／860 分開。當時整合提交的 CI 與 PR858 交付尚未完成。
 畫面／原生OS2x／實體／乾淨主機／完整ED-WF父項及原始成因維持未驗收。流程6/9、
 Editor0/8、TwoD9/11與其他認領不變。
 
@@ -92,7 +92,7 @@ Editor0/8、TwoD9/11與其他認領不變。
 
 ✅ 同份收據現也分開記錄原始已發布 main48c：Editor299/299，Linux610 中609通過、
 一項字型跳過、零失敗，包含上述原生流程；但整個 Build 仍有四個 cloud provenance 失敗。
-唯讀 audit47033314639 未重跑原生測試，不判定後續 e1 失敗成因，也不驗收較新 PR 提交。
+唯讀 audit47033314639 未重跑原生測試，不判定後續 e1 失敗成因，也不驗收較新提交。
 
 ### ED-WF-05 → ED-WF-08 → ED-WF-09：後續 source55 雲端結果（2026-12-02）
 
@@ -1100,7 +1100,7 @@ Editor 0/8、2D 9/11 及實機／乾淨主機 gate 維持不變。
 實際 1×／2× 控制驗證指派與歷史、混合／缺失／不支援參考、重新匯入、唯讀／Play 檢視及內容移除。
 Linux X11 驗證非對稱數值、實際呈現畫面、精確 Undo／Redo／儲存／重開及唯讀專案雜湊不變。
 完整 Linux **511/511**、Shipping、TwoD-OFF／testing-OFF 與圖形 Monolithic gates 通過；
-交付仍須確切提交的 hosted CI。見[執行證據](../../Tools/Build/evidence/EditorWorkflow/ED-WF-07-SourceDetails-Linux-2026-11-14.md)。
+當時交付仍須確切提交的 hosted CI。見[執行證據](../../Tools/Build/evidence/EditorWorkflow/ED-WF-07-SourceDetails-Linux-2026-11-14.md)。
 工作流程 **5/9**、Editor **0/8**、TwoD **9/11** 不變；完整 ED-WF-07／08、正式動畫／重載與實體／
 乾淨主機驗收仍開放。獨立 Clip 目錄工作由 PR #786 負責。
 
@@ -1117,7 +1117,7 @@ Scene／Runtime 位元組、C／Zig 表格與編碼格式不變。
 相機不變下獨立舊區域／共同區域 Scene 像素、即時 Inspector、檔案移動 Undo／舊不可變擁有者、
 取消與逐位元相同的唯讀重開。完整 Linux **527/527**、零失敗／略過、**1895.68 秒**，
 Shipping Full、實際 TwoD-OFF／testing-OFF Editor／原生 Player、圖形 Monolithic 控制／原生 gates
-通過；交付仍須確切提交的 hosted CI。[執行證據](../../Tools/Build/evidence/EditorWorkflow/ED-WF-07-SourceEditing-Linux-2026-11-15.md)
+通過；當時交付仍須確切提交的 hosted CI。[執行證據](../../Tools/Build/evidence/EditorWorkflow/ED-WF-07-SourceEditing-Linux-2026-11-15.md)
 保留原始失敗、未完成的檢查輪次及測試資料可攜性修正來源。工作流程 **5/9**、Editor **0/8**、
 TwoD **9/11** 與完整 ED-WF-07／08 不變／仍開放；Atlas 切片、Clip 作者流程、切片繪製及
 實體／乾淨主機 gates 仍獨立，保留其他擁有者的重載與即時來源／pool 發布工作。
@@ -1125,7 +1125,7 @@ TwoD **9/11** 與完整 ED-WF-07／08 不變／仍開放；Atlas 切片、Clip �
 交付前已獨立重驗與最新 main PR #793 的整合版本：完整 Linux **528/528**、零失敗／略過、
 **2212.45 秒**，包含實際 configured 來源／Atlas 重匯入與來源編輯；Shipping／OFF／Monolithic
 來源與 Play 模型／原生／文件 gates 均在凍結的整合來源通過。原基底 **41/41** hosted 檢查保留為
-歷史；整合檔案樹仍須新的確切提交 hosted 檢查。保留 PR #793 發布能力；原生重載與完整父里程碑／
+歷史；當時整合檔案樹仍須新的確切提交 hosted 檢查。保留 PR #793 發布能力；原生重載與完整父里程碑／
 實體驗收仍開放。
 
 ### ✅ 主 Editor Sprite 來源建立（2026-11-14）
@@ -1139,7 +1139,7 @@ TwoD **9/11** 與完整 ED-WF-07／08 不變／仍開放；Atlas 切片、Clip �
 的結果保持區別。實際 1×／2× 控制與原生 X11 建立／匯入／指派／檢視／儲存／唯讀重開通過，
 產生的 UUID／metadata 正確，既有資產不變，唯讀專案所有檔案逐位元相同。
 完整 Linux **516/516**、Shipping Full、實際 TwoD-OFF／testing-OFF Editor／原生 Player，
-以及圖形 Monolithic 控制／原生 gates 通過；交付仍須確切提交的 hosted CI。
+以及圖形 Monolithic 控制／原生 gates 通過；當時交付仍須確切提交的 hosted CI。
 見[執行證據](../../Tools/Build/evidence/EditorWorkflow/ED-WF-07-SourceCreation-Linux-2026-11-14.md)。
 工作流程 **5/9**、Editor **0/8**、TwoD **9/11** 不變，完整 ED-WF-07／08 仍開放。
 既有來源編輯、Atlas 切片、正式動畫／重載與實體驗收仍為獨立工作；保留其他擁有者的 Clip／重載任務。
@@ -1243,7 +1243,7 @@ context、唯讀存狀態階段，以及候選／退役世代的外部服務准�
 canonical SDK 替換與128次拒絕；Linux 原生版本在替換、回復與來源重新匯入／重打包過程中，
 驗證192次有呈現識別標記的來源／物件池畫面。另一個完整原生 Player 範例行程回歸亦通過。
 [所有權契約](../../Apps/TwoDPlayer/README.md#strict-generation-ownership) 區分 fixture 與完整行程範圍。
-完整531/531、14本機 gates 與十組實際 GCC15 編譯命令皆通過；交付仍須確切提交的雲端 CI。主程式封裝 Editor／Player
+完整531/531、14本機 gates 與十組實際 GCC15 編譯命令皆通過；當時交付仍須確切提交的雲端 CI。主程式封裝 Editor／Player
 來源動畫／物件池服務、專案監看及完整 ED-WF-07／08 仍開放；Workflow **5/9**、Editor **0/8**、TwoD **9/11** 不變。
 
 [完整本機執行證據](../../Tools/Build/evidence/EditorWorkflow/ED-WF-08-PlayerGeneration-Linux-2026-11-14.md) 保留初期失敗及完整範圍。
@@ -1260,7 +1260,7 @@ canonical SDK 替換與128次拒絕；Linux 原生版本在替換、回復與來
 [執行證據](../../Tools/Build/evidence/EditorWorkflow/ED-WF-07-SceneSpritePreview-Linux-2026-11-14.md)。
 此功能沿用線性 PBR 取樣及 alpha cutoff0.5。部分透明混色、像素精確 2D／XY 編輯、主程式封裝來源
 動畫／物件池／發布／reload 與完整 ED-WF-07/08 仍未完成。完整 Linux 510/510、Shipping、實際 TwoD-OFF／noTests 與圖形 Monolithic gates 通過；
-交付仍須確切提交的 hosted CI。工作單
+當時交付仍須確切提交的 hosted CI。工作單
 **5/9**、圖形 Editor **0/8**、TwoD **9/11** 及實體／乾淨主機驗收維持不變。
 
 ## ✅ 主遊戲明確動畫根資產擷取（2026-11-14）
@@ -1271,7 +1271,7 @@ Clip／來源／Atlas 擷取，以及獨立的遊戲封裝能力版本 4。沒�
 原始檔移除後仍擁有影格 UUID。完整 Linux **536/536**、零失敗／略過、**2184.80 秒**、13 項本機閘門、
 Development／Shipping 原生像素、Monolithic 與 TwoD-OFF 明確拒絕均通過。
 [執行證據](../../Tools/Build/evidence/EditorWorkflow/ED-WF-08-GameClipRoots-Linux-2026-11-14.md) 記錄所有權與相容性。
-交付前仍須精確提交的最新雲端 CI。設定 Editor 來源／動畫／
+當時交付前仍須精確提交的最新雲端 CI。設定 Editor 來源／動畫／
 物件池接合、即時發布與完整 ED-WF-07/08 仍未完成。流程 **5/9**、
 Editor **0/8**、TwoD **9/11** 與實體機／乾淨主機驗收維持不變。
 
@@ -1279,27 +1279,27 @@ Editor **0/8**、TwoD **9/11** 與實體機／乾淨主機驗收維持不變。
 
 支援子任務 `nexora-whr.8.3.2` 透過主編輯器 Build Settings 的 Animation assets 視窗明確加入／移除不可變 Clip 根資產。有界擁有式中繼資料快照與獨立虛擬清單保留失效 UUID，拒絕過期／外來／忙碌／唯讀編輯，維持既有 Build／Run／Stop 位置。實際 1x／2x 控制及原生 X11 儲存／重載／唯讀重開，接上 SceneOnly 與標準 SDK ScriptProject Build；刪除來源並搬移至 Unicode 路徑後，兩種原生模式均驗證 8192 個 Sprite 像素、獨立中央 80x80 的 3D 區域與完整排空。完整 Linux **538/538**、零失敗／跳過、**2273.16 秒**、**13 組本地關卡**、四個實際 GCC15 編譯命令、Shipping 原生、Monolithic 五項 CPU 及實際 TwoD-OFF 拒絕均通過。
 
-[執行證據](../../Tools/Build/evidence/EditorWorkflow/ED-WF-08-BuildClipPicker-Linux-2026-11-14.md) 保留原始失敗與精確範圍；交付前仍須通過確切提交的雲端 CI。設定 Editor 動畫／物件池接合、發布／熱重載與完整 ED-WF-07/08 仍未完成；流程 **5/9**、Editor **0/8**、TwoD **9/11** 及實體／乾淨主機驗收維持不變。
+[執行證據](../../Tools/Build/evidence/EditorWorkflow/ED-WF-08-BuildClipPicker-Linux-2026-11-14.md) 保留原始失敗與精確範圍；當時交付前仍須通過確切提交的雲端 CI。設定 Editor 動畫／物件池接合、發布／熱重載與完整 ED-WF-07/08 仍未完成；流程 **5/9**、Editor **0/8**、TwoD **9/11** 及實體／乾淨主機驗收維持不變。
 
 ## ✅ 主原生 Game Player 來源服務（2026-11-14）
 
 支援子任務 `nexora-whr.8.3.4` 在同一 Runtime World 提供主原生 Player 的 Sprite／碰撞器狀態及既有可選 2D／來源／動畫／物件池 API。候選中繼資料及原生影格先準備，成功後才發布 World；保留的樣式、動畫時鐘與全域物件池控制代碼能跨 Replace／Additive／卸載存活。缺失來源、過期對映、未完成準備及外來執行緒均拒絕。來源空白／StaticView 表與 C／Zig／套件／素材格式保持相容；不新增自動播放／時鐘、Tilemap 或可變內容註冊。
 
-完整 Linux **540/540**、零失敗／跳過、**2671.41 秒**、**14 組本地關卡**及 **13 個實際 GNU15 編譯命令**均通過。Development／Shipping 標準 SDK 主 Build、刪除來源後搬移至 Unicode 路徑及五階段原生輸入，驗證 **65,536** 個獨立 Sprite／物件池像素、第二次穩定擷取、完全相同的中央 80x80 3D 像素、保留的物件池身分及真正 SDK 關閉。Monolithic 圖形化 Editor／Player 與七項 CPU、實際 TwoD-OFF 拒絕也通過。[執行證據](../../Tools/Build/evidence/EditorWorkflow/ED-WF-08-MainGameServices-Linux-2026-11-14.md) 保留範圍與歷史；交付前仍須確切提交 CI。設定 Editor 接合、來源監看／發布、完整嚴格熱重載／32 次替換及 ED-WF-07/08 仍未完成；流程 **5/9**、Editor **0/8**、TwoD **9/11** 與實體／乾淨主機驗收維持不變。
+完整 Linux **540/540**、零失敗／跳過、**2671.41 秒**、**14 組本地關卡**及 **13 個實際 GNU15 編譯命令**均通過。Development／Shipping 標準 SDK 主 Build、刪除來源後搬移至 Unicode 路徑及五階段原生輸入，驗證 **65,536** 個獨立 Sprite／物件池像素、第二次穩定擷取、完全相同的中央 80x80 3D 像素、保留的物件池身分及真正 SDK 關閉。Monolithic 圖形化 Editor／Player 與七項 CPU、實際 TwoD-OFF 拒絕也通過。[執行證據](../../Tools/Build/evidence/EditorWorkflow/ED-WF-08-MainGameServices-Linux-2026-11-14.md) 保留範圍與歷史；當時交付前仍須確切提交 CI。設定 Editor 接合、來源監看／發布、完整嚴格熱重載／32 次替換及 ED-WF-07/08 仍未完成；流程 **5/9**、Editor **0/8**、TwoD **9/11** 與實體／乾淨主機驗收維持不變。
 
 ## ✅ 主 Game／重載 bridge 整合修復（2026-11-14）
 
 支援子任務 `nexora-whr.8.3.5` 恢復合併後的 World 指標綁定、遺失 bridge 狀態複製／分支、共用私有物件池複製、封裝 Sprite 型別驗證、無模組製作預覽及 Scene／Sprite 合成所有權，同時保留新重載掛鉤與啟動觀察。主 Game／場景服務安全拒絕單場景重載操作，維持既有 World／來源／物件池狀態；既有 bridge／世代分支及主 Editor 重載路徑仍受測試涵蓋。私有衝突選項觀察排除隱藏 sizing frame；保留的原生紀錄證實暫時座標錯誤，輸入界限與結果檢查均不變。新的製作綁定先驗證擷取的 Runtime／來源參照，再於 Create 前填入私有 Sprite 資料；Source 回呼共用世代階段限制，父 API 協商保留呼叫端支援的前綴與尾端。Windows Showcase 匯出也恢復讀取既有快照包裝；實際 PowerShell 讀取器／呼叫端回歸保留新輸入、期限與精確場景證據。
 
-整合後完整 Linux **549/549**、零失敗／跳過、**2280.01 秒**、**15 組本地關卡**、**16 個實際 GNU15 編譯命令**及 **10 項 Monolithic CPU** 均通過。Development／Shipping 標準 SDK、刪除來源並搬移至 Unicode 路徑，各驗證 **65,536** 個獨立 Sprite／物件池像素、不變的 3D、穩定控制代碼及真正關閉；既有靜態 Shipping 動畫與實際 TwoD-OFF 拒絕也通過。[執行與整合歷史](../../Tools/Build/evidence/EditorWorkflow/ED-WF-08-MainGameIntegration-Linux-2026-11-14.md) 區分原始41項檢查成功、外部合入不同來源後的失敗，以及這次整合修復。交付前仍須通過確切修復提交 CI。完整主 Game 來源監看／重載及 ED-WF-07/08 仍未完成；流程 **5/9**、Editor **0/8**、TwoD **9/11** 及實體／乾淨主機驗收保持不變。
+整合後完整 Linux **549/549**、零失敗／跳過、**2280.01 秒**、**15 組本地關卡**、**16 個實際 GNU15 編譯命令**及 **10 項 Monolithic CPU** 均通過。Development／Shipping 標準 SDK、刪除來源並搬移至 Unicode 路徑，各驗證 **65,536** 個獨立 Sprite／物件池像素、不變的 3D、穩定控制代碼及真正關閉；既有靜態 Shipping 動畫與實際 TwoD-OFF 拒絕也通過。[執行與整合歷史](../../Tools/Build/evidence/EditorWorkflow/ED-WF-08-MainGameIntegration-Linux-2026-11-14.md) 區分原始41項檢查成功、外部合入不同來源後的失敗，以及這次整合修復。當時交付前仍須通過確切修復提交 CI。完整主 Game 來源監看／重載及 ED-WF-07/08 仍未完成；流程 **5/9**、Editor **0/8**、TwoD **9/11** 及實體／乾淨主機驗收保持不變。
 
 ## ✅ 設定式 Editor 主 Game 來源服務（2026-11-15）
 
 支援子任務 `nexora-whr.8.3.6` 將同一 World 的 `GameSpriteSession` 接入設定式 Editor Play。遊戲修改的來源／動畫／物件池值交由既有 Scene／Sprite 合成器繪製；已存檔的 SDK ScriptProject 與手動函式庫路徑取得受世代限制的父／來源 API。明確的擁有者分支／重新綁定參與封裝 World／Runtime 場景重載；候選修改保持私有，退役回呼在清理完畢前持有隔離的 World／資料。C／Zig 配置、編碼及模組圖保持不變。
 
-重點驗證通過32次成功 CPU 替換、160次注入失敗，以及實際唯讀 Editor 的 SDK 編譯／載入；五個完整來源／物件池遮罩共 **5,184 像素**、穩定物件池控制代碼、獨立比對不變的 3D 與製作檔案及原生關閉均通過。完整 Linux **550/550**、零失敗／跳過、**2289.26 秒**、全部 **14 組本地關卡**、**20 個實際 GNU15 命令**、完整 Shipping 及 TwoD-OFF 均通過。Monolithic 圖形 Editor／Player、**11 項 CPU** 及相同標準 SDK 原生 Editor 驗證也通過。交付前須通過中繼資料／文件關卡與不變的自身確切提交 CI；見[執行紀錄](../../Tools/Build/evidence/EditorWorkflow/ED-WF-08-EditorGameServices-Linux-2026-11-15.md)。這是原生初始世代驗收，並非32次原生 Zig 替換或素材監看／重新匯入／發布完成。ED-WF-07/08 仍未完成；流程 **5/9**、圖形 Editor **0/8**、TwoD **9/11** 及實體／乾淨主機驗收維持不變。
+重點驗證通過32次成功 CPU 替換、160次注入失敗，以及實際唯讀 Editor 的 SDK 編譯／載入；五個完整來源／物件池遮罩共 **5,184 像素**、穩定物件池控制代碼、獨立比對不變的 3D 與製作檔案及原生關閉均通過。完整 Linux **550/550**、零失敗／跳過、**2289.26 秒**、全部 **14 組本地關卡**、**20 個實際 GNU15 命令**、完整 Shipping 及 TwoD-OFF 均通過。Monolithic 圖形 Editor／Player、**11 項 CPU** 及相同標準 SDK 原生 Editor 驗證也通過。當時交付前須通過中繼資料／文件關卡與不變的自身確切提交 CI；見[執行紀錄](../../Tools/Build/evidence/EditorWorkflow/ED-WF-08-EditorGameServices-Linux-2026-11-15.md)。這是原生初始世代驗收，並非32次原生 Zig 替換或素材監看／重新匯入／發布完成。ED-WF-07/08 仍未完成；流程 **5/9**、圖形 Editor **0/8**、TwoD **9/11** 及實體／乾淨主機驗收維持不變。
 
-最後合併前審查發現 host 刪除只清除資料，遺留動畫／查詢狀態。新增失敗測試重現舊 overlap／sweep 快照；改經 bridge 清理後立即使快照失效、Lifecycle 保持輸出不變，重建後無命中，物件池控制代碼／值與合成仍有效。修正後重新執行完整550項／14關卡／GNU15驗證。原始16afa135雖通過41項檢查，仍先轉草稿保留；合併前須取得修正提交的新 CI 並核對已處理的審查討論。
+最後合併前審查發現 host 刪除只清除資料，遺留動畫／查詢狀態。新增失敗測試重現舊 overlap／sweep 快照；改經 bridge 清理後立即使快照失效、Lifecycle 保持輸出不變，重建後無命中，物件池控制代碼／值與合成仍有效。修正後重新執行完整550項／14關卡／GNU15驗證。原始16afa135雖通過41項檢查，仍先轉草稿保留；依當時政策，合併前須取得修正提交的新 CI 並核對已處理的審查討論。
 
 ## ✅ 配置式 Editor Sprite／Atlas 重新匯入（2026-11-15）
 
@@ -1317,7 +1317,7 @@ Editor **0/8**、TwoD **9/11** 與實體機／乾淨主機驗收維持不變。
 （**5,184** 像素）、未改變的3D／作者資料、穩定控制代碼／半幀時鐘、更新後的標準 SDK Build
 與保存重開。Development／Shipping SDK Player 各驗證刪除來源後 Unicode 搬移的 **65,536** 像素。
 [執行證據](../../Tools/Build/evidence/EditorWorkflow/ED-WF-08-EditorSourceReimport-Linux-2026-11-15.md)
-保留原始測試觀測失敗與最終來源的重跑關卡；交付前仍須通過同一提交的雲端 CI。主 Editor
+保留原始測試觀測失敗與最終來源的重跑關卡；當時交付前仍須通過同一提交的雲端 CI。主 Editor
 實際32 次 SDK Zig 替換仍保留於8.3.8；聯合 ED-WF-07/08、Workflow **5/9**、圖形 Editor **0/8**、
 TwoD **9/11** 及實體／乾淨主機關卡均不變。
 
@@ -1325,7 +1325,7 @@ Windows MSVC 揭露兩個測試檔中的四處隱式數值轉換。第一次修�
 於 2680.03 秒通過後，才發現 CLI 的同類警告。兩檔均保持原有判定條件；最終完整
 551 項、實際 GNU 15 編譯及重新建置的 Monolithic 11 項通過。全部引擎／原生實作
 與 17 個實作／建置／測試檔中的 15 個，維持 `8448806d` 的 14 項關卡基準。
-機器紀錄分開標示來源範圍；合併前仍須取得最終提交的新 CI。
+機器紀錄分開標示來源範圍；當時仍待最終提交的新 CI 結果。
 
 
 ## ✅ 設定式 Editor 原生 SDK 原始碼重載（2026-11-15）
@@ -1348,7 +1348,7 @@ Update，並透過正常 watcher／compiler 處理已儲存編輯。驗證獨立
 finalizer、過期結果與 Stop 取消。來源重新匯入維持獨立 **32 輪／70 次發布** 證據。
 Stop driver 順序失敗與早期基底結果分開保留；修正並整合 PR794 後已重跑完整 gate。
 詳見 [執行紀錄](../../Tools/Build/evidence/EditorWorkflow/ED-WF-08-EditorNativeReload-Linux-2026-11-15.md)。
-交付前仍須通過同一不可變 own-head CI 與來源／review guard。
+當時交付前仍須通過同一不可變 own-head CI 與來源／review guard。
 聯合 ED-WF-07/08、Workflow **5/9**、graphical Editor **0/8**、TwoD **9/11** 及實機／
 clean-host 驗收維持未完成／不變；獨立持有的 standalone reload 工作不受影響。
 
@@ -1361,7 +1361,7 @@ clean-host 驗收維持未完成／不變；獨立持有的 standalone reload �
 Modular 與 Monolithic 各完成33次 canonical SDK 真實替換、7次失敗拒絕，以及32回合／70次
 reimport 發布；Shipping Full 編輯資產／SDK 流程與實際 TwoD-OFF Editor／Player 拒絕均通過。
 完整 Development 執行與明確的原生重跑分別記錄，不宣稱單輪558項全綠。CI 保留原始原生證據，
-交付前須通過最終不可變提交的全部適用檢查。
+當時交付前須通過最終不可變提交的全部適用檢查。
 Workflow **5/9**、圖形化 Editor **0/8**、TwoD **9/11**、ED-WF-07／08 及實機／乾淨主機 gate
 維持不變／未完成，保留獨立 standalone 重載任務的既有 claim。
 詳見[執行證據](../../Tools/Build/evidence/EditorWorkflow/ED-WF-AtlasClip-Linux-2026-11-16.md)
@@ -1376,6 +1376,6 @@ Review followup 補強最大 Clip 閉包成本、無關損壞來源下的可用�
 [六項功能交付](Advanced_Sprite_Plan.md) 取代較早的 Sprite／遮罩／動畫、主 Tilemap 與剛體
 延後範圍。場景持久化、Inspector 與 C／Zig 實體／pool 服務已實作；聚焦 Linux 契約、軟體
 Vulkan 原生像素及 Shipping 建置通過。✅ 六項實作已有 Linux 驗收，包含完整 gate 失敗項目
-的成功重跑及 32 次原生 source 替換；依更新的手動建置規則，手動 CI 於
+的成功重跑及 32 次原生 source 替換；當時該版本的手動 CI 於
 [PR #841](https://github.com/jimlee1972/Nexora/pull/841) 追蹤。既有 ED-WF
 所有權、TwoD 9/11、Editor 0/8 與實體 M6／M7／HD2D 驗收不變。

@@ -26,4 +26,4 @@ UI nine-slice is separate from Sprite Sliced/Tiled. Scissor rectangles are separ
 masks. Sprite state transitions do not imply skeletal blending. Delivery validation remains pending
 until actual applicable checks pass; no unrelated milestone is promoted.
 
-[Linux acceptance and recovery receipts](../../Engine/TwoD/evidence/Advanced2D-Linux-2026-12-02/acceptance.md) cover all six implementations. The latest main requires explicitly requested manual Actions; compiled/native manual CI and source-specific acceptance are tracked in [PR #841](https://github.com/jimlee1972/Nexora/pull/841); no merge is permitted before applicable checks pass.
+[Linux acceptance and recovery receipts](../../Engine/TwoD/evidence/Advanced2D-Linux-2026-12-02/acceptance.md) cover all six implementations. [PR #841](https://github.com/jimlee1972/Nexora/pull/841) tracked the manual CI and acceptance evidence for that version. For later versions, record results against the tested commit SHA. Run compiled and native validation only through manually initiated Actions at the user’s request. Acceptance requires the applicable checks to pass.

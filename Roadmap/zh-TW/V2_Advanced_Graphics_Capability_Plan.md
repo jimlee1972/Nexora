@@ -31,7 +31,7 @@ caller斷言失敗使用；新來源原生驗收仍待完成。原始輸入／�
 
 Source85fa 手動 Build47254790752 有必要的 Windows mimalloc worker 失敗：
 313項＝304通過＋8跳過＋1失敗。舊 driver 未保留實際退出碼／輸出，原因維持未判定；
-PR858 保持草稿。已實作有大小上限的測試專用失敗紀錄與獨立控制，11項本機純測試通過；
+PR858 當時仍為草稿。已實作有大小上限的測試專用失敗紀錄與獨立控制，11項本機純測試通過；
 雲端實際程序驗收已於下列來源888159ca通過；最終整合來源完整CI仍待完成。
 [原始失敗與診斷範圍](../../Tools/Production/distributed-cook-acceptance.md#preserved-windows-failure-and-diagnostic-retention-2026-12-04)。
 先前 source3ab3 成功僅適用該來源；原始失敗與所有完整父項仍未結案。
@@ -80,7 +80,7 @@ ASan／TSan 與三平台 mimalloc 完整清單通過。[精確對應來源紀錄
 保留兩個初次零工作即被佇列取消的唯讀查驗，以及依序第2次執行成功的紀錄。
 
 最終 base 檢查發現其他認領者 PR859／860 已交付新 main52713653；source3ab3 未被合併。
-最新 main 整合須通過自身當前來源的完整手動CI／附件查驗後才能交付 PR858。原始失敗／其他
+當時的新整合版本須通過自身的完整手動 CI 與附件查驗後才能交付 PR858。原始失敗／其他
 認領、畫面／原生OS2x／實體／乾淨主機及完整 ED-WF 父項維持未驗收；流程6/9、Editor0/8、
 TwoD9/11 不變。
 
@@ -99,7 +99,7 @@ Editor301/301、Windows525＝524通過／字型跳過、macOS494＝493通過／�
 共2/2通過、零跳過，原生案例34.35秒。唯讀 audit47239677960 通過55項檢查，實際核對
 原始17,348位元組附件／兩份JSON雜湊：真實擁有的 Zig／source1完整祖先、不先按F5、
 native-close約131.56毫秒後以0退出、admission／製作資料不變且程序範圍乾淨。最終來源
-完整CI與PR858交付仍待完成；專案切換及完整父項維持未驗收。原有SDK33 Stop後再關閉
+完整 CI 與 PR858 交付當時尚未完成。專案切換及完整父項維持未驗收。原有SDK33 Stop後再關閉
 標準不變。
 詳見[範圍紀錄](../../Tools/Build/evidence/EditorWorkflow/Native-Compiler-Close-2026-12-04.md)。
 
@@ -109,7 +109,7 @@ native-close約131.56毫秒後以0退出、admission／製作資料不變且程�
 相同已驗證樹合併為dc80。完整清單為 Linux614＝613通過／字型跳過、Editor301/301、
 Windows525＝524通過／字型跳過、macOS494＝493通過／字型跳過；十／十一個 Linux
 程序範圍都乾淨。四個 cloud profile 共88項／零跳過、ASan／TSan 與三平台 mimalloc 通過。
-僅驗收這些對應來源範圍；PR853 新 reader 整合仍待自身當前來源 CI／附件核對與交付。
+僅驗收這些對應來源範圍；PR853 的新 reader 整合當時尚待自身來源的 CI、附件核對與交付。
 原始09febe／c1失敗、7e附件觀察、其他認領、原生2x／畫面／實體與完整 ED-WF 父項維持
 各自範圍。詳見[依序證據](../../Tools/Build/evidence/EditorWorkflow/ED-WF-05-08-09-Hosted-2026-12-03.md)。
 
@@ -118,7 +118,7 @@ log audit47183756548 核對 Linux613（612通過／字型跳過）、Editor301/3
 乾淨程序範圍；Windows524（523通過／字型跳過）包含原有 ray 案例與每個新探針30列
 實際輸入相符。macOS493、四個 cloud profile 共86項／零跳過、ASan／TSan 與三平台
 mimalloc 都通過。以上只適用 mainf91c 上的2ab2；後續 mainbd69 合入 PR855／857 的
-Runtime 導航與88項 cloud recipe，整合後來源仍須重新通過手動 CI 才可合併。根因、
+Runtime 導航與88項 cloud recipe，整合後來源當時仍須重新通過手動 CI 才能驗收。根因、
 圖片／原生2x／實體／完整 ED-WF 父項與里程碑計數維持未完成／不變。
 詳見[來源綁定證據](../../Tools/Build/evidence/Renderer-Ray-Input-Readback-2026-12-03.md)。
 
@@ -1222,7 +1222,7 @@ Sampler Feedback 父版本上的本機整合驗證通過 Development220/220、�
 
 拆開 Sampler 父版本後，以 PR633 為基礎的獨立來源通過 Development219/219、零略過／失敗（154.39秒）、Shipping Minimal／Monolithic／LTO，以及 Xvfb Khronos 物件／同步17/17（18.24秒）、37次確認載入，零 Validation Error／VUID／SYNC-HAZARD。非 Windows Preview Configure 拒絕及雙語文件檢查亦通過；原生 Preview 執行仍待 Windows CI。
 
-前一版本2f7d89c7 的兩輪 Windows Preview Job117400353506／117402090855 均通過1/1（2.09／0.29秒），實際載入 app-local WARP SM6.10、65536 Shared Bytes、F32 Matvec 支援，九組 Kernel 輸出／Canary／生命週期通過。後續補齊 Caller 未填最低版本時的一般產物准入：實際6.9以上 DXIL 仍須符合裝置上限，實際6.10仍要求明確許可／私有 Runtime；新增一般入口未啟用拒絕／啟用 PSO 建立且不 Submit 的原生測試。本機 Development 再通過219/219（122.37秒），真實 SDK 准入 Helper 及 Windows 條件語法亦通過。清理機制僅納入本次三個確切分支、Owner／同 Repository Actor 的過期進行中 SHA，保留最新 Head 的兩種 Event；取消安全測試25/25、文件／Workflow16/16 通過。合併前仍要求最終後續版本 Windows CI。
+前一版本2f7d89c7 的兩輪 Windows Preview Job117400353506／117402090855 均通過1/1（2.09／0.29秒），實際載入 app-local WARP SM6.10、65536 Shared Bytes、F32 Matvec 支援，九組 Kernel 輸出／Canary／生命週期通過。後續補齊 Caller 未填最低版本時的一般產物准入：實際6.9以上 DXIL 仍須符合裝置上限，實際6.10仍要求明確許可／私有 Runtime；新增一般入口未啟用拒絕／啟用 PSO 建立且不 Submit 的原生測試。本機 Development 再通過219/219（122.37秒），真實 SDK 准入 Helper 及 Windows 條件語法亦通過。清理機制僅納入本次三個確切分支、Owner／同 Repository Actor 的過期進行中 SHA，保留最新 Head 的兩種 Event；取消安全測試25/25、文件／Workflow16/16 通過。當時仍要求最終後續版本的 Windows CI。
 
 ## 託管現代運算驗收（PR635）
 
@@ -1362,7 +1362,7 @@ VRS2 witness 與現代配方。此 feedback 分支整合已驗收實作，保留
 variant 判斷。Preview 工作改為七項測試，包含兩種 feedback barrier 模式及
 Node／Feedback／Node。最終整合本機與託管驗證仍須通過；實體效能與完整 V2-GFX gate 維持開放。
 
-整合後最終本機 gate 通過 Development223/223，零失敗／跳過（130.05s）、Shipping Minimal／Monolithic／LTO，以及 Khronos 物件／同步19/19（10.18s），確認41次 layer 插入，零 Validation Error／VUID／SYNC-HAZARD。真正 feedback SDK helper 與 Windows 條件 preview 測試語法以警告即錯誤通過；文件／workflow16/16、清理安全測試27/27 通過。合併前仍須通過託管 Windows runtime 就緒狀態及全部最終版本 CI。
+整合後最終本機 gate 通過 Development223/223，零失敗／跳過（130.05s）、Shipping Minimal／Monolithic／LTO，以及 Khronos 物件／同步19/19（10.18s），確認41次 layer 插入，零 Validation Error／VUID／SYNC-HAZARD。真正 feedback SDK helper 與 Windows 條件 preview 測試語法以警告即錯誤通過；文件／workflow16/16、清理安全測試27/27 通過。當時仍須通過託管 Windows runtime 就緒狀態及全部最終版本 CI 才能驗收。
 
 現代運算的較低 profile 等效路徑施工中：明確的 LongVectorReference、LinearAlgebraReference、GroupSharedReference 以基準 Slang DXIL6.0／SPIR-V／Metal 保留已驗收固定配方的 buffer ABI。沿用明確 preferred／fallback 選擇；不宣稱這些變體執行 SM6.9／6.10。驗收前仍須原生結果對照、生命週期／同步與完整平台驗證。
 
@@ -1386,7 +1386,7 @@ SPIR-V、Metal 編譯配方與可攜語法檢查通過。先前磁碟滿載的�
 
 最終版本 preview 工作117482265049 在建置後複製 Agility SDK 目錄時遭 Permission denied，尚未進入 CTest。Modern／SER／VRS 測試程式原先共用 preview-runtime 目的目錄，且各自執行複製。現在每個預覽程式使用獨立部署目錄（modern、SER、VRS image、feedback）；既有相對 target 的 DLL 複製與 CTest 工作目錄讓 ./Agility/ 查找保持私有。此修正消除共用目的目錄的並行寫入，不放寬原生測試。除已觀察到的複製失敗外，不推定 Windows 拒絕存取的確切原因。部署修正仍須通過本機與完整託管驗證。
 
-部署隔離修正通過完整 Development224/224，零失敗／跳過（123.20s）、Shipping Minimal／Monolithic／LTO、雙語文件／workflow16/16 與清理安全測試29/29。合併前仍須通過原生 Windows 編譯／部署與七項 preview 測試，以及兩套完整最終版本 workflow。
+部署隔離修正通過完整 Development224/224，零失敗／跳過（123.20s）、Shipping Minimal／Monolithic／LTO、雙語文件／workflow16/16 與清理安全測試29/29。當時驗收仍須通過原生 Windows 編譯／部署與七項 preview 測試，以及兩套完整最終版本 workflow。
 
 > **✅ 原生 Compute Skinning 雲端參考實作已驗收（2026-12-04）：** 選配 GpuSkinning 消費實際
 > CharacterPoseRuntime affine palette／四權重網格，將 inverse-transpose 法線打包到共用固定 ABI，

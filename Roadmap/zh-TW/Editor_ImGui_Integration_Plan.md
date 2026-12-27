@@ -118,7 +118,7 @@ CRLF 及最後一行無 LF 仍相容。實體顯示器／Windows recovery 驗收
 ## 2. 固定架構決策
 
 以下決策在 ED-M0 期間視為已定案。若施工需要更改，必須先更新 ADR-0001（或新增 superseding ADR）、
-本文件的雙語版本，以及受影響的 contract README，再合併程式碼。
+本文件的雙語版本，以及受影響的 contract README，再交付程式碼。
 
 | 主題 | 決策 | 理由／後果 |
 | --- | --- | --- |
@@ -319,7 +319,7 @@ commit，實體轉換由 25 組 press／release 降為一組。獨立 focus-clea
 歷史 bc4 來源結果（早於 detectable-repeat 邊界修正）：
 <!-- combined-font-input-plan:start -->
 ✅ 獨立 X11 長按鍵修正與字型／輸入整合 Linux 驗證 **368/368 通過、無失敗／跳過，1639.24 秒**，source hash 均未變。
-歷史 366 與中斷的舊 368 紀錄分開保留；最終 head CI 另為合併 gate；目標主機 runtime／實體驗收仍 open（Editor 0/8）。
+歷史 366 與中斷的舊 368 紀錄分開保留；受測提交的手動 CI 與目標主機 runtime／實體驗收分開，後者仍未完成（Editor 0/8）。
 <!-- combined-font-input-plan:end -->
 
 <!-- detectable-input-plan:start -->
@@ -490,7 +490,7 @@ Queue admission 不代表實體畫面已完成顯示。既有期限、source／h
 RSS／生命週期斷言皆保留；失敗保留 input／stream／RGB。
 Marker 觀測排除 hidden／sizing frame，原生點擊前重新核對處理後的位置，只點一次。
 Rebase 保留原本 consent、Escape、Ctrl+Y 與 history 路徑。
-整合後 Linux 完整 gate 為 365/365 通過且無跳過；確切結果與先前失敗嘗試記錄於上述證據。Fresh-head CI 與 PR 合併仍是獨立必要關卡。
+整合後 Linux 完整 gate 為 365/365 通過且無跳過；確切結果與先前失敗嘗試記錄於上述證據。該提交的手動驗證與交付分開記錄。
 
 ✅ Target-host 證據工具現透過 `Tools/Editor/EditorTargetEvidence.py` 提供完整 Linux／Windows
 操作者 checklist（[使用方式](../../Tools/Editor/README.md)）。紀錄包含確切 argv、binary hash、

@@ -90,18 +90,21 @@ bd close <id>            # Complete work
 
 - Inspect the final diff and validation results before committing.
 - Use an English conventional commit message.
-- Report the branch, commit, validation results and pending checks.
+- Deliver by direct push. Do not create, wait for or automatically merge a pull request.
+- Verify the remote branch after pushing. Report the branch, commit SHA, validation results
+  and pending checks. References to past pull requests in evidence describe those runs only.
 
 See [CLAUDE.md](CLAUDE.md) for architecture and milestone guidance.
 
 ## Standing project authorization
 
-The user granted the following ongoing authorization on 2026-10-14 for
-`jimlee1972/Nexora`. Apply it to subsequent tasks in this project unless the user revokes
-or narrows it; do not ask the user to repeat authorization for actions within this scope.
+These instructions apply to `jimlee1972/Nexora` until the user changes them.
+Direct delivery supersedes the earlier pull request and auto-merge instructions.
 
-- After the applicable local validation passes, automatically commit the requested changes,
-  and push a feature branch to this repository. Start from the latest remote main.
+- Start from the latest `origin/main`. After applicable static checks pass, commit the requested
+  changes and push directly to `main` unless the user specifies a different branch.
+  If the remote advances, fetch and reconcile the changes, then repeat the affected checks.
+  Never force-push or overwrite someone else's work.
 - Never bypass required checks or branch protection. Release and publication still require
   successful manual full validation of the exact source.
 - Synchronize Beads to this repository's existing remote and `refs/dolt/data`. The user

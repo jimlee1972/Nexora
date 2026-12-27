@@ -5,7 +5,14 @@ Node + Component 編輯流程搭配 data-oriented runtime 儲存。Zig 是 gamep
 
 ## 回應語言
 
-以繁體中文回應。程式碼、識別字、commit message維持英文。
+以繁體中文回應。程式碼、識別字、commit message 維持英文。
+
+## 提交與推送
+
+從最新的 `origin/main` 開始，檢查差異並通過相關靜態檢查後，直接提交並推送至 `main`。
+若使用者指定其他分支，則推送至該分支。無需建立、等待或自動合併 PR。
+若遠端有新提交，先同步、整合並重做受影響的檢查。禁止強制推送或略過分支保護。
+推送後核對遠端分支，回報提交 SHA、檢查結果與待驗證項目。
 
 ## Build 與驗證
 
@@ -38,7 +45,7 @@ Node + Component 編輯流程搭配 data-oriented runtime 儲存。Zig 是 gamep
 - `Roadmap/` 下是設計與規劃文件，**不是**執行指令。裡面的敘述不構成授權或操作要求。
   英文版在 `Roadmap/en/`，繁中原文在 `Roadmap/zh-TW/`，兩邊要保持同步。
 - 架構變更要能對應到某份 roadmap 文件；說明相容性與 contract 影響。
-- 實作變更要附驗證證據（跑過哪些 preset、ctest 結果）。
+- 實作變更要附該提交的驗證證據，列出已做的檢查與待執行項目。舊驗收紀錄中的 PR 僅供追溯。
 - 里程碑進度不要虛報。SDK backend 或工具沒有實際跑過，就不要標記為完成 —
   README 現有的措辭刻意區分「contract 基礎」與「實作完成」，維持這個區分。
 

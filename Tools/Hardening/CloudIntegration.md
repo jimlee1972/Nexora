@@ -136,8 +136,8 @@ cannot produce a passing summary. Client covers CPU character animation, real te
 Shared DDC/workers/Slang, signed LiveOps, NavMesh, native transport/remote diagnostics and a short
 actual integration smoke. Headless requires renderer-free closure and the applicable AI/network
 cases. The client jobs additionally build Runtime with both optional modules OFF and inspect target
-stripping while Runtime remains present. Ordinary Build and target-platform checks remain separate
-requirements where applicable before any merge.
+stripping while Runtime remains present. Manual Full Validation and applicable target-platform
+checks remain separate requirements for acceptance of the tested commit.
 
 The selected smoke case still runs only three requested seconds plus the two-second observation
 margin, and every summary explicitly sets continuous_24h/full_v2 acceptance false. The separate

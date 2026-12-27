@@ -35,7 +35,7 @@ remain unchanged. [Evidence and limits](../../Tools/Production/distributed-cook-
 
 Source85fa manual Build47254790752 has a mandatory Windows mimalloc worker failure:
 313=304 passed+8 skipped+1 failed. Actual exit/streams were not retained by the old driver;
-cause remains unclassified. PR858 stays draft. Bounded test-only failure retention/control is
+cause remains unclassified. PR858 was a draft at that point. Bounded test-only failure retention/control is
 implemented with11 local pure guards; hosted process acceptance passes at source888159ca below.
 Final integrated-source full CI remains pending. [Preserved failure and diagnostic scope](../../Tools/Production/distributed-cook-acceptance.md#preserved-windows-failure-and-diagnostic-retention-2026-12-04).
 Earlier source3ab3 success stays source-specific; original failures and all broader gates stay open.
@@ -89,7 +89,7 @@ ASan/TSan and all three mimalloc registries pass. [Exact source-bound evidence](
 retains two initially cancelled zero-job read-only attempts and their sequential attempt2 recovery.
 
 The final base guard found new main52713653 from other-owner PR859/860; source3ab3 was not
-merged. Latest-main integration requires its own current-source full manual CI/archive audits
+merged. At that point, the new integration required its own full manual CI and archive audits
 before PR858 delivery. Original failures/other claims, image/nativeOS2x/physical/clean-host and
 complete ED-WF parents remain unaccepted; workflow6/9, Editor0/8 and TwoD9/11 are unchanged.
 
@@ -108,7 +108,7 @@ full-parent gates remain open. See [ordered evidence](../../Tools/Build/evidence
 run47238333063 passes2/2, zero skips; native case34.35s. Read-only audit47239677960 passes55
 guards and verifies the original17,348-byte archive/two JSON hashes: actual owned Zig/source1
 ancestry, no F5, native-close exit0 after approximately131.56ms, unchanged admission/authored data and clean scope.
-Final-source full CI and PR858 delivery remain pending; project-switch and broader parent gates
+Full CI for the final commit and PR858 delivery were pending at that point. Project-switch and broader parent gates
 remain unaccepted. The original SDK33 Stop-then-close oracle is unchanged. See
 [the scoped record](../../Tools/Build/evidence/EditorWorkflow/Native-Compiler-Close-2026-12-04.md).
 
@@ -118,8 +118,8 @@ remain unaccepted. The original SDK33 Stop-then-close oracle is unchanged. See
 merged asdc80 with an identical qualified tree. Linux614=613 passed/font skip, Editor301/301,
 Windows525=524 passed/font skip and macOS494=493 passed/font skip are complete; ten/eleven
 Linux process scopes are clean. Four cloud profiles88/zero skips, ASan/TSan and three mimalloc
-jobs pass. Only these source-bound scopes are accepted; PR853's new reader integration still
-needs its own current-source CI/artifact audits and delivery. Original09febe/c1 failures, original7e
+jobs pass. Only these source-bound scopes are accepted; the new reader integration in PR853 still
+needed its own CI, artifact audits and delivery at that point. Original09febe/c1 failures, original7e
 archive observations, other owners, native2x/images/physical and full ED-WF parents retain their
 stated scope. See [ordered evidence](../../Tools/Build/evidence/EditorWorkflow/ED-WF-05-08-09-Hosted-2026-12-03.md).
 
@@ -128,8 +128,8 @@ log audit47183756548 verifies Linux613 (612 passed/font skip), Editor301/301 and
 process scopes; Windows524 (523 passed/font skip) includes both original ray cases and30 actual
 matching input rows per new probe. macOS493, all four cloud profiles86/zero skips, ASan/TSan and
 three mimalloc jobs pass. These results apply to2ab2 at mainf91c. Later mainbd69 integrates
-PR855/857 Runtime navigation and an88-case cloud recipe; the combined source still needs fresh
-manual CI before merge. Root cause, images/native2x/physical/full ED-WF parents and milestone
+PR855/857 Runtime navigation and an88-case cloud recipe; the combined source still needed fresh
+manual CI for acceptance at that point. Root cause, images/native2x/physical/full ED-WF parents and milestone
 counts stay open/unchanged. See [source-bound evidence](../../Tools/Build/evidence/Renderer-Ray-Input-Readback-2026-12-03.md).
 
 ✅ Read-only collection verifies the original failed source09febe Windows ray oracle and the
@@ -1337,7 +1337,7 @@ Local integrated verification on the sampler-feedback parent passes Development2
 
 After separating the sampler parent, the standalone PR633-based source passes Development219/219,zero skips/failures (154.39s), Shipping Minimal/Monolithic/LTO, and Xvfb Khronos object/synchronization17/17 (18.24s),37 confirmed layer insertions and zero Validation Error/VUID/SYNC-HAZARD markers. Non-Windows preview configure rejection and paired documentation checks pass. Native preview execution still requires Windows CI.
 
-Prior head2f7d89c7 has both native Windows preview jobs117400353506/117402090855 passing1/1 (2.09/0.29s), actually loading app-local WARP SM6.10 with65536 shared bytes and F32 matvec support; all nine kernel outputs/canaries/lifetimes pass. A follow-up closes generic artifact admission when caller minimum is omitted: actual6.9+ DXIL must satisfy the device limit, and actual6.10 requires explicit permission/private runtime. The test adds generic unopted rejection/opted PSO creation without submission. Local Development219/219 passes again (122.37s); actual SDK admission helper and Windows-conditional test syntax pass. Guarded cleanup includes only three exact current graphics-session branches, owner/same-repository actors and obsolete live SHAs, preserving both latest-head events;25/25 cancellation-safety tests and16/16 documentation/workflow tests pass. Final follow-up Windows CI is required before merge.
+Prior head2f7d89c7 has both native Windows preview jobs117400353506/117402090855 passing1/1 (2.09/0.29s), actually loading app-local WARP SM6.10 with65536 shared bytes and F32 matvec support; all nine kernel outputs/canaries/lifetimes pass. A follow-up closes generic artifact admission when caller minimum is omitted: actual6.9+ DXIL must satisfy the device limit, and actual6.10 requires explicit permission/private runtime. The test adds generic unopted rejection/opted PSO creation without submission. Local Development219/219 passes again (122.37s); actual SDK admission helper and Windows-conditional test syntax pass. Guarded cleanup includes only three exact current graphics-session branches, owner/same-repository actors and obsolete live SHAs, preserving both latest-head events;25/25 cancellation-safety tests and16/16 documentation/workflow tests pass. Windows CI for the final follow-up was required at that point.
 
 ## Hosted modern compute acceptance (PR635)
 
@@ -1490,7 +1490,7 @@ without changing its feature enums or bounded modern-variant checks. The preview
 all seven cases including both feedback barrier modes and Node/Feedback/Node. Final integrated
 local and hosted validation remains required. Physical performance and full V2-GFX gates stay open.
 
-The integrated final local gate passes Development223/223,zero failures/skips (130.05s), Shipping Minimal/Monolithic/LTO, and Khronos object/synchronization19/19 (10.18s),41 confirmed layer insertions with zero Validation Error/VUID/SYNC-HAZARD markers. Actual feedback SDK helper and Windows-conditional preview test syntax pass with warnings-as-errors; documentation/workflow16/16 and guarded cleanup27/27 pass. Hosted Windows runtime readiness and all final-head CI checks remain required before merge.
+The integrated final local gate passes Development223/223,zero failures/skips (130.05s), Shipping Minimal/Monolithic/LTO, and Khronos object/synchronization19/19 (10.18s),41 confirmed layer insertions with zero Validation Error/VUID/SYNC-HAZARD markers. Actual feedback SDK helper and Windows-conditional preview test syntax pass with warnings-as-errors; documentation/workflow16/16 and guarded cleanup27/27 pass. At that point, hosted Windows runtime readiness and all final-head CI checks were still required for acceptance.
 
 Modern compute lower-profile equivalents are under construction: explicit LongVectorReference, LinearAlgebraReference and GroupSharedReference variants preserve the accepted fixed-recipe buffer ABI on baseline Slang DXIL6.0/SPIR-V/Metal. The existing preferred/fallback policy remains explicit; these variants do not claim SM6.9/6.10 execution. Native parity, lifetime/synchronization and full platform validation are required before acceptance.
 
@@ -1517,7 +1517,7 @@ The integrated portable-equivalent candidate passes full native Slang/Zig Develo
 
 Final-head preview job117482265049 failed during the Agility SDK post-build directory copy with Permission denied, before CTest. Modern/SER/VRS test executables shared one preview-runtime destination and independent post-build copies. Each preview executable now owns a distinct deployment directory (modern, SER, VRS image and feedback); existing target-relative DLL copies and CTest working directories keep ./Agility/ lookup private. This removes concurrent writes to the shared destination without weakening native fixtures. The exact cause of the Windows access denial is not inferred beyond the observed copy failure. Local/full hosted validation of the deployment correction remains required.
 
-The deployment-isolation correction passes full Development224/224,zero failures/skips (123.20s), Shipping Minimal/Monolithic/LTO, paired documentation/workflow16/16 and guarded cleanup29/29. Native Windows compilation/deployment and all seven preview cases, followed by both complete final-head event workflows, remain mandatory before merge.
+The deployment-isolation correction passes full Development224/224,zero failures/skips (123.20s), Shipping Minimal/Monolithic/LTO, paired documentation/workflow16/16 and guarded cleanup29/29. Native Windows compilation/deployment and all seven preview cases, followed by both complete final-head event workflows, were mandatory for acceptance at that point.
 
 > **✅ Native compute skinning cloud reference accepted (2026-12-04):** Optional GpuSkinning
 > consumes actual CharacterPoseRuntime affine palettes/four-influence meshes, packs inverse-transpose

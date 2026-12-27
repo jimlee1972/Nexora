@@ -2533,7 +2533,7 @@ cannot open a scene. Refresh and view choices remain available in read-only work
 
 Widget and actual native Project observations are recorded in the
 [scoped Linux evidence](../../Tools/Build/evidence/EditorWorkflow/Project-Toolbar-Linux.md);
-the final Linux gate passes 562/562; final-head review and merge guards still apply.
+the final Linux gate passed 562/562 for that revision. Review later changes against their own source.
 
 ## Compact Content browser
 

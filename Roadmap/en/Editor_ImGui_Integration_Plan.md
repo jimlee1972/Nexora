@@ -138,7 +138,7 @@ All of the following must be true at the same commit:
 
 These decisions are closed for ED-M0. An implementation may change one only by updating
 ADR-0001 (or adding a superseding ADR), this document in both languages, and the affected contract
-README before code is merged.
+README before delivering the code.
 
 | Topic | Decision | Reason / consequence |
 | --- | --- | --- |
@@ -354,7 +354,7 @@ Historical bc4 source result (before the detectable-repeat boundary correction):
 <!-- combined-font-input-plan:start -->
 ✅ Independent X11 held-key repair and combined font/input validation pass **368/368, zero failures/skips, 1639.24 s**;
 source hashes remain unchanged. Historical 366 and interrupted old 368 records stay separate;
-Exact-head CI is a separate merge gate; target-host runtime/physical acceptance stays open (Editor milestone 0/8).
+manual CI for the tested commit is separate from target-host runtime/physical acceptance, which stays open (Editor milestone 0/8).
 <!-- combined-font-input-plan:end -->
 
 <!-- detectable-input-plan:start -->
@@ -544,7 +544,7 @@ read-only and RSS/lifecycle assertions remain required, and failed inputs/stream
 Marker observations exclude hidden/sizing frames, and named positions are rechecked after pointer
 processing before one click. Rebase preserves original consent, Escape and Ctrl+Y/history paths.
 The integrated complete Linux gate passes 365/365 with zero skips; exact results and retained
-failed attempts are recorded in the evidence above. Fresh-head CI and PR merge remain separate gates.
+failed attempts are recorded in the evidence above. Manual validation and delivery of the exact commit are tracked separately.
 
 ✅ Target-host evidence tooling now provides a complete Linux/Windows operator checklist through
 `Tools/Editor/EditorTargetEvidence.py` ([usage](../../Tools/Editor/README.md)). It retains exact

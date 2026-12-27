@@ -342,7 +342,7 @@ without changing its feature enums or bounded modern-variant checks. The preview
 all seven cases including both feedback barrier modes and Node/Feedback/Node. Final integrated
 local and hosted validation remains required. Physical performance and full V2-GFX gates stay open.
 
-The integrated final local gate passes Development223/223,zero failures/skips (130.05s), Shipping Minimal/Monolithic/LTO, and Khronos object/synchronization19/19 (10.18s),41 confirmed layer insertions with zero Validation Error/VUID/SYNC-HAZARD markers. Actual feedback SDK helper and Windows-conditional preview test syntax pass with warnings-as-errors; documentation/workflow16/16 and guarded cleanup27/27 pass. Hosted Windows runtime readiness and all final-head CI checks remain required before merge.
+The integrated final local gate passes Development223/223,zero failures/skips (130.05s), Shipping Minimal/Monolithic/LTO, and Khronos object/synchronization19/19 (10.18s),41 confirmed layer insertions with zero Validation Error/VUID/SYNC-HAZARD markers. Actual feedback SDK helper and Windows-conditional preview test syntax pass with warnings-as-errors; documentation/workflow16/16 and guarded cleanup27/27 pass. At that point, hosted Windows runtime readiness and all final-head CI checks were still required for acceptance.
 
 > **✅ Owned deferred native command submission — selected cloud reference accepted:**
 > Explicit default-off RHI admission transfers up to64 command lists into fixed completion-owned

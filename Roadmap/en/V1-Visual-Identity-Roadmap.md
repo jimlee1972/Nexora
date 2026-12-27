@@ -67,7 +67,7 @@ performance and tour delivery remain in progress; VIS stays 5/7.
 
 ✅ Distant animated waterfalls widen their six shared ribbons and reveal the left stream through the background arch. The left site and supporting cliff move from (-17,-19) to (-11,-24) in XZ, with height 6.2→5.5; the right site keeps its position and height. Half-width 0.05→0.075 and spacing 0.17→0.25 preserve gaps and the downward ripple clock. Full Linux configure/build and 106/106 tests pass (136.14 s, core/sync validation). Frozen Shipping native acceptance, exact wind/reflection/occlusion restoration and a real 100-second animated tour pass (101.31 s wall time). Freeze `3dff93d9ba517e6d5e3787037c52f9227b8aaf81`; evidence: `Apps/Showcase/evidence/VIS-Waterfall-Framing-Linux-2026-10-07/`. Reference parity and physical target acceptance remain open (VIS 5/7).
 
-✅ The fixed contact kernel uses guarded taps and one induction update to avoid native FXC X3511. All six Vulkan native fixture images remain byte-identical to the preceding implementation. The combined runtime preserves the landmark-cypress framing, 32–64 unit distance fade and accepted Animation integration. Full Linux configure/build and 106/106 tests pass (137.36 s, core/sync validation); Full Monolithic Shipping configure/build passes. Frozen Showcase Shipping native acceptance, exact wind/reflection/occlusion restoration and a real 100-second animated tour pass (101.15 s wall time). Freeze `5d566aa94aa708b1329d807c9ffaa53575b7807e`; evidence: `Apps/Showcase/evidence/VIS-Screen-Space-Occlusion-Linux-2026-10-07/loop-guards/`. Windows CI must pass before merge. Reference parity and physical target acceptance remain open (VIS 5/7).
+✅ The fixed contact kernel uses guarded taps and one induction update to avoid native FXC X3511. All six Vulkan native fixture images remain byte-identical to the preceding implementation. The combined runtime preserves the landmark-cypress framing, 32–64 unit distance fade and accepted Animation integration. Full Linux configure/build and 106/106 tests pass (137.36 s, core/sync validation); Full Monolithic Shipping configure/build passes. Frozen Showcase Shipping native acceptance, exact wind/reflection/occlusion restoration and a real 100-second animated tour pass (101.15 s wall time). Freeze `5d566aa94aa708b1329d807c9ffaa53575b7807e`; evidence: `Apps/Showcase/evidence/VIS-Screen-Space-Occlusion-Linux-2026-10-07/loop-guards/`. At that point, acceptance required Windows CI. Reference parity and physical target acceptance remain open (VIS 5/7).
 
 ✅ Screen-space contact occlusion fades between 32 and 64 world units, preserving the distant sky as RGBA16F geometry distance loses contact precision. Native fixtures verify distant geometry remains identical when enabling occlusion, alongside contact darkening, planar stability, HDR preservation and exact restoration. The combined frozen runtime includes the landmark-cypress framing. Full Linux configure/build and 104/104 tests pass (133.38 s, core/sync validation). Shipping native acceptance, exact wind/reflection/occlusion restoration and a real 100-second animated tour pass (100.98 s wall time). Freeze `c8fd0ebc6b9fac467a7fa812bdc353c2c0e33a58`; evidence: `Apps/Showcase/evidence/VIS-Screen-Space-Occlusion-Linux-2026-10-07/distance-fade/`. Windows CI remains pending. Reference parity and physical target acceptance remain open (VIS 5/7).
 
@@ -570,8 +570,8 @@ the simpler shapes; emissive rune rails, crystal hover/rotation and orbiting spl
 
 The shared HDR compositor now supports bounded depth-aware focus before bloom/ACES, preserving
 sharp post-composite UI. Native tests require visible focus/bloom differences, exact restoration
-and deterministic animation pause/replay. Shipping and exact-head DX12/Vulkan/Metal CI remain
-required before merging. This is implementation progress, not concept-image parity acceptance.
+and deterministic animation pause/replay. Acceptance requires Shipping and manual DX12/Vulkan/Metal
+validation on the same commit. This is implementation progress, not concept-image parity acceptance.
 The procedural art is not identical to the reference; crystal refraction and richer
 asset detail remain unresolved. Keep VIS-M3/M6 open and progress at 5/7 until reference art and
 target hardware/budget acceptance are supported by matching-version evidence.
@@ -601,7 +601,7 @@ vessels, foliage, pennants and sky. Shared Slang clipping removes receiver top/u
 inside two water regions; source-space wind, light and shadows remain coherent. V toggles the
 reflection and Basic retains the cheaper environment-only water path. Four additional native
 PBR fixtures check floor occlusion, source-driven movement and exact restoration (49 total).
-Full release and cross-platform evidence must precede merge. Crystal refraction, shoreline
+Acceptance requires full release and cross-platform evidence. Crystal refraction, shoreline
 refinement and concept-image parity remain open; this does not accept VIS-M3 or VIS-M6.
 
 
@@ -610,8 +610,8 @@ refinement and concept-image parity remain open; this does not accept VIS-M3 or 
 The crystal and floating splinters use tinted linear HDR surface blending, depth-testing against
 opaque geometry and retaining nearest-layer camera distance for focus. U switches transparency
 for native comparisons. Six extra PBR fixtures check opaque/half/zero coverage, restoration,
-focus and colored transmission (55 total). Full Shipping and cross-platform gates must pass
-before merge. Refraction and final visual fidelity remain open; VIS acceptance remains 5/7.
+focus and colored transmission (55 total). Acceptance requires full Shipping and cross-platform
+validation. Refraction and final visual fidelity remain open; VIS acceptance remains 5/7.
 
 
 ### Sky and surface projection iteration

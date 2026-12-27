@@ -45,7 +45,8 @@ leave the callback null and capability unset. Old 2D-only host sizes must still 
 Required gates include C11/C++/real Zig layout and size guards, short original/2D host buffers,
 descriptor/error preservation, 32 input lifecycles with arithmetic/reset/user/focus boundaries,
 and an actual C-ABI module controlling native Game pixels from captured pointer/wheel input.
-Complete Linux Development/Shipping and all final-head hosted CI gate merge.
+For acceptance, record complete Linux Development/Shipping and manual hosted CI results
+for the tested commit SHA.
 
 This is bounded native-client motion. Cursor locking, raw/unbounded relative input, application
 camera sensitivity/inversion, physical devices, gamepads and full pointer-look/ED-M3 acceptance

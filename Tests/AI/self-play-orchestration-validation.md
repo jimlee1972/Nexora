@@ -54,5 +54,5 @@ in all four Linux regular profiles. Retained other host/GPU/offline Metal/fault 
 Physical/non-Linux new API/production/distributed training/full V2-M7 remain open.
 
 Four frozen read-only audit groups verify the original successful source/run/jobs, exact required
-registries and raw-log SHA256 digests before documentation merging. They do not rebuild or broaden
+registries and raw-log SHA256 digests for the final documentation revision. They do not rebuild or broaden
 the original native scope.

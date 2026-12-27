@@ -37,7 +37,7 @@ configured C++ compiler ID/version and version probe/driver hash, and nine nativ
 The source-bound receipt retains all ten source-bound artifacts/recipes/jobs/JUnit/raw logs/SDK/old proofs,
 new native CPU proofs and canonical LF or documented Windows checkout hashes. No local configure,
 compiler, CTest, fixture generation or packaging. Four contracts and paired roadmaps record this
-acceptance; read-only audits inspect original logs at the final documentation head before merge.
+acceptance; read-only audits inspect original logs at the final documentation revision.
 
 Process models use their existing bounded zero visual blends; native controls separately cover
 active history/interruption/additive paths. Root World publication is root-only, externally

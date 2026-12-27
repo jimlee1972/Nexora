@@ -32,5 +32,5 @@ Manual Cloud Integration preserved all prior tests/proofs and13 selected jobs:12
 (407 client+205 headless per link mode),398 retained focused and36 retained Monolithic allocation
 faults, total1658. The three new owner cases run in both Linux clients; all other host profiles keep
 previous scopes and do not certify this navigation API there. The source-bound receipt retains exact native provenance; four frozen read-only
-source/job/registry/raw-log audits gate accepted documentation merging. Physical/production/
+source/job/registry/raw-log audits are required to accept the documented results. Physical/production/
 non-Linux navigation owner/full M7/GFX/parent remain open.

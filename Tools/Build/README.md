@@ -1,5 +1,12 @@
 # Manual validation
 
+Push reviewed changes directly after the applicable static checks. Record the commit SHA with
+the results. Delivery requires no pull request. Historical pull request links identify the
+sources and checks used at the time.
+
+**Actions > Desktop Compile > Run workflow** compiles and links the Linux, Windows and macOS
+Development profiles with tests disabled. This manual check produces no release artifacts.
+
 **Actions > Full Validation > Run workflow** runs the existing complete cross-platform pipeline
 at the chosen ref: documentation/workflow checks, CTest, native Editor/display acceptance,
 sanitizers, Shipping/package checks and cloud integration. The workflow remains `build.yml`,
@@ -82,7 +89,7 @@ Supply the original run ID, exact source SHA and completed job IDs. The hosted c
 read-only Actions permission, validates their linkage, retains original log hashes and prints
 bounded CTest failure/workflow summaries. It executes no native tests and does not replace an
 original failed conclusion. Its own source and the audited source are separate fields. Native
-diagnostics still run their original jobs; audit success never satisfies a native merge gate.
+diagnostics still run their original jobs. Native acceptance requires the original test results.
 This performs evidence analysis where the logs reside; executor network settings are unchanged.
 
 Some GitHub CLI versions reject control sequences in original job logs. Only after that exact

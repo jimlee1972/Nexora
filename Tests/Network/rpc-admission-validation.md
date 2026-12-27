@@ -36,6 +36,6 @@ Clang-generated bindings/compiler/header/reflection identities and OpenSSL SDK r
 
 Ten ZIP/source/recipe/jobs/JUnit/logs/SDK/new-retained exact proofs/shared actual Clang identities,
 401 canonical hashes/206 inputs/five controls independently verified before source merge. Three
-sequential read-only audits at final documentation head before its merge. No local configure/
+sequential read-only audits cover the final documentation revision. No local configure/
 compiler/codegen/native execution. Native scope Linux; focused Windows/macOS separate. Full global
 hosting/function AST/attributes/requestreply/nonLinux/physical/production/full RPC and parent open.

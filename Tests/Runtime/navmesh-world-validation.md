@@ -30,5 +30,5 @@ Manual Cloud Integration preserved all existing tests/proofs and 13 selected job
 executions, total 1,652. Both Linux clients execute the three new navigation cases; Windows/macOS
 focused CPU-animation/Metal and fault regressions retain their existing scope. Their success does
 not certify this navigation API on those hosts. The source-bound receipt retains exact native provenance. Four frozen-documentation read-only
-source/job/registry/raw-log audits gate the acceptance documentation merge.
+source/job/registry/raw-log audits are required to accept the documented results.
 Physical/non-Linux navigation owner/production/full M7/GFX/parent acceptance remains open.

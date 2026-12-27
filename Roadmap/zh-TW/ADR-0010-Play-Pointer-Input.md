@@ -44,7 +44,7 @@ capability unset。舊 2D-only host size 仍須成功協商 2D。
 必要 gate 包含 C11／C++／真正 Zig layout／size guard、短 original／2D host buffer、
 descriptor／error output 保留、32 輪 arithmetic／reset／user／focus 邊界，以及真正 C-ABI
 module 使用 captured pointer／wheel 改變 native Game 像素。完整 Linux Development／Shipping
-與最終來源的全部 hosted CI 通過後才可合併。
+與所有手動 hosted CI 結果須依受測提交 SHA 記錄，全部通過後才能驗收。
 
 本切片僅處理有界的 native-client motion。Cursor lock、raw／無界 relative input、應用程式
 camera sensitivity／inversion、實機裝置、gamepad 與完整 pointer-look／ED-M3 驗收仍屬後續工作。

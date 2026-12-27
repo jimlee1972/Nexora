@@ -44,6 +44,6 @@ and75domain source hashes. All13source-bound ZIPs/recipes/jobs/JUnit/log/SDK/new
 435canonical source hashes and source controls passed independent verification before acceptance.
 Compiler/producer hashes are measured runner identities, not a fully pinned toolchain. Four
 contracts and paired roadmaps record acceptance; original logs are audited at the final
-documentation head in four read-only groups before documentation merge. No local configure,
+documentation revision in four read-only groups. No local configure,
 compiler/CTest/codegen/native execution. Non-Linux Modular allocator interception, physical/
 production/general animation graph/cook/GPU authority/full V2-M8 and parent remain open.

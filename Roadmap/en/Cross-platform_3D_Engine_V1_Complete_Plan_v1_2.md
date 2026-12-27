@@ -687,7 +687,7 @@ A. AI may generate with a high degree of autonomy:
 - Build Script
 - Code Migration / Rename / Mechanical Refactor
 
-B. AI may generate, but the result must pass tool validation before merging:
+B. AI-generated changes in these areas require tool validation for acceptance.
 - Vulkan / Metal Barrier
 - Resource State Transition
 - Queue Synchronization
@@ -713,9 +713,9 @@ C. AI may not consider the following complete through static inference alone:
 The above items must be validated through physical devices or corresponding platform tools.
 
 
-### Mandatory Gates Before AI Merge
+### Acceptance criteria for AI-generated changes
 
-All AI-generated changes must pass the following according to their scope of impact:
+Record the applicable checks by commit SHA. Run static checks for delivery. Start builds and compiled tests only through manual Actions requested by the user.
 
 Basic Gate:
 - clang-format
@@ -768,7 +768,7 @@ Animation Gate:
 - GPU Animation Bake Determinism
 - GPUAnimationClip Dependency Invalidation Test
 
-Merge is permitted only after all Gates pass.
+Acceptance requires all applicable checks to pass.
 
 ### Consistency Across Multiple AI Sessions / Agents
 
@@ -1404,7 +1404,7 @@ Humans and AI must not independently use another format.
 
 ### 4.25 Static Analysis / CI Gate
 
-Each change must run at least:
+The minimum manual validation sequence for an implementation change is shown below.
 
 ```text
 clang-format --check
@@ -31775,6 +31775,6 @@ The [six-feature delivery](Advanced_Sprite_Plan.md) supersedes earlier Sprite/ma
 main Tilemap and rigid-body deferrals. Scene persistence, Inspector and C/Zig entity/pool
 services are implemented; focused Linux contracts/native software Vulkan pixels and Shipping
 build pass. ✅ All six implementations have Linux acceptance, including complete-gate recoveries
-and 32 native source replacements. Manual CI under the updated build policy is tracked in
+and 32 native source replacements. Manual CI for that version was tracked in
 [PR #841](https://github.com/jimlee1972/Nexora/pull/841). Existing ED-WF ownership,
 TwoD 9/11, Editor 0/8 and physical M6/M7/HD2D acceptance remain unchanged.

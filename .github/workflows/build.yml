@@ -33,7 +33,7 @@ jobs:
         run: |
           python3 Tools/Build/TestWorkflowPermissions.py
           python3 Tools/Build/WorkflowPermissions.py
-      - name: Test compile-only PR workflow separation
+      - name: Check manual compilation and validation workflows
         run: python3 Tools/Build/TestWorkflowSeparation.py
       - name: Test documentation routing
         run: python3 Tools/Build/TestDocumentationCI.py

@@ -81,7 +81,7 @@ Reference: [Unity Scene view navigation](https://docs.unity3d.com/6000.0/Documen
 
 Reproduction and focused validation are recorded in the
 [Linux input evidence](../../Tools/Build/evidence/EditorWorkflow/Modifier-Chord-Linux.md);
-the final Linux gate passes 562/562; final-head review and merge guards still apply.
+the final Linux gate passed 562/562 for that revision. Review later changes against their own source.
 
 The UI owner keeps the modifier state associated with a keyboard press when native polling batches
 that press with a later modifier transition. With production input trickling enabled, `BeginFrame`
@@ -247,8 +247,8 @@ the prebuilt atlas intact. Full current-head CI and native/image gates remain se
 Editor300/300, plus successful Mac/Windows and four cloud profiles with86 required tests.
 Both Linux jobs pass SDK33/seven rejects/Stop, reimport70, interleaved5/13, native Atlas/Clip and
 GUI save/read-only/Build/source-free relocation. Corrected read-only audit47064388741 records
-their exact source/timing/hash data. Final own PR-head CI and native2x/image/physical gates stay
-separate; the ordered receipt below preserves every earlier failed source.
+their exact source/timing/hash data. Manual validation of the current commit and native 2x, image
+and physical checks remain separate. The receipt below preserves the earlier failures.
 
 ✅ Original sourcee1 hosted cases pass native Atlas/Clip authoring, GUI save/read-only reopen,
 Build and a source-free relocated Player. SDK reload33/rejections7, services five phases,
@@ -259,7 +259,7 @@ full current-head CI, ED-WF parents and platform/physical gates remain open.
 ✅ Separately recovered published main48c logs confirm the same original native scopes:
 Editor299/299, full Linux609 passed/one font skip/610, zero failures. The linked receipt distinguishes
 this earlier source's cloud provenance failures from the later e1 cooked-product native failure;
-both whole Builds remain failed and neither qualifies this later PR head.
+both full builds failed. Neither qualifies a later revision.
 
 `editor.linux_twod_asset_controls` is a separately contained real-X11 acceptance case for compact
 controls, Help dismissal, narrow toolbars and preview pixels. It records authored-byte
@@ -2226,7 +2226,8 @@ format/ID characters, raw/NUL and maximum output, complete clipped 1000-line dat
 allocation failure, cancellation, focus/permission/scope changes, read-only inspection and teardown
 with unchanged index/source bytes. A held-press regression fails against the actual prior GUI
 library and passes with generation-qualified IDs. The corrected complete Linux gate passes
-306 registered/294 actual passes/12 environment skips with zero failures; exact-head hosted gates still apply before merge. These widget results do not
+306 registered/294 actual passes/12 environment skips with zero failures. Hosted acceptance
+requires separate results for the same commit. These widget results do not
 establish physical DPI/IME/display or complete source-control acceptance.
 
 ## Hierarchy request projection work

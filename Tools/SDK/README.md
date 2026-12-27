@@ -37,7 +37,7 @@ so Unicode project/output paths do not pass through the legacy compiler's narrow
 job. That job physically denies access to renamed VS/Windows SDK installations, uses fresh Zig
 caches and has no engine source checkout. The producer and consumer are separate jobs. A tagged
 release promotes the tested ZIP bytes; `release` publication never rebuilds or overwrites an SDK.
-The full Build workflow remains required before merging the implementation.
+Release requires a successful manual **Full Validation** run on the exact source commit.
 
 The original0.1.0 consumer evidence covers an asset-bearing script-only fixture, portable PE
 checks and two independent finite headless host runs. Its historical native/physical scope is

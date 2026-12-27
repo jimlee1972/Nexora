@@ -104,8 +104,8 @@ The loop behavior is unchanged from main. Linux `-fsyntax-only -Wshadow` still p
 The same final configure/build/CTest commands above passed **158/158**, 0 failures/skips, in
 323.74 seconds with graphical editor enabled, including project input settings, Content keyboard
 shortcuts, and all native Editor probes. Shipping Minimal configure/build passed after this
-integration as well. Hosted CI must pass the integrated head before merge; the older successful
-run is retained as historical evidence, not a substitute for that final gate.
+integration as well. Hosted acceptance requires results for the integrated commit.
+The older successful run covers only its original source.
 
 ## Windows lock fixture portability
 

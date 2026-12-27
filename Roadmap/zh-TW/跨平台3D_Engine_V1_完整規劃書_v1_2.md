@@ -687,7 +687,7 @@ A. AI 可高度自主生成：
 - Build Script
 - Code Migration / Rename / Mechanical Refactor
 
-B. AI 可生成，但必須通過工具驗證才能合併：
+B. 以下範圍可由 AI 產生，須通過工具驗證才能驗收。
 - Vulkan / Metal Barrier
 - Resource State Transition
 - Queue Synchronization
@@ -713,9 +713,9 @@ C. AI 不得只靠靜態推論視為完成：
 上述項目必須透過實體設備或對應平台工具驗證。
 
 
-### AI 合併前強制 Gate
+### AI 變更驗收標準
 
-所有 AI 產出 變更 必須依影響範圍通過：
+依提交 SHA 記錄適用的檢查。交付前執行靜態檢查。建置與編譯測試僅在使用者要求後手動啟動 Actions。
 
 基礎 Gate：
 - clang-format
@@ -768,7 +768,7 @@ Animation Gate：
 - GPU Animation Bake Determinism
 - GPUAnimationClip Dependency Invalidation Test
 
-只有 Gate 全部通過，才能 Merge。
+所有適用的檢查通過後才能驗收。
 
 ### 多 AI Session / Agent 一致性
 
@@ -1405,7 +1405,7 @@ Comment 解釋「為什麼」，不是重述程式碼。
 
 ### 4.25 Static Analysis / CI Gate
 
-每個 變更 至少執行：
+以下為實作變更的最低手動驗證流程。
 
 ```text
 clang-format --check
@@ -31885,6 +31885,6 @@ Modularity
 [六項功能交付](Advanced_Sprite_Plan.md) 取代較早的 Sprite／遮罩／動畫、主 Tilemap 與剛體
 延後範圍。場景持久化、Inspector 與 C／Zig 實體／pool 服務已實作；聚焦 Linux 契約、軟體
 Vulkan 原生像素及 Shipping 建置通過。✅ 六項實作已有 Linux 驗收，包含完整 gate 失敗項目
-的成功重跑及 32 次原生 source 替換；依更新的手動建置規則，手動 CI 於
+的成功重跑及 32 次原生 source 替換；當時該版本的手動 CI 於
 [PR #841](https://github.com/jimlee1972/Nexora/pull/841) 追蹤。既有 ED-WF
 所有權、TwoD 9/11、Editor 0/8 與實體 M6／M7／HD2D 驗收不變。

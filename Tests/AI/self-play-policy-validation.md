@@ -68,5 +68,5 @@ model provisioning/signing/deployment, distributed training, Shipping trainer st
 V2-M7 remain separate gates.
 
 Four frozen read-only audit groups verify original successful source/run/jobs, exact required
-registries and raw-log SHA256 digests before documentation merging. They do not rebuild or broaden
+registries and raw-log SHA256 digests for the final documentation revision. They do not rebuild or broaden
 the original native scope.

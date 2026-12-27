@@ -46,7 +46,7 @@ remain unchanged. [Evidence and limits](../../Tools/Production/distributed-cook-
 
 Source85fa manual Build47254790752 has a mandatory Windows mimalloc worker failure:
 313=304 passed+8 skipped+1 failed. Actual exit/streams were not retained by the old driver;
-cause remains unclassified. PR858 stays draft. Bounded test-only failure retention/control is
+cause remains unclassified. PR858 was a draft at that point. Bounded test-only failure retention/control is
 implemented with11 local pure guards; hosted process acceptance passes at source888159ca below.
 Final integrated-source full CI remains pending. [Preserved failure and diagnostic scope](../../Tools/Production/distributed-cook-acceptance.md#preserved-windows-failure-and-diagnostic-retention-2026-12-04).
 Earlier source3ab3 success stays source-specific; original failures and all broader gates stay open.
@@ -85,8 +85,8 @@ classify the original85fa failure or replace final integrated-source full CI/del
 Editor303/303, SDK33/seven rejects/reimport70/Build/reopen and both compiler-active native-close
 receipts. Each Linux archive verifies8 original JSON/35 PNG byte hashes plus2 new close JSON;
 all23 process-scope records are clean. [Source-bound evidence](../../Tools/Build/evidence/EditorWorkflow/Native-Compiler-Close-2026-12-04.md)
-keeps this unmerged source separate from new main52713653/PR859/860. Latest integrated-head CI
-and PR858 delivery are pending. Images/nativeOS2x/physical/clean-host/full ED-WF parents and
+keeps this unmerged source separate from new main52713653/PR859/860. CI for the integrated commit
+and PR858 delivery were pending at that point. Images/nativeOS2x/physical/clean-host/full ED-WF parents and
 original causes remain unaccepted; workflow6/9, Editor0/8, TwoD9/11 and other claims are unchanged.
 
 ### ED-WF-05 → ED-WF-08 → ED-WF-09: hosted sourcee1 review (2026-12-03)
@@ -102,7 +102,7 @@ CI/delivery gates remain open; **6/9**, **0/8**, **9/11** and other owners are u
 ✅ The same receipt now separately records original published main48c: Editor299/299 and
 Linux609 passed/one font skip/610, zero failures, including the native workflow scopes above.
 Its whole Build still fails four cloud provenance guards. Read-only audit47033314639 reruns no
-native tests and does not diagnose the later e1 failure or qualify this later PR head.
+native tests and does not diagnose the later e1 failure or qualify the later commit.
 
 ### ED-WF-05 → ED-WF-08 → ED-WF-09: later source55 Cloud result (2026-12-02)
 
@@ -1239,7 +1239,7 @@ Actual 1×/2× widgets cover assignment/history, mixed/missing/unsupported refer
 read-only/Play inspection and context removal. Native Linux X11 checks asymmetric values,
 presented pixels, exact Undo/Redo/save/reopen and unchanged read-only project hashes.
 Full Linux **511/511**, Shipping, TwoD-OFF/testing-OFF and graphical Monolithic gates pass;
-exact-head hosted CI is required before delivery. See [execution evidence](../../Tools/Build/evidence/EditorWorkflow/ED-WF-07-SourceDetails-Linux-2026-11-14.md).
+exact-head hosted CI was required at that point. See [execution evidence](../../Tools/Build/evidence/EditorWorkflow/ED-WF-07-SourceDetails-Linux-2026-11-14.md).
 Workflow **5/9**, Editor **0/8**, TwoD **9/11**, full ED-WF-07/08, production animation/reload
 and physical/clean-host acceptance remain unchanged/open. PR #786 owns the independent Clip catalog.
 
@@ -1258,7 +1258,7 @@ UUID/sidecar, an independent old-only/shared Scene-pixel transition under an unc
 current Inspector metadata, preserved file-move Undo/immutable owners, cancel and byte-identical
 read-only reopen. Full Linux **527/527**, zero failures/skips, **1895.68 s**, Shipping Full,
 actual TwoD-OFF/testing-OFF Editor/native Player and graphical Monolithic controls/native gates
-pass. Exact-head hosted CI remains required. [Execution evidence](../../Tools/Build/evidence/EditorWorkflow/ED-WF-07-SourceEditing-Linux-2026-11-15.md)
+pass. Exact-head hosted CI was required at that point. [Execution evidence](../../Tools/Build/evidence/EditorWorkflow/ED-WF-07-SourceEditing-Linux-2026-11-15.md)
 retains original failures, incomplete review gates and precise fixture-portability provenance.
 Workflow **5/9**, Editor **0/8**, TwoD **9/11** and complete ED-WF-07/08 remain unchanged/open.
 Atlas slicing/Clip authoring, sliced rendering and physical/clean-host gates remain separate;
@@ -1268,7 +1268,7 @@ The latest-main integration with PR #793 was independently revalidated before de
 complete Linux **528/528**, zero failures/skips, **2212.45 s**, including actual configured
 source/Atlas reimport and source editing; Shipping/OFF/Monolithic source-and-Play/native/docs gates
 pass on frozen combined sources. Original-base **41/41** hosted checks are retained as history;
-fresh exact-head hosted checks are required for the integrated tree. PR #793 publication remains
+the integrated tree required fresh hosted checks at that point. PR #793 publication remains
 preserved; native reload and complete parent/physical acceptance stay open.
 
 ### ✅ Main Editor Sprite source creation (2026-11-14)
@@ -1286,7 +1286,7 @@ Actual 1×/2× controls and native X11 create/import/assign/inspect/Save/read-on
 exact generated UUID/metadata, reserved-name rejection, released-path reuse, unchanged existing
 asset bytes and byte-identical read-only projects.
 Full Linux **516/516**, Shipping Full, actual TwoD-OFF/testing-OFF Editor/native Player,
-and graphical Monolithic controls/native gates pass; exact-head hosted CI remains required.
+and graphical Monolithic controls/native gates pass; exact-head hosted CI was required at that point.
 See [execution evidence](../../Tools/Build/evidence/EditorWorkflow/ED-WF-07-SourceCreation-Linux-2026-11-14.md).
 Workflow **5/9**, Editor **0/8**, TwoD **9/11** and full ED-WF-07/08 stay unchanged/open.
 Existing-source editing, Atlas slicing, production animation/reload and physical acceptance remain
@@ -1409,7 +1409,7 @@ service admission. The focused production-host fixture passes32 canonical SDK re
 replacement, rollback and source reimport/repack. The separate complete native Player sample
 regression also passes. [Ownership contract](../../Apps/TwoDPlayer/README.md#strict-generation-ownership)
 distinguishes these fixture/loop scopes. Full531/531,14local gates and ten actual GCC15 command variants pass; exact-head hosted
-CI is required before delivery. Main packaged source-animation/pool gameplay services, project watching and complete ED-WF-07/08
+CI was required at that point. Main packaged source-animation/pool gameplay services, project watching and complete ED-WF-07/08
 remain open; Workflow **5/9**, Editor **0/8**, TwoD **9/11** are unchanged.
 
 [Full local execution evidence](../../Tools/Build/evidence/EditorWorkflow/ED-WF-08-PlayerGeneration-Linux-2026-11-14.md) retains initial failures and complete scope.
@@ -1427,7 +1427,7 @@ still require disjoint rectangles; floating auxiliary-window occlusion follows G
 [execution evidence](../../Tools/Build/evidence/EditorWorkflow/ED-WF-07-SceneSpritePreview-Linux-2026-11-14.md).
 This uses existing linear PBR sampling and alpha cutoff0.5. Partial blending, pixel-perfect2D/XY
 editing, main packaged source animation/pool/publication/reload and full ED-WF-07/08 remain open. Full Linux 510/510, Shipping, actual TwoD-OFF/noTests and graphical Monolithic gates pass.
-Exact-head hosted CI is required before delivery; Workflow **5/9**, graphical Editor **0/8**, TwoD **9/11** and
+Exact-head hosted CI was required at that point; Workflow **5/9**, graphical Editor **0/8**, TwoD **9/11** and
 physical/clean-host acceptance are unchanged.
 
 ## ✅ Explicit main-game animation root capture (2026-11-14)
@@ -1438,7 +1438,7 @@ package writers retain their prior bytes. Typed admission validates legacy regio
 source closure; retained Clips own their frame UUIDs after producer/source removal. Full Linux **536/536**, zero failures/skips, **2184.80 s**, 13 local gates,
 Development/Shipping native pixels, Monolithic and TwoD-OFF refusal pass.
 [Execution evidence](../../Tools/Build/evidence/EditorWorkflow/ED-WF-08-GameClipRoots-Linux-2026-11-14.md) records ownership and compatibility.
-Fresh exact-head hosted CI is required before delivery. Configured Editor source/animation/pool integration, live
+Fresh exact-head hosted CI was required at that point. Configured Editor source/animation/pool integration, live
 publication and complete ED-WF-07/08 remain open. Workflow **5/9**,
 Editor **0/8**, TwoD **9/11** and physical/clean-host acceptance are unchanged.
 
@@ -1446,27 +1446,27 @@ Editor **0/8**, TwoD **9/11** and physical/clean-host acceptance are unchanged.
 
 Supporting `nexora-whr.8.3.2` selects/removes explicit immutable Clip roots through the main Build Settings Animation assets popup. A bounded owning metadata snapshot and separate virtualized lists preserve missing UUIDs, reject stale/foreign/busy/read-only edits and retain existing Build/Run/Stop layout. Actual 1x/2x controls and native X11 Save/Reload/read-only reopen feed both SceneOnly and canonical SDK ScriptProject Build; deleted-source Unicode relocation checks 8192 Sprite pixels, an independent central 80x80 3D region and native drain in each mode. Full Linux **538/538**, zero failures/skips, **2273.16 s**, all **13 local gates**, four actual GCC15 commands, Shipping native, Monolithic five CPU cases and actual TwoD-OFF refusal pass.
 
-[Execution evidence](../../Tools/Build/evidence/EditorWorkflow/ED-WF-08-BuildClipPicker-Linux-2026-11-14.md) records original failures and precise scope. Exact-head hosted CI is required before delivery. Configured Editor animation/pool integration, publication/reload and complete ED-WF-07/08 remain open; Workflow **5/9**, Editor **0/8**, TwoD **9/11** and physical/clean-host acceptance are unchanged.
+[Execution evidence](../../Tools/Build/evidence/EditorWorkflow/ED-WF-08-BuildClipPicker-Linux-2026-11-14.md) records original failures and precise scope. Exact-head hosted CI was required at that point. Configured Editor animation/pool integration, publication/reload and complete ED-WF-07/08 remain open; Workflow **5/9**, Editor **0/8**, TwoD **9/11** and physical/clean-host acceptance are unchanged.
 
 ## ✅ Main native Game Player source services (2026-11-14)
 
 Supporting `nexora-whr.8.3.4` provides main native Player Sprite/collider state and existing optional 2D/source/animation/pool APIs on the same Runtime World. Candidate metadata/native frames prepare before World publication; retained styles, animator clocks and global pool handles survive Replace/Additive/unload. Missing sources, stale mappings, outstanding preparation and foreign-thread calls reject. Source-free/StaticView tables and C/Zig/package/asset formats remain compatible. There is no automatic playback/clock, Tilemap or mutable content registration.
 
-Full Linux **540/540**, zero failures/skips, **2671.41 s**, all **14 local gates** and **13 actual GNU15 compile commands** pass. Development/Shipping canonical SDK main Build, deleted-source Unicode relocation and five native input phases verify **65,536** independent Sprite/pool pixels, stable second captures, exact central 80x80 3D pixels, preserved pool identity and actual SDK shutdown. Monolithic graphical Editor/Player plus seven CPU cases and actual TwoD-OFF refusal pass. [Execution evidence](../../Tools/Build/evidence/EditorWorkflow/ED-WF-08-MainGameServices-Linux-2026-11-14.md) preserves scope/history; exact-head hosted CI is required before delivery. Configured Editor adoption, source watching/publication, complete strict reload/32 replacements and ED-WF-07/08 remain open. Workflow **5/9**, Editor **0/8**, TwoD **9/11** and physical/clean-host acceptance are unchanged.
+Full Linux **540/540**, zero failures/skips, **2671.41 s**, all **14 local gates** and **13 actual GNU15 compile commands** pass. Development/Shipping canonical SDK main Build, deleted-source Unicode relocation and five native input phases verify **65,536** independent Sprite/pool pixels, stable second captures, exact central 80x80 3D pixels, preserved pool identity and actual SDK shutdown. Monolithic graphical Editor/Player plus seven CPU cases and actual TwoD-OFF refusal pass. [Execution evidence](../../Tools/Build/evidence/EditorWorkflow/ED-WF-08-MainGameServices-Linux-2026-11-14.md) preserves scope/history; exact-head hosted CI was required at that point. Configured Editor adoption, source watching/publication, complete strict reload/32 replacements and ED-WF-07/08 remain open. Workflow **5/9**, Editor **0/8**, TwoD **9/11** and physical/clean-host acceptance are unchanged.
 
 ## ✅ Main Game/reload bridge integration repair (2026-11-14)
 
 Supporting `nexora-whr.8.3.5` restores the merged World-pointer binding, missing bridge state-copy/fork methods, shared private pool-copy consumer, packaged Sprite typed admission, no-module authored preview and Scene/Sprite compositor ownership while retaining the new reload hooks/startup observations. Main Game/session routers safely reject single-scene reload operations without changing live World/source/pool state. Existing bridge/owning-generation and main Editor reload paths remain covered. Private conflict-option observations now exclude hidden sizing frames; the retained native trace establishes the incorrect provisional target, while input bounds and result oracles stay unchanged. Fresh authored bindings validate captured Runtime/source references and seed private Sprite metadata before Create; Source callbacks share the generation gate, and parent negotiation preserves the caller’s supported prefix/tail. Windows Showcase export again consumes the existing owning snapshot wrapper; the actual PowerShell reader/consumer regression preserves fresh input, bounds and exact scene evidence.
 
-Combined full Linux **549/549**, zero failures/skips, **2280.01 s**, all **15 local gates**, **16 actual GNU15 compiler commands** and **10 Monolithic CPU cases** pass. Development/Shipping canonical SDK/deleted-source Unicode relocation verifies **65,536** independent Sprite/pool pixels each, unchanged 3D, stable handles and real shutdown; existing static Shipping animation and actual TwoD-OFF refusal pass. [Execution and integration history](../../Tools/Build/evidence/EditorWorkflow/ED-WF-08-MainGameIntegration-Linux-2026-11-14.md) distinguishes original41-check success from the different externally merged failing tree and this combined repair. Exact-head repair CI is required before delivery. Full main Game watching/source reload and ED-WF-07/08 remain open; Workflow **5/9**, Editor **0/8**, TwoD **9/11** and physical/clean-host acceptance are unchanged.
+Combined full Linux **549/549**, zero failures/skips, **2280.01 s**, all **15 local gates**, **16 actual GNU15 compiler commands** and **10 Monolithic CPU cases** pass. Development/Shipping canonical SDK/deleted-source Unicode relocation verifies **65,536** independent Sprite/pool pixels each, unchanged 3D, stable handles and real shutdown; existing static Shipping animation and actual TwoD-OFF refusal pass. [Execution and integration history](../../Tools/Build/evidence/EditorWorkflow/ED-WF-08-MainGameIntegration-Linux-2026-11-14.md) distinguishes original41-check success from the different externally merged failing tree and this combined repair. Exact-head repair CI was required at that point. Full main Game watching/source reload and ED-WF-07/08 remain open; Workflow **5/9**, Editor **0/8**, TwoD **9/11** and physical/clean-host acceptance are unchanged.
 
 ## ✅ Configured Editor main Game source services (2026-11-15)
 
 Supporting `nexora-whr.8.3.6` adds a same-World `GameSpriteSession` to configured Editor Play. Gameplay source/animation/pool values now drive the existing Scene/Sprite compositor, and saved SDK ScriptProject/manual library paths receive generation-guarded parent/source tables. Explicit owner fork/rebind participates in packaged World/Runtime scene reload; candidates stay private and retired callbacks keep quarantined World/metadata through teardown. C/Zig layouts, codecs and the module graph stay unchanged.
 
-Focused acceptance passes 32 successful CPU replacements plus 160 injected failures and an actual read-only Editor SDK compile/load with five complete source/pool masks (**5,184 pixels**), stable pool identity, independently unchanged 3D and authoring bytes, and native shutdown. Full Linux **550/550**, zero failures/skips, **2289.26 s**, all **14 local gates**, **20 actual GNU15 commands**, full Shipping and TwoD-OFF pass. Monolithic graphical Editor/Player, **11 CPU cases** and the same actual SDK native Editor proof pass. Metadata/document gates and unchanged own exact-head CI are required before delivery; see [the execution record](../../Tools/Build/evidence/EditorWorkflow/ED-WF-08-EditorGameServices-Linux-2026-11-15.md). This is initial-generation native acceptance, not 32 native Zig replacements or asset watching/reimport/publication. ED-WF-07/08 remain open; Workflow **5/9**, graphical Editor **0/8**, TwoD **9/11** and physical/clean-host acceptance stay unchanged.
+Focused acceptance passes 32 successful CPU replacements plus 160 injected failures and an actual read-only Editor SDK compile/load with five complete source/pool masks (**5,184 pixels**), stable pool identity, independently unchanged 3D and authoring bytes, and native shutdown. Full Linux **550/550**, zero failures/skips, **2289.26 s**, all **14 local gates**, **20 actual GNU15 commands**, full Shipping and TwoD-OFF pass. Monolithic graphical Editor/Player, **11 CPU cases** and the same actual SDK native Editor proof pass. Metadata/document gates and unchanged own exact-head CI were required at that point; see [the execution record](../../Tools/Build/evidence/EditorWorkflow/ED-WF-08-EditorGameServices-Linux-2026-11-15.md). This is initial-generation native acceptance, not 32 native Zig replacements or asset watching/reimport/publication. ED-WF-07/08 remain open; Workflow **5/9**, graphical Editor **0/8**, TwoD **9/11** and physical/clean-host acceptance stay unchanged.
 
-The final premerge review found metadata-only host despawn retaining animation/query state. A red regression reproduced stale overlap/sweep snapshots; bridge cleanup now invalidates them immediately, preserves outputs on Lifecycle and rebuilds to empty hits while retaining pool identity/value and composition. The complete550/14-gate/GNU15 acceptance was repeated after this correction. Original16afa135 passed41 checks but was held in draft; fresh corrected-head CI and reviewed-thread verification are required before merge.
+The final premerge review found metadata-only host despawn retaining animation/query state. A red regression reproduced stale overlap/sweep snapshots; bridge cleanup now invalidates them immediately, preserves outputs on Lifecycle and rebuilds to empty hits while retaining pool identity/value and composition. The complete550/14-gate/GNU15 acceptance was repeated after this correction. Original16afa135 passed41 checks but was held in draft; the policy at the time required fresh CI for the corrected commit and verification of the reviewed threads before merge.
 
 ## ✅ Configured Editor Sprite/Atlas reimport (2026-11-15)
 
@@ -1485,8 +1485,8 @@ and **21 GNU 15 variants/19 translation units** pass with the source scopes reco
 phases (**5,184** pixels), unchanged 3D/authoring, stable handles/half-clock, changed canonical SDK
 Build and saved reopen. Development/Shipping SDK Player each checks **65,536** pixels after
 deleted-source Unicode relocation. [Execution evidence](../../Tools/Build/evidence/EditorWorkflow/ED-WF-08-EditorSourceReimport-Linux-2026-11-15.md)
-retains original fixture failures and the repeated final source gates. Exact-head hosted CI is
-required before delivery. 32 actual main SDK Zig replacements remain open in 8.3.8; joint ED-WF-07/08,
+retains original fixture failures and the repeated final source gates. Exact-head hosted CI was
+required at that point. 32 actual main SDK Zig replacements remain open in 8.3.8; joint ED-WF-07/08,
 Workflow **5/9**, graphical Editor **0/8**, TwoD **9/11** and physical/clean-host gates stay unchanged.
 
 Windows MSVC exposed four implicit numeric conversions in two test files. The first
@@ -1494,7 +1494,7 @@ correction passed full Linux 551 in 2680.03 s before the CLI warning was found. 
 corrected files retain the same oracles; final full 551, actual GNU 15 compilation and
 rebuilt Monolithic 11 pass. All runtime/native sources and 15 of 17 implementation/
 build/test files remain unchanged from the 14-gate baseline at `8448806d`. The machine
-receipt separates these source scopes. Fresh final-head CI remains required before merge.
+receipt separates these source scopes. At that point, the final commit still needed a fresh CI run.
 
 
 ## ✅ Configured Editor native SDK source reload (2026-11-15)
@@ -1520,7 +1520,7 @@ phases, real image finalizers, obsolete results and Stop cancellation. Source re
 separate **32-round/70-publication** proof. The failed Stop-driver ordering and earlier base scopes
 are retained separately; the complete gate was repeated after correction and PR794 integration.
 See [the execution record](../../Tools/Build/evidence/EditorWorkflow/ED-WF-08-EditorNativeReload-Linux-2026-11-15.md).
-Unchanged own-head hosted CI and source/review guards remain required before delivery.
+Unchanged own-head hosted CI and source/review guards were required at that point.
 Joint ED-WF-07/08, Workflow **5/9**, graphical Editor **0/8**, TwoD **9/11** and physical/clean-host
 acceptance stay open/unchanged. The independently owned standalone reload task is unchanged.
 
@@ -1535,7 +1535,7 @@ Modular and Monolithic native acceptance each completes33 canonical SDK replacem
 candidates and32 reimport cycles/70 publications. Shipping Full edited-assets/SDK flows and actual
 TwoD-OFF Editor/Player refusals pass. The complete Development run and explicit native recoveries
 are recorded separately; no single all-green558-case invocation is claimed. CI retains raw native
-proofs and every applicable exact-head check gates delivery.
+proofs. At that point, delivery depended on every applicable check for the tested commit.
 Workflow **5/9**, graphical Editor **0/8**, TwoD **9/11**, ED-WF-07/08 and physical/clean-host gates
 remain unchanged/open; independently owned standalone reload claims are preserved.
 See [execution evidence](../../Tools/Build/evidence/EditorWorkflow/ED-WF-AtlasClip-Linux-2026-11-16.md)
@@ -1551,6 +1551,6 @@ The [six-feature delivery](Advanced_Sprite_Plan.md) supersedes earlier Sprite/ma
 main Tilemap and rigid-body deferrals. Scene persistence, Inspector and C/Zig entity/pool
 services are implemented; focused Linux contracts/native software Vulkan pixels and Shipping
 build pass. ✅ All six implementations have Linux acceptance, including complete-gate recoveries
-and 32 native source replacements. Manual CI under the updated build policy is tracked in
+and 32 native source replacements. Manual CI for that version was tracked in
 [PR #841](https://github.com/jimlee1972/Nexora/pull/841). Existing ED-WF ownership,
 TwoD 9/11, Editor 0/8 and physical M6/M7/HD2D acceptance remain unchanged.

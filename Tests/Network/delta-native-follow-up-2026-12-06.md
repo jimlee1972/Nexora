@@ -64,7 +64,7 @@ reviewed canonical source hashes in the cloud model guards. The prior
 [Linux delta acceptance](delta-packet-validation.md) keeps its original source and scope.
 Editor ED-WF-05/08/09, complete current-source native acceptance, document receipt audits,
 physical/attachment/native 2x checks and parent milestones remain open where not independently
-verified. PR #988 must pass the full current integration and review gates before automatic squash.
+verified. PR #988 merged as `c0f4eb95`. The merge alone establishes no additional acceptance.
 
 ## Runtime compiler follow-up (`nexora-6t0.4.15` / `.16`)
 

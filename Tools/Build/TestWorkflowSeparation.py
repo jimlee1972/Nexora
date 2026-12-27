@@ -16,20 +16,21 @@ def workflow(name):
 
 
 class WorkflowSeparationTests(unittest.TestCase):
-    def test_only_compile_entry_has_automatic_triggers(self):
-        for path in (ROOT / '.github/workflows').glob('*.yml'):
-            triggers = set(workflow(path.name)['on'])
-            if path.name == 'pr-compile.yml':
-                self.assertEqual(triggers, {'pull_request', 'workflow_dispatch'})
-                self.assertEqual(workflow(path.name)['on']['pull_request']['branches'], ['main'])
-            else:
-                self.assertFalse(triggers - {'workflow_dispatch', 'workflow_call'}, path.name)
+    def test_workflows_are_manual_or_reusable(self):
+        for path in (ROOT / '.github/workflows').iterdir():
+            if path.suffix in ('.yml', '.yaml'):
+                with self.subTest(workflow=path.name):
+                    triggers = set(workflow(path.name)['on'])
+                    self.assertTrue(triggers)
+                    self.assertFalse(triggers - {'workflow_dispatch', 'workflow_call'})
 
-    def test_pr_builds_all_desktop_profiles_without_tests_or_packaging(self):
-        pr = workflow('pr-compile.yml')
-        self.assertEqual(pr['permissions'], {'contents': 'read'})
-        self.assertEqual(set(pr['jobs']), {'compile', 'compile-result'})
-        compile_job = pr['jobs']['compile']
+    def test_manual_desktop_compile_omits_tests_and_packaging(self):
+        desktop = workflow('desktop-compile.yml')
+        self.assertEqual(desktop['name'], 'Desktop Compile')
+        self.assertEqual(set(desktop['on']), {'workflow_dispatch'})
+        self.assertEqual(desktop['permissions'], {'contents': 'read'})
+        self.assertEqual(set(desktop['jobs']), {'compile', 'compile-result'})
+        compile_job = desktop['jobs']['compile']
         self.assertNotIn('if', compile_job)
         self.assertNotIn('uses', compile_job)
         self.assertEqual({row['preset'] for row in compile_job['strategy']['matrix']['include']},
@@ -48,7 +49,7 @@ class WorkflowSeparationTests(unittest.TestCase):
         self.assertFalse(any('upload-artifact' in step.get('uses', '') for step in steps))
 
     def test_compile_aggregate_rejects_failure_cancellation_and_skip(self):
-        gate = workflow('pr-compile.yml')['jobs']['compile-result']
+        gate = workflow('desktop-compile.yml')['jobs']['compile-result']
         self.assertEqual(gate['if'], 'always()')
         self.assertEqual(gate['needs'], 'compile')
         script = gate['steps'][0]['run'].split("python3 - <<'PYTHON'\n", 1)[1].rsplit('PYTHON', 1)[0]
@@ -68,12 +69,12 @@ class WorkflowSeparationTests(unittest.TestCase):
         self.assertIn('build-contract', full['jobs'])
         self.assertIn('editor-linux-display', full['jobs'])
         self.assertIn('cloud-priorities-candidate', full['jobs'])
-        # Publication still requires the manual full producer, never the PR compilation run.
+        # Only Full Validation can qualify a source for publication.
         for name in ('release.yml', 'editor-release.yml', 'windows-2d-sdk-release.yml'):
             text = (ROOT / '.github/workflows' / name).read_text()
             self.assertIn('build.yml', text)
             self.assertIn('event=workflow_dispatch', text)
-            self.assertNotIn('pr-compile.yml', text)
+            self.assertNotIn('desktop-compile.yml', text)
 
 
 if __name__ == '__main__':

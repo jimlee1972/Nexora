@@ -66,7 +66,7 @@ Linux 完整 gate、同版實體 DX12/Vulkan 最終美術、效能及導覽交�
 
 ✅ 遠景瀑布加寬六條共享水帶，左側水流可從背景拱門看見。左側水流與支撐峭壁的 XZ 位置由 (-17,-19) 調至 (-11,-24)，高度由 6.2 降至 5.5；右側維持原本位置與高度。水帶半寬由 0.05 調至 0.075、間距由 0.17 調至 0.25，保留間隙與向下流動的共享動畫時鐘。完整 Linux configure/build 與 106/106 測試通過（136.14 秒，core/sync 驗證）；凍結 Shipping 原生操作、風／反射／接觸遮蔽精確還原與真正 100 秒動畫錄影通過（實際 101.31 秒）。來源凍結 `3dff93d9ba517e6d5e3787037c52f9227b8aaf81`；證據：`Apps/Showcase/evidence/VIS-Waterfall-Framing-Linux-2026-10-07/`。參考圖一致性與實體目標驗收仍未完成（VIS 5/7）。
 
-✅ 固定接觸遮蔽核心改用條件包覆取樣與單一迴圈計數更新，避免原生 FXC X3511；六組 Vulkan 原生 fixture 圖像與前一版逐位元組一致。整合版本保留地標柏樹構圖、32 至 64 世界單位的遠距淡出及已合併 Animation 更新。完整 Linux configure/build 與 106/106 測試通過（137.36 秒，core/sync validation）；Full Monolithic Shipping configure/build 通過。凍結的 Showcase Shipping 原生驗收、風／反射／遮蔽精確還原及 100 秒動畫錄製通過（實際 101.15 秒）。來源凍結 `5d566aa94aa708b1329d807c9ffaa53575b7807e`；證據：`Apps/Showcase/evidence/VIS-Screen-Space-Occlusion-Linux-2026-10-07/loop-guards/`。Windows CI 通過後才合併；預覽圖一致性及實體目標硬體驗收仍未完成（VIS 5/7）。
+✅ 固定接觸遮蔽核心改用條件包覆取樣與單一迴圈計數更新，避免原生 FXC X3511；六組 Vulkan 原生 fixture 圖像與前一版逐位元組一致。整合版本保留地標柏樹構圖、32 至 64 世界單位的遠距淡出及已合併 Animation 更新。完整 Linux configure/build 與 106/106 測試通過（137.36 秒，core/sync validation）；Full Monolithic Shipping configure/build 通過。凍結的 Showcase Shipping 原生驗收、風／反射／遮蔽精確還原及 100 秒動畫錄製通過（實際 101.15 秒）。來源凍結 `5d566aa94aa708b1329d807c9ffaa53575b7807e`；證據：`Apps/Showcase/evidence/VIS-Screen-Space-Occlusion-Linux-2026-10-07/loop-guards/`。當時驗收須通過 Windows CI；預覽圖一致性及實體目標硬體驗收仍未完成（VIS 5/7）。
 
 ✅ 螢幕空間接觸遮蔽在 32 至 64 世界單位之間逐漸停用，避免 RGBA16F 幾何距離精度下降時在遠方 skybox 產生假陰影。原生 fixtures 驗證啟用遮蔽時遠方幾何保持一致，並保留交接處變暗、平面穩定、HDR 高亮及精確還原驗證；這個凍結版本也包含地標柏樹構圖。完整 Linux configure/build 與 104/104 測試通過（133.38 秒，core/sync validation）；Shipping 原生驗收、風／反射／遮蔽精確還原及 100 秒動畫錄製通過（實際 100.98 秒）。來源凍結 `c8fd0ebc6b9fac467a7fa812bdc353c2c0e33a58`；證據：`Apps/Showcase/evidence/VIS-Screen-Space-Occlusion-Linux-2026-10-07/distance-fade/`。Windows CI 仍在驗證；預覽圖一致性及實體目標硬體驗收仍未完成（VIS 5/7）。
 
@@ -546,7 +546,7 @@ timestamp 尚不可用。證據與實機操作說明：`Apps/Showcase/evidence/V
 
 共用 HDR 合成新增 bloom／ACES 前的有限景深濾波，合成後的 UI 維持清晰；原生測試
 要求景深／bloom 開關確實改變像素、精確復原，以及暫停／重播可重現相同動畫。
-合併前仍須完成 Shipping 與同一 head 的 DX12／Vulkan／Metal CI。這是實作進展，
+驗收須完成同一提交的 Shipping 與 DX12／Vulkan／Metal 手動驗證。這是實作進展，
 不等於已通過預覽圖一致性驗收：程序美術尚未與參考圖完全相同；平面反射／折射及
 更完整的資產細節仍未解決。VIS-M3／M6 及進度維持 5/7，直到美術一致性與目標硬體／
 效能預算都有相同版本的驗收證據。
@@ -574,14 +574,14 @@ timestamp 尚不可用。證據與實機操作說明：`Apps/Showcase/evidence/V
 兩個水面區域以鏡頭射線／平面交點裁切，並移除接收地板的表面與底面遮蔽；風動、光源與陰影
 保持原始場景座標一致。V 切換倒影；Basic 保留較低成本的環境反射水面。
 新增四個原生 PBR 檢查（共 49 個），驗證地板遮蔽、物件移動及精確還原。完整交付與跨平台
-證據須在合併前完成。水晶折射、水岸細節及預覽圖一致性仍待完成，VIS-M3／M6 尚未驗收。
+證據須在驗收前完成。水晶折射、水岸細節及預覽圖一致性仍待完成，VIS-M3／M6 尚未驗收。
 
 
 ### 帶色水晶透明迭代
 
 水晶與懸浮碎片以帶色線性 HDR 表面混合呈現，對不透明幾何作深度檢查，並保留最近可見層的
 鏡頭距離供景深使用。U 切換透明比較。新增六個 PBR 檢查（共 55 個），驗證不透明／半透明／
-零覆蓋率、精確還原、景深及透光色。完整 Shipping 與跨平台驗證須在合併前通過。
+零覆蓋率、精確還原、景深及透光色。完整 Shipping 與跨平台驗證須在驗收前通過。
 折射與最終預覽圖一致性仍待完成，VIS 維持 5/7。
 
 
