@@ -836,7 +836,7 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
       const auto publishStart = std::chrono::steady_clock::now();
       assets.Tick();
       const auto published = std::chrono::steady_clock::now();
-      const auto retiredContent = content.CollectRetiredTextures();
+      const auto retiredContent = content.CollectRetiredTextures(8);
       if (native && !retiredContent.empty())
         Check(surface.surface->ReleaseSpriteTextures(retiredContent) ==
                   Nexora::Presentation::SurfaceStatus::Ready,

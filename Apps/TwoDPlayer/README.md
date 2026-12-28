@@ -230,7 +230,9 @@ and exactly one matching Atlas dependency, then the registry checks region/trim 
 Preloads admit all explicit Atlas entries, then Sprite sources, then Clips regardless of descriptor
 order. A preloaded source therefore needs an explicit preloaded Atlas entry; a deferred Atlas
 cannot satisfy startup admission. Deferred sources appear as catalog kind 4 in descriptor order;
-load their Atlas first, then request the source. Kind 3 remains opaque bytes. These directives
+request the Atlas and source in the same gameplay update or load the Atlas earlier.
+Two background reads may overlap. Each frame publishes at most one deferred result and collects
+up to eight retired content textures. UI textures have a separate lifecycle. Kind 3 remains opaque bytes. These directives
 admit immutable source metadata for the optional source-bearing gameplay descriptors described
 below; main Editor authoring remains separate work. See [catalog validation evidence](../../Tools/Build/evidence/EditorWorkflow/ED-WF-06-SpriteCatalog-Linux-2026-11-12.md).
 

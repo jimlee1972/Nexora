@@ -1,12 +1,14 @@
 #include "Nexora/TwoD/GameplayAssets.h"
 #include "nexora/nexora.h"
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cstring>
 #include <future>
 #include <map>
 #include <stdexcept>
 #include <thread>
+#include <tuple>
 #include <variant>
 
 namespace nexora::twod {
@@ -21,16 +23,30 @@ struct GameplayAssets::State final {
     NexoraAssetLoadStateV1 state{};
     std::uint64_t reservation{};
     Bytes bytes;
+    std::uint64_t batch{};
   };
   GameplayContent &content;
   std::vector<GameplayAssetFile> catalog;
   Reader reader;
   const std::thread::id thread{std::this_thread::get_id()};
   std::map<std::uint64_t, Request> requests;
-  std::uint64_t next{1}, reserved{}, limit{}, peak{}, current{}, current_bytes{};
-  bool abandoned{}, stopped{};
+  std::uint64_t next{1}, reserved{}, limit{}, peak{};
+  bool stopped{};
   using Decoded = std::variant<std::monostate, Bytes, Atlas, Clip, SpriteAsset>;
-  std::future<Decoded> pending;
+  struct Read final {
+    std::uint64_t ticket{}, reservation{};
+    std::future<Decoded> pending;
+  };
+  std::array<Read, 2> reads;
+  // Freeze priority at the first Tick after submission. Later Atlas requests cannot starve Clips.
+  auto Order(std::uint64_t ticket, const Request &r) const {
+    const auto kind = catalog[r.state.catalog_index].kind;
+    const unsigned rank = kind == NEXORA_ASSET_CATALOG_ATLAS           ? 0
+                          : kind == NEXORA_ASSET_CATALOG_SPRITE_SOURCE ? 1
+                          : kind == NEXORA_ASSET_CATALOG_CLIP          ? 2
+                                                                       : 3;
+    return std::tuple{r.batch, rank, ticket};
+  }
   State(GameplayContent &c, std::vector<GameplayAssetFile> files, Reader read, std::uint64_t size)
       : content(c), catalog(std::move(files)), reader(std::move(read)), limit(size) {
     if (!reader || catalog.size() > 4096 || !limit || limit > 128 * 1024 * 1024)
@@ -108,9 +124,7 @@ struct GameplayAssets::State final {
       const auto found = s.requests.find(ticket);
       if (found == s.requests.end())
         return Missing;
-      if (s.current == ticket)
-        s.abandoned = true;
-      else
+      if (found->second.state.phase != NEXORA_ASSET_LOADING)
         s.reserved -= found->second.reservation;
       s.requests.erase(found);
       return Ok;
@@ -206,42 +220,64 @@ struct GameplayAssets::State final {
       throw std::logic_error("Assets owner thread");
     if (stopped)
       return;
-    if (current) {
-      if (pending.wait_for(std::chrono::seconds(0)) != std::future_status::ready)
-        return;
-      auto found = requests.find(current);
+    Read *first = nullptr;
+    for (auto &read : reads) {
+      if (!read.ticket)
+        continue;
+      auto found = requests.find(read.ticket);
+      if (found == requests.end()) {
+        // Released tickets no longer participate in ordering. Keep their slots until IO drains.
+        if (read.pending.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
+          reserved -= read.reservation;
+          read = {};
+        }
+        continue;
+      }
+      if (!first ||
+          Order(read.ticket, found->second) < Order(first->ticket, requests.at(first->ticket)))
+        first = &read;
+    }
+    // A faster decode must not publish before its dependencies or win a duplicate-ID race.
+    if (first && first->pending.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
+      auto &r = requests.at(first->ticket);
       int result = Lifecycle;
       try {
-        auto bytes = pending.get();
-        if (!abandoned)
-          result = Publish(found->second, std::move(bytes));
+        result = Publish(r, first->pending.get());
       } catch (...) {
         result = Lifecycle;
       }
-      if (abandoned)
-        reserved -= current_bytes;
-      else {
-        auto &r = found->second;
-        r.state.result = result;
-        r.state.phase = result == Ok ? NEXORA_ASSET_READY : NEXORA_ASSET_FAILED;
-        if (result != Ok || catalog[r.state.catalog_index].kind != 3) {
-          reserved -= r.reservation;
-          r.reservation = 0;
-        }
+      *first = {};
+      r.state.result = result;
+      r.state.phase = result == Ok ? NEXORA_ASSET_READY : NEXORA_ASSET_FAILED;
+      if (result != Ok || catalog[r.state.catalog_index].kind != NEXORA_ASSET_CATALOG_OPAQUE) {
+        reserved -= r.reservation;
+        r.reservation = 0;
       }
-      current = current_bytes = 0;
-      abandoned = false;
       Observe();
     }
-    for (auto &[ticket, r] : requests) {
-      if (r.state.phase != NEXORA_ASSET_QUEUED)
+    for (auto &[ticket, r] : requests)
+      if (!r.batch)
+        r.batch = next - 1;
+    for (auto &read : reads) {
+      if (read.ticket)
         continue;
+      auto best = requests.end();
+      for (auto it = requests.begin(); it != requests.end(); ++it) {
+        if (it->second.state.phase == NEXORA_ASSET_QUEUED &&
+            (best == requests.end() ||
+             Order(it->first, it->second) < Order(best->first, best->second)))
+          best = it;
+      }
+      if (best == requests.end())
+        break;
+      auto &[ticket, r] = *best;
       try {
         const auto file = catalog[r.state.catalog_index];
-        pending = std::async(std::launch::async,
-                             [read = reader, file] { return Prepare(file, read(file)); });
-        current = ticket;
-        current_bytes = r.reservation;
+        read.pending = std::async(std::launch::async, [readFile = reader, file] {
+          return Prepare(file, readFile(file));
+        });
+        read.ticket = ticket;
+        read.reservation = r.reservation;
         r.state.phase = NEXORA_ASSET_LOADING;
       } catch (...) {
         reserved -= r.reservation;
@@ -249,7 +285,6 @@ struct GameplayAssets::State final {
         r.state.phase = NEXORA_ASSET_FAILED;
         r.state.result = Lifecycle;
       }
-      break;
     }
   }
 };
@@ -261,11 +296,13 @@ void GameplayAssets::Tick() { state_->Tick(); }
 void GameplayAssets::Shutdown() {
   if (state_->thread != std::this_thread::get_id())
     throw std::logic_error("Assets owner thread");
-  if (state_->pending.valid())
-    state_->pending.wait();
-  state_->pending = {};
+  for (auto &read : state_->reads) {
+    if (read.pending.valid())
+      read.pending.wait();
+    read = {};
+  }
   state_->requests.clear();
-  state_->current = state_->current_bytes = state_->reserved = 0;
+  state_->reserved = 0;
   state_->stopped = true;
 }
 int32_t GameplayAssets::GetApi(NexoraGameplayAssetsApiV1 *out) noexcept {

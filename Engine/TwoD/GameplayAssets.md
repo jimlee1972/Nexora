@@ -25,16 +25,21 @@ optional voice is a zero-length kind-3 placeholder. Its index stays stable and r
 At most 64 requests and 64 MiB of default reservations exist simultaneously. A full queue/budget
 returns `UNSUPPORTED` without publishing a ticket. Requests progress QUEUED → LOADING → READY or
 FAILED. `poll` only copies state; call success does not mean asset success. Check phase/result.
-IO completion is nondeterministic. One worker reads, verifies the cooked hash, type, UUID and
-dependency list, and decodes Atlas, Clip or Sprite data into private storage. No gameplay
-callbacks run there. The owner polls the future in `Tick`, rejects occupied IDs and rechecks
-live dependencies, trim dimensions, regions and registry budgets before moving the result
-into the registry. Cancelling a request discards its result. Publication, texture upload and
-retirement can still cost time on the owner thread. A legacy Clip or source requires its Atlas to be ready first; a source Clip requires all
-its sources first. Source Clips require exact sorted, unique source dependency edges in the cooked
-container. No implicit dependency loads occur.
-Requesting a source before its Atlas fails with `UNSUPPORTED` and publishes no source. Load the
-Atlas, then issue a fresh source request; a failed ticket does not restart itself.
+Each owner-thread Tick groups newly submitted tickets into one batch. Older batches take
+precedence. Within each batch the service schedules Atlases, Sprite sources, Clips and finally
+opaque files, preserving ticket order within a kind. Submit all required entries before the same
+Tick in any order, or load prerequisites in earlier batches. No implicit file requests occur.
+An absent prerequisite at publication fails the dependent with `UNSUPPORTED`. A later batch
+cannot repair that ticket. Retry explicitly. A batch does not roll back successful siblings.
+
+Two slots can concurrently call copies of the reader, verify cooked hashes, types, UUIDs and
+dependency lists, and decode private results. Reader captures must support concurrent use.
+Workers never call gameplay code. Tick polls without waiting for unfinished reads, publishes at
+most one result in scheduling order and refills free slots. A slow earlier request can delay a
+faster result. Cancelled reads retain a slot and their reservation until drained but cannot block
+publication in the other slot. Publication rechecks occupied IDs, live dependencies, trim,
+regions and registry budgets. Source Clips require exact sorted unique source dependency edges.
+The publication limit does not bound draw-time upload cost or guarantee frame latency.
 
 Catalog loads reject a UUID already active in the registry, rather than replacing another
 owner's preloaded or manually registered asset. After a successful Atlas/Clip/source request, its UUID
@@ -68,7 +73,8 @@ extracted frames keep their Atlas/Clip/source alive according to the
 [source ownership contract](GameplayContent.md#optional-sprite-source-registry-table). A source
 snapshot alone does not own an Atlas. `CollectRetiredTextures` returns each expired
 Atlas texture ID exactly once, and drops expired Clip/source metadata. Before native acquire, the
-standalone Player forwards IDs to `ReleaseSpriteTextures` and checks its result. Re-entry uses
+standalone Player collects up to eight expired content texture IDs per frame. It forwards them
+to `ReleaseSpriteTextures` and checks the result. Re-entry uses
 a fresh process-wide texture generation, never a recycled ID. A retained old frame therefore
 cannot accidentally reference a new chapter's pixels. Custom hosts must connect this collection
 and native release path too; resource removal alone does not release a GPU cache.
@@ -77,10 +83,10 @@ and native release path too; resource removal alone does not release a GPU cache
 owners awaiting collection), request count, reservation bytes and the observed high-water decoded
 content count. `texture_bytes` is the RGBA payload of potentially resident active/retired Atlases,
 not measured device allocation. IO/codec workspace can temporarily coexist with decoded content;
-budget up to four times the largest admitted file in addition to content/reservations. This
+allow up to four times each of the two concurrent file sizes in addition to content/reservations. This
 logical budget excludes allocator overhead, reader stacks, World/pool state, UI, PCM audio and
 backend upload buffers. It is **not** total-process RSS or physical VRAM evidence. Staging may be
-configured to 1..128 MiB, but each file stays at most 64 MiB and only one reader executes.
+configured to 1..128 MiB, but each file stays at most 64 MiB and the two slots share this staging limit.
 
 Games own transition policy: stop references/animation, preserve gameplay events, despawn or
 recycle instances, remove Clips/Atlases, allow snapshots/native retirement to drain, then load
@@ -97,11 +103,16 @@ return `LIFECYCLE`; C callbacks contain exceptions. Null/malformed arguments ret
 The caller provides valid aligned, nonaliasing memory; this ABI cannot validate arbitrary native
 addresses. Table/context and reader services remain alive through module Stop/Destroy. The host
 must stop all modules, call `GameplayAssets::Shutdown` to join/discard pending IO, and only then
-shut down borrowed VFS/engine services. Destruction also joins its pending reader. Local IO is not
+shut down borrowed VFS/engine services. Destruction also joins both pending reads. Local IO is not
 forcibly interrupted; cancellation/shutdown can wait for the underlying read to return. No worker
 can outlive those services or publish after shutdown.
 
 ## Verification boundary
+
+The parallel batch and cancellation cases in `twod.gameplay_assets` cover reverse-order requests,
+blocked reads, later-batch fairness, ordered publication, reader exceptions, reservation retention,
+shutdown and capped texture collection. Static syntax checks passed. Native execution and
+performance measurements for these changes are pending.
 
 `twod.gameplay_assets` checks copied state, original/SP-01/SP-02 canaries, actual background reads,
 corrupt cooked admission, opaque probes/copies, wrong threads and cancellation reservations.

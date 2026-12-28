@@ -1,5 +1,14 @@
 # Nexora 2D Engine Roadmap
 
+### Concurrent deferred streaming pending native validation
+
+[GameplayAssets](../../Engine/TwoD/GameplayAssets.md) now overlaps two reads and decodes within
+the existing staging budget. Submit dependencies together in any order. Publication follows
+Atlas, Sprite source, Clip and opaque order within a batch, one result per Tick. The Player
+collects up to eight content textures per frame. C and Zig tables are unchanged.
+C++20 syntax, formatting and diff checks passed. New concurrency and retirement cases await
+manual native execution. Upload latency, peak memory and M6/M7 acceptance remain open.
+
 ### Standalone 2D integration pending native acceptance
 
 Windows diagnostic arguments, including standalone project validation, now suppress the startup error dialog so automation can collect the exit code. Interactive launches retain the dialog.
@@ -8,7 +17,7 @@ The [Player](../../Apps/TwoDPlayer/README.md#offline-runtime-checks) adds per-pr
 DX12 capture, keyboard replay, isolated saves, writer exclusion, optional voice admission and
 multiline CJK layout. [Asset preparation](../../Tools/TwoD/README.md#atlas-pages-and-runtime-checks)
 plans full-resolution pages. [Deferred IO](../../Engine/TwoD/GameplayAssets.md) moves verification
-and decoding to the worker. Static source checks only. Native builds, device validation,
+and decoding to background workers. Static source checks only. Native builds, device validation,
 cross-process recovery, game-specific scene evidence and SDK publication remain pending.
 
 ### Exported navigation capacities: compile repair pending (2026-12-04)

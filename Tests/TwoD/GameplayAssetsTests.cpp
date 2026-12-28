@@ -13,6 +13,7 @@
 #include <fstream>
 #include <future>
 #include <iostream>
+#include <stdexcept>
 #include <thread>
 using namespace nexora;
 namespace {
@@ -228,6 +229,97 @@ twod::Bytes CookSource(const twod::SpriteAsset &source, twod::AssetId id,
 twod::Bytes CookSource(const twod::SpriteAsset &source) {
   return CookSource(source, source.id, {source.atlas});
 }
+void ParallelBatch() {
+  const auto source = Source();
+  const twod::Clip clip{{202, 1}, {}, true, {{0, 0.25, "start", source.id}}};
+  runtime::DerivedDataCache cache;
+  const auto cooked = runtime::AssetCooker{}.Cook(
+      {clip.id, "sprite_clip", {source.id}, twod::EncodeClip(clip)}, "test", "", cache);
+  assert(cooked);
+  const std::array data{runtime::AssetCooker::Serialize(*cooked), CookSource(source),
+                        Cook(source.atlas), Cook({200, 2})};
+  std::promise<void> atlasStarted, sourceStarted, release;
+  auto gate = release.get_future().share();
+  twod::GameplayContent content;
+  twod::GameplayAssets assets(content,
+                              {{2, data[0].size(), "0"},
+                               {4, data[1].size(), "1"},
+                               {1, data[2].size(), "2"},
+                               {1, data[3].size(), "3"}},
+                              [&](const auto &file) {
+                                if (file.path == "2") {
+                                  atlasStarted.set_value();
+                                  gate.wait();
+                                } else if (file.path == "1")
+                                  sourceStarted.set_value();
+                                return data[std::stoul(file.path)];
+                              });
+  auto api = Api(assets);
+  std::uint64_t animation{}, sprite{}, atlas{}, later{};
+  assert(api.request(api.context, 0, &animation) == 0);
+  assert(api.request(api.context, 1, &sprite) == 0);
+  assert(api.request(api.context, 2, &atlas) == 0);
+  assets.Tick();
+  assert(atlasStarted.get_future().wait_for(std::chrono::seconds(5)) == std::future_status::ready);
+  assert(sourceStarted.get_future().wait_for(std::chrono::seconds(5)) == std::future_status::ready);
+  assert(api.request(api.context, 3, &later) == 0);
+  assets.Tick();
+  NexoraAssetLoadStateV1 state{};
+  state.struct_size = sizeof(state);
+  assert(api.poll(api.context, animation, &state) == 0 && state.phase == NEXORA_ASSET_QUEUED);
+  assert(api.poll(api.context, sprite, &state) == 0 && state.phase == NEXORA_ASSET_LOADING);
+  assert(Usage(api).active_assets == 0);
+  release.set_value();
+  unsigned count = 0;
+  for (auto ticket : {atlas, sprite, animation, later}) {
+    assert(Wait(assets, api, ticket).phase == NEXORA_ASSET_READY);
+    ++count;
+    assert(Usage(api).active_assets == count);
+    assert(api.release_request(api.context, ticket) == 0);
+  }
+  assert(content.ResolveClip(clip.id) && Usage(api).staging_bytes == 0);
+  for (const auto id : {clip.id, source.id, source.atlas, twod::AssetId{200, 2}})
+    assert(api.remove_asset(api.context, id.high, id.low) == 0);
+  assert(content.CollectRetiredTextures(0).empty());
+  const auto one = content.CollectRetiredTextures(1);
+  assert(one.size() == 1 && Usage(api).retired_generations == 1);
+  const auto two = content.CollectRetiredTextures(1);
+  assert(two.size() == 1 && one != two && Usage(api).retired_generations == 0);
+}
+
+void ParallelCancellation() {
+  std::promise<void> release;
+  const auto gate = release.get_future().share();
+  twod::GameplayContent content;
+  twod::GameplayAssets assets(
+      content, {{3, 4, "slow"}, {3, 4, "fast"}, {3, 4, "error"}},
+      [gate](const auto &file) {
+        if (file.path == "slow")
+          gate.wait();
+        if (file.path == "error")
+          throw std::runtime_error("reader failure");
+        return twod::Bytes(4);
+      },
+      8);
+  auto api = Api(assets);
+  std::uint64_t slow{}, fast{}, error{};
+  assert(api.request(api.context, 0, &slow) == 0);
+  assert(api.request(api.context, 1, &fast) == 0);
+  assets.Tick();
+  assert(api.release_request(api.context, slow) == 0);
+  assert(Wait(assets, api, fast).phase == NEXORA_ASSET_READY);
+  assert(Usage(api).staging_bytes == 8 && api.request(api.context, 2, &error) == -2);
+  assert(api.release_request(api.context, fast) == 0);
+  assert(api.request(api.context, 2, &error) == 0);
+  const auto failed = Wait(assets, api, error);
+  assert(failed.phase == NEXORA_ASSET_FAILED && failed.result == -3);
+  assert(Usage(api).staging_bytes == 4);
+  release.set_value();
+  assets.Shutdown();
+  assets.Shutdown();
+  assert(api.request(api.context, 0, &slow) == -3);
+}
+
 void SpriteCatalog() {
   const auto source = Source();
   auto badRegion = source;
@@ -435,6 +527,8 @@ int RunTests(int argc, const std::filesystem::path &option, const std::filesyste
     Stress();
   else {
     Portable();
+    ParallelBatch();
+    ParallelCancellation();
     EmissionResidency();
     SpriteCatalog();
     LiveBudget();

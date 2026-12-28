@@ -29,7 +29,10 @@ Clip replacement copies an immutable owner. Existing extracted frames, clip reso
 Atlas bindings retain their prior owners after replacement or registry destruction. Active entries default to 256 identities and 64 MiB of decoded pixels/region/frame/event storage;
 a budget failure returns `UNSUPPORTED`. Configurable limits additionally reserve active-plus-retired
 generations (default 128 MiB), so retained snapshots apply backpressure rather than unbounded growth.
-Hosts collect expired generations and retire native texture IDs; see the asset service contract.
+Hosts collect expired generations and retire native texture IDs. The no-argument
+`CollectRetiredTextures()` drains all expired entries. Its owner-thread overload accepts a maximum
+number of texture IDs. Excess textures stay charged until collected on a subsequent call.
+Expired non-texture metadata drains even at zero. Both forms still scan the retirement list.
 
 Texture IDs are process-unique generation IDs in the reserved range `[1 << 62, 1 << 63)`.
 The host must reserve that range for GameplayContent and keep explicit UI/Sprite resource IDs outside

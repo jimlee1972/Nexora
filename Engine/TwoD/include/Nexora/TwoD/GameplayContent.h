@@ -28,6 +28,7 @@ public:
   [[nodiscard]] int32_t Remove(AssetId) noexcept;
   [[nodiscard]] Usage Statistics() const;
   [[nodiscard]] std::vector<std::uint64_t> CollectRetiredTextures();
+  [[nodiscard]] std::vector<std::uint64_t> CollectRetiredTextures(std::size_t maxTextures);
 
 private:
   friend class GameplayAssets;

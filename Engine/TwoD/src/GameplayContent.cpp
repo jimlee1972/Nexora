@@ -2,6 +2,7 @@
 #include "nexora/nexora.h"
 #include <algorithm>
 #include <atomic>
+#include <limits>
 #include <map>
 #include <stdexcept>
 #include <thread>
@@ -386,12 +387,15 @@ GameplayContent::Usage GameplayContent::Statistics() const {
   return state_->Statistics();
 }
 std::vector<std::uint64_t> GameplayContent::CollectRetiredTextures() {
+  return CollectRetiredTextures(std::numeric_limits<std::size_t>::max());
+}
+std::vector<std::uint64_t> GameplayContent::CollectRetiredTextures(std::size_t maxTextures) {
   if (state_->thread != std::this_thread::get_id())
     throw std::logic_error("Content owner thread");
   std::vector<std::uint64_t> textures;
-  textures.reserve(state_->retired.size());
+  textures.reserve(std::min(maxTextures, state_->retired.size()));
   std::erase_if(state_->retired, [&](const auto &r) {
-    if (!r.owner.expired())
+    if ((r.texture && textures.size() >= maxTextures) || !r.owner.expired())
       return false;
     if (r.texture)
       textures.push_back(r.texture);
