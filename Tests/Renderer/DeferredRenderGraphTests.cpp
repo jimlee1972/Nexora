@@ -77,6 +77,7 @@ public:
     auto c = inner->Capabilities();
     c.owned_deferred_submission_enabled = enabled;
     c.gpu_ordered_owned_dependencies = ordered_enabled;
+    c.texture_heap_aliasing = heap_enabled;
     c.independent_graphics_recording = true;
     return c;
   }
@@ -86,6 +87,16 @@ public:
     ++created;
     last_created = inner->CreateTexture(d);
     return last_created;
+  }
+  bool heap_enabled{};
+  std::size_t heap_roots{}, heap_children{};
+  rhi::TextureHandle CreateHeapTexture(const rhi::TextureDescriptor &desc,
+                                       rhi::TextureHandle root) override {
+    if (root.IsValid())
+      ++heap_children;
+    else
+      ++heap_roots;
+    return CreateTexture(desc);
   }
   void DestroyTexture(rhi::TextureHandle h) override {
     Require(active == 0 && last_use[Key(h)] <= completed,
@@ -762,6 +773,30 @@ void LifetimeModel() {
   jobs.Start();
   auto options = Parallel(jobs);
   options.dependency_completion = RenderGraph::DependencyCompletion::GpuOrdered;
+  {
+    ModelDevice d;
+    RenderGraph g;
+    std::array<rhi::TextureHandle, 4> handles{};
+    Fill(g, d, 4, {}, [&](auto i, auto h) { handles[i] = h; });
+    auto selected = options;
+    selected.alias_transient_heaps = true;
+    Reject([&] { (void)g.ExecuteDeferred(d, selected); });
+    Require(!d.created, "unsupported aliasing allocated textures");
+    d.heap_enabled = true;
+    auto pending = g.ExecuteDeferred(d, selected);
+    Require(d.heap_roots == 1 && d.heap_children == 3 && !d.destroyed &&
+                g.GetStatistics().aliased_texture_count == 3 &&
+                !g.GetStatistics().parallel_recorded_pass_count,
+            "alias slots or recording overlap");
+    for (std::size_t i = 0; i < handles.size(); ++i)
+      for (std::size_t j = 0; j < i; ++j)
+        Require(handles[i] != handles[j], "alias textures must have separate handles");
+    pending.Wait();
+    Require(d.destroyed == 4, "alias retirement");
+    Pool pool{d, {8, 8192}};
+    selected.transient_pool = &pool;
+    Reject([&] { (void)g.ExecuteDeferred(d, selected); });
+  }
   options.reuse_transient_lifetimes = true;
   {
     ModelDevice d;
@@ -1219,7 +1254,7 @@ void PoolNative() {
                "default_off=1\n";
 }
 
-std::vector<std::byte> LifetimeNativeRun(bool reused, bool parallel) {
+std::vector<std::byte> LifetimeNativeRun(bool reused, bool parallel, bool alias = false) {
 #if defined(_WIN32)
   constexpr auto backend = rhi::Backend::Direct3D12;
 #elif defined(__APPLE__)
@@ -1230,6 +1265,7 @@ std::vector<std::byte> LifetimeNativeRun(bool reused, bool parallel) {
   rhi::DeviceCreationOptions creation;
   creation.enable_owned_deferred_submission = reused;
   creation.enable_native_submission_timeline = reused;
+  creation.enable_native_queue_handoffs = alias && backend == rhi::Backend::Metal;
   if constexpr (backend == rhi::Backend::Direct3D12)
     creation.d3d12_adapter_policy = rhi::D3D12AdapterPolicy::Software;
   auto device = rhi::CreateDeviceWithOptions(backend, creation);
@@ -1237,9 +1273,9 @@ std::vector<std::byte> LifetimeNativeRun(bool reused, bool parallel) {
   if constexpr (backend != rhi::Backend::Metal)
     Require(device->Capabilities().software_device, "actual native software lifetime backend");
   const auto pipeline = device->CreatePipeline({1, 1, Descriptor.format, "lifetime triangle"});
-  auto pool = reused ? std::make_unique<renderer::RenderGraphTexturePool>(
-                           *device, renderer::RenderGraphTexturePool::Limits{2, 2048})
-                     : nullptr;
+  auto pool = reused && !alias ? std::make_unique<renderer::RenderGraphTexturePool>(
+                                     *device, renderer::RenderGraphTexturePool::Limits{2, 2048})
+                               : nullptr;
   core::JobSystem jobs{4};
   jobs.Start();
   std::vector<std::byte> pixels(2 * 16384);
@@ -1291,7 +1327,8 @@ std::vector<std::byte> LifetimeNativeRun(bool reused, bool parallel) {
       graph.Compile();
       auto options = parallel ? Parallel(jobs) : RenderGraph::ExecutionOptions{};
       options.transient_pool = pool.get();
-      options.reuse_transient_lifetimes = reused;
+      options.reuse_transient_lifetimes = reused && !alias;
+      options.alias_transient_heaps = alias;
       if (reused) {
         options.dependency_completion = RenderGraph::DependencyCompletion::GpuOrdered;
         pending = graph.ExecuteDeferred(*device, options);
@@ -1300,11 +1337,30 @@ std::vector<std::byte> LifetimeNativeRun(bool reused, bool parallel) {
       statistics = graph.GetStatistics();
     }
     Require(statistics.submitted_pass_count == 9 &&
-                statistics.physical_transient_texture_count == (reused ? 2U : 16U) &&
-                statistics.reused_transient_lifetime_count == (reused ? 14U : 0U) &&
+                statistics.physical_transient_texture_count == (reused && !alias ? 2U : 16U) &&
+                statistics.reused_transient_lifetime_count == (reused && !alias ? 14U : 0U) &&
                 device->Diagnostics().readbacks == before.readbacks,
             "lifetime plan used incorrect physical count or production readback");
-    if (reused) {
+    if (alias) {
+      Require(statistics.transient_heap_count == 2 && statistics.aliased_texture_count == 14 &&
+                  statistics.parallel_recorded_pass_count == 0 &&
+                  statistics.deferred_pass_count == 9 &&
+                  device->Diagnostics().native_timeline_wait_requests ==
+                      before.native_timeline_wait_requests,
+              "heap placement escaped lifetime intervals");
+      for (std::size_t i = 0; i < scratch.size(); ++i)
+        for (std::size_t j = 0; j < i; ++j)
+          Require(scratch[i] != scratch[j], "placed textures used one object");
+      // Inspect the final occupant of each heap before releasing the execution owner.
+      device->WaitForSubmission(pending.Submission());
+      for (std::size_t lane = 0; lane < 2; ++lane) {
+        std::array<std::byte, 1024> actual{}, expected{};
+        device->ReadTextureForTesting(scratch[14 + lane], actual);
+        device->ReadTextureForTesting(imported[14 + lane], expected);
+        Require(actual == expected, "placed texture pixels differ from committed output");
+      }
+      pending.Wait();
+    } else if (reused) {
       Require(statistics.completed_pass_count == 0 && statistics.deferred_pass_count == 9 &&
                   device->Diagnostics().native_timeline_wait_requests ==
                       before.native_timeline_wait_requests &&
@@ -1325,7 +1381,7 @@ std::vector<std::byte> LifetimeNativeRun(bool reused, bool parallel) {
     for (std::size_t i = 0; i < imported.size(); ++i)
       device->ReadTextureForTesting(imported[i],
                                     std::span(pixels).subspan(frame * 16384 + i * 1024, 1024));
-    if (reused) {
+    if (reused && !alias) {
       // Test-only pool-owned final-image probe; never retain callback handles in product code.
       std::array<std::byte, 1024> actual{};
       for (std::size_t lane = 0; lane < 2; ++lane) {
@@ -1342,7 +1398,7 @@ std::vector<std::byte> LifetimeNativeRun(bool reused, bool parallel) {
   Require(d.submitted_command_lists == 18 && d.draw_calls == 32 && d.validation_errors == 0 &&
               d.synchronous_submission_waits == (reused ? 0U : 18U),
           "native lifetime/default diagnostics");
-  if (reused) {
+  if (reused && !alias) {
     const auto s = pool->GetStatistics();
     Require(s.created_textures == 2 && s.cache_hits == 2 && s.returned_textures == 4 &&
                 s.resident_bytes == 2048 && s.leased_textures == 0 &&
@@ -1359,6 +1415,7 @@ std::vector<std::byte> LifetimeNativeRun(bool reused, bool parallel) {
 }
 void LifetimeNative() {
   const auto reference = LifetimeNativeRun(false, false);
+  Require(reference == LifetimeNativeRun(true, true, true), "native heap aliasing changed pixels");
   Require(reference == LifetimeNativeRun(true, false) && reference == LifetimeNativeRun(true, true),
           "every native output pixel must match fresh nonreused lifetime reference");
   std::cout

@@ -869,9 +869,9 @@ heap aliasing, broad/full GFX and physical/Metal GPU/performance acceptance rema
 rebuild for appended options/capabilities/diagnostics; no SDK/module/dependency/stable C ABI changes.
 
 
-## Independent Vulkan graph submission
+## Independent graph submission
 
-On an explicitly enabled independent Vulkan device, use `ExecuteDeferred` with
+On an explicitly enabled independent D3D12, Metal or Vulkan device, use `ExecuteDeferred` with
 `DependencyCompletion::GpuOrdered` for GPU-side ordering. A buffer-only Copy pass also
 requires `native_copy_queue_enabled`. Declare the source in `buffer_reads` with `ShaderRead`
 and destination in `buffer_writes` with `StorageReadWrite`. The Copy queue maps these logical
@@ -879,7 +879,26 @@ accesses to transfer scopes. Record `CopyBuffer` with the borrowed RHI handles. 
 stays on the coordinator. The GPU may run it independently of disjoint graphics and compute.
 The execution owner retains resources through the global completion prefix.
 
-The [RHI allocation cache](../RHI/README.md#independent-vulkan-queues-and-gpu-memory-reuse)
+The [RHI allocation cache](../RHI/README.md#independent-queues-and-gpu-memory-reuse)
 can retain memory after the graph pool destroys an evicted texture. Budget both caches separately.
 Native `renderer.native_queue_graph` coverage of Copy → Compute → Copy and physical overlap
 verification remain pending.
+
+## Native transient heap aliasing
+
+Set `ExecutionOptions::alias_transient_heaps` on a deferred execution with
+`texture_heap_aliasing` support. The option is off by default and cannot be combined with
+a transient object pool. First use must fully write an undefined-initial RGBA8 or BGRA8
+Graphics render target. Declare all reads and writes. A callback must only access each
+transient during its declared lifetime.
+
+The planner groups exact dimensions and formats whose intervals do not overlap. Every
+logical target has a distinct RHI handle. Only the underlying heap slot is shared.
+Physical conflicts split recording cohorts. Slot owners are allocated before aliases even
+when logical registration order differs from execution order. All handles remain with the
+execution until collection or a proven idle drain. `transient_heap_count` counts slots and
+`aliased_texture_count` counts additional placed objects.
+
+The lifetime model covers admission, distinct handles, recording conflicts and retirement.
+Native `renderer.transient_lifetime_native` checks two simultaneous slots, sixteen objects
+and the final occupants' pixels against independent targets. Native acceptance is pending.

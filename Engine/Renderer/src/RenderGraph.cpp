@@ -540,6 +540,10 @@ RenderGraphExecution RenderGraph::ExecuteImpl(rhi::Device &device, const Executi
       throw std::invalid_argument("GPU ordered Copy requires an admitted buffer-only queue");
   }
   const auto pool = options.transient_pool ? options.transient_pool->state_ : nullptr;
+  const bool alias = options.alias_transient_heaps;
+  if (alias && (pool || !deferred_submission || !device.Capabilities().texture_heap_aliasing))
+    throw std::invalid_argument(
+        "heap aliasing requires a supported deferred device without a pool");
   if (options.reuse_transient_lifetimes && !pool)
     throw std::invalid_argument(
         "transient lifetime reuse requires an explicit deferred texture pool");
@@ -547,10 +551,12 @@ RenderGraphExecution RenderGraph::ExecuteImpl(rhi::Device &device, const Executi
     pool->CheckThread();
     if (!deferred_submission || &pool->device != &device)
       throw std::invalid_argument("graph texture pool requires deferred execution on its device");
+  }
+  if (pool || alias) {
     for (std::size_t i = 0; i < textures_.size(); ++i) {
       const auto &texture = textures_[i];
       if (!texture.transient) {
-        if (pool->Contains(texture.imported))
+        if (pool && pool->Contains(texture.imported))
           throw std::invalid_argument("pooled texture cannot also be imported");
       } else if (texture.first_use != std::numeric_limits<std::size_t>::max()) {
         RenderGraphTexturePool::State::Validate(texture.descriptor);
@@ -559,7 +565,7 @@ RenderGraphExecution RenderGraph::ExecuteImpl(rhi::Device &device, const Executi
             std::ranges::none_of(first.writes, [i](const auto &use) {
               return use.texture.id == i && use.state == rhi::ResourceState::RenderTarget;
             }))
-          throw std::invalid_argument("pooled texture requires first Graphics RenderTarget write");
+          throw std::invalid_argument("transient reuse requires first Graphics RenderTarget write");
       }
     }
   }
@@ -577,6 +583,11 @@ RenderGraphExecution RenderGraph::ExecuteImpl(rhi::Device &device, const Executi
   statistics_.buffer_queue_transfer_count = 0;
   statistics_.physical_transient_texture_count = 0;
   statistics_.reused_transient_lifetime_count = 0;
+  statistics_.transient_heap_count = statistics_.aliased_texture_count = 0;
+  if (alias)
+    for (const auto &pass : passes_)
+      if (pass.queue != rhi::QueueType::Graphics && (!pass.reads.empty() || !pass.writes.empty()))
+        throw std::invalid_argument("heap textures require graphics execution");
   const auto check_cancellation = [&] {
     if (options.cancellation.IsCancellationRequested())
       throw RenderGraphCancelled{};
@@ -586,10 +597,11 @@ RenderGraphExecution RenderGraph::ExecuteImpl(rhi::Device &device, const Executi
   if (deferred_submission && execution_order_.empty())
     return {};
   const bool reuse_lifetimes = options.reuse_transient_lifetimes;
-  std::vector<std::size_t> physical_owners(reuse_lifetimes ? textures_.size() : 0);
+  const bool project_slots = reuse_lifetimes || alias;
+  std::vector<std::size_t> physical_owners(project_slots ? textures_.size() : 0);
   std::vector<rhi::ResourceState> physical_states(reuse_lifetimes ? textures_.size() : 0);
   std::vector<rhi::QueueType> physical_queues(reuse_lifetimes ? textures_.size() : 0);
-  if (reuse_lifetimes) {
+  if (project_slots) {
     std::iota(physical_owners.begin(), physical_owners.end(), 0);
     std::vector<std::size_t> lifetimes;
     for (std::size_t i = 0; i < textures_.size(); ++i)
@@ -617,7 +629,10 @@ RenderGraphExecution RenderGraph::ExecuteImpl(rhi::Device &device, const Executi
       else {
         physical_owners[logical] = found->owner;
         found->last_use = record.last_use;
-        ++statistics_.reused_transient_lifetime_count;
+        if (alias)
+          ++statistics_.aliased_texture_count;
+        else
+          ++statistics_.reused_transient_lifetime_count;
       }
     }
   }
@@ -644,7 +659,7 @@ RenderGraphExecution RenderGraph::ExecuteImpl(rhi::Device &device, const Executi
       // An unused transient has no lifetime and must not consume a GPU allocation.
       if (textures_[index].transient &&
           textures_[index].first_use != std::numeric_limits<std::size_t>::max()) {
-        if (reuse_lifetimes && physical_owners[index] != index)
+        if (project_slots && physical_owners[index] != index)
           continue;
         if (pool) {
           const auto slot = pool->Acquire(textures_[index].descriptor);
@@ -681,7 +696,10 @@ RenderGraphExecution RenderGraph::ExecuteImpl(rhi::Device &device, const Executi
             std::ranges::for_each(pass.writes, final);
           }
         } else {
-          handles[index] = device.CreateTexture(textures_[index].descriptor);
+          handles[index] = alias ? device.CreateHeapTexture(textures_[index].descriptor, {})
+                                 : device.CreateTexture(textures_[index].descriptor);
+          if (alias)
+            ++statistics_.transient_heap_count;
           if (deferred)
             deferred->transients[index] = handles[index];
         }
@@ -689,6 +707,16 @@ RenderGraphExecution RenderGraph::ExecuteImpl(rhi::Device &device, const Executi
       } else if (!textures_[index].transient) {
         handles[index] = textures_[index].imported;
       }
+    }
+    if (alias) {
+      // Slot owners may have higher logical IDs. Allocate all roots before their aliases.
+      for (std::size_t i = 0; i < textures_.size(); ++i)
+        if (physical_owners[i] != i) {
+          handles[i] =
+              device.CreateHeapTexture(textures_[i].descriptor, handles[physical_owners[i]]);
+          deferred->transients[i] = handles[i];
+          ++statistics_.physical_transient_texture_count;
+        }
     }
     if (reuse_lifetimes) {
       for (std::size_t i = 0; i < textures_.size(); ++i)
@@ -803,7 +831,7 @@ RenderGraphExecution RenderGraph::ExecuteImpl(rhi::Device &device, const Executi
         };
         const auto texture_overlaps = [&](const TextureUse &use) {
           return batch_textures.contains(static_cast<std::uint32_t>(
-              reuse_lifetimes ? physical_owners[use.texture.id] : use.texture.id));
+              project_slots ? physical_owners[use.texture.id] : use.texture.id));
         };
         bool dependent = false;
         for (auto earlier = order; earlier < end; ++earlier)
@@ -823,10 +851,10 @@ RenderGraphExecution RenderGraph::ExecuteImpl(rhi::Device &device, const Executi
         }
         for (const auto &use : pass.reads)
           batch_textures.insert(static_cast<std::uint32_t>(
-              reuse_lifetimes ? physical_owners[use.texture.id] : use.texture.id));
+              project_slots ? physical_owners[use.texture.id] : use.texture.id));
         for (const auto &use : pass.writes)
           batch_textures.insert(static_cast<std::uint32_t>(
-              reuse_lifetimes ? physical_owners[use.texture.id] : use.texture.id));
+              project_slots ? physical_owners[use.texture.id] : use.texture.id));
         ++end;
       }
       if (end - order < 2) {

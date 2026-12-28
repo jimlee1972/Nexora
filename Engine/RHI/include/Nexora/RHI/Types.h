@@ -99,6 +99,10 @@ struct GraphicsDeviceCapabilities final {
   CapabilitySupport native_queue_handoff_support{CapabilitySupport::Unknown};
   bool native_queue_handoffs_enabled{};
   bool independent_queues_enabled{}, native_copy_queue_enabled{}, gpu_memory_reuse_enabled{};
+  bool cross_family_queues_enabled{};
+  CapabilitySupport cross_family_queue_support{CapabilitySupport::Unknown};
+  CapabilitySupport cross_family_copy_support{CapabilitySupport::Unknown};
+  bool texture_heap_aliasing{};
   CapabilitySupport native_copy_queue_support{CapabilitySupport::Unknown};
 };
 struct GraphicsRequirements final {

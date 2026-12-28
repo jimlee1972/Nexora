@@ -51,10 +51,12 @@ std::unique_ptr<Device> CreateDeviceWithOptions(Backend backend,
     throw std::invalid_argument("native submission timelines require a native backend");
   if (options.enable_native_queue_handoffs && !options.enable_native_submission_timeline)
     throw std::invalid_argument("native queue handoffs require an explicit native timeline");
-  if ((options.enable_independent_queues || options.enable_native_copy_queue ||
-       options.enable_gpu_memory_reuse) &&
-      backend != Backend::Vulkan)
-    throw std::invalid_argument("independent queues and memory reuse require Vulkan");
+  if (options.enable_cross_family_queues && backend != Backend::Vulkan)
+    throw std::invalid_argument("cross-family queues require Vulkan");
+  if (options.enable_gpu_memory_reuse && backend == Backend::Null)
+    throw std::invalid_argument("allocation reuse requires a native backend");
+  if (options.enable_cross_family_queues && !options.enable_independent_queues)
+    throw std::invalid_argument("cross-family queues require independent submission");
   if (options.enable_independent_queues &&
       (!options.enable_native_queue_handoffs || !options.enable_owned_deferred_submission))
     throw std::invalid_argument("independent queues require owned native handoffs");
@@ -79,6 +81,11 @@ std::unique_ptr<Device> CreateDeviceWithOptions(Backend backend,
     throw std::runtime_error("requested native submission timeline is unavailable");
   if (options.enable_native_queue_handoffs && !caps.native_queue_handoffs_enabled)
     throw std::runtime_error("requested native queue handoffs are unavailable");
+  if ((options.enable_gpu_memory_reuse && !caps.gpu_memory_reuse_enabled) ||
+      (options.enable_independent_queues && !caps.independent_queues_enabled) ||
+      (options.enable_native_copy_queue && !caps.native_copy_queue_enabled) ||
+      (options.enable_cross_family_queues && !caps.cross_family_queues_enabled))
+    throw std::runtime_error("requested GPU queue topology unavailable");
   constexpr std::array names{"Null", "Direct3D12", "Vulkan", "Metal"};
   core::SetDiagnosticMetadata("renderer.backend", names[static_cast<unsigned>(backend)]);
   core::SetDiagnosticMetadata("gpu.vendor_id", caps.vendor_id);

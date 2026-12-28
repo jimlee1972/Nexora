@@ -53,7 +53,7 @@ class
 #if !defined(_WIN32)
     NEXORA_RENDERER_API
 #endif
-    RenderGraphCancelled final : public std::exception {
+        RenderGraphCancelled final : public std::exception {
 public:
   [[nodiscard]] NEXORA_RENDERER_API const char *what() const noexcept override;
 };
@@ -148,6 +148,8 @@ public:
     // Optional pooled/deferred same-object reuse for exact compatible, nonoverlapping lifetimes.
     // Physical conflicts serialize recording cohorts. This is not native heap aliasing.
     bool reuse_transient_lifetimes{};
+    // Distinct graphics images on shared native heap slots. Mutually exclusive with pooling.
+    bool alias_transient_heaps{};
   };
   struct Statistics final {
     std::size_t pass_count{};
@@ -168,6 +170,7 @@ public:
     std::size_t deferred_pass_count{};
     std::size_t physical_transient_texture_count{};
     std::size_t reused_transient_lifetime_count{};
+    std::size_t transient_heap_count{}, aliased_texture_count{};
   };
 
   // Borrowed buffers must remain alive through execution. No transient buffers are allocated.

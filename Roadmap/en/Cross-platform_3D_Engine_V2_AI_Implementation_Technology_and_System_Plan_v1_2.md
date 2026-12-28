@@ -3188,11 +3188,12 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > This reuses the same texture object, not distinct-resource heap aliasing; fullGFX/queue/physical gates stay open.
 
 
-> **Independent Vulkan scheduling — native acceptance pending**
-> Opt-in per-queue timelines allow disjoint Graphics and Compute work. A third same-family
-> queue supports buffer copies. Retired buffer and image allocations have a bounded reuse cache.
-> Static checks only. Physical overlap, separate families, heap aliasing and independent
-> D3D12/Metal execution remain open. See the [RHI contract](../../Engine/RHI/README.md#independent-vulkan-queues-and-gpu-memory-reuse).
+> **Independent queues and transient heaps — native acceptance pending**
+> D3D12, Metal and Vulkan have opt-in independent Graphics/Compute queues, buffer Copy,
+> bounded allocation reuse and distinct transient images sharing nonoverlapping heap slots.
+> Vulkan can select multiple families with concurrent buffer sharing. Static checks only.
+> Native correctness, overlap traces and performance remain open. See the
+> [RHI contract](../../Engine/RHI/README.md#independent-queues-and-gpu-memory-reuse).
 
 > **✅ Ordered native queue handoffs — cloud reference accepted:**
 > Strict default-OFF mode requires native timeline. D3D12 Direct/Compute queues use actual GPU fence

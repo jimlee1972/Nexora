@@ -7,6 +7,84 @@
 #include <utility>
 
 namespace nexora::rhi::detail {
+inline bool HeapCompatible(const TextureDescriptor &a, const TextureDescriptor &b) noexcept {
+  return a.width == b.width && a.height == b.height && a.format == b.format &&
+         a.initial_state == ResourceState::Undefined &&
+         b.initial_state == ResourceState::Undefined &&
+         (a.format == TextureFormat::Rgba8Unorm || a.format == TextureFormat::Bgra8Unorm);
+}
+// Device mutex protects this bounded cache. Placement heaps have their own lifetime
+// and must never enter it. Match the final texture state as well as its geometry.
+template <class Buffer, class Texture> class RetiredResources final {
+  struct Slot {
+    std::uint64_t bytes{}, length{};
+    Buffer buffer{};
+    Texture texture{};
+    std::uint32_t width{}, height{};
+    TextureFormat format{};
+    ResourceState state{};
+    std::uint32_t native_state{};
+  };
+  std::array<Slot, 32> slots_{};
+  Slot *Reserve(std::uint64_t bytes, DeviceDiagnostics &stats) noexcept {
+    if (!bytes || bytes > (64ULL << 20) - stats.cached_gpu_bytes)
+      return nullptr;
+    for (auto &slot : slots_)
+      if (!slot.bytes) {
+        slot.bytes = bytes;
+        stats.cached_gpu_bytes += bytes;
+        return &slot;
+      }
+    return nullptr;
+  }
+  static void Consume(Slot &slot, DeviceDiagnostics &stats) noexcept {
+    stats.cached_gpu_bytes -= slot.bytes;
+    ++stats.gpu_memory_reuses;
+    slot = {};
+  }
+
+public:
+  void PutBuffer(Buffer buffer, std::uint64_t length, std::uint64_t bytes, DeviceDiagnostics &stats,
+                 std::uint32_t state = 0) noexcept {
+    if (auto *slot = Reserve(bytes, stats)) {
+      slot->buffer = std::move(buffer);
+      slot->length = length;
+      slot->native_state = state;
+    }
+  }
+  Buffer TakeBuffer(std::uint64_t length, DeviceDiagnostics &stats,
+                    std::uint32_t *state = nullptr) noexcept {
+    for (auto &slot : slots_)
+      if (slot.bytes && slot.length == length && length) {
+        auto buffer = std::move(slot.buffer);
+        if (state)
+          *state = slot.native_state;
+        Consume(slot, stats);
+        return buffer;
+      }
+    return {};
+  }
+  void PutTexture(Texture texture, const TextureDescriptor &desc, ResourceState state,
+                  std::uint64_t bytes, DeviceDiagnostics &stats) noexcept {
+    if (auto *slot = Reserve(bytes, stats)) {
+      slot->texture = std::move(texture);
+      slot->width = desc.width;
+      slot->height = desc.height;
+      slot->format = desc.format;
+      slot->state = state;
+    }
+  }
+  Texture TakeTexture(const TextureDescriptor &desc, DeviceDiagnostics &stats) noexcept {
+    for (auto &slot : slots_)
+      if (slot.bytes && !slot.length && slot.width == desc.width && slot.height == desc.height &&
+          slot.format == desc.format && slot.state == desc.initial_state) {
+        auto texture = std::move(slot.texture);
+        Consume(slot, stats);
+        return texture;
+      }
+    return {};
+  }
+};
 using QueueValues = std::array<std::uint64_t, 3>;
 
 // A native counter says nothing about smaller submission IDs on another queue.

@@ -38,12 +38,14 @@ struct DeviceCreationOptions final {
   // Strict opt-in native completion timeline. Unavailable implementations refuse creation.
   bool enable_native_submission_timeline{};
   // Strict opt-in ordered Graphics/Compute handoffs across distinct native queues.
-  // Requires explicit native timeline; Vulkan admits two queues of one graphics/compute family.
+  // Requires an explicit native timeline. Independent mode may also span Vulkan families.
   bool enable_native_queue_handoffs{};
   // Independent mode requires owned submission and native handoffs. Copy needs a third queue.
   bool enable_independent_queues{};
   bool enable_native_copy_queue{};
   bool enable_gpu_memory_reuse{};
+  // Strict Vulkan admission. At least two distinct families must participate.
+  bool enable_cross_family_queues{};
 };
 struct DeviceDiagnostics final {
   std::uint64_t submitted_command_lists{};
@@ -280,6 +282,11 @@ public:
   virtual void Present(TextureHandle texture) = 0;
   virtual void WaitIdle() = 0;
   [[nodiscard]] virtual DeviceDiagnostics Diagnostics() const noexcept = 0;
+  // Graphics-only, single-use render targets. A valid owner selects the same heap offset.
+  // Keep all handles alive through completion. Never overlap their use intervals.
+  [[nodiscard]] virtual TextureHandle CreateHeapTexture(const TextureDescriptor &, TextureHandle) {
+    throw std::logic_error("native texture heap aliasing unavailable");
+  }
 };
 
 [[nodiscard]] NEXORA_RHI_API std::unique_ptr<Device> CreateValidationDevice();

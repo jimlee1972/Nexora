@@ -96,6 +96,7 @@ public:
 
   void Transition(const Barrier &barrier) override;
   void TransitionBuffer(const BufferBarrier &barrier) override;
+  void CopyBuffer(BufferHandle, std::uint64_t, BufferHandle, std::uint64_t, std::uint64_t) override;
   void BeginRendering(const RenderingInfo &info) override;
   void BindPipeline(PipelineHandle pipeline) override;
   void BindStorageBuffer(std::uint32_t binding, BufferHandle buffer) override;
@@ -139,6 +140,9 @@ private:
   std::unordered_map<std::uint64_t, TextureSnapshot> texture_snapshots_;
   MetalDevice &device_;
   QueueType queue_type_{QueueType::Graphics};
+  std::unordered_map<std::uint64_t, BufferHandle> accesses_, copy_destinations_;
+  void Track(BufferHandle handle);
+  bool uses_heap_{};
   id<MTLCommandBuffer> command_buffer_{};
   id<MTLCommandBuffer> handoff_gate_{};
   id<MTLRenderCommandEncoder> encoder_{};
@@ -190,6 +194,12 @@ public:
       result.native_submission_timeline_support = CapabilitySupport::Unsupported;
     result.native_submission_timeline_enabled = timeline_enabled_;
     result.native_queue_handoff_support = result.native_submission_timeline_support;
+    result.native_copy_queue_support = result.native_submission_timeline_support;
+    result.native_copy_queue_enabled = copy_queue_ != nil;
+    result.gpu_memory_reuse_enabled = reuse_;
+    if (@available(macOS 10.15, iOS 13.0, *))
+      result.texture_heap_aliasing = timeline_enabled_ && queue_handoffs_requested_;
+    result.independent_queues_enabled = independent_;
     result.native_queue_handoffs_enabled = queue_handoffs_requested_ && timeline_enabled_;
     result.native_submission_timeline = timeline_enabled_
                                             ? NativeSubmissionTimeline::MetalSharedEvent
@@ -205,7 +215,14 @@ public:
         CapabilitySupport::Supported, {1, 0}, false, false};
     return result;
   }
-  TextureHandle CreateTexture(const TextureDescriptor &descriptor) override;
+  TextureHandle CreateTexture(const TextureDescriptor &descriptor) override {
+    return AllocateTexture(descriptor, false, {});
+  }
+  TextureHandle CreateHeapTexture(const TextureDescriptor &descriptor,
+                                  TextureHandle owner) override {
+    return AllocateTexture(descriptor, true, owner);
+  }
+  TextureHandle AllocateTexture(const TextureDescriptor &, bool, TextureHandle);
   void DestroyTexture(TextureHandle texture) override;
   void ReadTextureForTesting(TextureHandle texture, std::span<std::byte> data) override;
   BufferHandle CreateBuffer(const BufferDescriptor &descriptor) override;
@@ -241,7 +258,10 @@ private:
 
   id<MTLDevice> device_{};
   id<MTLCommandQueue> queue_{};
-  id<MTLCommandQueue> compute_queue_{};
+  id<MTLCommandQueue> compute_queue_{}, copy_queue_{};
+  bool independent_{}, reuse_{};
+  detail::RetiredResources<id<MTLBuffer>, id<MTLTexture>> retired_;
+  std::uint64_t last_graphics_{};
   bool queue_handoffs_requested_{};
   QueueType last_native_queue_{QueueType::Graphics};
   id<MTLLibrary> library_{};
@@ -266,12 +286,13 @@ private:
   mutable std::uint64_t completion_failure_{};
   bool owned_deferred_enabled_{};
   bool timeline_requested_{}, timeline_enabled_{};
-  id<MTLSharedEvent> submission_timeline_{};
+  std::array<id<MTLSharedEvent>, 3> timelines_{};
   mutable std::uint64_t timeline_queries_{};
   struct Completion final {
     std::uint64_t value{};
     id<MTLCommandBuffer> buffer{};
     id<MTLCommandBuffer> dependency{};
+    std::size_t lane{};
   };
   std::array<Completion, Device::MaximumOwnedSubmissions + 1> completions_{};
   detail::OwnedCommandQueue owned_commands_;
@@ -282,6 +303,8 @@ struct MetalDevice::TextureRecord final {
   id<MTLTexture> texture{};
   ResourceState logical_state{ResourceState::Undefined};
   std::uint64_t revision{};
+  id<MTLHeap> heap{};
+  std::uint64_t last_use{};
 };
 
 struct MetalDevice::PipelineRecord final {
@@ -294,12 +317,17 @@ struct MetalDevice::BufferRecord final {
   BufferDescriptor descriptor;
   id<MTLBuffer> buffer{};
   std::uint64_t revision{};
+  std::size_t lane{};
+  std::uint64_t last_use{};
 };
 
 MetalDevice::MetalDevice(const DeviceCreationOptions &options) {
   owned_deferred_enabled_ = options.enable_owned_deferred_submission;
   timeline_requested_ = options.enable_native_submission_timeline;
   queue_handoffs_requested_ = options.enable_native_queue_handoffs;
+  independent_ = options.enable_independent_queues;
+  if (@available(macOS 10.13, iOS 11.0, *))
+    reuse_ = options.enable_gpu_memory_reuse;
   @autoreleasepool {
     device_ = MTLCreateSystemDefaultDevice();
     if (!device_)
@@ -317,6 +345,12 @@ MetalDevice::MetalDevice(const DeviceCreationOptions &options) {
           newCommandQueueWithMaxCommandBufferCount:2 * (Device::MaximumOwnedSubmissions + 1)];
       if (!compute_queue_ || compute_queue_ == queue_)
         throw std::runtime_error("distinct native Metal queues were not created");
+      if (options.enable_native_copy_queue) {
+        copy_queue_ = [device_
+            newCommandQueueWithMaxCommandBufferCount:2 * (Device::MaximumOwnedSubmissions + 1)];
+        if (!copy_queue_ || copy_queue_ == queue_ || copy_queue_ == compute_queue_)
+          throw std::runtime_error("distinct Metal Copy queue unavailable");
+      }
     }
     if (@available(macOS 10.15, iOS 10.3, *))
       gpu_timing_supported_ = true;
@@ -339,7 +373,13 @@ void MetalDevice::InitializeNativeTimeline() {
       auto event = [device_ newSharedEvent];
       if (!event)
         throw std::runtime_error("Metal shared submission event creation failed");
-      submission_timeline_ = event;
+      timelines_[0] = event;
+      if (independent_)
+        for (unsigned i = 1; i < (copy_queue_ ? 3U : 2U); ++i) {
+          timelines_[i] = [device_ newSharedEvent];
+          if (!timelines_[i])
+            throw std::runtime_error("Metal queue event unavailable");
+        }
       timeline_enabled_ = true;
       diagnostics_.native_submission_timeline = NativeSubmissionTimeline::MetalSharedEvent;
     } else
@@ -412,7 +452,8 @@ void MetalDevice::LoadShaderLibrary() {
   }
 }
 
-TextureHandle MetalDevice::CreateTexture(const TextureDescriptor &descriptor) {
+TextureHandle MetalDevice::AllocateTexture(const TextureDescriptor &descriptor, bool placed,
+                                           TextureHandle owner) {
   @autoreleasepool {
     if (descriptor.width == 0 || descriptor.height == 0)
       throw std::invalid_argument("invalid texture extent");
@@ -423,10 +464,39 @@ TextureHandle MetalDevice::CreateTexture(const TextureDescriptor &descriptor) {
                                                        mipmapped:NO];
     texture_descriptor.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
     texture_descriptor.storageMode = MTLStorageModePrivate;
-    id<MTLTexture> texture = [device_ newTextureWithDescriptor:texture_descriptor];
+    id<MTLTexture> texture = nil;
+    id<MTLHeap> heap = nil;
+    if (placed) {
+      if (!Capabilities().texture_heap_aliasing || !detail::HeapCompatible(descriptor, descriptor))
+        throw std::invalid_argument("invalid Metal placement heap request");
+      if (@available(macOS 10.15, iOS 13.0, *)) {
+        if (owner.IsValid()) {
+          std::lock_guard lock{mutex_};
+          auto &root = ValidateTextureLocked(owner);
+          Require(root.heap && detail::HeapCompatible(descriptor, root.descriptor),
+                  "incompatible Metal heap slot");
+          heap = root.heap;
+        } else {
+          const auto requirement =
+              [device_ heapTextureSizeAndAlignWithDescriptor:texture_descriptor];
+          MTLHeapDescriptor *desc = [[MTLHeapDescriptor alloc] init];
+          desc.type = MTLHeapTypePlacement;
+          desc.storageMode = MTLStorageModePrivate;
+          desc.hazardTrackingMode = MTLHazardTrackingModeTracked;
+          desc.size = requirement.size;
+          heap = [device_ newHeapWithDescriptor:desc];
+        }
+        texture = [heap newTextureWithDescriptor:texture_descriptor offset:0];
+      }
+    } else if (reuse_) {
+      std::lock_guard lock{mutex_};
+      texture = retired_.TakeTexture(descriptor, diagnostics_);
+    }
+    if (!placed && !texture)
+      texture = [device_ newTextureWithDescriptor:texture_descriptor];
     if (!texture)
       throw std::runtime_error("Metal texture creation failed");
-    TextureRecord record{descriptor, texture, descriptor.initial_state};
+    TextureRecord record{descriptor, texture, descriptor.initial_state, 0, heap};
     std::lock_guard lock{mutex_};
     const auto handle = texture_pool_.Create();
     textures_.emplace(Key(handle), std::move(record));
@@ -493,6 +563,14 @@ void MetalDevice::DestroyTexture(TextureHandle texture) {
   const auto found = textures_.find(Key(texture));
   Require(texture_pool_.Contains(texture) && found != textures_.end(),
           "destroying invalid Metal texture");
+  const auto &record = found->second;
+  if (reuse_ || independent_ || record.heap)
+    Require(record.last_use <= PollCompletedLocked() && !completion_failure_,
+            "Metal texture in flight");
+  if (@available(macOS 10.13, iOS 11.0, *))
+    if (reuse_ && !record.heap)
+      retired_.PutTexture(record.texture, record.descriptor, record.logical_state,
+                          record.texture.allocatedSize, diagnostics_);
   textures_.erase(found);
   Require(texture_pool_.Destroy(texture), "destroying stale Metal texture");
 }
@@ -500,8 +578,13 @@ void MetalDevice::DestroyTexture(TextureHandle texture) {
 BufferHandle MetalDevice::CreateBuffer(const BufferDescriptor &descriptor) {
   if (descriptor.size == 0)
     throw std::invalid_argument("invalid Metal buffer size");
-  id<MTLBuffer> buffer = [device_ newBufferWithLength:descriptor.size
-                                              options:MTLResourceStorageModeShared];
+  id<MTLBuffer> buffer = nil;
+  if (reuse_) {
+    std::lock_guard lock{mutex_};
+    buffer = retired_.TakeBuffer(descriptor.size, diagnostics_);
+  }
+  if (!buffer)
+    buffer = [device_ newBufferWithLength:descriptor.size options:MTLResourceStorageModeShared];
   if (!buffer)
     throw std::runtime_error("Metal buffer creation failed");
   std::lock_guard lock{mutex_};
@@ -516,6 +599,9 @@ void MetalDevice::WriteBuffer(BufferHandle buffer, std::uint64_t offset,
   auto &record = ValidateBufferLocked(buffer);
   Require(offset <= record.descriptor.size && data.size() <= record.descriptor.size - offset,
           "Metal buffer upload exceeds allocation");
+  if (independent_ || reuse_)
+    Require(record.last_use <= PollCompletedLocked() && !completion_failure_,
+            "Metal buffer in flight");
   std::memcpy(static_cast<std::byte *>(record.buffer.contents) + offset, data.data(), data.size());
   ++record.revision;
 }
@@ -541,6 +627,14 @@ void MetalDevice::DestroyBuffer(BufferHandle buffer) {
   const auto found = buffers_.find(Key(buffer));
   Require(buffer_pool_.Contains(buffer) && found != buffers_.end(),
           "destroying invalid Metal buffer");
+  const auto &record = found->second;
+  if (independent_ || reuse_)
+    Require(record.last_use <= PollCompletedLocked() && !completion_failure_,
+            "Metal buffer in flight");
+  if (@available(macOS 10.13, iOS 11.0, *))
+    if (reuse_)
+      retired_.PutBuffer(record.buffer, record.descriptor.size, record.buffer.allocatedSize,
+                         diagnostics_);
   buffers_.erase(found);
   Require(buffer_pool_.Destroy(buffer), "destroying stale Metal buffer");
 }
@@ -637,7 +731,7 @@ void MetalDevice::DestroyPipeline(PipelineHandle pipeline) {
 }
 
 std::unique_ptr<CommandList> MetalDevice::CreateCommandList(QueueType queue) {
-  if (queue != QueueType::Graphics && queue != QueueType::Compute)
+  if (!IsValidQueue(queue) || (queue == QueueType::Copy && !copy_queue_))
     throw std::invalid_argument("Metal backend only supports graphics and compute queues");
   return std::make_unique<MetalCommandList>(*this, queue);
 }
@@ -704,30 +798,42 @@ std::uint64_t MetalDevice::SubmitInternal(CommandList &commands, bool wait) {
       validated->Close();
       const auto target_queue =
           queue_handoffs_requested_ ? validated->queue_type_ : QueueType::Graphics;
-      id<MTLCommandBuffer> dependency = nil;
-      if (queue_handoffs_requested_ && submitted_submission_ &&
-          target_queue != last_native_queue_) {
-        dependency = validated->handoff_gate_;
-        if (!dependency)
-          throw std::runtime_error("Metal queue handoff command buffer creation failed");
-        if (@available(macOS 10.14, iOS 12.0, *))
-          [dependency encodeWaitForEvent:submission_timeline_ value:submitted_submission_];
+      const auto lane = independent_ ? static_cast<std::size_t>(target_queue) : 0U;
+      detail::QueueValues required{};
+      for (const auto &entry : validated->accesses_) {
+        const auto &record = ValidateBufferLocked(entry.second);
+        if (independent_)
+          required[record.lane] = std::max(required[record.lane], record.last_use);
       }
-      if (timeline_enabled_) {
-        if (@available(macOS 10.14, iOS 12.0, *))
-          [validated->command_buffer_ encodeSignalEvent:submission_timeline_
+      if (!independent_ && queue_handoffs_requested_ && target_queue != last_native_queue_)
+        required[0] = submitted_submission_;
+      // Placement aliases have different resource identities. Join the preceding graphics
+      // command buffer explicitly even when both encoders belong to the same queue.
+      if (validated->uses_heap_)
+        required[0] = std::max(required[0], last_graphics_);
+      id<MTLCommandBuffer> dependency = nil;
+      if (@available(macOS 10.14, iOS 12.0, *)) {
+        for (std::size_t i = 0; i < required.size(); ++i)
+          if (required[i] && (!independent_ || i != lane || validated->uses_heap_)) {
+            dependency = validated->handoff_gate_;
+            if (!dependency)
+              throw std::runtime_error("Metal queue handoff gate unavailable");
+            [dependency encodeWaitForEvent:timelines_[i] value:required[i]];
+            ++diagnostics_.native_queue_gpu_waits;
+          }
+        if (timeline_enabled_)
+          [validated->command_buffer_ encodeSignalEvent:timelines_[lane]
                                                   value:submitted_submission_ + 1];
       }
-      // Recorded work already has encoders. Commit a separate wait gate FIRST, on its destination
-      // queue; appending a wait to the recorded buffer would place it after the dependent work.
-      if (dependency) {
+      // Commit the wait before the already recorded encoders.
+      if (dependency)
         [dependency commit];
-        ++diagnostics_.native_queue_gpu_waits;
-      }
       [validated->command_buffer_ commit];
       last_native_queue_ = target_queue;
       if (queue_handoffs_requested_) {
-        if (target_queue == QueueType::Compute)
+        if (target_queue == QueueType::Copy)
+          ++diagnostics_.native_copy_queue_submissions;
+        else if (target_queue == QueueType::Compute)
           ++diagnostics_.native_compute_queue_submissions;
         else
           ++diagnostics_.native_graphics_queue_submissions;
@@ -737,6 +843,7 @@ std::uint64_t MetalDevice::SubmitInternal(CommandList &commands, bool wait) {
       for (const auto &entry : validated->texture_snapshots_) {
         auto &texture = textures_.at(entry.first);
         texture.logical_state = entry.second.state;
+        texture.last_use = submitted_submission_ + 1;
         ++texture.revision;
       }
       for (const auto &entry : validated->reference_buffers_)
@@ -749,6 +856,16 @@ std::uint64_t MetalDevice::SubmitInternal(CommandList &commands, bool wait) {
       diagnostics_.compute_dispatches += validated->Dispatches();
       diagnostics_.indirect_draw_calls += validated->IndirectDraws();
       value = ++submitted_submission_;
+      for (const auto &entry : validated->accesses_) {
+        auto &record = buffers_.at(entry.first);
+        record.lane = lane;
+        record.last_use = value;
+        if (validated->copy_destinations_.contains(entry.first))
+          ++record.revision;
+      }
+      if (target_queue == QueueType::Graphics)
+        last_graphics_ = value;
+      completion->lane = lane;
       completion->value = value;
       completion->buffer = validated->command_buffer_;
       completion->dependency = dependency;
@@ -816,11 +933,13 @@ void MetalDevice::FinishSubmission(MetalCommandList &commands, std::uint64_t val
 }
 
 std::uint64_t MetalDevice::PollCompletedLocked() const noexcept {
-  std::uint64_t timeline_value{};
+  detail::QueueValues timeline_values{};
   if (timeline_enabled_) {
     ++timeline_queries_;
     if (@available(macOS 10.14, iOS 12.0, *))
-      timeline_value = submission_timeline_.signaledValue;
+      for (std::size_t i = 0; i < timelines_.size(); ++i)
+        if (timelines_[i])
+          timeline_values[i] = timelines_[i].signaledValue;
   }
   for (;;) {
     if (completed_submission_ == submitted_submission_)
@@ -835,7 +954,7 @@ std::uint64_t MetalDevice::PollCompletedLocked() const noexcept {
         at->dependency ? at->dependency.status : MTLCommandBufferStatusCompleted;
     if (status == MTLCommandBufferStatusCompleted &&
         dependency_status == MTLCommandBufferStatusCompleted &&
-        (!timeline_enabled_ || timeline_value >= next))
+        (!timeline_enabled_ || timeline_values[at->lane] >= next))
       completed_submission_ = next;
     else {
       if (status == MTLCommandBufferStatusError || dependency_status == MTLCommandBufferStatusError)
@@ -981,8 +1100,9 @@ MetalCommandList::MetalCommandList(MetalDevice &device, QueueType queue)
     : device_(device), queue_type_(queue) {
   @autoreleasepool {
     id<MTLCommandQueue> native_queue =
-        device_.queue_handoffs_requested_ && queue == QueueType::Compute ? device_.compute_queue_
-                                                                         : device_.queue_;
+        queue == QueueType::Copy                                           ? device_.copy_queue_
+        : device_.queue_handoffs_requested_ && queue == QueueType::Compute ? device_.compute_queue_
+                                                                           : device_.queue_;
     if (device_.queue_handoffs_requested_) {
       // Reserve the empty gate while allocating/recording, never when publishing owned work.
       handoff_gate_ = [native_queue commandBuffer];
@@ -1012,6 +1132,7 @@ MetalCommandList::~MetalCommandList() {
 MetalCommandList::TextureSnapshot &MetalCommandList::SnapshotTexture(TextureHandle handle) {
   std::lock_guard lock{device_.mutex_};
   const auto &texture = device_.ValidateTextureLocked(handle);
+  uses_heap_ |= texture.heap != nil;
   const auto key = Key(handle);
   auto entry = texture_snapshots_.find(key);
   if (entry == texture_snapshots_.end())
@@ -1026,7 +1147,7 @@ MetalCommandList::TextureSnapshot &MetalCommandList::SnapshotTexture(TextureHand
 }
 
 void MetalCommandList::Transition(const Barrier &barrier) {
-  if (device_.queue_handoffs_requested_ && queue_type_ == QueueType::Compute)
+  if (device_.queue_handoffs_requested_ && queue_type_ != QueueType::Graphics)
     throw std::logic_error("native compute lists admit buffer compute only");
   @autoreleasepool {
     if (submitted_ || closed_)
@@ -1049,6 +1170,36 @@ void MetalCommandList::Transition(const Barrier &barrier) {
   }
 }
 
+void MetalCommandList::Track(BufferHandle handle) {
+  if (device_.independent_ || device_.reuse_)
+    accesses_.try_emplace(Key(handle), handle);
+}
+
+void MetalCommandList::CopyBuffer(BufferHandle source, std::uint64_t from, BufferHandle destination,
+                                  std::uint64_t to, std::uint64_t size) {
+  @autoreleasepool {
+    if (queue_type_ != QueueType::Copy || submitted_ || closed_ || source == destination || !size)
+      throw std::logic_error("invalid Metal buffer copy");
+    const auto &src = device_.ValidateBuffer(source);
+    const auto &dst = device_.ValidateBuffer(destination);
+    if (from > src.descriptor.size || size > src.descriptor.size - from ||
+        to > dst.descriptor.size || size > dst.descriptor.size - to)
+      throw std::out_of_range("Metal copy range");
+    Track(source);
+    Track(destination);
+    copy_destinations_.try_emplace(Key(destination), destination);
+    auto blit = [command_buffer_ blitCommandEncoder];
+    if (!blit)
+      throw std::runtime_error("Metal blit encoder unavailable");
+    [blit copyFromBuffer:src.buffer
+             sourceOffset:from
+                 toBuffer:dst.buffer
+        destinationOffset:to
+                     size:size];
+    [blit endEncoding];
+  }
+}
+
 void MetalCommandList::TransitionBuffer(const BufferBarrier &barrier) {
   @autoreleasepool {
     if (submitted_ || closed_ || rendering_)
@@ -1056,6 +1207,7 @@ void MetalCommandList::TransitionBuffer(const BufferBarrier &barrier) {
     if (!IsValidBufferBarrier(barrier))
       throw std::invalid_argument("invalid buffer barrier");
     (void)device_.ValidateBuffer(barrier.buffer);
+    Track(barrier.buffer);
     // Tracked shared buffers are synchronized across encoder boundaries on the native queue.
     if (compute_encoder_) {
       [compute_encoder_ endEncoding];
@@ -1067,7 +1219,7 @@ void MetalCommandList::TransitionBuffer(const BufferBarrier &barrier) {
 }
 
 void MetalCommandList::BeginRendering(const RenderingInfo &info) {
-  if (device_.queue_handoffs_requested_ && queue_type_ == QueueType::Compute)
+  if (device_.queue_handoffs_requested_ && queue_type_ != QueueType::Graphics)
     throw std::logic_error("native compute command lists cannot render");
   @autoreleasepool {
     if (submitted_ || closed_ || rendering_ || info.width == 0 || info.height == 0)
@@ -1097,6 +1249,8 @@ void MetalCommandList::BeginRendering(const RenderingInfo &info) {
 }
 
 void MetalCommandList::BindPipeline(PipelineHandle pipeline) {
+  if (queue_type_ == QueueType::Copy)
+    throw std::logic_error("operation unavailable on Copy");
   @autoreleasepool {
     if (submitted_ || closed_)
       throw std::logic_error("cannot bind a pipeline on a submitted Metal command list");
@@ -1132,10 +1286,13 @@ void MetalCommandList::BindPipeline(PipelineHandle pipeline) {
 }
 
 void MetalCommandList::BindStorageBuffer(std::uint32_t binding, BufferHandle buffer) {
+  if (queue_type_ == QueueType::Copy)
+    throw std::logic_error("operation unavailable on Copy");
   @autoreleasepool {
     if (submitted_ || closed_ || rendering_ || binding >= storage_buffers_.size())
       throw std::logic_error("invalid Metal storage-buffer binding");
     auto &record = device_.ValidateBuffer(buffer);
+    Track(buffer);
     storage_buffers_[binding] = buffer;
     storage_bound_[binding] = true;
     if (compute_encoder_)
@@ -1145,11 +1302,14 @@ void MetalCommandList::BindStorageBuffer(std::uint32_t binding, BufferHandle buf
 
 void MetalCommandList::BindIndirectBuffer(BufferHandle buffer, std::uint64_t offset,
                                           std::uint32_t stride) {
+  if (queue_type_ == QueueType::Copy)
+    throw std::logic_error("operation unavailable on Copy");
   @autoreleasepool {
     if (submitted_ || closed_ || stride != GPUDrivenIndirectCommandStride ||
         offset % alignof(std::uint32_t) != 0)
       throw std::logic_error("invalid Metal indirect-buffer binding");
     auto &record = device_.ValidateBuffer(buffer);
+    Track(buffer);
     if (offset > record.descriptor.size ||
         record.descriptor.size - offset < DrawIndirectArgumentSize)
       throw std::logic_error("Metal indirect-buffer binding exceeds allocation");

@@ -25,6 +25,7 @@
 #include <wrl/client.h>
 
 #include <array>
+#include <atomic>
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
@@ -329,6 +330,7 @@ public:
 
   void Transition(const Barrier &barrier) override;
   void TransitionBuffer(const BufferBarrier &barrier) override;
+  void CopyBuffer(BufferHandle, std::uint64_t, BufferHandle, std::uint64_t, std::uint64_t) override;
   void BeginRendering(const RenderingInfo &info) override;
   void BindPipeline(PipelineHandle pipeline) override;
   void BindStorageBuffer(std::uint32_t binding, BufferHandle buffer) override;
@@ -393,6 +395,7 @@ private:
     std::uint32_t height;
     Microsoft::WRL::ComPtr<ID3D12Resource> resource;
     D3D12_CPU_DESCRIPTOR_HANDLE rtv;
+    bool placed;
   };
   TextureSnapshot &SnapshotTexture(TextureHandle texture);
   D3D12Device &device_;
@@ -690,6 +693,24 @@ public:
     Check(device_->CreateCommandQueue(&queue_description, IID_PPV_ARGS(&queue_)),
           "CreateCommandQueue");
     capabilities_.native_queue_handoff_support = CapabilitySupport::Supported;
+    capabilities_.texture_heap_aliasing = true;
+    capabilities_.gpu_memory_reuse_enabled = options.enable_gpu_memory_reuse;
+    capabilities_.native_copy_queue_support = CapabilitySupport::Supported;
+    capabilities_.independent_queues_enabled = options.enable_independent_queues;
+    capabilities_.native_copy_queue_enabled = options.enable_native_copy_queue;
+    if (options.enable_independent_queues) {
+      // A signal-only queue publishes the public prefix without stalling any producer.
+      Check(device_->CreateCommandQueue(&queue_description, IID_PPV_ARGS(&join_queue_)),
+            "CreateCommandQueue(join)");
+      if (options.enable_native_copy_queue) {
+        queue_description.Type = D3D12_COMMAND_LIST_TYPE_COPY;
+        Check(device_->CreateCommandQueue(&queue_description, IID_PPV_ARGS(&copy_queue_)),
+              "CreateCommandQueue(copy)");
+      }
+      for (auto &lane : lane_fences_)
+        Check(device_->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&lane)),
+              "CreateFence(queue)");
+    }
     if (options.enable_native_queue_handoffs) {
       queue_description.Type = D3D12_COMMAND_LIST_TYPE_COMPUTE;
       Check(device_->CreateCommandQueue(&queue_description, IID_PPV_ARGS(&compute_queue_)),
@@ -799,6 +820,16 @@ public:
   }
 #endif
   TextureHandle CreateTexture(const TextureDescriptor &descriptor) override {
+    return AllocateTexture(descriptor, false, {});
+  }
+  TextureHandle CreateHeapTexture(const TextureDescriptor &descriptor,
+                                  TextureHandle owner) override {
+    return AllocateTexture(descriptor, true, owner);
+  }
+  TextureHandle AllocateTexture(const TextureDescriptor &descriptor, bool placed,
+                                TextureHandle owner) {
+    if (placed && !detail::HeapCompatible(descriptor, descriptor))
+      throw std::invalid_argument("invalid D3D12 heap texture");
     if (descriptor.width == 0 || descriptor.height == 0)
       throw std::invalid_argument("invalid texture extent");
     const auto format = ToFormat(descriptor.format);
@@ -838,10 +869,37 @@ public:
     }
     try {
       TextureRecord record;
-      Check(device_->CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &resource_description,
-                                             ToState(descriptor.initial_state), &clear,
-                                             IID_PPV_ARGS(&record.resource)),
-            "CreateCommittedResource");
+      if (placed) {
+        if (owner.IsValid()) {
+          std::lock_guard lock{mutex_};
+          auto &root = ValidateTextureLocked(owner);
+          Require(root.heap && detail::HeapCompatible(descriptor, root.descriptor),
+                  "incompatible D3D12 heap slot");
+          record.heap = root.heap;
+        } else {
+          const auto info = device_->GetResourceAllocationInfo(0, 1, &resource_description);
+          if (info.SizeInBytes == UINT64_MAX)
+            throw std::runtime_error("D3D12 heap requirements unavailable");
+          D3D12_HEAP_DESC desc{};
+          desc.Properties = heap;
+          desc.Flags = D3D12_HEAP_FLAG_ALLOW_ONLY_RT_DS_TEXTURES;
+          desc.SizeInBytes = info.SizeInBytes;
+          desc.Alignment = info.Alignment;
+          Check(device_->CreateHeap(&desc, IID_PPV_ARGS(&record.heap)), "CreateHeap(transient)");
+        }
+        Check(device_->CreatePlacedResource(record.heap.Get(), 0, &resource_description,
+                                            D3D12_RESOURCE_STATE_COMMON, &clear,
+                                            IID_PPV_ARGS(&record.resource)),
+              "CreatePlacedResource(transient)");
+      } else if (capabilities_.gpu_memory_reuse_enabled) {
+        std::lock_guard lock{mutex_};
+        record.resource = retired_.TakeTexture(descriptor, diagnostics_);
+      }
+      if (!record.resource)
+        Check(device_->CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &resource_description,
+                                               ToState(descriptor.initial_state), &clear,
+                                               IID_PPV_ARGS(&record.resource)),
+              "CreateCommittedResource");
       record.descriptor = descriptor;
       record.logical_state = descriptor.initial_state;
       record.rtv_slot = slot;
@@ -873,7 +931,16 @@ public:
     std::lock_guard lock{mutex_};
     Require(texture_pool_.Contains(texture) && textures_.contains(Key(texture)),
             "destroying invalid D3D12 texture");
-    free_rtv_slots_.push_back(textures_.at(Key(texture)).rtv_slot);
+    auto &record = textures_.at(Key(texture));
+    if (record.heap || capabilities_.gpu_memory_reuse_enabled || join_queue_)
+      RequireRetired(record.last_use);
+    if (capabilities_.gpu_memory_reuse_enabled && !record.heap) {
+      const auto desc = record.resource->GetDesc();
+      const auto info = device_->GetResourceAllocationInfo(0, 1, &desc);
+      retired_.PutTexture(record.resource, record.descriptor, record.logical_state,
+                          info.SizeInBytes, diagnostics_);
+    }
+    free_rtv_slots_.push_back(record.rtv_slot);
     textures_.erase(Key(texture));
     Require(texture_pool_.Destroy(texture), "destroying stale D3D12 texture");
   }
@@ -903,10 +970,20 @@ public:
     gpu_resource_description.Flags = D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS;
     auto gpu_heap = heap;
     gpu_heap.Type = D3D12_HEAP_TYPE_DEFAULT;
-    Check(device_->CreateCommittedResource(
-              &gpu_heap, D3D12_HEAP_FLAG_NONE, &gpu_resource_description,
-              D3D12_RESOURCE_STATE_COPY_DEST, nullptr, IID_PPV_ARGS(&record.gpu_resource)),
-          "CreateCommittedResource(buffer GPU)");
+    if (capabilities_.native_copy_queue_enabled)
+      record.gpu_state = D3D12_RESOURCE_STATE_COMMON;
+    if (capabilities_.gpu_memory_reuse_enabled) {
+      std::lock_guard lock{mutex_};
+      std::uint32_t state{};
+      record.gpu_resource = retired_.TakeBuffer(descriptor.size, diagnostics_, &state);
+      if (record.gpu_resource)
+        record.gpu_state = static_cast<D3D12_RESOURCE_STATES>(state);
+    }
+    if (!record.gpu_resource)
+      Check(device_->CreateCommittedResource(&gpu_heap, D3D12_HEAP_FLAG_NONE,
+                                             &gpu_resource_description, record.gpu_state, nullptr,
+                                             IID_PPV_ARGS(&record.gpu_resource)),
+            "CreateCommittedResource(buffer GPU)");
     std::lock_guard lock{mutex_};
     const auto handle = buffer_pool_.Create();
     buffers_.emplace(Key(handle), std::move(record));
@@ -917,6 +994,8 @@ public:
                    std::span<const std::byte> data) override {
     std::lock_guard lock{mutex_};
     auto &record = ValidateBufferLocked(buffer);
+    if (capabilities_.gpu_memory_reuse_enabled || join_queue_)
+      RequireRetired(record.last_use);
     Require(offset <= record.descriptor.size && data.size() <= record.descriptor.size - offset,
             "D3D12 buffer upload exceeds allocation");
     void *mapped{};
@@ -937,6 +1016,15 @@ public:
     std::lock_guard lock{mutex_};
     Require(buffer_pool_.Contains(buffer) && buffers_.contains(Key(buffer)),
             "destroying invalid D3D12 buffer");
+    auto &record = buffers_.at(Key(buffer));
+    if (capabilities_.gpu_memory_reuse_enabled || join_queue_)
+      RequireRetired(record.last_use);
+    if (capabilities_.gpu_memory_reuse_enabled) {
+      const auto desc = record.gpu_resource->GetDesc();
+      const auto info = device_->GetResourceAllocationInfo(0, 1, &desc);
+      retired_.PutBuffer(record.gpu_resource, record.descriptor.size, info.SizeInBytes,
+                         diagnostics_, record.gpu_state);
+    }
     buffers_.erase(Key(buffer));
     Require(buffer_pool_.Destroy(buffer), "destroying stale D3D12 buffer");
   }
@@ -1462,7 +1550,8 @@ public:
   }
 #endif
   std::unique_ptr<CommandList> CreateCommandList(QueueType queue) override {
-    if (queue != QueueType::Graphics && queue != QueueType::Compute)
+    if (!IsValidQueue(queue) ||
+        (queue == QueueType::Copy && !capabilities_.native_copy_queue_enabled))
       throw std::invalid_argument("D3D12 backend does not expose a copy command list");
     return std::make_unique<D3D12CommandList>(*this, queue);
   }
@@ -1588,12 +1677,29 @@ public:
       ID3D12CommandList *native_list = validated->list_.Get();
       if (capabilities_.gpu_timing_enabled)
         submitted_at = std::chrono::steady_clock::now();
-      PrepareNativeQueueLocked(validated->queue_type_)->ExecuteCommandLists(1, &native_list);
+      const auto lane = static_cast<std::size_t>(validated->queue_type_);
+      if (join_queue_) {
+        detail::QueueValues required{};
+        for (const auto &entry : validated->buffer_snapshots_) {
+          const auto &record = buffers_.at(entry.first);
+          required[record.lane] = (std::max)(required[record.lane], record.last_use);
+        }
+        auto *queue = Lane(lane);
+        for (std::size_t i = 0; i < required.size(); ++i)
+          if (i != lane && required[i]) {
+            Check(queue->Wait(lane_fences_[i].Get(), required[i]), "Wait(buffer producer)");
+            ++diagnostics_.native_queue_gpu_waits;
+          }
+        queue->ExecuteCommandLists(1, &native_list);
+      } else
+        PrepareNativeQueueLocked(validated->queue_type_)->ExecuteCommandLists(1, &native_list);
       validated->submitted_at_ = submitted_at;
       // ExecuteCommandLists accepted the list, even if a later Signal/wait fails. Buffers
       // decay to COMMON at each execution boundary on either admitted native queue.
       for (const auto &entry : validated->buffer_snapshots_) {
         auto &record = buffers_.at(entry.first);
+        record.lane = lane;
+        record.last_use = next_fence_ + 1;
         record.gpu_state = D3D12_RESOURCE_STATE_COMMON;
         record.upload_dirty = false;
         // Immutable SRV/indirect readers preserve the data revision. Their buffer states decay
@@ -1605,12 +1711,15 @@ public:
       for (const auto &entry : validated->texture_snapshots_) {
         auto &texture = textures_.at(entry.first);
         texture.logical_state = entry.second.state; // Non-simultaneous textures do not decay.
+        texture.last_use = next_fence_ + 1;
         ++texture.revision;
       }
       validated->MarkSubmitted();
       ++diagnostics_.submitted_command_lists;
       if (capabilities_.native_queue_handoffs_enabled) {
-        if (validated->queue_type_ == QueueType::Compute)
+        if (validated->queue_type_ == QueueType::Copy)
+          ++diagnostics_.native_copy_queue_submissions;
+        else if (validated->queue_type_ == QueueType::Compute)
           ++diagnostics_.native_compute_queue_submissions;
         else
           ++diagnostics_.native_graphics_queue_submissions;
@@ -1698,9 +1807,16 @@ public:
                                             next_fence_ < UINT64_MAX - 1),
               "submission value exhausted");
       fence_value = ++next_fence_;
-      // The last executed queue is downstream of every earlier ordered GPU handoff, including
-      // accepted work whose original Signal failed. Never wait on that unsignaled value.
-      SignalNativeLocked(last_native_queue_, fence_value);
+      // A fresh marker on every independent queue also covers accepted work whose original
+      // signal failed. Ordered mode needs only the last queue.
+      if (join_queue_) {
+        for (std::size_t i = 0; i < lane_fences_.size(); ++i)
+          if (Lane(i))
+            JoinLocked(i, fence_value);
+        Check(join_queue_->Signal(fence_.Get(), fence_value), "Signal(idle prefix)");
+        last_native_signal_ = fence_value;
+      } else
+        SignalNativeLocked(last_native_queue_, fence_value);
       if (capabilities_.native_submission_timeline_enabled)
         timeline_signals_.fetch_add(1, std::memory_order_relaxed);
     }
@@ -1742,11 +1858,13 @@ public:
 private:
   struct TextureRecord final {
     TextureDescriptor descriptor;
+    ComPtr<ID3D12Heap> heap;
     ComPtr<ID3D12Resource> resource;
     D3D12_CPU_DESCRIPTOR_HANDLE rtv{};
     ResourceState logical_state{ResourceState::Undefined};
     std::uint64_t revision{};
     UINT rtv_slot{};
+    std::uint64_t last_use{};
   };
   struct PipelineRecord final {
     ComPtr<ID3D12PipelineState> pipeline;
@@ -1763,6 +1881,8 @@ private:
     ComPtr<ID3D12Resource> gpu_resource;
     D3D12_RESOURCE_STATES gpu_state{D3D12_RESOURCE_STATE_COPY_DEST};
     bool upload_dirty{true};
+    std::size_t lane{};
+    std::uint64_t last_use{};
     std::uint64_t revision{};
   };
 
@@ -1848,6 +1968,10 @@ private:
     constants_->Unmap(0, nullptr);
   }
 
+  void RequireRetired(std::uint64_t value) {
+    const auto completed = fence_->GetCompletedValue();
+    Require(completed != UINT64_MAX && completed >= value, "D3D12 resource in flight");
+  }
   void WaitForFence(std::uint64_t value) {
     if (capabilities_.native_submission_timeline_enabled && value)
       timeline_waits_.fetch_add(1, std::memory_order_relaxed);
@@ -1885,7 +2009,7 @@ private:
 
   GraphicsDeviceCapabilities capabilities_;
   // The private SDK factory must outlive the device and all device-owned resources.
-  detail::D3D12PreviewRuntime preview_runtime_;
+  [[maybe_unused]] detail::D3D12PreviewRuntime preview_runtime_;
   ComPtr<ID3D12Device> device_;
 #if NEXORA_D3D12_SAMPLER_FEEDBACK
   ComPtr<ID3D12Device8> feedback_device_;
@@ -1911,7 +2035,21 @@ private:
     defined(__ID3D12Device2_INTERFACE_DEFINED__)
   ComPtr<ID3D12Device2> mesh_device_;
 #endif
+  ID3D12CommandQueue *Lane(std::size_t lane) const noexcept {
+    return lane == 2 ? copy_queue_.Get() : lane == 1 ? compute_queue_.Get() : queue_.Get();
+  }
+  void JoinLocked(std::size_t lane, std::uint64_t value) {
+    auto *signal = lane_fences_[lane].Get();
+    Check(Lane(lane)->Signal(signal, value), "Signal(queue)");
+    Check(join_queue_->Wait(signal, value), "Wait(prefix)");
+  }
   ID3D12CommandQueue *PrepareNativeQueueLocked(QueueType requested) {
+    if (join_queue_) {
+      // Private uploads, builds and readbacks are global synchronization points.
+      if (last_native_signal_)
+        Check(queue_->Wait(fence_.Get(), last_native_signal_), "Wait(private graphics)");
+      return queue_.Get();
+    }
     const auto actual =
         capabilities_.native_queue_handoffs_enabled ? requested : QueueType::Graphics;
     auto *queue = actual == QueueType::Compute ? compute_queue_.Get() : queue_.Get();
@@ -1923,11 +2061,23 @@ private:
     return queue;
   }
   void SignalNativeLocked(QueueType queue, std::uint64_t value) {
+    if (join_queue_) {
+      try {
+        JoinLocked(static_cast<std::size_t>(queue), value);
+        Check(join_queue_->Signal(fence_.Get(), value), "Signal(prefix)");
+      } catch (...) {
+        timeline_failure_.store(true, std::memory_order_relaxed);
+        throw;
+      }
+      last_native_signal_ = value;
+      return;
+    }
     Check(PrepareNativeQueueLocked(queue)->Signal(fence_.Get(), value),
           "ID3D12CommandQueue::Signal");
     last_native_signal_ = value;
   }
-  ComPtr<ID3D12CommandQueue> queue_, compute_queue_;
+  ComPtr<ID3D12CommandQueue> queue_, compute_queue_, copy_queue_, join_queue_;
+  std::array<ComPtr<ID3D12Fence>, 3> lane_fences_{};
   QueueType last_native_queue_{QueueType::Graphics};
   std::uint64_t last_native_signal_{}, compute_timestamp_frequency_{};
   ComPtr<ID3D12DescriptorHeap> rtv_heap_;
@@ -1950,6 +2100,7 @@ private:
   core::HandlePool<TextureTag> texture_pool_;
   core::HandlePool<PipelineTag> pipeline_pool_;
   core::HandlePool<BufferTag> buffer_pool_;
+  detail::RetiredResources<ComPtr<ID3D12Resource>, ComPtr<ID3D12Resource>> retired_;
   std::unordered_map<std::uint64_t, TextureRecord> textures_;
   std::unordered_map<std::uint64_t, PipelineRecord> pipelines_;
 #if NEXORA_D3D12_WORK_GRAPHS
@@ -1970,10 +2121,12 @@ D3D12CommandList::D3D12CommandList(D3D12Device &device, QueueType queue)
     : device_(device), queue_type_(queue),
       native_compute_(device.capabilities_.native_queue_handoffs_enabled &&
                       queue == QueueType::Compute),
-      timestamp_frequency_(native_compute_ ? device.compute_timestamp_frequency_
-                                           : device.timestamp_frequency_) {
-  const auto type =
-      native_compute_ ? D3D12_COMMAND_LIST_TYPE_COMPUTE : D3D12_COMMAND_LIST_TYPE_DIRECT;
+      timestamp_frequency_(queue == QueueType::Copy ? 0
+                           : native_compute_        ? device.compute_timestamp_frequency_
+                                                    : device.timestamp_frequency_) {
+  const auto type = queue == QueueType::Copy ? D3D12_COMMAND_LIST_TYPE_COPY
+                    : native_compute_        ? D3D12_COMMAND_LIST_TYPE_COMPUTE
+                                             : D3D12_COMMAND_LIST_TYPE_DIRECT;
   Check(device_.device_->CreateCommandAllocator(type, IID_PPV_ARGS(&allocator_)),
         "CreateCommandAllocator");
   Check(
@@ -1982,7 +2135,7 @@ D3D12CommandList::D3D12CommandList(D3D12Device &device, QueueType queue)
 #if defined(__ID3D12GraphicsCommandList7_INTERFACE_DEFINED__)
   if (device_.capabilities_.features[static_cast<std::size_t>(GraphicsFeature::EnhancedBarriers)]
           .enabled &&
-      !native_compute_)
+      !native_compute_ && queue != QueueType::Copy)
     Check(list_.As(&enhanced_list_), "QueryInterface(command list7 enhanced barriers)");
 #endif
   if (device_.capabilities_.gpu_timing_enabled && timestamp_frequency_) {
@@ -2076,19 +2229,19 @@ D3D12CommandList::TextureSnapshot &D3D12CommandList::SnapshotTexture(TextureHand
   const auto key = Key(handle);
   auto entry = texture_snapshots_.find(key);
   if (entry == texture_snapshots_.end())
-    entry =
-        texture_snapshots_
-            .emplace(key, TextureSnapshot{handle, texture.revision, texture.logical_state,
-                                          texture.descriptor.format, texture.descriptor.width,
-                                          texture.descriptor.height, texture.resource, texture.rtv})
-            .first;
+    entry = texture_snapshots_
+                .emplace(key, TextureSnapshot{handle, texture.revision, texture.logical_state,
+                                              texture.descriptor.format, texture.descriptor.width,
+                                              texture.descriptor.height, texture.resource,
+                                              texture.rtv, texture.heap.Get() != nullptr})
+                .first;
   device_.Require(entry->second.revision == texture.revision,
                   "D3D12 texture changed during command recording");
   return entry->second;
 }
 
 void D3D12CommandList::Transition(const Barrier &barrier) {
-  if (native_compute_)
+  if (native_compute_ || queue_type_ == QueueType::Copy)
     throw std::logic_error("native compute lists admit buffer compute only");
   if (submitted_ || closed_)
     throw std::logic_error("cannot record a submitted command list");
@@ -2105,6 +2258,13 @@ void D3D12CommandList::Transition(const Barrier &barrier) {
     return;
   texture.state = barrier.after;
   auto *resource = texture.resource.Get();
+  if (texture.placed && barrier.before == ResourceState::Undefined) {
+    D3D12_RESOURCE_BARRIER alias{};
+    alias.Type = D3D12_RESOURCE_BARRIER_TYPE_ALIASING;
+    alias.Aliasing.pResourceAfter = resource;
+    list_->ResourceBarrier(1, &alias);
+    ++barriers_;
+  }
   D3D12_RESOURCE_BARRIER native{};
   native.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
   native.Transition.pResource = resource;
@@ -2112,7 +2272,7 @@ void D3D12CommandList::Transition(const Barrier &barrier) {
   native.Transition.StateBefore = ToState(barrier.before);
   native.Transition.StateAfter = ToState(barrier.after);
 #if defined(__ID3D12GraphicsCommandList7_INTERFACE_DEFINED__)
-  if (enhanced_list_) {
+  if (enhanced_list_ && !texture.placed) {
     detail::EmitEnhancedTextureBarrier(*enhanced_list_.Get(), resource, barrier.before,
                                        barrier.after);
     ++enhanced_texture_barriers_;
@@ -2122,11 +2282,32 @@ void D3D12CommandList::Transition(const Barrier &barrier) {
   ++barriers_;
 }
 
+void D3D12CommandList::CopyBuffer(BufferHandle source, std::uint64_t from, BufferHandle destination,
+                                  std::uint64_t to, std::uint64_t size) {
+  if (queue_type_ != QueueType::Copy || submitted_ || closed_ || source == destination || !size)
+    throw std::logic_error("invalid D3D12 buffer copy");
+  const auto src = device_.ValidateBuffer(source).descriptor.size;
+  const auto dst = device_.ValidateBuffer(destination).descriptor.size;
+  if (from > src || size > src - from || to > dst || size > dst - to)
+    throw std::out_of_range("D3D12 copy range");
+  auto *input = PrepareBuffer(source, D3D12_RESOURCE_STATE_COPY_SOURCE);
+  auto *output = PrepareBuffer(destination, D3D12_RESOURCE_STATE_COPY_DEST);
+  buffer_snapshots_.at(Key(destination)).writes = true;
+  list_->CopyBufferRegion(output, to, input, from, size);
+}
+
 void D3D12CommandList::TransitionBuffer(const BufferBarrier &barrier) {
   if (submitted_ || closed_ || rendering_)
     throw std::logic_error("buffer barriers require an open command list outside rendering");
   if (!IsValidBufferBarrier(barrier))
     throw std::invalid_argument("invalid buffer barrier");
+  if (queue_type_ == QueueType::Copy) {
+    (void)PrepareBuffer(barrier.buffer, barrier.after == BufferAccess::StorageReadWrite
+                                            ? D3D12_RESOURCE_STATE_COPY_DEST
+                                            : D3D12_RESOURCE_STATE_COPY_SOURCE);
+    ++barriers_;
+    return;
+  }
   const auto state =
       barrier.after == BufferAccess::IndirectRead       ? D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT
       : barrier.after == BufferAccess::StorageReadWrite ? D3D12_RESOURCE_STATE_UNORDERED_ACCESS
@@ -2154,7 +2335,7 @@ void D3D12CommandList::TransitionBuffer(const BufferBarrier &barrier) {
 }
 
 void D3D12CommandList::BeginRendering(const RenderingInfo &info) {
-  if (native_compute_)
+  if (native_compute_ || queue_type_ == QueueType::Copy)
     throw std::logic_error("native compute command lists cannot render");
   if (submitted_ || closed_ || rendering_ || info.width == 0 || info.height == 0)
     throw std::logic_error("invalid D3D12 BeginRendering");
@@ -2178,6 +2359,8 @@ void D3D12CommandList::BeginRendering(const RenderingInfo &info) {
 }
 
 void D3D12CommandList::BindPipeline(PipelineHandle pipeline) {
+  if (queue_type_ == QueueType::Copy)
+    throw std::logic_error("operation unavailable on Copy");
   if (submitted_ || closed_)
     throw std::logic_error("cannot bind a pipeline on a submitted D3D12 command list");
   const auto &record = device_.ValidatePipeline(pipeline);
@@ -2265,6 +2448,8 @@ void D3D12CommandList::BindShadingRateImage(ShadingRateImageHandle image) {
 #endif
 
 void D3D12CommandList::BindStorageBuffer(std::uint32_t binding, BufferHandle buffer) {
+  if (queue_type_ == QueueType::Copy)
+    throw std::logic_error("operation unavailable on Copy");
   if (rendering_) {
     if (submitted_ || closed_ || !pipeline_bound_ ||
         graphics_shader_ != GraphicsShaderVariant::MeshTriangle || binding != 0)
@@ -2295,6 +2480,8 @@ void D3D12CommandList::BindStorageBuffer(std::uint32_t binding, BufferHandle buf
 
 void D3D12CommandList::BindIndirectBuffer(BufferHandle buffer, std::uint64_t offset,
                                           std::uint32_t stride) {
+  if (queue_type_ == QueueType::Copy)
+    throw std::logic_error("operation unavailable on Copy");
   if (submitted_ || closed_ || stride != GPUDrivenIndirectCommandStride ||
       offset % alignof(std::uint32_t) != 0)
     throw std::logic_error("invalid D3D12 indirect-buffer binding");
@@ -2403,6 +2590,8 @@ void D3D12CommandList::DrawIndirect(std::uint32_t draw_count) {
 
 #if NEXORA_D3D12_WORK_GRAPHS
 void D3D12CommandList::BindWorkGraph(WorkGraphHandle graph) {
+  if (queue_type_ == QueueType::Copy)
+    throw std::logic_error("operation unavailable on Copy");
   if (submitted_ || closed_ || rendering_)
     throw std::logic_error("invalid Work Graph binding scope");
   std::lock_guard lock{device_.mutex_};
@@ -2423,6 +2612,8 @@ void D3D12CommandList::BindWorkGraph(WorkGraphHandle graph) {
   storage_bound_[1] = false; // Require explicit output binding for this program selection.
 }
 void D3D12CommandList::DispatchWorkGraph(WorkGraphInput input) {
+  if (queue_type_ == QueueType::Copy)
+    throw std::logic_error("operation unavailable on Copy");
   if (submitted_ || closed_ || rendering_ || !bound_work_graph_ || !storage_bound_[1] ||
       !IsWorkGraphInputValid(input) || work_graph_dispatches_ == work_graph_backing_.size())
     throw std::logic_error("invalid or out-of-capacity Work Graph dispatch");
@@ -2467,6 +2658,8 @@ void D3D12CommandList::DispatchWorkGraph(WorkGraphInput input) {
 #if NEXORA_D3D12_RAY_TRACING
 void D3D12CommandList::TraceRays(RayProgramHandle program_handle, RaySceneHandle scene_handle,
                                  BufferHandle input, BufferHandle output, std::uint32_t count) {
+  if (queue_type_ == QueueType::Copy)
+    throw std::logic_error("operation unavailable on Copy");
   if (submitted_ || closed_ || rendering_ || !count || count > RayMaximumInputs ||
       input == output || ray_snapshot_count_ == ray_snapshots_.size())
     throw std::logic_error("invalid bounded ray dispatch");
@@ -2518,6 +2711,8 @@ void D3D12CommandList::TraceRays(RayProgramHandle program_handle, RaySceneHandle
 void D3D12CommandList::DispatchSamplerFeedback(SamplerFeedbackProgramHandle program,
                                                BufferHandle input, BufferHandle output,
                                                std::uint32_t count) {
+  if (queue_type_ == QueueType::Copy)
+    throw std::logic_error("operation unavailable on Copy");
   if (submitted_ || closed_ || rendering_ || count > SamplerFeedbackMaximumRequests ||
       input == output || feedback_snapshot_count_ == feedback_snapshots_.size())
     throw std::logic_error("invalid or out-of-capacity sampler feedback dispatch");

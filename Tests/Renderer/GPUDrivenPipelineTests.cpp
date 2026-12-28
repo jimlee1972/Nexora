@@ -269,10 +269,10 @@ void TestDispatchPreconditionsOnVulkan() {
   device->DestroyPipeline(pipeline);
 }
 #endif
-void TestVulkanCopyGraph(rhi::DeviceCreationOptions options) {
+void TestCopyGraph(rhi::Backend backend, rhi::DeviceCreationOptions options) {
   options.enable_independent_queues = true;
   options.enable_native_copy_queue = true;
-  auto device = rhi::CreateDeviceWithOptions(rhi::Backend::Vulkan, options);
+  auto device = rhi::CreateDeviceWithOptions(backend, options);
   const auto source = device->CreateBuffer({4, "source"});
   const auto middle = device->CreateBuffer({4, "middle"});
   const auto destination = device->CreateBuffer({4, "destination"});
@@ -363,9 +363,13 @@ void TestNativeComputeOnBackend(rhi::Backend backend, std::string_view label,
                 !probe->Capabilities().native_queue_handoffs_enabled,
             "exact native queue admission discovery/default-off routing");
     options.enable_native_queue_handoffs = true;
-    if (backend == rhi::Backend::Vulkan &&
-        probe->Capabilities().native_copy_queue_support == rhi::CapabilitySupport::Supported)
-      TestVulkanCopyGraph(options);
+    if (probe->Capabilities().native_copy_queue_support == rhi::CapabilitySupport::Supported)
+      TestCopyGraph(backend, options);
+    if (probe->Capabilities().cross_family_copy_support == rhi::CapabilitySupport::Supported) {
+      auto split = options;
+      split.enable_cross_family_queues = true;
+      TestCopyGraph(backend, split);
+    }
     if (support != rhi::CapabilitySupport::Supported) {
       Require(backend == rhi::Backend::Vulkan, "D3D12 software queue graph must execute");
       bool rejected = false;

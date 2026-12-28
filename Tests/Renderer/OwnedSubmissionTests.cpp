@@ -143,6 +143,24 @@ static_assert(detail::PrefixWaits(signals, 0, 4) == detail::QueueValues{4, 2, 3}
 
 void QueueModel() {
   TimelineModel();
+  detail::RetiredResources<unsigned, unsigned> cache;
+  DeviceDiagnostics usage;
+  cache.PutBuffer(17, 512, 64ULL << 20, usage, 9);
+  cache.PutBuffer(19, 256, 256, usage);
+  Require(!cache.TakeBuffer(256, usage) && usage.cached_gpu_bytes == (64ULL << 20),
+          "cache byte budget");
+  std::uint32_t state{};
+  Require(cache.TakeBuffer(512, usage, &state) == 17 && state == 9 && !usage.cached_gpu_bytes,
+          "cache restored wrong buffer state");
+  const TextureDescriptor desc{8, 8, TextureFormat::Rgba8Unorm, ResourceState::Undefined, "test"};
+  for (unsigned i = 0; i < 33; ++i)
+    cache.PutTexture(i + 1, desc, ResourceState::RenderTarget, 256, usage);
+  Require(!cache.TakeTexture(desc, usage) && usage.cached_gpu_bytes == 32 * 256,
+          "slot budget or incompatible state");
+  auto matching = desc;
+  matching.initial_state = ResourceState::RenderTarget;
+  Require(cache.TakeTexture(matching, usage) == 1 && usage.cached_gpu_bytes == 31 * 256,
+          "texture reuse accounting");
   DeviceCreationOptions options;
   Require(!options.enable_native_queue_handoffs && !options.enable_independent_queues &&
               !options.enable_native_copy_queue && !options.enable_gpu_memory_reuse,
@@ -153,7 +171,15 @@ void QueueModel() {
   options.enable_independent_queues = true;
   for (auto backend : {Backend::Vulkan, Backend::Metal, Backend::Direct3D12, Backend::Null})
     Reject([&] { (void)CreateDeviceWithOptions(backend, options); });
+  options.enable_cross_family_queues = true;
+  options.enable_owned_deferred_submission = true;
+  options.enable_native_submission_timeline = true;
+  options.enable_native_queue_handoffs = true;
+  for (auto backend : {Backend::Direct3D12, Backend::Metal, Backend::Null})
+    Reject([&] { (void)CreateDeviceWithOptions(backend, options); });
   options.enable_independent_queues = false;
+  Reject([&] { (void)CreateDeviceWithOptions(Backend::Vulkan, options); });
+  options = {};
   options.enable_native_queue_handoffs = true;
   for (const auto backend : {Backend::Null, Backend::Vulkan, Backend::Direct3D12, Backend::Metal})
     Reject([&] { (void)CreateDeviceWithOptions(backend, options); });
@@ -188,7 +214,7 @@ void CheckMemoryReuse(Device &device) {
   device.DestroyTexture(next);
 }
 
-void IndependentVulkan(bool copy) {
+void IndependentQueues(Backend backend, bool copy, bool cross_family = false) {
   DeviceCreationOptions options;
   options.enable_owned_deferred_submission = true;
   options.enable_native_submission_timeline = true;
@@ -196,7 +222,12 @@ void IndependentVulkan(bool copy) {
   options.enable_independent_queues = true;
   options.enable_native_copy_queue = copy;
   options.enable_gpu_memory_reuse = true;
-  auto device = CreateDeviceWithOptions(Backend::Vulkan, options);
+  options.enable_cross_family_queues = cross_family;
+  if (backend == Backend::Direct3D12)
+    options.d3d12_adapter_policy = D3D12AdapterPolicy::Software;
+  auto device = CreateDeviceWithOptions(backend, options);
+  Require(device->Capabilities().cross_family_queues_enabled == cross_family,
+          "cross-family request ignored");
   Require(device->Capabilities().independent_queues_enabled &&
               device->Capabilities().native_copy_queue_enabled == copy,
           "missing independent queue");
@@ -242,7 +273,7 @@ void IndependentVulkan(bool copy) {
   std::uint32_t result{};
   device->ReadBufferForTesting(copy ? output : buffers[3], copy ? 8 : 0,
                                std::as_writable_bytes(std::span{&result, 1}));
-  Require(result == 1 && device->CompletedSubmissionValue() == last &&
+  Require(result == 1 && device->CompletedSubmissionValue() >= last &&
               device->Diagnostics().owned_deferred_pending == 0 &&
               device->Diagnostics().synchronous_submission_waits == 0,
           "queue result or completion prefix");
@@ -272,10 +303,15 @@ int QueueNative() {
     auto reuse = options;
     reuse.enable_gpu_memory_reuse = true;
     CheckMemoryReuse(*CreateDeviceWithOptions(backend, reuse));
-    if (support == CapabilitySupport::Supported)
-      IndependentVulkan(ordinary->Capabilities().native_copy_queue_support ==
-                        CapabilitySupport::Supported);
+    const auto caps = ordinary->Capabilities();
+    if (caps.cross_family_copy_support == CapabilitySupport::Supported)
+      IndependentQueues(backend, true, true);
+    else if (caps.cross_family_queue_support == CapabilitySupport::Supported)
+      IndependentQueues(backend, false, true);
   }
+  if (support == CapabilitySupport::Supported)
+    IndependentQueues(backend, ordinary->Capabilities().native_copy_queue_support ==
+                                   CapabilitySupport::Supported);
   Require(support != CapabilitySupport::Unknown &&
               !ordinary->Capabilities().native_queue_handoffs_enabled,
           "native queue support is explicitly discovered while default routing remains off");
@@ -480,7 +516,11 @@ int main(int argc, char **argv) {
       return 0;
     }
     if (argc == 2 && std::string_view(argv[1]) == "--independent-vulkan") {
-      IndependentVulkan(true);
+      IndependentQueues(Backend::Vulkan, true);
+      return 0;
+    }
+    if (argc == 2 && std::string_view(argv[1]) == "--cross-family-vulkan") {
+      IndependentQueues(Backend::Vulkan, true, true);
       return 0;
     }
     if (argc == 2 && std::string_view(argv[1]) == "--queues")

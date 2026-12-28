@@ -1446,35 +1446,62 @@ from GPU device acceptance. No broad GraphicsFeature gate, different-family/copy
 heap aliasing, physical/performance/full GFX or recovery completion is claimed.
 
 
-## Independent Vulkan queues and GPU memory reuse
+## Independent queues and GPU memory reuse
 
-All three options default off. Other backends reject explicit requests. Rebuild consumers of the
-changed RHI C++ interfaces and structures together.
+All options default off. Rebuild consumers of the changed RHI C++ interfaces and structures
+together. Unsupported explicit requests fail at device creation.
 
-- `enable_independent_queues` requires owned deferred submission, the native submission timeline
-  and native queue handoffs. Use `SubmitOwned` to enqueue work without a host wait. Graphics and
-  Compute run on distinct queue indices in one graphics/compute family. Textures remain graphics-only.
-- `enable_native_copy_queue` additionally requires independent mode and a third index in that
-  family. `CommandList::CopyBuffer(source, sourceOffset, destination, destinationOffset, bytes)`
-  records a nonempty, in-bounds transfer between distinct buffers. Copy lists reject rendering
-  and pipelines. No separate-family ownership transfer or texture copy is provided.
-- `enable_gpu_memory_reuse` works independently. Explicit destruction after completion can retain
-  up to 32 allocations totaling at most 64 MiB per device. Host-visible buffers and device-local
-  images reuse separate classes, matching allocation size and memory type exactly at offset zero.
-  Recreated objects receive fresh handles and undefined contents. Initialize before reading.
-  The cache releases remaining memory at device teardown. Live resources never share a block.
+- Set `enable_owned_deferred_submission`, `enable_native_submission_timeline`,
+  `enable_native_queue_handoffs` and `enable_independent_queues` together. `SubmitOwned`
+  admits disjoint Graphics and Compute work without a CPU wait or an unconditional GPU wait
+  on queue switches. Textures stay on Graphics.
+- Add `enable_native_copy_queue` for a separate buffer transfer queue.
+  `CopyBuffer(source, sourceOffset, destination, destinationOffset, bytes)` requires an
+  open Copy list, distinct buffers and valid nonempty ranges. Copy lists reject rendering
+  and pipelines. Texture copies are outside this API.
+- Vulkan can also request `enable_cross_family_queues`. Inspect `cross_family_queue_support`
+  for two lanes or `cross_family_copy_support` for three with a timeline-enabled probe.
+  Strict admission requires at least two families. The device prefers compute-only and
+  transfer-only families, creates distinct indices within shared families and uses command
+  pools matching each queue. Buffers use concurrent sharing across selected families.
+  Timeline waits carry visibility without exclusive ownership transfers. Graphics images
+  remain exclusive. Unequal timestamp widths disable GPU timing. Only pools from the
+  graphics family enter the command pool cache.
 
-Each independent queue signals its own semaphore with the public submission ID. Storage dispatches,
-indirect bindings, buffer barriers and copies track whole buffers. Each submission waits on the
-highest prior use per producer queue, including shared reads. Disjoint lists can overlap.
-Completion polling stops at the earliest unfinished submission. A CPU wait joins every queue
-needed through the requested ID. Both new scheduling and reuse modes reject host buffer access
-and resource destruction before their last submitted use retires. Keep borrowed objects alive
-through recording and submission as before.
+Each producer signals a separate completion object. Storage bindings, indirect reads, buffer
+barriers and copies track whole buffers. A consumer waits for the latest use on each relevant
+producer queue, including shared reads. Public completion remains a contiguous submission prefix.
+Vulkan polls per-queue timelines and joins the required counters on a CPU wait. D3D12 uses
+Direct, Compute and optional Copy lists with per-queue fences. A separate queue joins signals
+in submission order and publishes the public fence. Idle issues fresh markers to every lane.
+Metal commits a shared-event wait gate before the work buffer and checks both command status
+and the producer event before advancing the prefix. Copy uses a blit encoder.
 
-`native_copy_queue_submissions`, `native_queue_gpu_waits`, `gpu_memory_reuses` and
-`cached_gpu_bytes` describe routing and allocation behavior. Native acceptance is pending.
-`renderer.native_queue_native` checks memory reuse on Vulkan and exercises independent submission
-when supported. On a three-queue device, `NexoraOwnedSubmissionTests --independent-vulkan`
-requires actual draw, dispatch, transfer and readback. Use a GPU trace on a physical adapter
-to verify execution overlap. Queue counters alone cannot establish it.
+### Retired allocations and transient heaps
+
+`enable_gpu_memory_reuse` independently allows up to 32 entries totaling 64 MiB per device.
+Vulkan matches allocation size, type and image/buffer class. D3D12 and Metal retain compatible
+native resources. Buffers match byte length. Textures match dimensions, format and final state
+against the next initial state. D3D12 creates fresh upload storage and preserves GPU buffer state.
+Recreated objects have fresh handles. Initialize their contents before use. Keep borrowed objects
+alive through recording and completion. The cache excludes live heap aliases.
+
+`CreateHeapTexture` places an undefined-initial RGBA8/BGRA8 graphics target on a new heap
+when passed an invalid owner, or at the same offset as a matching heap target. Each handle
+retains the allocation independently. Use a single nonoverlapping interval per target, start
+with a full render-target write, and keep the group alive until all uses retire. Prefer the
+[RenderGraph lifetime planner](../Renderer/README.md#native-transient-heap-aliasing).
+D3D12 activates placed resources with aliasing barriers. Vulkan binds alias-enabled images to
+one allocation and orders prior accesses before initial layout transitions. Metal requires
+placement heap support and native handoffs. Its event gate orders heap use after prior graphics
+work, including same-queue switches between distinct textures.
+
+### Pending native acceptance
+
+Static checks cover the portable C++ and Vulkan paths, plus cross-target syntax for D3D12
+and Objective-C++ syntax with temporary Metal declarations. The Apple SDK, Windows SDK,
+native execution and hardware overlap remain unverified. `renderer.native_queue_native`
+exercises independent draw/dispatch, supported transfers, allocation reuse and readback.
+`NexoraOwnedSubmissionTests --cross-family-vulkan` requires three queues spanning families.
+`--independent-vulkan` requires three queues within one family. Compare GPU traces on physical
+hardware. Submission, wait and allocation counters alone cannot establish overlap or speedup.
