@@ -902,3 +902,12 @@ execution until collection or a proven idle drain. `transient_heap_count` counts
 The lifetime model covers admission, distinct handles, recording conflicts and retirement.
 Native `renderer.transient_lifetime_native` checks two simultaneous slots, sixteen objects
 and the final occupants' pixels against independent targets. Native acceptance is pending.
+
+## Texture pool pressure
+
+With a [managed GPU budget](../RHI/README.md#gpu-memory-budgets-and-compaction), the transient
+texture pool discards idle entries in least-recently-returned order on acquisition when over
+budget or out of local capacity. On `GpuBudgetExceeded` it releases one idle entry per retry.
+Other allocation failures propagate. A return while over budget destroys the returned texture.
+Leased and quarantined entries remain protected. Budget changes do not call into pools from
+another thread. Use the pool's owner-thread `Trim()` to reclaim idle textures immediately.

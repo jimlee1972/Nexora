@@ -1,4 +1,5 @@
 #include "ComputeReferenceArtifact.h"
+#include "GpuMemory.h"
 #include "Nexora/RHI/PoseAdditiveABI.inc"
 #include "Nexora/RHI/PoseBlendABI.h"
 #include "Nexora/RHI/PosePaletteABI.h"
@@ -299,6 +300,7 @@ public:
 
 private:
   friend class VulkanDevice;
+  std::shared_ptr<int> memory_pin_;
   [[nodiscard]] VkDescriptorSet SnapshotComputeBindings();
   static constexpr std::uint32_t ComputeSetsPerPool = 32;
   std::array<BufferHandle, 4> storage_buffers_{};
@@ -362,7 +364,7 @@ private:
   std::uint32_t bound_indirect_stride_{DrawIndirectArgumentSize};
 };
 
-class VulkanDevice final : public Device {
+class VulkanDevice final : public detail::ManagedDevice {
   struct TextureRecord;
   struct BufferRecord;
   struct PipelineRecord;
@@ -383,7 +385,9 @@ public:
   }
   TextureHandle AllocateTexture(const TextureDescriptor &, bool, TextureHandle);
   void DestroyTexture(TextureHandle texture) override;
+  VkBuffer NewBuffer(VkDeviceSize bytes);
   BufferHandle CreateBuffer(const BufferDescriptor &descriptor) override;
+  std::uint64_t DefragmentGpuMemory(std::uint64_t limit) override;
   void WriteBuffer(BufferHandle buffer, std::uint64_t offset,
                    std::span<const std::byte> data) override;
   void ReadBufferForTesting(BufferHandle buffer, std::uint64_t offset,
@@ -506,7 +510,24 @@ private:
   detail::OwnedCommandQueue owned_commands_;
 };
 
+struct VulkanBufferPage final {
+  VkDevice device{};
+  VkDeviceMemory memory{};
+  void *mapped{};
+  PFN_vkFreeMemory release{};
+  PFN_vkUnmapMemory unmap{};
+  ~VulkanBufferPage() {
+    if (mapped)
+      unmap(device, memory);
+    if (memory)
+      release(device, memory, nullptr);
+  }
+};
 struct VulkanDevice::BufferRecord final {
+  detail::GpuPages::Lease slice;
+  std::byte *Data() const {
+    return static_cast<std::byte *>(slice->Storage<VulkanBufferPage>().mapped) + slice->offset;
+  }
   BufferDescriptor descriptor;
   VkDeviceSize allocation_size{};
   std::uint32_t memory_type{};
@@ -526,6 +547,7 @@ struct VulkanDevice::TextureRecord final {
         owner->functions_.FreeMemory(owner->device_, allocation, nullptr);
     }
   };
+  detail::GpuPages::Lease charge;
   std::shared_ptr<Heap> heap;
   TextureDescriptor descriptor;
   VkDeviceSize allocation_size{};
@@ -654,6 +676,7 @@ void VulkanDevice::LoadDeviceFunctions() {
 VulkanDevice::VulkanDevice(const DeviceCreationOptions &options)
     : gpu_timing_requested_(options.enable_gpu_timing),
       timeline_requested_(options.enable_native_submission_timeline) {
+  ConfigureMemory(options);
   queue_handoffs_requested_ = options.enable_native_queue_handoffs;
   capabilities_.texture_heap_aliasing = true;
   capabilities_.independent_queues_enabled = options.enable_independent_queues;
@@ -1241,7 +1264,7 @@ void VulkanDevice::TransitionTextureImmediately(TextureRecord &texture, Resource
 }
 
 VkDeviceMemory VulkanDevice::AcquireMemory(const VkMemoryAllocateInfo &info, bool image) {
-  if (capabilities_.gpu_memory_reuse_enabled) {
+  if (!pages_.Enabled() && capabilities_.gpu_memory_reuse_enabled) {
     std::lock_guard lock{mutex_};
     for (auto &entry : free_memory_)
       if (entry.memory && entry.type == info.memoryTypeIndex && entry.size == info.allocationSize &&
@@ -1263,7 +1286,8 @@ VkDeviceMemory VulkanDevice::AcquireMemory(const VkMemoryAllocateInfo &info, boo
 void VulkanDevice::RecycleLocked(VkDeviceMemory &memory, VkDeviceSize size, std::uint32_t type,
                                  bool image) {
   constexpr VkDeviceSize maximum = 64ULL << 20;
-  if (!capabilities_.gpu_memory_reuse_enabled || size > maximum - diagnostics_.cached_gpu_bytes)
+  if (pages_.Enabled() || !capabilities_.gpu_memory_reuse_enabled ||
+      size > maximum - diagnostics_.cached_gpu_bytes)
     return;
   for (auto &entry : free_memory_)
     if (!entry.memory) {
@@ -1316,15 +1340,19 @@ TextureHandle VulkanDevice::AllocateTexture(const TextureDescriptor &descriptor,
                     record.memory_type == root.memory_type &&
                     record.allocation_size == root.allocation_size,
                 "incompatible Vulkan heap slot");
+        record.charge = root.charge;
         record.heap = root.heap;
       } else {
+        record.charge = pages_.Charge(requirements.size);
         record.heap = std::make_shared<TextureRecord::Heap>();
         record.heap->owner = this;
         record.heap->allocation = AcquireMemory(allocate_info, true);
       }
       record.memory = record.heap->allocation;
-    } else
+    } else {
+      record.charge = pages_.Charge(requirements.size);
       record.memory = AcquireMemory(allocate_info, true);
+    }
     Check(functions_.BindImageMemory(device_, record.image, record.memory, 0), "vkBindImageMemory");
     const VkImageViewCreateInfo view_info{
         VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO,
@@ -1345,9 +1373,19 @@ TextureHandle VulkanDevice::AllocateTexture(const TextureDescriptor &descriptor,
   }
   record.logical_state = descriptor.initial_state;
   std::lock_guard lock{mutex_};
-  const auto handle = texture_pool_.Create();
-  textures_.emplace(Key(handle), std::move(record));
-  return handle;
+  try {
+    const auto handle = texture_pool_.Create();
+    try {
+      textures_.emplace(Key(handle), record);
+    } catch (...) {
+      (void)texture_pool_.Destroy(handle);
+      throw;
+    }
+    return handle;
+  } catch (...) {
+    DestroyTextureRecord(record);
+    throw;
+  }
 }
 
 void VulkanDevice::DestroyTextureRecord(TextureRecord &texture) {
@@ -1370,7 +1408,7 @@ void VulkanDevice::DestroyTexture(TextureHandle texture) {
   Require(texture_pool_.Contains(texture) && found != textures_.end(),
           "destroying invalid Vulkan texture");
   auto &record = found->second;
-  if (record.heap || capabilities_.gpu_memory_reuse_enabled ||
+  if (record.charge || record.heap || capabilities_.gpu_memory_reuse_enabled ||
       capabilities_.independent_queues_enabled)
     Require(record.last_use <= PollCompletedLocked() && !completion_failure_,
             "Vulkan texture in flight");
@@ -1381,16 +1419,12 @@ void VulkanDevice::DestroyTexture(TextureHandle texture) {
   Require(texture_pool_.Destroy(texture), "destroying stale Vulkan texture");
 }
 
-BufferHandle VulkanDevice::CreateBuffer(const BufferDescriptor &descriptor) {
-  if (descriptor.size == 0)
-    throw std::invalid_argument("buffer size must be non-zero");
-  BufferRecord record;
-  record.descriptor = descriptor;
+VkBuffer VulkanDevice::NewBuffer(VkDeviceSize bytes) {
   const VkBufferCreateInfo info{
       VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
       nullptr,
       0,
-      descriptor.size,
+      bytes,
       VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_VERTEX_BUFFER_BIT |
           VK_BUFFER_USAGE_INDEX_BUFFER_BIT | VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT |
           (capabilities_.native_copy_queue_enabled
@@ -1399,8 +1433,18 @@ BufferHandle VulkanDevice::CreateBuffer(const BufferDescriptor &descriptor) {
       family_count_ > 1 ? VK_SHARING_MODE_CONCURRENT : VK_SHARING_MODE_EXCLUSIVE,
       family_count_ > 1 ? family_count_ : 0,
       family_count_ > 1 ? unique_families_.data() : nullptr};
+  VkBuffer buffer{};
+  Check(functions_.CreateBuffer(device_, &info, nullptr, &buffer), "vkCreateBuffer");
+  return buffer;
+}
+
+BufferHandle VulkanDevice::CreateBuffer(const BufferDescriptor &descriptor) {
+  if (descriptor.size == 0)
+    throw std::invalid_argument("buffer size must be non-zero");
+  BufferRecord record;
+  record.descriptor = descriptor;
   try {
-    Check(functions_.CreateBuffer(device_, &info, nullptr, &record.buffer), "vkCreateBuffer");
+    record.buffer = NewBuffer(descriptor.size);
     VkMemoryRequirements requirements{};
     functions_.GetBufferMemoryRequirements(device_, record.buffer, &requirements);
     const VkMemoryAllocateInfo allocation{
@@ -1409,28 +1453,86 @@ BufferHandle VulkanDevice::CreateBuffer(const BufferDescriptor &descriptor) {
                        VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT)};
     record.allocation_size = allocation.allocationSize;
     record.memory_type = allocation.memoryTypeIndex;
-    record.memory = AcquireMemory(allocation, false);
-    Check(functions_.BindBufferMemory(device_, record.buffer, record.memory, 0),
+    if (pages_.Enabled()) {
+      record.slice = pages_.Allocate(
+          requirements.size, requirements.alignment, 1ULL + record.memory_type, [&](auto bytes) {
+            auto page = std::make_shared<VulkanBufferPage>();
+            page->device = device_;
+            page->release = functions_.FreeMemory;
+            page->unmap = functions_.UnmapMemory;
+            auto block = allocation;
+            block.allocationSize = bytes;
+            page->memory = AcquireMemory(block, false);
+            Check(functions_.MapMemory(device_, page->memory, 0, VK_WHOLE_SIZE, 0, &page->mapped),
+                  "vkMapMemory(page)");
+            return page;
+          });
+      record.memory = record.slice->Storage<VulkanBufferPage>().memory;
+    } else
+      record.memory = AcquireMemory(allocation, false);
+    Check(functions_.BindBufferMemory(device_, record.buffer, record.memory,
+                                      record.slice ? record.slice->offset : 0),
           "vkBindBufferMemory");
   } catch (...) {
     DestroyBufferRecord(record);
     throw;
   }
   std::lock_guard lock{mutex_};
-  const auto handle = buffer_pool_.Create();
-  buffers_.emplace(Key(handle), std::move(record));
-  return handle;
+  try {
+    const auto handle = buffer_pool_.Create();
+    try {
+      buffers_.emplace(Key(handle), record);
+    } catch (...) {
+      (void)buffer_pool_.Destroy(handle);
+      throw;
+    }
+    return handle;
+  } catch (...) {
+    DestroyBufferRecord(record);
+    throw;
+  }
+}
+
+std::uint64_t VulkanDevice::DefragmentGpuMemory(std::uint64_t limit) {
+  BeginCompaction();
+  std::lock_guard lock{mutex_};
+  Require(!completion_failure_, "cannot relocate after timeline failure");
+  return pages_.Compact(
+      buffers_, limit, [&](BufferRecord &record, const detail::GpuPages::Lease &next) {
+        auto &block = next->Storage<VulkanBufferPage>();
+        const auto replacement = NewBuffer(record.descriptor.size);
+        const auto status =
+            functions_.BindBufferMemory(device_, replacement, block.memory, next->offset);
+        if (status != VK_SUCCESS) {
+          functions_.DestroyBuffer(device_, replacement, nullptr);
+          Check(status, "vkBindBufferMemory(compaction)");
+        }
+        std::memcpy(static_cast<std::byte *>(block.mapped) + next->offset, record.Data(),
+                    record.descriptor.size);
+        functions_.DestroyBuffer(device_, record.buffer, nullptr);
+        record.buffer = replacement;
+        record.memory = block.memory;
+        record.last_use = 0;
+      });
 }
 
 void VulkanDevice::WriteBuffer(BufferHandle buffer, std::uint64_t offset,
                                std::span<const std::byte> data) {
   std::lock_guard lock{mutex_};
   auto &record = ValidateBufferLocked(buffer);
-  if (capabilities_.independent_queues_enabled || capabilities_.gpu_memory_reuse_enabled)
+  if (pages_.Enabled() || capabilities_.independent_queues_enabled ||
+      capabilities_.gpu_memory_reuse_enabled)
     Require(record.last_use <= PollCompletedLocked() && !completion_failure_,
             "Vulkan buffer in flight");
   Require(offset <= record.descriptor.size && data.size() <= record.descriptor.size - offset,
           "Vulkan buffer write is out of bounds");
+  if (data.empty())
+    return;
+  if (record.slice) {
+    std::memcpy(record.Data() + offset, data.data(), data.size());
+    ++record.revision;
+    return;
+  }
   void *mapped = nullptr;
   Check(functions_.MapMemory(device_, record.memory, offset, data.size(), 0, &mapped),
         "vkMapMemory(buffer write)");
@@ -1443,11 +1545,19 @@ void VulkanDevice::ReadBufferForTesting(BufferHandle buffer, std::uint64_t offse
                                         std::span<std::byte> data) {
   std::lock_guard lock{mutex_};
   auto &record = ValidateBufferLocked(buffer);
-  if (capabilities_.independent_queues_enabled || capabilities_.gpu_memory_reuse_enabled)
+  if (pages_.Enabled() || capabilities_.independent_queues_enabled ||
+      capabilities_.gpu_memory_reuse_enabled)
     Require(record.last_use <= PollCompletedLocked() && !completion_failure_,
             "Vulkan buffer in flight");
   Require(offset <= record.descriptor.size && data.size() <= record.descriptor.size - offset,
           "Vulkan buffer read is out of bounds");
+  if (data.empty())
+    return;
+  if (record.slice) {
+    std::memcpy(data.data(), record.Data() + offset, data.size());
+    ++diagnostics_.readbacks;
+    return;
+  }
   void *mapped = nullptr;
   Check(functions_.MapMemory(device_, record.memory, offset, data.size(), 0, &mapped),
         "vkMapMemory(buffer read)");
@@ -1586,10 +1696,11 @@ void VulkanDevice::ReadTextureForTesting(TextureHandle texture, std::span<std::b
 void VulkanDevice::DestroyBufferRecord(BufferRecord &buffer) {
   if (buffer.buffer != VK_NULL_HANDLE)
     functions_.DestroyBuffer(device_, buffer.buffer, nullptr);
-  if (buffer.memory != VK_NULL_HANDLE)
+  if (!buffer.slice && buffer.memory != VK_NULL_HANDLE)
     functions_.FreeMemory(device_, buffer.memory, nullptr);
   buffer.buffer = VK_NULL_HANDLE;
   buffer.memory = VK_NULL_HANDLE;
+  buffer.slice.reset();
 }
 
 void VulkanDevice::DestroyBuffer(BufferHandle buffer) {
@@ -1598,7 +1709,8 @@ void VulkanDevice::DestroyBuffer(BufferHandle buffer) {
   Require(buffer_pool_.Contains(buffer) && found != buffers_.end(),
           "destroying invalid Vulkan buffer");
   auto &record = found->second;
-  if (capabilities_.independent_queues_enabled || capabilities_.gpu_memory_reuse_enabled)
+  if (pages_.Enabled() || capabilities_.independent_queues_enabled ||
+      capabilities_.gpu_memory_reuse_enabled)
     Require(record.last_use <= PollCompletedLocked() && !completion_failure_,
             "Vulkan buffer in flight");
   RecycleLocked(record.memory, record.allocation_size, record.memory_type, false);
@@ -1828,7 +1940,9 @@ std::unique_ptr<CommandList> VulkanDevice::CreateCommandList(QueueType queue) {
   if (!IsValidQueue(queue) ||
       (queue == QueueType::Copy && !capabilities_.native_copy_queue_enabled))
     throw std::invalid_argument("Vulkan queue unavailable");
-  return std::make_unique<VulkanCommandList>(*this, queue);
+  auto list = std::make_unique<VulkanCommandList>(*this, queue);
+  list->memory_pin_ = recording_pin_;
+  return list;
 }
 
 VkRenderPass VulkanDevice::RenderPassFor(TextureFormat format) const {
@@ -2299,6 +2413,7 @@ VulkanDevice::~VulkanDevice() {
     (void)key, DestroyTextureRecord(texture);
   for (auto &[key, buffer] : buffers_)
     (void)key, DestroyBufferRecord(buffer);
+  pages_.Trim();
   for (auto &entry : free_memory_)
     if (entry.memory)
       functions_.FreeMemory(device_, entry.memory, nullptr);
@@ -2538,7 +2653,7 @@ void VulkanCommandList::Transition(const Barrier &barrier) {
 }
 
 void VulkanCommandList::Track(BufferHandle handle) {
-  if (device_.capabilities_.independent_queues_enabled ||
+  if (device_.pages_.Enabled() || device_.capabilities_.independent_queues_enabled ||
       device_.capabilities_.gpu_memory_reuse_enabled)
     accesses_.try_emplace(Key(handle), handle);
 }

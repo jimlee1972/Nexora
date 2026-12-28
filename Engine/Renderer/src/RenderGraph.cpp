@@ -28,6 +28,7 @@ struct RenderGraphTexturePool::State final {
     rhi::ResourceState state{rhi::ResourceState::Undefined};
     rhi::QueueType queue{rhi::QueueType::Graphics};
     bool leased{}, quarantined{};
+    std::uint64_t last_return{};
     std::uint64_t Bytes() const { return std::uint64_t(width) * height * 4; }
   };
   rhi::Device &device;
@@ -56,29 +57,60 @@ struct RenderGraphTexturePool::State final {
     return std::ranges::any_of(
         entries, [&](const auto &e) { return e.handle.IsValid() && e.handle == handle; });
   }
+  bool EvictIdle() {
+    auto oldest = entries.size();
+    for (std::size_t i = 0; i < entries.size(); ++i) {
+      const auto &e = entries[i];
+      if (e.handle.IsValid() && !e.leased && !e.quarantined &&
+          (oldest == entries.size() || e.last_return < entries[oldest].last_return))
+        oldest = i;
+    }
+    if (oldest == entries.size())
+      return false;
+    Destroy(oldest);
+    return true;
+  }
   std::size_t Acquire(const rhi::TextureDescriptor &d) {
     CheckThread();
     Validate(d);
     if (closed)
       throw std::logic_error("graph texture pool closed");
+    auto usage = device.GpuMemoryUsage();
+    while (usage.over_budget_bytes) {
+      if (!EvictIdle())
+        throw rhi::GpuBudgetExceeded{};
+      usage = device.GpuMemoryUsage();
+    }
     for (std::size_t i = 0; i < entries.size(); ++i) {
       auto &e = entries[i];
-      if (e.handle.IsValid() && !e.leased && e.width == d.width && e.height == d.height &&
-          e.format == d.format) {
+      if (e.handle.IsValid() && !e.leased && !e.quarantined && e.width == d.width &&
+          e.height == d.height && e.format == d.format) {
         e.leased = true;
         ++hits;
         return i;
       }
     }
     const auto size = std::uint64_t(d.width) * d.height * 4;
-    const auto residents =
+    auto residents =
         std::ranges::count_if(entries, [](const auto &e) { return e.handle.IsValid(); });
-    if (static_cast<std::size_t>(residents) >= limits.maximum_textures ||
-        size > limits.maximum_bytes - bytes)
-      throw std::length_error("graph texture pool capacity exhausted");
+    while (static_cast<std::size_t>(residents) >= limits.maximum_textures ||
+           size > limits.maximum_bytes - bytes) {
+      if (!usage.budget_bytes || size > limits.maximum_bytes || !EvictIdle())
+        throw std::length_error("graph texture pool capacity exhausted");
+      --residents;
+    }
     for (std::size_t i = 0; i < entries.size(); ++i)
       if (!entries[i].handle.IsValid()) {
-        const auto handle = device.CreateTexture(d);
+        rhi::TextureHandle handle;
+        for (;;) {
+          try {
+            handle = device.CreateTexture(d);
+            break;
+          } catch (const rhi::GpuBudgetExceeded &) {
+            if (!EvictIdle())
+              throw;
+          }
+        }
         if (!handle.IsValid())
           throw std::runtime_error("graph texture pool received invalid native texture");
         entries[i] = {handle, d.width, d.height, d.format};
@@ -102,12 +134,13 @@ struct RenderGraphTexturePool::State final {
     auto &e = entries.at(index);
     if (!e.handle.IsValid() || !e.leased || e.quarantined)
       throw std::logic_error("invalid graph texture lease return");
-    if (closed || !reusable)
+    if (closed || !reusable || device.GpuMemoryUsage().over_budget_bytes)
       Destroy(index);
     else {
       e.state = final_state;
       e.queue = final_queue;
       e.leased = false;
+      e.last_return = returned + 1;
     }
     ++returned;
   }

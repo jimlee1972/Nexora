@@ -1,4 +1,5 @@
 #include "ComputeReferenceArtifact.h"
+#include "GpuMemory.h"
 #include "Nexora/RHI/PoseAdditiveABI.inc"
 #include "Nexora/RHI/PoseBlendABI.h"
 #include "Nexora/RHI/PosePaletteABI.h"
@@ -120,6 +121,7 @@ public:
 
 private:
   friend class MetalDevice;
+  std::shared_ptr<int> memory_pin_;
   struct ReferenceBufferSnapshot final {
     BufferHandle handle;
     std::uint64_t revision;
@@ -169,7 +171,7 @@ private:
   std::array<bool, 4> storage_bound_{};
 };
 
-class MetalDevice final : public Device {
+class MetalDevice final : public detail::ManagedDevice {
   struct TextureRecord;
   struct PipelineRecord;
   struct BufferRecord;
@@ -226,6 +228,7 @@ public:
   void DestroyTexture(TextureHandle texture) override;
   void ReadTextureForTesting(TextureHandle texture, std::span<std::byte> data) override;
   BufferHandle CreateBuffer(const BufferDescriptor &descriptor) override;
+  std::uint64_t DefragmentGpuMemory(std::uint64_t limit) override;
   void WriteBuffer(BufferHandle buffer, std::uint64_t offset,
                    std::span<const std::byte> data) override;
   void ReadBufferForTesting(BufferHandle buffer, std::uint64_t offset,
@@ -299,6 +302,7 @@ private:
 };
 
 struct MetalDevice::TextureRecord final {
+  detail::GpuPages::Lease charge;
   TextureDescriptor descriptor;
   id<MTLTexture> texture{};
   ResourceState logical_state{ResourceState::Undefined};
@@ -313,7 +317,12 @@ struct MetalDevice::PipelineRecord final {
   id<MTLComputePipelineState> compute_pipeline{};
 };
 
+struct MetalBufferPage {
+  id<MTLBuffer> buffer{};
+};
 struct MetalDevice::BufferRecord final {
+  detail::GpuPages::Lease slice;
+  std::uint64_t Offset() const noexcept { return slice ? slice->offset : 0; }
   BufferDescriptor descriptor;
   id<MTLBuffer> buffer{};
   std::uint64_t revision{};
@@ -322,6 +331,7 @@ struct MetalDevice::BufferRecord final {
 };
 
 MetalDevice::MetalDevice(const DeviceCreationOptions &options) {
+  ConfigureMemory(options);
   owned_deferred_enabled_ = options.enable_owned_deferred_submission;
   timeline_requested_ = options.enable_native_submission_timeline;
   queue_handoffs_requested_ = options.enable_native_queue_handoffs;
@@ -464,6 +474,14 @@ TextureHandle MetalDevice::AllocateTexture(const TextureDescriptor &descriptor, 
                                                        mipmapped:NO];
     texture_descriptor.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
     texture_descriptor.storageMode = MTLStorageModePrivate;
+    detail::GpuPages::Lease charge;
+    if (pages_.Enabled() && !owner.IsValid()) {
+      if (@available(macOS 10.13, iOS 11.0, *))
+        charge =
+            pages_.Charge([device_ heapTextureSizeAndAlignWithDescriptor:texture_descriptor].size);
+      else
+        throw std::logic_error("Metal texture requirements unavailable");
+    }
     id<MTLTexture> texture = nil;
     id<MTLHeap> heap = nil;
     if (placed) {
@@ -476,6 +494,7 @@ TextureHandle MetalDevice::AllocateTexture(const TextureDescriptor &descriptor, 
           Require(root.heap && detail::HeapCompatible(descriptor, root.descriptor),
                   "incompatible Metal heap slot");
           heap = root.heap;
+          charge = root.charge;
         } else {
           const auto requirement =
               [device_ heapTextureSizeAndAlignWithDescriptor:texture_descriptor];
@@ -488,7 +507,7 @@ TextureHandle MetalDevice::AllocateTexture(const TextureDescriptor &descriptor, 
         }
         texture = [heap newTextureWithDescriptor:texture_descriptor offset:0];
       }
-    } else if (reuse_) {
+    } else if (reuse_ && !pages_.Enabled()) {
       std::lock_guard lock{mutex_};
       texture = retired_.TakeTexture(descriptor, diagnostics_);
     }
@@ -496,10 +515,15 @@ TextureHandle MetalDevice::AllocateTexture(const TextureDescriptor &descriptor, 
       texture = [device_ newTextureWithDescriptor:texture_descriptor];
     if (!texture)
       throw std::runtime_error("Metal texture creation failed");
-    TextureRecord record{descriptor, texture, descriptor.initial_state, 0, heap};
+    TextureRecord record{std::move(charge), descriptor, texture, descriptor.initial_state, 0, heap};
     std::lock_guard lock{mutex_};
     const auto handle = texture_pool_.Create();
-    textures_.emplace(Key(handle), std::move(record));
+    try {
+      textures_.emplace(Key(handle), std::move(record));
+    } catch (...) {
+      (void)texture_pool_.Destroy(handle);
+      throw;
+    }
     return handle;
   }
 }
@@ -564,11 +588,11 @@ void MetalDevice::DestroyTexture(TextureHandle texture) {
   Require(texture_pool_.Contains(texture) && found != textures_.end(),
           "destroying invalid Metal texture");
   const auto &record = found->second;
-  if (reuse_ || independent_ || record.heap)
+  if (record.charge || reuse_ || independent_ || record.heap)
     Require(record.last_use <= PollCompletedLocked() && !completion_failure_,
             "Metal texture in flight");
   if (@available(macOS 10.13, iOS 11.0, *))
-    if (reuse_ && !record.heap)
+    if (reuse_ && !record.heap && !record.charge)
       retired_.PutTexture(record.texture, record.descriptor, record.logical_state,
                           record.texture.allocatedSize, diagnostics_);
   textures_.erase(found);
@@ -579,7 +603,20 @@ BufferHandle MetalDevice::CreateBuffer(const BufferDescriptor &descriptor) {
   if (descriptor.size == 0)
     throw std::invalid_argument("invalid Metal buffer size");
   id<MTLBuffer> buffer = nil;
-  if (reuse_) {
+  detail::GpuPages::Lease slice;
+  if (pages_.Enabled()) {
+    if (descriptor.size > UINT64_MAX - 255)
+      throw GpuBudgetExceeded{};
+    slice = pages_.Allocate(
+        (descriptor.size + 255) & ~std::uint64_t{255}, 256, 1, [&](std::uint64_t bytes) {
+          auto page = std::make_shared<MetalBufferPage>();
+          page->buffer = [device_ newBufferWithLength:bytes options:MTLResourceStorageModeShared];
+          if (!page->buffer)
+            throw std::runtime_error("Metal buffer page allocation failed");
+          return page;
+        });
+    buffer = slice->Storage<MetalBufferPage>().buffer;
+  } else if (reuse_) {
     std::lock_guard lock{mutex_};
     buffer = retired_.TakeBuffer(descriptor.size, diagnostics_);
   }
@@ -589,8 +626,28 @@ BufferHandle MetalDevice::CreateBuffer(const BufferDescriptor &descriptor) {
     throw std::runtime_error("Metal buffer creation failed");
   std::lock_guard lock{mutex_};
   const auto handle = buffer_pool_.Create();
-  buffers_.emplace(Key(handle), BufferRecord{descriptor, buffer});
+  try {
+    buffers_.emplace(Key(handle), BufferRecord{std::move(slice), descriptor, buffer});
+  } catch (...) {
+    (void)buffer_pool_.Destroy(handle);
+    throw;
+  }
   return handle;
+}
+
+std::uint64_t MetalDevice::DefragmentGpuMemory(std::uint64_t limit) {
+  BeginCompaction();
+  std::lock_guard lock{mutex_};
+  Require(!completion_failure_, "cannot relocate after Metal command failure");
+  return pages_.Compact(
+      buffers_, limit, [](BufferRecord &record, const detail::GpuPages::Lease &next) {
+        auto buffer = next->Storage<MetalBufferPage>().buffer;
+        std::memcpy(static_cast<std::byte *>(buffer.contents) + next->offset,
+                    static_cast<const std::byte *>(record.buffer.contents) + record.Offset(),
+                    record.descriptor.size);
+        record.buffer = buffer;
+        record.last_use = 0;
+      });
 }
 
 void MetalDevice::WriteBuffer(BufferHandle buffer, std::uint64_t offset,
@@ -599,10 +656,11 @@ void MetalDevice::WriteBuffer(BufferHandle buffer, std::uint64_t offset,
   auto &record = ValidateBufferLocked(buffer);
   Require(offset <= record.descriptor.size && data.size() <= record.descriptor.size - offset,
           "Metal buffer upload exceeds allocation");
-  if (independent_ || reuse_)
+  if (pages_.Enabled() || independent_ || reuse_)
     Require(record.last_use <= PollCompletedLocked() && !completion_failure_,
             "Metal buffer in flight");
-  std::memcpy(static_cast<std::byte *>(record.buffer.contents) + offset, data.data(), data.size());
+  std::memcpy(static_cast<std::byte *>(record.buffer.contents) + record.Offset() + offset,
+              data.data(), data.size());
   ++record.revision;
 }
 
@@ -617,7 +675,8 @@ void MetalDevice::ReadBufferForTesting(BufferHandle buffer, std::uint64_t offset
     return;
   // These buffers are shared, hazard-tracked allocations. Queue completion makes GPU writes
   // visible to the CPU; no managed/private-storage synchronization or production readback.
-  std::memcpy(data.data(), static_cast<const std::byte *>(record.buffer.contents) + offset,
+  std::memcpy(data.data(),
+              static_cast<const std::byte *>(record.buffer.contents) + record.Offset() + offset,
               data.size());
   ++diagnostics_.readbacks;
 }
@@ -628,11 +687,11 @@ void MetalDevice::DestroyBuffer(BufferHandle buffer) {
   Require(buffer_pool_.Contains(buffer) && found != buffers_.end(),
           "destroying invalid Metal buffer");
   const auto &record = found->second;
-  if (independent_ || reuse_)
+  if (pages_.Enabled() || independent_ || reuse_)
     Require(record.last_use <= PollCompletedLocked() && !completion_failure_,
             "Metal buffer in flight");
   if (@available(macOS 10.13, iOS 11.0, *))
-    if (reuse_)
+    if (reuse_ && !record.slice)
       retired_.PutBuffer(record.buffer, record.descriptor.size, record.buffer.allocatedSize,
                          diagnostics_);
   buffers_.erase(found);
@@ -733,7 +792,9 @@ void MetalDevice::DestroyPipeline(PipelineHandle pipeline) {
 std::unique_ptr<CommandList> MetalDevice::CreateCommandList(QueueType queue) {
   if (!IsValidQueue(queue) || (queue == QueueType::Copy && !copy_queue_))
     throw std::invalid_argument("Metal backend only supports graphics and compute queues");
-  return std::make_unique<MetalCommandList>(*this, queue);
+  auto list = std::make_unique<MetalCommandList>(*this, queue);
+  list->memory_pin_ = recording_pin_;
+  return list;
 }
 
 void MetalDevice::Require(bool condition, const char *message) {
@@ -1171,7 +1232,7 @@ void MetalCommandList::Transition(const Barrier &barrier) {
 }
 
 void MetalCommandList::Track(BufferHandle handle) {
-  if (device_.independent_ || device_.reuse_)
+  if (device_.pages_.Enabled() || device_.independent_ || device_.reuse_)
     accesses_.try_emplace(Key(handle), handle);
 }
 
@@ -1192,9 +1253,9 @@ void MetalCommandList::CopyBuffer(BufferHandle source, std::uint64_t from, Buffe
     if (!blit)
       throw std::runtime_error("Metal blit encoder unavailable");
     [blit copyFromBuffer:src.buffer
-             sourceOffset:from
+             sourceOffset:src.Offset() + from
                  toBuffer:dst.buffer
-        destinationOffset:to
+        destinationOffset:dst.Offset() + to
                      size:size];
     [blit endEncoding];
   }
@@ -1269,7 +1330,7 @@ void MetalCommandList::BindPipeline(PipelineHandle pipeline) {
       for (std::uint32_t index = 0; index < storage_buffers_.size(); ++index) {
         if (storage_bound_[index]) {
           auto &buffer = device_.ValidateBuffer(storage_buffers_[index]);
-          [compute_encoder_ setBuffer:buffer.buffer offset:0 atIndex:index];
+          [compute_encoder_ setBuffer:buffer.buffer offset:buffer.Offset() atIndex:index];
         }
       }
     } else {
@@ -1296,7 +1357,7 @@ void MetalCommandList::BindStorageBuffer(std::uint32_t binding, BufferHandle buf
     storage_buffers_[binding] = buffer;
     storage_bound_[binding] = true;
     if (compute_encoder_)
-      [compute_encoder_ setBuffer:record.buffer offset:0 atIndex:binding];
+      [compute_encoder_ setBuffer:record.buffer offset:record.Offset() atIndex:binding];
   }
 }
 
@@ -1314,8 +1375,8 @@ void MetalCommandList::BindIndirectBuffer(BufferHandle buffer, std::uint64_t off
         record.descriptor.size - offset < DrawIndirectArgumentSize)
       throw std::logic_error("Metal indirect-buffer binding exceeds allocation");
     indirect_buffer_ = record.buffer;
-    indirect_offset_ = offset;
-    indirect_size_ = record.descriptor.size;
+    indirect_offset_ = record.Offset() + offset;
+    indirect_size_ = record.Offset() + record.descriptor.size;
     indirect_stride_ = stride;
   }
 }

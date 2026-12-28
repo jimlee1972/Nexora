@@ -1,4 +1,5 @@
 #include "ComputeReferenceArtifact.h"
+#include "GpuMemory.h"
 #include "Nexora/RHI/PoseAdditiveABI.inc"
 #include "Nexora/RHI/PoseBlendABI.h"
 #include "Nexora/RHI/PosePaletteABI.h"
@@ -378,6 +379,7 @@ public:
 
 private:
   friend class D3D12Device;
+  std::shared_ptr<int> memory_pin_;
   struct BufferSnapshot final {
     BufferHandle handle;
     std::uint64_t revision{};
@@ -507,13 +509,14 @@ private:
   std::array<BufferHandle, 4> storage_handles_{};
 };
 
-class D3D12Device final : public Device {
+class D3D12Device final : public detail::ManagedDevice {
   struct TextureRecord;
   struct PipelineRecord;
   struct BufferRecord;
 
 public:
   explicit D3D12Device(const DeviceCreationOptions &options) {
+    ConfigureMemory(options);
     ComPtr<IDXGIAdapter1> selected;
     if (options.enable_d3d12_preview_runtime) {
 #if NEXORA_ENABLE_D3D12_PREVIEW
@@ -869,6 +872,10 @@ public:
     }
     try {
       TextureRecord record;
+      if (pages_.Enabled() && !owner.IsValid()) {
+        const auto requirements = device_->GetResourceAllocationInfo(0, 1, &resource_description);
+        record.charge = pages_.Charge(requirements.SizeInBytes);
+      }
       if (placed) {
         if (owner.IsValid()) {
           std::lock_guard lock{mutex_};
@@ -876,6 +883,7 @@ public:
           Require(root.heap && detail::HeapCompatible(descriptor, root.descriptor),
                   "incompatible D3D12 heap slot");
           record.heap = root.heap;
+          record.charge = root.charge;
         } else {
           const auto info = device_->GetResourceAllocationInfo(0, 1, &resource_description);
           if (info.SizeInBytes == UINT64_MAX)
@@ -891,7 +899,7 @@ public:
                                             D3D12_RESOURCE_STATE_COMMON, &clear,
                                             IID_PPV_ARGS(&record.resource)),
               "CreatePlacedResource(transient)");
-      } else if (capabilities_.gpu_memory_reuse_enabled) {
+      } else if (!pages_.Enabled() && capabilities_.gpu_memory_reuse_enabled) {
         std::lock_guard lock{mutex_};
         record.resource = retired_.TakeTexture(descriptor, diagnostics_);
       }
@@ -932,9 +940,9 @@ public:
     Require(texture_pool_.Contains(texture) && textures_.contains(Key(texture)),
             "destroying invalid D3D12 texture");
     auto &record = textures_.at(Key(texture));
-    if (record.heap || capabilities_.gpu_memory_reuse_enabled || join_queue_)
+    if (record.charge || record.heap || capabilities_.gpu_memory_reuse_enabled || join_queue_)
       RequireRetired(record.last_use);
-    if (capabilities_.gpu_memory_reuse_enabled && !record.heap) {
+    if (!record.charge && capabilities_.gpu_memory_reuse_enabled && !record.heap) {
       const auto desc = record.resource->GetDesc();
       const auto info = device_->GetResourceAllocationInfo(0, 1, &desc);
       retired_.PutTexture(record.resource, record.descriptor, record.logical_state,
@@ -962,17 +970,34 @@ public:
     heap.VisibleNodeMask = 1;
     BufferRecord record;
     record.descriptor = descriptor;
-    Check(device_->CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &resource,
-                                           D3D12_RESOURCE_STATE_GENERIC_READ, nullptr,
-                                           IID_PPV_ARGS(&record.resource)),
-          "CreateCommittedResource(buffer)");
     auto gpu_resource_description = resource;
     gpu_resource_description.Flags = D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS;
     auto gpu_heap = heap;
     gpu_heap.Type = D3D12_HEAP_TYPE_DEFAULT;
     if (capabilities_.native_copy_queue_enabled)
       record.gpu_state = D3D12_RESOURCE_STATE_COMMON;
-    if (capabilities_.gpu_memory_reuse_enabled) {
+    if (pages_.Enabled()) {
+      const auto info = device_->GetResourceAllocationInfo(0, 1, &gpu_resource_description);
+      if (info.SizeInBytes == UINT64_MAX)
+        throw std::invalid_argument("unsupported buffer size");
+      record.slice = pages_.Allocate(info.SizeInBytes, info.Alignment, 1, [&](std::uint64_t size) {
+        auto native = std::make_shared<ComPtr<ID3D12Heap>>();
+        D3D12_HEAP_DESC desc{};
+        desc.Properties = gpu_heap;
+        desc.SizeInBytes = size;
+        desc.Alignment = info.Alignment;
+        desc.Flags = D3D12_HEAP_FLAG_ALLOW_ONLY_BUFFERS;
+        Check(device_->CreateHeap(&desc, IID_PPV_ARGS(native->GetAddressOf())),
+              "CreateHeap(buffer page)");
+        return native;
+      });
+      record.gpu_state = D3D12_RESOURCE_STATE_COMMON;
+      Check(device_->CreatePlacedResource(record.slice->Storage<ComPtr<ID3D12Heap>>().Get(),
+                                          record.slice->offset, &gpu_resource_description,
+                                          record.gpu_state, nullptr,
+                                          IID_PPV_ARGS(&record.gpu_resource)),
+            "CreatePlacedResource(buffer)");
+    } else if (capabilities_.gpu_memory_reuse_enabled) {
       std::lock_guard lock{mutex_};
       std::uint32_t state{};
       record.gpu_resource = retired_.TakeBuffer(descriptor.size, diagnostics_, &state);
@@ -984,17 +1009,74 @@ public:
                                              &gpu_resource_description, record.gpu_state, nullptr,
                                              IID_PPV_ARGS(&record.gpu_resource)),
             "CreateCommittedResource(buffer GPU)");
+    Check(device_->CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &resource,
+                                           D3D12_RESOURCE_STATE_GENERIC_READ, nullptr,
+                                           IID_PPV_ARGS(&record.resource)),
+          "CreateCommittedResource(buffer)");
     std::lock_guard lock{mutex_};
     const auto handle = buffer_pool_.Create();
-    buffers_.emplace(Key(handle), std::move(record));
+    try {
+      buffers_.emplace(Key(handle), std::move(record));
+    } catch (...) {
+      (void)buffer_pool_.Destroy(handle);
+      throw;
+    }
     return handle;
+  }
+
+  std::uint64_t DefragmentGpuMemory(std::uint64_t limit) override {
+    BeginCompaction();
+    std::lock_guard lock{mutex_};
+    Require(!timeline_failure_.load() && !failed_move_.target,
+            "GPU relocation needs a healthy device");
+    return pages_.Compact(
+        buffers_, limit, [&](BufferRecord &record, const detail::GpuPages::Lease &next) {
+          Relocation work;
+          work.slice = next;
+          const auto desc = record.gpu_resource->GetDesc();
+          Check(device_->CreatePlacedResource(next->Storage<ComPtr<ID3D12Heap>>().Get(),
+                                              next->offset, &desc, D3D12_RESOURCE_STATE_COMMON,
+                                              nullptr, IID_PPV_ARGS(&work.target)),
+                "CreatePlacedResource(compact)");
+          // Dirty upload storage is authoritative until the first command consumes it.
+          if (!record.upload_dirty) {
+            Require(next_fence_ < UINT64_MAX - 1, "relocation fence exhausted");
+            Check(device_->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT,
+                                                  IID_PPV_ARGS(&work.allocator)),
+                  "CreateCommandAllocator(compact)");
+            Check(device_->CreateCommandList(0, D3D12_COMMAND_LIST_TYPE_DIRECT,
+                                             work.allocator.Get(), nullptr,
+                                             IID_PPV_ARGS(&work.list)),
+                  "CreateCommandList(compact)");
+            Activate(*work.list.Get(), work.target.Get());
+            // Both buffers are COMMON at idle. Copy promotion decays at execution end.
+            work.list->CopyResource(work.target.Get(), record.gpu_resource.Get());
+            Check(work.list->Close(), "Close(compact)");
+            ID3D12CommandList *native = work.list.Get();
+            PrepareNativeQueueLocked(QueueType::Graphics)->ExecuteCommandLists(1, &native);
+            const auto value = ++next_fence_;
+            record.last_use = value;
+            try {
+              SignalNativeLocked(QueueType::Graphics, value);
+              WaitForFence(value);
+            } catch (...) {
+              failed_move_ = std::move(work);
+              timeline_failure_.store(true);
+              throw;
+            }
+          }
+          record.gpu_resource = std::move(work.target);
+          record.gpu_state = D3D12_RESOURCE_STATE_COMMON;
+          record.last_use = 0;
+          record.lane = 0;
+        });
   }
 
   void WriteBuffer(BufferHandle buffer, std::uint64_t offset,
                    std::span<const std::byte> data) override {
     std::lock_guard lock{mutex_};
     auto &record = ValidateBufferLocked(buffer);
-    if (capabilities_.gpu_memory_reuse_enabled || join_queue_)
+    if (record.slice || capabilities_.gpu_memory_reuse_enabled || join_queue_)
       RequireRetired(record.last_use);
     Require(offset <= record.descriptor.size && data.size() <= record.descriptor.size - offset,
             "D3D12 buffer upload exceeds allocation");
@@ -1017,9 +1099,9 @@ public:
     Require(buffer_pool_.Contains(buffer) && buffers_.contains(Key(buffer)),
             "destroying invalid D3D12 buffer");
     auto &record = buffers_.at(Key(buffer));
-    if (capabilities_.gpu_memory_reuse_enabled || join_queue_)
+    if (record.slice || capabilities_.gpu_memory_reuse_enabled || join_queue_)
       RequireRetired(record.last_use);
-    if (capabilities_.gpu_memory_reuse_enabled) {
+    if (!record.slice && capabilities_.gpu_memory_reuse_enabled) {
       const auto desc = record.gpu_resource->GetDesc();
       const auto info = device_->GetResourceAllocationInfo(0, 1, &desc);
       retired_.PutBuffer(record.gpu_resource, record.descriptor.size, info.SizeInBytes,
@@ -1553,7 +1635,9 @@ public:
     if (!IsValidQueue(queue) ||
         (queue == QueueType::Copy && !capabilities_.native_copy_queue_enabled))
       throw std::invalid_argument("D3D12 backend does not expose a copy command list");
-    return std::make_unique<D3D12CommandList>(*this, queue);
+    auto list = std::make_unique<D3D12CommandList>(*this, queue);
+    list->memory_pin_ = recording_pin_;
+    return list;
   }
 
   std::uint64_t Submit(CommandList &commands) override { return SubmitInternal(commands, true); }
@@ -1857,6 +1941,7 @@ public:
 
 private:
   struct TextureRecord final {
+    detail::GpuPages::Lease charge;
     TextureDescriptor descriptor;
     ComPtr<ID3D12Heap> heap;
     ComPtr<ID3D12Resource> resource;
@@ -1876,6 +1961,7 @@ private:
     ComputeShaderVariant compute_shader{ComputeShaderVariant::GPUDriven};
   };
   struct BufferRecord final {
+    detail::GpuPages::Lease slice;
     BufferDescriptor descriptor;
     ComPtr<ID3D12Resource> resource;
     ComPtr<ID3D12Resource> gpu_resource;
@@ -1968,6 +2054,18 @@ private:
     constants_->Unmap(0, nullptr);
   }
 
+  struct Relocation {
+    detail::GpuPages::Lease slice;
+    ComPtr<ID3D12Resource> target;
+    ComPtr<ID3D12CommandAllocator> allocator;
+    ComPtr<ID3D12GraphicsCommandList> list;
+  };
+  static void Activate(ID3D12GraphicsCommandList &list, ID3D12Resource *after) {
+    D3D12_RESOURCE_BARRIER alias{};
+    alias.Type = D3D12_RESOURCE_BARRIER_TYPE_ALIASING;
+    alias.Aliasing.pResourceAfter = after;
+    list.ResourceBarrier(1, &alias);
+  }
   void RequireRetired(std::uint64_t value) {
     const auto completed = fence_->GetCompletedValue();
     Require(completed != UINT64_MAX && completed >= value, "D3D12 resource in flight");
@@ -2112,6 +2210,7 @@ private:
   std::atomic<std::uint64_t> timeline_signals_{}, timeline_waits_{};
   mutable std::atomic<std::uint64_t> timeline_queries_{}, timeline_last_good_{};
   mutable std::atomic<bool> timeline_failure_{};
+  Relocation failed_move_;
   detail::OwnedCommandQueue owned_commands_;
 
   friend class D3D12CommandList;
@@ -2215,6 +2314,8 @@ ID3D12Resource *D3D12CommandList::PrepareBuffer(BufferHandle buffer, D3D12_RESOU
     snapshot.state = target;
   };
   if (snapshot.upload_pending) {
+    if (record.slice && !record.last_use)
+      D3D12Device::Activate(*list_.Get(), record.gpu_resource.Get());
     transition(D3D12_RESOURCE_STATE_COPY_DEST);
     list_->CopyResource(record.gpu_resource.Get(), record.resource.Get());
     snapshot.upload_pending = false;
@@ -2951,6 +3052,8 @@ void D3D12Device::ReadBufferForTesting(BufferHandle buffer, std::uint64_t offset
     // pending upload data. Resource state is committed only after ExecuteCommandLists.
     auto state = record.gpu_state;
     if (record.upload_dirty) {
+      if (record.slice && !record.last_use)
+        Activate(*list.Get(), record.gpu_resource.Get());
       transition(state, D3D12_RESOURCE_STATE_COPY_DEST);
       state = D3D12_RESOURCE_STATE_COPY_DEST;
       list->CopyResource(record.gpu_resource.Get(), record.resource.Get());
@@ -2964,6 +3067,10 @@ void D3D12Device::ReadBufferForTesting(BufferHandle buffer, std::uint64_t offset
     record.upload_dirty = false;
     ++record.revision;
     fence_value = ++next_fence_;
+    if (record.slice) {
+      record.last_use = fence_value;
+      record.lane = 0;
+    }
     SignalNativeLocked(QueueType::Graphics, fence_value);
   }
   WaitForFence(fence_value);

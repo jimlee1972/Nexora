@@ -1519,6 +1519,8 @@ SPIR-V、Metal 編譯配方與可攜語法檢查通過。先前磁碟滿載的�
 > 這是同一紋理物件的重用，不是不同資源共用 Heap；完整 GFX／獨立 Queue／實機 gate 維持開放。
 
 
+> **GPU 記憶體管理** — Vulkan、D3D12 與 Metal 的 [RHI 預算](../../Engine/RHI/README.md#gpu-memory-budgets-and-compaction)涵蓋緩衝區子配置、閒置時主動整理碎片、貼圖 Heap 計量及超額回收。僅完成靜態檢查，原生驗收待辦。
+
 > **獨立 Queue 與暫存 Heap 仍待原生驗收**
 > D3D12、Metal、Vulkan 已實作可選用的 Graphics／Compute 獨立排程、緩衝區 Copy、
 > 有容量上限的配置重用，以及不同暫存影像依使用區間共用 Heap 位置。

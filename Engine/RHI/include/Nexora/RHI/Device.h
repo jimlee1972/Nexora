@@ -22,6 +22,18 @@ class D3D12HardwareUnavailableError final : public std::runtime_error {
 public:
   using std::runtime_error::runtime_error;
 };
+struct GpuMemoryStatistics final {
+  std::uint64_t budget_bytes{}, reserved_bytes{}, live_bytes{}, peak_bytes{}, over_budget_bytes{};
+  std::uint64_t empty_bytes{}, fragmented_bytes{}, largest_free_range{}, page_count{},
+      allocation_count{};
+  std::uint64_t reclaimed_bytes{}, budget_refusals{}, relocations{}, moved_bytes{};
+};
+
+class NEXORA_RHI_API GpuBudgetExceeded final : public std::length_error {
+public:
+  GpuBudgetExceeded() : std::length_error("GPU resource budget exhausted") {}
+};
+
 struct DeviceCreationOptions final {
   // Best effort, default off. Unsupported/failed observations remain explicitly unavailable.
   bool enable_gpu_timing{};
@@ -46,6 +58,9 @@ struct DeviceCreationOptions final {
   bool enable_gpu_memory_reuse{};
   // Strict Vulkan admission. At least two distinct families must participate.
   bool enable_cross_family_queues{};
+  // Nonzero opts into bounded native pages for buffers and accounting for image allocations.
+  std::uint64_t gpu_memory_budget_bytes{};
+  std::uint64_t gpu_buffer_page_bytes{4ULL << 20};
 };
 struct DeviceDiagnostics final {
   std::uint64_t submitted_command_lists{};
@@ -282,6 +297,13 @@ public:
   virtual void Present(TextureHandle texture) = 0;
   virtual void WaitIdle() = 0;
   [[nodiscard]] virtual DeviceDiagnostics Diagnostics() const noexcept = 0;
+  [[nodiscard]] virtual GpuMemoryStatistics GpuMemoryUsage() const { return {}; }
+  virtual void SetGpuMemoryBudget(std::uint64_t) { throw std::logic_error("GPU budget disabled"); }
+  virtual std::uint64_t TrimGpuMemory() { return 0; }
+  // Coordinator maintenance point. Drains submitted GPU work. Release recording lists first.
+  virtual std::uint64_t DefragmentGpuMemory(std::uint64_t = UINT64_MAX) {
+    throw std::logic_error("GPU compaction disabled");
+  }
   // Graphics-only, single-use render targets. A valid owner selects the same heap offset.
   // Keep all handles alive through completion. Never overlap their use intervals.
   [[nodiscard]] virtual TextureHandle CreateHeapTexture(const TextureDescriptor &, TextureHandle) {

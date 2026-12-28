@@ -47,6 +47,10 @@ std::unique_ptr<Device> CreateDeviceWithOptions(Backend backend,
   }
   if (options.enable_d3d12_preview_runtime && backend != Backend::Direct3D12)
     throw std::invalid_argument("preview runtime is D3D12-only");
+  if (options.gpu_memory_budget_bytes &&
+      (backend == Backend::Null || !options.gpu_buffer_page_bytes ||
+       options.gpu_buffer_page_bytes % 65536 != 0))
+    throw std::invalid_argument("GPU budgets require native devices and 64 KiB page multiples");
   if (options.enable_native_submission_timeline && backend == Backend::Null)
     throw std::invalid_argument("native submission timelines require a native backend");
   if (options.enable_native_queue_handoffs && !options.enable_native_submission_timeline)

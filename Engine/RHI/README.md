@@ -1479,7 +1479,7 @@ and the producer event before advancing the prefix. Copy uses a blit encoder.
 
 ### Retired allocations and transient heaps
 
-`enable_gpu_memory_reuse` independently allows up to 32 entries totaling 64 MiB per device.
+With the device budget disabled, `enable_gpu_memory_reuse` allows up to 32 entries totaling 64 MiB per device.
 Vulkan matches allocation size, type and image/buffer class. D3D12 and Metal retain compatible
 native resources. Buffers match byte length. Textures match dimensions, format and final state
 against the next initial state. D3D12 creates fresh upload storage and preserves GPU buffer state.
@@ -1505,3 +1505,44 @@ exercises independent draw/dispatch, supported transfers, allocation reuse and r
 `NexoraOwnedSubmissionTests --cross-family-vulkan` requires three queues spanning families.
 `--independent-vulkan` requires three queues within one family. Compare GPU traces on physical
 hardware. Submission, wait and allocation counters alone cannot establish overlap or speedup.
+
+## GPU memory budgets and compaction
+
+Set `DeviceCreationOptions::gpu_memory_budget_bytes` to a positive byte limit before creating a
+Vulkan, D3D12 or Metal device. Zero at creation preserves the existing allocation path.
+`gpu_buffer_page_bytes` defaults to 4 MiB and must be a positive multiple of 64 KiB.
+Rebuild consumers after the Device interface change.
+
+Buffers share aligned ranges of host-coherent Vulkan allocations grouped by memory type,
+D3D12 default heaps with placed resources, or shared Metal buffers. Allocation uses best fit
+within compatible pages. A request larger than a page or the remaining page allowance can
+use an exact-sized block if it fits the budget. Releasing a range joins adjacent holes.
+Initialize data before use. In managed mode `enable_gpu_memory_reuse` retains empty pages
+within budget and replaces the exact-match resource cache.
+
+`GpuMemoryUsage()` reports reserved page capacity plus dedicated texture requirements.
+A shared texture heap counts once through its last alias. Live bytes include native padding.
+Fragmented bytes sum the free space outside each page's largest hole. Peak, reclaimed bytes,
+refusals and relocation counters are cumulative. This is an application budget for RHI
+buffers and textures. Driver residency, pipelines, acceleration structures, backend scratch,
+readback and upload staging are outside its scope. Metal charges requested buffer capacity
+and texture heap requirements. Allow headroom for platform overhead.
+
+At a coordinator maintenance point, use the following operations.
+
+- `SetGpuMemoryBudget(bytes)` immediately releases empty pages as needed. Zero after creation
+  freezes admission. Live allocations survive a reduction and any excess is reported.
+- New allocations trim empty pages before growing. A request that still cannot fit throws
+  `GpuBudgetExceeded`. Release completed resources or trim idle pools before retrying.
+- `TrimGpuMemory()` releases all empty pages and returns the number of bytes released.
+- `DefragmentGpuMemory(max_moves)` waits for idle and rejects outstanding command lists.
+  Stop concurrent recording and resource access first. Release completed submission objects.
+  The operation packs buffers toward older pages without growing the pool, trims empty pages
+  and returns the move count. D3D12 copies GPU contents synchronously when staging is stale.
+  Vulkan and Metal copy mapped data. Handles remain stable. A failed move leaves its old range
+  intact and earlier successful moves stay committed. Images stay fixed. Packing may leave
+  excess when no compatible hole fits. Check usage again after maintenance.
+
+Native acceptance is pending. Run the queue model, graph pool model and native queue probes
+on each supported platform. Check data after relocation, heap charges through alias destruction,
+pressure refusal, command-list pins and page release with API validation enabled.

@@ -1,5 +1,7 @@
+#include "GpuMemory.h"
 #include "Nexora/RHI/Device.h"
 #include "OwnedCommandQueue.h"
+#include <map>
 
 #include <array>
 #include <cstdint>
@@ -141,7 +143,72 @@ static_assert(detail::CompletedPrefix(signals, {4, 2, 3}, 0, 5) == 0);
 static_assert(detail::PrefixWaits(signals, 1, 3) == detail::QueueValues{0, 2, 3});
 static_assert(detail::PrefixWaits(signals, 0, 4) == detail::QueueValues{4, 2, 3});
 
+void MemoryModel() {
+  constexpr std::uint64_t page = 65536;
+  DeviceCreationOptions o;
+  o.gpu_memory_budget_bytes = 2 * page;
+  o.gpu_buffer_page_bytes = page;
+  Reject([&] { (void)CreateDeviceWithOptions(Backend::Null, o); });
+  o.gpu_buffer_page_bytes = 1;
+  Reject([&] { (void)CreateDeviceWithOptions(Backend::Vulkan, o); });
+  o.gpu_buffer_page_bytes = page;
+  o.enable_gpu_memory_reuse = true;
+  detail::GpuPages pages;
+  pages.Configure(o);
+  unsigned calls{};
+  auto create = [&](auto) {
+    ++calls;
+    return std::make_shared<int>(0);
+  };
+  struct Record {
+    detail::GpuPages::Lease slice;
+    std::uint64_t revision{};
+  };
+  std::map<int, Record> records;
+  for (int i = 0; i < 4; ++i)
+    records[i].slice = pages.Allocate(page / 2, 256, 1, create);
+  Reject([&] { pages.Allocate(1, 256, 2, create); });
+  Require(calls == 2 && pages.Usage().budget_refusals == 1,
+          "budget checked after native allocation");
+  records.erase(0);
+  records.erase(2);
+  pages.SetBudget(page);
+  Reject([&] { pages.Charge(1); });
+  Require(pages.Usage().over_budget_bytes == page, "lost overcommit accounting");
+  Reject(
+      [&] { pages.Compact(records, 1, [](auto &, auto &) { throw std::runtime_error("copy"); }); });
+  Require(records.at(3).revision == 0 && pages.Usage().allocation_count == 2 &&
+              records.at(3).slice->offset == page / 2,
+          "failed relocation committed");
+  Require(pages.Compact(records, 1, [](auto &, auto &) {}) == 1 && records.at(3).revision == 1 &&
+              records.at(3).slice->offset == 0 && pages.Usage().reserved_bytes == page &&
+              !pages.Usage().over_budget_bytes,
+          "compaction failed to release newest page");
+  records.clear();
+  auto dedicated = pages.Charge(page);
+  Require(!pages.Usage().empty_bytes && pages.Usage().live_bytes == page, "pressure trim");
+  dedicated.reset();
+  auto a = pages.Allocate(page / 4, 256, 1, create);
+  auto b = pages.Allocate(page / 4, 256, 1, create);
+  auto c = pages.Allocate(page / 4, 256, 1, create);
+  b.reset();
+  Require(pages.Usage().fragmented_bytes == page / 4, "fragmentation accounting");
+  c.reset();
+  Require(pages.Usage().largest_free_range == page * 3 / 4, "coalescing");
+  auto aligned = pages.Allocate(1, page / 2, 1, create);
+  Require(aligned->offset == page / 2, "alignment padding");
+  aligned.reset();
+  a.reset();
+  Require(pages.Trim() == page && !pages.Usage().reserved_bytes, "explicit trim");
+  Reject([&] {
+    pages.Allocate(1, 256, 1, [](auto) -> std::shared_ptr<int> { throw std::bad_alloc{}; });
+  });
+  Require(!pages.Usage().page_count, "failed page creation leaked quota");
+  pages.SetBudget(0);
+  Reject([&] { pages.Allocate(1, 1, 1, create); });
+}
 void QueueModel() {
+  MemoryModel();
   TimelineModel();
   detail::RetiredResources<unsigned, unsigned> cache;
   DeviceDiagnostics usage;
@@ -284,6 +351,56 @@ void IndependentQueues(Backend backend, bool copy, bool cross_family = false) {
   device->DestroyPipeline(draw);
   device->DestroyTexture(target);
 }
+void CheckManagedMemory(Backend backend, DeviceCreationOptions options) {
+  constexpr std::uint64_t page = 256 * 1024;
+  options.gpu_memory_budget_bytes = 2 * page;
+  options.gpu_buffer_page_bytes = page;
+  options.enable_gpu_memory_reuse = true;
+  auto device = CreateDeviceWithOptions(backend, options);
+  std::array<BufferHandle, 4> buffers{};
+  for (auto &b : buffers)
+    b = device->CreateBuffer({page / 2, "managed"});
+  const std::uint32_t expected = 0xace01234;
+  device->WriteBuffer(buffers[3], 64, std::as_bytes(std::span{&expected, 1}));
+  auto verify = [&] {
+    std::uint32_t value{};
+    device->ReadBufferForTesting(buffers[3], 64, std::as_writable_bytes(std::span{&value, 1}));
+    Require(value == expected, "managed buffer contents");
+  };
+  verify();
+  device->DestroyBuffer(buffers[0]);
+  device->DestroyBuffer(buffers[2]);
+  device->SetGpuMemoryBudget(page);
+  auto list = device->CreateCommandList(QueueType::Graphics);
+  Reject([&] { (void)device->DefragmentGpuMemory(1); });
+  list.reset();
+  Require(device->DefragmentGpuMemory(1) == 1 && device->GpuMemoryUsage().reserved_bytes == page,
+          "native page relocation");
+  verify();
+  device->DestroyBuffer(buffers[1]);
+  device->DestroyBuffer(buffers[3]);
+  Require(device->TrimGpuMemory() == page && !device->GpuMemoryUsage().live_bytes, "native trim");
+  device->SetGpuMemoryBudget(4 * 1024 * 1024);
+  const TextureDescriptor desc{16, 16, TextureFormat::Rgba8Unorm, ResourceState::Undefined,
+                               "budget"};
+  auto texture = device->CreateTexture(desc);
+  Require(device->GpuMemoryUsage().live_bytes > 0, "unaccounted texture");
+  device->SetGpuMemoryBudget(0);
+  Reject([&] { (void)device->CreateTexture(desc); });
+  device->DestroyTexture(texture);
+  Require(!device->GpuMemoryUsage().reserved_bytes, "texture charge leak");
+  if (device->Capabilities().texture_heap_aliasing) {
+    device->SetGpuMemoryBudget(4 * 1024 * 1024);
+    auto root = device->CreateHeapTexture(desc, {});
+    auto bytes = device->GpuMemoryUsage().live_bytes;
+    device->SetGpuMemoryBudget(bytes);
+    auto child = device->CreateHeapTexture(desc, root);
+    device->DestroyTexture(root);
+    Require(bytes && device->GpuMemoryUsage().live_bytes == bytes, "shared heap charge lifetime");
+    device->DestroyTexture(child);
+    Require(!device->GpuMemoryUsage().live_bytes, "alias charge leak");
+  }
+}
 int QueueNative() {
 #if defined(_WIN32)
   constexpr auto backend = Backend::Direct3D12;
@@ -297,6 +414,7 @@ int QueueNative() {
   options.enable_owned_deferred_submission = true;
   if constexpr (backend == Backend::Direct3D12)
     options.d3d12_adapter_policy = D3D12AdapterPolicy::Software;
+  CheckManagedMemory(backend, options);
   auto ordinary = CreateDeviceWithOptions(backend, options);
   const auto support = ordinary->Capabilities().native_queue_handoff_support;
   if constexpr (backend == Backend::Vulkan) {

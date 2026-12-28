@@ -82,6 +82,8 @@ public:
     return c;
   }
   rhi::TextureHandle CreateTexture(const rhi::TextureDescriptor &d) override {
+    if (created - destroyed >= resident_limit)
+      throw rhi::GpuBudgetExceeded{};
     if (created == fail_create_at)
       throw std::runtime_error("texture allocation failure");
     ++created;
@@ -194,6 +196,7 @@ public:
       legacy{}, idle{};
   std::size_t fail_before{static_cast<std::size_t>(-1)}, fail_after{static_cast<std::size_t>(-1)};
   unsigned fail_wait{}, fail_idle{}, fail_collect{}, fail_destroy{};
+  std::size_t resident_limit{SIZE_MAX};
   std::size_t fail_create_at{static_cast<std::size_t>(-1)};
   rhi::TextureHandle last_created{};
   bool enabled{true}, unsafe_retirement{};
@@ -587,6 +590,34 @@ void PoolModel() {
   using Pool = renderer::RenderGraphTexturePool;
   RenderGraph::ExecutionOptions options;
   options.dependency_completion = RenderGraph::DependencyCompletion::GpuOrdered;
+  {
+    ModelDevice d;
+    d.resident_limit = 1;
+    Pool pool{d, {4, 4096}};
+    options.transient_pool = &pool;
+    RenderGraph first, second;
+    Fill(first, d, 1);
+    auto pending = first.ExecuteDeferred(d, options);
+    auto desc = Descriptor;
+    desc.width = 8;
+    auto target = second.CreateTransientTexture(desc);
+    RenderGraph::PassDescriptor pass;
+    pass.name = "pressure";
+    pass.writes = {{target, rhi::ResourceState::RenderTarget}};
+    pass.execute = [=](rhi::CommandList &c, std::span<const rhi::TextureHandle> textures) {
+      c.BeginRendering({textures[target.id], desc.width, desc.height});
+      c.EndRendering();
+    };
+    (void)second.AddPass(std::move(pass));
+    second.Compile();
+    Reject([&] { (void)second.ExecuteDeferred(d, options); });
+    Require(!d.destroyed, "pressure evicted leased texture");
+    pending.Wait();
+    auto retry = second.ExecuteDeferred(d, options);
+    retry.Wait();
+    Require(d.destroyed == 1 && d.created == 2 && pool.GetStatistics().cached_textures == 1,
+            "pressure failed to evict idle texture and retry");
+  }
   {
     ModelDevice d;
     Pool pool{d, {4, 4096}};
