@@ -196,6 +196,8 @@ public:
       legacy{}, idle{};
   std::size_t fail_before{static_cast<std::size_t>(-1)}, fail_after{static_cast<std::size_t>(-1)};
   unsigned fail_wait{}, fail_idle{}, fail_collect{}, fail_destroy{};
+  rhi::GpuMemoryStatistics memory{};
+  rhi::GpuMemoryStatistics GpuMemoryUsage() const override { return memory; }
   std::size_t resident_limit{SIZE_MAX};
   std::size_t fail_create_at{static_cast<std::size_t>(-1)};
   rhi::TextureHandle last_created{};
@@ -613,6 +615,12 @@ void PoolModel() {
     Reject([&] { (void)second.ExecuteDeferred(d, options); });
     Require(!d.destroyed, "pressure evicted leased texture");
     pending.Wait();
+    d.memory.pending_texture = d.last_created;
+    Require(pool.Trim() == 0, "trim touched moving texture");
+    Reject([&] { (void)first.ExecuteDeferred(d, options); });
+    Reject([&] { (void)second.ExecuteDeferred(d, options); });
+    Require(!d.destroyed, "pressure released moving texture");
+    d.memory.pending_texture = {};
     auto retry = second.ExecuteDeferred(d, options);
     retry.Wait();
     Require(d.destroyed == 1 && d.created == 2 && pool.GetStatistics().cached_textures == 1,

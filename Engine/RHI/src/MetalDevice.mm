@@ -116,7 +116,10 @@ public:
   [[nodiscard]] std::uint64_t DrawCalls() const noexcept { return draws_; }
   [[nodiscard]] std::uint64_t Dispatches() const noexcept { return dispatches_; }
   [[nodiscard]] std::uint64_t IndirectDraws() const noexcept { return indirect_draws_; }
-  void MarkSubmitted() noexcept { submitted_ = true; }
+  void MarkSubmitted() noexcept {
+    submitted_ = true;
+    memory_pin_.reset();
+  }
   void Close();
 
 private:
@@ -228,7 +231,8 @@ public:
   void DestroyTexture(TextureHandle texture) override;
   void ReadTextureForTesting(TextureHandle texture, std::span<std::byte> data) override;
   BufferHandle CreateBuffer(const BufferDescriptor &descriptor) override;
-  std::uint64_t DefragmentGpuMemory(std::uint64_t limit) override;
+  detail::BudgetSample SampleBudget() override;
+  GpuMemoryStep Advance(bool wait) override;
   void WriteBuffer(BufferHandle buffer, std::uint64_t offset,
                    std::span<const std::byte> data) override;
   void ReadBufferForTesting(BufferHandle buffer, std::uint64_t offset,
@@ -260,7 +264,9 @@ private:
   void LoadShaderLibrary();
 
   id<MTLDevice> device_{};
-  id<MTLCommandQueue> queue_{};
+  id<MTLCommandQueue> queue_{}, relocation_queue_{};
+  id<MTLCommandBuffer> relocation_{};
+  id<MTLTexture> replacement_{};
   id<MTLCommandQueue> compute_queue_{}, copy_queue_{};
   bool independent_{}, reuse_{};
   detail::RetiredResources<id<MTLBuffer>, id<MTLTexture>> retired_;
@@ -301,8 +307,11 @@ private:
   detail::OwnedCommandQueue owned_commands_;
 };
 
+struct MetalTexturePage {
+  id<MTLHeap> heap{};
+};
 struct MetalDevice::TextureRecord final {
-  detail::GpuPages::Lease charge;
+  detail::GpuPages::Lease slice;
   TextureDescriptor descriptor;
   id<MTLTexture> texture{};
   ResourceState logical_state{ResourceState::Undefined};
@@ -342,6 +351,13 @@ MetalDevice::MetalDevice(const DeviceCreationOptions &options) {
     device_ = MTLCreateSystemDefaultDevice();
     if (!device_)
       throw std::runtime_error("Metal has no default device");
+    if (pages_.Automatic())
+      RefreshGpuMemoryBudget();
+    if (pages_.Enabled()) {
+      relocation_queue_ = [device_ newCommandQueue];
+      if (!relocation_queue_)
+        throw std::runtime_error("Metal maintenance queue unavailable");
+    }
     queue_ =
         queue_handoffs_requested_
             ? [device_
@@ -475,15 +491,38 @@ TextureHandle MetalDevice::AllocateTexture(const TextureDescriptor &descriptor, 
     texture_descriptor.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
     texture_descriptor.storageMode = MTLStorageModePrivate;
     detail::GpuPages::Lease charge;
+    id<MTLTexture> texture = nil;
+    id<MTLHeap> heap = nil;
     if (pages_.Enabled() && !owner.IsValid()) {
-      if (@available(macOS 10.13, iOS 11.0, *))
+      if (@available(macOS 10.15, iOS 13.0, *)) {
+        auto req = [device_ heapTextureSizeAndAlignWithDescriptor:texture_descriptor];
+        if (placed)
+          charge = pages_.Charge(req.size);
+        else {
+          charge = pages_.Allocate(req.size, req.align, 2, [&](auto bytes) {
+            MTLHeapDescriptor *h = [[MTLHeapDescriptor alloc] init];
+            h.type = MTLHeapTypePlacement;
+            h.storageMode = MTLStorageModePrivate;
+            h.hazardTrackingMode = MTLHazardTrackingModeTracked;
+            h.size = bytes;
+            auto native = std::make_shared<MetalTexturePage>();
+            native->heap = [device_ newHeapWithDescriptor:h];
+            if (!native->heap)
+              throw std::runtime_error("Metal texture page unavailable");
+            return native;
+          });
+          texture =
+              [charge->Storage<MetalTexturePage>().heap newTextureWithDescriptor:texture_descriptor
+                                                                          offset:charge->offset];
+          if (!texture)
+            throw std::runtime_error("Metal texture placement failed");
+        }
+      } else if (@available(macOS 10.13, iOS 11.0, *))
         charge =
             pages_.Charge([device_ heapTextureSizeAndAlignWithDescriptor:texture_descriptor].size);
       else
         throw std::logic_error("Metal texture requirements unavailable");
     }
-    id<MTLTexture> texture = nil;
-    id<MTLHeap> heap = nil;
     if (placed) {
       if (!Capabilities().texture_heap_aliasing || !detail::HeapCompatible(descriptor, descriptor))
         throw std::invalid_argument("invalid Metal placement heap request");
@@ -494,7 +533,7 @@ TextureHandle MetalDevice::AllocateTexture(const TextureDescriptor &descriptor, 
           Require(root.heap && detail::HeapCompatible(descriptor, root.descriptor),
                   "incompatible Metal heap slot");
           heap = root.heap;
-          charge = root.charge;
+          charge = root.slice;
         } else {
           const auto requirement =
               [device_ heapTextureSizeAndAlignWithDescriptor:texture_descriptor];
@@ -585,14 +624,16 @@ void MetalDevice::ReadTextureForTesting(TextureHandle texture, std::span<std::by
 void MetalDevice::DestroyTexture(TextureHandle texture) {
   std::lock_guard lock{mutex_};
   const auto found = textures_.find(Key(texture));
+  if (found != textures_.end())
+    CheckAccess(&found->second);
   Require(texture_pool_.Contains(texture) && found != textures_.end(),
           "destroying invalid Metal texture");
   const auto &record = found->second;
-  if (record.charge || reuse_ || independent_ || record.heap)
+  if (record.slice || reuse_ || independent_ || record.heap)
     Require(record.last_use <= PollCompletedLocked() && !completion_failure_,
             "Metal texture in flight");
   if (@available(macOS 10.13, iOS 11.0, *))
-    if (reuse_ && !record.heap && !record.charge)
+    if (reuse_ && !record.heap && !record.slice)
       retired_.PutTexture(record.texture, record.descriptor, record.logical_state,
                           record.texture.allocatedSize, diagnostics_);
   textures_.erase(found);
@@ -635,19 +676,88 @@ BufferHandle MetalDevice::CreateBuffer(const BufferDescriptor &descriptor) {
   return handle;
 }
 
-std::uint64_t MetalDevice::DefragmentGpuMemory(std::uint64_t limit) {
-  BeginCompaction();
-  std::lock_guard lock{mutex_};
-  Require(!completion_failure_, "cannot relocate after Metal command failure");
-  return pages_.Compact(
-      buffers_, limit, [](BufferRecord &record, const detail::GpuPages::Lease &next) {
-        auto buffer = next->Storage<MetalBufferPage>().buffer;
-        std::memcpy(static_cast<std::byte *>(buffer.contents) + next->offset,
-                    static_cast<const std::byte *>(record.buffer.contents) + record.Offset(),
-                    record.descriptor.size);
-        record.buffer = buffer;
-        record.last_use = 0;
-      });
+detail::BudgetSample MetalDevice::SampleBudget() {
+  if (@available(macOS 10.13, iOS 16.0, *)) {
+    auto bytes = device_.recommendedMaxWorkingSetSize;
+    if (bytes)
+      return {GpuBudgetSource::MetalWorkingSet, bytes, device_.currentAllocatedSize};
+  }
+  throw std::runtime_error("Metal working set unavailable");
+}
+GpuMemoryStep MetalDevice::Advance(bool wait) {
+  @autoreleasepool {
+    std::lock_guard lock{mutex_};
+    auto completed = PollCompletedLocked();
+    Require(!completion_failure_, "Metal relocation unavailable");
+    return Step(
+        buffers_, textures_, completed,
+        [&](TextureRecord *t, BufferRecord *b) {
+          auto cmd = [relocation_queue_ commandBuffer];
+          if (!cmd)
+            throw std::runtime_error("Metal relocation command buffer unavailable");
+          id<MTLTexture> target = nil;
+          if (t) {
+            if (@available(macOS 10.15, iOS 13.0, *)) {
+              auto &d = t->descriptor;
+              auto desc =
+                  [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:ToPixelFormat(d.format)
+                                                                     width:d.width
+                                                                    height:d.height
+                                                                 mipmapped:NO];
+              desc.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
+              desc.storageMode = MTLStorageModePrivate;
+              target = [destination_->Storage<MetalTexturePage>().heap
+                  newTextureWithDescriptor:desc
+                                    offset:destination_->offset];
+            }
+            if (!target)
+              throw std::runtime_error("Metal relocation texture unavailable");
+          }
+          auto blit = [cmd blitCommandEncoder];
+          if (!blit)
+            throw std::runtime_error("Metal relocation encoder unavailable");
+          if (t) {
+            if (t->logical_state != ResourceState::Undefined)
+              [blit copyFromTexture:t->texture
+                        sourceSlice:0
+                        sourceLevel:0
+                       sourceOrigin:MTLOriginMake(0, 0, 0)
+                         sourceSize:MTLSizeMake(t->descriptor.width, t->descriptor.height, 1)
+                          toTexture:target
+                   destinationSlice:0
+                   destinationLevel:0
+                  destinationOrigin:MTLOriginMake(0, 0, 0)];
+          } else {
+            [blit copyFromBuffer:b->buffer
+                     sourceOffset:b->Offset()
+                         toBuffer:destination_->Storage<MetalBufferPage>().buffer
+                destinationOffset:destination_->offset
+                             size:destination_->bytes];
+          }
+          [blit endEncoding];
+          replacement_ = target;
+          relocation_ = cmd;
+          [cmd commit];
+        },
+        [&](TextureRecord *t, BufferRecord *b) {
+          if (wait)
+            [relocation_ waitUntilCompleted];
+          auto status = relocation_.status;
+          if (status == MTLCommandBufferStatusError)
+            throw std::runtime_error("Metal relocation failed");
+          if (status != MTLCommandBufferStatusCompleted)
+            return false;
+          if (t)
+            t->texture = replacement_;
+          else {
+            b->buffer = destination_->Storage<MetalBufferPage>().buffer;
+            b->lane = 0;
+          }
+          relocation_ = nil;
+          replacement_ = nil;
+          return true;
+        });
+  }
 }
 
 void MetalDevice::WriteBuffer(BufferHandle buffer, std::uint64_t offset,
@@ -684,6 +794,8 @@ void MetalDevice::ReadBufferForTesting(BufferHandle buffer, std::uint64_t offset
 void MetalDevice::DestroyBuffer(BufferHandle buffer) {
   std::lock_guard lock{mutex_};
   const auto found = buffers_.find(Key(buffer));
+  if (found != buffers_.end())
+    CheckAccess(&found->second);
   Require(buffer_pool_.Contains(buffer) && found != buffers_.end(),
           "destroying invalid Metal buffer");
   const auto &record = found->second;
@@ -806,6 +918,8 @@ void MetalDevice::Require(bool condition, const char *message) {
 
 MetalDevice::TextureRecord &MetalDevice::ValidateTextureLocked(TextureHandle texture) {
   const auto found = textures_.find(Key(texture));
+  if (found != textures_.end())
+    CheckAccess(&found->second);
   Require(texture_pool_.Contains(texture) && found != textures_.end(),
           "command list references invalid Metal texture");
   return found->second;
@@ -826,6 +940,8 @@ MetalDevice::BufferRecord &MetalDevice::ValidateBuffer(BufferHandle buffer) {
 
 MetalDevice::BufferRecord &MetalDevice::ValidateBufferLocked(BufferHandle buffer) {
   const auto found = buffers_.find(Key(buffer));
+  if (found != buffers_.end())
+    CheckAccess(&found->second);
   Require(buffer_pool_.Contains(buffer) && found != buffers_.end(),
           "operation references invalid Metal buffer");
   return found->second;
@@ -1086,6 +1202,8 @@ void MetalDevice::WaitForSubmission(std::uint64_t value) {
 void MetalDevice::Present(TextureHandle texture) {
   std::lock_guard lock{mutex_};
   const auto found = textures_.find(Key(texture));
+  if (found != textures_.end())
+    CheckAccess(&found->second);
   Require(texture_pool_.Contains(texture) && found != textures_.end(),
           "presenting invalid Metal texture");
   Require(found->second.logical_state == ResourceState::Present,
@@ -1129,6 +1247,7 @@ void MetalDevice::WaitIdle() {
       completed_submission_ = submitted_submission_;
       ReleaseCompletedLocked(completed_submission_);
     }
+    DrainMove();
     const auto retired = owned_commands_.Drain([this](CommandList &commands, std::uint64_t value) {
       FinishSubmission(static_cast<MetalCommandList &>(commands), value);
     });
@@ -1143,6 +1262,7 @@ void MetalDevice::WaitIdle() {
 }
 
 MetalDevice::~MetalDevice() {
+  [relocation_ waitUntilCompleted];
   try {
     WaitIdle();
   } catch (...) {

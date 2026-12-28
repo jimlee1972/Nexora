@@ -1508,10 +1508,32 @@ hardware. Submission, wait and allocation counters alone cannot establish overla
 
 ## GPU memory budgets and compaction
 
-Set `DeviceCreationOptions::gpu_memory_budget_bytes` to a positive byte limit before creating a
-Vulkan, D3D12 or Metal device. Zero at creation preserves the existing allocation path.
-`gpu_buffer_page_bytes` defaults to 4 MiB and must be a positive multiple of 64 KiB.
+Enable managed allocation on Vulkan, D3D12 or Metal with a positive
+`DeviceCreationOptions::gpu_memory_budget_bytes` or `auto_gpu_memory_budget = true`.
+Leaving both at their defaults preserves the original allocation path.
+`gpu_buffer_page_bytes` sets the target capacity for separate texture and buffer pages.
+It defaults to 4 MiB and must be a positive multiple of 64 KiB.
 Rebuild consumers after the Device interface change.
+
+### Automatic budget detection
+
+Automatic mode samples the selected device at creation and before each new
+`PumpGpuMemory()` scan. Call `RefreshGpuMemoryBudget()` to resample without moving resources.
+`GpuMemoryUsage()` exposes the source, reported budget, reported usage and effective limit.
+
+| Backend | Sample | Fallback |
+| --- | --- | --- |
+| Vulkan | Largest device-local heap with `VK_EXT_memory_budget` | Local heap capacity |
+| D3D12 | DXGI local segment budget and process usage | Dedicated video or shared system capacity |
+| Metal | Recommended working set and current allocation size | Explicit budget required if unavailable |
+
+The automatic limit reserves 20% headroom and subtracts estimated external usage
+(`max(reported usage - managed reservations, 0)`). Capacity fallback has no usage sample.
+A positive creation limit also caps automatic mode. `SetGpuMemoryBudget` updates that ceiling,
+including zero to freeze admission. Multiple heaps and unified memory can make the estimate
+differ from OS residency. Sampling and maintenance belong on the device coordinator.
+
+### Allocation and recovery
 
 Buffers share aligned ranges of host-coherent Vulkan allocations grouped by memory type,
 D3D12 default heaps with placed resources, or shared Metal buffers. Allocation uses best fit
@@ -1535,14 +1557,36 @@ At a coordinator maintenance point, use the following operations.
 - New allocations trim empty pages before growing. A request that still cannot fit throws
   `GpuBudgetExceeded`. Release completed resources or trim idle pools before retrying.
 - `TrimGpuMemory()` releases all empty pages and returns the number of bytes released.
-- `DefragmentGpuMemory(max_moves)` waits for idle and rejects outstanding command lists.
-  Stop concurrent recording and resource access first. Release completed submission objects.
-  The operation packs buffers toward older pages without growing the pool, trims empty pages
-  and returns the move count. D3D12 copies GPU contents synchronously when staging is stale.
-  Vulkan and Metal copy mapped data. Handles remain stable. A failed move leaves its old range
-  intact and earlier successful moves stay committed. Images stay fixed. Packing may leave
-  excess when no compatible hole fits. Check usage again after maintenance.
+- `DefragmentGpuMemory(max_moves)` drains queued work and packs resources synchronously.
+  It rejects outstanding recording lists. A prior move finishes during the idle drain.
+  Compatible gaps can run out before the device returns below budget.
 
-Native acceptance is pending. Run the queue model, graph pool model and native queue probes
-on each supported platform. Check data after relocation, heap charges through alias destruction,
-pressure refusal, command-list pins and page release with API validation enabled.
+### Nonblocking relocation
+
+Call `PumpGpuMemory()` at a frame boundary after joining recording workers. The call schedules
+at most one copy or polls an earlier copy. It never waits for GPU completion or device idle.
+Native allocation, driver submission and the allocator scan still consume CPU time.
+
+| Result | Coordinator action |
+| --- | --- |
+| `Idle` | No compatible earlier gap is available. |
+| `Busy` | Retry after recording or GPU use retires. |
+| `Pending` | Avoid the handle in `pending_texture` or `pending_buffer`. Poll again on a later frame. |
+| `Moved` | Use the same public handle. The old range has been released. |
+
+Both ranges count toward live bytes during the copy. `pending_move_bytes` identifies the
+temporary duplicate. The destination always fits an existing page. Unrelated resources stay
+usable. Accessing or destroying the moving resource is rejected until completion. `WaitIdle()`
+also finishes a pending move. A failure before submission releases the destination. Uncertain
+completion keeps the source and target pinned for device teardown.
+
+Ordinary textures use device-local Vulkan image pages, D3D12 render-target heaps or Metal
+placement heaps. Vulkan restores the image layout after copying and D3D12 restores the resource
+state and refreshes the RTV. Metal blits on a private maintenance queue. Undefined contents
+can be discarded. Dirty D3D12 uploads retain their authoritative staging data. Shared alias
+groups remain fixed. D3D12 textures created with a defined initial state and Metal textures on
+systems before placement heap support use dedicated allocations. All remain budgeted.
+
+Native acceptance is pending. Run the queue and graph pool models plus the native queue probes
+on each platform. Verify budget changes, pending handle protection, unrelated work, copied
+pixels and buffer data, alias lifetime, idle drains and page release with API validation enabled.

@@ -245,6 +245,7 @@ struct VulkanFunctions final {
   PFN_vkDestroyPipeline DestroyPipeline{};
   PFN_vkCmdPipelineBarrier CmdPipelineBarrier{};
   PFN_vkCmdCopyBuffer CmdCopyBuffer{};
+  PFN_vkCmdCopyImage CmdCopyImage{};
   PFN_vkCmdCopyImageToBuffer CmdCopyImageToBuffer{};
   PFN_vkCmdBeginRenderPass CmdBeginRenderPass{};
   PFN_vkCmdEndRenderPass CmdEndRenderPass{};
@@ -295,7 +296,10 @@ public:
   [[nodiscard]] std::uint64_t DrawCalls() const noexcept { return draws_; }
   [[nodiscard]] std::uint64_t IndirectDraws() const noexcept { return indirect_draws_; }
   [[nodiscard]] std::uint64_t Dispatches() const noexcept { return dispatches_; }
-  void MarkSubmitted() noexcept { submitted_ = true; }
+  void MarkSubmitted() noexcept {
+    submitted_ = true;
+    memory_pin_.reset();
+  }
   void Close();
 
 private:
@@ -386,8 +390,19 @@ public:
   TextureHandle AllocateTexture(const TextureDescriptor &, bool, TextureHandle);
   void DestroyTexture(TextureHandle texture) override;
   VkBuffer NewBuffer(VkDeviceSize bytes);
+  VkImageView NewView(VkImage image, VkFormat format);
+  struct Relocation {
+    VkCommandBuffer commands{};
+    VkFence fence{};
+    VkBuffer buffer{};
+    VkDeviceMemory memory{};
+    VkImage image{};
+    VkImageView view{};
+  } relocation_;
+  void FreeRelocation();
   BufferHandle CreateBuffer(const BufferDescriptor &descriptor) override;
-  std::uint64_t DefragmentGpuMemory(std::uint64_t limit) override;
+  detail::BudgetSample SampleBudget() override;
+  GpuMemoryStep Advance(bool wait) override;
   void WriteBuffer(BufferHandle buffer, std::uint64_t offset,
                    std::span<const std::byte> data) override;
   void ReadBufferForTesting(BufferHandle buffer, std::uint64_t offset,
@@ -451,6 +466,8 @@ private:
   VulkanFunctions functions_{};
   VkInstance instance_{VK_NULL_HANDLE};
   VkPhysicalDevice physical_device_{VK_NULL_HANDLE};
+  PFN_vkGetPhysicalDeviceMemoryProperties2 budget_query_{};
+  void InitializeBudgetQuery();
   GraphicsDeviceCapabilities capabilities_;
   bool gpu_timing_requested_{};
   bool timeline_requested_{}, timeline_feature_enabled_{}, timeline_extension_required_{};
@@ -465,6 +482,8 @@ private:
   VkQueue compute_queue_{VK_NULL_HANDLE};
   VkQueue copy_queue_{VK_NULL_HANDLE};
   std::array<VkSemaphore, 3> timelines_{};
+  VkSemaphore move_timeline_{};
+  std::uint64_t move_signal_{};
   struct CachedMemory {
     VkDeviceMemory memory{};
     VkDeviceSize size{};
@@ -532,6 +551,7 @@ struct VulkanDevice::BufferRecord final {
   VkDeviceSize allocation_size{};
   std::uint32_t memory_type{};
   std::size_t last_queue{};
+  std::uint64_t move_wait{};
   std::uint64_t last_use{};
   VkBuffer buffer{VK_NULL_HANDLE};
   VkDeviceMemory memory{VK_NULL_HANDLE};
@@ -547,7 +567,7 @@ struct VulkanDevice::TextureRecord final {
         owner->functions_.FreeMemory(owner->device_, allocation, nullptr);
     }
   };
-  detail::GpuPages::Lease charge;
+  detail::GpuPages::Lease slice;
   std::shared_ptr<Heap> heap;
   TextureDescriptor descriptor;
   VkDeviceSize allocation_size{};
@@ -587,7 +607,7 @@ void VulkanDevice::LoadInstanceFunctions() {
   functions_.GetPhysicalDeviceFeatures2 = RequireFunction(
       loader_.Instance<PFN_vkGetPhysicalDeviceFeatures2>(instance_, "vkGetPhysicalDeviceFeatures2"),
       "vkGetPhysicalDeviceFeatures2");
-  if (timeline_requested_)
+  if (timeline_requested_ || pages_.Automatic())
     functions_.EnumerateDeviceExtensionProperties =
         RequireFunction(loader_.Instance<PFN_vkEnumerateDeviceExtensionProperties>(
                             instance_, "vkEnumerateDeviceExtensionProperties"),
@@ -655,6 +675,7 @@ void VulkanDevice::LoadDeviceFunctions() {
   LOAD_DEVICE(DestroyPipeline, "vkDestroyPipeline");
   LOAD_DEVICE(CmdPipelineBarrier, "vkCmdPipelineBarrier");
   LOAD_DEVICE(CmdCopyBuffer, "vkCmdCopyBuffer");
+  LOAD_DEVICE(CmdCopyImage, "vkCmdCopyImage");
   LOAD_DEVICE(CmdCopyImageToBuffer, "vkCmdCopyImageToBuffer");
   LOAD_DEVICE(CmdBeginRenderPass, "vkCmdBeginRenderPass");
   LOAD_DEVICE(CmdEndRenderPass, "vkCmdEndRenderPass");
@@ -722,6 +743,10 @@ VulkanDevice::VulkanDevice(const DeviceCreationOptions &options)
   try {
     LoadInstanceFunctions();
     SelectPhysicalDevice();
+    if (pages_.Automatic()) {
+      InitializeBudgetQuery();
+      RefreshGpuMemoryBudget();
+    }
   } catch (...) {
     const auto destroy =
         functions_.DestroyInstance
@@ -772,6 +797,12 @@ void VulkanDevice::InitializeNativeTimeline() {
   Check(functions_.CreateSemaphore(device_, &info, nullptr, &semaphore),
         "vkCreateSemaphore(submission timeline)");
   timelines_[0] = semaphore;
+  if (pages_.Enabled() && queue_handoffs_requested_) {
+    VkSemaphore moves{};
+    Check(functions_.CreateSemaphore(device_, &info, nullptr, &moves),
+          "vkCreateSemaphore(relocation)");
+    move_timeline_ = moves;
+  }
   if (capabilities_.independent_queues_enabled)
     for (unsigned i = 1; i < (capabilities_.native_copy_queue_enabled ? 3U : 2U); ++i) {
       VkSemaphore lane{};
@@ -1298,12 +1329,7 @@ void VulkanDevice::RecycleLocked(VkDeviceMemory &memory, VkDeviceSize size, std:
     }
 }
 
-TextureHandle VulkanDevice::AllocateTexture(const TextureDescriptor &descriptor, bool placed,
-                                            TextureHandle owner) {
-  if (placed && !detail::HeapCompatible(descriptor, descriptor))
-    throw std::invalid_argument("invalid Vulkan heap image");
-  if (descriptor.width == 0 || descriptor.height == 0)
-    throw std::invalid_argument("invalid texture extent");
+VkImageCreateInfo ImageDescription(const TextureDescriptor &descriptor, bool placed) {
   const auto format = ToFormat(descriptor.format);
   VkImageCreateInfo image_info{};
   image_info.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
@@ -1321,6 +1347,30 @@ TextureHandle VulkanDevice::AllocateTexture(const TextureDescriptor &descriptor,
   image_info.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
   image_info.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
 
+  return image_info;
+}
+VkImageView VulkanDevice::NewView(VkImage image, VkFormat format) {
+  VkImageView view{};
+  const VkImageViewCreateInfo view_info{
+      VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO,
+      nullptr,
+      0,
+      image,
+      VK_IMAGE_VIEW_TYPE_2D,
+      format,
+      {VK_COMPONENT_SWIZZLE_IDENTITY, VK_COMPONENT_SWIZZLE_IDENTITY, VK_COMPONENT_SWIZZLE_IDENTITY,
+       VK_COMPONENT_SWIZZLE_IDENTITY},
+      {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1}};
+  Check(functions_.CreateImageView(device_, &view_info, nullptr, &view), "vkCreateImageView");
+  return view;
+}
+TextureHandle VulkanDevice::AllocateTexture(const TextureDescriptor &descriptor, bool placed,
+                                            TextureHandle owner) {
+  if (placed && !detail::HeapCompatible(descriptor, descriptor))
+    throw std::invalid_argument("invalid Vulkan heap image");
+  if (descriptor.width == 0 || descriptor.height == 0)
+    throw std::invalid_argument("invalid texture extent");
+  auto image_info = ImageDescription(descriptor, placed);
   TextureRecord record;
   record.descriptor = descriptor;
   try {
@@ -1340,32 +1390,33 @@ TextureHandle VulkanDevice::AllocateTexture(const TextureDescriptor &descriptor,
                     record.memory_type == root.memory_type &&
                     record.allocation_size == root.allocation_size,
                 "incompatible Vulkan heap slot");
-        record.charge = root.charge;
+        record.slice = root.slice;
         record.heap = root.heap;
       } else {
-        record.charge = pages_.Charge(requirements.size);
+        record.slice = pages_.Charge(requirements.size);
         record.heap = std::make_shared<TextureRecord::Heap>();
         record.heap->owner = this;
         record.heap->allocation = AcquireMemory(allocate_info, true);
       }
       record.memory = record.heap->allocation;
-    } else {
-      record.charge = pages_.Charge(requirements.size);
+    } else if (pages_.Enabled()) {
+      record.slice =
+          pages_.Allocate(requirements.size, requirements.alignment,
+                          1ULL + VK_MAX_MEMORY_TYPES + record.memory_type, [&](auto bytes) {
+                            auto page = std::make_shared<TextureRecord::Heap>();
+                            page->owner = this;
+                            auto info = allocate_info;
+                            info.allocationSize = bytes;
+                            page->allocation = AcquireMemory(info, true);
+                            return page;
+                          });
+      record.memory = record.slice->Storage<TextureRecord::Heap>().allocation;
+    } else
       record.memory = AcquireMemory(allocate_info, true);
-    }
-    Check(functions_.BindImageMemory(device_, record.image, record.memory, 0), "vkBindImageMemory");
-    const VkImageViewCreateInfo view_info{
-        VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO,
-        nullptr,
-        0,
-        record.image,
-        VK_IMAGE_VIEW_TYPE_2D,
-        format,
-        {VK_COMPONENT_SWIZZLE_IDENTITY, VK_COMPONENT_SWIZZLE_IDENTITY,
-         VK_COMPONENT_SWIZZLE_IDENTITY, VK_COMPONENT_SWIZZLE_IDENTITY},
-        {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1}};
-    Check(functions_.CreateImageView(device_, &view_info, nullptr, &record.view),
-          "vkCreateImageView");
+    Check(functions_.BindImageMemory(device_, record.image, record.memory,
+                                     record.slice ? record.slice->offset : 0),
+          "vkBindImageMemory");
+    record.view = NewView(record.image, image_info.format);
     TransitionTextureImmediately(record, descriptor.initial_state);
   } catch (...) {
     DestroyTextureRecord(record);
@@ -1395,20 +1446,23 @@ void VulkanDevice::DestroyTextureRecord(TextureRecord &texture) {
     functions_.DestroyImage(device_, texture.image, nullptr);
   if (texture.heap)
     texture.heap.reset();
-  else if (texture.memory != VK_NULL_HANDLE)
+  else if (!texture.slice && texture.memory != VK_NULL_HANDLE)
     functions_.FreeMemory(device_, texture.memory, nullptr);
   texture.view = VK_NULL_HANDLE;
   texture.image = VK_NULL_HANDLE;
   texture.memory = VK_NULL_HANDLE;
+  texture.slice.reset();
 }
 
 void VulkanDevice::DestroyTexture(TextureHandle texture) {
   std::lock_guard lock{mutex_};
   const auto found = textures_.find(Key(texture));
+  if (found != textures_.end())
+    CheckAccess(&found->second);
   Require(texture_pool_.Contains(texture) && found != textures_.end(),
           "destroying invalid Vulkan texture");
   auto &record = found->second;
-  if (record.charge || record.heap || capabilities_.gpu_memory_reuse_enabled ||
+  if (record.slice || record.heap || capabilities_.gpu_memory_reuse_enabled ||
       capabilities_.independent_queues_enabled)
     Require(record.last_use <= PollCompletedLocked() && !completion_failure_,
             "Vulkan texture in flight");
@@ -1427,7 +1481,7 @@ VkBuffer VulkanDevice::NewBuffer(VkDeviceSize bytes) {
       bytes,
       VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_VERTEX_BUFFER_BIT |
           VK_BUFFER_USAGE_INDEX_BUFFER_BIT | VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT |
-          (capabilities_.native_copy_queue_enabled
+          (pages_.Enabled() || capabilities_.native_copy_queue_enabled
                ? VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT
                : 0U),
       family_count_ > 1 ? VK_SHARING_MODE_CONCURRENT : VK_SHARING_MODE_EXCLUSIVE,
@@ -1493,26 +1547,175 @@ BufferHandle VulkanDevice::CreateBuffer(const BufferDescriptor &descriptor) {
   }
 }
 
-std::uint64_t VulkanDevice::DefragmentGpuMemory(std::uint64_t limit) {
-  BeginCompaction();
+void VulkanDevice::InitializeBudgetQuery() {
+  std::uint32_t count{};
+  auto enumerate = functions_.EnumerateDeviceExtensionProperties;
+  Check(enumerate(physical_device_, nullptr, &count, nullptr), "memory extensions");
+  std::vector<VkExtensionProperties> extensions(count);
+  Check(enumerate(physical_device_, nullptr, &count, extensions.data()), "memory extensions");
+  bool supported = std::any_of(extensions.begin(), extensions.end(), [](auto &e) {
+    return std::strcmp(e.extensionName, VK_EXT_MEMORY_BUDGET_EXTENSION_NAME) == 0;
+  });
+  if (supported)
+    budget_query_ = loader_.Instance<PFN_vkGetPhysicalDeviceMemoryProperties2>(
+        instance_, "vkGetPhysicalDeviceMemoryProperties2");
+}
+detail::BudgetSample VulkanDevice::SampleBudget() {
+  VkPhysicalDeviceMemoryBudgetPropertiesEXT budget{};
+  budget.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MEMORY_BUDGET_PROPERTIES_EXT;
+  VkPhysicalDeviceMemoryProperties2 info{};
+  info.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MEMORY_PROPERTIES_2;
+  if (budget_query_) {
+    info.pNext = &budget;
+    budget_query_(physical_device_, &info);
+  } else
+    functions_.GetPhysicalDeviceMemoryProperties(physical_device_, &info.memoryProperties);
+  auto &props = info.memoryProperties;
+  std::uint32_t best = VK_MAX_MEMORY_HEAPS;
+  for (std::uint32_t i = 0; i < props.memoryHeapCount; ++i)
+    if ((props.memoryHeaps[i].flags & VK_MEMORY_HEAP_DEVICE_LOCAL_BIT) &&
+        (best == VK_MAX_MEMORY_HEAPS || props.memoryHeaps[i].size > props.memoryHeaps[best].size))
+      best = i;
+  if (best == VK_MAX_MEMORY_HEAPS)
+    throw std::runtime_error("Vulkan local heap unavailable");
+  if (info.pNext)
+    return {GpuBudgetSource::VulkanBudget, budget.heapBudget[best], budget.heapUsage[best]};
+  return {GpuBudgetSource::AdapterCapacity, props.memoryHeaps[best].size, 0};
+}
+
+void VulkanDevice::FreeRelocation() {
+  auto &w = relocation_;
+  if (w.commands)
+    functions_.FreeCommandBuffers(device_, immediate_command_pool_, 1, &w.commands);
+  if (w.fence)
+    functions_.DestroyFence(device_, w.fence, nullptr);
+  if (w.buffer)
+    functions_.DestroyBuffer(device_, w.buffer, nullptr);
+  if (w.view)
+    functions_.DestroyImageView(device_, w.view, nullptr);
+  if (w.image)
+    functions_.DestroyImage(device_, w.image, nullptr);
+  w = {};
+}
+
+GpuMemoryStep VulkanDevice::Advance(bool wait) {
   std::lock_guard lock{mutex_};
-  Require(!completion_failure_, "cannot relocate after timeline failure");
-  return pages_.Compact(
-      buffers_, limit, [&](BufferRecord &record, const detail::GpuPages::Lease &next) {
-        auto &block = next->Storage<VulkanBufferPage>();
-        const auto replacement = NewBuffer(record.descriptor.size);
-        const auto status =
-            functions_.BindBufferMemory(device_, replacement, block.memory, next->offset);
-        if (status != VK_SUCCESS) {
-          functions_.DestroyBuffer(device_, replacement, nullptr);
-          Check(status, "vkBindBufferMemory(compaction)");
+  const auto completed = PollCompletedLocked();
+  Require(!completion_failure_, "Vulkan relocation unavailable");
+  auto &w = relocation_;
+  return Step(
+      buffers_, textures_, completed,
+      [&](TextureRecord *t, BufferRecord *b) {
+        try {
+          const VkCommandBufferAllocateInfo alloc{VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO,
+                                                  nullptr, immediate_command_pool_,
+                                                  VK_COMMAND_BUFFER_LEVEL_PRIMARY, 1};
+          Check(functions_.AllocateCommandBuffers(device_, &alloc, &w.commands),
+                "relocation commands");
+          const VkCommandBufferBeginInfo begin{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO, nullptr,
+                                               VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT,
+                                               nullptr};
+          Check(functions_.BeginCommandBuffer(w.commands, &begin), "begin relocation");
+          if (t) {
+            auto desc = ImageDescription(t->descriptor, false);
+            Check(functions_.CreateImage(device_, &desc, nullptr, &w.image), "relocation image");
+            w.memory = destination_->Storage<TextureRecord::Heap>().allocation;
+            Check(functions_.BindImageMemory(device_, w.image, w.memory, destination_->offset),
+                  "bind relocation image");
+            w.view = NewView(w.image, desc.format);
+            if (t->logical_state != ResourceState::Undefined) {
+              auto transition = [&](VkImage image, ResourceState from, ResourceState to) {
+                auto src = StageFor(from), dst = StageFor(to);
+                VkImageMemoryBarrier barrier{};
+                barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
+                barrier.srcAccessMask = src.access;
+                barrier.dstAccessMask = dst.access;
+                barrier.oldLayout = ToLayout(from);
+                barrier.newLayout = ToLayout(to);
+                barrier.srcQueueFamilyIndex = barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+                barrier.image = image;
+                barrier.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
+                functions_.CmdPipelineBarrier(w.commands, src.stages, dst.stages, 0, 0, nullptr, 0,
+                                              nullptr, 1, &barrier);
+              };
+              transition(t->image, t->logical_state, ResourceState::CopySource);
+              transition(w.image, ResourceState::Undefined, ResourceState::CopyDestination);
+              VkImageCopy region{};
+              region.srcSubresource = region.dstSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+              region.extent = desc.extent;
+              functions_.CmdCopyImage(w.commands, t->image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                                      w.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
+              transition(w.image, ResourceState::CopyDestination, t->logical_state);
+            }
+          } else {
+            w.buffer = NewBuffer(b->descriptor.size);
+            w.memory = destination_->Storage<VulkanBufferPage>().memory;
+            Check(functions_.BindBufferMemory(device_, w.buffer, w.memory, destination_->offset),
+                  "bind relocation buffer");
+            auto barrier = [&](VkAccessFlags source, VkAccessFlags target) {
+              VkMemoryBarrier memory{VK_STRUCTURE_TYPE_MEMORY_BARRIER, nullptr, source, target};
+              functions_.CmdPipelineBarrier(
+                  w.commands, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT | VK_PIPELINE_STAGE_HOST_BIT,
+                  VK_PIPELINE_STAGE_ALL_COMMANDS_BIT | VK_PIPELINE_STAGE_HOST_BIT, 0, 1, &memory, 0,
+                  nullptr, 0, nullptr);
+            };
+            barrier(VK_ACCESS_MEMORY_WRITE_BIT, VK_ACCESS_TRANSFER_READ_BIT);
+            VkBufferCopy region{0, 0, b->descriptor.size};
+            functions_.CmdCopyBuffer(w.commands, b->buffer, w.buffer, 1, &region);
+            barrier(VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_MEMORY_READ_BIT);
+          }
+          Check(functions_.EndCommandBuffer(w.commands), "end relocation");
+          const VkFenceCreateInfo fence{VK_STRUCTURE_TYPE_FENCE_CREATE_INFO, nullptr, 0};
+          Check(functions_.CreateFence(device_, &fence, nullptr, &w.fence), "relocation fence");
+          VkSubmitInfo submit{};
+          submit.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
+          submit.commandBufferCount = 1;
+          submit.pCommandBuffers = &w.commands;
+          // The fence protects lifetime. Timeline waits propagate visibility from
+          // the last producer through the move to the next consumer on any lane.
+          VkTimelineSemaphoreSubmitInfo dependency{};
+          VkPipelineStageFlags stage = VK_PIPELINE_STAGE_ALL_COMMANDS_BIT;
+          const auto signal = move_signal_ + 1;
+          if (b && move_timeline_) {
+            Require(signal != 0, "relocation timeline exhausted");
+            dependency.sType = VK_STRUCTURE_TYPE_TIMELINE_SEMAPHORE_SUBMIT_INFO;
+            submit.pNext = &dependency;
+            if (b->last_use) {
+              dependency.waitSemaphoreValueCount = submit.waitSemaphoreCount = 1;
+              dependency.pWaitSemaphoreValues = &b->last_use;
+              submit.pWaitSemaphores = &timelines_[b->last_queue];
+              submit.pWaitDstStageMask = &stage;
+            }
+            dependency.signalSemaphoreValueCount = submit.signalSemaphoreCount = 1;
+            dependency.pSignalSemaphoreValues = &signal;
+            submit.pSignalSemaphores = &move_timeline_;
+          }
+          Check(functions_.QueueSubmit(graphics_queue_, 1, &submit, w.fence), "submit relocation");
+          if (b && move_timeline_)
+            move_signal_ = signal;
+        } catch (...) {
+          FreeRelocation();
+          throw;
         }
-        std::memcpy(static_cast<std::byte *>(block.mapped) + next->offset, record.Data(),
-                    record.descriptor.size);
-        functions_.DestroyBuffer(device_, record.buffer, nullptr);
-        record.buffer = replacement;
-        record.memory = block.memory;
-        record.last_use = 0;
+      },
+      [&](TextureRecord *t, BufferRecord *b) {
+        auto result = wait ? functions_.WaitForFences(device_, 1, &w.fence, VK_TRUE, UINT64_MAX)
+                           : functions_.GetFenceStatus(device_, w.fence);
+        if (result == VK_NOT_READY)
+          return false;
+        Check(result, "Vulkan relocation fence");
+        if (t) {
+          std::swap(t->image, w.image);
+          std::swap(t->view, w.view);
+          t->memory = w.memory;
+        } else {
+          std::swap(b->buffer, w.buffer);
+          b->memory = w.memory;
+          b->last_queue = 0;
+          b->move_wait = move_signal_;
+        }
+        FreeRelocation();
+        return true;
       });
 }
 
@@ -1574,6 +1777,8 @@ void VulkanDevice::ReadTextureForTesting(TextureHandle texture, std::span<std::b
   {
     std::lock_guard lock{mutex_};
     const auto found = textures_.find(Key(texture));
+    if (found != textures_.end())
+      CheckAccess(&found->second);
     Require(texture_pool_.Contains(texture) && found != textures_.end(),
             "reading invalid Vulkan texture");
     image = found->second.image;
@@ -1706,6 +1911,8 @@ void VulkanDevice::DestroyBufferRecord(BufferRecord &buffer) {
 void VulkanDevice::DestroyBuffer(BufferHandle buffer) {
   std::lock_guard lock{mutex_};
   const auto found = buffers_.find(Key(buffer));
+  if (found != buffers_.end())
+    CheckAccess(&found->second);
   Require(buffer_pool_.Contains(buffer) && found != buffers_.end(),
           "destroying invalid Vulkan buffer");
   auto &record = found->second;
@@ -1990,6 +2197,8 @@ void VulkanDevice::Require(bool condition, const char *message) {
 
 VulkanDevice::TextureRecord &VulkanDevice::ValidateTextureLocked(TextureHandle texture) {
   const auto found = textures_.find(Key(texture));
+  if (found != textures_.end())
+    CheckAccess(&found->second);
   Require(texture_pool_.Contains(texture) && found != textures_.end(),
           "command list references invalid Vulkan texture");
   return found->second;
@@ -2010,6 +2219,8 @@ VulkanDevice::BufferRecord &VulkanDevice::ValidateBuffer(BufferHandle buffer) {
 
 VulkanDevice::BufferRecord &VulkanDevice::ValidateBufferLocked(BufferHandle buffer) {
   const auto found = buffers_.find(Key(buffer));
+  if (found != buffers_.end())
+    CheckAccess(&found->second);
   Require(buffer_pool_.Contains(buffer) && found != buffers_.end(),
           "binding invalid Vulkan buffer");
   return found->second;
@@ -2057,18 +2268,20 @@ std::uint64_t VulkanDevice::SubmitInternal(CommandList &commands, bool wait) {
     const auto lane = independent ? static_cast<std::size_t>(target_queue) : 0U;
     // The last use already waited on earlier users. Take the maximum per producer,
     // even on this queue, so write visibility survives a dependency chain.
+    std::uint64_t move_wait{};
     std::array<std::uint64_t, 3> required{};
     for (const auto &[key, handle] : validated->accesses_) {
       const auto &buffer = buffers_.at(key);
+      move_wait = std::max(move_wait, buffer.move_wait);
       if (independent)
         required[buffer.last_queue] = std::max(required[buffer.last_queue], buffer.last_use);
     }
     if (!independent && capabilities_.native_queue_handoffs_enabled &&
         target_queue != last_native_queue_)
       required[0] = submitted_submission_;
-    std::array<VkSemaphore, 3> waits{};
-    std::array<std::uint64_t, 3> values{};
-    std::array<VkPipelineStageFlags, 3> stages{};
+    std::array<VkSemaphore, 4> waits{};
+    std::array<std::uint64_t, 4> values{};
+    std::array<VkPipelineStageFlags, 4> stages{};
     std::uint32_t count{};
     for (std::size_t i = 0; i < required.size(); ++i)
       if (required[i]) {
@@ -2076,6 +2289,11 @@ std::uint64_t VulkanDevice::SubmitInternal(CommandList &commands, bool wait) {
         values[count] = required[i];
         stages[count++] = VK_PIPELINE_STAGE_ALL_COMMANDS_BIT;
       }
+    if (move_wait) {
+      waits[count] = move_timeline_;
+      values[count] = move_wait;
+      stages[count++] = VK_PIPELINE_STAGE_ALL_COMMANDS_BIT;
+    }
     const VkTimelineSemaphoreSubmitInfo timeline_info{
         VK_STRUCTURE_TYPE_TIMELINE_SEMAPHORE_SUBMIT_INFO,
         nullptr,
@@ -2137,6 +2355,7 @@ std::uint64_t VulkanDevice::SubmitInternal(CommandList &commands, bool wait) {
     for (const auto &[key, handle] : validated->accesses_) {
       auto &buffer = buffers_.at(key);
       buffer.last_queue = lane;
+      buffer.move_wait = 0;
       buffer.last_use = value;
       if (validated->copy_destinations_.contains(key))
         ++buffer.revision;
@@ -2355,6 +2574,8 @@ void VulkanDevice::WaitForSubmission(std::uint64_t value) {
 void VulkanDevice::Present(TextureHandle texture) {
   std::lock_guard lock{mutex_};
   const auto found = textures_.find(Key(texture));
+  if (found != textures_.end())
+    CheckAccess(&found->second);
   Require(texture_pool_.Contains(texture) && found != textures_.end(),
           "presenting invalid Vulkan texture");
   Require(found->second.logical_state == ResourceState::Present,
@@ -2371,6 +2592,7 @@ void VulkanDevice::WaitIdle() {
     completed_submission_ = submitted_submission_;
     ReleaseCompletedFencesLocked(completed_submission_);
   }
+  DrainMove();
   const auto retired = owned_commands_.Drain([this](CommandList &commands, std::uint64_t value) {
     FinishSubmission(static_cast<VulkanCommandList &>(commands), value);
   });
@@ -2393,6 +2615,8 @@ VulkanDevice::~VulkanDevice() {
     WaitIdle();
   } catch (...) {
   }
+  FreeRelocation();
+  destination_.reset();
   // Device-loss teardown retains uncertain command objects until native device destruction.
   // Healthy teardown drained them above; never reset uncertain command allocations for reuse.
   for (auto &entry : completions_)
@@ -2441,6 +2665,8 @@ VulkanDevice::~VulkanDevice() {
     functions_.DestroyRenderPass(device_, bgra_render_pass_, nullptr);
   if (immediate_command_pool_ != VK_NULL_HANDLE)
     functions_.DestroyCommandPool(device_, immediate_command_pool_, nullptr);
+  if (move_timeline_)
+    functions_.DestroySemaphore(device_, move_timeline_, nullptr);
   for (auto semaphore : timelines_)
     if (semaphore)
       functions_.DestroySemaphore(device_, semaphore, nullptr);

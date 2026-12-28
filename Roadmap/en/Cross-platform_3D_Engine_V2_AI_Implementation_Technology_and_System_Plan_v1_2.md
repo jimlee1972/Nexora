@@ -3188,7 +3188,7 @@ Modern compute lower-profile equivalents are under construction: explicit LongVe
 > This reuses the same texture object, not distinct-resource heap aliasing; fullGFX/queue/physical gates stay open.
 
 
-> **GPU memory management** — [RHI budgets](../../Engine/RHI/README.md#gpu-memory-budgets-and-compaction) cover buffer suballocation, explicit idle compaction, texture heap accounting and pressure reclamation on Vulkan, D3D12 and Metal. Static checks only. Native acceptance pending.
+> **GPU memory management** — [Managed RHI devices](../../Engine/RHI/README.md#gpu-memory-budgets-and-compaction) support automatic budget sampling, separate buffer and texture pages, pressure recovery and nonblocking relocation on Vulkan, D3D12 and Metal. Shared alias groups stay fixed. Static checks only. Native acceptance pending.
 
 > **Independent queues and transient heaps — native acceptance pending**
 > D3D12, Metal and Vulkan have opt-in independent Graphics/Compute queues, buffer Copy,

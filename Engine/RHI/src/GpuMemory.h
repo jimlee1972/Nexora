@@ -8,6 +8,10 @@
 #include <vector>
 
 namespace nexora::rhi::detail {
+struct BudgetSample {
+  GpuBudgetSource source{};
+  std::uint64_t budget{}, usage{};
+};
 // Occupied ranges are the only metadata. Erasing a range coalesces both adjacent
 // holes without allocating, so reclamation also works under memory pressure.
 class GpuPages final {
@@ -20,7 +24,8 @@ class GpuPages final {
   mutable std::mutex mutex_;
   std::list<Page> pages_;
   Size page_size_{}, next_id_{};
-  bool retain_{};
+  bool retain_{}, automatic_{};
+  Size cap_{}, detected_limit_{};
   GpuMemoryStatistics stats_{};
 
   Size TrimLocked(Size limit) noexcept {
@@ -67,7 +72,9 @@ public:
   using Lease = std::shared_ptr<Range>;
   void Configure(const DeviceCreationOptions &options) {
     stats_.budget_bytes = options.gpu_memory_budget_bytes;
-    if (stats_.budget_bytes)
+    automatic_ = options.auto_gpu_memory_budget;
+    cap_ = stats_.budget_bytes ? stats_.budget_bytes : UINT64_MAX;
+    if (automatic_ || stats_.budget_bytes)
       page_size_ = options.gpu_buffer_page_bytes;
     retain_ = options.enable_gpu_memory_reuse;
   }
@@ -146,10 +153,28 @@ public:
       return {};
     return Allocate(bytes, 1, 0, [](Size) { return std::shared_ptr<void>{}; });
   }
+  bool Automatic() const noexcept { return automatic_; }
+  void Refresh(BudgetSample sample) {
+    std::lock_guard lock{mutex_};
+    if (!automatic_)
+      throw std::logic_error("automatic budget disabled");
+    stats_.reported_budget_bytes = sample.budget;
+    stats_.reported_usage_bytes = sample.usage;
+    stats_.budget_source = sample.source;
+    // Keep 20% headroom. Do not subtract our own managed pages twice.
+    const auto external = sample.usage - (std::min)(sample.usage, stats_.reserved_bytes);
+    const auto usable = sample.budget - sample.budget / 5;
+    detected_limit_ = usable - (std::min)(usable, external);
+    stats_.budget_bytes = (std::min)(cap_, detected_limit_);
+    TrimLocked(stats_.budget_bytes);
+  }
   void SetBudget(Size limit) {
     std::lock_guard lock{mutex_};
     if (!Enabled())
       throw std::logic_error("GPU budget disabled");
+    cap_ = limit;
+    if (automatic_)
+      limit = (std::min)(limit, detected_limit_);
     stats_.budget_bytes = limit;
     TrimLocked(limit);
   }
@@ -176,40 +201,93 @@ public:
     return out;
   }
 
-  // Called exclusively after idle. A failed copy leaves the old lease authoritative.
-  template <class Records, class Move> Size Compact(Records &records, Size limit, Move move) {
+  // Reserve only earlier holes. Neither side can be recycled until completion.
+  template <class Records>
+  auto Plan(Records &records, Size completed, Lease &target, bool &busy, Size &selected) ->
+      typename Records::mapped_type * {
     using Record = typename Records::mapped_type;
-    std::vector<Record *> order;
-    for (auto &entry : records)
-      if (entry.second.slice && entry.second.slice->page->kind)
-        order.push_back(&entry.second);
-    std::sort(order.begin(), order.end(), [](const Record *a, const Record *b) {
-      const auto &x = *a->slice, &y = *b->slice;
+    // Fully packed pages and trailing gaps cannot accept earlier records.
+    struct Hole {
+      Size page{}, offset{}, largest{};
+    };
+    std::map<Size, Hole> holes;
+    {
+      std::lock_guard lock{mutex_};
+      for (const auto &page : pages_) {
+        if (!page.kind)
+          continue;
+        Gaps(page, [&](Size begin, Size end) {
+          auto &hole = holes[page.kind];
+          if (!hole.page) {
+            hole.page = page.id;
+            hole.offset = begin;
+          }
+          hole.largest = (std::max)(hole.largest, end - begin);
+        });
+      }
+    }
+    std::vector<std::pair<Size, Record *>> order;
+    for (auto &[key, record] : records) {
+      if (!record.slice || !record.slice->page->kind)
+        continue;
+      const auto &range = *record.slice;
+      auto found = holes.find(range.page->kind);
+      if (found == holes.end())
+        continue;
+      const auto &hole = found->second;
+      if (range.bytes > hole.largest || range.page->id < hole.page ||
+          (range.page->id == hole.page && range.offset <= hole.offset))
+        continue;
+      if (record.last_use > completed) {
+        busy = true;
+        continue;
+      }
+      order.emplace_back(key, &record);
+    }
+    std::sort(order.begin(), order.end(), [](const auto &a, const auto &b) {
+      auto &x = *a.second->slice, &y = *b.second->slice;
       return x.page->id != y.page->id ? x.page->id > y.page->id : x.offset < y.offset;
     });
-    Size moved{};
-    for (auto *record : order) {
-      if (moved == limit)
-        break;
+    for (auto [key, record] : order) {
       auto &old = *record->slice;
-      auto target = Allocate(
+      target = Allocate(
           old.bytes, old.alignment, old.page->kind,
           [](Size) -> std::shared_ptr<void> {
             throw std::logic_error("compaction cannot grow residency");
           },
           &old);
-      if (!target)
-        continue;
-      move(*record, target);
-      record->slice = std::move(target);
-      ++record->revision;
-      ++moved;
-      std::lock_guard lock{mutex_};
-      ++stats_.relocations;
-      stats_.moved_bytes += record->slice->bytes;
+      if (target) {
+        selected = key;
+        return record;
+      }
     }
-    Trim();
-    return moved;
+    return nullptr;
+  }
+  void Pending(Size bytes, Size key = 0, bool texture = false) {
+    std::lock_guard lock{mutex_};
+    stats_.pending_move_bytes = bytes;
+    stats_.pending_texture = {};
+    stats_.pending_buffer = {};
+    auto index = static_cast<std::uint32_t>(key),
+         generation = static_cast<std::uint32_t>(key >> 32);
+    if (bytes) {
+      if (texture)
+        stats_.pending_texture = {index, generation};
+      else
+        stats_.pending_buffer = {index, generation};
+    }
+  }
+  template <class Record> void Commit(Record &record, Lease target) {
+    record.slice = std::move(target);
+    ++record.revision;
+    record.last_use = 0;
+    std::lock_guard lock{mutex_};
+    ++stats_.relocations;
+    stats_.moved_bytes += record.slice->bytes;
+    stats_.pending_move_bytes = 0;
+    stats_.pending_texture = {};
+    stats_.pending_buffer = {};
+    TrimLocked(0);
   }
 
 private:
@@ -242,15 +320,90 @@ protected:
     if (pages_.Enabled())
       recording_pin_ = std::make_shared<int>(0);
   }
-  void BeginCompaction() {
+  // Backend records live in node-based maps. Insertions preserve their addresses.
+  // Every public access and erase checks the selected node under the device mutex.
+  void *moving_{};
+  bool moving_texture_{};
+  GpuPages::Lease destination_;
+  void CheckAccess(const void *record) const {
+    if (record == moving_)
+      throw std::logic_error("resource relocation pending");
+  }
+  virtual BudgetSample SampleBudget() = 0;
+  virtual GpuMemoryStep Advance(bool wait) = 0;
+  template <class Buffers, class Textures, class Start, class Finish>
+  GpuMemoryStep Step(Buffers &buffers, Textures &textures, std::uint64_t completed, Start start,
+                     Finish finish) {
     if (!pages_.Enabled())
       throw std::logic_error("GPU compaction disabled");
-    WaitIdle();
-    if (recording_pin_.use_count() != 1)
-      throw std::logic_error("release recorded command lists before GPU compaction");
+    if (!moving_) {
+      if (recording_pin_.use_count() != 1)
+        return GpuMemoryStep::Busy;
+      bool busy = false;
+      std::uint64_t selected{};
+      auto *texture = pages_.Plan(textures, completed, destination_, busy, selected);
+      auto *buffer =
+          texture ? nullptr : pages_.Plan(buffers, completed, destination_, busy, selected);
+      if (!texture && !buffer) {
+        pages_.Trim();
+        return busy ? GpuMemoryStep::Busy : GpuMemoryStep::Idle;
+      }
+      moving_texture_ = texture != nullptr;
+      moving_ = texture ? static_cast<void *>(texture) : static_cast<void *>(buffer);
+      pages_.Pending(destination_->bytes, selected, moving_texture_);
+      try {
+        start(texture, buffer);
+      } catch (...) {
+        if (!quarantined_) {
+          moving_ = nullptr;
+          destination_.reset();
+          pages_.Pending(0);
+        }
+        throw;
+      }
+    }
+    auto *texture =
+        moving_texture_ ? static_cast<typename Textures::mapped_type *>(moving_) : nullptr;
+    auto *buffer =
+        moving_texture_ ? nullptr : static_cast<typename Buffers::mapped_type *>(moving_);
+    if (!finish(texture, buffer))
+      return GpuMemoryStep::Pending;
+    if (texture)
+      pages_.Commit(*texture, std::move(destination_));
+    else
+      pages_.Commit(*buffer, std::move(destination_));
+    moving_ = nullptr;
+    return GpuMemoryStep::Moved;
+  }
+  bool quarantined_{};
+  void DrainMove() {
+    if (moving_ && !quarantined_ && Advance(true) != GpuMemoryStep::Moved)
+      throw std::runtime_error("GPU relocation drain failed");
   }
 
 public:
+  void RefreshGpuMemoryBudget() override {
+    if (!pages_.Automatic())
+      throw std::logic_error("automatic budget disabled");
+    pages_.Refresh(SampleBudget());
+  }
+  GpuMemoryStep PumpGpuMemory() override {
+    if (!moving_ && pages_.Automatic())
+      RefreshGpuMemoryBudget();
+    return Advance(false);
+  }
+  std::uint64_t DefragmentGpuMemory(std::uint64_t limit) override {
+    if (!pages_.Enabled())
+      throw std::logic_error("GPU compaction disabled");
+    auto moved = static_cast<std::uint64_t>(moving_ != nullptr);
+    WaitIdle();
+    if (recording_pin_.use_count() != 1)
+      throw std::logic_error("release command lists before compaction");
+    while (moved < limit && Advance(true) == GpuMemoryStep::Moved)
+      ++moved;
+    pages_.Trim();
+    return (std::min)(moved, limit);
+  }
   GpuMemoryStatistics GpuMemoryUsage() const override { return pages_.Usage(); }
   void SetGpuMemoryBudget(std::uint64_t bytes) override { pages_.SetBudget(bytes); }
   std::uint64_t TrimGpuMemory() override { return pages_.Trim(); }

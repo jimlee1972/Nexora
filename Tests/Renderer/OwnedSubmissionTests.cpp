@@ -4,12 +4,14 @@
 #include <map>
 
 #include <array>
+#include <chrono>
 #include <cstdint>
 #include <iostream>
 #include <limits>
 #include <span>
 #include <stdexcept>
 #include <string_view>
+#include <thread>
 
 using namespace nexora::rhi;
 namespace {
@@ -162,7 +164,7 @@ void MemoryModel() {
   };
   struct Record {
     detail::GpuPages::Lease slice;
-    std::uint64_t revision{};
+    std::uint64_t revision{}, last_use{};
   };
   std::map<int, Record> records;
   for (int i = 0; i < 4; ++i)
@@ -175,12 +177,27 @@ void MemoryModel() {
   pages.SetBudget(page);
   Reject([&] { pages.Charge(1); });
   Require(pages.Usage().over_budget_bytes == page, "lost overcommit accounting");
-  Reject(
-      [&] { pages.Compact(records, 1, [](auto &, auto &) { throw std::runtime_error("copy"); }); });
+  detail::GpuPages::Lease target;
+  std::uint64_t selected{};
+  bool busy = false;
+  records.at(3).last_use = 2;
+  records.at(1).last_use = 2;
+  Require(!pages.Plan(records, 1, target, busy, selected) && busy, "in-flight move");
+  auto *source = pages.Plan(records, 2, target, busy, selected);
+  Require(source == &records.at(3) && selected == 3 && target, "relocation plan");
+  pages.Pending(target->bytes, (5ULL << 32) | selected, true);
+  Require(pages.Usage().pending_texture == TextureHandle{3, 5} &&
+              pages.Usage().reserved_bytes == 2 * page,
+          "pending lease accounting");
+  target.reset();
+  pages.Pending(0);
   Require(records.at(3).revision == 0 && pages.Usage().allocation_count == 2 &&
               records.at(3).slice->offset == page / 2,
           "failed relocation committed");
-  Require(pages.Compact(records, 1, [](auto &, auto &) {}) == 1 && records.at(3).revision == 1 &&
+  source = pages.Plan(records, 2, target, busy, selected);
+  Require(source && target, "retry move");
+  pages.Commit(*source, std::move(target));
+  Require(!pages.Usage().pending_move_bytes && records.at(3).revision == 1 &&
               records.at(3).slice->offset == 0 && pages.Usage().reserved_bytes == page &&
               !pages.Usage().over_budget_bytes,
           "compaction failed to release newest page");
@@ -206,6 +223,20 @@ void MemoryModel() {
   Require(!pages.Usage().page_count, "failed page creation leaked quota");
   pages.SetBudget(0);
   Reject([&] { pages.Allocate(1, 1, 1, create); });
+  detail::GpuPages detected;
+  o.auto_gpu_memory_budget = true;
+  detected.Configure(o);
+  detected.Refresh({GpuBudgetSource::DxgiBudget, 10 * page, 0});
+  Require(detected.Usage().budget_bytes == 2 * page, "manual ceiling ignored");
+  auto live = detected.Charge(page);
+  detected.Refresh({GpuBudgetSource::VulkanBudget, 5 * page, 4 * page});
+  Require(detected.Usage().budget_bytes == page, "managed allocation charged twice");
+  detected.Refresh({GpuBudgetSource::MetalWorkingSet, page, 3 * page});
+  Require(!detected.Usage().budget_bytes && detected.Usage().over_budget_bytes == page,
+          "pressure underflow");
+  detected.SetBudget(0);
+  detected.Refresh({GpuBudgetSource::AdapterCapacity, UINT64_MAX, 0});
+  Require(!detected.Usage().budget_bytes, "automatic refresh reopened zero ceiling");
 }
 void QueueModel() {
   MemoryModel();
@@ -372,6 +403,7 @@ void CheckManagedMemory(Backend backend, DeviceCreationOptions options) {
   device->DestroyBuffer(buffers[2]);
   device->SetGpuMemoryBudget(page);
   auto list = device->CreateCommandList(QueueType::Graphics);
+  Require(device->PumpGpuMemory() == GpuMemoryStep::Busy, "recording pin ignored");
   Reject([&] { (void)device->DefragmentGpuMemory(1); });
   list.reset();
   Require(device->DefragmentGpuMemory(1) == 1 && device->GpuMemoryUsage().reserved_bytes == page,
@@ -400,6 +432,43 @@ void CheckManagedMemory(Backend backend, DeviceCreationOptions options) {
     device->DestroyTexture(child);
     Require(!device->GpuMemoryUsage().live_bytes, "alias charge leak");
   }
+  device->SetGpuMemoryBudget(4 * 1024 * 1024);
+  auto hole = device->CreateTexture(desc);
+  auto image = device->CreateTexture(desc);
+  auto draw = device->CreateCommandList(QueueType::Graphics);
+  draw->Transition({image, ResourceState::Undefined, ResourceState::RenderTarget});
+  draw->BeginRendering({image, 16, 16});
+  draw->EndRendering();
+  (void)device->Submit(*draw);
+  draw.reset();
+  std::array<std::byte, 1024> before{}, after{};
+  device->ReadTextureForTesting(image, before);
+  device->DestroyTexture(hole);
+  auto step = device->PumpGpuMemory();
+  auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+  if (step == GpuMemoryStep::Pending) {
+    Require(device->GpuMemoryUsage().pending_texture == image, "unknown move source");
+    Reject([&] { device->DestroyTexture(image); });
+    auto other = device->CreateBuffer({256, "unrelated"});
+    device->DestroyBuffer(other);
+  }
+  while (step == GpuMemoryStep::Pending && std::chrono::steady_clock::now() < deadline) {
+    std::this_thread::yield();
+    step = device->PumpGpuMemory();
+  }
+  Require(step == GpuMemoryStep::Moved && !device->GpuMemoryUsage().pending_move_bytes,
+          "texture relocation did not complete");
+  device->ReadTextureForTesting(image, after);
+  Require(before == after, "relocation changed texture pixels");
+  device->DestroyTexture(image);
+  device->TrimGpuMemory();
+  options.auto_gpu_memory_budget = true;
+  auto detected = CreateDeviceWithOptions(backend, options);
+  detected->RefreshGpuMemoryBudget();
+  const auto usage = detected->GpuMemoryUsage();
+  Require(usage.budget_source != GpuBudgetSource::Manual &&
+              usage.budget_bytes <= options.gpu_memory_budget_bytes,
+          "automatic budget ignored cap");
 }
 int QueueNative() {
 #if defined(_WIN32)

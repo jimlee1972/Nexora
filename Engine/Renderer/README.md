@@ -911,3 +911,8 @@ budget or out of local capacity. On `GpuBudgetExceeded` it releases one idle ent
 Other allocation failures propagate. A return while over budget destroys the returned texture.
 Leased and quarantined entries remain protected. Budget changes do not call into pools from
 another thread. Use the pool's owner-thread `Trim()` to reclaim idle textures immediately.
+
+
+Pool hits, pressure eviction and explicit trimming skip the texture reported as moving by
+`GpuMemoryUsage()`. Start maintenance between executions after collecting leases.
+Finish pending relocation before closing the pool so its owner can release every idle entry.

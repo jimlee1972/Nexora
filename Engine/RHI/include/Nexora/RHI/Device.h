@@ -22,7 +22,13 @@ class D3D12HardwareUnavailableError final : public std::runtime_error {
 public:
   using std::runtime_error::runtime_error;
 };
+enum class GpuMemoryStep { Idle, Busy, Pending, Moved };
+enum class GpuBudgetSource { Manual, AdapterCapacity, VulkanBudget, DxgiBudget, MetalWorkingSet };
 struct GpuMemoryStatistics final {
+  GpuBudgetSource budget_source{};
+  TextureHandle pending_texture{};
+  BufferHandle pending_buffer{};
+  std::uint64_t reported_budget_bytes{}, reported_usage_bytes{}, pending_move_bytes{};
   std::uint64_t budget_bytes{}, reserved_bytes{}, live_bytes{}, peak_bytes{}, over_budget_bytes{};
   std::uint64_t empty_bytes{}, fragmented_bytes{}, largest_free_range{}, page_count{},
       allocation_count{};
@@ -61,6 +67,8 @@ struct DeviceCreationOptions final {
   // Nonzero opts into bounded native pages for buffers and accounting for image allocations.
   std::uint64_t gpu_memory_budget_bytes{};
   std::uint64_t gpu_buffer_page_bytes{4ULL << 20};
+  // A nonzero manual budget also caps automatic detection.
+  bool auto_gpu_memory_budget{};
 };
 struct DeviceDiagnostics final {
   std::uint64_t submitted_command_lists{};
@@ -298,6 +306,9 @@ public:
   virtual void WaitIdle() = 0;
   [[nodiscard]] virtual DeviceDiagnostics Diagnostics() const noexcept = 0;
   [[nodiscard]] virtual GpuMemoryStatistics GpuMemoryUsage() const { return {}; }
+  virtual void RefreshGpuMemoryBudget() { throw std::logic_error("automatic budget disabled"); }
+  // Coordinator only. Poll until Moved before reusing the relocating resource.
+  virtual GpuMemoryStep PumpGpuMemory() { throw std::logic_error("GPU compaction disabled"); }
   virtual void SetGpuMemoryBudget(std::uint64_t) { throw std::logic_error("GPU budget disabled"); }
   virtual std::uint64_t TrimGpuMemory() { return 0; }
   // Coordinator maintenance point. Drains submitted GPU work. Release recording lists first.
