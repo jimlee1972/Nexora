@@ -11,6 +11,10 @@ struct GameplayAssetFile final {
   std::string path;
   bool missingVoice{};
 };
+struct GameplayAssetMetadata final {
+  AssetId id{};
+  std::vector<AssetId> dependencies{};
+};
 // Up to two concurrent background reads, bounded reservations and owner-thread publication. The
 // reader must be thread-safe, return exactly the catalog byte length and enforce its package root.
 class NEXORA_2D_API GameplayAssets final {
@@ -18,6 +22,8 @@ public:
   using Reader = std::function<Bytes(const GameplayAssetFile &)>;
   GameplayAssets(GameplayContent &, std::vector<GameplayAssetFile>, Reader,
                  std::uint64_t staging_bytes = 64 * 1024 * 1024);
+  GameplayAssets(GameplayContent &, std::vector<GameplayAssetFile>, Reader,
+                 std::uint64_t staging_bytes, std::vector<GameplayAssetMetadata>);
   ~GameplayAssets(); // Joins both outstanding reads; borrowed reader services must still exist.
   GameplayAssets(const GameplayAssets &) = delete;
   GameplayAssets &operator=(const GameplayAssets &) = delete;

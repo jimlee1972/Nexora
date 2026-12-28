@@ -21,14 +21,14 @@ rechecks file size and performs a bounded read of 1 byte through 64 MiB. A missi
 optional voice is a zero-length kind-3 placeholder. Its index stays stable and request returns
 `UNSUPPORTED` without allocating a ticket or reserving memory.
 
-`request` reserves its full file length and returns a monotonically increasing, nonzero ticket.
+Without an index, `request` reserves its full file length and returns a monotonically increasing, nonzero ticket.
 At most 64 requests and 64 MiB of default reservations exist simultaneously. A full queue/budget
 returns `UNSUPPORTED` without publishing a ticket. Requests progress QUEUED → LOADING → READY or
 FAILED. `poll` only copies state; call success does not mean asset success. Check phase/result.
 Each owner-thread Tick groups newly submitted tickets into one batch. Older batches take
 precedence. Within each batch the service schedules Atlases, Sprite sources, Clips and finally
 opaque files, preserving ticket order within a kind. Submit all required entries before the same
-Tick in any order, or load prerequisites in earlier batches. No implicit file requests occur.
+Tick in any order, or load prerequisites in earlier batches. Unindexed catalogs never add implicit requests.
 An absent prerequisite at publication fails the dependent with `UNSUPPORTED`. A later batch
 cannot repair that ticket. Retry explicitly. A batch does not roll back successful siblings.
 
@@ -58,6 +58,26 @@ cancel/retry. Failed requests release their reservation but retain copied error 
 buffer returns `UNSUPPORTED`, publishes only required length and preserves buffer contents.
 Opaque bytes are not decoded, hash-authenticated or installed into UI/audio automatically.
 Zig validates their own format and owns subsequent font/image/audio registrations and cleanup.
+
+## Indexed requests
+
+The optional C++ constructor takes one immutable metadata record per deferred catalog entry.
+Opaque entries have an empty record. The standalone Player supplies this table when the
+[streaming settings](../../Apps/TwoDPlayer/README.md#indexed-streaming) are present. The C and Zig
+tables are unchanged. The owner rejects duplicate IDs, conflicts with preloaded content,
+more than 65,536 dependency edges and unresolved or incompatible edges. Clips can depend on
+Sprite sources or an Atlas. A Sprite source can only depend on an Atlas.
+
+A request snapshots its missing prerequisites in postorder. One ticket advances through these
+files sequentially and reserves the maximum file length in its plan. The reported byte length
+and catalog index always describe the requested root. Two tickets can overlap. Each worker
+borrows the stable index until joined, checks the cooked identity and edges against that index,
+and performs normal payload validation. Each Tick publishes at most one step. Already resident
+prerequisites are reused. The ticket remains LOADING until the root succeeds or a step fails.
+Only root success returns its UUID. Cancellation discards unfinished work. Published prerequisites
+survive a later failure or cancellation because other tickets can share them. The game still owns
+explicit CPU content removal, in Clip, source, Atlas order. Removing a dependency mid-request
+can cause publication to fail. A new request recomputes missing dependencies.
 
 ## Budgets and native retirement
 
@@ -108,6 +128,10 @@ forcibly interrupted; cancellation/shutdown can wait for the underlying read to 
 can outlive those services or publish after shutdown.
 
 ## Verification boundary
+
+The indexed cases cover Clip-only requests, shared staging limits, mismatched cooked identities
+and cycles. The Player manifest and export cases cover index decoding, malformed budgets,
+oversized pages, cache hits, working-set limits and LRU replay. Native execution is pending.
 
 The parallel batch and cancellation cases in `twod.gameplay_assets` cover reverse-order requests,
 blocked reads, later-batch fairness, ordered publication, reader exceptions, reservation retention,

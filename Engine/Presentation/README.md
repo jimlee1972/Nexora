@@ -62,6 +62,11 @@ Missing retired IDs are harmless; mutable IDs and acquired-frame retirement reje
 retires old generations and refreshes all uploads after surface recreation. Vulkan/DX12/Metal
 implement sampling/residency/retirement; the dedicated 2D native capture gate currently proves
 Linux Vulkan only. Public C++ consumers require rebuilds; C/Gameplay ABI is unchanged.
+DX12 and Vulkan record texture copies into the current frame and retain staging resources until
+frame retirement. Metal records a blit from row-aligned shared staging to private RGBA8 storage
+for immutable GameplayContent generations in the range [2^62, 2^63). The frame command buffer
+retains the resources and orders the copy before sampling. This adds no CPU completion wait on
+upload. Explicit retirement still drains submitted frames. Native Metal validation is pending.
 See [TwoD contracts](../TwoD/README.md) for ordering, color and ownership details.
 
 

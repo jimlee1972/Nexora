@@ -262,6 +262,43 @@ def dependencies(binary, destination, allow_development, redist, vulkan_loader=N
         raise ValueError('game export currently supports Windows and Linux')
 
 
+def stream_index(path, kind, upload_limit):
+    """Read bounded NXAB v1 metadata and check individual RGBA page capacity."""
+    expected = {'atlas': b'sprite_atlas', 'sprite': b'sprite_source', 'clip': b'sprite_clip'}[kind]
+    with path.open('rb') as source:
+        header = source.read(28)
+        if len(header) != 28:
+            raise ValueError('truncated streaming header')
+        magic, version, high, low, length = struct.unpack('<4sIQQI', header)
+        if (magic != b'NXAB' or version != 1 or not (high or low) or length != len(expected)
+                or source.read(length) != expected):
+            raise ValueError('invalid streaming identity or kind')
+        count_raw = source.read(4)
+        if len(count_raw) != 4:
+            raise ValueError('truncated streaming count')
+        count = int.from_bytes(count_raw, 'little')
+        if (count > 4096 or (kind == 'atlas' and count) or (kind == 'sprite' and count != 1)
+                or (kind == 'clip' and not count)):
+            raise ValueError('invalid streaming dependency count')
+        edges = source.read(count * 16)
+        if len(edges) != count * 16 or source.read(4) != struct.pack('<I', 16):
+            raise ValueError('truncated streaming dependencies or invalid digest length')
+        envelope = source.read(24)
+        if len(envelope) != 24 or int.from_bytes(envelope[16:], 'little') != path.stat().st_size - source.tell():
+            raise ValueError('invalid streaming payload length')
+        if kind == 'atlas':
+            page = source.read(32)
+            if len(page) != 32 or page[:8] != b'ND2A\x01\0\0\0':
+                raise ValueError('invalid streaming Atlas header')
+            width, height = struct.unpack_from('<II', page, 24)
+            if not width or not height or width * height * 4 > min(upload_limit, 16 * 1024 * 1024):
+                raise ValueError('split Atlas pages or raise streaming upload_bytes')
+        dependencies = list(struct.iter_unpack('<QQ', edges))
+        if (0, 0) in dependencies or sorted(set(dependencies)) != dependencies:
+            raise ValueError('invalid streaming dependency identities')
+        return (high, low), dependencies
+
+
 def export(descriptor, runtime, output, compiler=None, allow_development=False, redist=None,
            vulkan_loader=None, executable_name=None):
     descriptor, runtime, output = descriptor.resolve(), runtime.resolve(), output.absolute()
@@ -277,7 +314,7 @@ def export(descriptor, runtime, output, compiler=None, allow_development=False, 
     config = json.loads(descriptor.read_text(encoding='utf-8'), object_pairs_hook=unique_object)
     if not isinstance(config, dict):
         raise ValueError('game descriptor must be an object')
-    if set(config) - {'schema', 'id', 'title', 'scene', 'module', 'audio', 'assets', 'tile_atlas', 'display', 'capacity', 'audio_capacity', 'scenes'}:
+    if set(config) - {'schema', 'id', 'title', 'scene', 'module', 'audio', 'assets', 'tile_atlas', 'display', 'capacity', 'audio_capacity', 'scenes', 'streaming'}:
         raise ValueError('unknown game descriptor field')
     if type(config.get('schema')) is not int or config['schema'] != 1 or not re.fullmatch(r'[a-z0-9](?:[a-z0-9._-]{0,126}[a-z0-9])?', config.get('id', '')):
         raise ValueError('invalid game schema or ID')
@@ -296,6 +333,12 @@ def export(descriptor, runtime, output, compiler=None, allow_development=False, 
                 or display['mode'] not in ('windowed', 'borderless')
                 or type(display['resizable']) is not bool):
             raise ValueError('invalid display settings')
+    streaming = config.get('streaming')
+    if 'streaming' in config:
+        if (not isinstance(streaming, dict) or set(streaming) != {'upload_bytes', 'cache_bytes'}
+                or any(type(value) is not int for value in streaming.values())
+                or not 4 <= streaming['upload_bytes'] <= streaming['cache_bytes'] <= 2**30):
+            raise ValueError('invalid streaming budgets')
     capacity = config.get('capacity')
     capacity_keys = ('active_assets', 'active_bytes', 'live_bytes', 'staging_bytes', 'pool_instances')
     if 'capacity' in config:
@@ -365,6 +408,10 @@ def export(descriptor, runtime, output, compiler=None, allow_development=False, 
         (staging / 'assets').mkdir()
         quote = lambda value: '"' + value.replace('\\', '\\\\').replace('"', '\\"') + '"'
         lines = ['NEXORA_2D_GAME 1']
+        stream_ids = {}
+        stream_edges = 0
+        if streaming:
+            lines.append(f"streaming {streaming['upload_bytes']} {streaming['cache_bytes']}")
         for key in ('id', 'title', 'scene'):
             lines.append(f'{key} {quote(config[key])}')
         lines.extend([f'module {quote("gameplay" + module.suffix)}', f'audio {quote(audio)}'])
@@ -433,13 +480,33 @@ def export(descriptor, runtime, output, compiler=None, allow_development=False, 
             if preload:
                 preload_targets.append(target)
             manifest_kind = 'optional_voice' if optional_voice else kind if preload else 'deferred_' + kind
-            lines.append(f'{manifest_kind} {prefix}{quote("assets/" + target.name)}')
+            line = f'{manifest_kind} {prefix}{quote("assets/" + target.name)}'
+            if streaming and kind in ('atlas', 'sprite', 'clip'):
+                identity, edges = stream_index(target, kind, streaming['upload_bytes'])
+                stream_edges += len(edges)
+                if identity in stream_ids or stream_edges > 65536:
+                    raise ValueError('duplicate streaming identity or dependency overflow')
+                stream_ids[identity] = (kind, preload, edges)
+                if not preload:
+                    if capacity and target.stat().st_size > capacity['staging_bytes']:
+                        raise ValueError('streaming file exceeds staging_bytes')
+                    line += f' {identity[0]} {identity[1]} {len(edges)}'
+                    line += ''.join(f' {hi} {lo}' for hi, lo in edges)
+            lines.append(line)
+        for kind, preload, edges in stream_ids.values():
+            for edge in edges:
+                target_info = stream_ids.get(edge)
+                if (target_info is None or (preload and not target_info[1])
+                        or target_info[0] not in (('atlas', 'sprite') if kind == 'clip' else ('atlas',))):
+                    raise ValueError('missing or incompatible streaming dependency')
         if sum(path.stat().st_size for path in preload_targets) > 64 * 1024 * 1024:
             raise ValueError('cooked assets exceed 64 MiB')
         if capacity is not None:
             lines.append('capacity ' + ' '.join(str(capacity[k]) for k in capacity_keys))
         if display is not None:
             lines.append(f"display {display['width']} {display['height']} {display['mode']} {int(display['resizable'])}")
+        if len(('\n'.join(lines) + '\n').encode()) > 1024 * 1024:
+            raise ValueError('project manifest exceeds 1 MiB')
         (staging / 'game.nx2game').write_text('\n'.join(lines) + '\n', encoding='utf-8')
         if sys.platform == 'win32':
             (staging / 'Run.cmd').write_bytes(('@echo off\r\nsetlocal\r\ncd /d "%~dp0"\r\n"' + executable_name +

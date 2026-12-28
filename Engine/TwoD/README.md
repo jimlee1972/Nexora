@@ -361,7 +361,9 @@ The optional [image UI service](GameplayUiDraw.md) supplies copied RGBA images, 
 The optional [asset lifecycle service](GameplayAssets.md) provides bounded catalog requests,
 explicit content removal, retained-generation budgets and snapshot-aware native retirement.
 The Player retains legacy preload defaults and adds deferred Atlas/Clip/opaque files plus
-configurable content/pool capacities. Games own transition and event policy in Zig.
+configurable content/pool capacities. Optional [indexed streaming](../../Apps/TwoDPlayer/README.md#indexed-streaming)
+resolves requested dependencies and budgets native world Atlas residency. Games own transition
+and event policy in Zig.
 
 ## Gameplay generation staging
 

@@ -1438,6 +1438,45 @@ private:
            environmentSampler_ != nil && shadowSampler_ != nil;
   }
 #include "SpriteMaskMetal.inl"
+  // The frame command buffer retains both resources until completion. Record before
+  // the render encoder so first use is ordered without a CPU completion wait.
+  id<MTLTexture> StageAtlas(const UiTextureUpload &upload) {
+    if (!commands_ || upload.width > 4096 || upload.height > 4096)
+      return nil;
+    const NSUInteger pitch = (NSUInteger(upload.rowPitch) + 255) & ~NSUInteger(255);
+    const NSUInteger length = pitch * upload.height;
+    id<MTLBuffer> staging = [device_ newBufferWithLength:length
+                                                 options:MTLResourceStorageModeShared];
+    if (!staging)
+      return nil;
+    for (NSUInteger row = 0; row < upload.height; ++row)
+      std::memcpy(static_cast<std::byte *>(staging.contents) + row * pitch,
+                  upload.pixels.data() + row * upload.rowPitch, upload.rowPitch);
+    auto *descriptor =
+        [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA8Unorm
+                                                           width:upload.width
+                                                          height:upload.height
+                                                       mipmapped:NO];
+    descriptor.storageMode = MTLStorageModePrivate;
+    descriptor.usage = MTLTextureUsageShaderRead;
+    id<MTLTexture> texture = [device_ newTextureWithDescriptor:descriptor];
+    if (!texture)
+      return nil;
+    id<MTLBlitCommandEncoder> transfer = [commands_ blitCommandEncoder];
+    if (!transfer)
+      return nil;
+    [transfer copyFromBuffer:staging
+                sourceOffset:0
+           sourceBytesPerRow:pitch
+         sourceBytesPerImage:length
+                  sourceSize:MTLSizeMake(upload.width, upload.height, 1)
+                   toTexture:texture
+            destinationSlice:0
+            destinationLevel:0
+           destinationOrigin:MTLOriginMake(0, 0, 0)];
+    [transfer endEncoding];
+    return texture;
+  }
   bool UploadUiTexture(const UiTextureUpload &upload) {
     if (upload.textureId == 0 || upload.width == 0 || upload.height == 0 ||
         upload.rowPitch != upload.width * 4U ||
@@ -1448,7 +1487,8 @@ private:
       return upload.immutable && previousMetadata->second.width == upload.width &&
              previousMetadata->second.height == upload.height &&
              previousMetadata->second.nearest == upload.nearest;
-    id<MTLTexture> texture = CreateTexture(upload);
+    const bool atlas = upload.immutable && (upload.textureId >> 62) == 1;
+    id<MTLTexture> texture = atlas ? StageAtlas(upload) : CreateTexture(upload);
     if (!texture)
       return false;
     if (const auto previous = uiTextures_.find(upload.textureId); previous != uiTextures_.end())

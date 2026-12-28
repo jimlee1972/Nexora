@@ -1,5 +1,6 @@
 #include "Project.h"
 #include "SaveLease.h"
+#include "TextureStreaming.h"
 #include <chrono>
 #include <iostream>
 
@@ -14,7 +15,38 @@ void U32(twod::Bytes &bytes, std::uint32_t value) {
     bytes.push_back(static_cast<std::byte>(value >> (n * 8)));
 }
 void Float(twod::Bytes &bytes, float value) { U32(bytes, std::bit_cast<std::uint32_t>(value)); }
+void Streaming() {
+  using Upload = Nexora::Presentation::UiTextureUpload;
+  const std::array<std::byte, 4> pixels{};
+  const Upload a{1, 1, 1, 4, pixels, true, true}, b{2, 1, 1, 4, pixels, true, true},
+      c{3, 1, 1, 4, pixels, true, true};
+  player::TextureStreaming cache;
+  const std::array first{a, b};
+  auto plan = cache.Prepare(first, 4, 8);
+  Check(!plan.ready && plan.bytes == 4 && plan.uploads.front().textureId == 1, "warmup budget");
+  cache.Recorded(plan);
+  plan = cache.Prepare(first, 4, 8);
+  Check(plan.ready && plan.bytes == 4 && plan.uploads.front().textureId == 2, "second upload");
+  cache.Recorded(plan);
+  Check(cache.ResidentBytes() == 8 && cache.Prepare(std::array{a}, 4, 8).bytes == 0, "cache hit");
+  plan = cache.Prepare(std::array{c}, 4, 8);
+  Check(!plan.ready && plan.bytes == 0 && plan.evict == std::vector<std::uint64_t>{2},
+        "LRU eviction");
+  cache.Forget(plan.evict);
+  plan = cache.Prepare(std::array{c, a}, 4, 8);
+  Check(plan.ready && plan.bytes == 4, "cache refill");
+  cache.Recorded(plan);
+  Check(cache.Prepare(std::array{a, c}, 4, 8).bytes == 0, "pinned working set");
+  bool rejected = false;
+  try {
+    (void)cache.Prepare(std::array{a, b, c}, 4, 8);
+  } catch (const std::runtime_error &) {
+    rejected = true;
+  }
+  Check(rejected && cache.ResidentBytes() == 8, "oversized working set");
+}
 void Run(const std::filesystem::path &root) {
+  Streaming();
   std::filesystem::create_directories(root);
   {
     player::SaveLease first(root);
@@ -26,9 +58,7 @@ void Run(const std::filesystem::path &root) {
     }
     Check(rejected, "duplicate save writer");
   }
-  {
-    player::SaveLease reacquired(root);
-  }
+  { player::SaveLease reacquired(root); }
   const auto module = root / "gameplay.dll";
   {
     std::ofstream output(module);
@@ -64,6 +94,11 @@ void Run(const std::filesystem::path &root) {
               source.assets[0].deferred == std::string_view(kind).starts_with("deferred_"),
           "Sprite source descriptor");
   }
+  const auto indexed =
+      load(base + "streaming 4096 8192\ndeferred_sprite \"gameplay.dll\" 2 3 1 1 4\n");
+  Check(indexed.cacheBytes == 8192 && indexed.uploadBytes == 4096 &&
+            indexed.assets.front().metadata.dependencies == std::vector<twod::AssetId>{{1, 4}},
+        "stream index");
   const auto display = load(base + "display 1920 1080 windowed 1\n");
   Check(display.width == 1920 && display.height == 1080 && !display.borderless && display.resizable,
         "configured display");
@@ -96,7 +131,10 @@ void Run(const std::filesystem::path &root) {
     }
     Check(rejected, "invalid authored scene catalog admitted");
   }
-  for (const auto &bad : {base + "capacity 0 67108864 134217728 67108864 1024\n",
+  for (const auto &bad : {base + "streaming 4 3\n",
+                          base + "streaming 4 8\ndeferred_clip \"gameplay.dll\" 1 2 1\n",
+                          base + "streaming 4 8\nstreaming 4 8\n",
+                          base + "capacity 0 67108864 134217728 67108864 1024\n",
                           base + "capacity 256 67108864 1 67108864 1024\n",
                           base + "capacity 256 67108864 134217728 67108864 100001\n",
                           base + "capacity 256 67108864 134217728 67108864 1024 trailing\n",

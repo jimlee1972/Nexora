@@ -287,6 +287,54 @@ void ParallelBatch() {
   assert(two.size() == 1 && one != two && Usage(api).retired_generations == 0);
 }
 
+void IndexedDependencies() {
+  const auto source = Source();
+  const twod::Clip clip{{202, 1}, {}, true, {{0, 0.25, "start", source.id}}};
+  runtime::DerivedDataCache cache;
+  const auto cooked = runtime::AssetCooker{}.Cook(
+      {clip.id, "sprite_clip", {source.id}, twod::EncodeClip(clip)}, "test", "", cache);
+  assert(cooked);
+  const std::array data{runtime::AssetCooker::Serialize(*cooked), CookSource(source),
+                        Cook(source.atlas)};
+  const std::vector<twod::GameplayAssetFile> files{
+      {2, data[0].size(), "0"}, {4, data[1].size(), "1"}, {1, data[2].size(), "2"}};
+  std::vector<twod::GameplayAssetMetadata> index{
+      {clip.id, {source.id}}, {source.id, {source.atlas}}, {source.atlas, {}}};
+  const auto limit = std::max({data[0].size(), data[1].size(), data[2].size()});
+  const auto read = [&](const auto &f) { return data[std::stoul(f.path)]; };
+  twod::GameplayContent content;
+  twod::GameplayAssets assets(content, files, read, limit, index);
+  auto api = Api(assets);
+  std::uint64_t ticket{};
+  assert(api.request(api.context, 0, &ticket) == 0 && Usage(api).staging_bytes == limit);
+  const auto state = Wait(assets, api, ticket);
+  assert(state.phase == NEXORA_ASSET_READY && state.high == clip.id.high &&
+         state.low == clip.id.low);
+  assert(content.ResolveAtlas(source.atlas) && content.ResolveSprite(source.id) &&
+         content.ResolveClip(clip.id));
+  assert(Usage(api).active_assets == 3 && Usage(api).staging_bytes == 0);
+  assert(api.release_request(api.context, ticket) == 0);
+  twod::GameplayContent other;
+  twod::GameplayAssets small(other, files, read, limit - 1, index);
+  auto bounded = Api(small);
+  assert(bounded.request(bounded.context, 0, &ticket) == -2 && Usage(bounded).requests == 0);
+  index[2].id = {9, 9};
+  index[1].dependencies = {index[2].id};
+  twod::GameplayAssets mismatch(other, files, read, limit, index);
+  auto invalid = Api(mismatch);
+  assert(invalid.request(invalid.context, 0, &ticket) == 0);
+  const auto failed = Wait(mismatch, invalid, ticket);
+  assert(failed.phase == NEXORA_ASSET_FAILED && failed.result == -1 && !failed.high && !failed.low);
+  assert(!Usage(invalid).active_assets && !Usage(invalid).staging_bytes);
+  index[1].dependencies = {clip.id};
+  bool rejected = false;
+  try {
+    twod::GameplayAssets cycle(other, files, read, limit, index);
+  } catch (const std::invalid_argument &) {
+    rejected = true;
+  }
+  assert(rejected);
+}
 void ParallelCancellation() {
   std::promise<void> release;
   const auto gate = release.get_future().share();
@@ -528,6 +576,7 @@ int RunTests(int argc, const std::filesystem::path &option, const std::filesyste
   else {
     Portable();
     ParallelBatch();
+    IndexedDependencies();
     ParallelCancellation();
     EmissionResidency();
     SpriteCatalog();

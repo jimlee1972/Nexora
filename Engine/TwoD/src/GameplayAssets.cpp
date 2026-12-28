@@ -9,6 +9,7 @@
 #include <stdexcept>
 #include <thread>
 #include <tuple>
+#include <unordered_map>
 #include <variant>
 
 namespace nexora::twod {
@@ -24,9 +25,16 @@ struct GameplayAssets::State final {
     std::uint64_t reservation{};
     Bytes bytes;
     std::uint64_t batch{};
+    std::vector<std::uint32_t> plan;
+    std::size_t step{};
+    bool running{};
+    std::uint32_t Current() const { return plan.empty() ? state.catalog_index : plan[step]; }
+    bool IsDependency() const { return Current() != state.catalog_index; }
   };
   GameplayContent &content;
   std::vector<GameplayAssetFile> catalog;
+  std::vector<GameplayAssetMetadata> metadata;
+  std::unordered_map<AssetId, std::uint32_t, runtime::AssetUuidHash> indices;
   Reader reader;
   const std::thread::id thread{std::this_thread::get_id()};
   std::map<std::uint64_t, Request> requests;
@@ -56,6 +64,61 @@ struct GameplayAssets::State final {
           (f.missingVoice ? (f.kind != NEXORA_ASSET_CATALOG_OPAQUE || f.bytes != 0) : !f.bytes) ||
           f.bytes > FileLimit || f.path.empty() || f.path.size() > 1024)
         throw std::invalid_argument("Asset catalog entry");
+  }
+  void Index(std::vector<GameplayAssetMetadata> entries) {
+    if (entries.empty())
+      return;
+    if (entries.size() != catalog.size())
+      throw std::invalid_argument("Asset index size");
+    std::size_t edges{};
+    for (std::uint32_t i = 0; i < entries.size(); ++i) {
+      const auto &entry = entries[i];
+      const auto kind = catalog[i].kind;
+      if (kind == NEXORA_ASSET_CATALOG_OPAQUE && entry.id == AssetId{} &&
+          entry.dependencies.empty())
+        continue;
+      if (kind == NEXORA_ASSET_CATALOG_OPAQUE || entry.id == AssetId{} ||
+          content.ResolveAtlas(entry.id) || content.ResolveSprite(entry.id) ||
+          content.ResolveClip(entry.id) || !indices.emplace(entry.id, i).second ||
+          entry.dependencies.size() > 4096 ||
+          (kind == NEXORA_ASSET_CATALOG_CLIP && entry.dependencies.empty()) ||
+          (edges += entry.dependencies.size()) > 65536 ||
+          (kind == NEXORA_ASSET_CATALOG_ATLAS && !entry.dependencies.empty()) ||
+          (kind == NEXORA_ASSET_CATALOG_SPRITE_SOURCE && entry.dependencies.size() != 1))
+        throw std::invalid_argument("Asset index identity or dependency limit");
+    }
+    for (std::size_t i = 0; i < entries.size(); ++i)
+      for (const auto id : entries[i].dependencies) {
+        const auto found = indices.find(id);
+        if (found == indices.end()) {
+          if (!content.ResolveAtlas(id) &&
+              !(catalog[i].kind == NEXORA_ASSET_CATALOG_CLIP && content.ResolveSprite(id)))
+            throw std::invalid_argument("Unresolved catalog dependency");
+          continue;
+        }
+        const auto kind = catalog[found->second].kind;
+        if (kind != NEXORA_ASSET_CATALOG_ATLAS && !(kind == NEXORA_ASSET_CATALOG_SPRITE_SOURCE &&
+                                                    catalog[i].kind == NEXORA_ASSET_CATALOG_CLIP))
+          throw std::invalid_argument("Incompatible catalog dependency");
+      }
+    metadata = std::move(entries);
+  }
+  bool Resident(std::uint32_t index) const {
+    const auto id = metadata[index].id;
+    return catalog[index].kind == NEXORA_ASSET_CATALOG_ATLAS ? bool(content.ResolveAtlas(id))
+                                                             : bool(content.ResolveSprite(id));
+  }
+  // Only Clip -> Sprite -> Atlas edges are admitted. Each ticket owns its traversal and
+  // reserves the largest file because its steps never overlap one another.
+  void Plan(Request &r, std::uint32_t index, std::vector<bool> &seen) const {
+    if (seen[index])
+      return;
+    seen[index] = true;
+    for (const auto id : metadata[index].dependencies)
+      if (const auto it = indices.find(id); it != indices.end() && !Resident(it->second))
+        Plan(r, it->second, seen);
+    r.plan.push_back(index);
+    r.reservation = std::max(r.reservation, catalog[index].bytes);
   }
   template <class Fn> static int Call(void *ctx, Fn &&fn) noexcept {
     if (!ctx)
@@ -95,15 +158,21 @@ struct GameplayAssets::State final {
       if (s.catalog[index].missingVoice)
         return Missing;
       const auto size = s.catalog[index].bytes;
-      if (size > s.limit || s.reserved > s.limit - size)
-        return Missing;
+
       const auto ticket = s.next;
       Request request;
       request.state = {sizeof(NexoraAssetLoadStateV1), NEXORA_ASSET_QUEUED, 0, index, 0, 0, size};
       request.reservation = size;
+      if (!s.metadata.empty() && !s.metadata[index].dependencies.empty()) {
+        std::vector<bool> seen(s.catalog.size());
+        s.Plan(request, index, seen);
+      }
+      if (request.reservation > s.limit || s.reserved > s.limit - request.reservation)
+        return Missing;
+      const auto charge = request.reservation;
       s.requests.emplace(ticket, std::move(request));
       ++s.next;
-      s.reserved += size;
+      s.reserved += charge;
       *out = ticket;
       return Ok;
     });
@@ -124,7 +193,7 @@ struct GameplayAssets::State final {
       const auto found = s.requests.find(ticket);
       if (found == s.requests.end())
         return Missing;
-      if (found->second.state.phase != NEXORA_ASSET_LOADING)
+      if (!found->second.running)
         s.reserved -= found->second.reservation;
       s.requests.erase(found);
       return Ok;
@@ -176,13 +245,15 @@ struct GameplayAssets::State final {
       return Ok;
     });
   }
-  static Decoded Prepare(const GameplayAssetFile &f, Bytes bytes) {
+  static Decoded Prepare(const GameplayAssetFile &f, Bytes bytes,
+                         const GameplayAssetMetadata *expected) {
     if (bytes.size() != f.bytes)
       return {};
     if (f.kind == NEXORA_ASSET_CATALOG_OPAQUE)
       return bytes;
     const auto blob = runtime::AssetCooker::Deserialize(bytes);
-    if (!blob)
+    if (!blob ||
+        (expected && (expected->id != blob->id || expected->dependencies != blob->dependencies)))
       return {};
     Bytes{}.swap(bytes);
     if (f.kind == NEXORA_ASSET_CATALOG_ATLAS && blob->type == "sprite_atlas") {
@@ -242,16 +313,26 @@ struct GameplayAssets::State final {
       auto &r = requests.at(first->ticket);
       int result = Lifecycle;
       try {
-        result = Publish(r, first->pending.get());
+        auto value = first->pending.get();
+        if (r.IsDependency()) {
+          Request temporary;
+          result = Resident(r.Current()) ? Ok : Publish(temporary, std::move(value));
+        } else
+          result = Publish(r, std::move(value));
       } catch (...) {
         result = Lifecycle;
       }
       *first = {};
-      r.state.result = result;
-      r.state.phase = result == Ok ? NEXORA_ASSET_READY : NEXORA_ASSET_FAILED;
-      if (result != Ok || catalog[r.state.catalog_index].kind != NEXORA_ASSET_CATALOG_OPAQUE) {
-        reserved -= r.reservation;
-        r.reservation = 0;
+      r.running = false;
+      if (result == Ok && r.IsDependency()) {
+        ++r.step;
+      } else {
+        r.state.result = result;
+        r.state.phase = result == Ok ? NEXORA_ASSET_READY : NEXORA_ASSET_FAILED;
+        if (result != Ok || catalog[r.state.catalog_index].kind != NEXORA_ASSET_CATALOG_OPAQUE) {
+          reserved -= r.reservation;
+          r.reservation = 0;
+        }
       }
       Observe();
     }
@@ -263,7 +344,9 @@ struct GameplayAssets::State final {
         continue;
       auto best = requests.end();
       for (auto it = requests.begin(); it != requests.end(); ++it) {
-        if (it->second.state.phase == NEXORA_ASSET_QUEUED &&
+        if (!it->second.running &&
+            (it->second.state.phase == NEXORA_ASSET_QUEUED ||
+             it->second.state.phase == NEXORA_ASSET_LOADING) &&
             (best == requests.end() ||
              Order(it->first, it->second) < Order(best->first, best->second)))
           best = it;
@@ -272,10 +355,14 @@ struct GameplayAssets::State final {
         break;
       auto &[ticket, r] = *best;
       try {
-        const auto file = catalog[r.state.catalog_index];
-        read.pending = std::async(std::launch::async, [readFile = reader, file] {
-          return Prepare(file, readFile(file));
+        while (r.IsDependency() && Resident(r.Current()))
+          ++r.step;
+        const auto file = catalog[r.Current()];
+        const auto *expected = metadata.empty() ? nullptr : &metadata[r.Current()];
+        read.pending = std::async(std::launch::async, [readFile = reader, file, expected] {
+          return Prepare(file, readFile(file), expected);
         });
+        r.running = true;
         read.ticket = ticket;
         read.reservation = r.reservation;
         r.state.phase = NEXORA_ASSET_LOADING;
@@ -291,6 +378,12 @@ struct GameplayAssets::State final {
 GameplayAssets::GameplayAssets(GameplayContent &c, std::vector<GameplayAssetFile> files,
                                Reader read, std::uint64_t staging)
     : state_(std::make_unique<State>(c, std::move(files), std::move(read), staging)) {}
+GameplayAssets::GameplayAssets(GameplayContent &c, std::vector<GameplayAssetFile> files,
+                               Reader read, std::uint64_t staging,
+                               std::vector<GameplayAssetMetadata> index)
+    : GameplayAssets(c, std::move(files), std::move(read), staging) {
+  state_->Index(std::move(index));
+}
 GameplayAssets::~GameplayAssets() = default;
 void GameplayAssets::Tick() { state_->Tick(); }
 void GameplayAssets::Shutdown() {

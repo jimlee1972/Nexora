@@ -2,6 +2,7 @@
 #include "Nexora/Runtime/GameplayAudio.h"
 #include "Nexora/Runtime/GameplayStorage.h"
 #include "Nexora/TwoD/Assets.h"
+#include "Nexora/TwoD/GameplayAssets.h"
 #include "Nexora/TwoD/GameplayContent.h"
 #include "Nexora/TwoD/GameplayUi.h"
 #include <algorithm>
@@ -27,6 +28,7 @@ struct ProjectAsset final {
   std::string kind, path;
   std::uint64_t id{};
   bool deferred{}, optionalVoice{};
+  twod::GameplayAssetMetadata metadata{};
 };
 struct ProjectScene final {
   std::string path, file;
@@ -41,6 +43,7 @@ struct GameProject final {
   twod::GameplayContent::Limits content_limits{};
   runtime::GameplayAudio::Limits audio_limits{};
   uint64_t staging_bytes{64 * 1024 * 1024};
+  uint64_t uploadBytes{}, cacheBytes{};
   uint32_t pool_instances{1024};
   uint32_t width{640}, height{480};
   bool borderless{}, resizable{true};
@@ -86,7 +89,14 @@ struct GameProject final {
       std::istringstream row(line);
       std::string key, value, trailing;
       row >> key;
-      if (key == "scene_asset") {
+      if (key == "streaming") {
+        RequireProject(result.assets.empty() && fields.insert(key).second &&
+                           bool(row >> result.uploadBytes >> result.cacheBytes) &&
+                           !(row >> trailing) && result.uploadBytes >= 4 &&
+                           result.uploadBytes <= result.cacheBytes &&
+                           result.cacheBytes <= (1ULL << 30),
+                       "invalid streaming budgets");
+      } else if (key == "scene_asset") {
         ProjectScene scene;
         RequireProject(bool(row >> scene.id.high >> scene.id.low >> std::quoted(scene.path) >>
                             std::quoted(scene.file)) &&
@@ -164,8 +174,20 @@ struct GameProject final {
                              ids.emplace(key, asset.id).second,
                          "invalid or duplicate project service asset ID");
         }
-        RequireProject(bool(row >> std::quoted(asset.path)) && !(row >> trailing) &&
-                           paths.insert(asset.path).second && result.assets.size() < 4096,
+        RequireProject(bool(row >> std::quoted(asset.path)), "missing asset path");
+        if (result.uploadBytes && asset.deferred && asset.kind != "blob") {
+          auto &meta = asset.metadata;
+          std::uint32_t count{};
+          RequireProject(bool(row >> meta.id.high >> meta.id.low >> count) &&
+                             meta.id != twod::AssetId{} && count <= 4096,
+                         "invalid streaming index");
+          meta.dependencies.resize(count);
+          for (auto &edge : meta.dependencies)
+            RequireProject(bool(row >> edge.high >> edge.low) && edge != twod::AssetId{},
+                           "invalid streaming edge");
+        }
+        RequireProject(!(row >> trailing) && paths.insert(asset.path).second &&
+                           result.assets.size() < 4096,
                        "invalid or duplicate project asset");
         result.File(asset.path, asset.optionalVoice);
         result.assets.push_back(std::move(asset));

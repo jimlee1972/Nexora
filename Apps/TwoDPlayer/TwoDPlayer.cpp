@@ -20,6 +20,7 @@
 #include "Nexora/TwoD/SceneSession.h"
 #include "Project.h"
 #include "SaveLease.h"
+#include "TextureStreaming.h"
 #include "TwoDValidation.h"
 #include "UiInputGate.h"
 #include <algorithm>
@@ -566,9 +567,12 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
       }
     unsigned missingVoices{};
     std::vector<twod::GameplayAssetFile> catalog;
+    std::vector<twod::GameplayAssetMetadata> streamIndex;
     if (project)
       for (const auto &asset : project->assets)
         if (asset.deferred) {
+          if (project->uploadBytes)
+            streamIndex.push_back(asset.metadata);
           const auto path = project->File(asset.path, asset.optionalVoice);
           if (asset.optionalVoice && !std::filesystem::exists(path)) {
             std::cerr << "Missing optional voice at catalog index " << catalog.size()
@@ -600,7 +604,7 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
                 "deferred bounded local read");
           return std::move(result.bytes);
         },
-        project ? project->staging_bytes : 64ULL * 1024 * 1024);
+        project ? project->staging_bytes : 64ULL * 1024 * 1024, std::move(streamIndex));
     services.assets.struct_size = sizeof(services.assets);
     services.assets.abi_version = 1;
     Check(assets.GetApi(&services.assets) == 0, "asset service negotiation");
@@ -813,6 +817,8 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
       return content.ResolveSprite(id);
     };
     std::array<bool, static_cast<std::size_t>(Nexora::Window::Key::F12) + 1> keys{};
+    nexora::player::TextureStreaming streaming;
+    std::uint64_t atlasUploadBytes{}, peakAtlasBytes{}, streamFrames{}, atlasEvictions{};
     unsigned rendered{}, movementFrames{}, uiFrames{}, assetReloads{};
     std::uint64_t submittedAudioFrames{};
     unsigned uiSaves{}, uiOpens{};
@@ -841,6 +847,7 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
         Check(surface.surface->ReleaseSpriteTextures(retiredContent) ==
                   Nexora::Presentation::SurfaceStatus::Ready,
               "content texture retirement");
+      streaming.Forget(retiredContent);
       const auto retiredUi = ui.CollectRetiredTextures();
       if (native && !retiredUi.empty())
         Check(surface.surface->ReleaseSpriteTextures(retiredUi) ==
@@ -1215,7 +1222,18 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
         const auto background =
             viewport.width != width || viewport.height != height ? 0xFF000000 : 0xFF29140A;
         auto drawStatus = Nexora::Presentation::SurfaceStatus::Unsupported;
-        if (effectsState->enabled) {
+        nexora::player::TextureStreaming::Plan streamPlan;
+        if (project && project->uploadBytes)
+          streamPlan =
+              streaming.Prepare(extracted->Uploads(), project->uploadBytes, project->cacheBytes);
+        if (!streamPlan.ready) {
+          // Keep the overlay interactive while native copy commands fill the immutable cache.
+          // Do not expose partially uploaded masks, animation frames or lighting passes.
+          Nexora::Presentation::UiDrawData warmup{};
+          warmup.textureUploads = streamPlan.uploads;
+          drawStatus = surface.surface->DrawSprites(warmup, overlay.DrawData(), false, background);
+          visible = 0;
+        } else if (effectsState->enabled) {
           const auto lighting = twod::PrepareLighting(*effectsState, camera, uint32_t(viewport.x),
                                                       uint32_t(viewport.y));
           Check(bool(lighting), "frozen lighting preparation");
@@ -1231,6 +1249,7 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
         const auto beforePresent = std::chrono::steady_clock::now();
         auto presented = Nexora::Presentation::SurfaceStatus::Ready;
         if (captureTick && !captured && simulationTick == captureTick) {
+          Check(streamPlan.ready, "capture tick still loading Atlas textures");
           const auto pixels = surface.surface->PresentRgba8();
           Check(!pixels.empty() && pixels.size() == std::size_t(width) * height * 4,
                 "DX12 frame capture failed");
@@ -1248,8 +1267,21 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
                   presented == Nexora::Presentation::SurfaceStatus::ZeroExtent ||
                   presented == Nexora::Presentation::SurfaceStatus::Occluded,
               "native present");
-        if (presented == Nexora::Presentation::SurfaceStatus::Ready)
+        // Native caches take ownership at recording even if presentation is occluded.
+        streaming.Recorded(streamPlan);
+        peakAtlasBytes = std::max(peakAtlasBytes, streaming.ResidentBytes());
+        atlasUploadBytes += streamPlan.bytes;
+        if (presented == Nexora::Presentation::SurfaceStatus::Ready) {
+          streamFrames += streamPlan.ready ? 0U : 1U;
           ++rendered;
+        }
+        if (!streamPlan.evict.empty()) {
+          Check(surface.surface->ReleaseSpriteTextures(streamPlan.evict) ==
+                    Nexora::Presentation::SurfaceStatus::Ready,
+                "streaming LRU retirement");
+          streaming.Forget(streamPlan.evict);
+          atlasEvictions += streamPlan.evict.size();
+        }
         if (!traceFile.empty() && presented == Nexora::Presentation::SurfaceStatus::Ready) {
           const auto finished = std::chrono::steady_clock::now();
           NexoraAssetUsageV1 usage{};
@@ -1365,6 +1397,10 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
         ",\"viewport_y\":" + std::to_string(display.State().viewport_pixels.y) +
         ",\"viewport_width\":" + std::to_string(display.State().viewport_pixels.width) +
         ",\"viewport_height\":" + std::to_string(display.State().viewport_pixels.height) +
+        ",\"stream_upload_bytes\":" + std::to_string(atlasUploadBytes) +
+        ",\"stream_peak_bytes\":" + std::to_string(peakAtlasBytes) +
+        ",\"stream_warmup_frames\":" + std::to_string(streamFrames) +
+        ",\"stream_evictions\":" + std::to_string(atlasEvictions) +
         ",\"native_ui_draws\":" + std::to_string(gpu.nativeUiDrawCalls) +
         ",\"effects_completed_frame\":" + std::to_string(gpu.twoDEffects.completedFrame) +
         ",\"effects_revision\":" + std::to_string(gpu.twoDEffects.effectsRevision) +

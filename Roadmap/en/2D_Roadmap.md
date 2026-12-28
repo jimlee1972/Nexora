@@ -1,5 +1,13 @@
 # Nexora 2D Engine Roadmap
 
+### Indexed streaming pending native acceptance
+
+Optional [Player streaming](../../Apps/TwoDPlayer/README.md#indexed-streaming) adds automatic
+Clip and Sprite dependencies, a per-frame Atlas byte limit, surface LRU eviction, upload metrics
+and Metal blits alongside existing DX12 and Vulkan command copies. C and Zig tables are unchanged.
+Only static checks ran. Native gameplay assets, project manifest, Sprite catalog export, GPU
+pixels, RAM/VRAM, transitions, recovery and frame pacing remain pending. M6/M7 status is unchanged.
+
 ### Concurrent deferred streaming pending native validation
 
 [GameplayAssets](../../Engine/TwoD/GameplayAssets.md) now overlaps two reads and decodes within

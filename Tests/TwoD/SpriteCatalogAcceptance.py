@@ -57,6 +57,31 @@ def main():
         assert (copied/'assets/0000.nxcook').read_bytes() == (source/'source.nxcook').read_bytes()
         config['assets'][0]['path'] = 'source.nx2sprite'
         descriptor.write_text(json.dumps(config), encoding='utf-8')
+        # The opt-in package must freeze the correct IDs without touching the legacy package.
+        indexed = root/'indexed'
+        config['streaming'] = dict(upload_bytes=256, cache_bytes=512)
+        descriptor.write_text(json.dumps(config), encoding='utf-8')
+        exporter.export(descriptor, args.app, indexed, compiler=args.compiler, allow_development=True)
+        catalog = (indexed/'game.nx2game').read_text(encoding='utf-8').splitlines()
+        assert 'streaming 256 512' in catalog
+        assert 'deferred_sprite "assets/0002.nxcook" 201 2 1 200 2' in catalog
+        assert 'deferred_atlas "assets/0003.nxcook" 200 2 0' in catalog
+        indexed_env = os.environ.copy()
+        indexed_env['LD_LIBRARY_PATH'] = str(indexed)+os.pathsep+indexed_env.get('LD_LIBRARY_PATH', '')
+        subprocess.run([str(indexed/args.app.name), '--run-2d-project', str(indexed/'game.nx2game'),
+                        '--validate-project'], cwd=root, env=indexed_env, check=True, timeout=30)
+        config['streaming']['upload_bytes'] = 255
+        descriptor.write_text(json.dumps(config), encoding='utf-8')
+        try:
+            exporter.export(descriptor, args.app, root/'undersized', compiler=args.compiler,
+                            allow_development=True)
+        except ValueError as error:
+            assert 'upload_bytes' in str(error)
+        else:
+            raise AssertionError('oversized streaming page admitted')
+        assert not (root/'undersized').exists()
+        del config['streaming']
+        descriptor.write_text(json.dumps(config), encoding='utf-8')
         # A bad canonical source must fail cooking without publishing or replacing a package.
         (source/'source.nx2sprite').write_bytes(b'bad source')
         for output in (root/'rejected', package):

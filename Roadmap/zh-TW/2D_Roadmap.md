@@ -1,5 +1,13 @@
 # Nexora 2D 引擎 Roadmap
 
+### 索引串流待原生驗收
+
+選配 [Player 串流](../../Apps/TwoDPlayer/README.md#indexed-streaming) 新增動畫與 Sprite 自動相依載入、
+每幀圖集上傳位元組上限、依最近使用時間淘汰貼圖、上傳統計及 Metal 非同步複製。
+DX12／Vulkan 沿用既有命令複製，C 與 Zig 介面表不變。僅做靜態檢查。
+資源、專案描述、Sprite 目錄匯出、GPU 畫面、記憶體與顯示記憶體、轉場、復原與幀時間仍待原生驗收。
+M6／M7 狀態不變。
+
 ### 延後載入並行化待原生驗收
 
 [GameplayAssets](../../Engine/TwoD/GameplayAssets.md) 在既有暫存額度內支援兩路並行讀取與解碼。

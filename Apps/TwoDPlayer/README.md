@@ -220,7 +220,7 @@ all at once. Cooked identity/hash/dependency and contained-path checks remain in
 The exported schema-1 descriptor appends `capacity A B C D E` and uses `deferred_atlas`,
 `deferred_clip`, `deferred_sprite` and `deferred_blob` lines. A configured `tile_atlas` may be initially unavailable
 when a deferred Atlas is present; Zig must load the matching UUID before painting/rendering its
-cells. No implicit map/dependency load occurs. Old Players reject these new optional directives
+cells. Legacy packages require explicit dependency requests. Old Players reject these new optional directives
 explicitly; export and run with matching versions.
 
 Sprite source entries use `{"kind": "sprite", "path": "Content/Hero.nx2sprite"}`;
@@ -230,7 +230,7 @@ and exactly one matching Atlas dependency, then the registry checks region/trim 
 Preloads admit all explicit Atlas entries, then Sprite sources, then Clips regardless of descriptor
 order. A preloaded source therefore needs an explicit preloaded Atlas entry; a deferred Atlas
 cannot satisfy startup admission. Deferred sources appear as catalog kind 4 in descriptor order;
-request the Atlas and source in the same gameplay update or load the Atlas earlier.
+without indexing, request the Atlas with its source or load it earlier.
 Two background reads may overlap. Each frame publishes at most one deferred result and collects
 up to eight retired content textures. UI textures have a separate lifecycle. Kind 3 remains opaque bytes. These directives
 admit immutable source metadata for the optional source-bearing gameplay descriptors described
@@ -239,6 +239,36 @@ below; main Editor authoring remains separate work. See [catalog validation evid
 The [asset contract](../../Engine/TwoD/GameplayAssets.md) defines request transfer, cancellation,
 clip-before-atlas removal, logical RAM/texture budgets and mandatory reader shutdown before VFS
 teardown. It does not promise a fixed frame-time streamer or physical RAM/VRAM acceptance.
+
+### Indexed streaming
+
+Add the following optional field to the top level of `game.json` and export with the matching
+Player. This example allows 16 MiB of new world Atlas pixels per frame and a 64 MiB cache.
+
+```json
+{
+  "streaming": { "upload_bytes": 16777216, "cache_bytes": 67108864 }
+}
+```
+
+Set both integer byte limits with `4 <= upload_bytes <= cache_bytes <= 1073741824`. Packages
+without this field keep explicit dependency loading and existing upload behavior. Indexed
+packages let a game request just the Clip or Sprite source. List all prerequisite files in
+the descriptor. Each Atlas page must fit one upload. The full extracted set must fit the cache.
+Oversized sets fail explicitly. Split large pages before export or increase the budgets.
+
+The Player keeps at most 256 immutable world Atlas generations per surface and charges tightly
+packed RGBA bytes. The budget excludes UI, masks stored in separate UI resources, CPU content,
+alignment, staging and driver allocations. Each frame protects its extracted Atlases, selects
+missing pages within the upload allowance and evicts up to eight least recently used unprotected
+generations when space is needed. Eviction runs after presentation, before reusing capacity.
+A later draw can reload an evicted generation from CPU content. Texture release can wait for GPU
+completion. While warming up, only the background and UI are drawn. Gameplay continues. An exact
+capture tick during warmup fails explicitly. Use a loading overlay during large transitions.
+
+The final report includes cumulative admitted `stream_upload_bytes`, peak logical
+`stream_peak_bytes`, presented `stream_warmup_frames` and `stream_evictions`. Measure physical
+VRAM and frame latency separately. Native acceptance of this feature is pending.
 
 ## Offline voice and decoded PCM capacity
 
