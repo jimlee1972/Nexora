@@ -533,8 +533,9 @@ Shader／SDK 基線與 Stable C ABI 不變。詳見
 
 ✅ Pool-local Worker 身分可讓位於自身錄製 Pool 的 Graph Coordinator 選擇序列 Fallback，
 即使全部 Worker 同時協調 Graph，也不會因耗盡執行緒而互等。其他 Pool 的 Coordinator
-仍可使用有界平行錄製。Start／Stop 與物件生命週期仍須外部序列化；一般 Wait 並未新增
-Work Stealing 或循環等待復原。
+仍可使用有界平行錄製。Start／Stop 與物件生命週期仍須外部序列化。
+
+後續 Core 的工作竊取與協作等待改動保留上述錄製策略。排程器改動仍待原生驗收。
 
 選用的 Cancellation Token 可在預先取消時，於 RHI 分配／Callback 前停止，或在錄製後、
 未提交 Cohort 送入 GPU 前停止。每個已啟動 Job 都須結束；Callback／排程錯誤優先於觀察到

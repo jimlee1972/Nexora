@@ -1,131 +1,241 @@
 #include "Nexora/Core/JobSystem.h"
 #include "Nexora/Core/Diagnostics.h"
+#include "Nexora/Core/Platform.h"
 
 #include <algorithm>
+#include <array>
+#include <atomic>
 #include <chrono>
 #include <condition_variable>
-#include <deque>
 #include <exception>
+#include <list>
 #include <mutex>
 #include <stdexcept>
 #include <string>
 #include <thread>
+#include <unordered_set>
+#include <utility>
 #include <vector>
-
-#include "Nexora/Core/Platform.h"
 
 namespace nexora::core {
 namespace {
-thread_local const void *current_worker_owner{};
-struct WorkerOwnerScope final {
-  explicit WorkerOwnerScope(const void *owner) : previous(current_worker_owner) {
-    current_worker_owner = owner;
-  }
-  ~WorkerOwnerScope() { current_worker_owner = previous; }
-  const void *previous;
-};
+bool Terminal(JobStatus status) noexcept {
+  return status == JobStatus::Completed || status == JobStatus::Cancelled ||
+         status == JobStatus::Failed;
+}
+// A wait can cross pools. Serialize adding dynamic edges with cycle detection, never with
+// user code, queue operations, or a blocking wait.
+std::mutex wait_graph;
 } // namespace
 
 struct JobHandle::State final {
-  mutable std::mutex mutex;
+  std::mutex mutex;
   std::condition_variable completed;
-  JobStatus status{JobStatus::Queued};
+  std::atomic<JobStatus> status{JobStatus::Queued};
   std::exception_ptr failure;
+  std::vector<JobHandle> dependencies;
+  std::shared_ptr<State> waiting; // guarded by wait_graph
 };
 
 bool JobHandle::IsValid() const noexcept { return state_ != nullptr; }
 JobStatus JobHandle::Status() const noexcept {
-  if (!state_)
-    return JobStatus::Failed;
-  std::lock_guard lock{state_->mutex};
-  return state_->status;
+  return state_ ? state_->status.load(std::memory_order_acquire) : JobStatus::Failed;
 }
 
 struct JobSystem::Implementation final {
+  using State = JobHandle::State;
+  using Closure = std::unordered_set<std::shared_ptr<State>>;
   struct Work final {
     JobDescriptor descriptor;
-    std::vector<JobHandle> dependencies;
-    std::shared_ptr<JobHandle::State> state;
+    std::shared_ptr<State> state;
   };
+  static constexpr std::size_t priorities = static_cast<std::size_t>(JobPriority::High) + 1;
+  struct Lane final {
+    std::mutex mutex;
+    std::array<std::list<Work>, priorities> queues;
+    std::array<std::atomic_bool, priorities> populated{};
+  };
+  struct WorkerContext final {
+    Implementation *pool;
+    std::size_t index;
+    State *active{};
+  };
+  static inline thread_local WorkerContext *current{};
 
   explicit Implementation(std::size_t count)
       : requested_workers(count == 0 ? platform::HardwareConcurrency() : count) {}
 
-  void Complete(const std::shared_ptr<JobHandle::State> &state, JobStatus status,
-                std::exception_ptr failure = {}) {
-    {
-      std::lock_guard lock{state->mutex};
-      state->status = status;
-      state->failure = std::move(failure);
+  std::size_t requested_workers;
+  std::unique_ptr<Lane[]> lanes;
+  std::array<std::atomic_size_t, priorities> queued{};
+  std::vector<std::thread> workers;
+  std::atomic_size_t worker_count{};
+  std::mutex mutex;
+  std::condition_variable available;
+  std::size_t next_lane{};
+  std::atomic_size_t revision{};
+  bool running{}, stopping{};
+
+  bool Pending() const {
+    return std::ranges::any_of(queued, [](const auto &n) { return n.load() != 0; });
+  }
+
+  // Only the worker removing a job may clear its dependencies, after dropping the lane lock.
+  static bool Ready(const Work &work) {
+    return std::ranges::all_of(work.state->dependencies,
+                               [](const JobHandle &h) { return Terminal(h.Status()); });
+  }
+
+  bool Take(Work &out, const Closure *needed = nullptr) {
+    const auto home = current->index;
+    for (auto priority = priorities; priority-- > 0;) {
+      if (!queued[priority].load())
+        continue;
+      for (std::size_t offset = 0; offset < requested_workers; ++offset) {
+        auto &lane = lanes[(home + offset) % requested_workers];
+        if (!lane.populated[priority].load())
+          continue;
+        std::lock_guard lock{lane.mutex};
+        auto &queue = lane.queues[priority];
+        const auto eligible = [needed](const Work &item) {
+          return (!needed || needed->contains(item.state)) && Ready(item);
+        };
+        // Local children are pushed to the front. Thieves take from the opposite end.
+        auto it = offset == 0 ? std::find_if(queue.begin(), queue.end(), eligible)
+                              : std::find_if(queue.rbegin(), queue.rend(), eligible).base();
+        if (offset != 0) {
+          if (it == queue.begin())
+            continue;
+          --it;
+        } else if (it == queue.end())
+          continue;
+        out = std::move(*it);
+        queue.erase(it);
+        if (queue.empty())
+          lane.populated[priority].store(false);
+        --queued[priority];
+        return true;
+      }
     }
-    state->completed.notify_all();
-    available.notify_all();
+    return false;
+  }
+
+  void Complete(State &state, JobStatus status, std::exception_ptr failure = {}) {
+    {
+      std::lock_guard lock{state.mutex};
+      state.failure = std::move(failure);
+      state.status.store(status, std::memory_order_release);
+    }
+    state.completed.notify_all();
+    {
+      std::lock_guard lock{mutex};
+      ++revision;
+    }
+    if (Pending())
+      available.notify_all();
+  }
+
+  void Run(Work work) {
+    auto &state = *work.state;
+    const bool cancelled = work.descriptor.cancellation.IsCancellationRequested();
+    {
+      std::vector<JobHandle> released;
+      std::lock_guard lock{state.mutex};
+      released.swap(state.dependencies);
+      if (!cancelled)
+        state.status.store(JobStatus::Running, std::memory_order_release);
+    }
+    if (cancelled) {
+      Complete(state, JobStatus::Cancelled);
+      return;
+    }
+    auto *previous = std::exchange(current->active, &state);
+    DiagnosticScope diagnostic_scope("JobSystem.job");
+    try {
+      work.descriptor.function(work.descriptor.cancellation);
+      Complete(state, work.descriptor.cancellation.IsCancellationRequested()
+                          ? JobStatus::Cancelled
+                          : JobStatus::Completed);
+    } catch (const std::exception &error) {
+      WriteDiagnostic(LogLevel::Error, "JobSystem.job", error.what());
+      Complete(state, JobStatus::Failed, std::current_exception());
+    } catch (...) {
+      WriteDiagnostic(LogLevel::Error, "JobSystem.job", "non-standard job exception");
+      Complete(state, JobStatus::Failed, std::current_exception());
+    }
+    current->active = previous;
   }
 
   void Worker(std::size_t index) {
-    const WorkerOwnerScope owner{this};
+    WorkerContext context{this, index};
+    current = &context;
     platform::SetCurrentThreadName("Nexora.Worker" + std::to_string(index));
     while (true) {
+      const auto observed = revision.load();
       Work work;
-      {
-        std::unique_lock lock{mutex};
-        available.wait(lock, [this] { return stopping || !queue.empty(); });
-        if (stopping && queue.empty())
-          return;
-        const auto is_ready = [](const Work &candidate) {
-          return std::ranges::all_of(candidate.dependencies, [](const JobHandle &dependency) {
-            std::lock_guard dependency_lock{dependency.state_->mutex};
-            const auto status = dependency.state_->status;
-            return status == JobStatus::Completed || status == JobStatus::Cancelled ||
-                   status == JobStatus::Failed;
-          });
-        };
-        auto selected = queue.end();
-        for (auto candidate = queue.begin(); candidate != queue.end(); ++candidate) {
-          if (is_ready(*candidate) &&
-              (selected == queue.end() ||
-               selected->descriptor.priority < candidate->descriptor.priority)) {
-            selected = candidate;
-          }
-        }
-        if (selected == queue.end()) {
-          available.wait_for(lock, std::chrono::milliseconds{1});
-          continue;
-        }
-        work = std::move(*selected);
-        queue.erase(selected);
-      }
-      if (work.descriptor.cancellation.IsCancellationRequested()) {
-        Complete(work.state, JobStatus::Cancelled);
+      if (Take(work)) {
+        Run(std::move(work));
         continue;
       }
-      {
-        std::lock_guard lock{work.state->mutex};
-        work.state->status = JobStatus::Running;
+      // A foreign prerequisite can finish without signalling this pool.
+      std::unique_lock lock{mutex};
+      if (!Pending()) {
+        available.wait(lock, [this] { return stopping || Pending(); });
+        if (stopping && !Pending())
+          break;
+        continue;
       }
-      DiagnosticScope diagnostic_scope("JobSystem.job");
-      try {
-        work.descriptor.function(work.descriptor.cancellation);
-        Complete(work.state, work.descriptor.cancellation.IsCancellationRequested()
-                                 ? JobStatus::Cancelled
-                                 : JobStatus::Completed);
-      } catch (const std::exception &error) {
-        WriteDiagnostic(LogLevel::Error, "JobSystem.job", error.what());
-        Complete(work.state, JobStatus::Failed, std::current_exception());
-      } catch (...) {
-        WriteDiagnostic(LogLevel::Error, "JobSystem.job", "non-standard job exception");
-        Complete(work.state, JobStatus::Failed, std::current_exception());
-      }
+      available.wait_for(lock, std::chrono::milliseconds{1},
+                         [this, observed] { return revision != observed || !Pending(); });
     }
+    current = nullptr;
   }
 
-  std::size_t requested_workers;
-  std::mutex mutex;
-  std::condition_variable available;
-  std::deque<Work> queue;
-  std::vector<std::thread> workers;
-  bool running{false};
-  bool stopping{false};
+  // Traverse only dependency and Wait edges. Running unrelated work here could re-enter
+  // a lock held by the caller or invert the very dependency we are trying to resolve.
+  static Closure Needed(const std::shared_ptr<State> &target, State &caller) {
+    Closure needed;
+    std::vector<std::shared_ptr<State>> stack{target};
+    std::lock_guard graph_lock{wait_graph};
+    while (!stack.empty()) {
+      auto node = std::move(stack.back());
+      stack.pop_back();
+      if (node.get() == &caller)
+        throw std::logic_error("cyclic job wait");
+      if (Terminal(node->status.load()) || !needed.insert(node).second)
+        continue;
+      if (node->waiting)
+        stack.push_back(node->waiting);
+      std::lock_guard lock{node->mutex};
+      for (const auto &dep : node->dependencies)
+        stack.push_back(dep.state_);
+    }
+    caller.waiting = target;
+    return needed;
+  }
+
+  static void Help(const std::shared_ptr<State> &target) {
+    auto &caller = *current->active;
+    struct ClearEdge final {
+      State &state;
+      ~ClearEdge() {
+        std::lock_guard lock{wait_graph};
+        state.waiting.reset();
+      }
+    } clear{caller};
+    while (!Terminal(target->status.load())) {
+      const auto needed = Needed(target, caller);
+      Work work;
+      if (current->pool->Take(work, &needed)) {
+        current->pool->Run(std::move(work));
+        continue;
+      }
+      // Refresh transitive edges if another running callback begins a nested Wait.
+      std::unique_lock lock{target->mutex};
+      target->completed.wait_for(lock, std::chrono::milliseconds{1},
+                                 [&] { return Terminal(target->status.load()); });
+    }
+  }
 };
 
 JobSystem::JobSystem(std::size_t worker_count)
@@ -134,24 +244,36 @@ JobSystem::~JobSystem() { Stop(); }
 
 void JobSystem::Start() {
   auto *const implementation = implementation_.get();
-  std::lock_guard lock{implementation->mutex};
+  std::unique_lock lock{implementation->mutex};
   if (implementation->running)
     return;
-  implementation->stopping = false;
+  implementation->lanes =
+      std::make_unique<Implementation::Lane[]>(implementation->requested_workers);
+  implementation->next_lane = 0;
   implementation->running = true;
-  for (std::size_t index = 0; index < implementation->requested_workers; ++index) {
-    // Capture the stable implementation allocation directly. Capturing JobSystem's `this` made
-    // worker teardown depend on the wrapper object's lifetime even though Stop joins the workers.
-    implementation->workers.emplace_back(
-        [implementation, index] { implementation->Worker(index); });
+  try {
+    for (std::size_t index = 0; index < implementation->requested_workers; ++index)
+      implementation->workers.emplace_back(
+          [implementation, index] { implementation->Worker(index); });
+    implementation->worker_count.store(implementation->workers.size());
+  } catch (...) {
+    lock.unlock();
+    Stop();
+    throw;
   }
 }
 
 void JobSystem::Stop() {
+  if (IsWorkerThread())
+    throw std::logic_error("cannot join own worker pool");
   {
-    std::lock_guard lock{implementation_->mutex};
+    std::unique_lock lock{implementation_->mutex};
     if (!implementation_->running)
       return;
+    if (implementation_->stopping) {
+      implementation_->available.wait(lock, [this] { return !implementation_->stopping; });
+      return;
+    }
     implementation_->stopping = true;
   }
   implementation_->available.notify_all();
@@ -160,53 +282,64 @@ void JobSystem::Stop() {
       worker.join();
   {
     std::lock_guard lock{implementation_->mutex};
-    // Release both the thread closures and the deque's retained empty block at the lifecycle
-    // boundary. Keeping their capacity until the wrapper destructor made stopped schedulers retain
-    // the allocations that ASan first exposed through renderer.contracts.
     std::vector<std::thread>{}.swap(implementation_->workers);
-    std::deque<Implementation::Work>{}.swap(implementation_->queue);
+    implementation_->lanes.reset();
+    implementation_->worker_count.store(0);
     implementation_->running = false;
     implementation_->stopping = false;
   }
+  implementation_->available.notify_all();
 }
 
 JobHandle JobSystem::Submit(JobDescriptor descriptor, std::span<const JobHandle> dependencies) {
-  if (!descriptor.function)
-    throw std::invalid_argument("job function is required");
-  for (const auto &dependency : dependencies) {
+  const auto priority = static_cast<std::size_t>(descriptor.priority);
+  if (!descriptor.function || priority >= Implementation::priorities)
+    throw std::invalid_argument("invalid job descriptor");
+  for (const auto &dependency : dependencies)
     if (!dependency.IsValid())
       throw std::invalid_argument("job dependency is invalid");
-  }
   auto state = std::make_shared<JobHandle::State>();
+  state->dependencies.assign(dependencies.begin(), dependencies.end());
+  Implementation::Work work{std::move(descriptor), state};
   {
-    std::lock_guard lock{implementation_->mutex};
-    if (!implementation_->running || implementation_->stopping) {
+    auto &pool = *implementation_;
+    std::lock_guard lock{pool.mutex};
+    if (!pool.running || pool.stopping)
       throw std::logic_error("job system is not running");
-    }
-    implementation_->queue.push_back(
-        {std::move(descriptor), {dependencies.begin(), dependencies.end()}, state});
+    const bool local = IsWorkerThread();
+    const auto index =
+        local ? Implementation::current->index : pool.next_lane++ % pool.requested_workers;
+    auto &lane = pool.lanes[index];
+    std::lock_guard lane_lock{lane.mutex};
+    auto &queue = lane.queues[priority];
+    if (local)
+      queue.push_front(std::move(work));
+    else
+      queue.push_back(std::move(work));
+    lane.populated[priority].store(true);
+    ++pool.queued[priority];
+    ++pool.revision;
   }
   implementation_->available.notify_one();
   return JobHandle{std::move(state)};
 }
 
 void JobSystem::Wait(const JobHandle &handle) {
-  if (!handle.state_)
+  auto target = handle.state_;
+  if (!target)
     throw std::invalid_argument("job handle is invalid");
-  std::unique_lock lock{handle.state_->mutex};
-  handle.state_->completed.wait(lock, [&handle] {
-    const auto status = handle.state_->status;
-    return status == JobStatus::Completed || status == JobStatus::Cancelled ||
-           status == JobStatus::Failed;
-  });
-  if (handle.state_->failure)
-    std::rethrow_exception(handle.state_->failure);
+  if (Implementation::current && Implementation::current->active)
+    Implementation::Help(target);
+  std::unique_lock lock{target->mutex};
+  target->completed.wait(lock, [&] { return Terminal(target->status.load()); });
+  if (target->failure)
+    std::rethrow_exception(target->failure);
 }
 
-std::size_t JobSystem::WorkerCount() const noexcept { return implementation_->workers.size(); }
+std::size_t JobSystem::WorkerCount() const noexcept { return implementation_->worker_count.load(); }
 
 bool JobSystem::IsWorkerThread() const noexcept {
-  return current_worker_owner == implementation_.get();
+  return Implementation::current && Implementation::current->pool == implementation_.get();
 }
 
 } // namespace nexora::core

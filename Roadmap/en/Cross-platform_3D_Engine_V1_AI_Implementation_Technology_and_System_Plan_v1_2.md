@@ -1288,6 +1288,8 @@ busy-spin wait on the Gameplay thread
 
 # V1 TaskGraph / SystemGraph
 
+Core implements per-worker work stealing, cooperative waits with cycle detection and cached TaskGraph edges. Runtime caches SystemScheduler order and keeps World callbacks synchronous. Static checks only. Native acceptance is pending for `core.runtime` and `runtime.v1_m4_vertical_slice`.
+
 Recurring World System:
 
 ```text

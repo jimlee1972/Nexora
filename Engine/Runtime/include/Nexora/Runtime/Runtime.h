@@ -239,6 +239,8 @@ class NEXORA_RUNTIME_API SystemScheduler final {
 public:
   using System = std::function<void(World &, WorldCommandBuffer &)>;
   bool Add(std::string name, std::vector<std::string> after, System system);
+  // Optional owner-thread preflight. Execute reuses this topology until Add succeeds.
+  [[nodiscard]] bool Compile() const;
   [[nodiscard]] bool Execute(World &world) const;
 
 private:
@@ -248,6 +250,8 @@ private:
     System system;
   };
   std::vector<Entry> systems_;
+  mutable std::optional<std::vector<std::size_t>> order_;
+  mutable bool executing_{};
 };
 
 struct SceneFrameResult final {

@@ -25957,6 +25957,8 @@ TaskGraph 不取代 RenderGraph；GPU hazard/order 仍由 RenderGraph 管理。
 
 Recurring SystemGraph 可 compile/cache dependency topology，每 frame 只換 data / chunk jobs，避免持續重建大量 metadata。
 
+Core 已實作各 Worker 間的工作竊取、協作等待、循環偵測與 TaskGraph 相依邊快取。Runtime 快取 SystemScheduler 執行順序，World 回呼維持同步。僅做靜態檢查，`core.runtime` 與 `runtime.v1_m4_vertical_slice` 原生驗收待辦。
+
 Cancellation cooperative；取消不代表可任意殺 thread。
 
 Frame task metadata 使用 Frame Arena，barrier 後不得逃逸。

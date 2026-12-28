@@ -7,11 +7,14 @@
 
 #include <array>
 #include <atomic>
+#include <barrier>
 #include <chrono>
 #include <cstddef>
 #include <filesystem>
 #include <fstream>
+#include <future>
 #include <iostream>
+#include <latch>
 #include <memory>
 #include <stdexcept>
 #include <string>
@@ -31,11 +34,180 @@ struct TestHandleTag;
 struct TestEvent final {
   int value;
 };
+void TestWorkerScheduling() {
+  using namespace nexora::core;
+  JobSystem serial{1};
+  serial.Start();
+  std::atomic_int steps{};
+  std::latch published{1};
+  JobHandle parent;
+  parent = serial.Submit(
+      {[&](const CancellationToken &) {
+         published.wait();
+         bool rejected = false;
+         try {
+           serial.Wait(parent);
+         } catch (const std::logic_error &) {
+           rejected = true;
+         }
+         Require(rejected, "self wait must fail");
+         const std::array parentDependency{parent};
+         const auto dependent = serial.Submit(
+             {[](const auto &) {}, JobPriority::High, {}, "after parent"}, parentDependency);
+         rejected = false;
+         try {
+           serial.Wait(dependent);
+         } catch (const std::logic_error &) {
+           rejected = true;
+         }
+         Require(rejected, "declared dependency cycle must fail");
+         rejected = false;
+         try {
+           serial.Stop();
+         } catch (const std::logic_error &) {
+           rejected = true;
+         }
+         Require(rejected, "worker Stop must not partially close admission");
+         const auto child =
+             serial.Submit({[&](const auto &) { ++steps; }, JobPriority::Low, {}, "child"});
+         const std::array deps{child};
+         const auto target = serial.Submit({[&](const auto &) {
+                                              Require(steps == 1, "prerequisite ordering");
+                                              ++steps;
+                                            },
+                                            JobPriority::Normal,
+                                            {},
+                                            "target"},
+                                           deps);
+         (void)serial.Submit(
+             {[&](const auto &) { steps += 10; }, JobPriority::High, {}, "unrelated"});
+         serial.Wait(target);
+         Require(steps == 2, "helper ran unrelated work");
+         CancellationSource source;
+         source.Cancel();
+         const auto cancelled = serial.Submit(
+             {[&](const auto &) { ++steps; }, JobPriority::High, source.Token(), "cancel"});
+         serial.Wait(cancelled);
+         Require(cancelled.Status() == JobStatus::Cancelled, "assisted cancellation");
+         const auto failure = serial.Submit({[](const auto &) { throw std::range_error("child"); },
+                                             JobPriority::Normal,
+                                             {},
+                                             "failure"});
+         bool propagated = false;
+         try {
+           serial.Wait(failure);
+         } catch (const std::range_error &) {
+           propagated = true;
+         }
+         Require(propagated && failure.Status() == JobStatus::Failed,
+                 "assisted failure propagation");
+       },
+       JobPriority::Normal,
+       {},
+       "parent"});
+  published.count_down();
+  serial.Wait(parent);
+  serial.Stop();
+  Require(steps == 12, "drain after worker help");
+
+  JobSystem pair{2};
+  pair.Start();
+  // A child submitted by a worker is local. Only the other worker can run it here.
+  std::promise<std::thread::id> stolen;
+  auto witness = stolen.get_future();
+  auto producer = pair.Submit(
+      {[&](const auto &) {
+         (void)pair.Submit({[&](const auto &) { stolen.set_value(std::this_thread::get_id()); },
+                            JobPriority::Normal,
+                            {},
+                            "stolen"});
+         Require(witness.wait_for(std::chrono::seconds(5)) == std::future_status::ready &&
+                     witness.get() != std::this_thread::get_id(),
+                 "idle worker did not steal");
+       },
+       JobPriority::Normal,
+       {},
+       "producer"});
+  pair.Wait(producer);
+
+  std::barrier rendezvous{2};
+  std::array<JobHandle, 2> parents;
+  steps = 0;
+  for (auto &job : parents)
+    job = pair.Submit({[&](const auto &) {
+                         rendezvous.arrive_and_wait();
+                         const auto child = pair.Submit(
+                             {[&](const auto &) { ++steps; }, JobPriority::Normal, {}, "nested"});
+                         rendezvous.arrive_and_wait();
+                         pair.Wait(child);
+                       },
+                       JobPriority::Normal,
+                       {},
+                       "saturated"});
+  for (const auto &job : parents)
+    pair.Wait(job);
+  Require(steps == 2, "all workers waiting on children");
+
+  std::latch linked{1};
+  std::atomic_int cycles{};
+  for (std::size_t i = 0; i < parents.size(); ++i)
+    parents[i] = pair.Submit({[&, i](const auto &) {
+                                linked.wait();
+                                rendezvous.arrive_and_wait();
+                                try {
+                                  pair.Wait(parents[1 - i]);
+                                } catch (const std::logic_error &) {
+                                  ++cycles;
+                                }
+                              },
+                              JobPriority::Normal,
+                              {},
+                              "mutual wait"});
+  linked.count_down();
+  for (const auto &job : parents)
+    pair.Wait(job);
+  Require(cycles == 1, "exactly one closing wait edge must be rejected");
+  pair.Stop();
+
+  // A blocked worker in one pool can advance a foreign target by running its local input.
+  JobSystem foreign{1};
+  serial.Start();
+  foreign.Start();
+  const auto bridge = serial.Submit(
+      {[&](const auto &) {
+         const auto input =
+             serial.Submit({[&](const auto &) {
+                              Require(serial.IsWorkerThread(), "foreign pool ran a local input");
+                              ++steps;
+                            },
+                            JobPriority::Normal,
+                            {},
+                            "local input"});
+         const std::array inputs{input};
+         const auto output = foreign.Submit({[&](const auto &) {
+                                               Require(foreign.IsWorkerThread() && steps == 3,
+                                                       "foreign target ran out of order");
+                                             },
+                                             JobPriority::Normal,
+                                             {},
+                                             "foreign output"},
+                                            inputs);
+         foreign.Wait(output);
+       },
+       JobPriority::Normal,
+       {},
+       "bridge"});
+  serial.Wait(bridge);
+  foreign.Stop();
+  serial.Stop();
+}
+
 } // namespace
 
 int RunTests() {
   using namespace nexora::core;
 
+  TestWorkerScheduling();
   HandlePool<TestHandleTag> pool;
   const auto old_handle = pool.Create();
   Require(pool.Destroy(old_handle), "live handle must be destroyed");
@@ -142,6 +314,24 @@ int RunTests() {
   const auto graph_jobs = graph.Execute(jobs);
   jobs.Wait(graph_jobs.back());
   Require(graph_value.load() == 10, "compiled task graph must preserve resource ordering");
+
+  const auto *edges = graph.Dependencies(reader_index).data();
+  graph.Compile();
+  Require(edges == graph.Dependencies(reader_index).data(), "unchanged topology storage replaced");
+  graph_value = 0;
+  const auto repeated = graph.Execute(jobs);
+  jobs.Wait(repeated.back());
+  Require(graph_value == 10, "cached graph did not submit fresh work");
+  const auto extra = graph.Add({"new writer", {}, {1}, [](const auto &) {}});
+  bool stale = false;
+  try {
+    (void)graph.Execute(jobs);
+  } catch (const std::logic_error &) {
+    stale = true;
+  }
+  Require(stale, "stale graph was executable");
+  graph.Compile();
+  Require(graph.Dependencies(extra).size() == 2, "extended graph lost resource conflicts");
 
   const auto temporary = std::filesystem::temp_directory_path() / "nexora-core-tests";
   std::filesystem::create_directories(temporary);

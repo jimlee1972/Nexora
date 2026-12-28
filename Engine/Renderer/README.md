@@ -352,8 +352,9 @@ and alive and serializes its Start/Stop/destruction against the call; resource/d
 also stays serialized. A missing, stopped or one-worker pool, or a limit of one, selects serial
 fallback. Invalid modes and a zero limit fail before recording. A coordinator on the same
 recording pool now selects serial fallback, preventing worker exhaustion. A worker of a different
-pool can coordinate parallel recording if the pools have no cyclic blocking dependencies. This
-does not make general JobSystem waits reentrant or permit worker-controlled pool shutdown.
+pool can coordinate parallel recording if the pools have no cyclic blocking dependencies. The
+serial fallback remains in effect even with cooperative JobSystem waits. Pool shutdown belongs
+to an external coordinator.
 
 Statistics distinguish successful parallel/serial recording, parallel batch count, serial fallback
 under a parallel request and maximum scheduled batch size. The last is a scheduling bound, not a

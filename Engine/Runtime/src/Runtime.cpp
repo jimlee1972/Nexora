@@ -880,31 +880,71 @@ bool WorldCommandBuffer::Apply(World &world) {
 }
 
 bool SystemScheduler::Add(std::string name, std::vector<std::string> after, System system) {
-  if (name.empty() || !system ||
+  if (executing_ || name.empty() || !system ||
       std::ranges::any_of(systems_, [&name](const auto &entry) { return entry.name == name; }))
     return false;
   systems_.push_back({std::move(name), std::move(after), std::move(system)});
+  order_.reset();
+  return true;
+}
+
+bool SystemScheduler::Compile() const {
+  const auto size = systems_.size();
+  if (order_)
+    return order_->size() == size;
+
+  std::unordered_map<std::string_view, std::size_t> names;
+  names.reserve(size);
+  for (std::size_t i = 0; i < size; ++i)
+    names.emplace(systems_[i].name, i);
+
+  std::vector<std::vector<std::size_t>> successors(size);
+  std::vector<std::size_t> remaining(size), pass(size), order;
+  order.reserve(size);
+  for (std::size_t i = 0; i < size; ++i) {
+    for (const auto &name : systems_[i].after) {
+      const auto found = names.find(name);
+      if (found == names.end()) {
+        order_.emplace();
+        return false;
+      }
+      successors[found->second].push_back(i);
+      ++remaining[i];
+    }
+    if (!remaining[i])
+      order.push_back(i);
+  }
+  // Preserve the old repeated registration-order scan. An edge pointing back to an
+  // earlier entry costs one additional pass, even with several independent chains.
+  for (std::size_t cursor = 0; cursor < order.size(); ++cursor) {
+    const auto predecessor = order[cursor];
+    for (auto next : successors[predecessor]) {
+      pass[next] = std::max(pass[next], pass[predecessor] + (next < predecessor));
+      if (--remaining[next] == 0)
+        order.push_back(next);
+    }
+  }
+  if (order.size() != size) {
+    order_.emplace();
+    return false;
+  }
+  std::sort(order.begin(), order.end(),
+            [&](auto a, auto b) { return pass[a] == pass[b] ? a < b : pass[a] < pass[b]; });
+  order_ = std::move(order);
   return true;
 }
 
 bool SystemScheduler::Execute(World &world) const {
-  std::unordered_set<std::string> completed;
+  if (executing_ || !Compile())
+    return false;
+  struct Reset final {
+    bool &flag;
+    ~Reset() { flag = false; }
+  } reset{executing_};
+  executing_ = true;
   WorldCommandBuffer commands;
-  while (completed.size() != systems_.size()) {
-    bool progressed = false;
-    for (const auto &entry : systems_) {
-      if (completed.contains(entry.name) ||
-          !std::ranges::all_of(entry.after, [&completed](const auto &dependency) {
-            return completed.contains(dependency);
-          }))
-        continue;
-      entry.system(world, commands);
-      completed.insert(entry.name);
-      progressed = true;
-    }
-    if (!progressed)
-      return false;
-  }
+  for (auto index : *order_)
+    systems_[index].system(world, commands);
   return commands.Apply(world);
 }
 

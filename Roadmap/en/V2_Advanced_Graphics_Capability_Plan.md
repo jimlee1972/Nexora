@@ -582,7 +582,10 @@ See the [RHI snapshot contract](../../Engine/RHI/README.md#d3d12-buffer-recordin
 ✅ Pool-local worker identity lets a graph coordinator inside its own recording pool select serial
 fallback, avoiding starvation even when every pool worker coordinates a graph. A different-pool
 coordinator retains bounded parallel admission. Start/Stop and object lifetime remain externally
-serialized; general waits do not gain work stealing or cyclic-wait recovery.
+serialized.
+
+The subsequent Core work stealing and cooperative wait changes leave this recording policy intact.
+Native acceptance of the scheduler changes remains pending.
 
 An optional cancellation token stops before RHI allocations/callbacks on pre-cancelled execution,
 or before submission of an unsubmitted recorded cohort. Every started job joins; callback/scheduler

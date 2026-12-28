@@ -403,7 +403,11 @@ Scenes enter `LoadedInactive`, may transition to `Active`, and unload through `U
 their entity storage is released by `EndFrame`. Persistent scenes reject unload requests. An editor
 world can be copied into an isolated play world without changing stable IDs or active scene state.
 
-`SystemScheduler` executes named systems only after their declared dependencies. Systems enqueue
+`SystemScheduler::Compile` resolves names and caches the execution order until a successful
+`Add`. `Execute` compiles on demand. Missing dependencies and cycles cache an invalid result
+and prevent all callbacks. Forward references retain registration-pass ordering. Recursive
+execution and registration during dispatch return false. The cache stores only indices.
+Each execution receives the current world and a fresh command buffer. Systems enqueue
 structural writes in a `WorldCommandBuffer`; validation and application occur after all systems,
 so iteration never invalidates entity storage. The scheduler is synchronous and belongs to its
 calling thread. `World`, returned entity references, and command buffers are not thread-safe;

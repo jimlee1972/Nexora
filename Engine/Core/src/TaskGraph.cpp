@@ -21,12 +21,14 @@ std::size_t TaskGraph::Add(TaskDescriptor descriptor) {
   if (!descriptor.function || descriptor.name.empty()) {
     throw std::invalid_argument("task name and function are required");
   }
-  compiled_ = false;
   tasks_.push_back(std::move(descriptor));
+  compiled_ = false;
   return tasks_.size() - 1;
 }
 
 void TaskGraph::Compile() {
+  if (compiled_)
+    return;
   dependencies_.assign(tasks_.size(), {});
   for (std::size_t later = 0; later < tasks_.size(); ++later) {
     for (std::size_t earlier = 0; earlier < later; ++earlier) {
@@ -43,8 +45,9 @@ std::vector<JobHandle> TaskGraph::Execute(JobSystem &jobs,
     throw std::logic_error("task graph must be compiled before execution");
   std::vector<JobHandle> handles;
   handles.reserve(tasks_.size());
+  std::vector<JobHandle> prerequisites;
   for (std::size_t index = 0; index < tasks_.size(); ++index) {
-    std::vector<JobHandle> prerequisites;
+    prerequisites.clear();
     prerequisites.reserve(dependencies_[index].size());
     for (const auto dependency : dependencies_[index])
       prerequisites.push_back(handles[dependency]);

@@ -24,6 +24,7 @@ struct TaskDescriptor final {
 class NEXORA_CORE_API TaskGraph final {
 public:
   [[nodiscard]] std::size_t Add(TaskDescriptor descriptor);
+  // Idempotent until Add succeeds. Execute always submits fresh jobs.
   void Compile();
   [[nodiscard]] std::vector<JobHandle> Execute(JobSystem &jobs,
                                                const CancellationToken &cancellation = {}) const;

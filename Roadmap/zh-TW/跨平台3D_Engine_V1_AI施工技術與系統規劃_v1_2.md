@@ -1298,6 +1298,8 @@ Gameplay thread busy-spin wait
 
 # V1 TaskGraph / SystemGraph
 
+Core 已實作各 Worker 間的工作竊取、協作等待、循環偵測與 TaskGraph 相依邊快取。Runtime 快取 SystemScheduler 執行順序，World 回呼維持同步。僅做靜態檢查，`core.runtime` 與 `runtime.v1_m4_vertical_slice` 原生驗收待辦。
+
 Recurring World System：
 
 ```text

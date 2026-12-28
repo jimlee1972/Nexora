@@ -3,6 +3,7 @@ add_executable(NexoraCoreTests CoreTests.cpp)
 target_link_libraries(NexoraCoreTests PRIVATE Nexora::Core)
 nexora_apply_defaults(NexoraCoreTests)
 add_test(NAME core.runtime COMMAND NexoraCoreTests)
+set_tests_properties(core.runtime PROPERTIES TIMEOUT 90)
 
 add_executable(NexoraAsyncLogStreamTests AsyncLogStreamTests.cpp)
 target_include_directories(NexoraAsyncLogStreamTests PRIVATE "${PROJECT_SOURCE_DIR}/Engine/Core/src")

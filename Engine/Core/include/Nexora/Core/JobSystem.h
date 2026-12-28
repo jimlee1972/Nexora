@@ -46,9 +46,12 @@ public:
   JobSystem &operator=(const JobSystem &) = delete;
 
   void Start();
+  // Drains accepted work. Calling Stop from this pool's worker throws logic_error.
   void Stop();
   [[nodiscard]] JobHandle Submit(JobDescriptor descriptor,
                                  std::span<const JobHandle> dependencies = {});
+  // A worker can execute prerequisites on its own pool while waiting. Do not hold locks
+  // required by those callbacks. Self-waits and dependency cycles throw logic_error.
   void Wait(const JobHandle &handle);
   [[nodiscard]] std::size_t WorkerCount() const noexcept;
   // True only on a worker of this pool; no lock or lifecycle-dependent metadata read.

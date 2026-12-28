@@ -57,9 +57,19 @@ No UI callbacks, Runtime/Editor references or higher-module dependencies are sto
   A private thread-local owner scope is installed for the worker lifetime and restored at exit;
   coordinator, unrelated-pool and restarted-worker identities remain distinct. The query takes no
   lock and reads no lifecycle-dependent worker vector. Keep the pool alive while querying it.
-  This does not make `Wait` reentrant or add work stealing; same-pool blocking dependencies can
-  still exhaust workers, and `Stop` must be called outside the pool. The graph scheduler uses the
-  query to select serial recording for a coordinator on its own recording pool.
+  Calling `Stop` from a worker in that pool throws `std::logic_error` before closing admission.
+- Each worker owns priority queues. External submissions rotate across workers. Workers push
+  children locally, take ready jobs from the front and steal from peers at the back. Selection
+  checks high priority first. Equal-priority jobs have no global FIFO guarantee.
+- Within a job, `Wait` may run the target or its transitive prerequisites on the calling
+  worker's pool. This includes local inputs of a foreign target. A self-wait or an edge closing
+  a cycle through declared dependencies and active waits throws `std::logic_error`.
+  External callers block. A terminal prerequisite permits scheduling even after cancellation
+  or failure. Waiting on a failed job rethrows its exception.
+  Avoid holding locks required by nested callbacks. External locks, I/O and arbitrary blocking
+  primitives are outside cycle detection. Keep pools alive until all their callbacks return.
+- `TaskGraph::Compile` retains resource conflict edges until a successful `Add`. Recompile
+  after changes. Each execution submits fresh jobs and handles.
 - `EventBus` snapshots callbacks before invoking them, so callbacks run without its lock held.
 - `FrameArena` is single-owner. Its allocations are invalid after `Reset`; callers must complete dependent jobs before `Engine::BeginFrame`.
 - `AsyncReadHandle::Get` is a snapshot and never blocks. `Pending` means the caller should poll or schedule later work.
@@ -85,7 +95,7 @@ branches require their own CI/host validation and were not run in the Linux clou
 
 ## Deferred work
 
-This slice establishes the M1 contracts and smoke gates. A work-stealing scheduler, recurring system-graph caching, and C ABI wrappers remain follow-up M1 work rather than being represented by placeholder APIs. The opt-in mimalloc backend has only been exercised on Linux in this environment; Windows/macOS/Android/iOS builds with `NEXORA_ENABLE_MIMALLOC=ON` are unverified here.
+This slice establishes the M1 contracts and smoke gates. Work stealing and graph reuse await native acceptance. C ABI wrappers remain follow-up M1 work. The opt-in mimalloc backend has only been exercised on Linux in this environment; Windows/macOS/Android/iOS builds with `NEXORA_ENABLE_MIMALLOC=ON` are unverified here.
 
 ## V2-M11 remote diagnostics portable foundation
 

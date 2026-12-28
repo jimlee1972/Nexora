@@ -102,6 +102,42 @@ int RunTests() {
               !runtime::RenderSceneFrame(incomplete, *device, {}, descriptor, {}).has_value(),
           "render extraction accepted a scene without camera/light/material");
 
+  runtime::SystemScheduler cached;
+  std::string visits;
+  const auto record = [&](char id) { return [&, id](auto &, auto &) { visits.push_back(id); }; };
+  Require(cached.Add("a", {"b"}, record('a')) && cached.Add("c", {}, record('c')) &&
+              !cached.Compile() && !cached.Execute(editor) && visits.empty(),
+          "unresolved graph ran a partial callback");
+  Require(cached.Add("b", {"c", "c"}, record('b')) && cached.Add("d", {"a"}, record('d')) &&
+              cached.Add("e", {"b"}, record('e')) && cached.Compile() && cached.Execute(editor) &&
+              visits == "cbead",
+          "registration pass order changed");
+  visits.clear();
+  Require(!cached.Add("b", {}, record('x')) && cached.Execute(restored) && visits == "cbead",
+          "cache retained previous world or duplicate registration");
+  visits.clear();
+  Require(cached.Add("f", {"e"}, record('f')) && cached.Execute(editor) && visits == "cbefad",
+          "new registration did not invalidate cache");
+  runtime::SystemScheduler guarded;
+  bool firstRun = true;
+  Require(guarded.Add("guard", {},
+                      [&](auto &world, auto &) {
+                        Require(!guarded.Add("unsafe", {}, record('x')) && !guarded.Execute(world),
+                                "reentrant mutation");
+                        if (firstRun) {
+                          firstRun = false;
+                          throw std::range_error("system callback");
+                        }
+                      }),
+          "guard registration");
+  bool propagated = false;
+  try {
+    (void)guarded.Execute(editor);
+  } catch (const std::range_error &) {
+    propagated = true;
+  }
+  Require(propagated && guarded.Execute(editor), "callback failure poisoned cached schedule");
+
   runtime::SystemScheduler cyclic;
   Require(cyclic.Add("a", {"b"}, [](auto &, auto &) {}) &&
               cyclic.Add("b", {"a"}, [](auto &, auto &) {}) && !cyclic.Execute(editor),

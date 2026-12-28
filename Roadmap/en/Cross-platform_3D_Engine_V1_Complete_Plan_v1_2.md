@@ -25859,6 +25859,8 @@ TaskGraph does not replace RenderGraph; GPU hazards/order are still managed by R
 
 The recurring SystemGraph may compile/cache dependency topology, changing only data / chunk jobs each frame to avoid continuously rebuilding large amounts of metadata.
 
+Core implements per-worker work stealing, cooperative waits with cycle detection and cached TaskGraph edges. Runtime caches SystemScheduler order and keeps World callbacks synchronous. Static checks only. Native acceptance is pending for `core.runtime` and `runtime.v1_m4_vertical_slice`.
+
 Cancellation is cooperative; cancellation does not mean that a thread may be arbitrarily killed.
 
 Frame task metadata uses the Frame Arena and must not escape after the barrier.
