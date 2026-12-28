@@ -867,3 +867,19 @@ explicitly refused (availability only), and macOS compilation/offline profiles p
 SDK/shader/proof identities and 106 canonical hashes (17 shared inputs). Separate-family ownership, copy queues, unordered async GPU work,
 heap aliasing, broad/full GFX and physical/Metal GPU/performance acceptance remain open. C++ modules
 rebuild for appended options/capabilities/diagnostics; no SDK/module/dependency/stable C ABI changes.
+
+
+## Independent Vulkan graph submission
+
+On an explicitly enabled independent Vulkan device, use `ExecuteDeferred` with
+`DependencyCompletion::GpuOrdered` for GPU-side ordering. A buffer-only Copy pass also
+requires `native_copy_queue_enabled`. Declare the source in `buffer_reads` with `ShaderRead`
+and destination in `buffer_writes` with `StorageReadWrite`. The Copy queue maps these logical
+accesses to transfer scopes. Record `CopyBuffer` with the borrowed RHI handles. Copy recording
+stays on the coordinator. The GPU may run it independently of disjoint graphics and compute.
+The execution owner retains resources through the global completion prefix.
+
+The [RHI allocation cache](../RHI/README.md#independent-vulkan-queues-and-gpu-memory-reuse)
+can retain memory after the graph pool destroys an evicted texture. Budget both caches separately.
+Native `renderer.native_queue_graph` coverage of Copy → Compute → Copy and physical overlap
+verification remain pending.

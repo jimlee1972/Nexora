@@ -128,10 +128,32 @@ void TimelineModel() {
   std::cout << "RHI_NATIVE_TIMELINE_MODEL default_off=1 validation_refuses=1 no_emulation=1 "
                "ownership_model=1\n";
 }
+struct Signal {
+  std::uint64_t value;
+  std::size_t queue;
+};
+// Copy finishes early. Neither its value nor later Graphics work retires pending Compute.
+constexpr std::array signals{Signal{4, 0}, Signal{2, 1}, Signal{3, 2}, Signal{1, 0}};
+static_assert(detail::CompletedPrefix(signals, {4, 0, 3}, 0, 4) == 1);
+static_assert(detail::CompletedPrefix(signals, {4, 2, 0}, 1, 4) == 2);
+static_assert(detail::CompletedPrefix(signals, {4, 2, 3}, 1, 4) == 4);
+static_assert(detail::CompletedPrefix(signals, {4, 2, 3}, 0, 5) == 0);
+static_assert(detail::PrefixWaits(signals, 1, 3) == detail::QueueValues{0, 2, 3});
+static_assert(detail::PrefixWaits(signals, 0, 4) == detail::QueueValues{4, 2, 3});
+
 void QueueModel() {
   TimelineModel();
   DeviceCreationOptions options;
-  Require(!options.enable_native_queue_handoffs, "native queue handoffs default off");
+  Require(!options.enable_native_queue_handoffs && !options.enable_independent_queues &&
+              !options.enable_native_copy_queue && !options.enable_gpu_memory_reuse,
+          "queue options default off");
+  options.enable_native_copy_queue = true;
+  Reject([&] { (void)CreateDeviceWithOptions(Backend::Vulkan, options); });
+  options.enable_native_copy_queue = false;
+  options.enable_independent_queues = true;
+  for (auto backend : {Backend::Vulkan, Backend::Metal, Backend::Direct3D12, Backend::Null})
+    Reject([&] { (void)CreateDeviceWithOptions(backend, options); });
+  options.enable_independent_queues = false;
   options.enable_native_queue_handoffs = true;
   for (const auto backend : {Backend::Null, Backend::Vulkan, Backend::Direct3D12, Backend::Metal})
     Reject([&] { (void)CreateDeviceWithOptions(backend, options); });
@@ -145,6 +167,91 @@ void QueueModel() {
           "validation cannot emulate native queue handoffs");
   std::cout << "RHI_NATIVE_QUEUE_MODEL default_off=1 requires_timeline=1 validation_refuses=1 "
                "no_emulation=1 ownership_model=1\n";
+}
+void CheckMemoryReuse(Device &device) {
+  const auto old = device.CreateBuffer({256, "expired"});
+  device.DestroyBuffer(old);
+  const auto cached = device.Diagnostics().cached_gpu_bytes;
+  const auto replacement = device.CreateBuffer({256, "reused"});
+  Require(old != replacement && cached >= 256 && device.Diagnostics().cached_gpu_bytes == 0 &&
+              device.Diagnostics().gpu_memory_reuses == 1,
+          "buffer allocation reuse lost identity or bytes");
+  device.DestroyBuffer(replacement);
+  const TextureDescriptor desc{16, 16, TextureFormat::Rgba8Unorm, ResourceState::Undefined,
+                               "reuse image"};
+  const auto image = device.CreateTexture(desc);
+  device.DestroyTexture(image);
+  const auto next = device.CreateTexture(desc);
+  Require(next != image && device.Diagnostics().gpu_memory_reuses == 2 &&
+              device.Diagnostics().cached_gpu_bytes == cached,
+          "device-local memory reuse");
+  device.DestroyTexture(next);
+}
+
+void IndependentVulkan(bool copy) {
+  DeviceCreationOptions options;
+  options.enable_owned_deferred_submission = true;
+  options.enable_native_submission_timeline = true;
+  options.enable_native_queue_handoffs = true;
+  options.enable_independent_queues = true;
+  options.enable_native_copy_queue = copy;
+  options.enable_gpu_memory_reuse = true;
+  auto device = CreateDeviceWithOptions(Backend::Vulkan, options);
+  Require(device->Capabilities().independent_queues_enabled &&
+              device->Capabilities().native_copy_queue_enabled == copy,
+          "missing independent queue");
+  CheckMemoryReuse(*device);
+  const auto target = device->CreateTexture(
+      {8, 8, TextureFormat::Rgba8Unorm, ResourceState::RenderTarget, "target"});
+  const auto draw = device->CreatePipeline({1, 1, TextureFormat::Rgba8Unorm, "draw"});
+  const auto dispatch =
+      device->CreatePipeline({1, 2, TextureFormat::Rgba8Unorm, "dispatch", PipelineType::Compute});
+  std::array<BufferHandle, 4> buffers;
+  std::array<std::uint32_t, 64> input{};
+  input[0] = 1; // One disabled candidate. The shader writes the candidate count to statistics.
+  for (auto &buffer : buffers)
+    buffer = device->CreateBuffer({sizeof(input), "compute"});
+  device->WriteBuffer(buffers[0], 0, std::as_bytes(std::span{input}));
+  const auto output = device->CreateBuffer({256, "copy destination"});
+  auto graphics = device->CreateCommandList(QueueType::Graphics);
+  graphics->BeginRendering({target, 8, 8});
+  graphics->BindPipeline(draw);
+  graphics->Draw(3);
+  graphics->EndRendering();
+  auto compute = device->CreateCommandList(QueueType::Compute);
+  compute->BindPipeline(dispatch);
+  for (std::uint32_t i = 0; i < 4; ++i)
+    compute->BindStorageBuffer(i, buffers[i]);
+  compute->Dispatch(1);
+  (void)device->SubmitOwned(std::move(graphics));
+  auto last = device->SubmitOwned(std::move(compute));
+  Require(device->Diagnostics().native_queue_gpu_waits == 0, "disjoint queues serialized");
+  if (copy) {
+    auto transfer = device->CreateCommandList(QueueType::Copy);
+    Reject([&] { transfer->BindPipeline(dispatch); });
+    Reject([&] { transfer->CopyBuffer(output, 0, output, 0, 4); });
+    Reject([&] { transfer->CopyBuffer(buffers[3], 0, output, 255, 4); });
+    transfer->CopyBuffer(buffers[3], 0, output, 8, 4);
+    last = device->SubmitOwned(std::move(transfer));
+    Require(device->Diagnostics().native_copy_queue_submissions == 1 &&
+                device->Diagnostics().native_queue_gpu_waits == 1,
+            "missing Compute to Copy dependency");
+  } else
+    Reject([&] { (void)device->CreateCommandList(QueueType::Copy); });
+  device->WaitForSubmission(last);
+  std::uint32_t result{};
+  device->ReadBufferForTesting(copy ? output : buffers[3], copy ? 8 : 0,
+                               std::as_writable_bytes(std::span{&result, 1}));
+  Require(result == 1 && device->CompletedSubmissionValue() == last &&
+              device->Diagnostics().owned_deferred_pending == 0 &&
+              device->Diagnostics().synchronous_submission_waits == 0,
+          "queue result or completion prefix");
+  device->DestroyBuffer(output);
+  for (auto buffer : buffers)
+    device->DestroyBuffer(buffer);
+  device->DestroyPipeline(dispatch);
+  device->DestroyPipeline(draw);
+  device->DestroyTexture(target);
 }
 int QueueNative() {
 #if defined(_WIN32)
@@ -161,6 +268,14 @@ int QueueNative() {
     options.d3d12_adapter_policy = D3D12AdapterPolicy::Software;
   auto ordinary = CreateDeviceWithOptions(backend, options);
   const auto support = ordinary->Capabilities().native_queue_handoff_support;
+  if constexpr (backend == Backend::Vulkan) {
+    auto reuse = options;
+    reuse.enable_gpu_memory_reuse = true;
+    CheckMemoryReuse(*CreateDeviceWithOptions(backend, reuse));
+    if (support == CapabilitySupport::Supported)
+      IndependentVulkan(ordinary->Capabilities().native_copy_queue_support ==
+                        CapabilitySupport::Supported);
+  }
   Require(support != CapabilitySupport::Unknown &&
               !ordinary->Capabilities().native_queue_handoffs_enabled,
           "native queue support is explicitly discovered while default routing remains off");
@@ -362,6 +477,10 @@ int main(int argc, char **argv) {
   try {
     if (argc == 2 && std::string_view(argv[1]) == "--queue-model") {
       QueueModel();
+      return 0;
+    }
+    if (argc == 2 && std::string_view(argv[1]) == "--independent-vulkan") {
+      IndependentVulkan(true);
       return 0;
     }
     if (argc == 2 && std::string_view(argv[1]) == "--queues")

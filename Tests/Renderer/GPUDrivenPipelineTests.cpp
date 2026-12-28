@@ -269,6 +269,62 @@ void TestDispatchPreconditionsOnVulkan() {
   device->DestroyPipeline(pipeline);
 }
 #endif
+void TestVulkanCopyGraph(rhi::DeviceCreationOptions options) {
+  options.enable_independent_queues = true;
+  options.enable_native_copy_queue = true;
+  auto device = rhi::CreateDeviceWithOptions(rhi::Backend::Vulkan, options);
+  const auto source = device->CreateBuffer({4, "source"});
+  const auto middle = device->CreateBuffer({4, "middle"});
+  const auto destination = device->CreateBuffer({4, "destination"});
+  const std::uint32_t expected = 0x12345678;
+  device->WriteBuffer(source, 0, std::as_bytes(std::span{&expected, 1}));
+  RenderGraph graph;
+  const auto a = graph.ImportBuffer(source);
+  const auto b = graph.ImportBuffer(middle);
+  const auto c = graph.ImportBuffer(destination);
+  (void)graph.AddPass(
+      {"copy input",
+       rhi::QueueType::Copy,
+       {},
+       {},
+       [&](rhi::CommandList &list, auto) { list.CopyBuffer(source, 0, middle, 0, 4); },
+       {},
+       {{a, rhi::BufferAccess::ShaderRead}},
+       {{b, rhi::BufferAccess::StorageReadWrite}}});
+  // No shader binding here. The graph barrier alone must carry the declared dependency.
+  (void)graph.AddPass({"compute access",
+                       rhi::QueueType::Compute,
+                       {},
+                       {},
+                       [](auto &, auto) {},
+                       {},
+                       {{b, rhi::BufferAccess::ShaderRead}},
+                       {}});
+  (void)graph.AddPass(
+      {"copy output",
+       rhi::QueueType::Copy,
+       {},
+       {},
+       [&](rhi::CommandList &list, auto) { list.CopyBuffer(middle, 0, destination, 0, 4); },
+       {},
+       {{b, rhi::BufferAccess::ShaderRead}},
+       {{c, rhi::BufferAccess::StorageReadWrite}}});
+  graph.Compile();
+  RenderGraph::ExecutionOptions execution_options;
+  execution_options.dependency_completion = RenderGraph::DependencyCompletion::GpuOrdered;
+  auto execution = graph.ExecuteDeferred(*device, execution_options);
+  const auto stats = device->Diagnostics();
+  Require(stats.native_copy_queue_submissions == 2 && stats.native_compute_queue_submissions == 1 &&
+              stats.native_queue_gpu_waits == 2 && stats.native_timeline_wait_requests == 0,
+          "Copy graph did not preserve GPU dependencies");
+  execution.Wait();
+  std::uint32_t actual{};
+  device->ReadBufferForTesting(destination, 0, std::as_writable_bytes(std::span{&actual, 1}));
+  Require(actual == expected, "Copy graph data mismatch");
+  device->DestroyBuffer(destination);
+  device->DestroyBuffer(middle);
+  device->DestroyBuffer(source);
+}
 void TestNativeComputeOnBackend(rhi::Backend backend, std::string_view label,
                                 bool owned_graph = false, bool timeline = false,
                                 bool gpu_ordered = false, bool queue_handoffs = false) {
@@ -307,6 +363,9 @@ void TestNativeComputeOnBackend(rhi::Backend backend, std::string_view label,
                 !probe->Capabilities().native_queue_handoffs_enabled,
             "exact native queue admission discovery/default-off routing");
     options.enable_native_queue_handoffs = true;
+    if (backend == rhi::Backend::Vulkan &&
+        probe->Capabilities().native_copy_queue_support == rhi::CapabilitySupport::Supported)
+      TestVulkanCopyGraph(options);
     if (support != rhi::CapabilitySupport::Supported) {
       Require(backend == rhi::Backend::Vulkan, "D3D12 software queue graph must execute");
       bool rejected = false;

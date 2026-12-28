@@ -94,10 +94,12 @@ struct GraphicsDeviceCapabilities final {
   CapabilitySupport native_submission_timeline_support{CapabilitySupport::Unknown};
   bool native_submission_timeline_enabled{};
   NativeSubmissionTimeline native_submission_timeline{NativeSubmissionTimeline::None};
-  // Graphics/Compute owned lists preserve one ordered GPU stream, including admitted GPU waits.
+  // Owned lists preserve resource dependencies and a contiguous completion prefix.
   bool gpu_ordered_owned_dependencies{};
   CapabilitySupport native_queue_handoff_support{CapabilitySupport::Unknown};
   bool native_queue_handoffs_enabled{};
+  bool independent_queues_enabled{}, native_copy_queue_enabled{}, gpu_memory_reuse_enabled{};
+  CapabilitySupport native_copy_queue_support{CapabilitySupport::Unknown};
 };
 struct GraphicsRequirements final {
   // {0, 0} means unused. Tierless features use {1, 0}; feedback may require {0, 9}.

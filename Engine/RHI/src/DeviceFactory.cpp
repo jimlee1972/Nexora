@@ -51,6 +51,15 @@ std::unique_ptr<Device> CreateDeviceWithOptions(Backend backend,
     throw std::invalid_argument("native submission timelines require a native backend");
   if (options.enable_native_queue_handoffs && !options.enable_native_submission_timeline)
     throw std::invalid_argument("native queue handoffs require an explicit native timeline");
+  if ((options.enable_independent_queues || options.enable_native_copy_queue ||
+       options.enable_gpu_memory_reuse) &&
+      backend != Backend::Vulkan)
+    throw std::invalid_argument("independent queues and memory reuse require Vulkan");
+  if (options.enable_independent_queues &&
+      (!options.enable_native_queue_handoffs || !options.enable_owned_deferred_submission))
+    throw std::invalid_argument("independent queues require owned native handoffs");
+  if (options.enable_native_copy_queue && !options.enable_independent_queues)
+    throw std::invalid_argument("Copy requires independent queues");
   const auto create = [&]() -> std::unique_ptr<Device> {
     switch (backend) {
     case Backend::Null:

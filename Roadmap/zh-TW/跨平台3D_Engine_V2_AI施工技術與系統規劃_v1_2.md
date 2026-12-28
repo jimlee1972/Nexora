@@ -3111,6 +3111,12 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 這是同一紋理物件的重用，不是不同資源共用 Heap；完整 GFX／獨立 Queue／實機 gate 維持開放。
 
 
+> **Vulkan 獨立排程仍待原生驗收**
+> 選用各 Queue 獨立時間軸後，互不相依的 Graphics 與 Compute 可並行提交。同一家族的第三條
+> Queue 支援緩衝區複製。已完成使用的緩衝區與影像配置可在容量上限內重用。
+> 僅完成靜態檢查。實機重疊、跨家族、Heap 別名及 D3D12／Metal 獨立排程仍待驗收或實作。
+> 詳見 [RHI 契約](../../Engine/RHI/README.md#independent-vulkan-queues-and-gpu-memory-reuse)。
+
 > **✅ 依序原生 Queue 切換 — 雲端參考已驗收：**
 > 嚴格預設關閉，要求原生 Timeline。D3D12 Direct／Compute Queue 以 GPU Fence 等待銜接並使用真正 Compute list；
 > Vulkan 僅准入同一 Graphics／Compute Family 的兩條 Queue，否則明確拒絕；Metal 使用兩條 Queue，事先保留

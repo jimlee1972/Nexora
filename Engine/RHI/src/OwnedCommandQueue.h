@@ -7,6 +7,34 @@
 #include <utility>
 
 namespace nexora::rhi::detail {
+using QueueValues = std::array<std::uint64_t, 3>;
+
+// A native counter says nothing about smaller submission IDs on another queue.
+// Slots may be recycled out of order, but all unretired IDs must have a slot.
+template <class Entries>
+constexpr std::uint64_t CompletedPrefix(const Entries &entries, const QueueValues &counters,
+                                        std::uint64_t completed, std::uint64_t submitted) noexcept {
+  auto prefix = submitted;
+  std::uint64_t count{};
+  for (const auto &entry : entries)
+    if (entry.value > completed) {
+      ++count;
+      if (entry.value > counters[entry.queue] && entry.value <= prefix)
+        prefix = entry.value - 1;
+    }
+  return count == submitted - completed ? prefix : completed;
+}
+
+template <class Entries>
+constexpr QueueValues PrefixWaits(const Entries &entries, std::uint64_t completed,
+                                  std::uint64_t target) noexcept {
+  QueueValues waits{};
+  for (const auto &entry : entries)
+    if (entry.value > completed && entry.value <= target && waits[entry.queue] < entry.value)
+      waits[entry.queue] = entry.value;
+  return waits;
+}
+
 // Coordinator-only fixed storage. All native calls/finalization happen outside device locks.
 // Own before native acceptance; no queue allocation or ownership loss after acceptance.
 class OwnedCommandQueue final {

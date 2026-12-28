@@ -26,6 +26,7 @@
 #include <stdexcept>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -242,6 +243,7 @@ struct VulkanFunctions final {
   PFN_vkCreateComputePipelines CreateComputePipelines{};
   PFN_vkDestroyPipeline DestroyPipeline{};
   PFN_vkCmdPipelineBarrier CmdPipelineBarrier{};
+  PFN_vkCmdCopyBuffer CmdCopyBuffer{};
   PFN_vkCmdCopyImageToBuffer CmdCopyImageToBuffer{};
   PFN_vkCmdBeginRenderPass CmdBeginRenderPass{};
   PFN_vkCmdEndRenderPass CmdEndRenderPass{};
@@ -305,6 +307,11 @@ private:
   std::uint32_t compute_sets_in_last_pool_{ComputeSetsPerPool};
   std::size_t compute_pool_index_{};
   VulkanDevice &device_;
+  void CopyBuffer(BufferHandle source, std::uint64_t source_offset, BufferHandle destination,
+                  std::uint64_t destination_offset, std::uint64_t size) override;
+  std::unordered_map<std::uint64_t, BufferHandle> accesses_;
+  std::unordered_set<std::uint64_t> copy_destinations_;
+  void Track(BufferHandle handle);
   QueueType queue_type_{QueueType::Graphics};
   VkCommandPool command_pool_{VK_NULL_HANDLE};
   VkCommandBuffer command_buffer_{VK_NULL_HANDLE};
@@ -438,13 +445,23 @@ private:
   bool queue_handoffs_requested_{};
   QueueType last_native_queue_{QueueType::Graphics};
   std::uint32_t instance_api_{VK_API_VERSION_1_1};
-  VkSemaphore submission_timeline_{VK_NULL_HANDLE};
   mutable std::uint64_t timeline_queries_{};
   unsigned timestamp_bits_{};
   double timestamp_period_ns_{};
   VkDevice device_{VK_NULL_HANDLE};
   VkQueue graphics_queue_{VK_NULL_HANDLE};
   VkQueue compute_queue_{VK_NULL_HANDLE};
+  VkQueue copy_queue_{VK_NULL_HANDLE};
+  std::array<VkSemaphore, 3> timelines_{};
+  struct CachedMemory {
+    VkDeviceMemory memory{};
+    VkDeviceSize size{};
+    std::uint32_t type{};
+    bool image{};
+  };
+  VkDeviceMemory AcquireMemory(const VkMemoryAllocateInfo &info, bool image);
+  void RecycleLocked(VkDeviceMemory &memory, VkDeviceSize size, std::uint32_t type, bool image);
+  std::array<CachedMemory, 32> free_memory_{};
   std::uint32_t graphics_queue_family_{};
   VkCommandPool immediate_command_pool_{VK_NULL_HANDLE};
   VkDescriptorSetLayout descriptor_set_layout_{VK_NULL_HANDLE};
@@ -473,6 +490,7 @@ private:
   struct Completion final {
     std::uint64_t value{};
     VkFence fence{VK_NULL_HANDLE};
+    std::size_t queue{};
   };
   std::array<Completion, Device::MaximumOwnedSubmissions + 1> completions_{};
   detail::OwnedCommandQueue owned_commands_;
@@ -480,6 +498,10 @@ private:
 
 struct VulkanDevice::BufferRecord final {
   BufferDescriptor descriptor;
+  VkDeviceSize allocation_size{};
+  std::uint32_t memory_type{};
+  std::size_t last_queue{};
+  std::uint64_t last_use{};
   VkBuffer buffer{VK_NULL_HANDLE};
   VkDeviceMemory memory{VK_NULL_HANDLE};
   std::uint64_t revision{};
@@ -487,6 +509,9 @@ struct VulkanDevice::BufferRecord final {
 
 struct VulkanDevice::TextureRecord final {
   TextureDescriptor descriptor;
+  VkDeviceSize allocation_size{};
+  std::uint32_t memory_type{};
+  std::uint64_t last_use{};
   VkImage image{VK_NULL_HANDLE};
   VkDeviceMemory memory{VK_NULL_HANDLE};
   VkImageView view{VK_NULL_HANDLE};
@@ -588,6 +613,7 @@ void VulkanDevice::LoadDeviceFunctions() {
   LOAD_DEVICE(CreateComputePipelines, "vkCreateComputePipelines");
   LOAD_DEVICE(DestroyPipeline, "vkDestroyPipeline");
   LOAD_DEVICE(CmdPipelineBarrier, "vkCmdPipelineBarrier");
+  LOAD_DEVICE(CmdCopyBuffer, "vkCmdCopyBuffer");
   LOAD_DEVICE(CmdCopyImageToBuffer, "vkCmdCopyImageToBuffer");
   LOAD_DEVICE(CmdBeginRenderPass, "vkCmdBeginRenderPass");
   LOAD_DEVICE(CmdEndRenderPass, "vkCmdEndRenderPass");
@@ -610,6 +636,9 @@ VulkanDevice::VulkanDevice(const DeviceCreationOptions &options)
     : gpu_timing_requested_(options.enable_gpu_timing),
       timeline_requested_(options.enable_native_submission_timeline) {
   queue_handoffs_requested_ = options.enable_native_queue_handoffs;
+  capabilities_.independent_queues_enabled = options.enable_independent_queues;
+  capabilities_.native_copy_queue_enabled = options.enable_native_copy_queue;
+  capabilities_.gpu_memory_reuse_enabled = options.enable_gpu_memory_reuse;
   capabilities_.recording_resource_reuse_enabled = options.enable_recording_resource_reuse;
   capabilities_.owned_deferred_submission_enabled = options.enable_owned_deferred_submission;
   capabilities_.gpu_ordered_owned_dependencies = options.enable_owned_deferred_submission;
@@ -698,7 +727,13 @@ void VulkanDevice::InitializeNativeTimeline() {
   VkSemaphore semaphore = VK_NULL_HANDLE;
   Check(functions_.CreateSemaphore(device_, &info, nullptr, &semaphore),
         "vkCreateSemaphore(submission timeline)");
-  submission_timeline_ = semaphore;
+  timelines_[0] = semaphore;
+  if (capabilities_.independent_queues_enabled)
+    for (unsigned i = 1; i < (capabilities_.native_copy_queue_enabled ? 3U : 2U); ++i) {
+      VkSemaphore lane{};
+      Check(functions_.CreateSemaphore(device_, &info, nullptr, &lane), "vkCreateSemaphore(queue)");
+      timelines_[i] = lane;
+    }
   capabilities_.native_submission_timeline_enabled = true;
   capabilities_.native_submission_timeline = NativeSubmissionTimeline::VulkanSemaphore;
   diagnostics_.native_submission_timeline = NativeSubmissionTimeline::VulkanSemaphore;
@@ -757,6 +792,13 @@ void VulkanDevice::SelectPhysicalDevice() {
         if ((queues[index].queueFlags & VK_QUEUE_GRAPHICS_BIT) != 0) {
           const bool queue_handoffs = timeline_available && queues[index].queueCount >= 2 &&
                                       (queues[index].queueFlags & VK_QUEUE_COMPUTE_BIT) != 0;
+          const bool copy = queue_handoffs && queues[index].queueCount >= 3;
+          if (capabilities_.native_copy_queue_enabled && !copy)
+            continue;
+          capabilities_.native_copy_queue_support = !timeline_requested_
+                                                        ? CapabilitySupport::Unknown
+                                                    : copy ? CapabilitySupport::Supported
+                                                           : CapabilitySupport::Unsupported;
           if (queue_handoffs_requested_ && !queue_handoffs)
             continue;
           physical_device_ = candidate;
@@ -809,6 +851,8 @@ void VulkanDevice::SelectPhysicalDevice() {
       }
     }
   }
+  if (capabilities_.native_copy_queue_enabled)
+    throw std::runtime_error("Vulkan Copy requires three queues in one graphics/compute family");
   if (queue_handoffs_requested_)
     throw std::runtime_error(
         "Vulkan native handoffs require two queues in one graphics/compute family with timelines");
@@ -817,10 +861,15 @@ void VulkanDevice::SelectPhysicalDevice() {
 }
 
 void VulkanDevice::CreateCoreObjects() {
-  constexpr float priorities[]{1.0F, 1.0F};
-  const VkDeviceQueueCreateInfo queue_info{
-      VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO, nullptr,   0, graphics_queue_family_,
-      queue_handoffs_requested_ ? 2U : 1U,        priorities};
+  constexpr float priorities[]{1.0F, 1.0F, 1.0F};
+  const VkDeviceQueueCreateInfo queue_info{VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO,
+                                           nullptr,
+                                           0,
+                                           graphics_queue_family_,
+                                           capabilities_.native_copy_queue_enabled ? 3U
+                                           : queue_handoffs_requested_             ? 2U
+                                                                                   : 1U,
+                                           priorities};
   // Default preserves Vulkan1.1; opt-in uses core1.2 or the admitted KHR timeline feature.
   VkPhysicalDeviceTimelineSemaphoreFeatures timeline{
       VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_TIMELINE_SEMAPHORE_FEATURES, nullptr, VK_TRUE};
@@ -850,6 +899,11 @@ void VulkanDevice::CreateCoreObjects() {
     functions_.GetDeviceQueue(device_, graphics_queue_family_, 1, &compute_queue_);
     if (!compute_queue_ || compute_queue_ == graphics_queue_)
       throw std::runtime_error("distinct native Vulkan queues were not created");
+    if (capabilities_.native_copy_queue_enabled) {
+      functions_.GetDeviceQueue(device_, graphics_queue_family_, 2, &copy_queue_);
+      if (!copy_queue_ || copy_queue_ == graphics_queue_ || copy_queue_ == compute_queue_)
+        throw std::runtime_error("distinct Vulkan Copy queue unavailable");
+    }
   }
 
   const VkCommandPoolCreateInfo pool_info{VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO, nullptr,
@@ -1084,6 +1138,40 @@ void VulkanDevice::TransitionTextureImmediately(TextureRecord &texture, Resource
   texture.logical_state = state;
 }
 
+VkDeviceMemory VulkanDevice::AcquireMemory(const VkMemoryAllocateInfo &info, bool image) {
+  if (capabilities_.gpu_memory_reuse_enabled) {
+    std::lock_guard lock{mutex_};
+    for (auto &entry : free_memory_)
+      if (entry.memory && entry.type == info.memoryTypeIndex && entry.size == info.allocationSize &&
+          entry.image == image) {
+        const auto memory = entry.memory;
+        diagnostics_.cached_gpu_bytes -= entry.size;
+        ++diagnostics_.gpu_memory_reuses;
+        entry = {};
+        return memory;
+      }
+  }
+  VkDeviceMemory memory{};
+  Check(functions_.AllocateMemory(device_, &info, nullptr, &memory), "vkAllocateMemory(resource)");
+  return memory;
+}
+
+// The caller holds the device lock through native object destruction. No allocation
+// can be rebound until its previous object has been destroyed and all GPU uses retired.
+void VulkanDevice::RecycleLocked(VkDeviceMemory &memory, VkDeviceSize size, std::uint32_t type,
+                                 bool image) {
+  constexpr VkDeviceSize maximum = 64ULL << 20;
+  if (!capabilities_.gpu_memory_reuse_enabled || size > maximum - diagnostics_.cached_gpu_bytes)
+    return;
+  for (auto &entry : free_memory_)
+    if (!entry.memory) {
+      entry = {memory, size, type, image};
+      memory = VK_NULL_HANDLE;
+      diagnostics_.cached_gpu_bytes += size;
+      return;
+    }
+}
+
 TextureHandle VulkanDevice::CreateTexture(const TextureDescriptor &descriptor) {
   if (descriptor.width == 0 || descriptor.height == 0)
     throw std::invalid_argument("invalid texture extent");
@@ -1111,8 +1199,9 @@ TextureHandle VulkanDevice::CreateTexture(const TextureDescriptor &descriptor) {
     const VkMemoryAllocateInfo allocate_info{
         VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO, nullptr, requirements.size,
         FindMemoryType(requirements.memoryTypeBits, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT)};
-    Check(functions_.AllocateMemory(device_, &allocate_info, nullptr, &record.memory),
-          "vkAllocateMemory(image)");
+    record.allocation_size = allocate_info.allocationSize;
+    record.memory_type = allocate_info.memoryTypeIndex;
+    record.memory = AcquireMemory(allocate_info, true);
     Check(functions_.BindImageMemory(device_, record.image, record.memory, 0), "vkBindImageMemory");
     const VkImageViewCreateInfo view_info{
         VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO,
@@ -1155,7 +1244,12 @@ void VulkanDevice::DestroyTexture(TextureHandle texture) {
   const auto found = textures_.find(Key(texture));
   Require(texture_pool_.Contains(texture) && found != textures_.end(),
           "destroying invalid Vulkan texture");
-  DestroyTextureRecord(found->second);
+  auto &record = found->second;
+  if (capabilities_.gpu_memory_reuse_enabled || capabilities_.independent_queues_enabled)
+    Require(record.last_use <= PollCompletedLocked() && !completion_failure_,
+            "Vulkan texture in flight");
+  RecycleLocked(record.memory, record.allocation_size, record.memory_type, true);
+  DestroyTextureRecord(record);
   textures_.erase(found);
   Require(texture_pool_.Destroy(texture), "destroying stale Vulkan texture");
 }
@@ -1171,7 +1265,10 @@ BufferHandle VulkanDevice::CreateBuffer(const BufferDescriptor &descriptor) {
       0,
       descriptor.size,
       VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_VERTEX_BUFFER_BIT |
-          VK_BUFFER_USAGE_INDEX_BUFFER_BIT | VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT,
+          VK_BUFFER_USAGE_INDEX_BUFFER_BIT | VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT |
+          (capabilities_.native_copy_queue_enabled
+               ? VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT
+               : 0U),
       VK_SHARING_MODE_EXCLUSIVE,
       0,
       nullptr};
@@ -1183,8 +1280,9 @@ BufferHandle VulkanDevice::CreateBuffer(const BufferDescriptor &descriptor) {
         VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO, nullptr, requirements.size,
         FindMemoryType(requirements.memoryTypeBits,
                        VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT)};
-    Check(functions_.AllocateMemory(device_, &allocation, nullptr, &record.memory),
-          "vkAllocateMemory(buffer)");
+    record.allocation_size = allocation.allocationSize;
+    record.memory_type = allocation.memoryTypeIndex;
+    record.memory = AcquireMemory(allocation, false);
     Check(functions_.BindBufferMemory(device_, record.buffer, record.memory, 0),
           "vkBindBufferMemory");
   } catch (...) {
@@ -1201,6 +1299,9 @@ void VulkanDevice::WriteBuffer(BufferHandle buffer, std::uint64_t offset,
                                std::span<const std::byte> data) {
   std::lock_guard lock{mutex_};
   auto &record = ValidateBufferLocked(buffer);
+  if (capabilities_.independent_queues_enabled || capabilities_.gpu_memory_reuse_enabled)
+    Require(record.last_use <= PollCompletedLocked() && !completion_failure_,
+            "Vulkan buffer in flight");
   Require(offset <= record.descriptor.size && data.size() <= record.descriptor.size - offset,
           "Vulkan buffer write is out of bounds");
   void *mapped = nullptr;
@@ -1213,7 +1314,11 @@ void VulkanDevice::WriteBuffer(BufferHandle buffer, std::uint64_t offset,
 
 void VulkanDevice::ReadBufferForTesting(BufferHandle buffer, std::uint64_t offset,
                                         std::span<std::byte> data) {
-  auto &record = ValidateBuffer(buffer);
+  std::lock_guard lock{mutex_};
+  auto &record = ValidateBufferLocked(buffer);
+  if (capabilities_.independent_queues_enabled || capabilities_.gpu_memory_reuse_enabled)
+    Require(record.last_use <= PollCompletedLocked() && !completion_failure_,
+            "Vulkan buffer in flight");
   Require(offset <= record.descriptor.size && data.size() <= record.descriptor.size - offset,
           "Vulkan buffer read is out of bounds");
   void *mapped = nullptr;
@@ -1365,7 +1470,12 @@ void VulkanDevice::DestroyBuffer(BufferHandle buffer) {
   const auto found = buffers_.find(Key(buffer));
   Require(buffer_pool_.Contains(buffer) && found != buffers_.end(),
           "destroying invalid Vulkan buffer");
-  DestroyBufferRecord(found->second);
+  auto &record = found->second;
+  if (capabilities_.independent_queues_enabled || capabilities_.gpu_memory_reuse_enabled)
+    Require(record.last_use <= PollCompletedLocked() && !completion_failure_,
+            "Vulkan buffer in flight");
+  RecycleLocked(record.memory, record.allocation_size, record.memory_type, false);
+  DestroyBufferRecord(record);
   buffers_.erase(found);
   Require(buffer_pool_.Destroy(buffer), "destroying stale Vulkan buffer");
 }
@@ -1588,15 +1698,9 @@ void VulkanDevice::DestroyPipeline(PipelineHandle pipeline) {
 }
 
 std::unique_ptr<CommandList> VulkanDevice::CreateCommandList(QueueType queue) {
-  // This device selects a single queue family that supports both graphics and
-  // present (see SelectPhysicalDevice), which on every host this backend
-  // targets also supports compute; VulkanCommandList's command pool is
-  // created against that same family regardless of `queue`. There is no
-  // separate transfer-only queue family selected, so QueueType::Copy is
-  // genuinely unsupported today (V2-M3's open "native queue/timeline
-  // integration" gate), unlike Compute.
-  if (queue != QueueType::Graphics && queue != QueueType::Compute)
-    throw std::invalid_argument("Vulkan backend only supports the graphics/compute queue");
+  if (!IsValidQueue(queue) ||
+      (queue == QueueType::Copy && !capabilities_.native_copy_queue_enabled))
+    throw std::invalid_argument("Vulkan queue unavailable");
   return std::make_unique<VulkanCommandList>(*this, queue);
 }
 
@@ -1697,6 +1801,8 @@ std::uint64_t VulkanDevice::SubmitInternal(CommandList &commands, bool wait) {
     const auto completion = std::find_if(completions_.begin(), completions_.end(),
                                          [](const auto &entry) { return !entry.value; });
     Require(completion != completions_.end(), "native completion capacity exhausted");
+    for (const auto &entry : validated->accesses_)
+      (void)ValidateBufferLocked(entry.second);
     validated->Close();
     const bool timeline = capabilities_.native_submission_timeline_enabled;
     if (!timeline) {
@@ -1706,30 +1812,58 @@ std::uint64_t VulkanDevice::SubmitInternal(CommandList &commands, bool wait) {
     const auto signal_value = submitted_submission_ + 1;
     const auto target_queue =
         capabilities_.native_queue_handoffs_enabled ? validated->queue_type_ : QueueType::Graphics;
-    const bool gpu_wait = capabilities_.native_queue_handoffs_enabled && submitted_submission_ &&
-                          target_queue != last_native_queue_;
-    const VkPipelineStageFlags wait_stage = VK_PIPELINE_STAGE_ALL_COMMANDS_BIT;
+    const bool independent = capabilities_.independent_queues_enabled;
+    const auto lane = independent ? static_cast<std::size_t>(target_queue) : 0U;
+    // The last use already waited on earlier users. Take the maximum per producer,
+    // even on this queue, so write visibility survives a dependency chain.
+    std::array<std::uint64_t, 3> required{};
+    for (const auto &[key, handle] : validated->accesses_) {
+      const auto &buffer = buffers_.at(key);
+      if (independent)
+        required[buffer.last_queue] = std::max(required[buffer.last_queue], buffer.last_use);
+    }
+    if (!independent && capabilities_.native_queue_handoffs_enabled &&
+        target_queue != last_native_queue_)
+      required[0] = submitted_submission_;
+    std::array<VkSemaphore, 3> waits{};
+    std::array<std::uint64_t, 3> values{};
+    std::array<VkPipelineStageFlags, 3> stages{};
+    std::uint32_t count{};
+    for (std::size_t i = 0; i < required.size(); ++i)
+      if (required[i]) {
+        waits[count] = timelines_[i];
+        values[count] = required[i];
+        stages[count++] = VK_PIPELINE_STAGE_ALL_COMMANDS_BIT;
+      }
     const VkTimelineSemaphoreSubmitInfo timeline_info{
-        VK_STRUCTURE_TYPE_TIMELINE_SEMAPHORE_SUBMIT_INFO, nullptr, gpu_wait ? 1U : 0U,
-        gpu_wait ? &submitted_submission_ : nullptr,      1,       &signal_value};
+        VK_STRUCTURE_TYPE_TIMELINE_SEMAPHORE_SUBMIT_INFO,
+        nullptr,
+        count,
+        values.data(),
+        1,
+        &signal_value};
     const VkSubmitInfo submit_info{VK_STRUCTURE_TYPE_SUBMIT_INFO,
                                    timeline ? &timeline_info : nullptr,
-                                   gpu_wait ? 1U : 0U,
-                                   gpu_wait ? &submission_timeline_ : nullptr,
-                                   gpu_wait ? &wait_stage : nullptr,
+                                   count,
+                                   waits.data(),
+                                   stages.data(),
                                    1,
                                    &validated->command_buffer_,
                                    timeline ? 1U : 0U,
-                                   timeline ? &submission_timeline_ : nullptr};
+                                   timeline ? &timelines_[lane] : nullptr};
     try {
       if (capabilities_.gpu_timing_enabled)
         submitted_at = std::chrono::steady_clock::now();
-      const auto queue = target_queue == QueueType::Compute ? compute_queue_ : graphics_queue_;
+      const auto queue = target_queue == QueueType::Copy      ? copy_queue_
+                         : target_queue == QueueType::Compute ? compute_queue_
+                                                              : graphics_queue_;
       Check(functions_.QueueSubmit(queue, 1, &submit_info, fence), "vkQueueSubmit");
       last_native_queue_ = target_queue;
       if (capabilities_.native_queue_handoffs_enabled) {
-        diagnostics_.native_queue_gpu_waits += gpu_wait;
-        if (target_queue == QueueType::Compute)
+        diagnostics_.native_queue_gpu_waits += count;
+        if (target_queue == QueueType::Copy)
+          ++diagnostics_.native_copy_queue_submissions;
+        else if (target_queue == QueueType::Compute)
           ++diagnostics_.native_compute_queue_submissions;
         else
           ++diagnostics_.native_graphics_queue_submissions;
@@ -1743,6 +1877,7 @@ std::uint64_t VulkanDevice::SubmitInternal(CommandList &commands, bool wait) {
     for (const auto &entry : validated->texture_snapshots_) {
       auto &texture = textures_.at(entry.first);
       texture.logical_state = entry.second.state;
+      texture.last_use = signal_value;
       ++texture.revision;
     }
     for (const auto &entry : validated->reference_buffers_)
@@ -1757,7 +1892,14 @@ std::uint64_t VulkanDevice::SubmitInternal(CommandList &commands, bool wait) {
     value = ++submitted_submission_;
     if (timeline)
       ++diagnostics_.native_timeline_signals;
-    *completion = {value, fence};
+    *completion = {value, fence, lane};
+    for (const auto &[key, handle] : validated->accesses_) {
+      auto &buffer = buffers_.at(key);
+      buffer.last_queue = lane;
+      buffer.last_use = value;
+      if (validated->copy_destinations_.contains(key))
+        ++buffer.revision;
+    }
     validated->submitted_at_ = submitted_at;
   }
   if (wait) {
@@ -1824,11 +1966,27 @@ void VulkanDevice::FinishSubmission(VulkanCommandList &commands, std::uint64_t v
 }
 
 std::uint64_t VulkanDevice::PollCompletedLocked() const noexcept {
+  if (capabilities_.independent_queues_enabled) {
+    // Values are global IDs, but each semaphore proves only its own lane.
+    std::array<std::uint64_t, 3> counters{};
+    for (std::size_t i = 0; i < timelines_.size(); ++i)
+      if (timelines_[i]) {
+        ++timeline_queries_;
+        if (functions_.GetSemaphoreCounterValue(device_, timelines_[i], &counters[i]) !=
+                VK_SUCCESS ||
+            counters[i] > submitted_submission_) {
+          completion_failure_ = completed_submission_ + 1;
+          return completed_submission_;
+        }
+      }
+    completed_submission_ = detail::CompletedPrefix(completions_, counters, completed_submission_,
+                                                    submitted_submission_);
+    return completed_submission_;
+  }
   if (capabilities_.native_submission_timeline_enabled) {
     std::uint64_t counter{};
     ++timeline_queries_;
-    const auto status =
-        functions_.GetSemaphoreCounterValue(device_, submission_timeline_, &counter);
+    const auto status = functions_.GetSemaphoreCounterValue(device_, timelines_[0], &counter);
     if (status != VK_SUCCESS || counter < completed_submission_ ||
         counter > submitted_submission_) {
       completion_failure_ = completed_submission_ < submitted_submission_
@@ -1894,6 +2052,9 @@ std::size_t VulkanDevice::CollectCompletedSubmissions() {
 
 void VulkanDevice::WaitForSubmission(std::uint64_t value) {
   if (capabilities_.native_submission_timeline_enabled) {
+    std::array<VkSemaphore, 3> semaphores{};
+    std::array<std::uint64_t, 3> values{};
+    std::uint32_t count{};
     {
       std::lock_guard lock{mutex_};
       Require(value <= submitted_submission_, "waiting for an unknown Vulkan submission");
@@ -1902,10 +2063,24 @@ void VulkanDevice::WaitForSubmission(std::uint64_t value) {
         throw std::runtime_error("Vulkan submission timeline completion failed");
       if (value)
         ++diagnostics_.native_timeline_wait_requests;
+      std::array<std::uint64_t, 3> required{};
+      if (capabilities_.independent_queues_enabled) {
+        required = detail::PrefixWaits(completions_, completed_submission_, value);
+      } else
+        required[0] = value;
+      for (std::size_t i = 0; i < required.size(); ++i)
+        if (required[i]) {
+          semaphores[count] = timelines_[i];
+          values[count++] = required[i];
+        }
     }
-    if (value) {
-      const VkSemaphoreWaitInfo info{
-          VK_STRUCTURE_TYPE_SEMAPHORE_WAIT_INFO, nullptr, 0, 1, &submission_timeline_, &value};
+    if (count) {
+      const VkSemaphoreWaitInfo info{VK_STRUCTURE_TYPE_SEMAPHORE_WAIT_INFO,
+                                     nullptr,
+                                     0,
+                                     count,
+                                     semaphores.data(),
+                                     values.data()};
       Check(functions_.WaitSemaphores(device_, &info, (std::numeric_limits<std::uint64_t>::max)()),
             "vkWaitSemaphores(submission)");
       std::lock_guard lock{mutex_};
@@ -1997,6 +2172,9 @@ VulkanDevice::~VulkanDevice() {
     (void)key, DestroyTextureRecord(texture);
   for (auto &[key, buffer] : buffers_)
     (void)key, DestroyBufferRecord(buffer);
+  for (auto &entry : free_memory_)
+    if (entry.memory)
+      functions_.FreeMemory(device_, entry.memory, nullptr);
   if (shader_module_ != VK_NULL_HANDLE)
     functions_.DestroyShaderModule(device_, shader_module_, nullptr);
   if (compute_shader_module_ != VK_NULL_HANDLE)
@@ -2021,9 +2199,9 @@ VulkanDevice::~VulkanDevice() {
     functions_.DestroyRenderPass(device_, bgra_render_pass_, nullptr);
   if (immediate_command_pool_ != VK_NULL_HANDLE)
     functions_.DestroyCommandPool(device_, immediate_command_pool_, nullptr);
-  if (submission_timeline_ != VK_NULL_HANDLE)
-    functions_.DestroySemaphore(device_, submission_timeline_, nullptr);
-  submission_timeline_ = VK_NULL_HANDLE;
+  for (auto semaphore : timelines_)
+    if (semaphore)
+      functions_.DestroySemaphore(device_, semaphore, nullptr);
   functions_.DestroyDevice(device_, nullptr);
   device_ = VK_NULL_HANDLE;
   if (instance_ != VK_NULL_HANDLE)
@@ -2178,7 +2356,7 @@ VulkanCommandList::TextureSnapshot &VulkanCommandList::SnapshotTexture(TextureHa
 }
 
 void VulkanCommandList::Transition(const Barrier &barrier) {
-  if (device_.capabilities_.native_queue_handoffs_enabled && queue_type_ == QueueType::Compute)
+  if (device_.capabilities_.native_queue_handoffs_enabled && queue_type_ != QueueType::Graphics)
     throw std::logic_error("native compute lists admit buffer compute only");
   if (submitted_ || closed_)
     throw std::logic_error("cannot record a submitted command list");
@@ -2216,12 +2394,45 @@ void VulkanCommandList::Transition(const Barrier &barrier) {
   ++barriers_;
 }
 
+void VulkanCommandList::Track(BufferHandle handle) {
+  if (device_.capabilities_.independent_queues_enabled ||
+      device_.capabilities_.gpu_memory_reuse_enabled)
+    accesses_.try_emplace(Key(handle), handle);
+}
+
+void VulkanCommandList::CopyBuffer(BufferHandle source, std::uint64_t source_offset,
+                                   BufferHandle destination, std::uint64_t destination_offset,
+                                   std::uint64_t size) {
+  if (queue_type_ != QueueType::Copy || submitted_ || closed_ || !size ||
+      Key(source) == Key(destination))
+    throw std::logic_error("copy needs an open Copy list and distinct buffers");
+  const auto &src = device_.ValidateBuffer(source);
+  const auto &dst = device_.ValidateBuffer(destination);
+  if (source_offset > src.descriptor.size || size > src.descriptor.size - source_offset ||
+      destination_offset > dst.descriptor.size || size > dst.descriptor.size - destination_offset)
+    throw std::out_of_range("copy range outside buffer");
+  Track(source);
+  Track(destination);
+  copy_destinations_.insert(Key(destination));
+  const VkBufferCopy region{source_offset, destination_offset, size};
+  // Also cover dependencies between copies recorded into the same command buffer.
+  const VkMemoryBarrier memory{VK_STRUCTURE_TYPE_MEMORY_BARRIER, nullptr,
+                               VK_ACCESS_TRANSFER_READ_BIT | VK_ACCESS_TRANSFER_WRITE_BIT,
+                               VK_ACCESS_TRANSFER_READ_BIT | VK_ACCESS_TRANSFER_WRITE_BIT};
+  device_.functions_.CmdPipelineBarrier(command_buffer_, VK_PIPELINE_STAGE_TRANSFER_BIT,
+                                        VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 1, &memory, 0, nullptr,
+                                        0, nullptr);
+  device_.functions_.CmdCopyBuffer(command_buffer_, src.buffer, dst.buffer, 1, &region);
+  ++barriers_;
+}
+
 void VulkanCommandList::TransitionBuffer(const BufferBarrier &barrier) {
   if (submitted_ || closed_ || rendering_)
     throw std::logic_error("buffer barriers require an open command list outside rendering");
   if (!IsValidBufferBarrier(barrier))
     throw std::invalid_argument("invalid buffer barrier");
   auto &buffer = device_.ValidateBuffer(barrier.buffer);
+  Track(barrier.buffer);
   const auto scope = [](BufferAccess access) -> StageAccess {
     switch (access) {
     case BufferAccess::Undefined:
@@ -2240,13 +2451,19 @@ void VulkanCommandList::TransitionBuffer(const BufferBarrier &barrier) {
     }
     throw std::invalid_argument("invalid buffer access");
   };
-  const auto source = scope(barrier.before);
-  const auto destination = scope(barrier.after);
+  // All queues share one family. Copy lists use transfer access for both reads and writes.
+  const auto access_scope = [&](BufferAccess access, QueueType queue) {
+    if (device_.capabilities_.native_copy_queue_enabled && queue == QueueType::Copy)
+      return StageAccess{VK_PIPELINE_STAGE_TRANSFER_BIT,
+                         VK_ACCESS_TRANSFER_READ_BIT | VK_ACCESS_TRANSFER_WRITE_BIT};
+    return scope(access);
+  };
+  const auto source = access_scope(barrier.before, barrier.source_queue);
+  const auto destination = access_scope(barrier.after, barrier.destination_queue);
   VkBufferMemoryBarrier native{};
   native.sType = VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER;
   native.srcAccessMask = source.access;
   native.dstAccessMask = destination.access;
-  // All logical queues currently share one native family and synchronous submission.
   native.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
   native.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
   native.buffer = buffer.buffer;
@@ -2257,7 +2474,7 @@ void VulkanCommandList::TransitionBuffer(const BufferBarrier &barrier) {
 }
 
 void VulkanCommandList::BeginRendering(const RenderingInfo &info) {
-  if (device_.capabilities_.native_queue_handoffs_enabled && queue_type_ == QueueType::Compute)
+  if (device_.capabilities_.native_queue_handoffs_enabled && queue_type_ != QueueType::Graphics)
     throw std::logic_error("native compute command lists cannot render");
   if (submitted_ || closed_ || rendering_ || info.width == 0 || info.height == 0)
     throw std::logic_error("invalid Vulkan BeginRendering");
@@ -2295,6 +2512,8 @@ void VulkanCommandList::BeginRendering(const RenderingInfo &info) {
 }
 
 void VulkanCommandList::BindPipeline(PipelineHandle pipeline) {
+  if (queue_type_ == QueueType::Copy)
+    throw std::logic_error("pipelines forbidden on Copy");
   if (submitted_ || closed_)
     throw std::logic_error("cannot bind a Vulkan pipeline after submission");
   auto &record = device_.ValidatePipeline(pipeline);
@@ -2333,7 +2552,7 @@ void VulkanCommandList::BindPipeline(PipelineHandle pipeline) {
 }
 
 void VulkanCommandList::BindStorageBuffer(std::uint32_t binding, BufferHandle buffer) {
-  if (submitted_ || closed_ || rendering_ || binding >= 4)
+  if (queue_type_ == QueueType::Copy || submitted_ || closed_ || rendering_ || binding >= 4)
     throw std::logic_error("invalid Vulkan storage-buffer binding");
   (void)device_.ValidateBuffer(buffer);
   storage_buffers_[binding] = buffer;
@@ -2348,6 +2567,7 @@ VkDescriptorSet VulkanCommandList::SnapshotComputeBindings() {
     if (!storage_bound_[index])
       throw std::logic_error("Vulkan dispatch requires all four storage-buffer bindings");
     const auto &record = device_.ValidateBuffer(storage_buffers_[index]);
+    Track(storage_buffers_[index]);
     buffers[index] = {record.buffer, 0, record.descriptor.size};
   }
   if (compute_sets_in_last_pool_ == ComputeSetsPerPool) {
@@ -2405,6 +2625,7 @@ void VulkanCommandList::BindIndirectBuffer(BufferHandle buffer, std::uint64_t of
   auto &record = device_.ValidateBuffer(buffer);
   if (offset > record.descriptor.size || DrawIndirectArgumentSize > record.descriptor.size - offset)
     throw std::logic_error("indirect-buffer binding is out of bounds");
+  Track(buffer);
   bound_indirect_buffer_ = record.buffer;
   bound_indirect_offset_ = offset;
   bound_indirect_size_ = record.descriptor.size;

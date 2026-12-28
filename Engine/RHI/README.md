@@ -1444,3 +1444,37 @@ accepted cloud reference includes actual D3D12 software execution; Vulkan execut
 otherwise strict refusal is evidence of availability only; macOS C++/ObjC++/offline Metal is separate
 from GPU device acceptance. No broad GraphicsFeature gate, different-family/copy/unordered queue,
 heap aliasing, physical/performance/full GFX or recovery completion is claimed.
+
+
+## Independent Vulkan queues and GPU memory reuse
+
+All three options default off. Other backends reject explicit requests. Rebuild consumers of the
+changed RHI C++ interfaces and structures together.
+
+- `enable_independent_queues` requires owned deferred submission, the native submission timeline
+  and native queue handoffs. Use `SubmitOwned` to enqueue work without a host wait. Graphics and
+  Compute run on distinct queue indices in one graphics/compute family. Textures remain graphics-only.
+- `enable_native_copy_queue` additionally requires independent mode and a third index in that
+  family. `CommandList::CopyBuffer(source, sourceOffset, destination, destinationOffset, bytes)`
+  records a nonempty, in-bounds transfer between distinct buffers. Copy lists reject rendering
+  and pipelines. No separate-family ownership transfer or texture copy is provided.
+- `enable_gpu_memory_reuse` works independently. Explicit destruction after completion can retain
+  up to 32 allocations totaling at most 64 MiB per device. Host-visible buffers and device-local
+  images reuse separate classes, matching allocation size and memory type exactly at offset zero.
+  Recreated objects receive fresh handles and undefined contents. Initialize before reading.
+  The cache releases remaining memory at device teardown. Live resources never share a block.
+
+Each independent queue signals its own semaphore with the public submission ID. Storage dispatches,
+indirect bindings, buffer barriers and copies track whole buffers. Each submission waits on the
+highest prior use per producer queue, including shared reads. Disjoint lists can overlap.
+Completion polling stops at the earliest unfinished submission. A CPU wait joins every queue
+needed through the requested ID. Both new scheduling and reuse modes reject host buffer access
+and resource destruction before their last submitted use retires. Keep borrowed objects alive
+through recording and submission as before.
+
+`native_copy_queue_submissions`, `native_queue_gpu_waits`, `gpu_memory_reuses` and
+`cached_gpu_bytes` describe routing and allocation behavior. Native acceptance is pending.
+`renderer.native_queue_native` checks memory reuse on Vulkan and exercises independent submission
+when supported. On a three-queue device, `NexoraOwnedSubmissionTests --independent-vulkan`
+requires actual draw, dispatch, transfer and readback. Use a GPU trace on a physical adapter
+to verify execution overlap. Queue counters alone cannot establish it.

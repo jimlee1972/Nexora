@@ -532,10 +532,12 @@ RenderGraphExecution RenderGraph::ExecuteImpl(rhi::Device &device, const Executi
       throw std::logic_error("GPU ordered graph dependencies were not admitted");
     if (execution_order_.size() > rhi::Device::MaximumOwnedSubmissions)
       throw std::length_error("GPU ordered graph exceeds owned submission capacity");
-    if (std::ranges::any_of(passes_, [](const auto &pass) {
-          return pass.queue != rhi::QueueType::Graphics && pass.queue != rhi::QueueType::Compute;
+    const bool copy = device.Capabilities().native_copy_queue_enabled;
+    if (std::ranges::any_of(passes_, [copy](const auto &pass) {
+          return pass.queue == rhi::QueueType::Copy &&
+                 (!copy || !pass.reads.empty() || !pass.writes.empty());
         }))
-      throw std::invalid_argument("GPU ordered graph requires admitted Graphics/Compute queues");
+      throw std::invalid_argument("GPU ordered Copy requires an admitted buffer-only queue");
   }
   const auto pool = options.transient_pool ? options.transient_pool->state_ : nullptr;
   if (options.reuse_transient_lifetimes && !pool)

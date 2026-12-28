@@ -40,6 +40,10 @@ struct DeviceCreationOptions final {
   // Strict opt-in ordered Graphics/Compute handoffs across distinct native queues.
   // Requires explicit native timeline; Vulkan admits two queues of one graphics/compute family.
   bool enable_native_queue_handoffs{};
+  // Independent mode requires owned submission and native handoffs. Copy needs a third queue.
+  bool enable_independent_queues{};
+  bool enable_native_copy_queue{};
+  bool enable_gpu_memory_reuse{};
 };
 struct DeviceDiagnostics final {
   std::uint64_t submitted_command_lists{};
@@ -84,6 +88,7 @@ struct DeviceDiagnostics final {
       native_timeline_wait_requests{};
   std::uint64_t native_graphics_queue_submissions{}, native_compute_queue_submissions{},
       native_queue_gpu_waits{};
+  std::uint64_t native_copy_queue_submissions{}, gpu_memory_reuses{}, cached_gpu_bytes{};
 };
 class NEXORA_RHI_API CommandList {
 public:
@@ -147,6 +152,10 @@ public:
     throw std::logic_error("sampler feedback is unsupported");
   }
   virtual void EndRendering() = 0;
+  // Record a byte range between distinct buffers on a native Copy list.
+  virtual void CopyBuffer(BufferHandle, std::uint64_t, BufferHandle, std::uint64_t, std::uint64_t) {
+    throw std::logic_error("buffer copy is unsupported");
+  }
 };
 
 class NEXORA_RHI_API Device {
