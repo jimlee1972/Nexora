@@ -90,6 +90,10 @@ class PlayerControl {
     }
     tools.visuals.canvas.Save(out);
     tools.simulation.Save(out);
+    if (!tools.SaveAudio(out, gameplay.audio)) {
+      std::cout << R"({"ok":false,"code":"unsupported_voice"})" << std::endl;
+      return;
+    }
     auto state = out.str();
     if (state.size() > (2u << 20) ||
         state.find_first_not_of("0123456789eE+-. ") != std::string::npos) {
@@ -131,8 +135,8 @@ class PlayerControl {
     for (std::size_t i = 0; i < count; ++i)
       if (!Queue(in, false))
         return false;
-    if (!tools.visuals.canvas.Restore(in) || !tools.simulation.Restore(in) || !control::End(in) ||
-        !world.SetTransforms(writes))
+    if (!tools.visuals.canvas.Restore(in) || !tools.simulation.Restore(in) ||
+        !tools.RestoreAudio(in, gameplay.audio) || !world.SetTransforms(writes))
       return false;
     if (!tools.simulation.HasSkin())
       return true;

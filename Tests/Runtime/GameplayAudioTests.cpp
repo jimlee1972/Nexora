@@ -35,6 +35,39 @@ bool SameUsage(const NexoraAudioUsageV1 &a, const NexoraAudioUsageV1 &b) {
          a.active_limit == b.active_limit && a.live_limit == b.live_limit &&
          a.asset_limit == b.asset_limit;
 }
+void PlaybackCheckpoint() {
+  using nexora::runtime::GameplayAudio;
+  GameplayAudio original(48000, 3), restored(48000, 3);
+  Capture first, second;
+  original.SetOutput(Capture::Write, &first);
+  const std::array<float, 3> wave{.1F, .2F, .3F};
+  assert(original.RegisterPcm(10, 24000, 1, wave));
+  NexoraAudioPlayDesc play{10, NEXORA_AUDIO_BUS_MUSIC, 1, .75F};
+  auto api = original.Api();
+  std::uint64_t a{}, b{};
+  assert(!api.play(api.context, &play, &a) && !api.play(api.context, &play, &b));
+  assert(!api.set_paused(api.context, b, 1) && original.Pump(5));
+  auto state = original.CapturePlayback();
+  assert(state && state->voices.size() == 2 && original.VoiceCursor(a) == 2.5);
+  assert(restored.RegisterPcm(10, 24000, 1, wave));
+  assert(!restored.RestorePlayback(*state));
+  restored.SetOutput(Capture::Write, &second);
+  auto bad = *state;
+  bad.voices.back().cursor = 3;
+  assert(!restored.RestorePlayback(bad) && !restored.VoiceCursor(a));
+  bad = *state;
+  bad.voices.back().id = a;
+  assert(!restored.RestorePlayback(bad));
+  assert(restored.RestorePlayback(*state) && !restored.RestorePlayback(*state));
+  assert(!second.calls && restored.MixedFrames() == 0);
+  assert(restored.VoiceCursor(a) == 2.5 && restored.VoiceCursor(b) == 0);
+  assert(original.Pump(9) && restored.Pump(9) && first.samples == second.samples);
+  assert(restored.VoiceCursor(b) == 0);
+  auto next = restored.Api();
+  std::uint64_t c{};
+  assert(!next.play(next.context, &play, &c) && c > b);
+  assert(original.RegisterPcm(10, 24000, 1, wave) && !original.CapturePlayback());
+}
 void ReloadMixer() {
   using nexora::runtime::GameplayAudio;
   GameplayAudio live(48000, 4), reference(48000, 4), foreign(48000, 4);
@@ -108,6 +141,7 @@ void ReloadMixer() {
 }
 } // namespace
 int main() {
+  PlaybackCheckpoint();
   ReloadMixer();
   nexora::runtime::GameplayAudio audio(48000, 2);
   auto api = audio.Api();

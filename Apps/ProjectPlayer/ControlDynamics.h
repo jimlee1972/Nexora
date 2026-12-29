@@ -11,7 +11,7 @@ protected:
     Point extent{}, velocity{};
     double gravity{};
     bool dynamic{}, trigger{};
-    double mass = 1, damping{};
+    double mass = 1, damping{}, friction = 0.5, restitution{};
     Point momentum{}, torque{};
     Matrix orientation = runtime::ToMatrix({});
     double Weight() const { return dynamic ? 1 / mass : 0.; }
@@ -42,12 +42,12 @@ protected:
       q.qw = t.qw;
       orientation = runtime::ToMatrix(q);
     }
-    runtime::Transform Integrate(runtime::Transform t) const {
+    runtime::Transform Integrate(runtime::Transform t, double dt) const {
       auto omega = InverseInertia(momentum);
       auto speed = Length(omega);
       if (speed < 1e-12)
         return t;
-      auto angle = speed / 120.;
+      auto angle = speed * dt / 2.;
       auto delta = Mul(omega, std::sin(angle) / speed);
       Point old{t.qx, t.qy, t.qz};
       auto q = Add(Add(Mul(old, std::cos(angle)), Mul(delta, t.qw)), Cross(delta, old));
@@ -126,6 +126,16 @@ protected:
     Id id{};
     if (!(in >> id) || !id)
       return false;
+    if (op == "physics3d_surface") {
+      double friction{}, restitution{};
+      if (!bodies_.contains(id) || !(in >> friction >> restitution) || !End(in) ||
+          !Bounded(friction, 4) || !Bounded(restitution, 1))
+        return false;
+      auto &body = bodies_.at(id);
+      body.friction = friction;
+      body.restitution = restitution;
+      return true;
+    }
     if (op == "physics3d_joint_remove")
       return End(in) && joints_.erase(id);
     if (op == "physics3d_joint") {

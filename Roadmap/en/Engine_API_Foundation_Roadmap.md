@@ -33,10 +33,12 @@ and texture binding, camera and light controls, shadows and HDR post-processing.
 [Player presets](../../Tools/CLI/README.md#saving-a-player-setup) explicitly
 save and replay bounded setup calls for matching single-scene project builds.
 The controller integrates angular momentum, solves distance, ball and hinge
-joints and skins mesh vertices on the CPU. Boxes retain axis-aligned collision.
+joints and skins mesh vertices on the CPU. Oriented box and sphere contacts
+transfer linear and angular impulses with friction and restitution.
 [Simulation checkpoints](../../Tools/CLI/README.md#saving-simulation-progress)
 restore a paused tick, poses, motion, animation, input and UI counters on a matching
-CLI build without a native gameplay module. The graphical Editor is outside this scope.
+CLI build without a native gameplay module. Music and SFX voice cursors resume
+with matching WAVE data and available audio output. The graphical Editor is outside this scope.
 Writes require explicit host opt-in. Static checks only. Native integration and MCP
 client acceptance remain pending and separate from API-M1 through API-M6.
 

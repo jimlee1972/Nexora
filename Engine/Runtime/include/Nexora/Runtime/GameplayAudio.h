@@ -9,6 +9,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <vector>
 
 namespace nexora::runtime {
 // All calls, including destruction, must be serialized on the owner thread.
@@ -49,6 +50,24 @@ public:
   // C++ host-only coefficients, copied with voice state on reload. Invalid input preserves
   // coefficients/cursor; downmix folds stereo to mono before channel gains. Owner thread only.
   bool SetVoiceRender(std::uint64_t voice, VoiceRender render) noexcept;
+  // Owner-thread snapshots of ordinary music/SFX voices on current assets.
+  // The host is responsible for restoring the same source registrations and bus gains.
+  struct PlaybackVoice final {
+    std::uint64_t id{}, asset{};
+    std::uint32_t slot{}, bus{};
+    bool loop{}, paused{};
+    float gain{};
+    double cursor{};
+  };
+  struct Playback final {
+    std::uint64_t next_id{};
+    std::uint32_t rate{};
+    std::vector<PlaybackVoice> voices;
+  };
+  [[nodiscard]] std::optional<double> VoiceCursor(std::uint64_t voice) const noexcept;
+  [[nodiscard]] std::optional<Playback> CapturePlayback() const;
+  // Requires a fresh mixer. Restores all slots together without calling the sink.
+  bool RestorePlayback(const Playback &state);
   explicit GameplayAudio(std::uint32_t sample_rate = 48000, std::uint32_t maximum_voices = 64);
   GameplayAudio(std::uint32_t sample_rate, std::uint32_t maximum_voices, Limits limits);
   ~GameplayAudio();

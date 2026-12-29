@@ -392,7 +392,7 @@ TOOLS = {
         obj({"id": ID}),
     ),
     "physics3d_body": (
-        "Set a root entity axis-aligned box. World units, velocity per second, signed Y gravity.",
+        "Set a root entity box aligned to its rotation. World units, velocity per second, signed Y gravity.",
         obj(
             {
                 "id": ID,
@@ -420,6 +420,10 @@ TOOLS = {
     "physics3d_overlap_sphere": (
         "Find box and sphere colliders touching a sphere, including triggers.",
         obj({"center": vector(3), "radius": NUMBER}),
+    ),
+    "physics3d_surface": (
+        "Set Coulomb friction (0 to 4) and restitution (0 to 1) on a body.",
+        obj({"id": ID, "friction": NUMBER, "restitution": NUMBER}),
     ),
     "physics3d_angular": (
         "Set dynamic mass, world angular momentum, continuous torque and angular damping.",
@@ -604,7 +608,7 @@ TOOLS = {
         ),
     ),
     "audio_voice": (
-        "Adjust voice gain, pause, resume, stop or query a voice. Gain is used only for gain.",
+        "Adjust voice gain, pause, resume, stop or query playback and the cursor in source frames. Only the gain action uses gain.",
         obj(
             {
                 "voice": ID,
@@ -652,6 +656,7 @@ PRESET_TOOLS = {
     "physics3d_sphere",
     "physics3d_velocity",
     "physics3d_remove",
+    "physics3d_surface",
     "physics3d_angular",
     "physics3d_joint",
     "physics3d_joint_remove",
@@ -1302,6 +1307,11 @@ class ControlledPlayer:
                 )
             captured = self.exchange("checkpoint")
             if not captured["ok"]:
+                if captured["code"] == "unsupported_voice":
+                    return failure(
+                        "unsupported_voice",
+                        "Stop voices using replaced sources before saving",
+                    )
                 return captured
             recipe.update(captured["result"], scriptRevision=self.script_revision)
         try:

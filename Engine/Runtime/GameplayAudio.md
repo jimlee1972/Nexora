@@ -16,6 +16,18 @@ context are borrowed until the owning `GameplayAudio` is destroyed; gameplay mus
 stop using them before host destruction. Calls and callbacks are serialized by the
 host on one owner thread, including hot reload and shutdown.
 
+The C++ owner may use `CapturePlayback` and `RestorePlayback` for ordinary
+music and SFX voices on current registrations with default render and send
+coefficients. These operations may allocate and must run outside the device
+callback. Capture fails for a retired sample generation or unsupported routing.
+The host restores matching PCM assets and bus gains before applying playback
+to a fresh mixer at the same output rate. Voice IDs, slot order, next ID,
+source-frame cursors, gains, loop and pause flags survive. Active voices require
+an output sink. Validation precedes publication and never submits samples.
+`VoiceCursor` returns the fractional source-frame position, wrapped for loops.
+The output, mixed-frame count and processor state belong to the destination.
+The C and Zig interfaces are unchanged. Native checkpoint acceptance is pending.
+
 The fixed-capacity mixer uses nearest-neighbor sample-rate conversion, mono-to-stereo
 expansion, per-voice/bus gain and output clipping. `Pump(1..4096)` allocates no mixing
 buffer and invokes no gameplay callback. A nonlooping voice retires on sample

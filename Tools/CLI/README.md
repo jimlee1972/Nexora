@@ -244,7 +244,7 @@ an ID to inspect its parent, position, renderer, camera and light. Use
 ```
 
 - **Physics** supports 128 root-entity colliders. Use `physics3d_body` for an
-  axis-aligned box or `physics3d_sphere` for a sphere. Dimensions use world
+  oriented box or `physics3d_sphere` for a sphere. Dimensions use world
   units. Dynamic bodies integrate signed Y gravity and velocity at 60 Hz.
   Set linear velocity with `physics3d_velocity`. Use `physics3d_angular` for
   mass (0.001–1,000,000), world angular momentum, continuous torque and
@@ -259,11 +259,19 @@ an ID to inspect its parent, position, renderer, camera and light. Use
   passes in joint ID order. `physics3d_joint_status` reports world anchors,
   signed distance error and hinge axis cosine. Use `physics3d_joint_remove`
   to detach. Removing or replacing a body detaches its joints.
-  Connected pairs skip collision response. Other solids separate and sweep
-  each axis in entity order, zeroing blocked velocity components. Boxes stay
-  axis-aligned even as entities rotate. Contacts do not transfer spin.
-  Both volume queries include triggers. Raycasts compare the nearest solid
-  box and sphere when `player_scenes.raycast3d` is true.
+  Connected pairs skip collision response. Other solids exchange linear
+  and angular impulses at the contact point. Use `physics3d_surface` to set
+  `friction` (0–4, default 0.5) and `restitution` (0–1, default 0).
+  Each pair uses the geometric mean friction and the larger restitution.
+  Replacing a body resets both. `physics3d_status` reports both coefficients.
+
+  Boxes rotate with their entities. Half extents stay in world units regardless
+  of scale. Overlap queries include triggers and use a world-aligned query box
+  or sphere against the oriented colliders. Raycasts return the nearest solid
+  hit with a world normal when `player_scenes.raycast3d` is true. Linear motion
+  uses relative sweeps. Rotation is sampled in up to 16 slices per tick, so
+  extremely fast rotations can miss thin objects. Each slice allows 32 impact
+  advances. A saturated slice drops its remaining motion to bound solver work.
 - **Animation** uses the Runtime Skeleton and AnimationGraph when
   `player_scenes.animation` is true. Bind up to 32 entity IDs in parent-first
   order with `animation_skeleton`. This resets the graph and captures local
@@ -315,6 +323,8 @@ an ID to inspect its parent, position, renderer, camera and light. Use
   Voice and master/music/sfx bus gains range from 0 to 16. The mixer advances
   with simulation ticks when a device is available. Missing output reports
   `playback_unavailable`. Replacing a source preserves existing voices.
+  The `status` action of `audio_voice` includes a live voice's fractional
+  `cursor` in source frames. Looping cursors wrap at the source length.
 - The private control header is limited to 8192 ASCII bytes. Keep clip
   definitions within that limit. The trusted host validates media by UUID
   and sends a separate bounded payload. No Player command accepts a file path.
@@ -367,6 +377,7 @@ revision below with the exact token returned by save or inspect.
 ```jsonl
 {"name":"player_start","arguments":{"project":"Game","scene":"Main"}}
 {"name":"physics3d_sphere","arguments":{"id":"3","motion":"dynamic","radius":0.5,"velocity":[0,0,0],"gravity":0,"trigger":false}}
+{"name":"physics3d_surface","arguments":{"id":"3","friction":0.6,"restitution":0.25}}
 {"name":"physics3d_angular","arguments":{"id":"3","mass":2,"momentum":[0,0,1],"torque":[0,0,0],"damping":0.1}}
 {"name":"player_step","arguments":{"frames":60}}
 {"name":"player_checkpoint_save","arguments":{"checkpointRevision":"0"}}
@@ -389,9 +400,14 @@ impulses are already reflected in body state. The new Player stays paused at
 the saved tick without simulating intervening frames. A stale revision or
 invalid restore aborts startup. State is limited to 2 MiB within a 3 MiB
 envelope. The same Player features and media requirements apply as for presets.
-Audio playback cursors, live voices, GPU resources, presentation counters and
-external module state are outside this format. Fixed packages and multi-scene
-sessions cannot save or restore checkpoints.
+Live music and SFX voices retain their IDs, source cursors, pause flags, gains,
+loop settings and buses. Stop voices using a replaced source before saving.
+Restoring live voices requires audio output and matching WAVE bytes. The
+launcher discards the candidate if either is unavailable. Older checkpoints
+without voice data still load. Output buffers, consumed-frame counters, GPU
+resources, presentation counters and external module state stay local to the
+process. Fixed packages and multi-scene sessions cannot save or restore
+checkpoints.
 
 ## Player screenshots and GPU profiling
 
@@ -490,7 +506,7 @@ or transport errors because publication may already have succeeded.
 | Player scenes | scenes, scene_load, scene_unload |
 | Preset | preset_inspect, player_preset_save |
 | Checkpoint | checkpoint_inspect, player_checkpoint_save, player_start with checkpointRevision |
-| Physics3D | body, sphere, velocity, angular, impulse, joint, joint_status, joint_remove, status, remove, raycast, overlap, overlap_sphere |
+| Physics3D | body, sphere, velocity, surface, angular, impulse, joint, joint_status, joint_remove, status, remove, raycast, overlap, overlap_sphere |
 | Animation | skeleton, skin, skin_status, unskin, clip, play, transition, pause, status |
 | Material overrides | list, set, texture, reset |
 | Render | camera, light, settings, shadow |
@@ -561,6 +577,7 @@ both transports. The Linux native static and game Player tests cover Vulkan
 readback, CLI profiling and MCP PNG content. The optional `cli.controlled_player`
 case includes Vulkan/Xvfb fixtures for scene transitions, live physics, clip
 transitions, mixer availability, material uploads, UI input, HDR snapshots,
-angular impulses, joint constraints, vertex deformation and checkpoint continuity.
+angular impulses, joint constraints, oriented box queries, spinning rebounds,
+vertex deformation and checkpoint continuity including paused voices.
 Execution and platform acceptance
 are pending.

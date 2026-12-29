@@ -1298,7 +1298,9 @@ See [Zig authoring and examples](../../Gameplay/Zig/README.md#optional-zig-gamep
 [action/pointer input](GameplayInput.md), [device audio](GameplayAudio.md),
 [UI/font ownership](../TwoD/GameplayUi.md) and [cooked 2D content](../TwoD/GameplayContent.md).
 The existing residency-only `presentation::AudioEngine` is unchanged; `GameplayAudio` supplies
-separate PCM mixing/output for explicitly attached gameplay hosts.
+separate PCM mixing/output for explicitly attached gameplay hosts. Its C++ owner
+can capture and restore ordinary music and SFX voices with matching registrations
+on a fresh mixer. See the [playback contract](GameplayAudio.md) for exclusions.
 
 `UserGameplaySaveDirectory(scope)` resolves an absolute per-user path without creating directories:
 Windows reads native UTF-16 `LOCALAPPDATA`, Linux uses `XDG_DATA_HOME` or `HOME/.local/share`.

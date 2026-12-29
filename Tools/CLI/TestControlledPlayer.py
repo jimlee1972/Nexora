@@ -208,7 +208,19 @@ class ControlledPlayer(unittest.TestCase):
             torque=[0, 0, 0.5],
             damping=0.1,
         )
+        call("physics3d_surface", id=camera, friction=0.75, restitution=0.25)
+        active = None
+        if call("audio_status")["available"]:
+            active = call("audio_play", source="10", bus="sfx", loop=True, gain=0.4)[
+                "voice"
+            ]
         call("player_step", frames=1)
+        if active:
+            call("audio_voice", voice=active, action="pause", gain=0)
+            self.assertEqual(
+                call("audio_voice", voice=active, action="status", gain=0)["cursor"],
+                800,
+            )
 
         def progress():
             data = [
@@ -255,6 +267,13 @@ class ControlledPlayer(unittest.TestCase):
             "player_start", **scene, backend="vulkan", checkpointRevision=current
         )
         self.assertEqual(restored["tick"], checkpoint["tick"])
+        surface = call("physics3d_status", id=camera)
+        self.assertEqual((surface["friction"], surface["restitution"]), (0.75, 0.25))
+        if active:
+            self.assertEqual(
+                call("audio_voice", voice=active, action="status", gain=0)["cursor"],
+                800,
+            )
         for expected in (before_save, continued):
             for left, right in zip(progress(), expected, strict=True):
                 if isinstance(left, dict):
@@ -263,6 +282,30 @@ class ControlledPlayer(unittest.TestCase):
                     for actual, wanted in zip(left, right, strict=True):
                         self.assertAlmostEqual(actual, wanted, places=5)
             call("player_step", frames=2)
+        if active:
+            self.assertEqual(
+                call("audio_voice", voice=active, action="status", gain=0)["cursor"],
+                800,
+            )
+            call("audio_voice", voice=active, action="resume", gain=0)
+            call("player_step", frames=1)
+            self.assertEqual(
+                call("audio_voice", voice=active, action="status", gain=0)["cursor"], 0
+            )
+            source = next(
+                step for step in preset["steps"] if step["name"] == "audio_source"
+            )
+            call("audio_source", **source["arguments"])
+            call(
+                "player_checkpoint_save",
+                checkpointRevision=current,
+                dryRun=True,
+                error="unsupported_voice",
+            )
+            call("audio_voice", voice=active, action="stop", gain=0)
+            self.assertEqual(
+                call("checkpoint_inspect", **scene)["checkpointRevision"], current
+            )
         self.assertTrue(call("player_resume")["running"])
         self.assertFalse(call("player_pause")["running"])
         self.assertIn("game.log", call("player_logs"))
@@ -282,6 +325,9 @@ class ControlledPlayer(unittest.TestCase):
         self.assertEqual(restored["tick"], 0)
         self.assertEqual(call("player_status", id=camera)["camera"]["verticalFov"], 58)
         self.assertEqual(call("ui_status")["buttons"], [])
+        call("player_stop")
+        call("player_start", **scene, backend="vulkan")
+        self.exercise_contacts(call, camera, light)
         call("player_stop")
         extra = call("scene_create", **project, scene="Other")
         prefab = call("prefab_create", **edit)
@@ -332,6 +378,64 @@ class ControlledPlayer(unittest.TestCase):
         call("project_build", **edit)
         call("entity_rename", **edit, id=actor, name="Changed")
         call("player_start", **scene, error="conflict")
+
+    def exercise_contacts(self, call, camera, light):
+        zero = [0, 0, 0]
+        box = {
+            "id": light,
+            "halfExtent": [2, 0.25, 0.25],
+            "gravity": 0,
+            "velocity": zero,
+            "trigger": False,
+        }
+        call("physics3d_body", **box, motion="dynamic")
+        inertia = (4 + 0.25**2) / 3
+        call(
+            "physics3d_angular",
+            id=light,
+            mass=1,
+            momentum=[0, 0, inertia * 30 * math.pi],
+            torque=zero,
+            damping=0,
+        )
+        call("player_step", frames=1)
+        call("physics3d_body", **box, motion="static")
+        self.assertEqual(
+            call("physics3d_overlap", center=[0, 1.5, 0], halfExtent=[0.1] * 3)["ids"],
+            [light],
+        )
+        self.assertEqual(
+            call("physics3d_overlap_sphere", center=[1.5, 0, 0], radius=0.1)["ids"], []
+        )
+        if call("player_scenes")["raycast3d"]:
+            hit = call(
+                "physics3d_raycast", origin=[3, 1, 0], direction=[-1, 0, 0], distance=5
+            )["hit"]
+            self.assertAlmostEqual(hit["distance"], 2.75)
+            self.assertAlmostEqual(hit["normal"][0], 1)
+        call(
+            "physics3d_surface",
+            id=light,
+            friction=1,
+            restitution=2,
+            error="invalid_argument",
+        )
+        call("physics3d_surface", id=light, friction=1, restitution=1)
+        self.assertEqual(call("physics3d_status", id=light)["restitution"], 1)
+        call(
+            "physics3d_sphere",
+            id=camera,
+            motion="dynamic",
+            radius=0.25,
+            velocity=[6, 0, -600],
+            gravity=0,
+            trigger=False,
+        )
+        call("player_step", frames=1)
+        result = call("physics3d_status", id=camera)
+        self.assertAlmostEqual(result["velocity"][2], 600)
+        self.assertLess(result["velocity"][0], 6)
+        self.assertGreater(result["momentum"][1], 0)
 
     def exercise_live_tools(self, call, root, camera, actor, light, image):
         caps = call("player_scenes")

@@ -7,6 +7,8 @@
 namespace nexora::player::control {
 class PlayerTools {
   std::map<Id, Id> sources_;
+  // Change token for the WAVE payload. A UUID alone survives reimport.
+  std::map<Id, Id> waveRevisions_;
   Id nextSource_ = 0x6e78000000000000ULL, lastRequest_{};
   bool Audio(const std::string &op, std::istream &in, std::ostream &out,
              runtime::GameplayAudio &audio, const std::vector<std::byte> &payload) {
@@ -37,6 +39,10 @@ class PlayerTools {
       auto target = sources_.contains(id) ? sources_.at(id) : ++nextSource_;
       if (!audio.RegisterWave(target, payload))
         return false;
+      Id revision = 14695981039346656037ULL;
+      for (auto value : payload)
+        revision = (revision ^ std::to_integer<unsigned>(value)) * 1099511628211ULL;
+      waveRevisions_[target] = revision;
       sources_[id] = target;
       return true;
     }
@@ -60,6 +66,8 @@ class PlayerTools {
       if (api.is_playing(ctx, id, &playing))
         return false;
       out << R"(,"playing":)" << (playing ? "true" : "false");
+      if (auto cursor = audio.VoiceCursor(id))
+        out << R"(,"cursor":)" << *cursor;
       return true;
     }
     if (action == "stop")
@@ -150,6 +158,37 @@ class PlayerTools {
   }
 
 public:
+  bool SaveAudio(std::ostream &out, const runtime::GameplayAudio &audio) const {
+    auto state = audio.CapturePlayback();
+    if (!state)
+      return false;
+    out << " 2 " << state->next_id << ' ' << state->rate << ' ' << state->voices.size();
+    for (auto &v : state->voices) {
+      if (!waveRevisions_.contains(v.asset))
+        return false;
+      out << ' ' << v.id << ' ' << v.asset << ' ' << waveRevisions_.at(v.asset) << ' ' << v.slot
+          << ' ' << v.bus << ' ' << v.loop << ' ' << v.paused << ' ' << v.gain << ' ' << v.cursor;
+    }
+    return true;
+  }
+  bool RestoreAudio(std::istream &in, runtime::GameplayAudio &audio) const {
+    // Original checkpoints end immediately after skin bindings.
+    if (End(in))
+      return true;
+    unsigned version{}, count{};
+    runtime::GameplayAudio::Playback state;
+    if (!(in >> version >> state.next_id >> state.rate >> count) || version != 2 || count > 64)
+      return false;
+    state.voices.resize(count);
+    for (auto &v : state.voices) {
+      Id revision{};
+      if (!(in >> v.id >> v.asset >> revision >> v.slot >> v.bus >> v.loop >> v.paused >> v.gain >>
+            v.cursor) ||
+          !waveRevisions_.contains(v.asset) || waveRevisions_.at(v.asset) != revision)
+        return false;
+    }
+    return End(in) && audio.RestorePlayback(state);
+  }
   std::span<const runtime::StaticRenderItem> staticItems;
   // A media frame must be consumed even when a running player rejects the request.
   static bool Payload(std::istream &in, std::vector<std::byte> &bytes) {

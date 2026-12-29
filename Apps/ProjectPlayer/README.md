@@ -49,7 +49,7 @@ against the matching static project build before returning the tick-zero reply.
 For a [simulation checkpoint](../../Tools/CLI/README.md#saving-simulation-progress),
 the launcher also sends bounded numeric state to a fresh static Player without
 a gameplay module. The Player restores the saved tick, scene poses, inputs,
-UI counters, physics and animation state before returning control. Only the
+UI counters, physics, animation and music/SFX voice cursors before returning control. Only the
 host opens save files. A rejected restore discards the candidate process.
 
 Rotation and scale share the Runtime translation clock and transition timing.
@@ -57,7 +57,12 @@ CPU skinning uses up to four joints per vertex and copies only bound geometry
 before static or game scene draw preparation. The package stays immutable.
 At 60 Hz the controller integrates world angular momentum and solves distance,
 ball and hinge constraints before sweeping boxes and spheres in ID order.
-Box collision volumes stay axis-aligned. Native acceptance remains pending.
+Box contacts use the 15 separating axes of oriented boxes. Sphere contacts
+use the closest feature in box-local space. Relative linear sweeps, sampled
+rotation and contact-point impulses account for mass, inertia, friction and
+restitution. Ray and overlap queries use the same collider orientation.
+For live voices the Player verifies the WAVE change token and restores
+playback only with an available output. Native acceptance remains pending.
 
 When RuntimeText is enabled the Player links its shaping adapter and accepts
 a single trusted font at session start. The owner thread builds a text packet

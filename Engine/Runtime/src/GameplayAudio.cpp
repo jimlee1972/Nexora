@@ -597,6 +597,65 @@ bool GameplayAudio::SetVoiceRender(std::uint64_t voice, VoiceRender render) noex
   v->render = render;
   return true;
 }
+std::optional<double> GameplayAudio::VoiceCursor(std::uint64_t voice) const noexcept {
+  const auto &s = *impl_;
+  if (!voice || s.thread != std::this_thread::get_id())
+    return {};
+  auto v = std::ranges::find(s.voices, voice, &Impl::Voice::id);
+  if (v == s.voices.end())
+    return {};
+  auto count = v->sample->pcm.size() / v->sample->channels;
+  return v->loop ? std::fmod(v->cursor, static_cast<double>(count)) : v->cursor;
+}
+
+std::optional<GameplayAudio::Playback> GameplayAudio::CapturePlayback() const {
+  const auto &s = *impl_;
+  if (s.thread != std::this_thread::get_id())
+    return {};
+  Playback state{s.next_id, s.rate, {}};
+  for (std::uint32_t i = 0; i < s.voices.size(); ++i) {
+    const auto &v = s.voices[i];
+    if (!v.id)
+      continue;
+    if (v.bus > 2 || v.render.downmix || v.render.rate != 1 || v.render.left != 1 ||
+        v.render.right != 1 || v.send.dry != 1 || v.send.gains != VoiceSend{}.gains)
+      return {};
+    auto asset =
+        std::ranges::find_if(s.assets, [&](auto &entry) { return entry.second == v.sample; });
+    if (asset == s.assets.end())
+      return {};
+    state.voices.push_back(
+        {v.id, asset->first, i, v.bus, v.loop, v.paused, v.gain, *VoiceCursor(v.id)});
+  }
+  return state;
+}
+
+bool GameplayAudio::RestorePlayback(const Playback &state) {
+  auto &s = *impl_;
+  if (s.thread != std::this_thread::get_id() || s.next_id != 1 || s.mixed_frames ||
+      state.rate != s.rate || !state.next_id || state.voices.size() > s.voices.size() ||
+      (!state.voices.empty() && !s.sink))
+    return false;
+  std::vector<Impl::Voice> slots(s.voices.size());
+  std::vector<std::uint64_t> ids;
+  for (const auto &v : state.voices) {
+    auto it = s.assets.find(v.asset);
+    if (!v.id || v.id >= state.next_id || v.slot >= slots.size() || slots[v.slot].id || v.bus < 1 ||
+        v.bus > 2 || !ValidGain(v.gain) || it == s.assets.end() || !std::isfinite(v.cursor) ||
+        v.cursor < 0 ||
+        v.cursor >= static_cast<double>(it->second->pcm.size() / it->second->channels))
+      return false;
+    ids.push_back(v.id);
+    slots[v.slot] = {v.id, it->second, v.cursor, v.bus, v.loop, v.paused, v.gain};
+  }
+  std::ranges::sort(ids);
+  if (std::ranges::adjacent_find(ids) != ids.end())
+    return false;
+  s.voices.swap(slots);
+  s.next_id = state.next_id;
+  return true;
+}
+
 bool GameplayAudio::Pump(std::uint32_t frames) {
   auto &s = *impl_;
   if (!s.sink || !frames || frames > 4096 || frames > UINT64_MAX - s.mixed_frames)

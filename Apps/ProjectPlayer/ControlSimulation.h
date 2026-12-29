@@ -1,5 +1,5 @@
 #pragma once
-#include "ControlDynamics.h"
+#include "ControlContacts.h"
 #include "ControlSkinning.h"
 #include "Nexora/Runtime/GameplaySimulation.h"
 #include "Nexora/Runtime/Presentation.h"
@@ -11,55 +11,10 @@
 #include <type_traits>
 
 namespace nexora::player::control {
-class Simulation : private Dynamics {
+class Simulation : private Contacts {
   Skinning skin_;
-  // A box contributes flat half extents, a sphere contributes rounding. Each
-  // pair reduces to a point against a box expanded by their combined radii.
-  static double Separation(const Body &a, const Body &b, const Point &p, const Point &q,
-                           unsigned axis) {
-    return std::abs(p[axis] - q[axis]) - a.extent[axis] - b.extent[axis];
-  }
-  static bool Overlaps(const Body &a, const Body &b, const Point &p, const Point &q) {
-    double squared = 0;
-    for (unsigned i = 0; i < 3; ++i) {
-      double d = std::max(0., Separation(a, b, p, q, i));
-      squared += d * d;
-    }
-    auto radius = a.radius + b.radius;
-    return squared <= radius * radius;
-  }
-  static std::optional<double> Gap(const Body &a, const Body &b, const Point &p, const Point &q,
-                                   unsigned axis) {
-    auto radius = a.radius + b.radius;
-    auto remaining = radius * radius;
-    for (unsigned k = 0; k < 3; ++k)
-      if (k != axis) {
-        double d = Separation(a, b, p, q, k);
-        if (!radius && d >= 0)
-          return {};
-        if (d > 0)
-          remaining -= d * d;
-      }
-    if (radius && remaining <= 0)
-      return {};
-    return Separation(a, b, p, q, axis) - std::sqrt(remaining);
-  }
   static bool Radius(std::istream &in, Body &b) {
     return (in >> b.radius) && Bounded(b.radius, 1e6) && b.radius >= 1e-6;
-  }
-  static void Separate(const Body &a, const Body &b, Point &p, const Point &q) {
-    double depth = std::numeric_limits<double>::infinity();
-    unsigned axis = 0;
-    for (unsigned i = 0; i < 3; ++i) {
-      auto gap = Gap(a, b, p, q, i);
-      if (!gap || *gap >= 0)
-        return;
-      if (-*gap < depth) {
-        depth = -*gap;
-        axis = i;
-      }
-    }
-    p[axis] += std::copysign(depth, p[axis] - q[axis]);
   }
   std::vector<Id> bones_;
   static Point Center(const runtime::World &world, Id id) {
@@ -394,7 +349,8 @@ public:
     if (op.starts_with("animation_"))
       return Animation(op, in, out, world);
 #endif
-    if (op == "physics3d_angular" || op == "physics3d_impulse" || op.starts_with("physics3d_joint"))
+    if (op == "physics3d_surface" || op == "physics3d_angular" || op == "physics3d_impulse" ||
+        op.starts_with("physics3d_joint"))
       return DynamicsCommand(op, in, out, world);
     if (op == "physics3d_remove") {
       Id id{};
@@ -416,6 +372,7 @@ public:
       } else if (!End(in))
         return false;
       b.Orient(world.FindEntity(id)->transform);
+      out << R"(,"friction":)" << b.friction << R"(,"restitution":)" << b.restitution;
       out << R"(,"mass":)" << b.mass << R"(,"damping":)" << b.damping << R"(,"momentum":)";
       VectorJson(out, b.momentum);
       out << R"(,"angularVelocity":)";
@@ -462,8 +419,9 @@ public:
         return false;
       out << R"(,"ids":[)";
       bool comma = false;
-      for (const auto &[id, body] : bodies_) {
-        if (Overlaps(body, volume, Center(world, id), origin)) {
+      for (auto &[id, body] : bodies_) {
+        body.Orient(world.FindEntity(id)->transform);
+        if (Measure(body, volume, Center(world, id), origin).gap <= 1e-9) {
           out << (comma ? ",\"" : "\"") << id << '"';
           comma = true;
         }
@@ -476,30 +434,26 @@ public:
     Point v{};
     if (op == "physics3d_raycast" && Read(in, v) && (in >> distance) && End(in) &&
         Bounded(distance, 1e6) && distance > 0 && v != Point{}) {
-      runtime::PhysicsWorld query;
-      for (const auto &[id, b] : bodies_) {
-        auto p = Center(world, id);
-        if (b.radius)
-          continue;
-        auto h = b.extent;
-        if (!query.AddBody({id,
-                            {p[0] - h[0], p[1] - h[1], p[2] - h[2]},
-                            {p[0] + h[0], p[1] + h[1], p[2] + h[2]},
-                            b.dynamic,
-                            b.trigger,
-                            {}}))
-          return false;
-      }
-      auto hit = query.Raycast({{origin[0], origin[1], origin[2]}, {v[0], v[1], v[2]}, distance});
+      std::optional<runtime::PhysicsHit> hit;
       auto length = std::hypot(v[0], v[1], v[2]);
       if (!std::isfinite(length) || length < 1e-12)
         return false;
       for (auto &component : v)
         component /= length;
       for (auto &[id, b] : bodies_) {
-        if (!b.radius || b.trigger)
+        if (b.trigger)
           continue;
         auto center = Center(world, id);
+        if (!b.radius) {
+          b.Orient(world.FindEntity(id)->transform);
+          Point n{};
+          auto t = RayBox(b, center, origin, v, distance, n);
+          if (t && (!hit || *t < hit->distance)) {
+            auto p = Add(origin, Mul(v, *t));
+            hit = runtime::PhysicsHit{id, *t, {p[0], p[1], p[2]}, {n[0], n[1], n[2]}};
+          }
+          continue;
+        }
         double projection = 0, offset = -b.radius * b.radius;
         for (unsigned i = 0; i < 3; ++i) {
           double d = origin[i] - center[i];
@@ -537,7 +491,6 @@ public:
       return true;
     Reconcile(world);
     runtime::WorldCommandBuffer writes;
-    // Sweep one axis at a time against the latest positions in stable entity order.
     std::map<Id, Point> centers;
     for (auto &[id, b] : bodies_) {
       centers[id] = Center(world, id);
@@ -548,36 +501,7 @@ public:
       }
     }
     Solve(centers);
-    std::set<std::pair<Id, Id>> connected;
-    for (auto &[key, j] : joints_)
-      connected.insert(std::minmax(j.a, j.b));
-    for (auto &[id, b] : bodies_) {
-      if (!b.dynamic)
-        continue;
-      auto &p = centers.at(id);
-      if (!b.trigger)
-        for (auto &[other, c] : bodies_)
-          if (id != other && !c.trigger && !connected.contains(std::minmax(id, other)))
-            Separate(b, c, p, centers.at(other));
-
-      for (unsigned a = 0; a < 3; ++a) {
-        auto delta = b.velocity[a] / 60.;
-        if (!b.trigger)
-          for (auto &[other, c] : bodies_) {
-            if (id == other || c.trigger || connected.contains(std::minmax(id, other)))
-              continue;
-            auto &q = centers.at(other);
-            auto gap = Gap(b, c, p, q, a);
-            if (gap && *gap >= -1e-9 && std::abs(delta) >= *gap && (q[a] - p[a]) * delta > 0) {
-              delta = std::copysign(std::max(0., *gap), delta);
-              b.velocity[a] = 0;
-            }
-          }
-        p[a] += delta;
-      }
-      writes.SetTransform(id, b.Integrate(runtime::WithPosition(world.FindEntity(id)->transform,
-                                                                p[0], p[1], p[2])));
-    }
+    AdvanceBodies(world, centers, writes);
 #if NEXORA_PRESENTATION_ENABLED
     if (!paused_ && graph_.ActiveClip()) {
       constexpr float dt = 1.F / 60;
