@@ -867,6 +867,19 @@ void MetalDevice::TransferTexture(TextureHandle texture, std::span<std::byte> da
         throw std::runtime_error("Metal texture readback allocation failed");
       if (@available(macOS 11.0, iOS 13.0, tvOS 13.0, *)) {
         if (record.sparseParent) {
+          if (!chain->release.Full()) {
+            auto unmap = [commands resourceStateCommandEncoder];
+            if (!unmap)
+              throw std::runtime_error("Metal sparse unmap encoder unavailable");
+            const auto old = chain->release;
+            [unmap updateTextureMapping:record.sparseParent
+                                   mode:MTLSparseTextureMappingModeUnmap
+                                 region:MTLRegionMake2D(old.x / record.tileWidth,
+                                                        old.y / record.tileHeight, 1, 1)
+                               mipLevel:record.base
+                                  slice:0];
+            [unmap endEncoding];
+          }
           auto states = [commands resourceStateCommandEncoder];
           if (!states)
             throw std::runtime_error("Metal sparse mapping encoder unavailable");

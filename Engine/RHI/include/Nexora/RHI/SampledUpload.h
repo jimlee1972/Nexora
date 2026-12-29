@@ -23,7 +23,8 @@ struct SampledUpload {
     unsigned width{}, height{}, capacity{};
   };
   Pages *reserve{};
-  unsigned patch{}; // One-based spare page index. Zero initializes the mip chain.
+  unsigned patch{};        // One-based spare page index. Zero initializes the mip chain.
+  SampledRegion release{}; // Old virtual address of a recycled patch page.
   SampledRegion region{};
   bool SparseRequested() const { return base || !region.Full(); }
   SampledRegion Coverage(unsigned i, unsigned tileWidth, unsigned tileHeight) const {

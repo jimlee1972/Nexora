@@ -27,6 +27,7 @@ short-lived allocations from new live leases and rank live growth by source.
 cover skin compute, copy timing and retained mesh page compaction. Setup usage deltas
 inform automatic private reserves. [RHI filtered textures](../../Engine/RHI/README.md#hardware-filtered-textures)
 support incremental tile updates for multiple regions with bounded spare pages.
+Moving windows can recycle tiles outside the current filtering footprint.
 RHI diagnostics measure independent compute overlap. Residency maintenance
 includes idle textures and buffers. Native verification is pending.
 The [controlled Player workflow](../../Tools/CLI/README.md#build-and-control-a-player)
@@ -54,6 +55,7 @@ CLI build without a native gameplay module. Music and SFX voice cursors resume
 with matching WAVE data and available audio output.
 [Direct session restore](../../Tools/CLI/README.md#direct-session-restore) adds trusted
 V3 migration bytes, multiple 3D scenes, entity mappings and queued requests.
+Eligible snapshots also restore a verified hot-reloaded V3 generation at startup.
 [Session journals](../../Tools/CLI/README.md#session-journals) reconstruct deterministic
 Sprite, hot reload and native binding sessions through verified fixed steps.
 Native acceptance is pending.

@@ -3420,6 +3420,12 @@ void D3D12Device::TransferTexture(TextureHandle texture, std::span<std::byte> da
               .enabled)
         Check(list.As(&enhanced), "QueryInterface(texture readback enhanced barriers)");
 #endif
+      if (patch && !chain->release.Full()) {
+        D3D12_RESOURCE_BARRIER alias{};
+        alias.Type = D3D12_RESOURCE_BARRIER_TYPE_ALIASING;
+        alias.Aliasing.pResourceAfter = record.resource.Get();
+        list->ResourceBarrier(1, &alias);
+      }
       InitializeTexture(*list.Get(), record);
       // Undefined logical contents still have the COMMON layout assigned at resource creation.
       const auto original = record.logical_state == ResourceState::Undefined
@@ -3497,6 +3503,15 @@ void D3D12Device::TransferTexture(TextureHandle texture, std::span<std::byte> da
                                               record.base};
         const UINT offset = record.tileCount + chain->patch - 1, countTiles = 1;
         D3D12_TILE_REGION_SIZE region{1, FALSE, 0, 0, 0};
+        if (!chain->release.Full()) {
+          const auto old = chain->release;
+          const D3D12_TILED_RESOURCE_COORDINATE previous{
+              old.x / shape.WidthInTexels, old.y / shape.HeightInTexels, 0, record.base};
+          const D3D12_TILE_RANGE_FLAGS flag = D3D12_TILE_RANGE_FLAG_NULL;
+          uploadQueue->UpdateTileMappings(record.resource.Get(), 1, &previous, &region, nullptr, 1,
+                                          &flag, nullptr, &countTiles,
+                                          D3D12_TILE_MAPPING_FLAG_NONE);
+        }
         uploadQueue->UpdateTileMappings(record.resource.Get(), 1, &start, &region,
                                         record.tiles.Get(), 1, nullptr, &offset, &countTiles,
                                         D3D12_TILE_MAPPING_FLAG_NONE);

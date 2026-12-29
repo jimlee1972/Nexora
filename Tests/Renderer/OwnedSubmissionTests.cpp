@@ -248,22 +248,39 @@ void Recovery(Backend backend, DeviceCreationOptions options) {
               "region reused for a full request");
       const std::array regions{SampledRegion{32, 32, 4, 4}, SampledRegion{990, 990, 4, 4},
                                SampledRegion{32, 32, 4, 4}};
-      Reject([&] { (void)cache.PrefetchRegions(4, 0, {}); });
-      Require(!cache.PrefetchRegions(4, 1, std::array{SampledRegion{8, 8, 1, 1}}),
+      Reject([&] { (void)cache.PrefetchRegions(5, 0, {}); });
+      Require(!cache.PrefetchRegions(5, 1, std::array{SampledRegion{8, 8, 1, 1}}),
               "published before transfer");
       device.WaitIdle();
-      Require(!cache.PrefetchRegions(4, 0, regions), "published before initial mapping");
+      Require(!cache.PrefetchRegions(5, 0, regions), "published before initial mapping");
       device.WaitIdle();
       bool ready = false;
       for (int i = 0; i < 12 && !ready; ++i) {
-        ready = cache.PrefetchRegions(4, 0, regions);
+        ready = cache.PrefetchRegions(5, 0, regions);
         device.WaitIdle();
       }
       Require(ready, "multi-region request did not converge");
-      const auto stable = cache.Texture(4);
-      Require(cache.PrefetchRegions(4, 0, regions) && cache.Texture(4) == stable,
+      const auto stable = cache.Texture(5);
+      Require(cache.PrefetchRegions(5, 0, regions) && cache.Texture(5) == stable,
               "duplicate tiles replaced the handle");
       cache.Seal(0);
+      const auto beforeSweep = device.Diagnostics().sparse_mip_uploads;
+      // Sweep farther than the eight spare slots. The last rectangle stays pinned
+      // by the request even when it appears after the new tile.
+      for (unsigned y = 16; y < 1024; y += 128)
+        for (unsigned x = 16; x < 1024; x += 128) {
+          const std::array window{SampledRegion{x, y, 1, 1}, regions[1]};
+          bool covered = false;
+          for (int attempt = 0; attempt < 5 && !covered; ++attempt) {
+            covered = cache.StreamRegions(5, 0, window);
+            device.WaitIdle();
+          }
+          Require(covered && cache.Texture(5) == stable,
+                  "window replaced texture or dropped a retained tile");
+          cache.Seal(0);
+        }
+      if (device.Diagnostics().sparse_mip_uploads > beforeSweep + 8)
+        Require(cache.RecycledTiles() > 0, "spare tiles never recycled");
     });
     streaming.Rebuild();
     streaming.Execute([&](Device &device, GpuResidency &cache) {

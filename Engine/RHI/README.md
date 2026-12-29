@@ -1703,6 +1703,17 @@ Exhausting spare pages requests full coverage through normal replacement. A
 budget refusal can defer that replacement. Changing base or evicting the asset
 discards the accumulated region set. The caller supplies regions explicitly.
 
+Use `StreamRegions(index, base, areas)` for a moving sampling window. Each call
+supplies the entire desired footprint. Once spare pages fill, an unpinned
+texture can reuse one previously added tile outside every requested rectangle
+including filtering borders. The first rectangle and coarser levels remain
+mapped. `RecycledTiles()` counts completed page reuses for this cache.
+Never sample old windows after requesting a new one. Poll until true
+before recording. If every page is still needed, the normal full-coverage
+fallback applies. Do not mix this with additive requests that depend on prior
+windows. Vulkan requires device recreation if submission fails after a patch
+binding was accepted.
+
 `GpuResidency::Seal` also offers completed unpinned textures and buffers to
 automatic GPU memory maintenance under a 200 microsecond soft scheduling budget
 and 20 percent fragmentation threshold. Pending relocation can outlive the

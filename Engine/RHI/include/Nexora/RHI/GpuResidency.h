@@ -110,6 +110,7 @@ class GpuResidency final {
     SampledUpload::Pages pages{}, nextPages{};
     std::vector<SampledRegion> additions;
     SampledRegion pendingTile{};
+    std::size_t pendingIndex{};
     TextureHandle previous{};
     std::uint64_t previousFence{};
     std::uint64_t fence{}, use{};
@@ -123,7 +124,7 @@ class GpuResidency final {
   std::vector<Slot> slots_;
   std::vector<TextureHandle> idle_;
   std::vector<BufferHandle> buffers_;
-  std::uint64_t clock_{}, evictions_{}, reloads_{};
+  std::uint64_t clock_{}, evictions_{}, reloads_{}, recycled_tiles_{};
 
   // Slots are sized once at construction. Only scan active transfers during a poll.
   std::array<Slot *, Device::MaxUploads> active_{};
@@ -141,7 +142,13 @@ class GpuResidency final {
         if (!handle.IsValid())
           continue;
         if (handle == slot.texture) {
-          slot.additions.push_back(slot.pendingTile);
+          if (slot.pendingIndex == slot.additions.size())
+            slot.additions.push_back(slot.pendingTile);
+          else {
+            slot.additions.at(slot.pendingIndex) = slot.pendingTile;
+            ++recycled_tiles_;
+          }
+          slot.use = ++clock_;
           slot.ticket = 0;
           pending = nullptr;
           continue;
@@ -286,6 +293,17 @@ public:
   // A bounded spare-page reserve is charged on first allocation.
   [[nodiscard]] bool PrefetchRegions(std::size_t id, unsigned base,
                                      std::span<const SampledRegion> areas) {
+    return Regions(id, base, areas, false);
+  }
+  // The caller replaces the previous sampling window. Only tiles outside the
+  // new filtering footprint can be reused once all earlier readers finish.
+  [[nodiscard]] bool StreamRegions(std::size_t id, unsigned base,
+                                   std::span<const SampledRegion> areas) {
+    return Regions(id, base, areas, true);
+  }
+
+private:
+  bool Regions(std::size_t id, unsigned base, std::span<const SampledRegion> areas, bool recycle) {
     Publish();
     auto &slot = slots_.at(id);
     auto *source = std::get_if<ResidencyPlan::Filtered>(&plan_->assets.at(id).source);
@@ -324,8 +342,22 @@ public:
           SampledRegion tile{x, y, (std::min)(width - x, w), (std::min)(height - y, h)};
           if (std::find(slot.additions.begin(), slot.additions.end(), tile) != slot.additions.end())
             continue;
-          if (slot.additions.size() >= capacity)
-            return Prefetch(id, base);
+          auto index = slot.additions.size();
+          if (index >= capacity) {
+            if (!recycle || slot.pinned)
+              return Prefetch(id, base);
+            // Inspect the full request before choosing a victim, including later rectangles.
+            auto victim = std::ranges::find_if(slot.additions, [&](SampledRegion old) {
+              return std::ranges::none_of(areas, [&](SampledRegion region) {
+                const auto bounds = coverage(region);
+                return old.x >= bounds.x && old.x < bounds.x + bounds.width && old.y >= bounds.y &&
+                       old.y < bounds.y + bounds.height;
+              });
+            });
+            if (victim == slot.additions.end())
+              return Prefetch(id, base);
+            index = static_cast<std::size_t>(victim - slot.additions.begin());
+          }
           device_.CollectCompletedSubmissions();
           if (slot.recording || slot.fence > device_.CompletedSubmissionValue())
             return false;
@@ -334,12 +366,15 @@ public:
             return false;
           slot.additions.reserve(capacity);
           slot.ticket = source->Visit(device_, base, tile, [&](SampledUpload upload) {
-            upload.patch = static_cast<unsigned>(slot.additions.size() + 1);
+            upload.patch = static_cast<unsigned>(index + 1);
+            if (index < slot.additions.size())
+              upload.release = slot.additions[index];
             upload.count = 1;
             return device_.Begin(upload.descriptor, upload.levels[0].bytes, &upload, slot.texture);
           });
           if (slot.ticket) {
             slot.pendingTile = tile;
+            slot.pendingIndex = index;
             *next = &slot;
           }
           return false;
@@ -347,6 +382,8 @@ public:
     }
     return true;
   }
+
+public:
   [[nodiscard]] bool Prefetch(std::size_t id, unsigned base = 0, SampledRegion area = {}) {
     return Request(id, base, area, false);
   }
@@ -521,5 +558,6 @@ public:
   }
   std::uint64_t Evictions() const { return evictions_; }
   std::uint64_t Reloads() const { return reloads_; }
+  std::uint64_t RecycledTiles() const { return recycled_tiles_; }
 };
 } // namespace nexora::rhi

@@ -2370,17 +2370,27 @@ void VulkanDevice::TransferTexture(TextureHandle texture, std::span<std::byte> d
         b.memory = target->memory;
       for (auto &b : map.opaque)
         b.memory = target->memory;
-      VkSparseImageMemoryBind patch{};
+      std::array<VkSparseImageMemoryBind, 2> patch{};
+      unsigned changed = 0;
+      if (!chain->release.Full()) {
+        const auto old = chain->release;
+        patch[changed++] = {{VK_IMAGE_ASPECT_COLOR_BIT, target->base, 0},
+                            {static_cast<int>(old.x), static_cast<int>(old.y), 0},
+                            {old.width, old.height, 1},
+                            VK_NULL_HANDLE,
+                            0,
+                            0};
+      }
       if (chain->patch)
-        patch = {{VK_IMAGE_ASPECT_COLOR_BIT, target->base, 0},
-                 regions[0].imageOffset,
-                 regions[0].imageExtent,
-                 target->memory,
-                 map.spareOffset + (chain->patch - 1) * map.pageBytes,
-                 0};
+        patch[changed++] = {{VK_IMAGE_ASPECT_COLOR_BIT, target->base, 0},
+                            regions[0].imageOffset,
+                            regions[0].imageExtent,
+                            target->memory,
+                            map.spareOffset + (chain->patch - 1) * map.pageBytes,
+                            0};
       const VkSparseImageMemoryBindInfo tiles{
-          image, chain->patch ? 1u : static_cast<unsigned>(map.levels.size()),
-          chain->patch ? &patch : map.levels.data()};
+          image, changed ? changed : static_cast<unsigned>(map.levels.size()),
+          changed ? patch.data() : map.levels.data()};
       const VkSparseImageOpaqueMemoryBindInfo tail{image, static_cast<unsigned>(map.opaque.size()),
                                                    map.opaque.data()};
       const VkSemaphoreCreateInfo sem{VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO, nullptr, 0};
@@ -2401,8 +2411,16 @@ void VulkanDevice::TransferTexture(TextureHandle texture, std::span<std::byte> d
     }
     auto submitted = functions_.QueueSubmit(copy ? copy_queue_ : graphics_queue_, 1, &submit_info,
                                             copy ? VK_NULL_HANDLE : fence);
-    if (submitted != VK_SUCCESS && bound)
+    if (submitted != VK_SUCCESS && bound) {
       (void)functions_.DeviceWaitIdle(device_);
+      if (chain && chain->patch) {
+        // The accepted bind may already have displaced a live page. The old
+        // residency map cannot be used again without rebuilding this device.
+        std::lock_guard lock{mutex_};
+        quarantined_ = true;
+        throw DeviceLostError("sparse texture patch failed after binding");
+      }
+    }
     Check(submitted, "submit texture transfer");
     if (copy) {
       const VkPipelineStageFlags stage = VK_PIPELINE_STAGE_ALL_COMMANDS_BIT;
