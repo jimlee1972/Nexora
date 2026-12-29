@@ -16,6 +16,11 @@ save keeps the empty `Unloaded` record and ID watermark. Persistent
 scenes cannot enter either state. Package instances must remain active
 and transition through the session request queue. Public `World::SaveScene`
 still rejects both unloading and unloaded scenes.
+Checkpoint import preserves stored quaternion components if their squared
+length differs from one by at most eight double-precision epsilons. This
+avoids rounding drift when restoring derived Sprite geometry. The reader
+still rejects invalid transforms and normalizes larger deviations.
+Ordinary scene loading keeps its existing normalization rule.
 The World section shares a 64 MiB budget with its Player prefix and module
 state. Restore bounds cumulative scene sizes before allocating each record.
 Audio records preserve gain, spatial mode, playing membership and master gain.

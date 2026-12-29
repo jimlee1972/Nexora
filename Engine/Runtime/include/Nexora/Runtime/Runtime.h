@@ -185,6 +185,8 @@ private:
   friend class GameSceneSession;
   // Checkpoints preserve the lifecycle state separately, including deferred unloads.
   [[nodiscard]] static std::optional<std::string> SaveSceneRecord(const Scene &, std::size_t);
+  enum class SceneInput { Snapshot, Checkpoint };
+  [[nodiscard]] std::optional<Id> LoadSceneRecord(std::string_view, SceneInput);
   friend class WorldCommandBuffer;
   friend class SceneEditor;
   friend class PlaySession;

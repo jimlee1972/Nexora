@@ -59,6 +59,41 @@ void SessionWire() {
   Require(!ReadHex(stream, 0, output) && !ReadHex(stream, kMaxBytes + 1, output),
           "session stream bounds");
 }
+void RotationCheckpoint() {
+  using Session = runtime::GameSceneSession;
+  game::GameWorld game(runtime::WorldKind::Play);
+  const auto scene = game.LoadScene("Turn");
+  Require(game.ActivateScene(scene), "rotation setup");
+  game::EntitySpawnDescriptor descriptor;
+  descriptor.transform.qz = 1.0;
+  descriptor.transform.qw = 1.0;
+  descriptor.transform.sy = -2.0;
+  const auto id = game.SpawnEntity(scene, descriptor);
+  const auto original = game.GetEntity(id)->transform;
+  std::ostringstream first;
+  Require(Session::SaveCheckpoint(first, game.InternalWorld(), nullptr), "capture rotation");
+  auto record = first.str();
+  for (int n = 0; n < 8; ++n) {
+    std::istringstream input(record);
+    runtime::World world(runtime::WorldKind::Play);
+    std::ostringstream next;
+    Require(Session::RestoreCheckpoint(input, world, nullptr) && world.FindEntity(id) &&
+                world.FindEntity(id)->transform == original &&
+                Session::SaveCheckpoint(next, world, nullptr) && next.str() == record,
+            "repeated checkpoint changed stored unit rotation");
+    record = next.str();
+  }
+  // Non-unit inputs must still follow normal validation and normalization.
+  auto &extra = game.InternalWorld().CreateEntity(scene);
+  extra.transform.qw = 4.0;
+  std::stringstream nonunit;
+  runtime::World checked(runtime::WorldKind::Play);
+  Require(Session::SaveCheckpoint(nonunit, game.InternalWorld(), nullptr) &&
+              Session::RestoreCheckpoint(nonunit, checked, nullptr) &&
+              checked.FindEntity(extra.id) && checked.FindEntity(extra.id)->transform.qw == 1.0,
+          "checkpoint preserved an unnormalized rotation");
+}
+
 void DespawnCheckpoint() {
   const auto project = testscene::Project();
   game::GameWorld game(runtime::WorldKind::Play);
@@ -548,6 +583,7 @@ int Dispatch(int argc, const std::filesystem::path &first, const std::filesystem
     if (argc != 1 && argc != 2)
       return 2;
     SessionWire();
+    RotationCheckpoint();
     DespawnCheckpoint();
     DeferredUnloadCheckpoint();
     Core();

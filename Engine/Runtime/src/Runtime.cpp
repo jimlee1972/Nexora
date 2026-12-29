@@ -292,6 +292,10 @@ std::optional<std::string> World::SaveSceneRecord(const Scene &scene, std::size_
 }
 
 std::optional<Id> World::LoadSceneSnapshot(std::string_view snapshot) {
+  return LoadSceneRecord(snapshot, SceneInput::Snapshot);
+}
+
+std::optional<Id> World::LoadSceneRecord(std::string_view snapshot, SceneInput source) {
   if (next_id_ == std::numeric_limits<Id>::max())
     return std::nullopt;
   std::istringstream input{std::string(snapshot)};
@@ -340,7 +344,14 @@ std::optional<Id> World::LoadSceneSnapshot(std::string_view snapshot) {
     const auto normalized = NormalizedTransform(entity.transform);
     if (!normalized)
       return std::nullopt;
-    entity.transform = *normalized;
+    // Re-dividing a stored unit quaternion by a length one ULP away
+    // from 1 can change its components and a derived Sprite vertex. Only
+    // a checkpoint can preserve the original normalized representation.
+    const auto &t = entity.transform;
+    if (source != SceneInput::Checkpoint ||
+        std::abs(t.qx * t.qx + t.qy * t.qy + t.qz * t.qz + t.qw * t.qw - 1.0) >
+            8 * std::numeric_limits<double>::epsilon())
+      entity.transform = *normalized;
     next_id = std::max(next_id, entity.id + 1);
     loaded.entities.push_back(entity);
   }

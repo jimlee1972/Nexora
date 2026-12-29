@@ -116,7 +116,8 @@ scale ambiguity) and makes the editor fields lossy. Not recommended.
 | --- | --- |
 | Silent behavior change for code that compares or copies `Transform` | defaulted equality now includes new fields; audit every `==` and by-value copy in phase 1 |
 | Float formatting differences break byte-identical snapshots | fixed format (`max_digits10`, classic locale) with a round-trip test |
-| Quaternion drift under repeated edits | normalize on set and on load; test a long edit sequence |
+| Quaternion drift under repeated edits | Normalize on set and on scene load. Test a long edit sequence. |
+| Rounding drift in a restored World | Preserve normalized components on direct checkpoint import. Eight consecutive saves and restores compare both the pose and wire bytes. Native acceptance pending. |
 | Negative scale flips winding and gizmo handedness | explicit rule and tests before any gizmo polish |
 
 ## 8. Out of scope

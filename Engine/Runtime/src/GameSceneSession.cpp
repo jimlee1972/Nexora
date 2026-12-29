@@ -165,7 +165,7 @@ bool GameSceneSession::RestoreCheckpoint(std::istream &in, World &world, GameSce
     std::string data(size, ' ');
     World parsed(WorldKind::Play);
     parsed.next_id_ = id;
-    if (!in.read(data.data(), size) || !parsed.LoadSceneSnapshot(data))
+    if (!in.read(data.data(), size) || !parsed.LoadSceneRecord(data, World::SceneInput::Checkpoint))
       return false;
     auto &scene = parsed.scenes_.front();
     scene.state = SceneState(state);
