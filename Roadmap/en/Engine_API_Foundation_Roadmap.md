@@ -33,12 +33,19 @@ and texture binding, camera and light controls, shadows and HDR post-processing.
 [Player presets](../../Tools/CLI/README.md#saving-a-player-setup) explicitly
 save and replay bounded setup calls for matching single-scene project builds.
 The controller integrates angular momentum, solves distance, ball and hinge
-joints and skins mesh vertices on the CPU. Oriented box and sphere contacts
-transfer linear and angular impulses with friction and restitution.
+joints and bounds angular approach speeds during oriented box sweeps.
+Contacts transfer linear and angular impulses with friction and restitution.
+[Vertex skinning](../../Engine/Presentation/README.md#scene-vertex-skinning)
+uses D3D12, Metal or compute-capable Vulkan with a generated shader when
+available. Reduced detail and unsupported configurations use the CPU.
 [Simulation checkpoints](../../Tools/CLI/README.md#saving-simulation-progress)
 restore a paused tick, poses, motion, animation, input and UI counters on a matching
 CLI build without a native gameplay module. Music and SFX voice cursors resume
-with matching WAVE data and available audio output. The graphical Editor is outside this scope.
+with matching WAVE data and available audio output.
+[Fixed-step replay](../../Tools/CLI/README.md#replaying-fixed-steps) supports
+multi-scene packages and trusted deterministic modules. It runs callbacks
+again and verifies observable progress. Module-private state and external
+effects remain outside that check. The graphical Editor is outside this scope.
 Writes require explicit host opt-in. Static checks only. Native integration and MCP
 client acceptance remain pending and separate from API-M1 through API-M6.
 

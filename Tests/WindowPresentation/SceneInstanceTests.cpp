@@ -21,6 +21,32 @@ void Require(bool value, const char *message) {
 }
 bool Near(float a, float b) { return std::abs(a - b) < 1e-5F; }
 void Run() {
+  {
+    SceneDrawData draw;
+    SceneVertex vertex;
+    SceneSkinJoint joint;
+    joint.transform[0] = joint.transform[5] = joint.transform[10] = joint.transform[15] = 1;
+    joint.inverse = joint.transform;
+    SceneSkinWeights influence;
+    draw.vertices = {&vertex, 1};
+    draw.skinWeights = {&influence, 1};
+    Require(!ValidSceneSkin(draw), "unpaired weights accepted");
+    draw.skinPalette = {&joint, 1};
+    Require(ValidSceneSkin(draw), "unbound vertex rejected");
+    influence.weights[0] = 1;
+    Require(ValidSceneSkin(draw), "valid binding rejected");
+    draw.retainMeshGeometry = true;
+    Require(!ValidSceneSkin(draw), "immutable geometry accepted deformation");
+    draw.retainMeshGeometry = false;
+    influence.joints[0] = 1;
+    Require(!ValidSceneSkin(draw), "out of range bone accepted");
+    influence.joints[0] = 0;
+    influence.weights[0] = .5F;
+    Require(!ValidSceneSkin(draw), "incomplete weights accepted");
+    influence.weights[0] = 1;
+    joint.inverse[1] = std::numeric_limits<float>::quiet_NaN();
+    Require(!ValidSceneSkin(draw), "nonfinite inverse accepted");
+  }
   const auto linearUpload = PbrEnvironmentFixtures::uploads[2];
   Require(ValidateSceneLinearTexture(linearUpload), "valid RGBA16F mip chain rejected");
   for (const auto width : {0U, 3U, 512U}) {

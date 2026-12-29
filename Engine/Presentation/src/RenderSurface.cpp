@@ -276,6 +276,9 @@ std::optional<SceneTextureReference> RenderSurface::SceneTexture() const noexcep
                                                          : std::nullopt;
 }
 
+bool RenderSurface::PrepareSceneSkinning() {
+  return state_ && !state_->destroyed && state_->surface && state_->surface->PrepareSceneSkinning();
+}
 bool RenderSurface::SupportsSceneGeometryResidency() const noexcept {
   return state_ && !state_->destroyed && state_->surface &&
          state_->surface->SupportsSceneGeometryResidency();

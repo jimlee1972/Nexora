@@ -1,0 +1,54 @@
+#version 450
+
+// Word offsets preserve SceneVertex's 48-byte stride without scalar block layout.
+layout(local_size_x = 64) in;
+layout(std430, set = 0, binding = 0) buffer SceneUpload { uint words[]; };
+layout(push_constant) uniform Parameters {
+    uint count;
+    uint weightOffset;
+    uint paletteOffset;
+} pc;
+
+vec3 read3(uint base) {
+    return uintBitsToFloat(uvec3(words[base], words[base+1], words[base+2]));
+}
+void write3(uint base, vec3 value) {
+    uvec3 bits = floatBitsToUint(value);
+    words[base] = bits.x;
+    words[base+1] = bits.y;
+    words[base+2] = bits.z;
+}
+mat3 linearPart(uint base) {
+    return mat3(read3(base), read3(base+4), read3(base+8));
+}
+void main() {
+    uint i = gl_GlobalInvocationID.x;
+    if (i >= pc.count) return;
+    uint v = i * 12u;
+    uint influence = pc.weightOffset + i * 8u;
+    vec3 p = read3(v), n = read3(v+3), t = read3(v+8);
+    vec3 position = vec3(0), normal = vec3(0), tangent = vec3(0), bitangent = vec3(0);
+    bool bound = false;
+    for (uint k = 0u; k < 4u; ++k) {
+        float weight = uintBitsToFloat(words[influence+k+4]);
+        if (weight == 0.0) continue;
+        bound = true;
+        uint joint = pc.paletteOffset + words[influence+k] * 32u;
+        mat3 m = linearPart(joint);
+        position += weight * (m * p + read3(joint+12));
+        normal += weight * (transpose(linearPart(joint+16)) * n);
+        tangent += weight * (m * t);
+        bitangent += weight * (m * cross(n,t));
+    }
+    if (!bound) return;
+    normal = normalize(dot(normal,normal) < 1e-24 ? n : normal);
+    tangent -= normal * dot(normal,tangent);
+    if (dot(tangent,tangent) < 1e-24)
+        tangent = cross(normal, abs(normal.x) < 0.8 ? vec3(1,0,0) : vec3(0,1,0));
+    tangent = normalize(tangent);
+    write3(v, position);
+    write3(v+3, normal);
+    write3(v+8, tangent);
+    if (dot(cross(normal,tangent),bitangent) < 0.0)
+        words[v+11] = floatBitsToUint(-uintBitsToFloat(words[v+11]));
+}

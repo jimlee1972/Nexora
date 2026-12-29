@@ -25,6 +25,9 @@
 #include "TwoDLinearVulkanShaders.h"
 #include "UiVulkanShaders.h"
 #include <vulkan/vulkan.h>
+#if defined(NEXORA_SCENE_SKIN_SPIRV)
+#include "SceneSkinSpirv.h"
+#endif
 #define NEXORA_HAS_NATIVE_UI_SHADERS 1
 #if defined(__linux__)
 #include <X11/Xlib.h>
@@ -149,6 +152,18 @@ class VulkanSurface final : public detail::BudgetedSurface {
 
 #include "TwoDLinearVulkan.inl"
 public:
+  bool PrepareSceneSkinning() override {
+    if (!OnThread() || !valid_ || srgbUiOutput_ || !skinCompute_)
+      return false;
+    if (!skinAttempted_) {
+      skinAttempted_ = true;
+#if defined(NEXORA_SCENE_SKIN_SPIRV)
+      if (!CreateSkin(nexoraSceneSkinSpirv))
+        DestroySkin();
+#endif
+    }
+    return skinPipeline_ != VK_NULL_HANDLE;
+  }
   bool SupportsSceneGeometryResidency() const noexcept override { return !srgbUiOutput_; }
   bool SupportsBoundedSceneViews() const noexcept override { return !srgbUiOutput_; }
   VulkanSurface(const SurfaceDescriptor &descriptor, Window::IWindowSystem &windows)
@@ -217,6 +232,9 @@ public:
         if ((queues[index].queueFlags & VK_QUEUE_GRAPHICS_BIT) && present) {
           physical_ = device;
           queueFamily_ = index;
+#if defined(NEXORA_SCENE_SKIN_SPIRV)
+          skinCompute_ = (queues[index].queueFlags & VK_QUEUE_COMPUTE_BIT) != 0;
+#endif
           copyFamily_ = index;
           for (std::uint32_t j = 0; j < queueCount; ++j)
             if ((queues[j].queueFlags & VK_QUEUE_TRANSFER_BIT) &&
@@ -745,15 +763,19 @@ public:
     const auto materialCount = std::max<std::size_t>(data.materials.size(), 1);
     const auto toneOffset = data.pbr ? materialOffset + materialCount * materialStride
                                      : instanceOffset + instanceBytes.size();
-    const auto bytes = toneOffset + (data.hdr ? sizeof(toneVertices) : 0);
+    const auto baseBytes = toneOffset + (data.hdr ? sizeof(toneVertices) : 0);
+    const bool skin = !data.skinPalette.empty();
+    const auto weightOffset = (baseBytes + 15) & ~VkDeviceSize{15};
+    const auto paletteOffset = weightOffset + data.skinWeights.size_bytes();
+    const auto bytes = skin ? paletteOffset + data.skinPalette.size_bytes() : baseBytes;
     const auto geometryBytes = vertexBytes.size() + indexBytes.size();
-    const bool reuseGeometry = !residentGeometry && Scene(frame).sceneUpload &&
+    const bool reuseGeometry = !skin && !residentGeometry && Scene(frame).sceneUpload &&
                                Scene(frame).sceneCapacity >= bytes &&
                                Scene(frame).sceneGeometry.Matches(vertexBytes, indexBytes);
     // Stage a bounded owning key before any replacement. A GPU grow invalidates its old key;
     // the candidate survives that invalidation and is published only after the geometry write.
     detail::SceneGeometryUploadKey::Candidate geometryCandidate;
-    if (!residentGeometry && !reuseGeometry) {
+    if (!skin && !residentGeometry && !reuseGeometry) {
       geometryCandidate = detail::SceneGeometryUploadKey::Capture(vertexBytes, indexBytes);
       if (!geometryCandidate)
         return SurfaceStatus::DeviceLost;
@@ -765,7 +787,13 @@ public:
     void *mapped{};
     if (vkMapMemory(device_, Scene(frame).sceneMemory, 0, bytes, 0, &mapped) != VK_SUCCESS)
       return SurfaceStatus::DeviceLost;
-    if (!residentGeometry && !reuseGeometry)
+    if (skin) {
+      auto *dst = static_cast<std::byte *>(mapped);
+      std::memcpy(dst, vertexBytes.data(), vertexBytes.size());
+      std::memcpy(dst + vertexBytes.size(), indexBytes.data(), indexBytes.size());
+      std::memcpy(dst + weightOffset, data.skinWeights.data(), data.skinWeights.size_bytes());
+      std::memcpy(dst + paletteOffset, data.skinPalette.data(), data.skinPalette.size_bytes());
+    } else if (!residentGeometry && !reuseGeometry)
       std::memcpy(mapped, geometryCandidate.payload.get(), geometryBytes);
     std::memcpy(static_cast<std::byte *>(mapped) + instanceOffset, instanceBytes.data(),
                 instanceBytes.size());
@@ -785,7 +813,7 @@ public:
                   sizeof(toneVertices));
     vkUnmapMemory(device_, Scene(frame).sceneMemory);
     auto &geometryCache = diagnostics_.sceneGeometryUploadCache;
-    if (residentGeometry)
+    if (skin || residentGeometry)
       Scene(frame).sceneGeometry.Clear(geometryCache);
     else if (reuseGeometry)
       detail::SceneGeometryUploadKey::RecordHit(geometryCache);
@@ -1021,6 +1049,11 @@ public:
     begin.renderArea.extent = {width_, height_};
     begin.clearValueCount = 2;
     begin.pClearValues = clears.data();
+    if (skin)
+      RecordSkin(frame, bytes, vertexBytes.size(),
+                 {static_cast<std::uint32_t>(data.vertices.size()),
+                  static_cast<std::uint32_t>(weightOffset / 4),
+                  static_cast<std::uint32_t>(paletteOffset / 4)});
     if (data.shadow)
       RecordShadow(frame, data, instances, instanceOffset, vertexBytes.size(), reuseTargets);
     vkCmdBeginRenderPass(frame.commands, &begin, VK_SUBPASS_CONTENTS_INLINE);
@@ -1613,6 +1646,7 @@ public:
       vkDestroyCommandPool(device_, copyPool_, nullptr);
     if (commandPool_)
       vkDestroyCommandPool(device_, commandPool_, nullptr);
+    DestroySkin();
     if (device_)
       vkDestroyDevice(device_, nullptr);
     if (surface_)
@@ -1706,6 +1740,7 @@ private:
   };
 #include "SpriteMaskVulkan.inl"
   static constexpr std::size_t kMaxFrames = 3;
+#include "SceneSkinVulkan.inl"
   bool OnThread() const noexcept { return thread_ == std::this_thread::get_id(); }
   std::uint32_t FindMemoryType(std::uint32_t bits, VkMemoryPropertyFlags required) const {
     VkPhysicalDeviceMemoryProperties properties{};
@@ -1833,7 +1868,7 @@ private:
   SurfaceStatus EnsureSceneUpload(Frame &frame, VkDeviceSize required) {
     if (Scene(frame).sceneCapacity >= required)
       return SurfaceStatus::Ready;
-    // Descriptor budgets bound this geometric growth to 8 MiB per fence-owned frame slot.
+    // Include any skin weights and matrices in this fence-owned slot’s budget.
     VkDeviceSize capacity = 4096;
     while (capacity < required)
       capacity *= 2;
@@ -1843,6 +1878,8 @@ private:
     create.size = capacity;
     create.usage = VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | VK_BUFFER_USAGE_INDEX_BUFFER_BIT |
                    VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT;
+    if (skinCompute_)
+      create.usage |= VK_BUFFER_USAGE_STORAGE_BUFFER_BIT;
     if (vkCreateBuffer(device_, &create, nullptr, &buffer) != VK_SUCCESS)
       return SurfaceStatus::DeviceLost;
     VkMemoryRequirements requirements{};

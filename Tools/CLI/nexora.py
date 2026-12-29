@@ -5,10 +5,12 @@ import argparse
 import base64
 import collections
 import concurrent.futures
+import hashlib
 import json
 import math
 import os
 import re
+import stat
 import struct
 import subprocess
 import sys
@@ -744,6 +746,14 @@ def validate_preset(data, project, checkpoint=False):
 
 
 CONTROL = {
+    "player_replay_inspect": (
+        "Inspect the launcher's fixed replay file and its replayRevision.",
+        obj({}),
+    ),
+    "player_replay_save": (
+        "Save bounded fixed-step commands to the launcher's replay file. Use replayRevision 0 for creation.",
+        obj({"replayRevision": TOKEN}, dryRun=DRY),
+    ),
     "player_checkpoint_save": (
         "Save a paused CLI build at its current tick. Use checkpointRevision 0 to create or inspect before replacing.",
         obj({"checkpointRevision": TOKEN}, dryRun=DRY),
@@ -753,8 +763,15 @@ CONTROL = {
         obj({"presetRevision": TOKEN}, dryRun=DRY),
     ),
     "player_start": (
-        "Start a paused native Player. For CLI builds supply project, scene and optionally presetRevision for setup or checkpointRevision to resume progress. Omit these for a fixed package.",
-        obj({}, **SCENE, backend=BACKENDS, presetRevision=ID, checkpointRevision=ID),
+        "Start a paused native Player. For CLI builds supply project, scene and optionally presetRevision for setup or checkpointRevision to resume progress. Omit these for a fixed package. Use replayRevision with --replay-file to repeat fixed steps, including trusted module callbacks.",
+        obj(
+            {},
+            **SCENE,
+            backend=BACKENDS,
+            presetRevision=ID,
+            checkpointRevision=ID,
+            replayRevision=ID,
+        ),
     ),
     "player_status": (
         "Read simulation tick and optional entity local position.",
@@ -1109,11 +1126,154 @@ def summarize_gpu(gpu):
     gpu["p95_ms"] = times[math.ceil(len(times) * 0.95) - 1] if times else None
 
 
+REPLAY_TOOLS = PRESET_TOOLS | {
+    "player_step",
+    "player_input",
+    "player_pointer",
+    "player_scene_load",
+    "player_scene_unload",
+    "physics3d_impulse",
+    "audio_play",
+    "audio_voice",
+}
+REPLAY_MEDIA = {"material_texture", "audio_source"}
+REPLAY_BYTES = 2 << 20
+REPLAY_TICKS = 36000
+REPLAY_CALLS = 4096
+
+
+def file_digest(path):
+    if not path:
+        return None
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        while block := stream.read(1 << 20):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def replay_revision(raw):
+    return str(1 + int.from_bytes(hashlib.sha256(raw).digest()[:8], "big"))
+
+
+class ReplayFile:
+    """A trusted launcher selects one file. Commands can only name a revision."""
+
+    def __init__(self, path):
+        self.path = Path(path).absolute()
+        require(
+            self.path.suffix == ".nxreplay" and self.path.parent.is_dir(),
+            "Expected an existing parent and .nxreplay filename",
+        )
+
+    def read(self):
+        try:
+            info = self.path.lstat()
+        except FileNotFoundError:
+            return "0", None
+        require(
+            stat.S_ISREG(info.st_mode)
+            and info.st_nlink == 1
+            and not (
+                getattr(info, "st_file_attributes", 0)
+                & stat.FILE_ATTRIBUTE_REPARSE_POINT
+            ),
+            "Expected a plain replay file",
+        )
+        with self.path.open("rb") as f:
+            require(os.path.samestat(info, os.fstat(f.fileno())), "Replay file changed")
+            raw = f.read(REPLAY_BYTES + 1)
+        require(0 < len(raw) <= REPLAY_BYTES, "Invalid replay length")
+        data = parse(raw.decode("ascii"))
+        require(
+            isinstance(data, dict)
+            and set(data) == {"format", "launch", "steps", "tick", "progress"}
+            and data["format"] == "NexoraReplay1",
+            "Invalid replay",
+        )
+        validate(data["progress"], TOKEN)
+        require(
+            isinstance(data["launch"], str)
+            and re.fullmatch("[a-f0-9]{64}", data["launch"]),
+            "Invalid launch digest",
+        )
+        steps = data["steps"]
+        require(
+            isinstance(steps, list) and len(steps) <= REPLAY_CALLS,
+            "Invalid replay steps",
+        )
+        tick = 0
+        for step in steps:
+            require(
+                isinstance(step, dict)
+                and isinstance(step.get("name"), str)
+                and step["name"] in REPLAY_TOOLS,
+                "Disallowed replay command",
+            )
+            name = step["name"]
+            fields = {"name", "arguments"}
+            if name in REPLAY_MEDIA:
+                fields.add("digest")
+                require(
+                    isinstance(step.get("digest"), str)
+                    and re.fullmatch("[a-f0-9]{64}", step["digest"]),
+                    "Invalid media digest",
+                )
+            require(set(step) == fields, "Invalid replay fields")
+            validate(step["arguments"], CONTROL[name][1])
+            if name == "player_step":
+                tick += step["arguments"]["frames"]
+        require(
+            type(data["tick"]) is int and data["tick"] == tick <= REPLAY_TICKS,
+            "Invalid replay duration",
+        )
+        return replay_revision(raw), data
+
+    def publish(self, expected, data, preview):
+        raw = encode(data).encode("ascii")
+        if len(raw) > REPLAY_BYTES:
+            return failure("limit", "Replay exceeds 2 MiB")
+        result = {
+            "ok": True,
+            "result": {
+                "replayRevision": replay_revision(raw),
+                "calls": len(data["steps"]),
+                "tick": data["tick"],
+            },
+        }
+        if preview:
+            return (
+                result
+                if self.read()[0] == expected
+                else failure("conflict", "Replay changed")
+            )
+        lock = self.path.with_suffix(".nxreplay.lock")
+        try:
+            owner = lock.open("xb")
+        except FileExistsError:
+            return failure("conflict", "Replay writer busy")
+        try:
+            if self.read()[0] != expected:
+                return failure("conflict", "Replay changed")
+            with tempfile.TemporaryDirectory(dir=self.path.parent) as directory:
+                stage = Path(directory) / "next"
+                with stage.open("xb") as out:
+                    out.write(raw)
+                    out.flush()
+                    os.fsync(out.fileno())
+                os.replace(stage, self.path)
+            return result
+        finally:
+            owner.close()
+            lock.unlink()
+
+
 class ControlledPlayer:
     """One process per control session. Only serialized requests reach stdin."""
 
     def __init__(self, config):
         self.config = config
+        self.timeline = None
         self.process = None
         self.project = None
         self.setup = []
@@ -1344,7 +1504,93 @@ class ControlledPlayer:
                 result["result"]["tick"] = recipe["tick"]
         return result
 
+    def replay_identity(self):
+        config = self.config
+        identity = [
+            file_digest(config.executable),
+            file_digest(self.replay_package),
+            file_digest(config.module),
+            config.game,
+            self.project,
+            self.script_revision,
+            self.replay_backend,
+            hashlib.sha256(config.font or b"").hexdigest(),
+        ]
+        return hashlib.sha256(encode(identity).encode()).hexdigest()
+
+    def replay_command(self, name, args):
+        target = self.config.replay
+        if not target:
+            return failure("unsupported", "Set --replay-file at launch")
+        if name == "player_replay_inspect":
+            token, data = target.read()
+            return {
+                "ok": True,
+                "result": {
+                    "exists": bool(data),
+                    "replayRevision": token,
+                    "tick": data["tick"] if data else 0,
+                    "calls": len(data["steps"]) if data else 0,
+                },
+            }
+        if not self.process:
+            return failure("not_running", "Start a Player first")
+        if self.timeline is None:
+            return failure(
+                "unsupported",
+                "Record a fresh session using player_step without reload or continuous playback",
+            )
+        progress = self.exchange("progress")
+        if not progress["ok"]:
+            return progress
+        if (
+            progress["result"]["tick"] != self.timeline_ticks
+            or self.replay_identity() != self.launch_digest
+        ):
+            return failure("conflict", "Player launch or tick changed")
+        data = {
+            "format": "NexoraReplay1",
+            "launch": self.launch_digest,
+            "steps": self.timeline,
+            **progress["result"],
+        }
+        return target.publish(args["replayRevision"], data, args.get("dryRun"))
+
     def call(self, commands, name, args):
+        try:
+            if name in ("player_replay_save", "player_replay_inspect"):
+                return self.replay_command(name, args)
+            result = self.dispatch(commands, name, args)
+            if result["ok"] and self.timeline is not None:
+                if name in (
+                    "gameplay_reload",
+                    "gameplay_reload_module",
+                    "player_resume",
+                ):
+                    self.timeline = None
+                elif name in REPLAY_TOOLS:
+                    step = {"name": name, "arguments": args}
+                    if name in REPLAY_MEDIA:
+                        step["digest"] = self.media_digest
+                    self.timeline_bytes += len(encode(step)) + 1
+                    if name == "player_step":
+                        self.timeline_ticks += args["frames"]
+                    if (
+                        self.timeline_ticks > REPLAY_TICKS
+                        or len(self.timeline) >= REPLAY_CALLS
+                        or self.timeline_bytes > REPLAY_BYTES
+                    ):
+                        self.timeline = None
+                    else:
+                        self.timeline.append(step)
+            return result
+        except (ValueError, OSError, OverflowError, RecursionError, TypeError):
+            return failure("invalid_replay", "Invalid or unavailable replay file")
+        except concurrent.futures.TimeoutError:
+            self.finish()
+            return failure("player_failed", "Player timed out")
+
+    def dispatch(self, commands, name, args):
         if name in ("player_logs", "player_errors"):
             return {"ok": True, "result": self.diagnostics(name == "player_errors")}
         if self.process and self.process.poll() is not None:
@@ -1353,6 +1599,30 @@ class ControlledPlayer:
             if name == "player_start":
                 if self.process:
                     return failure("conflict", "Stop the current Player first")
+                self.timeline = None
+                replay = None
+                if "replayRevision" in args:
+                    if (
+                        not self.config.replay
+                        or "checkpointRevision" in args
+                        or "presetRevision" in args
+                    ):
+                        return failure(
+                            "invalid_argument",
+                            "Select only replayRevision and supply --replay-file",
+                        )
+                    try:
+                        revision, replay = self.config.replay.read()
+                    except (
+                        ValueError,
+                        OSError,
+                        OverflowError,
+                        RecursionError,
+                        TypeError,
+                    ):
+                        return failure("invalid_replay", "Invalid replay file")
+                    if not replay or args["replayRevision"] != revision:
+                        return failure("conflict", "Replay changed")
                 package = self.config.package
                 self.project = None
                 if package:
@@ -1408,7 +1678,25 @@ class ControlledPlayer:
                 self.script_revision = "0"
                 self.setup = []
                 self.setup_bytes = 0
-                self.launch(package, args.get("backend", "automatic"))
+                self.replay_package = package
+                self.replay_backend = args.get("backend", "automatic")
+                if self.config.replay and not recipe:
+                    self.timeline = []
+                    self.timeline_ticks = self.timeline_bytes = 0
+                    if self.project:
+                        script = commands.call("gameplay_inspect", self.project)
+                        if not script["ok"]:
+                            return script
+                        self.script_revision = script["result"].get(
+                            "scriptRevision", "0"
+                        )
+                    self.launch_digest = self.replay_identity()
+                    if replay and replay["launch"] != self.launch_digest:
+                        return failure(
+                            "conflict",
+                            "Replay requires the same Player, package, module, backend, font and script",
+                        )
+                self.launch(package, self.replay_backend)
                 reply = self.exchange(None)
                 if self.config.font and reply["ok"]:
                     font = self.config.font
@@ -1421,6 +1709,32 @@ class ControlledPlayer:
                         )
                 if self.project and reply["ok"]:
                     reply = self.load_program(commands, True) or reply
+                if replay and reply["ok"]:
+                    for step in replay["steps"]:
+                        applied = self.call(commands, step["name"], step["arguments"])
+                        if not applied["ok"] or (
+                            step["name"] in REPLAY_MEDIA
+                            and self.media_digest != step["digest"]
+                        ):
+                            self.finish()
+                            return failure(
+                                "replay_failed", "Saved command failed or media changed"
+                            )
+                    verified = self.exchange("progress")
+                    if (
+                        not verified["ok"]
+                        or verified["result"]
+                        != {"tick": replay["tick"], "progress": replay["progress"]}
+                        or self.replay_identity() != self.launch_digest
+                    ):
+                        self.finish()
+                        return failure(
+                            "replay_diverged",
+                            "Player state differs from the recorded session",
+                        )
+                    reply = self.exchange("status 0")
+                    if reply["ok"]:
+                        reply["result"]["replayRevision"] = revision
                 if recipe and reply["ok"]:
                     if checkpoint and self.script_revision != recipe["scriptRevision"]:
                         self.finish()
@@ -1499,6 +1813,12 @@ class ControlledPlayer:
                     if texture:
                         parts.extend([data["width"], data["height"]])
                     blob = data["hex"]
+                    if self.timeline is not None:
+                        self.media_digest = hashlib.sha256(
+                            encode(
+                                [data.get("width"), data.get("height"), blob]
+                            ).encode()
+                        ).hexdigest()
                 if blob is not None:
                     parts.insert(0, len(blob) // 2)
                 line = ("blob " if blob is not None else "tool ") + " ".join(
@@ -1574,8 +1894,16 @@ class Player:
     """Only the launcher can authorize a specific binary and package."""
 
     def __init__(
-        self, executable, package, game=False, module=None, replacement=None, font=None
+        self,
+        executable,
+        package,
+        game=False,
+        module=None,
+        replacement=None,
+        font=None,
+        replay=None,
     ):
+        self.replay = ReplayFile(replay) if replay else None
         self.font = None
         if font:
             path = Path(font).resolve(strict=True)
@@ -1791,6 +2119,10 @@ class Commands:
             writes = "dryRun" in schema["properties"]
             if name in CONTROL and (
                 not self.control
+                or (
+                    name in ("player_replay_save", "player_replay_inspect")
+                    and not self.player.replay
+                )
                 or (name == "ui_label" and not self.player.font)
                 or (
                     name in ("player_preset_save", "player_checkpoint_save")
@@ -2095,6 +2427,11 @@ def main():
         type=Path,
         help="Trusted scalable Unicode font for controlled Player labels",
     )
+    parser.add_argument(
+        "--replay-file",
+        type=Path,
+        help="Trusted .nxreplay path. Restoring repeats fixed steps and module callbacks.",
+    )
     packages = parser.add_mutually_exclusive_group()
     packages.add_argument("--package", type=Path, help="Fixed static project package")
     packages.add_argument(
@@ -2121,6 +2458,7 @@ def main():
                 or options.gameplay_module
                 or options.reload_module
                 or options.font
+                or options.replay_file
             ),
             "Package, font or gameplay options require --player",
         )
@@ -2132,6 +2470,7 @@ def main():
                 options.gameplay_module,
                 options.reload_module,
                 options.font,
+                options.replay_file,
             )
             if options.player
             else None

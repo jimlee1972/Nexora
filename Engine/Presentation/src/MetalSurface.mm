@@ -10,6 +10,7 @@
 #include "SceneGeometryUploadKey.h"
 #include "SceneInstanceUpload.h"
 #include "ScenePbrMetalShaders.h"
+#include "SceneSkinMetal.h"
 #include "SceneTextureMipmaps.h"
 #include "SceneToneMetalShaders.h"
 #include "SceneUiComposition.h"
@@ -96,6 +97,24 @@ class MetalSurface final : public detail::BudgetedSurface {
 
 #include "TwoDLinearMetal.inl"
 public:
+  bool PrepareSceneSkinning() override {
+    if (thread_ != std::this_thread::get_id() || !device_ || !scenePipeline_ || srgbUiOutput_)
+      return false;
+    if (!skinAttempted_) {
+      skinAttempted_ = true;
+      @autoreleasepool {
+        NSError *error = nil;
+        id<MTLLibrary> library =
+            [device_ newLibraryWithSource:[NSString stringWithUTF8String:detail::skinMetal]
+                                  options:nil
+                                    error:&error];
+        id<MTLFunction> function = [library newFunctionWithName:@"skinVertices"];
+        if (function)
+          skinPipeline_ = [device_ newComputePipelineStateWithFunction:function error:&error];
+      }
+    }
+    return skinPipeline_ != nil;
+  }
   bool SupportsSceneGeometryResidency() const noexcept override { return !srgbUiOutput_; }
   bool SupportsBoundedSceneViews() const noexcept override { return !srgbUiOutput_; }
   MetalSurface(const SurfaceDescriptor &descriptor, Window::IWindowSystem &windows)
@@ -578,12 +597,19 @@ public:
           [this](const auto &view) { return RetainMesh(view); });
       const auto instanceOffset =
           residentGeometry ? 0 : (vertices.size() + indices.size() + 3) & ~std::size_t{3};
-      const auto required = instanceOffset + instanceBytes.size();
-      const bool reuseGeometry = !residentGeometry && ActiveSceneUpload().allocation &&
+      static_assert(sizeof(SceneVertex) == 48 && offsetof(SceneVertex, tangent) == 32);
+      static_assert(sizeof(SceneSkinWeights) == 32 && sizeof(SceneSkinJoint) == 128);
+      const bool skin = !drawData.skinPalette.empty();
+      const auto baseBytes = instanceOffset + instanceBytes.size();
+      const auto weightOffset = (baseBytes + 255) & ~std::size_t{255};
+      const auto paletteOffset =
+          (weightOffset + drawData.skinWeights.size_bytes() + 255) & ~std::size_t{255};
+      const auto required = skin ? paletteOffset + drawData.skinPalette.size_bytes() : baseBytes;
+      const bool reuseGeometry = !skin && !residentGeometry && ActiveSceneUpload().allocation &&
                                  ActiveSceneUpload().capacity >= required &&
                                  ActiveSceneUpload().geometry.Matches(vertices, indices);
       detail::SceneGeometryUploadKey::Candidate geometryCandidate;
-      if (!residentGeometry && !reuseGeometry) {
+      if (!skin && !residentGeometry && !reuseGeometry) {
         geometryCandidate = detail::SceneGeometryUploadKey::Capture(vertices, indices);
         if (!geometryCandidate)
           return SurfaceStatus::DeviceLost;
@@ -600,16 +626,39 @@ public:
         ActiveSceneUpload().capacity = capacity;
       }
       auto *storage = static_cast<std::byte *>(ActiveSceneUpload().allocation.contents);
-      if (!residentGeometry && !reuseGeometry)
+      if (skin) {
+        std::memcpy(storage, vertices.data(), vertices.size());
+        std::memcpy(storage + vertices.size(), indices.data(), indices.size());
+        std::memcpy(storage + weightOffset, drawData.skinWeights.data(),
+                    drawData.skinWeights.size_bytes());
+        std::memcpy(storage + paletteOffset, drawData.skinPalette.data(),
+                    drawData.skinPalette.size_bytes());
+      } else if (!residentGeometry && !reuseGeometry)
         std::memcpy(storage, geometryCandidate.payload.get(), geometryCandidate.bytes);
       std::memcpy(storage + instanceOffset, instanceBytes.data(), instanceBytes.size());
-      if (residentGeometry)
+      if (residentGeometry || skin)
         ActiveSceneUpload().geometry.Clear(diagnostics_.sceneGeometryUploadCache);
       else if (reuseGeometry)
         detail::SceneGeometryUploadKey::RecordHit(diagnostics_.sceneGeometryUploadCache);
       else
         ActiveSceneUpload().geometry.Commit(std::move(geometryCandidate),
                                             diagnostics_.sceneGeometryUploadCache);
+      if (skin) {
+        auto buffer = ActiveSceneUpload().allocation;
+        auto encoder = [commands_ computeCommandEncoder];
+        if (!encoder)
+          return SurfaceStatus::DeviceLost;
+        const auto count = static_cast<std::uint32_t>(drawData.vertices.size());
+        const auto width = std::min<NSUInteger>(64, skinPipeline_.maxTotalThreadsPerThreadgroup);
+        [encoder setComputePipelineState:skinPipeline_];
+        [encoder setBuffer:buffer offset:0 atIndex:0];
+        [encoder setBuffer:buffer offset:weightOffset atIndex:1];
+        [encoder setBuffer:buffer offset:paletteOffset atIndex:2];
+        [encoder setBytes:&count length:sizeof(count) atIndex:3];
+        [encoder dispatchThreadgroups:MTLSizeMake((count + width - 1) / width, 1, 1)
+                threadsPerThreadgroup:MTLSizeMake(width, 1, 1)];
+        [encoder endEncoding];
+      }
       if (drawData.shadow && !RecordShadow(drawData, instanceOffset))
         return SurfaceStatus::DeviceLost;
       const bool reflection = drawData.planarReflection.has_value();
@@ -994,6 +1043,8 @@ public:
       uiPipeline_ = nil;
       spritePipeline_ = nil;
       scenePipeline_ = nil;
+      skinPipeline_ = nil;
+      skinAttempted_ = false;
       scenePbrPipeline_ = nil;
       sceneHdrBlendPipeline_ = nil;
       blendDepthState_ = nil;
@@ -1761,6 +1812,8 @@ private:
   id<MTLSamplerState> environmentSampler_ = nil, shadowSampler_ = nil;
   id<MTLRenderPipelineState> shadowPipeline_ = nil;
   std::array<id<MTLTexture>, kFrames> shadowColors_{}, shadowDepths_{};
+  bool skinAttempted_{};
+  id<MTLComputePipelineState> skinPipeline_ = nil;
   id<MTLRenderPipelineState> scenePipeline_ = nil;
   id<MTLRenderPipelineState> sceneHdrBlendPipeline_ = nil;
   id<MTLRenderPipelineState> scenePbrPipeline_ = nil;

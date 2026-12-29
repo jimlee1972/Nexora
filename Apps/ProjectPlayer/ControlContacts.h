@@ -142,20 +142,39 @@ private:
     auto limit = reach + Length(v) * maxTime;
     if (Inner(delta, delta) > limit * limit)
       return maxTime;
-    // Advance to the current separating plane, then retest. For rounded
-    // corners the closest feature can change along the sweep.
+    // The integrator holds world angular velocity fixed over a proposed step.
+    // Along a fixed separating normal n, any box point can close the gap at
+    // no more than |omega x n| * circumradius. Spheres are rotation invariant.
+    auto wa = a.radius ? Point{} : a.InverseInertia(a.momentum);
+    auto wb = b.radius ? Point{} : b.InverseInertia(b.momentum);
+    double ra = Length(a.extent), rb = Length(b.extent);
+    Body probeA = a, probeB = b;
     double t = 0;
     for (unsigned i = 0; i < 32; ++i) {
-      auto c = Measure(a, b, p, Add(q, Mul(v, t)));
-      if (c.gap <= tolerance)
-        return i ? t : maxTime;
-      auto closing = -Inner(c.normal, v);
+      if (i) {
+        if (wa != Point{})
+          probeA.Orient(a.Integrate(a.rotation, t));
+        if (wb != Point{})
+          probeB.Orient(b.Integrate(b.rotation, t));
+      }
+      auto c = Measure(probeA, probeB, p, Add(q, Mul(v, t)));
+      if (c.gap <= tolerance) {
+        if (i)
+          return t;
+        // Already solved at the current time. Revisit persistent rotating
+        // contacts before a complete turn can alias to the starting pose.
+        double radians = Length(wa) + Length(wb);
+        return radians > 0 ? std::min(maxTime, 0.05 / radians) : maxTime;
+      }
+      double closing =
+          -Inner(c.normal, v) + ra * Length(Cross(wa, c.normal)) + rb * Length(Cross(wb, c.normal));
       if (closing <= 0)
         return maxTime;
       t += c.gap / closing;
       if (t >= maxTime)
         return maxTime;
     }
+    // At the iteration bound only commit the proven safe interval.
     return t;
   }
   static bool Resolve(Pair &pair) {

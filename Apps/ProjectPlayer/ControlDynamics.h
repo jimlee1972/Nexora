@@ -13,6 +13,7 @@ protected:
     bool dynamic{}, trigger{};
     double mass = 1, damping{}, friction = 0.5, restitution{};
     Point momentum{}, torque{};
+    runtime::Transform rotation{};
     Matrix orientation = runtime::ToMatrix({});
     double Weight() const { return dynamic ? 1 / mass : 0.; }
     Point InverseInertia(Point v) const {
@@ -40,6 +41,7 @@ protected:
       q.qy = t.qy;
       q.qz = t.qz;
       q.qw = t.qw;
+      rotation = q;
       orientation = runtime::ToMatrix(q);
     }
     runtime::Transform Integrate(runtime::Transform t, double dt) const {

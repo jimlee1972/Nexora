@@ -64,19 +64,43 @@ class PlayerControl {
     pending_.push_back(event);
     return true;
   }
-  void Checkpoint(PlayerGameplay &gameplay) {
-    const auto *scene = gameplay.world.InternalWorld().FindScene(gameplay.scene);
-    if (!scene) {
-      std::cout << R"({"ok":false,"code":"invalid_state"})" << std::endl;
-      return;
-    }
+  void Checkpoint(PlayerGameplay &gameplay, bool probe = false,
+                  runtime::GameSceneSession *session = nullptr) {
     std::ostringstream out;
-    out << std::setprecision(17) << tick_ << ' ' << scene->entities.size();
-    for (auto &entity : scene->entities) {
-      out << ' ' << entity.id;
-      control::WritePose(out, entity.transform);
-      if (out.tellp() > (2u << 20))
-        break;
+    out << std::setprecision(17) << tick_;
+    const auto &world = gameplay.world.InternalWorld();
+    auto append = [&](runtime::Id id) {
+      auto scene = world.FindScene(id);
+      if (!scene)
+        return false;
+      out << ' ' << scene->entities.size();
+      for (auto &entity : scene->entities) {
+        out << ' ' << entity.id;
+        control::WritePose(out, entity.transform);
+        if (probe)
+          out << ' ' << entity.parent << ' ' << entity.light_data.intensity << ' '
+              << entity.camera_data.vertical_field_of_view;
+        if (out.tellp() > (2u << 20))
+          return false;
+      }
+      return true;
+    };
+    bool valid = true;
+    if (session) {
+      auto view = session->View();
+      out << ' ' << view.primary << ' ' << view.camera << ' ' << view.instances.size();
+      for (auto &instance : view.instances) {
+        out << ' ' << instance.scene << ' ' << instance.asset.ToString();
+        if (!append(instance.scene)) {
+          valid = false;
+          break;
+        }
+      }
+    } else
+      valid = append(gameplay.scene);
+    if (!valid) {
+      std::cout << R"({"ok":false,"code":"limit"})" << std::endl;
+      return;
     }
     for (auto &device : held_)
       control::SaveValues(out, device);
@@ -95,6 +119,15 @@ class PlayerControl {
       return;
     }
     auto state = out.str();
+    if (probe) {
+      // Deterministic replay check only. Never deserialize native module bytes.
+      std::uint64_t token = 14695981039346656037ULL;
+      for (unsigned char byte : state)
+        token = (token ^ byte) * 1099511628211ULL;
+      std::cout << R"({"ok":true,"tick":)" << tick_ << R"(,"progress":")" << token << "\"}\n"
+                << std::flush;
+      return;
+    }
     if (state.size() > (2u << 20) ||
         state.find_first_not_of("0123456789eE+-. ") != std::string::npos) {
       std::cout << R"({"ok":false,"code":"limit"})" << std::endl;
@@ -221,6 +254,10 @@ public:
           return false;
         if (running_)
           return true;
+        continue;
+      }
+      if (op == "progress" && !running_ && control::End(input)) {
+        Checkpoint(gameplay, true, session);
         continue;
       }
       if (op == "checkpoint" || op == "restore") {

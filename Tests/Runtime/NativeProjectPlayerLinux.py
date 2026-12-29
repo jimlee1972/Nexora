@@ -56,6 +56,36 @@ def pixels(display_name, window, width, height):
         x11.XCloseDisplay(display)
 
 
+def inspect_module_replay(args, package, environment, root):
+    client = Path(__file__).resolve().parents[2] / "Tools/CLI/nexora.py"
+    command = [
+        sys.executable, "-I", str(client), "--write", "--player", args.player,
+        "--package", str(package), "--gameplay-module", args.gameplay_fixture,
+        "--replay-file", str(root / "module.nxreplay"), "session",
+    ]
+
+    def session(*requests):
+        lines = "".join(json.dumps({"name": name, "arguments": data}) + "\n"
+                        for name, data in requests)
+        process = subprocess.run(command, input=lines, env=environment, text=True,
+                                 capture_output=True, check=False, timeout=30)
+        rows = [json.loads(line) for line in process.stdout.splitlines()]
+        require(process.returncode == 0 and len(rows) == len(requests)
+                and all(row["ok"] for row in rows), process.stderr + process.stdout[:1024])
+        return [row["result"] for row in rows]
+
+    saved = session(("player_start", {"backend": "vulkan"}),
+                    ("player_step", {"frames": 3}),
+                    ("player_replay_save", {"replayRevision": "0"}),
+                    ("player_stop", {}))
+    restored = session(("player_start", {"backend": "vulkan",
+                                       "replayRevision": saved[2]["replayRevision"]}),
+                       ("player_step", {"frames": 2}),
+                       ("player_stop", {}), ("player_logs", {}))
+    require(restored[0]["tick"] == 3 and restored[1]["tick"] == 5 and
+            "updates=5 fixed=5" in restored[3]["stderr"], "module replay did not repeat callbacks")
+
+
 def inspect_player(player, package, environment, game=False):
     client = Path(__file__).resolve().parents[2] / "Tools/CLI/nexora.py"
     command = [
@@ -250,6 +280,7 @@ def main():
             require("gpu" not in bounded_report and "capture" not in bounded_report,
                     "unrequested Player inspection")
             inspect_player(args.player, package, environment)
+            inspect_module_replay(args, package, environment, root)
             gameplay = subprocess.run([args.player, "--run-package", str(package), "--backend=vulkan",
                                        "--frames=30", "--gameplay-module=" + args.gameplay_fixture,
                                        "--save-directory=" + str(root / "saved games")],

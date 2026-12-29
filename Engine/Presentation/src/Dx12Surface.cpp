@@ -12,6 +12,7 @@
 #include "SceneGeometryUploadKey.h"
 #include "SceneInstanceUpload.h"
 #include "ScenePbrHlslShaders.h"
+#include "SceneSkinHlsl.h"
 #include "SceneTextureMipmaps.h"
 #include "SceneToneHlslShaders.h"
 #include "SceneUiComposition.h"
@@ -116,6 +117,37 @@ class Dx12Surface final : public detail::BudgetedSurface {
 
 #include "TwoDLinearDx12.inl"
 public:
+  bool PrepareSceneSkinning() override {
+    if (!OnThread() || srgbUiOutput_ || !device_ || !scenePipeline_)
+      return false;
+    if (skinAttempted_)
+      return skinPipeline_.Get() != nullptr;
+    skinAttempted_ = true;
+    D3D12_ROOT_PARAMETER params[5]{};
+    for (UINT i = 0; i < 3; ++i) {
+      params[i].ParameterType = D3D12_ROOT_PARAMETER_TYPE_SRV;
+      params[i].Descriptor.ShaderRegister = i;
+    }
+    params[3].ParameterType = D3D12_ROOT_PARAMETER_TYPE_UAV;
+    params[4].ParameterType = D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS;
+    params[4].Constants.Num32BitValues = 1;
+    D3D12_ROOT_SIGNATURE_DESC root{};
+    root.NumParameters = 5;
+    root.pParameters = params;
+    ComPtr<ID3DBlob> signature, shader;
+    if (FAILED(D3D12SerializeRootSignature(&root, D3D_ROOT_SIGNATURE_VERSION_1, &signature,
+                                           nullptr)) ||
+        FAILED(device_->CreateRootSignature(0, signature->GetBufferPointer(),
+                                            signature->GetBufferSize(),
+                                            IID_PPV_ARGS(&skinRoot_))) ||
+        FAILED(D3DCompile(detail::skinHlsl, sizeof(detail::skinHlsl), "SceneSkin", nullptr, nullptr,
+                          "main", "cs_5_0", D3DCOMPILE_ENABLE_STRICTNESS, 0, &shader, nullptr)))
+      return false;
+    D3D12_COMPUTE_PIPELINE_STATE_DESC desc{};
+    desc.pRootSignature = skinRoot_.Get();
+    desc.CS = {shader->GetBufferPointer(), shader->GetBufferSize()};
+    return SUCCEEDED(device_->CreateComputePipelineState(&desc, IID_PPV_ARGS(&skinPipeline_)));
+  }
   bool SupportsSceneGeometryResidency() const noexcept override { return !srgbUiOutput_; }
   bool SupportsBoundedSceneViews() const noexcept override { return !srgbUiOutput_; }
   Dx12Surface(const SurfaceDescriptor &d, Window::IWindowSystem &windows)
@@ -261,6 +293,8 @@ public:
             uiUploadCapacity_[i] = 0;
             for (auto &upload : sceneUploads_[i]) {
               upload.allocation.Reset();
+              upload.output.Reset();
+              upload.skinned = false;
               upload.geometry.Clear(diagnostics_.sceneGeometryUploadCache);
               upload.capacity = 0;
             }
@@ -651,7 +685,8 @@ public:
               [&material](const auto &upload) { return upload.textureId == material.textureId; }))
         return SurfaceStatus::InvalidDescriptor;
     if (drawData.pbr) {
-      D3D12_FEATURE_DATA_FORMAT_SUPPORT support{DXGI_FORMAT_R16G16B16A16_FLOAT};
+      D3D12_FEATURE_DATA_FORMAT_SUPPORT support{};
+      support.Format = DXGI_FORMAT_R16G16B16A16_FLOAT;
       const auto required = D3D12_FORMAT_SUPPORT1_TEXTURE2D | D3D12_FORMAT_SUPPORT1_SHADER_SAMPLE |
                             D3D12_FORMAT_SUPPORT1_MIP |
                             (drawData.hdr ? D3D12_FORMAT_SUPPORT1_RENDER_TARGET : 0);
@@ -713,7 +748,12 @@ public:
         std::max<std::size_t>(drawData.materials.size(), 1) * materialStride;
     const std::size_t kGeometryOffset = shadowOffset + (drawData.shadow ? 256 : 0);
     const auto toneOffset = kGeometryOffset + instanceOffset + instanceBytes.size();
-    const auto required = toneOffset + (drawData.hdr ? sizeof(toneVertices) : 0);
+    const auto baseBytes = toneOffset + (drawData.hdr ? sizeof(toneVertices) : 0);
+    const auto weightOffset = (baseBytes + 255) & ~std::size_t{255};
+    const auto paletteOffset =
+        (weightOffset + drawData.skinWeights.size_bytes() + 255) & ~std::size_t{255};
+    const bool skin = !drawData.skinPalette.empty();
+    const auto required = skin ? paletteOffset + drawData.skinPalette.size_bytes() : baseBytes;
     const bool reuseGeometry =
         !residentGeometry && ActiveSceneUpload().allocation.Get() &&
         ActiveSceneUpload().capacity >= required &&
@@ -758,6 +798,12 @@ public:
     if (drawData.hdr)
       std::memcpy(static_cast<std::byte *>(mapped) + toneOffset, toneVertices.data(),
                   sizeof(toneVertices));
+    if (skin) {
+      std::memcpy(static_cast<std::byte *>(mapped) + weightOffset, drawData.skinWeights.data(),
+                  drawData.skinWeights.size_bytes());
+      std::memcpy(static_cast<std::byte *>(mapped) + paletteOffset, drawData.skinPalette.data(),
+                  drawData.skinPalette.size_bytes());
+    }
     ActiveSceneUpload().allocation->Unmap(0, nullptr);
     if (residentGeometry)
       ActiveSceneUpload().geometry.Clear(diagnostics_.sceneGeometryUploadCache);
@@ -919,6 +965,10 @@ public:
       }
       commands_->ClearRenderTargetView(rtv, clear.Color, 0, nullptr);
     }
+    ActiveSceneUpload().skinned = skin;
+    if (skin && !DispatchSkin(geometryBase, base + weightOffset, base + paletteOffset,
+                              static_cast<UINT>(drawData.vertices.size())))
+      return SurfaceStatus::DeviceLost;
     if (drawData.shadow && !RecordShadow(drawData, geometryBase, base + shadowOffset,
                                          vertexBytes.size(), indexBytes.size(), instanceOffset,
                                          instances.size(), base, materialStride, reuseTargets))
@@ -1278,6 +1328,8 @@ public:
     for (auto &frame : sceneUploads_)
       for (auto &upload : frame) {
         upload.allocation.Reset();
+        upload.output.Reset();
+        upload.skinned = false;
         upload.geometry.Clear(diagnostics_.sceneGeometryUploadCache);
         upload.capacity = 0;
       }
@@ -1306,6 +1358,9 @@ public:
     tonePipeline_.Reset();
     toneRootSignature_.Reset();
     scenePbrRootSignature_.Reset();
+    skinRoot_.Reset();
+    skinPipeline_.Reset();
+    skinAttempted_ = false;
     sceneRootSignature_.Reset();
     dsvHeap_.Reset();
     if (frameReady_) {
@@ -1965,6 +2020,45 @@ private:
     sceneTargetStates_[frame_].shadowState = D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
     return true;
   }
+  bool DispatchSkin(D3D12_GPU_VIRTUAL_ADDRESS vertices, D3D12_GPU_VIRTUAL_ADDRESS weights,
+                    D3D12_GPU_VIRTUAL_ADDRESS palette, UINT count) {
+    static_assert(sizeof(SceneVertex) == 48 && offsetof(SceneVertex, tangent) == 32);
+    static_assert(sizeof(SceneSkinJoint) == 128 && sizeof(SceneSkinWeights) == 32);
+    auto &slot = ActiveSceneUpload();
+    const auto bytes = sizeof(SceneVertex) * count;
+    if (!slot.output || slot.output->GetDesc().Width < bytes) {
+      D3D12_HEAP_PROPERTIES heap{};
+      heap.Type = D3D12_HEAP_TYPE_DEFAULT;
+      heap.CreationNodeMask = heap.VisibleNodeMask = 1;
+      D3D12_RESOURCE_DESC desc{};
+      desc.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
+      desc.Width = bytes;
+      desc.Height = desc.DepthOrArraySize = desc.MipLevels = 1;
+      desc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
+      desc.SampleDesc.Count = 1;
+      desc.Flags = D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS;
+      ComPtr<ID3D12Resource> output;
+      if (FAILED(CreateResource(&heap, D3D12_HEAP_FLAG_NONE, &desc,
+                                D3D12_RESOURCE_STATE_UNORDERED_ACCESS, nullptr,
+                                IID_PPV_ARGS(&output))))
+        return false;
+      slot.output = std::move(output);
+      slot.outputState = D3D12_RESOURCE_STATE_UNORDERED_ACCESS;
+    }
+    TransitionSceneTarget(slot.output.Get(), slot.outputState,
+                          D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+    commands_->SetComputeRootSignature(skinRoot_.Get());
+    commands_->SetPipelineState(skinPipeline_.Get());
+    commands_->SetComputeRootShaderResourceView(0, vertices);
+    commands_->SetComputeRootShaderResourceView(1, weights);
+    commands_->SetComputeRootShaderResourceView(2, palette);
+    commands_->SetComputeRootUnorderedAccessView(3, slot.output->GetGPUVirtualAddress());
+    commands_->SetComputeRoot32BitConstant(4, count, 0);
+    commands_->Dispatch((count + 63) / 64, 1, 1);
+    TransitionSceneTarget(slot.output.Get(), slot.outputState,
+                          D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER);
+    return true;
+  }
   bool EnsureSceneUpload(std::size_t required) {
     const auto before = ActiveSceneUpload().allocation.Get();
     if (!CreateUploadAllocation(ActiveSceneUpload().allocation, ActiveSceneUpload().capacity,
@@ -2033,7 +2127,9 @@ private:
     const auto vertices = resident ? resident->key.VertexBytes() : vertexBytes;
     const auto indices = resident ? resident->key.Bytes() - vertices : indexBytes;
     const D3D12_VERTEX_BUFFER_VIEW views[]{
-        {geometry, static_cast<UINT>(vertices), sizeof(SceneVertex)},
+        {ActiveSceneUpload().skinned ? ActiveSceneUpload().output->GetGPUVirtualAddress()
+                                     : geometry,
+         static_cast<UINT>(vertices), sizeof(SceneVertex)},
         {frameGeometry + instanceOffset,
          static_cast<UINT>(instanceCount * sizeof(SceneInstanceUpload)),
          sizeof(SceneInstanceUpload)}};
@@ -2441,7 +2537,13 @@ private:
   SceneScreenSpaceOcclusion sceneOcclusion_{0};
   bool sceneAntiAliasing_ = false;
   ComPtr<ID3D12RootSignature> scenePbrRootSignature_;
+  bool skinAttempted_{};
+  ComPtr<ID3D12RootSignature> skinRoot_;
+  ComPtr<ID3D12PipelineState> skinPipeline_;
   struct SceneUploadSlot final {
+    bool skinned{};
+    ComPtr<ID3D12Resource> output;
+    D3D12_RESOURCE_STATES outputState{};
     ComPtr<ID3D12Resource> allocation;
     detail::SceneGeometryUploadKey geometry;
     std::size_t capacity{};

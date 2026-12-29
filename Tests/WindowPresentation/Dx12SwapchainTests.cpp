@@ -89,6 +89,39 @@ void Run(PresentMode mode, std::uint8_t slots) {
   const auto presented = [&] {
     Require(surface.Present() == SurfaceStatus::Ready, "DX12 presentation failed");
   };
+  if (mode == PresentMode::Immediate) {
+    Require(surface.PrepareSceneSkinning(), "DX12 compute skinning unavailable");
+    const std::array<SceneVertex, 3> vertices{{{{-.5F, -.5F, .5F}, {0, 0, 1}},
+                                               {{.5F, -.5F, .5F}, {0, 0, 1}},
+                                               {{0, .5F, .5F}, {0, 0, 1}}}};
+    const std::array<std::uint16_t, 3> indices{0, 1, 2};
+    SceneSkinJoint joint{};
+    joint.transform[0] = joint.transform[5] = joint.transform[10] = joint.transform[15] = 1;
+    joint.inverse = joint.transform;
+    joint.transform[12] = 3;
+    joint.inverse[12] = -3;
+    std::array<SceneSkinWeights, 3> weights{};
+    for (auto &entry : weights)
+      entry.weights[0] = 1;
+    std::vector<std::byte> reference;
+    for (unsigned frame = 0; frame < 8; ++frame) {
+      acquired();
+      SceneDrawData packet{vertices, indices};
+      const bool skin = frame > 0 && frame < 6;
+      if (skin) {
+        packet.skinPalette = {&joint, 1};
+        packet.skinWeights = weights;
+      }
+      Require(surface.DrawScene(packet) == SurfaceStatus::Ready, "DX12 skin draw failed");
+      auto pixels = surface.PresentRgba8();
+      Require(pixels.size() == 320 * 240 * 4, "DX12 skin readback failed");
+      if (!frame)
+        reference = pixels;
+      Require((pixels != reference) == skin, "DX12 deformation or frame slot reuse failed");
+      const auto center = (120 * 320 + 160) * 4;
+      Require((pixels[center] == pixels[0]) == skin, "DX12 skin triangle placement");
+    }
+  }
   for (unsigned i = 0; i < 48; ++i) {
     acquired();
     Require(surface.Acquire() == SurfaceStatus::InvalidDescriptor,

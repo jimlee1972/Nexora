@@ -530,6 +530,14 @@ struct ScenePointLight final {
   std::array<float, 3> radiance{1, 1, 1};
   float radius{4}; // Smooth finite influence [0.1,64] world units.
 };
+// Columns in mesh-local space. A zero weight sum leaves the vertex unchanged.
+struct SceneSkinJoint final {
+  std::array<float, 16> transform{}, inverse{};
+};
+struct SceneSkinWeights final {
+  std::array<std::uint32_t, 4> joints{};
+  std::array<float, 4> weights{};
+};
 struct SceneDrawData final {
   std::span<const SceneVertex> vertices;
   std::span<const std::uint16_t> indices;
@@ -570,7 +578,38 @@ struct SceneDrawData final {
   // Explicit LDR offscreen opt-in. Prepare a fenced SceneTexture reference for the frame's one
   // RenderUi submission. Default scenes retain their existing composition/resource behavior.
   bool sampledByUi{};
+  std::span<const SceneSkinJoint> skinPalette{};
+  std::span<const SceneSkinWeights> skinWeights{};
 };
+
+inline bool ValidSceneSkin(const SceneDrawData &draw) noexcept {
+  if (draw.skinPalette.empty() || draw.skinWeights.empty())
+    return draw.skinPalette.empty() && draw.skinWeights.empty();
+  if (draw.retainMeshGeometry || draw.skinWeights.size() != draw.vertices.size() ||
+      draw.skinWeights.size() > 65535 || draw.skinPalette.size() > 4096)
+    return false;
+  for (auto &joint : draw.skinPalette) {
+    for (auto matrix : {&joint.transform, &joint.inverse}) {
+      for (float x : *matrix)
+        if (!std::isfinite(x) || std::abs(x) > 1e6F)
+          return false;
+      if ((*matrix)[3] || (*matrix)[7] || (*matrix)[11] || (*matrix)[15] != 1)
+        return false;
+    }
+  }
+  for (auto &vertex : draw.skinWeights) {
+    float sum = 0;
+    for (unsigned i = 0; i < 4; ++i) {
+      float w = vertex.weights[i];
+      if (vertex.joints[i] >= draw.skinPalette.size() || !std::isfinite(w) || w < 0 || w > 1)
+        return false;
+      sum += w;
+    }
+    if (sum != 0 && std::abs(sum - 1) > 1e-5F)
+      return false;
+  }
+  return true;
+}
 
 // Call only after material/batch validation. Returned values own their scalar storage.
 [[nodiscard]] inline SceneMaterial ResolveSceneMaterial(const SceneDrawData &data,
@@ -756,6 +795,8 @@ enum class SurfaceStatus : std::uint8_t {
 // be called by the window owner and only records the newest extent for the next Acquire/Present.
 class NEXORA_PRESENTATION_API ISurface {
 public:
+  // Owner thread, before recording. A false result selects CPU deformation.
+  [[nodiscard]] virtual bool PrepareSceneSkinning() { return false; }
   [[nodiscard]] virtual bool SupportsSceneGeometryResidency() const noexcept { return false; }
   // Two disjoint explicit direct LDR/non-shadow viewports after one UI submission. Other scene
   // modes retain one submission per frame. Each view owns distinct fence-protected uploads.

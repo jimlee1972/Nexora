@@ -313,8 +313,13 @@ public:
     return skin_.Restore(in);
   }
   bool HasSkin() const { return skin_.Active(); }
-  bool Deform(std::span<runtime::StaticRenderItem> items, const runtime::World &world) const {
-    return skin_.Apply(items, world, bones_);
+  bool AttachSkin(Nexora::Presentation::SceneDrawData &draw, bool reduced,
+                  std::vector<Nexora::Presentation::SceneVertex> &fallback) const {
+    return skin_.Attach(draw, reduced, fallback);
+  }
+  bool Deform(std::span<runtime::StaticRenderItem> items, const runtime::World &world,
+              Nexora::Presentation::RenderSurface *surface = nullptr) {
+    return skin_.Apply(items, world, bones_, surface);
   }
   bool SkinCommand(const std::string &op, std::istream &in, std::ostream &out,
                    const runtime::World &world, std::span<const runtime::StaticRenderItem> items) {

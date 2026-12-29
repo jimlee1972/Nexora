@@ -260,6 +260,10 @@ public:
     return Record([&] { return RecordUi(data); });
   }
   SurfaceStatus DrawScene(const SceneDrawData &data) final {
+    if (!ValidSceneSkin(data))
+      return SurfaceStatus::InvalidDescriptor;
+    if (!data.skinPalette.empty() && !PrepareSceneSkinning())
+      return SurfaceStatus::Unsupported;
     return Record([&] { return RecordScene(data); });
   }
   SurfaceStatus CompositeScene() final {

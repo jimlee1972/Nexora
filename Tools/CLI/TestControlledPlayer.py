@@ -42,7 +42,16 @@ class ControlledPlayer(unittest.TestCase):
                 "--root",
                 root.name,
                 "--write",
-                *(["--game-package", str(game)] if game else []),
+                *(
+                    [
+                        "--game-package",
+                        str(game),
+                        "--replay-file",
+                        str(Path(root.name) / "game.nxreplay"),
+                    ]
+                    if game
+                    else []
+                ),
                 *(["--font", FONT] if FONT and not game else []),
                 "session",
             ],
@@ -329,6 +338,42 @@ class ControlledPlayer(unittest.TestCase):
         call("player_start", **scene, backend="vulkan")
         self.exercise_contacts(call, camera, light)
         call("player_stop")
+        # A blade makes one full revolution per old rotation slice. Its
+        # endpoints coincide, yet the interior arc must hit the small sphere.
+        call("player_start", **scene, backend="vulkan")
+        zero = [0, 0, 0]
+        call(
+            "physics3d_body",
+            id=light,
+            motion="dynamic",
+            halfExtent=[6, 0.01, 0.01],
+            velocity=zero,
+            gravity=0,
+            trigger=False,
+        )
+        call(
+            "physics3d_sphere",
+            id=camera,
+            motion="static",
+            radius=0.05,
+            velocity=zero,
+            gravity=0,
+            trigger=False,
+        )
+        initial = (36 + 0.01**2) / 3 * math.tau * 16 * 60
+        call(
+            "physics3d_angular",
+            id=light,
+            mass=1,
+            momentum=[0, initial, 0],
+            torque=zero,
+            damping=0,
+        )
+        call("player_step", frames=1)
+        blade = call("physics3d_status", id=light)
+        self.assertLess(blade["momentum"][1], initial - 1)
+        self.assertGreater(math.hypot(*blade["velocity"]), 1)
+        call("player_stop")
         extra = call("scene_create", **project, scene="Other")
         prefab = call("prefab_create", **edit)
         other = call(
@@ -365,10 +410,54 @@ class ControlledPlayer(unittest.TestCase):
                 v["id"] for v in loaded["instances"] if v["asset"] == second
             )
             if mode == "additive":
+                call("player_input", device=1, control=71, value=1)
+                preview = call("player_replay_save", replayRevision="0", dryRun=True)
+                self.assertFalse(call("player_replay_inspect")["exists"])
+                saved = call("player_replay_save", replayRevision="0")
+                self.assertEqual(saved, preview)
+                call("player_replay_save", replayRevision="0", error="conflict")
+                call("player_stop")
+                token = saved["replayRevision"]
+                self.assertEqual(call("player_replay_inspect")["replayRevision"], token)
+                call(
+                    "player_start",
+                    backend="vulkan",
+                    replayRevision="1",
+                    error="conflict",
+                )
+                resumed = call("player_start", backend="vulkan", replayRevision=token)
+                self.assertEqual((resumed["tick"], resumed["pendingInputs"]), (1, 1))
+                self.assertEqual(
+                    call("player_scenes")["instances"], loaded["instances"]
+                )
                 call("player_scene_unload", id=scene_id)
                 call("player_step", frames=1)
                 self.assertEqual(len(call("player_scenes")["instances"]), 1)
+        replaced = call("player_replay_save", replayRevision=token)
         call("player_stop")
+        saved_path = Path(root.name) / "game.nxreplay"
+        payload = json.loads(saved_path.read_text())
+        # A valid recording with a mismatched progress fingerprint must
+        # discard the candidate process even when every step succeeds.
+        payload["progress"] = "1" if payload["progress"] != "1" else "2"
+        saved_path.write_text(json.dumps(payload))
+        changed = call("player_replay_inspect")["replayRevision"]
+        call(
+            "player_start",
+            backend="vulkan",
+            replayRevision=changed,
+            error="replay_diverged",
+        )
+        call("player_status", error="not_running")
+        payload["steps"].append({"name": "player_stop", "arguments": {}})
+        saved_path.write_text(json.dumps(payload))
+        call(
+            "player_start",
+            backend="vulkan",
+            replayRevision=replaced["replayRevision"],
+            error="invalid_replay",
+        )
+        call("player_status", error="not_running")
         self.client.stdin.close()
         self.client.wait(timeout=10)
         self.launch(root, display)

@@ -28,6 +28,18 @@ if(NEXORA_ENABLE_NATIVE_BACKENDS AND NEXORA_ENABLE_VULKAN_BACKEND AND
                HINTS ENV VULKAN_SDK
                PATH_SUFFIXES Lib lib REQUIRED)
   target_sources(NexoraPresentation PRIVATE src/VulkanSurface.cpp)
+  find_program(NEXORA_SCENE_GLSLANG NAMES glslangValidator HINTS ENV VULKAN_SDK PATH_SUFFIXES Bin bin)
+  if(NEXORA_SCENE_GLSLANG)
+    set(skin_header "${CMAKE_CURRENT_BINARY_DIR}/SceneSkinSpirv.h")
+    set(skin_shader "${CMAKE_CURRENT_SOURCE_DIR}/shaders/scene_skin.comp")
+    add_custom_command(OUTPUT "${skin_header}"
+      COMMAND "${NEXORA_SCENE_GLSLANG}" -V --target-env vulkan1.0 --vn nexoraSceneSkinSpirv
+              -o "${skin_header}" "${skin_shader}"
+      DEPENDS "${skin_shader}" VERBATIM)
+    target_sources(NexoraPresentation PRIVATE "${skin_header}")
+    target_include_directories(NexoraPresentation PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
+    target_compile_definitions(NexoraPresentation PRIVATE NEXORA_SCENE_SKIN_SPIRV=1)
+  endif()
   target_include_directories(NexoraPresentation PRIVATE "${NEXORA_VULKAN_INCLUDE_DIR}")
   target_link_libraries(NexoraPresentation PRIVATE "${NEXORA_VULKAN_LIBRARY}")
   if(CMAKE_SYSTEM_NAME STREQUAL "Linux")

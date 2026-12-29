@@ -52,14 +52,23 @@ a gameplay module. The Player restores the saved tick, scene poses, inputs,
 UI counters, physics, animation and music/SFX voice cursors before returning control. Only the
 host opens save files. A rejected restore discards the candidate process.
 
+With an explicit [replay file](../../Tools/CLI/README.md#replaying-fixed-steps)
+the host can restart game packages and trusted modules from fixed steps.
+The private paused `progress` command fingerprints scene instances, entity
+poses and controller state. A mismatch stops the candidate. Module callbacks
+run again. Their private data and external effects remain the module’s responsibility.
+
 Rotation and scale share the Runtime translation clock and transition timing.
-CPU skinning uses up to four joints per vertex and copies only bound geometry
-before static or game scene draw preparation. The package stays immutable.
+The controlled Player uses up to four joints per vertex. Bound geometry
+is isolated from the immutable package. A full-detail draw can dispatch
+[GPU skinning](../../Engine/Presentation/README.md#scene-vertex-skinning)
+on the presentation queue. Reduced detail and unsupported devices use the
+CPU path. Status samples are computed locally without GPU readback.
 At 60 Hz the controller integrates world angular momentum and solves distance,
 ball and hinge constraints before sweeping boxes and spheres in ID order.
 Box contacts use the 15 separating axes of oriented boxes. Sphere contacts
-use the closest feature in box-local space. Relative linear sweeps, sampled
-rotation and contact-point impulses account for mass, inertia, friction and
+use the closest feature in box-local space. Sweeps bound linear and angular approach
+speeds along each separating plane. Contact-point impulses account for mass, inertia, friction and
 restitution. Ray and overlap queries use the same collider orientation.
 For live voices the Player verifies the WAVE change token and restores
 playback only with an available output. Native acceptance remains pending.

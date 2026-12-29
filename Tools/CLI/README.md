@@ -269,9 +269,11 @@ an ID to inspect its parent, position, renderer, camera and light. Use
   of scale. Overlap queries include triggers and use a world-aligned query box
   or sphere against the oriented colliders. Raycasts return the nearest solid
   hit with a world normal when `player_scenes.raycast3d` is true. Linear motion
-  uses relative sweeps. Rotation is sampled in up to 16 slices per tick, so
-  extremely fast rotations can miss thin objects. Each slice allows 32 impact
-  advances. A saturated slice drops its remaining motion to bound solver work.
+  uses relative sweeps. For rotating boxes the solver also bounds how fast
+  the corners can approach a separating plane and recomputes the orientation
+  at each probe. Persistent rotating contacts get additional checks. Each of
+  up to 16 slices per tick allows 32 impact advances. Saturation drops the
+  remaining motion in that slice to bound solver work.
 - **Animation** uses the Runtime Skeleton and AnimationGraph when
   `player_scenes.animation` is true. Bind up to 32 entity IDs in parent-first
   order with `animation_skeleton`. This resets the graph and captures local
@@ -290,10 +292,15 @@ an ID to inspect its parent, position, renderer, camera and light. Use
   captures inverse bind matrices from live world transforms. Each call assigns
   one to four distinct positive joint weights to a contiguous zero-based vertex
   range. Weights are normalized. Later assignments replace overlapping ranges.
-  Unassigned vertices retain their original data. The CPU blends positions,
-  inverse-transpose normals and tangents before LOD selection, drawing and
-  snapshots. Bound instances get separate geometry within the native draw
-  limits. `animation_skin_status` samples a mesh-local vertex and its weights.
+  Unassigned vertices retain their original data. At full detail, D3D12,
+  Metal and Vulkan can blend positions, inverse-transpose normals and tangents
+  on the GPU before shadow and color passes. Vulkan needs glslangValidator at
+  build time and compute support on the graphics queue. Missing pipelines,
+  oversized palettes and budget-reduced detail use CPU deformation. Bound
+  instances get separate geometry within the native draw limits.
+  `animation_skin_status` returns a CPU reference sample and its weights.
+  `gpuPrepared` reports preparation of the last skin packet. It does not
+  confirm GPU completion or read a vertex back from the device.
   Use `animation_unskin` to release a binding. Replacing the skeleton clears all
   bindings. Mesh and joint transforms must remain invertible.
 - **Materials and rendering** use the current StaticView slot numbers. Slot 0
@@ -409,6 +416,40 @@ resources, presentation counters and external module state stay local to the
 process. Fixed packages and multi-scene sessions cannot save or restore
 checkpoints.
 
+### Replaying fixed steps
+
+For a fixed package, a multi-scene game or a CLI build, pass
+`--replay-file /trusted/run.nxreplay` before `session` or `mcp`. The launcher
+selects an existing trusted directory. Clients can only supply a revision.
+Enable `--write` to save or preview. For example, with a fixed
+`--game-package`, replace "123" with the revision from save or inspect.
+
+```jsonl
+{"name":"player_start","arguments":{"backend":"vulkan"}}
+{"name":"player_step","arguments":{"frames":60}}
+{"name":"player_replay_save","arguments":{"replayRevision":"0","dryRun":true}}
+{"name":"player_replay_save","arguments":{"replayRevision":"0"}}
+{"name":"player_stop"}
+{"name":"player_replay_inspect"}
+{"name":"player_start","arguments":{"backend":"vulkan","replayRevision":"123"}}
+```
+
+Use "0" for creation and the current revision for replacement. A fresh paused
+start records successful setup, input, impulse, scene, audio and step calls.
+The limits are 4,096 calls, 36,000 ticks and 2 MiB of JSON. Continuous playback,
+hot reload, starting from a preset or checkpoint, or exceeding a recording
+limit disables saving for that session. A restored replay can be extended.
+For a CLI build, supply the same project and scene on both starts.
+
+Restore checks the Player, package, backend selection, movement script, font
+and optional trusted gameplay module. It repeats the saved calls from tick
+zero, checks imported WAVE and TGA content and compares the tick and a
+fingerprint of observable progress, including scene poses and pending input.
+A mismatch discards the new process. Restore time grows with the recording.
+Only use trusted recordings and deterministic modules whose callbacks are
+safe to repeat. External writes may happen again even on a failed restore.
+Private module state and external I/O cannot be verified by the fingerprint.
+
 ## Player screenshots and GPU profiling
 
 Use a trusted native [NexoraProjectPlayer](../../Apps/ProjectPlayer/README.md#gpu-inspection)
@@ -506,6 +547,7 @@ or transport errors because publication may already have succeeded.
 | Player scenes | scenes, scene_load, scene_unload |
 | Preset | preset_inspect, player_preset_save |
 | Checkpoint | checkpoint_inspect, player_checkpoint_save, player_start with checkpointRevision |
+| Fixed-step replay | player_replay_inspect, player_replay_save, player_start with replayRevision |
 | Physics3D | body, sphere, velocity, surface, angular, impulse, joint, joint_status, joint_remove, status, remove, raycast, overlap, overlap_sphere |
 | Animation | skeleton, skin, skin_status, unskin, clip, play, transition, pause, status |
 | Material overrides | list, set, texture, reset |
@@ -578,6 +620,8 @@ readback, CLI profiling and MCP PNG content. The optional `cli.controlled_player
 case includes Vulkan/Xvfb fixtures for scene transitions, live physics, clip
 transitions, mixer availability, material uploads, UI input, HDR snapshots,
 angular impulses, joint constraints, oriented box queries, spinning rebounds,
-vertex deformation and checkpoint continuity including paused voices.
+fast rotating contacts, vertex deformation, checkpoint continuity including
+paused voices and additive scene replay. The Linux static package fixture
+also restarts a trusted module from a replay in another CLI process.
 Execution and platform acceptance
 are pending.

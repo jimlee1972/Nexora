@@ -216,6 +216,44 @@ int main(int argc, char **argv) {
     }
     if (surface->Diagnostics().sceneTextureUploads != 1)
       return fail(__LINE__);
+    // A 50/50 blend translates both triangles offscreen. Reuse the same
+    // original vertices afterward to catch stale in-place deformation.
+    {
+      std::array<SceneSkinJoint, 2> palette{};
+      for (auto &joint : palette) {
+        joint.transform[0] = joint.transform[5] = joint.transform[10] = joint.transform[15] = 1;
+        joint.inverse = joint.transform;
+      }
+      palette[1].transform[12] = 6;
+      palette[1].inverse[12] = -6;
+      std::array<SceneSkinWeights, 3> weights{};
+      for (auto &entry : weights) {
+        entry.joints[1] = 1;
+        entry.weights[0] = entry.weights[1] = .5F;
+      }
+      if (!surface->PrepareSceneSkinning())
+        return fail(__LINE__);
+      for (unsigned frame = 0; frame < 6; ++frame) {
+        auto packet = draw;
+        if (frame < 3) {
+          packet.skinPalette = palette;
+          packet.skinWeights = weights;
+        }
+        if (surface->Acquire() != SurfaceStatus::Ready ||
+            surface->DrawScene(packet) != SurfaceStatus::Ready ||
+            surface->CompositeScene() != SurfaceStatus::Ready ||
+            surface->Present() != SurfaceStatus::Ready)
+          return fail(__LINE__);
+        auto output = surface->ReadScenePixelsForTesting();
+        if (output.size() != captured.size())
+          return fail(__LINE__);
+        auto index = (200 * 640 + 130) * 4;
+        bool red =
+            std::to_integer<int>(output[index + 2]) > std::to_integer<int>(output[index + 1]) + 10;
+        if (red != (frame >= 3))
+          return fail(__LINE__);
+      }
+    }
     if (argc > 1) {
       std::ofstream image(argv[1], std::ios::binary);
       image << "P6\n640 360\n255\n";

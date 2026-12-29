@@ -263,11 +263,31 @@ int main(int argc, char **argv) {
         Require(surface->Diagnostics().sceneDrawCalls == 0, "invalid draws changed counters");
       }
       const bool translated = frame % 2 != 0;
-      draw.model_view_projection[3] = translated ? 0.75F : 0.0F;
+      // Exercise both sides of the resize. The same pixel expectations apply
+      // whether the blend runs on the GPU or the model matrix translates.
+      auto packet = draw;
+      std::array<Presentation::SceneSkinJoint, 2> palette{};
+      std::array<Presentation::SceneSkinWeights, 6> weights{};
+      if (translated && frame < 8 && surface->PrepareSceneSkinning()) {
+        for (auto &joint : palette) {
+          joint.transform[0] = joint.transform[5] = joint.transform[10] = joint.transform[15] = 1;
+          joint.inverse = joint.transform;
+        }
+        palette[1].transform[12] = 1.5F;
+        palette[1].inverse[12] = -1.5F;
+        for (auto &entry : weights) {
+          entry.joints[1] = 1;
+          entry.weights[0] = entry.weights[1] = 0.5F;
+        }
+        packet.skinPalette = palette;
+        packet.skinWeights = weights;
+      } else
+        packet.model_view_projection[3] = translated ? 0.75F : 0.0F;
       // Reverse triangle order on alternate pairs; both orders must preserve the near lit face.
       indices = frame % 4 < 2 ? std::array<std::uint16_t, 6>{0, 1, 2, 3, 4, 5}
                               : std::array<std::uint16_t, 6>{3, 4, 5, 0, 1, 2};
-      Require(surface->DrawScene(draw) == SurfaceStatus::Ready, "native indexed scene draw failed");
+      Require(surface->DrawScene(packet) == SurfaceStatus::Ready,
+              "native indexed scene draw failed");
       Require(surface->DrawScene(draw) == SurfaceStatus::InvalidDescriptor,
               "duplicate draw accepted");
       const std::vector<std::byte> composite(static_cast<std::size_t>(width) * height * 4);

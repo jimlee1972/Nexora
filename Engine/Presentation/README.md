@@ -622,6 +622,27 @@ serialized asset format or stable C ABI changed. See [ADR-0002](../../Roadmap/en
 Portable range tests and Vulkan X11 pixels verify distinct geometry/instance offsets and rejection
 followed by a successful draw. DX12 execution acceptance and authored-mesh Editor residency remain open.
 
+## Scene vertex skinning
+
+On the surface owner thread, `PrepareSceneSkinning()` lazily prepares a
+compute pipeline. A false result lets callers deform vertices on the CPU.
+For a GPU draw, supply borrowed `skinPalette` and `skinWeights` spans through
+`DrawScene`. The palette holds up to 4,096 column-major mesh-local transforms
+and inverses. Each vertex has four joint indices and normalized weights.
+All-zero weights preserve the vertex. Invalid packets and requests to retain
+skinned geometry as immutable meshes are rejected.
+
+Each view copies the inputs into its budgeted frame slot before returning.
+D3D12 writes to a separate UAV and transitions it for vertex fetch. Metal and
+Vulkan modify the vertex region in place and clear the upload cache key.
+The graphics queue orders deformation before shadow and color draws.
+Frame fences protect buffer and descriptor reuse. Vulkan builds generate
+the compute shader header from `shaders/scene_skin.comp` when glslangValidator
+is available. A graphics queue without compute support disables that path.
+Metal and D3D12 compile their kernels on first use. Native shader and pixel
+acceptance remains pending, including the D3D12 and Metal slot reuse
+fixtures and Vulkan resize coverage.
+
 ## Optional immutable mesh geometry residency
 
 `SceneDrawData::retainMeshGeometry` requests exact-content geometry retention. Query

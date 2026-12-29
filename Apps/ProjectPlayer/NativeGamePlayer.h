@@ -253,7 +253,12 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
         data.retainMeshGeometry = !control.tools.simulation.HasSkin() && !reduced &&
                                   surface.SupportsSceneGeometryResidency();
         if (hasScene) {
-          auto selected = meshLod.Select(data, gpuBudget.Level());
+          auto selected = data;
+          std::vector<SceneVertex> fallback;
+          if (!control.tools.simulation.AttachSkin(selected, reduced, fallback))
+            return SurfaceStatus::InvalidDescriptor;
+          if (selected.skinPalette.empty())
+            selected = meshLod.Select(selected, gpuBudget.Level());
           const auto result = options.control ? control.tools.visuals.Draw(surface, selected)
                                               : surface.DrawScene(selected);
           if (result != SurfaceStatus::Ready)
@@ -303,7 +308,9 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
         session.Process([&](const runtime::GameSceneView &view,
                             std::string &error) -> std::unique_ptr<runtime::GameScenePresentation> {
           auto items = runtime::CaptureGameSceneRenderItems(view, &error);
-          if (items && options.control && !control.tools.simulation.Deform(*items, view.world))
+          if (items && options.control &&
+              !control.tools.simulation.Deform(*items, view.world,
+                                               gpuBudget.Level() ? nullptr : &surface))
             items.reset();
           if (!items)
             return {};
@@ -381,7 +388,8 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
       std::string error;
       auto items = runtime::CaptureGameSceneRenderItems(session.View(), &error);
       if (items && options.control &&
-          !control.tools.simulation.Deform(*items, gameplay.world.InternalWorld()))
+          !control.tools.simulation.Deform(*items, gameplay.world.InternalWorld(),
+                                           gpuBudget.Level() ? nullptr : &surface))
         items.reset();
       auto refreshed = items ? PrepareSceneView(*items, gameplay.world.InternalWorld(),
                                                 session.View().primary, &error, true)

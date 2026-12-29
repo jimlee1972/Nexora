@@ -19,6 +19,52 @@ class Skinning {
     Matrix transform, inverse;
   };
   using Palette = std::vector<Bone>;
+  std::vector<Nexora::Presentation::SceneSkinJoint> gpuPalette_;
+  std::vector<Nexora::Presentation::SceneSkinWeights> gpuWeights_;
+  // Match PrepareSceneView's first-occurrence order. Each bound instance
+  // receives a private geometry range, while ordinary meshes stay shared.
+  bool Pack(std::span<const runtime::StaticRenderItem> items, const runtime::World &world,
+            std::span<const Id> bones) {
+    std::set<const runtime::CookedMesh *> shared;
+    for (auto &item : items) {
+      if (!item.mesh)
+        return false;
+      auto it = bindings_.find(item.entity);
+      if (it == bindings_.end() && !shared.insert(item.mesh.get()).second)
+        continue;
+      auto first = gpuWeights_.size();
+      if (item.mesh->vertices.size() > 65535 - first)
+        return false;
+      gpuWeights_.resize(first + item.mesh->vertices.size());
+      if (it == bindings_.end())
+        continue;
+      auto &binding = it->second;
+      if (item.mesh != binding.source || gpuPalette_.size() + bones.size() > 4096)
+        return false;
+      Palette palette;
+      if (!Build(palette, world, item.entity, bones, binding))
+        return false;
+      auto offset = static_cast<std::uint32_t>(gpuPalette_.size());
+      for (auto &bone : palette) {
+        auto &joint = gpuPalette_.emplace_back();
+        for (unsigned k = 0; k < 16; ++k) {
+          if (!Bounded(std::abs(bone.transform[k]), 1e6) ||
+              !Bounded(std::abs(bone.inverse[k]), 1e6))
+            return false;
+          joint.transform[k] = static_cast<float>(bone.transform[k]);
+          joint.inverse[k] = static_cast<float>(bone.inverse[k]);
+        }
+      }
+      for (std::size_t i = 0; i < binding.weights.size(); ++i) {
+        auto &v = gpuWeights_[first + i];
+        for (unsigned k = 0; k < 4; ++k) {
+          v.joints[k] = offset + binding.weights[i][k].joint;
+          v.weights[k] = static_cast<float>(binding.weights[i][k].weight);
+        }
+      }
+    }
+    return !gpuPalette_.empty();
+  }
   static bool Build(Palette &palette, const runtime::World &world, Id id, std::span<const Id> bones,
                     const Binding &binding) {
     auto mesh = world.WorldMatrix(id);
@@ -41,7 +87,7 @@ class Skinning {
     return true;
   }
   static Point XYZ(const auto &v) { return {v[0], v[1], v[2]}; }
-  static bool Vertex(runtime::CookedMeshVertex &v, const Palette &palette, const Weights &weights) {
+  static bool Vertex(auto &v, const Palette &palette, const Weights &weights) {
     if (!weights.front().weight)
       return true;
     Point p{}, n{}, t{}, bitangent{};
@@ -100,19 +146,62 @@ public:
   void Prune(const runtime::World &world) {
     std::erase_if(bindings_, [&](auto &entry) { return !world.FindEntity(entry.first); });
   }
+  bool Attach(Nexora::Presentation::SceneDrawData &draw, bool reduced,
+              std::vector<Nexora::Presentation::SceneVertex> &fallback) const {
+    if (!Active() || gpuPalette_.empty())
+      return true;
+    if (gpuWeights_.size() != draw.vertices.size())
+      return false;
+    draw.retainMeshGeometry = false;
+    if (!reduced) {
+      draw.skinPalette = gpuPalette_;
+      draw.skinWeights = gpuWeights_;
+      return true;
+    }
+    // The budget can change after extraction, even between attempts on the same
+    // frame. Deform the packed rest pose before LOD remaps its vertex indices.
+    Palette palette(gpuPalette_.size());
+    for (std::size_t i = 0; i < palette.size(); ++i) {
+      std::ranges::copy(gpuPalette_[i].transform, palette[i].transform.begin());
+      std::ranges::copy(gpuPalette_[i].inverse, palette[i].inverse.begin());
+    }
+    fallback.assign(draw.vertices.begin(), draw.vertices.end());
+    for (std::size_t i = 0; i < fallback.size(); ++i) {
+      Weights weights{};
+      for (unsigned k = 0; k < weights.size(); ++k)
+        weights[k] = {gpuWeights_[i].joints[k], gpuWeights_[i].weights[k]};
+      if (!Vertex(fallback[i], palette, weights))
+        return false;
+    }
+    draw.vertices = fallback;
+    return true;
+  }
   bool Apply(std::span<runtime::StaticRenderItem> items, const runtime::World &world,
-             std::span<const Id> bones) const {
+             std::span<const Id> bones, Nexora::Presentation::RenderSurface *surface) {
+    gpuWeights_.clear();
+    gpuPalette_.clear();
     if (!Active() || std::ranges::any_of(bones, [&](Id id) { return !world.FindEntity(id); }))
       return true;
+    bool gpu = surface && surface->PrepareSceneSkinning() && Pack(items, world, bones);
+    if (!gpu) {
+      gpuPalette_.clear();
+      gpuWeights_.clear();
+    }
     for (auto &item : items) {
       auto it = bindings_.find(item.entity);
       if (it == bindings_.end())
         continue;
       const auto &binding = it->second;
-      Palette palette;
-      if (binding.source != item.mesh || !Build(palette, world, item.entity, bones, binding))
+      if (binding.source != item.mesh)
         return false;
       auto copy = std::make_shared<runtime::CookedMesh>(*binding.source);
+      if (gpu) {
+        item.mesh = std::move(copy);
+        continue;
+      }
+      Palette palette;
+      if (!Build(palette, world, item.entity, bones, binding))
+        return false;
       for (std::size_t i = 0; i < copy->vertices.size(); ++i)
         if (!Vertex(copy->vertices[i], palette, binding.weights[i]))
           return false;
@@ -126,8 +215,13 @@ public:
     Id id{};
     if (!(in >> id) || bones.empty())
       return false;
-    if (op == "animation_unskin")
-      return End(in) && bindings_.erase(id);
+    if (op == "animation_unskin") {
+      if (!End(in) || !bindings_.erase(id))
+        return false;
+      gpuPalette_.clear();
+      gpuWeights_.clear();
+      return true;
+    }
     unsigned first{};
     if (!(in >> first))
       return false;
@@ -141,6 +235,7 @@ public:
       auto v = binding.source->vertices[first];
       if (!Vertex(v, palette, binding.weights[first]))
         return false;
+      out << R"(,"gpuPrepared":)" << (gpuPalette_.empty() ? "false" : "true");
       out << R"(,"vertices":)" << binding.weights.size() << R"(,"position":)";
       VectorJson(out, XYZ(v.position));
       out << R"(,"normal":)";
@@ -200,6 +295,8 @@ public:
     if (binding.source != item->mesh)
       return false;
     std::fill_n(binding.weights.begin() + first, count, weights);
+    gpuPalette_.clear();
+    gpuWeights_.clear();
     return true;
   }
   void Save(std::ostream &out) const {

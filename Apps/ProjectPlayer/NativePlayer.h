@@ -169,7 +169,8 @@ inline int RunNative(const runtime::LoadedStaticProject &project, NativeOptions 
         }
         item.world_transform = *t;
       }
-      if (!failed && control.tools.simulation.Deform(items, draw_world))
+      if (!failed && control.tools.simulation.Deform(items, draw_world,
+                                                     gpuBudget.Level() ? nullptr : &surface))
         skinned = PrepareSceneView(items, draw_world, project.SceneId(), &error);
       if (!skinned) {
         std::cerr << "Skinning failed " << error << '\n';
@@ -187,7 +188,12 @@ inline int RunNative(const runtime::LoadedStaticProject &project, NativeOptions 
     }
     const auto drawn = gpuBudget.Record(surface, [&](bool reduced) {
       draw->retainMeshGeometry = !skinned && !reduced && surface.SupportsSceneGeometryResidency();
-      auto selected = meshLod.Select(*draw, gpuBudget.Level());
+      auto selected = *draw;
+      std::vector<SceneVertex> fallback;
+      if (!control.tools.simulation.AttachSkin(selected, reduced, fallback))
+        return SurfaceStatus::InvalidDescriptor;
+      if (selected.skinPalette.empty())
+        selected = meshLod.Select(selected, gpuBudget.Level());
       if (!options.control)
         return surface.DrawScene(selected);
       auto status = control.tools.visuals.Draw(surface, selected);
