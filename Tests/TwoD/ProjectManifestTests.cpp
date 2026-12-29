@@ -164,10 +164,90 @@ void GameStreaming() {
             packet(129).bytes == 4096,
         "game mip not restored");
 }
+void BlockAtlases(const std::filesystem::path &root) {
+  using Upload = Nexora::Presentation::UiTextureUpload;
+  std::vector<std::byte> file(128 + 40);
+  auto put = [&](std::size_t at, std::uint32_t value) {
+    for (unsigned i = 0; i < 4; ++i)
+      file[at + i] = static_cast<std::byte>(value >> (8 * i));
+  };
+  put(0, 0x20534444);
+  put(4, 124);
+  put(8, 0xa1007);
+  put(12, 4);
+  put(16, 8);
+  put(28, 4);
+  put(76, 32);
+  put(80, 4);
+  put(84, 0x31545844);
+  put(108, 0x401008);
+  // 8x4, 4x2, 2x1 and 1x1 use five BC1 blocks.
+  put(20, 16);
+  file[144] = std::byte{15};
+  {
+    std::ofstream out(root / "3-9.dds", std::ios::binary);
+    out.write(reinterpret_cast<const char *>(file.data()),
+              static_cast<std::streamsize>(file.size()));
+  }
+  player::TextureStreaming cache(root);
+  std::array<std::byte, 128> raw{};
+  const std::array visible{Upload{44, 8, 4, 32, raw, false, true, 3, 9}};
+  auto full = cache.Prepare(visible, 64, 128);
+  Check(full.bytes == 40 && full.uploads.at(0).ValidLevels() == 4, "DDS Atlas upload");
+  cache.Recorded(full);
+  Check(cache.SetReduced(1, [](const auto &ids) { return ids.size() == 1; }), "DDS retirement");
+  auto reduced = cache.Prepare(visible, 64, 128);
+  Check(reduced.bytes == 24 && reduced.uploads.at(0).ValidLevels() == 3 &&
+            reduced.uploads.at(0).pixels.front() == std::byte{15},
+        "DDS mip selection");
+  const auto reject = [&] {
+    try {
+      (void)rhi::BlockTexture::Parse(file);
+    } catch (const std::invalid_argument &) {
+      return;
+    }
+    throw std::runtime_error("bad block container accepted");
+  };
+  file.pop_back();
+  reject();
+  file.assign(224, std::byte{});
+  put(0, 0x58544bab);
+  put(4, 0xbb303220);
+  put(8, 0xa1a0a0d);
+  put(12, 137);
+  put(16, 1);
+  put(20, 2);
+  put(24, 2);
+  put(36, 1);
+  put(40, 2);
+  put(48, 128);
+  put(52, 60);
+  put(128, 60);
+  put(80, 208);
+  put(88, 16);
+  put(96, 16);
+  put(104, 192);
+  put(112, 16);
+  put(120, 16);
+  file[208] = std::byte{42};
+  auto ktx = rhi::BlockTexture::Parse(file);
+  Check(ktx.encoding == rhi::TextureEncoding::BC3 && ktx.levels.size() == 2 &&
+            ktx.levels.front().front() == std::byte{42},
+        "KTX2 level order");
+  put(104, 208);
+  reject();
+  put(104, 192);
+  put(84, 1);
+  reject();
+  put(84, 0);
+  put(44, 1);
+  reject();
+}
 void Run(const std::filesystem::path &root) {
   GameStreaming();
   Streaming();
   std::filesystem::create_directories(root);
+  BlockAtlases(root);
   {
     player::SaveLease first(root);
     bool rejected{};

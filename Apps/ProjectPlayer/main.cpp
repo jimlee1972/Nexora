@@ -267,6 +267,8 @@ template <typename Char> int DispatchImpl(int argc, Char **argv) try {
     return Usage();
   std::string error;
   if (game_package) {
+    options.atlas_directory = ArgumentPath(argv[2]);
+    options.atlas_directory += ".textures";
     auto project = nexora::runtime::ReadGameProjectPackage(ArgumentPath(argv[2]), &error);
     if (!project) {
       std::cerr << "Game project loading failed: " << error << '\n';

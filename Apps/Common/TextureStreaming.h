@@ -1,6 +1,10 @@
 #pragma once
 #include "Nexora/Presentation/Surface.h"
+#include "Nexora/RHI/BlockTexture.h"
 #include <algorithm>
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
 #include <map>
 #include <set>
 #include <stdexcept>
@@ -21,6 +25,43 @@ class TextureStreaming final {
   std::set<std::uint64_t> unconfirmed;
   std::uint64_t clock{}, used{};
   unsigned level_{};
+  std::filesystem::path textureDirectory_;
+  bool Companion(Upload &item, std::vector<std::vector<std::byte>> &storage) const {
+    if (textureDirectory_.empty() || !(item.atlasHigh || item.atlasLow))
+      return false;
+    const auto stem = std::to_string(item.atlasHigh) + "-" + std::to_string(item.atlasLow);
+    for (auto extension : {".ktx2", ".dds"}) {
+      const auto path = textureDirectory_ / (stem + extension);
+      if (!std::filesystem::exists(path))
+        continue;
+      std::ifstream stream(path, std::ios::binary | std::ios::ate);
+      const auto size = stream.tellg();
+      if (size <= 0 || size > 24 * 1024 * 1024)
+        throw std::invalid_argument("invalid Atlas container size");
+      std::vector<std::byte> file(static_cast<std::size_t>(size));
+      stream.seekg(0);
+      if (!stream.read(reinterpret_cast<char *>(file.data()),
+                       static_cast<std::streamsize>(file.size())))
+        throw std::runtime_error("Atlas container read failed");
+      const auto chain = rhi::BlockTexture::Parse(file);
+      if (chain.width != item.width || chain.height != item.height || item.width > 4096 ||
+          item.height > 4096)
+        throw std::invalid_argument("Atlas companion extent mismatch");
+      const auto base = (std::min)(std::size_t(level_), chain.levels.size() - 1);
+      auto &bytes = storage.emplace_back();
+      for (auto i = base; i < chain.levels.size(); ++i)
+        bytes.insert(bytes.end(), chain.levels[i].begin(), chain.levels[i].end());
+      if (bytes.size() > 16U * 1024 * 1024)
+        throw std::invalid_argument("Atlas mip tail exceeds Sprite packet limit");
+      item.width = (std::max)(1U, item.width >> base);
+      item.height = (std::max)(1U, item.height >> base);
+      item.blockBytes = chain.encoding == rhi::TextureEncoding::BC1 ? 8U : 16U;
+      item.rowPitch = (item.width + 3) / 4 * item.blockBytes;
+      item.pixels = bytes;
+      return true;
+    }
+    return false;
+  }
   using Candidate = std::tuple<unsigned, std::uint64_t, std::uint64_t>;
   Candidate Priority(std::uint64_t id, const Entry &entry) const {
     // Repeatedly visible Atlases keep priority for 30 frames. Cold generations age out.
@@ -55,6 +96,20 @@ class TextureStreaming final {
   }
 
 public:
+  TextureStreaming() {
+    if (auto root = std::getenv("NEXORA_PLAYER_TEXTURE_DIR"); root && *root)
+      textureDirectory_ = root;
+  }
+  static TextureStreaming ForProject(const std::filesystem::path &directory) {
+    TextureStreaming result;
+    if (result.textureDirectory_.empty() && !directory.empty() &&
+        std::filesystem::is_directory(directory))
+      result.textureDirectory_ = directory;
+    return result;
+  }
+  bool HasCompanions() const { return !textureDirectory_.empty(); }
+  explicit TextureStreaming(std::filesystem::path directory)
+      : textureDirectory_(std::move(directory)) {}
   struct Plan {
     std::vector<Upload> uploads;
     std::vector<std::vector<std::byte>> mipStorage;
@@ -136,28 +191,36 @@ public:
     std::set<std::uint64_t> pinned;
     std::uint64_t required{};
     for (auto item : visible) {
-      if (!item.immutable || !item.textureId || item.pixels.empty() ||
-          item.pixels.size() > uploadLimit)
+      if (!item.immutable || !item.textureId || item.pixels.empty() || item.blockBytes)
         throw std::runtime_error("Atlas exceeds streaming upload limit or is not immutable");
       if (!pinned.insert(item.textureId).second)
         continue;
-      const bool half = level_ && item.width >= 4 && item.height >= 4 && item.width <= 4096 &&
-                        item.height <= 4096 && !(item.width % 2) && !(item.height % 2) &&
-                        item.rowPitch == item.width * 4 &&
+      const auto existing = resident.find(item.textureId);
+      const bool packed = existing == resident.end() && Companion(item, plan.mipStorage);
+      if (existing == resident.end() && item.pixels.size() > uploadLimit)
+        throw std::runtime_error("Atlas exceeds streaming upload limit");
+      const bool half = !packed && level_ && item.width >= 4 && item.height >= 4 &&
+                        item.width <= 4096 && item.height <= 4096 && !(item.width % 2) &&
+                        !(item.height % 2) && item.rowPitch == item.width * 4 &&
                         item.pixels.size() == std::size_t(item.rowPitch) * item.height;
       const bool quarter = half && level_ == 2 && item.width >= 8 && item.height >= 8 &&
                            item.width % 4 == 0 && item.height % 4 == 0;
-      const auto bytes = item.pixels.size() / (quarter ? 16 : half ? 4 : 1);
+      const auto bytes = existing != resident.end() ? existing->second.bytes
+                                                    : item.pixels.size() / (quarter ? 16
+                                                                            : half  ? 4
+                                                                                    : 1);
       required += bytes;
       if (required > cacheLimit || pinned.size() > 128)
         throw std::runtime_error("Visible Atlases exceed streaming cache or packet capacity");
-      if (auto found = resident.find(item.textureId); found != resident.end()) {
-        auto &entry = found->second;
+      if (existing != resident.end()) {
+        auto &entry = existing->second;
         entry.hits = clock - entry.lastUse > 30 ? 0 : (std::min)(entry.hits + 1, 3U);
         entry.lastUse = clock;
         continue;
       }
       if (bytes > uploadLimit - plan.bytes) {
+        if (packed)
+          plan.mipStorage.pop_back();
         plan.ready = false;
         continue;
       }

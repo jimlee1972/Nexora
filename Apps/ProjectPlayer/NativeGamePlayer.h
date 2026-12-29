@@ -90,11 +90,11 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
   PlayerMeshLod meshLod;
   std::uint64_t sprite_evictions{}, sprite_upload_bytes{};
 #if defined(NEXORA_PROJECT_PLAYER_2D)
-  TextureStreaming sprite_cache;
+  auto sprite_cache = TextureStreaming::ForProject(options.atlas_directory);
 #endif
   const auto resetTextures = [&] {
 #if defined(NEXORA_PROJECT_PLAYER_2D)
-    sprite_cache = TextureStreaming{};
+    sprite_cache = TextureStreaming::ForProject(options.atlas_directory);
     sprite_cache.SetReduced(gpuBudget.Level(), [](const auto &) { return true; });
 #endif
   };

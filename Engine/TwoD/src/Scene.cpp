@@ -1010,7 +1010,8 @@ std::vector<Nexora::Presentation::UiTextureUpload> SpriteFrame::Uploads() const 
   uploads.reserve(retainedAtlases.size());
   for (const auto &binding : retainedAtlases) {
     const auto &a = *binding.atlas;
-    uploads.push_back({binding.texture, a.width, a.height, a.width * 4, a.rgba, a.nearest, true});
+    uploads.push_back({binding.texture, a.width, a.height, a.width * 4, a.rgba, a.nearest, true,
+                       a.id.high, a.id.low});
   }
   return uploads;
 }
@@ -1027,7 +1028,8 @@ SpriteFrame::DrawLinear(Nexora::Presentation::RenderSurface &surface,
                         const Nexora::Presentation::UiDrawData &overlay,
                         const std::array<std::uint32_t, 4> &viewport, std::uint32_t background,
                         std::span<const Nexora::Presentation::TwoDShadowEdge> edges,
-                        uint64_t effectsRevision) const {
+                        uint64_t effectsRevision,
+                        const std::vector<Nexora::Presentation::UiTextureUpload> *prepared) const {
   using namespace Nexora::Presentation;
   if (!lightingStyles.empty() && lightingStyles.size() != batches.size())
     return SurfaceStatus::InvalidDescriptor;
@@ -1036,10 +1038,12 @@ SpriteFrame::DrawLinear(Nexora::Presentation::RenderSurface &surface,
   if (!lightingStyles.empty())
     std::copy(lightingStyles.begin(), lightingStyles.end(), styles.begin() + 1);
   const TwoDLighting lighting{uniforms, styles, edges, effectsRevision};
-  auto uploads = Uploads();
+  std::vector<UiTextureUpload> owned;
+  if (!prepared)
+    owned = Uploads();
   return surface.DrawSpritesLinear(
-      {vertices, std::as_bytes(std::span(indices)), batches, uploads, true}, overlay, true,
-      background, viewport, &lighting);
+      {vertices, std::as_bytes(std::span(indices)), batches, prepared ? *prepared : owned, true},
+      overlay, true, background, viewport, &lighting);
 }
 std::optional<Bytes> SpriteScene::Snapshot() const {
   auto world = world_->SaveScene(scene_, 16 * 1024 * 1024);

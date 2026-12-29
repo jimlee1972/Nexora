@@ -407,8 +407,11 @@ public:
     d.initial_state = ResourceState::Undefined;
     return AllocateTexture(d, false, {}, &chain);
   }
+  TextureHandle CreateUploadTexture(const TextureDescriptor &d) override {
+    return AllocateTexture(d, false, {}, nullptr, true);
+  }
   TextureHandle AllocateTexture(const TextureDescriptor &, bool, TextureHandle,
-                                const SampledUpload * = nullptr);
+                                const SampledUpload * = nullptr, bool uploading = false);
   void DestroyTexture(TextureHandle texture) override;
   VkBuffer NewBuffer(VkDeviceSize bytes);
   VkImageView NewView(VkImage image, VkFormat format, unsigned count = 1);
@@ -443,14 +446,20 @@ public:
     VkDeviceMemory memory{};
     VkCommandBuffer commands{};
     VkFence fence{};
+    VkSemaphore handoff{};
+    VkCommandPool pool{};
   };
   std::array<ColorTransfer, MaxUploads> transfers_{};
   void FreeUpload() noexcept {
     if (!transfers_[upload_slot_].fence)
       return;
     functions_.DestroyFence(device_, transfers_[upload_slot_].fence, nullptr);
-    functions_.FreeCommandBuffers(device_, immediate_command_pool_, 1,
-                                  &transfers_[upload_slot_].commands);
+    auto &pending = transfers_[upload_slot_];
+    functions_.FreeCommandBuffers(device_, pending.pool, 1, &pending.commands);
+    if (pending.handoff) {
+      functions_.DestroySemaphore(device_, pending.handoff, nullptr);
+      functions_.DestroyCommandPool(device_, pending.pool, nullptr);
+    }
     functions_.DestroyBuffer(device_, transfers_[upload_slot_].staging, nullptr);
     functions_.FreeMemory(device_, transfers_[upload_slot_].memory, nullptr);
     transfers_[upload_slot_] = {};
@@ -1510,12 +1519,19 @@ VkImageView VulkanDevice::NewView(VkImage image, VkFormat format, unsigned count
   return view;
 }
 TextureHandle VulkanDevice::AllocateTexture(const TextureDescriptor &descriptor, bool placed,
-                                            TextureHandle owner, const SampledUpload *chain) {
+                                            TextureHandle owner, const SampledUpload *chain,
+                                            bool uploading) {
   if (placed && !detail::HeapCompatible(descriptor, descriptor))
     throw std::invalid_argument("invalid Vulkan heap image");
   if (descriptor.width == 0 || descriptor.height == 0)
     throw std::invalid_argument("invalid texture extent");
   auto image_info = ImageDescription(descriptor, placed);
+  // Concurrent sharing avoids ownership transfers on split Copy and Graphics families.
+  if ((uploading || chain) && copy_queue_ && families_[2] != families_[0]) {
+    image_info.sharingMode = VK_SHARING_MODE_CONCURRENT;
+    image_info.queueFamilyIndexCount = family_count_;
+    image_info.pQueueFamilyIndices = unique_families_.data();
+  }
   if (chain) {
     image_info.mipLevels = chain->count;
     image_info.usage = VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
@@ -2094,11 +2110,18 @@ void VulkanDevice::TransferTexture(TextureHandle texture, std::span<std::byte> d
   VkDeviceMemory staging_memory{VK_NULL_HANDLE};
   VkCommandBuffer command_buffer{VK_NULL_HANDLE};
   VkFence fence{VK_NULL_HANDLE};
+  const bool copy = deferred && copy_queue_;
+  VkCommandPool pool = copy ? VK_NULL_HANDLE : immediate_command_pool_;
+  VkSemaphore handoff{};
   const auto release = [&] {
     if (fence != VK_NULL_HANDLE)
       functions_.DestroyFence(device_, fence, nullptr);
     if (command_buffer != VK_NULL_HANDLE)
-      functions_.FreeCommandBuffers(device_, immediate_command_pool_, 1, &command_buffer);
+      functions_.FreeCommandBuffers(device_, pool, 1, &command_buffer);
+    if (copy && pool)
+      functions_.DestroyCommandPool(device_, pool, nullptr);
+    if (handoff)
+      functions_.DestroySemaphore(device_, handoff, nullptr);
     if (staging != VK_NULL_HANDLE)
       functions_.DestroyBuffer(device_, staging, nullptr);
     if (staging_memory != VK_NULL_HANDLE)
@@ -2129,9 +2152,16 @@ void VulkanDevice::TransferTexture(TextureHandle texture, std::span<std::byte> d
     Check(functions_.BindBufferMemory(device_, staging, staging_memory, 0),
           "vkBindBufferMemory(readback)");
 
+    if (copy) {
+      const VkCommandPoolCreateInfo info{VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO, nullptr,
+                                         VK_COMMAND_POOL_CREATE_TRANSIENT_BIT, families_[2]};
+      Check(functions_.CreateCommandPool(device_, &info, nullptr, &pool), "upload copy pool");
+      const VkSemaphoreCreateInfo sem{VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO, nullptr, 0};
+      Check(functions_.CreateSemaphore(device_, &sem, nullptr, &handoff), "upload semaphore");
+    }
     const VkCommandBufferAllocateInfo allocate_info{VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO,
-                                                    nullptr, immediate_command_pool_,
-                                                    VK_COMMAND_BUFFER_LEVEL_PRIMARY, 1};
+                                                    nullptr, pool, VK_COMMAND_BUFFER_LEVEL_PRIMARY,
+                                                    1};
     Check(functions_.AllocateCommandBuffers(device_, &allocate_info, &command_buffer),
           "vkAllocateCommandBuffers(readback)");
     const VkCommandBufferBeginInfo begin_info{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO, nullptr,
@@ -2181,11 +2211,13 @@ void VulkanDevice::TransferTexture(TextureHandle texture, std::span<std::byte> d
     barrier.srcAccessMask = access;
     const auto final_state = deferred ? ResourceState::ShaderRead : state;
     const auto destination = StageFor(final_state);
-    barrier.dstAccessMask = destination.access;
+    barrier.dstAccessMask = copy ? 0 : destination.access;
     barrier.oldLayout = layout;
     barrier.newLayout = ToLayout(final_state);
     functions_.CmdPipelineBarrier(command_buffer, VK_PIPELINE_STAGE_TRANSFER_BIT,
-                                  destination.stages, 0, 0, nullptr, 0, nullptr, 1, &barrier);
+                                  copy ? VkPipelineStageFlags(VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT)
+                                       : destination.stages,
+                                  0, 0, nullptr, 0, nullptr, 1, &barrier);
     Check(functions_.EndCommandBuffer(command_buffer), "vkEndCommandBuffer(readback)");
     const VkFenceCreateInfo fence_info{VK_STRUCTURE_TYPE_FENCE_CREATE_INFO, nullptr, 0};
     Check(functions_.CreateFence(device_, &fence_info, nullptr, &fence), "vkCreateFence(readback)");
@@ -2196,18 +2228,36 @@ void VulkanDevice::TransferTexture(TextureHandle texture, std::span<std::byte> d
                                    nullptr,
                                    1,
                                    &command_buffer,
-                                   0,
-                                   nullptr};
-    Check(functions_.QueueSubmit(graphics_queue_, 1, &submit_info, fence),
-          "vkQueueSubmit(readback)");
+                                   copy ? 1U : 0U,
+                                   copy ? &handoff : nullptr};
+    Check(functions_.QueueSubmit(copy ? copy_queue_ : graphics_queue_, 1, &submit_info,
+                                 copy ? VK_NULL_HANDLE : fence),
+          "submit texture transfer");
+    if (copy) {
+      const VkPipelineStageFlags stage = VK_PIPELINE_STAGE_ALL_COMMANDS_BIT;
+      const VkSubmitInfo acquire{
+          VK_STRUCTURE_TYPE_SUBMIT_INFO, nullptr, 1, &handoff, &stage, 0, nullptr, 0, nullptr};
+      if (functions_.QueueSubmit(graphics_queue_, 1, &acquire, fence) != VK_SUCCESS) {
+        // No publication fence exists. Drain the accepted copy before exception cleanup.
+        (void)functions_.DeviceWaitIdle(device_);
+        throw DeviceLostError("failed to join texture upload");
+      }
+    }
     {
       std::lock_guard lock{mutex_};
       ++target->revision;
       if (deferred) {
         target->logical_state = final_state;
         target->descriptor.initial_state = final_state;
-        transfers_[upload_slot_] = {std::move(readback_charge), staging, staging_memory,
-                                    command_buffer, fence};
+        transfers_[upload_slot_] = {std::move(readback_charge),
+                                    staging,
+                                    staging_memory,
+                                    command_buffer,
+                                    fence,
+                                    handoff,
+                                    pool};
+        if (copy)
+          ++diagnostics_.native_copy_queue_submissions;
         upload_records_[upload_slot_] = target;
         return;
       }

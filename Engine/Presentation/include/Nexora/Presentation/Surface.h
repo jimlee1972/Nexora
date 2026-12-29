@@ -223,6 +223,27 @@ struct UiTextureUpload final {
   bool nearest{};
   // Immutable generations may reuse a resident ID. Changed pixels require a fresh ID.
   bool immutable{};
+  // Optional source identity and complete 2D BC1 (8) or BC3 (16) mip tail.
+  std::uint64_t atlasHigh{}, atlasLow{};
+  std::uint32_t blockBytes{};
+  [[nodiscard]] std::uint32_t ValidLevels() const noexcept {
+    if (!width || !height || width > 16384 || height > 16384)
+      return 0;
+    if (!blockBytes)
+      return rowPitch == width * 4 && pixels.size() == std::size_t(rowPitch) * height ? 1 : 0;
+    if (!immutable || textureId >= UINT64_MAX - 1 || width > 4096 || height > 4096 ||
+        (blockBytes != 8 && blockBytes != 16) || rowPitch != (width + 3) / 4 * blockBytes)
+      return 0;
+    std::size_t bytes{};
+    unsigned count{};
+    for (auto w = width, h = height;; w = w > 1 ? w / 2 : 1, h = h > 1 ? h / 2 : 1) {
+      bytes += std::size_t((w + 3) / 4) * ((h + 3) / 4) * blockBytes;
+      ++count;
+      if (w == 1 && h == 1)
+        break;
+    }
+    return pixels.size() == bytes ? count : 0;
+  }
 };
 
 // Borrowed tightly packed little-endian linear RGBA16F mip chain, largest level first.
@@ -675,8 +696,7 @@ TwoDLinearClip(const UiDrawCommand &command, const std::array<std::uint32_t, 4> 
     }
     for (const auto &upload : packet->textureUploads) {
       if (!upload.textureId || !upload.width || !upload.height || upload.width > 16384 ||
-          upload.height > 16384 || upload.rowPitch != upload.width * 4 ||
-          upload.pixels.size() != std::size_t(upload.rowPitch) * upload.height)
+          upload.height > 16384 || !upload.ValidLevels())
         return false;
       if (upload.textureId == UINT64_MAX - 1 &&
           (upload.width != 1 || upload.height != 1 || !upload.nearest || !upload.immutable ||
@@ -685,8 +705,9 @@ TwoDLinearClip(const UiDrawCommand &command, const std::array<std::uint32_t, 4> 
         return false;
       auto [it, inserted] = textures.emplace(upload.textureId, upload);
       if (!inserted &&
-          (it->second.width != upload.width || it->second.height != upload.height ||
-           it->second.nearest != upload.nearest || it->second.immutable != upload.immutable ||
+          (it->second.blockBytes != upload.blockBytes || it->second.width != upload.width ||
+           it->second.height != upload.height || it->second.nearest != upload.nearest ||
+           it->second.immutable != upload.immutable ||
            (it->second.pixels.data() != upload.pixels.data() &&
             !std::equal(it->second.pixels.begin(), it->second.pixels.end(),
                         upload.pixels.begin()))))

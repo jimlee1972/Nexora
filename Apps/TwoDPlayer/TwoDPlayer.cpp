@@ -823,11 +823,15 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
       return content.ResolveSprite(id);
     };
     std::array<bool, static_cast<std::size_t>(Nexora::Window::Key::F12) + 1> keys{};
-    nexora::player::TextureStreaming streaming;
+    const auto atlasDirectory = project ? project->root / "Textures" : std::filesystem::path{};
+    auto streaming = nexora::player::TextureStreaming::ForProject(atlasDirectory);
+    const bool useStream = project && (project->uploadBytes || streaming.HasCompanions());
+    const auto uploadLimit = project && project->uploadBytes ? project->uploadBytes : 64ULL << 20;
+    const auto cacheLimit = project && project->uploadBytes ? project->cacheBytes : 64ULL << 20;
     std::uint64_t atlasUploadBytes{}, peakAtlasBytes{}, streamFrames{}, atlasEvictions{};
     const auto resetTextures = [&] {
-      streaming = {};
-      if (project && project->uploadBytes)
+      streaming = nexora::player::TextureStreaming::ForProject(atlasDirectory);
+      if (useStream)
         streaming.SetReduced(gpuBudget.Level(), [](const auto &) { return true; });
     };
     const auto evictTextures = [&](const auto &ids) {
@@ -881,7 +885,7 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
         std::cerr << "rumble stop pending retry\n";
       uiInput.pointer_pressed = uiInput.pointer_released = false;
       if (native) {
-        if (project && project->uploadBytes) {
+        if (useStream) {
           const auto reduced = gpuBudget.Observe(surface.surface->Diagnostics().gpuMemory);
           const auto changeMip = [&](auto release) {
             return streaming.SetReduced(reduced, [&](const auto &ids) {
@@ -1260,9 +1264,8 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
         const auto background =
             viewport.width != width || viewport.height != height ? 0xFF000000 : 0xFF29140A;
         nexora::player::TextureStreaming::Plan streamPlan;
-        if (project && project->uploadBytes)
-          streamPlan =
-              streaming.Prepare(extracted->Uploads(), project->uploadBytes, project->cacheBytes);
+        if (useStream)
+          streamPlan = streaming.Prepare(extracted->Uploads(), uploadLimit, cacheLimit);
         const auto drawStatus = gpuBudget.Record(
             *surface.surface,
             [&](bool reduced) {
@@ -1272,7 +1275,7 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
                 Nexora::Presentation::UiDrawData warmup{};
                 warmup.textureUploads = streamPlan.uploads;
                 return surface.surface->DrawSprites(warmup, overlay.DrawData(), false, background);
-              } else if (streaming.Reduced()) {
+              } else if (useStream && (streaming.Reduced() || !effectsState->enabled || reduced)) {
                 return surface.surface->DrawSprites({extracted->vertices,
                                                      std::as_bytes(std::span(extracted->indices)),
                                                      extracted->batches, streamPlan.uploads, true},
@@ -1285,23 +1288,22 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
                                              overlay.DrawData(),
                                              {uint32_t(viewport.x), uint32_t(viewport.y),
                                               uint32_t(viewport.width), uint32_t(viewport.height)},
-                                             background, lighting->edges, effectsState->revision);
+                                             background, lighting->edges, effectsState->revision,
+                                             useStream ? &streamPlan.uploads : nullptr);
               } else {
                 return extracted->Draw(*surface.surface, overlay.DrawData(), background);
               }
             },
             [&] {
-              if (!project || !project->uploadBytes)
+              if (!useStream)
                 return surface.surface->RestartBudgetFrame();
               return streaming.Restart(*surface.surface, streamPlan, extracted->Uploads(),
-                                       project->uploadBytes, project->cacheBytes, atlasEvictions,
-                                       gpuBudget.Level());
+                                       uploadLimit, cacheLimit, atlasEvictions, gpuBudget.Level());
             },
             [&] {
               resetTextures();
-              if (project && project->uploadBytes) {
-                streamPlan = streaming.Prepare(extracted->Uploads(), project->uploadBytes,
-                                               project->cacheBytes);
+              if (useStream) {
+                streamPlan = streaming.Prepare(extracted->Uploads(), uploadLimit, cacheLimit);
               }
             });
         if (gpuBudget.Deferred()) {

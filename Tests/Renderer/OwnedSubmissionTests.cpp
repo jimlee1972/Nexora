@@ -183,6 +183,20 @@ void Recovery(Backend backend, DeviceCreationOptions options) {
       device.WaitIdle();
       device.DestroyPipeline(pipeline);
       device.DestroyTexture(target);
+      auto original = cache.Texture(4);
+      Require(!cache.Prefetch(4, 2), "replaced a recording generation");
+      device.WaitIdle();
+      Require(cache.Texture(4) == original && cache.ResidentBase(4) == 0,
+              "recording lost its mip chain");
+      cache.Seal(0);
+      Require(cache.Prefetch(4, 2) && cache.ResidentBase(4) == 2, "tail admission failed");
+      auto smaller = cache.Texture(4);
+      Require(smaller != original, "tail reused the old generation");
+      cache.Seal(0);
+      Require(!cache.Prefetch(4, 0), "promotion published before completion");
+      device.WaitIdle();
+      Require(cache.Prefetch(4, 0) && cache.ResidentBase(4) == 0, "failed to restore full chain");
+      Reject([&] { (void)cache.Prefetch(4, 9); });
     });
     streaming.Rebuild();
     streaming.Execute([&](Device &device, GpuResidency &cache) {
@@ -986,6 +1000,26 @@ void IndependentQueues(Backend backend, bool copy, bool cross_family = false) {
     Require(device->Diagnostics().native_copy_queue_submissions == 1 &&
                 device->Diagnostics().native_queue_gpu_waits == 1,
             "missing Compute to Copy dependency");
+    const TextureDescriptor tex{4, 4, TextureFormat::Rgba8Unorm, ResourceState::ShaderRead,
+                                "copy queue"};
+    std::array<std::byte, 64> raw{};
+    raw[19] = std::byte{23};
+    std::array<std::byte, 16> middle{};
+    std::array<std::byte, 4> tail{};
+    std::array<std::span<const std::byte>, 3> levels{raw, middle, tail};
+    auto color = device->BeginColorUpload(tex, raw);
+    auto sampled = device->BeginSampledUpload(tex, TextureEncoding::Raw, levels);
+    Require(color && sampled && device->Diagnostics().native_copy_queue_submissions == 3,
+            "texture transfer bypassed copy lane");
+    device->WaitIdle();
+    auto filtered = device->PollColorUpload(sampled);
+    auto plain = device->PollColorUpload(color);
+    Require(filtered.IsValid() && plain.IsValid(), "copy handoff incomplete");
+    std::array<std::byte, 64> resultBytes{};
+    device->ReadTextureForTesting(plain, resultBytes);
+    Require(resultBytes == raw, "copy upload corrupted");
+    device->DestroyTexture(filtered);
+    device->DestroyTexture(plain);
   } else
     Reject([&] { (void)device->CreateCommandList(QueueType::Copy); });
   device->WaitForSubmission(last);

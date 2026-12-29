@@ -319,7 +319,7 @@ the descriptor. Each Atlas page must fit one upload. The full extracted set must
 Oversized sets fail explicitly. Split large pages before export or increase the budgets.
 
 The Player keeps at most 256 immutable world Atlas generations per surface and charges tightly
-packed RGBA bytes. The budget excludes UI, masks stored in separate UI resources, CPU content,
+packed RGBA or selected BC mip bytes. The budget excludes UI, masks stored in separate UI resources, CPU content,
 alignment, staging and driver allocations. Each frame protects its extracted Atlases, selects
 missing pages within the upload allowance and evicts up to eight low-priority unprotected
 generations when space is needed. Eviction runs after presentation, before reusing capacity.
@@ -330,6 +330,23 @@ capture tick during warmup fails explicitly. Use a loading overlay during large 
 The final report includes cumulative admitted `stream_upload_bytes`, peak logical
 `stream_peak_bytes`, presented `stream_warmup_frames` and `stream_evictions`. Measure physical
 VRAM and frame latency separately. Native acceptance of this feature is pending.
+
+## Compressed Atlas companions
+
+Store optional Atlas companions in `Textures/` under the game project root. Use the Atlas
+asset ID as two unsigned decimal numbers separated by a hyphen, for example `3-9.ktx2`
+or `3-9.dds`. The environment variable `NEXORA_PLAYER_TEXTURE_DIR` overrides the directory.
+KTX2 takes precedence. A missing companion uses the cooked RGBA Atlas. A present file
+must match the Atlas dimensions and layout. Invalid containers fail admission. Companions
+are external to the cooked package and must be distributed alongside it.
+
+Provide complete 2D BC1 RGBA or BC3 UNORM chains with no supercompression. Use at most
+24 MiB per container and 16 MiB per selected upload. See the [RHI contract](../../Engine/RHI/README.md#hardware-filtered-textures).
+Quality levels drop zero, one or two leading levels. The remaining levels are uploaded as
+one texture. The Player reads companion files synchronously on cache misses. Missing Atlas
+generations are batched into the surface frame including warmup and linear lighting draws.
+A companion directory enables streaming with 64 MiB upload and cache defaults when
+the project has no explicit budgets. Hardware acceptance remains pending.
 
 ## Offline voice and decoded PCM capacity
 

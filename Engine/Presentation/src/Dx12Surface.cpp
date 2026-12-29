@@ -3,6 +3,7 @@
 #endif
 #define NOMINMAX
 #define WIN32_LEAN_AND_MEAN
+#include "AtlasUpload.h"
 #include "GpuTiming.h"
 #include "Nexora/Presentation/Surface.h"
 #include "Nexora/Presentation/TwoDBloom.h"
@@ -2046,14 +2047,20 @@ private:
       ++diagnostics_.nativeUiBufferReallocations;
     return true;
   }
-  bool UploadUiTexture(const UiTextureUpload &upload, bool scene = false,
-                       std::uint32_t mipLevels = 1, bool linear = false) {
+  bool UploadUiTexture(UiTextureUpload upload, bool scene = false, std::uint32_t mipLevels = 1,
+                       bool linear = false) {
     auto &textures = linear ? linearSceneTextures_ : scene ? sceneTextures_ : uiTextures_;
-    if (upload.textureId == 0 || upload.width == 0 || upload.height == 0 ||
-        upload.rowPitch != upload.width * (linear ? 8U : 4U) ||
-        upload.pixels.size() !=
-            (linear ? SceneLinearTextureByteSize(upload.width, upload.height, mipLevels)
-                    : SceneRgbaTextureByteSize(upload.width, upload.height, mipLevels)))
+    std::vector<std::byte> decoded;
+    if (upload.blockBytes) {
+      if (scene || !upload.textureId || !(mipLevels = upload.ValidLevels()))
+        return false;
+      if (upload.width % 4 || upload.height % 4)
+        detail::ExpandAtlas(upload, decoded);
+    } else if (upload.textureId == 0 || upload.width == 0 || upload.height == 0 ||
+               upload.rowPitch != upload.width * (linear ? 8U : 4U) ||
+               upload.pixels.size() !=
+                   (linear ? SceneLinearTextureByteSize(upload.width, upload.height, mipLevels)
+                           : SceneRgbaTextureByteSize(upload.width, upload.height, mipLevels)))
       return false;
     if (!scene) {
       const auto previous = textures.find(upload.textureId);
@@ -2075,9 +2082,11 @@ private:
     texture.Height = upload.height;
     texture.DepthOrArraySize = 1;
     texture.MipLevels = static_cast<UINT16>(mipLevels);
-    texture.Format = linear  ? DXGI_FORMAT_R16G16B16A16_FLOAT
-                     : scene ? DXGI_FORMAT_R8G8B8A8_TYPELESS
-                             : DXGI_FORMAT_R8G8B8A8_UNORM;
+    texture.Format = upload.blockBytes
+                         ? (upload.blockBytes == 8 ? DXGI_FORMAT_BC1_UNORM : DXGI_FORMAT_BC3_UNORM)
+                     : linear ? DXGI_FORMAT_R16G16B16A16_FLOAT
+                     : scene  ? DXGI_FORMAT_R8G8B8A8_TYPELESS
+                              : DXGI_FORMAT_R8G8B8A8_UNORM;
     texture.SampleDesc.Count = 1;
     ComPtr<ID3D12Resource> resource;
     if (FAILED(CreateResource(&defaultHeap, D3D12_HEAP_FLAG_NONE, &texture,
@@ -2155,7 +2164,9 @@ private:
     auto cpu = uiDescriptors_->GetCPUDescriptorHandleForHeapStart();
     cpu.ptr += static_cast<SIZE_T>(descriptor) * uiDescriptorIncrement_;
     D3D12_SHADER_RESOURCE_VIEW_DESC view{};
-    view.Format = linear ? DXGI_FORMAT_R16G16B16A16_FLOAT : DXGI_FORMAT_R8G8B8A8_UNORM;
+    view.Format = upload.blockBytes ? texture.Format
+                  : linear          ? DXGI_FORMAT_R16G16B16A16_FLOAT
+                                    : DXGI_FORMAT_R8G8B8A8_UNORM;
     view.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
     view.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
     view.Texture2D.MipLevels = mipLevels;

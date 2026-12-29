@@ -2,6 +2,7 @@
 #error "VulkanSurface.cpp requires a desktop Vulkan host"
 #endif
 
+#include "AtlasUpload.h"
 #include "GpuTiming.h"
 #include "Nexora/Presentation/Surface.h"
 #include "Nexora/Presentation/TwoDBloom.h"
@@ -278,6 +279,11 @@ public:
                                       VK_EXT_MEMORY_BUDGET_EXTENSION_NAME};
     VkDeviceCreateInfo deviceCreate{};
     deviceCreate.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
+    VkPhysicalDeviceFeatures supported{}, enabled{};
+    vkGetPhysicalDeviceFeatures(physical_, &supported);
+    enabled.textureCompressionBC = supported.textureCompressionBC;
+    bcTextures_ = enabled.textureCompressionBC;
+    deviceCreate.pEnabledFeatures = &enabled;
     deviceCreate.queueCreateInfoCount = 1;
     deviceCreate.pQueueCreateInfos = &queueCreate;
     deviceCreate.enabledExtensionCount = budgetExtension_ ? 2 : 1;
@@ -1880,14 +1886,20 @@ private:
     ++diagnostics_.nativeUiBufferReallocations;
     return true;
   }
-  bool UploadUiTexture(Frame &frame, const UiTextureUpload &upload, bool scene = false,
+  bool UploadUiTexture(Frame &frame, UiTextureUpload upload, bool scene = false,
                        std::uint32_t mipLevels = 1, bool linear = false) {
     auto &textures = linear ? linearSceneTextures_ : scene ? sceneTextures_ : uiTextures_;
-    if (upload.textureId == 0 || upload.width == 0 || upload.height == 0 ||
-        upload.rowPitch != upload.width * (linear ? 8U : 4U) ||
-        upload.pixels.size() !=
-            (linear ? SceneLinearTextureByteSize(upload.width, upload.height, mipLevels)
-                    : SceneRgbaTextureByteSize(upload.width, upload.height, mipLevels)))
+    std::vector<std::byte> decoded;
+    if (upload.blockBytes) {
+      if (scene || !upload.textureId || !(mipLevels = upload.ValidLevels()))
+        return false;
+      if (!bcTextures_)
+        detail::ExpandAtlas(upload, decoded);
+    } else if (upload.textureId == 0 || upload.width == 0 || upload.height == 0 ||
+               upload.rowPitch != upload.width * (linear ? 8U : 4U) ||
+               upload.pixels.size() !=
+                   (linear ? SceneLinearTextureByteSize(upload.width, upload.height, mipLevels)
+                           : SceneRgbaTextureByteSize(upload.width, upload.height, mipLevels)))
       return false;
     if (!scene) {
       const auto previous = textures.find(upload.textureId);
@@ -1925,7 +1937,11 @@ private:
     imageCreate.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
     imageCreate.imageType = VK_IMAGE_TYPE_2D;
     imageCreate.flags = scene && !linear ? VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT : 0;
-    imageCreate.format = linear ? VK_FORMAT_R16G16B16A16_SFLOAT : VK_FORMAT_R8G8B8A8_UNORM;
+    imageCreate.format =
+        upload.blockBytes
+            ? (upload.blockBytes == 8 ? VK_FORMAT_BC1_RGBA_UNORM_BLOCK : VK_FORMAT_BC3_UNORM_BLOCK)
+        : linear ? VK_FORMAT_R16G16B16A16_SFLOAT
+                 : VK_FORMAT_R8G8B8A8_UNORM;
     imageCreate.extent = {upload.width, upload.height, 1};
     imageCreate.mipLevels = mipLevels;
     imageCreate.arrayLayers = 1;
@@ -2002,7 +2018,8 @@ private:
       copies[level].bufferOffset = offset;
       copies[level].imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, level, 0, 1};
       copies[level].imageExtent = {mipWidth, mipHeight, 1};
-      offset += static_cast<VkDeviceSize>(mipWidth) * mipHeight * (linear ? 8U : 4U);
+      offset += linear ? static_cast<VkDeviceSize>(mipWidth) * mipHeight * 8
+                       : detail::AtlasLevelBytes(mipWidth, mipHeight, upload.blockBytes);
       mipWidth = std::max(1U, mipWidth / 2);
       mipHeight = std::max(1U, mipHeight / 2);
     }
@@ -3248,6 +3265,7 @@ private:
 #endif
   VkInstance instance_{};
   VkPhysicalDevice physical_{};
+  bool bcTextures_{};
   VkDevice device_{};
   VkQueue queue_{};
   unsigned timestampBits_{};

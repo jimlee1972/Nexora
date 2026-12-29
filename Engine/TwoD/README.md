@@ -489,3 +489,10 @@ Play guards the parent/source tables by gameplay generation and forks/rebinds th
 the existing World reload transaction. Retired callbacks retain their quarantined World/metadata
 until module teardown. Asset watching/publication, reimport and complete strict reload with 32
 actual Zig replacements remain parent work; see the linked owner contract for the CPU/native scope.
+
+## Player Atlas upload lifetime
+
+`SpriteFrame::Uploads` includes the source Atlas ID alongside the surface generation.
+`DrawLinear` accepts an optional prepared upload vector borrowed only for the call.
+An empty prepared vector reuses resident textures. Without an override the frame
+continues to supply its original RGBA data. See the [Player companion policy](../../Apps/TwoDPlayer/README.md#compressed-atlas-companions).

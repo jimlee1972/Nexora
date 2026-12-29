@@ -40,6 +40,11 @@ arrives. Bounded runs still time out if delivery stalls. Device loss follows the
 rebuild policy. Native pressure acceptance is pending.
 
 Packaged games with TwoD reuse the [standalone Atlas mip policy](../TwoDPlayer/README.md).
+For `--run-game-package`, put optional [BC Atlas companions](../TwoDPlayer/README.md#compressed-atlas-companions)
+in a directory named by appending `.textures` to the package path. For example,
+`game.nxp.textures/3-9.dds` supplies Atlas 3-9 for `game.nxp`. The same environment override
+works for both Players. These external images are loaded at draw admission and are outside
+the package verifier. Keep the cooked Atlas for layout and RGBA fallback.
 A refused packet releases partial Atlas generations before retrying both passes. Between
 frames, the cache retains up to 128 generations at full detail or 64 under pressure.
 This leaves room for the candidate and retained scene packets, each with up to 64 Atlases.

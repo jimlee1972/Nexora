@@ -1455,10 +1455,10 @@ together. Unsupported explicit requests fail at device creation.
   `enable_native_queue_handoffs` and `enable_independent_queues` together. `SubmitOwned`
   admits disjoint Graphics and Compute work without a CPU wait or an unconditional GPU wait
   on queue switches. Textures stay on Graphics.
-- Add `enable_native_copy_queue` for a separate buffer transfer queue.
+- Add `enable_native_copy_queue` for a separate buffer and texture upload queue.
   `CopyBuffer(source, sourceOffset, destination, destinationOffset, bytes)` requires an
   open Copy list, distinct buffers and valid nonempty ranges. Copy lists reject rendering
-  and pipelines. Texture copies are outside this API.
+  and pipelines. Use the device upload tickets for textures.
 - Vulkan can also request `enable_cross_family_queues`. Inspect `cross_family_queue_support`
   for two lanes or `cross_family_copy_support` for three with a timeline-enabled probe.
   Strict admission requires at least two families. The device prefers compute-only and
@@ -1626,8 +1626,13 @@ Each transfer retains its own native staging resources, budget lease and complet
 A full device returns zero. The input can expire on return. Poll each nonzero ticket in any order
 with `PollColorUpload` on the same device until a valid handle is returned. Stale tickets
 are rejected. Drain the ticket even when demand changes, or destroy the device.
-Native submissions use the graphics queue without a CPU idle or completion wait on the
-normal path. Work can overlap across frames. Native queue ordering still applies.
+With `enable_native_copy_queue`, both deferred upload APIs transfer on the independent
+Copy queue. D3D12 uses COMMON promotion and decay followed by a graphics transition
+behind the copy fence. Vulkan uses concurrent sharing across distinct queue families
+and joins the transfer semaphore on graphics before signaling completion. Metal polls
+the blit command buffer directly. The graphics queue handles uploads when Copy is off.
+Synchronous writes and readback retain their idle contract. The normal asynchronous
+path avoids CPU completion waits and reports copies in `native_copy_queue_submissions`.
 Compaction skips pending uploads and can continue moving other resources.
 Validation checks payload shape and format and publishes on first poll. The owned submission tests inject a loss
 and compare restored buffer bytes and native texture rows. Real driver removal and
@@ -1657,7 +1662,19 @@ This explicit LOD path expands blocks on the CPU.
 
 Use `ResidencyPlan::Filtered{descriptor, encoding, levels}` as one asset. Supply all levels
 from base through 1x1. Call `Prefetch(index)` until it returns true before acquiring the handle
-with `Texture(index)`. The whole mip chain shares a single residency and eviction lifetime.
+with `Texture(index)`. Pass a zero-based first level to `Prefetch(index, base)` to request
+only the suffix from that level through 1x1. `ResidentBase(index)` reports the published
+level. Keep using the current generation while replacement uploads. A change allocates
+a smaller or larger texture and uploads its complete suffix. No sparse binding is required.
+Publication waits for recording to end. The old generation remains charged until its last
+submission completes. If both generations cannot fit, promotion can be deferred and a safe
+unpinned demotion can first release the old allocation. Check `Resident` before fallback use.
+
+`ResidencyPlan::Filtered::FromContainer(bytes)` copies a checked DDS or KTX2 chain.
+`BlockTexture::Parse` returns borrowed views for callers that keep the file alive.
+Supported inputs are single 2D UNORM DDS DXT1/DXT5 or DX10 BC1/BC3 and KTX2
+VK_FORMAT_BC1_RGBA_UNORM_BLOCK or VK_FORMAT_BC3_UNORM_BLOCK without supercompression.
+Only complete chains are accepted. Layers, cubemaps, sRGB and transcoding are excluded.
 The CPU recipe survives device replacement. For direct ownership use `BeginSampledUpload`
 with tightly packed spans and retire the published handle after its last submission.
 

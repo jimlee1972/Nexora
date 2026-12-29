@@ -1,5 +1,20 @@
 # Nexora Presentation contract (WP-M4)
 
+## Sprite Atlas mip uploads
+
+An immutable `UiTextureUpload` with `blockBytes` set to 8 (BC1 RGBA) or 16 (BC3)
+carries a contiguous UNORM mip tail to 1x1. The row pitch is the first block row size.
+`ValidLevels()` validates all byte ranges and returns zero on error. Sprite packet
+validation rejects inconsistent duplicate generations. Retire the old ID before resizing.
+These packets use the surface frame command stream and frame-owned staging. Multiple
+Atlas copies may be recorded together. Independent RHI device tickets and Copy queues
+belong to separate devices and are never shared across this boundary.
+
+D3D12 uses BC formats for block-aligned bases. Vulkan and Metal check device BC support.
+Unsupported cases expand the resident levels to RGBA8 before transfer. Native reservations
+account for the actual storage. Nearest and linear samplers preserve the authored filtering
+choice. The ordinary UI and scene RGBA paths retain their existing contracts.
+
 ## Surface GPU memory budgets
 
 Set `SurfaceDescriptor::gpuMemory` or `RenderSurfaceDescriptor::gpuMemory` before creation.

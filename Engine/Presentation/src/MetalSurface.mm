@@ -1,6 +1,7 @@
 #if !defined(__APPLE__)
 #error "MetalSurface.mm is only built on Apple platforms"
 #endif
+#include "AtlasUpload.h"
 #include "GpuTiming.h"
 #include "Nexora/Presentation/Surface.h"
 #include "Nexora/Presentation/TwoDBloom.h"
@@ -1101,8 +1102,8 @@ private:
         return false;
     for (std::size_t i = 0; i < data.textureUploads.size(); ++i) {
       const auto &upload = data.textureUploads[i];
-      if (!ValidTexture(upload) || upload.textureId >= UINT64_MAX - 1 || upload.width > 1024 ||
-          upload.height > 1024)
+      if (upload.blockBytes || !ValidTexture(upload) || upload.textureId >= UINT64_MAX - 1 ||
+          upload.width > 1024 || upload.height > 1024)
         return false;
       for (std::size_t j = 0; j < i; ++j)
         if (data.textureUploads[j].textureId == upload.textureId)
@@ -1131,8 +1132,7 @@ private:
   }
   static bool ValidTexture(const UiTextureUpload &upload) {
     return upload.textureId != 0 && upload.width != 0 && upload.width <= 4096 &&
-           upload.height != 0 && upload.height <= 4096 && upload.rowPitch == upload.width * 4U &&
-           upload.pixels.size() == static_cast<std::size_t>(upload.rowPitch) * upload.height;
+           upload.height != 0 && upload.height <= 4096 && upload.ValidLevels();
   }
   bool ValidateUi(const UiDrawData &data) const {
     const std::size_t indexSize = data.indices32Bit ? 4 : 2;
@@ -1545,7 +1545,7 @@ private:
     sampler.sAddressMode = MTLSamplerAddressModeClampToEdge;
     sampler.tAddressMode = MTLSamplerAddressModeClampToEdge;
     sampler.mipFilter = MTLSamplerMipFilterLinear;
-    sampler.lodMaxClamp = 10;
+    sampler.lodMaxClamp = 12;
     uiSampler_ = [device_ newSamplerStateWithDescriptor:sampler];
     sampler.minFilter = sampler.magFilter = MTLSamplerMinMagFilterNearest;
     sampler.mipFilter = MTLSamplerMipFilterNearest;
@@ -1567,46 +1567,75 @@ private:
 #include "SpriteMaskMetal.inl"
   // The frame command buffer retains both resources until completion. Record before
   // the render encoder so first use is ordered without a CPU completion wait.
-  id<MTLTexture> StageAtlas(const UiTextureUpload &upload) {
-    if (!commands_ || upload.width > 4096 || upload.height > 4096)
+  id<MTLTexture> StageAtlas(UiTextureUpload upload) {
+    const auto levels = upload.ValidLevels();
+    if (!commands_ || !levels || upload.width > 4096 || upload.height > 4096)
       return nil;
-    const NSUInteger pitch = (NSUInteger(upload.rowPitch) + 255) & ~NSUInteger(255);
-    const NSUInteger length = pitch * upload.height;
-    id<MTLBuffer> staging = NewBuffer(length, MTLResourceStorageModeShared);
-    if (!staging)
-      return nil;
-    for (NSUInteger row = 0; row < upload.height; ++row)
-      std::memcpy(static_cast<std::byte *>(staging.contents) + row * pitch,
-                  upload.pixels.data() + row * upload.rowPitch, upload.rowPitch);
-    auto *descriptor =
-        [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA8Unorm
-                                                           width:upload.width
-                                                          height:upload.height
-                                                       mipmapped:NO];
+    MTLPixelFormat format = MTLPixelFormatRGBA8Unorm;
+    std::vector<std::byte> decoded;
+    if (upload.blockBytes) {
+      if (@available(macOS 11.0, iOS 16.4, tvOS 16.4, *)) {
+        if (device_.supportsBCTextureCompression)
+          format = upload.blockBytes == 8 ? MTLPixelFormatBC1_RGBA : MTLPixelFormatBC3_RGBA;
+      }
+      if (format == MTLPixelFormatRGBA8Unorm)
+        detail::ExpandAtlas(upload, decoded);
+    }
+    auto *descriptor = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:format
+                                                                          width:upload.width
+                                                                         height:upload.height
+                                                                      mipmapped:levels > 1];
     descriptor.storageMode = MTLStorageModePrivate;
     descriptor.usage = MTLTextureUsageShaderRead;
     id<MTLTexture> texture = NewTexture(descriptor);
     if (!texture)
       return nil;
+    struct Region {
+      unsigned w, h, rows;
+      NSUInteger pitch, stride, offset;
+    };
+    std::array<Region, 13> regions{};
+    NSUInteger total{};
+    auto w = upload.width, h = upload.height;
+    for (unsigned i = 0; i < levels; ++i) {
+      const auto rows = upload.blockBytes ? (h + 3) / 4 : h;
+      const auto pitch = detail::AtlasLevelBytes(w, h, upload.blockBytes) / rows;
+      const auto stride = (pitch + 255) & ~NSUInteger(255);
+      regions[i] = {w, h, rows, pitch, stride, total};
+      total += stride * rows;
+      w = w > 1 ? w / 2 : 1;
+      h = h > 1 ? h / 2 : 1;
+    }
+    id<MTLBuffer> staging = NewBuffer(total, MTLResourceStorageModeShared);
+    if (!staging)
+      return nil;
     id<MTLBlitCommandEncoder> transfer = [commands_ blitCommandEncoder];
     if (!transfer)
       return nil;
-    [transfer copyFromBuffer:staging
-                sourceOffset:0
-           sourceBytesPerRow:pitch
-         sourceBytesPerImage:length
-                  sourceSize:MTLSizeMake(upload.width, upload.height, 1)
-                   toTexture:texture
-            destinationSlice:0
-            destinationLevel:0
-           destinationOrigin:MTLOriginMake(0, 0, 0)];
+    auto *input = upload.pixels.data();
+    for (unsigned i = 0; i < levels; ++i) {
+      const auto &region = regions[i];
+      for (unsigned row = 0; row < region.rows; ++row) {
+        std::memcpy(static_cast<std::byte *>(staging.contents) + region.offset +
+                        row * region.stride,
+                    input, region.pitch);
+        input += region.pitch;
+      }
+      [transfer copyFromBuffer:staging
+                  sourceOffset:region.offset
+             sourceBytesPerRow:region.stride
+           sourceBytesPerImage:region.stride * region.rows
+                    sourceSize:MTLSizeMake(region.w, region.h, 1)
+                     toTexture:texture
+              destinationSlice:0
+              destinationLevel:i
+             destinationOrigin:MTLOriginMake(0, 0, 0)];
+    }
     [transfer endEncoding];
     return texture;
   }
   bool UploadUiTexture(const UiTextureUpload &upload) {
-    if (upload.textureId == 0 || upload.width == 0 || upload.height == 0 ||
-        upload.rowPitch != upload.width * 4U ||
-        upload.pixels.size() != static_cast<std::size_t>(upload.rowPitch) * upload.height)
+    if (!ValidTexture(upload))
       return false;
     const auto previousMetadata = uiTextureMetadata_.find(upload.textureId);
     if (previousMetadata != uiTextureMetadata_.end() && previousMetadata->second.immutable)
@@ -1614,7 +1643,8 @@ private:
              previousMetadata->second.height == upload.height &&
              previousMetadata->second.nearest == upload.nearest;
     const bool atlas = upload.immutable && (upload.textureId >> 62) == 1;
-    id<MTLTexture> texture = atlas ? StageAtlas(upload) : CreateTexture(upload);
+    id<MTLTexture> texture =
+        (atlas || upload.blockBytes) ? StageAtlas(upload) : CreateTexture(upload);
     if (!texture)
       return false;
     if (const auto previous = uiTextures_.find(upload.textureId); previous != uiTextures_.end())

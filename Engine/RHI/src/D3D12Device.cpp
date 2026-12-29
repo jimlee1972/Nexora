@@ -889,8 +889,9 @@ public:
       throw std::invalid_argument("unsupported sampled allocation");
     rec.sample_charge = pages_.Charge(info.SizeInBytes);
     Check(device_->CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &desc,
-                                           ToState(d.initial_state), nullptr,
-                                           IID_PPV_ARGS(&rec.resource)),
+                                           copy_queue_ ? D3D12_RESOURCE_STATE_COMMON
+                                                       : ToState(d.initial_state),
+                                           nullptr, IID_PPV_ARGS(&rec.resource)),
           "create sampled texture");
     D3D12_DESCRIPTOR_HEAP_DESC views{};
     views.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
@@ -909,8 +910,11 @@ public:
     }
     return h;
   }
+  TextureHandle CreateUploadTexture(const TextureDescriptor &d) override {
+    return AllocateTexture(d, false, {}, bool(copy_queue_));
+  }
   TextureHandle AllocateTexture(const TextureDescriptor &descriptor, bool placed,
-                                TextureHandle owner) {
+                                TextureHandle owner, bool copy = false) {
     if (placed && !detail::HeapCompatible(descriptor, descriptor))
       throw std::invalid_argument("invalid D3D12 heap texture");
     if (descriptor.width == 0 || descriptor.height == 0)
@@ -952,7 +956,12 @@ public:
     }
     try {
       TextureRecord record;
-      if (pages_.Enabled() && !owner.IsValid()) {
+      if (copy) {
+        const auto info = device_->GetResourceAllocationInfo(0, 1, &resource_description);
+        if (info.SizeInBytes == UINT64_MAX)
+          throw std::invalid_argument("unsupported copy texture");
+        record.sample_charge = pages_.Charge(info.SizeInBytes);
+      } else if (pages_.Enabled() && !owner.IsValid()) {
         const auto requirements = device_->GetResourceAllocationInfo(0, 1, &resource_description);
         if (requirements.SizeInBytes == UINT64_MAX)
           throw std::invalid_argument("unsupported texture size");
@@ -1001,14 +1010,15 @@ public:
                   record.heap.Get(), record.slice ? record.slice->offset : 0, &resource_description,
                   D3D12_RESOURCE_STATE_COMMON, &clear, IID_PPV_ARGS(&record.resource)),
               "CreatePlacedResource(transient)");
-      } else if (!pages_.Enabled() && capabilities_.gpu_memory_reuse_enabled) {
+      } else if (!copy && !pages_.Enabled() && capabilities_.gpu_memory_reuse_enabled) {
         std::lock_guard lock{mutex_};
         record.resource = retired_.TakeTexture(descriptor, diagnostics_);
       }
       if (!record.resource)
         Check(device_->CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &resource_description,
-                                               ToState(descriptor.initial_state), &clear,
-                                               IID_PPV_ARGS(&record.resource)),
+                                               copy ? D3D12_RESOURCE_STATE_COMMON
+                                                    : ToState(descriptor.initial_state),
+                                               &clear, IID_PPV_ARGS(&record.resource)),
               "CreateCommittedResource");
       record.descriptor = descriptor;
       record.logical_state = descriptor.initial_state;
@@ -1050,6 +1060,8 @@ public:
     ComPtr<ID3D12CommandAllocator> allocator;
     ComPtr<ID3D12GraphicsCommandList> list;
     std::uint64_t value{};
+    ComPtr<ID3D12CommandAllocator> finish_allocator;
+    ComPtr<ID3D12GraphicsCommandList> finish;
   };
   std::array<ColorTransfer, MaxUploads> transfers_{};
   bool ColorReady() override {
@@ -1086,7 +1098,8 @@ public:
     if (record.srv || record.slice || record.heap || capabilities_.gpu_memory_reuse_enabled ||
         join_queue_)
       RequireRetired(record.last_use);
-    if (!record.srv && !record.slice && capabilities_.gpu_memory_reuse_enabled && !record.heap) {
+    if (!record.srv && !record.sample_charge && !record.slice &&
+        capabilities_.gpu_memory_reuse_enabled && !record.heap) {
       const auto desc = record.resource->GetDesc();
       const auto info = device_->GetResourceAllocationInfo(0, 1, &desc);
       retired_.PutTexture(record.resource, record.descriptor, record.logical_state,
@@ -3216,6 +3229,10 @@ void D3D12CommandList::Close() {
 void D3D12Device::TransferTexture(TextureHandle texture, std::span<std::byte> data,
                                   std::span<const std::byte> pixels, std::uint32_t pitch, bool hdr,
                                   bool deferred, const SampledUpload *chain) {
+  const bool copy = deferred && copy_queue_;
+  const auto type = copy ? D3D12_COMMAND_LIST_TYPE_COPY : D3D12_COMMAND_LIST_TYPE_DIRECT;
+  ComPtr<ID3D12CommandAllocator> finish_allocator;
+  ComPtr<ID3D12GraphicsCommandList> finish;
   const bool upload = !pixels.empty();
   if (!deferred)
     WaitIdle();
@@ -3288,11 +3305,9 @@ void D3D12Device::TransferTexture(TextureHandle texture, std::span<std::byte> da
                              footprint.Footprint.RowPitch, pixels, pitch, record.descriptor.format);
         readback->Unmap(0, nullptr);
       }
-      Check(
-          device_->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT, IID_PPV_ARGS(&allocator)),
-          "CreateCommandAllocator(texture readback)");
-      Check(device_->CreateCommandList(0, D3D12_COMMAND_LIST_TYPE_DIRECT, allocator.Get(), nullptr,
-                                       IID_PPV_ARGS(&list)),
+      Check(device_->CreateCommandAllocator(type, IID_PPV_ARGS(&allocator)),
+            "CreateCommandAllocator(texture readback)");
+      Check(device_->CreateCommandList(0, type, allocator.Get(), nullptr, IID_PPV_ARGS(&list)),
             "CreateCommandList(texture readback)");
 #if defined(__ID3D12GraphicsCommandList7_INTERFACE_DEFINED__)
       ComPtr<ID3D12GraphicsCommandList7> enhanced;
@@ -3322,7 +3337,8 @@ void D3D12Device::TransferTexture(TextureHandle texture, std::span<std::byte> da
           list->ResourceBarrier(1, &barrier);
       };
       const auto transfer = upload ? ResourceState::CopyDestination : ResourceState::CopySource;
-      transition(original, transfer);
+      if (!copy)
+        transition(original, transfer);
       D3D12_TEXTURE_COPY_LOCATION destination{};
       destination.pResource = readback.Get();
       destination.Type = D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT;
@@ -3338,20 +3354,48 @@ void D3D12Device::TransferTexture(TextureHandle texture, std::span<std::byte> da
         }
       } else
         list->CopyTextureRegion(&destination, 0, 0, 0, &source, nullptr);
-      transition(transfer, original);
+      if (copy) {
+        // COPY implicitly promotes COMMON to COPY_DEST and decays back at execution end.
+        Check(device_->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT,
+                                              IID_PPV_ARGS(&finish_allocator)),
+              "upload finish allocator");
+        Check(device_->CreateCommandList(0, D3D12_COMMAND_LIST_TYPE_DIRECT, finish_allocator.Get(),
+                                         nullptr, IID_PPV_ARGS(&finish)),
+              "upload finish list");
+        D3D12_RESOURCE_BARRIER b{};
+        b.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
+        b.Transition = {record.resource.Get(), D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES,
+                        D3D12_RESOURCE_STATE_COMMON, ToState(original)};
+        finish->ResourceBarrier(1, &b);
+        Check(finish->Close(), "close upload transition");
+      } else
+        transition(transfer, original);
       Require(next_fence_ < UINT64_MAX - 1, "texture transfer fence exhausted");
       Check(list->Close(), "Close(texture readback)");
       ID3D12CommandList *native_list = list.Get();
-      PrepareNativeQueueLocked(QueueType::Graphics)->ExecuteCommandLists(1, &native_list);
+      (copy ? copy_queue_.Get() : PrepareNativeQueueLocked(QueueType::Graphics))
+          ->ExecuteCommandLists(1, &native_list);
       accepted = true;
       record.initialize = false;
       ++record.revision;
       fence_value = ++next_fence_;
       if (deferred) {
-        transfers_[upload_slot_] = {std::move(readback_charge), std::move(readback),
-                                    std::move(allocator), std::move(list), fence_value};
+        transfers_[upload_slot_] = {std::move(readback_charge),
+                                    std::move(readback),
+                                    std::move(allocator),
+                                    std::move(list),
+                                    fence_value,
+                                    std::move(finish_allocator),
+                                    std::move(finish)};
         upload_records_[upload_slot_] = &record;
         try {
+          if (copy) {
+            Check(copy_queue_->Signal(lane_fences_[2].Get(), fence_value), "signal texture copy");
+            Check(queue_->Wait(lane_fences_[2].Get(), fence_value), "wait for texture copy");
+            ID3D12CommandList *transitionList = transfers_[upload_slot_].finish.Get();
+            queue_->ExecuteCommandLists(1, &transitionList);
+            ++diagnostics_.native_copy_queue_submissions;
+          }
           SignalNativeLocked(QueueType::Graphics, fence_value);
         } catch (...) {
           timeline_failure_.store(true);

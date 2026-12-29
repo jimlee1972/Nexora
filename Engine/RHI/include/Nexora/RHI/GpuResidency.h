@@ -1,4 +1,5 @@
 #pragma once
+#include "Nexora/RHI/BlockTexture.h"
 #include "Nexora/RHI/DeviceSession.h"
 #include <algorithm>
 #include <tuple>
@@ -12,23 +13,40 @@ struct ResidencyPlan {
     TextureDescriptor descriptor;
     TextureEncoding encoding{};
     std::vector<std::vector<std::byte>> levels;
-    std::uint64_t Begin(Device &device) const {
+    static Filtered FromContainer(std::span<const std::byte> file) {
+      const auto parsed = BlockTexture::Parse(file);
+      Filtered out{{parsed.width, parsed.height, TextureFormat::Rgba8Unorm,
+                    ResourceState::ShaderRead, "block texture"},
+                   parsed.encoding,
+                   {}};
+      for (auto level : parsed.levels)
+        out.levels.emplace_back(level.begin(), level.end());
+      return out;
+    }
+    std::uint64_t Begin(Device &device, unsigned base) const {
       std::vector<std::span<const std::byte>> spans(levels.begin(), levels.end());
-      const SampledUpload checked(descriptor, encoding, spans);
-      const bool aligned = !(descriptor.width % 4 || descriptor.height % 4);
+      const SampledUpload all(descriptor, encoding, spans);
+      if (base >= all.count)
+        throw std::out_of_range("mip base");
+      auto tail = descriptor;
+      tail.width = all.levels[base].width;
+      tail.height = all.levels[base].height;
+      spans.erase(spans.begin(), spans.begin() + base);
+      const SampledUpload checked(tail, encoding, spans);
+      const bool aligned = !(tail.width % 4 || tail.height % 4);
       if (encoding == TextureEncoding::Raw ||
           (device.SupportsSampled(encoding) &&
            (device.GetBackend() != Backend::Direct3D12 || aligned)))
-        return device.BeginSampledUpload(descriptor, encoding, spans);
+        return device.BeginSampledUpload(tail, encoding, spans);
       std::vector<std::vector<std::byte>> decoded;
       for (unsigned i = 0; i < checked.count; ++i) {
-        auto d = descriptor;
+        auto d = tail;
         d.width = checked.levels[i].width;
         d.height = checked.levels[i].height;
         decoded.push_back(detail::ExpandBlocks(d, encoding, spans[i]));
         spans[i] = decoded.back();
       }
-      return device.BeginSampledUpload(descriptor, TextureEncoding::Raw, spans);
+      return device.BeginSampledUpload(tail, TextureEncoding::Raw, spans);
     }
   };
   struct Asset {
@@ -74,6 +92,9 @@ class GpuResidency final {
     BufferHandle buffer{};
     TextureHandle texture{};
     std::uint64_t ticket{};
+    unsigned base{}, requested{};
+    TextureHandle previous{};
+    std::uint64_t previousFence{};
     std::uint64_t fence{}, use{};
     unsigned priority{};
     bool pinned{}, recording{}, seen{};
@@ -93,15 +114,32 @@ class GpuResidency final {
       if (!pending)
         continue;
       auto &slot = *pending;
-      auto handle = device_.PollColorUpload(slot.ticket);
-      if (!handle.IsValid())
-        continue;
-      slot.texture = handle;
-      slot.use = ++clock_;
-      if (slot.seen)
-        ++reloads_;
-      slot.seen = true;
-      slot.ticket = 0;
+      if (slot.ticket) {
+        if (slot.recording)
+          continue;
+        auto handle = device_.PollColorUpload(slot.ticket);
+        if (!handle.IsValid())
+          continue;
+        slot.previous = slot.texture;
+        slot.previousFence = slot.fence;
+        slot.fence = 0;
+        slot.base = slot.requested;
+        slot.texture = handle;
+        slot.use = ++clock_;
+        if (slot.seen)
+          ++reloads_;
+        slot.seen = true;
+        slot.ticket = 0;
+      }
+      if (slot.previous.IsValid()) {
+        device_.CollectCompletedSubmissions();
+        if (device_.RequiresRecreation())
+          throw DeviceLostError("mip retirement failed");
+        if (device_.CompletedSubmissionValue() < slot.previousFence)
+          continue;
+        device_.RetireTexture(slot.previous);
+        slot.previous = {};
+      }
       pending = nullptr;
     }
   }
@@ -155,7 +193,7 @@ class GpuResidency final {
     if (slot.Loaded() && ((buffer && slot.buffer == device_.GpuMemoryUsage().pending_buffer) ||
                           (!buffer && device_.IsTextureMoving(slot.texture))))
       throw std::logic_error("resource relocation still pending");
-    if (slot.ticket) {
+    if (slot.ticket && !slot.Loaded()) {
       Publish();
       if (slot.ticket)
         throw std::logic_error("texture upload still pending");
@@ -199,7 +237,13 @@ public:
   [[nodiscard]] BufferHandle Buffer(std::size_t id) { return Acquire(id, true).buffer; }
   [[nodiscard]] TextureHandle Texture(std::size_t id) { return Acquire(id, false).texture; }
   // False means pending or busy. Poll each frame, even when the requested level changes.
-  [[nodiscard]] bool Prefetch(std::size_t id) {
+  [[nodiscard]] std::optional<unsigned> ResidentBase(std::size_t id) const {
+    const auto &slot = slots_.at(id);
+    if (!slot.texture.IsValid())
+      return {};
+    return slot.base;
+  }
+  [[nodiscard]] bool Prefetch(std::size_t id, unsigned base = 0) {
     Publish();
     auto &slot = slots_.at(id);
     const auto *source = std::get_if<ResourcePlan::Texture>(&plan_->assets.at(id).source);
@@ -208,9 +252,11 @@ public:
       throw std::invalid_argument("prefetch needs CPU texture data");
     if (device_.RequiresRecreation())
       throw DeviceLostError("residency device lost");
-    if (slot.Loaded())
+    if (base && (!chain || base >= chain->levels.size()))
+      throw std::out_of_range("mip base");
+    if (slot.Loaded() && slot.base == base)
       return !device_.IsTextureMoving(slot.texture);
-    if (slot.ticket)
+    if (slot.ticket || slot.previous.IsValid())
       return false;
     auto next = std::find(active_.begin(), active_.end(), nullptr);
     if (next == active_.end())
@@ -219,14 +265,27 @@ public:
     auto pixels = source ? source->Pixels(scratch) : std::span<const std::byte>{};
     for (;;) {
       try {
-        slot.ticket =
-            chain ? chain->Begin(device_) : device_.BeginColorUpload(source->descriptor, pixels);
-        if (slot.ticket)
+        slot.ticket = chain ? chain->Begin(device_, base)
+                            : device_.BeginColorUpload(source->descriptor, pixels);
+        if (slot.ticket) {
+          slot.requested = base;
           *next = &slot;
+        }
         return false;
       } catch (const GpuBudgetExceeded &) {
-        if (!EvictOne(slot.priority))
-          throw;
+        if (!EvictOne(slot.priority, &slot)) {
+          if (!slot.Loaded())
+            throw;
+          // A promotion may keep the old tail. Allow a safe demotion to free its own quota.
+          if (base <= slot.base || slot.pinned || slot.recording ||
+              slot.fence > device_.CompletedSubmissionValue())
+            return false;
+          device_.RetireTexture(slot.texture);
+          slot.texture = {};
+          slot.fence = 0;
+          ++evictions_;
+          device_.TrimGpuMemory();
+        }
       }
     }
   }
@@ -269,7 +328,10 @@ public:
       }
     Maintain();
   }
-  bool EvictOne(unsigned maximumPriority = ~0U) {
+  bool EvictOne(unsigned maximumPriority = ~0U) { return EvictOne(maximumPriority, nullptr); }
+
+private:
+  bool EvictOne(unsigned maximumPriority, const Slot *preserve) {
     device_.CollectCompletedSubmissions();
     const auto completed = device_.CompletedSubmissionValue();
     if (device_.RequiresRecreation())
@@ -277,8 +339,8 @@ public:
     const auto usage = device_.GpuMemoryUsage();
     Slot *best = nullptr;
     for (auto &slot : slots_) {
-      if (!slot.Loaded() || slot.priority > maximumPriority || slot.recording || slot.pinned ||
-          slot.fence > completed ||
+      if (&slot == preserve || slot.ticket || !slot.Loaded() || slot.priority > maximumPriority ||
+          slot.recording || slot.pinned || slot.fence > completed ||
           (slot.buffer.IsValid() && slot.buffer == usage.pending_buffer) ||
           (slot.texture.IsValid() && device_.IsTextureMoving(slot.texture)))
         continue;
@@ -298,6 +360,8 @@ public:
     device_.TrimGpuMemory();
     return true;
   }
+
+public:
   bool Maintain() {
     Publish();
     const auto usage = device_.GpuMemoryUsage();

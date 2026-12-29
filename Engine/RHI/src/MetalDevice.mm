@@ -791,7 +791,8 @@ void MetalDevice::TransferTexture(TextureHandle texture, std::span<std::byte> da
       }
       readback_charge = pages_.Auxiliary(total);
       staging = [device_ newBufferWithLength:total options:MTLResourceStorageModeShared];
-      commands = [queue_ commandBuffer];
+      const bool copy = deferred && copy_queue_;
+      commands = [(copy ? copy_queue_ : queue_) commandBuffer];
       if (!staging || !commands)
         throw std::runtime_error("Metal texture readback allocation failed");
       id<MTLBlitCommandEncoder> blit = [commands blitCommandEncoder];
@@ -841,6 +842,8 @@ void MetalDevice::TransferTexture(TextureHandle texture, std::span<std::byte> da
       [commands commit];
       ++record.revision;
       if (deferred) {
+        if (copy)
+          ++diagnostics_.native_copy_queue_submissions;
         transfers_[upload_slot_] = {std::move(readback_charge), staging, commands};
         upload_records_[upload_slot_] = &record;
         return;
@@ -1475,6 +1478,14 @@ void MetalDevice::Present(TextureHandle texture) {
 
 void MetalDevice::WaitIdle() {
   @autoreleasepool {
+    if (copy_queue_) {
+      for (auto &transfer : transfers_)
+        if (transfer.commands) {
+          [transfer.commands waitUntilCompleted];
+          if (transfer.commands.status == MTLCommandBufferStatusError)
+            throw DeviceLostError("Metal copy upload failed");
+        }
+    }
     id<MTLCommandBuffer> command_buffer = [queue_ commandBuffer];
     if (!command_buffer)
       throw std::runtime_error("Metal idle command buffer creation failed");

@@ -81,7 +81,8 @@ struct NEXORA_2D_API SpriteFrame final {
       const Nexora::Presentation::UiDrawData &overlay = {},
       const std::array<std::uint32_t, 4> &viewport = {}, std::uint32_t background = 0xFF000000,
       std::span<const Nexora::Presentation::TwoDShadowEdge> edges = {},
-      std::uint64_t effectsRevision = 0) const;
+      std::uint64_t effectsRevision = 0,
+      const std::vector<Nexora::Presentation::UiTextureUpload> *prepared = nullptr) const;
 };
 struct Collider final {
   ShapeKind kind{ShapeKind::Circle};

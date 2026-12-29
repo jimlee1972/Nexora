@@ -15,6 +15,7 @@ namespace nexora::player {
 struct NativeOptions final {
   Nexora::Presentation::SurfaceBackend backend{Nexora::Presentation::SurfaceBackend::Automatic};
   std::filesystem::path save_directory;
+  std::filesystem::path atlas_directory;
   std::filesystem::path
       gameplay_module;            // Explicit trusted executable code; never package discovery.
   std::uint32_t maximum_frames{}; // Zero runs until a real close request.

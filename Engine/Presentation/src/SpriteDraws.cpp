@@ -67,14 +67,14 @@ PrepareSpriteDraws(const UiDrawData &sprites, const UiDrawData &overlay, std::ui
     }
     for (const auto &upload : packet->textureUploads) {
       if (!upload.textureId || upload.textureId == whiteId || !upload.width || !upload.height ||
-          upload.width > 4096 || upload.height > 4096 || upload.rowPitch != upload.width * 4 ||
-          upload.pixels.size() != std::size_t(upload.rowPitch) * upload.height ||
+          upload.width > 4096 || upload.height > 4096 || !upload.ValidLevels() ||
           upload.pixels.size() > 16 * 1024 * 1024)
         return std::nullopt;
       const auto [it, inserted] = textures.emplace(upload.textureId, upload);
       if (!inserted &&
-          (it->second.width != upload.width || it->second.height != upload.height ||
-           it->second.nearest != upload.nearest || it->second.immutable != upload.immutable ||
+          (it->second.blockBytes != upload.blockBytes || it->second.width != upload.width ||
+           it->second.height != upload.height || it->second.nearest != upload.nearest ||
+           it->second.immutable != upload.immutable ||
            !std::equal(it->second.pixels.begin(), it->second.pixels.end(), upload.pixels.begin(),
                        upload.pixels.end())))
         return std::nullopt;

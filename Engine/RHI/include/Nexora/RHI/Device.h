@@ -291,6 +291,7 @@ private:
     throw std::logic_error("deferred uploads unsupported");
   }
   virtual bool ColorReady() { return true; }
+  virtual TextureHandle CreateUploadTexture(const TextureDescriptor &d) { return CreateTexture(d); }
   std::uint64_t Begin(TextureDescriptor d, std::span<const std::byte> bytes,
                       const SampledUpload *chain) {
     const auto pitch = chain ? chain->levels[0].pitch : ColorPitch(d, bytes.size());
@@ -303,7 +304,7 @@ private:
       throw std::overflow_error("upload serial exhausted");
     if (GetBackend() == Backend::Vulkan)
       d.initial_state = ResourceState::Undefined;
-    auto handle = chain ? CreateSampled(*chain) : CreateTexture(d);
+    auto handle = chain ? CreateSampled(*chain) : CreateUploadTexture(d);
     if (!handle.IsValid())
       throw std::runtime_error("invalid upload texture");
     try {
