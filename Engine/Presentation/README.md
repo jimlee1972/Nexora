@@ -809,7 +809,9 @@ allocations.
 Budgeted surfaces pack compatible immutable Sprite Atlases and sampled scene
 textures up to 512 KiB per image into native pages of 256 KiB or 1 MiB. Each
 surface tracks up to 64 pages and 128 placements per page. Growing the pool
-requires 10% headroom after admission on the local and shared budgets. Larger
+requires 10% headroom after admission on the local and shared budgets.
+An exhausted allowance, including an active zero limit, still permits use of
+an already reserved gap. It prevents optional page growth. Larger
 images, mutable uploads and unsupported or declined placements retain the
 dedicated path. D3D12 uses non-attachment texture heaps. Vulkan groups optimal
 images by memory type and honors dedicated allocation requirements. Metal uses

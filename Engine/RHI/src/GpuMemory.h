@@ -171,10 +171,11 @@ public:
   template <class Factory>
   Lease Allocate(Size bytes, Size alignment, Size kind, Factory create,
                  const Range *before = nullptr, std::size_t heap = 0,
-                 Category category = Category::Resource, Site site = Site::current()) {
+                 Category category = Category::Resource, Site site = Site::current(),
+                 Size minimumGap = 0) {
     if (before)
       heap = before->page->heap;
-    if (heap >= heaps_.size() || !Enabled() || !bytes || !alignment ||
+    if ((minimumGap && !before) || heap >= heaps_.size() || !Enabled() || !bytes || !alignment ||
         (alignment & (alignment - 1)))
       throw std::invalid_argument("invalid GPU allocation");
     auto result = std::make_shared<Range>();
@@ -185,11 +186,12 @@ public:
       for (auto &page : pages_) {
         // Compaction must not block on a driver residency restore.
         if (page.heap != heap || page.kind != kind ||
+            (minimumGap && (&page == before->page || page.occupied.empty())) ||
             (before && (page.cold || page.id > before->page->id)))
           continue;
         Gaps(page, [&](Size begin, Size end) {
           const Size padding = (-begin) & (alignment - 1);
-          if (padding > end - begin || bytes > end - begin - padding)
+          if (padding > end - begin || (std::max)(bytes, minimumGap) > end - begin - padding)
             return;
           const Size offset = begin + padding;
           if (before && &page == before->page && offset >= before->offset)
@@ -447,8 +449,16 @@ public:
     else
       ++stats_.maintenance_steps;
   }
-  GpuMemoryStatistics Usage() const {
+  // Page-local fragmentation can be zero even if an entire newer page
+  // fits in an earlier gap. Only the maintenance caller needs these hints.
+  // A hint maps a source page ID to its live bytes. Recheck all earlier
+  // gaps with native alignment under the allocation lock before reserving.
+  using Packing = std::map<Size, Size>;
+  GpuMemoryStatistics Usage(Packing *packing = nullptr, unsigned threshold = 0) const {
     std::lock_guard lock{mutex_};
+    if (packing)
+      packing->clear();
+    std::map<std::pair<std::size_t, Size>, Size> openings;
     auto out = stats_;
     if (domain_) {
       const auto shared = domain_->Snapshot();
@@ -479,6 +489,16 @@ public:
       out.fragmented_bytes += free - largest;
       if (page.occupied.empty())
         out.empty_bytes += page.bytes;
+      else if (packing && free && page.kind && !page.cold) {
+        // A page with room for only a fraction of the source may simply
+        // spread live storage over more heaps. Reserve only against a
+        // compatible older page that could absorb all remaining live bytes.
+        auto &earlier = openings[{page.heap, page.kind}];
+        if (earlier >= page.bytes - free && static_cast<long double>(free) * 100 >=
+                                                static_cast<long double>(page.bytes) * threshold)
+          packing->emplace(page.id, page.bytes - free);
+        earlier = (std::max)(earlier, largest);
+      }
     }
     return out;
   }
@@ -487,20 +507,21 @@ public:
   template <class Records, class Handle = TextureHandle>
   auto Plan(Records &records, Size completed, Lease &target, bool &busy, Size &selected,
             const std::span<const Handle> *allowed = nullptr,
-            std::span<const void *const> uploading = {}) -> typename Records::mapped_type * {
+            std::span<const void *const> uploading = {}, const Packing *packing = nullptr) ->
+      typename Records::mapped_type * {
     using Record = typename Records::mapped_type;
     // Fully packed pages and trailing gaps cannot accept earlier records.
     struct Hole {
       Size page{}, offset{}, largest{};
     };
-    std::map<Size, Hole> holes;
-    {
+    std::map<std::pair<std::size_t, Size>, Hole> holes;
+    if (!packing) {
       std::lock_guard lock{mutex_};
       for (const auto &page : pages_) {
         if (!page.kind || page.cold)
           continue;
         Gaps(page, [&](Size begin, Size end) {
-          auto &hole = holes[page.kind];
+          auto &hole = holes[{page.heap, page.kind}];
           if (!hole.page) {
             hole.page = page.id;
             hole.offset = begin;
@@ -520,13 +541,18 @@ public:
                                                                          32)}) == allowed->end()))
         continue;
       const auto &range = *record.slice;
-      auto found = holes.find(range.page->kind);
-      if (found == holes.end())
-        continue;
-      const auto &hole = found->second;
-      if (range.bytes > hole.largest || range.page->id < hole.page ||
-          (range.page->id == hole.page && range.offset <= hole.offset))
-        continue;
+      if (packing) {
+        if (!packing->contains(range.page->id))
+          continue;
+      } else {
+        auto found = holes.find({range.page->heap, range.page->kind});
+        if (found == holes.end())
+          continue;
+        const auto &hole = found->second;
+        if (range.bytes > hole.largest || range.page->id < hole.page ||
+            (range.page->id == hole.page && range.offset <= hole.offset))
+          continue;
+      }
       if (record.last_use > completed || range.submitted > completed ||
           std::ranges::find(uploading, static_cast<const void *>(&record)) != uploading.end()) {
         busy = true;
@@ -545,7 +571,7 @@ public:
           [](Size) -> std::shared_ptr<void> {
             throw std::logic_error("compaction cannot grow residency");
           },
-          &old);
+          &old, 0, old.category, Site::current(), packing ? packing->at(old.page->id) : 0);
       if (target) {
         selected = key;
         return record;
@@ -630,6 +656,7 @@ private:
 class ManagedDevice : public Device {
 protected:
   GpuPages pages_;
+  const GpuPages::Packing *packing_{};
   std::uint64_t estimated_us_{};
   const std::span<const TextureHandle> *allowed_idle_{};
   const std::span<const BufferHandle> *allowed_buffers_{};
@@ -679,11 +706,11 @@ protected:
       bool busy = false;
       std::uint64_t selected{};
       auto *texture = pages_.Plan(textures, completed, destination_, busy, selected, allowed_idle_,
-                                  upload_records_);
-      auto *buffer =
-          (texture || (allowed_buffers_ && allowed_buffers_->empty()))
-              ? nullptr
-              : pages_.Plan(buffers, completed, destination_, busy, selected, allowed_buffers_);
+                                  upload_records_, packing_);
+      auto *buffer = (texture || (allowed_buffers_ && allowed_buffers_->empty()))
+                         ? nullptr
+                         : pages_.Plan(buffers, completed, destination_, busy, selected,
+                                       allowed_buffers_, {}, packing_);
       if (!texture && !buffer) {
         if (!allowed_idle_)
           pages_.Trim();
@@ -863,10 +890,25 @@ public:
     };
     // Completion and retirement must progress even when the caller has no time for new work.
     const bool pending = moving_ || HasRetirements();
+    GpuPages::Packing packing;
     if (!pending) {
       if (pages_.Automatic())
         RefreshGpuMemoryBudget();
-      const auto usage = pages_.Usage();
+      const auto skip = [&] {
+        estimated_us_ /= 2;
+        pages_.RecordMaintenance(elapsed(), true);
+        return GpuMemoryStep::Idle;
+      };
+      if ((allowed_idle_ && allowed_idle_->empty() && allowed_buffers_->empty()) ||
+          elapsed() >= policy.microseconds)
+        return skip();
+      GpuMemoryStatistics usage;
+      try {
+        usage = pages_.Usage(policy.fragmentation_percent ? &packing : nullptr,
+                             policy.fragmentation_percent);
+      } catch (const std::bad_alloc &) {
+        return skip();
+      }
       const auto available = usage.reserved_bytes - usage.live_bytes;
       const auto fragmented =
           available && usage.fragmented_bytes &&
@@ -874,15 +916,18 @@ public:
               static_cast<long double>(available) * policy.fragmentation_percent;
       const bool pressure = usage.over_budget_bytes || usage.heap_over_budget_bytes ||
                             usage.adapter_reserved_bytes > usage.adapter_budget_bytes;
+      if (pressure || fragmented)
+        packing.clear();
       const auto spent = elapsed();
-      if ((allowed_idle_ && allowed_idle_->empty() && allowed_buffers_->empty()) ||
-          (!pressure && !fragmented && policy.fragmentation_percent != 0) ||
-          spent >= policy.microseconds || estimated_us_ > policy.microseconds - spent) {
-        estimated_us_ /= 2;
-        pages_.RecordMaintenance(elapsed(), true);
-        return GpuMemoryStep::Idle;
-      }
+      if ((!pressure && !fragmented && packing.empty() && policy.fragmentation_percent != 0) ||
+          spent >= policy.microseconds || estimated_us_ > policy.microseconds - spent)
+        return skip();
     }
+    struct Reset {
+      ManagedDevice &device;
+      ~Reset() { device.packing_ = nullptr; }
+    } reset{*this};
+    packing_ = packing.empty() ? nullptr : &packing;
     const auto result = Progress(false);
     const auto cost = elapsed();
     if (!pending)

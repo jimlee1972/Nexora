@@ -2,7 +2,7 @@
 
 Vulkan [queue timing](../../Engine/Presentation/README.md#queue-and-compute-intervals) supports mixed widths and independent wrap tracking for graphics/compute and graphics/copy. Rolling copy coverage retains gaps and trims measured Metal dependencies. Both comparisons also report per-lane and parallel coverage over the full GPU interval. Tests cover wrap, late completion and clock discontinuity. Native execution remains pending.
 
-Shared GPU budgets retain a recent usage sample for up to two seconds on capacity fallback. Metal uses registry IDs when available. Player quality and reporting honor exhausted zero limits. Native multi-device acceptance remains pending.
+Shared GPU budgets retain a recent usage sample for up to two seconds on capacity fallback. Metal uses registry IDs when available. Player quality and reporting honor exhausted zero limits. Sampled textures can still fill reserved gaps while page growth is blocked. Native multi-device acceptance remains pending.
 
 The manual [streaming memory soak](../../Engine/Presentation/README.md#streaming-memory-soak) combines two windows, texture compaction, tile updates, queued device replacement, readback and surviving allocation measurements. Static checks only. Native runs remain pending.
 

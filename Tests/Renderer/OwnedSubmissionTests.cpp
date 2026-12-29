@@ -569,7 +569,7 @@ class MoveDevice final : public detail::ManagedDevice {
   };
   std::map<std::uint64_t, Record> buffers, textures;
   static constexpr std::uint64_t key = (7ULL << 32) | 3;
-  detail::BudgetSample SampleBudget() override { return {GpuBudgetSource::DxgiBudget, 131072, 0}; }
+  detail::BudgetSample SampleBudget() override { return {GpuBudgetSource::DxgiBudget, 262144, 0}; }
   GpuMemoryStep Advance(bool wait) override {
     return Step(
         buffers, textures, completed,
@@ -605,26 +605,44 @@ public:
     root.slice->Use(key + 1, 5, 2);
     root.slice->Use(key, 5, 1);
   }
-  void VerifyGroup() {
+  void VerifyGroup(unsigned offset = 0) {
     const auto &root = textures.at(key), &active = textures.at(key + 1);
-    Require(root.slice == active.slice && active.slice->offset == 0 &&
+    Require(root.slice == active.slice && active.slice->offset == offset &&
                 active.logical_state == ResourceState::RenderTarget &&
                 root.logical_state == ResourceState::Undefined && active.revision == 1 &&
                 root.revision == 1,
             "group publication was not atomic");
   }
-  explicit MoveDevice(bool texture, bool automatic = false) {
+  enum class Layout { Single, Split, SeparateHeap, SeparateClass, Misaligned, Empty, Alternate };
+  explicit MoveDevice(bool texture, bool automatic = false, Layout layout = Layout::Single) {
     DeviceCreationOptions options;
-    options.gpu_memory_budget_bytes = options.gpu_buffer_page_bytes = 65536;
+    options.gpu_buffer_page_bytes = 65536;
+    options.gpu_memory_budget_bytes = layout == Layout::Single      ? 65536
+                                      : layout == Layout::Alternate ? 196608
+                                                                    : 131072;
     options.auto_gpu_memory_budget = automatic;
     options.enable_gpu_memory_reuse = true;
     ConfigureMemory(options);
-    auto allocate = [&] {
-      return pages_.Allocate(32768, 256, texture ? 2 : 1,
-                             [](auto) { return std::make_shared<int>(0); });
+    auto &records = texture ? textures : buffers;
+    const auto allocate = [&](bool newer) {
+      const auto kind = newer && layout == Layout::SeparateClass ? 3 : texture ? 2 : 1;
+      return pages_.Allocate(
+          32768,
+          newer && (layout == Layout::Misaligned || layout == Layout::Alternate) ? 65536 : 256,
+          kind, [](auto) { return std::make_shared<int>(0); }, nullptr,
+          newer && layout == Layout::SeparateHeap ? 1 : 0);
     };
-    auto hole = allocate();
-    (texture ? textures : buffers)[key].slice = allocate();
+    if (layout != Layout::Single)
+      records[key + 3].slice = allocate(false);
+    auto hole = allocate(false);
+    detail::GpuPages::Lease second;
+    if (layout == Layout::Alternate) {
+      second = allocate(false);
+      records[key + 4].slice = allocate(false);
+    }
+    records[key].slice = allocate(true);
+    if (layout == Layout::Empty)
+      records.erase(key + 3);
   }
   Backend GetBackend() const noexcept override { return Backend::Null; }
   TextureHandle CreateTexture(const TextureDescriptor &) override { return {}; }
@@ -1028,7 +1046,74 @@ void ResidencyPolicy() {
   Require(history.Recent().released == 64 && !history.Recent().suspect_sites,
           "freed site still flagged");
 }
+void PageConsolidation() {
+  using Layout = MoveDevice::Layout;
+  for (const auto layout :
+       {Layout::SeparateHeap, Layout::SeparateClass, Layout::Misaligned, Layout::Empty}) {
+    MoveDevice incompatible(true, false, layout);
+    Require(incompatible.MaintainGpuMemory({1000000, 20}) == GpuMemoryStep::Idle &&
+                !incompatible.starts && !incompatible.GpuMemoryUsage().pending_move_bytes,
+            "incompatible, misaligned or empty destination selected");
+  }
+  MoveDevice alternate(true, true, Layout::Alternate);
+  alternate.complete = true;
+  const std::array newest{TextureHandle{3, 7}};
+  Require(alternate.MaintainIdleResources(newest, {}, {1000000, 20}) == GpuMemoryStep::Moved &&
+              alternate.GpuMemoryUsage().page_count == 2 &&
+              alternate.GpuMemoryUsage().reclaimed_bytes == 65536,
+          "misaligned first gap hid an aligned destination");
+  for (bool texture : {true, false}) {
+    MoveDevice split(texture, true, Layout::Split);
+    const auto before = split.ProfileGpuMemory();
+    const auto usage = split.GpuMemoryUsage();
+    Require(usage.page_count == 2 && !usage.fragmented_bytes && usage.live_bytes == 65536 &&
+                usage.reserved_bytes == 131072 && !usage.over_budget_bytes,
+            "split pages fixture is already fragmented or under pressure");
+    Require(split.MaintainGpuMemory({0, 20}) == GpuMemoryStep::Idle &&
+                split.MaintainGpuMemory({1000000, 51}) == GpuMemoryStep::Idle && !split.starts,
+            "cross-page scheduling ignored time or occupancy");
+    const std::array idleTextures{TextureHandle{3, 7}};
+    const std::array idleBuffers{BufferHandle{3, 7}};
+    const auto maintain = [&] {
+      return texture ? split.MaintainIdleResources(idleTextures, {}, {1000000, 50})
+                     : split.MaintainIdleResources({}, idleBuffers, {1000000, 50});
+    };
+    split.fail_start = true;
+    Reject([&] { (void)maintain(); });
+    Require(!split.GpuMemoryUsage().pending_move_bytes &&
+                split.GpuMemoryUsage().live_bytes == usage.live_bytes,
+            "failed cross-page relocation leaked placement");
+    split.fail_start = false;
+    Require(maintain() == GpuMemoryStep::Pending &&
+                split.GpuMemoryUsage().reserved_bytes == usage.reserved_bytes &&
+                split.GpuMemoryUsage().pending_move_bytes == 32768 &&
+                !split.ProfileGpuMemory(before.checkpoint).outstanding_count,
+            "cross-page move grew the heap or allocated a second logical resource");
+    split.complete = true;
+    Require(split.MaintainIdleResources({}, {}, {0, 20}) == GpuMemoryStep::Moved,
+            "cross-page retirement did not progress");
+    const auto after = split.GpuMemoryUsage();
+    Require(after.page_count == 1 && after.reserved_bytes == usage.live_bytes &&
+                after.reclaimed_bytes == 65536 && after.relocations == 1 &&
+                !split.ProfileGpuMemory(before.checkpoint).outstanding_count &&
+                maintain() == GpuMemoryStep::Idle,
+            "consolidation failed to release the second page or converge");
+  }
+  MoveDevice group(true, false, Layout::Split);
+  group.Group();
+  Require(group.MaintainGpuMemory({1000000, 20}) == GpuMemoryStep::Busy,
+          "cross-page planner ignored an alias reader");
+  group.completed = 5;
+  group.complete = true;
+  Require(group.MaintainGpuMemory({1000000, 20}) == GpuMemoryStep::Moved &&
+              group.GpuMemoryUsage().page_count == 1 &&
+              group.GpuMemoryUsage().alias_group_moves == 1,
+          "alias page was not consolidated as a group");
+  group.VerifyGroup(32768);
+}
+
 void RetirementModel() {
+  PageConsolidation();
   SparseGrowth();
   ResidencyPolicy();
   MoveDevice scheduled(true);

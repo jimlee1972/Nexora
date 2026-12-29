@@ -329,11 +329,29 @@ void CheckTexturePages() {
   usage.adapterBudgetBytes = 256 * 1024;
   Require(!place(1) && !created, "optional heap consumed adapter headroom");
   usage.adapterBudgetBytes = 0;
+  usage.adapterBudgetActive = true;
+  Require(!place(1) && !created, "active zero adapter budget attempted a new page");
+  usage.adapterBudgetActive = false;
   auto first = place(1), middle = place(2), last = place(3);
   Require(first && middle && last && first->page == last->page && last->offset == 131072 &&
               created == 1,
           "sampled texture placements overlap or lost sharing");
   middle.reset();
+  usage.adapterBudgetActive = true;
+  {
+    auto reclaimed = place(4);
+    Require(reclaimed && reclaimed->page == first->page && created == 1 && !place(5, 1) &&
+                created == 1,
+            "zero adapter headroom must permit existing gaps only");
+  }
+  usage.adapterBudgetActive = false;
+  usage.budgetBytes = 0;
+  {
+    auto reclaimed = place(4);
+    Require(reclaimed && reclaimed->page == first->page && !place(5, 1) && created == 1,
+            "zero local headroom must permit existing gaps only");
+  }
+  usage.budgetBytes = 4ULL << 20;
   auto stats = profile();
   Require(stats.texturePages.size() == 1 && stats.texturePages.front().freeBytes == 131072 &&
               stats.texturePages.front().largestGap == 65536,

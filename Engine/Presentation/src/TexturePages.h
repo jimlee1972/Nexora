@@ -103,8 +103,10 @@ public:
   template <class Create>
   Slice Allocate(TextureKey key, std::uint32_t type, Size bytes, Size alignment,
                  const SurfaceMemoryUsage &usage, Create create) {
-    if (!usage.budgetBytes || !key.id || !bytes || bytes > MaxImage || !alignment ||
-        alignment > MaxImage || (alignment & (alignment - 1)))
+    // Existing gaps add no physical bytes, even at an exhausted automatic
+    // limit. Room() below still refuses a new page at either zero limit.
+    if (!key.id || !bytes || bytes > MaxImage || !alignment || alignment > MaxImage ||
+        (alignment & (alignment - 1)))
       return {};
     try {
       Prune(pages_);
@@ -114,7 +116,7 @@ public:
             return slice;
       const Size capacity = bytes <= 65536 && alignment <= 65536 ? 256 * 1024 : 1024 * 1024;
       if (pages_.size() >= MaxPages || !Room(usage.reservedBytes, usage.budgetBytes, capacity) ||
-          (usage.adapterBudgetBytes &&
+          ((usage.adapterBudgetActive || usage.adapterBudgetBytes || usage.adapterReservedBytes) &&
            !Room(usage.adapterReservedBytes, usage.adapterBudgetBytes, capacity)))
         return {};
       auto page = std::make_shared<Page>();

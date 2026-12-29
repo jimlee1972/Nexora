@@ -1873,8 +1873,17 @@ Intentional caches also appear in these counts. The tracker keeps only
 the latest live ID and site tables in addition to the fixed sample ring.
 
 Call `MaintainGpuMemory({250, 20})` once per frame to allow one nonblocking step under
-pressure or when fragmented bytes reach 20% of unused capacity. A zero threshold forces
-consideration. The CPU time allowance in microseconds accounts for sampling and the previous
+pressure or when fragmented bytes reach 20% of unused capacity. Two pages
+can each have a single free range and still be candidates for consolidation.
+At the same threshold, a newer page with at least 20% free space can drain
+into a compatible earlier page. An earlier nonempty resident page on the
+same heap and memory class must have one aligned gap large enough for the
+remaining live bytes. Each step rechecks placement and transfers at most one
+allocation or alias group. Time, last-use fences and the caller's idle lists
+still apply. No new page is allocated. The source lease stays live until GPU completion.
+Per-page `fragmented_bytes` keeps its original meaning.
+A zero threshold forces consideration. The CPU time allowance in microseconds
+accounts for sampling and the previous
 step cost. It cannot preempt a driver call. Zero time still polls pending work on direct calls.
 Observe moving handles before reuse and keep pumping through retirement. Inspect
 `maintenance_us`, `maintenance_steps` and `maintenance_skips` with `GpuMemoryUsage()`.
