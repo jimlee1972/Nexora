@@ -281,6 +281,15 @@ void Recovery(Backend backend, DeviceCreationOptions options) {
         }
       if (device.Diagnostics().sparse_mip_uploads > beforeSweep + 8)
         Require(cache.RecycledTiles() > 0, "spare tiles never recycled");
+      // More than eight simultaneous BC3 tiles on 256x256 hardware.
+      const std::array wide{SampledRegion{1, 1, 760, 1020}};
+      bool expanded = false;
+      for (unsigned poll = 0; poll < 300 && !expanded; ++poll) {
+        expanded = cache.StreamRegions(5, 0, wide);
+        device.WaitIdle();
+      }
+      Require(expanded && cache.Texture(5).IsValid(), "expanded sparse window did not converge");
+      cache.Seal(0);
     });
     streaming.Rebuild();
     streaming.Execute([&](Device &device, GpuResidency &cache) {

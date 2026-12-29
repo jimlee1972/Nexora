@@ -2,6 +2,7 @@
 #include "Nexora/RHI/BlockTexture.h"
 #include "Nexora/RHI/DeviceSession.h"
 #include <algorithm>
+#include <set>
 #include <tuple>
 #include <variant>
 
@@ -105,7 +106,7 @@ class GpuResidency final {
     BufferHandle buffer{};
     TextureHandle texture{};
     std::uint64_t ticket{};
-    unsigned base{}, requested{};
+    unsigned base{}, requested{}, reservedPages{}, requestedPages{};
     SampledRegion area{}, requestedArea{};
     SampledUpload::Pages pages{}, nextPages{};
     std::vector<SampledRegion> additions;
@@ -154,6 +155,7 @@ class GpuResidency final {
           continue;
         }
         slot.pages = slot.nextPages;
+        slot.reservedPages = slot.requestedPages;
         slot.additions.clear();
         slot.previous = slot.texture;
         slot.previousFence = slot.fence;
@@ -315,8 +317,10 @@ private:
       area.Validate(width, height);
     if (slot.ticket || slot.previous.IsValid())
       return false;
+    if (std::ranges::any_of(areas, [](auto area) { return area.Full(); }))
+      return Prefetch(id, base);
     if (!slot.Loaded() || slot.base != base)
-      return Request(id, base, areas.front(), true);
+      return Request(id, base, areas.front(), 8);
     if (device_.IsTextureMoving(slot.texture))
       return false;
     if (slot.area.Full())
@@ -332,6 +336,41 @@ private:
                            (std::min)(height, (a.y + a.height + h) / h * h) - y};
     };
     auto first = coverage(slot.area);
+    auto expand = [&] {
+      // Size a replacement once for the complete window. Limit sparse metadata
+      // even if the request covers millions of texels.
+      unsigned left = first.x, top = first.y, right = left + first.width,
+               bottom = top + first.height;
+      auto include = [&](SampledRegion b) {
+        left = (std::min)(left, b.x);
+        top = (std::min)(top, b.y);
+        right = (std::max)(right, b.x + b.width);
+        bottom = (std::max)(bottom, b.y + b.height);
+      };
+      if (!recycle || slot.pinned)
+        for (auto old : slot.additions)
+          include(old);
+      std::set<std::pair<unsigned, unsigned>> needed;
+      for (auto region : areas) {
+        const auto box = coverage(region);
+        include(box);
+        if (!recycle || slot.pinned)
+          continue;
+        for (unsigned y = box.y; y < box.y + box.height && needed.size() <= 256; y += h)
+          for (unsigned x = box.x; x < box.x + box.width && needed.size() <= 256; x += w)
+            if (x < first.x || x >= first.x + first.width || y < first.y ||
+                y >= first.y + first.height)
+              needed.emplace(x, y);
+      }
+      if (needed.size() > capacity && needed.size() <= 256 && capacity == slot.reservedPages) {
+        const auto pages =
+            (std::max)(static_cast<unsigned>(needed.size()), (std::min)(256u, capacity * 2));
+        return Request(id, base, slot.area, pages);
+      }
+      if (left == 0 && top == 0 && right == width && bottom == height)
+        return Prefetch(id, base);
+      return Request(id, base, {left, top, right - left, bottom - top}, 8);
+    };
     for (auto a : areas) {
       auto box = coverage(a);
       for (unsigned y = box.y; y < box.y + box.height; y += h)
@@ -345,7 +384,7 @@ private:
           auto index = slot.additions.size();
           if (index >= capacity) {
             if (!recycle || slot.pinned)
-              return Prefetch(id, base);
+              return expand();
             // Inspect the full request before choosing a victim, including later rectangles.
             auto victim = std::ranges::find_if(slot.additions, [&](SampledRegion old) {
               return std::ranges::none_of(areas, [&](SampledRegion region) {
@@ -355,7 +394,7 @@ private:
               });
             });
             if (victim == slot.additions.end())
-              return Prefetch(id, base);
+              return expand();
             index = static_cast<std::size_t>(victim - slot.additions.begin());
           }
           device_.CollectCompletedSubmissions();
@@ -385,11 +424,12 @@ private:
 
 public:
   [[nodiscard]] bool Prefetch(std::size_t id, unsigned base = 0, SampledRegion area = {}) {
-    return Request(id, base, area, false);
+    return Request(id, base, area, 0);
   }
 
 private:
-  bool Request(std::size_t id, unsigned base, SampledRegion area, bool grow) {
+  bool Request(std::size_t id, unsigned base, SampledRegion area, unsigned spare) {
+    const bool grow = spare != 0;
     Publish();
     auto &slot = slots_.at(id);
     const auto *source = std::get_if<ResourcePlan::Texture>(&plan_->assets.at(id).source);
@@ -408,7 +448,8 @@ private:
     }
     if (slot.Patching())
       return false;
-    if (slot.Loaded() && slot.base == base && slot.area == area)
+    if (slot.Loaded() && slot.base == base && slot.area == area &&
+        (!grow || spare <= slot.pages.capacity))
       return !device_.IsTextureMoving(slot.texture);
     if (slot.ticket || slot.previous.IsValid())
       return false;
@@ -420,7 +461,7 @@ private:
     for (;;) {
       try {
         slot.pendingTile = {};
-        slot.nextPages = {};
+        slot.nextPages = {0, 0, spare};
         slot.ticket =
             chain ? chain->Visit(device_, base, area,
                                  [&](SampledUpload upload) {
@@ -434,6 +475,7 @@ private:
                   : device_.BeginColorUpload(source->descriptor, pixels);
         if (slot.ticket) {
           slot.requested = base;
+          slot.requestedPages = spare;
           // Dense fallback and a packed finest mip already cover every request.
           slot.requestedArea = grow && !slot.nextPages.width ? SampledRegion{} : area;
           *next = &slot;

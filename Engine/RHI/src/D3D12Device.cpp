@@ -922,7 +922,7 @@ public:
           backing.Properties = heap;
           backing.Flags = D3D12_HEAP_FLAG_ALLOW_ONLY_NON_RT_DS_TEXTURES;
           backing.SizeInBytes = UINT64(total - offset - skipped) * 65536;
-          const auto spare = chain.reserve ? (std::min)(8u, skipped) : 0u;
+          const auto spare = chain.reserve ? (std::min)(chain.reserve->capacity, skipped) : 0u;
           backing.SizeInBytes += UINT64(spare) * 65536;
           auto charge = pages_.Charge(backing.SizeInBytes);
           if (SUCCEEDED(device_->CreateHeap(&backing, IID_PPV_ARGS(&rec.tiles)))) {

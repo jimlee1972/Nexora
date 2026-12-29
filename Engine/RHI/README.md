@@ -1699,7 +1699,8 @@ allocation charges up to eight extra pages. Each poll can submit one missing
 tile after the last use completes. The existing native texture and coarser mips
 stay in place. Acquisition is blocked during transfer. Overlapping requests
 reuse mapped tiles. A packed level or dense fallback already covers the level.
-Exhausting spare pages requests full coverage through normal replacement. A
+At exhaustion, additive requests first try a replacement covering the bounding
+rectangle of all prior and requested tiles. A
 budget refusal can defer that replacement. Changing base or evicting the asset
 discards the accumulated region set. The caller supplies regions explicitly.
 
@@ -1709,8 +1710,12 @@ texture can reuse one previously added tile outside every requested rectangle
 including filtering borders. The first rectangle and coarser levels remain
 mapped. `RecycledTiles()` counts completed page reuses for this cache.
 Never sample old windows after requesting a new one. Poll until true
-before recording. If every page is still needed, the normal full-coverage
-fallback applies. Do not mix this with additive requests that depend on prior
+before recording. When every spare page is needed, a moving window can request
+a new sparse generation with space for up to 256 extra tiles. The allocator
+counts distinct tiles and charges the actual backend allocation. Pinning,
+larger requests or a backend limit can select the bounding rectangle instead.
+The handle can change during expansion. Full coverage remains the fallback
+when the rectangle spans the mip or sparse allocation is unavailable. Do not mix this with additive requests that depend on prior
 windows. Vulkan requires device recreation if submission fails after a patch
 binding was accepted.
 

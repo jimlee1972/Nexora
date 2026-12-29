@@ -652,7 +652,8 @@ TextureHandle MetalDevice::CreateSampled(const SampledUpload &chain) {
               const auto size = [device_ heapTextureSizeAndAlignWithDescriptor:full].size;
               const unsigned spare =
                   chain.reserve && chain.base < tail
-                      ? static_cast<unsigned>((std::min)(decltype(bytes)(8), (size - bytes) / page))
+                      ? static_cast<unsigned>((std::min)(decltype(bytes)(chain.reserve->capacity),
+                                                         (size - bytes) / page))
                       : 0;
               bytes += spare * page;
               heap.size = bytes;

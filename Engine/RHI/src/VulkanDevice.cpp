@@ -1630,8 +1630,8 @@ TextureHandle VulkanDevice::AllocateTexture(const TextureDescriptor &descriptor,
         if (valid && color && offset && offset < memory.size) {
           record.base = chain->base;
           if (chain->reserve && !map->levels.empty()) {
-            const auto spare = static_cast<unsigned>(
-                (std::min)(VkDeviceSize(8), (memory.size - offset) / memory.alignment));
+            const auto spare = static_cast<unsigned>((std::min)(
+                VkDeviceSize(chain->reserve->capacity), (memory.size - offset) / memory.alignment));
             map->spareOffset = offset;
             map->pageBytes = memory.alignment;
             offset += spare * memory.alignment;
