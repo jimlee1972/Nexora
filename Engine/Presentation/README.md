@@ -19,7 +19,7 @@ GPU work before dropping transient targets, reusable uploads and retained mesh g
 This recovery pass can stall the render thread. Named texture caches remain owner-managed.
 `recoveryPasses` and `recoveredBytes` report local passes and returned reservations.
 If pressure persists, acquire can still suspend. Resizing or releasing cold assets can
-make room. Device loss is terminal.
+make room. Device loss ends that native device's lifetime.
 
 For direct Player draws, `RestartBudgetFrame()` completes the current image and acquires
 again without pumping window events. The overload taking Sprite texture IDs releases
@@ -41,7 +41,8 @@ backends can run `NexoraGpuMemorySoak 3600` (duration in seconds, 1 through 8640
 This opt-in target repeatedly opens and closes a second surface, uploads and releases
 textures on both and forces a 16 MiB Atlas refusal under 12 MiB caps. It retries with
 the same ID at 4 MiB through the Player streaming policy and checks reservation balances.
-It is outside default CTest. Vulkan swapchain tests separately inject device loss during
+It also recreates a healthy secondary device, checks for a fresh UI domain and records
+a new frame. It is outside default CTest. Vulkan swapchain tests separately inject device loss during
 acquire. Real driver loss and long native runs remain pending.
 
 Read `Diagnostics().gpuMemory` on the render thread. The byte counts include the following.
@@ -70,6 +71,36 @@ when diagnosing pressure. Public C++ descriptor and diagnostics changes require 
 
 Static checks only. Native acceptance remains pending for pressure, failed growth, resize
 recovery, mixed scene/UI uploads, retained resource release and driver counter calibration.
+
+## Streamed PBR scene textures
+
+Opt in with `RenderSurfaceDescriptor::streamSceneTextures` on a dedicated, single
+scene packet per image surface. Supply all immutable source generations with each
+`DrawScene` (up to 16 unique, tightly packed RGBA8 uploads, dimensions 1 through 1024).
+Keep IDs stable for the same pixels and semantic. Assign fresh IDs to changed assets.
+The stream owns only residency metadata. Native caches retain accepted generations.
+An inactive ID ages out after 30 frames or one missed frame in reduced mode. If more
+than 32 remain, older packets retire to leave space for a complete replacement.
+Explicit release also invalidates the stream. Linear environment maps stay caller-managed.
+
+At 90% local or shared pressure or a new refusal, eligible textures start at mip one.
+The existing filters preserve linear-light color, supported cutout coverage, normal
+direction and linear ORM values. Unlit and ambiguous maps stay at source resolution.
+A refused full-detail draw attempts one lower-detail retry after presentation and cache
+retirement. The first image can be incomplete. Resolution transitions drain the native
+cache entries before changing dimensions. After 120 cool acquisition cycles at or below
+75%, full detail reloads from the CPU sources. CPU filtering and retirement can stall.
+Native quality and pressure acceptance remain pending.
+
+## Device replacement
+
+On the owning thread after `DeviceLost`, `RenderSurface::RecreateDevice(acquire)`
+tears down the backend and creates a new one on the same window with the saved surface
+options and current extent. It rotates `UiResourceDomain()`, invalidates all native
+generations, clears streaming metadata and optionally acquires without pumping events.
+CPU owners must republish every required asset. A failed replacement can leave the
+surface unusable. Check the return status. Resource handles on independent RHI devices
+are outside this recovery path.
 
 ## Scene images in one UI submission
 

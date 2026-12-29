@@ -25,6 +25,8 @@ struct RenderSurfaceDescriptor final {
   bool srgbUiOutput = false;
   bool initiallyVisible = true;
   SurfaceMemoryOptions gpuMemory{};
+  // Single packet per frame. Supply all immutable RGBA sources on every DrawScene.
+  bool streamSceneTextures{};
 };
 
 struct SurfaceInputSnapshot final {
@@ -55,6 +57,8 @@ public:
   RenderSurface &operator=(const RenderSurface &) = delete;
 
   [[nodiscard]] SurfaceStatus BeginFrame();
+  // Owner thread after DeviceLost. Discard all previous native IDs, including UI caches.
+  [[nodiscard]] SurfaceStatus RecreateDevice(bool acquire);
   // Direct Player draws only. Complete the acquired image and retry with the same input batch.
   [[nodiscard]] SurfaceStatus RestartBudgetFrame();
   // Retire immutable world textures after presentation and before the next acquire.

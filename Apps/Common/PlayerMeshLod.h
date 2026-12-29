@@ -1,4 +1,5 @@
 #pragma once
+#include "Nexora/Core/Memory.h"
 #include "Nexora/Presentation/Surface.h"
 #include <unordered_map>
 
@@ -18,7 +19,7 @@ class PlayerMeshLod final {
     vertices_.clear();
     indices_.clear();
     ranges_.clear();
-    std::vector<int> remap(draw.vertices.size(), -1);
+    std::pmr::vector<int> remap(draw.vertices.size(), -1, core::ThreadScratch());
     for (const auto &batch : draw.batches) {
       const auto key = std::pair{batch.firstIndex, batch.indexCount};
       if (ranges_.contains(key))
@@ -42,7 +43,7 @@ class PlayerMeshLod final {
             lower[axis] = (std::min)(lower[axis], v.position[axis]);
             upper[axis] = (std::max)(upper[axis], v.position[axis]);
           }
-        std::unordered_map<unsigned, unsigned> cells;
+        std::pmr::unordered_map<unsigned, unsigned> cells{core::ThreadScratch()};
         for (std::size_t i = 0; i < src.size(); ++i) {
           const auto &v = src[i];
           unsigned cell = 0;

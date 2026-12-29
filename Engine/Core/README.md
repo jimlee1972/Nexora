@@ -83,6 +83,21 @@ No UI callbacks, Runtime/Editor references or higher-module dependencies are sto
 
 ## Memory and errors
 
+Capture `TrackingAllocator::Snapshot().checkpoint` before loading a workload and pass
+it to `Snapshot(checkpoint)` on that allocator after unloading. The snapshot owns the
+remaining newer allocation IDs, sizes, tags, source basenames and lines. Totals always
+cover the complete allocator. Capture locks the allocator and allocates its own storage.
+Failed bookkeeping releases the native block. The caller still owns successful blocks.
+`FrameArena` aligns the actual returned address, so padding consumes capacity.
+
+`ThreadScratch()` returns a thread-local PMR resource for temporary containers, including
+Player mesh LOD remapping. Construct and destroy them on the same thread before thread
+exit or module unload. The unsynchronized pool requests up to 32 blocks per chunk and
+a 4096-byte pooling threshold. `ThreadScratchStatistics()` counts logical requests and
+live/peak bytes on this thread. `TrimThreadScratch()` releases backing only after the
+last allocation returns. A burst above 4 MiB requests this trim automatically at the
+next idle point. Cached storage and the tracking allocator have separate accounting.
+
 The tracking allocator's aligned-allocate/deallocate calls are the replaceable backend seam: by default they go through `::operator new`/`::operator delete`, and with `-DNEXORA_ENABLE_MIMALLOC=ON` they go through `mi_malloc_aligned`/`mi_free` instead (mimalloc is fetched via CMake `FetchContent`, off by default, built as a static library and never exposed in a public Core header). Either way, live/peak bytes and per-tag totals are tracked the same; allocator objects and exceptions never cross a C ABI. Frame arena exhaustion reports `std::bad_alloc`. Invalid lifecycle, paths, time values, and job descriptors fail explicitly.
 
 ## Platform

@@ -32,6 +32,14 @@ old IDs before reloading from immutable package pixels. The native report includ
 including cleanup of unconfirmed generations between frames. These are logical cache
 counters. Consult surface diagnostics for native reservation totals.
 
+On device loss during normal acquisition, drawing or presentation, the Player allows
+two [device replacement](../../Engine/Presentation/README.md#device-replacement) attempts
+per session. It keeps the window and gameplay state, clears device-local cache records
+and profiling history, and starts at reduced detail. Draw recovery reuses the CPU
+packet once without repeating gameplay. A lost present drops the image. Failure to
+replace the device or redraw remains an error. The report records
+`gpu_device_rebuild_attempts`. Native fault recovery acceptance is pending.
+
 Native Player JSON includes `gpu_feedback_bytes` and `gpu_memory_history` with the
 latest 60 samples, oldest first. The first successful recorded packet and every 120th
 packet thereafter sample the surface before presentation. Each row lists reserved bytes,
@@ -56,9 +64,8 @@ resources through retirement/drain. Geometry residency is requested only when su
 copied counters are reported independently from CPU asset ownership. Resource preparation or
 camera admission failure before native submission leaves the previous scene active and rendering;
 the module can inspect Failed and retry. Native Unsupported/InvalidDescriptor admission rejection
-also attempts the retained view in the same frame; it continues only if that draw succeeds. Actual
-backend/device failure terminates with a diagnostic,
-retaining the old World until teardown rather than claiming recovery from a lost device.
+also attempts the retained view in the same frame; it continues only if that draw succeeds. Unrecoverable
+backend failure terminates with a diagnostic and retains the old World until teardown.
 
 The primary scene owns the lowest-ID authored camera/light. Additive scenes retain that primary.
 A camera-less game scene uses a separate host default camera at (0,0,5), facing -Z with default
@@ -181,7 +188,7 @@ does not invent authored light colors or evaluate all production lighting types.
 StaticView preserves full legacy shader IDs and explicitly uses the resolved scalar override or
 neutral material; absent-plugin opaque components remain inactive and are counted. Without an explicit module option it runs no plugin
 or gameplay code. It writes no package/source data. Native window acquire/draw/present and teardown
-use RenderSurface. Surface/resize recovery remains adapter-owned; device loss is a visible failure.
+use RenderSurface. Surface/resize recovery remains adapter-owned; device replacement follows the bounded policy above.
 The GPU surface drains before its window/resources are released, including failed draws.
 
 Success prints RENDERED_STATIC_VIEW JSON only after actual drawn presentation and successful drain.

@@ -72,6 +72,12 @@ void Run(unsigned seconds) {
           Require(profile.usage.recoveryPasses != 0, "missing pressure recovery");
       }
     }
+    // Exercise the replacement path on a healthy window independently of driver fault injection.
+    const auto domain = secondary->UiResourceDomain();
+    Ready(secondary->RecreateDevice(true));
+    Require(domain != secondary->UiResourceDomain(), "stale device cache namespace");
+    Ready(secondary->DrawSprites({}));
+    Ready(secondary->EndFrame());
     Ready(secondary->DrainAndDestroy());
     secondary.reset();
     const auto local = primary->Diagnostics().gpuMemory;

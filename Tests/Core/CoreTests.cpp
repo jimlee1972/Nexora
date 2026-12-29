@@ -237,7 +237,29 @@ int RunTests() {
   constexpr MemoryTag kTag = 7;
   auto *memory = allocator.Allocate(64, alignof(std::max_align_t), kTag);
   Require(allocator.BytesForTag(kTag) == 64, "tag accounting must record allocations");
+  auto snapshot = allocator.Snapshot();
+  Require(snapshot.outstanding.size() == 1 &&
+              snapshot.outstanding.front().file == "CoreTests.cpp" &&
+              snapshot.outstanding.front().tag == kTag &&
+              allocator.Snapshot(snapshot.checkpoint).outstanding.empty(),
+          "live allocation checkpoint");
   allocator.Deallocate(memory);
+  Require(allocator.Snapshot().outstanding.empty(), "released allocation retained");
+  {
+    std::pmr::vector<int> scratch(ThreadScratch());
+    scratch.resize(64);
+    Require(!TrimThreadScratch() && ThreadScratchStatistics().live_bytes >= 64 * sizeof(int),
+            "live scratch pool trim");
+    bool separate{};
+    std::thread worker([&] { separate = ThreadScratchStatistics().live_bytes == 0; });
+    worker.join();
+    Require(separate, "shared worker pool");
+  }
+  Require(TrimThreadScratch() && !ThreadScratchStatistics().live_bytes, "thread pool release");
+  FrameArena aligned{1024};
+  (void)aligned.Allocate(1, 1);
+  Require(reinterpret_cast<std::uintptr_t>(aligned.Allocate(32, 256)) % 256 == 0,
+          "overaligned arena allocation");
   Require(allocator.Statistics().live_bytes == 0, "allocation must be released");
 
   FrameArena arena{128};

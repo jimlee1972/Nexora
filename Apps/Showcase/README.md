@@ -1,5 +1,11 @@
 # Nexora Zig Showcase
 
+The windowed Showcase enables automatic GPU budgeting and
+[streamed PBR scene textures](../../Engine/Presentation/README.md#streamed-pbr-scene-textures).
+A lost presentation device drops the interrupted frame. Up to two successful device
+replacements preserve the room session and restart frame profiling. The report records
+`device_rebuilds`. Native pressure and replacement acceptance are pending.
+
 ✅ Standard/High floating HDR environment intensity decreases from 2.4 to 1.8 to deepen the courtyard stone shadows while retaining the authored direct light. Basic still omits IBL. Original sky source/atlas, floating diffuse/specular/BRDF payloads, resource headers, HDR sun, key/point lights, crystal/mote radiance, bloom, geometry and shared animation clock remain intact. Fixed native shots retain before/after comparisons, with an open-sky region pixel-exact. Standard remains 62,557 vertices, 142,488 indices, 395 batches, 48 materials and 4,041 source foliage quads. Full Linux configure/build and 111/111 tests pass (141.78 s, core/sync validation). Frozen Shipping native acceptance, exact wind/reflection/occlusion restoration and a real 100-second animated tour pass (101.32 s wall time). Freeze `1dd920094dc339ddc90ce5955543447355d056ef`; evidence: `Apps/Showcase/evidence/VIS-IBL-Fill-Balance-Linux-2026-10-08/`. Reference parity and physical target acceptance remain open (VIS 5/7).
 
 ✅ Mote integration preserves accepted main `e05af4b9a102`, including Animation inertial pose blending and the Editor distinct-DPI evidence contract. The mote geometry source and all three fixed native art images retain the preceding mote version exactly. Full Linux configure/build and 111/111 tests pass (145.47 s, core/sync validation), together with the general Monolithic Shipping build, frozen Showcase Shipping native acceptance, exact wind/reflection/occlusion restoration and a real 100-second animated tour (101.29 s wall time). Final freeze `d01541bed0d4b4ec3c06135b121ab44bb627b8d9`; integrated evidence: `Apps/Showcase/evidence/VIS-Crystal-Mote-Scale-Linux-2026-10-08/integration/`. Earlier mote and sky production evidence remain independently retained. Reference parity and physical target acceptance remain open (VIS 5/7).

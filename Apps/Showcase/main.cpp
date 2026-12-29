@@ -121,6 +121,7 @@ struct ShowcaseRun final {
   runtime::Id selected_entity{};
   runtime::Transform camera_transform{};
   std::string presentation_recovery{"render"};
+  unsigned device_rebuilds{};
   bool dynamic_gameplay{};
   std::uint32_t start_count{};
   std::uint32_t fixed_update_count{};
@@ -673,6 +674,8 @@ bool RunShowcase(const CommandLine &command, core::Engine &engine, ShowcaseRun &
         command.vsync == "off" ? Nexora::Presentation::PresentMode::Immediate
                                : Nexora::Presentation::PresentMode::VSync};
     surfaceDescriptor.enableGpuTiming = command.gpu_timing;
+    surfaceDescriptor.gpuMemory.automatic = true;
+    surfaceDescriptor.streamSceneTextures = true;
     auto created = Nexora::Presentation::CreateRenderSurface(surfaceDescriptor);
     if (created) {
       nativeSurface = std::move(created.surface);
@@ -727,6 +730,14 @@ bool RunShowcase(const CommandLine &command, core::Engine &engine, ShowcaseRun &
   if (command.activate_device)
     rooms.SetDeviceActive(true);
   showcase::FrameProfiler profiler(command.gpu_timing);
+  const auto rebuild = [&] {
+    if (result.device_rebuilds >= 2 ||
+        nativeSurface->RecreateDevice(false) != Nexora::Presentation::SurfaceStatus::Ready)
+      return false;
+    ++result.device_rebuilds;
+    profiler = showcase::FrameProfiler(command.gpu_timing);
+    return true;
+  };
   auto previousTime = std::chrono::steady_clock::now();
   for (std::size_t frame = 0; frame < frameLimit; ++frame) {
     if (nativeSurface) {
@@ -734,6 +745,8 @@ bool RunShowcase(const CommandLine &command, core::Engine &engine, ShowcaseRun &
       const auto status = nativeSurface->BeginFrame();
       if (nativeSurface->CloseRequested())
         break;
+      if (status == Nexora::Presentation::SurfaceStatus::DeviceLost && rebuild())
+        continue;
       if (status == Nexora::Presentation::SurfaceStatus::ZeroExtent ||
           status == Nexora::Presentation::SurfaceStatus::Occluded)
         continue;
@@ -790,7 +803,9 @@ bool RunShowcase(const CommandLine &command, core::Engine &engine, ShowcaseRun &
       const auto presentation = graph.ImportExternalTexture(
           {frameInfo.width, frameInfo.height, rhi::TextureFormat::Rgba8Unorm,
            rhi::ResourceState::RenderTarget, "AcquiredPresentationColor"});
-      const auto requireReady = [](Nexora::Presentation::SurfaceStatus status, const char *pass) {
+      bool lost = false;
+      const auto requireReady = [&](Nexora::Presentation::SurfaceStatus status, const char *pass) {
+        lost = status == Nexora::Presentation::SurfaceStatus::DeviceLost;
         if (status != Nexora::Presentation::SurfaceStatus::Ready)
           throw std::runtime_error(std::string("native graph ") + pass + " failed: " +
                                    std::string(Nexora::Presentation::ToString(status)));
@@ -848,6 +863,8 @@ bool RunShowcase(const CommandLine &command, core::Engine &engine, ShowcaseRun &
             profiler.RecordCompletedGpu(timing.completedSubmission, timing.milliseconds);
         }
       } catch (const std::exception &failure) {
+        if (lost && rebuild())
+          continue;
         error = failure.what();
         device->DestroyTexture(output);
         return false;
@@ -1150,6 +1167,7 @@ std::string BuildReport(const CommandLine &command, const ShowcaseRun &run) {
          << "    \"backend\": \"" << run.windowed_backend << "\",\n"
          << "    \"backend_fallback\": " << run.backend_fallback << ",\n"
          << "    \"fallback_reason\": \"" << EscapeJson(run.fallback_reason) << "\",\n"
+         << "    \"device_rebuilds\": " << run.device_rebuilds << ",\n"
          << "    \"recovery_action\": \"" << run.presentation_recovery << "\",\n"
          << "    \"surface_acquires\": " << run.surface.acquiredFrames << ",\n"
          << "    \"surface_presents\": " << run.surface.presentedFrames << ",\n"

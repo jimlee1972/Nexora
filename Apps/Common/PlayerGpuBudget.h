@@ -5,15 +5,43 @@
 namespace nexora::player {
 // Replay only the borrowed render packet, never input, world updates or scene publication.
 class PlayerGpuBudget final {
-  unsigned reducedFrames_{};
+  unsigned reducedFrames_{}, rebuilds_{};
+  using Status = Nexora::Presentation::SurfaceStatus;
+  template <class Surface, class Reset>
+  Status Recover(Surface &surface, bool acquire, Reset reset) {
+    if (rebuilds_ >= 2)
+      return Status::DeviceLost;
+    ++rebuilds_;
+    const auto status = surface.RecreateDevice(acquire);
+    if (status == Status::Ready || status == Status::BudgetExceeded ||
+        status == Status::OutOfDate || status == Status::Occluded || status == Status::ZeroExtent) {
+      history_ = {};
+      packets_ = lastLocalRefusals_ = lastRefusals_ = feedback_ = 0;
+      reducedFrames_ = 120;
+      reset();
+    }
+    return status;
+  }
   rhi::GpuMemoryHistory history_;
   std::uint64_t packets_{}, missed_{}, feedback_{};
   std::uint64_t lastRefusals_{}, lastLocalRefusals_{};
 
 public:
+  template <class Surface, class Reset> Status Begin(Surface &surface, Reset reset) {
+    auto status = surface.BeginFrame();
+    return status == Status::DeviceLost ? Recover(surface, true, reset) : status;
+  }
+  template <class Surface, class Reset> Status Present(Surface &surface, Reset reset) {
+    auto status = surface.EndFrame();
+    if (status != Status::DeviceLost)
+      return status;
+    status = Recover(surface, false, reset);
+    return status == Status::Ready ? Status::OutOfDate : status;
+  }
   const auto &History() const { return history_; }
   std::string ProfileJson() const {
-    auto out = std::string(",\"gpu_feedback_bytes\":") + std::to_string(feedback_) +
+    auto out = std::string(",\"gpu_device_rebuild_attempts\":") + std::to_string(rebuilds_) +
+               ",\"gpu_feedback_bytes\":" + std::to_string(feedback_) +
                ",\"gpu_profile_missed\":" + std::to_string(missed_) + ",\"gpu_memory_history\":[";
     for (auto n = (std::min<std::uint64_t>)(60, history_.Count()); n; --n) {
       auto point = history_.Recent(n - 1);
@@ -46,6 +74,10 @@ public:
   }
   template <class Surface, class Draw, class Restart>
   Nexora::Presentation::SurfaceStatus Record(Surface &surface, Draw draw, Restart restart) {
+    return Record(surface, draw, restart, [] {});
+  }
+  template <class Surface, class Draw, class Restart, class Reset>
+  Status Record(Surface &surface, Draw draw, Restart restart, Reset reset) {
     using Nexora::Presentation::SurfaceStatus;
     if constexpr (requires { surface.Diagnostics().gpuMemory; })
       Observe(surface.Diagnostics().gpuMemory);
@@ -55,6 +87,13 @@ public:
       status = restart();
       if (status == SurfaceStatus::Ready)
         status = draw(true);
+    }
+    if constexpr (requires { surface.RecreateDevice(true); }) {
+      if (status == Status::DeviceLost) {
+        status = Recover(surface, true, reset);
+        if (status == Status::Ready)
+          status = draw(true);
+      }
     }
     if constexpr (requires { surface.ProfileGpuMemory(); }) {
       if (status == SurfaceStatus::Ready && packets_++ % 120 == 0) {

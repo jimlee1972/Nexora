@@ -65,7 +65,7 @@ inline int RunNative(const runtime::LoadedStaticProject &project, NativeOptions 
       failed = true;
       break;
     }
-    const auto acquired = surface.BeginFrame();
+    const auto acquired = gpuBudget.Begin(surface, [] {});
     if (surface.CloseRequested())
       break;
     // BeginFrame owns a fresh event batch even when presentation is suspended.
@@ -74,7 +74,7 @@ inline int RunNative(const runtime::LoadedStaticProject &project, NativeOptions 
       gameplay.CaptureNativeInput(surface);
     const auto action = RecoveryAction(acquired);
     if (action == SurfaceAction::Suspend || action == SurfaceAction::RecreateSurface) {
-      // Acquisition owns surface recreation. Device loss never retries a dead device.
+      // Acquisition owns swapchain recreation and bounded device replacement.
       if (options.maximum_frames && std::chrono::steady_clock::now() > deadline) {
         std::cerr << "Native ProjectPlayer did not present within its bounded run deadline\n";
         failed = true;
@@ -144,7 +144,7 @@ inline int RunNative(const runtime::LoadedStaticProject &project, NativeOptions 
       failed = true;
       break;
     }
-    const auto presented = surface.EndFrame();
+    const auto presented = gpuBudget.Present(surface, [] {});
     if (presented == SurfaceStatus::Ready) {
       ++frames;
       deadline = std::chrono::steady_clock::now() + std::chrono::seconds(30);

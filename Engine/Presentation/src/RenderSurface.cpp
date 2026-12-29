@@ -1,5 +1,6 @@
 #include "Nexora/Presentation/RenderSurface.h"
 
+#include "SceneTextureStream.h"
 #include <atomic>
 #include <limits>
 #include <utility>
@@ -21,6 +22,15 @@ struct RenderSurface::State final {
   std::unique_ptr<Window::IWindowSystem> windows;
   Window::WindowHandle window;
   std::unique_ptr<ISurface> surface;
+  SurfaceDescriptor descriptor{};
+  std::optional<detail::SceneTextureStream> stream;
+  SurfaceStatus PrepareStream(bool force = false) {
+    if (!stream)
+      return SurfaceStatus::Ready;
+    return stream->Begin(
+        surface->Diagnostics().gpuMemory,
+        [&](const auto &ids) { return surface->ReleaseSceneTextures(ids); }, force);
+  }
   SurfaceInputSnapshot input;
   SurfaceFrameInfo frame;
   std::vector<Window::WindowEvent> events;
@@ -89,7 +99,43 @@ SurfaceStatus RenderSurface::BeginFrame() {
     state_->frame = {metrics.width, metrics.height, metrics.dpiScale};
     state_->borderless = metrics.borderless;
   }
-  return state_->surface->Acquire();
+  const auto prepared = state_->PrepareStream();
+  return prepared == SurfaceStatus::Ready ? state_->surface->Acquire() : prepared;
+}
+
+SurfaceStatus RenderSurface::RecreateDevice(bool acquire) {
+  if (!state_ || state_->destroyed || state_->windowDestroyed || state_->closeRequested)
+    return SurfaceStatus::SurfaceLost;
+  const auto domain = NextUiResourceDomain();
+  if (!domain)
+    return SurfaceStatus::Unsupported;
+  const auto drained = state_->surface->DrainAndDestroy();
+  if (drained != SurfaceStatus::Ready && drained != SurfaceStatus::DeviceLost)
+    return drained;
+  state_->surface.reset();
+  state_->uiResourceDomain = domain;
+  if (state_->stream)
+    state_->stream.emplace();
+  auto &descriptor = state_->descriptor;
+  descriptor.width = state_->frame.width;
+  descriptor.height = state_->frame.height;
+  state_->destroyed = true;
+  try {
+    state_->surface = CreateSurface(descriptor, *state_->windows);
+  } catch (...) {
+    (void)state_->windows->Destroy(state_->window);
+    throw;
+  }
+  if (!state_->surface) {
+    (void)state_->windows->Destroy(state_->window);
+    return SurfaceStatus::Unsupported;
+  }
+  state_->destroyed = false;
+  if (state_->surface->Diagnostics().gpuMemory.creationRefused) {
+    (void)DrainAndDestroy();
+    return SurfaceStatus::DeviceLost;
+  }
+  return acquire ? state_->surface->Acquire() : SurfaceStatus::Ready;
 }
 
 SurfaceStatus RenderSurface::RestartBudgetFrame() { return RestartBudgetFrame({}); }
@@ -131,8 +177,12 @@ SurfaceStatus RenderSurface::RenderUi(const UiDrawData &draw_data) {
 }
 
 SurfaceStatus RenderSurface::ReleaseSceneTextures(std::span<const std::uint64_t> ids) {
-  return !state_ || state_->destroyed ? SurfaceStatus::SurfaceLost
-                                      : state_->surface->ReleaseSceneTextures(ids);
+  if (!state_ || state_->destroyed)
+    return SurfaceStatus::SurfaceLost;
+  const auto status = state_->surface->ReleaseSceneTextures(ids);
+  if (status == SurfaceStatus::Ready && state_->stream)
+    state_->stream->Forget(ids);
+  return status;
 }
 
 SurfaceStatus RenderSurface::ReleaseSpriteTextures(std::span<const std::uint64_t> ids) {
@@ -178,8 +228,20 @@ SurfaceStatus RenderSurface::DrawSpritesLinear(const UiDrawData &sprites, const 
 }
 
 SurfaceStatus RenderSurface::DrawScene(const SceneDrawData &draw_data) {
-  return !state_ || state_->destroyed ? SurfaceStatus::SurfaceLost
-                                      : state_->surface->DrawScene(draw_data);
+  if (!state_ || state_->destroyed)
+    return SurfaceStatus::SurfaceLost;
+  if (!state_->stream)
+    return state_->surface->DrawScene(draw_data);
+  const auto submit = [&](const auto &packet) { return state_->surface->DrawScene(packet); };
+  auto status = state_->stream->Draw(draw_data, submit);
+  if (status != SurfaceStatus::BudgetExceeded || state_->stream->Reduced())
+    return status;
+  status = EndFrame();
+  if (status == SurfaceStatus::Ready)
+    status = state_->PrepareStream(true);
+  if (status == SurfaceStatus::Ready)
+    status = state_->surface->Acquire();
+  return status == SurfaceStatus::Ready ? state_->stream->Draw(draw_data, submit) : status;
 }
 std::optional<SceneTextureReference> RenderSurface::SceneTexture() const noexcept {
   return state_ && !state_->destroyed && state_->surface ? state_->surface->SceneTexture()
@@ -345,11 +407,14 @@ RenderSurfaceResult CreateRenderSurface(const RenderSurfaceDescriptor &descripto
     state->frame = {metrics.width, metrics.height, metrics.dpiScale};
     state->borderless = metrics.borderless;
   }
-  state->surface =
-      CreateSurface({created.handle, state->frame.width, state->frame.height, 2,
-                     descriptor.presentMode, descriptor.colorSpace, descriptor.backend,
-                     descriptor.enableGpuTiming, descriptor.srgbUiOutput, descriptor.gpuMemory},
-                    *state->windows);
+  state->descriptor = {created.handle,          state->frame.width,
+                       state->frame.height,     2,
+                       descriptor.presentMode,  descriptor.colorSpace,
+                       descriptor.backend,      descriptor.enableGpuTiming,
+                       descriptor.srgbUiOutput, descriptor.gpuMemory};
+  if (descriptor.streamSceneTextures)
+    state->stream.emplace();
+  state->surface = CreateSurface(state->descriptor, *state->windows);
   if (state->surface && state->surface->Diagnostics().gpuMemory.creationRefused) {
     state->surface.reset();
     static_cast<void>(state->windows->Destroy(created.handle));

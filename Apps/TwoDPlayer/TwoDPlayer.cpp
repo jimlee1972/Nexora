@@ -877,7 +877,11 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
                                      }),
                 "Atlas mip retirement");
         }
-        const auto status = surface.surface->BeginFrame();
+        const auto status = gpuBudget.Begin(*surface.surface, [&] {
+          streaming = {};
+          if (project && project->uploadBytes)
+            streaming.SetReduced(true, [](const auto &) { return true; });
+        });
         if (surface.surface->CloseRequested()) {
           interruptedBatch = true;
           (void)lifecycle.RequestClose();
@@ -1283,6 +1287,14 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
                 return surface.surface->RestartBudgetFrame();
               return streaming.Restart(*surface.surface, streamPlan, extracted->Uploads(),
                                        project->uploadBytes, project->cacheBytes, atlasEvictions);
+            },
+            [&] {
+              streaming = {};
+              if (project && project->uploadBytes) {
+                streaming.SetReduced(true, [](const auto &) { return true; });
+                streamPlan = streaming.Prepare(extracted->Uploads(), project->uploadBytes,
+                                               project->cacheBytes);
+              }
             });
         Check(drawStatus == Nexora::Presentation::SurfaceStatus::Ready, "native Sprite draw");
         if (!streamPlan.ready)
@@ -1300,7 +1312,10 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
           file.close();
           captured = true;
         } else
-          presented = surface.surface->EndFrame();
+          presented = gpuBudget.Present(*surface.surface, [&] {
+            streaming = {};
+            streamPlan = {};
+          });
         // A window request during module update can invalidate the acquired image. The next
         // BeginFrame consumes its new extent; never count an unpresented frame as delivered.
         Check(presented == Nexora::Presentation::SurfaceStatus::Ready ||

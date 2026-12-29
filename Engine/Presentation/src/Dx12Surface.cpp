@@ -264,16 +264,26 @@ public:
     // A never-shown swapchain must be allowed to draw its first frame before
     // becoming visible. There is no compositor presentation to wait for yet.
     if (frameReady_ && (diagnostics_.acquiredFrames != 0 || IsWindowVisible(window_))) {
-      if (WaitForSingleObject(frameReady_, INFINITE) != WAIT_OBJECT_0)
-        return SurfaceStatus::SurfaceLost;
+      for (;;) {
+        const auto wait = WaitForSingleObject(frameReady_, 100);
+        if (wait == WAIT_OBJECT_0)
+          break;
+        if (FAILED(device_->GetDeviceRemovedReason()))
+          return SurfaceStatus::DeviceLost;
+        if (wait != WAIT_TIMEOUT)
+          return SurfaceStatus::SurfaceLost;
+      }
       ++diagnostics_.fenceWaits;
     }
     frame_ = swapchain_->GetCurrentBackBufferIndex();
     if (fenceValues_[frame_] && fence_->GetCompletedValue() < fenceValues_[frame_]) {
-      fence_->SetEventOnCompletion(fenceValues_[frame_], event_);
-      WaitForSingleObject(event_, INFINITE);
+      if (FAILED(fence_->SetEventOnCompletion(fenceValues_[frame_], event_)) ||
+          WaitForSingleObject(event_, INFINITE) != WAIT_OBJECT_0)
+        return SurfaceStatus::DeviceLost;
       ++diagnostics_.fenceWaits;
     }
+    if (fence_->GetCompletedValue() == UINT64_MAX)
+      return SurfaceStatus::DeviceLost;
     CollectGpuTiming(frame_);
     CollectTwoDEffects(twoDLinearFrames_[frame_]);
     twoDLinearRecorded_ = false;
@@ -1193,10 +1203,16 @@ public:
       return SurfaceStatus::Ready;
     if (!OnThread())
       return SurfaceStatus::WrongThread;
-    if (queue_ && fence_) {
-      queue_->Signal(fence_.Get(), ++fenceValue_);
-      fence_->SetEventOnCompletion(fenceValue_, event_);
-      WaitForSingleObject(event_, INFINITE);
+    if (queue_ && fence_ && event_ && SUCCEEDED(device_->GetDeviceRemovedReason())) {
+      const auto target = ++fenceValue_;
+      if (SUCCEEDED(queue_->Signal(fence_.Get(), target))) {
+        if (SUCCEEDED(fence_->SetEventOnCompletion(target, event_)))
+          WaitForSingleObject(event_, INFINITE);
+        else
+          while (fence_->GetCompletedValue() < target &&
+                 SUCCEEDED(device_->GetDeviceRemovedReason()))
+            Sleep(1);
+      }
     }
     for (UINT slot = 0; slot < frames_; ++slot)
       CollectGpuTiming(slot);
@@ -2237,9 +2253,13 @@ private:
       dirty_.store(true);
       return SurfaceStatus::BudgetExceeded;
     }
-    queue_->Signal(fence_.Get(), ++fenceValue_);
-    fence_->SetEventOnCompletion(fenceValue_, event_);
-    WaitForSingleObject(event_, INFINITE);
+    if (FAILED(queue_->Signal(fence_.Get(), ++fenceValue_)) ||
+        FAILED(fence_->SetEventOnCompletion(fenceValue_, event_)) ||
+        WaitForSingleObject(event_, INFINITE) != WAIT_OBJECT_0 ||
+        fence_->GetCompletedValue() == UINT64_MAX) {
+      gpuMemory_.RestoreImages(previous);
+      return SurfaceStatus::DeviceLost;
+    }
     ResetTwoDLinearFrames();
     for (UINT slot = 0; slot < frames_; ++slot) {
       CollectGpuTiming(slot);
@@ -2255,7 +2275,9 @@ private:
     if (FAILED(hr)) {
       gpuMemory_.RestoreImages(previous);
       dirty_.store(true);
-      return hr == DXGI_ERROR_DEVICE_REMOVED ? SurfaceStatus::DeviceLost : SurfaceStatus::OutOfDate;
+      return hr == DXGI_ERROR_DEVICE_REMOVED || hr == DXGI_ERROR_DEVICE_RESET
+                 ? SurfaceStatus::DeviceLost
+                 : SurfaceStatus::OutOfDate;
     }
     gpuMemory_.RestoreImages(gpuMemory_.Usage().swapchainBytes);
     width_ = w;

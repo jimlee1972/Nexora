@@ -97,6 +97,12 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
     return true;
   };
 #endif
+  const auto resetTextures = [&] {
+#if defined(NEXORA_PROJECT_PLAYER_2D)
+    sprite_cache = TextureStreaming{};
+    sprite_cache.SetReduced(true, [](const auto &) { return true; });
+#endif
+  };
   std::shared_ptr<StaticView> published;
   bool started{}, failed{}, module_loaded{};
   std::uint64_t frames{}, transitions{}, rejected{};
@@ -119,7 +125,7 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
       break;
     }
 #endif
-    const auto acquired = surface.BeginFrame();
+    const auto acquired = gpuBudget.Begin(surface, resetTextures);
     if (surface.CloseRequested())
       break;
     if (module_loaded)
@@ -240,10 +246,16 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
         return SurfaceStatus::Ready;
       };
 #if defined(NEXORA_PROJECT_PLAYER_2D)
-      return gpuBudget.Record(surface, draw, [&] {
-        return sprite_cache.Restart(surface, plan, uploads, packageBytes, 2 * packageBytes,
-                                    sprite_evictions);
-      });
+      return gpuBudget.Record(
+          surface, draw,
+          [&] {
+            return sprite_cache.Restart(surface, plan, uploads, packageBytes, 2 * packageBytes,
+                                        sprite_evictions);
+          },
+          [&] {
+            resetTextures();
+            plan = sprite_cache.Prepare(uploads, packageBytes, 2 * packageBytes);
+          });
 #else
       return gpuBudget.Record(surface, draw);
 #endif
@@ -337,7 +349,7 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
         break;
       }
     }
-    const auto presented = surface.EndFrame();
+    const auto presented = gpuBudget.Present(surface, resetTextures);
     if (presented == SurfaceStatus::Ready) {
       ++frames;
 #if defined(_WIN32)

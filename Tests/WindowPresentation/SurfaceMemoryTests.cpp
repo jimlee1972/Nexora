@@ -2,6 +2,7 @@
 #include "../../Apps/Common/PlayerMeshLod.h"
 #include "../../Engine/RHI/src/GpuMemory.h"
 #include "Nexora/Presentation/RenderSurface.h"
+#include "SceneTextureStream.h"
 #include "SurfaceMemory.h"
 #include <stdexcept>
 
@@ -9,6 +10,90 @@ namespace {
 void Require(bool condition) {
   if (!condition)
     throw std::runtime_error("surface GPU budget contract failed");
+}
+void Rebuild() {
+  using namespace Nexora::Presentation;
+  struct Fake {
+    unsigned draws{}, rebuilds{};
+    SurfaceStatus BeginFrame() { return SurfaceStatus::DeviceLost; }
+    SurfaceStatus EndFrame() { return SurfaceStatus::DeviceLost; }
+    SurfaceStatus RestartBudgetFrame() { throw std::logic_error("unexpected budget restart"); }
+    SurfaceStatus RecreateDevice(bool acquire) {
+      ++rebuilds;
+      Require(acquire == (rebuilds == 1));
+      return SurfaceStatus::Ready;
+    }
+  } surface;
+  unsigned resets{};
+  auto reset = [&] { ++resets; };
+  nexora::player::PlayerGpuBudget budget;
+  auto draw = [&](bool reduced) {
+    ++surface.draws;
+    Require(reduced == (surface.draws > 1));
+    return reduced ? SurfaceStatus::Ready : SurfaceStatus::DeviceLost;
+  };
+  Require(budget.Record(
+              surface, draw, [&] { return surface.RestartBudgetFrame(); }, reset) ==
+          SurfaceStatus::Ready);
+  Require(resets == 1 && surface.draws == 2);
+  Require(budget.Present(surface, reset) == SurfaceStatus::OutOfDate);
+  Require(budget.Begin(surface, reset) == SurfaceStatus::DeviceLost && surface.rebuilds == 2 &&
+          resets == 2);
+  nexora::player::PlayerGpuBudget acquire;
+  Fake fresh;
+  Require(acquire.Begin(fresh, reset) == SurfaceStatus::Ready && resets == 3);
+}
+void Stream() {
+  using namespace Nexora::Presentation;
+  detail::SceneTextureStream streaming;
+  {
+    std::array<std::byte, 1025 * 4> tooWide{};
+    const std::array bad{UiTextureUpload{9, 1025, 1, 1025 * 4, tooWide}};
+    SceneDrawData invalid{};
+    invalid.textureUploads = bad;
+    Require(streaming.Draw(invalid, [](const auto &) { return SurfaceStatus::Ready; }) ==
+            SurfaceStatus::InvalidDescriptor);
+  }
+  std::array<std::byte, 64> pixels{};
+  pixels[0] = std::byte{255};
+  std::array<UiTextureUpload, 2> uploads{{{1, 4, 4, 16, pixels}, {2, 4, 4, 16, pixels}}};
+  SceneMaterial material;
+  material.textureId = 1;
+  material.ormTextureId = 2;
+  SceneDrawData draw{};
+  draw.pbr = true;
+  draw.materials = std::span(&material, 1);
+  draw.textureUploads = uploads;
+  SurfaceMemoryUsage usage{};
+  auto release = [](const auto &ids) {
+    Require(ids.size() == 2 && ids[0] == 1 && ids[1] == 2);
+    return SurfaceStatus::Ready;
+  };
+  Require(streaming.Begin(usage, release) == SurfaceStatus::Ready);
+  Require(streaming.Draw(draw, [](const auto &packet) {
+    Require(packet.textureUploads.size() == 2 && packet.textureUploads[0].width == 4);
+    return SurfaceStatus::BudgetExceeded;
+  }) == SurfaceStatus::BudgetExceeded);
+  Require(streaming.Begin(usage, release, true) == SurfaceStatus::Ready);
+  Require(streaming.Draw(draw, [](const auto &packet) {
+    auto color = packet.textureUploads[0], orm = packet.textureUploads[1];
+    Require(color.width == 2 && color.height == 2 && color.pixels.size() == 16 &&
+            std::to_integer<unsigned>(color.pixels[0]) > 100 &&
+            std::to_integer<unsigned>(orm.pixels[0]) == 64);
+    return SurfaceStatus::Ready;
+  }) == SurfaceStatus::Ready);
+  for (unsigned frame = 1; frame < 120; ++frame) {
+    Require(streaming.Begin(usage, release) == SurfaceStatus::Ready && streaming.Reduced());
+    Require(streaming.Draw(draw, [](const auto &packet) {
+      Require(packet.textureUploads.empty());
+      return SurfaceStatus::Ready;
+    }) == SurfaceStatus::Ready);
+  }
+  Require(streaming.Begin(usage, release) == SurfaceStatus::Ready && !streaming.Reduced());
+  Require(streaming.Draw(draw, [](const auto &packet) {
+    Require(packet.textureUploads.size() == 2 && packet.textureUploads[1].width == 4);
+    return SurfaceStatus::Ready;
+  }) == SurfaceStatus::Ready);
 }
 void SharedBudget() {
   using namespace Nexora::Presentation;
@@ -188,6 +273,8 @@ int main() {
             tracker.History().Recent().added == 0 &&
             tracker.ProfileJson().find("[96,64,0,0,0,0]") != std::string::npos);
   }
+  Rebuild();
+  Stream();
   SharedBudget();
   Retry();
   Detail();

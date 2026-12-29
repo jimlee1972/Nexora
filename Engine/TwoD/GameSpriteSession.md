@@ -74,7 +74,7 @@ can confirm shared IDs. Remaining unconfirmed IDs retire between images, includi
 budget retry. Candidate publication never waits for a sequence of partial warmup frames.
 Missing/malformed metadata or failed CPU/native admission follows the existing scene rollback and
 native-device failure policy. This scene transaction does not roll back arbitrary gameplay callback
-side effects or recover a lost native device.
+side effects. The native Player owns device replacement and replay of the prepared draw.
 
 ## Acceptance scope
 
