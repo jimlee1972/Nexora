@@ -125,7 +125,7 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
   constexpr double fixed_delta = 1.0 / 60.0;
   while (!options.maximum_frames || frames < options.maximum_frames) {
     if (options.control && !control.Next(gameplay, module, surface, gpuBudget, inspection,
-                                         options.reload_module, false))
+                                         options.reload_module, false, &session, project.get()))
       break;
     if (options.maximum_frames && std::chrono::steady_clock::now() > deadline) {
       std::cerr << "Native game stalled beyond its bounded run deadline\n";
@@ -168,7 +168,7 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
       failed = true;
       break;
     }
-    if (options.control && !control.Apply(gameplay)) {
+    if (options.control && !control.Apply(gameplay, surface.FrameInfo())) {
       std::cerr << "Controlled game input failed\n";
       failed = true;
       break;
@@ -218,6 +218,8 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
         audio_accumulator -= count;
       }
     }
+    if (options.control && control.Advance() && !module_loaded)
+      (void)gameplay.audio.Pump(800);
     if (!control.Capture())
       gameplay.world.EndFrame();
 #if defined(NEXORA_PROJECT_PLAYER_2D)
@@ -250,15 +252,18 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
 #endif
         data.retainMeshGeometry = !reduced && surface.SupportsSceneGeometryResidency();
         if (hasScene) {
-          const auto result = surface.DrawScene(meshLod.Select(data, gpuBudget.Level()));
+          auto selected = meshLod.Select(data, gpuBudget.Level());
+          const auto result = options.control ? control.tools.visuals.Draw(surface, selected)
+                                              : surface.DrawScene(selected);
           if (result != SurfaceStatus::Ready)
             return result;
         }
 #if defined(NEXORA_PROJECT_PLAYER_2D)
         if (!spritePacket->vertices.empty()) {
-          const auto result = surface.RenderUi({spritePacket->vertices,
-                                                std::as_bytes(std::span(spritePacket->indices)),
-                                                spritePacket->batches, plan.uploads, true});
+          const UiDrawData packet{spritePacket->vertices,
+                                  std::as_bytes(std::span(spritePacket->indices)),
+                                  spritePacket->batches, plan.uploads, true};
+          const auto result = control.tools.visuals.canvas.Draw(surface, packet);
           if (result != SurfaceStatus::Ready) {
             sprite_cache.Rejected(plan);
             return result;
@@ -268,8 +273,10 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
           ++sprite_draws;
         }
         sprite_visible = spritePacket->statistics.visible;
+        if (!spritePacket->vertices.empty())
+          return SurfaceStatus::Ready;
 #endif
-        return SurfaceStatus::Ready;
+        return control.tools.visuals.canvas.Draw(surface);
       };
 #if defined(NEXORA_PROJECT_PLAYER_2D)
       return gpuBudget.Record(

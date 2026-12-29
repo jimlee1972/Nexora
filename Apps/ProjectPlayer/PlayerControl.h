@@ -2,6 +2,7 @@
 #include "../Common/PlayerScript.h"
 #include "GameplayPlayer.h"
 #include "GpuInspection.h"
+#include "PlayerTools.h"
 
 #include <chrono>
 #include <sstream>
@@ -75,6 +76,14 @@ class PlayerControl {
     if (id) {
       if (auto e = gameplay.world.InternalWorld().FindEntity(id)) {
         const auto &t = e->transform;
+        std::cout << R"(,"parent":")" << e->parent << R"(","meshRenderer":)"
+                  << (e->mesh_renderer ? "true" : "false");
+        if (e->camera)
+          std::cout << R"(,"camera":{"verticalFov":)" << e->camera_data.vertical_field_of_view
+                    << R"(,"near":)" << e->camera_data.near_plane << R"(,"far":)"
+                    << e->camera_data.far_plane << '}';
+        if (e->light)
+          std::cout << R"(,"intensity":)" << e->light_data.intensity;
         std::cout << R"(,"position":[)" << t.x << ',' << t.y << ',' << t.z << ']';
       } else
         std::cout << R"(,"position":null)";
@@ -87,6 +96,7 @@ class PlayerControl {
   }
 
 public:
+  control::PlayerTools tools;
   void ReportFailure(runtime::GameplayModuleHost &module) const {
     const auto failure = module.GetFailureState();
     std::ostringstream message;
@@ -104,7 +114,8 @@ public:
   bool Advance() const { return started_ && !capture_; }
   bool Next(PlayerGameplay &gameplay, runtime::GameplayModuleHost &module, Surface &surface,
             PlayerGpuBudget &budget, GpuInspection &profile, const std::filesystem::path &library,
-            bool allowProgram) {
+            bool allowProgram, runtime::GameSceneSession *session = nullptr,
+            const runtime::LoadedGameProject *project = nullptr) {
     if (!started_ || remaining_ || capture_)
       return true;
     while (std::cout) {
@@ -123,6 +134,13 @@ public:
       std::string op;
       input >> op;
       runtime::Id id{};
+      if (op == "tool" || op == "blob") {
+        if (!tools.Handle(input, op == "blob", running_, gameplay, surface, session, project))
+          return false;
+        if (running_)
+          return true;
+        continue;
+      }
       if (op == "stop")
         return false;
       if (op == "pause" || op == "resume")
@@ -175,7 +193,7 @@ public:
     return false;
   }
 
-  bool Apply(PlayerGameplay &gameplay) {
+  bool Apply(PlayerGameplay &gameplay, Nexora::Presentation::SurfaceFrameInfo frame) {
     if (!Advance())
       return true;
     auto &actions = gameplay.actions;
@@ -183,10 +201,13 @@ public:
       return false;
     for (const auto &e : pending_) {
       if (e.device == 4) {
+        tools.visuals.canvas.Pointer(e.value, e.y);
         if (!actions.SubmitPointer(0, e.value, e.y, e.wheelX, e.wheelY))
           return false;
       } else {
         auto &value = held_[e.device][e.control];
+        if (e.device == NEXORA_INPUT_DEVICE_MOUSE && !e.control && !value && e.value)
+          tools.visuals.canvas.Press(frame);
         value = static_cast<float>(e.value);
         if (!actions.Submit(0, e.device, 0, e.control, value))
           return false;
@@ -197,6 +218,8 @@ public:
     gameplay.input = {tick_ + 1, keys[NEXORA_INPUT_KEY_D] - keys[NEXORA_INPUT_KEY_A],
                       keys[NEXORA_INPUT_KEY_W] - keys[NEXORA_INPUT_KEY_S],
                       keys[NEXORA_INPUT_KEY_SPACE] ? 1U : 0U, 0};
+    if (!tools.simulation.Step(gameplay.world.InternalWorld()))
+      return false;
     if (!script_.target)
       return true;
     auto e = gameplay.world.InternalWorld().FindEntity(script_.target);

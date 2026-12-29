@@ -1,10 +1,15 @@
 #include "../../Apps/Common/PlayerScript.h"
+#include "Nexora/Editor/GameProjectExport.h"
 #include "Nexora/Editor/MaterialAssetCatalog.h"
 #include "Nexora/Editor/MeshAssetCatalog.h"
+#include "Nexora/Editor/PrefabAssets.h"
+#include "Nexora/Editor/ReflectedInspector.h"
 #include "Nexora/Editor/SceneFiles.h"
 #include "Nexora/Editor/StaticProjectExport.h"
 #include "Nexora/Runtime/GamePhysics2DComponent.h"
+#include "Nexora/Runtime/GameplayAudio.h"
 #include "Nexora/Runtime/RenderSync.h"
+#include <random>
 #include <set>
 #if defined(NEXORA_HAS_PHYSICS_2D)
 #include "Nexora/Editor/SpriteSourceCatalog.h"
@@ -439,7 +444,142 @@ std::string Name() {
         std::none_of(text.begin(), text.end(), [](unsigned char c) { return c < 32 || c == 127; }));
   return text;
 }
-runtime::Id Edit(SceneDocument &doc, Content &content) {
+using Kind = ReflectedKind;
+constexpr std::array kindNames{"bool", "int",  "uint", "number", "enum",   "flags",
+                               "vec2", "vec3", "vec4", "color",  "entity", "asset"};
+unsigned Width(Kind kind) {
+  return kind == Kind::Vector2                            ? 2
+         : kind == Kind::Vector3                          ? 3
+         : (kind == Kind::Vector4 || kind == Kind::Color) ? 4
+                                                          : 1;
+}
+std::string ValueText(const ReflectedValue &value, Kind kind) {
+  std::ostringstream out;
+  out << std::setprecision(17);
+  std::visit(
+      [&](auto v) {
+        using T = decltype(v);
+        if constexpr (std::is_same_v<T, foundation::Uuid>)
+          out << v.ToString();
+        else if constexpr (std::is_same_v<T, std::array<double, 4>>) {
+          for (unsigned i = 0; i < Width(kind); ++i)
+            out << (i ? " " : "") << v[i];
+        } else
+          out << v;
+      },
+      value);
+  return out.str();
+}
+ReflectedValue ReadValue(Kind kind) {
+  if (kind == Kind::Boolean) {
+    auto v = Number<unsigned>();
+    Check(v <= 1);
+    return bool(v);
+  }
+  if (kind == Kind::Integer)
+    return Number<std::int64_t>();
+  if (kind == Kind::Number)
+    return Number<double>();
+  if (kind == Kind::AssetReference) {
+    auto id = foundation::Uuid::Parse(Field());
+    Check(bool(id));
+    return id.Value();
+  }
+  if (Width(kind) > 1) {
+    std::array<double, 4> v{};
+    for (unsigned i = 0; i < Width(kind); ++i)
+      v[i] = Number<double>();
+    return v;
+  }
+  return Number<std::uint64_t>();
+}
+// Both discovery and writes use the same catalog and the current scene snapshot.
+std::string Properties(SceneDocument &doc, SceneDocument::NodeKey key, const fs::path &project,
+                       bool edit) {
+  auto inspector = ReflectedInspector::LoadProject(project);
+  Check(inspector.has_value(), "invalid_catalog", "Invalid inspector.reflection");
+  auto component = edit ? Number<runtime::TypeId>() : 0;
+  auto path = edit ? Name() : std::string{};
+  auto count = edit ? Number<unsigned>() : 0;
+  bool applied = false;
+  std::string rows = "[";
+  auto property = [&](runtime::TypeId type, std::string_view name, std::string_view field,
+                      Kind kind, const ReflectedValue &value, auto apply) {
+    if (edit) {
+      if (type == component && field == path) {
+        Check(!applied && count == Width(kind));
+        auto v = ReadValue(kind);
+        Check(apply(v), "edit_failed", "Invalid component value or binding");
+        applied = true;
+      }
+      return;
+    }
+    Check(rows.size() < 1024 * 1024, "limit", "Component response exceeds 1 MiB");
+    if (rows.size() > 1)
+      rows += ',';
+    rows += R"({"type":")" + std::to_string(type) + R"(","component":)" + Json(name) +
+            R"(,"path":)" + Json(field) + R"(,"kind":)" +
+            Json(kindNames.at(static_cast<unsigned>(kind))) + R"(,"value":)" +
+            Json(ValueText(value, kind)) + "}";
+  };
+  auto pose = doc.Transform(key.id).value();
+  using Vec = std::array<double, 4>;
+  property(0, "Transform", "position", Kind::Vector3, Vec{pose.x, pose.y, pose.z}, [&](auto &v) {
+    auto a = std::get<Vec>(v);
+    return doc.SetTransform(key.id, runtime::WithPosition(pose, a[0], a[1], a[2]));
+  });
+  property(0, "Transform", "rotation", Kind::Vector4, Vec{pose.qx, pose.qy, pose.qz, pose.qw},
+           [&](auto &v) {
+             auto a = std::get<Vec>(v);
+             pose.qx = a[0];
+             pose.qy = a[1];
+             pose.qz = a[2];
+             pose.qw = a[3];
+             return runtime::IsValidTransform(pose) && doc.SetTransform(key.id, pose);
+           });
+  property(0, "Transform", "scale", Kind::Vector3, Vec{pose.sx, pose.sy, pose.sz}, [&](auto &v) {
+    auto a = std::get<Vec>(v);
+    pose.sx = a[0];
+    pose.sy = a[1];
+    pose.sz = a[2];
+    return runtime::IsValidTransform(pose) && doc.SetTransform(key.id, pose);
+  });
+  if (auto camera = doc.Camera(key)) {
+    auto field = [&](const char *name, double &member) {
+      property(0, "Camera", name, Kind::Number, member, [&](auto &v) {
+        member = std::get<double>(v);
+        return camera->vertical_field_of_view > 0 && camera->vertical_field_of_view < 180 &&
+               camera->near_plane > 0 && camera->far_plane > camera->near_plane &&
+               doc.SetCamera(key, camera);
+      });
+    };
+    field("verticalFov", camera->vertical_field_of_view);
+    field("near", camera->near_plane);
+    field("far", camera->far_plane);
+  }
+  if (auto light = doc.Light(key))
+    property(0, "Light", "intensity", Kind::Number, double(light->intensity), [&](auto &v) {
+      auto d = std::get<double>(v);
+      return d >= 0 && d <= 65504 &&
+             doc.SetLight(key, runtime::LightComponent{static_cast<float>(d)});
+    });
+  for (const auto &schema : inspector->Components()) {
+    if (edit && schema.type != component)
+      continue;
+    if (auto view = inspector->Inspect(doc, std::span{&key, 1}, schema.type)) {
+      for (std::size_t i = 0; i < view->properties.size(); ++i) {
+        const auto &p = view->properties[i];
+        property(schema.type, schema.name, p.path, p.kind, p.value, [&](auto &v) {
+          return doc.Select(std::span{&key.id, 1}) && inspector->Apply(doc, *view, i, v, true);
+        });
+      }
+    }
+  }
+  Check(!edit || applied, "not_found", "No matching component property");
+  return rows + "]";
+}
+
+runtime::Id Edit(SceneDocument &doc, Content &content, const ProjectWorkspace &workspace) {
   auto op = Field();
   auto id = Number<runtime::Id>();
   if (op == "create") {
@@ -451,9 +591,24 @@ runtime::Id Edit(SceneDocument &doc, Content &content) {
     Check(created != 0, "edit_failed", "Cannot create entity with specified parent");
     return created;
   }
+  if (op == "prefab") {
+    auto asset = foundation::Uuid::Parse(Field());
+    Check(bool(asset) && id);
+    PrefabRevisionReference ref{asset.Value(), id};
+    auto graph = PrefabAssets::ResolveProject(workspace, ref);
+    auto current = doc.PrepareSave();
+    Check(graph && current, "not_found", "Missing prefab revision or dependency");
+    auto imported = PrefabAssets::Instantiate(ref, graph->assets, doc, *current, true);
+    Check(imported && !imported->empty(), "edit_failed", "Prefab import rejected");
+    return imported->front().target.id;
+  }
   auto key = doc.Key(id);
   Check(key.has_value(), "not_found", "Entity not found");
   bool ok = false;
+  if (op == "property") {
+    Properties(doc, *key, workspace.Root(), true);
+    return id;
+  }
   if (op == "mesh" || op == "material")
     ok = BindAsset(doc, *key, content, op == "mesh");
   else if (op == "body" || op == "unbody") {
@@ -834,7 +989,196 @@ void Publish(const fs::path &target, std::string_view data) {
   throw Failure{"io", "Publication failed"};
 }
 
+// Restrict transport to decoded RGBA or a validated WAVE. No Player filename inputs.
+std::string Media(std::string_view type, const std::string &bytes, bool exportData) {
+  auto raw = std::as_bytes(std::span{bytes});
+  std::string result, payload;
+  if (type == ".obj") {
+    auto mesh = ImportObjMesh(bytes);
+    Check(mesh.geometry.has_value(), "invalid_mesh", mesh.error);
+    Check(!exportData);
+  } else if (type == ".wav") {
+    runtime::GameplayAudio validator;
+    Check(validator.RegisterWave(1, raw), "invalid_audio",
+          "Expected mono/stereo PCM16 or float WAVE");
+    if (exportData)
+      payload = bytes;
+  } else {
+    Check(type == ".tga" && bytes.size() >= 18);
+    auto u = [&](unsigned i) { return static_cast<unsigned char>(bytes[i]); };
+    unsigned w = u(12) + 256 * u(13), h = u(14) + 256 * u(15), stride = u(16) / 8;
+    auto offset = 18u + u(0);
+    Check(!u(1) && u(2) == 2 && (u(16) == 24 || u(16) == 32) && !(u(17) & 0xc0) && w && h &&
+              w <= 1024 && h <= 1024 && bytes.size() >= offset + w * h * stride,
+          "invalid_texture", "Expected uncompressed 24/32-bit TGA up to 1024 square");
+    result = R"(,"width":)" + std::to_string(w) + R"(,"height":)" + std::to_string(h);
+    if (exportData) {
+      payload.reserve(w * h * 4);
+      for (unsigned y = 0; y < h; ++y)
+        for (unsigned x = 0; x < w; ++x) {
+          auto i = offset +
+                   (((u(17) & 32) ? y : h - 1 - y) * w + ((u(17) & 16) ? w - 1 - x : x)) * stride;
+          payload.append(
+              {bytes[i + 2], bytes[i + 1], bytes[i], stride == 4 ? bytes[i + 3] : char(255)});
+        }
+    }
+  }
+  if (exportData) {
+    constexpr char hex[] = "0123456789abcdef";
+    result += R"(,"hex":")";
+    result.reserve(result.size() + 2 * payload.size() + 1);
+    for (unsigned char c : payload) {
+      result += hex[c >> 4];
+      result += hex[c & 15];
+    }
+    result += '"';
+  }
+  return result;
+}
+
+std::string Source(Content &content, const std::string &op, bool write) {
+  constexpr auto maxBytes = 8u << 20;
+  if (op == "asset_payload") {
+    auto id = runtime::AssetUuid::Parse(Field());
+    Check(bool(id));
+    const auto &asset = content.Get(*id);
+    Check(asset.type == ".wav" || asset.type == ".tga");
+    auto file = content.root /
+                fs::path(std::u8string(asset.relative_path.begin(), asset.relative_path.end()));
+    return R"({"type":)" + Json(asset.type) + Media(asset.type, Read(file, maxBytes), true) + "}";
+  }
+  auto name = Field(), type = Field();
+  Check(Portable(name) && (type == "obj" || type == "wav" || type == "tga"));
+  auto filename = name + "." + type;
+  auto imports = content.root.parent_path() / "Imports";
+  Check(Plain(imports, true), "not_found", "Missing project Imports directory");
+  auto bytes = Read(imports / filename, maxBytes);
+  auto result = R"({"source":)" + Json(filename) + Media("." + type, bytes, false);
+  auto dest = content.root / filename;
+  bool replace = op == "asset_reimport";
+  Check(Plain(content.root, true) && Plain(dest) == replace &&
+            Plain(AssetWorkspace::IdentitySidecar(dest)) == replace,
+        "conflict", "Source or identity state changed");
+  std::string old;
+  if (replace) {
+    auto id = runtime::AssetUuid::Parse(Field());
+    Check(bool(id));
+    auto &entry = content.Get(*id);
+    Check(entry.relative_path == filename && entry.artifact_hash == Field(), "conflict",
+          "Inspect the current asset UUID and hash");
+    old = Read(dest, maxBytes);
+  } else
+    content.Load();
+  if (write) {
+    Check(replace ? Read(dest, maxBytes) == old : !Plain(dest), "conflict", "Source changed");
+    Publish(dest, bytes);
+    try {
+      Content after(content.root.parent_path());
+      after.Load(AssetIdentityMode::PersistentReadWrite);
+      for (auto &a : after.assets.Entries())
+        if (a.relative_path == filename)
+          return result + R"(,"uuid":)" + Json(a.id.ToString()) + R"(,"hash":)" +
+                 Json(a.artifact_hash) + "}";
+      throw Failure{"import_failed", "Missing imported source"};
+    } catch (...) {
+      if (Read(dest, maxBytes) == bytes) {
+        if (replace)
+          Publish(dest, old);
+        else {
+          fs::remove(dest);
+          auto meta = AssetWorkspace::IdentitySidecar(dest);
+          if (Plain(meta))
+            fs::remove(meta);
+        }
+      }
+      throw;
+    }
+  }
+  return result + "}";
+}
 #if NEXORA_ASSET_PIPELINE_ENABLED
+struct BuildAssets {
+  std::set<std::uint64_t> meshes;
+  std::set<std::string> materials;
+  template <class Output>
+  void Collect(const SceneDocument &doc, Content &content,
+               const SceneDocument::RuntimeSceneCapture &capture, Output &input, bool inspect,
+               std::string &fingerprint) {
+    for (const auto &node : capture.nodes) {
+      auto renderer = doc.MeshRenderer(node.key);
+      if (!renderer)
+        continue;
+      content.Load();
+      if (meshes.insert(renderer->mesh).second) {
+        auto mesh = content.meshes.ResolveResource(renderer->mesh, 1);
+        Check(mesh.has_value(), "missing_mesh", "Import referenced meshes before building");
+        fingerprint += mesh->asset.ToString() + content.Get(mesh->asset).artifact_hash;
+        if (!inspect)
+          input.meshes.push_back({mesh->asset, *mesh->geometry});
+      }
+      auto material = ReadMaterialAssetReference(doc, node.key);
+      if (material && materials.insert(material->ToString()).second) {
+        auto data = content.Get(*material).material;
+        Check(bool(data), "missing_material", "Expected a scalar material");
+        fingerprint += material->ToString() + content.Get(*material).artifact_hash;
+        if (!inspect)
+          input.materials.push_back({*material, *data});
+      }
+    }
+  }
+};
+
+std::string GameBuild(ProjectWorkspace &workspace, Content &content, bool write) {
+  auto count = Number<unsigned>();
+  Check(count && count <= 32);
+  auto root = workspace.Root();
+  auto id = workspace.Project().id;
+  GameProjectExportInput input{};
+  input.project = {id.high, id.low};
+  BuildAssets assets;
+  std::string rows = "[", fingerprint;
+  std::map<std::string, std::string> sources;
+  std::size_t total{};
+  for (unsigned i = 0; i < count; ++i) {
+    auto scene = Field(), revision = Field();
+    Check(Portable(scene));
+    auto filename = scene + ".scene";
+    auto bytes = Read(root / filename);
+    total += bytes.size();
+    Check(total <= 64u << 20, "limit", "Scene inputs exceed 64 MiB");
+    Check(Revision(bytes) == revision && sources.emplace(filename, revision).second, "conflict",
+          "Repeated or stale scene");
+    Scene state(workspace, scene);
+    state.Open(filename);
+    Check(Read(root / filename) == bytes, "conflict", "Scene changed during open");
+    auto capture = state.doc.CaptureRuntimeScene();
+    Check(bool(capture), "invalid_scene", "Cannot capture scene");
+    assets.Collect(state.doc, content, *capture, input, false, fingerprint);
+    runtime::AssetUuid uuid{std::stoull(Revision(id.ToString() + "/" + scene)),
+                            std::stoull(Revision(filename))};
+    if (!i)
+      input.start_scene = uuid;
+    else
+      rows += ',';
+    rows += R"({"scene":)" + Json(scene) + R"(,"asset":)" + Json(uuid.ToString()) + "}";
+    input.scenes.push_back({{uuid, filename}, std::move(*capture)});
+  }
+  std::string error;
+  auto bytes = CookGameProject(input, &error);
+  if (!bytes || !runtime::DecodeGameProjectPackage(*bytes, &error))
+    throw Failure{"build_failed", error};
+  auto file = ".nexora/cli-game.nxgame";
+  if (Plain(root / file)) {
+    auto existing = runtime::ReadGameProjectPackage(root / file, &error);
+    Check(existing && existing->ProjectId() == input.project, "conflict",
+          "Another package occupies destination");
+  }
+  for (auto &[filename, revision] : sources)
+    Check(Revision(Read(root / filename)) == revision, "conflict", "Scene changed during build");
+  if (write)
+    Publish(root / file, {reinterpret_cast<const char *>(bytes->data()), bytes->size()});
+  return R"({"package":)" + Json(file) + R"(,"scenes":)" + rows + "]}";
+}
 std::string Build(const fs::path &root, const std::string &scene, const std::string &before,
                   runtime::AssetUuid project, const SceneDocument &doc, Content &content,
                   bool inspect, bool write) {
@@ -858,29 +1202,8 @@ std::string Build(const fs::path &root, const std::string &scene, const std::str
   auto capture = doc.CaptureRuntimeScene();
   Check(capture.has_value(), "invalid_scene", "Cannot capture scene");
   StaticProjectExportInput input{project, {}, std::move(*capture), {}, {}};
-  std::set<std::uint64_t> meshes;
-  std::set<std::string> materials;
-  for (const auto &node : input.capture.nodes) {
-    auto renderer = doc.MeshRenderer(node.key);
-    if (!renderer)
-      continue;
-    content.Load();
-    if (meshes.insert(renderer->mesh).second) {
-      auto mesh = content.meshes.ResolveResource(renderer->mesh, 1);
-      Check(mesh.has_value(), "missing_mesh", "Import referenced meshes before building");
-      fingerprint += mesh->asset.ToString() + content.Get(mesh->asset).artifact_hash;
-      if (!inspect)
-        input.meshes.push_back({mesh->asset, *mesh->geometry});
-    }
-    auto material = ReadMaterialAssetReference(doc, node.key);
-    if (material && materials.insert(material->ToString()).second) {
-      auto data = content.Get(*material).material;
-      Check(bool(data), "missing_material", "Expected a scalar material");
-      fingerprint += material->ToString() + content.Get(*material).artifact_hash;
-      if (!inspect)
-        input.materials.push_back({*material, *data});
-    }
-  }
+  BuildAssets assets;
+  assets.Collect(doc, content, input.capture, input, inspect, fingerprint);
   const auto buildRevision = Revision(fingerprint);
   input.scene_asset = {owner, std::stoull(buildRevision)};
   const auto report = result + R"(,"buildRevision":)" + Json(buildRevision);
@@ -1034,8 +1357,20 @@ std::string Execute() {
     return result + "]}";
   }
   Content content(path);
+  if (op == "game_build") {
+    Check(mode != "read");
+#if NEXORA_ASSET_PIPELINE_ENABLED
+    return GameBuild(workspace, content, write);
+#else
+    throw Failure{"unsupported", "Build with Asset Pipeline enabled"};
+#endif
+  }
   if (op == "asset_scan" || op == "asset_import" || op == "asset_list")
     return content.List(op, mode);
+  if (op == "asset_payload" || op == "asset_source" || op == "asset_reimport") {
+    Check((mode == "read") == (op == "asset_payload"));
+    return Source(content, op, write);
+  }
   if (op == "material_create" || op == "mesh_create") {
     Check(mode != "read");
     return content.Create(op == "material_create", write);
@@ -1072,6 +1407,12 @@ std::string Execute() {
   if (op == "runtime_start" || op == "runtime_step" || op == "physics_raycast" ||
       op == "capture_screenshot" || op == "profiler_memory" || op == "scene_dependencies")
     return Play(op, state.doc, content, Revision(before));
+  if (op == "component_inspect") {
+    auto key = state.doc.Key(Number<runtime::Id>());
+    Check(bool(key), "not_found", "Unknown entity");
+    return R"({"revision":)" + Json(Revision(before)) + R"(,"properties":)" +
+           Properties(state.doc, *key, path, false) + "}";
+  }
   if (op == "scene_inspect") {
     auto offset = Number<unsigned>(), limit = Number<unsigned>();
     Check(limit && limit <= 128);
@@ -1083,6 +1424,18 @@ std::string Execute() {
   if (!create) {
     auto revision = Field();
     Check(revision == Revision(before), "conflict", "Scene changed. Inspect it again.");
+    if (op == "prefab_create") {
+      std::random_device seed;
+      std::mt19937_64 rng((std::uint64_t(seed()) << 32) | seed());
+      auto fresh = [&] { return foundation::Uuid{rng(), rng()}; };
+      auto captured = PrefabAssets::Capture(fresh(), state.doc, fresh);
+      Check(captured && !captured->nodes.empty() && PrefabAssets::Validate(*captured),
+            "invalid_prefab", "Expected a nonempty bounded scene");
+      if (write && !PrefabAssets::Publish(workspace, *captured, nullptr, &error))
+        throw Failure{"save_failed", error};
+      return R"({"asset":)" + Json(captured->id.ToString()) + R"(,"prefabRevision":"1","nodes":)" +
+             std::to_string(captured->nodes.size()) + "}";
+    }
     if (op == "scene_undo") {
       const auto previous = Checkpoint(path, scene, before, nullptr);
       Check(state.doc.ReloadBytes(previous), "invalid_history",
@@ -1095,7 +1448,7 @@ std::string Execute() {
         if (i)
           ids += ',';
         try {
-          ids += Json(std::to_string(Edit(state.doc, content)));
+          ids += Json(std::to_string(Edit(state.doc, content, workspace)));
         } catch (Failure &fail) {
           fail.message = "Edit " + std::to_string(i + 1) + ": " + fail.message;
           throw;

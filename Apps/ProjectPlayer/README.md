@@ -30,6 +30,25 @@ An interrupted draw or presentation ends the controlled run to avoid replaying
 a gameplay tick. The launcher bounds each exchange to 60 seconds and normally
 stops the child by closing its input. GPU observations retain up to 600 samples.
 
+[Paused tools](../../Tools/CLI/README.md#paused-player-tools) operate on the same
+owner thread between acquisitions. A single bounded header optionally precedes
+a length-delimited hex media payload of up to 8 MiB decoded. The Player consumes
+a complete media frame before rejecting it during continuous playback. Invalid
+framing closes the connection. Project paths and UUID lookup remain in the
+authoring host. Session-owned mixer sources, clip states, box colliders, UI
+widgets and render overrides are transient. With no gameplay module, controlled
+ticks pump 800 audio frames at 48 kHz. Input hits, animation and box sweeps
+precede movement scripts and module callbacks. Avoid competing writers on a
+transform. Missing entities release box bindings and invalidate affected
+skeletons. The game scene session owns transition publication. Query request
+status after stepping and use fresh instance and entity IDs.
+
+Material slots share a session override table. Texture replacement releases
+the old generation between acquisitions. Shadow and HDR draws use offscreen
+composition. Canvas vertices append to any Sprite packet for a single UI pass.
+Snapshots include this overlay and preserve pending events. Native rendering,
+audio output and cross-platform acceptance are pending.
+
 A CLI-built static scene can run a bounded local movement program on the copied
 Play World before module callbacks. Script replacement validates the complete
 candidate and entity before swapping. It preserves transforms and held controls.

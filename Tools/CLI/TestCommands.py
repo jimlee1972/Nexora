@@ -44,6 +44,67 @@ class Commands(unittest.TestCase):
             return None
         return value.get("result", value)
 
+    def test_prefab_and_reflection(self):
+        self.cli("project create Game")
+        start = self.cli("scene create Game Main")
+        state = self.cli(
+            "entity create Game Main",
+            {"revision": start["revision"], "name": "Lens", "kind": "Camera"},
+        )
+        camera = state["affectedIds"][0]
+        prop = {
+            "revision": state["revision"],
+            "id": camera,
+            "type": "0",
+            "path": "verticalFov",
+            "value": "70",
+        }
+        self.cli(
+            "component set Game Main", dict(prop, value="180"), error="edit_failed"
+        )
+        self.cli("component set Game Main", prop, writable=False, error="read_only")
+        saved = self.cli("component set Game Main", prop)
+        view = self.cli("component inspect Game Main", {"id": camera}, writable=False)
+        self.assertIn(
+            ("verticalFov", "70"), [(p["path"], p["value"]) for p in view["properties"]]
+        )
+        self.assertEqual(view["revision"], saved["revision"])
+        prefab = self.cli("prefab create Game Main", {"revision": view["revision"]})
+        other = self.cli("scene create Game Other")
+        args = {k: prefab[k] for k in ("asset", "prefabRevision")}
+        args["revision"] = other["revision"]
+        self.assertEqual(
+            self.cli("prefab instantiate Game Other --dry-run", args)["total"], 1
+        )
+        self.assertEqual(self.cli("scene inspect Game Other")["total"], 0)
+        instance = self.cli("prefab instantiate Game Other", args)
+        self.assertIn("Camera", instance["entities"][0]["components"])
+        self.assertEqual(
+            self.cli("scene undo Game Other", {"revision": instance["revision"]})[
+                "total"
+            ],
+            0,
+        )
+
+    def test_import_revision(self):
+        self.cli("project create Game")
+        source = self.root / "Game/Imports"
+        source.mkdir(exist_ok=True)
+        mesh = source / "Mesh.obj"
+        args = {"name": "Mesh", "format": "obj"}
+        mesh.write_text("invalid")
+        self.cli("asset source Game", args, error="invalid_mesh")
+        mesh.write_text("v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n")
+        self.cli("asset source Game --dry-run", args)
+        original = self.cli("asset source Game", args)
+        replace = dict(args, asset=original["uuid"], hash=original["hash"])
+        mesh.write_text(mesh.read_text().replace("v 1", "v 2"))
+        self.cli("asset reimport Game", dict(replace, hash="stale"), error="conflict")
+        current = self.cli("asset reimport Game", replace)
+        self.assertEqual(original["uuid"], current["uuid"])
+        self.assertNotEqual(original["hash"], current["hash"])
+        self.cli("asset reimport Game", replace, error="conflict")
+
     def test_transaction(self):
         self.cli("project create Game", writable=False, error="read_only")
         self.cli("project create Game --dry-run")
@@ -362,6 +423,18 @@ class Commands(unittest.TestCase):
                 rows[2]["result"]["tools"],
                 self.cli("commands", writable=writable)["tools"],
             )
+            listing = {tool["name"] for tool in rows[2]["result"]["tools"]}
+            self.assertIn("component_inspect", listing)
+            self.assertNotIn("audio_play", listing)
+            for operation in (
+                "game_build",
+                "asset_source",
+                "asset_reimport",
+                "prefab_create",
+                "prefab_instantiate",
+                "component_set",
+            ):
+                self.assertEqual(operation in listing, writable)
             if writable:
                 self.assertFalse(rows[3]["result"]["isError"])
                 self.assertFalse(rows[7]["result"]["isError"])

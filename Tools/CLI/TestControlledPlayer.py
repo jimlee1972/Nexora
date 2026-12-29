@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import wave
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "Tests/EditorImGui"))
@@ -16,8 +17,8 @@ HOST, PLAYER, XVFB = sys.argv[1:]
 
 
 class ControlledPlayer(unittest.TestCase):
-    def request(self, name, error=None, **args):
-        self.client.stdin.write(json.dumps({"name": name, "arguments": args}) + "\n")
+    def request(self, tool, error=None, **args):
+        self.client.stdin.write(json.dumps({"name": tool, "arguments": args}) + "\n")
         self.client.stdin.flush()
         row = json.loads(self.client.stdout.readline())
         if error:
@@ -26,13 +27,7 @@ class ControlledPlayer(unittest.TestCase):
         self.assertTrue(row["ok"], row)
         return row["result"]
 
-    def test_build_run_reload(self):
-        server, display = start_xvfb(XVFB, "1280x720x24")
-        self.addCleanup(server.wait, timeout=5)
-        self.addCleanup(server.terminate)
-        self.assertTrue(display)
-        root = tempfile.TemporaryDirectory()
-        self.addCleanup(root.cleanup)
+    def launch(self, root, display, game=None):
         self.client = subprocess.Popen(
             [
                 sys.executable,
@@ -45,6 +40,7 @@ class ControlledPlayer(unittest.TestCase):
                 "--root",
                 root.name,
                 "--write",
+                *(["--game-package", str(game)] if game else []),
                 "session",
             ],
             stdin=subprocess.PIPE,
@@ -55,6 +51,15 @@ class ControlledPlayer(unittest.TestCase):
         self.addCleanup(self.client.stdout.close)
         self.addCleanup(self.client.wait, timeout=10)
         self.addCleanup(self.client.stdin.close)
+
+    def test_build_run_reload(self):
+        server, display = start_xvfb(XVFB, "1280x720x24")
+        self.addCleanup(server.wait, timeout=5)
+        self.addCleanup(server.terminate)
+        self.assertTrue(display)
+        root = tempfile.TemporaryDirectory()
+        self.addCleanup(root.cleanup)
+        self.launch(root, display)
         project = {"project": "Demo"}
         scene = {**project, "scene": "Main"}
         call = self.request
@@ -76,9 +81,10 @@ class ControlledPlayer(unittest.TestCase):
             operations=[
                 {"op": "create", "name": "View", "kind": "Camera"},
                 {"op": "create", "name": "Actor"},
+                {"op": "create", "name": "Sun", "kind": "Light"},
             ],
         )
-        camera, actor = created["affectedIds"]
+        camera, actor, light = created["affectedIds"]
         edited = call(
             "scene_edit",
             **scene,
@@ -141,6 +147,7 @@ class ControlledPlayer(unittest.TestCase):
         self.assertEqual(image["tick"], 10)
         self.assertTrue(base64.b64decode(image["pngBase64"]).startswith(b"\x89PNG"))
         self.assertEqual(call("player_profile")["gpu"]["backend"], "vulkan")
+        self.exercise_live_tools(call, root, camera, actor, light, image)
         self.assertTrue(call("player_resume")["running"])
         self.assertFalse(call("player_pause")["running"])
         self.assertIn("game.log", call("player_logs"))
@@ -148,12 +155,163 @@ class ControlledPlayer(unittest.TestCase):
         self.assertEqual(call("player_errors")["exitCode"], 0)
         call("player_status", error="not_running")
         self.assertEqual(path.read_bytes(), original)
+        extra = call("scene_create", **project, scene="Other")
+        prefab = call("prefab_create", **edit)
+        other = call(
+            "prefab_instantiate",
+            **project,
+            scene="Other",
+            revision=extra["revision"],
+            asset=prefab["asset"],
+            prefabRevision=prefab["prefabRevision"],
+        )
+        game = call(
+            "game_build",
+            **project,
+            scenes=[
+                {"scene": "Main", "revision": edit["revision"]},
+                {"scene": "Other", "revision": other["revision"]},
+            ],
+        )
+        self.client.stdin.close()
+        self.client.wait(timeout=10)
+        self.launch(root, display, Path(root.name) / "Demo" / game["package"])
+        call("player_start", backend="vulkan")
+        second = game["scenes"][1]["asset"]
+        for mode in ("additive", "replace"):
+            request = call(
+                "player_scene_load", asset=second, mode=mode, persistent=False
+            )
+            call("player_step", frames=1)
+            loaded = call("player_scenes")
+            self.assertEqual(loaded["transition"]["request"], request["request"])
+            self.assertEqual(loaded["transition"]["state"], 2)
+            self.assertEqual(len(loaded["instances"]), 2 if mode == "additive" else 1)
+            scene_id = next(
+                v["id"] for v in loaded["instances"] if v["asset"] == second
+            )
+            if mode == "additive":
+                call("player_scene_unload", id=scene_id)
+                call("player_step", frames=1)
+                self.assertEqual(len(call("player_scenes")["instances"]), 1)
+        call("player_stop")
+        self.client.stdin.close()
+        self.client.wait(timeout=10)
+        self.launch(root, display)
         mesh = Path(root.name) / "Demo/Content/Triangle.obj"
         mesh.write_text(mesh.read_text().replace("v -1 -1 0", "v -2 -1 0"))
         call("project_output", **scene, error="conflict")
         call("project_build", **edit)
         call("entity_rename", **edit, id=actor, name="Changed")
         call("player_start", **scene, error="conflict")
+
+    def exercise_live_tools(self, call, root, camera, actor, light, image):
+        caps = call("player_scenes")
+        self.assertIn(actor, caps["instances"][0]["entities"])
+        call("render_camera", id=camera, verticalFov=58, near=0.1, far=200)
+        call("render_light", id=light, intensity=1.25)
+        call(
+            "render_settings", hdr=True, exposure=1, bloom=0.1, contrast=1, saturation=1
+        )
+        call(
+            "render_shadow",
+            enabled=True,
+            matrix=[1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
+        )
+        call(
+            "material_set",
+            slot=0,
+            color=[1, 1, 1],
+            metallic=0,
+            roughness=2,
+            emission=[0, 0, 0],
+            error="invalid_argument",
+        )
+        call(
+            "material_set",
+            slot=0,
+            color=[1, 1, 1],
+            metallic=0,
+            roughness=0.5,
+            emission=[0, 0, 0],
+        )
+        folder = Path(root.name) / "Demo/Imports"
+        folder.mkdir(exist_ok=True)
+        (folder / "Base.tga").write_bytes(
+            bytes([0, 0, 2] + [0] * 9 + [1, 0, 1, 0, 24, 32, 0, 0, 255])
+        )
+        texture = call("asset_source", project="Demo", name="Base", format="tga")
+        call("material_texture", slot=0, project="Demo", asset=texture["uuid"])
+        self.assertNotEqual(call("material_list")["materials"][0]["texture"], "0")
+        with wave.open(str(folder / "Tone.wav"), "wb") as stream:
+            stream.setparams((1, 2, 48000, 0, "NONE", "not compressed"))
+            stream.writeframes(bytes(3200))
+        audio = call("asset_source", project="Demo", name="Tone", format="wav")
+        call("audio_source", source="10", project="Demo", asset=audio["uuid"])
+        call("audio_mix", bus="sfx", gain=0.5)
+        play = {"source": "10", "bus": "sfx", "loop": True, "gain": 0.5}
+        if call("audio_status")["available"]:
+            voice = call("audio_play", **play)["voice"]
+            for action in ("pause", "gain", "resume", "status", "stop"):
+                call("audio_voice", voice=voice, action=action, gain=0.25)
+        else:
+            call("audio_play", **play, error="playback_unavailable")
+        call("ui_canvas", size=[960, 640], visible=True)
+        call("ui_button", id="11", rect=[0, 0, 240, 100], label="PLAY")
+        call("ui_text", id="12", rect=[0, 100, 240, 100], label="READY")
+        call("player_pointer", position=[20, 20])
+        for value in (0, 1, 0):
+            call("player_input", device=2, control=0, value=value)
+        self.assertNotEqual(call("player_snapshot")["pngBase64"], image["pngBase64"])
+        self.assertEqual(call("ui_status")["buttons"][0]["clicks"], 0)
+        call("player_step", frames=1)
+        self.assertEqual(call("ui_status")["buttons"][0]["clicks"], 1)
+        call("ui_remove", id="11")
+        call("material_reset", slot=0)
+        body = {
+            "id": light,
+            "motion": "dynamic",
+            "velocity": [6, 0, 0],
+            "gravity": 0,
+            "trigger": False,
+        }
+        call("physics3d_body", **body, halfExtent=[0, 1, 1], error="invalid_argument")
+        call("physics3d_body", **body, halfExtent=[1, 1, 1])
+        call("player_step", frames=1)
+        self.assertAlmostEqual(call("player_status", id=light)["position"][0], 0.1)
+        self.assertEqual(
+            call("physics3d_overlap", center=[0, 0, 0], halfExtent=[1, 1, 1])["ids"],
+            [light],
+        )
+        if caps["raycast3d"]:
+            self.assertEqual(
+                call(
+                    "physics3d_raycast",
+                    origin=[0, 0, 4],
+                    direction=[0, 0, -1],
+                    distance=10,
+                )["hit"]["id"],
+                light,
+            )
+        call("physics3d_remove", id=light)
+        if caps["animation"]:
+            call("animation_skeleton", bones=[light])
+            for clip in ("1", "2"):
+                call(
+                    "animation_clip",
+                    clip=clip,
+                    duration=1,
+                    loop=True,
+                    tracks=[{"joint": 0, "keys": [[0, 0, 0, 0], [1, 6, 0, 0]]}],
+                )
+            call("animation_transition", source="1", target="2", after=0.05, blend=0.1)
+            call("animation_play", clip="1", blend=0)
+            call("player_step", frames=3)
+            self.assertEqual(call("animation_status")["clip"], "2")
+            call("animation_pause", paused=True)
+            self.assertAlmostEqual(
+                call("player_status", id=light)["position"][0], 0.3, places=5
+            )
 
 
 if __name__ == "__main__":

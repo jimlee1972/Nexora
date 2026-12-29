@@ -1,0 +1,215 @@
+#pragma once
+#include "ControlVisuals.h"
+#include "Nexora/Runtime/GameSceneSession.h"
+#include <charconv>
+#include <iomanip>
+
+namespace nexora::player::control {
+class PlayerTools {
+  std::map<Id, Id> sources_;
+  Id nextSource_ = 0x6e78000000000000ULL, lastRequest_{};
+  bool Audio(const std::string &op, std::istream &in, std::ostream &out,
+             runtime::GameplayAudio &audio, const std::vector<std::byte> &payload) {
+    auto api = audio.Api();
+    auto ctx = api.context;
+    if (op == "audio_status") {
+      std::uint32_t available{};
+      if (api.output_available(ctx, &available))
+        return false;
+      out << R"(,"available":)" << (available ? "true" : "false") << R"(,"mixedFrames":)"
+          << audio.MixedFrames();
+      return End(in);
+    }
+    std::string bus;
+    float gain{};
+    if (op == "audio_mix") {
+      if (!(in >> bus >> gain) || !End(in))
+        return false;
+      auto index = bus == "master" ? 0u : bus == "music" ? 1u : bus == "sfx" ? 2u : 3u;
+      return api.set_bus_gain(ctx, index, gain) == 0;
+    }
+    Id id{};
+    if (!(in >> id) || !id)
+      return false;
+    if (op == "audio_source") {
+      if (!End(in) || (!sources_.contains(id) && sources_.size() >= 64))
+        return false;
+      auto target = sources_.contains(id) ? sources_.at(id) : ++nextSource_;
+      if (!audio.RegisterWave(target, payload))
+        return false;
+      sources_[id] = target;
+      return true;
+    }
+    if (op == "audio_play") {
+      bool loop{};
+      if (!sources_.contains(id) || !(in >> bus >> loop >> gain) || !End(in) ||
+          (bus != "music" && bus != "sfx"))
+        return false;
+      NexoraAudioPlayDesc desc{sources_.at(id), bus == "music" ? 1u : 2u, loop, gain};
+      Id voice{};
+      if (api.play(ctx, &desc, &voice))
+        return false;
+      out << R"(,"voice":")" << voice << '"';
+      return true;
+    }
+    std::string action;
+    if (op != "audio_voice" || !(in >> action >> gain) || !End(in))
+      return false;
+    if (action == "status") {
+      std::uint32_t playing{};
+      if (api.is_playing(ctx, id, &playing))
+        return false;
+      out << R"(,"playing":)" << (playing ? "true" : "false");
+      return true;
+    }
+    if (action == "stop")
+      return !api.stop(ctx, id);
+    if (action == "gain")
+      return !api.set_gain(ctx, id, gain);
+    return (action == "pause" || action == "resume") && !api.set_paused(ctx, id, action == "pause");
+  }
+  bool Scene(const std::string &op, std::istream &in, std::ostream &out, PlayerGameplay &gameplay,
+             runtime::GameSceneSession *session, const runtime::LoadedGameProject *project) {
+    if (op == "player_scenes") {
+      unsigned offset{}, limit{};
+      if (!(in >> offset >> limit) || !limit || limit > 128 || !End(in))
+        return false;
+      out << R"(,"primary":")" << (session ? session->View().primary : gameplay.scene)
+          << R"(","catalog":[)";
+#if NEXORA_GAMEPLAY_SIMULATION_ENABLED
+      constexpr auto ray = "true";
+#else
+      constexpr auto ray = "false";
+#endif
+#if NEXORA_PRESENTATION_ENABLED
+      constexpr auto animation = "true";
+#else
+      constexpr auto animation = "false";
+#endif
+      bool comma = false;
+      if (project)
+        for (auto &entry : project->Scenes()) {
+          // Game catalog validation excludes controls, quotes and backslashes.
+          out << (comma ? "," : "") << R"({"asset":")" << entry.id.ToString() << R"(","path":)"
+              << std::quoted(entry.path) << "}";
+          comma = true;
+        }
+      out << R"(],"raycast3d":)" << ray << R"(,"animation":)" << animation << R"(,"instances":[)";
+      comma = false;
+      auto instance = [&](Id id, std::string asset) {
+        auto scene = gameplay.world.InternalWorld().FindScene(id);
+        if (!scene)
+          return;
+        out << (comma ? "," : "") << R"({"id":")" << id << R"(","asset":")" << asset
+            << R"(","total":)" << scene->entities.size() << R"(,"entities":[)";
+        unsigned n = 0;
+        for (std::size_t index = offset; index < scene->entities.size() && n < limit; ++index) {
+          const auto &e = scene->entities[index];
+          out << (n++ ? ",\"" : "\"") << e.id << '"';
+        }
+        out << "]}";
+        comma = true;
+      };
+      if (session)
+        for (auto &item : session->View().instances)
+          instance(item.scene, item.asset.ToString());
+      else
+        instance(gameplay.scene, "");
+      out << ']';
+      NexoraSceneTransitionV1 status{sizeof(NexoraSceneTransitionV1), 0, 0, 0, 0, 0};
+      if (session && lastRequest_ &&
+          session->Status(lastRequest_, status) == runtime::GameSceneError::None)
+        out << R"(,"transition":{"request":")" << status.request << R"(","state":)" << status.state
+            << R"(,"result":)" << status.result << '}';
+      return true;
+    }
+    if (!session)
+      return false;
+    Id request{};
+    if (op == "player_scene_load") {
+      std::string asset, mode;
+      bool persistent{};
+      if (!(in >> asset >> mode >> persistent) || !End(in) ||
+          (mode != "additive" && mode != "replace"))
+        return false;
+      auto uuid = runtime::AssetUuid::Parse(asset);
+      if (!uuid || session->RequestLoad(*uuid,
+                                        mode == "additive" ? runtime::GameSceneLoadMode::Additive
+                                                           : runtime::GameSceneLoadMode::Replace,
+                                        persistent, request) != runtime::GameSceneError::None)
+        return false;
+    } else {
+      Id scene{};
+      if (op != "player_scene_unload" || !(in >> scene) || !End(in) ||
+          session->RequestUnload(scene, request) != runtime::GameSceneError::None)
+        return false;
+    }
+    lastRequest_ = request;
+    out << R"(,"request":")" << request << '"';
+    return true;
+  }
+  // A media frame must be consumed even when a running player rejects the request.
+  static bool Payload(std::istream &in, std::vector<std::byte> &bytes) {
+    std::size_t count{};
+    if (!(in >> count) || !count || count > (8u << 20))
+      return false;
+    std::string hex(2 * count, '\0');
+    if (!std::cin.read(hex.data(), static_cast<std::streamsize>(hex.size())) ||
+        std::cin.get() != '\n')
+      return false;
+    bytes.resize(count);
+    for (std::size_t i = 0; i < count; ++i) {
+      unsigned v{};
+      auto begin = hex.data() + 2 * i;
+      auto result = std::from_chars(begin, begin + 2, v, 16);
+      if (result.ec != std::errc{} || result.ptr != begin + 2)
+        return false;
+      bytes[i] = std::byte(v);
+    }
+    return true;
+  }
+
+public:
+  Simulation simulation;
+  Visuals visuals;
+  bool Handle(std::istream &in, bool blob, bool running, PlayerGameplay &gameplay,
+              gfx::RenderSurface &surface, runtime::GameSceneSession *session,
+              const runtime::LoadedGameProject *project) {
+    std::vector<std::byte> bytes;
+    if (blob && !Payload(in, bytes))
+      return false;
+    std::ostringstream out;
+    out << std::setprecision(17);
+    std::string op;
+    in >> op;
+    bool ok = false;
+    std::string_view code = "invalid_argument";
+    if (running)
+      code = "invalid_state";
+    else if (op.starts_with("player_scene"))
+      ok = Scene(op, in, out, gameplay, session, project);
+    else if (op.starts_with("audio_")) {
+      ok = Audio(op, in, out, gameplay.audio, bytes);
+      if (op == "audio_play" && !ok)
+        code = "playback_unavailable";
+    }
+#if !NEXORA_PRESENTATION_ENABLED
+    else if (op.starts_with("animation_"))
+      code = "unsupported";
+#endif
+#if !NEXORA_GAMEPLAY_SIMULATION_ENABLED
+    else if (op == "physics3d_raycast")
+      code = "unsupported";
+#endif
+    else if (op.starts_with("physics3d_") || op.starts_with("animation_"))
+      ok = simulation.Command(op, in, out, gameplay.world.InternalWorld());
+    else
+      ok = visuals.Command(op, in, out, gameplay.world, surface, std::move(bytes));
+    if (ok)
+      std::cout << R"({"ok":true)" << out.str() << "}\n" << std::flush;
+    else
+      std::cout << R"({"ok":false,"code":")" << code << "\"}\n" << std::flush;
+    return true;
+  }
+};
+} // namespace nexora::player::control

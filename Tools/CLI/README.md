@@ -174,6 +174,111 @@ one local unit along X. The key remains held until its release reaches a tick.
   directory is removed on the next launch or session close. Binary dumps are
   never returned. Treat diagnostics as untrusted and potentially sensitive.
 
+## Scene and asset authoring
+
+Use `--write` for changes and `--dry-run` for previews. Substitute the revision
+strings returned by `scene_inspect` and the actual entity IDs in these examples.
+
+```sh
+python3 -I nexora.py --root /work/games component inspect Game Main --args '{"id":"2"}'
+python3 -I nexora.py --root /work/games --write component set Game Main --args '{"revision":"123","id":"2","type":"0","path":"verticalFov","value":"55"}'
+python3 -I nexora.py --root /work/games --write prefab create Game Main --args '{"revision":"124"}'
+python3 -I nexora.py --root /work/games --write asset source Game --args '{"name":"Grass","format":"tga"}'
+python3 -I nexora.py --root /work/games --write game build Game --args '{"scenes":[{"scene":"Main","revision":"124"},{"scene":"Garden","revision":"201"}]}'
+```
+
+- `component_inspect` reports the scene revision and editable type, path, kind and
+  value. Pass back the type and path unchanged. Values use a string with one
+  through four space-separated lanes, preserving 64-bit integers. Use 0/1 for
+  booleans and canonical UUIDs for assets. Type "0" covers local position,
+  quaternion rotation, scale, camera verticalFov/near/far and light intensity.
+  Other types come from the project's validated `.nexora/inspector.reflection`
+  catalog. Existing array elements can be edited individually. The host accepts
+  no memory offsets or executable extensions from the caller.
+- `prefab_create` captures a whole nonempty scene in project prefab storage.
+  Save the returned asset UUID and prefabRevision. A preview allocates provisional
+  IDs only. `prefab_instantiate` takes these two strings and the destination
+  scene revision, imports the exact resolved forest as independent entities and
+  reports the first imported ID. Use `scene_inspect` for the entire hierarchy.
+  Batch op names are `prefab` and `property`. Undo applies to scene changes.
+- Place plain source files in `Game/Imports`. Run `asset_import` first if other
+  files under Content still need identity sidecars. `asset_source` admits OBJ,
+  uncompressed 24/32-bit TGA up to 1024×1024 and mono/stereo PCM16 or float32 WAV
+  up to 8 MiB per file. Use a portable basename and lower-case extension.
+  `asset_reimport` takes the same fields plus `asset` and `hash` from the current
+  persistent listing. It preserves the UUID. Reload live media explicitly.
+- `game_build` cooks 1–32 root scenes, up to 64 MiB of scene input, using the
+  shared mesh and scalar material catalog. The first entry starts the game.
+  It verifies the package before publishing `.nexora/cli-game.nxgame` and returns
+  scene UUIDs. This path excludes project scripts and external Sprite catalogs.
+  Launch a session with `--player EXE --game-package /work/games/Game/.nexora/cli-game.nxgame`.
+  Call `player_start` without project or scene, then `player_scenes` for catalog
+  paths, instances and a page of live IDs per scene. `player_scene_load` accepts
+  a catalog `asset`, mode `additive` or `replace`, and a `persistent` flag.
+  `player_scene_unload` takes a live instance `id`. Both return a queued request.
+  Step once and check the matching transition in `player_scenes`. State 1 means
+  queued, 2 applied, 3 failed and 4 cancelled. Refresh live IDs after switching.
+
+## Paused Player tools
+
+Use the same session or MCP connection after `player_start`. These controls last
+until the Player stops. They leave the package and authoring files unchanged.
+Pause continuous playback before issuing these commands. Use `player_status` with
+an ID to inspect its parent, position, renderer, camera and light. Use
+`player_snapshot` to redraw without advancing simulation.
+
+```jsonl
+{"name":"player_scenes"}
+{"name":"physics3d_body","arguments":{"id":"3","motion":"dynamic","halfExtent":[0.5,0.5,0.5],"velocity":[1,0,0],"gravity":-9.81,"trigger":false}}
+{"name":"physics3d_raycast","arguments":{"origin":[0,0,5],"direction":[0,0,-1],"distance":10}}
+{"name":"material_list"}
+{"name":"material_set","arguments":{"slot":0,"color":[0.6,0.3,0.1],"metallic":0.1,"roughness":0.5,"emission":[0,0,0]}}
+{"name":"render_settings","arguments":{"hdr":true,"exposure":1,"bloom":0.2,"contrast":1,"saturation":1}}
+{"name":"ui_canvas","arguments":{"size":[960,640],"visible":true}}
+{"name":"ui_button","arguments":{"id":"1","rect":[20,20,160,50],"label":"START"}}
+{"name":"player_pointer","arguments":{"position":[40,40]}}
+{"name":"player_input","arguments":{"device":2,"control":0,"value":1}}
+{"name":"player_step","arguments":{"frames":1}}
+{"name":"ui_status"}
+{"name":"player_snapshot"}
+```
+
+- **Physics** supports 128 root-entity boxes with world-space half extents.
+  Static boxes block motion. Dynamic boxes integrate signed Y gravity and
+  velocity at 60 Hz and stop on blocked axes in entity ID order. Triggers
+  participate in overlap queries only. Initial penetration resolution,
+  angular dynamics and joints are outside this solver. Raycasts use the
+  Runtime query service when `player_scenes.raycast3d` is true.
+- **Animation** uses the Runtime Skeleton and AnimationGraph when
+  `player_scenes.animation` is true. Bind up to 32 entity IDs in parent-first
+  order with `animation_skeleton`. This resets the graph. A clip defines one
+  state, with one absolute local translation track per bone and 1–32 strictly
+  increasing [seconds,x,y,z] keys per track. Use zero-based joint indices.
+  Play directly or set one timed transition per source clip with optional
+  crossfade. The graph holds up to 64 clips. Bones and boxes are exclusive.
+  This controls entity hierarchies without vertex skinning.
+- **Materials and rendering** use the current StaticView slot numbers. Slot 0
+  is the neutral material. Overrides follow the slot across scene changes until
+  reset. Bind up to eight imported TGA base-color textures with `material_texture`
+  using slot, project and asset UUID. `material_reset` releases the texture and
+  restores authored parameters. Set camera planes and vertical FOV in degrees,
+  directional light intensity or a 1024 shadow map with an explicit column-major
+  light view-projection matrix. HDR enables exposure, bloom, contrast and saturation.
+- **UI** supports 32 text/button rectangles per canvas. The virtual canvas
+  scales to the framebuffer. Labels use up to 48 uppercase letters, digits,
+  spaces and .!?- punctuation. Higher widget IDs draw on top. A left-button
+  press increments the topmost hit button on the next tick. Release before
+  pressing again. Replacing a widget resets its counter.
+- **Audio** uses `audio_source` with project, WAVE asset UUID and a nonzero
+  decimal source string. Up to 64 sources share the gameplay mixer. Check
+  `audio_status.available` before playing. Playback returns a voice ID.
+  Voice and master/music/sfx bus gains range from 0 to 16. The mixer advances
+  with simulation ticks when a device is available. Missing output reports
+  `playback_unavailable`. Replacing a source preserves existing voices.
+- The private control header is limited to 8192 ASCII bytes. Keep clip
+  definitions within that limit. The trusted host validates media by UUID
+  and sends a separate bounded payload. No Player command accepts a file path.
+
 ## Player screenshots and GPU profiling
 
 Use a trusted native [NexoraProjectPlayer](../../Apps/ProjectPlayer/README.md#gpu-inspection)
@@ -258,8 +363,9 @@ or transport errors because publication may already have succeeded.
 | Project | list, create, inspect, validate, build, output |
 | Scene | list, create, inspect, edit, undo, dependencies |
 | Entity | create, rename, delete, parent, position, rotation, scale |
-| Component | add, remove (Camera or Light) |
-| Asset | scan, import, list |
+| Game / Prefab | build / create, instantiate |
+| Component | add, remove (Camera or Light), inspect, set |
+| Asset | scan, import, list, source, reimport |
 | Mesh / Material | create, assign |
 | Physics | box, circle, remove, raycast |
 | Runtime | step, start, status, advance, raycast, capture, profile, stop |
@@ -267,6 +373,13 @@ or transport errors because publication may already have succeeded.
 | Player / Profiler | capture / gpu (fixed package only) |
 | Controlled Player | start, status, pause, resume, step, input, pointer, snapshot, profile, logs, errors, stop |
 | Gameplay | create, inspect, update, bind, reload, reload_module |
+| Player scenes | scenes, scene_load, scene_unload |
+| Physics3D | body, remove, raycast, overlap |
+| Animation | skeleton, clip, play, transition, pause, status |
+| Material overrides | list, set, texture, reset |
+| Render | camera, light, settings, shadow |
+| UI | canvas, button, text, status, remove |
+| Audio | source, play, voice, mix, status |
 
 - Read-only sessions expose inspection, scanning and Play tools. Commands with
   a `dryRun` argument require `--write`, even for previews. The per-call native
@@ -330,5 +443,7 @@ or transport errors because publication may already have succeeded.
 The registered `cli.commands_and_mcp` integration test exercises the real host and
 both transports. The Linux native static and game Player tests cover Vulkan
 readback, CLI profiling and MCP PNG content. The optional `cli.controlled_player`
-case covers the authoring-to-Player loop on Vulkan/Xvfb. Execution and platform acceptance
+case includes Vulkan/Xvfb fixtures for scene transitions, live physics, clip
+transitions, mixer availability, material uploads, UI input and HDR snapshots.
+Execution and platform acceptance
 are pending.

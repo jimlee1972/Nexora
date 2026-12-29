@@ -17,7 +17,7 @@ import threading
 import zlib
 from pathlib import Path
 
-VERSION = "1.3"
+VERSION = "1.4"
 PROTOCOLS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
 MAX_LINE = 1024 * 1024
 
@@ -102,6 +102,8 @@ FRAMES = {
     "description": "Fixed steps from the saved scene at 60 Hz. Each call starts fresh.",
 }
 ACTIONS = {
+    "prefab": obj({"asset": UUID, "prefabRevision": ID}),
+    "property": obj({"id": ID, "type": TOKEN, "path": NAME, "value": NAME}),
     "mesh": obj({"id": ID, "asset": UUID}),
     "material": obj({"id": ID, "asset": UUID}),
     "box": obj(
@@ -316,6 +318,212 @@ register(
 )
 
 BACKENDS = choice("automatic", "vulkan", "dx12", "metal")
+
+
+def sequence(items, limit):
+    return {"type": "array", "items": items, "minItems": 1, "maxItems": limit}
+
+
+FLAG = {"type": "boolean"}
+SLOT = {"type": "integer", "minimum": 0, "maximum": 63}
+LABEL = {"type": "string", "pattern": "^[A-Z0-9 .!?-]{1,48}$"}
+CLIP_TRACK = obj({"joint": SLOT, "keys": sequence(vector(4), 32)})
+SOURCE = {**PROJECT, "name": STEM, "format": choice("obj", "tga", "wav")}
+register(
+    "asset_source",
+    "Import a project Imports/<name>.<format> file into Content. OBJ, uncompressed TGA or WAVE.",
+    obj(SOURCE, dryRun=DRY),
+)
+register(
+    "asset_reimport",
+    "Replace from Imports after verifying the current asset_list UUID and hash.",
+    obj({**SOURCE, "asset": UUID, "hash": NAME}, dryRun=DRY),
+)
+register(
+    "component_inspect",
+    "Read editable built-ins and project reflection fields. Values are space-separated strings.",
+    obj({**SCENE, "id": ID}),
+)
+register(
+    "prefab_create",
+    "Save the complete scene forest as a new project prefab.",
+    obj(EDIT, dryRun=DRY),
+)
+register(
+    "game_build",
+    "Cook an ordered list of scenes into cli-game.nxgame. First scene starts the Player.",
+    obj(
+        {**PROJECT, "scenes": sequence(obj({"scene": STEM, "revision": TOKEN}), 32)},
+        dryRun=DRY,
+    ),
+)
+
+# Field order is the private, typed wire contract with PlayerTools. No caller-supplied verbs.
+TOOLS = {
+    "player_scenes": (
+        "List scene instances, catalog UUIDs and a page of live entity IDs per instance.",
+        obj({}, **PAGE),
+    ),
+    "player_scene_load": (
+        "Queue a game-package scene. Step once to publish.",
+        obj({"asset": UUID, "mode": choice("replace", "additive"), "persistent": FLAG}),
+    ),
+    "player_scene_unload": (
+        "Queue unloading a game scene instance. Step once to publish.",
+        obj({"id": ID}),
+    ),
+    "physics3d_body": (
+        "Set a root entity axis-aligned box. World units, velocity per second, signed Y gravity.",
+        obj(
+            {
+                "id": ID,
+                "motion": choice("static", "dynamic"),
+                "halfExtent": vector(3),
+                "velocity": vector(3),
+                "gravity": NUMBER,
+                "trigger": FLAG,
+            }
+        ),
+    ),
+    "physics3d_remove": ("Remove a controlled 3D body.", obj({"id": ID})),
+    "physics3d_raycast": (
+        "Nearest controlled box hit along a nonzero direction.",
+        obj({"origin": vector(3), "direction": vector(3), "distance": NUMBER}),
+    ),
+    "physics3d_overlap": (
+        "List box colliders intersecting a world-space box.",
+        obj({"center": vector(3), "halfExtent": vector(3)}),
+    ),
+    "animation_skeleton": (
+        "Bind an ordered hierarchy of live entity IDs, parents first. Clears clips.",
+        obj({"bones": sequence(ID, 32)}),
+    ),
+    "animation_clip": (
+        "Add a translation state with one track per joint. Keys are [seconds,x,y,z].",
+        obj(
+            {
+                "clip": ID,
+                "duration": NUMBER,
+                "loop": FLAG,
+                "tracks": sequence(CLIP_TRACK, 32),
+            }
+        ),
+    ),
+    "animation_play": (
+        "Enter or crossfade into a clip state.",
+        obj({"clip": ID, "blend": NUMBER}),
+    ),
+    "animation_transition": (
+        "Set an automatic state transition after a duration in seconds.",
+        obj({"source": ID, "target": ID, "after": NUMBER, "blend": NUMBER}),
+    ),
+    "animation_pause": ("Pause or resume the animation graph.", obj({"paused": FLAG})),
+    "animation_status": (
+        "Read active clip, elapsed state time and pause state.",
+        obj({}),
+    ),
+    "material_list": ("List active PBR palette slots and bound texture IDs.", obj({})),
+    "material_set": (
+        "Override linear RGB, metallic, roughness and emission on a live PBR slot.",
+        obj(
+            {
+                "slot": SLOT,
+                "color": vector(3),
+                "metallic": NUMBER,
+                "roughness": NUMBER,
+                "emission": vector(3),
+            }
+        ),
+    ),
+    "material_texture": (
+        "Bind an imported TGA to a live PBR base color slot.",
+        obj({"slot": SLOT, **PROJECT, "asset": UUID}),
+    ),
+    "material_reset": ("Clear slot overrides including texture.", obj({"slot": SLOT})),
+    "render_settings": (
+        "Set HDR, exposure [0,32], bloom [0,1], contrast and saturation [0,2].",
+        obj(
+            {
+                "hdr": FLAG,
+                "exposure": NUMBER,
+                "bloom": NUMBER,
+                "contrast": NUMBER,
+                "saturation": NUMBER,
+            }
+        ),
+    ),
+    "render_shadow": (
+        "Enable a 1024 directional shadow with a column-major light view-projection, or disable.",
+        obj({"enabled": FLAG, "matrix": vector(16)}),
+    ),
+    "render_camera": (
+        "Set live vertical FOV in degrees and clip planes.",
+        obj({"id": ID, "verticalFov": NUMBER, "near": NUMBER, "far": NUMBER}),
+    ),
+    "render_light": (
+        "Set live directional light intensity.",
+        obj({"id": ID, "intensity": NUMBER}),
+    ),
+    "ui_canvas": (
+        "Set virtual canvas size and visibility. Scales to the full framebuffer.",
+        obj({"size": vector(2), "visible": FLAG}),
+    ),
+    "ui_button": (
+        "Set clickable label in an XYWH canvas rectangle. Use pointer and mouse button 0.",
+        obj({"id": ID, "rect": vector(4), "label": LABEL}),
+    ),
+    "ui_text": (
+        "Set an uppercase bitmap label in an XYWH canvas rectangle.",
+        obj({"id": ID, "rect": vector(4), "label": LABEL}),
+    ),
+    "ui_status": ("Read button click counts.", obj({})),
+    "ui_remove": ("Remove a text or button widget.", obj({"id": ID})),
+    "audio_source": (
+        "Register an imported WAVE as a Player mixer source.",
+        obj({"source": ID, **PROJECT, "asset": UUID}),
+    ),
+    "audio_play": (
+        "Play a registered source. Returns a voice token.",
+        obj(
+            {"source": ID, "bus": choice("music", "sfx"), "loop": FLAG, "gain": NUMBER}
+        ),
+    ),
+    "audio_voice": (
+        "Adjust voice gain, pause, resume, stop or query a voice. Gain is used only for gain.",
+        obj(
+            {
+                "voice": ID,
+                "action": choice("pause", "resume", "stop", "gain", "status"),
+                "gain": NUMBER,
+            }
+        ),
+    ),
+    "audio_mix": (
+        "Set a live mixer bus gain.",
+        obj({"bus": choice("master", "music", "sfx"), "gain": NUMBER}),
+    ),
+    "audio_status": ("Read output availability and mixer frame count.", obj({})),
+}
+
+
+def wire(value, schema):
+    if isinstance(value, dict):
+        for key, field in schema["properties"].items():
+            if "project" not in value or key not in ("project", "asset"):
+                yield from wire(value[key], field)
+    elif isinstance(value, list):
+        if schema["minItems"] != schema["maxItems"]:
+            yield len(value)
+        for item in value:
+            yield from wire(item, schema["items"])
+    elif isinstance(value, bool):
+        yield int(value)
+    elif schema is LABEL:
+        yield value.replace(" ", "_")
+    else:
+        yield value
+
+
 CONTROL = {
     "player_start": (
         "Start a paused native Player. Supply project and scene for a CLI build, or omit both for a fixed package.",
@@ -368,6 +576,7 @@ CONTROL = {
         obj({}),
     ),
 }
+CONTROL.update(TOOLS)
 for tool_name, (description, schema) in CONTROL.items():
     register(tool_name, description, schema)
 
@@ -431,6 +640,8 @@ register(
     "runtime_stop", "Release the retained snapshot and solver without saving.", obj({})
 )
 SPECIAL = {
+    "prefab": "prefab_instantiate",
+    "property": "component_set",
     "mesh": "mesh_assign",
     "material": "material_assign",
     "box": "physics_box",
@@ -513,6 +724,12 @@ def validate(value, schema, key="arguments"):
 
 def fields(edit):
     op = edit["op"]
+    if op == "prefab":
+        return [op, edit["prefabRevision"], edit["asset"]]
+    if op == "property":
+        values = edit["value"].split()
+        require(1 <= len(values) <= 4, "Expected 1-4 space-separated property values")
+        return [op, edit["id"], edit["type"], edit["path"], len(values), *values]
     if op in ("mesh", "material"):
         return [op, edit["id"], edit["asset"]]
     if op in ("box", "circle"):
@@ -580,6 +797,23 @@ def extra_fields(verb, args):
     page = [args.get("offset", 0), args.get("limit", 64)]
     if verb in ("asset_scan", "asset_list", "asset_import"):
         return [*page, args.get("query", "")]
+    if verb == "component_inspect":
+        return [args["id"]]
+    if verb == "game_build":
+        return [
+            len(args["scenes"]),
+            *(
+                v
+                for scene in args["scenes"]
+                for v in (scene["scene"], scene["revision"])
+            ),
+        ]
+    if verb in ("asset_source", "asset_reimport"):
+        return [
+            args["name"],
+            args["format"],
+            *([args["asset"], args["hash"]] if verb == "asset_reimport" else []),
+        ]
     if verb == "material_create":
         return [
             args["name"],
@@ -862,6 +1096,41 @@ class ControlledPlayer:
                         "player_failed", "Player drain failed. Inspect player_errors."
                     )
                 return {"ok": True, "result": {"stopped": True}}
+            if name in TOOLS:
+                if name == "player_scenes":
+                    args = {"offset": 0, "limit": 64, **args}
+                parts = [name, *wire(args, TOOLS[name][1])]
+                if name in ("material_texture", "audio_source"):
+                    payload = (
+                        "\n".join(
+                            [
+                                str(commands.root),
+                                "read",
+                                "asset_payload",
+                                args["project"],
+                                args["asset"],
+                            ]
+                        )
+                        + "\n"
+                    ).encode()
+                    asset = commands.invoke(name, "read", "asset_payload", payload)
+                    if not asset["ok"]:
+                        return asset
+                    data = asset["result"]
+                    texture = name == "material_texture"
+                    if data["type"] != (".tga" if texture else ".wav"):
+                        return failure("invalid_asset", "Unexpected asset type")
+                    if texture:
+                        parts.extend([data["width"], data["height"]])
+                    parts.insert(0, len(data["hex"]) // 2)
+                line = (
+                    "blob " if name in ("material_texture", "audio_source") else "tool "
+                ) + " ".join(map(str, parts))
+                if len(line) > 8192:
+                    return failure("limit", "Player command exceeds 8192 bytes")
+                if name in ("material_texture", "audio_source"):
+                    line += "\n" + data["hex"]
+                return self.exchange(line)
             if name == "gameplay_reload":
                 return self.load_program(commands)
             if name == "gameplay_reload_module":
@@ -1119,6 +1388,10 @@ class Commands:
             writes = "dryRun" in schema["properties"]
             if name in CONTROL and (
                 not self.control
+                or (
+                    name in ("player_scene_load", "player_scene_unload")
+                    and not self.player.game
+                )
                 or (name == "gameplay_reload_module" and not self.player.replacement)
                 or (name == "gameplay_reload" and self.player.package)
             ):
@@ -1191,6 +1464,9 @@ class Commands:
             payload = ("\n".join(map(str, lines)) + "\n").encode()
         except (ValueError, OverflowError) as exc:
             return failure("invalid_argument", str(exc))
+        return self.invoke(name, mode, verb, payload)
+
+    def invoke(self, name, mode, verb, payload):
         try:
             proc = subprocess.run(
                 [str(self.host)],

@@ -23,6 +23,13 @@ D3D12, Vulkan and Metal presentation. The [controlled Player workflow](../../Too
 adds static scene cooking, paused and continuous execution, movement script authoring
 and reload, opt-in trusted V3 migration, keyboard, mouse and gamepad injection,
 and bounded process, game log and crash queries.
+The [P1 tools](../../Tools/CLI/README.md#scene-and-asset-authoring) add multi-scene
+cooking and transitions, prefab capture and instantiation, reflected property
+edits and UUID-preserving OBJ, TGA and WAVE reimport. Paused Player sessions
+support swept 3D boxes and queries, skeletal translation clips with timed state
+transitions, canvas buttons and text, mixer voices and buses, PBR parameters
+and texture binding, camera and light controls, shadows and HDR post-processing.
+Live changes last for the session. The graphical Editor is outside this scope.
 Writes require explicit host opt-in. Static checks only. Native integration and MCP
 client acceptance remain pending and separate from API-M1 through API-M6.
 

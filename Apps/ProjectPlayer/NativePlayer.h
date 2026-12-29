@@ -103,7 +103,7 @@ inline int RunNative(const runtime::LoadedStaticProject &project, NativeOptions 
       failed = true;
       break;
     }
-    if (options.control && !control.Apply(gameplay)) {
+    if (options.control && !control.Apply(gameplay, surface.FrameInfo())) {
       std::cerr << "Controlled gameplay failed\n";
       failed = true;
       break;
@@ -143,6 +143,8 @@ inline int RunNative(const runtime::LoadedStaticProject &project, NativeOptions 
         audio_accumulator -= samples;
       }
     }
+    if (options.control && control.Advance() && !has_gameplay)
+      (void)gameplay.audio.Pump(800);
     if (active_world) {
       if (!control.Capture())
         gameplay.world.EndFrame();
@@ -163,7 +165,11 @@ inline int RunNative(const runtime::LoadedStaticProject &project, NativeOptions 
     }
     const auto drawn = gpuBudget.Record(surface, [&](bool reduced) {
       draw->retainMeshGeometry = !reduced && surface.SupportsSceneGeometryResidency();
-      return surface.DrawScene(meshLod.Select(*draw, gpuBudget.Level()));
+      auto selected = meshLod.Select(*draw, gpuBudget.Level());
+      if (!options.control)
+        return surface.DrawScene(selected);
+      auto status = control.tools.visuals.Draw(surface, selected);
+      return status == SurfaceStatus::Ready ? control.tools.visuals.canvas.Draw(surface) : status;
     });
     if (gpuBudget.Deferred()) {
       if (options.control) {
