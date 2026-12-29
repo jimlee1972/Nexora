@@ -14,6 +14,34 @@ struct ResidencyPlan {
     bool pinned{};
   };
   std::vector<Asset> assets;
+  struct Mips {
+    std::size_t first{}, count{};
+  };
+  // Independent shader textures permit eviction at level granularity.
+  Mips AddMips(TextureDescriptor d, TextureEncoding encoding,
+               std::vector<std::vector<std::byte>> levels, unsigned priority = 0) {
+    Mips range{assets.size(), levels.size()};
+    std::vector<Asset> staged;
+    for (auto &level : levels) {
+      if (!d.width || !d.height)
+        throw std::invalid_argument("extra mip level");
+      ResourcePlan::Texture source{d, std::move(level), {}, encoding};
+      source.Validate();
+      staged.push_back({std::move(source), priority});
+      if (d.width == 1 && d.height == 1)
+        d.width = 0;
+      else {
+        d.width = d.width > 1 ? d.width / 2 : 1;
+        d.height = d.height > 1 ? d.height / 2 : 1;
+      }
+    }
+    if (!range.count || d.width)
+      throw std::invalid_argument("incomplete mip chain");
+    assets.reserve(assets.size() + staged.size());
+    for (auto &item : staged)
+      assets.push_back(std::move(item));
+    return range;
+  }
 };
 
 // A session resource owner. All handles belong to this device and expire at eviction.
@@ -32,6 +60,24 @@ class GpuResidency final {
   std::vector<Slot> slots_;
   std::uint64_t clock_{}, evictions_{}, reloads_{};
 
+  std::uint64_t ticket_{};
+  std::size_t pending_{};
+  void Publish() {
+    if (!ticket_)
+      return;
+    if (device_.RequiresRecreation())
+      throw DeviceLostError("residency device lost");
+    auto handle = device_.PollColorUpload(ticket_);
+    if (!handle.IsValid())
+      return;
+    auto &slot = slots_[pending_];
+    slot.texture = handle;
+    slot.use = ++clock_;
+    if (slot.seen)
+      ++reloads_;
+    slot.seen = true;
+    ticket_ = 0;
+  }
   void Load(Slot &slot, const ResidencyPlan::Asset &asset) {
     if (auto *b = std::get_if<ResourcePlan::Buffer>(&asset.source)) {
       if (b->initial.empty() || b->initial.size() != b->descriptor.size)
@@ -50,16 +96,12 @@ class GpuResidency final {
       slot.buffer = handle;
     } else if (auto *t = std::get_if<ResourcePlan::Texture>(&asset.source)) {
       const auto &d = t->descriptor;
-      if (t->heap || d.initial_state != ResourceState::ShaderRead ||
-          (d.format != TextureFormat::Rgba8Unorm && d.format != TextureFormat::Bgra8Unorm) ||
-          !d.width || !d.height || d.width > UINT32_MAX / 4 ||
-          t->rgba.size() != std::uint64_t(d.width) * 4 * d.height)
-        throw std::invalid_argument("resident texture needs complete RGBA8 contents");
+      t->Validate();
       auto handle = device_.CreateTexture(d);
       if (!handle.IsValid())
         throw std::runtime_error("invalid resident texture");
       try {
-        device_.WriteTextureRgba8(handle, t->rgba, d.width * 4);
+        t->Write(device_, handle);
       } catch (const DeviceLostError &) {
         throw;
       } catch (...) {
@@ -86,6 +128,11 @@ class GpuResidency final {
     if (slot.Loaded() && ((buffer && slot.buffer == device_.GpuMemoryUsage().pending_buffer) ||
                           (!buffer && device_.IsTextureMoving(slot.texture))))
       throw std::logic_error("resource relocation still pending");
+    if (ticket_ && pending_ == id) {
+      Publish();
+      if (ticket_)
+        throw std::logic_error("texture upload still pending");
+    }
     if (!slot.Loaded()) {
       for (;;) {
         try {
@@ -122,6 +169,57 @@ public:
   }
   [[nodiscard]] BufferHandle Buffer(std::size_t id) { return Acquire(id, true).buffer; }
   [[nodiscard]] TextureHandle Texture(std::size_t id) { return Acquire(id, false).texture; }
+  // False means pending or busy. Poll each frame, even when the requested level changes.
+  [[nodiscard]] bool Prefetch(std::size_t id) {
+    Publish();
+    auto &slot = slots_.at(id);
+    const auto *source = std::get_if<ResourcePlan::Texture>(&plan_->assets.at(id).source);
+    if (!source)
+      throw std::invalid_argument("prefetch needs CPU texture data");
+    if (device_.RequiresRecreation())
+      throw DeviceLostError("residency device lost");
+    if (slot.Loaded())
+      return !device_.IsTextureMoving(slot.texture);
+    if (ticket_)
+      return false;
+    std::vector<std::byte> scratch;
+    auto pixels = source->Pixels(scratch);
+    for (;;) {
+      try {
+        ticket_ = device_.BeginColorUpload(source->descriptor, pixels);
+        pending_ = id;
+        return false;
+      } catch (const GpuBudgetExceeded &) {
+        if (!EvictOne(slot.priority))
+          throw;
+      }
+    }
+  }
+  [[nodiscard]] TextureHandle Stream(ResidencyPlan::Mips range, std::size_t level) {
+    if (level >= range.count || range.first > slots_.size() ||
+        range.count > slots_.size() - range.first)
+      throw std::out_of_range("invalid mip range");
+    Publish();
+    const auto desired = range.first + level;
+    TextureHandle fallback{};
+    for (auto i = desired; i < range.first + range.count; ++i)
+      if (slots_[i].texture.IsValid() && !device_.IsTextureMoving(slots_[i].texture)) {
+        fallback = Texture(i);
+        if (i == desired)
+          return fallback;
+        break;
+      }
+    // Bootstrap the smallest level first. Protect any fallback through Seal.
+    const auto next = fallback.IsValid() ? desired : range.first + range.count - 1;
+    try {
+      if (Prefetch(next))
+        return Texture(next);
+    } catch (const GpuBudgetExceeded &) {
+      if (!fallback.IsValid())
+        throw;
+    }
+    return fallback;
+  }
   void Prioritize(std::size_t id, unsigned priority, bool pinned) {
     auto &slot = slots_.at(id);
     slot.priority = priority;
@@ -166,6 +264,7 @@ public:
     return true;
   }
   bool Maintain() {
+    Publish();
     const auto usage = device_.GpuMemoryUsage();
     const auto hot = [](auto used, auto limit) { return limit && used >= limit - limit / 10; };
     return (usage.over_budget_bytes || usage.heap_over_budget_bytes ||

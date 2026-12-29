@@ -313,9 +313,14 @@ public:
     if (acquired_)
       return SurfaceStatus::InvalidDescriptor;
     RefreshBudget();
-    if (!gpuMemory_.Recover([&] {
-          if (vkDeviceWaitIdle(device_) != VK_SUCCESS)
-            return false;
+    if (const auto recovery = gpuMemory_.Recover([&] {
+          for (const auto &slot : frames_) {
+            const auto status = vkGetFenceStatus(device_, slot.fence);
+            if (status == VK_NOT_READY)
+              return SurfaceStatus::BudgetExceeded;
+            if (status != VK_SUCCESS)
+              return SurfaceStatus::DeviceLost;
+          }
           meshResidency_.Clear(diagnostics_.sceneGeometryResidency);
           for (auto &slot : twoDLinearFrames_)
             DestroyTwoDLinearFrame(slot);
@@ -324,9 +329,10 @@ public:
             DestroyUpload(slot);
             DestroySceneFrame(slot);
           }
-          return true;
-        }))
-      return SurfaceStatus::DeviceLost;
+          return SurfaceStatus::Ready;
+        });
+        recovery != SurfaceStatus::Ready)
+      return recovery;
     if (dirty_.exchange(false)) {
       width_ = pendingWidth_.load();
       height_ = pendingHeight_.load();

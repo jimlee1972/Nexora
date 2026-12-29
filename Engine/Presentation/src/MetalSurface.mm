@@ -156,9 +156,24 @@ public:
       if (drawable_ || commands_)
         return SurfaceStatus::InvalidDescriptor;
       RefreshBudget();
-      if (!gpuMemory_.Recover([&] {
-            if (!DrainFrames())
-              return false;
+      if (const auto recovery = gpuMemory_.Recover([&] {
+            for (std::size_t i = 0; i < kFrames; ++i) {
+              if (!inflight_[i])
+                continue;
+              const auto status = inflight_[i].status;
+              if (status == MTLCommandBufferStatusError) {
+                diagnostics_.lastPlatformResult =
+                    static_cast<std::int64_t>(inflight_[i].error.code);
+                return SurfaceStatus::DeviceLost;
+              }
+              if (status != MTLCommandBufferStatusCompleted)
+                return SurfaceStatus::BudgetExceeded;
+            }
+            for (std::size_t i = 0; i < kFrames; ++i) {
+              if (inflight_[i])
+                CollectGpuTiming(i);
+              inflight_[i] = nil;
+            }
             ResetTwoDLinearFrames();
             meshResidency_.Clear(diagnostics_.sceneGeometryResidency);
             for (std::size_t i = 0; i < kFrames; ++i) {
@@ -175,9 +190,10 @@ public:
               sceneColors_[i] = secondarySceneColors_[i] = nil;
               refractionColors_[i] = reflectionColors_[i] = nil;
             }
-            return true;
-          }))
-        return SurfaceStatus::DeviceLost;
+            return SurfaceStatus::Ready;
+          });
+          recovery != SurfaceStatus::Ready)
+        return recovery;
       {
         std::lock_guard lock(extentMutex_);
         if (dirty_) {

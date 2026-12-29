@@ -256,6 +256,61 @@ public:
   virtual void WriteTextureRgba8(TextureHandle, std::span<const std::byte>, std::uint32_t) {
     throw std::logic_error("texture uploads are unsupported");
   }
+  virtual void WriteTextureRgba16Float(TextureHandle, std::span<const std::byte>, std::uint32_t) {
+    throw std::logic_error("half-float uploads are unsupported");
+  }
+  static std::uint32_t ColorPitch(const TextureDescriptor &d, std::size_t bytes) {
+    const auto stride = d.format == TextureFormat::Rgba16Float ? 8U : 4U;
+    if ((d.format != TextureFormat::Rgba8Unorm && d.format != TextureFormat::Bgra8Unorm &&
+         d.format != TextureFormat::Rgba16Float) ||
+        d.initial_state != ResourceState::ShaderRead || !d.width || !d.height ||
+        d.width > UINT32_MAX / stride || std::uint64_t(d.width) * stride * d.height != bytes)
+      throw std::invalid_argument("invalid shader color payload");
+    return d.width * stride;
+  }
+
+private:
+  TextureHandle uploading_{};
+  std::uint64_t upload_serial_{};
+  virtual void SubmitColor(TextureHandle, std::span<const std::byte>, std::uint32_t, bool) {
+    throw std::logic_error("deferred uploads unsupported");
+  }
+  virtual bool ColorReady() { return true; }
+
+public:
+  // Owner thread only. One transfer per device. Zero indicates backpressure.
+  [[nodiscard]] std::uint64_t BeginColorUpload(TextureDescriptor d,
+                                               std::span<const std::byte> bytes) {
+    const auto pitch = ColorPitch(d, bytes.size());
+    if (uploading_.IsValid())
+      return 0;
+    if (upload_serial_ == UINT64_MAX)
+      throw std::overflow_error("upload serial exhausted");
+    if (GetBackend() == Backend::Vulkan)
+      d.initial_state = ResourceState::Undefined;
+    auto handle = CreateTexture(d);
+    if (!handle.IsValid())
+      throw std::runtime_error("invalid upload texture");
+    try {
+      SubmitColor(handle, bytes, pitch, d.format == TextureFormat::Rgba16Float);
+    } catch (const DeviceLostError &) {
+      throw;
+    } catch (...) {
+      DestroyTexture(handle);
+      throw;
+    }
+    uploading_ = handle;
+    return ++upload_serial_;
+  }
+  [[nodiscard]] TextureHandle PollColorUpload(std::uint64_t serial) {
+    if (!uploading_.IsValid() || serial != upload_serial_)
+      throw std::logic_error("stale color upload");
+    if (!ColorReady())
+      return {};
+    auto handle = uploading_;
+    uploading_ = {};
+    return handle;
+  }
   virtual void DestroyTexture(TextureHandle texture) = 0;
   [[nodiscard]] virtual BufferHandle CreateBuffer(const BufferDescriptor &) {
     throw std::logic_error("buffer creation is unsupported");

@@ -146,8 +146,7 @@ enum class ResourceState : std::uint8_t {
   RenderTarget,
   Present
 };
-// Rgba16Float describes externally owned Presentation HDR resources; native RHI
-// triangle allocation rejects it until that independent pipeline supports float targets.
+// Rgba16Float uses four binary16 channels for native and externally owned HDR textures.
 enum class TextureFormat : std::uint8_t { Rgba8Unorm, Bgra8Unorm, Depth32Float, Rgba16Float };
 enum class ShaderStage : std::uint8_t {
   Vertex = 1,

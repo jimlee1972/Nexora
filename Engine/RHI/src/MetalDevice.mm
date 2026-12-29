@@ -52,7 +52,7 @@ MTLPixelFormat ToPixelFormat(TextureFormat format) {
   case TextureFormat::Depth32Float:
     throw std::invalid_argument("Metal triangle backend only supports color textures");
   case TextureFormat::Rgba16Float:
-    break; // External Presentation-owned HDR metadata; native triangle allocation is unsupported.
+    return MTLPixelFormatRGBA16Float;
   }
   throw std::invalid_argument("unsupported Metal texture format");
 }
@@ -242,8 +242,35 @@ public:
       throw std::invalid_argument("empty texture upload");
     TransferTexture(texture, {}, pixels, pitch);
   }
+  struct ColorTransfer {
+    detail::GpuPages::Lease charge;
+    id<MTLBuffer> staging = nil;
+    id<MTLCommandBuffer> commands = nil;
+  } inflight_;
+  bool ColorReady() override {
+    std::lock_guard lock{mutex_};
+    const auto status = inflight_.commands.status;
+    if (status == MTLCommandBufferStatusError)
+      throw DeviceLostError("texture upload failed");
+    if (status != MTLCommandBufferStatusCompleted)
+      return false;
+    inflight_ = {};
+    upload_record_ = nullptr;
+    return true;
+  }
+  void SubmitColor(TextureHandle texture, std::span<const std::byte> pixels, std::uint32_t pitch,
+                   bool hdr) override {
+    TransferTexture(texture, {}, pixels, pitch, hdr, true);
+  }
+  void WriteTextureRgba16Float(TextureHandle texture, std::span<const std::byte> pixels,
+                               std::uint32_t pitch) override {
+    if (pixels.empty())
+      throw std::invalid_argument("empty HDR upload");
+    TransferTexture(texture, {}, pixels, pitch, true);
+  }
   void TransferTexture(TextureHandle texture, std::span<std::byte> data,
-                       std::span<const std::byte> pixels, std::uint32_t pitch);
+                       std::span<const std::byte> pixels, std::uint32_t pitch, bool hdr = false,
+                       bool deferred = false);
   BufferHandle CreateBuffer(const BufferDescriptor &descriptor) override;
   detail::BudgetSample SampleBudget() override;
   GpuMemoryStep Advance(bool wait) override;
@@ -585,7 +612,10 @@ TextureHandle MetalDevice::AllocateTexture(const TextureDescriptor &descriptor, 
               minimumLinearTextureAlignmentForPixelFormat:ToPixelFormat(descriptor.format)];
           if (!alignment || (alignment & (alignment - 1)))
             throw std::runtime_error("invalid Metal linear alignment");
-          pitch = (std::uint64_t(descriptor.width) * 4 + alignment - 1) & ~(alignment - 1);
+          pitch = (std::uint64_t(descriptor.width) *
+                       (descriptor.format == TextureFormat::Rgba16Float ? 8 : 4) +
+                   alignment - 1) &
+                  ~(alignment - 1);
           if (pitch > UINT64_MAX / descriptor.height)
             throw GpuBudgetExceeded{};
           charge = pages_.Allocate(pitch * descriptor.height, alignment, 3, [&](auto bytes) {
@@ -614,7 +644,10 @@ TextureHandle MetalDevice::AllocateTexture(const TextureDescriptor &descriptor, 
         if (placed)
           heap = charge->Storage<MetalTexturePage>().heap;
       } else {
-        const auto row = (std::uint64_t(descriptor.width) * 4 + 255) & ~std::uint64_t{255};
+        const auto row = (std::uint64_t(descriptor.width) *
+                              (descriptor.format == TextureFormat::Rgba16Float ? 8 : 4) +
+                          255) &
+                         ~std::uint64_t{255};
         if (row > UINT64_MAX / descriptor.height)
           throw GpuBudgetExceeded{};
         charge = pages_.Charge(row * descriptor.height);
@@ -660,10 +693,12 @@ TextureHandle MetalDevice::AllocateTexture(const TextureDescriptor &descriptor, 
 }
 
 void MetalDevice::TransferTexture(TextureHandle texture, std::span<std::byte> data,
-                                  std::span<const std::byte> pixels, std::uint32_t pitch) {
+                                  std::span<const std::byte> pixels, std::uint32_t pitch, bool hdr,
+                                  bool deferred) {
   const bool upload = !pixels.empty();
   @autoreleasepool {
-    WaitIdle();
+    if (!deferred)
+      WaitIdle();
     detail::GpuPages::Lease readback_charge;
     id<MTLBuffer> staging = nil;
     id<MTLCommandBuffer> commands = nil;
@@ -673,18 +708,20 @@ void MetalDevice::TransferTexture(TextureHandle texture, std::span<std::byte> da
     {
       std::lock_guard lock{mutex_};
       auto &record = ValidateTextureLocked(texture);
-      Require(record.descriptor.format == TextureFormat::Rgba8Unorm ||
-                  record.descriptor.format == TextureFormat::Bgra8Unorm,
-              "Metal texture readback requires a four-byte color format");
+      Require(((!upload || hdr) && record.descriptor.format == TextureFormat::Rgba16Float) ||
+                  (!hdr && (record.descriptor.format == TextureFormat::Rgba8Unorm ||
+                            record.descriptor.format == TextureFormat::Bgra8Unorm)),
+              "Metal texture readback requires a color format");
       Require(record.logical_state != ResourceState::Undefined,
               "reading a Metal texture with undefined contents");
-      row_bytes = static_cast<std::size_t>(record.descriptor.width) * 4;
+      row_bytes = static_cast<std::size_t>(record.descriptor.width) *
+                  (record.descriptor.format == TextureFormat::Rgba16Float ? 8 : 4);
       height = record.descriptor.height;
       if (upload) {
         Require(!record.heap && !record.last_use &&
                     record.logical_state == ResourceState::ShaderRead && pitch == row_bytes &&
                     pixels.size() == row_bytes * height,
-                "expected tightly packed RGBA8 for a fresh shader-read texture");
+                "expected tightly packed color for a fresh shader-read texture");
       } else
         Require(data.size() == row_bytes * height, "invalid texture readback size");
       row_pitch = (row_bytes + 255) & ~std::size_t{255};
@@ -698,8 +735,8 @@ void MetalDevice::TransferTexture(TextureHandle texture, std::span<std::byte> da
       if (!blit)
         throw std::runtime_error("Metal texture readback encoder creation failed");
       if (upload) {
-        detail::StageColor8(static_cast<std::byte *>(staging.contents), row_pitch, pixels, pitch,
-                            record.descriptor.format);
+        detail::StageColor(static_cast<std::byte *>(staging.contents), row_pitch, pixels, pitch,
+                           record.descriptor.format);
         [blit copyFromBuffer:staging
                    sourceOffset:0
               sourceBytesPerRow:row_pitch
@@ -722,6 +759,11 @@ void MetalDevice::TransferTexture(TextureHandle texture, std::span<std::byte> da
       [blit endEncoding];
       [commands commit];
       ++record.revision;
+      if (deferred) {
+        inflight_ = {std::move(readback_charge), staging, commands};
+        upload_record_ = &record;
+        return;
+      }
     }
     [commands waitUntilCompleted];
     if (commands.status == MTLCommandBufferStatusError)

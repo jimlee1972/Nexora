@@ -14,12 +14,12 @@
 
 namespace nexora::rhi::detail {
 // Source rows are RGBA8. Write directly to native staging, including padded D3D/Metal rows.
-inline void StageColor8(std::byte *output, std::size_t stride, std::span<const std::byte> input,
-                        std::size_t pitch, TextureFormat format) noexcept {
+inline void StageColor(std::byte *output, std::size_t stride, std::span<const std::byte> input,
+                       std::size_t pitch, TextureFormat format) noexcept {
   for (std::size_t offset = 0; offset < input.size(); offset += pitch) {
     auto *row = output + (offset / pitch) * stride;
     const auto *source = input.data() + offset;
-    if (format == TextureFormat::Rgba8Unorm)
+    if (format != TextureFormat::Bgra8Unorm)
       std::memcpy(row, source, pitch);
     else
       for (std::size_t i = 0; i < pitch; i += 4) {
@@ -633,6 +633,7 @@ protected:
   // Backend records live in node-based maps. Insertions preserve their addresses.
   // Every public access and erase checks the selected node under the device mutex.
   void *moving_{};
+  const void *upload_record_{};
   bool moving_texture_{}, pool_move_{};
   // Only one relocation is submitted at a time. Keep its generation as well as its
   // index so a stale or unrelated handle never consumes a pending release.
@@ -648,6 +649,8 @@ protected:
   bool preserve_texture_{};
   GpuPages::Lease destination_;
   void CheckAccess(const void *record) const {
+    if (record == upload_record_)
+      throw std::logic_error("texture upload pending");
     if (record == moving_ || (moving_ && moving_texture_ &&
                               std::any_of(aliases_.begin(), aliases_.end(),
                                           [&](const auto &m) { return m.record == record; })))
@@ -661,7 +664,7 @@ protected:
     if (!pages_.Enabled())
       throw std::logic_error("GPU compaction disabled");
     if (!moving_) {
-      if (recording_pin_.use_count() != 1)
+      if (upload_record_ || recording_pin_.use_count() != 1)
         return GpuMemoryStep::Busy;
       bool busy = false;
       std::uint64_t selected{};

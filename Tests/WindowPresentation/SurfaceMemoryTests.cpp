@@ -287,12 +287,16 @@ void SharedBudget() {
   Require(domain->Snapshot().reserved == 1024 && pages.Usage().adapter_refusals == 1);
   secondary.Refresh(1280, 832, true);
   Require(secondary.Usage().unassignedUsageBytes == 64 && !primary.AdmitFrame());
+  Require(primary.Recover([] { return SurfaceStatus::BudgetExceeded; }) ==
+          SurfaceStatus::BudgetExceeded);
+  Require(primary.Usage().recoveryPasses == 0 && !primary.AdmitFrame());
   Require(primary.Recover([&] {
     staging.reset();
-    return true;
-  }));
+    return SurfaceStatus::Ready;
+  }) == SurfaceStatus::Ready);
+  Require(primary.Usage().recoveryPasses == 1);
   Require(primary.AdmitFrame() && primary.Usage().recoveredBytes == 256);
-  Require(primary.Recover([] { return false; }));
+  Require(primary.Recover([] { return SurfaceStatus::DeviceLost; }) == SurfaceStatus::Ready);
   Require(secondary.Images(4, 4, 2, true));
   Require(domain->Snapshot().reserved == 768);
   secondary.RestoreImages(256);

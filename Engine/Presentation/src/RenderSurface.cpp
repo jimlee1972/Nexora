@@ -37,16 +37,15 @@ struct RenderSurface::State final {
       return SurfaceStatus::Ready;
     return stream->Begin(
         surface->Diagnostics().gpuMemory,
-        [&](const auto &ids) {
-          return force ? surface->ReleaseSceneTextures(ids) : surface->RetireSceneTextures(ids);
-        },
-        force);
+        [&](const auto &ids) { return surface->RetireSceneTextures(ids); }, force);
   }
   SurfaceInputSnapshot input;
   SurfaceFrameInfo frame;
   std::vector<Window::WindowEvent> events;
   std::uint64_t uiResourceDomain = 0;
   bool closeRequested = false;
+  // A streamed scene retry may have presented but failed to acquire the replacement.
+  bool budgetPresented = false;
   bool windowDestroyed = false;
   bool destroyed = false;
   bool borderless = false;
@@ -60,6 +59,7 @@ RenderSurface &RenderSurface::operator=(RenderSurface &&) noexcept = default;
 SurfaceStatus RenderSurface::BeginFrame() {
   if (!state_ || state_->destroyed)
     return SurfaceStatus::SurfaceLost;
+  state_->budgetPresented = false;
   const auto pumped = state_->windows->PumpEvents();
   state_->events.assign(pumped.begin(), pumped.end());
   for (const auto &event : state_->events) {
@@ -123,6 +123,7 @@ SurfaceStatus RenderSurface::RecreateDevice(bool acquire) {
   const auto drained = state_->surface->DrainAndDestroy();
   if (drained != SurfaceStatus::Ready && drained != SurfaceStatus::DeviceLost)
     return drained;
+  state_->budgetPresented = false;
   state_->surface.reset();
   state_->uiResourceDomain = domain;
   if (state_->stream)
@@ -153,7 +154,7 @@ SurfaceStatus RenderSurface::RestartBudgetFrame(std::span<const std::uint64_t> r
   if (status != SurfaceStatus::Ready)
     return status;
   if (!retire.empty()) {
-    const auto released = ReleaseSpriteTextures(retire);
+    const auto released = RetireSpriteTextures(retire);
     if (released != SurfaceStatus::Ready)
       return released;
   }
@@ -171,6 +172,10 @@ std::vector<std::byte> RenderSurface::PresentRgba8() {
   return state_->surface->PresentRgba8();
 }
 SurfaceStatus RenderSurface::EndFrame() {
+  if (state_ && state_->budgetPresented) {
+    state_->budgetPresented = false;
+    return SurfaceStatus::Ready;
+  }
   return !state_ || state_->destroyed ? SurfaceStatus::SurfaceLost : state_->surface->Present();
 }
 
@@ -251,10 +256,12 @@ SurfaceStatus RenderSurface::DrawScene(const SceneDrawData &draw_data) {
   if (status != SurfaceStatus::BudgetExceeded || state_->stream->Level() == 2)
     return status;
   status = EndFrame();
-  if (status == SurfaceStatus::Ready)
-    status = state_->PrepareStream(true);
+  if (status != SurfaceStatus::Ready)
+    return status;
+  status = state_->PrepareStream(true);
   if (status == SurfaceStatus::Ready)
     status = state_->surface->Acquire();
+  state_->budgetPresented = status == SurfaceStatus::BudgetExceeded;
   return status == SurfaceStatus::Ready ? state_->stream->Draw(draw_data, submit) : status;
 }
 std::optional<SceneTextureReference> RenderSurface::SceneTexture() const noexcept {

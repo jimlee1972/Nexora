@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Nexora/RHI/Device.h"
+#include "Nexora/RHI/TextureSource.h"
 #include <functional>
 #include <optional>
 #include <utility>
@@ -24,10 +24,37 @@ struct ResourcePlan {
     std::vector<std::byte> rgba;
     // Empty for ordinary textures, own index for a heap root, earlier root for an alias.
     std::optional<std::size_t> heap;
+    TextureEncoding encoding{TextureEncoding::Raw};
+    void Validate() const {
+      if (heap || descriptor.initial_state != ResourceState::ShaderRead)
+        throw std::invalid_argument("expected ordinary shader texture");
+      if (encoding == TextureEncoding::Raw)
+        Device::ColorPitch(descriptor, rgba.size());
+      else
+        detail::CheckBlocks(descriptor, encoding, rgba.size());
+    }
+    std::span<const std::byte> Pixels(std::vector<std::byte> &scratch) const {
+      Validate();
+      if (encoding == TextureEncoding::Raw)
+        return rgba;
+      scratch = detail::ExpandBlocks(descriptor, encoding, rgba);
+      return scratch;
+    }
+    void Write(Device &device, TextureHandle handle) const {
+      std::vector<std::byte> scratch;
+      auto pixels = Pixels(scratch);
+      const auto pitch = Device::ColorPitch(descriptor, pixels.size());
+      if (descriptor.format == TextureFormat::Rgba16Float)
+        device.WriteTextureRgba16Float(handle, pixels, pitch);
+      else
+        device.WriteTextureRgba8(handle, pixels, pitch);
+    }
   };
   std::vector<Buffer> buffers;
   std::vector<Texture> textures;
   std::vector<PipelineDescriptor> pipelines;
+  // Replay deterministic GPU producers against the replacement handles before publication.
+  std::function<void(CommandList &, const RestoredResources &)> regenerate;
 
   [[nodiscard]] std::unique_ptr<RestoredResources> operator()(Device &device) const {
     auto result = std::make_unique<RestoredResources>();
@@ -47,8 +74,8 @@ struct ResourcePlan {
       TextureHandle texture;
       if (item.heap) {
         const auto root = *item.heap;
-        if (root > index || textures[root].heap != root || !item.rgba.empty() ||
-            desc.initial_state != ResourceState::Undefined ||
+        if (item.encoding != TextureEncoding::Raw || root > index || textures[root].heap != root ||
+            !item.rgba.empty() || desc.initial_state != ResourceState::Undefined ||
             textures[root].descriptor.width != desc.width ||
             textures[root].descriptor.height != desc.height ||
             textures[root].descriptor.format != desc.format)
@@ -57,14 +84,8 @@ struct ResourcePlan {
                                                                : result->textures[root]);
       } else {
         texture = device.CreateTexture(desc);
-        if (!item.rgba.empty()) {
-          if ((desc.format != TextureFormat::Rgba8Unorm &&
-               desc.format != TextureFormat::Bgra8Unorm) ||
-              desc.initial_state != ResourceState::ShaderRead || desc.width > UINT32_MAX / 4 ||
-              item.rgba.size() != std::uint64_t(desc.width) * 4 * desc.height)
-            throw std::invalid_argument("invalid recovery RGBA8 payload");
-          device.WriteTextureRgba8(texture, item.rgba, desc.width * 4);
-        }
+        if (!item.rgba.empty() || item.encoding != TextureEncoding::Raw)
+          item.Write(device, texture);
       }
       if (!texture.IsValid())
         throw std::runtime_error("invalid restored texture");
@@ -75,6 +96,13 @@ struct ResourcePlan {
       if (!pipeline.IsValid())
         throw std::runtime_error("invalid restored pipeline");
       result->pipelines.push_back(pipeline);
+    }
+    if (regenerate) {
+      auto commands = device.CreateCommandList(QueueType::Graphics);
+      if (!commands)
+        throw std::runtime_error("missing regeneration command list");
+      regenerate(*commands, *result);
+      (void)device.Submit(*commands);
     }
     return result;
   }

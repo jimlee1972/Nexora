@@ -248,7 +248,7 @@ DXGI_FORMAT ToFormat(TextureFormat format) {
   case TextureFormat::Depth32Float:
     return DXGI_FORMAT_D32_FLOAT;
   case TextureFormat::Rgba16Float:
-    break; // External Presentation-owned HDR metadata; native triangle allocation is unsupported.
+    return DXGI_FORMAT_R16G16B16A16_FLOAT;
   }
   throw std::invalid_argument("unsupported D3D12 texture format");
 }
@@ -988,8 +988,37 @@ public:
       throw std::invalid_argument("empty texture upload");
     TransferTexture(texture, {}, pixels, pitch);
   }
+  struct ColorTransfer {
+    detail::GpuPages::Lease charge;
+    ComPtr<ID3D12Resource> staging;
+    ComPtr<ID3D12CommandAllocator> allocator;
+    ComPtr<ID3D12GraphicsCommandList> list;
+    std::uint64_t value{};
+  } inflight_;
+  bool ColorReady() override {
+    std::lock_guard lock{mutex_};
+    const auto done = fence_->GetCompletedValue();
+    if (done == UINT64_MAX)
+      throw DeviceLostError("texture upload device removed");
+    if (done < inflight_.value)
+      return false;
+    inflight_ = {};
+    upload_record_ = nullptr;
+    return true;
+  }
+  void SubmitColor(TextureHandle texture, std::span<const std::byte> pixels, std::uint32_t pitch,
+                   bool hdr) override {
+    TransferTexture(texture, {}, pixels, pitch, hdr, true);
+  }
+  void WriteTextureRgba16Float(TextureHandle texture, std::span<const std::byte> pixels,
+                               std::uint32_t pitch) override {
+    if (pixels.empty())
+      throw std::invalid_argument("empty HDR upload");
+    TransferTexture(texture, {}, pixels, pitch, true);
+  }
   void TransferTexture(TextureHandle texture, std::span<std::byte> data,
-                       std::span<const std::byte> pixels, std::uint32_t pitch);
+                       std::span<const std::byte> pixels, std::uint32_t pitch, bool hdr = false,
+                       bool deferred = false);
 
   void DestroyTexture(TextureHandle texture) override {
     std::lock_guard lock{mutex_};
@@ -3077,9 +3106,11 @@ void D3D12CommandList::Close() {
   closed_ = true;
 }
 void D3D12Device::TransferTexture(TextureHandle texture, std::span<std::byte> data,
-                                  std::span<const std::byte> pixels, std::uint32_t pitch) {
+                                  std::span<const std::byte> pixels, std::uint32_t pitch, bool hdr,
+                                  bool deferred) {
   const bool upload = !pixels.empty();
-  WaitIdle();
+  if (!deferred)
+    WaitIdle();
   detail::GpuPages::Lease readback_charge;
   ComPtr<ID3D12Resource> readback;
   ComPtr<ID3D12CommandAllocator> allocator;
@@ -3094,16 +3125,18 @@ void D3D12Device::TransferTexture(TextureHandle texture, std::span<std::byte> da
     {
       std::lock_guard lock{mutex_};
       auto &record = ValidateTextureLocked(texture);
-      Require(record.descriptor.format == TextureFormat::Rgba8Unorm ||
-                  record.descriptor.format == TextureFormat::Bgra8Unorm,
-              "D3D12 texture readback requires a four-byte color format");
-      row_bytes = static_cast<std::uint64_t>(record.descriptor.width) * 4;
+      Require(((!upload || hdr) && record.descriptor.format == TextureFormat::Rgba16Float) ||
+                  (!hdr && (record.descriptor.format == TextureFormat::Rgba8Unorm ||
+                            record.descriptor.format == TextureFormat::Bgra8Unorm)),
+              "D3D12 texture readback requires a color format");
+      row_bytes = static_cast<std::uint64_t>(record.descriptor.width) *
+                  (record.descriptor.format == TextureFormat::Rgba16Float ? 8 : 4);
       height = record.descriptor.height;
       if (upload) {
         Require(!record.heap && !record.last_use &&
                     record.logical_state == ResourceState::ShaderRead && pitch == row_bytes &&
                     pixels.size() == row_bytes * height,
-                "expected tightly packed RGBA8 for a fresh shader-read texture");
+                "expected tightly packed color for a fresh shader-read texture");
       } else
         Require(data.size() == row_bytes * height, "invalid texture readback size");
       Require(record.logical_state != ResourceState::Undefined,
@@ -3130,8 +3163,8 @@ void D3D12Device::TransferTexture(TextureHandle texture, std::span<std::byte> da
         void *mapped{};
         const D3D12_RANGE empty{};
         Check(readback->Map(0, &empty, &mapped), "Map(texture upload)");
-        detail::StageColor8(static_cast<std::byte *>(mapped) + footprint.Offset,
-                            footprint.Footprint.RowPitch, pixels, pitch, record.descriptor.format);
+        detail::StageColor(static_cast<std::byte *>(mapped) + footprint.Offset,
+                           footprint.Footprint.RowPitch, pixels, pitch, record.descriptor.format);
         readback->Unmap(0, nullptr);
       }
       Check(
@@ -3181,6 +3214,7 @@ void D3D12Device::TransferTexture(TextureHandle texture, std::span<std::byte> da
       else
         list->CopyTextureRegion(&destination, 0, 0, 0, &source, nullptr);
       transition(transfer, original);
+      Require(next_fence_ < UINT64_MAX - 1, "texture transfer fence exhausted");
       Check(list->Close(), "Close(texture readback)");
       ID3D12CommandList *native_list = list.Get();
       PrepareNativeQueueLocked(QueueType::Graphics)->ExecuteCommandLists(1, &native_list);
@@ -3188,11 +3222,23 @@ void D3D12Device::TransferTexture(TextureHandle texture, std::span<std::byte> da
       record.initialize = false;
       ++record.revision;
       fence_value = ++next_fence_;
+      if (deferred) {
+        inflight_ = {std::move(readback_charge), std::move(readback), std::move(allocator),
+                     std::move(list), fence_value};
+        upload_record_ = &record;
+        try {
+          SignalNativeLocked(QueueType::Graphics, fence_value);
+        } catch (...) {
+          timeline_failure_.store(true);
+          throw DeviceLostError("failed to signal submitted texture upload");
+        }
+        return;
+      }
       SignalNativeLocked(QueueType::Graphics, fence_value);
     }
     WaitForFence(fence_value);
   } catch (...) {
-    if (accepted)
+    if (accepted && !deferred)
       WaitIdle();
     throw;
   }

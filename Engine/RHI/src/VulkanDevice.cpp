@@ -82,7 +82,7 @@ VkFormat ToFormat(TextureFormat format) {
   case TextureFormat::Depth32Float:
     throw std::invalid_argument("Vulkan triangle backend only supports color textures");
   case TextureFormat::Rgba16Float:
-    break; // External Presentation-owned HDR metadata; native triangle allocation is unsupported.
+    return VK_FORMAT_R16G16B16A16_SFLOAT;
   }
   throw std::invalid_argument("unsupported Vulkan texture format");
 }
@@ -423,8 +423,46 @@ public:
       throw std::invalid_argument("empty texture upload");
     TransferTexture(texture, {}, pixels, pitch);
   }
+  struct ColorTransfer {
+    detail::GpuPages::Lease charge;
+    VkBuffer staging{};
+    VkDeviceMemory memory{};
+    VkCommandBuffer commands{};
+    VkFence fence{};
+  } inflight_;
+  void FreeUpload() noexcept {
+    if (!inflight_.fence)
+      return;
+    functions_.DestroyFence(device_, inflight_.fence, nullptr);
+    functions_.FreeCommandBuffers(device_, immediate_command_pool_, 1, &inflight_.commands);
+    functions_.DestroyBuffer(device_, inflight_.staging, nullptr);
+    functions_.FreeMemory(device_, inflight_.memory, nullptr);
+    inflight_ = {};
+  }
+  bool ColorReady() override {
+    std::lock_guard lock{mutex_};
+    const auto status = functions_.GetFenceStatus(device_, inflight_.fence);
+    if (status == VK_NOT_READY)
+      return false;
+    Check(status, "vkGetFenceStatus(upload)");
+    FreeUpload();
+    inflight_ = {};
+    upload_record_ = nullptr;
+    return true;
+  }
+  void SubmitColor(TextureHandle texture, std::span<const std::byte> pixels, std::uint32_t pitch,
+                   bool hdr) override {
+    TransferTexture(texture, {}, pixels, pitch, hdr, true);
+  }
+  void WriteTextureRgba16Float(TextureHandle texture, std::span<const std::byte> pixels,
+                               std::uint32_t pitch) override {
+    if (pixels.empty())
+      throw std::invalid_argument("empty HDR upload");
+    TransferTexture(texture, {}, pixels, pitch, true);
+  }
   void TransferTexture(TextureHandle texture, std::span<std::byte> data,
-                       std::span<const std::byte> pixels, std::uint32_t pitch);
+                       std::span<const std::byte> pixels, std::uint32_t pitch, bool hdr = false,
+                       bool deferred = false);
   void DestroyBuffer(BufferHandle buffer) override;
   PipelineHandle CreatePipeline(const PipelineDescriptor &descriptor) override;
   void DestroyPipeline(PipelineHandle pipeline) override;
@@ -466,6 +504,9 @@ private:
   void SelectPhysicalDevice();
   void CreateCoreObjects();
   void CreateRenderPasses();
+  VkRenderPass NewColorPass(VkFormat format) const;
+  mutable std::once_flag hdr_once_;
+  mutable VkRenderPass hdr_pass_{VK_NULL_HANDLE};
   void CreateUniformResources();
   void LoadShaderModule();
   void TransitionTextureImmediately(TextureRecord &texture, ResourceState state);
@@ -1137,45 +1178,45 @@ void VulkanDevice::CreateCoreObjects() {
         "vkCreateCommandPool");
 }
 
+VkRenderPass VulkanDevice::NewColorPass(VkFormat format) const {
+  VkAttachmentDescription attachment{};
+  attachment.format = format;
+  attachment.samples = VK_SAMPLE_COUNT_1_BIT;
+  attachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
+  attachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+  attachment.stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
+  attachment.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
+  attachment.initialLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+  attachment.finalLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+  const VkAttachmentReference reference{0, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL};
+  VkSubpassDescription subpass{};
+  subpass.pipelineBindPoint = VK_PIPELINE_BIND_POINT_GRAPHICS;
+  subpass.colorAttachmentCount = 1;
+  subpass.pColorAttachments = &reference;
+  VkSubpassDependency dependency{};
+  dependency.srcSubpass = VK_SUBPASS_EXTERNAL;
+  dependency.dstSubpass = 0;
+  dependency.srcStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
+  dependency.dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
+  dependency.dstAccessMask =
+      VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+  const VkRenderPassCreateInfo render_pass_info{VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO,
+                                                nullptr,
+                                                0,
+                                                1,
+                                                &attachment,
+                                                1,
+                                                &subpass,
+                                                1,
+                                                &dependency};
+  VkRenderPass render_pass = VK_NULL_HANDLE;
+  Check(functions_.CreateRenderPass(device_, &render_pass_info, nullptr, &render_pass),
+        "vkCreateRenderPass");
+  return render_pass;
+}
 void VulkanDevice::CreateRenderPasses() {
-  const auto create = [this](VkFormat format) {
-    VkAttachmentDescription attachment{};
-    attachment.format = format;
-    attachment.samples = VK_SAMPLE_COUNT_1_BIT;
-    attachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
-    attachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
-    attachment.stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
-    attachment.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
-    attachment.initialLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
-    attachment.finalLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
-    const VkAttachmentReference reference{0, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL};
-    VkSubpassDescription subpass{};
-    subpass.pipelineBindPoint = VK_PIPELINE_BIND_POINT_GRAPHICS;
-    subpass.colorAttachmentCount = 1;
-    subpass.pColorAttachments = &reference;
-    VkSubpassDependency dependency{};
-    dependency.srcSubpass = VK_SUBPASS_EXTERNAL;
-    dependency.dstSubpass = 0;
-    dependency.srcStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
-    dependency.dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
-    dependency.dstAccessMask =
-        VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
-    const VkRenderPassCreateInfo render_pass_info{VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO,
-                                                  nullptr,
-                                                  0,
-                                                  1,
-                                                  &attachment,
-                                                  1,
-                                                  &subpass,
-                                                  1,
-                                                  &dependency};
-    VkRenderPass render_pass = VK_NULL_HANDLE;
-    Check(functions_.CreateRenderPass(device_, &render_pass_info, nullptr, &render_pass),
-          "vkCreateRenderPass");
-    return render_pass;
-  };
-  rgba_render_pass_ = create(VK_FORMAT_R8G8B8A8_UNORM);
-  bgra_render_pass_ = create(VK_FORMAT_B8G8R8A8_UNORM);
+  rgba_render_pass_ = NewColorPass(VK_FORMAT_R8G8B8A8_UNORM);
+  bgra_render_pass_ = NewColorPass(VK_FORMAT_B8G8R8A8_UNORM);
 }
 
 std::uint32_t VulkanDevice::FindMemoryType(std::uint32_t type_bits,
@@ -1925,11 +1966,14 @@ void VulkanDevice::ReadBufferForTesting(BufferHandle buffer, std::uint64_t offse
 }
 
 void VulkanDevice::TransferTexture(TextureHandle texture, std::span<std::byte> data,
-                                   std::span<const std::byte> pixels, std::uint32_t pitch) {
+                                   std::span<const std::byte> pixels, std::uint32_t pitch, bool hdr,
+                                   bool deferred) {
   const bool upload = !pixels.empty();
-  WaitIdle();
+  if (!deferred)
+    WaitIdle();
   VkImage image{VK_NULL_HANDLE};
   ResourceState state{};
+  TextureRecord *target{};
   TextureDescriptor descriptor;
   {
     std::lock_guard lock{mutex_};
@@ -1941,20 +1985,23 @@ void VulkanDevice::TransferTexture(TextureHandle texture, std::span<std::byte> d
     if (upload)
       Require(!found->second.heap && !(found->second.slice && found->second.slice->alias) &&
                   !found->second.last_use &&
-                  found->second.logical_state == ResourceState::ShaderRead &&
-                  found->second.descriptor.width <= UINT32_MAX / 4 &&
-                  pitch == found->second.descriptor.width * 4,
-              "expected tightly packed RGBA8 for a fresh shader-read texture");
+                  found->second.logical_state ==
+                      (deferred ? ResourceState::Undefined : ResourceState::ShaderRead) &&
+                  found->second.descriptor.width <= UINT32_MAX / (hdr ? 8 : 4) &&
+                  pitch == found->second.descriptor.width * (hdr ? 8 : 4),
+              "expected tightly packed color for a fresh shader-read texture");
+    target = &found->second;
     image = found->second.image;
     state = found->second.logical_state;
     descriptor = found->second.descriptor;
   }
-  Require(descriptor.format == TextureFormat::Rgba8Unorm ||
-              descriptor.format == TextureFormat::Bgra8Unorm,
-          "expected four-byte color texture");
-  Require(state != ResourceState::Undefined, "reading a Vulkan texture with undefined contents");
+  const bool half = descriptor.format == TextureFormat::Rgba16Float;
+  Require((!upload || hdr == half) && (half || descriptor.format == TextureFormat::Rgba8Unorm ||
+                                       descriptor.format == TextureFormat::Bgra8Unorm),
+          "expected color texture");
+  Require(deferred || state != ResourceState::Undefined, "undefined color texture");
   const auto byte_count =
-      static_cast<VkDeviceSize>(descriptor.width) * descriptor.height * std::uint64_t{4};
+      static_cast<VkDeviceSize>(descriptor.width) * descriptor.height * (half ? 8 : 4);
   Require((upload ? pixels.size() : data.size()) == byte_count, "invalid texture transfer size");
 
   VkBuffer staging{VK_NULL_HANDLE};
@@ -2010,8 +2057,7 @@ void VulkanDevice::TransferTexture(TextureHandle texture, std::span<std::byte> d
     if (upload) {
       void *mapped{};
       Check(functions_.MapMemory(device_, staging_memory, 0, byte_count, 0, &mapped), "map upload");
-      detail::StageColor8(static_cast<std::byte *>(mapped), pitch, pixels, pitch,
-                          descriptor.format);
+      detail::StageColor(static_cast<std::byte *>(mapped), pitch, pixels, pitch, descriptor.format);
       functions_.UnmapMemory(device_, staging_memory);
     }
     const auto layout =
@@ -2039,11 +2085,13 @@ void VulkanDevice::TransferTexture(TextureHandle texture, std::span<std::byte> d
       functions_.CmdCopyImageToBuffer(command_buffer, image, layout, staging, 1, &region);
     // Restore the layout the render graph last recorded, so the readback leaves no trace.
     barrier.srcAccessMask = access;
-    barrier.dstAccessMask = original.access;
+    const auto final_state = deferred ? ResourceState::ShaderRead : state;
+    const auto destination = StageFor(final_state);
+    barrier.dstAccessMask = destination.access;
     barrier.oldLayout = layout;
-    barrier.newLayout = ToLayout(state);
-    functions_.CmdPipelineBarrier(command_buffer, VK_PIPELINE_STAGE_TRANSFER_BIT, original.stages,
-                                  0, 0, nullptr, 0, nullptr, 1, &barrier);
+    barrier.newLayout = ToLayout(final_state);
+    functions_.CmdPipelineBarrier(command_buffer, VK_PIPELINE_STAGE_TRANSFER_BIT,
+                                  destination.stages, 0, 0, nullptr, 0, nullptr, 1, &barrier);
     Check(functions_.EndCommandBuffer(command_buffer), "vkEndCommandBuffer(readback)");
     const VkFenceCreateInfo fence_info{VK_STRUCTURE_TYPE_FENCE_CREATE_INFO, nullptr, 0};
     Check(functions_.CreateFence(device_, &fence_info, nullptr, &fence), "vkCreateFence(readback)");
@@ -2060,7 +2108,14 @@ void VulkanDevice::TransferTexture(TextureHandle texture, std::span<std::byte> d
           "vkQueueSubmit(readback)");
     {
       std::lock_guard lock{mutex_};
-      ++ValidateTextureLocked(texture).revision;
+      ++target->revision;
+      if (deferred) {
+        target->logical_state = final_state;
+        target->descriptor.initial_state = final_state;
+        inflight_ = {std::move(readback_charge), staging, staging_memory, command_buffer, fence};
+        upload_record_ = target;
+        return;
+      }
     }
     Check(functions_.WaitForFences(device_, 1, &fence, VK_TRUE,
                                    std::numeric_limits<std::uint64_t>::max()),
@@ -2346,8 +2401,10 @@ VkRenderPass VulkanDevice::RenderPassFor(TextureFormat format) const {
     return rgba_render_pass_;
   case TextureFormat::Bgra8Unorm:
     return bgra_render_pass_;
-  case TextureFormat::Depth32Float:
   case TextureFormat::Rgba16Float:
+    std::call_once(hdr_once_, [this] { hdr_pass_ = NewColorPass(VK_FORMAT_R16G16B16A16_SFLOAT); });
+    return hdr_pass_;
+  case TextureFormat::Depth32Float:
     break;
   }
   throw std::invalid_argument("Vulkan render pass requires a color format");
@@ -2808,6 +2865,7 @@ VulkanDevice::~VulkanDevice() {
   ReleaseNativeObjects();
 }
 void VulkanDevice::ReleaseNativeObjects() noexcept {
+  FreeUpload();
   FreeRelocation();
   aliases_.clear();
   destination_.reset();
@@ -2853,6 +2911,8 @@ void VulkanDevice::ReleaseNativeObjects() noexcept {
     functions_.DestroyBuffer(device_, uniform_buffer_, nullptr);
   if (uniform_memory_ != VK_NULL_HANDLE)
     functions_.FreeMemory(device_, uniform_memory_, nullptr);
+  if (hdr_pass_)
+    functions_.DestroyRenderPass(device_, hdr_pass_, nullptr);
   if (rgba_render_pass_ != VK_NULL_HANDLE)
     functions_.DestroyRenderPass(device_, rgba_render_pass_, nullptr);
   if (bgra_render_pass_ != VK_NULL_HANDLE)

@@ -59,6 +59,75 @@ void Recovery(Backend backend, DeviceCreationOptions options) {
     options.gpu_buffer_page_bytes = 256 * 1024;
   }
   {
+    ResidencyPlan stream;
+    using Bytes = std::vector<std::byte>;
+    Bytes red(8);
+    red[1] = std::byte{0xf8};
+    TextureDescriptor color{3, 2, TextureFormat::Rgba8Unorm, ResourceState::ShaderRead, "stream"};
+    Reject([&] { (void)stream.AddMips(color, TextureEncoding::BC1, {red}); });
+    Reject([&] { (void)stream.AddMips(color, TextureEncoding::BC1, {red, Bytes(7)}); });
+    Require(stream.assets.empty(), "partial mip plan");
+    const auto mips = stream.AddMips(color, TextureEncoding::BC1, {red, red});
+    Bytes alpha(16);
+    alpha[0] = std::byte{77};
+    alpha[9] = std::byte{0xf8};
+    stream.assets.push_back({ResourcePlan::Texture{color, alpha, {}, TextureEncoding::BC3}});
+    auto hdr = color;
+    hdr.format = TextureFormat::Rgba16Float;
+    Bytes half(48);
+    for (std::size_t i = 1; i < half.size(); i += 2)
+      half[i] = std::byte{0x3c};
+    stream.assets.push_back({ResourcePlan::Texture{hdr, half, {}}});
+    DeviceSession<GpuResidency> streaming(backend, options,
+                                          GpuResidency::Builder(std::move(stream)));
+    streaming.Execute([&](Device &device, GpuResidency &cache) {
+      Require(!cache.Stream(mips, 0).IsValid() && !cache.Resident(1), "published pending mip");
+      Require(!device.BeginColorUpload(hdr, half), "overwrote pending transfer");
+      device.WaitIdle();
+      auto coarse = cache.Stream(mips, 0);
+      Require(coarse.IsValid() && !cache.Resident(0), "missing fallback");
+      Require(!cache.EvictOne(), "evicted transfer or fallback");
+      device.WaitIdle();
+      auto fine = cache.Stream(mips, 0);
+      Require(fine.IsValid() && fine != coarse, "failed mip promotion");
+      cache.Seal(0);
+      auto check = [&](TextureHandle texture, const Bytes &expected) {
+        if (backend == Backend::Null)
+          return;
+        Bytes raw(expected.size());
+        device.ReadTextureForTesting(texture, raw);
+        Require(raw == expected, "incorrect streamed texture");
+      };
+      Bytes expected(24);
+      for (std::size_t i = 0; i < 24; i += 4)
+        expected[i] = expected[i + 3] = std::byte{255};
+      check(fine, expected);
+      Require(!cache.Prefetch(2), "unexpected immediate publication");
+      device.WaitIdle();
+      Require(cache.Prefetch(2), "BC3 upload pending after idle");
+      for (std::size_t i = 3; i < 24; i += 4)
+        expected[i] = std::byte{77};
+      check(cache.Texture(2), expected);
+      Require(!cache.Prefetch(3), "unexpected HDR publication");
+      device.WaitIdle();
+      check(cache.Texture(3), half);
+      cache.Seal(0);
+      Reject([&] { (void)device.PollColorUpload(1); });
+    });
+    streaming.Rebuild();
+    streaming.Execute([&](Device &device, GpuResidency &cache) {
+      Require(!cache.Resident(3), "stale HDR after rebuild");
+      auto restored = cache.Texture(3);
+      if (backend != Backend::Null) {
+        Bytes raw(48);
+        device.ReadTextureForTesting(restored, raw);
+        Require(raw == half, "lost HDR payload");
+      }
+      cache.Seal(0);
+      (void)cache.Prefetch(2);
+    });
+  }
+  {
     ResidencyPlan assets;
     assets.assets.push_back({plan.buffers.front(), 20});
     assets.assets.push_back({plan.textures.front(), 1});
@@ -108,14 +177,24 @@ void Recovery(Backend backend, DeviceCreationOptions options) {
       cache.Seal(0);
     });
   }
+  unsigned regenerated{};
+  plan.textures.push_back(
+      {{8, 8, TextureFormat::Rgba8Unorm, ResourceState::Undefined, "generated"}, {}, {}});
+  plan.regenerate = [&](CommandList &commands, const RestoredResources &resources) {
+    auto image = resources.textures.at(1);
+    commands.Transition({image, ResourceState::Undefined, ResourceState::RenderTarget});
+    commands.BeginRendering({image, 8, 8});
+    commands.EndRendering();
+    ++regenerated;
+  };
   DeviceSession<> session(backend, options, [plan](Device &device) {
     if (!device.Capabilities().texture_heap_aliasing)
       return plan(device);
     auto grouped = plan;
     const TextureDescriptor desc{64, 64, TextureFormat::Rgba8Unorm, ResourceState::Undefined,
                                  "restore heap"};
-    grouped.textures.push_back({desc, {}, 1});
-    grouped.textures.push_back({desc, {}, 1});
+    grouped.textures.push_back({desc, {}, 2});
+    grouped.textures.push_back({desc, {}, 2});
     return grouped(device);
   });
   plan = {};
@@ -127,7 +206,7 @@ void Recovery(Backend backend, DeviceCreationOptions options) {
       Require(value == std::byte{42}, "lost buffer contents");
     Require(resources.pipelines.size() == 1 &&
                 resources.textures.size() ==
-                    (device.Capabilities().texture_heap_aliasing ? 3u : 1u),
+                    (device.Capabilities().texture_heap_aliasing ? 4u : 2u),
             "incomplete recovery");
     if (backend != Backend::Null) {
       std::vector<std::byte> restored(pixels.size());
@@ -137,7 +216,7 @@ void Recovery(Backend backend, DeviceCreationOptions options) {
     if (++runs == 1)
       throw DeviceLostError("injected loss");
   });
-  Require(runs == 2 && session.Epoch() == 2, "expected one replay");
+  Require(regenerated == 2 && runs == 2 && session.Epoch() == 2, "expected one replay");
   if (backend != Backend::Null)
     return;
   Reject([&] { session.Execute([&](auto &, auto &) { session.Rebuild(); }); });

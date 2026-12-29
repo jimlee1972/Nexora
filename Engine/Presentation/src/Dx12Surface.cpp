@@ -231,13 +231,12 @@ public:
     if (acquired_)
       return SurfaceStatus::InvalidDescriptor;
     RefreshBudget();
-    if (!gpuMemory_.Recover([&] {
-          const auto value = ++fenceValue_;
-          if (FAILED(queue_->Signal(fence_.Get(), value)) ||
-              FAILED(fence_->SetEventOnCompletion(value, event_)) ||
-              WaitForSingleObject(event_, INFINITE) != WAIT_OBJECT_0 ||
-              fence_->GetCompletedValue() == UINT64_MAX)
-            return false;
+    if (const auto recovery = gpuMemory_.Recover([&] {
+          const auto completed = fence_->GetCompletedValue();
+          if (completed == UINT64_MAX)
+            return SurfaceStatus::DeviceLost;
+          if (completed < *std::max_element(fenceValues_.begin(), fenceValues_.end()))
+            return SurfaceStatus::BudgetExceeded;
           ResetTwoDLinearFrames();
           meshResidency_.Clear(diagnostics_.sceneGeometryResidency);
           for (UINT i = 0; i < frames_; ++i) {
@@ -252,9 +251,10 @@ public:
               upload.capacity = 0;
             }
           }
-          return true;
-        }))
-      return SurfaceStatus::DeviceLost;
+          return SurfaceStatus::Ready;
+        });
+        recovery != SurfaceStatus::Ready)
+      return recovery;
     if (auto s = ApplyResize(); s != SurfaceStatus::Ready)
       return s;
     if (!gpuMemory_.AdmitFrame())

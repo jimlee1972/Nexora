@@ -222,12 +222,12 @@ upload rings and replaced atlas generations retire without assuming that queue s
 synchronous. Current native devices complete `Submit` before returning, while the contract and
 validation backend preserve the completion-value boundary for asynchronous implementations.
 
-## External HDR format metadata
+## HDR color textures
 
-The appended `TextureFormat::Rgba16Float` describes Presentation-owned HDR resources imported into
-RenderGraph's external executor. It does not extend the independent native RHI triangle pipeline:
-its allocation/format routing rejects RGBA16F explicitly rather than substituting RGBA8. The external
-owner allocates its float target and records native barriers; graph execution never allocates it.
+`TextureFormat::Rgba16Float` maps to native four-channel binary16 storage on D3D12, Metal
+and Vulkan. The device must support sampling and rendering in that format. Vulkan creates
+the HDR render pass on first use. External Presentation imports remain owned and allocated
+by their external executor. Transient heap aliases remain limited to the supported 8-bit formats.
 
 ## Whole-buffer access dependencies (V2-GFX-1 prerequisite)
 
@@ -1610,13 +1610,24 @@ The default `ResourcePlan` copies CPU inputs and keeps vector indices stable. It
 buffer prefixes, graphics or compute pipeline descriptors supported by the device, and
 ordinary textures. For a transient heap group, set the root's heap index to its own index
 and refer to that earlier root from each matching alias. All members start undefined with
-no payload. Regenerate GPU-only contents and later mutations or supply a custom builder.
+no payload. Use `ResourcePlan::regenerate` to record deterministic graphics commands after
+all replacement handles and pipelines exist. The plan submits the list before session publication.
+A failure discards the candidate. GPU-only data needs a replayable producer or an external snapshot.
+Changes made after creation are lost unless the builder incorporates them.
 
 D3D12, Vulkan and Metal support synchronous `WriteTextureRgba8` initialization on a fresh
 ordinary ShaderRead RGBA8 or BGRA8 texture. Supply tightly packed RGBA8 rows.
 BGRA8 staging swaps red and blue during the copy. Native readback returns storage order.
-Transfers wait for idle, account for staging under managed budgets and preserve the logical
-state. Validation checks the upload shape only. The owned submission tests inject a loss
+`WriteTextureRgba16Float` accepts tightly packed four-channel binary16 rows. Resource plans
+retain raw data or BC1/BC3 blocks. Block sources expand on the CPU into RGBA8 before staging.
+The synchronous writes wait for idle and account for staging under managed budgets.
+`BeginColorUpload` creates a fresh shader texture on the owner thread. It returns zero when
+the device already has a transfer. The input can expire on return. Poll the nonzero ticket
+with `PollColorUpload` on the same device until a valid handle is returned. Stale tickets
+are rejected. Drain the ticket even when demand changes, or destroy the device.
+Native submissions use the graphics queue without a CPU idle or completion wait on the
+normal path. A pending transfer retains its staging charge and blocks new compaction.
+Validation checks payload shape and format and publishes on first poll. The owned submission tests inject a loss
 and compare restored buffer bytes and native texture rows. Real driver removal and
 sustained pressure still require native acceptance.
 
@@ -1630,6 +1641,15 @@ buffer, an ordinary ShaderRead color texture or a texture regeneration callback.
 A callback returns a fresh device-owned handle and must clean up partial work on failure.
 The builder retains CPU sources across device loss. Each replacement starts empty.
 The device owns the remaining native allocations at teardown.
+
+Call `Prefetch(index)` each frame for a CPU-backed texture. A false result means busy or
+pending. `Maintain` also polls completion. Direct access to an upload in progress throws.
+`ResidencyPlan::AddMips` takes a complete sequence from base through 1x1, halving each
+dimension with a floor of one. Keep its range and call `Stream(range, level)` before recording.
+The first request starts the smallest level and may return an invalid handle. Subsequent
+requests pin the nearest ready coarser level during promotion and on budget refusal.
+Levels are separately evictable single-level textures. The caller selects LOD explicitly.
+Block decoding is synchronous and GPU storage is uncompressed.
 
 Call `Buffer(index)` or `Texture(index)` before recording. Fetch handles again each batch.
 Call `Seal(lastSubmission)` after submitting every list in the batch. Use zero only if

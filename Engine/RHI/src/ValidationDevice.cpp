@@ -106,19 +106,32 @@ public:
     texture_states_.emplace(Key(handle), descriptor.initial_state);
     texture_revisions_.emplace(Key(handle), 0);
     texture_dimensions_.emplace(Key(handle), std::array{descriptor.width, descriptor.height});
-    texture_sizes_.emplace(Key(handle),
-                           static_cast<std::uint64_t>(descriptor.width) * descriptor.height * 4U);
-    texture_row_pitches_.emplace(Key(handle), descriptor.width * 4U);
+    const auto stride = descriptor.format == TextureFormat::Rgba16Float ? 8U : 4U;
+    texture_formats_.emplace(Key(handle), descriptor.format);
+    texture_sizes_.emplace(Key(handle), static_cast<std::uint64_t>(descriptor.width) *
+                                            descriptor.height * stride);
+    texture_row_pitches_.emplace(Key(handle), descriptor.width * stride);
     return handle;
   }
   void WriteTextureRgba8(TextureHandle texture, std::span<const std::byte> data,
                          std::uint32_t row_pitch) override {
+    SubmitColor(texture, data, row_pitch, false);
+  }
+  void SubmitColor(TextureHandle texture, std::span<const std::byte> data, std::uint32_t pitch,
+                   bool hdr) override {
     std::lock_guard lock{mutex_};
     Require(textures_.Contains(texture), "writing invalid texture");
-    Require(row_pitch == texture_row_pitches_.at(Key(texture)) &&
-                data.size() == texture_sizes_.at(Key(texture)),
-            "texture upload size is invalid");
-    ++texture_revisions_.at(Key(texture));
+    const auto key = Key(texture);
+    const auto format = texture_formats_.at(key);
+    Require((hdr ? format == TextureFormat::Rgba16Float
+                 : format == TextureFormat::Rgba8Unorm || format == TextureFormat::Bgra8Unorm) &&
+                pitch == texture_row_pitches_.at(key) && data.size() == texture_sizes_.at(key),
+            "invalid texture payload");
+    ++texture_revisions_.at(key);
+  }
+  void WriteTextureRgba16Float(TextureHandle texture, std::span<const std::byte> data,
+                               std::uint32_t pitch) override {
+    SubmitColor(texture, data, pitch, true);
   }
   void DestroyTexture(TextureHandle texture) override {
     std::lock_guard lock{mutex_};
@@ -126,6 +139,7 @@ public:
     texture_states_.erase(Key(texture));
     texture_revisions_.erase(Key(texture));
     texture_dimensions_.erase(Key(texture));
+    texture_formats_.erase(Key(texture));
     texture_sizes_.erase(Key(texture));
     texture_row_pitches_.erase(Key(texture));
   }
@@ -271,6 +285,7 @@ private:
   std::unordered_map<std::uint64_t, ResourceState> texture_states_;
   std::unordered_map<std::uint64_t, std::uint64_t> texture_revisions_;
   std::unordered_map<std::uint64_t, std::array<std::uint32_t, 2>> texture_dimensions_;
+  std::unordered_map<std::uint64_t, TextureFormat> texture_formats_;
   std::unordered_map<std::uint64_t, std::uint64_t> texture_sizes_;
   std::unordered_map<std::uint64_t, std::uint32_t> texture_row_pitches_;
   std::unordered_map<std::uint64_t, std::uint64_t> buffer_sizes_;

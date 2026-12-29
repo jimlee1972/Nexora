@@ -91,7 +91,18 @@ void Run(unsigned seconds) {
     auto secondary = open();
     for (unsigned frame = 0; frame < 60; ++frame) {
       for (auto *surface : {primary.get(), secondary.get()}) {
-        Ready(surface->BeginFrame());
+        const auto acquire = [&] {
+          const auto limit = Clock::now() + std::chrono::seconds(10);
+          for (;;) {
+            const auto status = surface->BeginFrame();
+            if (status != SurfaceStatus::BudgetExceeded || Clock::now() >= limit) {
+              Ready(status);
+              return;
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+          }
+        };
+        acquire();
         const bool pressure = frame == 30;
         const std::uint32_t side = pressure ? 2048 : 128;
         const std::array uploads{
@@ -105,7 +116,19 @@ void Run(unsigned seconds) {
         if (pressure) {
           Require(result == SurfaceStatus::BudgetExceeded, "oversized upload was not refused");
           std::uint64_t evictions{};
-          Ready(cache.Restart(*surface, plan, uploads, pixels.size(), pixels.size(), evictions));
+          const auto restart =
+              cache.Restart(*surface, plan, uploads, pixels.size(), pixels.size(), evictions);
+          if (restart == SurfaceStatus::BudgetExceeded) {
+            Require(cache.SetReduced(1,
+                                     [&](const auto &ids) {
+                                       return surface->RetireSpriteTextures(ids) ==
+                                              SurfaceStatus::Ready;
+                                     }),
+                    "deferred retirement failed");
+            acquire();
+            plan = cache.Prepare(uploads, pixels.size(), pixels.size());
+          } else
+            Ready(restart);
           Require(plan.ready && plan.bytes == (4ULL << 20) && plan.uploads.size() == 1,
                   "retry failed to reduce the Atlas");
           data.textureUploads = plan.uploads;

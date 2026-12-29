@@ -162,24 +162,28 @@ public:
     return current.adapterReservedBytes <= current.adapterBudgetBytes && !current.overBudgetBytes;
   }
   // Reclaim only between frames, once per pressure episode or new refused request.
-  template <class Trim> bool Recover(Trim trim) {
+  template <class Trim> SurfaceStatus Recover(Trim trim) {
     if (!Automatic())
-      return true;
+      return SurfaceStatus::Ready;
     const auto before = Usage();
     const bool over = !AdmitFrame();
     const bool needed = (over && !pressure_) || before.refusals != observedRefusals_ ||
                         before.adapterRefusals != observedShared_;
+    if (!needed) {
+      pressure_ = over;
+      return SurfaceStatus::Ready;
+    }
+    // Leave refusal counters and the pressure edge unconsumed until all slots are safe.
+    const auto result = trim();
+    if (result != SurfaceStatus::Ready)
+      return result;
     pressure_ = over;
-    if (!needed)
-      return true;
     observedRefusals_ = before.refusals;
     observedShared_ = before.adapterRefusals;
-    if (!trim())
-      return false;
     ++stats_.recoveryPasses;
     const auto after = Usage().reservedBytes;
     stats_.recoveredBytes += before.reservedBytes - (std::min)(before.reservedBytes, after);
-    return true;
+    return SurfaceStatus::Ready;
   }
   SurfaceMemoryProfile Profile(Size since) const {
     SurfaceMemoryProfile result;

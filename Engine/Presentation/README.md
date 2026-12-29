@@ -14,9 +14,11 @@ and [RHI devices](../RHI/README.md#shared-adapter-admission) share reservations 
 `adapterFeedbackBytes` reports additional shared headroom for recent native usage spikes.
 Manual-only surfaces retain independent limits.
 
-After an admission refusal or a newly observed overage, the next automatic acquire drains
-GPU work before dropping transient targets, reusable uploads and retained mesh geometry.
-This recovery pass can stall the render thread. Named texture caches remain owner-managed.
+After an admission refusal or a newly observed overage, automatic acquire polls submitted
+frames before dropping transient targets, reusable uploads and retained mesh geometry.
+While work remains, it returns `BudgetExceeded` without acquiring an image or consuming
+the refusal. Pump events and retry on a later tick. Only a completed trim increments
+the recovery counters. Named texture caches remain owner-managed.
 `recoveryPasses` and `recoveredBytes` report local passes and returned reservations.
 If pressure persists, acquire can still suspend. Resizing or releasing cold assets can
 make room. Device loss ends that native device's lifetime.
@@ -24,7 +26,7 @@ make room. Device loss ends that native device's lifetime.
 For direct Player draws, `RestartBudgetFrame()` completes the current image and acquires
 again without pumping window events. The overload taking Sprite texture IDs releases
 those immutable textures between presentation and reacquisition. Only pass IDs owned by
-the caller. Release may drain GPU work. Treat failure as terminal for this packet because
+the caller. Retirement keeps backing alive until completion. Treat failure as terminal for this packet because
 release can succeed before reacquisition fails. For suspended or out-of-date restarts,
 Players invalidate the affected cache entries and retire uncertain immutable IDs again
 between frames before reloading. Missing IDs are safe to release. If reacquisition
@@ -112,11 +114,13 @@ the entire request and remove the IDs from future lookup. The native presentatio
 queue orders the last submission after all earlier texture uses. D3D12 holds resources
 and descriptor slots through the latest fence, Vulkan retains views, images, memory and
 descriptor sets in the last submitted frame, and Metal retains textures in the submitted
-command buffer slot. Frame reuse, pressure drains or shutdown reclaim backing after
+command buffer slot. Frame reuse, pressure recovery or shutdown reclaim backing after
 completion. Reservations can remain charged after logical eviction.
 
-Players use this path for ordinary Atlas and UI retirement. Explicit release and urgent
-draw retries may still drain the queue to recover space immediately. The manual memory
+Players use this path for ordinary Atlas and UI retirement and urgent draw retries.
+Explicit release can still drain the queue. If a streamed scene already presented and its
+replacement image was refused, the next EndFrame acknowledges the earlier presentation
+without submitting it again. The manual memory
 soak exercises duplicate retirement and checks logical visibility. Native synchronization
 and memory-pressure acceptance remain pending.
 
@@ -137,8 +141,7 @@ direction and linear ORM values. Unlit and ambiguous maps stay at source resolut
 At 96.875% or overage, the stream selects mip two where available. Each refusal can
 advance one level with at most one retry per draw. The first image can be incomplete.
 Normal transitions retire old entries before changing dimensions. After each 120 cool
-acquisition cycles at or below 75%, one level reloads from CPU sources. CPU filtering
-and urgent recovery can stall.
+acquisition cycles at or below 75%, one level reloads from CPU sources. CPU filtering remains synchronous. A busy GPU can defer urgent recovery to a later frame.
 Native quality and pressure acceptance remain pending.
 
 ## Device replacement
