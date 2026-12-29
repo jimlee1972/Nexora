@@ -1,4 +1,5 @@
 #include "SceneUiFixture.h"
+#include "TexturePageFixture.h"
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
 #undef None
@@ -99,6 +100,8 @@ int main(int argc, char **argv) {
     descriptor.width = 640;
     descriptor.height = 480;
     descriptor.backend = SurfaceBackend::Vulkan;
+    descriptor.gpuMemory.budgetBytes = 512ULL << 20;
+    descriptor.enableFrameCapture = true;
     auto surface = CreateSurface(descriptor, *windows);
     Require(bool(surface), "Vulkan surface failed");
     SceneUiFixture fixture;
@@ -129,6 +132,8 @@ int main(int argc, char **argv) {
                 stats.sceneComposites == 12 && stats.nativeUiDrawCalls == (dual ? 60 : 48) &&
                 stats.nativeUiRejectedTextures == 0,
             "Scene/UI actual submission counts changed");
+    Require(Nexora::Presentation::test::TexturePagePixels(*surface, width, height),
+            "Vulkan texture page migration or pixels failed");
     Require(surface->DrainAndDestroy() == SurfaceStatus::Ready && !surface->SceneTexture() &&
                 surface->DrainAndDestroy() == SurfaceStatus::Ready,
             "Scene/UI drain or reference invalidation failed");

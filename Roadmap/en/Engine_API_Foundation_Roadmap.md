@@ -24,7 +24,7 @@ track new and released leases against a device-local baseline alongside budget
 headroom, recovery history, mesh LOD and cache residency. They separate
 short-lived allocations from new live leases and rank live growth by source.
 [Interval and page reports](../../Tools/CLI/README.md#gpu-intervals-and-mesh-pages)
-cover skin compute, copy timing and retained mesh page compaction. Setup usage deltas
+cover skin compute, copy timing and compaction of retained mesh and sampled texture pages. Setup usage deltas
 inform automatic private reserves. [RHI filtered textures](../../Engine/RHI/README.md#hardware-filtered-textures)
 support incremental tile updates for multiple regions with bounded spare pages.
 Moving windows can recycle tiles outside the current filtering footprint.
@@ -33,7 +33,9 @@ Metal supports a configurable initial reserve and replacement on overflow.
 RHI and Player profiling measure independent compute overlap. Player skinning
 can use a separate GPU queue with inline and CPU fallback. CLI and MCP expose
 comparable lane coverage and the share of compute overlapping graphics. Residency maintenance
-includes idle textures and buffers. Native verification is pending.
+includes idle textures and buffers. [Player texture placement](../../Engine/Presentation/README.md#automatic-sampled-texture-compaction)
+also compacts sampled Sprite and scene textures with graphics-ordered mip copies
+and deferred retirement on D3D12, Vulkan and Metal. Native verification is pending.
 The [controlled Player workflow](../../Tools/CLI/README.md#build-and-control-a-player)
 adds static scene cooking, paused and continuous execution, movement script authoring
 and reload, opt-in trusted V3 migration, keyboard, mouse and gamepad injection,

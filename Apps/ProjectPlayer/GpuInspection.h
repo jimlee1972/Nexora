@@ -280,15 +280,10 @@ public:
           << R"(,"reduced":)" << (sprites_->reduced ? "true" : "false") << '}';
     else
       out << "null";
-    out << R"(,"mesh_heap":)";
-    if (!memory_ || !geometry.available)
-      out << "null";
-    else {
-      out << R"({"moves":)" << memory_->meshMoves << R"(,"moved_bytes":)" << memory_->meshMovedBytes
-          << R"(,"busy_skips":)" << memory_->meshBusySkips << R"(,"budget_skips":)"
-          << memory_->meshBudgetSkips << R"(,"pages":[)";
+    auto writePages = [&](const auto &pages) {
+      out << R"(,"pages":[)";
       bool first = true;
-      for (const auto &page : memory_->meshPages) {
+      for (const auto &page : pages) {
         if (!first)
           out << ',';
         first = false;
@@ -298,6 +293,24 @@ public:
             << '}';
       }
       out << "]}";
+    };
+    out << R"(,"mesh_heap":)";
+    if (!memory_ || !geometry.available)
+      out << "null";
+    else {
+      out << R"({"moves":)" << memory_->meshMoves << R"(,"moved_bytes":)" << memory_->meshMovedBytes
+          << R"(,"busy_skips":)" << memory_->meshBusySkips << R"(,"budget_skips":)"
+          << memory_->meshBudgetSkips;
+      writePages(memory_->meshPages);
+    }
+    out << R"(,"texture_heap":)";
+    if (!memory_)
+      out << "null";
+    else {
+      out << R"({"moves":)" << memory_->textureMoves << R"(,"moved_bytes":)"
+          << memory_->textureMovedBytes << R"(,"failed_moves":)" << memory_->textureMoveFailures
+          << R"(,"budget_skips":)" << memory_->textureBudgetSkips;
+      writePages(memory_->texturePages);
     }
     out << R"(,"allocations":)";
     WriteAllocations(out, action);

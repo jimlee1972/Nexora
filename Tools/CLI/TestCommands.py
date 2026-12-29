@@ -95,6 +95,38 @@ class Commands(unittest.TestCase):
         self.assertTrue(session.publish(token, data, False)["ok"])
         self.assertEqual(session.read()[1], data)
 
+    def test_texture_pages(self):
+        summarize = runpy.run_path(str(CLIENT))["summarize_gpu"]
+        page = {
+            "id": "12",
+            "capacity": 262144,
+            "native_bytes": 262144,
+            "free_bytes": 131072,
+            "largest_gap": 65536,
+            "allocations": 2,
+        }
+        heap = {
+            "moves": 1,
+            "moved_bytes": 65536,
+            "failed_moves": 0,
+            "budget_skips": 1,
+            "pages": [page],
+        }
+        gpu = {"resource_bytes": 262144, "samples": [], "texture_heap": heap}
+        summarize(gpu)
+        self.assertEqual(heap["fragmented_bytes"], 65536)
+        self.assertEqual(heap["largest_gap"], 65536)
+        for invalid in (
+            {"pages": [page, page]},
+            {"pages": [page | {"largest_gap": 131073}]},
+            {"moves": 0},
+            {"failed_moves": -1},
+        ):
+            with self.assertRaises(ValueError):
+                summarize(dict(gpu, texture_heap=heap | invalid))
+        with self.assertRaises(ValueError):
+            summarize(dict(gpu, resource_bytes=200000))
+
     def test_independent_compute_intervals(self):
         summarize = runpy.run_path(str(CLIENT))["summarize_gpu"]
         samples = [

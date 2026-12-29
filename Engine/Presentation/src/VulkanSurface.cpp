@@ -15,6 +15,7 @@
 #include "SceneUiComposition.h"
 #include "SceneViewAdmission.h"
 #include "SurfaceMemory.h"
+#include "TexturePages.h"
 #include "TwoDEffectsProfiling.h"
 #include "VulkanSceneQueues.h"
 
@@ -267,6 +268,7 @@ public:
     VkPhysicalDeviceProperties deviceProperties{};
     vkGetPhysicalDeviceProperties(physical_, &deviceProperties);
     diagnostics_.softwareRasterizer = deviceProperties.deviceType == VK_PHYSICAL_DEVICE_TYPE_CPU;
+    canQueryDedicated_ = deviceProperties.apiVersion >= VK_API_VERSION_1_1;
     timestampPeriodNs_ = deviceProperties.limits.timestampPeriod;
     if (gpuTimingEnabled_ && timestampBits_ && timestampBits_ <= 64 &&
         std::isfinite(timestampPeriodNs_) && timestampPeriodNs_ > 0)
@@ -464,7 +466,7 @@ public:
     frame.readback.Reset();
     CollectTwoDEffects(twoDLinearFrames_[frame_]);
     twoDLinearRecorded_ = false;
-    meshResidency_.BeginFrame(
+    const auto meshTime = meshResidency_.BeginFrame(
         gpuMemory_.Enabled(),
         [&]() {
           return std::all_of(frames_.begin(), frames_.end(), [&](const auto &slot) {
@@ -497,14 +499,17 @@ public:
     // resetting it earlier and then bailing out on an acquire failure would leave
     // it permanently unsignaled, so the next Acquire() cycling back to this frame
     // slot would block forever in the vkWaitForFences call above.
-    vkResetFences(device_, 1, &frame.fence);
+    if (vkResetFences(device_, 1, &frame.fence) != VK_SUCCESS)
+      return SurfaceStatus::DeviceLost;
     frame.copying = false;
     frame.skinDispatched = false;
     frame.computing = false;
-    vkResetCommandBuffer(frame.commands, 0);
+    if (vkResetCommandBuffer(frame.commands, 0) != VK_SUCCESS)
+      return SurfaceStatus::DeviceLost;
     VkCommandBufferBeginInfo begin{};
     begin.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
-    vkBeginCommandBuffer(frame.commands, &begin);
+    if (vkBeginCommandBuffer(frame.commands, &begin) != VK_SUCCESS)
+      return SurfaceStatus::DeviceLost;
     if (frame.timestamps) {
       vkCmdResetQueryPool(frame.commands, frame.timestamps, 0, 4);
       // A transfer-only family cannot reset queries. Prepare the opposite pair on
@@ -512,6 +517,7 @@ public:
       vkCmdResetQueryPool(frame.commands, frame.timestamps, frame.copyQuery == 4 ? 6 : 4, 2);
       vkCmdWriteTimestamp(frame.commands, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, frame.timestamps, 0);
     }
+    CompactTextures(frame, meshTime);
     VkImageMemoryBarrier toRender{};
     toRender.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
     toRender.srcAccessMask = 0;
@@ -1665,13 +1671,7 @@ public:
       auto &slot = frames_[lastSubmittedSlot_];
       const auto status = vkGetFenceStatus(device_, slot.fence);
       if (status == VK_NOT_READY) {
-        slot.retiredImageViews.reserve(slot.retiredImageViews.size() +
-                                       (scene ? 4 : 1) * ids.size());
-        slot.retiredImages.reserve(slot.retiredImages.size() + (scene ? 4 : 1) * ids.size());
-        slot.retiredImageMemory.reserve(slot.retiredImageMemory.size() +
-                                        (scene ? 4 : 1) * ids.size());
-        slot.retiredDescriptors.reserve(slot.retiredDescriptors.size() +
-                                        (scene ? 4 : 1) * ids.size());
+        slot.retiredTextures.reserve(slot.retiredTextures.size() + (scene ? 2 : 1) * ids.size());
         pending = &slot;
       } else if (status != VK_SUCCESS)
         return SurfaceStatus::DeviceLost;
@@ -1682,21 +1682,10 @@ public:
       if (it == textures.end())
         return;
       auto &t = it->second;
-      if (pending) {
-        pending->retiredImageViews.push_back(t.view);
-        if (t.srgbView)
-          pending->retiredImageViews.push_back(t.srgbView);
-        pending->retiredImages.push_back(t.image);
-        pending->retiredImageMemory.push_back(t.memory);
-        pending->retiredDescriptors.push_back(t.descriptor);
-      } else {
-        vkFreeDescriptorSets(device_, uiDescriptorPool_, 1, &t.descriptor);
-        if (t.srgbView)
-          vkDestroyImageView(device_, t.srgbView, nullptr);
-        vkDestroyImageView(device_, t.view, nullptr);
-        vkDestroyImage(device_, t.image, nullptr);
-        FreeMemory(device_, t.memory, nullptr);
-      }
+      if (pending)
+        pending->retiredTextures.push_back(std::move(t));
+      else
+        DestroyTexture(t);
       textures.erase(it);
     };
     for (auto id : ids) {
@@ -1780,6 +1769,30 @@ private:
     VkDescriptorPool pool{};
     std::map<const SpriteMaskStack *, VkDescriptorSet> descriptors;
   };
+  struct TextureHeap {
+    detail::SurfaceMemory::Lease charge;
+    VkDevice device{};
+    VkDeviceMemory memory{};
+    ~TextureHeap() {
+      if (memory)
+        vkFreeMemory(device, memory, nullptr);
+    }
+  };
+  using Pages = detail::TexturePages<TextureHeap>;
+  Pages texturePages_;
+  bool canQueryDedicated_{};
+  struct UiTexture final {
+    VkImage image{};
+    VkImageView view{};
+    VkImageView srgbView{};
+    VkDeviceMemory memory{};
+    VkDescriptorSet descriptor{};
+    std::uint32_t mipLevels{1};
+    std::uint32_t width{}, height{};
+    bool nearest{}, immutable{}, shared{};
+    VkFormat format{};
+    Pages::Slice slice{};
+  };
   struct Frame {
     // Retained on submit/present failure until the slot is safe to recycle or destroy.
     VulkanBufferAllocation readback;
@@ -1802,22 +1815,9 @@ private:
     std::array<SceneFrame, detail::SceneViewAdmission::kMaximumViews> scenes;
     std::vector<VkBuffer> retiredBuffers;
     std::vector<VkDeviceMemory> retiredBufferMemory;
-    std::vector<VkImage> retiredImages;
-    std::vector<VkImageView> retiredImageViews;
-    std::vector<VkDeviceMemory> retiredImageMemory;
-    std::vector<VkDescriptorSet> retiredDescriptors;
+    std::vector<UiTexture> retiredTextures;
   };
   SceneFrame &Scene(Frame &frame) noexcept { return frame.scenes[sceneViewSlot_]; }
-  struct UiTexture final {
-    VkImage image{};
-    VkImageView view{};
-    VkImageView srgbView{};
-    VkDeviceMemory memory{};
-    VkDescriptorSet descriptor{};
-    std::uint32_t mipLevels{1};
-    std::uint32_t width{}, height{};
-    bool nearest{}, immutable{};
-  };
 #include "SpriteMaskVulkan.inl"
   static constexpr std::size_t kMaxFrames = 3;
 #include "SceneSkinVulkan.inl"
@@ -2023,8 +2023,9 @@ private:
     Scene(frame).sceneCapacity = capacity;
     return SurfaceStatus::Ready;
   }
-  void DescribeMeshPages(SurfaceMemoryProfile &profile) const override {
+  void DescribeHeapPages(SurfaceMemoryProfile &profile) const override {
     meshResidency_.Describe(profile);
+    texturePages_.Describe(profile);
   }
   static bool WriteMesh(VulkanBufferAllocation &a, std::size_t offset,
                         const detail::MeshGeometryKey &key) {
@@ -2094,26 +2095,15 @@ private:
     if (frame.uiFramebuffer)
       vkDestroyFramebuffer(device_, frame.uiFramebuffer, nullptr);
     frame.uiFramebuffer = VK_NULL_HANDLE;
-    for (const auto view : frame.retiredImageViews)
-      vkDestroyImageView(device_, view, nullptr);
-    for (const auto image : frame.retiredImages)
-      vkDestroyImage(device_, image, nullptr);
-    for (const auto memory : frame.retiredImageMemory)
-      FreeMemory(device_, memory, nullptr);
+    for (auto &texture : frame.retiredTextures)
+      DestroyTexture(texture);
+    frame.retiredTextures.clear();
     for (const auto buffer : frame.retiredBuffers)
       vkDestroyBuffer(device_, buffer, nullptr);
     for (const auto memory : frame.retiredBufferMemory)
       FreeMemory(device_, memory, nullptr);
-    if (!frame.retiredDescriptors.empty())
-      vkFreeDescriptorSets(device_, uiDescriptorPool_,
-                           static_cast<std::uint32_t>(frame.retiredDescriptors.size()),
-                           frame.retiredDescriptors.data());
-    frame.retiredImageViews.clear();
-    frame.retiredImages.clear();
-    frame.retiredImageMemory.clear();
     frame.retiredBuffers.clear();
     frame.retiredBufferMemory.clear();
-    frame.retiredDescriptors.clear();
   }
   template <class Upload> bool EnsureUiUpload(Upload &frame, VkDeviceSize required) {
     if (frame.uiCapacity >= required)
@@ -2156,6 +2146,7 @@ private:
     ++diagnostics_.nativeUiBufferReallocations;
     return true;
   }
+#include "TexturePagesVulkan.inl"
   bool UploadUiTexture(Frame &frame, UiTextureUpload upload, bool scene = false,
                        std::uint32_t mipLevels = 1, bool linear = false) {
     auto &textures = linear ? linearSceneTextures_ : scene ? sceneTextures_ : uiTextures_;
@@ -2187,37 +2178,21 @@ private:
     VkBuffer staging{};
     VkDeviceMemory stagingMemory{};
     const auto fail = [&]() {
-      if (next.descriptor)
-        vkFreeDescriptorSets(device_, uiDescriptorPool_, 1, &next.descriptor);
       if (staging)
         vkDestroyBuffer(device_, staging, nullptr);
       if (stagingMemory)
         FreeMemory(device_, stagingMemory, nullptr);
-      if (next.srgbView)
-        vkDestroyImageView(device_, next.srgbView, nullptr);
-      if (next.view)
-        vkDestroyImageView(device_, next.view, nullptr);
-      if (next.image)
-        vkDestroyImage(device_, next.image, nullptr);
-      if (next.memory)
-        FreeMemory(device_, next.memory, nullptr);
+      DestroyTexture(next);
       return false;
     };
-    VkImageCreateInfo imageCreate{};
-    imageCreate.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
-    imageCreate.imageType = VK_IMAGE_TYPE_2D;
-    imageCreate.flags = scene && !linear ? VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT : 0;
-    imageCreate.format =
-        upload.blockBytes
-            ? (upload.blockBytes == 8 ? VK_FORMAT_BC1_RGBA_UNORM_BLOCK : VK_FORMAT_BC3_UNORM_BLOCK)
-        : linear ? VK_FORMAT_R16G16B16A16_SFLOAT
-                 : VK_FORMAT_R8G8B8A8_UNORM;
-    imageCreate.extent = {upload.width, upload.height, 1};
-    imageCreate.mipLevels = mipLevels;
-    imageCreate.arrayLayers = 1;
-    imageCreate.samples = VK_SAMPLE_COUNT_1_BIT;
-    imageCreate.tiling = VK_IMAGE_TILING_OPTIMAL;
-    imageCreate.usage = VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
+    next.format = upload.blockBytes ? (upload.blockBytes == 8 ? VK_FORMAT_BC1_RGBA_UNORM_BLOCK
+                                                              : VK_FORMAT_BC3_UNORM_BLOCK)
+                  : linear          ? VK_FORMAT_R16G16B16A16_SFLOAT
+                                    : VK_FORMAT_R8G8B8A8_UNORM;
+    std::vector<VkBufferImageCopy> copies(mipLevels);
+    frame.retiredBuffers.reserve(frame.retiredBuffers.size() + 1);
+    frame.retiredBufferMemory.reserve(frame.retiredBufferMemory.size() + 1);
+    frame.retiredTextures.reserve(frame.retiredTextures.size() + 1);
     if (frame.copy && !frame.copying) {
       VkCommandBufferBeginInfo start{};
       start.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
@@ -2227,37 +2202,11 @@ private:
         vkCmdWriteTimestamp(frame.copy, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, frame.timestamps,
                             frame.copyQuery);
     }
-    const std::uint32_t families[] = {queueFamily_, copyFamily_};
-    if (frame.copying && copyFamily_ != queueFamily_) {
-      imageCreate.sharingMode = VK_SHARING_MODE_CONCURRENT;
-      imageCreate.queueFamilyIndexCount = 2;
-      imageCreate.pQueueFamilyIndices = families;
-    }
-    if (vkCreateImage(device_, &imageCreate, nullptr, &next.image) != VK_SUCCESS)
+    next.shared = frame.copying && copyFamily_ != queueFamily_;
+    if (!CreateSampledImage(next, detail::TextureKey::For(upload.textureId, scene, linear)))
       return fail();
     VkMemoryRequirements requirements{};
-    vkGetImageMemoryRequirements(device_, next.image, &requirements);
-    const auto type =
-        FindMemoryType(requirements.memoryTypeBits, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
-    VkMemoryAllocateInfo allocate{VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO, nullptr,
-                                  requirements.size, type};
-    if (type == std::numeric_limits<std::uint32_t>::max() ||
-        AllocateMemory(device_, &allocate, nullptr, &next.memory) != VK_SUCCESS ||
-        vkBindImageMemory(device_, next.image, next.memory, 0) != VK_SUCCESS)
-      return fail();
-    VkImageViewCreateInfo viewCreate{};
-    viewCreate.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
-    viewCreate.image = next.image;
-    viewCreate.viewType = VK_IMAGE_VIEW_TYPE_2D;
-    viewCreate.format = imageCreate.format;
-    viewCreate.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, mipLevels, 0, 1};
-    if (vkCreateImageView(device_, &viewCreate, nullptr, &next.view) != VK_SUCCESS)
-      return fail();
-    if (scene && !linear) {
-      viewCreate.format = VK_FORMAT_R8G8B8A8_SRGB;
-      if (vkCreateImageView(device_, &viewCreate, nullptr, &next.srgbView) != VK_SUCCESS)
-        return fail();
-    }
+    VkMemoryAllocateInfo allocate{};
     VkBufferCreateInfo bufferCreate{};
     bufferCreate.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
     bufferCreate.size = upload.pixels.size();
@@ -2279,11 +2228,12 @@ private:
       return fail();
     std::memcpy(mapped, upload.pixels.data(), upload.pixels.size());
     vkUnmapMemory(device_, stagingMemory);
-    VkDescriptorSetAllocateInfo descriptorAllocate{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO,
-                                                   nullptr, uiDescriptorPool_, 1,
-                                                   &uiDescriptorLayout_};
-    if (vkAllocateDescriptorSets(device_, &descriptorAllocate, &next.descriptor) != VK_SUCCESS)
+    UiTexture *published{};
+    try {
+      published = &textures.try_emplace(upload.textureId).first->second;
+    } catch (const std::bad_alloc &) {
       return fail();
+    }
     // All allocations succeeded before recording references to this candidate generation.
     auto transfer = frame.copying ? frame.copy : frame.commands;
     VkImageMemoryBarrier toCopy{};
@@ -2297,7 +2247,6 @@ private:
     toCopy.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, mipLevels, 0, 1};
     vkCmdPipelineBarrier(transfer, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,
                          VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, nullptr, 0, nullptr, 1, &toCopy);
-    std::vector<VkBufferImageCopy> copies(mipLevels);
     VkDeviceSize offset = 0;
     auto mipWidth = upload.width, mipHeight = upload.height;
     for (std::uint32_t level = 0; level < mipLevels; ++level) {
@@ -2322,25 +2271,9 @@ private:
                          0, 0, nullptr, 0, nullptr, 1, &toRead);
     frame.retiredBuffers.push_back(staging);
     frame.retiredBufferMemory.push_back(stagingMemory);
-    const auto previous = textures.find(upload.textureId);
-    if (previous != textures.end()) {
-      frame.retiredImages.push_back(previous->second.image);
-      frame.retiredImageViews.push_back(previous->second.view);
-      if (previous->second.srgbView)
-        frame.retiredImageViews.push_back(previous->second.srgbView);
-      frame.retiredImageMemory.push_back(previous->second.memory);
-      frame.retiredDescriptors.push_back(previous->second.descriptor);
-    }
-    const VkDescriptorImageInfo imageInfo{!scene && upload.nearest ? uiNearestSampler_ : uiSampler_,
-                                          next.view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
-    VkWriteDescriptorSet write{};
-    write.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-    write.dstSet = next.descriptor;
-    write.descriptorCount = 1;
-    write.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-    write.pImageInfo = &imageInfo;
-    vkUpdateDescriptorSets(device_, 1, &write, 0, nullptr);
-    textures[upload.textureId] = next;
+    if (published->image)
+      frame.retiredTextures.push_back(std::move(*published));
+    *published = std::move(next);
     if (scene)
       ++diagnostics_.sceneTextureUploads;
     else
@@ -2380,37 +2313,13 @@ private:
     // their compatible descriptor layout/pool/samplers until the owner is drained.
     if (preserve_textures)
       return;
-    for (auto &[id, texture] : uiTextures_) {
-      (void)id;
-      if (texture.view)
-        vkDestroyImageView(device_, texture.view, nullptr);
-      if (texture.srgbView)
-        vkDestroyImageView(device_, texture.srgbView, nullptr);
-      if (texture.image)
-        vkDestroyImage(device_, texture.image, nullptr);
-      if (texture.memory)
-        FreeMemory(device_, texture.memory, nullptr);
+    for (auto *textures : {&uiTextures_, &sceneTextures_, &linearSceneTextures_}) {
+      for (auto &[id, texture] : *textures) {
+        (void)id;
+        DestroyTexture(texture);
+      }
+      textures->clear();
     }
-    uiTextures_.clear();
-    for (auto &[id, texture] : sceneTextures_) {
-      (void)id;
-      if (texture.view)
-        vkDestroyImageView(device_, texture.view, nullptr);
-      if (texture.srgbView)
-        vkDestroyImageView(device_, texture.srgbView, nullptr);
-      if (texture.image)
-        vkDestroyImage(device_, texture.image, nullptr);
-      if (texture.memory)
-        FreeMemory(device_, texture.memory, nullptr);
-    }
-    sceneTextures_.clear();
-    for (auto &[id, texture] : linearSceneTextures_) {
-      (void)id;
-      vkDestroyImageView(device_, texture.view, nullptr);
-      vkDestroyImage(device_, texture.image, nullptr);
-      FreeMemory(device_, texture.memory, nullptr);
-    }
-    linearSceneTextures_.clear();
     if (shadowSampler_)
       vkDestroySampler(device_, shadowSampler_, nullptr);
     shadowSampler_ = VK_NULL_HANDLE;

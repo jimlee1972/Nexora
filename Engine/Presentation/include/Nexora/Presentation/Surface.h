@@ -50,9 +50,10 @@ struct SurfaceAllocation {
   std::uint32_t line{};
   bool local{};
 };
-struct SurfaceMeshPage {
+struct SurfaceHeapPage {
   std::uint64_t id{}, capacity{}, nativeBytes{}, freeBytes{}, largestGap{}, allocations{};
 };
+using SurfaceMeshPage = SurfaceHeapPage;
 struct SurfaceMemoryProfile {
   SurfaceMemoryUsage usage;
   std::uint64_t checkpoint{}, outstandingBytes{};
@@ -61,6 +62,9 @@ struct SurfaceMemoryProfile {
   std::uint64_t allocatedBytes{};
   std::vector<SurfaceMeshPage> meshPages;
   std::uint64_t meshMoves{}, meshMovedBytes{}, meshBusySkips{}, meshBudgetSkips{};
+  // Sampled image placements include old generations kept for earlier submissions.
+  std::vector<SurfaceHeapPage> texturePages;
+  std::uint64_t textureMoves{}, textureMovedBytes{}, textureMoveFailures{}, textureBudgetSkips{};
 };
 
 struct SurfaceDescriptor final {

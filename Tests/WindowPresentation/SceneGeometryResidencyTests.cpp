@@ -1,4 +1,5 @@
 #include "SceneGeometryResidency.h"
+#include "TexturePages.h"
 #include <iostream>
 #include <stdexcept>
 
@@ -18,6 +19,87 @@ struct Destroy {
 };
 using Resource = std::unique_ptr<int, Destroy>;
 using Cache = SceneGeometryResidency<Resource>;
+struct FixedClock {
+  using duration = std::chrono::steady_clock::duration;
+  static duration now() { return {}; }
+};
+void CheckTexturePages() {
+  using Pages = TexturePages<unsigned, FixedClock>;
+  Pages pages;
+  SurfaceMemoryUsage usage{};
+  usage.budgetBytes = 4ULL << 20;
+  unsigned created{};
+  auto place = [&](std::uint64_t id, unsigned type = 0, unsigned bytes = 65536,
+                   unsigned align = 65536) {
+    return pages.Allocate({id, TextureKey::Sprite}, type, bytes, align, usage,
+                          [&](unsigned &backing, auto capacity) {
+                            Require(capacity >= bytes, "undersized texture page");
+                            return backing = ++created;
+                          });
+  };
+  auto profile = [&]() {
+    SurfaceMemoryProfile out;
+    pages.Describe(out);
+    return out;
+  };
+  Require(!place(0) && !place(1, 0, 1, 3) && !place(1, 0, 0) && !place(1, 0, Pages::MaxImage + 1) &&
+              !created,
+          "invalid texture placement admitted");
+  usage.adapterBudgetBytes = 256 * 1024;
+  Require(!place(1) && !created, "optional heap consumed adapter headroom");
+  usage.adapterBudgetBytes = 0;
+  auto first = place(1), middle = place(2), last = place(3);
+  Require(first && middle && last && first->page == last->page && last->offset == 131072 &&
+              created == 1,
+          "sampled texture placements overlap or lost sharing");
+  middle.reset();
+  auto stats = profile();
+  Require(stats.texturePages.size() == 1 && stats.texturePages.front().freeBytes == 131072 &&
+              stats.texturePages.front().largestGap == 65536,
+          "interior texture hole was counted as contiguous space");
+  auto current = [&](const Pages::Slice &slot) { return slot == last; };
+  auto reject = [](const auto &, const auto &) { return false; };
+  pages.BeginFrame(std::chrono::microseconds(200), current, reject);
+  pages.BeginFrame({}, current, reject);
+  stats = profile();
+  Require(stats.textureMoveFailures == 1 && stats.textureBudgetSkips == 1 && !stats.textureMoves &&
+              stats.texturePages.front().allocations == 2 && last->offset == 131072,
+          "refused move changed publication or leaked its reservation");
+  auto old = last;
+  pages.BeginFrame({}, current, [&](const auto &from, const auto &next) {
+    Require(from == last && next->offset == 65536 && next->key.id == 3 && next->reused,
+            "wrong placement selected for compaction");
+    last = next;
+    return true;
+  });
+  auto fourth = place(4);
+  stats = profile();
+  Require(fourth && fourth->offset == 196608 && stats.textureMoves == 1 &&
+              stats.textureMovedBytes == 65536 && stats.texturePages.front().freeBytes == 0,
+          "retiring texture overwritten before the fence");
+  old.reset();
+  auto fifth = place(5);
+  Require(fifth && fifth->offset == 131072, "completed source never became reusable");
+  auto sixth = place(6);
+  auto different = place(7, 2);
+  Require(sixth && different && created == 3 && different->page != sixth->page,
+          "incompatible memory types shared a page");
+  fifth.reset();
+  pages.BeginFrame(
+      {}, [&](const auto &slice) { return slice == sixth; },
+      [&](const auto &, const auto &next) {
+        sixth = next;
+        return true;
+      });
+  Require(sixth->page == first->page && profile().texturePages.size() == 2 && created == 3,
+          "cross-page texture evacuation allocated more memory");
+  first.reset();
+  last.reset();
+  fourth.reset();
+  sixth.reset();
+  different.reset();
+  Require(profile().texturePages.empty(), "empty texture page outlived its final placement");
+}
 void CheckBindings() {
   std::array<SceneVertex, 3> vertices{};
   std::array<std::uint16_t, 6> indices{0, 1, 2, 2, 1, 0};
@@ -201,6 +283,7 @@ int main() {
     Run();
     CheckBindings();
     CheckPages();
+    CheckTexturePages();
     std::cout << "Canonical mesh residency, budget and lease contracts passed\n";
     return 0;
   } catch (const std::exception &error) {

@@ -337,12 +337,14 @@ public:
     out.meshBusySkips = busy_;
     out.meshBudgetSkips = skips_;
   }
-  template <class Idle, class Write> void BeginFrame(bool pooled, Idle idle, Write write) {
+  template <class Idle, class Write>
+  std::chrono::steady_clock::duration BeginFrame(bool pooled, Idle idle, Write write) {
     cache_.BeginFrame();
     if (!pooled || !sequence_)
-      return;
+      return {};
     using Clock = std::chrono::steady_clock;
-    const auto deadline = Clock::now() + std::chrono::microseconds(200);
+    const auto start = Clock::now();
+    const auto deadline = start + std::chrono::microseconds(200);
     Each([&](const auto &page, auto slots, auto stats) {
       if ((stats.freeBytes - stats.largestGap) * 5 < stats.capacity)
         return false;
@@ -369,6 +371,7 @@ public:
       }
       return false;
     });
+    return Clock::now() - start;
   }
   template <class Allocate, class Write, class Complete>
   std::optional<std::size_t> Retain(const MeshGeometryView &view,

@@ -21,7 +21,7 @@ D3D12、Vulkan 與 Metal 的原生呈現畫面，並查詢 GPU 計時、預算�
 可依同一裝置的基準追蹤新增後仍存活及已釋放的配置，並查詢預算餘額、回收歷史、網格 LOD 與快取駐留量。
 另列出期間內建立又釋放的配置量，並依來源彙總仍存活的新增配置，按位元組數排序。
 [GPU 計時與記憶體頁報告](../../Tools/CLI/README.md#gpu-intervals-and-mesh-pages)
-涵蓋蒙皮運算、複製佇列計時與網格頁面整理。裝置及管線建立期間的用量變化可調整自動預留額度。
+涵蓋蒙皮運算、複製佇列計時、網格及取樣貼圖的頁面整理。裝置及管線建立期間的用量變化可調整自動預留額度。
 [RHI 貼圖串流](../../Engine/RHI/README.md#hardware-filtered-textures) 可指定對齊硬體圖塊的區域，
 用有限的備用頁面原地增量更新多個區域，不支援時使用完整配置。
 取樣視窗移動時可重用目前過濾範圍外的圖塊。
@@ -29,7 +29,8 @@ D3D12 與 Vulkan 可原地擴充實體記憶體，最多支援 256 個額外頁�
 Metal 可設定初始預留頁數，超出容量時可替換貼圖。
 RHI 與 Player 可量測獨立運算佇列的重疊時間。Player 蒙皮可使用獨立運算佇列，
 不支援時可改由繪圖佇列或 CPU 執行。CLI 與 MCP 會回報時鐘可比較的佇列涵蓋時間及運算與繪圖重疊的比例。
-駐留管理會自動整理閒置貼圖與緩衝區。原生驗收待辦。
+駐留管理會自動整理閒置貼圖與緩衝區。[Player 貼圖配置](../../Engine/Presentation/README.md#automatic-sampled-texture-compaction)
+也可在 D3D12、Vulkan 與 Metal 自動整理 Sprite 及場景取樣貼圖，由繪圖佇列複製各層 Mip，完成後才釋放舊配置。原生驗收待辦。
 [常駐 Player 工作流程](../../Tools/CLI/README.md#build-and-control-a-player) 加入靜態場景封裝、暫停與連續執行、
 移動腳本編輯與熱重載、明確授權的 V3 模組狀態遷移、鍵盤／滑鼠／手把輸入，以及行程、遊戲日誌與崩潰資訊查詢。
 [P1 工具](../../Tools/CLI/README.md#scene-and-asset-authoring) 加入多場景封裝與切換、Prefab 擷取與實例化、

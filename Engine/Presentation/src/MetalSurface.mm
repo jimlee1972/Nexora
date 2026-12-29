@@ -17,6 +17,7 @@
 #include "SceneViewAdmission.h"
 #include "SpriteMaskNativeShaders.h"
 #include "SurfaceMemory.h"
+#include "TexturePages.h"
 #include "ToneParametersUpload.h"
 #include "ToneVertexUpload.h"
 #include "TwoDEffectsProfiling.h"
@@ -41,7 +42,7 @@
 // The native resource can survive a frame slot or the surface itself.
 @interface NexoraSurfaceCharge : NSObject {
 @public
-  Nexora::Presentation::detail::SurfaceMemory::Lease lease;
+  std::shared_ptr<void> lease;
 }
 @end
 @implementation NexoraSurfaceCharge
@@ -66,16 +67,18 @@ class MetalSurface final : public detail::BudgetedSurface {
     }
     gpuMemory_.Refresh([NSProcessInfo processInfo].physicalMemory / 4, 0, false);
   }
-  template <class Resource>
-  Resource Attach(Resource resource, detail::SurfaceMemory::Lease charge) {
+  static const void *ChargeKey() {
+    static char key;
+    return &key;
+  }
+  template <class Resource> Resource Attach(Resource resource, std::shared_ptr<void> charge) {
     if (!resource || !charge)
       return resource;
-    static char key;
     NexoraSurfaceCharge *owner = [[NexoraSurfaceCharge alloc] init];
     if (!owner)
       return nil;
     owner->lease = std::move(charge);
-    objc_setAssociatedObject(resource, &key, owner, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    objc_setAssociatedObject(resource, ChargeKey(), owner, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     return resource;
   }
   id<MTLBuffer> NewBuffer(NSUInteger bytes, MTLResourceOptions options,
@@ -270,7 +273,7 @@ public:
       copyTimes_[frame_] = {};
       computeTimes_[frame_] = nil;
       skinTimed_[frame_] = false;
-      meshResidency_.BeginFrame(
+      const auto meshTime = meshResidency_.BeginFrame(
           gpuMemory_.Enabled(),
           [&]() {
             for (auto batch : inflight_)
@@ -285,6 +288,7 @@ public:
       commands_ = [queue_ commandBuffer];
       if (!commands_)
         return SurfaceStatus::DeviceLost;
+      CompactTextures(meshTime);
       uiRendered_ = sceneDrawn_ = sceneOffscreen_ = sceneComposited_ = false;
       sceneViews_.Reset();
       sceneViewSlot_ = 0;
@@ -1266,8 +1270,9 @@ private:
     }
     return true;
   }
-  void DescribeMeshPages(SurfaceMemoryProfile &profile) const override {
+  void DescribeHeapPages(SurfaceMemoryProfile &profile) const override {
     meshResidency_.Describe(profile);
+    texturePages_.Describe(profile);
   }
   static bool WriteMesh(MetalMeshAllocation &a, std::size_t offset,
                         const detail::MeshGeometryKey &key) {
@@ -1526,6 +1531,7 @@ private:
            (!offscreen ||
             ensure(color, hdr ? MTLPixelFormatRGBA16Float : MTLPixelFormatBGRA8Unorm));
   }
+#include "TexturePagesMetal.inl"
   id<MTLTexture> CreateTexture(const UiTextureUpload &upload, bool scene = false,
                                std::uint32_t levels = 1) {
     auto *descriptor =
@@ -1534,10 +1540,18 @@ private:
                                                           height:upload.height
                                                        mipmapped:levels > 1];
     descriptor.mipmapLevelCount = levels;
-    // Managed storage supports discrete Intel/AMD Macs as well as Apple Silicon's shared storage.
-    descriptor.storageMode =
-        device_.hasUnifiedMemory ? MTLStorageModeShared : MTLStorageModeManaged;
     descriptor.usage = MTLTextureUsageShaderRead | (scene ? MTLTextureUsagePixelFormatView : 0);
+    if (gpuMemory_.Enabled() && (scene || upload.immutable)) {
+      if (auto placed =
+              StageTexture(upload, descriptor, levels,
+                           scene ? detail::TextureKey::Scene : detail::TextureKey::Sprite, false))
+        return placed;
+    }
+    descriptor.storageMode = MTLStorageModeManaged;
+    if (@available(macOS 10.15, *)) {
+      if (device_.hasUnifiedMemory)
+        descriptor.storageMode = MTLStorageModeShared;
+    }
     id<MTLTexture> texture = NewTexture(descriptor);
     if (texture) {
       std::size_t offset = 0;
@@ -1561,9 +1575,19 @@ private:
                                                           height:upload.height
                                                        mipmapped:upload.mipLevels > 1];
     descriptor.mipmapLevelCount = upload.mipLevels;
-    descriptor.storageMode =
-        device_.hasUnifiedMemory ? MTLStorageModeShared : MTLStorageModeManaged;
     descriptor.usage = MTLTextureUsageShaderRead;
+    if (gpuMemory_.Enabled()) {
+      const UiTextureUpload linear{upload.textureId, upload.width, upload.height, upload.width * 8,
+                                   upload.pixels};
+      if (auto placed =
+              StageTexture(linear, descriptor, upload.mipLevels, detail::TextureKey::Linear, false))
+        return placed;
+    }
+    descriptor.storageMode = MTLStorageModeManaged;
+    if (@available(macOS 10.15, *)) {
+      if (device_.hasUnifiedMemory)
+        descriptor.storageMode = MTLStorageModeShared;
+    }
     id<MTLTexture> texture = NewTexture(descriptor);
     if (!texture)
       return nil;
@@ -1850,21 +1874,33 @@ private:
                                                                           width:upload.width
                                                                          height:upload.height
                                                                       mipmapped:levels > 1];
-    descriptor.storageMode = MTLStorageModePrivate;
     descriptor.usage = MTLTextureUsageShaderRead;
-    id<MTLTexture> texture = NewTexture(descriptor);
+    descriptor.mipmapLevelCount = levels;
+    return StageTexture(upload, descriptor, levels, detail::TextureKey::Sprite, true);
+  }
+  id<MTLTexture> StageTexture(const UiTextureUpload &upload, MTLTextureDescriptor *descriptor,
+                              unsigned levels, detail::TextureKey::Domain domain,
+                              bool allowDedicated) {
+    if (!commands_ || !levels || levels > 32)
+      return nil;
+    descriptor.storageMode = MTLStorageModePrivate;
+    id<MTLTexture> texture = PlacedTexture(descriptor, {upload.textureId, domain});
+    if (!texture && allowDedicated)
+      texture = NewTexture(descriptor);
     if (!texture)
       return nil;
     struct Region {
       unsigned w, h, rows;
       NSUInteger pitch, stride, offset;
     };
-    std::array<Region, 13> regions{};
+    std::array<Region, 32> regions{};
     NSUInteger total{};
     auto w = upload.width, h = upload.height;
     for (unsigned i = 0; i < levels; ++i) {
       const auto rows = upload.blockBytes ? (h + 3) / 4 : h;
-      const auto pitch = detail::AtlasLevelBytes(w, h, upload.blockBytes) / rows;
+      const auto pitch = domain == detail::TextureKey::Linear
+                             ? std::size_t(w) * 8
+                             : detail::AtlasLevelBytes(w, h, upload.blockBytes) / rows;
       const auto stride = (pitch + 255) & ~NSUInteger(255);
       regions[i] = {w, h, rows, pitch, stride, total};
       total += stride * rows;

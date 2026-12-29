@@ -735,8 +735,15 @@ metric cannot establish shader occupancy.
 surfaces. For each page, fragmented bytes equal free bytes minus its largest
 continuous gap. Totals sum per-page fragmentation and report the largest single
 gap across all pages. Compare moves, busy skips and budget skips over time.
-Other resources and driver-private allocations are outside these page statistics.
-The heap is null if no mesh cache was observed or sampling failed.
+The mesh heap is null if no mesh cache was observed or sampling failed.
+
+`gpu.texture_heap` applies the same page accounting to sampled Sprite and
+scene textures. It reports `moves`, `moved_bytes`, `failed_moves` and
+`budget_skips`. A move records a GPU copy. Old and new placements can appear
+together until completion. Page IDs match allocation leases. The totals are
+already included in `resource_bytes`. A null heap means sampling failed. An
+empty list means there were no live pooled pages. Dedicated resources,
+attachments and driver-private allocations are outside these page statistics.
 
 ### Compare live GPU allocations
 

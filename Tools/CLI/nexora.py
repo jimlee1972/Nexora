@@ -1174,30 +1174,67 @@ def summarize_gpu(gpu):
             "Invalid GPU compute overlap",
         )
     gpu["independent_compute_submissions"] = 0
-    heap = gpu.get("mesh_heap")
-    if heap is not None:
-        pages = heap["pages"]
+    for kind in ("mesh", "texture"):
+        heap = gpu.get(kind + "_heap")
+        if heap is None:
+            continue
         require(
-            len(pages) <= 64 and len({p["id"] for p in pages}) == len(pages),
-            "Invalid mesh pages",
+            isinstance(heap, dict) and isinstance(heap.get("pages"), list),
+            f"Invalid {kind} heap",
         )
+        pages = heap["pages"]
+        ids = set()
+        require(len(pages) <= 64, f"Too many {kind} pages")
         for page in pages:
             require(
-                0
+                isinstance(page, dict)
+                and isinstance(page.get("id"), str)
+                and page["id"].isascii()
+                and page["id"].isdecimal()
+                and 0 < len(page["id"]) <= 20
+                and page["id"][0] != "0"
+                and page["id"] not in ids,
+                f"Invalid {kind} page identity",
+            )
+            ids.add(page["id"])
+            require(
+                all(
+                    type(page.get(k)) is int
+                    for k in (
+                        "largest_gap",
+                        "free_bytes",
+                        "capacity",
+                        "native_bytes",
+                        "allocations",
+                    )
+                )
+                and 0
                 <= page["largest_gap"]
                 <= page["free_bytes"]
-                <= page["capacity"]
-                <= page["native_bytes"],
-                "Invalid mesh free space",
+                < page["capacity"]
+                <= page["native_bytes"]
+                and 1 <= page["allocations"] <= (64 if kind == "mesh" else 128),
+                f"Invalid {kind} free space",
             )
             page["fragmented_bytes"] = page["free_bytes"] - page["largest_gap"]
         for field in ("free_bytes", "fragmented_bytes", "capacity", "native_bytes"):
             heap[field] = sum(p[field] for p in pages)
         heap["largest_gap"] = max((p["largest_gap"] for p in pages), default=0)
-        require(
-            heap["native_bytes"] == gpu["geometry_residency"]["native_bytes"],
-            "Mesh accounting mismatch",
-        )
+        if kind == "mesh":
+            require(
+                heap["native_bytes"] == gpu["geometry_residency"]["native_bytes"],
+                "Mesh accounting mismatch",
+            )
+        else:
+            require(
+                all(
+                    type(heap.get(k)) is int and heap[k] >= 0
+                    for k in ("moves", "moved_bytes", "failed_moves", "budget_skips")
+                )
+                and heap["moves"] <= heap["moved_bytes"] <= (512 << 10) * heap["moves"]
+                and heap["native_bytes"] <= gpu["resource_bytes"],
+                "Texture accounting mismatch",
+            )
     last = 0
     for sample in gpu["samples"]:
         submitted = sample.get("compute_submitted", False)

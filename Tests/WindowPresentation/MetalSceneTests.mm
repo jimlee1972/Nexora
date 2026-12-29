@@ -1,5 +1,6 @@
 #include "SceneUiFixture.h"
 #include "SceneViewPairFixture.h"
+#include "TexturePageFixture.h"
 #define NEXORA_METAL_SCENE_TESTING 1
 // Compile the real private adapter into this test to read back GPU output without adding public
 // handles.
@@ -1065,6 +1066,7 @@ int main(int argc, char **argv) {
     draw.viewport = {100, 100, 400, 200};
     if (!require(DrawRetained(*surface, draw), SurfaceStatus::Ready) ||
         !require(surface->Present(), SurfaceStatus::Ready) ||
+        !Nexora::Presentation::test::TexturePagePixels(*surface, 800, 450) ||
         !require(surface->DrainAndDestroy(), SurfaceStatus::Ready) ||
         !require(surface->DrainAndDestroy(), SurfaceStatus::Ready))
       return fail(__LINE__);

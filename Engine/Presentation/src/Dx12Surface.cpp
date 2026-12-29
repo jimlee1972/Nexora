@@ -20,6 +20,7 @@
 #include "SpriteMaskNativeShaders.h"
 #include "StagedUploadAllocation.h"
 #include "SurfaceMemory.h"
+#include "TexturePages.h"
 #include "ToneParametersUpload.h"
 #include "ToneVertexUpload.h"
 #include "TwoDEffectsProfiling.h"
@@ -58,10 +59,10 @@ class Dx12Surface final : public detail::BudgetedSurface {
   // ID3D12Object retains its private interface until the last COM reference goes away.
   class Charge final : public IUnknown {
     std::atomic<ULONG> references_{1};
-    detail::SurfaceMemory::Lease lease_;
+    std::shared_ptr<void> lease_;
 
   public:
-    explicit Charge(detail::SurfaceMemory::Lease lease) : lease_(std::move(lease)) {}
+    explicit Charge(std::shared_ptr<void> lease) : lease_(std::move(lease)) {}
     HRESULT STDMETHODCALLTYPE QueryInterface(REFIID iid, void **out) override {
       if (!out)
         return E_POINTER;
@@ -92,17 +93,20 @@ class Dx12Surface final : public detail::BudgetedSurface {
     if (bytes == UINT64_MAX ||
         !gpuMemory_.Reserve(bytes, lease, heap->Type == D3D12_HEAP_TYPE_DEFAULT, site))
       return E_OUTOFMEMORY;
-    ComPtr<IUnknown> token;
-    token.Attach(new Charge(std::move(lease)));
     ComPtr<ID3D12Resource> resource;
     auto result =
         device_->CreateCommittedResource(heap, flags, desc, state, clear, IID_PPV_ARGS(&resource));
     if (FAILED(result))
       return result;
+    result = Hold(resource.Get(), std::move(lease));
+    return FAILED(result) ? result : resource->QueryInterface(iid, out);
+  }
+  static HRESULT Hold(ID3D12Resource *resource, std::shared_ptr<void> owner) {
     static constexpr GUID key{
         0x910432db, 0x72cf, 0x4cf8, {0x84, 0x27, 0x30, 0x54, 0xb3, 0x91, 0x28, 0x61}};
-    result = resource->SetPrivateDataInterface(key, token.Get());
-    return FAILED(result) ? result : resource->QueryInterface(iid, out);
+    ComPtr<IUnknown> token;
+    token.Attach(new (std::nothrow) Charge(std::move(owner)));
+    return token ? resource->SetPrivateDataInterface(key, token.Get()) : E_OUTOFMEMORY;
   }
   void RefreshBudget() {
     if (!gpuMemory_.Automatic())
@@ -346,7 +350,7 @@ public:
     CollectGpuTiming(frame_);
     CollectTwoDEffects(twoDLinearFrames_[frame_]);
     twoDLinearRecorded_ = false;
-    meshResidency_.BeginFrame(
+    const auto meshTime = meshResidency_.BeginFrame(
         gpuMemory_.Enabled(),
         [&]() {
           const auto done = fence_->GetCompletedValue();
@@ -369,6 +373,7 @@ public:
       return SurfaceStatus::DeviceLost;
     if (gpuQueries_ && gpuReadback_)
       commands_->EndQuery(gpuQueries_.Get(), D3D12_QUERY_TYPE_TIMESTAMP, 2 * frame_);
+    CompactTextures(meshTime);
     D3D12_RESOURCE_BARRIER b{};
     b.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
     b.Transition = {buffers_[frame_].Get(), D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES,
@@ -1619,6 +1624,12 @@ private:
         computeWindow_.Observe(graphics.start, graphics.ms, compute.start, compute.ms);
     timingSequences_[slot] = 0;
   }
+  struct TextureHeap {
+    detail::SurfaceMemory::Lease charge;
+    ComPtr<ID3D12Heap> heap;
+  };
+  using Pages = detail::TexturePages<TextureHeap>;
+  Pages texturePages_;
   struct UiTexture final {
     ComPtr<ID3D12Resource> resource;
     UINT descriptor{};
@@ -1626,6 +1637,7 @@ private:
     std::uint32_t mipLevels{1};
     std::uint32_t width{}, height{};
     bool nearest{}, immutable{};
+    Pages::Slice slice{};
   };
 #include "SpriteMaskDx12.inl"
   bool OnThread() const { return std::this_thread::get_id() == renderThread_; }
@@ -2232,8 +2244,9 @@ private:
     const auto completed = fence_->GetCompletedValue();
     return completed != UINT64_MAX && completed >= fenceValue_;
   }
-  void DescribeMeshPages(SurfaceMemoryProfile &profile) const override {
+  void DescribeHeapPages(SurfaceMemoryProfile &profile) const override {
     meshResidency_.Describe(profile);
+    texturePages_.Describe(profile);
   }
   static bool WriteMesh(Dx12MeshAllocation &a, std::size_t offset,
                         const detail::MeshGeometryKey &key) {
@@ -2327,6 +2340,7 @@ private:
       ++diagnostics_.nativeUiBufferReallocations;
     return true;
   }
+#include "TexturePagesDx12.inl"
   bool UploadUiTexture(UiTextureUpload upload, bool scene = false, std::uint32_t mipLevels = 1,
                        bool linear = false) {
     auto &textures = linear ? linearSceneTextures_ : scene ? sceneTextures_ : uiTextures_;
@@ -2380,9 +2394,18 @@ private:
       }
     }
     const auto initial = copying_ ? D3D12_RESOURCE_STATE_COMMON : D3D12_RESOURCE_STATE_COPY_DEST;
-    if (FAILED(CreateResource(&defaultHeap, D3D12_HEAP_FLAG_NONE, &texture, initial, nullptr,
-                              IID_PPV_ARGS(&resource))))
-      return false;
+    auto slice =
+        (scene || upload.immutable)
+            ? AllocateTexture(detail::TextureKey::For(upload.textureId, scene, linear), texture)
+            : Pages::Slice{};
+    // Old ranges are held past the owning fence. Separate ExecuteCommandLists
+    // calls give placed resources the required aliasing boundary on reuse.
+    if (!PlaceTexture(slice, texture, initial, resource)) {
+      slice.reset();
+      if (FAILED(CreateResource(&defaultHeap, D3D12_HEAP_FLAG_NONE, &texture, initial, nullptr,
+                                IID_PPV_ARGS(&resource))))
+        return false;
+    }
     std::vector<D3D12_PLACED_SUBRESOURCE_FOOTPRINT> footprints(mipLevels);
     std::vector<UINT> rowCounts(mipLevels);
     std::vector<UINT64> rowSizes(mipLevels);
@@ -2421,6 +2444,10 @@ private:
       sourceOffset += static_cast<std::size_t>(rowSizes[level]) * rowCounts[level];
     }
     staging->Unmap(0, nullptr);
+    // Reserve all ownership and retirement records before recording references.
+    retired_[frame_].reserve(retired_[frame_].size() + 2);
+    retiredUiDescriptors_[frame_].reserve(retiredUiDescriptors_[frame_].size() + 2);
+    auto [published, inserted] = textures.try_emplace(upload.textureId);
     for (std::uint32_t level = 0; level < mipLevels; ++level) {
       D3D12_TEXTURE_COPY_LOCATION destination{};
       destination.pResource = resource.Get();
@@ -2438,41 +2465,19 @@ private:
     barrier.Transition = {resource.Get(), D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES, initial,
                           D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE};
     commands_->ResourceBarrier(1, &barrier);
-    const auto allocateDescriptor = [this]() {
-      if (freeUiDescriptors_.empty())
-        return nextUiDescriptor_++;
-      const auto available_descriptor = freeUiDescriptors_.back();
-      freeUiDescriptors_.pop_back();
-      return available_descriptor;
-    };
-    const UINT descriptor = allocateDescriptor();
-    if (const auto previous = textures.find(upload.textureId); previous != textures.end()) {
-      retired_[frame_].push_back(previous->second.resource);
-      retiredUiDescriptors_[frame_].push_back(previous->second.descriptor);
-      if (previous->second.srgbDescriptor != previous->second.descriptor)
-        retiredUiDescriptors_[frame_].push_back(previous->second.srgbDescriptor);
-    }
-    auto cpu = uiDescriptors_->GetCPUDescriptorHandleForHeapStart();
-    cpu.ptr += static_cast<SIZE_T>(descriptor) * uiDescriptorIncrement_;
-    D3D12_SHADER_RESOURCE_VIEW_DESC view{};
-    view.Format = upload.blockBytes ? texture.Format
-                  : linear          ? DXGI_FORMAT_R16G16B16A16_FLOAT
-                                    : DXGI_FORMAT_R8G8B8A8_UNORM;
-    view.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
-    view.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
-    view.Texture2D.MipLevels = mipLevels;
-    device_->CreateShaderResourceView(resource.Get(), &view, cpu);
-    UINT srgbDescriptor = descriptor;
-    if (scene && !linear) {
-      srgbDescriptor = allocateDescriptor();
-      cpu = uiDescriptors_->GetCPUDescriptorHandleForHeapStart();
-      cpu.ptr += static_cast<SIZE_T>(srgbDescriptor) * uiDescriptorIncrement_;
-      view.Format = DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
-      device_->CreateShaderResourceView(resource.Get(), &view, cpu);
-    }
-    textures[upload.textureId] = {
-        resource,     descriptor,    srgbDescriptor, mipLevels,
-        upload.width, upload.height, upload.nearest, !scene && upload.immutable};
+    if (!inserted)
+      RetireTexture(published->second);
+    UiTexture next{resource,
+                   0,
+                   0,
+                   mipLevels,
+                   upload.width,
+                   upload.height,
+                   upload.nearest,
+                   !scene && upload.immutable,
+                   std::move(slice)};
+    CreateTextureViews(next);
+    published->second = std::move(next);
     retired_[frame_].push_back(staging);
     if (scene)
       ++diagnostics_.sceneTextureUploads;

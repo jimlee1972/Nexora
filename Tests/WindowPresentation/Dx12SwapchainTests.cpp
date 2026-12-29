@@ -43,6 +43,7 @@ BOOL Close(HANDLE handle) {
 #undef CreateEventW
 #undef WaitForSingleObject
 #undef CloseHandle
+#include "TexturePageFixture.h"
 
 namespace {
 using namespace Nexora;
@@ -128,6 +129,8 @@ void Run(PresentMode mode, std::uint8_t slots) {
       const auto center = (120 * 320 + 160) * 4;
       Require((pixels[center] == pixels[0]) == skin, "DX12 skin triangle placement");
     }
+    Require(test::TexturePagePixels(surface, 320, 240, true),
+            "DX12 texture page migration or pixels failed");
   }
   for (unsigned i = 0; i < 48; ++i) {
     acquired();

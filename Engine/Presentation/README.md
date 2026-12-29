@@ -704,7 +704,36 @@ of capacity. The owner checks prior GPU completion without waiting. At most one
 slice up to 64 KiB moves per frame from the immutable CPU copy. A 200 µs scheduling
 deadline gates the start of the write. A native map or copy may finish later.
 Busy frames skip maintenance. Ordinary eviction still requires completion proof.
-This policy covers retained mesh buffers. Texture and attachment allocations remain separate.
+Sampled textures share the remaining scheduling time. Attachments use separate
+allocations.
+
+### Automatic sampled texture compaction
+
+Budgeted surfaces pack compatible immutable Sprite Atlases and sampled scene
+textures up to 512 KiB per image into native pages of 256 KiB or 1 MiB. Each
+surface tracks up to 64 pages and 128 placements per page. Growing the pool
+requires 10% headroom after admission on the local and shared budgets. Larger
+images, mutable uploads and unsupported or declined placements retain the
+dedicated path. D3D12 uses non-attachment texture heaps. Vulkan groups optimal
+images by memory type and honors dedicated allocation requirements. Metal uses
+tracked private placement heaps on macOS 10.15 or later. The older shared or
+managed scene path and dedicated Atlas path remain available.
+
+On acquire, the surface can record one graphics copy to an earlier compatible
+page when the source has at least 20% free space. It can also fill an earlier
+hole on a page with at least 20% fragmentation. The destination must fit without
+overlapping any live range, including pending retirements. The 200 µs soft
+deadline covers mesh and texture scheduling together. It gates the start of
+each move and excludes ordinary frame waits. No new heap or CPU fence wait
+is required to compact textures. New views and all mip levels are prepared
+before drawing. A failed placement or descriptor allocation leaves the old
+texture current. Older GPU work retains the source, views and placement until
+completion. A device failure still requires surface recovery.
+
+`ProfileGpuMemory().texturePages` uses the native page lease ID. Statistics
+include both placements until the old one retires. Move counters describe
+recorded copies and native placement bytes. Native pixel validation after
+fragmentation, slot reuse and release is pending on all three backends.
 
 Eviction favors retaining recently reused geometry. Hit priority expires after 30 frames, with last use breaking ties. Planning preserves old ownership until allocation/copy succeeds and prior GPU users complete.
 Current unsubmitted draw leases exclude victims. Resize retains the immutable cache after draining

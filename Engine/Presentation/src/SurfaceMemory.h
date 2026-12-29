@@ -291,10 +291,10 @@ protected:
   }
 
 public:
-  virtual void DescribeMeshPages(SurfaceMemoryProfile &) const {}
+  virtual void DescribeHeapPages(SurfaceMemoryProfile &) const {}
   SurfaceMemoryProfile ProfileGpuMemory(std::uint64_t since = 0) const final {
     auto profile = gpuMemory_.Profile(since);
-    DescribeMeshPages(profile);
+    DescribeHeapPages(profile);
     return profile;
   }
   SurfaceStatus RenderUi(const UiDrawData &data) final {

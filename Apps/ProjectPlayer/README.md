@@ -177,6 +177,10 @@ See [backend timing limits](../../Engine/Presentation/README.md#queue-and-comput
 The optional `mesh_heap` reports native backing, usable capacity, free bytes,
 allocation count and largest continuous gap per retained mesh page. It includes
 move counts, moved bytes and skips due to GPU activity or the scheduling budget.
+The `texture_heap` covers sampled Sprite and scene image placements on eligible
+devices. Its page IDs match surface allocation leases. Count each native page
+once even while two generations of a texture occupy different ranges. Failed
+or skipped moves preserve the published texture. See [texture compaction](../../Engine/Presentation/README.md#automatic-sampled-texture-compaction).
 `driver_growth_bytes` and `pipeline_growth_bytes` are nullable setup observations.
 Memory counters come from the live surface before teardown. Adapter reservations
 include other participating surfaces. Driver-reported usage is nullable.
