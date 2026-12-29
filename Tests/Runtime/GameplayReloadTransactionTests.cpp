@@ -234,6 +234,11 @@ void CaptureContracts() {
                            Fault::BodyWrite, Fault::Validate}) {
     owner.fault = fault;
     const auto generation = host.Generation();
+    // Final candidate validation only runs on reload, never on a standalone probe.
+    assert(host.ProbeState().status == (fault == Fault::Validate
+                                            ? Host::StateProbe::Status::Captured
+                                            : Host::StateProbe::Status::Failed));
+    assert(!owner.capturing && owner.begins == owner.ends && host.AcquireWork(generation));
     const auto saved_calls = owner.saves;
     const auto allocated = owner.allocations;
     const auto frees = owner.frees;
@@ -255,6 +260,8 @@ void CaptureContracts() {
     Verify(owner, static_cast<State *>(owner.active)->wire.counter);
   }
   owner.fault = Fault::None;
+  assert(host.ProbeState().status == Host::StateProbe::Status::Captured);
+  assert(owner.begins == owner.ends && !owner.capturing && !owner.commits);
   const auto generation = host.Generation();
   auto lease = host.AcquireWork(generation);
   assert(lease);
@@ -301,6 +308,7 @@ void CaptureContracts() {
       hooks.capture_end = nullptr;
     Host partial(invalid.Api(), {}, hooks);
     assert(partial.Load(GuardedLoad) && partial.Update(0.1));
+    assert(partial.ProbeState().status == Host::StateProbe::Status::Failed);
     assert(!partial.Reload(GuardedLoad) &&
            partial.GetReloadFailure() == Host::ReloadFailure::Isolation);
     assert(invalid.begins == 0 && invalid.ends == 0 && invalid.saves == 0 &&

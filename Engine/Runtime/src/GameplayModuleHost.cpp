@@ -348,6 +348,66 @@ bool GameplayModuleHost::Reload(const std::filesystem::path &library,
   return true;
 }
 
+GameplayModuleHost::ReloadFailure
+GameplayModuleHost::CaptureLocked(std::vector<std::byte> &saved_state) {
+  const bool capture_guarded = transaction_.capture_begin != nullptr;
+  {
+    struct CaptureGuard final {
+      ReloadTransaction &hooks;
+      bool active;
+      ~CaptureGuard() {
+        if (active)
+          hooks.capture_end(hooks.context);
+      }
+    } capture{transaction_, capture_guarded};
+    if (capture_guarded && !transaction_.capture_begin(transaction_.context))
+      return ReloadFailure::Isolation;
+    const auto required = InvokeGameplay("Gameplay.save_state", [&] {
+      return module_.save_state(module_.module_state, nullptr, 0);
+    });
+    if (!required || required > kMaximumStateBytes)
+      return ReloadFailure::SaveState;
+    saved_state.resize(required);
+    if (InvokeGameplay("Gameplay.save_state", [&] {
+          return module_.save_state(module_.module_state, saved_state.data(), required);
+        }) != required)
+      return ReloadFailure::SaveState;
+    if (capture_guarded && !transaction_.capture_valid(transaction_.context))
+      return ReloadFailure::Isolation;
+  }
+  return ReloadFailure::None;
+}
+
+GameplayModuleHost::StateProbe GameplayModuleHost::ProbeState() {
+  std::scoped_lock lock(mutex_);
+  using Status = StateProbe::Status;
+  if (!loaded_)
+    return {Status::NotLoaded};
+  if (!(module_.capabilities & NEXORA_GAMEPLAY_CAPABILITY_STATE_MIGRATION))
+    return {Status::Unsupported};
+  if (!module_.save_state || !module_.load_state ||
+      (strict_transaction_ &&
+       !(transaction_.capture_begin && transaction_.capture_valid && transaction_.capture_end)))
+    return {};
+  QuiesceLocked();
+  struct Reopen final {
+    GameplayModuleHost &host;
+    ~Reopen() { host.OpenWorkLocked(); }
+  } reopen{*this};
+  try {
+    std::vector<std::byte> state;
+    if (CaptureLocked(state) != ReloadFailure::None)
+      return {};
+    // A change detector, not a trust decision. Never expose or deserialize these bytes.
+    std::uint64_t fingerprint = 14695981039346656037ULL;
+    for (auto byte : state)
+      fingerprint = (fingerprint ^ std::to_integer<unsigned char>(byte)) * 1099511628211ULL;
+    return {Status::Captured, fingerprint, static_cast<std::uint32_t>(state.size())};
+  } catch (...) {
+    return {};
+  }
+}
+
 bool GameplayModuleHost::ReloadLocked(NexoraGameModuleLoadV3Fn load,
                                       DynamicLibrary *candidate_library) {
   const auto reject = [&](ReloadFailure failure) {
@@ -394,30 +454,8 @@ bool GameplayModuleHost::ReloadLocked(NexoraGameModuleLoadV3Fn load,
       ~Reopen() { host.OpenWorkLocked(); }
     } reopen{*this};
     std::vector<std::byte> saved_state;
-    {
-      struct CaptureGuard final {
-        ReloadTransaction &hooks;
-        bool active;
-        ~CaptureGuard() {
-          if (active)
-            hooks.capture_end(hooks.context);
-        }
-      } capture{transaction_, capture_guarded};
-      if (capture_guarded && !transaction_.capture_begin(transaction_.context))
-        return reject(ReloadFailure::Isolation);
-      const auto required = InvokeGameplay("Gameplay.save_state", [&] {
-        return module_.save_state(module_.module_state, nullptr, 0);
-      });
-      if (!required || required > kMaximumStateBytes)
-        return reject(ReloadFailure::SaveState);
-      saved_state.resize(required);
-      if (InvokeGameplay("Gameplay.save_state", [&] {
-            return module_.save_state(module_.module_state, saved_state.data(), required);
-          }) != required)
-        return reject(ReloadFailure::SaveState);
-      if (capture_guarded && !transaction_.capture_valid(transaction_.context))
-        return reject(ReloadFailure::Isolation);
-    }
+    if (const auto result = CaptureLocked(saved_state); result != ReloadFailure::None)
+      return reject(result);
     const auto required = static_cast<std::uint32_t>(saved_state.size());
 
     // A raw V3 module may retain the host table pointer, not just a copy of its fields. Keep

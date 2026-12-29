@@ -1,6 +1,7 @@
 #include "nexora/nexora.h"
 #include <cstdint>
 #include <cstdio>
+#include <cstring>
 #include <new>
 
 namespace {
@@ -94,6 +95,27 @@ int32_t Update(void *opaque, double delta) {
   ++state.updates;
   return NEXORA_GAMEPLAY_OK;
 }
+// Keep the migration payload deterministic. Never copy the host table or its pointers.
+uint32_t Save(void *opaque, void *data, uint32_t capacity) {
+  const auto &state = *static_cast<State *>(opaque);
+  const std::uint64_t counters[]{state.fixed, state.updates};
+  if (data) {
+    if (capacity < sizeof(counters))
+      return 0;
+    std::memcpy(data, counters, sizeof(counters));
+  }
+  return sizeof(counters);
+}
+int32_t Restore(void *opaque, const void *data, uint32_t size) {
+  auto &state = *static_cast<State *>(opaque);
+  std::uint64_t counters[2]{};
+  if (!data || size != sizeof(counters))
+    return NEXORA_GAMEPLAY_ERROR_INVALID_ARGUMENT;
+  std::memcpy(counters, data, sizeof(counters));
+  state.fixed = counters[0];
+  state.updates = counters[1];
+  return NEXORA_GAMEPLAY_OK;
+}
 void Stop(void *opaque) {
   auto &state = *static_cast<State *>(opaque);
   const auto removed = state.host.despawn_entity(state.host.context, state.entity);
@@ -117,9 +139,17 @@ void Destroy(void *opaque) {
 extern "C" PLAYER_EXPORT int32_t NexoraGameModuleLoad(uint32_t abi, NexoraGameModuleV3 *module) {
   if (abi != NEXORA_GAMEPLAY_ABI_VERSION || !module || module->struct_size < sizeof(*module))
     return NEXORA_GAMEPLAY_ERROR_UNSUPPORTED;
-  *module = {sizeof(*module), abi,     NEXORA_GAMEPLAY_CAPABILITY_FIXED_UPDATE,
-             nullptr,         Create,  Start,
-             Fixed,           Update,  Stop,
-             Destroy,         nullptr, nullptr};
+  *module = {sizeof(*module),
+             abi,
+             NEXORA_GAMEPLAY_CAPABILITY_FIXED_UPDATE | NEXORA_GAMEPLAY_CAPABILITY_STATE_MIGRATION,
+             nullptr,
+             Create,
+             Start,
+             Fixed,
+             Update,
+             Stop,
+             Destroy,
+             Save,
+             Restore};
   return NEXORA_GAMEPLAY_OK;
 }

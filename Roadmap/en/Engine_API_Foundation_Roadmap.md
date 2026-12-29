@@ -44,8 +44,11 @@ CLI build without a native gameplay module. Music and SFX voice cursors resume
 with matching WAVE data and available audio output.
 [Fixed-step replay](../../Tools/CLI/README.md#replaying-fixed-steps) supports
 multi-scene packages and trusted deterministic modules. It runs callbacks
-again and verifies observable progress. Module-private state and external
-effects remain outside that check. The graphical Editor is outside this scope.
+again and checks all World scene records and controller progress. V3 modules
+with migration support also contribute a bounded state fingerprint. The host can
+require this check. `player_replay_verify` compares a paused session without a
+restart. Unserialized fields and external effects remain outside verification.
+The graphical Editor is outside this scope.
 Writes require explicit host opt-in. Static checks only. Native integration and MCP
 client acceptance remain pending and separate from API-M1 through API-M6.
 

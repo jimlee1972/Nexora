@@ -65,21 +65,39 @@ class PlayerControl {
     return true;
   }
   void Checkpoint(PlayerGameplay &gameplay, bool probe = false,
-                  runtime::GameSceneSession *session = nullptr) {
+                  runtime::GameSceneSession *session = nullptr,
+                  runtime::GameplayModuleHost *module = nullptr) {
+    using Status = runtime::GameplayModuleHost::StateProbe::Status;
+    runtime::GameplayModuleHost::StateProbe captured{};
+    if (module) {
+      captured = gameplay.Probe(*module);
+      if (captured.status == Status::Failed) {
+        std::cout << R"({"ok":false,"code":"module_capture_failed"})" << std::endl;
+        return;
+      }
+    }
     std::ostringstream out;
     out << std::setprecision(17) << tick_;
     const auto &world = gameplay.world.InternalWorld();
-    auto append = [&](runtime::Id id) {
-      auto scene = world.FindScene(id);
+    auto append = [&](const runtime::Scene *scene) {
       if (!scene)
         return false;
+      if (module)
+        out << ' ' << scene->id << ' ' << static_cast<unsigned>(scene->state) << ' '
+            << scene->persistent << ' ' << scene->name.size() << ' ' << scene->name;
       out << ' ' << scene->entities.size();
+      if (out.tellp() > (2u << 20))
+        return false;
       for (auto &entity : scene->entities) {
         out << ' ' << entity.id;
         control::WritePose(out, entity.transform);
         if (probe)
           out << ' ' << entity.parent << ' ' << entity.light_data.intensity << ' '
               << entity.camera_data.vertical_field_of_view;
+        if (module)
+          out << ' ' << entity.camera << ' ' << entity.light << ' ' << entity.mesh_renderer << ' '
+              << entity.camera_data.near_plane << ' ' << entity.camera_data.far_plane << ' '
+              << entity.mesh_data.mesh << ' ' << entity.mesh_data.material.shader;
         if (out.tellp() > (2u << 20))
           return false;
       }
@@ -91,13 +109,22 @@ class PlayerControl {
       out << ' ' << view.primary << ' ' << view.camera << ' ' << view.instances.size();
       for (auto &instance : view.instances) {
         out << ' ' << instance.scene << ' ' << instance.asset.ToString();
-        if (!append(instance.scene)) {
+        if (!module && !append(world.FindScene(instance.scene))) {
           valid = false;
           break;
         }
       }
-    } else
-      valid = append(gameplay.scene);
+    }
+    if (module) {
+      // Include module-created scenes outside the package catalog as well.
+      out << ' ' << gameplay.scene << ' ' << world.SceneRecords().size();
+      for (const auto &scene : world.SceneRecords())
+        if (!append(&scene)) {
+          valid = false;
+          break;
+        }
+    } else if (!session)
+      valid = append(world.FindScene(gameplay.scene));
     if (!valid) {
       std::cout << R"({"ok":false,"code":"limit"})" << std::endl;
       return;
@@ -124,8 +151,16 @@ class PlayerControl {
       std::uint64_t token = 14695981039346656037ULL;
       for (unsigned char byte : state)
         token = (token ^ byte) * 1099511628211ULL;
-      std::cout << R"({"ok":true,"tick":)" << tick_ << R"(,"progress":")" << token << "\"}\n"
-                << std::flush;
+      std::cout << R"({"ok":true,"tick":)" << tick_ << R"(,"progress":")" << token << '"';
+      if (module) {
+        std::cout << R"(,"moduleBytes":)" << captured.bytes << R"(,"moduleState":")";
+        if (captured.status == Status::Captured)
+          std::cout << captured.fingerprint;
+        else
+          std::cout << (captured.status == Status::NotLoaded ? "absent" : "unsupported");
+        std::cout << '"';
+      }
+      std::cout << "}\n" << std::flush;
       return;
     }
     if (state.size() > (2u << 20) ||
@@ -256,8 +291,8 @@ public:
           return true;
         continue;
       }
-      if (op == "progress" && !running_ && control::End(input)) {
-        Checkpoint(gameplay, true, session);
+      if ((op == "progress" || op == "progress_v2") && !running_ && control::End(input)) {
+        Checkpoint(gameplay, true, session, op == "progress_v2" ? &module : nullptr);
         continue;
       }
       if (op == "checkpoint" || op == "restore") {

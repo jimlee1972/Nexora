@@ -5,12 +5,14 @@
 
 #include <chrono>
 #include <condition_variable>
+#include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <memory>
 #include <mutex>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 namespace nexora::runtime {
 
@@ -101,6 +103,18 @@ public:
     void (*wait)(void *context, std::uint64_t generation){};
   };
 
+  // For deterministic replay diagnostics. No state bytes cross the host boundary.
+  // Successful capture covers only the bytes the module chooses to serialize.
+  struct StateProbe final {
+    enum class Status : std::uint8_t { NotLoaded, Unsupported, Failed, Captured };
+    Status status{Status::Failed};
+    std::uint64_t fingerprint{};
+    std::uint32_t bytes{};
+  };
+  // Serialized like reload. Call without holding any work lease for this generation.
+  // save_state must be repeatable, with no externally visible effects.
+  [[nodiscard]] StateProbe ProbeState();
+
   struct ReloadStats final {
     std::uint64_t successful_reloads{};
     std::chrono::nanoseconds last_reload_duration{};
@@ -149,6 +163,7 @@ private:
                             const NexoraGameplayHostV3 &host) const;
   [[nodiscard]] bool LoadLocked(NexoraGameModuleLoadV3Fn load, DynamicLibrary *library);
   [[nodiscard]] bool ReloadLocked(NexoraGameModuleLoadV3Fn load, DynamicLibrary *candidate_library);
+  [[nodiscard]] ReloadFailure CaptureLocked(std::vector<std::byte> &saved_state);
   void QuiesceLocked() const noexcept;
   void ShutdownLocked() noexcept;
   void OpenWorkLocked() noexcept;

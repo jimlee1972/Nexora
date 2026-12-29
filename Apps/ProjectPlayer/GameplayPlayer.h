@@ -115,6 +115,27 @@ struct PlayerGameplay final {
     CaptureEvents(surface.Events(), surface.Input().focused, surface.Input().sequence);
   }
 
+  // Only the owner thread calls module callbacks in the controlled Player.
+  // Reject direct writes and new service access even if save_state ignores errors.
+  bool probing{}, rejected{};
+  static bool RejectDuringProbe(void *context) {
+    auto &self = *static_cast<PlayerGameplay *>(context);
+    if (!self.probing)
+      return false;
+    self.rejected = true;
+    return true;
+  }
+  runtime::GameplayModuleHost::StateProbe Probe(runtime::GameplayModuleHost &module) {
+    struct Reset {
+      PlayerGameplay &owner;
+      ~Reset() { owner.probing = false; }
+    } reset{*this};
+    probing = true;
+    rejected = false;
+    auto result = module.ProbeState();
+    return rejected ? runtime::GameplayModuleHost::StateProbe{} : result;
+  }
+
   NexoraGameplayHostV3 Host() {
     NexoraGameplayHostV3 host{};
     host.struct_size = sizeof(host);
@@ -126,6 +147,8 @@ struct PlayerGameplay final {
     if (get_twod) {
       host.capabilities |= NEXORA_GAMEPLAY_CAPABILITY_2D_API;
       host.get_twod_api = [](void *context, NexoraTwoDApiV1 *api) -> std::int32_t {
+        if (RejectDuringProbe(context))
+          return NEXORA_GAMEPLAY_ERROR_LIFECYCLE;
         try {
           return static_cast<PlayerGameplay *>(context)->get_twod(api);
         } catch (...) {
@@ -134,6 +157,8 @@ struct PlayerGameplay final {
       };
     }
     host.get_services_api = [](void *context, NexoraGameplayServicesApiV1 *api) -> int32_t {
+      if (RejectDuringProbe(context))
+        return NEXORA_GAMEPLAY_ERROR_LIFECYCLE;
       return static_cast<PlayerGameplay *>(context)->services.GetApi(api);
     };
     host.log = [](void *, std::uint32_t level, const char *message, std::uint32_t length) {
@@ -152,6 +177,8 @@ struct PlayerGameplay final {
     };
     host.write_component = [](void *context, std::uint64_t entity, std::uint64_t type,
                               const void *data, std::uint32_t size) -> int32_t {
+      if (RejectDuringProbe(context))
+        return NEXORA_GAMEPLAY_ERROR_LIFECYCLE;
       // Changing meshes/materials needs palette/resource admission beyond this static adapter.
       if (type == game::MeshRendererComponentType())
         return NEXORA_GAMEPLAY_ERROR_UNSUPPORTED;
@@ -180,6 +207,8 @@ struct PlayerGameplay final {
     };
     host.load_scene = [](void *context, const char *name, std::uint32_t length,
                          std::uint32_t persistent, std::uint64_t *scene) -> int32_t {
+      if (RejectDuringProbe(context))
+        return NEXORA_GAMEPLAY_ERROR_LIFECYCLE;
       if (!name || !length || length > 4096 || !scene || persistent > 1)
         return NEXORA_GAMEPLAY_ERROR_INVALID_ARGUMENT;
       try {
@@ -191,6 +220,8 @@ struct PlayerGameplay final {
       }
     };
     host.activate_scene = [](void *context, std::uint64_t scene) -> int32_t {
+      if (RejectDuringProbe(context))
+        return NEXORA_GAMEPLAY_ERROR_LIFECYCLE;
       return static_cast<PlayerGameplay *>(context)->world.ActivateScene(scene)
                  ? NEXORA_GAMEPLAY_OK
                  : NEXORA_GAMEPLAY_ERROR_INVALID_ARGUMENT;
@@ -198,6 +229,8 @@ struct PlayerGameplay final {
     host.spawn_entity = [](void *context, std::uint64_t scene,
                            const NexoraEntitySpawnDescriptor *wire,
                            std::uint64_t *entity) -> int32_t {
+      if (RejectDuringProbe(context))
+        return NEXORA_GAMEPLAY_ERROR_LIFECYCLE;
       if (!wire || !entity || wire->struct_size < sizeof(*wire))
         return NEXORA_GAMEPLAY_ERROR_INVALID_ARGUMENT;
       // Non-rendered logical entities are supported. New rendering/physics bindings are not.
@@ -213,6 +246,8 @@ struct PlayerGameplay final {
       }
     };
     host.despawn_entity = [](void *context, std::uint64_t entity) -> int32_t {
+      if (RejectDuringProbe(context))
+        return NEXORA_GAMEPLAY_ERROR_LIFECYCLE;
       try {
         return static_cast<PlayerGameplay *>(context)->world.DestroyEntity(entity)
                    ? NEXORA_GAMEPLAY_OK

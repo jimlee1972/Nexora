@@ -415,6 +415,13 @@ class ControlledPlayer(unittest.TestCase):
                 self.assertFalse(call("player_replay_inspect")["exists"])
                 saved = call("player_replay_save", replayRevision="0")
                 self.assertEqual(saved, preview)
+                self.assertEqual(saved["moduleCoverage"], "absent")
+                verified = call(
+                    "player_replay_verify", replayRevision=saved["replayRevision"]
+                )
+                self.assertTrue(verified["matches"])
+                self.assertIsNone(verified["moduleMatches"])
+                call("player_replay_verify", replayRevision="0", error="conflict")
                 call("player_replay_save", replayRevision="0", error="conflict")
                 call("player_stop")
                 token = saved["replayRevision"]
@@ -431,6 +438,10 @@ class ControlledPlayer(unittest.TestCase):
                     call("player_scenes")["instances"], loaded["instances"]
                 )
                 call("player_scene_unload", id=scene_id)
+                queued = call("player_replay_verify", replayRevision=token)
+                self.assertTrue(queued["tickMatches"])
+                self.assertFalse(queued["stepsMatch"])
+                self.assertFalse(queued["matches"])
                 call("player_step", frames=1)
                 self.assertEqual(len(call("player_scenes")["instances"]), 1)
         replaced = call("player_replay_save", replayRevision=token)

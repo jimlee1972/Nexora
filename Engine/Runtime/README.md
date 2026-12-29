@@ -367,6 +367,11 @@ reservation is capped at a small constant, so a hostile snapshot cannot make the
 reserve memory proportional to a claimed count.
 Double-precision world transforms provide the large-coordinate foundation.
 
+`World::SceneRecords()` borrows all scene records in storage order on the
+owner thread, including inactive and unloaded records. Any World mutation
+ends the borrow. The controlled Player uses it to cover logical scenes that
+gameplay modules create independently of the package catalog.
+
 `World::SaveScene(scene, max_bytes)` synchronously returns an owning snapshot only when its complete
 serialized output fits the caller's byte cap. Missing, unloading/unloaded scenes, stream failures
 and exceeded caps return `nullopt`, never partial bytes. The writer checks remaining capacity before
@@ -668,6 +673,18 @@ prepared owners without allocation. Every hook is nonthrowing and must not re-en
 host, including generation/stat queries. See [the Editor embedding](../../Apps/Editor/README.md)
 for its single owning GUI submission. This additive C++ hook layout requires consumer rebuilds
 and does not change C/Zig ABI tables.
+
+The synchronous `GameplayModuleHost::ProbeState()` uses the same bounded
+two-call `save_state` path as reload. It closes dispatch, drains registered
+work and reopens the same generation on success or failure. Release all work
+leases held by the caller before probing. Strict hosts must supply the complete
+capture group. The probe never creates a candidate, calls `load_state`, changes
+reload statistics or publishes serialized bytes. It reports the byte count
+and a 64-bit FNV-1a fingerprint for 1 byte through 1 MiB of migration state.
+An absent module, missing migration capability and failed capture have distinct
+statuses. This change detector provides no authenticity guarantee. Save callbacks
+must produce stable bytes without pointers, uninitialized padding or side effects.
+A module can only attest to fields it serializes. The C and Zig ABI tables are unchanged.
 
 Strict dynamic reload also requires a distinct loader identity: publish each candidate under a
 unique generation filename. Reopening the active DLL/shared-object handle rejects before calling

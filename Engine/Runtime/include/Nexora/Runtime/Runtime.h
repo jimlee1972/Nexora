@@ -148,6 +148,9 @@ public:
   // Play Worlds retain deferred lifecycle semantics and reject this operation.
   bool RemoveEditorScene(Id scene) noexcept;
   Entity &CreateEntity(Id scene);
+  // Owner-thread borrow in storage order, including inactive and unloaded records.
+  // Expires on World mutation. Replay probes also cover module-created logical scenes.
+  [[nodiscard]] std::span<const Scene> SceneRecords() const noexcept { return scenes_; }
   [[nodiscard]] const Scene *FindScene(Id scene) const;
   [[nodiscard]] const Entity *FindEntity(Id entity) const;
   // Atomic transform-only publication, O(scene entities + writes). Duplicate/missing IDs,

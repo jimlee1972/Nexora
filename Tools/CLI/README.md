@@ -432,6 +432,7 @@ Enable `--write` to save or preview. For example, with a fixed
 {"name":"player_stop"}
 {"name":"player_replay_inspect"}
 {"name":"player_start","arguments":{"backend":"vulkan","replayRevision":"123"}}
+{"name":"player_replay_verify","arguments":{"replayRevision":"123"}}
 ```
 
 Use "0" for creation and the current revision for replacement. A fresh paused
@@ -444,11 +445,40 @@ For a CLI build, supply the same project and scene on both starts.
 Restore checks the Player, package, backend selection, movement script, font
 and optional trusted gameplay module. It repeats the saved calls from tick
 zero, checks imported WAVE and TGA content and compares the tick and a
-fingerprint of observable progress, including scene poses and pending input.
-A mismatch discards the new process. Restore time grows with the recording.
-Only use trusted recordings and deterministic modules whose callbacks are
-safe to repeat. External writes may happen again even on a failed restore.
-Private module state and external I/O cannot be verified by the fingerprint.
+fingerprint of the Player state. Version 2 covers module-created scenes as
+well as package scenes, poses, camera and light fields, mesh references,
+controller state and pending input. A mismatch discards the new process.
+Restore time grows with the recording.
+
+`player_replay_verify` compares the current paused session with a saved revision
+without restarting or advancing the Player. It works with writes disabled.
+Inspect `matches`, `tickMatches`, `stepsMatch`, `progressMatches` and
+`moduleMatches`. A difference is a successful comparison with `matches: false`.
+The step comparison includes pending scene requests. A stale revision or a
+different launch returns `conflict`.
+
+Save, inspect, verify and restored starts report `moduleCoverage`.
+
+| Value | Coverage |
+| --- | --- |
+| `captured` | V3 migration byte count and fingerprint compared on restore and verify |
+| `unsupported` | The loaded module has no migration capability |
+| `absent` | No native module was launched |
+| `legacy` | Version 1 file with its original progress check and matching executable |
+
+Only `captured` yields a boolean `moduleMatches`. Otherwise it is null and
+`matches` covers the available checks. Add `--require-module-state` with
+`--gameplay-module` and `--replay-file` to require captured coverage on save,
+verify and restore. Inspection still works on older files.
+
+A V3 module must supply stable, side-effect-free `save_state` output of 1 byte
+through 1 MiB. Saving, previewing and verifying may call it. A failed capture
+returns `module_capture_failed`. A module mismatch on restore returns
+`module_diverged`. The file stores a change fingerprint and length only.
+The Player never loads module bytes from a replay. Use trusted recordings and
+deterministic callbacks that are safe to repeat. Unserialized fields and
+external I/O are outside verification. External writes may happen again even
+on a failed restore.
 
 ## Player screenshots and GPU profiling
 
@@ -547,7 +577,7 @@ or transport errors because publication may already have succeeded.
 | Player scenes | scenes, scene_load, scene_unload |
 | Preset | preset_inspect, player_preset_save |
 | Checkpoint | checkpoint_inspect, player_checkpoint_save, player_start with checkpointRevision |
-| Fixed-step replay | player_replay_inspect, player_replay_save, player_start with replayRevision |
+| Fixed-step replay | player_replay_inspect, player_replay_save, player_replay_verify, player_start with replayRevision |
 | Physics3D | body, sphere, velocity, surface, angular, impulse, joint, joint_status, joint_remove, status, remove, raycast, overlap, overlap_sphere |
 | Animation | skeleton, skin, skin_status, unskin, clip, play, transition, pause, status |
 | Material overrides | list, set, texture, reset |
@@ -622,6 +652,7 @@ transitions, mixer availability, material uploads, UI input, HDR snapshots,
 angular impulses, joint constraints, oriented box queries, spinning rebounds,
 fast rotating contacts, vertex deformation, checkpoint continuity including
 paused voices and additive scene replay. The Linux static package fixture
-also restarts a trusted module from a replay in another CLI process.
+also saves through CLI, restores through MCP with writes disabled and checks
+module state drift and legacy replay rejection under strict coverage.
 Execution and platform acceptance
 are pending.

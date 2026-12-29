@@ -61,29 +61,75 @@ def inspect_module_replay(args, package, environment, root):
     command = [
         sys.executable, "-I", str(client), "--write", "--player", args.player,
         "--package", str(package), "--gameplay-module", args.gameplay_fixture,
-        "--replay-file", str(root / "module.nxreplay"), "session",
+        "--replay-file", str(root / "module.nxreplay"), "--require-module-state", "session",
     ]
 
-    def session(*requests):
+    def session(*requests, failures=None):
         lines = "".join(json.dumps({"name": name, "arguments": data}) + "\n"
                         for name, data in requests)
         process = subprocess.run(command, input=lines, env=environment, text=True,
                                  capture_output=True, check=False, timeout=30)
         rows = [json.loads(line) for line in process.stdout.splitlines()]
-        require(process.returncode == 0 and len(rows) == len(requests)
-                and all(row["ok"] for row in rows), process.stderr + process.stdout[:1024])
-        return [row["result"] for row in rows]
+        require(process.returncode == 0 and len(rows) == len(requests),
+                process.stderr + process.stdout[:1024])
+        require([row.get("code") if not row["ok"] else None for row in rows]
+                == (failures or [None] * len(rows)), process.stdout[:1024])
+        return [row.get("result") for row in rows]
 
     saved = session(("player_start", {"backend": "vulkan"}),
                     ("player_step", {"frames": 3}),
                     ("player_replay_save", {"replayRevision": "0"}),
                     ("player_stop", {}))
-    restored = session(("player_start", {"backend": "vulkan",
-                                       "replayRevision": saved[2]["replayRevision"]}),
-                       ("player_step", {"frames": 2}),
-                       ("player_stop", {}), ("player_logs", {}))
-    require(restored[0]["tick"] == 3 and restored[1]["tick"] == 5 and
-            "updates=5 fixed=5" in restored[3]["stderr"], "module replay did not repeat callbacks")
+    revision = {"replayRevision": saved[2]["replayRevision"]}
+    require(saved[2]["moduleCoverage"] == "captured", "missing V3 coverage")
+    # Restore through read-only MCP. Verification is available without allowing saves.
+    requests = [
+        {"jsonrpc": "2.0", "id": 1, "method": "initialize",
+         "params": {"protocolVersion": "2025-06-18", "capabilities": {},
+                    "clientInfo": {"name": "replay", "version": "1"}}},
+        {"jsonrpc": "2.0", "method": "notifications/initialized"},
+        {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
+    ]
+    calls = [("player_start", {"backend": "vulkan", **revision}),
+             ("player_replay_verify", revision), ("player_step", {"frames": 2}),
+             ("player_replay_verify", revision), ("player_stop", {}), ("player_logs", {})]
+    for index, (name, arguments) in enumerate(calls, 3):
+        requests.append({"jsonrpc": "2.0", "id": index, "method": "tools/call",
+                         "params": {"name": name, "arguments": arguments}})
+    readonly = [arg for arg in command[:-1] if arg != "--write"]
+    process = subprocess.run([*readonly, "mcp"], env=environment, capture_output=True, text=True,
+                             input="".join(json.dumps(row) + "\n" for row in requests),
+                             timeout=30, check=True)
+    _, listing, *answers = [json.loads(line)["result"] for line in process.stdout.splitlines()]
+    names = {tool["name"] for tool in listing["tools"]}
+    require({"player_replay_inspect", "player_replay_verify"} <= names
+            and "player_replay_save" not in names, "MCP replay write permissions")
+    require(len(answers) == len(calls) and all(not row["isError"] for row in answers),
+            process.stdout[:1024])
+    restored = [row["structuredContent"]["result"] for row in answers]
+    require(restored[0]["tick"] == 3 and restored[2]["tick"] == 5 and
+            "updates=5 fixed=5" in restored[5]["stderr"], "module replay did not repeat callbacks")
+    require(restored[1]["matches"] and restored[1]["moduleMatches"]
+            and not restored[3]["matches"] and not restored[3]["moduleMatches"],
+            "module step mismatch was not detected")
+
+    # Change only the private state fingerprint. The scene and ticks still match.
+    path = root / "module.nxreplay"
+    data = json.loads(path.read_text())
+    require(data["moduleBytes"] == 16 and data["format"] == "NexoraReplay2", "module metadata")
+    data["moduleState"] = str(int(data["moduleState"]) ^ 1)
+    path.write_text(json.dumps(data))
+    changed = session(("player_replay_inspect", {}))[0]["replayRevision"]
+    session(("player_start", {"backend": "vulkan", "replayRevision": changed}),
+            ("player_status", {}), failures=["module_diverged", "not_running"])
+    data.pop("moduleBytes")
+    data.pop("moduleState")
+    data["format"] = "NexoraReplay1"
+    path.write_text(json.dumps(data))
+    legacy = session(("player_replay_inspect", {}))[0]
+    require(legacy["moduleCoverage"] == "legacy", "legacy coverage")
+    session(("player_start", {"backend": "vulkan", "replayRevision": legacy["replayRevision"]}),
+            ("player_status", {}), failures=["unsupported", "not_running"])
 
 
 def inspect_player(player, package, environment, game=False):

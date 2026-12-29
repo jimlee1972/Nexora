@@ -22,7 +22,7 @@ bool fail_create{};
 bool fail_start{};
 bool fail_fixed_update{};
 bool fail_update{};
-bool fail_save{};
+bool fail_save{}, oversize_save{};
 bool fail_load{};
 bool second_start_saw_restored_state{};
 
@@ -62,6 +62,8 @@ int32_t Update(void *state, double delta_seconds) {
 void Stop(void *state) { static_cast<State *>(state)->stopped = true; }
 void Destroy(void *) {}
 uint32_t SaveState(void *state, void *data, uint32_t size) {
+  if (oversize_save)
+    return nexora::runtime::GameplayModuleHost::kMaximumStateBytes + 1;
   if (fail_save && data != nullptr)
     return 0;
   if (data != nullptr && size >= sizeof(State))
@@ -163,7 +165,12 @@ int main() {
   fail_start = true;
   assert(!host.Load(LoadFirst));
   fail_start = false;
+  using Probe = nexora::runtime::GameplayModuleHost::StateProbe::Status;
+  assert(host.ProbeState().status == Probe::NotLoaded);
   assert(host.Load(LoadFirst));
+  const auto initial = host.ProbeState();
+  assert(initial.status == Probe::Captured && initial.bytes == sizeof(State));
+  assert(host.ProbeState().fingerprint == initial.fingerprint);
   assert(host.SupportsFixedUpdate());
   assert(first_state.started);
   assert(!host.Load(LoadFirst));
@@ -189,7 +196,16 @@ int main() {
 
   assert(!host.Reload(LoadInvalid));
   assert(!first_state.stopped);
+  const auto progressed = host.ProbeState();
+  assert(progressed.status == Probe::Captured && progressed.fingerprint != initial.fingerprint);
+  oversize_save = true;
+  assert(host.ProbeState().status == Probe::Failed);
+  oversize_save = false;
   fail_save = true;
+  assert(host.ProbeState().status == Probe::Failed);
+  assert(host.Generation() == 1 && host.GetReloadStats().successful_reloads == 0);
+  assert(host.GetFailureState().callback == failure.callback);
+  assert(host.AcquireWork(host.Generation()));
   assert(!host.Reload(LoadSecond));
   fail_save = false;
   fail_load = true;
@@ -217,6 +233,17 @@ int main() {
   assert(!host.IsLoaded() && !host.SupportsFixedUpdate());
   host.Unload();
 
+  {
+    nexora::runtime::GameplayModuleHost unsupported(api);
+    assert(unsupported.Load([](uint32_t abi, NexoraGameModuleV3 *table) -> int32_t {
+      auto result = LoadFirst(abi, table);
+      table->capabilities = NEXORA_GAMEPLAY_CAPABILITY_FIXED_UPDATE;
+      table->save_state = nullptr;
+      table->load_state = nullptr;
+      return result;
+    }));
+    assert(unsupported.ProbeState().status == Probe::Unsupported);
+  }
   auto original_api = api;
   original_api.struct_size = NEXORA_GAMEPLAY_HOST_V3_BASE_SIZE;
   nexora::runtime::GameplayModuleHost original_host(original_api);
