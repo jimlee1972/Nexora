@@ -259,18 +259,24 @@ std::optional<std::string> World::SaveScene(Id id) const {
 std::optional<std::string> World::SaveScene(Id id, std::size_t max_bytes) const {
   const auto *scene = FindScene(id);
   if (scene == nullptr || scene->state == SceneState::Unloading ||
-      scene->state == SceneState::Unloaded || !QuotedSceneNameFits(scene->name, max_bytes))
+      scene->state == SceneState::Unloaded)
+    return std::nullopt;
+  return SaveSceneRecord(*scene, max_bytes);
+}
+
+std::optional<std::string> World::SaveSceneRecord(const Scene &scene, std::size_t max_bytes) {
+  if (!QuotedSceneNameFits(scene.name, max_bytes))
     return std::nullopt;
   SceneSaveBuffer buffer(max_bytes);
   std::ostream output(&buffer);
   // The classic locale keeps the text identical regardless of the process locale.
   output.imbue(std::locale::classic());
-  output << "NEXORA_SCENE 3 " << std::quoted(scene->name) << ' ' << scene->persistent << ' '
-         << scene->entities.size() << '\n';
+  output << "NEXORA_SCENE 3 " << std::quoted(scene.name) << ' ' << scene.persistent << ' '
+         << scene.entities.size() << '\n';
   if (!output || buffer.Failed())
     return std::nullopt;
   output << std::setprecision(17);
-  for (const auto &entity : scene->entities) {
+  for (const auto &entity : scene.entities) {
     output << entity.id << ' ' << entity.parent << ' ' << entity.transform.x << ' '
            << entity.transform.y << ' ' << entity.transform.z << ' ' << entity.transform.qx << ' '
            << entity.transform.qy << ' ' << entity.transform.qz << ' ' << entity.transform.qw << ' '

@@ -9,6 +9,13 @@ a parent and its descendants leaves gaps in that range. Restore verifies the
 original mapping even for removed entities and rejects a substitution with a
 new spawn or another scene's ID. A primary with no camera can use the game
 host's default camera. Pending unload retains the original scene target.
+A logical scene outside the package mappings can already be in
+`Unloading` at capture. It retains its entities and bindings until
+`GameWorld::EndFrame` retires them, including after a restore. A later
+save keeps the empty `Unloaded` record and ID watermark. Persistent
+scenes cannot enter either state. Package instances must remain active
+and transition through the session request queue. Public `World::SaveScene`
+still rejects both unloading and unloaded scenes.
 The World section shares a 64 MiB budget with its Player prefix and module
 state. Restore bounds cumulative scene sizes before allocating each record.
 Audio records preserve gain, spatial mode, playing membership and master gain.
@@ -1077,6 +1084,10 @@ C-ABI-crossing category ("EntityID"), separate from an index+generation Opaque H
 is the local transform.
 The immediate setters and `DestroyEntity` use the same `WorldCommandBuffer` internally, reusing
 the M4 command-buffer contract rather than adding new `World` friend access.
+Use `GameWorld::EndFrame` for deferred scene unloads. It releases each
+departing entity's audio, physics and character bindings before clearing
+the scene. Calling `InternalWorld().EndFrame()` bypasses this cleanup.
+Rebuild C++ clients to use the updated facade.
 `Query(scene, mask)` is an OR-mask batch query over a scene's entities.
 `CaptureInput` wraps `InputSystem::Consume` into a by-value `InputSnapshot`, and `AssetRef` is a
 named re-export of the already-ABI-appropriate `AssetUuid` (API-M2). The facade owns its portable

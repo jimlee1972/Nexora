@@ -83,6 +83,14 @@ bool GameWorld::DestroyEntity(runtime::Id entity) {
   return true;
 }
 
+void GameWorld::EndFrame() {
+  for (const auto &scene : world_.SceneRecords())
+    if (scene.state == runtime::SceneState::Unloading)
+      for (const auto &entity : scene.entities)
+        RemoveBindings(entity.id);
+  world_.EndFrame();
+}
+
 void GameWorld::RemoveBindings(runtime::Id entity) noexcept {
   StopAudio(entity);
   entity_audio_.erase(entity);

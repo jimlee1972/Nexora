@@ -115,6 +115,84 @@ void DespawnCheckpoint() {
   const auto frame = runtime::CaptureGameSceneRenderItems(restored.View());
   Require(frame && frame->empty(), "deleted mesh revived by scene restore");
 }
+void DeferredUnloadCheckpoint() {
+  using Session = runtime::GameSceneSession;
+  using State = runtime::SceneState;
+  const auto project = testscene::Project();
+  game::GameWorld game(runtime::WorldKind::Play);
+  Session session(game, project);
+  std::uint64_t request{};
+  Require(session.RequestLoad(testscene::kLevel, Mode::Replace, false, request) == Error::None &&
+              session.Process(),
+          "unload setup");
+  // Gameplay can own a separate logical scene outside the package mappings.
+  const auto scene = game.LoadScene("Deferred");
+  Require(game.ActivateScene(scene), "activate logical scene");
+  const auto entity = game.SpawnEntity(scene);
+  Require(game.SetAudio(entity, runtime::AudioVoice{91}) && game.PlayAudio(entity),
+          "unload audio binding");
+#if NEXORA_GAMEPLAY_SIMULATION_ENABLED
+  Require(
+      game.SetPhysics(entity, runtime::PhysicsBody{0, {-1, 0, -1}, {1, 2, 1}, false, false, {}}) &&
+          game.SetCharacter(entity, runtime::CharacterControllerConfig{}),
+      "unload simulation bindings");
+#endif
+  Require(game.RequestUnloadScene(scene) && !game.InternalWorld().SaveScene(scene),
+          "public export accepted pending unload");
+  std::stringstream saved;
+  game::GameWorld resumed(runtime::WorldKind::Play);
+  Session restored(resumed, project);
+  Require(Session::SaveCheckpoint(saved, game.InternalWorld(), &session) &&
+              Session::RestoreCheckpoint(saved, resumed.InternalWorld(), &restored) &&
+              resumed.IsAlive(entity) && resumed.InternalWorld().FindScene(scene) &&
+              resumed.InternalWorld().FindScene(scene)->state == State::Unloading &&
+              !resumed.InternalWorld().SaveScene(scene) && restored.Stats().playing_audio == 1 &&
+              restored.View().primary == session.View().primary &&
+              resumed.InternalWorld().IdWatermark() == game.InternalWorld().IdWatermark(),
+          "deferred scene was discarded or reactivated");
+#if NEXORA_GAMEPLAY_SIMULATION_ENABLED
+  Require(resumed.GetCharacter(entity) && restored.Stats().physics_bindings == 1,
+          "premature native release");
+#endif
+  auto invalid = saved.str();
+  const auto at = invalid.find("\"Deferred\" 0 ");
+  Require(at != std::string::npos, "missing staged scene");
+  invalid[at + std::string_view("\"Deferred\" ").size()] = '1';
+  std::istringstream forged(invalid);
+  Require(!Session::RestoreCheckpoint(forged, resumed.InternalWorld(), &restored) &&
+              resumed.IsAlive(entity) && restored.Stats().playing_audio == 1,
+          "accepted persistent unload or replaced live state on error");
+  invalid = saved.str();
+  const auto marker = " " + std::to_string(scene) + " " +
+                      std::to_string(static_cast<unsigned>(State::Unloading)) + " ";
+  const auto header = invalid.rfind(marker, at);
+  Require(header != std::string::npos, "missing lifecycle record");
+  invalid[header + marker.size() - 2] =
+      static_cast<char>('0' + static_cast<unsigned>(State::Unloaded));
+  std::istringstream tombstone(invalid);
+  Require(!Session::RestoreCheckpoint(tombstone, resumed.InternalWorld(), &restored) &&
+              resumed.IsAlive(entity),
+          "accepted a nonempty unloaded scene");
+  resumed.EndFrame();
+  resumed.EndFrame();
+  const auto stats = restored.Stats();
+  Require(!resumed.IsAlive(entity) && resumed.InternalWorld().FindScene(scene) &&
+              resumed.InternalWorld().FindScene(scene)->state == State::Unloaded &&
+              !stats.playing_audio && !stats.audio_bindings && !stats.physics_bindings &&
+              !stats.character_bindings,
+          "deferred unload retained a native binding");
+  std::stringstream again;
+  Require(Session::SaveCheckpoint(again, resumed.InternalWorld(), &restored) &&
+              Session::RestoreCheckpoint(again, game.InternalWorld(), &session) &&
+              game.InternalWorld().FindScene(scene) &&
+              game.InternalWorld().FindScene(scene)->state == State::Unloaded &&
+              !game.IsAlive(entity) && !session.Stats().playing_audio,
+          "second checkpoint revived an unloaded entity");
+  const auto next = game.SpawnEntity(session.View().primary);
+  Require(next > entity && game.SetAudio(next, runtime::AudioVoice{91}) && game.PlayAudio(next),
+          "unload leaked voice or recycled identity");
+}
+
 void Core() {
   const auto project = testscene::Project();
   game::GameWorld game(runtime::WorldKind::Play);
@@ -426,7 +504,7 @@ void Script(const std::filesystem::path &library) {
   for (unsigned frame = 0; frame < 120; ++frame) {
     Require(module.Update(1.0 / 60.0), "actual Zig module callback failed");
     Require(session.View().primary == previous, "script request changed scene inside callback");
-    world.InternalWorld().EndFrame();
+    world.EndFrame();
     Require(session.Process(), "script scene request failed at frame boundary");
     if (session.View().primary != previous) {
       previous = session.View().primary;
@@ -471,6 +549,7 @@ int Dispatch(int argc, const std::filesystem::path &first, const std::filesystem
       return 2;
     SessionWire();
     DespawnCheckpoint();
+    DeferredUnloadCheckpoint();
     Core();
     if (argc == 2)
       Script(first);

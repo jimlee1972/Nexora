@@ -479,8 +479,10 @@ available output. The launcher still checks external WAVE files. Device
 buffers and external processor histories stay local to the new process.
 Older snapshots retain their original playback and gain rules.
 Modules must support state migration after startup, serialize stable identifiers
-and keep callbacks free of external side effects. Direct snapshots cannot
-capture unloading scenes, external services, cached pointers or device resources.
+and keep callbacks free of external side effects. A logical scene with a
+deferred unload keeps its bindings until the next frame ends. Package
+instances use the saved transition queue. External services, cached
+pointers and device resources are outside the snapshot.
 
 #### Session journals
 

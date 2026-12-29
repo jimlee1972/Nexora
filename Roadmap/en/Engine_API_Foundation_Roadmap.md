@@ -86,6 +86,9 @@ CLI build without a native gameplay module. Music and SFX voice cursors resume
 with matching WAVE data and available audio output.
 [Direct session restore](../../Tools/CLI/README.md#direct-session-restore) adds trusted
 V3 migration bytes, multiple 3D scenes, entity mappings and queued requests.
+Logical scenes pending frame-end unload keep native bindings until the
+resumed host retires them. The deferred unload and second save fixture
+awaits native validation.
 Eligible snapshots restore a verified hot-reloaded V3 generation at startup.
 New files retain the original migration handoff so only the replacement
 starts. The current state is imported after host bindings are restored.

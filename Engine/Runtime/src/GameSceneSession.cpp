@@ -14,6 +14,18 @@
 namespace nexora::runtime {
 namespace {
 constexpr std::uint32_t kQueued = 1, kApplied = 2, kFailed = 3, kCancelled = 4;
+bool ValidCheckpointScene(const Scene &scene) {
+  switch (scene.state) {
+  case SceneState::LoadedInactive:
+  case SceneState::Active:
+    return true;
+  case SceneState::Unloading:
+    return !scene.persistent;
+  case SceneState::Unloaded:
+    return !scene.persistent && scene.entities.empty();
+  }
+  return false;
+}
 std::int32_t Code(GameSceneError error) { return static_cast<std::int32_t>(error); }
 } // namespace
 GameSceneSession::GameSceneSession(game::GameWorld &world,
@@ -38,12 +50,11 @@ bool GameSceneSession::SaveCheckpoint(std::ostream &out, const World &world,
     if (scene.name.empty() || scene.entities.size() > remaining)
       return false;
     remaining -= scene.entities.size();
-    auto data = world.SaveScene(scene.id, foundation::kCheckpointSectionBytes);
-    if (scene.state == SceneState::Unloaded && scene.entities.empty()) {
-      World tombstone(WorldKind::Play);
-      const auto id = tombstone.LoadScene(scene.name, scene.persistent);
-      data = tombstone.SaveScene(id, foundation::kCheckpointSectionBytes);
-    }
+    // Public scene export rejects deferred unloads. A checkpoint must retain
+    // their native owners and entities until the resumed host ends the frame.
+    if (!ValidCheckpointScene(scene))
+      return false;
+    auto data = World::SaveSceneRecord(scene, foundation::kCheckpointSectionBytes);
     if (!data)
       return false;
     out << ' ' << scene.id << ' ' << unsigned(scene.state) << ' ' << data->size() << ' ' << *data;
@@ -147,8 +158,8 @@ bool GameSceneSession::RestoreCheckpoint(std::istream &in, World &world, GameSce
     unsigned state{};
     std::size_t size{};
     if (!(in >> id >> state >> size) || !id || id >= next ||
-        (state > unsigned(SceneState::Active) && state != unsigned(SceneState::Unloaded)) ||
-        !sceneIds.insert(id).second || size > remaining || in.get() != ' ')
+        state > unsigned(SceneState::Unloaded) || !sceneIds.insert(id).second || size > remaining ||
+        in.get() != ' ')
       return false;
     remaining -= size;
     std::string data(size, ' ');
@@ -158,7 +169,7 @@ bool GameSceneSession::RestoreCheckpoint(std::istream &in, World &world, GameSce
       return false;
     auto &scene = parsed.scenes_.front();
     scene.state = SceneState(state);
-    if (scene.state == SceneState::Unloaded && !scene.entities.empty())
+    if (!ValidCheckpointScene(scene))
       return false;
     total += scene.entities.size();
     if (total > kCookedSceneMaximumEntities)

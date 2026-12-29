@@ -139,7 +139,8 @@ public:
   }
   bool ActivateScene(runtime::Id scene) { return world_.Activate(scene); }
   bool RequestUnloadScene(runtime::Id scene) { return world_.RequestUnload(scene); }
-  void EndFrame() { world_.EndFrame(); }
+  // Release native bindings before World clears the deferred scene's entity IDs.
+  void EndFrame();
 
   [[nodiscard]] runtime::Id SpawnEntity(runtime::Id scene, EntitySpawnDescriptor descriptor = {});
   bool DestroyEntity(runtime::Id entity);

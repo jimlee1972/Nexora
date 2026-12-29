@@ -62,6 +62,7 @@ entity 沒有階層，所以每個 `runtime::Transform` 都是世界座標，而
 | 遷移後舊 Editor 場景的物件移位 | 以 `keep_world = true` 套用舊 parent，並加測試 |
 | 同一批命令互相影響（先重新掛接再刪除） | 在修改任何東西之前，以模擬階層驗證整批命令 |
 | 連帶刪除漏放綁定 | `GameWorld` 對每個回報的被刪 id 釋放綁定 |
+| 延後卸載場景殘留子孫綁定 | `GameWorld::EndFrame` 在清空場景前解除所有實體的綁定，還原存檔後亦同。原生驗收待辦。 |
 | 快照中過深或損壞的階層 | 載入時拒絕不存在的 parent、以自己為父與循環 |
 | 舊場景遷移失敗時留下載入一半的場景 | 載入前先在暫存 world 上預演遷移 |
 | Play apply-back 跨 parent 變更照抄 local 值 | 將這類 entity 回報為衝突 |

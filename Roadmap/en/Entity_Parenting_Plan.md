@@ -94,6 +94,7 @@ hierarchy. The owner asked to follow Unity/Unreal so users can transfer their ha
 | Old Editor scenes move after migration | Apply legacy parents with `keep_world = true`; test it |
 | Batch commands interact (reparent then destroy) | Validate the batch against a simulated hierarchy before mutating anything |
 | Cascade destroy leaks bindings | `GameWorld` releases bindings for every reported destroyed id |
+| Deferred scene unload retains descendant bindings | `GameWorld::EndFrame` releases all members before clearing the scene, including after checkpoint restore. Native acceptance pending. |
 | Deep or corrupt hierarchies in snapshots | Reject unknown parents, self-parents, and cycles at load time |
 | A failed legacy migration leaves a half-loaded scene | Rehearse the migration on a scratch world before loading |
 | Play apply-back copies local values across a parent change | Report such entities as a conflict |
