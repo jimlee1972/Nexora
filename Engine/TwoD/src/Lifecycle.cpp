@@ -1,24 +1,29 @@
 #include "Nexora/TwoD/Lifecycle.h"
+#include "Nexora/Foundation/CheckpointOwners.h"
 #include <algorithm>
-#include <atomic>
 #include <cmath>
 #include <limits>
 #include <set>
 #include <stdexcept>
 namespace nexora::twod {
 namespace {
-std::uint64_t Owner() {
-  static std::atomic<std::uint64_t> next{1};
-  auto value = next.load();
-  for (;;) {
-    if (value == UINT64_MAX)
-      throw std::overflow_error("2D pool identity exhausted");
-    if (next.compare_exchange_weak(value, value + 1))
-      return value;
-  }
+nexora::detail::CheckpointOwners &Owners() {
+  static nexora::detail::CheckpointOwners owners;
+  return owners;
 }
 } // namespace
-InstancePool::InstancePool(std::size_t capacity) : owner_(Owner()) {
+bool InstancePool::RestoreOwner(std::uint64_t id) {
+  if (id == owner_)
+    return true;
+  auto lease = Owners().Reclaim(id);
+  if (!lease)
+    return false;
+  ownerLease_ = std::move(lease);
+  owner_ = id;
+  return true;
+}
+InstancePool::InstancePool(std::size_t capacity)
+    : ownerLease_(Owners().Allocate()), owner_(*ownerLease_) {
   if (capacity == 0 || capacity > 100000)
     throw std::invalid_argument("2D pool capacity");
   slots_.resize(capacity);
@@ -27,7 +32,8 @@ InstancePool::InstancePool(std::size_t capacity) : owner_(Owner()) {
     free_.push_back(static_cast<std::uint32_t>(i - 1));
 }
 InstancePool::InstancePool(const InstancePool &source, ReloadCopy)
-    : owner_(source.owner_), slots_(source.slots_), free_(source.free_), count_(source.count_) {}
+    : ownerLease_(source.ownerLease_), owner_(source.owner_), slots_(source.slots_),
+      free_(source.free_), count_(source.count_) {}
 std::unique_ptr<InstancePool> InstancePool::ForkForReload() const {
   if (updating_)
     return {};

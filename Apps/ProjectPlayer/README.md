@@ -67,6 +67,8 @@ native GameWorld bindings and an optional SP1 block. The Player keeps compact
 authored playback support and can restore dynamic Sprite and Physics2D state
 in the paused replacement process. It keeps the bridge address stable for
 modules holding API tables and verifies the extracted frame before resuming.
+The replacement can reclaim saved pool, body and joint owner IDs across startup
+allocation orders. Another live holder of a requested ID blocks the import.
 A rejected import discards the process, including all partially restored state.
 At the paused boundary, `session_probe` checks generation and native binding counts
 plus extracted Sprite vertex, index and batch data at 1280 by 720. The launcher

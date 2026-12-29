@@ -808,7 +808,7 @@ bool PhysicsSession::RestoreCheckpoint(std::span<const std::byte> bytes) {
     return false;
   if (!solver.empty()) {
     next->solver = s.solver ? s.solver->Fork() : std::make_unique<physics2d::World>(d);
-    if (!next->solver || !next->solver->RestoreCheckpoint(solver))
+    if (!next->solver || !next->solver->RestorePlayerCheckpoint(solver))
       return false;
     const auto def = next->solver->Settings();
     if (def.gravity != d.gravity || def.step != d.step || def.substeps != d.substeps ||

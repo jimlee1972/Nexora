@@ -1083,7 +1083,8 @@ std::optional<Bytes> InstancePool::Checkpoint() const {
 }
 bool InstancePool::RestoreCheckpoint(std::span<const std::byte> bytes) {
   detail::Reader r(bytes);
-  if (updating_ || r.U64() != owner_ || r.U32() != slots_.size())
+  const auto owner = r.U64();
+  if (updating_ || !owner || r.U32() != slots_.size())
     return false;
   std::vector<Slot> slots(slots_.size());
   std::size_t live{};
@@ -1120,7 +1121,7 @@ bool InstancePool::RestoreCheckpoint(std::span<const std::byte> bytes) {
   for (std::size_t i = 0; i < slots.size(); ++i)
     if (!slots[i].live && !marked[i] && slots[i].generation != UINT32_MAX)
       return false;
-  if (!r.Done())
+  if (!r.Done() || !RestoreOwner(owner))
     return false;
   count_ = live;
   slots_.swap(slots);

@@ -1,7 +1,7 @@
 #include "Nexora/Physics2D/World.h"
+#include "Nexora/Foundation/CheckpointOwners.h"
 #include "Nexora/Physics2D/Codec.h"
 #include <algorithm>
-#include <atomic>
 #include <box2d/box2d.h>
 #include <cmath>
 #include <iomanip>
@@ -32,14 +32,9 @@ std::size_t ShapeCount(const BodyDef &body) {
         fixture.kind == ShapeKind::Chain ? fixture.vertices.size() - (fixture.loop ? 0 : 3) : 1;
   return count;
 }
-std::uint64_t Owner() {
-  static std::atomic<std::uint64_t> next{1};
-  auto value = next.load();
-  do {
-    if (!value || value == UINT64_MAX)
-      throw std::overflow_error("Physics2D owner exhausted");
-  } while (!next.compare_exchange_weak(value, value + 1));
-  return value;
+nexora::detail::CheckpointOwners &Owners() {
+  static nexora::detail::CheckpointOwners owners;
+  return owners;
 }
 b2SurfaceMaterial Material(const Fixture &f) {
   auto result = b2DefaultSurfaceMaterial();
@@ -161,7 +156,9 @@ struct World::State final {
   };
   using Pair = std::tuple<bool, Handle, std::uint32_t, Handle, std::uint32_t>;
   WorldDef definition;
-  std::uint64_t bodyOwner{Owner()}, jointOwner{Owner()};
+  using Lease = nexora::detail::CheckpointOwners::Lease;
+  Lease bodyLease, jointLease;
+  std::uint64_t bodyOwner, jointOwner;
   std::thread::id thread{std::this_thread::get_id()};
   b2WorldId native{};
   std::vector<Body> bodies;
@@ -192,7 +189,10 @@ struct World::State final {
       return filterA.group > 0;
     return (filterA.category & filterB.mask) && (filterB.category & filterA.mask);
   }
-  explicit State(WorldDef d) : definition(d) {
+  explicit State(WorldDef d, Lease body = {}, Lease joint = {})
+      : definition(d), bodyLease(body ? std::move(body) : Owners().Allocate()),
+        jointLease(joint ? std::move(joint) : Owners().Allocate()), bodyOwner(*bodyLease),
+        jointOwner(*jointLease) {
     if (!ValidateWorld(d))
       throw std::invalid_argument("Invalid Physics2D World settings");
     auto def = b2DefaultWorldDef();
@@ -853,22 +853,23 @@ std::optional<std::string> World::Checkpoint() const {
     return {};
   return io.str();
 }
-bool World::RestoreCheckpoint(std::string_view bytes) {
+bool World::RestoreCheckpoint(std::string_view bytes) { return Restore(bytes, false); }
+bool World::RestorePlayerCheckpoint(std::string_view bytes) { return Restore(bytes, true); }
+bool World::Restore(std::string_view bytes, bool reclaim) {
   state_->Check();
   if (bytes.empty() || bytes.size() > (4u << 20))
     return false;
   std::stringstream io{std::string(bytes)};
   io.imbue(std::locale::classic());
-  World branch(state_->definition);
-  branch.state_->bodyOwner = state_->bodyOwner;
-  branch.state_->jointOwner = state_->jointOwner;
-  if (!branch.TransferCheckpoint(io, &branch) || io.peek() != std::char_traits<char>::eof())
+  World branch(std::make_unique<State>(state_->definition, state_->bodyLease, state_->jointLease));
+  if (!branch.TransferCheckpoint(io, &branch, reclaim) ||
+      io.peek() != std::char_traits<char>::eof())
     return false;
   state_.swap(branch.state_);
   return true;
 }
 // Only a disposable branch ever reads. The encoder visits the same fields in the same order.
-bool World::TransferCheckpoint(std::iostream &io, World *target) const {
+bool World::TransferCheckpoint(std::iostream &io, World *target, bool reclaim) const {
   const bool read = target != nullptr;
   auto &s = *state_;
   auto fields = [&](auto &...v) {
@@ -883,10 +884,22 @@ bool World::TransferCheckpoint(std::iostream &io, World *target) const {
   unsigned version = 1;
   auto bodyOwner = s.bodyOwner, jointOwner = s.jointOwner;
   auto d = s.definition;
-  if (!fields(version, bodyOwner, jointOwner) || version != 1 || bodyOwner != s.bodyOwner ||
-      jointOwner != s.jointOwner || !vector(d.gravity) || !fields(d.step, d.substeps, d.maxSteps) ||
+  if (!fields(version, bodyOwner, jointOwner) || version != 1 || !bodyOwner || !jointOwner ||
+      bodyOwner == jointOwner || !vector(d.gravity) || !fields(d.step, d.substeps, d.maxSteps) ||
       !ValidateWorld(d))
     return false;
+  if (bodyOwner != s.bodyOwner || jointOwner != s.jointOwner) {
+    if (!read || !reclaim)
+      return false;
+    auto body = bodyOwner == s.bodyOwner ? s.bodyLease : Owners().Reclaim(bodyOwner);
+    auto joint = jointOwner == s.jointOwner ? s.jointLease : Owners().Reclaim(jointOwner);
+    if (!body || !joint)
+      return false;
+    s.bodyLease = std::move(body);
+    s.jointLease = std::move(joint);
+    s.bodyOwner = bodyOwner;
+    s.jointOwner = jointOwner;
+  }
   if (read) {
     s.definition = d;
     b2World_SetGravity(s.native, Native(d.gravity));
@@ -995,11 +1008,16 @@ bool World::TransferCheckpoint(std::iostream &io, World *target) const {
   }
   if (read)
     s.joints.swap(slots);
+  // The next step still owes an end event when a body was destroyed between steps.
+  const auto priorBody = [&](Handle h) {
+    return h && h.owner == s.bodyOwner && h.index < s.bodies.size() &&
+           h.generation <= s.bodies[h.index].generation;
+  };
   auto event = [&](ContactEvent &e) {
     unsigned kind = unsigned(e.kind);
-    if (!fields(kind) || kind > 4 || !handle(e.a) || !handle(e.b) ||
-        !fields(e.fixtureA, e.fixtureB) || !vector(e.point) || !vector(e.normal) ||
-        !fields(e.speed) || !Number(e.speed))
+    if (!fields(kind) || kind > 4 || !handle(e.a) || !handle(e.b) || !priorBody(e.a) ||
+        !priorBody(e.b) || !fields(e.fixtureA, e.fixtureB) || !vector(e.point) ||
+        !vector(e.normal) || !fields(e.speed) || !Number(e.speed))
       return false;
     if (read)
       e.kind = EventKind(kind);
@@ -1012,13 +1030,6 @@ bool World::TransferCheckpoint(std::iostream &io, World *target) const {
     for (std::size_t i = 0; i < count; ++i) {
       ContactEvent e;
       if (!event(e) || (e.kind != EventKind::ContactBegin && e.kind != EventKind::SensorBegin))
-        return false;
-      // The next step still owes an end event when a body was destroyed between steps.
-      const auto priorBody = [&](Handle h) {
-        return h && h.owner == s.bodyOwner && h.index < s.bodies.size() &&
-               h.generation <= s.bodies[h.index].generation;
-      };
-      if (!priorBody(e.a) || !priorBody(e.b))
         return false;
       State::Pair key{e.kind == EventKind::SensorBegin, e.a, e.fixtureA, e.b, e.fixtureB};
       if (!s.touching.emplace(key, e).second)
@@ -1043,9 +1054,7 @@ bool World::TransferCheckpoint(std::iostream &io, World *target) const {
 std::unique_ptr<World> World::Fork() const {
   const auto &s = *state_;
   s.Check();
-  auto next = std::make_unique<State>(s.definition);
-  next->bodyOwner = s.bodyOwner;
-  next->jointOwner = s.jointOwner;
+  auto next = std::make_unique<State>(s.definition, s.bodyLease, s.jointLease);
   next->bodies = s.bodies;
   next->joints = s.joints;
   next->bodyCount = s.bodyCount;

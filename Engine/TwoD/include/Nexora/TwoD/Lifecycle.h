@@ -48,6 +48,8 @@ private:
     std::uint32_t generation{1};
     bool live{};
   };
+  bool RestoreOwner(std::uint64_t);
+  std::shared_ptr<const std::uint64_t> ownerLease_;
   std::uint64_t owner_;
   std::vector<Slot> slots_;
   std::vector<std::uint32_t> free_;

@@ -136,12 +136,15 @@ public:
   [[nodiscard]] std::unique_ptr<World> Fork() const;
   [[nodiscard]] std::optional<std::string> Checkpoint() const;
   bool RestoreCheckpoint(std::string_view data);
+  // Trusted paused replacement only. Refuse identities held by an unrelated live world.
+  bool RestorePlayerCheckpoint(std::string_view data);
   [[nodiscard]] WorldDef Settings() const;
   [[nodiscard]] std::size_t BodyCount() const;
   [[nodiscard]] std::size_t JointCount() const;
 
 private:
-  bool TransferCheckpoint(std::iostream &, World *) const;
+  bool Restore(std::string_view, bool reclaim);
+  bool TransferCheckpoint(std::iostream &, World *, bool reclaim = false) const;
   struct State;
   explicit World(std::unique_ptr<State>);
   std::unique_ptr<State> state_;

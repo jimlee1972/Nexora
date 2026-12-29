@@ -60,6 +60,9 @@ Acceptance is tracked in [the delivery plan](../../Roadmap/en/Advanced_Sprite_Pl
 `World::Checkpoint` stores bounded logical state including the fixed-step remainder,
 body and joint generations, pending loads, mass overrides, contacts and events.
 `RestoreCheckpoint` validates the owner identities and reconstructs a separate
-world before publishing it. Like a reload fork, this rebuilds Box2D internals.
+world before publishing it. Only the trusted replacement path
+`RestorePlayerCheckpoint` can reclaim different body and joint identities.
+Live owners and their reload forks retain exclusive reservations. A rejected
+import keeps the previous World intact. Like a reload fork, this rebuilds Box2D internals.
 Private warm-start impulses and sleep timers are unavailable, so continued
 simulation can differ from an uninterrupted run. Native acceptance is pending.

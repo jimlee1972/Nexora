@@ -513,6 +513,8 @@ continues to supply its original RGBA data. See the [Player companion policy](..
 camera, published spatial indices, clip and state machine playback, pending events,
 pool generations and free order, plus optional Physics2D state. The entire block
 is bounded to 4 MiB. Import into a disposable paused Player after restoring
-the corresponding World and scene mappings. The pool must have the same owner
-and capacity. The bridge stays in place so a borrowed gameplay API remains valid.
+the corresponding World and scene mappings. Pool capacity must match. The
+replacement can reclaim the saved pool identity even when startup allocated a
+different one. A live unrelated pool or its reload fork blocks that import.
+The bridge stays in place so a borrowed gameplay API remains valid.
 Discard the candidate on any failure. Native round-trip acceptance is pending.

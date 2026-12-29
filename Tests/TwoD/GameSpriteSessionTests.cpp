@@ -7,6 +7,9 @@
 #include "Nexora/Runtime/GameTilemapComponent.h"
 #include "Nexora/TwoD/AnimatorComponent.h"
 #include "Nexora/TwoD/GameSpriteSession.h"
+#if defined(NEXORA_HAS_PHYSICS_2D)
+#include "Nexora/TwoD/PhysicsSession.h"
+#endif
 #include <algorithm>
 #include <iostream>
 #include <stdexcept>
@@ -591,6 +594,51 @@ void SourceReimport() {
   Check(candidate && candidate->Assets().ResolveAtlas(atlas_id) == atlas,
         "unchanged Atlas did not reuse its immutable owner");
 }
+void ReplacementCheckpoint() {
+  const auto project = Project();
+  game::GameWorld game{runtime::WorldKind::Play};
+  runtime::GameSceneSession scenes(game, project);
+  auto create = [&] {
+    return std::make_unique<twod::GameSpriteSession>(
+        game.InternalWorld(), *twod::GameSpriteAssets::Load(project->SpriteAssets()), 4);
+  };
+  auto source = create();
+  std::uint64_t request{};
+  Check(scenes.RequestLoad(project->StartupScene(), runtime::GameSceneLoadMode::Replace, false,
+                           request) == runtime::GameSceneError::None &&
+            scenes.Process([&](const auto &view, std::string &error) {
+              return source->Prepare(view, &error);
+            }),
+        "replacement scene");
+  const auto entity = SpriteEntity(scenes.View().instances.front());
+  twod::Instance instance;
+  instance.sprite = *source->FindEntity(entity)->Find(entity);
+  const auto handles = source->Pool().Create(std::span(&instance, 1));
+  Check(bool(handles), "replacement instance");
+  const auto h = handles->front();
+#if defined(NEXORA_HAS_PHYSICS_2D)
+  Check(source->Physics()->SetInstanceBody(h, physics2d::BodyDef{}), "bind replacement body");
+  auto body = source->Physics()->InstanceBody(h);
+  Check(bool(body), "replacement handle");
+#endif
+  auto saved = source->Checkpoint();
+  auto branch = source->Pool().ForkForReload();
+  source.reset();
+  Check(saved && branch && !create()->RestoreCheckpoint(scenes.View(), *saved),
+        "accepted duplicate pool identity");
+  branch.reset();
+  auto replacement = create();
+  auto previous = replacement->Pool().Create(std::span(&instance, 1));
+  Check(previous && previous->front().owner != h.owner &&
+            replacement->RestoreCheckpoint(scenes.View(), *saved) && replacement->Pool().Find(h) &&
+            !replacement->Pool().Find(previous->front()),
+        "pool restore depended on allocation order");
+#if defined(NEXORA_HAS_PHYSICS_2D)
+  Check(replacement->Physics()->InstanceBody(h) == body &&
+            replacement->Physics()->Solver()->ReadBody(*body),
+        "lost pooled body after owner change");
+#endif
+}
 void AnimatorDependencyReimport() {
   const auto project = Project(false, true);
   game::GameWorld game{runtime::WorldKind::Play};
@@ -977,6 +1025,7 @@ int main() {
     MissingAssets();
     SourceReimport();
     ClipDependencyReimport();
+    ReplacementCheckpoint();
     AnimatorDependencyReimport();
     std::cout << "Main game mutable source/animation/pool, scene preparation and rollback passed\n";
     return 0;

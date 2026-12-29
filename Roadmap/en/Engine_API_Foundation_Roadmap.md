@@ -62,7 +62,9 @@ Eligible snapshots also restore a verified hot-reloaded V3 generation at startup
 dynamic Sprite sessions through verified fixed steps. Direct snapshots cover
 authored and runtime animation, Sprite pools, camera, Tilemaps, query indices,
 Physics2D bindings and logical solver state, GameWorld audio, query bodies
-and character motors. Box2D rebuilds its private caches.
+and character motors. A replacement Player can reclaim saved pool, body and
+joint IDs across allocation orders. Live owner conflicts reject the import.
+Box2D rebuilds its private caches.
 Native acceptance is pending.
 [Fixed-step replay](../../Tools/CLI/README.md#replaying-fixed-steps) supports
 multi-scene packages and trusted deterministic modules. It runs callbacks

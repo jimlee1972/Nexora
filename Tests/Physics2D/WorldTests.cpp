@@ -1,3 +1,4 @@
+#include "Nexora/Foundation/CheckpointOwners.h"
 #include "Nexora/Physics2D/Codec.h"
 #include "Nexora/Physics2D/World.h"
 #include <algorithm>
@@ -15,6 +16,49 @@ void Check(bool value, const char *text) {
 void Step(World &world, unsigned count) {
   for (unsigned i = 0; i < count; ++i)
     Check(world.Advance(world.Settings().step) == 1U, "fixed step");
+}
+void OwnerAllocation() {
+  nexora::detail::CheckpointOwners ids;
+  Check(!ids.Reclaim(0) && !ids.Reclaim(UINT64_MAX), "reserved identities");
+  auto future = ids.Reclaim(2);
+  Check(future && !ids.Reclaim(2), "duplicate live reservation");
+  auto branch = future;
+  future.reset();
+  Check(!ids.Reclaim(2), "reload lost its lease");
+  branch.reset();
+  Check(*ids.Allocate() == 1 && *ids.Allocate() == 3, "reused an imported identity");
+  Check(ids.Reclaim(UINT64_MAX - 1) && *ids.Allocate() == 4, "import exhausted owner sequence");
+}
+void ReplacementOwners() {
+  auto source = std::make_unique<World>();
+  auto a = source->CreateBody({});
+  BodyDef body;
+  body.position = {2, 0};
+  auto b = source->CreateBody(body);
+  Check(a && b, "replacement bodies");
+  JointDef def;
+  def.a = *a;
+  def.b = *b;
+  def.length = 2;
+  auto joint = source->CreateJoint(def);
+  auto saved = source->Checkpoint();
+  Check(joint && saved, "replacement checkpoint");
+  auto branch = source->Fork();
+  source.reset();
+  World candidate;
+  auto provisional = candidate.CreateBody({});
+  Check(provisional && !candidate.RestorePlayerCheckpoint(*saved) &&
+            candidate.ReadBody(*provisional),
+        "adopted an owner held by a reload fork");
+  branch.reset();
+  Check(!candidate.RestoreCheckpoint(*saved) && !candidate.RestorePlayerCheckpoint(*saved + "x") &&
+            candidate.ReadBody(*provisional),
+        "strict or malformed restore changed candidate");
+  Check(candidate.RestorePlayerCheckpoint(*saved) && candidate.ReadBody(*a) &&
+            candidate.ReadJoint(*joint) && !candidate.ReadBody(*provisional),
+        "could not resume saved logical handles");
+  World another;
+  Check(!another.RestorePlayerCheckpoint(*saved), "live player identity claimed twice");
 }
 void Checkpoint() {
   World world;
@@ -437,6 +481,8 @@ void ConstraintDynamics() {
 } // namespace
 int main() {
   try {
+    OwnerAllocation();
+    ReplacementOwners();
     Checkpoint();
     Contacts();
     SensorsAndQueries();
