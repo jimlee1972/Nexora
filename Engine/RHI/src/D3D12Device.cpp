@@ -540,8 +540,11 @@ public:
     }
 
     memory_adapter_ = selected;
-    if (pages_.Automatic())
+    if (pages_.Automatic()) {
+      const auto luid = device_->GetAdapterLuid();
+      pages_.Join(SharedGpuBudget(GpuAdapterKey::Luid(&luid)));
       RefreshGpuMemoryBudget();
+    }
     driver_reserve_ = pages_.ReserveDriver(options.gpu_driver_reserve_bytes);
     capabilities_ = QueryCapabilities(*device_.Get(), *selected.Get());
 #if NEXORA_ENABLE_D3D12_PREVIEW

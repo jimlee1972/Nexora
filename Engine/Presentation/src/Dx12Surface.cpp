@@ -168,8 +168,12 @@ public:
         }
       }
     }
-    if (!gpuMemory_.Configure(d.gpuMemory))
+    if (!device_ || !gpuMemory_.Configure(d.gpuMemory))
       return;
+    if (gpuMemory_.Automatic()) {
+      const auto luid = device_->GetAdapterLuid();
+      gpuMemory_.Join(nexora::rhi::SharedGpuBudget(nexora::rhi::GpuAdapterKey::Luid(&luid)));
+    }
     RefreshBudget();
     if (!gpuMemory_.Images(width_, height_, frames_))
       return;
@@ -226,6 +230,30 @@ public:
     if (acquired_)
       return SurfaceStatus::InvalidDescriptor;
     RefreshBudget();
+    if (!gpuMemory_.Recover([&] {
+          const auto value = ++fenceValue_;
+          if (FAILED(queue_->Signal(fence_.Get(), value)) ||
+              FAILED(fence_->SetEventOnCompletion(value, event_)) ||
+              WaitForSingleObject(event_, INFINITE) != WAIT_OBJECT_0 ||
+              fence_->GetCompletedValue() == UINT64_MAX)
+            return false;
+          ResetTwoDLinearFrames();
+          meshResidency_.Clear(diagnostics_.sceneGeometryResidency);
+          for (UINT i = 0; i < frames_; ++i) {
+            ResetSceneTargets(i);
+            retired_[i].clear();
+            spriteMasks_[i].clear();
+            uiUploads_[i].Reset();
+            uiUploadCapacity_[i] = 0;
+            for (auto &upload : sceneUploads_[i]) {
+              upload.allocation.Reset();
+              upload.geometry.Clear(diagnostics_.sceneGeometryUploadCache);
+              upload.capacity = 0;
+            }
+          }
+          return true;
+        }))
+      return SurfaceStatus::DeviceLost;
     if (auto s = ApplyResize(); s != SurfaceStatus::Ready)
       return s;
     if (!gpuMemory_.AdmitFrame())
@@ -2204,7 +2232,7 @@ private:
       return SurfaceStatus::ZeroExtent;
     }
     const auto previous = gpuMemory_.Usage().swapchainBytes;
-    if (!gpuMemory_.Images(w, h, frames_)) {
+    if (!gpuMemory_.Images(w, h, frames_, true)) {
       dirty_.store(true);
       return SurfaceStatus::BudgetExceeded;
     }
@@ -2228,10 +2256,20 @@ private:
       dirty_.store(true);
       return hr == DXGI_ERROR_DEVICE_REMOVED ? SurfaceStatus::DeviceLost : SurfaceStatus::OutOfDate;
     }
+    gpuMemory_.RestoreImages(gpuMemory_.Usage().swapchainBytes);
     width_ = w;
     height_ = h;
+    const auto refusals = gpuMemory_.Usage().refusals;
+    if (!RebuildBuffers()) {
+      if (gpuMemory_.Usage().refusals == refusals)
+        return SurfaceStatus::SurfaceLost;
+      for (auto &depth : depthBuffers_)
+        depth.Reset();
+      dirty_.store(true);
+      return SurfaceStatus::BudgetExceeded;
+    }
     ++diagnostics_.resizeGenerations;
-    return RebuildBuffers() ? SurfaceStatus::Ready : SurfaceStatus::SurfaceLost;
+    return SurfaceStatus::Ready;
   }
   std::thread::id renderThread_;
   HWND window_{};

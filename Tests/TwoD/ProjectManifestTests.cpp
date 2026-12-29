@@ -29,6 +29,8 @@ void Streaming() {
   Check(plan.ready && plan.bytes == 4 && plan.uploads.front().textureId == 2, "second upload");
   cache.Recorded(plan);
   Check(cache.ResidentBytes() == 8 && cache.Prepare(std::array{a}, 4, 8).bytes == 0, "cache hit");
+  Check(cache.PressureBatch() == std::vector<std::uint64_t>{2, 1} && cache.ResidentBytes() == 8,
+        "pressure must retire oldest first and preserve ownership until release");
   plan = cache.Prepare(std::array{c}, 4, 8);
   Check(!plan.ready && plan.bytes == 0 && plan.evict == std::vector<std::uint64_t>{2},
         "LRU eviction");

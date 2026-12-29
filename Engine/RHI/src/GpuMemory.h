@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Nexora/RHI/Device.h"
+#include "Nexora/RHI/GpuBudget.h"
 #include <algorithm>
 #include <array>
 #include <list>
@@ -27,9 +28,12 @@ class GpuPages final {
   struct Page final {
     Size id, bytes, kind;
     std::size_t heap;
+    std::unique_ptr<GpuBudgetDomain::Reservation> admission;
     std::shared_ptr<void> native;
     std::map<Size, Size> occupied;
   };
+  std::shared_ptr<GpuBudgetDomain> domain_;
+  Size last_refusals_{};
   mutable std::mutex mutex_;
   std::list<Page> pages_;
   Size page_size_{}, next_id_{};
@@ -115,6 +119,7 @@ public:
       page_size_ = options.gpu_buffer_page_bytes;
     retain_ = options.enable_gpu_memory_reuse;
   }
+  void Join(std::shared_ptr<GpuBudgetDomain> domain) { domain_ = std::move(domain); }
   bool Enabled() const noexcept { return page_size_ != 0; }
 
   // Only equal native memory classes may share a page. Dedicated charges (kind 0)
@@ -168,8 +173,19 @@ public:
           (std::min)(stats_.budget_bytes - stats_.reserved_bytes, local.limit - local.reserved);
       if (bytes > room)
         Refuse();
-      const Size capacity = kind && bytes < page_size_ && page_size_ <= room ? page_size_ : bytes;
-      pages_.push_back({++next_id_, capacity, kind, heap, create(capacity), {}});
+      Size capacity = kind && bytes < page_size_ && page_size_ <= room ? page_size_ : bytes;
+      std::unique_ptr<GpuBudgetDomain::Reservation> admission;
+      if (domain_) {
+        if (domain_->Snapshot().Available() < bytes)
+          TrimLocked(0);
+        if (domain_->Snapshot().Available() < capacity)
+          capacity = bytes;
+        admission = std::make_unique<GpuBudgetDomain::Reservation>();
+        if (!admission->Acquire(domain_, capacity, heap == primary_heap_))
+          Refuse();
+      }
+      pages_.push_back(
+          {++next_id_, capacity, kind, heap, std::move(admission), create(capacity), {}});
       best = &pages_.back();
     }
     try {
@@ -251,11 +267,21 @@ public:
     primary_heap_ = sample.heap_count ? sample.primary_heap : 0;
     stats_.unassigned_usage_bytes = sample.usage - (std::min)(sample.usage, credit);
     detected_limit_ = Headroom(sample.budget, sample.usage, credit);
+    if (domain_) {
+      const auto shared = domain_->Refresh(sample.budget, sample.usage);
+      stats_.unassigned_usage_bytes = shared.residual;
+      detected_limit_ = shared.limit;
+      if (shared.Pressure() || last_refusals_ != shared.refusals)
+        TrimLocked(0);
+      last_refusals_ = shared.refusals;
+    }
     for (std::size_t i = 0; i < heaps_.size(); ++i) {
       const auto &input = sample.heaps[i];
       auto &local = heaps_[i];
       local.limit =
           i < sample.heap_count ? Headroom(input.budget, input.usage, local.reserved) : UINT64_MAX;
+      if (domain_ && i == primary_heap_)
+        local.limit = detected_limit_;
       if (local.reserved > local.limit)
         TrimLocked(local.limit, i);
     }
@@ -279,6 +305,12 @@ public:
   GpuMemoryStatistics Usage() const {
     std::lock_guard lock{mutex_};
     auto out = stats_;
+    if (domain_) {
+      const auto shared = domain_->Snapshot();
+      out.adapter_budget_bytes = shared.limit;
+      out.adapter_reserved_bytes = shared.reserved;
+      out.adapter_refusals = shared.refusals;
+    }
     out.page_count = pages_.size();
     out.over_budget_bytes = out.reserved_bytes - (std::min)(out.reserved_bytes, out.budget_bytes);
     for (const auto &heap : heaps_)

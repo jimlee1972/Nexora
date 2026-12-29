@@ -92,6 +92,13 @@ SurfaceStatus RenderSurface::BeginFrame() {
   return state_->surface->Acquire();
 }
 
+SurfaceStatus RenderSurface::RestartBudgetFrame() {
+  const auto status = EndFrame();
+  if (status != SurfaceStatus::Ready)
+    return status;
+  return state_->surface->Acquire();
+}
+
 SurfaceStatus RenderSurface::CompositeScene() {
   return !state_ || state_->destroyed ? SurfaceStatus::SurfaceLost
                                       : state_->surface->CompositeScene();

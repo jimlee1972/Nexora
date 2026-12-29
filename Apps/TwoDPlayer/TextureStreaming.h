@@ -25,6 +25,20 @@ public:
     bool ready{true};
   };
   std::uint64_t ResidentBytes() const { return used; }
+  // Called between frames after a refused acquire. No draw packet is pinned.
+  std::vector<std::uint64_t> PressureBatch() const {
+    std::vector<std::pair<std::uint64_t, std::uint64_t>> order;
+    for (const auto &[id, entry] : resident)
+      order.emplace_back(entry.lastUse, id);
+    std::sort(order.begin(), order.end());
+    std::vector<std::uint64_t> ids;
+    for (const auto &item : order) {
+      ids.push_back(item.second);
+      if (ids.size() == 8)
+        break;
+    }
+    return ids;
+  }
   void Forget(std::span<const std::uint64_t> ids) {
     for (auto id : ids) {
       auto it = resident.find(id);

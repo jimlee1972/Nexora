@@ -1,5 +1,6 @@
 #pragma once
 
+#include "../Common/PlayerGpuBudget.h"
 #include "GameplayPlayer.h"
 #include "Nexora/Presentation/RenderSurface.h"
 #include "StaticView.h"
@@ -34,8 +35,11 @@ inline int RunNative(const runtime::LoadedStaticProject &project, NativeOptions 
     std::cerr << "ProjectPlayer gameplay initialization failed\n";
     return 1;
   }
-  const auto created = CreateRenderSurface(
-      {.title = "Nexora Project Player", .width = 960, .height = 640, .backend = options.backend});
+  const auto created = CreateRenderSurface({.title = "Nexora Project Player",
+                                            .width = 960,
+                                            .height = 640,
+                                            .backend = options.backend,
+                                            .gpuMemory = {.automatic = true}});
   if (!created) {
     std::cerr << "Native ProjectPlayer unavailable: " << created.reason << '\n';
     return 1;
@@ -45,6 +49,7 @@ inline int RunNative(const runtime::LoadedStaticProject &project, NativeOptions 
     ~UnloadBeforeSurface() { module.Unload(); }
   } unload_before_surface{module};
   auto &surface = *created.surface;
+  PlayerGpuBudget gpuBudget;
   std::uint64_t frames{};
   bool failed{};
   auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(30);
@@ -121,14 +126,17 @@ inline int RunNative(const runtime::LoadedStaticProject &project, NativeOptions 
     }
     const auto extent = surface.FrameInfo();
     const auto &draw_world = has_gameplay ? gameplay.world.InternalWorld() : project.WorldView();
-    const auto draw = view->DrawData(draw_world, static_cast<float>(extent.width) /
-                                                     static_cast<float>(extent.height));
+    auto draw = view->DrawData(draw_world, static_cast<float>(extent.width) /
+                                               static_cast<float>(extent.height));
     if (!draw) {
       std::cerr << "Native ProjectPlayer camera projection failed after resize\n";
       failed = true;
       break;
     }
-    const auto drawn = surface.DrawScene(*draw);
+    const auto drawn = gpuBudget.Record(surface, [&](bool reduced) {
+      draw->retainMeshGeometry = !reduced && surface.SupportsSceneGeometryResidency();
+      return surface.DrawScene(*draw);
+    });
     if (drawn != SurfaceStatus::Ready) {
       std::cerr << "Native ProjectPlayer draw failed: " << ToString(drawn) << '\n';
       failed = true;

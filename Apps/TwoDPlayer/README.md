@@ -1,5 +1,14 @@
 # Standalone 2D gameplay Player
 
+Native presentation enables the automatic [adapter budget](../../Engine/RHI/README.md#shared-adapter-admission).
+A refused acquire suspends presentation and releases up to eight least recently used
+streamed Atlases between frames. The streaming plan can reload them on demand. A refused
+draw completes the current image and retries the same packet once. The retry and the next
+119 successful packets use the basic Sprite pass without optional linear lighting and
+bloom. Upload warmup still hides partial generations. A second refusal is reported as a
+draw error. The report includes adapter budget and reservations plus surface recovery
+passes and bytes. Native pressure and visual recovery acceptance are pending.
+
 `NexoraTwoDPlayer` is an engine-owned host for an explicitly selected trusted V3 gameplay library.
 It builds with `NEXORA_ENABLE_2D=ON`, independently of the Zig compiler and the Editor. A game can
 implement its rules entirely in Zig using the existing public tables. No sample entities, test

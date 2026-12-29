@@ -1,4 +1,5 @@
 #include "TwoDPlayer.h"
+#include "../Common/PlayerGpuBudget.h"
 #include "FrameTrace.h"
 #include "GenerationHost.h"
 #include "Nexora/Core/Diagnostics.h"
@@ -704,6 +705,7 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
     }
     if (missingVoices && project)
       project->title += " [Voice pack incomplete - repair required]";
+    nexora::player::PlayerGpuBudget gpuBudget;
     Nexora::Presentation::RenderSurfaceResult surface;
     if (native) {
       Nexora::Presentation::RenderSurfaceDescriptor d;
@@ -714,6 +716,7 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
       d.borderless = project && project->borderless;
       d.fitToWorkArea = true;
       d.srgbUiOutput = true;
+      d.gpuMemory.automatic = true;
       d.enableGpuTiming = gpuTiming;
       d.backend = backend;
       surface = Nexora::Presentation::CreateRenderSurface(d);
@@ -959,7 +962,18 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
             }
         }
         updateDisplay();
-        if (status == Nexora::Presentation::SurfaceStatus::ZeroExtent ||
+        if (status == Nexora::Presentation::SurfaceStatus::BudgetExceeded) {
+          const auto cold = streaming.PressureBatch();
+          if (!cold.empty()) {
+            Check(surface.surface->ReleaseSpriteTextures(cold) ==
+                      Nexora::Presentation::SurfaceStatus::Ready,
+                  "GPU pressure Atlas retirement");
+            streaming.Forget(cold);
+            atlasEvictions += cold.size();
+          }
+        }
+        if (status == Nexora::Presentation::SurfaceStatus::BudgetExceeded ||
+            status == Nexora::Presentation::SurfaceStatus::ZeroExtent ||
             status == Nexora::Presentation::SurfaceStatus::Occluded ||
             status == Nexora::Presentation::SurfaceStatus::OutOfDate) {
           canPresent = false;
@@ -1221,30 +1235,30 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
       if (native) {
         const auto background =
             viewport.width != width || viewport.height != height ? 0xFF000000 : 0xFF29140A;
-        auto drawStatus = Nexora::Presentation::SurfaceStatus::Unsupported;
         nexora::player::TextureStreaming::Plan streamPlan;
         if (project && project->uploadBytes)
           streamPlan =
               streaming.Prepare(extracted->Uploads(), project->uploadBytes, project->cacheBytes);
-        if (!streamPlan.ready) {
-          // Keep the overlay interactive while native copy commands fill the immutable cache.
-          // Do not expose partially uploaded masks, animation frames or lighting passes.
-          Nexora::Presentation::UiDrawData warmup{};
-          warmup.textureUploads = streamPlan.uploads;
-          drawStatus = surface.surface->DrawSprites(warmup, overlay.DrawData(), false, background);
-          visible = 0;
-        } else if (effectsState->enabled) {
-          const auto lighting = twod::PrepareLighting(*effectsState, camera, uint32_t(viewport.x),
-                                                      uint32_t(viewport.y));
-          Check(bool(lighting), "frozen lighting preparation");
-          drawStatus =
-              extracted->DrawLinear(*surface.surface, lighting->uniforms, overlay.DrawData(),
-                                    {uint32_t(viewport.x), uint32_t(viewport.y),
-                                     uint32_t(viewport.width), uint32_t(viewport.height)},
-                                    background, lighting->edges, effectsState->revision);
-        } else {
-          drawStatus = extracted->Draw(*surface.surface, overlay.DrawData(), background);
-        }
+        const auto drawStatus = gpuBudget.Record(*surface.surface, [&](bool reduced) {
+          if (!streamPlan.ready) {
+            // Keep the overlay interactive while native copy commands fill the immutable cache.
+            // Do not expose partially uploaded masks, animation frames or lighting passes.
+            Nexora::Presentation::UiDrawData warmup{};
+            warmup.textureUploads = streamPlan.uploads;
+            visible = 0;
+            return surface.surface->DrawSprites(warmup, overlay.DrawData(), false, background);
+          } else if (effectsState->enabled && !reduced) {
+            const auto lighting = twod::PrepareLighting(*effectsState, camera, uint32_t(viewport.x),
+                                                        uint32_t(viewport.y));
+            Check(bool(lighting), "frozen lighting preparation");
+            return extracted->DrawLinear(*surface.surface, lighting->uniforms, overlay.DrawData(),
+                                         {uint32_t(viewport.x), uint32_t(viewport.y),
+                                          uint32_t(viewport.width), uint32_t(viewport.height)},
+                                         background, lighting->edges, effectsState->revision);
+          } else {
+            return extracted->Draw(*surface.surface, overlay.DrawData(), background);
+          }
+        });
         Check(drawStatus == Nexora::Presentation::SurfaceStatus::Ready, "native Sprite draw");
         const auto beforePresent = std::chrono::steady_clock::now();
         auto presented = Nexora::Presentation::SurfaceStatus::Ready;
@@ -1400,6 +1414,10 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
         ",\"stream_upload_bytes\":" + std::to_string(atlasUploadBytes) +
         ",\"stream_peak_bytes\":" + std::to_string(peakAtlasBytes) +
         ",\"stream_warmup_frames\":" + std::to_string(streamFrames) +
+        ",\"gpu_budget_bytes\":" + std::to_string(gpu.gpuMemory.adapterBudgetBytes) +
+        ",\"gpu_reserved_bytes\":" + std::to_string(gpu.gpuMemory.adapterReservedBytes) +
+        ",\"gpu_recovery_passes\":" + std::to_string(gpu.gpuMemory.recoveryPasses) +
+        ",\"gpu_recovered_bytes\":" + std::to_string(gpu.gpuMemory.recoveredBytes) +
         ",\"stream_evictions\":" + std::to_string(atlasEvictions) +
         ",\"native_ui_draws\":" + std::to_string(gpu.nativeUiDrawCalls) +
         ",\"effects_completed_frame\":" + std::to_string(gpu.twoDEffects.completedFrame) +

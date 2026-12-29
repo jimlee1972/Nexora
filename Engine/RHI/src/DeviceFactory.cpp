@@ -1,9 +1,22 @@
 #include "Nexora/Core/Diagnostics.h"
 #include "Nexora/RHI/Device.h"
 
+#include "Nexora/RHI/GpuBudget.h"
+#include <map>
 #include <stdexcept>
 
 namespace nexora::rhi {
+std::shared_ptr<GpuBudgetDomain> SharedGpuBudget(GpuAdapterKey key) {
+  static std::mutex mutex;
+  static std::map<decltype(key.bytes), std::weak_ptr<GpuBudgetDomain>> registry;
+  std::lock_guard lock(mutex);
+  auto &slot = registry[key.bytes];
+  if (auto current = slot.lock())
+    return current;
+  auto domain = std::make_shared<GpuBudgetDomain>();
+  slot = domain;
+  return domain;
+}
 #if defined(_WIN32) && defined(NEXORA_ENABLE_NATIVE_BACKENDS)
 std::unique_ptr<Device> CreateDirect3D12Device(const DeviceCreationOptions &);
 #else

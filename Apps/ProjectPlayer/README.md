@@ -6,6 +6,16 @@ gameplay_loaded=false. It needs no authored `.scene` or source tree. This is CPU
 native execution is a separate mode below; built games use executable-relative Game.launch metadata.
 See [the catalog contract](../../Engine/Runtime/GameProjectPackage.md).
 
+## GPU budget recovery
+
+Both native project and packaged game modes enable the automatic
+[adapter budget](../../Engine/RHI/README.md#shared-adapter-admission). Acquisition can
+suspend during pressure. A refused direct draw gets one retry after completing the image
+and reclaiming idle allocations. The retry and the next 119 successful render packets
+skip retained mesh geometry. Scene and Sprite data are recorded together. Input,
+gameplay and scene publication run once. A second refusal follows the existing draw error
+path. Device loss never triggers a budget retry. Native pressure acceptance is pending.
+
 ## Native packaged games
 
 With native Player support enabled, `--run-game-package PATH` uses the verified catalog's explicit

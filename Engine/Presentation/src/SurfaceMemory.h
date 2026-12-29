@@ -1,5 +1,6 @@
 #pragma once
 #include "Nexora/Presentation/Surface.h"
+#include "Nexora/RHI/GpuBudget.h"
 #include <algorithm>
 #include <atomic>
 #include <memory>
@@ -11,6 +12,11 @@ class SurfaceMemory final {
   struct Counter {
     std::atomic<Size> total{}, local{};
   };
+  using Domain = nexora::rhi::GpuBudgetDomain;
+  std::shared_ptr<Domain> domain_;
+  Domain::Reservation fixed_;
+  Size observedRefusals_{}, observedShared_{};
+  bool pressure_{};
   SurfaceMemoryOptions options_;
   SurfaceMemoryUsage stats_;
   std::shared_ptr<Counter> resources_;
@@ -28,6 +34,7 @@ class SurfaceMemory final {
 
 public:
   struct Charge final {
+    Domain::Reservation admission;
     std::shared_ptr<Counter> counter;
     Size bytes{};
     bool local{};
@@ -57,8 +64,19 @@ public:
     stats_.pipelineReserveBytes = options.pipelineReserveBytes;
     return true;
   }
+  void Join(std::shared_ptr<Domain> domain) {
+    domain_ = std::move(domain);
+    fixed_.Acquire(domain_, 0, true);
+    observedShared_ = domain_->Snapshot().refusals;
+  }
   SurfaceMemoryUsage Usage() const noexcept {
     auto out = stats_;
+    if (domain_) {
+      const auto shared = domain_->Snapshot();
+      out.adapterBudgetBytes = shared.limit;
+      out.adapterReservedBytes = shared.reserved;
+      out.adapterRefusals = shared.refusals;
+    }
     out.resourceBytes = resources_ ? resources_->total.load() : 0;
     out.reservedBytes =
         out.driverReserveBytes + out.pipelineReserveBytes + out.swapchainBytes + out.resourceBytes;
@@ -72,6 +90,12 @@ public:
     stats_.reportedBudgetBytes = budget;
     stats_.reportedUsageBytes = available ? usage : 0;
     stats_.usageAvailable = available;
+    if (domain_) {
+      const auto shared = domain_->Refresh(budget, stats_.reportedUsageBytes);
+      stats_.unassignedUsageBytes = shared.residual;
+      stats_.budgetBytes = (std::min)(Cap(), shared.limit);
+      return;
+    }
     const auto credit = stats_.driverReserveBytes + stats_.pipelineReserveBytes +
                         stats_.swapchainBytes + resources_->local.load();
     const auto residual = available ? usage - (std::min)(usage, credit) : 0;
@@ -79,7 +103,7 @@ public:
     const auto safe = budget - budget / 5;
     stats_.budgetBytes = (std::min)(Cap(), safe - (std::min)(safe, residual));
   }
-  bool Images(Size width, Size height, Size count) {
+  bool Images(Size width, Size height, Size count, bool stage = false) {
     if (!Enabled())
       return true;
     if (!width || !height || !count || UINT64_MAX / 4 / width / height < count)
@@ -87,17 +111,49 @@ public:
     const auto bytes = 4 * width * height * count;
     if (!Fits(Usage().reservedBytes - stats_.swapchainBytes, bytes))
       return false;
+    const auto target = stage ? (std::max)(bytes, stats_.swapchainBytes) : bytes;
+    if (!fixed_.Resize(stats_.driverReserveBytes + stats_.pipelineReserveBytes + target))
+      return Refuse();
     stats_.swapchainBytes = bytes;
     return true;
   }
   void Close() {
-    ReleaseImages();
+    fixed_.Reset();
+    stats_.swapchainBytes = 0;
     stats_.driverReserveBytes = 0;
     stats_.pipelineReserveBytes = 0;
   }
-  void RestoreImages(Size previous) { stats_.swapchainBytes = previous; }
-  void ReleaseImages() { stats_.swapchainBytes = 0; }
-  bool AdmitFrame() { return !Enabled() || Fits(Usage().reservedBytes, 0); }
+  void RestoreImages(Size previous) {
+    fixed_.Resize(stats_.driverReserveBytes + stats_.pipelineReserveBytes + previous);
+    stats_.swapchainBytes = previous;
+  }
+  void ReleaseImages() { RestoreImages(0); }
+  bool AdmitFrame() {
+    if (!Enabled())
+      return true;
+    const auto current = Usage();
+    return current.adapterReservedBytes <= current.adapterBudgetBytes && !current.overBudgetBytes;
+  }
+  // Reclaim only between frames, once per pressure episode or new refused request.
+  template <class Trim> bool Recover(Trim trim) {
+    if (!Automatic())
+      return true;
+    const auto before = Usage();
+    const bool over = !AdmitFrame();
+    const bool needed = (over && !pressure_) || before.refusals != observedRefusals_ ||
+                        before.adapterRefusals != observedShared_;
+    pressure_ = over;
+    if (!needed)
+      return true;
+    observedRefusals_ = before.refusals;
+    observedShared_ = before.adapterRefusals;
+    if (!trim())
+      return false;
+    ++stats_.recoveryPasses;
+    const auto after = Usage().reservedBytes;
+    stats_.recoveredBytes += before.reservedBytes - (std::min)(before.reservedBytes, after);
+    return true;
+  }
   bool Reserve(Size bytes, Lease &lease, bool local = true) {
     if (!Enabled())
       return true;
@@ -106,6 +162,8 @@ public:
     if (!Fits(Usage().reservedBytes, bytes))
       return false;
     auto next = std::make_shared<Charge>();
+    if (!next->admission.Acquire(domain_, bytes, local))
+      return Refuse();
     next->counter = resources_;
     next->bytes = bytes;
     next->local = local;

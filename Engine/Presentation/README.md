@@ -3,14 +3,28 @@
 ## Surface GPU memory budgets
 
 Set `SurfaceDescriptor::gpuMemory` or `RenderSurfaceDescriptor::gpuMemory` before creation.
-The default keeps existing unbounded admission. Each surface owns an independent budget.
+The default keeps existing unbounded admission. Each surface can impose a local limit.
 A positive `budgetBytes` sets a ceiling. With `automatic`, creation and each acquire sample
 the Vulkan device-local heap, DXGI local segment or Metal recommended working set.
 Fallback uses heap or adapter capacity, or a quarter of physical memory on Metal.
 Automatic admission keeps 20% headroom and deducts reported usage beyond local charges.
-The smaller of the automatic allowance and a positive ceiling applies. Allocate separate
-ceilings for multiple surfaces or an [RHI device](../RHI/README.md#gpu-memory-budgets-and-compaction)
-sharing an adapter. Concurrent clients can spend the same sampled headroom.
+The smaller of the automatic allowance and a positive ceiling applies. Automatic surfaces
+and [RHI devices](../RHI/README.md#shared-adapter-admission) share reservations per adapter.
+`adapterBudgetBytes`, `adapterReservedBytes` and `adapterRefusals` cover all participants.
+Manual-only surfaces retain independent limits.
+
+After an admission refusal or a newly observed overage, the next automatic acquire drains
+GPU work before dropping transient targets, reusable uploads and retained mesh geometry.
+This recovery pass can stall the render thread. Named texture caches remain owner-managed.
+`recoveryPasses` and `recoveredBytes` report local passes and returned reservations.
+If pressure persists, acquire can still suspend. Resizing or releasing cold assets can
+make room. Device loss is terminal.
+
+For direct Player draws, `RestartBudgetFrame()` completes the current image and acquires
+again without pumping window events. The first image can show a partial draw or a clear.
+Only replay a complete draw packet with valid borrowed data. Never replay simulation or
+publication side effects. Offscreen work requiring an explicit composite must finish it
+before presentation.
 
 Read `Diagnostics().gpuMemory` on the render thread. The byte counts include the following.
 

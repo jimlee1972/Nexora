@@ -107,6 +107,8 @@ public:
         return;
       if (!gpuMemory_.Configure(descriptor.gpuMemory))
         return;
+      if (gpuMemory_.Automatic())
+        gpuMemory_.Join(nexora::rhi::SharedGpuBudget({}));
       RefreshBudget();
       if (!gpuMemory_.Images(width_, height_, frames_))
         return;
@@ -152,6 +154,28 @@ public:
       if (drawable_ || commands_)
         return SurfaceStatus::InvalidDescriptor;
       RefreshBudget();
+      if (!gpuMemory_.Recover([&] {
+            if (!DrainFrames())
+              return false;
+            ResetTwoDLinearFrames();
+            meshResidency_.Clear(diagnostics_.sceneGeometryResidency);
+            for (std::size_t i = 0; i < kFrames; ++i) {
+              uiUploads_[i] = nil;
+              uiCapacity_[i] = 0;
+              retiredTextures_[i].clear();
+              for (auto &upload : sceneUploads_[i]) {
+                upload.allocation = nil;
+                upload.geometry.Clear(diagnostics_.sceneGeometryUploadCache);
+                upload.capacity = 0;
+              }
+              sceneDepths_[i] = nil;
+              shadowColors_[i] = shadowDepths_[i] = nil;
+              sceneColors_[i] = secondarySceneColors_[i] = nil;
+              refractionColors_[i] = reflectionColors_[i] = nil;
+            }
+            return true;
+          }))
+        return SurfaceStatus::DeviceLost;
       {
         std::lock_guard lock(extentMutex_);
         if (dirty_) {

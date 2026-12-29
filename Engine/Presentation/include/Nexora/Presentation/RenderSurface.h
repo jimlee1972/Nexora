@@ -55,6 +55,8 @@ public:
   RenderSurface &operator=(const RenderSurface &) = delete;
 
   [[nodiscard]] SurfaceStatus BeginFrame();
+  // Direct Player draws only. Complete the acquired image and retry with the same input batch.
+  [[nodiscard]] SurfaceStatus RestartBudgetFrame();
   [[nodiscard]] SurfaceStatus CompositeRgba8(std::span<const std::byte> pixels, std::uint32_t width,
                                              std::uint32_t height);
   [[nodiscard]] SurfaceStatus RenderUi(const UiDrawData &draw_data);

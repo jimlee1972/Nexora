@@ -34,6 +34,7 @@ enum class GpuBudgetSource {
 struct GpuMemoryStatistics final {
   GpuBudgetSource budget_source{};
   // The residual is a sample, not another allocation. It may include other clients.
+  std::uint64_t adapter_budget_bytes{}, adapter_reserved_bytes{}, adapter_refusals{};
   std::uint64_t unassigned_usage_bytes{}, driver_reserve_bytes{}, pipeline_reserve_bytes{};
   TextureHandle pending_texture{};
   BufferHandle pending_buffer{};

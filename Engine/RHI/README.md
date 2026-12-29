@@ -1578,8 +1578,28 @@ Calibrate both estimates on target hardware. Automatic sampling reports
 It can include driver caches, other devices and presentation. This residual already reduces
 the automatic limit. Capacity-only samples cannot identify extra usage. A manual ceiling
 alone covers explicit charges and estimates. Sampling can lag asynchronous driver work.
-Independent [presentation budgets](../Presentation/README.md#surface-gpu-memory-budgets)
-apply to each surface and require their own opt-in.
+
+### Shared adapter admission
+
+Automatic RHI devices and [automatic surfaces](../Presentation/README.md#surface-gpu-memory-budgets)
+use one in-process budget per adapter in the RHI library. DXGI and Vulkan share a Windows
+LUID where available. Vulkan otherwise uses the device UUID, with one conservative group
+for unidentified devices. Metal uses the system default device. Manual-only and unmanaged
+clients remain outside shared admission. A positive local cap still limits its owner.
+
+The latest native sample sets the shared ceiling after headroom and residual usage.
+Only reservations on the sampled heap offset reported usage. Every new page, dedicated
+charge and surface allocation reserves capacity under the same mutex before native creation.
+A failed allocation returns its reservation. Suballocations and aliases share their page
+charge. No backend callbacks run under this mutex. Each coordinator trims its own idle
+pages on refresh after pressure or a peer refusal. Continue polling `PumpGpuMemory()`
+for managed RHI devices. A surface performs its own maintenance at acquire.
+
+Compare `adapter_reserved_bytes` with `adapter_budget_bytes`. `adapter_refusals` counts
+shared admission failures. Other processes and opaque allocations appear only to the
+extent the native sample exposes them. Sampling is asynchronous and cannot guarantee
+physical residency. Static checks cover the shared accounting model and Player paths.
+Native multi-window and mixed-backend pressure acceptance remains pending.
 
 At a coordinator maintenance point, use the following operations.
 

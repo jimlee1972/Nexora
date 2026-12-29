@@ -1569,6 +1569,16 @@ BufferHandle VulkanDevice::CreateBuffer(const BufferDescriptor &descriptor) {
 }
 
 void VulkanDevice::InitializeBudgetQuery() {
+  VkPhysicalDeviceIDProperties id{};
+  id.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ID_PROPERTIES;
+  VkPhysicalDeviceProperties2 properties{};
+  properties.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2;
+  properties.pNext = &id;
+  if (auto query = loader_.Instance<PFN_vkGetPhysicalDeviceProperties2>(
+          instance_, "vkGetPhysicalDeviceProperties2"))
+    query(physical_device_, &properties);
+  pages_.Join(
+      SharedGpuBudget(GpuAdapterKey::Vulkan(id.deviceUUID, id.deviceLUID, id.deviceLUIDValid)));
   static_assert(VK_MAX_MEMORY_HEAPS <= detail::BudgetSample::MaxHeaps);
   VkPhysicalDeviceMemoryProperties props{};
   functions_.GetPhysicalDeviceMemoryProperties(physical_device_, &props);

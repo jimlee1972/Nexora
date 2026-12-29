@@ -386,8 +386,10 @@ MetalDevice::MetalDevice(const DeviceCreationOptions &options) {
     }
     if (options.metal_linear_texture_pages && !linear_pages_)
       throw std::runtime_error("Metal linear texture pages unavailable");
-    if (pages_.Automatic())
+    if (pages_.Automatic()) {
+      pages_.Join(SharedGpuBudget({}));
       RefreshGpuMemoryBudget();
+    }
     driver_reserve_ = pages_.ReserveDriver(options.gpu_driver_reserve_bytes);
     if (pages_.Enabled()) {
       relocation_queue_ = [device_ newCommandQueue];

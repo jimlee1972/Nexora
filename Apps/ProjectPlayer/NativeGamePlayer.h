@@ -66,8 +66,11 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
     std::cerr << "Configured game startup scene could not be queued\n";
     return 1;
   }
-  const auto created = CreateRenderSurface(
-      {.title = "Nexora Game", .width = 960, .height = 640, .backend = options.backend});
+  const auto created = CreateRenderSurface({.title = "Nexora Game",
+                                            .width = 960,
+                                            .height = 640,
+                                            .backend = options.backend,
+                                            .gpuMemory = {.automatic = true}});
   if (!created) {
     std::cerr << "Native game unavailable: " << created.reason << '\n';
     return 1;
@@ -81,6 +84,7 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
     }
   } shutdown{session, module};
   auto &surface = *created.surface;
+  PlayerGpuBudget gpuBudget;
   std::shared_ptr<StaticView> published;
   bool started{}, failed{}, module_loaded{};
   std::uint64_t frames{}, transitions{}, rejected{};
@@ -162,6 +166,32 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
 #endif
     const auto extent = surface.FrameInfo();
     const auto aspect = static_cast<float>(extent.width) / static_cast<float>(extent.height);
+#if !defined(NEXORA_PROJECT_PLAYER_2D)
+    constexpr auto sprites = nullptr;
+#endif
+    const auto record = [&](auto &data, bool hasScene, [[maybe_unused]] const auto &spritePacket) {
+      return gpuBudget.Record(surface, [&](bool reduced) {
+        data.retainMeshGeometry = !reduced && surface.SupportsSceneGeometryResidency();
+        if (hasScene) {
+          const auto result = surface.DrawScene(data);
+          if (result != SurfaceStatus::Ready)
+            return result;
+        }
+#if defined(NEXORA_PROJECT_PLAYER_2D)
+        if (!spritePacket->vertices.empty()) {
+          const auto uploads = spritePacket->Uploads();
+          const auto result = surface.RenderUi({spritePacket->vertices,
+                                                std::as_bytes(std::span(spritePacket->indices)),
+                                                spritePacket->batches, uploads, true});
+          if (result != SurfaceStatus::Ready)
+            return result;
+          ++sprite_draws;
+        }
+        sprite_visible = spritePacket->statistics.visible;
+#endif
+        return SurfaceStatus::Ready;
+      });
+    };
     bool drawn{};
     auto candidate_status = SurfaceStatus::Ready;
     const auto processed =
@@ -198,30 +228,12 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
             error = "Candidate camera projection failed.";
             return {};
           }
-          data->retainMeshGeometry = surface.SupportsSceneGeometryResidency();
-          const auto result =
-              staged->instances.empty() ? SurfaceStatus::Ready : surface.DrawScene(*data);
-          if (result != SurfaceStatus::Ready) {
+          candidate_status = record(*data, !staged->instances.empty(), sprites);
+          if (candidate_status != SurfaceStatus::Ready) {
             error = "Candidate native draw preparation failed: ";
-            error.append(ToString(result));
-            candidate_status = result;
+            error.append(ToString(candidate_status));
             return {};
           }
-#if defined(NEXORA_PROJECT_PLAYER_2D)
-          if (!sprites->vertices.empty()) {
-            const auto uploads = sprites->Uploads();
-            const auto status =
-                surface.RenderUi({sprites->vertices, std::as_bytes(std::span(sprites->indices)),
-                                  sprites->batches, uploads, true});
-            if (status != SurfaceStatus::Ready) {
-              error = "Candidate native Sprite draw failed.";
-              candidate_status = status;
-              return {};
-            }
-            ++sprite_draws;
-          }
-          sprite_visible = sprites->statistics.visible;
-#endif
           drawn = true;
           return prepared;
         });
@@ -263,27 +275,11 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
       }
 #endif
       auto data = refreshed->DrawData(gameplay.world.InternalWorld(), aspect);
-      if (data)
-        data->retainMeshGeometry = surface.SupportsSceneGeometryResidency();
-      if (!data ||
-          (!refreshed->instances.empty() && surface.DrawScene(*data) != SurfaceStatus::Ready)) {
+      if (!data || record(*data, !refreshed->instances.empty(), sprites) != SurfaceStatus::Ready) {
         std::cerr << "Live game draw failed\n";
         failed = true;
         break;
       }
-#if defined(NEXORA_PROJECT_PLAYER_2D)
-      if (!sprites->vertices.empty()) {
-        const auto uploads = sprites->Uploads();
-        if (surface.RenderUi({sprites->vertices, std::as_bytes(std::span(sprites->indices)),
-                              sprites->batches, uploads, true}) != SurfaceStatus::Ready) {
-          std::cerr << "Live game Sprite draw failed\n";
-          failed = true;
-          break;
-        }
-        ++sprite_draws;
-      }
-      sprite_visible = sprites->statistics.visible;
-#endif
     }
     const auto presented = surface.EndFrame();
     if (presented == SurfaceStatus::Ready) {

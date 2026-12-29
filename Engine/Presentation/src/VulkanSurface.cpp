@@ -249,6 +249,17 @@ public:
     queueCreate.pQueuePriorities = &priority;
     if (!gpuMemory_.Configure(descriptor.gpuMemory))
       return;
+    if (gpuMemory_.Automatic()) {
+      VkPhysicalDeviceIDProperties id{};
+      id.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ID_PROPERTIES;
+      VkPhysicalDeviceProperties2 properties{};
+      properties.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2;
+      properties.pNext = &id;
+      if (deviceProperties.apiVersion >= VK_API_VERSION_1_1)
+        vkGetPhysicalDeviceProperties2(physical_, &properties);
+      gpuMemory_.Join(nexora::rhi::SharedGpuBudget(
+          nexora::rhi::GpuAdapterKey::Vulkan(id.deviceUUID, id.deviceLUID, id.deviceLUIDValid)));
+    }
     if (gpuMemory_.Automatic() && deviceProperties.apiVersion >= VK_API_VERSION_1_1) {
       std::uint32_t count{};
       if (vkEnumerateDeviceExtensionProperties(physical_, nullptr, &count, nullptr) == VK_SUCCESS) {
@@ -300,6 +311,19 @@ public:
     if (acquired_)
       return SurfaceStatus::InvalidDescriptor;
     RefreshBudget();
+    if (!gpuMemory_.Recover([&] {
+          if (vkDeviceWaitIdle(device_) != VK_SUCCESS)
+            return false;
+          meshResidency_.Clear(diagnostics_.sceneGeometryResidency);
+          for (auto &slot : twoDLinearFrames_)
+            DestroyTwoDLinearFrame(slot);
+          for (auto &slot : frames_) {
+            DestroyUpload(slot);
+            DestroySceneFrame(slot);
+          }
+          return true;
+        }))
+      return SurfaceStatus::DeviceLost;
     if (dirty_.exchange(false)) {
       width_ = pendingWidth_.load();
       height_ = pendingHeight_.load();
@@ -3106,8 +3130,12 @@ private:
                                        selected.format == VK_FORMAT_A8B8G8R8_SRGB_PACK32;
     std::uint32_t imageCount = 0;
     vkGetSwapchainImagesKHR(device_, swapchain_, &imageCount, nullptr);
-    if (!gpuMemory_.Images(width_, height_, imageCount))
+    if (!gpuMemory_.Images(width_, height_, imageCount)) {
+      vkDestroySwapchainKHR(device_, swapchain_, nullptr);
+      swapchain_ = VK_NULL_HANDLE;
+      gpuMemory_.ReleaseImages();
       return false;
+    }
     images_.resize(imageCount);
     vkGetSwapchainImagesKHR(device_, swapchain_, &imageCount, images_.data());
     presentReady_.resize(imageCount);
