@@ -443,8 +443,14 @@ loads module state, reapplies up to 128 setup calls and restores simulation
 progress. It does not execute earlier ticks. An incompatible setup, including
 a reference to an entity that has since been unloaded, aborts restoration.
 
-The 20 MiB envelope includes up to 8 MiB of World and module data before hex
-encoding, with a 1 MiB V3 migration limit and 2 MiB of simulation data.
+The Player allows up to 64 MiB for the World and module section and 64 MiB
+for the optional Sprite section. V3 migration bytes still have a 1 MiB limit.
+Simulation data has a separate 2 MiB limit. The launcher chooses the file
+format automatically. Combined native payloads up to 8 MiB use the existing
+20 MiB JSON envelope. Larger payloads use `NexoraSession3`, with a bounded
+4 MiB JSON header followed by the native bytes in the same file. The checksum
+covers both parts. Private Player pipe transfers process 64 KiB at a time.
+Only metadata and the revision reach the command or MCP client.
 The restored module must reproduce the saved bytes on immediate recapture.
 Current snapshots preserve mixer bus gains. Older snapshots use setup gains.
 Modules must support state migration after startup, serialize stable identifiers
@@ -455,21 +461,22 @@ capture unloading scenes, external services, cached pointers or device resources
 
 Check the `format` returned by `player_session_inspect` or `player_session_save`.
 `NexoraSession1` loads the snapshot described above. After a successful V3
-reload, otherwise eligible snapshots use `NexoraSession2`. Supply the original
+reload, small snapshots use `NexoraSession2`. Large snapshots use
+`NexoraSession3` with the same replacement digest and migration checks when
+a reload occurred. For any reloaded snapshot, supply the original
 module and the exact `--reload-module` binary on restart. The launcher verifies
 the replacement digest, repeats the migration once at startup, then restores
 the World and saved replacement bytes without executing previous ticks.
 The replacement must support activation at startup and restore stable host
 identifiers from its saved state. A failed migration discards the candidate.
 
-Both direct formats preserve native GameWorld audio, query bodies and character
+All direct formats preserve native GameWorld audio, query bodies and character
 controller bindings. The Player can rebuild authored Sprite scenes from
 the package and restore Animator2D playback. When gameplay borrows the 2D API
 or the scene needs Physics2D, direct saves also support runtime Sprite edits,
 Tilemaps, camera, cached queries, pooled instances, clip clocks, animation graphs,
 events and Physics2D bindings. Restore checks extracted geometry before resuming.
-The 4 MiB Sprite block counts toward the World budget. Use the same launch
-configuration. New Sprite blocks reuse the session World and omit unused
+Use the same launch configuration. New Sprite blocks reuse the session World and omit unused
 pool slots. The replacement process reads older blocks too. It restores the
 saved pool capacity and the owner IDs for instances, bodies and joints even
 when startup assigned different values. It rejects conflicts with other live owners. Box2D rebuilds its private

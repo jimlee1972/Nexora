@@ -1,5 +1,6 @@
 #include "Nexora/TwoD/GameSpriteSession.h"
 #include "MaskPlan.h"
+#include "Nexora/Foundation/CheckpointLimits.h"
 #include "Nexora/Runtime/GameAnimatorComponent.h"
 #include "Nexora/Runtime/GameMaskComponents.h"
 #include "Nexora/Runtime/GamePhysics2DComponent.h"
@@ -113,7 +114,7 @@ std::optional<Bytes> GameSpriteSession::Checkpoint() const try {
     if (entry.tiles && tiles.empty())
       return {};
     w.Data(tiles);
-    if (w.bytes.size() > (4u << 20))
+    if (w.bytes.size() > foundation::kCheckpointSectionBytes)
       return {};
   }
   auto pool = pool_.Checkpoint();
@@ -130,7 +131,7 @@ std::optional<Bytes> GameSpriteSession::Checkpoint() const try {
 #else
   w.Data({});
 #endif
-  if (w.bytes.size() > (4u << 20))
+  if (w.bytes.size() > foundation::kCheckpointSectionBytes)
     return {};
   return std::move(w.bytes);
 } catch (...) {
@@ -139,7 +140,8 @@ std::optional<Bytes> GameSpriteSession::Checkpoint() const try {
 
 bool GameSpriteSession::RestoreCheckpoint(const runtime::GameSceneView &view,
                                           std::span<const std::byte> bytes) try {
-  if (!Available() || !bridge_->CanStage() || &view.world != world_ || bytes.size() > (4u << 20))
+  if (!Available() || !bridge_->CanStage() || &view.world != world_ ||
+      bytes.size() > foundation::kCheckpointSectionBytes)
     return false;
   detail::Reader r(bytes);
   const auto format = r.U32();

@@ -57,7 +57,7 @@ Acceptance is tracked in [the delivery plan](../../Roadmap/en/Advanced_Sprite_Pl
 
 ## Player checkpoints
 
-`World::Checkpoint` stores bounded logical state including the fixed-step remainder,
+`World::Checkpoint` stores up to 64 MiB of logical state including the fixed-step remainder,
 body and joint generations, pending loads, mass overrides, contacts and events.
 `RestoreCheckpoint` validates the owner identities and reconstructs a separate
 world before publishing it. Only the trusted replacement path

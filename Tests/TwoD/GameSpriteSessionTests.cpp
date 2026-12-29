@@ -712,6 +712,25 @@ void ReplacementCheckpoint() {
             replacement->Physics()->Solver()->ReadBody(*body),
         "lost pooled body after owner change");
 #endif
+  // A dense live pool exceeds the former 4 MiB limit even with implicit blank slots.
+  replacement.reset();
+  constexpr unsigned largeCount = 24000;
+  twod::detail::Writer blank;
+  blank.U64(owner);
+  blank.U32(largeCount);
+  blank.U32(0);
+  blank.U32(0);
+  auto large = create(1);
+  Check(large->RestoreCheckpoint(scenes.View(), checkpoint(0x3353504e, blank.bytes)),
+        "large blank pool restore");
+  const auto batch = large->Pool().Create(std::vector<twod::Instance>(largeCount, instance));
+  auto big = large->Checkpoint();
+  large.reset();
+  auto resumed = create(1);
+  Check(batch && big && big->size() > (4u << 20) &&
+            resumed->RestoreCheckpoint(scenes.View(), *big) &&
+            resumed->Pool().Size() == largeCount && resumed->Pool().Find(batch->back()),
+        "large dynamic session restore");
 }
 void AnimatorDependencyReimport() {
   const auto project = Project(false, true);

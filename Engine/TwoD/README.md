@@ -3,7 +3,7 @@
 ### Authored game playback
 
 On the idle owner thread, `GameplayBridge::SaveAuthoredPlayback` records the
-entity-keyed Animator2D state machines and event payloads within 4 MiB.
+entity-keyed Animator2D state machines and event payloads within 64 MiB.
 Use `RestoreAuthoredPlayback` on a fresh game session after preparing the
 matching scene and animations. Graph fingerprints and entity order must match.
 The Player verifies playback bytes and the extracted frame before accepting
@@ -513,7 +513,7 @@ continues to supply its original RGBA data. See the [Player companion policy](..
 `GameSpriteSession::Checkpoint` captures dynamic scene metadata, Tilemap revisions,
 camera, published spatial indices, clip and state machine playback, pending events,
 pool generations and free order, plus optional Physics2D state. The entire block
-is bounded to 4 MiB. Import into a disposable paused Player after restoring
+is bounded to 64 MiB, including nested physics and animation data. Import into a disposable paused Player after restoring
 the corresponding World and scene mappings. The NPS3 payload references that
 World instead of embedding each scene again. Standalone Sprite scene snapshots
 remain self-contained. The reader also accepts NPS2 payloads.

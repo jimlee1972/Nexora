@@ -3,6 +3,7 @@
 #include "GameplayPlayer.h"
 #include "GpuInspection.h"
 #include "PlayerTools.h"
+#include "SessionWire.h"
 
 #include <chrono>
 #include <sstream>
@@ -66,10 +67,12 @@ class PlayerControl {
   }
   bool prepared_{};
   bool PrepareSession(PlayerGameplay &gameplay, runtime::GameplayModuleHost &module,
-                      runtime::GameSceneSession *session, const std::vector<std::byte> &bytes) {
+                      runtime::GameSceneSession *session, std::string bytes) {
     if (prepared_ || tick_ || running_ || !pending_.empty())
       return false;
-    std::istringstream in(std::string(reinterpret_cast<const char *>(bytes.data()), bytes.size()));
+    if (!gameplay.get_twod && bytes.size() > foundation::kCheckpointSectionBytes)
+      return false;
+    std::istringstream in(std::move(bytes));
     const bool replacement = in.peek() == 'R';
     if (replacement != (module.GetReloadStats().successful_reloads == 1))
       return false;
@@ -95,8 +98,10 @@ class PlayerControl {
       std::string marker;
       std::uint64_t fingerprint{};
       std::size_t length{};
-      if (!(in >> marker >> fingerprint >> length) || marker != "SP1" || !length ||
-          length > (4u << 20) || in.get() != ' ')
+      if (in.tellg() < 0 ||
+          in.tellg() > static_cast<std::streamoff>(foundation::kCheckpointSectionBytes) ||
+          !(in >> marker >> fingerprint >> length) || marker != "SP1" || !length ||
+          length > foundation::kCheckpointSectionBytes || in.get() != ' ')
         return false;
       std::vector<std::byte> playback(length);
       if (!in.read(reinterpret_cast<char *>(playback.data()), length) ||
@@ -167,10 +172,11 @@ class PlayerControl {
     };
     bool valid = true;
     std::ostringstream header;
+    std::optional<std::vector<std::byte>> playback;
     if (full) {
       const bool sprites = bool(gameplay.get_twod);
-      const auto playback =
-          sprites && gameplay.save_sprites ? gameplay.save_sprites() : std::nullopt;
+      if (sprites && gameplay.save_sprites)
+        playback = gameplay.save_sprites();
       const auto fingerprint = playback ? gameplay.sprite_check() : std::nullopt;
       if (captured.status == Status::Unsupported ||
           module->GetReloadStats().successful_reloads > 1 || (sprites && !fingerprint)) {
@@ -183,11 +189,13 @@ class PlayerControl {
              << tools.LastRequest() << ' ' << native.size() << ' ';
       if (!native.empty())
         header.write(reinterpret_cast<const char *>(native.data()), native.size());
-      valid = runtime::GameSceneSession::SaveCheckpoint(header, world, session);
+      valid = runtime::GameSceneSession::SaveCheckpoint(header, world, session) &&
+              header.view().size() <= foundation::kCheckpointSectionBytes;
       if (valid && sprites) {
         header << " SP1 " << *fingerprint << ' ' << playback->size() << ' ';
-        header.write(reinterpret_cast<const char *>(playback->data()), playback->size());
-        valid = bool(header) && header.tellp() <= (8u << 20);
+        valid = bool(header) && !playback->empty() &&
+                playback->size() <= foundation::kCheckpointSectionBytes &&
+                header.view().size() + playback->size() <= session_wire::kMaxBytes;
       }
       out << " 0";
     } else if (session) {
@@ -268,12 +276,21 @@ class PlayerControl {
     }
     std::cout << R"({"ok":true,"tick":)" << tick_ << R"(,"state":")" << state << '"';
     if (full) {
-      constexpr char hex[] = "0123456789abcdef";
       if (module->GetReloadStats().successful_reloads)
         std::cout << R"(,"reloaded":true)";
-      std::cout << R"(,"world":")";
-      for (unsigned char c : header.view())
-        std::cout << hex[c >> 4] << hex[c & 15];
+      const auto size = header.view().size() + (playback ? playback->size() : 0);
+      const bool streamed = size > session_wire::kInlineBytes;
+      if (streamed)
+        std::cout << R"(,"worldBytes":)" << size << "}" << std::endl;
+      else
+        std::cout << R"(,"world":")";
+      session_wire::WriteHex(std::cout, std::as_bytes(std::span(header.view())));
+      if (playback)
+        session_wire::WriteHex(std::cout, *playback);
+      if (streamed) {
+        std::cout << std::endl;
+        return;
+      }
       std::cout << '"';
     }
     std::cout << "}" << std::endl;
@@ -431,10 +448,14 @@ public:
         continue;
       }
       if (op == "session_prepare" || op == "session_restore") {
-        std::vector<std::byte> bytes;
-        if (!control::PlayerTools::Payload(input, bytes) || !End(input) || running_ ||
-            !(op == "session_prepare" ? PrepareSession(gameplay, module, session, bytes)
-                                      : prepared_ && Restore(gameplay, bytes, session))) {
+        std::size_t length{};
+        std::string bytes;
+        const bool prepare = op == "session_prepare";
+        if (!(input >> length) || !End(input) || running_ ||
+            (!prepare && (!prepared_ || length > (2u << 20))) ||
+            !session_wire::ReadHex(std::cin, length, bytes) ||
+            !(prepare ? PrepareSession(gameplay, module, session, std::move(bytes))
+                      : Restore(gameplay, std::as_bytes(std::span(bytes)), session))) {
           std::cout << R"({"ok":false,"code":"invalid_checkpoint"})" << std::endl;
           return false;
         }

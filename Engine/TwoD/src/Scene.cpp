@@ -1,6 +1,7 @@
 #include "Nexora/TwoD/Scene.h"
 #include "MaskPlan.h"
 #include "MeshFxOrdering.h"
+#include "Nexora/Foundation/CheckpointLimits.h"
 #include "Nexora/TwoD/Lifecycle.h"
 #include "RenderState.h"
 #include "Sorting.h"
@@ -1097,7 +1098,7 @@ std::optional<Bytes> InstancePool::Checkpoint() const {
     w.U64(s.render.sortingGroup);
     w.U32(unsigned(s.mask.interaction));
     w.U64(s.mask.root);
-    if (w.bytes.size() > (4u << 20))
+    if (w.bytes.size() > foundation::kCheckpointSectionBytes)
       return {};
   }
   w.U32(static_cast<std::uint32_t>(free_.size() - omitted));

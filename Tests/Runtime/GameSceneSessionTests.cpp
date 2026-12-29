@@ -1,3 +1,4 @@
+#include "../../Apps/ProjectPlayer/SessionWire.h"
 #include "GameSceneFixture.h"
 #include "Nexora/Runtime/GameSceneSession.h"
 #include "Nexora/Runtime/GameplayModuleHost.h"
@@ -36,6 +37,27 @@ struct Prepared final : runtime::GameScenePresentation {
     visible = id;
   }
 };
+void SessionWire() {
+  using namespace player::session_wire;
+  std::string expected(kChunkBytes * 2 + 13, '\0');
+  for (std::size_t i = 0; i < expected.size(); ++i)
+    expected[i] = static_cast<char>(i % 256);
+  std::stringstream stream;
+  const auto bytes = std::as_bytes(std::span(expected));
+  WriteHex(stream, bytes.first(19));
+  WriteHex(stream, bytes.subspan(19));
+  stream << "\nnext\n";
+  std::string output, next;
+  Require(ReadHex(stream, expected.size(), output) && output == expected &&
+              std::getline(stream, next) && next == "next",
+          "session stream framing");
+  for (auto text : {"0g\n", "07", "123\n", "\n"}) {
+    std::istringstream broken(text);
+    Require(!ReadHex(broken, 1, output) && output == expected, "malformed session published");
+  }
+  Require(!ReadHex(stream, 0, output) && !ReadHex(stream, kMaxBytes + 1, output),
+          "session stream bounds");
+}
 void Core() {
   const auto project = testscene::Project();
   game::GameWorld game(runtime::WorldKind::Play);
@@ -390,6 +412,7 @@ int Dispatch(int argc, const std::filesystem::path &first, const std::filesystem
     }
     if (argc != 1 && argc != 2)
       return 2;
+    SessionWire();
     Core();
     if (argc == 2)
       Script(first);

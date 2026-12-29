@@ -1,7 +1,9 @@
 """Subprocess contract checks against the actual authoring library."""
 
 import base64
+import io
 import json
+import runpy
 import subprocess
 import sys
 import tempfile
@@ -43,6 +45,55 @@ class Commands(unittest.TestCase):
             self.assertEqual(value["code"], error)
             return None
         return value.get("result", value)
+
+    def test_large_session_boundary(self):
+        client = runpy.run_path(str(CLIENT))
+        session = client["SessionFile"](self.root / "player.nxsession")
+        world = bytearray(client["SESSION_INLINE_BYTES"] + 23)
+        world[:3] = b"R1 "
+        world[-5:] = b"\r\n\x00\xff!"
+        wire = io.BytesIO()
+        client["write_world"](wire, world)
+        wire.write(b"next command\n")
+        wire.seek(0)
+        self.assertEqual(client["read_world"](wire, len(world)), world)
+        self.assertEqual(wire.readline(), b"next command\n")
+        for size in [len(world), client["SESSION_WORLD_BYTES"] + 1, True]:
+            with self.assertRaises(ValueError):
+                client["read_world"](io.BytesIO(b"01"), size)
+        data = {
+            "format": "NexoraSession3",
+            "launch": "a" * 64,
+            "replacement": "b" * 64,
+            "world": world,
+            "state": "7 0 1",
+            "tick": 7,
+            "steps": [],
+            "media": [],
+        }
+        preview = session.publish("0", data, True)
+        self.assertTrue(preview["ok"])
+        self.assertFalse(session.path.exists())
+        result = session.publish("0", data, False)
+        self.assertEqual(preview, result)
+        token, restored = session.read()
+        self.assertEqual(token, result["result"]["sessionRevision"])
+        self.assertEqual(restored, data)
+        self.assertLess(session.path.stat().st_size, len(world) + 1024)
+        self.assertEqual(session.publish("0", data, False)["code"], "conflict")
+        raw = bytearray(session.path.read_bytes())
+        raw[-1] ^= 1
+        with self.assertRaises(ValueError):
+            session.decode(raw)
+        with self.assertRaises(ValueError):
+            session.decode(raw[:-1])
+        del data["replacement"]
+        with self.assertRaises(ValueError):
+            session.publish(token, data, False)
+        self.assertEqual(session.read()[0], token)
+        world[:3] = b"1 0"
+        self.assertTrue(session.publish(token, data, False)["ok"])
+        self.assertEqual(session.read()[1], data)
 
     def test_preset_boundary(self):
         self.cli("project create Game")

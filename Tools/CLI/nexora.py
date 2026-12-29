@@ -3,6 +3,7 @@
 
 import argparse
 import base64
+import binascii
 import collections
 import concurrent.futures
 import hashlib
@@ -1419,7 +1420,9 @@ class ReplayFile:
         )
         with self.path.open("rb") as f:
             require(os.path.samestat(info, os.fstat(f.fileno())), "Saved file changed")
-            raw = f.read(self.limit + 1)
+            require(0 < info.st_size <= self.limit, "Invalid saved file length")
+            raw = f.read(info.st_size + 1)
+            require(len(raw) == info.st_size, "Saved file changed")
         require(0 < len(raw) <= self.limit, "Invalid saved file length")
         return replay_revision(raw), self.decode(raw)
 
@@ -1545,21 +1548,82 @@ class ReplayFile:
             lock.unlink()
 
 
+# Keep the ordinary JSON response and session formats for small saves. The
+# large frame is private to the launcher and never becomes an MCP argument.
+SESSION_INLINE_BYTES = 8 << 20
+SESSION_WORLD_BYTES = (128 << 20) + 128
+SESSION_CHUNK_BYTES = 64 << 10
+
+
+def read_world(stream, size):
+    require(
+        type(size) is int and SESSION_INLINE_BYTES < size <= SESSION_WORLD_BYTES,
+        "Invalid session frame size",
+    )
+    world = bytearray(size)
+    for at in range(0, size, SESSION_CHUNK_BYTES):
+        count = min(SESSION_CHUNK_BYTES, size - at)
+        chunk = stream.read(2 * count)
+        require(len(chunk) == 2 * count, "Truncated session frame")
+        world[at : at + count] = binascii.unhexlify(chunk)
+    require(stream.readline(3) in (b"\n", b"\r\n"), "Invalid session terminator")
+    return world
+
+
+def write_world(stream, world):
+    view = memoryview(world)
+    for at in range(0, len(view), SESSION_CHUNK_BYTES):
+        stream.write(binascii.hexlify(view[at : at + SESSION_CHUNK_BYTES]))
+    stream.write(b"\n")
+
+
 class SessionFile(ReplayFile):
     """Only trusted launcher-owned files may contain native load_state input."""
 
     allowed_steps = REPLAY_TOOLS | {"gameplay_reload_module"}
     suffix = ".nxsession"
-    limit = 20 << 20
+    magic = b"NexoraSession3\n"
+    metadata_limit = 4 << 20
+    limit = len(magic) + 4 + metadata_limit + SESSION_WORLD_BYTES
+
+    @staticmethod
+    def checksum(data, world=b""):
+        digest = hashlib.sha256(encode(data).encode("ascii"))
+        digest.update(world)
+        return digest.hexdigest()
 
     def decode(self, raw):
-        data = parse(raw.decode("ascii"))
-        require(
-            isinstance(data, dict)
-            and data.pop("checksum", None)
-            == hashlib.sha256(encode(data).encode("ascii")).hexdigest(),
-            "Damaged session file",
-        )
+        streamed = raw.startswith(self.magic)
+        if streamed:
+            offset = len(self.magic) + 4
+            require(len(raw) >= offset, "Truncated session header")
+            count = struct.unpack_from("<I", raw, len(self.magic))[0]
+            require(
+                0 < count <= self.metadata_limit and offset + count < len(raw),
+                "Invalid session header size",
+            )
+            data = parse(raw[offset : offset + count].decode("ascii"))
+            world = memoryview(raw)[offset + count :]
+            require(
+                isinstance(data, dict)
+                and data.get("format") == "NexoraSession3"
+                and "world" not in data
+                and type(data.get("worldBytes")) is int
+                and data["worldBytes"] == len(world)
+                and SESSION_INLINE_BYTES < len(world) <= SESSION_WORLD_BYTES
+                and data.pop("checksum", None) == self.checksum(data, world),
+                "Damaged streamed session file",
+            )
+            del data["worldBytes"]
+            data["world"] = world
+        else:
+            require(0 < len(raw) <= 20 << 20, "Invalid JSON session size")
+            data = parse(raw.decode("ascii"))
+            require(
+                isinstance(data, dict)
+                and data.pop("checksum", None) == self.checksum(data),
+                "Damaged session file",
+            )
         if data.get("format") == "NexoraJournal1":
             require(
                 set(data) == {"format", "replacement", "record", "tick", "bindings"},
@@ -1598,25 +1662,36 @@ class SessionFile(ReplayFile):
             )
             return data
         fields = {"format", "launch", "world", "state", "tick", "steps", "media"}
-        if data.get("format") == "NexoraSession2":
+        if data.get("format") == "NexoraSession2" or (
+            streamed and "replacement" in data
+        ):
             fields.add("replacement")
             require(
                 isinstance(data.get("replacement"), str)
                 and re.fullmatch("[a-f0-9]{64}", data["replacement"]),
                 "Invalid replacement digest",
             )
-        else:
+        elif not streamed:
             require(data.get("format") == "NexoraSession1", "Invalid snapshot format")
-        require(set(data) == fields, "Invalid session")
-        world = data["world"]
         require(
-            isinstance(world, str)
-            and world.startswith(b"R1 ".hex()) == ("replacement" in data)
-            and 0 < len(world) <= 16 << 20
-            and len(world) % 2 == 0
-            and re.fullmatch("[0-9a-f]+", world),
-            "Invalid world",
+            set(data) == fields
+            and isinstance(data["launch"], str)
+            and re.fullmatch("[a-f0-9]{64}", data["launch"]),
+            "Invalid session",
         )
+        world = data["world"]
+        if streamed:
+            replacement = world[:3] == b"R1 "
+        else:
+            require(
+                isinstance(world, str)
+                and 0 < len(world) <= 2 * SESSION_INLINE_BYTES
+                and len(world) % 2 == 0
+                and re.fullmatch("[0-9a-f]+", world),
+                "Invalid world",
+            )
+            replacement = world.startswith(b"R1 ".hex())
+        require(replacement == ("replacement" in data), "Invalid replacement marker")
         require(
             isinstance(data["steps"], list) and len(data["steps"]) <= 128,
             "Invalid session setup",
@@ -1626,7 +1701,8 @@ class SessionFile(ReplayFile):
             and len(data["media"]) == len(data["steps"]),
             "Invalid media bindings",
         )
-        for step in data["steps"]:
+        setup_bytes = 0
+        for step, media in zip(data["steps"], data["media"]):
             require(
                 isinstance(step, dict)
                 and set(step) == {"name", "arguments"}
@@ -1635,6 +1711,15 @@ class SessionFile(ReplayFile):
                 "Invalid session tool",
             )
             validate(step["arguments"], TOOLS[step["name"]][1])
+            setup_bytes += len(encode(step))
+            require(setup_bytes <= 256 * 1024, "Session setup exceeded capacity")
+            if step["name"] in REPLAY_MEDIA:
+                require(
+                    isinstance(media, str) and re.fullmatch("[a-f0-9]{64}", media),
+                    "Invalid session media digest",
+                )
+            else:
+                require(media is None, "Unexpected session media digest")
         require(
             type(data["tick"]) is int
             and 0 <= data["tick"] <= 2**53
@@ -1647,10 +1732,28 @@ class SessionFile(ReplayFile):
         return data
 
     def publish(self, expected, data, preview):
-        checksum = hashlib.sha256(encode(data).encode("ascii")).hexdigest()
-        raw = encode(dict(data, checksum=checksum)).encode("ascii")
-        if len(raw) > self.limit:
-            return failure("limit", "Session exceeds 20 MiB")
+        if data["format"] == "NexoraSession3":
+            info = data.copy()
+            world = info.pop("world")
+            require(
+                isinstance(world, (bytes, bytearray, memoryview))
+                and SESSION_INLINE_BYTES < len(world) <= SESSION_WORLD_BYTES,
+                "Invalid session data",
+            )
+            info["worldBytes"] = len(world)
+            metadata = encode(dict(info, checksum=self.checksum(info, world))).encode(
+                "ascii"
+            )
+            if len(metadata) > self.metadata_limit:
+                return failure("limit", "Session metadata exceeds 4 MiB")
+            raw = bytearray(self.magic)
+            raw.extend(struct.pack("<I", len(metadata)))
+            raw.extend(metadata)
+            raw.extend(world)
+        else:
+            raw = encode(dict(data, checksum=self.checksum(data))).encode("ascii")
+            if len(raw) > 20 << 20:
+                return failure("limit", "JSON session exceeds 20 MiB")
         self.decode(raw)
         result = {
             "ok": True,
@@ -1772,27 +1875,36 @@ class ControlledPlayer:
         self.reader = threading.Thread(target=drain, daemon=True)
         self.reader.start()
 
-    def exchange(self, line):
+    def exchange(self, line, *, world=None):
         proc = self.process
 
-        def read():
+        def exchange_frame():
             if line:
                 proc.stdin.write((line + "\n").encode("ascii"))
+                if world is not None:
+                    write_world(proc.stdin, world)
                 proc.stdin.flush()
-            return proc.stdout.readline(72 * 1024 * 1024)
+            response = proc.stdout.readline(72 * 1024 * 1024)
+            require(response.endswith(b"\n"), "Player stopped without a complete reply")
+            result = parse(response.decode())
+            require(
+                isinstance(result, dict) and type(result.get("ok")) is bool,
+                "Invalid Player response",
+            )
+            if "worldBytes" in result:
+                require(
+                    line == "session_save" and result["ok"] and "world" not in result,
+                    "Unexpected session frame",
+                )
+                result["world"] = read_world(proc.stdout, result.pop("worldBytes"))
+            return result
 
         with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
             try:
-                response = pool.submit(read).result(timeout=60)
+                result = pool.submit(exchange_frame).result(timeout=60)
             except concurrent.futures.TimeoutError:
                 proc.kill()
                 raise
-        require(response.endswith(b"\n"), "Player stopped without a complete reply")
-        result = parse(response.decode())
-        require(
-            isinstance(result, dict) and type(result.get("ok")) is bool,
-            "Invalid Player response",
-        )
         if not result.pop("ok"):
             code = result.get("code", "player_failed")
             self.last_error = code
@@ -2329,7 +2441,8 @@ class ControlledPlayer:
                     self.replacement_digest = file_digest(self.config.replacement)
                 if (
                     saved
-                    and saved["format"] == "NexoraSession2"
+                    and not journal
+                    and "replacement" in saved
                     and saved["replacement"] != self.replacement_digest
                 ):
                     return failure(
@@ -2403,7 +2516,7 @@ class ControlledPlayer:
                                 "conflict",
                                 "Session requires matching Player, package, script, backend, module and font",
                             )
-                        if saved["format"] == "NexoraSession2":
+                        if "replacement" in saved:
                             migrated = self.exchange("reload")
                             if (
                                 not migrated["ok"]
@@ -2415,40 +2528,44 @@ class ControlledPlayer:
                                     "invalid_checkpoint",
                                     "Could not restore module generation",
                                 )
-                        header = saved["world"]
+                        header = saved.pop("world")
+                        if isinstance(header, str):
+                            header = binascii.unhexlify(header)
                         reply = self.exchange(
-                            f"session_prepare {len(header) // 2}\n" + header
+                            f"session_prepare {len(header)}", world=header
                         )
-                        if reply["ok"]:
-                            for step, digest in zip(saved["steps"], saved["media"]):
-                                applied = self.call(
-                                    commands, step["name"], step["arguments"]
-                                )
-                                if (
-                                    not applied["ok"]
-                                    or self.setup is None
-                                    or not self.session_media
-                                    or self.session_media[-1] != digest
-                                ):
-                                    self.finish()
-                                    return failure(
-                                        "invalid_checkpoint",
-                                        "Session setup or media changed",
-                                    )
-                            state = saved["state"]
-                            reply = self.exchange(
-                                f"session_restore {len(state)}\n"
-                                + state.encode("ascii").hex()
+                        del header
+                        if not reply["ok"]:
+                            self.finish()
+                            return failure(
+                                "invalid_checkpoint", "Session preparation rejected"
+                            )
+                        for step, digest in zip(saved["steps"], saved["media"]):
+                            applied = self.call(
+                                commands, step["name"], step["arguments"]
                             )
                             if (
-                                not reply["ok"]
-                                or reply["result"]["tick"] != saved["tick"]
+                                not applied["ok"]
+                                or self.setup is None
+                                or not self.session_media
+                                or self.session_media[-1] != digest
                             ):
                                 self.finish()
                                 return failure(
-                                    "invalid_checkpoint", "Session restore rejected"
+                                    "invalid_checkpoint",
+                                    "Session setup or media changed",
                                 )
-                            reply["result"]["sessionRevision"] = args["sessionRevision"]
+                        state = saved["state"]
+                        reply = self.exchange(
+                            f"session_restore {len(state)}\n"
+                            + state.encode("ascii").hex()
+                        )
+                        if not reply["ok"] or reply["result"]["tick"] != saved["tick"]:
+                            self.finish()
+                            return failure(
+                                "invalid_checkpoint", "Session restore rejected"
+                            )
+                        reply["result"]["sessionRevision"] = args["sessionRevision"]
                 if replay and reply["ok"]:
                     for step in replay["steps"]:
                         applied = self.call(commands, step["name"], step["arguments"])
@@ -2588,6 +2705,8 @@ class ControlledPlayer:
                         data.update(
                             format="NexoraSession2", replacement=self.replacement_digest
                         )
+                    if isinstance(data["world"], bytearray):
+                        data["format"] = "NexoraSession3"
                 elif (
                     captured["code"] == "unsupported"
                     and self.timeline is not None

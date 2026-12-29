@@ -1,4 +1,5 @@
 #include "Nexora/Physics2D/World.h"
+#include "Nexora/Foundation/CheckpointLimits.h"
 #include "Nexora/Foundation/CheckpointOwners.h"
 #include "Nexora/Physics2D/Codec.h"
 #include <algorithm>
@@ -849,7 +850,7 @@ std::optional<std::string> World::Checkpoint() const {
   std::stringstream io;
   io.imbue(std::locale::classic());
   io << std::setprecision(17);
-  if (!TransferCheckpoint(io, nullptr) || io.view().size() > (4u << 20))
+  if (!TransferCheckpoint(io, nullptr) || io.view().size() > foundation::kCheckpointSectionBytes)
     return {};
   return io.str();
 }
@@ -857,7 +858,7 @@ bool World::RestoreCheckpoint(std::string_view bytes) { return Restore(bytes, fa
 bool World::RestorePlayerCheckpoint(std::string_view bytes) { return Restore(bytes, true); }
 bool World::Restore(std::string_view bytes, bool reclaim) {
   state_->Check();
-  if (bytes.empty() || bytes.size() > (4u << 20))
+  if (bytes.empty() || bytes.size() > foundation::kCheckpointSectionBytes)
     return false;
   std::stringstream io{std::string(bytes)};
   io.imbue(std::locale::classic());
@@ -877,7 +878,8 @@ bool World::TransferCheckpoint(std::iostream &io, World *target, bool reclaim) c
       (io >> ... >> v);
     else
       ((io << ' ' << v), ...);
-    return bool(io) && (read || io.tellp() <= (4u << 20));
+    return bool(io) &&
+           (read || io.tellp() <= static_cast<std::streamoff>(foundation::kCheckpointSectionBytes));
   };
   auto handle = [&](Handle &h) { return fields(h.owner, h.index, h.generation); };
   auto vector = [&](Vec2 &v) { return fields(v.x, v.y) && Vector(v); };

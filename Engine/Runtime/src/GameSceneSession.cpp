@@ -1,5 +1,6 @@
 #include "Nexora/Runtime/GameSceneSession.h"
 #include "Nexora/Core/Diagnostics.h"
+#include "Nexora/Foundation/CheckpointLimits.h"
 #include "ReplayFingerprint.h"
 #include <algorithm>
 #include <cmath>
@@ -31,16 +32,16 @@ bool GameSceneSession::SaveCheckpoint(std::ostream &out, const World &world,
   out << (s ? "NXW2 " : "NXW1 ") << (s != nullptr) << ' ' << world.next_id_ << ' '
       << world.scenes_.size();
   for (const auto &scene : world.scenes_) {
-    auto data = world.SaveScene(scene.id, 8u << 20);
+    auto data = world.SaveScene(scene.id, foundation::kCheckpointSectionBytes);
     if (scene.state == SceneState::Unloaded && scene.entities.empty()) {
       World tombstone(WorldKind::Play);
       const auto id = tombstone.LoadScene(scene.name, scene.persistent);
-      data = tombstone.SaveScene(id, 8u << 20);
+      data = tombstone.SaveScene(id, foundation::kCheckpointSectionBytes);
     }
     if (!data)
       return false;
     out << ' ' << scene.id << ' ' << unsigned(scene.state) << ' ' << data->size() << ' ' << *data;
-    if (!out || out.tellp() > (8u << 20))
+    if (!out || out.tellp() > static_cast<std::streamoff>(foundation::kCheckpointSectionBytes))
       return false;
   }
   if (!s)
@@ -112,7 +113,8 @@ bool GameSceneSession::SaveCheckpoint(std::ostream &out, const World &world,
 #else
   out << " 0 0";
 #endif
-  return bool(out) && out.tellp() <= (8u << 20);
+  return bool(out) &&
+         out.tellp() <= static_cast<std::streamoff>(foundation::kCheckpointSectionBytes);
 }
 
 bool GameSceneSession::RestoreCheckpoint(std::istream &in, World &world, GameSceneSession *s) {
@@ -130,15 +132,16 @@ bool GameSceneSession::RestoreCheckpoint(std::istream &in, World &world, GameSce
   auto &staged = bindings.world_;
   // Authored static snapshots can reuse a scene ID in the entity namespace.
   std::unordered_set<Id> ids, sceneIds;
-  std::size_t total{};
+  std::size_t total{}, remaining = foundation::kCheckpointSectionBytes;
   for (std::size_t n = 0; n < count; ++n) {
     Id id{};
     unsigned state{};
     std::size_t size{};
     if (!(in >> id >> state >> size) || !id || id >= next ||
         (state > unsigned(SceneState::Active) && state != unsigned(SceneState::Unloaded)) ||
-        !sceneIds.insert(id).second || size > (8u << 20) || in.get() != ' ')
+        !sceneIds.insert(id).second || size > remaining || in.get() != ' ')
       return false;
+    remaining -= size;
     std::string data(size, ' ');
     World parsed(WorldKind::Play);
     parsed.next_id_ = id;

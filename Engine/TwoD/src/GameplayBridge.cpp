@@ -1,5 +1,6 @@
 #include "Nexora/TwoD/GameplayBridge.h"
 #include "MaskPlan.h"
+#include "Nexora/Foundation/CheckpointLimits.h"
 #include "Nexora/TwoD/AnimationStateMachine.h"
 #include "Nexora/TwoD/GameSpriteSession.h"
 #include "Nexora/TwoD/PhysicsSession.h"
@@ -1147,7 +1148,7 @@ std::optional<Bytes> GameplayBridge::Checkpoint() const {
       return {};
     w.Data(saved);
     w.Data(*b.events);
-    if (w.bytes.size() > (4u << 20))
+    if (w.bytes.size() > foundation::kCheckpointSectionBytes)
       return {};
   }
   return std::move(w.bytes);
@@ -1286,7 +1287,8 @@ std::optional<Bytes> GameplayBridge::SaveAuthoredPlayback() const {
     if (std::get<0>(key) || !binding.authored || !binding.automatic || !binding.events)
       return {};
     auto bytes = binding.machine.Save();
-    if (bytes.empty() || out.bytes.size() + bytes.size() + binding.events->size() + 16 > (4u << 20))
+    if (bytes.empty() || out.bytes.size() + bytes.size() + binding.events->size() + 16 >
+                             foundation::kCheckpointSectionBytes)
       return {};
     out.U64(std::get<1>(key));
     out.Data(bytes);
@@ -1296,7 +1298,7 @@ std::optional<Bytes> GameplayBridge::SaveAuthoredPlayback() const {
 }
 
 bool GameplayBridge::RestoreAuthoredPlayback(std::span<const std::byte> bytes) {
-  if (!CanStage() || !state_->game || bytes.size() > (4u << 20))
+  if (!CanStage() || !state_->game || bytes.size() > foundation::kCheckpointSectionBytes)
     return false;
   detail::Reader in(bytes);
   if (in.U32() != 1 || in.U32() != state_->machines.size())

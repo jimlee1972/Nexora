@@ -60,7 +60,11 @@ A failed candidate exits. This path requires a V3 module that accepts loading
 after startup when a module is present. A direct snapshot from the single
 authorized hot reload carries a generation marker. The launcher checks the
 replacement digest and migrates at tick zero before importing the snapshot.
-The Player checks the marker before passing bytes to the module.
+The Player checks the marker before passing bytes to the module. World and
+Sprite sections each have a 64 MiB limit. For native payloads over 8 MiB,
+`session_save` announces `worldBytes` and streams a separate hex frame through
+a fixed-size buffer. The launcher stores the binary payload with bounded
+metadata as `NexoraSession3`. A truncated or invalid import aborts the candidate.
 [Session journals](../../Tools/CLI/README.md#session-journals) reconstruct deterministic
 dynamic 2D sessions by repeating fixed-step commands. Direct game saves include
 native GameWorld bindings and an optional SP1 block. The Player keeps compact

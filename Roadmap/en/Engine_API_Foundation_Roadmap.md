@@ -66,6 +66,8 @@ and character motors. A replacement Player can reclaim saved pool, body and
 joint IDs across allocation orders. Live owner conflicts reject the import.
 Direct saves reuse the session World and restore the saved Sprite pool
 capacity and allocation order, including from older NPS2 blocks.
+Large session saves stream through the private Player pipe with independent
+64 MiB World and Sprite budgets and a checksummed binary payload.
 Box2D rebuilds its private caches.
 Native acceptance is pending.
 [Fixed-step replay](../../Tools/CLI/README.md#replaying-fixed-steps) supports

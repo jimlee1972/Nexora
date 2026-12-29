@@ -4,6 +4,8 @@
 
 `GameSceneSession` emits NXW2 for game sessions. It stages scene records,
 entity mappings and native GameWorld bindings before publishing a restore.
+The World section shares a 64 MiB budget with its Player prefix and module
+state. Restore bounds cumulative scene sizes before allocating each record.
 Audio records preserve gain, spatial mode, playing membership and master gain.
 Simulation builds preserve query bounds, body flags and velocities, character
 configuration, ground contact, local position and motor velocity. A reduced

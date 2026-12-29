@@ -1,4 +1,5 @@
 #include "Nexora/TwoD/PhysicsSession.h"
+#include "Nexora/Foundation/CheckpointLimits.h"
 #include "Wire.h"
 #if defined(NEXORA_HAS_PHYSICS_2D)
 #include <algorithm>
@@ -803,7 +804,7 @@ bool PhysicsSession::RestoreCheckpoint(std::span<const std::byte> bytes) {
   d.maxSteps = r.U32();
   if (!physics2d::ValidateWorld(d))
     return false;
-  auto solver = r.Text(4u << 20);
+  auto solver = r.Text(foundation::kCheckpointSectionBytes);
   if (!r.Valid())
     return false;
   if (!solver.empty()) {
