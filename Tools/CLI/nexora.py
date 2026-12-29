@@ -775,11 +775,11 @@ CONTROL = {
         obj({"replayRevision": TOKEN}, dryRun=DRY),
     ),
     "player_session_save": (
-        "Save paused World, scene transitions, simulation and trusted V3 module state to --session-file.",
+        "Save a paused snapshot or verified fixed-step journal to --session-file. Journal restore repeats trusted callbacks.",
         obj({"sessionRevision": TOKEN}, dryRun=DRY),
     ),
     "player_session_inspect": (
-        "Inspect the host-selected session revision and tick without exposing state bytes.",
+        "Inspect session format, revision and tick without exposing state bytes.",
         obj({}),
     ),
     "player_checkpoint_save": (
@@ -791,7 +791,7 @@ CONTROL = {
         obj({"presetRevision": TOKEN}, dryRun=DRY),
     ),
     "player_start": (
-        "Start a paused native Player. For CLI builds supply project, scene and optionally presetRevision for setup or checkpointRevision to resume progress. Omit these for a fixed package. Use sessionRevision with --session-file for direct resume. Use replayRevision with --replay-file to repeat fixed steps, including trusted module callbacks. Choose either a one-based replayStep or an exact recorded replayTick to stop early.",
+        "Start a paused native Player. For CLI builds supply project, scene and optionally presetRevision for setup or checkpointRevision to resume progress. Omit these for a fixed package. Use sessionRevision with --session-file to resume a snapshot or repeat a journal including trusted callbacks. Use replayRevision with --replay-file to repeat fixed steps, including trusted module callbacks. Choose either a one-based replayStep or an exact recorded replayTick to stop early.",
         obj(
             {},
             **SCENE,
@@ -1423,6 +1423,8 @@ class ReplayFile:
         require(0 < len(raw) <= self.limit, "Invalid saved file length")
         return replay_revision(raw), self.decode(raw)
 
+    allowed_steps = REPLAY_TOOLS
+
     def decode(self, raw):
         data = parse(raw.decode("ascii"))
         require(
@@ -1457,7 +1459,7 @@ class ReplayFile:
             require(
                 isinstance(step, dict)
                 and isinstance(step.get("name"), str)
-                and step["name"] in REPLAY_TOOLS,
+                and step["name"] in self.allowed_steps,
                 "Disallowed replay command",
             )
             name = step["name"]
@@ -1546,6 +1548,7 @@ class ReplayFile:
 class SessionFile(ReplayFile):
     """Only trusted launcher-owned files may contain native load_state input."""
 
+    allowed_steps = REPLAY_TOOLS | {"gameplay_reload_module"}
     suffix = ".nxsession"
     limit = 20 << 20
 
@@ -1557,6 +1560,43 @@ class SessionFile(ReplayFile):
             == hashlib.sha256(encode(data).encode("ascii")).hexdigest(),
             "Damaged session file",
         )
+        if data.get("format") == "NexoraJournal1":
+            require(
+                set(data) == {"format", "replacement", "record", "tick", "bindings"},
+                "Invalid journal",
+            )
+            require(
+                isinstance(data["bindings"], str)
+                and re.fullmatch(r"[0-9]{1,20}(?: [0-9]{1,20}){6}", data["bindings"]),
+                "Invalid native bindings",
+            )
+            record = super().decode(encode(data["record"]).encode("ascii"))
+            reloads = sum(
+                step["name"] == "gameplay_reload_module" for step in record["steps"]
+            )
+            require(
+                reloads <= 1
+                and (
+                    not reloads
+                    or (data["replacement"] and module_coverage(record) == "captured")
+                )
+                and (
+                    data["replacement"] is None
+                    or (
+                        isinstance(data["replacement"], str)
+                        and re.fullmatch("[a-f0-9]{64}", data["replacement"])
+                    )
+                ),
+                "Invalid journal replacement",
+            )
+            require(
+                record["format"] == "NexoraReplay3"
+                and type(data["tick"]) is int
+                and record["tick"] == data["tick"]
+                and module_coverage(record) in ("absent", "captured"),
+                "Incomplete journal",
+            )
+            return data
         require(
             set(data)
             == {"format", "launch", "world", "state", "tick", "steps", "media"}
@@ -1608,7 +1648,11 @@ class SessionFile(ReplayFile):
         self.decode(raw)
         result = {
             "ok": True,
-            "result": {"sessionRevision": replay_revision(raw), "tick": data["tick"]},
+            "result": {
+                "sessionRevision": replay_revision(raw),
+                "tick": data["tick"],
+                "format": data["format"],
+            },
         }
         return self.commit(expected, raw, result, preview)
 
@@ -1896,7 +1940,9 @@ class ControlledPlayer:
             self.finish()
         if not self.process:
             return failure("not_running", "Start a Player first")
-        if self.timeline is None:
+        if self.timeline is None or any(
+            step["name"] == "gameplay_reload_module" for step in self.timeline
+        ):
             return failure(
                 "unsupported",
                 "Record a fresh session using player_step without reload or continuous playback",
@@ -2063,11 +2109,10 @@ class ControlledPlayer:
             if result["ok"] and self.timeline is not None:
                 if name in (
                     "gameplay_reload",
-                    "gameplay_reload_module",
                     "player_resume",
-                ):
+                ) or (name == "gameplay_reload_module" and not self.config.session):
                     self.timeline = None
-                elif name in REPLAY_TOOLS:
+                elif name in REPLAY_TOOLS or name == "gameplay_reload_module":
                     step = {"name": name, "arguments": args}
                     if name in REPLAY_MEDIA:
                         step["digest"] = self.media_digest
@@ -2140,6 +2185,7 @@ class ControlledPlayer:
                         "ok": True,
                         "result": {
                             "sessionRevision": revision,
+                            "format": data["format"] if data else None,
                             "exists": bool(data),
                             "tick": data["tick"] if data else None,
                         },
@@ -2272,7 +2318,26 @@ class ControlledPlayer:
                 self.session_media = []
                 self.replay_package = package
                 self.replay_backend = args.get("backend", "automatic")
-                if self.config.replay and not recipe and not saved:
+                journal = saved and saved["format"] == "NexoraJournal1"
+                if self.config.session:
+                    self.replacement_digest = file_digest(self.config.replacement)
+                if journal:
+                    if (module_coverage(saved["record"]) == "absent") != (
+                        self.config.module is None
+                    ):
+                        return failure(
+                            "conflict", "Journal requires matching module configuration"
+                        )
+                    if saved["replacement"] != self.replacement_digest:
+                        return failure("conflict", "Replacement module changed")
+                    expected_bindings = saved["bindings"]
+                    replay = saved["record"]
+                    saved = None
+                if (
+                    (self.config.replay or self.config.session)
+                    and not recipe
+                    and not saved
+                ):
                     self.timeline = []
                     self.timeline_format = (
                         replay["format"] if replay else "NexoraReplay3"
@@ -2409,9 +2474,24 @@ class ControlledPlayer:
                             "replay_diverged",
                             "Player state differs from the recorded session",
                         )
+                    if journal:
+                        probe = self.exchange("session_probe")
+                        if (
+                            not probe["ok"]
+                            or probe["result"]["bindings"] != expected_bindings
+                            or file_digest(self.config.replacement)
+                            != self.replacement_digest
+                        ):
+                            self.finish()
+                            return failure(
+                                "replay_diverged",
+                                "Sprite output, module generation or native bindings changed",
+                            )
                     reply = self.exchange("status 0")
                     if reply["ok"]:
-                        reply["result"]["replayRevision"] = revision
+                        reply["result"][
+                            "sessionRevision" if journal else "replayRevision"
+                        ] = revision
                         if "replayStep" in args or "replayTick" in args:
                             reply["result"]["replayStep"] = self.boundary_count
                             reply["result"]["replayTick"] = replay["tick"]
@@ -2459,20 +2539,51 @@ class ControlledPlayer:
                     )
                 return {"ok": True, "result": {"stopped": True}}
             if name == "player_session_save":
-                if self.setup is None:
-                    return failure("limit", "Session setup exceeded capacity")
                 if self.replay_identity() != self.session_identity:
                     return failure("conflict", "Session launch inputs changed")
                 captured = self.exchange("session_save")
-                if not captured["ok"]:
+                if captured["ok"]:
+                    if self.setup is None:
+                        return failure("limit", "Session setup exceeded capacity")
+                    data = dict(
+                        captured["result"],
+                        format="NexoraSession1",
+                        launch=self.session_identity,
+                        steps=self.setup,
+                        media=self.session_media,
+                    )
+                elif (
+                    captured["code"] == "unsupported"
+                    and self.timeline is not None
+                    and self.timeline_format == "NexoraReplay3"
+                ):
+                    if self.replacement_digest != file_digest(self.config.replacement):
+                        return failure("conflict", "Replacement module changed")
+                    progress = self.exchange("progress_v3")
+                    if not progress["ok"]:
+                        return progress
+                    if progress["result"]["tick"] != self.timeline_ticks:
+                        return failure("conflict", "Incomplete step history")
+                    record = dict(
+                        progress["result"],
+                        format=self.timeline_format,
+                        launch=self.launch_digest,
+                        steps=self.timeline,
+                    )
+                    if module_coverage(record) not in ("absent", "captured"):
+                        return captured
+                    probe = self.exchange("session_probe")
+                    if not probe["ok"]:
+                        return probe
+                    data = {
+                        "format": "NexoraJournal1",
+                        "bindings": probe["result"]["bindings"],
+                        "replacement": self.replacement_digest,
+                        "tick": self.timeline_ticks,
+                        "record": record,
+                    }
+                else:
                     return captured
-                data = dict(
-                    captured["result"],
-                    format="NexoraSession1",
-                    launch=self.session_identity,
-                    steps=self.setup,
-                    media=self.session_media,
-                )
                 try:
                     return self.config.session.publish(
                         args["sessionRevision"], data, args.get("dryRun", False)
@@ -3142,7 +3253,7 @@ def main():
     parser.add_argument(
         "--session-file",
         type=Path,
-        help="Trusted private .nxsession file. Only load files from this host. Native modules deserialize saved bytes.",
+        help="Trusted private .nxsession file. Only load files from this host. Native modules may deserialize bytes or repeat recorded callbacks.",
     )
     parser.add_argument(
         "--replay-file",

@@ -57,7 +57,12 @@ uses a separate trusted launcher file. The owner thread stages World scenes,
 stable IDs, entity mappings, the active primary and queued transition before
 restoring controller state. The module work gate closes during state transfer.
 A failed candidate exits. This path requires a V3 module that accepts loading
-after startup when a module is present. See the CLI contract for exclusions.
+after startup when a module is present.
+[Session journals](../../Tools/CLI/README.md#session-journals) reconstruct deterministic
+Sprite, native binding and hot reload sessions by repeating fixed-step commands.
+At the paused boundary, `session_probe` checks generation and native binding counts
+plus extracted Sprite vertex, index and batch data at 1280 by 720. The launcher
+discards any divergent process. Repeated external side effects cannot be rolled back.
 
 With an explicit [replay file](../../Tools/CLI/README.md#replaying-fixed-steps)
 the host can restart game packages and trusted modules from fixed steps.

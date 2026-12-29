@@ -147,7 +147,8 @@ class PlayerControl {
     if (full) {
       const auto stats = session ? session->Stats() : runtime::GameSceneStats{};
       if (captured.status == Status::Unsupported || gameplay.get_twod || module->Generation() > 1 ||
-          stats.audio_bindings || stats.physics_bindings || stats.character_bindings) {
+          stats.audio_bindings || stats.playing_audio || stats.physics_bindings ||
+          stats.character_bindings) {
         std::cout << R"({"ok":false,"code":"unsupported"})" << std::endl;
         return;
       }
@@ -370,6 +371,19 @@ public:
           return false;
         if (running_)
           return true;
+        continue;
+      }
+      if (op == "session_probe" && !running_ && control::End(input)) {
+        const auto stats = session ? session->Stats() : runtime::GameSceneStats{};
+        const auto sprites =
+            gameplay.sprite_check ? gameplay.sprite_check() : std::optional<std::uint64_t>{0};
+        if (!sprites)
+          std::cout << R"({"ok":false,"code":"invalid_state"})" << std::endl;
+        else
+          std::cout << R"({"ok":true,"bindings":")" << module.Generation() << ' '
+                    << stats.audio_bindings << ' ' << stats.playing_audio << ' '
+                    << stats.physics_bindings << ' ' << stats.character_bindings << ' '
+                    << bool(gameplay.sprite_check) << ' ' << *sprites << R"("})" << std::endl;
         continue;
       }
       if ((op == "progress" || op == "progress_v2" || op == "progress_v3") && !running_ &&

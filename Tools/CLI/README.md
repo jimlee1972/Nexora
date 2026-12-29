@@ -448,10 +448,28 @@ encoding, with a 1 MiB V3 migration limit and 2 MiB of simulation data.
 The restored module must reproduce the saved bytes on immediate recapture.
 Current snapshots preserve mixer bus gains. Older snapshots use setup gains.
 Modules must support state migration after startup, serialize stable identifiers
-and keep callbacks free of external side effects. Hot-reloaded module generations,
-2D Sprite sessions, unloading scenes and game sessions with separate native
-audio, physics or character bindings cannot be captured. External services,
-cached native pointers and device resources are outside this format.
+and keep callbacks free of external side effects. Direct snapshots cannot
+capture unloading scenes, external services, cached pointers or device resources.
+
+#### Session journals
+
+Check the `format` returned by `player_session_inspect` or `player_session_save`.
+`NexoraSession1` loads the snapshot described above. For 2D Sprite games,
+a hot-reloaded module or separate native game audio, physics or character bindings,
+the same commands can save `NexoraJournal1` from a fresh, paused fixed-step run.
+Restoring a journal **repeats every recorded command and module callback**,
+including the trusted replacement module reload at its recorded position.
+Only use deterministic games without external side effects. Retain the original
+launch files, including the exact replacement binary if configured.
+
+Each step boundary checks the V3 replay fingerprints. The final check also
+compares the module generation, binding and active audio counts, and Sprite
+geometry at a fixed viewport. A mismatch discards the new process. These
+checks cannot verify hidden solver or animation state that has no observable
+effect yet. The journal cannot resume arbitrary nondeterministic native state.
+Continuous playback, movement script reload, missing module migration support,
+failed probes and exceeding 36,000 ticks, 4,096 calls or 2 MiB of recorded steps
+disable this fallback. Ordinary replay files still reject module reloads.
 
 ### Replaying fixed steps
 

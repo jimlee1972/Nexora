@@ -92,6 +92,21 @@ def inspect_module_replay(args, package, environment, root):
     require(resumed[0]["sessionRevision"] == token and resumed[1]["tick"] == 3
             and resumed[2]["tick"] == 4 and "updates=4 fixed=4" in resumed[4]["stderr"],
             "direct module checkpoint did not resume saved counters")
+    replacement = root / "session-replacement.so"
+    replacement.write_bytes(Path(args.gameplay_fixture).read_bytes())
+    command[3:3] = ["--reload-module", str(replacement)]
+    journal = session(("player_start", {"backend": "vulkan"}),
+                      ("player_step", {"frames": 1}), ("gameplay_reload_module", {}),
+                      ("player_step", {"frames": 2}),
+                      ("player_session_save", {"sessionRevision": token}), ("player_stop", {}))
+    require(journal[4]["format"] == "NexoraJournal1", "reload did not select journal")
+    load = {"backend": "vulkan", "sessionRevision": journal[4]["sessionRevision"]}
+    restored_session = session(("player_start", load), ("player_step", {"frames": 1}),
+                               ("player_stop", {}), ("player_logs", {}))
+    require(restored_session[0]["tick"] == 3 and "updates=4 fixed=4" in restored_session[3]["stderr"],
+            "reloaded generation did not resume")
+    del command[3:5]
+    session(("player_start", load), failures=["conflict"])
     revision = {"replayRevision": saved[2]["replayRevision"]}
     require(saved[2]["moduleCoverage"] == "captured", "missing V3 coverage")
     # Restore through read-only MCP. Verification is available without allowing saves.

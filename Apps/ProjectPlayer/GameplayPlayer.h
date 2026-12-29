@@ -15,6 +15,7 @@
 #include <iostream>
 #include <limits>
 #include <new>
+#include <optional>
 
 namespace nexora::player {
 
@@ -36,6 +37,7 @@ struct PlayerGameplay final {
   // Optional application-owned adapter. Its stable context outlives every module callback;
   // source-free/StaticView hosts leave this empty and retain the original capability table.
   std::function<std::int32_t(NexoraTwoDApiV1 *)> get_twod;
+  std::function<std::optional<std::uint64_t>()> sprite_check;
 
   // A module can cache the service tables before a probe. Keep the check at
   // the callable boundary, including when the module ignores a denied write.
