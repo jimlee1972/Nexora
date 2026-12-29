@@ -85,7 +85,11 @@ the World section. Earlier `R1` snapshots still migrate at tick zero.
 World and Sprite sections each have a 64 MiB limit. For native payloads over 8 MiB,
 `session_save` announces `worldBytes` and streams a separate hex frame through
 a fixed-size buffer. The launcher stores the binary payload with bounded
-metadata as `NexoraSession3`. A truncated or invalid import aborts the candidate.
+metadata as `NexoraSession3`. The launcher streams checksum and revision
+verification of prior large saves during inspection and replacement. It
+writes the new payload directly from the captured buffer to the staged file.
+A restore sends the same bytes verified before launch. A truncated or invalid
+import aborts the candidate.
 [Session journals](../../Tools/CLI/README.md#session-journals) reconstruct deterministic
 dynamic 2D sessions by repeating fixed-step commands. Direct game saves include
 native GameWorld bindings and an optional SP2 block. The Player keeps compact

@@ -463,7 +463,13 @@ format automatically. Combined native payloads up to 8 MiB use the existing
 20 MiB JSON envelope. Larger payloads use `NexoraSession3`, with a bounded
 4 MiB JSON header followed by the native bytes in the same file. The checksum
 covers both parts. Private Player pipe transfers process 64 KiB at a time.
-Only metadata and the revision reach the command or MCP client.
+For `NexoraSession3`, inspection and replacement validate the entire prior
+file in chunks. The launcher retains the header, at most 1 MiB plus 16 bytes
+of the prior native payload for migration validation, and a 64 KiB read buffer.
+Saving writes the header and payload separately to one private staging file,
+then replaces the destination atomically. Restoring keeps one full verified
+native payload in memory until it has been sent to the Player. Only metadata
+and the revision reach the command or MCP client.
 Removed authored entities stay removed on restore. A new spawn keeps its
 own ID, including across pending additive scene changes and unloads.
 Direct saves preserve gameplay action bindings, held controls, same-frame

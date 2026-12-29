@@ -173,6 +173,76 @@ class Commands(unittest.TestCase):
         self.assertTrue(session.publish(token, data, False)["ok"])
         self.assertEqual(session.read()[1], data)
 
+    def test_large_handoff_inspect_and_replace(self):
+        client = runpy.run_path(str(CLIENT))
+        session = client["SessionFile"](self.root / "reload.nxsession")
+        maximum = client["SESSION_HANDOFF_BYTES"]
+        chunk = client["SESSION_CHUNK_BYTES"]
+        world = bytearray(client["SESSION_INLINE_BYTES"] + chunk + 7)
+        marker = f"R2 {maximum} ".encode("ascii")
+        world[: len(marker)] = marker
+        end = len(marker) + maximum
+        world[end : end + 3] = b" 0 "
+        data = {
+            "format": "NexoraSession3",
+            "launch": "a" * 64,
+            "replacement": "b" * 64,
+            "world": world,
+            "state": "9 0 1",
+            "tick": 9,
+            "steps": [],
+            "media": [],
+        }
+        result = session.publish("0", data, False)
+        revision = result["result"]["sessionRevision"]
+        summary = {"format": "NexoraSession3", "tick": 9}
+        self.assertEqual(session.read(metadata_only=True), (revision, summary))
+        self.assertEqual(session.read(), (revision, data))
+        self.assertEqual(session.publish(revision, data, True), result)
+        raw = session.path.read_bytes()
+        self.assertEqual(client["replay_revision"](raw), revision)
+
+        class LimitedRead(io.BytesIO):
+            def read(self, size=-1):
+                if not 0 <= size <= chunk:
+                    raise AssertionError("unbounded session read")
+                return super().read(size)
+
+        stream = LimitedRead(raw)
+        self.assertEqual(session.read_contents(stream, len(raw), True)[0], revision)
+        self.assertEqual(stream.tell(), len(raw))
+        # Keep a valid checksum over a malformed maximum-size R2 handoff.
+        # Metadata-only reads must look beyond the first chunk to reject it.
+        world[end] = 0
+        header = dict(data)
+        header.pop("world")
+        header["worldBytes"] = len(world)
+        header["checksum"] = session.checksum(header, world)
+        encoded = client["encode"](header).encode("ascii")
+        with session.path.open("wb") as file:
+            file.write(session.magic)
+            file.write(len(encoded).to_bytes(4, "little"))
+            file.write(encoded)
+            file.write(world)
+        with self.assertRaises(ValueError):
+            session.read(metadata_only=True)
+        world[end] = 32
+        # Corrupt only the final, partial chunk. Neither inspection nor an
+        # attempted overwrite may silently accept the damaged prior file.
+        session.path.write_bytes(raw[:-1] + b"!")
+        for preview in (True, False):
+            with self.assertRaises(ValueError):
+                session.publish(revision, data, preview)
+        with self.assertRaises(ValueError):
+            session.read(metadata_only=True)
+        self.assertEqual(session.path.read_bytes()[-1:], b"!")
+        self.assertFalse(session.path.with_suffix(".nxsession.lock").exists())
+        session.path.write_bytes(raw)
+        world[-1] = 10
+        next_save = session.publish(revision, data, False)
+        self.assertNotEqual(next_save["result"]["sessionRevision"], revision)
+        self.assertEqual(session.read()[1], data)
+
     def test_texture_pages(self):
         summarize = runpy.run_path(str(CLIENT))["summarize_gpu"]
         page = {

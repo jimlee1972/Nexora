@@ -7,6 +7,7 @@ import binascii
 import collections
 import concurrent.futures
 import hashlib
+import io
 import json
 import math
 import os
@@ -1562,8 +1563,14 @@ def file_digest(path):
     return digest.hexdigest()
 
 
-def replay_revision(raw):
-    return str(1 + int.from_bytes(hashlib.sha256(raw).digest()[:8], "big"))
+def digest_revision(digest):
+    return str(1 + int.from_bytes(digest.digest()[:8], "big"))
+
+
+def replay_revision(raw, payload=b""):
+    digest = hashlib.sha256(raw)
+    digest.update(payload)
+    return digest_revision(digest)
 
 
 def module_coverage(data):
@@ -1732,7 +1739,7 @@ class ReplayFile:
             f"Expected an existing parent and {self.suffix} filename",
         )
 
-    def read(self):
+    def read(self, *, metadata_only=False):
         try:
             info = self.path.lstat()
         except FileNotFoundError:
@@ -1749,9 +1756,18 @@ class ReplayFile:
         with self.path.open("rb") as f:
             require(os.path.samestat(info, os.fstat(f.fileno())), "Saved file changed")
             require(0 < info.st_size <= self.limit, "Invalid saved file length")
-            raw = f.read(info.st_size + 1)
-            require(len(raw) == info.st_size, "Saved file changed")
-        require(0 < len(raw) <= self.limit, "Invalid saved file length")
+            token, data = self.read_contents(f, info.st_size, metadata_only)
+            require(
+                not f.read(1) and os.fstat(f.fileno()).st_size == info.st_size,
+                "Saved file changed",
+            )
+        if metadata_only:
+            data = {"format": data["format"], "tick": data["tick"]}
+        return token, data
+
+    def read_contents(self, stream, size, metadata_only):
+        raw = stream.read(size)
+        require(len(raw) == size, "Saved file changed")
         return replay_revision(raw), self.decode(raw)
 
     allowed_steps = REPLAY_TOOLS
@@ -1838,11 +1854,11 @@ class ReplayFile:
         }
         return self.commit(expected, raw, result, preview)
 
-    def commit(self, expected, raw, result, preview):
+    def commit(self, expected, raw, result, preview, *, payload=b""):
         if preview:
             return (
                 result
-                if self.read()[0] == expected
+                if self.read(metadata_only=True)[0] == expected
                 else failure("conflict", "Saved file changed")
             )
         lock = self.path.with_suffix(self.suffix + ".lock")
@@ -1851,7 +1867,7 @@ class ReplayFile:
         except FileExistsError:
             return failure("conflict", "Saved file writer busy")
         try:
-            if self.read()[0] != expected:
+            if self.read(metadata_only=True)[0] != expected:
                 return failure("conflict", "Saved file changed")
             with tempfile.TemporaryDirectory(dir=self.path.parent) as directory:
                 stage = Path(directory) / "next"
@@ -1867,6 +1883,9 @@ class ReplayFile:
                     "wb",
                 ) as out:
                     out.write(raw)
+                    view = memoryview(payload)
+                    for at in range(0, len(view), SESSION_CHUNK_BYTES):
+                        out.write(view[at : at + SESSION_CHUNK_BYTES])
                     out.flush()
                     os.fsync(out.fileno())
                 os.replace(stage, self.path)
@@ -1882,6 +1901,7 @@ SESSION_INLINE_BYTES = 8 << 20
 # World and Sprite each have 64 MiB. The mixer carries 128 MiB of PCM plus routing.
 SESSION_WORLD_BYTES = ((64 + 64 + 129) << 20) + 128
 SESSION_CHUNK_BYTES = 64 << 10
+SESSION_HANDOFF_BYTES = 1 << 20
 
 
 def read_world(stream, size):
@@ -1957,45 +1977,77 @@ class SessionFile(ReplayFile):
         end = match.end() + size
         length = len(world) // 2 if inline else len(world)
         require(
-            size <= 1 << 20
+            size <= SESSION_HANDOFF_BYTES
             and end + 1 < length
             and (world[2 * end : 2 * end + 2] == "20" if inline else world[end] == 32),
             "Invalid replacement handoff",
         )
         return 2
 
+    def read_contents(self, stream, size, metadata_only):
+        magic = stream.read(len(self.magic))
+        if magic != self.magic:
+            require(size <= 20 << 20, "Invalid JSON session size")
+            stream.seek(0)
+            return super().read_contents(stream, size, metadata_only)
+
+        field = stream.read(4)
+        require(len(field) == 4, "Truncated session header")
+        count = struct.unpack("<I", field)[0]
+        length = size - len(magic) - 4 - count
+        require(
+            0 < count <= self.metadata_limit
+            and SESSION_INLINE_BYTES < length <= SESSION_WORLD_BYTES,
+            "Invalid session header size",
+        )
+        metadata = stream.read(count)
+        require(len(metadata) == count, "Truncated session header")
+        data = parse(metadata.decode("ascii"))
+        require(
+            isinstance(data, dict)
+            and data.get("format") == "NexoraSession3"
+            and "world" not in data
+            and type(data.get("worldBytes")) is int
+            and data["worldBytes"] == length,
+            "Damaged streamed session file",
+        )
+        expected = data.pop("checksum", None)
+        checksum = hashlib.sha256(encode(data).encode("ascii"))
+        revision = hashlib.sha256(magic + field)
+        revision.update(metadata)
+        # Inspect and compare-and-replace still verify every byte. Keep just
+        # enough of an R2 payload to check its marker and trailing separator.
+        keep = SESSION_HANDOFF_BYTES + 16 if metadata_only else length
+        world = bytearray(keep)
+        for at in range(0, length, SESSION_CHUNK_BYTES):
+            n = min(SESSION_CHUNK_BYTES, length - at)
+            chunk = stream.read(n)
+            require(len(chunk) == n, "Truncated session payload")
+            revision.update(chunk)
+            checksum.update(chunk)
+            if at < keep:
+                world[at : at + n] = chunk[: keep - at]
+        require(expected == checksum.hexdigest(), "Damaged streamed session file")
+        del data["worldBytes"]
+        data["world"] = world
+        self.validate_record(data, True)
+        if metadata_only:
+            del data["world"]
+        return digest_revision(revision), data
+
     def decode(self, raw):
-        streamed = raw.startswith(self.magic)
-        if streamed:
-            offset = len(self.magic) + 4
-            require(len(raw) >= offset, "Truncated session header")
-            count = struct.unpack_from("<I", raw, len(self.magic))[0]
-            require(
-                0 < count <= self.metadata_limit and offset + count < len(raw),
-                "Invalid session header size",
-            )
-            data = parse(raw[offset : offset + count].decode("ascii"))
-            world = memoryview(raw)[offset + count :]
-            require(
-                isinstance(data, dict)
-                and data.get("format") == "NexoraSession3"
-                and "world" not in data
-                and type(data.get("worldBytes")) is int
-                and data["worldBytes"] == len(world)
-                and SESSION_INLINE_BYTES < len(world) <= SESSION_WORLD_BYTES
-                and data.pop("checksum", None) == self.checksum(data, world),
-                "Damaged streamed session file",
-            )
-            del data["worldBytes"]
-            data["world"] = world
-        else:
-            require(0 < len(raw) <= 20 << 20, "Invalid JSON session size")
-            data = parse(raw.decode("ascii"))
-            require(
-                isinstance(data, dict)
-                and data.pop("checksum", None) == self.checksum(data),
-                "Damaged session file",
-            )
+        if raw.startswith(self.magic):
+            return self.read_contents(io.BytesIO(raw), len(raw), False)[1]
+        require(0 < len(raw) <= 20 << 20, "Invalid JSON session size")
+        data = parse(raw.decode("ascii"))
+        require(
+            isinstance(data, dict)
+            and data.pop("checksum", None) == self.checksum(data),
+            "Damaged session file",
+        )
+        return self.validate_record(data, False)
+
+    def validate_record(self, data, streamed):
         if data.get("format") == "NexoraJournal1":
             require(
                 set(data) == {"format", "replacement", "record", "tick", "bindings"},
@@ -2117,33 +2169,36 @@ class SessionFile(ReplayFile):
             world = info.pop("world")
             require(
                 isinstance(world, (bytes, bytearray, memoryview))
-                and SESSION_INLINE_BYTES < len(world) <= SESSION_WORLD_BYTES,
+                and memoryview(world).c_contiguous
+                and SESSION_INLINE_BYTES
+                < memoryview(world).nbytes
+                <= SESSION_WORLD_BYTES,
                 "Invalid session data",
             )
+            world = memoryview(world).cast("B")
             info["worldBytes"] = len(world)
             metadata = encode(dict(info, checksum=self.checksum(info, world))).encode(
                 "ascii"
             )
             if len(metadata) > self.metadata_limit:
                 return failure("limit", "Session metadata exceeds 4 MiB")
-            raw = bytearray(self.magic)
-            raw.extend(struct.pack("<I", len(metadata)))
-            raw.extend(metadata)
-            raw.extend(world)
+            self.validate_record(dict(data, world=world), True)
+            raw = self.magic + struct.pack("<I", len(metadata)) + metadata
         else:
+            world = b""
             raw = encode(dict(data, checksum=self.checksum(data))).encode("ascii")
             if len(raw) > 20 << 20:
                 return failure("limit", "JSON session exceeds 20 MiB")
-        self.decode(raw)
+            self.decode(raw)
         result = {
             "ok": True,
             "result": {
-                "sessionRevision": replay_revision(raw),
+                "sessionRevision": replay_revision(raw, world),
                 "tick": data["tick"],
                 "format": data["format"],
             },
         }
-        return self.commit(expected, raw, result, preview)
+        return self.commit(expected, raw, result, preview, payload=world)
 
 
 class ControlledPlayer:
@@ -2681,7 +2736,7 @@ class ControlledPlayer:
                     return failure("unsupported", "Supply --session-file at launch")
                 if name == "player_session_inspect":
                     try:
-                        revision, data = self.config.session.read()
+                        revision, data = self.config.session.read(metadata_only=True)
                     except (OSError, ValueError, RecursionError, OverflowError):
                         return failure(
                             "invalid_checkpoint", "Cannot inspect session file"
