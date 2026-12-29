@@ -156,13 +156,17 @@ class PlayerControl {
       std::string marker;
       std::uint64_t fingerprint{};
       std::size_t length{};
-      if (!(in >> marker >> fingerprint >> length) || marker != "SP1" || !length ||
+      if (!(in >> std::setw(4) >> marker >> fingerprint >> length) ||
+          (marker != "SP1" && marker != "SP2") || !length ||
           length > foundation::kCheckpointSectionBytes || in.get() != ' ')
         return false;
       std::vector<std::byte> playback(length);
       if (!in.read(reinterpret_cast<char *>(playback.data()), length) ||
           !gameplay.restore_sprites || !gameplay.restore_sprites(playback) ||
-          gameplay.sprite_check() != fingerprint)
+          !gameplay.sprite_check)
+        return false;
+      const auto observed = gameplay.sprite_check();
+      if (!observed || (marker == "SP2" ? observed->bindings : observed->geometry) != fingerprint)
         return false;
     }
     if (!End(in)) {
@@ -235,7 +239,8 @@ class PlayerControl {
       const bool sprites = bool(gameplay.get_twod);
       if (sprites && gameplay.save_sprites)
         playback = gameplay.save_sprites();
-      const auto fingerprint = playback ? gameplay.sprite_check() : std::nullopt;
+      const auto fingerprint =
+          playback && gameplay.sprite_check ? gameplay.sprite_check() : std::nullopt;
       if (captured.status == Status::Unsupported ||
           module->GetReloadStats().successful_reloads > 1 || (sprites && !fingerprint)) {
         std::cout << R"({"ok":false,"code":"unsupported"})" << std::endl;
@@ -265,7 +270,7 @@ class PlayerControl {
         valid = bool(header) && header.view().size() <= foundation::kCheckpointSectionBytes;
       }
       if (valid && sprites) {
-        header << " SP1 " << *fingerprint << ' ' << playback->size() << ' ';
+        header << " SP2 " << fingerprint->bindings << ' ' << playback->size() << ' ';
         valid = bool(header) && !playback->empty() &&
                 playback->size() <= foundation::kCheckpointSectionBytes &&
                 header.view().size() + playback->size() <= session_wire::kMaxBytes;
@@ -543,15 +548,20 @@ public:
       }
       if (op == "session_probe" && !running_ && control::End(input)) {
         const auto stats = session ? session->Stats() : runtime::GameSceneStats{};
-        const auto sprites =
-            gameplay.sprite_check ? gameplay.sprite_check() : std::optional<std::uint64_t>{0};
+        const auto sprites = gameplay.sprite_check
+                                 ? gameplay.sprite_check()
+                                 : std::optional{PlayerGameplay::SpriteSignature{}};
         if (!sprites)
           std::cout << R"({"ok":false,"code":"invalid_state"})" << std::endl;
-        else
+        else {
           std::cout << R"({"ok":true,"bindings":")" << module.Generation() << ' '
                     << stats.audio_bindings << ' ' << stats.playing_audio << ' '
                     << stats.physics_bindings << ' ' << stats.character_bindings << ' '
-                    << bool(gameplay.sprite_check) << ' ' << *sprites << R"("})" << std::endl;
+                    << bool(gameplay.sprite_check) << ' ' << sprites->geometry << '"';
+          if (gameplay.sprite_check)
+            std::cout << R"(,"spriteBindings":")" << sprites->bindings << '"';
+          std::cout << '}' << std::endl;
+        }
         continue;
       }
       if ((op == "progress" || op == "progress_v2" || op == "progress_v3") && !running_ &&

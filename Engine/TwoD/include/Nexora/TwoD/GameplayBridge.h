@@ -28,6 +28,8 @@ public:
   [[nodiscard]] bool PrepareAnimations();
   // Authored game graphs on a freshly prepared session. Runtime API edits,
   // pooled targets and simulated bodies require a separate owner checkpoint.
+  // Returns no value after a successful API borrow or full state import.
+  // Preserve the full owner checkpoint on subsequent saves in that case.
   [[nodiscard]] std::optional<Bytes> SaveAuthoredPlayback() const;
   [[nodiscard]] bool RestoreAuthoredPlayback(std::span<const std::byte> bytes);
   [[nodiscard]] bool AdvanceSimulation(double, std::string *error = nullptr);

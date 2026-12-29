@@ -113,6 +113,9 @@ struct GameplayBridge::State {
   InstancePool *pool;
   std::thread::id thread{std::this_thread::get_id()};
   bool entered{};
+  // A native module may first acquire a table after startup. On a fresh
+  // process it might not borrow again until after the next save.
+  bool fullCheckpoint{};
   void *vetoContext{};
   ApiVeto veto{};
 #if defined(NEXORA_HAS_PHYSICS_2D)
@@ -1046,15 +1049,22 @@ int32_t GameplayBridge::GetApi(NexoraTwoDApiV1 *output) noexcept {
                            : NEXORA_2D_API_V1_BASE_SIZE;
     api.struct_size = static_cast<uint32_t>(bytes);
     std::memcpy(output, &api, bytes);
+    s.fullCheckpoint = true;
     return Ok;
   });
 }
 int32_t GameplayBridge::GetSourceApi(NexoraTwoDSourceApiV1 *output) noexcept {
-  return State::GetSources(state_.get(), output);
+  const auto result = State::GetSources(state_.get(), output);
+  if (result == Ok)
+    state_->fullCheckpoint = true;
+  return result;
 }
 int32_t GameplayBridge::GetExtensionApi(std::uint64_t kind, std::uint32_t version, void *output,
                                         std::uint32_t capacity) noexcept {
-  return State::GetExtension(state_.get(), kind, version, output, capacity);
+  const auto result = State::GetExtension(state_.get(), kind, version, output, capacity);
+  if (result == Ok)
+    state_->fullCheckpoint = true;
+  return result;
 }
 Camera GameplayBridge::RenderCamera(std::uint32_t width, std::uint32_t height) const {
   if (state_->thread != std::this_thread::get_id())
@@ -1271,13 +1281,21 @@ bool GameplayBridge::RestoreCheckpoint(std::span<const std::byte> bytes) {
     if (!s.machines.emplace(key, std::move(b)).second)
       return false;
   }
-  return r.Done();
+  if (!r.Done())
+    return false;
+  s.fullCheckpoint = true;
+  return true;
 }
 
 std::optional<Bytes> GameplayBridge::SaveAuthoredPlayback() const {
   // Rebuilding metadata from the package would revive a deleted source subtree.
-  if (!CanStage() || !state_->game || !state_->animations.empty() ||
+  if (!CanStage() || !state_->game || state_->fullCheckpoint || !state_->animations.empty() ||
       !state_->game->ValidateBindings() || !state_->game->HasAllAuthoredEntities())
+    return {};
+  // An emptied native pool can still carry generations and free-list order.
+  if (state_->pool && (state_->pool->Size() ||
+                       std::ranges::any_of(state_->pool->slots_,
+                                           [](const auto &slot) { return slot.generation != 1; })))
     return {};
 #if defined(NEXORA_HAS_PHYSICS_2D)
   // Tilemap collisions can keep a solver alive even without authored rigid bodies.

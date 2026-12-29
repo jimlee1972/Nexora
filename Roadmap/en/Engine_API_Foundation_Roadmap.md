@@ -97,6 +97,9 @@ and character motors. A replacement Player can reclaim saved pool, body and
 joint IDs across allocation orders. Live owner conflicts reject the import.
 Direct saves reuse the session World and restore the saved Sprite pool
 capacity and allocation order, including from older NPS2 blocks.
+Repeated saves retain runtime Sprite edits before the module reacquires its
+2D API. New direct saves and journals check stable Atlas bindings, sampling,
+clipping, masks and lighting alongside geometry. Native acceptance is pending.
 Large session saves stream through the private Player pipe with independent
 64 MiB World and Sprite budgets and a checksummed binary payload.
 Direct snapshots also retain up to 129 MiB of mixer state, including module

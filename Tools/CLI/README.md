@@ -506,7 +506,9 @@ controller bindings. The Player can rebuild authored Sprite scenes from
 the package and restore Animator2D playback. When gameplay borrows the 2D API
 or the scene needs Physics2D, direct saves also support runtime Sprite edits,
 Tilemaps, camera, cached queries, pooled instances, clip clocks, animation graphs,
-events and Physics2D bindings. Restore checks extracted geometry before resuming.
+events and Physics2D bindings. Restore checks extracted geometry, Atlas IDs,
+sampling, clipping, masks and lighting before resuming. An immediate second
+save retains the restored runtime edits even before gameplay requests 2D again.
 Use the same launch configuration. New Sprite blocks reuse the session World and omit unused
 pool slots. The replacement process reads older blocks too. It restores the
 saved pool capacity and the owner IDs for instances, bodies and joints even
@@ -523,7 +525,9 @@ launch files, including the exact replacement binary if configured.
 
 Each step boundary checks the V3 replay fingerprints. The final check also
 compares the module generation, binding and active audio counts, and Sprite
-geometry at a fixed viewport. A mismatch discards the new process. These
+geometry at a fixed viewport. New Sprite journals add the same Atlas and draw
+binding check as direct saves. Older journals retain their seven-field comparison.
+A mismatch discards the new process. These
 checks cannot verify hidden solver or animation state that has no observable
 effect yet. The journal cannot resume arbitrary nondeterministic native state.
 Continuous playback, movement script reload, missing module migration support,

@@ -1,4 +1,5 @@
 #include "../../Apps/ProjectPlayer/GameplayPlayer.h"
+#include "../../Apps/ProjectPlayer/SpriteFingerprint.h"
 #include "../../Engine/TwoD/src/Wire.h"
 #include "../Runtime/GameSceneFixture.h"
 #include "Nexora/Runtime/GameAnimatorComponent.h"
@@ -654,6 +655,107 @@ void SourceReimport() {
   Check(candidate && candidate->Assets().ResolveAtlas(atlas_id) == atlas,
         "unchanged Atlas did not reuse its immutable owner");
 }
+void CheckSpriteFingerprint() {
+  twod::SpriteFrame frame;
+  auto first = std::make_shared<twod::Atlas>();
+  first->id = {10, 11};
+  first->width = first->height = 8;
+  auto second = std::make_shared<twod::Atlas>(*first);
+  second->id = {10, 12};
+  frame.retainedAtlases = {{first, 7}, {second, 8}};
+  auto &cmd = frame.batches.emplace_back();
+  cmd.textureId = 7;
+  auto &style = frame.lightingStyles.emplace_back();
+  const auto initial = player::SpriteFingerprint(frame);
+  Check(bool(initial), "missing Sprite checkpoint signature");
+  frame.retainedAtlases[0].texture = cmd.textureId = 57;
+  const auto remapped = player::SpriteFingerprint(frame);
+  Check(remapped && initial->bindings == remapped->bindings,
+        "GPU ID entered persistent fingerprint");
+  const auto changed = [&](const auto &previous) {
+    auto current = player::SpriteFingerprint(frame);
+    Check(current && current->geometry == initial->geometry &&
+              current->bindings != previous->bindings,
+          "Sprite binding change was ignored");
+    return current;
+  };
+  cmd.textureId = 8;
+  auto previous = changed(initial);
+  cmd.sampleBounds[0] = .25F;
+  previous = changed(previous);
+  style.emissionTexture = 57;
+  previous = changed(previous);
+  style.emission[2] = 1;
+  previous = changed(previous);
+  auto mask = std::make_shared<Nexora::Presentation::SpriteMaskStack>();
+  mask->count = mask->interaction = 1;
+  mask->textures[0] = 8;
+  mask->layers[0].u[3] = mask->layers[0].v[3] = .125F;
+  cmd.spriteMask = mask;
+  previous = changed(previous);
+  mask->textures[0] = 57;
+  previous = changed(previous);
+  mask->layers[0].parameters[1] = .5F;
+  previous = changed(previous);
+  mask->textures[0] = 999;
+  Check(!player::SpriteFingerprint(frame), "accepted missing mask Atlas");
+  mask->textures[0] = 57;
+  frame.lightingStyles.clear();
+  Check(!player::SpriteFingerprint(frame), "accepted missing Sprite style");
+}
+void RepeatedDynamicCheckpoint() {
+  const auto project = Project();
+  game::GameWorld game{runtime::WorldKind::Play};
+  runtime::GameSceneSession scenes(game, project);
+  const auto create = [&]() {
+    return std::make_unique<twod::GameSpriteSession>(
+        game.InternalWorld(), *twod::GameSpriteAssets::Load(project->SpriteAssets()), 4);
+  };
+  auto source = create();
+  std::uint64_t request{};
+  Check(scenes.RequestLoad(project->StartupScene(), runtime::GameSceneLoadMode::Replace, false,
+                           request) == runtime::GameSceneError::None &&
+            scenes.Process([&](const auto &view, std::string &error) {
+              return source->Prepare(view, &error);
+            }) &&
+            source->Bridge().PrepareAnimations() && source->Bridge().SaveAuthoredPlayback(),
+        "clean authored scene could not use the short snapshot");
+  const auto entity = SpriteEntity(scenes.View().instances.front());
+  // This module opens the mutable API during a later tick. It does not
+  // reacquire any table on startup, and has no live pool or solver.
+  NexoraTwoDSourceApiV1 api{};
+  api.struct_size = sizeof(api);
+  Check(source->Bridge().GetSourceApi(&api) == 0 && !source->Bridge().SaveAuthoredPlayback(),
+        "direct source API was omitted from checkpoint policy");
+  auto edited = Read(api, entity);
+  edited.sprite.color[0] = .25F;
+  NexoraTwoDApiV1 base{};
+  base.struct_size = sizeof(base);
+  NexoraTwoDCamera camera{{7, -2}, 9, .125F};
+  Check(api.set_sprite(api.context, entity, &edited) == 0 && source->Bridge().GetApi(&base) == 0 &&
+            base.set_camera(base.context, &camera) == 0,
+        "edit dynamic scene before saving");
+  auto saved = source->Checkpoint();
+  source.reset();
+  for (unsigned pass = 0; pass < 3; ++pass) {
+    auto resumed = create();
+    Check(saved && resumed->RestoreCheckpoint(scenes.View(), *saved) &&
+              !resumed->Bridge().SaveAuthoredPlayback(),
+          "full import downgraded on a later save");
+    auto next = resumed->Checkpoint();
+    Check(next && *next == *saved, "immediate re-save changed dynamic state");
+    if (pass == 2) {
+      NexoraTwoDCamera actual{};
+      Check(resumed->Bridge().GetSourceApi(&api) == 0 &&
+                Read(api, entity).sprite.color[0] == .25F && resumed->Bridge().GetApi(&base) == 0 &&
+                base.get_camera(base.context, &actual) == 0 && actual.center.x == 7 &&
+                actual.center.y == -2 && actual.rotation_radians == .125F &&
+                actual.vertical_size == 9,
+            "re-saving an unborrowed import lost its Sprite or camera");
+    }
+    saved = std::move(next);
+  }
+}
 void ReplacementCheckpoint() {
   const auto project = Project();
   game::GameWorld game{runtime::WorldKind::Play};
@@ -717,6 +819,7 @@ void ReplacementCheckpoint() {
   for (unsigned i = 4; i > 0; --i)
     legacy.U32(i - 1);
   const auto handles = source->Pool().Create(std::array{instance, instance, instance});
+  Check(!source->Bridge().SaveAuthoredPlayback(), "live C++ pool was dropped");
   Check(handles && source->Pool().Destroy(std::span(*handles).first(2)), "replacement free slots");
   const auto h = handles->back();
 #if defined(NEXORA_HAS_PHYSICS_2D)
@@ -1177,6 +1280,8 @@ int main() {
     MissingAssets();
     SourceReimport();
     ClipDependencyReimport();
+    CheckSpriteFingerprint();
+    RepeatedDynamicCheckpoint();
     ReplacementCheckpoint();
     AnimatorDependencyReimport();
     std::cout << "Main game mutable source/animation/pool, scene preparation and rollback passed\n";

@@ -88,17 +88,21 @@ a fixed-size buffer. The launcher stores the binary payload with bounded
 metadata as `NexoraSession3`. A truncated or invalid import aborts the candidate.
 [Session journals](../../Tools/CLI/README.md#session-journals) reconstruct deterministic
 dynamic 2D sessions by repeating fixed-step commands. Direct game saves include
-native GameWorld bindings and an optional SP1 block. The Player keeps compact
+native GameWorld bindings and an optional SP2 block. The Player keeps compact
 authored playback support and can restore dynamic Sprite and Physics2D state
 in the paused replacement process. It keeps the bridge address stable for
 modules holding API tables and verifies the extracted frame before resuming.
-The NPS3 payload inside SP1 reuses the restored World. NPS2 remains readable.
+The NPS3 payload inside SP2 reuses the restored World. NPS2 remains readable.
+Older SP1 blocks use the original geometry check. Full checkpoints stay on the
+full save path even before the module obtains its first 2D API table on resume.
 Both formats restore the saved Sprite pool capacity and free order. The
 replacement can reclaim saved pool, body and joint owner IDs across startup
 allocation orders. Another live holder of a requested ID blocks the import.
 A rejected import discards the process, including all partially restored state.
 At the paused boundary, `session_probe` checks generation and native binding counts
-plus extracted Sprite vertex, index and batch data at 1280 by 720. The launcher
+plus extracted Sprite vertex, index and batch data at 1280 by 720. For 2D it
+also reports `spriteBindings`, the SP2 fingerprint including stable Atlas IDs,
+sampling bounds, clipping, masks and lighting. The launcher
 discards any divergent process. Repeated external side effects cannot be rolled back.
 
 With an explicit [replay file](../../Tools/CLI/README.md#replaying-fixed-steps)

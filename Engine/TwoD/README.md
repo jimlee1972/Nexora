@@ -12,8 +12,10 @@ On the idle owner thread, `GameplayBridge::SaveAuthoredPlayback` records the
 entity-keyed Animator2D state machines and event payloads within 64 MiB.
 Use `RestoreAuthoredPlayback` on a fresh game session after preparing the
 matching scene and animations. Graph fingerprints and entity order must match.
-When any mapped package entity has been destroyed, the Player retains the
-full runtime metadata so that restoring it cannot re-create deleted sprites.
+The compact path requires an untouched instance pool and every mapped package
+entity. Once the bridge issues a mutable API table or restores a full checkpoint,
+it stays on the full path. This preserves edits across an immediate second save
+even when the module normally obtains its table several ticks after startup.
 The Player verifies playback bytes and the extracted frame before accepting
 the candidate. Mutable API borrows, pool edits and Physics2D bodies can use
 [main Player checkpoints](#main-player-checkpoints). Eligible sessions can
@@ -532,4 +534,7 @@ the free stack from the capacity and stored slot count. Recycled slots retain
 their generations and exact allocation order. The replacement can reclaim the
 saved pool identity even when startup allocated a different one. A live unrelated pool or its reload fork blocks that import.
 The bridge stays in place so a borrowed gameplay API remains valid.
+At 1280 by 720, the Player checks geometry and resolves draw, mask and emission
+textures to package Atlas IDs. It also compares sampling, clipping and lighting
+settings. A changed GPU texture number alone does not affect the check.
 Discard the candidate on any failure. Native round-trip acceptance is pending.

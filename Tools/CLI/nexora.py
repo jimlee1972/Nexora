@@ -1848,6 +1848,26 @@ class SessionFile(ReplayFile):
         return digest.hexdigest()
 
     @staticmethod
+    def valid_bindings(value):
+        return (
+            isinstance(value, str)
+            and re.fullmatch(
+                r"(?:[0-9]{1,20} ){5}(?:0 0|1 [0-9]{1,20}(?: [0-9]{1,20})?)", value
+            )
+            and all(int(part) < 1 << 64 for part in value.split())
+        )
+
+    @staticmethod
+    def bindings(probe, previous=None):
+        signature = probe["bindings"]
+        # Legacy journals store only the geometry fingerprint. A new journal
+        # also compares resolved Atlas, sampling, mask and lighting bindings.
+        if "spriteBindings" in probe and (previous is None or previous.count(" ") == 7):
+            signature += " " + probe["spriteBindings"]
+        require(SessionFile.valid_bindings(signature), "Invalid native bindings")
+        return signature
+
+    @staticmethod
     def replacement_version(world):
         # Only inspect the marker and bounded length. Native migration
         # bytes may contain any value, including spaces and line endings.
@@ -1908,8 +1928,7 @@ class SessionFile(ReplayFile):
                 "Invalid journal",
             )
             require(
-                isinstance(data["bindings"], str)
-                and re.fullmatch(r"[0-9]{1,20}(?: [0-9]{1,20}){6}", data["bindings"]),
+                self.valid_bindings(data["bindings"]),
                 "Invalid native bindings",
             )
             record = super().decode(encode(data["record"]).encode("ascii"))
@@ -2964,7 +2983,8 @@ class ControlledPlayer:
                         probe = self.exchange("session_probe")
                         if (
                             not probe["ok"]
-                            or probe["result"]["bindings"] != expected_bindings
+                            or SessionFile.bindings(probe["result"], expected_bindings)
+                            != expected_bindings
                             or file_digest(self.config.replacement)
                             != self.replacement_digest
                         ):
@@ -3096,7 +3116,7 @@ class ControlledPlayer:
                         return probe
                     data = {
                         "format": "NexoraJournal1",
-                        "bindings": probe["result"]["bindings"],
+                        "bindings": SessionFile.bindings(probe["result"]),
                         "replacement": self.replacement_digest,
                         "tick": self.timeline_ticks,
                         "record": record,

@@ -38,7 +38,10 @@ struct PlayerGameplay final {
   // Optional application-owned adapter. Its stable context outlives every module callback;
   // source-free/StaticView hosts leave this empty and retain the original capability table.
   std::function<std::int32_t(NexoraTwoDApiV1 *)> get_twod;
-  std::function<std::optional<std::uint64_t>()> sprite_check;
+  struct SpriteSignature {
+    std::uint64_t geometry{}, bindings{};
+  };
+  std::function<std::optional<SpriteSignature>()> sprite_check;
   bool sprite_api_borrowed{};
   std::function<std::optional<std::vector<std::byte>>()> save_sprites;
   std::function<bool(std::span<const std::byte>)> restore_sprites;

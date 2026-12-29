@@ -2,6 +2,8 @@
 
 [Player 圖集快取](../../Apps/TwoDPlayer/README.md#indexed-streaming) 可在暖機時預載尚未顯示的 Sprite 區域，隨鏡頭移動重用稀疏圖塊，並在必要時改用完整貼圖。邏輯用量與實體配置分開回報。原生像素與記憶體壓力驗收待辦。
 
+[主程式 Player 存檔](../../Engine/TwoD/README.md#main-player-checkpoints) 在連續存檔時保留動態 Sprite 狀態，還原時核對實際繪圖綁定。原生驗收待辦。
+
 ### 索引串流待原生驗收
 
 選配 [Player 串流](../../Apps/TwoDPlayer/README.md#indexed-streaming) 新增動畫與 Sprite 自動相依載入、

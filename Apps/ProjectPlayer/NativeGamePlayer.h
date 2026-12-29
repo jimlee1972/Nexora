@@ -1,11 +1,11 @@
 #pragma once
 #include "NativePlayer.h"
 #include "Nexora/Runtime/GameSceneSession.h"
-#include <bit>
 #if defined(NEXORA_PROJECT_PLAYER_2D)
 #include "../Common/TextureStreaming.h"
 #include "Nexora/TwoD/GameSpriteAssets.h"
 #include "Nexora/TwoD/GameSpriteSession.h"
+#include "SpriteFingerprint.h"
 #endif
 #if defined(_WIN32)
 #ifndef NOMINMAX
@@ -68,10 +68,8 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
       return status;
     };
     gameplay.save_sprites = [&] {
-      if (!gameplay.sprite_api_borrowed) {
-        if (auto authored = sprite_session->Bridge().SaveAuthoredPlayback())
-          return authored;
-      }
+      if (auto authored = sprite_session->Bridge().SaveAuthoredPlayback())
+        return authored;
       return sprite_session->Checkpoint();
     };
     gameplay.restore_sprites = [&](std::span<const std::byte> bytes) {
@@ -96,32 +94,11 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
       return true;
     };
     // A fixed viewport makes replay checks independent of the host window.
-    gameplay.sprite_check = [&]() -> std::optional<std::uint64_t> {
+    gameplay.sprite_check = [&]() -> std::optional<PlayerGameplay::SpriteSignature> {
       if (!sprite_session->ValidateBindings())
         return {};
       const auto frame = sprite_session->Extract(1280, 720);
-      if (!frame || frame->statistics.unavailable)
-        return {};
-      std::uint64_t hash = 14695981039346656037ULL;
-      auto add = [&](std::uint64_t value) { hash = (hash ^ value) * 1099511628211ULL; };
-      add(frame->statistics.input);
-      add(frame->statistics.visible);
-      add(frame->statistics.culled);
-      for (const auto &vertex : frame->vertices) {
-        for (auto x : vertex.position)
-          add(std::bit_cast<std::uint32_t>(x));
-        for (auto x : vertex.uv)
-          add(std::bit_cast<std::uint32_t>(x));
-        add(vertex.color);
-      }
-      for (auto index : frame->indices)
-        add(index);
-      for (const auto &batch : frame->batches) {
-        add(batch.elementCount);
-        add(batch.indexOffset);
-        add(static_cast<std::uint32_t>(batch.vertexOffset));
-      }
-      return hash;
+      return frame ? SpriteFingerprint(*frame) : std::nullopt;
     };
   }
 #endif

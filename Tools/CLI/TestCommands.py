@@ -205,6 +205,27 @@ class Commands(unittest.TestCase):
         with self.assertRaises(ValueError):
             summarize(dict(gpu, resource_bytes=200000))
 
+    def test_sprite_binding_signature(self):
+        session = runpy.run_path(str(CLIENT))["SessionFile"]
+        legacy = "2 0 0 0 0 1 101"
+        probe = {"bindings": legacy, "spriteBindings": "112"}
+        current = session.bindings(probe)
+        self.assertEqual(current, legacy + " 112")
+        self.assertEqual(session.bindings(probe, legacy), legacy)
+        self.assertEqual(session.bindings({"bindings": legacy}), legacy)
+        self.assertNotEqual(session.bindings({"bindings": legacy}, current), current)
+        self.assertNotEqual(
+            session.bindings(probe | {"spriteBindings": "113"}, current), current
+        )
+        self.assertTrue(session.valid_bindings("0 0 0 0 0 0 0"))
+        for invalid in (
+            "1 0 0 0 0 0 0 1",
+            legacy + " 2 3",
+            legacy + " -1",
+            legacy + " " + str(1 << 64),
+        ):
+            self.assertFalse(session.valid_bindings(invalid))
+
     def test_shared_budget_headroom(self):
         summarize = runpy.run_path(str(CLIENT))["summarize_gpu"]
         sample = {
