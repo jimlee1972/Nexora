@@ -329,8 +329,8 @@ public:
   [[nodiscard]] std::uint64_t BeginSampledUpload(const TextureDescriptor &d, TextureEncoding e,
                                                  std::span<const std::span<const std::byte>> data,
                                                  unsigned first = 0, unsigned width = 0,
-                                                 unsigned height = 0) {
-    SampledUpload chain(d, e, data, first, width, height);
+                                                 unsigned height = 0, SampledRegion area = {}) {
+    SampledUpload chain(d, e, data, first, width, height, area);
     if (!SupportsSampled(e))
       throw std::invalid_argument("unsupported native texture encoding");
     return Begin(d, chain.levels[0].bytes, &chain);

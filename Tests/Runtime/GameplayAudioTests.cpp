@@ -46,6 +46,7 @@ void PlaybackCheckpoint() {
   auto api = original.Api();
   std::uint64_t a{}, b{};
   assert(!api.play(api.context, &play, &a) && !api.play(api.context, &play, &b));
+  assert(!api.set_bus_gain(api.context, NEXORA_AUDIO_BUS_MUSIC, .625F));
   assert(!api.set_paused(api.context, b, 1) && original.Pump(5));
   auto state = original.CapturePlayback();
   assert(state && state->voices.size() == 2 && original.VoiceCursor(a) == 2.5);
@@ -53,6 +54,9 @@ void PlaybackCheckpoint() {
   assert(!restored.RestorePlayback(*state));
   restored.SetOutput(Capture::Write, &second);
   auto bad = *state;
+  bad.gains->front() = -1;
+  assert(!restored.RestorePlayback(bad) && !restored.VoiceCursor(a));
+  bad = *state;
   bad.voices.back().cursor = 3;
   assert(!restored.RestorePlayback(bad) && !restored.VoiceCursor(a));
   bad = *state;

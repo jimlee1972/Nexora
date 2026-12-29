@@ -245,6 +245,7 @@ public:
           secondQueue_ = queues[index].queueCount > 1;
           twoDComputeQueue_ = (queues[index].queueFlags & VK_QUEUE_COMPUTE_BIT) != 0;
           timestampBits_ = queues[index].timestampValidBits;
+          copyTimestampBits_ = queues[copyFamily_].timestampValidBits;
           break;
         }
       }
@@ -306,6 +307,7 @@ public:
       }
     }
     RefreshBudget();
+    const auto beforeDevice = gpuMemory_.Usage();
     const char *deviceExtensions[] = {VK_KHR_SWAPCHAIN_EXTENSION_NAME,
                                       VK_EXT_MEMORY_BUDGET_EXTENSION_NAME};
     VkDeviceCreateInfo deviceCreate{};
@@ -342,6 +344,7 @@ public:
       if (vkCreateCommandPool(device_, &poolCreate, nullptr, &copyPool_) == VK_SUCCESS)
         vkGetDeviceQueue(device_, copyFamily_, copyFamily_ == queueFamily_ ? 1 : 0, &copyQueue_);
     }
+    gpuMemory_.Calibrate(false, beforeDevice, [&] { RefreshBudget(); });
     valid_ = Recreate();
   }
   ~VulkanSurface() override { static_cast<void>(DrainAndDestroy()); }
@@ -415,7 +418,14 @@ public:
     frame.readback.Reset();
     CollectTwoDEffects(twoDLinearFrames_[frame_]);
     twoDLinearRecorded_ = false;
-    meshResidency_.BeginFrame();
+    meshResidency_.BeginFrame(
+        gpuMemory_.Enabled(),
+        [&]() {
+          return std::all_of(frames_.begin(), frames_.end(), [&](const auto &slot) {
+            return vkGetFenceStatus(device_, slot.fence) == VK_SUCCESS;
+          });
+        },
+        WriteMesh);
     DestroyFrameRetirements(frame);
     ++diagnostics_.fenceWaits;
     if (imageReady_ && vkResetFences(device_, 1, &imageReady_) != VK_SUCCESS)
@@ -443,12 +453,16 @@ public:
     // slot would block forever in the vkWaitForFences call above.
     vkResetFences(device_, 1, &frame.fence);
     frame.copying = false;
+    frame.skinDispatched = false;
     vkResetCommandBuffer(frame.commands, 0);
     VkCommandBufferBeginInfo begin{};
     begin.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
     vkBeginCommandBuffer(frame.commands, &begin);
     if (frame.timestamps) {
-      vkCmdResetQueryPool(frame.commands, frame.timestamps, 0, 2);
+      vkCmdResetQueryPool(frame.commands, frame.timestamps, 0, 4);
+      // A transfer-only family cannot reset queries. Prepare the opposite pair on
+      // graphics for the next use of this fenced slot, even on frames without copies.
+      vkCmdResetQueryPool(frame.commands, frame.timestamps, frame.copyQuery == 4 ? 6 : 4, 2);
       vkCmdWriteTimestamp(frame.commands, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, frame.timestamps, 0);
     }
     VkImageMemoryBarrier toRender{};
@@ -1492,7 +1506,12 @@ public:
     submit.pWaitSemaphores = &frame.available;
     const VkSemaphore waits[] = {frame.available, frame.copied};
     const VkPipelineStageFlags stages[] = {waitStage, waitStage};
+    if (gpuTimingEnabled_)
+      frame.submittedAt = std::chrono::steady_clock::now();
     if (frame.copying) {
+      if (frame.timestamps && frame.copyQuery && copyTimestampBits_)
+        vkCmdWriteTimestamp(frame.copy, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, frame.timestamps,
+                            frame.copyQuery + 1);
       VkSubmitInfo batch{};
       batch.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
       batch.commandBufferCount = 1;
@@ -1510,8 +1529,7 @@ public:
     submit.pCommandBuffers = &frame.commands;
     submit.signalSemaphoreCount = 1;
     submit.pSignalSemaphores = &finished;
-    if (gpuTimingEnabled_)
-      frame.submittedAt = std::chrono::steady_clock::now();
+
     if (vkQueueSubmit(queue_, 1, &submit, frame.fence) != VK_SUCCESS)
       return SurfaceStatus::DeviceLost;
     lastSubmittedSlot_ = frame_;
@@ -1707,7 +1725,8 @@ private:
     std::vector<SpriteMaskPass> spriteMasks;
     VkCommandBuffer commands{}, copy{};
     VkSemaphore copied{};
-    bool copying{};
+    bool copying{}, skinDispatched{};
+    std::uint32_t copyQuery{};
     VkSemaphore available{};
     VkFence fence{};
     VkQueryPool timestamps{};
@@ -1754,20 +1773,35 @@ private:
   void CollectGpuTiming(Frame &frame) noexcept {
     if (!frame.timingSequence)
       return;
-    std::optional<double> measured;
-    if (frame.timestamps) {
-      // Interleaved value/availability pairs; no WAIT flag or extra GPU synchronization.
+    const auto read = [&](unsigned first, unsigned bits) -> std::optional<double> {
+      if (!frame.timestamps || !bits)
+        return {};
       std::array<std::uint64_t, 4> values{};
-      const auto result = vkGetQueryPoolResults(
-          device_, frame.timestamps, 0, 2, sizeof(values), values.data(), 2 * sizeof(std::uint64_t),
-          VK_QUERY_RESULT_64_BIT | VK_QUERY_RESULT_WITH_AVAILABILITY_BIT);
-      if (result == VK_SUCCESS && values[1] && values[3])
-        measured =
-            detail::TimestampMilliseconds(values[0], values[2], timestampBits_, timestampPeriodNs_,
-                                          detail::CompletionWallMilliseconds(frame.submittedAt));
+      const auto result =
+          vkGetQueryPoolResults(device_, frame.timestamps, first, 2, sizeof(values), values.data(),
+                                2 * sizeof(std::uint64_t),
+                                VK_QUERY_RESULT_64_BIT | VK_QUERY_RESULT_WITH_AVAILABILITY_BIT);
+      if (result != VK_SUCCESS || !values[1] || !values[3])
+        return {};
+      return detail::TimestampMilliseconds(values[0], values[2], bits, timestampPeriodNs_,
+                                           detail::CompletionWallMilliseconds(frame.submittedAt));
+    };
+    auto &timing = diagnostics_.gpuTiming;
+    if (frame.timingSequence > timing.completedSubmission) {
+      detail::PublishGpuTiming(timing, timing.source, frame.timingSequence,
+                               read(0, timestampBits_));
+      timing.skinDispatched = frame.skinDispatched;
+      timing.copySubmitted = frame.copying;
+      if (frame.skinDispatched)
+        timing.skinMilliseconds = read(2, timestampBits_);
+      if (frame.copying) {
+        if (frame.copyQuery)
+          timing.copyMilliseconds = read(frame.copyQuery, copyTimestampBits_);
+        // Graphics waits at ALL_COMMANDS for this submission's copy semaphore.
+        timing.copyOverlapMilliseconds = 0.0;
+      }
     }
-    detail::PublishGpuTiming(diagnostics_.gpuTiming, diagnostics_.gpuTiming.source,
-                             frame.timingSequence, measured);
+    frame.copyQuery = frame.copyQuery == 4 ? 6 : 4;
     frame.timingSequence = 0;
   }
   void DestroySceneBindings(Frame &frame) {
@@ -1911,52 +1945,48 @@ private:
     Scene(frame).sceneCapacity = capacity;
     return SurfaceStatus::Ready;
   }
-  std::optional<std::size_t> RetainMesh(const detail::MeshGeometryView &view) {
-    auto &stats = diagnostics_.sceneGeometryResidency;
-    if (const auto hit = meshResidency_.Find(view, stats))
-      return hit;
-    auto key = detail::MeshGeometryKey::Capture(view);
-    if (!key)
-      return std::nullopt;
-    VulkanBufferAllocation allocation;
-    allocation.device = device_;
-    VkDeviceSize capacity = 4096;
-    while (capacity < key.Bytes())
-      capacity *= 2;
-    VkBufferCreateInfo create{};
-    create.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
-    create.size = capacity;
-    create.usage = VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | VK_BUFFER_USAGE_INDEX_BUFFER_BIT;
-    create.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
-    if (vkCreateBuffer(device_, &create, nullptr, &allocation.buffer) != VK_SUCCESS)
-      return std::nullopt;
-    VkMemoryRequirements requirements{};
-    vkGetBufferMemoryRequirements(device_, allocation.buffer, &requirements);
-    const auto plan = meshResidency_.Plan(requirements.size);
-    if (!plan)
-      return std::nullopt;
-    const auto type =
-        FindMemoryType(requirements.memoryTypeBits,
-                       VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
-    if (type == UINT32_MAX)
-      return std::nullopt;
-    const VkMemoryAllocateInfo allocate{VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO, nullptr,
-                                        requirements.size, type};
-    if (!gpuMemory_.Reserve(allocate.allocationSize, allocation.lease, sampledTypes_[type]) ||
-        vkAllocateMemory(device_, &allocate, nullptr, &allocation.memory) != VK_SUCCESS ||
-        vkBindBufferMemory(device_, allocation.buffer, allocation.memory, 0) != VK_SUCCESS)
-      return std::nullopt;
+  void DescribeMeshPages(SurfaceMemoryProfile &profile) const override {
+    meshResidency_.Describe(profile);
+  }
+  static bool WriteMesh(VulkanBufferAllocation &a, std::size_t offset,
+                        const detail::MeshGeometryKey &key) {
     void *mapped{};
-    if (vkMapMemory(device_, allocation.memory, 0, key.Bytes(), 0, &mapped) != VK_SUCCESS)
-      return std::nullopt;
-    std::memcpy(mapped, key.Data(), key.Bytes());
-    vkUnmapMemory(device_, allocation.memory);
-    // Never retire a resource referenced by this unsubmitted draw (the plan excludes leases).
-    // Prior frames may still reference victims; immutable allocations do not use frame-slot fences.
-    if (plan->retire.any() && vkDeviceWaitIdle(device_) != VK_SUCCESS)
-      return std::nullopt;
-    meshResidency_.Commit(*plan, std::move(key), std::move(allocation), requirements.size, stats);
-    return plan->slot;
+    if (vkMapMemory(a.device, a.memory, 0, VK_WHOLE_SIZE, 0, &mapped) != VK_SUCCESS)
+      return false;
+    std::memcpy(static_cast<std::byte *>(mapped) + offset, key.Data(), key.Bytes());
+    vkUnmapMemory(a.device, a.memory);
+    return true;
+  }
+  std::optional<std::size_t> RetainMesh(const detail::MeshGeometryView &view) {
+    return meshResidency_.Retain(
+        view, diagnostics_.sceneGeometryResidency, gpuMemory_.Enabled(),
+        [&](VulkanBufferAllocation &allocation, std::size_t capacity) -> std::size_t {
+          allocation.device = device_;
+          VkBufferCreateInfo create{};
+          create.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
+          create.size = capacity;
+          create.usage = VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | VK_BUFFER_USAGE_INDEX_BUFFER_BIT;
+          create.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
+          if (vkCreateBuffer(device_, &create, nullptr, &allocation.buffer) != VK_SUCCESS)
+            return 0;
+          VkMemoryRequirements requirements{};
+          vkGetBufferMemoryRequirements(device_, allocation.buffer, &requirements);
+          if (requirements.size > (8u << 20))
+            return 0;
+          const auto type =
+              FindMemoryType(requirements.memoryTypeBits, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT |
+                                                              VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+          if (type == UINT32_MAX)
+            return 0;
+          const VkMemoryAllocateInfo allocate{VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO, nullptr,
+                                              requirements.size, type};
+          if (!gpuMemory_.Reserve(allocate.allocationSize, allocation.lease, sampledTypes_[type]) ||
+              vkAllocateMemory(device_, &allocate, nullptr, &allocation.memory) != VK_SUCCESS ||
+              vkBindBufferMemory(device_, allocation.buffer, allocation.memory, 0) != VK_SUCCESS)
+            return 0;
+          return requirements.size;
+        },
+        WriteMesh, [&] { return vkDeviceWaitIdle(device_) == VK_SUCCESS; });
   }
   bool PrepareMeshResidency(Frame &frame, const SceneDrawData &data) {
     return detail::PrepareMeshResidencyBindings(
@@ -1968,12 +1998,14 @@ private:
     const auto slot =
         ordinal < Scene(frame).meshBindings.size() ? Scene(frame).meshBindings[ordinal] : UINT8_MAX;
     const auto *resident = slot == UINT8_MAX ? nullptr : &meshResidency_.At(slot);
-    const VkBuffer geometry = resident ? resident->resource.buffer : Scene(frame).sceneUpload;
+    const VkBuffer geometry =
+        resident ? resident->resource.page->resource.buffer : Scene(frame).sceneUpload;
     const VkBuffer buffers[]{geometry, Scene(frame).sceneUpload};
-    const VkDeviceSize offsets[]{0, instanceOffset};
+    const VkDeviceSize offsets[]{resident ? resident->resource.offset : 0, instanceOffset};
     vkCmdBindVertexBuffers(frame.commands, 0, 2, buffers, offsets);
     vkCmdBindIndexBuffer(frame.commands, geometry,
-                         resident ? resident->key.VertexBytes() : indexOffset,
+                         resident ? resident->resource.offset + resident->key.VertexBytes()
+                                  : indexOffset,
                          VK_INDEX_TYPE_UINT16);
     return resident ? 0 : batch.firstIndex;
   }
@@ -2113,6 +2145,9 @@ private:
       start.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
       frame.copying = vkResetCommandBuffer(frame.copy, 0) == VK_SUCCESS &&
                       vkBeginCommandBuffer(frame.copy, &start) == VK_SUCCESS;
+      if (frame.copying && frame.timestamps && frame.copyQuery && copyTimestampBits_)
+        vkCmdWriteTimestamp(frame.copy, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, frame.timestamps,
+                            frame.copyQuery);
     }
     const std::uint32_t families[] = {queueFamily_, copyFamily_};
     if (frame.copying && copyFamily_ != queueFamily_) {
@@ -3393,8 +3428,11 @@ private:
         return false;
     }
 #if defined(NEXORA_HAS_NATIVE_UI_SHADERS)
+    RefreshBudget();
+    const auto beforePipelines = gpuMemory_.Usage();
     if (!CreateUiResources() || !CreateSceneResources())
       return false;
+    gpuMemory_.Calibrate(true, beforePipelines, [&] { RefreshBudget(); });
 #endif
     frames_.resize(std::min<std::size_t>(requestedFrames_, images_.size()));
     std::vector<VkCommandBuffer> commands(frames_.size());
@@ -3427,7 +3465,7 @@ private:
         VkQueryPoolCreateInfo query{};
         query.sType = VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO;
         query.queryType = VK_QUERY_TYPE_TIMESTAMP;
-        query.queryCount = 2;
+        query.queryCount = 8;
         // Optional profiling allocation never makes otherwise valid rendering unavailable.
         if (vkCreateQueryPool(device_, &query, nullptr, &frames_[index].timestamps) != VK_SUCCESS)
           frames_[index].timestamps = VK_NULL_HANDLE;
@@ -3465,7 +3503,7 @@ private:
   VkCommandPool copyPool_{};
   std::uint32_t copyFamily_{};
   bool secondQueue_{};
-  unsigned timestampBits_{};
+  unsigned timestampBits_{}, copyTimestampBits_{};
   double timestampPeriodNs_{};
   std::uint64_t timingSequence_{};
   VkSurfaceKHR surface_{};
@@ -3517,7 +3555,7 @@ private:
   VkPipelineLayout tonePipelineLayout_{};
   bool transferTarget_{};
   SurfaceDiagnostics diagnostics_{};
-  detail::SceneGeometryResidency<VulkanBufferAllocation> meshResidency_;
+  detail::MeshPages<VulkanBufferAllocation> meshResidency_;
 };
 } // namespace
 

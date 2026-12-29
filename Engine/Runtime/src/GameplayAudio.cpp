@@ -676,7 +676,7 @@ std::optional<GameplayAudio::Playback> GameplayAudio::CapturePlayback() const {
   const auto &s = *impl_;
   if (s.thread != std::this_thread::get_id())
     return {};
-  Playback state{s.next_id, s.rate, {}};
+  Playback state{s.next_id, s.rate, {}, s.gains};
   for (std::uint32_t i = 0; i < s.voices.size(); ++i) {
     const auto &v = s.voices[i];
     if (!v.id)
@@ -697,8 +697,8 @@ std::optional<GameplayAudio::Playback> GameplayAudio::CapturePlayback() const {
 bool GameplayAudio::RestorePlayback(const Playback &state) {
   auto &s = *impl_;
   if (s.thread != std::this_thread::get_id() || s.next_id != 1 || s.mixed_frames ||
-      state.rate != s.rate || !state.next_id || state.voices.size() > s.voices.size() ||
-      (!state.voices.empty() && !s.sink))
+      (state.gains && !std::ranges::all_of(*state.gains, ValidGain)) || state.rate != s.rate ||
+      !state.next_id || state.voices.size() > s.voices.size() || (!state.voices.empty() && !s.sink))
     return false;
   std::vector<Impl::Voice> slots(s.voices.size());
   std::vector<std::uint64_t> ids;
@@ -716,6 +716,8 @@ bool GameplayAudio::RestorePlayback(const Playback &state) {
   if (std::ranges::adjacent_find(ids) != ids.end())
     return false;
   s.voices.swap(slots);
+  if (state.gains)
+    s.gains = *state.gains;
   s.next_id = state.next_id;
   return true;
 }

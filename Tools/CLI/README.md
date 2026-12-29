@@ -445,6 +445,8 @@ a reference to an entity that has since been unloaded, aborts restoration.
 
 The 20 MiB envelope includes up to 8 MiB of World and module data before hex
 encoding, with a 1 MiB V3 migration limit and 2 MiB of simulation data.
+The restored module must reproduce the saved bytes on immediate recapture.
+Current snapshots preserve mixer bus gains. Older snapshots use setup gains.
 Modules must support state migration after startup, serialize stable identifiers
 and keep callbacks free of external side effects. Hot-reloaded module generations,
 2D Sprite sessions, unloading scenes and game sessions with separate native
@@ -653,6 +655,22 @@ and the retained Body2D session. The 60-second call limit includes startup and d
   The report includes surface and adapter accounting and the largest live
   surface allocations. See the Player contract for sampling scope.
 
+### GPU intervals and mesh pages
+
+`gpu.intervals` gives sample counts, means and nearest-rank p95 for `skin_ms`,
+`copy_ms` and `copy_overlap_ms`. Missing measurements stay null. Skin compute runs
+on the graphics queue. Its duration is already part of the graphics interval.
+`copy_submitted` and `skin_dispatched` distinguish a missing measurement from a
+frame with no such work. Overlap covers one submission and can include waits.
+It cannot establish concurrent utilization across frames.
+
+`gpu.mesh_heap.pages` describes the retained mesh allocator on budgeted Player
+surfaces. For each page, fragmented bytes equal free bytes minus its largest
+continuous gap. Totals sum per-page fragmentation and report the largest single
+gap across all pages. Compare moves, busy skips and budget skips over time.
+Other resources and driver-private allocations are outside these page statistics.
+The heap is null if no mesh cache was observed or sampling failed.
+
 ### Compare live GPU allocations
 
 In a controlled session, call `player_profile` with `{"baseline":"set"}` after
@@ -726,6 +744,7 @@ or transport errors because publication may already have succeeded.
 | Player scenes | scenes, scene_load, scene_unload |
 | Preset | preset_inspect, player_preset_save |
 | Checkpoint | checkpoint_inspect, player_checkpoint_save, player_start with checkpointRevision |
+| Direct session | player_session_inspect, player_session_save, player_start with sessionRevision |
 | Fixed-step replay | player_replay_inspect, player_replay_save, player_replay_verify, player_replay_diff, player_start with replayRevision |
 | Physics3D | body, sphere, velocity, surface, angular, impulse, joint, joint_status, joint_remove, status, remove, raycast, overlap, overlap_sphere |
 | Animation | skeleton, skin, skin_status, unskin, clip, play, transition, pause, status |

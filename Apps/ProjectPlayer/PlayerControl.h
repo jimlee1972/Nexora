@@ -90,6 +90,11 @@ class PlayerControl {
       gameplay.probing = false;
       if (!restored || gameplay.rejected)
         return false;
+      std::vector<std::byte> check;
+      if (gameplay.Probe(module, &check).status !=
+              runtime::GameplayModuleHost::StateProbe::Status::Captured ||
+          check != state)
+        return false;
     }
     tools.RestoreRequest(request);
     prepared_ = true;
@@ -199,7 +204,7 @@ class PlayerControl {
         std::cout << R"({"ok":false,"code":"invalid_state"})" << std::endl;
         return;
       }
-    } else if (!tools.SaveAudio(out, gameplay.audio)) {
+    } else if (!tools.SaveAudio(out, gameplay.audio, probe)) {
       std::cout << R"({"ok":false,"code":"unsupported_voice"})" << std::endl;
       return;
     }

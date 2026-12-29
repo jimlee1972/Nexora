@@ -209,6 +209,7 @@ public:
       gpuMemory_.Join(nexora::rhi::SharedGpuBudget(nexora::rhi::GpuAdapterKey::Luid(&luid)));
     }
     RefreshBudget();
+    const auto beforeDevice = gpuMemory_.Usage();
     if (!gpuMemory_.Images(width_, height_, frames_))
       return;
     D3D12_COMMAND_QUEUE_DESC q{};
@@ -254,7 +255,14 @@ public:
     commands_->Close();
     if (gpuTimingEnabled_)
       InitializeGpuTiming();
-    valid_ = CreateSwapchain(width_, height_) && CreateUiResources() && CreateSceneResources();
+    gpuMemory_.Calibrate(false, beforeDevice, [&] { RefreshBudget(); });
+    if (!CreateSwapchain(width_, height_))
+      return;
+    RefreshBudget();
+    const auto beforePipelines = gpuMemory_.Usage();
+    valid_ = CreateUiResources() && CreateSceneResources();
+    if (valid_)
+      gpuMemory_.Calibrate(true, beforePipelines, [&] { RefreshBudget(); });
     if (valid_)
       diagnostics_.negotiatedPresentMode = mode_;
   }
@@ -335,7 +343,15 @@ public:
     CollectGpuTiming(frame_);
     CollectTwoDEffects(twoDLinearFrames_[frame_]);
     twoDLinearRecorded_ = false;
-    meshResidency_.BeginFrame();
+    meshResidency_.BeginFrame(
+        gpuMemory_.Enabled(),
+        [&]() {
+          const auto done = fence_->GetCompletedValue();
+          return done != UINT64_MAX &&
+                 std::all_of(fenceValues_.begin(), fenceValues_.begin() + frames_,
+                             [&](auto v) { return v <= done; });
+        },
+        WriteMesh);
     retired_[frame_].clear();
     spriteMasks_[frame_].clear();
     spriteMaskDescriptorUse_[frame_] = 0;
@@ -343,6 +359,7 @@ public:
                               retiredUiDescriptors_[frame_].end());
     retiredUiDescriptors_[frame_].clear();
     copying_ = false;
+    skinTimed_[frame_] = false;
     allocators_[frame_]->Reset();
     commands_->Reset(allocators_[frame_].Get(), nullptr);
     if (gpuQueries_ && gpuReadback_)
@@ -450,7 +467,13 @@ public:
         !gpuTimingEnabled_ || timingSequence_ == UINT64_MAX ? 0 : ++timingSequence_;
     diagnostics_.lastSubmission = gpuTimingEnabled_ ? timingSequence_ : 0;
     ID3D12CommandList *l[] = {commands_.Get()};
+    copyTimed_[frame_] = copying_;
     if (copying_) {
+      if (copyQueries_) {
+        copyCommands_->EndQuery(copyQueries_.Get(), D3D12_QUERY_TYPE_TIMESTAMP, 2 * frame_ + 1);
+        copyCommands_->ResolveQueryData(copyQueries_.Get(), D3D12_QUERY_TYPE_TIMESTAMP, 2 * frame_,
+                                        2, copyReadback_.Get(), 2 * frame_ * sizeof(std::uint64_t));
+      }
       if (FAILED(copyCommands_->Close()))
         return SurfaceStatus::DeviceLost;
       ID3D12CommandList *copy = copyCommands_.Get();
@@ -1315,6 +1338,8 @@ public:
     meshResidency_.Clear(diagnostics_.sceneGeometryResidency);
     gpuQueries_.Reset();
     gpuReadback_.Reset();
+    copyQueries_.Reset();
+    copyReadback_.Reset();
     acquired_ = false;
     for (UINT slot = 0; slot < frames_; ++slot)
       ResetSceneTargets(slot);
@@ -1445,7 +1470,7 @@ private:
     diagnostics_.gpuTiming.source = GpuTimingSource::Dx12Timestamps;
     D3D12_QUERY_HEAP_DESC query{};
     query.Type = D3D12_QUERY_HEAP_TYPE_TIMESTAMP;
-    query.Count = 2 * frames_;
+    query.Count = 4 * frames_;
     D3D12_HEAP_PROPERTIES heap{};
     heap.Type = D3D12_HEAP_TYPE_READBACK;
     D3D12_RESOURCE_DESC resource{};
@@ -1462,30 +1487,60 @@ private:
                               IID_PPV_ARGS(&gpuReadback_)))) {
       gpuQueries_.Reset();
       gpuReadback_.Reset();
+      return;
+    }
+    D3D12_FEATURE_DATA_D3D12_OPTIONS3 options{};
+    if (!copyQueue_ ||
+        FAILED(device_->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS3, &options,
+                                            sizeof(options))) ||
+        !options.CopyQueueTimestampQueriesSupported ||
+        FAILED(copyQueue_->GetTimestampFrequency(&copyFrequency_)) || !copyFrequency_)
+      return;
+    query.Type = D3D12_QUERY_HEAP_TYPE_COPY_QUEUE_TIMESTAMP;
+    query.Count = 2 * frames_;
+    resource.Width = query.Count * sizeof(std::uint64_t);
+    if (FAILED(device_->CreateQueryHeap(&query, IID_PPV_ARGS(&copyQueries_))) ||
+        FAILED(CreateResource(&heap, D3D12_HEAP_FLAG_NONE, &resource,
+                              D3D12_RESOURCE_STATE_COPY_DEST, nullptr,
+                              IID_PPV_ARGS(&copyReadback_)))) {
+      copyQueries_.Reset();
+      copyReadback_.Reset();
     }
   }
   void CollectGpuTiming(UINT slot) noexcept {
     if (!timingSequences_[slot])
       return;
-    std::optional<double> measured;
-    if (gpuReadback_ && gpuQueries_ && timestampFrequency_ &&
-        fence_->GetCompletedValue() != UINT64_MAX && fenceValues_[slot] &&
-        fence_->GetCompletedValue() >= fenceValues_[slot]) {
-      const SIZE_T offset = 2 * slot * sizeof(std::uint64_t);
+    const auto read = [&](ID3D12Resource *buffer, UINT pair,
+                          UINT64 frequency) -> std::optional<double> {
+      if (!buffer || !frequency || fence_->GetCompletedValue() == UINT64_MAX ||
+          !fenceValues_[slot] || fence_->GetCompletedValue() < fenceValues_[slot])
+        return {};
+      const SIZE_T offset = 2 * pair * sizeof(std::uint64_t);
       const D3D12_RANGE range{offset, offset + 2 * sizeof(std::uint64_t)};
       void *mapped = nullptr;
-      if (SUCCEEDED(gpuReadback_->Map(0, &range, &mapped))) {
-        std::array<std::uint64_t, 2> values{};
-        std::memcpy(values.data(), static_cast<const std::byte *>(mapped) + offset, sizeof(values));
-        const D3D12_RANGE written{0, 0};
-        gpuReadback_->Unmap(0, &written);
-        measured = detail::TimestampMilliseconds(
-            values[0], values[1], 64, 1000000000.0 / static_cast<double>(timestampFrequency_),
-            detail::CompletionWallMilliseconds(timingSubmittedAt_[slot]));
+      if (FAILED(buffer->Map(0, &range, &mapped)))
+        return {};
+      std::array<std::uint64_t, 2> values{};
+      std::memcpy(values.data(), static_cast<const std::byte *>(mapped) + offset, sizeof(values));
+      const D3D12_RANGE written{0, 0};
+      buffer->Unmap(0, &written);
+      return detail::TimestampMilliseconds(
+          values[0], values[1], 64, 1000000000.0 / static_cast<double>(frequency),
+          detail::CompletionWallMilliseconds(timingSubmittedAt_[slot]));
+    };
+    auto &timing = diagnostics_.gpuTiming;
+    if (timingSequences_[slot] > timing.completedSubmission) {
+      detail::PublishGpuTiming(timing, timing.source, timingSequences_[slot],
+                               read(gpuReadback_.Get(), slot, timestampFrequency_));
+      timing.skinDispatched = skinTimed_[slot];
+      timing.copySubmitted = copyTimed_[slot];
+      if (timing.skinDispatched)
+        timing.skinMilliseconds = read(gpuReadback_.Get(), frames_ + slot, timestampFrequency_);
+      if (timing.copySubmitted) {
+        timing.copyMilliseconds = read(copyReadback_.Get(), slot, copyFrequency_);
+        timing.copyOverlapMilliseconds = 0.0;
       }
     }
-    detail::PublishGpuTiming(diagnostics_.gpuTiming, diagnostics_.gpuTiming.source,
-                             timingSequences_[slot], measured);
     timingSequences_[slot] = 0;
   }
   struct UiTexture final {
@@ -2054,7 +2109,16 @@ private:
     commands_->SetComputeRootShaderResourceView(2, palette);
     commands_->SetComputeRootUnorderedAccessView(3, slot.output->GetGPUVirtualAddress());
     commands_->SetComputeRoot32BitConstant(4, count, 0);
+    const UINT first = 2 * (frames_ + frame_);
+    if (gpuQueries_ && !skinTimed_[frame_])
+      commands_->EndQuery(gpuQueries_.Get(), D3D12_QUERY_TYPE_TIMESTAMP, first);
     commands_->Dispatch((count + 63) / 64, 1, 1);
+    if (gpuQueries_ && !skinTimed_[frame_]) {
+      commands_->EndQuery(gpuQueries_.Get(), D3D12_QUERY_TYPE_TIMESTAMP, first + 1);
+      commands_->ResolveQueryData(gpuQueries_.Get(), D3D12_QUERY_TYPE_TIMESTAMP, first, 2,
+                                  gpuReadback_.Get(), first * sizeof(std::uint64_t));
+    }
+    skinTimed_[frame_] = true;
     TransitionSceneTarget(slot.output.Get(), slot.outputState,
                           D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER);
     return true;
@@ -2076,45 +2140,45 @@ private:
     const auto completed = fence_->GetCompletedValue();
     return completed != UINT64_MAX && completed >= fenceValue_;
   }
-  std::optional<std::size_t> RetainMesh(const detail::MeshGeometryView &view) {
-    auto &stats = diagnostics_.sceneGeometryResidency;
-    if (const auto hit = meshResidency_.Find(view, stats))
-      return hit;
-    auto key = detail::MeshGeometryKey::Capture(view);
-    if (!key)
-      return std::nullopt;
-    std::size_t capacity = 4096;
-    while (capacity < key.Bytes())
-      capacity *= 2;
-    D3D12_RESOURCE_DESC desc{};
-    desc.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
-    desc.Width = capacity;
-    desc.Height = 1;
-    desc.DepthOrArraySize = desc.MipLevels = 1;
-    desc.SampleDesc.Count = 1;
-    desc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
-    const auto requirements = device_->GetResourceAllocationInfo(0, 1, &desc);
-    const auto plan = meshResidency_.Plan(requirements.SizeInBytes);
-    if (!plan)
-      return std::nullopt;
-    D3D12_HEAP_PROPERTIES heap{};
-    heap.Type = D3D12_HEAP_TYPE_UPLOAD;
-    heap.CreationNodeMask = heap.VisibleNodeMask = 1;
-    Dx12MeshAllocation allocation;
-    if (FAILED(CreateResource(&heap, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_GENERIC_READ,
-                              nullptr, IID_PPV_ARGS(&allocation.buffer))))
-      return std::nullopt;
+  void DescribeMeshPages(SurfaceMemoryProfile &profile) const override {
+    meshResidency_.Describe(profile);
+  }
+  static bool WriteMesh(Dx12MeshAllocation &a, std::size_t offset,
+                        const detail::MeshGeometryKey &key) {
     void *mapped{};
-    const D3D12_RANGE noRead{0, 0};
-    if (FAILED(allocation.buffer->Map(0, &noRead, &mapped)))
-      return std::nullopt;
-    std::memcpy(mapped, key.Data(), key.Bytes());
-    allocation.buffer->Unmap(0, nullptr);
-    if (plan->retire.any() && !CompleteSubmittedWork())
-      return std::nullopt;
-    meshResidency_.Commit(*plan, std::move(key), std::move(allocation), requirements.SizeInBytes,
-                          stats);
-    return plan->slot;
+    const D3D12_RANGE none{0, 0};
+    if (FAILED(a.buffer->Map(0, &none, &mapped)))
+      return false;
+    std::memcpy(static_cast<std::byte *>(mapped) + offset, key.Data(), key.Bytes());
+    const D3D12_RANGE range{offset, offset + key.Bytes()};
+    a.buffer->Unmap(0, &range);
+    return true;
+  }
+  std::optional<std::size_t> RetainMesh(const detail::MeshGeometryView &view) {
+    return meshResidency_.Retain(
+        view, diagnostics_.sceneGeometryResidency, gpuMemory_.Enabled(),
+        [&](Dx12MeshAllocation &allocation, std::size_t capacity) -> std::size_t {
+          D3D12_RESOURCE_DESC desc{};
+          desc.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
+          desc.Width = capacity;
+          desc.Height = 1;
+          desc.DepthOrArraySize = desc.MipLevels = 1;
+          desc.SampleDesc.Count = 1;
+          desc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
+          const auto requirements = device_->GetResourceAllocationInfo(0, 1, &desc);
+          if (requirements.SizeInBytes > (8u << 20))
+            return 0;
+          D3D12_HEAP_PROPERTIES heap{};
+          heap.Type = D3D12_HEAP_TYPE_UPLOAD;
+          heap.CreationNodeMask = heap.VisibleNodeMask = 1;
+
+          if (FAILED(CreateResource(&heap, D3D12_HEAP_FLAG_NONE, &desc,
+                                    D3D12_RESOURCE_STATE_GENERIC_READ, nullptr,
+                                    IID_PPV_ARGS(&allocation.buffer))))
+            return 0;
+          return requirements.SizeInBytes;
+        },
+        WriteMesh, [&] { return CompleteSubmittedWork(); });
   }
   std::uint32_t BindSceneMesh(const SceneMeshBatch &batch, std::size_t ordinal,
                               D3D12_GPU_VIRTUAL_ADDRESS frameGeometry, std::size_t vertexBytes,
@@ -2122,8 +2186,10 @@ private:
                               std::size_t instanceCount) {
     const auto slot = ordinal < meshBindings_.size() ? meshBindings_[ordinal] : UINT8_MAX;
     const auto *resident = slot == UINT8_MAX ? nullptr : &meshResidency_.At(slot);
-    const auto geometry =
-        resident ? resident->resource.buffer->GetGPUVirtualAddress() : frameGeometry;
+    const auto geometry = resident
+                              ? resident->resource.page->resource.buffer->GetGPUVirtualAddress() +
+                                    resident->resource.offset
+                              : frameGeometry;
     const auto vertices = resident ? resident->key.VertexBytes() : vertexBytes;
     const auto indices = resident ? resident->key.Bytes() - vertices : indexBytes;
     const D3D12_VERTEX_BUFFER_VIEW views[]{
@@ -2215,8 +2281,11 @@ private:
       if (FAILED(copyAllocators_[frame_]->Reset()) ||
           FAILED(copyCommands_->Reset(copyAllocators_[frame_].Get(), nullptr)))
         copyQueue_.Reset();
-      else
+      else {
         copying_ = true;
+        if (copyQueries_)
+          copyCommands_->EndQuery(copyQueries_.Get(), D3D12_QUERY_TYPE_TIMESTAMP, 2 * frame_);
+      }
     }
     const auto initial = copying_ ? D3D12_RESOURCE_STATE_COMMON : D3D12_RESOURCE_STATE_COPY_DEST;
     if (FAILED(CreateResource(&defaultHeap, D3D12_HEAP_FLAG_NONE, &texture, initial, nullptr,
@@ -2471,7 +2540,7 @@ private:
   uint64_t fenceValue_{};
   std::array<uint64_t, kMaximumFrames> fenceValues_{};
   SurfaceDiagnostics diagnostics_{};
-  detail::SceneGeometryResidency<Dx12MeshAllocation> meshResidency_;
+  detail::MeshPages<Dx12MeshAllocation> meshResidency_;
   detail::MeshResidencyBindings meshBindings_{};
   ComPtr<IDXGIAdapter3> memoryAdapter_;
   ComPtr<IDXGIFactory6> factory_;
@@ -2485,7 +2554,10 @@ private:
   ComPtr<ID3D12Fence> fence_;
   ComPtr<ID3D12QueryHeap> gpuQueries_;
   ComPtr<ID3D12Resource> gpuReadback_;
-  UINT64 timestampFrequency_{};
+  UINT64 timestampFrequency_{}, copyFrequency_{};
+  ComPtr<ID3D12QueryHeap> copyQueries_;
+  ComPtr<ID3D12Resource> copyReadback_;
+  std::array<bool, kMaximumFrames> copyTimed_{}, skinTimed_{};
   std::uint64_t timingSequence_{};
   std::array<std::uint64_t, kMaximumFrames> timingSequences_{};
   std::array<std::chrono::steady_clock::time_point, kMaximumFrames> timingSubmittedAt_{};

@@ -518,6 +518,17 @@ class ControlledPlayer(unittest.TestCase):
         self.assertEqual((restored["tick"], restored["pendingInputs"]), (1, 1))
         self.assertEqual(len(call("player_scenes")["instances"]), 2)
         call("player_stop")
+        session_path = Path(root.name) / "game.nxsession"
+        data = json.loads(session_path.read_text())
+        data["tick"] += 1
+        session_path.write_text(json.dumps(data))
+        call("player_session_inspect", error="invalid_checkpoint")
+        call(
+            "player_start",
+            backend="vulkan",
+            sessionRevision=session_revision,
+            error="invalid_checkpoint",
+        )
         saved_path = Path(root.name) / "game.nxreplay"
         payload = json.loads(saved_path.read_text())
         revision = replaced["replayRevision"]

@@ -41,6 +41,7 @@ struct SurfaceMemoryUsage final {
   bool usageAvailable{}, creationRefused{};
   std::uint64_t adapterBudgetBytes{}, adapterReservedBytes{}, adapterRefusals{};
   std::uint64_t recoveryPasses{}, recoveredBytes{}, adapterFeedbackBytes{};
+  std::optional<std::uint64_t> driverGrowthBytes{}, pipelineGrowthBytes{};
 };
 
 struct SurfaceAllocation {
@@ -49,12 +50,17 @@ struct SurfaceAllocation {
   std::uint32_t line{};
   bool local{};
 };
+struct SurfaceMeshPage {
+  std::uint64_t id{}, capacity{}, nativeBytes{}, freeBytes{}, largestGap{}, allocations{};
+};
 struct SurfaceMemoryProfile {
   SurfaceMemoryUsage usage;
   std::uint64_t checkpoint{}, outstandingBytes{};
   std::vector<SurfaceAllocation> outstanding;
   // Cumulative admitted lease bytes for this counter, independent of the checkpoint filter.
   std::uint64_t allocatedBytes{};
+  std::vector<SurfaceMeshPage> meshPages;
+  std::uint64_t meshMoves{}, meshMovedBytes{}, meshBusySkips{}, meshBudgetSkips{};
 };
 
 struct SurfaceDescriptor final {
@@ -101,6 +107,9 @@ struct SurfaceGpuTiming final {
   GpuTimingSource source{GpuTimingSource::Unavailable};
   std::uint64_t completedSubmission{};
   std::optional<double> milliseconds;
+  // Skin compute is nested in graphics. Copy time is separate only for a dedicated queue.
+  std::optional<double> skinMilliseconds{}, copyMilliseconds{}, copyOverlapMilliseconds{};
+  bool skinDispatched{}, copySubmitted{};
 };
 
 // Copied observations of geometry-prefix reuse, independent of instance/material uploads.

@@ -1673,8 +1673,23 @@ before transfer. Metal uses Apple family 6 or later, a sparse heap and a resourc
 encoder on supported OS versions. Unsupported configurations and layouts without
 skippable pages use a conventional smaller texture. Budget refusal remains subject to
 the existing recovery policy. Device diagnostics count native reduced uploads as
-`sparse_mip_uploads` or `dense_mip_fallbacks`. This is whole-mip residency.
-Changing quality replaces the generation and does not patch individual tiles in place.
+`sparse_mip_uploads` or `dense_mip_fallbacks`.
+
+For tile residency use `Prefetch(index, base, SampledRegion{x, y, width, height})`.
+The rectangle uses texels in the finest exposed mip, including when base is zero.
+The default empty rectangle requests the whole mip. Validation rejects partial
+empty extents and rectangles outside that level. Native sparse adapters expand
+by a one-texel filtering border, round outward to hardware tile edges, and keep
+all coarser levels, packed tails and metadata. Vulkan uses graphics transfers for
+partial sparse regions to respect transfer-family granularity. Unsupported layouts
+retain a dense generation. Both paths expose the same logical sampling contract.
+
+Poll until publication, check `ResidentRegion(index)` and `ResidentBase(index)`
+and constrain sampling to the published rectangle with clamped bilinear filtering.
+Wider footprints and wrapping require the caller to request more coverage. The
+region is one rectangle per asset generation. Moving it publishes a replacement
+under the same fence and recording rules as a base change. The CPU retains the
+full chain. No per-frame shader feedback or in-place mutation is implied.
 Publication waits for recording to end. The old generation remains charged until its last
 submission completes. If both generations cannot fit, promotion can be deferred and a safe
 unpinned demotion can first release the old allocation. Check `Resident` before fallback use.

@@ -23,7 +23,7 @@ struct ResidencyPlan {
         out.levels.emplace_back(level.begin(), level.end());
       return out;
     }
-    std::uint64_t Begin(Device &device, unsigned base) const {
+    std::uint64_t Begin(Device &device, unsigned base, SampledRegion area = {}) const {
       std::vector<std::span<const std::byte>> spans(levels.begin(), levels.end());
       const SampledUpload all(descriptor, encoding, spans);
       if (base >= all.count)
@@ -38,7 +38,7 @@ struct ResidencyPlan {
           (device.SupportsSampled(encoding) &&
            (device.GetBackend() != Backend::Direct3D12 || aligned)))
         return device.BeginSampledUpload(tail, encoding, spans, base, descriptor.width,
-                                         descriptor.height);
+                                         descriptor.height, area);
       std::vector<std::vector<std::byte>> decoded;
       for (unsigned i = 0; i < checked.count; ++i) {
         auto d = tail;
@@ -48,7 +48,7 @@ struct ResidencyPlan {
         spans[i] = decoded.back();
       }
       return device.BeginSampledUpload(tail, TextureEncoding::Raw, spans, base, descriptor.width,
-                                       descriptor.height);
+                                       descriptor.height, area);
     }
   };
   struct Asset {
@@ -95,6 +95,7 @@ class GpuResidency final {
     TextureHandle texture{};
     std::uint64_t ticket{};
     unsigned base{}, requested{};
+    SampledRegion area{}, requestedArea{};
     TextureHandle previous{};
     std::uint64_t previousFence{};
     std::uint64_t fence{}, use{};
@@ -126,6 +127,7 @@ class GpuResidency final {
         slot.previousFence = slot.fence;
         slot.fence = 0;
         slot.base = slot.requested;
+        slot.area = slot.requestedArea;
         slot.texture = handle;
         slot.use = ++clock_;
         if (slot.seen)
@@ -245,7 +247,13 @@ public:
       return {};
     return slot.base;
   }
-  [[nodiscard]] bool Prefetch(std::size_t id, unsigned base = 0) {
+  [[nodiscard]] std::optional<SampledRegion> ResidentRegion(std::size_t id) const {
+    const auto &slot = slots_.at(id);
+    if (!slot.texture.IsValid())
+      return {};
+    return slot.area;
+  }
+  [[nodiscard]] bool Prefetch(std::size_t id, unsigned base = 0, SampledRegion area = {}) {
     Publish();
     auto &slot = slots_.at(id);
     const auto *source = std::get_if<ResourcePlan::Texture>(&plan_->assets.at(id).source);
@@ -256,7 +264,13 @@ public:
       throw DeviceLostError("residency device lost");
     if (base && (!chain || base >= chain->levels.size()))
       throw std::out_of_range("mip base");
-    if (slot.Loaded() && slot.base == base)
+    if (!area.Full()) {
+      if (!chain || base > 14)
+        throw std::invalid_argument("regional upload requires a filtered chain");
+      area.Validate((std::max)(1u, chain->descriptor.width >> base),
+                    (std::max)(1u, chain->descriptor.height >> base));
+    }
+    if (slot.Loaded() && slot.base == base && slot.area == area)
       return !device_.IsTextureMoving(slot.texture);
     if (slot.ticket || slot.previous.IsValid())
       return false;
@@ -267,10 +281,11 @@ public:
     auto pixels = source ? source->Pixels(scratch) : std::span<const std::byte>{};
     for (;;) {
       try {
-        slot.ticket = chain ? chain->Begin(device_, base)
+        slot.ticket = chain ? chain->Begin(device_, base, area)
                             : device_.BeginColorUpload(source->descriptor, pixels);
         if (slot.ticket) {
           slot.requested = base;
+          slot.requestedArea = area;
           *next = &slot;
         }
         return false;

@@ -1568,7 +1568,7 @@ TextureHandle VulkanDevice::AllocateTexture(const TextureDescriptor &descriptor,
   TextureRecord record;
   record.descriptor = descriptor;
   try {
-    if (chain && chain->base && sparse_) {
+    if (chain && chain->SparseRequested() && sparse_) {
       auto info = image_info;
       info.extent = {chain->virtualWidth, chain->virtualHeight, 1};
       info.mipLevels += chain->base;
@@ -1603,9 +1603,9 @@ TextureHandle VulkanDevice::AllocateTexture(const TextureDescriptor &descriptor,
             const auto tile = format.imageGranularity;
             for (unsigned mip = chain->base;
                  mip < info.mipLevels && mip < range.imageMipTailFirstLod; ++mip) {
-              const auto &level = chain->levels[mip - chain->base];
+              const auto level = chain->Coverage(mip - chain->base, tile.width, tile.height);
               map->levels.push_back({{VK_IMAGE_ASPECT_COLOR_BIT, mip, 0},
-                                     {0, 0, 0},
+                                     {static_cast<int>(level.x), static_cast<int>(level.y), 0},
                                      {level.width, level.height, 1},
                                      VK_NULL_HANDLE,
                                      offset,
@@ -2195,7 +2195,16 @@ void VulkanDevice::TransferTexture(TextureHandle texture, std::span<std::byte> d
       regions[i] = {byte_count, 0,
                     0,          {VK_IMAGE_ASPECT_COLOR_BIT, target->base + i, 0, 1},
                     {0, 0, 0},  {level.width, level.height, 1}};
-      byte_count += level.bytes.size();
+      if (!i && target->mapping && !target->mapping->levels.empty()) {
+        const auto &bind = target->mapping->levels.front();
+        regions[i].imageOffset = bind.offset;
+        regions[i].imageExtent = bind.extent;
+      }
+      const auto block = chain->encoding == TextureEncoding::Raw ? 1u : 4u;
+      const auto unit = level.pitch / ((level.width + block - 1) / block);
+      const auto size = regions[i].imageExtent;
+      byte_count += VkDeviceSize((size.width + block - 1) / block) * unit *
+                    ((size.height + block - 1) / block);
     }
   } else
     Require((upload ? pixels.size() : data.size()) == byte_count, "invalid texture transfer size");
@@ -2205,7 +2214,8 @@ void VulkanDevice::TransferTexture(TextureHandle texture, std::span<std::byte> d
   VkDeviceMemory staging_memory{VK_NULL_HANDLE};
   VkCommandBuffer command_buffer{VK_NULL_HANDLE};
   VkFence fence{VK_NULL_HANDLE};
-  const bool copy = deferred && copy_queue_;
+  // A transfer-only family may impose whole-image transfer granularity.
+  const bool copy = deferred && copy_queue_ && !(chain && !chain->region.Full() && target->mapping);
   VkCommandPool pool = copy ? VK_NULL_HANDLE : immediate_command_pool_;
   VkSemaphore handoff{}, bound{};
   const auto release = [&] {
@@ -2272,8 +2282,17 @@ void VulkanDevice::TransferTexture(TextureHandle texture, std::span<std::byte> d
       if (chain) {
         for (unsigned i = 0; i < chain->count; ++i) {
           const auto &level = chain->levels[i];
-          detail::StageColor(static_cast<std::byte *>(mapped) + regions[i].bufferOffset,
-                             level.pitch, level.bytes, level.pitch, descriptor.format);
+          const auto &region = regions[i];
+          const auto block = chain->encoding == TextureEncoding::Raw ? 1u : 4u;
+          const auto unit = level.pitch / ((level.width + block - 1) / block);
+          const auto pitch = ((region.imageExtent.width + block - 1) / block) * unit;
+          auto *dst = static_cast<std::byte *>(mapped) + region.bufferOffset;
+          for (unsigned y = 0; y < (region.imageExtent.height + block - 1) / block; ++y) {
+            const auto start = (region.imageOffset.y / block + y) * level.pitch +
+                               region.imageOffset.x / block * unit;
+            detail::StageColor(dst + y * pitch, pitch, level.bytes.subspan(start, pitch), pitch,
+                               descriptor.format);
+          }
         }
       } else
         detail::StageColor(static_cast<std::byte *>(mapped), pitch, pixels, pitch,
@@ -2387,8 +2406,8 @@ void VulkanDevice::TransferTexture(TextureHandle texture, std::span<std::byte> d
         if (copy)
           ++diagnostics_.native_copy_queue_submissions;
         upload_records_[upload_slot_] = target;
-        if (chain && chain->base) {
-          if (target->base)
+        if (chain && chain->SparseRequested()) {
+          if (target->mapping)
             ++diagnostics_.sparse_mip_uploads;
           else
             ++diagnostics_.dense_mip_fallbacks;

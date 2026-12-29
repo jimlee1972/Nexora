@@ -112,7 +112,13 @@ Read `Diagnostics().gpuMemory` on the render thread. The byte counts include the
   surface. On automatic surfaces, the first positive sample replaces these defaults
   with 1/512 and 1/1024 of the capped allowance after headroom, up to 16 and 8 MiB
   respectively. Set `calibrateReserves=false` to preserve the exact defaults.
-  They cover estimated private storage including lazy pipeline creation.
+  Automatic surfaces sample usage around native queue/device setup and initial pipeline
+  creation. Comparable samples with a stable budget yield `driverGrowthBytes` and
+  `pipelineGrowthBytes` after subtracting tracked resource growth. Positive observations
+  may raise default estimates within the existing 16/8 MiB limits, 1/32 of allowance
+  and available quota. Explicit overrides stay fixed. Setup deltas can include timing
+  noise and activity from other surfaces. Missing measurements stay null.
+  Reserves cover estimated private storage including lazy pipeline creation.
   Tune them for the target driver. The API cannot attribute arbitrary private allocations.
 - `swapchainBytes` estimates four bytes per pixel per image. Vulkan reconciles the request
   with the returned image count. Metal uses the configured drawable capacity.
@@ -678,6 +684,19 @@ and counts the admitted buffer's `allocatedSize`. Every adapter shares duplicate
 and legacy fallback. DX12 retains fresh palette/shadow constants before the instance region;
 Metal waits only submitted command buffers, preserving retirements used by the current UI recording.
 
+With surface budgeting enabled, immutable meshes share host-visible pages starting
+at 64 KiB. An aligned slice holds the vertex and local index payload. Main, shadow
+and reflection bindings apply its offset. The final retired slice releases the native
+page charge. `ProfileGpuMemory().meshPages` lists these pages separately from
+allocation sites. Usable buffer size can differ from native allocation bytes.
+
+At acquire, a page qualifies when free space outside its largest gap reaches 20%
+of capacity. The owner checks prior GPU completion without waiting. At most one
+slice up to 64 KiB moves per frame from the immutable CPU copy. A 200 µs scheduling
+deadline gates the start of the write. A native map or copy may finish later.
+Busy frames skip maintenance. Ordinary eviction still requires completion proof.
+This policy covers retained mesh buffers. Texture and attachment allocations remain separate.
+
 Eviction favors retaining recently reused geometry. Hit priority expires after 30 frames, with last use breaking ties. Planning preserves old ownership until allocation/copy succeeds and prior GPU users complete.
 Current unsubmitted draw leases exclude victims. Resize retains the immutable cache after draining
 frame resources; shutdown releases every CPU key/native buffer. A wholly resident draw writes only
@@ -1194,7 +1213,7 @@ handle and remains readable after drain. Values measure native command-buffer in
 wall time, display latency, per-pass cost or GPU utilization. `softwareRasterizer` identifies a
 software device; software timestamps do not establish physical GPU performance.
 
-Vulkan allocates an optional two-timestamp query pool per fence-owned frame slot. It records TOP /
+Vulkan allocates an optional eight-timestamp query pool per fence-owned frame slot. It records TOP /
 BOTTOM_OF_PIPE around the native buffer, checks the selected queue's valid counter bits and native
 period, and reads value/availability pairs only after the existing fence or device drain completes.
 No query WAIT flag or additional GPU wait is added. Counter-width masking permits a single wrap;
@@ -1212,6 +1231,18 @@ when DXGI reports occlusion/presentation failure, so its query/readback and exis
 remain protected. Metal reads GPUStartTime / GPUEndTime only from completed command buffers during
 existing slot waits/drain, guarded by runtime API availability. Zero/unavailable native origins,
 errors and invalid intervals remain unavailable. Neither adapter adds a completion callback or wait.
+
+### Queue and compute intervals
+
+The first mesh skin dispatch uses a separate timestamp pair inside the graphics
+submission on DX12 and Vulkan, and optional compute counters on Metal. Copy timing
+uses the copy queue frequency on supported DX12 devices. Vulkan uses the transfer
+family timestamp width. Graphics resets alternating copy pairs for the next fenced
+slot use, so its first use has no copy measurement. Both paths order graphics after
+the copy fence or semaphore. Metal combines up to 64 completed copy command buffers
+per frame and intersects their GPU intervals with the graphics buffer. Incomplete
+sets and unavailable counters return null. No independent compute queue is used
+by this skinning path. Command-buffer overlap includes possible GPU waits.
 
 These extend rebuild-required C++ descriptors/diagnostics; the stable C/Gameplay ABI and module
 relationships are unchanged. Linux virtual-display/query failure/lifetime tests provide cloud evidence;

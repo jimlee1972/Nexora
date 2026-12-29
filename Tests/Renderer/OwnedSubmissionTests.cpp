@@ -96,6 +96,14 @@ void Recovery(Backend backend, DeviceCreationOptions options) {
           level[base + 1] = side == sampled.width ? std::byte{0xf8} : std::byte{7};
         }
       }
+      const std::vector<std::span<const std::byte>> spans(levels.begin(), levels.end());
+      const SampledUpload region(sampled, encoding, spans, 0, 0, 0, {256, 512, 32, 16});
+      Require(region.Coverage(0, 128, 128) == SampledRegion{128, 384, 256, 256} &&
+                  region.Coverage(1, 128, 128) == SampledRegion{0, 0, 512, 512},
+              "tile halo or coarse coverage");
+      const SampledUpload edge(sampled, encoding, spans, 0, 0, 0, {1023, 1023, 1, 1});
+      Require(edge.Coverage(0, 128, 128) == SampledRegion{896, 896, 128, 128},
+              "tile edge clamping");
       stream.assets.push_back({ResidencyPlan::Filtered{sampled, encoding, std::move(levels)}});
     }
     DeviceSession<GpuResidency> streaming(backend, options,
@@ -217,6 +225,27 @@ void Recovery(Backend backend, DeviceCreationOptions options) {
       device.WaitIdle();
       Require(cache.Prefetch(4, 0) && cache.ResidentBase(4) == 0, "failed to restore full chain");
       Reject([&] { (void)cache.Prefetch(4, 11); });
+      Reject([&] { (void)cache.Prefetch(4, 0, {1020, 0, 5, 1}); });
+      Reject([&] { (void)cache.Prefetch(4, 2, {0, 0, 0, 1}); });
+      const SampledRegion patch{512, 512, 64, 64};
+      const auto beforeRegion = device.Diagnostics();
+      Require(!cache.Prefetch(4, 0, patch), "regional upload published before completion");
+      device.WaitIdle();
+      Require(cache.Prefetch(4, 0, patch) && cache.ResidentRegion(4) == patch,
+              "region was not published");
+      if (backend != Backend::Null) {
+        const auto afterRegion = device.Diagnostics();
+        Require(afterRegion.sparse_mip_uploads + afterRegion.dense_mip_fallbacks ==
+                    beforeRegion.sparse_mip_uploads + beforeRegion.dense_mip_fallbacks + 1,
+                "missing tile backing decision");
+      }
+      const auto regional = cache.Texture(4);
+      Require(!cache.Prefetch(4, 0) && cache.Texture(4) == regional,
+              "regional recording was replaced");
+      cache.Seal(0);
+      device.WaitIdle();
+      Require(cache.Prefetch(4, 0) && cache.ResidentRegion(4)->Full(),
+              "region reused for a full request");
     });
     streaming.Rebuild();
     streaming.Execute([&](Device &device, GpuResidency &cache) {

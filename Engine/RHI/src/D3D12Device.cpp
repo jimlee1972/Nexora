@@ -885,7 +885,7 @@ public:
     rec.descriptor = d;
     rec.logical_state = d.initial_state;
     D3D12_FEATURE_DATA_D3D12_OPTIONS options{};
-    if (chain.base && (!bc || !(chain.virtualWidth % 4 || chain.virtualHeight % 4)) &&
+    if (chain.SparseRequested() && (!bc || !(chain.virtualWidth % 4 || chain.virtualHeight % 4)) &&
         SUCCEEDED(
             device_->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS, &options, sizeof(options))) &&
         options.TiledResourcesTier >= D3D12_TILED_RESOURCES_TIER_2) {
@@ -900,23 +900,36 @@ public:
         D3D12_PACKED_MIP_INFO packed{};
         D3D12_SUBRESOURCE_TILING tilings[32]{};
         UINT count = sparse.MipLevels, total{};
-        device_->GetResourceTiling(rec.resource.Get(), &total, &packed, nullptr, &count, 0,
-                                   tilings);
+        D3D12_TILE_SHAPE shape{};
+        device_->GetResourceTiling(rec.resource.Get(), &total, &packed, &shape, &count, 0, tilings);
         const UINT first = (std::min)(chain.base, UINT(packed.NumStandardMips));
         const UINT offset = first < packed.NumStandardMips
                                 ? tilings[first].StartTileIndexInOverallResource
                                 : packed.StartTileIndexInOverallResource;
-        if (offset && offset < total) {
+        UINT skipped{};
+        SampledRegion box{};
+        if (!chain.region.Full() && first < packed.NumStandardMips && shape.WidthInTexels &&
+            shape.HeightInTexels) {
+          box = chain.Coverage(0, shape.WidthInTexels, shape.HeightInTexels);
+          rec.start = {box.x / shape.WidthInTexels, box.y / shape.HeightInTexels, 0, first};
+          const UINT w = (box.width + shape.WidthInTexels - 1) / shape.WidthInTexels;
+          const UINT h = (box.height + shape.HeightInTexels - 1) / shape.HeightInTexels;
+          rec.region = {w * h, TRUE, w, static_cast<UINT16>(h), 1};
+          skipped = tilings[first].WidthInTiles * tilings[first].HeightInTiles - w * h;
+        }
+        if ((offset || skipped) && offset + skipped < total) {
           D3D12_HEAP_DESC backing{};
           backing.Properties = heap;
           backing.Flags = D3D12_HEAP_FLAG_ALLOW_ONLY_NON_RT_DS_TEXTURES;
-          backing.SizeInBytes = UINT64(total - offset) * 65536;
+          backing.SizeInBytes = UINT64(total - offset - skipped) * 65536;
           auto charge = pages_.Charge(backing.SizeInBytes);
           if (SUCCEEDED(device_->CreateHeap(&backing, IID_PPV_ARGS(&rec.tiles)))) {
             rec.sample_charge = std::move(charge);
             rec.base = chain.base;
             rec.firstTileMip = first;
-            rec.tileCount = total - offset;
+            rec.tileCount = total - offset - skipped;
+            if (skipped)
+              rec.coverage = box;
           }
         }
         if (!rec.tiles)
@@ -2238,6 +2251,9 @@ private:
     detail::GpuPages::Lease sample_charge;
     ComPtr<ID3D12Heap> tiles;
     UINT base{}, firstTileMip{}, tileCount{};
+    SampledRegion coverage{};
+    D3D12_TILED_RESOURCE_COORDINATE start{};
+    D3D12_TILE_REGION_SIZE region{};
     ComPtr<ID3D12DescriptorHeap> srv;
     detail::GpuPages::Lease slice;
     TextureDescriptor descriptor;
@@ -3399,7 +3415,12 @@ void D3D12Device::TransferTexture(TextureHandle texture, std::span<std::byte> da
         for (UINT i = 0; i < count; ++i) {
           destination.PlacedFootprint = footprints[i];
           source.SubresourceIndex = record.base + i;
-          list->CopyTextureRegion(&source, 0, 0, 0, &destination, nullptr);
+          const auto area = record.coverage;
+          if (!i && !area.Full()) {
+            const D3D12_BOX box{area.x, area.y, 0, area.x + area.width, area.y + area.height, 1};
+            list->CopyTextureRegion(&source, area.x, area.y, 0, &destination, &box);
+          } else
+            list->CopyTextureRegion(&source, 0, 0, 0, &destination, nullptr);
         }
       } else
         list->CopyTextureRegion(&destination, 0, 0, 0, &source, nullptr);
@@ -3424,12 +3445,17 @@ void D3D12Device::TransferTexture(TextureHandle texture, std::span<std::byte> da
       ID3D12CommandList *native_list = list.Get();
       auto *uploadQueue = copy ? copy_queue_.Get() : PrepareNativeQueueLocked(QueueType::Graphics);
       if (record.tiles) {
-        const D3D12_TILED_RESOURCE_COORDINATE start{0, 0, 0, record.firstTileMip};
-        const D3D12_TILE_REGION_SIZE region{record.tileCount, FALSE, 0, 0, 0};
+        const bool partial = !record.coverage.Full();
+        const UINT detail = partial ? record.region.NumTiles : 0;
+        const D3D12_TILED_RESOURCE_COORDINATE starts[] = {{0, 0, 0, record.firstTileMip},
+                                                          {0, 0, 0, record.firstTileMip + 1}};
         const UINT offset = 0;
-        uploadQueue->UpdateTileMappings(record.resource.Get(), 1, &start, &region,
-                                        record.tiles.Get(), 1, nullptr, &offset, &record.tileCount,
-                                        D3D12_TILE_MAPPING_FLAG_NONE);
+        D3D12_TILED_RESOURCE_COORDINATE origins[] = {partial ? record.start : starts[0], starts[1]};
+        const D3D12_TILE_REGION_SIZE tail{record.tileCount - detail, FALSE, 0, 0, 0};
+        const D3D12_TILE_REGION_SIZE regions[] = {partial ? record.region : tail, tail};
+        uploadQueue->UpdateTileMappings(record.resource.Get(), partial && tail.NumTiles ? 2 : 1,
+                                        origins, regions, record.tiles.Get(), 1, nullptr, &offset,
+                                        &record.tileCount, D3D12_TILE_MAPPING_FLAG_NONE);
       }
       uploadQueue->ExecuteCommandLists(1, &native_list);
       accepted = true;
@@ -3445,8 +3471,8 @@ void D3D12Device::TransferTexture(TextureHandle texture, std::span<std::byte> da
                                     std::move(finish_allocator),
                                     std::move(finish)};
         upload_records_[upload_slot_] = &record;
-        if (chain && chain->base) {
-          if (record.base)
+        if (chain && chain->SparseRequested()) {
+          if (record.tiles)
             ++diagnostics_.sparse_mip_uploads;
           else
             ++diagnostics_.dense_mip_fallbacks;

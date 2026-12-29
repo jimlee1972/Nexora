@@ -3,7 +3,9 @@
 #include "Nexora/Presentation/Surface.h"
 #include <algorithm>
 #include <bitset>
+#include <chrono>
 #include <cstring>
+#include <memory>
 #include <new>
 
 namespace Nexora::Presentation::detail {
@@ -184,13 +186,22 @@ public:
     return std::nullopt;
   }
   std::optional<Admission> Plan(std::size_t allocationBytes) const noexcept {
-    if (!allocationBytes || allocationBytes > kCandidateBudget)
+    if (!allocationBytes)
+      return std::nullopt;
+    std::size_t resident{};
+    for (const auto &entry : entries_)
+      resident += entry.allocationBytes;
+    return PlanShared(allocationBytes, resident,
+                      [&](auto slot, const auto &) { return entries_[slot].allocationBytes; });
+  }
+  template <class Freed>
+  std::optional<Admission> PlanShared(std::size_t allocationBytes, std::size_t resident,
+                                      Freed freed) const noexcept {
+    if (allocationBytes > kCandidateBudget)
       return std::nullopt;
     Admission plan;
-    std::size_t resident = 0;
     std::optional<std::size_t> empty;
     for (std::size_t slot = 0; slot < kEntries; ++slot) {
-      resident += entries_[slot].allocationBytes;
       if (!entries_[slot].resource && !empty)
         empty = slot;
     }
@@ -206,7 +217,7 @@ public:
       if (!oldest)
         return std::nullopt;
       plan.retire.set(*oldest);
-      resident -= entries_[*oldest].allocationBytes;
+      resident -= freed(*oldest, plan.retire);
       if (!empty)
         empty = *oldest;
     }
@@ -237,6 +248,7 @@ public:
     stats.retainedCpuBytes += entry.key.Bytes();
     stats.nativeAllocationBytes += allocationBytes;
   }
+  Entry &At(std::size_t slot) noexcept { return entries_[slot]; }
   const Entry &At(std::size_t slot) const noexcept { return entries_[slot]; }
   void Clear(SceneGeometryResidencyDiagnostics &stats) noexcept {
     for (auto &entry : entries_) {
@@ -258,5 +270,168 @@ private:
   }
   std::array<Entry, kEntries> entries_{};
   std::uint64_t age_{};
+};
+// Immutable mesh slices share host-visible pages. Entries keep the page alive.
+// The last retired slice releases the native charge. A moved slice is rewritten
+// from its immutable key only after all submitted readers have retired.
+template <class Resource> class MeshPages {
+  struct Page {
+    Resource resource;
+    std::size_t capacity{}, native{};
+    std::uint64_t id{};
+  };
+  struct Slice {
+    std::shared_ptr<Page> page;
+    std::size_t offset{};
+    explicit operator bool() const { return bool(page); }
+  };
+  using Cache = SceneGeometryResidency<Slice>;
+  static constexpr auto limit = Cache::kEntries;
+  Cache cache_;
+  std::uint64_t sequence_{}, moves_{}, bytes_{}, busy_{}, skips_{};
+  static std::size_t Size(const MeshGeometryKey &key) {
+    return (key.Bytes() + 15) & ~std::size_t(15);
+  }
+  template <class Callback> void Each(Callback visit) const {
+    std::array<std::size_t, limit> slots{};
+    std::size_t count{};
+    for (std::size_t i = 0; i < limit; ++i)
+      if (cache_.At(i).resource)
+        slots[count++] = i;
+    std::sort(slots.begin(), slots.begin() + count, [&](auto a, auto b) {
+      const auto &x = cache_.At(a).resource, &y = cache_.At(b).resource;
+      return x.page->id == y.page->id ? x.offset < y.offset : x.page->id < y.page->id;
+    });
+    for (std::size_t i = 0; i < count;) {
+      const auto start = i;
+      const auto &page = cache_.At(slots[i]).resource.page;
+      SurfaceMeshPage stats{page->id, page->capacity, page->native, page->capacity};
+      std::size_t end{};
+      do {
+        const auto &entry = cache_.At(slots[i++]);
+        const auto size = Size(entry.key);
+        stats.freeBytes -= size;
+        stats.largestGap = (std::max<std::uint64_t>)(stats.largestGap, entry.resource.offset - end);
+        end = entry.resource.offset + size;
+      } while (i < count && cache_.At(slots[i]).resource.page == page);
+      stats.largestGap = (std::max<std::uint64_t>)(stats.largestGap, page->capacity - end);
+      stats.allocations = i - start;
+      if (visit(page, std::span<const std::size_t>(slots.data() + start, i - start), stats))
+        break;
+    }
+  }
+
+public:
+  const auto &At(std::size_t slot) const { return cache_.At(slot); }
+  void Clear(SceneGeometryResidencyDiagnostics &stats) {
+    cache_.Clear(stats);
+    stats.nativeAllocationBytes = 0;
+  }
+  void Describe(SurfaceMemoryProfile &out) const {
+    Each([&](const auto &, auto, auto stats) {
+      out.meshPages.push_back(stats);
+      return false;
+    });
+    out.meshMoves = moves_;
+    out.meshMovedBytes = bytes_;
+    out.meshBusySkips = busy_;
+    out.meshBudgetSkips = skips_;
+  }
+  template <class Idle, class Write> void BeginFrame(bool pooled, Idle idle, Write write) {
+    cache_.BeginFrame();
+    if (!pooled || !sequence_)
+      return;
+    using Clock = std::chrono::steady_clock;
+    const auto deadline = Clock::now() + std::chrono::microseconds(200);
+    Each([&](const auto &page, auto slots, auto stats) {
+      if ((stats.freeBytes - stats.largestGap) * 5 < stats.capacity)
+        return false;
+      if (!idle()) {
+        ++busy_;
+        return true;
+      }
+      std::size_t end{};
+      for (auto slot : slots) {
+        auto &entry = cache_.At(slot);
+        if (entry.resource.offset > end) {
+          if (Clock::now() >= deadline || entry.key.Bytes() > 65536) {
+            ++skips_;
+            return true;
+          }
+          if (write(page->resource, end, entry.key)) {
+            entry.resource.offset = end;
+            ++moves_;
+            bytes_ += entry.key.Bytes();
+          }
+          return true;
+        }
+        end += Size(entry.key);
+      }
+      return false;
+    });
+  }
+  template <class Allocate, class Write, class Complete>
+  std::optional<std::size_t> Retain(const MeshGeometryView &view,
+                                    SceneGeometryResidencyDiagnostics &stats, bool pooled,
+                                    Allocate allocate, Write write, Complete complete) {
+    if (auto hit = cache_.Find(view, stats))
+      return hit;
+    auto key = MeshGeometryKey::Capture(view);
+    if (!key)
+      return {};
+    const auto needed = Size(key);
+    Slice slice;
+    if (pooled)
+      Each([&](const auto &page, auto slots, auto profile) {
+        if (profile.largestGap < needed)
+          return false;
+        std::size_t end{};
+        for (auto slot : slots) {
+          const auto &e = cache_.At(slot);
+          if (e.resource.offset - end >= needed)
+            break;
+          end = e.resource.offset + Size(e.key);
+        }
+        slice = {page, end};
+        return true;
+      });
+    std::size_t charge{};
+    if (!slice) {
+      std::size_t capacity = pooled ? 65536 : 4096;
+      while (capacity < needed)
+        capacity *= 2;
+      if (capacity > Cache::kCandidateBudget)
+        return {};
+      try {
+        slice.page = std::make_shared<Page>();
+      } catch (const std::bad_alloc &) {
+        return {};
+      }
+      auto &page = *slice.page;
+      page.capacity = capacity;
+      page.id = ++sequence_;
+      charge = page.native = allocate(page.resource, capacity);
+      if (charge < capacity)
+        return {};
+    }
+    std::size_t resident = stats.nativeAllocationBytes;
+    auto plan =
+        cache_.PlanShared(charge, resident, [&](auto slot, const auto &retire) -> std::size_t {
+          const auto &page = At(slot).resource.page;
+          if (page == slice.page)
+            return 0;
+          for (std::size_t i = 0; i < limit; ++i)
+            if (!retire[i] && At(i).resource.page == page)
+              return 0;
+          resident -= page->native;
+          return page->native;
+        });
+    if (!plan || !write(slice.page->resource, slice.offset, key) ||
+        (plan->retire.any() && !complete()))
+      return {};
+    cache_.Commit(*plan, std::move(key), std::move(slice), 0, stats);
+    stats.nativeAllocationBytes = resident + charge;
+    return plan->slot;
+  }
 };
 } // namespace Nexora::Presentation::detail

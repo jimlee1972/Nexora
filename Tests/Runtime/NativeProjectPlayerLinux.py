@@ -116,7 +116,8 @@ def inspect_module_replay(args, package, environment, root):
     _, listing, *answers = [json.loads(line)["result"] for line in process.stdout.splitlines()]
     names = {tool["name"] for tool in listing["tools"]}
     require({"player_replay_inspect", "player_replay_verify", "player_replay_diff"} <= names
-            and "player_replay_save" not in names, "MCP replay write permissions")
+            and "player_replay_save" not in names and "player_session_inspect" in names
+            and "player_session_save" not in names, "MCP replay and session write permissions")
     require(len(answers) == len(calls) and all(not row["isError"] for row in answers),
             process.stdout[:1024])
     restored = [row["structuredContent"]["result"] for row in answers]
@@ -211,7 +212,11 @@ def inspect_player(player, package, environment, game=False):
         and gpu["gpu_quality_level"] in (0, 1, 2)
         and len(gpu["gpu_memory_history"]) <= 60
         and gpu["mesh_selected_vertices"] <= gpu["mesh_input_vertices"]
-        and "geometry_residency" in gpu and "sprite_cache" in gpu,
+        and "geometry_residency" in gpu and "sprite_cache" in gpu
+        and "mesh_heap" in gpu
+        and all(gpu["intervals"][key]["samples"] == sum(s[key] is not None for s in gpu["samples"])
+                for key in ("copy_ms", "copy_overlap_ms", "skin_ms"))
+        and all(s["copy_overlap_ms"] == (0 if s["copy_submitted"] else None) for s in gpu["samples"]),
         "GPU budget or streaming diagnostics incomplete",
     )
     durations = [

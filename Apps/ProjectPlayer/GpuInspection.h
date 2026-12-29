@@ -232,7 +232,10 @@ public:
         << R"(,"peak_bytes":)" << m.peakBytes << R"(,"over_budget_bytes":)" << m.overBudgetBytes
         << R"(,"resource_bytes":)" << m.resourceBytes << R"(,"swapchain_bytes":)"
         << m.swapchainBytes << R"(,"driver_reserve_bytes":)" << m.driverReserveBytes
-        << R"(,"pipeline_reserve_bytes":)" << m.pipelineReserveBytes
+        << R"(,"pipeline_reserve_bytes":)" << m.pipelineReserveBytes << R"(,"driver_growth_bytes":)"
+        << (m.driverGrowthBytes ? std::to_string(*m.driverGrowthBytes) : "null")
+        << R"(,"pipeline_growth_bytes":)"
+        << (m.pipelineGrowthBytes ? std::to_string(*m.pipelineGrowthBytes) : "null")
         << R"(,"adapter_budget_bytes":)" << m.adapterBudgetBytes << R"(,"adapter_reserved_bytes":)"
         << m.adapterReservedBytes << R"(,"reported_budget_bytes":)" << m.reportedBudgetBytes
         << R"(,"reported_usage_bytes":)"
@@ -267,6 +270,25 @@ public:
           << R"(,"reduced":)" << (sprites_->reduced ? "true" : "false") << '}';
     else
       out << "null";
+    out << R"(,"mesh_heap":)";
+    if (!memory_ || !geometry.available)
+      out << "null";
+    else {
+      out << R"({"moves":)" << memory_->meshMoves << R"(,"moved_bytes":)" << memory_->meshMovedBytes
+          << R"(,"busy_skips":)" << memory_->meshBusySkips << R"(,"budget_skips":)"
+          << memory_->meshBudgetSkips << R"(,"pages":[)";
+      bool first = true;
+      for (const auto &page : memory_->meshPages) {
+        if (!first)
+          out << ',';
+        first = false;
+        out << R"({"id":")" << page.id << R"(","capacity":)" << page.capacity
+            << R"(,"native_bytes":)" << page.nativeBytes << R"(,"free_bytes":)" << page.freeBytes
+            << R"(,"largest_gap":)" << page.largestGap << R"(,"allocations":)" << page.allocations
+            << '}';
+      }
+      out << "]}";
+    }
     out << R"(,"allocations":)";
     WriteAllocations(out, action);
     memory_.reset();
@@ -277,10 +299,21 @@ public:
         out << ',';
       comma = true;
       out << R"({"submission":)" << sample.completedSubmission << R"(,"milliseconds":)";
-      if (sample.milliseconds)
-        out << *sample.milliseconds;
-      else
-        out << "null";
+      const auto duration = [&](std::optional<double> value) {
+        if (value)
+          out << *value;
+        else
+          out << "null";
+      };
+      duration(sample.milliseconds);
+      out << R"(,"skin_dispatched":)" << (sample.skinDispatched ? "true" : "false")
+          << R"(,"skin_ms":)";
+      duration(sample.skinMilliseconds);
+      out << R"(,"copy_submitted":)" << (sample.copySubmitted ? "true" : "false")
+          << R"(,"copy_ms":)";
+      duration(sample.copyMilliseconds);
+      out << R"(,"copy_overlap_ms":)";
+      duration(sample.copyOverlapMilliseconds);
       out << '}';
     }
     out << "]}";

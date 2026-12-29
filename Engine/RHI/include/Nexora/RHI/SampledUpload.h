@@ -1,12 +1,41 @@
 #pragma once
 #include "Nexora/RHI/Types.h"
+#include <algorithm>
 #include <array>
 #include <span>
 #include <stdexcept>
 
 namespace nexora::rhi {
 enum class TextureEncoding { Raw, BC1, BC3 };
+// Texels in the finest exposed mip. Empty means full coverage. Coarser levels
+// stay resident for filtering and fallback. Coordinates use a clamped address mode.
+struct SampledRegion {
+  std::uint32_t x{}, y{}, width{}, height{};
+  bool operator==(const SampledRegion &) const = default;
+  bool Full() const { return *this == SampledRegion{}; }
+  void Validate(std::uint32_t w, std::uint32_t h) const {
+    if (!Full() && (!width || !height || x >= w || y >= h || width > w - x || height > h - y))
+      throw std::invalid_argument("invalid sampled region");
+  }
+};
 struct SampledUpload {
+  SampledRegion region{};
+  bool SparseRequested() const { return base || !region.Full(); }
+  SampledRegion Coverage(unsigned i, unsigned tileWidth, unsigned tileHeight) const {
+    const auto &level = levels.at(i);
+    if (!tileWidth || !tileHeight || tileWidth > 65536 || tileHeight > 65536)
+      throw std::invalid_argument("invalid tile dimensions");
+    if (i || region.Full())
+      return {0, 0, level.width, level.height};
+    // Include one filtering texel on each side before rounding out to tile edges.
+    const auto left = (region.x ? region.x - 1 : 0) / tileWidth * tileWidth;
+    const auto top = (region.y ? region.y - 1 : 0) / tileHeight * tileHeight;
+    const auto right =
+        (std::min)(level.width, (region.x + region.width + tileWidth) / tileWidth * tileWidth);
+    const auto bottom =
+        (std::min)(level.height, (region.y + region.height + tileHeight) / tileHeight * tileHeight);
+    return {left, top, right - left, bottom - top};
+  }
   struct Level {
     std::span<const std::byte> bytes;
     std::uint32_t width{}, height{}, pitch{}, rows{};
@@ -17,8 +46,13 @@ struct SampledUpload {
   std::uint32_t count{}, base{}, virtualWidth{}, virtualHeight{};
   SampledUpload(const TextureDescriptor &d, TextureEncoding e,
                 std::span<const std::span<const std::byte>> data, unsigned first = 0,
-                unsigned width = 0, unsigned height = 0)
-      : descriptor(d), encoding(e) {
+                unsigned width = 0, unsigned height = 0, SampledRegion area = {})
+      : region(area), descriptor(d), encoding(e) {
+    area.Validate(d.width, d.height);
+    if (!first && !area.Full()) {
+      virtualWidth = d.width;
+      virtualHeight = d.height;
+    }
     if (first) {
       if (first > 14 || width > 16384 || height > 16384 || !width || !height ||
           (!(width >> first) && !(height >> first)) ||

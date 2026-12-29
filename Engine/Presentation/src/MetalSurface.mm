@@ -152,10 +152,15 @@ public:
       layer_.drawableSize = CGSizeMake(width_, height_);
       [window contentView].wantsLayer = YES;
       [window contentView].layer = layer_;
+      const auto beforeDevice = gpuMemory_.Usage();
       queue_ = [device_ newCommandQueue];
       if (@available(macOS 10.14, iOS 12.0, *))
         copyQueue_ = [device_ newCommandQueue];
+      gpuMemory_.Calibrate(false, beforeDevice, [&] { RefreshBudget(); });
+      const auto beforePipelines = gpuMemory_.Usage();
       valid_ = queue_ != nil && CreateUiResources() && CreateSceneResources();
+      if (valid_)
+        gpuMemory_.Calibrate(true, beforePipelines, [&] { RefreshBudget(); });
       diagnostics_.negotiatedPresentMode = descriptor.presentMode;
     }
   }
@@ -258,7 +263,17 @@ public:
         retiredTextures_[frame_].clear();
       }
       twoDLinearRecorded_ = false;
-      meshResidency_.BeginFrame();
+      copyTimes_[frame_] = {};
+      skinTimed_[frame_] = false;
+      meshResidency_.BeginFrame(
+          gpuMemory_.Enabled(),
+          [&]() {
+            for (auto batch : inflight_)
+              if (batch && batch.status != MTLCommandBufferStatusCompleted)
+                return false;
+            return true;
+          },
+          WriteMesh);
       drawable_ = [layer_ nextDrawable];
       if (!drawable_)
         return SurfaceStatus::OutOfDate;
@@ -645,7 +660,22 @@ public:
                                             diagnostics_.sceneGeometryUploadCache);
       if (skin) {
         auto buffer = ActiveSceneUpload().allocation;
-        auto encoder = [commands_ computeCommandEncoder];
+        auto &clock = skinQueries_[frame_];
+        const bool sample = gpuTimingEnabled_ && !skinTimed_[frame_];
+        if (sample && !clock.profilingStatus)
+          InitializeTwoDEffectsTiming(clock);
+        id<MTLComputeCommandEncoder> encoder = nil;
+        if (@available(macOS 11.0, *)) {
+          if (sample && clock.effectsQueries && clock.counterMode == 1) {
+            auto pass = [MTLComputePassDescriptor computePassDescriptor];
+            pass.sampleBufferAttachments[0].sampleBuffer = clock.effectsQueries;
+            pass.sampleBufferAttachments[0].startOfEncoderSampleIndex = 0;
+            pass.sampleBufferAttachments[0].endOfEncoderSampleIndex = 1;
+            encoder = [commands_ computeCommandEncoderWithDescriptor:pass];
+          } else
+            encoder = [commands_ computeCommandEncoder];
+        } else
+          encoder = [commands_ computeCommandEncoder];
         if (!encoder)
           return SurfaceStatus::DeviceLost;
         const auto count = static_cast<std::uint32_t>(drawData.vertices.size());
@@ -655,9 +685,16 @@ public:
         [encoder setBuffer:buffer offset:weightOffset atIndex:1];
         [encoder setBuffer:buffer offset:paletteOffset atIndex:2];
         [encoder setBytes:&count length:sizeof(count) atIndex:3];
+        if (sample) {
+          clock.effectsSubmittedAt = std::chrono::steady_clock::now();
+          SampleTwoDComputeTiming(encoder, clock, 0);
+        }
         [encoder dispatchThreadgroups:MTLSizeMake((count + width - 1) / width, 1, 1)
                 threadsPerThreadgroup:MTLSizeMake(width, 1, 1)];
+        if (sample)
+          SampleTwoDComputeTiming(encoder, clock, 1);
         [encoder endEncoding];
+        skinTimed_[frame_] = true;
       }
       if (drawData.shadow && !RecordShadow(drawData, instanceOffset))
         return SurfaceStatus::DeviceLost;
@@ -818,7 +855,10 @@ public:
               [encoder setFragmentTexture:sceneTextures_.at(id) atIndex:0];
             }
             const auto geometry = MeshBuffer(static_cast<std::size_t>(&batch - batches.data()));
-            [encoder setVertexBuffer:geometry offset:0 atIndex:drawData.pbr ? 2 : 0];
+            [encoder
+                setVertexBuffer:geometry
+                         offset:MeshVertexOffset(static_cast<std::size_t>(&batch - batches.data()))
+                        atIndex:drawData.pbr ? 2 : 0];
             const auto indexOffset = MeshIndexOffset(
                 batch, static_cast<std::size_t>(&batch - batches.data()), vertices.size());
             [encoder drawIndexedPrimitives:MTLPrimitiveTypeTriangle
@@ -1086,7 +1126,60 @@ private:
           measured = duration;
       }
     }
-    detail::PublishGpuTiming(diagnostics_.gpuTiming, source, timingSequences_[slot], measured);
+    auto &timing = diagnostics_.gpuTiming;
+    auto &copies = copyTimes_[slot];
+    if (timingSequences_[slot] > timing.completedSubmission) {
+      detail::PublishGpuTiming(timing, source, timingSequences_[slot], measured);
+      timing.skinDispatched = skinTimed_[slot];
+      if (@available(macOS 11.0, *)) {
+        auto &clock = skinQueries_[slot];
+        if (timing.skinDispatched && clock.effectsQueries &&
+            inflight_[slot].status == MTLCommandBufferStatusCompleted) {
+          NSData *data = [clock.effectsQueries resolveCounterRange:NSMakeRange(0, 2)];
+          std::array<MTLCounterResultTimestamp, 2> values{};
+          if (data && data.length == sizeof(values)) {
+            std::memcpy(values.data(), data.bytes, sizeof(values));
+            const auto start = values[0].timestamp, end = values[1].timestamp;
+            if (start && end && start != MTLCounterErrorValue && end != MTLCounterErrorValue)
+              timing.skinMilliseconds = detail::TimestampMilliseconds(
+                  start, end, 64, 1.0,
+                  detail::CompletionWallMilliseconds(clock.effectsSubmittedAt));
+          }
+        }
+      }
+      timing.copySubmitted = copies.count != 0;
+      if (@available(macOS 10.15, *)) {
+        if (copies.count && copies.count <= copies.buffers.size()) {
+          double total{}, overlap{}, previous{};
+          bool valid = true;
+          for (std::size_t i = 0; i < copies.count; ++i) {
+            auto batch = copies.buffers[i];
+            if (batch.status != MTLCommandBufferStatusCompleted) {
+              valid = false;
+              break;
+            }
+            const double start = batch.GPUStartTime, end = batch.GPUEndTime;
+            if (!std::isfinite(start) || !std::isfinite(end) || start <= 0 || end < start ||
+                end < previous) {
+              valid = false;
+              break;
+            }
+            const auto first = (std::max)(start, previous);
+            total += end - first;
+            if (measured)
+              overlap += (std::max)(0.0, (std::min)(end, inflight_[slot].GPUEndTime) -
+                                             (std::max)(first, inflight_[slot].GPUStartTime));
+            previous = end;
+          }
+          if (valid) {
+            timing.copyMilliseconds = total * 1000;
+            if (measured)
+              timing.copyOverlapMilliseconds = overlap * 1000;
+          }
+        }
+      }
+    }
+    copies = {};
     timingSequences_[slot] = 0;
   }
   bool CompleteSubmittedMeshes() {
@@ -1107,43 +1200,44 @@ private:
     }
     return true;
   }
+  void DescribeMeshPages(SurfaceMemoryProfile &profile) const override {
+    meshResidency_.Describe(profile);
+  }
+  static bool WriteMesh(MetalMeshAllocation &a, std::size_t offset,
+                        const detail::MeshGeometryKey &key) {
+    if (!a.buffer.contents)
+      return false;
+    std::memcpy(static_cast<std::byte *>(a.buffer.contents) + offset, key.Data(), key.Bytes());
+    return true;
+  }
   std::optional<std::size_t> RetainMesh(const detail::MeshGeometryView &view) {
-    auto &stats = diagnostics_.sceneGeometryResidency;
-    if (const auto hit = meshResidency_.Find(view, stats))
-      return hit;
-    auto key = detail::MeshGeometryKey::Capture(view);
-    if (!key)
-      return std::nullopt;
-    std::size_t capacity = 4096;
-    while (capacity < key.Bytes())
-      capacity *= 2;
-    const auto requirements =
-        [device_ heapBufferSizeAndAlignWithLength:capacity options:MTLResourceStorageModeShared];
-    if (!meshResidency_.Plan(requirements.size))
-      return std::nullopt;
-    MetalMeshAllocation allocation;
-    allocation.buffer = NewBuffer(capacity, MTLResourceStorageModeShared);
-    if (!allocation.buffer || !allocation.buffer.contents)
-      return std::nullopt;
-    const auto bytes = allocation.buffer.allocatedSize;
-    const auto plan = meshResidency_.Plan(bytes);
-    if (!plan || bytes < key.Bytes())
-      return std::nullopt;
-    std::memcpy(allocation.buffer.contents, key.Data(), key.Bytes());
-    if (plan->retire.any() && !CompleteSubmittedMeshes())
-      return std::nullopt;
-    meshResidency_.Commit(*plan, std::move(key), std::move(allocation), bytes, stats);
-    return plan->slot;
+    return meshResidency_.Retain(
+        view, diagnostics_.sceneGeometryResidency, gpuMemory_.Enabled(),
+        [&](MetalMeshAllocation &allocation, std::size_t capacity) -> std::size_t {
+          if ([device_ heapBufferSizeAndAlignWithLength:capacity
+                                                options:MTLResourceStorageModeShared]
+                  .size > (8u << 20))
+            return 0;
+          allocation.buffer = NewBuffer(capacity, MTLResourceStorageModeShared);
+          return allocation.buffer ? allocation.buffer.allocatedSize : 0;
+        },
+        WriteMesh, [&] { return CompleteSubmittedMeshes(); });
   }
   id<MTLBuffer> MeshBuffer(std::size_t ordinal) const {
     if (ordinal < meshBindings_.size() && meshBindings_[ordinal] != UINT8_MAX)
-      return meshResidency_.At(meshBindings_[ordinal]).resource.buffer;
+      return meshResidency_.At(meshBindings_[ordinal]).resource.page->resource.buffer;
     return ActiveSceneUpload().allocation;
+  }
+  NSUInteger MeshVertexOffset(std::size_t ordinal) const {
+    return ordinal < meshBindings_.size() && meshBindings_[ordinal] != UINT8_MAX
+               ? meshResidency_.At(meshBindings_[ordinal]).resource.offset
+               : 0;
   }
   NSUInteger MeshIndexOffset(const SceneMeshBatch &batch, std::size_t ordinal,
                              std::size_t vertexBytes) const {
     if (ordinal < meshBindings_.size() && meshBindings_[ordinal] != UINT8_MAX)
-      return meshResidency_.At(meshBindings_[ordinal]).key.VertexBytes();
+      return MeshVertexOffset(ordinal) +
+             meshResidency_.At(meshBindings_[ordinal]).key.VertexBytes();
     return vertexBytes + batch.firstIndex * sizeof(std::uint16_t);
   }
   bool DrainFrames() {
@@ -1326,7 +1420,9 @@ private:
       [encoder setFragmentTexture:sceneSrgbTextures_.at(id) atIndex:0];
       [encoder setFragmentSamplerState:uiSampler_ atIndex:0];
       const auto geometry = MeshBuffer(static_cast<std::size_t>(&batch - batches.data()));
-      [encoder setVertexBuffer:geometry offset:0 atIndex:2];
+      [encoder setVertexBuffer:geometry
+                        offset:MeshVertexOffset(static_cast<std::size_t>(&batch - batches.data()))
+                       atIndex:2];
       const auto indexOffset = MeshIndexOffset(
           batch, static_cast<std::size_t>(&batch - batches.data()), draw.vertices.size_bytes());
       [encoder drawIndexedPrimitives:MTLPrimitiveTypeTriangle
@@ -1755,6 +1851,12 @@ private:
               event.signaledValue = 1;
           }
         }];
+        if (gpuTimingEnabled_) {
+          auto &copies = copyTimes_[frame_];
+          if (copies.count < copies.buffers.size())
+            copies.buffers[copies.count] = batch;
+          ++copies.count;
+        }
         lastCopy_ = batch;
         [batch commit];
         [commands_ encodeWaitForEvent:event value:1];
@@ -1849,6 +1951,13 @@ private:
   std::unordered_map<std::uint64_t, id<MTLTexture>> sceneTextures_;
   std::unordered_map<std::uint64_t, id<MTLTexture>> sceneSrgbTextures_;
   std::unordered_map<std::uint64_t, id<MTLTexture>> sceneLinearTextures_;
+  struct CopyTimes {
+    std::array<id<MTLCommandBuffer>, 64> buffers{};
+    std::size_t count{};
+  };
+  std::array<CopyTimes, kFrames> copyTimes_{};
+  std::array<bool, kFrames> skinTimed_{};
+  std::array<TwoDLinearFrame, kFrames> skinQueries_{};
   std::array<id<MTLCommandBuffer>, kFrames> inflight_{};
   std::array<id<MTLBuffer>, kFrames> uiUploads_{};
   std::array<std::size_t, kFrames> uiCapacity_{};
@@ -1857,7 +1966,7 @@ private:
   CAMetalLayer *layer_ = nil;
   id<CAMetalDrawable> drawable_ = nil;
   SurfaceDiagnostics diagnostics_{};
-  detail::SceneGeometryResidency<MetalMeshAllocation> meshResidency_;
+  detail::MeshPages<MetalMeshAllocation> meshResidency_;
   detail::MeshResidencyBindings meshBindings_{};
   std::uint64_t timingSequence_{};
   std::array<std::uint64_t, kFrames> timingSequences_{};

@@ -90,7 +90,12 @@ void RecordSkin(Frame &frame, VkDeviceSize bytes, VkDeviceSize vertexBytes,
                           0, nullptr);
   vkCmdPushConstants(frame.commands, skinLayout_, VK_SHADER_STAGE_COMPUTE_BIT, 0,
                      sizeof(parameters), parameters.data());
+  if (frame.timestamps && !frame.skinDispatched)
+    vkCmdWriteTimestamp(frame.commands, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, frame.timestamps, 2);
   vkCmdDispatch(frame.commands, (parameters[0] + 63) / 64, 1, 1);
+  if (frame.timestamps && !frame.skinDispatched)
+    vkCmdWriteTimestamp(frame.commands, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, frame.timestamps, 3);
+  frame.skinDispatched = true;
   const VkBufferMemoryBarrier barrier{VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER,
                                       nullptr,
                                       VK_ACCESS_SHADER_WRITE_BIT,

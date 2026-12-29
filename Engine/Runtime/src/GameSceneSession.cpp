@@ -29,7 +29,12 @@ bool GameSceneSession::SaveCheckpoint(std::ostream &out, const World &world,
     return false;
   out << "NXW1 " << (s != nullptr) << ' ' << world.next_id_ << ' ' << world.scenes_.size();
   for (const auto &scene : world.scenes_) {
-    const auto data = world.SaveScene(scene.id, 8u << 20);
+    auto data = world.SaveScene(scene.id, 8u << 20);
+    if (scene.state == SceneState::Unloaded && scene.entities.empty()) {
+      World tombstone(WorldKind::Play);
+      const auto id = tombstone.LoadScene(scene.name, scene.persistent);
+      data = tombstone.SaveScene(id, 8u << 20);
+    }
     if (!data)
       return false;
     out << ' ' << scene.id << ' ' << unsigned(scene.state) << ' ' << data->size() << ' ' << *data;
@@ -71,14 +76,16 @@ bool GameSceneSession::RestoreCheckpoint(std::istream &in, World &world, GameSce
       !next || !count || count > kMaximumGameScenes)
     return false;
   World staged(WorldKind::Play);
-  std::unordered_set<Id> ids;
+  // Authored static snapshots can reuse a scene ID in the entity namespace.
+  std::unordered_set<Id> ids, sceneIds;
   std::size_t total{};
   for (std::size_t n = 0; n < count; ++n) {
     Id id{};
     unsigned state{};
     std::size_t size{};
-    if (!(in >> id >> state >> size) || !id || id >= next || state > unsigned(SceneState::Active) ||
-        !ids.insert(id).second || size > (8u << 20) || in.get() != ' ')
+    if (!(in >> id >> state >> size) || !id || id >= next ||
+        (state > unsigned(SceneState::Active) && state != unsigned(SceneState::Unloaded)) ||
+        !sceneIds.insert(id).second || size > (8u << 20) || in.get() != ' ')
       return false;
     std::string data(size, ' ');
     World parsed(WorldKind::Play);
@@ -87,6 +94,8 @@ bool GameSceneSession::RestoreCheckpoint(std::istream &in, World &world, GameSce
       return false;
     auto &scene = parsed.scenes_.front();
     scene.state = SceneState(state);
+    if (scene.state == SceneState::Unloaded && !scene.entities.empty())
+      return false;
     total += scene.entities.size();
     if (total > kCookedSceneMaximumEntities)
       return false;
@@ -117,7 +126,7 @@ bool GameSceneSession::RestoreCheckpoint(std::istream &in, World &world, GameSce
       unsigned mode{};
       p.id = candidate.status_.request;
       if (!(in >> p.asset.high >> p.asset.low >> p.unload >> mode >> p.persistent) || mode > 1 ||
-          (p.unload ? !staged.FindScene(p.unload) || p.unload == candidate.primary_
+          (p.unload ? !staged.FindScene(p.unload) || staged.FindScene(p.unload)->persistent
                     : !s->project_->ResolveScene(p.asset)))
         return false;
       p.mode = GameSceneLoadMode(mode);
@@ -153,6 +162,9 @@ bool GameSceneSession::RestoreCheckpoint(std::istream &in, World &world, GameSce
       candidate.instances_.push_back(std::move(instance));
     }
     if (!mapped.contains(candidate.primary_) || !candidate.Camera(staged, candidate.primary_))
+      return false;
+    if (candidate.pending_ && candidate.pending_->unload &&
+        (mapped.size() < 2 || !mapped.contains(candidate.pending_->unload)))
       return false;
     s->primary_ = candidate.primary_;
     s->next_request_ = candidate.next_request_;

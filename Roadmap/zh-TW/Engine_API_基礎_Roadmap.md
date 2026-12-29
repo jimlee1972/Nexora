@@ -20,6 +20,10 @@ D3D12、Vulkan 與 Metal 的原生呈現畫面，並查詢 GPU 計時、預算�
 [即時 GPU 配置比較](../../Tools/CLI/README.md#compare-live-gpu-allocations)
 可依同一裝置的基準追蹤新增後仍存活及已釋放的配置，並查詢預算餘額、回收歷史、網格 LOD 與快取駐留量。
 另列出期間內建立又釋放的配置量，並依來源彙總仍存活的新增配置，按位元組數排序。
+[GPU 計時與記憶體頁報告](../../Tools/CLI/README.md#gpu-intervals-and-mesh-pages)
+涵蓋蒙皮運算、複製佇列計時與網格頁面整理。裝置及管線建立期間的用量變化可調整自動預留額度。
+[RHI 貼圖串流](../../Engine/RHI/README.md#hardware-filtered-textures) 可指定對齊硬體圖塊的區域，
+不支援時使用完整配置。原生驗收待辦。
 [常駐 Player 工作流程](../../Tools/CLI/README.md#build-and-control-a-player) 加入靜態場景封裝、暫停與連續執行、
 移動腳本編輯與熱重載、明確授權的 V3 模組狀態遷移、鍵盤／滑鼠／手把輸入，以及行程、遊戲日誌與崩潰資訊查詢。
 [P1 工具](../../Tools/CLI/README.md#scene-and-asset-authoring) 加入多場景封裝與切換、Prefab 擷取與實例化、

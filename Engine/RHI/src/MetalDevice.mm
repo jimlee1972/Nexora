@@ -618,7 +618,7 @@ TextureHandle MetalDevice::CreateSampled(const SampledUpload &chain) {
     rec.descriptor = d;
     rec.logical_state = d.initial_state;
     if (@available(macOS 11.0, iOS 13.0, tvOS 13.0, *)) {
-      if (chain.base && [device_ supportsFamily:MTLGPUFamilyApple6]) {
+      if (chain.SparseRequested() && [device_ supportsFamily:MTLGPUFamilyApple6]) {
         auto tile = [device_ sparseTileSizeWithTextureType:MTLTextureType2D
                                                pixelFormat:format
                                                sampleCount:1];
@@ -641,7 +641,7 @@ TextureHandle MetalDevice::CreateSampled(const SampledUpload &chain) {
             const auto tail = layout.firstMipmapInTail;
             auto bytes = layout.tailSizeInBytes;
             for (unsigned i = 0; i < chain.count && chain.base + i < tail; ++i) {
-              auto &level = chain.levels[i];
+              const auto level = chain.Coverage(i, tile.width, tile.height);
               bytes += page * ((level.width + tile.width - 1) / tile.width) *
                        ((level.height + tile.height - 1) / tile.height);
             }
@@ -860,9 +860,10 @@ void MetalDevice::TransferTexture(TextureHandle texture, std::span<std::byte> da
             throw std::runtime_error("Metal sparse mapping encoder unavailable");
           const auto tail = record.sparseParent.firstMipmapInTail;
           for (unsigned i = 0; i < chain->count && record.base + i < tail; ++i) {
-            auto &level = chain->levels[i];
+            const auto level = chain->Coverage(i, record.tileWidth, record.tileHeight);
             const auto region =
-                MTLRegionMake2D(0, 0, (level.width + record.tileWidth - 1) / record.tileWidth,
+                MTLRegionMake2D(level.x / record.tileWidth, level.y / record.tileHeight,
+                                (level.width + record.tileWidth - 1) / record.tileWidth,
                                 (level.height + record.tileHeight - 1) / record.tileHeight);
             [states updateTextureMapping:record.sparseParent
                                     mode:MTLSparseTextureMappingModeMap
@@ -887,17 +888,28 @@ void MetalDevice::TransferTexture(TextureHandle texture, std::span<std::byte> da
         for (unsigned i = 0; i < chain->count; ++i) {
           const auto &level = chain->levels[i];
           const auto stride = align(level.pitch);
-          detail::StageColor(static_cast<std::byte *>(staging.contents) + offset, stride,
-                             level.bytes, level.pitch, record.descriptor.format);
+          SampledRegion box{0, 0, level.width, level.height};
+          if (@available(macOS 11.0, iOS 13.0, tvOS 13.0, *))
+            if (record.sparseParent && record.base + i < record.sparseParent.firstMipmapInTail)
+              box = chain->Coverage(i, record.tileWidth, record.tileHeight);
+          const auto block = chain->encoding == TextureEncoding::Raw ? 1u : 4u;
+          const auto unit = level.pitch / ((level.width + block - 1) / block);
+          const auto rowBytes = ((box.width + block - 1) / block) * unit;
+          for (unsigned y = 0; y < (box.height + block - 1) / block; ++y) {
+            const auto src = (box.y / block + y) * level.pitch + box.x / block * unit;
+            detail::StageColor(static_cast<std::byte *>(staging.contents) + offset + y * stride,
+                               stride, level.bytes.subspan(src, rowBytes), rowBytes,
+                               record.descriptor.format);
+          }
           [blit copyFromBuffer:staging
                      sourceOffset:offset
                 sourceBytesPerRow:stride
               sourceBytesPerImage:stride * level.rows
-                       sourceSize:MTLSizeMake(level.width, level.height, 1)
+                       sourceSize:MTLSizeMake(box.width, box.height, 1)
                         toTexture:(record.sparseParent ? record.sparseParent
                                                        : record.texture)destinationSlice:0
                  destinationLevel:record.base + i
-                destinationOrigin:MTLOriginMake(0, 0, 0)];
+                destinationOrigin:MTLOriginMake(box.x, box.y, 0)];
           offset += stride * level.rows;
         }
       } else if (upload) {
@@ -930,8 +942,8 @@ void MetalDevice::TransferTexture(TextureHandle texture, std::span<std::byte> da
           ++diagnostics_.native_copy_queue_submissions;
         transfers_[upload_slot_] = {std::move(readback_charge), staging, commands};
         upload_records_[upload_slot_] = &record;
-        if (chain && chain->base) {
-          if (record.base)
+        if (chain && chain->SparseRequested()) {
+          if (record.sparseParent)
             ++diagnostics_.sparse_mip_uploads;
           else
             ++diagnostics_.dense_mip_fallbacks;

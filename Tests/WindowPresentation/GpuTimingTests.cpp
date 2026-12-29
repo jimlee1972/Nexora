@@ -35,12 +35,19 @@ void Run() {
           "native time beyond CPU completion bound accepted");
   SurfaceGpuTiming timing;
   detail::PublishGpuTiming(timing, GpuTimingSource::VulkanTimestamps, 2, 1.25);
+  timing.copySubmitted = true;
+  timing.copyMilliseconds = 0.5;
+  timing.skinDispatched = true;
+  timing.skinMilliseconds = 0.25;
   const auto copied = timing;
   detail::PublishGpuTiming(timing, GpuTimingSource::VulkanTimestamps, 1, 2.5);
   detail::PublishGpuTiming(timing, GpuTimingSource::VulkanTimestamps, 2, 2.5);
   Require(timing.completedSubmission == 2 && timing.milliseconds == 1.25,
           "older slot completion replaced latest result");
   detail::PublishGpuTiming(timing, GpuTimingSource::VulkanTimestamps, 3, std::nullopt);
+  Require(!timing.copySubmitted && !timing.skinDispatched && !timing.copyMilliseconds &&
+              !timing.skinMilliseconds && copied.copyMilliseconds == 0.5,
+          "stale interval across submissions");
   Require(timing.completedSubmission == 3 && !timing.milliseconds && copied.milliseconds == 1.25,
           "unavailable result fabricated latest or mutated copied observation");
   detail::PublishGpuTiming(timing, GpuTimingSource::Dx12Timestamps, 4, nan);

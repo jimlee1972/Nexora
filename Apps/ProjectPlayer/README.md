@@ -134,9 +134,18 @@ The render thread samples the latest completed command-buffer interval before
 presentation and after drain. Submission numbers are deduplicated within the
 latest device generation. Completions can be skipped when several finish
 between observations. A missing measurement is null. These intervals cover
-graphics submissions, including recovery work where observed. They exclude
-independent copy-queue timing, CPU work and display latency.
+graphics submissions, including recovery work where observed. CPU work and
+display latency are excluded. `skin_ms` covers the first skin dispatch within
+graphics. `copy_ms` covers submitted independent upload work.
+`copy_overlap_ms` reports the same-submission interval intersection. DX12
+and Vulkan explicitly order these queues and report zero for this dependency.
+Metal intersects completed command-buffer intervals, which can include waits.
+See [backend timing limits](../../Engine/Presentation/README.md#queue-and-compute-intervals).
 
+The optional `mesh_heap` reports native backing, usable capacity, free bytes,
+allocation count and largest continuous gap per retained mesh page. It includes
+move counts, moved bytes and skips due to GPU activity or the scheduling budget.
+`driver_growth_bytes` and `pipeline_growth_bytes` are nullable setup observations.
 Memory counters come from the live surface before teardown. Adapter reservations
 include other participating surfaces. Driver-reported usage is nullable.
 `allocations` lists live surface resource count and bytes and up to 16 largest

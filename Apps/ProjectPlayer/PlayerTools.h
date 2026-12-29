@@ -167,11 +167,16 @@ public:
     for (auto [source, asset] : sources_)
       out << ' ' << source << ' ' << asset << ' ' << waveRevisions_.at(asset);
   }
-  bool SaveAudio(std::ostream &out, const runtime::GameplayAudio &audio) const {
+  bool SaveAudio(std::ostream &out, const runtime::GameplayAudio &audio,
+                 bool legacy = false) const {
     auto state = audio.CapturePlayback();
     if (!state)
       return false;
-    out << " 2 " << state->next_id << ' ' << state->rate << ' ' << state->voices.size();
+    out << (legacy ? " 2 " : " 3 ") << state->next_id << ' ' << state->rate << ' '
+        << state->voices.size();
+    if (!legacy)
+      for (auto gain : *state->gains)
+        out << ' ' << gain;
     for (auto &v : state->voices) {
       if (!waveRevisions_.contains(v.asset))
         return false;
@@ -186,8 +191,13 @@ public:
       return true;
     unsigned version{}, count{};
     runtime::GameplayAudio::Playback state;
-    if (!(in >> version >> state.next_id >> state.rate >> count) || version != 2 || count > 64)
+    if (!(in >> version >> state.next_id >> state.rate >> count) ||
+        (version != 2 && version != 3) || count > 64)
       return false;
+    if (version == 3)
+      for (auto &gain : state.gains.emplace())
+        if (!(in >> gain))
+          return false;
     state.voices.resize(count);
     for (auto &v : state.voices) {
       Id revision{};

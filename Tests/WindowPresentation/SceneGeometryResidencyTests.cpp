@@ -62,6 +62,53 @@ void CheckBindings() {
               bindings[4095] == 7 && bindings[4094] == UINT8_MAX,
           "distinct-range cap lost partial reuse, failed-range memo or bounded native work");
 }
+void CheckPages() {
+  MeshPages<std::vector<std::byte>> cache;
+  SceneGeometryResidencyDiagnostics stats;
+  auto allocate = [](auto &page, std::size_t capacity) {
+    page.resize(capacity);
+    return capacity;
+  };
+  auto write = [](auto &page, std::size_t offset, const auto &key) {
+    if (offset % 16 || offset + key.Bytes() > page.size())
+      return false;
+    std::memcpy(page.data() + offset, key.Data(), key.Bytes());
+    return true;
+  };
+  std::vector<SceneVertex> vertices(350);
+  std::array<std::uint16_t, 3> indices{0, 1, 2};
+  auto admit = [&](unsigned n) {
+    vertices.front().uv[0] = float(n);
+    return cache.Retain({vertices, indices, 0, n}, stats, true, allocate, write,
+                        [] { return true; });
+  };
+  // Retire the oldest 16 KiB slice. Admission cannot write into it before retirement.
+  Require(admit(0) == 0, "initial mesh page");
+  vertices.resize(3);
+  for (unsigned i = 1; i < 64; ++i)
+    Require(admit(i) == i, "shared page slot");
+  Require(!admit(64), "leased geometry retired");
+  cache.BeginFrame(true, [] { return true; }, write);
+  Require(admit(64) == 0 && stats.nativeAllocationBytes == 65536 && stats.evictions == 1,
+          "page double charged");
+  cache.BeginFrame(true, [] { return false; }, write);
+  SurfaceMemoryProfile before{};
+  cache.Describe(before);
+  Require(before.meshBusySkips == 1 && before.meshMoves == 0 && before.meshPages.size() == 1 &&
+              before.meshPages[0].freeBytes > before.meshPages[0].largestGap,
+          "busy mesh compaction");
+  cache.BeginFrame(true, [] { return true; }, write);
+  SurfaceMemoryProfile after{};
+  cache.Describe(after);
+  const auto &moved = cache.At(1);
+  Require(after.meshMoves == 1 && moved.resource.offset == 0 &&
+              std::memcmp(moved.resource.page->resource.data(), moved.key.Data(),
+                          moved.key.Bytes()) == 0 &&
+              after.meshPages[0].freeBytes == before.meshPages[0].freeBytes,
+          "mesh relocation corrupted content");
+  cache.Clear(stats);
+  Require(!stats.nativeAllocationBytes && !stats.retainedCpuBytes, "shared page leaked");
+}
 void Run() {
   std::array<SceneVertex, 6> vertices{};
   vertices[1].position[0] = vertices[4].position[0] = 1;
@@ -153,6 +200,7 @@ int main() {
   try {
     Run();
     CheckBindings();
+    CheckPages();
     std::cout << "Canonical mesh residency, budget and lease contracts passed\n";
     return 0;
   } catch (const std::exception &error) {

@@ -1137,8 +1137,41 @@ def failure(code, message):
 
 def summarize_gpu(gpu):
     times = []
+    intervals = {key: [] for key in ("copy_ms", "skin_ms", "copy_overlap_ms")}
+    heap = gpu.get("mesh_heap")
+    if heap is not None:
+        pages = heap["pages"]
+        require(
+            len(pages) <= 64 and len({p["id"] for p in pages}) == len(pages),
+            "Invalid mesh pages",
+        )
+        for page in pages:
+            require(
+                0
+                <= page["largest_gap"]
+                <= page["free_bytes"]
+                <= page["capacity"]
+                <= page["native_bytes"],
+                "Invalid mesh free space",
+            )
+            page["fragmented_bytes"] = page["free_bytes"] - page["largest_gap"]
+        for field in ("free_bytes", "fragmented_bytes", "capacity", "native_bytes"):
+            heap[field] = sum(p[field] for p in pages)
+        heap["largest_gap"] = max((p["largest_gap"] for p in pages), default=0)
+        require(
+            heap["native_bytes"] == gpu["geometry_residency"]["native_bytes"],
+            "Mesh accounting mismatch",
+        )
     last = 0
     for sample in gpu["samples"]:
+        for key, values in intervals.items():
+            value = sample.get(key)
+            if value is not None:
+                require(
+                    type(value) in (int, float) and math.isfinite(value) and value >= 0,
+                    "Invalid GPU interval",
+                )
+                values.append(value)
         sequence = sample["submission"]
         require(
             type(sequence) is int and last < sequence <= gpu["last_submission"],
@@ -1155,6 +1188,16 @@ def summarize_gpu(gpu):
             )
             times.append(duration)
     times.sort()
+    gpu["intervals"] = {
+        key: {
+            "samples": len(values),
+            "mean_ms": math.fsum(values) / len(values) if values else None,
+            "p95_ms": sorted(values)[math.ceil(len(values) * 0.95) - 1]
+            if values
+            else None,
+        }
+        for key, values in intervals.items()
+    }
     gpu["measured_samples"] = len(times)
     gpu["mean_ms"] = math.fsum(times) / len(times) if times else None
     gpu["p95_ms"] = times[math.ceil(len(times) * 0.95) - 1] if times else None
@@ -1372,10 +1415,10 @@ class ReplayFile:
                 getattr(info, "st_file_attributes", 0)
                 & stat.FILE_ATTRIBUTE_REPARSE_POINT
             ),
-            "Expected a plain replay file",
+            "Expected a plain saved file",
         )
         with self.path.open("rb") as f:
-            require(os.path.samestat(info, os.fstat(f.fileno())), "Replay file changed")
+            require(os.path.samestat(info, os.fstat(f.fileno())), "Saved file changed")
             raw = f.read(self.limit + 1)
         require(0 < len(raw) <= self.limit, "Invalid saved file length")
         return replay_revision(raw), self.decode(raw)

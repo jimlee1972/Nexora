@@ -51,7 +51,7 @@ public:
   // coefficients/cursor; downmix folds stereo to mono before channel gains. Owner thread only.
   bool SetVoiceRender(std::uint64_t voice, VoiceRender render) noexcept;
   // Owner-thread snapshots of ordinary music/SFX voices on current assets.
-  // The host is responsible for restoring the same source registrations and bus gains.
+  // The host restores matching source registrations. Legacy snapshots inherit current bus gains.
   struct PlaybackVoice final {
     std::uint64_t id{}, asset{};
     std::uint32_t slot{}, bus{};
@@ -63,6 +63,7 @@ public:
     std::uint64_t next_id{};
     std::uint32_t rate{};
     std::vector<PlaybackVoice> voices;
+    std::optional<std::array<float, 4>> gains{};
   };
   [[nodiscard]] std::optional<double> VoiceCursor(std::uint64_t voice) const noexcept;
   [[nodiscard]] std::optional<Playback> CapturePlayback() const;

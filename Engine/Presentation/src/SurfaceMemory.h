@@ -130,6 +130,40 @@ public:
     const auto safe = budget - budget / 5;
     stats_.budgetBytes = (std::min)(Cap(), safe - (std::min)(safe, residual));
   }
+  // Only train on comparable measured samples bracketing native setup. Private
+  // storage has no portable attribution, so keep the existing estimate as a floor.
+  template <class RefreshBudget>
+  void Calibrate(bool pipelines, const SurfaceMemoryUsage &before, RefreshBudget sample) {
+    auto &growth = pipelines ? stats_.pipelineGrowthBytes : stats_.driverGrowthBytes;
+    const auto requested = pipelines ? options_.pipelineReserveBytes : options_.driverReserveBytes;
+    if (!Automatic() || !options_.calibrateReserves || requested != (1ULL << 20) || growth ||
+        !before.usageAvailable || !before.reportedBudgetBytes)
+      return;
+    sample();
+    const auto after = Usage();
+    if (!after.usageAvailable || after.reportedBudgetBytes != before.reportedBudgetBytes ||
+        after.reportedUsageBytes < before.reportedUsageBytes ||
+        after.resourceBytes < before.resourceBytes)
+      return;
+    const auto change = after.reportedUsageBytes - before.reportedUsageBytes;
+    growth = change - (std::min)(change, after.resourceBytes - before.resourceBytes);
+    auto &reserve = pipelines ? stats_.pipelineReserveBytes : stats_.driverReserveBytes;
+    const auto cap = (std::min<Size>)(pipelines ? 8ULL << 20 : 16ULL << 20,
+                                      (std::min)(Cap(), before.reportedBudgetBytes) / 32);
+    const auto target = (std::min)(*growth, cap);
+    if (target <= reserve)
+      return;
+    const auto increase = target - reserve;
+    if (increase > after.budgetBytes - (std::min)(after.budgetBytes, after.reservedBytes))
+      return;
+    if (after.swapchainBytes &&
+        !fixed_.Resize(after.driverReserveBytes + after.pipelineReserveBytes +
+                       after.swapchainBytes + increase))
+      return;
+    reserve = target;
+    // Recredit private storage so the measured residual never charges it twice.
+    Refresh(after.reportedBudgetBytes, after.reportedUsageBytes, true);
+  }
   bool Images(Size width, Size height, Size count, bool stage = false) {
     if (!Enabled())
       return true;
@@ -257,8 +291,11 @@ protected:
   }
 
 public:
+  virtual void DescribeMeshPages(SurfaceMemoryProfile &) const {}
   SurfaceMemoryProfile ProfileGpuMemory(std::uint64_t since = 0) const final {
-    return gpuMemory_.Profile(since);
+    auto profile = gpuMemory_.Profile(since);
+    DescribeMeshPages(profile);
+    return profile;
   }
   SurfaceStatus RenderUi(const UiDrawData &data) final {
     return Record([&] { return RecordUi(data); });

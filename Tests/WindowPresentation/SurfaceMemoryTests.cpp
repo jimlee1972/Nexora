@@ -521,6 +521,23 @@ int main() {
   SurfaceMemory disabled;
   SurfaceMemory::Lease shared;
   Require(disabled.Configure({}) && disabled.Reserve(UINT64_MAX, shared) && !shared);
+  {
+    constexpr std::uint64_t mib = 1ULL << 20;
+    SurfaceMemory measured;
+    Require(measured.Configure({1024 * mib, true}));
+    measured.Refresh(1024 * mib, 4 * mib, true);
+    Require(measured.Images(64, 64, 2));
+    const auto before = measured.Usage();
+    measured.Calibrate(false, before, [&] { measured.Refresh(1024 * mib, 9 * mib, true); });
+    Require(measured.Usage().driverGrowthBytes == 5 * mib &&
+            measured.Usage().driverReserveBytes == 5 * mib);
+    const auto queues = measured.Usage();
+    SurfaceMemory::Lease transient;
+    Require(measured.Reserve(mib, transient));
+    measured.Calibrate(true, queues, [&] { measured.Refresh(1024 * mib, 13 * mib, true); });
+    Require(measured.Usage().pipelineGrowthBytes == 3 * mib &&
+            measured.Usage().pipelineReserveBytes == 3 * mib);
+  }
   SurfaceMemory impossible;
   Require(!impossible.Configure({UINT64_MAX, false, UINT64_MAX, 1}));
   {
