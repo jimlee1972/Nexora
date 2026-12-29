@@ -515,6 +515,40 @@ on each side, or null when absent. Use the same intervals on both runs. `mixerMa
 transition differences. These new checks are null on legacy recordings.
 A stale revision or a different launch returns `conflict`.
 
+For a quick diagnosis, `firstCommandDifference` and `firstMismatchFields`
+in the verification reply identify the first changed call and the fields
+that failed at the first different check. Either can be null.
+
+#### Inspecting recorded differences
+
+Use `player_replay_diff` to compare the saved revision with the paused
+Player's recorded history. It works with writes disabled. It does not step
+the Player, call module code or sample the current state. Use
+`player_replay_verify` for a fresh final-state check.
+
+```jsonl
+{"name":"player_replay_diff","arguments":{"replayRevision":"123","scope":"commands","offset":0,"limit":8}}
+{"name":"player_replay_diff","arguments":{"replayRevision":"123","scope":"checks","replayTick":17}}
+```
+
+The optional `replayTick` or `replayStep` selects the saved prefix. Both
+modes compare entries by ordinal position, so inserting a command can shift
+later comparisons. The result includes `total`, `differences` and
+`nextOffset` (null at the end). The zero-based offset counts differences.
+The default page holds 32 items and the limit is 1–128.
+
+- `commands` is the default. Each difference gives a one-based `call` and
+  the tool name on either side, with null for a missing call. For matching
+  names it reports up to eight JSON pointers relative to the arguments,
+  such as `/control` or `/velocity/1`. Check `pathsTruncated` for more changes
+  and `mediaChanged` for a changed media digest. Values and digests stay
+  private to the host.
+- `checks` requires V3. Each difference gives the one-based `replayStep`,
+  ticks on both sides and the failed comparison fields. Missing boundaries
+  report `missingRecordedCheck` or `missingLiveCheck`.
+
+#### Module coverage
+
 Save, inspect, verify and restored starts report `moduleCoverage`.
 
 | Value | Coverage |
@@ -635,7 +669,7 @@ or transport errors because publication may already have succeeded.
 | Player scenes | scenes, scene_load, scene_unload |
 | Preset | preset_inspect, player_preset_save |
 | Checkpoint | checkpoint_inspect, player_checkpoint_save, player_start with checkpointRevision |
-| Fixed-step replay | player_replay_inspect, player_replay_save, player_replay_verify, player_start with replayRevision |
+| Fixed-step replay | player_replay_inspect, player_replay_save, player_replay_verify, player_replay_diff, player_start with replayRevision |
 | Physics3D | body, sphere, velocity, surface, angular, impulse, joint, joint_status, joint_remove, status, remove, raycast, overlap, overlap_sphere |
 | Animation | skeleton, skin, skin_status, unskin, clip, play, transition, pause, status |
 | Material overrides | list, set, texture, reset |

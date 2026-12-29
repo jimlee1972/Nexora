@@ -17,6 +17,7 @@ import sys
 import tempfile
 import threading
 import zlib
+from itertools import zip_longest
 from pathlib import Path
 
 VERSION = "1.5"
@@ -755,6 +756,16 @@ CONTROL = {
         "Inspect the launcher's fixed replay revision and page through verified step boundaries.",
         obj({}, **PAGE),
     ),
+    "player_replay_diff": (
+        "Page through command differences or recorded state checks against the current paused timeline without invoking Player callbacks. Argument paths only, no values. Optional replayStep or replayTick selects a saved prefix.",
+        obj(
+            {"replayRevision": TOKEN},
+            replayStep=REPLAY_STEP,
+            replayTick=REPLAY_TICK,
+            scope=choice("commands", "checks"),
+            **PAGE,
+        ),
+    ),
     "player_replay_verify": (
         "Compare the paused Player to a saved revision or its prefix through a one-based replayStep or exact recorded replayTick without restarting it. May call the trusted module's save_state.",
         obj({"replayRevision": TOKEN}, replayStep=REPLAY_STEP, replayTick=REPLAY_TICK),
@@ -1148,6 +1159,7 @@ REPLAY_TOOLS = PRESET_TOOLS | {
     "audio_voice",
 }
 REPLAY_COMMANDS = {
+    "player_replay_diff",
     "player_replay_save",
     "player_replay_inspect",
     "player_replay_verify",
@@ -1223,30 +1235,69 @@ def replay_prefix(data, args):
     return None
 
 
-def compare_trace(saved, live):
-    expected = [step["check"] for step in saved if "check" in step]
-    actual = [step["check"] for step in live if "check" in step]
-    for i, (left, right) in enumerate(zip(expected, actual), 1):
-        if left != right:
-            return i, left["tick"], right["tick"]
-    n = min(len(expected), len(actual))
-    if len(expected) != len(actual):
-        return (
-            n + 1,
-            (expected[n]["tick"] if n < len(expected) else None),
-            (actual[n]["tick"] if n < len(actual) else None),
-        )
-    return None, None, None
+def changed_paths(left, right, path=""):
+    # Only schema keys and list indices enter these JSON pointers. Values may
+    # contain private labels, asset IDs or input data and stay in the host.
+    if isinstance(left, dict) and isinstance(right, dict):
+        for key in sorted(left.keys() | right.keys()):
+            child = path + "/" + key.replace("~", "~0").replace("/", "~1")
+            if key not in left or key not in right:
+                yield child
+            else:
+                yield from changed_paths(left[key], right[key], child)
+    elif isinstance(left, list) and isinstance(right, list):
+        for index, (a, b) in enumerate(zip_longest(left, right)):
+            yield from changed_paths(a, b, path + "/" + str(index))
+    elif left != right:
+        yield path
 
 
-def same_commands(saved, live):
-    def commands(steps):
-        for step in steps:
-            yield step["name"], step["arguments"], step.get("digest")
+def command_differences(saved, live):
+    for index, (a, b) in enumerate(zip_longest(saved, live), 1):
+        row = {
+            "call": index,
+            "recordedName": a["name"] if a else None,
+            "liveName": b["name"] if b else None,
+        }
+        if not a or not b or a["name"] != b["name"]:
+            yield row
+            continue
+        media_changed = a.get("digest") != b.get("digest")
+        if a["arguments"] == b["arguments"] and not media_changed:
+            continue
+        paths = []
+        for path in changed_paths(a["arguments"], b["arguments"]):
+            paths.append(path)
+            if len(paths) > 8:
+                break
+        yield {
+            **row,
+            "argumentPaths": paths[:8],
+            "pathsTruncated": len(paths) > 8,
+            "mediaChanged": media_changed,
+        }
 
-    return len(saved) == len(live) and all(
-        a == b for a, b in zip(commands(saved), commands(live))
-    )
+
+def check_differences(saved, live):
+    def checks(steps):
+        return (step["check"] for step in steps if "check" in step)
+
+    for index, (a, b) in enumerate(zip_longest(checks(saved), checks(live)), 1):
+        if a == b:
+            continue
+        if not a or not b:
+            fields = ["missingRecordedCheck" if not a else "missingLiveCheck"]
+        else:
+            difference = divergence(a, b, index)
+            if not difference:
+                continue
+            fields = difference["mismatches"]
+        yield {
+            "replayStep": index,
+            "recordedTick": a["tick"] if a else None,
+            "liveTick": b["tick"] if b else None,
+            "mismatches": fields,
+        }
 
 
 def replay_comparison(data, progress):
@@ -1707,7 +1758,7 @@ class ControlledPlayer:
                 "Record a fresh session using player_step without reload or continuous playback",
             )
         saved = None
-        if name == "player_replay_verify":
+        if name in ("player_replay_verify", "player_replay_diff"):
             token, saved = target.read()
             if not saved or args["replayRevision"] != token:
                 return failure("conflict", "Replay changed")
@@ -1723,6 +1774,37 @@ class ControlledPlayer:
                 and module_coverage(saved) != "captured"
             ):
                 return failure("unsupported", "Replay lacks a module fingerprint")
+            if name == "player_replay_diff":
+                scope = args.get("scope", "commands")
+                if scope == "checks" and saved["format"] != "NexoraReplay3":
+                    return failure(
+                        "unsupported", "This recording has no intermediate checks"
+                    )
+                compare = (
+                    check_differences if scope == "checks" else command_differences
+                )
+                offset, limit = args.get("offset", 0), args.get("limit", 32)
+                page = []
+                total = 0
+                for row in compare(saved["steps"], self.timeline):
+                    if offset <= total < offset + limit:
+                        page.append(row)
+                    total += 1
+                return {
+                    "ok": True,
+                    "result": {
+                        "replayRevision": token,
+                        "scope": scope,
+                        "recordedTick": saved["tick"],
+                        "liveTick": self.timeline_ticks,
+                        "total": total,
+                        "offset": offset,
+                        "differences": page,
+                        "nextOffset": offset + limit
+                        if offset + limit < total
+                        else None,
+                    },
+                }
         version = saved["format"] if saved else self.timeline_format
         try:
             progress = self.exchange(PROBE_COMMAND[version])
@@ -1755,22 +1837,25 @@ class ControlledPlayer:
             return failure("conflict", "Player launch or tick changed")
         if saved:
             checks = replay_comparison(saved, live)
-            checks["stepsMatch"] = same_commands(saved["steps"], self.timeline)
+            first_call = next(command_differences(saved["steps"], self.timeline), None)
+            checks["stepsMatch"] = first_call is None
             traced = version == "NexoraReplay3"
-            mismatch, expected_tick, live_tick = (
-                compare_trace(saved["steps"], self.timeline)
+            first_check = (
+                next(check_differences(saved["steps"], self.timeline), {})
                 if traced
-                else (None, None, None)
+                else {}
             )
-            checks["traceMatches"] = mismatch is None if traced else None
+            checks["traceMatches"] = not first_check if traced else None
             return {
                 "ok": True,
                 "result": {
                     "replayRevision": token,
                     "moduleCoverage": module_coverage(saved),
-                    "firstMismatchStep": mismatch,
-                    "firstMismatchRecordedTick": expected_tick,
-                    "firstMismatchLiveTick": live_tick,
+                    "firstCommandDifference": first_call,
+                    "firstMismatchStep": first_check.get("replayStep"),
+                    "firstMismatchRecordedTick": first_check.get("recordedTick"),
+                    "firstMismatchLiveTick": first_check.get("liveTick"),
+                    "firstMismatchFields": first_check.get("mismatches"),
                     "matches": all(value is not False for value in checks.values())
                     and module_coverage(saved) == module_coverage(live),
                     **checks,
@@ -1821,7 +1906,7 @@ class ControlledPlayer:
     def call(self, commands, name, args):
         try:
             if (
-                name in ("player_start", "player_replay_verify")
+                name in ("player_start", "player_replay_verify", "player_replay_diff")
                 and "replayStep" in args
                 and "replayTick" in args
             ):
@@ -2517,7 +2602,8 @@ class Commands:
                     "description": description,
                     "inputSchema": schema,
                     "annotations": {
-                        "readOnlyHint": name not in PLAYER
+                        "readOnlyHint": name == "player_replay_diff"
+                        or name not in PLAYER
                         and name not in CONTROL
                         and not writes
                         and name

@@ -476,7 +476,42 @@ class ControlledPlayer(unittest.TestCase):
         self.assertEqual(full["firstMismatchRecordedTick"], 2)
         self.assertIsNone(full["firstMismatchLiveTick"])
         self.assertFalse(full["matches"])
+        self.assertEqual(full["firstMismatchFields"], ["missingLiveCheck"])
+        self.assertEqual(full["firstCommandDifference"]["call"], 3)
+        self.assertEqual(call("player_replay_diff", **prefix)["total"], 0)
+        call("player_replay_diff", replayRevision="0", error="conflict")
+        call("player_replay_diff", **prefix, replayTick=1, error="invalid_argument")
+        call("player_input", device=1, control=72, value=1)
+        page = call("player_replay_diff", replayRevision=revision, limit=1)
+        self.assertEqual((page["total"], page["nextOffset"]), (5, 1))
+        self.assertEqual(
+            page["differences"],
+            [
+                {
+                    "call": 3,
+                    "recordedName": "player_input",
+                    "liveName": "player_input",
+                    "argumentPaths": ["/control"],
+                    "pathsTruncated": False,
+                    "mediaChanged": False,
+                }
+            ],
+        )
+        tail = call(
+            "player_replay_diff", replayRevision=revision, offset=page["nextOffset"]
+        )
+        self.assertIsNone(tail["nextOffset"])
+        self.assertEqual(tail["differences"][0]["call"], 4)
+        self.assertIsNone(tail["differences"][0]["liveName"])
+        self.assertEqual(call("player_status")["tick"], 1)
         self.assertEqual(call("player_step", frames=3)["replayStep"], 2)
+        points = call("player_replay_diff", replayRevision=revision, scope="checks")[
+            "differences"
+        ]
+        self.assertEqual([v["replayStep"] for v in points], [2, 3])
+        self.assertEqual((points[0]["recordedTick"], points[0]["liveTick"]), (2, 4))
+        self.assertIn("tickMatches", points[0]["mismatches"])
+        self.assertEqual(points[1]["mismatches"], ["missingLiveCheck"])
         branch = call("player_replay_save", replayRevision=revision, dryRun=True)
         self.assertEqual((branch["tick"], branch["stepCount"]), (4, 2))
         self.assertEqual(call("player_replay_inspect")["replayRevision"], revision)

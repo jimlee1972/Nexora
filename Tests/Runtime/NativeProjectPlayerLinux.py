@@ -92,7 +92,8 @@ def inspect_module_replay(args, package, environment, root):
     ]
     calls = [("player_start", {"backend": "vulkan", **revision}),
              ("player_replay_verify", revision), ("player_step", {"frames": 2, "checkEvery": 1}),
-             ("player_replay_verify", revision), ("player_stop", {}), ("player_logs", {})]
+             ("player_replay_verify", revision), ("player_replay_diff", {**revision, "scope": "checks"}),
+             ("player_stop", {}), ("player_logs", {})]
     for index, (name, arguments) in enumerate(calls, 3):
         requests.append({"jsonrpc": "2.0", "id": index, "method": "tools/call",
                          "params": {"name": name, "arguments": arguments}})
@@ -102,13 +103,16 @@ def inspect_module_replay(args, package, environment, root):
                              timeout=30, check=True)
     _, listing, *answers = [json.loads(line)["result"] for line in process.stdout.splitlines()]
     names = {tool["name"] for tool in listing["tools"]}
-    require({"player_replay_inspect", "player_replay_verify"} <= names
+    require({"player_replay_inspect", "player_replay_verify", "player_replay_diff"} <= names
             and "player_replay_save" not in names, "MCP replay write permissions")
     require(len(answers) == len(calls) and all(not row["isError"] for row in answers),
             process.stdout[:1024])
     restored = [row["structuredContent"]["result"] for row in answers]
+    require(restored[4]["total"] == 2 and
+            restored[4]["differences"][0]["mismatches"] == ["missingRecordedCheck"],
+            "read-only MCP trace inspection")
     require(restored[0]["tick"] == 3 and restored[2]["tick"] == 5 and
-            "updates=5 fixed=5" in restored[5]["stderr"], "module replay did not repeat callbacks")
+            "updates=5 fixed=5" in restored[6]["stderr"], "module replay did not repeat callbacks")
     require(restored[1]["matches"] and restored[1]["moduleMatches"]
             and not restored[3]["matches"] and not restored[3]["moduleMatches"],
             "module step mismatch was not detected")
