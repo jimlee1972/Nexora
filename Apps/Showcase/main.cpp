@@ -6,6 +6,7 @@
 #include "Nexora/Game/GameplayHostBridge.h"
 #include "Nexora/Math/Math.h"
 #include "Nexora/Presentation/RenderSurface.h"
+#include "Nexora/RHI/DeviceSession.h"
 #include "Nexora/RHI/ShaderReflection.h"
 #include "Nexora/Renderer/FramePipeline.h"
 #include "Nexora/Renderer/PipelineCache.h"
@@ -706,17 +707,25 @@ bool RunShowcase(const CommandLine &command, core::Engine &engine, ShowcaseRun &
               << '\n';
   }
 
-  auto device = rhi::CreateValidationDevice();
   const auto layout = rhi::TrianglePipelineLayout();
-  renderer::PipelineCache pipelines{*device, *engine.Services().jobs};
-  const auto future = pipelines.Request(
-      {layout.layout_hash, 0x1234, rhi::TextureFormat::Rgba8Unorm, "Zig Showcase"});
-  future.Wait();
-  const auto pipeline = future.Get();
   const rhi::TextureDescriptor output_descriptor{640, 360, rhi::TextureFormat::Rgba8Unorm,
                                                  rhi::ResourceState::Present,
                                                  "Zig Showcase offscreen output"};
-  const auto output = device->CreateTexture(output_descriptor);
+  struct Offscreen {
+    std::unique_ptr<renderer::PipelineCache> pipelines;
+    rhi::PipelineHandle pipeline;
+    rhi::TextureHandle output;
+  };
+  rhi::DeviceSession<Offscreen> offscreenSession(rhi::Backend::Null, {}, [&](rhi::Device &device) {
+    auto state = std::make_unique<Offscreen>();
+    state->pipelines = std::make_unique<renderer::PipelineCache>(device, *engine.Services().jobs);
+    const auto future = state->pipelines->Request(
+        {layout.layout_hash, 0x1234, rhi::TextureFormat::Rgba8Unorm, "Zig Showcase"});
+    future.Wait();
+    state->pipeline = future.Get();
+    state->output = device.CreateTexture(output_descriptor);
+    return state;
+  });
 
   const auto frameLimit = nativeSurface && !command.frames_explicit
                               ? std::numeric_limits<std::size_t>::max()
@@ -755,7 +764,6 @@ bool RunShowcase(const CommandLine &command, core::Engine &engine, ShowcaseRun &
             Nexora::Presentation::ToString(Nexora::Presentation::RecoveryAction(status));
         error =
             "presentation acquire failed: " + std::string(Nexora::Presentation::ToString(status));
-        device->DestroyTexture(output);
         return false;
       }
       context.input = nativeSurface->Input();
@@ -766,7 +774,6 @@ bool RunShowcase(const CommandLine &command, core::Engine &engine, ShowcaseRun &
         if (nativeSurface->Resize(command.resize_width, command.resize_height) !=
             Nexora::Window::WindowError::None) {
           error = "native window resize request failed";
-          device->DestroyTexture(output);
           return false;
         }
         ++result.resize_requests;
@@ -783,7 +790,6 @@ bool RunShowcase(const CommandLine &command, core::Engine &engine, ShowcaseRun &
     engine.BeginFrame();
     if (!module.FixedUpdate(kFixedDeltaSeconds) || !module.Update(kFixedDeltaSeconds)) {
       error = "Zig gameplay callback failed during the fixed/update loop";
-      device->DestroyTexture(output);
       return false;
     }
     world.EndFrame();
@@ -866,7 +872,6 @@ bool RunShowcase(const CommandLine &command, core::Engine &engine, ShowcaseRun &
         if (lost && rebuild())
           continue;
         error = failure.what();
-        device->DestroyTexture(output);
         return false;
       }
     }
@@ -888,7 +893,6 @@ bool RunShowcase(const CommandLine &command, core::Engine &engine, ShowcaseRun &
   const auto snapshot_before_reload = world.GetEntity(primary_entity);
   if (!snapshot_before_reload) {
     error = "the Zig-controlled entity disappeared from the showcase world";
-    device->DestroyTexture(output);
     return false;
   }
 
@@ -896,11 +900,14 @@ bool RunShowcase(const CommandLine &command, core::Engine &engine, ShowcaseRun &
   if (command.reload)
     reload_ok = use_dynamic ? module.Reload(dynamic_library) : module.Reload(NexoraGameModuleLoad);
   const auto reload = module.GetReloadStats();
-  const auto render = runtime::RenderSceneFrame(world.InternalWorld(), *device, output,
-                                                output_descriptor, pipeline);
-  const auto diagnostics = device->Diagnostics();
-  device->WaitIdle();
-  device->DestroyTexture(output);
+  std::optional<runtime::SceneFrameResult> render;
+  rhi::DeviceDiagnostics diagnostics;
+  offscreenSession.Execute([&](rhi::Device &device, const Offscreen &state) {
+    render = runtime::RenderSceneFrame(world.InternalWorld(), device, state.output,
+                                       output_descriptor, state.pipeline);
+    device.WaitIdle();
+    diagnostics = device.Diagnostics();
+  });
 
   const auto snapshot = world.GetEntity(primary_entity);
   const auto visible_meshes = world.Query(scene, game::GameWorld::kQueryMeshRenderer).size();

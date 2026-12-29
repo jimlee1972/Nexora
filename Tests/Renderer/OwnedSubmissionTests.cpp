@@ -1,5 +1,6 @@
 #include "GpuMemory.h"
 #include "Nexora/RHI/Device.h"
+#include "Nexora/RHI/DeviceSession.h"
 #include "Nexora/RHI/GpuMemoryHistory.h"
 #include "OwnedCommandQueue.h"
 #include <map>
@@ -43,7 +44,82 @@ struct Tracked final : CommandList {
   Trace &trace_;
 };
 std::unique_ptr<CommandList> Make(Trace &trace) { return std::make_unique<Tracked>(trace); }
+void Recovery(Backend backend, DeviceCreationOptions options) {
+  ResourcePlan plan;
+  plan.buffers.push_back({{16, "restore"}, std::vector<std::byte>(16, std::byte{42})});
+  std::vector<std::byte> pixels(60);
+  for (std::size_t i = 0; i < pixels.size(); ++i)
+    pixels[i] = static_cast<std::byte>(i);
+  plan.textures.push_back(
+      {{5, 3, TextureFormat::Rgba8Unorm, ResourceState::ShaderRead, "restore"}, pixels, {}});
+  plan.pipelines.push_back({1, 2, TextureFormat::Rgba8Unorm, "restored"});
+  if (backend != Backend::Null) {
+    options.gpu_memory_budget_bytes = 32ULL << 20;
+    options.gpu_buffer_page_bytes = 256 * 1024;
+  }
+  DeviceSession<> session(backend, options, [plan](Device &device) {
+    if (!device.Capabilities().texture_heap_aliasing)
+      return plan(device);
+    auto grouped = plan;
+    const TextureDescriptor desc{64, 64, TextureFormat::Rgba8Unorm, ResourceState::Undefined,
+                                 "restore heap"};
+    grouped.textures.push_back({desc, {}, 1});
+    grouped.textures.push_back({desc, {}, 1});
+    return grouped(device);
+  });
+  plan = {};
+  unsigned runs{};
+  session.Execute([&](Device &device, const RestoredResources &resources) {
+    std::array<std::byte, 16> data{};
+    device.ReadBufferForTesting(resources.buffers.at(0), 0, data);
+    for (auto value : data)
+      Require(value == std::byte{42}, "lost buffer contents");
+    Require(resources.pipelines.size() == 1 &&
+                resources.textures.size() ==
+                    (device.Capabilities().texture_heap_aliasing ? 3u : 1u),
+            "incomplete recovery");
+    if (backend != Backend::Null) {
+      std::vector<std::byte> restored(pixels.size());
+      device.ReadTextureForTesting(resources.textures.at(0), restored);
+      Require(restored == pixels, "lost texture rows");
+    }
+    if (++runs == 1)
+      throw DeviceLostError("injected loss");
+  });
+  Require(runs == 2 && session.Epoch() == 2, "expected one replay");
+  if (backend != Backend::Null)
+    return;
+  Reject([&] { session.Execute([&](auto &, auto &) { session.Rebuild(); }); });
+  Reject([&] {
+    session.Execute([&](auto &, auto &) {
+      ++runs;
+      throw GpuBudgetExceeded{};
+    });
+  });
+  Require(runs == 3 && session.Online() && session.Epoch() == 2, "retried healthy device");
+  runs = 0;
+  Reject([&] {
+    session.Execute([&](auto &, auto &) {
+      ++runs;
+      throw DeviceLostError("persistent loss");
+    });
+  });
+  Require(runs == 2 && !session.Online() && session.Epoch() == 3, "unbounded recovery");
+  session.Rebuild();
+  Require(session.Online() && session.Epoch() == 4, "manual rebuild failed");
+  DeviceSession<> candidate(backend, options, [&](Device &device) { return plan(device); });
+  plan.buffers.push_back({{16, "partial"}, {}});
+  plan.textures.push_back(
+      {{5, 3, TextureFormat::Rgba8Unorm, ResourceState::ShaderRead, "short"}, {std::byte{1}}, {}});
+  Reject([&] { candidate.Rebuild(); });
+  Reject([&] { candidate.Execute([&](auto &, auto &) { ++runs; }); });
+  Require(!candidate.Online() && candidate.Epoch() == 1 && runs == 2, "published partial recovery");
+  plan.textures.clear();
+  candidate.Rebuild();
+  Require(candidate.Epoch() == 2 && candidate.Online(), "failed to resume");
+}
 void Model() {
+  Recovery(Backend::Null, {});
   Trace trace;
   detail::OwnedCommandQueue queue;
   Reject([&] { (void)queue.Reserve({}); });
@@ -866,6 +942,7 @@ int QueueNative() {
     CheckManagedMemory(backend, metal);
   } else
     CheckManagedMemory(backend, options);
+  Recovery(backend, options);
   auto ordinary = CreateDeviceWithOptions(backend, options);
   const auto support = ordinary->Capabilities().native_queue_handoff_support;
   if constexpr (backend == Backend::Vulkan) {

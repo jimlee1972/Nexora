@@ -24,6 +24,10 @@ class D3D12HardwareUnavailableError final : public std::runtime_error {
 public:
   using std::runtime_error::runtime_error;
 };
+class NEXORA_RHI_API DeviceLostError final : public std::runtime_error {
+public:
+  using std::runtime_error::runtime_error;
+};
 enum class GpuMemoryStep { Idle, Busy, Pending, Moved, Retired };
 enum class GpuBudgetSource {
   Manual,
@@ -233,6 +237,8 @@ class NEXORA_RHI_API Device {
 public:
   virtual ~Device() = default;
   [[nodiscard]] virtual Backend GetBackend() const noexcept = 0;
+  // Poll at an owner-thread boundary. A failed completion cannot be used as a fence.
+  [[nodiscard]] virtual bool RequiresRecreation() const noexcept { return false; }
   // Immutable construction-time snapshot; unknown support fails closed. No compiler is probed.
   [[nodiscard]] virtual GraphicsDeviceCapabilities Capabilities() const noexcept {
     GraphicsDeviceCapabilities capabilities;

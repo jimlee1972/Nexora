@@ -188,8 +188,12 @@ GraphicsDeviceCapabilities QueryCapabilities(ID3D12Device &device, IDXGIAdapter1
 }
 
 [[noreturn]] void ThrowHResult(HRESULT result, const char *operation) {
-  throw std::runtime_error(std::string(operation) + " failed with HRESULT " +
-                           std::to_string(static_cast<unsigned long>(result)));
+  const auto message = std::string(operation) + " failed with HRESULT " +
+                       std::to_string(static_cast<unsigned long>(result));
+  if (result == DXGI_ERROR_DEVICE_REMOVED || result == DXGI_ERROR_DEVICE_RESET ||
+      result == DXGI_ERROR_DEVICE_HUNG)
+    throw DeviceLostError(message);
+  throw std::runtime_error(message);
 }
 
 void Check(HRESULT result, const char *operation) {
@@ -975,7 +979,17 @@ public:
     }
   }
 
-  void ReadTextureForTesting(TextureHandle texture, std::span<std::byte> data) override;
+  void ReadTextureForTesting(TextureHandle texture, std::span<std::byte> data) override {
+    TransferTexture(texture, data, {}, 0);
+  }
+  void WriteTextureRgba8(TextureHandle texture, std::span<const std::byte> pixels,
+                         std::uint32_t pitch) override {
+    if (pixels.empty())
+      throw std::invalid_argument("empty texture upload");
+    TransferTexture(texture, {}, pixels, pitch);
+  }
+  void TransferTexture(TextureHandle texture, std::span<std::byte> data,
+                       std::span<const std::byte> pixels, std::uint32_t pitch);
 
   void DestroyTexture(TextureHandle texture) override {
     std::lock_guard lock{mutex_};
@@ -2034,6 +2048,9 @@ public:
     diagnostics_.owned_deferred_pending = 0;
   }
 
+  bool RequiresRecreation() const noexcept override {
+    return timeline_failure_.load() || FAILED(device_->GetDeviceRemovedReason());
+  }
   [[nodiscard]] DeviceDiagnostics Diagnostics() const noexcept override {
     std::lock_guard lock{mutex_};
     auto result = diagnostics_;
@@ -2222,14 +2239,14 @@ private:
       timeline_waits_.fetch_add(1, std::memory_order_relaxed);
     const auto completed = fence_->GetCompletedValue();
     if (completed == UINT64_MAX)
-      throw std::runtime_error("D3D12 fence reports device removal");
+      throw DeviceLostError("D3D12 fence reports device removal");
     if (completed >= value)
       return;
     Check(fence_->SetEventOnCompletion(value, fence_event_), "ID3D12Fence::SetEventOnCompletion");
     if (WaitForSingleObject(fence_event_, INFINITE) != WAIT_OBJECT_0)
       throw std::runtime_error("WaitForSingleObject failed for D3D12 fence");
     if (fence_->GetCompletedValue() == UINT64_MAX)
-      throw std::runtime_error("D3D12 fence reports device removal");
+      throw DeviceLostError("D3D12 fence reports device removal");
   }
 
 #if NEXORA_D3D12_RAY_TRACING && NEXORA_HAS_PINNED_RAY_ARTIFACTS
@@ -3059,7 +3076,9 @@ void D3D12CommandList::Close() {
   Check(list_->Close(), "ID3D12GraphicsCommandList::Close");
   closed_ = true;
 }
-void D3D12Device::ReadTextureForTesting(TextureHandle texture, std::span<std::byte> data) {
+void D3D12Device::TransferTexture(TextureHandle texture, std::span<std::byte> data,
+                                  std::span<const std::byte> pixels, std::uint32_t pitch) {
+  const bool upload = !pixels.empty();
   WaitIdle();
   detail::GpuPages::Lease readback_charge;
   ComPtr<ID3D12Resource> readback;
@@ -3080,14 +3099,20 @@ void D3D12Device::ReadTextureForTesting(TextureHandle texture, std::span<std::by
               "D3D12 texture readback requires a four-byte color format");
       row_bytes = static_cast<std::uint64_t>(record.descriptor.width) * 4;
       height = record.descriptor.height;
-      Require(data.size() == row_bytes * height,
-              "texture readback size must be width * height * 4");
+      if (upload) {
+        Require(!record.heap && !record.last_use &&
+                    record.descriptor.format == TextureFormat::Rgba8Unorm &&
+                    record.logical_state == ResourceState::ShaderRead && pitch == row_bytes &&
+                    pixels.size() == row_bytes * height,
+                "expected tightly packed RGBA8 for a fresh shader-read texture");
+      } else
+        Require(data.size() == row_bytes * height, "invalid texture readback size");
       Require(record.logical_state != ResourceState::Undefined,
               "reading a D3D12 texture with undefined contents");
       const auto description = record.resource->GetDesc();
       device_->GetCopyableFootprints(&description, 0, 1, 0, &footprint, nullptr, nullptr, &total);
       D3D12_HEAP_PROPERTIES heap{};
-      heap.Type = D3D12_HEAP_TYPE_READBACK;
+      heap.Type = upload ? D3D12_HEAP_TYPE_UPLOAD : D3D12_HEAP_TYPE_READBACK;
       heap.CreationNodeMask = heap.VisibleNodeMask = 1;
       D3D12_RESOURCE_DESC storage{};
       storage.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
@@ -3098,9 +3123,20 @@ void D3D12Device::ReadTextureForTesting(TextureHandle texture, std::span<std::by
       storage.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
       readback_charge = ChargeAuxiliary(storage);
       Check(device_->CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &storage,
-                                             D3D12_RESOURCE_STATE_COPY_DEST, nullptr,
-                                             IID_PPV_ARGS(&readback)),
-            "CreateCommittedResource(texture readback)");
+                                             upload ? D3D12_RESOURCE_STATE_GENERIC_READ
+                                                    : D3D12_RESOURCE_STATE_COPY_DEST,
+                                             nullptr, IID_PPV_ARGS(&readback)),
+            "CreateCommittedResource(texture staging)");
+      if (upload) {
+        void *mapped{};
+        const D3D12_RANGE empty{};
+        Check(readback->Map(0, &empty, &mapped), "Map(texture upload)");
+        for (std::uint32_t y = 0; y < height; ++y)
+          std::memcpy(static_cast<std::byte *>(mapped) + footprint.Offset +
+                          std::size_t(y) * footprint.Footprint.RowPitch,
+                      pixels.data() + std::size_t(y) * pitch, pitch);
+        readback->Unmap(0, nullptr);
+      }
       Check(
           device_->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT, IID_PPV_ARGS(&allocator)),
           "CreateCommandAllocator(texture readback)");
@@ -3134,7 +3170,8 @@ void D3D12Device::ReadTextureForTesting(TextureHandle texture, std::span<std::by
 #endif
           list->ResourceBarrier(1, &barrier);
       };
-      transition(original, ResourceState::CopySource);
+      const auto transfer = upload ? ResourceState::CopyDestination : ResourceState::CopySource;
+      transition(original, transfer);
       D3D12_TEXTURE_COPY_LOCATION destination{};
       destination.pResource = readback.Get();
       destination.Type = D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT;
@@ -3142,8 +3179,11 @@ void D3D12Device::ReadTextureForTesting(TextureHandle texture, std::span<std::by
       D3D12_TEXTURE_COPY_LOCATION source{};
       source.pResource = record.resource.Get();
       source.Type = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX;
-      list->CopyTextureRegion(&destination, 0, 0, 0, &source, nullptr);
-      transition(ResourceState::CopySource, original);
+      if (upload)
+        list->CopyTextureRegion(&source, 0, 0, 0, &destination, nullptr);
+      else
+        list->CopyTextureRegion(&destination, 0, 0, 0, &source, nullptr);
+      transition(transfer, original);
       Check(list->Close(), "Close(texture readback)");
       ID3D12CommandList *native_list = list.Get();
       PrepareNativeQueueLocked(QueueType::Graphics)->ExecuteCommandLists(1, &native_list);
@@ -3159,6 +3199,8 @@ void D3D12Device::ReadTextureForTesting(TextureHandle texture, std::span<std::by
       WaitIdle();
     throw;
   }
+  if (upload)
+    return;
   void *mapped{};
   const D3D12_RANGE range{0, static_cast<SIZE_T>(total)};
   Check(readback->Map(0, &range, &mapped), "Map(texture readback)");

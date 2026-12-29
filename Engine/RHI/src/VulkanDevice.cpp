@@ -49,8 +49,11 @@ template <typename Function, typename Pointer> Function FunctionCast(Pointer poi
 }
 
 [[noreturn]] void ThrowVulkan(VkResult result, const char *operation) {
-  throw std::runtime_error(std::string(operation) + " failed with VkResult " +
-                           std::to_string(static_cast<int>(result)));
+  const auto message =
+      std::string(operation) + " failed with VkResult " + std::to_string(static_cast<int>(result));
+  if (result == VK_ERROR_DEVICE_LOST)
+    throw DeviceLostError(message);
+  throw std::runtime_error(message);
 }
 
 void Check(VkResult result, const char *operation) {
@@ -247,6 +250,7 @@ struct VulkanFunctions final {
   PFN_vkCmdCopyBuffer CmdCopyBuffer{};
   PFN_vkCmdCopyImage CmdCopyImage{};
   PFN_vkCmdCopyImageToBuffer CmdCopyImageToBuffer{};
+  PFN_vkCmdCopyBufferToImage CmdCopyBufferToImage{};
   PFN_vkCmdBeginRenderPass CmdBeginRenderPass{};
   PFN_vkCmdEndRenderPass CmdEndRenderPass{};
   PFN_vkCmdBindPipeline CmdBindPipeline{};
@@ -410,7 +414,17 @@ public:
                    std::span<const std::byte> data) override;
   void ReadBufferForTesting(BufferHandle buffer, std::uint64_t offset,
                             std::span<std::byte> data) override;
-  void ReadTextureForTesting(TextureHandle texture, std::span<std::byte> data) override;
+  void ReadTextureForTesting(TextureHandle texture, std::span<std::byte> data) override {
+    TransferTexture(texture, data, {}, 0);
+  }
+  void WriteTextureRgba8(TextureHandle texture, std::span<const std::byte> pixels,
+                         std::uint32_t pitch) override {
+    if (pixels.empty())
+      throw std::invalid_argument("empty texture upload");
+    TransferTexture(texture, {}, pixels, pitch);
+  }
+  void TransferTexture(TextureHandle texture, std::span<std::byte> data,
+                       std::span<const std::byte> pixels, std::uint32_t pitch);
   void DestroyBuffer(BufferHandle buffer) override;
   PipelineHandle CreatePipeline(const PipelineDescriptor &descriptor) override;
   void DestroyPipeline(PipelineHandle pipeline) override;
@@ -423,6 +437,11 @@ public:
   void Present(TextureHandle texture) override;
   void WaitIdle() override;
   [[nodiscard]] DeviceDiagnostics Diagnostics() const noexcept override;
+  bool RequiresRecreation() const noexcept override {
+    std::lock_guard lock{mutex_};
+    PollCompletedLocked();
+    return completion_failure_ || quarantined_;
+  }
 
 private:
   friend class VulkanCommandList;
@@ -688,6 +707,7 @@ void VulkanDevice::LoadDeviceFunctions() {
   LOAD_DEVICE(CmdCopyBuffer, "vkCmdCopyBuffer");
   LOAD_DEVICE(CmdCopyImage, "vkCmdCopyImage");
   LOAD_DEVICE(CmdCopyImageToBuffer, "vkCmdCopyImageToBuffer");
+  LOAD_DEVICE(CmdCopyBufferToImage, "vkCmdCopyBufferToImage");
   LOAD_DEVICE(CmdBeginRenderPass, "vkCmdBeginRenderPass");
   LOAD_DEVICE(CmdEndRenderPass, "vkCmdEndRenderPass");
   LOAD_DEVICE(CmdBindPipeline, "vkCmdBindPipeline");
@@ -1904,7 +1924,9 @@ void VulkanDevice::ReadBufferForTesting(BufferHandle buffer, std::uint64_t offse
   ++diagnostics_.readbacks;
 }
 
-void VulkanDevice::ReadTextureForTesting(TextureHandle texture, std::span<std::byte> data) {
+void VulkanDevice::TransferTexture(TextureHandle texture, std::span<std::byte> data,
+                                   std::span<const std::byte> pixels, std::uint32_t pitch) {
+  const bool upload = !pixels.empty();
   WaitIdle();
   VkImage image{VK_NULL_HANDLE};
   ResourceState state{};
@@ -1916,6 +1938,13 @@ void VulkanDevice::ReadTextureForTesting(TextureHandle texture, std::span<std::b
       CheckAccess(&found->second);
     Require(texture_pool_.Contains(texture) && found != textures_.end(),
             "reading invalid Vulkan texture");
+    if (upload)
+      Require(!found->second.heap && !(found->second.slice && found->second.slice->alias) &&
+                  !found->second.last_use &&
+                  found->second.logical_state == ResourceState::ShaderRead &&
+                  found->second.descriptor.format == TextureFormat::Rgba8Unorm &&
+                  pitch == found->second.descriptor.width * 4,
+              "expected tightly packed RGBA8 for a fresh shader-read texture");
     image = found->second.image;
     state = found->second.logical_state;
     descriptor = found->second.descriptor;
@@ -1925,7 +1954,7 @@ void VulkanDevice::ReadTextureForTesting(TextureHandle texture, std::span<std::b
   Require(state != ResourceState::Undefined, "reading a Vulkan texture with undefined contents");
   const auto byte_count =
       static_cast<VkDeviceSize>(descriptor.width) * descriptor.height * std::uint64_t{4};
-  Require(data.size() == byte_count, "texture readback size must be width * height * 4");
+  Require((upload ? pixels.size() : data.size()) == byte_count, "invalid texture transfer size");
 
   VkBuffer staging{VK_NULL_HANDLE};
   detail::GpuPages::Lease readback_charge;
@@ -1947,7 +1976,8 @@ void VulkanDevice::ReadTextureForTesting(TextureHandle texture, std::span<std::b
                                          nullptr,
                                          0,
                                          byte_count,
-                                         VK_BUFFER_USAGE_TRANSFER_DST_BIT,
+                                         upload ? VK_BUFFER_USAGE_TRANSFER_SRC_BIT
+                                                : VK_BUFFER_USAGE_TRANSFER_DST_BIT,
                                          VK_SHARING_MODE_EXCLUSIVE,
                                          0,
                                          nullptr};
@@ -1976,6 +2006,15 @@ void VulkanDevice::ReadTextureForTesting(TextureHandle texture, std::span<std::b
     Check(functions_.BeginCommandBuffer(command_buffer, &begin_info),
           "vkBeginCommandBuffer(readback)");
 
+    if (upload) {
+      void *mapped{};
+      Check(functions_.MapMemory(device_, staging_memory, 0, byte_count, 0, &mapped), "map upload");
+      std::memcpy(mapped, pixels.data(), pixels.size());
+      functions_.UnmapMemory(device_, staging_memory);
+    }
+    const auto layout =
+        upload ? VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL : VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
+    const auto access = upload ? VK_ACCESS_TRANSFER_WRITE_BIT : VK_ACCESS_TRANSFER_READ_BIT;
     const auto original = StageFor(state);
     VkImageMemoryBarrier barrier{};
     barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
@@ -1984,20 +2023,22 @@ void VulkanDevice::ReadTextureForTesting(TextureHandle texture, std::span<std::b
     barrier.image = image;
     barrier.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
     barrier.srcAccessMask = original.access;
-    barrier.dstAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
+    barrier.dstAccessMask = access;
     barrier.oldLayout = ToLayout(state);
-    barrier.newLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
+    barrier.newLayout = layout;
     functions_.CmdPipelineBarrier(command_buffer, original.stages, VK_PIPELINE_STAGE_TRANSFER_BIT,
                                   0, 0, nullptr, 0, nullptr, 1, &barrier);
     const VkBufferImageCopy region{0,         0,
                                    0,         {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1},
                                    {0, 0, 0}, {descriptor.width, descriptor.height, 1}};
-    functions_.CmdCopyImageToBuffer(command_buffer, image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-                                    staging, 1, &region);
+    if (upload)
+      functions_.CmdCopyBufferToImage(command_buffer, staging, image, layout, 1, &region);
+    else
+      functions_.CmdCopyImageToBuffer(command_buffer, image, layout, staging, 1, &region);
     // Restore the layout the render graph last recorded, so the readback leaves no trace.
-    barrier.srcAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
+    barrier.srcAccessMask = access;
     barrier.dstAccessMask = original.access;
-    barrier.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
+    barrier.oldLayout = layout;
     barrier.newLayout = ToLayout(state);
     functions_.CmdPipelineBarrier(command_buffer, VK_PIPELINE_STAGE_TRANSFER_BIT, original.stages,
                                   0, 0, nullptr, 0, nullptr, 1, &barrier);
@@ -2022,6 +2063,10 @@ void VulkanDevice::ReadTextureForTesting(TextureHandle texture, std::span<std::b
     Check(functions_.WaitForFences(device_, 1, &fence, VK_TRUE,
                                    std::numeric_limits<std::uint64_t>::max()),
           "vkWaitForFences(readback)");
+    if (upload) {
+      release();
+      return;
+    }
     void *mapped = nullptr;
     Check(functions_.MapMemory(device_, staging_memory, 0, byte_count, 0, &mapped),
           "vkMapMemory(readback)");

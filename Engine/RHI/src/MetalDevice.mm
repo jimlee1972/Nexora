@@ -233,7 +233,17 @@ public:
   }
   TextureHandle AllocateTexture(const TextureDescriptor &, bool, TextureHandle);
   void DestroyTexture(TextureHandle texture) override;
-  void ReadTextureForTesting(TextureHandle texture, std::span<std::byte> data) override;
+  void ReadTextureForTesting(TextureHandle texture, std::span<std::byte> data) override {
+    TransferTexture(texture, data, {}, 0);
+  }
+  void WriteTextureRgba8(TextureHandle texture, std::span<const std::byte> pixels,
+                         std::uint32_t pitch) override {
+    if (pixels.empty())
+      throw std::invalid_argument("empty texture upload");
+    TransferTexture(texture, {}, pixels, pitch);
+  }
+  void TransferTexture(TextureHandle texture, std::span<std::byte> data,
+                       std::span<const std::byte> pixels, std::uint32_t pitch);
   BufferHandle CreateBuffer(const BufferDescriptor &descriptor) override;
   detail::BudgetSample SampleBudget() override;
   GpuMemoryStep Advance(bool wait) override;
@@ -253,6 +263,11 @@ public:
   void Present(TextureHandle texture) override;
   void WaitIdle() override;
   [[nodiscard]] DeviceDiagnostics Diagnostics() const noexcept override;
+  bool RequiresRecreation() const noexcept override {
+    std::lock_guard lock{mutex_};
+    PollCompletedLocked();
+    return completion_failure_ || quarantined_;
+  }
 
 private:
   friend class MetalCommandList;
@@ -644,7 +659,9 @@ TextureHandle MetalDevice::AllocateTexture(const TextureDescriptor &descriptor, 
   }
 }
 
-void MetalDevice::ReadTextureForTesting(TextureHandle texture, std::span<std::byte> data) {
+void MetalDevice::TransferTexture(TextureHandle texture, std::span<std::byte> data,
+                                  std::span<const std::byte> pixels, std::uint32_t pitch) {
+  const bool upload = !pixels.empty();
   @autoreleasepool {
     WaitIdle();
     detail::GpuPages::Lease readback_charge;
@@ -663,8 +680,14 @@ void MetalDevice::ReadTextureForTesting(TextureHandle texture, std::span<std::by
               "reading a Metal texture with undefined contents");
       row_bytes = static_cast<std::size_t>(record.descriptor.width) * 4;
       height = record.descriptor.height;
-      Require(data.size() == row_bytes * height,
-              "texture readback size must be width * height * 4");
+      if (upload) {
+        Require(!record.heap && !record.last_use &&
+                    record.descriptor.format == TextureFormat::Rgba8Unorm &&
+                    record.logical_state == ResourceState::ShaderRead && pitch == row_bytes &&
+                    pixels.size() == row_bytes * height,
+                "expected tightly packed RGBA8 for a fresh shader-read texture");
+      } else
+        Require(data.size() == row_bytes * height, "invalid texture readback size");
       row_pitch = (row_bytes + 255) & ~std::size_t{255};
       readback_charge = pages_.Auxiliary(row_pitch * height);
       staging = [device_ newBufferWithLength:row_pitch * height
@@ -675,23 +698,38 @@ void MetalDevice::ReadTextureForTesting(TextureHandle texture, std::span<std::by
       id<MTLBlitCommandEncoder> blit = [commands blitCommandEncoder];
       if (!blit)
         throw std::runtime_error("Metal texture readback encoder creation failed");
-      [blit copyFromTexture:record.texture
-                       sourceSlice:0
-                       sourceLevel:0
-                      sourceOrigin:MTLOriginMake(0, 0, 0)
-                        sourceSize:MTLSizeMake(record.descriptor.width, height, 1)
-                          toBuffer:staging
-                 destinationOffset:0
-            destinationBytesPerRow:row_pitch
-          destinationBytesPerImage:row_pitch * height];
+      if (upload) {
+        for (std::uint32_t y = 0; y < height; ++y)
+          std::memcpy(static_cast<std::byte *>(staging.contents) + y * row_pitch,
+                      pixels.data() + y * row_bytes, row_bytes);
+        [blit copyFromBuffer:staging
+                   sourceOffset:0
+              sourceBytesPerRow:row_pitch
+            sourceBytesPerImage:row_pitch * height
+                     sourceSize:MTLSizeMake(record.descriptor.width, height, 1)
+                      toTexture:record.texture
+               destinationSlice:0
+               destinationLevel:0
+              destinationOrigin:MTLOriginMake(0, 0, 0)];
+      } else
+        [blit copyFromTexture:record.texture
+                         sourceSlice:0
+                         sourceLevel:0
+                        sourceOrigin:MTLOriginMake(0, 0, 0)
+                          sourceSize:MTLSizeMake(record.descriptor.width, height, 1)
+                            toBuffer:staging
+                   destinationOffset:0
+              destinationBytesPerRow:row_pitch
+            destinationBytesPerImage:row_pitch * height];
       [blit endEncoding];
       [commands commit];
       ++record.revision;
     }
     [commands waitUntilCompleted];
     if (commands.status == MTLCommandBufferStatusError)
-      throw std::runtime_error("Metal texture readback failed: " +
-                               ErrorDescription(commands.error));
+      throw DeviceLostError("Metal texture transfer failed: " + ErrorDescription(commands.error));
+    if (upload)
+      return;
     for (std::uint32_t row = 0; row < height; ++row)
       std::memcpy(data.data() + row * row_bytes,
                   static_cast<const std::byte *>(staging.contents) + row * row_pitch, row_bytes);
@@ -829,7 +867,7 @@ GpuMemoryStep MetalDevice::Advance(bool wait) {
             [relocation_ waitUntilCompleted];
           auto status = relocation_.status;
           if (status == MTLCommandBufferStatusError)
-            throw std::runtime_error("Metal relocation failed");
+            throw DeviceLostError("Metal relocation failed");
           if (status != MTLCommandBufferStatusCompleted)
             return false;
           if (t) {
@@ -1256,7 +1294,7 @@ std::size_t MetalDevice::CollectCompletedSubmissions() {
     std::lock_guard lock{mutex_};
     completed = PollCompletedLocked();
     if (completion_failure_)
-      throw std::runtime_error("Metal submission completion failed");
+      throw DeviceLostError("Metal submission completion failed");
     ReleaseCompletedLocked(completed);
   }
   const auto retired =
@@ -1286,8 +1324,7 @@ void MetalDevice::WaitForSubmission(std::uint64_t value) {
     for (std::size_t i = 0; i < count; ++i) {
       [pending[i] waitUntilCompleted];
       if (pending[i].status == MTLCommandBufferStatusError)
-        throw std::runtime_error("Metal command buffer failed: " +
-                                 ErrorDescription(pending[i].error));
+        throw DeviceLostError("Metal command buffer failed: " + ErrorDescription(pending[i].error));
     }
     CollectCompletedSubmissions();
   }
@@ -1313,8 +1350,8 @@ void MetalDevice::WaitIdle() {
     [command_buffer commit];
     [command_buffer waitUntilCompleted];
     if (command_buffer.status == MTLCommandBufferStatusError)
-      throw std::runtime_error("Metal idle command buffer failed: " +
-                               ErrorDescription(command_buffer.error));
+      throw DeviceLostError("Metal idle command buffer failed: " +
+                            ErrorDescription(command_buffer.error));
     std::array<id<MTLCommandBuffer>, Device::MaximumOwnedSubmissions + 1> pending{};
     std::size_t count = 0;
     {
@@ -1351,7 +1388,7 @@ void MetalDevice::WaitIdle() {
       diagnostics_.owned_deferred_pending = 0;
     }
     if (failed)
-      throw std::runtime_error("Metal submission failed; native queue drained");
+      throw DeviceLostError("Metal submission failed; native queue drained");
   }
 }
 

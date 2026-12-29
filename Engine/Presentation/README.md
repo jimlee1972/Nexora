@@ -99,8 +99,8 @@ tears down the backend and creates a new one on the same window with the saved s
 options and current extent. It rotates `UiResourceDomain()`, invalidates all native
 generations, clears streaming metadata and optionally acquires without pumping events.
 CPU owners must republish every required asset. A failed replacement can leave the
-surface unusable. Check the return status. Resource handles on independent RHI devices
-are outside this recovery path.
+surface unusable. Check the return status. Independent RHI devices have their own
+[device recovery contract](../RHI/README.md#independent-device-recovery).
 
 ## Scene images in one UI submission
 

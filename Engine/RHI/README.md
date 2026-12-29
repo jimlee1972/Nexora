@@ -1587,6 +1587,38 @@ It can include driver caches, other devices and presentation. This residual alre
 the automatic limit. Capacity-only samples cannot identify extra usage. A manual ceiling
 alone covers explicit charges and estimates. Sampling can lag asynchronous driver work.
 
+### Independent device recovery
+
+[DeviceSession](include/Nexora/RHI/DeviceSession.h) owns one independent RHI device and its
+dependent resources on the coordinator thread. Pass the backend, creation options and a
+copyable builder that returns a unique resource owner. Keep captured sources alive through
+the session. The builder must recreate caches and bindings and finish any worker jobs before
+returning or throwing. Destructors must tolerate a lost device without throwing.
+
+Use `Execute` only for replayable rendering. Keep gameplay, input and external side effects
+outside the callback. Retire command lists and execution owners within that scope. The
+session polls `RequiresRecreation()` at callback boundaries. A failed completion or
+`DeviceLostError` triggers teardown, replacement with the stored options and at most one
+replay. A healthy device propagates ordinary failures including `GpuBudgetExceeded`.
+The old device releases its quota before replacement. Construction and explicit `Rebuild()`
+each make one attempt. A failed replacement or second loss leaves the session offline.
+Repair the source or budget and call `Rebuild()` before the next operation.
+
+A successful idle check publishes the complete resource set and advances `Epoch()`.
+Discard all old handles, sync values and references even when integer IDs repeat.
+The default `ResourcePlan` copies CPU inputs and keeps vector indices stable. It restores
+buffer prefixes, graphics or compute pipeline descriptors supported by the device, and
+ordinary textures. For a transient heap group, set the root's heap index to its own index
+and refer to that earlier root from each matching alias. All members start undefined with
+no payload. Regenerate GPU-only contents and later mutations or supply a custom builder.
+
+D3D12, Vulkan and Metal support synchronous `WriteTextureRgba8` initialization on a fresh
+ordinary ShaderRead RGBA8 texture. Supply the whole image with tightly packed rows.
+Transfers wait for idle, account for staging under managed budgets and preserve the logical
+state. Validation checks the upload shape only. The owned submission tests inject a loss
+and compare restored buffer bytes and native texture rows. Real driver removal and
+sustained pressure still require native acceptance.
+
 ### Native page residency
 
 With automatic budgeting and `enable_gpu_memory_reuse`, an owner refresh at 80% of

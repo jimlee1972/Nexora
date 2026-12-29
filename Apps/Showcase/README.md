@@ -1,5 +1,9 @@
 # Nexora Zig Showcase
 
+The separate offscreen validation pass uses an [RHI device session](../../Engine/RHI/README.md#independent-device-recovery)
+to rebuild the asynchronous pipeline cache and output together. Replaying this pass leaves
+gameplay updates and module reloads outside the retry.
+
 The windowed Showcase enables automatic GPU budgeting and
 [streamed PBR scene textures](../../Engine/Presentation/README.md#streamed-pbr-scene-textures).
 A lost presentation device drops the interrupted frame. Up to two successful device
