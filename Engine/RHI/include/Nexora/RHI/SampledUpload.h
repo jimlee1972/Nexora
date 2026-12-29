@@ -14,10 +14,21 @@ struct SampledUpload {
   TextureDescriptor descriptor;
   TextureEncoding encoding;
   std::array<Level, 32> levels{};
-  std::uint32_t count{};
+  std::uint32_t count{}, base{}, virtualWidth{}, virtualHeight{};
   SampledUpload(const TextureDescriptor &d, TextureEncoding e,
-                std::span<const std::span<const std::byte>> data)
+                std::span<const std::span<const std::byte>> data, unsigned first = 0,
+                unsigned width = 0, unsigned height = 0)
       : descriptor(d), encoding(e) {
+    if (first) {
+      if (first > 14 || width > 16384 || height > 16384 || !width || !height ||
+          (!(width >> first) && !(height >> first)) ||
+          d.width != ((width >> first) ? width >> first : 1U) ||
+          d.height != ((height >> first) ? height >> first : 1U))
+        throw std::invalid_argument("invalid sparse mip range");
+      base = first;
+      virtualWidth = width;
+      virtualHeight = height;
+    }
     const bool raw = e == TextureEncoding::Raw;
     if (!d.width || !d.height || d.width > 16384 || d.height > 16384 ||
         d.initial_state != ResourceState::ShaderRead || data.empty() ||

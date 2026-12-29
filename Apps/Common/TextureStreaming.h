@@ -2,12 +2,16 @@
 #include "Nexora/Presentation/Surface.h"
 #include "Nexora/RHI/BlockTexture.h"
 #include <algorithm>
+#include <condition_variable>
 #include <cstdlib>
+#include <deque>
 #include <filesystem>
 #include <fstream>
+#include <future>
 #include <map>
 #include <set>
 #include <stdexcept>
+#include <thread>
 #include <tuple>
 #include <vector>
 
@@ -26,7 +30,8 @@ class TextureStreaming final {
   std::uint64_t clock{}, used{};
   unsigned level_{};
   std::filesystem::path textureDirectory_;
-  bool Companion(Upload &item, std::vector<std::vector<std::byte>> &storage) const {
+  static bool Companion(Upload &item, std::vector<std::byte> &bytes,
+                        const std::filesystem::path &textureDirectory_, unsigned level_) {
     if (textureDirectory_.empty() || !(item.atlasHigh || item.atlasLow))
       return false;
     const auto stem = std::to_string(item.atlasHigh) + "-" + std::to_string(item.atlasLow);
@@ -48,7 +53,7 @@ class TextureStreaming final {
           item.height > 4096)
         throw std::invalid_argument("Atlas companion extent mismatch");
       const auto base = (std::min)(std::size_t(level_), chain.levels.size() - 1);
-      auto &bytes = storage.emplace_back();
+
       for (auto i = base; i < chain.levels.size(); ++i)
         bytes.insert(bytes.end(), chain.levels[i].begin(), chain.levels[i].end());
       if (bytes.size() > 16U * 1024 * 1024)
@@ -62,6 +67,66 @@ class TextureStreaming final {
     }
     return false;
   }
+  struct Result {
+    Upload item;
+    std::vector<std::byte> bytes;
+  };
+  struct Reader {
+    using Job = std::packaged_task<Result()>;
+    std::mutex mutex;
+    std::condition_variable wake;
+    std::deque<Job> jobs;
+    bool stop{};
+    std::jthread worker{[this] {
+      for (;;) {
+        std::unique_lock lock(mutex);
+        wake.wait(lock, [this] { return stop || !jobs.empty(); });
+        if (stop)
+          return;
+        auto job = std::move(jobs.front());
+        jobs.pop_front();
+        lock.unlock();
+        job();
+      }
+    }};
+    ~Reader() {
+      {
+        std::lock_guard lock(mutex);
+        stop = true;
+      }
+      wake.notify_one();
+    }
+    std::future<Result> Start(Upload item, std::filesystem::path root, unsigned level) {
+      item.pixels = {};
+      Job job([item, root = std::move(root), level] {
+        Result result{item, {}};
+        Companion(result.item, result.bytes, root, level);
+        result.item.pixels = {};
+        return result;
+      });
+      auto result = job.get_future();
+      {
+        std::lock_guard lock(mutex);
+        if (jobs.size() >= 128)
+          return {};
+        jobs.push_back(std::move(job));
+      }
+      wake.notify_one();
+      return result;
+    }
+  };
+  struct Request {
+    std::shared_future<Result> future;
+    std::uint64_t seen{};
+    bool Ready() const {
+      return future.valid() &&
+             future.wait_for(std::chrono::seconds(0)) == std::future_status::ready;
+    }
+  };
+  std::shared_ptr<Reader> reader;
+  std::map<std::uint64_t, Request> requests;
+  bool game{};
+  unsigned requestedLevel{};
   using Candidate = std::tuple<unsigned, std::uint64_t, std::uint64_t>;
   Candidate Priority(std::uint64_t id, const Entry &entry) const {
     // Repeatedly visible Atlases keep priority for 30 frames. Cold generations age out.
@@ -107,6 +172,11 @@ public:
       result.textureDirectory_ = directory;
     return result;
   }
+  void ResetDevice() {
+    resident.clear();
+    unconfirmed.clear();
+    used = 0;
+  }
   bool HasCompanions() const { return !textureDirectory_.empty(); }
   explicit TextureStreaming(std::filesystem::path directory)
       : textureDirectory_(std::move(directory)) {}
@@ -119,6 +189,7 @@ public:
     std::vector<std::uint64_t> evict;
     std::uint64_t bytes{};
     bool ready{true};
+    std::set<std::uint64_t> resolved;
   };
   void Rejected(const Plan &plan) {
     for (const auto &item : plan.uploads)
@@ -129,11 +200,27 @@ public:
   template <class Release> bool BeginGameFrame(unsigned level, Release release) {
     level = (std::min)(level, 2U);
     std::vector<std::uint64_t> ids(unconfirmed.begin(), unconfirmed.end());
+    game = true;
+    std::erase_if(requests, [&](const auto &pair) {
+      const auto &[id, request] = pair;
+      if (!resident.contains(id))
+        return false;
+      if (request.Ready()) {
+        // A missing companion leaves the cooked generation in place.
+        if (request.future.get().bytes.empty())
+          return true;
+      } else if (request.future.valid())
+        return false;
+      ids.push_back(id);
+      return false;
+    });
     const std::size_t keep = level != level_ ? 0 : (level ? 64 : 128);
     if (resident.size() > keep) {
       auto cold = PressureBatch(resident.size() - keep);
       ids.insert(ids.end(), cold.begin(), cold.end());
     }
+    std::sort(ids.begin(), ids.end());
+    ids.erase(std::unique(ids.begin(), ids.end()), ids.end());
     if (!ids.empty() && !release(ids))
       return false;
     Forget(ids);
@@ -188,6 +275,11 @@ public:
                std::uint64_t cacheLimit) {
     Plan plan;
     ++clock;
+    std::erase_if(requests, [&](const auto &pair) {
+      return level_ != requestedLevel ||
+             (!resident.contains(pair.first) && clock - pair.second.seen > 2);
+    });
+    requestedLevel = level_;
     std::set<std::uint64_t> pinned;
     std::uint64_t required{};
     for (auto item : visible) {
@@ -195,8 +287,40 @@ public:
         throw std::runtime_error("Atlas exceeds streaming upload limit or is not immutable");
       if (!pinned.insert(item.textureId).second)
         continue;
+      if (pinned.size() > 128)
+        throw std::runtime_error("Atlas packet capacity exceeded");
       const auto existing = resident.find(item.textureId);
-      const bool packed = existing == resident.end() && Companion(item, plan.mipStorage);
+      bool packed = false;
+      if (existing == resident.end() && HasCompanions() && (item.atlasHigh || item.atlasLow)) {
+        if (!reader)
+          reader = std::make_shared<Reader>();
+        // At most eight selected 16 MiB payloads during incremental warmup.
+        if (!game && requests.size() >= 8 && !requests.contains(item.textureId)) {
+          plan.ready = false;
+          continue;
+        }
+        auto &request = requests[item.textureId];
+        request.seen = clock;
+        if (!request.future.valid()) {
+          request.future = reader->Start(item, textureDirectory_, level_);
+          if (!game) {
+            plan.ready = false;
+            continue;
+          }
+        }
+        if (request.Ready()) {
+          const auto &result = request.future.get();
+          plan.resolved.insert(item.textureId);
+          if (!result.bytes.empty()) {
+            item = result.item;
+            item.pixels = plan.mipStorage.emplace_back(result.bytes);
+            packed = true;
+          }
+        } else if (!game) {
+          plan.ready = false;
+          continue;
+        }
+      }
       if (existing == resident.end() && item.pixels.size() > uploadLimit)
         throw std::runtime_error("Atlas exceeds streaming upload limit");
       const bool half = !packed && level_ && item.width >= 4 && item.height >= 4 &&
@@ -210,7 +334,7 @@ public:
                                                                             : half  ? 4
                                                                                     : 1);
       required += bytes;
-      if (required > cacheLimit || pinned.size() > 128)
+      if (required > cacheLimit)
         throw std::runtime_error("Visible Atlases exceed streaming cache or packet capacity");
       if (existing != resident.end()) {
         auto &entry = existing->second;
@@ -301,6 +425,8 @@ public:
   void Recorded(const Plan &plan) {
     for (const auto &item : plan.uploads) {
       unconfirmed.erase(item.textureId);
+      if (plan.resolved.contains(item.textureId))
+        requests.erase(item.textureId);
       if (resident.emplace(item.textureId, Entry{item.pixels.size(), clock}).second)
         used += item.pixels.size();
     }

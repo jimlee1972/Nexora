@@ -6,9 +6,14 @@ An immutable `UiTextureUpload` with `blockBytes` set to 8 (BC1 RGBA) or 16 (BC3)
 carries a contiguous UNORM mip tail to 1x1. The row pitch is the first block row size.
 `ValidLevels()` validates all byte ranges and returns zero on error. Sprite packet
 validation rejects inconsistent duplicate generations. Retire the old ID before resizing.
-These packets use the surface frame command stream and frame-owned staging. Multiple
-Atlas copies may be recorded together. Independent RHI device tickets and Copy queues
-belong to separate devices and are never shared across this boundary.
+D3D12 and Vulkan batch texture uploads in a separate frame copy command list when
+available. D3D12 waits on a copy fence before graphics transitions. Vulkan uses a transfer
+family with concurrent image sharing or a second graphics-family queue. Its frame fence
+covers the upload semaphore wait and staging retirement. Metal stages private Atlases
+on a second command queue with shared events. A failed copy releases its waiting frame
+and reports device loss on acquisition. Without the required queue or synchronization
+support, uploads stay on graphics. Presentation owns these queues independently of RHI
+devices. Presentation uses ordinary textures for each selected mip suffix.
 
 D3D12 uses BC formats for block-aligned bases. Vulkan and Metal check device BC support.
 Unsupported cases expand the resident levels to RGBA8 before transfer. Native reservations

@@ -343,7 +343,10 @@ are external to the cooked package and must be distributed alongside it.
 Provide complete 2D BC1 RGBA or BC3 UNORM chains with no supercompression. Use at most
 24 MiB per container and 16 MiB per selected upload. See the [RHI contract](../../Engine/RHI/README.md#hardware-filtered-textures).
 Quality levels drop zero, one or two leading levels. The remaining levels are uploaded as
-one texture. The Player reads companion files synchronously on cache misses. Missing Atlas
+one texture. A Player worker reads and parses companions on cache misses. Frames poll
+up to eight outstanding Atlas generations and keep the overlay active during warmup.
+A missing file selects cooked pixels. Invalid files report errors on the owning thread.
+Quality changes discard stale results. Device replacement preserves the worker. Missing Atlas
 generations are batched into the surface frame including warmup and linear lighting draws.
 A companion directory enables streaming with 64 MiB upload and cache defaults when
 the project has no explicit budgets. Hardware acceptance remains pending.

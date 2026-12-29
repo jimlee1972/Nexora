@@ -216,6 +216,14 @@ public:
         if ((queues[index].queueFlags & VK_QUEUE_GRAPHICS_BIT) && present) {
           physical_ = device;
           queueFamily_ = index;
+          copyFamily_ = index;
+          for (std::uint32_t j = 0; j < queueCount; ++j)
+            if ((queues[j].queueFlags & VK_QUEUE_TRANSFER_BIT) &&
+                !(queues[j].queueFlags & VK_QUEUE_GRAPHICS_BIT)) {
+              copyFamily_ = j;
+              break;
+            }
+          secondQueue_ = queues[index].queueCount > 1;
           twoDComputeQueue_ = (queues[index].queueFlags & VK_QUEUE_COMPUTE_BIT) != 0;
           timestampBits_ = queues[index].timestampValidBits;
           break;
@@ -244,12 +252,16 @@ public:
     identity.deviceIdsAvailable = true;
     identity.driverVersion = deviceProperties.driverVersion;
     identity.driverVersionFormat = DriverVersionFormat::VulkanRaw;
-    constexpr float priority = 1.0F;
+    constexpr float priorities[] = {1.0F, 1.0F};
     VkDeviceQueueCreateInfo queueCreate{};
     queueCreate.sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO;
     queueCreate.queueFamilyIndex = queueFamily_;
     queueCreate.queueCount = 1;
-    queueCreate.pQueuePriorities = &priority;
+    queueCreate.pQueuePriorities = priorities;
+    VkDeviceQueueCreateInfo infos[] = {queueCreate, queueCreate};
+    infos[1].queueFamilyIndex = copyFamily_;
+    if (copyFamily_ == queueFamily_ && secondQueue_)
+      infos[0].queueCount = 2;
     if (!gpuMemory_.Configure(descriptor.gpuMemory))
       return;
     if (gpuMemory_.Automatic()) {
@@ -284,11 +296,19 @@ public:
     enabled.textureCompressionBC = supported.textureCompressionBC;
     bcTextures_ = enabled.textureCompressionBC;
     deviceCreate.pEnabledFeatures = &enabled;
-    deviceCreate.queueCreateInfoCount = 1;
-    deviceCreate.pQueueCreateInfos = &queueCreate;
+    deviceCreate.queueCreateInfoCount = copyFamily_ == queueFamily_ ? 1 : 2;
+    deviceCreate.pQueueCreateInfos = infos;
     deviceCreate.enabledExtensionCount = budgetExtension_ ? 2 : 1;
     deviceCreate.ppEnabledExtensionNames = deviceExtensions;
-    if (!Initialized(vkCreateDevice(physical_, &deviceCreate, nullptr, &device_), "vkCreateDevice"))
+    auto created = vkCreateDevice(physical_, &deviceCreate, nullptr, &device_);
+    if (created != VK_SUCCESS && (secondQueue_ || copyFamily_ != queueFamily_)) {
+      secondQueue_ = false;
+      copyFamily_ = queueFamily_;
+      deviceCreate.queueCreateInfoCount = 1;
+      infos[0].queueCount = 1;
+      created = vkCreateDevice(physical_, &deviceCreate, nullptr, &device_);
+    }
+    if (!Initialized(created, "vkCreateDevice"))
       return;
     vkGetDeviceQueue(device_, queueFamily_, 0, &queue_);
     VkCommandPoolCreateInfo poolCreate{};
@@ -298,6 +318,11 @@ public:
     if (!Initialized(vkCreateCommandPool(device_, &poolCreate, nullptr, &commandPool_),
                      "vkCreateCommandPool"))
       return;
+    if (copyFamily_ != queueFamily_ || secondQueue_) {
+      poolCreate.queueFamilyIndex = copyFamily_;
+      if (vkCreateCommandPool(device_, &poolCreate, nullptr, &copyPool_) == VK_SUCCESS)
+        vkGetDeviceQueue(device_, copyFamily_, copyFamily_ == queueFamily_ ? 1 : 0, &copyQueue_);
+    }
     valid_ = Recreate();
   }
   ~VulkanSurface() override { static_cast<void>(DrainAndDestroy()); }
@@ -397,6 +422,7 @@ public:
     // it permanently unsignaled, so the next Acquire() cycling back to this frame
     // slot would block forever in the vkWaitForFences call above.
     vkResetFences(device_, 1, &frame.fence);
+    frame.copying = false;
     vkResetCommandBuffer(frame.commands, 0);
     VkCommandBufferBeginInfo begin{};
     begin.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
@@ -1356,7 +1382,22 @@ public:
     submit.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
     submit.waitSemaphoreCount = 1;
     submit.pWaitSemaphores = &frame.available;
-    submit.pWaitDstStageMask = &waitStage;
+    const VkSemaphore waits[] = {frame.available, frame.copied};
+    const VkPipelineStageFlags stages[] = {waitStage, waitStage};
+    if (frame.copying) {
+      VkSubmitInfo batch{};
+      batch.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
+      batch.commandBufferCount = 1;
+      batch.pCommandBuffers = &frame.copy;
+      batch.signalSemaphoreCount = 1;
+      batch.pSignalSemaphores = &frame.copied;
+      if (vkEndCommandBuffer(frame.copy) != VK_SUCCESS ||
+          vkQueueSubmit(copyQueue_, 1, &batch, VK_NULL_HANDLE) != VK_SUCCESS)
+        return SurfaceStatus::DeviceLost;
+      submit.waitSemaphoreCount = 2;
+    }
+    submit.pWaitSemaphores = waits;
+    submit.pWaitDstStageMask = stages;
     submit.commandBufferCount = 1;
     submit.pCommandBuffers = &frame.commands;
     submit.signalSemaphoreCount = 1;
@@ -1492,6 +1533,8 @@ public:
     acquired_ = false;
     valid_ = false;
     DestroySwapchain();
+    if (copyPool_)
+      vkDestroyCommandPool(device_, copyPool_, nullptr);
     if (commandPool_)
       vkDestroyCommandPool(device_, commandPool_, nullptr);
     if (device_)
@@ -1550,7 +1593,9 @@ private:
   };
   struct Frame {
     std::vector<SpriteMaskPass> spriteMasks;
-    VkCommandBuffer commands{};
+    VkCommandBuffer commands{}, copy{};
+    VkSemaphore copied{};
+    bool copying{};
     VkSemaphore available{};
     VkFence fence{};
     VkQueryPool timestamps{};
@@ -1948,6 +1993,18 @@ private:
     imageCreate.samples = VK_SAMPLE_COUNT_1_BIT;
     imageCreate.tiling = VK_IMAGE_TILING_OPTIMAL;
     imageCreate.usage = VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
+    if (frame.copy && !frame.copying) {
+      VkCommandBufferBeginInfo start{};
+      start.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
+      frame.copying = vkResetCommandBuffer(frame.copy, 0) == VK_SUCCESS &&
+                      vkBeginCommandBuffer(frame.copy, &start) == VK_SUCCESS;
+    }
+    const std::uint32_t families[] = {queueFamily_, copyFamily_};
+    if (frame.copying && copyFamily_ != queueFamily_) {
+      imageCreate.sharingMode = VK_SHARING_MODE_CONCURRENT;
+      imageCreate.queueFamilyIndexCount = 2;
+      imageCreate.pQueueFamilyIndices = families;
+    }
     if (vkCreateImage(device_, &imageCreate, nullptr, &next.image) != VK_SUCCESS)
       return fail();
     VkMemoryRequirements requirements{};
@@ -2000,6 +2057,7 @@ private:
     if (vkAllocateDescriptorSets(device_, &descriptorAllocate, &next.descriptor) != VK_SUCCESS)
       return fail();
     // All allocations succeeded before recording references to this candidate generation.
+    auto transfer = frame.copying ? frame.copy : frame.commands;
     VkImageMemoryBarrier toCopy{};
     toCopy.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
     toCopy.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
@@ -2009,7 +2067,7 @@ private:
     toCopy.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
     toCopy.image = next.image;
     toCopy.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, mipLevels, 0, 1};
-    vkCmdPipelineBarrier(frame.commands, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,
+    vkCmdPipelineBarrier(transfer, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,
                          VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, nullptr, 0, nullptr, 1, &toCopy);
     std::vector<VkBufferImageCopy> copies(mipLevels);
     VkDeviceSize offset = 0;
@@ -2023,16 +2081,17 @@ private:
       mipWidth = std::max(1U, mipWidth / 2);
       mipHeight = std::max(1U, mipHeight / 2);
     }
-    vkCmdCopyBufferToImage(frame.commands, staging, next.image,
-                           VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, mipLevels, copies.data());
+    vkCmdCopyBufferToImage(transfer, staging, next.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                           mipLevels, copies.data());
     VkImageMemoryBarrier toRead = toCopy;
     toRead.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
-    toRead.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
+    toRead.dstAccessMask = frame.copying ? 0 : VK_ACCESS_SHADER_READ_BIT;
     toRead.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
     toRead.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-    vkCmdPipelineBarrier(frame.commands, VK_PIPELINE_STAGE_TRANSFER_BIT,
-                         VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, 0, 0, nullptr, 0, nullptr, 1,
-                         &toRead);
+    vkCmdPipelineBarrier(transfer, VK_PIPELINE_STAGE_TRANSFER_BIT,
+                         frame.copying ? VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT
+                                       : VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
+                         0, 0, nullptr, 0, nullptr, 1, &toRead);
     frame.retiredBuffers.push_back(staging);
     frame.retiredBufferMemory.push_back(stagingMemory);
     const auto previous = textures.find(upload.textureId);
@@ -3019,6 +3078,10 @@ private:
         vkDestroyQueryPool(device_, frame.timestamps, nullptr);
       DestroySceneFrame(frame);
       DestroyUpload(frame);
+      if (frame.copy)
+        vkFreeCommandBuffers(device_, copyPool_, 1, &frame.copy);
+      if (frame.copied)
+        vkDestroySemaphore(device_, frame.copied, nullptr);
       if (frame.commands)
         vkFreeCommandBuffers(device_, commandPool_, 1, &frame.commands);
       if (frame.fence)
@@ -3230,6 +3293,14 @@ private:
     fence.flags = VK_FENCE_CREATE_SIGNALED_BIT;
     for (std::size_t index = 0; index < frames_.size(); ++index) {
       frames_[index].commands = commands[index];
+      auto &slot = frames_[index];
+      if (copyQueue_ &&
+          vkCreateSemaphore(device_, &semaphore, nullptr, &slot.copied) == VK_SUCCESS) {
+        allocate.commandPool = copyPool_;
+        allocate.commandBufferCount = 1;
+        if (vkAllocateCommandBuffers(device_, &allocate, &slot.copy) != VK_SUCCESS)
+          slot.copy = VK_NULL_HANDLE;
+      }
       if (diagnostics_.gpuTiming.source == GpuTimingSource::VulkanTimestamps) {
         VkQueryPoolCreateInfo query{};
         query.sType = VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO;
@@ -3267,7 +3338,10 @@ private:
   VkPhysicalDevice physical_{};
   bool bcTextures_{};
   VkDevice device_{};
-  VkQueue queue_{};
+  VkQueue queue_{}, copyQueue_{};
+  VkCommandPool copyPool_{};
+  std::uint32_t copyFamily_{};
+  bool secondQueue_{};
   unsigned timestampBits_{};
   double timestampPeriodNs_{};
   std::uint64_t timingSequence_{};

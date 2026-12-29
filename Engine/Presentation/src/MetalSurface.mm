@@ -27,8 +27,10 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cmath>
 #include <cstring>
+#include <memory>
 #include <mutex>
 #include <string>
 #include <unordered_map>
@@ -132,6 +134,8 @@ public:
       [window contentView].wantsLayer = YES;
       [window contentView].layer = layer_;
       queue_ = [device_ newCommandQueue];
+      if (@available(macOS 10.14, iOS 12.0, *))
+        copyQueue_ = [device_ newCommandQueue];
       valid_ = queue_ != nil && CreateUiResources() && CreateSceneResources();
       diagnostics_.negotiatedPresentMode = descriptor.presentMode;
     }
@@ -154,6 +158,8 @@ public:
       if (!valid_)
         return gpuMemory_.Usage().refusals ? SurfaceStatus::BudgetExceeded
                                            : SurfaceStatus::Unsupported;
+      if (copyFailed_->load())
+        return SurfaceStatus::DeviceLost;
       if (drawable_ || commands_)
         return SurfaceStatus::InvalidDescriptor;
       RefreshBudget();
@@ -958,6 +964,9 @@ public:
       uiTextureMetadata_.clear();
       environmentSampler_ = shadowSampler_ = nil;
       layer_ = nil;
+      [lastCopy_ waitUntilCompleted];
+      lastCopy_ = nil;
+      copyQueue_ = nil;
       queue_ = nil;
       device_ = nil;
       gpuMemory_.Close();
@@ -1609,7 +1618,15 @@ private:
     id<MTLBuffer> staging = NewBuffer(total, MTLResourceStorageModeShared);
     if (!staging)
       return nil;
-    id<MTLBlitCommandEncoder> transfer = [commands_ blitCommandEncoder];
+    id<MTLCommandBuffer> batch = nil;
+    id<MTLSharedEvent> event = nil;
+    if (@available(macOS 10.14, iOS 12.0, *)) {
+      if (copyQueue_)
+        event = [device_ newSharedEvent];
+      if (event)
+        batch = [copyQueue_ commandBuffer];
+    }
+    id<MTLBlitCommandEncoder> transfer = [(batch ? batch : commands_) blitCommandEncoder];
     if (!transfer)
       return nil;
     auto *input = upload.pixels.data();
@@ -1632,6 +1649,23 @@ private:
              destinationOrigin:MTLOriginMake(0, 0, 0)];
     }
     [transfer endEncoding];
+    if (@available(macOS 10.14, iOS 12.0, *)) {
+      if (batch) {
+        [batch encodeSignalEvent:event value:1];
+        auto failed = copyFailed_;
+        [batch addCompletedHandler:^(id<MTLCommandBuffer> command) {
+          if (command.status == MTLCommandBufferStatusError) {
+            failed->store(true);
+            // An encoder failure can skip the GPU signal. Release the dependent frame.
+            if (event.signaledValue < 1)
+              event.signaledValue = 1;
+          }
+        }];
+        lastCopy_ = batch;
+        [batch commit];
+        [commands_ encodeWaitForEvent:event value:1];
+      }
+    }
     return texture;
   }
   bool UploadUiTexture(const UiTextureUpload &upload) {
@@ -1668,7 +1702,9 @@ private:
   std::size_t lastSubmittedSlot_{};
   std::size_t frame_{};
   id<MTLDevice> device_ = nil;
-  id<MTLCommandQueue> queue_ = nil;
+  id<MTLCommandQueue> queue_ = nil, copyQueue_ = nil;
+  id<MTLCommandBuffer> lastCopy_ = nil;
+  std::shared_ptr<std::atomic<bool>> copyFailed_ = std::make_shared<std::atomic<bool>>(false);
   id<MTLCommandBuffer> commands_ = nil;
   id<MTLRenderPipelineState> uiPipeline_ = nil;
   id<MTLRenderPipelineState> spritePipeline_ = nil;

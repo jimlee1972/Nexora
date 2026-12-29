@@ -164,6 +164,7 @@ struct DeviceDiagnostics final {
       native_timeline_wait_requests{};
   std::uint64_t native_graphics_queue_submissions{}, native_compute_queue_submissions{},
       native_queue_gpu_waits{};
+  std::uint64_t sparse_mip_uploads{}, dense_mip_fallbacks{};
   std::uint64_t native_copy_queue_submissions{}, gpu_memory_reuses{}, cached_gpu_bytes{};
 };
 class NEXORA_RHI_API CommandList {
@@ -326,8 +327,10 @@ public:
     return Begin(d, bytes, nullptr);
   }
   [[nodiscard]] std::uint64_t BeginSampledUpload(const TextureDescriptor &d, TextureEncoding e,
-                                                 std::span<const std::span<const std::byte>> data) {
-    SampledUpload chain(d, e, data);
+                                                 std::span<const std::span<const std::byte>> data,
+                                                 unsigned first = 0, unsigned width = 0,
+                                                 unsigned height = 0) {
+    SampledUpload chain(d, e, data, first, width, height);
     if (!SupportsSampled(e))
       throw std::invalid_argument("unsupported native texture encoding");
     return Begin(d, chain.levels[0].bytes, &chain);

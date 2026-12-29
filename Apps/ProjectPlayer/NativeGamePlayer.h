@@ -94,7 +94,7 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
 #endif
   const auto resetTextures = [&] {
 #if defined(NEXORA_PROJECT_PLAYER_2D)
-    sprite_cache = TextureStreaming::ForProject(options.atlas_directory);
+    sprite_cache.ResetDevice();
     sprite_cache.SetReduced(gpuBudget.Level(), [](const auto &) { return true; });
 #endif
   };

@@ -184,6 +184,19 @@ public:
       return;
     if (FAILED(device_->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&fence_))))
       return;
+    q.Type = D3D12_COMMAND_LIST_TYPE_COPY;
+    if (SUCCEEDED(device_->CreateCommandQueue(&q, IID_PPV_ARGS(&copyQueue_))) &&
+        SUCCEEDED(device_->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&copyFence_)))) {
+      for (auto &allocator : copyAllocators_)
+        if (FAILED(device_->CreateCommandAllocator(q.Type, IID_PPV_ARGS(&allocator))))
+          copyQueue_.Reset();
+      if (copyQueue_ &&
+          (FAILED(device_->CreateCommandList(0, q.Type, copyAllocators_[0].Get(), nullptr,
+                                             IID_PPV_ARGS(&copyCommands_))) ||
+           FAILED(copyCommands_->Close())))
+        copyQueue_.Reset();
+    } else
+      copyQueue_.Reset();
     event_ = CreateEventW(nullptr, FALSE, FALSE, nullptr);
     if (!event_)
       return;
@@ -295,6 +308,7 @@ public:
     freeUiDescriptors_.insert(freeUiDescriptors_.end(), retiredUiDescriptors_[frame_].begin(),
                               retiredUiDescriptors_[frame_].end());
     retiredUiDescriptors_[frame_].clear();
+    copying_ = false;
     allocators_[frame_]->Reset();
     commands_->Reset(allocators_[frame_].Get(), nullptr);
     if (gpuQueries_ && gpuReadback_)
@@ -402,6 +416,15 @@ public:
         !gpuTimingEnabled_ || timingSequence_ == UINT64_MAX ? 0 : ++timingSequence_;
     diagnostics_.lastSubmission = gpuTimingEnabled_ ? timingSequence_ : 0;
     ID3D12CommandList *l[] = {commands_.Get()};
+    if (copying_) {
+      if (FAILED(copyCommands_->Close()))
+        return SurfaceStatus::DeviceLost;
+      ID3D12CommandList *copy = copyCommands_.Get();
+      copyQueue_->ExecuteCommandLists(1, &copy);
+      if (FAILED(copyQueue_->Signal(copyFence_.Get(), ++copyValue_)) ||
+          FAILED(queue_->Wait(copyFence_.Get(), copyValue_)))
+        return SurfaceStatus::DeviceLost;
+    }
     queue_->ExecuteCommandLists(1, l);
     auto hr = swapchain_->Present(
         mode_ == PresentMode::VSync ? 1 : 0,
@@ -2089,8 +2112,16 @@ private:
                               : DXGI_FORMAT_R8G8B8A8_UNORM;
     texture.SampleDesc.Count = 1;
     ComPtr<ID3D12Resource> resource;
-    if (FAILED(CreateResource(&defaultHeap, D3D12_HEAP_FLAG_NONE, &texture,
-                              D3D12_RESOURCE_STATE_COPY_DEST, nullptr, IID_PPV_ARGS(&resource))))
+    if (copyQueue_ && !copying_) {
+      if (FAILED(copyAllocators_[frame_]->Reset()) ||
+          FAILED(copyCommands_->Reset(copyAllocators_[frame_].Get(), nullptr)))
+        copyQueue_.Reset();
+      else
+        copying_ = true;
+    }
+    const auto initial = copying_ ? D3D12_RESOURCE_STATE_COMMON : D3D12_RESOURCE_STATE_COPY_DEST;
+    if (FAILED(CreateResource(&defaultHeap, D3D12_HEAP_FLAG_NONE, &texture, initial, nullptr,
+                              IID_PPV_ARGS(&resource))))
       return false;
     std::vector<D3D12_PLACED_SUBRESOURCE_FOOTPRINT> footprints(mipLevels);
     std::vector<UINT> rowCounts(mipLevels);
@@ -2139,12 +2170,12 @@ private:
       source.pResource = staging.Get();
       source.Type = D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT;
       source.PlacedFootprint = footprints[level];
-      commands_->CopyTextureRegion(&destination, 0, 0, 0, &source, nullptr);
+      (copying_ ? copyCommands_.Get() : commands_.Get())
+          ->CopyTextureRegion(&destination, 0, 0, 0, &source, nullptr);
     }
     D3D12_RESOURCE_BARRIER barrier{};
     barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
-    barrier.Transition = {resource.Get(), D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES,
-                          D3D12_RESOURCE_STATE_COPY_DEST,
+    barrier.Transition = {resource.Get(), D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES, initial,
                           D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE};
     commands_->ResourceBarrier(1, &barrier);
     const auto allocateDescriptor = [this]() {
@@ -2346,7 +2377,12 @@ private:
   ComPtr<IDXGIAdapter3> memoryAdapter_;
   ComPtr<IDXGIFactory6> factory_;
   ComPtr<ID3D12Device> device_;
-  ComPtr<ID3D12CommandQueue> queue_;
+  ComPtr<ID3D12CommandQueue> queue_, copyQueue_;
+  ComPtr<ID3D12Fence> copyFence_;
+  UINT64 copyValue_{};
+  bool copying_{};
+  std::array<ComPtr<ID3D12CommandAllocator>, kMaximumFrames> copyAllocators_;
+  ComPtr<ID3D12GraphicsCommandList> copyCommands_;
   ComPtr<ID3D12Fence> fence_;
   ComPtr<ID3D12QueryHeap> gpuQueries_;
   ComPtr<ID3D12Resource> gpuReadback_;

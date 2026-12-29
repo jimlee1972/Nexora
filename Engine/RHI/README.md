@@ -1664,8 +1664,17 @@ Use `ResidencyPlan::Filtered{descriptor, encoding, levels}` as one asset. Supply
 from base through 1x1. Call `Prefetch(index)` until it returns true before acquiring the handle
 with `Texture(index)`. Pass a zero-based first level to `Prefetch(index, base)` to request
 only the suffix from that level through 1x1. `ResidentBase(index)` reports the published
-level. Keep using the current generation while replacement uploads. A change allocates
-a smaller or larger texture and uploads its complete suffix. No sparse binding is required.
+level. Keep using the current generation while replacement uploads. A change uploads the selected suffix into a new generation.
+For a nonzero base, the device can reserve the original virtual extent, back only the
+requested levels plus required packed tails and metadata, and expose a view starting
+at that base. D3D12 uses Tier 2 tiled resources and a tile heap. Vulkan requires sparse
+2D residency and sparse binding on the graphics queue. A semaphore orders bindings
+before transfer. Metal uses Apple family 6 or later, a sparse heap and a resource state
+encoder on supported OS versions. Unsupported configurations and layouts without
+skippable pages use a conventional smaller texture. Budget refusal remains subject to
+the existing recovery policy. Device diagnostics count native reduced uploads as
+`sparse_mip_uploads` or `dense_mip_fallbacks`. This is whole-mip residency.
+Changing quality replaces the generation and does not patch individual tiles in place.
 Publication waits for recording to end. The old generation remains charged until its last
 submission completes. If both generations cannot fit, promotion can be deferred and a safe
 unpinned demotion can first release the old allocation. Check `Resident` before fallback use.

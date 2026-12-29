@@ -884,21 +884,68 @@ public:
     TextureRecord rec;
     rec.descriptor = d;
     rec.logical_state = d.initial_state;
-    auto info = device_->GetResourceAllocationInfo(0, 1, &desc);
-    if (info.SizeInBytes == UINT64_MAX)
-      throw std::invalid_argument("unsupported sampled allocation");
-    rec.sample_charge = pages_.Charge(info.SizeInBytes);
-    Check(device_->CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &desc,
-                                           copy_queue_ ? D3D12_RESOURCE_STATE_COMMON
-                                                       : ToState(d.initial_state),
-                                           nullptr, IID_PPV_ARGS(&rec.resource)),
-          "create sampled texture");
+    D3D12_FEATURE_DATA_D3D12_OPTIONS options{};
+    if (chain.base && (!bc || !(chain.virtualWidth % 4 || chain.virtualHeight % 4)) &&
+        SUCCEEDED(
+            device_->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS, &options, sizeof(options))) &&
+        options.TiledResourcesTier >= D3D12_TILED_RESOURCES_TIER_2) {
+      auto sparse = desc;
+      sparse.Layout = D3D12_TEXTURE_LAYOUT_64KB_UNDEFINED_SWIZZLE;
+      sparse.Width = chain.virtualWidth;
+      sparse.Height = chain.virtualHeight;
+      sparse.MipLevels = static_cast<UINT16>(chain.count + chain.base);
+      if (SUCCEEDED(device_->CreateReservedResource(
+              &sparse, copy_queue_ ? D3D12_RESOURCE_STATE_COMMON : ToState(d.initial_state),
+              nullptr, IID_PPV_ARGS(&rec.resource)))) {
+        D3D12_PACKED_MIP_INFO packed{};
+        D3D12_SUBRESOURCE_TILING tilings[32]{};
+        UINT count = sparse.MipLevels, total{};
+        device_->GetResourceTiling(rec.resource.Get(), &total, &packed, nullptr, &count, 0,
+                                   tilings);
+        const UINT first = (std::min)(chain.base, UINT(packed.NumStandardMips));
+        const UINT offset = first < packed.NumStandardMips
+                                ? tilings[first].StartTileIndexInOverallResource
+                                : packed.StartTileIndexInOverallResource;
+        if (offset && offset < total) {
+          D3D12_HEAP_DESC backing{};
+          backing.Properties = heap;
+          backing.Flags = D3D12_HEAP_FLAG_ALLOW_ONLY_NON_RT_DS_TEXTURES;
+          backing.SizeInBytes = UINT64(total - offset) * 65536;
+          auto charge = pages_.Charge(backing.SizeInBytes);
+          if (SUCCEEDED(device_->CreateHeap(&backing, IID_PPV_ARGS(&rec.tiles)))) {
+            rec.sample_charge = std::move(charge);
+            rec.base = chain.base;
+            rec.firstTileMip = first;
+            rec.tileCount = total - offset;
+          }
+        }
+        if (!rec.tiles)
+          rec.resource.Reset();
+      }
+    }
+    if (!rec.tiles) {
+      auto info = device_->GetResourceAllocationInfo(0, 1, &desc);
+      if (info.SizeInBytes == UINT64_MAX)
+        throw std::invalid_argument("unsupported sampled allocation");
+      rec.sample_charge = pages_.Charge(info.SizeInBytes);
+      Check(device_->CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &desc,
+                                             copy_queue_ ? D3D12_RESOURCE_STATE_COMMON
+                                                         : ToState(d.initial_state),
+                                             nullptr, IID_PPV_ARGS(&rec.resource)),
+            "create sampled texture");
+    }
     D3D12_DESCRIPTOR_HEAP_DESC views{};
     views.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
     views.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;
     views.NumDescriptors = 1;
     Check(device_->CreateDescriptorHeap(&views, IID_PPV_ARGS(&rec.srv)), "sampled descriptor");
-    device_->CreateShaderResourceView(rec.resource.Get(), nullptr,
+    D3D12_SHADER_RESOURCE_VIEW_DESC view{};
+    view.Format = desc.Format;
+    view.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
+    view.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
+    view.Texture2D.MostDetailedMip = rec.base;
+    view.Texture2D.MipLevels = chain.count;
+    device_->CreateShaderResourceView(rec.resource.Get(), &view,
                                       rec.srv->GetCPUDescriptorHandleForHeapStart());
     std::lock_guard lock{mutex_};
     auto h = texture_pool_.Create();
@@ -2189,6 +2236,8 @@ public:
 private:
   struct TextureRecord final {
     detail::GpuPages::Lease sample_charge;
+    ComPtr<ID3D12Heap> tiles;
+    UINT base{}, firstTileMip{}, tileCount{};
     ComPtr<ID3D12DescriptorHeap> srv;
     detail::GpuPages::Lease slice;
     TextureDescriptor descriptor;
@@ -3271,8 +3320,8 @@ void D3D12Device::TransferTexture(TextureHandle texture, std::span<std::byte> da
       Require(record.logical_state != ResourceState::Undefined,
               "reading a D3D12 texture with undefined contents");
       const auto description = record.resource->GetDesc();
-      device_->GetCopyableFootprints(&description, 0, count, 0, footprints.data(), nullptr, nullptr,
-                                     &total);
+      device_->GetCopyableFootprints(&description, record.base, count, 0, footprints.data(),
+                                     nullptr, nullptr, &total);
       D3D12_HEAP_PROPERTIES heap{};
       heap.Type = upload ? D3D12_HEAP_TYPE_UPLOAD : D3D12_HEAP_TYPE_READBACK;
       heap.CreationNodeMask = heap.VisibleNodeMask = 1;
@@ -3349,7 +3398,7 @@ void D3D12Device::TransferTexture(TextureHandle texture, std::span<std::byte> da
       if (upload) {
         for (UINT i = 0; i < count; ++i) {
           destination.PlacedFootprint = footprints[i];
-          source.SubresourceIndex = i;
+          source.SubresourceIndex = record.base + i;
           list->CopyTextureRegion(&source, 0, 0, 0, &destination, nullptr);
         }
       } else
@@ -3373,8 +3422,16 @@ void D3D12Device::TransferTexture(TextureHandle texture, std::span<std::byte> da
       Require(next_fence_ < UINT64_MAX - 1, "texture transfer fence exhausted");
       Check(list->Close(), "Close(texture readback)");
       ID3D12CommandList *native_list = list.Get();
-      (copy ? copy_queue_.Get() : PrepareNativeQueueLocked(QueueType::Graphics))
-          ->ExecuteCommandLists(1, &native_list);
+      auto *uploadQueue = copy ? copy_queue_.Get() : PrepareNativeQueueLocked(QueueType::Graphics);
+      if (record.tiles) {
+        const D3D12_TILED_RESOURCE_COORDINATE start{0, 0, 0, record.firstTileMip};
+        const D3D12_TILE_REGION_SIZE region{record.tileCount, FALSE, 0, 0, 0};
+        const UINT offset = 0;
+        uploadQueue->UpdateTileMappings(record.resource.Get(), 1, &start, &region,
+                                        record.tiles.Get(), 1, nullptr, &offset, &record.tileCount,
+                                        D3D12_TILE_MAPPING_FLAG_NONE);
+      }
+      uploadQueue->ExecuteCommandLists(1, &native_list);
       accepted = true;
       record.initialize = false;
       ++record.revision;
@@ -3388,6 +3445,12 @@ void D3D12Device::TransferTexture(TextureHandle texture, std::span<std::byte> da
                                     std::move(finish_allocator),
                                     std::move(finish)};
         upload_records_[upload_slot_] = &record;
+        if (chain && chain->base) {
+          if (record.base)
+            ++diagnostics_.sparse_mip_uploads;
+          else
+            ++diagnostics_.dense_mip_fallbacks;
+        }
         try {
           if (copy) {
             Check(copy_queue_->Signal(lane_fences_[2].Get(), fence_value), "signal texture copy");

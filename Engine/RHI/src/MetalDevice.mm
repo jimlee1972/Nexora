@@ -395,6 +395,9 @@ struct MetalDevice::TextureRecord final {
   id<MTLHeap> heap{};
   std::uint64_t last_use{}, pitch{};
   bool sampled{};
+  id<MTLTexture> sparseParent{};
+  unsigned base{};
+  std::uint64_t tileWidth{}, tileHeight{};
 };
 
 struct MetalDevice::PipelineRecord final {
@@ -614,13 +617,68 @@ TextureHandle MetalDevice::CreateSampled(const SampledUpload &chain) {
     rec.sampled = true;
     rec.descriptor = d;
     rec.logical_state = d.initial_state;
-    if (@available(macOS 10.13, iOS 10.0, *)) {
-      rec.slice = pages_.Charge([device_ heapTextureSizeAndAlignWithDescriptor:desc].size);
-    } else
-      throw std::runtime_error("Metal mip storage unavailable");
-    rec.texture = [device_ newTextureWithDescriptor:desc];
-    if (!rec.texture)
-      throw std::runtime_error("Metal mip allocation failed");
+    if (@available(macOS 11.0, iOS 13.0, tvOS 13.0, *)) {
+      if (chain.base && [device_ supportsFamily:MTLGPUFamilyApple6]) {
+        auto tile = [device_ sparseTileSizeWithTextureType:MTLTextureType2D
+                                               pixelFormat:format
+                                               sampleCount:1];
+        const auto page = device_.sparseTileSizeInBytes;
+        if (page && tile.width && tile.height) {
+          auto *full = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:format
+                                                                          width:chain.virtualWidth
+                                                                         height:chain.virtualHeight
+                                                                      mipmapped:YES];
+          full.usage = MTLTextureUsageShaderRead | MTLTextureUsagePixelFormatView;
+          full.storageMode = MTLStorageModePrivate;
+          auto *heap = [[MTLHeapDescriptor alloc] init];
+          heap.type = MTLHeapTypeSparse;
+          heap.storageMode = MTLStorageModePrivate;
+          // Probe the driver's packed tail with one page before sizing the backing heap.
+          heap.size = page;
+          auto probe = [device_ newHeapWithDescriptor:heap];
+          auto layout = [probe newTextureWithDescriptor:full];
+          if (layout && layout.firstMipmapInTail) {
+            const auto tail = layout.firstMipmapInTail;
+            auto bytes = layout.tailSizeInBytes;
+            for (unsigned i = 0; i < chain.count && chain.base + i < tail; ++i) {
+              auto &level = chain.levels[i];
+              bytes += page * ((level.width + tile.width - 1) / tile.width) *
+                       ((level.height + tile.height - 1) / tile.height);
+            }
+            layout = nil;
+            probe = nil;
+            if (bytes && bytes < [device_ heapTextureSizeAndAlignWithDescriptor:full].size) {
+              heap.size = bytes;
+              auto charge = pages_.Charge(bytes);
+              auto backing = [device_ newHeapWithDescriptor:heap];
+              auto parent = [backing newTextureWithDescriptor:full];
+              auto view = [parent newTextureViewWithPixelFormat:format
+                                                    textureType:MTLTextureType2D
+                                                         levels:NSMakeRange(chain.base, chain.count)
+                                                         slices:NSMakeRange(0, 1)];
+              if (view) {
+                rec.slice = std::move(charge);
+                rec.heap = backing;
+                rec.sparseParent = parent;
+                rec.texture = view;
+                rec.base = chain.base;
+                rec.tileWidth = tile.width;
+                rec.tileHeight = tile.height;
+              }
+            }
+          }
+        }
+      }
+    }
+    if (!rec.texture) {
+      if (@available(macOS 10.13, iOS 10.0, *)) {
+        rec.slice = pages_.Charge([device_ heapTextureSizeAndAlignWithDescriptor:desc].size);
+      } else
+        throw std::runtime_error("Metal mip storage unavailable");
+      rec.texture = [device_ newTextureWithDescriptor:desc];
+      if (!rec.texture)
+        throw std::runtime_error("Metal mip allocation failed");
+    }
     std::lock_guard lock{mutex_};
     auto h = texture_pool_.Create();
     try {
@@ -795,6 +853,32 @@ void MetalDevice::TransferTexture(TextureHandle texture, std::span<std::byte> da
       commands = [(copy ? copy_queue_ : queue_) commandBuffer];
       if (!staging || !commands)
         throw std::runtime_error("Metal texture readback allocation failed");
+      if (@available(macOS 11.0, iOS 13.0, tvOS 13.0, *)) {
+        if (record.sparseParent) {
+          auto states = [commands resourceStateCommandEncoder];
+          if (!states)
+            throw std::runtime_error("Metal sparse mapping encoder unavailable");
+          const auto tail = record.sparseParent.firstMipmapInTail;
+          for (unsigned i = 0; i < chain->count && record.base + i < tail; ++i) {
+            auto &level = chain->levels[i];
+            const auto region =
+                MTLRegionMake2D(0, 0, (level.width + record.tileWidth - 1) / record.tileWidth,
+                                (level.height + record.tileHeight - 1) / record.tileHeight);
+            [states updateTextureMapping:record.sparseParent
+                                    mode:MTLSparseTextureMappingModeMap
+                                  region:region
+                                mipLevel:record.base + i
+                                   slice:0];
+          }
+          if (record.sparseParent.tailSizeInBytes)
+            [states updateTextureMapping:record.sparseParent
+                                    mode:MTLSparseTextureMappingModeMap
+                                  region:MTLRegionMake2D(0, 0, 1, 1)
+                                mipLevel:tail
+                                   slice:0];
+          [states endEncoding];
+        }
+      }
       id<MTLBlitCommandEncoder> blit = [commands blitCommandEncoder];
       if (!blit)
         throw std::runtime_error("Metal texture readback encoder creation failed");
@@ -810,9 +894,9 @@ void MetalDevice::TransferTexture(TextureHandle texture, std::span<std::byte> da
                 sourceBytesPerRow:stride
               sourceBytesPerImage:stride * level.rows
                        sourceSize:MTLSizeMake(level.width, level.height, 1)
-                        toTexture:record.texture
-                 destinationSlice:0
-                 destinationLevel:i
+                        toTexture:(record.sparseParent ? record.sparseParent
+                                                       : record.texture)destinationSlice:0
+                 destinationLevel:record.base + i
                 destinationOrigin:MTLOriginMake(0, 0, 0)];
           offset += stride * level.rows;
         }
@@ -846,6 +930,12 @@ void MetalDevice::TransferTexture(TextureHandle texture, std::span<std::byte> da
           ++diagnostics_.native_copy_queue_submissions;
         transfers_[upload_slot_] = {std::move(readback_charge), staging, commands};
         upload_records_[upload_slot_] = &record;
+        if (chain && chain->base) {
+          if (record.base)
+            ++diagnostics_.sparse_mip_uploads;
+          else
+            ++diagnostics_.dense_mip_fallbacks;
+        }
         return;
       }
     }

@@ -191,15 +191,39 @@ void BlockAtlases(const std::filesystem::path &root) {
   }
   player::TextureStreaming cache(root);
   std::array<std::byte, 128> raw{};
-  const std::array visible{Upload{44, 8, 4, 32, raw, false, true, 3, 9}};
-  auto full = cache.Prepare(visible, 64, 128);
+  std::array visible{Upload{44, 8, 4, 32, raw, false, true, 3, 9}};
+  const auto poll = [&] {
+    auto pending = cache.Prepare(visible, 64, 128);
+    Check(!pending.ready && pending.uploads.empty(), "Atlas queued");
+    for (unsigned i = 0; i < 5000 && !pending.ready; ++i) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(1));
+      pending = cache.Prepare(visible, 64, 128);
+    }
+    return pending;
+  };
+  auto full = poll();
   Check(full.bytes == 40 && full.uploads.at(0).ValidLevels() == 4, "DDS Atlas upload");
   cache.Recorded(full);
   Check(cache.SetReduced(1, [](const auto &ids) { return ids.size() == 1; }), "DDS retirement");
-  auto reduced = cache.Prepare(visible, 64, 128);
+  auto reduced = poll();
   Check(reduced.bytes == 24 && reduced.uploads.at(0).ValidLevels() == 3 &&
             reduced.uploads.at(0).pixels.front() == std::byte{15},
         "DDS mip selection");
+  visible[0].textureId++;
+  visible[0].atlasLow = 10;
+  auto missing = poll();
+  Check(missing.ready && missing.bytes == 32 && !missing.uploads.at(0).blockBytes,
+        "missing companion fallback");
+  std::ofstream(root / "3-11.dds", std::ios::binary).put('x');
+  visible[0].textureId++;
+  visible[0].atlasLow = 11;
+  bool failed = false;
+  try {
+    (void)poll();
+  } catch (const std::invalid_argument &) {
+    failed = true;
+  }
+  Check(failed, "worker parse error lost");
   const auto reject = [&] {
     try {
       (void)rhi::BlockTexture::Parse(file);

@@ -218,6 +218,10 @@ struct VulkanFunctions final {
   PFN_vkCreateImage CreateImage{};
   PFN_vkDestroyImage DestroyImage{};
   PFN_vkGetImageMemoryRequirements GetImageMemoryRequirements{};
+  PFN_vkQueueBindSparse QueueBindSparse{};
+  PFN_vkGetImageSparseMemoryRequirements GetImageSparseMemoryRequirements{};
+  PFN_vkGetPhysicalDeviceImageFormatProperties GetPhysicalDeviceImageFormatProperties{};
+  PFN_vkGetPhysicalDeviceSparseImageFormatProperties GetPhysicalDeviceSparseImageFormatProperties{};
   PFN_vkAllocateMemory AllocateMemory{};
   PFN_vkFreeMemory FreeMemory{};
   PFN_vkBindImageMemory BindImageMemory{};
@@ -414,7 +418,7 @@ public:
                                 const SampledUpload * = nullptr, bool uploading = false);
   void DestroyTexture(TextureHandle texture) override;
   VkBuffer NewBuffer(VkDeviceSize bytes);
-  VkImageView NewView(VkImage image, VkFormat format, unsigned count = 1);
+  VkImageView NewView(VkImage image, VkFormat format, unsigned count = 1, unsigned base = 0);
   struct Relocation {
     VkCommandBuffer commands{};
     VkFence fence{};
@@ -447,6 +451,7 @@ public:
     VkCommandBuffer commands{};
     VkFence fence{};
     VkSemaphore handoff{};
+    VkSemaphore bound{};
     VkCommandPool pool{};
   };
   std::array<ColorTransfer, MaxUploads> transfers_{};
@@ -456,6 +461,8 @@ public:
     functions_.DestroyFence(device_, transfers_[upload_slot_].fence, nullptr);
     auto &pending = transfers_[upload_slot_];
     functions_.FreeCommandBuffers(device_, pending.pool, 1, &pending.commands);
+    if (pending.bound)
+      functions_.DestroySemaphore(device_, pending.bound, nullptr);
     if (pending.handoff) {
       functions_.DestroySemaphore(device_, pending.handoff, nullptr);
       functions_.DestroyCommandPool(device_, pending.pool, nullptr);
@@ -591,7 +598,7 @@ private:
   std::array<std::uint32_t, 3> families_{}, indices_{}, unique_families_{};
   std::uint32_t family_count_{};
   VkCommandPool immediate_command_pool_{VK_NULL_HANDLE};
-  bool bc_{};
+  bool bc_{}, sparse_{};
   VkSampler trilinear_{};
   VkDescriptorSetLayout sampled_layout_{};
   VkDescriptorSetLayout descriptor_set_layout_{VK_NULL_HANDLE};
@@ -660,6 +667,12 @@ struct VulkanDevice::TextureRecord final {
   detail::GpuPages::Lease sampled_charge;
   VkDescriptorPool sampled_pool{};
   VkDescriptorSet sampled_set{};
+  struct Mapping {
+    std::vector<VkSparseImageMemoryBind> levels;
+    std::vector<VkSparseMemoryBind> opaque;
+  };
+  std::shared_ptr<Mapping> mapping;
+  unsigned base{};
   struct Heap {
     VulkanDevice *owner{};
     VkDeviceMemory allocation{};
@@ -706,6 +719,14 @@ void VulkanDevice::LoadInstanceFunctions() {
       RequireFunction(loader_.Instance<PFN_vkGetPhysicalDeviceProperties>(
                           instance_, "vkGetPhysicalDeviceProperties"),
                       "vkGetPhysicalDeviceProperties");
+  functions_.GetPhysicalDeviceSparseImageFormatProperties =
+      RequireFunction(loader_.Instance<PFN_vkGetPhysicalDeviceSparseImageFormatProperties>(
+                          instance_, "vkGetPhysicalDeviceSparseImageFormatProperties"),
+                      "vkGetPhysicalDeviceSparseImageFormatProperties");
+  functions_.GetPhysicalDeviceImageFormatProperties =
+      RequireFunction(loader_.Instance<PFN_vkGetPhysicalDeviceImageFormatProperties>(
+                          instance_, "vkGetPhysicalDeviceImageFormatProperties"),
+                      "vkGetPhysicalDeviceImageFormatProperties");
   functions_.GetPhysicalDeviceFeatures2 = RequireFunction(
       loader_.Instance<PFN_vkGetPhysicalDeviceFeatures2>(instance_, "vkGetPhysicalDeviceFeatures2"),
       "vkGetPhysicalDeviceFeatures2");
@@ -737,6 +758,8 @@ void VulkanDevice::LoadDeviceFunctions() {
   LOAD_DEVICE(ResetCommandPool, "vkResetCommandPool");
   LOAD_DEVICE(QueueSubmit, "vkQueueSubmit");
   LOAD_DEVICE(QueueWaitIdle, "vkQueueWaitIdle");
+  LOAD_DEVICE(QueueBindSparse, "vkQueueBindSparse");
+  LOAD_DEVICE(GetImageSparseMemoryRequirements, "vkGetImageSparseMemoryRequirements");
   LOAD_DEVICE(DeviceWaitIdle, "vkDeviceWaitIdle");
   LOAD_DEVICE(CreateFence, "vkCreateFence");
   LOAD_DEVICE(DestroyFence, "vkDestroyFence");
@@ -1057,6 +1080,8 @@ void VulkanDevice::SelectPhysicalDevice() {
           if (queue_handoffs_requested_ && !queue_handoffs)
             continue;
           bc_ = features.features.textureCompressionBC;
+          sparse_ = features.features.sparseBinding && features.features.sparseResidencyImage2D &&
+                    (queues[index].queueFlags & VK_QUEUE_SPARSE_BINDING_BIT);
           physical_device_ = candidate;
           timeline_feature_enabled_ = timeline_available;
           timeline_extension_required_ = timeline_available && !core_timeline;
@@ -1146,6 +1171,7 @@ void VulkanDevice::CreateCoreObjects() {
       timeline_feature_enabled_ ? &timeline : nullptr, VK_TRUE};
   VkPhysicalDeviceFeatures features{};
   features.textureCompressionBC = bc_;
+  features.sparseBinding = features.sparseResidencyImage2D = sparse_;
   features.multiDrawIndirect = VK_TRUE;
   features.tessellationShader =
       capabilities_.features[static_cast<std::size_t>(GraphicsFeature::Tessellation)].enabled;
@@ -1503,7 +1529,7 @@ VkImageCreateInfo ImageDescription(const TextureDescriptor &descriptor, bool pla
 
   return image_info;
 }
-VkImageView VulkanDevice::NewView(VkImage image, VkFormat format, unsigned count) {
+VkImageView VulkanDevice::NewView(VkImage image, VkFormat format, unsigned count, unsigned base) {
   VkImageView view{};
   const VkImageViewCreateInfo view_info{
       VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO,
@@ -1514,7 +1540,7 @@ VkImageView VulkanDevice::NewView(VkImage image, VkFormat format, unsigned count
       format,
       {VK_COMPONENT_SWIZZLE_IDENTITY, VK_COMPONENT_SWIZZLE_IDENTITY, VK_COMPONENT_SWIZZLE_IDENTITY,
        VK_COMPONENT_SWIZZLE_IDENTITY},
-      {VK_IMAGE_ASPECT_COLOR_BIT, 0, count, 0, 1}};
+      {VK_IMAGE_ASPECT_COLOR_BIT, base, count, 0, 1}};
   Check(functions_.CreateImageView(device_, &view_info, nullptr, &view), "vkCreateImageView");
   return view;
 }
@@ -1542,9 +1568,77 @@ TextureHandle VulkanDevice::AllocateTexture(const TextureDescriptor &descriptor,
   TextureRecord record;
   record.descriptor = descriptor;
   try {
-    Check(functions_.CreateImage(device_, &image_info, nullptr, &record.image), "vkCreateImage");
+    if (chain && chain->base && sparse_) {
+      auto info = image_info;
+      info.extent = {chain->virtualWidth, chain->virtualHeight, 1};
+      info.mipLevels += chain->base;
+      info.flags = VK_IMAGE_CREATE_SPARSE_BINDING_BIT | VK_IMAGE_CREATE_SPARSE_RESIDENCY_BIT;
+      VkImageFormatProperties limits{};
+      std::uint32_t formats{};
+      functions_.GetPhysicalDeviceSparseImageFormatProperties(
+          physical_device_, info.format, info.imageType, info.samples, info.usage, info.tiling,
+          &formats, nullptr);
+      if (formats &&
+          functions_.GetPhysicalDeviceImageFormatProperties(physical_device_, info.format,
+                                                            info.imageType, info.tiling, info.usage,
+                                                            info.flags, &limits) == VK_SUCCESS &&
+          info.extent.width <= limits.maxExtent.width &&
+          info.extent.height <= limits.maxExtent.height && info.mipLevels <= limits.maxMipLevels &&
+          functions_.CreateImage(device_, &info, nullptr, &record.image) == VK_SUCCESS) {
+        std::uint32_t count{};
+        functions_.GetImageSparseMemoryRequirements(device_, record.image, &count, nullptr);
+        std::vector<VkSparseImageMemoryRequirements> ranges(count);
+        if (count)
+          functions_.GetImageSparseMemoryRequirements(device_, record.image, &count, ranges.data());
+        VkMemoryRequirements memory{};
+        functions_.GetImageMemoryRequirements(device_, record.image, &memory);
+        auto map = std::make_shared<TextureRecord::Mapping>();
+        VkDeviceSize offset{};
+        bool color = false, valid = true;
+        for (const auto &range : ranges) {
+          const auto &format = range.formatProperties;
+          const bool metadata = format.aspectMask == VK_IMAGE_ASPECT_METADATA_BIT;
+          if (format.aspectMask == VK_IMAGE_ASPECT_COLOR_BIT) {
+            color = true;
+            const auto tile = format.imageGranularity;
+            for (unsigned mip = chain->base;
+                 mip < info.mipLevels && mip < range.imageMipTailFirstLod; ++mip) {
+              const auto &level = chain->levels[mip - chain->base];
+              map->levels.push_back({{VK_IMAGE_ASPECT_COLOR_BIT, mip, 0},
+                                     {0, 0, 0},
+                                     {level.width, level.height, 1},
+                                     VK_NULL_HANDLE,
+                                     offset,
+                                     0});
+              offset += memory.alignment * ((level.width + tile.width - 1) / tile.width) *
+                        ((level.height + tile.height - 1) / tile.height);
+            }
+          } else if (!metadata)
+            valid = false;
+          if (range.imageMipTailSize && (metadata || range.imageMipTailFirstLod < info.mipLevels)) {
+            map->opaque.push_back(
+                {range.imageMipTailOffset, range.imageMipTailSize, VK_NULL_HANDLE, offset,
+                 metadata ? VkSparseMemoryBindFlags(VK_SPARSE_MEMORY_BIND_METADATA_BIT) : 0U});
+            offset += ((range.imageMipTailSize + memory.alignment - 1) / memory.alignment) *
+                      memory.alignment;
+          }
+        }
+        if (valid && color && offset && offset < memory.size) {
+          record.base = chain->base;
+          record.mapping = std::move(map);
+          record.allocation_size = offset;
+        } else {
+          functions_.DestroyImage(device_, record.image, nullptr);
+          record.image = {};
+        }
+      }
+    }
+    if (!record.mapping)
+      Check(functions_.CreateImage(device_, &image_info, nullptr, &record.image), "vkCreateImage");
     VkMemoryRequirements requirements{};
     functions_.GetImageMemoryRequirements(device_, record.image, &requirements);
+    if (record.mapping)
+      requirements.size = record.allocation_size;
     const VkMemoryAllocateInfo allocate_info{
         VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO, nullptr, requirements.size,
         FindMemoryType(requirements.memoryTypeBits, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT)};
@@ -1591,10 +1685,11 @@ TextureHandle VulkanDevice::AllocateTexture(const TextureDescriptor &descriptor,
       record.memory = record.slice->Storage<TextureRecord::Heap>().allocation;
     } else
       record.memory = AcquireMemory(allocate_info, true);
-    Check(functions_.BindImageMemory(device_, record.image, record.memory,
-                                     record.slice ? record.slice->offset : 0),
-          "vkBindImageMemory");
-    record.view = NewView(record.image, image_info.format, image_info.mipLevels);
+    if (!record.mapping)
+      Check(functions_.BindImageMemory(device_, record.image, record.memory,
+                                       record.slice ? record.slice->offset : 0),
+            "vkBindImageMemory");
+    record.view = NewView(record.image, image_info.format, image_info.mipLevels, record.base);
     if (chain) {
       const VkDescriptorPoolSize sizes[] = {{VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, 1},
                                             {VK_DESCRIPTOR_TYPE_SAMPLER, 1}};
@@ -2098,7 +2193,7 @@ void VulkanDevice::TransferTexture(TextureHandle texture, std::span<std::byte> d
     for (unsigned i = 0; i < chain->count; ++i) {
       const auto &level = chain->levels[i];
       regions[i] = {byte_count, 0,
-                    0,          {VK_IMAGE_ASPECT_COLOR_BIT, i, 0, 1},
+                    0,          {VK_IMAGE_ASPECT_COLOR_BIT, target->base + i, 0, 1},
                     {0, 0, 0},  {level.width, level.height, 1}};
       byte_count += level.bytes.size();
     }
@@ -2112,7 +2207,7 @@ void VulkanDevice::TransferTexture(TextureHandle texture, std::span<std::byte> d
   VkFence fence{VK_NULL_HANDLE};
   const bool copy = deferred && copy_queue_;
   VkCommandPool pool = copy ? VK_NULL_HANDLE : immediate_command_pool_;
-  VkSemaphore handoff{};
+  VkSemaphore handoff{}, bound{};
   const auto release = [&] {
     if (fence != VK_NULL_HANDLE)
       functions_.DestroyFence(device_, fence, nullptr);
@@ -2120,6 +2215,8 @@ void VulkanDevice::TransferTexture(TextureHandle texture, std::span<std::byte> d
       functions_.FreeCommandBuffers(device_, pool, 1, &command_buffer);
     if (copy && pool)
       functions_.DestroyCommandPool(device_, pool, nullptr);
+    if (bound)
+      functions_.DestroySemaphore(device_, bound, nullptr);
     if (handoff)
       functions_.DestroySemaphore(device_, handoff, nullptr);
     if (staging != VK_NULL_HANDLE)
@@ -2192,7 +2289,8 @@ void VulkanDevice::TransferTexture(TextureHandle texture, std::span<std::byte> d
     barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
     barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
     barrier.image = image;
-    barrier.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, chain ? chain->count : 1, 0, 1};
+    barrier.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, target->base, chain ? chain->count : 1,
+                                0, 1};
     barrier.srcAccessMask = original.access;
     barrier.dstAccessMask = access;
     barrier.oldLayout = ToLayout(state);
@@ -2221,18 +2319,47 @@ void VulkanDevice::TransferTexture(TextureHandle texture, std::span<std::byte> d
     Check(functions_.EndCommandBuffer(command_buffer), "vkEndCommandBuffer(readback)");
     const VkFenceCreateInfo fence_info{VK_STRUCTURE_TYPE_FENCE_CREATE_INFO, nullptr, 0};
     Check(functions_.CreateFence(device_, &fence_info, nullptr, &fence), "vkCreateFence(readback)");
-    const VkSubmitInfo submit_info{VK_STRUCTURE_TYPE_SUBMIT_INFO,
-                                   nullptr,
-                                   0,
-                                   nullptr,
-                                   nullptr,
-                                   1,
-                                   &command_buffer,
-                                   copy ? 1U : 0U,
-                                   copy ? &handoff : nullptr};
-    Check(functions_.QueueSubmit(copy ? copy_queue_ : graphics_queue_, 1, &submit_info,
-                                 copy ? VK_NULL_HANDLE : fence),
-          "submit texture transfer");
+    VkSubmitInfo submit_info{VK_STRUCTURE_TYPE_SUBMIT_INFO,
+                             nullptr,
+                             0,
+                             nullptr,
+                             nullptr,
+                             1,
+                             &command_buffer,
+                             copy ? 1U : 0U,
+                             copy ? &handoff : nullptr};
+    const VkPipelineStageFlags bindStage = VK_PIPELINE_STAGE_ALL_COMMANDS_BIT;
+    if (target->mapping) {
+      auto &map = *target->mapping;
+      for (auto &b : map.levels)
+        b.memory = target->memory;
+      for (auto &b : map.opaque)
+        b.memory = target->memory;
+      const VkSparseImageMemoryBindInfo tiles{image, static_cast<unsigned>(map.levels.size()),
+                                              map.levels.data()};
+      const VkSparseImageOpaqueMemoryBindInfo tail{image, static_cast<unsigned>(map.opaque.size()),
+                                                   map.opaque.data()};
+      const VkSemaphoreCreateInfo sem{VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO, nullptr, 0};
+      Check(functions_.CreateSemaphore(device_, &sem, nullptr, &bound), "sparse semaphore");
+      VkBindSparseInfo bind{};
+      bind.sType = VK_STRUCTURE_TYPE_BIND_SPARSE_INFO;
+      bind.imageBindCount = map.levels.empty() ? 0 : 1;
+      bind.pImageBinds = &tiles;
+      bind.imageOpaqueBindCount = map.opaque.empty() ? 0 : 1;
+      bind.pImageOpaqueBinds = &tail;
+      bind.signalSemaphoreCount = 1;
+      bind.pSignalSemaphores = &bound;
+      Check(functions_.QueueBindSparse(graphics_queue_, 1, &bind, VK_NULL_HANDLE),
+            "bind sampled mip pages");
+      submit_info.waitSemaphoreCount = 1;
+      submit_info.pWaitSemaphores = &bound;
+      submit_info.pWaitDstStageMask = &bindStage;
+    }
+    auto submitted = functions_.QueueSubmit(copy ? copy_queue_ : graphics_queue_, 1, &submit_info,
+                                            copy ? VK_NULL_HANDLE : fence);
+    if (submitted != VK_SUCCESS && bound)
+      (void)functions_.DeviceWaitIdle(device_);
+    Check(submitted, "submit texture transfer");
     if (copy) {
       const VkPipelineStageFlags stage = VK_PIPELINE_STAGE_ALL_COMMANDS_BIT;
       const VkSubmitInfo acquire{
@@ -2255,10 +2382,17 @@ void VulkanDevice::TransferTexture(TextureHandle texture, std::span<std::byte> d
                                     command_buffer,
                                     fence,
                                     handoff,
+                                    bound,
                                     pool};
         if (copy)
           ++diagnostics_.native_copy_queue_submissions;
         upload_records_[upload_slot_] = target;
+        if (chain && chain->base) {
+          if (target->base)
+            ++diagnostics_.sparse_mip_uploads;
+          else
+            ++diagnostics_.dense_mip_fallbacks;
+        }
         return;
       }
     }

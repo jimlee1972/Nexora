@@ -37,7 +37,8 @@ struct ResidencyPlan {
       if (encoding == TextureEncoding::Raw ||
           (device.SupportsSampled(encoding) &&
            (device.GetBackend() != Backend::Direct3D12 || aligned)))
-        return device.BeginSampledUpload(tail, encoding, spans);
+        return device.BeginSampledUpload(tail, encoding, spans, base, descriptor.width,
+                                         descriptor.height);
       std::vector<std::vector<std::byte>> decoded;
       for (unsigned i = 0; i < checked.count; ++i) {
         auto d = tail;
@@ -46,7 +47,8 @@ struct ResidencyPlan {
         decoded.push_back(detail::ExpandBlocks(d, encoding, spans[i]));
         spans[i] = decoded.back();
       }
-      return device.BeginSampledUpload(tail, TextureEncoding::Raw, spans);
+      return device.BeginSampledUpload(tail, TextureEncoding::Raw, spans, base, descriptor.width,
+                                       descriptor.height);
     }
   };
   struct Asset {

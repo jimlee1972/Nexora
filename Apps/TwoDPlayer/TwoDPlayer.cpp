@@ -830,7 +830,7 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
     const auto cacheLimit = project && project->uploadBytes ? project->cacheBytes : 64ULL << 20;
     std::uint64_t atlasUploadBytes{}, peakAtlasBytes{}, streamFrames{}, atlasEvictions{};
     const auto resetTextures = [&] {
-      streaming = nexora::player::TextureStreaming::ForProject(atlasDirectory);
+      streaming.ResetDevice();
       if (useStream)
         streaming.SetReduced(gpuBudget.Level(), [](const auto &) { return true; });
     };

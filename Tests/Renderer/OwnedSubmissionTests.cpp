@@ -79,7 +79,7 @@ void Recovery(Backend backend, DeviceCreationOptions options) {
       half[i] = std::byte{0x3c};
     stream.assets.push_back({ResourcePlan::Texture{hdr, half, {}}});
     auto sampled = color;
-    sampled.width = sampled.height = 256;
+    sampled.width = sampled.height = 1024;
     for (auto encoding : {TextureEncoding::BC1, TextureEncoding::BC3}) {
       std::vector<Bytes> levels;
       const bool alphaBlock = encoding == TextureEncoding::BC3;
@@ -181,22 +181,42 @@ void Recovery(Backend backend, DeviceCreationOptions options) {
         }
       }
       device.WaitIdle();
-      device.DestroyPipeline(pipeline);
-      device.DestroyTexture(target);
       auto original = cache.Texture(4);
+      const auto beforeTail = device.Diagnostics();
       Require(!cache.Prefetch(4, 2), "replaced a recording generation");
       device.WaitIdle();
       Require(cache.Texture(4) == original && cache.ResidentBase(4) == 0,
               "recording lost its mip chain");
       cache.Seal(0);
       Require(cache.Prefetch(4, 2) && cache.ResidentBase(4) == 2, "tail admission failed");
+      const auto afterTail = device.Diagnostics();
+      if (backend != Backend::Null)
+        Require(afterTail.sparse_mip_uploads + afterTail.dense_mip_fallbacks ==
+                    beforeTail.sparse_mip_uploads + beforeTail.dense_mip_fallbacks + 1,
+                "missing mip backing decision");
       auto smaller = cache.Texture(4);
       Require(smaller != original, "tail reused the old generation");
-      cache.Seal(0);
+      auto draw = device.CreateCommandList(QueueType::Graphics);
+      draw->BeginRendering({target, 16, 16});
+      draw->BindPipeline(pipeline);
+      draw->BindTexture(0, smaller);
+      draw->Draw(3);
+      draw->EndRendering();
+      cache.Seal(device.Submit(*draw));
+      draw.reset();
+      device.WaitIdle();
+      if (backend != Backend::Null) {
+        Bytes pixels(16 * 16 * 4);
+        device.ReadTextureForTesting(target, pixels);
+        Require(pixels[(8 * 16 + 8) * 4 + 1] == std::byte{255},
+                "reduced mip view sampled unmapped pages");
+      }
+      device.DestroyPipeline(pipeline);
+      device.DestroyTexture(target);
       Require(!cache.Prefetch(4, 0), "promotion published before completion");
       device.WaitIdle();
       Require(cache.Prefetch(4, 0) && cache.ResidentBase(4) == 0, "failed to restore full chain");
-      Reject([&] { (void)cache.Prefetch(4, 9); });
+      Reject([&] { (void)cache.Prefetch(4, 11); });
     });
     streaming.Rebuild();
     streaming.Execute([&](Device &device, GpuResidency &cache) {
