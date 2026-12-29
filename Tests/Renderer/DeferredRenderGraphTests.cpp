@@ -100,7 +100,16 @@ public:
       ++heap_roots;
     return CreateTexture(desc);
   }
+  rhi::TextureHandle retired_move{};
+  void RetireTexture(rhi::TextureHandle h) override {
+    if (h == memory.pending_texture) {
+      Require(!retired_move.IsValid(), "duplicate move retirement");
+      retired_move = h;
+    } else
+      DestroyTexture(h);
+  }
   void DestroyTexture(rhi::TextureHandle h) override {
+    Require(h != memory.pending_texture, "destroyed moving image");
     Require(active == 0 && last_use[Key(h)] <= completed,
             "transient released before workers/native consumers finished");
     if (fail_destroy) {
@@ -592,6 +601,23 @@ void PoolModel() {
   using Pool = renderer::RenderGraphTexturePool;
   RenderGraph::ExecutionOptions options;
   options.dependency_completion = RenderGraph::DependencyCompletion::GpuOrdered;
+  {
+    ModelDevice d;
+    {
+      Pool pool{d};
+      options.transient_pool = &pool;
+      RenderGraph g;
+      Fill(g, d, 1);
+      auto pending = g.ExecuteDeferred(d, options);
+      pending.Wait();
+      d.memory.pending_texture = d.last_created;
+      Require(!pool.Trim(), "explicit trim retired moving texture");
+    }
+    Require(d.retired_move == d.last_created && d.retired_move.IsValid() && !d.destroyed && !d.idle,
+            "pool teardown failed to transfer a moving image without waiting");
+    d.memory.pending_texture = {};
+    d.DestroyTexture(d.retired_move);
+  }
   {
     ModelDevice d;
     d.resident_limit = 1;

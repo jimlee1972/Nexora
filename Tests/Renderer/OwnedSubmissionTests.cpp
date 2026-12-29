@@ -145,6 +145,89 @@ static_assert(detail::CompletedPrefix(signals, {4, 2, 3}, 0, 5) == 0);
 static_assert(detail::PrefixWaits(signals, 1, 3) == detail::QueueValues{0, 2, 3});
 static_assert(detail::PrefixWaits(signals, 0, 4) == detail::QueueValues{4, 2, 3});
 
+// Simulate a copy that stays pending until the test releases it. Exercise the
+// production relocation and retirement paths even on machines without a GPU.
+class MoveDevice final : public detail::ManagedDevice {
+  struct Record {
+    detail::GpuPages::Lease slice;
+    std::uint64_t last_use{}, revision{};
+  };
+  std::map<std::uint64_t, Record> buffers, textures;
+  static constexpr std::uint64_t key = (7ULL << 32) | 3;
+  detail::BudgetSample SampleBudget() override { return {}; }
+  GpuMemoryStep Advance(bool wait) override {
+    return Step(
+        buffers, textures, 0, [&](auto *, auto *) { ++starts; },
+        [&](auto *, auto *) { return wait || complete; });
+  }
+  template <class Map, class Handle> void Release(Map &records, Handle h) {
+    if (h.index != 3 || h.generation != 7 || !records.contains(key))
+      throw std::logic_error("invalid resource");
+    CheckAccess(&records.at(key));
+    if (fail_release) {
+      fail_release = false;
+      throw std::runtime_error("release failure");
+    }
+    records.erase(key);
+    ++releases;
+  }
+
+public:
+  unsigned starts{}, releases{};
+  bool complete{}, fail_release{};
+  explicit MoveDevice(bool texture) {
+    DeviceCreationOptions options;
+    options.gpu_memory_budget_bytes = options.gpu_buffer_page_bytes = 65536;
+    options.enable_gpu_memory_reuse = true;
+    ConfigureMemory(options);
+    auto allocate = [&] {
+      return pages_.Allocate(32768, 256, texture ? 2 : 1,
+                             [](auto) { return std::make_shared<int>(0); });
+    };
+    auto hole = allocate();
+    (texture ? textures : buffers)[key].slice = allocate();
+  }
+  Backend GetBackend() const noexcept override { return Backend::Null; }
+  TextureHandle CreateTexture(const TextureDescriptor &) override { return {}; }
+  void DestroyTexture(TextureHandle h) override { Release(textures, h); }
+  void DestroyBuffer(BufferHandle h) override { Release(buffers, h); }
+  PipelineHandle CreatePipeline(const PipelineDescriptor &) override { return {}; }
+  void DestroyPipeline(PipelineHandle) override {}
+  std::unique_ptr<CommandList> CreateCommandList(QueueType) override { return {}; }
+  std::uint64_t Submit(CommandList &) override { return 0; }
+  std::uint64_t CompletedSubmissionValue() const noexcept override { return 0; }
+  void WaitForSubmission(std::uint64_t) override {}
+  void Present(TextureHandle) override {}
+  void WaitIdle() override { DrainMove(); }
+  DeviceDiagnostics Diagnostics() const noexcept override { return {}; }
+};
+void RetirementModel() {
+  MoveDevice images(true);
+  const TextureHandle image{3, 7};
+  Require(images.PumpGpuMemory() == GpuMemoryStep::Pending, "expected delayed texture copy");
+  Reject([&] { images.RetireTexture({3, 6}); });
+  Reject([&] { images.RetireBuffer({3, 7}); });
+  images.RetireTexture(image);
+  Reject([&] { images.RetireTexture(image); });
+  Require(images.PumpGpuMemory() == GpuMemoryStep::Pending && !images.releases &&
+              images.GpuMemoryUsage().allocation_count == 2,
+          "retirement freed an active range");
+  images.complete = true;
+  images.fail_release = true;
+  Reject([&] { (void)images.PumpGpuMemory(); });
+  Reject([&] { images.RetireTexture(image); });
+  Require(images.PumpGpuMemory() == GpuMemoryStep::Retired && images.starts == 1 &&
+              images.releases == 1 && !images.GpuMemoryUsage().reserved_bytes,
+          "retirement retry lost ownership");
+  Require(images.PumpGpuMemory() == GpuMemoryStep::Idle, "unexpected second move");
+  MoveDevice buffers(false);
+  Require(buffers.PumpGpuMemory() == GpuMemoryStep::Pending, "expected delayed buffer copy");
+  buffers.RetireBuffer({3, 7});
+  Reject([&] { buffers.RetireBuffer({3, 7}); });
+  buffers.WaitIdle();
+  Require(buffers.releases == 1 && !buffers.GpuMemoryUsage().reserved_bytes,
+          "idle drain lost retired buffer");
+}
 void MemoryModel() {
   constexpr std::uint64_t page = 65536;
   DeviceCreationOptions o;
@@ -240,6 +323,7 @@ void MemoryModel() {
 }
 void QueueModel() {
   MemoryModel();
+  RetirementModel();
   TimelineModel();
   detail::RetiredResources<unsigned, unsigned> cache;
   DeviceDiagnostics usage;

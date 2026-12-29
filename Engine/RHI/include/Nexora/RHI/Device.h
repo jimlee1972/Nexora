@@ -22,7 +22,7 @@ class D3D12HardwareUnavailableError final : public std::runtime_error {
 public:
   using std::runtime_error::runtime_error;
 };
-enum class GpuMemoryStep { Idle, Busy, Pending, Moved };
+enum class GpuMemoryStep { Idle, Busy, Pending, Moved, Retired };
 enum class GpuBudgetSource { Manual, AdapterCapacity, VulkanBudget, DxgiBudget, MetalWorkingSet };
 struct GpuMemoryStatistics final {
   GpuBudgetSource budget_source{};
@@ -307,7 +307,11 @@ public:
   [[nodiscard]] virtual DeviceDiagnostics Diagnostics() const noexcept = 0;
   [[nodiscard]] virtual GpuMemoryStatistics GpuMemoryUsage() const { return {}; }
   virtual void RefreshGpuMemoryBudget() { throw std::logic_error("automatic budget disabled"); }
-  // Coordinator only. Poll until Moved before reusing the relocating resource.
+  // Coordinator only. Transfer ownership of a completed resource, including one being
+  // relocated. Never use the handle again after a successful handoff.
+  virtual void RetireTexture(TextureHandle texture) { DestroyTexture(texture); }
+  virtual void RetireBuffer(BufferHandle buffer) { DestroyBuffer(buffer); }
+  // Poll until Moved before reusing a retained resource. Retired ends its lifetime.
   virtual GpuMemoryStep PumpGpuMemory() { throw std::logic_error("GPU compaction disabled"); }
   virtual void SetGpuMemoryBudget(std::uint64_t) { throw std::logic_error("GPU budget disabled"); }
   virtual std::uint64_t TrimGpuMemory() { return 0; }

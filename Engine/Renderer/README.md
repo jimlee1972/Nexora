@@ -763,9 +763,9 @@ pooling, full parallel/performance and physical/Metal device acceptance remain o
 on that pool's exact device. The facade and execution completion methods are caller-serialized on
 the pool's construction thread. The healthy device outlives both facade and every pending execution
 lease. The facade is noncopyable/nonmovable; executions retain shared private state, not the facade,
-graph or callbacks. Pool teardown closes acquisition and destroys only idle textures without waiting;
-completed leases returning later are destroyed. Wrong-thread operations refuse before native work;
-violating destructor thread ownership pins native leases rather than draining them off-thread.
+graph or callbacks. Pool teardown closes acquisition and retires idle textures without waiting.
+Completed leases returning later are retired. Wrong-thread operations refuse before native work.
+Violating destructor thread ownership pins native leases until device teardown.
 
 Limits are1..64 textures and1..256MiB logical texel bytes (default64 textures/64MiB). This counts
 width*height*4, excludes native heap alignment/driver storage, and makes no VRAM-budget claim.
@@ -912,7 +912,8 @@ Other allocation failures propagate. A return while over budget destroys the ret
 Leased and quarantined entries remain protected. Budget changes do not call into pools from
 another thread. Use the pool's owner-thread `Trim()` to reclaim idle textures immediately.
 
-
 Pool hits, pressure eviction and explicit trimming skip the texture reported as moving by
-`GpuMemoryUsage()`. Start maintenance between executions after collecting leases.
-Finish pending relocation before closing the pool so its owner can release every idle entry.
+`GpuMemoryUsage()`. Closing the pool transfers any moving idle texture to the device. The
+device also accepts moving transients discarded when an execution returns its leases.
+Continue polling `PumpGpuMemory()` or drain the device at shutdown. Pool accounting ends at
+ownership transfer. The device charges both ranges until the copy finishes.

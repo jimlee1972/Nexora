@@ -1573,12 +1573,28 @@ Native allocation, driver submission and the allocator scan still consume CPU ti
 | `Busy` | Retry after recording or GPU use retires. |
 | `Pending` | Avoid the handle in `pending_texture` or `pending_buffer`. Poll again on a later frame. |
 | `Moved` | Use the same public handle. The old range has been released. |
+| `Retired` | The owner surrendered this resource during relocation. Both ranges are now free. |
 
 Both ranges count toward live bytes during the copy. `pending_move_bytes` identifies the
 temporary duplicate. The destination always fits an existing page. Unrelated resources stay
 usable. Accessing or destroying the moving resource is rejected until completion. `WaitIdle()`
 also finishes a pending move. A failure before submission releases the destination. Uncertain
 completion keeps the source and target pinned for device teardown.
+
+### Releasing resources during a move
+
+Once all ordinary submissions using a resource have completed, its owner may call
+`RetireTexture(handle)` or `RetireBuffer(handle)` on the coordinator. A successful call
+transfers ownership to the device. Discard the handle immediately. For a matching relocation
+the device keeps both ranges until GPU completion. Continue calling `PumpGpuMemory()` or use
+`WaitIdle()` during shutdown. An unrelated resource follows its ordinary destruction path.
+
+The device checks resource type, index and generation. Duplicate retirement requests fail.
+If destruction fails after relocation, the next maintenance call retries release before
+scheduling another copy. Direct `DestroyTexture` and `DestroyBuffer` still reject moving
+resources. These operations require a healthy device and serialized coordinator access.
+
+### Texture placement
 
 Ordinary textures use device-local Vulkan image pages, D3D12 render-target heaps or Metal
 placement heaps. Vulkan restores the image layout after copying and D3D12 restores the resource

@@ -263,6 +263,14 @@ public:
     }
     return nullptr;
   }
+  bool IsPending(TextureHandle handle) const {
+    std::lock_guard lock{mutex_};
+    return handle.IsValid() && stats_.pending_texture == handle;
+  }
+  bool IsPending(BufferHandle handle) const {
+    std::lock_guard lock{mutex_};
+    return handle.IsValid() && stats_.pending_buffer == handle;
+  }
   void Pending(Size bytes, Size key = 0, bool texture = false) {
     std::lock_guard lock{mutex_};
     stats_.pending_move_bytes = bytes;
@@ -324,6 +332,10 @@ protected:
   // Every public access and erase checks the selected node under the device mutex.
   void *moving_{};
   bool moving_texture_{};
+  // Only one relocation is submitted at a time. Keep its generation as well as its
+  // index so a stale or unrelated handle never consumes a pending release.
+  TextureHandle retiring_texture_{};
+  BufferHandle retiring_buffer_{};
   GpuPages::Lease destination_;
   void CheckAccess(const void *record) const {
     if (record == moving_)
@@ -376,21 +388,58 @@ protected:
     return GpuMemoryStep::Moved;
   }
   bool quarantined_{};
+  // Advance holds the backend mutex. Release only after it returns, since destruction
+  // re-enters that mutex and must observe the newly committed native object.
+  GpuMemoryStep Progress(bool wait) {
+    const bool retiring = retiring_texture_.IsValid() || retiring_buffer_.IsValid();
+    if (moving_ || !retiring) {
+      auto result = Advance(wait);
+      if (result != GpuMemoryStep::Moved || !retiring)
+        return result;
+    }
+    if (retiring_texture_.IsValid()) {
+      DestroyTexture(retiring_texture_);
+      retiring_texture_ = {};
+    } else {
+      DestroyBuffer(retiring_buffer_);
+      retiring_buffer_ = {};
+    }
+    pages_.Trim();
+    return GpuMemoryStep::Retired;
+  }
   void DrainMove() {
-    if (moving_ && !quarantined_ && Advance(true) != GpuMemoryStep::Moved)
+    if (!quarantined_ && (moving_ || retiring_texture_.IsValid() || retiring_buffer_.IsValid()) &&
+        Progress(true) == GpuMemoryStep::Pending)
       throw std::runtime_error("GPU relocation drain failed");
   }
 
 public:
+  void RetireTexture(TextureHandle handle) override {
+    if (retiring_texture_.IsValid() && retiring_texture_ == handle)
+      throw std::logic_error("texture already retired");
+    if (moving_ && moving_texture_ && pages_.IsPending(handle))
+      retiring_texture_ = handle;
+    else
+      DestroyTexture(handle);
+  }
+  void RetireBuffer(BufferHandle handle) override {
+    if (retiring_buffer_.IsValid() && retiring_buffer_ == handle)
+      throw std::logic_error("buffer already retired");
+    if (moving_ && !moving_texture_ && pages_.IsPending(handle))
+      retiring_buffer_ = handle;
+    else
+      DestroyBuffer(handle);
+  }
   void RefreshGpuMemoryBudget() override {
     if (!pages_.Automatic())
       throw std::logic_error("automatic budget disabled");
     pages_.Refresh(SampleBudget());
   }
   GpuMemoryStep PumpGpuMemory() override {
-    if (!moving_ && pages_.Automatic())
+    if (!moving_ && !retiring_texture_.IsValid() && !retiring_buffer_.IsValid() &&
+        pages_.Automatic())
       RefreshGpuMemoryBudget();
-    return Advance(false);
+    return Progress(false);
   }
   std::uint64_t DefragmentGpuMemory(std::uint64_t limit) override {
     if (!pages_.Enabled())
@@ -399,7 +448,7 @@ public:
     WaitIdle();
     if (recording_pin_.use_count() != 1)
       throw std::logic_error("release command lists before compaction");
-    while (moved < limit && Advance(true) == GpuMemoryStep::Moved)
+    while (moved < limit && Progress(true) == GpuMemoryStep::Moved)
       ++moved;
     pages_.Trim();
     return (std::min)(moved, limit);

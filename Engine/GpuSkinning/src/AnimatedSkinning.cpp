@@ -91,7 +91,7 @@ struct AnimatedMesh::Implementation final {
       d.CollectCompletedSubmissions();
     for (auto b : buffers)
       if (b.generation)
-        d.DestroyBuffer(b);
+        d.RetireBuffer(b);
   }
 };
 AnimatedSkinningPass::AnimatedSkinningPass(rhi::Device &device) {

@@ -88,7 +88,7 @@ struct SkinnedMesh::Implementation final {
       device.CollectCompletedSubmissions();
     for (auto buffer : buffers)
       if (buffer.generation)
-        device.DestroyBuffer(buffer);
+        device.RetireBuffer(buffer);
   }
 };
 SkinningPass::SkinningPass(rhi::Device &device) {

@@ -305,7 +305,10 @@ same-device consumer fence through RetainUntil. A result never grants gameplay e
 
 The result continues owning input/output/scratch buffers and pipelines after pass teardown. Before
 freeing those assets, destruction waits its latest retained value if needed and collects completed
-RHI commands, so descriptors/recording allocations retire first. Destruction and RHI uploads may
+RHI commands, so descriptors/recording allocations retire first. After these waits, skinning
+and pose sampling transfer buffer ownership through `RetireBuffer`. A managed device keeps
+a moving buffer alive through its copy and releases it on a later memory pump or idle drain.
+Destruction and RHI uploads may
 block. Device, results and all submission/collection/mutation remain caller-serialized and require
 a healthy device. Rejected admission/dispatch attempts still drain before cleanup and propagate the
 RHI error; synchronized player clock publication remains transactional. Capacity64 is a command

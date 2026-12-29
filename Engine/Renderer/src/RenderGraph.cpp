@@ -124,7 +124,7 @@ struct RenderGraphTexturePool::State final {
   }
   void Destroy(std::size_t index) {
     auto &e = entries[index];
-    device.DestroyTexture(e.handle); // Commit accounting only after successful native destruction.
+    device.RetireTexture(e.handle); // Update accounting only after ownership transfers.
     bytes -= e.Bytes();
     e = {};
     ++discarded;
@@ -150,7 +150,8 @@ struct RenderGraphTexturePool::State final {
     std::size_t count{};
     const auto pending = device.GpuMemoryUsage().pending_texture;
     for (std::size_t i = 0; i < entries.size(); ++i)
-      if (entries[i].handle.IsValid() && !entries[i].leased && entries[i].handle != pending) {
+      if (entries[i].handle.IsValid() && !entries[i].leased &&
+          (closed || entries[i].handle != pending)) {
         Destroy(i);
         ++count;
       }
@@ -457,7 +458,7 @@ struct RenderGraphExecution::Implementation final {
         if (pool && pool_slots[i] != RenderGraphTexturePool::State::Capacity)
           pool->Return(pool_slots[i], final_states[i], final_queues[i], reusable);
         else
-          device->DestroyTexture(texture);
+          device->RetireTexture(texture);
         texture = {};
       }
     }
@@ -686,7 +687,7 @@ RenderGraphExecution RenderGraph::ExecuteImpl(rhi::Device &device, const Executi
     }
     for (std::size_t index = 0; index < textures_.size(); ++index) {
       if (textures_[index].transient && handles[index].IsValid())
-        device.DestroyTexture(handles[index]);
+        device.RetireTexture(handles[index]);
     }
   };
   try {

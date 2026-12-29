@@ -88,7 +88,7 @@ struct SampledPose::Implementation final {
       device.CollectCompletedSubmissions();
     for (auto buffer : buffers)
       if (buffer.generation)
-        device.DestroyBuffer(buffer);
+        device.RetireBuffer(buffer);
   }
 };
 PoseSamplingPass::PoseSamplingPass(rhi::Device &device) {
