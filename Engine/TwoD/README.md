@@ -7,8 +7,9 @@ entity-keyed Animator2D state machines and event payloads within 4 MiB.
 Use `RestoreAuthoredPlayback` on a fresh game session after preparing the
 matching scene and animations. Graph fingerprints and entity order must match.
 The Player verifies playback bytes and the extracted frame before accepting
-the candidate. Mutable API borrows, pool edits and Physics2D bodies use the
-[session journal](../../Tools/CLI/README.md#session-journals) path.
+the candidate. Mutable API borrows, pool edits and Physics2D bodies can use
+[main Player checkpoints](#main-player-checkpoints). Eligible sessions can
+fall back to a [journal](../../Tools/CLI/README.md#session-journals).
 
 [Integrated 2D scene services](AdvancedIntegration.md) cover SortingGroup, Sprite Sliced/Tiled
 (including linear filtering), independent alpha masks, animation graphs, main-project Tilemaps
@@ -513,8 +514,14 @@ continues to supply its original RGBA data. See the [Player companion policy](..
 camera, published spatial indices, clip and state machine playback, pending events,
 pool generations and free order, plus optional Physics2D state. The entire block
 is bounded to 4 MiB. Import into a disposable paused Player after restoring
-the corresponding World and scene mappings. Pool capacity must match. The
-replacement can reclaim the saved pool identity even when startup allocated a
-different one. A live unrelated pool or its reload fork blocks that import.
+the corresponding World and scene mappings. The NPS3 payload references that
+World instead of embedding each scene again. Standalone Sprite scene snapshots
+remain self-contained. The reader also accepts NPS2 payloads.
+
+The replacement adopts the saved capacity (1–100,000 slots) even when startup
+allocated a smaller or larger pool. NPS3 reconstructs the never-issued tail of
+the free stack from the capacity and stored slot count. Recycled slots retain
+their generations and exact allocation order. The replacement can reclaim the
+saved pool identity even when startup allocated a different one. A live unrelated pool or its reload fork blocks that import.
 The bridge stays in place so a borrowed gameplay API remains valid.
 Discard the candidate on any failure. Native round-trip acceptance is pending.

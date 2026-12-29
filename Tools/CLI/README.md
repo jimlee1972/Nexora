@@ -469,9 +469,10 @@ or the scene needs Physics2D, direct saves also support runtime Sprite edits,
 Tilemaps, camera, cached queries, pooled instances, clip clocks, animation graphs,
 events and Physics2D bindings. Restore checks extracted geometry before resuming.
 The 4 MiB Sprite block counts toward the World budget. Use the same launch
-configuration and pool capacity. The replacement process restores saved owner
-IDs for pooled instances, bodies and joints even if startup assigned different
-IDs. It rejects conflicts with other live owners. Box2D rebuilds its private
+configuration. New Sprite blocks reuse the session World and omit unused
+pool slots. The replacement process reads older blocks too. It restores the
+saved pool capacity and the owner IDs for instances, bodies and joints even
+when startup assigned different values. It rejects conflicts with other live owners. Box2D rebuilds its private
 solver caches, so subsequent physics steps can diverge.
 
 If a direct capture is unsupported, the same commands can save

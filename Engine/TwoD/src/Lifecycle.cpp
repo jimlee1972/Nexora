@@ -24,7 +24,7 @@ bool InstancePool::RestoreOwner(std::uint64_t id) {
 }
 InstancePool::InstancePool(std::size_t capacity)
     : ownerLease_(Owners().Allocate()), owner_(*ownerLease_) {
-  if (capacity == 0 || capacity > 100000)
+  if (capacity == 0 || capacity > kMaximumCapacity)
     throw std::invalid_argument("2D pool capacity");
   slots_.resize(capacity);
   free_.reserve(capacity);

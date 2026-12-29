@@ -262,6 +262,10 @@ private:
   friend class GameplayGeneration;
   friend class GameSpriteSession;
   friend class PhysicsSession;
+  // Player checkpoints already carry the World in the enclosing session.
+  [[nodiscard]] std::optional<Bytes> EncodeSnapshot(bool includeWorld) const;
+  static std::optional<SpriteScene> LoadSnapshot(runtime::World &, std::span<const std::byte>,
+                                                 std::optional<runtime::Id> existing);
   [[nodiscard]] bool CanRebindForReload(const runtime::World &) const noexcept;
   // Unpublished metadata is bound to the final World object, without inspecting/mutating its
   // current contents. GameSpriteSession validates against a separate read-only candidate view.

@@ -15,6 +15,10 @@
 #include <unordered_set>
 
 namespace nexora::twod {
+namespace {
+constexpr std::uint32_t kFullCheckpoint = 0x3253504e;    // NPS2
+constexpr std::uint32_t kCompactCheckpoint = 0x3353504e; // NPS3
+} // namespace
 struct GameSpriteSession::State final {
   struct Entry final {
     SpriteScene metadata;
@@ -94,11 +98,11 @@ std::optional<Bytes> GameSpriteSession::Checkpoint() const try {
   if (!ValidateBindings())
     return {};
   detail::Writer w;
-  w.U32(0x3253504e);
+  w.U32(kCompactCheckpoint);
   w.U64(state_->primary);
   w.U32(state_->scenes.size());
   for (const auto &[id, entry] : state_->scenes) {
-    auto metadata = entry.metadata.Snapshot();
+    auto metadata = entry.metadata.EncodeSnapshot(false);
     if (!metadata)
       return {};
     w.U64(id);
@@ -138,7 +142,10 @@ bool GameSpriteSession::RestoreCheckpoint(const runtime::GameSceneView &view,
   if (!Available() || !bridge_->CanStage() || &view.world != world_ || bytes.size() > (4u << 20))
     return false;
   detail::Reader r(bytes);
-  if (r.U32() != 0x3253504e || r.U64() != view.primary || r.U32() != view.instances.size())
+  const auto format = r.U32();
+  const bool compact = format == kCompactCheckpoint;
+  if ((!compact && format != kFullCheckpoint) || r.U64() != view.primary ||
+      r.U32() != view.instances.size())
     return false;
   std::map<runtime::Id, State::Entry> scenes;
   for (size_t i = 0; i < view.instances.size(); ++i) {
@@ -146,19 +153,29 @@ bool GameSpriteSession::RestoreCheckpoint(const runtime::GameSceneView &view,
     auto it = std::ranges::find(view.instances, id, &runtime::GameSceneInstance::scene);
     if (it == view.instances.end() || scenes.contains(id))
       return false;
-    runtime::World temporary(runtime::WorldKind::Play);
-    auto metadata = SpriteScene::Load(temporary, r.Data());
+    std::optional<SpriteScene> metadata;
+    if (compact) {
+      metadata = SpriteScene::LoadSnapshot(*world_, r.Data(), id);
+    } else {
+      runtime::World temporary(runtime::WorldKind::Play);
+      metadata = SpriteScene::Load(temporary, r.Data());
+      if (!metadata)
+        return false;
+      metadata->scene_ = id;
+      if (!metadata->RebindForReload(*world_))
+        return false;
+    }
     if (!metadata)
-      return false;
-    metadata->scene_ = id;
-    if (!metadata->RebindForReload(*world_))
       return false;
     auto anchor = r.U64(), revision = r.U64();
     auto data = r.Data();
     std::optional<Tilemap> tiles;
     if (!data.empty()) {
       tiles = Tilemap::Decode(data);
-      if (!tiles || !world_->FindEntity(anchor))
+      const auto *scene = world_->FindScene(id);
+      if (!tiles || !scene || std::ranges::none_of(scene->entities, [&](const auto &entity) {
+            return entity.id == anchor;
+          }))
         return false;
       tiles->revision_ = revision;
     } else if (anchor || revision)
@@ -167,7 +184,7 @@ bool GameSpriteSession::RestoreCheckpoint(const runtime::GameSceneView &view,
                                     std::move(tiles), anchor});
   }
   auto pool = r.Data(), bridge = r.Data(), physics = r.Data();
-  if (!r.Done() || !scenes.contains(view.primary) || !pool_.RestoreCheckpoint(pool))
+  if (!r.Done() || !scenes.contains(view.primary) || !pool_.RestoreCheckpoint(pool, compact))
     return false;
   // Preserve addresses borrowed by the loaded native module.
   state_->scenes.swap(scenes);

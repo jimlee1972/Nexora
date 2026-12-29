@@ -16,6 +16,8 @@
 #include <unordered_set>
 namespace nexora::twod {
 namespace {
+constexpr std::uint32_t kSceneMagic = 0x5332444e;
+constexpr std::uint32_t kMetadataMagic = 0x4d32444e;
 void WriteSprite(detail::Writer &w, const Sprite &s) {
   w.Id(s.atlas);
   w.U32(s.region);
@@ -101,15 +103,18 @@ struct DecodedScene {
   std::map<runtime::Id, physics2d::BodyDef> bodies;
 #endif
 };
-std::optional<DecodedScene> DecodeScene(std::span<const std::byte> data) {
+std::optional<DecodedScene> DecodeScene(std::span<const std::byte> data,
+                                        const runtime::World *restored = nullptr,
+                                        runtime::Id sceneId = 0) {
   detail::Reader r(data);
-  if (r.U32() != 0x5332444e)
+  if (r.U32() != (restored ? kMetadataMagic : kSceneMagic))
     return std::nullopt;
   const auto version = r.U32();
   if (version != 2 && version != 3 && version != 4 && version != 5 && version != 6 && version != 7)
     return std::nullopt;
   DecodedScene scene;
-  scene.world = r.Text(16 * 1024 * 1024);
+  if (!restored)
+    scene.world = r.Text(16 * 1024 * 1024);
   const auto count = r.U32();
   if (!r.Valid() || count > 100000)
     return std::nullopt;
@@ -196,11 +201,19 @@ std::optional<DecodedScene> DecodeScene(std::span<const std::byte> data) {
   }
   if (!r.Done())
     return std::nullopt;
-  runtime::World staging;
-  const auto id = staging.LoadSceneSnapshot(scene.world);
-  if (!id)
-    return std::nullopt;
-  const auto *loaded = staging.FindScene(*id);
+  std::optional<runtime::World> staging;
+  if (!restored) {
+    staging.emplace();
+    const auto id = staging->LoadSceneSnapshot(scene.world);
+    if (!id)
+      return {};
+    restored = &*staging;
+    sceneId = *id;
+  }
+  const auto *loaded = restored->FindScene(sceneId);
+  if (!loaded || loaded->state == runtime::SceneState::Unloading ||
+      loaded->state == runtime::SceneState::Unloaded)
+    return {};
   std::set<runtime::Id> members;
   for (const auto &e : loaded->entities)
     members.insert(e.id);
@@ -221,9 +234,9 @@ std::optional<DecodedScene> DecodeScene(std::span<const std::byte> data) {
       return {};
   }
 #endif
-  if (!detail::CollectSceneMasks(staging, *id, scene.sprites, scene.masks))
+  if (!detail::CollectSceneMasks(*restored, sceneId, scene.sprites, scene.masks))
     return {};
-  if (!detail::CollectSceneSorting(staging, *id, scene.sprites, scene.groups))
+  if (!detail::CollectSceneSorting(*restored, sceneId, scene.sprites, scene.groups))
     return {};
   return scene;
 }
@@ -1052,7 +1065,18 @@ std::optional<Bytes> InstancePool::Checkpoint() const {
   detail::Writer w;
   w.U64(owner_);
   w.U32(static_cast<std::uint32_t>(slots_.size()));
-  for (const auto &slot : slots_) {
+  // Never-issued slots form the descending prefix of the free stack. Keep
+  // recycled slots explicit, including their generation and exact stack order.
+  std::size_t omitted{};
+  while (omitted < free_.size()) {
+    const auto index = slots_.size() - 1 - omitted;
+    if (free_[omitted] != index || slots_[index].generation != 1 || slots_[index].live)
+      break;
+    ++omitted;
+  }
+  const auto stored = slots_.size() - omitted;
+  w.U32(static_cast<std::uint32_t>(stored));
+  for (const auto &slot : std::span(slots_).first(stored)) {
     w.U32(slot.generation);
     w.U32(slot.live);
     if (!slot.live)
@@ -1076,19 +1100,22 @@ std::optional<Bytes> InstancePool::Checkpoint() const {
     if (w.bytes.size() > (4u << 20))
       return {};
   }
-  w.U32(static_cast<std::uint32_t>(free_.size()));
-  for (auto index : free_)
+  w.U32(static_cast<std::uint32_t>(free_.size() - omitted));
+  for (auto index : std::span(free_).subspan(omitted))
     w.U32(index);
   return std::move(w.bytes);
 }
-bool InstancePool::RestoreCheckpoint(std::span<const std::byte> bytes) {
+bool InstancePool::RestoreCheckpoint(std::span<const std::byte> bytes, bool compact) {
   detail::Reader r(bytes);
   const auto owner = r.U64();
-  if (updating_ || !owner || r.U32() != slots_.size())
+  const auto capacity = r.U32();
+  const auto stored = compact ? r.U32() : capacity;
+  if (updating_ || !r.Valid() || !owner || !capacity || capacity > kMaximumCapacity ||
+      stored > capacity || stored > bytes.size() / 8)
     return false;
-  std::vector<Slot> slots(slots_.size());
+  std::vector<Slot> slots(capacity);
   std::size_t live{};
-  for (auto &slot : slots) {
+  for (auto &slot : std::span(slots).first(stored)) {
     slot.generation = r.U32();
     const auto active = r.U32();
     if (!slot.generation || active > 1)
@@ -1106,19 +1133,21 @@ bool InstancePool::RestoreCheckpoint(std::span<const std::byte> bytes) {
     slot.value.sprite = *sprite;
   }
   const auto count = r.U32();
-  if (count > slots.size() - live)
+  if (count > stored - live)
     return false;
-  std::vector<bool> marked(slots.size());
+  std::vector<bool> marked(stored);
   std::vector<std::uint32_t> free;
-  free.reserve(slots.size());
+  free.reserve(capacity);
+  for (auto end = capacity; end > stored; --end)
+    free.push_back(end - 1);
   for (unsigned i = 0; i < count; ++i) {
     const auto index = r.U32();
-    if (index >= slots.size() || slots[index].live || marked[index])
+    if (index >= stored || slots[index].live || marked[index])
       return false;
     marked[index] = true;
     free.push_back(index);
   }
-  for (std::size_t i = 0; i < slots.size(); ++i)
+  for (std::size_t i = 0; i < stored; ++i)
     if (!slots[i].live && !marked[i] && slots[i].generation != UINT32_MAX)
       return false;
   if (!r.Done() || !RestoreOwner(owner))
@@ -1129,16 +1158,17 @@ bool InstancePool::RestoreCheckpoint(std::span<const std::byte> bytes) {
   return true;
 }
 
-std::optional<Bytes> SpriteScene::Snapshot() const {
-  auto world = world_->SaveScene(scene_, 16 * 1024 * 1024);
-  if (!world)
-    return std::nullopt;
+std::optional<Bytes> SpriteScene::Snapshot() const { return EncodeSnapshot(true); }
+std::optional<Bytes> SpriteScene::EncodeSnapshot(bool includeWorld) const {
   const auto *scene = world_->FindScene(scene_);
+  if (!scene || scene->state == runtime::SceneState::Unloading ||
+      scene->state == runtime::SceneState::Unloaded)
+    return {};
   std::set<runtime::Id> members;
   for (const auto &e : scene->entities)
     members.insert(e.id);
   detail::Writer w;
-  w.U32(0x5332444e);
+  w.U32(includeWorld ? kSceneMagic : kMetadataMagic);
   const bool sources = std::any_of(sprites_.begin(), sprites_.end(), [](const auto &entry) {
     return entry.second.source.has_value();
   });
@@ -1156,7 +1186,12 @@ std::optional<Bytes> SpriteScene::Snapshot() const {
   if (!CollectSorting(*world_))
     return {};
   w.U32(masked ? 7 : !animators_.empty() ? 6 : physical ? 5 : advanced ? 4 : sources ? 3 : 2);
-  w.Text(*world);
+  if (includeWorld) {
+    const auto world = world_->SaveScene(scene_, 16 * 1024 * 1024);
+    if (!world)
+      return {};
+    w.Text(*world);
+  }
   w.U32(static_cast<std::uint32_t>(sprites_.size()));
   for (const auto &[id, sprite] : sprites_) {
     if (!members.contains(id) || !ValidateSprite(sprite))
@@ -1256,10 +1291,15 @@ bool SpriteScene::Restore(std::span<const std::byte> bytes) {
 }
 std::optional<SpriteScene> SpriteScene::Load(runtime::World &world,
                                              std::span<const std::byte> bytes) {
-  auto candidate = DecodeScene(bytes);
+  return LoadSnapshot(world, bytes, std::nullopt);
+}
+std::optional<SpriteScene> SpriteScene::LoadSnapshot(runtime::World &world,
+                                                     std::span<const std::byte> bytes,
+                                                     std::optional<runtime::Id> existing) {
+  auto candidate = DecodeScene(bytes, existing ? &world : nullptr, existing.value_or(0));
   if (!candidate)
     return std::nullopt;
-  auto id = world.LoadSceneSnapshot(candidate->world);
+  auto id = existing ? existing : world.LoadSceneSnapshot(candidate->world);
   if (!id)
     return std::nullopt;
   SpriteScene result(world, *id);

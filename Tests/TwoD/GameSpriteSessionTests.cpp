@@ -1,4 +1,5 @@
 #include "../../Apps/ProjectPlayer/GameplayPlayer.h"
+#include "../../Engine/TwoD/src/Wire.h"
 #include "../Runtime/GameSceneFixture.h"
 #include "Nexora/Runtime/GameAnimatorComponent.h"
 #include "Nexora/Runtime/GameMaskComponents.h"
@@ -598,9 +599,9 @@ void ReplacementCheckpoint() {
   const auto project = Project();
   game::GameWorld game{runtime::WorldKind::Play};
   runtime::GameSceneSession scenes(game, project);
-  auto create = [&] {
+  auto create = [&](std::size_t capacity = 4) {
     return std::make_unique<twod::GameSpriteSession>(
-        game.InternalWorld(), *twod::GameSpriteAssets::Load(project->SpriteAssets()), 4);
+        game.InternalWorld(), *twod::GameSpriteAssets::Load(project->SpriteAssets()), capacity);
   };
   auto source = create();
   std::uint64_t request{};
@@ -613,9 +614,52 @@ void ReplacementCheckpoint() {
   const auto entity = SpriteEntity(scenes.View().instances.front());
   twod::Instance instance;
   instance.sprite = *source->FindEntity(entity)->Find(entity);
-  const auto handles = source->Pool().Create(std::span(&instance, 1));
-  Check(bool(handles), "replacement instance");
-  const auto h = handles->front();
+  const auto empty = source->Checkpoint();
+  const auto standalone = source->FindEntity(entity)->Snapshot();
+  Check(empty && standalone, "checkpoint fixture");
+  // Make an NPS2 fixture with the standalone scene and the original explicit free stack.
+  twod::detail::Reader reader(*empty);
+  Check(reader.U32() == 0x3353504e && reader.U64() == scenes.View().primary && reader.U32() == 1 &&
+            reader.U64() == scenes.View().primary,
+        "compact scene header");
+  const auto metadata = reader.Data();
+  Check(metadata.size() < standalone->size() && !reader.U64() && !reader.U64() &&
+            reader.Data().empty(),
+        "duplicated World in Sprite checkpoint");
+  auto pool = reader.Data();
+  auto playback = reader.Data();
+  auto physics = reader.Data();
+  Check(reader.Done() && pool.size() == 20, "empty pool wrote unused slots");
+  twod::detail::Reader header(pool);
+  const auto owner = header.U64();
+  auto checkpoint = [&](unsigned format, const twod::Bytes &slots) {
+    twod::detail::Writer writer;
+    writer.U32(format);
+    writer.U64(scenes.View().primary);
+    writer.U32(1);
+    writer.U64(scenes.View().primary);
+    writer.Data(format == 0x3253504e ? std::span<const std::byte>(*standalone) : metadata);
+    writer.U64(0);
+    writer.U64(0);
+    writer.Data({});
+    writer.Data(slots);
+    writer.Data(playback);
+    writer.Data(physics);
+    return std::move(writer.bytes);
+  };
+  twod::detail::Writer legacy;
+  legacy.U64(owner);
+  legacy.U32(4);
+  for (unsigned i = 0; i < 4; ++i) {
+    legacy.U32(1);
+    legacy.U32(0);
+  }
+  legacy.U32(4);
+  for (unsigned i = 4; i > 0; --i)
+    legacy.U32(i - 1);
+  const auto handles = source->Pool().Create(std::array{instance, instance, instance});
+  Check(handles && source->Pool().Destroy(std::span(*handles).first(2)), "replacement free slots");
+  const auto h = handles->back();
 #if defined(NEXORA_HAS_PHYSICS_2D)
   Check(source->Physics()->SetInstanceBody(h, physics2d::BodyDef{}), "bind replacement body");
   auto body = source->Physics()->InstanceBody(h);
@@ -627,12 +671,42 @@ void ReplacementCheckpoint() {
   Check(saved && branch && !create()->RestoreCheckpoint(scenes.View(), *saved),
         "accepted duplicate pool identity");
   branch.reset();
-  auto replacement = create();
+  {
+    auto restored = create(8);
+    Check(restored->RestoreCheckpoint(scenes.View(), checkpoint(0x3253504e, legacy.bytes)) &&
+              restored->Pool().Capacity() == 4 && !restored->Pool().Size(),
+          "legacy capacity restore");
+  }
+  twod::detail::Writer invalid;
+  invalid.U64(owner);
+  invalid.U32(twod::InstancePool::kMaximumCapacity + 1);
+  invalid.U32(0);
+  invalid.U32(0);
+  Check(!create()->RestoreCheckpoint(scenes.View(), checkpoint(0x3353504e, invalid.bytes)),
+        "invalid pool capacity accepted");
+  twod::detail::Writer forged;
+  forged.U64(owner);
+  forged.U32(4);
+  forged.U32(1);
+  forged.U32(2);
+  forged.U32(0);
+  forged.U32(1);
+  forged.U32(3);
+  Check(!create()->RestoreCheckpoint(scenes.View(), checkpoint(0x3353504e, forged.bytes)),
+        "explicit free list referenced an implicit slot");
+  auto replacement = create(1);
   auto previous = replacement->Pool().Create(std::span(&instance, 1));
   Check(previous && previous->front().owner != h.owner &&
             replacement->RestoreCheckpoint(scenes.View(), *saved) && replacement->Pool().Find(h) &&
-            !replacement->Pool().Find(previous->front()),
+            !replacement->Pool().Find(previous->front()) && replacement->Pool().Capacity() == 4,
         "pool restore depended on allocation order");
+  const auto allocated = replacement->Pool().Create(std::array{instance, instance, instance});
+  Check(allocated && (*allocated)[0] == twod::InstanceHandle{owner, 1, 2} &&
+            (*allocated)[1] == twod::InstanceHandle{owner, 0, 2} &&
+            (*allocated)[2] == twod::InstanceHandle{owner, 3, 1} &&
+            !replacement->Pool().Find(handles->front()) &&
+            !replacement->Pool().Create(std::span(&instance, 1)),
+        "lost free order, generation or capacity");
 #if defined(NEXORA_HAS_PHYSICS_2D)
   Check(replacement->Physics()->InstanceBody(h) == body &&
             replacement->Physics()->Solver()->ReadBody(*body),

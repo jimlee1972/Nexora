@@ -15,7 +15,9 @@ struct Instance final {
 };
 class NEXORA_2D_API InstancePool final {
 public:
+  static constexpr std::size_t kMaximumCapacity = 100000;
   explicit InstancePool(std::size_t capacity);
+  [[nodiscard]] std::size_t Capacity() const noexcept { return slots_.size(); }
   InstancePool(const InstancePool &) = delete;
   InstancePool &operator=(const InstancePool &) = delete;
   InstancePool(InstancePool &&) = delete;
@@ -40,7 +42,7 @@ private:
   friend class GameSpriteSession;
   friend class PhysicsSession;
   [[nodiscard]] std::optional<Bytes> Checkpoint() const;
-  bool RestoreCheckpoint(std::span<const std::byte>);
+  bool RestoreCheckpoint(std::span<const std::byte>, bool compact);
   struct ReloadCopy final {};
   InstancePool(const InstancePool &source, ReloadCopy);
   struct Slot {

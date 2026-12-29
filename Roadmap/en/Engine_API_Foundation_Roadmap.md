@@ -64,6 +64,8 @@ authored and runtime animation, Sprite pools, camera, Tilemaps, query indices,
 Physics2D bindings and logical solver state, GameWorld audio, query bodies
 and character motors. A replacement Player can reclaim saved pool, body and
 joint IDs across allocation orders. Live owner conflicts reject the import.
+Direct saves reuse the session World and restore the saved Sprite pool
+capacity and allocation order, including from older NPS2 blocks.
 Box2D rebuilds its private caches.
 Native acceptance is pending.
 [Fixed-step replay](../../Tools/CLI/README.md#replaying-fixed-steps) supports
