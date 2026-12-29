@@ -3101,7 +3101,6 @@ void D3D12Device::TransferTexture(TextureHandle texture, std::span<std::byte> da
       height = record.descriptor.height;
       if (upload) {
         Require(!record.heap && !record.last_use &&
-                    record.descriptor.format == TextureFormat::Rgba8Unorm &&
                     record.logical_state == ResourceState::ShaderRead && pitch == row_bytes &&
                     pixels.size() == row_bytes * height,
                 "expected tightly packed RGBA8 for a fresh shader-read texture");
@@ -3131,10 +3130,8 @@ void D3D12Device::TransferTexture(TextureHandle texture, std::span<std::byte> da
         void *mapped{};
         const D3D12_RANGE empty{};
         Check(readback->Map(0, &empty, &mapped), "Map(texture upload)");
-        for (std::uint32_t y = 0; y < height; ++y)
-          std::memcpy(static_cast<std::byte *>(mapped) + footprint.Offset +
-                          std::size_t(y) * footprint.Footprint.RowPitch,
-                      pixels.data() + std::size_t(y) * pitch, pitch);
+        detail::StageColor8(static_cast<std::byte *>(mapped) + footprint.Offset,
+                            footprint.Footprint.RowPitch, pixels, pitch, record.descriptor.format);
         readback->Unmap(0, nullptr);
       }
       Check(

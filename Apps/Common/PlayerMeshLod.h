@@ -15,7 +15,9 @@ class PlayerMeshLod final {
   std::vector<Batch> batches_;
   std::map<std::pair<unsigned, unsigned>, std::pair<unsigned, unsigned>> ranges_;
 
-  bool Build(const Draw &draw) {
+  unsigned level_{};
+  bool Build(const Draw &draw, unsigned level) {
+    const unsigned cellsPerAxis = level == 2 ? 12 : 24;
     vertices_.clear();
     indices_.clear();
     ranges_.clear();
@@ -50,8 +52,10 @@ class PlayerMeshLod final {
           for (int axis = 0; axis < 3; ++axis) {
             const double span = double(upper[axis]) - lower[axis];
             const auto grid =
-                span ? unsigned(23 * (double(v.position[axis]) - lower[axis]) / span) : 0U;
-            cell = cell * 24 + grid;
+                span
+                    ? unsigned((cellsPerAxis - 1) * (double(v.position[axis]) - lower[axis]) / span)
+                    : 0U;
+            cell = cell * cellsPerAxis + grid;
           }
           auto [entry, added] = cells.try_emplace(cell, vertices_.size());
           const auto compatible = [&] {
@@ -94,14 +98,14 @@ class PlayerMeshLod final {
   }
 
 public:
-  Draw Select(const Draw &draw, bool reduced) {
-    if (!reduced || draw.batches.empty() || draw.vertices.size() > 65535 ||
+  Draw Select(const Draw &draw, unsigned level) {
+    if (!level || draw.batches.empty() || draw.vertices.size() > 65535 ||
         draw.indices.size() > 1048576 ||
         !Nexora::Presentation::ValidateSceneMeshBatches(draw.batches, draw.indices.size(),
                                                         draw.instances.size()))
       return draw;
     const bool same =
-        source_.size() == draw.vertices.size() && !source_.empty() &&
+        level_ == level && source_.size() == draw.vertices.size() && !source_.empty() &&
         std::memcmp(source_.data(), draw.vertices.data(), draw.vertices.size_bytes()) == 0 &&
         std::ranges::equal(original_, draw.indices) &&
         std::ranges::all_of(draw.batches, [&](const Batch &batch) {
@@ -109,8 +113,9 @@ public:
         });
     if (!same) {
       source_.clear();
-      if (!Build(draw))
+      if (!Build(draw, level))
         return draw;
+      level_ = level;
       original_.assign(draw.indices.begin(), draw.indices.end());
       source_.assign(draw.vertices.begin(), draw.vertices.end());
     }

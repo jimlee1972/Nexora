@@ -320,6 +320,7 @@ public:
           for (auto &slot : twoDLinearFrames_)
             DestroyTwoDLinearFrame(slot);
           for (auto &slot : frames_) {
+            DestroyFrameRetirements(slot);
             DestroyUpload(slot);
             DestroySceneFrame(slot);
           }
@@ -1352,6 +1353,7 @@ public:
       frame.submittedAt = std::chrono::steady_clock::now();
     if (vkQueueSubmit(queue_, 1, &submit, frame.fence) != VK_SUCCESS)
       return SurfaceStatus::DeviceLost;
+    lastSubmittedSlot_ = frame_;
     frame.timingSequence =
         !gpuTimingEnabled_ || timingSequence_ == UINT64_MAX ? 0 : ++timingSequence_;
     diagnostics_.lastSubmission = gpuTimingEnabled_ ? timingSequence_ : 0;
@@ -1387,61 +1389,83 @@ public:
     return result;
   }
   SurfaceStatus ReleaseSceneTextures(std::span<const std::uint64_t> ids) override {
-    if (!OnThread())
-      return SurfaceStatus::WrongThread;
-    if (destroyed_)
-      return SurfaceStatus::SurfaceLost;
-    if (acquired_)
-      return SurfaceStatus::InvalidDescriptor;
-    if (ids.size() > 64)
-      return SurfaceStatus::InvalidDescriptor;
-    for (const auto id : ids)
-      if (!id || id >= UINT64_MAX - 1)
-        return SurfaceStatus::InvalidDescriptor;
-    if (ids.empty())
-      return SurfaceStatus::Ready;
-    if (vkDeviceWaitIdle(device_) != VK_SUCCESS)
-      return SurfaceStatus::DeviceLost;
-    for (const auto id : ids)
-      for (auto *textures : {&sceneTextures_, &linearSceneTextures_}) {
-        const auto found = textures->find(id);
-        if (found == textures->end())
-          continue;
-        auto &texture = found->second;
-        vkFreeDescriptorSets(device_, uiDescriptorPool_, 1, &texture.descriptor);
-        if (texture.srgbView)
-          vkDestroyImageView(device_, texture.srgbView, nullptr);
-        vkDestroyImageView(device_, texture.view, nullptr);
-        vkDestroyImage(device_, texture.image, nullptr);
-        FreeMemory(device_, texture.memory, nullptr);
-        textures->erase(found);
-      }
-    return SurfaceStatus::Ready;
+    return RemoveTextures(ids, false, true);
+  }
+  SurfaceStatus RetireSceneTextures(std::span<const std::uint64_t> ids) override {
+    return RemoveTextures(ids, true, true);
   }
   SurfaceStatus ReleaseSpriteTextures(std::span<const std::uint64_t> ids) override {
+    return RemoveTextures(ids, false, false);
+  }
+  SurfaceStatus RetireSpriteTextures(std::span<const std::uint64_t> ids) override {
+    return RemoveTextures(ids, true, false);
+  }
+  SurfaceStatus RemoveTextures(std::span<const std::uint64_t> ids, bool defer, bool scene) {
     if (!OnThread())
       return SurfaceStatus::WrongThread;
     if (destroyed_)
       return SurfaceStatus::SurfaceLost;
     if (acquired_)
       return SurfaceStatus::InvalidDescriptor;
-    for (auto id : ids) {
-      const auto it = uiTextures_.find(id);
-      if (!id || (it != uiTextures_.end() && !it->second.immutable))
+    if (ids.empty())
+      return SurfaceStatus::Ready;
+    if (scene) {
+      if (ids.size() > 64)
         return SurfaceStatus::InvalidDescriptor;
-    }
-    if (vkDeviceWaitIdle(device_) != VK_SUCCESS)
+      for (auto id : ids)
+        if (!id || id >= UINT64_MAX - 1)
+          return SurfaceStatus::InvalidDescriptor;
+    } else
+      for (auto id : ids) {
+        const auto it = uiTextures_.find(id);
+        if (!id || (it != uiTextures_.end() && !it->second.immutable))
+          return SurfaceStatus::InvalidDescriptor;
+      }
+    Frame *pending = nullptr;
+    if (defer && lastSubmittedSlot_ < frames_.size()) {
+      auto &slot = frames_[lastSubmittedSlot_];
+      const auto status = vkGetFenceStatus(device_, slot.fence);
+      if (status == VK_NOT_READY) {
+        slot.retiredImageViews.reserve(slot.retiredImageViews.size() +
+                                       (scene ? 4 : 1) * ids.size());
+        slot.retiredImages.reserve(slot.retiredImages.size() + (scene ? 4 : 1) * ids.size());
+        slot.retiredImageMemory.reserve(slot.retiredImageMemory.size() +
+                                        (scene ? 4 : 1) * ids.size());
+        slot.retiredDescriptors.reserve(slot.retiredDescriptors.size() +
+                                        (scene ? 4 : 1) * ids.size());
+        pending = &slot;
+      } else if (status != VK_SUCCESS)
+        return SurfaceStatus::DeviceLost;
+    } else if (!defer && vkDeviceWaitIdle(device_) != VK_SUCCESS)
       return SurfaceStatus::DeviceLost;
-    for (auto id : ids) {
-      const auto it = uiTextures_.find(id);
-      if (it == uiTextures_.end())
-        continue;
+    const auto retire = [&](auto &textures, auto id) {
+      const auto it = textures.find(id);
+      if (it == textures.end())
+        return;
       auto &t = it->second;
-      vkFreeDescriptorSets(device_, uiDescriptorPool_, 1, &t.descriptor);
-      vkDestroyImageView(device_, t.view, nullptr);
-      vkDestroyImage(device_, t.image, nullptr);
-      FreeMemory(device_, t.memory, nullptr);
-      uiTextures_.erase(it);
+      if (pending) {
+        pending->retiredImageViews.push_back(t.view);
+        if (t.srgbView)
+          pending->retiredImageViews.push_back(t.srgbView);
+        pending->retiredImages.push_back(t.image);
+        pending->retiredImageMemory.push_back(t.memory);
+        pending->retiredDescriptors.push_back(t.descriptor);
+      } else {
+        vkFreeDescriptorSets(device_, uiDescriptorPool_, 1, &t.descriptor);
+        if (t.srgbView)
+          vkDestroyImageView(device_, t.srgbView, nullptr);
+        vkDestroyImageView(device_, t.view, nullptr);
+        vkDestroyImage(device_, t.image, nullptr);
+        FreeMemory(device_, t.memory, nullptr);
+      }
+      textures.erase(it);
+    };
+    for (auto id : ids) {
+      if (scene) {
+        retire(sceneTextures_, id);
+        retire(linearSceneTextures_, id);
+      } else
+        retire(uiTextures_, id);
     }
     return SurfaceStatus::Ready;
   }
@@ -2980,6 +3004,7 @@ private:
         vkDestroySemaphore(device_, frame.available, nullptr);
     }
     frames_.clear();
+    lastSubmittedSlot_ = UINT32_MAX;
     if (imageReady_)
       vkDestroyFence(device_, imageReady_, nullptr);
     imageReady_ = VK_NULL_HANDLE;
@@ -3199,6 +3224,7 @@ private:
     return true;
   }
   std::thread::id thread_;
+  std::uint32_t lastSubmittedSlot_{UINT32_MAX};
   std::uint32_t width_{}, height_{}, queueFamily_{}, imageIndex_{}, frame_{};
   ColorSpace requestedColorSpace_{};
   PresentMode requestedPresentMode_{};

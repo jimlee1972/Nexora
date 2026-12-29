@@ -682,7 +682,6 @@ void MetalDevice::TransferTexture(TextureHandle texture, std::span<std::byte> da
       height = record.descriptor.height;
       if (upload) {
         Require(!record.heap && !record.last_use &&
-                    record.descriptor.format == TextureFormat::Rgba8Unorm &&
                     record.logical_state == ResourceState::ShaderRead && pitch == row_bytes &&
                     pixels.size() == row_bytes * height,
                 "expected tightly packed RGBA8 for a fresh shader-read texture");
@@ -699,9 +698,8 @@ void MetalDevice::TransferTexture(TextureHandle texture, std::span<std::byte> da
       if (!blit)
         throw std::runtime_error("Metal texture readback encoder creation failed");
       if (upload) {
-        for (std::uint32_t y = 0; y < height; ++y)
-          std::memcpy(static_cast<std::byte *>(staging.contents) + y * row_pitch,
-                      pixels.data() + y * row_bytes, row_bytes);
+        detail::StageColor8(static_cast<std::byte *>(staging.contents), row_pitch, pixels, pitch,
+                            record.descriptor.format);
         [blit copyFromBuffer:staging
                    sourceOffset:0
               sourceBytesPerRow:row_pitch

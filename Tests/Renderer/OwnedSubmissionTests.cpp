@@ -2,6 +2,7 @@
 #include "Nexora/RHI/Device.h"
 #include "Nexora/RHI/DeviceSession.h"
 #include "Nexora/RHI/GpuMemoryHistory.h"
+#include "Nexora/RHI/GpuResidency.h"
 #include "OwnedCommandQueue.h"
 #include <map>
 
@@ -56,6 +57,56 @@ void Recovery(Backend backend, DeviceCreationOptions options) {
   if (backend != Backend::Null) {
     options.gpu_memory_budget_bytes = 32ULL << 20;
     options.gpu_buffer_page_bytes = 256 * 1024;
+  }
+  {
+    ResidencyPlan assets;
+    assets.assets.push_back({plan.buffers.front(), 20});
+    assets.assets.push_back({plan.textures.front(), 1});
+    assets.assets.push_back({plan.buffers.front(), 0, true});
+    auto bgra = plan.textures.front();
+    bgra.descriptor.format = TextureFormat::Bgra8Unorm;
+    assets.assets.push_back({std::move(bgra), 10});
+    DeviceSession<GpuResidency> live(backend, options, GpuResidency::Builder(std::move(assets)));
+    live.Execute([&](Device &device, GpuResidency &cache) {
+      const auto buffer = cache.Buffer(0);
+      const auto texture = cache.Texture(1);
+      (void)cache.Buffer(2);
+      Require(!cache.EvictOne(), "evicted a recording");
+      cache.Seal(0);
+      Require(cache.EvictOne() && !cache.Resident(1) && cache.Resident(0), "residency priority");
+      const auto restored = cache.Texture(1);
+      Require(restored != texture, "stale texture generation");
+      if (backend != Backend::Null) {
+        std::vector<std::byte> check(pixels.size());
+        device.ReadTextureForTesting(restored, check);
+        Require(check == pixels, "residency texture reload");
+      }
+      Require(cache.EvictOne() && !cache.Resident(0) && !cache.EvictOne(), "ignored pins");
+      auto reloaded = cache.Buffer(0);
+      std::array<std::byte, 16> check{};
+      device.ReadBufferForTesting(reloaded, 0, check);
+      Require(buffer != reloaded && check.front() == std::byte{42} && cache.Reloads() == 2,
+              "buffer not restored");
+      cache.Prioritize(2, 0, false);
+      Require(cache.EvictOne() && cache.Evictions() == 3, "unpin failed");
+      cache.Seal(0);
+      Reject([&] { (void)cache.Texture(0); });
+      const auto blue = cache.Texture(3);
+      if (backend != Backend::Null) {
+        std::vector<std::byte> raw(pixels.size());
+        device.ReadTextureForTesting(blue, raw);
+        auto expected = pixels;
+        for (std::size_t i = 0; i < expected.size(); i += 4)
+          std::swap(expected[i], expected[i + 2]);
+        Require(raw == expected, "BGRA upload changed row layout or channel order");
+      }
+      cache.Seal(0);
+    });
+    live.Rebuild();
+    live.Execute([](Device &, GpuResidency &cache) {
+      Require(!cache.Resident(1) && cache.Texture(1).IsValid(), "lazy recovery failed");
+      cache.Seal(0);
+    });
   }
   DeviceSession<> session(backend, options, [plan](Device &device) {
     if (!device.Capabilities().texture_heap_aliasing)
@@ -120,6 +171,27 @@ void Recovery(Backend backend, DeviceCreationOptions options) {
 }
 void Model() {
   Recovery(Backend::Null, {});
+  {
+    unsigned attempts{};
+    ResidencyPlan plan;
+    plan.assets.push_back({ResourcePlan::Buffer{{4, "cold"}, std::vector<std::byte>(4)}, 0});
+    plan.assets.push_back({ResidencyPlan::Reload{[&](Device &device) {
+                             if (++attempts == 1)
+                               throw GpuBudgetExceeded{};
+                             return device.CreateTexture({2, 2, TextureFormat::Rgba8Unorm,
+                                                          ResourceState::Undefined, "regenerate"});
+                           }},
+                           1});
+    DeviceSession<GpuResidency> live(Backend::Null, {}, GpuResidency::Builder(std::move(plan)));
+    live.Execute([&](Device &, GpuResidency &cache) {
+      (void)cache.Buffer(0);
+      cache.Seal(0);
+      Require(cache.Texture(1).IsValid() && attempts == 2 && !cache.Resident(0),
+              "failed admission retry");
+      cache.Seal(1);
+      Require(!cache.EvictOne(), "evicted before completion");
+    });
+  }
   Trace trace;
   detail::OwnedCommandQueue queue;
   Reject([&] { (void)queue.Reserve({}); });
@@ -357,6 +429,14 @@ void ResidencyPolicy() {
     lower = domain.Refresh(10000, 0);
   Require(!lower.feedback && lower.limit == 8000, "stale feedback");
 
+  GpuBudgetDomain fluctuating;
+  fluctuating.Refresh(10000, 2000);
+  fluctuating.Refresh(10000, 0);
+  fluctuating.Refresh(10000, 2000);
+  const auto margin = fluctuating.Refresh(10000, 0);
+  Require(margin.feedback > 250 && margin.feedback <= 500, "adapter volatility was ignored");
+  Require(fluctuating.Refresh(10000, 0, false).feedback == margin.feedback,
+          "unmeasured sample trained calibration");
   detail::GpuPages adaptive;
   options.gpu_memory_budget_bytes = 0;
   adaptive.Configure(options);
@@ -389,8 +469,15 @@ void ResidencyPolicy() {
   Require(history.Recent().suspect_sites == 1 && history.Recent().suspect_bytes == 64 &&
               history.Recent().added == 16 && history.Recent(1).live == 48,
           "site growth undetected");
+  for (unsigned i = 0; i < 3; ++i)
+    history.Record(pages.Profile(0));
+  Require(!history.Recent().suspect_sites && history.Recent().retained_allocations == 4 &&
+              history.Recent().retained_bytes == 64 &&
+              history.Sites().begin()->second.oldest_samples == 7,
+          "persistent allocations hidden by a plateau");
   charges.clear();
   history.Record(pages.Profile(0));
+  Require(!history.Recent().retained_bytes, "released IDs still retained");
   Require(history.Recent().released == 64 && !history.Recent().suspect_sites,
           "freed site still flagged");
 }

@@ -757,9 +757,16 @@ public:
   virtual SurfaceStatus DrawTwoDLinear(const TwoDLinearDrawData &) {
     return SurfaceStatus::Unsupported;
   }
+  // Remove immutable IDs immediately. Native backends retain in-flight backing until completion.
+  virtual SurfaceStatus RetireSpriteTextures(std::span<const std::uint64_t> ids) {
+    return ReleaseSpriteTextures(ids);
+  }
   // Owner thread, between frames; drains submitted work before reclaiming immutable textures.
   virtual SurfaceStatus ReleaseSpriteTextures(std::span<const std::uint64_t>) {
     return SurfaceStatus::Unsupported;
+  }
+  virtual SurfaceStatus RetireSceneTextures(std::span<const std::uint64_t> ids) {
+    return ReleaseSceneTextures(ids);
   }
   // Owner thread, between acquired frames. Drain before reclaiming named immutable Scene
   // RGBA/linear textures and their descriptors. At most64 nonzero, nonreserved IDs; unknown

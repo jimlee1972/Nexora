@@ -7,7 +7,8 @@ The report includes `gpu_creation_retries` and
 `gpu_creation_resizes`. Native acceptance remains pending.
 
 The separate offscreen validation pass uses an [RHI device session](../../Engine/RHI/README.md#independent-device-recovery)
-to rebuild the asynchronous pipeline cache and output together. Replaying this pass leaves
+to rebuild the asynchronous pipeline cache. Its [residency plan](../../Engine/RHI/README.md#resource-residency)
+creates the output on demand and regenerates it after device replacement. Replaying this pass leaves
 gameplay updates and module reloads outside the retry.
 
 The windowed Showcase enables automatic GPU budgeting and

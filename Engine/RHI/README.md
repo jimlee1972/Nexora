@@ -1613,11 +1613,38 @@ and refer to that earlier root from each matching alias. All members start undef
 no payload. Regenerate GPU-only contents and later mutations or supply a custom builder.
 
 D3D12, Vulkan and Metal support synchronous `WriteTextureRgba8` initialization on a fresh
-ordinary ShaderRead RGBA8 texture. Supply the whole image with tightly packed rows.
+ordinary ShaderRead RGBA8 or BGRA8 texture. Supply tightly packed RGBA8 rows.
+BGRA8 staging swaps red and blue during the copy. Native readback returns storage order.
 Transfers wait for idle, account for staging under managed budgets and preserve the logical
 state. Validation checks the upload shape only. The owned submission tests inject a loss
 and compare restored buffer bytes and native texture rows. Real driver removal and
 sustained pressure still require native acceptance.
+
+### Resource residency
+
+[GpuResidency](include/Nexora/RHI/GpuResidency.h) manages reconstructible assets on
+one coordinator thread. Use `DeviceSession<GpuResidency>` with
+`GpuResidency::Builder(std::move(plan))` or retain the returned owner for the
+entire device lifetime. A `ResidencyPlan` index identifies a complete immutable
+buffer, an ordinary ShaderRead color texture or a texture regeneration callback.
+A callback returns a fresh device-owned handle and must clean up partial work on failure.
+The builder retains CPU sources across device loss. Each replacement starts empty.
+The device owns the remaining native allocations at teardown.
+
+Call `Buffer(index)` or `Texture(index)` before recording. Fetch handles again each batch.
+Call `Seal(lastSubmission)` after submitting every list in the batch. Use zero only if
+the batch was discarded or had no GPU work. The maximum outstanding submission protects
+reuse across batches. Never keep a recording or cached binding across eviction. A pending
+relocation must finish before reacquisition.
+
+Seal considers one eviction at 90% local or adapter pressure or on overage. On admission
+failure the cache releases eligible assets of equal or lower priority until the request
+succeeds or candidates run out. Lower numeric priority goes first, then least recent use.
+`Prioritize` updates priority and persistent pins. Recording, in-flight, pinned and moving
+resources are excluded. `EvictOne` polls completions and trims released storage. A shared
+page can remain charged. `Evictions()` and `Reloads()` count logical transitions per
+device. Aliased and GPU-mutated contents need an explicit owner. Native color initialization
+still waits for idle. This API does not asynchronously snapshot arbitrary GPU resources.
 
 ### Native page residency
 
@@ -1654,7 +1681,10 @@ Changes compare IDs in successive full snapshots. Temporary move destinations co
 page space but do not count as new logical resources. `Sites()` groups by source file
 and line. A site is suspect after three consecutive increases in both bytes and count
 with the same oldest surviving ID. The flag clears on a plateau or release. Cache
-growth can trigger it and constant-size leaks can escape it. The tracker keeps only
+growth can trigger it and constant-size leaks can escape it. A separate retention count
+tracks IDs surviving at least four consecutive samples even on a plateau. Per-site
+`retained_bytes` and `oldest_samples` help distinguish long-lived allocations from churn.
+Intentional caches also appear in these counts. The tracker keeps only
 the latest live ID and site tables in addition to the fixed sample ring.
 
 Call `MaintainGpuMemory({250, 20})` once per frame to allow one nonblocking step under
@@ -1674,7 +1704,10 @@ clients remain outside shared admission. A positive local cap still limits its o
 
 The shared ceiling accounts for headroom, current residual usage and driver fluctuations.
 A measured residual peak decays by one eighth per measured sample. Only its excess over
-current residual usage is held back, capped at 16 MiB and 1/32 of the remaining allowance.
+current residual usage is held back, capped at 16 MiB. The initial cap of 1/32 of the
+remaining allowance grows by up to another 1/32 after four measured samples, based on
+the adapter's exponentially smoothed absolute changes in residual usage. Stable samples
+decay the extra margin. Private driver and pipeline storage remain estimates.
 Capacity-only observations do not train the peak. Inspect `feedback_reserve_bytes`.
 Only reservations on the sampled heap offset reported usage. Every new page, dedicated
 charge and surface allocation reserves capacity under the same mutex before native creation.

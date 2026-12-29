@@ -58,7 +58,8 @@ struct ResourcePlan {
       } else {
         texture = device.CreateTexture(desc);
         if (!item.rgba.empty()) {
-          if (desc.format != TextureFormat::Rgba8Unorm ||
+          if ((desc.format != TextureFormat::Rgba8Unorm &&
+               desc.format != TextureFormat::Bgra8Unorm) ||
               desc.initial_state != ResourceState::ShaderRead || desc.width > UINT32_MAX / 4 ||
               item.rgba.size() != std::uint64_t(desc.width) * 4 * desc.height)
             throw std::invalid_argument("invalid recovery RGBA8 payload");

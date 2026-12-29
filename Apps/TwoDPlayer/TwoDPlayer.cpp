@@ -828,7 +828,7 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
     const auto resetTextures = [&] {
       streaming = {};
       if (project && project->uploadBytes)
-        streaming.SetReduced(true, [](const auto &) { return true; });
+        streaming.SetReduced(gpuBudget.Level(), [](const auto &) { return true; });
     };
     const auto evictTextures = [&](const auto &ids) {
       return gpuBudget.RetireTextures(*surface.surface, resetTextures, [&](auto release) {
@@ -1294,7 +1294,8 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
               if (!project || !project->uploadBytes)
                 return surface.surface->RestartBudgetFrame();
               return streaming.Restart(*surface.surface, streamPlan, extracted->Uploads(),
-                                       project->uploadBytes, project->cacheBytes, atlasEvictions);
+                                       project->uploadBytes, project->cacheBytes, atlasEvictions,
+                                       gpuBudget.Level());
             },
             [&] {
               resetTextures();

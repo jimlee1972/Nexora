@@ -115,7 +115,13 @@ void Run(unsigned seconds) {
           Ready(result);
         Ready(surface->EndFrame());
         const std::array<std::uint64_t, 1> released{frame + 1};
-        Ready(surface->ReleaseSpriteTextures(released));
+        if (pressure)
+          Ready(surface->ReleaseSpriteTextures(released));
+        else {
+          Ready(surface->RetireSpriteTextures(released));
+          Ready(surface->RetireSpriteTextures(released));
+          Require(!surface->Diagnostics().twoDTextureCount, "retired ID remained visible");
+        }
         const auto profile = surface->ProfileGpuMemory();
         Require(profile.usage.reservedBytes <= cap &&
                     profile.outstandingBytes == profile.usage.resourceBytes,

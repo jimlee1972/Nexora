@@ -7,6 +7,7 @@
 #include "Nexora/Math/Math.h"
 #include "Nexora/Presentation/RenderSurface.h"
 #include "Nexora/RHI/DeviceSession.h"
+#include "Nexora/RHI/GpuResidency.h"
 #include "Nexora/RHI/ShaderReflection.h"
 #include "Nexora/Renderer/FramePipeline.h"
 #include "Nexora/Renderer/PipelineCache.h"
@@ -716,8 +717,13 @@ bool RunShowcase(const CommandLine &command, core::Engine &engine, ShowcaseRun &
   struct Offscreen {
     std::unique_ptr<renderer::PipelineCache> pipelines;
     rhi::PipelineHandle pipeline;
-    rhi::TextureHandle output;
+    std::unique_ptr<rhi::GpuResidency> resources;
   };
+  rhi::ResidencyPlan outputs;
+  outputs.assets.push_back({rhi::ResidencyPlan::Reload{[output_descriptor](rhi::Device &device) {
+    return device.CreateTexture(output_descriptor);
+  }}});
+  const auto restoreOutputs = rhi::GpuResidency::Builder(std::move(outputs));
   rhi::DeviceSession<Offscreen> offscreenSession(rhi::Backend::Null, {}, [&](rhi::Device &device) {
     auto state = std::make_unique<Offscreen>();
     state->pipelines = std::make_unique<renderer::PipelineCache>(device, *engine.Services().jobs);
@@ -725,7 +731,7 @@ bool RunShowcase(const CommandLine &command, core::Engine &engine, ShowcaseRun &
         {layout.layout_hash, 0x1234, rhi::TextureFormat::Rgba8Unorm, "Zig Showcase"});
     future.Wait();
     state->pipeline = future.Get();
-    state->output = device.CreateTexture(output_descriptor);
+    state->resources = restoreOutputs(device);
     return state;
   });
 
@@ -909,9 +915,10 @@ bool RunShowcase(const CommandLine &command, core::Engine &engine, ShowcaseRun &
   std::optional<runtime::SceneFrameResult> render;
   rhi::DeviceDiagnostics diagnostics;
   offscreenSession.Execute([&](rhi::Device &device, const Offscreen &state) {
-    render = runtime::RenderSceneFrame(world.InternalWorld(), device, state.output,
+    render = runtime::RenderSceneFrame(world.InternalWorld(), device, state.resources->Texture(0),
                                        output_descriptor, state.pipeline);
     device.WaitIdle();
+    state.resources->Seal(device.CompletedSubmissionValue());
     diagnostics = device.Diagnostics();
   });
 

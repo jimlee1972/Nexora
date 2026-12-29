@@ -37,7 +37,10 @@ struct RenderSurface::State final {
       return SurfaceStatus::Ready;
     return stream->Begin(
         surface->Diagnostics().gpuMemory,
-        [&](const auto &ids) { return surface->ReleaseSceneTextures(ids); }, force);
+        [&](const auto &ids) {
+          return force ? surface->ReleaseSceneTextures(ids) : surface->RetireSceneTextures(ids);
+        },
+        force);
   }
   SurfaceInputSnapshot input;
   SurfaceFrameInfo frame;
@@ -191,6 +194,11 @@ SurfaceStatus RenderSurface::ReleaseSceneTextures(std::span<const std::uint64_t>
   return status;
 }
 
+SurfaceStatus RenderSurface::RetireSpriteTextures(std::span<const std::uint64_t> ids) {
+  return !state_ || state_->destroyed ? SurfaceStatus::SurfaceLost
+                                      : state_->surface->RetireSpriteTextures(ids);
+}
+
 SurfaceStatus RenderSurface::ReleaseSpriteTextures(std::span<const std::uint64_t> ids) {
   return !state_ || state_->destroyed ? SurfaceStatus::SurfaceLost
                                       : state_->surface->ReleaseSpriteTextures(ids);
@@ -240,7 +248,7 @@ SurfaceStatus RenderSurface::DrawScene(const SceneDrawData &draw_data) {
     return state_->surface->DrawScene(draw_data);
   const auto submit = [&](const auto &packet) { return state_->surface->DrawScene(packet); };
   auto status = state_->stream->Draw(draw_data, submit);
-  if (status != SurfaceStatus::BudgetExceeded || state_->stream->Reduced())
+  if (status != SurfaceStatus::BudgetExceeded || state_->stream->Level() == 2)
     return status;
   status = EndFrame();
   if (status == SurfaceStatus::Ready)

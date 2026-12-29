@@ -29,6 +29,11 @@ packet thereafter sample the surface before presentation. Each row lists reserve
 live resource bytes, added bytes, released bytes, suspect site count and bytes at those
 sites. See the [growth criteria](../../Engine/RHI/README.md#allocation-profiles-and-frame-maintenance).
 `gpu_profile_missed` counts skipped snapshots on host allocation failure.
+`gpu_retained_allocations` and `gpu_retained_bytes` describe IDs surviving four samples.
+These include intentional caches. `gpu_quality_level` reports full (0), reduced (1) or
+critical (2) quality. Critical pressure starts at 96.875% local or shared usage, overage,
+or a further refusal at reduced detail. Each recovery step needs a 120-packet cooldown.
+Ordinary texture eviction uses [deferred retirement](../../Engine/Presentation/README.md#deferred-texture-retirement).
 
 Native presentation enables the automatic [adapter budget](../../Engine/RHI/README.md#shared-adapter-admission).
 A refused acquire suspends presentation and releases up to eight low-priority
@@ -40,12 +45,13 @@ Recovery requires both to return to 75% or below. With project Atlas streaming e
 a refused draw switches to the lower mip during the retry itself. The Player retires
 old generations and all IDs in the failed upload plan between images, since a prefix
 may already be resident. It replans from the same extracted pixels without replaying
-gameplay. If already reduced, it retains visible residents and drops cold entries.
+gameplay. At unchanged quality it retains visible residents and drops cold entries.
 Only the accepted plan contributes recorded upload bytes and visibility. Eviction counts
 exclude failed uploads whose native ownership is unknown.
 Tightly packed even RGBA8 pages from 4 to 4096 pixels per axis use one lower mip
-(nearest or alpha-weighted). The reduced cache target halves while protecting visible
-pages. Recently reused pages get priority over cold pages for 30 planning ticks.
+(nearest or alpha-weighted). At critical pressure, pages at least 8 pixels per axis
+with dimensions divisible by four use two reductions. The cache target halves at each
+level while protecting visible pages. Recently reused pages get priority over cold pages for 30 planning ticks.
 Full detail reloads from the original pixels. Upload warmup still hides partial generations.
 A second draw refusal ends the image and defers the packet. Suspended reacquisition
 also defers without another present. The Player backs off for 8 ms and continues audio

@@ -21,6 +21,8 @@ and reclaiming idle allocations. The retry and the next 119 successful render pa
 skip retained mesh geometry. The same mode starts on a new local or shared refusal or at
 90% of either surface or adapter budget and persists until both fall to 75% or less and the cooldown expires.
 Static batches with at least 128 vertices can use a cached, clustered mesh LOD.
+Reduced and critical levels use grids of 24 and 12 cells per axis respectively.
+Switching levels rebuilds the cache from original geometry.
 It preserves instance and material ranges and falls back on excessive triangle loss.
 Full detail uses the original CPU geometry. Inspect silhouettes and UV seams on hardware.
 StaticView uses scalar PBR materials. Texture reduction applies to packaged game Sprite
@@ -68,6 +70,11 @@ packet thereafter sample the surface before presentation. Each row lists reserve
 live resource bytes, added bytes, released bytes, suspect site count and bytes at those
 sites. See the [growth criteria](../../Engine/RHI/README.md#allocation-profiles-and-frame-maintenance).
 `gpu_profile_missed` counts skipped snapshots on host allocation failure.
+`gpu_retained_allocations` and `gpu_retained_bytes` describe IDs surviving four samples.
+These include intentional caches. `gpu_quality_level` reports full (0), reduced (1) or
+critical (2) quality. Critical pressure starts at 96.875% local or shared usage, overage,
+or a further refusal at reduced detail. Each recovery step needs a 120-packet cooldown.
+Ordinary texture eviction uses [deferred retirement](../../Engine/Presentation/README.md#deferred-texture-retirement).
 
 ## Native packaged games
 

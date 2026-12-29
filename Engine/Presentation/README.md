@@ -105,6 +105,21 @@ the large size again and explicitly replaces the device after a refusal. It chec
 the new UI domain and renders with a fresh viewport. This exercises replacement on a
 healthy driver. Native validation and actual driver loss remain pending.
 
+## Deferred texture retirement
+
+Between images, `RetireSpriteTextures` and the backend `RetireSceneTextures` validate
+the entire request and remove the IDs from future lookup. The native presentation
+queue orders the last submission after all earlier texture uses. D3D12 holds resources
+and descriptor slots through the latest fence, Vulkan retains views, images, memory and
+descriptor sets in the last submitted frame, and Metal retains textures in the submitted
+command buffer slot. Frame reuse, pressure drains or shutdown reclaim backing after
+completion. Reservations can remain charged after logical eviction.
+
+Players use this path for ordinary Atlas and UI retirement. Explicit release and urgent
+draw retries may still drain the queue to recover space immediately. The manual memory
+soak exercises duplicate retirement and checks logical visibility. Native synchronization
+and memory-pressure acceptance remain pending.
+
 ## Streamed PBR scene textures
 
 Opt in with `RenderSurfaceDescriptor::streamSceneTextures` on a dedicated, single
@@ -119,10 +134,11 @@ Explicit release also invalidates the stream. Linear environment maps stay calle
 At 90% local or shared pressure or a new refusal, eligible textures start at mip one.
 The existing filters preserve linear-light color, supported cutout coverage, normal
 direction and linear ORM values. Unlit and ambiguous maps stay at source resolution.
-A refused full-detail draw attempts one lower-detail retry after presentation and cache
-retirement. The first image can be incomplete. Resolution transitions drain the native
-cache entries before changing dimensions. After 120 cool acquisition cycles at or below
-75%, full detail reloads from the CPU sources. CPU filtering and retirement can stall.
+At 96.875% or overage, the stream selects mip two where available. Each refusal can
+advance one level with at most one retry per draw. The first image can be incomplete.
+Normal transitions retire old entries before changing dimensions. After each 120 cool
+acquisition cycles at or below 75%, one level reloads from CPU sources. CPU filtering
+and urgent recovery can stall.
 Native quality and pressure acceptance remain pending.
 
 ## Device replacement
@@ -132,7 +148,7 @@ tears down the backend and creates a new one on the same window with the saved s
 options and current extent, subject to the opted-in creation policy. It rotates `UiResourceDomain()`, invalidates all native
 generations, clears streaming metadata and optionally acquires without pumping events.
 CPU owners must republish every required asset. On device loss during between-frame
-`ReleaseSpriteTextures`, Players finish the cache operation and use `RecreateDevice(false)`.
+texture retirement, Players finish the cache operation and use `RecreateDevice(false)`.
 Replacement discards the old texture domain. Do not retry old releases on the new device.
 Raw surface counters restart with the backend. Player session reports accumulate selected
 counters before replacement and keep live reservations local to the current device.

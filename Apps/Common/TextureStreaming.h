@@ -20,7 +20,7 @@ class TextureStreaming final {
   // A rejected scene candidate can leave an unknown prefix of native uploads.
   std::set<std::uint64_t> unconfirmed;
   std::uint64_t clock{}, used{};
-  bool reduced_{};
+  unsigned level_{};
   using Candidate = std::tuple<unsigned, std::uint64_t, std::uint64_t>;
   Candidate Priority(std::uint64_t id, const Entry &entry) const {
     // Repeatedly visible Atlases keep priority for 30 frames. Cold generations age out.
@@ -71,9 +71,10 @@ public:
   }
   // A game packet must publish all visible Sprites together. Keep room for both
   // a new candidate and a retained redraw (up to 64 Atlases each).
-  template <class Release> bool BeginGameFrame(bool reduced, Release release) {
+  template <class Release> bool BeginGameFrame(unsigned level, Release release) {
+    level = (std::min)(level, 2U);
     std::vector<std::uint64_t> ids(unconfirmed.begin(), unconfirmed.end());
-    const std::size_t keep = reduced != reduced_ ? 0 : (reduced ? 64 : 128);
+    const std::size_t keep = level != level_ ? 0 : (level ? 64 : 128);
     if (resident.size() > keep) {
       auto cold = PressureBatch(resident.size() - keep);
       ids.insert(ids.end(), cold.begin(), cold.end());
@@ -81,7 +82,7 @@ public:
     if (!ids.empty() && !release(ids))
       return false;
     Forget(ids);
-    reduced_ = reduced;
+    level_ = level;
     return true;
   }
   std::uint64_t ResidentCount(std::span<const std::uint64_t> ids) const {
@@ -90,16 +91,17 @@ public:
       count += resident.contains(id);
     return count;
   }
-  bool Reduced() const { return reduced_; }
-  template <class Release> bool SetReduced(bool enabled, Release release) {
+  bool Reduced() const { return level_ != 0; }
+  template <class Release> bool SetReduced(unsigned level, Release release) {
+    level = (std::min)(level, 2U);
     std::vector<std::uint64_t> ids(unconfirmed.begin(), unconfirmed.end());
-    if (enabled != reduced_)
+    if (level != level_)
       for (const auto &item : resident)
         ids.push_back(item.first);
     if (!ids.empty() && !release(ids))
       return false;
     Forget(ids);
-    reduced_ = enabled;
+    level_ = level;
     return true;
   }
   std::uint64_t ResidentBytes() const { return used; }
@@ -139,11 +141,13 @@ public:
         throw std::runtime_error("Atlas exceeds streaming upload limit or is not immutable");
       if (!pinned.insert(item.textureId).second)
         continue;
-      const bool half = reduced_ && item.width >= 4 && item.height >= 4 && item.width <= 4096 &&
+      const bool half = level_ && item.width >= 4 && item.height >= 4 && item.width <= 4096 &&
                         item.height <= 4096 && !(item.width % 2) && !(item.height % 2) &&
                         item.rowPitch == item.width * 4 &&
                         item.pixels.size() == std::size_t(item.rowPitch) * item.height;
-      const auto bytes = half ? item.pixels.size() / 4 : item.pixels.size();
+      const bool quarter = half && level_ == 2 && item.width >= 8 && item.height >= 8 &&
+                           item.width % 4 == 0 && item.height % 4 == 0;
+      const auto bytes = item.pixels.size() / (quarter ? 16 : half ? 4 : 1);
       required += bytes;
       if (required > cacheLimit || pinned.size() > 128)
         throw std::runtime_error("Visible Atlases exceed streaming cache or packet capacity");
@@ -157,15 +161,19 @@ public:
         plan.ready = false;
         continue;
       }
-      if (half)
+      if (half) {
+        std::vector<std::byte> intermediate;
+        if (quarter)
+          Half(item, intermediate);
         Half(item, plan.mipStorage.emplace_back());
+      }
       plan.bytes += bytes;
       plan.uploads.push_back(item);
     }
     // The surface can only release resources between frames. Never exceed the cap even
     // transiently by admitting replacements before the old generations have drained.
-    if (reduced_)
-      cacheLimit = (std::max)(required, cacheLimit / 2);
+    if (level_)
+      cacheLimit = (std::max)(required, cacheLimit >> level_);
     if (used + plan.bytes > cacheLimit || resident.size() + plan.uploads.size() > 256) {
       std::vector<Candidate> cold;
       for (const auto &[id, entry] : resident)
@@ -193,10 +201,11 @@ public:
   template <class Surface>
   Nexora::Presentation::SurfaceStatus
   Restart(Surface &surface, Plan &plan, std::span<const Upload> visible, std::uint64_t uploadLimit,
-          std::uint64_t cacheLimit, std::uint64_t &evictions) {
+          std::uint64_t cacheLimit, std::uint64_t &evictions, unsigned level = 1) {
     using Nexora::Presentation::SurfaceStatus;
     std::set<std::uint64_t> pinned;
-    if (reduced_)
+    level = std::clamp(level, 1U, 2U);
+    if (level == level_)
       for (const auto &item : visible)
         pinned.insert(item.textureId);
     std::vector<std::uint64_t> ids;
@@ -222,7 +231,7 @@ public:
     }
     Forget(ids);
     evictions += known;
-    reduced_ = true;
+    level_ = level;
     plan = Prepare(visible, uploadLimit, cacheLimit);
     return SurfaceStatus::Ready;
   }

@@ -8,7 +8,11 @@ class PlayerGpuBudget final {
   std::uint64_t deferredPackets_{};
   bool deferred_{};
   unsigned retirementRebuilds_{};
-  unsigned reducedFrames_{}, rebuilds_{};
+  unsigned reducedFrames_{}, rebuilds_{}, level_{};
+  void Reduce(unsigned level) {
+    level_ = (std::min)(2U, (std::max)(level, Level()));
+    reducedFrames_ = 120;
+  }
   using Status = Nexora::Presentation::SurfaceStatus;
   using Diagnostics = Nexora::Presentation::SurfaceDiagnostics;
   Diagnostics earlier_{};
@@ -44,7 +48,7 @@ class PlayerGpuBudget final {
       AddCounters(earlier_, previous);
       history_ = {};
       packets_ = lastLocalRefusals_ = lastRefusals_ = feedback_ = 0;
-      reducedFrames_ = 120;
+      Reduce(1);
       reset();
     }
     return status;
@@ -63,8 +67,12 @@ public:
   bool RetireTextures(Surface &surface, Reset reset, Operation operation) {
     auto status = Status::Ready;
     const bool complete = operation([&](const auto &ids) {
-      if (status == Status::Ready && !ids.empty())
-        status = surface.ReleaseSpriteTextures(ids);
+      if (status == Status::Ready && !ids.empty()) {
+        if constexpr (requires { surface.RetireSpriteTextures(ids); })
+          status = surface.RetireSpriteTextures(ids);
+        else
+          status = surface.ReleaseSpriteTextures(ids);
+      }
       return status == Status::Ready;
     });
     if (status != Status::DeviceLost)
@@ -91,7 +99,11 @@ public:
   bool Deferred() const noexcept { return deferred_; }
   const auto &History() const { return history_; }
   std::string ProfileJson(const Diagnostics &diagnostics = {}) const {
+    const auto recent = history_.Recent();
     auto out = std::string(",\"gpu_device_rebuild_attempts\":") + std::to_string(rebuilds_) +
+               ",\"gpu_quality_level\":" + std::to_string(Level()) +
+               ",\"gpu_retained_allocations\":" + std::to_string(recent.retained_allocations) +
+               ",\"gpu_retained_bytes\":" + std::to_string(recent.retained_bytes) +
                ",\"gpu_creation_retries\":" + std::to_string(diagnostics.creationBudgetRetries) +
                ",\"gpu_creation_resizes\":" + std::to_string(diagnostics.creationBudgetResizes) +
                ",\"gpu_retirement_rebuilds\":" + std::to_string(retirementRebuilds_) +
@@ -108,20 +120,25 @@ public:
     }
     return out + "]";
   }
-  bool Observe(const Nexora::Presentation::SurfaceMemoryUsage &usage) {
+  unsigned Level() const noexcept { return reducedFrames_ ? level_ : 0U; }
+  unsigned Observe(const Nexora::Presentation::SurfaceMemoryUsage &usage) {
     const auto hot = [](auto used, auto limit) { return limit && used >= limit - limit / 10; };
     const auto warm = [](auto used, auto limit) { return limit && used > limit - limit / 4; };
-    if (usage.adapterRefusals != lastRefusals_ || usage.refusals != lastLocalRefusals_ ||
-        usage.overBudgetBytes || hot(usage.adapterReservedBytes, usage.adapterBudgetBytes) ||
-        hot(usage.reservedBytes, usage.budgetBytes))
-      reducedFrames_ = 120;
+    const auto critical = [](auto used, auto limit) { return limit && used >= limit - limit / 32; };
+    if (usage.overBudgetBytes || critical(usage.reservedBytes, usage.budgetBytes) ||
+        critical(usage.adapterReservedBytes, usage.adapterBudgetBytes))
+      Reduce(2);
+    else if (usage.adapterRefusals != lastRefusals_ || usage.refusals != lastLocalRefusals_ ||
+             hot(usage.adapterReservedBytes, usage.adapterBudgetBytes) ||
+             hot(usage.reservedBytes, usage.budgetBytes))
+      Reduce(1);
     else if (reducedFrames_ && (warm(usage.adapterReservedBytes, usage.adapterBudgetBytes) ||
                                 warm(usage.reservedBytes, usage.budgetBytes)))
       reducedFrames_ = (std::max)(reducedFrames_, 2U);
     lastRefusals_ = usage.adapterRefusals;
     lastLocalRefusals_ = usage.refusals;
     feedback_ = usage.adapterFeedbackBytes;
-    return reducedFrames_ != 0;
+    return Level();
   }
   template <class Surface, class Draw>
   Nexora::Presentation::SurfaceStatus Record(Surface &surface, Draw draw) {
@@ -140,7 +157,7 @@ public:
     bool acquired = true;
     auto status = draw(reducedFrames_ != 0);
     if (status == SurfaceStatus::BudgetExceeded) {
-      reducedFrames_ = 120;
+      Reduce(Level() + 1);
       status = restart();
       acquired = status == Status::Ready;
       if (acquired)
@@ -170,7 +187,7 @@ public:
                       status == Status::ZeroExtent || status == Status::Occluded)) {
       deferred_ = true;
       ++deferredPackets_;
-      reducedFrames_ = 120;
+      Reduce(status == Status::BudgetExceeded ? 2 : 1);
     }
     if constexpr (requires { surface.ProfileGpuMemory(); }) {
       if (status == SurfaceStatus::Ready && packets_++ % 120 == 0) {
@@ -181,8 +198,8 @@ public:
         }
       }
     }
-    if (status == SurfaceStatus::Ready && reducedFrames_)
-      --reducedFrames_;
+    if (status == SurfaceStatus::Ready && reducedFrames_ && !--reducedFrames_ && level_ == 2)
+      Reduce(1);
     return status;
   }
 };

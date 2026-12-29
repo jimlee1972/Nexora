@@ -1942,15 +1942,16 @@ void VulkanDevice::TransferTexture(TextureHandle texture, std::span<std::byte> d
       Require(!found->second.heap && !(found->second.slice && found->second.slice->alias) &&
                   !found->second.last_use &&
                   found->second.logical_state == ResourceState::ShaderRead &&
-                  found->second.descriptor.format == TextureFormat::Rgba8Unorm &&
+                  found->second.descriptor.width <= UINT32_MAX / 4 &&
                   pitch == found->second.descriptor.width * 4,
               "expected tightly packed RGBA8 for a fresh shader-read texture");
     image = found->second.image;
     state = found->second.logical_state;
     descriptor = found->second.descriptor;
   }
-  Require(descriptor.format != TextureFormat::Depth32Float,
-          "depth texture readback is unsupported");
+  Require(descriptor.format == TextureFormat::Rgba8Unorm ||
+              descriptor.format == TextureFormat::Bgra8Unorm,
+          "expected four-byte color texture");
   Require(state != ResourceState::Undefined, "reading a Vulkan texture with undefined contents");
   const auto byte_count =
       static_cast<VkDeviceSize>(descriptor.width) * descriptor.height * std::uint64_t{4};
@@ -2009,7 +2010,8 @@ void VulkanDevice::TransferTexture(TextureHandle texture, std::span<std::byte> d
     if (upload) {
       void *mapped{};
       Check(functions_.MapMemory(device_, staging_memory, 0, byte_count, 0, &mapped), "map upload");
-      std::memcpy(mapped, pixels.data(), pixels.size());
+      detail::StageColor8(static_cast<std::byte *>(mapped), pitch, pixels, pitch,
+                          descriptor.format);
       functions_.UnmapMemory(device_, staging_memory);
     }
     const auto layout =

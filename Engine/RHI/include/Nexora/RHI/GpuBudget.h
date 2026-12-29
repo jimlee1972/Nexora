@@ -51,7 +51,7 @@ public:
 private:
   mutable std::mutex mutex_;
   Usage usage_;
-  Size recent_{};
+  Size recent_{}, previousResidual_{}, volatility_{}, samples_{};
 
 public:
   Usage Snapshot() const {
@@ -67,12 +67,22 @@ public:
     // Absorb lagging driver samples without charging current residual usage twice.
     // A capacity fallback cannot train the estimate or clear a measured spike.
     if (measured) {
+      // Learn sustained changes separately for each adapter. Exclude capacity-only snapshots.
+      if (samples_) {
+        const auto change = (std::max)(previousResidual_, usage_.residual) -
+                            (std::min)(previousResidual_, usage_.residual);
+        volatility_ -= volatility_ / 8 + (volatility_ % 8 != 0);
+        volatility_ += change / 8;
+      }
+      previousResidual_ = usage_.residual;
+      ++samples_;
       recent_ -= recent_ / 8 + (recent_ % 8 != 0);
       recent_ = (std::max)(recent_, usage_.residual);
     }
     const Size spare = safe - (std::min)(safe, usage_.residual);
+    const Size margin = spare / 32 + (samples_ >= 4 ? (std::min)(volatility_, spare / 32) : 0);
     usage_.feedback =
-        (std::min)({recent_ - (std::min)(recent_, usage_.residual), spare / 32, Size{16} << 20});
+        (std::min)({recent_ - (std::min)(recent_, usage_.residual), margin, Size{16} << 20});
     usage_.limit = spare - usage_.feedback;
     return usage_;
   }

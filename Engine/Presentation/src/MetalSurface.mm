@@ -259,6 +259,7 @@ public:
       timingSequences_[frame_] =
           !gpuTimingEnabled_ || timingSequence_ == UINT64_MAX ? 0 : ++timingSequence_;
       diagnostics_.lastSubmission = gpuTimingEnabled_ ? timingSequence_ : 0;
+      lastSubmittedSlot_ = frame_;
       inflight_[frame_] = commands_;
       commands_ = nil;
       drawable_ = nil;
@@ -829,45 +830,64 @@ public:
     return result;
   }
   SurfaceStatus ReleaseSceneTextures(std::span<const std::uint64_t> ids) override {
-    if (thread_ != std::this_thread::get_id())
-      return SurfaceStatus::WrongThread;
-    if (destroyed_)
-      return SurfaceStatus::SurfaceLost;
-    if (drawable_ || commands_)
-      return SurfaceStatus::InvalidDescriptor;
-    if (ids.size() > 64)
-      return SurfaceStatus::InvalidDescriptor;
-    for (const auto id : ids)
-      if (!id || id >= UINT64_MAX - 1)
-        return SurfaceStatus::InvalidDescriptor;
-    if (ids.empty())
-      return SurfaceStatus::Ready;
-    if (!DrainFrames())
-      return SurfaceStatus::DeviceLost;
-    for (const auto id : ids) {
-      sceneTextures_.erase(id);
-      sceneSrgbTextures_.erase(id);
-      sceneLinearTextures_.erase(id);
-    }
-    return SurfaceStatus::Ready;
+    return RemoveTextures(ids, false, true);
+  }
+  SurfaceStatus RetireSceneTextures(std::span<const std::uint64_t> ids) override {
+    return RemoveTextures(ids, true, true);
   }
   SurfaceStatus ReleaseSpriteTextures(std::span<const std::uint64_t> ids) override {
+    return RemoveTextures(ids, false, false);
+  }
+  SurfaceStatus RetireSpriteTextures(std::span<const std::uint64_t> ids) override {
+    return RemoveTextures(ids, true, false);
+  }
+  SurfaceStatus RemoveTextures(std::span<const std::uint64_t> ids, bool defer, bool scene) {
     if (thread_ != std::this_thread::get_id())
       return SurfaceStatus::WrongThread;
     if (destroyed_)
       return SurfaceStatus::SurfaceLost;
     if (drawable_ || commands_)
       return SurfaceStatus::InvalidDescriptor;
-    for (auto id : ids) {
-      const auto it = uiTextureMetadata_.find(id);
-      if (!id || (it != uiTextureMetadata_.end() && !it->second.immutable))
+    if (ids.empty())
+      return SurfaceStatus::Ready;
+    if (scene) {
+      if (ids.size() > 64)
         return SurfaceStatus::InvalidDescriptor;
-    }
-    if (!DrainFrames())
+      for (auto id : ids)
+        if (!id || id >= UINT64_MAX - 1)
+          return SurfaceStatus::InvalidDescriptor;
+    } else
+      for (auto id : ids) {
+        const auto it = uiTextureMetadata_.find(id);
+        if (!id || (it != uiTextureMetadata_.end() && !it->second.immutable))
+          return SurfaceStatus::InvalidDescriptor;
+      }
+    auto commands = inflight_[lastSubmittedSlot_];
+    if (commands && commands.status == MTLCommandBufferStatusError)
       return SurfaceStatus::DeviceLost;
-    for (auto id : ids) {
-      uiTextures_.erase(id);
-      uiTextureMetadata_.erase(id);
+    const bool pending = defer && commands && commands.status != MTLCommandBufferStatusCompleted;
+    if (pending)
+      retiredTextures_[lastSubmittedSlot_].reserve(retiredTextures_[lastSubmittedSlot_].size() +
+                                                   (scene ? 3 : 1) * ids.size());
+    if (!defer && !DrainFrames())
+      return SurfaceStatus::DeviceLost;
+    const auto retire = [&](auto &textures, auto key) {
+      const auto it = textures.find(key);
+      if (it == textures.end())
+        return;
+      if (pending)
+        retiredTextures_[lastSubmittedSlot_].push_back(it->second);
+      textures.erase(it);
+    };
+    for (auto key : ids) {
+      if (scene) {
+        retire(sceneTextures_, key);
+        retire(sceneSrgbTextures_, key);
+        retire(sceneLinearTextures_, key);
+      } else {
+        retire(uiTextures_, key);
+        uiTextureMetadata_.erase(key);
+      }
     }
     return SurfaceStatus::Ready;
   }
@@ -1599,6 +1619,7 @@ private:
   bool valid_{}, destroyed_{};
   bool uiRendered_{}, sceneDrawn_{}, sceneOffscreen_{}, sceneComposited_{};
   std::size_t frames_ = kFrames;
+  std::size_t lastSubmittedSlot_{};
   std::size_t frame_{};
   id<MTLDevice> device_ = nil;
   id<MTLCommandQueue> queue_ = nil;

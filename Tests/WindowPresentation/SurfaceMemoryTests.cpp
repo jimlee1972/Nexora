@@ -250,6 +250,13 @@ void Stream() {
     Require(packet.textureUploads.size() == 2 && packet.textureUploads[1].width == 4);
     return SurfaceStatus::Ready;
   }) == SurfaceStatus::Ready);
+  usage.overBudgetBytes = 1;
+  Require(streaming.Begin(usage, release) == SurfaceStatus::Ready && streaming.Level() == 2);
+  Require(streaming.Draw(draw, [](const auto &packet) {
+    Require(packet.textureUploads.size() == 2 && packet.textureUploads[0].width == 1 &&
+            packet.textureUploads[0].pixels.size() == 4);
+    return SurfaceStatus::Ready;
+  }) == SurfaceStatus::Ready);
 }
 void SharedBudget() {
   using namespace Nexora::Presentation;
@@ -431,6 +438,21 @@ void Retry() {
               },
               [] { return SurfaceStatus::DeviceLost; }) == SurfaceStatus::DeviceLost);
   Require(attempts == 1 && surface.retries == 2);
+  {
+    nexora::player::PlayerGpuBudget critical;
+    Nexora::Presentation::SurfaceMemoryUsage usage{};
+    usage.budgetBytes = 1024;
+    usage.reservedBytes = 1000;
+    Require(critical.Observe(usage) == 2);
+    for (unsigned i = 0; i < 240; ++i) {
+      Require(critical.Level() == (i < 120 ? 2U : 1U));
+      Require(critical.Record(surface, [](bool reduced) {
+        Require(reduced);
+        return SurfaceStatus::Ready;
+      }) == SurfaceStatus::Ready);
+    }
+    Require(critical.Level() == 0);
+  }
   for (bool local : {false, true}) {
     nexora::player::PlayerGpuBudget policy;
     Nexora::Presentation::SurfaceMemoryUsage usage{};

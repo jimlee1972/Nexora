@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <cstring>
 #include <list>
 #include <map>
 #include <mutex>
@@ -12,6 +13,23 @@
 #include <vector>
 
 namespace nexora::rhi::detail {
+// Source rows are RGBA8. Write directly to native staging, including padded D3D/Metal rows.
+inline void StageColor8(std::byte *output, std::size_t stride, std::span<const std::byte> input,
+                        std::size_t pitch, TextureFormat format) noexcept {
+  for (std::size_t offset = 0; offset < input.size(); offset += pitch) {
+    auto *row = output + (offset / pitch) * stride;
+    const auto *source = input.data() + offset;
+    if (format == TextureFormat::Rgba8Unorm)
+      std::memcpy(row, source, pitch);
+    else
+      for (std::size_t i = 0; i < pitch; i += 4) {
+        row[i] = source[i + 2];
+        row[i + 1] = source[i + 1];
+        row[i + 2] = source[i];
+        row[i + 3] = source[i + 3];
+      }
+  }
+}
 struct BudgetSample {
   // Vulkan exposes up to 16 heaps. Other backends use one aggregate sample.
   static constexpr std::size_t MaxHeaps = 16;

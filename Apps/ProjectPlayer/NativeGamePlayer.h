@@ -95,7 +95,7 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
   const auto resetTextures = [&] {
 #if defined(NEXORA_PROJECT_PLAYER_2D)
     sprite_cache = TextureStreaming{};
-    sprite_cache.SetReduced(true, [](const auto &) { return true; });
+    sprite_cache.SetReduced(gpuBudget.Level(), [](const auto &) { return true; });
 #endif
   };
 #if defined(NEXORA_PROJECT_PLAYER_2D)
@@ -222,9 +222,9 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
       // GameSpriteAssets bounds the package and extraction allows at most 64 IDs.
       // Never publish a candidate with a partial warmup packet.
       constexpr std::uint64_t packageBytes = 64ULL << 20;
-      // The generic reduced policy halves its cache target. The whole package
-      // still fits so a game scene never needs a separate eviction-only draw.
-      auto plan = sprite_cache.Prepare(uploads, packageBytes, 2 * packageBytes);
+      // Preserve the package working set at every quality level, including non-scalable pages.
+      auto plan = sprite_cache.Prepare(uploads, packageBytes,
+                                       (packageBytes << (std::max)(1U, gpuBudget.Level())));
 #endif
       const auto draw = [&](bool reduced) {
 #if defined(NEXORA_PROJECT_PLAYER_2D)
@@ -233,7 +233,7 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
 #endif
         data.retainMeshGeometry = !reduced && surface.SupportsSceneGeometryResidency();
         if (hasScene) {
-          const auto result = surface.DrawScene(meshLod.Select(data, reduced));
+          const auto result = surface.DrawScene(meshLod.Select(data, gpuBudget.Level()));
           if (result != SurfaceStatus::Ready)
             return result;
         }
@@ -258,12 +258,14 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
       return gpuBudget.Record(
           surface, draw,
           [&] {
-            return sprite_cache.Restart(surface, plan, uploads, packageBytes, 2 * packageBytes,
-                                        sprite_evictions);
+            return sprite_cache.Restart(surface, plan, uploads, packageBytes,
+                                        (packageBytes << (std::max)(1U, gpuBudget.Level())),
+                                        sprite_evictions, gpuBudget.Level());
           },
           [&] {
             resetTextures();
-            plan = sprite_cache.Prepare(uploads, packageBytes, 2 * packageBytes);
+            plan = sprite_cache.Prepare(uploads, packageBytes,
+                                        (packageBytes << (std::max)(1U, gpuBudget.Level())));
           });
 #else
       return gpuBudget.Record(surface, draw);

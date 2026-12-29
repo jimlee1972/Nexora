@@ -138,7 +138,7 @@ inline int RunNative(const runtime::LoadedStaticProject &project, NativeOptions 
     }
     const auto drawn = gpuBudget.Record(surface, [&](bool reduced) {
       draw->retainMeshGeometry = !reduced && surface.SupportsSceneGeometryResidency();
-      return surface.DrawScene(meshLod.Select(*draw, reduced));
+      return surface.DrawScene(meshLod.Select(*draw, gpuBudget.Level()));
     });
     if (gpuBudget.Deferred()) {
       std::this_thread::sleep_for(std::chrono::milliseconds(10));

@@ -1140,61 +1140,76 @@ public:
     return result;
   }
   SurfaceStatus ReleaseSceneTextures(std::span<const std::uint64_t> ids) override {
-    if (!OnThread())
-      return SurfaceStatus::WrongThread;
-    if (destroyed_)
-      return SurfaceStatus::SurfaceLost;
-    if (acquired_)
-      return SurfaceStatus::InvalidDescriptor;
-    if (ids.size() > 64)
-      return SurfaceStatus::InvalidDescriptor;
-    for (const auto id : ids)
-      if (!id || id >= UINT64_MAX - 1)
-        return SurfaceStatus::InvalidDescriptor;
-    if (ids.empty())
-      return SurfaceStatus::Ready;
-    // Reserve before draining/mutation so descriptor reclamation cannot partially allocate.
-    freeUiDescriptors_.reserve(freeUiDescriptors_.size() + ids.size() * 2);
-    const auto value = ++fenceValue_;
-    if (FAILED(queue_->Signal(fence_.Get(), value)) ||
-        FAILED(fence_->SetEventOnCompletion(value, event_)) ||
-        WaitForSingleObject(event_, INFINITE) != WAIT_OBJECT_0)
-      return SurfaceStatus::DeviceLost;
-    for (const auto id : ids)
-      for (auto *textures : {&sceneTextures_, &linearSceneTextures_}) {
-        const auto found = textures->find(id);
-        if (found == textures->end())
-          continue;
-        freeUiDescriptors_.push_back(found->second.descriptor);
-        if (found->second.srgbDescriptor != found->second.descriptor)
-          freeUiDescriptors_.push_back(found->second.srgbDescriptor);
-        textures->erase(found);
-      }
-    return SurfaceStatus::Ready;
+    return RemoveTextures(ids, false, true);
+  }
+  SurfaceStatus RetireSceneTextures(std::span<const std::uint64_t> ids) override {
+    return RemoveTextures(ids, true, true);
   }
   SurfaceStatus ReleaseSpriteTextures(std::span<const std::uint64_t> ids) override {
+    return RemoveTextures(ids, false, false);
+  }
+  SurfaceStatus RetireSpriteTextures(std::span<const std::uint64_t> ids) override {
+    return RemoveTextures(ids, true, false);
+  }
+  SurfaceStatus RemoveTextures(std::span<const std::uint64_t> ids, bool defer, bool scene) {
     if (!OnThread())
       return SurfaceStatus::WrongThread;
     if (destroyed_)
       return SurfaceStatus::SurfaceLost;
     if (acquired_)
       return SurfaceStatus::InvalidDescriptor;
-    for (auto id : ids) {
-      const auto it = uiTextures_.find(id);
-      if (!id || (it != uiTextures_.end() && !it->second.immutable))
+    if (ids.empty())
+      return SurfaceStatus::Ready;
+    if (scene) {
+      if (ids.size() > 64)
         return SurfaceStatus::InvalidDescriptor;
-    }
-    const auto value = ++fenceValue_;
-    if (FAILED(queue_->Signal(fence_.Get(), value)) ||
-        FAILED(fence_->SetEventOnCompletion(value, event_)) ||
-        WaitForSingleObject(event_, INFINITE) != WAIT_OBJECT_0)
+      for (auto id : ids)
+        if (!id || id >= UINT64_MAX - 1)
+          return SurfaceStatus::InvalidDescriptor;
+    } else
+      for (auto id : ids) {
+        const auto it = uiTextures_.find(id);
+        if (!id || (it != uiTextures_.end() && !it->second.immutable))
+          return SurfaceStatus::InvalidDescriptor;
+      }
+    const auto last = std::max_element(fenceValues_.begin(), fenceValues_.end());
+    const auto slot = static_cast<std::size_t>(last - fenceValues_.begin());
+    const auto completed = fence_->GetCompletedValue();
+    if (completed == UINT64_MAX)
       return SurfaceStatus::DeviceLost;
+    const bool pending = defer && *last > completed;
+    if (pending) {
+      retired_[slot].reserve(retired_[slot].size() + (scene ? 4 : 1) * ids.size());
+      retiredUiDescriptors_[slot].reserve(retiredUiDescriptors_[slot].size() +
+                                          (scene ? 4 : 1) * ids.size());
+    } else {
+      freeUiDescriptors_.reserve(freeUiDescriptors_.size() + (scene ? 4 : 1) * ids.size());
+      if (!defer) {
+        const auto value = ++fenceValue_;
+        if (FAILED(queue_->Signal(fence_.Get(), value)) ||
+            FAILED(fence_->SetEventOnCompletion(value, event_)) ||
+            WaitForSingleObject(event_, INFINITE) != WAIT_OBJECT_0)
+          return SurfaceStatus::DeviceLost;
+      }
+    }
+    const auto retire = [&](auto &textures, auto id) {
+      const auto it = textures.find(id);
+      if (it == textures.end())
+        return;
+      if (pending)
+        retired_[slot].push_back(it->second.resource);
+      auto &descriptors = pending ? retiredUiDescriptors_[slot] : freeUiDescriptors_;
+      descriptors.push_back(it->second.descriptor);
+      if (it->second.srgbDescriptor != it->second.descriptor)
+        descriptors.push_back(it->second.srgbDescriptor);
+      textures.erase(it);
+    };
     for (auto id : ids) {
-      const auto it = uiTextures_.find(id);
-      if (it == uiTextures_.end())
-        continue;
-      freeUiDescriptors_.push_back(it->second.descriptor);
-      uiTextures_.erase(it);
+      if (scene) {
+        retire(sceneTextures_, id);
+        retire(linearSceneTextures_, id);
+      } else
+        retire(uiTextures_, id);
     }
     return SurfaceStatus::Ready;
   }

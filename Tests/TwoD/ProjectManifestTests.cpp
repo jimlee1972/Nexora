@@ -20,6 +20,23 @@ void Streaming() {
   const std::array<std::byte, 4> pixels{};
   const Upload a{1, 1, 1, 4, pixels, true, true}, b{2, 1, 1, 4, pixels, true, true},
       c{3, 1, 1, 4, pixels, true, true};
+  {
+    player::TextureStreaming quality;
+    std::array<std::byte, 256> source{};
+    source.fill(std::byte{42});
+    const std::array page{Upload{15, 8, 8, 32, source, false, true}};
+    for (unsigned level : {0U, 1U, 2U, 1U, 0U}) {
+      Check(quality.SetReduced(
+                level, [](const auto &ids) { return ids.size() == 1 && ids.front() == 15; }),
+            "quality retirement");
+      auto selected = quality.Prepare(page, 256, 256);
+      Check(selected.ready && selected.bytes == (256U >> (2 * level)) &&
+                selected.uploads.at(0).width == (8U >> level) &&
+                selected.uploads.at(0).pixels[0] == std::byte{42},
+            "incorrect mip");
+      quality.Recorded(selected);
+    }
+  }
   player::TextureStreaming cache;
   const std::array first{a, b};
   auto plan = cache.Prepare(first, 4, 8);
