@@ -1,5 +1,25 @@
 # Nexora Presentation contract (WP-M4)
 
+## Presented frame readback
+
+Set `enableFrameCapture` on the surface descriptor before creating a capture
+surface. On the render thread call `PresentRgba8()` once in place of normal
+presentation after recording the complete frame. The synchronous call waits
+for the submitted copy and returns tightly packed top-down RGBA8. Empty output
+is terminal for that acquisition. Drain the surface without presenting again.
+Ordinary presentation performs no readback. Rebuild C++ clients together with
+the updated descriptors and `SurfaceDiagnostics::backend`.
+
+Vulkan requests transfer-source usage only on opted-in, compatible 8-bit
+swapchains. The graphics queue copies the final image to host-coherent storage
+before transitioning to present. A failed submission retains staging in its
+frame slot until safe retirement. Metal copies the drawable into an aligned
+shared buffer before scheduling presentation. Both normalize BGRA if needed.
+D3D12 uses a readback heap and the submitted frame fence. Staging participates
+in surface admission. A capture interval includes the copy. The
+[Player](../../Apps/ProjectPlayer/README.md#gpu-inspection) samples usage before
+drain and the last completed timing afterward. Native acceptance remains pending.
+
 ## Sprite Atlas mip uploads
 
 An immutable `UiTextureUpload` with `blockBytes` set to 8 (BC1 RGBA) or 16 (BC3)

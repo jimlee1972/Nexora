@@ -16,7 +16,10 @@ and a native UI-independent authoring host. They cover workspace and root scene
 inspection, validation, revision-checked edits, preview and checkpoint undo. Tools
 also create and bind OBJ meshes and scalar PBR materials, import assets, resolve
 scene dependencies and inspect retained 60 Hz Body2D snapshots with raycasts,
-CPU mesh previews and command host memory samples.
+CPU mesh previews and command host memory samples. An explicitly configured
+[ProjectPlayer](../../Apps/ProjectPlayer/README.md#gpu-inspection) adds packaged
+frame capture and GPU timing, budget and allocation reports for native
+D3D12, Vulkan and Metal presentation.
 Writes require explicit host opt-in. Static checks only. Native integration and MCP
 client acceptance remain pending and separate from API-M1 through API-M6.
 

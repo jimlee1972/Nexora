@@ -3,6 +3,7 @@
 #include "../Common/PlayerGpuBudget.h"
 #include "../Common/PlayerMeshLod.h"
 #include "GameplayPlayer.h"
+#include "GpuInspection.h"
 #include "Nexora/Presentation/RenderSurface.h"
 #include "StaticView.h"
 
@@ -17,7 +18,8 @@ struct NativeOptions final {
   std::filesystem::path save_directory;
   std::filesystem::path atlas_directory;
   std::filesystem::path
-      gameplay_module;            // Explicit trusted executable code; never package discovery.
+      gameplay_module; // Explicit trusted executable code; never package discovery.
+  bool gpu_profile{}, capture_frame{};
   std::uint32_t maximum_frames{}; // Zero runs until a real close request.
 };
 
@@ -41,8 +43,10 @@ inline int RunNative(const runtime::LoadedStaticProject &project, NativeOptions 
                                             .width = 960,
                                             .height = 640,
                                             .backend = options.backend,
+                                            .enableGpuTiming = options.gpu_profile,
                                             .gpuMemory = {.automatic = true},
-                                            .budgetRecovery = SurfaceBudgetRecovery::Resize});
+                                            .budgetRecovery = SurfaceBudgetRecovery::Resize,
+                                            .enableFrameCapture = options.capture_frame});
   if (!created) {
     std::cerr << "Native ProjectPlayer unavailable: " << created.reason << '\n';
     return 1;
@@ -53,6 +57,7 @@ inline int RunNative(const runtime::LoadedStaticProject &project, NativeOptions 
   } unload_before_surface{module};
   auto &surface = *created.surface;
   PlayerGpuBudget gpuBudget;
+  GpuInspection inspection;
   PlayerMeshLod meshLod;
   std::uint64_t frames{};
   bool failed{};
@@ -150,7 +155,9 @@ inline int RunNative(const runtime::LoadedStaticProject &project, NativeOptions 
       failed = true;
       break;
     }
-    const auto presented = gpuBudget.Present(surface, [] {});
+    const auto presented = inspection.Present(
+        surface, gpuBudget, [] {}, options.gpu_profile,
+        options.capture_frame && frames + 1 == options.maximum_frames);
     if (presented == SurfaceStatus::Ready) {
       ++frames;
       deadline = std::chrono::steady_clock::now() + std::chrono::seconds(30);
@@ -170,7 +177,11 @@ inline int RunNative(const runtime::LoadedStaticProject &project, NativeOptions 
   }
   module.Unload(); // Stop/destroy code before draining or destroying native resources.
   const auto observed = gpuBudget.SessionDiagnostics(surface.Diagnostics());
+  if (options.gpu_profile && !failed)
+    inspection.Snapshot(surface);
   const auto drained = surface.DrainAndDestroy();
+  if (options.gpu_profile && frames != options.maximum_frames)
+    failed = true;
   if (drained != SurfaceStatus::Ready || failed || !frames || !observed.presentedFrames ||
       !observed.sceneDrawCalls) {
     std::cerr
@@ -187,11 +198,14 @@ inline int RunNative(const runtime::LoadedStaticProject &project, NativeOptions 
             << "\",\"presented_frames\":" << observed.presentedFrames
             << ",\"delivered_frames\":" << frames
             << ",\"scene_draw_calls\":" << observed.sceneDrawCalls
-            << gpuBudget.ProfileJson(observed)
-            << ",\"software_rasterizer\":" << (observed.softwareRasterizer ? "true" : "false")
+            << gpuBudget.ProfileJson(observed);
+  if (options.gpu_profile)
+    inspection.Write(std::cout, gpuBudget, observed, surface.Diagnostics().gpuTiming);
+  std::cout << ",\"software_rasterizer\":" << (observed.softwareRasterizer ? "true" : "false")
             << ",\"resize_generations\":" << observed.resizeGenerations
             << ",\"inactive_components\":" << project.InactiveComponentCount()
             << ",\"drained\":true}\n";
-  return 0;
+  std::cout.flush();
+  return std::cout ? 0 : 1;
 }
 } // namespace nexora::player

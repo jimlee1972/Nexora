@@ -115,6 +115,14 @@ class Commands(unittest.TestCase):
             self.skipTest("Creating symlinks requires platform permission")
         self.cli("scene inspect Game Other", error="unsafe_path")
 
+    def test_player_requires_launcher_configuration(self):
+        names = {tool["name"] for tool in self.cli("commands")["tools"]}
+        self.assertTrue(names.isdisjoint({"player_capture", "profiler_gpu"}))
+        self.cli("player capture", error="player_disabled")
+        self.cli("profiler gpu", {"frames": 0}, error="invalid_argument")
+        self.cli("player capture", {"package": "Game"}, error="invalid_argument")
+        self.cli("profiler gpu", {"backend": "shell"}, error="invalid_argument")
+
     def test_assets_and_play(self):
         self.cli("project create Game")
         start = self.cli("scene create Game Main")

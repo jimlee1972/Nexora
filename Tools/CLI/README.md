@@ -2,10 +2,11 @@
 
 The Python entry point exposes the same command registry through a shell, Python
 (`Commands.tools()` and `Commands.call(name, arguments)`) and a local MCP server.
-The native host uses ProjectWorkspace, SceneDocument and SceneFileSession. It opens no
+The authoring host uses ProjectWorkspace, SceneDocument and SceneFileSession. It opens no
 windows and loads no project-supplied code. Play previews advance only the built-in
 2D physics simulation. Enable both `NEXORA_ENABLE_2D` and `NEXORA_ENABLE_PHYSICS_2D`
 for Body2D scenes, stepping and raycasts. Unsupported operations return an error.
+Optional Player tools launch a separate native window with a fixed package.
 
 ## Requirements
 
@@ -90,6 +91,52 @@ from the saved scene. Raycasts, screenshots and memory samples also accept an
 optional `frames` value from 0 to 600. The retained commands require the same
 session, MCP connection or Python instance across calls.
 
+## Player screenshots and GPU profiling
+
+Use a trusted native [NexoraProjectPlayer](../../Apps/ProjectPlayer/README.md#gpu-inspection)
+and an existing package. These two commands work without the authoring host or
+Editor. They require a desktop and a native presentation backend. Each call starts
+a new Player, opens a window, presents the requested number of complete frames
+and exits. No gameplay module, save directory or shell command is supplied.
+Use `--game-package` for a multi-scene game or `--package` for a static project.
+The launcher authorizes both paths independently of the authoring workspace.
+Keep the executable, libraries, package and any companion assets in trusted locations.
+
+```sh
+python3 -I nexora.py --player /opt/nexora/NexoraProjectPlayer --game-package /games/Demo.nxgame player capture --args '{"frames":4}'
+python3 -I nexora.py --player /opt/nexora/NexoraProjectPlayer --game-package /games/Demo.nxgame profiler gpu --args '{"frames":120,"backend":"vulkan"}'
+```
+
+For MCP, add both path options before `mcp` in the launcher configuration.
+
+```json
+{
+  "mcpServers": {
+    "nexora-player": {
+      "command": "/usr/bin/python3",
+      "args": ["-I", "/opt/nexora/nexora.py", "--player", "/opt/nexora/NexoraProjectPlayer", "--package", "/games/Demo.nxproject", "mcp"]
+    }
+  }
+}
+```
+
+Both tools accept only `frames` (1–600) and `backend` (`automatic`, `vulkan`,
+`dx12`, `metal`). They are hidden without launcher configuration and require no
+workspace writes. They read the packaged scene independently of unsaved changes
+and the retained Body2D session. The 60-second call limit includes startup and drain.
+
+- `player_capture` defaults to one frame. The final presented image is returned
+  as an opaque RGB PNG in `result.pngBase64` or an MCP image block. Metadata
+  includes the extent, submission and GPU report. The last timing can include
+  readback. Unavailable capture returns an error with no CPU preview fallback.
+- `profiler_gpu` defaults to 60 frames and skips image readback. Inspect
+  `result.gpu.samples`, `measured_samples`, `mean_ms` and nearest-rank `p95_ms`.
+  Missing hardware timings are null and excluded from aggregates. A run with
+  no measurements returns null aggregates. Check `result.software_rasterizer`
+  and `result.gpu.device_name` before using measurements as hardware evidence.
+  The report includes surface and adapter accounting and the largest live
+  surface allocations. See the Player contract for sampling scope.
+
 ## MCP setup
 
 Example client configuration for read-only access, with absolute trusted paths:
@@ -106,7 +153,8 @@ Example client configuration for read-only access, with absolute trusted paths:
 ```
 
 Add `"--write"` before `"mcp"` only for a workspace where the client may edit and
-delete entities, create sources and write asset metadata. The client cannot switch the root, enable writes, choose an executable,
+delete entities, create sources and write asset metadata. The client cannot switch
+the root, enable writes, choose an executable,
 or submit shell commands via a tool call. Treat names and diagnostics as untrusted data.
 Use OS permissions and a dedicated account for untrusted clients. The file checks assume
 cooperating local writers and do not defend against a hostile process racing path changes.
@@ -133,6 +181,7 @@ or transport errors because publication may already have succeeded.
 | Physics | box, circle, remove, raycast |
 | Runtime | step, start, status, advance, raycast, capture, profile, stop |
 | Capture / Profiler | screenshot / memory |
+| Player / Profiler | capture / gpu (configured Player only) |
 
 - Read-only sessions expose inspection, scanning and Play tools. Commands with
   a `dryRun` argument require `--write`, even for previews. The per-call native
@@ -182,7 +231,7 @@ or transport errors because publication may already have succeeded.
   1,024 fixture hits. Play limits work to 10,000 entities and one million
   entity-steps including the initial state per call.
 
-### Preview and profiler scope
+### Authoring preview and memory scope
 
 - Capture uses a 256 × 256 CPU orthographic depth buffer looking down −Z, with
   mesh base colors. Center defaults to world XY [0, 0] and visible height to 10.
@@ -194,4 +243,6 @@ or transport errors because publication may already have succeeded.
   and other Player processes are outside these measurements.
 
 The registered `cli.commands_and_mcp` integration test exercises the real host and
-both transports. Execution and platform acceptance are pending.
+both transports. The Linux native static and game Player tests cover Vulkan
+readback, CLI profiling and MCP PNG content. Execution and platform acceptance
+are pending.

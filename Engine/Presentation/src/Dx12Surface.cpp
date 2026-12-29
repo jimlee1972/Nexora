@@ -1154,6 +1154,7 @@ public:
   }
   SurfaceDiagnostics Diagnostics() const noexcept override {
     auto result = diagnostics_;
+    result.backend = SurfaceBackend::Dx12;
     result.gpuMemory = gpuMemory_.Usage();
     result.gpuMemory.creationRefused = !valid_ && !destroyed_ && result.gpuMemory.refusals != 0;
     DXGI_QUERY_VIDEO_MEMORY_INFO info{};
@@ -1325,7 +1326,7 @@ public:
   std::vector<std::byte> PresentUiPixelsForTesting() { return PresentRgba8(); }
 #endif
   std::vector<std::byte> PresentRgba8() override {
-    if (!OnThread() || !acquired_ || (!uiDrawn_ && !(sceneDrawn_ && !sceneOffscreen_)))
+    if (!OnThread() || !acquired_ || (sceneOffscreen_ && !sceneComposited_))
       return {};
     const auto sourceDesc = buffers_[frame_]->GetDesc();
     D3D12_PLACED_SUBRESOURCE_FOOTPRINT layout{};
@@ -1365,6 +1366,8 @@ public:
         FAILED(fence_->SetEventOnCompletion(fenceValues_[frame_], event_)) ||
         WaitForSingleObject(event_, INFINITE) != WAIT_OBJECT_0)
       return {};
+    ++diagnostics_.fenceWaits;
+    CollectGpuTiming(frame_);
     D3D12_RANGE range{0, SIZE_T(size)};
     void *mapped{};
     if (FAILED(staging->Map(0, &range, &mapped)))

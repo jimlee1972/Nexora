@@ -97,6 +97,7 @@ public:
   }
   // True only after an interrupted Record with no image left for the caller to present.
   bool Deferred() const noexcept { return deferred_; }
+  unsigned Rebuilds() const noexcept { return rebuilds_; }
   const auto &History() const { return history_; }
   std::string ProfileJson(const Diagnostics &diagnostics = {}) const {
     const auto recent = history_.Recent();

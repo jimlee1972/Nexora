@@ -12,6 +12,36 @@ gameplay_loaded=false. It needs no authored `.scene` or source tree. This is CPU
 native execution is a separate mode below; built games use executable-relative Game.launch metadata.
 See [the catalog contract](../../Engine/Runtime/GameProjectPackage.md).
 
+## GPU inspection
+
+Build with `NEXORA_ENABLE_PROJECT_PLAYER_NATIVE`. Both `--run-package` and
+`--run-game-package` accept `--gpu-profile` and `--capture-frame` with an explicit
+`--frames=N` from 1 to 600. Capture implies profiling. Early close, failed
+readback or drain, and an incomplete bounded run produce no success report.
+The [CLI and MCP launcher](../../Tools/CLI/README.md#player-screenshots-and-gpu-profiling)
+supplies trusted paths and converts the result into a PNG. A capture presents
+the final complete packet exactly once and returns its top-down RGBA8 bytes as
+hex in `capture.rgba8`. Dimensions are limited to 4096 per axis and 4096 × 2160
+pixels total. Capture requires four-channel 8-bit readback support. It excludes
+window borders and desktop overlays. Use a profile-only run for timings without
+the final GPU copy.
+
+The `gpu` object identifies the selected backend, device and timing source.
+The render thread samples the latest completed command-buffer interval before
+presentation and after drain. Submission numbers are deduplicated within the
+latest device generation. Completions can be skipped when several finish
+between observations. A missing measurement is null. These intervals cover
+graphics submissions, including recovery work where observed. They exclude
+independent copy-queue timing, CPU work and display latency.
+
+Memory counters come from the live surface before teardown. Adapter reservations
+include other participating surfaces. Driver-reported usage is nullable.
+`allocations` lists live surface resource count and bytes and up to 16 largest
+leases by size, with source basename, line and locality. Host allocation failure
+can leave this snapshot null. Live allocations can include caches and in-flight
+objects. Normal runs omit inspection output and keep native timing disabled.
+Static checks only. Native backend and CLI/MCP acceptance remain pending.
+
 ## GPU budget recovery
 
 Both native project and packaged game modes enable the automatic

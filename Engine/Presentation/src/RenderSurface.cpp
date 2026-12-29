@@ -434,11 +434,17 @@ RenderSurfaceResult CreateRenderSurface(const RenderSurfaceDescriptor &descripto
     state->frame = {metrics.width, metrics.height, metrics.dpiScale};
     state->borderless = metrics.borderless;
   }
-  state->descriptor = {created.handle,          state->frame.width,
-                       state->frame.height,     2,
-                       descriptor.presentMode,  descriptor.colorSpace,
-                       descriptor.backend,      descriptor.enableGpuTiming,
-                       descriptor.srgbUiOutput, descriptor.gpuMemory};
+  state->descriptor = {created.handle,
+                       state->frame.width,
+                       state->frame.height,
+                       2,
+                       descriptor.presentMode,
+                       descriptor.colorSpace,
+                       descriptor.backend,
+                       descriptor.enableGpuTiming,
+                       descriptor.srgbUiOutput,
+                       descriptor.gpuMemory,
+                       descriptor.enableFrameCapture};
   if (descriptor.streamSceneTextures)
     state->stream.emplace();
   state->creation.policy = descriptor.budgetRecovery;

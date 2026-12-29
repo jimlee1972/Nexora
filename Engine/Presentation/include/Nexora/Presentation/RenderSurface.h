@@ -31,6 +31,7 @@ struct RenderSurfaceDescriptor final {
   bool streamSceneTextures{};
   // Opt in to bounded retries on startup and replacement. Resize may shrink a resizable window.
   SurfaceBudgetRecovery budgetRecovery{SurfaceBudgetRecovery::Disabled};
+  bool enableFrameCapture{};
 };
 
 struct SurfaceInputSnapshot final {

@@ -31,7 +31,7 @@ int Usage() {
                "       NexoraProjectPlayer --run-game-package PACKAGE [native options]\n"
                "       NexoraProjectPlayer --run-package PACKAGE [--frames=N] "
                "[--backend=automatic|vulkan|dx12|metal] [--gameplay-module=PATH] "
-               "[--save-directory=PATH]\n";
+               "[--save-directory=PATH] [--gpu-profile] [--capture-frame]\n";
   return 2;
 }
 
@@ -219,7 +219,15 @@ template <typename Char> int DispatchImpl(int argc, Char **argv) try {
   bool has_frames{}, has_backend{}, has_gameplay{}, has_save_directory{};
   for (int index = 3; index < argc; ++index) {
     const std::basic_string_view<Char> value(argv[index]);
-    if (value.size() > 9 && EqualAscii(value.substr(0, 9), "--frames=")) {
+    if (EqualAscii(value, "--gpu-profile")) {
+      if (options.gpu_profile)
+        return Usage();
+      options.gpu_profile = true;
+    } else if (EqualAscii(value, "--capture-frame")) {
+      if (options.capture_frame)
+        return Usage();
+      options.capture_frame = true;
+    } else if (value.size() > 9 && EqualAscii(value.substr(0, 9), "--frames=")) {
       if (has_frames)
         return Usage();
       has_frames = true;
@@ -263,6 +271,9 @@ template <typename Char> int DispatchImpl(int argc, Char **argv) try {
     } else
       return Usage();
   }
+  options.gpu_profile |= options.capture_frame;
+  if (options.gpu_profile && (!has_frames || options.maximum_frames > 600))
+    return Usage();
   if (has_save_directory && !has_gameplay)
     return Usage();
   std::string error;

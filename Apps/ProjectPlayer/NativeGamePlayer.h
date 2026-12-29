@@ -71,8 +71,10 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
                                             .width = 960,
                                             .height = 640,
                                             .backend = options.backend,
+                                            .enableGpuTiming = options.gpu_profile,
                                             .gpuMemory = {.automatic = true},
-                                            .budgetRecovery = SurfaceBudgetRecovery::Resize});
+                                            .budgetRecovery = SurfaceBudgetRecovery::Resize,
+                                            .enableFrameCapture = options.capture_frame});
   if (!created) {
     std::cerr << "Native game unavailable: " << created.reason << '\n';
     return 1;
@@ -87,6 +89,7 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
   } shutdown{session, module};
   auto &surface = *created.surface;
   PlayerGpuBudget gpuBudget;
+  GpuInspection inspection;
   PlayerMeshLod meshLod;
   std::uint64_t sprite_evictions{}, sprite_upload_bytes{};
 #if defined(NEXORA_PROJECT_PLAYER_2D)
@@ -378,7 +381,9 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
         break;
       }
     }
-    const auto presented = gpuBudget.Present(surface, resetTextures);
+    const auto presented =
+        inspection.Present(surface, gpuBudget, resetTextures, options.gpu_profile,
+                           options.capture_frame && frames + 1 == options.maximum_frames);
     if (presented == SurfaceStatus::Ready) {
       ++frames;
 #if defined(_WIN32)
@@ -415,7 +420,11 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
   session.Stop();
   module.Unload();
   const auto observed = gpuBudget.SessionDiagnostics(surface.Diagnostics());
+  if (options.gpu_profile && !failed)
+    inspection.Snapshot(surface);
   const auto drained = surface.DrainAndDestroy();
+  if (options.gpu_profile && frames != options.maximum_frames)
+    failed = true;
   if (failed || !frames || drained != SurfaceStatus::Ready)
     return 1;
   const auto stats = session.Stats();
@@ -434,7 +443,10 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
             << ",\"presented_frames\":" << observed.presentedFrames
             << ",\"delivered_frames\":" << frames
             << ",\"scene_draw_calls\":" << observed.sceneDrawCalls
-            << gpuBudget.ProfileJson(observed) << ",\"sprite_draw_calls\":" << sprite_draws
+            << gpuBudget.ProfileJson(observed);
+  if (options.gpu_profile)
+    inspection.Write(std::cout, gpuBudget, observed, surface.Diagnostics().gpuTiming);
+  std::cout << ",\"sprite_draw_calls\":" << sprite_draws
             << ",\"sprite_upload_bytes\":" << sprite_upload_bytes
             << ",\"sprite_evictions\":" << sprite_evictions
             << ",\"visible_sprites\":" << sprite_visible << ",\"geometry_residency_available\":"

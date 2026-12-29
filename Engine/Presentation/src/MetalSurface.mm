@@ -254,7 +254,33 @@ public:
       return SurfaceStatus::Ready;
     }
   }
-  SurfaceStatus Present() override {
+  std::vector<std::byte> PresentRgba8() override {
+    @autoreleasepool {
+      if (thread_ != std::this_thread::get_id() || !drawable_ || !commands_ ||
+          (sceneOffscreen_ && !sceneComposited_))
+        return {};
+      const auto pitch = (std::size_t(width_) * 4 + 255) & ~std::size_t{255};
+      auto buffer = NewBuffer(pitch * height_, MTLResourceStorageModeShared);
+      if (!buffer)
+        return {};
+      if (Submit(buffer, pitch) != SurfaceStatus::Ready)
+        return {};
+      [inflight_[frame_] waitUntilCompleted];
+      ++diagnostics_.fenceWaits;
+      CollectGpuTiming(frame_);
+      if (inflight_[frame_].status != MTLCommandBufferStatusCompleted || !buffer.contents)
+        return {};
+      std::vector<std::byte> pixels(std::size_t(width_) * height_ * 4);
+      for (std::size_t y = 0; y < height_; ++y)
+        std::memcpy(pixels.data() + y * width_ * 4,
+                    static_cast<const std::byte *>(buffer.contents) + y * pitch, width_ * 4);
+      for (std::size_t i = 0; i < pixels.size(); i += 4)
+        std::swap(pixels[i], pixels[i + 2]);
+      return pixels;
+    }
+  }
+  SurfaceStatus Present() override { return Submit(nil, 0); }
+  SurfaceStatus Submit(id<MTLBuffer> buffer, std::size_t pitch) {
     @autoreleasepool {
       if (thread_ != std::this_thread::get_id())
         return SurfaceStatus::WrongThread;
@@ -277,6 +303,22 @@ public:
       if (!sceneOffscreen_ || sceneUi_.Sampled())
         compositedTesting_ = drawable_.texture;
 #endif
+      if (buffer) {
+        // Copy the composed drawable before scheduling presentation on this same command buffer.
+        auto encoder = [commands_ blitCommandEncoder];
+        if (!encoder)
+          return SurfaceStatus::DeviceLost;
+        [encoder copyFromTexture:drawable_.texture
+                         sourceSlice:0
+                         sourceLevel:0
+                        sourceOrigin:MTLOriginMake(0, 0, 0)
+                          sourceSize:MTLSizeMake(width_, height_, 1)
+                            toBuffer:buffer
+                   destinationOffset:0
+              destinationBytesPerRow:pitch
+            destinationBytesPerImage:pitch * height_];
+        [encoder endEncoding];
+      }
       [commands_ presentDrawable:drawable_];
       [commands_ commit];
       timingSequences_[frame_] =
@@ -847,6 +889,7 @@ public:
 #endif
   SurfaceDiagnostics Diagnostics() const noexcept override {
     auto result = diagnostics_;
+    result.backend = SurfaceBackend::Metal;
     result.gpuMemory = gpuMemory_.Usage();
     result.gpuMemory.creationRefused = !valid_ && !destroyed_ && result.gpuMemory.refusals != 0;
     result.twoDTextureCount = uiTextures_.size();

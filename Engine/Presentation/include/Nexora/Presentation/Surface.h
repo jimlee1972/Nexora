@@ -69,6 +69,8 @@ struct SurfaceDescriptor final {
   // No UNORM fallback; DrawScene is unsupported. Default preserves existing mixed 3D consumers.
   bool srgbUiOutput = false;
   SurfaceMemoryOptions gpuMemory{};
+  // Allow swapchain transfer-source usage where the platform requires it.
+  bool enableFrameCapture{};
 };
 
 enum class DriverVersionFormat : std::uint8_t { Unavailable, VulkanRaw, DxgiUmd };
@@ -166,6 +168,7 @@ struct SurfaceDiagnostics final {
   SurfaceMemoryUsage gpuMemory{};
   // RenderSurface lifetime totals, including successful device replacements.
   std::uint64_t creationBudgetRetries{}, creationBudgetResizes{};
+  SurfaceBackend backend{SurfaceBackend::Automatic};
 };
 
 struct UiVertex final {
@@ -811,7 +814,8 @@ public:
   // offscreen draw must be composited once before UI/Present; direct scene callers need no copy.
   virtual SurfaceStatus CompositeScene() { return SurfaceStatus::Unsupported; }
   virtual SurfaceStatus Present() = 0;
-  // Consumes the acquired frame on success. Empty means unsupported or fatal capture failure.
+  // Synchronously present and return top-down RGBA8. Vulkan needs enableFrameCapture.
+  // Empty means unsupported or fatal failure. Do not present this frame a second time.
   virtual std::vector<std::byte> PresentRgba8() { return {}; }
   [[nodiscard]] virtual SurfaceDiagnostics Diagnostics() const noexcept = 0;
   // Waits for submitted GPU work and releases all swapchain resources. Idempotent and render-thread

@@ -53,16 +53,16 @@
 
 namespace Nexora::Presentation {
 namespace {
-struct VulkanMeshAllocation final {
+struct VulkanBufferAllocation final {
   detail::SurfaceMemory::Lease lease;
   VkDevice device{};
   VkBuffer buffer{};
   VkDeviceMemory memory{};
-  VulkanMeshAllocation() = default;
-  VulkanMeshAllocation(const VulkanMeshAllocation &) = delete;
-  VulkanMeshAllocation &operator=(const VulkanMeshAllocation &) = delete;
-  VulkanMeshAllocation(VulkanMeshAllocation &&other) noexcept { *this = std::move(other); }
-  VulkanMeshAllocation &operator=(VulkanMeshAllocation &&other) noexcept {
+  VulkanBufferAllocation() = default;
+  VulkanBufferAllocation(const VulkanBufferAllocation &) = delete;
+  VulkanBufferAllocation &operator=(const VulkanBufferAllocation &) = delete;
+  VulkanBufferAllocation(VulkanBufferAllocation &&other) noexcept { *this = std::move(other); }
+  VulkanBufferAllocation &operator=(VulkanBufferAllocation &&other) noexcept {
     if (this != &other) {
       Reset();
       lease = std::move(other.lease);
@@ -72,7 +72,7 @@ struct VulkanMeshAllocation final {
     }
     return *this;
   }
-  ~VulkanMeshAllocation() { Reset(); }
+  ~VulkanBufferAllocation() { Reset(); }
   explicit operator bool() const noexcept { return buffer && memory; }
   void Reset() noexcept {
     if (buffer)
@@ -154,7 +154,8 @@ public:
   VulkanSurface(const SurfaceDescriptor &descriptor, Window::IWindowSystem &windows)
       : thread_(std::this_thread::get_id()), width_(descriptor.width), height_(descriptor.height),
         requestedColorSpace_(descriptor.colorSpace), requestedPresentMode_(descriptor.presentMode),
-        gpuTimingEnabled_(descriptor.enableGpuTiming), srgbUiOutput_(descriptor.srgbUiOutput),
+        gpuTimingEnabled_(descriptor.enableGpuTiming),
+        captureRequested_(descriptor.enableFrameCapture), srgbUiOutput_(descriptor.srgbUiOutput),
         requestedFrames_(descriptor.framesInFlight), pendingWidth_(descriptor.width),
         pendingHeight_(descriptor.height) {
     if ((srgbUiOutput_ && descriptor.colorSpace != ColorSpace::Srgb) ||
@@ -393,6 +394,7 @@ public:
     if (vkWaitForFences(device_, 1, &frame.fence, VK_TRUE, UINT64_MAX) != VK_SUCCESS)
       return SurfaceStatus::DeviceLost;
     CollectGpuTiming(frame);
+    frame.readback.Reset();
     CollectTwoDEffects(twoDLinearFrames_[frame_]);
     twoDLinearRecorded_ = false;
     meshResidency_.BeginFrame();
@@ -457,15 +459,7 @@ public:
       dirty_.store(true);
     return SurfaceStatus::Ready;
   }
-  SurfaceStatus RecordPixels(std::span<const std::byte> pixels, std::uint32_t width,
-                             std::uint32_t height) override {
-    if (!OnThread())
-      return SurfaceStatus::WrongThread;
-    if (!acquired_ || sceneRendered_ || transferTarget_ || frames_[frame_].uiFramebuffer ||
-        width != width_ || height != height_ ||
-        pixels.size() != static_cast<std::size_t>(width) * height * 4U)
-      return SurfaceStatus::InvalidDescriptor;
-    auto &frame = frames_[frame_];
+  void BeginTransferTarget() {
     VkImageMemoryBarrier toTransfer{};
     toTransfer.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
     toTransfer.srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
@@ -476,9 +470,20 @@ public:
     toTransfer.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
     toTransfer.image = images_[imageIndex_];
     toTransfer.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
-    vkCmdPipelineBarrier(frame.commands, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
+    vkCmdPipelineBarrier(frames_[frame_].commands, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
                          VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, nullptr, 0, nullptr, 1, &toTransfer);
     transferTarget_ = true;
+  }
+  SurfaceStatus RecordPixels(std::span<const std::byte> pixels, std::uint32_t width,
+                             std::uint32_t height) override {
+    if (!OnThread())
+      return SurfaceStatus::WrongThread;
+    if (!acquired_ || sceneRendered_ || transferTarget_ || frames_[frame_].uiFramebuffer ||
+        width != width_ || height != height_ ||
+        pixels.size() != static_cast<std::size_t>(width) * height * 4U)
+      return SurfaceStatus::InvalidDescriptor;
+    auto &frame = frames_[frame_];
+    BeginTransferTarget();
     if (frame.upload)
       vkDestroyBuffer(device_, frame.upload, nullptr);
     if (frame.uploadMemory)
@@ -1343,7 +1348,57 @@ public:
     return SurfaceStatus::Ready;
 #endif
   }
-  SurfaceStatus Present() override {
+  std::vector<std::byte> PresentRgba8() override {
+    if (!OnThread() || !acquired_ || !captureAvailable_ || (sceneOffscreen_ && !sceneComposited_))
+      return {};
+    auto &frame = frames_[frame_];
+    // A game package may contain an empty scene. Never read undefined swapchain contents.
+    if (!sceneRendered_ && !transferTarget_ && !frame.uiFramebuffer) {
+      BeginTransferTarget();
+      const VkClearColorValue clear{{0.04f, 0.08f, 0.16f, 1.0f}};
+      const VkImageSubresourceRange range{VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
+      vkCmdClearColorImage(frame.commands, images_[imageIndex_],
+                           VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &clear, 1, &range);
+    }
+    auto &target = frame.readback;
+    target.device = device_;
+    const auto bytes = std::size_t(width_) * height_ * 4;
+    std::vector<std::byte> pixels(bytes);
+    VkBufferCreateInfo info{};
+    info.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
+    info.size = bytes;
+    info.usage = VK_BUFFER_USAGE_TRANSFER_DST_BIT;
+    if (vkCreateBuffer(device_, &info, nullptr, &target.buffer) != VK_SUCCESS)
+      return {};
+    VkMemoryRequirements requirements{};
+    vkGetBufferMemoryRequirements(device_, target.buffer, &requirements);
+    const auto type =
+        FindMemoryType(requirements.memoryTypeBits,
+                       VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+    const VkMemoryAllocateInfo allocate{VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO, nullptr,
+                                        requirements.size, type};
+    if (type == UINT32_MAX ||
+        !gpuMemory_.Reserve(requirements.size, target.lease, sampledTypes_[type]) ||
+        vkAllocateMemory(device_, &allocate, nullptr, &target.memory) != VK_SUCCESS ||
+        vkBindBufferMemory(device_, target.buffer, target.memory, 0) != VK_SUCCESS ||
+        Submit(target.buffer) != SurfaceStatus::Ready ||
+        vkWaitForFences(device_, 1, &frame.fence, VK_TRUE, UINT64_MAX) != VK_SUCCESS)
+      return {};
+    ++diagnostics_.fenceWaits;
+    CollectGpuTiming(frame);
+    void *mapped{};
+    if (vkMapMemory(device_, target.memory, 0, bytes, 0, &mapped) != VK_SUCCESS)
+      return {};
+    std::memcpy(pixels.data(), mapped, bytes);
+    vkUnmapMemory(device_, target.memory);
+    target.Reset();
+    if (swapchainFormat_ == VK_FORMAT_B8G8R8A8_UNORM || swapchainFormat_ == VK_FORMAT_B8G8R8A8_SRGB)
+      for (std::size_t i = 0; i < bytes; i += 4)
+        std::swap(pixels[i], pixels[i + 2]);
+    return pixels;
+  }
+  SurfaceStatus Present() override { return Submit(VK_NULL_HANDLE); }
+  SurfaceStatus Submit(VkBuffer readback) {
     if (!OnThread())
       return SurfaceStatus::WrongThread;
     if (!acquired_)
@@ -1367,10 +1422,30 @@ public:
     toPresent.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
     if (sceneComposited_)
       toPresent.srcAccessMask |= VK_ACCESS_TRANSFER_WRITE_BIT;
-    const auto sourceStage = transferTarget_
-                                 ? VK_PIPELINE_STAGE_TRANSFER_BIT
-                                 : (VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT |
-                                    (sceneComposited_ ? VK_PIPELINE_STAGE_TRANSFER_BIT : 0));
+    VkPipelineStageFlags sourceStage =
+        transferTarget_ ? VK_PIPELINE_STAGE_TRANSFER_BIT
+                        : (VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT |
+                           (sceneComposited_ ? VK_PIPELINE_STAGE_TRANSFER_BIT : 0));
+    if (readback) {
+      auto toCopy = toPresent;
+      toCopy.newLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
+      toCopy.dstAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
+      vkCmdPipelineBarrier(frame.commands, sourceStage, VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0,
+                           nullptr, 0, nullptr, 1, &toCopy);
+      VkBufferImageCopy region{};
+      region.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+      region.imageExtent = {width_, height_, 1};
+      vkCmdCopyImageToBuffer(frame.commands, toCopy.image, toCopy.newLayout, readback, 1, &region);
+      VkMemoryBarrier host{};
+      host.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
+      host.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+      host.dstAccessMask = VK_ACCESS_HOST_READ_BIT;
+      vkCmdPipelineBarrier(frame.commands, VK_PIPELINE_STAGE_TRANSFER_BIT,
+                           VK_PIPELINE_STAGE_HOST_BIT, 0, 1, &host, 0, nullptr, 0, nullptr);
+      sourceStage = VK_PIPELINE_STAGE_TRANSFER_BIT;
+      toPresent.oldLayout = toCopy.newLayout;
+      toPresent.srcAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
+    }
     vkCmdPipelineBarrier(frame.commands, sourceStage, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, 0, 0,
                          nullptr, 0, nullptr, 1, &toPresent);
     if (frame.timestamps)
@@ -1436,6 +1511,7 @@ public:
   }
   SurfaceDiagnostics Diagnostics() const noexcept override {
     auto result = diagnostics_;
+    result.backend = SurfaceBackend::Vulkan;
     result.gpuMemory = gpuMemory_.Usage();
     result.gpuMemory.creationRefused = !valid_ && !destroyed_ && result.gpuMemory.refusals != 0;
     result.twoDTextureCount = uiTextures_.size();
@@ -1592,6 +1668,8 @@ private:
     std::map<const SpriteMaskStack *, VkDescriptorSet> descriptors;
   };
   struct Frame {
+    // Retained on submit/present failure until the slot is safe to recycle or destroy.
+    VulkanBufferAllocation readback;
     std::vector<SpriteMaskPass> spriteMasks;
     VkCommandBuffer commands{}, copy{};
     VkSemaphore copied{};
@@ -1803,7 +1881,7 @@ private:
     auto key = detail::MeshGeometryKey::Capture(view);
     if (!key)
       return std::nullopt;
-    VulkanMeshAllocation allocation;
+    VulkanBufferAllocation allocation;
     allocation.device = device_;
     VkDeviceSize capacity = 4096;
     while (capacity < key.Bytes())
@@ -3227,6 +3305,13 @@ private:
     create.imageExtent = extent;
     create.imageArrayLayers = 1;
     create.imageUsage = VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
+    captureAvailable_ =
+        captureRequested_ && (capabilities.supportedUsageFlags & VK_IMAGE_USAGE_TRANSFER_SRC_BIT) &&
+        (selected.format == VK_FORMAT_R8G8B8A8_UNORM ||
+         selected.format == VK_FORMAT_R8G8B8A8_SRGB ||
+         selected.format == VK_FORMAT_B8G8R8A8_UNORM || selected.format == VK_FORMAT_B8G8R8A8_SRGB);
+    if (captureAvailable_)
+      create.imageUsage |= VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
     create.imageSharingMode = VK_SHARING_MODE_EXCLUSIVE;
     create.preTransform = capabilities.currentTransform;
     create.compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR;
@@ -3323,6 +3408,7 @@ private:
   ColorSpace requestedColorSpace_{};
   PresentMode requestedPresentMode_{};
   bool gpuTimingEnabled_{};
+  bool captureRequested_{}, captureAvailable_{};
   bool srgbUiOutput_{};
   std::uint32_t requestedFrames_{};
   bool valid_{}, destroyed_{}, acquired_{};
@@ -3394,7 +3480,7 @@ private:
   VkPipelineLayout tonePipelineLayout_{};
   bool transferTarget_{};
   SurfaceDiagnostics diagnostics_{};
-  detail::SceneGeometryResidency<VulkanMeshAllocation> meshResidency_;
+  detail::SceneGeometryResidency<VulkanBufferAllocation> meshResidency_;
 };
 } // namespace
 

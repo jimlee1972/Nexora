@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Nexora headless commands and MCP stdio transport. Python 3.10+, standard library."""
+"""Nexora commands, optional native Player inspection and MCP stdio transport."""
 
 import argparse
 import base64
@@ -13,7 +13,7 @@ import sys
 import zlib
 from pathlib import Path
 
-VERSION = "1.1"
+VERSION = "1.2"
 PROTOCOLS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
 MAX_LINE = 1024 * 1024
 
@@ -267,6 +267,27 @@ register(
     "CPU orthographic mesh preview, looking down -Z. Center is world XY and span is visible height.",
     obj(SCENE, frames=FRAMES, center=vector(2), span=NUMBER),
 )
+PLAYER = {"player_capture": 1, "profiler_gpu": 60}
+for tool_name, default_frames in PLAYER.items():
+    register(
+        tool_name,
+        (
+            "Launch the configured native Player and capture the final presented frame as PNG."
+            if tool_name == "player_capture"
+            else "Launch the configured native Player to sample GPU submission times and memory without pixel readback."
+        )
+        + " Opens a window. Uses a fixed package, independent of Play snapshots. Check software_rasterizer.",
+        obj(
+            {},
+            backend=choice("automatic", "vulkan", "dx12", "metal"),
+            frames={
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 600,
+                "default": default_frames,
+            },
+        ),
+    )
 LIVE = {
     "runtime_start": "runtime_step",
     "runtime_status": "runtime_step",
@@ -410,8 +431,8 @@ def fields(edit):
     ]
 
 
-def png(data):
-    """Pack the host's top-down RGB8 frame using unfiltered PNG scanlines."""
+def png(data, width=256, height=256, *, rgba=False):
+    """Pack top-down display RGB, ignoring swapchain alpha as an opaque window would."""
 
     def chunk(tag, value):
         return (
@@ -421,12 +442,27 @@ def png(data):
             + struct.pack(">I", zlib.crc32(tag + value))
         )
 
-    pixels = bytes.fromhex(data)
-    require(len(pixels) == 256 * 256 * 3, "Invalid RGB frame size")
-    rows = b"".join(
-        bytes([0]) + pixels[i : i + 768] for i in range(0, len(pixels), 768)
+    require(
+        type(width) is int
+        and type(height) is int
+        and 0 < width <= 4096
+        and 0 < height <= 4096
+        and width * height <= 4096 * 2160,
+        "Invalid frame extent",
     )
-    header = struct.pack(">IIBBBBB", 256, 256, 8, 2, 0, 0, 0)
+    require(
+        isinstance(data, str) and len(data) == width * height * (8 if rgba else 6),
+        "Invalid frame size",
+    )
+    pixels = bytearray.fromhex(data)
+    if rgba:
+        del pixels[3::4]
+    pitch = width * 3
+    require(len(pixels) == pitch * height, "Invalid RGB frame size")
+    rows = b"".join(
+        bytes([0]) + pixels[i : i + pitch] for i in range(0, len(pixels), pitch)
+    )
+    header = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
     image = (
         bytes.fromhex("89504e470d0a1a0a")
         + chunk(b"IHDR", header)
@@ -472,10 +508,135 @@ def failure(code, message):
     return {"ok": False, "code": code, "message": message}
 
 
+class Player:
+    """Only the launcher can authorize a specific binary and package."""
+
+    def __init__(self, executable, package, game=False):
+        self.executable = Path(executable).resolve(strict=True)
+        self.package = Path(package).resolve(strict=True)
+        require(
+            self.executable.is_file() and self.package.is_file(),
+            "Expected Player and package files",
+        )
+        if sys.platform == "win32":
+            require(
+                self.executable.suffix.lower() == ".exe",
+                "Expected a native Player executable",
+            )
+        self.game = game
+
+    def call(self, name, args):
+        frames = args.get("frames", PLAYER[name])
+        backend = args.get("backend", "automatic")
+        capture = name == "player_capture"
+        command = [
+            str(self.executable),
+            "--run-game-package" if self.game else "--run-package",
+            str(self.package),
+            f"--frames={frames}",
+            f"--backend={backend}",
+            "--capture-frame" if capture else "--gpu-profile",
+        ]
+        try:
+            proc = subprocess.run(
+                command,
+                stdin=subprocess.DEVNULL,
+                capture_output=True,
+                cwd=self.executable.parent,
+                timeout=60,
+                check=False,
+            )
+            if proc.returncode:
+                return failure(
+                    "player_failed",
+                    "Native Player failed. Check package, display, backend and capture support.",
+                )
+            report = parse(proc.stdout.decode())
+            expected = "RENDERED_GAME_PACKAGE" if self.game else "RENDERED_STATIC_VIEW"
+            require(
+                report["status"] == expected
+                and report["native_rendering"] is True
+                and report["gameplay_loaded"] is False
+                and report["drained"] is True
+                and report["delivered_frames"] == frames
+                and report["presented_frames"] >= frames
+                and type(report["software_rasterizer"]) is bool,
+                "Incomplete Player result",
+            )
+            gpu = report["gpu"]
+            require(
+                gpu["backend"] in ("vulkan", "dx12", "metal")
+                and backend in ("automatic", gpu["backend"]),
+                "Unexpected graphics backend",
+            )
+            require(
+                type(gpu["last_submission"]) is int
+                and gpu["last_submission"] > 0
+                and isinstance(gpu["samples"], list)
+                and gpu["timing_source"]
+                in (
+                    "unavailable",
+                    "dx12-timestamps",
+                    "vulkan-timestamps",
+                    "metal-command-buffer",
+                ),
+                "Invalid GPU report",
+            )
+            times = []
+            last = 0
+            for sample in gpu["samples"]:
+                sequence = sample["submission"]
+                require(
+                    type(sequence) is int and last < sequence <= gpu["last_submission"],
+                    "Invalid timing order",
+                )
+                last = sequence
+                duration = sample["milliseconds"]
+                if duration is not None:
+                    require(
+                        type(duration) in (int, float)
+                        and math.isfinite(duration)
+                        and duration >= 0,
+                        "Invalid GPU duration",
+                    )
+                    times.append(duration)
+            times.sort()
+            gpu["measured_samples"] = len(times)
+            gpu["mean_ms"] = math.fsum(times) / len(times) if times else None
+            gpu["p95_ms"] = times[math.ceil(len(times) * 0.95) - 1] if times else None
+            if capture:
+                image = report["capture"]
+                require(
+                    image["submission"] == gpu["last_submission"]
+                    and image["submission"] > 0,
+                    "Mismatched capture submission",
+                )
+                report["pngBase64"] = png(
+                    image.pop("rgba8"), image["width"], image["height"], rgba=True
+                )
+            else:
+                require("capture" not in report, "Unexpected readback")
+            return {"ok": True, "command": name, "mode": "player", "result": report}
+        except subprocess.TimeoutExpired:
+            return failure("player_timeout", "Native Player exceeded 60 seconds")
+        except OSError:
+            return failure("player_unavailable", "Cannot launch the configured Player")
+        except (
+            KeyError,
+            TypeError,
+            ValueError,
+            OverflowError,
+            RecursionError,
+            AttributeError,
+        ):
+            return failure("player_protocol", "Invalid native Player report")
+
+
 class Commands:
     """One fixed workspace and trusted executable per client session."""
 
-    def __init__(self, root, host, writable=False):
+    def __init__(self, root, host, writable=False, player=None):
+        self.player = player
         self.root = Path(root).resolve(strict=True)
         self.host = Path(host).resolve()
         self.writable = writable
@@ -555,16 +716,20 @@ class Commands:
     def tools(self):
         for name, (description, schema, _, _) in COMMANDS.items():
             writes = "dryRun" in schema["properties"]
+            if name in PLAYER and self.player is None:
+                continue
             if self.writable or not writes:
                 yield {
                     "name": name,
                     "description": description,
                     "inputSchema": schema,
                     "annotations": {
-                        "readOnlyHint": not writes
+                        "readOnlyHint": name not in PLAYER
+                        and not writes
                         and name
                         not in ("runtime_start", "runtime_advance", "runtime_stop"),
-                        "openWorldHint": False,
+                        "openWorldHint": name in PLAYER,
+                        "destructiveHint": writes,
                     },
                 }
 
@@ -574,6 +739,13 @@ class Commands:
         _, schema, verb, action = COMMANDS[name]
         try:
             validate(args, schema)
+            if name in PLAYER:
+                if self.player is None:
+                    return failure(
+                        "player_disabled",
+                        "Configure --player and --package or --game-package at launch",
+                    )
+                return self.player.call(name, args)
             writes = "dryRun" in schema["properties"]
             mode = "preview" if args.get("dryRun") else "apply" if writes else "read"
             if writes and not self.writable:
@@ -769,6 +941,14 @@ def main():
     parser.add_argument(
         "--write", action="store_true", help="Enable edits for this process"
     )
+    parser.add_argument(
+        "--player", type=Path, help="Trusted native NexoraProjectPlayer executable"
+    )
+    packages = parser.add_mutually_exclusive_group()
+    packages.add_argument("--package", type=Path, help="Fixed static project package")
+    packages.add_argument(
+        "--game-package", type=Path, help="Fixed multi-scene game package"
+    )
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument(
         "--json", action="store_true", help="JSON is the default output"
@@ -782,7 +962,17 @@ def main():
     parser.add_argument("scene", nargs="?")
     options = parser.parse_args()
     try:
-        commands = Commands(options.root, options.host, options.write)
+        package = options.package or options.game_package
+        require(
+            bool(options.player) == bool(package),
+            "Supply --player with exactly one package",
+        )
+        player = (
+            Player(options.player, package, options.game_package is not None)
+            if package
+            else None
+        )
+        commands = Commands(options.root, options.host, options.write, player)
         if options.group in ("commands", "mcp", "session"):
             require(
                 not any(

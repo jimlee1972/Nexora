@@ -1,19 +1,21 @@
 """Real standalone StaticView package pixels, resize, close and bounded presentation."""
 import argparse
+import base64
 import ctypes
 import json
 import os
-from pathlib import Path
 import re
 import select
 import subprocess
 import sys
 import tempfile
 import time
+import zlib
+from pathlib import Path
 
 # Reuse only generic Xvfb/WM_DELETE/XImage helpers; no Editor executable, project or SDK is used.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "EditorImGui"))
-from LinuxDisplayAcceptance import start_xvfb, request_window_close
+from LinuxDisplayAcceptance import request_window_close, start_xvfb
 from LinuxNativeScenePreview import XImage, channel
 
 
@@ -54,6 +56,118 @@ def pixels(display_name, window, width, height):
         x11.XCloseDisplay(display)
 
 
+def inspect_player(player, package, environment, game=False):
+    client = Path(__file__).resolve().parents[2] / "Tools/CLI/nexora.py"
+    command = [
+        sys.executable,
+        "-I",
+        str(client),
+        "--player",
+        player,
+        "--game-package" if game else "--package",
+        str(package),
+    ]
+    args = {"frames": 4, "backend": "vulkan"}
+    profile = subprocess.run(
+        command + ["profiler", "gpu", "--args", json.dumps(args)],
+        check=False,
+        env=environment,
+        capture_output=True,
+        timeout=20,
+    )
+    require(profile.returncode == 0, profile.stdout[:1024])
+    report = json.loads(profile.stdout)["result"]
+    gpu = report["gpu"]
+    require(
+        report["delivered_frames"] == 4
+        and "capture" not in report
+        and gpu["backend"] == "vulkan"
+        and gpu["reserved_bytes"] > 0
+        and gpu["samples"][-1]["submission"] == gpu["last_submission"],
+        "GPU profile incomplete",
+    )
+    durations = [
+        row["milliseconds"] for row in gpu["samples"] if row["milliseconds"] is not None
+    ]
+    require(
+        len(durations) == gpu["measured_samples"]
+        and (
+            (not durations and gpu["mean_ms"] is None and gpu["p95_ms"] is None)
+            or (durations and min(durations) >= 0 and gpu["p95_ms"] == max(durations))
+        ),
+        "unexpected duration aggregation",
+    )
+    requests = [
+        {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "initialize",
+            "params": {
+                "protocolVersion": "2025-06-18",
+                "capabilities": {},
+                "clientInfo": {"name": "gpu", "version": "1"},
+            },
+        },
+        {"jsonrpc": "2.0", "method": "notifications/initialized"},
+        {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
+        {
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "tools/call",
+            "params": {"name": "player_capture", "arguments": args},
+        },
+    ]
+    process = subprocess.run(
+        command + ["mcp"],
+        env=environment,
+        capture_output=True,
+        input="".join(json.dumps(r) + "\n" for r in requests).encode(),
+        timeout=20,
+        check=True,
+    )
+    _, listing, call = [
+        json.loads(line)["result"] for line in process.stdout.splitlines()
+    ]
+    tools = {tool["name"] for tool in listing["tools"]}
+    require(
+        {"player_capture", "profiler_gpu"} <= tools and "scene_edit" not in tools,
+        "GPU tools changed workspace permissions",
+    )
+    require(not call["isError"], call["content"][0]["text"])
+    result = call["structuredContent"]["result"]
+    image = result["capture"]
+    require(
+        result["delivered_frames"] == 4
+        and image["submission"] == result["gpu"]["last_submission"]
+        and "rgba8" not in image
+        and "pngBase64" not in result,
+        "wrong captured submission",
+    )
+    block = call["content"][1]
+    require(block["mimeType"] == "image/png", "missing image content")
+    png = base64.b64decode(block["data"], validate=True)
+    width, height = image["width"], image["height"]
+    require(
+        (width, height) == (960, 640)
+        and png[:8] == bytes.fromhex("89504e470d0a1a0a")
+        and png[37:41] == b"IDAT",
+        "invalid Player PNG",
+    )
+    rgb = zlib.decompress(png[41 : 41 + int.from_bytes(png[33:37], "big")])
+    require(len(rgb) == (width * 3 + 1) * height, "unexpected PNG extent")
+    if not game:
+        colors = [
+            rgb[i : i + 3]
+            for y in range(8, height - 8, 8)
+            for i in range(y * (width * 3 + 1) + 25, (y + 1) * (width * 3 + 1) - 24, 24)
+        ]
+        require(
+            sum(r > g * 2 + 20 and r > b * 2 + 20 for r, g, b in colors) >= 20
+            and sum(g > r * 2 + 20 and g > b * 2 + 20 for r, g, b in colors) >= 20,
+            "captured Player frame lacks fixture materials",
+        )
+
+
 def main():
     parser = argparse.ArgumentParser()
     for name in ("fixture", "player", "xvfb", "xdotool", "gameplay-fixture"):
@@ -63,7 +177,7 @@ def main():
         root = Path(temporary).resolve()
         package = root / "專案 µ package with spaces.nxproject"
         written = subprocess.run([args.fixture, "--write-fixture", str(package)],
-                                 capture_output=True, text=True, timeout=15)
+                                 check=False, capture_output=True, text=True, timeout=15)
         require(written.returncode == 0, written.stderr)
         baseline = package.read_bytes()
         server, display = start_xvfb(args.xvfb, "1280x720x24")
@@ -78,7 +192,7 @@ def main():
             window = None
             while time.monotonic() < deadline:
                 searched = subprocess.run([args.xdotool, "search", "--name", "^Nexora Project Player$"],
-                                          env=environment, capture_output=True, text=True, timeout=3)
+                                          check=False, env=environment, capture_output=True, text=True, timeout=3)
                 if searched.returncode == 0 and searched.stdout.strip():
                     window = int(searched.stdout.splitlines()[0])
                     break
@@ -128,15 +242,18 @@ def main():
                     report["resize_generations"] > 0 and report["presented_frames"] > 0 and
                     report["scene_draw_calls"] > 0, "actual native close/drain report invalid")
             bounded = subprocess.run([args.player, "--run-package", str(package), "--backend=vulkan",
-                                      "--frames=4"], env=environment, capture_output=True, text=True, timeout=15)
+                                      "--frames=4"], check=False, env=environment, capture_output=True, text=True, timeout=15)
             require(bounded.returncode == 0, bounded.stderr)
             bounded_report = json.loads(bounded.stdout)
             require(bounded_report["presented_frames"] == 4 and bounded_report["drained"],
                     "bounded native run did not present exactly four frames and drain")
+            require("gpu" not in bounded_report and "capture" not in bounded_report,
+                    "unrequested Player inspection")
+            inspect_player(args.player, package, environment)
             gameplay = subprocess.run([args.player, "--run-package", str(package), "--backend=vulkan",
                                        "--frames=30", "--gameplay-module=" + args.gameplay_fixture,
                                        "--save-directory=" + str(root / "saved games")],
-                                      env=environment, capture_output=True, text=True, timeout=15)
+                                      check=False, env=environment, capture_output=True, text=True, timeout=15)
             require(gameplay.returncode == 0, gameplay.stderr)
             gameplay_report = json.loads(gameplay.stdout)
             require(gameplay_report["gameplay_loaded"] and gameplay_report["gameplay_updates"] == 30 and
@@ -150,25 +267,26 @@ def main():
                     "explicit save directory did not provide real storage")
             for module_path in (str(root / "missing.so"), str(package)):
                 invalid = subprocess.run([args.player, "--run-package", str(package), "--frames=1",
-                                          "--gameplay-module=" + module_path], env=environment,
+                                          "--gameplay-module=" + module_path], check=False, env=environment,
                                          capture_output=True, text=True, timeout=5)
                 require(invalid.returncode == 1 and not invalid.stdout, "invalid module reported success")
             verifier_module = subprocess.run([args.player, "--verify-package", str(package),
                                               "--gameplay-module=" + args.gameplay_fixture],
-                                             capture_output=True, text=True, timeout=3)
+                                             check=False, capture_output=True, text=True, timeout=3)
             require(verifier_module.returncode == 2 and not verifier_module.stdout,
                     "verification accepted executable module option")
-            for arguments in (["--save-directory=x"], ["--save-directory="],
+            for arguments in (["--capture-frame"], ["--gpu-profile"], ["--frames=601", "--gpu-profile"],
+                              ["--frames=1", "--capture-frame", "--capture-frame"], ["--save-directory=x"], ["--save-directory="],
                               ["--gameplay-module="],
                               ["--gameplay-module=a", "--gameplay-module=b"], ["--frames=0"], ["--frames=1000001"], ["--frames=-1"],
                               ["--frames=2", "--frames=3"], ["--backend=unknown"]):
                 invalid = subprocess.run([args.player, "--run-package", str(package), *arguments],
-                                         env=environment, capture_output=True, text=True, timeout=3)
+                                         check=False, env=environment, capture_output=True, text=True, timeout=3)
                 require(invalid.returncode == 2 and not invalid.stdout, "invalid native arguments admitted")
             damaged = root / "corrupt.nxproject"
             damaged.write_bytes(baseline[:50])
             invalid = subprocess.run([args.player, "--run-package", str(damaged)],
-                                     env=environment, capture_output=True, text=True, timeout=3)
+                                     check=False, env=environment, capture_output=True, text=True, timeout=3)
             require(invalid.returncode == 1 and not invalid.stdout, "invalid native package reported success")
             require(package.read_bytes() == baseline, "native viewing changed cooked project bytes")
             print("Standalone cooked StaticView produced real red/green pixels, resized, closed and drained")

@@ -2,13 +2,19 @@
 import argparse
 import json
 import os
-from pathlib import Path
 import shutil
 import subprocess
 import tempfile
 import time
+from pathlib import Path
 
-from NativeProjectPlayerLinux import pixels, require, start_xvfb, request_window_close
+from NativeProjectPlayerLinux import (
+    inspect_player,
+    pixels,
+    request_window_close,
+    require,
+    start_xvfb,
+)
 
 
 def main():
@@ -37,7 +43,7 @@ def main():
                 deadline = time.monotonic() + 15
                 while time.monotonic() < deadline:
                     found = subprocess.run([args.xdotool, "search", "--name", "^Nexora Game$"],
-                        env=environment, capture_output=True, text=True, timeout=3)
+                        check=False, env=environment, capture_output=True, text=True, timeout=3)
                     if found.returncode == 0 and found.stdout.strip():
                         window = int(found.stdout.splitlines()[0])
                         break
@@ -68,6 +74,7 @@ def main():
             require(report["status"] == "RENDERED_GAME_PACKAGE" and report["scene_commits"] == 3
                     and report["gameplay_loaded"] and report["drained"], report)
             print("Native Vulkan scene pixel sequence:", json.dumps(observed))
+            inspect_player(args.player, package, environment, game=True)
             for name, writer, module, frames, commits, rejected in (
                 ("failure", "--write-game-bad-camera", args.module, 100, 2, 1),
                 ("stress", "--write-game", args.stress_module, 300, 121, 0),
@@ -79,7 +86,7 @@ def main():
                            "--frames=" + str(frames)]
                 if module:
                     command.append("--gameplay-module=" + module)
-                result = subprocess.run(command, cwd=root, env=environment,
+                result = subprocess.run(command, check=False, cwd=root, env=environment,
                                         capture_output=True, text=True, timeout=30)
                 require(result.returncode == 0, (name, result.returncode, result.stderr))
                 data = json.loads(result.stdout)
